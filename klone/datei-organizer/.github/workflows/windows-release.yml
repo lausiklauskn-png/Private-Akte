@@ -64,6 +64,8 @@ jobs:
   veroeffentlichen:
     needs: bauen
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -109,3 +111,18 @@ jobs:
           D=$(ls hoch/*.exe | xargs -n1 basename)
           curl -fsS "$B/$D" | sha256sum | grep -q "$(sha256sum "hoch/$D" | cut -d' ' -f1)"
           echo "Veröffentlicht: $B/$D"
+      - name: Installer zum GitHub-Release v<Fassung> legen (dort holt der Pro-Marktplatz) und von außen nachprüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./windows/package.json').version")
+          f="Datei-Organizer-Pro-Windows-$v-x64-setup.exe"
+          test -f "hoch/$f" || { echo "::error::$f fehlt"; exit 1; }
+          gh release view "v$v" -R "$GITHUB_REPOSITORY" > /dev/null || { echo "::error::Release v$v fehlt – erst Android ausgeben"; exit 1; }
+          if gh release view "v$v" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -qx "$f"; then echo "$f liegt schon am Release v$v"; else
+            (cd hoch && sha256sum "$f" > SHA256SUMS-windows)
+            gh release upload "v$v" "hoch/$f" "hoch/SHA256SUMS-windows" -R "$GITHUB_REPOSITORY"
+          fi
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v$v/$f" | cmp - "hoch/$f"
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/v$v/$f"

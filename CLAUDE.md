@@ -35,6 +35,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
+## Stand (29.11.2026, 0.9.13 – Code 103)
+
+- **Nachtauftrag (Datei-Organizer `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`):** Klon `privat-brain-pro` @ `f4057d0` (1.0.61: „KI beim Schreiben“ mit Pseudo-Kern, Rückfragen, „Was sieht die KI?“/„Wer ist wer?“, Rückweg-Prüfung), Klon `datei-organizer` @ `ca34399` (0.4.26). Fassung 0.9.13 (Code 103). Nachweis `docs/VEROEFFENTLICHUNG-0.9.13.md`.
+
 ## Stand (28.11.2026, „Mit großer KI sortieren“ – nicht veröffentlicht)
 
 - **Gleichgezogen (28.11. nachts, Brief Datei-Organizer `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` Punkt 1):** Klon `datei-organizer` @ `3f1a4be`. Im Fenster `fKiSort` Haken „KI fragt erst nach“ (ab Werk an, `pa_ki_rueckfragen`), „Was sieht die KI?“ (genau der kopierte Text), „Wer ist wer?“ mit Fragen-Feld (`T().kisort.klar`, nur auf dem Gerät). Organizer im Rahmen: KI-Karte lädt Modul 25 über `<base>`, Lehrfälle als `pa_do-lehrfaelle`, „Alles übernehmen“ → Übergabe bringt den Bereich mit; `vendor/maske/` im Paket (`test-native` prüft). Probe 551 grün, `test-native` 42 grün. Fassung nicht erhöht. Am Gerät ungeprüft.
