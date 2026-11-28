@@ -366,6 +366,8 @@ async function kiUebernehmen(d, v){
   if (ps.length || (v.absender && !b.absender.length)) await T().akten.zuordnen(d.id, { akten: b.akten, personen: [...new Set([...b.personen, ...ps])], absender: b.absender[0] || v.absender || null });
   T().kisort.lernen(v, v.bereich); kiv.delete(d.id);
 }
+/* Lehrfälle als Datei (Klaus 28.11.: unten im Fenster, für fehlermuster.mjs im Datei-Organizer). Die Datei bleibt beim Nutzer. */
+const lehrZahl = () => { try { return JSON.parse(localStorage.getItem('pa-lehrfaelle') || '[]').length; } catch { return 0; } };
 function fKiSort(){
   const n = offenEinordnen().filter(d => (d.textAuszug || '').trim().length > 20);
   fenster(`${fk('Mit großer KI sortieren', n.length + ' im Eingang mit Text')}
@@ -373,7 +375,7 @@ function fKiSort(){
    <div class="knopfreihe"><button class="knopf" data-a="ki-auftrag" ${n.length ? '' : 'disabled'}>Auftrag erstellen</button></div>
    <div id="ki-weiter" hidden><div class="knopfreihe">${[['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app']].map(([t,u]) => `<button class="knopf" data-a="ki-ziel" data-url="${u}">${t}</button>`).join('')}<button class="knopf" data-a="ki-ziel">Nur kopieren</button><button class="knopf" data-a="ki-datei">Als Datei</button></div>
    <textarea id="ki-antwort" rows="4" placeholder="Antwort der KI hier einfügen …"></textarea><div class="knopfreihe"><button class="knopf voll" data-a="ki-lesen">Plan lesen</button></div></div>
-   <p id="ki-info" role="status"></p><ul id="ki-meldungen" class="kimeld"></ul>`, 'kisort');
+   <p id="ki-info" role="status"></p><ul id="ki-meldungen" class="kimeld"></ul>${lehrZahl() ? `<p class="kilehr" data-ki-lehr>${lehrZahl()} Lehrfälle · <button class="textknopf" data-a="ki-lehr">Als Datei speichern</button></p>` : ''}`, 'kisort');
 }
 let kiText = '';
 function vEingang(){
@@ -1161,6 +1163,8 @@ Object.assign(A, {
  'vollbild-zu': () => vollbildZu(),
  'echt-vorschau': e => { const id = e.dataset.id; echt.vor = echt.vor === id ? null : id; mainZeigen(); if (echt.vor) echtVorschau(id); },
  'ki-sort': () => fKiSort(),
+ 'ki-lehr': async () => { const name = `lehrfaelle-private-akte-${new Date().toISOString().slice(0, 10)}.json`;
+   try { const ok = await geben(new Blob([localStorage.getItem('pa-lehrfaelle') || '[]'], { type: 'application/json' }), name); $('ki-info').textContent = ok ? `${name} gespeichert.` : 'Nicht gespeichert.'; } catch { $('ki-info').textContent = 'Nicht gespeichert.'; } },
  'ki-auftrag': async e => { e.disabled = true; const ids = [...document.querySelectorAll('[data-kiwahl]:checked')].map(x => x.dataset.kiwahl);
    const st = (echt.liste || []).filter(d => ids.includes(d.id)).map(d => ({ id: d.id, text: d.textAuszug || '', absender: echtAbsender(d) || undefined }));
    try { const r = await T().kisort.auftrag(st); kiText = r.text; $('ki-weiter').hidden = false; $('ki-info').textContent = `${r.anzahl} pseudonymisiert${r.zurueck ? ` · ${r.zurueck} zurückgehalten` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; }

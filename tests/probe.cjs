@@ -549,6 +549,11 @@ const { chromium } = require('playwright');
         const r = await p.evaluate(async k => { const t = window.PrivateAkteTresor, l = await t.liste(), a = await t.akten.lesen(); const ga = a.personen.find(x => x.name === 'Gerda Beispiel');
           return { ber: l.find(x => x.id === k.a)?.category, kb: l.find(x => x.id === k.b)?.category, pers: !!ga && a.bezug[k.a]?.personen.includes(ga.id), abs: a.bezug[k.a]?.absender[0], lf: JSON.parse(localStorage.getItem('pa-lehrfaelle') || '[]').length, lfText: localStorage.getItem('pa-lehrfaelle') || '' }; }, k);
         soll(r.ber === 'Energie & Versorgung' && r.pers && r.abs === 'Stadtwerke Beispielstadt GmbH' && r.kb === 'Archiv' && r.lf >= 1 && !/Gerda/.test(r.lfText), 'KI-Sortieren: „Alles übernehmen“ setzt Bereich, Person, Absender; „niedrig“ bleibt; Lehrfall ohne Namen (' + JSON.stringify({...r, lfText:undefined}) + ')');
+        await klick('[data-a=ki-sort]'); const lz = await p.locator('.fenster [data-ki-lehr]').innerText().catch(() => '');
+        const [ld] = await Promise.all([p.waitForEvent('download'), klick('.fenster [data-a=ki-lehr]')]);
+        const lt = require('fs').readFileSync(await ld.path(), 'utf8');
+        soll(new RegExp('^' + r.lf + ' Lehrfälle').test(lz) && /^lehrfaelle-private-akte-\d{4}-\d\d-\d\d\.json$/.test(ld.suggestedFilename()) && JSON.parse(lt).length === r.lf, 'KI-Sortieren: unten „N Lehrfälle · Als Datei speichern“ gibt genau die Lehrfälle');
+        await p.evaluate(() => zu());
         await p.evaluate(async k => { for (const i of [k.a, k.b]) await window.PrivateAkteTresor.herausnehmen(i); kiv.clear(); kivMerken(); await echtLaden(); }, k);
       }
       // Termin zu einer echten Unterlage
