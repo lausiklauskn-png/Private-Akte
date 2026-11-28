@@ -543,6 +543,8 @@ const { chromium } = require('playwright');
         await p.fill('#ki-antwort', '```json\n' + JSON.stringify(plan) + '\n```'); await klick('.fenster [data-a=ki-lesen]'); await p.waitForSelector(`[data-kivor="${k.a}"]`);
         soll(/Energie & Versorgung/.test(await p.locator(`[data-kivor="${k.a}"]`).innerText()) && await p.locator(`[data-kivor="${k.b}"].unsicher`).count() === 1, 'KI-Sortieren: Vorschläge gelb an der Zeile, „niedrig“ zum Prüfen');
         await p.screenshot({path:`p/${name}-42-ki-sortieren.png`});
+        soll(await p.evaluate(() => { const r = e => document.querySelector(e).getBoundingClientRect(), l = r('#kopf .logo'), k = r('#kopfknoepfe'), w = r('#werkleiste'), t = r('h1.titel.mitki'), b = r('h1.titel.mitki .kileiste');
+          return Math.abs(k.top + k.height / 2 - (l.top + l.height / 2)) < 12 && (innerWidth >= 700 || w.top >= l.bottom - 2) && b.height < 40 && t.height < 80; }), 'Kopf höchstens zwei Reihen, KI-Knöpfe in der Titelzeile des Eingangs');
         await klick('[data-a=ki-alles]'); await p.waitForFunction(i => !document.querySelector(`[data-kivor="${i}"]`), k.a, {timeout:20000});
         const r = await p.evaluate(async k => { const t = window.PrivateAkteTresor, l = await t.liste(), a = await t.akten.lesen(); const ga = a.personen.find(x => x.name === 'Gerda Beispiel');
           return { ber: l.find(x => x.id === k.a)?.category, kb: l.find(x => x.id === k.b)?.category, pers: !!ga && a.bezug[k.a]?.personen.includes(ga.id), abs: a.bezug[k.a]?.absender[0], lf: JSON.parse(localStorage.getItem('pa-lehrfaelle') || '[]').length, lfText: localStorage.getItem('pa-lehrfaelle') || '' }; }, k);

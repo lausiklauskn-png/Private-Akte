@@ -378,8 +378,7 @@ function fKiSort(){
 let kiText = '';
 function vEingang(){
   const n = echtSortiert(offenEinordnen()), kn = kivOffen(), sicher = kn.filter(d => kiv.get(d.id).sicher !== 'niedrig').length;
-  return `<h1 class="titel">Eingang <span class="zahlklein">${n.length}</span></h1>
-  <div class="knopfreihe kileiste"><button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'}>Mit großer KI sortieren</button>${kn.length ? `<button class="knopf voll" data-a="ki-alles" ${sicher ? '' : 'disabled'}>Alles übernehmen (${sicher}${kn.length > sicher ? ` + ${kn.length - sicher} prüfen` : ''})</button>` : ''}</div>
+  return `<h1 class="titel mitki">Eingang <span class="zahlklein">${n.length}</span><span class="kileiste">${kn.length ? `<button class="knopf" data-a="ki-alles" ${sicher ? '' : 'disabled'} data-tipp="Bereich und Person der KI übernehmen; „prüfen“ bleibt stehen">Alles übernehmen (${sicher})</button>` : ''}<button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'} data-tipp="Pseudonymisiert an eine große KI, zurück kommen Vorschläge">Große KI</button></span></h1>
   <div class="abschnitt" id="eingang-liste"><div class="liste">${n.length ? n.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (n.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Alles eingeordnet.</p>'}</div></div>${fuss()}`;
 }
 /* Der Baum (Bild und Film aus der Discovery-Seite des Datei-Organizers) */
