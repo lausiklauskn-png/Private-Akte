@@ -80,7 +80,10 @@ export async function einlesen(e: Eingabe, pdfLesen: PdfLeser, tiefe = 0, bildLe
 
 /** Doppelte am Fingerabdruck markieren: eine bleibt, alle weiteren zeigen auf sie. Welche bleibt, entscheidet der Nutzer
  *  (wahl: Fingerabdruck → Pfad, Klaus 15.11.2026); ohne Wahl die ohne „Kopie“ im Namen, sonst die ältere. */
+/** Wahl „alle behalten“ für ein Paar (Klaus 28.11.: gleicher Inhalt, aber z. B. Download und Mail-Anhang – beide sollen bleiben). */
+export const ALLE_BEHALTEN = "*";
 export function doppelteMarkieren(dateien: Datei[], wahl: Record<string, string> = {}): Datei[] {
+  const alleBleiben = new Set(Object.entries(wahl).filter(([, p]) => p === ALLE_BEHALTEN).map(([sha]) => sha));
   const erste = new Map<string, string>();
   const da = new Set(dateien.map((d) => d.pfad));
   for (const [sha, pfad] of Object.entries(wahl)) if (da.has(pfad) && dateien.some((d) => d.pfad === pfad && d.sha256 === sha)) erste.set(sha, pfad);
@@ -89,7 +92,7 @@ export function doppelteMarkieren(dateien: Datei[], wahl: Record<string, string>
   for (const d of [...dateien].sort((a, b) => kopie(a) - kopie(b) || a.geaendert - b.geaendert || a.pfad.localeCompare(b.pfad, "de"))) if (d.sha256 && !erste.has(d.sha256)) erste.set(d.sha256, d.pfad);
   // Danach Ähnliches markieren (Fassungen, gleicher Text, gleicher Beleg, gleiches Foto, Namenskonflikt) – nur markiert, nicht entfernt.
   return aehnlicheFinden(dateien.map((d) => {
-    const e = d.sha256 ? erste.get(d.sha256) : undefined;
+    const e = d.sha256 && !alleBleiben.has(d.sha256) ? erste.get(d.sha256) : undefined;
     return e && e !== d.pfad ? { ...d, doppeltVon: e } : { ...d, doppeltVon: undefined };
   }));
 }

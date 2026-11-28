@@ -817,7 +817,7 @@ const modul25 = (): Promise<Pseudonymisierer | null> => {
 };
 const kisort = {
   /** Auftrag aus den gewählten Unterlagen (nur mit gelesenem Text). */
-  async auftrag(stuecke: Array<{ id: string; text: string; absender?: string }>) {
+  async auftrag(stuecke: Array<{ id: string; text: string; absender?: string }>, o: { rueckfragen?: boolean } = {}) {
     const p = await modul25(); if (!p) throw new Error("Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.");
     const mit = stuecke.filter((x) => x.text.trim().length > 20);
     const firmen = firmenBleiben(mit.map((x) => x.absender)), fs = firmenSchuetzen(firmen);
@@ -826,9 +826,15 @@ const kisort = {
     const m = auftragMaskieren(p, roh, { verdecken: [], bleibt: firmen });
     const gehen = m.stuecke.filter((x) => !x.leck).map((x) => ({ kennung: x.kennung, text: fs.zurueck(x.fassung) }));
     const id = `P${Date.now().toString(36).toUpperCase()}`;
-    const text = sortierAuftrag(gehen, { faecher: FAMILY_CATEGORIES, wort: "Bereich", heute: new Date().toISOString().slice(0, 10), auftragId: id });
+    const text = sortierAuftrag(gehen, { faecher: FAMILY_CATEGORIES, wort: "Bereich", heute: new Date().toISOString().slice(0, 10), auftragId: id, rueckfragen: o.rueckfragen !== false });
     kiAuftrag = { id, text, map: m.map, docVon, fassung: Object.fromEntries(gehen.map((x) => [x.kennung, x.text])), zurueck: m.stuecke.length - gehen.length + (stuecke.length - mit.length), p };
-    return { id, text, anzahl: gehen.length, zurueck: kiAuftrag.zurueck };
+    const wer = Object.entries(m.map).sort(([x], [y]) => x.localeCompare(y, "de", { numeric: true }));
+    return { id, text, anzahl: gehen.length, zurueck: kiAuftrag.zurueck, wer };
+  },
+  /** Fragen der KI lesbar machen: Platzhalter → echte Angaben, nur auf dem Gerät (Klaus 28.11.: „Wer ist wer?“). */
+  klar(text: string): string {
+    const a = kiAuftrag; if (!a || !text.trim()) return "";
+    return antwortenZurueck(a.p, [{ name: "f", text }], a.map)[0].text.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "");
   },
   /** Antwort der KI lesen: nur Daten, nie Anweisung. Echte Angaben kommen nur aus der Zuordnung dieses Auftrags zurück. */
   lesen(antwort: string): { vorschlaege: KiVorschlag[]; meldungen: string[] } {
