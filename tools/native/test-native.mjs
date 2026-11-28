@@ -19,6 +19,7 @@ const www = bauen(mkdtempSync(join(tmpdir(), 'pa-www-')));
 soll('index.html, Hülle und Rahmen im Paket', ['index.html', 'app.js', 'tresor.js', 'rahmen/kalender/index.html', 'rahmen/datei-organizer/app/index.html'].every((p) => existsSync(join(www, p))));
 soll('kein sw.js der Akte im Paket', !existsSync(join(www, 'sw.js')));
 soll('Klone ohne Prüfstapel, docs, android/, windows/', !['klone/datei-organizer/pruefstapel-rest', 'klone/datei-organizer/android', 'klone/familienakte/docs', 'klone/familienakte/windows'].some((p) => existsSync(join(www, p))));
+soll('Organizer: Modul 25 für „Mit großer KI sortieren“ im Paket (vendor/maske)', existsSync(join(www, 'klone/datei-organizer/app/vendor/maske/25_pseudonym.js')));
 const html = readFileSync(join(www, 'index.html'), 'utf8');
 soll('Pro-Zeichen im Kopf und als Favicon, Titel „Private Akte Pro“', html.includes('src="./bilder/logo-pro-rund.png"') && html.includes('rel="icon" href="./bilder/logo-pro-rund.png"') && html.includes(`<title>${NAME}</title>`));
 soll('keine absoluten Pfade in index.html', ![...html.matchAll(/\s(?:src|href)="(\/[^"]*)"/g)].length);

@@ -460,11 +460,25 @@ const { chromium } = require('playwright');
       const dbs = await of.evaluate(async () => { localStorage.setItem('do-probe', '1'); const echt = Object.keys(localStorage).filter(k => /probe/.test(k)); localStorage.removeItem('do-probe'); return { namen:(await indexedDB.databases()).map(d => d.name), echt }; });
       soll(dbs.namen.includes('PrivateAkteOrganizer1') && !dbs.namen.includes('DateiOrganizer1') && dbs.echt.includes('pa_do-probe') && !dbs.echt.includes('do-probe'), 'Organizer im Rahmen: eigener Speicher (' + JSON.stringify(dbs) + ')');
       await of.evaluate(() => { location.hash = 'sortieren'; }); for (let i = 0; i < 6; i++) { const k = org.locator('[data-durchsieben]'); if (await k.isDisabled().catch(() => true)) break; await k.click(); await p.waitForTimeout(700); }
+      // „Mit großer KI sortieren“ im Organizer des Rahmens (Klaus 28.11.: „ganz wichtig“): Modul 25 über <base>/~rahmen, Auftrag ohne Klartext-Namen,
+      // „Alles übernehmen“ bringt die Einordnung in die Übergabe, Lehrfälle im Speicher der Akte (pa_…)
+      let kiName = '';
+      { await org.locator('[data-ki-erstellen]').click(); await org.locator('[data-ki-sieht-text]').waitFor({state:'attached', timeout:60000});
+        const ka = await of.evaluate(() => ({ text:document.querySelector('[data-ki-sieht-text]').value, wer:[...document.querySelectorAll('[data-ki-wer] li')].map(l => l.textContent.split(' = ').slice(1).join(' = ').trim()).filter(w => w.length > 3), m25:!!window.SbkimPseudonym }));
+        const kl = ka.wer.filter(w => ka.text.includes(w));
+        soll(ka.m25 && /=== D01 ===/.test(ka.text) && /Erst nachfragen/.test(ka.text) && ka.wer.length > 0 && kl.length === 0, 'Organizer im Rahmen: KI-Karte läuft, Modul 25 geladen, Auftrag ohne Klartext-Namen, „KI fragt erst nach“ ab Werk an (' + JSON.stringify({ m25:ka.m25, wer:ka.wer.length, klar:kl.slice(0, 3) }) + ')');
+        await org.locator('[data-ki-antwort]').fill('```json\n' + JSON.stringify({ plan:[{ kennung:'D01', bereich:'Motorrad', sicher:'hoch' }] }) + '\n```'); await org.locator('[data-ki-lesen]').click();
+        await org.locator('[data-ki-zeile="D01"]').waitFor({timeout:20000}); kiName = (await org.locator('[data-ki-zeile="D01"] .datei-name').innerText()).trim();
+        await org.locator('[data-ki-bestaetigen]').click(); await p.waitForTimeout(1200);
+        const lf = await of.evaluate(() => ({ pa:!!localStorage.getItem('pa_do-lehrfaelle'), roh:Object.keys(localStorage).includes('do-lehrfaelle') }));
+        soll(kiName && lf.pa && !lf.roh, 'Organizer im Rahmen: „Alles übernehmen“, Lehrfälle im Speicher der Akte (' + JSON.stringify({ kiName, ...lf }) + ')'); }
       await of.evaluate(() => { location.hash = 'akte'; }); await org.locator('[data-uebergeben]').click();
       await p.waitForSelector('.fenster form[data-form=ordner]', {timeout:60000});
       const zeilen = await p.locator('.fenster .ordzeile').count(), mitBereich = await p.evaluate(() => [...document.querySelectorAll('.fenster select[name=b]')].filter(x => x.value && x.value !== 'Sonstiges').length), verschieden = await p.evaluate(() => new Set([...document.querySelectorAll('.fenster select[name=b]')].map(x => x.value)).size);
       soll(zeilen > 50 && mitBereich > 20 && verschieden >= 5 && (await p.locator('#rahmen').count()) === 1, `Übergabe: Fenster „Ordner in die Akte legen“ über dem Rahmen, ${zeilen} Dateien, ${mitBereich} mit Bereich, ${verschieden} verschiedene Bereiche`);
       await p.screenshot({path:`p/${name}-21-uebergabe.png`});
+      const kiB = await p.evaluate(n => { const h = [...document.querySelectorAll('.fenster input[name=d]')].find(x => x.value.split(/[∕/]/).pop() === n); return h?.closest('.ordzeile')?.querySelector('select[name=b]')?.value || null; }, kiName);
+      soll(kiB === 'Motorrad', 'Übergabe aus dem Rahmen bringt die Einordnung der großen KI mit (' + kiName + ' → ' + kiB + ')');
       const wahl = await p.evaluate(() => { const h = [...document.querySelectorAll('.fenster input[name=d]')], st = ord.stuecke.filter(x => !x.doppelt); const falsch = h.filter(x => { const t = st.find(y => y.name === x.value); return x.checked === (!t.art || NUR_DATEI.includes(t.art) || !!t.warnung); }).length; return { an:h.filter(x => x.checked).length, alle:h.length, falsch }; });
       soll(wahl.an > 0 && wahl.an < wahl.alle && wahl.falsch === 0, 'Übergabe: ab Werk nur Unterlagen angehakt, Fotos/Werbung/Unklares nicht (' + JSON.stringify(wahl) + ')');
       const gewaehlt = await p.evaluate(() => { const h = [...document.querySelectorAll('.fenster input[name=d]')]; const pdf = h.filter(x => /\.pdf$/i.test(x.value)).slice(0, 2).map(x => x.value); h.forEach(x => { x.checked = pdf.includes(x.value); }); return pdf; });
@@ -535,6 +549,10 @@ const { chromium } = require('playwright');
           await echtLaden(); return {a:a.id, b:b.id}; }, name);
         await geh('eingang'); await klick('[data-a=ki-sort]'); await klick('.fenster [data-a=ki-auftrag]'); await p.waitForFunction(() => !document.getElementById('ki-weiter')?.hidden, null, {timeout:20000});
         const auftrag = await p.evaluate(() => kiText);
+        const sieht = await p.evaluate(() => ({ gleich:document.getElementById('ki-sieht').value === kiText, wer:document.getElementById('ki-wer-liste').textContent, offen:!document.getElementById('ki-wer').hidden, rueck:/Erst nachfragen/.test(kiText) }));
+        const phW = await p.evaluate(() => ([...document.querySelectorAll('#ki-wer-liste li')].find(l => /Gerda/.test(l.textContent))?.querySelector('code')?.textContent) || ''); await p.locator('#ki-wer summary').click(); await p.fill('#ki-fragen', `${phW}: ist das die Versicherte?`);
+        const klar = await p.locator('#ki-fragen-klar').innerText();
+        soll(sieht.gleich && sieht.offen && sieht.rueck && /Gerda/.test(sieht.wer) && phW && /Gerda/.test(klar) && !klar.includes(phW), 'KI-Sortieren: „Was sieht die KI?“ = kopierter Text, „KI fragt erst nach“ ab Werk, „Wer ist wer?“ macht Fragen lesbar (' + JSON.stringify({ ...sieht, wer:undefined, klar }) + ')');
         soll(!/Gerda|Lindenweg/.test(auftrag) && /Stadtwerke Beispielstadt GmbH/.test(auftrag) && /- Gesundheit & Pflege/.test(auftrag), 'KI-Sortieren: Auftrag ohne Namen und Anschrift, Firma lesbar, Bereiche der Akte');
         const teile = auftrag.split(/^=== (D\d+) ===$/m), strom = teile[teile.findIndex(x => /Stadtwerke/.test(x)) - 1], kasse = strom === 'D01' ? 'D02' : 'D01';
         const ph = (auftrag.split('=== ' + strom + ' ===')[1] || '').match(/⟦NAME-\d+⟧/)?.[0] || '';

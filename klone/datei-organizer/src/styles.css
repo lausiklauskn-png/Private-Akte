@@ -169,6 +169,8 @@ a { color: var(--teal); }
 .steckbrief dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 6px 12px; margin: 10px 0 0; }
 .steckbrief dt { color: var(--muted); font-size: .84rem; }
 .steckbrief dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.feld { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.feld textarea { width: 100%; box-sizing: border-box; font-weight: 400; }
 .feld-wert { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .grund { display: block; color: var(--muted); font-size: .78rem; }
 .vorschau-bild { cursor: zoom-in; }
@@ -212,6 +214,7 @@ a { color: var(--teal); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .site-footer a, .site-footer button { border: 0; padding: 2px 0; color: var(--muted); background: transparent; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 .site-footer a:hover, .site-footer button:hover { color: var(--navy); text-decoration: underline; }
+.link-knopf { border: 0; padding: 0; background: transparent; color: var(--navy); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media (max-width: 480px) { .site-brand strong { font-size: .95rem; } .site-brand small { display: none; } }
 

@@ -372,12 +372,15 @@ function fKiSort(){
   const n = offenEinordnen().filter(d => (d.textAuszug || '').trim().length > 20);
   fenster(`${fk('Mit großer KI sortieren', n.length + ' im Eingang mit Text')}
    <div class="kiliste">${n.map(d => `<label class="zeile"><input type="checkbox" data-kiwahl="${esc(d.id)}" checked> <span class="mitte"><strong>${esc(echtTitel(d))}</strong></span></label>`).join('') || '<p class="leer">Nichts mit gelesenem Text im Eingang.</p>'}</div>
-   <div class="knopfreihe"><button class="knopf" data-a="ki-auftrag" ${n.length ? '' : 'disabled'}>Auftrag erstellen</button></div>
+   <div class="knopfreihe"><label class="kirueck" data-tipp="Die KI stellt bei Unklarem erst Fragen und schickt den Plan nach deinen Antworten"><input type="checkbox" id="ki-rueckfragen" data-ki-rueckfragen ${kiRueck() ? 'checked' : ''}> KI fragt erst nach</label><button class="knopf" data-a="ki-auftrag" ${n.length ? '' : 'disabled'}>Auftrag erstellen</button></div>
    <div id="ki-weiter" hidden><div class="knopfreihe">${[['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app']].map(([t,u]) => `<button class="knopf" data-a="ki-ziel" data-url="${u}">${t}</button>`).join('')}<button class="knopf" data-a="ki-ziel">Nur kopieren</button><button class="knopf" data-a="ki-datei">Als Datei</button></div>
+   <div class="kiklapp"><details data-ki-sieht><summary>Was sieht die KI?</summary><textarea id="ki-sieht" readonly rows="10" aria-label="Das sieht die KI" data-ki-sieht-text></textarea></details>
+   <details id="ki-wer" data-ki-wer hidden><summary>Wer ist wer? <span id="ki-wer-zahl"></span></summary><ul id="ki-wer-liste"></ul><textarea id="ki-fragen" rows="3" placeholder="Fragen der KI hier einfügen – mit echten Angaben, nur auf diesem Gerät" data-ki-fragen></textarea><p id="ki-fragen-klar" class="kiklar" data-ki-fragen-klar></p></details></div>
    <textarea id="ki-antwort" rows="4" placeholder="Antwort der KI hier einfügen …"></textarea><div class="knopfreihe"><button class="knopf voll" data-a="ki-lesen">Plan lesen</button></div></div>
    <p id="ki-info" role="status"></p><ul id="ki-meldungen" class="kimeld"></ul>${lehrZahl() ? `<p class="kilehr" data-ki-lehr>${lehrZahl()} Lehrfälle · <button class="textknopf" data-a="ki-lehr">Als Datei speichern</button></p>` : ''}`, 'kisort');
 }
 let kiText = '';
+const kiRueck = () => { try { return localStorage.getItem('pa_ki_rueckfragen') !== 'aus'; } catch { return true; } };
 function vEingang(){
   const n = echtSortiert(offenEinordnen()), kn = kivOffen(), sicher = kn.filter(d => kiv.get(d.id).sicher !== 'niedrig').length;
   return `<h1 class="titel mitki">Eingang <span class="zahlklein">${n.length}</span><span class="kileiste">${kn.length ? `<button class="knopf" data-a="ki-alles" ${sicher ? '' : 'disabled'} data-tipp="Bereich und Person der KI übernehmen; „prüfen“ bleibt stehen">Alles übernehmen (${sicher})</button>` : ''}<button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'} data-tipp="Pseudonymisiert an eine große KI, zurück kommen Vorschläge">Große KI</button></span></h1>
@@ -1167,7 +1170,9 @@ Object.assign(A, {
    try { const ok = await geben(new Blob([localStorage.getItem('pa-lehrfaelle') || '[]'], { type: 'application/json' }), name); $('ki-info').textContent = ok ? `${name} gespeichert.` : 'Nicht gespeichert.'; } catch { $('ki-info').textContent = 'Nicht gespeichert.'; } },
  'ki-auftrag': async e => { e.disabled = true; const ids = [...document.querySelectorAll('[data-kiwahl]:checked')].map(x => x.dataset.kiwahl);
    const st = (echt.liste || []).filter(d => ids.includes(d.id)).map(d => ({ id: d.id, text: d.textAuszug || '', absender: echtAbsender(d) || undefined }));
-   try { const r = await T().kisort.auftrag(st); kiText = r.text; $('ki-weiter').hidden = false; $('ki-info').textContent = `${r.anzahl} pseudonymisiert${r.zurueck ? ` · ${r.zurueck} zurückgehalten` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; }
+   const rf = !!$('ki-rueckfragen')?.checked; try { localStorage.setItem('pa_ki_rueckfragen', rf ? 'an' : 'aus'); } catch { /* nur jetzt */ }
+   try { const r = await T().kisort.auftrag(st, { rueckfragen: rf }); kiText = r.text; $('ki-weiter').hidden = false; $('ki-sieht').value = r.text;
+     $('ki-wer').hidden = !r.wer.length; $('ki-wer-zahl').textContent = r.wer.length ? `(${r.wer.length})` : ''; $('ki-wer-liste').innerHTML = r.wer.map(([t, w]) => `<li><code>${esc(t)}</code> = ${esc(w)}</li>`).join(''); $('ki-info').textContent = `${r.anzahl} pseudonymisiert${r.zurueck ? ` · ${r.zurueck} zurückgehalten` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; }
    catch (err) { $('ki-info').textContent = fehlerText(err); e.disabled = false; } },
  'ki-ziel': async e => { let ok = true; try { await navigator.clipboard.writeText(kiText); } catch { ok = false; } $('ki-info').textContent = ok ? 'Auftrag kopiert – bei der KI einfügen und senden, dann die Antwort hier einfügen.' : 'Kopieren ging nicht – „Als Datei“ nehmen.'; if (e.dataset.url) window.open(e.dataset.url, '_blank', 'noopener,noreferrer'); },
  'ki-datei': () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kiText], { type: 'text/markdown;charset=utf-8' })); a.download = 'Sortieren-Private-Akte.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); },
@@ -1459,6 +1464,7 @@ document.addEventListener('focusout', tippWeg);
 /* Textfelder wachsen mit dem Text (getippt oder gesprochen); der Griff unten rechts zum Ziehen bleibt. */
 function feldWachsen(f){ if (CSS.supports('field-sizing','content')) return; f.style.height = 'auto'; f.style.height = Math.min(f.scrollHeight + 2, innerHeight * .6) + 'px'; }
 document.addEventListener('input', ev => { if (ev.target.matches('textarea.feld')) feldWachsen(ev.target); });
+document.addEventListener('input', ev => { if (ev.target.id === 'ki-fragen') { const p = $('ki-fragen-klar'); if (p) p.textContent = T().kisort.klar(ev.target.value); } });
 document.addEventListener('pointerdown', tippWeg);
 addEventListener('scroll', tippWeg, true);
 document.addEventListener('change', ev => { if (ev.target.matches('[data-tippwahl]')) { s.tipps = ev.target.checked; toast(s.tipps ? 'Tooltips sind an.' : 'Tooltips sind aus.'); } });

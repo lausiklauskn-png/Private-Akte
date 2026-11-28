@@ -83,18 +83,21 @@ ${m.text}`.trim();
   }
   return aus;
 }
+const ALLE_BEHALTEN = "*";
 function doppelteMarkieren(dateien, wahl = {}) {
+  const alleBleiben = new Set(Object.entries(wahl).filter(([, p]) => p === ALLE_BEHALTEN).map(([sha]) => sha));
   const erste = /* @__PURE__ */ new Map();
   const da = new Set(dateien.map((d) => d.pfad));
   for (const [sha, pfad] of Object.entries(wahl)) if (da.has(pfad) && dateien.some((d) => d.pfad === pfad && d.sha256 === sha)) erste.set(sha, pfad);
   const kopie = (d) => /kopie|copy|\(\d+\)|-(desktop|laptop|pc|tablet|handy|[a-z]+-pc)-[a-z0-9]+(?=\.\w+$)/i.test(d.name) ? 1 : 0;
   for (const d of [...dateien].sort((a, b) => kopie(a) - kopie(b) || a.geaendert - b.geaendert || a.pfad.localeCompare(b.pfad, "de"))) if (d.sha256 && !erste.has(d.sha256)) erste.set(d.sha256, d.pfad);
   return aehnlicheFinden(dateien.map((d) => {
-    const e = d.sha256 ? erste.get(d.sha256) : void 0;
+    const e = d.sha256 && !alleBleiben.has(d.sha256) ? erste.get(d.sha256) : void 0;
     return e && e !== d.pfad ? { ...d, doppeltVon: e } : { ...d, doppeltVon: void 0 };
   }));
 }
 export {
+  ALLE_BEHALTEN,
   doppelteMarkieren,
   einlesen,
   ueberspringen

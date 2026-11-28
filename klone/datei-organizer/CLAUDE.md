@@ -9,13 +9,16 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
-**Nächste Sitzung (Klaus 28.11.2026): „Mit großer KI sortieren“, mit PseudoDoc verschmolzen.** Zuerst den Pseudo-Kern aus PseudoDoc byte-gleich mit Pin übernehmen (die Fassung hier ist älter), dann Ordner pseudonymisiert mit der Fachregel an eine große KI, Sortierplan zurück, bestätigen, lernen. Lehrfälle nur auf dem Gerät. [Bauplan S0a–S4](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md).
+**„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
-`docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nächste Sitzung:** `docs/BRIEF_SITZUNG_2026-11-30_NACH-DER-KETTE.md`.
+`docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
 
 ## Stand (28.11.2026): „Mit großer KI sortieren“ (nicht ausgegeben, Fassung nicht erhöht)
 
+- **Gerätetest Klaus 28.11. abends (Basic, Tablet; #94, #95):** Lehrfälle als Datei speichern (unten in der KI-Karte), Auge/Stift/Papierkorb an jeder Plan-Zeile, „KI fragt erst nach“ (`rueckfragen`), „Wer ist wer?“ (nur auf dem Gerät), Doppelte mit Auge und „Beide behalten“ (`ALLE_BEHALTEN`), Stift mit „Was ändern?“ und „Person (betrifft)“. Erste Lehrfälle vom Gerät: 15, kein Fehlermuster. Probe UI 229, KI-Oberfläche 24.
+
+- **Fehlermuster (Brief `docs/BRIEF_SITZUNG_2026-11-30_ALLES-UEBERNEHMEN-FA-PA.md` Punkt 3):** `fehlermuster` in `lib/lehrmodell.ts` zählt „Kern/KI X → bestätigt Y, n-mal“ (nur Fächer und Zahlen), `node scripts/fehlermuster.mjs <lehrfaelle.json>` für einen Export vom Gerät. Nachlernen mit erfundenen Briefen erst ab 10 gleichen Kern-Fehlern (`NACHLERNEN_AB`, geschätzt) – noch keine Lehrfälle vom Gerät da, darum nichts nachgelernt. Punkte 1 und 2: Familienakte #243, Private Akte #108.
 - **Kette über alle Apps:** `docs/BRIEF_SITZUNG_2026-11-29_KETTE-PSEUDO-KI-SORTIEREN.md` (Schritte 1–7, Stand dort).
 - **Pseudo-Kern aus PseudoDoc** byte-gleich mit Pin: `lib/pseudo/` (auftrag, flaechen, pakete, rueckweg, bereinigen, zeichen), nur über
   `node scripts/pseudo-nachziehen.mjs` (`--pruefen` im Bau). Nie von Hand ändern; Verbesserungen in PseudoDoc.
