@@ -508,3 +508,13 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
  .kopf{padding-top:calc(10px + env(safe-area-inset-top,0px))}
  .nav{top:calc(61px + env(safe-area-inset-top,0px));height:calc(100vh - 61px - env(safe-area-inset-top,0px))}
 }
+/* Mit großer KI sortieren (28.11.2026): Vorschlag gelb an der Zeile, „prüfen“ kräftiger */
+.kileiste,.kisort .knopfreihe{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.kileiste .knopf.voll{width:auto}
+.kivor{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px;margin:0 0 4px;border-radius:8px;background:#fff7d6;color:#4a3b00;font-size:13px}
+.kivor>span{flex:1 1 220px;min-width:0;display:block;white-space:normal}
+.kivor>span b{display:inline}
+.kivor.unsicher{background:#ffe9a8;outline:1px dashed #b08500}
+.kisort .kiliste{max-height:40vh;overflow:auto}
+.kisort textarea{width:100%;box-sizing:border-box}
+.kimeld{font-size:13px;margin:4px 0;padding-left:18px}

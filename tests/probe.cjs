@@ -528,6 +528,27 @@ const { chromium } = require('playwright');
       soll(await p.evaluate(async ([i, a]) => { const x = await window.PrivateAkteTresor.akten.lesen(); return !x.bezug[i].akten.includes(a) && x.bezug[i].akten.length === 1; }, [id, aid]), 'Unterlagen hineinlegen: Haken weg nimmt sie aus dieser Akte, die andere bleibt');
       await p.evaluate(async i => { const t = window.PrivateAkteTresor, a = await t.akten.lesen(); await t.akten.zuordnen(i, {akten:a.bezug[i].akten, personen:[], absender:null}); }, id);
       soll(await p.evaluate(async i => { const x = (await window.PrivateAkteTresor.akten.lesen()).bezug[i]; return x.personen.length === 0 && x.absender.length === 0 && x.akten.length === 1; }, id), 'Person und Absender lassen sich wieder lösen');
+      // ---------- Mit großer KI sortieren im Eingang (28.11.2026): pseudonymisiert hinaus, Vorschlag gelb, „Alles übernehmen“ ----------
+      { const k = await p.evaluate(async n => { const t = window.PrivateAkteTresor;
+          const a = await t.ablegen(new File(['x'], `KI-Strom ${n}.txt`, {type:'text/plain'}), {bereich:'Archiv', datum:null, titel:`KI-Strom ${n}`, notiz:null, text:'Stadtwerke Beispielstadt GmbH · Abschlagsrechnung Strom\nAn Gerda Beispiel, Lindenweg 12, 12345 Musterstadt\nBitte zahlen Sie 84,00 € bis 15.01.2027.'});
+          const b = await t.ablegen(new File(['y'], `KI-Kasse ${n}.txt`, {type:'text/plain'}), {bereich:'Archiv', datum:null, titel:`KI-Kasse ${n}`, notiz:null, text:'Wolkenkasse Krankenversicherung\nSehr geehrte Frau Gerda Beispiel, Ihr Beitrag ändert sich ab Januar 2027.'});
+          await echtLaden(); return {a:a.id, b:b.id}; }, name);
+        await geh('eingang'); await klick('[data-a=ki-sort]'); await klick('.fenster [data-a=ki-auftrag]'); await p.waitForFunction(() => !document.getElementById('ki-weiter')?.hidden, null, {timeout:20000});
+        const auftrag = await p.evaluate(() => kiText);
+        soll(!/Gerda|Lindenweg/.test(auftrag) && /Stadtwerke Beispielstadt GmbH/.test(auftrag) && /- Gesundheit & Pflege/.test(auftrag), 'KI-Sortieren: Auftrag ohne Namen und Anschrift, Firma lesbar, Bereiche der Akte');
+        const teile = auftrag.split(/^=== (D\d+) ===$/m), strom = teile[teile.findIndex(x => /Stadtwerke/.test(x)) - 1], kasse = strom === 'D01' ? 'D02' : 'D01';
+        const ph = (auftrag.split('=== ' + strom + ' ===')[1] || '').match(/⟦NAME-\d+⟧/)?.[0] || '';
+        const plan = { plan: [ { kennung: strom, bereich: 'Energie & Versorgung', art: 'Rechnung', absender: 'Stadtwerke Beispielstadt GmbH', vorgang: 'Strom Lindenweg', betrifft: ph ? [ph] : [], betrag: '84,00', richtung: 'raus', sicher: 'hoch' },
+          { kennung: kasse, bereich: 'Versicherungen', sicher: 'niedrig' } ] };
+        await p.fill('#ki-antwort', '```json\n' + JSON.stringify(plan) + '\n```'); await klick('.fenster [data-a=ki-lesen]'); await p.waitForSelector(`[data-kivor="${k.a}"]`);
+        soll(/Energie & Versorgung/.test(await p.locator(`[data-kivor="${k.a}"]`).innerText()) && await p.locator(`[data-kivor="${k.b}"].unsicher`).count() === 1, 'KI-Sortieren: Vorschläge gelb an der Zeile, „niedrig“ zum Prüfen');
+        await p.screenshot({path:`p/${name}-42-ki-sortieren.png`});
+        await klick('[data-a=ki-alles]'); await p.waitForFunction(i => !document.querySelector(`[data-kivor="${i}"]`), k.a, {timeout:20000});
+        const r = await p.evaluate(async k => { const t = window.PrivateAkteTresor, l = await t.liste(), a = await t.akten.lesen(); const ga = a.personen.find(x => x.name === 'Gerda Beispiel');
+          return { ber: l.find(x => x.id === k.a)?.category, kb: l.find(x => x.id === k.b)?.category, pers: !!ga && a.bezug[k.a]?.personen.includes(ga.id), abs: a.bezug[k.a]?.absender[0], lf: JSON.parse(localStorage.getItem('pa-lehrfaelle') || '[]').length, lfText: localStorage.getItem('pa-lehrfaelle') || '' }; }, k);
+        soll(r.ber === 'Energie & Versorgung' && r.pers && r.abs === 'Stadtwerke Beispielstadt GmbH' && r.kb === 'Archiv' && r.lf >= 1 && !/Gerda/.test(r.lfText), 'KI-Sortieren: „Alles übernehmen“ setzt Bereich, Person, Absender; „niedrig“ bleibt; Lehrfall ohne Namen (' + JSON.stringify({...r, lfText:undefined}) + ')');
+        await p.evaluate(async k => { for (const i of [k.a, k.b]) await window.PrivateAkteTresor.herausnehmen(i); kiv.clear(); kivMerken(); await echtLaden(); }, k);
+      }
       // Termin zu einer echten Unterlage
       await p.evaluate(async i => { await echtLaden(); fTermin(i); }, id); await p.fill('[data-form=termin-echt] [name=titel]', `HU Termin ${name}`); await klick('[data-form=termin-echt] [type=submit]'); await p.waitForFunction(() => !document.querySelector('[data-form=termin-echt]'));
       soll(await p.evaluate(async ([i, t]) => { const k = await window.PrivateAkteTresor.kalender.termine(); return k.termine.some(x => x.titel === t); }, [id, `HU Termin ${name}`]), 'Termin dazu: steht im Kalender der Akte');

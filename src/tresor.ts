@@ -21,6 +21,10 @@ import { istTermin, kalenderFelder } from "../klone/familienakte/lib/kalender.ts
 import { memoryData } from "../klone/familienakte/lib/family-memory.ts";
 import { passwortPruefen, notfallblattText, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
 import { FAMILY_CATEGORIES } from "../klone/familienakte/lib/family-categories.ts";
+import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, type PlanEintrag } from "../klone/datei-organizer/lib/ki-sortieren.ts";
+import { auftragMaskieren, antwortenZurueck, kennung as kiKennung, type Stueck } from "../klone/datei-organizer/lib/pseudo/auftrag.ts";
+import { rueckwegPruefen } from "../klone/datei-organizer/lib/pseudo/rueckweg.ts";
+import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auftrag.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
 import { textLesen, textGemerkt, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
@@ -800,7 +804,50 @@ const kopie = {
   async sichern(fassung: string, auto: boolean) { return zweiterOrtSichern(await browserVault(), fassung, { auto }); },
   beenden: () => zweiterOrtBeenden(),
 };
+// „Mit großer KI sortieren“ im Eingang (Klaus 28.11.2026, Brief Datei-Organizer docs/BRIEF_SITZUNG_2026-11-30_ALLES-UEBERNEHMEN-FA-PA.md).
+// Kern, Maske und Rückweg-Prüfung unverändert aus dem Klon des Datei-Organizers (Pin). Hinweg pseudonymisiert (Firmen und Stellen
+// lesbar), Plan zurück; die Vorschläge stehen gelb an der Zeile. Lehrfälle nur im Speicher dieses Browsers. Kein Netzweg.
+type KiAuftrag = { id: string; text: string; map: Record<string, string>; docVon: Record<string, string>; fassung: Record<string, string>; zurueck: number; p: Pseudonymisierer };
+export type KiVorschlag = { docId: string; kennung: string; bereich: string; sicher: string; art?: string; absender?: string; personen: string[]; akte?: string; betrag?: string; richtung?: string; frist?: string; grund?: string; plan: PlanEintrag };
+let kiAuftrag: KiAuftrag | null = null;
+const modul25 = (): Promise<Pseudonymisierer | null> => {
+  const w = window as unknown as { SbkimPseudonym?: Pseudonymisierer };
+  if (w.SbkimPseudonym) return Promise.resolve(w.SbkimPseudonym);
+  return new Promise((ok) => { const s = document.createElement("script"); s.src = "./klone/datei-organizer/app/vendor/maske/25_pseudonym.js"; s.onload = () => ok(w.SbkimPseudonym || null); s.onerror = () => ok(null); document.head.appendChild(s); });
+};
+const kisort = {
+  /** Auftrag aus den gewählten Unterlagen (nur mit gelesenem Text). */
+  async auftrag(stuecke: Array<{ id: string; text: string; absender?: string }>) {
+    const p = await modul25(); if (!p) throw new Error("Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.");
+    const mit = stuecke.filter((x) => x.text.trim().length > 20);
+    const firmen = firmenBleiben(mit.map((x) => x.absender)), fs = firmenSchuetzen(firmen);
+    const docVon: Record<string, string> = {};
+    const roh = mit.map((x, i) => { const k = kiKennung(i); docVon[k] = x.id; return { kennung: k, pfad: k, art: "text", text: fs.schuetzen(x.text), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck; });
+    const m = auftragMaskieren(p, roh, { verdecken: [], bleibt: firmen });
+    const gehen = m.stuecke.filter((x) => !x.leck).map((x) => ({ kennung: x.kennung, text: fs.zurueck(x.fassung) }));
+    const id = `P${Date.now().toString(36).toUpperCase()}`;
+    const text = sortierAuftrag(gehen, { faecher: FAMILY_CATEGORIES, wort: "Bereich", heute: new Date().toISOString().slice(0, 10), auftragId: id });
+    kiAuftrag = { id, text, map: m.map, docVon, fassung: Object.fromEntries(gehen.map((x) => [x.kennung, x.text])), zurueck: m.stuecke.length - gehen.length + (stuecke.length - mit.length), p };
+    return { id, text, anzahl: gehen.length, zurueck: kiAuftrag.zurueck };
+  },
+  /** Antwort der KI lesen: nur Daten, nie Anweisung. Echte Angaben kommen nur aus der Zuordnung dieses Auftrags zurück. */
+  lesen(antwort: string): { vorschlaege: KiVorschlag[]; meldungen: string[] } {
+    const a = kiAuftrag; if (!a) return { vorschlaege: [], meldungen: ["Erst den Auftrag erstellen."] };
+    const r = planPruefen(antwort, Object.keys(a.fassung), FAMILY_CATEGORIES);
+    const rw = rueckwegPruefen(antwort, antwort, a.map, Object.values(a.fassung).join("\n")).filter((x) => x.stufe === "achtung" && x.kennung !== "PLATZHALTER-UEBRIG").map((x) => x.satz);
+    const zur = (t?: string) => (t ? antwortenZurueck(a.p, [{ name: "b", text: t }], a.map)[0].text.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "").trim() : "");
+    const vorschlaege = r.eintraege.map((e) => ({ docId: a.docVon[e.kennung], kennung: e.kennung, bereich: e.fach, sicher: e.sicher, art: e.art, absender: zur(e.absender) || undefined,
+      personen: [...new Set((e.betrifft || []).filter((k) => k in a.map).map((k) => a.map[k]))], akte: zur(e.vorgang) || undefined, betrag: e.betrag, richtung: e.richtung,
+      frist: e.fristen[0]?.datum, grund: zur(e.begruendung) || undefined, plan: e }));
+    return { vorschlaege, meldungen: [...r.meldungen, ...rw, ...(r.fehlen.length ? [`Ohne Plan: ${r.fehlen.length} Unterlagen (bleiben, wie sie sind).`] : [])] };
+  },
+  /** Bestätigt: Lehrfall nur auf dem Gerät (ohne Platzhalter, ohne Text). */
+  lernen(v: KiVorschlag, bestaetigt: string) {
+    const a = kiAuftrag; if (!a || !v.plan) return;
+    try { const alt = JSON.parse(localStorage.getItem("pa-lehrfaelle") || "[]"); localStorage.setItem("pa-lehrfaelle", JSON.stringify([...alt, lehrfall(v.plan, bestaetigt, a.fassung[v.kennung] || "")].slice(-2000))); } catch { /* ohne Speicher nur nicht gemerkt */ }
+  },
+};
 /** „Erkannter Text“ zum Anzeigen: bei HTML nur der lesbare Text (Baustein aus dem Datei-Organizer, Klaus 21.11.: vorher stand dort Code). */
 const lesbarerText = (name: string, text: string) => (istHtml(name, text) ? htmlText(text) : text);
-const alles = { ...tresor, sicherung, kopie, organizer, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText };
+const alles = { ...tresor, sicherung, kopie, organizer, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort };
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
