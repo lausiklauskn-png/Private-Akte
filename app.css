@@ -508,3 +508,33 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
  .kopf{padding-top:calc(10px + env(safe-area-inset-top,0px))}
  .nav{top:calc(61px + env(safe-area-inset-top,0px));height:calc(100vh - 61px - env(safe-area-inset-top,0px))}
 }
+/* Mit großer KI sortieren (28.11.2026): Vorschlag gelb an der Zeile, „prüfen“ kräftiger */
+.kileiste,.kisort .knopfreihe{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.kileiste .knopf.voll{width:auto}
+.kivor{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px;margin:0 0 4px;border-radius:8px;background:#fff7d6;color:#4a3b00;font-size:13px}
+.kivor>span{flex:1 1 220px;min-width:0;display:block;white-space:normal}
+.kivor>span b{display:inline}
+.kivor.unsicher{background:#ffe9a8;outline:1px dashed #b08500}
+.kisort .kiliste{max-height:40vh;overflow:auto}
+.kisort textarea{width:100%;box-sizing:border-box}
+.kimeld{font-size:13px;margin:4px 0;padding-left:18px}
+/* Handy: Kopf höchstens zwei Reihen (Klaus 28.11.2026: „oben maximal zwei Reihen“) – Name und Knöpfe in Reihe 1, Werkzeuge in Reihe 2.
+   Lieber kleinere Knöpfe als eine dritte Reihe. */
+@media (max-width:699px){
+ .kopf{flex-wrap:wrap;gap:6px 8px;padding-left:10px;padding-right:10px}
+ .kopf .logo{width:32px;height:32px}
+ .kopf .name{flex:1 1 0;min-width:0;gap:6px;overflow:hidden}
+ .kopf .name strong{font-size:15px}
+ .kopf .name .fassung{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+ .kopf .kopfknoepfe{flex:none;gap:4px}
+ .kopf .kopfknoepfe .rund{width:32px;height:32px}
+ .werkleiste{gap:8px;padding:0 0 2px}
+ .werk{width:38px;height:38px}
+ .werk .icon{width:19px;height:19px}
+}
+/* Eingang: KI-Knöpfe in der Titelzeile, keine eigene Reihe */
+.titel.mitki{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.titel.mitki .kileiste{margin:0 0 0 auto;gap:6px;font-size:initial}
+.titel.mitki .kileiste .knopf{min-height:28px;padding:3px 10px;font-size:12.5px}
+.kivor .knopf.klein{min-height:26px;padding:2px 10px;font-size:12.5px}
+.kivor .rund.klein{width:26px;height:26px}
