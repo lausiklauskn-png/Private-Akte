@@ -14,6 +14,8 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
 
+## Stand (29.11.2026): 0.4.26 (Code 66, Vorrat v47) – „Mit großer KI sortieren“ in Pro; Ausgabe Nachtauftrag, Nachweis `docs/VEROEFFENTLICHUNG-0.4.26.json`
+
 ## Stand (28.11.2026): „Mit großer KI sortieren“ (nicht ausgegeben, Fassung nicht erhöht)
 
 - **Gerätetest Klaus 28.11. abends (Basic, Tablet; #94, #95):** Lehrfälle als Datei speichern (unten in der KI-Karte), Auge/Stift/Papierkorb an jeder Plan-Zeile, „KI fragt erst nach“ (`rueckfragen`), „Wer ist wer?“ (nur auf dem Gerät), Doppelte mit Auge und „Beide behalten“ (`ALLE_BEHALTEN`), Stift mit „Was ändern?“ und „Person (betrifft)“. Erste Lehrfälle vom Gerät: 15, kein Fehlermuster. Probe UI 229, KI-Oberfläche 24.
