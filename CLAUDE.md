@@ -35,6 +35,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
+## Stand (29.11.2026, 0.9.14 – Code 104)
+
+- **Pro-Ausgabe (Klaus 29.11.: „Ja, bitte mache das“):** Klon `datei-organizer` @ `da874bf` (0.4.27). Organizer im Rahmen mit Mikrofon unter „Finden“, Eingang: fehlende nachfordern, Übernommenes fertig „von KI“. Probe 559 grün, `test-native` 43 grün. Nachweis folgt in `docs/VEROEFFENTLICHUNG-0.9.14.md`.
+
 ## Stand (29.11.2026, nach dem Gerätetest – nicht veröffentlicht, Fassung nicht erhöht)
 
 - **Klon `datei-organizer` @ `ca18c9f`** (PR #100 Teil-Plan nachfordern, übernommener Plan = fertig „von KI“; PR #102 Spracheingabe unter „Finden“). Im Rahmen der APK hört das Mikrofon unter „Finden“ über die Marke `FamilienakteDiktat` des obersten Fensters (Klebstoff in `index.html`); `DoSpeechPlugin` des Klons wird **nicht** übernommen (`klon-quellen.mjs` hat eine feste Liste, ProSpeech kommt aus Private Brain Pro). Probe `test-native` 43 (neu: Organizer im Rahmen).
