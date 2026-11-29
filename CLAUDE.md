@@ -37,7 +37,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Stand (29.11.2026, 0.9.15 – Code 105)
 
-- **Ausgabe auf Klaus' Wort 29.11. abends („wenn fertig, bitte mergen und zum Download bereitstellen“):** Klon `datei-organizer` @ `2ed4cef` (0.4.29; Maske korrigiert; Firmen und Berufe halten beim KI-Sortieren keine Unterlage mehr zurück, #119). Nächste 0.9.16 (Code 106).
+- **Veröffentlicht 29.11. abends** Android und Windows am Release `v0.9.15`, Nachweis `docs/VEROEFFENTLICHUNG-0.9.15.md` – nicht erneut ausgeben. **Ausgabe auf Klaus' Wort 29.11. abends („wenn fertig, bitte mergen und zum Download bereitstellen“):** Klon `datei-organizer` @ `2ed4cef` (0.4.29; Maske korrigiert; Firmen und Berufe halten beim KI-Sortieren keine Unterlage mehr zurück, #119). Nächste 0.9.16 (Code 106).
 
 ## Stand (29.11.2026, 0.9.14 – Code 104)
 
