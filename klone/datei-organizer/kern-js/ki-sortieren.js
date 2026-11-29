@@ -285,14 +285,33 @@ function firmenSchuetzen(firmen) {
     zurueck: (t) => t.replace(/⟦F(\d+)⟧/g, (m, n) => liste[+n - 1] ?? m)
   };
 }
+const FIRMENWORT = /(?:rechtsanw|anwalt|anwält|kanzlei|notar|steuerberat|versicher|\bvers\b|krankenkasse|\bkasse\b|bank|sparkasse|stadtwerk|\bamt\b|finanzamt|behörde|verwaltung|gmbh|\bag\b|\bkg\b|\bohg\b|\bug\b|e\.\s?v\.|\bse\b|mbh|\binc\b|\bltd\b|praxis|klinik|verlag|verein|service|agentur|kammer|schule|gemeinde|landkreis)/i;
+function istFirmenWert(platzhalter, wert, firmen = []) {
+  if (/^⟦FIRMA-\d+⟧$/.test(platzhalter)) return true;
+  const w = wert.trim().toLowerCase();
+  if (!w) return true;
+  if (FIRMENWORT.test(w)) return true;
+  return firmen.some((f) => f.trim().toLowerCase() === w);
+}
+function echteLecks(text, map, firmen = []) {
+  const aus = [];
+  for (const [tok, wert] of Object.entries(map)) {
+    if (typeof wert !== "string" || !wert.trim() || istFirmenWert(tok, wert, firmen)) continue;
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${wert.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:s|es|n|['\u2019]s)?(?![\\p{L}\\p{N}])(?![^\u27E6\u27E7]*\u27E7)`, "u");
+    if (re.test(text) && !aus.includes(wert)) aus.push(wert);
+  }
+  return aus;
+}
 export {
   FACHREGEL,
   FACHREGEL_RESTE,
   KI_ARTEN,
   KI_ARTEN_FEIN,
   KI_SORTIEREN_FASSUNG,
+  echteLecks,
   firmenBleiben,
   firmenSchuetzen,
+  istFirmenWert,
   lehrfall,
   planPruefen,
   sortierAuftrag,

@@ -7,7 +7,7 @@ import type { Datei } from "../lib/typen.ts";
 import { gesperrt } from "../lib/siebe.ts";
 import { KATEGORIEN } from "../lib/kategorien.ts";
 import { lehrModell, type LehrModell } from "../lib/lehrmodell.ts";
-import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, type PlanEintrag, type Lehrfall } from "../lib/ki-sortieren.ts";
+import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag, type Lehrfall } from "../lib/ki-sortieren.ts";
 import { auftragMaskieren, antwortenZurueck, kennung as kennungAus, type Stueck } from "../lib/pseudo/auftrag.ts";
 import { rueckwegPruefen } from "../lib/pseudo/rueckweg.ts";
 import { herunterladen, nativSpeichern } from "./quellen.ts";
@@ -88,19 +88,26 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     const p = await modul25();
     if (!p) { setLaeuft(false); setInfo({ text: "Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.", halt: true }); return; }
     const pfad: Record<string, string> = {};
-    const firmen = firmenBleiben(kandidaten.map((d) => d.felder.absender?.wert));
-    const fs = firmenSchuetzen(firmen);
-    const roh: Stueck[] = kandidaten.map((d, i) => { const k = kennungAus(i); pfad[k] = d.pfad; return { kennung: k, pfad: d.pfad, art: "text", text: fs.schuetzen(textVon(d)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck; });
-    // Klaus 29.11.: 10 von 12 Dateien blieben zurück, weil nach dem Verdecken noch eine echte Angabe darin stand. Was die Prüfung so findet,
-    // wird jetzt gleich mit verdeckt und neu gerechnet (höchstens dreimal); zurück bleibt nur, was danach noch durchscheint.
-    let verdecken = [...extra], m0 = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });
+    let firmen = firmenBleiben(kandidaten.map((d) => d.felder.absender?.wert));
+    const bauen = (verdecken: string[]) => {
+      const fs = firmenSchuetzen(firmen);
+      const roh: Stueck[] = kandidaten.map((d, i) => { const k = kennungAus(i); pfad[k] = d.pfad; return { kennung: k, pfad: d.pfad, art: "text", text: fs.schuetzen(textVon(d)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck; });
+      const m0 = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });
+      // Geprüft wird der Text, wie er hinausgeht (Firmen wieder lesbar). Firmen, Stellen und Berufe sind kein Leck (Klaus 29.11.:
+      // „Bulex Rechtsanwalt“, „Rechtsanwalt“, „Allgemeine Vers“ hielten 10 von 12 Dateien zurück).
+      const stuecke = m0.stuecke.map((s) => { const fassung = fs.zurueck(s.fassung); const l = s.text.trim() ? echteLecks(fassung, m0.map, firmen) : []; return { ...s, fassung, leck: l[0] ?? null, lecks: l }; });
+      return { map: m0.map, stuecke };
+    };
+    // Klaus 29.11.: was die Prüfung nach dem Verdecken noch findet, wird gleich mit verdeckt und neu gerechnet (höchstens dreimal);
+    // steht es in einer lesbaren Firma, verliert diese Firma ihren Schutz. Zurück bleibt nur, was danach noch durchscheint.
+    let verdecken = [...extra], m = bauen(verdecken);
     for (let runde = 0; runde < 3; runde++) {
-      const neu = [...new Set(m0.stuecke.map((s) => s.leck).filter((x): x is string => !!x && !verdecken.includes(x)))];
+      const neu = [...new Set(m.stuecke.flatMap((s) => s.lecks))].filter((x) => !verdecken.includes(x) || firmen.some((f) => f.includes(x)));
       if (!neu.length) break;
-      verdecken = [...verdecken, ...neu];
-      m0 = auftragMaskieren(p, roh, { verdecken, bleibt: firmen.filter((f) => !neu.some((n) => f.includes(n))) });
+      verdecken = [...new Set([...verdecken, ...neu])];
+      firmen = firmen.filter((f) => !neu.some((n) => f.includes(n)));
+      m = bauen(verdecken);
     }
-    const m = { ...m0, stuecke: m0.stuecke.map((s) => ({ ...s, fassung: fs.zurueck(s.fassung) })) };
     const leck = m.stuecke.filter((s) => s.leck);
     const gehen = m.stuecke.filter((s) => !s.leck);
     const nachPfad = new Map(kandidaten.map((d) => [d.pfad, d.name]));
@@ -110,7 +117,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     setGelesen(new Set());
     setAuftrag({ id, text, map: m.map, pfad, fassung: Object.fromEntries(gehen.map((s) => [s.kennung, s.fassung])), p });
     setLaeuft(false);
-    setInfo({ text: `${gehen.length} Dateien pseudonymisiert${leck.length ? ` · ${leck.length} nicht an die KI gegangen (noch echte Angaben darin, Liste unten)` : ""}. Firmen und Behörden bleiben lesbar.${ohneText ? ` ${ohneText} ohne lesbaren Text gehen nicht mit – die bitte selbst prüfen.` : ""}` });
+    setInfo({ text: `${gehen.length} Dateien pseudonymisiert${leck.length ? ` · ${leck.length} nicht an die KI gegangen (noch echte Angaben darin, Liste unten)${extra.length ? " – auch nach dem Verdecken; die bitte selbst prüfen" : ""}` : ""}. Firmen und Behörden bleiben lesbar.${ohneText ? ` ${ohneText} ohne lesbaren Text gehen nicht mit – die bitte selbst prüfen.` : ""}` });
   }
 
   async function zurKi(url?: string) {

@@ -2,7 +2,7 @@
 // (pseudonymisiert über den Pseudo-Kern), gestellte KI-Antwort aus testdaten/ERWARTUNG.json, Plan-Prüfung mit Sabotage.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { KI_ARTEN, sortierAuftrag, planPruefen, lehrfall, vergleich, firmenBleiben, firmenSchuetzen, FACHREGEL } from "../lib/ki-sortieren.ts";
+import { KI_ARTEN, sortierAuftrag, planPruefen, lehrfall, vergleich, firmenBleiben, firmenSchuetzen, echteLecks, istFirmenWert, FACHREGEL } from "../lib/ki-sortieren.ts";
 import { KATEGORIEN } from "../lib/kategorien.ts";
 import { lehrModell, lehrAnwenden, merkmaleAus, fehlermuster, nachlernenLohnt } from "../lib/lehrmodell.ts";
 import { auftragMaskieren, kennung } from "../lib/pseudo/auftrag.ts";
@@ -90,6 +90,13 @@ ok("Kein Netzaufruf und keine Oberfläche im Kern", !/\bfetch\s*\(|XMLHttpReques
   ok("Lehrfälle: sichere Erkennung und eigene Wahl bleiben", lehrAnwenden(d({ wert: "Finanzen", sicher: true, grund: "", quelle: "regel" }), m).felder.kategorie.wert === "Finanzen" && lehrAnwenden(d({ wert: "Finanzen", sicher: false, grund: "", quelle: "du" }), m).felder.kategorie.wert === "Finanzen");
   ok("Lehrfälle: unter 20 Fällen wirkt nichts", lehrAnwenden(d({ wert: "Finanzen", sicher: false, grund: "", quelle: "regel" }), lehrModell(faelle.slice(0, 10))).felder.kategorie.wert === "Finanzen");
   ok("Lehrfälle: Stichwörter wie im Lehrfall, ohne Platzhalter", JSON.stringify(merkmaleAus("Rechnung an ⟦NAME-1⟧ Zahnarztpraxis Rechnung")) === JSON.stringify(["rechnung", "zahnarztpraxis"])); }
+{ // Firmen und Berufe sind kein Leck (Klaus 29.11., Gerätetest 0.4.28: „Bulex Rechtsanwalt“, „Rechtsanwalt“, „Allgemeine Vers“)
+  const map = { "⟦FIRMA-1⟧": "Beispiel Rechtsanwalt", "⟦NAME-1⟧": "Rechtsanwalt", "⟦FIRMA-2⟧": "Allgemeine Vers", "⟦NAME-2⟧": "Mara Testfeld", "⟦NAME-3⟧": "Vinc" };
+  const text = "Beispiel Rechtsanwalt schreibt: Ihr Rechtsanwalt meldet sich. Allgemeine Vers. AG, Vertrag.";
+  ok("Leck: Firma, Beruf, Versicherung halten nichts zurück", echteLecks(text, map).length === 0, JSON.stringify(echteLecks(text, map)));
+  ok("Leck: ein echter Name dahinter wird trotzdem gefunden", JSON.stringify(echteLecks(text + " Gruß Mara Testfeld", map)) === JSON.stringify(["Mara Testfeld"]));
+  ok("Leck: Nachname in einer lesbaren Firma bleibt ein Leck", JSON.stringify(echteLecks("Testfeld Bau GmbH", { "⟦TEIL-1⟧": "Testfeld" }, ["Testfeld Bau GmbH"])) === JSON.stringify(["Testfeld"]));
+  ok("Leck: nur als Wort, nicht im Platzhalter", echteLecks("Die Annahme ⟦NAME-1⟧", { "⟦NAME-1⟧": "Anna" }).length === 0 && !istFirmenWert("⟦NAME-3⟧", "Vinc")); }
 { // Fehlermuster (Punkt 3): nur Fächer und Zahlen
   const f = [...Array(11)].map(() => ({ bestaetigt: "Versicherungen", kern: "Gesundheit & Pflege", vorschlag: "Versicherungen", merkmale: ["beitrag"] })).concat([{ bestaetigt: "Archiv", kern: "Archiv", vorschlag: "Korrespondenz", merkmale: [] }]);
   const m = fehlermuster(f);
