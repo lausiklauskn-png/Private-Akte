@@ -66,6 +66,10 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
   const kandidaten = useMemo(() => z.dateien.filter((d) => !gesperrt(d) && !d.doppeltVon && textVon(d).trim().length > 20), [z.dateien]);
   const ohneText = z.dateien.filter((d) => !gesperrt(d) && !d.doppeltVon).length - kandidaten.length;
   const [auftrag, setAuftrag] = useState<Auftrag | null>(null);
+  // Klaus 29.11. (Gerätetest): 9 von 12 Dateien gingen nicht an die KI, weil die Prüfung darin noch echte Angaben fand – zu sehen war
+  // nur eine Zahl. Jetzt steht da, welche Dateien und welche Angabe; ein Tipp verdeckt diese Angaben auch und erstellt den Auftrag neu.
+  const [zurueck, setZurueck] = useState<Array<{ name: string; wert: string }>>([]);
+  const [verdeckenExtra, setVerdeckenExtra] = useState<string[]>([]);
   const [antwort, setAntwort] = useState("");
   const [zeilen, setZeilen] = useState<Zeile[]>([]);
   const [meldungen, setMeldungen] = useState<string[]>([]);
@@ -79,7 +83,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
   const [rueckfragen, setRueckfragen] = useState(() => { try { return localStorage.getItem("do-ki-rueckfragen") !== "aus"; } catch { return true; } });
   const rueckfragenSetzen = (b: boolean) => { setRueckfragen(b); try { localStorage.setItem("do-ki-rueckfragen", b ? "an" : "aus"); } catch { /* nur für diese Sitzung */ } };
 
-  async function erstellen() {
+  async function erstellen(extra: string[] = verdeckenExtra) {
     setLaeuft(true); setInfo(null); setZeilen([]); setMeldungen([]);
     const p = await modul25();
     if (!p) { setLaeuft(false); setInfo({ text: "Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.", halt: true }); return; }
@@ -87,16 +91,26 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     const firmen = firmenBleiben(kandidaten.map((d) => d.felder.absender?.wert));
     const fs = firmenSchuetzen(firmen);
     const roh: Stueck[] = kandidaten.map((d, i) => { const k = kennungAus(i); pfad[k] = d.pfad; return { kennung: k, pfad: d.pfad, art: "text", text: fs.schuetzen(textVon(d)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck; });
-    const m0 = auftragMaskieren(p, roh, { verdecken: [], bleibt: firmen });
+    // Klaus 29.11.: 10 von 12 Dateien blieben zurück, weil nach dem Verdecken noch eine echte Angabe darin stand. Was die Prüfung so findet,
+    // wird jetzt gleich mit verdeckt und neu gerechnet (höchstens dreimal); zurück bleibt nur, was danach noch durchscheint.
+    let verdecken = [...extra], m0 = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });
+    for (let runde = 0; runde < 3; runde++) {
+      const neu = [...new Set(m0.stuecke.map((s) => s.leck).filter((x): x is string => !!x && !verdecken.includes(x)))];
+      if (!neu.length) break;
+      verdecken = [...verdecken, ...neu];
+      m0 = auftragMaskieren(p, roh, { verdecken, bleibt: firmen.filter((f) => !neu.some((n) => f.includes(n))) });
+    }
     const m = { ...m0, stuecke: m0.stuecke.map((s) => ({ ...s, fassung: fs.zurueck(s.fassung) })) };
     const leck = m.stuecke.filter((s) => s.leck);
     const gehen = m.stuecke.filter((s) => !s.leck);
+    const nachPfad = new Map(kandidaten.map((d) => [d.pfad, d.name]));
+    setZurueck(leck.map((s) => ({ name: nachPfad.get(s.pfad) || s.kennung, wert: String(s.leck) })));
     const id = `S${Date.now().toString(36).toUpperCase()}`;
     const text = sortierAuftrag(gehen.map((s) => ({ kennung: s.kennung, text: s.fassung })), { heute: new Date().toISOString().slice(0, 10), auftragId: id, rueckfragen });
     setGelesen(new Set());
     setAuftrag({ id, text, map: m.map, pfad, fassung: Object.fromEntries(gehen.map((s) => [s.kennung, s.fassung])), p });
     setLaeuft(false);
-    setInfo({ text: `${gehen.length} Dateien pseudonymisiert${leck.length ? ` · ${leck.length} zurückgehalten (Prüfung fand noch echte Angaben)` : ""}. Firmen und Behörden bleiben lesbar.${ohneText ? ` ${ohneText} ohne lesbaren Text gehen nicht mit – die bitte selbst prüfen.` : ""}` });
+    setInfo({ text: `${gehen.length} Dateien pseudonymisiert${leck.length ? ` · ${leck.length} nicht an die KI gegangen (noch echte Angaben darin, Liste unten)` : ""}. Firmen und Behörden bleiben lesbar.${ohneText ? ` ${ohneText} ohne lesbaren Text gehen nicht mit – die bitte selbst prüfen.` : ""}` });
   }
 
   async function zurKi(url?: string) {
@@ -116,7 +130,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
 
   function lesen() {
     if (!auftrag) return;
-    const r = planPruefen(antwort, Object.keys(auftrag.fassung));
+    const r = planPruefen(antwort, Object.keys(auftrag.fassung), undefined, auftrag.id);
     const gesendet = Object.values(auftrag.fassung).join("\n");
     const rw = rueckwegPruefen(antwort, antwort, auftrag.map, gesendet).filter((x) => x.stufe === "achtung" && x.kennung !== "PLATZHALTER-UEBRIG");
     const nachPfad = new Map(z.dateien.map((d) => [d.pfad, d]));
@@ -189,7 +203,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
         {KIS.map((k) => <button key={k.name} type="button" className="button klein" onClick={() => void zurKi(k.url)} data-ki-ziel={k.name}><Copy size={15}/>{k.name}</button>)}
         <button type="button" className="button klein" onClick={() => void zurKi()} data-ki-kopieren><Copy size={15}/>Nur kopieren</button>
         <button type="button" className="button klein" onClick={alsDatei} data-ki-datei><Download size={15}/>Als Datei</button>
-        <button type="button" className="button klein" onClick={() => { setAuftrag(null); setGelesen(new Set()); setZeilen([]); setAntwort(""); setMeldungen([]); setInfo(null); }} aria-label="Verwerfen" title="Auftrag verwerfen" data-ki-verwerfen><X size={15}/></button>
+        <button type="button" className="button klein" onClick={() => { setAuftrag(null); setZurueck([]); setGelesen(new Set()); setZeilen([]); setAntwort(""); setMeldungen([]); setInfo(null); }} aria-label="Verwerfen" title="Auftrag verwerfen" data-ki-verwerfen><X size={15}/></button>
       </div>
       {/* Klaus 28.11.: sehen können, was die KI bekommt (Sicherheit), zum Durchscrollen und Kopieren. Genau der Text, der kopiert wird. */}
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start", marginTop: 10 }}>
@@ -211,6 +225,11 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
         {fehlend.length > 0 && <button type="button" className="button" onClick={() => void nachfordern()} title={fehlend.join(", ")} data-ki-nachfordern><Copy size={15}/>Fehlende nachfordern ({fehlend.length})</button>}</div>
     </>}
     {info && <p className={`meldung ${info.halt ? "halt" : ""}`} role="status" data-ki-info>{info.text}</p>}
+    {auftrag && zurueck.length > 0 && <div className="meldung halt" data-ki-zurueck-liste>
+      <strong>Nicht an die KI gegangen ({zurueck.length})</strong> – darin stand nach dem Verdecken noch eine echte Angabe. Die Liste bleibt auf diesem Gerät.
+      <ul style={{ margin: "6px 0", paddingLeft: 18 }}>{zurueck.map((z, i) => <li key={i}>{z.name} – „{z.wert}“</li>)}</ul>
+      <button type="button" className="button klein" disabled={laeuft} onClick={() => { const neu = [...new Set([...verdeckenExtra, ...zurueck.map((z) => z.wert)])]; setVerdeckenExtra(neu); void erstellen(neu); }} data-ki-auch-verdecken>Diese Angaben auch verdecken und neu erstellen</button>
+    </div>}
     {meldungen.length > 0 && <ul className="leise" data-ki-meldungen>{meldungen.slice(0, 12).map((m, i) => <li key={i}>{m}</li>)}{meldungen.length > 12 && <li>… und {meldungen.length - 12} weitere</li>}</ul>}
     {zeilen.length > 0 && <div data-ki-plan>
       <div className="listen-leiste">

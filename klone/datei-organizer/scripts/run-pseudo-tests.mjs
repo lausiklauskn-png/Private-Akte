@@ -94,6 +94,13 @@ ok("Word-Datei: Text kommt heraus", docText.includes("Sehr geehrter Herr Brink,"
   ok("Unsichtbare Zeichen gehen nicht hinaus", sauber("a\u200Bb\u202Ec") === "abc");
 }
 
+// Gerätetest Klaus 29.11.2026 (erfundene Werte): Vorname allein, Straße aus der Texterkennung und Kennzeichen über den Weg von „Mit großer KI sortieren“.
+{
+  const ocr = ["Herrn\nMara Testfeld\nM ä rchenweg14\n12345 Musterstadt\nKennzeichen: XY AB 1234 XY C 1932", "Kontoinhaber Mara Testfeld\nMit freundlichen Grüßen\nMara"].map((text, i) => ({ kennung: kennung(i), pfad: `Scan ${i}.txt`, art: "text", text, fassung: "", funde: 0, unsicher: [], leck: null, schon: false }));
+  const g = auftragMaskieren(p, ocr, { verdecken: [], bleibt: [] });
+  const klar = ["Mara", "Testfeld", "rchenweg", "Märchenweg", "XY AB 1234", "XY C 1932"];
+  for (const s of g.stuecke) ok(`Gerätetest ${s.kennung}: Vorname, Straße, Kennzeichen verdeckt`, !klar.some((x) => s.fassung.includes(x)) && !s.leck, klar.filter((x) => s.fassung.includes(x)).join(", ") + " :: " + s.fassung);
+}
 // Kein Netzweg in Kern und Oberfläche des Pseudonymisierers
 const ohneNetz = (datei) => { const q = readFileSync(datei, "utf8").replace(/\/\/.*$/gm, ""); return !/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|import\(\s*["']https?:/.test(q); };
 const dateienOhneNetz = [...readdirSync("lib/pseudo").map((d) => `lib/pseudo/${d}`), ...readdirSync("src/pseudo").filter((d) => /\.tsx?$/.test(d)).map((d) => `src/pseudo/${d}`)];

@@ -1,0 +1,25 @@
+{
+  "fassung": "0.4.28",
+  "datum": "2026-11-29",
+  "freigabe": "Klaus 29.11.2026: „Ja, kannst du ausgeben, sobald sie grün ist.“",
+  "inhalt": "KI-Sortieren: gefundene Angaben werden mit verdeckt statt Dateien zurückzuhalten, abgeschnittene Antwort wird gelesen, Antwort an Auftragsnummer gebunden – Stand main #105, #106",
+  "commit": "19e734ad664c238b94910b4de64212ab8d8eabf9",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.28",
+  "android": {
+    "lauf": 46273385217,
+    "datei": "Datei-Organizer-Pro-0.4.28.apk",
+    "code": 68,
+    "bytes": 72123268,
+    "sha256": "73391077843dd64645fdaf6cda2ac02b533382b2aea7c6c106f73705afbe307c",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.28.apk"
+  },
+  "windows": {
+    "lauf": 46273993313,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.28-x64-setup.exe",
+    "bytes": 87323995,
+    "sha256": "853dd2f5d0a7cf20189f399bd210173442ac9909389a871d6754248c142140e0",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.28-x64-setup.exe",
+    "github_release": "auch an v0.4.28 (windows-release.yml)"
+  },
+  "nachgeprueft": "Beide Dateien ohne Anmeldung vom GitHub-Release geladen, SHA-256 und Größe gleich .apk.sha256 bzw. SHA256SUMS-windows und den Asset-Angaben (Claude, 29.11.). Update-Server aus der Sitzung nicht erreichbar (Proxy), dort prüfen die Läufe selbst. Am Gerät ungeprüft."
+}
