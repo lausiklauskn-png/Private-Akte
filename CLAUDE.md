@@ -37,7 +37,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Stand (29.11.2026, 0.9.13 – Code 103)
 
-- **Nachtauftrag (Datei-Organizer `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`):** Klon `privat-brain-pro` @ `f4057d0` (1.0.61: „KI beim Schreiben“ mit Pseudo-Kern, Rückfragen, „Was sieht die KI?“/„Wer ist wer?“, Rückweg-Prüfung), Klon `datei-organizer` @ `ca34399` (0.4.26). Fassung 0.9.13 (Code 103). Nachweis `docs/VEROEFFENTLICHUNG-0.9.13.md`.
+- **Nachtauftrag (Datei-Organizer `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`):** Klon `privat-brain-pro` @ `f4057d0` (1.0.61: „KI beim Schreiben“ mit Pseudo-Kern, Rückfragen, „Was sieht die KI?“/„Wer ist wer?“, Rückweg-Prüfung), Klon `datei-organizer` @ `ca34399` (0.4.26). Fassung 0.9.13 (Code 103). **Veröffentlicht 29.11.** Android und Windows am Release `v0.9.13`, Nachweis `docs/VEROEFFENTLICHUNG-0.9.13.md` – nicht erneut ausgeben; nächste 0.9.14 (Code 104).
 
 ## Stand (28.11.2026, „Mit großer KI sortieren“ – nicht veröffentlicht)
 
