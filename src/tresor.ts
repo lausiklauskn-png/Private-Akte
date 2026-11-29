@@ -21,11 +21,11 @@ import { istTermin, kalenderFelder } from "../klone/familienakte/lib/kalender.ts
 import { memoryData } from "../klone/familienakte/lib/family-memory.ts";
 import { passwortPruefen, notfallblattText, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
 import { FAMILY_CATEGORIES } from "../klone/familienakte/lib/family-categories.ts";
-import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, type PlanEintrag } from "../klone/datei-organizer/lib/ki-sortieren.ts";
+import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag } from "../klone/datei-organizer/lib/ki-sortieren.ts";
 import { auftragMaskieren, antwortenZurueck, kennung as kiKennung, type Stueck } from "../klone/datei-organizer/lib/pseudo/auftrag.ts";
 import { rueckwegPruefen } from "../klone/datei-organizer/lib/pseudo/rueckweg.ts";
 import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auftrag.ts";
-import { leckSuchen, mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
+import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
 import { textLesen, textGemerkt, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
@@ -826,13 +826,15 @@ const kisort = {
     mit.forEach((x, i) => { docVon[kiKennung(i)] = x.id; });
     // Klaus 29.11.2026 (wie Datei-Organizer #105): was die Prüfung nach dem Verdecken noch findet, wird gleich mit verdeckt und neu
     // gerechnet (höchstens dreimal; eine Firma, die den Wert enthält, bleibt dann nicht lesbar). Geprüft wird auch der Text mit den
-    // lesbaren Firmen („Testfeld Bau GmbH“ zu „Mara Testfeld“). Zurück bleibt nur, was danach noch durchscheint – mit Angabe.
+    // lesbaren Firmen („Testfeld Bau GmbH“ zu „Mara Testfeld“). Firmen, Stellen und Berufe selbst sind kein Leck (Klaus 29.11.,
+    // Gerätetest 0.4.28: „Bulex Rechtsanwalt“, „Rechtsanwalt“ hielten Dateien zurück; `echteLecks` aus dem Klon). Zurück bleibt nur,
+    // was danach noch durchscheint – mit Angabe.
     const bau = (verdecken: string[]) => {
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
       const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(x.text), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
       const m = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });
       const teile = mitNamensTeilen(m.map);
-      const stuecke2 = m.stuecke.map((x) => { const fassung = fs.zurueck(x.fassung); return { kennung: x.kennung, fassung, leck: x.leck || leckSuchen(fassung, teile) }; });
+      const stuecke2 = m.stuecke.map((x) => { const fassung = fs.zurueck(x.fassung); return { kennung: x.kennung, fassung, leck: x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
       return { map: m.map, stuecke: stuecke2 };
     };
     let verdecken = [...new Set(o.verdecken || [])], b = bau(verdecken);
