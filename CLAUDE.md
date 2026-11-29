@@ -35,6 +35,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
+## Stand (29.11.2026, 0.9.15 – Code 105)
+
+- **Ausgabe auf Klaus' Wort 29.11. abends („wenn fertig, bitte mergen und zum Download bereitstellen“):** Klon `datei-organizer` @ `2ed4cef` (0.4.29; Maske korrigiert; Firmen und Berufe halten beim KI-Sortieren keine Unterlage mehr zurück, #119). Nächste 0.9.16 (Code 106).
+
 ## Stand (29.11.2026, 0.9.14 – Code 104)
 
 - **Pro-Ausgabe (Klaus 29.11.: „Ja, bitte mache das“):** Klon `datei-organizer` @ `da874bf` (0.4.27). Organizer im Rahmen mit Mikrofon unter „Finden“, Eingang: fehlende nachfordern, Übernommenes fertig „von KI“. Probe 559 grün, `test-native` 43 grün. **Veröffentlicht 29.11.** Android und Windows am Release `v0.9.14`, Nachweis `docs/VEROEFFENTLICHUNG-0.9.14.md` – nicht erneut ausgeben; nächste 0.9.15 (Code 105).
