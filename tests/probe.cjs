@@ -1,11 +1,14 @@
 // Klick-Probe in Handy- und PC-Breite. Vorher im Repo-Ordner: python3 -m http.server 8765 ; dann: node tests/probe.cjs
 // Bilder landen im Ordner p/ neben dem Aufrufort (vorher anlegen: mkdir -p p).
 const { chromium } = require('playwright');
+// Zeitfest (29.11.): Termine „heute + Uhrzeit“ rutschten kurz vor Mitternacht über 0 Uhr. Probe und Browser laufen deshalb in einer
+// Zeitzone, in der es gerade gegen Mittag ist (Etc/GMT-N = UTC+N). Muss vor dem ersten Date stehen.
+const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`)(12 - new Date().getUTCHours()); process.env.TZ = ZONE;
 (async () => {
   const b = await chromium.launch(); const fehler = []; let n = 0;
   const soll = (ok, was) => { n++; if (!ok) fehler.push('SOLL: ' + was); };
   for (const [name, w, h] of [['handy',390,800],['pc',1280,800]]) {
-    const p = await b.newPage({ viewport:{width:w,height:h} });
+    const p = await b.newPage({ viewport:{width:w,height:h}, timezoneId: ZONE });
     p.on('console', m => { if (m.type()==='error' && !/net::ERR_FAILED/.test(m.text())) fehler.push(name+' console: '+m.text()); }); // ERR_FAILED: die Probe sperrt die Modell-Quellen mit Absicht
     p.on('pageerror', e => fehler.push(name+' fehler: '+e.message));
     p.on('response', r => { if (r.status() === 404) fehler.push(name+' 404: '+r.url()); });
@@ -601,7 +604,7 @@ const { chromium } = require('playwright');
       await klick('#bereiche [data-a=echt-bereich][data-k="Auto & Mobilität"]'); soll(await p.evaluate(() => echt.knoten === 'Auto & Mobilität' && echtSort() === 'bereich' && echt.auf.has('Auto & Mobilität') && /Auto & Mobilität/.test(document.querySelector('#echt h3.egewaehlt')?.innerText || '')), 'Bereich antippen (Schnellauswahl) öffnet den Ordner im Baum, rechts seine Unterlagen');
       await p.evaluate(() => { localStorage.setItem('pa_sort', 'neu'); echt.knoten = null; mainZeigen(); }); }
     // Empfang aus dem eigenständigen Datei-Organizer (0.7.4): ein Fenster derselben Adresse öffnet ?empfang=organizer und schickt das Paket
-    if (name === 'pc') { const ec = await b.newContext({viewport:{width:w, height:h}}); const q = await ec.newPage(); await q.goto('http://localhost:8765/rechtliches.html');
+    if (name === 'pc') { const ec = await b.newContext({viewport:{width:w, height:h}, timezoneId: ZONE}); const q = await ec.newPage(); await q.goto('http://localhost:8765/rechtliches.html');
       const [akte] = await Promise.all([ec.waitForEvent('page'), q.evaluate(() => { window.__antwort = null; addEventListener('message', e => { if (e.data.typ === 'pa-empfang-bereit' && !window.__gesendet) { window.__gesendet = 1; e.source.postMessage({typ:'pa-organizer-uebergabe', id:'x1', ordner:'Eingang', index:JSON.stringify({format:'datei-organizer-index', dateien:[]}), dateien:[{pfad:'Brief-Probe.txt', datei:new File(['Erfundener Brief'], 'Brief-Probe.txt', {type:'text/plain'})}], fehlen:[]}, location.origin); } if (e.data.typ === 'pa-organizer-angenommen') window.__antwort = e.data; }); window.open('/?empfang=organizer', 'private-akte'); })]);
       await akte.waitForSelector('.fenster form[data-form=ordner]', {timeout:30000}).catch(() => {});
       const antw = await q.waitForFunction(() => window.__antwort, null, {timeout:30000}).then(h => h.jsonValue()).catch(() => null);
