@@ -355,9 +355,10 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
 const kiv = (() => { try { return new Map(JSON.parse(localStorage.getItem('pa_ki_vor') || '[]')); } catch { return new Map(); } })();
 const kivMerken = () => { try { localStorage.setItem('pa_ki_vor', JSON.stringify([...kiv])); } catch { /* gilt bis zum Neuladen */ } };
 const kivOffen = () => offenEinordnen().filter(d => kiv.has(d.id));
+const kivAn = v => v.an ?? v.sicher !== 'niedrig';
 const kivZeile = d => { const v = kiv.get(d.id); if (!v) return ''; const id = esc(d.id), nied = v.sicher === 'niedrig';
   const t = [v.bereich, v.art, v.personen.length && 'für ' + v.personen.join(', '), v.absender && 'von ' + v.absender, v.betrag && v.betrag + ' €', v.frist && 'Frist ' + echtDatum(v.frist)].filter(Boolean).join(' · ');
-  return `<div class="kivor${nied ? ' unsicher' : ''}" data-kivor="${id}"><span><b>KI${nied ? ' · prüfen' : ''}:</b> ${esc(t)}</span>
+  return `<div class="kivor${nied ? ' unsicher' : ''}" data-kivor="${id}"><input type="checkbox" class="haken" data-kihaken="${id}" ${kivAn(v) ? 'checked' : ''} aria-label="Bei „Alles übernehmen“ mitnehmen"><span><b>KI${nied ? ' · prüfen' : ''}:</b> ${esc(t)}</span>
    ${v.akte ? `<button class="knopf klein" data-a="ki-akte" data-id="${id}" data-tipp="Akte anlegen und die Unterlage hineinlegen">Akte „${esc(v.akte)}“</button>` : ''}
    <button class="knopf klein" data-a="ki-eins" data-id="${id}">Übernehmen</button><button class="rund klein geist" data-a="ki-weg" data-id="${id}" aria-label="Vorschlag verwerfen" data-tipp="Vorschlag verwerfen">${ic('zu')}</button></div>`; };
 async function kiUebernehmen(d, v){
@@ -366,6 +367,9 @@ async function kiUebernehmen(d, v){
   if (ps.length || (v.absender && !b.absender.length)) await T().akten.zuordnen(d.id, { akten: b.akten, personen: [...new Set([...b.personen, ...ps])], absender: b.absender[0] || v.absender || null });
   T().kisort.lernen(v, v.bereich); kiv.delete(d.id);
 }
+/* Übernommen = fertig eingeordnet (Klaus 29.11.): keine gelbe Zeile mehr, raus aus dem Eingang, an der Zeile „von KI“. */
+const vonKi = d => notizAngabe(d, 'Eingeordnet') === 'von KI';
+const kiFertig = vs => T().kisort.fertig(vs.map(v => ({ id: v.docId, art: v.art, betrag: v.betrag, frist: v.frist })));
 /* Lehrfälle als Datei (Klaus 28.11.: unten im Fenster, für fehlermuster.mjs im Datei-Organizer). Die Datei bleibt beim Nutzer. */
 const lehrZahl = () => { try { return JSON.parse(localStorage.getItem('pa-lehrfaelle') || '[]').length; } catch { return 0; } };
 function fKiSort(){
@@ -373,17 +377,22 @@ function fKiSort(){
   fenster(`${fk('Mit großer KI sortieren', n.length + ' im Eingang mit Text')}
    <div class="kiliste">${n.map(d => `<label class="zeile"><input type="checkbox" data-kiwahl="${esc(d.id)}" checked> <span class="mitte"><strong>${esc(echtTitel(d))}</strong></span></label>`).join('') || '<p class="leer">Nichts mit gelesenem Text im Eingang.</p>'}</div>
    <div class="knopfreihe"><label class="kirueck" data-tipp="Die KI stellt bei Unklarem erst Fragen und schickt den Plan nach deinen Antworten"><input type="checkbox" id="ki-rueckfragen" data-ki-rueckfragen ${kiRueck() ? 'checked' : ''}> KI fragt erst nach</label><button class="knopf" data-a="ki-auftrag" ${n.length ? '' : 'disabled'}>Auftrag erstellen</button></div>
-   <div id="ki-weiter" hidden><div class="knopfreihe">${[['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app']].map(([t,u]) => `<button class="knopf" data-a="ki-ziel" data-url="${u}">${t}</button>`).join('')}<button class="knopf" data-a="ki-ziel">Nur kopieren</button><button class="knopf" data-a="ki-datei">Als Datei</button></div>
+   <div id="ki-weiter" ${T().kisort.offen() ? '' : 'hidden'}><div class="knopfreihe">${[['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app']].map(([t,u]) => `<button class="knopf" data-a="ki-ziel" data-url="${u}">${t}</button>`).join('')}<button class="knopf" data-a="ki-ziel">Nur kopieren</button><button class="knopf" data-a="ki-datei">Als Datei</button></div>
    <div class="kiklapp"><details data-ki-sieht><summary>Was sieht die KI?</summary><textarea id="ki-sieht" readonly rows="10" aria-label="Das sieht die KI" data-ki-sieht-text></textarea></details>
    <details id="ki-wer" data-ki-wer hidden><summary>Wer ist wer? <span id="ki-wer-zahl"></span></summary><ul id="ki-wer-liste"></ul><textarea id="ki-fragen" rows="3" placeholder="Fragen der KI hier einfügen – mit echten Angaben, nur auf diesem Gerät" data-ki-fragen></textarea><p id="ki-fragen-klar" class="kiklar" data-ki-fragen-klar></p></details></div>
-   <textarea id="ki-antwort" rows="4" placeholder="Antwort der KI hier einfügen …"></textarea><div class="knopfreihe"><button class="knopf voll" data-a="ki-lesen">Plan lesen</button></div></div>
+   <textarea id="ki-antwort" rows="4" placeholder="Antwort der KI hier einfügen …"></textarea><div class="knopfreihe"><button class="knopf voll" data-a="ki-lesen">Plan lesen</button>${kiNachKnopf()}</div></div>
    <p id="ki-info" role="status"></p><ul id="ki-meldungen" class="kimeld"></ul>${lehrZahl() ? `<p class="kilehr" data-ki-lehr>${lehrZahl()} Lehrfälle · <button class="textknopf" data-a="ki-lehr">Als Datei speichern</button></p>` : ''}`, 'kisort');
+  if (T().kisort.offen()) $('ki-sieht').value = kiText;
 }
+document.addEventListener('change', ev => { const id = ev.target.dataset?.kihaken; if (!id) return; const v = kiv.get(id); if (!v) return; v.an = ev.target.checked; kivMerken();
+  const k = document.querySelector('[data-a=ki-alles]'), n = kivOffen().filter(d => kivAn(kiv.get(d.id))).length; if (k) { k.textContent = `Alles übernehmen (${n})`; k.disabled = !n; } });
 let kiText = '';
+/* Teil-Plan (Klaus 29.11.): schickt die KI nicht für alle Kennungen einen Plan, fragt ein Tipp genau die fehlenden nach. */
+const kiNachKnopf = () => { const f = window.PrivateAkteTresor?.kisort?.fehlend?.() || []; return f.length ? `<button class="knopf" data-a="ki-nach" data-ki-nachfordern data-tipp="${esc(f.join(', '))}">Fehlende nachfordern (${f.length})</button>` : ''; };
 const kiRueck = () => { try { return localStorage.getItem('pa_ki_rueckfragen') !== 'aus'; } catch { return true; } };
 function vEingang(){
-  const n = echtSortiert(offenEinordnen()), kn = kivOffen(), sicher = kn.filter(d => kiv.get(d.id).sicher !== 'niedrig').length;
-  return `<h1 class="titel mitki">Eingang <span class="zahlklein">${n.length}</span><span class="kileiste">${kn.length ? `<button class="knopf" data-a="ki-alles" ${sicher ? '' : 'disabled'} data-tipp="Bereich und Person der KI übernehmen; „prüfen“ bleibt stehen">Alles übernehmen (${sicher})</button>` : ''}<button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'} data-tipp="Pseudonymisiert an eine große KI, zurück kommen Vorschläge">Große KI</button></span></h1>
+  const n = echtSortiert(offenEinordnen()), kn = kivOffen(), sicher = kn.filter(d => kivAn(kiv.get(d.id))).length;
+  return `<h1 class="titel mitki">Eingang <span class="zahlklein">${n.length}</span><span class="kileiste">${kn.length ? `<button class="knopf" data-a="ki-alles" ${sicher ? '' : 'disabled'} data-tipp="Angehakte Vorschläge der KI übernehmen – danach fertig eingeordnet">Alles übernehmen (${sicher})</button>` : ''}${kiNachKnopf()}<button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'} data-tipp="Pseudonymisiert an eine große KI, zurück kommen Vorschläge">Große KI</button></span></h1>
   <div class="abschnitt" id="eingang-liste"><div class="liste">${n.length ? n.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (n.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Alles eingeordnet.</p>'}</div></div>${fuss()}`;
 }
 /* Der Baum (Bild und Film aus der Discovery-Seite des Datei-Organizers) */
@@ -835,7 +844,7 @@ const echtZeile = (d, marke = 'echt', h = null) => `<button class="zeile" data-a
    Einordnen auf (Bereich samt neuer Kategorie, Person, Akten, Absender). Kein eigenes Fenster mehr; in den Suchtreffern bleibt das Fenster. */
 const echtArchiv = d => notizAngabe(d, 'Archivnummer');
 const echtReihe = d => { const id = esc(d.id), sb = echt.sb === d.id, st = echt.stift === d.id, nr = echtArchiv(d);
-  return `<div class="ereihe${sb || st ? ' offen' : ''}" data-reihe="${id}"><div class="ezeilemit"><button class="zeile ezeile" data-a="echt-auf" data-id="${id}" aria-expanded="${sb}"><span class="art ${echtArt(d)}">${esc(echtArt(d))}</span><span class="mitte"><strong>${esc(echtTitel(d))}</strong><small>${esc(d.category)}${d.documentDate ? ' · ' + echtDatum(d.documentDate) : ''}${echtSort() === 'groesse' ? ' · ' + echtGroesse(d.sizeBytes) : ''} · <span class="epfad" data-tipp="Pfad" data-tipp2="${esc(echtPfad(d))}" data-immer="1">${esc(kurzPfad(echtPfad(d)))}</span></small></span>${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</button>
+  return `<div class="ereihe${sb || st ? ' offen' : ''}" data-reihe="${id}"><div class="ezeilemit"><button class="zeile ezeile" data-a="echt-auf" data-id="${id}" aria-expanded="${sb}"><span class="art ${echtArt(d)}">${esc(echtArt(d))}</span><span class="mitte"><strong>${esc(echtTitel(d))}</strong><small>${esc(d.category)}${d.documentDate ? ' · ' + echtDatum(d.documentDate) : ''}${echtSort() === 'groesse' ? ' · ' + echtGroesse(d.sizeBytes) : ''} · <span class="epfad" data-tipp="Pfad" data-tipp2="${esc(echtPfad(d))}" data-immer="1">${esc(kurzPfad(echtPfad(d)))}</span></small></span>${vonKi(d) ? '<span class="marke2 m-ki" data-vonki>von KI</span>' : ''}${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</button>
    <button class="rund klein geist" data-a="echt-auge" data-id="${id}" aria-pressed="${sb}" aria-label="Ansehen" data-tipp="Ansehen">${ic('auge')}</button><button class="rund klein geist" data-a="echt-stift" data-id="${id}" aria-pressed="${st}" aria-label="Einordnen" data-tipp="Einordnen">${ic('stift')}</button><button class="rund klein geist" data-a="echt-muell" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
    ${kivZeile(d)}${st ? echtStift(d) : ''}${sb ? echtSteckbrief(d) : ''}</div>`; };
 function echtKurzsatz(d){ const art = notizAngabe(d, 'Art'), abs = echtAbsender(d), p = echtPersonen(d), betrag = notizAngabe(d, 'Betrag'), frist = notizAngabe(d, 'Frist');
@@ -847,7 +856,7 @@ function echtSteckbrief(d){
   const pdf = /\.pdf$/i.test(d.originalName), bild = /\.(png|jpe?g|webp)$/i.test(d.originalName), akten = echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean);
   const z = (dt, dd) => dd ? `<dt>${dt}</dt><dd>${dd}</dd>` : '';
   return `<section class="esteckbrief" data-steckbrief="${id}"><h4>${esc(echtTitel(d))}${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</h4>${satz ? `<p class="ekurz">${esc(satz)}</p>` : ''}
-   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(betrag))}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
+   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(betrag))}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
    <div class="reihe esbknoepfe">${pdf || bild ? `<button class="rund klein" data-a="echt-vorschau" data-id="${id}" aria-pressed="${echt.vor === d.id}" aria-label="Vorschau" data-tipp="Vorschau">${ic('auge')}</button>` : ''}<button class="knopf hell" data-a="echt-teilen" data-id="${id}">${ic('teilen')} Teilen</button><button class="rund klein" data-a="echt-stift" data-id="${id}" aria-label="Einordnen" data-tipp="Einordnen">${ic('stift')}</button><button class="knopf hell" data-a="echt-termin" data-id="${id}">${ic('kalender')} Termin dazu</button>
     ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
    ${echt.vor === d.id ? `<div class="evorschau-rahmen"><button class="rund klein evoll" data-a="echt-vollbild" data-id="${id}" aria-label="Vollbild" data-tipp="Vollbild">${ic('vollbild')}</button><div class="evorschau" id="evorschau"><p class="leer">Vorschau wird geladen …</p></div></div>` : ''}
@@ -922,7 +931,7 @@ const echtAbsender = d => keinMarkup(echtBezug(d).absender[0]) || keinMarkup(not
 const echtAngabe = (d, feld) => (feld === 'Person' ? echtPersonen(d)[0] : echtAbsender(d)) || 'ohne Angabe';
 const docsInAkte = id => (echt.liste || []).filter(d => echtBezug(d).akten.includes(id));
 const docsZuPerson = p => (echt.liste || []).filter(d => echtBezug(d).personen.includes(p.id) || (!echtBezug(d).personen.length && echtPersonen(d).some(n => gleichName(n, p.name))));
-const offenEinordnen = () => (echt.liste || []).filter(d => !echtBezug(d).akten.length && !echtPersonen(d).length);
+const offenEinordnen = () => (echt.liste || []).filter(d => !echtBezug(d).akten.length && !echtPersonen(d).length && !vonKi(d));
 const einordnenZahl = () => offenEinordnen().length;
 /* Ordnerbaum wie im Finden des Datei-Organizers (0.7.2, Klaus 18.11., Bild vom Tablet): unter jeder Gruppe die Unterordner mit Zahl –
    unter einem Bereich die Art der Unterlage (Rechnung, Brief, Befund … aus dem Organizer, sonst die Art der Datei), unter einem Jahr die
@@ -1178,18 +1187,27 @@ Object.assign(A, {
  'ki-datei': () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kiText], { type: 'text/markdown;charset=utf-8' })); a.download = 'Sortieren-Private-Akte.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); },
  'ki-lesen': () => { const r = T().kisort.lesen($('ki-antwort').value || ''); for (const v of r.vorschlaege) if (v.docId) kiv.set(v.docId, v); kivMerken();
    $('ki-meldungen').innerHTML = r.meldungen.slice(0, 12).map(m => `<li>${esc(m)}</li>`).join('');
-   if (r.vorschlaege.length) { zu(); toast(`${r.vorschlaege.length} Vorschläge der KI stehen gelb im Eingang.${r.meldungen.length ? ` Hinweis: ${r.meldungen[0]}${r.meldungen.length > 1 ? ` (+${r.meldungen.length - 1})` : ''}` : ''}`); zeigen(); } else $('ki-info').textContent = 'Kein brauchbarer Sortierplan in der Antwort.'; },
+   const fehlt = T().kisort.fehlend().length;
+   if (r.vorschlaege.length && !fehlt) { zu(); toast(`${r.vorschlaege.length} Vorschläge der KI stehen gelb im Eingang.${r.meldungen.length ? ` Hinweis: ${r.meldungen[0]}${r.meldungen.length > 1 ? ` (+${r.meldungen.length - 1})` : ''}` : ''}`); zeigen(); }
+   else if (r.vorschlaege.length) { $('ki-antwort').value = ''; const k = document.querySelector('.fenster [data-ki-nachfordern]'); if (k) k.outerHTML = kiNachKnopf(); else $('ki-antwort').nextElementSibling.insertAdjacentHTML('beforeend', kiNachKnopf());
+     $('ki-info').textContent = `${r.vorschlaege.length} Vorschläge gelesen. Noch ohne Plan: ${fehlt} – „Fehlende nachfordern“.`; zeigen(); }
+   else $('ki-info').textContent = 'Kein brauchbarer Sortierplan in der Antwort.'; },
+ 'ki-nach': async () => { const t = T().kisort.nachfrage(); if (!t) return; let ok = true; try { await navigator.clipboard.writeText(t); } catch { ok = false; }
+   const n = T().kisort.fehlend().length, i = $('ki-info'), satz = ok ? `Nachfrage kopiert (${n} fehlen). Bei der KI einfügen und senden, die Antwort hier einfügen und „Plan lesen“.` : t;
+   if (i && document.querySelector('.fenster.kisort, .kisort')) i.textContent = satz; else { fKiSort(); $('ki-info').textContent = satz; } },
  'ki-alles': async e => { e.disabled = true; let n = 0; const fehl = [];
-   for (const d of kivOffen()) { const v = kiv.get(d.id); if (v.sicher === 'niedrig') continue; try { await kiUebernehmen(d, v); n++; } catch (err) { fehl.push(fehlerText(err)); } }
+   const fertig = [];
+   for (const d of kivOffen()) { const v = kiv.get(d.id); if (!kivAn(v)) continue; try { await kiUebernehmen(d, v); fertig.push(v); n++; } catch (err) { fehl.push(fehlerText(err)); } }
+   try { await kiFertig(fertig); } catch (err) { fehl.push(fehlerText(err)); }
    kivMerken(); await echtLaden(); toast(`${n} übernommen${fehl.length ? ` · ${fehl.length} nicht: ${fehl[0]}` : ''}.`); },
  'ki-eins': async e => { const d = (echt.liste || []).find(x => x.id === e.dataset.id), v = kiv.get(e.dataset.id); if (!d || !v) return; e.disabled = true;
-   try { await kiUebernehmen(d, v); kivMerken(); await echtLaden(); toast('Übernommen.'); } catch (err) { toast(fehlerText(err)); e.disabled = false; } },
+   try { await kiUebernehmen(d, v); await kiFertig([v]); kivMerken(); await echtLaden(); toast('Übernommen – fertig eingeordnet.'); } catch (err) { toast(fehlerText(err)); e.disabled = false; } },
  'ki-weg': e => { kiv.delete(e.dataset.id); kivMerken(); zeigen(); },
  'ki-akte': async e => { const d = (echt.liste || []).find(x => x.id === e.dataset.id), v = kiv.get(e.dataset.id); if (!d || !v?.akte) return; e.disabled = true;
    try { const b = echtBezug(d), p = (AK().personen.find(x => v.personen.some(n => gleichName(n, x.name))) || {}).id || null;
      const akte = AK().akten.find(a => gleichName(a.titel, v.akte))?.id || await T().akten.akteAnlegen(v.akte, p);
      await T().akten.zuordnen(d.id, { akten: [...new Set([...b.akten, akte])], personen: b.personen, absender: b.absender[0] || null });
-     await kiUebernehmen(d, v); kivMerken(); await echtLaden(); toast(`In der Akte „${v.akte}“.`); } catch (err) { toast(fehlerText(err)); e.disabled = false; } },
+     await kiUebernehmen(d, v); await kiFertig([v]); kivMerken(); await echtLaden(); toast(`In der Akte „${v.akte}“.`); } catch (err) { toast(fehlerText(err)); e.disabled = false; } },
  'echt-muell': e => { const d = (echt.liste || []).find(x => x.id === e.dataset.id); if (d && confirm(`„${echtTitel(d)}“ aus der Akte nehmen?`)) A['echt-raus'](e); },
  'echt-teilen': async e => {
    try { const f = await T().datei(e.dataset.id); if (await nativUebergeben(f, true)) return;

@@ -117,7 +117,17 @@ console.log('Start aus dem Paket (Wurzel wie https://localhost/, Capacitor geste
         let wfWert = '';
         try { await wf.waitForSelector('#bibMic', { timeout: 30000 }); await wf.click('#bibMic', { force: true });
           await wf.waitForFunction(() => document.getElementById('bibSuche')?.value, null, { timeout: 5000 }); wfWert = await wf.evaluate(() => document.getElementById('bibSuche').value); } catch { /* unten rot */ }
-        soll('Workflow PDF im Rahmen: Mikrofon hört über Androids Sprachfenster', wfWert === 'Rechnung Zahnarzt' && (await sp.evaluate(() => window.__gehoert.length)) === 1, wfWert); }
+        soll('Workflow PDF im Rahmen: Mikrofon hört über Androids Sprachfenster', wfWert === 'Rechnung Zahnarzt' && (await sp.evaluate(() => window.__gehoert.length)) === 1, wfWert);
+        // Datei-Organizer im Rahmen (Klaus 29.11.): das Mikrofon unter „Finden“ sucht oben die Marke FamilienakteDiktat und hört über dasselbe Sprachfenster.
+        await sp.evaluate(() => { window.__gehoert.length = 0; const f = document.createElement('iframe'); f.id = 'probe-do'; f.src = './rahmen/datei-organizer/app/index.html'; document.body.append(f); });
+        const dof = await (await sp.waitForSelector('#probe-do')).contentFrame();
+        let doWert = '';
+        try { await dof.waitForSelector('input[type=file][multiple]:not([webkitdirectory])', { state: 'attached', timeout: 30000 });
+          await dof.setInputFiles('input[type=file][multiple]:not([webkitdirectory])', { name: 'Brief.txt', mimeType: 'text/plain', buffer: Buffer.from('Stadtwerke Beispielstadt GmbH\nRechnung Strom, bitte zahlen bis 15.01.2027.') });
+          await dof.waitForTimeout(1500); await dof.evaluate(() => { location.hash = '#finden'; });
+          await dof.waitForSelector('[data-diktat]', { timeout: 30000 }); await dof.click('[data-diktat]', { force: true });
+          await dof.waitForFunction(() => document.querySelector('[data-suche]')?.value, null, { timeout: 5000 }); doWert = await dof.evaluate(() => document.querySelector('[data-suche]').value); } catch { /* unten rot */ }
+        soll('Datei-Organizer im Rahmen: Mikrofon unter „Finden“ hört über Androids Sprachfenster', doWert === 'Rechnung Zahnarzt' && (await sp.evaluate(() => window.__gehoert.length)) === 1, doWert); }
       const pb = await ctx.newPage(); const pbFehler = []; pb.on('pageerror', (e) => pbFehler.push(String(e)));
       await pb.goto(`http://127.0.0.1:${srv.address().port}/klone/privat-brain-pro/index.html`); await pb.waitForTimeout(3000);
       soll('Private Brain Pro (Klon 1:1) startet aus dem Paket', (await pb.evaluate(() => document.body.innerText)).includes('Private Brain') && !pbFehler.length, pbFehler.slice(0, 2).join(' | '));

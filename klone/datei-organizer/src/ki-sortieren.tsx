@@ -64,11 +64,15 @@ const textVon = (d: Datei) => d.volltext || d.kopfText || "";
 
 export function KiSortierenKarte({ z }: { z: AppZustand }) {
   const kandidaten = useMemo(() => z.dateien.filter((d) => !gesperrt(d) && !d.doppeltVon && textVon(d).trim().length > 20), [z.dateien]);
+  const ohneText = z.dateien.filter((d) => !gesperrt(d) && !d.doppeltVon).length - kandidaten.length;
   const [auftrag, setAuftrag] = useState<Auftrag | null>(null);
   const [antwort, setAntwort] = useState("");
   const [zeilen, setZeilen] = useState<Zeile[]>([]);
   const [meldungen, setMeldungen] = useState<string[]>([]);
   const [info, setInfo] = useState<{ text: string; halt?: boolean } | null>(null);
+  // Klaus 29.11. (Gerätetest): die KI schickte nach den Rückfragen nur 2 von vielen – die übrigen blieben gelb, ohne Hinweis, wie es weitergeht.
+  // Gemerkt wird, welche Kennungen schon einen Plan hatten; was fehlt, lässt sich mit einem Tipp nachfordern.
+  const [gelesen, setGelesen] = useState<Set<string>>(new Set());
   const [laeuft, setLaeuft] = useState(false);
   const [fragen, setFragen] = useState("");
   // Klaus 28.11.: die KI soll erst nachfragen, bevor der Plan zurückkommt. Ab Werk an, gemerkt.
@@ -89,9 +93,10 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     const gehen = m.stuecke.filter((s) => !s.leck);
     const id = `S${Date.now().toString(36).toUpperCase()}`;
     const text = sortierAuftrag(gehen.map((s) => ({ kennung: s.kennung, text: s.fassung })), { heute: new Date().toISOString().slice(0, 10), auftragId: id, rueckfragen });
+    setGelesen(new Set());
     setAuftrag({ id, text, map: m.map, pfad, fassung: Object.fromEntries(gehen.map((s) => [s.kennung, s.fassung])), p });
     setLaeuft(false);
-    setInfo({ text: `${gehen.length} Dateien pseudonymisiert${leck.length ? ` · ${leck.length} zurückgehalten (Prüfung fand noch echte Angaben)` : ""}. Firmen und Behörden bleiben lesbar.` });
+    setInfo({ text: `${gehen.length} Dateien pseudonymisiert${leck.length ? ` · ${leck.length} zurückgehalten (Prüfung fand noch echte Angaben)` : ""}. Firmen und Behörden bleiben lesbar.${ohneText ? ` ${ohneText} ohne lesbaren Text gehen nicht mit – die bitte selbst prüfen.` : ""}` });
   }
 
   async function zurKi(url?: string) {
@@ -123,9 +128,21 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
         betrifftEcht: e.betrifft?.length ? zur(e.betrifft.join(", ")) : undefined, vorgangEcht: zur(e.vorgang) || undefined, wahl: e.fach, an: e.sicher !== "niedrig" }];
     });
     neu.sort((a, b) => (a.vorgangEcht || "\uffff").localeCompare(b.vorgangEcht || "\uffff") || a.kennung.localeCompare(b.kennung));
-    setZeilen(neu);
-    setMeldungen([...r.meldungen, ...rw.map((x) => x.satz), ...(r.fehlen.length ? [`Ohne Plan: ${r.fehlen.length} ${r.fehlen.length === 1 ? "Datei" : "Dateien"} (bleiben, wie sie sind).`] : [])]);
-    setInfo(neu.length ? { text: `${neu.length} Vorschläge gelesen${neu.some((x) => !x.an) ? `, ${neu.filter((x) => !x.an).length} davon unsicher (ohne Haken)` : ""}.` } : { text: "Kein brauchbarer Sortierplan in der Antwort.", halt: true });
+    // Ein Nachtrag ersetzt nur die Zeilen derselben Kennungen; schon gelesene, noch nicht übernommene bleiben stehen.
+    const neuK = new Set(neu.map((x) => x.kennung));
+    setZeilen((alt) => [...alt.filter((x) => !neuK.has(x.kennung)), ...neu]);
+    const g = new Set([...gelesen, ...neuK]); setGelesen(g);
+    const fehlt = Object.keys(auftrag.fassung).filter((k) => !g.has(k));
+    setMeldungen([...r.meldungen, ...rw.map((x) => x.satz)]);
+    setInfo(neu.length ? { text: `${neu.length} Vorschläge gelesen${neu.some((x) => !x.an) ? `, ${neu.filter((x) => !x.an).length} davon unsicher (ohne Haken)` : ""}.${fehlt.length ? ` Noch ohne Plan: ${fehlt.length} – „Fehlende nachfordern“.` : ""}` } : { text: "Kein brauchbarer Sortierplan in der Antwort.", halt: true });
+  }
+
+  const fehlend = auftrag && gelesen.size ? Object.keys(auftrag.fassung).filter((k) => !gelesen.has(k)) : [];
+  async function nachfordern() {
+    if (!fehlend.length) return;
+    const t = `Im Plan fehlen noch ${fehlend.length} Schriftstücke: ${fehlend.join(", ")}. Schicke bitte den Plan für genau diese Kennungen – nur ein JSON-Block wie oben, sonst nichts.`;
+    const ok = await kopieren(t); setAntwort("");
+    setInfo(ok ? { text: `Nachfrage kopiert (${fehlend.length} fehlen). Bei der KI einfügen und senden, die Antwort wieder unten einfügen und „Plan lesen“.` } : { text: t, halt: true });
   }
 
   function bestaetigen() {
@@ -135,6 +152,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     if (n && auftrag) lehrfaelleMerken(gewaehlt.map((x) => lehrfall(x, x.wahl, auftrag.fassung[x.kennung] || "", x.kern)));
     setZeilen(zeilen.filter((x) => !x.an));
     setLehrN(lehrfaelleZahl());
+    if (n) setInfo({ text: `${n} ${n === 1 ? "Datei" : "Dateien"} fertig sortiert.${fehlend.length ? ` Noch ohne Plan: ${fehlend.length} – „Fehlende nachfordern“.` : ""}` });
   }
 
   // Lehrfälle als Datei (Klaus 28.11.: unten in der Karte, für scripts/fehlermuster.mjs). Die Datei bleibt bei Klaus, nie ins Repo.
@@ -171,7 +189,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
         {KIS.map((k) => <button key={k.name} type="button" className="button klein" onClick={() => void zurKi(k.url)} data-ki-ziel={k.name}><Copy size={15}/>{k.name}</button>)}
         <button type="button" className="button klein" onClick={() => void zurKi()} data-ki-kopieren><Copy size={15}/>Nur kopieren</button>
         <button type="button" className="button klein" onClick={alsDatei} data-ki-datei><Download size={15}/>Als Datei</button>
-        <button type="button" className="button klein" onClick={() => { setAuftrag(null); setZeilen([]); setAntwort(""); setMeldungen([]); setInfo(null); }} aria-label="Verwerfen" title="Auftrag verwerfen" data-ki-verwerfen><X size={15}/></button>
+        <button type="button" className="button klein" onClick={() => { setAuftrag(null); setGelesen(new Set()); setZeilen([]); setAntwort(""); setMeldungen([]); setInfo(null); }} aria-label="Verwerfen" title="Auftrag verwerfen" data-ki-verwerfen><X size={15}/></button>
       </div>
       {/* Klaus 28.11.: sehen können, was die KI bekommt (Sicherheit), zum Durchscrollen und Kopieren. Genau der Text, der kopiert wird. */}
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start", marginTop: 10 }}>
@@ -189,7 +207,8 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
       </details>}
       </div>
       <label className="feld" style={{ marginTop: 10 }}>Antwort der KI<textarea rows={4} value={antwort} onChange={(e) => setAntwort(e.target.value)} placeholder="Antwort hier einfügen …" data-ki-antwort/></label>
-      <div className="button-row"><button type="button" className="button primary" disabled={!antwort.trim()} onClick={lesen} data-ki-lesen>Plan lesen</button></div>
+      <div className="button-row"><button type="button" className="button primary" disabled={!antwort.trim()} onClick={lesen} data-ki-lesen>Plan lesen</button>
+        {fehlend.length > 0 && <button type="button" className="button" onClick={() => void nachfordern()} title={fehlend.join(", ")} data-ki-nachfordern><Copy size={15}/>Fehlende nachfordern ({fehlend.length})</button>}</div>
     </>}
     {info && <p className={`meldung ${info.halt ? "halt" : ""}`} role="status" data-ki-info>{info.text}</p>}
     {meldungen.length > 0 && <ul className="leise" data-ki-meldungen>{meldungen.slice(0, 12).map((m, i) => <li key={i}>{m}</li>)}{meldungen.length > 12 && <li>… und {meldungen.length - 12} weitere</li>}</ul>}

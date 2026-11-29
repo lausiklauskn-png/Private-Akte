@@ -72,6 +72,14 @@ soll('Eingang-Plugin „DoEingang“ mit abholen/lesen wie src/quellen.ts', eing
 soll('Speichern-Plugin „DoDateien“ mit speichern (Zwischenspeicher vor dem Dialog)', dat.includes('@CapacitorPlugin(name = "DoDateien")') && dat.includes('public void speichern(PluginCall call)') && dat.includes('ACTION_CREATE_DOCUMENT') && dat.includes('getCacheDir()'));
 soll('Manifest: Teilen (SEND/SEND_MULTIPLE) und „Öffnen mit“ (VIEW, nur content:)', manifest.includes('android.intent.action.SEND_MULTIPLE') && /action\.VIEW[\s\S]*?android:scheme="content"/.test(manifest));
 soll('nie call.getLong (kleine Zahlen kommen als Integer)', ![ordner, upd, eing, dat].some((t) => /call\.getLong\(/.test(t)));
+{
+  // Spracheingabe (Klaus 29.11.2026): Androids Sprachfenster, Plugin „ProSpeech“ wie Familienakte/Private Brain Pro, ohne Mikrofon-Recht.
+  const sp = await lies(JAVA + 'DoSpeechPlugin.java'), di = await lies('src/diktat.ts');
+  soll('MainActivity meldet Sprachfenster an (DoSpeechPlugin)', main.includes('registerPlugin(DoSpeechPlugin.class)'));
+  soll('Sprach-Plugin heißt „ProSpeech“ wie in src/diktat.ts, nur RecognizerIntent', sp.includes('@CapacitorPlugin(name = "ProSpeech")') && sp.includes('RecognizerIntent.ACTION_RECOGNIZE_SPEECH') && sp.includes('public void listen(PluginCall call)') && di.includes('ProSpeech'));
+  soll('Sprach-Plugin nimmt nichts auf (kein AudioRecord, kein RECORD_AUDIO)', !/AudioRecord|MediaRecorder|RECORD_AUDIO/.test(sp + manifest));
+  soll('Manifest fragt nach dem Sprachfenster (queries RECOGNIZE_SPEECH)', /<queries>[\s\S]*android\.speech\.action\.RECOGNIZE_SPEECH[\s\S]*<\/queries>/.test(manifest));
+}
 soll('Update-Plugin heißt „DoUpdates“ wie in src/nativ.ts', upd.includes('@CapacitorPlugin(name = "DoUpdates")') && (await lies('src/nativ.ts')).includes('DoUpdates'));
 soll('Feed-Adresse family-projekt.de/updates/datei-organizer/', feed.includes('"https://family-projekt.de/updates/datei-organizer/"'));
 const schluessel = (/static final String SCHLUESSEL = "([^"]*)"/.exec(feed) || [])[1];

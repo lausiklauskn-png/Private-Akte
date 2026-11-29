@@ -6,7 +6,7 @@ import { einlesen, doppelteMarkieren } from "../lib/einlesen.ts";
 import { aehnlicheFinden } from "../lib/aehnlich.ts";
 import { bildLeser, kernLeser, ocrGleichzeitig } from "./vendor.ts";
 import { leseEml } from "../lib/eml.ts";
-import { siebe, istUnsicher, offeneFelder } from "../lib/siebe.ts";
+import { gesperrt, siebe, istUnsicher, offeneFelder } from "../lib/siebe.ts";
 import { absenderVereinheitlichen } from "../lib/abgleich.ts";
 const DOPPELT_SCHLUESSEL = "datei-organizer-doppelt-wahl";
 import { korrigieren as korrigiereDatei, lernen, regelnAufAlle } from "../lib/lernen.ts";
@@ -394,12 +394,22 @@ function useOrganizer() {
   }, [dateien, regeln]);
 
   // Sortierplan einer großen KI übernehmen (Klaus 28.11.2026): erst nach Bestätigung, je Datei wie „Stimmt“ bzw. Stift – mit Verlauf und
-  // Lernen. Bereich immer, Frist nur, wenn die Datei noch keine bestätigte hat. Originale bleiben unberührt.
+  // Lernen. Originale bleiben unberührt. Klaus 29.11.: wer der KI das Sortieren übergibt, will danach „fertig“ sehen, nicht „bitte prüfen“ –
+  // darum laufen vorher alle Siebe durch, und was die KI nicht genannt hat, gilt mit dem Vorschlag des Kerns als bestätigt.
+  const vonKi = (n: Datei, feld: FeldName, grund: string): Datei => ({ ...n, felder: { ...n.felder, [feld]: { ...n.felder[feld]!, quelle: "ki", grund } } });
   const planUebernehmen = useCallback((liste: Array<{ pfad: string; kategorie: string; frist?: string; schriftstueck?: string; absender?: string; betrifft?: string }>) => {
     const nach = new Map(liste.map((x) => [x.pfad, x])), zeit = new Date().toISOString();
     const neuV: Korrektur[] = [];
-    let r = regeln, stueck = 0;
-    const alle = dateien.map((d) => {
+    let r = regeln, stueck = 0, basis = dateien;
+    if (stufe < 5) {
+      stapel.current.push(Object.assign([...dateien], { stufe }));
+      for (let s2 = Math.max(2, stufe + 1); s2 <= 5; s2++) {
+        basis = basis.map((x) => lehrAnwenden(siebe(x, s2, regeln), lehrModellGeraet()));
+        if (s2 >= 4) basis = absenderVereinheitlichen(basis);
+      }
+      basis = aehnlicheFinden(basis);
+    }
+    const alle = basis.map((d) => {
       const x = nach.get(d.pfad);
       if (!x) return d;
       let n = d;
@@ -410,16 +420,25 @@ function useOrganizer() {
         if (!wert) continue;
         const von = n.felder[feld]?.wert ?? "";
         const k: Korrektur = { zeit, pfad: d.pfad, feld, von, zu: wert, bestaetigt: von === wert || undefined };
-        n = korrigiereDatei(n, feld, wert); r = lernen(r, n, k); neuV.push(k);
+        n = vonKi(korrigiereDatei(n, feld, wert), feld, von === wert ? "von der KI bestätigt" : `von der KI eingeordnet (vorher „${von || "–"}“)`); r = lernen(r, n, k); neuV.push(k);
+      }
+      for (const feld of offeneFelder(n) as FeldName[]) {
+        const wert = n.felder[feld]?.wert;
+        if (!wert) continue;
+        const k: Korrektur = { zeit, pfad: d.pfad, feld, von: wert, zu: wert, bestaetigt: true };
+        n = vonKi(korrigiereDatei(n, feld, wert), feld, "Vorschlag des Kerns, mit dem Plan der KI übernommen"); r = lernen(r, n, k); neuV.push(k);
       }
       stueck++;
       return n;
     });
     if (!neuV.length) { setMeldung({ text: "Nichts übernommen.", art: "halt" }); return 0; }
-    setRegeln(r); setVerlauf((v) => [...v, ...neuV]); setDateien(regelnAufAlle(alle, r));
-    setMeldung({ text: `Sortierplan übernommen bei ${stueck === 1 ? "1 Datei" : `${stueck} Dateien`}. Zurücknehmen geht unter „Verlauf“.` });
+    const fertig = regelnAufAlle(alle, r);
+    const offen = fertig.filter((d) => !gesperrt(d) && offeneFelder(d).length > 0).length;
+    setRegeln(r); setVerlauf((v) => [...v, ...neuV]); setDateien(fertig); setStufe(5);
+    setMeldung(offen ? { text: `Sortierplan übernommen bei ${stueck === 1 ? "1 Datei" : `${stueck} Dateien`}. Noch ${offen} bei „Bitte prüfen“ – die KI hatte keinen Plan dafür.`, art: "halt" }
+      : { text: `Sortierplan übernommen bei ${stueck === 1 ? "1 Datei" : `${stueck} Dateien`}. Alles fertig sortiert. Zurücknehmen geht unter „Verlauf“.` });
     return stueck;
-  }, [dateien, regeln]);
+  }, [dateien, regeln, stufe]);
 
   // Rückgängig: ein Schritt oder mehrere gewählte. Die Datei steht danach wieder bei „bitte prüfen“; von den gelernten Regeln wird nur
   // die Stimme dieses Schritts zurückgenommen (src/verlauf.ts) – was aus anderen, auch aus gelöschten Einträgen gelernt wurde, bleibt.

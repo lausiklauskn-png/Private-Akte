@@ -1,7 +1,8 @@
 import { innenKurz } from "../lib/innen.ts";
 import { ausZiehen } from "./quellen.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, Camera, Check, Download, File, FileImage, FileText, FolderOpen, FolderTree, HelpCircle, History, ListChecks, Mail, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp } from "lucide-react";
+import { Archive, Camera, Check, Download, File, FileImage, FileText, FolderOpen, FolderTree, HelpCircle, History, ListChecks, Mail, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, Mic } from "lucide-react";
+import { diktatWeg } from "./diktat";
 import type { Datei, FeldName } from "../lib/typen.ts";
 import { STUFEN, offeneFelder, gesperrt, istUnsicher } from "../lib/siebe.ts";
 import { ALLE_BEHALTEN } from "../lib/einlesen.ts";
@@ -449,7 +450,7 @@ export function Steckbrief({ z, d }: { z: AppZustand; d: Datei }) {
     return () => druckZielWeg(d.pfad);
   }, [d.pfad, d.name, d.art, d.volltext, druckbar, z.original]);
   const f = d.felder;
-  const zeile = (name: string, w?: { wert: string; sicher: boolean; grund: string; quelle: string }, anzeige?: string) => w ? <><dt>{name}</dt><dd><span className="feld-wert">{anzeige ?? w.wert}{w.quelle === "du" ? <span className="badge du">von dir</span> : w.quelle === "gelernt" ? <span className="badge du">gelernt</span> : !w.sicher ? <span className="badge pruefen">unsicher</span> : null}</span><span className="grund">{w.grund}</span></dd></> : null;
+  const zeile = (name: string, w?: { wert: string; sicher: boolean; grund: string; quelle: string }, anzeige?: string) => w ? <><dt>{name}</dt><dd><span className="feld-wert">{anzeige ?? w.wert}{w.quelle === "du" ? <span className="badge du">von dir</span> : w.quelle === "ki" ? <span className="badge du">von KI</span> : w.quelle === "gelernt" ? <span className="badge du">gelernt</span> : !w.sicher ? <span className="badge pruefen">unsicher</span> : null}</span><span className="grund">{w.grund}</span></dd></> : null;
   const oeffnen = async (anzeigen: boolean) => {
     const b = await z.original(d.pfad);
     if (!b) { z.setMeldung({ text: "Original nur nach dem Einlesen in dieser Sitzung erreichbar. Ordner neu wählen.", art: "halt" }); return; }
@@ -516,6 +517,17 @@ export function FindenSeite({ z, gehe, ziel }: P) {
   const [sichtId, setSichtId] = useState("ordnung");
   const sicht = moeglich.find((s) => s.id === sichtId) || [...moeglich].sort((a, b) => b.ab - a.ab)[0] || SICHTEN[SICHTEN.length - 1];
   const [frage, setFrage] = useState("");
+  // Spracheingabe (Klaus 29.11.): Tipp = sprechen, erkannter Text kommt ins Suchfeld, noch ein Tipp beendet. Ohne Weg kein Knopf (src/diktat.ts).
+  const diktat = useMemo(() => diktatWeg(), []);
+  const [hoert, setHoert] = useState(false);
+  const diktatStop = useRef<(() => void) | null>(null);
+  useEffect(() => () => diktatStop.current?.(), []);
+  const sprechen = () => {
+    if (!diktat) return;
+    if (diktatStop.current) { diktatStop.current(); return; }
+    setHoert(true);
+    diktatStop.current = diktat("de-DE", (t) => setFrage(t), () => { diktatStop.current = null; setHoert(false); });
+  };
   const [knoten, setKnoten] = useState<BaumKnoten | null>(null);
   const [gewaehlt, setGewaehlt] = useState<string>("");
   // Reihenfolge nach Datum (0.4.18, Klaus 18.11.: „das zweite Mal draufklicken – Datum und Jahr in die andere Richtung“): der Pfeil neben
@@ -576,7 +588,7 @@ export function FindenSeite({ z, gehe, ziel }: P) {
   return <>
     <Seitentitel symbol={<FolderTree size={24}/>} titel="Finden" info={<Info titel="Sortieren" punkte={["Ein Ordner, viele Bäume: sortiert nach Bereich, Absender, Person, Datum, Frist, Nummer …", "Die Dateien liegen dabei nicht doppelt – der Baum ist nur eine Ansicht.", "Weitere Arten zu sortieren erscheinen, sobald das passende Sieb gelaufen ist."]}/>}/>
     <div className="werkzeug-leiste">
-      <label className="suchfeld"><Search size={17}/><input type="search" placeholder="Suchen: Name, Absender, Nummer, Text …" value={frage} onChange={(e) => setFrage(e.target.value)} aria-label="Suchen" data-suche/></label>
+      <label className="suchfeld"><Search size={17}/><input type="search" placeholder="Suchen: Name, Absender, Nummer, Text …" value={frage} onChange={(e) => setFrage(e.target.value)} aria-label="Suchen" data-suche/>{diktat && <button type="button" className="diktat-knopf" onClick={sprechen} aria-label="Sprechen" aria-pressed={hoert} title={hoert ? "Zuhören beenden" : "Sprechen"} data-diktat><Mic size={17}/></button>}</label>
       <label className="sicht-wahl"><span className="leise" data-sicht-wort>Sortieren</span><select value={sicht.id} onChange={(e) => setSichtId(e.target.value)} data-sicht>{moeglich.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <button type="button" className="text-link nur-symbol" onClick={richtung} aria-label={neuZuerst ? "Neueste zuerst – antippen: älteste zuerst" : "Älteste zuerst – antippen: neueste zuerst"} title={neuZuerst ? "Neueste zuerst" : "Älteste zuerst"} data-sicht-richtung={neuZuerst ? "neu" : "alt"}>{neuZuerst ? <ArrowDown size={18}/> : <ArrowUp size={18}/>}</button>
     </div>

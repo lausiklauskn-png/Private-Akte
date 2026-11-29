@@ -38,7 +38,7 @@ export type OrganizerIndex = {
   verlauf: Korrektur[];
 };
 
-const sicherheit = (v?: Wert) => !v ? undefined : v.quelle === "du" ? "von dir" : v.quelle === "gelernt" ? "gelernt" : v.sicher ? "sicher" : "bitte prüfen";
+const sicherheit = (v?: Wert) => !v ? undefined : v.quelle === "du" || v.quelle === "ki" ? "von dir" : v.quelle === "gelernt" ? "gelernt" : v.sicher ? "sicher" : "bitte prüfen";
 
 export function kurzfassung(d: Datei): string {
   const f = d.felder;

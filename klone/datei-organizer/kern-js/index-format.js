@@ -5,7 +5,7 @@ const INDEX_FORMAT = "datei-organizer-index";
 const INDEX_FASSUNG = 1;
 const INDEX_DATEI = "organizer-index.json";
 const TEXT_MAX = 2e4;
-const sicherheit = (v) => !v ? void 0 : v.quelle === "du" ? "von dir" : v.quelle === "gelernt" ? "gelernt" : v.sicher ? "sicher" : "bitte pr\xFCfen";
+const sicherheit = (v) => !v ? void 0 : v.quelle === "du" || v.quelle === "ki" ? "von dir" : v.quelle === "gelernt" ? "gelernt" : v.sicher ? "sicher" : "bitte pr\xFCfen";
 function kurzfassung(d) {
   const f = d.felder;
   if (d.auffaellig) return `Gesperrt: ${d.auffaellig}.`;

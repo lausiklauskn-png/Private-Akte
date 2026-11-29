@@ -971,6 +971,39 @@ try {
       await kctx.close();
     }
   }
+  // Spracheingabe unter „Finden“ (Klaus 29.11.): Mikrofon im Suchfeld, Text landet im Feld. Spracherkennung gestellt, kein Mikrofon.
+  {
+    const dctx = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+    const lp = await dctx.newPage(); await lp.goto(basis + "#ordner"); await lp.locator("[data-testordner]").click();
+    await lp.waitForFunction(() => /Dateien im Eingang/.test(document.querySelector("[data-meldung]")?.textContent || ""), null, { timeout: 120000 }); await lp.waitForTimeout(1500); await lp.close();
+    const seite = async (stellen, arg) => { const pg = await dctx.newPage(); const f = []; pg.on("pageerror", (e) => f.push(String(e))); await pg.addInitScript(stellen, arg); await pg.goto(basis + "#finden"); await pg.waitForSelector("[data-suche]"); return { pg, f }; };
+    // gestellte Web-Spracherkennung: liefert window.__srText (Fenster, in dem die Klasse entstand), bei "" hört sie bis stop()
+    const web = (text) => { const K = class { constructor() { this.lang = ""; window.__srLang = null; } start() { window.__srLang = this.lang; window.__srLaeuft = true; const t = window.__srText ?? text; if (t) setTimeout(() => { this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }); this.onend?.(); window.__srLaeuft = false; }, 80); } stop() { window.__srLaeuft = false; setTimeout(() => this.onend?.(), 10); } abort() { this.stop(); } }; window.SpeechRecognition = K; window.webkitSpeechRecognition = K; };
+    { const { pg, f } = await seite(web, "Rechnung");
+      const k = pg.locator("[data-diktat]");
+      soll("Finden: Mikrofon im Suchfeld (nur Symbol, „Sprechen“)", await k.count() === 1 && await k.getAttribute("aria-label") === "Sprechen" && !(await k.innerText()).trim() && await pg.locator(".suchfeld [data-diktat]").count() === 1);
+      await k.click(); await pg.waitForFunction(() => document.querySelector("[data-suche]").value === "Rechnung", null, { timeout: 3000 }).catch(() => {});
+      soll("Gesprochenes landet im Suchfeld (de-DE), Treffer erscheinen", await pg.locator("[data-suche]").inputValue() === "Rechnung" && await pg.evaluate(() => window.__srLang) === "de-DE" && await pg.locator("[data-liste] [data-datei]").count() >= 1 && (await pg.locator("[data-liste-klapp]").innerText()).includes("Rechnung"));
+      await pg.evaluate(() => { window.__srText = ""; }); await k.click(); await pg.waitForTimeout(50);
+      const an = await k.getAttribute("aria-pressed") === "true" && await pg.evaluate(() => window.__srLaeuft);
+      await k.click(); await pg.waitForTimeout(100);
+      soll("Noch ein Tipp beendet das Zuhören", an && await k.getAttribute("aria-pressed") === "false" && !(await pg.evaluate(() => window.__srLaeuft)));
+      soll("Spracheingabe: keine Fehler in der Seite", f.length === 0, f.join(" | ")); await pg.close(); }
+    { const { pg } = await seite(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });
+      soll("Ohne Spracherkennung kein Mikrofon-Knopf", await pg.locator("[data-diktat]").count() === 0 && await pg.locator("[data-suche]").count() === 1); await pg.close(); }
+    { const { pg } = await seite(() => { window.__gehoert = []; window.Capacitor = { isNativePlatform: () => true, Plugins: { ProSpeech: { listen: async (o) => { window.__gehoert.push(o.language); return { text: "Rechnung", cancelled: false }; } } } }; });
+      await pg.locator("[data-diktat]").click().catch(() => {}); await pg.waitForTimeout(200);
+      soll("App (Android): Androids Sprachfenster (ProSpeech) füllt das Suchfeld", await pg.locator("[data-suche]").inputValue() === "Rechnung" && JSON.stringify(await pg.evaluate(() => window.__gehoert)) === '["de-DE"]'); await pg.close(); }
+    { const pg = await dctx.newPage(); await pg.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "windows", Plugins: {} }; window.webkitSpeechRecognition = class {}; });
+      await pg.goto(basis + "#finden"); await pg.waitForSelector("[data-suche]");
+      soll("App ohne Sprachfenster (Windows): kein Mikrofon-Knopf, auch wenn die WebView eine Spracherkennung meldet", await pg.locator("[data-diktat]").count() === 0); await pg.close(); }
+    { // Im Rahmen der Akte: oben steht FamilienakteDiktat mit Androids Sprachfenster – der Organizer nimmt das (wie Workflow PDF im Rahmen)
+      const { pg } = await seite(web, "eigen");
+      await pg.evaluate((b) => { window.__srText = "Mahnung"; window.FamilienakteDiktat = { art: "android-sprachfenster" }; document.body.innerHTML = `<iframe id="r" src="${b}#finden" style="width:1000px;height:700px"></iframe>`; }, basis);
+      const fr = pg.frameLocator("#r"); await fr.locator("[data-suche]").waitFor(); await fr.locator("[data-diktat]").click(); await pg.waitForTimeout(250);
+      soll("Im Rahmen: Spracherkennung des Fensters darüber (Marke FamilienakteDiktat) füllt das Suchfeld", await fr.locator("[data-suche]").inputValue() === "Mahnung"); await pg.close(); }
+    await dctx.close();
+  }
   soll("Keine Fehler in der Konsole", fehler.length === 0, fehler.slice(0, 3).join(" | "));
 } finally {
   await browser.close(); server.close();

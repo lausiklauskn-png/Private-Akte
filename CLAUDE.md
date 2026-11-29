@@ -35,6 +35,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
+## Stand (29.11.2026, nach dem Gerätetest – nicht veröffentlicht, Fassung nicht erhöht)
+
+- **Klon `datei-organizer` @ `ca18c9f`** (PR #100 Teil-Plan nachfordern, übernommener Plan = fertig „von KI“; PR #102 Spracheingabe unter „Finden“). Im Rahmen der APK hört das Mikrofon unter „Finden“ über die Marke `FamilienakteDiktat` des obersten Fensters (Klebstoff in `index.html`); `DoSpeechPlugin` des Klons wird **nicht** übernommen (`klon-quellen.mjs` hat eine feste Liste, ProSpeech kommt aus Private Brain Pro). Probe `test-native` 43 (neu: Organizer im Rahmen).
+- **Eingang › „Mit großer KI sortieren“ wie im Organizer (Klaus 29.11.: „aus bitte prüfen ein Fertig … von KI müsste da stehen“):** gelesene Kennungen gemerkt (`T().kisort.fehlend`), Knopf „Fehlende nachfordern (n)“ im Fenster und in der Titelzeile (kopiert `nachfrage()`), Nachtrag ergänzt die Vorschläge. Haken je gelber Zeile (`data-kihaken`, „niedrig“ ab Werk ohne). „Alles übernehmen“/„Übernehmen“ = fertig: `T().kisort.fertig` schreibt vorn in die Notiz „Art · Betrag · Frist · Eingeordnet: von KI“ (`vonKi` in `app.js`), die Unterlage verlässt den Eingang, an der Zeile die Marke „von KI“, im Steckbrief „Bereich … · von KI“. Am Gerät ungeprüft.
+
 ## Stand (29.11.2026, 0.9.13 – Code 103)
 
 - **Nachtauftrag (Datei-Organizer `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`):** Klon `privat-brain-pro` @ `f4057d0` (1.0.61: „KI beim Schreiben“ mit Pseudo-Kern, Rückfragen, „Was sieht die KI?“/„Wer ist wer?“, Rückweg-Prüfung), Klon `datei-organizer` @ `ca34399` (0.4.26). Fassung 0.9.13 (Code 103). **Veröffentlicht 29.11.** Android und Windows am Release `v0.9.13`, Nachweis `docs/VEROEFFENTLICHUNG-0.9.13.md` – nicht erneut ausgeben; nächste 0.9.14 (Code 104).
