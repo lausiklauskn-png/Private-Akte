@@ -50,6 +50,15 @@ ok("Plan: ungültiges Datum weg, deutsches Datum als ISO", f9.fristen.length ===
 ok("Plan: Zweitfach aus der Liste", r.eintraege.find((e) => e.kennung === kennung(10))?.zweitfach === zw);
 const richtig = r.eintraege.filter((e) => e.fach === (soll[+e.kennung.slice(1) - 1].kategorie || "Archiv")).length;
 ok("Plan: alle angenommenen Fächer stimmen mit dem Soll", richtig === r.eintraege.length, `${richtig}/${r.eintraege.length}`);
+{ // Klaus 29.11.: eine alte Antwort darf ihre Kennungen nicht auf die Dateien eines neuen Auftrags verteilen.
+  const alt = '{"auftrag":"SALT1","plan":[{"kennung":"D01","fach":"Versicherungen","sicher":"hoch"}]}';
+  const neu = planPruefen(alt, ["D01"], undefined, "SNEU2");
+  ok("Plan: Antwort zu einem anderen Auftrag wird abgewiesen", neu.eintraege.length === 0 && /anderen Auftrag/.test(neu.meldungen.join()));
+  ok("Plan: passende Auftragsnummer wird angenommen, ohne Meldung „fremdes Feld“", planPruefen(alt, ["D01"], undefined, "SALT1").eintraege.length === 1 && !/Fremde Felder/.test(planPruefen(alt, ["D01"], undefined, "SALT1").meldungen.join()));
+  ok("Auftrag: Nummer steht im Antwortmuster", sortierAuftrag([{ kennung: "D01", text: "x" }], { auftragId: "SXY" }).includes('"auftrag":"SXY"'));
+}
+{ const ab = planPruefen('Hier der Plan:\n```json\n{"plan":[{"kennung":"D01","fach":"Versicherungen","sicher":"hoch","begruendung":"a {b} \\"c\\""},{"kennung":"D02","fach":"Archiv","vorgang":"Kfz-Scha', ["D01", "D02"]);
+  ok("Plan: abgeschnittene Antwort – vollständige Einträge zählen, Rest fehlt, Meldung", ab.eintraege.length === 1 && ab.eintraege[0].kennung === "D01" && ab.fehlen.includes("D02") && /abgeschnitten/.test(ab.meldungen.join()), JSON.stringify(ab)); }
 ok("Plan: ohne JSON nichts übernommen", planPruefen("Ich habe alles sortiert.", ["D01"]).eintraege.length === 0);
 ok("Plan: Familienakte-Form (bereich/zweitbereich)", planPruefen('[{"kennung":"D01","bereich":"Versicherungen","zweitbereich":"Finanzen & Konten","sicher":"mittel"}]', ["D01"]).eintraege[0]?.zweitfach === "Finanzen & Konten");
 const lf = lehrfall(r.eintraege[0], "Archiv", "Rechnung ⟦NAME-1⟧ Stadtwerke Strom", "Energie & Versorgung", "2026-11-28T00:00:00Z");

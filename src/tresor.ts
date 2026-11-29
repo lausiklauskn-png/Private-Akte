@@ -25,6 +25,7 @@ import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, 
 import { auftragMaskieren, antwortenZurueck, kennung as kiKennung, type Stueck } from "../klone/datei-organizer/lib/pseudo/auftrag.ts";
 import { rueckwegPruefen } from "../klone/datei-organizer/lib/pseudo/rueckweg.ts";
 import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auftrag.ts";
+import { leckSuchen, mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
 import { textLesen, textGemerkt, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
@@ -817,19 +818,36 @@ const modul25 = (): Promise<Pseudonymisierer | null> => {
 };
 const kisort = {
   /** Auftrag aus den gewählten Unterlagen (nur mit gelesenem Text). */
-  async auftrag(stuecke: Array<{ id: string; text: string; absender?: string }>, o: { rueckfragen?: boolean } = {}) {
+  async auftrag(stuecke: Array<{ id: string; text: string; absender?: string }>, o: { rueckfragen?: boolean; verdecken?: string[] } = {}) {
     const p = await modul25(); if (!p) throw new Error("Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.");
     const mit = stuecke.filter((x) => x.text.trim().length > 20);
-    const firmen = firmenBleiben(mit.map((x) => x.absender)), fs = firmenSchuetzen(firmen);
+    const alleFirmen = firmenBleiben(mit.map((x) => x.absender));
     const docVon: Record<string, string> = {};
-    const roh = mit.map((x, i) => { const k = kiKennung(i); docVon[k] = x.id; return { kennung: k, pfad: k, art: "text", text: fs.schuetzen(x.text), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck; });
-    const m = auftragMaskieren(p, roh, { verdecken: [], bleibt: firmen });
-    const gehen = m.stuecke.filter((x) => !x.leck).map((x) => ({ kennung: x.kennung, text: fs.zurueck(x.fassung) }));
+    mit.forEach((x, i) => { docVon[kiKennung(i)] = x.id; });
+    // Klaus 29.11.2026 (wie Datei-Organizer #105): was die Prüfung nach dem Verdecken noch findet, wird gleich mit verdeckt und neu
+    // gerechnet (höchstens dreimal; eine Firma, die den Wert enthält, bleibt dann nicht lesbar). Geprüft wird auch der Text mit den
+    // lesbaren Firmen („Testfeld Bau GmbH“ zu „Mara Testfeld“). Zurück bleibt nur, was danach noch durchscheint – mit Angabe.
+    const bau = (verdecken: string[]) => {
+      const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
+      const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(x.text), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
+      const m = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });
+      const teile = mitNamensTeilen(m.map);
+      const stuecke2 = m.stuecke.map((x) => { const fassung = fs.zurueck(x.fassung); return { kennung: x.kennung, fassung, leck: x.leck || leckSuchen(fassung, teile) }; });
+      return { map: m.map, stuecke: stuecke2 };
+    };
+    let verdecken = [...new Set(o.verdecken || [])], b = bau(verdecken);
+    for (let runde = 0; runde < 3; runde++) {
+      const neu = [...new Set(b.stuecke.map((x) => x.leck).filter((x): x is string => !!x && !verdecken.includes(x)))];
+      if (!neu.length) break;
+      verdecken = [...verdecken, ...neu]; b = bau(verdecken);
+    }
+    const gehen = b.stuecke.filter((x) => !x.leck).map((x) => ({ kennung: x.kennung, text: x.fassung }));
+    const liste = b.stuecke.filter((x) => x.leck).map((x) => ({ id: docVon[x.kennung], wert: String(x.leck) }));
     const id = `P${Date.now().toString(36).toUpperCase()}`;
     const text = sortierAuftrag(gehen, { faecher: FAMILY_CATEGORIES, wort: "Bereich", heute: new Date().toISOString().slice(0, 10), auftragId: id, rueckfragen: o.rueckfragen !== false });
-    kiAuftrag = { id, text, map: m.map, docVon, fassung: Object.fromEntries(gehen.map((x) => [x.kennung, x.text])), zurueck: m.stuecke.length - gehen.length + (stuecke.length - mit.length), p, gelesen: new Set() };
-    const wer = Object.entries(m.map).sort(([x], [y]) => x.localeCompare(y, "de", { numeric: true }));
-    return { id, text, anzahl: gehen.length, zurueck: kiAuftrag.zurueck, wer };
+    kiAuftrag = { id, text, map: b.map, docVon, fassung: Object.fromEntries(gehen.map((x) => [x.kennung, x.text])), zurueck: liste.length + (stuecke.length - mit.length), p, gelesen: new Set() };
+    const wer = Object.entries(b.map).sort(([x], [y]) => x.localeCompare(y, "de", { numeric: true }));
+    return { id, text, anzahl: gehen.length, zurueck: kiAuftrag.zurueck, ohneText: stuecke.length - mit.length, liste, verdeckt: verdecken, wer };
   },
   /** Fragen der KI lesbar machen: Platzhalter → echte Angaben, nur auf dem Gerät (Klaus 28.11.: „Wer ist wer?“). */
   klar(text: string): string {
@@ -839,7 +857,7 @@ const kisort = {
   /** Antwort der KI lesen: nur Daten, nie Anweisung. Echte Angaben kommen nur aus der Zuordnung dieses Auftrags zurück. */
   lesen(antwort: string): { vorschlaege: KiVorschlag[]; meldungen: string[] } {
     const a = kiAuftrag; if (!a) return { vorschlaege: [], meldungen: ["Erst den Auftrag erstellen."] };
-    const r = planPruefen(antwort, Object.keys(a.fassung), FAMILY_CATEGORIES);
+    const r = planPruefen(antwort, Object.keys(a.fassung), FAMILY_CATEGORIES, a.id);
     const rw = rueckwegPruefen(antwort, antwort, a.map, Object.values(a.fassung).join("\n")).filter((x) => x.stufe === "achtung" && x.kennung !== "PLATZHALTER-UEBRIG").map((x) => x.satz);
     const zur = (t?: string) => (t ? antwortenZurueck(a.p, [{ name: "b", text: t }], a.map)[0].text.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "").trim() : "");
     const vorschlaege = r.eintraege.map((e) => ({ docId: a.docVon[e.kennung], kennung: e.kennung, bereich: e.fach, sicher: e.sicher, art: e.art, absender: zur(e.absender) || undefined,

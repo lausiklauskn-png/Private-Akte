@@ -587,6 +587,19 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
         await p.evaluate(() => zu());
         await p.evaluate(async k => { for (const i of [k.a, k.b]) await window.PrivateAkteTresor.herausnehmen(i); kiv.clear(); kivMerken(); await echtLaden(); }, k);
       }
+      // ---------- KI-Sortieren (Klaus 29.11.2026): Gefundenes gleich mit verdecken, Rest als Liste, Antwort an die Auftragsnummer gebunden ----------
+      { const v = await p.evaluate(async () => { const t = window.PrivateAkteTresor;
+          const r = await t.kisort.auftrag([{ id: 'x1', text: 'Rechnung der Testfeld Bau GmbH an Frau Mara Testfeld, Lindenweg 12, über 120,00 € bis 01.12.2026.', absender: 'Testfeld Bau GmbH' },
+            { id: 'x2', text: 'Herrn\nMara Testfeld\nM ä rchenweg14\nKennzeichen: XY AB 1234 XY C 1932\nMit freundlichen Grüßen Mara' },
+            { id: 'x3', text: 'Konto von Mara Testfelds Bank, Stand 03.11.2026, bitte prüfen.' }], { rueckfragen: false });
+          const fremd = t.kisort.lesen('```json\n' + JSON.stringify({ auftrag: 'PALT1', plan: [{ kennung: 'D01', bereich: 'Archiv', sicher: 'hoch' }] }) + '\n```');
+          const eigen = t.kisort.lesen('```json\n' + JSON.stringify({ auftrag: r.id, plan: [{ kennung: 'D01', bereich: 'Archiv', sicher: 'hoch' }] }) + '\n```');
+          return { text: r.text, anzahl: r.anzahl, liste: r.liste, verdeckt: r.verdeckt, fremd: fremd.vorschlaege.length, fremdM: fremd.meldungen.join(' | '), eigen: eigen.vorschlaege.length }; });
+        const klar = ['Mara', 'Testfeld', 'rchenweg', 'Märchenweg', 'XY AB 1234', 'XY C 1932'].filter(x => v.text.includes(x));
+        soll(v.anzahl === 2 && !klar.length && v.verdeckt.includes('Testfeld') && v.liste.length === 1 && v.liste[0].id === 'x3', 'KI-Sortieren: Name in einer Firma gleich mit verdeckt, Vorname/Straße/Kennzeichen verdeckt, Rest als Liste (' + JSON.stringify({ anzahl: v.anzahl, klar, liste: v.liste, verdeckt: v.verdeckt }) + ')');
+        soll(v.fremd === 0 && /anderen Auftrag/.test(v.fremdM) && v.eigen === 1, 'KI-Sortieren: Antwort eines anderen Auftrags wird abgewiesen, die eigene gelesen (' + v.fremdM + ')');
+        await p.evaluate(() => { kiv.clear(); kivMerken(); });
+      }
       // Termin zu einer echten Unterlage
       await p.evaluate(async i => { await echtLaden(); fTermin(i); }, id); await p.fill('[data-form=termin-echt] [name=titel]', `HU Termin ${name}`); await klick('[data-form=termin-echt] [type=submit]'); await p.waitForFunction(() => !document.querySelector('[data-form=termin-echt]'));
       soll(await p.evaluate(async ([i, t]) => { const k = await window.PrivateAkteTresor.kalender.termine(); return k.termine.some(x => x.titel === t); }, [id, `HU Termin ${name}`]), 'Termin dazu: steht im Kalender der Akte');

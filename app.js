@@ -381,12 +381,20 @@ function fKiSort(){
    <div class="kiklapp"><details data-ki-sieht><summary>Was sieht die KI?</summary><textarea id="ki-sieht" readonly rows="10" aria-label="Das sieht die KI" data-ki-sieht-text></textarea></details>
    <details id="ki-wer" data-ki-wer hidden><summary>Wer ist wer? <span id="ki-wer-zahl"></span></summary><ul id="ki-wer-liste"></ul><textarea id="ki-fragen" rows="3" placeholder="Fragen der KI hier einfügen – mit echten Angaben, nur auf diesem Gerät" data-ki-fragen></textarea><p id="ki-fragen-klar" class="kiklar" data-ki-fragen-klar></p></details></div>
    <textarea id="ki-antwort" rows="4" placeholder="Antwort der KI hier einfügen …"></textarea><div class="knopfreihe"><button class="knopf voll" data-a="ki-lesen">Plan lesen</button>${kiNachKnopf()}</div></div>
-   <p id="ki-info" role="status"></p><ul id="ki-meldungen" class="kimeld"></ul>${lehrZahl() ? `<p class="kilehr" data-ki-lehr>${lehrZahl()} Lehrfälle · <button class="textknopf" data-a="ki-lehr">Als Datei speichern</button></p>` : ''}`, 'kisort');
+   <p id="ki-info" role="status"></p><div id="ki-zurueck" data-ki-zurueck-liste hidden></div><ul id="ki-meldungen" class="kimeld"></ul>${lehrZahl() ? `<p class="kilehr" data-ki-lehr>${lehrZahl()} Lehrfälle · <button class="textknopf" data-a="ki-lehr">Als Datei speichern</button></p>` : ''}`, 'kisort');
   if (T().kisort.offen()) $('ki-sieht').value = kiText;
 }
 document.addEventListener('change', ev => { const id = ev.target.dataset?.kihaken; if (!id) return; const v = kiv.get(id); if (!v) return; v.an = ev.target.checked; kivMerken();
   const k = document.querySelector('[data-a=ki-alles]'), n = kivOffen().filter(d => kivAn(kiv.get(d.id))).length; if (k) { k.textContent = `Alles übernehmen (${n})`; k.disabled = !n; } });
 let kiText = '';
+/* Klaus 29.11.: was nach dem Verdecken noch durchscheint, steht mit Unterlage und Angabe da; ein Tipp verdeckt es auch und baut neu. */
+let kiVerdecken = [];
+function kiListe(liste){
+  const b = $('ki-zurueck'); if (!b) return; b.hidden = !liste.length; if (!liste.length) { b.innerHTML = ''; return; }
+  const titel = id => { const d = (echt.liste || []).find(x => x.id === id); return d ? echtTitel(d) : id; };
+  b.innerHTML = `<p><strong>Nicht an die KI gegangen (${liste.length})</strong> – darin stand nach dem Verdecken noch eine echte Angabe. Die Liste bleibt auf diesem Gerät.</p><ul>${liste.map(z => `<li>${esc(titel(z.id))} – „${esc(z.wert)}“</li>`).join('')}</ul><button class="knopf" data-a="ki-auch-verdecken" data-ki-auch-verdecken>Diese Angaben auch verdecken und neu erstellen</button>`;
+  b.dataset.werte = JSON.stringify(liste.map(z => z.wert));
+}
 /* Teil-Plan (Klaus 29.11.): schickt die KI nicht für alle Kennungen einen Plan, fragt ein Tipp genau die fehlenden nach. */
 const kiNachKnopf = () => { const f = window.PrivateAkteTresor?.kisort?.fehlend?.() || []; return f.length ? `<button class="knopf" data-a="ki-nach" data-ki-nachfordern data-tipp="${esc(f.join(', '))}">Fehlende nachfordern (${f.length})</button>` : ''; };
 const kiRueck = () => { try { return localStorage.getItem('pa_ki_rueckfragen') !== 'aus'; } catch { return true; } };
@@ -1174,15 +1182,16 @@ Object.assign(A, {
  'echt-vollbild': e => vollbildAuf(e.dataset.id),
  'vollbild-zu': () => vollbildZu(),
  'echt-vorschau': e => { const id = e.dataset.id; echt.vor = echt.vor === id ? null : id; mainZeigen(); if (echt.vor) echtVorschau(id); },
- 'ki-sort': () => fKiSort(),
+ 'ki-sort': () => { kiVerdecken = []; fKiSort(); },
  'ki-lehr': async () => { const name = `lehrfaelle-private-akte-${new Date().toISOString().slice(0, 10)}.json`;
    try { const ok = await geben(new Blob([localStorage.getItem('pa-lehrfaelle') || '[]'], { type: 'application/json' }), name); $('ki-info').textContent = ok ? `${name} gespeichert.` : 'Nicht gespeichert.'; } catch { $('ki-info').textContent = 'Nicht gespeichert.'; } },
  'ki-auftrag': async e => { e.disabled = true; const ids = [...document.querySelectorAll('[data-kiwahl]:checked')].map(x => x.dataset.kiwahl);
    const st = (echt.liste || []).filter(d => ids.includes(d.id)).map(d => ({ id: d.id, text: d.textAuszug || '', absender: echtAbsender(d) || undefined }));
    const rf = !!$('ki-rueckfragen')?.checked; try { localStorage.setItem('pa_ki_rueckfragen', rf ? 'an' : 'aus'); } catch { /* nur jetzt */ }
-   try { const r = await T().kisort.auftrag(st, { rueckfragen: rf }); kiText = r.text; $('ki-weiter').hidden = false; $('ki-sieht').value = r.text;
-     $('ki-wer').hidden = !r.wer.length; $('ki-wer-zahl').textContent = r.wer.length ? `(${r.wer.length})` : ''; $('ki-wer-liste').innerHTML = r.wer.map(([t, w]) => `<li><code>${esc(t)}</code> = ${esc(w)}</li>`).join(''); $('ki-info').textContent = `${r.anzahl} pseudonymisiert${r.zurueck ? ` · ${r.zurueck} zurückgehalten` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; }
+   try { const r = await T().kisort.auftrag(st, { rueckfragen: rf, verdecken: kiVerdecken }); kiText = r.text; kiVerdecken = r.verdeckt; kiListe(r.liste); $('ki-weiter').hidden = false; $('ki-sieht').value = r.text;
+     $('ki-wer').hidden = !r.wer.length; $('ki-wer-zahl').textContent = r.wer.length ? `(${r.wer.length})` : ''; $('ki-wer-liste').innerHTML = r.wer.map(([t, w]) => `<li><code>${esc(t)}</code> = ${esc(w)}</li>`).join(''); $('ki-info').textContent = `${r.anzahl} pseudonymisiert${r.liste.length ? ` · ${r.liste.length} nicht an die KI gegangen (Liste unten)` : ''}${r.ohneText ? ` · ${r.ohneText} ohne lesbaren Text` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; e.disabled = false; }
    catch (err) { $('ki-info').textContent = fehlerText(err); e.disabled = false; } },
+ 'ki-auch-verdecken': () => { try { kiVerdecken = [...new Set([...kiVerdecken, ...JSON.parse($('ki-zurueck').dataset.werte || '[]')])]; } catch { /* Liste fehlt */ } document.querySelector('[data-a=ki-auftrag]')?.click(); },
  'ki-ziel': async e => { let ok = true; try { await navigator.clipboard.writeText(kiText); } catch { ok = false; } $('ki-info').textContent = ok ? 'Auftrag kopiert – bei der KI einfügen und senden, dann die Antwort hier einfügen.' : 'Kopieren ging nicht – „Als Datei“ nehmen.'; if (e.dataset.url) window.open(e.dataset.url, '_blank', 'noopener,noreferrer'); },
  'ki-datei': () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kiText], { type: 'text/markdown;charset=utf-8' })); a.download = 'Sortieren-Private-Akte.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); },
  'ki-lesen': () => { const r = T().kisort.lesen($('ki-antwort').value || ''); for (const v of r.vorschlaege) if (v.docId) kiv.set(v.docId, v); kivMerken();

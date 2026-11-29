@@ -39,6 +39,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Pro-Ausgabe (Klaus 29.11.: „Ja, bitte mache das“):** Klon `datei-organizer` @ `da874bf` (0.4.27). Organizer im Rahmen mit Mikrofon unter „Finden“, Eingang: fehlende nachfordern, Übernommenes fertig „von KI“. Probe 559 grün, `test-native` 43 grün. **Veröffentlicht 29.11.** Android und Windows am Release `v0.9.14`, Nachweis `docs/VEROEFFENTLICHUNG-0.9.14.md` – nicht erneut ausgeben; nächste 0.9.15 (Code 105).
 
+## Stand (29.11.2026, Maske korrigiert – nicht veröffentlicht, Fassung nicht erhöht)
+
+- **Klaus 29.11. („Ja, und die Maske korrigiere“; „auch in den anderen Versionen“):** Vorname allein, Straßen aus der Texterkennung („M ä rchenweg14“) und Kfz-Kennzeichen gingen im Klartext an die KI. Die Maske kommt über den Klon `datei-organizer` @ `91c65a5` (0.4.28 + Maske; dort `lib/maske/` = Maske der Familienakte, PR #252 dort) – Eingang und Organizer im Rahmen haben sie damit. `T().kisort.auftrag` wie Datei-Organizer #105: was die Prüfung nach dem Verdecken noch findet, wird bis zu dreimal mit verdeckt (geprüft auch der Text mit lesbaren Firmen: ein Nachname in einer Firma ist ein Leck), der Rest steht in `fKiSort` als Liste „Nicht an die KI gegangen“ mit Knopf „Diese Angaben auch verdecken und neu erstellen“ (`ki-auch-verdecken`); `planPruefen(…, a.id)` weist Antworten eines anderen Auftrags ab. Probe 563 grün (2 neu), `test-native` 43 grün. Am Gerät ungeprüft.
+
 ## Stand (29.11.2026, nach dem Gerätetest – nicht veröffentlicht, Fassung nicht erhöht)
 
 - **Klon `datei-organizer` @ `ca18c9f`** (PR #100 Teil-Plan nachfordern, übernommener Plan = fertig „von KI“; PR #102 Spracheingabe unter „Finden“). Im Rahmen der APK hört das Mikrofon unter „Finden“ über die Marke `FamilienakteDiktat` des obersten Fensters (Klebstoff in `index.html`); `DoSpeechPlugin` des Klons wird **nicht** übernommen (`klon-quellen.mjs` hat eine feste Liste, ProSpeech kommt aus Private Brain Pro). Probe `test-native` 43 (neu: Organizer im Rahmen).

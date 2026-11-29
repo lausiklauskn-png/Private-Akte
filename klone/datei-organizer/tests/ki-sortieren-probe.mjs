@@ -39,6 +39,7 @@ try {
   soll("Karte „Mit großer KI sortieren“ steht auf „Sortieren“", await page.locator("[data-ki-sortieren] h2").innerText().then((t) => /großer KI/.test(t)));
   await page.locator("[data-ki-erstellen]").click();
   await page.waitForSelector("[data-ki-wege]", { timeout: 60000 });
+  soll("Testordner: nichts zurückgehalten, alles mit Text geht an die KI", !/nicht an die KI/.test(await page.locator("[data-ki-info]").innerText()) && await page.locator("[data-ki-zurueck-liste]").count() === 0);
   const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("[data-ki-datei]").click()]);
   const auftrag = await readFile(await dl.path(), "utf8");
   const kennungen = [...auftrag.matchAll(/^=== (D\d+) ===$/gm)].map((m) => m[1]);
