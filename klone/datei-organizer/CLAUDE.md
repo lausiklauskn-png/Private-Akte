@@ -14,10 +14,21 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
 
-## Stand (29.11.2026): 0.4.26 (Code 66, Vorrat v47) – „Mit großer KI sortieren“ in Pro; Ausgabe Nachtauftrag, Nachweis `docs/VEROEFFENTLICHUNG-0.4.26.json`
+## Stand (29.11.2026): 0.4.26 (Code 66, Vorrat v47) – **veröffentlicht 29.11.** Android und Windows (auch am Release `v0.4.26`), Nachweis `docs/VEROEFFENTLICHUNG-0.4.26.json`, nicht erneut ausgeben; nächste 0.4.27 (Code 67). Abschluss Nachtauftrag (alle vier Pro-Apps): `docs/BRIEF_ABSCHLUSS_2026-11-29_NACHT-AUSGABE.md`
+
+## Stand (29.11.2026): Spracheingabe unter „Finden“ (nicht ausgegeben, Fassung nicht erhöht)
+
+- **Klaus 29.11.:** Mikrofon rechts im Suchfeld (`[data-diktat]`, Strichsymbol, „Sprechen“), Tipp = sprechen (de-DE), Text kommt ins Feld, noch ein Tipp
+  beendet (`src/diktat.ts`). Wege: im Rahmen der Akten die Spracherkennung des Fensters darüber, wenn dort `FamilienakteDiktat` steht (wie die
+  Workflow-PDF-Brücken der Akten); Android `DoSpeechPlugin.java` = Plugin `ProSpeech` (aus Familienakte `FamilienakteSpeechPlugin` @ 3fb4276, nur Paket,
+  Klassenname und ohne `EXTRA_PREFER_OFFLINE` geändert; kein Mikrofon-Recht, Manifest-Abfrage `RECOGNIZE_SPEECH`); Basic die Spracherkennung des Browsers.
+  **Windows: kein Knopf** (die Java-Engine hat keine Spracherkennung; Private Brain Pro löst es dort in Rust mit eigenem Dialog – nicht übertragen).
+  UI-Probe mit gestellter Erkennung, Native 70. Gradle hier nicht gelaufen, am Gerät ungeprüft.
 
 ## Stand (28.11.2026): „Mit großer KI sortieren“ (nicht ausgegeben, Fassung nicht erhöht)
 
+- **KI übernimmt ganz (Klaus 29.11.):** „Alles übernehmen“ lässt vorher alle Siebe durchlaufen, setzt die übernommenen Felder auf Quelle `ki` (Marke „von KI“, im Index weiter „von dir“ für die Familienakte) und bestätigt, was die KI nicht genannt hat, mit dem Vorschlag des Kerns – danach „fertig“, nicht „bitte prüfen“. Dateien ohne lesbaren Text gehen nicht mit (Meldung). Probe KI-Oberfläche 30, UI 229, Kern 162.
+- **Gerätetest Klaus 29.11. (Teil-Plan):** die KI schickte nach den Rückfragen nur 2 von vielen Plänen, der Rest blieb gelb ohne Hinweis. Jetzt verlangt der Auftrag ausdrücklich alle Kennungen, die Karte merkt gelesene Kennungen, Knopf „Fehlende nachfordern (n)“ kopiert die Nachfrage, ein Nachtrag kommt zu den Zeilen dazu; nach „Alles übernehmen“ sagt die Meldung, dass die Dateien oben bei „Bitte prüfen“ weg sind. Probe KI-Oberfläche 29, UI 229. Fassung nicht erhöht.
 - **Gerätetest Klaus 28.11. abends (Basic, Tablet; #94, #95):** Lehrfälle als Datei speichern (unten in der KI-Karte), Auge/Stift/Papierkorb an jeder Plan-Zeile, „KI fragt erst nach“ (`rueckfragen`), „Wer ist wer?“ (nur auf dem Gerät), Doppelte mit Auge und „Beide behalten“ (`ALLE_BEHALTEN`), Stift mit „Was ändern?“ und „Person (betrifft)“. Erste Lehrfälle vom Gerät: 15, kein Fehlermuster. Probe UI 229, KI-Oberfläche 24.
 
 - **Fehlermuster (Brief `docs/BRIEF_SITZUNG_2026-11-30_ALLES-UEBERNEHMEN-FA-PA.md` Punkt 3):** `fehlermuster` in `lib/lehrmodell.ts` zählt „Kern/KI X → bestätigt Y, n-mal“ (nur Fächer und Zahlen), `node scripts/fehlermuster.mjs <lehrfaelle.json>` für einen Export vom Gerät. Nachlernen mit erfundenen Briefen erst ab 10 gleichen Kern-Fehlern (`NACHLERNEN_AB`, geschätzt) – noch keine Lehrfälle vom Gerät da, darum nichts nachgelernt. Punkte 1 und 2: Familienakte #243, Private Akte #108.

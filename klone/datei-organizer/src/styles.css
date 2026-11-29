@@ -394,3 +394,7 @@ a { color: var(--teal); }
 .explorer .baum-karte { max-height: var(--finden-baum, none); overflow: auto; }
 .explorer [data-liste] { max-height: var(--finden-hoehe, none); display: flex; flex-direction: column; min-height: 0; }
 .explorer [data-liste] > .dateiliste { overflow: auto; min-height: 0; flex: 1 1 auto; }
+/* Spracheingabe im Suchfeld (Finden): nur Symbol, flach, rechts im Feld */
+.diktat-knopf { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: -6px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
+.diktat-knopf:hover, .diktat-knopf:focus-visible { background: var(--blue-soft); }
+.diktat-knopf[aria-pressed="true"] { background: var(--teal-soft); color: var(--teal); }

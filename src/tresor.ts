@@ -807,7 +807,7 @@ const kopie = {
 // „Mit großer KI sortieren“ im Eingang (Klaus 28.11.2026, Brief Datei-Organizer docs/BRIEF_SITZUNG_2026-11-30_ALLES-UEBERNEHMEN-FA-PA.md).
 // Kern, Maske und Rückweg-Prüfung unverändert aus dem Klon des Datei-Organizers (Pin). Hinweg pseudonymisiert (Firmen und Stellen
 // lesbar), Plan zurück; die Vorschläge stehen gelb an der Zeile. Lehrfälle nur im Speicher dieses Browsers. Kein Netzweg.
-type KiAuftrag = { id: string; text: string; map: Record<string, string>; docVon: Record<string, string>; fassung: Record<string, string>; zurueck: number; p: Pseudonymisierer };
+type KiAuftrag = { id: string; text: string; map: Record<string, string>; docVon: Record<string, string>; fassung: Record<string, string>; zurueck: number; p: Pseudonymisierer; gelesen: Set<string> };
 export type KiVorschlag = { docId: string; kennung: string; bereich: string; sicher: string; art?: string; absender?: string; personen: string[]; akte?: string; betrag?: string; richtung?: string; frist?: string; grund?: string; plan: PlanEintrag };
 let kiAuftrag: KiAuftrag | null = null;
 const modul25 = (): Promise<Pseudonymisierer | null> => {
@@ -827,7 +827,7 @@ const kisort = {
     const gehen = m.stuecke.filter((x) => !x.leck).map((x) => ({ kennung: x.kennung, text: fs.zurueck(x.fassung) }));
     const id = `P${Date.now().toString(36).toUpperCase()}`;
     const text = sortierAuftrag(gehen, { faecher: FAMILY_CATEGORIES, wort: "Bereich", heute: new Date().toISOString().slice(0, 10), auftragId: id, rueckfragen: o.rueckfragen !== false });
-    kiAuftrag = { id, text, map: m.map, docVon, fassung: Object.fromEntries(gehen.map((x) => [x.kennung, x.text])), zurueck: m.stuecke.length - gehen.length + (stuecke.length - mit.length), p };
+    kiAuftrag = { id, text, map: m.map, docVon, fassung: Object.fromEntries(gehen.map((x) => [x.kennung, x.text])), zurueck: m.stuecke.length - gehen.length + (stuecke.length - mit.length), p, gelesen: new Set() };
     const wer = Object.entries(m.map).sort(([x], [y]) => x.localeCompare(y, "de", { numeric: true }));
     return { id, text, anzahl: gehen.length, zurueck: kiAuftrag.zurueck, wer };
   },
@@ -845,7 +845,30 @@ const kisort = {
     const vorschlaege = r.eintraege.map((e) => ({ docId: a.docVon[e.kennung], kennung: e.kennung, bereich: e.fach, sicher: e.sicher, art: e.art, absender: zur(e.absender) || undefined,
       personen: [...new Set((e.betrifft || []).filter((k) => k in a.map).map((k) => a.map[k]))], akte: zur(e.vorgang) || undefined, betrag: e.betrag, richtung: e.richtung,
       frist: e.fristen[0]?.datum, grund: zur(e.begruendung) || undefined, plan: e }));
-    return { vorschlaege, meldungen: [...r.meldungen, ...rw, ...(r.fehlen.length ? [`Ohne Plan: ${r.fehlen.length} Unterlagen (bleiben, wie sie sind).`] : [])] };
+    for (const e of r.eintraege) a.gelesen.add(e.kennung);
+    const fehlt = kisort.fehlend();
+    return { vorschlaege, meldungen: [...r.meldungen, ...rw, ...(fehlt.length ? [`Noch ohne Plan: ${fehlt.length} – „Fehlende nachfordern“.`] : [])] };
+  },
+  /** Kennungen des Auftrags, für die noch kein Plan kam (erst nach dem ersten gelesenen Plan; Klaus 29.11.: Teil-Plan nachfordern). */
+  fehlend(): string[] { const a = kiAuftrag; return a && a.gelesen.size ? Object.keys(a.fassung).filter((k) => !a.gelesen.has(k)) : []; },
+  offen(): boolean { return !!kiAuftrag; },
+  /** Nachfrage für die fehlenden Kennungen – derselbe Wortlaut wie im Datei-Organizer. */
+  nachfrage(): string { const f = kisort.fehlend(); return f.length ? `Im Plan fehlen noch ${f.length} Schriftstücke: ${f.join(", ")}. Schicke bitte den Plan für genau diese Kennungen – nur ein JSON-Block wie oben, sonst nichts.` : ""; },
+  /** Übernommen = fertig eingeordnet (Klaus 29.11.: „aus bitte prüfen ein Fertig, … von KI müsste da stehen“). Eine Zeile vorn in der
+   *  Notiz: Art, Betrag, Frist der KI und „Eingeordnet: von KI“ (nur Verknüpfung zum Text, kein Platzhalter). */
+  async fertig(liste: Array<{ id: string; art?: string; betrag?: string; frist?: string }>) {
+    if (!liste.length) return 0;
+    const von = new Map(liste.map((x) => [x.id, x])), h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    const tag = (f?: string) => { const m = (f || "").match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${m[3]}.${m[2]}.${m[1]}` : f || ""; };
+    let n = 0;
+    for (const d of (akte as unknown as { documents: Array<{ id: string; notes: string | null; updatedAt?: string }> }).documents) {
+      const x = von.get(d.id); if (!x) continue;
+      const zeile = [x.art && `Art: ${x.art}`, x.betrag && `Betrag: ${x.betrag} €`, x.frist && `Frist: ${tag(x.frist)}`, "Eingeordnet: von KI"].filter(Boolean).join(" · ");
+      const alt = String(d.notes || "").split("\n").filter((z) => !/Eingeordnet: von KI/.test(z)).join("\n").trim();
+      d.notes = [zeile, alt].filter(Boolean).join("\n").slice(0, 2000); d.updatedAt = am; n++;
+    }
+    if (n) await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung von der KI", `${n} Unterlagen nach dem Plan der KI fertig eingeordnet.`);
+    return n;
   },
   /** Bestätigt: Lehrfall nur auf dem Gerät (ohne Platzhalter, ohne Text). */
   lernen(v: KiVorschlag, bestaetigt: string) {

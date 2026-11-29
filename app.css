@@ -99,6 +99,7 @@ main{padding:16px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
 .art.PDF{background:#fdeeee;color:#a43030}.art.JPG{background:var(--tealsoft);color:var(--teal)}.art.BELEG{background:var(--ambersoft);color:var(--amber)}.art.NOTIZ{background:#f1ecfa;color:#6a45a8}.art.DOCX{background:#e6f0fc;color:#185abd}
 .marke2{font-size:11px;border-radius:99px;padding:2px 8px;font-weight:600;white-space:nowrap}
 .m-arbeit{background:var(--ambersoft);color:var(--amber)}.m-ok{background:var(--tealsoft);color:var(--teal)}.m-grau{background:var(--blue);color:var(--muted)}.m-rot{background:var(--redsoft);color:var(--red)}
+.m-ki{background:var(--tealsoft);color:var(--teal);margin-left:4px}
 .haken{width:20px;height:20px;accent-color:var(--akz);flex:none}
 .leiste{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));margin-top:12px;background:var(--navy);color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0b315433}
 @media(min-width:1000px){.leiste{bottom:16px}}
@@ -515,6 +516,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .kivor>span{flex:1 1 220px;min-width:0;display:block;white-space:normal}
 .kivor>span b{display:inline}
 .kivor.unsicher{background:#ffe9a8;outline:1px dashed #b08500}
+.kivor .haken{width:16px;height:16px}
 .kisort .kiliste{max-height:40vh;overflow:auto}
 .kisort textarea{width:100%;box-sizing:border-box}
 .kimeld{font-size:13px;margin:4px 0;padding-left:18px}

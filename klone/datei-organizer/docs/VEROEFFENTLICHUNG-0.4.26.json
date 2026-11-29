@@ -1,0 +1,25 @@
+{
+  "fassung": "0.4.26",
+  "datum": "2026-11-29",
+  "freigabe": "Klaus 28.11.2026 abends (Nachtauftrag docs/BRIEF_NACHT_2026-11-28_AUSGABE.md): „fertige APK und Windows-Dateien zur Verfügung stellen, damit sie im Pro-Marktplatz angeboten und heruntergeladen werden können“",
+  "inhalt": "Mit großer KI sortieren (Pseudo-Kern, KI fragt erst nach, Wer ist wer?, Lehrfälle), Doppelte „Beide behalten“, Stift „Person (betrifft)“ – Stand main #94–#97",
+  "commit": "ca34399e961322c837411acaf6c75d84ddfcc6ab",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.26",
+  "android": {
+    "lauf": 46200456943,
+    "datei": "Datei-Organizer-Pro-0.4.26.apk",
+    "code": 66,
+    "bytes": 72119172,
+    "sha256": "eb2447f54c94fb4392262cd98d9c267b08ce9dfcaef01ca54e692c69d14b9644",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.26.apk"
+  },
+  "windows": {
+    "lauf": 46201315209,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.26-x64-setup.exe",
+    "bytes": 87288143,
+    "sha256": "e6ac6dc09444184bdfaa8f46a443e51c95316c77f839a052d290f96f93968716",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.26-x64-setup.exe",
+    "github_release": "neu seit 0.4.26: windows-release.yml legt den Installer auch an v<Fassung>"
+  },
+  "nachgeprueft": "Beide Dateien ohne Anmeldung vom GitHub-Release geladen, SHA-256 gleich .apk.sha256 bzw. SHA256SUMS-windows (Claude, 29.11.). Am Gerät ungeprüft."
+}

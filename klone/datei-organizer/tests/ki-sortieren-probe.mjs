@@ -93,6 +93,15 @@ try {
   const verlauf = await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("zustand"); t.onsuccess = () => ok(t.result); }; }));
   await page.waitForTimeout(700);
   soll("Bestand: Bereich übernommen", await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("zustand"); t.onsuccess = () => ok((t.result?.dateien || []).filter((d) => d.felder?.kategorie?.wert === "Archiv" && d.bestaetigt?.kategorie).length >= 1); }; })), String(!!verlauf));
+  // Klaus 29.11.: wer der KI das Sortieren übergibt, will „fertig“ sehen – alle Siebe durch, nichts Übernommenes mehr bei „bitte prüfen“.
+  soll("Übernommenes ist fertig: alle Siebe, nichts offen, Marke „von KI“", await page.evaluate((n) => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("zustand"); t.onsuccess = () => { const z = t.result; const offen = (d) => ["schriftstueck", "kategorie", "absender", "betrifft"].some((f) => d.felder?.[f] && !d.felder[f].sicher && !d.bestaetigt?.[f]); const fertig = (z?.dateien || []).filter((d) => d.stufe >= 5 && d.bestaetigt?.kategorie && d.felder.kategorie.quelle === "ki" && !offen(d)).length; ok(z?.stufe === 5 && fertig >= n ? true : `${z?.stufe} ${fertig}/${n}`); }; }; }), lf.length) === true);
+  // Klaus 29.11.: die KI schickte nur einen Teil – was fehlt, lässt sich nachfordern; der Nachtrag kommt dazu, statt den Rest zu ersetzen.
+  soll("Fehlende nachfordern: nennt die verworfene Kennung", /\(1\)/.test(await page.locator("[data-ki-nachfordern]").innerText()) && await page.locator("[data-ki-nachfordern]").getAttribute("title") === kennungen[0]);
+  await page.locator("[data-ki-nachfordern]").click(); await page.waitForTimeout(300);
+  soll("Nachfrage nennt die fehlende Kennung", new RegExp(kennungen[0]).test(await page.locator("[data-ki-info]").innerText()) || /kopiert \(1 fehlen\)/.test(await page.locator("[data-ki-info]").innerText()));
+  await page.locator("[data-ki-antwort]").fill(JSON.stringify({ plan: [{ kennung: kennungen[0], fach: "Versicherungen", sicher: "hoch" }] }));
+  await page.locator("[data-ki-lesen]").click(); await page.waitForTimeout(300);
+  soll("Nachtrag kommt dazu, das Unsichere bleibt stehen, nichts fehlt mehr", await page.locator("[data-ki-zeile]").count() === 2 && await page.locator(`[data-ki-zeile=${kennungen[4]}]`).count() === 1 && await page.locator("[data-ki-nachfordern]").count() === 0);
   soll("Kein Netzaufruf nach außen", fremd.length === 0, fremd.slice(0, 3).join(" "));
   soll("Keine Fehler in der Konsole", fehler.length === 0, fehler.slice(0, 3).join(" | "));
 } finally { await browser.close(); server.close(); }
