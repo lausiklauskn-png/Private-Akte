@@ -37,7 +37,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Stand (30.11.2026, 0.9.16 – Code 106)
 
-- **Ausgabe auf Klaus' Wort 30.11.:** Eingang ohne die schon im Datei-Organizer sortierten Unterlagen, unter „Akten“ „Nicht zugeordnet“ und „noch in keiner Akte“ (#122), große KI in Teilen zu 20 Unterlagen mit je 3000 Zeichen; Klon `datei-organizer` 0.4.30 (Teile zu 20, im Rahmen „An die Private Akte“). Nächste 0.9.17 (Code 107).
+- **Ausgabe auf Klaus' Wort 30.11.:** Eingang ohne die schon im Datei-Organizer sortierten Unterlagen, unter „Akten“ „Nicht zugeordnet“ und „noch in keiner Akte“ (#122), große KI in Teilen zu 20 Unterlagen mit je 3000 Zeichen; Klon `datei-organizer` @ `4b7a288` (0.4.30; Teile zu 20, im Rahmen „An die Private Akte“). Nächste 0.9.17 (Code 107).
 
 ## Stand (29.11.2026, 0.9.15 – Code 105)
 

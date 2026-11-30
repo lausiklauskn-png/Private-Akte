@@ -43,7 +43,7 @@ try {
   const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("[data-ki-datei]").click()]);
   const auftrag = await readFile(await dl.path(), "utf8");
   const kennungen = [...auftrag.matchAll(/^=== (D\d+) ===$/gm)].map((m) => m[1]);
-  soll("Auftrag als Datei: Kennungen, Fachliste, Fachregel", kennungen.length > 50 && /Fachregel/.test(auftrag) && /- Energie & Versorgung/.test(auftrag) && /^⟦AUFTRAG S/.test(auftrag), `${kennungen.length}`);
+  soll("Auftrag als Datei: ein Teil zu 20 Dateien, Kennungen, Fachliste, Fachregel", kennungen.length === 20 && /Fachregel/.test(auftrag) && /- Energie & Versorgung/.test(auftrag) && /^⟦AUFTRAG S/.test(auftrag), `${kennungen.length}`);
   soll("„KI fragt erst nach“ ab Werk an: Auftrag bittet erst um Fragen", await page.locator("[data-ki-rueckfragen]").count() === 0 && /Erst nachfragen/.test(auftrag));
   soll("Auftrag ohne Dateinamen und Pfade", !/Eingang\/|\.pdf\b|Rechnung_2026/.test(auftrag));
   soll("Auftrag: Firmen bleiben lesbar", /Stadtwerke Beispielstadt/.test(auftrag), auftrag.split("\n").filter((l) => /Stadtwerke|GmbH/.test(l)).slice(0, 4).join(" | "));

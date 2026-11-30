@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { Bot, Check, Copy, Download, Sparkles, X } from "lucide-react";
 import type { Datei } from "../lib/typen.ts";
-import { gesperrt } from "../lib/siebe.ts";
+import { gesperrt, offeneFelder } from "../lib/siebe.ts";
 import { KATEGORIEN } from "../lib/kategorien.ts";
 import { lehrModell, type LehrModell } from "../lib/lehrmodell.ts";
 import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag, type Lehrfall } from "../lib/ki-sortieren.ts";
@@ -61,9 +61,14 @@ type Auftrag = { id: string; text: string; map: Record<string, string>; pfad: Re
 type Zeile = PlanEintrag & { pfad: string; name: string; kern?: string; begruendungEcht: string; absenderEcht?: string; betrifftEcht?: string; vorgangEcht?: string; wahl: string; an: boolean; auge?: boolean; stift?: boolean };
 
 const textVon = (d: Datei) => d.volltext || d.kopfText || "";
+// Klaus 30.11. (Tablet stürzte ab 33 Dateien beim Pseudonymisieren ab): zum Sortieren reicht der Anfang jeder Datei, und ein Auftrag
+// nimmt höchstens TEIL Dateien – offene zuerst; der Rest kommt mit dem nächsten Auftrag.
+const KI_TEXT = 3000, TEIL = 20;
 
 export function KiSortierenKarte({ z }: { z: AppZustand }) {
   const kandidaten = useMemo(() => z.dateien.filter((d) => !gesperrt(d) && !d.doppeltVon && textVon(d).trim().length > 20), [z.dateien]);
+  const offenZahl = kandidaten.filter((d) => d.stufe < 5 || offeneFelder(d).length).length;
+  const teil = useMemo(() => { const o = kandidaten.filter((d) => d.stufe < 5 || offeneFelder(d).length); return (o.length ? o : kandidaten).slice(0, TEIL); }, [kandidaten]);
   const ohneText = z.dateien.filter((d) => !gesperrt(d) && !d.doppeltVon).length - kandidaten.length;
   const [auftrag, setAuftrag] = useState<Auftrag | null>(null);
   // Klaus 29.11. (Gerätetest): 9 von 12 Dateien gingen nicht an die KI, weil die Prüfung darin noch echte Angaben fand – zu sehen war
@@ -88,10 +93,10 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     const p = await modul25();
     if (!p) { setLaeuft(false); setInfo({ text: "Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.", halt: true }); return; }
     const pfad: Record<string, string> = {};
-    let firmen = firmenBleiben(kandidaten.map((d) => d.felder.absender?.wert));
+    let firmen = firmenBleiben(teil.map((d) => d.felder.absender?.wert));
     const bauen = (verdecken: string[]) => {
       const fs = firmenSchuetzen(firmen);
-      const roh: Stueck[] = kandidaten.map((d, i) => { const k = kennungAus(i); pfad[k] = d.pfad; return { kennung: k, pfad: d.pfad, art: "text", text: fs.schuetzen(textVon(d)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck; });
+      const roh: Stueck[] = teil.map((d, i) => { const k = kennungAus(i); pfad[k] = d.pfad; return { kennung: k, pfad: d.pfad, art: "text", text: fs.schuetzen(textVon(d).slice(0, KI_TEXT)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck; });
       const m0 = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });
       // Geprüft wird der Text, wie er hinausgeht (Firmen wieder lesbar). Firmen, Stellen und Berufe sind kein Leck (Klaus 29.11.:
       // „Bulex Rechtsanwalt“, „Rechtsanwalt“, „Allgemeine Vers“ hielten 10 von 12 Dateien zurück).
@@ -110,14 +115,14 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     }
     const leck = m.stuecke.filter((s) => s.leck);
     const gehen = m.stuecke.filter((s) => !s.leck);
-    const nachPfad = new Map(kandidaten.map((d) => [d.pfad, d.name]));
+    const nachPfad = new Map(teil.map((d) => [d.pfad, d.name]));
     setZurueck(leck.map((s) => ({ name: nachPfad.get(s.pfad) || s.kennung, wert: String(s.leck) })));
     const id = `S${Date.now().toString(36).toUpperCase()}`;
     const text = sortierAuftrag(gehen.map((s) => ({ kennung: s.kennung, text: s.fassung })), { heute: new Date().toISOString().slice(0, 10), auftragId: id, rueckfragen });
     setGelesen(new Set());
     setAuftrag({ id, text, map: m.map, pfad, fassung: Object.fromEntries(gehen.map((s) => [s.kennung, s.fassung])), p });
     setLaeuft(false);
-    setInfo({ text: `${gehen.length} Dateien pseudonymisiert${leck.length ? ` · ${leck.length} nicht an die KI gegangen (noch echte Angaben darin, Liste unten)${extra.length ? " – auch nach dem Verdecken; die bitte selbst prüfen" : ""}` : ""}. Firmen und Behörden bleiben lesbar.${ohneText ? ` ${ohneText} ohne lesbaren Text gehen nicht mit – die bitte selbst prüfen.` : ""}` });
+    setInfo({ text: `${gehen.length} Dateien pseudonymisiert${leck.length ? ` · ${leck.length} nicht an die KI gegangen (noch echte Angaben darin, Liste unten)${extra.length ? " – auch nach dem Verdecken; die bitte selbst prüfen" : ""}` : ""}. Firmen und Behörden bleiben lesbar.${offenZahl > teil.length ? ` Noch ${offenZahl - teil.length} Dateien kommen mit dem nächsten Auftrag.` : ""}${ohneText ? ` ${ohneText} ohne lesbaren Text gehen nicht mit – die bitte selbst prüfen.` : ""}` });
   }
 
   async function zurKi(url?: string) {
@@ -204,7 +209,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
       ]}/></div>
     {!auftrag ? <div className="button-row">
       <label className="alle-wahl" title="Die KI stellt bei Unklarem erst Fragen und schickt den Plan nach deinen Antworten."><input type="checkbox" checked={rueckfragen} onChange={(e) => rueckfragenSetzen(e.target.checked)} data-ki-rueckfragen/>KI fragt erst nach</label>
-      <button type="button" className="button" disabled={!kandidaten.length || laeuft} onClick={() => void erstellen()} data-ki-erstellen><Bot size={17}/>{laeuft ? "Wird pseudonymisiert …" : `Auftrag erstellen (${kandidaten.length})`}</button>
+      <button type="button" className="button" disabled={!kandidaten.length || laeuft} onClick={() => void erstellen()} data-ki-erstellen><Bot size={17}/>{laeuft ? "Wird pseudonymisiert …" : `Auftrag erstellen (${teil.length}${kandidaten.length > teil.length ? ` von ${kandidaten.length}` : ""})`}</button>
     </div> : <>
       <div className="button-row" data-ki-wege>
         {KIS.map((k) => <button key={k.name} type="button" className="button klein" onClick={() => void zurKi(k.url)} data-ki-ziel={k.name}><Copy size={15}/>{k.name}</button>)}

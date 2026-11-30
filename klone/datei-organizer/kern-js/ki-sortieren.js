@@ -294,12 +294,11 @@ function istFirmenWert(platzhalter, wert, firmen = []) {
   return firmen.some((f) => f.trim().toLowerCase() === w);
 }
 function echteLecks(text, map, firmen = []) {
+  const werte = [...new Set(Object.entries(map).filter(([tok, w]) => typeof w === "string" && w.trim() && !istFirmenWert(tok, w, firmen)).map(([, w]) => w.trim()))].sort((a, b) => b.length - a.length);
+  if (!werte.length) return [];
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(${werte.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?:s|es|n|['\u2019]s)?(?![\\p{L}\\p{N}])(?![^\u27E6\u27E7]*\u27E7)`, "gu");
   const aus = [];
-  for (const [tok, wert] of Object.entries(map)) {
-    if (typeof wert !== "string" || !wert.trim() || istFirmenWert(tok, wert, firmen)) continue;
-    const re = new RegExp(`(?<![\\p{L}\\p{N}])${wert.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:s|es|n|['\u2019]s)?(?![\\p{L}\\p{N}])(?![^\u27E6\u27E7]*\u27E7)`, "u");
-    if (re.test(text) && !aus.includes(wert)) aus.push(wert);
-  }
+  for (const m of text.matchAll(re)) if (!aus.includes(m[1])) aus.push(m[1]);
   return aus;
 }
 export {
