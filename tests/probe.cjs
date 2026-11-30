@@ -609,6 +609,18 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
         await p.setInputFiles('#echt-datei', {name:'organizer-index (1).json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify({format:'datei-organizer-index', fassung:1, dateien:[]}))});
         await p.waitForFunction(() => /Sortierung aus dem Datei-Organizer, keine Unterlage/.test(document.getElementById('toast').textContent), null, {timeout:5000}).catch(() => {});
         soll(await p.evaluate(async v => !document.querySelector('[data-form=echt]') && /keine Unterlage/.test(document.getElementById('toast').textContent) && (await window.PrivateAkteTresor.liste()).length === v, vorher), 'Sortierung des Organizers: kein Ablegen-Fenster, kurzer Hinweis'); }
+      // Klaus 30.11.2026: Pro-Tresor (PaTresor gestellt) – Datei und Sortierung aus Datei-Organizer Pro landen im Fenster „Ordner in die Akte legen“, nach dem Ablegen quittiert
+      { await p.evaluate(() => { const b64 = t => btoa(String.fromCharCode(...new TextEncoder().encode(t))); const brief = 'Erfundener Tresor-Brief der Musterkasse';
+          const idx = JSON.stringify({format:'datei-organizer-index', fassung:1, dateien:[{pfad:'Tresor-Brief.txt', groesse:new TextEncoder().encode(brief).length, kategorie:'Versicherungen', schriftstueck:'Brief', sicherheit:{kategorie:'von dir'}}]});
+          window.__q = []; window.Capacitor = { isNativePlatform: () => true, Plugins: { PaTresor: { zustand: async () => ({status:'offen'}),
+            eingang: async () => ({items: window.__q.length ? [] : [{entryId:'e1', vertrag:{quelle:'datei-organizer', name:'Tresor-Brief.txt', mime:'text/plain', sha256:'a'.repeat(64)}}, {entryId:'e2', vertrag:{quelle:'datei-organizer', name:'organizer-index.json', mime:'application/json', sha256:'b'.repeat(64)}}]}),
+            lesen: async ({entryId}) => ({data: b64(entryId === 'e1' ? brief : idx)}), quittieren: async (e) => { window.__q.push(e.entryId); } } } }; });
+        await p.evaluate(() => tresorEingangHolen(false)); await p.waitForSelector('[data-form=ordner]');
+        soll(await p.evaluate(() => { const f = document.querySelector('[data-form=ordner]'); return /Tresor-Brief/.test(f.textContent) && !/organizer-index/.test(f.textContent) && f.querySelector('select[name=b]').value === 'Versicherungen'; }), 'Pro-Tresor: Datei aus dem Organizer im Fenster, Bereich aus der Sortierung, Sortierung keine Unterlage');
+        soll(await p.evaluate(() => window.__q.length === 0), 'Pro-Tresor: vor dem Ablegen nichts quittiert');
+        await klick('[data-form=ordner] button[type=submit]'); await p.waitForFunction(() => window.__q.length === 2, null, {timeout:15000}).catch(() => {});
+        soll(await p.evaluate(async () => window.__q.join() === 'e1,e2' && (await window.PrivateAkteTresor.liste()).some(d => d.originalName === 'Tresor-Brief.txt')), 'Pro-Tresor: abgelegt, dann Datei und Sortierung quittiert');
+        await p.evaluate(() => { delete window.Capacitor; }); }
       // Ablegen mit Person und neuer Akte
       await p.setInputFiles('#echt-datei', {name:`Zeugnis ${name}.txt`, mimeType:'text/plain', buffer:Buffer.from(`Erfundenes Zeugnis ${name}`)}); await p.waitForSelector('[data-form=echt]');
       await p.fill('[data-form=echt] [name=bereich]', 'Familie & persönliche Dokumente'); await p.fill('[data-form=echt] [name=zp_neu]', 'Kind Beispiel'); await p.fill('[data-form=echt] [name=za_neu]', 'Schule'); await klick('[data-form=echt] button[type=submit]'); await p.waitForFunction(() => !document.querySelector('[data-form=echt]'));

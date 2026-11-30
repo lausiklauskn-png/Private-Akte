@@ -55,7 +55,10 @@ console.log('Gerätezugriffe aus den Klonen');
 const main = lies('android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java');
 const angemeldet = [...main.matchAll(/registerPlugin\(([\w.]+)\.class\)/g)].map((m) => m[1]);
 const liste = Object.entries(QUELLEN.android.dateien).flatMap(([k, d]) => d.map((p) => ({ k, p })));
-for (const kl of angemeldet) {
+// Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor kommt aus dem Klon.
+const EIGENE = ['PaTresorPlugin'];
+soll('Eigene Plugins der Hülle nur die benannten', angemeldet.filter((kl) => !kl.includes('.')).every((kl) => EIGENE.includes(kl)) && EIGENE.every((n) => existsSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n + '.java')));
+for (const kl of angemeldet.filter((k) => !EIGENE.includes(k))) {
   const datei = liste.find(({ p }) => p.endsWith(kl.replace(/\./g, '/') + '.java'));
   soll(`${kl.split('.').pop()} kommt aus dem Klon ${datei?.k || '?'}`, !!datei);
 }

@@ -1102,6 +1102,37 @@ function fOrdner(){
     <div class="reihe"><button class="knopf gruen" type="submit">${holen.length} ${holen.length === 1 ? 'Datei' : 'Dateien'} in die Akte legen</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>`
    : '<p class="leer">In diesem Ordner liegt nichts zum Übernehmen.</p>'}`, 'leser');
 }
+/* ---------- Pro-Tresor (Klaus 30.11.2026): Datei-Organizer Pro legt Dateien und Sortierung in „Eingang-Private-Akte“. Die Akte holt sie
+   von selbst, sobald der Tresor offen ist, und zeigt sie im Fenster „Ordner in die Akte legen“ (wie die Übergabe aus dem Rahmen).
+   Quittiert wird erst nach dem Ablegen; nicht Gewähltes gilt damit als entschieden und kommt nicht wieder. Nur in der Android-App. */
+const paTresor = () => { const c = window.Capacitor; return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.PaTresor || null; };
+const tresorEing = { laeuft: false, quittung: [] };
+const ausB64 = (b64, name, typ) => { const s = atob(b64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new File([b], name, { type: typ || '' }); };
+async function tresorEingangHolen(fragen){
+  const t = paTresor(); if (!t || tresorEing.laeuft || ord.laeuft || echt.liste === null) return;
+  tresorEing.laeuft = true;
+  try {
+    let z = await t.zustand();
+    if (fragen && z.status === 'getrennt') z = await t.verbinden(); else if (fragen && z.status === 'gesperrt') z = await t.entsperren();
+    if (z.status !== 'offen') { if (fragen) toast('Der Pro-Tresor ist nicht erreichbar.'); return; }
+    const items = ((await t.eingang()).items || []).filter(e => e.vertrag && !e.fehler);
+    if (!items.length) { if (fragen) toast('Im Pro-Tresor liegt nichts für die Private Akte.'); return; }
+    let index = null; const dateien = [];
+    for (const e of items) {
+      const v = e.vertrag, datei = ausB64((await t.lesen({entryId:e.entryId})).data, v.name, v.mime);
+      if (v.quelle === 'datei-organizer' && v.name === 'organizer-index.json') { const txt = await datei.text(); try { if (JSON.parse(txt).format === 'datei-organizer-index') index = { text:txt }; } catch { /* keine Sortierung */ } }
+      else dateien.push({ pfad:v.name, datei });
+    }
+    tresorEing.quittung = items.map(e => ({ entryId:e.entryId, sha256:e.vertrag.sha256 }));
+    if (!dateien.length) { await tresorQuittieren(); return; }
+    Object.assign(ord, T().organizer.ausStapel('Datei-Organizer (Pro-Tresor)', index ? index.text : '', dateien)); fOrdner();
+  } catch (err) { if (fragen) toast(fehlerText(err)); } finally { tresorEing.laeuft = false; }
+}
+async function tresorQuittieren(){
+  const t = paTresor(), q = tresorEing.quittung; tresorEing.quittung = []; if (!t) return;
+  for (const e of q) { try { await t.quittieren(e); } catch { /* bleibt im Tresor und kommt beim nächsten Mal wieder */ } }
+}
+A['tresor-holen'] = () => { zu(); return tresorEingangHolen(true); };
 A['ordner-import'] = async () => {
   try { const r = await T().organizer.waehlen(); Object.assign(ord, r); fOrdner(); }
   catch (err) { if (!(err && err.name === 'AbortError')) toast(fehlerText(err)); }
@@ -1116,7 +1147,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim();
     if (akteName && r.ids.length) { await echtLaden(); const da = AK().akten.find(a => gleichName(a.titel, akteName)), aid = da ? da.id : await T().akten.akteAnlegen(akteName, null);
       for (const id of r.ids) await T().akten.zuordnen(id, {akten:[aid], personen:[], absender:null}); }
-    zu(); await echtLaden();
+    zu(); await echtLaden(); if (tresorEing.quittung.length) await tresorQuittieren();
     toast(`${r.abgelegt} ${r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen'} in der Akte.${r.schonDa ? ` ${r.schonDa} waren schon da${r.aktualisiert ? ' – ihre Einordnung kommt jetzt aus dem Organizer' : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.` : ''}`);
   } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; }
 });
@@ -1323,6 +1354,7 @@ function fImportWahl(){
   const z = (a, i, t, u, aus) => `<button class="zeile" data-a="${a}" ${aus ? 'disabled' : ''}><span class="art">${ic(i)}</span><span class="mitte"><strong>${t}</strong><small style="white-space:normal">${u}</small></span>${ic('weiter')}</button>`;
   fenster(`${fk('Importieren','Etwas in die Akte holen.')}<div class="liste">
    ${z('echt-neu','datei','Datei in die Akte legen','eine Datei vom Gerät – sie liegt danach unter „Deine Unterlagen“', !bereit)}
+   ${paTresor() ? z('tresor-holen','ordner','Aus dem Pro-Tresor holen','Dateien und Sortierung, die Datei-Organizer Pro hierher gegeben hat', !bereit) : ''}
    ${z('ordner-import','ordner','Ordner in die Akte legen', kann ? 'viele Dateien auf einmal – mit der Einordnung aus dem Datei-Organizer, wenn sie im Ordner liegt' : 'geht in Chrome oder Edge', !kann || !bereit)}
    ${z('sich-import','schild','Backup einlesen', kann ? 'einen Backup-Ordner wählen – was schon da ist, wird nicht überschrieben' : 'geht in Chrome oder Edge', !kann)}
   </div>`);
@@ -1439,7 +1471,7 @@ addEventListener('resize', () => kartenHoehe());
 function kachelRaster(){ const o = document.querySelector('.bereichsraster'); if (!o) return; o.classList.remove('viele'); if (matchMedia('(max-width:699px)').matches) return; const reihen = new Set([...o.children].map(k => k.offsetTop)).size; o.classList.toggle('viele', reihen > 3); }
 addEventListener('resize', () => kachelRaster());
 function zeigen(){ navZeigen(); mainZeigen(); }
-farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
+farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
 let swReg = null;

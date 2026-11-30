@@ -18,6 +18,7 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
         registerPlugin(de.familyprojekt.dateiorganizer.DoDateienPlugin.class);
         registerPlugin(de.familyprojekt.dateiorganizer.DoUpdatesPlugin.class);
         registerPlugin(de.familyprojekt.familienakte.FamilienakteKalenderPlugin.class);
+        registerPlugin(PaTresorPlugin.class);
         super.onCreate(state);
     }
 }

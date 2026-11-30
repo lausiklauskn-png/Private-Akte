@@ -16,6 +16,7 @@ import { zipBauen } from "../lib/zip-schreiben";
 import { auftragErledigt, auftragMerken, usePseudoAuftraege } from "./pseudo-auftrag-speicher";
 import { PdfSeite } from "./pseudo-pdf-seite";
 import { maskieren, zurueckfuehren, MARKE, type MaskeProfil } from "../lib/maske";
+import { rueckwegPruefen, type Punkt } from "../lib/pseudokern/rueckweg.ts";
 import { korrigieren, maskeAusProfilen, neueProfile, profilNummernImText, type MaskeProfile, type Regel } from "../lib/maske-profil";
 import type { Pseudonymisierer } from "../lib/ki-auftrag";
 import { extractEmlAttachments } from "../lib/central-intake";
@@ -148,11 +149,13 @@ const TOKEN = /(⟦[A-Z][A-Z0-9_]*-\d+⟧)/g;
 const istToken = (t: string) => /^⟦[A-Z][A-Z0-9_]*-\d+⟧$/.test(t);
 
 /** Auftrag für die KI: Aufgabe, Stil, freier Wunsch, dann alle Fassungen (D01 …) – nie echte Dateinamen. */
-export function auftragText(stuecke: Array<Pick<Stueck, "kennung" | "art" | "ergebnis" | "bild">>, aufgabe: string, stil: string, frei: string): string {
+export function auftragText(stuecke: Array<Pick<Stueck, "kennung" | "art" | "ergebnis" | "bild">>, aufgabe: string, stil: string, frei: string, rueckfragen = false): string {
   const kopf = [`${MARKE}`, `Aufgabe: ${aufgabe}${aufgabe === "Antwortbrief schreiben" ? ` (Stil: ${stil})` : ""}.`, frei.trim() ? `Zusätzlich: ${frei.trim()}` : "",
     "Platzhalter wie ⟦NAME-1⟧ bitte unverändert übernehmen. Daten, Beträge und Fristen sind echt.",
     aufgabe === "Antwortbrief schreiben" ? "Bitte mit einer Zeile „BETREFF: …“ beginnen, darunter „---“, dann der Brief." : "",
-    stuecke.length > 1 ? `Unterlagen: ${stuecke.map((s) => `${s.kennung} (${s.art})`).join(", ")}.` : ""].filter(Boolean).join("\n");
+    stuecke.length > 1 ? `Unterlagen: ${stuecke.map((s) => `${s.kennung} (${s.art})`).join(", ")}.` : "",
+    // Ein Weg zur KI (Klaus 28.11.): wie im Datei-Organizer und im Eingang darf die KI erst nachfragen.
+    rueckfragen ? "Erst nachfragen: Ist etwas unklar, stelle zuerst höchstens 5 kurze, nummerierte Fragen und warte auf meine Antworten. Ist nichts unklar, gleich das Ergebnis." : ""].filter(Boolean).join("\n");
   const teile = stuecke.map((s) => `=== ${s.kennung} · ${s.art} ===\n${s.bild && !s.ergebnis.replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, "").trim() ? "(Bild, abgedeckt – liegt als Bild bei)" : s.ergebnis.replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, "")}`);
   return `${kopf}\n\n${teile.join("\n\n")}`;
 }
@@ -219,6 +222,8 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
   const [erkl, setErkl] = useState(false);
   const [stuecke, setStuecke] = useState<Stueck[]>([]);
   const [map, setMap] = useState<Record<string, string>>({});
+  const [rueckfragen, setRueckfragen] = useState(() => { try { return localStorage.getItem("fa-ki-rueckfragen") !== "aus"; } catch { return true; } });
+  const rueckfragenSetzen = (b: boolean) => { setRueckfragen(b); try { localStorage.setItem("fa-ki-rueckfragen", b ? "an" : "aus"); } catch { /* nur für diese Sitzung */ } };
   const [zusatz, setZusatz] = useState<string[]>([]);
   const [bleibt, setBleibt] = useState<string[]>([]);
   const [meldung, setMeldung] = useState("");
@@ -236,7 +241,7 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
   const [ansicht, setAnsicht] = useState<string | null>(null);
   const [abdecken, setAbdecken] = useState<string | null>(null);
   const [antwort, setAntwort] = useState("");
-  const [zurueck, setZurueck] = useState<{ text: string; betreff: string; offen: string[] } | null>(null);
+  const [zurueck, setZurueck] = useState<{ text: string; betreff: string; offen: string[]; bericht: Punkt[] } | null>(null);
   const [auftragId, setAuftragId] = useState<string | null>(null);
   const [wahlId, setWahlId] = useState<string | null>(null);
   const [schluessel, setSchluessel] = useState(() => { try { return localStorage.getItem(SCHLUESSEL_KEY) || ""; } catch { return ""; } });
@@ -413,7 +418,7 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
   const zurKi = async (nurKopieren = false) => {
     if (!mit.length) { setMeldung("Keine Datei ist für die KI ausgewählt."); return; }
     if (leck) { setMeldung(`In ${leck.kennung} steht noch eine echte Angabe. Nichts wurde kopiert.`); return; }
-    const text = auftragText(mit, aufgabe, stil, frei);
+    const text = auftragText(mit, aufgabe, stil, frei, rueckfragen);
     if (!nurKopieren && ki === "mistral") { setMistralFrage(true); return; }
     if (!nurKopieren && ki === "claudecode") {
       const gemerkt = await auftragSichern();
@@ -457,7 +462,7 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
   /** Fassungen als Dateien: Name D01 …, Bilder abgedeckt, LIES-MICH; nie Klartext, nie die Zuordnung. */
   const ausgabeDateien = async (): Promise<Array<{ name: string; daten: Uint8Array }>> => {
     const enc = new TextEncoder(); const aus: Array<{ name: string; daten: Uint8Array }> = [];
-    aus.push({ name: "auftrag.md", daten: enc.encode(auftragText(mit, aufgabe, stil, frei)) });
+    aus.push({ name: "auftrag.md", daten: enc.encode(auftragText(mit, aufgabe, stil, frei, rueckfragen)) });
     for (const s of mit) {
       if (!s.bild || s.ergebnis.replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, "").trim()) aus.push({ name: `${s.kennung}.txt`, daten: enc.encode(s.ergebnis) });
       if (s.bild) { const b = await bildPng(s); if (b) aus.push({ name: `${s.kennung}.png`, daten: new Uint8Array(await b.arrayBuffer()) }); }
@@ -485,7 +490,7 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
         setMeldung(`In den Austauschordner gelegt: auftraege/${datum}-${nr}. Die KI legt dort antwort.md ab – dann unter „2 Zurück“ „Antworten holen“.${gemerktText(gemerkt)}`);
         setDateiAuf(false); return;
       } else {
-        await dateiAusgeben(new File([auftragText(mit, aufgabe, stil, frei)], `${nr} (pseudonymisiert).txt`, { type: "text/plain" }));
+        await dateiAusgeben(new File([auftragText(mit, aufgabe, stil, frei, rueckfragen)], `${nr} (pseudonymisiert).txt`, { type: "text/plain" }));
         for (const s of mit) if (s.bild) { const b = await bildPng(s); if (b) await dateiAusgeben(new File([b], `${s.kennung} (abgedeckt).png`, { type: "image/png" })); }
       }
       setDateiAuf(false);
@@ -498,7 +503,7 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
     if (!p) return;
     const r = zurueckfuehren(p, roh, m);
     const t = r.text.match(/^\s*BETREFF:\s*(.*)\n-{3,}\n?([\s\S]*)$/);
-    setZurueck({ text: (t ? t[2] : r.text).trim(), betreff: t ? t[1].trim() : "", offen: r.offen });
+    setZurueck({ text: (t ? t[2] : r.text).trim(), betreff: t ? t[1].trim() : "", offen: r.offen, bericht: rueckwegPruefen(roh, r.text, m, "").filter((x) => x.stufe !== "ok" && x.kennung !== "PLATZHALTER-UEBRIG" && x.kennung !== "PLATZHALTER-FEHLT") });
   };
   const gewaehlt = auftraege.liste.find((a) => a.id === wahlId) || passend?.auftrag || auftraege.liste.find((a) => a.id === auftragId) || null;
 
@@ -599,6 +604,12 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
             {bildExtra && <button type="button" className="pf-kn" onClick={async () => { const b = await bildPng(bildExtra); const Item = (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem; try { if (!b || !Item) throw new Error(); await navigator.clipboard.write([new Item({ "image/png": b })]); setMeldung(`Bild ${bildExtra.kennung} kopiert – dort einfügen.`); setBildExtra(null); } catch { setMeldung("Bild kopieren geht hier nicht – „Als Datei“ nehmen."); } }} data-pseudo-bild-extra>Bild extra kopieren</button>}
             <button type="button" className="link-button pf-gruen" onClick={() => setReiter("zurueck")}>Antwort da → 2 Zurück</button>
           </div>
+          <label className="pf-eine"><input type="checkbox" checked={rueckfragen} onChange={(e) => rueckfragenSetzen(e.target.checked)} data-ki-rueckfragen/> KI fragt erst nach</label>
+          {mit.length > 0 && <details className="pf-schluessel" data-pseudo-was-sieht><summary>Was sieht die KI?</summary>
+            <textarea readOnly rows={6} value={auftragText(mit, aufgabe, stil, frei, rueckfragen)} aria-label="Was die KI sieht"/></details>}
+          {Object.keys(map).length > 0 && <details className="pf-schluessel" data-pseudo-wer-ist-wer><summary>Wer ist wer? ({Object.keys(map).length})</summary>
+            <small className="leise">Nur auf diesem Gerät, geht nicht mit hinaus.</small>
+            <ul style={{ margin: "6px 0", paddingLeft: 18 }}>{Object.entries(map).sort(([a], [b]) => a.localeCompare(b, "de", { numeric: true })).map(([t, w]) => <li key={t}><code>{t}</code> = {w}</li>)}</ul></details>}
           {meldung && <p className="pf-weg" role="status" ref={meldungOrt} data-pseudo-meldung>{meldung}</p>}
           {dateiAuf && <div className="pf-dateiwahl" role="radiogroup" aria-label="Wie speichern?" data-pseudo-dateiwahl>
             <label><input type="radio" name="pf-datei" checked={dateiArt === "eine"} onChange={() => setDateiArt("eine")}/> Eine Textdatei (alles zusammen)</label>
@@ -623,6 +634,7 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
       {meldung && <p className="pf-weg" role="status">{meldung}</p>}
       {zurueck && <>{zurueck.betreff && <b className="pf-betreff">{zurueck.betreff}</b>}<pre className="pf-klar" data-pseudo-klar>{zurueck.text}</pre>
         {zurueck.offen.length > 0 && <small>{zurueck.offen.length} Platzhalter kannte die App nicht: {zurueck.offen.join(" ")}</small>}
+        {zurueck.bericht.map((b) => <small key={b.kennung} className={b.stufe === "achtung" ? "form-error" : undefined} data-pseudo-rueckweg={b.kennung}>{b.satz}</small>)}
         <div className="pf-weiter"><button type="button" className="pf-kn" onClick={async () => { setMeldung(await textKopieren(zurueck.text) ? "Kopiert." : "Kopieren ging nicht."); }}><Copy size={14}/> Kopieren</button>
           <button type="button" className="pf-kn" onClick={() => void dateiAusgeben(new File([zurueck.text], "Antwort.txt", { type: "text/plain" }))}><Download size={14}/> Als Datei</button>
           {onEntwurf && <button type="button" className="pf-kn" disabled={busy} onClick={async () => { setBusy(true); try { await onEntwurf({ betreff: zurueck.betreff, text: zurueck.text }); setMeldung("Als Entwurf gespeichert – steht in der Korrespondenz (Assistenz)."); } catch (e) { setMeldung(e instanceof Error ? e.message : "Der Entwurf konnte nicht gespeichert werden."); } finally { setBusy(false); } }} data-pseudo-entwurf>Als Entwurf</button>}

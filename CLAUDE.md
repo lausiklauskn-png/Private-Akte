@@ -35,6 +35,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
+## Stand (30.11.2026 abends, nicht ausgegeben)
+
+- **Pro-Tresor-Eingang (Klaus 30.11., Brief Sammlung Punkt 1):** Datei-Organizer Pro legt Dateien und Sortierung in `Eingang-Private-Akte`.
+  Eigenes Plugin `PaTresorPlugin` (App `private-akte`, liest nur dieses Fach, quittiert erst nach dem Ablegen; Tresor-Paket aus dem Klon
+  `familienakte` @ `4d59962`). `app.js`: `tresorEingangHolen` beim Start (nur wenn offen) und Importieren › „Aus dem Pro-Tresor holen“ →
+  Fenster „Ordner in die Akte legen“ mit der Einordnung. `test-native` 44 (eigene Plugins benannt: `EIGENE`), Probe 561 grün. Am Gerät ungeprüft.
+- Sortierung als einzelne Datei („Datei in die Akte legen“) ist keine Unterlage (#124). Probe: Monatsgrenze im Kalender.
+
 ## Stand (30.11.2026, 0.9.16 – Code 106)
 
 - **Ausgabe auf Klaus' Wort 30.11.:** Eingang ohne die schon im Datei-Organizer sortierten Unterlagen, unter „Akten“ „Nicht zugeordnet“ und „noch in keiner Akte“ (#122), große KI in Teilen zu 20 Unterlagen mit je 3000 Zeichen; Klon `datei-organizer` @ `4b7a288` (0.4.30; Teile zu 20, im Rahmen „An die Private Akte“). Nächste 0.9.17 (Code 107).
