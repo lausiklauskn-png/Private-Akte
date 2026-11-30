@@ -295,7 +295,7 @@ function vAkten(){
   knoten.push({k:'ohne', t:'Nicht zugeordnet', n:ohneAkte.length, kinder:[]}); // Klaus 30.11.: nur, was weder einer Person noch einer Akte gehört
   // Was rechts steht und der Pfad dazu
   const teile = k.split('|'), p = teile[0].startsWith('p:') ? ak.personen.find(x => x.id === teile[0].slice(2)) : null, a = (teile.find(x => x.startsWith('a:')) || '').slice(2);
-  const pfad = ['Alle Personen', p ? p.name : teile[0] === 'g' ? 'Gemeinsam' : teile[0] === 'ohne' ? 'Nicht zugeordnet' : null, a ? (akteVon(a) || {}).titel : teile[1] === 'ohne' ? 'ohne Akte' : null].filter(Boolean);
+  const pfad = ['Alle Personen', p ? p.name : teile[0] === 'g' ? 'Gemeinsam' : teile[0] === 'ohne' ? 'Nicht zugeordnet' : null, a ? (akteVon(a) || {}).titel : teile[1] === 'ohne' ? 'noch in keiner Akte' : null].filter(Boolean);
   const liste = echtSortiert(a ? docsInAkte(a) : k === 'ohne' ? ohneAkte : p && teile[1] === 'ohne' ? docsZuPerson(p).filter(d => !echtBezug(d).akten.length) : p ? l.filter(d => docsZuPerson(p).includes(d) || ak.akten.some(x => x.person === p.id && echtBezug(d).akten.includes(x.id))) : k === 'g' ? l.filter(d => gemeinsam.some(x => echtBezug(d).akten.includes(x.id))) : l);
   const ordner = `<svg class="icon eordner" viewBox="0 0 24 24" aria-hidden="true">${P.akten}</svg>`, personIc = `<svg class="icon eordner" viewBox="0 0 24 24" aria-hidden="true">${P.person}</svg>`;
   const auf = x => k === x.k || k.startsWith(x.k + '|');
@@ -1188,10 +1188,12 @@ Object.assign(A, {
  'ki-lehr': async () => { const name = `lehrfaelle-private-akte-${new Date().toISOString().slice(0, 10)}.json`;
    try { const ok = await geben(new Blob([localStorage.getItem('pa-lehrfaelle') || '[]'], { type: 'application/json' }), name); $('ki-info').textContent = ok ? `${name} gespeichert.` : 'Nicht gespeichert.'; } catch { $('ki-info').textContent = 'Nicht gespeichert.'; } },
  'ki-auftrag': async e => { e.disabled = true; const ids = [...document.querySelectorAll('[data-kiwahl]:checked')].map(x => x.dataset.kiwahl);
-   const st = (echt.liste || []).filter(d => ids.includes(d.id)).map(d => ({ id: d.id, text: d.textAuszug || '', absender: echtAbsender(d) || undefined }));
+   // Klaus 30.11. (Tablet stürzte ab 33 Dateien ab): höchstens 20 je Auftrag, je Unterlage die ersten 3000 Zeichen; der Rest kommt mit dem nächsten Auftrag.
+   const alle = (echt.liste || []).filter(d => ids.includes(d.id)), rest = Math.max(0, alle.length - 20);
+   const st = alle.slice(0, 20).map(d => ({ id: d.id, text: (d.textAuszug || '').slice(0, 3000), absender: echtAbsender(d) || undefined }));
    const rf = !!$('ki-rueckfragen')?.checked; try { localStorage.setItem('pa_ki_rueckfragen', rf ? 'an' : 'aus'); } catch { /* nur jetzt */ }
    try { const r = await T().kisort.auftrag(st, { rueckfragen: rf, verdecken: kiVerdecken }); kiText = r.text; kiVerdecken = r.verdeckt; kiListe(r.liste); $('ki-weiter').hidden = false; $('ki-sieht').value = r.text;
-     $('ki-wer').hidden = !r.wer.length; $('ki-wer-zahl').textContent = r.wer.length ? `(${r.wer.length})` : ''; $('ki-wer-liste').innerHTML = r.wer.map(([t, w]) => `<li><code>${esc(t)}</code> = ${esc(w)}</li>`).join(''); $('ki-info').textContent = `${r.anzahl} pseudonymisiert${r.liste.length ? ` · ${r.liste.length} nicht an die KI gegangen (Liste unten)` : ''}${r.ohneText ? ` · ${r.ohneText} ohne lesbaren Text` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; e.disabled = false; }
+     $('ki-wer').hidden = !r.wer.length; $('ki-wer-zahl').textContent = r.wer.length ? `(${r.wer.length})` : ''; $('ki-wer-liste').innerHTML = r.wer.map(([t, w]) => `<li><code>${esc(t)}</code> = ${esc(w)}</li>`).join(''); $('ki-info').textContent = `${rest ? `Teil: ${st.length} von ${alle.length} · ` : ''}${r.anzahl} pseudonymisiert${r.liste.length ? ` · ${r.liste.length} nicht an die KI gegangen (Liste unten)` : ''}${r.ohneText ? ` · ${r.ohneText} ohne lesbaren Text` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; e.disabled = false; }
    catch (err) { $('ki-info').textContent = fehlerText(err); e.disabled = false; } },
  'ki-auch-verdecken': () => { try { kiVerdecken = [...new Set([...kiVerdecken, ...JSON.parse($('ki-zurueck').dataset.werte || '[]')])]; } catch { /* Liste fehlt */ } document.querySelector('[data-a=ki-auftrag]')?.click(); },
  'ki-ziel': async e => { let ok = true; try { await navigator.clipboard.writeText(kiText); } catch { ok = false; } $('ki-info').textContent = ok ? 'Auftrag kopiert – bei der KI einfügen und senden, dann die Antwort hier einfügen.' : 'Kopieren ging nicht – „Als Datei“ nehmen.'; if (e.dataset.url) window.open(e.dataset.url, '_blank', 'noopener,noreferrer'); },
