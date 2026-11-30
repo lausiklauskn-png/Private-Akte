@@ -289,7 +289,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       await p.frameLocator('#rahmen').locator(`[data-mk-tag="${morgen}"].gewaehlt`).waitFor({timeout:30000}); soll((await p.locator('.glockenfeld').count()) === 0, '„Öffnen“ im Glockenfeld öffnet den Kalender an dem Tag');
       // Überfälliges: gestern eintragen (wenn gestern im selben Monat steht) – Glocke rot mit Zahl, im Feld abhaken
       const gestern = tagVon(new Date(Date.now() - 864e5));
-      if (gestern.slice(0, 7) === heute.slice(0, 7)) { const k3 = p.frameLocator('#rahmen');
+      if (gestern.slice(0, 7) === heute.slice(0, 7) && morgen.slice(0, 7) === heute.slice(0, 7)) { const k3 = p.frameLocator('#rahmen');
         await k3.locator(`[data-mk-tag="${gestern}"]`).click(); await k3.locator('[data-mk-neu]').click(); await k3.locator('[data-mk-titel]').fill('Versäumtes Probe'); await k3.locator('[data-mk-speichern]').click(); await k3.locator('[data-mk-formular]').waitFor({state:'detached'});
         await p.waitForSelector('.rahmenfenster .glockenknopf[data-stand=rot]'); soll((await p.locator('.rahmenfenster .glockenknopf .gzahl').innerText()) === '1', 'Glocke in der Leiste des Rahmens: rot mit der Zahl 1 (ein Eintrag überfällig)');
         soll((await p.locator('.rahmenfenster .fkopf').evaluate(e => e.offsetHeight)) <= 48, 'Leiste des Rahmens bleibt flach, auch mit Glocke');
@@ -603,6 +603,11 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       // Termin zu einer echten Unterlage
       await p.evaluate(async i => { await echtLaden(); fTermin(i); }, id); await p.fill('[data-form=termin-echt] [name=titel]', `HU Termin ${name}`); await klick('[data-form=termin-echt] [type=submit]'); await p.waitForFunction(() => !document.querySelector('[data-form=termin-echt]'));
       soll(await p.evaluate(async ([i, t]) => { const k = await window.PrivateAkteTresor.kalender.termine(); return k.termine.some(x => x.titel === t); }, [id, `HU Termin ${name}`]), 'Termin dazu: steht im Kalender der Akte');
+      // Klaus 30.11.2026: die Sortierung des Datei-Organizers ist keine Unterlage (auch heruntergeladen als „… (1).json“)
+      { const vorher = await p.evaluate(async () => (await window.PrivateAkteTresor.liste()).length);
+        await p.setInputFiles('#echt-datei', {name:'organizer-index (1).json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify({format:'datei-organizer-index', fassung:1, dateien:[]}))});
+        await p.waitForFunction(() => /Sortierung aus dem Datei-Organizer, keine Unterlage/.test(document.getElementById('toast').textContent), null, {timeout:5000}).catch(() => {});
+        soll(await p.evaluate(async v => !document.querySelector('[data-form=echt]') && /keine Unterlage/.test(document.getElementById('toast').textContent) && (await window.PrivateAkteTresor.liste()).length === v, vorher), 'Sortierung des Organizers: kein Ablegen-Fenster, kurzer Hinweis'); }
       // Ablegen mit Person und neuer Akte
       await p.setInputFiles('#echt-datei', {name:`Zeugnis ${name}.txt`, mimeType:'text/plain', buffer:Buffer.from(`Erfundenes Zeugnis ${name}`)}); await p.waitForSelector('[data-form=echt]');
       await p.fill('[data-form=echt] [name=bereich]', 'Familie & persönliche Dokumente'); await p.fill('[data-form=echt] [name=zp_neu]', 'Kind Beispiel'); await p.fill('[data-form=echt] [name=za_neu]', 'Schule'); await klick('[data-form=echt] button[type=submit]'); await p.waitForFunction(() => !document.querySelector('[data-form=echt]'));

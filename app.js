@@ -1237,7 +1237,13 @@ Object.assign(A, {
    try { const erg = await T().herausnehmen(e.dataset.id); zu(); await echtLaden(); toast(erg.fehler.length ? erg.fehler[0] : 'Aus der Akte genommen.'); }
    catch (err) { toast(fehlerText(err)); } finally { echt.laeuft = false; } }
 });
-document.addEventListener('change', ev => { if (ev.target.id === 'echt-datei' && ev.target.files[0]) { fEchtNeu(ev.target.files[0]); ev.target.value = ''; } });
+/* Klaus 30.11.2026: die Sortierung des Datei-Organizers (organizer-index.json, auch „… (1).json“) ist nie eine Unterlage – erkannt am Inhalt. */
+async function istOrganizerSortierung(f){
+  if (!/\.json$/i.test(f.name) || f.size > 64 * 1024 * 1024) return false;
+  try { return JSON.parse(await f.text())?.format === 'datei-organizer-index'; } catch { return false; }
+}
+const SORTIERUNG_HINWEIS = 'Das ist die Sortierung aus dem Datei-Organizer, keine Unterlage. Leg den ganzen Ordner über Importieren › „Ordner in die Akte legen“ hinein – die Sortierung kommt dann mit.';
+document.addEventListener('change', async ev => { if (ev.target.id === 'echt-datei' && ev.target.files[0]) { const f = ev.target.files[0]; ev.target.value = ''; if (await istOrganizerSortierung(f)) { toast(SORTIERUNG_HINWEIS); return; } fEchtNeu(f); } });
 document.addEventListener('submit', async ev => {
   const f = ev.target; if (f.dataset.form !== 'echt') return; ev.preventDefault();
   if (echt.laeuft || !echt.datei) return; echt.laeuft = true;
