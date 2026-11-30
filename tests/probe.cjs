@@ -261,7 +261,8 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       await kal.locator('[data-notiz-speichern]').click(); await kal.locator('[data-notiz-eintrag]').waitFor(); await p.screenshot({path:`p/${name}-11-notiz.png`});
       await kal.locator('[data-notiz-fertig]').click(); await kal.locator('[data-pa-notiz]').waitFor();
       soll((await kal.locator('[data-pa-notizen]').innerText()).includes('Hausverwaltung') && (await kal.locator('[data-pa-notiz]').count()) === 1, 'Notiz liegt in der Akte (Liste „Notizen“)');
-      soll((await kal.locator(`[data-mk-tag="${morgen}"] .mk-punkt`).count()) === 1, 'Notiz mit Datum steht im Kalender am Tag von morgen');
+      // Am Monatsletzten zeigt der Kalender noch den laufenden Monat, „morgen“ liegt im nächsten – dann nicht zu sehen.
+      if (morgen.slice(0, 7) === heute.slice(0, 7)) soll((await kal.locator(`[data-mk-tag="${morgen}"] .mk-punkt`).count()) === 1, 'Notiz mit Datum steht im Kalender am Tag von morgen');
       soll(/gespeichert/.test(await p.locator('#rahmen-meldung').innerText()), 'Bestätigung der Notiz in der Leiste des Rahmens');
       // Eintrag von Hand, 15 Minuten vor seiner Uhrzeit läutet die Glocke: Uhrzeit so, dass sie in der nächsten Minute fällig ist
       const um = new Date(Math.ceil((Date.now() + 5000) / 60000) * 60000 + 15 * 60000), uhr = `${String(um.getHours()).padStart(2,'0')}:${String(um.getMinutes()).padStart(2,'0')}`, glockeGeht = tagVon(um) === heute;
