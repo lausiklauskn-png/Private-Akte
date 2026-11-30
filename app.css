@@ -495,7 +495,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .stbzahl{font-weight:600;color:var(--muted);font-size:13px}
 .stbinnen{padding:0 10px 8px}.stbinnen h4{margin:8px 0 3px;font-size:12.5px;color:var(--muted);font-weight:600}
 .stbwert{font-size:14px;padding:2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.stbnr{border:0;background:none;font:inherit;font-variant-numeric:tabular-nums;color:inherit;cursor:pointer;padding:0;letter-spacing:.02em}
+.stbnr{font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .stbbis{font-size:12.5px;color:var(--muted)}.stbbis.abgelaufen{color:#c62828;font-weight:600}.stbbis.bald{color:#a06b00;font-weight:600}
 .stbkontakt{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 .stbzeile{display:flex;gap:6px;align-items:center;margin:0 0 6px;flex-wrap:wrap}.stbzeile .feld{flex:1 1 110px;min-width:0}

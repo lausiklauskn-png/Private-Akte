@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.17', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.18', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -332,8 +332,8 @@ function steckbriefTeil(p){
   } else {
     const ort = [k.street, [k.postalCode, k.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const kz = [ort, k.phone, k.email].filter(Boolean).map(t => `<div class="stbwert">${esc(t)}</div>`).join('');
-    const az = sb.ausweise.map(w => { const st = ak.ausweisStand(w.gueltigBis), auf = stb.offen.has(w.id);
-      return `<div class="stbwert stbausweis"><b>${esc(w.art)}</b>${w.nummer ? `<button class="stbnr" data-a="stb-nr" data-id="${esc(w.id)}" aria-label="${auf ? 'Nummer verdecken' : 'Nummer zeigen'}">${esc(auf ? w.nummer : ak.nummerVerdeckt(w.nummer))}</button>` : ''}${w.gueltigBis ? `<span class="stbbis ${st}">bis ${datumDe(w.gueltigBis)}</span>` : ''}${(w.dokumentIds || []).map(d => `<button class="chip klein" data-a="echt-oeffnen" data-id="${esc(d)}">${ic('kamera')} Foto</button>`).join('')}</div>`; }).join('');
+    const az = sb.ausweise.map(w => { const st = ak.ausweisStand(w.gueltigBis); // keine Abdeckung in der App (Klaus 30.11.2026)
+      return `<div class="stbwert stbausweis"><b>${esc(w.art)}</b>${w.nummer ? `<span class="stbnr">${esc(w.nummer)}</span>` : ''}${w.gueltigBis ? `<span class="stbbis ${st}">bis ${datumDe(w.gueltigBis)}</span>` : ''}${(w.dokumentIds || []).map(d => `<button class="chip klein" data-a="echt-oeffnen" data-id="${esc(d)}">${ic('kamera')} Foto</button>`).join('')}</div>`; }).join('');
     const ez = sb.eintraege.map(w => `<div class="stbwert"><b>${esc(w.name)}</b> ${esc(w.wert)}</div>`).join('');
     innen = `${kz ? `<h4>Kontakt</h4>${kz}` : ''}${az ? `<h4>Ausweise &amp; Nummern</h4>${az}` : ''}${ez ? `<h4>Weitere Einträge</h4>${ez}` : ''}<div class="reihe"><button class="knopf hell klein" data-a="stb-stift" data-id="${esc(p.id)}">${ic('stift')} Ändern</button></div>`;
   }
@@ -1838,7 +1838,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && spr
 /* Steckbrief der Person: Knöpfe (0.9.4) */
 Object.assign(A, {
   'stb-stift': e => { const id = e.dataset.id; if (stb.bearb === id) { stb.bearb = null; stb.entwurf = null; } else { const x = stb.daten[id]; stb.bearb = id; stb.entwurf = JSON.parse(JSON.stringify({kontakt:x.kontakt, ausweise:x.steckbrief.ausweise, eintraege:x.steckbrief.eintraege})); } mainZeigen(); },
-  'stb-nr': e => { const id = e.dataset.id; stb.offen.has(id) ? stb.offen.delete(id) : stb.offen.add(id); mainZeigen(); },
   'stb-plus': e => { stbAusForm(); if (e.dataset.art === 'a') stb.entwurf.ausweise.push({id:stbNeuId(), art:T().akten.steckbriefArten[0], nummer:'', gueltigBis:''}); else stb.entwurf.eintraege.push({id:stbNeuId(), name:'', wert:''}); mainZeigen(); },
   'stb-weg': e => { stbAusForm(); (e.dataset.art === 'a' ? stb.entwurf.ausweise : stb.entwurf.eintraege).splice(+e.dataset.i, 1); mainZeigen(); },
   'stb-foto': e => { stbAusForm(); const i = +e.dataset.i, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf';
