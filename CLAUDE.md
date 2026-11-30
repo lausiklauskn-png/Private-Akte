@@ -35,7 +35,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
-## Stand (30.11.2026 abends, nicht ausgegeben)
+## Stand (30.11.2026 abends, 0.9.17 – Code 107)
 
 - **Pro-Tresor-Eingang (Klaus 30.11., Brief Sammlung Punkt 1):** Datei-Organizer Pro legt Dateien und Sortierung in `Eingang-Private-Akte`.
   Eigenes Plugin `PaTresorPlugin` (App `private-akte`, liest nur dieses Fach, quittiert erst nach dem Ablegen; Tresor-Paket aus dem Klon
