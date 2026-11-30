@@ -55,6 +55,7 @@ export function CentralIntakeCenter({
   onSammelAblegen,
   onLoeschen,
   onKi,
+  onKiSortieren,
   grenzeBytes = Infinity,
   onGo,
 }: {
@@ -85,6 +86,7 @@ export function CentralIntakeCenter({
   onLoeschen?: (ids: string[]) => Promise<boolean>;
   /** „An KI“: Eingänge (Mail mit allen Anlagen) pseudonymisiert ins Pseudo-Fenster. */
   onKi?: (ids: string[]) => void;
+  onKiSortieren?: (ids: string[]) => void;
   /** Sichere Dateigröße dieses Geräts; darüber nur einzeln (Verkleinern). */
   grenzeBytes?: number;
   onGo: (id: "help" | "documents" | "security" | "reminders", targetId?: string) => void;
@@ -168,6 +170,7 @@ export function CentralIntakeCenter({
         aktionen={[
           ...(onSammelAblegen ? [{ key: "ablegen", haupt: true, disabled: !ablegbarIds.length || sammel.laeuft || !storageReady, title: storageReady ? "Legt die angehakten Eingänge mit den Angaben aus der Zeile ab" : "Zuerst einen Speicherort verbinden", label: sammel.laeuft ? `Wird abgelegt … ${sammel.fertig} von ${sammel.gesamt}` : `✓ ${ablegbarIds.length} ausgewählte ablegen`, onClick: () => void sammelAblegen() }] : []),
           ...(selectedImages.length > 1 && selectedImages.length === selectedIds.length ? [{ key: "scan", label: "Als gemeinsames Scan-Dokument prüfen", onClick: () => onScanQueued(selectedImages.map((item) => item.id)) }] : []),
+          ...(onKiSortieren ? [{ key: "kisort", label: "Mit großer KI sortieren", title: "Pseudonymisiert mit den Bereichen der Akte an eine große KI; zurück kommen Vorschläge, die du bestätigst", onClick: () => onKiSortieren(selectedIds) }] : []),
           ...(onKi ? [{ key: "ki", label: "An KI", title: "Pseudonymisiert ins Pseudo-Fenster (Mails mit allen Anlagen)", onClick: () => onKi(selectedIds) }] : []),
           { key: "zurueck", label: "Zurückstellen", onClick: () => onSetStatus(selectedIds, "Zurückgestellt") },
           { key: "nicht", label: "Nicht übernehmen", onClick: () => onSetStatus(selectedIds, "Nicht übernommen") },
@@ -190,7 +193,7 @@ export function CentralIntakeCenter({
               {fristTag && <label className="check-row queue-frist-an" data-sammel-frist={item.id}><input type="checkbox" checked={fristAn.has(item.id)} onChange={(e) => setFristAn((alt) => { const n = new Set(alt); if (e.target.checked) n.add(item.id); else n.delete(item.id); return n; })}/><span>Frist {deutsch(fristTag)} beim Ablegen mit anlegen</span></label>}
               {analysis && <><p>{analysis.contentMessage}</p>{analysis.groupHint && <p><b>Zusammenhang:</b> {analysis.groupHint}</p>}{analysis.email && <p><b>E-Mail:</b> {analysis.plan.privacyClass === "besonders geschützt" ? "geschützte Absender- und Betreffdaten" : `${analysis.email.sender || "Absender unbekannt"} · ${analysis.email.attachmentNames.length} Anlage${analysis.email.attachmentNames.length === 1 ? "" : "n"}`}</p>}{!erledigt && analysis.possibleTask && <p><b>Aufgabe:</b> {analysis.possibleTask}</p>}{!erledigt && analysis.possibleDeadline && <p><b>Frist:</b> {deutsch(analysis.possibleDeadline)} <button type="button" className="text-link" data-frist-uebernehmen disabled={item.status === "Analyse läuft"} onClick={() => onReview(item.id, true)} title="Öffnet die Prüfung mit angehakter Frist; Dokument und Frist werden zusammen gespeichert und verknüpft">Als Frist übernehmen</button></p>}{!erledigt && analysis.plan.duplicateIds.length > 0 && <p className="queue-warning"><b>Mögliche Dublette:</b> vorhandenes Dokument zuerst ansehen.</p>}</>}
               {item.error && <p className="form-error">{item.error}</p>}
-              {item.uebergabeVorschlag && <p>Fremde Einordnungsvorschläge aus „{item.uebergabeVorschlag.quelle}“ sind in „Zuordnung prüfen“ verfügbar.</p>}
+              {item.uebergabeVorschlag && <p>{item.uebergabeVorschlag.quelle === "große KI" ? "Vorschläge von KI" : `Fremde Einordnungsvorschläge aus „${item.uebergabeVorschlag.quelle}“`} sind in „Zuordnung prüfen“ verfügbar.</p>}
               {item.uebergabeHinweis && <p>{item.uebergabeHinweis}</p>}
             </div>
             <div className="queue-actions">

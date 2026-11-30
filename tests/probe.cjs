@@ -23,7 +23,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     const text = async () => await p.evaluate(() => document.body.innerText);
     await breit('start'); await p.screenshot({path:`p/${name}-1-start.png`});
     soll((await p.locator('.werk').count())===5, 'fünf Werkzeugknöpfe'); soll((await p.locator('#echt [data-a=echt-neu]').count())===0, 'kein zweiter Knopf „Datei hineinlegen“'); soll((await p.locator('[data-a=sicherung].rund').count())===0, 'kein Schild-Knopf'); soll((await p.locator('.ablegen, [data-a=landkarte]').count())===0, 'kein Ablegen, keine Landkarte'); soll((await p.locator('.nav [data-a=geh]').count())===4, 'vier Bereiche');
-    soll((await text()).includes('0.9.16 · Basic'), 'Fassung beim Namen');
+    soll((await text()).includes('0.9.17 · Basic'), 'Fassung beim Namen');
     soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Aktualisieren“ (⟳) in der Web-App sichtbar');
     // Deine Unterlagen: echt, im Tresor der Familienakte (Browser-Speicher) – hineinlegen, neu laden, öffnen, herausnehmen
     await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1'); soll((await text()).includes('Noch nichts hineingelegt'), 'Tresor ist am Anfang leer');
@@ -261,7 +261,8 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       await kal.locator('[data-notiz-speichern]').click(); await kal.locator('[data-notiz-eintrag]').waitFor(); await p.screenshot({path:`p/${name}-11-notiz.png`});
       await kal.locator('[data-notiz-fertig]').click(); await kal.locator('[data-pa-notiz]').waitFor();
       soll((await kal.locator('[data-pa-notizen]').innerText()).includes('Hausverwaltung') && (await kal.locator('[data-pa-notiz]').count()) === 1, 'Notiz liegt in der Akte (Liste „Notizen“)');
-      soll((await kal.locator(`[data-mk-tag="${morgen}"] .mk-punkt`).count()) === 1, 'Notiz mit Datum steht im Kalender am Tag von morgen');
+      // Am Monatsletzten zeigt der Kalender noch den laufenden Monat, „morgen“ liegt im nächsten – dann nicht zu sehen.
+      if (morgen.slice(0, 7) === heute.slice(0, 7)) soll((await kal.locator(`[data-mk-tag="${morgen}"] .mk-punkt`).count()) === 1, 'Notiz mit Datum steht im Kalender am Tag von morgen');
       soll(/gespeichert/.test(await p.locator('#rahmen-meldung').innerText()), 'Bestätigung der Notiz in der Leiste des Rahmens');
       // Eintrag von Hand, 15 Minuten vor seiner Uhrzeit läutet die Glocke: Uhrzeit so, dass sie in der nächsten Minute fällig ist
       const um = new Date(Math.ceil((Date.now() + 5000) / 60000) * 60000 + 15 * 60000), uhr = `${String(um.getHours()).padStart(2,'0')}:${String(um.getMinutes()).padStart(2,'0')}`, glockeGeht = tagVon(um) === heute;
@@ -289,7 +290,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       await p.frameLocator('#rahmen').locator(`[data-mk-tag="${morgen}"].gewaehlt`).waitFor({timeout:30000}); soll((await p.locator('.glockenfeld').count()) === 0, '„Öffnen“ im Glockenfeld öffnet den Kalender an dem Tag');
       // Überfälliges: gestern eintragen (wenn gestern im selben Monat steht) – Glocke rot mit Zahl, im Feld abhaken
       const gestern = tagVon(new Date(Date.now() - 864e5));
-      if (gestern.slice(0, 7) === heute.slice(0, 7)) { const k3 = p.frameLocator('#rahmen');
+      if (gestern.slice(0, 7) === heute.slice(0, 7) && morgen.slice(0, 7) === heute.slice(0, 7)) { const k3 = p.frameLocator('#rahmen');
         await k3.locator(`[data-mk-tag="${gestern}"]`).click(); await k3.locator('[data-mk-neu]').click(); await k3.locator('[data-mk-titel]').fill('Versäumtes Probe'); await k3.locator('[data-mk-speichern]').click(); await k3.locator('[data-mk-formular]').waitFor({state:'detached'});
         await p.waitForSelector('.rahmenfenster .glockenknopf[data-stand=rot]'); soll((await p.locator('.rahmenfenster .glockenknopf .gzahl').innerText()) === '1', 'Glocke in der Leiste des Rahmens: rot mit der Zahl 1 (ein Eintrag überfällig)');
         soll((await p.locator('.rahmenfenster .fkopf').evaluate(e => e.offsetHeight)) <= 48, 'Leiste des Rahmens bleibt flach, auch mit Glocke');
@@ -603,6 +604,23 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       // Termin zu einer echten Unterlage
       await p.evaluate(async i => { await echtLaden(); fTermin(i); }, id); await p.fill('[data-form=termin-echt] [name=titel]', `HU Termin ${name}`); await klick('[data-form=termin-echt] [type=submit]'); await p.waitForFunction(() => !document.querySelector('[data-form=termin-echt]'));
       soll(await p.evaluate(async ([i, t]) => { const k = await window.PrivateAkteTresor.kalender.termine(); return k.termine.some(x => x.titel === t); }, [id, `HU Termin ${name}`]), 'Termin dazu: steht im Kalender der Akte');
+      // Klaus 30.11.2026: die Sortierung des Datei-Organizers ist keine Unterlage (auch heruntergeladen als „… (1).json“)
+      { const vorher = await p.evaluate(async () => (await window.PrivateAkteTresor.liste()).length);
+        await p.setInputFiles('#echt-datei', {name:'organizer-index (1).json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify({format:'datei-organizer-index', fassung:1, dateien:[]}))});
+        await p.waitForFunction(() => /Sortierung aus dem Datei-Organizer, keine Unterlage/.test(document.getElementById('toast').textContent), null, {timeout:5000}).catch(() => {});
+        soll(await p.evaluate(async v => !document.querySelector('[data-form=echt]') && /keine Unterlage/.test(document.getElementById('toast').textContent) && (await window.PrivateAkteTresor.liste()).length === v, vorher), 'Sortierung des Organizers: kein Ablegen-Fenster, kurzer Hinweis'); }
+      // Klaus 30.11.2026: Pro-Tresor (PaTresor gestellt) – Datei und Sortierung aus Datei-Organizer Pro landen im Fenster „Ordner in die Akte legen“, nach dem Ablegen quittiert
+      { await p.evaluate(() => { const b64 = t => btoa(String.fromCharCode(...new TextEncoder().encode(t))); const brief = 'Erfundener Tresor-Brief der Musterkasse';
+          const idx = JSON.stringify({format:'datei-organizer-index', fassung:1, dateien:[{pfad:'Tresor-Brief.txt', groesse:new TextEncoder().encode(brief).length, kategorie:'Versicherungen', schriftstueck:'Brief', sicherheit:{kategorie:'von dir'}}]});
+          window.__q = []; window.Capacitor = { isNativePlatform: () => true, Plugins: { PaTresor: { zustand: async () => ({status:'offen'}),
+            eingang: async () => ({items: window.__q.length ? [] : [{entryId:'e1', vertrag:{quelle:'datei-organizer', name:'Tresor-Brief.txt', mime:'text/plain', sha256:'a'.repeat(64)}}, {entryId:'e2', vertrag:{quelle:'datei-organizer', name:'organizer-index.json', mime:'application/json', sha256:'b'.repeat(64)}}]}),
+            lesen: async ({entryId}) => ({data: b64(entryId === 'e1' ? brief : idx)}), quittieren: async (e) => { window.__q.push(e.entryId); } } } }; });
+        await p.evaluate(() => tresorEingangHolen(false)); await p.waitForSelector('[data-form=ordner]');
+        soll(await p.evaluate(() => { const f = document.querySelector('[data-form=ordner]'); return /Tresor-Brief/.test(f.textContent) && !/organizer-index/.test(f.textContent) && f.querySelector('select[name=b]').value === 'Versicherungen'; }), 'Pro-Tresor: Datei aus dem Organizer im Fenster, Bereich aus der Sortierung, Sortierung keine Unterlage');
+        soll(await p.evaluate(() => window.__q.length === 0), 'Pro-Tresor: vor dem Ablegen nichts quittiert');
+        await klick('[data-form=ordner] button[type=submit]'); await p.waitForFunction(() => window.__q.length === 2, null, {timeout:15000}).catch(() => {});
+        soll(await p.evaluate(async () => window.__q.join() === 'e1,e2' && (await window.PrivateAkteTresor.liste()).some(d => d.originalName === 'Tresor-Brief.txt')), 'Pro-Tresor: abgelegt, dann Datei und Sortierung quittiert');
+        await p.evaluate(() => { delete window.Capacitor; }); }
       // Ablegen mit Person und neuer Akte
       await p.setInputFiles('#echt-datei', {name:`Zeugnis ${name}.txt`, mimeType:'text/plain', buffer:Buffer.from(`Erfundenes Zeugnis ${name}`)}); await p.waitForSelector('[data-form=echt]');
       await p.fill('[data-form=echt] [name=bereich]', 'Familie & persönliche Dokumente'); await p.fill('[data-form=echt] [name=zp_neu]', 'Kind Beispiel'); await p.fill('[data-form=echt] [name=za_neu]', 'Schule'); await klick('[data-form=echt] button[type=submit]'); await p.waitForFunction(() => !document.querySelector('[data-form=echt]'));

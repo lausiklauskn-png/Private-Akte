@@ -5,10 +5,44 @@ Sie enthält nur den aktuellen Stand und die festen Regeln. Ältere Briefe und Z
 `docs/briefe-archiv/` (Klaus 2026-11-04: archivieren statt löschen); die Veröffentlichungsnachweise in
 `docs/VEROEFFENTLICHUNG-<fassung>.json`.
 
+**Nächste Sitzung (Klaus 28.11.2026): Eingang mit großer KI sortieren, pseudonymisiert** – Sortier-Kern und Maske sind hier, die Organizer-App nicht; es fehlt die Verbindung im Eingang (Hinweg über die Maske, Sortierplan zurück mit Rückweg-Prüfung, bestätigen). [Bauplan F0–F4](docs/BRIEF_SITZUNG_2026-11-29_KI-SORTIEREN-EINGANG.md).
+
+**Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten und nicht als Befund behandeln, auch der
+Briefkasten `docs/fremdpruefung/` ruht. Ersetzt die beiden Codex-Regeln unter „Weitere feste Regeln“.
+
+**Mit großer KI sortieren (28.11.2026, nicht ausgegeben, Fassung nicht erhöht):** Eingang › Auswahl › „Mit großer KI sortieren“
+(`app/ki-sortieren-eingang.tsx`, `lib/ki-sortieren-eingang.ts`): Hinweg über die Maske (Firmen/Stellen lesbar), Klick zur KI oder Datei,
+Plan zurück mit Rückweg-Prüfung, Vorschläge „große KI“ am Eingang, Bestätigen im Prüf-Fenster, Lehrfälle `fa-lehrfaelle` im App-Speicher.
+Kern mit Pin: `lib/sortierkern/ki-sortieren.ts` (Datei-Organizer), `lib/pseudokern/` (PseudoDoc), beide über `tools/sortierkern-nachziehen.mjs`.
+Pseudo-Fenster zeigt die Rückweg-Prüfung. Maske: Telefon am Satzende. Proben `run-ki-sortieren-eingang-tests` (11), UI `ki-sortieren-eingang`.
+Kette und Offenes: Datei-Organizer `docs/BRIEF_SITZUNG_2026-11-29_KETTE-PSEUDO-KI-SORTIEREN.md`. Am Gerät ungeprüft.
+**Alles übernehmen (28.11. abends, Fassung 2 des Kerns, nicht ausgegeben):** Plan nach Vorgang gruppiert mit Summen rein/raus (`nachVorgang`), „Alles übernehmen“ legt hoch/mittel direkt ab (`kiAblage` → `sammelAblegen(…, ki)`: Bereich, Notiz mit Art/Betrag, Fristen, Absender als Organisation – vorhandene gleichen Namens, sonst neu –, betrifft nur an vorhandene Personen), „niedrig“ bleibt Vorschlag (gelb „prüfen“); Vorgang (case) nur mit Haken „als Vorgang anlegen“. Proben `run-ki-sortieren-eingang-tests` 16, UI `ki-sortieren-eingang` 6 (Organisation/Vorgang im Register nur im Code, nicht in der UI-Probe gelesen).
+**Ein Weg zur KI, Fassung 2.28.80 (28.11. nachts, nicht ausgegeben):** Kern nachgezogen (`rueckfragen`); Eingang-Fenster mit „KI fragt erst nach“ (ab Werk an, `fa-ki-rueckfragen`), „Was sieht die KI?“, „Wer ist wer?“ (Fragen lesbar), Auge an der Plan-Zeile. ✦ „Mit KI arbeiten“ (`app/ki-auftrag-dialog.tsx`) auf denselben Weg: `lib/ki-weg.ts` (Maske + Firmen lesbar, Sortier-Auftrag bei „Sortieren“, Rückweg-Prüfung), wofür Brief/E-Mail/Sortieren/Dokumentation/App, mehrere Dateien D01 …, Ergebnis zurück ins zuletzt benutzte Textfeld (`letztesFeld` in `health-portal.tsx`), sonst kopieren/Entwurf; gemerkte KI-Sitzungen entfallen. Proben `run-ki-sortieren-eingang-tests` 24, UI `ki-weg` (neu), `ki-sortieren-eingang`. Am Gerät ungeprüft.
+**Übernommen = fertig (Klaus 29.11. nach dem Gerätetest im Datei-Organizer, nicht ausgegeben, Fassung nicht erhöht):** Kern nachgezogen (Datei-Organizer @ `ef65bb4`: Plan mit allen Kennungen, Quelle „ki“). Im Eingang-Fenster merkt sich die Akte, welche Kennungen einen Plan hatten; „Fehlende nachfordern (n)“ kopiert eine Nachfrage nur mit Kennungen, der Nachtrag kommt zu den Zeilen dazu (`fehlendeKennungen`, `nachforderText`, `planErgaenzen`). „Alles übernehmen“ legt **alles Angehakte** ab („niedrig“ bleibt ab Werk ohne Haken, angehakt = fertig); die Notiz heißt „Von KI eingeordnet: …“ ohne „Sicherheit“/FaWoGa. Sichtbare Herkunft „von KI“ (Prüf-Fenster, Eingangszeile, Quelle im Cockpit), gespeichert bleibt `QUELLE_GROSSE_KI`. Schon Übernommenes geht nicht noch einmal in den Auftrag. Organizer-Index „von dir“ (dort auch für KI-Übernahmen) gilt hier weiter als bestätigt. Proben `run-ki-sortieren-eingang-tests` 31, `run-organizer-uebernahme-tests` 8, UI `ki-sortieren-eingang` 7.
+
+**Pseudo-Fenster auf dem einen Weg (29.11.2026, nicht ausgegeben, Fassung nicht erhöht):** unter „1 Zur KI“ Haken „KI fragt erst nach“ (gleicher
+Merker `fa-ki-rueckfragen` wie Eingang und ✦), „Was sieht die KI?“ (genau der kopierte Auftrag) und „Wer ist wer?“ (nur auf dem Gerät). Mistral
+(ein Schuss über die Schnittstelle) bekommt den Satz nicht. Mail-Versand braucht keinen eigenen KI-Schritt: ✦ schreibt ins zuletzt benutzte Textfeld.
+UI `pseudo-knopf` 22 grün, Gegenprobe (Satz weg) 2 rot mit Namen. Am Gerät ungeprüft.
+
+**Maske korrigiert (Klaus 29.11.2026, Gerätetest mit echten Unterlagen im Datei-Organizer; nicht ausgegeben, Fassung nicht erhöht):** `lib/maske.ts` verdeckt jetzt (1) jeden Teil eines mehrteiligen Namens überall, auch den Vornamen allein und vor einem früher gelernten Nachnamen (`namensTeile`, ohne Anrede-/Feld-/Firmenwörter und ohne „darf bleiben“), (2) Straßen aus der Texterkennung („M ä rchenweg14“: `ocrUmlauteZusammen`, tolerantes `STRASSE_RE`), (3) Kfz-Kennzeichen ⟦KENNZEICHEN-n⟧ (`kennzeichenFunde`: mit Feldwort auch „XY AB 1234 XY C 1932“, „XY SW3065“; ohne nur mit Trenner; nicht „SGB V 12“, „KW 12“, „DIN EN 1234“). Leck-Prüfung `leckSuchen` nur als Wort (auch gebeugt „Testfelds“; „Anna“ in „Annahme“ ist keins). Eingang „Mit großer KI sortieren“ wie Datei-Organizer #105: Sortier-Kern @ c65ca3b (abgeschnittene Antwort, `auftrag`-Nummer), was die Prüfung noch findet wird bis zu dreimal mit verdeckt (Firma mit dem Namen fällt aus „lesbar“), der Rest steht als Liste „Nicht an die KI gegangen“ mit Knopf „Diese Angaben auch verdecken und neu erstellen“. Proben `run-maske-tests` (+6), `run-ki-sortieren-eingang-tests` 37. Datei-Organizer und Private Akte ziehen nach.
+
+**Sortierung aus dem Datei-Organizer einzeln hereingegeben (Klaus 30.11.2026, Bild 2.28.83; nicht ausgegeben, Fassung nicht erhöht):** eine
+`organizer-index.json` (auch „organizer-index (1).json“, erkannt am Inhalt `format: datei-organizer-index`, `organizerIndexText`) über
+Teilen, Dateiauswahl oder Ziehen ist nie ein Eingang: ihre Angaben gehen als Vorschlag an die mitgebrachten Dateien und an schon wartende
+Eingänge ohne Vorschlag (`organizerSortierungAnwenden` in `queueCentralIntakeFiles`), allein ohne Treffer kurzer Hinweis
+(`ORGANIZER_INDEX_ALLEIN`). Schon als Eingang gelandete Sortierungen werden beim Laden einmal angewendet und aus der Warteschlange genommen.
+Proben `run-organizer-uebernahme-tests` 13, UI `organizer-uebernahme` (Gegenprobe ohne Erkennung 2 rot).
+**Bestätigt = fertig und Pro-Tresor (Klaus 30.11.):** im Organizer „von dir“ bestätigte Kategorie ohne offenes Feld, nicht gesperrt →
+`organizerFertig` (KiAblage, Quelle „Datei-Organizer“) am Eingang, ein Effekt legt nach dem Lesen über `sammelAblegen` ab; kommende Frist mit
+Erinnerung 3 Tage vorher, abgelaufene nur als „Frist war“ in der Notiz; Unsicheres bleibt im Eingang. Pro-Tresor: Quelle `datei-organizer`
+(Tresor-Paket Workflow PDF Pro @ 13911c8), Sortierung als eigene Übergabe → `app/pro-organizer.ts` (merken, quittieren, abgleichen, Reihenfolge egal).
+Proben `run-organizer-uebernahme-tests` 13, UI `organizer-uebernahme` 7 (Gegenprobe ohne „fertig“ rot), `pro-organizer` 2.
+
 ## Aktueller Stand (20.11.2026, Fassung 2.28.75 – übersichtlich)
 
 - **2.28.75 Familienakte übersichtlich (Klaus 19.11., Freibrief; Brief im Repo Private-Akte
-  `docs/BRIEF_SITZUNG_2026-11-20_FAMILIENAKTE-UEBERSICHTLICH.md`; Abschluss `BRIEF_ABSCHLUSS_2026-11-20_UEBERSICHTLICH-2.28.75.md`):**
+  `docs/BRIEF_SITZUNG_2026-11-20_FAMILIENAKTE-UEBERSICHTLICH.md`; Abschluss `docs/briefe-archiv/BRIEF_ABSCHLUSS_2026-11-20_UEBERSICHTLICH-2.28.75.md`):**
   Startseite aus einklappbaren Karten (`app/klapp-karte.tsx`, ab Werk zu, gemerkt `fa_klapp`), Lebensbereiche als kleine Knöpfe
   (`ChipRaster`), Cockpit als flaches Band, keine Systemprüfung und keine gelbe Sicherungs-Leiste auf der Startseite; Hinweis-Zeilen
   gehen nach 8 s von selbst. Kopf: „Neu“ und „Pseudo“ heraus, Tagebuch-Knopf heraus, Schrift/Discovery/Installieren/Abmelden in jeder
@@ -18,6 +52,28 @@ Sie enthält nur den aktuellen Stand und die festen Regeln. Ältere Briefe und Z
   „Alles zu …“ plus Verknüpftes; zusammengesetzte Wörter werden einmal zerlegt (`app/portal-suche.ts`). Netz (Mycel) nur noch im Fuß.
   Assistenz ohne Briefweg (steht am Briefumschlag). **Merken (Klaus 19.11.):** „Pseudo“ kommt später in den E-Mail-Bereich;
   Versionshistorie kommt später weg. Startseiten-Referenz-Hash in `lib/menu-optimization.ts` neu gesetzt. Am Gerät ungeprüft.
+
+- **2.28.77 HTML-Dateien (Klaus 21.11., Bilder vom Tablet aus der Privaten Akte: „Erkannter Text“ war Code, Absender „doctype html>“, „Öffnen“
+  und „Teilen“ boten nur „Speichern“; „Prüf bei der Familienakte, ob das dasselbe Problem ergibt“):** dasselbe hier – der Eingang las HTML roh
+  (`extractDocumentIntakeTextHint`), die Vorschau zeigte Code, „Öffnen“ in der APK ging über `window.open`. Jetzt: `lib/sortierkern/htmltext.ts`
+  byte-gleich aus dem Datei-Organizer (0.4.24, in `tools/sortierkern-nachziehen.mjs` aufgenommen) – Eingang und Vorschau (`app/file-viewer.tsx`)
+  nehmen nur den lesbaren Text; „Öffnen“ in der Android-App gibt Dateien, die die App nicht selbst zeigt (HTML, Office …), an Androids „Öffnen mit“
+  (`dateiOeffnenNativ` in `app/teilen.ts`, `teilenFertig` mit `oeffnen: true` in `FamilienakteSharePlugin.java`); PDF, Bilder, Text bleiben in der
+  eigenen Vorschau. Schon abgelegte HTML-Dateien behalten ihren alten Auszug. Proben `run-document-intake-tests` (1 neu), UI `teilen-original` (2 neu).
+  Fassung 2.28.77 (Klaus: „Pro-Variante draußen … APK, PWA“). Am Gerät ungeprüft.
+  **Ausgegeben 21.11. als Android, Windows und PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.77.json`, nicht erneut ausgeben.**
+
+- **2.28.78 Diktat in Workflow PDF in der App (Klaus 24.11., Galaxy Z Fold 7 / Android 17: Mikrofon „nicht erkannt“; Klaus: „Ja, bitte
+  ausgeben“; enthält auch die dichteren Ordnerbäume #230; **ausgegeben 24.11. als Android, Windows und PWA, Nachweis
+  `docs/VEROEFFENTLICHUNG-2.28.78.json`, nicht erneut ausgeben**):** Die Akte selbst diktiert über Androids Sprachfenster (`native/familienakte-android.js`, kein Mikrofon-Recht – Absicht).
+  Der Klon von Workflow PDF im Rahmen nahm aber die Spracherkennung der WebView, die es dort nicht gibt. Jetzt übernimmt die Brücke
+  (`public/apps/fa-wfpdf-bruecke.js`, Punkt 0) das Sprachfenster der Akte, sobald die Marke `FamilienakteDiktat` oben steht; im Browser
+  unverändert. UI `workflow-pdf-diktat` (5, Gegenprobe rot), `workflow-pdf` (4 Proben) grün. Am Gerät ungeprüft. Gegenstück Private Akte PR #95.
+
+- **Baum-Schaubilder dichter (Klaus 21.11., Bild aus der Privaten Akte: „Abstand zwischen den Ästen viel zu groß … in allen Apps nachziehen“;
+  nicht ausgegeben, Fassung nicht erhöht, kommt über Pages):** die Familienakte hat keinen Datei-Explorer, nur die Ordnerbäume der Hilfe
+  (`.ordnerbaum` in `app/globals.css`: „Akten sichern“, Benutzerabnahme, Ablaufbilder). Abstand je Ast 2 statt 6 px, Liste 3 statt 6 px.
+  Der Fehler der Akte (leerer Pfeil mit 22 px Innenabstand) gab es hier nicht. UI `hilfe-alle` 30, `aktensicherung` 20 grün.
 
 - **2.28.76 Kalender je Person (Klaus 20.11., Vorschau `docs/vorschau/kalender-person-familie.html`, sein Ja: „so bauen, privat-Schalter passt“):**
   das Handy gehört einer Person (`app/handy-besitzer.ts`, je Gerät `familienakte-ich-v1`; Frage „Wem gehört dieses Handy?“ in „Mein
@@ -29,6 +85,13 @@ Sie enthält nur den aktuellen Stand und die festen Regeln. Ältere Briefe und Z
   `createLocalScheduleBundle(… familie)`, `updateLocalScheduleFamilie`. Proben `run-kalender-familie-tests` (7), UI `kalender-person` (7).
   **Nicht gebaut:** Abgleich der Termine zwischen den Handys (nächster Schritt: über den vorhandenen Netz-/Cloud-Ordner-Abgleich, nur Termine,
   von selbst); Antworten/„vorläufig“ ändern im Stift; Privat-Schalter nachträglich. Am Gerät ungeprüft.
+  **Ausgegeben 20.11. (Klaus' Wort) als Android, Windows und PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.76.json`, nicht erneut ausgeben.**
+  Abschlussbrief `docs/briefe-archiv/BRIEF_ABSCHLUSS_2026-11-20_KALENDER-JE-PERSON-2.28.76.md`; danach (⟳, Sitzungsende) `BRIEF_ABSCHLUSS_2026-11-20_PWA-AKTUALISIEREN.md`.
+
+- **Knopf „Aktualisieren“ in der PWA (Klaus 20.11.: „da ich nicht immer Hard Reload machen kann“; nach 2.28.76, Fassung nicht erhöht,
+  kommt über Pages):** ⟳ im Kopf nur in der Web-App (`PwaAktualisieren` in `app/update-fahne.tsx`), auch am Handy ohne „‹“; Tipp =
+  `FamilienakteApp.aktualisieren()` (Service Worker holt die neue Fassung und lädt neu, sonst „Du verwendest die aktuelle Fassung …“).
+  In Android/Windows nicht (dort Versionszeile und Fähnchen). Probe UI `pwa-aktualisieren` (5).
 
 - **Fuß flach (Klaus 20.11., Bild vom Tablet: „der dicke blaue Balken nimmt Arbeitsfläche weg, so flach wie möglich“; nicht ausgegeben,
   Fassung nicht erhöht):** der Fuß ist eine Zeile (rund 40 statt 420 px), seitlich zu schieben: Name und Fassung, alle Links wie bisher
@@ -278,9 +341,9 @@ Sie enthält nur den aktuellen Stand und die festen Regeln. Ältere Briefe und Z
   (2.28.35, `docs/landkarte/`), Landkarte der App mit **Stand je Kasten in `lib/app-stand.ts` – bei jeder Fassung eintragen** (2.28.36),
   Hilfe-Themen als Bild, Vorschaufenster (2.28.37), Listenzeilen mit `KnopfLeiste`, Kopfleiste (2.28.38).
   Proben-Hinweise: `step()` wertet einen zurückgegebenen Text als grün, deshalb `soll()`; Seitentitel sind keine Sprungziele.
-- **Fassungen und Nachweise:** `docs/VEROEFFENTLICHUNG-<fassung>.json` für 2.28.74, 2.28.71, 2.28.70, 2.28.69, 2.28.68, 2.28.67, 2.28.66, 2.28.65, 2.28.64, 2.28.61, 2.28.60, 2.28.59, 2.28.58, 2.28.57, 2.28.56, 2.28.55, 2.28.54, 2.28.53, 2.28.52, 2.28.51, 2.28.49, 2.28.48, 2.28.39 … 2.28.22
+- **Fassungen und Nachweise:** `docs/VEROEFFENTLICHUNG-<fassung>.json` für 2.28.82, 2.28.81, 2.28.80, 2.28.79, 2.28.78, 2.28.77, 2.28.76, 2.28.74, 2.28.71, 2.28.70, 2.28.69, 2.28.68, 2.28.67, 2.28.66, 2.28.65, 2.28.64, 2.28.61, 2.28.60, 2.28.59, 2.28.58, 2.28.57, 2.28.56, 2.28.55, 2.28.54, 2.28.53, 2.28.52, 2.28.51, 2.28.49, 2.28.48, 2.28.39 … 2.28.22
   (2.28.50 ausgegeben, aber ohne eigenen Nachweis; 2.28.40–2.28.47 waren Zwischenstände). Keine davon erneut ausgeben;
-  **nächste freie Fassung 2.28.77** (2.28.76 = Kalender je Person und flacher Fuß, 20.11.) (2.28.62 und 2.28.63 nie ausgegeben). **Klaus 11.11.: nicht nach jedem Umbau veröffentlichen** – Änderungen
+  **nächste freie Fassung 2.28.84** (2.28.83 = große KI in Teilen zu 20, Ausgabe auf Klaus' Wort 30.11.; 2.28.82 = Maske korrigiert, Firmen/Berufe kein Leck beim KI-Sortieren, ausgegeben 29.11. abends Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.82.json`, auch am Release `v2.28.82`; 2.28.81 = fehlende nachfordern, Übernommenes fertig „von KI“, KI-Fenster kompakt, ausgegeben 29.11. Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.81.json`, auch am Release `v2.28.81`; 2.28.80 = ein Weg zur KI, ausgegeben 29.11. Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.80.json`, auch am Release `v2.28.80` für den Pro-Marktplatz; 2.28.79 = Symbole Pro dunkel/Basic hell, 26.11.; 2.28.78 = Diktat in Workflow PDF, 24.11.; 2.28.77 = HTML-Dateien, 21.11.; 2.28.76 = Kalender je Person und flacher Fuß, 20.11.) (2.28.62 und 2.28.63 nie ausgegeben). **Klaus 11.11.: nicht nach jedem Umbau veröffentlichen** – Änderungen
   sammeln, Proben laufen lassen, gesammelt als eine Fassung ausgeben (ersetzt „jede neue Funktion gleich ausgeben“ vom 06.11.).
   Neue Fassung oben in `lib/fassungen.ts` eintragen. Die Versionszeile zeigt die technische Fassung aus `package.json`;
   `APP_VERSION` 2.28.1 in `app/health-portal.tsx` bleibt interner Prüf-, Hilfe- und Changelog-Stand.
@@ -454,7 +517,7 @@ sondern nur KimHub.“
 - Byte-1:1-Bausteine nie von Hand ändern: Workflow PDF über `tools/wfpdf-nachziehen.mjs` (Pins `public/wfpdf/HERKUNFT.json`),
   App-Klon über `tools/wfpdf-app-nachziehen.mjs` (Pins `public/apps/HERKUNFT.json`, Patch `tools/wfpdf-app-patch.mjs`),
   Pro-Ausgabe über `tools/pro-ausgabe-nachziehen.mjs`, übrige über `native/HERKUNFT.json` (`npm run check:herkunft`),
-  Modul 25 per Pin in `scripts/run-ki-auftrag-tests.mjs`. PDF-Kern 1.1.9 und Ausgabepin 1ea49db erhalten.
+  Modul 25 per Pin in `scripts/run-ki-auftrag-tests.mjs`. PDF-Kern seit 28.11.2026 1.1.11 (Workflow-PDF 40d0bc9: Erklärtexte hinter ⓘ, Update-Fähnchen), Ausgabepin 1ea49db erhalten. ⚠ `npm run update:pdf` hält bei Änderungen an CSS/HTML an (Designschutz); eine von Klaus gewollte Änderung wird dann mit `tools/wfpdf-app-nachziehen.mjs` und `tools/wfpdf-nachziehen.mjs` direkt übernommen.
 - Jede Sitzung endet mit einem Abschlussbrief (`BRIEF_ABSCHLUSS_<Datum>_….md`) mit Stundennachweis und Startauftrag als
   Codeblock. Ältere Briefe dabei nach `docs/briefe-archiv/` verschieben und diese Datei auf den aktuellen Stand kürzen.
 
