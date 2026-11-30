@@ -287,15 +287,15 @@ function vAkten(){
   /* 0.7.3 (Klaus 18.11.): dieselbe Ansicht wie „Deine Unterlagen“ – links der Baum wie im Explorer (Alle Personen › Person › ihre Akten,
      dazu „Gemeinsam“ und „Ohne Akte“), rechts die Unterlagen mit dem Pfad darüber. `s.bereich` ist der gewählte Knoten. */
   const ak = AK(), l = echt.liste || [], k = s.bereich || '';
-  const ohneAkte = l.filter(d => !echtBezug(d).akten.length), gemeinsam = ak.akten.filter(a => !a.person);
+  const ohneAkte = l.filter(d => !echtBezug(d).akten.length && !ak.personen.some(p => docsZuPerson(p).includes(d))), gemeinsam = ak.akten.filter(a => !a.person);
   const knoten = [];
   for (const p of ak.personen) { const meine = ak.akten.filter(a => a.person === p.id), lose = docsZuPerson(p).filter(d => !echtBezug(d).akten.length);
     knoten.push({k:'p:' + p.id, t:p.name, n:new Set([...docsZuPerson(p).map(d => d.id), ...meine.flatMap(a => docsInAkte(a.id).map(d => d.id))]).size, kinder:[...meine.map(a => ({k:'p:' + p.id + '|a:' + a.id, t:a.titel, n:docsInAkte(a.id).length})), ...(lose.length ? [{k:'p:' + p.id + '|ohne', t:'ohne Akte', n:lose.length}] : [])]}); }
   if (gemeinsam.length) knoten.push({k:'g', t:'Gemeinsam', n:new Set(gemeinsam.flatMap(a => docsInAkte(a.id).map(d => d.id))).size, kinder:gemeinsam.map(a => ({k:'g|a:' + a.id, t:a.titel, n:docsInAkte(a.id).length}))});
-  knoten.push({k:'ohne', t:'Ohne Akte', n:ohneAkte.length, kinder:[]});
+  knoten.push({k:'ohne', t:'Nicht zugeordnet', n:ohneAkte.length, kinder:[]}); // Klaus 30.11.: nur, was weder einer Person noch einer Akte gehört
   // Was rechts steht und der Pfad dazu
   const teile = k.split('|'), p = teile[0].startsWith('p:') ? ak.personen.find(x => x.id === teile[0].slice(2)) : null, a = (teile.find(x => x.startsWith('a:')) || '').slice(2);
-  const pfad = ['Alle Personen', p ? p.name : teile[0] === 'g' ? 'Gemeinsam' : teile[0] === 'ohne' ? 'Ohne Akte' : null, a ? (akteVon(a) || {}).titel : teile[1] === 'ohne' ? 'ohne Akte' : null].filter(Boolean);
+  const pfad = ['Alle Personen', p ? p.name : teile[0] === 'g' ? 'Gemeinsam' : teile[0] === 'ohne' ? 'Nicht zugeordnet' : null, a ? (akteVon(a) || {}).titel : teile[1] === 'ohne' ? 'ohne Akte' : null].filter(Boolean);
   const liste = echtSortiert(a ? docsInAkte(a) : k === 'ohne' ? ohneAkte : p && teile[1] === 'ohne' ? docsZuPerson(p).filter(d => !echtBezug(d).akten.length) : p ? l.filter(d => docsZuPerson(p).includes(d) || ak.akten.some(x => x.person === p.id && echtBezug(d).akten.includes(x.id))) : k === 'g' ? l.filter(d => gemeinsam.some(x => echtBezug(d).akten.includes(x.id))) : l);
   const ordner = `<svg class="icon eordner" viewBox="0 0 24 24" aria-hidden="true">${P.akten}</svg>`, personIc = `<svg class="icon eordner" viewBox="0 0 24 24" aria-hidden="true">${P.person}</svg>`;
   const auf = x => k === x.k || k.startsWith(x.k + '|');
