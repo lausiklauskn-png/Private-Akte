@@ -35,10 +35,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
-## Stand (30.11.2026 spät, 0.9.18 – Code 108, Ausgabe auf Klaus' Wort „dann beide Fassungen ausgeben“)
+## Stand (30.11.2026 spät, 0.9.18 – Code 108, veröffentlicht: `docs/VEROEFFENTLICHUNG-0.9.18.md`, nicht erneut ausgeben; nächste 0.9.19)
 
 - **Keine Abdeckung in der App (Klaus 30.11.):** die Ausweisnummer im Steckbrief steht lesbar da (vorher „•••• 0T47“ bis Tipp); der Tresor verschlüsselt,
   verdeckt wird nur, was hinausgeht (KI, Teilen). Einen „geschützten Eingang“ oder Fehler beim Mail-Eingang wie in der Familienakte gibt es hier nicht. Probe 559 grün.
+- **Klon Workflow PDF @ `40d0bc9` (1.1.11, PR #127, kommt mit 0.9.19):** gleich mit Workflow PDF Pro und der Familienakte; Erklärtexte hinter ⓘ, anfangs zu.
 
 ## Stand (30.11.2026 abends, 0.9.17 – Code 107, veröffentlicht: `docs/VEROEFFENTLICHUNG-0.9.17.md`, nicht erneut ausgeben; nächste 0.9.18)
 
