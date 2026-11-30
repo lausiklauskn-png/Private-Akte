@@ -35,6 +35,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
+## Stand (30.11.2026, 0.9.16 – Code 106)
+
+- **Ausgabe auf Klaus' Wort 30.11.:** Eingang ohne die schon im Datei-Organizer sortierten Unterlagen, unter „Akten“ „Nicht zugeordnet“ und „noch in keiner Akte“ (#122), große KI in Teilen zu 20 Unterlagen mit je 3000 Zeichen; Klon `datei-organizer` @ `4b7a288` (0.4.30; Teile zu 20, im Rahmen „An die Private Akte“). Nächste 0.9.17 (Code 107).
+
 ## Stand (29.11.2026, 0.9.15 – Code 105)
 
 - **Veröffentlicht 29.11. abends** Android und Windows am Release `v0.9.15`, Nachweis `docs/VEROEFFENTLICHUNG-0.9.15.md` – nicht erneut ausgeben. **Ausgabe auf Klaus' Wort 29.11. abends („wenn fertig, bitte mergen und zum Download bereitstellen“):** Klon `datei-organizer` @ `2ed4cef` (0.4.29; Maske korrigiert; Firmen und Berufe halten beim KI-Sortieren keine Unterlage mehr zurück, #119). Nächste 0.9.16 (Code 106).
