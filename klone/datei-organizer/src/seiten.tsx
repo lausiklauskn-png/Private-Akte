@@ -672,7 +672,7 @@ export function AkteSeite({ z, gehe }: P) {
   const mitNummer = z.dateien.filter((d) => d.archivnummer).length;
   const gesperrt_ = z.dateien.filter(gesperrt).length;
   return <>
-    <Seitentitel symbol={<Archive size={24}/>} titel="An die Familienakte" info={<Info titel="Übergabe" punkte={[
+    <Seitentitel symbol={<Archive size={24}/>} titel={`An die ${rahmen()?.name || "Familienakte"}`} info={<Info titel="Übergabe" punkte={[
       "Die Originale bleiben im Ordner.",
       `Die Sortierung steht in ${INDEX_DATEI} im selben Ordner.`,
       "Die Familienakte holt Kopien (Sicherheit › Cloud-Ordner hereinholen) und ordnet sie danach zu.",

@@ -1,0 +1,25 @@
+{
+  "fassung": "0.4.29",
+  "datum": "2026-11-29",
+  "freigabe": "Klaus 29.11.2026 abends: „So, wenn fertig, bitte merken und zum Download bereitstellen.“",
+  "inhalt": "Maske korrigiert (Vorname allein, Straßen aus der Texterkennung, Kfz-Kennzeichen; #107), Firmen und Berufe halten beim KI-Sortieren keine Datei mehr zurück, ehrliche Meldungen nach dem Übernehmen (#109) – Stand main #110",
+  "commit": "2ed4cefa292c966db7ebe34291b7240145c129d4",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.29",
+  "android": {
+    "lauf": 46317570239,
+    "datei": "Datei-Organizer-Pro-0.4.29.apk",
+    "code": 69,
+    "bytes": 72123268,
+    "sha256": "69af2c955501adc591eb576c7da4ec3688b697a33e1f2306a569b5e9741ab459",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.29.apk"
+  },
+  "windows": {
+    "lauf": 46318585579,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.29-x64-setup.exe",
+    "bytes": 87327786,
+    "sha256": "2991fc0634b6ad81461c485cdc1d23aad0485e124b64d469425ae27387161048",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.29-x64-setup.exe",
+    "github_release": "auch an v0.4.29 (windows-release.yml)"
+  },
+  "nachgeprueft": "Beide Dateien ohne Anmeldung vom GitHub-Release geladen, SHA-256 und Größe gleich .apk.sha256 bzw. SHA256SUMS-windows und den Asset-Angaben (Claude, 29.11.). Update-Server aus der Sitzung nicht erreichbar (Proxy), dort prüfen die Läufe selbst. Am Gerät ungeprüft."
+}

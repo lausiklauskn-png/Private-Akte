@@ -41,7 +41,7 @@ export const heute = () => new Date().toISOString().slice(0, 10);
 const SEITEN: Array<{ id: SeitenId; name: string; symbol: typeof FolderOpen }> = [
   { id: "ordner", name: "Ordner", symbol: FolderOpen }, { id: "sortieren", name: "Sortieren", symbol: ListChecks },
   { id: "finden", name: "Finden", symbol: FolderTree }, { id: "verlauf", name: "Verlauf", symbol: History },
-  { id: "akte", name: "Familienakte", symbol: Archive }, { id: "hilfe", name: "Hilfe", symbol: HelpCircle },
+  { id: "akte", name: rahmen()?.name || "Familienakte", symbol: Archive }, { id: "hilfe", name: "Hilfe", symbol: HelpCircle },
 ];
 const seiteAusHash = (): SeitenId => { const h = location.hash.replace("#", ""); return (SEITEN.some((s) => s.id === h) || h === "landkarte" ? h : "ordner") as SeitenId; };
 
