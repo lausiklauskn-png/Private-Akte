@@ -57,6 +57,13 @@ Schlüssel im Chat; Codex ist raus; Qualität vor Menge – wird es zu viel, Bri
 2. Einfachheit E1–E16 (Reihenfolge im Brief 2.28.85, Abschnitt „Plan Einfachheit“).
 3. Werkzeug „Auskunft nach Art. 15“ (Privat-Brain-Pro `BRIEF_SITZUNG_2026-11-29_AUSKUNFT-ART15.md`), danach in Familienakte und Private Akte.
 
+### 3a · „Mit KI arbeiten“ – ein Co-Pilot für alles (Klaus 01.12.2026 abends)
+Dasselbe Werkzeug wie in der Familienakte (2.28.89–2.28.91: Direkt mit Claude, Vorschläge als Karte, „Gibt es Post?“, Mail) und in Private
+Brain Pro (1.0.64) als **ein** kleiner Co-Pilot in der Private Akte: klein nur die Eingabe mit Sprache, größer gezogen das ganze Fenster; er
+bleibt über allen Tools liegen (Datei-Organizer, Workflow PDF, Kalender, Private Brain, Portemonnaie) und ist mit ihnen verbunden; Familienbüro
+nur aufrufen/übergeben. Kern nicht neu schreiben (aus dem Klon der Familienakte bündeln). Abo-Weg später. Erst Fragen klären und Vorschau
+(`docs/BRIEF_SITZUNG_2026-12-02_MIT-KI-ARBEITEN-COPILOT.md`, mit Startauftrag).
+
 ### 4 · Windows gleichziehen
 1. Mail unter Windows: Private Brain Pro am PC bestätigen (Telekom, info@, Gmail), dann Familienakte und Private Akte auf denselben Weg
    (Brief 2.28.85 Punkt 5).
