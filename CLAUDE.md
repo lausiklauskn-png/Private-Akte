@@ -54,6 +54,9 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
   `pro-verbinden`/`pro-entsperren`/Holen · Kopie · Backup). Knopf `export` mit Schild, Text „Tresor & Sicherung“; Schild am Kasten „Der Tresor“.
   Probe 581 grün, `test-native` 51. Am Gerät ungeprüft (Pro-Tresor nur gestellt).
 
+- **Klon `privat-brain-pro` @ `29b5643`** (Private Brain Pro PR #180, nach 1.0.62): „Alle Postfächer“ statt „Alle Konten“, gelöschte Mails verlassen das
+  Verzeichnis, „KI beim Schreiben“ mit der Maske der Familienakte. `test-native` 57 grün (mit Brain-Web: Node 24, `NODE_USE_ENV_PROXY=1`, `PB_FILM_SOURCE`).
+
 ## Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.9.19 – Code 109, **veröffentlicht 01.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.19.md`, nicht erneut auslösen; nächste 0.9.20 – Code 110)
 
 - **Klon `privat-brain-pro` @ `f00e0df`** (Private Brain Pro 1.0.62: Whisper, Gruppe „Spracherkennung“, Ablage). `klon-quellen.mjs` nimmt dazu das

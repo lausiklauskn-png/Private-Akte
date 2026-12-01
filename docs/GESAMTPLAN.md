@@ -31,7 +31,8 @@ Schlüssel im Chat; Codex ist raus; Qualität vor Menge – wird es zu viel, Bri
    Tab S6 (Meine-Familienakte `docs/BRIEF_SITZUNG_2026-12-01_NACH-2.28.85.md` Punkt 1).
 2. ~~Familienakte: „So fängst du an“ zeigt nach Neustart wieder „Speicherort wählen“~~ – **erledigt** mit 2.28.84 (Speicherort gemerkt,
    `app/erste-schritte.tsx`; festgestellt 01.12.).
-3. Familienakte: „Alle Konten“ legt ein Verzeichnis auf dem Gerät an – einmal fragen, ob das so bleibt (Brief 2.28.85 Punkt 3).
+3. ~~Familienakte: „Alle Konten“ legt ein Verzeichnis auf dem Gerät an – einmal fragen~~ – **Klaus 01.12.: bleibt** (12 Monate), aber gelöschte Mails
+   müssen auch dort weg; „Alle Konten“ heißt „Alle Postfächer“. Gebaut in Private Brain Pro PR #180 (siehe 3.1), Klon in der Akte @ `29b5643`.
 4. Private Akte: Person/Akte umbenennen und entfernen (Unterlagen bleiben), Unterlagen per langem Druck ziehen (Vorschau).
    **Gebaut 01.12. (Zweig `ccr-f028efc9-o8pdrl`, Entwurfs-PR), wartet auf Klaus' Ja:** Stift am Pfad unter „Akten“ – Name/Rolle bzw. „Wem gehört
    sie?“, „Dieselbe Person wie … · Zusammenlegen“ (Klaus' Bild: „Herr Nitzsche“ = „Klaus Nitzsche“), „… entfernen“ (Akten einer Person werden
@@ -49,6 +50,9 @@ Schlüssel im Chat; Codex ist raus; Qualität vor Menge – wird es zu viel, Bri
 
 ### 3 · Private Brain Pro (danach Klon in der Private Akte und Mail-Seite der Familienakte nachziehen)
 1. „KI beim Schreiben“ auf die verbesserte Maske (Vorname allein, OCR-Straßen, Kennzeichen; Firmen/Berufe kein Leck).
+   **Gebaut 01.12. (Private Brain Pro PR #180, Entwurf):** Maske der Familienakte byte-gleich mit Pin (`assets/maske/`), Sortier-Kern mit `echteLecks`,
+   dazu „Alle Postfächer“ und gelöschte Mails verlassen das Verzeichnis (wöchentlicher ganzer Lesedurchgang). Klon in der Private Akte nachgezogen
+   (PR #134). **Offen:** Mail-Seite der Familienakte nachziehen; Leerzeichen nach Straße in der Maske der Familienakte („⟦ADRESSE-1⟧in Kiel“).
 2. Einfachheit E1–E16 (Reihenfolge im Brief 2.28.85, Abschnitt „Plan Einfachheit“).
 3. Werkzeug „Auskunft nach Art. 15“ (Privat-Brain-Pro `BRIEF_SITZUNG_2026-11-29_AUSKUNFT-ART15.md`), danach in Familienakte und Private Akte.
 
