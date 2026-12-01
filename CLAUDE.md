@@ -40,12 +40,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-**Nächste Sitzung:** Co-Pilot am Gerät prüfen (Prüfliste), dann Ausgabe 0.9.21 auf Klaus' Wort – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
+**Nächste Sitzung:** Co-Pilot am Gerät prüfen (Prüfliste; 0.9.21 ist ohne Gerätetest ausgegeben), Befunde als 0.9.22 – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
 Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRESOR.md`.
 
-## „Mit KI arbeiten“ – ein Co-Pilot (01.12.2026 nachts, Gesamtplan 3a – Fassung 0.9.21 – Code 111, **nicht veröffentlicht**, am Gerät ungeprüft)
+## „Mit KI arbeiten“ – ein Co-Pilot (01.12.2026 nachts, Gesamtplan 3a – Fassung 0.9.21 – Code 111, **Ausgabe auf Klaus' Wort 02.12. ohne Gerätetest** („nicht erst testen … gleich herausbringen“), Nachweis `docs/VEROEFFENTLICHUNG-0.9.21.md`; nächste 0.9.22 – Code 112)
 
 - **Entschieden (Klaus 01.12.):** Vorschau `docs/vorschau/copilot-vorschau.html` „Ja, so bauen“. **Jede App hat ihren eigenen KI-Kern, fest
   eingebaut** (Familienakte, Private Akte, Private Brain, Familienbüro – unabhängig über API; ersetzt „Kern aus dem Klon bündeln“). Von der
@@ -104,8 +104,9 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
   Papierkorb). Ausgeschaltetes: der Kern weist ab („ausgeschaltet“), die Lage nennt es der KI. **Bewusst abweichend:** „In einem Tool öffnen“
   und „Mail in die Akte“ sind hier ab Werk an (Kern des Co-Piloten der Akte; in der Familienakte neu und aus); Kalender, Portemonnaie,
   Verbesserung, Seite lesen gibt es nur hier. Verschieben/Papierkorb ohne „Rückgängig“ (die Mail-Liste des Klons kennt die Message-ID nicht).
-- **Seite „Was kann die Private Akte?“:** `docs/was-kann-die-private-akte.html` (gebaut mit `tools/was-kann/bau.py` der Familienakte),
-  Artefakt https://claude.ai/artifact/SxcWr9PNW64LcHvCHdr497; ✓ = 0.9.20, ◷ = 0.9.21. In die App erst auf Klaus' Wort.
+- **Seite „Was kann die Private Akte?“ (Klaus 01.12. nachts: „in der Hilfe, in Grün, abgehakt“):** `was-kann.html` an der Wurzel (Vorlage
+  `tools/was-kann/bau.py` der Familienakte), in der App über Hilfe › „Was kann die Private Akte?“ (im Paket und im Vorrat des Workers);
+  Artefakt https://claude.ai/artifact/SxcWr9PNW64LcHvCHdr497. ✓ = ausgegeben (0.9.21), ◷ = in Arbeit (Portemonnaie über den Pro-Tresor).
 - **KimHub-Eintrag dieser Sitzung fehlt** (Klaus: kommt später).
 - **Benannte Grenzen:** nie gegen die echte Schnittstelle und nie am Gerät gelaufen · Mail nur gestellt („kein Postfach“ in der Web-Probe)
   · offene Mail wird nicht erkannt ·

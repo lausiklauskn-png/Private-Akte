@@ -723,7 +723,7 @@ const A = {
  drucken: () => { menueZu(); fDrucken(); },
  'druck-seite': () => drucken(null),
  'druck-doc': e => drucken(docs.find(d => d.id == e.dataset.id)),
- hilfe: () => { menueZu(); fenster(`${fk('So funktioniert die Private Akte')}<ul style="padding-left:18px;margin:0;display:grid;gap:8px">
+ hilfe: () => { menueZu(); fenster(`${fk('So funktioniert die Private Akte')}<p style="margin:0 0 10px"><a class="knopf" href="./was-kann.html" data-was-kann>Was kann die Private Akte?</a></p><ul style="padding-left:18px;margin:0;display:grid;gap:8px">
    <li><b>Hereinbringen:</b> die Leiste oben – Bon fotografieren, PDF scannen, Dateien hineingeben, Notiz, Kalender.</li>
    <li><b>Importieren</b> (grüner Pfeil nach unten): eine Datei in die Akte legen oder ein Backup einlesen.</li>
    <li><b>Exportieren</b> (roter Pfeil nach oben): ein Backup erstellen – die ganze Akte als verschlüsselter Ordner.</li>
