@@ -118,3 +118,4 @@
 .cp-bild button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:12px;line-height:1;padding:0}
 .cp-bildhinweis{flex-basis:100%;background:#fff4c2;color:#5c4400;border-radius:8px;padding:4px 8px;font-size:12px}
 .cp-vb{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,monospace;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;max-height:40vh;overflow:auto;width:100%;box-sizing:border-box}
+.cp-wkzg{margin:10px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}

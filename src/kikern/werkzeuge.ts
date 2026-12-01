@@ -6,7 +6,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 export type LeseName = "suchen" | "unterlage_lesen" | "uebersicht" | "eingang_nachsehen" | "kalender_nachsehen" | "geld_nachsehen" | "mail_suchen" | "mail_lesen" | "seite_lesen";
 export type VorschlagName = "termin_vorschlagen" | "erledigt_vorschlagen" | "notiz_vorschlagen" | "einordnen_vorschlagen" | "herausnehmen_vorschlagen"
-  | "geld_vorschlagen" | "oeffnen_vorschlagen" | "mail_vorschlagen" | "mail_ablegen_vorschlagen" | "mail_markieren_vorschlagen" | "verbesserung_vorschlagen";
+  | "geld_vorschlagen" | "oeffnen_vorschlagen" | "mail_vorschlagen" | "mail_ablegen_vorschlagen" | "mail_markieren_vorschlagen" | "verbesserung_vorschlagen"
+  | "mail_verschieben_vorschlagen" | "mail_senden_vorschlagen" | "mail_papierkorb_vorschlagen";
 export type WerkzeugName = LeseName | VorschlagName;
 
 /** Wohin oeffnen_vorschlagen führen darf. Jedes Ziel öffnet nur oder übergibt – keines ändert etwas in der Akte. */
@@ -162,7 +163,8 @@ export const WERKZEUGE: Anthropic.Beta.BetaTool[] = [
       betreff: { type: "string", description: "Betreff der E-Mail." },
       text: { type: "string", description: "Der ganze Text der E-Mail." },
       kennung: { type: "string", description: "Kennung der Mail, auf die geantwortet wird (zum Beispiel M3), oder leer." },
-    }, ["an", "betreff", "text", "kennung"]),
+      anlage: { type: "string", description: "Kennung einer Unterlage der Akte als Anlage (zum Beispiel U3), oder leer." },
+    }, ["an", "betreff", "text", "kennung", "anlage"]),
   },
   {
     name: "mail_ablegen_vorschlagen",
@@ -189,6 +191,33 @@ export const WERKZEUGE: Anthropic.Beta.BetaTool[] = [
     strict: true,
     eager_input_streaming: true,
     input_schema: schema({ text: { type: "string", description: "Der Vorschlag, vollständig ausgeschrieben, in der Sprache der Person." } }, ["text"]),
+  },
+  {
+    name: "mail_verschieben_vorschlagen",
+    description: "Schlägt vor, E-Mails aus mail_suchen in einen Ordner des Postfachs zu verschieben. Die App zeigt den Vorschlag als Karte; verschoben wird erst, wenn die Person bestätigt. Nimm nur einen Ordner, den es im Postfach schon gibt (zum Beispiel Archiv, Spam oder einen eigenen Ordner der Person); die App sagt dir, wenn es ihn nicht gibt. Höchstens 20 Mails je Aufruf.",
+    strict: true,
+    eager_input_streaming: true,
+    input_schema: schema({ kennungen: { type: "array", items: { type: "string" }, description: "Kennungen der Mails, zum Beispiel [\"M2\", \"M5\"]." }, ordner: { type: "string", description: "Name des Ordners, wie er im Postfach heißt." } }, ["kennungen", "ordner"]),
+  },
+  {
+    name: "mail_senden_vorschlagen",
+    description: "Bittet die Person um ihr Ja, eine E-Mail zu senden. Die App zeigt Empfänger, Betreff und Text als Karte; gesendet wird erst und nur, wenn die Person an der Karte auf „Jetzt senden“ tippt. Rufe es auf, wenn die Person ausdrücklich möchte, dass du eine E-Mail für sie sendest. Schreibe den Text vollständig und ohne eckige Klammern mit Lücken; was du nicht weißt, fragst du vorher nach.",
+    strict: true,
+    eager_input_streaming: true,
+    input_schema: schema({
+      an: { type: "string", description: "Adresse des Empfängers, mehrere mit Komma getrennt; leer nur bei einer Antwort (dann setzt die App den Absender der Mail ein)." },
+      betreff: { type: "string", description: "Betreff der E-Mail." },
+      text: { type: "string", description: "Der ganze Text der E-Mail." },
+      kennung: { type: "string", description: "Kennung der Mail, auf die geantwortet wird (zum Beispiel M3), oder leer." },
+      anlage: { type: "string", description: "Kennung einer Unterlage der Akte als Anlage (zum Beispiel U3), oder leer." },
+    }, ["an", "betreff", "text", "kennung", "anlage"]),
+  },
+  {
+    name: "mail_papierkorb_vorschlagen",
+    description: "Bittet die Person um ihr Ja, E-Mails in den Papierkorb des Postfachs zu legen. Die App zeigt die Mails als Karte; verschoben wird erst und nur, wenn die Person an der Karte auf „In den Papierkorb“ tippt. Endgültig gelöscht wird nichts. Rufe es nur auf, wenn die Person in ihrer Nachricht ausdrücklich verlangt, dass Mails gelöscht werden, und nur für die Mails, die sie meint. Höchstens 20 Mails je Aufruf.",
+    strict: true,
+    eager_input_streaming: true,
+    input_schema: schema({ kennungen: { type: "array", items: { type: "string" }, description: "Kennungen der Mails, zum Beispiel [\"M2\", \"M5\"]." } }, ["kennungen"]),
   }
 ];
 
@@ -196,36 +225,45 @@ export const WERKZEUGE: Anthropic.Beta.BetaTool[] = [
 export const LESEND: ReadonlySet<string> = new Set<LeseName>(["suchen", "unterlage_lesen", "uebersicht", "eingang_nachsehen", "kalender_nachsehen", "geld_nachsehen", "mail_suchen", "mail_lesen", "seite_lesen"]);
 /** Werkzeuge, aus denen eine Karte wird. Der Lauf führt sie nicht aus. */
 export const VORSCHLAG: ReadonlySet<string> = new Set<VorschlagName>(["termin_vorschlagen", "erledigt_vorschlagen", "notiz_vorschlagen", "einordnen_vorschlagen", "herausnehmen_vorschlagen",
-  "geld_vorschlagen", "oeffnen_vorschlagen", "mail_vorschlagen", "mail_ablegen_vorschlagen", "mail_markieren_vorschlagen", "verbesserung_vorschlagen"]);
+  "geld_vorschlagen", "oeffnen_vorschlagen", "mail_vorschlagen", "mail_ablegen_vorschlagen", "mail_markieren_vorschlagen", "verbesserung_vorschlagen",
+  "mail_verschieben_vorschlagen", "mail_senden_vorschlagen", "mail_papierkorb_vorschlagen"]);
 export const istLesend = (name: string): name is LeseName => LESEND.has(name);
 
 /* ══ Werkzeugliste zum Abhaken (Klaus 01.12.2026, F12) ═══════════════════════════════════════════════════════════════════════
  * Der Werkzeugkasten gehört der App, nicht einer KI: nur Angehaktes geht an die KI (zuschnitt.werkzeuge), den Aufruf eines
  * ausgeschalteten Werkzeugs weist der Lauf ab. Ab Werk aus ist die Papierkorb-Stufe; ein Werkzeug, das hier keinen Eintrag
  * hat (jedes künftige), ist aus, bis es jemand anhakt. */
-export const WERKZEUG_TAFEL: readonly { name: string; titel: string; abWerk: boolean }[] = [
-  { name: "suchen", titel: "In der Akte suchen", abWerk: true },
-  { name: "unterlage_lesen", titel: "Unterlage lesen", abWerk: true },
-  { name: "uebersicht", titel: "Übersicht der Akte", abWerk: true },
-  { name: "eingang_nachsehen", titel: "Eingang nachsehen", abWerk: true },
-  { name: "kalender_nachsehen", titel: "Kalender nachsehen", abWerk: true },
-  { name: "geld_nachsehen", titel: "Portemonnaie nachsehen", abWerk: true },
-  { name: "mail_suchen", titel: "Mails suchen", abWerk: true },
-  { name: "mail_lesen", titel: "Mail lesen", abWerk: true },
-  { name: "termin_vorschlagen", titel: "Termin, Frist, Erinnerung vorschlagen", abWerk: true },
-  { name: "erledigt_vorschlagen", titel: "Termin als erledigt vorschlagen", abWerk: true },
-  { name: "notiz_vorschlagen", titel: "Notiz vorschlagen", abWerk: true },
-  { name: "einordnen_vorschlagen", titel: "Einordnen vorschlagen", abWerk: true },
-  { name: "geld_vorschlagen", titel: "Posten im Portemonnaie vorschlagen", abWerk: true },
-  { name: "oeffnen_vorschlagen", titel: "In einem Tool öffnen", abWerk: true },
-  { name: "mail_vorschlagen", titel: "E-Mail-Entwurf vorschlagen", abWerk: true },
-  { name: "mail_ablegen_vorschlagen", titel: "Mail in die Akte geben", abWerk: true },
-  { name: "herausnehmen_vorschlagen", titel: "Aus der Akte nehmen (Papierkorb)", abWerk: false },
-  { name: "mail_markieren_vorschlagen", titel: "Mails zum Löschen markieren", abWerk: false },
-  { name: "verbesserung_vorschlagen", titel: "Verbesserungen für die App merken", abWerk: true },
-  // Neu nach F12: ab Werk aus (liest, was auf dem Schirm steht).
-  { name: "seite_lesen", titel: "Sichtbare Seite des offenen Tools lesen", abWerk: false },
+export type WerkzeugGruppe = "lesen" | "vorschlagen" | "bedarf" | "go";
+export const GRUPPEN_TITEL: Record<WerkzeugGruppe, string> = { lesen: "Lesen", vorschlagen: "Vorschlagen (Karte, erst nach Bestätigen)", bedarf: "Bei Bedarf anhaken", go: "Mit Haken und Go (Tipp an der Karte)" };
+export const WERKZEUG_TAFEL: readonly { name: string; gruppe: WerkzeugGruppe; titel: string; abWerk: boolean }[] = [
+  { name: "suchen", gruppe: "lesen", titel: "In der Akte suchen", abWerk: true },
+  { name: "unterlage_lesen", gruppe: "lesen", titel: "Unterlage lesen", abWerk: true },
+  { name: "uebersicht", gruppe: "lesen", titel: "Überblick über die Akte", abWerk: true },
+  { name: "eingang_nachsehen", gruppe: "lesen", titel: "Eingang ansehen („Was wartet?“)", abWerk: true },
+  { name: "kalender_nachsehen", gruppe: "lesen", titel: "Kalender ansehen", abWerk: true },
+  { name: "geld_nachsehen", gruppe: "lesen", titel: "Portemonnaie ansehen", abWerk: true },
+  { name: "mail_suchen", gruppe: "lesen", titel: "Im Postfach suchen", abWerk: true },
+  { name: "mail_lesen", gruppe: "lesen", titel: "Mail lesen", abWerk: true },
+  { name: "termin_vorschlagen", gruppe: "vorschlagen", titel: "Frist, Aufgabe oder Erinnerung eintragen", abWerk: true },
+  { name: "erledigt_vorschlagen", gruppe: "vorschlagen", titel: "Termin abhaken", abWerk: true },
+  { name: "notiz_vorschlagen", gruppe: "vorschlagen", titel: "Notiz", abWerk: true },
+  { name: "einordnen_vorschlagen", gruppe: "vorschlagen", titel: "Unterlage einordnen", abWerk: true },
+  { name: "geld_vorschlagen", gruppe: "vorschlagen", titel: "Posten im Portemonnaie", abWerk: true },
+  { name: "oeffnen_vorschlagen", gruppe: "vorschlagen", titel: "In einem Tool öffnen (Workflow PDF, Portemonnaie …)", abWerk: true },
+  { name: "mail_vorschlagen", gruppe: "vorschlagen", titel: "E-Mail entwerfen (auch mit Anlage)", abWerk: true },
+  { name: "mail_ablegen_vorschlagen", gruppe: "vorschlagen", titel: "Mail in die Akte geben", abWerk: true },
+  { name: "verbesserung_vorschlagen", gruppe: "vorschlagen", titel: "Verbesserungen für die App merken", abWerk: true },
+  { name: "seite_lesen", gruppe: "bedarf", titel: "Sichtbare Seite des offenen Tools lesen", abWerk: false },
+  { name: "mail_verschieben_vorschlagen", gruppe: "bedarf", titel: "Mails verschieben", abWerk: false },
+  { name: "mail_markieren_vorschlagen", gruppe: "bedarf", titel: "Mails zum Löschen markieren (nur Haken)", abWerk: false },
+  { name: "herausnehmen_vorschlagen", gruppe: "bedarf", titel: "Aus der Akte nehmen (lässt sich zurückholen)", abWerk: false },
+  { name: "mail_senden_vorschlagen", gruppe: "go", titel: "E-Mail senden", abWerk: false },
+  { name: "mail_papierkorb_vorschlagen", gruppe: "go", titel: "Mails in den Papierkorb legen", abWerk: false },
 ];
+/** Nur auf ausdrückliche Anweisung der Person in ihrer Frage (Riegel im Lauf). */
+export const NUR_AUF_ANWEISUNG: ReadonlySet<string> = new Set(["mail_markieren_vorschlagen", "mail_papierkorb_vorschlagen", "herausnehmen_vorschlagen"]);
+/** Zwei Stufen: Haken in der Liste und der Tipp auf den Knopf der Karte je Tat; nie „Alle bestätigen“. */
+export const MIT_GO: ReadonlySet<string> = new Set(["mail_senden_vorschlagen", "mail_papierkorb_vorschlagen"]);
 /** Ist das Werkzeug an? Die Wahl der Person gilt; ohne Wahl der Stand ab Werk; ohne Eintrag in der Tafel: aus. */
 export function werkzeugAn(name: string, wahl: Record<string, unknown> | null | undefined): boolean {
   const w = wahl && typeof wahl[name] === "boolean" ? (wahl[name] as boolean) : undefined;
@@ -244,6 +282,9 @@ export type Eingabe = {
   mail_lesen: { kennung: string };
   seite_lesen: Record<string, never>;
   verbesserung_vorschlagen: { text: string };
+  mail_verschieben_vorschlagen: { kennungen: string[]; ordner: string };
+  mail_senden_vorschlagen: { an: string; betreff: string; text: string; kennung: string; anlage: string };
+  mail_papierkorb_vorschlagen: { kennungen: string[] };
   termin_vorschlagen: { art: "frist" | "aufgabe" | "erinnerung"; titel: string; datum: string; uhrzeit: string; kennung: string };
   erledigt_vorschlagen: { kennung: string };
   notiz_vorschlagen: { text: string };
@@ -251,7 +292,7 @@ export type Eingabe = {
   herausnehmen_vorschlagen: { kennung: string };
   geld_vorschlagen: { richtung: "rein" | "raus"; cent: number; datum: string; titel: string; wofuer: string };
   oeffnen_vorschlagen: { ziel: OeffnenZiel; kennung: string };
-  mail_vorschlagen: { an: string; betreff: string; text: string; kennung: string };
+  mail_vorschlagen: { an: string; betreff: string; text: string; kennung: string; anlage: string };
   mail_ablegen_vorschlagen: { kennung: string; bereich: string; person: string; akte: string };
   mail_markieren_vorschlagen: { kennungen: string[] };
 };
@@ -362,12 +403,13 @@ export function eingabePruefen<N extends WerkzeugName>(name: N, roh: unknown): {
     if (!ziel || !(OEFFNEN_ZIELE as readonly string[]).includes(ziel) || kennung === null || (kennung && !KENNUNG.test(kennung) && !MAIL_KENNUNG.test(kennung))) return nein;
     return gut({ ziel, kennung });
   }
-  if (name === "mail_vorschlagen") {
-    if (!nur("an", "betreff", "text", "kennung")) return nein;
-    const an = str("an"), betreff = str("betreff"), text = str("text"), kennung = str("kennung");
+  if (name === "mail_vorschlagen" || name === "mail_senden_vorschlagen") {
+    if (!nur("an", "betreff", "text", "kennung", "anlage")) return nein;
+    const an = str("an"), betreff = str("betreff"), text = str("text"), kennung = str("kennung"), anlage = str("anlage");
     if (an === null || !einzeilig(an, AN_MAX) || !betreff || !einzeilig(betreff, BETREFF_MAX) || !text || text.length > MAIL_TEXT_MAX) return nein;
-    if (kennung === null || (kennung && !MAIL_KENNUNG.test(kennung))) return nein;
-    return gut({ an, betreff, text, kennung });
+    if (kennung === null || (kennung && !MAIL_KENNUNG.test(kennung)) || anlage === null || (anlage && !KENNUNG.test(anlage))) return nein;
+    if (name === "mail_senden_vorschlagen" && !an && !kennung) return nein;
+    return gut({ an, betreff, text, kennung, anlage });
   }
   if (name === "mail_ablegen_vorschlagen") {
     if (!nur("kennung", "bereich", "person", "akte")) return nein;
@@ -375,13 +417,15 @@ export function eingabePruefen<N extends WerkzeugName>(name: N, roh: unknown): {
     if (!kennung || !MAIL_KENNUNG.test(kennung) || !bereich || !einzeilig(bereich, BEREICH_MAX) || person === null || !einzeilig(person, TITEL_MAX) || akte === null || !einzeilig(akte, TITEL_MAX)) return nein;
     return gut({ kennung, bereich, person, akte });
   }
-  if (name === "mail_markieren_vorschlagen") {
-    if (!nur("kennungen") || !Array.isArray(o.kennungen)) return nein;
+  if (name === "mail_markieren_vorschlagen" || name === "mail_papierkorb_vorschlagen" || name === "mail_verschieben_vorschlagen") {
+    const ordner = name === "mail_verschieben_vorschlagen" ? str("ordner") : "";
+    if (name === "mail_verschieben_vorschlagen" ? (!nur("kennungen", "ordner") || !ordner || !einzeilig(ordner, BEREICH_MAX)) : !nur("kennungen")) return nein;
+    if (!Array.isArray(o.kennungen)) return nein;
     const liste = o.kennungen as unknown[];
     if (liste.length < 1 || liste.length > LOESCHEN_MAX || !liste.every((k) => typeof k === "string" && MAIL_KENNUNG.test(k.trim()))) return nein;
     const kennungen = (liste as string[]).map((k) => k.trim());
     if (new Set(kennungen).size !== kennungen.length) return nein;
-    return gut({ kennungen });
+    return gut(name === "mail_verschieben_vorschlagen" ? { kennungen, ordner } : { kennungen });
   }
   return nein;
 }

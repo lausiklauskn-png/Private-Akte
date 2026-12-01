@@ -35,8 +35,8 @@ Auftrag: `docs/BRIEF_SITZUNG_2026-12-02_MIT-KI-ARBEITEN-COPILOT.md` (Gesamtplan 
 
 | Probe | Ergebnis |
 |---|---|
-| `node tests/kikern.mjs` (Kern, ohne Browser) | 216 grün |
-| `node tests/copilot.cjs` (Fenster, Handy und PC) | 164 grün |
+| `node tests/kikern.mjs` (Kern, ohne Browser) | 233 grün |
+| `node tests/copilot.cjs` (Fenster, Handy und PC) | 182 grün |
 | `node tests/probe.cjs` (Hülle) | 583 grün |
 | `node tests/sprache.cjs` | 38 grün |
 | `node tools/native/test-native.mjs` (ohne Brain-Web) | 56 grün (5 neu) |
@@ -83,11 +83,22 @@ Masken-Abgleich mit der Familienakte: Empfängerzeile, Zeilen im Eingang. Gegenp
 Prüfliste am Gerät dazu: „Verbesserung: …“ in einem offenen Tool sagen, Screenshot anhängen, Karte merken, Liste bündeln, in die
 Bausitzung einfügen; „Seite lesen“ anhaken und „Was steht hier?“ im Postfach fragen.
 
+## Abgleich mit der Familienakte (Zweig von PR #279) – baugleich gemacht
+
+Werkzeugliste in vier Gruppen; neu **E-Mail senden** und **Mails in den Papierkorb** (ab Werk aus, Haken + Tipp an der Karte), **Mails
+verschieben** (nur vorhandene Ordner), **Entwurf mit Anlage**; Haken im Postfach werden jetzt wirklich gesetzt; „aus der Akte nehmen“ nur
+auf ausdrückliche Anweisung; ausgeschaltete Werkzeuge nennt die Lage, der Kern weist sie ab. Gegenproben 4 von 4 (nach Nachschärfen).
+Bewusst anders: „In einem Tool öffnen“ und „Mail in die Akte“ ab Werk an (hier von Anfang an Teil des Co-Piloten).
+Seite „Was kann die Private Akte?“ geprüft und neu veröffentlicht (https://claude.ai/artifact/SxcWr9PNW64LcHvCHdr497).
+
+Prüfliste am Gerät dazu: „Sende der Hausverwaltung …“ (Haken an, Karte, „Jetzt senden“, steht unter Gesendet) · „Lösch den Newsletter“
+(markieren: Haken im Postfach; Papierkorb mit Haken) · „Leg … ins Archiv“ · Entwurf mit Anlage.
+
 ## Wünsche an Private Brain Pro (1.0.65)
 
-1. `PBLiveMail.markieren([{account, folder, validity, uid}])` – setzt nur die Auswahl-Haken in der Liste (gelöscht wird nie von außen).
+1. (Erledigt ohne Änderung dort: die Akte setzt die Haken über die Liste im Rahmen, wie die Brücke der Familienakte.)
 2. Der Schalter für den eigenen ✦-Knopf im Rahmen bleibt (`pb_claude_knopf_aus`); die Akte setzt ihn in der App.
-3. `PBLiveMail.entwurf` mit Anlage (Datei aus der Akte), damit „in eine E-Mail legen“ gebaut werden kann.
+3. (Erledigt ohne Änderung dort: die Anlage wird im Schreibfenster gesetzt, als hätte die Person sie gewählt.)
 4. Die offene Mail nach außen nennen (Kennung, Betreff), damit die Zeile „Offen: …“ sie zeigen kann.
 
 ## Prüfliste am Gerät (vor der Ausgabe, mit Klaus)

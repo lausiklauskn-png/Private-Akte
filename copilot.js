@@ -105,7 +105,8 @@
       <div class="cp-ez"><span>Grenze je Auftrag</span><span><input type="number" min="0.05" max="100" step="0.05" value="${e.grenzen.jeAuftragEur}" data-cgrenze="jeAuftragEur" aria-label="Grenze je Auftrag in Euro"> €</span></div>
       <div class="cp-ez"><span>Grenze je Tag</span><span><input type="number" min="0.05" max="100" step="0.5" value="${e.grenzen.jeTagEur}" data-cgrenze="jeTagEur" aria-label="Grenze je Tag in Euro"> €</span></div>
       <details class="cp-wkz" ${Z.wzAuf ? 'open' : ''}><summary>Werkzeuge <small>${k.werkzeuge.liste().filter(x => x.an).length} von ${k.werkzeuge.liste().length} an</small></summary>
-        ${k.werkzeuge.liste().map(x => `<label class="cp-wkzz"><input type="checkbox" data-cwahl="werkzeug" value="${esc(x.name)}" ${x.an ? 'checked' : ''}><span>${esc(x.titel)}</span></label>`).join('')}</details>
+        <p class="cp-spur">Nur Angehaktes kann die KI benutzen. Senden und Papierkorb brauchen zusätzlich deinen Tipp an der Karte.</p>
+        ${k.werkzeuge.liste().map((x, i, l) => `${!i || l[i - 1].gruppe !== x.gruppe ? `<h6 class="cp-wkzg">${esc(x.gruppeTitel)}</h6>` : ''}<label class="cp-wkzz"><input type="checkbox" data-cwahl="werkzeug" value="${esc(x.name)}" ${x.an ? 'checked' : ''}><span>${esc(x.titel)}</span></label>`).join('')}</details>
       <div class="cp-ez"><label for="cp-knopf-an">✦-Knopf zeigen</label><input type="checkbox" id="cp-knopf-an" data-cwahl="knopf" ${e.knopfAus ? '' : 'checked'}></div>
       <div class="cp-ez"><span>Verbesserungen<small>${k.verbesserungen.liste().length} gemerkt · für die Bausitzung</small></span><button class="cp-k hell" data-c="t-verb">Ansehen</button></div>
       <div class="cp-ez"><span>Spracherkennung<small>Google oder auf dem Gerät</small></span><button class="cp-k hell" data-c="sprache">Wählen</button></div>
@@ -289,6 +290,19 @@
     if (['termin', 'erledigt', 'notiz', 'einordnen'].includes(art)) { try { await termineLaden(); glockeNeu(); const g = $('glocke'); if (g) g.contentWindow.location.reload(); if (rahmen.was === 'kalender' && $('rahmen')) $('rahmen').contentWindow.location.reload(); } catch { /* Anzeige folgt beim nächsten Öffnen */ } }
     if (art === 'geld') { try { pm.liste = null; if (s.offen === 'geld') { await pmLaden(); stadtNeu(); } } catch { /* Anzeige folgt beim nächsten Öffnen */ } }
   }
+  /* Anlage zum Entwurf (F8): als hätte die Person die Datei gewählt – das Postfach prüft sie wie jede Anlage. */
+  async function anlageSetzen(id){ for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 300));
+      try { const d = $('rahmen').contentDocument, wahl = d && d.querySelector('.mail-reader input[type="file"]'); if (!wahl) continue;
+        const doc = (echt.liste || []).find(x => x.id === id), f = await T().datei(id), dt = new DataTransfer();
+        dt.items.add(new File([f], ((doc && doc.originalName) || f.name).replace(/[\\/:*?"<>|]/g, '_').slice(0, 120), { type:f.type || 'application/octet-stream' }));
+        wahl.files = dt.files; wahl.dispatchEvent(new Event('change', { bubbles:true })); return true; } catch { /* weiter versuchen */ } }
+    toast('Die Anlage bitte im Schreibfenster selbst anhängen.'); return false; }
+  function haken(d, mails){ let n = 0; const kontoJetzt = () => { const w = d.querySelector('select[aria-label="Mailkonto"]'); return w ? w.value : ''; };
+    for (const m of mails.slice(0, 20)) { if (!m || !Number.isSafeInteger(m.uid)) continue;
+      for (const knopf of d.querySelectorAll(`.live-mail .mail-list [data-live-uid="${m.uid}"]`)) { const zeile = knopf.closest('.mail-item'), kasten = zeile && zeile.querySelector('input[type="checkbox"]');
+        if (!kasten || kasten.disabled || (knopf.dataset.liveAccount || kontoJetzt()) !== m.account) continue;
+        if (!kasten.checked) { kasten.checked = true; kasten.dispatchEvent(new Event('change', { bubbles:true })); } n++; break; } }
+    return n; }
   /* Springen: der Co-Pilot öffnet nur – das Fenster bleibt mit Platz und Gespräch. */
   async function springen(sp){
     const z = sp.ziel, datei = async () => { const d = (echt.liste || []).find(x => x.id === sp.docId), f = await T().datei(sp.docId); return new File([f], (d && d.originalName) || f.name, { type:f.type, lastModified:f.lastModified }); };
@@ -304,12 +318,17 @@
       /* Claude löscht nie (Klaus 01.12. abends): hier wird nur das Postfach geöffnet. Bietet Private Brain den Haken-Weg an
          (PBLiveMail.markieren, Wunsch für 1.0.65), werden die Mails dort angehakt; auf den Mülleimer tippt die Person selbst. */
       if (rahmen.was !== 'brain') { frei(); fRahmen('brain'); }
-      if (window.PA_PRO) for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 500)); try { const w = $('rahmen') && $('rahmen').contentWindow; if (w && w.PBLiveMail) { if (typeof w.PBLiveMail.markieren === 'function') await w.PBLiveMail.markieren(sp.mails || []); break; } } catch { /* Seite lädt noch */ } if (rahmen.was !== 'brain') break; }
+      // Haken setzen wie die Brücke der Familienakte (fa-pbmail-bruecke.js): nur, was die Person auch selbst antippen könnte; Konto und Nummer müssen passen.
+      let gesetzt = 0;
+      for (let i = 0; i < 40 && rahmen.was === 'brain'; i++) { await new Promise(r => setTimeout(r, 500));
+        try { const d = $('rahmen').contentDocument; if (!d || !d.querySelector('.live-mail .mail-list')) continue; gesetzt = haken(d, sp.mails || []); if (gesetzt) break; } catch { /* Seite lädt noch */ } }
+      toast(gesetzt ? `${gesetzt} ${gesetzt === 1 ? 'Mail' : 'Mails'} angehakt – den Mülleimer tippst du selbst.` : 'Im Postfach öffnen und die Mails selbst anhaken (sie stehen gerade nicht in der Liste).');
     }
+    else if (z === 'postfach-neu') { try { const d = rahmen.was === 'brain' && $('rahmen').contentDocument; const k = d && [...d.querySelectorAll('[data-live-text="refresh"]')].find(b => !b.disabled); if (k) k.click(); } catch { /* nicht offen */ } }
     else if (z === 'entwurf') {
       let ok = false;
       if (window.PA_PRO) { if (rahmen.was !== 'brain') { frei(); fRahmen('brain'); }
-        for (let i = 0; i < 60 && !ok; i++) { await new Promise(r => setTimeout(r, 500)); try { const w = $('rahmen') && $('rahmen').contentWindow; if (w && w.PBLiveMail && w.PBLiveMail.entwurf) ok = w.PBLiveMail.entwurf({ to:sp.an || '', subject:sp.betreff || '', text:sp.text || '' }) === true; } catch { /* Seite lädt noch */ } if (rahmen.was !== 'brain') break; } }
+        for (let i = 0; i < 60 && !ok; i++) { await new Promise(r => setTimeout(r, 500)); try { const w = $('rahmen') && $('rahmen').contentWindow; if (w && w.PBLiveMail && w.PBLiveMail.entwurf) ok = w.PBLiveMail.entwurf({ to:sp.an || '', subject:sp.betreff || '', text:sp.text || '' }) === true; if (ok && sp.anlage) await anlageSetzen(sp.anlage); } catch { /* Seite lädt noch */ } if (rahmen.was !== 'brain') break; } }
       if (!ok) location.href = `mailto:${encodeURIComponent(sp.an || '')}?subject=${encodeURIComponent(sp.betreff || '')}&body=${encodeURIComponent(String(sp.text || '').slice(0, 1800))}`;
     }
   }

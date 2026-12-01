@@ -57,7 +57,7 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
   Protokoll), `werkzeuge.ts` (feste Liste: 8 lesende – `suchen`, `unterlage_lesen`, `uebersicht`, `eingang_nachsehen`,
   `kalender_nachsehen`, `geld_nachsehen`, `mail_suchen`, `mail_lesen` – und 10 Vorschläge: Termin/Frist/Erinnerung, erledigt, Notiz,
   einordnen, herausnehmen, Geld, öffnen, Mail-Entwurf, Mail in die Akte, Mails markieren; **kein Werkzeug sendet, legt ab oder löscht**),
-  `kosten.ts`, `schluessel.ts`, `anbieter.ts` (die Naht für weitere Anbieter; heute ein Eintrag „Claude“). Probe `node tests/kikern.mjs` 216.
+  `kosten.ts`, `schluessel.ts`, `anbieter.ts` (die Naht für weitere Anbieter; heute ein Eintrag „Claude“). Probe `node tests/kikern.mjs` 233.
 - **Brücke** `src/ki.ts` → `ki.js` (gebündelt mit `@anthropic-ai/sdk` 1.15.0, `tools/bau.mjs`, in `bau:pruefen`; wird erst beim Öffnen des
   Fensters geladen): `window.PrivateAkteKI`. Ausführer der Werkzeuge über `PrivateAkteTresor`; **geändert wird an genau einer Stelle**,
   `bestaetigen(nr)` nach dem Tipp an der Karte (Schreibwege `ki` in `src/tresor.ts`, Quelle „Vorschlag der KI, bestätigt“; Rückgängig je
@@ -82,8 +82,8 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
 - **Kopf (Klaus' Bilder 01.12.):** 700–999 px (geteilter Bildschirm) eine Reihe mit den Werkzeugknöpfen; Name „Private Akte **Pro**“
   (Web: Basic), darunter nur die Fassung. Aufgeklappte Seitenleiste bleibt ganz im Bild.
 - Klone: `familienakte` @ `ed73a08` (2.28.91), `privat-brain-pro` @ `4194c94` (nach 1.0.64).
-- Proben: `tests/copilot.cjs` 164 (gestellte Schnittstelle, erfundene Akte, Handy und PC; Gegenproben siehe Abschlussbrief),
-  `tests/kikern.mjs` 216, `tests/probe.cjs` 583, `tests/sprache.cjs` 38, `test-native` 56 (5 neu: Schlüssel bleibt, verschlüsselt, vorn).
+- Proben: `tests/copilot.cjs` 182 (gestellte Schnittstelle, erfundene Akte, Handy und PC; Gegenproben siehe Abschlussbrief),
+  `tests/kikern.mjs` 233, `tests/probe.cjs` 583, `tests/sprache.cjs` 38, `test-native` 56 (5 neu: Schlüssel bleibt, verschlüsselt, vorn).
 - **Werkzeugliste zum Abhaken (F12, Klaus 01.12. nachts):** Einstellungen › „Werkzeuge“, ein Haken je Werkzeug (`WERKZEUG_TAFEL`,
   `werkzeugAn`, gemerkt in `pa_ki_einst_v1.werkzeuge`); nur Angehaktes geht an die KI, der Kern weist Ausgeschaltetes ab. Ab Werk aus: die
   Papierkorb-Stufe („Aus der Akte nehmen“, „Mails zum Löschen markieren“); ein Werkzeug ohne Eintrag in der Tafel ist aus.
@@ -96,9 +96,19 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
   Vorschläge). Brief an die Familienakte: `docs/BRIEF_FAMILIENAKTE_2026-12-02_VERBESSERUNG-SEITE-BILDER.md`.
 - **Abgleich der Maske (Brief Familienakte 01.12.):** Empfängerzeile („An …“, „z. Hd. …“) verdeckt den Namen auch ohne Eintrag in der Akte
   (`empfaengerNamen`); der Auszug im Eingang behält seine Zeilen vor dem Verdecken (`kurzZeilen`). `profilAusAkte` wird hier nicht benutzt.
+- **Baugleich mit der Familienakte (Zweig `ccr-bd258e98-qxamn7`, PR #279 dort, Brief „Werkzeugliste“):** Werkzeugliste in Gruppen (Lesen ·
+  Vorschlagen · bei Bedarf · mit Go), 23 Werkzeuge. Neu: **E-Mail senden** und **Mails in den Papierkorb** (ab Werk aus, zwei Stufen:
+  Haken und Tipp an der Karte, nie „Alle bestätigen“, genau ein Sendeversuch; Papierkorb beim Anbieter, nie endgültig), **Mails verschieben**
+  (nur in vorhandene Ordner), **Entwurf mit Anlage** (F8). „Mails markieren“ setzt jetzt die Haken im Postfach (wie die Brücke der
+  Familienakte, über die Liste von Private Brain im Rahmen). „Aus der Akte nehmen“ nur noch auf ausdrückliche Anweisung (wie Markieren,
+  Papierkorb). Ausgeschaltetes: der Kern weist ab („ausgeschaltet“), die Lage nennt es der KI. **Bewusst abweichend:** „In einem Tool öffnen“
+  und „Mail in die Akte“ sind hier ab Werk an (Kern des Co-Piloten der Akte; in der Familienakte neu und aus); Kalender, Portemonnaie,
+  Verbesserung, Seite lesen gibt es nur hier. Verschieben/Papierkorb ohne „Rückgängig“ (die Mail-Liste des Klons kennt die Message-ID nicht).
+- **Seite „Was kann die Private Akte?“:** `docs/was-kann-die-private-akte.html` (gebaut mit `tools/was-kann/bau.py` der Familienakte),
+  Artefakt https://claude.ai/artifact/SxcWr9PNW64LcHvCHdr497; ✓ = 0.9.20, ◷ = 0.9.21. In die App erst auf Klaus' Wort.
 - **KimHub-Eintrag dieser Sitzung fehlt** (Klaus: kommt später).
 - **Benannte Grenzen:** nie gegen die echte Schnittstelle und nie am Gerät gelaufen · Mail nur gestellt („kein Postfach“ in der Web-Probe)
-  · „in eine E-Mail legen“ mit Anlage (F8), Mail verschieben (F10) nicht gebaut · offene Mail wird nicht erkannt ·
+  · offene Mail wird nicht erkannt ·
   Gespräch und Protokoll nur bis zum Schließen · Texte nur Deutsch · Windows: Fenster ja, Mail nein · Datenschutzseite nennt den
   Co-Piloten noch nicht · Vorschau-Seite zeigt noch die alte Lösch-Karte.
 

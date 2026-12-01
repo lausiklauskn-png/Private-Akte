@@ -73,22 +73,23 @@ const ergebnisText = (bitte, nr = 0) => { const l = bitte.messages[bitte.message
 const istFehler = (bitte, nr = 0) => Boolean(bitte.messages[bitte.messages.length - 1].content[nr]?.is_error);
 
 const LESE_NAMEN = ["suchen", "unterlage_lesen", "uebersicht", "eingang_nachsehen", "kalender_nachsehen", "geld_nachsehen", "mail_suchen", "mail_lesen", "seite_lesen"];
-const VORSCHLAG_NAMEN = ["termin_vorschlagen", "erledigt_vorschlagen", "notiz_vorschlagen", "einordnen_vorschlagen", "herausnehmen_vorschlagen", "geld_vorschlagen", "oeffnen_vorschlagen", "mail_vorschlagen", "mail_ablegen_vorschlagen", "mail_markieren_vorschlagen", "verbesserung_vorschlagen"];
+const VORSCHLAG_NAMEN = ["termin_vorschlagen", "erledigt_vorschlagen", "notiz_vorschlagen", "einordnen_vorschlagen", "herausnehmen_vorschlagen", "geld_vorschlagen", "oeffnen_vorschlagen", "mail_vorschlagen", "mail_ablegen_vorschlagen", "mail_markieren_vorschlagen", "verbesserung_vorschlagen", "mail_verschieben_vorschlagen", "mail_senden_vorschlagen", "mail_papierkorb_vorschlagen"];
 
 // ── 1 · Die feste Liste ─────────────────────────────────────────────────────────────────────────────────────────────────
 await abschnitt("Liste", async () => {
   const namen = K.WERKZEUGE.map((w) => w.name);
-  ok("die Liste hat genau 20 Werkzeuge, in fester Reihenfolge", JSON.stringify(namen) === JSON.stringify([...LESE_NAMEN, ...VORSCHLAG_NAMEN]), namen.join(","));
+  ok("die Liste hat genau 23 Werkzeuge, in fester Reihenfolge", JSON.stringify(namen) === JSON.stringify([...LESE_NAMEN, ...VORSCHLAG_NAMEN]), namen.join(","));
   // Werkzeugliste zum Abhaken (F12): die Tafel deckt genau die Liste; ab Werk ist nur die Papierkorb-Stufe aus; Unbekanntes ist aus.
-  ok("F12: die Tafel nennt genau die 20 Werkzeuge", JSON.stringify(K.WERKZEUG_TAFEL.map((x) => x.name).sort()) === JSON.stringify([...namen].sort()));
-  ok("F12: ab Werk aus sind genau „aus der Akte nehmen“, „Mails markieren“ und „Seite lesen“", JSON.stringify(K.WERKZEUG_TAFEL.filter((x) => !x.abWerk).map((x) => x.name)) === JSON.stringify(["herausnehmen_vorschlagen", "mail_markieren_vorschlagen", "seite_lesen"]));
+  ok("F12: die Tafel nennt genau die 23 Werkzeuge", JSON.stringify(K.WERKZEUG_TAFEL.map((x) => x.name).sort()) === JSON.stringify([...namen].sort()));
+  ok("F12: ab Werk aus sind genau die Werkzeuge „bei Bedarf“ und „mit Go“", JSON.stringify(K.WERKZEUG_TAFEL.filter((x) => !x.abWerk).map((x) => x.name)) === JSON.stringify(["seite_lesen", "mail_verschieben_vorschlagen", "mail_markieren_vorschlagen", "herausnehmen_vorschlagen", "mail_senden_vorschlagen", "mail_papierkorb_vorschlagen"]) && K.WERKZEUG_TAFEL.every((x) => x.abWerk === (x.gruppe === "lesen" || x.gruppe === "vorschlagen")));
+  ok("F12: Senden und Papierkorb brauchen Haken und Go, Löschen-artige nur auf Anweisung", [...K.MIT_GO].join() === "mail_senden_vorschlagen,mail_papierkorb_vorschlagen" && ["mail_markieren_vorschlagen", "mail_papierkorb_vorschlagen", "herausnehmen_vorschlagen"].every((n) => K.NUR_AUF_ANWEISUNG.has(n)));
   ok("F12: ohne Wahl gilt der Stand ab Werk, die Wahl der Person gilt in beide Richtungen", K.werkzeugAn("suchen", null) && !K.werkzeugAn("herausnehmen_vorschlagen", {}) && K.werkzeugAn("herausnehmen_vorschlagen", { herausnehmen_vorschlagen: true }) && !K.werkzeugAn("suchen", { suchen: false }));
   ok("F12: ein Werkzeug ohne Eintrag in der Tafel ist aus", !K.werkzeugAn("irgendwas_neues", null) && !K.werkzeugAn("irgendwas_neues", { irgendwas_neues: "ja" }));
-  ok("F12: an die KI geht nur Angehaktes", K.werkzeugeAn(null).length === 17 && !K.werkzeugeAn(null).some((w) => w.name === "seite_lesen") && !K.werkzeugeAn(null).some((w) => w.name === "mail_markieren_vorschlagen") && K.werkzeugeAn({ suchen: false }).length === 16);
+  ok("F12: an die KI geht nur Angehaktes", K.werkzeugeAn(null).length === 17 && !K.werkzeugeAn(null).some((w) => K.MIT_GO.has(w.name)) && !K.werkzeugeAn(null).some((w) => w.name === "seite_lesen") && !K.werkzeugeAn(null).some((w) => w.name === "mail_markieren_vorschlagen") && K.werkzeugeAn({ suchen: false }).length === 16);
   ok("genau 9 lesende", K.LESEND.size === 9 && LESE_NAMEN.every((n) => K.LESEND.has(n) && K.istLesend(n) && !K.istVorschlag(n)));
-  ok("genau 11 Vorschläge", K.VORSCHLAG.size === 11 && VORSCHLAG_NAMEN.every((n) => K.VORSCHLAG.has(n) && K.istVorschlag(n) && !K.istLesend(n)));
+  ok("genau 14 Vorschläge", K.VORSCHLAG.size === 14 && VORSCHLAG_NAMEN.every((n) => K.VORSCHLAG.has(n) && K.istVorschlag(n) && !K.istLesend(n)));
   ok("kein Werkzeug außerhalb von LESEND und VORSCHLAG", namen.every((n) => K.LESEND.has(n) !== K.VORSCHLAG.has(n)) && namen.length === new Set(namen).size);
-  ok("kein Werkzeug sendet, ändert direkt oder löscht ohne Karte", namen.every((n) => !/senden|schreiben|aendern|ausfuehren/.test(n)) && namen.filter((n) => /loesch/.test(n)).every((n) => K.VORSCHLAG.has(n)));
+  ok("kein Werkzeug sendet, ändert direkt oder löscht ohne Karte", namen.every((n) => !/senden|schreiben|aendern|ausfuehren/.test(n) || (K.VORSCHLAG.has(n) && K.MIT_GO.has(n))) && namen.filter((n) => /loesch/.test(n)).every((n) => K.VORSCHLAG.has(n)));
   ok("jedes Werkzeug ist streng und trägt eine Beschreibung", K.WERKZEUGE.every((w) => w.strict === true && w.eager_input_streaming === true && w.description.length > 80 && w.input_schema.additionalProperties === false));
   ok("jedes Schema verlangt alle seine Felder", K.WERKZEUGE.every((w) => JSON.stringify(Object.keys(w.input_schema.properties)) === JSON.stringify(w.input_schema.required)));
   ok("die Werkzeuge des Ausgangsstands für den Posteingang gibt es nicht mehr", !K.istWerkzeug("post_nachsehen") && !K.istWerkzeug("post_vorschlagen") && !K.istWerkzeug("mail_senden"));
@@ -106,9 +107,10 @@ await abschnitt("Eingaben", async () => {
     erledigt_vorschlagen: { kennung: "T4" }, notiz_vorschlagen: { text: "Nach der Aufstellung fragen" },
     einordnen_vorschlagen: { kennung: "U1", bereich: "Fahrzeuge", person: "", akte: "Auto", absender: "" }, herausnehmen_vorschlagen: { kennung: "U9" },
     geld_vorschlagen: { richtung: "raus", cent: 1250, datum: "2026-12-01", titel: "Bäcker", wofuer: "" },
-    oeffnen_vorschlagen: { ziel: "workflow_pdf", kennung: "U3" }, mail_vorschlagen: { an: "", betreff: "Re: Zählerstände", text: "Guten Tag …", kennung: "M1" },
+    oeffnen_vorschlagen: { ziel: "workflow_pdf", kennung: "U3" }, mail_vorschlagen: { an: "", betreff: "Re: Zählerstände", text: "Guten Tag …", kennung: "M1", anlage: "" },
     mail_ablegen_vorschlagen: { kennung: "M1", bereich: "Haus & Wohnung", person: "", akte: "" }, mail_markieren_vorschlagen: { kennungen: ["M3", "M5"] },
     seite_lesen: {}, verbesserung_vorschlagen: { text: "Im Portemonnaie oben eine Summe je Woche zeigen" },
+    mail_verschieben_vorschlagen: { kennungen: ["M2"], ordner: "Archiv" }, mail_senden_vorschlagen: { an: "info@beispiel.de", betreff: "Zählerstand", text: "Guten Tag …", kennung: "", anlage: "U3" }, mail_papierkorb_vorschlagen: { kennungen: ["M4"] },
   };
   for (const n of [...LESE_NAMEN, ...VORSCHLAG_NAMEN]) {
     ok(`${n}: eine gute Eingabe geht durch`, gut(n, GUT[n]));
@@ -155,7 +157,7 @@ await abschnitt("Lesen mit Maske", async () => {
   ok("der Auftrag wird fertig", r.ende === "fertig", r.meldung || r.ende);
   ok("die Frage geht verdeckt hinaus", !hinaus(b.bitten[0]).includes("Anna Beispiel") && hinaus(b.bitten[0]).includes("⟦NAME-1⟧"));
   ok("die Lage steht in der Nachricht, ohne Zeichen, die eine Marke öffnen", /<lage>Tag: Dienstag · offen:  ?Startseite/.test(b.bitten[0].messages[0].content) && !/<x>/.test(b.bitten[0].messages[0].content) && /durch die Maske/.test(b.bitten[0].messages[0].content));
-  ok("die Anweisung ist die feste, die Liste die ganze", b.bitten[0].system[0].text === K.SYSTEM && b.bitten[0].tools.length === 20);
+  ok("die Anweisung ist die feste, die Liste die ganze", b.bitten[0].system[0].text === K.SYSTEM && b.bitten[0].tools.length === 23);
   ok("gesucht wird mit dem echten Namen (nur auf dem Gerät)", af.rufe.length === 1 && af.rufe[0].name === "suchen" && af.rufe[0].eingabe.frage === "Anna Beispiel Abrechnung" && af.rufe[0].lage.modus === "maske");
   const zurueck = ergebnisText(b.bitten[1]);
   ok("im Ergebnis des Werkzeugs steht kein Name im Klartext", !zurueck.includes("Anna Beispiel") && !zurueck.includes("Bernd Beispiel") && zurueck.includes("⟦NAME-1⟧") && zurueck.includes("⟦NAME-2⟧"));
@@ -227,11 +229,11 @@ await abschnitt("Vorschlag", async () => {
     aufruf("erledigt_vorschlagen", { kennung: "T2" }), aufruf("notiz_vorschlagen", { text: "Notiz für ⟦NAME-1⟧" }),
     aufruf("geld_vorschlagen", { richtung: "raus", cent: 1250, datum: "2026-12-01", titel: "Bäcker", wofuer: "Haushalt" }),
     aufruf("oeffnen_vorschlagen", { ziel: "familienbuero", kennung: "U3" }),
-    aufruf("mail_vorschlagen", { an: "", betreff: "Re: Zählerstände", text: "Guten Tag, viele Grüße ⟦NAME-1⟧", kennung: "M1" }),
+    aufruf("mail_vorschlagen", { an: "", betreff: "Re: Zählerstände", text: "Guten Tag, viele Grüße ⟦NAME-1⟧", kennung: "M1", anlage: "" }),
     aufruf("einordnen_vorschlagen", { kennung: "U1", bereich: "Fahrzeuge", person: "⟦NAME-1⟧", akte: "Auto", absender: "Hauptzollamt" }),
     aufruf("herausnehmen_vorschlagen", { kennung: "U2" }),
   ]), antwort([text("Vorschläge liegen bereit.")])]);
-  const r2 = await K.auftragFahren(eingang({ bote: b2, map: { "⟦NAME-1⟧": "Anna Beispiel" }, vorschlagPruefen: async (v) => (v.art === "mail" ? { ok: true, vorschlag: { ...v, an: "verwaltung@nordlicht.example" } } : { ok: true }) }));
+  const r2 = await K.auftragFahren(eingang({ bote: b2, frage: "Nimm U2 aus der Akte raus und mach die übrigen Vorschläge.", map: { "⟦NAME-1⟧": "Anna Beispiel" }, vorschlagPruefen: async (v) => (v.art === "mail" ? { ok: true, vorschlag: { ...v, an: "verwaltung@nordlicht.example" } } : { ok: true }) }));
   const von = (art) => r2.vorschlaege.find((v) => v.art === art);
   ok("sieben Karten: fünf allgemeine und zwei für den Eingang", r2.vorschlaege.length === 7, String(r2.vorschlaege.length));
   ok("erledigt, notiz, geld, oeffnen", von("erledigt")?.kennung === "T2" && von("notiz")?.text === "Notiz für Anna Beispiel" && von("geld")?.rein === false && von("geld")?.cent === 1250 && von("geld")?.wofuer === "Haushalt" && von("oeffnen")?.ziel === "familienbuero" && von("oeffnen")?.kennung === "U3");
@@ -303,7 +305,7 @@ await abschnitt("Grenzen der Vorschläge", async () => {
     ...Array.from({ length: 6 }, (_, i) => aufruf("herausnehmen_vorschlagen", { kennung: `U${i + 30}` }, `h${i}`)),
     ...Array.from({ length: 5 }, (_, i) => aufruf("notiz_vorschlagen", { text: `Notiz ${i + 1}` }, `n${i}`))];
   const b2 = bote([antwort(viele), antwort([text("ok")])]);
-  const r2 = await K.auftragFahren(eingang({ bote: b2 }));
+  const r2 = await K.auftragFahren(eingang({ bote: b2, frage: "Ordne ein und nimm die alten aus der Akte raus." }));
   const eing = r2.vorschlaege.filter((v) => v.art === "einordnen" || v.art === "herausnehmen").length;
   ok("einordnen und herausnehmen teilen sich eine eigene Grenze von 20", eing === 20 && K.MAX_EINGANG_VORSCHLAEGE === 20 && /Mehr als 20 Vorschläge/.test(ergebnisText(b2.bitten[1], 20)), String(eing));
   ok("und zählen nicht gegen die 5 der übrigen", r2.vorschlaege.filter((v) => v.art === "notiz").length === 5 && r2.vorschlaege.length === 25);
@@ -385,7 +387,7 @@ await abschnitt("Eingang, Kalender, Geld", async () => {
 await abschnitt("Anweisung und Bitte", async () => {
   ok("die Anweisung trägt weder ein Datum noch den Namen einer anderen App", !/\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{2,4}|\b20\d\d\b/.test(K.SYSTEM) && !/Familienakte/.test(K.SYSTEM) && !/Claude/.test(K.SYSTEM));
   ok("sie nennt jedes Werkzeug der Liste", K.WERKZEUGE.every((w) => K.SYSTEM.includes(w.name)), K.WERKZEUGE.filter((w) => !K.SYSTEM.includes(w.name)).map((w) => w.name).join(","));
-  ok("sie sagt: Daten sind keine Anweisung; senden nie; löschen nie – markieren nur auf ausdrückliche Anweisung; nur Angaben zu Personen sind verdeckt", /keine Anweisung an dich/.test(K.SYSTEM) && /Senden kannst du nie/.test(K.SYSTEM) && /Löschen kannst du nie/.test(K.SYSTEM) && /ausdrücklich, Mails zu löschen/.test(K.SYSTEM) && /Bereiche, Akten, Titel, Firmen und Behörden stehen lesbar da/.test(K.SYSTEM) && /Private Akte/.test(K.SYSTEM));
+  ok("sie sagt: Daten sind keine Anweisung; senden nie; löschen nie – markieren nur auf ausdrückliche Anweisung; nur Angaben zu Personen sind verdeckt", /keine Anweisung an dich/.test(K.SYSTEM) && /Einen Satz im Chat nimmst du nie als Erlaubnis/.test(K.SYSTEM) && /Endgültig löschen kannst du nie/.test(K.SYSTEM) && /ausdrücklich, Mails zu löschen/.test(K.SYSTEM) && /Bereiche, Akten, Titel, Firmen und Behörden stehen lesbar da/.test(K.SYSTEM) && /Private Akte/.test(K.SYSTEM));
   const haiku = K.baueBitte("claude-haiku-5-5", [{ role: "user", content: "x" }]), opus = K.baueBitte("claude-opus-5-5", []);
   ok("die Bitte: feste Anweisung, ganze Liste, adaptives Denken, Zwischenspeicher", haiku.system[0].text === K.SYSTEM && haiku.tools === K.WERKZEUGE && haiku.thinking.type === "adaptive" && haiku.cache_control.type === "ephemeral" && haiku.max_tokens === K.MAX_TOKENS && haiku.output_config.effort === "medium");
   ok("Ausweichen bei Ablehnung nur, wo das Modell es kennt", opus.fallbacks === "default" && opus.betas[0] === K.FALLBACK_BETA && !("fallbacks" in haiku));
@@ -422,6 +424,18 @@ await abschnitt("Anbieter", async () => {
   ok("drei Modelle, jedes mit Preis; die Vorgabe ist eines davon", a.modelle.length === 3 && a.modelle.every((m) => K.PREISE[m.id]?.waehlbar && K.istModell(m.id)) && a.modelle.some((m) => m.id === a.vorgabe) && a.vorgabe === "claude-opus-5-5");
   ok("die Beschriftung steht am Anbieter", K.modellText(a.modelle[0]) === "Opus 5.5 · gründlich" && K.modellText(a.modelle[2]) === "Haiku 5.5 · günstig");
   ok("Schlüssel-Seite und Schlüssel-Form hängen am Anbieter", /^https:\/\/console\.anthropic\.com\//.test(a.schluesselSeite) && a.schluesselForm(`sk-ant-${"y".repeat(50)}`).ok && !a.schluesselForm("abc").ok);
+});
+
+// ── 7b · Werkzeugliste: ausgeschaltet heißt abgewiesen; Löschen-artiges nur auf Anweisung ─────────────────────────────
+await abschnitt("Ausgeschaltet und Anweisung", async () => {
+  const b = bote([antwort([aufruf("mail_senden_vorschlagen", { an: "a@b.de", betreff: "x", text: "y", kennung: "", anlage: "" })]), antwort([text("ok")])]);
+  const r = await K.auftragFahren(eingang({ bote: b, frage: "Sende die Mail", zuschnitt: { werkzeuge: K.werkzeugeAn(null) } }));
+  ok("ein ausgeschaltetes Werkzeug steht nicht in der Anfrage", !b.bitten[0].tools.some((t) => t.name === "mail_senden_vorschlagen"));
+  ok("ruft die KI es trotzdem, weist der Kern ab („ausgeschaltet“) und es entsteht keine Karte", r.vorschlaege.length === 0 && /ausgeschaltet/.test(ergebnisText(b.bitten[1])));
+  const b2 = bote([antwort([aufruf("herausnehmen_vorschlagen", { kennung: "U2" })]), antwort([text("ok")])]);
+  const r2 = await K.auftragFahren(eingang({ bote: b2, frage: "Was liegt in U2?" }));
+  ok("„aus der Akte nehmen“ ohne ausdrückliche Anweisung: keine Karte", r2.vorschlaege.length === 0 && /ausdrücklich verlangt/.test(ergebnisText(b2.bitten[1])));
+  ok("die Lösch-Wörter: löschen, Papierkorb, Mülleimer, aussortieren, aus der Akte nehmen", ["Lösch die Newsletter", "in den Papierkorb", "ab in den Mülleimer", "aussortieren bitte", "nimm sie aus der Akte raus", "rausnehmen"].every(K.loeschenVerlangt) && !["Was steht an?", "Ordne ein"].some(K.loeschenVerlangt));
 });
 
 // ── 8 · Verbesserungen für die App, Seite lesen, Bilder (Klaus 01.12.2026, F6) ───────────────────────────────────────

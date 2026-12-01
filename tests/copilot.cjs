@@ -86,9 +86,9 @@ const alles = body => JSON.stringify(body.messages);
     soll(letztes(an[2].body).includes('Hausverwaltung Nordlicht GmbH') && letztes(an[2].body).includes('84,17') && letztes(an[2].body).includes('Finanzen & Konten'), name + ' Firma, Betrag und Bereich bleiben lesbar');
     soll(letztes(an[2].body).includes('<daten quelle="U1"'), name + ' Inhalt der Unterlage geht als Daten hinaus, nicht als Anweisung');
     // Werkzeugliste zum Abhaken (F12): ab Werk ist die Papierkorb-Stufe aus und geht nicht an die KI; erst der Haken schaltet sie zu.
-    soll(an[0].body.tools.length === 17 && !an[0].body.tools.some(t => t.name === 'seite_lesen') && !an[0].body.tools.some(t => /senden|loeschen|delete|send|herausnehmen|markieren/i.test(t.name)), name + ' ab Werk 17 Werkzeuge an der KI, keines sendet, löscht oder nimmt heraus');
+    soll(an[0].body.tools.length === 17 && !an[0].body.tools.some(t => t.name === 'seite_lesen') && !an[0].body.tools.some(t => /senden|loeschen|delete|send|herausnehmen|markieren|papierkorb|verschieben/i.test(t.name)), name + ' ab Werk 17 Werkzeuge an der KI, keines sendet, löscht oder nimmt heraus');
     { const wz = await p.evaluate(() => window.PrivateAkteKI.werkzeuge.liste());
-      soll(wz.length === 20 && wz.filter(x => !x.an).map(x => x.name).join() === 'herausnehmen_vorschlagen,mail_markieren_vorschlagen,seite_lesen', name + ' Werkzeuge: 20 in der Liste, ab Werk aus: Papierkorb-Stufe und „Seite lesen“');
+      soll(wz.length === 23 && wz.filter(x => !x.an).map(x => x.name).join() === 'seite_lesen,mail_verschieben_vorschlagen,mail_markieren_vorschlagen,herausnehmen_vorschlagen,mail_senden_vorschlagen,mail_papierkorb_vorschlagen', name + ' Werkzeuge: 23 in der Liste, ab Werk aus: „bei Bedarf“ und „mit Go“');
       await p.evaluate(() => { window.PrivateAkteKI.werkzeuge.setzen('herausnehmen_vorschlagen', true); window.PrivateAkteKI.werkzeuge.setzen('mail_markieren_vorschlagen', true); }); }
     const abHaken = buch.anfragen.length;
     soll((await p.locator('#cp .cp-antw').last().innerText()).includes('Anna Beispiel'), name + ' in der Antwort steht wieder der echte Name');
@@ -119,7 +119,7 @@ const alles = body => JSON.stringify(body.messages);
     await fertig(); await p.locator('#cp .cp-karte.geld [data-c=ja]').last().click(); await p.waitForFunction(() => document.querySelectorAll('#cp .cp-karte.geld[data-stand=erledigt]').length === 1);
     soll(await p.evaluate(async () => (await window.PrivateAkteTresor.geld.posten()).some(x => x.titel === 'Bäcker' && x.cent === -1250)), name + ' Portemonnaie: der bestätigte Posten steht im Monat');
     const v3 = buch.anfragen.length;
-    await frage('Was wartet im Eingang? Ordne ein.', [antwort([ruf('eingang_nachsehen', {})], 'tool_use'), a => { const t = letztes(a), k = (/quelle="(U\d+)"[^>]*>\s*Titel: Nebenkosten/.exec(t) || [])[1] || 'U1', k2 = (/quelle="(U\d+)"[^>]*>\s*Titel: Rabattwoche/.exec(t) || [])[1] || 'U3';
+    await frage('Was wartet im Eingang? Ordne ein und nimm die Werbung aus der Akte raus.', [antwort([ruf('eingang_nachsehen', {})], 'tool_use'), a => { const t = letztes(a), k = (/quelle="(U\d+)"[^>]*>\s*Titel: Nebenkosten/.exec(t) || [])[1] || 'U1', k2 = (/quelle="(U\d+)"[^>]*>\s*Titel: Rabattwoche/.exec(t) || [])[1] || 'U3';
       return antwort([ruf('einordnen_vorschlagen', { kennung:k, bereich:'Haus & Wohnung', person:'⟦NAME-1⟧', akte:'Wohnung', absender:'' }), ruf('herausnehmen_vorschlagen', { kennung:k2 }), ruf('einordnen_vorschlagen', { kennung:k, bereich:'Gibt es nicht', person:'', akte:'', absender:'' })], 'tool_use'); }, antwort([text('Zwei Vorschläge.')])]);
     await fertig();
     const eing = letztes(buch.anfragen[v3 + 1].body);
@@ -138,7 +138,7 @@ const alles = body => JSON.stringify(body.messages);
     await frage('Suche Mails der Hausverwaltung', [antwort([ruf('mail_suchen', { frage:'Hausverwaltung', tage:30 }), ruf('mail_markieren_vorschlagen', { kennungen:['M1'] })], 'tool_use'), antwort([text('Hier gibt es kein Postfach.')])]);
     await fertig(); const mt = letztes(buch.anfragen[v4 + 1].body);
     soll(/nur in der Android-App/.test(mt), name + ' Mail: ohne Postfach sagt das Werkzeug es');
-    soll(/nur, wenn die Person es in dieser Frage ausdrücklich verlangt/.test(mt) && await p.locator('#cp .cp-karte.mail').count() === 0, name + ' Markieren zum Löschen ohne ausdrückliche Anweisung: keine Karte');
+    soll(/wenn die Person es in dieser Frage ausdrücklich verlangt/.test(mt) && await p.locator('#cp .cp-karte.mail').count() === 0, name + ' Markieren zum Löschen ohne ausdrückliche Anweisung: keine Karte');
     // ── Öffnen: springt nach dem Tipp, das Fenster bleibt vorn ───────────────────────────────────────────────────────────────
     await frage('Öffne den Kalender', [antwort([ruf('oeffnen_vorschlagen', { ziel:'kalender', kennung:'' })], 'tool_use'), antwort([text('Ich schlage vor, den Kalender zu öffnen.')])]);
     await fertig(); soll(await p.evaluate(() => !rahmen.was), name + ' vor dem Tipp ist kein Tool offen');
@@ -216,6 +216,39 @@ const alles = body => JSON.stringify(body.messages);
       const t = r.ok ? r.text : '';
       soll(r.ok && !t.includes('Mara Testfeld') && !t.includes('Testfeld') && !t.includes('Probewald') && !t.includes('Lindenweg'), name + ' Maske: Name in der Empfängerzeile („An …“, „z. Hd. …“) verdeckt, auch wenn die Akte ihn nicht kennt');
       soll(t.includes('Stadtwerke Kiel AG') && t.includes('Rabattwoche Möbelhaus'), name + ' Maske: Firma in der Empfängerzeile und Betreff bleiben lesbar'); }
+    // Senden, Papierkorb, Verschieben (Brief Familienakte F12: zwei Stufen – Haken in der Liste und Tipp an der Karte; genau ein Versuch)
+    await p.evaluate(() => { window.__post = { send:[], move:[] }; const P = window.__post;
+      window.Capacitor = Object.assign(window.Capacitor || {}, { Plugins:Object.assign((window.Capacitor || {}).Plugins || {}, { ProMail:{
+        accounts:async () => ({ items:[{ id:'k1', email:'anna@beispiel.example' }] }),
+        folders:async () => ({ items:[{ path:'INBOX', name:'Posteingang', specialUse:'\\Inbox' }, { path:'Archiv', name:'Archiv' }, { path:'Trash', name:'Papierkorb', specialUse:'\\Trash' }] }),
+        index:async () => ({ validity:1, next:null, items:[{ uid:7, from:'Möbelhaus Nord <news@moebel.example>', subject:'Rabattwoche', date:Date.now() - 86400000 }, { uid:8, from:'Hausverwaltung Nordlicht <info@nordlicht.example>', subject:'Zählerstände', date:Date.now() - 3600000 }] }),
+        indexText:async (o) => ({ items:o.uids.map(uid => ({ uid, text:'Guten Tag', files:[] })) }),
+        actions:async (o) => { P.move.push(o); return { done:o.uids.length }; },
+        send:async (o) => { P.send.push(o); return { status:'sent' }; } } }) });
+      for (const n of ['mail_senden_vorschlagen', 'mail_papierkorb_vorschlagen', 'mail_verschieben_vorschlagen']) window.PrivateAkteKI.werkzeuge.setzen(n, true); });
+    await frage('Sende der Hausverwaltung eine Antwort, dass die Zählerstände kommen', [antwort([ruf('mail_suchen', { frage:'Zählerstände', tage:30 })], 'tool_use'), antwort([ruf('mail_senden_vorschlagen', { an:'', betreff:'Re: Zählerstände', text:'Guten Tag, die Zählerstände kommen diese Woche.', kennung:'M1', anlage:'' }), ruf('mail_senden_vorschlagen', { an:'post@beispiel.example', betreff:'Zweite', text:'Zweiter Entwurf.', kennung:'', anlage:'' })], 'tool_use'), antwort([text('Bitte tippe auf „Jetzt senden“.')])]);
+    await fertig();
+    const sk = p.locator('#cp .cp-karte.rot', { hasText:'info@nordlicht.example' }).last();
+    soll(/E-Mail senden/i.test(await sk.textContent()) && (await sk.textContent()).includes('info@nordlicht.example') && await sk.locator('[data-c=ja]').innerText() === 'Jetzt senden', name + ' Senden: Karte mit Empfänger (Absender der Mail) und „Jetzt senden“');
+    soll(await p.evaluate(() => window.__post.send.length) === 0 && await p.locator('#cp [data-c=alle]').count() === 0, name + ' Senden: vor dem Tipp geht nichts hinaus, und „Alle bestätigen“ gilt dafür nie');
+    await sk.locator('[data-c=ja]').click(); await p.waitForFunction(() => window.__post.send.length === 1);
+    const ges = await p.evaluate(() => window.__post.send[0]);
+    soll(ges.account === 'k1' && ges.draft.to === 'info@nordlicht.example' && ges.draft.text === 'Guten Tag, die Zählerstände kommen diese Woche.' && ges.draft.subject === 'Re: Zählerstände', name + ' Senden: nach dem Tipp genau dieser Text, über das Konto der Mail');
+    await p.waitForTimeout(400); soll(await p.evaluate(() => window.__post.send.length) === 1, name + ' Senden: genau ein Versuch');
+    await frage('Lösch den Newsletter vom Möbelhaus und leg die Hausverwaltung ins Archiv', [antwort([ruf('mail_suchen', { frage:'', tage:30 })], 'tool_use'), antwort([ruf('mail_papierkorb_vorschlagen', { kennungen:['M2'] }), ruf('mail_verschieben_vorschlagen', { kennungen:['M1'], ordner:'Archiv' }), ruf('mail_verschieben_vorschlagen', { kennungen:['M1'], ordner:'Gibtsnicht' })], 'tool_use'), antwort([text('Zwei Karten liegen bereit.')])]);
+    await fertig();
+    const ka = await p.locator('#cp .cp-karte').allTextContents();
+    soll(ka.some(t => /Papierkorb/.test(t) && /Rabattwoche/.test(t)) && ka.some(t => /verschieben nach „Archiv“/.test(t)), name + ' Papierkorb und Verschieben als Karte');
+    soll(/gibt es im Postfach nicht/.test(JSON.stringify(buch.anfragen[buch.anfragen.length - 1].body)) && await p.evaluate(() => window.__post.move.length) === 0, name + ' Verschieben nur in vorhandene Ordner; vor dem Tipp wird nichts verschoben');
+    await p.evaluate(() => window.PrivateAkteKI.werkzeuge.setzen('mail_papierkorb_vorschlagen', false));
+    await p.locator('#cp .cp-karte.rot', { hasText:'Papierkorb' }).last().locator('[data-c=ja]').click(); await p.waitForTimeout(500);
+    soll(await p.evaluate(() => window.__post.move.length) === 0 && /ausgeschaltet/.test(await p.locator('#cp-gespraech').innerText()), name + ' Papierkorb: Haken weg – nach dem Tipp geschieht nichts');
+    await p.evaluate(() => window.PrivateAkteKI.werkzeuge.setzen('mail_papierkorb_vorschlagen', true));
+    await p.locator('#cp .cp-karte.rot', { hasText:'Papierkorb' }).last().locator('[data-c=ja]').click(); await p.waitForFunction(() => window.__post.move.length === 1);
+    soll(await p.evaluate(() => { const m = window.__post.move[0]; return m.target === 'Trash' && m.uids.join() === '7' && m.action === 'move'; }), name + ' Papierkorb: nach dem Tipp in den Papierkorb beim Anbieter (nichts endgültig)');
+    await p.locator('#cp .cp-karte', { hasText:'Archiv' }).last().locator('[data-c=ja]').click(); await p.waitForFunction(() => window.__post.move.length === 2);
+    soll(await p.evaluate(() => window.__post.move[1].target === 'Archiv'), name + ' Verschieben: nach dem Tipp in den vorhandenen Ordner');
+    await p.evaluate(() => { delete window.Capacitor.Plugins.ProMail; for (const n of ['mail_senden_vorschlagen', 'mail_verschieben_vorschlagen']) window.PrivateAkteKI.werkzeuge.setzen(n, false); });
     // Kopierweg: ohne Netz, durch die Maske, Freigabe gilt dort nicht
     const v9 = buch.anfragen.length; await klick('#cp [data-c=w-kopie]'); await p.fill('#cp-feld', 'Schreib einen Brief an Anna Beispiel wegen der Nebenkosten.'); await klick('#cp-senden'); await p.waitForSelector('#cp-kopie-text');
     const kt = await p.locator('#cp-kopie-text').innerText();

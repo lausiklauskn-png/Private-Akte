@@ -12,7 +12,7 @@ import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, 
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
 import { GRENZEN_VORGABE, eurGenau, eurText, grenzenLesen, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
 import { auf, istPaket, schluesselEnde, zu } from "./kikern/schluessel.ts";
-import { istAdressen, WERKZEUG_TAFEL, werkzeugAn, werkzeugeAn } from "./kikern/werkzeuge.ts";
+import { istAdressen, WERKZEUG_TAFEL, GRUPPEN_TITEL, MIT_GO, werkzeugAn, werkzeugeAn } from "./kikern/werkzeuge.ts";
 import { anweisungPruefer, type Pruefliste } from "../klone/familienakte/lib/claude-tor.ts";
 import { maskieren, zurueckfuehren, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import { firmenSchuetzen } from "../klone/familienakte/lib/sortierkern/ki-sortieren.ts";
@@ -221,6 +221,18 @@ const wochentag = (iso: string) => { const d = new Date(`${iso}T12:00:00`); retu
 const tagText = (iso: string, zeit = "") => `${wochentag(iso)}, ${datumDe(iso)}${zeit ? ` · ${zeit}` : ""}`;
 /** Wie kurz(), aber die Zeilen bleiben (Brief Familienakte 01.12., Fund 3): Regeln der Maske am Zeilenanfang (Empfängerzeile, Feldwörter)
  *  greifen nur, wenn der Text vor dem Verdecken nicht zu einer Zeile gemacht wird. */
+/** Postfach-Werkzeuge über ProMail (Private Brain, nur Android-App): Ordner, Verschieben, Senden – wie in der Familienakte
+ *  (app/claude-mail.ts auf dem Zweig von PR #279). Aufgerufen nur aus bestaetigen(), nach dem Tipp der Person. */
+type Ordner = { path: string; name?: string; specialUse?: string; collection?: boolean; noSelect?: boolean };
+type PostGeraet = { folders?: (o: { account: string }) => Promise<{ items?: Ordner[] }>; accounts?: () => Promise<{ items?: Array<{ id: string; email?: string }> }>;
+  actions?: (o: { account: string; folder: string; validity: string; action: "move"; uids: number[]; target: string }) => Promise<{ done?: number }>;
+  send?: (o: { account: string; draft: { submission: string; to: string; cc: string; bcc: string; subject: string; text: string; attachments: Array<{ name: string; type: string; data: string }> } }) => Promise<{ status?: string }> };
+const ordnerKern = (s: string) => s.toLocaleLowerCase("de").replace(/^inbox[./]/, "").replace(/[^a-z0-9äöüß]+/g, " ").trim();
+const waehlbar = (l: Ordner[]) => l.filter((f) => !f.collection && !f.noSelect);
+const ordnerFinden = (l: Ordner[], name: string) => { const k = ordnerKern(name); return waehlbar(l).find((f) => ordnerKern(f.name || f.path) === k || ordnerKern(f.path) === k) || null; };
+const papierkorbFinden = (l: Ordner[]) => waehlbar(l).find((f) => f.specialUse === "\\Trash" || /^(papierkorb|trash|gelöscht( elemente)?|deleted( items| messages)?|bin)$/.test(ordnerKern(f.name || f.path))) || null;
+const bytesB64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
+export const MAIL_ANLAGE_MAX = 5 * 1024 * 1024;
 const kurzZeilen = (t: string, n: number) => { const s = t.split(/\r?\n/).map((z) => z.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n"); return s.length > n ? `${s.slice(0, n)} …` : s; };
 const kurz = (t: string, n: number) => { const s = t.replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n)} …` : s; };
 const bereichKern = (b: string) => b.toLocaleLowerCase("de").replace(/&/g, " und ").replace(/[^a-z0-9äöüß]+/g, " ").trim();
@@ -242,7 +254,7 @@ export type FrageWahl = {
   bilder?: Bild[];
 };
 export type Karte = { nr: string; art: Vorschlag["art"]; farbe: "" | "oeffnen" | "mail" | "geld" | "rot"; kopf: string; zeilen: Array<[string, string]>; knopf: string; stand: "offen" | "erledigt" | "verworfen"; rueck: boolean; eingang: boolean };
-export type Sprung = { ziel: string; docId?: string | null; an?: string; betreff?: string; text?: string; mails?: Array<{ account: string; folder: string; validity: string; uid: number }> };
+export type Sprung = { ziel: string; docId?: string | null; an?: string; betreff?: string; text?: string; anlage?: string | null; mails?: Array<{ account: string; folder: string; validity: string; uid: number }> };
 type Bereit = { v: Vorschlag; karte: Karte; tun: () => Promise<{ rueck: (() => Promise<void>) | null; sprung?: Sprung; text: string }>; rueck: (() => Promise<void>) | null; auftrag: string };
 type ProtokollZeile = { id: string; zeit: number; frage: string; modus: string; modell: string; ende: string; eur: number; schritte: Array<{ werkzeug: string; eingabe: string; hinaus: string }>; geaendert: string[] };
 
@@ -395,7 +407,7 @@ function gespraech() {
       await T().akten.zuordnen(docId, { akten: a ? [...new Set([...b.akten, a])] : b.akten, personen: p ? [...new Set([...b.personen, p.id])] : b.personen, absender: soll.absender || b.absender[0] || null });
       return async () => { await T().akten.zuordnen(docId, { akten: b.akten, personen: b.personen, absender: b.absender[0] || null }); };
     };
-    return (v: Vorschlag): VorschlagUrteil => {
+    return async (v: Vorschlag): Promise<VorschlagUrteil> => {
       if (v.art === "verbesserung") { const ort = ortJetzt || "Private Akte", bilder = bilderJetzt;
         return merke(v, { farbe: "", kopf: "Vorschlag · Verbesserung für die App", zeilen: [["Wo", ort], ["Was", v.text], ...(bilder ? [["Bilder", `${bilder} zur Frage (gibst du der Bausitzung selbst)`] as [string, string]] : [])], knopf: "Merken" },
           async () => { const id = verbesserungMerken({ text: v.text, ort, bilder }); return { rueck: async () => { verbesserungWeg(id); }, text: "Verbesserung gemerkt" }; }); }
@@ -450,10 +462,64 @@ function gespraech() {
         let an = v.an, bezug = "";
         if (v.kennung) { const z = k.mail.zeile(v.kennung); if (!z) return nein(`Die Kennung ${v.kennung} gibt es in diesem Gespräch nicht. Erst mit mail_suchen nachsehen.`); bezug = z.betreff || "(ohne Betreff)"; if (!an) an = mailAdresse(z.von); }
         if (an && !istAdressen(an)) return nein("Der Empfänger ist keine gültige E-Mail-Adresse. Lass das Feld leer, wenn du sie nicht kennst; die Person trägt sie dann selbst ein.");
+        const anl = v.anlage ? l.dokumente.find((d) => d.id === k.unterlagen.id(v.anlage)) : null;
+        if (v.anlage && !anl) return nein(`Die Unterlage ${v.anlage} gibt es nicht. Erst mit suchen nachsehen.`);
+        if (anl && istGesundheit(anl) && !freigegeben.has(anl.id)) return nein("Gesundheit: diese Unterlage legt die Person selbst an.");
+        if (anl && Number((anl as unknown as { sizeBytes?: number }).sizeBytes || 0) > MAIL_ANLAGE_MAX) return nein("Die Anlage ist größer als 5 MB.");
         const fertig = { ...v, an };
-        merke(fertig, { farbe: "mail", rueck: false, kopf: "Vorschlag · E-Mail-Entwurf", zeilen: [["An", an], ["Betreff", v.betreff], ["Antwort auf", bezug], ["Text", v.text]], knopf: "Im Schreibfenster öffnen" },
-          async () => ({ rueck: null, sprung: { ziel: "entwurf", an, betreff: v.betreff, text: v.text }, text: "Im Schreibfenster geöffnet" }));
+        merke(fertig, { farbe: "mail", rueck: false, kopf: "Vorschlag · E-Mail-Entwurf", zeilen: [["An", an], ["Betreff", v.betreff], ["Antwort auf", bezug], ["Anlage", anl ? dokumentTitel(anl) : ""], ["Text", v.text]], knopf: "Im Schreibfenster öffnen" },
+          async () => ({ rueck: null, sprung: { ziel: "entwurf", an, betreff: v.betreff, text: v.text, anlage: anl ? anl.id : null }, text: "Im Schreibfenster geöffnet" }));
         return { ok: true, vorschlag: fertig };
+      }
+      if (v.art === "mailsenden") {
+        // Zwei Stufen (Klaus 01.12. abends): Haken in der Liste UND der Tipp auf „Jetzt senden“; genau ein Versuch, nie „Alle bestätigen“.
+        let an = v.an, bezug = "", konto = "";
+        if (v.kennung) { const z = k.mail.zeile(v.kennung); if (!z) return nein(`Die Kennung ${v.kennung} gibt es in diesem Gespräch nicht. Erst mit mail_suchen nachsehen.`); bezug = z.betreff || "(ohne Betreff)"; konto = z.konto; if (!an) an = mailAdresse(z.von); }
+        if (!an || !istAdressen(an)) return nein("Für das Senden braucht es eine gültige E-Mail-Adresse. Frag die Person danach.");
+        const anl = v.anlage ? l.dokumente.find((d) => d.id === k.unterlagen.id(v.anlage)) : null;
+        if (v.anlage && !anl) return nein(`Die Unterlage ${v.anlage} gibt es nicht. Erst mit suchen nachsehen.`);
+        if (anl && istGesundheit(anl) && !freigegeben.has(anl.id)) return nein("Gesundheit: diese Unterlage legt die Person selbst an.");
+        if (anl && Number((anl as unknown as { sizeBytes?: number }).sizeBytes || 0) > MAIL_ANLAGE_MAX) return nein("Die Anlage ist größer als 5 MB.");
+        const g = mailGeraet() as unknown as PostGeraet | null;
+        if (!g?.send) return nein(KEIN_POSTFACH);
+        const fertig = { ...v, an };
+        merke(fertig, { farbe: "rot", rueck: false, eingang: false, kopf: "Bitte um dein Go · E-Mail senden", zeilen: [["An", an], ["Betreff", v.betreff], ["Antwort auf", bezug], ["Anlage", anl ? dokumentTitel(anl) : ""], ["Text", v.text], ["Hinweis", "Gesendet wird genau dieser Text, erst nach deinem Tipp auf „Jetzt senden“."]], knopf: "Jetzt senden" },
+          async () => {
+            if (!werkzeugAn("mail_senden_vorschlagen", einstLesen().werkzeuge)) throw new Error("„E-Mail senden“ ist unter Einstellungen › Werkzeuge ausgeschaltet.");
+            if (!konto) { const ks = (await g.accounts?.())?.items || []; konto = ks[0]?.id || ""; }
+            if (!konto) throw new Error(KEIN_KONTO);
+            const attachments = anl ? [await (async () => { const f = await T().datei(anl.id); return { name: anl.originalName || f.name, type: f.type || "application/octet-stream", data: bytesB64(new Uint8Array(await f.arrayBuffer())) }; })()] : [];
+            let r: { status?: string } | undefined;
+            try { r = await g.send!({ account: konto, draft: { submission: crypto.randomUUID(), to: an, cc: "", bcc: "", subject: v.betreff, text: v.text, attachments } }); }
+            catch (e) { const code = String((e as { code?: string })?.code || ""); if (code === "SEND_UNCERTAIN" || code === "SENT_COPY_UNCONFIRMED") return { rueck: null, text: "Ob sie angekommen ist, ist unklar – bitte im Postfach unter „Gesendet“ nachsehen. Nicht noch einmal gesendet." }; throw new Error(mailFehler(e)); }
+            return { rueck: null, text: r?.status === "sent" ? "Gesendet" : "Ob sie angekommen ist, ist unklar – bitte im Postfach unter „Gesendet“ nachsehen. Nicht noch einmal gesendet." };
+          });
+        return { ok: true, vorschlag: fertig };
+      }
+      if (v.art === "mailverschieben" || v.art === "mailpapierkorb") {
+        const zeilen = v.kennungen.map((x) => ({ x, z: k.mail.zeile(x) }));
+        const fehlt = zeilen.find((e) => !e.z);
+        if (fehlt) return nein(`Die Kennung ${fehlt.x} gibt es in diesem Gespräch nicht. Erst mit mail_suchen nachsehen.`);
+        const mails = zeilen.map((e) => e.z as MailZeile);
+        const g = mailGeraet() as unknown as PostGeraet | null;
+        if (!g?.folders || !g?.actions) return nein(KEIN_POSTFACH);
+        const ziele: Record<string, string> = {};
+        for (const konto of new Set(mails.map((m) => m.konto))) {
+          let liste: Ordner[] = []; try { liste = (await g.folders({ account: konto })).items || []; } catch { liste = []; }
+          const ziel = v.art === "mailpapierkorb" ? papierkorbFinden(liste) : ordnerFinden(liste, v.ordner);
+          if (!ziel) return v.art === "mailpapierkorb" ? nein("Bei einem der Konten hat die App keinen Papierkorb gefunden.") : nein("Diesen Ordner gibt es im Postfach nicht (die KI legt keinen an). Vorhanden sind:", waehlbar(liste).map((f) => f.name || f.path).slice(0, 40).join(", "));
+          ziele[konto] = ziel.path;
+        }
+        const pk = v.art === "mailpapierkorb";
+        return merke(v, { farbe: pk ? "rot" : "mail", rueck: false, eingang: false, kopf: pk ? `Bitte um dein Go · ${mails.length} ${mails.length === 1 ? "Mail" : "Mails"} in den Papierkorb` : `Vorschlag · ${mails.length} ${mails.length === 1 ? "Mail" : "Mails"} verschieben nach „${v.ordner}“`,
+          zeilen: [...mails.map((z, i): [string, string] => [`Mail ${i + 1}`, `${z.betreff || "(ohne Betreff)"} · ${z.von}`]), ["Hinweis", pk ? "Papierkorb beim Anbieter. Endgültig gelöscht wird nichts." : "Im Ordner, den es schon gibt; zurücklegen geht im Postfach."]], knopf: pk ? "In den Papierkorb" : "Verschieben" },
+          async () => {
+            if (pk && !werkzeugAn("mail_papierkorb_vorschlagen", einstLesen().werkzeuge)) throw new Error("„Mails in den Papierkorb legen“ ist unter Einstellungen › Werkzeuge ausgeschaltet.");
+            const gruppen = new Map<string, MailZeile[]>(); for (const m of mails) { const key = `${m.konto}\n${m.ordner}\n${m.validity}`; gruppen.set(key, [...(gruppen.get(key) || []), m]); }
+            let n = 0;
+            for (const gr of gruppen.values()) { try { const r = await g.actions!({ account: gr[0].konto, folder: gr[0].ordner, validity: gr[0].validity, action: "move", uids: gr.map((m) => m.uid), target: ziele[gr[0].konto] }); n += typeof r?.done === "number" ? r.done : gr.length; } catch (e) { throw new Error(mailFehler(e)); } }
+            return { rueck: null, sprung: { ziel: "postfach-neu" }, text: pk ? `${n} im Papierkorb beim Anbieter` : `${n} verschoben` };
+          });
       }
       if (v.art === "mailablage") {
         const z = k.mail.zeile(v.kennung);
@@ -515,7 +581,8 @@ function gespraech() {
           if (modus === "maske") { const v = tor.verdecken(klar, map); if (!v.leck) { offenText = v.text; map = v.map; } } else offenText = klar;
         }
         ortJetzt = w.offen.toolName || "Startseite"; bilderJetzt = (w.bilder || []).length;
-        const lage = [`Datum heute: ${heute} (${wochentag(heute)})`, `geöffnet: ${w.offen.toolName}`, offenDoc ? `offene Unterlage: ${k.unterlagen.fuer(offenDoc.id)}${offenText ? ` (${offenText})` : ""}` : ""].filter(Boolean).join(" · ");
+        const aus = WERKZEUG_TAFEL.filter((x) => !werkzeugAn(x.name, e.werkzeuge)).map((x) => x.titel);
+        const lage = [`Datum heute: ${heute} (${wochentag(heute)})`, `geöffnet: ${w.offen.toolName}`, offenDoc ? `offene Unterlage: ${k.unterlagen.fuer(offenDoc.id)}${offenText ? ` (${offenText})` : ""}` : "", aus.length ? `ausgeschaltet (Haken unter Einstellungen › Werkzeuge): ${aus.join(", ")}` : ""].filter(Boolean).join(" · ");
         const tag = tagLesen();
         let id = "";
         const r: Ergebnis = await auftragFahren({
@@ -615,7 +682,7 @@ const api = {
         "Bitte: je Punkt prüfen, Vorschau zeigen, nach meinem Ja bauen; Proben mit erfundenen Daten; nichts ausgeben ohne mein Wort."].filter((z, i) => z || i > 1).join("\n") };
     } },
   /** Werkzeugliste zum Abhaken (F12): was an ist, und der Schalter je Werkzeug. */
-  werkzeuge: { liste: () => { const w = einstLesen().werkzeuge; return WERKZEUG_TAFEL.map((x) => ({ name: x.name, titel: x.titel, an: werkzeugAn(x.name, w) })); },
+  werkzeuge: { liste: () => { const w = einstLesen().werkzeuge; return WERKZEUG_TAFEL.map((x) => ({ name: x.name, titel: x.titel, gruppe: x.gruppe, gruppeTitel: GRUPPEN_TITEL[x.gruppe], go: MIT_GO.has(x.name), an: werkzeugAn(x.name, w) })); },
     setzen(name: string, an: boolean) { if (WERKZEUG_TAFEL.some((x) => x.name === name)) einstSchreiben({ werkzeuge: { ...einstLesen().werkzeuge, [name]: an === true } }); } },
   modus: { lesen: modusLesen, schreiben: (m: "maske" | "offen") => { schreiben(MODUS, m === "offen" ? "offen" : "maske"); } },
   schluessel, tag: () => tagLesen(), euro: (eur: number) => eurGenau(eur), euroGrenze: (eur: number) => eurText(eur),
