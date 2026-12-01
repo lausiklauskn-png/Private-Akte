@@ -41,6 +41,22 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
 Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRESOR.md`.
 
+## Personen und Akten ändern (01.12.2026, Gesamtplan 2.4/2.5/2.6 – Fassung 0.9.20 – Code 110, Ausgabe auf Klaus' Wort 01.12.)
+
+- Unter „Akten“ Stift am Pfad (`fAkteStift`): Person = Name, Rolle, „Dieselbe Person wie … · Zusammenlegen“ (`akten.zusammenlegen`: Verknüpfungen
+  umhängen, doppelte weg, archivieren), „entfernen“ (archiviert, Verknüpfungen gelöst, ihre Akten werden gemeinsam); Akte = Name, „Wem gehört
+  sie?“ (`akteGehoert`), „entfernen“. Umbenennen über `saveLocalStammRecord` des Klons. Unterlagen bleiben immer.
+- Zeile unter „Akten“ lange drücken (0,45 s) und auf Person/Akte im Baum ziehen = dort hineinlegen (zusätzlich). Am Gerät ungeprüft (Touch-Weg mit
+  `touchmove`/`touchend`, falls Android `pointercancel` schickt).
+- **Schein-Personen (Klaus' Bild 01.12.):** „Einordnen“ trug die Person der Organizer-Notiz als Wert ins Feld „weitere Person“; „Speichern“ legte sie
+  an. Jetzt nur Platzhalter „Vorschlag: …“.
+- **Tresor & Sicherung an einem Ort (Klaus 01.12., Gesamtplan 2.5):** `fSicherung` ist jetzt das eine Fenster (Akte fest · Pro-Tresor `proTeil` mit
+  `pro-verbinden`/`pro-entsperren`/Holen · Kopie · Backup). Knopf `export` mit Schild, Text „Tresor & Sicherung“; Schild am Kasten „Der Tresor“.
+  Probe 581 grün, `test-native` 51. Am Gerät ungeprüft (Pro-Tresor nur gestellt).
+
+- **Klon `privat-brain-pro` @ `40ec8b0`** (Private Brain Pro 1.0.63, PR #180): „Alle Postfächer“ statt „Alle Konten“, gelöschte Mails verlassen das
+  Verzeichnis, „KI beim Schreiben“ mit der Maske der Familienakte. `test-native` 57 grün (mit Brain-Web: Node 24, `NODE_USE_ENV_PROXY=1`, `PB_FILM_SOURCE`).
+
 ## Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.9.19 – Code 109, **veröffentlicht 01.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.19.md`, nicht erneut auslösen; nächste 0.9.20 – Code 110)
 
 - **Klon `privat-brain-pro` @ `f00e0df`** (Private Brain Pro 1.0.62: Whisper, Gruppe „Spracherkennung“, Ablage). `klon-quellen.mjs` nimmt dazu das
