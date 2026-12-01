@@ -85,7 +85,12 @@ const alles = body => JSON.stringify(body.messages);
     soll(/⟦[A-ZÄÖÜ]+-\d+⟧/.test(letztes(an[0].body)) && letztes(an[0].body).includes('Nebenkosten'), name + ' in der Frage steht ein Platzhalter statt des Namens');
     soll(letztes(an[2].body).includes('Hausverwaltung Nordlicht GmbH') && letztes(an[2].body).includes('84,17') && letztes(an[2].body).includes('Finanzen & Konten'), name + ' Firma, Betrag und Bereich bleiben lesbar');
     soll(letztes(an[2].body).includes('<daten quelle="U1"'), name + ' Inhalt der Unterlage geht als Daten hinaus, nicht als Anweisung');
-    soll(an[0].body.tools.length === 18 && !an[0].body.tools.some(t => /senden|loeschen|delete|send/i.test(t.name)), name + ' 18 Werkzeuge, keines sendet oder löscht');
+    // Werkzeugliste zum Abhaken (F12): ab Werk ist die Papierkorb-Stufe aus und geht nicht an die KI; erst der Haken schaltet sie zu.
+    soll(an[0].body.tools.length === 16 && !an[0].body.tools.some(t => /senden|loeschen|delete|send|herausnehmen|markieren/i.test(t.name)), name + ' ab Werk 16 Werkzeuge an der KI, keines sendet, löscht oder nimmt heraus');
+    { const wz = await p.evaluate(() => window.PrivateAkteKI.werkzeuge.liste());
+      soll(wz.length === 18 && wz.filter(x => !x.an).map(x => x.name).join() === 'herausnehmen_vorschlagen,mail_markieren_vorschlagen', name + ' Werkzeuge: 18 in der Liste, ab Werk nur die Papierkorb-Stufe aus');
+      await p.evaluate(() => { window.PrivateAkteKI.werkzeuge.setzen('herausnehmen_vorschlagen', true); window.PrivateAkteKI.werkzeuge.setzen('mail_markieren_vorschlagen', true); }); }
+    const abHaken = buch.anfragen.length;
     soll((await p.locator('#cp .cp-antw').last().innerText()).includes('Anna Beispiel'), name + ' in der Antwort steht wieder der echte Name');
     soll((await p.locator('#cp-fuss').innerText()).match(/Dieser Auftrag: 0,0\d\d €/), name + ' kleine Beträge mit drei Stellen');
     // Vorschlag: nichts geändert vor dem Tipp; Bestätigen trägt ein; Rückgängig nimmt zurück
@@ -184,6 +189,12 @@ const alles = body => JSON.stringify(body.messages);
     soll(await p.locator('#cp-modus [data-m=offen]').getAttribute('aria-pressed') === 'true', name + ' nach dem Neuladen bleibt „offen“ gewählt');
     // Einstellungen und Menü
     await klick('#cp [data-c=t-einst]'); await p.waitForSelector('#cp [data-tafel=einst]');
+    // Werkzeugliste zum Abhaken (F12): ab Werk ist die Papierkorb-Stufe aus; ein abgewähltes Werkzeug geht nicht mehr an die KI.
+    { const gesendet = buch.anfragen.slice(abHaken).map(x => (x.body.tools || []).map(t => t.name));
+      soll(gesendet.length > 0 && gesendet.every(t => t.length === 18 && t.includes('herausnehmen_vorschlagen')), name + ' Werkzeuge: nach dem Haken gehen alle 18 an die KI');
+      await p.locator('#cp .cp-wz summary').click(); await p.locator('#cp .cp-wz input[value=geld_nachsehen]').uncheck();
+      soll(await p.evaluate(() => !window.PrivateAkteKI.werkzeuge.liste().find(x => x.name === 'geld_nachsehen').an && JSON.parse(localStorage.getItem('pa_ki_einst_v1')).werkzeuge.geld_nachsehen === false), name + ' Werkzeuge: der Haken wird gemerkt');
+      await p.locator('#cp .cp-wz input[value=geld_nachsehen]').check(); }
     soll((await p.locator('#cp [data-tafel=einst]').innerText()).includes('Grenze je Auftrag') && await p.locator('#cp [data-cwahl=anbieter] option').count() >= 1, name + ' Einstellungen: Anbieter, Schlüssel, Grenzen, Knopf, Spracherkennung');
     await bild('10-einstellungen'); await p.locator('#cp-knopf-an').uncheck(); await klick('#cp [data-c=zu]');
     soll(!(await p.locator('#cp-stern').isVisible()), name + ' „✦-Knopf zeigen“ aus: der Knopf ist weg');

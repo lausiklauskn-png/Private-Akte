@@ -35,16 +35,16 @@ Auftrag: `docs/BRIEF_SITZUNG_2026-12-02_MIT-KI-ARBEITEN-COPILOT.md` (Gesamtplan 
 
 | Probe | Ergebnis |
 |---|---|
-| `node tests/kikern.mjs` (Kern, ohne Browser) | 195 grün |
-| `node tests/copilot.cjs` (Fenster, Handy und PC) | 124 grün |
+| `node tests/kikern.mjs` (Kern, ohne Browser) | 200 grün |
+| `node tests/copilot.cjs` (Fenster, Handy und PC) | 130 grün |
 | `node tests/probe.cjs` (Hülle) | 583 grün |
 | `node tests/sprache.cjs` | 38 grün |
 | `node tools/native/test-native.mjs` (ohne Brain-Web) | 56 grün (5 neu) |
 | `npm run bau:pruefen`, `node tools/klon-nachziehen.mjs --pruefen` | grün |
 
 Gegenproben (je ein Fehler von Hand eingebaut, danach zurückgestellt): Kern 18 von 19 gefangen (die eine ist doppelt gedeckt);
-Fenster 8 von 8 gefangen (immer vorn, Wahl bleibt, Karte bestätigt sich nicht selbst, Maske, Schlüssel nicht im Speicher,
-Gesundheit zweimal, zwei große Wörter) – sieben mit dem Namen ihrer Zusicherung, „Gesundheit ohne Frage lesbar“ nur durch Stolpern der Probe.
+Fenster 10 von 10 gefangen (immer vorn, Wahl bleibt, Karte bestätigt sich nicht selbst, Maske, Schlüssel nicht im Speicher,
+Gesundheit zweimal, zwei große Wörter, Werkzeugliste zweimal) – neun mit dem Namen ihrer Zusicherung, „Gesundheit ohne Frage lesbar“ nur durch Stolpern der Probe.
 
 Funde der Proben in dieser Sitzung: das Vollbild einer Unterlage lag über dem Fenster (Vollbild-Element im „Top Layer“) – jetzt geht
 die ganze Seite ins Vollbild · `hidden` verlor gegen `display:flex` im Fenster · „darf die KI sehen“ wirkte bei geteiltem Familiennamen
@@ -62,14 +62,14 @@ nicht · die Seitenleiste (oben) · das SDK schickt den Schlüssel als `Authoriz
 - Gespräch und Protokoll bleiben nur, solange die App offen ist. Texte nur Deutsch. Windows: Fenster ja, Mail nein.
 - Die Datenschutzseite nennt den Co-Piloten noch nicht (Klaus' Blick). Die Vorschau-Seite zeigt noch die alte Lösch-Karte.
 
-## Neu von Klaus während der Sitzung, nicht gebaut: Werkzeugliste zum Abhaken (F12)
+## Werkzeugliste zum Abhaken (F12, Klaus während der Sitzung) – gebaut
 
-Brief der Familienakte `docs/BRIEF_SITZUNG_2026-12-02_WERKZEUGLISTE-CLAUDE.md` (dort Zweig `ccr-bd258e98-qxamn7`, PR #279): unter
-„Einstellungen“ ein Abschnitt „Werkzeuge“ mit einem Haken je Werkzeug; nur Angehaktes geht an die KI, der Kern weist ein ausgeschaltetes
-Werkzeug ab; Bisheriges bleibt an, jedes neue kommt ausgeschaltet; Senden und Papierkorb nur mit zwei Stufen (Haken in der Liste und
-Tipp an der Karte). Der Werkzeugkasten gehört der App; weitere Anbieter bekommen je einen eigenen Boten, keine zweite Liste.
-**Zu klären mit Klaus:** der Brief sagt „Kern von main der Familienakte nachziehen“ – in dieser Sitzung hat er entschieden, dass die
-Private Akte einen eigenen Kern hat (`src/kikern/`). Welcher Satz gilt?
+Unter „Einstellungen“ der Abschnitt „Werkzeuge“ mit einem Haken je Werkzeug (`WERKZEUG_TAFEL` in `src/kikern/werkzeuge.ts`). Nur
+Angehaktes geht an die KI; den Aufruf eines ausgeschalteten Werkzeugs weist der Kern ab. Ab Werk an: 16; **ab Werk aus: die
+Papierkorb-Stufe** („Aus der Akte nehmen“, „Mails zum Löschen markieren“) – sie braucht zwei Stufen: den Haken in der Liste und den Tipp
+an der Karte. Ein Werkzeug ohne Eintrag in der Tafel (jedes künftige) ist aus. Die Liste gehört der App; ein weiterer Anbieter bekommt
+einen eigenen Boten, keine zweite Liste. Gebaut im **eigenen Kern** der Akte (Klaus' Entscheidung dieser Sitzung); der Brief der
+Familienakte sagt „Kern von main nachziehen“ – falls das gelten soll, bitte sagen.
 
 ## Wünsche an Private Brain Pro (1.0.65)
 
@@ -98,8 +98,8 @@ Private Akte einen eigenen Kern hat (`src/kikern/`). Welcher Satz gilt?
 
 ## Stundennachweis
 
-Gemessen an der Uhr der Sitzung: Beginn 01.12.2026 21:00 UTC (erste Nachricht), Ende = letzter Commit dieser Sitzung (steht im
-Eintrag in KimHub). Nicht enthalten: Klaus' Zeit vor der ersten Nachricht. Die Spanne ist die Obergrenze von Klaus' Arbeitszeit an
+Gemessen an der Uhr der Sitzung: Beginn 01.12.2026 21:00 UTC (erste Nachricht), Ende = letzter Commit dieser Sitzung
+(`git log -1 --format=%cI` auf dem Zweig). **Der Eintrag in KimHub fehlt noch** – Klaus: „KimHub-Einträge kommen später“. Nicht enthalten: Klaus' Zeit vor der ersten Nachricht. Die Spanne ist die Obergrenze von Klaus' Arbeitszeit an
 dieser Sitzung (er liest und entscheidet mit; Pausen sind nicht abgezogen).
 
 ## Weiter
@@ -116,10 +116,10 @@ Stand: Co-Pilot als Fassung 0.9.21 (Code 111) gebaut, nicht veröffentlicht, am 
 1. Mit Klaus die „Prüfliste am Gerät“ aus dem Brief durchgehen (dafür einen signierten Bau ohne Veröffentlichen als Lauf-Anhang
    bereitstellen); Befunde beheben, je Befund eine Probe mit Gegenprobe.
 2. Danach nur auf Klaus' Wort ausgeben: erst Android (veroeffentlichen = ja), dann Windows; Nachweis docs/VEROEFFENTLICHUNG-0.9.21.md.
-3. Werkzeugliste zum Abhaken (F12, Abschnitt im Brief) – vorher mit Klaus klären: eigener Kern oder Kern der Familienakte nachziehen.
-4. Offen aus F1–F11: Bilder ins Fenster, „in eine E-Mail legen“ mit Anlage, Mail verschieben; Haken im Postfach, sobald Private Brain
+3. Offen aus F1–F11: Bilder ins Fenster, „in eine E-Mail legen“ mit Anlage, Mail verschieben; Haken im Postfach, sobald Private Brain
    Pro `PBLiveMail.markieren` hat (Klon nachziehen). Datenschutzseite um den Co-Piloten ergänzen (Klaus' Blick).
 Die KI schlägt nur vor und löscht nie. Keine Daten aus der Akte und kein Schlüssel in ein Repo oder in den Chat.
 Proben mit erfundenen Daten; nichts ausgeben ohne Klaus' Wort. Codex ist raus.
-Am Ende: Eintrag in KimHub, Abschlussbrief mit Stundennachweis und Startauftrag.
+Am Ende: Eintrag in KimHub (auch den fehlenden der Sitzung vom 01.12. nachts nachtragen: Beginn 21:00 UTC, Ende = letzter Commit
+von PR „Mit KI arbeiten“), Abschlussbrief mit Stundennachweis und Startauftrag.
 ```

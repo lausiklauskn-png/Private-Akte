@@ -79,6 +79,12 @@ const VORSCHLAG_NAMEN = ["termin_vorschlagen", "erledigt_vorschlagen", "notiz_vo
 await abschnitt("Liste", async () => {
   const namen = K.WERKZEUGE.map((w) => w.name);
   ok("die Liste hat genau 18 Werkzeuge, in fester Reihenfolge", JSON.stringify(namen) === JSON.stringify([...LESE_NAMEN, ...VORSCHLAG_NAMEN]), namen.join(","));
+  // Werkzeugliste zum Abhaken (F12): die Tafel deckt genau die Liste; ab Werk ist nur die Papierkorb-Stufe aus; Unbekanntes ist aus.
+  ok("F12: die Tafel nennt genau die 18 Werkzeuge", JSON.stringify(K.WERKZEUG_TAFEL.map((x) => x.name).sort()) === JSON.stringify([...namen].sort()));
+  ok("F12: ab Werk aus sind genau „aus der Akte nehmen“ und „Mails markieren“", JSON.stringify(K.WERKZEUG_TAFEL.filter((x) => !x.abWerk).map((x) => x.name)) === JSON.stringify(["herausnehmen_vorschlagen", "mail_markieren_vorschlagen"]));
+  ok("F12: ohne Wahl gilt der Stand ab Werk, die Wahl der Person gilt in beide Richtungen", K.werkzeugAn("suchen", null) && !K.werkzeugAn("herausnehmen_vorschlagen", {}) && K.werkzeugAn("herausnehmen_vorschlagen", { herausnehmen_vorschlagen: true }) && !K.werkzeugAn("suchen", { suchen: false }));
+  ok("F12: ein Werkzeug ohne Eintrag in der Tafel ist aus", !K.werkzeugAn("irgendwas_neues", null) && !K.werkzeugAn("irgendwas_neues", { irgendwas_neues: "ja" }));
+  ok("F12: an die KI geht nur Angehaktes", K.werkzeugeAn(null).length === 16 && !K.werkzeugeAn(null).some((w) => w.name === "mail_markieren_vorschlagen") && K.werkzeugeAn({ suchen: false }).length === 15);
   ok("genau 8 lesende", K.LESEND.size === 8 && LESE_NAMEN.every((n) => K.LESEND.has(n) && K.istLesend(n) && !K.istVorschlag(n)));
   ok("genau 10 Vorschläge", K.VORSCHLAG.size === 10 && VORSCHLAG_NAMEN.every((n) => K.VORSCHLAG.has(n) && K.istVorschlag(n) && !K.istLesend(n)));
   ok("kein Werkzeug außerhalb von LESEND und VORSCHLAG", namen.every((n) => K.LESEND.has(n) !== K.VORSCHLAG.has(n)) && namen.length === new Set(namen).size);

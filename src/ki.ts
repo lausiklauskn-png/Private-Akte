@@ -12,7 +12,7 @@ import { auftragFahren, spur, type Ausfuehrer, type Ergebnis, type Nachricht, ty
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
 import { GRENZEN_VORGABE, eurGenau, eurText, grenzenLesen, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
 import { auf, istPaket, schluesselEnde, zu } from "./kikern/schluessel.ts";
-import { istAdressen } from "./kikern/werkzeuge.ts";
+import { istAdressen, WERKZEUG_TAFEL, werkzeugAn, werkzeugeAn } from "./kikern/werkzeuge.ts";
 import { anweisungPruefer, type Pruefliste } from "../klone/familienakte/lib/claude-tor.ts";
 import { maskieren, zurueckfuehren, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import { firmenSchuetzen } from "../klone/familienakte/lib/sortierkern/ki-sortieren.ts";
@@ -59,10 +59,10 @@ const lesen = (k: string): unknown => { try { return JSON.parse(localStorage.get
 const schreiben = (k: string, w: unknown) => { try { localStorage.setItem(k, JSON.stringify(w)); return true; } catch { return false; } };
 const EINST = "pa_ki_einst_v1", MODUS = "pa_ki_modus_v1", TAG = "pa_ki_tag_v1", FREI = "pa_ki_frei_v1", GERAET = "pa_ki_geraet_v1", SCHLUESSEL = "pa_ki_schluessel_v1";
 
-export type Einstellungen = { anbieter: string; modell: string; grenzen: Grenzen; euOk: boolean; knopfAus: boolean };
+export type Einstellungen = { anbieter: string; modell: string; grenzen: Grenzen; euOk: boolean; knopfAus: boolean; werkzeuge: Record<string, boolean> };
 function einstLesen(): Einstellungen {
   const r = (lesen(EINST) || {}) as Partial<Einstellungen>, a = anbieterVon(String(r.anbieter || ""));
-  return { anbieter: a.id, modell: a.modelle.some((m) => m.id === r.modell) ? String(r.modell) : a.vorgabe, grenzen: r.grenzen ? grenzenLesen(r.grenzen) : { ...GRENZEN_VORGABE }, euOk: r.euOk === true, knopfAus: r.knopfAus === true };
+  return { anbieter: a.id, modell: a.modelle.some((m) => m.id === r.modell) ? String(r.modell) : a.vorgabe, grenzen: r.grenzen ? grenzenLesen(r.grenzen) : { ...GRENZEN_VORGABE }, euOk: r.euOk === true, knopfAus: r.knopfAus === true, werkzeuge: Object.fromEntries(Object.entries((r.werkzeuge && typeof r.werkzeuge === "object" ? r.werkzeuge : {}) as Record<string, unknown>).filter(([, v]) => typeof v === "boolean")) as Record<string, boolean> };
 }
 const einstSchreiben = (teil: Partial<Einstellungen>) => { const e = { ...einstLesen(), ...teil }; schreiben(EINST, { ...e, grenzen: grenzenLesen(e.grenzen) }); return einstLesen(); };
 /** Die Wahl „durch die Maske“ / „offen“ bleibt, bis man sie umstellt (Klaus am Tablet 01.12.). Ohne gemerkte Wahl gilt die Maske. */
@@ -487,6 +487,7 @@ function gespraech() {
         const r: Ergebnis = await auftragFahren({
           bote: claudeBote(s.wert) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage,
           ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungPruefer(await pruefliste()),
+          zuschnitt: { werkzeuge: werkzeugeAn(e.werkzeuge) }, // F12: nur Angehaktes geht an die KI
           grenzeAuftragEur: e.grenzen.jeAuftragEur, tagRestEur: Math.max(0, e.grenzen.jeTagEur - tag.eur),
           weiter: w.weiter, aufSchritt: (x: Schritt) => w.aufSchritt?.({ werkzeug: x.werkzeug }), signal: w.signal,
           vorschlagPruefen: vorschlagPruefen(l, () => id), vorschlagZahl, id: (id = `K${Date.now().toString(36).toUpperCase()}`),
@@ -566,6 +567,9 @@ const kopie = {
 const api = {
   anbieter: ANBIETER.map((a) => ({ id: a.id, name: a.name, firma: a.firma, eu: a.eu, schluesselSeite: a.schluesselSeite, modelle: a.modelle, vorgabe: a.vorgabe })),
   einst: { lesen: einstLesen, schreiben: einstSchreiben },
+  /** Werkzeugliste zum Abhaken (F12): was an ist, und der Schalter je Werkzeug. */
+  werkzeuge: { liste: () => { const w = einstLesen().werkzeuge; return WERKZEUG_TAFEL.map((x) => ({ name: x.name, titel: x.titel, an: werkzeugAn(x.name, w) })); },
+    setzen(name: string, an: boolean) { if (WERKZEUG_TAFEL.some((x) => x.name === name)) einstSchreiben({ werkzeuge: { ...einstLesen().werkzeuge, [name]: an === true } }); } },
   modus: { lesen: modusLesen, schreiben: (m: "maske" | "offen") => { schreiben(MODUS, m === "offen" ? "offen" : "maske"); } },
   schluessel, tag: () => tagLesen(), euro: (eur: number) => eurGenau(eur), euroGrenze: (eur: number) => eurText(eur),
   frei: { lesen: freiLesen, setzen: freiSetzen },

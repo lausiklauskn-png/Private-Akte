@@ -104,6 +104,8 @@
       <div class="cp-ez"><span>Schlüssel<small>${st.da ? `eingetragen (${esc(st.ende)}) · ${st.dauerhaft ? 'bleibt auf diesem Gerät' : 'gilt, bis die App geschlossen wird'}` : 'noch keiner'}</small><a href="${esc(a.schluesselSeite)}" target="_blank" rel="noopener">Schlüssel bei ${esc(a.firma)} holen</a></span><span class="cp-kn"><button class="cp-k hell" data-c="schluessel-neu">${st.da ? 'Ändern' : 'Eintragen'}</button>${st.da ? '<button class="cp-k hell" data-c="schluessel-weg">Entfernen</button>' : ''}</span></div>
       <div class="cp-ez"><span>Grenze je Auftrag</span><span><input type="number" min="0.05" max="100" step="0.05" value="${e.grenzen.jeAuftragEur}" data-cgrenze="jeAuftragEur" aria-label="Grenze je Auftrag in Euro"> €</span></div>
       <div class="cp-ez"><span>Grenze je Tag</span><span><input type="number" min="0.05" max="100" step="0.5" value="${e.grenzen.jeTagEur}" data-cgrenze="jeTagEur" aria-label="Grenze je Tag in Euro"> €</span></div>
+      <details class="cp-wz" ${Z.wzAuf ? 'open' : ''}><summary>Werkzeuge <small>${k.werkzeuge.liste().filter(x => x.an).length} von ${k.werkzeuge.liste().length} an</small></summary>
+        ${k.werkzeuge.liste().map(x => `<label class="cp-wzz"><input type="checkbox" data-cwahl="werkzeug" value="${esc(x.name)}" ${x.an ? 'checked' : ''}><span>${esc(x.titel)}</span></label>`).join('')}</details>
       <div class="cp-ez"><label for="cp-knopf-an">✦-Knopf zeigen</label><input type="checkbox" id="cp-knopf-an" data-cwahl="knopf" ${e.knopfAus ? '' : 'checked'}></div>
       <div class="cp-ez"><span>Spracherkennung<small>Google oder auf dem Gerät</small></span><button class="cp-k hell" data-c="sprache">Wählen</button></div>
       <div class="cp-kn"><button class="cp-k" data-c="tafel-zu">Fertig</button></div></div>`; }
@@ -339,6 +341,7 @@
     const e = ev.target; if (!KI()) return;
     if (e.dataset.cwahl === 'modell') { const vorher = KI().einst.lesen().modell; KI().einst.schreiben({ modell:e.value }); if (vorher !== e.value && Z.n.length) { G = KI().gespraech(); Z.n = []; } return zeichnen(); }
     if (e.dataset.cwahl === 'anbieter') { KI().einst.schreiben({ anbieter:e.value, modell:'' }); G = KI().gespraech(); Z.n = []; KI().schluessel.stand().then(st => { Z.schluessel = st; zeichnen(); }); return; }
+    if (e.dataset.cwahl === 'werkzeug') { KI().werkzeuge.setzen(e.value, e.checked); Z.wzAuf = true; return zeichnen(); }
     if (e.dataset.cwahl === 'knopf') { KI().einst.schreiben({ knopfAus:!e.checked }); return knopfZeichnen(); }
     if (e.dataset.cgrenze) { const g = { ...KI().einst.lesen().grenzen }; g[e.dataset.cgrenze] = Number(e.value); KI().einst.schreiben({ grenzen:g }); return; }
     if (e.dataset.cfrei !== undefined) { KI().frei.setzen(e.dataset.cfrei, e.checked); if (Z.profil) Z.profil.frei = KI().frei.lesen(); return; }

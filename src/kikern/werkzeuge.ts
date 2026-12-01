@@ -184,6 +184,37 @@ export const LESEND: ReadonlySet<string> = new Set<LeseName>(["suchen", "unterla
 export const VORSCHLAG: ReadonlySet<string> = new Set<VorschlagName>(["termin_vorschlagen", "erledigt_vorschlagen", "notiz_vorschlagen", "einordnen_vorschlagen", "herausnehmen_vorschlagen",
   "geld_vorschlagen", "oeffnen_vorschlagen", "mail_vorschlagen", "mail_ablegen_vorschlagen", "mail_markieren_vorschlagen"]);
 export const istLesend = (name: string): name is LeseName => LESEND.has(name);
+
+/* ══ Werkzeugliste zum Abhaken (Klaus 01.12.2026, F12) ═══════════════════════════════════════════════════════════════════════
+ * Der Werkzeugkasten gehört der App, nicht einer KI: nur Angehaktes geht an die KI (zuschnitt.werkzeuge), den Aufruf eines
+ * ausgeschalteten Werkzeugs weist der Lauf ab. Ab Werk aus ist die Papierkorb-Stufe; ein Werkzeug, das hier keinen Eintrag
+ * hat (jedes künftige), ist aus, bis es jemand anhakt. */
+export const WERKZEUG_TAFEL: readonly { name: string; titel: string; abWerk: boolean }[] = [
+  { name: "suchen", titel: "In der Akte suchen", abWerk: true },
+  { name: "unterlage_lesen", titel: "Unterlage lesen", abWerk: true },
+  { name: "uebersicht", titel: "Übersicht der Akte", abWerk: true },
+  { name: "eingang_nachsehen", titel: "Eingang nachsehen", abWerk: true },
+  { name: "kalender_nachsehen", titel: "Kalender nachsehen", abWerk: true },
+  { name: "geld_nachsehen", titel: "Portemonnaie nachsehen", abWerk: true },
+  { name: "mail_suchen", titel: "Mails suchen", abWerk: true },
+  { name: "mail_lesen", titel: "Mail lesen", abWerk: true },
+  { name: "termin_vorschlagen", titel: "Termin, Frist, Erinnerung vorschlagen", abWerk: true },
+  { name: "erledigt_vorschlagen", titel: "Termin als erledigt vorschlagen", abWerk: true },
+  { name: "notiz_vorschlagen", titel: "Notiz vorschlagen", abWerk: true },
+  { name: "einordnen_vorschlagen", titel: "Einordnen vorschlagen", abWerk: true },
+  { name: "geld_vorschlagen", titel: "Posten im Portemonnaie vorschlagen", abWerk: true },
+  { name: "oeffnen_vorschlagen", titel: "In einem Tool öffnen", abWerk: true },
+  { name: "mail_vorschlagen", titel: "E-Mail-Entwurf vorschlagen", abWerk: true },
+  { name: "mail_ablegen_vorschlagen", titel: "Mail in die Akte geben", abWerk: true },
+  { name: "herausnehmen_vorschlagen", titel: "Aus der Akte nehmen (Papierkorb)", abWerk: false },
+  { name: "mail_markieren_vorschlagen", titel: "Mails zum Löschen markieren", abWerk: false },
+];
+/** Ist das Werkzeug an? Die Wahl der Person gilt; ohne Wahl der Stand ab Werk; ohne Eintrag in der Tafel: aus. */
+export function werkzeugAn(name: string, wahl: Record<string, unknown> | null | undefined): boolean {
+  const w = wahl && typeof wahl[name] === "boolean" ? (wahl[name] as boolean) : undefined;
+  return w === undefined ? WERKZEUG_TAFEL.find((x) => x.name === name)?.abWerk === true : w;
+}
+export const werkzeugeAn = (wahl: Record<string, unknown> | null | undefined) => WERKZEUGE.filter((w) => werkzeugAn(w.name, wahl));
 export const istVorschlag = (name: string): name is VorschlagName => VORSCHLAG.has(name);
 export const istWerkzeug = (name: string): name is WerkzeugName => WERKZEUGE.some((w) => w.name === name);
 

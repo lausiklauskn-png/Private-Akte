@@ -103,3 +103,10 @@
 .cp-frei{background:#bfe8cc;color:#0b4a2a;border-radius:5px;padding:0 4px;font-weight:600}
 .cp-offen{display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:5px 10px;font-size:12.5px;background:#eef4f9;border:1px solid var(--line);border-radius:10px;flex:none;min-width:0}
 .cp-offen span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Werkzeugliste zum Abhaken (F12) */
+.cp-wz{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:13.5px}
+.cp-wz summary{cursor:pointer;font-weight:700;color:var(--navy)}
+.cp-wz summary small{font-weight:400;color:var(--muted);margin-left:6px}
+.cp-wzz{display:flex;align-items:center;gap:9px;min-height:34px;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.cp-wzz input{width:18px;height:18px;flex:none}
