@@ -30,7 +30,10 @@ export const QUELLEN = {
       // (ProMailPlugin holt Gmail über sie). Sein Ordner tresor/ fehlt hier mit Absicht: dieselben vier Dateien sind byte-gleich mit
       // denen der Familienakte oben (Probe in test-native.mjs).
       'privat-brain-pro': ausPin('privat-brain-pro', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/',
-        'android/app/src/main/java/de/familyprojekt/hintergrund/'),
+        'android/app/src/main/java/de/familyprojekt/hintergrund/',
+        // Gemeinsame Ablage der Modelle (Whisper, Bedeutungsmodell; Nachtsitzung 01.12.2026): eigenes Paket, das die MainActivity aus dem
+        // Klon über ModellAblageZugang (Reflexion) anmeldet. Braucht androidx.webkit (android/app/build.gradle).
+        'android/app/src/main/java/de/familyprojekt/modellablage/'),
     },
     abschneiden: /^android\/app\/src\/main\/java\//,
   },

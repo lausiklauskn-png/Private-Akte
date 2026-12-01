@@ -17,3 +17,5 @@ jobs:
         run: node tools/klon-nachziehen.mjs --pruefen
       - name: tresor.js ist der frische Bau
         run: npm ci && npm run bau:pruefen
+      - name: Sprach-Kern gegen seinen Pin (vendor/sprachkern, byte-gleich aus Mein-Rezeptbuch)
+        run: node tools/sprachkern-nachziehen.mjs --pruefen
