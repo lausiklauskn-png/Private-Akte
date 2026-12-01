@@ -29,6 +29,19 @@ Ohne Tresor (Web-App, Windows) bleibt der Weg über die Datei.
    erkennt der vorhandene Doppelten-Schlüssel.
 4. **Basic** (PWA) und Windows: unverändert, Datei-Weg.
 
+## Herkunft und Ziel wählbar (Klaus 01.12.2026)
+
+Klaus: *„Ich möchte dann wählen in BookLedgerPro oder im Portemonnaie, wo die Daten hingehen … vielleicht stampfe ich die Familienakte
+ein oder lege sie auf Eis.“*
+
+- **Heute gibt es das Portemonnaie nur in der Private Akte.** Die Familienakte hat keines; es kommt dort höchstens später als Klon.
+- **Im Portemonnaie:** beim Geben die Ziel-**Buchhaltung** in BookLedgerPro wählen (Laden, Haushalt …), gemerkt je Konto/Fach.
+  Die Übergabe trägt den gewählten Namen mit.
+- **In BookLedgerPro:** jede Übergabe zeigt ihre **Herkunft** („Private Akte“, später ggf. „Familienakte“) und die vorgeschlagene
+  Buchhaltung; Klaus kann vor dem Einlesen eine andere wählen oder eine Herkunft ganz ausblenden („von hier nichts annehmen“).
+- **Keine Abhängigkeit von der Familienakte:** der Weg funktioniert allein mit Private Akte + BookLedgerPro. Ruht die Familienakte oder
+  fällt sie weg, ändert sich am Portemonnaie-Weg nichts.
+
 ## Proben
 
 - Akte: Plugin gestellt – senden, zweimal senden (eine Übergabe), gesperrt → fragen, ohne Tresor → Datei.
