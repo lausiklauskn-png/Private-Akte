@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
 Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRESOR.md`.
 
-## Personen und Akten ändern (01.12.2026, Gesamtplan 2.4/2.6 – Vorschau, nicht veröffentlicht, Fassung nicht erhöht)
+## Personen und Akten ändern (01.12.2026, Gesamtplan 2.4/2.5/2.6 – Fassung 0.9.20 – Code 110, Ausgabe auf Klaus' Wort 01.12.)
 
 - Unter „Akten“ Stift am Pfad (`fAkteStift`): Person = Name, Rolle, „Dieselbe Person wie … · Zusammenlegen“ (`akten.zusammenlegen`: Verknüpfungen
   umhängen, doppelte weg, archivieren), „entfernen“ (archiviert, Verknüpfungen gelöst, ihre Akten werden gemeinsam); Akte = Name, „Wem gehört
@@ -54,7 +54,7 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
   `pro-verbinden`/`pro-entsperren`/Holen · Kopie · Backup). Knopf `export` mit Schild, Text „Tresor & Sicherung“; Schild am Kasten „Der Tresor“.
   Probe 581 grün, `test-native` 51. Am Gerät ungeprüft (Pro-Tresor nur gestellt).
 
-- **Klon `privat-brain-pro` @ `433a709`** (Private Brain Pro PR #180, nach 1.0.62): „Alle Postfächer“ statt „Alle Konten“, gelöschte Mails verlassen das
+- **Klon `privat-brain-pro` @ `40ec8b0`** (Private Brain Pro 1.0.63, PR #180): „Alle Postfächer“ statt „Alle Konten“, gelöschte Mails verlassen das
   Verzeichnis, „KI beim Schreiben“ mit der Maske der Familienakte. `test-native` 57 grün (mit Brain-Web: Node 24, `NODE_USE_ENV_PROXY=1`, `PB_FILM_SOURCE`).
 
 ## Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.9.19 – Code 109, **veröffentlicht 01.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.19.md`, nicht erneut auslösen; nächste 0.9.20 – Code 110)
