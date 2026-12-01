@@ -1,0 +1,398 @@
+<title>Co-Pilot der Privaten Akte</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Aufbau: oben schmale Schaltleiste, darunter das Gerät als maßstäbliche Bühne (Handy oder Tablet), darunter die Festlegungen als Liste. */
+:root{
+  --grund:#eef3f8; --flaeche:#ffffff; --tinte:#14273a; --leise:#566779; --linie:rgba(11,49,84,.16);
+  --akzent:#0b6f7a; --akzent-tinte:#ffffff; --marke:#0b3154; --gelb:#fff0a3; --gelb-tinte:#4a3a00;
+  --schrift:"Segoe UI Variable","Segoe UI",system-ui,Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --grund:#0e1a26; --flaeche:#16263a; --tinte:#e6eef6; --leise:#9db0c3; --linie:rgba(190,215,240,.2);
+  --akzent:#4fc3c9; --akzent-tinte:#062a2e; --marke:#cfe4f7; --gelb:#5a4a00; --gelb-tinte:#fff3b8; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --grund:#0e1a26; --flaeche:#16263a; --tinte:#e6eef6; --leise:#9db0c3; --linie:rgba(190,215,240,.2);
+  --akzent:#4fc3c9; --akzent-tinte:#062a2e; --marke:#cfe4f7; --gelb:#5a4a00; --gelb-tinte:#fff3b8; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--grund);color:var(--tinte);font-family:var(--schrift);font-size:15px;line-height:1.45;
+  padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.seite{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:clamp(20px,3vw,26px);font-weight:600;margin:0;color:var(--marke);text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:15px;margin:0 0 8px;color:var(--marke)}
+.unter{color:var(--leise);margin:2px 0 0;font-size:13.5px}
+.schalter{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--flaeche);border:1px solid var(--linie);border-radius:14px;padding:10px 12px}
+.gruppe{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.gruppe>span{font-size:12px;color:var(--leise);text-transform:uppercase;letter-spacing:.06em}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--linie);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:13.5px;border:0;background:transparent;color:var(--tinte);padding:6px 10px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--akzent);color:var(--akzent-tinte);font-weight:600}
+.seg button:focus-visible,.wahl:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+.wahl{font:inherit;font-size:13.5px;border:1px solid var(--linie);border-radius:10px;background:var(--flaeche);color:var(--tinte);padding:6px 8px;max-width:100%}
+.buehne{display:flex;justify-content:center;min-width:0}
+.rahmen{position:relative;border-radius:26px;background:#0b1b2b;padding:8px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.masz{position:relative;overflow:hidden;border-radius:19px}
+.punkte{background:var(--flaeche);border:1px solid var(--linie);border-radius:14px;padding:14px 16px}
+.punkte ul{margin:0;padding-left:18px;display:grid;gap:5px}
+.punkte li{max-width:68ch}
+.zwei{display:grid;gap:14px}
+@media(min-width:860px){.zwei{grid-template-columns:1fr 1fr}}
+mark{background:var(--gelb);color:var(--gelb-tinte);border-radius:4px;padding:0 3px}
+
+/* ---------- Ab hier: das Bild der App. Feste Farben der Privaten Akte (die App ist hell). ---------- */
+.schirm{--navy:#0b3154;--ink:#14273a;--muted:#5d6c7c;--line:rgba(11,49,84,.12);--akz:#0b6f7a;--fl:#e2f1f1;--k1:#a8dde0;--k2:#c8ebec;--k3:#e0f3f0;
+  --glas:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.78));--schatten:0 1px 0 rgba(255,255,255,.9) inset,0 8px 24px rgba(11,49,84,.1),0 2px 6px rgba(11,49,84,.06);
+  position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;color:var(--ink);font-size:15px;line-height:1.4;
+  background:radial-gradient(60% 46% at 8% -6%,#a8dde0b3,transparent 62%),radial-gradient(52% 44% at 100% 4%,rgba(240,138,75,.16),transparent 60%),#f3f6fb}
+.schirm :where(button){font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.schirm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.akopf{display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,var(--k1),var(--k2) 55%,var(--k3));border-bottom:1px solid var(--line);color:var(--navy)}
+.alogo{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#bfe3e6 60%,#6fb7bd);box-shadow:0 2px 8px rgba(11,49,84,.18);flex:none}
+.akopf strong{font-size:15.5px;font-weight:600;white-space:nowrap}
+.afass{font-size:11px;color:var(--muted);border:1px solid rgba(11,49,84,.18);border-radius:99px;padding:1px 7px;background:rgba(255,255,255,.7)}
+.awerk{margin-left:auto;display:flex;gap:7px}
+.aw{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,var(--a),var(--b));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 8px rgba(11,49,84,.2)}
+.aw svg{width:18px;height:18px}
+.ainhalt{padding:12px;display:grid;gap:10px}
+.akarte{background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:16px;padding:11px 12px}
+.akarte h3{margin:0 0 6px;font-size:13.5px;color:var(--navy)}
+.azeile{display:flex;gap:9px;align-items:center;padding:7px 0;border-top:1px solid var(--line);min-width:0}
+.azeile:first-of-type{border-top:0}
+.azeile b{font-weight:600;font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.azeile small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.azeile>div{min-width:0;flex:1}
+.aart{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:9px;font-weight:700;background:#fdeeee;color:#a43030;flex:none}
+.aart.b{background:#e6f0fc;color:#185abd}.aart.g{background:#e8f6f3;color:#087f7a}
+.asuche{display:flex;align-items:center;gap:8px;background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:16px;padding:9px 12px;color:var(--muted)}
+.araster{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.akachel{background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:14px;padding:9px 10px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center}
+.akachel i{width:22px;height:22px;border-radius:7px;background:linear-gradient(150deg,var(--a),var(--b));flex:none}
+.anav{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:rgba(255,255,255,.9);border-top:1px solid var(--line);padding:7px 4px;font-size:11px;color:var(--muted)}
+.tablet .anav{top:51px;right:auto;width:168px;flex-direction:column;justify-content:flex-start;gap:4px;padding:14px 10px;font-size:13.5px;border-top:0;border-right:1px solid var(--line);background:rgba(255,255,255,.55)}
+.tablet .anav span{padding:9px 10px;border-radius:10px}
+.anav span.an{color:var(--akz);font-weight:600}
+.tablet .anav span.an{background:var(--fl)}
+.tablet .ainhalt.start{margin-left:168px;padding:18px 22px;grid-template-columns:1fr 1fr;align-items:start}
+.tablet .ainhalt.start .asuche{grid-column:1/-1}
+/* Tool im Rahmen */
+.tool{position:absolute;inset:0;display:flex;flex-direction:column;background:#f8fafd}
+.tleiste{display:flex;align-items:center;gap:10px;padding:8px 12px;color:#fff;background:linear-gradient(90deg,var(--a),var(--b));font-weight:600;font-size:14px}
+.tleiste .zur{background:rgba(255,255,255,.2);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;color:#fff}
+.tinhalt{padding:12px;display:grid;gap:10px;overflow:hidden}
+.tablet .tinhalt{padding:18px 22px;grid-template-columns:1fr 1fr;align-items:start}
+.tablet .tinhalt>.breit{grid-column:1/-1}
+.dunkel{position:absolute;inset:0;background:#111;display:grid;place-items:center}
+.blatt{width:min(78%,420px);aspect-ratio:210/297;background:#fff;border-radius:3px;padding:7% 8%;display:flex;flex-direction:column;gap:9px;font-size:11px;color:#333}
+.blatt b{font-size:14px;color:#111}
+.blatt u{display:block;height:6px;border-radius:3px;background:#dfe5ea;text-decoration:none}
+.vbzu{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;color:#111}
+.kalraster{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px;text-align:center}
+.kalraster span{padding:6px 0;border-radius:8px;background:#fff;border:1px solid var(--line)}
+.kalraster span.h{background:#6a45a8;color:#fff;font-weight:700}
+.kalraster span.p{box-shadow:inset 0 -3px 0 #b8324a}
+.geldz{font-size:26px;font-weight:700;color:#087f7a}
+/* ✦-Knopf und Fenster: immer über allem */
+.stern{position:absolute;z-index:1040;right:14px;bottom:70px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:24px;
+  background:radial-gradient(circle at 32% 28%,#2f8f9a,#0b3154 72%);box-shadow:0 8px 22px rgba(11,49,84,.4),inset 0 1px 0 rgba(255,255,255,.35)}
+.tablet .stern{bottom:18px;right:18px}
+.cp{position:absolute;z-index:1050;display:flex;flex-direction:column;background:#f8fafd;border:1px solid rgba(11,49,84,.22);border-radius:18px;box-shadow:0 18px 48px rgba(11,49,84,.34),0 2px 8px rgba(11,49,84,.2);overflow:hidden;
+  left:8px;right:8px;bottom:8px;height:66%}
+.cp.klein{height:auto}
+.cp.voll{inset:0;height:auto;border-radius:0;border:0}
+.tablet .cp{left:auto;right:18px;bottom:18px;width:440px;height:610px}
+.tablet .cp.klein{height:auto}
+.tablet .cp.voll{inset:0;width:auto;height:auto}
+.cpk{display:flex;align-items:center;gap:6px;padding:8px 10px;background:linear-gradient(90deg,var(--k1),var(--k2) 55%,var(--k3));border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none}
+.cpk b{font-size:14px;color:var(--navy);white-space:nowrap}
+.ort{font-size:11.5px;border-radius:99px;padding:2px 8px;background:rgba(255,255,255,.8);color:var(--navy);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cpk .r{margin-left:auto;display:flex;gap:5px;flex:none}
+.kb{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.85);border:1px solid var(--line)!important;color:var(--navy)}
+.kb svg{width:17px;height:17px}
+.kb[aria-pressed=true]{background:var(--navy);color:#fff}
+.cpw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px 0}
+.zweier{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#fff;font-size:12.5px}
+.zweier button{padding:5px 10px}
+.zweier button[aria-pressed=true]{background:var(--navy);color:#fff;font-weight:600}
+.zweier.maske button[aria-pressed=true]{background:#0b6f7a}
+.zweier.maske button.offen[aria-pressed=true]{background:#956117}
+.pille{font-size:12.5px;border:1px solid var(--line)!important;border-radius:99px;padding:5px 10px;background:#fff;color:var(--navy)}
+.pille[aria-pressed=true]{background:var(--fl);border-color:var(--akz)!important;font-weight:600}
+.modell{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:4px 8px;background:#fff;color:var(--navy);max-width:150px}
+.cpg{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.frage{align-self:flex-end;max-width:86%;background:var(--navy);color:#fff;border-radius:14px 14px 4px 14px;padding:7px 11px;font-size:14px}
+.gelesen{font-size:12px;color:var(--muted)}
+.gelesen.rot{color:#a43030}
+.antw{align-self:flex-start;max-width:94%;background:#eef4f9;border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:14px}
+.vk{background:#fff;border:1px solid var(--line);border-left:4px solid var(--akz);border-radius:12px;padding:9px 11px;display:grid;gap:6px}
+.vk.oeffnen{border-left-color:#185abd}.vk.mail{border-left-color:#6a45a8}.vk.geld{border-left-color:#956117}
+.vk h4{margin:0;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--akz)}
+.vk.oeffnen h4{color:#185abd}.vk.mail h4{color:#6a45a8}.vk.geld h4{color:#956117}
+.vk dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:13.5px}
+.vk dt{color:var(--muted)}.vk dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.vk .kn{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.k{display:inline-flex;align-items:center;gap:6px;min-height:34px;border-radius:99px;padding:5px 14px;font-size:13.5px;font-weight:600;background:linear-gradient(180deg,#0b6f7a,#09595f);color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 10px rgba(11,111,122,.3)}
+.k.hell{background:#fff;color:var(--navy)!important;border:1px solid var(--line)!important;box-shadow:none;font-weight:500}
+.erl{font-size:13px;color:#087f7a;font-weight:600}
+.alle{align-self:flex-end}
+.rechnet{align-self:flex-start;display:flex;align-items:center;gap:14px;padding:10px 4px;color:var(--navy);font-size:15px;font-weight:600}
+.dreh{width:38px;height:38px;position:relative;animation:dreh 1.1s linear infinite}
+.dreh i{position:absolute;width:10px;height:10px;border-radius:50%;background:#0b6f7a;left:14px;top:0;transform-origin:5px 19px}
+.dreh i:nth-child(2){transform:rotate(120deg);opacity:.65}.dreh i:nth-child(3){transform:rotate(240deg);opacity:.35}
+@keyframes dreh{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.dreh{animation:none}}
+.wege{display:flex;gap:6px;padding:0 10px 6px;overflow-x:auto}
+.wege button{flex:none;font-size:12.5px;border:1px solid var(--line)!important;border-radius:99px;padding:5px 11px;background:#fff;color:var(--navy);white-space:nowrap}
+.stand{margin:8px 10px 0;display:flex;align-items:center;gap:8px;background:#eef4f9;border:1px solid var(--line)!important;border-radius:12px;padding:7px 10px;font-size:13.5px;min-width:0}
+.stand span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eing{display:flex;gap:7px;align-items:flex-end;padding:8px 10px}
+.eing .feld{flex:1;min-height:42px;border:1px solid rgba(11,49,84,.28);border-radius:14px;background:#fffdf0;padding:10px 12px;color:var(--muted);font-size:14px}
+.eing .m,.eing .s{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none}
+.eing .m{background:#fff;border:1px solid var(--line)!important;color:var(--navy)}
+.eing .s{background:linear-gradient(180deg,#0b6f7a,#09595f);color:#fff}
+.cpf{display:flex;gap:12px;flex-wrap:wrap;padding:0 12px 8px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.griff{position:absolute;right:3px;bottom:3px;width:16px;height:16px;border-right:3px solid rgba(11,49,84,.35);border-bottom:3px solid rgba(11,49,84,.35);border-radius:0 0 12px 0;pointer-events:none}
+.handy .griff{display:none}
+.tafel{flex:1;min-height:0;overflow:auto;padding:10px;display:grid;gap:10px;align-content:start}
+.tafel h5{margin:0;font-size:13px;color:var(--navy)}
+.wz{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.wz code{font:inherit;background:#fff0a3;color:#4a3a00;border-radius:5px;padding:0 5px;font-weight:600;white-space:nowrap}
+.wz label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap}
+.wz input{width:17px;height:17px;accent-color:#0b6f7a}
+.sah{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.6}
+.sah code{font:inherit;background:#fff0a3;color:#4a3a00;border-radius:5px;padding:1px 5px;font-weight:600}
+.ez{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:13.5px}
+.ez small{color:var(--muted);display:block;font-size:12px}
+.ez a{color:#0b6f7a;font-size:12.5px}
+.kipp{width:38px;height:22px;border-radius:99px;background:#0b6f7a;position:relative;flex:none}
+.kipp::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.kopie textarea{width:100%;min-height:74px;border:1px solid var(--line);border-radius:12px;padding:9px;font:inherit;font-size:13.5px;background:#fffdf0;color:var(--ink);resize:none}
+</style>
+
+<div class="seite">
+  <header>
+    <h1>Co-Pilot der Privaten Akte – Vorschau</h1>
+    <p class="unter">Zum Anfassen: Gerät, Tool dahinter und Größe umschalten. Die Knöpfe im Fenster gehen. Alle Namen und Zahlen sind erfunden.</p>
+  </header>
+
+  <div class="schalter" role="group" aria-label="Vorschau einstellen">
+    <div class="gruppe"><span>Gerät</span><div class="seg" id="s-geraet"></div></div>
+    <div class="gruppe"><span>Dahinter</span><select class="wahl" id="s-hinten" aria-label="Was liegt dahinter"></select></div>
+    <div class="gruppe"><span>Größe</span><div class="seg" id="s-groesse"></div></div>
+    <div class="gruppe"><span>Zustand</span><div class="seg" id="s-zustand"></div></div>
+  </div>
+
+  <div class="buehne" id="buehne"><div class="rahmen"><div class="masz" id="masz"><div class="schirm" id="schirm"></div></div></div></div>
+
+  <div class="zwei">
+    <section class="punkte">
+      <h2>Das legt die Vorschau fest</h2>
+      <ul>
+        <li>Ein ✦-Knopf und ein Fenster für die ganze App. Beide liegen über allem: über jedem Tool, über dem Steckbrief und über dem Vollbild einer Unterlage.</li>
+        <li>Drei Größen: klein (nur Eingabe mit Mikrofon), normal, Vollbild. Am Kopf ziehen verschiebt es; Platz und Gespräch bleiben, wenn ein Tool auf- oder zugeht.</li>
+        <li>Oben steht, was gerade offen ist. Die kurzen Wege über der Eingabe wechseln mit dem Tool.</li>
+        <li>„durch die Maske / offen“ bleibt, bis man umstellt. Daneben „Profil“ und „Wer ist wer?“.</li>
+        <li>Die Maske verdeckt nur Angaben zu Personen. Bereiche, Akten, Titel, Firmen und Behörden bleiben lesbar. Verdecktes ist <mark>gelb</mark>.</li>
+        <li>Geändert wird nur nach „Bestätigen“ auf der Karte. Blaue Karten öffnen nur ein Tool und springen nach dem Tipp dorthin.</li>
+        <li>Mails: suchen, lesen, Entwurf, in die Akte übernehmen. Gesendet wird nie. Gelöscht wird nur auf ausdrückliche Anweisung und nur die genannten Mails.</li>
+        <li>„Claude rechnet“ steht groß mit laufender Zeit dort, wo die Antwort kommt. Kleine Beträge mit drei Stellen.</li>
+      </ul>
+    </section>
+    <section class="punkte">
+      <h2>Zum Ausprobieren</h2>
+      <ul>
+        <li>„Dahinter“ auf <b>Unterlage im Vollbild</b>: das Fenster liegt über dem dunklen Vollbild.</li>
+        <li>Dort die blaue Karte „In Workflow PDF öffnen“ antippen: die App springt, das Fenster bleibt.</li>
+        <li>Im Fenster „Wer ist wer?“ und das Auge („Was hat Claude gesehen?“) antippen.</li>
+        <li>„–“ im Kopf macht das Fenster klein, „✕“ schließt es; der ✦-Knopf holt es zurück.</li>
+        <li>Zahnrad: Schlüssel, Modell, Grenzen, Spracherkennung.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var Z={geraet:'handy',hinten:'start',groesse:'normal',auf:true,zustand:'antwort',tafel:null,weg:'direkt',modus:'maske',erl:{},x:0,y:0};
+  try{var g=localStorage.getItem('cp-geraet');if(g==='tablet'||g==='handy')Z.geraet=g;else if(window.innerWidth>=900)Z.geraet='tablet';}catch(e){if(window.innerWidth>=900)Z.geraet='tablet';}
+  var MASZ={handy:[390,800],tablet:[1120,740]};
+  var I={
+    mik:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    send:'<svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>',
+    min:'<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+    norm:'<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
+    voll:'<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
+    zu:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    rad:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>',
+    auge:'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    lupe:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>',
+    plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    cam:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg>',
+    kal:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+    geld:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2"/></svg>'
+  };
+  var ORT={start:'Startseite',unterlage:'Unterlage · Nebenkostenabrechnung 2025',organizer:'Datei-Organizer · Eingang',pdf:'Workflow PDF · Scan 01.12.',kalender:'Kalender · Dezember',brain:'Private Brain · offene Mail',geld:'Portemonnaie · Dezember'};
+  var TOOL={organizer:['Datei-Organizer','#0f9d94','#087f7a'],pdf:['Workflow PDF','#d0566c','#b8324a'],kalender:['Kalender','#8a66c9','#6a45a8'],brain:['Private Brain','#3f8fe0','#185abd'],geld:['Portemonnaie','#1fa39a','#087f7a']};
+  var WEGE={
+    start:['Was ist fällig?','Gibt es Post?','Unterlage suchen'],
+    unterlage:['Was steht drin?','Termin dazu','In Workflow PDF öffnen','Ans Familienbüro geben'],
+    organizer:['Was wartet im Eingang?','Mit großer KI sortieren'],
+    pdf:['Was steht in diesem PDF?','In die Akte legen','Scannen'],
+    kalender:['Was steht diese Woche an?','Erinnere mich …','Notiz'],
+    brain:['Neue Mails?','Auf diese Mail antworten','Mail in die Akte'],
+    geld:['Was habe ich diesen Monat ausgegeben?','Posten eintragen']
+  };
+  function karte(id,art,kopf,zeilen,knopf,ziel){
+    var k='<div class="vk '+(art||'')+'"><h4>'+kopf+'</h4><dl>'+zeilen.map(function(z){return '<dt>'+z[0]+'</dt><dd>'+z[1]+'</dd>';}).join('')+'</dl><div class="kn">';
+    if(Z.erl[id]==='ja') k+='<span class="erl">'+(art==='oeffnen'?'Geöffnet':'Erledigt')+'</span>'+(art==='oeffnen'?'':'<button class="k hell" data-a="zurueck" data-id="'+id+'">Rückgängig</button>');
+    else if(Z.erl[id]==='nein') k+='<span class="gelesen">Verworfen</span>';
+    else k+='<button class="k" data-a="'+(ziel?'springen':'ja')+'" data-id="'+id+'"'+(ziel?' data-ziel="'+ziel+'"':'')+'>'+(knopf||'Bestätigen')+'</button><button class="k hell" data-a="nein" data-id="'+id+'">Verwerfen</button>';
+    return k+'</div></div>';
+  }
+  var GESPR={
+    start:function(){return ['Wann läuft Annas Personalausweis ab?','Gelesen: 1 Unterlage · Bereich Ausweise &amp; Urkunden',
+      'Der Personalausweis von Anna Beispiel gilt bis 14.03.2027. Die Behörde rät, acht Wochen vorher zu beantragen.',
+      karte('a1','','Vorschlag · Frist',[['Was','Personalausweis verlängern – Anna'],['Tag','Mo., 18.01.2027'],['Erinnern','am Tag, 09:00'],['Unterlage','Personalausweis Anna Beispiel']])];},
+    unterlage:function(){return ['Was muss ich hier tun?','Gelesen: diese Unterlage (3 Seiten)',
+      'Nachzahlung 84,17 € an die Hausverwaltung Nordlicht GmbH, fällig am 15.12.2026. Die Heizkosten sind um 11 % gestiegen.',
+      karte('u1','','Vorschlag · Frist',[['Was','Nebenkosten nachzahlen · 84,17 €'],['Tag','Di., 15.12.2026'],['Erinnern','3 Tage vorher']])+
+      karte('u2','oeffnen','Öffnen · Workflow PDF',[['Unterlage','Nebenkostenabrechnung 2025'],['Hinweis','Öffnet nur. Geändert wird dort von dir.']],'In Workflow PDF öffnen','pdf')+
+      karte('u3','oeffnen','Übergeben · Familienbüro',[['Geht mit','Nebenkostenabrechnung 2025.pdf'],['Hinweis','Eigene App, wird aufgerufen.']],'Ans Familienbüro geben')];},
+    organizer:function(){return ['Was wartet im Eingang?','Gelesen: 3 Unterlagen im Eingang',
+      'Drei Unterlagen warten. Zwei kann ich einordnen, die dritte ist Werbung.',
+      karte('o1','','Vorschlag · Einordnen',[['Unterlage','Stromabschlag 2027'],['Bereich','Haus &amp; Wohnung'],['Akte','Wohnung'],['Person','Bernd Beispiel'],['Absender','Stadtwerke Förde']])+
+      karte('o2','','Vorschlag · Einordnen',[['Unterlage','Kfz-Steuerbescheid'],['Bereich','Fahrzeuge'],['Akte','Auto'],['Frist','Zahlung · Fr., 08.01.2027']])+
+      karte('o3','','Vorschlag · Aussortieren',[['Unterlage','Rabattwoche Möbelhaus'],['Hinweis','Verlässt den Eingang. Die Datei bleibt.']])+
+      (Z.erl.o1||Z.erl.o2||Z.erl.o3?'':'<button class="k alle" data-a="alle">Alle 3 bestätigen</button>')];},
+    pdf:function(){return ['Leg den Scan in die Akte, das ist der TÜV-Bericht','Gelesen: offenes PDF (2 Seiten, Text erkannt)',
+      'Der Scan ist der Bericht der Hauptuntersuchung vom 27.11.2026, ohne Mängel. Nächste Prüfung 11/2028.',
+      karte('p1','','Vorschlag · In die Akte legen',[['Titel','TÜV-Bericht 11/2026'],['Bereich','Fahrzeuge'],['Akte','Auto'],['Person','Anna Beispiel']])+
+      karte('p2','','Vorschlag · Frist',[['Was','Hauptuntersuchung Auto'],['Tag','Mo., 02.10.2028'],['Erinnern','4 Wochen vorher']])];},
+    kalender:function(){return ['Erinnere mich morgen um 9 an den Anruf bei der Hausverwaltung','Gelesen: Kalender dieser Woche',
+      'Morgen um 9 ist frei. Diese Woche stehen noch an: Mi. Elternabend 19:00, Fr. Zählerstände melden.',
+      karte('k1','','Vorschlag · Erinnerung',[['Was','Hausverwaltung anrufen'],['Tag','Mi., 02.12.2026 · 09:00'],['Erinnern','zur Uhrzeit, Glocke']])+
+      karte('k2','','Vorschlag · Notiz',[['Text','Bei der Hausverwaltung nach der Heizkosten-Aufstellung fragen']])];},
+    brain:function(){return ['Antworte, dass ich die Zählerstände bis Freitag schicke, und leg die Mail in die Akte','Gelesen: offene Mail · 1 Anhang (geprüft)',
+      'Die Hausverwaltung Nordlicht bittet bis 04.12. um die Zählerstände. Entwurf und Ablage liegen bereit.',
+      karte('m1','mail','Vorschlag · E-Mail-Entwurf',[['An','verwaltung@nordlicht.example'],['Betreff','Re: Zählerstände 2026'],['Text','Guten Tag, die Zählerstände schicke ich Ihnen bis Freitag, 04.12. Viele Grüße, Anna Beispiel']],'Im Schreibfenster öffnen')+
+      karte('m2','','Vorschlag · Mail in die Akte',[['Mail','Zählerstände 2026 (.eml, 1 Anhang)'],['Bereich','Haus &amp; Wohnung'],['Akte','Wohnung'],['Frist','Zählerstände melden · Fr., 04.12.2026']])];},
+    geld:function(){return ['Trag 12,50 € Bäcker von heute ein. Was habe ich diesen Monat ausgegeben?','Gelesen: Portemonnaie Dezember (Bargeld und Bank)',
+      'Im Dezember bisher 37,80 € raus, 0,00 € rein. Im November waren es 1.412,30 € raus.',
+      karte('g1','geld','Vorschlag · Posten',[['Richtung','Geld raus · Bargeld'],['Betrag','12,50 €'],['Tag','Di., 01.12.2026'],['Wofür','Bäcker']])];}
+  };
+  function hinten(){
+    var h=Z.hinten, t=Z.geraet==='tablet';
+    var kopf='<div class="akopf"><span class="alogo"></span><strong>Private Akte</strong><span class="afass">0.9.21 · Pro</span><span class="awerk"><span class="aw" style="--a:#0f9d94;--b:#087f7a">'+I.plus+'</span><span class="aw" style="--a:#d0566c;--b:#b8324a">'+I.cam+'</span><span class="aw" style="--a:#8a66c9;--b:#6a45a8">'+I.kal+'</span><span class="aw" style="--a:#e0b24a;--b:#956117">'+I.geld+'</span></span></div>';
+    var start=kopf+'<div class="ainhalt start"><div class="asuche">'+I.lupe+'<span>Was möchtest du finden?</span></div>'+
+      '<div class="akarte"><h3>Fällig</h3><div class="azeile"><span class="aart g">FRIST</span><div><b>Zählerstände melden</b><small>Fr., 04.12.2026</small></div></div><div class="azeile"><span class="aart">FRIST</span><div><b>Nebenkosten nachzahlen</b><small>Di., 15.12.2026 · 84,17 €</small></div></div></div>'+
+      '<div class="akarte"><h3>Bereiche</h3><div class="araster"><span class="akachel" style="--a:#3f8fe0;--b:#185abd"><i></i>Ausweise</span><span class="akachel" style="--a:#0f9d94;--b:#087f7a"><i></i>Haus</span><span class="akachel" style="--a:#e0b24a;--b:#956117"><i></i>Finanzen</span><span class="akachel" style="--a:#d0566c;--b:#b8324a"><i></i>Fahrzeuge</span></div></div>'+
+      '<div class="akarte"><h3>Deine Unterlagen · 142</h3><div class="azeile"><span class="aart">PDF</span><div><b>Nebenkostenabrechnung 2025</b><small>Haus &amp; Wohnung · von KI</small></div></div><div class="azeile"><span class="aart b">JPG</span><div><b>Personalausweis Anna Beispiel</b><small>Ausweise &amp; Urkunden</small></div></div></div>'+
+      '</div><div class="anav"><span class="an">Start</span><span>Akten</span><span>Eingang</span><span>Baum</span></div>';
+    if(h==='start') return start;
+    if(h==='unterlage') return start+'<div class="dunkel"><div class="blatt"><b>Nebenkostenabrechnung 2025</b><span>Hausverwaltung Nordlicht GmbH</span><u></u><u style="width:80%"></u><u style="width:92%"></u><u style="width:60%"></u><span>Nachzahlung 84,17 € bis 15.12.2026</span><u></u><u style="width:70%"></u></div><span class="vbzu">'+I.zu+'</span></div>';
+    var T=TOOL[h], inh='';
+    if(h==='organizer') inh='<div class="akarte breit"><h3>Bitte prüfen · 3</h3><div class="azeile"><span class="aart">PDF</span><div><b>Stromabschlag 2027</b><small>Stadtwerke Förde · Vorschlag: Haus &amp; Wohnung</small></div></div><div class="azeile"><span class="aart">PDF</span><div><b>Kfz-Steuerbescheid</b><small>Hauptzollamt · Vorschlag: Fahrzeuge</small></div></div><div class="azeile"><span class="aart b">JPG</span><div><b>Rabattwoche Möbelhaus</b><small>Angebot/Werbung</small></div></div></div>';
+    if(h==='pdf') inh='<div class="akarte breit" style="display:grid;place-items:center;background:#e9edf2"><div class="blatt" style="width:min(64%,300px)"><b>Bericht Hauptuntersuchung</b><span>Prüfstelle Kiel-Mitte · 27.11.2026</span><u></u><u style="width:85%"></u><u style="width:60%"></u><span>Ergebnis: ohne Mängel</span><u style="width:75%"></u></div></div>';
+    if(h==='kalender'){var tage='';for(var d=1;d<=28;d++)tage+='<span class="'+(d===1?'h':'')+(d===4||d===15?' p':'')+'">'+d+'</span>';inh='<div class="akarte"><h3>Kalender von Anna · Dezember 2026</h3><div class="kalraster">'+tage+'</div></div><div class="akarte"><h3>Diese Woche</h3><div class="azeile"><div><b>Elternabend</b><small>Mi., 02.12. · 19:00</small></div></div><div class="azeile"><div><b>Zählerstände melden</b><small>Fr., 04.12. · Frist</small></div></div></div>';}
+    if(h==='brain') inh='<div class="akarte breit"><h3>Zählerstände 2026</h3><div class="azeile"><div><b>Hausverwaltung Nordlicht GmbH</b><small>verwaltung@nordlicht.example · heute 08:14 · 1 Anhang</small></div></div><p style="margin:8px 0 0;font-size:13.5px">Guten Tag Frau Beispiel, bitte teilen Sie uns bis zum 04.12.2026 die Zählerstände für Strom und Wasser mit. Das Formular liegt bei.</p></div>';
+    if(h==='geld') inh='<div class="akarte"><h3>Dezember 2026 · Summe</h3><div class="geldz">− 37,80 €</div><small style="color:#5d6c7c">Bargeld 25,30 € · Bank 12,50 €</small></div><div class="akarte"><h3>Posten</h3><div class="azeile"><div><b>Wochenmarkt</b><small>Mo., 30.11. · Bargeld</small></div><span style="color:#a43030;font-weight:600">− 25,30 €</span></div><div class="azeile"><div><b>Apotheke</b><small>Di., 01.12. · Bank</small></div><span style="color:#a43030;font-weight:600">− 12,50 €</span></div></div>';
+    return start+'<div class="tool"><div class="tleiste" style="--a:'+T[1]+';--b:'+T[2]+'"><span class="zur">‹ Akte</span>'+T[0]+'</div><div class="tinhalt">'+inh+'</div></div>';
+  }
+  function fenster(){
+    if(!Z.auf) return '<button class="stern" data-a="auf" aria-label="Mit KI arbeiten">✦</button>';
+    var kl=Z.groesse==='klein', g=GESPR[Z.hinten]();
+    var h='<div class="cp '+Z.groesse+'" id="cp" style="transform:translate('+Z.x+'px,'+Z.y+'px)">';
+    h+='<div class="cpk" id="griff"><b>✦ Mit KI arbeiten</b><span class="ort">'+ORT[Z.hinten]+'</span><span class="r">'+
+      '<button class="kb" data-a="g-klein" aria-label="Klein" aria-pressed="'+kl+'">'+I.min+'</button>'+
+      '<button class="kb" data-a="g-normal" aria-label="Normal" aria-pressed="'+(Z.groesse==='normal')+'">'+I.norm+'</button>'+
+      '<button class="kb" data-a="g-voll" aria-label="Vollbild" aria-pressed="'+(Z.groesse==='voll')+'">'+I.voll+'</button>'+
+      '<button class="kb" data-a="zu" aria-label="Schließen">'+I.zu+'</button></span></div>';
+    if(kl){
+      h+='<button class="stand" data-a="g-normal"><span>'+(Z.zustand==='rechnet'?'Claude liest … 6 s':g[2])+'</span>›</button>';
+    }else{
+      h+='<div class="cpw"><div class="zweier"><button data-a="w-kopie" aria-pressed="'+(Z.weg==='kopie')+'">Kopieren und einfügen</button><button data-a="w-direkt" aria-pressed="'+(Z.weg==='direkt')+'">✦ Direkt mit Claude</button></div>'+
+        '<button class="kb" data-a="t-einst" aria-label="Einstellungen" aria-pressed="'+(Z.tafel==='einst')+'">'+I.rad+'</button></div>';
+      h+='<div class="cpw"><div class="zweier maske"><button data-a="m-maske" aria-pressed="'+(Z.modus==='maske')+'">durch die Maske</button><button class="offen" data-a="m-offen" aria-pressed="'+(Z.modus==='offen')+'">offen</button></div>'+
+        '<button class="pille" data-a="t-profil" aria-pressed="'+(Z.tafel==='profil')+'">Profil</button><button class="pille" data-a="t-wer" aria-pressed="'+(Z.tafel==='wer')+'">Wer ist wer?</button>'+
+        '<button class="kb" data-a="t-gesehen" aria-label="Was hat Claude gesehen?" aria-pressed="'+(Z.tafel==='gesehen')+'">'+I.auge+'</button>'+
+        (Z.weg==='direkt'?'<select class="modell" aria-label="Modell"><option>Opus 5.5 · gründlich</option><option>Sonnet 5.5 · ausgewogen</option><option>Haiku 5.5 · günstig</option></select>':'')+'</div>';
+      if(Z.tafel==='wer'||Z.tafel==='profil'){
+        var pr=Z.tafel==='profil';
+        h+='<div class="tafel"><h5>'+(pr?'Profil · feste Angaben':'Wer ist wer? · dieses Gespräch')+'</h5>'+
+          (pr?[['ICH-1','Anna Beispiel',1],['FAMILIE-1','Bernd Beispiel',0],['FAMILIE-2','Clara Beispiel',0],['ADRESSE-1','Musterweg 4, 24103 Kiel',0],['KONTO-1','DE00 … 4711 (eigenes)',1]]
+             :[['NAME-1','Anna Beispiel',1],['NAME-2','Bernd Beispiel',0],['ADRESSE-1','Musterweg 4, 24103 Kiel',0],['KONTO-2','DE00 … 0815 (Hausverwaltung)',0],['TELEFON-1','0431 000 000',0]])
+          .map(function(z){return '<div class="wz"><code>⟦'+z[0]+'⟧</code><span>'+z[1]+'</span><label><input type="checkbox"'+(z[2]?' checked':'')+'>darf Claude sehen</label></div>';}).join('')+
+          '<span class="gelesen">Bleibt auf dem Gerät.</span></div>';
+      }else if(Z.tafel==='gesehen'){
+        h+='<div class="tafel"><h5>Was hat Claude gesehen?</h5><div class="sah">'+(Z.modus==='offen'
+          ?'Nebenkostenabrechnung 2025 · Bereich Haus &amp; Wohnung · Hausverwaltung Nordlicht GmbH · an Anna Beispiel, Musterweg 4, 24103 Kiel · Nachzahlung 84,17 € bis 15.12.2026 auf DE00 … 0815'
+          :'Nebenkostenabrechnung 2025 · Bereich Haus &amp; Wohnung · Hausverwaltung Nordlicht GmbH · an <code>⟦NAME-1⟧</code>, <code>⟦ADRESSE-1⟧</code> · Nachzahlung 84,17 € bis 15.12.2026 auf <code>⟦KONTO-2⟧</code>')+
+          '</div><div class="ez"><span>Dieser Auftrag<small>1 Unterlage gelesen · 2 Vorschläge</small></span><span>0,004 €</span></div></div>';
+      }else if(Z.tafel==='einst'){
+        h+='<div class="tafel"><h5>Mit KI arbeiten · Einstellungen</h5>'+
+          '<div class="ez"><span>Schlüssel<small>eingetragen · bleibt auf diesem Gerät</small><a>Schlüssel bei Anthropic holen</a></span><button class="k hell">Ändern</button></div>'+
+          '<div class="ez"><span>Grenze je Auftrag</span><span>0,50 €</span></div><div class="ez"><span>Grenze je Tag</span><span>5,00 €</span></div>'+
+          '<div class="ez"><span>✦-Knopf zeigen</span><span class="kipp"></span></div>'+
+          '<div class="ez"><span>Spracherkennung<small>Auf dem Gerät (Whisper · Klein)</small></span><button class="k hell">Wählen</button></div></div>';
+      }else if(Z.weg==='kopie'){
+        h+='<div class="tafel kopie"><textarea aria-label="Auftrag" readonly>Schreib eine höfliche Antwort an die Hausverwaltung: Zählerstände kommen bis Freitag.</textarea><div class="kn" style="display:flex;gap:7px;flex-wrap:wrap"><button class="k">Claude</button><button class="k hell">ChatGPT</button><button class="k hell">Gemini</button><button class="k hell">Auftrag kopieren</button></div><span class="gelesen">Auf diesem Weg geht nichts ins Netz.</span></div>';
+      }else{
+        h+='<div class="cpg"><div class="frage">'+g[0]+'</div>';
+        if(Z.zustand==='rechnet') h+='<div class="rechnet"><span class="dreh"><i></i><i></i><i></i></span>Claude liest … 6 s</div>';
+        else h+='<div class="gelesen">'+g[1]+'</div><div class="antw">'+g[2]+'</div>'+g[3];
+        h+='</div>';
+      }
+      if(!Z.tafel&&Z.weg==='direkt') h+='<div class="wege">'+WEGE[Z.hinten].map(function(w){return '<button>'+w+'</button>';}).join('')+'</div>';
+    }
+    h+='<div class="eing"><div class="feld">Frag oder sag, was zu tun ist …</div><button class="m" aria-label="Sprechen">'+I.mik+'</button><button class="s" aria-label="Senden">'+I.send+'</button></div>';
+    if(!kl) h+='<div class="cpf"><span>Dieser Auftrag: 0,004 €</span><span>heute: 0,031 €</span><span>Grenze: 0,50 €</span></div><span class="griff"></span>';
+    return h+'</div>';
+  }
+  var schirm=document.getElementById('schirm'), masz=document.getElementById('masz'), buehne=document.getElementById('buehne'), faktor=1;
+  function seg(id,werte,schluessel){
+    var el=document.getElementById(id);
+    el.innerHTML=werte.map(function(w){return '<button type="button" data-w="'+w[0]+'" aria-pressed="'+(Z[schluessel]===w[0])+'">'+w[1]+'</button>';}).join('');
+    el.onclick=function(e){var b=e.target.closest('button');if(!b)return;Z[schluessel]=b.dataset.w;if(schluessel==='geraet'){Z.x=0;Z.y=0;try{localStorage.setItem('cp-geraet',Z.geraet);}catch(x){}}if(schluessel==='groesse'){Z.auf=true;Z.x=0;Z.y=0;}zeichne();};
+  }
+  var sel=document.getElementById('s-hinten');
+  sel.innerHTML=[['start','Startseite'],['unterlage','Unterlage im Vollbild'],['organizer','Datei-Organizer'],['pdf','Workflow PDF'],['kalender','Kalender'],['brain','Private Brain (Mail)'],['geld','Portemonnaie']].map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>';}).join('');
+  sel.onchange=function(){Z.hinten=sel.value;Z.tafel=null;zeichne();};
+  function passen(){
+    var m=MASZ[Z.geraet], platz=buehne.clientWidth-16;
+    faktor=Math.min(1,platz/m[0]);
+    schirm.style.width=m[0]+'px';schirm.style.height=m[1]+'px';schirm.style.transform='scale('+faktor+')';
+    masz.style.width=Math.round(m[0]*faktor)+'px';masz.style.height=Math.round(m[1]*faktor)+'px';
+  }
+  function zeichne(){
+    seg('s-geraet',[['handy','Handy'],['tablet','Tablet']],'geraet');
+    seg('s-groesse',[['klein','klein'],['normal','normal'],['voll','Vollbild']],'groesse');
+    seg('s-zustand',[['antwort','Antwort da'],['rechnet','Claude rechnet']],'zustand');
+    sel.value=Z.hinten;
+    schirm.className='schirm '+Z.geraet;
+    schirm.innerHTML=hinten()+fenster();
+    passen();
+    var griff=document.getElementById('griff');
+    if(griff&&Z.groesse!=='voll') griff.onpointerdown=function(e){
+      if(e.target.closest('button'))return;
+      var sx=e.clientX,sy=e.clientY,ax=Z.x,ay=Z.y,cp=document.getElementById('cp');griff.setPointerCapture(e.pointerId);
+      griff.onpointermove=function(m){Z.x=ax+(m.clientX-sx)/faktor;Z.y=Math.min(0,ay+(m.clientY-sy)/faktor);cp.style.transform='translate('+Z.x+'px,'+Z.y+'px)';};
+      griff.onpointerup=function(){griff.onpointermove=null;};
+    };
+  }
+  schirm.addEventListener('click',function(e){
+    var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,id=b.dataset.id;
+    if(a==='auf'){Z.auf=true;}
+    else if(a==='zu'){Z.auf=false;}
+    else if(a.indexOf('g-')===0){Z.groesse=a.slice(2);if(Z.groesse!=='klein')Z.y=Math.min(0,Z.y);if(Z.groesse==='voll'){Z.x=0;Z.y=0;}}
+    else if(a.indexOf('w-')===0){Z.weg=a.slice(2);Z.tafel=null;}
+    else if(a.indexOf('m-')===0){Z.modus=a.slice(2);}
+    else if(a.indexOf('t-')===0){var t=a.slice(2);Z.tafel=Z.tafel===t?null:t;}
+    else if(a==='ja'){Z.erl[id]='ja';}
+    else if(a==='nein'){Z.erl[id]='nein';}
+    else if(a==='zurueck'){delete Z.erl[id];}
+    else if(a==='alle'){Z.erl.o1=Z.erl.o2=Z.erl.o3='ja';}
+    else if(a==='springen'){Z.erl[id]='ja';Z.hinten=b.dataset.ziel;}
+    zeichne();
+  });
+  if(window.ResizeObserver) new ResizeObserver(passen).observe(buehne); else window.addEventListener('resize',passen);
+  zeichne();
+})();
+</script>

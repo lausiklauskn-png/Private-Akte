@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.20', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.21', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -40,6 +40,7 @@ const P = {
  mehr:'<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>',
  maske:'<path d="M3 6c3 0 5-1 9-1s6 1 9 1c0 7-3 12-9 12S3 13 3 6Z"/><path d="M7 10h3m4 0h3"/>',
  mikro:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ ki:'<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
  hinaus:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
 };
@@ -177,7 +178,7 @@ const WERK = [
  ['kalender','kalender','Kalender','kal','Termine und Fristen']
 ];
 const WERKFARBE = {geld:['#f0b93a','#b77a0c'],pdf:['#e2596b','#9b1f38'],sort:['#2bb673','#107c41'],akte:['#1aa59d','#0b5a66'],kal:['#9a7bd6','#5b3aa6']};
-const MEHR = [['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','','Farbpalette'],['sprache','mikro','Spracherkennung'],['hilfe','','Hilfe']];
+const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','','Farbpalette'],['sprache','mikro','Spracherkennung'],['hilfe','','Hilfe']];
 /* Die Glocke (Klaus 18.11.): nur das Symbol, ohne Text und ohne sichtbare Fläche – die erscheint erst beim Darauf-Gehen (wie die
    Leiste unten am Galaxy Tab). Drei Farben: rot = etwas ist fällig (heute oder überfällig), nachsehen; grün = Einträge sind
    gespeichert; grau = keine. An der roten Glocke steht die Zahl der fälligen. Ein Tipp klappt das Glockenfeld auf (wie das
@@ -198,7 +199,8 @@ function glockenFeld(){
   menue(`${alle.length ? alle.map(zeile).join('') : '<p class="leer" style="padding:10px">Keine Erinnerung gespeichert.</p>'}<hr><button data-a="kalender">${ic('kalender')} Kalender öffnen</button><button data-a="notiz">${ic('notiz')} Neue Notiz</button>`, 'glockenfeld');
 }
 function kopfZeigen(){
-  $('fassung').textContent = `${FASSUNG} · ${window.PA_PRO ? 'Pro' : 'Basic'}`;
+  /* Klaus 01.12.2026: „Private Akte Pro“ ist der Name; darunter steht nur die Versionsnummer (am Handy war beides nicht zu sehen). */
+  $('fassung').textContent = FASSUNG; { const v = $('variante'); if (v) v.textContent = window.PA_PRO ? 'Pro' : 'Basic'; }
   /* ⟳ nur in der Web-App (Klaus 20.11.: „Aktualisierungsbutton, da ich nicht immer Hard Reload machen kann“); in der App prüft die Fassung/das Fähnchen. */
   { const k = $('pwa-neu'); if (k) k.hidden = !!window.PA_PRO; }
   $('werkleiste').innerHTML = WERK.map(([a,i,t,f,u]) => `<button class="werk" data-a="${a}" aria-label="${t}" data-tipp="${t}" data-tipp2="${u}" style="--a:${WERKFARBE[f][0]};--b:${WERKFARBE[f][1]}">${ic(i)}</button>`).join('');
@@ -881,8 +883,9 @@ function echtStift(d){
    Browser es erlaubt – ganz belegt; sonst füllt die Fläche das Fenster. */
 async function vollbildAuf(id){
   const d = (echt.liste || []).find(x => x.id === id); if (!d) return; vollbildZu();
-  document.body.insertAdjacentHTML('beforeend', `<div id="vollbild" class="vollbild" role="dialog" aria-label="${esc(echtTitel(d))}"><button class="rund vbzu" data-a="vollbild-zu" aria-label="Schließen" data-tipp="Schließen">${ic('zu')}</button><div class="vbinhalt"><p class="leer">Wird geladen …</p></div></div>`);
-  const v = $('vollbild'), o = v.querySelector('.vbinhalt'); try { v.requestFullscreen?.().catch(() => {}); } catch { /* nur Fläche */ }
+  document.body.insertAdjacentHTML('beforeend', `<div id="vollbild" class="vollbild" data-id="${esc(d.id)}" role="dialog" aria-label="${esc(echtTitel(d))}"><button class="rund vbzu" data-a="vollbild-zu" aria-label="Schließen" data-tipp="Schließen">${ic('zu')}</button><div class="vbinhalt"><p class="leer">Wird geladen …</p></div></div>`);
+  const v = $('vollbild'), o = v.querySelector('.vbinhalt'); /* Ganzer Bildschirm für die SEITE, nicht für das Vollbild-Element: ein Element im Vollbildmodus legt der Browser über alles – auch über den Co-Piloten (0.9.21, von der Probe gefunden). So bleiben ✦-Fenster und ✦-Knopf darüber. */
+  try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch { /* nur Fläche */ }
   try {
     if (/\.pdf$/i.test(d.originalName)) { const pdf = await T().pdf(id); if (!pdf || !$('vollbild')) return; o.innerHTML = ''; o.classList.add('seiten');
       const breit = Math.min(o.clientWidth - 16, 1400), punkt = Math.min(2, devicePixelRatio || 1);
@@ -1848,6 +1851,9 @@ function seitenleisteZeigen(){
     + (s.ansicht !== 'start' || s.frage || s.bereich ? k('geh', ic('start'), 'Startseite', 'data-zu="start"') : '')
     + [['akten', 'Akten'], ['eingang', 'Eingang'], ['baum', 'Baum']].filter(([id]) => s.ansicht !== id).map(([id, t]) => k('geh', ic(id), t + (id === 'eingang' && einordnenZahl() ? ` <span class="zahl">${einordnenZahl()}</span>` : ''), `data-zu="${id}"`)).join('') + '<hr>'
     + MEHR.filter(([a]) => a !== 'sprache').map(([a, i, t]) => k(a, a === 'farbe' ? '<span class="fleck farbknopf"></span>' : i ? ic(i) : '<b class="lfrage">?</b>', t, 'data-ort="akte"')).join('') + '</div>';
+  /* Aufgeklappt bleibt die Leiste ganz im Bild (0.9.21: mit „Mit KI arbeiten“ ist sie eine Zeile höher – weit oben oder unten
+     verankert lag sonst ihr Schließen-Knopf außerhalb). */
+  if (leistePos.seite !== 'u') { const r = o.getBoundingClientRect(), d = r.top < 6 ? 6 - r.top : r.bottom > innerHeight - 6 ? innerHeight - 6 - r.bottom : 0; if (d) o.style.top = `calc(${o.style.top} + ${Math.round(d)}px)`; }
 }
 A['nav-klapp'] = () => { const zu = !navZu(); try { localStorage.setItem('pa_nav_zu', zu ? '1' : '0'); } catch { /* gilt bis zum Neuladen */ } navZeigen(); };
 A['leiste-auf'] = () => { if (Date.now() - leiste.gezogen < 500) return; /* das war ein Ziehen, kein Tipp */ leiste.auf = true; seitenleisteZeigen(); };

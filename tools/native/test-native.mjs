@@ -118,6 +118,25 @@ console.log('Start aus dem Paket (Wurzel wie https://localhost/, Capacitor geste
       await page.waitForTimeout(2500);
       soll('Startseite steht, Pro-Zeichen im Kopf', await page.evaluate(() => !!document.querySelector('img.logo[src*="logo-pro-rund"]') && document.body.innerText.length > 50));
       soll('keine Fehler in der Seite', fehler.length === 0, fehler.slice(0, 2).join(' | '));
+      // Co-Pilot „Mit KI arbeiten“ (0.9.21): im Paket da; der Schlüssel bleibt nach einem Neustart (verschlüsselt, nie lesbar im
+      // Speicher – Befund Gerätetest Familienakte 01.12.: nach dem Update war er weg); Fenster über dem Vollbild; der eigene
+      // ✦-Knopf von Private Brain ist im Rahmen aus (ein Co-Pilot, nicht zwei).
+      { const SK = `sk-ant-api03-${'Probe_'.repeat(14)}`; // erfunden, hat nur die Form
+        const auf = async () => { await page.evaluate(() => window.PACopilot && window.PACopilot.auf()); try { await page.waitForFunction(() => !!window.PrivateAkteKI, null, { timeout: 15000 }); } catch { /* unten gemeldet */ } };
+        await auf(); // der Kern (ki.js) wird erst beim Öffnen geladen
+        const da = await page.evaluate(() => !!window.PrivateAkteKI && !!window.PACopilot && !!document.getElementById('cp-stern'));
+        soll('Co-Pilot im Paket: Kern, Fenster und ✦-Knopf sind da', da);
+        const gesp = da ? await page.evaluate(async (sk) => { const r = await window.PrivateAkteKI.schluessel.speichern(sk); const st = await window.PrivateAkteKI.schluessel.stand(); return { r, st }; }, SK) : null;
+        await page.reload(); await page.waitForTimeout(2500); await auf();
+        const nach = da ? await page.evaluate(async (sk) => { const st = await window.PrivateAkteKI.schluessel.stand();
+          const z = (e) => Number(getComputedStyle(e).zIndex) || 0; const cp = document.getElementById('cp'), vb = document.getElementById('vollbild');
+          return { da: st.da, dauerhaft: st.dauerhaft, lesbar: JSON.stringify({ ...localStorage }).includes(sk.slice(0, 24)), ablage: !!localStorage.getItem('pa_ki_schluessel_v1'),
+            pbAus: localStorage.getItem('pb_claude_knopf_aus'), vorn: !!cp && z(cp) > (vb ? z(vb) : 9000) && cp.parentElement === document.body }; }, SK) : {};
+        soll('Co-Pilot in der App: der Schlüssel bleibt nach dem Neustart', !!gesp && gesp.st.da && nach.da === true && nach.dauerhaft === true, JSON.stringify([gesp, nach]));
+        soll('Co-Pilot in der App: der Schlüssel liegt verschlüsselt, nie lesbar im Speicher', nach.ablage === true && nach.lesbar === false);
+        soll('Co-Pilot: Fenster hängt am Körper der Seite und liegt über dem Vollbild', nach.vorn === true);
+        soll('Co-Pilot: eigener ✦-Knopf von Private Brain ist in der Akte aus', nach.pbAus === '1');
+      }
       // Diktat (Fold 7, 24.11.): die WebView hat keine eigene Spracherkennung – in der App hört Androids Sprachfenster (ProSpeech) zu.
       { const sp = await ctx.newPage(); const spFehler = []; sp.on('pageerror', (e) => spFehler.push(String(e)));
         await sp.addInitScript(() => { window.__gehoert = []; delete window.webkitSpeechRecognition; delete window.SpeechRecognition;

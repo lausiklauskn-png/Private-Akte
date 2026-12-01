@@ -17,6 +17,11 @@ const ergebnis = await build({
 });
 const neu = ergebnis.outputFiles[0].text;
 const ziel = `${wurzel}tresor.js`;
+// Co-Pilot „Mit KI arbeiten“ (0.9.21): der eigene KI-Kern (src/kikern/) samt Tor und Maske aus dem Klon der Familienakte und dem SDK
+// von Anthropic in einer Datei. Die Hülle lädt sie erst beim ersten Öffnen des Fensters.
+const kiJs = (await build({ entryPoints: [`${wurzel}src/ki.ts`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false,
+  banner: { js: `/* Private Akte – ki.js: gebaut aus src/ki.ts, src/kikern/ und klone/familienakte @ ${pin.commit.slice(0, 7)}. Nicht von Hand ändern: npm run bau */` } })).outputFiles[0].text;
+const kiZiel = `${wurzel}ki.js`;
 // Kalender und Notizen: die unveränderten React-Ansichten der Familienakte (src/kalender-seite.tsx ist nur das Gestell) und ihre
 // Stildatei, für die Seite rahmen/kalender/index.html.
 const kalBanner = `/* Private Akte – Kalender und Notizen: gebaut aus src/kalender-seite.tsx und klone/familienakte @ ${pin.commit.slice(0, 7)}. Nicht von Hand ändern: npm run bau */`;
@@ -38,6 +43,8 @@ if (process.argv.includes("--pruefen")) {
   const alt = await readFile(ziel, "utf8").catch(() => "");
   if (alt !== neu) { console.error("🔴 tresor.js passt nicht zu src/tresor.ts und dem Klon. Bitte `npm run bau` und einchecken."); process.exit(1); }
   console.log("🟢 tresor.js ist der frische Bau.");
+  if (await readFile(kiZiel, "utf8").catch(() => "") !== kiJs) { console.error("🔴 ki.js passt nicht zu src/ki.ts, src/kikern/ und dem Klon. Bitte `npm run bau` und einchecken."); process.exit(1); }
+  console.log("🟢 ki.js ist der frische Bau.");
   for (const [datei, inhalt] of kalZiele) if (await readFile(datei, "utf8").catch(() => "") !== inhalt) { console.error(`🔴 ${datei.slice(wurzel.length)} passt nicht zu src/kalender-seite.tsx und dem Klon. Bitte \`npm run bau\` und einchecken.`); process.exit(1); }
   console.log("🟢 rahmen/kalender ist der frische Bau.");
-} else { await mkdir(`${wurzel}native`, { recursive: true }); await writeFile(workerZiel, workerQuelle); await writeFile(ziel, neu); await mkdir(`${wurzel}rahmen/kalender`, { recursive: true }); for (const [datei, inhalt] of kalZiele) await writeFile(datei, inhalt); console.log(`tresor.js geschrieben (${Math.round(neu.length / 1024)} KB)`); }
+} else { await mkdir(`${wurzel}native`, { recursive: true }); await writeFile(workerZiel, workerQuelle); await writeFile(ziel, neu); await writeFile(kiZiel, kiJs); await mkdir(`${wurzel}rahmen/kalender`, { recursive: true }); for (const [datei, inhalt] of kalZiele) await writeFile(datei, inhalt); console.log(`tresor.js geschrieben (${Math.round(neu.length / 1024)} KB)`); console.log(`ki.js geschrieben (${Math.round(kiJs.length / 1024)} KB)`); }

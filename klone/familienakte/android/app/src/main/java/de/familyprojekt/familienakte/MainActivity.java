@@ -20,11 +20,26 @@ import java.util.Arrays;
  * Hülle um den unveränderten Vite-Build (dist/). Eigene Seiten nur von https://localhost; jede andere
  * Adresse geht an den Browser bzw. die zuständige App, nie in dieses Fenster. Vorbild: BookLedgerPro
  * MainActivity (f6633c8) und Private Brain Pro (b0a28dd).
+ *
+ * E-Mail (Klaus 30.11.2026: „nur die E-Mail-Technik von Private Brain Pro, unsichtbar“): die Hülle erbt von der unveränderten
+ * MainActivity aus Private Brain Pro (tools/pbmail-nachziehen.mjs), weil dessen ProMailPlugin die Gmail-Anmeldung über genau diese
+ * Klasse holt. Von dessen Plugins lässt die Akte nur die Mail-Teile zu (registerPlugin unten); die übrigen (Katalog, Speicherort,
+ * Modelle, Teilen-Empfang …) und die gleichnamigen ProNetwork/ProDevice/ProSpeech bleiben die der Akte. Danach setzt die Akte wie
+ * bisher ihren eigenen WebViewClient, Zurück und den Worker-Weg.
  */
-public class MainActivity extends BridgeActivity {
+public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity {
+    private static final java.util.Set<String> PB_ERLAUBT = new java.util.HashSet<>(Arrays.asList(
+        "de.familyprojekt.privatebrain.pro.ProMailPlugin", "de.familyprojekt.privatebrain.pro.ProLinksPlugin"));
+    private boolean eigene;
+    @Override public void registerPlugin(Class<? extends com.getcapacitor.Plugin> plugin) {
+        String name = plugin.getName();
+        if (!eigene && (name.startsWith("de.familyprojekt.privatebrain.") || name.startsWith("de.familyprojekt.hintergrund.")) && !PB_ERLAUBT.contains(name)) return;
+        super.registerPlugin(plugin);
+    }
     @Override public void onCreate(Bundle state) {
         AppNetwork.initialize(this);
         FamilyOutputCache.start(this);
+        eigene = true;
         registerPlugin(de.familyprojekt.workflowpdf.pro.ProFilesPlugin.class);
         registerPlugin(FamilienakteNetworkPlugin.class);
         registerPlugin(FamilienakteSpeechPlugin.class);
@@ -40,7 +55,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(FamilienakteOrdnerPlugin.class);
         registerPlugin(FamilienakteArbeitPlugin.class);
         registerPlugin(FamilienakteNetzPlugin.class);
+        // Gemeinsame Ablage der Sprachmodelle (Nachtsitzung 01.12.2026), erzeugt aus der Vorlage im Mixarium.
+        registerPlugin(ModellAblagePlugin.class);
+        eigene = false;
         super.onCreate(state);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) workerWeg();
         vollbild();
         if (bridge == null) return;
         freiVonLeisten((View) bridge.getWebView().getParent());
@@ -52,11 +71,22 @@ public class MainActivity extends BridgeActivity {
         bridge.getWebView().setNetworkAvailable(!AppNetwork.isOffline());
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (de.familyprojekt.privatebrain.pro.FamilyMailLinks.istMailLink(request.getUrl()))
+                    return new android.webkit.WebResourceResponse("text/plain", "UTF-8", new java.io.ByteArrayInputStream(new byte[0]));
+                // Gemeinsame Ablage (https://localhost/_modellablage/…): Datei aus dem gewählten Ordner als Datenstrom.
+                var ablage = ModellAblagePlugin.abfangen(request.getUrl());
+                if (ablage != null) return ablage;
                 var local = FamilienakteModelsPlugin.asset(MainActivity.this, request.getUrl());
                 return local != null ? local : super.shouldInterceptRequest(view, request);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                if (de.familyprojekt.privatebrain.pro.FamilyMailLinks.istMailLink(uri)) {
+                    // Link aus einer Mail: nie das Fenster der Akte verlassen, nur den Browser öffnen.
+                    try { de.familyprojekt.privatebrain.pro.FamilyMailLinks.oeffnen(MainActivity.this, uri, request.hasGesture()); }
+                    catch (Exception none) { android.widget.Toast.makeText(MainActivity.this, "Browser nicht verfügbar", android.widget.Toast.LENGTH_SHORT).show(); }
+                    return true;
+                }
                 if ("https".equals(uri.getScheme()) && "localhost".equals(uri.getHost()) && uri.getPort() == -1)
                     return super.shouldOverrideUrlLoading(view, request);
                 boolean erlaubt = request.isForMainFrame() && Arrays.asList("http", "https", "mailto", "tel").contains(uri.getScheme()) && request.hasGesture() && !AppNetwork.isOffline();
@@ -117,5 +147,20 @@ public class MainActivity extends BridgeActivity {
         super.onWindowFocusChanged(fokus);
         // Nach Dialogen, Teilen-Fenstern oder dem Wechsel aus einer anderen App wieder ausblenden.
         if (fokus) vollbild();
+    }
+    /** Private Brain Pro legt für Worker seinen eigenen Weg an (Modelle aus seinem App-Speicher); die Akte nimmt wieder ihren. */
+    @android.annotation.TargetApi(android.os.Build.VERSION_CODES.N)
+    private void workerWeg() {
+        if (bridge == null) return;
+        android.webkit.ServiceWorkerController c = android.webkit.ServiceWorkerController.getInstance();
+        c.getServiceWorkerWebSettings().setBlockNetworkLoads(AppNetwork.isOffline());
+        c.setServiceWorkerClient(new android.webkit.ServiceWorkerClient() {
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                var ablage = ModellAblagePlugin.abfangen(request.getUrl());
+                if (ablage != null) return ablage;
+                var local = FamilienakteModelsPlugin.asset(MainActivity.this, request.getUrl());
+                return local != null ? local : bridge.getLocalServer().shouldInterceptRequest(request);
+            }
+        });
     }
 }

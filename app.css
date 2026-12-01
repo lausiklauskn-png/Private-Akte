@@ -581,3 +581,17 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .tr-h{margin:14px 2px 6px;font-size:14px;color:var(--navy)}.tr-h:first-of-type{margin-top:4px}.tr-h small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
 .wokasten.tresor h3{display:flex;align-items:center;gap:6px}.wokasten.tresor h3 .woeinst{margin-left:auto}
 .rund.tresorknopf svg{color:var(--teal)}
+/* Kopf im geteilten Bildschirm (Klaus 01.12.2026, Bilder vom Tablet): ab 700 px Breite ist neben dem Namen Platz – die Werkzeugknöpfe
+   stehen dann in der ersten Reihe statt in einer eigenen. Darunter (Handy, schmales Fenster) bleibt es bei zwei Reihen. */
+@media(min-width:700px) and (max-width:999.98px){
+ .werkleiste{order:0;flex:1 1 auto;margin:0;padding:2px 4px;justify-content:center}
+ .name{margin-right:8px}
+}
+
+/* Name im Kopf (Klaus 01.12.2026): „Private Akte Pro“ in einer Zeile, darunter klein die Versionsnummer (mit Fähnchen und ⟳). */
+.kopf .name{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;align-items:center;column-gap:4px;row-gap:1px;overflow:visible}
+.kopf .name strong{grid-column:1/-1;line-height:1.15}
+.kopf .name strong b{font-weight:800}
+.kopf .name .fassung{padding:0 7px;font-size:10.5px;line-height:1.5;justify-self:start}
+.kopf .name .fassung.fahne,.kopf .name .fassung.pwa-neu{margin-left:0}
+.kopf .name .fassung.pwa-neu{font-size:12px;line-height:1.3}

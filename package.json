@@ -11,6 +11,7 @@
     "test:native": "node tools/native/test-native.mjs"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.15.0",
     "@tailwindcss/node": "4.2.1",
     "@tailwindcss/oxide": "4.2.1",
     "esbuild": "0.25.10",
