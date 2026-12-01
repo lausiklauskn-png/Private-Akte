@@ -105,8 +105,16 @@
 .cp-offen span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Werkzeugliste zum Abhaken (F12) */
-.cp-wz{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:13.5px}
-.cp-wz summary{cursor:pointer;font-weight:700;color:var(--navy)}
-.cp-wz summary small{font-weight:400;color:var(--muted);margin-left:6px}
-.cp-wzz{display:flex;align-items:center;gap:9px;min-height:34px;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
-.cp-wzz input{width:18px;height:18px;flex:none}
+.cp-wkz{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:13.5px}
+.cp-wkz summary{cursor:pointer;font-weight:700;color:var(--navy)}
+.cp-wkz summary small{font-weight:400;color:var(--muted);margin-left:6px}
+.cp-wkzz{display:flex;align-items:center;gap:9px;min-height:34px;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.cp-wkzz input{width:18px;height:18px;flex:none}
+
+/* Bilder (F6) und Verbesserungen */
+.cp-bilder{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px 0}
+.cp-bilder img{width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.cp-bild{position:relative}
+.cp-bild button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:12px;line-height:1;padding:0}
+.cp-bildhinweis{flex-basis:100%;background:#fff4c2;color:#5c4400;border-radius:8px;padding:4px 8px;font-size:12px}
+.cp-vb{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,monospace;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;max-height:40vh;overflow:auto;width:100%;box-sizing:border-box}

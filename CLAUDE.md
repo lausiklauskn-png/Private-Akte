@@ -57,7 +57,7 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
   Protokoll), `werkzeuge.ts` (feste Liste: 8 lesende – `suchen`, `unterlage_lesen`, `uebersicht`, `eingang_nachsehen`,
   `kalender_nachsehen`, `geld_nachsehen`, `mail_suchen`, `mail_lesen` – und 10 Vorschläge: Termin/Frist/Erinnerung, erledigt, Notiz,
   einordnen, herausnehmen, Geld, öffnen, Mail-Entwurf, Mail in die Akte, Mails markieren; **kein Werkzeug sendet, legt ab oder löscht**),
-  `kosten.ts`, `schluessel.ts`, `anbieter.ts` (die Naht für weitere Anbieter; heute ein Eintrag „Claude“). Probe `node tests/kikern.mjs` 200.
+  `kosten.ts`, `schluessel.ts`, `anbieter.ts` (die Naht für weitere Anbieter; heute ein Eintrag „Claude“). Probe `node tests/kikern.mjs` 216.
 - **Brücke** `src/ki.ts` → `ki.js` (gebündelt mit `@anthropic-ai/sdk` 1.15.0, `tools/bau.mjs`, in `bau:pruefen`; wird erst beim Öffnen des
   Fensters geladen): `window.PrivateAkteKI`. Ausführer der Werkzeuge über `PrivateAkteTresor`; **geändert wird an genau einer Stelle**,
   `bestaetigen(nr)` nach dem Tipp an der Karte (Schreibwege `ki` in `src/tresor.ts`, Quelle „Vorschlag der KI, bestätigt“; Rückgängig je
@@ -82,16 +82,23 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
 - **Kopf (Klaus' Bilder 01.12.):** 700–999 px (geteilter Bildschirm) eine Reihe mit den Werkzeugknöpfen; Name „Private Akte **Pro**“
   (Web: Basic), darunter nur die Fassung. Aufgeklappte Seitenleiste bleibt ganz im Bild.
 - Klone: `familienakte` @ `ed73a08` (2.28.91), `privat-brain-pro` @ `4194c94` (nach 1.0.64).
-- Proben: `tests/copilot.cjs` 130 (gestellte Schnittstelle, erfundene Akte, Handy und PC; Gegenproben siehe Abschlussbrief),
-  `tests/kikern.mjs` 200, `tests/probe.cjs` 583, `tests/sprache.cjs` 38, `test-native` 56 (5 neu: Schlüssel bleibt, verschlüsselt, vorn).
+- Proben: `tests/copilot.cjs` 164 (gestellte Schnittstelle, erfundene Akte, Handy und PC; Gegenproben siehe Abschlussbrief),
+  `tests/kikern.mjs` 216, `tests/probe.cjs` 583, `tests/sprache.cjs` 38, `test-native` 56 (5 neu: Schlüssel bleibt, verschlüsselt, vorn).
 - **Werkzeugliste zum Abhaken (F12, Klaus 01.12. nachts):** Einstellungen › „Werkzeuge“, ein Haken je Werkzeug (`WERKZEUG_TAFEL`,
   `werkzeugAn`, gemerkt in `pa_ki_einst_v1.werkzeuge`); nur Angehaktes geht an die KI, der Kern weist Ausgeschaltetes ab. Ab Werk aus: die
   Papierkorb-Stufe („Aus der Akte nehmen“, „Mails zum Löschen markieren“); ein Werkzeug ohne Eintrag in der Tafel ist aus.
 - **Eigener Kern bleibt (Klaus 01.12. nachts, auf den Brief der Familienakte „Kern von main nachziehen“):** `src/kikern/` wird hier
   weitergebaut; aus der Familienakte kommt nur, was dort entschieden ist (F1–F12 als Inhalt), nicht ihr Kern-Code.
+- **Verbesserungen, Seite lesen, Bilder (Klaus 01.12. nachts):** „Verbesserung“ (auch Veränderung, Änderung, App ändern; `VERBESSERUNG_WOERTER`)
+  → Karte, nach „Merken“ in die Liste `pa_ki_verbesserungen_v1` (nur auf dem Gerät, mit Ort und Fassung); Einstellungen › Verbesserungen ›
+  „Für die Bausitzung bündeln“ (durch die Maske, nichts ins Netz). Werkzeug `seite_lesen` (sichtbarer Text des offenen Tools, ab Werk aus).
+  Bilder (F6): Büroklammer/Einfügen/Hineinziehen, bis 4, verkleinert und neu gezeichnet, gelber Hinweis. Werkzeuge jetzt 20 (9 lesend, 11
+  Vorschläge). Brief an die Familienakte: `docs/BRIEF_FAMILIENAKTE_2026-12-02_VERBESSERUNG-SEITE-BILDER.md`.
+- **Abgleich der Maske (Brief Familienakte 01.12.):** Empfängerzeile („An …“, „z. Hd. …“) verdeckt den Namen auch ohne Eintrag in der Akte
+  (`empfaengerNamen`); der Auszug im Eingang behält seine Zeilen vor dem Verdecken (`kurzZeilen`). `profilAusAkte` wird hier nicht benutzt.
 - **KimHub-Eintrag dieser Sitzung fehlt** (Klaus: kommt später).
 - **Benannte Grenzen:** nie gegen die echte Schnittstelle und nie am Gerät gelaufen · Mail nur gestellt („kein Postfach“ in der Web-Probe)
-  · Bilder (F6), „in eine E-Mail legen“ mit Anlage (F8), Mail verschieben (F10) nicht gebaut · offene Mail wird nicht erkannt ·
+  · „in eine E-Mail legen“ mit Anlage (F8), Mail verschieben (F10) nicht gebaut · offene Mail wird nicht erkannt ·
   Gespräch und Protokoll nur bis zum Schließen · Texte nur Deutsch · Windows: Fenster ja, Mail nein · Datenschutzseite nennt den
   Co-Piloten noch nicht · Vorschau-Seite zeigt noch die alte Lösch-Karte.
 

@@ -72,21 +72,21 @@ const hinaus = (bitte) => JSON.stringify(bitte.messages);
 const ergebnisText = (bitte, nr = 0) => { const l = bitte.messages[bitte.messages.length - 1].content; return Array.isArray(l) ? (l[nr]?.content ?? "") : String(l); };
 const istFehler = (bitte, nr = 0) => Boolean(bitte.messages[bitte.messages.length - 1].content[nr]?.is_error);
 
-const LESE_NAMEN = ["suchen", "unterlage_lesen", "uebersicht", "eingang_nachsehen", "kalender_nachsehen", "geld_nachsehen", "mail_suchen", "mail_lesen"];
-const VORSCHLAG_NAMEN = ["termin_vorschlagen", "erledigt_vorschlagen", "notiz_vorschlagen", "einordnen_vorschlagen", "herausnehmen_vorschlagen", "geld_vorschlagen", "oeffnen_vorschlagen", "mail_vorschlagen", "mail_ablegen_vorschlagen", "mail_markieren_vorschlagen"];
+const LESE_NAMEN = ["suchen", "unterlage_lesen", "uebersicht", "eingang_nachsehen", "kalender_nachsehen", "geld_nachsehen", "mail_suchen", "mail_lesen", "seite_lesen"];
+const VORSCHLAG_NAMEN = ["termin_vorschlagen", "erledigt_vorschlagen", "notiz_vorschlagen", "einordnen_vorschlagen", "herausnehmen_vorschlagen", "geld_vorschlagen", "oeffnen_vorschlagen", "mail_vorschlagen", "mail_ablegen_vorschlagen", "mail_markieren_vorschlagen", "verbesserung_vorschlagen"];
 
 // ── 1 · Die feste Liste ─────────────────────────────────────────────────────────────────────────────────────────────────
 await abschnitt("Liste", async () => {
   const namen = K.WERKZEUGE.map((w) => w.name);
-  ok("die Liste hat genau 18 Werkzeuge, in fester Reihenfolge", JSON.stringify(namen) === JSON.stringify([...LESE_NAMEN, ...VORSCHLAG_NAMEN]), namen.join(","));
+  ok("die Liste hat genau 20 Werkzeuge, in fester Reihenfolge", JSON.stringify(namen) === JSON.stringify([...LESE_NAMEN, ...VORSCHLAG_NAMEN]), namen.join(","));
   // Werkzeugliste zum Abhaken (F12): die Tafel deckt genau die Liste; ab Werk ist nur die Papierkorb-Stufe aus; Unbekanntes ist aus.
-  ok("F12: die Tafel nennt genau die 18 Werkzeuge", JSON.stringify(K.WERKZEUG_TAFEL.map((x) => x.name).sort()) === JSON.stringify([...namen].sort()));
-  ok("F12: ab Werk aus sind genau „aus der Akte nehmen“ und „Mails markieren“", JSON.stringify(K.WERKZEUG_TAFEL.filter((x) => !x.abWerk).map((x) => x.name)) === JSON.stringify(["herausnehmen_vorschlagen", "mail_markieren_vorschlagen"]));
+  ok("F12: die Tafel nennt genau die 20 Werkzeuge", JSON.stringify(K.WERKZEUG_TAFEL.map((x) => x.name).sort()) === JSON.stringify([...namen].sort()));
+  ok("F12: ab Werk aus sind genau „aus der Akte nehmen“, „Mails markieren“ und „Seite lesen“", JSON.stringify(K.WERKZEUG_TAFEL.filter((x) => !x.abWerk).map((x) => x.name)) === JSON.stringify(["herausnehmen_vorschlagen", "mail_markieren_vorschlagen", "seite_lesen"]));
   ok("F12: ohne Wahl gilt der Stand ab Werk, die Wahl der Person gilt in beide Richtungen", K.werkzeugAn("suchen", null) && !K.werkzeugAn("herausnehmen_vorschlagen", {}) && K.werkzeugAn("herausnehmen_vorschlagen", { herausnehmen_vorschlagen: true }) && !K.werkzeugAn("suchen", { suchen: false }));
   ok("F12: ein Werkzeug ohne Eintrag in der Tafel ist aus", !K.werkzeugAn("irgendwas_neues", null) && !K.werkzeugAn("irgendwas_neues", { irgendwas_neues: "ja" }));
-  ok("F12: an die KI geht nur Angehaktes", K.werkzeugeAn(null).length === 16 && !K.werkzeugeAn(null).some((w) => w.name === "mail_markieren_vorschlagen") && K.werkzeugeAn({ suchen: false }).length === 15);
-  ok("genau 8 lesende", K.LESEND.size === 8 && LESE_NAMEN.every((n) => K.LESEND.has(n) && K.istLesend(n) && !K.istVorschlag(n)));
-  ok("genau 10 Vorschläge", K.VORSCHLAG.size === 10 && VORSCHLAG_NAMEN.every((n) => K.VORSCHLAG.has(n) && K.istVorschlag(n) && !K.istLesend(n)));
+  ok("F12: an die KI geht nur Angehaktes", K.werkzeugeAn(null).length === 17 && !K.werkzeugeAn(null).some((w) => w.name === "seite_lesen") && !K.werkzeugeAn(null).some((w) => w.name === "mail_markieren_vorschlagen") && K.werkzeugeAn({ suchen: false }).length === 16);
+  ok("genau 9 lesende", K.LESEND.size === 9 && LESE_NAMEN.every((n) => K.LESEND.has(n) && K.istLesend(n) && !K.istVorschlag(n)));
+  ok("genau 11 Vorschläge", K.VORSCHLAG.size === 11 && VORSCHLAG_NAMEN.every((n) => K.VORSCHLAG.has(n) && K.istVorschlag(n) && !K.istLesend(n)));
   ok("kein Werkzeug außerhalb von LESEND und VORSCHLAG", namen.every((n) => K.LESEND.has(n) !== K.VORSCHLAG.has(n)) && namen.length === new Set(namen).size);
   ok("kein Werkzeug sendet, ändert direkt oder löscht ohne Karte", namen.every((n) => !/senden|schreiben|aendern|ausfuehren/.test(n)) && namen.filter((n) => /loesch/.test(n)).every((n) => K.VORSCHLAG.has(n)));
   ok("jedes Werkzeug ist streng und trägt eine Beschreibung", K.WERKZEUGE.every((w) => w.strict === true && w.eager_input_streaming === true && w.description.length > 80 && w.input_schema.additionalProperties === false));
@@ -108,6 +108,7 @@ await abschnitt("Eingaben", async () => {
     geld_vorschlagen: { richtung: "raus", cent: 1250, datum: "2026-12-01", titel: "Bäcker", wofuer: "" },
     oeffnen_vorschlagen: { ziel: "workflow_pdf", kennung: "U3" }, mail_vorschlagen: { an: "", betreff: "Re: Zählerstände", text: "Guten Tag …", kennung: "M1" },
     mail_ablegen_vorschlagen: { kennung: "M1", bereich: "Haus & Wohnung", person: "", akte: "" }, mail_markieren_vorschlagen: { kennungen: ["M3", "M5"] },
+    seite_lesen: {}, verbesserung_vorschlagen: { text: "Im Portemonnaie oben eine Summe je Woche zeigen" },
   };
   for (const n of [...LESE_NAMEN, ...VORSCHLAG_NAMEN]) {
     ok(`${n}: eine gute Eingabe geht durch`, gut(n, GUT[n]));
@@ -154,7 +155,7 @@ await abschnitt("Lesen mit Maske", async () => {
   ok("der Auftrag wird fertig", r.ende === "fertig", r.meldung || r.ende);
   ok("die Frage geht verdeckt hinaus", !hinaus(b.bitten[0]).includes("Anna Beispiel") && hinaus(b.bitten[0]).includes("⟦NAME-1⟧"));
   ok("die Lage steht in der Nachricht, ohne Zeichen, die eine Marke öffnen", /<lage>Tag: Dienstag · offen:  ?Startseite/.test(b.bitten[0].messages[0].content) && !/<x>/.test(b.bitten[0].messages[0].content) && /durch die Maske/.test(b.bitten[0].messages[0].content));
-  ok("die Anweisung ist die feste, die Liste die ganze", b.bitten[0].system[0].text === K.SYSTEM && b.bitten[0].tools.length === 18);
+  ok("die Anweisung ist die feste, die Liste die ganze", b.bitten[0].system[0].text === K.SYSTEM && b.bitten[0].tools.length === 20);
   ok("gesucht wird mit dem echten Namen (nur auf dem Gerät)", af.rufe.length === 1 && af.rufe[0].name === "suchen" && af.rufe[0].eingabe.frage === "Anna Beispiel Abrechnung" && af.rufe[0].lage.modus === "maske");
   const zurueck = ergebnisText(b.bitten[1]);
   ok("im Ergebnis des Werkzeugs steht kein Name im Klartext", !zurueck.includes("Anna Beispiel") && !zurueck.includes("Bernd Beispiel") && zurueck.includes("⟦NAME-1⟧") && zurueck.includes("⟦NAME-2⟧"));
@@ -421,6 +422,33 @@ await abschnitt("Anbieter", async () => {
   ok("drei Modelle, jedes mit Preis; die Vorgabe ist eines davon", a.modelle.length === 3 && a.modelle.every((m) => K.PREISE[m.id]?.waehlbar && K.istModell(m.id)) && a.modelle.some((m) => m.id === a.vorgabe) && a.vorgabe === "claude-opus-5-5");
   ok("die Beschriftung steht am Anbieter", K.modellText(a.modelle[0]) === "Opus 5.5 · gründlich" && K.modellText(a.modelle[2]) === "Haiku 5.5 · günstig");
   ok("Schlüssel-Seite und Schlüssel-Form hängen am Anbieter", /^https:\/\/console\.anthropic\.com\//.test(a.schluesselSeite) && a.schluesselForm(`sk-ant-${"y".repeat(50)}`).ok && !a.schluesselForm("abc").ok);
+});
+
+// ── 8 · Verbesserungen für die App, Seite lesen, Bilder (Klaus 01.12.2026, F6) ───────────────────────────────────────
+await abschnitt("Verbesserung, Seite, Bilder", async () => {
+  ok("das Wort „Verbesserung“ (und Veränderung, Änderung, App ändern) wird erkannt, gewöhnliche Fragen nicht",
+    ["Verbesserung: oben eine Summe", "Ich habe eine Veränderung", "kleine Änderung am Kalender", "App ändern bitte", "verbessern könnte man …"].every(K.verbesserungGemeint)
+    && !["Was steht an?", "Ändere den Termin", "Was habe ich ausgegeben?"].some(K.verbesserungGemeint));
+  const af = ausfuehrer({ seite_lesen: async () => ({ stuecke: [{ kennung: "Seite", art: "seite", titel: "Portemonnaie", text: "Dezember · raus 54,20 € · Anna Beispiel" }], gesperrt: [] }) });
+  const b = bote([antwort([aufruf("seite_lesen", {}), aufruf("verbesserung_vorschlagen", { text: "Im Portemonnaie oben eine Summe je Woche zeigen (⟦NAME-1⟧ fragt danach)" })]), antwort([text("Gemerkt.")])]);
+  const geprueft = [];
+  const r = await K.auftragFahren(eingang({ bote: b, af, frage: "Verbesserung: im Portemonnaie fehlt die Summe je Woche", vorschlagPruefen: async (v) => { geprueft.push(v); return { ok: true }; } }));
+  ok("bei einer Verbesserung sagt die Lage es der KI", /Verbesserung für die App: nimm verbesserung_vorschlagen/.test(b.bitten[0].messages[0].content));
+  ok("ohne das Wort steht der Satz nicht in der Lage", await (async () => { const b2 = bote([antwort([text("ok")])]); await K.auftragFahren(eingang({ bote: b2 })); return !/verbesserung_vorschlagen/.test(b2.bitten[0].messages[0].content); })());
+  ok("Seite lesen geht durch Schleuse und Maske (kein Name im Klartext)", af.rufe.some((x) => x.name === "seite_lesen") && !ergebnisText(b.bitten[1]).includes("Anna Beispiel") && ergebnisText(b.bitten[1]).includes("54,20"));
+  const v = r.vorschlaege.find((x) => x.art === "verbesserung");
+  ok("die Verbesserung wird eine Karte mit dem echten Text, ausgeführt wird nichts", r.ende === "fertig" && v && v.text.includes("Anna Beispiel") && geprueft.some((x) => x.art === "verbesserung"));
+  const bild = { media_type: "image/jpeg", data: "AAAA" };
+  const b3 = bote([antwort([text("Ich sehe das Bild.")])]);
+  const r3 = await K.auftragFahren(eingang({ bote: b3, frage: "Verbesserung: so sieht es aus", bilder: [bild, bild] }));
+  const inhalt = b3.bitten[0].messages[0].content;
+  ok("Bilder gehen als Bild-Blöcke mit, nach dem Text", Array.isArray(inhalt) && inhalt[0].type === "text" && inhalt.filter((x) => x.type === "image").length === 2 && inhalt[1].source.data === "AAAA");
+  ok("die Lage nennt die Zahl der Bilder, das Protokoll auch (nicht das Bild)", /2 Bild\(er\) von der Person, unverdeckt/.test(inhalt[0].text) && r3.protokoll.schritte[0].eingabe.includes("+ 2 Bilder") && !JSON.stringify(r3.protokoll).includes("AAAA"));
+  const b4 = bote([antwort([text("x")])]);
+  const r4 = await K.auftragFahren(eingang({ bote: b4, bilder: [bild, bild, bild, bild, bild] }));
+  ok("mehr als vier Bilder: nichts geht hinaus", r4.ende === "fehler" && b4.bitten.length === 0);
+  const r5 = await K.auftragFahren(eingang({ bote: bote([antwort([text("x")])]), bilder: [{ media_type: "image/gif", data: "AAAA" }] }));
+  ok("ein Bild in fremder Form geht nicht hinaus", r5.ende === "fehler");
 });
 
 await rm(tmp, { recursive: true, force: true });

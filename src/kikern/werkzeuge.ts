@@ -4,9 +4,9 @@
 // NICHT aus: daraus wird eine Karte, und erst der Tipp des Nutzers auf „Bestätigen“ ändert etwas.
 import type Anthropic from "@anthropic-ai/sdk";
 
-export type LeseName = "suchen" | "unterlage_lesen" | "uebersicht" | "eingang_nachsehen" | "kalender_nachsehen" | "geld_nachsehen" | "mail_suchen" | "mail_lesen";
+export type LeseName = "suchen" | "unterlage_lesen" | "uebersicht" | "eingang_nachsehen" | "kalender_nachsehen" | "geld_nachsehen" | "mail_suchen" | "mail_lesen" | "seite_lesen";
 export type VorschlagName = "termin_vorschlagen" | "erledigt_vorschlagen" | "notiz_vorschlagen" | "einordnen_vorschlagen" | "herausnehmen_vorschlagen"
-  | "geld_vorschlagen" | "oeffnen_vorschlagen" | "mail_vorschlagen" | "mail_ablegen_vorschlagen" | "mail_markieren_vorschlagen";
+  | "geld_vorschlagen" | "oeffnen_vorschlagen" | "mail_vorschlagen" | "mail_ablegen_vorschlagen" | "mail_markieren_vorschlagen" | "verbesserung_vorschlagen";
 export type WerkzeugName = LeseName | VorschlagName;
 
 /** Wohin oeffnen_vorschlagen führen darf. Jedes Ziel öffnet nur oder übergibt – keines ändert etwas in der Akte. */
@@ -75,6 +75,13 @@ export const WERKZEUGE: Anthropic.Beta.BetaTool[] = [
     input_schema: schema({ kennung: { type: "string", description: "Kennung der Mail, zum Beispiel M3." } }, ["kennung"]),
   },
   // ── vorschlagen ──
+  {
+    name: "seite_lesen",
+    description: "Liest den sichtbaren Text der Seite, die in der App gerade offen ist (das geöffnete Tool, etwa das Postfach, das Portemonnaie oder Workflow PDF, sonst die Seite der Akte). Rufe es auf, wenn die Person von „dieser Seite“, „hier“ oder dem spricht, was sie gerade sieht. Angaben zu Personen kommen verdeckt.",
+    strict: true,
+    eager_input_streaming: true,
+    input_schema: schema({}, []),
+  },
   {
     name: "termin_vorschlagen",
     description: "Schlägt der Person einen Eintrag im Kalender der Akte vor: eine Frist (etwas muss bis zu einem Tag geschehen, zum Beispiel zahlen oder widersprechen), eine Aufgabe mit Tag oder eine Erinnerung mit Tag und Uhrzeit (die Glocke der App läutet dann). Die App zeigt den Vorschlag als Karte; eingetragen wird erst, wenn die Person ihn bestätigt. Rufe es auf, wenn die Person einen Termin oder eine Erinnerung möchte oder du in einer Unterlage oder Mail eine Frist gefunden hast und sie danach gefragt hat. Nimm das Datum aus der Unterlage, aus der Lage oder aus der Frage; rate keins.",
@@ -176,13 +183,20 @@ export const WERKZEUGE: Anthropic.Beta.BetaTool[] = [
     eager_input_streaming: true,
     input_schema: schema({ kennungen: { type: "array", items: { type: "string" }, description: "Kennungen der Mails, zum Beispiel [\"M3\", \"M5\"]. Höchstens 20." } }, ["kennungen"]),
   },
+  {
+    name: "verbesserung_vorschlagen",
+    description: "Merkt einen Verbesserungsvorschlag der Person für die App selbst (nicht für ihre Unterlagen): was anders, besser oder neu sein soll. Die App zeigt ihn als Karte und legt ihn nach dem Tipp mit dem Ort (Tool, Seite, Fassung) in die Liste der Verbesserungen; von dort geht er gebündelt an die Bausitzung. Schreib den Vorschlag so, dass jemand, der die App baut, ihn ohne Rückfrage versteht: wo, was jetzt ist, was sein soll. Rufe es auf, wenn die Person von einer Verbesserung, Veränderung oder Änderung an der App spricht.",
+    strict: true,
+    eager_input_streaming: true,
+    input_schema: schema({ text: { type: "string", description: "Der Vorschlag, vollständig ausgeschrieben, in der Sprache der Person." } }, ["text"]),
+  }
 ];
 
 /** Werkzeuge, die nur lesen. Nur diese führt der Lauf aus. */
-export const LESEND: ReadonlySet<string> = new Set<LeseName>(["suchen", "unterlage_lesen", "uebersicht", "eingang_nachsehen", "kalender_nachsehen", "geld_nachsehen", "mail_suchen", "mail_lesen"]);
+export const LESEND: ReadonlySet<string> = new Set<LeseName>(["suchen", "unterlage_lesen", "uebersicht", "eingang_nachsehen", "kalender_nachsehen", "geld_nachsehen", "mail_suchen", "mail_lesen", "seite_lesen"]);
 /** Werkzeuge, aus denen eine Karte wird. Der Lauf führt sie nicht aus. */
 export const VORSCHLAG: ReadonlySet<string> = new Set<VorschlagName>(["termin_vorschlagen", "erledigt_vorschlagen", "notiz_vorschlagen", "einordnen_vorschlagen", "herausnehmen_vorschlagen",
-  "geld_vorschlagen", "oeffnen_vorschlagen", "mail_vorschlagen", "mail_ablegen_vorschlagen", "mail_markieren_vorschlagen"]);
+  "geld_vorschlagen", "oeffnen_vorschlagen", "mail_vorschlagen", "mail_ablegen_vorschlagen", "mail_markieren_vorschlagen", "verbesserung_vorschlagen"]);
 export const istLesend = (name: string): name is LeseName => LESEND.has(name);
 
 /* ══ Werkzeugliste zum Abhaken (Klaus 01.12.2026, F12) ═══════════════════════════════════════════════════════════════════════
@@ -208,6 +222,9 @@ export const WERKZEUG_TAFEL: readonly { name: string; titel: string; abWerk: boo
   { name: "mail_ablegen_vorschlagen", titel: "Mail in die Akte geben", abWerk: true },
   { name: "herausnehmen_vorschlagen", titel: "Aus der Akte nehmen (Papierkorb)", abWerk: false },
   { name: "mail_markieren_vorschlagen", titel: "Mails zum Löschen markieren", abWerk: false },
+  { name: "verbesserung_vorschlagen", titel: "Verbesserungen für die App merken", abWerk: true },
+  // Neu nach F12: ab Werk aus (liest, was auf dem Schirm steht).
+  { name: "seite_lesen", titel: "Sichtbare Seite des offenen Tools lesen", abWerk: false },
 ];
 /** Ist das Werkzeug an? Die Wahl der Person gilt; ohne Wahl der Stand ab Werk; ohne Eintrag in der Tafel: aus. */
 export function werkzeugAn(name: string, wahl: Record<string, unknown> | null | undefined): boolean {
@@ -225,6 +242,8 @@ export type Eingabe = {
   geld_nachsehen: { monat: string };
   mail_suchen: { frage: string; tage: number };
   mail_lesen: { kennung: string };
+  seite_lesen: Record<string, never>;
+  verbesserung_vorschlagen: { text: string };
   termin_vorschlagen: { art: "frist" | "aufgabe" | "erinnerung"; titel: string; datum: string; uhrzeit: string; kennung: string };
   erledigt_vorschlagen: { kennung: string };
   notiz_vorschlagen: { text: string };
@@ -282,7 +301,7 @@ export function eingabePruefen<N extends WerkzeugName>(name: N, roh: unknown): {
     if (!nur("kennung") || !kennung || !KENNUNG.test(kennung)) return nein;
     return gut({ kennung });
   }
-  if (name === "uebersicht" || name === "eingang_nachsehen") return nur() ? gut({}) : nein;
+  if (name === "uebersicht" || name === "eingang_nachsehen" || name === "seite_lesen") return nur() ? gut({}) : nein;
   if (name === "kalender_nachsehen") {
     const ab = str("ab"), tage = ganz("tage", 1, KALENDER_TAGE_MAX);
     if (!nur("ab", "tage") || ab === null || (ab !== "" && !istTag(ab)) || tage === null) return nein;
@@ -317,7 +336,7 @@ export function eingabePruefen<N extends WerkzeugName>(name: N, roh: unknown): {
     if (!nur("kennung") || !kennung || !TERMIN_KENNUNG.test(kennung)) return nein;
     return gut({ kennung });
   }
-  if (name === "notiz_vorschlagen") {
+  if (name === "notiz_vorschlagen" || name === "verbesserung_vorschlagen") {
     const text = str("text");
     if (!nur("text") || !text || text.length > NOTIZ_MAX) return nein;
     return gut({ text });

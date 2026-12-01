@@ -8,7 +8,7 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
-import { auftragFahren, spur, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
+import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
 import { GRENZEN_VORGABE, eurGenau, eurText, grenzenLesen, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
 import { auf, istPaket, schluesselEnde, zu } from "./kikern/schluessel.ts";
@@ -67,6 +67,12 @@ function einstLesen(): Einstellungen {
 const einstSchreiben = (teil: Partial<Einstellungen>) => { const e = { ...einstLesen(), ...teil }; schreiben(EINST, { ...e, grenzen: grenzenLesen(e.grenzen) }); return einstLesen(); };
 /** Die Wahl „durch die Maske“ / „offen“ bleibt, bis man sie umstellt (Klaus am Tablet 01.12.). Ohne gemerkte Wahl gilt die Maske. */
 const modusLesen = (): "maske" | "offen" => (lesen(MODUS) === "offen" ? "offen" : "maske");
+const VERB = "pa_ki_verbesserungen_v1";
+type Verbesserung = { id: string; zeit: number; text: string; ort: string; fassung: string; bilder: number };
+const verbesserungen = (): Verbesserung[] => { const l = lesen(VERB); return Array.isArray(l) ? (l as Verbesserung[]).filter((x) => x && typeof x.text === "string") : []; };
+const fassung = () => String((window as unknown as { FASSUNG?: string }).FASSUNG || (document.getElementById("fassung")?.textContent || "").trim() || "");
+function verbesserungMerken(v: { text: string; ort: string; bilder: number }) { const id = `VB${Date.now().toString(36).toUpperCase()}`; schreiben(VERB, [...verbesserungen(), { id, zeit: Date.now(), text: v.text, ort: v.ort, fassung: fassung(), bilder: v.bilder }].slice(-200)); return id; }
+function verbesserungWeg(id: string) { schreiben(VERB, verbesserungen().filter((x) => x.id !== id)); }
 const tagLesen = () => tagesStandLesen(lesen(TAG), tagVon(new Date()));
 /** „darf Claude sehen“: Angaben, die die Maske dauerhaft stehen lässt (etwa der eigene Name zum Ausfüllen). Nur auf dem Gerät. */
 const freiLesen = (): string[] => { const l = lesen(FREI); return Array.isArray(l) ? l.filter((x): x is string => typeof x === "string" && x.trim().length >= 2).slice(0, 200) : []; };
@@ -167,17 +173,28 @@ function profilBauen(l: Lage, mitFrei = true): MaskeProfil {
  *  „Zahnarzt Termin“), außer ein Wort davon gehört zum Namen einer Person der Akte. Verdeckt bleibt, was sicher zu einer Person
  *  gehört: Namen aus der Akte, Namen nach Anrede oder Feldwort, Anschrift, Telefon, E-Mail, Konto und Nummern.
  *  Benannte Grenze (von Klaus angenommen): ein fremder Name ohne Anrede, den die Akte nicht kennt, bleibt lesbar. */
+const FIRMA_WORT = /(?<![\p{L}])(gmbh|ag|kg|ohg|e\.\s?v\.?|stadtwerke|verwaltung|hausverwaltung|kasse|krankenkasse|bank|sparkasse|versicherung|amt|finanzamt|gemeinde|stadt|behörde|firma|praxis|kanzlei|schule|verein|team|kundenservice)(?![\p{L}])/iu;
+/** Namen in einer Empfängerzeile: Zeilenanfang „An“, „z. Hd.“ oder „Empfänger:“, dann 2–3 großgeschriebene Wörter bis Komma oder Zeilenende. Firmen fallen weg. */
+export function empfaengerNamen(text: string, stellen: string[] = []): string[] {
+  const aus: string[] = [], re = /^[ \t]*(?:An|AN|[Zz]\.\s?[Hh]d\.?|[Zz]u [Hh]änden|Empfänger:?)\s+((?:[A-ZÄÖÜ][\p{L}'-]+\s+){1,2}[A-ZÄÖÜ][\p{L}'-]+)[ \t]*(?:,|$)/gmu;
+  for (const m of text.matchAll(re)) { const n = m[1].replace(/\s+/g, " ").trim();
+    if (!FIRMA_WORT.test(n) && !stellen.some((s) => s.toLocaleLowerCase("de").includes(n.toLocaleLowerCase("de")))) aus.push(n); }
+  return [...new Set(aus)];
+}
 const ohneMarke = (t: string) => t.replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, "");
 function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil): Tor {
   const firmen = [...new Set(profil.stellen)], fs = firmenSchuetzen(firmen);
   const basis: MaskeProfil = { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
-  const personWoerter = new Set(profil.personen.flatMap((n) => n.toLocaleLowerCase("de").split(/\s+/)).filter((w) => w.length >= 3));
   return {
     verdecken(text, map) {
       const geschuetzt = fs.schuetzen(text);
-      let r = maskieren(p, geschuetzt, basis, map);
+      // Empfängerzeile (Brief Familienakte 01.12., Fund 2): „An Mara Testfeld, Lindenweg 12“ – der Name gilt als Name, auch wenn die Akte ihn nicht kennt.
+      const adressNamen = empfaengerNamen(geschuetzt, firmen);
+      const profilHier: MaskeProfil = adressNamen.length ? { ...basis, personen: [...basis.personen, ...adressNamen] } : basis;
+      const personWoerter = new Set(profilHier.personen.flatMap((n) => n.toLocaleLowerCase("de").split(/\s+/)).filter((w) => w.length >= 3));
+      let r = maskieren(p, geschuetzt, profilHier, map);
       const lesbar = r.unsicher.filter((u) => !u.toLocaleLowerCase("de").split(/\s+/).some((w) => personWoerter.has(w)));
-      if (lesbar.length) r = maskieren(p, geschuetzt, { ...basis, nieVerdecken: [...(basis.nieVerdecken || []), ...lesbar] }, map);
+      if (lesbar.length) r = maskieren(p, geschuetzt, { ...profilHier, nieVerdecken: [...(profilHier.nieVerdecken || []), ...lesbar] }, map);
       return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck };
     },
     zurueck(text, map) { const r = zurueckfuehren(p, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
@@ -202,6 +219,9 @@ async function torBauen(l: Lage, mitFrei = true): Promise<Tor | null> { const p 
 const datumDe = (iso?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
 const wochentag = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? "" : ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][d.getDay()]; };
 const tagText = (iso: string, zeit = "") => `${wochentag(iso)}, ${datumDe(iso)}${zeit ? ` · ${zeit}` : ""}`;
+/** Wie kurz(), aber die Zeilen bleiben (Brief Familienakte 01.12., Fund 3): Regeln der Maske am Zeilenanfang (Empfängerzeile, Feldwörter)
+ *  greifen nur, wenn der Text vor dem Verdecken nicht zu einer Zeile gemacht wird. */
+const kurzZeilen = (t: string, n: number) => { const s = t.split(/\r?\n/).map((z) => z.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n"); return s.length > n ? `${s.slice(0, n)} …` : s; };
 const kurz = (t: string, n: number) => { const s = t.replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n)} …` : s; };
 const bereichKern = (b: string) => b.toLocaleLowerCase("de").replace(/&/g, " und ").replace(/[^a-z0-9äöüß]+/g, " ").trim();
 export const LESE_ZEICHEN = 40_000, EINGANG_ZEIGEN = 20, KALENDER_ZEIGEN = 40, GELD_ZEIGEN = 40;
@@ -216,6 +236,10 @@ export type FrageWahl = {
   /** Fragt die Person: Gesundheit freigeben? Über die Grenze hinaus weiter? Ohne Antwort: nein. */
   freigabe: (titel: string) => Promise<boolean>; weiter: (grund: "auftrag" | "tag", eur: number) => Promise<boolean>;
   aufSchritt?: (s: { werkzeug: string }) => void; signal?: AbortSignal;
+  /** Sichtbarer Text der offenen Seite (die Hülle kennt sie); null = nicht lesbar. */
+  seite?: () => { name: string; text: string } | null;
+  /** Bilder zu dieser Frage (F6), schon verkleinert und neu gezeichnet. */
+  bilder?: Bild[];
 };
 export type Karte = { nr: string; art: Vorschlag["art"]; farbe: "" | "oeffnen" | "mail" | "geld" | "rot"; kopf: string; zeilen: Array<[string, string]>; knopf: string; stand: "offen" | "erledigt" | "verworfen"; rueck: boolean; eingang: boolean };
 export type Sprung = { ziel: string; docId?: string | null; an?: string; betreff?: string; text?: string; mails?: Array<{ account: string; folder: string; validity: string; uid: number }> };
@@ -226,7 +250,7 @@ const ZIEL_NAME: Record<string, string> = { workflow_pdf: "Workflow PDF", scanne
 
 function gespraech() {
   const k = { unterlagen: new Kennungen("U"), mail: new MailMerker(), termine: new Map<string, Termin>() };
-  let verlauf: Nachricht[] = [], map: Record<string, string> = {}, vorschlagZahl = 0, laeuft = false;
+  let verlauf: Nachricht[] = [], map: Record<string, string> = {}, vorschlagZahl = 0, laeuft = false, ortJetzt = "", bilderJetzt = 0;
   const bereit = new Map<string, Bereit>(), protokoll: ProtokollZeile[] = [];
   const freigegeben = new Set<string>();
   const nichts = (leer: string): WerkzeugErgebnis => ({ stuecke: [], gesperrt: [], leer });
@@ -262,6 +286,12 @@ function gespraech() {
     return {
       suchen: async ({ frage }) => akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis,
       unterlage_lesen: ({ kennung }) => lesenU(kennung),
+      seite_lesen: async () => {
+        const s = w.seite ? w.seite() : null;
+        if (!s || !s.text.trim()) return { stuecke: [{ kennung: "Seite", art: "seite", titel: s ? s.name : "Seite", text: "Die offene Seite ließ sich nicht lesen (leer oder ein fremdes Fenster)." }], gesperrt: [] };
+        const t = s.text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+        return { stuecke: [{ kennung: "Seite", art: "seite", titel: s.name, text: t.slice(0, 8000), ...(t.length > 8000 ? { hinweis: "gekürzt auf 8.000 Zeichen" } : {}) }], gesperrt: [] };
+      },
       uebersicht: async () => {
         const zahl = new Map<string, number>();
         for (const d of l.dokumente) zahl.set(d.category || "ohne Bereich", (zahl.get(d.category || "ohne Bereich") || 0) + 1);
@@ -286,7 +316,7 @@ function gespraech() {
         for (const d of wartend.slice(0, EINGANG_ZEIGEN)) {
           const kennung = k.unterlagen.fuer(d.id);
           if (istGesundheit(d)) { gesperrt.push({ kennung, titel: dokumentTitel(d), grund: GESUNDHEIT_GRUND }); continue; }
-          stuecke.push({ kennung, art: "eingang", titel: dokumentTitel(d), text: [dokZeile(d), d.notes ? `notiz: ${kurz(d.notes, 160)}` : "", d.textAuszug ? `auszug: ${kurz(d.textAuszug, 300)}` : "text nicht gelesen"].filter(Boolean).join("\n") });
+          stuecke.push({ kennung, art: "eingang", titel: dokumentTitel(d), text: [dokZeile(d), d.notes ? `notiz: ${kurz(d.notes, 160)}` : "", d.textAuszug ? `auszug:\n${kurzZeilen(d.textAuszug, 300)}` : "text nicht gelesen"].filter(Boolean).join("\n") });
         }
         if (wartend.length > EINGANG_ZEIGEN) stuecke[stuecke.length - 1] = { ...stuecke[stuecke.length - 1], hinweis: `${wartend.length - EINGANG_ZEIGEN} weitere sind nicht gezeigt.` };
         return { stuecke, gesperrt };
@@ -303,7 +333,7 @@ function gespraech() {
           ...liste.map(zeile),
           im.length + ueber.length > KALENDER_ZEIGEN ? `und ${im.length + ueber.length - KALENDER_ZEIGEN} weitere` : "",
           notizen.length ? "notizen (die neuesten):" : "notizen: keine",
-          ...notizen.map((r) => `- ${datumDe(r.createdAt)}: ${kurz(String((memoryData(r) as unknown as { originalText?: string })?.originalText || (r.data as { title?: string }).title || ""), 200)}`),
+          ...notizen.map((r) => `- ${datumDe(r.createdAt)}: ${kurzZeilen(String((memoryData(r) as unknown as { originalText?: string })?.originalText || (r.data as { title?: string }).title || ""), 200).replace(/\n/g, " / ")}`),
         ].filter(Boolean).join("\n");
         return { stuecke: [{ kennung: "Kalender", art: "kalender", titel: "Kalender", text }], gesperrt: [] };
       },
@@ -366,6 +396,9 @@ function gespraech() {
       return async () => { await T().akten.zuordnen(docId, { akten: b.akten, personen: b.personen, absender: b.absender[0] || null }); };
     };
     return (v: Vorschlag): VorschlagUrteil => {
+      if (v.art === "verbesserung") { const ort = ortJetzt || "Private Akte", bilder = bilderJetzt;
+        return merke(v, { farbe: "", kopf: "Vorschlag · Verbesserung für die App", zeilen: [["Wo", ort], ["Was", v.text], ...(bilder ? [["Bilder", `${bilder} zur Frage (gibst du der Bausitzung selbst)`] as [string, string]] : [])], knopf: "Merken" },
+          async () => { const id = verbesserungMerken({ text: v.text, ort, bilder }); return { rueck: async () => { verbesserungWeg(id); }, text: "Verbesserung gemerkt" }; }); }
       if (v.art === "notiz") return merke(v, { farbe: "", kopf: "Vorschlag · Notiz", zeilen: [["Text", v.text]], knopf: "Bestätigen" }, async () => { const id = await T().ki.notiz(v.text); return { rueck: () => T().ki.notizWeg(id), text: "Notiz gespeichert" }; });
       if (v.art === "termin") {
         const d = v.kennung ? finde(v.kennung) : null;
@@ -481,11 +514,12 @@ function gespraech() {
           const klar = `titel: ${dokumentTitel(offenDoc)}${offenDoc.category ? ` · bereich: ${offenDoc.category}` : ""}`;
           if (modus === "maske") { const v = tor.verdecken(klar, map); if (!v.leck) { offenText = v.text; map = v.map; } } else offenText = klar;
         }
+        ortJetzt = w.offen.toolName || "Startseite"; bilderJetzt = (w.bilder || []).length;
         const lage = [`Datum heute: ${heute} (${wochentag(heute)})`, `geöffnet: ${w.offen.toolName}`, offenDoc ? `offene Unterlage: ${k.unterlagen.fuer(offenDoc.id)}${offenText ? ` (${offenText})` : ""}` : ""].filter(Boolean).join(" · ");
         const tag = tagLesen();
         let id = "";
         const r: Ergebnis = await auftragFahren({
-          bote: claudeBote(s.wert) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage,
+          bote: claudeBote(s.wert) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage, bilder: w.bilder || [],
           ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungPruefer(await pruefliste()),
           zuschnitt: { werkzeuge: werkzeugeAn(e.werkzeuge) }, // F12: nur Angehaktes geht an die KI
           grenzeAuftragEur: e.grenzen.jeAuftragEur, tagRestEur: Math.max(0, e.grenzen.jeTagEur - tag.eur),
@@ -567,6 +601,19 @@ const kopie = {
 const api = {
   anbieter: ANBIETER.map((a) => ({ id: a.id, name: a.name, firma: a.firma, eu: a.eu, schluesselSeite: a.schluesselSeite, modelle: a.modelle, vorgabe: a.vorgabe })),
   einst: { lesen: einstLesen, schreiben: einstSchreiben },
+  /** Verbesserungen für die App: worauf der Co-Pilot reagiert, die Liste (nur auf dem Gerät) und der gebündelte Auftrag für die Bausitzung. */
+  verbesserungen: { woerter: [...VERBESSERUNG_WOERTER], liste: () => verbesserungen(), loeschen: (id: string) => verbesserungWeg(id),
+    async buendeln(): Promise<{ ok: true; text: string } | { ok: false; grund: string }> {
+      const l = verbesserungen(); if (!l.length) return { ok: false, grund: "Es sind noch keine Verbesserungen gemerkt." };
+      const tor = await torBauen(await lageLesen(), false); if (!tor) return { ok: false, grund: "Die Maske ließ sich nicht laden. So geht nichts hinaus." };
+      let m: Record<string, string> = {}; const zeilen: string[] = []; let bild = 0;
+      for (const [i, x] of l.entries()) { const v = tor.verdecken(x.text, m); if (v.leck) return { ok: false, grund: `„${v.leck}“ ließ sich nicht verdecken. So geht nichts hinaus.` }; m = v.map;
+        const b = x.bilder ? ` (Bild ${Array.from({ length: x.bilder }, () => ++bild).join(", ")})` : "";
+        zeilen.push(`${i + 1}. [${x.ort} · Fassung ${x.fassung || "?"} · ${new Date(x.zeit).toLocaleDateString("de-DE")}]${b}\n   ${v.text.replace(/\n/g, "\n   ")}`); }
+      return { ok: true, text: [`Repo Private-Akte. Verbesserungen aus der App (Co-Pilot „Mit KI arbeiten“, ${l.length} Stück). Angaben zu Personen sind verdeckt (⟦…⟧).`,
+        bild ? `Die Bilder (${bild}) gebe ich dir getrennt.` : "", "", ...zeilen, "",
+        "Bitte: je Punkt prüfen, Vorschau zeigen, nach meinem Ja bauen; Proben mit erfundenen Daten; nichts ausgeben ohne mein Wort."].filter((z, i) => z || i > 1).join("\n") };
+    } },
   /** Werkzeugliste zum Abhaken (F12): was an ist, und der Schalter je Werkzeug. */
   werkzeuge: { liste: () => { const w = einstLesen().werkzeuge; return WERKZEUG_TAFEL.map((x) => ({ name: x.name, titel: x.titel, an: werkzeugAn(x.name, w) })); },
     setzen(name: string, an: boolean) { if (WERKZEUG_TAFEL.some((x) => x.name === name)) einstSchreiben({ werkzeuge: { ...einstLesen().werkzeuge, [name]: an === true } }); } },

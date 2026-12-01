@@ -35,8 +35,8 @@ Auftrag: `docs/BRIEF_SITZUNG_2026-12-02_MIT-KI-ARBEITEN-COPILOT.md` (Gesamtplan 
 
 | Probe | Ergebnis |
 |---|---|
-| `node tests/kikern.mjs` (Kern, ohne Browser) | 200 grün |
-| `node tests/copilot.cjs` (Fenster, Handy und PC) | 130 grün |
+| `node tests/kikern.mjs` (Kern, ohne Browser) | 216 grün |
+| `node tests/copilot.cjs` (Fenster, Handy und PC) | 164 grün |
 | `node tests/probe.cjs` (Hülle) | 583 grün |
 | `node tests/sprache.cjs` | 38 grün |
 | `node tools/native/test-native.mjs` (ohne Brain-Web) | 56 grün (5 neu) |
@@ -56,7 +56,7 @@ nicht · die Seitenleiste (oben) · das SDK schickt den Schlüssel als `Authoriz
 - Mail (suchen, lesen, in die Akte, Entwurf) nur gestellt; es geht nur in der Android-App.
 - **Haken im Postfach** („lösche die Newsletter“): die Karte öffnet bisher nur das Postfach. Die Haken selbst braucht einen Haken in
   Private Brain Pro (`PBLiveMail.markieren`, Wunsch für 1.0.65).
-- Nicht gebaut: Bilder ins Fenster (F6), „in eine E-Mail legen“ mit Anlage (F8), Mail verschieben (F10); die offene Mail wird nicht erkannt.
+- Nicht gebaut: „in eine E-Mail legen“ mit Anlage (F8), Mail verschieben (F10); die offene Mail wird nicht erkannt.
 - „Mit großer KI sortieren“ im Eingang nutzt weiter die Maske des Klons (dort gelten zwei große Wörter noch als Name) – kommt mit der
   engen Maske der Familienakte über den Klon.
 - Gespräch und Protokoll bleiben nur, solange die App offen ist. Texte nur Deutsch. Windows: Fenster ja, Mail nein.
@@ -71,6 +71,17 @@ an der Karte. Ein Werkzeug ohne Eintrag in der Tafel (jedes künftige) ist aus. 
 einen eigenen Boten, keine zweite Liste. Gebaut im **eigenen Kern** der Akte (Klaus' Entscheidung dieser Sitzung); der Brief der
 Familienakte sagt „Kern von main nachziehen“ – **Klaus 01.12.: es bleibt beim eigenen Kern.** Aus der Familienakte wird nur
 übernommen, was dort entschieden ist (Inhalt), nicht der Code.
+
+## Verbesserungen, Seite lesen, Bilder (Klaus 01.12. nachts) – gebaut
+
+„Verbesserung“ (auch Veränderung, Änderung, App ändern) wird als Karte gemerkt, mit Ort und Fassung; Einstellungen › Verbesserungen ›
+„Für die Bausitzung bündeln“ macht daraus einen Auftrag für die Bausitzung (durch die Maske). „Seite lesen“ liest das offene Tool (ab Werk
+aus, unter „Werkzeuge“ anhaken). Bilder über die Büroklammer (Screenshot vom Gerät), bis vier, gehen unverdeckt hinaus mit gelbem Hinweis.
+Masken-Abgleich mit der Familienakte: Empfängerzeile, Zeilen im Eingang. Gegenproben 5 von 5. Brief an die Familienakte:
+`docs/BRIEF_FAMILIENAKTE_2026-12-02_VERBESSERUNG-SEITE-BILDER.md`.
+
+Prüfliste am Gerät dazu: „Verbesserung: …“ in einem offenen Tool sagen, Screenshot anhängen, Karte merken, Liste bündeln, in die
+Bausitzung einfügen; „Seite lesen“ anhaken und „Was steht hier?“ im Postfach fragen.
 
 ## Wünsche an Private Brain Pro (1.0.65)
 

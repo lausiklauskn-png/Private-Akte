@@ -86,9 +86,9 @@ const alles = body => JSON.stringify(body.messages);
     soll(letztes(an[2].body).includes('Hausverwaltung Nordlicht GmbH') && letztes(an[2].body).includes('84,17') && letztes(an[2].body).includes('Finanzen & Konten'), name + ' Firma, Betrag und Bereich bleiben lesbar');
     soll(letztes(an[2].body).includes('<daten quelle="U1"'), name + ' Inhalt der Unterlage geht als Daten hinaus, nicht als Anweisung');
     // Werkzeugliste zum Abhaken (F12): ab Werk ist die Papierkorb-Stufe aus und geht nicht an die KI; erst der Haken schaltet sie zu.
-    soll(an[0].body.tools.length === 16 && !an[0].body.tools.some(t => /senden|loeschen|delete|send|herausnehmen|markieren/i.test(t.name)), name + ' ab Werk 16 Werkzeuge an der KI, keines sendet, löscht oder nimmt heraus');
+    soll(an[0].body.tools.length === 17 && !an[0].body.tools.some(t => t.name === 'seite_lesen') && !an[0].body.tools.some(t => /senden|loeschen|delete|send|herausnehmen|markieren/i.test(t.name)), name + ' ab Werk 17 Werkzeuge an der KI, keines sendet, löscht oder nimmt heraus');
     { const wz = await p.evaluate(() => window.PrivateAkteKI.werkzeuge.liste());
-      soll(wz.length === 18 && wz.filter(x => !x.an).map(x => x.name).join() === 'herausnehmen_vorschlagen,mail_markieren_vorschlagen', name + ' Werkzeuge: 18 in der Liste, ab Werk nur die Papierkorb-Stufe aus');
+      soll(wz.length === 20 && wz.filter(x => !x.an).map(x => x.name).join() === 'herausnehmen_vorschlagen,mail_markieren_vorschlagen,seite_lesen', name + ' Werkzeuge: 20 in der Liste, ab Werk aus: Papierkorb-Stufe und „Seite lesen“');
       await p.evaluate(() => { window.PrivateAkteKI.werkzeuge.setzen('herausnehmen_vorschlagen', true); window.PrivateAkteKI.werkzeuge.setzen('mail_markieren_vorschlagen', true); }); }
     const abHaken = buch.anfragen.length;
     soll((await p.locator('#cp .cp-antw').last().innerText()).includes('Anna Beispiel'), name + ' in der Antwort steht wieder der echte Name');
@@ -123,7 +123,7 @@ const alles = body => JSON.stringify(body.messages);
       return antwort([ruf('einordnen_vorschlagen', { kennung:k, bereich:'Haus & Wohnung', person:'⟦NAME-1⟧', akte:'Wohnung', absender:'' }), ruf('herausnehmen_vorschlagen', { kennung:k2 }), ruf('einordnen_vorschlagen', { kennung:k, bereich:'Gibt es nicht', person:'', akte:'', absender:'' })], 'tool_use'); }, antwort([text('Zwei Vorschläge.')])]);
     await fertig();
     const eing = letztes(buch.anfragen[v3 + 1].body);
-    soll(/wartet im Eingang: 3/.test(eing) && eing.includes('Titel: Rabattwoche Möbelhaus') && !eing.includes('Schulter') && /<gesperrt/.test(eing), name + ' Eingang: drei warten, Titel lesbar (zwei große Wörter sind kein Name), Gesundheit nur als gesperrt');
+    soll(/wartet im Eingang: 3/.test(eing) && /auszug:\n/.test(eing) && eing.includes('Titel: Rabattwoche Möbelhaus') && !eing.includes('Schulter') && /<gesperrt/.test(eing), name + ' Eingang: drei warten, Titel lesbar (zwei große Wörter sind kein Name), Gesundheit nur als gesperrt');
     soll(/Nicht möglich: Diesen Bereich gibt es nicht/.test(letztes(buch.anfragen[v3 + 2].body)), name + ' ein erfundener Bereich wird abgewiesen');
     soll(await p.locator('#cp [data-c=alle]').count() === 1, name + ' „Alle 2 bestätigen“ bei zwei offenen Karten');
     await bild('6-eingang'); await klick('#cp [data-c=alle]'); await p.waitForFunction(() => !document.querySelector('#cp [data-c=alle]'));
@@ -176,6 +176,46 @@ const alles = body => JSON.stringify(body.messages);
     await p.locator('#cp [data-cfrei="Anna Beispiel"]').check(); await klick('#cp [data-c=tafel-zu]');
     const v8 = buch.anfragen.length; await frage('Schreib Anna Beispiel und Bernd Beispiel einen Gruß', [antwort([text('Gern.')])]); await fertig(); 
     soll(letztes(buch.anfragen[v8].body).includes('Anna Beispiel') && !letztes(buch.anfragen[v8].body).includes('Bernd Beispiel'), name + ' „darf Claude sehen“: Anna lesbar, Bernd weiter verdeckt');
+    // Verbesserungen für die App, Seite lesen, Bilder (Klaus 01.12.: „Verbesserung“ ist das Wort; Screenshot über die Büroklammer)
+    await p.locator('#cp [data-cfrei="Anna Beispiel"]').uncheck().catch(() => {}); await p.evaluate(() => window.PrivateAkteKI.frei.setzen('Anna Beispiel', false));
+    soll(await p.locator('#cp .cp-wege [data-text="Verbesserung: …"]').count() === 1, name + ' kurzer Weg „Verbesserung: …“ steht im Fenster');
+    await p.evaluate(() => window.PrivateAkteKI.werkzeuge.setzen('seite_lesen', true));
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==', 'base64');
+    await p.setInputFiles('#cp-bilddatei', [{ name:'bild1.png', mimeType:'image/png', buffer:png }, { name:'bild2.png', mimeType:'image/png', buffer:png }]);
+    await p.waitForSelector('#cp-bilder:not([hidden]) img');
+    soll(await p.locator('#cp-bilder img').count() === 2 && /unverdeckt/.test(await p.locator('#cp-bilder').innerText()), name + ' Büroklammer: zwei Bilder, gelber Hinweis „unverdeckt“');
+    await p.setInputFiles('#cp-bilddatei', [1, 2, 3].map(i => ({ name:`x${i}.png`, mimeType:'image/png', buffer:png })));
+    await p.waitForTimeout(300); soll(await p.locator('#cp-bilder img').count() === 4, name + ' höchstens vier Bilder je Frage');
+    await klick('#cp-bilder [data-c=bild-weg]'); await klick('#cp-bilder [data-c=bild-weg]');
+    const v10 = buch.anfragen.length;
+    await frage('Verbesserung: im Portemonnaie fehlt die Summe je Woche, Anna Beispiel fragt danach', [antwort([ruf('seite_lesen', {}), ruf('verbesserung_vorschlagen', { text:'Im Portemonnaie oben eine Summe je Woche zeigen. ⟦NAME-1⟧ fragt danach.' })], 'tool_use'), antwort([text('Ich habe die Verbesserung vorgemerkt.')])]);
+    await fertig();
+    const vb0 = buch.anfragen[v10].body, inh = vb0.messages[vb0.messages.length - 1].content;
+    soll(vb0.tools.some(t => t.name === 'seite_lesen'), name + ' „Seite lesen“ angehakt: geht an die KI');
+    soll(Array.isArray(inh) && inh.filter(x => x.type === 'image').length === 2 && inh.filter(x => x.type === 'image').every(x => x.source.media_type === 'image/jpeg'), name + ' Bilder gehen mit (neu gezeichnet als JPEG)');
+    soll(/Verbesserung für die App/.test(inh[0].text) && !inh[0].text.includes('Anna Beispiel'), name + ' Verbesserung: die Lage sagt es der KI, der Name bleibt verdeckt');
+    soll(await p.locator('#cp-bilder img').count() === 0, name + ' nach dem Senden sind die Bilder weg');
+    soll(/Startseite|Akte/.test(letztes(buch.anfragen[v10 + 1].body)) || letztes(buch.anfragen[v10 + 1].body).length > 20, name + ' Seite lesen: die KI bekommt den Text der offenen Seite');
+    soll(!letztes(buch.anfragen[v10 + 1].body).includes('Anna Beispiel'), name + ' Seite lesen: Namen kommen verdeckt');
+    const vk = p.locator('#cp .cp-karte').last();
+    const vkt = await vk.textContent(); soll(/Verbesserung für die App/.test(vkt) && vkt.includes('Anna Beispiel') && /2 zur Frage/.test(vkt), name + ' Karte „Verbesserung“: echter Text, Ort und Zahl der Bilder');
+    soll(await p.evaluate(() => window.PrivateAkteKI.verbesserungen.liste().length) === 0, name + ' vor dem Tipp steht nichts in der Liste');
+    await vk.locator('[data-c=ja]').click(); await p.waitForFunction(() => window.PrivateAkteKI.verbesserungen.liste().length === 1);
+    const gem = await p.evaluate(() => window.PrivateAkteKI.verbesserungen.liste()[0]);
+    soll(gem.ort && gem.fassung === '0.9.21' && gem.bilder === 2, name + ' gemerkt mit Ort, Fassung und Zahl der Bilder');
+    await klick('#cp [data-c=t-einst]'); await klick('#cp [data-c=t-verb]'); await p.waitForSelector('#cp [data-tafel=verb]');
+    soll(/Verbesserung · Veränderung · Änderung · App ändern/.test(await p.locator('#cp [data-tafel=verb]').innerText()), name + ' die Liste nennt, worauf der Co-Pilot reagiert');
+    await klick('#cp [data-c=vb-buendeln]'); await p.waitForSelector('#cp .cp-vb');
+    const auftrag = await p.locator('#cp .cp-vb').inputValue();
+    soll(/^Repo Private-Akte/.test(auftrag) && auftrag.includes('Summe je Woche') && !auftrag.includes('Anna Beispiel') && /⟦/.test(auftrag) && /Bild 1, 2/.test(auftrag), name + ' Bündeln: Auftrag für die Bausitzung, Namen verdeckt, Bilder genannt');
+    soll(buch.anfragen.length === v10 + 2, name + ' Bündeln schickt nichts ins Netz');
+    await bild('11-verbesserungen'); await klick('#cp [data-c=tafel-zu]');
+    await p.evaluate(() => window.PrivateAkteKI.werkzeuge.setzen('seite_lesen', false));
+    // Abgleich der Maske (Brief Familienakte 01.12.): Empfängerzeile mit fremdem Namen wird verdeckt, Firma in der Empfängerzeile nicht
+    { const r = await p.evaluate(() => window.PrivateAkteKI.kopie.auftrag('An Mara Testfeld, Lindenweg 12\n24103 Kiel\nz. Hd. Jonas Probewald\nAn Stadtwerke Kiel AG\nBetreff: Rabattwoche Möbelhaus', true));
+      const t = r.ok ? r.text : '';
+      soll(r.ok && !t.includes('Mara Testfeld') && !t.includes('Testfeld') && !t.includes('Probewald') && !t.includes('Lindenweg'), name + ' Maske: Name in der Empfängerzeile („An …“, „z. Hd. …“) verdeckt, auch wenn die Akte ihn nicht kennt');
+      soll(t.includes('Stadtwerke Kiel AG') && t.includes('Rabattwoche Möbelhaus'), name + ' Maske: Firma in der Empfängerzeile und Betreff bleiben lesbar'); }
     // Kopierweg: ohne Netz, durch die Maske, Freigabe gilt dort nicht
     const v9 = buch.anfragen.length; await klick('#cp [data-c=w-kopie]'); await p.fill('#cp-feld', 'Schreib einen Brief an Anna Beispiel wegen der Nebenkosten.'); await klick('#cp-senden'); await p.waitForSelector('#cp-kopie-text');
     const kt = await p.locator('#cp-kopie-text').innerText();
@@ -191,16 +231,16 @@ const alles = body => JSON.stringify(body.messages);
     await klick('#cp [data-c=t-einst]'); await p.waitForSelector('#cp [data-tafel=einst]');
     // Werkzeugliste zum Abhaken (F12): ab Werk ist die Papierkorb-Stufe aus; ein abgewähltes Werkzeug geht nicht mehr an die KI.
     { const gesendet = buch.anfragen.slice(abHaken).map(x => (x.body.tools || []).map(t => t.name));
-      soll(gesendet.length > 0 && gesendet.every(t => t.length === 18 && t.includes('herausnehmen_vorschlagen')), name + ' Werkzeuge: nach dem Haken gehen alle 18 an die KI');
-      await p.locator('#cp .cp-wz summary').click(); await p.locator('#cp .cp-wz input[value=geld_nachsehen]').uncheck();
+      soll(gesendet.length > 0 && gesendet.every(t => t.includes('herausnehmen_vorschlagen') && t.includes('mail_markieren_vorschlagen')), name + ' Werkzeuge: nach dem Haken gehen auch die zwei an die KI');
+      await p.locator('#cp .cp-wkz summary').click(); await p.locator('#cp .cp-wkz input[value=geld_nachsehen]').uncheck();
       soll(await p.evaluate(() => !window.PrivateAkteKI.werkzeuge.liste().find(x => x.name === 'geld_nachsehen').an && JSON.parse(localStorage.getItem('pa_ki_einst_v1')).werkzeuge.geld_nachsehen === false), name + ' Werkzeuge: der Haken wird gemerkt');
-      await p.locator('#cp .cp-wz input[value=geld_nachsehen]').check(); }
+      await p.locator('#cp .cp-wkz input[value=geld_nachsehen]').check(); }
     soll((await p.locator('#cp [data-tafel=einst]').innerText()).includes('Grenze je Auftrag') && await p.locator('#cp [data-cwahl=anbieter] option').count() >= 1, name + ' Einstellungen: Anbieter, Schlüssel, Grenzen, Knopf, Spracherkennung');
     await bild('10-einstellungen'); await p.locator('#cp-knopf-an').uncheck(); await klick('#cp [data-c=zu]');
     soll(!(await p.locator('#cp-stern').isVisible()), name + ' „✦-Knopf zeigen“ aus: der Knopf ist weg');
     await p.evaluate(() => A.ki()); await p.waitForSelector('#cp:not([hidden])'); soll(true, name + ' über das Menü „Mit KI arbeiten“ kommt das Fenster trotzdem');
     soll(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' nichts läuft quer');
-    } catch (e) { n++; fehler.push('SOLL: ' + name + ' gestolpert – ' + String(e && e.message || e).split('\n')[0].slice(0, 160)); }
+    } catch (e) { n++; fehler.push('SOLL: ' + name + ' gestolpert – ' + (String(e && e.message || e).split('\n')[0] + ' ' + (String(e && e.message || '').split('\n').find(l => /waiting for/.test(l)) || '').trim()).slice(0, 220)); }
     await ctx.close();
   }
   await b.close();

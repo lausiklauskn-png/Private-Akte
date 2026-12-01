@@ -12,7 +12,7 @@
   const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* nur Komfort */ } };
   const gem = lies(MERK) || {};
   const Z = { auf:false, groesse:['klein','normal','voll'].includes(gem.groesse) ? gem.groesse : 'normal', weg:gem.weg === 'kopie' ? 'kopie' : 'direkt', x:+gem.x || 0, y:+gem.y || 0, w:+gem.w || 0, h:+gem.h || 0,
-    tafel:null, ohneOffen:false, n:[], rechnet:null, halt:null, schluessel:null, meld:'', kopie:null, profil:null, mikro:false };
+    tafel:null, ohneOffen:false, n:[], rechnet:null, halt:null, schluessel:null, meld:'', kopie:null, profil:null, mikro:false, bilder:[], vb:null };
   let G = null, geladen = null, sitzung = null, uhr = 0;
   const KI = () => window.PrivateAkteKI;
   const merken = () => schreib(MERK, { groesse:Z.groesse, weg:Z.weg, x:Z.x, y:Z.y, w:Z.w, h:Z.h });
@@ -85,7 +85,7 @@
     if (Z.rechnet) h += `<div class="cp-rechnet" data-rechnet><span class="cp-dreh"><i></i><i></i><i></i></span><span id="cp-rechnet-text">${esc(rechnetText())}</span></div>`;
     return h;
   }
-  const VERB = { frage:'denkt nach', suchen:'sucht', unterlage_lesen:'liest', uebersicht:'sieht nach', eingang_nachsehen:'sieht im Eingang nach', kalender_nachsehen:'sieht im Kalender nach', geld_nachsehen:'sieht im Portemonnaie nach', mail_suchen:'sucht Mails', mail_lesen:'liest eine Mail' };
+  const VERB = { frage:'denkt nach', suchen:'sucht', unterlage_lesen:'liest', uebersicht:'sieht nach', eingang_nachsehen:'sieht im Eingang nach', kalender_nachsehen:'sieht im Kalender nach', geld_nachsehen:'sieht im Portemonnaie nach', mail_suchen:'sucht Mails', mail_lesen:'liest eine Mail', seite_lesen:'liest die Seite' };
   const anbieter = () => { const e = KI().einst.lesen(); return KI().anbieter.find(a => a.id === e.anbieter) || KI().anbieter[0]; };
   const rechnetText = () => Z.rechnet ? `${anbieter().name} ${VERB[Z.rechnet.schritt] || 'arbeitet'} … ${Math.max(0, Math.round((Date.now() - Z.rechnet.seit) / 1000))} s` : '';
   const letzteAntwort = () => { for (let i = Z.n.length - 1; i >= 0; i--) { const m = Z.n[i]; if (m.art === 'antwort' && (m.text || m.meldung)) return m.text || m.meldung; } return ''; };
@@ -104,9 +104,10 @@
       <div class="cp-ez"><span>Schlüssel<small>${st.da ? `eingetragen (${esc(st.ende)}) · ${st.dauerhaft ? 'bleibt auf diesem Gerät' : 'gilt, bis die App geschlossen wird'}` : 'noch keiner'}</small><a href="${esc(a.schluesselSeite)}" target="_blank" rel="noopener">Schlüssel bei ${esc(a.firma)} holen</a></span><span class="cp-kn"><button class="cp-k hell" data-c="schluessel-neu">${st.da ? 'Ändern' : 'Eintragen'}</button>${st.da ? '<button class="cp-k hell" data-c="schluessel-weg">Entfernen</button>' : ''}</span></div>
       <div class="cp-ez"><span>Grenze je Auftrag</span><span><input type="number" min="0.05" max="100" step="0.05" value="${e.grenzen.jeAuftragEur}" data-cgrenze="jeAuftragEur" aria-label="Grenze je Auftrag in Euro"> €</span></div>
       <div class="cp-ez"><span>Grenze je Tag</span><span><input type="number" min="0.05" max="100" step="0.5" value="${e.grenzen.jeTagEur}" data-cgrenze="jeTagEur" aria-label="Grenze je Tag in Euro"> €</span></div>
-      <details class="cp-wz" ${Z.wzAuf ? 'open' : ''}><summary>Werkzeuge <small>${k.werkzeuge.liste().filter(x => x.an).length} von ${k.werkzeuge.liste().length} an</small></summary>
-        ${k.werkzeuge.liste().map(x => `<label class="cp-wzz"><input type="checkbox" data-cwahl="werkzeug" value="${esc(x.name)}" ${x.an ? 'checked' : ''}><span>${esc(x.titel)}</span></label>`).join('')}</details>
+      <details class="cp-wkz" ${Z.wzAuf ? 'open' : ''}><summary>Werkzeuge <small>${k.werkzeuge.liste().filter(x => x.an).length} von ${k.werkzeuge.liste().length} an</small></summary>
+        ${k.werkzeuge.liste().map(x => `<label class="cp-wkzz"><input type="checkbox" data-cwahl="werkzeug" value="${esc(x.name)}" ${x.an ? 'checked' : ''}><span>${esc(x.titel)}</span></label>`).join('')}</details>
       <div class="cp-ez"><label for="cp-knopf-an">✦-Knopf zeigen</label><input type="checkbox" id="cp-knopf-an" data-cwahl="knopf" ${e.knopfAus ? '' : 'checked'}></div>
+      <div class="cp-ez"><span>Verbesserungen<small>${k.verbesserungen.liste().length} gemerkt · für die Bausitzung</small></span><button class="cp-k hell" data-c="t-verb">Ansehen</button></div>
       <div class="cp-ez"><span>Spracherkennung<small>Google oder auf dem Gerät</small></span><button class="cp-k hell" data-c="sprache">Wählen</button></div>
       <div class="cp-kn"><button class="cp-k" data-c="tafel-zu">Fertig</button></div></div>`; }
     if (Z.tafel === 'wer' || Z.tafel === 'profil') {
@@ -116,6 +117,12 @@
         ${zeilen.length ? zeilen.map(z => `<div class="cp-wz"><code class="cp-ph">${esc(pr ? z.token : z.token)}</code><span>${esc(z.wert)}</span><label><input type="checkbox" data-cfrei="${esc(z.wert)}" ${z.frei ? 'checked' : ''}>darf ${esc(a.name)} sehen</label></div>`).join('') : `<p class="cp-spur">${pr ? 'In der Akte ist noch keine Person angelegt.' : 'In diesem Gespräch wurde noch nichts verdeckt.'}</p>`}
         ${frei.map(f => `<div class="cp-wz"><code class="cp-ph">frei</code><span>${esc(f)}</span><label><input type="checkbox" data-cfrei="${esc(f)}" checked>darf ${esc(a.name)} sehen</label></div>`).join('')}
         <span class="cp-spur">Bleibt auf dem Gerät.</span><div class="cp-kn"><button class="cp-k" data-c="tafel-zu">Fertig</button></div></div>`; }
+    if (Z.tafel === 'verb') { const l = k.verbesserungen.liste();
+      return `<div class="cp-tafel" data-tafel="verb"><h5>Verbesserungen für die App · ${l.length}</h5>
+        ${l.length ? l.map(x => `<div class="cp-ez" data-vb="${esc(x.id)}"><span>${esc(x.text)}<small>${esc(x.ort)} · ${esc(new Date(x.zeit).toLocaleDateString('de-DE'))}${x.bilder ? ` · ${x.bilder} Bild(er)` : ''}</small></span><button class="cp-k hell" data-c="vb-weg" data-id="${esc(x.id)}" aria-label="Aus der Liste nehmen">✕</button></div>`).join('') : '<p class="cp-spur">Noch keine. Sag zum Beispiel „Verbesserung: …“.</p>'}
+        <span class="cp-spur">Reagiert auf: ${esc(k.verbesserungen.woerter.join(' · '))}</span>
+        ${Z.vb ? (Z.vb.ok ? `<textarea class="cp-vb" readonly rows="8" aria-label="Auftrag für die Bausitzung">${esc(Z.vb.text)}</textarea>` : `<p class="cp-spur rot">${esc(Z.vb.grund)}</p>`) : ''}
+        <div class="cp-kn">${l.length ? '<button class="cp-k" data-c="vb-buendeln">Für die Bausitzung bündeln</button>' : ''}${Z.vb && Z.vb.ok ? '<button class="cp-k hell" data-c="vb-kopieren">Kopieren</button><button class="cp-k hell" data-c="vb-teilen">Teilen</button>' : ''}<button class="cp-k hell" data-c="tafel-zu">Fertig</button></div></div>`; }
     if (Z.tafel === 'gesehen') { const p = G ? G.gesehen() : [];
       return `<div class="cp-tafel" data-tafel="gesehen"><h5>Was hat ${esc(a.name)} gesehen?</h5>${p.length ? p.slice(0, 5).map(x => `<div class="cp-ez"><span>${esc(x.frage.slice(0, 80))}<small>${x.modus === 'maske' ? 'durch die Maske' : 'offen'} · ${esc(k.euro(x.eur))}${x.geaendert.length ? ' · ' + esc(x.geaendert.join(', ')) : ''}</small></span></div>
         <div class="cp-gesehen">${x.schritte.filter(sn => sn.hinaus).map(sn => gesehenHtml(sn.hinaus)).join('\n\n')}</div>`).join('') : '<p class="cp-spur">In dieser Sitzung ist noch nichts hinausgegangen.</p>'}
@@ -153,7 +160,7 @@
       if (Z.tafel) h += tafelHtml();
       else if (Z.weg === 'kopie') h += kopieHtml();
       else { h += `<div class="cp-gespraech" id="cp-gespraech" aria-live="polite">${gespraechHtml()}</div>`;
-        h += `<div class="cp-wege">${(WEGE[off.tool] || WEGE.start).map(w => `<button data-c="weg" data-text="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+        h += `<div class="cp-wege">${[...(WEGE[off.tool] || WEGE.start), 'Verbesserung: …'].map(w => `<button data-c="weg" data-text="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
         if (off.docId && !Z.ohneOffen) h += `<div class="cp-offen" id="cp-offen"><span>Offen: <b>${esc(off.zeile.replace(/^Unterlage · /, ''))}</b></span><button class="cp-info" data-c="offen-x" aria-label="Diese Unterlage nicht mitgeben">✕</button></div>`; }
     }
     $('cp-mitte').innerHTML = h;
@@ -161,8 +168,25 @@
     $('cp-fuss').hidden = kl || !k || Z.weg !== 'direkt'; if (k && !kl) { const t = k.tag(); const lz = Z.n.filter(m => m.art === 'antwort' && m.eurText).pop();
       $('cp-fuss').innerHTML = `<span>Dieser Auftrag: ${esc(lz ? lz.eurText : k.euro(0))}</span><span>heute: ${esc(k.euro(t.eur))}</span><span>Grenze: ${esc(k.euroGrenze(e.grenzen.jeAuftragEur))}</span>`; }
     const g = $('cp-gespraech'); if (g) g.scrollTop = g.scrollHeight;
-    lage();
+    bilderZeichnen(); lage();
   }
+  /* Bilder: verkleinert (höchstens 1568 px) und als JPEG neu gezeichnet – Aufnahmeort und Gerät gehen dabei verloren. */
+  async function bildLesen(f){ const bm = await createImageBitmap(f); const s = Math.min(1, 1568 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bm.width * s)); c.height = Math.max(1, Math.round(bm.height * s)); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); if (bm.close) bm.close();
+    const url = c.toDataURL('image/jpeg', 0.85); return { media_type:'image/jpeg', data:url.slice(url.indexOf(',') + 1), url }; }
+  async function bilderDazu(dateien){
+    const frei = 4 - Z.bilder.length; if (frei <= 0) { toast('Höchstens 4 Bilder je Frage.'); return; }
+    for (const f of [...dateien].slice(0, frei)) { try { Z.bilder.push(await bildLesen(f)); } catch { toast('Dieses Bild ließ sich nicht lesen.'); } }
+    if (dateien.length > frei) toast('Höchstens 4 Bilder je Frage.');
+    if (Z.groesse === 'klein') Z.groesse = 'normal'; zeichnen(); }
+  function bilderZeichnen(){ const b = $('cp-bilder'); if (!b) return; const zeig = Z.bilder.length && Z.weg === 'direkt' && Z.groesse !== 'klein'; b.hidden = !zeig;
+    const kl = $('cp-klammer'); if (kl) kl.hidden = Z.weg !== 'direkt';
+    b.innerHTML = !zeig ? '' : Z.bilder.map((x, i) => `<span class="cp-bild"><img src="${x.url}" alt="Bild ${i + 1}"><button data-c="bild-weg" data-i="${i}" aria-label="Bild ${i + 1} entfernen">✕</button></span>`).join('') + '<span class="cp-bildhinweis">Bilder gehen unverdeckt hinaus – die Maske sieht nicht hinein.</span>'; }
+  /* Sichtbarer Text der offenen Seite (für „Seite lesen“): das Tool im Rahmen, sonst die Seite der Akte ohne das Fenster selbst. */
+  function seiteLesen(){ const o = offen();
+    try { if (rahmen.was && $('rahmen')) { const d = $('rahmen').contentDocument; return { name:o.toolName, text:d && d.body ? d.body.innerText : '' }; } } catch { return { name:o.toolName, text:'' }; }
+    const teile = [...document.body.children].filter(e => !['cp', 'cp-stern', 'glocke', 'toast', 'tipp'].includes(e.id) && !['SCRIPT', 'IFRAME', 'STYLE'].includes(e.tagName));
+    return { name:o.toolName, text:teile.map(e => e.innerText || '').join('\n').trim() }; }
   /* Platz: klein und normal lassen sich verschieben; mindestens 72 px bleiben im Bild. Breit (ab 900 px) gilt auch das gezogene Maß. */
   function lage(){
     const o = $('cp'); if (!o) return;
@@ -178,10 +202,15 @@
     if ($('cp')) return;
     const o = document.createElement('section'); o.id = 'cp'; o.className = 'cp'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Mit KI arbeiten');
     o.innerHTML = `<div class="cp-kopf" id="cp-kopf"></div><div id="cp-mitte" style="display:contents"></div>
-      <div class="cp-eing"><textarea id="cp-feld" rows="1" aria-label="Frage oder Auftrag" placeholder="Frag oder sag, was zu tun ist …"></textarea><button class="cp-m" id="cp-mikro" data-c="mikro" aria-label="Sprechen">${I.mik}</button><button class="cp-s" id="cp-senden" data-c="senden" aria-label="Senden">${I.send}</button></div>
+      <div class="cp-bilder" id="cp-bilder" hidden></div>
+      <div class="cp-eing"><button class="cp-m" id="cp-klammer" data-c="bild" aria-label="Bild anhängen (höchstens 4)">📎</button><input type="file" id="cp-bilddatei" accept="image/*" multiple hidden><textarea id="cp-feld" rows="1" aria-label="Frage oder Auftrag" placeholder="Frag oder sag, was zu tun ist …"></textarea><button class="cp-m" id="cp-mikro" data-c="mikro" aria-label="Sprechen">${I.mik}</button><button class="cp-s" id="cp-senden" data-c="senden" aria-label="Senden">${I.send}</button></div>
       <div class="cp-fuss" id="cp-fuss"></div>`;
     document.body.appendChild(o);
     o.addEventListener('click', klick); o.addEventListener('change', wechsel); o.addEventListener('submit', absenden);
+    // Bilder (F6): einfügen, hineinziehen oder Büroklammer – höchstens vier je Frage.
+    $('cp-feld').addEventListener('paste', ev => { const f = [...(ev.clipboardData ? ev.clipboardData.files : [])].filter(x => /^image\//.test(x.type)); if (f.length) { ev.preventDefault(); bilderDazu(f); } });
+    o.addEventListener('dragover', ev => { if (ev.dataTransfer && [...ev.dataTransfer.types].includes('Files')) ev.preventDefault(); });
+    o.addEventListener('drop', ev => { const f = [...(ev.dataTransfer ? ev.dataTransfer.files : [])].filter(x => /^image\//.test(x.type)); if (f.length) { ev.preventDefault(); bilderDazu(f); } });
     $('cp-feld').addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && matchMedia('(pointer:fine)').matches) { ev.preventDefault(); senden(); } });
     // Verschieben am Kopf; Doppeltipp setzt den Platz zurück.
     const kopf = $('cp-kopf'); let zug = null, zuletzt = 0;
@@ -242,7 +271,8 @@
     feld.value = ''; Z.tafel = null; Z.n.push({ art:'frage', text }); Z.halt = new AbortController(); Z.rechnet = { seit:Date.now(), schritt:'frage' }; zeichnen();
     clearInterval(uhr); uhr = setInterval(() => { const t = rechnetText(); const a = $('cp-rechnet-text'), b = $('cp-stand-text'); if (a) a.textContent = t; if (b && Z.rechnet) b.textContent = t; }, 1000);
     const off = offen(), a = anbieter();
-    const r = await G.fragen(text, { offen:{ tool:off.tool, toolName:off.toolName, docId:Z.ohneOffen ? null : off.docId }, eingang:() => offenEinordnen().map(d => d.id), fach, signal:Z.halt.signal,
+    const bilder = Z.bilder.map(x => ({ media_type:x.media_type, data:x.data })); Z.bilder = [];
+    const r = await G.fragen(text, { bilder, seite:seiteLesen, offen:{ tool:off.tool, toolName:off.toolName, docId:Z.ohneOffen ? null : off.docId }, eingang:() => offenEinordnen().map(d => d.id), fach, signal:Z.halt.signal,
       freigabe:titel => fragePerson(`„${titel}“ gehört zu Gesundheit. Darf ${a.name} diese Unterlage für diesen Auftrag lesen?`, 'Ja, lesen'),
       weiter:(grund, eur) => fragePerson(`Die Grenze je ${grund === 'tag' ? 'Tag' : 'Auftrag'} ist erreicht (bisher ${KI().euro(eur)}). Weitermachen?`, 'Weitermachen'),
       aufSchritt:x => { if (Z.rechnet) Z.rechnet.schritt = x.werkzeug; } });
@@ -311,13 +341,20 @@
     if (c === 'zu') return zu();
     if (c.startsWith('g-')) { const g = c.slice(2); if (g !== Z.groesse || g === 'normal') { if (g === 'voll' || Z.groesse === 'voll') { /* Platz bleibt gemerkt */ } groesse(g); } return; }
     if (c === 'senden') return senden();
+    if (c === 'bild') { const i = $('cp-bilddatei'); if (i) { i.value = ''; i.click(); } return; }
+    if (c === 'bild-weg') { Z.bilder.splice(+b.dataset.i, 1); return zeichnen(); }
+    if (c === 'vb-weg') { KI().verbesserungen.loeschen(b.dataset.id); Z.vb = null; return zeichnen(); }
+    if (c === 'vb-buendeln') { Z.vb = await KI().verbesserungen.buendeln(); return zeichnen(); }
+    if (c === 'vb-kopieren' || c === 'vb-teilen') { const t = Z.vb && Z.vb.ok ? Z.vb.text : ''; if (!t) return;
+      if (c === 'vb-teilen' && navigator.share) { try { await navigator.share({ title:'Verbesserungen Private Akte', text:t }); return; } catch { /* abgebrochen: kopieren */ } }
+      try { await navigator.clipboard.writeText(t); toast('Kopiert – in die Bausitzung einfügen.'); } catch { toast('Kopieren ging nicht. Text markieren und kopieren.'); } return; }
     if (c === 'mikro') return mikro(b);
     if (c === 'weg') { const f = $('cp-feld'), t = b.dataset.text; if (/…/.test(t)) { f.value = t.replace(/\s*…\s*$/, ' ').replace(/…/g, ''); f.focus(); } else { f.value = t; senden(); } return; }
     if (!KI()) return;
     if (c === 'w-kopie' || c === 'w-direkt') { Z.weg = c.slice(2); Z.tafel = Z.weg === 'direkt' && !bereit() ? 'schluessel' : null; merken(); return zeichnen(); }
     if (c === 'm-maske' || c === 'm-offen') { KI().modus.schreiben(c.slice(2)); return zeichnen(); }
     if (c === 'neu') { G = KI().gespraech(); Z.n = []; return zeichnen(); }
-    if (c.startsWith('t-')) { const t = c.slice(2); Z.tafel = Z.tafel === t ? null : t; Z.meld = '';
+    if (c.startsWith('t-')) { const t = c.slice(2); Z.tafel = Z.tafel === t ? null : t; Z.meld = ''; Z.vb = null; if (Z.tafel && Z.groesse === 'klein') Z.groesse = 'normal';
       if (Z.tafel === 'einst') Z.schluessel = await KI().schluessel.stand();
       if (Z.tafel === 'profil') { try { Z.profil = await KI().profil(); } catch { Z.profil = { personen:[], frei:[] }; } }
       return zeichnen(); }
@@ -338,7 +375,8 @@
     if (c === 'kopie-neu') { Z.kopie = null; return zeichnen(); }
   }
   function wechsel(ev){
-    const e = ev.target; if (!KI()) return;
+    const e = ev.target; if (e.id === 'cp-bilddatei') { if (e.files && e.files.length) bilderDazu(e.files); return; }
+    if (!KI()) return;
     if (e.dataset.cwahl === 'modell') { const vorher = KI().einst.lesen().modell; KI().einst.schreiben({ modell:e.value }); if (vorher !== e.value && Z.n.length) { G = KI().gespraech(); Z.n = []; } return zeichnen(); }
     if (e.dataset.cwahl === 'anbieter') { KI().einst.schreiben({ anbieter:e.value, modell:'' }); G = KI().gespraech(); Z.n = []; KI().schluessel.stand().then(st => { Z.schluessel = st; zeichnen(); }); return; }
     if (e.dataset.cwahl === 'werkzeug') { KI().werkzeuge.setzen(e.value, e.checked); Z.wzAuf = true; return zeichnen(); }
