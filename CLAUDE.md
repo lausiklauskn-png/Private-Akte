@@ -35,7 +35,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
-## Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.9.19 – Code 109, nicht veröffentlicht)
+## Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.9.19 – Code 109, **veröffentlicht 01.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.19.md`, nicht erneut auslösen; nächste 0.9.20 – Code 110)
 
 - **Klon `privat-brain-pro` @ `f00e0df`** (Private Brain Pro 1.0.62: Whisper, Gruppe „Spracherkennung“, Ablage). `klon-quellen.mjs` nimmt dazu das
   Paket `de.familyprojekt.modellablage` (Plugin ModellAblage, angemeldet von der geerbten MainActivity über `ModellAblageZugang`); Gradle
