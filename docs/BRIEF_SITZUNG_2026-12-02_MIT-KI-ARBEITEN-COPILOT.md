@@ -69,16 +69,49 @@ Klaus hat „Direkt mit Claude“ in der Familienakte mit echtem Schlüssel benu
 Für den Co-Piloten der Akte heißt das:
 
 - **Die Wahl „durch die Maske“ / „offen“ bleibt**, bis man sie umstellt (nicht nach jedem Abschicken zurück auf die Maske).
-- **Fenster und Knopf liegen über allem** – über jedem Rahmen, jeder Vorschau, jedem Fenster der Hülle. Sie hängen direkt am `<body>`.
+- **Fenster und Knopf liegen über allem** – über jedem Rahmen (Datei-Organizer, Workflow PDF, Kalender, Private Brain), über dem
+  Steckbrief und der Vorschau einer Unterlage, über dem Vollbild (`#vollbild`), dem Leser und jedem Fenster der Hülle. Sie hängen direkt
+  am `<body>` mit der höchsten Ebene. In der Familienakte verdeckte das offene Postfach beide – das war der erste Befund am Tablet.
 - **Der Schlüssel bleibt auf dem Gerät**, auch nach einem Update und ohne offenen Tresor (verschlüsselt im Speicher der App).
 - **„Claude rechnet“ groß**: drei drehende Punkte mit laufender Zeit an der Stelle, an der die Antwort kommt.
 - **Kleine Beträge mit drei Stellen** (0,003 €), damit die Liste der Aufträge zur Tagessumme passt.
 - **Sprache ohne Google**: Claudes Schnittstelle nimmt keine Sprachaufnahmen an. Der Weg ist Whisper „Auf dem Gerät“ (gibt es in der
   Akte schon über `sprache.js`); vom Fenster aus ein kurzer Weg zur Wahl der Spracherkennung.
+- **Die Maske verdeckt nur Angaben zu Personen** (Namen, Anschrift, Telefon, Konto, Ausweis- und Versicherungsnummern) – nicht die
+  Begriffe der App: Bereiche, Akten, Titel, Betreff, Firmen und Behörden bleiben lesbar. In der Familienakte stand ein Bereichsname als
+  ⟦NAME-1⟧ im Protokoll; Claude konnte dadurch schlecht einordnen. (Dort noch nicht geändert – hier von Anfang an so.)
+- **„Profil“ gleich neben „durch die Maske / offen“** und eine Liste **„Wer ist wer?“** im Fenster (geht nie hinaus: Name 1 = …,
+  Konto 1 = …), je Zeile „darf Claude sehen“ (dauerhaft freigeben, etwa der eigene Name und das eigene Konto zum Ausfüllen). Unter
+  „Was hat Claude gesehen?“ ist Verdecktes deutlich gelb markiert. Klaus hat die Profile der Maske am Tablet erst nach Suchen gefunden.
+- **E-Mail aus Private Brain in der Akte:** Claude sucht und liest Mails des eingebauten Private Brain (in der Android-App über
+  `ProMail`), schlägt den Entwurf einer Antwort vor und kann eine Mail **in die Akte übernehmen** (ganz als `.eml` mit Anhängen,
+  Bereich/Person/Akte als Vorschlag). Verschieben und Sortieren als Vorschlag-Karte; **Löschen nur auf Klaus' ausdrückliche Anweisung und
+  nur die genannten Mails**, nie von sich aus. Jede Tat erst nach „Bestätigen“. Gesendet wird nie vom Co-Piloten.
 - Klaus' weitere Wünsche (in der Familienakte gesammelt, dort noch nicht gebaut – hier gleich mitdenken): **Bilder** per Einfügen oder
   Hineinziehen (gehen unverdeckt hinaus, mit Hinweis); der Co-Pilot **kennt, was gerade offen ist** (Unterlage im Steckbrief oder in der
   Vorschau, PDF in Workflow PDF, die offene Mail) und schlägt vor „in Workflow PDF öffnen“ / „in eine E-Mail legen“ und **springt nach dem
   Tipp dorthin**; aus Private Brain ausgewählte Mails ganz als `.eml` mit Anhängen in die Akte geben (Wunsch für Private Brain Pro 1.0.65).
+
+## Prüfliste – so wird am Gerät getestet, bevor etwas ausgegeben wird
+
+Genau die Stellen, an denen es in der Familienakte gehakt hat, plus die Verbindungen der Akte:
+
+1. **Immer vorn:** Knopf und Fenster bleiben sichtbar und bedienbar auf der Startseite, unter „Akten“, im Steckbrief und in der
+   Vorschau/im Vollbild einer Unterlage, im Datei-Organizer, in Workflow PDF, im Kalender, in Private Brain (auch bei offener Mail), im
+   Portemonnaie – klein, normal, Vollbild. Tool öffnen und schließen: Fenster, Platz und Gespräch bleiben.
+2. **Wahl bleibt** („offen“ / „durch die Maske“) nach Abschicken, Schließen und Neustart. **Schlüssel bleibt** nach Neustart und nach
+   einem Update, auch bei gesperrtem Pro-Tresor.
+3. **„Claude rechnet“** ist deutlich zu sehen; Kosten je Auftrag und Tagessumme passen zusammen.
+4. **Akte:** eine Unterlage suchen und lesen (mit Maske: Name wird gefunden, obwohl Claude ihn nicht sieht); Bereich, Person, Akte als
+   Vorschlag – bestätigen, nachsehen, zurücknehmen. Gesundheit bleibt gesperrt bis zum Ja.
+5. **Kalender:** „Erinnere mich morgen um 9 an …“ – Karte, bestätigen, steht im Kalender und in der Glocke; Notiz anlegen; „Was steht
+   diese Woche an?“.
+6. **Private Brain:** Mail suchen und lesen; Entwurf einer Antwort öffnet nach dem Tipp das Schreibfenster; eine Mail in die Akte
+   übernehmen; Löschen geschieht nur auf ausdrückliche Anweisung.
+7. **Portemonnaie:** „Was habe ich diesen Monat ausgegeben?“; „Trag 12,50 € Bäcker von heute ein“ – Karte, bestätigen, steht im Monat.
+8. **Datei-Organizer / Eingang:** „Was wartet im Eingang?“; Sortier-Vorschläge bestätigen. **Workflow PDF:** „Öffne die Unterlage in
+   Workflow PDF“ – springt nach dem Tipp dorthin, das Fenster bleibt. **Familienbüro:** wird aufgerufen, die Unterlage geht mit.
+9. **Sprache:** Mikrofon im kleinen Fenster mit „Auf dem Gerät“ (ohne Google) und mit Google.
 
 ## Offene Fragen an Klaus (vor dem Bau klären)
 
@@ -123,7 +156,12 @@ Auftrag (Klaus 01.12.2026): „Mit KI arbeiten“ als kleiner Co-Pilot in der Pr
 gezogen das ganze Fenster; EIN Co-Pilot, der über allen Tools liegen bleibt; verbunden mit Private Brain in der Akte, Portemonnaie,
 Datei-Organizer, Workflow PDF, Kalender (Termine, Fristen, Erinnerungen, Notizen) und Familienbüro (eigene App, nur aufrufen/übergeben). Kern, Tor und Maske nicht neu schreiben: aus dem Klon der Familienakte bündeln (Klone vorher
 nachziehen: familienakte auf 2.28.91 oder neuer, privat-brain-pro auf 1.0.64 oder neuer).
+Von Anfang an so bauen, wie es Klaus' Gerätetest der Familienakte gezeigt hat (Abschnitt „Was Klaus am Tablet schon gefunden hat“):
+Fenster und Knopf immer vorn – auch über der Ansicht einer Unterlage und über jedem Tool; Wahl Maske/offen bleibt; Schlüssel bleibt
+nach Update; „Claude rechnet“ groß; Maske nur für Angaben zu Personen; „Profil“ und „Wer ist wer?“ im Fenster; Mails aus Private Brain
+lesen und in die Akte übernehmen, löschen nur auf ausdrückliche Anweisung.
 Zuerst die sechs Fragen aus dem Brief mit Klaus klären und eine Vorschau zeigen (Handy und Tablet); erst nach seinem Ja bauen.
+Vor jeder Ausgabe die „Prüfliste“ aus dem Brief mit Klaus am Gerät durchgehen.
 Keine Daten aus der Akte und kein Schlüssel in ein Repo. Proben mit erfundenen Daten; nichts ausgeben ohne Klaus' Wort.
 Am Ende: Eintrag in KimHub, Abschlussbrief mit Stundennachweis und Startauftrag.
 ```
