@@ -5,6 +5,171 @@ Sie enthält nur den aktuellen Stand und die festen Regeln. Ältere Briefe und Z
 `docs/briefe-archiv/` (Klaus 2026-11-04: archivieren statt löschen); die Veröffentlichungsnachweise in
 `docs/VEROEFFENTLICHUNG-<fassung>.json`.
 
+**Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Fassung 2.28.87 – **veröffentlicht 01.12. Android, Windows, Marktplatz, Nachweis `docs/VEROEFFENTLICHUNG-2.28.87.json`, nicht erneut auslösen; nächste 2.28.88**; erledigt den Brief `docs/BRIEF_SITZUNG_2026-12-01_WHISPER-ALLE-PRO-APPS.md`):**
+- **Sprachkern byte-gleich** aus Mein Rezeptbuch @ `43f935b` (Kern 0.36.0): `lib/sprachkern/{sprache,spracherkennung,modellablage}.mjs`, Pin `HERKUNFT.json`, nur über
+  `node tools/sprachkern-nachziehen.mjs [--quelle ../Mein-Rezeptbuch] [--stand …]`; `--pruefen` läuft in `check:herkunft` (CI). Die `*.d.mts` daneben sind
+  eigene Typ-Hüllen (nicht gepinnt). **Nie von Hand ändern.**
+- **Android-Plugin „ModellAblage“** erzeugt aus der Vorlage im Mixarium @ `76326c5` (`tools/native/modellablage-plugin.mjs`, Pin `native/modellablage-herkunft.json`,
+  `--pruefen` in `check:herkunft`). Benannte Abweichungen: kein eigener WebViewClient – `MainActivity` ruft `ModellAblagePlugin.abfangen(uri)` im WebViewClient
+  (neben den Mail-Links von Private Brain Pro) **und** im ServiceWorkerClient; **kein COOP/COEP** (Rahmen und Anmeldefenster der Akte) → Whisper rechnet in der APK
+  auf einem Kern. Manifest: `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` (Klaus' Freigabe; ersetzt die alte Regel „kein Mikrofon-Recht“), Gradle `androidx.webkit`.
+- **Sicherheitscenter › Karte „Spracherkennung“** (`app/spracherkennung-karte.tsx`, Logik `app/spracherkennung.ts`): Google ab Werk (= das heutige Mikrofon,
+  in der APK Androids Sprachfenster), „Auf dem Gerät“ ab einer Stufe, Klein/Mittel/Groß mit Herunterladen/Mülleimer, „Dieses Gerät“, Ablage (nur APK, Satz zu
+  `KI-Modelle`, LIESMICH, Umzug aus dem App-Speicher), Testfeld (Google über `createDictationSession` = Weg des Diktats, Whisper bis „Fertig“, nur gemessene Werte).
+  Wahl in `familienakte-spracherkennung-v1`, Weiter-Merker `familienakte-sr-weiter-v1`.
+- **Alle Mikrofone** (`DictationButton` in `app/ui-controls.tsx`): bei „Auf dem Gerät“ Whisper als Einmal-Erkennung, Erlaubnis vorab über das Plugin, „Modell lädt /
+  erkennt … N s“ mit drei Punkten (`app/denkt.ts`, am DOM, ohne Neuzeichnen). Ein zweiter Tipp beendet nur die Aufnahme (`whisperRef`), sonst ging der Satz verloren.
+- **Benannte Grenzen:** Internetschalter aus + Modell in dieser Sitzung noch nicht geladen → Mikrofon bleibt bei Google (transformers.js 4.3.2 kommt von jsDelivr) ·
+  Bedeutungsmodell: der Lader `FamilyModels` (byte-gleich aus Private Brain Pro) liest nur aus dem App-Speicher; die Akte legt e5-small nur **zusätzlich** in die
+  Ablage (`Bedeutungsmodelle/…`, für die anderen Apps), „erst dort nachsehen“ braucht erst eine Änderung in Private Brain Pro · Windows: kein „Ablage wählen“,
+  Whisper im Speicher der WebView (wie die PWA) · Google im Testfeld des Browsers: Ergebnisse nach „Fertig“ kommen nicht mehr an (Sitzung hängt die Rückrufe ab).
+- Proben: UI `spracherkennung` 9 grün (Gegenprobe: Whisper aus · Knopf beendet Sitzung · ohne fail-soft · ohne LIESMICH-Eintrag → je rot); `check:android` 26 grün;
+  Pin-Gegenprobe (ein Byte) rot. Am Tab S6 nicht gemessen.
+- Signierter Bau ohne Veröffentlichen: `android-release.yml` mit `nur_anhang = ja` (kein Tag, kein Release, kein Server; APK als Lauf-Anhang).
+
+**Direkt mit Claude (K1, Bausitzung 01.12.2026; PR #274, Fassung 2.28.89 – **veröffentlicht 01.12. Android, Windows, Marktplatz, Nachweis `docs/VEROEFFENTLICHUNG-2.28.89.json`, nicht erneut auslösen** (Klaus: „Ja zu allen Punkten, bitte mergen und ausgeben“)):**
+- ✦ „Mit KI arbeiten“ hat oben zwei Hälften: „Kopieren und einfügen“ (wie bisher, Vorgabe) und „✦ Direkt mit Claude“ (eigener
+  API-Schlüssel, `app/claude-chat.tsx`, nach der Vorschau `docs/vorschau/sternchen-fenster-claude.html`; Bilder der gebauten Fassung
+  `docs/vorschau/direkt-mit-claude-k1/`). Klaus' Antworten F1–F3, F9, F10 stehen im Plan („Entschieden für K1“).
+- **Kern** `lib/claudekern/` (ohne DOM, ohne Netz; für Private Brain Pro gedacht, K7/V2): `lauf.ts` (ein Auftrag: Frage durch die Maske,
+  Werkzeuge, jedes Stück durch Prüfliste und Maske, Grenzen mit Rückfrage, Protokoll; bei Abbruch wird das Gespräch zurückgesetzt),
+  `werkzeuge.ts` (`suchen`, `unterlage_lesen`, `uebersicht` – nur lesend, Eingabe wird selbst geprüft), `kosten.ts` (Preise Stand
+  03.11.2026, 1 $ zählt wie 1 €, Grenzen ab Werk 0,50 € je Auftrag und 5 € je Tag), `schluessel.ts` (AES-GCM, HKDF aus dem Geheimnis
+  der Profile). SDK `@anthropic-ai/sdk` 1.15.0, Modell ab Werk `claude-opus-5-5` (wählbar Sonnet 5.5, Haiku 5.5), Strom, adaptives Denken.
+- **Anschluss** `lib/claude-tor.ts` (Maske der Akte, Stellen lesbar, Rückweg-Prüfung; Prüfliste `pruefer-mail.js`: KI-Anweisung,
+  unsichtbare Zeichen, versteckter Text → geht nicht hinaus; ohne Liste „ungeprüft“ → geht nicht hinaus), `lib/claude-akte.ts`
+  (Suche über `family-search`, Kennungen U1 … je Gespräch, Gesundheit gesperrt), `app/claude-werkzeuge.ts` (Prüfkern `dateiPruefen` muss
+  „sauber“ melden; PDF: die ersten 10 Seiten, höchstens 40.000 Zeichen), `app/claude-bote.ts` (**einziger Netzweg**, fragt den
+  Internetschalter), `app/claude-speicher.ts` (Schlüssel und Protokoll verschlüsselt; Basic und Demo: nur für die Sitzung; seit 2.28.91 bleibt der Schlüssel in der Pro-App auch bei gesperrtem Tresor, siehe oben).
+- **Regeln:** K1 schreibt nichts in die Akte. „offen“ galt bis 2.28.90 für einen Auftrag, seit 2.28.91 bleibt die Wahl (siehe oben). Der Schlüssel steht in keiner Meldung und in keinem
+  Protokoll. Antworten werden nicht gespeichert; das Protokoll hält, was hinausging (Zahlen, Platzhalter, Kosten), höchstens 50 Aufträge.
+- Proben: `run-claudekern-tests` 66, `run-claude-akte-tests` 15 (beide in `npm run build`/`check`), UI `claude-chat` 13 (Anthropic
+  gestellt, Beispielfamilie), `claude-schluessel` 6. Gegenproben von Hand: Kern 22/22, Akte 8/8 rot; UI 3 von 4 (der Internetschalter ist
+  doppelt gesichert: `claude-bote` und das Tor in `native-network.js`).
+- **Benannte Grenzen:** nie gegen die echte Schnittstelle und nie am Gerät gelaufen (kein Schlüssel in der Sitzung), Kosten nicht
+  gemessen · die Maske verdeckt in der Beispiel-Abrechnung zu viel (auch die Hausverwaltung) · der Chat nimmt das Profil aus der Akte,
+  nicht die festen Platzhalter der Maske-Profile · „offen“ schickt Text, keine Bilder/PDFs · nur Wortsuche · Gespräch nicht gespeichert ·
+  ohne Antwort greift der Rückfall des Anbieters auf ein anderes Modell (`fallbacks: "default"`, nicht bei Haiku) · Landkarte, Hilfe,
+  `lib/app-stand.ts`, `lib/fassungen.ts` nicht nachgezogen · Datenschutzseite trägt eine neue Zeile (Klaus' Ja 01.12.).
+
+**Vorschläge von Claude (K2, Bausitzung 01.12.2026; im selben PR #274, in 2.28.89):**
+- Drei weitere Werkzeuge im Kern (`lib/claudekern/werkzeuge.ts`, Liste `VORSCHLAG`): `termin_vorschlagen` (Frist oder Aufgabe, Tag als
+  JJJJ-MM-TT, Uhrzeit und Unterlage freiwillig), `notiz_vorschlagen`, `einordnen_vorschlagen`. **Der Kern führt sie nicht aus:** aus
+  einem Aufruf wird ein Eintrag in `Ergebnis.vorschlaege` (nur bei „fertig“; höchstens 5 je Auftrag; mit Maske kommen die echten Angaben
+  vorher zurück, erfundene Platzhalter werden abgewiesen). Die App prüft jeden Vorschlag gegen die Akte, ohne etwas zu ändern
+  (`vorschlagAufloesen` in `lib/claude-akte.ts`: Kennung bekannt, Bereich vorhanden – Claude erfindet keinen –, nichts aus Gesundheit
+  heraus). Feste Sätze der App gehen lesbar hinaus (`grund`), Angaben aus der Akte nur durch die Maske (`daten`).
+- **Geändert wird an genau einer Stelle:** `bestaetigen()` in `app/claude-chat.tsx`, ausgelöst vom Tipp auf „Bestätigen“ an der Karte
+  (`VorschlagKarte`: Vorschlag · Frist/Aufgabe/Notiz/Einordnen → Erledigt mit „Rückgängig“, oder Verworfen). Die Schreibwege reicht
+  `app/health-portal.tsx` herein (`Schreiber`: `createLocalScheduleBundle`, `createLocalMemoryBundle`, `dokumenteBereichSetzen`, Quelle
+  „Vorschlag von Claude, bestätigt“); Rückgängig = Termin in den Papierkorb, Notiz löschen, alter Bereich. Ohne offenen Tresor keine
+  Vorschläge. Claude erfährt in der nächsten Frage nur „V1 bestätigt, V2 verworfen …“. Das Protokoll nennt Vorschläge und was bestätigt
+  oder zurückgenommen wurde (`protokollNachtragen`).
+- Proben: `run-claudekern-tests` 82, `run-claude-akte-tests` 22, UI `claude-vorschlag` 10 (neu; liest über Claudes eigene Suche, ob
+  etwas in der Akte steht), `claude-chat` 13, `claude-schluessel` 6; gestellte Schnittstelle in `tests/ui/_claude.mjs`. Gegenproben von
+  Hand: Kern/Akte 15/15 rot, Oberfläche 3/3 rot (Karte bestätigt sich nicht von selbst, Rückgängig nimmt zurück, Verwerfen trägt nichts ein).
+- **Modellwahl oben (Klaus 01.12.: „eine Auswahl lassen … Opus 5.5 für schwierigere Aufgaben“):** neben dem Schalter steht die Auswahl
+  Opus 5.5 · gründlich / Sonnet 5.5 · ausgewogen / Haiku 5.5 · günstig (`modellWaehlen`); ein Wechsel mitten im Gespräch beginnt ein
+  neues. Ab Werk Opus 5.5 – ob ein günstigeres Modell die Vorgabe wird, entscheidet Klaus.
+- **Benannte Grenzen:** ein Termin geht nicht in den verbundenen Kalender und trägt keine Erinnerung (im Stift nachtragen) · „Rückgängig“
+  gilt, solange das Fenster offen ist · Vorschläge für Person, Absender, Vorgang gibt es nicht · die Maske hält auch erfundene Titel für
+  Namen (Claude sieht dann ⟦NAME-n⟧; auf der Karte steht der echte Text) · nicht am Gerät, nicht gegen die echte Schnittstelle.
+
+**✦-Fenster schwebend (Klaus 01.12.2026 in der Bausitzung: „zu einem Flying Widget … beiseite räumen, um etwas zu sehen“, „groß und klein
+ziehen … Vollbild“, „so klein, dass man nur noch das Spracheingabefeld hat“ wie der kleine Copilot; im selben PR #274, in 2.28.89):**
+- `app/fliegend.tsx`: `useVerschiebbar` (am Griff ziehen, Platz je Gerät gemerkt, Doppeltipp setzt zurück; nach rechts/unten bleiben
+  72 px im Bild, nach links 240 px, weil rechts im Kopf die Knöpfe stehen), `useFensterGroesse` (Stufen **klein · normal · voll**, am
+  Desktop in „normal“ an der Ecke ziehbar über CSS `resize`, Maß gemerkt; Höhe als `--ki-h` für das Gespräch), `KiKnopf` (der ✦-Knopf
+  lässt sich versetzen, bleibt ganz im Bild; Ziehen öffnet nichts).
+- `app/ki-auftrag-dialog.tsx`: das Fenster „Mit KI arbeiten“ hat **keinen dunklen Schleier mehr**, die Seite dahinter bleibt bedienbar;
+  geschlossen wird nur mit ✕ (ein Tipp daneben schließt nicht). Kopf = Griff (`.ki-griff`), drei Knöpfe für die Stufen. Wird es an
+  seinem Platz größer (klein → normal), kommt es von selbst ganz ins Bild (`einholen`).
+- **Klein** (`klein` in `app/claude-chat.tsx`): nur Kopf, eine Zeile Stand (letzte Antwort, „Claude sieht nach …“ oder „n Vorschläge
+  warten“) und die Eingabe mit Mikrofon. Braucht Claude ein Ja (Gesundheit, Grenze), klappt das Fenster von selbst auf. Im Kopierweg
+  zeigt „klein“ nur den Kopf.
+- **Links zur Schlüssel-Seite** (Klaus: „wie bei meinem Rezeptbuch … immer wichtig“): Anthropic `SCHLUESSEL_SEITE` in
+  `lib/claudekern/schluessel.ts` (beim Eintragen und in den Einstellungen), Mistral im Pseudo-Fenster neben dem Schlüsselfeld.
+- Probe UI `ki-fenster-fliegend` 11 (ziehen, Grenzen, gemerkter Platz, Vollbild, Maß, klein mit Frage/Vorschlag/Rückfrage, Knopf
+  versetzen, Finger am Handy). Am Gerät ungeprüft. Gilt nur für dieses Fenster; die übrigen Dialoge der Akte sind unverändert.
+
+**Gerätetest am Tablet, Eil-Korrektur 2.28.91 (Klaus 01.12.2026 abends, erster Lauf von „Direkt mit Claude“ mit echtem Schlüssel in
+2.28.89/2.28.90; Ausgabe auf Klaus' Wort: „es geht sofort, ich will ja weiter testen“):**
+- **Die Wahl „durch die Maske“ / „offen“ bleibt, bis man sie umstellt** – auch nach dem Abschicken, nach dem Schließen des Fensters und
+  nach einem Neustart (`modusLesen`/`modusSchreiben` in `app/claude-speicher.ts`, je Gerät `familienakte-claude-modus-v1`; ab Werk Maske).
+  Ersetzt Klaus' frühere Antwort „jeder Auftrag beginnt mit Maske“ (er am Gerät: „Blödsinn … die Auswahl muss auch offen bleiben“).
+  Gesundheit bleibt je Auftrag nach Ja.
+- **✦-Fenster und ✦-Knopf immer oben:** beide hängen jetzt direkt am `<body>` (Portal in `app/ki-auftrag-dialog.tsx`, `KiKnopf` in
+  `app/fliegend.tsx`), Ebene 1050/1040 – über Vollbild-Rahmen (Postfach, Discovery: 90), „Ausfüllen“ (90), Vorschau (110) und den
+  Dialogen (120/130); darunter bleiben nur Hinweisblasen, Pseudo-Vollbild und die Abmeldeseite. Vorher verdeckte das offene Postfach beide.
+- **Der Schlüssel bleibt auf dem Gerät, auch nach einem Update:** in der Pro-App liegt er verschlüsselt im Speicher der App, mit einem
+  Geheimnis dieses Geräts (`familienakte_claude_geraet_v1`, Paket `k: "geraet"`), nicht mehr hinter dem Pro-Tresor (Klaus: der Schlüssel war
+  nach dem Update weg; „hier ist es gar nicht nötig“). Eine Ablage von 2.28.89/90 (Geheimnis der Profile) wird beim ersten Lesen umgezogen;
+  ist der Tresor dafür gesperrt, steht „Tresor entsperren“ direkt am Hinweis (`proTresor.entsperren()`). Schutz = der eigene Speicher der
+  App. Das Protokoll hängt weiter am Geheimnis der Profile. Basic und Demo: weiter nur bis zum Schließen.
+- **„Claude rechnet“ groß:** drei drehende Punkte (34 px) mit laufender Zeit im Gespräch an der Stelle der kommenden Antwort (`Rechnet` in
+  `app/claude-chat.tsx`, `.cl-rechnet`), im kleinen Fenster Punkte in der Stand-Zeile (Klaus: der kleine Text war nicht zu sehen).
+- **Beträge unter 10 Cent mit drei Stellen** (`eurGenau`): jeder Auftrag stand aufgerundet mit „0,01 €“ da, die Tagessumme zählte die genauen
+  Beträge – zwölf Aufträge und „heute: 0,04 €“ sahen falsch gerechnet aus. Gerechnet wurde richtig; die Grenzen zeigen weiter zwei Stellen.
+- **Erster echter Lauf:** Klaus hat am 01.12. abends mit eigenem Schlüssel am Tablet gefragt (Opus 5.5 und Haiku 5.5, Maske und offen,
+  Gesundheit gesperrt) – „Direkt mit Claude“ läuft gegen die echte Schnittstelle. Mail-Werkzeuge (2.28.90) am Gerät noch nicht bestätigt.
+- Datenschutzseite: der Satz zu „offen“ und zum Ablageort des Schlüssels ist nachgezogen (Klaus' Blick offen).
+- Proben: UI `claude-chat` 14 (Wahl bleibt), `ki-fenster-fliegend` 13 (2 neu: immer oben, gemessen gegen sechs Ebenen; „Claude rechnet“ groß), `claude-schluessel` 7
+  (gesperrt lesbar, Umzug nach „Tresor entsperren“), dazu `claude-vorschlag`, `claude-post`, `claude-mail`, `ki-weg` grün.
+- **Klaus' Sammlung für die Fassung danach (nicht gebaut):** Bilder per Einfügen oder Hineinziehen ins ✦-Fenster (gehen unverdeckt, mit
+  Hinweis) · kurzer Weg vom ✦-Fenster zur Spracherkennung „Auf dem Gerät“ (Claudes Schnittstelle nimmt keine Sprache an; Google soll nicht
+  anspringen) · Claude kennt, was gerade offen ist (Unterlage in der Vorschau, in „Ausfüllen“, in Workflow PDF, die offene Mail) und schlägt
+  vor „in Workflow PDF öffnen“ / „in eine E-Mail legen“ und springt nach dem Tipp dorthin · der Datei-Organizer ist in der Familienakte nicht
+  eingebaut (nur sein Sortier-Kern) · dasselbe Werkzeug als ein Co-Pilot in der Privaten Akte: Brief dort
+  `docs/BRIEF_SITZUNG_2026-12-02_MIT-KI-ARBEITEN-COPILOT.md`.
+
+**„Gibt es Post?“ (V1) und Mail (K3) im ✦-Fenster (Klaus 01.12.2026: „Danach bitte K3 und V1 bauen“; PR #276, Fassung **2.28.90** –
+**veröffentlicht 01.12. Android, Windows, Marktplatz, Nachweis `docs/VEROEFFENTLICHUNG-2.28.90.json`, nicht erneut auslösen**):**
+- **Kern** (`lib/claudekern/`): drei weitere lesende Werkzeuge – `post_nachsehen` (Eingang), `mail_suchen`, `mail_lesen` (Postfach) – und
+  zwei weitere Vorschläge – `post_vorschlagen` (Eingang ablegen mit Bereich, Person, Frist – oder aussortieren) und `mail_vorschlagen`
+  (Entwurf einer E-Mail). Die Liste ist fest: sechs lesende, fünf Vorschläge. **Es gibt kein Werkzeug, das sendet, ablegt oder löscht.**
+  Post-Vorschläge haben eine eigene Grenze (20 je Auftrag, die anderen 5). Die App darf einen Vorschlag bei der Prüfung ergänzen
+  (Empfänger einer Antwort), aber weder Nummer noch Art vertauschen.
+- **Eingang** (`lib/claude-akte.ts` `postNachsehen`, `postVorschlagAufloesen`): gezeigt wird, was wartet (nicht Abgelegtes, nicht
+  Aussortiertes), je Eingang P1 … mit Datei-Art, Mailkopf, vermutetem Bereich, vermuteter Frist (nur der Tag) und 300 Zeichen Auszug –
+  durch Prüfliste und Maske des Kerns. Gesundheit und „besonders geschützt“: nur „gesperrt“, kein Vorschlag möglich. Dazu die Zahl der
+  noch nicht abgeholten Übergaben im Pro-Tresor (`proEingangLesen`; ohne Tresor „nicht lesbar“, keine geratene Null). Bereich: einer
+  der Akte oder der, den die App für diesen Eingang selbst vermutet; Person nur, wenn es sie gibt.
+- **Bestätigen** (weiter die einzige Stelle: `bestaetigen()` in `app/claude-chat.tsx`): ablegen = `sammelAblegen` mit `KiAblage`
+  (Quelle „Vorschlag von Claude, bestätigt“, kein Rückgängig – die Unterlage lässt sich aus der Akte nehmen); aussortieren = Stand
+  „Nicht übernommen“ mit Rückgängig, nichts wird gelöscht. Bei zwei und mehr offenen Karten „Alle n Eingänge bestätigen“.
+  Kurze Wege über der Eingabe: „Gibt es Post?“ (fragt gleich) und „E-Mail schreiben“ (füllt das Feld vor).
+- **Mail** (`app/claude-mail.ts`, nur wo es das Postfach gibt = Android-App): die App holt aus dem Hauptfenster über `ProMail` die
+  Kopfzeilen des Posteingangs jedes Kontos (höchstens 300 je Konto, Zeitraum in Tagen) und filtert Absender und Betreff
+  (`mailTreffer`, M1 …); `mail_lesen` holt den Text über `indexText` (nichts gilt als gelesen). Gesundheit im Betreff: gesperrt, je
+  Auftrag nach Ja frei. Ohne Postfach sagt das Werkzeug es.
+- **Entwurf:** Karte „E-Mail“ (An, Betreff, Text; bei einer Antwort setzt die App den Absender der Mail ein). „Im Schreibfenster
+  öffnen“ → Android: `PostfachRahmen` mit `entwurf`, die Brücke `public/apps/fa-pbmail-bruecke.js` (eigene Datei der Akte) öffnet
+  „Verfassen“ und trägt die Felder ein (Nachricht `fa-pbmail-entwurf`); sonst `inMailAppOeffnen` (Mail-App des Geräts). **Gesendet wird
+  nie von der Akte** – nur mit dem eigenen Tipp auf „Senden“ dort. `public/apps/pb-mail/` ist unverändert (Pin).
+- **Maske** (`lib/maske.ts`): Rufnummer ohne Stichwort direkt vor dem Satzende („Rückruf 0170 1234567.“) wurde nicht verdeckt – gefunden
+  an der Mail-Probe, behoben (Regel nur für 0…/+… mit mindestens neun Ziffern, nicht in IBAN). Die festen Beschriftungen der neuen
+  Werkzeuge sind einzelne, klein geschriebene Wörter, weil die Maske Wortpaare in Großschreibung für Namen hält.
+- Proben: `run-claudekern-tests` 103, `run-claude-akte-tests` 52, `run-maske-tests` (+1), UI `claude-post` 9, `claude-mail` 7 (ProMail
+  gestellt), dazu `claude-chat` 14, `claude-vorschlag`, `claude-schluessel`, `ki-fenster-fliegend`, `postfach`, `ki-weg` grün.
+  Gegenproben von Hand: Kern/Akte/Maske 28 von 28 rot, Oberfläche 5 von 5 rot.
+- **Benannte Grenzen:** nie gegen die echte Schnittstelle, nie am Gerät, nie mit echtem Postfach · mit Maske sieht Claude Betreff und
+  Absender oft nur als Platzhalter (Wortpaare), der Text bleibt lesbar; auf der Karte steht alles echt · gesucht wird nur im
+  Posteingang, nur Absender und Betreff · der Auszug eines Eingangs geht durch die Prüfliste, nicht durch den Prüfkern der Datei ·
+  Anhänge einer Mail liest Claude nicht · Entwurf ohne Anhänge, nur „An“ (kein Cc) · außerhalb von Android kürzt die Mail-App-Adresse
+  den Text auf 1800 Zeichen · Übergaben im Pro-Tresor werden nur gezählt, nicht gezeigt · Datenschutzseite: die Zeile zu Claude nennt
+  jetzt auch Eingang und Postfach (Klaus' Blick offen).
+
+**Plan Claude-Zugang (Klaus 01.12.2026; K1, K2, K3 und V1 gebaut, siehe oben):** Claude arbeitet mit den Unterlagen über einen Chat in der Akte – ein Kern
+(Werkzeuge, Schleuse, Maske, Protokoll; schreiben nur als Vorschlag), drei Türen (API-Schlüssel · Abo über den eigenen Server · Windows-Konnektor),
+dazu ein Spiegelklon als Seite auf claude.ai, abgeglichen über „Paket per Teilen“ als Gerät „Claude“. Große Dateien: verschlüsseltes Lager als Release-Anhang in einem privaten Repo. Daten nie unverschlüsselt in ein Repo, Schlüssel nie in ein Repo. Kurze Wege für Mail über das ✦-Fenster (M1–M4). Entschieden: zuerst der API-Schlüssel; Vorschau `docs/vorschau/sternchen-fenster-claude.html` (Klaus 01.12.: „passt so“). Dazu (letzte Idee): Familienakte und Private Brain Pro bekommen die API-Variante, verbunden über das gemeinsame Postfach im Pro-Tresor („Gibt es Post?“), Brief an die Bausitzung aus „App ändern“. [Plan mit Stufen K0–K7, M1–M4, M3a, V1–V4, S0–S3, L1–L2 und Fragen F1–F10](docs/PLAN_2026-12-01_CLAUDE-ZUGANG.md); Abschluss der Plansitzung: `docs/briefe-archiv/BRIEF_ABSCHLUSS_2026-12-01_PLAN-CLAUDE-ZUGANG.md`; Abschluss der Bausitzung mit Startauftrag: `BRIEF_ABSCHLUSS_2026-12-01_DIREKT-MIT-CLAUDE-K1-K2.md`.
+
+**Mail-Teil nachgezogen (01.12.2026, Gesamtplan der Privaten Akte 2.3/3.1; Fassung 2.28.88 – **veröffentlicht 01.12. Android, Windows, Marktplatz, Nachweis `docs/VEROEFFENTLICHUNG-2.28.88.json`, nicht erneut auslösen; nächste 2.28.89**):** `public/apps/pb-mail/` @ Private Brain Pro
+`40ec8b0` (main nach PR #180 dort, 1.0.63): „Alle Postfächer“ statt „Alle Konten“ (auch in der Karte „E-Mail-Wege“), gelöschte Mails verlassen das Verzeichnis (Klaus: Verzeichnis
+12 Monate bleibt), „KI beim Schreiben“ mit der Maske dieser Akte. `tools/pbmail-nachziehen.mjs` nimmt dafür `assets/maske/*.js` mit; mit dem Stand kommen
+`MainActivity`/`ProSemanticPlugin`/`ModellAblageZugang` aus 1.0.62 (Ablage nur per Reflexion, hier aus). Proben UI `postfach` 5, `pro-verbund` 9, `email-wege`,
+`run-mail-wege-tests`, `check:herkunft` grün; Gradle nur CI. **Offen:** nach einer Straße fehlt im verdeckten Text das Leerzeichen („⟦ADRESSE-1⟧in Kiel“,
+gefunden in Private Brain Pro; Ursache vermutlich Modul 25, nicht `STRASSE_RE`).
+
 **Nächste Sitzung (Klaus 28.11.2026): Eingang mit großer KI sortieren, pseudonymisiert** – Sortier-Kern und Maske sind hier, die Organizer-App nicht; es fehlt die Verbindung im Eingang (Hinweg über die Maske, Sortierplan zurück mit Rückweg-Prüfung, bestätigen). [Bauplan F0–F4](docs/BRIEF_SITZUNG_2026-11-29_KI-SORTIEREN-EINGANG.md).
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten und nicht als Befund behandeln, auch der
@@ -38,6 +203,37 @@ Proben `run-organizer-uebernahme-tests` 13, UI `organizer-uebernahme` (Gegenprob
 Erinnerung 3 Tage vorher, abgelaufene nur als „Frist war“ in der Notiz; Unsicheres bleibt im Eingang. Pro-Tresor: Quelle `datei-organizer`
 (Tresor-Paket Workflow PDF Pro @ 13911c8), Sortierung als eigene Übergabe → `app/pro-organizer.ts` (merken, quittieren, abgleichen, Reihenfolge egal).
 Proben `run-organizer-uebernahme-tests` 13, UI `organizer-uebernahme` 7 (Gegenprobe ohne „fertig“ rot), `pro-organizer` 2.
+
+**„App ändern“ – Vorschläge merken, bündeln, teilen (Klaus 30.11.2026, Vorschau `docs/vorschau/app-aendern-vorschlaege.html` „genau so“; nicht ausgegeben, Fassung nicht erhöht):**
+✦ „Mit KI arbeiten“ › „App ändern“: „Als Vorschlag merken“ (Zeit, Seite; Feld wird leer), Liste mit Haken/Stift/Papierkorb im Speicher der App
+(`fa-app-vorschlaege-v1`, nicht im Tresor), „Bündeln (n)“ → nummerierter Block (änderbar) → Teilen …/Kopieren/Als Datei/An KI; beim Hinausgeben
+verdeckt die Maske Namen (nur verdecken, ohne Maske geht nichts hinaus), danach grau „geteilt am …“. `lib/app-vorschlaege.ts`, `app/app-vorschlaege.tsx`.
+Proben `run-app-vorschlaege-tests` (Gegenprobe ohne Verdecken rot), UI `app-vorschlaege` 5. Am Gerät ungeprüft.
+
+**Mail lesbar, keine Abdeckung (Klaus 30.11.2026 abends, nach dem Gerätetest 2.28.85; PR #263, nicht ausgegeben):** Links aus Mails öffnen den Browser
+(`FamilyMailLinks.java` fängt `/_pb_mail_link/` ab – die Hülle ersetzt den WebViewClient von Private Brain Pro), „In die Akte“ holt die Mail über
+`PBMailDevice.original`. Eingang: `.eml` = Mailkopf + lesbarer Text (`emailLesetext`, `emailAngaben` in `lib/central-intake.ts`), Prüf-Fenster und
+Sammelablage nehmen Absender/Betreff/Datum aus dem Mailkopf, nicht aus dem Briefkopf-Leser. Mail-Ansicht in der Dokumentvorschau (`MailAnsicht` in
+`app/file-viewer.tsx`: Kopf, Text, Anhänge) mit „Als PDF ablegen“ (PDF-Fassung neben der .eml, verknüpft „PDF-Fassung“). **Keine Abdeckung in der
+App:** „Geschützter Eingang“, verdeckte Ausweisnummern und der Gesundheits-Sichtschutz (Klaus: „Gesundheitsschutz auch weg“) sind weg – `protectedFamilyLabel`/
+`-Summary` geben den Text zurück, Cockpit (`buildSensitiveIds` leer), Bibliothek, Suche, Bestandsvorschau ohne Abdeckung. Bleibt: kein KI-Weg bei Gesundheit
+(`isSensitiveHealthText` beim Ausfüllen, Kalender-Notizen nach draußen). Fassung **2.28.86, ausgegeben 30.11.** (Nachweis `docs/VEROEFFENTLICHUNG-2.28.86.json`, nicht erneut ausgeben). UI `mail-ansicht` (neu), `postfach`, `uebersichtlich`.
+
+**Ausgegeben 30.11. als Fassung 2.28.85 (Android, Windows, PWA; Nachweis `docs/VEROEFFENTLICHUNG-2.28.85.json`, nicht erneut ausgeben; nächste 2.28.86):** „App ändern“ und E-Mail in der Akte (unten). **Nächste Sitzung:** `docs/BRIEF_SITZUNG_2026-12-01_NACH-2.28.85.md`; Rezeptbuch/Mixarium eigene Sitzung `docs/BRIEF_SITZUNG_2026-12-01_WHISPER-REZEPTBUCH-MIXARIUM.md`.
+
+**E-Mail in der Akte (Klaus 30.11.2026, Ja 1–3: zuerst Android, Gmail bis zum eigenen Google-Zugang mit App-Passwort, nur gelesene Mails bleiben beim Anbieter; „das komplette E-Mail-Programm 1:1, mit allem drum und dran“; nicht ausgegeben, Fassung nicht erhöht):**
+Das Postfach von Private Brain Pro (Konten, „Alle Konten“, Ordner, Liste, Lesen, Schreiben mit „Schreibhilfe“/KI und Maske, Anhänge, Prüfung,
+Anordnung, „Nach Absender“, „Aufräumen“, Strichsymbole) läuft unverändert als schlanke Seite `public/apps/pb-mail/` (byte-gleich, Pin `HERKUNFT.json`,
+nur über `node tools/pbmail-nachziehen.mjs --quelle ../Privat-Brain-Pro`, `--pruefen` in `check:herkunft`; `pb-stil.css` = die `<style>`-Blöcke seiner
+Hauptseite wortgleich). Eigene Teile der Akte: `pb-mail/index.html`, `apps/fa-pbmail-bruecke.js` (Capacitor des Hauptfensters, kein Katalog,
+„An Familienakte“ heißt „In die Akte“ und legt die .eml über Nachricht `fa-pbmail-eingang` in den Eingang), `apps/fa-pbmail-thema.css` (Vollbild,
+Katalog/Import/„Exportiert“ aus), `app/postfach.tsx` (Vollbild-Rahmen), Wahl „E-Mail in der Akte“ in `app/email-wege-karte.tsx` (nur wo `ProMail` da ist).
+Android: `MainActivity` erbt von der MainActivity aus Private Brain Pro (ProMail holt Gmail darüber), `registerPlugin` lässt von dort nur
+`ProMailPlugin`/`ProLinksPlugin` zu (ProNetwork/ProDevice/ProSpeech heißen in beiden Apps gleich – die der Akte gelten), danach eigener Worker-Weg;
+`FamilyModels.setOffline(context, …)` stellt den Internetschalter auch für die Mail. Gradle: android-mail/activation 1.6.8, play-services-auth 22.0.0.
+Proben UI `postfach` 5 (Gegenprobe ohne Brücke rot), `email-wege`, `run-mail-wege-tests`. **Ungeprüft:** Gradle nur in der CI, alles am Gerät;
+Gmail: OAuth-Client „Android“ für `de.familyprojekt.familienakte` (SHA-1 `DA:70:27:EC:…:58:51`) von Klaus am 30.11. angelegt – am Tablet bestätigt: Gmail, T-Online und info@family-projekt.de laufen.
+Windows (Java-Engine von Private Brain Pro) noch nicht gebaut.
 
 ## Aktueller Stand (20.11.2026, Fassung 2.28.75 – übersichtlich)
 
@@ -341,9 +537,9 @@ Proben `run-organizer-uebernahme-tests` 13, UI `organizer-uebernahme` 7 (Gegenpr
   (2.28.35, `docs/landkarte/`), Landkarte der App mit **Stand je Kasten in `lib/app-stand.ts` – bei jeder Fassung eintragen** (2.28.36),
   Hilfe-Themen als Bild, Vorschaufenster (2.28.37), Listenzeilen mit `KnopfLeiste`, Kopfleiste (2.28.38).
   Proben-Hinweise: `step()` wertet einen zurückgegebenen Text als grün, deshalb `soll()`; Seitentitel sind keine Sprungziele.
-- **Fassungen und Nachweise:** `docs/VEROEFFENTLICHUNG-<fassung>.json` für 2.28.82, 2.28.81, 2.28.80, 2.28.79, 2.28.78, 2.28.77, 2.28.76, 2.28.74, 2.28.71, 2.28.70, 2.28.69, 2.28.68, 2.28.67, 2.28.66, 2.28.65, 2.28.64, 2.28.61, 2.28.60, 2.28.59, 2.28.58, 2.28.57, 2.28.56, 2.28.55, 2.28.54, 2.28.53, 2.28.52, 2.28.51, 2.28.49, 2.28.48, 2.28.39 … 2.28.22
+- **Fassungen und Nachweise:** `docs/VEROEFFENTLICHUNG-<fassung>.json` für 2.28.90, 2.28.89, 2.28.88, 2.28.87, 2.28.86, 2.28.85, 2.28.84, 2.28.82, 2.28.81, 2.28.80, 2.28.79, 2.28.78, 2.28.77, 2.28.76, 2.28.74, 2.28.71, 2.28.70, 2.28.69, 2.28.68, 2.28.67, 2.28.66, 2.28.65, 2.28.64, 2.28.61, 2.28.60, 2.28.59, 2.28.58, 2.28.57, 2.28.56, 2.28.55, 2.28.54, 2.28.53, 2.28.52, 2.28.51, 2.28.49, 2.28.48, 2.28.39 … 2.28.22
   (2.28.50 ausgegeben, aber ohne eigenen Nachweis; 2.28.40–2.28.47 waren Zwischenstände). Keine davon erneut ausgeben;
-  **nächste freie Fassung 2.28.84** (2.28.83 = große KI in Teilen zu 20, Ausgabe auf Klaus' Wort 30.11.; 2.28.82 = Maske korrigiert, Firmen/Berufe kein Leck beim KI-Sortieren, ausgegeben 29.11. abends Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.82.json`, auch am Release `v2.28.82`; 2.28.81 = fehlende nachfordern, Übernommenes fertig „von KI“, KI-Fenster kompakt, ausgegeben 29.11. Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.81.json`, auch am Release `v2.28.81`; 2.28.80 = ein Weg zur KI, ausgegeben 29.11. Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.80.json`, auch am Release `v2.28.80` für den Pro-Marktplatz; 2.28.79 = Symbole Pro dunkel/Basic hell, 26.11.; 2.28.78 = Diktat in Workflow PDF, 24.11.; 2.28.77 = HTML-Dateien, 21.11.; 2.28.76 = Kalender je Person und flacher Fuß, 20.11.) (2.28.62 und 2.28.63 nie ausgegeben). **Klaus 11.11.: nicht nach jedem Umbau veröffentlichen** – Änderungen
+  **nächste freie Fassung 2.28.92** (2.28.91 = Eil-Korrektur aus dem Gerätetest: Wahl Maske/offen bleibt, ✦ immer oben, Schlüssel bleibt auf dem Gerät, Ausgabe auf Klaus' Wort 01.12.; 2.28.90 = „Gibt es Post?“ und Mail im ✦-Fenster, ausgegeben 01.12. Android, Windows, Marktplatz, Nachweis `docs/VEROEFFENTLICHUNG-2.28.90.json`, auch am Release `v2.28.90`; 2.28.89 = Direkt mit Claude, Vorschläge, ✦-Fenster schwebend, ausgegeben 01.12. Android, Windows, Marktplatz, Nachweis `docs/VEROEFFENTLICHUNG-2.28.89.json`, auch am Release `v2.28.89`; 2.28.88 = Mail-Teil nachgezogen: „Alle Postfächer“, gelöschte Mails, neue Maske, ausgegeben 01.12. Android, Windows, Marktplatz, Nachweis `docs/VEROEFFENTLICHUNG-2.28.88.json`, auch am Release `v2.28.88`; 2.28.87 = Whisper und gemeinsame Ablage, ausgegeben 01.12. Android, Windows, Marktplatz, Nachweis `docs/VEROEFFENTLICHUNG-2.28.87.json`, auch am Release `v2.28.87`; 2.28.86 = Mail lesbar, keine Abdeckung, ausgegeben 30.11. Android, Windows, Marktplatz, Nachweis `docs/VEROEFFENTLICHUNG-2.28.86.json`; 2.28.85 = E-Mail in der Akte und „App ändern“, ausgegeben 30.11. Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.85.json`, auch am Release `v2.28.85`; 2.28.84 = Organizer-Sortierung fertig ablegen, Pro-Tresor vom Datei-Organizer, ausgegeben 30.11. Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.84.json`, auch am Release `v2.28.84`; 2.28.83 = große KI in Teilen zu 20, Ausgabe auf Klaus' Wort 30.11.; 2.28.82 = Maske korrigiert, Firmen/Berufe kein Leck beim KI-Sortieren, ausgegeben 29.11. abends Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.82.json`, auch am Release `v2.28.82`; 2.28.81 = fehlende nachfordern, Übernommenes fertig „von KI“, KI-Fenster kompakt, ausgegeben 29.11. Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.81.json`, auch am Release `v2.28.81`; 2.28.80 = ein Weg zur KI, ausgegeben 29.11. Android, Windows, PWA, Nachweis `docs/VEROEFFENTLICHUNG-2.28.80.json`, auch am Release `v2.28.80` für den Pro-Marktplatz; 2.28.79 = Symbole Pro dunkel/Basic hell, 26.11.; 2.28.78 = Diktat in Workflow PDF, 24.11.; 2.28.77 = HTML-Dateien, 21.11.; 2.28.76 = Kalender je Person und flacher Fuß, 20.11.) (2.28.62 und 2.28.63 nie ausgegeben). **Klaus 11.11.: nicht nach jedem Umbau veröffentlichen** – Änderungen
   sammeln, Proben laufen lassen, gesammelt als eine Fassung ausgeben (ersetzt „jede neue Funktion gleich ausgeben“ vom 06.11.).
   Neue Fassung oben in `lib/fassungen.ts` eintragen. Die Versionszeile zeigt die technische Fassung aus `package.json`;
   `APP_VERSION` 2.28.1 in `app/health-portal.tsx` bleibt interner Prüf-, Hilfe- und Changelog-Stand.

@@ -15,7 +15,9 @@ jobs:
           node-version: 22
       - name: Klone gegen ihre Pins prüfen
         run: node tools/klon-nachziehen.mjs --pruefen
-      - name: tresor.js ist der frische Bau
+      - name: tresor.js und ki.js sind der frische Bau
         run: npm ci && npm run bau:pruefen
+      - name: KI-Kern (src/kikern) – ohne Browser, ohne Netz, erfundene Daten
+        run: node tests/kikern.mjs
       - name: Sprach-Kern gegen seinen Pin (vendor/sprachkern, byte-gleich aus Mein-Rezeptbuch)
         run: node tools/sprachkern-nachziehen.mjs --pruefen

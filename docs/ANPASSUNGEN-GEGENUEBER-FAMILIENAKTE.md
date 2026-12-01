@@ -113,3 +113,10 @@ Spalte „Für die Familienakte“: was dort zu prüfen wäre. Das sind Hinweise
 - **Kalender je Person (0.9.5, Klon @ `706711b`, Familienakte 2.28.76):** kommt über den gebündelten Kalender unverändert herein. Die
   Familienansicht (alle Termine je Person, „passt/passt nicht“) steht in der Familienakte unter „Fristen und Aufgaben“; die Akte hat
   dafür noch keinen Platz – Vorschlag für später: die Glocke/„Fällig“ der Startseite mit Personen-Filter.
+- **„Mit KI arbeiten“ (0.9.21):** in der Familienakte ein Fenster je Seite mit zwei Hälften; hier **ein** Co-Pilot über allen Tools mit
+  eigenem Kern (`src/kikern/`, nicht der Kern des Klons – Klaus: jede App unabhängig). Unterschiede: Werkzeuge für Kalender („Was steht
+  an?“, erledigt), Portemonnaie (lesen, Posten vorschlagen), „öffnen“ (springt nach dem Tipp ins Tool); Zeile „Offen: …“; „Wer ist wer?“
+  mit „darf die KI sehen“; Verdecktes gelb / Freigegebenes grün; Anbieter als eigene Stelle; EU-Hinweis einmal beim Schlüssel statt eines
+  Schalters. **Maske:** zwei große Wörter sind hier kein Name mehr (in der Familienakte bis 2.28.91 schon – dort als F1 geplant).
+  **Löschen:** die Familienakte hat kein Lösch-Werkzeug; hier gibt es „Mails markieren“ (nur Haken, nie löschen). Vollbild einer Unterlage:
+  hier die ganze Seite im Vollbild, damit das Fenster darüber liegt (in der Familienakte liegt das ✦-Fenster am `<body>` über der Vorschau).

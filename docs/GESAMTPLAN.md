@@ -64,6 +64,12 @@ bleibt über allen Tools liegen (Datei-Organizer, Workflow PDF, Kalender, Privat
 nur aufrufen/übergeben. Kern nicht neu schreiben (aus dem Klon der Familienakte bündeln). Abo-Weg später. Erst Fragen klären und Vorschau
 (`docs/BRIEF_SITZUNG_2026-12-02_MIT-KI-ARBEITEN-COPILOT.md`, mit Startauftrag).
 
+**Stand 01.12.2026 nachts: gebaut als Fassung 0.9.21 (Code 111), nicht veröffentlicht, am Gerät ungeprüft.** Klaus' Entscheidungen: jede
+App hat ihren **eigenen** KI-Kern (hier `src/kikern/`), andere Anbieter später möglich, die KI löscht nie, Maske nur für Angaben zu Personen.
+Offen: Prüfliste am Gerät → Ausgabe auf Klaus' Wort; Bilder, „in eine E-Mail legen“ mit Anlage, Mail verschieben; Haken im Postfach
+(Private Brain Pro 1.0.65); eigener Co-Pilot im Familienbüro (`docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`).
+Abschluss: `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`.
+
 ### 4 · Windows gleichziehen
 1. Mail unter Windows: Private Brain Pro am PC bestätigen (Telekom, info@, Gmail), dann Familienakte und Private Akte auf denselben Weg
    (Brief 2.28.85 Punkt 5).

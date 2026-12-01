@@ -1,0 +1,125 @@
+# Abschluss 01.12.2026 nachts: „Mit KI arbeiten“ als ein Co-Pilot – Fassung 0.9.21 (nicht veröffentlicht)
+
+Auftrag: `docs/BRIEF_SITZUNG_2026-12-02_MIT-KI-ARBEITEN-COPILOT.md` (Gesamtplan 3a). Dazu der Brief F1–F11 aus der Sitzung Familienakte.
+
+## Was Klaus in der Sitzung entschieden hat
+
+- Vorschau (Handy und Tablet): **„Ja, so bauen“** (`docs/vorschau/copilot-vorschau.html`).
+- **Jede App hat ihren eigenen KI-Kern, fest eingebaut** (Familienakte, Private Akte, Private Brain, Familienbüro), unabhängig über API.
+  Von der Privaten Akte aus bedient **ein** Co-Pilot ihre Tools. Ersetzt „Kern aus dem Klon der Familienakte bündeln“.
+- Familienbüro: der Co-Pilot der Akte ruft auf und übergibt; **dazu ein eigener Co-Pilot dort** (eigene Sitzung, Brief unten).
+- **Andere Anbieter** als Claude sollen später über API dazukommen können.
+- EU-Hinweis: einmal beim Eintragen des Schlüssels bestätigen.
+- Kopf: im geteilten Bildschirm die Werkzeugknöpfe in die erste Reihe; Name „Private Akte **Pro**“, darunter nur die Fassung.
+- Aus dem Brief F1–F11: Maske nur für Angaben zu Personen · „darf die KI sehen“ dauerhaft, nur für den direkten Weg · Verdecktes gelb,
+  Freigegebenes grün · Zeile „Offen: …“ · **die KI löscht nie** (im Postfach nur Haken, in der Akte „aus der Akte nehmen“) · höchstens
+  20 Mails je Auftrag.
+
+## Gebaut (Fassung 0.9.21 – Code 111, auf dem Zweig, nicht veröffentlicht)
+
+- **Eigener Kern** `src/kikern/` (Ablauf, feste Werkzeugliste, Kosten und Grenzen, Schlüssel-Ablage, Anbieter-Stelle). 8 lesende Werkzeuge
+  (Akte, Eingang, Kalender, Portemonnaie, Mail), 10 Vorschläge als Karte (Termin/Frist/Erinnerung, erledigt, Notiz, einordnen, aus der Akte
+  nehmen, Geld-Posten, „öffnen in …“, Mail-Entwurf, Mail in die Akte, Mails markieren). Kein Werkzeug sendet, legt ab oder löscht.
+- **Brücke** `src/ki.ts` → `ki.js`: Anschluss an den Tresor der Akte; geändert wird nur in `bestaetigen()` nach dem Tipp an der Karte, mit
+  „Rückgängig“. Tor der Akte mit der Maske des Klons, aber: zwei große Wörter sind kein Name mehr.
+- **Fenster** `copilot.js` / `copilot.css`: ✦-Knopf, klein (Eingabe mit Mikrofon) · normal · voll, verschiebbar, immer vorn – auch über dem
+  Vollbild einer Unterlage und über jedem Tool. Wege „Direkt“ und „Kopieren und einfügen“. Wahl Maske/offen bleibt. „Wer ist wer?“,
+  „Profil“, „Was hat die KI gesehen?“, Einstellungen. Kurze Wege je Tool („Was steht an?“, „Gibt es Post?“, „Was wartet im Eingang?“ …).
+- **Schlüssel** bleibt in der App nach Neustart und Update (verschlüsselt mit einem Geheimnis des Geräts, ohne Tresor); in der Web-App nur
+  bis zum Schließen.
+- **Kopf** wie von Klaus gewünscht; die aufgeklappte Seitenleiste bleibt ganz im Bild (Fund der Probe: mit dem neuen Eintrag war sie eine
+  Zeile höher, ihr Schließen-Knopf lag oben angedockt außerhalb).
+- Klone nachgezogen: `familienakte` @ `ed73a08` (2.28.91), `privat-brain-pro` @ `4194c94` (nach 1.0.64).
+
+## Proben (alle mit erfundenen Daten und gestellter Schnittstelle)
+
+| Probe | Ergebnis |
+|---|---|
+| `node tests/kikern.mjs` (Kern, ohne Browser) | 195 grün |
+| `node tests/copilot.cjs` (Fenster, Handy und PC) | 124 grün |
+| `node tests/probe.cjs` (Hülle) | 583 grün |
+| `node tests/sprache.cjs` | 38 grün |
+| `node tools/native/test-native.mjs` (ohne Brain-Web) | 56 grün (5 neu) |
+| `npm run bau:pruefen`, `node tools/klon-nachziehen.mjs --pruefen` | grün |
+
+Gegenproben (je ein Fehler von Hand eingebaut, danach zurückgestellt): Kern 18 von 19 gefangen (die eine ist doppelt gedeckt);
+Fenster 8 von 8 gefangen (immer vorn, Wahl bleibt, Karte bestätigt sich nicht selbst, Maske, Schlüssel nicht im Speicher,
+Gesundheit zweimal, zwei große Wörter) – sieben mit dem Namen ihrer Zusicherung, „Gesundheit ohne Frage lesbar“ nur durch Stolpern der Probe.
+
+Funde der Proben in dieser Sitzung: das Vollbild einer Unterlage lag über dem Fenster (Vollbild-Element im „Top Layer“) – jetzt geht
+die ganze Seite ins Vollbild · `hidden` verlor gegen `display:flex` im Fenster · „darf die KI sehen“ wirkte bei geteiltem Familiennamen
+nicht · die Seitenleiste (oben) · das SDK schickt den Schlüssel als `Authorization`, die Prüfung erwartete den älteren Kopf.
+
+## Benannte Grenzen – was NICHT gemessen und NICHT gebaut ist
+
+- **Nie gegen die echte Schnittstelle und nie am Gerät gelaufen.** Kosten nicht gemessen.
+- Mail (suchen, lesen, in die Akte, Entwurf) nur gestellt; es geht nur in der Android-App.
+- **Haken im Postfach** („lösche die Newsletter“): die Karte öffnet bisher nur das Postfach. Die Haken selbst braucht einen Haken in
+  Private Brain Pro (`PBLiveMail.markieren`, Wunsch für 1.0.65).
+- Nicht gebaut: Bilder ins Fenster (F6), „in eine E-Mail legen“ mit Anlage (F8), Mail verschieben (F10); die offene Mail wird nicht erkannt.
+- „Mit großer KI sortieren“ im Eingang nutzt weiter die Maske des Klons (dort gelten zwei große Wörter noch als Name) – kommt mit der
+  engen Maske der Familienakte über den Klon.
+- Gespräch und Protokoll bleiben nur, solange die App offen ist. Texte nur Deutsch. Windows: Fenster ja, Mail nein.
+- Die Datenschutzseite nennt den Co-Piloten noch nicht (Klaus' Blick). Die Vorschau-Seite zeigt noch die alte Lösch-Karte.
+
+## Neu von Klaus während der Sitzung, nicht gebaut: Werkzeugliste zum Abhaken (F12)
+
+Brief der Familienakte `docs/BRIEF_SITZUNG_2026-12-02_WERKZEUGLISTE-CLAUDE.md` (dort Zweig `ccr-bd258e98-qxamn7`, PR #279): unter
+„Einstellungen“ ein Abschnitt „Werkzeuge“ mit einem Haken je Werkzeug; nur Angehaktes geht an die KI, der Kern weist ein ausgeschaltetes
+Werkzeug ab; Bisheriges bleibt an, jedes neue kommt ausgeschaltet; Senden und Papierkorb nur mit zwei Stufen (Haken in der Liste und
+Tipp an der Karte). Der Werkzeugkasten gehört der App; weitere Anbieter bekommen je einen eigenen Boten, keine zweite Liste.
+**Zu klären mit Klaus:** der Brief sagt „Kern von main der Familienakte nachziehen“ – in dieser Sitzung hat er entschieden, dass die
+Private Akte einen eigenen Kern hat (`src/kikern/`). Welcher Satz gilt?
+
+## Wünsche an Private Brain Pro (1.0.65)
+
+1. `PBLiveMail.markieren([{account, folder, validity, uid}])` – setzt nur die Auswahl-Haken in der Liste (gelöscht wird nie von außen).
+2. Der Schalter für den eigenen ✦-Knopf im Rahmen bleibt (`pb_claude_knopf_aus`); die Akte setzt ihn in der App.
+3. `PBLiveMail.entwurf` mit Anlage (Datei aus der Akte), damit „in eine E-Mail legen“ gebaut werden kann.
+4. Die offene Mail nach außen nennen (Kennung, Betreff), damit die Zeile „Offen: …“ sie zeigen kann.
+
+## Prüfliste am Gerät (vor der Ausgabe, mit Klaus)
+
+1. **Immer vorn:** Knopf und Fenster auf der Startseite, unter „Akten“, im Steckbrief, im Vollbild einer Unterlage, im Datei-Organizer,
+   in Workflow PDF, im Kalender, in Private Brain (auch bei offener Mail), im Portemonnaie – klein, normal, voll. Tool öffnen und schließen:
+   Fenster, Platz und Gespräch bleiben. In Private Brain steht **kein** zweiter ✦-Knopf.
+2. **Wahl bleibt** (Maske/offen) nach Abschicken, Schließen, Neustart. **Schlüssel bleibt** nach Neustart und nach einem Update.
+3. **„rechnet“** ist groß zu sehen; Kosten je Auftrag und Tagessumme passen zusammen.
+4. **Akte:** Unterlage suchen und lesen (mit Maske: der Name wird gefunden, obwohl die KI ihn nicht sieht); Bereich, Person, Akte als Karte –
+   bestätigen, nachsehen, zurücknehmen. Gesundheit bleibt gesperrt bis zum Ja. Titel und Bereiche stehen lesbar unter „Was hat die KI gesehen?“.
+5. **Kalender:** „Erinnere mich morgen um 9 an …“ – Karte, bestätigen, steht im Kalender und in der Glocke; Notiz; „Was steht diese Woche an?“.
+6. **Private Brain:** Mail suchen und lesen; Entwurf öffnet nach dem Tipp das Schreibfenster; eine Mail in die Akte übernehmen;
+   „lösche …“ löscht **nichts** (Karte „markieren“, das Postfach geht auf).
+7. **Portemonnaie:** „Was habe ich diesen Monat ausgegeben?“; „Trag 12,50 € Bäcker von heute ein“ – Karte, bestätigen, steht im Monat.
+8. **Eingang:** „Was wartet im Eingang?“, Vorschläge bestätigen. **Workflow PDF:** „Öffne die Unterlage in Workflow PDF“ – springt nach dem
+   Tipp dorthin, das Fenster bleibt. **Familienbüro:** wird aufgerufen, die Unterlage geht mit.
+9. **Sprache:** Mikrofon im kleinen Fenster mit „Auf dem Gerät“ und mit Google.
+10. **Kopf:** geteilter Bildschirm eine Reihe; am Handy „Private Akte Pro“ und darunter die Fassung ganz zu sehen.
+
+## Stundennachweis
+
+Gemessen an der Uhr der Sitzung: Beginn 01.12.2026 21:00 UTC (erste Nachricht), Ende = letzter Commit dieser Sitzung (steht im
+Eintrag in KimHub). Nicht enthalten: Klaus' Zeit vor der ersten Nachricht. Die Spanne ist die Obergrenze von Klaus' Arbeitszeit an
+dieser Sitzung (er liest und entscheidet mit; Pausen sind nicht abgezogen).
+
+## Weiter
+
+1. Prüfliste am Gerät, dann Ausgabe 0.9.21 auf Klaus' Wort (erst „Android-App signiert“ mit `veroeffentlichen = ja`, dann Windows).
+2. Familienbüro: eigener Co-Pilot – `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
+3. Nach der engen Maske in der Familienakte (F1/F2, dort PR #279): Klon nachziehen, das eigene Tor der Akte gegen deren Maske halten.
+
+## Startauftrag zum Einfügen
+
+```
+Repo Private-Akte. Lies CLAUDE.md (Abschnitt „Mit KI arbeiten – ein Co-Pilot“) und docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md.
+Stand: Co-Pilot als Fassung 0.9.21 (Code 111) gebaut, nicht veröffentlicht, am Gerät ungeprüft.
+1. Mit Klaus die „Prüfliste am Gerät“ aus dem Brief durchgehen (dafür einen signierten Bau ohne Veröffentlichen als Lauf-Anhang
+   bereitstellen); Befunde beheben, je Befund eine Probe mit Gegenprobe.
+2. Danach nur auf Klaus' Wort ausgeben: erst Android (veroeffentlichen = ja), dann Windows; Nachweis docs/VEROEFFENTLICHUNG-0.9.21.md.
+3. Werkzeugliste zum Abhaken (F12, Abschnitt im Brief) – vorher mit Klaus klären: eigener Kern oder Kern der Familienakte nachziehen.
+4. Offen aus F1–F11: Bilder ins Fenster, „in eine E-Mail legen“ mit Anlage, Mail verschieben; Haken im Postfach, sobald Private Brain
+   Pro `PBLiveMail.markieren` hat (Klon nachziehen). Datenschutzseite um den Co-Piloten ergänzen (Klaus' Blick).
+Die KI schlägt nur vor und löscht nie. Keine Daten aus der Akte und kein Schlüssel in ein Repo oder in den Chat.
+Proben mit erfundenen Daten; nichts ausgeben ohne Klaus' Wort. Codex ist raus.
+Am Ende: Eintrag in KimHub, Abschlussbrief mit Stundennachweis und Startauftrag.
+```

@@ -17,6 +17,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie: neu, schlank, offen.** Einfache Einträge „Geld rein / Geld raus“, offen gespeichert; die reinen Rechenteile kommen
   aus BookLedgerPro (`src/domain/money.js`, `kassenbuch.js`, `tagesabschluss.js`). Keine Kopie der Kasse-Seite – die hängt an der
   doppelten Buchführung. Als Arm an der Familienakte.
+- **KI: eigener Kern je App (Klaus 01.12.2026).** Familienakte, Private Akte, Private Brain und Familienbüro haben je einen eigenen,
+  fest eingebauten KI-Kern und arbeiten unabhängig über API; in der Akte bedient ein Co-Pilot ihre Tools. Weitere Anbieter später möglich.
 - **Verschlüsselung an einem Ort** (Klaus' Richtung, noch nicht gebaut): gearbeitet wird offen, verschlüsselt wird bei der Abgabe in die
   Akte. Vorbehalt: offen nur im eigenen Speicher der App, nicht auf SD-Karte oder in frei gewählten Ordnern.
 - **Farben** (Klaus' Richtung): Stil des Familienbüros (Knöpfe mit Verlauf, Kopfleiste, Palette). Portemonnaie startet im Grün des
@@ -38,10 +40,56 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-**Nächste Sitzung (Klaus 01.12.2026 abends): „Mit KI arbeiten“ als ein Co-Pilot in der Private Akte** – Brief mit Startauftrag `docs/BRIEF_SITZUNG_2026-12-02_MIT-KI-ARBEITEN-COPILOT.md` (Gesamtplan 3a). Erst Fragen und Vorschau, dann bauen.
+**Nächste Sitzung:** Co-Pilot am Gerät prüfen (Prüfliste), dann Ausgabe 0.9.21 auf Klaus' Wort – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
 Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRESOR.md`.
+
+## „Mit KI arbeiten“ – ein Co-Pilot (01.12.2026 nachts, Gesamtplan 3a – Fassung 0.9.21 – Code 111, **nicht veröffentlicht**, am Gerät ungeprüft)
+
+- **Entschieden (Klaus 01.12.):** Vorschau `docs/vorschau/copilot-vorschau.html` „Ja, so bauen“. **Jede App hat ihren eigenen KI-Kern, fest
+  eingebaut** (Familienakte, Private Akte, Private Brain, Familienbüro – unabhängig über API; ersetzt „Kern aus dem Klon bündeln“). Von der
+  Akte aus werden ihre Tools bedient; Familienbüro: aufrufen/übergeben **und** dort ein eigener Co-Pilot (Brief
+  `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`). **Andere Anbieter** sollen später dazukommen können. EU-Hinweis: einmal beim
+  Schlüssel bestätigen. **Die KI löscht nie** (F9). Maske nur für Angaben zu Personen (F1).
+- **Kern** `src/kikern/` (Ausgangsstand Familienakte `lib/claudekern` @ `ed73a08`, seitdem eigenständig, `HERKUNFT.md`): `lauf.ts` (ein
+  Auftrag: Frage durch das Tor, Werkzeuge, jedes Stück durch Prüfliste und Maske, Grenzen 0,50 €/Auftrag und 5 €/Tag mit Rückfrage,
+  Protokoll), `werkzeuge.ts` (feste Liste: 8 lesende – `suchen`, `unterlage_lesen`, `uebersicht`, `eingang_nachsehen`,
+  `kalender_nachsehen`, `geld_nachsehen`, `mail_suchen`, `mail_lesen` – und 10 Vorschläge: Termin/Frist/Erinnerung, erledigt, Notiz,
+  einordnen, herausnehmen, Geld, öffnen, Mail-Entwurf, Mail in die Akte, Mails markieren; **kein Werkzeug sendet, legt ab oder löscht**),
+  `kosten.ts`, `schluessel.ts`, `anbieter.ts` (die Naht für weitere Anbieter; heute ein Eintrag „Claude“). Probe `node tests/kikern.mjs` 195.
+- **Brücke** `src/ki.ts` → `ki.js` (gebündelt mit `@anthropic-ai/sdk` 1.15.0, `tools/bau.mjs`, in `bau:pruefen`; wird erst beim Öffnen des
+  Fensters geladen): `window.PrivateAkteKI`. Ausführer der Werkzeuge über `PrivateAkteTresor`; **geändert wird an genau einer Stelle**,
+  `bestaetigen(nr)` nach dem Tipp an der Karte (Schreibwege `ki` in `src/tresor.ts`, Quelle „Vorschlag der KI, bestätigt“; Rückgängig je
+  Karte). Bote = `claude-bote.ts` aus dem Klon (einziger Netzweg). Prüfkern von Workflow PDF vor dem Lesen einer Unterlage.
+- **Tor der Akte** (`torDerAkte` in `src/ki.ts`): Maske, Rückweg-Prüfung und Firmen-Schutz aus dem Klon der Familienakte; Unterschied
+  (F1): zwei großgeschriebene Wörter gelten nicht von selbst als Name („Rabattwoche Möbelhaus“ bleibt lesbar), außer ein Wort gehört zu
+  einer Person der Akte. Gilt für „Direkt“ und den Kopierweg des Fensters. Grenze (von Klaus angenommen): ein fremder Name ohne Anrede,
+  den die Akte nicht kennt, bleibt lesbar. **Nicht** umgestellt: „Mit großer KI sortieren“ (Maske des Klons `datei-organizer`).
+  „Darf die KI sehen“ (`pa_ki_frei_v1`, dauerhaft, nur „Direkt“, `mitFreigabe`).
+- **Fenster** `copilot.js`/`copilot.css` (Klassen `cp-…`, direkt am `<body>`, Ebene 10050/10040 – über Rahmen, Leser, Fenstern und
+  `#vollbild`): ✦-Knopf (versetzbar), Stufen klein (Eingabe mit Mikrofon) · normal · voll, am Kopf verschiebbar, ab 900 px an der Ecke
+  ziehbar; Wege „Direkt“ / „Kopieren und einfügen“; Wahl Maske/offen bleibt (`pa_ki_modus_v1`); Zeile „Offen: …“ mit ✕ (F7); kurze Wege
+  je Tool; „rechnet“ groß mit Zeit; Karten mit Bestätigen/Verwerfen/Rückgängig; „Wer ist wer?“, „Profil“, „Was hat die KI gesehen?“
+  (verdeckt gelb, freigegeben grün, F5); Einstellungen (Schlüssel, Modell, Grenzen, Knopf an/aus). `⋯` und Seitenleiste: „Mit KI arbeiten“.
+  Vollbild einer Unterlage läuft jetzt über die ganze Seite (`document.documentElement.requestFullscreen()`), sonst läge es über dem Fenster.
+- **Schlüssel:** in der App verschlüsselt mit einem Geheimnis des Geräts (`pa_ki_geraet_v1`, `pa_ki_schluessel_v1`) – bleibt nach Neustart
+  und Update, ohne Tresor; in der Web-App nur bis zum Schließen. Steht in keiner Meldung.
+- **Mail (nur Android-App, über `ProMail` von Private Brain im Rahmen):** suchen, lesen, Entwurf ins Schreibfenster (`PBLiveMail.entwurf`,
+  sonst Mail-App), Mail als `.eml` in die Akte. „Lösche …“ → Karte „Mails markieren“; die Haken setzt erst `PBLiveMail.markieren` (gibt es
+  noch nicht – Wunsch an Private Brain Pro 1.0.65, bis dahin öffnet die Karte nur das Postfach). Der eigene ✦-Knopf von Private Brain ist
+  in der App aus (`pb_claude_knopf_aus`).
+- **Kopf (Klaus' Bilder 01.12.):** 700–999 px (geteilter Bildschirm) eine Reihe mit den Werkzeugknöpfen; Name „Private Akte **Pro**“
+  (Web: Basic), darunter nur die Fassung. Aufgeklappte Seitenleiste bleibt ganz im Bild.
+- Klone: `familienakte` @ `ed73a08` (2.28.91), `privat-brain-pro` @ `4194c94` (nach 1.0.64).
+- Proben: `tests/copilot.cjs` 124 (gestellte Schnittstelle, erfundene Akte, Handy und PC; Gegenproben siehe Abschlussbrief),
+  `tests/kikern.mjs` 195, `tests/probe.cjs` 583, `tests/sprache.cjs` 38, `test-native` 56 (5 neu: Schlüssel bleibt, verschlüsselt, vorn).
+- **Offen (Klaus 01.12. nachts, F12):** Werkzeugliste zum Abhaken unter „Einstellungen“ – nicht gebaut; Frage an Klaus im Abschlussbrief
+  (eigener Kern oder Kern der Familienakte nachziehen).
+- **Benannte Grenzen:** nie gegen die echte Schnittstelle und nie am Gerät gelaufen · Mail nur gestellt („kein Postfach“ in der Web-Probe)
+  · Bilder (F6), „in eine E-Mail legen“ mit Anlage (F8), Mail verschieben (F10) nicht gebaut · offene Mail wird nicht erkannt ·
+  Gespräch und Protokoll nur bis zum Schließen · Texte nur Deutsch · Windows: Fenster ja, Mail nein · Datenschutzseite nennt den
+  Co-Piloten noch nicht · Vorschau-Seite zeigt noch die alte Lösch-Karte.
 
 ## Personen und Akten ändern (01.12.2026, Gesamtplan 2.4/2.5/2.6 – Fassung 0.9.20 – Code 110, **veröffentlicht 01.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.20.md`, nicht erneut auslösen; nächste 0.9.21 – Code 111)
 

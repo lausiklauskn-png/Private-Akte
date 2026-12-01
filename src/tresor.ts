@@ -18,7 +18,8 @@ import { xlsxZeilen } from "../klone/bookledger/src/domain/xlsxZeilen.js";
 import { htmlText, istHtml } from "../klone/datei-organizer/lib/htmltext.ts";
 import { baueMonatsdatei, monatsdateiName } from "../klone/bookledger/src/domain/portemonnaieImport.js";
 import { istTermin, kalenderFelder } from "../klone/familienakte/lib/kalender.ts";
-import { memoryData } from "../klone/familienakte/lib/family-memory.ts";
+import { memoryData, buildMemoryAnalysis } from "../klone/familienakte/lib/family-memory.ts";
+import { createLocalMemoryBundle, dokumenteZurueckholen } from "../klone/familienakte/app/local-vault.ts";
 import { passwortPruefen, notfallblattText, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
 import { FAMILY_CATEGORIES } from "../klone/familienakte/lib/family-categories.ts";
 import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag } from "../klone/datei-organizer/lib/ki-sortieren.ts";
@@ -946,5 +947,29 @@ const kisort = {
 };
 /** „Erkannter Text“ zum Anzeigen: bei HTML nur der lesbare Text (Baustein aus dem Datei-Organizer, Klaus 21.11.: vorher stand dort Code). */
 const lesbarerText = (name: string, text: string) => (istHtml(name, text) ? htmlText(text) : text);
-const alles = { ...tresor, sicherung, kopie, organizer, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort };
+// Co-Pilot „Mit KI arbeiten“ (0.9.21, Klaus 01.12.2026): was der eigene KI-Kern (src/ki.ts → ki.js) vom Tresor braucht. Der Kern liest
+// und schlägt vor; geschrieben wird nur hier und nur, wenn die Hülle nach dem Tipp auf „Bestätigen“ eine dieser Funktionen ruft.
+// Jede gibt zurück, was „Rückgängig“ braucht. Alles über die Schreibwege des Klons, wie von Hand.
+const KI_QUELLE = "Vorschlag der KI, bestätigt";
+const ki = {
+  /** Rohstand für Suche und Überblick: Unterlagen (auch herausgenommene, mit Marke), Register, Verknüpfungen. */
+  async roh() { const h = await browserVault(); const [dokumente, d] = await Promise.all([listLocalDocuments(h), readLocalVaultData(h)]); return { dokumente, records: d.records, relations: d.relations }; },
+  /** Frist, Aufgabe oder Erinnerung (Aufgabe mit Uhrzeit, die zur Uhrzeit läutet). */
+  async termin(e: { art: "frist" | "aufgabe" | "erinnerung"; titel: string; datum: string; uhrzeit: string; docId: string | null }) {
+    const r = await createLocalScheduleBundle(await browserVault(), { recordType: e.art === "frist" ? "deadline" : "task", title: e.titel, dueAt: e.datum, dueTime: e.uhrzeit || null, source: KI_QUELLE, notes: null,
+      references: e.docId ? [{ recordType: "document", id: e.docId, relationType: "basiert auf" }] : [], ...(e.art === "erinnerung" ? { erinnerungen: ["0m"] } : {}) });
+    return r.schedule.id as string;
+  },
+  async terminWeg(id: string) { await deleteLocalScheduleRecord(await browserVault(), id); },
+  async erledigt(id: string, an: boolean) { await updateLocalScheduleStatus(await browserVault(), id, an ? "erledigt" : "offen"); },
+  async notiz(text: string) {
+    const h = await browserVault(), d = await readLocalVaultData(h);
+    const r = await createLocalMemoryBundle(h, { source: KI_QUELLE, originalText: text, captureType: "text", analysis: buildMemoryAnalysis({ originalText: text, captureType: "text", records: d.records, relations: d.relations }), mediaFiles: [], selectedReferences: [] });
+    return r.event.id as string;
+  },
+  async notizWeg(id: string) { await deleteLocalMemoryRecord(await browserVault(), id, { keepLinkedSchedules: false }); },
+  /** Eine herausgenommene Unterlage zurückholen (Rückgängig von „Aus der Akte nehmen“). */
+  async zurueckholen(id: string) { return dokumenteZurueckholen(await browserVault(), [id]); },
+};
+const alles = { ...tresor, sicherung, kopie, organizer, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki };
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
