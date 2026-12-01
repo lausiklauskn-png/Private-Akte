@@ -303,7 +303,7 @@ function vAkten(){
   return `<h1 class="titel">Akten</h1>
    <div class="ekopf akopf"><button class="chip" data-a="person-neu">${ic('plus')} Person</button><button class="chip" data-a="akte-neu">${ic('plus')} Neue Akte</button>${ak.beispiel ? `<button class="chip" data-a="beispiel-weg">Beispielfamilie entfernen</button>` : !ak.personen.length && l.length ? `<button class="chip" data-a="beispiel-an">Beispielfamilie anlegen</button>` : ''}</div>
    <div class="eexplorer" id="akten-ansicht"><section class="ekarte ebaumkarte"><div class="ebaum"><ul class="ebaumliste"><li><button class="eknoten alle${k ? '' : ' an'}" data-a="akte-auf" data-id="" aria-expanded="true"><span class="epfeil">${ic('weiter')}</span>${personIc}<span class="ename">Alle Personen</span><b>${AK().personen.length}</b></button><ul id="akten-liste">${knoten.map(zweig).join('')}</ul></li></ul></div></section>
-    <section class="ekarte elistekarte"><h3 class="egewaehlt apfad">${pfad.map(esc).join(' <span>›</span> ')}<b>${liste.length}</b></h3>
+    <section class="ekarte elistekarte"><h3 class="egewaehlt apfad">${pfad.map(esc).join(' <span>›</span> ')}<b>${liste.length}</b>${a || (p && teile[1] !== 'ohne') ? `<button class="rund klein geist" data-a="akte-stift" data-id="${esc(a || p.id)}" aria-label="${a ? 'Akte ändern' : 'Person ändern'}" data-tipp="${a ? 'Akte ändern' : 'Person ändern'}">${ic('stift')}</button>` : ''}</h3>
      ${p && !a && teile[1] !== 'ohne' ? steckbriefTeil(p) : ''}
      ${a ? `<div class="reihe" style="margin:0 12px 6px"><button class="knopf hell klein" data-a="akte-fuellen" data-id="${esc(a)}">${ic('plus')} Unterlagen hineinlegen</button></div>` : ''}
      <div id="akte-liste" class="eliste">${liste.length ? liste.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (liste.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Noch keine Unterlage.</p>'}</div></section></div>${fuss()}`;
@@ -1022,11 +1022,13 @@ function fEcht(id){
 }
 /* Einordnen (0.7.0): wen es betrifft, in welche Akten, Absender – beim Ablegen und an jeder Unterlage. Neue Person oder Akte entsteht
    mit dem Speichern (die Akte gehört dann der ersten gewählten Person, sonst allen). Leer lassen geht. */
+/* Klaus 01.12. (Bild: „Familie der“, „Versicherung/Rechtsanwalt“ als Personen): die Person aus der Notiz des Organizers steht nur als
+   grauer Vorschlag im Feld „weitere Person“; vorher war sie eingetragen und jedes „Speichern“ legte daraus still eine Person an. */
 function zuordnenFelder(d = null){
   const ak = AK(), b = d ? echtBezug(d) : {akten:[], personen:[]}, abs = d ? echtAbsender(d) : '';
   const notizP = d && !b.personen.length ? echtPersonen(d)[0] : '', vor = id => b.personen.includes(id) || (notizP && gleichName(notizP, personName(id)));
   const haken = (name, id, t, an) => `<label class="wahlchip"><input type="checkbox" name="${name}" value="${esc(id)}" ${an ? 'checked' : ''}> ${esc(t)}</label>`;
-  return `<fieldset class="zuordnen"><legend>Wen betrifft es?</legend><div class="chips">${ak.personen.map(p => haken('zp', p.id, p.name, vor(p.id))).join('')}<input class="feld schmal" name="zp_neu" placeholder="${ak.personen.length ? 'weitere Person' : 'Name, leer = alle'}" maxlength="120" autocomplete="off" ${notizP && !ak.personen.some(p => gleichName(p.name, notizP)) ? `value="${esc(notizP)}"` : ''}></div></fieldset>
+  return `<fieldset class="zuordnen"><legend>Wen betrifft es?</legend><div class="chips">${ak.personen.map(p => haken('zp', p.id, p.name, vor(p.id))).join('')}<input class="feld schmal" name="zp_neu" placeholder="${notizP && !ak.personen.some(p => gleichName(p.name, notizP)) ? esc('Vorschlag: ' + notizP) : ak.personen.length ? 'weitere Person' : 'Name, leer = alle'}" maxlength="120" autocomplete="off"></div></fieldset>
    <fieldset class="zuordnen"><legend>Akte</legend><div class="chips">${ak.akten.map(a => haken('za', a.id, a.titel + (a.person ? ' · ' + personName(a.person) : ''), b.akten.includes(a.id))).join('')}<input class="feld schmal" name="za_neu" placeholder="neue Akte, darf leer bleiben" maxlength="120" autocomplete="off"></div></fieldset>
    <label>Absender <input class="feld" name="zabs" list="za-absender" value="${esc(abs)}" maxlength="120" autocomplete="off" placeholder="darf leer bleiben"></label><datalist id="za-absender">${ak.absender.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
 }
@@ -1053,6 +1055,18 @@ function fAkteFuellen(id){
   fenster(`${fk('Unterlagen hineinlegen', esc(a.titel))}<form data-form="akte-fuellen" data-id="${esc(id)}"><div class="liste ordliste">${l.map(d => `<label class="ordzeile"><input type="checkbox" class="haken" name="d" value="${esc(d.id)}" ${echtBezug(d).akten.includes(id) ? 'checked' : ''}><span class="mitte"><strong>${esc(echtTitel(d))}</strong><small>${esc(d.category)}${d.documentDate ? ' · ' + echtDatum(d.documentDate) : ''}</small></span></label>`).join('') || '<p class="leer">Noch nichts in der Akte.</p>'}</div>
    <div class="reihe"><button class="knopf gruen" type="submit">Speichern</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>`, 'leser');
 }
+/* Person/Akte ändern (Gesamtplan 2.4, Klaus 01.12.): Name (bei der Person die Rolle, bei der Akte wem sie gehört) und Entfernen.
+   Entfernen nimmt nur den Eintrag heraus; die Unterlagen bleiben, die Akten einer Person gehören danach allen. */
+function fAkteStift(id){
+  const ak = AK(), p = ak.personen.find(x => x.id === id), a = p ? null : akteVon(id); if (!p && !a) return;
+  const weg = p ? `Person „${p.name}“ entfernen` : `Akte „${a.titel}“ entfernen`;
+  fenster(`${fk(p ? 'Person ändern' : 'Akte ändern')}<form class="felder" data-form="akte-stift" data-id="${esc(id)}"><label>Name <input class="feld" name="name" required maxlength="120" value="${esc(p ? p.name : a.titel)}" autocomplete="off"></label>
+   ${p ? `<label>Rolle <input class="feld" name="rolle" maxlength="80" value="${esc(p.rolle || '')}" placeholder="z. B. ich, Partnerin, Kind" autocomplete="off"></label>`
+       : `<label>Wem gehört sie? <select class="feld" name="person"><option value="">allen</option>${ak.personen.map(x => `<option value="${esc(x.id)}" ${a.person === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`}
+   <button class="knopf gruen voll" type="submit">Speichern</button>
+   ${p && ak.personen.length > 1 ? `<div class="reihe"><select class="feld" name="mit" style="flex:1"><option value="">Dieselbe Person wie …</option>${ak.personen.filter(x => x.id !== id).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><button class="knopf hell" type="button" data-a="person-zusammen" data-id="${esc(id)}">Zusammenlegen</button></div>` : ''}
+   <button class="knopf hell voll rot-text" type="button" data-a="akte-entfernen" data-id="${esc(id)}">${ic('muell')} ${esc(weg)}</button></form>`);
+}
 /* Termin zu einer echten Unterlage (0.7.0): Frist oder Aufgabe im Kalender der Familienakte, mit Bezug auf die Unterlage. */
 function fTermin(id){
   const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
@@ -1061,11 +1075,15 @@ function fTermin(id){
    <label>Art <select class="feld" name="art"><option value="deadline">Frist</option><option value="task">Aufgabe</option></select></label><button class="knopf gruen voll" type="submit">In den Kalender</button></form>`);
 }
 document.addEventListener('submit', async ev => {
-  const f = ev.target, art = f.dataset.form; if (!['zuordnen', 'person-neu', 'akte-neu', 'akte-fuellen', 'termin-echt'].includes(art)) return; ev.preventDefault();
+  const f = ev.target, art = f.dataset.form; if (!['zuordnen', 'person-neu', 'akte-neu', 'akte-fuellen', 'termin-echt', 'akte-stift'].includes(art)) return; ev.preventDefault();
   const knopf = f.querySelector('button[type=submit]'); if (knopf.disabled) return; knopf.disabled = true;
   try {
     if (art === 'zuordnen') { if (f.bereich && f.bereich.value.trim()) { const b = echtBereich(f.bereich.value), d = (echt.liste || []).find(x => x.id === f.dataset.id); if (d && b !== d.category) await T().bereichSetzen(f.dataset.id, b); } await zuordnenSpeichern(f, f.dataset.id); if (echt.stift === f.dataset.id) { echt.stift = null; echt.sb = f.dataset.id; } toast('Eingeordnet.'); }
     if (art === 'person-neu') { s.person = await T().akten.personAnlegen(f.name.value.trim(), f.rolle.value.trim()); toast('Person angelegt.'); }
+    if (art === 'akte-stift') { const id = f.dataset.id;
+      if (f.rolle) await T().akten.umbenennen(id, f.name.value.trim(), f.rolle.value.trim());
+      else { await T().akten.umbenennen(id, f.name.value.trim()); await T().akten.akteGehoert(id, f.person.value || null); s.bereich = (f.person.value ? 'p:' + f.person.value : 'g') + '|a:' + id; }
+      toast('Gespeichert.'); }
     if (art === 'akte-neu') { await T().akten.akteAnlegen(f.titel.value.trim(), f.person.value || null); toast('Akte angelegt.'); }
     if (art === 'akte-fuellen') { const an = new Set([...f.querySelectorAll('input[name=d]:checked')].map(i => i.value)); let n = 0;
       for (const d of echt.liste || []) { const b = echtBezug(d), drin = b.akten.includes(f.dataset.id); if (drin === an.has(d.id)) continue;
@@ -1077,7 +1095,14 @@ document.addEventListener('submit', async ev => {
 });
 Object.assign(A, {
  'echt-zuordnen': e => fZuordnen(e.dataset.id), 'echt-termin': e => fTermin(e.dataset.id),
- 'person-reiter': e => { s.person = e.dataset.id || null; mainZeigen(); }, 'person-neu': () => fPersonNeu(), 'akte-neu': () => fAkteNeu(),
+ 'person-reiter': e => { s.person = e.dataset.id || null; mainZeigen(); }, 'person-neu': () => fPersonNeu(), 'akte-neu': () => fAkteNeu(), 'akte-stift': e => fAkteStift(e.dataset.id),
+ 'person-zusammen': async e => { const id = e.dataset.id, ak = AK(), mit = e.closest('form').mit.value, von = ak.personen.find(x => x.id === id), nach = ak.personen.find(x => x.id === mit);
+   if (!von || !nach) { toast('Bitte erst wählen, mit wem.'); return; }
+   if (!confirm(`„${von.name}“ und „${nach.name}“ sind dieselbe Person? Alles von „${von.name}“ geht zu „${nach.name}“.`)) return;
+   e.disabled = true; try { await T().akten.zusammenlegen(id, mit); s.bereich = 'p:' + mit; zu(); await echtLaden(); toast(`Zusammengelegt: jetzt alles bei „${nach.name}“.`); } catch (err) { e.disabled = false; toast(fehlerText(err)); } },
+ 'akte-entfernen': async e => { const id = e.dataset.id, ak = AK(), p = ak.personen.find(x => x.id === id), a = p ? null : akteVon(id); if (!p && !a) return;
+   if (!confirm(p ? `„${p.name}“ herausnehmen? Die Unterlagen bleiben, ihre Akten gehören danach allen.` : `Akte „${a.titel}“ herausnehmen? Die Unterlagen bleiben.`)) return;
+   e.disabled = true; try { await T().akten.entfernen(id); s.bereich = null; zu(); await echtLaden(); toast(p ? 'Person entfernt. Die Unterlagen bleiben.' : 'Akte entfernt. Die Unterlagen bleiben.'); } catch (err) { e.disabled = false; toast(fehlerText(err)); } },
  'akte-auf': e => { s.ansicht = 'akten'; const k = e.dataset.id || null; s.bereich = s.bereich === k && k && !k.includes('|') ? null : k; echt.zeig = ECHT_SEITE; zeigen(); },
  'beispiel-an': async e => { e.disabled = true; try { const r = await T().akten.beispielAnlegen(); await echtLaden(); toast(`Beispielfamilie angelegt: ${r.personen} erfundene Personen, ${r.unterlagen} Unterlagen zugeordnet.`); } catch (err) { toast(fehlerText(err)); } },
  'beispiel-weg': async e => { if (!confirm('Die erfundene Beispielfamilie und ihre Akten herausnehmen? Die Unterlagen bleiben.')) return; e.disabled = true; try { await T().akten.beispielEntfernen(); s.bereich = null; await echtLaden(); toast('Beispielfamilie entfernt. Die Unterlagen sind unverändert.'); } catch (err) { toast(fehlerText(err)); } }, 'akte-fuellen': e => fAkteFuellen(e.dataset.id),
@@ -1850,3 +1875,41 @@ Object.assign(A, {
       try { const doc = await T().akten.ausweisFoto(id, p ? p.name : '', w.art, f); w.dokumentIds = [...(w.dokumentIds || []), doc]; toast('Foto liegt bei der Person.'); await echtLaden(); } catch (err) { toast(fehlerText(err)); } };
     inp.click(); },
 });
+/* Unterlagen ziehen (Gesamtplan 2.4, Klaus 01.12.): unter „Akten“ eine Zeile lange drücken (0,45 s, ohne zu rollen) – sie hebt sich
+   ab und folgt Finger oder Maus; über einer Person oder Akte im Baum loslassen legt sie dort hinein (zusätzlich, nichts wird gelöst).
+   Kurzer Tipp und Rollen bleiben, wie sie sind. */
+(() => {
+  let warte = null, zug = null, schluck = false;
+  const ziel = (x, y) => { const k = document.elementFromPoint(x, y)?.closest('#akten-ansicht .eknoten[data-id]'); const id = k && k.dataset.id;
+    return id && (id.includes('a:') || /^p:[^|]+$/.test(id)) ? k : null; };
+  const ende = () => { clearTimeout(warte); warte = null; if (zug) { zug.geist.remove(); zug.reihe.classList.remove('gezogen'); document.querySelectorAll('.eknoten.ziel').forEach(k => k.classList.remove('ziel')); } zug = null; };
+  document.addEventListener('pointerdown', ev => {
+    const z = ev.target.closest('#akte-liste .ezeile'); if (!z || ev.button > 0) return;
+    const x0 = ev.clientX, y0 = ev.clientY, id = z.dataset.id;
+    warte = setTimeout(() => { warte = null; const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
+      const geist = document.createElement('div'); geist.className = 'zieh-geist'; geist.textContent = echtTitel(d); document.body.appendChild(geist);
+      zug = {id, d, geist, reihe: z, x: x0, y: y0}; z.classList.add('gezogen'); geist.style.left = x0 + 'px'; geist.style.top = y0 + 'px'; if (navigator.vibrate) try { navigator.vibrate(20); } catch {} }, 450);
+    z.dataset.x0 = x0; z.dataset.y0 = y0;
+  });
+  document.addEventListener('pointermove', ev => {
+    if (warte) { const z = ev.target.closest('.ezeile'); if (!z || Math.hypot(ev.clientX - (+z.dataset.x0 || 0), ev.clientY - (+z.dataset.y0 || 0)) > 8) { clearTimeout(warte); warte = null; } return; }
+    if (!zug) return; ev.preventDefault(); bewegen(ev.clientX, ev.clientY);
+  }, {passive: false});
+  const bewegen = (x, y) => { zug.geist.style.left = x + 'px'; zug.geist.style.top = y + 'px'; zug.x = x; zug.y = y;
+    const k = ziel(x, y); document.querySelectorAll('.eknoten.ziel').forEach(n => n !== k && n.classList.remove('ziel')); if (k) k.classList.add('ziel'); };
+  // Android kann beim Ziehen pointercancel schicken; dann tragen die Touch-Ereignisse weiter.
+  document.addEventListener('touchmove', ev => { if (!zug) return; ev.preventDefault(); const t = ev.touches[0]; if (t) bewegen(t.clientX, t.clientY); }, {passive: false});
+  document.addEventListener('touchend', ev => { if (zug) { const t = ev.changedTouches[0]; loslassen(t ? t.clientX : zug.x, t ? t.clientY : zug.y); } });
+  document.addEventListener('contextmenu', ev => { if (zug || warte) ev.preventDefault(); });
+  document.addEventListener('pointercancel', () => { if (warte) ende(); });
+  document.addEventListener('pointerup', ev => { if (zug) loslassen(ev.clientX, ev.clientY); else ende(); });
+  const loslassen = async (x, y) => {
+    const k = ziel(x, y), {d} = zug; schluck = true; setTimeout(() => { schluck = false; }, 400); ende(); if (!k) return;
+    const teile = k.dataset.id.split('|'), a = (teile.find(x => x.startsWith('a:')) || '').slice(2), p = a ? null : teile[0].slice(2), b = echtBezug(d);
+    const name = a ? (akteVon(a) || {}).titel : (AK().personen.find(x => x.id === p) || {}).name;
+    if (a ? b.akten.includes(a) : b.personen.includes(p)) { toast(`Liegt schon bei „${name}“.`); return; }
+    try { await T().akten.zuordnen(d.id, {akten: a ? [...b.akten, a] : b.akten, personen: p ? [...b.personen, p] : b.personen, absender: b.absender[0] || null});
+      await echtLaden(); toast(`In „${name}“ gelegt.`); } catch (err) { toast(fehlerText(err)); }
+  };
+  document.addEventListener('click', ev => { if (schluck) { schluck = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+})();

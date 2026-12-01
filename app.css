@@ -439,6 +439,7 @@ h3.egewaehlt b{font-size:12px;font-weight:600;background:var(--tealsoft);color:v
 @media (min-width:1900px){main{max-width:1680px}}
 .akopf{justify-content:flex-start;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:14px}h3.apfad span{color:var(--muted);font-weight:400}h3.apfad b{margin-left:auto}
+.knopf.rot-text{color:var(--red)}h3.apfad .rund{margin-left:2px}
 .kacheln.bereichsraster{display:flex;flex-wrap:wrap;gap:10px}
 .kacheln.bereichsraster .kachel{flex:0 0 auto;min-width:176px}
 .kacheln.bereichsraster.viele{display:grid;grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:auto;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
@@ -571,3 +572,8 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .pa-denkt-punkte i:nth-child(1){left:6px;top:0}.pa-denkt-punkte i:nth-child(2){left:0;top:10px}.pa-denkt-punkte i:nth-child(3){left:12px;top:10px}
 @keyframes pa-denkt-dreh{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.pa-denkt-punkte{animation:none}}
+/* Unterlagen ziehen (Gesamtplan 2.4) */
+.zieh-geist{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-130%);max-width:70vw;padding:6px 12px;border-radius:10px;background:var(--paper);color:var(--navy);font-size:13px;font-weight:600;border:1px solid var(--teal);box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ereihe .ezeile.gezogen{opacity:.45}
+#akten-ansicht .eknoten.ziel{outline:2px dashed var(--teal);outline-offset:-2px;background:var(--tealsoft)}
+#akte-liste .ezeile{-webkit-touch-callout:none;user-select:none}

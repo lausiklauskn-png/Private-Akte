@@ -527,6 +527,52 @@ const akten = {
     if (absenderId) await createLocalFamilyRelation(h, { fromType: "document", fromId: docId, toType: "organisation", toId: absenderId, relationType: "Absender", source: "Private Akte", notes: null });
   },
 };
+// Person/Akte umbenennen und entfernen (Gesamtplan 2.4, Klaus 01.12.): Umbenennen über den Kern des Klons (saveLocalStammRecord mit id:
+// prüft Name und Doppelte, behält alle übrigen Angaben samt Steckbrief). Entfernen = archivieren wie „Beispielfamilie entfernen“; nur die
+// Verknüpfungen zu diesem Eintrag werden gelöst – die Unterlagen bleiben. Akten einer entfernten Person werden gemeinsame Akten.
+Object.assign(akten, {
+  async umbenennen(id: string, name: string, rolle?: string) {
+    const h = await browserVault(), r = (await readLocalVaultData(h)).records.find((x) => x.id === id && (x.recordType === "person" || x.recordType === "case"));
+    if (!r) throw new Error("Der Eintrag wurde nicht gefunden.");
+    const alt = stammLesen(r);
+    await saveLocalStammRecord(h, { recordType: r.recordType as "person" | "case", id, angaben: { name, art: rolle === undefined ? alt.art : rolle, notiz: alt.notiz } });
+  },
+  /** Wem eine Akte gehört (Person-Kennung oder null = allen). */
+  async akteGehoert(id: string, person: string | null) {
+    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    const a = akte as unknown as { relations: Array<{ id: string; fromType: string; fromId: string; toType: string; toId: string; relationType: string; createdAt: string; source: string | null; notes: string | null }> };
+    const vorher = a.relations.find((x) => x.fromType === "case" && x.fromId === id && x.toType === "person")?.toId || null;
+    if (vorher === person) return;
+    a.relations = a.relations.filter((x) => !(x.fromType === "case" && x.fromId === id && x.toType === "person"));
+    if (person) a.relations.push({ id: crypto.randomUUID(), fromType: "case", fromId: id, toType: "person", toId: person, relationType: "betrifft", createdAt: am, source: "Private Akte", notes: null });
+    await akteNachAbgleichSchreiben(h, akte, revision, "Zusammenhang geändert", `${id}: ${person ? "gehört jetzt einer Person" : "gehört jetzt allen"} (Private Akte).`);
+  },
+  /** Zwei Personen sind dieselbe (Klaus 01.12.: „Herr Nitzsche ist derselbe wie Klaus Nitzsche“): alle Verknüpfungen gehen an `nach`,
+   *  doppelte fallen weg, `von` wird archiviert. Unterlagen, Akten und Steckbrief von `nach` bleiben unverändert. */
+  async zusammenlegen(von: string, nach: string) {
+    if (von === nach) return;
+    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    type Rel = { fromType: string; fromId: string; toType: string; toId: string; relationType: string };
+    const a = akte as unknown as { records: Array<{ id: string; recordType: string; status: string; updatedAt: string }>; relations: Rel[] };
+    const r = a.records.find((x) => x.id === von && x.recordType === "person"), ziel = a.records.find((x) => x.id === nach && x.recordType === "person" && x.status !== "archiviert");
+    if (!r || !ziel) throw new Error("Die Person wurde nicht gefunden.");
+    for (const x of a.relations) { if (x.fromId === von) x.fromId = nach; if (x.toId === von) x.toId = nach; }
+    const gesehen = new Set<string>();
+    a.relations = a.relations.filter((x) => { if (x.fromId === x.toId) return false; const k = [x.fromType, x.fromId, x.toType, x.toId, x.relationType].join("|"); if (gesehen.has(k)) return false; gesehen.add(k); return true; });
+    r.status = "archiviert"; r.updatedAt = am;
+    await akteNachAbgleichSchreiben(h, akte, revision, "Personen zusammengelegt", `${von} in ${nach} zusammengelegt, Verknüpfungen übernommen (Private Akte).`);
+  },
+  async entfernen(id: string) {
+    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    const a = akte as unknown as { records: Array<{ id: string; recordType: string; status: string; updatedAt: string }>; relations: Array<{ fromId: string; toId: string }> };
+    const r = a.records.find((x) => x.id === id && (x.recordType === "person" || x.recordType === "case"));
+    if (!r) throw new Error("Der Eintrag wurde nicht gefunden.");
+    r.status = "archiviert"; r.updatedAt = am;
+    const vorher = a.relations.length;
+    a.relations = a.relations.filter((x) => x.fromId !== id && x.toId !== id);
+    await akteNachAbgleichSchreiben(h, akte, revision, r.recordType === "person" ? "Person entfernt" : "Akte entfernt", `${id} archiviert, ${vorher - a.relations.length} Verknüpfung(en) gelöst; Unterlagen unverändert (Private Akte).`);
+  },
+});
 // Steckbrief einer Person (0.9.4, Familienakte 2.28.75): Kontakt, Ausweise & Nummern, weitere Einträge. Lesen aus den Daten der Person,
 // Speichern nur über den Kern des Klons (updateLocalPersonContact, updateLocalPersonSteckbrief – prüfen, säubern, Protokoll ohne Nummern).
 // Foto eines Ausweises = Unterlage bei der Person (wie in der Familienakte: „Familie & persönliche Dokumente“, Verknüpfung „betrifft“).
