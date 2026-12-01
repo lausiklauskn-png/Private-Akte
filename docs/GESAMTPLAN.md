@@ -51,6 +51,10 @@ Schlüssel im Chat; Codex ist raus; Qualität vor Menge – wird es zu viel, Bri
 2. BookLedgerPro Neuausrichtung, Rest nach der Kasse: Geldkarte, Steuer-Rücklage, Regel-Paket je Jahr, ELSTER über Windows
    (BookLedgerPro `docs/design/BAUPLAN-NEUAUSRICHTUNG-2026-11-09.md`; TSE-Frage Alis-Moderaum mit Steuerberater).
 
+### 5a · Rezeptbuch: „Quanto costa?“
+Kostenrechner je Rezept: Rechner-Knopf, Fenster mit Zutaten und Mengen (folgt den Portionen), Einkauf per Sprache mit Packungsgröße und
+Preis, Kosten fürs Gericht und pro Portion als Wert am Rezept. Erst Vorschau (Mein-Rezeptbuch `docs/PLAN_2026-12-01_QUANTO-COSTA.md`).
+
 ### 6 · Familienbüro im Pro-Tresor
 Eigene Ablage, Eingangsfach, Rundweg Akte → Familienbüro → Akte als neue Fassung (Familienbuero-Pro `docs/plans/PLAN_PRO-TRESOR.md`).
 
