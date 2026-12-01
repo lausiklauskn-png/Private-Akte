@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
 Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRESOR.md`.
 
-## Personen und Akten ändern (01.12.2026, Gesamtplan 2.4/2.5/2.6 – Fassung 0.9.20 – Code 110, Ausgabe auf Klaus' Wort 01.12.)
+## Personen und Akten ändern (01.12.2026, Gesamtplan 2.4/2.5/2.6 – Fassung 0.9.20 – Code 110, **veröffentlicht 01.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.20.md`, nicht erneut auslösen; nächste 0.9.21 – Code 111)
 
 - Unter „Akten“ Stift am Pfad (`fAkteStift`): Person = Name, Rolle, „Dieselbe Person wie … · Zusammenlegen“ (`akten.zusammenlegen`: Verknüpfungen
   umhängen, doppelte weg, archivieren), „entfernen“ (archiviert, Verknüpfungen gelöst, ihre Akten werden gemeinsam); Akte = Name, „Wem gehört
