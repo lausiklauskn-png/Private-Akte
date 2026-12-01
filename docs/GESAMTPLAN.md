@@ -1,0 +1,66 @@
+# Gesamtplan aller Pro-Apps (Stand 01.12.2026, Klaus: „alle Pläne zusammen, einen einzigen Plan, der Reihe nach“)
+
+Ein Plan statt vieler Briefe. **Der Reihe nach abarbeiten**; erledigte Punkte hier abhaken (Datum, PR), neue Wünsche hier eintragen.
+Die Einzelbriefe bleiben als Nachschlagewerk (Pfade in Klammern). Regeln für jede Sitzung: Deutsch, Schritt für Schritt; Sichtbares
+erst als Vorschau, Klaus sagt Ja; veröffentlichen nur auf Klaus' Wort; Klone und byte-gleiche Bausteine nie von Hand ändern; keine
+Schlüssel im Chat; Codex ist raus; Qualität vor Menge – wird es zu viel, Brief schreiben und sauber aufhören.
+
+## Erledigt bis 01.12.2026 (nicht wieder anfangen)
+
+- Whisper und gemeinsame Ablage `KI-Modelle` in allen Pro-Apps (Nachtsitzung 01.12., u. a. Familienakte 2.28.87, Private Brain Pro 1.0.62,
+  Workflow PDF Pro 1.0.21 veröffentlicht).
+- Update-Fähnchen über family-projekt.de in allen Pro-Apps gebaut; Schlüssel, Geheimnisse (`UPDATE_SIGNING_KEY`, `UPDATE_UPLOAD_KEY`) und
+  Server-Ordner für Rezeptbuch, Mixarium, Familienbüro, Private Brain Pro, Workflow PDF Pro am 01.12. eingerichtet (Brief Sage
+  `BRIEF_SITZUNG_2026-12-02_UPDATE-FAEHNCHEN-ALLE-PRO-APPS.md` vollständig abgearbeitet).
+- Gemeinsamer Pro-Tresor `SD-Karte/Family_Projekt_de` am Tablet: Familienakte, Private Brain Pro, BookLedgerPro, Workflow PDF Pro,
+  Private Akte (Eingangsfach) verbunden; Kopie der Private Akte in `SD-Karte/Private-Akte-Kopie`.
+- Organizer-Sortierung nie als Unterlage, direkter Weg Datei-Organizer Pro → Akten über den Pro-Tresor, „App ändern“, E-Mail in der
+  Familienakte (Android), Nachweise 2.28.83 / 0.4.30 / 0.9.16.
+
+## Die Reihe
+
+### 1 · Sichern und ausgeben (Klaus, klein)
+1. Ordner `Family_Projekt_de`, `Private-Akte-Kopie`, `Download/Schluessel-Sicherung` und `Dokumente/Familienbuero` auf die externe
+   Festplatte kopieren; Passphrasen getrennt auf Papier.
+2. Bei der **nächsten Ausgabe** jeder App (Rezeptbuch, Mixarium, Familienbüro, Private Brain Pro, Workflow PDF Pro) prüfen, dass der Schritt
+   „Update-Server“ läuft und der Feed von außen lesbar ist; diese erste Fassung einmal von Hand installieren – ab der danach kommt das Fähnchen.
+3. Datei-Organizer Pro verbindet sich beim ersten echten „An die Private Akte/Familienakte“ mit `Family_Projekt_de` (kein Test-Stapel).
+
+### 2 · Gerätetests und kleine Fehler
+1. Gerätetest Familienakte (Postfach, Schreibhilfe, „In die Akte“, Internetschalter, „App ändern“), große KI in Teilen zu 20, Whisper am
+   Tab S6 (Meine-Familienakte `docs/BRIEF_SITZUNG_2026-12-01_NACH-2.28.85.md` Punkt 1).
+2. Familienakte: „So fängst du an“ zeigt nach Neustart wieder „Speicherort wählen“ – erledigte Schritte nicht wieder anbieten
+   (Datei-Organizer `docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md` § 2).
+3. Familienakte: „Alle Konten“ legt ein Verzeichnis auf dem Gerät an – einmal fragen, ob das so bleibt (Brief 2.28.85 Punkt 3).
+4. Private Akte: Person/Akte umbenennen und entfernen (Unterlagen bleiben), Unterlagen per langem Druck ziehen (Vorschau).
+
+### 3 · Private Brain Pro (danach Klon in der Private Akte und Mail-Seite der Familienakte nachziehen)
+1. „KI beim Schreiben“ auf die verbesserte Maske (Vorname allein, OCR-Straßen, Kennzeichen; Firmen/Berufe kein Leck).
+2. Einfachheit E1–E16 (Reihenfolge im Brief 2.28.85, Abschnitt „Plan Einfachheit“).
+3. Werkzeug „Auskunft nach Art. 15“ (Privat-Brain-Pro `BRIEF_SITZUNG_2026-11-29_AUSKUNFT-ART15.md`), danach in Familienakte und Private Akte.
+
+### 4 · Windows gleichziehen
+1. Mail unter Windows: Private Brain Pro am PC bestätigen (Telekom, info@, Gmail), dann Familienakte und Private Akte auf denselben Weg
+   (Brief 2.28.85 Punkt 5).
+2. Private Akte Pro vollständig: jedes integrierte Tool (Workflow PDF, Private Brain mit Mail, Portemonnaie, Datei-Organizer) in APK und
+   Windows prüfen, Lücken nennen; Karte „Familienbüro“ (erklärt, Links zum Herunterladen, anderes Büro-Programm verknüpfbar) – Vorschau.
+
+### 5 · Geld: Portemonnaie und BookLedgerPro
+1. Portemonnaie gibt den Monat über den Pro-Tresor, Ziel-Buchhaltung wählbar, Herkunft in BookLedgerPro sichtbar
+   (`docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`).
+2. BookLedgerPro Neuausrichtung, Rest nach der Kasse: Geldkarte, Steuer-Rücklage, Regel-Paket je Jahr, ELSTER über Windows
+   (BookLedgerPro `docs/design/BAUPLAN-NEUAUSRICHTUNG-2026-11-09.md`; TSE-Frage Alis-Moderaum mit Steuerberater).
+
+### 6 · Familienbüro im Pro-Tresor
+Eigene Ablage, Eingangsfach, Rundweg Akte → Familienbüro → Akte als neue Fassung (Familienbuero-Pro `docs/plans/PLAN_PRO-TRESOR.md`).
+
+### 7 · Größere Vorhaben (je mit eigener Plan-/Vorschausitzung)
+1. Familienakte Bilder: Fragen F1–F8 an Klaus, dann Vorschau (Meine-Familienakte `docs/PLAN_2026-11-12_BILDER.md`).
+2. Microsoft-Mail (Entra, `Mail.Read`/`Mail.Send`) – Termin mit Jens (Meine-Familienakte `docs/PLAN_2026-11-12_MICROSOFT-MAIL-ENTRA.md`,
+   Privat-Brain-Pro `docs/PLAN_2026-11-12_MICROSOFT-KONTEN.md`).
+3. Lokaler Assistent L0–L5 mit lokalem Sprachmodell (Privat-Brain-Pro `BRIEF_SITZUNG_2026-11-29_LOKALER-ASSISTENT.md`; L0 braucht Klaus' Ja).
+4. Tresor-APK auf Handy und Tablet, Festplatte lesen, `.age` öffnen, Schlüssel dauerhaft verschlüsselt (Datei-Organizer
+   `docs/PLAN_MEIN-TRESOR-APK.md`; Repo „Mein-Tresor“ zuerst ansehen).
+
+### Ohne Termin (Forschung, Sage-Protokol)
+Mycel-Schichten, Pilz-Wirtschaft, Semantik-Krypto, fremde Apps aufnehmen, Papers – nur auf Klaus' Anstoß.
