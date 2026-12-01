@@ -87,6 +87,8 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
 - **Werkzeugliste zum Abhaken (F12, Klaus 01.12. nachts):** Einstellungen › „Werkzeuge“, ein Haken je Werkzeug (`WERKZEUG_TAFEL`,
   `werkzeugAn`, gemerkt in `pa_ki_einst_v1.werkzeuge`); nur Angehaktes geht an die KI, der Kern weist Ausgeschaltetes ab. Ab Werk aus: die
   Papierkorb-Stufe („Aus der Akte nehmen“, „Mails zum Löschen markieren“); ein Werkzeug ohne Eintrag in der Tafel ist aus.
+- **Eigener Kern bleibt (Klaus 01.12. nachts, auf den Brief der Familienakte „Kern von main nachziehen“):** `src/kikern/` wird hier
+  weitergebaut; aus der Familienakte kommt nur, was dort entschieden ist (F1–F12 als Inhalt), nicht ihr Kern-Code.
 - **KimHub-Eintrag dieser Sitzung fehlt** (Klaus: kommt später).
 - **Benannte Grenzen:** nie gegen die echte Schnittstelle und nie am Gerät gelaufen · Mail nur gestellt („kein Postfach“ in der Web-Probe)
   · Bilder (F6), „in eine E-Mail legen“ mit Anlage (F8), Mail verschieben (F10) nicht gebaut · offene Mail wird nicht erkannt ·

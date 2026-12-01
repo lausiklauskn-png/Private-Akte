@@ -69,7 +69,8 @@ Angehaktes geht an die KI; den Aufruf eines ausgeschalteten Werkzeugs weist der 
 Papierkorb-Stufe** („Aus der Akte nehmen“, „Mails zum Löschen markieren“) – sie braucht zwei Stufen: den Haken in der Liste und den Tipp
 an der Karte. Ein Werkzeug ohne Eintrag in der Tafel (jedes künftige) ist aus. Die Liste gehört der App; ein weiterer Anbieter bekommt
 einen eigenen Boten, keine zweite Liste. Gebaut im **eigenen Kern** der Akte (Klaus' Entscheidung dieser Sitzung); der Brief der
-Familienakte sagt „Kern von main nachziehen“ – falls das gelten soll, bitte sagen.
+Familienakte sagt „Kern von main nachziehen“ – **Klaus 01.12.: es bleibt beim eigenen Kern.** Aus der Familienakte wird nur
+übernommen, was dort entschieden ist (Inhalt), nicht der Code.
 
 ## Wünsche an Private Brain Pro (1.0.65)
 
