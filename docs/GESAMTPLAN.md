@@ -39,6 +39,10 @@ Schlüssel im Chat; Codex ist raus; Qualität vor Menge – wird es zu viel, Bri
 5. **Neu (Klaus 01.12., Bilder vom Tablet):** Tresor-Einstellungen an einem Ort – Einrichtung steht heute unter Importieren/Exportieren,
    App-Tresor gegen Pro-Tresor ist unklar, der Weg soll vorgegeben sein; „Der Tresor – der einzige Speicher“ in „Wo liegt was?“ zeigt
    keine Einstellung. Erst Vorschau.
+   **Gebaut 01.12. im selben Entwurfs-PR #134, wartet auf Klaus' Ja:** der Schild-Knopf oben (vorher „Exportieren“) heißt „Tresor & Sicherung“
+   und öffnet ein Fenster: Die Akte (fest, nichts zu wählen) · Pro-Tresor (nur App: „Briefkasten der anderen Pro-Apps“, Verbinden/Entsperren/
+   Jetzt holen) · Kopie · Backup (erstellen, einlesen, Akte leeren). Auch über den Schild am Kasten „Der Tresor“ und „Sicherung“ in „Wo liegt was?“.
+   Importieren bleibt fürs Hereinholen von Dateien. Probe 581 grün, `test-native` 51 grün.
 6. **Neu (Klaus 01.12., Bild):** unter „Akten“ stehen Einträge als Personen, die keine sind („Familie der“, „Versicherung/Rechtsanwalt“);
    **Ursache gefunden und behoben (01.12., im selben PR):** „Einordnen“ trug die Person aus der Organizer-Notiz ins Feld „weitere Person“
    ein, jedes „Speichern“ legte daraus still eine Person an. Jetzt nur grauer Vorschlag. Vorhandene aufräumen: Stift (Punkt 4).

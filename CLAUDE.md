@@ -49,7 +49,10 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
 - Zeile unter „Akten“ lange drücken (0,45 s) und auf Person/Akte im Baum ziehen = dort hineinlegen (zusätzlich). Am Gerät ungeprüft (Touch-Weg mit
   `touchmove`/`touchend`, falls Android `pointercancel` schickt).
 - **Schein-Personen (Klaus' Bild 01.12.):** „Einordnen“ trug die Person der Organizer-Notiz als Wert ins Feld „weitere Person“; „Speichern“ legte sie
-  an. Jetzt nur Platzhalter „Vorschlag: …“. Probe 577 grün.
+  an. Jetzt nur Platzhalter „Vorschlag: …“.
+- **Tresor & Sicherung an einem Ort (Klaus 01.12., Gesamtplan 2.5):** `fSicherung` ist jetzt das eine Fenster (Akte fest · Pro-Tresor `proTeil` mit
+  `pro-verbinden`/`pro-entsperren`/Holen · Kopie · Backup). Knopf `export` mit Schild, Text „Tresor & Sicherung“; Schild am Kasten „Der Tresor“.
+  Probe 581 grün, `test-native` 51. Am Gerät ungeprüft (Pro-Tresor nur gestellt).
 
 ## Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.9.19 – Code 109, **veröffentlicht 01.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.19.md`, nicht erneut auslösen; nächste 0.9.20 – Code 110)
 

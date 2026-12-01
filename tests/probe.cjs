@@ -395,7 +395,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     if (name === 'pc') { soll(await p.locator('.seitenleiste-griff').isVisible(), 'Seitenleiste: auch bei 1280 px da (geteilter Bildschirm, Tablet quer)'); await p.setViewportSize({width:1500, height:h}); soll(!(await p.locator('.seitenleiste-griff').isVisible()), 'Seitenleiste: am großen Monitor (1500 px) nicht zu sehen'); await p.setViewportSize({width:w, height:h}); }
     else {
       soll(await p.locator('.seitenleiste-griff').isVisible(), 'Seitenleiste: Griff am rechten Rand im Handyformat'); await klick('.seitenleiste-griff'); await breit('seitenleiste');
-      { const t = await p.locator('.seitenleiste-knoepfe').innerText(); soll(/Nach oben/.test(t) && /Nach unten/.test(t) && /Akten/.test(t) && /Eingang/.test(t) && /Baum/.test(t) && /Importieren/.test(t) && /Exportieren/.test(t) && /Drucken/.test(t) && /Farbpalette/.test(t) && !/Startseite/.test(t), 'Seitenleiste: hoch, runter, Baum und die Funktionen aus „⋯“; auf der Startseite keine „Startseite“ (' + t.replace(/\n/g, ' | ') + ')'); } await p.screenshot({path:`p/${name}-12c-seitenleiste.png`});
+      { const t = await p.locator('.seitenleiste-knoepfe').innerText(); soll(/Nach oben/.test(t) && /Nach unten/.test(t) && /Akten/.test(t) && /Eingang/.test(t) && /Baum/.test(t) && /Importieren/.test(t) && /Tresor/.test(t) && /Drucken/.test(t) && /Farbpalette/.test(t) && !/Startseite/.test(t), 'Seitenleiste: hoch, runter, Baum und die Funktionen aus „⋯“; auf der Startseite keine „Startseite“ (' + t.replace(/\n/g, ' | ') + ')'); } await p.screenshot({path:`p/${name}-12c-seitenleiste.png`});
       await p.evaluate(() => { document.querySelector('main').style.paddingBottom = '1200px'; }); await klick('.seitenleiste [data-a=leiste-unten]'); await p.waitForFunction(() => scrollY > 100); soll(!(await p.locator('.seitenleiste-knoepfe').count()), 'Seitenleiste: „Nach unten“ rollt ans Ende und klappt zu');
       await klick('.seitenleiste-griff'); await klick('.seitenleiste [data-a=leiste-oben]'); await p.waitForFunction(() => scrollY === 0); soll(true, 'Seitenleiste: „Nach oben“ rollt an den Anfang');
       await klick('.seitenleiste-griff'); await klick('.seitenleiste [data-a=geh][data-zu=baum]'); await p.waitForSelector('.baumbild'); await klick('.seitenleiste-griff');
@@ -717,6 +717,15 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       soll(r.markup === '' && r.echt === 'Steuerbüro Muster', 'HTML: Reste wie „doctype html>“ stehen nicht als Absender da');
       soll(r.o && r.s2 && r.aufName === 'frageblatt.html' && r.aufDaten === '<!doctype html><p>Hallo</p>' && r.teilName === 'frageblatt.html', 'Android: „Öffnen“ und „Teilen“ geben die Datei an „Öffnen mit“ bzw. das Teilen-Fenster');
       soll(r.fehl === false, 'Android: klappt „Öffnen mit“ nicht, bleibt der bisherige Weg (Speichern)'); }
+    // Tresor & Sicherung an einem Ort (Klaus 01.12.): aus „Wo liegt was?“ erreichbar; in der App mit Pro-Tresor (gestellt)
+    { await p.evaluate(() => { zu(); s.ansicht = 'baum'; zeigen(); }); await klick('.wokasten.tresor [data-a=sicherung]'); await p.waitForSelector('.tresorfenster');
+      const t1 = await p.locator('.tresorfenster').innerText();
+      await p.evaluate(() => { zu(); let st = 'getrennt'; window.Capacitor = { isNativePlatform: () => true, Plugins: { PaTresor: { zustand: async () => ({status:st}), verbinden: async () => { st = 'offen'; return {status:'offen', ort:'SD-Karte/Family_Projekt_de'}; }, eingang: async () => ({items:[]}) } } }; });
+      await p.evaluate(() => A.sicherung()); await p.waitForSelector('.tresorfenster #pro-tresor'); const t2 = await p.locator('.tresorfenster').innerText(); await breit('Tresor & Sicherung'); await p.screenshot({path:`p/${name}-47-tresor.png`});
+      await klick('.tresorfenster [data-a=pro-verbinden]'); await p.waitForFunction(() => /verbunden/.test(document.querySelector('#pro-tresor')?.innerText || ''), null, {timeout:5000}).catch(() => {}); const t3 = await p.locator('#pro-tresor').innerText();
+      await p.evaluate(() => { zu(); delete window.Capacitor; });
+      soll(/Die Akte/.test(t1) && /Kopie/.test(t1) && /Backup/.test(t1) && !/Pro-Tresor/.test(t1) && /Pro-Tresor/.test(t2) && /in der App auf diesem Gerät/.test(t2) && /noch nicht verbunden/.test(t2) && /verbunden · SD-Karte\/Family_Projekt_de/.test(t3),
+        'Tresor & Sicherung: ein Fenster (Akte, Kopie, Backup), in der App mit Pro-Tresor zum Verbinden (' + JSON.stringify({t3}) + ')'); }
     soll((await p.locator('.fuss a').count())===4,'Fuß-Links');
     await p.goto('http://localhost:8765/rechtliches.html'); soll((await text()).includes('Impressum'),'rechtliches'); await breit('rechtliches');
     await p.close();

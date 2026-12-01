@@ -577,3 +577,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .ereihe .ezeile.gezogen{opacity:.45}
 #akten-ansicht .eknoten.ziel{outline:2px dashed var(--teal);outline-offset:-2px;background:var(--tealsoft)}
 #akte-liste .ezeile{-webkit-touch-callout:none;user-select:none}
+/* Tresor & Sicherung an einem Ort (01.12.2026) */
+.tr-h{margin:14px 2px 6px;font-size:14px;color:var(--navy)}.tr-h:first-of-type{margin-top:4px}.tr-h small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.wokasten.tresor h3{display:flex;align-items:center;gap:6px}.wokasten.tresor h3 .woeinst{margin-left:auto}
+.rund.tresorknopf svg{color:var(--teal)}
