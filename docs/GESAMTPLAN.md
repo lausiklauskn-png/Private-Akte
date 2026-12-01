@@ -32,7 +32,7 @@ Schlüssel im Chat; Codex ist raus; Qualität vor Menge – wird es zu viel, Bri
 2. ~~Familienakte: „So fängst du an“ zeigt nach Neustart wieder „Speicherort wählen“~~ – **erledigt** mit 2.28.84 (Speicherort gemerkt,
    `app/erste-schritte.tsx`; festgestellt 01.12.).
 3. ~~Familienakte: „Alle Konten“ legt ein Verzeichnis auf dem Gerät an – einmal fragen~~ – **Klaus 01.12.: bleibt** (12 Monate), aber gelöschte Mails
-   müssen auch dort weg; „Alle Konten“ heißt „Alle Postfächer“. Gebaut in Private Brain Pro PR #180 (siehe 3.1), Klon in der Akte @ `29b5643`.
+   müssen auch dort weg; „Alle Konten“ heißt „Alle Postfächer“. Gebaut in Private Brain Pro PR #180 (siehe 3.1), Klon in der Akte @ `433a709`.
 4. Private Akte: Person/Akte umbenennen und entfernen (Unterlagen bleiben), Unterlagen per langem Druck ziehen (Vorschau).
    **Gebaut 01.12. (Zweig `ccr-f028efc9-o8pdrl`, Entwurfs-PR), wartet auf Klaus' Ja:** Stift am Pfad unter „Akten“ – Name/Rolle bzw. „Wem gehört
    sie?“, „Dieselbe Person wie … · Zusammenlegen“ (Klaus' Bild: „Herr Nitzsche“ = „Klaus Nitzsche“), „… entfernen“ (Akten einer Person werden
