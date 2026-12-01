@@ -37,7 +37,7 @@ soll('webDir www, keine Fehlersuche in der WebView', cap.webDir === 'www' && cap
 console.log('Rechte');
 const manifest = lies('android/app/src/main/AndroidManifest.xml');
 const rechte = [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]).sort();
-const PB_RECHTE = ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_DATA_SYNC', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.POST_NOTIFICATIONS'];
+const PB_RECHTE = ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_DATA_SYNC', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECORD_AUDIO'];
 soll('nur Internet, Kamera, Kalender, Updates und die von Private Brain Pro', JSON.stringify(rechte) === JSON.stringify(['android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR', 'android.permission.REQUEST_INSTALL_PACKAGES', 'android.permission.WRITE_CALENDAR', ...PB_RECHTE].sort()), rechte.join());
 { const meta = (n) => (new RegExp(`android:name="de\\.familyprojekt\\.update\\.${n}" android:value="([^"]*)"`).exec(manifest) || [])[1];
   const k = Buffer.from(meta('schluessel') || '', 'base64');
@@ -81,6 +81,21 @@ const vertr = JSON.parse(lies('windows/bridge/contracts.json'));
 for (const [plugin, methoden] of Object.entries(vertr)) for (const m of methoden)
   soll(`Windows-Vertrag ${plugin}.${m} gibt es auch unter Android`, (java[plugin] || '').includes('public void ' + m + '(PluginCall call)'));
 soll('Windows-Brücke kennt genau die Plugins des Vertrags', JSON.stringify(Object.keys(vertr).sort()) === JSON.stringify([...lies('windows/bridge/capacitor-tauri.js').matchAll(/'(FamilyFolders|DoEingang|DoDateien|DoUpdates)'/g)].map((m) => m[1]).sort()));
+
+console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
+{ const ablage = 'android/app/src/main/java/de/familyprojekt/modellablage/ModellAblagePlugin.java';
+  soll('Plugin ModellAblage kommt aus dem Klon Private Brain Pro (eigenes Paket, über ModellAblageZugang angemeldet)', liste.some(({ k, p }) => k === 'privat-brain-pro' && p === ablage)
+    && liste.some(({ p }) => p.endsWith('privatebrain/pro/ModellAblageZugang.java')));
+  const g = lies('android/app/build.gradle');
+  soll('androidx.webkit für den Schreibkanal der Ablage', g.includes('implementation "androidx.webkit:webkit:$androidxWebkitVersion"') && lies('android/variables.gradle').includes('androidxWebkitVersion'));
+  soll('Aufnahme-Recht für Whisper (RECORD_AUDIO) im Manifest', manifest.includes('android.permission.RECORD_AUDIO'));
+  soll('Hülle schaltet COOP/COEP vor dem Laden aus (Seiten im Rahmen bleiben offen)', /getSharedPreferences\("modellablage", MODE_PRIVATE\)\.edit\(\)\.putBoolean\("isolation", false\)\.commit\(\);\s*super\.onCreate/.test(main));
+  soll('Sprach-Kern und sprache.js im Paket, Kern gleich mit dem von Private Brain Pro', ['sprache.js', 'vendor/sprachkern/spracherkennung.mjs', 'vendor/sprachkern/modellablage.mjs', 'vendor/sprachkern/sprache.mjs'].every((p) => existsSync(join(www, p)))
+    && ['sprache', 'spracherkennung', 'modellablage'].every((n) => readFileSync(join(WURZEL, 'vendor/sprachkern', n + '.mjs')).equals(readFileSync(join(WURZEL, 'klone/privat-brain-pro/vendor/sprachkern', n + '.mjs')))));
+  const kal = readFileSync(join(www, 'rahmen/kalender/index.html'), 'utf8');
+  soll('Kalender-Notizen: Weiche vor den Ansichten', kal.indexOf('../../sprache.js') > 0 && kal.indexOf('../../sprache.js') < kal.indexOf('./kalender.js'));
+  const h = readFileSync(join(www, 'index.html'), 'utf8');
+  soll('index.html: sprache.js nach dem Klebstoff der Familienakte', h.indexOf('familienakte-android.js') > 0 && h.indexOf('familienakte-android.js') < h.indexOf('sprache.js')); }
 
 console.log('Start aus dem Paket (Wurzel wie https://localhost/, Capacitor gestellt)');
 {

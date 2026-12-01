@@ -7,8 +7,8 @@ android {
         applicationId "de.familyprojekt.privateakte"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 108
-        versionName "0.9.18"
+        versionCode 109
+        versionName "0.9.19"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -49,6 +49,8 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     // Private Brain Pro (Klon, Mail nativ): dieselben Fassungen wie dort – IMAP/SMTP und die Google-Anmeldung für Gmail.
+    // Gemeinsame Ablage der Modelle (de.familyprojekt.modellablage aus dem Klon Private Brain Pro): Schreibkanal über WebMessageListener.
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
     implementation 'com.sun.mail:android-mail:1.6.8'
     implementation 'com.sun.mail:android-activation:1.6.8'
     implementation 'com.google.android.gms:play-services-auth:22.0.0'

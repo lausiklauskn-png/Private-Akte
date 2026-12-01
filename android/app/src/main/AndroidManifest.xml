@@ -56,6 +56,8 @@
          Hintergrundaufgabe mit Mitteilung. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Whisper auf dem Gerät (Nachtsitzung 01.12.2026): nimmt nur auf, wenn „Auf dem Gerät“ gewählt ist; Erlaubnis vorher über ModellAblage. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

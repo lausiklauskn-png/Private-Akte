@@ -35,6 +35,28 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `Sicherung-<Datum>-Teil-N-von-M.zip` (je höchstens 1,9 GB, GitHub erlaubt 2 GB je Datei; ohne Kompression), jedes Teil mit den
   Begleitdateien; alle Teile in denselben Ordner entpackt = die ganze Sicherung. Prüfsummen `TEILE-SHA256SUMS`.
 
+## Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026, Freibrief; 0.9.19 – Code 109, nicht veröffentlicht)
+
+- **Klon `privat-brain-pro` @ `f00e0df`** (Private Brain Pro 1.0.62: Whisper, Gruppe „Spracherkennung“, Ablage). `klon-quellen.mjs` nimmt dazu das
+  Paket `de.familyprojekt.modellablage` (Plugin ModellAblage, angemeldet von der geerbten MainActivity über `ModellAblageZugang`); Gradle
+  `androidx.webkit`, Manifest `RECORD_AUDIO`. Private Brain im Rahmen hat damit Whisper und Ablage wie in seiner eigenen App.
+- **Sprach-Kern** byte-gleich aus Mein-Rezeptbuch @ `43f935b` unter `vendor/sprachkern/` (Pin `HERKUNFT.json`, nur über
+  `node tools/sprachkern-nachziehen.mjs [--quelle …]`, `--pruefen` in `pruefung.yml`; nie von Hand ändern; gleich mit dem Kern im Klon PB).
+- **`sprache.js` (Hülle):** (1) Weiche an `window.SpeechRecognition`: bei Wahl „Auf dem Gerät“ Whisper (`geraetErkennung`, Einmal-Erkennung),
+  sonst die vorhandene Erkennung (Browser bzw. Androids Sprachfenster über den Klebstoff der Familienakte); scheitert Whisper, hört Google
+  (fail-soft). Damit hören Suche und Kalender-Notizen (`rahmen/kalender/index.html` lädt die Weiche) ohne Klon-Änderung. (2) ⋯ ›
+  „Spracherkennung“ (auch Kopf am breiten Schirm, nicht in der Seitenleiste – die wäre unten angedockt zu hoch): Google/Auf dem Gerät, Stufen
+  mit Herunterladen/Mülleimer, „Dieses Gerät“, Ablage (nur APK), Testfeld (Google über `diktat.sitzung` wie die Suche, Whisper bis „Fertig“),
+  Erklärung hinter ⓘ. **Wahl unter `pb_sprache_v1` – derselbe Schlüssel wie Private Brain Pro** (gleiche Adresse in der App, also eine Wahl).
+  Zweiter Tipp aufs Suchmikrofon beendet bei Whisper nur das Zuhören. `tresor.ts`: Diktat startet mit Whisper auch ohne Netz.
+- **Benannte Grenzen:** COOP/COEP (mehrere Kerne) würde jede Seite im Rahmen sperren – die MainActivity der Akte setzt `isolation` vor dem
+  Laden auf aus, `sprache.js` beim Start, Rahmen-Schließen und Verlassen; Whisper rechnet in der Akte auf einem Kern. · In Kalender-Notizen
+  verwirft ein zweiter Tipp das Whisper-Ergebnis (Diktat des Klons). · Bedeutungssuche der Akte (Lader der Familienakte, OPFS) nicht an
+  `KI-Modelle/Bedeutungsmodelle` – ohne Klon-Änderung kein Anschluss; Private Brain im Rahmen nutzt den Ordner für sein e5-small. · Windows ohne
+  Ablage (Modelle im Speicher der WebView), Mikrofon unter WebView2 ungeprüft. · Texte nur Deutsch. · Echtes Whisper hier nicht gelaufen, Gradle nur CI.
+- Proben: `node tests/sprache.cjs` 38 grün (Gegenprobe `GEGEN=1`: ohne Rückfall/ohne Zwang 4 ROT) · `test-native` 51 (7 neu; Gegenprobe ohne
+  RECORD_AUDIO und ohne Isolation-Aus 3 ROT) · `tests/probe.cjs` 561/0 · Pin-Gegenprobe (ein Byte) ROT.
+
 ## Stand (30.11.2026 spät, 0.9.18 – Code 108, veröffentlicht: `docs/VEROEFFENTLICHUNG-0.9.18.md`, nicht erneut ausgeben; nächste 0.9.19)
 
 - **Keine Abdeckung in der App (Klaus 30.11.):** die Ausweisnummer im Steckbrief steht lesbar da (vorher „•••• 0T47“ bis Tipp); der Tresor verschlüsselt,

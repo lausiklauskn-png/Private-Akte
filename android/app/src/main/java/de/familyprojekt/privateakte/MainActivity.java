@@ -19,6 +19,10 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
         registerPlugin(de.familyprojekt.dateiorganizer.DoUpdatesPlugin.class);
         registerPlugin(de.familyprojekt.familienakte.FamilienakteKalenderPlugin.class);
         registerPlugin(PaTresorPlugin.class);
+        // Whisper auf mehreren Kernen bräuchte COOP/COEP auf der Hauptseite (ModellAblage.isolation, von Private Brain im Rahmen bei der
+        // Wahl „Auf dem Gerät“ gesetzt). In der Akte würde COEP aber jede Seite im Rahmen sperren (Organizer, Workflow PDF, Private Brain,
+        // Kalender senden keinen COEP-Kopf). Darum hier vor dem Laden der Seite aus: Whisper rechnet in der Akte auf einem Kern.
+        getSharedPreferences("modellablage", MODE_PRIVATE).edit().putBoolean("isolation", false).commit();
         super.onCreate(state);
     }
 }

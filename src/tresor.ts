@@ -298,11 +298,13 @@ function teilWoerter(frage: string) {
   const neben = new Set([deutung, ...deutung.alternatives].flatMap((d) => d.groups.filter((g) => g.optional).map((g) => g.word)));
   return frage.split(/\s+/).filter((w) => w && !neben.has(normalizeFamilySearch(w)) && hasFamilySearchContent(interpretFamilySearchQuery(w)));
 }
-// Sprechen: das Diktat der Familienakte (Spracherkennung des Browsers), unverändert. Nichts wird aufgenommen oder gespeichert.
+// Sprechen: das Diktat der Familienakte (Spracherkennung des Browsers), unverändert. Ist „Auf dem Gerät“ gewählt (sprache.js,
+// Whisper aus dem Sprach-Kern), hängt sprache.js seine Weiche an window.SpeechRecognition; dann geht es auch ohne Netz.
+const geraet = () => Boolean((window as unknown as { PASprache?: { geraet?: () => boolean } }).PASprache?.geraet?.());
 const diktat = {
   moeglich: () => !microphoneBlockedReason() && Boolean(speechConstructor(window as never)),
   sitzung: (r: { text: (t: string) => void; zustand: (an: boolean) => void; hinweis: (t: string, fehler: boolean) => void }) =>
-    createDictationSession({ constructor: () => speechConstructor(window as never), online: () => navigator.onLine, onText: r.text, onState: r.zustand, onHint: r.hinweis }),
+    createDictationSession({ constructor: () => speechConstructor(window as never), online: () => navigator.onLine || geraet(), onText: r.text, onState: r.zustand, onHint: r.hinweis }),
 };
 // Bedeutungssuche. Laden und Rechnen: Lader und Rechen-Worker der Familienakte, unverändert (kleinste Stufe multilingual-e5-small,
 // nur auf ausdrücklichen Wunsch geladen, gerechnet wird auf dem Gerät). Lesen der Unterlagen und Teilen in Abschnitte: ebenfalls
