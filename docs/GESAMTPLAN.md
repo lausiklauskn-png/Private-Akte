@@ -52,7 +52,9 @@ Schlüssel im Chat; Codex ist raus; Qualität vor Menge – wird es zu viel, Bri
 1. „KI beim Schreiben“ auf die verbesserte Maske (Vorname allein, OCR-Straßen, Kennzeichen; Firmen/Berufe kein Leck).
    **Gebaut 01.12. (Private Brain Pro PR #180, Entwurf):** Maske der Familienakte byte-gleich mit Pin (`assets/maske/`), Sortier-Kern mit `echteLecks`,
    dazu „Alle Postfächer“ und gelöschte Mails verlassen das Verzeichnis (wöchentlicher ganzer Lesedurchgang). Klon in der Private Akte nachgezogen
-   (PR #134). **Offen:** Mail-Seite der Familienakte nachziehen; Leerzeichen nach Straße in der Maske der Familienakte („⟦ADRESSE-1⟧in Kiel“).
+   (PR #134), Mail-Seite der Familienakte nachgezogen (Meine-Familienakte PR #273). **Offen:** Leerzeichen nach Straße im verdeckten Text
+   („⟦ADRESSE-1⟧in Kiel“, vermutlich Modul 25). Ausgabe aller drei Apps gemeinsam, nur auf Klaus' Wort (Private Akte 0.9.20, Private Brain Pro
+   1.0.63, Familienakte 2.28.88).
 2. Einfachheit E1–E16 (Reihenfolge im Brief 2.28.85, Abschnitt „Plan Einfachheit“).
 3. Werkzeug „Auskunft nach Art. 15“ (Privat-Brain-Pro `BRIEF_SITZUNG_2026-11-29_AUSKUNFT-ART15.md`), danach in Familienakte und Private Akte.
 
