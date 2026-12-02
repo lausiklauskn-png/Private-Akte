@@ -273,12 +273,12 @@ function vStart(){
    Eingang, Portemonnaie, Unterlagen. Termine und Unterlagen klappen darunter auf (immer nur eins, gemerkt in pa_klapp.ak); E-Mails,
    Eingang und Portemonnaie springen direkt hin. „Deine Unterlagen“ und „Fällig“ stehen nicht mehr extra da. Keine Erklärsätze. */
 function aktenschrank(){
-  const l = echt.liste, t = echt.termine || [], faellig = t.filter(istFaellig).length, auf = klapp.ak || '';
+  const l = echt.liste, t = echt.termine || [], faellig = t.filter(istFaellig).length;
   const pmN = pm.liste ? pm.liste.length : echt.pmZahl ?? null, neu = (l || []).slice().sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')))[0];
-  const kachel = (k, titel, unter, zahl, klappt) => `<button class="ak-z${auf === k ? ' auf' : ''}" data-a="ak" data-k="${k}" ${klappt ? `aria-expanded="${auf === k}"` : ''}><b>${titel}</b><small>${unter}</small><em>${zahl}</em><i class="ak-pfeil" aria-hidden="true">${klappt ? (auf === k ? '▾' : '▸') : '›'}</i></button>`;
-  let innen = '';
-  if (auf === 'kal') innen = `<div class="ak-auf liste">${t.length ? t.slice(0, 5).map(echtTerminZeile).join('') + `<button class="zeile" data-a="kalender"><span class="mitte"><strong>${t.length > 5 ? `Alle ${t.length} im Kalender ansehen` : 'Kalender öffnen'}</strong></span>${ic('weiter')}</button>` : '<p class="leer">Nichts offen.</p>'}</div>`;
-  if (auf === 'unt') innen = `<div class="ak-auf ak-unterlagen">${echtInnen()}</div>`;
+  // Termine und Unterlagen klappen darunter auf (beide dürfen offen sein); gemerkt in pa_klapp unter „faellig“ und „echt“ wie bisher.
+  const offen = {kal:!!klapp.faellig, unt:!!klapp.echt};
+  const kachel = (k, titel, unter, zahl, klappt) => `<button class="ak-z${offen[k] ? ' auf' : ''}" data-a="ak" data-k="${k}" ${klappt ? `aria-expanded="${!!offen[k]}"` : ''}><b>${titel}</b><small>${unter}</small><em>${zahl}</em><i class="ak-pfeil" aria-hidden="true">${klappt ? (offen[k] ? '▾' : '▸') : '›'}</i></button>`;
+  const fl = t.length ? `${t.length} ${t.length === 1 ? 'Eintrag' : 'Einträge'} im Kalender` : 'nichts offen';
   return `<section class="ak" id="aktenschrank" data-bereit="${l === null ? 0 : 1}">
    <div class="ak-kopf"><div class="ak-t"><small>PRIVATER AKTENSCHRANK</small><strong>Alles Wichtige an einem Ort</strong></div><button class="rund klein geist" data-a="export" aria-label="Tresor & Sicherung" data-tipp="Tresor & Sicherung">${ic('schild')}</button></div>
    <div class="ak-reihe">
@@ -287,7 +287,9 @@ function aktenschrank(){
     ${kachel('eingang', 'Eingang', 'noch in keiner Akte', l === null ? '' : einordnenZahl(), false)}
     ${kachel('geld', 'Portemonnaie', 'Posten und Bons', pmN === null ? '' : pmN, false)}
     ${kachel('unt', 'Unterlagen', 'in Akten, je Person', l === null ? '' : l.length, true)}
-   </div>${innen}
+   </div>
+   <details class="ak-auf klapp" id="faellig" data-klapp="faellig" ${offen.kal ? 'open' : ''}><summary class="ak-sum">Fällig · ${fl}</summary><div class="liste">${t.length ? t.slice(0, 5).map(echtTerminZeile).join('') + `<button class="zeile" data-a="kalender"><span class="mitte"><strong>${t.length > 5 ? `Alle ${t.length} im Kalender ansehen` : 'Kalender öffnen'}</strong></span>${ic('weiter')}</button>` : ''}</div></details>
+   <details class="ak-auf ak-unterlagen klapp" id="echt" data-klapp="echt" data-bereit="${l === null ? 0 : 1}" ${offen.unt ? 'open' : ''}><summary class="ak-sum">Deine Unterlagen · ${l && !echt.fehler ? l.length : ''}</summary>${echtInnen()}</details>
    ${neu ? `<button class="ak-neu" data-a="echt-auf" data-id="${esc(neu.id)}"><span class="pill">Neues</span><span class="t"><b>${esc(echtTitel(neu))}</b> · in ${esc(neu.category || 'Sonstiges')}${neu.addedAt ? ' · ' + echtDatum(neu.addedAt) : ''}</span>${ic('weiter')}</button>` : ''}
    <div class="ak-wege"><button class="knopf hell" data-a="mail-schreiben">${ic('mail')} E-Mail schreiben</button></div>
   </section>`;
@@ -1145,7 +1147,7 @@ Object.assign(A, {
  'akte-auf': e => { s.ansicht = 'akten'; const k = e.dataset.id || null; s.bereich = s.bereich === k && k && !k.includes('|') ? null : k; echt.zeig = ECHT_SEITE; zeigen(); },
  'beispiel-an': async e => { e.disabled = true; try { const r = await T().akten.beispielAnlegen(); await echtLaden(); toast(`Beispielfamilie angelegt: ${r.personen} erfundene Personen, ${r.unterlagen} Unterlagen zugeordnet.`); } catch (err) { toast(fehlerText(err)); } },
  'beispiel-weg': async e => { if (!confirm('Die erfundene Beispielfamilie und ihre Akten herausnehmen? Die Unterlagen bleiben.')) return; e.disabled = true; try { await T().akten.beispielEntfernen(); s.bereich = null; await echtLaden(); toast('Beispielfamilie entfernt. Die Unterlagen sind unverändert.'); } catch (err) { toast(fehlerText(err)); } }, 'akte-fuellen': e => fAkteFuellen(e.dataset.id),
- 'echt-bereich': e => { try { localStorage.setItem('pa_sort', 'bereich'); } catch { /* gilt dann nicht */ } klapp.echt = 1; klapp.ak = 'unt'; klapp.ebaum = 1; echt.knoten = e.dataset.k; echt.auf.add(e.dataset.k); echt.zeig = ECHT_SEITE; mainZeigen(); const o = $('aktenschrank') || $('echt'); if (o) o.scrollIntoView({block:'start'}); },
+ 'echt-bereich': e => { try { localStorage.setItem('pa_sort', 'bereich'); } catch { /* gilt dann nicht */ } klapp.echt = 1; klapp.ebaum = 1; echt.knoten = e.dataset.k; echt.auf.add(e.dataset.k); echt.zeig = ECHT_SEITE; mainZeigen(); const o = $('aktenschrank') || $('echt'); if (o) o.scrollIntoView({block:'start'}); },
 });
 /* ---------- Ordner in die Akte legen (Klaus 17.11.): ein im Datei-Organizer sortierter Ordner kommt mit seiner Einordnung herein ---------- */
 const ord = { ordner:'', index:false, grund:'', stuecke:[], laeuft:false };
@@ -2032,8 +2034,8 @@ A['ak'] = e => { const k = e.dataset.k;
   if (k === 'mail') return A.stadt({dataset:{id:'mail'}});
   if (k === 'eingang') return A.geh({dataset:{zu:'eingang'}});
   if (k === 'geld') return A.stadt({dataset:{id:'geld'}});
-  klapp.ak = klapp.ak === k ? '' : k; try { localStorage.setItem('pa_klapp', JSON.stringify(klapp)); } catch { /* gilt bis zum Neuladen */ }
-  mainZeigen(); };
+  const d = $(k === 'kal' ? 'faellig' : 'echt'); if (d) d.open = !d.open; // das toggle-Ereignis merkt es in pa_klapp
+  e.classList.toggle('auf', !!(d && d.open)); e.setAttribute('aria-expanded', String(!!(d && d.open))); const pf = e.querySelector('.ak-pfeil'); if (pf) pf.textContent = d && d.open ? '▾' : '▸'; };
 /* „E-Mail schreiben“: Private Brain im Rahmen öffnen und gleich das Schreibfenster (PBLiveMail.entwurf, wie der Co-Pilot). Geht das nicht,
    bleibt das Postfach offen. */
 A['mail-schreiben'] = async () => {

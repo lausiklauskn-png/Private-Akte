@@ -626,5 +626,8 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
  .ak-reihe{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ak-reihe .ak-z:last-child{grid-column:span 2}
  .ak-z{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:6px;padding:7px 22px 7px 10px}
- .ak-z b{flex:1 1 auto}.ak-z em{order:2;font-size:16px;min-height:0}.ak-z small{order:3;flex-basis:100%}
+ .ak-z b{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ak-z em{order:2;font-size:16px;min-height:0}.ak-z small{order:3;flex-basis:100%}
 }
+.ak details.ak-auf{position:relative}
+.ak details.ak-auf:not([open]){margin:0;padding:0;border:0;background:none}
+.ak .ak-sum{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;list-style:none}
