@@ -30,6 +30,32 @@
     const s = document.createElement('script'); s.src = new URL('klone/privat-brain-pro/pb-android-diktat.js', SKRIPT).href;
     s.onload = () => weicheSetzen(); document.head.append(s);
   }
+  /* Mikrofon wählen (Plan 02.12.2026 P8, Klaus: Bluetooth über den Hub, USB, Headset): die Liste und die Wahl macht native-microphone.js
+     aus dem Paket von Private Brain Pro (unverändert, Plugin ProSpeech.inputs, gemerkt unter pb_microphone_v1 – dieselbe Wahl wie in Private
+     Brain im Rahmen). Nur in der Android-App: dort hängt es seine Zeile in die Karte „Spracherkennung“ (#pb-input-language-settings).
+     Hier wird die Wahl nur an „Android“ und „Auf dem Gerät“ weitergereicht (Plugin AndroidDiktat leitet den Ton dorthin). Androids
+     Sprachfenster und Google im Browser hören das Mikrofon, das das Gerät vorgibt (wie im Familienbüro). */
+  const MIKRO = 'pb_microphone_v1', MIKRO_ART = { bluetooth: 'bluetooth', usb: 'usb', wired: 'kabel' };
+  const mikroDa = () => { const c = window.Capacitor, P = c && c.Plugins && c.Plugins.ProSpeech;
+    return !!(c && c.getPlatform && c.getPlatform() === 'android' && P && typeof P.inputs === 'function'); };
+  if (OBEN && mikroDa() && !window.PBMicrophone) {
+    const s = document.createElement('script'); s.src = new URL('klone/privat-brain-pro/native-microphone.js', SKRIPT).href; document.head.append(s);
+  }
+  const mikroWahl = () => { try { const v = JSON.parse(localStorage.getItem(MIKRO) || 'null'); return v && typeof v.id === 'string' && v.id ? { id: v.id, name: String(v.name || '') } : null; } catch { return null; } };
+  /** Die Kennung des gewählten Mikrofons beim Plugin AndroidDiktat (0 = das des Geräts). Gewählt, aber nicht verbunden: Fehler MIKRO_FEHLT. */
+  async function androidMikro() {
+    const w = mikroWahl(); if (!w) return 0;
+    const art = MIKRO_ART[w.id.split(':')[0]]; if (!art) return 0;   /* eingebautes Mikrofon = das des Geräts */
+    const P = window.PBAndroidDiktat && window.PBAndroidDiktat.androidDiktat();
+    const l = ((P && P.mikrofone ? await Promise.resolve(P.mikrofone()).catch(() => null) : null) || {}).mikrofone || [];
+    const t = l.filter((m) => m.art === art && (!w.name || m.name === w.name));
+    if (t.length === 1) return Number(t[0].id) || 0;
+    throw Object.assign(new Error('Mikrofon fehlt'), { code: 'MIKRO_FEHLT', name: w.name });
+  }
+  const mikroFehlt = (f) => melde(F('Das gewählte Mikrofon ist nicht verbunden: {0}. Bitte anschließen oder unter „Spracherkennung“ ein anderes wählen.', (f && f.name) || 'Mikrofon'));
+  /** Für die Anzeige (Co-Pilot, Einrichten): welcher Weg, welches Mikrofon. */
+  const beschreibung = () => { lesen(); const w = android() ? 'Android' : E.weg === 'geraet' && irgendeine() ? 'Auf dem Gerät' : SYSTEM;
+    const m = mikroDa() && (w === 'Android' || w === 'Auf dem Gerät') ? (mikroWahl() || {}).name : ''; return m ? w + ' · ' + m : w; };
 
   let kern = null, K = null;
   const laden = () => kern || (kern = Promise.all(['spracherkennung', 'modellablage', 'sprache'].map((n) => import(BASIS + n + '.mjs')))
@@ -115,8 +141,11 @@
       if (!this._i) this._i = new Original();
       this._an(this._i); this._i.start();
     }
-    start() { this._aus = false; if (this._android && android()) this._androidLos(); else if (this._geraet && geraet(this.lang)) void this._whisper(); else this._original(); }
-    _androidLos() {
+    start() { this._aus = false; if (this._android && android()) void this._androidLos(); else if (this._geraet && geraet(this.lang)) void this._whisper(); else this._original(); }
+    async _androidLos() {
+      let mik = 0;
+      try { mik = await androidMikro(); } catch (f) { this._mikroWeg(f); return; }
+      if (this._aus) { if (this.onend) this.onend(); return; }
       /* Teile kommen als Ergebnisse wie bei der Erkennung des Browsers: fertige Abschnitte isFinal, der laufende Abschnitt nicht – so
          steht schon Gesprochenes im Feld, auch wenn ein zweiter Tipp das Zuhören beendet. Ist die Erkennung hier nicht da, hört das
          System (fail-soft). */
@@ -130,18 +159,24 @@
           if (f === 'nicht-da' && !fertig.length && !this._aus && Original) { melde('Android hört hier nicht – ' + SYSTEM + ' hört zu.'); this._android = false; this._original(); return; }
           if (f && f !== 'no-speech' && this.onerror) this.onerror({ error: f === 'nicht-da' ? 'audio-capture' : f });
           if (this.onend) this.onend(); },
-      }, window, 0);
+      }, window, mik);
       if (this.onstart) this.onstart({});
     }
     async _whisper() {
       const { SE, MA } = K, a = anker || (document.activeElement !== document.body ? document.activeElement : null); anker = null;
       if (!(await MA.mikroErlaubnis({ wo: 'diktat', schluessel: WEITER, vorher: SE.freigeben }))) { if (this.onerror) this.onerror({ error: 'not-allowed' }); if (this.onend) this.onend(); return; }
       if (this._aus) return;
+      /* Gewähltes Mikrofon (P8): in der Android-App leitet AndroidDiktat den Ton für die Dauer der Aufnahme dorthin. */
+      const PD = mikroDa() && window.PBAndroidDiktat && window.PBAndroidDiktat.androidDiktat();
+      let mik = 0;
+      if (PD && PD.mikrofonSetzen) { try { mik = await androidMikro(); } catch (f) { this._mikroWeg(f); return; }
+        if (mik) await Promise.resolve(PD.mikrofonSetzen({ id: mik })).catch(() => { mik = 0; }); }
+      const loesen = () => { if (mik) { mik = 0; Promise.resolve(PD.mikrofonLoesen()).catch(() => {}); } };
       /* Klaus 02.12.2026 (Tablet, 0.9.21): „Modell erkennt …“ zählte bis 485 s weiter – die Rechnung des Kerns kehrte nicht zurück.
          Der Kern lässt sich beim Erkennen nicht anhalten; nach ERKENNT_GRENZE löst sich die Hülle von ihm (späte Antworten zählen
          nicht mehr), die Anzeige geht weg, und das System hört zu (fail-soft wie bei einem Fehler). */
       let rueckfall = false, los = false, grenze = null;
-      const ende = (zuLang) => { if (los) return; los = true; clearTimeout(grenze); this._w = null; if (laufend === this) laufend = null; denkt(a, '');
+      const ende = (zuLang) => { if (los) return; los = true; clearTimeout(grenze); loesen(); this._w = null; if (laufend === this) laufend = null; denkt(a, '');
         if (zuLang && !this._aus) { melde('Auf dem Gerät dauert es zu lange – bitte noch einmal sprechen' + (Original ? ', ' + SYSTEM + ' hört zu.' : '.'));
           if (Original) { this._original(); return; } if (this.onerror) this.onerror({ error: 'geraet' }); }
         else if (rueckfall && !this._aus) { melde('Auf dem Gerät hat es nicht geklappt – ' + SYSTEM + ' hört zu.'); this._original(); return; }
@@ -155,6 +190,9 @@
       w.onend = () => ende(false);
       w.start();
     }
+    /* Gewähltes Mikrofon nicht verbunden: das Diktat endet wie ohne Mikrofon (keine Schleife), die eigene Meldung kommt danach, damit sie
+       stehen bleibt (das Diktat zeigt sonst „Kein Mikrofon verfügbar“). */
+    _mikroWeg(f) { if (this.onerror) this.onerror({ error: 'audio-capture' }); if (this.onend) this.onend(); setTimeout(() => mikroFehlt(f), 0); }
     stop() { if (this._h) this._h.stopp(); else if (this._w) this._w.stop(); else if (this._i) this._i.stop(); }
     abort() { this._aus = true; if (this._h) this._h.stopp(); else if (this._w) this._w.abort(); else if (this._i && this._i.abort) this._i.abort(); }
   }
@@ -224,8 +262,11 @@
         <button type="button" class="knopf hell" role="radio" aria-checked="${sys}" data-sr="weg" data-weg="system">${SYSTEM}</button>
         ${androidDa() ? `<button type="button" class="knopf hell" role="radio" aria-checked="${andr}" data-sr="weg" data-weg="android">Android</button>` : ''}
         <button type="button" class="knopf hell" role="radio" aria-checked="${E.weg === 'geraet'}" data-sr="weg" data-weg="geraet" ${irgendeine() ? '' : 'disabled'}>Auf dem Gerät</button></div>
+      ${mikroDa() ? '<div class="pa-sr-mikro" id="pb-input-language-settings"></div>' : ''}
       <div class="pa-sr-zeile" data-sr-geraet><span>Dieses Gerät<small>${esc(SE.urteilText(SE.speicherUrteil(E.stufe, gb()), gb(), 'de'))}</small></span></div>
       ${FOLGE.map(stufeZeile).join('')}${ablageTeil()}${testfeld()}`;
+    /* Die Zeile „Mikrofon“ hängt native-microphone.js (Private Brain Pro) selbst ein, sobald es die Liste neu liest. */
+    if (window.PBMicrophone && window.PBMicrophone.refresh) void window.PBMicrophone.refresh();
   }
 
   async function testLos(weg) {
@@ -255,7 +296,8 @@
     }
     if (weg === 'android') {   /* derselbe Weg wie das Diktat der App: ohne Fenster, bis „Fertig“ */
       T.laeuft = 'android-hoert'; T.offen = true; zeichne(); const t0 = Date.now(), teile = [];
-      const fehler = await new Promise((fertig) => { T.andr = window.PBAndroidDiktat.androidHoeren(LOCALE[sp()] || 'de-DE', { beiText: (t) => teile.push(t), beiEnde: fertig }); });
+      let mik = 0; try { mik = await androidMikro(); } catch (f) { mikroFehlt(f); T.laeuft = ''; zeichne(); return; }
+      const fehler = await new Promise((fertig) => { T.andr = window.PBAndroidDiktat.androidHoeren(LOCALE[sp()] || 'de-DE', { beiText: (t) => teile.push(t), beiEnde: fertig }, window, mik); });
       T.andr = null; const text = teile.join(' ').trim();
       setzen(zeile('android', 'Android', text ? { text, ms: Date.now() - t0 } : { hinweis: fehler ? 'Hat nicht geklappt (' + fehler + ')' : 'Android hat nichts erkannt' }));
       T.laeuft = ''; zeichne(); return;
@@ -363,6 +405,8 @@
     android,
     stopp: () => { if (laufend) { laufend.stop(); return true; } return false; },
     stand: () => ({ ...E, da: { ...da } }),
+    /** „Android · Bluetooth: …“ – Weg und (in der Android-App) gewähltes Mikrofon, für die Zeile im Co-Piloten. */
+    beschreibung,
   });
 
   /* ---------- Start ---------- */

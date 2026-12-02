@@ -109,7 +109,7 @@
         ${k.werkzeuge.liste().map((x, i, l) => `${!i || l[i - 1].gruppe !== x.gruppe ? `<h6 class="cp-wkzg">${esc(x.gruppeTitel)}</h6>` : ''}<label class="cp-wkzz"><input type="checkbox" data-cwahl="werkzeug" value="${esc(x.name)}" ${x.an ? 'checked' : ''}><span>${esc(x.titel)}</span></label>`).join('')}</details>
       <div class="cp-ez"><label for="cp-knopf-an">✦-Knopf zeigen</label><input type="checkbox" id="cp-knopf-an" data-cwahl="knopf" ${e.knopfAus ? '' : 'checked'}></div>
       <div class="cp-ez"><span>Verbesserungen<small>${k.verbesserungen.liste().length} gemerkt · für die Bausitzung</small></span><button class="cp-k hell" data-c="t-verb">Ansehen</button></div>
-      <div class="cp-ez"><span>Spracherkennung<small>Google oder auf dem Gerät</small></span><button class="cp-k hell" data-c="sprache">Wählen</button></div>
+      <div class="cp-ez"><span>Spracherkennung<small data-cp-sprache>${esc(window.PASprache && window.PASprache.beschreibung ? window.PASprache.beschreibung() : 'Google oder auf dem Gerät')}</small></span><button class="cp-k hell" data-c="sprache">Wählen</button></div>
       <div class="cp-kn"><button class="cp-k" data-c="tafel-zu">Fertig</button></div></div>`; }
     if (Z.tafel === 'wer' || Z.tafel === 'profil') {
       const pr = Z.tafel === 'profil', zeilen = pr ? (Z.profil ? Z.profil.personen : []) : G ? G.werIstWer() : [];

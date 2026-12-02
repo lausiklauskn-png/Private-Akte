@@ -553,6 +553,15 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .pa-sr small{display:block;color:var(--muted);font-size:12.5px}
 .pa-sr .pa-sr-marke{font-style:normal;color:var(--muted);font-size:13px} .pa-sr .pa-sr-marke.warn{color:var(--amber)}
 .pa-sr .pa-sr-wahl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+/* Mikrofon wählen (P8): die Zeile kommt aus native-microphone.js (Private Brain Pro); hier nur die Form in der Karte. */
+.pa-sr .pa-sr-mikro:empty{display:none}
+.pa-sr .pb-microphone-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.pa-sr .pb-microphone-row label{flex:1 1 140px;font-weight:600}
+.pa-sr .pb-microphone-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pa-sr .pb-microphone-select{min-height:34px;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--card,#fff);color:inherit}
+.pa-sr .pb-microphone-row button{min-height:34px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:transparent;color:inherit;cursor:pointer}
+.pa-sr .pb-microphone-status{flex-basis:100%;margin:0;font-size:.85em;opacity:.8}
+.pa-sr .pb-microphone-status:empty{display:none}
 .pa-sr .knopf{min-height:32px;padding:4px 12px;font-size:13.5px}
 .pa-sr .knopf.hell[aria-checked=true]{border-color:var(--akz);color:var(--akz);background:var(--fl)}
 .pa-sr .knopf:disabled{opacity:.5}
