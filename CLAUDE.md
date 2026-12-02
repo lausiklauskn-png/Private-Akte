@@ -69,7 +69,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Eingabe des Co-Piloten nicht abgeschnitten (Klaus 02.12., Bild am geteilten Bildschirm; #147, nicht ausgegeben):** `lage()` in `copilot.js` hält das Fenster unten ganz im Bild (vorher durfte es bis auf 56 px nach unten wandern, ein gemerkter Platz schob die Eingabe aus dem Bild); seitlich beiseiteschieben geht weiter. Wird das Fenster niedriger, rückt es nach. Probe `tests/copilot-lage.cjs` 20 (geteilt, Handy, PC, klein; Gegenprobe `GEGEN=1`: 12 ROT).
 
-**Nächste Sitzung:** Co-Pilot am Gerät prüfen (Prüfliste; 0.9.21 ist ohne Gerätetest ausgegeben), Befunde als 0.9.22 – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
+**Nächste Sitzung (02.12.2026 abends):** Klon `privat-brain-pro` nachziehen (Spracheingabe „Android“ ohne Fenster, Mikrofon beim Mail-Schreiben, Whisper-Zeitgrenze), Weiche in `sprache.js` – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-02_EINRICHTEN-COPILOT-SPRACHE.md`.
+
+**Davor:** Co-Pilot am Gerät prüfen (Prüfliste; 0.9.21 ist ohne Gerätetest ausgegeben), Befunde als 0.9.22 – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
 Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRESOR.md`.
