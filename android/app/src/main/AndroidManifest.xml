@@ -68,5 +68,8 @@
     <queries>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
         <package android:name="de.familyprojekt.workflowpdf.pro" />
+        <!-- Spracheingabe „Android“ ohne Fenster (AndroidDiktat aus dem Klon Private Brain Pro, 02.12.2026): ohne diese Abfrage sieht
+             die App ab Android 11 keinen Erkennungsdienst. -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
 </manifest>
