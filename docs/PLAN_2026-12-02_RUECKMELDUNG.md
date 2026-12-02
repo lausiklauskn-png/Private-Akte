@@ -199,3 +199,53 @@ Gespeichert wie das Tagebuch der Familienakte (gleicher Datensatz), damit beide 
 - Keine neuen Erklärsätze; der Baum selbst bleibt unverändert.
 
 **Entscheidung:** Klaus 02.12.: so machen. Vorschau als HTML zuerst (zusammen mit Punkt 4).
+
+## Punkt 7 – Kalender: einklappbare Kästen, Notizen und Tagebuch oben in der Leiste
+
+**Klaus (02.12.):** Je mehr Notizen und Tagebucheinträge kommen, desto länger die Seite – darum einklappbare Kästen. „Kalender
+verbinden“ bleibt ganz unten. Notizen und Tagebuch bekommen je einen Knopf mit Symbol **oben in der Leiste des Kalenders** (neben der
+Glocke), das spart unten Platz. Ein Tipp öffnet nur den zugehörigen Kasten (oder beide, je nachdem, was man antippt); wieder minimieren
+geht.
+
+**Befund:** Die Leiste oben (Glocke, „‹ Akte“) ist die Rahmen-Leiste der Hülle (eigener Code der Privaten Akte); die Liste „Notizen“ baut
+`src/kalender-seite.tsx` selbst aus Bausteinen des Klons – beides darf hier geändert werden, ohne den Klon anzufassen. „Mein Kalender“
+und „Kalender verbinden“ sind Ansichten des Klons (Maße nicht ändern, nur ein-/ausklappen von außen).
+
+**Vorschlag:** Leiste: 🔔 Glocke · 📝 Notizen · 📖 Tagebuch · „‹ Akte“. Kästen ab Werk zu, gemerkt (`pa_klapp`), Zahl im Kopf. Reihenfolge
+auf der Seite: Kalender · Notizen · Tagebuch · Kalender verbinden.
+
+**Entscheidung:** Klaus 02.12.: so. Vorschau zuerst.
+
+## Punkt 8 – Spracheingabe: neuer Stand (Android ohne Fenster, Mikrofon wählbar, Windows) auch in der Privaten Akte
+
+**Klaus (02.12.):** Spracheingabe für das Tagebuch wählbar – im Co-Piloten einstellbar oder über die Einstellungen (Einrichten-Leiste
+„Spracherkennung“) auf der ersten Seite. Wichtig: der neue Stand (Samsung-Tablet, Windows wählbar, Bluetooth) muss drin sein.
+
+**Abgleich (nachgesehen 02.12.):**
+- **Familienakte 2.28.93 (`ac84af2`): gebaut** – Spracheingabe aus dem Familienbüro (Pin `lib/sprache/HERKUNFT.json`, Familienbuero-Pro @
+  `5df95d1`): „Android“ ohne Sprachfenster, Pausen erlaubt, **Mikrofon wählbar auch Bluetooth** (`lib/sprache/mikrofon.ts`); Windows:
+  Weg „Windows“ (SAPI, nur Standardmikrofon) und „Auf dem Gerät“ (Whisper mit gewähltem Mikrofon, USB/Bluetooth/Headset).
+  Am Gerät **ungeprüft**. SAPI mit eigener Mikrofonwahl nicht gebaut (bewusst).
+- **Private Akte 0.9.23: noch nicht drin.** Klon `familienakte` steht auf `ed73a08` (2.28.91), `privat-brain-pro` auf `4194c94`; `sprache.js`
+  kennt Google und Whisper, keine Mikrofonwahl, kein „Android ohne Fenster“. Der Abschlussbrief 02.12. hat das als nächste Sitzung.
+- Tagebuch als Reiter an der Glocke hat die Familienakte seit 2.28.93 schon.
+
+**Vorschlag:** Klon `familienakte` auf `ac84af2` (oder neuer) nachziehen; `sprache.js` um die Wege „Android“ und „Windows“ und die
+Mikrofonwahl erweitern (dieselbe Wahl wie in der Familienakte). Einstellung an **einer** Stelle: Einrichten-Leiste › Spracherkennung;
+der Co-Pilot verweist dorthin (kein zweiter Schalter).
+
+**Entscheidung:** offen (Klaus nannte beide Orte; Vorschlag: ein Ort).
+
+## Punkt 9 – Gleichlauf mit der Familienakte
+
+**Klaus (02.12.):** Was hier gebaut wird, gleich mit der Familienakte vergleichen und parallel ziehen. Nicht alles gleich, aber die
+Einfachheit der Privaten Akte auch in der Familienakte. Am Ende zwei Sitzungsbriefe: einer für die Private Akte, einer für die Familienakte.
+
+**Vorschlag je Punkt (was die Familienakte davon hat):**
+- P1 Backup mit Fortschritt: der Fortschritt entsteht in der Familienakte (`writeFullFamilyBackup`) – beide haben ihn.
+- P3 Abgleich: in der Familienakte die doppelten Karten ausblenden (gemeinsame Festplatte als eigene Karte, alte Einzelübergabe), Cloud-
+  Ordner zum Import – Klaus entscheidet.
+- P4 Startseite: Familienakte hat den Kasten schon, aber mit vielen Knöpfen (7 schnelle Wege) – auf dieselben zwei kürzen?
+- P5 Tagebuch per Sprache: Erkennung in `lib/family-memory.ts` – beide.
+- P7 Kalender-Kästen einklappbar: Familienakte hat dafür `KlappKarte` – anschließen.
+- P8 Spracheingabe: kommt aus der Familienakte in die Private Akte.
