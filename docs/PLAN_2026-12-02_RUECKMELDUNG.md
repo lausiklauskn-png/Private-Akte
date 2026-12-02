@@ -58,7 +58,7 @@ Wer nur die Private Akte lädt, hat schon alles davon.
   einlesen (heute schon so gebaut, am Gerät ungeprüft). Einmal mit echten Daten durchspielen, bevor geschlossen wird.
 - **Vorher in die Private Akte holen, was es nur in der Familienakte gibt** (Liste prüfen, nichts davon ist entschieden): Familien-
   liste „Fristen und Aufgaben“ mit Filter je Person und „passt / passt nicht“; Netz-Abgleich zwischen Geräten (Koppeln per Code);
-  Meine Geräte / Paket per Teilen; Pseudo-Fenster und Maske-Profile; „App ändern“-Vorschläge; Mail-Versand aus der Korrespondenz;
+  Meine Geräte / Paket per Teilen; Pseudo-Fenster und Maske-Profile (Netz-Abgleich/Meine Geräte: nicht holen, siehe Punkt 3); „App ändern“-Vorschläge; Mail-Versand aus der Korrespondenz;
   Workflow-PDF-Stapel; Discovery; Hilfe-Themen und Landkarte.
 **Klaus' Korrektur (02.12.):** In der Bauphase arbeiten Private Akte und Familienakte **zusammen**, die Pins bleiben so gesetzt.
 Grund: Klaus repariert und verbessert gerade an beiden – eine Sitzung soll beide anfassen können, ohne alles neu zu erklären.
@@ -74,3 +74,26 @@ ist oder ihr Repo weiterlebt).
 
 **Entscheidung:** Richtung bestätigt (Klaus 02.12.): erst zusammen, später ohne Familienakte. Wann geschlossen wird und welche
 Funktionen mitkommen: offen. Festhalten in `CLAUDE.md` beider Repos und im Gesamtplan beim Abschluss der Sitzung.
+
+## Punkt 3 – Gerätesynchronisation: später, ein Knopf
+
+**Klaus:** Manches in der Familienakte ist umständlich und doppelt, absolut überflüssig – zum Beispiel der Abgleich zwischen den
+Geräten. Gerätesynchronisation machen wir später. Dafür kommt oben ein runder Knopf mit Pfeilen hin.
+
+**Befund – heute in der Familienakte nebeneinander (alle für „Akte auf mehreren Geräten“):**
+gemeinsame Festplatte mit Kennung (`app/laufwerk*.ts(x)`, 2.28.42) · Abgleich im eigenen Netz mit Koppeln per Code
+(`NetzDienst.java`, `app/netz-laufwerk.ts`, 2.28.45) · Paket per Teilen (`app/paket.ts`, 2.28.48) · Meine Geräte
+(`app/meine-geraete.tsx`, 2.28.61) mit alter Einzelübergabe dahinter · „Synchron halten“ am zweiten Ort (2.28.65) · Cloud-Ordner
+hereinholen (2.28.65). Dazu Zusammenführen (Stufe A) als Unterbau. In der Privaten Akte gibt es davon nur die Kopie (zweiter Ort) –
+kein Geräte-Abgleich.
+
+**Vorschlag (wartet auf Ja):**
+- Jetzt nichts bauen. Kein Geräte-Abgleich aus der Familienakte in die Private Akte holen.
+- Später **ein** Weg: runder Knopf mit zwei Pfeilen (⟲⟳) oben im Kopf der Privaten Akte, „Gerätesynchronisation“. Ein Tipp gleicht ab;
+  wie (Netz, Ordner, Tresor) entscheidet die App selbst, nicht der Nutzer. Vorher eine HTML-Vorschau.
+- Unterbau wiederverwenden statt neu: Zusammenführen ohne Überschreiben (Stufe A) ist geprüft und bleibt.
+- Familienakte: die vielen Wege bleiben vorerst wie sie sind (sie wird ohnehin später geschlossen, Punkt 2) – oder sollen sie schon
+  jetzt aus der Oberfläche verschwinden? → Klaus.
+
+**Entscheidung:** Klaus 02.12.: Gerätesynchronisation kommt später, als runder Knopf mit Pfeilen oben. Offen: Familienakte-Wege
+jetzt ausblenden oder stehen lassen.
