@@ -40,7 +40,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Gerätetest 0.9.21 am Tablet (Klaus 02.12.2026) → Fassung 0.9.22 – Code 112 (Klaus 02.12.: „zusammenführen … veröffentlichen … auf Family Project und PWA Toolpoint ins Studio“)
+## Gerätetest 0.9.21 am Tablet (Klaus 02.12.2026) → Fassung 0.9.22 – Code 112 (Klaus 02.12.: „zusammenführen … veröffentlichen … auf Family Project und PWA Toolpoint ins Studio“) – **veröffentlicht 02.12.2026** Android und Windows (#141), Nachweis `docs/VEROEFFENTLICHUNG-0.9.22.md`, nicht erneut auslösen; nächste 0.9.23 – Code 113
 
 - **Läuft (Klaus):** Google-Erkennung; Whisper „Mittel“ erkennt gut (deutlich sprechen); die Suche fand die gesuchte Unterlage als ersten Treffer.
 - **Behoben – „Passt vielleicht dem Sinn nach“ sprang in den Leser:** ein Treffer mit Fundseite öffnete sofort den PDF-Leser im Vollbild, das Fenster
