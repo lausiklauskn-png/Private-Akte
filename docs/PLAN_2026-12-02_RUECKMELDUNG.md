@@ -187,7 +187,7 @@ Schlagwort-Erkennung fehlt in beiden Apps.
 - C (später): Gliederung nach Themen/Personen, Namen der Akte fett – erst nach dem Gerätetest von A/B.
 Gespeichert wie das Tagebuch der Familienakte (gleicher Datensatz), damit beide es lesen und die Erkennung über den Pin kommt.
 
-**Entscheidung:** Tagebuch ja, beim Kalender, nur über das Erinnerungs-Fenster. Gestaltung A/B offen.
+**Entscheidung:** Tagebuch ja, beim Kalender, nur über das Erinnerungs-Fenster. **Gestaltung B** (Klaus 02.12.: „ein bisschen lustiger, mit Stimmung und Foto“) – aber **kein** zusätzlicher Block zum Eintippen wie in der Familienakte („kostet nur Arbeit“).
 
 ## Punkt 6 – „Wo liegt was?“ (Baum, Hintereingang) bildlicher
 
@@ -256,8 +256,12 @@ Einfachheit der Privaten Akte auch in der Familienakte. Am Ende zwei Sitzungsbri
 **Vorschlag je Punkt (was die Familienakte davon hat):**
 - P1 Backup mit Fortschritt: der Fortschritt entsteht in der Familienakte (`writeFullFamilyBackup`) – beide haben ihn.
 - P3 Abgleich: in der Familienakte die doppelten Karten ausblenden (gemeinsame Festplatte als eigene Karte, alte Einzelübergabe), Cloud-
-  Ordner zum Import – Klaus entscheidet.
+  Ordner zum Import – **Klaus 02.12.: ja, verschwinden; „wir nehmen Abkürzungen“.**
 - P4 Startseite: Familienakte hat den Kasten schon, aber mit vielen Knöpfen (7 schnelle Wege) – auf dieselben zwei kürzen?
 - P5 Tagebuch per Sprache: Erkennung in `lib/family-memory.ts` – beide.
 - P7 Kalender-Kästen einklappbar: Familienakte hat dafür `KlappKarte` – anschließen.
 - P8 Spracheingabe: kommt aus der Familienakte in die Private Akte.
+
+**Klaus 02.12.: „Bau das so, wie wir es besprochen haben.“** Reihenfolge der Bausitzung: (1) HTML-Vorschau Startseite-Kasten + „Wo liegt
+was?“ + Kalender-Leiste (P4, P6, P7) für Klaus' Blick; (2) Familienakte: Backup mit Fortschritt (P1), doppelte Abgleich-Karten weg (P3),
+Tagebuch per Sprache (P5); (3) Private Akte: Klon nachziehen, Spracheingabe (P8), P1, P4–P7 nach der Vorschau.
