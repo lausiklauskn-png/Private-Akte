@@ -32,12 +32,17 @@ Private Akte 0.9.24 ist veröffentlicht (Nachweis `docs/VEROEFFENTLICHUNG-0.9.24
 
 Bevor du einen Punkt anfängst: offene PRs und `main` ansehen (`gh api repos/lausiklauskn-png/Private-Akte/pulls?state=open`). Gibt es dafür
 schon einen PR einer anderen Sitzung, **darauf aufbauen** (prüfen, fertig machen, zusammenführen) statt neu zu bauen.
-- **PR #149 „Spracheingabe „Android“ ohne Fenster in der Akte“** (Zweig `ccr-5351250f-vl3zxj`, Klon Private Brain Pro @ `94096d7`): deckt Punkt 1
-  zum großen Teil ab (Weiche in `sprache.js`, AndroidDiktat aus dem Klon Private Brain Pro). Erst diesen PR prüfen und zusammenführen; danach nur
-  ergänzen, was fehlt (Mikrofonwahl, Windows, Prüfung in jedem Tool, Familienakte-Klon nachziehen für Gesundheit-Schalter usw.).
+- **PR #149 „Spracheingabe „Android“ ohne Fenster in der Akte“** (Klon Private Brain Pro @ `94096d7`): am 02.12. abends mit `main` aktualisiert und
+  (nach grüner CI) **auf `main` zusammengeführt** – nicht ausgegeben, kommt in 0.9.25. Punkt 1 heißt damit nur noch: ergänzen, was fehlt
+  (Mikrofonwahl, Windows, Prüfung in jedem Tool, Familienakte-Klon nachziehen für Gesundheit-Schalter usw.). Ist #149 doch noch offen: zuerst ihn.
 - **PR #152 „Plan: Termine im Aktenschrank und Kalender (Punkt 15)“** (Zweig `claude/privatakte-calendar-improvements-zvsxqb`): eine andere Sitzung
   plant den Kalender – mit Punkt 4 abstimmen, ihre Entscheidungen gehen vor.
 - **PR #144 „Backup mit gemerktem Ort und bleibendem Ergebnis“** (Zweig `ccr-bd258e98-qxamn7`, älter): mit Punkt 6 abgleichen; nicht doppelt bauen.
+- **Familienakte PR #284 „Plan: Fehlerliste Gerätetest 02.12.“** (Zweig `ccr-e4fe5f6b-8jk5l1`, nicht auf `main`): lesen, Punkte daraus mit Liste 10
+  abgleichen; was noch offen und sinnvoll ist, mit bauen.
+- **Familienakte PR #286 „Entwurf (geparkt): Kalender-Ansichten“**: gehört zur Kalender-Planung (#152) – nicht anfassen.
+- **Private Brain Pro** (Repo `privat-brain-pro`, in die Sitzung holen): nachsehen, ob dort Fertiges auf Zusammenführen/Ausgabe wartet
+  (Klaus 02.12.: „in einer anderen Sitzung schon gemacht, nur noch nicht freigegeben“). Fertiges zusammenführen; Ausgabe nur auf Klaus' Wort.
 - Läuft eine andere Sitzung noch auf einem Zweig (neue Commits), deren Dateien nicht gleichzeitig ändern – dann einen anderen Punkt vorziehen.
 
 ## Zuerst lesen
