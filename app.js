@@ -850,7 +850,9 @@ async function echtLaden(){
 }
 /* Fundstelle am Treffer (Klaus 17.11.): der Satz, in dem es gefunden wurde, mit der Seite. */
 const fundstelle = h => h && h.stelle ? `<small class="stelle">${h.seite ? 'Seite ' + h.seite + ' · ' : ''}${esc(h.stelle)}</small>` : '';
-const echtZeile = (d, marke = 'echt', h = null) => `<button class="zeile" data-a="${h && h.seite ? 'leser' : 'echt-auf'}" data-id="${esc(d.id)}" ${h && h.seite ? `data-seite="${h.seite}"` : ''}><span class="art ${echtArt(d)}">${esc(echtArt(d))}</span><span class="mitte"><strong>${esc(echtTitel(d))}</strong><small>${esc(d.category)}${d.documentDate ? ' · ' + echtDatum(d.documentDate) : ''}${echtSort() === 'groesse' ? ' · ' + echtGroesse(d.sizeBytes) : ''} · <span class="epfad" data-tipp="Pfad" data-tipp2="${esc(echtPfad(d))}" data-immer="1">${esc(kurzPfad(echtPfad(d)))}</span></small>${fundstelle(h)}</span><span class="marke2 ${marke === 'echt' ? 'm-ok' : 'm-arbeit'}">${marke}</span>${ic('weiter')}</button>`;
+// Klaus 02.12.2026 (Tablet, 0.9.21): ein Treffer mit Fundseite („dem Sinn nach“, „im Text gefunden“) sprang sofort in den Leser – das Fenster
+// blitzte nur kurz auf. Jetzt kommt zuerst das Fenster wie bei jedem Treffer; „Lesen und darin suchen“ öffnet dort auf der Fundseite.
+const echtZeile = (d, marke = 'echt', h = null) => `<button class="zeile" data-a="echt-auf" data-id="${esc(d.id)}" ${h && h.seite ? `data-seite="${h.seite}"` : ''}><span class="art ${echtArt(d)}">${esc(echtArt(d))}</span><span class="mitte"><strong>${esc(echtTitel(d))}</strong><small>${esc(d.category)}${d.documentDate ? ' · ' + echtDatum(d.documentDate) : ''}${echtSort() === 'groesse' ? ' · ' + echtGroesse(d.sizeBytes) : ''} · <span class="epfad" data-tipp="Pfad" data-tipp2="${esc(echtPfad(d))}" data-immer="1">${esc(kurzPfad(echtPfad(d)))}</span></small>${fundstelle(h)}</span><span class="marke2 ${marke === 'echt' ? 'm-ok' : 'm-arbeit'}">${marke}</span>${ic('weiter')}</button>`;
 /* Zeilen wie „Finden“ im Datei-Organizer (0.7.6, Klaus 18.11., Bilder vom Tablet): an jeder Unterlage Auge, Stift, Papierkorb. Auge (oder
    Tipp auf die Zeile) klappt den Steckbrief direkt unter der Zeile auf, ein zweiter Tipp schließt ihn; der Stift klappt darunter das
    Einordnen auf (Bereich samt neuer Kategorie, Person, Akten, Absender). Kein eigenes Fenster mehr; in den Suchtreffern bleibt das Fenster. */
@@ -1013,13 +1015,14 @@ function fEchtNeu(datei){
    </form>
    `}`);
 }
-function fEcht(id){
+function fEcht(id, seite){
   const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
+  const ab = seite ? ` data-seite="${esc(seite)}"` : '';
   fenster(`${fk(esc(echtTitel(d)), esc(d.category))}
    <dl class="angaben"><dt>Datei</dt><dd>${esc(d.originalName)} · ${echtGroesse(d.sizeBytes)}</dd>${d.documentDate ? `<dt>Datum</dt><dd>${echtDatum(d.documentDate)}</dd>` : ''}<dt>Abgelegt</dt><dd>${echtDatum(d.addedAt)}</dd><dt>Liegt</dt><dd>in der Akte auf diesem Gerät</dd>
     <dt>Betrifft</dt><dd>${esc(echtPersonen(d).join(', ') || 'alle')}</dd><dt>Akten</dt><dd>${esc(echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean).join(', ') || '–')}</dd>${echtAbsender(d) ? `<dt>Absender</dt><dd>${esc(echtAbsender(d))}</dd>` : ''}</dl>
    <div class="reihe"><button class="knopf hell" data-a="echt-zuordnen" data-id="${esc(d.id)}">${ic('akten')} Einordnen</button><button class="knopf hell" data-a="echt-termin" data-id="${esc(d.id)}">${ic('kalender')} Termin dazu</button></div>
-   ${/\.pdf$/i.test(d.originalName) ? `<button class="knopf voll" data-a="leser" data-id="${esc(d.id)}">Lesen und darin suchen</button><div class="reihe"><button class="knopf hell" data-a="echt-oeffnen" data-id="${esc(d.id)}">Im Browser öffnen</button></div>` : `<button class="knopf voll" data-a="echt-oeffnen" data-id="${esc(d.id)}">Öffnen</button>`}
+   ${/\.pdf$/i.test(d.originalName) ? `<button class="knopf voll" data-a="leser" data-id="${esc(d.id)}"${ab}>${seite ? 'Lesen ab Seite ' + esc(seite) : 'Lesen und darin suchen'}</button><div class="reihe"><button class="knopf hell" data-a="echt-oeffnen" data-id="${esc(d.id)}">Im Browser öffnen</button></div>` : `<button class="knopf voll" data-a="echt-oeffnen" data-id="${esc(d.id)}">Öffnen</button>`}
    ${/\.(pdf|png|jpe?g|webp)$/i.test(d.originalName) ? `<div class="reihe"><button class="knopf hell" data-a="echt-wfpdf" data-id="${esc(d.id)}">${ic('pdf')} Mit Workflow PDF bearbeiten</button></div>` : ''}
    <div class="reihe"><button class="knopf hell" data-a="echt-raus" data-id="${esc(d.id)}">Aus der Akte nehmen</button></div>`);
 }
@@ -1239,7 +1242,7 @@ Object.assign(A, {
 });
 Object.assign(A, {
  'echt-neu': () => { zu(); $('echt-datei').click(); },
- 'echt-auf': e => { if (!e.closest('.ereihe')) return fEcht(e.dataset.id); A['echt-auge'](e); },
+ 'echt-auf': e => { if (!e.closest('.ereihe')) return fEcht(e.dataset.id, e.dataset.seite); A['echt-auge'](e); },
  'echt-auge': e => { const id = e.dataset.id; echt.sb = echt.sb === id ? null : id; echt.vor = null; echt.stift = null; mainZeigen(); },
  'echt-stift': e => { const id = e.dataset.id; echt.stift = echt.stift === id ? null : id; if (echt.stift) echt.sb = null; mainZeigen(); },
  'echt-vollbild': e => vollbildAuf(e.dataset.id),

@@ -40,6 +40,28 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Gerätetest 0.9.21 am Tablet (Klaus 02.12.2026; nicht ausgegeben, Fassung nicht erhöht – geht in 0.9.22)
+
+- **Läuft (Klaus):** Google-Erkennung; Whisper „Mittel“ erkennt gut (deutlich sprechen); die Suche fand die gesuchte Unterlage als ersten Treffer.
+- **Behoben – „Passt vielleicht dem Sinn nach“ sprang in den Leser:** ein Treffer mit Fundseite öffnete sofort den PDF-Leser im Vollbild, das Fenster
+  blitzte nur auf. Jetzt kommt zuerst das Fenster wie bei jedem Treffer, dort „Lesen ab Seite N“ (`echtZeile` mit `data-seite`, `fEcht(id, seite)`).
+  Probe `tests/probe.cjs` 594 (Gegenprobe: alter Sprung → 2 ROT).
+- **Behoben – „Modell erkennt … N s“ zählte endlos (161 → 485 s):** der Sprachkern kehrt beim Erkennen nicht zurück und lässt sich dort nicht anhalten.
+  Die Weiche in `sprache.js` löst sich nach 2 min Erkennen vom Kern (späte Antworten zählen nicht), die Anzeige geht weg, Meldung „Auf dem Gerät dauert
+  es zu lange – bitte noch einmal sprechen, Google hört zu.“, dann hört Google. Laden hat keine Grenze (erster Download darf dauern). Grenze für Proben
+  über `pa_sr_grenze_ms`. Probe `tests/sprache.cjs` 42 (Gegenprobe ohne Grenze → 2 ROT). **Ursache, warum Whisper am Tablet hängt, nicht gefunden**
+  (Klaus nutzte vermutlich eine Stufe, für die das Gerät „knapp“ ist; im Sprachkern bei Mein-Rezeptbuch nachsehen).
+- **Offen – die „3 Beispiele“ unter den Treffern** sind Beispieldaten der ersten Vorschau (0.1.5): „Mappe öffnen“ und die Tool-Knöpfe (Workflow PDF,
+  Datei-Organizer …) öffnen nur das Tool, die Datei kommt nicht mit („Nur eine Beispielansicht“); Löschen gibt es dort nicht. Klaus: ohne Datei sinnlos.
+  Vorschlag: die Beispiele hinter „Finden“ entfernen (echte Unterlagen haben „Mit Workflow PDF bearbeiten“, das die Datei mitnimmt) – auf Klaus' Ja.
+  Wunsch dazu: an echten Treffern direkt löschen („Aus der Akte nehmen“ steht heute erst im Steckbrief).
+- **Offen – rote Meldung im Kalender nach dem Übernehmen der Kalenderdaten:** „Der Browser-Datentresor (Dateispeicher) ist gerade nicht erreichbar
+  (Failed to execute 'removeEntry' on 'FileSystemDirectoryHandle': … modifications are not allowed)“. Verschwand, nachdem Klaus überfällige Einträge
+  abgehakt hatte. Kalender ist der Klon der Familienakte (`rahmen/kalender/`): dort untersuchen (OPFS `removeEntry` während eines anderen Zugriffs –
+  zweites Fenster `#glocke`? Abgleich?), nicht hier von Hand ändern.
+- **Offen – Bedeutungssuche der Akte an die gemeinsame Ablage** (Schritt 5 des Briefs „Bedeutungsmodell in der gemeinsamen Ablage“, Familienakte
+  `BRIEF_ABSCHLUSS_2026-12-02_BEDEUTUNGSMODELL-ABLAGE.md`). Klaus' Ablage-Ordner heißt `Family_Projekt_de`.
+
 **Nächste Sitzung:** Co-Pilot am Gerät prüfen (Prüfliste; 0.9.21 ist ohne Gerätetest ausgegeben), Befunde als 0.9.22 – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.

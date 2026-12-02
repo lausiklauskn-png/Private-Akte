@@ -732,6 +732,21 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
         'Tresor & Sicherung: ein Fenster (Akte, Kopie, Backup), in der App mit Pro-Tresor zum Verbinden (' + JSON.stringify({t3}) + ')'); }
     soll((await p.locator('.fuss a').count())===4,'Fuß-Links');
     await p.goto('http://localhost:8765/rechtliches.html'); soll((await text()).includes('Impressum'),'rechtliches'); await breit('rechtliches');
+    { // Klaus 02.12.2026 (Tablet, 0.9.21): Treffer mit Fundseite („dem Sinn nach“) öffnet zuerst das Fenster, nicht gleich den Leser
+      await p.goto('http://localhost:8765/'); await p.waitForSelector('.werk'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');
+      const z = await p.evaluate(async () => {
+        const t = window.PrivateAkteTresor, seite = (n, wort) => `BT /F1 14 Tf 20 100 Td (${wort}) Tj ET`;
+        const pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 6 0 R]/Count 2>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 60>>stream\nBT /F1 14 Tf 20 100 Td (Erste Seite ohne das gesuchte Wort) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n6 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 7 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n7 0 obj<</Length 60>>stream\nBT /F1 14 Tf 20 100 Td (Hier steht Schmierseife im Text) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
+        s.frage = ''; const d = await t.ablegen(new File([pdf + '\n% Fundseite'], 'Fundseite.pdf', {type:'application/pdf'}), {bereich:'Sonstiges', datum:null, titel:null, notiz:null}); await echtLaden();
+        const kasten = document.createElement('div'); kasten.innerHTML = echtZeile(echt.liste.find(x => x.id === d.id), 'dem Sinn nach · 0,38', {seite:2}); document.body.append(kasten);
+        kasten.querySelector('.zeile').click(); await new Promise(r => setTimeout(r, 300));
+        const aus = { leser:!!document.querySelector('.lesersuche'), knopf:(document.querySelector('#fensterort [data-a="leser"]') || {}).textContent || '' };
+        const k = document.querySelector('#fensterort [data-a="leser"]'); if (k) k.click();
+        for (let i = 0; i < 60 && !((document.getElementById('leser-ort') || {}).textContent || '').startsWith('Seite 2'); i++) await new Promise(r => setTimeout(r, 100));
+        aus.danach = (document.getElementById('leser-ort') || {}).textContent || ''; kasten.remove(); zu(); await t.herausnehmen(d.id); await echtLaden(); return aus;
+      });
+      soll(!z.leser && z.knopf === 'Lesen ab Seite 2' && /^Seite 2/.test(z.danach), name + ': Treffer mit Fundseite: erst das Fenster, „Lesen ab Seite 2“ öffnet den Leser auf der Fundseite (' + JSON.stringify(z) + ')');
+    }
     await p.close();
   }
   console.log(n+' Prüfungen, '+fehler.length+' Fehler'); fehler.forEach(f => console.log(' - '+f));
