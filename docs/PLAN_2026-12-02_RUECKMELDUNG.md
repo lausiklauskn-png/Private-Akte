@@ -457,3 +457,13 @@ ohne Wahl gesperrt; Rechtsklick-Menü; kein Stift mehr im Pfad; Knopfhöhe ≤ 3
 die Familienakte sie noch braucht“. **Lösung im Repo Datei-Organizer:** im Rahmen (`rahmen()` aus `src/rahmen.ts` gesetzt) Karte nicht
 zeigen und den Satz in der Rückfrage weglassen; ohne Rahmen (eigene App) bleibt alles. Dann Klon hier nachziehen – zusammen mit Punkt 13
 („Weiter zur Familienakte“ → Name der Akte). Nicht über die Farbdatei verstecken (die ändert nur Farben).
+
+## Punkt 19 – Logo = zur Startseite; Startseite-Blöcke verschieben (Klaus 02.12. abends, Bild vom Tablet: „Akten“ geöffnet)
+
+- **19a · Logo und Name oben links führen zur Startseite.** Heute ist das Zeichen nur ein Bild (`index.html`, `<img class="logo">`); zur
+  Startseite kommt man nur über die Seitenleiste. Logo samt „Private Akte Pro“ wird ein Knopf (`data-a="geh" data-zu="start"`, Hinweis
+  „Zur Startseite“); schließt auch einen offenen Rahmen (Kalender, Organizer …) wie „‹ Akte“. Die Fassungsmarke darunter bleibt ein eigener
+  Knopf (Tipp = nach Update sehen).
+- **19b · Verschieben gilt für die ganze Startseite** (Erweiterung von 16a): nicht nur die fünf Kästen im Aktenschrank, auch die großen
+  Blöcke (Aktenschrank, Bereiche, Einrichten-Leiste) lassen sich lange gedrückt nach oben/unten ziehen; Reihenfolge gemerkt
+  (`pa_start_reihe_v1`), ⋯ › „Startseite zurücksetzen“ stellt die Werks-Reihenfolge her.
