@@ -260,6 +260,12 @@ gestellt). In der Karte „Spracherkennung“ fehlt etwas: die neuen Wege von he
 in der Karte: Weg „Android“ (ohne Sprachfenster, Pausen erlaubt), Weg „Windows“, **Mikrofon wählen (USB, Bluetooth, Headset)**, und im
 Co-Piloten die Unterzeile, die den gewählten Weg und das Mikrofon nennt statt „Google oder auf dem Gerät“.
 
+**Gerätetest Klaus 02.12. (0.9.23 am Tablet):** in der Familienakte läuft die Spracheingabe „wunderbar“; in der Privaten Akte öffnet
+sich Googles Sprachfenster statt der Erkennung ohne Fenster (Samsung) – damit ginge es besser. Im Co-Piloten geht das Mikrofon weiter
+nicht. **Befund:** beides erwartet – 0.9.23 hat weder „Android“ ohne Fenster (Plugin `AndroidDiktat` fehlt in der APK) noch die
+Mikrofon-Reparatur des Co-Piloten (#147, nach 0.9.23 auf `main`, nicht ausgegeben). Bau: Plugin und Klebstoff aus der Familienakte
+(`lib/sprache`, `app/android-erkennung.ts`, Pin Familienbüro) übernehmen, Weg „Android“ ab Werk in der App.
+
 **Entscheidung:** zwei Stellen, eine Wahl (Klaus 02.12.). Bauen mit dem Nachziehen aus der Familienakte 2.28.93.
 
 ## Punkt 9 – Gleichlauf mit der Familienakte
