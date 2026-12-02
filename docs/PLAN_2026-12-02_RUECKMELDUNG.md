@@ -183,3 +183,19 @@ Schlagwort-Erkennung fehlt in beiden Apps.
 Gespeichert wie das Tagebuch der Familienakte (gleicher Datensatz), damit beide es lesen und die Erkennung über den Pin kommt.
 
 **Entscheidung:** Tagebuch ja, beim Kalender, nur über das Erinnerungs-Fenster. Gestaltung A/B offen.
+
+## Punkt 6 – „Wo liegt was?“ (Baum, Hintereingang) bildlicher
+
+**Klaus (02.12., Bild der Baum-Ansicht 0.9.23):** Die Ansicht bleibt, wird aber bildlicher – man soll sehen, was gemeint ist.
+- **1 · Hinzufügen:** die farbigen runden Knöpfe der oberen Leiste (Portemonnaie gelb, Scan rot, Importieren grün, Notiz türkis,
+  Kalender violett) klein in den Kasten, antippbar (tun dasselbe wie oben).
+- **Sicherung:** dasselbe Schild wie am Kasten „2 · Der Tresor“, Tipp öffnet „Tresor & Sicherung“.
+- **Nach außen:** Portemonnaie-Symbol aus der Leiste, dazu ein Pfeil „Weg nach außen → BookLedgerPro“; Tipp öffnet das Portemonnaie
+  (dort steht „An BookLedgerPro geben“).
+- **3 · Tools:** die Knöpfe mit Logos statt farbigem Punkt – Familienbüro: eigenes Logo · Portemonnaie, Datei-Organizer, Kalender: die
+  Symbole der oberen Leiste · Private Brain: Original-Logo (`klone/privat-brain-pro/icon-pro-192.png`) · Workflow PDF: Original-Symbol
+  (`klone/workflow-pdf/icons/icon-192.png`). Familienbüro-Logo liegt nicht im Repo – aus `Familienbuero-Pro` holen (nur das Bild).
+- Text „Dazu das Register …“ weg (siehe Punkt 4).
+- Keine neuen Erklärsätze; der Baum selbst bleibt unverändert.
+
+**Entscheidung:** Klaus 02.12.: so machen. Vorschau als HTML zuerst (zusammen mit Punkt 4).
