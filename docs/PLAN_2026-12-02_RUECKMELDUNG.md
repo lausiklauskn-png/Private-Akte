@@ -343,3 +343,14 @@ Meine-Familienakte `docs/PLAN_2026-12-02_VEREINFACHEN.md`). Beide KI-Wege sperre
 er läuft (`src/rahmen.ts`, `rahmen().name` = „Private Akte“; der Reiter oben heißt richtig „PRIVATE AKTE“) – nur dieser Knopf nimmt den Namen
 nicht. **Lösung:** im Repo Datei-Organizer `Weiter zur ${rahmen().name}` (ohne Rahmen bleibt „Familienakte“), dann Klon hier nachziehen.
 Nicht hier von Hand (Klon). **Entscheidung:** offen – kleine Änderung im Repo Datei-Organizer.
+**Nachtrag Klaus 02.12.:** keine Rückfrage, sondern ein Knopf „Gesundheit verdeckt / frei“ im KI-Fenster – ab Werk verdeckt, wegklickbar;
+frei = durch die Maske. **Familienakte: gebaut** (PR #285). Private Akte: kommt über den Klon (`istGesundheit` liest denselben Schalter);
+im Co-Piloten (`src/ki.ts`, `copilot.js`) die Rückfrage durch denselben Knopf ersetzen.
+
+## Punkt 14 – Spracheingabe in jedem Tool der Privaten Akte prüfen
+
+**Klaus (02.12.):** In jedem Tool der Privaten Akte prüfen, ob die Spracheingabe geht – Private Brain Pro (im Rahmen), Portemonnaie,
+Datei-Organizer, Workflow PDF, Kalender/Notiz, Suche, Co-Pilot. Familienbüro geht (eigene App, nicht prüfen). BookLedger Pro scheint auch
+nicht zu gehen – eigenes Repo, nicht in dieser Sitzung; als Brief weitergeben.
+**Vorgehen:** nach dem Nachziehen der Spracheingabe (Punkt 8) jedes Mikrofon mit gestelltem `AndroidDiktat` in der Probe `test-native`
+anfassen (Weg „Android“ ohne Fenster, Rückfall Google), Liste im Abschlussbrief.
