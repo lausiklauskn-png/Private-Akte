@@ -207,7 +207,15 @@ Gespeichert wie das Tagebuch der Familienakte (gleicher Datensatz), damit beide 
 - Text „Dazu das Register …“ weg (siehe Punkt 4).
 - Keine neuen Erklärsätze; der Baum selbst bleibt unverändert.
 
-**Entscheidung:** Klaus 02.12.: so machen. Vorschau als HTML zuerst (zusammen mit Punkt 4).
+**Vorschau gesehen (Klaus 02.12.: „genauso richtig, wie du es gemacht hast“), dazu:**
+- Die Knöpfe bei „Hinzufügen“ so klein, dass sie **in dieselbe Reihe wie die Überschrift** passen; als echte Knöpfe (antippbar).
+- „Nach außen“: ebenso klein in der Überschriften-Reihe; „Portemonnaie → BookLedgerPro“ als Knöpfe **direkt hinter dem Text**.
+- Der Baum ist eine **leichte Gebrauchsanweisung**: von jeder Stelle aus antippen → es geht auf → zurück; Familienbüro, Portemonnaie,
+  Sicherung usw. Wenige Tipps, fast alles erklärt.
+- Logos: einverstanden, aber als **Strichgrafik**.
+- Zu = nur ein Pfeil, kein Text „zu“.
+
+**Entscheidung:** Klaus 02.12.: so machen.
 
 ## Punkt 7 – Kalender: einklappbare Kästen, Notizen und Tagebuch oben in der Leiste
 
@@ -222,6 +230,8 @@ und „Kalender verbinden“ sind Ansichten des Klons (Maße nicht ändern, nur 
 
 **Vorschlag:** Leiste: 🔔 Glocke · 📝 Notizen · 📖 Tagebuch · „‹ Akte“. Kästen ab Werk zu, gemerkt (`pa_klapp`), Zahl im Kopf. Reihenfolge
 auf der Seite: Kalender · Notizen · Tagebuch · Kalender verbinden.
+
+**Nachtrag Klaus 02.12.:** am Kasten „Tagebuch“ der Hinweis „letzter Eintrag: …“. Zugeklappte Kästen zeigen nur einen Pfeil, keinen Text.
 
 **Entscheidung:** Klaus 02.12.: so. Vorschau zuerst.
 
