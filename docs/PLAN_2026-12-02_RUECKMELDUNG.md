@@ -97,3 +97,41 @@ kein Geräte-Abgleich.
 
 **Entscheidung:** Klaus 02.12.: Gerätesynchronisation kommt später, als runder Knopf mit Pfeilen oben. Offen: Familienakte-Wege
 jetzt ausblenden oder stehen lassen.
+
+## Punkt 4 – Startseite der Privaten Akte: „Alles Wichtige an einem Ort“
+
+**Klaus (02.12., Bilder Familienakte 2.28.93 neben Private Akte 0.9.23):** Den Kasten „Privater Aktenschrank – Alles Wichtige an einem
+Ort“ der Familienakte als Anregung übernehmen, aber **nur in der Einfachheit der Privaten Akte**, in ihrem Design. Die Familienakte ist
+verwirrend und zu viel – nicht ihre Links und Knöpfe abschreiben, sondern selbst entscheiden, wohin ein Tipp in der Privaten Akte führt.
+
+**Gewollt:**
+- Kasten mit Blickfänger „Privater Aktenschrank“ und „Alles Wichtige an einem Ort“ (Klaus: eines von beiden reicht; Blickfänger ja).
+- Oben im Kasten **kleine Hinweise, keine Knöpfe**: nur Zahlen, die es im Tresor der Privaten Akte gibt („Wo liegt was?“ im Baum):
+  Unterlagen, Eingang, Termine/Fristen/Notizen, Portemonnaie; dazu „zuletzt eingetragen“ und „aktualisiert“.
+- Zeile **„Neues“**: die zuletzt angekommene Unterlage (wie „data_Röntgen_Schulter.pdf … neu“ in der Familienakte), Tipp öffnet sie.
+- Darunter nur zwei schnelle Wege:
+  - **E-Mail schreiben** → öffnet direkt das Schreibfenster von Private Brain (intern im Rahmen), nicht die Postfach-Liste.
+  - **Post ansehen** → der Eingang der Akte (Neues, noch in keiner Akte; inkl. Pro-Tresor-Eingang).
+- **Nicht** übernehmen: „Neue Unterlage“ (steht schon unter Importieren: Datei / Ordner in die Akte legen), „Assistenz“ (✦), „Tagebuch“,
+  „Fristen & Termine“ (Glocke zeigt alles mit Datum; Kalender oben), „Postfach“ als eigener Knopf, Lebensbereich-Reihe (gibt es schon).
+
+**Befund am Rand (Familienakte 2.28.93, Bild 2):** „E-Mail schreiben“ meldet „Das Schreibfenster ließ sich nicht öffnen. Der Entwurf
+steht weiter an der Karte bei Claude.“ – das Postfach geht auf, „Verfassen“ nicht. Ursache noch nicht nachgesehen
+(`public/apps/fa-pbmail-bruecke.js`, Nachricht `fa-pbmail-entwurf`). Der neue Knopf der Privaten Akte braucht denselben Weg
+(`PBLiveMail.entwurf` im Klon) – vor dem Bau beide prüfen.
+
+**Entscheidung:** Richtung von Klaus; Vorschau als HTML zuerst. Offen: siehe Fragen in der Sitzung.
+
+## Punkt 5 – Spracheingabe: „Tagebuch“ öffnet das Tagebuch
+
+**Klaus (Bild 3: Erinnerung-Fenster Private Akte neben Familienakte):** Sagt man im Erinnerungs-/Notizfenster „Tagebuch“, „Eintrag ins
+Tagebuch“, „mach einen Tagebucheintrag“, „was habe ich heute gemacht“ o. Ä., soll das Tagebuch aufgehen statt einer Erinnerung.
+
+**Befund:** In der Familienakte hat das Fenster zwei Reiter (Erinnerung | Tagebuch); in der Privaten Akte (Kalender aus dem Klon) nur
+„Erinnerung“ – ein Tagebuch hat die Private Akte heute nicht (`app.js` kennt es nicht). Erkennung gehört in `erinnerungAusText`
+(`lib/family-memory.ts` der Familienakte), damit beide Apps sie über den Pin bekommen.
+
+**Vorschlag:** Schlagwörter erkennen → Reiter Tagebuch wählen, Text dort einsetzen (Familienakte). Private Akte: erst klären, ob sie ein
+Tagebuch bekommt (Klon „Tagebuch“-Reiter mitnehmen) oder ob dort „Notiz“ reicht.
+
+**Entscheidung:** offen.
