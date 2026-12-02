@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.22', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.23', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -263,7 +263,7 @@ function faelligTeil(){
   return klappTeil('faellig', 'Fällig', t.length ? `${t.length} ${t.length === 1 ? 'Eintrag' : 'Einträge'} im Kalender` : 'nichts offen', t.length ? t.slice(0, 5).map(echtTerminZeile).join('') + (t.length > 5 ? `<button class="zeile" data-a="kalender"><span class="mitte"><strong>Alle im Kalender ansehen</strong></span></button>` : '') : `<p class="leer">Nichts offen. <button class="knopf hell klein" data-a="kalender">Kalender öffnen</button></p>`, 'id="faellig"');
 }
 function vStart(){
-  return `<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
+  return `${s.frage ? '' : einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
   ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `
   ${echtAbschnitt()}
   ${faelligTeil()}
@@ -685,7 +685,7 @@ function post(){
 /* ---------- Menüs: Mehr, Farbpalette, Drucken ---------- */
 function menue(html, klasse=''){ $('menueort').innerHTML = `<div class="menue ${klasse}" data-a="menue-aussen"><div role="menu">${html}</div></div>`; }
 function fMehr(){
-  menue(MEHR.map(([a,i,t]) => `<button role="menuitem" data-a="${a}" data-ort="akte">${a==='farbe'?'<span class="fleck farbknopf" style="display:grid;place-items:center"></span>':`<span class="tupfer" style="--a:#1aa59d;--b:#0b5a66">${i?ic(i):'?'}</span>`}${t}</button>`).join('')
+  menue([...MEHR, ['einrichten','haken','Einrichten']].map(([a,i,t]) => `<button role="menuitem" data-a="${a}" data-ort="akte">${a==='farbe'?'<span class="fleck farbknopf" style="display:grid;place-items:center"></span>':`<span class="tupfer" style="--a:#1aa59d;--b:#0b5a66">${i?ic(i):'?'}</span>`}${t}</button>`).join('')
 );
 }
 function fFarbe(wo){
@@ -1443,6 +1443,57 @@ function fImport(){
    </form>
    <p class="hinweis">Erst wird jede Datei geprüft, dann hereingeholt. Was schon in der Akte liegt, wird nicht überschrieben.</p>`);
 }
+/* ---------- Einrichten (Klaus 02.12.2026) ----------
+   Eine Leiste über dem Suchfeld: rot = noch nicht eingerichtet, grün = läuft, grau = nicht nötig (lange drücken) oder geht hier nicht.
+   Was schon eingerichtet ist, steht gleich grün da. Sind alle grün oder grau, kommt kurz „✓ Alles bereit“, dann ist die Leiste weg;
+   ⋯ › Einrichten holt sie zurück. Später kommt nur zurück, was wieder fehlt: Tresor gesperrt oder Backup älter als 30 Tage. Keine Erklärtexte. */
+const EINR = 'pa_einrichten_v1', BACKUP_TAGE = 30;
+const einrLesen = () => { try { return JSON.parse(localStorage.getItem(EINR) || '{}') || {}; } catch { return {}; } };
+const einrSchreiben = (m) => { try { localStorage.setItem(EINR, JSON.stringify(m)); } catch { /* gilt bis zum Neuladen */ } };
+const einr = { bereitBis:0, zeit:null };
+function kiSchluesselDa(){ try { const o = JSON.parse(localStorage.getItem('pa_ki_schluessel_v1') || '{}'); return !!o && Object.keys(o).length > 0; } catch { return false; } }
+function spracheDa(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition) || !!(window.PASprache && window.PASprache.geraet && window.PASprache.geraet()); }
+/* Die Schritte mit ihrem Stand: 'gruen' | 'rot' | 'grau'. pflicht = lässt sich nicht grau schalten und kommt zurück, wenn es fehlt. */
+function einrSchritte(){
+  const m = einrLesen(), weg = m.weg || {}, kann = !!(T() && T().sicherung && T().sicherung.ordnerWaehlbar()), l = letzterExport();
+  const liste = [];
+  if (paTresor()) { const z = (tz.zustand || {}).status; liste.push({id:'tresor', t: z === 'gesperrt' ? 'Tresor entsperren' : 'Tresor', a:'export', pflicht:true, st: z === 'offen' ? 'gruen' : 'rot'}); }
+  const frisch = l && (Date.now() - new Date(l.erstellt).getTime()) < BACKUP_TAGE * 864e5;
+  liste.push({id:'backup', t:'Backup', a:'export', pflicht:true, st: !kann ? 'grau' : frisch ? 'gruen' : 'rot'});
+  liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
+  liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
+  liste.push({id:'kopie', t:'Kopie', a:'export', st: !kann ? 'grau' : sich.kopie ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
+  return liste;
+}
+function einrichtenLeiste(){
+  if (echt.liste === null || echt.fehler) return '<div id="einrichten"></div>';
+  const m = einrLesen(), sch = einrSchritte(), alleOk = sch.every(x => x.st !== 'rot');
+  let zeig = sch;
+  if (Date.now() < einr.bereitBis) return `<div id="einrichten"><div class="einr-bereit">✓ Alles bereit</div></div>`; // nicht gleich wieder überschreiben
+  if (m.fertig) zeig = sch.filter(x => x.pflicht && x.st === 'rot'); // erledigt: nur noch, was wieder fehlt
+  else if (alleOk) { m.fertig = true; einrSchreiben(m); einr.bereitBis = Date.now() + 1800;
+    clearTimeout(einr.zeit); einr.zeit = setTimeout(() => { const e = $('einrichten'); if (e) e.innerHTML = ''; }, 1850);
+    return `<div id="einrichten"><div class="einr-bereit">✓ Alles bereit</div></div>`; }
+  if (!zeig.length) return '<div id="einrichten"></div>';
+  return `<div id="einrichten"><div class="einr" role="group" aria-label="Einrichten">${zeig.map(x => `<button class="einr-k" data-a="einr-tipp" data-id="${x.id}" data-ziel="${x.a}" data-stand="${x.st}" ${x.st === 'grau' && !(m.weg || {})[x.id] ? 'disabled' : ''}>${x.st === 'gruen' ? '✓ ' : ''}${x.t}</button>`).join('')}</div></div>`;
+}
+function einrNeu(){ const e = $('einrichten'); if (!e || s.ansicht !== 'start' || s.frage) return; const h = einrichtenLeiste(); if (h !== e.outerHTML) e.outerHTML = h; }
+/* Der Co-Pilot ist kein Fenster: ob ein Schlüssel dazugekommen ist, sieht die Leiste alle paar Sekunden nach (nur solange sie rote Knöpfe trägt). */
+setInterval(() => { if (document.querySelector('#einrichten .einr-k[data-stand=rot]')) einrNeu(); }, 3000);
+let einrDruck = null, einrLang = false;
+document.addEventListener('pointerdown', ev => { const b = ev.target.closest('.einr-k'); if (!b) return; einrLang = false; clearTimeout(einrDruck);
+  einrDruck = setTimeout(() => { einrLang = true; const x = einrSchritte().find(y => y.id === b.dataset.id); if (!x || x.pflicht || x.st === 'gruen') return;
+    const m = einrLesen(); m.weg = m.weg || {}; if (m.weg[x.id]) delete m.weg[x.id]; else m.weg[x.id] = true; einrSchreiben(m); einrNeu(); }, 550); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(n => document.addEventListener(n, () => clearTimeout(einrDruck), true));
+document.addEventListener('contextmenu', ev => { if (ev.target.closest('.einr-k')) ev.preventDefault(); });
+Object.assign(A, {
+ 'einr-tipp': (e) => { if (einrLang) { einrLang = false; return; } const z = e.dataset.ziel; if (A[z]) A[z](e); },
+ /* Jeder Knopf führt zu seinen Einstellungen (Klaus 02.12.): Tresor, Backup, Kopie → Tresor & Sicherung; KI → Einstellungen des Co-Piloten. */
+ 'einr-ki': () => { A.ki(); let n = 0; const t = setInterval(() => { const b = document.querySelector('#cp [data-c=t-einst]'); if (b || ++n > 20) { clearInterval(t); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); } }, 100); },
+ einrichten: () => { menueZu(); const m = einrLesen(); delete m.fertig; einrSchreiben(m); if (s.ansicht !== 'start' || s.frage) { s.ansicht = 'start'; s.frage = ''; } mainZeigen(); scrollTo({top:0}); },
+});
+/* Nach jedem geschlossenen Fenster und Menü steht die Leiste wieder auf dem neuesten Stand. */
+new MutationObserver(() => { if (!$('fensterort').innerHTML) einrNeu(); }).observe(document.getElementById('fensterort'), {childList:true});
 Object.assign(A, {
  'sich-export': fExport,
  'backup-ziel': async () => { try { const n = await T().sicherung.backupZielWechseln(); toast(`Backups gehen ab jetzt nach „${n}“.`); fSicherung(); } catch (err) { const m = zugangFehler(err); if (m) toast(m); } }, import: () => { menueZu(); fImportWahl(); }, export: async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(); },
@@ -1547,7 +1598,7 @@ addEventListener('resize', () => kartenHoehe());
 function kachelRaster(){ const o = document.querySelector('.bereichsraster'); if (!o) return; o.classList.remove('viele'); if (matchMedia('(max-width:699px)').matches) return; const reihen = new Set([...o.children].map(k => k.offsetTop)).size; o.classList.toggle('viele', reihen > 3); }
 addEventListener('resize', () => kachelRaster());
 function zeigen(){ navZeigen(); mainZeigen(); }
-farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
+farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); Promise.all([kopieLaden(), tresorZustand()]).finally(einrNeu); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
 let swReg = null;
