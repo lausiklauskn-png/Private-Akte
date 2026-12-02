@@ -239,7 +239,14 @@ auf der Seite: Kalender · Notizen · Tagebuch · Kalender verbinden.
 Mikrofonwahl erweitern (dieselbe Wahl wie in der Familienakte). Einstellung an **einer** Stelle: Einrichten-Leiste › Spracherkennung;
 der Co-Pilot verweist dorthin (kein zweiter Schalter).
 
-**Entscheidung:** offen (Klaus nannte beide Orte; Vorschlag: ein Ort).
+**Klaus 02.12.:** an **zwei Stellen** einstellbar – ⋯ › „Spracherkennung“ und im Co-Piloten –, beide **synchron** (eine Wahl, egal wo
+gestellt). In der Karte „Spracherkennung“ fehlt etwas: die neuen Wege von heute (siehe oben).
+**Befund:** Der Co-Pilot hat in seinen Einstellungen schon „Spracherkennung – Google oder auf dem Gerät · Wählen“ (`copilot.js` Z. 112), das
+öffnet dieselbe Karte aus `sprache.js`; gespeichert unter `pb_sprache_v1` (= auch Private Brain). Synchron ist es damit schon. Es fehlen
+in der Karte: Weg „Android“ (ohne Sprachfenster, Pausen erlaubt), Weg „Windows“, **Mikrofon wählen (USB, Bluetooth, Headset)**, und im
+Co-Piloten die Unterzeile, die den gewählten Weg und das Mikrofon nennt statt „Google oder auf dem Gerät“.
+
+**Entscheidung:** zwei Stellen, eine Wahl (Klaus 02.12.). Bauen mit dem Nachziehen aus der Familienakte 2.28.93.
 
 ## Punkt 9 – Gleichlauf mit der Familienakte
 
