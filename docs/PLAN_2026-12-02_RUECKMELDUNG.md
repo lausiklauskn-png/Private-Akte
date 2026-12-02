@@ -326,3 +326,12 @@ wieder rot. Ist beim Öffnen schon ein Backup da, ist alles gut; sonst lässt si
 - Fortschritt, Ordnervorschlag „Backups“, Warnung im Tresor-Ordner, abgebrochenes Backup melden: wie Punkt 1.
 
 **Entscheidung:** Klaus 02.12.: so. Ersetzt in Punkt 1 die Pillen-Regel „Backup älter als 30 Tage = rot“.
+
+## Punkt 12 – Gesundheit nicht extra schützen (beide Apps)
+
+**Klaus (02.12.):** „Achte darauf, dass Gesundheit [nicht] besonders geschützt [ist]. Das sind meine persönlichen Daten, ich kann damit
+arbeiten, wie ich will. Ich muss nichts verbergen, auch nicht vor Blicken hinter meinem Rücken, in der Familie auch nicht. Es sei denn,
+ich mache die Maske drüber, weil ich mit KI arbeite.“
+**Befund:** Private Akte zeigt Gesundheit schon offen (seit 0.9.18 keine Abdeckung). Familienakte hat noch Reste (Liste in
+Meine-Familienakte `docs/PLAN_2026-12-02_VEREINFACHEN.md`). Beide KI-Wege sperren Gesundheit je Auftrag bis zu einem Ja.
+**Vorschlag:** in den Apps alles offen; zur KI nur die Maske. Offen bei Klaus: KI-Sperre für Gesundheit fallen lassen oder behalten.
