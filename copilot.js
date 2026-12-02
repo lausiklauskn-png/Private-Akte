@@ -196,7 +196,9 @@
     o.style.width = breit && Z.w ? Z.w + 'px' : ''; o.style.height = breit && Z.h && Z.groesse === 'normal' ? Z.h + 'px' : '';
     o.style.transform = 'translate(0,0)';
     const r = o.getBoundingClientRect();
-    const x = Math.min(Math.max(Z.x, 72 - r.right), innerWidth - 72 - r.left), y = Math.min(Math.max(Z.y, -r.top), innerHeight - 56 - r.top);
+    // Klaus 02.12.2026 (Bild am geteilten Bildschirm: Eingabe mit Mikrofon unten abgeschnitten): seitlich darf es beiseitegeschoben werden,
+    // nach unten nicht – die Eingabezeile bleibt immer ganz im Bild (oben ebenso der Kopf zum Greifen).
+    const x = Math.min(Math.max(Z.x, 72 - r.right), innerWidth - 72 - r.left), y = Math.min(Math.max(Z.y, 4 - r.top), innerHeight - 4 - r.bottom);
     o.style.transform = `translate(${x}px,${y}px)`;
   }
   function bauen(){
@@ -223,7 +225,7 @@
     kopf.addEventListener('pointerup', los); kopf.addEventListener('pointercancel', los);
     // Gezogenes Maß (breite Fenster): gemerkt; kleiner als 230 px hoch = „klein“.
     if (window.ResizeObserver) new ResizeObserver(() => { if (!Z.auf || Z.groesse !== 'normal' || !matchMedia('(min-width:900px)').matches || !o.style.cssText.includes('height') && !o.style.width) { /* nichts gezogen */ }
-      const r = o.getBoundingClientRect(); if (Z.groesse === 'normal' && matchMedia('(min-width:900px)').matches && r.height > 0) { if (r.height < 230) { Z.h = 0; groesse('klein'); return; } if (Math.abs(r.width - (Z.w || 440)) > 2 || Math.abs(r.height - (Z.h || 610)) > 2) { Z.w = Math.round(r.width); Z.h = Math.round(r.height); merken(); } } }).observe(o);
+      const r = o.getBoundingClientRect(); if (Z.auf && Z.groesse !== 'voll' && (r.bottom > innerHeight - 3 || r.top < 3)) requestAnimationFrame(lage); if (Z.groesse === 'normal' && matchMedia('(min-width:900px)').matches && r.height > 0) { if (r.height < 230) { Z.h = 0; groesse('klein'); return; } if (Math.abs(r.width - (Z.w || 440)) > 2 || Math.abs(r.height - (Z.h || 610)) > 2) { Z.w = Math.round(r.width); Z.h = Math.round(r.height); merken(); } } }).observe(o);
     addEventListener('resize', lage);
   }
   function groesse(g){ Z.groesse = g; merken(); zeichnen(); }

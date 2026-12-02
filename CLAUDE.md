@@ -66,6 +66,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Mikrofon im Co-Piloten (Klaus 02.12.: „das Problem war die Spracheingabe in der KI-Bubble“; nicht ausgegeben, #147):** `copilot.js` rief `sitzung.start()` ohne Text auf, das Diktat der Familienakte macht daraus `value.trim()` → Fehler, der Knopf leuchtete kurz, zugehört wurde nie. Jetzt `start('', false)`, bei Fehler Meldung. Probe `tests/copilot-mikro.cjs` 8 (Gegenprobe `GEGEN=1`: 6 ROT, „reading 'trim'“). Familienakte übergibt den Text richtig (nicht betroffen). **Private Brain Pro und Klon hier:** keine Zeitgrenze beim Whisper-Erkennen (wie 0.9.22 in der Akte) – behoben in PBP #186; der Klon wird nachgezogen, wenn #186 auf `main` ist.
 
+- **Eingabe des Co-Piloten nicht abgeschnitten (Klaus 02.12., Bild am geteilten Bildschirm; #147, nicht ausgegeben):** `lage()` in `copilot.js` hält das Fenster unten ganz im Bild (vorher durfte es bis auf 56 px nach unten wandern, ein gemerkter Platz schob die Eingabe aus dem Bild); seitlich beiseiteschieben geht weiter. Wird das Fenster niedriger, rückt es nach. Probe `tests/copilot-lage.cjs` 20 (geteilt, Handy, PC, klein; Gegenprobe `GEGEN=1`: 12 ROT).
+
 **Nächste Sitzung:** Co-Pilot am Gerät prüfen (Prüfliste; 0.9.21 ist ohne Gerätetest ausgegeben), Befunde als 0.9.22 – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
