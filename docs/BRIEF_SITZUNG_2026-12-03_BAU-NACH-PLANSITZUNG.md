@@ -41,8 +41,9 @@ schon einen PR einer anderen Sitzung, **darauf aufbauen** (prüfen, fertig mache
 - **Familienakte PR #284 „Plan: Fehlerliste Gerätetest 02.12.“** (Zweig `ccr-e4fe5f6b-8jk5l1`, nicht auf `main`): lesen, Punkte daraus mit Liste 10
   abgleichen; was noch offen und sinnvoll ist, mit bauen.
 - **Familienakte PR #286 „Entwurf (geparkt): Kalender-Ansichten“**: gehört zur Kalender-Planung (#152) – nicht anfassen.
-- **Private Brain Pro** (Repo `privat-brain-pro`, in die Sitzung holen): nachsehen, ob dort Fertiges auf Zusammenführen/Ausgabe wartet
-  (Klaus 02.12.: „in einer anderen Sitzung schon gemacht, nur noch nicht freigegeben“). Fertiges zusammenführen; Ausgabe nur auf Klaus' Wort.
+- **Private Brain Pro** (am 02.12. abends nachgesehen): **nichts offen** – 1.0.66 mit der Spracheingabe „Android“ ohne Fenster (#186) ist am 02.12.
+  veröffentlicht (Android, Windows, Marktplatz). Offene PRs dort sind alt (Oktober/November) und gehören nicht zu diesem Auftrag. Der Klon in der
+  Privaten Akte steht über #149 auf `94096d7` (Inhalt wie 1.0.66).
 - Läuft eine andere Sitzung noch auf einem Zweig (neue Commits), deren Dateien nicht gleichzeitig ändern – dann einen anderen Punkt vorziehen.
 
 ## Zuerst lesen
