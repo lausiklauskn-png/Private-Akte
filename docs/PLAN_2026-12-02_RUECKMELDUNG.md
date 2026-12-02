@@ -426,3 +426,22 @@ eigene Farbe**: Farbwahl im Termin mit **20 Farben** als kleine runde Punkte (18
 Das Wochenraster passt am Handy jetzt ohne seitliches Rollen in die Breite.
 
 **Klaus 02.12. abends zur Vorschau Fassung 5 (Bild vom Tablet): „So ist okay.“** – Kalender 15b–15e so bauen (in der Familienakte, dann Klon nachziehen).
+
+## Punkt 17 – Akten: „Zuordnung“ nach oben, Rechtsklick, flachere Knöpfe (Klaus 02.12. abends, Bild vom Tablet)
+
+**Befund:** Unter „Akten“ stehen zwei Stifte untereinander: einer im Pfad rechts neben der Zahl („Alle Personen › Klaus … 14 ✎“,
+`fAkteStift` – Name, Rolle, Zusammenlegen, Entfernen, „Wem gehört sie?“) und einer im Steckbrief. Klaus: das verwechselt man; das Ändern
+von Person und Akte gehört **oben zu „+ Person“ und „+ Neue Akte“**.
+
+- **17a · Knopf „Zuordnung“ oben** neben „+ Person“ und „+ Neue Akte“ (`ekopf akopf` in `app.js`, Zeile ~336). Er wirkt auf das, was im
+  Baum gewählt ist (Person oder Akte) und öffnet das bisherige Fenster `fAkteStift`; ist nichts gewählt, grau. Dort auch Unterlagen
+  der gewählten Person/Akte zuordnen (heute „Unterlagen hineinlegen“). Der Stift im Pfad entfällt; der Stift im Steckbrief bleibt
+  (der ändert nur Kontakt, Ausweise, Einträge).
+- **17b · Rechtsklick / langer Druck** auf eine Person oder Akte im Baum öffnet ein kleines Menü: „+ Person“, „+ Neue Akte hier“,
+  „Zuordnung ändern …“ (dazu Umbenennen, Entfernen). Langer Druck am Tablet = Rechtsklick; Ziehen zum Hineinlegen (0,45 s) bleibt –
+  das Menü kommt nur, wenn der Finger still liegt (nicht bewegt).
+- **17c · Knöpfe flacher und schmaler:** „+“ und Wort in einer Zeile auf gleicher Höhe, Knopf ~28 px hoch, enger Innenabstand
+  (wie die Chips im Kalender). Spart eine halbe Zeile.
+
+Ort: Hülle (`app.js`, `app.css`), kein Klon. Proben: `tests/probe.cjs` (Knopf „Zuordnung“ öffnet das Fenster der gewählten Person,
+ohne Wahl gesperrt; Rechtsklick-Menü; kein Stift mehr im Pfad; Knopfhöhe ≤ 30 px).
