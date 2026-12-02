@@ -156,6 +156,11 @@ reicht). „Neues“ gibt es schon. Tresor & Sicherung auch auf der ersten Seite
 **Platz (Klaus 02.12.):** auf der Startseite **unter dem Suchfeld**, wie in der Familienakte. Der Baum bleibt unverändert, wie er ist
 („Baum“ führt weiter dorthin). Der Kasten ist der Vordereingang, der Baum der Hintereingang.
 
+**Klaus 02.12. (Nachtrag):** Der Kasten nimmt die bisherigen Abschnitte **„Deine Unterlagen“** und **„Fällig“** der Startseite in
+sich auf – kein eigenes Feld mehr dafür. Vorschlag: Zeile „Unterlagen 13“ klappt darunter die heutige Ansicht (Baum links, Liste rechts)
+auf; Zeile „Termine, Fristen und Notizen 17“ zeigt rot die fälligen (heute/überfällig) und klappt die Liste „Fällig“ auf. Immer nur eine
+Zeile offen, ab Werk alles zu (gemerkt). Die Startseite ist dann: Einrichten-Leiste · Suchfeld · Kasten · Bereiche.
+
 **Entscheidung:** Klaus 02.12.: so bauen; Vorschau als HTML zuerst.
 
 ## Punkt 5 – Spracheingabe: „Tagebuch“ öffnet das Tagebuch
