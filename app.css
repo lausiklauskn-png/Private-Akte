@@ -299,6 +299,7 @@ details.klapp[open]>summary{margin-bottom:8px}
 .geist{width:38px;height:38px;border-radius:50%;border:1px solid transparent;background:transparent;display:grid;place-items:center;flex:none;color:var(--navy);transition:background-color .15s,box-shadow .15s,border-color .15s}
 .geist:hover,.geist:focus-visible,.geist:active{background:var(--glas);border-color:rgba(255,255,255,.9);box-shadow:var(--schatten)}
 .glockenknopf[data-stand=rot]{color:#c62828}.glockenknopf[data-stand=gruen]{color:#107c41}.glockenknopf[data-stand=grau]{color:#9aa5b1}
+.kalkasten.an{background:var(--glas);border-color:rgba(124,58,237,.45);color:#6d28d9}
 .glockenknopf.laeutet .icon{animation:glockewackeln 1.2s ease-in-out 3}
 @keyframes glockewackeln{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
 @media (prefers-reduced-motion:reduce){.glockenknopf.laeutet .icon{animation:none}}
@@ -675,3 +676,11 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 @media (prefers-reduced-motion:reduce){.drei-punkte i{animation:none}}
 .frage-box{margin-top:12px;padding:12px;border-radius:12px;border:1.5px solid var(--amber);background:var(--ambersoft)}
 .frage-box p{margin:0 0 8px}
+.blink{animation:blink 1.6s ease-out 1}@keyframes blink{0%{box-shadow:0 0 0 3px rgba(16,124,65,.55)}100%{box-shadow:0 0 0 3px rgba(16,124,65,0)}}
+/* P10: herausgezogene Knöpfe in der Leiste – eigene Farbe (in jeder Farbpalette gleich: weißes Zeichen auf kräftigem Verlauf) */
+.werk-mehr .lfrage{font-weight:800;font-size:18px;color:#fff}
+.werk.werk-farbe{background:conic-gradient(#e2596b,#f0b93a,#2bb673,#2b8fe0,#9a7bd6,#e2596b)}
+.werk[hidden]{display:none}
+#kopfknoepfe .nurschmal.hat-ueber{position:relative}
+#kopfknoepfe .nurschmal.hat-ueber::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#2bb673;border:1px solid #fff}
+.werkleiste .werk.gezogen-ord{opacity:.55;transform:scale(1.08)}

@@ -2,7 +2,7 @@
 // der Notiz-Knopf mit seinem Fenster, „Notiz bearbeiten“, Löschen, die App-Glocke. Hier steht nur das Gestell: Tresor öffnen,
 // Register lesen, die Ansichten hinstellen. Die Seite läuft im Rahmen der Akte (rahmen/kalender/index.html), damit die Stile der
 // Familienakte gelten, ohne die der Hülle zu berühren. Gespeichert wird im selben Tresor wie die Unterlagen.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserVault, readLocalVaultData, updateLocalScheduleStatus } from "../klone/familienakte/app/local-vault.ts";
 import { MeinKalender, AppGlocke, meinKalenderOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
@@ -15,7 +15,7 @@ import { NotizLoeschen } from "../klone/familienakte/app/loesch-knopf.tsx";
 import { AugeKnopf, FlachText, KnopfLeiste, StiftKnopf } from "../klone/familienakte/app/flach-zeile.tsx";
 import { Seitenleiste } from "../klone/familienakte/app/seitenleiste.tsx";
 import { PageDialogHost } from "../klone/familienakte/app/page-dialogs.tsx";
-import { memoryData } from "../klone/familienakte/lib/family-memory.ts";
+import { memoryData, STIMMUNGEN } from "../klone/familienakte/lib/family-memory.ts";
 import type { FamilyRecordUnion, FamilyRelation } from "../klone/familienakte/lib/family-data-model.ts";
 
 type Stand = { handle: FileSystemDirectoryHandle | null; records: FamilyRecordUnion[]; relations: FamilyRelation[] };
@@ -25,12 +25,32 @@ const NUR_GLOCKE = frage.get("nur") === "glocke";
 const anAkte = (m: Record<string, unknown>) => { try { if (parent !== window) parent.postMessage(m, location.origin); } catch { /* ohne Hülle geöffnet */ } };
 const aufgabenZu = (s: Stand, id: string) => s.records.filter((r) => (r.recordType === "task" || r.recordType === "deadline") && r.status !== "erledigt" && s.relations.some((rel) => rel.fromId === r.id && rel.toId === id));
 
+/* Kästen der Kalender-Seite (Plan 02.12.2026 P7, Vorschau docs/vorschau/kalender-kaesten-2026-12-02.html): Notizen, Tagebuch und
+   „Kalender verbinden“ klappen auf und zu, ab Werk zu, je Gerät gemerkt. Der Kalender selbst bleibt immer offen (Ansicht des Klons, darf
+   nicht umgestaltet werden – Claude entschieden, Freibrief 02.12.). Oben in der Leiste der Akte stehen Notizen und Tagebuch als Knöpfe:
+   ein Tipp öffnet den Kasten und springt hin, noch einer klappt ihn zu (Nachricht „pa-kasten“). */
+type Kasten = "notizen" | "tagebuch" | "verbinden";
+const KAESTEN = "pa_kal_kaesten_v1";
+const kaestenLesen = (): Record<Kasten, boolean> => { try { return { notizen: false, tagebuch: false, verbinden: false, ...JSON.parse(localStorage.getItem(KAESTEN) || "{}") }; } catch { return { notizen: false, tagebuch: false, verbinden: false }; } };
+/** „heute“, „gestern“ oder das Datum – für „letzter Eintrag: …“. */
+const wannKurz = (iso: string) => { const t = new Date(iso), h = new Date(); h.setHours(0, 0, 0, 0); const tag = new Date(t); tag.setHours(0, 0, 0, 0);
+  const d = Math.round((h.getTime() - tag.getTime()) / 864e5); return d === 0 ? "heute" : d === 1 ? "gestern" : t.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }); };
+
 function Seite() {
   const [stand, setStand] = useState<Stand>({ handle: null, records: [], relations: [] });
   const [fehler, setFehler] = useState("");
   const [meldung, setMeldung] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [auf, setAuf] = useState<string | null>(null);
   const [aendern, setAendern] = useState<string | null>(null);
+  const [kaesten, setKaesten] = useState(kaestenLesen);
+  const kastenSetzen = useCallback((k: Kasten, an: boolean, springen = an) => {
+    setKaesten((v) => { const n = { ...v, [k]: an }; try { localStorage.setItem(KAESTEN, JSON.stringify(n)); } catch { /* gilt bis zum Neuladen */ } return n; });
+    if (springen) setTimeout(() => document.querySelector(`[data-pa-kasten="${k}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+  }, []);
+  useEffect(() => { anAkte({ typ: "pa-kaesten", offen: kaesten }); }, [kaesten]);
+  useEffect(() => { const an = (ev: MessageEvent) => { if (ev.origin !== location.origin || ev.source !== parent) return; const d = ev.data || {};
+      if (d.typ === "pa-kasten" && ["notizen", "tagebuch", "verbinden"].includes(d.k)) kastenSetzen(d.k, !kaestenLesen()[d.k as Kasten]); };
+    window.addEventListener("message", an); return () => window.removeEventListener("message", an); }, [kastenSetzen]);
   const laden = useCallback(async () => {
     try { const handle = await browserVault(), d = await readLocalVaultData(handle); setStand({ handle, records: d.records, relations: d.relations }); setFehler(""); anAkte({ typ: "pa-kalender-geaendert" }); }
     catch (g) { setFehler(g instanceof Error ? g.message : String(g)); }
@@ -38,7 +58,7 @@ function Seite() {
   useEffect(() => { void laden(); }, [laden]);
   // Verbundener Kalender (Google, Microsoft, Gerätekalender, Datei): Abgleich und Anmeldung der Familienakte, unverändert.
   useKalenderAutoAbgleich(NUR_GLOCKE ? null : stand.handle, stand.records, stand.relations, laden, setMeldung);
-  useEffect(() => { const hin = () => document.querySelector("[data-pa-verbinden]")?.scrollIntoView({ behavior: "smooth", block: "start" }); window.addEventListener(KALENDER_OEFFNEN, hin); return () => window.removeEventListener(KALENDER_OEFFNEN, hin); }, []);
+  useEffect(() => { const hin = () => kastenSetzen("verbinden", true); window.addEventListener(KALENDER_OEFFNEN, hin); return () => window.removeEventListener(KALENDER_OEFFNEN, hin); }, [kastenSetzen]);
   useEffect(() => { if (!meldung) return; anAkte({ typ: "pa-kalender-meldung", gut: meldung.kind === "success", text: meldung.text }); const t = window.setTimeout(() => setMeldung(null), 8000); return () => window.clearTimeout(t); }, [meldung]);
   // Einstieg aus der Hülle: ?tag=JJJJ-MM-TT&id=… zeigt den Tag (und den Eintrag), ?notiz=1 öffnet gleich das Notiz-Fenster.
   useEffect(() => {
@@ -48,7 +68,13 @@ function Seite() {
     if (frage.get("notiz")) document.querySelector<HTMLButtonElement>("[data-notiz-knopf]")?.click();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stand.handle]);
-  const notizen = useMemo(() => stand.records.filter((r) => memoryData(r) && r.status !== "archiviert").sort((a, b) => memoryData(b)!.eventAt.localeCompare(memoryData(a)!.eventAt)), [stand.records]);
+  const alle = useMemo(() => stand.records.filter((r) => memoryData(r) && r.status !== "archiviert").sort((a, b) => memoryData(b)!.eventAt.localeCompare(memoryData(a)!.eventAt)), [stand.records]);
+  /* Notizen = mit Erinnerung (Aufgabe oder Frist hängt daran), Tagebuch = ohne. In der Familienakte zählt jeder dieser Einträge zum Tagebuch;
+     „Tagebucheintrag …“ gesprochen speichert ohne Erinnerung (Claude entschieden, Freibrief 02.12.). */
+  const mitErinnerung = useMemo(() => { const ids = new Set(stand.records.filter((r) => r.recordType === "task" || r.recordType === "deadline").map((r) => r.id));
+    return new Set(stand.relations.filter((rel) => ids.has(rel.fromId)).map((rel) => rel.toId)); }, [stand.records, stand.relations]);
+  const notizen = useMemo(() => alle.filter((r) => mitErinnerung.has(r.id)), [alle, mitErinnerung]);
+  const tagebuch = useMemo(() => alle.filter((r) => !mitErinnerung.has(r.id)), [alle, mitErinnerung]);
   const glocke = <AppGlocke records={stand.records} relations={stand.relations}
     onOeffnen={(z) => { const tag = new Date(z.beginn).toLocaleDateString("sv-SE"); if (NUR_GLOCKE) anAkte({ typ: "pa-kalender-oeffnen", tag, id: z.recordId }); else meinKalenderOeffnen(tag, z.recordId); }}
     onErledigt={async (z) => { if (stand.handle) { await updateLocalScheduleStatus(stand.handle, z.recordId, "erledigt"); await laden(); } }}/>;
@@ -59,26 +85,31 @@ function Seite() {
   // Kein eigener Kopf: der Erinnerungs-Knopf des Klons sitzt im Kopf der Karte „Notizen“ (Klaus 18.11.: oben keine ganze Reihe
   // verschenken, am Handy zählt die Höhe). Die Seitenleiste ist die der Familienakte (Griff am rechten Rand).
   const notizKnopf = <NotizKnopf vaultHandle={stand.handle} records={stand.records} relations={stand.relations}
-      onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text }); }} onFehler={(text) => setMeldung({ kind: "error", text })} onKalender={(tag) => meinKalenderOeffnen(tag)}/>;
+      onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text }); }} onFehler={(text) => setMeldung({ kind: "error", text })} onKalender={(tag) => meinKalenderOeffnen(tag)} onTagebuch={() => kastenSetzen("tagebuch", true)}/>;
+  const zeile = (r: FamilyRecordUnion, tb: boolean) => { const d = memoryData(r)!, offen = auf === r.id, st = tb && d.stimmung ? STIMMUNGEN.find((x) => x.wert === d.stimmung) : undefined;
+    return <li key={r.id} data-pa-notiz={r.id} className={offen ? "offen" : undefined}><div className="fz-kopf fz-voll">
+      <span className="mk-zeit">{st ? <span aria-label={`Stimmung: ${st.wort}`}>{st.zeichen} </span> : null}{new Date(d.eventAt).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}</span>
+      <span className="mk-text"><strong><FlachText text={d.title} ganz={offen}/></strong>{offen && d.originalText && d.originalText !== d.title && <small>{d.originalText}</small>}</span>
+      <KnopfLeiste titel={d.title}>
+        {stand.handle && <StiftKnopf titel={d.title} onClick={() => setAendern(r.id)} data-pa-notiz-stift/>}
+        {stand.handle && <NotizLoeschen id={r.id} titel={d.title} vaultHandle={stand.handle} onGeloescht={async (text) => { await laden(); setMeldung({ kind: "success", text }); }}/>}
+        <AugeKnopf offen={offen} titel={d.title} onClick={() => setAuf(offen ? null : r.id)}/>
+      </KnopfLeiste></div></li>; };
+  const kasten = (k: Kasten, titel: string, info: string, kind: ReactNode, extra?: ReactNode) =>
+    <section className={`card pa-kasten${kaesten[k] ? " auf" : ""}`} data-pa-kasten={k} {...(k === "notizen" ? { "data-pa-notizen": "" } : {})}>
+      <div className="card-heading pa-kasten-kopf"><button type="button" className="pa-kasten-knopf" aria-expanded={kaesten[k]} onClick={() => kastenSetzen(k, !kaesten[k], false)} data-pa-kasten-knopf={k}>
+        <h2>{titel}</h2>{info && <small>{info}</small>}<span className="pa-pf" aria-hidden="true">›</span></button>{extra}</div>
+      {kaesten[k] && <div className="pa-kasten-innen">{kind}</div>}</section>;
   return <div className="app-shell pa-kalender">
     <main className="site-main">
     {fehler && <p className="form-error" role="alert">{fehler}</p>}
     <KalenderAnmeldeHinweis vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>
     {meldung && <p className={meldung.kind === "success" ? "erledigt-meldung" : "form-error"} role="status" data-pa-meldung>{meldung.text}</p>}
     <MeinKalender vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>
-    <section className="card" data-pa-notizen>
-      <div className="card-heading"><div><h2>Notizen</h2></div>{notizKnopf}</div>
-      {notizen.length ? <ul className="mk-liste">{notizen.map((r) => { const d = memoryData(r)!, offen = auf === r.id;
-        return <li key={r.id} data-pa-notiz={r.id} className={offen ? "offen" : undefined}><div className="fz-kopf fz-voll">
-          <span className="mk-zeit">{new Date(d.eventAt).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}</span>
-          <span className="mk-text"><strong><FlachText text={d.title} ganz={offen}/></strong>{offen && d.originalText && d.originalText !== d.title && <small>{d.originalText}</small>}</span>
-          <KnopfLeiste titel={d.title}>
-            {stand.handle && <StiftKnopf titel={d.title} onClick={() => setAendern(r.id)} data-pa-notiz-stift/>}
-            {stand.handle && <NotizLoeschen id={r.id} titel={d.title} vaultHandle={stand.handle} onGeloescht={async (text) => { await laden(); setMeldung({ kind: "success", text }); }}/>}
-            <AugeKnopf offen={offen} titel={d.title} onClick={() => setAuf(offen ? null : r.id)}/>
-          </KnopfLeiste></div></li>; })}</ul> : <p className="muted">Noch keine Notiz.</p>}
-    </section>
-    <div data-pa-verbinden><KalenderVerbinden vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/></div>
+    {kasten("notizen", "Notizen", String(notizen.length), notizen.length ? <ul className="mk-liste">{notizen.map((r) => zeile(r, false))}</ul> : <p className="muted">Noch keine Notiz.</p>, notizKnopf)}
+    {kasten("tagebuch", "Tagebuch", tagebuch.length ? `letzter Eintrag: ${wannKurz(memoryData(tagebuch[0])!.eventAt)}` : "",
+      tagebuch.length ? <ul className="mk-liste" data-pa-tagebuch>{tagebuch.map((r) => zeile(r, true))}</ul> : <p className="muted">Noch kein Eintrag. Im Fenster „Erinnerung“ mit „Tagebucheintrag …“ beginnen.</p>)}
+    <div data-pa-verbinden>{kasten("verbinden", "Kalender verbinden", "", <KalenderVerbinden vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>)}</div>
     {bearbeitet && stand.handle && memoryData(bearbeitet) && <MemoryBearbeiten event={bearbeitet} data={memoryData(bearbeitet)!} aufgaben={aufgabenZu(stand, bearbeitet.id)} vaultHandle={stand.handle}
       onZu={() => setAendern(null)} onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text: text || "Notiz gespeichert." }); }}/>}
     {glocke}

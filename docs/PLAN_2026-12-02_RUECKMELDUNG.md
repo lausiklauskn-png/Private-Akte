@@ -516,3 +516,24 @@ Nachgesehen in `meine-familienakte` @ `origin/main` 8f86a98 (2.28.93).
 | 17 Akten: Zuordnung, Rechtsklick, flache Knöpfe | **gebaut** |
 | 19 Logo, Startseite-Blöcke verschieben | **gebaut** |
 | 20 Seitenleiste, Bereiche sortieren | **gebaut** |
+
+## Bausitzung 03.12.2026 – Claude entschieden (Freibrief 02.12.)
+
+- **P8 Mikrofon wählen:** nicht `mikrofon.ts` des Familienbüros, sondern `native-microphone.js` aus dem Paket von Private Brain Pro (unverändert,
+  Wahl `pb_microphone_v1` – dieselbe wie in Private Brain im Rahmen, eine Wahl). Nur in der Android-App: dort hängt es seine Zeile in die Karte
+  „Spracherkennung“ (⋯ und Co-Pilot öffnen dieselbe Karte). Weitergereicht an „Android“ und „Auf dem Gerät“ (AndroidDiktat leitet den Ton um);
+  Androids Sprachfenster und Google im Browser hören das Mikrofon des Geräts (wie im Familienbüro). Gewählt, aber nicht verbunden: Meldung,
+  nie still ersetzt. Browser/Windows: keine Mikrofon-Zeile (Windows-Hülle hat kein ProSpeech).
+- **P12 Gesundheit:** die tote Rückfrage je Auftrag im Co-Piloten ist entfernt; es gilt nur der Schalter „verdeckt / frei“.
+- **P5/P7 Tagebuch und Kästen:** Tagebuch = Notiz **ohne** Erinnerung (wie in der Familienakte jeder Eintrag zum Tagebuch zählt); Notizen = mit
+  Erinnerung. Der Kalender selbst bleibt immer offen (Ansicht des Klons); Notizen, Tagebuch, „Kalender verbinden“ sind Kästen, ab Werk zu,
+  gemerkt in `pa_kal_kaesten_v1` (eigener Schlüssel statt `pa_klapp`: der Kalender läuft im Rahmen). Leiste über dem Kalender: Notizen · Tagebuch
+  (leuchten, wenn offen). Buch-Zeichen am Tag im Kalender: **nicht gebaut** – das ist die Ansicht des Klons (kommt mit Familienakte P15).
+- **P1 Backup:** Warnung erkennt den Pro-Tresor jetzt am Inhalt (`istProTresorOrdner` des Klons) und weiter am Namen; abgebrochenes Backup über
+  den Merker des Klons (`backupLaeuftMerken`/`backupAbgebrochen`), nur „Privatakte_Backup_…“ wird gemeldet. Pillen springen direkt: Tresor →
+  Pro-Tresor-Teil, Auto-Backup → Kopie. **Frage beim Schließen unter Windows: nicht gebaut** (braucht eine Änderung an der Rust-Hülle,
+  hier nicht baubar und nicht prüfbar) – Android fragt beim zweiten „Zurück“.
+- **P4 E-Mails „n neu“:** Posteingang (INBOX) aller Postfächer über `ProMail.accounts/folders` (IMAP STATUS), nur Android-App, beim Start und
+  beim Zurückholen, höchstens alle 15 Minuten; Internet der App aus → ProMail lehnt ab → keine Zahl.
+- **P6 Logos:** Private Brain als Strichgrafik seines Logos (Kugeln im Netz); Workflow PDF behält das PDF-Zeichen (der Floh ist als Strich zu
+  kleinteilig); Familienbüro behält den Stift (Logo nicht in dieser Sitzung).

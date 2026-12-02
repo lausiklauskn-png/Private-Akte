@@ -1,7 +1,7 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
 import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument, readLocalDocumentFile, dokumenteAussortieren, dokumenteEndgueltigLoeschen, dokumenteBereichSetzen, LIMITS,
-  getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
+  getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, istProTresorOrdner, backupLaeuftMerken, backupAbgebrochen, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
 import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich, akteNachAbgleichSchreiben } from "../klone/familienakte/app/local-vault.ts";
 import { stammLesen } from "../klone/familienakte/lib/familie-stamm.ts";
@@ -158,13 +158,17 @@ const sicherung = {
   /** Fragt nach dem Zielordner und schreibt die Sicherung hinein. `fassung` steht im Kopf der Sicherung und auf dem Notfallblatt. */
   /** opt.ordnerPruefen (Plan 02.12. P1): darf entscheiden, ob der gewählte Ordner genommen wird (Warnung beim Ordner des Pro-Tresors);
    *  false bricht ab, ohne etwas zu schreiben. opt.schritt meldet, was gerade läuft („ordner“, „schreiben“, „gelerntes“). */
-  async exportieren(passwort: string | null, fassung: string, opt: { ordnerPruefen?: (name: string) => Promise<boolean>; schritt?: (s: string) => void } = {}) {
+  async exportieren(passwort: string | null, fassung: string, opt: { ordnerPruefen?: (name: string, proTresor: boolean) => Promise<boolean>; schritt?: (s: string) => void } = {}) {
     const ziel = await chooseExportDestination("Wohin soll das Backup?");
-    if (opt.ordnerPruefen && !(await opt.ordnerPruefen(ziel.name))) throw new DOMException("Abgebrochen", "AbortError");
+    // Pro-Tresor am Inhalt erkannt (tresorordner.json, Baustein des Klons) – nicht nur am Namen.
+    if (opt.ordnerPruefen && !(await opt.ordnerPruefen(ziel.name, await istProTresorOrdner(ziel)))) throw new DOMException("Abgebrochen", "AbortError");
     opt.schritt?.("schreiben");
     // Der Ordner am gewählten Ort heißt nach dieser App (Klaus 17.11.: von der Familienakte unterscheidbar). Darin liegt die
     // unveränderte Vollsicherung des Klons unter ihrem eigenen Namen – so kann auch die Familienakte sie einlesen.
     const aussen = await backupOrdnerAnlegen(ziel);
+    // Merker „Backup läuft“ des Klons: bleibt er nach einem Neustart stehen, ist das Backup nicht fertig geworden (abgebrochen()).
+    backupLaeuftMerken({ ordner: aussen.name, seit: new Date().toISOString() });
+    try {
     // Fortschritt aus dem Klon (Familienakte 2.28.94, Plan 02.12. P1): Schlüssel, Datei n von gesamt, Register.
     const r = await writeFullFamilyBackup({ destination: aussen, source: await browserVault(), appVersion: fassung, passwort,
       fortschritt: (st: { phase: string; n: number; gesamt: number }) => opt.schritt?.(st.phase === "dateien" ? `dateien:${st.n}:${st.gesamt}` : st.phase) });
@@ -173,6 +177,12 @@ const sicherung = {
     let gelernt: { regeln: number; kategorien: number } | null = null; try { gelernt = await gelerntesSchreiben(aussen, passwort, fassung); } catch { gelernt = null; }
     return { gelernt, ziel: ziel.name, ordner: aussen.name, dateien: r.manifest.files.length, erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
       notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: r.manifest.createdAt, ordner: aussen.name, appVersion: fassung }) : null };
+    } finally { backupLaeuftMerken(null); }
+  },
+  /** Ein Backup dieser App, das beim letzten Mal nicht fertig wurde (Merker des Klons; nur „Privatakte_Backup_…“). Liest und löscht den Merker. */
+  abgebrochen(): { ordner: string; seit: string } | null {
+    const b = backupAbgebrochen(); if (!b || !b.ordner.startsWith(BACKUP_PRAEFIX)) return null;
+    backupLaeuftMerken(null); return b;
   },
   /** Fragt nach dem Ordner mit der Sicherung und sagt, was dort liegt. Geschrieben wird nichts. */
   async importWaehlen() {

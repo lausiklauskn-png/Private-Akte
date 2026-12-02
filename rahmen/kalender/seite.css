@@ -15,3 +15,12 @@ html.pa-nur-glocke,html.pa-nur-glocke body{background:transparent}
 .app-glocke .icon-button{width:30px;height:30px;min-width:30px}
 .app-glocke .button{height:30px;min-height:30px;padding:0 10px;font-size:.85rem;font-weight:600;white-space:nowrap;flex:0 0 auto}
 .app-glocke .icon-button{flex:0 0 auto}
+/* Kästen Notizen, Tagebuch, Kalender verbinden (Plan 02.12. P7): Kopf = ein Knopf zum Auf- und Zuklappen, zugeklappt nur der Pfeil. */
+.pa-kasten .pa-kasten-kopf{display:flex;align-items:center;gap:8px;margin:0}
+.pa-kasten .pa-kasten-knopf{flex:1 1 auto;display:flex;align-items:baseline;gap:8px;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pa-kasten .pa-kasten-knopf h2{margin:0}
+.pa-kasten .pa-kasten-knopf small{color:var(--muted,#5b6b7b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-kasten .pa-pf{margin-left:auto;font-size:1.3rem;line-height:1;transition:transform .15s}
+.pa-kasten.auf .pa-pf{transform:rotate(90deg)}
+.pa-kasten .pa-kasten-innen{margin-top:10px}
+.pa-kasten:not(.auf){padding-top:12px;padding-bottom:12px}
