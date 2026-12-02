@@ -1,0 +1,39 @@
+# Plan 02.12.2026 – Rückmeldung (Plansitzung)
+
+Klaus gibt Punkt für Punkt herein, was nicht gefällt oder nicht geht. Hier: Befund, Vorschlag, Entscheidung.
+Gebaut wird erst nach Klaus' Ja, in einer Bausitzung.
+
+## Punkt 1 – Einrichten-Leiste: Backup wirkt eingefroren, Umweg über den Pro-Tresor
+
+**Klaus:** Die Punkte oben lassen sich der Reihe nach abarbeiten. Beim Backup kam ich zuerst zum gemeinsamen Tresor
+(Family_Projekt_de), dann dauerte das Backup so lange – Knopf eingefroren, kein drehendes Rad, keine Punkte –, dass ich dachte,
+es ist abgestürzt. App beendet, neu gestartet, noch einmal Backup, diesmal in einen anderen Ordner. Herumklicken, das ich vermeiden
+wollte. Ist ein Backup schon gemacht, muss die Pille beim nächsten Öffnen grün sein.
+
+**Befund (Code, 0.9.23):**
+- Die Pillen „Tresor“, „Backup“ und „Kopie“ führen alle zum selben Fenster „Tresor & Sicherung“ (`data-ziel="export"`,
+  `einrSchritte` in `app.js`). Oben in diesem Fenster steht der Pro-Tresor – darum der Eindruck, man werde dorthin gelenkt.
+  Der Knopf „Backup erstellen“ steht erst weiter unten.
+- Nach dem Passwort wird der Knopf nur gesperrt (`knopf.disabled = true`), sonst nichts. Kein „läuft“, keine Punkte, keine Zahl.
+  `writeFullFamilyBackup` (Klon Familienakte) hat keinen Fortschritts-Rückruf.
+- Was so lange dauert: Schlüssel aus dem Passwort (PBKDF2, 600.000 Runden – am Tablet 1–2 s), dann jede Unterlage verschlüsseln,
+  über die Ordnerfreigabe von Android schreiben und zur Probe zurücklesen. Bei vielen Unterlagen auf SD-Karte: Minuten.
+- Die Pille wird grün, sobald ein Backup gelungen ist (Merker `private-akte-letzter-export`, 30 Tage). Ein abgebrochenes Backup
+  zählt nicht – also richtig rot nach dem Neustart.
+
+**Antwort auf Klaus' Frage – wohin das Backup?** Beides war nicht falsch; beide Backups sind gültig (verschlüsselt, eigener
+Ordner „Privatakte_Backup_<Datum>_<Uhrzeit>“). Empfehlung: **nicht in den Ordner des Pro-Tresors** (Family_Projekt_de). Der ist der
+Briefkasten der Pro-Apps, nicht die Akte. Besser daneben auf der SD-Karte einen eigenen Ordner „Backups“ – oder, noch sicherer,
+auf einem anderen Gerät/Stick. Das ältere der beiden Backups kann liegen bleiben; „Backup einlesen“ nimmt das jüngste.
+
+**Vorschlag (wartet auf Ja):**
+1. Pille „Backup“ öffnet direkt das Passwort-Fenster „Backup erstellen“, nicht das Sammelfenster. „Tresor“ öffnet direkt den
+   Pro-Tresor-Teil, „Kopie“ direkt „Kopie einrichten“. Kein Weg mehr über das große Fenster.
+2. Während das Backup läuft: Fenster bleibt offen mit drehenden Punkten und Zahl „Unterlage 37 von 212“ (dafür ein
+   Fortschritts-Rückruf in `writeFullFamilyBackup` – Änderung in der Familienakte, kommt über den Klon), dazu der Satz
+   „Läuft – bitte die App offen lassen“.
+3. Ordnerwahl schlägt einen eigenen Ordner „Backups“ vor und warnt, wenn der Ordner des Pro-Tresors gewählt wird
+   („Das ist der Briefkasten der Pro-Apps – lieber daneben“).
+4. Abgebrochenes Backup: halbfertigen Ordner beim nächsten Mal erkennen und sagen („Ein Backup vom … ist nicht fertig geworden“).
+
+**Entscheidung:** offen.
