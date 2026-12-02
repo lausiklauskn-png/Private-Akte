@@ -38,7 +38,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .ansicht{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;border-radius:10px;font-size:14.5px;white-space:nowrap;overflow:hidden}
 .ansicht:hover{background:var(--violett-zart)}
 .ansicht.an{background:var(--violett);color:#fff;font-weight:600}
-.ansicht .zz{flex:none;width:22px;height:22px;border-radius:6px;border:1.6px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700}
+.ansicht .zz{flex:none;width:18px;height:18px;border-radius:5px;border:1.6px solid #b9b0d3;background:#fff}
+.ansicht.an .zz{border-color:#fff;background:#fff;box-shadow:inset 0 0 0 4px var(--violett)}
+.ansicht .kurz{display:none}
 .leiste.zu .ansicht{padding:0;justify-content:center}
 .leiste.zu .ansicht .wort{display:none}
 .leiste hr{border:0;border-top:1px dashed var(--linie);margin:8px 4px}
@@ -88,9 +90,36 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .rkoerper{position:relative}
 .stunde{height:44px;border-top:1px dashed #ebe7f3;font-size:10.5px;color:var(--leise);padding-right:6px;text-align:right}
 .spalte{position:relative;border-left:1px solid var(--linie)}
-.blk{position:absolute;left:3px;right:3px;border-radius:6px;color:#fff;font-size:12px;padding:3px 6px;overflow:hidden;text-align:left;line-height:1.25}
+.blk{position:absolute;left:3px;right:3px;border-radius:6px;color:#fff;font-size:12px;padding:3px 6px;overflow:hidden;text-align:left;line-height:1.25;white-space:nowrap;text-overflow:ellipsis}
+body.voll .blk{white-space:normal;font-size:14px}
 .blk small{display:block;opacity:.85;font-size:11px}
 .jetzt{position:absolute;left:0;right:0;height:2px;background:var(--rot)}
+
+/* Jahr */
+.jahr{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.jm{display:flex;flex-direction:column;gap:4px;border:1px solid var(--linie);border-radius:10px;padding:8px;text-align:left}
+.jm b{color:var(--violett-tief);font-size:14px}
+.jraster{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;font-size:11px;text-align:center;font-variant-numeric:tabular-nums}
+.jt{position:relative;padding:2px 0 5px}
+.jt.so{color:var(--rot)}
+.jt.heute{background:var(--violett);color:#fff;border-radius:5px}
+.jt i{position:absolute;left:25%;right:25%;bottom:1px;height:3px;border-radius:2px}
+
+/* Vollbild: Kalender oben groß, Termine unten lesbar und rollbar */
+body.voll .kopf,body.voll .leiste .zuklappen,body.voll .hinweis{display:none}
+body.voll .huelle{position:fixed;inset:0;z-index:30;max-width:none;background:var(--grund);padding-block:10px;overflow:hidden;flex-direction:column}
+body.voll .leiste{position:static;width:100%;display:flex;gap:4px;padding:6px;align-items:center}
+body.voll .leiste hr{display:none}
+body.voll #ansichten{display:flex;gap:4px}
+body.voll .ansicht{width:auto;flex:none}
+body.voll .neu{width:auto;padding:0 14px;flex:none;margin-left:auto}
+body.voll .flaeche{flex:1;min-height:0;width:100%}
+body.voll .flaeche>.karte:first-child{flex:3;min-height:0;overflow:auto}
+body.voll .flaeche>.karte:nth-child(2){flex:2;min-height:0;display:flex;flex-direction:column}
+body.voll .liste{max-height:none;flex:1}
+body.voll .monat .balken{grid-auto-rows:18px;min-height:90px}
+body.voll .monat .bal{font-size:11.5px;line-height:18px;height:18px;padding:0 5px}
+body.voll .monat .zahl{display:none}
 
 /* Liste */
 .liste-kopf{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
@@ -128,17 +157,26 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hinweis{font-size:12.5px;color:var(--leise);text-align:center;padding:4px 0 18px}
 
 /* Handy: Leiste wird eine Reihe über dem Kalender */
-@media (max-width:760px){
+@media (max-width:1100px){
   .huelle{flex-direction:column;gap:10px}
   .leiste,.leiste.zu{position:static;width:100%;display:flex;gap:4px;overflow-x:auto;padding:6px;align-items:center}
   .leiste .zuklappen,.leiste hr{display:none}
+  #ansichten{display:flex;gap:4px}
   .ansicht{width:auto;height:36px;padding:0 10px;flex:none}
   .leiste.zu .ansicht{padding:0 10px}
-  .leiste.zu .ansicht .wort{display:inline}
   .ansicht .zz{display:none}
+  .ansicht .wort,.leiste.zu .ansicht .wort{display:none}
+  .ansicht .kurz{display:inline}
+  .ansicht{border:1px solid var(--linie)}
   .neu{width:auto;padding:0 12px;flex:none;height:36px}
   .leiste.zu .neu .wort{display:inline}
-  .eintrag .wann{width:76px}
+  .eintrag .wann{width:104px}
+}
+@media (max-width:600px){
+  /* Handy: in den Wochen-Zeilen nur flache Farbbalken, lesbar steht alles in der Liste darunter */
+  .balken{grid-auto-rows:6px;padding-top:30px;min-height:56px}
+  .bal{font-size:0;line-height:6px;height:6px;padding:0}
+  .navi h2{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -166,6 +204,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         <h2 id="titel"></h2>
         <button class="heute-knopf" id="heute">Heute</button>
         <button class="rund" id="vor" aria-label="Weiter">›</button>
+        <button class="rund" id="voll" aria-label="Vollbild" title="Vollbild"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
       <div id="kalender"></div>
     </section>
@@ -173,7 +212,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <div class="liste-kopf"><h3 id="ltitel">In diesem Zeitraum</h3><span id="lzahl"></span></div>
       <div class="liste" id="liste"></div>
     </section>
-    <p class="hinweis">Entwurf, nichts gebaut. Termine sind erfunden. Tippe auf einen Termin oder auf ＋ Termin, um Farbe und „bis“ zu sehen.</p>
+    <p class="hinweis">Entwurf, nichts gebaut. Termine sind erfunden. Oben rechts ⤢ = Vollbild. Tippe auf einen Termin oder auf ＋ Termin.</p>
   </main>
 </div>
 
@@ -197,7 +236,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 const FARBEN = {violett:'#5b3aa6', blau:'#2f6fb3', petrol:'#0b7f7a', gruen:'#3f8a3a', gelb:'#b07f0a', orange:'#c8662a', rot:'#b43a3a', grau:'#6b6f7e'};
 const FNAME = {violett:'Violett', blau:'Blau', petrol:'Petrol', gruen:'Grün', gelb:'Gelb', orange:'Orange', rot:'Rot', grau:'Grau'};
-const ANSICHTEN = [['liste','Liste','≡'],['tag','Tag','1'],['woche','Woche','7'],['w2','2 Wochen','2'],['w3','3 Wochen','3'],['monat','Monat','M']];
+const ANSICHTEN = [['tag','Tag','Tag'],['woche','Woche','Woche'],['w2','2 Wochen','2 Wo.'],['w3','3 Wochen','3 Wo.'],['monat','Monat','Monat'],['jahr','Jahr','Jahr']];
 const HEUTE = '2026-12-02';
 // Erfundene Beispieltermine. bis = letzter Tag (mehrtägig), zeit/ende nur bei Terminen mit Uhrzeit.
 let termine = [
@@ -220,7 +259,7 @@ let termine = [
   {id:17,t:'Hausarzt',von:'2027-01-20',zeit:'09:40',ende:'10:10',farbe:'blau',art:'Termin'},
 ];
 let ansicht = 'woche', bezug = HEUTE, gewaehlt = null, leisteZu = false;
-try { ansicht = localStorage.getItem('kv-ansicht') || ansicht; leisteZu = localStorage.getItem('kv-zu') === '1'; } catch {}
+try { ansicht = localStorage.getItem('kv-ansicht') || ansicht; if (!ANSICHTEN.some(x => x[0] === ansicht)) ansicht = 'woche'; leisteZu = localStorage.getItem('kv-zu') === '1'; } catch {}
 
 const $ = id => document.getElementById(id);
 const d = s => new Date(s + 'T12:00');
@@ -240,23 +279,24 @@ function zeitraum(){
   if (ansicht === 'w2') { const a = montag(bezug); return [a, plus(a,13)]; }
   if (ansicht === 'w3') { const a = montag(bezug); return [a, plus(a,20)]; }
   if (ansicht === 'monat') { const x = d(bezug); const a = s(new Date(x.getFullYear(), x.getMonth(), 1)); const b = s(new Date(x.getFullYear(), x.getMonth()+1, 0)); return [a, b]; }
+  if (ansicht === 'jahr') { const y = d(bezug).getFullYear(); return [y+'-01-01', y+'-12-31']; }
   return [HEUTE, plus(HEUTE, 60)];
 }
 const imRaum = (e, a, b) => e.von <= b && bisVon(e) >= a;
 const sortiert = l => l.slice().sort((x,y) => (x.von+(x.zeit||'00:00')).localeCompare(y.von+(y.zeit||'00:00')));
 
 function ansichtenZeichnen(){
-  $('ansichten').innerHTML = ANSICHTEN.map(([k,w,z]) => `<button class="ansicht ${k===ansicht?'an':''}" data-k="${k}" title="${w}" aria-pressed="${k===ansicht}"><span class="zz">${z}</span><span class="wort">${w}</span></button>`).join('');
+  $('ansichten').innerHTML = ANSICHTEN.map(([k,w,z]) => `<button class="ansicht ${k===ansicht?'an':''}" data-k="${k}" title="${w}" aria-pressed="${k===ansicht}"><span class="zz"></span><span class="wort">${w}</span><span class="kurz">${z}</span></button>`).join('');
   $('leiste').classList.toggle('zu', leisteZu);
 }
 
 function titelText(a, b){
   if (ansicht === 'monat') return d(a).toLocaleDateString('de-DE',{month:'long',year:'numeric'});
   if (ansicht === 'tag') return d(a).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  if (ansicht === 'liste') return 'Als Nächstes';
+  if (ansicht === 'jahr') return String(d(a).getFullYear());
   const kw = n => { const x = d(n); x.setDate(x.getDate()+3-((x.getDay()+6)%7)); const j = new Date(x.getFullYear(),0,4); return 1+Math.round(((x-j)/864e5-3+((j.getDay()+6)%7))/7); };
   const w1 = kw(a), w2 = kw(b);
-  return `${kurz(a)} – ${kurz(b)}${d(b).getFullYear()}  ·  KW ${w1}${w1!==w2?'–'+w2:''}`;
+  return `${kurz(a)} – ${kurz(b)}  ·  KW ${w1}${w1!==w2?'–'+w2:''}`;
 }
 
 // Mehrtägiges und Termine eines Tages als Balken je Woche; Bahnen werden der Reihe nach vergeben.
@@ -286,7 +326,7 @@ function zeilenAnsicht(a, b, monat){
 }
 
 function rasterAnsicht(tage){
-  const VON = 7, BIS = 21, H = 44;
+  const VON = 7, BIS = 21, H = voll ? 56 : 44;
   const spalten = `44px repeat(${tage.length},minmax(0,1fr))`;
   const kopf = `<div class="rkopf" style="grid-template-columns:${spalten}"><div></div>${tage.map((t,i)=>`<div class="${t===HEUTE?'heute':''} ${d(t).getDay()===0?'so':''}">${wt(t)}<b>${tagNr(t)}</b></div>`).join('')}</div>`;
   // oben: ganztägig und mehrtägig als Balken
@@ -303,6 +343,13 @@ function rasterAnsicht(tage){
   return `<div class="raster"><div class="raster-in">${kopf}${ganzHtml}<div class="rkoerper" style="grid-template-columns:${spalten}"><div>${stunden}</div>${sp}</div></div></div>`;
 }
 
+function jahrAnsicht(y){
+  return `<div class="jahr">${[...Array(12)].map((_,m) => { const a = s(new Date(y,m,1)), n = new Date(y,m+1,0).getDate(), leer = (new Date(y,m,1).getDay()+6)%7;
+    const tage = [...Array(n)].map((_,i) => { const t = s(new Date(y,m,i+1)); const ev = sortiert(termine.filter(e => imRaum(e,t,t)));
+      return `<span class="jt ${t===HEUTE?'heute':''} ${new Date(y,m,i+1).getDay()===0?'so':''}">${i+1}${ev.length ? `<i style="background:${FARBEN[ev[0].farbe]}"></i>` : ''}</span>`; }).join('');
+    return `<button class="jm" data-monat="${a}"><b>${d(a).toLocaleDateString('de-DE',{month:'short'})}</b><span class="jraster">${'<span></span>'.repeat(leer)}${tage}</span></button>`; }).join('')}</div>`;
+}
+
 function zeichnen(){
   ansichtenZeichnen();
   const [a, b] = zeitraum();
@@ -312,12 +359,11 @@ function zeichnen(){
   else if (ansicht === 'woche') html = rasterAnsicht([...Array(7)].map((_,i)=>plus(a,i)));
   else if (ansicht === 'w2' || ansicht === 'w3') html = zeilenAnsicht(a, b, false);
   else if (ansicht === 'monat') html = zeilenAnsicht(a, b, true);
-  else html = '';
+  else html = jahrAnsicht(d(a).getFullYear());
   $('kalender').innerHTML = html;
-  $('kalender').hidden = ansicht === 'liste';
   // Liste: genau der gezeigte Zeitraum (Liste-Ansicht: alles Kommende)
-  const l = sortiert(termine.filter(e => ansicht === 'liste' ? bisVon(e) >= HEUTE : imRaum(e, a, b)));
-  $('ltitel').textContent = ansicht === 'liste' ? 'Alle kommenden Termine' : 'In diesem Zeitraum';
+  const l = sortiert(termine.filter(e => imRaum(e, a, b)));
+  $('ltitel').textContent = 'In diesem Zeitraum';
   $('lzahl').textContent = l.length + (l.length === 1 ? ' Eintrag' : ' Einträge');
   $('liste').innerHTML = l.length ? l.map(e => `<button class="eintrag ${gewaehlt && imRaum(e,gewaehlt,gewaehlt)?'hell':''}" data-id="${e.id}"><span class="farbe" style="background:${FARBEN[e.farbe]}"></span><span class="wann"><b>${wt(e.von)} ${kurz(e.von)}</b>${e.bis ? 'bis ' + wt(e.bis) + ' ' + kurz(e.bis) : e.zeit ? e.zeit + (e.ende ? '–' + e.ende : '') + ' Uhr' : 'ganztägig'}</span><span class="was"><b>${esc(e.t)}</b><small>${e.art}${e.bis ? ' · ' + ((d(e.bis)-d(e.von))/864e5+1) + ' Tage' : ''}</small></span></button>`).join('') : '<p class="leer">Nichts in diesem Zeitraum.</p>';
   const hell = $('liste').querySelector('.hell'); if (hell) hell.scrollIntoView({block:'nearest'});
@@ -329,6 +375,7 @@ function schritt(n){
   else if (ansicht === 'w2') bezug = plus(bezug, 14*n);
   else if (ansicht === 'w3') bezug = plus(bezug, 21*n);
   else if (ansicht === 'monat') { const x = d(bezug); bezug = s(new Date(x.getFullYear(), x.getMonth()+n, 1)); }
+  else if (ansicht === 'jahr') { const x = d(bezug); bezug = s(new Date(x.getFullYear()+n, 0, 1)); }
   gewaehlt = null; zeichnen();
 }
 
@@ -366,13 +413,22 @@ $('fenster').addEventListener('submit', ev => { ev.preventDefault();
 document.addEventListener('click', ev => {
   const a = ev.target.closest('.ansicht'); if (a) { ansicht = a.dataset.k; try { localStorage.setItem('kv-ansicht', ansicht); } catch {} gewaehlt = null; zeichnen(); return; }
   const id = ev.target.closest('[data-id]'); if (id && !ev.target.closest('.fenster')) { fensterAuf(termine.find(e => String(e.id) === id.dataset.id)); return; }
+  const jm = ev.target.closest('.jm'); if (jm) { bezug = jm.dataset.monat; ansicht = 'monat'; zeichnen(); return; }
   const z = ev.target.closest('.zelle, .mehr'); if (z) { gewaehlt = gewaehlt === z.dataset.tag ? null : z.dataset.tag; zeichnen(); }
 });
 $('zuklappen').onclick = () => { leisteZu = !leisteZu; try { localStorage.setItem('kv-zu', leisteZu ? '1' : '0'); } catch {} ansichtenZeichnen(); };
+let voll = false;
+function vollSetzen(an){ voll = an; document.body.classList.toggle('voll', an);
+  $('voll').innerHTML = an ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  $('voll').setAttribute('aria-label', an ? 'Vollbild verlassen' : 'Vollbild');
+  try { if (an && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); else if (!an && document.fullscreenElement) document.exitFullscreen().catch(()=>{}); } catch {}
+  zeichnen(); }
+$('voll').onclick = () => vollSetzen(!voll);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && voll) vollSetzen(false); });
 $('zurueck').onclick = () => schritt(-1);
 $('vor').onclick = () => schritt(1);
 $('heute').onclick = () => { bezug = HEUTE; gewaehlt = null; zeichnen(); };
 $('neu').onclick = () => fensterAuf(null, gewaehlt);
-document.addEventListener('keydown', ev => { if (!$('schleier').hidden) { if (ev.key === 'Escape') $('schleier').hidden = true; return; } if (ev.key === 'ArrowLeft') schritt(-1); if (ev.key === 'ArrowRight') schritt(1); });
+document.addEventListener('keydown', ev => { if (!$('schleier').hidden) { if (ev.key === 'Escape') $('schleier').hidden = true; return; } if (ev.key === 'Escape' && voll) { vollSetzen(false); return; } if (ev.key === 'ArrowLeft') schritt(-1); if (ev.key === 'ArrowRight') schritt(1); });
 zeichnen();
 </script>

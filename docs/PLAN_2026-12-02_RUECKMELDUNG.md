@@ -390,3 +390,26 @@ einklappbar (nur Zeichen): Liste · Tag · Woche · 2 Wochen · 3 Wochen · Mona
 als Zeitraster 7–21 Uhr (Termin steht zu seiner Uhrzeit, rote Linie = jetzt, Ganztägiges/Mehrtägiges oben als Balken); 2/3 Wochen als
 Zeilen mit Uhrzeit und Titel im Balken; Monat mit flachen Farbbalken und roter Zahl. Darunter immer die Einträge **genau des gezeigten
 Zeitraums** (rollt in sich), ‹ › blättert um den Zeitraum. Fenster: von/bis, ganztägig, 8 Farben, Vorschau des Balkens. Wartet auf Klaus' Ja.
+
+**Vorschau Fassung 2 (Klaus 02.12. abends, nach Bildern vom Tablet):** „Der Kalender ist so sehr gut.“ Geändert: Kästchen ohne Zahlen
+(„1, 7, 2, 3, M“ irritierten), nur leeres Kästchen, aktiv = gefüllt; Reihenfolge Tag · Woche · 2 Wochen · 3 Wochen · Monat · **Jahr** (neu,
+Tipp auf einen Monat öffnet ihn; „Liste“ entfällt, die Liste steht immer darunter). Unter 1100 px Breite (geteilter Bildschirm, Handy)
+stehen die Ansichten als Reihe über dem Kalender mit kurzen Wörtern (Tag · Woche · 2 Wo. · 3 Wo. · Monat · Jahr). Am Handy in den
+Wochen-Zeilen nur flache Farbbalken – lesbar steht alles in der Liste darunter (keine abgeschnittenen „08:…“). **Vollbild** (Knopf mit den
+vier Ecken oben rechts): Kalender oben groß, Termine im Wochenraster lesbar mit Titel, im Monat Balken mit Titel; unten die Liste der Termine
+des Zeitraums, in sich rollbar; Esc oder derselbe Knopf schließt. Zahlen der Tage stehen immer oben links in der Ecke.
+
+## Punkt 16 – Aktenschrank: Kästen verschieben, E-Mail-Wege (Klaus 02.12. abends, Bilder vom Tablet)
+
+- **16a · Kästen per Ziehen umsortieren.** „Termine & Fristen · E-Mails · Eingang · Portemonnaie · Unterlagen“ – jeder ordnet sie anders
+  (z. B. Unterlagen vorn). Lange drücken und ziehen wie die Zeilen unter „Akten“ (0,45 s, Touch-Weg mit `touchmove`/`touchend`); die
+  Reihenfolge merkt sich das Gerät (`pa_ak_reihe_v1`). Ort: Hülle (`aktenschrank()` in `app.js`).
+- **16b · Kasten „E-Mails“ öffnet den Posteingang.** Heute öffnet er Private Brain im Rahmen auf dessen **Startseite** (Suche).
+  *Befund:* `RAHMEN.brain.url` = `./klone/privat-brain-pro/index.html` ohne Seite; Private Brain kennt die Seite über die Adresse
+  (`navigate(location.hash)` in `assets/workspace.js`). Abhilfe in der Hülle: `…/index.html#mail` – ohne Klon-Änderung.
+- **16c · „E-Mail schreiben“ öffnet das Schreibfenster.** Heute bleibt es bei der Startseite von Private Brain. *Befund:*
+  `PBLiveMail.entwurf` gibt `false`, solange das Postfach verborgen ist (`app.hidden`) – auf der Startseite ist es das immer; die Akte
+  versucht es 30 s lang und gibt dann still auf. Abhilfe: zuerst `#mail` (16b), dann `entwurf`; klappt es nicht, Meldung statt Stille.
+  Am Gerät prüfen, ob das Postfach bei „Alle Postfächer“ ohne Tipp bereitsteht (Konten müssen geladen sein).
+
+Proben: `tests/probe.cjs` (Reihenfolge ziehen, gemerkt), Rahmen-Adresse mit `#mail`, Schreibfenster mit gestelltem `PBLiveMail`.
