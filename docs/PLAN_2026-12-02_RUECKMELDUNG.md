@@ -60,7 +60,17 @@ Wer nur die Private Akte lädt, hat schon alles davon.
   liste „Fristen und Aufgaben“ mit Filter je Person und „passt / passt nicht“; Netz-Abgleich zwischen Geräten (Koppeln per Code);
   Meine Geräte / Paket per Teilen; Pseudo-Fenster und Maske-Profile; „App ändern“-Vorschläge; Mail-Versand aus der Korrespondenz;
   Workflow-PDF-Stapel; Discovery; Hilfe-Themen und Landkarte.
-- Ab Entscheidung: neue Funktionen nur noch in der Private Akte bauen (bzw. im Kern, den sie nachzieht), nicht mehr zuerst in der
-  Familienakte.
+**Klaus' Korrektur (02.12.):** In der Bauphase arbeiten Private Akte und Familienakte **zusammen**, die Pins bleiben so gesetzt.
+Grund: Klaus repariert und verbessert gerade an beiden – eine Sitzung soll beide anfassen können, ohne alles neu zu erklären.
+**Später** muss die Private Akte ganz ohne Familienakte funktionieren (nichts darf voraussetzen, dass die Familienakte installiert
+ist oder ihr Repo weiterlebt).
 
-**Entscheidung:** offen. Bei Ja wird die Richtung in `CLAUDE.md` beider Repos und im Gesamtplan festgehalten.
+**Daraus folgt (Stand nach der Korrektur):**
+- Jetzt: kein Bau-Stopp für die Familienakte; Verbesserungen dort wie bisher, die Private Akte zieht über die Pins nach.
+- Bei jedem neuen Bau prüfen: geht es in der Privaten Akte auch, wenn die Familienakte nicht installiert ist? (Heute ja – die Teile
+  liegen im eigenen Paket. Keine neuen Wege einbauen, die die installierte Familienakte brauchen.)
+- Die Stufen Umzug der Daten, fehlende Funktionen holen, Schließen der App und Umzug der Kern-Teile gelten **für später**; wann,
+  entscheidet Klaus.
+
+**Entscheidung:** Richtung bestätigt (Klaus 02.12.): erst zusammen, später ohne Familienakte. Wann geschlossen wird und welche
+Funktionen mitkommen: offen. Festhalten in `CLAUDE.md` beider Repos und im Gesamtplan beim Abschluss der Sitzung.
