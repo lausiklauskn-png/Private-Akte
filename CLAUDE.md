@@ -17,7 +17,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie: neu, schlank, offen.** Einfache Einträge „Geld rein / Geld raus“, offen gespeichert; die reinen Rechenteile kommen
   aus BookLedgerPro (`src/domain/money.js`, `kassenbuch.js`, `tagesabschluss.js`). Keine Kopie der Kasse-Seite – die hängt an der
   doppelten Buchführung. Als Arm an der Familienakte.
-- **KI: eigener Kern je App (Klaus 01.12.2026).** Familienakte, Private Akte, Private Brain und Familienbüro haben je einen eigenen,
+- **KI-Kern mit Pin (Klaus 02.12.2026, ersetzt „eigener Kern je App“):** ein Kern, Quelle Familienakte `lib/claudekern/` (sobald sie nach dem Muster des Familienbüros nachgezogen hat), jede App zieht den gemeinsamen Teil mit Pin nach, Werkzeugliste und Anweisung bleiben je App. Die Quelle steht nur in der Pin-Datei und kann umziehen. Plan: `docs/PLAN_2026-12-02_KI-KERN-MIT-PIN.md`. Bis dahin gilt `src/kikern/` weiter.
+- ~~**KI: eigener Kern je App (Klaus 01.12.2026).**~~ (überholt, siehe darüber) Familienakte, Private Akte, Private Brain und Familienbüro haben je einen eigenen,
   fest eingebauten KI-Kern und arbeiten unabhängig über API; in der Akte bedient ein Co-Pilot ihre Tools. Weitere Anbieter später möglich.
 - **Verschlüsselung an einem Ort** (Klaus' Richtung, noch nicht gebaut): gearbeitet wird offen, verschlüsselt wird bei der Abgabe in die
   Akte. Vorbehalt: offen nur im eigenen Speicher der App, nicht auf SD-Karte oder in frei gewählten Ordnern.
