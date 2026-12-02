@@ -19,6 +19,8 @@ a{color:var(--akz)}
 .kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 14px;position:sticky;top:0;z-index:5;color:var(--schrift);
  background:linear-gradient(90deg,color-mix(in srgb,var(--k1) 82%,transparent),color-mix(in srgb,var(--k2) 78%,transparent) 55%,color-mix(in srgb,var(--k3) 74%,transparent));
  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line)}
+.logoknopf{display:flex;flex:none;border-radius:50%;padding:0}
+.logoknopf:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .logo{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:0 2px 8px rgba(11,49,84,.18);background:#fff}
 .name{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0}
 .name strong{font-size:16px;font-weight:600;letter-spacing:.1px;white-space:nowrap}
@@ -328,12 +330,12 @@ details.klapp[open]>summary{margin-bottom:8px}
 .seitenleiste-griff{display:grid;place-items:center;width:18px;height:76px;padding:0;border:1px solid var(--navy2);border-right:0;border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--navy) 72%,transparent);box-shadow:-2px 3px 10px rgba(11,49,84,.18)}
 .seitenleiste-griff span{width:4px;height:32px;border-radius:4px;background:rgba(255,255,255,.85)}
 .seitenleiste-griff:hover,.seitenleiste-griff:focus-visible{background:var(--navy)}
-.seitenleiste-knoepfe{display:grid;gap:4px;padding:8px;background:var(--paper);border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;box-shadow:-6px 8px 26px rgba(11,49,84,.22);max-height:86vh;overflow-y:auto}
-.seitenleiste-knoepfe button{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--navy);font-weight:700;text-align:left;white-space:nowrap}
+.seitenleiste-knoepfe{display:grid;gap:1px;padding:6px;background:var(--paper);border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;box-shadow:-6px 8px 26px rgba(11,49,84,.22);max-height:86vh;overflow-y:auto}
+.seitenleiste-knoepfe button{display:flex;align-items:center;gap:10px;min-height:34px;padding:3px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--navy);font-weight:700;font-size:14px;text-align:left;white-space:nowrap}
 .seitenleiste-knoepfe button:hover,.seitenleiste-knoepfe button:focus-visible{background:var(--tealsoft);border-color:var(--line)}
-.seitenleiste-knoepfe .seitenleiste-zu{justify-self:end;min-height:36px;padding:4px 8px;color:var(--muted)}
-.seitenleiste-knoepfe hr{border:0;border-top:1px solid var(--line);margin:2px 4px;width:auto}
-.seitenleiste-knoepfe .fleck{width:22px;height:22px;border-radius:50%;flex:none}
+.seitenleiste-knoepfe .seitenleiste-zu{justify-self:end;min-height:28px;padding:2px 6px;color:var(--muted)}
+.seitenleiste-knoepfe hr{border:0;border-top:1px solid var(--line);margin:1px 4px;width:auto}
+.seitenleiste-knoepfe .fleck{width:18px;height:18px;border-radius:50%;flex:none}
 .seitenleiste-knoepfe .lfrage{width:24px;text-align:center}
 body:has(#rahmenort:not(:empty)) .seitenleiste,body:has(#fensterort:not(:empty)) .seitenleiste,body:has(#menueort:not(:empty)) .seitenleiste{display:none}
 /* bis 1400 px Breite (Handy, geteilter Bildschirm, Tablet quer) – am großen Monitor nicht (Klaus 18.11.) */
@@ -438,6 +440,8 @@ h3.egewaehlt b{font-size:12px;font-weight:600;background:var(--tealsoft);color:v
 @media (min-width:1500px){main{max-width:1440px}.eexplorer{grid-template-columns:minmax(0,360px) minmax(0,1fr)}}
 @media (min-width:1900px){main{max-width:1680px}}
 .akopf{justify-content:flex-start;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+/* P17c: flache, schmale Knöpfe – Plus auf Höhe des Worts */
+.akopf .chip{display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 9px;font-size:13px;line-height:1}.akopf .chip .icon{width:14px;height:14px}.akopf .chip:disabled{opacity:.45}
 h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:14px}h3.apfad span{color:var(--muted);font-weight:400}h3.apfad b{margin-left:auto}
 .knopf.rot-text{color:var(--red)}h3.apfad .rund{margin-left:2px}
 .kacheln.bereichsraster{display:flex;flex-wrap:wrap;gap:10px}
@@ -618,6 +622,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .ak-z.auf{border-color:var(--teal);box-shadow:0 0 0 2px var(--tealsoft)}
 .ak-auf{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px}
 .ak-unterlagen{padding:8px}
+.ak-termine{max-height:min(60vh,520px);overflow-y:auto;overscroll-behavior:contain}
 .ak-neu{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13px;text-align:left;color:var(--ink)}
 .ak-neu .pill{background:#ffe9a8;color:#7a5200;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;flex:none}
 .ak-neu .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -288,7 +288,7 @@ function aktenschrank(){
     ${kachel('geld', 'Portemonnaie', 'Posten und Bons', pmN === null ? '' : pmN, false)}
     ${kachel('unt', 'Unterlagen', 'in Akten, je Person', l === null ? '' : l.length, true)}
    </div>
-   <details class="ak-auf klapp" id="faellig" data-klapp="faellig" ${offen.kal ? 'open' : ''}><summary class="ak-sum">Fällig · ${fl}</summary><div class="liste">${t.length ? t.slice(0, 5).map(echtTerminZeile).join('') + `<button class="zeile" data-a="kalender"><span class="mitte"><strong>${t.length > 5 ? `Alle ${t.length} im Kalender ansehen` : 'Kalender öffnen'}</strong></span>${ic('weiter')}</button>` : ''}</div></details>
+   <details class="ak-auf klapp" id="faellig" data-klapp="faellig" ${offen.kal ? 'open' : ''}><summary class="ak-sum">Fällig · ${fl}</summary><div class="liste ak-termine">${t.length ? t.map(echtTerminZeile).join('') + `<button class="zeile" data-a="kalender"><span class="mitte"><strong>${t.length > 5 ? `Alle ${t.length} im Kalender ansehen` : 'Kalender öffnen'}</strong></span>${ic('weiter')}</button>` : ''}</div></details>
    <details class="ak-auf ak-unterlagen klapp" id="echt" data-klapp="echt" data-bereit="${l === null ? 0 : 1}" ${offen.unt ? 'open' : ''}><summary class="ak-sum">Deine Unterlagen · ${l && !echt.fehler ? l.length : ''}</summary>${echtInnen()}</details>
    ${neu ? `<button class="ak-neu" data-a="echt-auf" data-id="${esc(neu.id)}"><span class="pill">Neues</span><span class="t"><b>${esc(echtTitel(neu))}</b> · in ${esc(neu.category || 'Sonstiges')}${neu.addedAt ? ' · ' + echtDatum(neu.addedAt) : ''}</span>${ic('weiter')}</button>` : ''}
    <div class="ak-wege"><button class="knopf hell" data-a="mail-schreiben">${ic('mail')} E-Mail schreiben</button></div>
@@ -333,9 +333,10 @@ function vAkten(){
   const auf = x => k === x.k || k.startsWith(x.k + '|');
   const zweig = x => `<li><button class="eknoten${k === x.k ? ' an' : ''}${auf(x) ? ' offen' : ''}" data-a="akte-auf" data-id="${esc(x.k)}" aria-expanded="${auf(x)}"><span class="epfeil${x.kinder.length ? '' : ' leer'}">${ic('weiter')}</span>${x.k.startsWith('p:') ? personIc : ordner}<span class="ename">${esc(x.t)}</span><b>${x.n}</b></button>${x.kinder.length && auf(x) ? `<ul>${x.kinder.map(c => `<li><button class="eknoten unter${k === c.k ? ' an' : ''}" data-a="akte-auf" data-id="${esc(c.k)}"><span class="epfeil leer"></span>${ordner}<span class="ename">${esc(c.t)}</span><b>${c.n}</b></button></li>`).join('')}</ul>` : ''}</li>`;
   return `<h1 class="titel">Akten</h1>
-   <div class="ekopf akopf"><button class="chip" data-a="person-neu">${ic('plus')} Person</button><button class="chip" data-a="akte-neu">${ic('plus')} Neue Akte</button>${ak.beispiel ? `<button class="chip" data-a="beispiel-weg">Beispielfamilie entfernen</button>` : !ak.personen.length && l.length ? `<button class="chip" data-a="beispiel-an">Beispielfamilie anlegen</button>` : ''}</div>
+   <div class="ekopf akopf"><button class="chip" data-a="person-neu">${ic('plus')} Person</button><button class="chip" data-a="akte-neu">${ic('plus')} Neue Akte</button>${(() => { const wahl = a || (p && teile[1] !== 'ohne' ? p.id : ''); /* P17a: Zuordnung oben, wirkt auf das im Baum Gewählte */
+     return `<button class="chip" data-a="akte-stift" data-id="${esc(wahl)}" ${wahl ? '' : 'disabled'} data-tipp="${wahl ? (a ? 'Akte ändern: Name, wem sie gehört, entfernen' : 'Person ändern: Name, Rolle, zusammenlegen, entfernen') : 'Erst links eine Person oder Akte wählen'}">${ic('stift')} Zuordnung</button>`; })()}${ak.beispiel ? `<button class="chip" data-a="beispiel-weg">Beispielfamilie entfernen</button>` : !ak.personen.length && l.length ? `<button class="chip" data-a="beispiel-an">Beispielfamilie anlegen</button>` : ''}</div>
    <div class="eexplorer" id="akten-ansicht"><section class="ekarte ebaumkarte"><div class="ebaum"><ul class="ebaumliste"><li><button class="eknoten alle${k ? '' : ' an'}" data-a="akte-auf" data-id="" aria-expanded="true"><span class="epfeil">${ic('weiter')}</span>${personIc}<span class="ename">Alle Personen</span><b>${AK().personen.length}</b></button><ul id="akten-liste">${knoten.map(zweig).join('')}</ul></li></ul></div></section>
-    <section class="ekarte elistekarte"><h3 class="egewaehlt apfad">${pfad.map(esc).join(' <span>›</span> ')}<b>${liste.length}</b>${a || (p && teile[1] !== 'ohne') ? `<button class="rund klein geist" data-a="akte-stift" data-id="${esc(a || p.id)}" aria-label="${a ? 'Akte ändern' : 'Person ändern'}" data-tipp="${a ? 'Akte ändern' : 'Person ändern'}">${ic('stift')}</button>` : ''}</h3>
+    <section class="ekarte elistekarte"><h3 class="egewaehlt apfad">${pfad.map(esc).join(' <span>›</span> ')}<b>${liste.length}</b></h3>
      ${p && !a && teile[1] !== 'ohne' ? steckbriefTeil(p) : ''}
      ${a ? `<div class="reihe" style="margin:0 12px 6px"><button class="knopf hell klein" data-a="akte-fuellen" data-id="${esc(a)}">${ic('plus')} Unterlagen hineinlegen</button></div>` : ''}
      <div id="akte-liste" class="eliste">${liste.length ? liste.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (liste.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Noch keine Unterlage.</p>'}</div></section></div>${fuss()}`;
@@ -770,6 +771,9 @@ const A = {
  viele: () => { menueZu(); fRahmen('organizer'); },
  wfpdf: () => { menueZu(); fRahmen('wfpdf'); },
  'rahmen-zu': () => rahmenZu(),
+ 'knoten-menue-auf': e => knotenMenue(e.dataset.k),
+ 'knoten-akte-neu': e => { menueZu(); s.person = e.dataset.p || null; fAkteNeu(); },
+ heim: () => { if ($('rahmenort').innerHTML) rahmenZu(); A.geh({dataset:{zu:'start'}}); },
  'sort-mehr': () => fRahmen('organizer'),
  notiz: () => { menueZu(); fRahmen('kalender', 'notiz=1'); },
  glocke: () => { if (document.querySelector('.glockenfeld')) return menueZu(); glockenFeld(); },
@@ -835,7 +839,7 @@ const A = {
  teilen: () => toast('Hier öffnet sich das Teilen-Fenster des Geräts (Beispiel).')
 };
 document.addEventListener('click', ev => { const e = ev.target.closest('[data-a]'); if (e && A[e.dataset.a]) A[e.dataset.a](e, ev); });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if ($('menueort').innerHTML) menueZu(); else zu(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('strong[data-a="heim"]')) return A.heim(); if (ev.key === 'Escape') { if ($('menueort').innerHTML) menueZu(); else zu(); } });
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.dataset.wahl) { const i = +t.dataset.wahl; t.checked ? s.wahl.add(i) : s.wahl.delete(i); zeigen(); }
@@ -1785,7 +1789,7 @@ function fRahmen(was, frage = '', dateien = null){
    <iframe id="rahmen" title="${r.name}" allow="camera; microphone; clipboard-write; web-share; fullscreen"></iframe></div>`;
   /* Lädt im Rahmen je die ungepatchte Startseite des Klons (Neuladen, Link „zurück zur App“), kommt gleich wieder die Seite mit Brücke. */
   const f = $('rahmen');
-  if (r.url) { f.src = r.url; return; }
+  if (r.url) { f.src = r.url + (frage.startsWith('#') ? frage : ''); return; } // #mail: Private Brain gleich im Postfach (P16b)
   const adresse = `./rahmen/${r.seite}?v=${FASSUNG}${frage ? '&' + frage : ''}`;
   f.addEventListener('load', () => { try { const w = f.contentWindow; if (!w.document.documentElement.dataset.paEingebettet && /(~rahmen|\/|\/index\.html)$/.test(w.location.pathname)) f.src = `./rahmen/${r.seite}?v=${FASSUNG}`; } catch { /* fremde Seite: bleibt */ } });
   f.src = adresse;
@@ -2031,7 +2035,7 @@ Object.assign(A, {
 })();
 /* Aktenschrank (Plan 02.12.2026 P4) – die Knöpfe. */
 A['ak'] = e => { const k = e.dataset.k;
-  if (k === 'mail') return A.stadt({dataset:{id:'mail'}});
+  if (k === 'mail') { menueZu(); return fRahmen('brain', '#mail'); }
   if (k === 'eingang') return A.geh({dataset:{zu:'eingang'}});
   if (k === 'geld') return A.stadt({dataset:{id:'geld'}});
   const d = $(k === 'kal' ? 'faellig' : 'echt'); if (d) d.open = !d.open; // das toggle-Ereignis merkt es in pa_klapp
@@ -2039,7 +2043,25 @@ A['ak'] = e => { const k = e.dataset.k;
 /* „E-Mail schreiben“: Private Brain im Rahmen öffnen und gleich das Schreibfenster (PBLiveMail.entwurf, wie der Co-Pilot). Geht das nicht,
    bleibt das Postfach offen. */
 A['mail-schreiben'] = async () => {
-  fRahmen('brain');
+  fRahmen('brain', '#mail'); // erst ins Postfach (P16c): auf der Startseite von Private Brain ist das Postfach verborgen, entwurf() gibt dann false
   for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 500)); if (rahmen.was !== 'brain') return;
     try { const w = $('rahmen') && $('rahmen').contentWindow; if (w && w.PBLiveMail && w.PBLiveMail.entwurf && w.PBLiveMail.entwurf({to:'', subject:'', text:''}) === true) return; } catch { /* Seite lädt noch */ } }
+  if (rahmen.was === 'brain') rahmenMelden('Das Schreibfenster ging nicht von selbst auf – bitte oben den Stift „Neue E-Mail“ antippen. Ist noch kein Postfach verbunden, zuerst ein Konto einrichten.', false);
 };
+
+/* P17b (Klaus 02.12.): Rechtsklick oder langer Druck (Finger still) auf Person oder Akte im Baum unter „Akten“ – kleines Menü mit
+   „+ Person“, „+ Neue Akte hier“, „Zuordnung ändern …“. Ziehen von Unterlagen (eigener Weg an den Zeilen) bleibt unberührt. */
+function knotenMenue(k){
+  if (!k) return; const teile = k.split('|'), pid = teile[0].startsWith('p:') ? teile[0].slice(2) : '', aid = (teile.find(x => x.startsWith('a:')) || '').slice(2);
+  const ziel = aid || (pid && teile[1] !== 'ohne' ? pid : '');
+  menue(`<button data-a="person-neu">${ic('plus')} Person</button><button data-a="knoten-akte-neu" data-p="${esc(pid)}">${ic('plus')} Neue Akte${pid ? ' hier' : ''}</button>${ziel ? `<button data-a="akte-stift" data-id="${esc(ziel)}">${ic('stift')} Zuordnung ändern …</button>` : ''}${aid ? `<button data-a="akte-fuellen" data-id="${esc(aid)}">${ic('plus')} Unterlagen hineinlegen</button>` : ''}`, 'knotenmenue');
+}
+document.addEventListener('contextmenu', ev => { const n = ev.target.closest && ev.target.closest('#akten-ansicht .eknoten[data-id]'); if (!n || !n.dataset.id) return; ev.preventDefault(); knotenMenue(n.dataset.id); });
+(() => { let zeit = null, start = null, knoten = null;
+  document.addEventListener('touchstart', ev => { const n = ev.target.closest && ev.target.closest('#akten-ansicht .eknoten[data-id]'); if (!n || !n.dataset.id || ev.touches.length !== 1) return;
+    knoten = n; start = [ev.touches[0].clientX, ev.touches[0].clientY]; clearTimeout(zeit);
+    zeit = setTimeout(() => { zeit = null; if (knoten) { const k = knoten.dataset.id; knoten = null; knotenMenue(k); const weg = e => { e.preventDefault(); e.stopPropagation(); }; document.addEventListener('click', weg, {capture:true, once:true}); setTimeout(() => document.removeEventListener('click', weg, true), 800); } }, 550); }, {passive:true});
+  document.addEventListener('touchmove', ev => { if (!knoten || !start) return; const t = ev.touches[0]; if (Math.hypot(t.clientX - start[0], t.clientY - start[1]) > 10) { clearTimeout(zeit); knoten = null; } }, {passive:true});
+  const ende = () => { clearTimeout(zeit); knoten = null; }; document.addEventListener('touchend', ende); document.addEventListener('touchcancel', ende);
+})();
+document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.knotenmenue [data-a]') && !ev.target.closest('[data-a="knoten-akte-neu"]')) setTimeout(() => { if ($('menueort').querySelector('.knotenmenue')) menueZu(); }, 0); });
