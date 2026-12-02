@@ -23,7 +23,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     const text = async () => await p.evaluate(() => document.body.innerText);
     await breit('start'); await p.screenshot({path:`p/${name}-1-start.png`});
     soll((await p.locator('.werk').count())===5, 'fünf Werkzeugknöpfe'); soll((await p.locator('#echt [data-a=echt-neu]').count())===0, 'kein zweiter Knopf „Datei hineinlegen“'); soll((await p.locator('[data-a=sicherung].rund').count())===0, 'kein Schild-Knopf'); soll((await p.locator('.ablegen, [data-a=landkarte]').count())===0, 'kein Ablegen, keine Landkarte'); soll((await p.locator('.nav [data-a=geh]').count())===4, 'vier Bereiche');
-    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.23', 'Name mit Variante, darunter die Fassung');
+    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.24', 'Name mit Variante, darunter die Fassung');
     soll(await p.evaluate(() => { const n = document.querySelector('.kopf .name strong').getBoundingClientRect(), f = document.getElementById('fassung').getBoundingClientRect(); return f.width > 20 && f.top >= n.bottom - 2 && f.right <= innerWidth; }), 'Fassung ganz zu sehen, unter dem Namen');
     soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Aktualisieren“ (⟳) in der Web-App sichtbar');
     // Deine Unterlagen: echt, im Tresor der Familienakte (Browser-Speicher) – hineinlegen, neu laden, öffnen, herausnehmen
@@ -443,9 +443,12 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       await p.evaluate(async ids => { for (const i of ids) await window.PrivateAkteTresor.herausnehmen(i); await echtLaden(); mainZeigen(); }, sortProbe); }
     // Startseite: Abschnitte sind ab Werk eingeklappt, ein Tipp klappt auf und wird gemerkt; Bereiche in einer Zeile
     { const q = await b.newPage({ viewport:{width:w,height:h} }); await q.goto('http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');
-      const zu = await q.evaluate(() => [...document.querySelectorAll('details.klapp')].map(d => d.open)); await q.locator('#echt > summary').click(); await q.waitForFunction(() => /"echt":1/.test(localStorage.getItem('pa_klapp') || '')); await q.reload(); await q.waitForSelector('#echt');
+      const zu = await q.evaluate(() => [...document.querySelectorAll('details.klapp')].map(d => d.open)); await q.locator('#aktenschrank [data-a=ak][data-k=unt]').click(); await q.waitForFunction(() => /"echt":1/.test(localStorage.getItem('pa_klapp') || '')); await q.reload(); await q.waitForSelector('#echt');
       const nach = await q.evaluate(() => ({ echt:document.querySelector('#echt').open, faellig:document.querySelector('[data-klapp=faellig]').open }));
-      soll(zu.length === 2 && zu.every(x => !x) && nach.echt && !nach.faellig, 'Startseite: zwei Abschnitte eingeklappt (kein Beispiel „Zuletzt abgelegt“), Aufklappen wird gemerkt (' + JSON.stringify([zu, nach]) + ')');
+      soll(zu.length === 2 && zu.every(x => !x) && nach.echt && !nach.faellig, 'Aktenschrank (Plan 02.12. P4): Termine und Unterlagen ab Werk zu, Tipp auf die Kachel klappt auf und wird gemerkt (' + JSON.stringify([zu, nach]) + ')');
+      const reihe = await q.evaluate(() => [...document.querySelectorAll('#aktenschrank .ak-z b')].map(x => x.textContent));
+      soll(reihe.join('|') === 'Termine & Fristen|E-Mails|Eingang|Portemonnaie|Unterlagen', 'Aktenschrank: Reihenfolge nach Klaus (' + reihe.join(', ') + ')');
+      soll(await q.locator('#aktenschrank [data-a=mail-schreiben]').count() === 1 && await q.locator('#aktenschrank [data-a=export]').count() === 1, 'Aktenschrank: „E-Mail schreiben“ und Schild für Tresor & Sicherung');
       await q.screenshot({path:`p/${name}-30-start-klapp.png`}); await q.evaluate(() => localStorage.setItem('pa_klapp', JSON.stringify({echt:1, faellig:1, zuletzt:1}))); await q.close(); }
     // Baum: Workflow PDF hat eine eigene Stadt, ein Tipp öffnet den echten Klon
     await geh('baum'); soll((await p.locator('.schild[data-id=pdf]').innerText()).includes('Workflow PDF'), 'Baum: Stadt Workflow PDF'); await breit('Baum mit Workflow PDF'); await p.screenshot({path:`p/${name}-31-baum.png`});

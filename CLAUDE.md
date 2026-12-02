@@ -41,6 +41,17 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Plansitzung 02.12.2026 (PR #150) – Fassung 0.9.24 – Code 114, **veröffentlicht 02.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.24.md`, nicht erneut auslösen; nächste 0.9.25 – Code 115 – Plan `docs/PLAN_2026-12-02_RUECKMELDUNG.md`
+
+- 14 Punkte mit Klaus' Entscheidungen (Backup/Auto-Backup, Familienakte später schließen, Gerätesynchronisation als ein Knopf, Aktenschrank, „Wo liegt was?“ bildlich,
+  Kalender-Leiste, Spracheingabe, Tagebuch, Leiste selbst einrichten, Gesundheit nicht extra schützen, Organizer-Knopf, Spracheingabe je Tool). Vorschau
+  `docs/vorschau/startseite-aktenschrank-2026-12-02.html` (Klaus: „ansonsten ist es gut“, Reihenfolge geändert).
+- **Gebaut:** Aktenschrank „Alles Wichtige an einem Ort“ unter dem Suchfeld (`aktenschrank()` in `app.js`): Termine & Fristen · E-Mails · Eingang · Portemonnaie ·
+  Unterlagen; Termine und Unterlagen klappen auf (`#faellig`, `#echt` wie bisher in `pa_klapp`), die anderen springen; „Neues“, „E-Mail schreiben“
+  (`mail-schreiben`: Private Brain im Rahmen + `PBLiveMail.entwurf`), Schild. „Deine Unterlagen“ und „Fällig“ nicht mehr extra. Probe 596 grün. Am Gerät ungeprüft.
+- **Als Nächstes:** Klon `familienakte` auf `main` nachziehen (bringt Spracheingabe „Android“/Mikrofonwahl, Schalter „Gesundheit verdeckt“, Backup-Fortschritt,
+  „Tagebucheintrag …“), dann P6 „Wo liegt was?“, P7 Kalender-Leiste, P11 Auto-Backup/Backup beim Schließen, P8/P14 Spracheingabe je Tool, Co-Pilot-Gesundheitsknopf.
+
 ## Gerätetest 0.9.21 am Tablet (Klaus 02.12.2026) → Fassung 0.9.22 – Code 112 (Klaus 02.12.: „zusammenführen … veröffentlichen … auf Family Project und PWA Toolpoint ins Studio“) – **veröffentlicht 02.12.2026** Android und Windows (#141), Nachweis `docs/VEROEFFENTLICHUNG-0.9.22.md`, nicht erneut auslösen; nächste 0.9.23 – Code 113
 
 - **Läuft (Klaus):** Google-Erkennung; Whisper „Mittel“ erkennt gut (deutlich sprechen); die Suche fand die gesuchte Unterlage als ersten Treffer.
