@@ -445,3 +445,13 @@ von Person und Akte gehört **oben zu „+ Person“ und „+ Neue Akte“**.
 
 Ort: Hülle (`app.js`, `app.css`), kein Klon. Proben: `tests/probe.cjs` (Knopf „Zuordnung“ öffnet das Fenster der gewählten Person,
 ohne Wahl gesperrt; Rechtsklick-Menü; kein Stift mehr im Pfad; Knopfhöhe ≤ 30 px).
+
+## Punkt 18 – Datei-Organizer in der Akte: Karte „Sortierung speichern“ weg (Klaus 02.12. abends, Bild vom Tablet)
+
+**Klaus:** „Sortierung speichern“ ist in der Akte nutzlos – die Sortierung geht mit „An die Private Akte übergeben“ direkt hinein.
+„Archivnummern“ und „An die Private Akte übergeben“ bleiben, „Organizer leeren“ auch.
+**Befund:** In den Plänen und Briefen dieses Repos stand das Wegnehmen nicht (gesucht). Die Karte ist fest im Datei-Organizer
+(`src/seiten.tsx`, `data-index`, Klon @ 0.4.30); ebenso nennt die Rückfrage von „Organizer leeren“ „Vorher ‚Sortierung speichern‘, falls
+die Familienakte sie noch braucht“. **Lösung im Repo Datei-Organizer:** im Rahmen (`rahmen()` aus `src/rahmen.ts` gesetzt) Karte nicht
+zeigen und den Satz in der Rückfrage weglassen; ohne Rahmen (eigene App) bleibt alles. Dann Klon hier nachziehen – zusammen mit Punkt 13
+(„Weiter zur Familienakte“ → Name der Akte). Nicht über die Farbdatei verstecken (die ändert nur Farben).
