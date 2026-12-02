@@ -276,7 +276,6 @@
     const off = offen(), a = anbieter();
     const bilder = Z.bilder.map(x => ({ media_type:x.media_type, data:x.data })); Z.bilder = [];
     const r = await G.fragen(text, { bilder, seite:seiteLesen, offen:{ tool:off.tool, toolName:off.toolName, docId:Z.ohneOffen ? null : off.docId }, eingang:() => offenEinordnen().map(d => d.id), fach, signal:Z.halt.signal,
-      freigabe:titel => fragePerson(`„${titel}“ gehört zu Gesundheit. Darf ${a.name} diese Unterlage für diesen Auftrag lesen?`, 'Ja, lesen'),
       weiter:(grund, eur) => fragePerson(`Die Grenze je ${grund === 'tag' ? 'Tag' : 'Auftrag'} ist erreicht (bisher ${KI().euro(eur)}). Weitermachen?`, 'Weitermachen'),
       aufSchritt:x => { if (Z.rechnet) Z.rechnet.schritt = x.werkzeug; } });
     clearInterval(uhr); Z.rechnet = null; Z.halt = null;
