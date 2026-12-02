@@ -1620,6 +1620,10 @@ Object.assign(A, {
  'pro-verbinden': async () => { try { tz.zustand = await paTresor().verbinden(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'pro-entsperren': async () => { try { tz.zustand = await paTresor().entsperren(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'kopie-neu': fKopie,
+ /* P11 unter Windows (Klaus 02.12.): beim Schließen des Fensters fragen, wenn ein Backup fällig ist und kein Auto-Backup läuft. Die Hülle
+    hält das Fenster beim ersten Schließen an und meldet es (PaFenster: schliessenAngefragt); „Nein, schließen“ gibt es frei. */
+ 'win-schliessen': () => { const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PaFenster; if (P) P.schliessen().catch(() => {}); },
+ 'win-backup': () => fExport(),
  'kopfleiste-reset': () => { menueZu(); try { localStorage.removeItem(LEISTE); } catch { /* gilt bis zum Neuladen */ } kopfZeigen(); toast('Die Leiste steht wieder wie ab Werk.'); },
  /* P1: jede Pille springt direkt an ihr Ziel – „Tresor“ an den Pro-Tresor, „Auto-Backup“ an die Kopie im Fenster „Tresor & Sicherung“. */
  'einr-tresor': async () => { await A.export(); const z = $('pro-tresor'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
@@ -1727,6 +1731,10 @@ function zeigen(){ navZeigen(); mainZeigen(); }
 (() => { let seit = null; try { const b = JSON.parse(localStorage.getItem(BACKUP_LAEUFT) || 'null'); if (b && b.start) { localStorage.removeItem(BACKUP_LAEUFT); seit = b.start; } } catch {}
   try { const k = T() && T().sicherung.abgebrochen && T().sicherung.abgebrochen(); if (k) seit = k.seit; } catch {}
   if (seit) setTimeout(() => toast(`Ein Backup vom ${uhr(seit)} ist nicht fertig geworden – bitte noch einmal „Backup“.`), 1200); })();
+(() => { const c = window.Capacitor, P = c && c.getPlatform && c.getPlatform() === 'windows' && c.Plugins && c.Plugins.PaFenster; if (!P) return;
+  P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
+    fenster(`${fk('Backup machen?')}<p class="hinweis">Seit dem letzten Backup hat sich etwas geändert.</p>
+     <div class="reihe"><button class="knopf gruen" data-a="win-backup">Ja, Backup machen</button><button class="knopf hell" data-a="win-schliessen">Nein, schließen</button></div>`); }); })();
 farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(einrNeu); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */

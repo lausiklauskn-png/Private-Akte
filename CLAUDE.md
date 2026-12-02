@@ -107,6 +107,27 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
+## Bausitzung 03.12.2026 (Zweig `ccr-9c318bd5-kltcn0`) – kommt mit 0.9.25 (Code 115)
+
+- **Mikrofon wählen (P8):** `native-microphone.js` aus dem Paket von Private Brain Pro (unverändert, nur Android-App) hängt die Zeile „Mikrofon“
+  in die Karte Spracherkennung; `sprache.js` reicht die Wahl (`pb_microphone_v1`) an „Android“ und „Auf dem Gerät“ weiter (AndroidDiktat
+  `mikrofonSetzen`); nicht verbunden → Meldung. Co-Pilot nennt Weg und Mikrofon (`PASprache.beschreibung`). Probe `tests/mikrofon.cjs` 19.
+- **P14:** `tests/tools-sprache.cjs` – Suche, Co-Pilot, Workflow PDF, Datei-Organizer, Kalender hören über „Android“ ohne Fenster (6 grün, Gegenprobe 4 ROT).
+- **Gesundheit (P12):** tote Rückfrage je Auftrag entfernt (`freigabe`), nur der Schalter.
+- **Tagebuch und Kalender-Kästen (P5/P7):** `onTagebuch` angeschlossen, Tagebuch = Notiz ohne Erinnerung (mit Stimmung); Kästen Notizen ·
+  Tagebuch · Kalender verbinden ab Werk zu (`pa_kal_kaesten_v1`), Knöpfe Notizen/Tagebuch in der Leiste über dem Kalender (`kal-kasten`,
+  Nachricht `pa-kasten`/`pa-kaesten`). Buch-Zeichen am Tag: Ansicht des Klons, nicht gebaut.
+- **Backup (P1/P11):** Pro-Tresor am Inhalt erkannt (`istProTresorOrdner`), Abbruch über den Merker des Klons (`familienakte-backup-laeuft-v1`,
+  nur „Privatakte_Backup_…“), Pillen springen direkt (`einr-tresor`, `einr-kopie`); Windows: Frage beim Schließen (`PaFenster` in der Hülle,
+  zweites Schließen schließt immer).
+- **E-Mails „n neu“ (P4):** `mailNeuHolen` über `ProMail.accounts/folders` (INBOX, IMAP STATUS), nur Android-App, alle 15 min. Probe `tests/mail-neu.cjs` 7.
+- **Leiste oben selbst einrichten (P10):** lange drücken verschiebt; aus ⋯ (oder runde Knöpfe am PC) herausnehmen, nach unten zurück;
+  `pa_leiste_v1`, „Leiste zurücksetzen“ (`kopfleiste-reset` – `leiste-zurueck` ist der Zurück-Knopf der Seitenleiste!); am Handy wandert,
+  was nicht passt, hinter ⋯. Vorschau `docs/vorschau/leiste-einrichten-2026-12-03.html`. Probe `tests/leiste.cjs` 31.
+- **Zwei Fehler auf main behoben:** Ziehen schluckte 0,4 s jeden Klick (Griff der Seitenleiste ging verloren); Rechtsklick-Menü der Akten
+  schloss über `setTimeout` – Esc schloss dann nur das Menü statt des Fensters. Beides machte `tests/probe.cjs` unter Last rot.
+- Proben: `probe.cjs` 640/0, `copilot.cjs` 188, `einrichten.cjs` 48, `sprache.cjs` 44, `android-diktat.cjs` 39, `kikern` 233. Am Gerät ungeprüft.
+
 **Nächste Sitzung (ab 02.12.2026 abends): Bausitzung mit Freibrief – `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (Startauftrag dort).**
 
 

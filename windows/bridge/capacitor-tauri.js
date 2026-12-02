@@ -20,7 +20,7 @@
     for (const listener of listeners.get(event.detail?.name) || []) { try { listener(event.detail.data); } catch { /* Hörer der Seite */ } }
   });
   const plugins = {};
-  for (const name of ['DoEingang', 'DoDateien']) {
+  for (const name of ['DoEingang', 'DoDateien', 'PaFenster']) { // PaFenster: nur das Schließen-Fenster (P11), kein Gerätezugriff
     plugins[name] = new Proxy(Object.freeze({}), { get(_, method) {
       if (method === 'then') return undefined;
       if (method === 'addListener') return async (event, listener) => {
