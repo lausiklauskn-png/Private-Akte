@@ -11,14 +11,22 @@ const fs = require('fs'), path = require('path');
   const gegen = process.env.GEGEN === '1';
   let quelle = fs.readFileSync(path.join(__dirname, '..', 'sprache.js'), 'utf8');
   if (gegen) quelle = quelle.replace("if (e && e.error === 'geraet' && Original) { rueckfall = true; return; }", '').replace("zwang = 'system'; zeichne();", 'zeichne();');
+  if (gegen) quelle = quelle.replace('ende(true); }, ERKENNT_GRENZE())', '}, ERKENNT_GRENZE())');
+  // Hängendes Whisper (Klaus 02.12.: „Modell erkennt … 485 s“): der Kern wird so gestellt, dass er nach „erkennt“ nie zurückkehrt,
+  // sobald window.__haengt gesetzt ist; sonst der echte Weg.
+  const kern = fs.readFileSync(path.join(__dirname, '..', 'vendor', 'sprachkern', 'spracherkennung.mjs'), 'utf8')
+    .replace('export function geraetErkennung(', 'function geraetErkennungEcht(') + `
+export function geraetErkennung(o) { if (!window.__haengt) return geraetErkennungEcht(o);
+  return class { constructor() { this.lang = 'de-DE'; } start() { o.beiPhase('hoert'); setTimeout(() => o.beiPhase('erkennt'), 50); } stop() {} abort() {} }; }`;
   for (const [name, w, h] of [['handy', 360, 780], ['pc', 1280, 800]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     if (gegen) await ctx.route('**/sprache.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: quelle }));
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co/, (r) => r.abort());
+    await ctx.route('**/vendor/sprachkern/spracherkennung.mjs*', (r) => r.fulfill({ contentType: 'text/javascript', body: kern }));
     await ctx.addInitScript(() => {
       window.__gehoert = [];
       class Gestellt { constructor() { this.lang = 'de-DE'; this.continuous = false; this.interimResults = false; }
-        start() { window.__gehoert.push(this.lang); setTimeout(() => { this.onstart && this.onstart(); this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'Rechnung vom Zahnarzt' }], { isFinal: true, length: 1 })] }); }, 30); }
+        start() { window.__gehoert.push(this.lang); setTimeout(() => { this.onstart && this.onstart(); this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'Rechnung vom Zahnarzt' }], { isFinal: true, length: 1 })] }); setTimeout(() => this.onend && this.onend(), 30); }, 30); }
         stop() { setTimeout(() => this.onend && this.onend(), 10); } abort() { this.stop(); } }
       window.SpeechRecognition = Gestellt; window.webkitSpeechRecognition = Gestellt;
       if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { throw Object.assign(new Error('gestellt'), { name: 'AbortError' }); };
@@ -63,12 +71,24 @@ const fs = require('fs'), path = require('path');
     soll(await p.evaluate(() => !window.PASprache.hoert()), name + ': nach dem Test hört nichts mehr');
     await p.click('.fenster [data-a=zu]');
     // Weiche: bei Wahl „Auf dem Gerät“ nimmt das Mikrofon der Suche Whisper; kann Whisper nicht aufnehmen, hört wieder Google
+    await p.waitForFunction(() => window.PASprache.geraet(), null, { timeout: 8000 }).catch(() => {});
     soll(await p.evaluate(() => window.PASprache.geraet() && new window.SpeechRecognition().oneShot === true), name + ': Weiche wählt Whisper (Einmal-Erkennung)');
     await p.evaluate(() => { window.__gehoert = []; });
     await p.click('[data-a=suche-mikro]');
     await p.waitForFunction(() => /Zahnarzt/.test(document.querySelector('.suche input[name=q]').value), null, { timeout: 8000 }).catch(() => {});
     soll(/Zahnarzt/.test(await p.inputValue('.suche input[name=q]')), name + ': Whisper scheitert → Google hört (fail-soft), Text im Suchfeld');
     soll(await p.locator('.pa-denkt').count() === 0, name + ': keine drehenden Punkte mehr, wenn nichts läuft');
+    // Hängt die Erkennung, endet die Anzeige nach der Zeitgrenze, und Google hört (Grenze für die Probe 3 s statt 2 min)
+    await p.evaluate(() => { window.__haengt = true; localStorage.setItem('pa_sr_grenze_ms', '3000'); window.__gehoert = []; });
+    await p.fill('.suche input[name=q]', '');
+    await p.waitForFunction(() => window.PASprache.geraet() && !window.PASprache.hoert(), null, { timeout: 8000 }).catch(() => {});
+    await p.click('[data-a=suche-mikro]');
+    const sah = await p.waitForFunction(() => /erkennt/.test((document.querySelector('.pa-denkt') || {}).textContent || ''), null, { timeout: 10000 }).then(() => true, () => false);
+    soll(sah, name + ': hängendes Whisper zeigt „Modell erkennt …“');
+    await p.waitForFunction(() => /Zahnarzt/.test(document.querySelector('.suche input[name=q]').value), null, { timeout: 6000 }).catch(() => {});
+    soll(/Zahnarzt/.test(await p.inputValue('.suche input[name=q]')) && await p.locator('.pa-denkt').count() === 0,
+      name + ': nach der Zeitgrenze keine zählende Anzeige mehr, Google hört (Text im Suchfeld)');
+    await p.evaluate(() => { window.__haengt = false; localStorage.removeItem('pa_sr_grenze_ms'); });
     // Zurück auf Google: die Weiche reicht an die vorhandene Erkennung durch
     await p.evaluate(() => { const e = JSON.parse(localStorage.getItem('pb_sprache_v1')); e.weg = 'system'; localStorage.setItem('pb_sprache_v1', JSON.stringify(e)); });
     soll(await p.evaluate(() => !window.PASprache.geraet() && new window.SpeechRecognition().oneShot === false), name + ': bei Google die vorhandene Erkennung');

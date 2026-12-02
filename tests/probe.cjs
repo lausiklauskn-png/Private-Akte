@@ -23,7 +23,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     const text = async () => await p.evaluate(() => document.body.innerText);
     await breit('start'); await p.screenshot({path:`p/${name}-1-start.png`});
     soll((await p.locator('.werk').count())===5, 'fünf Werkzeugknöpfe'); soll((await p.locator('#echt [data-a=echt-neu]').count())===0, 'kein zweiter Knopf „Datei hineinlegen“'); soll((await p.locator('[data-a=sicherung].rund').count())===0, 'kein Schild-Knopf'); soll((await p.locator('.ablegen, [data-a=landkarte]').count())===0, 'kein Ablegen, keine Landkarte'); soll((await p.locator('.nav [data-a=geh]').count())===4, 'vier Bereiche');
-    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.21', 'Name mit Variante, darunter die Fassung');
+    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.22', 'Name mit Variante, darunter die Fassung');
     soll(await p.evaluate(() => { const n = document.querySelector('.kopf .name strong').getBoundingClientRect(), f = document.getElementById('fassung').getBoundingClientRect(); return f.width > 20 && f.top >= n.bottom - 2 && f.right <= innerWidth; }), 'Fassung ganz zu sehen, unter dem Namen');
     soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Aktualisieren“ (⟳) in der Web-App sichtbar');
     // Deine Unterlagen: echt, im Tresor der Familienakte (Browser-Speicher) – hineinlegen, neu laden, öffnen, herausnehmen
@@ -55,7 +55,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     // Treffer dem Sinn nach (Modell gestellt): stehen hinter den Wort-Treffern, mit eigener Marke
     await p.evaluate(async () => { const t = window.PrivateAkteTresor, d = (await t.liste())[0]; window.__echtSuchen = t.bedeutung.suchen; t.bedeutung.suchen = async () => [{id:d.id, naehe:0.42, roh:0.88, wort:false}]; bed.geladen = true; });
     await p.fill('.suche input','Zettel vom Arzt'); await p.keyboard.press('Enter'); await p.waitForSelector('#sinn-treffer .m-arbeit'); soll((await p.locator('#sinn-treffer').innerText()).includes('dem Sinn nach · 0,42') && (await p.locator('#bed-frage').count())===0, 'Treffer dem Sinn nach als eigener Abschnitt mit Nähe, keine Frage mehr');
-    await p.fill('.suche input','Gehaltsabrechnung September'); await p.keyboard.press('Enter'); await p.waitForSelector('#beispiel-treffer'); soll((await p.locator('#beispiel-treffer').innerText()).includes('Gehaltsabrechnung Oktober 2026') && (await p.locator('#beispiel-treffer').innerText()).includes('nicht alle Wörter passen'), 'ein Wort passt nicht: der Rest wird trotzdem gefunden'); soll(await p.evaluate(() => { const b = document.querySelector('#beispiel-treffer'), s = document.querySelector('#sinn-treffer'); return !s || (b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; }), 'Wort-Treffer stehen über „dem Sinn nach“');
+    await p.fill('.suche input','Gehaltsabrechnung September'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelector('.leer') || document.querySelector('#echt-treffer') || document.querySelector('#sinn-treffer') || document.querySelector('#beispiel-treffer')); soll((await p.locator('#beispiel-treffer').count())===0 && (await p.locator('[data-a=mappe], .haken').count())===0, 'Finden zeigt keine erfundenen Beispiele und keine Mappe (Klaus 02.12.)');
     await p.fill('.suche input','Probe Kaktus'); await p.keyboard.press('Enter'); await p.waitForSelector('#echt-treffer'); soll((await p.locator('#echt-treffer').innerText()).includes('nicht alle Wörter passen'), 'echte Unterlagen: ein Wort passt nicht, der Rest wird gefunden'); await p.screenshot({path:`p/${name}-1e-sinn.png`});
     // Klaus' Bilder 0.4.0: Füll- und Bereichswörter dürfen im Rückfall nicht alles treffen; Fremdes lag dem Sinn nach bei 0,11 und 0,16
     await p.evaluate(() => { window.PrivateAkteTresor.bedeutung.suchen = async () => []; });
@@ -426,7 +426,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     await p.route(/\/Privat-Brain-Pro\//, r => r.fulfill({contentType:'text/html', body:'<!doctype html><title>Private Brain</title><p>gestellt</p>'}));
     await klick('.schild[data-id=mail]'); await p.waitForSelector('#rahmen'); soll(/\/Privat-Brain-Pro\/$/.test(await p.locator('#rahmen').evaluate(f => f.src)) && (await p.locator('.rahmenfenster h2').innerText()).includes('Private Brain'), 'Baum: Stadt Private Brain öffnet die echte App im Rahmen'); await klick('[data-a=rahmen-zu]');
     // Suche + Mappe
-    await geh('start'); soll((await p.locator('.chip, .unter').count())===0 && (await p.locator('h1.titel').isVisible())===(name==='pc'), 'Start ohne Beispiele und Erklärsatz, Überschrift nur am PC'); await p.fill('.suche input','Nebenkostenabrechnung'); await p.keyboard.press('Enter'); await p.locator('.haken').first().check(); await klick('[data-a=mappe]'); soll((await text()).includes('Zur Akte'),'Mappe'); await klick('[data-a=zu]');
+    await geh('start'); soll((await p.locator('.chip, .unter').count())===0 && (await p.locator('h1.titel').isVisible())===(name==='pc'), 'Start ohne Beispiele und Erklärsatz, Überschrift nur am PC'); await p.fill('.suche input','Nebenkostenabrechnung'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelector('.leer') || document.querySelector('#echt-treffer') || document.querySelector('#beispiel-treffer')); soll((await p.locator('#beispiel-treffer').count())===0, 'Nebenkostenabrechnung: kein erfundenes Beispiel unter den Treffern');
     // Farbe der Akte kräftig
     if (name==='handy') await klick('[data-a=mehr]'); await klick(name==='handy' ? '.menue [data-a=farbe]' : '.kopfknoepfe [data-a=farbe]'); await klick('[data-farbe=kraeftig]'); await geh('start'); await p.screenshot({path:`p/${name}-13-kraeftig.png`});
     // Drucken-Fenster, Hilfe, Fuß
@@ -732,6 +732,21 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
         'Tresor & Sicherung: ein Fenster (Akte, Kopie, Backup), in der App mit Pro-Tresor zum Verbinden (' + JSON.stringify({t3}) + ')'); }
     soll((await p.locator('.fuss a').count())===4,'Fuß-Links');
     await p.goto('http://localhost:8765/rechtliches.html'); soll((await text()).includes('Impressum'),'rechtliches'); await breit('rechtliches');
+    { // Klaus 02.12.2026 (Tablet, 0.9.21): Treffer mit Fundseite („dem Sinn nach“) öffnet zuerst das Fenster, nicht gleich den Leser
+      await p.goto('http://localhost:8765/'); await p.waitForSelector('.werk'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');
+      const z = await p.evaluate(async () => {
+        const t = window.PrivateAkteTresor, seite = (n, wort) => `BT /F1 14 Tf 20 100 Td (${wort}) Tj ET`;
+        const pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 6 0 R]/Count 2>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 60>>stream\nBT /F1 14 Tf 20 100 Td (Erste Seite ohne das gesuchte Wort) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n6 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 7 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n7 0 obj<</Length 60>>stream\nBT /F1 14 Tf 20 100 Td (Hier steht Schmierseife im Text) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
+        s.frage = ''; const d = await t.ablegen(new File([pdf + '\n% Fundseite'], 'Fundseite.pdf', {type:'application/pdf'}), {bereich:'Sonstiges', datum:null, titel:null, notiz:null}); await echtLaden();
+        const kasten = document.createElement('div'); kasten.innerHTML = echtZeile(echt.liste.find(x => x.id === d.id), 'dem Sinn nach · 0,38', {seite:2}); document.body.append(kasten);
+        kasten.querySelector('.zeile').click(); await new Promise(r => setTimeout(r, 300));
+        const aus = { leser:!!document.querySelector('.lesersuche'), knopf:(document.querySelector('#fensterort [data-a="leser"]') || {}).textContent || '' };
+        const k = document.querySelector('#fensterort [data-a="leser"]'); if (k) k.click();
+        for (let i = 0; i < 60 && !((document.getElementById('leser-ort') || {}).textContent || '').startsWith('Seite 2'); i++) await new Promise(r => setTimeout(r, 100));
+        aus.danach = (document.getElementById('leser-ort') || {}).textContent || ''; kasten.remove(); zu(); await t.herausnehmen(d.id); await echtLaden(); return aus;
+      });
+      soll(!z.leser && z.knopf === 'Lesen ab Seite 2' && /^Seite 2/.test(z.danach), name + ': Treffer mit Fundseite: erst das Fenster, „Lesen ab Seite 2“ öffnet den Leser auf der Fundseite (' + JSON.stringify(z) + ')');
+    }
     await p.close();
   }
   console.log(n+' Prüfungen, '+fehler.length+' Fehler'); fehler.forEach(f => console.log(' - '+f));

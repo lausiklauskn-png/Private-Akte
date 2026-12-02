@@ -1,6 +1,6 @@
 [package]
 name = "private-akte-pro"
-version = "0.9.21"
+version = "0.9.22"
 description = "Private Akte Pro für Windows"
 edition = "2021"
 publish = false

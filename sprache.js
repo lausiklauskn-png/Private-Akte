@@ -75,6 +75,8 @@
     male(); uhr.set(d, setInterval(male, 1000));
   }
   const PHASE = { hoert: 'Hört zu …', laedt: 'Modell lädt …', erkennt: 'Modell erkennt …' };
+  /* Zeitgrenze fürs Erkennen (nicht fürs Laden – der erste Download darf dauern). Für Proben über pa_sr_grenze_ms kürzer. */
+  const ERKENNT_GRENZE = () => { try { const n = +localStorage.getItem('pa_sr_grenze_ms'); if (n > 0) return n; } catch { /* Speicher */ } return 120000; };
 
   /* ---------- Weiche ---------- */
   let anker = null, laufend = null;
@@ -101,15 +103,22 @@
       const { SE, MA } = K, a = anker || (document.activeElement !== document.body ? document.activeElement : null); anker = null;
       if (!(await MA.mikroErlaubnis({ wo: 'diktat', schluessel: WEITER, vorher: SE.freigeben }))) { if (this.onerror) this.onerror({ error: 'not-allowed' }); if (this.onend) this.onend(); return; }
       if (this._aus) return;
-      const Klasse = SE.geraetErkennung({ stufe: E.stufe, beiPhase: (p) => denkt(a, PHASE[p] || '') });
-      const w = new Klasse(); this._w = w; laufend = this; w.lang = this.lang;
-      let rueckfall = false;
-      w.onstart = (e) => this.onstart && this.onstart(e);
-      w.onresult = (e) => this.onresult && this.onresult(e);
-      w.onerror = (e) => { if (e && e.error === 'geraet' && Original) { rueckfall = true; return; } if (this.onerror) this.onerror(e); };
-      w.onend = () => { this._w = null; if (laufend === this) laufend = null; denkt(a, '');
-        if (rueckfall && !this._aus) { melde('Auf dem Gerät hat es nicht geklappt – ' + SYSTEM + ' hört zu.'); this._original(); return; }
+      /* Klaus 02.12.2026 (Tablet, 0.9.21): „Modell erkennt …“ zählte bis 485 s weiter – die Rechnung des Kerns kehrte nicht zurück.
+         Der Kern lässt sich beim Erkennen nicht anhalten; nach ERKENNT_GRENZE löst sich die Hülle von ihm (späte Antworten zählen
+         nicht mehr), die Anzeige geht weg, und das System hört zu (fail-soft wie bei einem Fehler). */
+      let rueckfall = false, los = false, grenze = null;
+      const ende = (zuLang) => { if (los) return; los = true; clearTimeout(grenze); this._w = null; if (laufend === this) laufend = null; denkt(a, '');
+        if (zuLang && !this._aus) { melde('Auf dem Gerät dauert es zu lange – bitte noch einmal sprechen' + (Original ? ', ' + SYSTEM + ' hört zu.' : '.'));
+          if (Original) { this._original(); return; } if (this.onerror) this.onerror({ error: 'geraet' }); }
+        else if (rueckfall && !this._aus) { melde('Auf dem Gerät hat es nicht geklappt – ' + SYSTEM + ' hört zu.'); this._original(); return; }
         if (this.onend) this.onend(); };
+      const Klasse = SE.geraetErkennung({ stufe: E.stufe, beiPhase: (p) => { if (los) return; denkt(a, PHASE[p] || '');
+        if (p === 'erkennt') { clearTimeout(grenze); grenze = setTimeout(() => { if (this._w) this._w.abort(); ende(true); }, ERKENNT_GRENZE()); } } });
+      const w = new Klasse(); this._w = w; laufend = this; w.lang = this.lang;
+      w.onstart = (e) => !los && this.onstart && this.onstart(e);
+      w.onresult = (e) => !los && this.onresult && this.onresult(e);
+      w.onerror = (e) => { if (los) return; if (e && e.error === 'geraet' && Original) { rueckfall = true; return; } if (this.onerror) this.onerror(e); };
+      w.onend = () => ende(false);
       w.start();
     }
     stop() { if (this._w) this._w.stop(); else if (this._i) this._i.stop(); }
