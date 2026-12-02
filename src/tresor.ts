@@ -9,6 +9,8 @@ import { updateLocalPersonSteckbrief, updateLocalPersonContact } from "../klone/
 import { AUSWEIS_ARTEN, steckbriefLesen, ausweisStand, nummerVerdeckt, type Steckbrief } from "../klone/familienakte/lib/person-steckbrief.ts";
 import { KONTAKT_FELDER, KONTAKT_BESCHRIFTUNG, type PersonKontakt } from "../klone/familienakte/lib/person-kontakt.ts";
 import { createLocalFamilyRecord, fileChecksum } from "../klone/familienakte/app/local-vault.ts";
+import { ortMerken, gemerktenOrdnerOeffnen } from "../klone/familienakte/app/laufwerk.ts";
+import { NativerOrdner, ordnerPlugin } from "../klone/familienakte/app/nativer-ordner.ts";
 import { parseEuroToCents, formatEuro } from "../klone/bookledger/src/domain/money.js";
 import { kassenbericht } from "../klone/bookledger/src/domain/kassenbuch.js";
 import { parseBankauszug, pruefeBankauszug } from "../klone/bookledger/src/domain/bankimport.js";
@@ -81,6 +83,25 @@ const tresor = {
 type Zugang = { passwort?: string; notfall?: string };
 const BACKUP_PRAEFIX = "Privatakte_Backup_";
 /** Legt am gewählten Ort „Privatakte_Backup_<Datum>_<Uhrzeit>“ an (Ortszeit); ist der Name vergeben, mit _2, _3 … */
+// Gerätetest 02.12.2026 (Klaus: „Gleich hin, ablegen, fertig“): der Ort für Backups wird einmal gewählt und gemerkt
+// (App: dauerhafte Freigabe über den Klon; Browser: Ordner-Handle). Danach geht „Backup erstellen“ ohne Ordnerwahl dorthin.
+const ZIEL_KENNUNG = "privatakte-backup-ziel", ZIEL_MERKER = "pa_backup_ziel_v1";
+type BackupZiel = { name: string; ort: string | null };
+function backupZielLesen(): BackupZiel | null { try { return JSON.parse(localStorage.getItem(ZIEL_MERKER) || "null") as BackupZiel | null; } catch { return null; } }
+async function backupZielMerken(h: FileSystemDirectoryHandle) {
+  const ziel: BackupZiel = { name: h.name, ort: await ortMerken(h, ZIEL_KENNUNG).catch(() => null) };
+  try { localStorage.setItem(ZIEL_MERKER, JSON.stringify(ziel)); } catch { /* nur für diese Sitzung */ }
+}
+async function backupZielOeffnen(): Promise<FileSystemDirectoryHandle | null> {
+  const ziel = backupZielLesen(); if (!ziel) return null;
+  const p = ordnerPlugin() as (ReturnType<typeof ordnerPlugin> & { ordnerOeffnen?: (a: { ort: string }) => Promise<{ erreichbar: boolean; token?: string; name?: string }> }) | null;
+  if (p) {
+    if (!ziel.ort || !p.ordnerOeffnen) return null;
+    const r = await p.ordnerOeffnen({ ort: ziel.ort }).catch(() => ({ erreichbar: false } as { erreichbar: boolean; token?: string; name?: string }));
+    return r.erreichbar && r.token ? new NativerOrdner(p, r.token, "", r.name || ziel.name) as unknown as FileSystemDirectoryHandle : null;
+  }
+  return gemerktenOrdnerOeffnen(ZIEL_KENNUNG).catch(() => null);
+}
 async function backupOrdnerAnlegen(ziel: FileSystemDirectoryHandle) {
   const d = new Date(), z = (n: number) => String(n).padStart(2, "0");
   const grund = `${BACKUP_PRAEFIX}${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}`;
@@ -153,11 +174,16 @@ async function gelerntesEinlesen(ordner: FileSystemDirectoryHandle, zugang?: Zug
 }
 const sicherung = {
   ordnerWaehlbar: () => sicherungsOrdnerWaehlbar(),
+  /** Der gemerkte Ort für Backups (Name) oder null. */
+  backupZiel: () => backupZielLesen()?.name ?? null,
+  /** Anderen Ort für alle künftigen Backups wählen. */
+  async backupZielWechseln() { const h = await chooseExportDestination("Wohin sollen die Backups? Der Ort wird gemerkt."); await backupZielMerken(h); return h.name; },
   passwortMindestens: PASSWORT_MINDESTLAENGE,
   passwortPruefen: (passwort: string) => passwortPruefen(passwort),
   /** Fragt nach dem Zielordner und schreibt die Sicherung hinein. `fassung` steht im Kopf der Sicherung und auf dem Notfallblatt. */
   async exportieren(passwort: string | null, fassung: string) {
-    const ziel = await chooseExportDestination("Wohin soll das Backup?");
+    let ziel = await backupZielOeffnen();
+    if (!ziel) { ziel = await chooseExportDestination("Wohin sollen die Backups? Der Ort wird gemerkt."); await backupZielMerken(ziel); }
     // Der Ordner am gewählten Ort heißt nach dieser App (Klaus 17.11.: von der Familienakte unterscheidbar). Darin liegt die
     // unveränderte Vollsicherung des Klons unter ihrem eigenen Namen – so kann auch die Familienakte sie einlesen.
     const aussen = await backupOrdnerAnlegen(ziel);

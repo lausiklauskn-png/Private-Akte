@@ -1379,7 +1379,7 @@ function fSicherung(){
    ${kann ? kopieTeil() : '<p class="hinweis">Geht in Chrome oder Edge und in der App.</p>'}
    <h3 class="tr-h">Backup <small>die ganze Akte als Ordner, mit Datum</small></h3>
    <div class="liste">${(l => l ? `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Letztes Backup: ${uhr(l.erstellt)}</strong><small style="white-space:normal;overflow-wrap:anywhere">in den Ordner „${esc(l.ziel)}“, dort als „${esc(l.ordner)}“</small></span><span class="marke2 m-ok">${l.dateien} ${l.dateien===1?'Datei':'Dateien'}</span></div>` : `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Noch kein Backup</strong><small>einmal anlegen – auf SD-Karte, Stick oder Festplatte</small></span></div>`)(letzterExport())}</div>
-   ${kann ? `<div class="reihe"><button class="knopf gruen" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button><button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
+   ${kann ? `${backupStandZeile()}<div class="reihe"><button class="knopf gruen" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button><button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
    : `<p class="hinweis">Dieser Browser kann keinen Ordner wählen. Ein Backup geht in Chrome oder Edge.</p>`}`, 'tresorfenster');
 }
 /* Kopie an einem zweiten Ort (Pro-Akte, Klaus 18.11.): der „Zweite Ort“ der Familienakte – verschlüsselt, von selbst aktuell. */
@@ -1413,14 +1413,24 @@ function fImportWahl(){
    ${z('sich-import','schild','Backup einlesen', kann ? 'einen Backup-Ordner wählen – was schon da ist, wird nicht überschrieben' : 'geht in Chrome oder Edge', !kann)}
   </div>`);
 }
+/* Gerätetest 02.12.2026: wohin Backups gehen (gemerkt) und das letzte Ergebnis – bleibt stehen, auch wenn es nicht geklappt hat. */
+const BACKUP_ERGEBNIS = 'pa_backup_ergebnis_v1';
+function backupErgebnisMerken(ok, text){ try { localStorage.setItem(BACKUP_ERGEBNIS, JSON.stringify({ok, text, zeit:new Date().toISOString()})); } catch { /* nur Anzeige */ } }
+function backupStandZeile(){
+  let e = null; try { e = JSON.parse(localStorage.getItem(BACKUP_ERGEBNIS) || 'null'); } catch { e = null; }
+  const ziel = T() && T().sicherung.backupZiel ? T().sicherung.backupZiel() : null;
+  return `<p class="hinweis" data-backup-ziel>${ziel ? `Backups gehen nach „${esc(ziel)}“ – ohne erneute Ordnerwahl.` : 'Beim ersten Backup wählst du den Ort einmal; er wird gemerkt.'} <button class="knopf hell klein" data-a="backup-ziel">${ziel ? 'Anderen Ort wählen' : 'Ort jetzt wählen'}</button></p>`
+   + (e && !e.ok ? `<p class="hinweis" data-backup-ergebnis="fehler"><b class="warn">Letztes Backup ${uhr(e.zeit)}: fehlgeschlagen – ${esc(e.text)}</b></p>` : '');
+}
 function fExport(){
   const m = T().sicherung.passwortMindestens;
   fenster(`${fk('Backup erstellen','Ein Ordner mit Datum, mit deinem Passwort verschlüsselt.')}
    <form class="felder" data-form="export">
     <label>Passwort (mindestens ${m} Zeichen) <input class="feld" type="password" name="p1" required minlength="${m}" autocomplete="new-password"></label>
     <label>Passwort wiederholen <input class="feld" type="password" name="p2" required minlength="${m}" autocomplete="new-password"></label>
-    <button class="knopf gruen voll" type="submit">Ordner wählen und Backup erstellen ${ic('pfeil')}</button>
+    <button class="knopf gruen voll" type="submit">${T().sicherung.backupZiel && T().sicherung.backupZiel() ? 'Backup erstellen' : 'Ort wählen und Backup erstellen'} ${ic('pfeil')}</button>
    </form>
+   <p class="hinweis" id="export-meldung" role="status"></p>
    <p class="hinweis">Ohne Passwort kommt niemand hinein – auch du nicht. Danach bekommst du einen Notfallschlüssel für den Fall, dass du es vergisst.</p>`);
 }
 function fImport(){
@@ -1485,7 +1495,8 @@ Object.assign(A, {
 /* Nach jedem geschlossenen Fenster und Menü steht die Leiste wieder auf dem neuesten Stand. */
 new MutationObserver(() => { if (!$('fensterort').innerHTML) einrNeu(); }).observe(document.getElementById('fensterort'), {childList:true});
 Object.assign(A, {
- 'sich-export': fExport, import: () => { menueZu(); fImportWahl(); }, export: async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(); },
+ 'sich-export': fExport,
+ 'backup-ziel': async () => { try { const n = await T().sicherung.backupZielWechseln(); toast(`Backups gehen ab jetzt nach „${n}“.`); fSicherung(); } catch (err) { const m = zugangFehler(err); if (m) toast(m); } }, import: () => { menueZu(); fImportWahl(); }, export: async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(); },
  'pro-verbinden': async () => { try { tz.zustand = await paTresor().verbinden(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'pro-entsperren': async () => { try { tz.zustand = await paTresor().entsperren(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'kopie-neu': fKopie,
@@ -1517,8 +1528,12 @@ document.addEventListener('submit', async ev => {
     const p = f.p1.value, falsch = p !== f.p2.value ? 'Die beiden Passwörter sind nicht gleich.' : T().sicherung.passwortPruefen(p);
     if (falsch) { toast(falsch); return; }
     echt.laeuft = true; knopf.disabled = true;
+    const meldung = f.querySelector('#export-meldung'), knopfText = knopf.innerHTML;
+    knopf.innerHTML = '<span class="pa-punkte" aria-hidden="true"><i></i><i></i><i></i></span> Backup läuft …';
+    if (meldung) meldung.textContent = 'Backup läuft: jede Datei wird verschlüsselt, zurückgelesen und geprüft.';
     try {
       const r = await T().sicherung.exportieren(p, `Private Akte ${FASSUNG}`); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.ordner;
+      backupErgebnisMerken(true, `${r.dateien} ${r.dateien===1?'Datei':'Dateien'} in „${r.ziel}“`);
       try { localStorage.setItem(EXPORT_MERKER, JSON.stringify({ziel:r.ziel, ordner:r.ordner, erstellt:r.erstellt, dateien:r.dateien})); } catch { /* nur eine Merkhilfe */ }
       fenster(`${fk('Backup erstellt','verschlüsselt · ' + r.dateien + (r.dateien===1?' Datei':' Dateien'))}
        <p class="hinweis" id="backup-gelernt">${r.gelernt ? `Mit dabei: das Gelernte des Datei-Organizers (${r.gelernt.regeln} ${r.gelernt.regeln===1?'Regel':'Regeln'}, ${r.gelernt.kategorien} eigene ${r.gelernt.kategorien===1?'Kategorie':'Kategorien'}).` : '<b class="warn">Das Gelernte des Datei-Organizers konnte nicht mitgesichert werden.</b>'}</p>
@@ -1526,7 +1541,12 @@ document.addEventListener('submit', async ev => {
        <div class="blatt"><small>Notfallschlüssel · öffnet diese Sicherung auch ohne Passwort</small><b id="notfall">${esc(r.notfall || '')}</b></div>
        <div class="reihe"><button class="knopf" data-a="sich-blatt">Notfallblatt speichern</button><button class="knopf hell" data-a="zu">Fertig</button></div>
        <p class="hinweis">Du findest die Sicherung in der Dateien-App: im gewählten Ordner „${esc(r.ziel)}“ liegt der neue Ordner. Das Notfallblatt ausdrucken und zu den wichtigen Papieren legen – nicht zur Sicherung.</p>`);
-    } catch (err) { knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; }
+    } catch (err) {
+      knopf.disabled = false; knopf.innerHTML = knopfText;
+      const m = err && err.name === 'AbortError' ? 'Abgebrochen – kein Ort gewählt. Es wurde nichts gespeichert.' : zugangFehler(err) || 'Das Backup ist nicht gelungen.';
+      backupErgebnisMerken(false, m);
+      if (meldung) { meldung.innerHTML = `<b class="warn">Backup fehlgeschlagen: ${esc(m)}</b>`; meldung.dataset.backupMeldung = 'fehler'; } else toast(m);
+    } finally { echt.laeuft = false; }
   } else {
     const zugang = f.passwort && f.passwort.value ? {passwort:f.passwort.value} : f.notfall && f.notfall.value.trim() ? {notfall:f.notfall.value.trim()} : undefined;
     echt.laeuft = true; knopf.disabled = true;
