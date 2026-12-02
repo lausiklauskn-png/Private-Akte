@@ -36,7 +36,11 @@ auf einem anderen Gerät/Stick. Das ältere der beiden Backups kann liegen bleib
    („Das ist der Briefkasten der Pro-Apps – lieber daneben“).
 4. Abgebrochenes Backup: halbfertigen Ordner beim nächsten Mal erkennen und sagen („Ein Backup vom … ist nicht fertig geworden“).
 
-**Entscheidung:** offen.
+**Entscheidung:** Klaus 02.12.: „1 ist genau so, machen wir das.“ Alle vier Vorschläge bauen (Familienakte und Private Akte in
+dieser Sitzung zusammen).
+**Name (Klaus 02.12.):** in der Privaten Akte das Wort „Backup“ behalten – „die meisten wissen, was gemeint ist: ein großes Backup der
+Vollversion“. Offen, ob auch die „Kopie“ (zweiter Ort, von selbst aktuell) „Backup“ heißen soll – Vorschlag: „Backup“ = von Hand, mit
+Datum; „Auto-Backup“ = die Kopie, die sich selbst nachzieht.
 
 ## Punkt 2 – Richtung: Familienakte wird geschlossen, nur noch die Private Akte
 
@@ -111,6 +115,9 @@ Dazu „Sicherung an einem zweiten Ort“ = Backup, kein Abgleich (in der Privat
 **Für den späteren Knopf:** ein Tipp, die App wählt den Transport selbst – gemeinsamer Ordner, wenn eingerichtet; sonst eigenes Netz,
 wenn das andere Gerät da ist; sonst Paket über Teilen. Einmal einrichten: ein Passwort, ein Notfallblatt. Geräteliste im selben Fenster.
 
+**Klaus 02.12.:** Von den sechs Wegen höchstens das in die Private Akte nehmen, was dort sinnvoll ist – nichts, was Programm und
+Kopf belastet; kurze Wege.
+
 **Entscheidung:** Klaus 02.12.: Gerätesynchronisation kommt später, als runder Knopf mit Pfeilen oben. Offen: Familienakte-Wege
 jetzt ausblenden oder stehen lassen.
 
@@ -136,7 +143,17 @@ steht weiter an der Karte bei Claude.“ – das Postfach geht auf, „Verfassen
 (`public/apps/fa-pbmail-bruecke.js`, Nachricht `fa-pbmail-entwurf`). Der neue Knopf der Privaten Akte braucht denselben Weg
 (`PBLiveMail.entwurf` im Klon) – vor dem Bau beide prüfen.
 
-**Entscheidung:** Richtung von Klaus; Vorschau als HTML zuerst. Offen: siehe Fragen in der Sitzung.
+**Klaus 02.12. (Präzisierung):** „4 in Ordnung so.“ Übernommen wird zuerst, was im Baum unter „Wo liegt was? › 2 · Der Tresor“
+steht – dieselbe Ansicht, nur im **Querformat** oben auf der Startseite: Unterlagen · Eingang (= was im Pro-Tresor für die Akte liegt
+und noch in keiner Akte ist) · Termine, Fristen und Notizen · Portemonnaie · E-Mails (→ Private Brain, dort „E-Mail schreiben“ –
+reicht). „Neues“ gibt es schon. Tresor & Sicherung auch auf der ersten Seite – in Ordnung.
+- **Neue E-Mails (Wunsch, Klaus unsicher):** einmal im Hintergrund alle Postfächer abfragen und an „E-Mails“ die Zahl der neuen zeigen
+  („in allen Postfächern n neu“). Vor dem Bau prüfen, ob die Hülle `ProMail` aus Private Brain ohne offenes Postfach aufrufen darf
+  (Plugin ist in der APK angemeldet; im Browser/Windows: nein → Zeile ohne Zahl). Geht es nicht, bleibt die Zeile ohne Zahl.
+- **Text weg:** „Dazu das Register: was wo liegt, Vorgänge, Herkunft. Die Suche liest nur hier.“ (`app.js`, `woLiegtWas`) – verwirrt,
+  das Register sieht man nie.
+
+**Entscheidung:** Klaus 02.12.: so bauen; Vorschau als HTML zuerst.
 
 ## Punkt 5 – Spracheingabe: „Tagebuch“ öffnet das Tagebuch
 
