@@ -45,7 +45,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
 Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRESOR.md`.
 
-## „Mit KI arbeiten“ – ein Co-Pilot (01.12.2026 nachts, Gesamtplan 3a – Fassung 0.9.21 – Code 111, **Ausgabe auf Klaus' Wort 02.12. ohne Gerätetest** („nicht erst testen … gleich herausbringen“), Nachweis `docs/VEROEFFENTLICHUNG-0.9.21.md`; nächste 0.9.22 – Code 112)
+## „Mit KI arbeiten“ – ein Co-Pilot (01.12.2026 nachts, Gesamtplan 3a – Fassung 0.9.21 – Code 111, **Ausgabe auf Klaus' Wort 02.12. ohne Gerätetest** („nicht erst testen … gleich herausbringen“), **veröffentlicht 02.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.21.md`, nicht erneut auslösen; nächste 0.9.22 – Code 112)
 
 - **Entschieden (Klaus 01.12.):** Vorschau `docs/vorschau/copilot-vorschau.html` „Ja, so bauen“. **Jede App hat ihren eigenen KI-Kern, fest
   eingebaut** (Familienakte, Private Akte, Private Brain, Familienbüro – unabhängig über API; ersetzt „Kern aus dem Klon bündeln“). Von der
