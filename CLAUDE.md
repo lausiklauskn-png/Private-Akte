@@ -17,7 +17,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie: neu, schlank, offen.** Einfache Einträge „Geld rein / Geld raus“, offen gespeichert; die reinen Rechenteile kommen
   aus BookLedgerPro (`src/domain/money.js`, `kassenbuch.js`, `tagesabschluss.js`). Keine Kopie der Kasse-Seite – die hängt an der
   doppelten Buchführung. Als Arm an der Familienakte.
-- **KI: eigener Kern je App (Klaus 01.12.2026).** Familienakte, Private Akte, Private Brain und Familienbüro haben je einen eigenen,
+- **KI-Kern mit Pin (Klaus 02.12.2026, ersetzt „eigener Kern je App“):** ein Kern, Quelle Familienakte `lib/claudekern/` (sobald sie nach dem Muster des Familienbüros nachgezogen hat), jede App zieht den gemeinsamen Teil mit Pin nach, Werkzeugliste und Anweisung bleiben je App. Die Quelle steht nur in der Pin-Datei und kann umziehen. Plan: `docs/PLAN_2026-12-02_KI-KERN-MIT-PIN.md`. Bis dahin gilt `src/kikern/` weiter.
+- ~~**KI: eigener Kern je App (Klaus 01.12.2026).**~~ (überholt, siehe darüber) Familienakte, Private Akte, Private Brain und Familienbüro haben je einen eigenen,
   fest eingebauten KI-Kern und arbeiten unabhängig über API; in der Akte bedient ein Co-Pilot ihre Tools. Weitere Anbieter später möglich.
 - **Verschlüsselung an einem Ort** (Klaus' Richtung, noch nicht gebaut): gearbeitet wird offen, verschlüsselt wird bei der Abgabe in die
   Akte. Vorbehalt: offen nur im eigenen Speicher der App, nicht auf SD-Karte oder in frei gewählten Ordnern.
@@ -63,6 +64,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `BRIEF_ABSCHLUSS_2026-12-02_BEDEUTUNGSMODELL-ABLAGE.md`). Klaus' Ablage-Ordner heißt `Family_Projekt_de`.
 
 - **Einrichten-Leiste – Fassung 0.9.23, Code 113 (Klaus 02.12.: „so wie du es bauen willst“, „keine lange Erklärung“, „der Link soll jedes Mal zu den Einstellungen führen“; „zusammenführen und ausgeben“) – **veröffentlicht 02.12.2026** Android und Windows (#143), Nachweis `docs/VEROEFFENTLICHUNG-0.9.23.md`, nicht erneut auslösen; nächste 0.9.24 – Code 114:** über dem Suchfeld Pillen Tresor (nur App) · Backup · Spracherkennung · KI-Schlüssel · Kopie. Rot = noch nicht, grün = läuft, grau = nicht nötig (lange drücken; Tresor und Backup nicht) oder geht hier nicht. Schon Eingerichtetes steht gleich grün da. Tipp führt zu den Einstellungen (Tresor/Backup/Kopie → Tresor & Sicherung, KI → Einstellungen des Co-Piloten). Alle grün/grau → „✓ Alles bereit“, dann weg (`pa_einrichten_v1`); später kommt nur zurück, was wieder fehlt (Tresor gesperrt, Backup älter als 30 Tage); ⋯ › Einrichten holt sie zurück. Probe `tests/einrichten.cjs` 40 (Gegenprobe `GEGEN=1` rot), `probe.cjs` 592. Am Gerät ungeprüft.
+
+- **Mikrofon im Co-Piloten (Klaus 02.12.: „das Problem war die Spracheingabe in der KI-Bubble“; nicht ausgegeben, #147):** `copilot.js` rief `sitzung.start()` ohne Text auf, das Diktat der Familienakte macht daraus `value.trim()` → Fehler, der Knopf leuchtete kurz, zugehört wurde nie. Jetzt `start('', false)`, bei Fehler Meldung. Probe `tests/copilot-mikro.cjs` 8 (Gegenprobe `GEGEN=1`: 6 ROT, „reading 'trim'“). Familienakte übergibt den Text richtig (nicht betroffen). **Private Brain Pro und Klon hier:** keine Zeitgrenze beim Whisper-Erkennen (wie 0.9.22 in der Akte) – behoben in PBP #186; der Klon wird nachgezogen, wenn #186 auf `main` ist.
+
+- **Eingabe des Co-Piloten nicht abgeschnitten (Klaus 02.12., Bild am geteilten Bildschirm; #147, nicht ausgegeben):** `lage()` in `copilot.js` hält das Fenster unten ganz im Bild (vorher durfte es bis auf 56 px nach unten wandern, ein gemerkter Platz schob die Eingabe aus dem Bild); seitlich beiseiteschieben geht weiter. Wird das Fenster niedriger, rückt es nach. Probe `tests/copilot-lage.cjs` 20 (geteilt, Handy, PC, klein; Gegenprobe `GEGEN=1`: 12 ROT).
 
 **Nächste Sitzung:** Co-Pilot am Gerät prüfen (Prüfliste; 0.9.21 ist ohne Gerätetest ausgegeben), Befunde als 0.9.22 – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
 
