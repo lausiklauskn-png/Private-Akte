@@ -354,3 +354,32 @@ Datei-Organizer, Workflow PDF, Kalender/Notiz, Suche, Co-Pilot. Familienbüro ge
 nicht zu gehen – eigenes Repo, nicht in dieser Sitzung; als Brief weitergeben.
 **Vorgehen:** nach dem Nachziehen der Spracheingabe (Punkt 8) jedes Mikrofon mit gestelltem `AndroidDiktat` in der Probe `test-native`
 anfassen (Weg „Android“ ohne Fenster, Rückfall Google), Liste im Abschlussbrief.
+
+## Punkt 15 – Aktenschrank „Termine & Fristen“ und der Kalender (Gerätetest 0.9.24 am Tablet, 02.12. abends)
+
+**Klaus 02.12. (Bilder vom Tablet, geteilter Bildschirm):** Aktenschrank „perfekt“, das Anklicken auch. Dazu:
+
+- **15a · Termine im Aktenschrank rollen wie Unterlagen.** Aufgeklappt zeigt „Termine & Fristen“ heute nur 5 Zeilen und „Alle 17 im
+  Kalender ansehen“. Gewünscht: alle offenen Einträge in einem eigenen Bereich, der in sich rollt (wie die Liste der Unterlagen).
+  *Ort:* Hülle (`aktenschrank()` in `app.js`, `.ak-auf` in `app.css`) – darf hier gebaut werden.
+- **15b · „Alle im Kalender ansehen“ zeigt die Einträge nicht.** Der Kalender geht auf (Kalender, Notizen, „Kalender verbinden“ stimmen),
+  aber man landet auf dem heutigen Tag: „Nichts an diesem Tag“, darunter zu „Als Nächstes (5)“ – die 17 sieht man nur über die Glocke.
+  *Befund:* `mein-kalender.tsx` (Familienakte) nimmt für „Als Nächstes“ fest die nächsten 5 (`kommend … .slice(0, 5)`), eingeklappt.
+  Gewünscht: der Sprung aus „Alle … ansehen“ öffnet die Liste aller offenen Einträge gleich offen; „Als Nächstes“ folgt dem gezeigten
+  Monat (blättert man in den nächsten Monat, stehen dessen Einträge da).
+- **15c · Ansicht wählen: Woche · 2 Wochen · 3 Wochen · Monat.** Knöpfe links neben dem Kalender; ein Tipp zeigt alle Einträge des
+  Zeitraums als Liste, statt Tag für Tag anzutippen. Die Zahlenkästen des Monats dürfen dafür schmaler werden. Vorbild: Samsung-Kalender
+  (Leiste links Jahr/Monat/Woche/Tag).
+- **15d · Farbe je Termin.** Beim Eintragen und im Stift („Termin und Erinnerung“) eine Farbauswahl (wenige feste Farben). Die Farbe gilt
+  für Zeile, Punkt und Balken.
+- **15e · Mehrtägige Termine „von – bis“.** Heute gibt es nur Einzeltermine. Gewünscht: Tag „bis“ dazu (z. B. 2–3 Tage weg). Im Monat
+  ein **flacher Balken** in der Farbe des Termins über alle Tage (wie im Samsung-Kalender, Bild 6); die rote Zahl am Tag darf bleiben.
+  Bei mehreren Terminen am Tag mehrere flache Balken übereinander statt nur einer Zahl.
+
+**Wo gebaut wird:** 15a in der Hülle. 15b–15e betreffen „Mein Kalender“, „Termin bearbeiten“ und den Kalender-Kern (`lib/kalender.ts`,
+Feld „bis“ und „farbe“ in den Daten des Termins; der verbundene Kalender bekommt Beginn und Ende) – das ist der Klon der Familienakte, also
+**in der Familienakte bauen und hier nachziehen** (Klone nie von Hand ändern). Damit hat die Familienakte es auch.
+
+**Vor dem Bau:** HTML-Vorschau (Kalender mit Knöpfen links, Liste je Zeitraum, Farbwahl, Balken über mehrere Tage) für Klaus' Ja.
+**Offen bei Klaus:** wie viele Farben (Vorschlag: 8); Farbe auch in den verbundenen Kalender geben (Google kennt 11 feste Farben, der
+Gerätekalender eine Farbe je Termin) oder nur in der Akte; Knöpfe links auch am Handy (dort eher als Reihe über dem Kalender).
