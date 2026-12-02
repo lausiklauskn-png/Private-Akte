@@ -477,3 +477,24 @@ zeigen und den Satz in der Rückfrage weglassen; ohne Rahmen (eigene App) bleibt
   **Zuletzt benutzt** (zuletzt abgelegt/geöffnet) · **A–Z** · **Eigene** (von Hand). Wahl gemerkt (`pa_bereiche_sort_v1`), ab Werk A–Z
   (heutiges Verhalten). Lange drücken und ziehen ordnet von Hand; danach steht die Auswahl von selbst auf „Eigene“ (`pa_bereiche_reihe_v1`).
   „Priorität“ gibt es noch nicht als Angabe am Bereich – die eigene Reihenfolge ersetzt sie.
+
+**Klarstellung 16b/16c (Klaus 02.12. abends):** die zwei Bilder sind das **Ziel**: Kasten „E-Mails“ → direkt im Posteingang von Private
+Brain („Alle Postfächer › Posteingang“), „E-Mail schreiben“ → direkt das leere Schreibfenster (Von, An, Betreff, Nachricht).
+
+## Abgleich mit der Familienakte (Klaus 02.12. abends: „eine Parallele ziehen … nachziehen, wenn es für die Familienakte wichtig ist“)
+
+Nachgesehen in `meine-familienakte` @ `origin/main` 8f86a98 (2.28.93).
+
+| Punkt | Familienakte heute | Nachziehen? |
+|---|---|---|
+| 5 Tagebuch im Erinnerungs-Fenster | Reiter „Erinnerung \| Tagebuch“ da (`NotizKnopf onTagebuch`), Schlagwort „Tagebuch …“ fehlt | **ja** – Schlagwort in `erinnerungAusText`, kommt beiden zugute |
+| 13 „Weiter zur …“ im Organizer | Organizer ist dort nicht eingebaut (nur Sortier-Kern) | nein |
+| 15a Termine rollen | Startseite zeigt „Jetzt dran“ (3) im blauen Feld, Liste in „Fristen & Termine“ | nein (anderer Aufbau) |
+| 15b–15e Kalender: Ansichten, Vollbild, von–bis, 20 Farben, Liste je Zeitraum | „Mein Kalender“ hat nur Monat, Tag, „Als Nächstes (5)“ | **ja** – wird ohnehin dort gebaut (Klon-Quelle) |
+| 16a / 19b Kästen und Blöcke verschieben | Startseite aus KlappKarten, nicht verschiebbar | **ja, vorschlagen** – gleicher Wunsch (Wichtiges nach oben); erst nach dem Gerätetest in der Privaten Akte |
+| 16b / 16c E-Mails / E-Mail schreiben | „Postfach“ und „E-Mail schreiben“ unter dem blauen Feld (`postfachZeigen(false/true)`) – geht direkt hin | nein (schon da); am Gerät 2.28.93 bestätigen |
+| 17 Akten: Zuordnung oben, Rechtsklick, flache Knöpfe | Personen-Ansicht mit Steckbrief, kein Akten-Baum wie hier | teilweise: Rechtsklick/langer Druck auf Person = Menü wäre sinnvoll; zur Besprechung |
+| 18 „Sortierung speichern“ weg | Organizer nicht eingebaut | nein |
+| 19a Logo → Startseite | schon so (`site-brand` → `go("overview")`) | nein |
+| 20a Seitenleiste enger | gleiche Maße (44 px je Zeile, `globals.css` `.seitenleiste-knoepfe button`) | **ja** – dieselben Maße wie hier (34 px) |
+| 20b Bereiche sortieren | „Lebensbereiche“ als Chips, feste Reihenfolge | **ja, vorschlagen** – gleiche Auswahl (Nächste Frist, Meiste Unterlagen, Zuletzt benutzt, A–Z, Eigene) |
