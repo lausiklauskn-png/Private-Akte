@@ -80,8 +80,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Eingabe des Co-Piloten nicht abgeschnitten (Klaus 02.12., Bild am geteilten Bildschirm; #147, nicht ausgegeben):** `lage()` in `copilot.js` hält das Fenster unten ganz im Bild (vorher durfte es bis auf 56 px nach unten wandern, ein gemerkter Platz schob die Eingabe aus dem Bild); seitlich beiseiteschieben geht weiter. Wird das Fenster niedriger, rückt es nach. Probe `tests/copilot-lage.cjs` 20 (geteilt, Handy, PC, klein; Gegenprobe `GEGEN=1`: 12 ROT).
 
-- **Spracheingabe „Android“ ohne Fenster in der Akte (02.12.2026 abends, Brief `BRIEF_ABSCHLUSS_2026-12-02_EINRICHTEN-COPILOT-SPRACHE.md` Punkte 1 und 2;
-  nicht ausgegeben, Fassung nicht erhöht):** Klon `privat-brain-pro` @ `94096d7` (main nach PBP #186: Whisper-Zeitgrenze, Mikrofon beim Mail-Schreiben,
+- **Spracheingabe „Android“ ohne Fenster in der Akte (02.12.2026 abends, PR #149, auf `main`, Brief `BRIEF_ABSCHLUSS_2026-12-02_EINRICHTEN-COPILOT-SPRACHE.md` Punkte 1 und 2;
+  nicht ausgegeben, kommt in 0.9.25):** Klon `privat-brain-pro` @ `94096d7` (main nach PBP #186: Whisper-Zeitgrenze, Mikrofon beim Mail-Schreiben,
   Bedeutungsmodell Mittel/Groß aus der Ablage, Plugin AndroidDiktat). `AndroidDiktatPlugin.java` kommt über `klon-quellen.mjs` (ganzes Paket `privatebrain/pro`)
   in den Bau und wird von der geerbten MainActivity angemeldet (die Hülle meldet es **nicht** selbst an – sonst doppelt). Manifest: Abfrage
   `android.speech.RecognitionService`. Sprach-Kern nachgezogen auf Mein-Rezeptbuch @ `a351a4d` (Kern 0.38.0, dort noch Zweig #570 – derselbe Stand wie in
@@ -96,9 +96,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-**Nächste Sitzung (02.12.2026 abends):** Klon `privat-brain-pro` nachziehen (Spracheingabe „Android“ ohne Fenster, Mikrofon beim Mail-Schreiben, Whisper-Zeitgrenze), Weiche in `sprache.js` – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-02_EINRICHTEN-COPILOT-SPRACHE.md`.
+**Nächste Sitzung (ab 02.12.2026 abends): Bausitzung mit Freibrief – `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (Startauftrag dort).**
 
-**Davor:** Co-Pilot am Gerät prüfen (Prüfliste; 0.9.21 ist ohne Gerätetest ausgegeben), Befunde als 0.9.22 – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
 Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRESOR.md`.

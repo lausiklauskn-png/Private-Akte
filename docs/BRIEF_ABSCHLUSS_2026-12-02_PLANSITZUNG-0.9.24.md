@@ -57,13 +57,5 @@ Sitzung 02.12.2026 nachmittags: Plan mit 14 Punkten, Vorschau, Bau Familienakte 
 
 ## Startauftrag für die nächste Sitzung
 
-```
-Plansitzung wie am 02.12.: Repos Private-Akte und Meine-Familienakte. Zuerst CLAUDE.md beider Repos und
-docs/BRIEF_ABSCHLUSS_2026-12-02_PLANSITZUNG-0.9.24.md (Private-Akte) lesen, dazu docs/PLAN_2026-12-02_RUECKMELDUNG.md und
-Meine-Familienakte/docs/PLAN_2026-12-02_VEREINFACHEN.md. Klaus öffnet Private Akte 0.9.24 und Familienakte 2.28.94 am Tablet und sagt Punkt für
-Punkt, was verbessert werden muss. Jeden Punkt im Code nachsehen (Datei, Stelle), Vorschlag machen, in eine neue Plan-Datei
-docs/PLAN_<Datum>_RUECKMELDUNG.md eintragen (Klaus' Worte, Befund, Vorschlag, Entscheidung) und nach jedem Punkt pushen. Sichtbares erst als
-Vorschau. Erst nach der Planrunde bauen – zuerst die offenen Punkte aus dem Abschlussbrief (Spracheingabe der Privaten Akte zuerst). Einfachheit
-der Privaten Akte bewahren, nicht zu viel aus der Familienakte übernehmen. Sortier-Kern und Klone nie von Hand ändern. Veröffentlichen nur auf
-Klaus' Wort.
-```
+Klaus 02.12. abends: die nächste Sitzung **baut** (nicht Plansitzung), mit Freibrief, der Reihe nach. Brief:
+`docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` – dort steht der Startauftrag.
