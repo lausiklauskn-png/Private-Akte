@@ -193,6 +193,12 @@ Gespeichert wie das Tagebuch der Familienakte (gleicher Datensatz), damit beide 
 
 **Entscheidung:** Tagebuch ja, beim Kalender, nur über das Erinnerungs-Fenster. **Gestaltung B** (Klaus 02.12.: „ein bisschen lustiger, mit Stimmung und Foto“) – aber **kein** zusätzlicher Block zum Eintippen wie in der Familienakte („kostet nur Arbeit“).
 
+**Nachtrag 02.12. abends (Klaus, Bild vom Tablet, 0.9.24: Fenster „Erinnerung“ ohne zweiten Reiter – „Da fehlte noch Tagebuch“):**
+gehört in denselben Bau wie der Kalender (Punkt 15). Reihenfolge: (1) in der Familienakte die Schlagwort-Erkennung „Tagebuch …“ in
+`erinnerungAusText`; (2) Klon nachziehen; (3) `src/kalender-seite.tsx` schließt `onTagebuch` an, damit oben im Fenster
+„Erinnerung | Tagebuch“ steht; dazu Liste „Tagebuch“ unter „Notizen“ und Buch-Zeichen am Tag im Kalender. Probe: Fenster zeigt beide
+Reiter, „Tagebucheintrag …“ gesprochen landet als Tagebuch, nicht als Erinnerung.
+
 ## Punkt 6 – „Wo liegt was?“ (Baum, Hintereingang) bildlicher
 
 **Klaus (02.12., Bild der Baum-Ansicht 0.9.23):** Die Ansicht bleibt, wird aber bildlicher – man soll sehen, was gemeint ist.
