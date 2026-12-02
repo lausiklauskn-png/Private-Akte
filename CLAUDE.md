@@ -107,7 +107,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Bausitzung 03.12.2026 (PR #154) – Fassung 0.9.25 (Code 115)
+## Bausitzung 03.12.2026 (PR #154) – Fassung 0.9.25 (Code 115), **veröffentlicht 02.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.25.md`, nicht erneut auslösen; nächste 0.9.26 – Code 116
 
 - **Mikrofon wählen (P8):** `native-microphone.js` aus dem Paket von Private Brain Pro (unverändert, nur Android-App) hängt die Zeile „Mikrofon“
   in die Karte Spracherkennung; `sprache.js` reicht die Wahl (`pb_microphone_v1`) an „Android“ und „Auf dem Gerät“ weiter (AndroidDiktat
