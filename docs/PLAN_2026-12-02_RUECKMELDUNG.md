@@ -37,3 +37,30 @@ auf einem anderen Gerät/Stick. Das ältere der beiden Backups kann liegen bleib
 4. Abgebrochenes Backup: halbfertigen Ordner beim nächsten Mal erkennen und sagen („Ein Backup vom … ist nicht fertig geworden“).
 
 **Entscheidung:** offen.
+
+## Punkt 2 – Richtung: Familienakte wird geschlossen, nur noch die Private Akte
+
+**Klaus:** Steht im Plan, dass ich die Familienakte irgendwann schließe und nur noch mit der Privaten Akte arbeite? Ich kann
+niemanden zwingen, zwei große Apps herunterzuladen, um mit einer zu arbeiten.
+
+**Befund:** Steht nirgends – weder in `docs/GESAMTPLAN.md` noch in einer `CLAUDE.md` (Private Akte oder Familienakte). Bisher heißt
+es nur „die Private Akte fasst die fertigen Apps unter einer neuen Hülle zusammen“. Wichtig: die Private Akte braucht die
+Familienakte **nicht als installierte App** – sie trägt deren Teile als Klon im eigenen Paket (Tresor, Kalender, Maske, Suche).
+Wer nur die Private Akte lädt, hat schon alles davon.
+
+**Was „schließen“ heißen kann (Vorschlag):**
+- Die App Familienakte wird nicht mehr ausgegeben (kein APK, kein Windows, keine Web-App im Marktplatz); bestehende Installationen
+  bekommen eine letzte Fassung mit dem Hinweis „Weiter mit der Privaten Akte“ und dem Weg dorthin.
+- Das **Repo** Meine-Familienakte bleibt vorerst als Werkstatt: dort liegen Kern-Teile, die die Private Akte per Pin nachzieht
+  (Tresor, Kalender, Maske, KI-Kern `lib/claudekern` – Quelle laut Plan KI-Kern mit Pin). Später können diese Teile in die Private
+  Akte oder ein eigenes Kern-Repo umziehen; dann wird es archiviert.
+- **Umzug der Daten:** gleiches Register, gleiches Backup-Format – ein Backup der Familienakte lässt sich in der Privaten Akte
+  einlesen (heute schon so gebaut, am Gerät ungeprüft). Einmal mit echten Daten durchspielen, bevor geschlossen wird.
+- **Vorher in die Private Akte holen, was es nur in der Familienakte gibt** (Liste prüfen, nichts davon ist entschieden): Familien-
+  liste „Fristen und Aufgaben“ mit Filter je Person und „passt / passt nicht“; Netz-Abgleich zwischen Geräten (Koppeln per Code);
+  Meine Geräte / Paket per Teilen; Pseudo-Fenster und Maske-Profile; „App ändern“-Vorschläge; Mail-Versand aus der Korrespondenz;
+  Workflow-PDF-Stapel; Discovery; Hilfe-Themen und Landkarte.
+- Ab Entscheidung: neue Funktionen nur noch in der Private Akte bauen (bzw. im Kern, den sie nachzieht), nicht mehr zuerst in der
+  Familienakte.
+
+**Entscheidung:** offen. Bei Ja wird die Richtung in `CLAUDE.md` beider Repos und im Gesamtplan festgehalten.
