@@ -153,6 +153,9 @@ reicht). „Neues“ gibt es schon. Tresor & Sicherung auch auf der ersten Seite
 - **Text weg:** „Dazu das Register: was wo liegt, Vorgänge, Herkunft. Die Suche liest nur hier.“ (`app.js`, `woLiegtWas`) – verwirrt,
   das Register sieht man nie.
 
+**Platz (Klaus 02.12.):** auf der Startseite **unter dem Suchfeld**, wie in der Familienakte. Der Baum bleibt unverändert, wie er ist
+(„Baum“ führt weiter dorthin). Der Kasten ist der Vordereingang, der Baum der Hintereingang.
+
 **Entscheidung:** Klaus 02.12.: so bauen; Vorschau als HTML zuerst.
 
 ## Punkt 5 – Spracheingabe: „Tagebuch“ öffnet das Tagebuch
@@ -164,7 +167,19 @@ Tagebuch“, „mach einen Tagebucheintrag“, „was habe ich heute gemacht“ 
 „Erinnerung“ – ein Tagebuch hat die Private Akte heute nicht (`app.js` kennt es nicht). Erkennung gehört in `erinnerungAusText`
 (`lib/family-memory.ts` der Familienakte), damit beide Apps sie über den Pin bekommen.
 
-**Vorschlag:** Schlagwörter erkennen → Reiter Tagebuch wählen, Text dort einsetzen (Familienakte). Private Akte: erst klären, ob sie ein
-Tagebuch bekommt (Klon „Tagebuch“-Reiter mitnehmen) oder ob dort „Notiz“ reicht.
+**Klaus 02.12.:** Die Private Akte bekommt ein Tagebuch, **direkt beim Kalender**. Kein großes Feld zum Eintippen (zu komplex) –
+erreichbar nur über das Erinnerungs-Fenster: „Tagebucheintrag …“ gesagt → es wird ein Tagebucheintrag statt einer Erinnerung.
+Später (nicht jetzt, vielleicht über das Familienbüro): Einträge nach Hauptthemen und Punkten ordnen, Namen fett.
 
-**Entscheidung:** offen.
+**Befund:** Der Klon der Familienakte in der Privaten Akte hat den Reiter „Tagebuch“ im Fenster schon (`NotizKnopf`, Eigenschaft
+`onTagebuch`, Gerätetest 02.12.) – er erscheint nur, wenn die Seite ihn anschließt; `src/kalender-seite.tsx` tut das nicht. Die
+Schlagwort-Erkennung fehlt in beiden Apps.
+
+**Vorschlag zur Gestaltung (wartet auf Klaus' Wahl):**
+- A (klein): Wort erkannt → Fenster schaltet auf „Tagebuch“, Text bleibt, Datum und Uhrzeit von selbst, ✓ speichert. Im Kalender ein
+  Buch-Zeichen am Tag; unter „Notizen“ eine zweite Liste „Tagebuch“ (Datum · erste Zeile · Auge).
+- B (wie A, dazu): fünf Gesichter für die Stimmung und Foto (gibt es in der Familienakte schon), freiwillig.
+- C (später): Gliederung nach Themen/Personen, Namen der Akte fett – erst nach dem Gerätetest von A/B.
+Gespeichert wie das Tagebuch der Familienakte (gleicher Datensatz), damit beide es lesen und die Erkennung über den Pin kommt.
+
+**Entscheidung:** Tagebuch ja, beim Kalender, nur über das Erinnerungs-Fenster. Gestaltung A/B offen.
