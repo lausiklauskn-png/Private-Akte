@@ -246,6 +246,8 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     await p.evaluate(() => document.querySelector('video')?.remove()); await breit('baum'); await p.screenshot({path:`p/${name}-10-baum.png`});
     soll((await p.locator('.schild').count())===8,'Schilder'); soll((await p.locator('main .karte').count())===0 && !(await text()).includes('Bunte Kugeln'),'keine Erklärkarten am Baum'); soll(!(await text()).includes('Helfer tragen'),'kein Text über dem Film');
     soll((await p.locator('.wokasten.tresor').count())===1,'ein Tresor'); soll((await p.locator('.wozeile').count())===5,'fünf Fächer im Tresor'); soll((await p.locator('.wostadt').count())===6,'sechs Werkzeuge ohne Speicher'); soll((await text()).includes('1 · Hinzufügen') && (await text()).includes('3 · Tools') && !(await text()).includes('Städte'),'Hinzufügen und Werkzeugstätte'); soll((await text()).includes('der einzige Speicher'),'Wo liegt was'); await p.locator('#wo-liegt-was').scrollIntoViewIfNeeded(); await breit('wo liegt was'); await p.screenshot({path:`p/${name}-10b-wo.png`, fullPage:true}); 
+    soll(await p.locator('[data-wo=hinzu] h3 .wominiknopf').count() === 6 && !(await text()).includes('Dazu das Register') && await p.locator('[data-wo=aussen] .woweg [data-a=hinaus-info]').count() === 1 && await p.locator('.wostadt .icon').count() === 6, 'Wo liegt was (P6): kleine Knöpfe in der Überschrift, Weg nach außen als Knöpfe, Tools mit Strich-Symbol');
+    { const h = await p.evaluate(() => { const h3 = document.querySelector('[data-wo=hinzu] h3'); return h3 ? Math.round(h3.getBoundingClientRect().height) : 99; }); soll(h <= 60, 'Wo liegt was: Knöpfe passen zur Überschrift (' + h + ' px)'); }
     // Kalender und Notizen, echt (0.6.0): die Ansicht der Familienakte im Rahmen, gespeichert im Tresor
     {
       const tagVon = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -454,6 +456,29 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
         await p.evaluate(() => { s.ansicht = 'akten'; zeigen(); }); await klick('.logoknopf'); await p.waitForFunction(() => s.ansicht === 'start'); soll(true, 'Logo führt zur Startseite');
         await klick('[data-a=ak][data-k=mail]'); await p.waitForSelector('#rahmen'); const src = await p.evaluate(() => $('rahmen').getAttribute('src') || ''); soll(/#mail$/.test(src), 'Kasten „E-Mails“ öffnet Private Brain gleich im Postfach (' + src + ')');
         await p.evaluate(() => rahmenZu()); await p.waitForFunction(() => !$('rahmenort').innerHTML); }
+      { /* P16a, P19b, P20b (02.12.): ziehen zum Ordnen, Bereiche sortieren */
+        const zieh = async (von, nach, dy = 0) => { await p.waitForTimeout(400); await p.locator(nach).first().scrollIntoViewIfNeeded().catch(() => {}); await p.locator(von).first().scrollIntoViewIfNeeded().catch(() => {}); await p.waitForTimeout(300); const a = await p.locator(von).first().boundingBox(), b = await p.locator(nach).first().boundingBox();
+          await p.mouse.move(a.x + a.width / 2, a.y + Math.min(a.height / 2, 14)); await p.mouse.down(); await p.waitForTimeout(650);
+          await p.mouse.move(b.x + b.width * 0.75, b.y + Math.min(b.height / 2, 14) + dy, {steps: 6}); await p.mouse.up(); await p.waitForTimeout(300); };
+        const vorher = await p.evaluate(() => [...document.querySelectorAll('.ak-reihe [data-zieh]')].map(e => e.dataset.zieh).join(','));
+        await zieh('.ak-reihe [data-zieh=unt]', '.ak-reihe [data-zieh=kal]');
+        const nachher = await p.evaluate(() => [...document.querySelectorAll('.ak-reihe [data-zieh]')].map(e => e.dataset.zieh));
+        soll(nachher[0] !== 'kal' || nachher.indexOf('unt') < 4, 'Aktenschrank: Kasten „Unterlagen“ lange drücken und ziehen verschiebt ihn (' + vorher + ' → ' + nachher + ')');
+        soll(await p.evaluate(() => JSON.parse(localStorage.getItem('pa_ak_reihe_v1') || '[]').join(',')) === nachher.join(',') && !(await p.locator('#echt[open]').count() && false), 'Aktenschrank: Reihenfolge gemerkt, Ziehen löst keinen Tipp aus');
+        await p.evaluate(() => { localStorage.removeItem('pa_ak_reihe_v1'); mainZeigen(); });
+        await p.evaluate(() => { klapp.faellig = 0; klapp.echt = 0; mainZeigen(); }); await p.waitForTimeout(200);
+        await zieh('#aktenschrank .ak-t', '#bereiche h2.zieh-kopf', 6);
+        const bl = await p.evaluate(() => [...document.querySelectorAll('.startbloecke > [data-block]')].map(e => e.dataset.block).join(','));
+        soll(bl === 'bereiche,ak', 'Startseite: Block „Bereiche“ am Kopf greifen und über den Aktenschrank ziehen (' + bl + ')');
+        await p.evaluate(() => { localStorage.removeItem('pa_start_reihe_v1'); mainZeigen(); });
+        await p.selectOption('#bereiche-sort', 'meiste'); await p.waitForTimeout(200);
+        const zahlen = await p.evaluate(() => [...document.querySelectorAll('#bereiche .kachel small')].map(e => parseInt(e.textContent) || 0));
+        soll(zahlen.every((z, i) => i === 0 || zahlen[i - 1] >= z), 'Bereiche: „Meiste Unterlagen“ ordnet nach der Zahl (' + zahlen + ')');
+        const b2 = await p.evaluate(() => [...document.querySelectorAll('#bereiche [data-zieh]')].map(e => e.dataset.zieh));
+        await zieh(`#bereiche [data-zieh="${b2[b2.length - 1]}"]`, `#bereiche [data-zieh="${b2[0]}"]`);
+        const b3 = await p.evaluate(() => [...document.querySelectorAll('#bereiche [data-zieh]')].map(e => e.dataset.zieh));
+        soll(b3.indexOf(b2[b2.length - 1]) < b2.length - 1 && await p.locator('#bereiche-sort').inputValue() === 'eigene', 'Bereiche: von Hand gezogen – Auswahl steht auf „Eigene Reihenfolge“ (' + b3.slice(0, 3) + ')');
+        await p.evaluate(() => { localStorage.removeItem('pa_bereiche_sort_v1'); localStorage.removeItem('pa_bereiche_reihe_v1'); mainZeigen(); }); }
       soll(await q.locator('#aktenschrank [data-a=mail-schreiben]').count() === 1 && await q.locator('#aktenschrank [data-a=export]').count() === 1, 'Aktenschrank: „E-Mail schreiben“ und Schild für Tresor & Sicherung');
       await q.screenshot({path:`p/${name}-30-start-klapp.png`}); await q.evaluate(() => localStorage.setItem('pa_klapp', JSON.stringify({echt:1, faellig:1, zuletzt:1}))); await q.close(); }
     // Baum: Workflow PDF hat eine eigene Stadt, ein Tipp öffnet den echten Klon

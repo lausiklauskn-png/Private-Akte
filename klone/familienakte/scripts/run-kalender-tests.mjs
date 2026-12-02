@@ -55,12 +55,13 @@ assert.match(k.kalenderUid(frist()), /^fa-frist-000007-[0-9a-f]{8}@familienakte$
 gruen("UID stabil je Frist, verschieden bei gleicher Nummer in neuer Akte");
 
 // Gesundheit (Klaus 2026-11-05): echter Titel; Notizen nie; neutral nur auf ausdrücklichen Wunsch.
-const g = frist({ source: "Hausarzt", notes: "Diagnose geheim 4711" }, { title: "Rezept Physiotherapie abholen" });
+const g = frist({ source: "Hausarzt", notes: "Diagnose geheim QZX-Notiz" }, { title: "Rezept Physiotherapie abholen" });
 assert.equal(k.terminGeschuetzt(g), true, "Gesundheitsbezug wird weiter erkannt (nur Auskunft)");
 const ge = k.kalenderEintrag(g);
 assert.equal(ge.titel, "Rezept Physiotherapie abholen", "echter Titel geht hinaus");
 assert.equal(ge.geschuetzt, false);
-assert.ok(!/Diagnose|4711/.test(JSON.stringify([ge, k.googleEreignis(ge), k.graphEreignis(ge), k.icsDatei([ge])])), "Notizen nie");
+// Merkzeichen ohne Ziffern: „4711“ stand einmal im Zeitstempel der ICS-Datei (Lauf um 09:47:11, 02.12.2026).
+assert.ok(!/Diagnose|QZX-Notiz/.test(JSON.stringify([ge, k.googleEreignis(ge), k.graphEreignis(ge), k.icsDatei([ge])])), "Notizen nie");
 const neutral = k.kalenderEintrag(g, { geschuetzt: true });
 assert.equal(neutral.titel, "Frist");
 assert.equal(k.kalenderEintrag(frist({ recordType: "task" }, { title: "Zahnarzt anrufen" }), { geschuetzt: true }).titel, "Aufgabe");
@@ -214,5 +215,16 @@ assert.equal(k.erinnerungAusDatum("2026-11-18T10:30"), "@2026-11-18T10:30");
 assert.deepEqual(k.erinnerungenVerschieben(["1d", "@2026-11-28T10:00"], -2), ["1d", "@2026-11-26T10:00"]);
 assert.equal(k.tageZwischen("2026-11-30", "2026-12-02"), 2);
 gruen("Erinnerungsdatum als eigene Zeit, zieht beim Verschieben mit");
+
+// Plan 02.12.2026 P5: „Tagebucheintrag …“ gesagt → Tagebuch statt Erinnerung, Schlagwort fällt weg.
+const tb = (t) => m.tagebuchAusText(t);
+assert.deepEqual(tb("Tagebucheintrag heute war ich beim Arzt"), { tagebuch: true, rest: "Heute war ich beim Arzt" });
+assert.deepEqual(tb("Mach mir bitte einen Tagebucheintrag, wir waren im Zoo"), { tagebuch: true, rest: "Wir waren im Zoo" });
+assert.deepEqual(tb("Eintrag ins Tagebuch – Oma hat angerufen"), { tagebuch: true, rest: "Oma hat angerufen" });
+assert.equal(tb("Was habe ich heute gemacht? Garten").tagebuch, true);
+assert.equal(tb("Erinnere mich morgen ans Tagebuch").tagebuch, false, "Erinnerungswunsch geht vor");
+assert.equal(tb("Ein Tagebuch kaufen").tagebuch, false, "nur ein Wort im Satz ist kein Auftrag");
+assert.equal(tb("Termin beim Arzt morgen um 9").tagebuch, false);
+gruen("Tagebuch per Sprache: Schlagwort erkannt, Erinnerung geht vor");
 
 console.log(`Kalender-Kern: ${n} grün · 0 rot`);

@@ -42,13 +42,19 @@ const fs = require('fs'), path = require('path');
     soll(Object.fromEntries(await knoepfe()).backup === 'rot', `${name}: Backup lässt sich nicht grau schalten`);
     soll(!(await p.$('#fensterort .fenster')), `${name}: langes Drücken auf Backup öffnet kein Fenster`);
     // Tipp führt zu den Einstellungen: Backup/Kopie → Tresor & Sicherung, Spracherkennung → ihr Fenster, KI → Einstellungen des Co-Piloten
-    for (const [id, sel] of [['backup', '#fensterort .tresorfenster'], ['kopie', '#fensterort .tresorfenster'], ['sprache', '#fensterort #pa-sr']]) {
+    // P1/P11 (02.12.): Backup öffnet direkt „Backup erstellen“, Auto-Backup (früher Kopie) direkt „Kopie einrichten“
+    soll(/Auto-Backup/.test(await p.$eval('#einrichten .einr-k[data-id=kopie]', e => e.textContent)), `${name}: Pille heißt „Auto-Backup“`);
+    for (const [id, sel] of [['backup', '#fensterort [data-form=export]'], ['kopie', '#fensterort [data-form=kopie]'], ['sprache', '#fensterort #pa-sr']]) {
       await p.click(`#einrichten .einr-k[data-id=${id}]`);
       soll(!!(await p.waitForSelector(sel, { timeout: 3000 }).catch(() => null)), `${name}: Tipp auf ${id} führt zu den Einstellungen`);
       await p.click('#fensterort [data-a=zu]'); }
     await p.click('#einrichten .einr-k[data-id=ki]');
     soll(!!(await p.waitForSelector('#cp [data-c=t-einst][aria-pressed=true]', { timeout: 5000 }).catch(() => null)), `${name}: Tipp auf KI-Schlüssel öffnet die Einstellungen des Co-Piloten`);
     await p.evaluate(() => window.PACopilot && window.PACopilot.zu());
+    // P11: „Nein, heute nicht“ → Backup für diese Sitzung grün
+    await p.click('#einrichten .einr-k[data-id=backup]'); await p.click('#fensterort [data-backup-nein]');
+    soll(!Object.fromEntries(await knoepfe()).backup, `${name}: „Nein, heute nicht“ – Backup-Pille für diese Sitzung weg`);
+    await p.evaluate(() => sessionStorage.removeItem('pa_backup_nein'));
     // Backup gelungen (gestellt) → alles bereit → Leiste weg
     await p.evaluate(() => localStorage.setItem('private-akte-letzter-export', JSON.stringify({ ziel: 'X', ordner: 'Y', erstellt: new Date().toISOString(), dateien: 1 })));
     await p.reload(); await p.waitForSelector('.suche');

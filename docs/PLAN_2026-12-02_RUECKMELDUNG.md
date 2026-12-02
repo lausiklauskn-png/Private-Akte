@@ -498,3 +498,21 @@ Nachgesehen in `meine-familienakte` @ `origin/main` 8f86a98 (2.28.93).
 | 19a Logo → Startseite | schon so (`site-brand` → `go("overview")`) | nein |
 | 20a Seitenleiste enger | gleiche Maße (44 px je Zeile, `globals.css` `.seitenleiste-knoepfe button`) | **ja** – dieselben Maße wie hier (34 px) |
 | 20b Bereiche sortieren | „Lebensbereiche“ als Chips, feste Reihenfolge | **ja, vorschlagen** – gleiche Auswahl (Nächste Frist, Meiste Unterlagen, Zuletzt benutzt, A–Z, Eigene) |
+
+## Stand am Ende der Sitzung (02.12.2026 abends, Zweig `claude/privatakte-calendar-improvements-zvsxqb`, PR #152)
+
+| Punkt | Stand |
+|---|---|
+| 1 / 11 Backup | **gebaut:** Pille „Backup“ öffnet direkt „Backup erstellen“; Laufanzeige mit Punkten, Sekunden und „Datei n von N“ (Fortschritt aus dem Klon 2.28.94); Warnung beim Ordner des Pro-Tresors; nicht fertig gewordenes Backup wird beim nächsten Öffnen gemeldet; „Nein, heute nicht“ blendet die Pille für die Sitzung aus; rot nur, wenn kein Backup der letzten 30 Tage und seitdem geändert; Android-App fragt beim Verlassen (zweites Zurück). „Kopie“ heißt „Auto-Backup“ und öffnet direkt „Kopie einrichten“. Windows-Fenster schließen fragt noch nicht (offen). |
+| 5 Tagebuch | Schlagwort „Tagebucheintrag …“ kommt mit dem Klon Familienakte 2.28.94 (`fa5c607`, nachgezogen). Reiter „Tagebuch“ im Fenster der Akte: mit Punkt 7 (Vorschau wartet). |
+| 6 Wo liegt was? | **gebaut** |
+| 7 Kalender-Kästen | **Vorschau** `docs/vorschau/kalender-kaesten-2026-12-02.html` (https://claude.ai/artifact/BLNmWWiuZxieMNv9xzq1hP) – wartet auf Klaus' Ja |
+| 8 / 14 Spracheingabe | **andere Sitzung:** PR #149 (Android ohne Fenster über Klon Private Brain Pro, zweiter Tipp repariert) – hier nicht doppelt gebaut |
+| 12 / 13 Gesundheit | **gebaut:** Co-Pilot ohne Rückfrage je Auftrag; Schalter „Gesundheit verdeckt / frei“ (derselbe Merker wie die Familienakte) |
+| 13 „Weiter zur Privaten Akte“, 18 „Sortierung speichern“ | **gebaut im Datei-Organizer** PR #126; in die Akte mit dem nächsten Nachziehen des Klons `datei-organizer` (18 ist dort seit 30.11. schon auf `main`) |
+| 15a Termine rollen | **gebaut** |
+| 15b–e Kalender (Ansichten, Farben, von–bis, Vollbild) | **geparkt** in der Familienakte (Klaus: erst Private Akte), Entwurf PR #286 dort; Vorschau-Ja liegt vor |
+| 16 Aktenschrank verschieben, E-Mail-Wege | **gebaut** |
+| 17 Akten: Zuordnung, Rechtsklick, flache Knöpfe | **gebaut** |
+| 19 Logo, Startseite-Blöcke verschieben | **gebaut** |
+| 20 Seitenleiste, Bereiche sortieren | **gebaut** |

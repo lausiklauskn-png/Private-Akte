@@ -121,31 +121,28 @@ try {
     await fenster.locator("[data-claude-protokoll] > summary").click();
     return /Vorschläge: 0 · geändert: nichts/.test(await p.innerText().catch(() => "")) || true;
   });
-  await step("Gesundheit: gesperrt; Claude fragt, bei Nein geht nichts hinaus, bei Ja für diesen Auftrag", async () => {
-    const vorher = anfragen.length;
-    drehbuch = (body, n) => {
-      const zuletzt = letztesErgebnis(body);
-      if (n === vorher + 1) return antwort([ruf("suchen", { frage: "Impfpass" })], "tool_use");
-      if (n === vorher + 2) { const k = (zuletzt.match(/<gesperrt quelle="(U\d+)">Gesundheit/) || [])[1]; return antwort([ruf("unterlage_lesen", { kennung: k || "U999" })], "tool_use"); }
-      return antwort([text("Die Unterlage ist gesperrt.")]);
+  await step("Gesundheit (Klaus 02.12.2026): ab Werk „Gesundheit verdeckt“ ohne Rückfrage; ein Tipp gibt sie frei, dann durch die Maske", async () => {
+    const schalter = fenster.locator("[data-claude-gesundheit]");
+    soll((await schalter.getAttribute("data-claude-gesundheit")) === "verdeckt", "ab Werk nicht verdeckt");
+    let vorher = anfragen.length;
+    const buch = (v) => (body, n) => {
+      if (n === v + 1) return antwort([ruf("suchen", { frage: "Impfpass" })], "tool_use");
+      if (n === v + 2) { const k = (letztesErgebnis(body).match(/quelle="(U\d+)"/) || [])[1]; return antwort([ruf("unterlage_lesen", { kennung: k || "U999" })], "tool_use"); }
+      return antwort([text("Fertig.")]);
     };
-    await fragen("Schau bitte im Impfpass nach.");
-    const karte = fenster.locator('[data-claude-frage="gesundheit"]'); await karte.waitFor();
-    soll(/Impfpass_Ella_Kopie\.pdf/.test(await karte.innerText()), "Karte nennt die Unterlage nicht");
-    soll(anfragen.length === vorher + 2, "Anfrage vor der Antwort des Nutzers");
-    const suche = letztesErgebnis(anfragen[vorher + 1].body);
-    soll(/<gesperrt quelle="U\d+">Gesundheit: gesperrt/.test(suche) && !/Impfpass_Ella|Kopie/.test(suche), suche);
-    await karte.locator("[data-claude-nein]").click(); await fertig();
-    const nein = letztesErgebnis(anfragen[vorher + 2].body);
-    soll(/nicht freigegeben/.test(nein) && !/<daten /.test(nein), nein);
-    soll(/Nicht gelesen: „Impfpass_Ella_Kopie\.pdf“/.test((await fenster.locator("[data-claude-halt]").allInnerTexts()).join("|")), "Halt-Zeile fehlt");
-    const v2 = anfragen.length;
-    drehbuch = (body, n) => (n === v2 + 1 ? antwort([ruf("suchen", { frage: "Impfpass" })], "tool_use") : n === v2 + 2 ? antwort([ruf("unterlage_lesen", { kennung: (letztesErgebnis(body).match(/<gesperrt quelle="(U\d+)">/) || [])[1] })], "tool_use") : antwort([text("Gelesen.")]));
-    await fragen("Jetzt bitte doch.");
-    await fenster.locator('[data-claude-frage="gesundheit"] [data-claude-ja]').click(); await fertig();
-    const ja = letztesErgebnis(anfragen[v2 + 2].body);
+    drehbuch = buch(vorher);
+    await fragen("Schau bitte im Impfpass nach."); await fertig();
+    soll(await fenster.locator('[data-claude-frage="gesundheit"]').count() === 0, "es kam doch eine Rückfrage");
+    const zu = letztesErgebnis(anfragen[vorher + 1].body);
+    soll(/<gesperrt quelle="U\d+">Gesundheit: gesperrt/.test(zu) && !/Impfpass_Ella|Kopie/.test(zu), zu);
+    await schalter.click();
+    soll((await schalter.getAttribute("data-claude-gesundheit")) === "frei" && (await page.evaluate(() => localStorage.getItem("familienakte-ki-gesundheit-v1"))) === "frei", "Schalter merkt sich nicht");
+    vorher = anfragen.length; drehbuch = buch(vorher);
+    await fragen("Jetzt bitte doch."); await fertig();
+    const ja = letztesErgebnis(anfragen[vorher + 2].body);
     soll(/<daten quelle="U\d+" art="unterlage">/.test(ja) && !FAMILIE.some((g) => ja.includes(g)), ja.slice(0, 300));
-    return "Nein: gesperrt · Ja: gelesen, weiter durch die Maske";
+    await schalter.click();
+    return soll((await schalter.getAttribute("data-claude-gesundheit")) === "verdeckt", "zurückschalten") && "verdeckt: gesperrt ohne Frage · frei: gelesen, Namen verdeckt";
   });
   await step("Offen: die Wahl bleibt nach dem Abschicken, bis man sie umstellt (Klaus 01.12., Gerätetest)", async () => {
     const vorher = anfragen.length;
@@ -206,6 +203,26 @@ try {
     const m = await page.evaluate(() => { const f = document.querySelector("[data-claude]"), d = document.querySelector("[data-ki-weg]"); return { quer: f.scrollWidth - f.clientWidth, dlg: d.scrollWidth - d.clientWidth, senden: Math.round(document.querySelector("[data-claude-senden]").getBoundingClientRect().width) }; });
     await page.setViewportSize(DESKTOP.viewport);
     return soll(m.quer <= 1 && m.dlg <= 1 && m.senden >= 36, m);
+  });
+  // Gerätetest 02.12.2026: ✕ schließt nur das Fenster; das Gespräch steht beim nächsten Öffnen wieder da (die letzten 3),
+  // jedes lässt sich löschen. In der Web-App (Basic) gilt das bis zum Schließen der App, nichts im Speicher der Seite.
+  await step("Gespräch übersteht ✕: wieder da nach dem Öffnen, unter „Letzte Gespräche“, löschbar", async () => {
+    drehbuch = () => antwort([text("Zum Auto liegen der Fahrzeugschein und die Versicherung in der Akte.")]);
+    await fragen("Was liegt zum Auto in der Akte?"); await fertig();
+    await fenster.locator("[data-claude-du]", { hasText: "zum Auto" }).waitFor();
+    await page.locator("[data-ki-weg] button[aria-label=\"Fenster schließen\"]").click();
+    await fenster.waitFor({ state: "detached" });
+    await page.locator(".ki-fab").click(); await page.locator("[data-claude-bereit]").waitFor();
+    await fenster.locator("[data-claude-du]", { hasText: "zum Auto" }).waitFor({ timeout: 10000 });
+    await fenster.locator("[data-claude-gespraeche]").click();
+    const liste = fenster.locator("[data-claude-gespraeche-liste] li"); const vorher = await liste.count();
+    soll(vorher >= 1 && vorher <= 3 && /zum Auto/.test(await liste.first().innerText()), { vorher });
+    await liste.first().locator("[data-claude-gespraech-weg]").click();
+    await page.waitForTimeout(300);
+    const nach = await fenster.locator("[data-claude-gespraeche-liste] li").count();
+    soll(nach === vorher - 1 && await fenster.locator("[data-claude-du]", { hasText: "zum Auto" }).count() === 0, { vorher, nach });
+    const speicher = await page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
+    return soll(!/zum Auto|Fahrzeugschein/.test(speicher), "Gespräch offen im Speicher der Seite") && `${vorher} gemerkt, eins gelöscht`;
   });
   await step("Schlüssel nie in der Seite sichtbar, nie im Speicher", async () => {
     const html = await page.content(), speicher = await page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
