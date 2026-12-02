@@ -146,8 +146,9 @@ body.voll .monat .zahl{display:none}
 .zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .schalter{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--tinte)!important;flex-direction:row!important}
 .farben{display:flex;flex-wrap:wrap;gap:8px}
-.farben{display:grid!important;grid-template-columns:repeat(20,16px);gap:6px}
-.fpunkt{width:16px;height:16px;border-radius:99px;border:2px solid #fff;box-shadow:0 0 0 1px var(--linie)}
+/* Farbpunkte: über die ganze Breite verteilt, je Feld mindestens 30 px zum Tippen; nur volle Reihen (siehe farbenZeichnen) */
+.farben{display:grid!important;gap:6px 0;justify-items:center}
+.fpunkt{width:18px;height:18px;border-radius:99px;border:2px solid #fff;box-shadow:0 0 0 1px var(--linie)}
 .fpunkt.an{box-shadow:0 0 0 2px var(--tinte)}
 .knoepfe{display:flex;gap:8px;justify-content:flex-end}
 .k2{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--linie);font-weight:600}
@@ -184,8 +185,6 @@ body.voll .monat .zahl{display:none}
   .stunde{padding-right:3px}
   .rganz{grid-auto-rows:6px;min-height:20px}
   .rganz .bal{margin:0 2px}
-  .farben{grid-template-columns:repeat(10,16px)!important;gap:8px!important}
-  .fpunkt{width:16px;height:16px}
   .navi h2{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -402,10 +401,18 @@ function fensterAuf(e, tag){
   $('f-bis').value = e ? bisVon(e) : (tag || bezug);
   $('f-vz').value = e && e.zeit ? e.zeit : '09:00';
   $('f-bz').value = e && e.ende ? e.ende : '10:00';
-  farbenZeichnen(); ganzSchalten(); vorher();
-  $('schleier').hidden = false; $('f-titel').focus();
+  $('schleier').hidden = false;
+  farbenZeichnen(); ganzSchalten(); vorher(); $('f-titel').focus();
 }
-function farbenZeichnen(){ $('farben').innerHTML = Object.keys(FARBEN).map(k => `<button type="button" class="fpunkt ${k===fWahl?'an':''}" data-f="${k}" style="background:${FARBEN[k]}" aria-label="${FNAME[k]}" title="${FNAME[k]}"></button>`).join(''); }
+function farbenZeichnen(){
+  // Zwei volle Reihen über die ganze Breite, je Punkt mindestens 30 px zum Tippen. Ist das Handy zu schmal, fallen Farben weg –
+  // es bleiben immer zwei gleich lange Reihen (z. B. 2 × 8).
+  const breite = $('farben').clientWidth || 300, alle = Object.keys(FARBEN);
+  const jeReihe = Math.max(4, Math.min(alle.length / 2, Math.floor(breite / 30)));
+  const zeigen = alle.slice(0, jeReihe * 2);
+  if (!zeigen.includes(fWahl)) zeigen[zeigen.length - 1] = fWahl;
+  $('farben').style.gridTemplateColumns = `repeat(${jeReihe}, 1fr)`;
+  $('farben').innerHTML = zeigen.map(k => `<button type="button" class="fpunkt ${k===fWahl?'an':''}" data-f="${k}" style="background:${FARBEN[k]}" aria-label="${FNAME[k]}" title="${FNAME[k]}"></button>`).join(''); }
 function ganzSchalten(){ const g = $('f-ganz').checked; $('lz1').hidden = g; $('lz2').hidden = g; }
 function vorher(){
   const v = $('f-von').value, b = $('f-bis').value < v ? v : $('f-bis').value; const tage = (d(b)-d(v))/864e5+1;
@@ -414,6 +421,7 @@ function vorher(){
 $('farben').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; fWahl = b.dataset.f; farbenZeichnen(); vorher(); });
 ['f-titel','f-von','f-bis'].forEach(id => $(id).addEventListener('input', vorher));
 $('f-ganz').addEventListener('change', ganzSchalten);
+window.addEventListener('resize', () => { if (!$('schleier').hidden) farbenZeichnen(); });
 $('abbrechen').onclick = () => { $('schleier').hidden = true; };
 $('schleier').addEventListener('click', ev => { if (ev.target === $('schleier')) $('schleier').hidden = true; });
 $('fenster').addEventListener('submit', ev => { ev.preventDefault();

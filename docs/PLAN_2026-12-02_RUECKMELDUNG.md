@@ -416,5 +416,5 @@ Proben: `tests/probe.cjs` (Reihenfolge ziehen, gemerkt), Rahmen-Adresse mit `#ma
 
 **Vorschau Fassung 3 (Klaus 02.12. abends):** Handy (bis 600 px) in **allen** Ansichten ohne Text in den Farbbalken – Wochenraster: schmale
 Farbblöcke zur Uhrzeit, oben flache Linien; Wochen/Monat: flache Balken. Lesbar steht alles in der Liste darunter. Darum **jedes Thema eine
-eigene Farbe**: Farbwahl im Termin mit **20 Farben** als kleine runde Punkte (16 px; Tablet eine Reihe, Handy 2 Reihen à 10), selbst gewählt beim Planen.
+eigene Farbe**: Farbwahl im Termin mit **20 Farben** als kleine runde Punkte (18 px) in zwei gleich langen Reihen über die ganze Breite, je Punkt mindestens 30 px Tippfläche; ist das Handy zu schmal, fallen Farben weg (z. B. 2 × 9), nie eine halbe Reihe, selbst gewählt beim Planen.
 Das Wochenraster passt am Handy jetzt ohne seitliches Rollen in die Breite.
