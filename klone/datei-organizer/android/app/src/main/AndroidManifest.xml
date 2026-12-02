@@ -58,6 +58,9 @@
     </application>
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Whisper auf dem Gerät nimmt über die WebView auf (Nachtsitzung 01.12.2026, Bauregel Sage 21_spracheingabe.md § Dritter Weg). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Updates vom eigenen Server: nur nach Tipp, Android fragt vor dem Installieren selbst nach (DoUpdatesPlugin). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <queries>

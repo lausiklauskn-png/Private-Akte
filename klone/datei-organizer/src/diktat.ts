@@ -6,7 +6,14 @@
  * 2. Datei-Organizer Pro (Android): Plugin `ProSpeech` (DoSpeechPlugin.java) öffnet Androids Sprachfenster, die App nimmt nichts auf.
  * 3. Web-App (Basic): `SpeechRecognition` bzw. `webkitSpeechRecognition` des Browsers.
  * In der App ohne `ProSpeech` (Windows) gibt es keinen Weg – dann kein Knopf.
+ * Dazu (Nachtsitzung 01.12.2026): ist in den Einstellungen „Auf dem Gerät“ gewählt und eine Stufe da, hört das Mikrofon mit Whisper
+ * (src/sr-zustand.ts, Sprachkern lib/sprachkern/). Stille geht nie ans Modell; scheitert das Laden, nimmt es fail-soft den gewohnten
+ * Weg 2 bzw. 3. Im Rahmen (Weg 1) bleibt es immer beim Diktat der Hülle.
  */
+import { geraetErkennung, freigeben, stufenName } from "../lib/sprachkern/spracherkennung.mjs";
+import { mikroErlaubnis } from "../lib/sprachkern/modellablage.mjs";
+import { denkt, srGeraetStufe, srHier, srIrgendeine, WEITER_SCHLUESSEL } from "./sr-zustand.ts";
+
 type Ergebnis = { resultIndex?: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> };
 type Erkenner = {
   lang: string; interimResults: boolean; continuous: boolean;
@@ -17,7 +24,7 @@ type ErkennerKlasse = new () => Erkenner;
 type Sprach = { listen(o: { language: string; prompt?: string }): Promise<{ text?: string; cancelled?: boolean }> };
 type DiktatFenster = Window & {
   SpeechRecognition?: ErkennerKlasse; webkitSpeechRecognition?: ErkennerKlasse; FamilienakteDiktat?: unknown;
-  Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { ProSpeech?: Sprach } };
+  Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string; Plugins?: { ProSpeech?: Sprach } };
 };
 
 /** Hört einmal zu. `beiText` bekommt den bisher erkannten Text, `beiEnde` kommt immer genau einmal. Rückgabe beendet das Zuhören. */
@@ -47,7 +54,8 @@ function ausPlugin(p: Sprach): Diktat {
   };
 }
 
-export function diktatWeg(w: DiktatFenster = window as DiktatFenster): Diktat | null {
+/** Der gewohnte Weg ohne Whisper („Google“ in den Einstellungen): Rahmen, Android-Sprachfenster oder Browser. */
+export function googleWeg(w: DiktatFenster = window as DiktatFenster): Diktat | null {
   try {
     const oben = w.parent as DiktatFenster;
     if (oben && oben !== w && oben.FamilienakteDiktat) { const K = oben.SpeechRecognition || oben.webkitSpeechRecognition; if (K) return ausKlasse(K); }
@@ -56,4 +64,50 @@ export function diktatWeg(w: DiktatFenster = window as DiktatFenster): Diktat | 
   if (cap?.isNativePlatform?.()) { const p = cap.Plugins?.ProSpeech; return p && typeof p.listen === "function" ? ausPlugin(p) : null; }
   const K = w.SpeechRecognition || w.webkitSpeechRecognition;
   return K ? ausKlasse(K) : null;
+}
+
+/** Whisper auf dem Gerät. `anker`: hinter diesem Feld steht während Laden/Erkennen „Modell lädt / erkennt … N s“.
+ *  Scheitert das Laden oder Rechnen, hört `ersatz` (der gewohnte Weg) noch einmal zu. */
+export function whisperWeg(stufe: Parameters<typeof stufenName>[0], anker: string, ersatz: Diktat | null): Diktat {
+  return (sprache, beiText, beiEnde) => {
+    let fertig = false, stopp: () => void = () => {}, abbruch = false, gestartet = false;
+    const ende = () => { if (!fertig) { fertig = true; denkt(anker, ""); beiEnde(); } };
+    void (async () => {
+      if (!(await mikroErlaubnis({ wo: "finden", schluessel: WEITER_SCHLUESSEL, vorher: freigeben }))) { ende(); return; }
+      if (abbruch) { ende(); return; }
+      const K = geraetErkennung({ stufe, beiPhase: (p) => denkt(anker, p === "laedt" ? "Modell lädt …" : p === "erkennt" ? "Modell erkennt …" : "") });
+      let r: InstanceType<typeof K>;
+      try { r = new K(); } catch { ende(); return; }
+      let gescheitert = false;
+      r.lang = sprache;
+      r.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0]?.transcript || ""; t = t.trim(); if (t) beiText(t); };
+      r.onerror = (e) => { if (e.error === "geraet") gescheitert = true; };
+      r.onend = () => {
+        denkt(anker, "");
+        if (gescheitert && ersatz && !abbruch) {   /* fail-soft: der gewohnte Weg hört noch einmal zu */
+          denkt(anker, "Auf dem Gerät ging es nicht – Google hört zu …");
+          stopp = ersatz(sprache, beiText, ende); return;
+        }
+        ende();
+      };
+      stopp = () => { try { r.stop(); } catch { /* schon zu */ } };
+      gestartet = true;
+      try { r.start(); } catch { ende(); }
+    })();
+    /* Ein zweiter Tipp heißt „fertig gesprochen“: die Aufnahme endet, Whisper erkennt. Abgebrochen wird nur, solange noch nichts läuft. */
+    return () => { if (!gestartet) abbruch = true; stopp(); };
+  };
+}
+
+/** Weg fürs Mikrofon: Whisper, wenn „Auf dem Gerät“ gewählt und eine Stufe da ist (entschieden bei jedem Tipp), sonst der gewohnte Weg.
+ *  null: es gibt hier gar keinen Weg (dann kein Knopf). */
+export function diktatWeg(w: DiktatFenster = window as DiktatFenster, anker = "[data-suchfeld]"): Diktat | null {
+  const google = googleWeg(w);
+  if (!srHier(w) || (!google && !srIrgendeine())) return google;
+  return (sprache, beiText, beiEnde) => {
+    const st = srGeraetStufe(sprache);
+    if (st) return whisperWeg(st, anker, google)(sprache, beiText, beiEnde);
+    if (google) return google(sprache, beiText, beiEnde);
+    beiEnde(); return () => {};
+  };
 }

@@ -797,6 +797,7 @@ const A = {
  wfpdf: () => { menueZu(); fRahmen('wfpdf'); },
  'rahmen-zu': () => rahmenZu(),
  'knoten-menue-auf': e => knotenMenue(e.dataset.k),
+ 'knoten-umbenennen': e => { menueZu(); fAkteStift(e.dataset.id); const f = document.querySelector('[data-form=akte-stift] [name=name]'); if (f) { f.focus(); f.select(); } },
  'knoten-akte-neu': e => { menueZu(); s.person = e.dataset.p || null; fAkteNeu(); },
  heim: () => { if ($('rahmenort').innerHTML) rahmenZu(); A.geh({dataset:{zu:'start'}}); },
  'sort-mehr': () => fRahmen('organizer'),
@@ -2114,7 +2115,7 @@ A['mail-schreiben'] = async () => {
 function knotenMenue(k){
   if (!k) return; const teile = k.split('|'), pid = teile[0].startsWith('p:') ? teile[0].slice(2) : '', aid = (teile.find(x => x.startsWith('a:')) || '').slice(2);
   const ziel = aid || (pid && teile[1] !== 'ohne' ? pid : '');
-  menue(`<button data-a="person-neu">${ic('plus')} Person</button><button data-a="knoten-akte-neu" data-p="${esc(pid)}">${ic('plus')} Neue Akte${pid ? ' hier' : ''}</button>${ziel ? `<button data-a="akte-stift" data-id="${esc(ziel)}">${ic('stift')} Zuordnung ändern …</button>` : ''}${aid ? `<button data-a="akte-fuellen" data-id="${esc(aid)}">${ic('plus')} Unterlagen hineinlegen</button>` : ''}`, 'knotenmenue');
+  menue(`<button data-a="person-neu">${ic('plus')} Person</button><button data-a="knoten-akte-neu" data-p="${esc(pid)}">${ic('plus')} Neue Akte${pid ? ' hier' : ''}</button>${ziel ? `<button data-a="akte-stift" data-id="${esc(ziel)}">${ic('stift')} Zuordnung ändern …</button><button data-a="knoten-umbenennen" data-id="${esc(ziel)}">${ic('stift')} Umbenennen</button><button data-a="akte-entfernen" data-id="${esc(ziel)}">${ic('muell')} Entfernen</button>` : ''}${aid ? `<button data-a="akte-fuellen" data-id="${esc(aid)}">${ic('plus')} Unterlagen hineinlegen</button>` : ''}`, 'knotenmenue');
 }
 document.addEventListener('contextmenu', ev => { const n = ev.target.closest && ev.target.closest('#akten-ansicht .eknoten[data-id]'); if (!n || !n.dataset.id) return; ev.preventDefault(); knotenMenue(n.dataset.id); });
 (() => { let zeit = null, start = null, knoten = null;

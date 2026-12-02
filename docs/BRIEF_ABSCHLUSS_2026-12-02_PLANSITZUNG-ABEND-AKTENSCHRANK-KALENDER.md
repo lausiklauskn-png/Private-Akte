@@ -27,6 +27,8 @@ Zweig `claude/privatakte-calendar-improvements-zvsxqb` in drei Repos. Plan mit a
   Ordner des Pro-Tresors; nicht fertig gewordenes Backup wird beim nächsten Öffnen gemeldet; „Nein, heute nicht“ blendet die Pille für die
   Sitzung aus; rot nur ohne Backup der letzten 30 Tage **und** mit Änderung; Android-App fragt beim Verlassen. „Kopie“ heißt „Auto-Backup“.
 - **P13** Co-Pilot: Schalter „Gesundheit verdeckt / frei“ statt Rückfrage je Auftrag (derselbe Merker wie die Familienakte).
+- **Klon** `datei-organizer` @ `963e354` (main: im Rahmen kein „Sortierung speichern“, P18).
+- Menü am Baum (P17b) mit „Umbenennen“ und „Entfernen“.
 - **Klon** `familienakte` @ `fa5c607` (2.28.94): Backup-Fortschritt, „Tagebucheintrag …“, Gesundheits-Schalter, enge Maske.
   Folge: die Maske verdeckt Personen der Akte jetzt mit festen Platzhaltern; die Co-Pilot-Probe nimmt den Platzhalter aus der Anfrage.
 
@@ -40,7 +42,7 @@ Proben (Stand bei Abschluss, siehe PR): `tests/probe.cjs`, `tests/copilot.cjs`, 
 2. **P15b–e Kalender** (Ansichten Tag/Woche/2/3 Wochen/Monat/Jahr, Liste je Zeitraum, Vollbild, von–bis als Balken, 20 Farben) – in der
    **Familienakte** zu Ende bauen (PR #286, zuerst auf `main` 2.28.94 bringen: `git merge origin/main`), dann Klon hier nachziehen.
    Vorschau mit Klaus' Ja: `docs/vorschau/kalender-ansichten-2026-12-02.html` (https://claude.ai/artifact/ATc68bgRanpge5zYujXYEb).
-3. **Klon `datei-organizer`** nachziehen, sobald PR #126 dort auf `main` ist (bringt P13 und P18 in die Akte).
+3. **Klon `datei-organizer`** steht auf `963e354` (main, bringt P18). Nochmals nachziehen, sobald PR #126 dort auf `main` ist (bringt P13 „Weiter zur Privaten Akte“).
 4. **P8/P14 Spracheingabe** – PR #149 der anderen Sitzung (Klon Private Brain Pro). #149 und #152 ändern beide `app.js`: wer zuerst
    zusammenführt, der andere führt `main` in seinen Zweig zusammen.
 5. **Windows:** Frage „Backup machen?“ beim Fenster-Schließen fehlt (nur Android-App und Pille).

@@ -52,7 +52,8 @@ soll('package.json = version.json = FASSUNG = versionName', pkg.version === ver.
 console.log('Rechte und Freigaben');
 const manifest = await lies('android/app/src/main/AndroidManifest.xml');
 const rechte = [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]).sort();
-soll('nur INTERNET und REQUEST_INSTALL_PACKAGES', JSON.stringify(rechte) === JSON.stringify(['android.permission.INTERNET', 'android.permission.REQUEST_INSTALL_PACKAGES']), rechte.join());
+// Seit 0.4.32 (Nachtsitzung 01.12.2026) dazu RECORD_AUDIO und MODIFY_AUDIO_SETTINGS: Whisper auf dem Gerät nimmt über die WebView auf.
+soll('nur INTERNET, REQUEST_INSTALL_PACKAGES und das Mikrofon für Whisper', JSON.stringify(rechte) === JSON.stringify(['android.permission.INTERNET', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.RECORD_AUDIO', 'android.permission.REQUEST_INSTALL_PACKAGES']), rechte.join());
 soll('keine Android-Sicherung des App-Speichers, kein Klartext-Netz', manifest.includes('android:allowBackup="false"') && manifest.includes('android:usesCleartextTraffic="false"'));
 const pfade = await lies('android/app/src/main/res/xml/file_paths.xml');
 soll('FileProvider gibt nur update/ frei', [...pfade.matchAll(/<(\w+-path)/g)].length === 1 && pfade.includes('<cache-path name="update" path="update/" />'));
@@ -77,8 +78,22 @@ soll('nie call.getLong (kleine Zahlen kommen als Integer)', ![ordner, upd, eing,
   const sp = await lies(JAVA + 'DoSpeechPlugin.java'), di = await lies('src/diktat.ts');
   soll('MainActivity meldet Sprachfenster an (DoSpeechPlugin)', main.includes('registerPlugin(DoSpeechPlugin.class)'));
   soll('Sprach-Plugin heißt „ProSpeech“ wie in src/diktat.ts, nur RecognizerIntent', sp.includes('@CapacitorPlugin(name = "ProSpeech")') && sp.includes('RecognizerIntent.ACTION_RECOGNIZE_SPEECH') && sp.includes('public void listen(PluginCall call)') && di.includes('ProSpeech'));
-  soll('Sprach-Plugin nimmt nichts auf (kein AudioRecord, kein RECORD_AUDIO)', !/AudioRecord|MediaRecorder|RECORD_AUDIO/.test(sp + manifest));
+  // Tafel-Evolution, benannt (01.12.2026): bis 0.4.31 hieß es „kein RECORD_AUDIO im Manifest“. Seit Whisper auf dem Gerät nimmt die
+  // WebView auf (RECORD_AUDIO im Manifest, Erlaubnis über ModellAblage); das Sprachfenster-Plugin selbst nimmt weiter nichts auf.
+  soll('Sprach-Plugin nimmt nichts auf (kein AudioRecord, kein RECORD_AUDIO im Plugin)', !/AudioRecord|MediaRecorder|RECORD_AUDIO/.test(sp));
   soll('Manifest fragt nach dem Sprachfenster (queries RECOGNIZE_SPEECH)', /<queries>[\s\S]*android\.speech\.action\.RECOGNIZE_SPEECH[\s\S]*<\/queries>/.test(manifest));
+}
+{
+  // Gemeinsame Ablage der Sprachmodelle (Nachtsitzung 01.12.2026): Plugin aus der Vorlage Mein-Mixarium @ 76326c5.
+  const ma = await lies(JAVA + 'ModellAblagePlugin.java'), sk = await lies('lib/sprachkern/modellablage.mjs');
+  soll('MainActivity meldet ModellAblage an', main.includes('registerPlugin(ModellAblagePlugin.class)'));
+  soll('ModellAblage-Plugin heißt wie im Sprachkern, mit Erlaubnis „mikrofon“ (RECORD_AUDIO)', ma.includes('@CapacitorPlugin(name = "ModellAblage"') && sk.includes('Plugins.ModellAblage') && ma.includes('alias = "mikrofon"') && ma.includes('Manifest.permission.RECORD_AUDIO'));
+  for (const m of ['stand', 'wahl', 'info', 'pruefsumme', 'schreibeText', 'loeschen', 'umbenennen']) soll('ModellAblage kann ' + m, ma.includes('public void ' + m + '(PluginCall call)'));
+  soll('Schreibkanal MxAblageSchreiben (WebMessageListener) wie im Sprachkern', ma.includes('"MxAblageSchreiben"') && sk.includes('MxAblageSchreiben'));
+  soll('Lese-Weg /_modellablage/ hängt im WebViewClient der MainActivity (der ersetzt den des Plugins)', ma.includes('"/_modellablage/"') && main.includes('m.liefereFuer(request)') && main.includes('ModellAblagePlugin.isoliert(request, super.shouldInterceptRequest(view, request))') && !ma.includes('setWebViewClient'));
+  soll('COOP/COEP credentialless nur auf der Hauptseite', ma.includes('"Cross-Origin-Embedder-Policy", "credentialless"') && ma.includes('r.isForMainFrame()'));
+  soll('androidx.webkit in der App (für den Schreibkanal)', gradle.includes('implementation "androidx.webkit:webkit:$androidxWebkitVersion"'));
+  soll('ModellAblage: nie call.getLong', !/call\.getLong\(/.test(ma));
 }
 soll('Update-Plugin heißt „DoUpdates“ wie in src/nativ.ts', upd.includes('@CapacitorPlugin(name = "DoUpdates")') && (await lies('src/nativ.ts')).includes('DoUpdates'));
 soll('Feed-Adresse family-projekt.de/updates/datei-organizer/', feed.includes('"https://family-projekt.de/updates/datei-organizer/"'));

@@ -1,0 +1,26 @@
+{
+  "fassung": "0.4.32",
+  "datum": "2026-12-01",
+  "freigabe": "Klaus 01.12.2026: „Ja, alle sechs veröffentlichen“",
+  "inhalt": "Whisper auf dem Gerät und gemeinsame Ablage der Sprachmodelle (#122)",
+  "commit": "ef6b983",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.32",
+  "android": {
+    "lauf": 46592253709,
+    "datei": "Datei-Organizer-Pro-0.4.32.apk",
+    "code": 72,
+    "bytes": 72176516,
+    "sha256": "8846e874f43ac664c519fb9fc441ebc0b0d64cbff1d2ec17916e7d483c8e8d1d",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.32.apk",
+    "hinweis": "Versuch 1 scheiterte an Maven 429 (Too Many Requests), Versuch 2 grün"
+  },
+  "windows": {
+    "lauf": 46593767157,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.32-x64-setup.exe",
+    "bytes": 87346963,
+    "sha256": "0c634039fde842d89edd5eb5e6ff2f8bc7436b64a25cebbb5f88ab5849725178",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.32-x64-setup.exe",
+    "github_release": "auch an v0.4.32"
+  },
+  "nachgeprueft": "APK und Setup am 01.12. ohne Anmeldung von GitHub geladen, Größe und SHA-256 gleich den Prüfsummen-Dateien des Releases (Claude). Update-Server nur im Release-Lauf von außen geprüft (family-projekt.de aus der Sitzung gesperrt). Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.33 (Code 73)."
+}

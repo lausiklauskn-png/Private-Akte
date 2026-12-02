@@ -1,0 +1,25 @@
+{
+  "fassung": "0.4.30",
+  "datum": "2026-11-30",
+  "freigabe": "Klaus 30.11.2026: „wenn alle Proben grün sind … zur Veröffentlichung freigeben“",
+  "inhalt": "KI-Sortieren in Teilen zu 20, je Datei 3000 Zeichen, Leck-Prüfung in einem Durchgang (#113); im Rahmen heißt die Seite wie die Hülle (#112)",
+  "commit": "4b7a288",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.30",
+  "android": {
+    "lauf": 46335063472,
+    "datei": "Datei-Organizer-Pro-0.4.30.apk",
+    "code": 70,
+    "bytes": 72123268,
+    "sha256": "29033d30d9e990b475c7b349fc1055b2f56e8b19539086098aef1ba066847156",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.30.apk"
+  },
+  "windows": {
+    "lauf": 46336832358,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.30-x64-setup.exe",
+    "bytes": 87326802,
+    "sha256": "d6e8f038599e5da922c2d2c99aa8a3137b821f6d506a6d70ccd4bdc809a3dec0",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.30-x64-setup.exe",
+    "github_release": "auch an v0.4.30"
+  },
+  "nachgeprueft": "Downloads am 30.11. ohne Anmeldung geprüft (Sitzung der Ausgabe); Größe und SHA-256 hier aus den Asset-Angaben des Releases übernommen (Claude, 30.11. abends), gleich den Anfängen im Brief Sammlung. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.31 (Code 71)."
+}

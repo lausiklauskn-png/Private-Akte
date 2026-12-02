@@ -1,0 +1,38 @@
+// Typen der App für den übernommenen Sprachkern (spracherkennung.mjs ist byte-gleich mit Pin; diese Datei gehört der App).
+export type Stufe = "klein" | "mittel" | "gross";
+export type Urteil = "passt" | "knapp" | "zu-wenig" | "unbekannt";
+export type Wahl = { weg?: "google" | "geraet"; stufe?: Stufe; jeSprache?: Record<string, "google" | "geraet"> };
+export const TRANSFORMERS_URL: string;
+export const STUFEN: Record<Stufe, { modell: string; revision: string; dateien: Record<string, [string, number]> }>;
+export const STUFEN_FOLGE: Stufe[];
+export function stufenName(stufe: Stufe, sprache?: string): string;
+export function ladeGroesse(stufe: Stufe): number;
+export function mb(byte: number): number;
+export const BRAUCHT_GB: Record<Stufe, number>;
+export function speicherUrteil(stufe: Stufe, gb: number | null | undefined): Urteil;
+export function urteilText(urteil: Urteil, gb: number | null | undefined, sprache?: string): string;
+export function whisperSprache(code: string): string;
+export const GOOGLE_VORZUG: Set<string>;
+export function wegFuer(sprache: string, wahl?: Wahl, geladen?: boolean): "google" | "geraet";
+export const STILLE_SCHWELLE: number;
+export function istStille(audio: Float32Array | null | undefined, rate?: number, schwelle?: number): boolean;
+export function trefferquote(soll: string, ist: string, sprache?: string): { quote: number; fehler: number; woerter: number; getroffen: number };
+export function probesatz(sprache?: string, n?: number, art?: string): string;
+export const ABLAGE: { basis: string; unter: Partial<Record<Stufe, string>>; groesse: Partial<Record<Stufe, number>> };
+export const QUELLE: { host: string };
+export function stufeDa(stufe: Stufe, cs?: CacheStorage): Promise<boolean>;
+export function belegt(stufe: Stufe, cs?: CacheStorage): Promise<number>;
+export function stufeLoeschen(stufe: Stufe, cs?: CacheStorage): Promise<void>;
+export function rechenStand(): { worker: boolean; kerne: number; isoliert: boolean; geteilt?: boolean };
+export function freigeben(): void;
+export function geladeneStufe(): Stufe | null;
+export function stufeLaden(stufe: Stufe, o?: { fortschritt?: (anteil: number, g: number, t: number) => void; url?: string; cs?: CacheStorage; geraet?: string; arbeiter?: boolean }): Promise<unknown>;
+export function erkenne(audio16k: Float32Array, o?: { stufe?: Stufe; sprache?: string; url?: string; cs?: CacheStorage }): Promise<{ text: string; ms: number; stille: boolean }>;
+export function freigebenImHintergrund(doc?: Document): () => void;
+export function aufnehmen(o?: { maxSek?: number; stilleEnde?: number; beiPegel?: (p: number) => void }): { fertig: Promise<{ audio: Float32Array; rate: number; sek: number }>; stopp: () => void };
+export function geraetErkennung(o?: { stufe?: Stufe; beiArbeit?: (an: boolean) => void; beiPhase?: (p: string) => void; url?: string }): new () => {
+  lang: string; continuous: boolean; interimResults: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> }) => void) | null;
+  onerror: ((e: { error: string; message?: string }) => void) | null; onend: (() => void) | null; onstart: (() => void) | null;
+  start(): void; stop(): void; abort(): void;
+};

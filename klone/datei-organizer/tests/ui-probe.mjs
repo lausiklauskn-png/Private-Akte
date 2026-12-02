@@ -5,6 +5,8 @@ import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+const FASSUNG = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 // Playwright liegt global (Behälter) oder als Entwicklungs-Abhängigkeit (CI).
 /* Was der Kern gelernt hat, steht nicht mehr auf der Seite (0.4.17) – die Probe liest es aus dem gemerkten Zustand. */
 const regelnText = async (pg) => { await pg.waitForTimeout(700); /* die App speichert 400 ms nach der letzten Änderung (src/app.tsx) – vorher gelesen = alter Stand, Ursache der seltenen roten Probe „aus den geänderten Bereichen ist gelernt“ */ return pg.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("zustand"); t.onsuccess = () => { r.result.close(); ok(JSON.stringify((t.result && t.result.regeln) || [])); }; }; r.onerror = () => ok("?"); })); };
@@ -46,7 +48,7 @@ try {
   await page.goto(basis);
   soll("Kopf, Navigation und Fuß stehen da", await page.locator(".site-header .main-navigation [data-nav]").count() === 6 && await page.locator(".site-footer").isVisible());
   { const f = page.locator("[data-fuss]"), t = (await f.innerText()).replace(/\s+/g, " ");
-    soll("Fuß ist eine schmale Zeile (Klaus 18.11.): Family-Projekt, Name, Fassung, Impressum, Datenschutz, Haftungsausschluss, Lizenz, Hilfe", /Family-Projekt/.test(t) && /0\.4\.30/.test(t) && ["Impressum", "Datenschutz", "Haftungsausschluss", "Lizenz", "Hilfe"].every((w) => t.includes(w)) && !/Arbeiten|Weitergeben/.test(t), t);
+    soll("Fuß ist eine schmale Zeile (Klaus 18.11.): Family-Projekt, Name, Fassung, Impressum, Datenschutz, Haftungsausschluss, Lizenz, Hilfe", /Family-Projekt/.test(t) && t.includes(FASSUNG) && ["Impressum", "Datenschutz", "Haftungsausschluss", "Lizenz", "Hilfe"].every((w) => t.includes(w)) && !/Arbeiten|Weitergeben/.test(t), t);
     soll("Fuß ohne dunkelblaue Fläche und flach (höchstens 60 px bei 1280 px Breite)", await f.evaluate((e) => getComputedStyle(e).backgroundColor === "rgba(0, 0, 0, 0)" && e.offsetHeight <= 60)); }
   soll("Ohne Ordner: keine Pille im Kopf, dafür der Drucker-Knopf", await page.locator("[data-ordner-pill]").count() === 0 && await page.locator(".header-actions [data-drucken]").count() === 1);
   { // Ohne offene Datei druckt der Knopf die Seite, wie sie ist (Klaus 17.11.: nicht ausgegraut).
@@ -568,6 +570,35 @@ try {
     soll("Android-App: keine Fehler in der Seite", afehler.length === 0, afehler.slice(0, 3).join(" | "));
     await actx.close();
   }
+  { // Klaus 30.11.2026: direkter Weg über den Pro-Tresor (Android, Plugin DoTresor gestellt) an Familienakte und Private Akte
+    console.log("Android-App: an die Akte über den Pro-Tresor");
+    const tctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    await tctx.addInitScript(() => {
+      window.__tresor = []; window.__tz = "getrennt";
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: {
+        DoTresor: { zustand: async () => ({ status: window.__tz }), verbinden: async () => { window.__tz = "offen"; return { status: "offen", ort: "SD/USB/Family-Projekt" }; }, entsperren: async () => ({ status: "offen" }),
+          senden: async (a) => { window.__tresor.push({ ziel: a.ziel, id: a.id, name: a.name, mime: a.mime, laenge: a.data.length, text: a.name === "organizer-index.json" ? new TextDecoder().decode(Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0))) : "" }); return { entryId: "e" + window.__tresor.length }; } },
+      } };
+    });
+    const tp = await tctx.newPage(); const tf = []; tp.on("pageerror", (e) => tf.push(String(e)));
+    await tp.goto(basis); await tp.locator("[data-testordner]").click();
+    await tp.waitForFunction(() => /\d+ (Dateien|sortiert)/.test(document.body.innerText) && !document.querySelector("[data-ladebalken]"), null, { timeout: 60000 }).catch(() => {});
+    await tp.waitForTimeout(800); await tp.evaluate(() => { location.hash = "akte"; });
+    await tp.waitForSelector("[data-uebergeben-tresor]", { timeout: 5000 }).catch(() => {});
+    soll("Pro-Tresor: Knöpfe „An die Familienakte“ und „An die Private Akte“, kein Weg über den Eingangsordner", (await tp.locator("[data-uebergeben-tresor]").count()) === 2 && (await tp.locator("[data-uebergeben-familienakte]").count()) === 0);
+    await tp.locator('[data-uebergeben-tresor="familienakte"]').click();
+    await tp.waitForFunction(() => /Pro-Tresor für die Familienakte/.test(document.querySelector("[data-uebergabe-tresor] [data-meldung]")?.innerText || ""), null, { timeout: 60000 }).catch(() => {});
+    const t = await tp.evaluate(() => window.__tresor);
+    const idx = t.length ? JSON.parse(t[t.length - 1].text || "{}") : {}, namen = new Set(t.slice(0, -1).map((x) => x.name));
+    soll("Pro-Tresor: jede freie Datei als Übergabe an die Familienakte, zuletzt die Sortierung", t.length > 50 && t.every((x) => x.ziel === "familienakte") && t[t.length - 1].name === "organizer-index.json" && namen.size === t.length - 1 && ![...namen].some((n) => /[\\/]/.test(n)), `${t.length} Übergaben`);
+    soll("Pro-Tresor: die Sortierung nennt genau die übergebenen Namen ohne Ordner", idx.format === "datei-organizer-index" && idx.dateien.every((e) => !/[\\/]/.test(e.pfad)) && idx.dateien.filter((e) => namen.has(e.pfad)).length === namen.size, idx.dateien?.length);
+    const vorher = t.length; await tp.locator('[data-uebergeben-tresor="familienakte"]').click();
+    await tp.waitForFunction((n) => window.__tresor.length >= n, 2 * vorher, { timeout: 60000 }).catch(() => {});
+    const t2 = await tp.evaluate(() => window.__tresor);
+    soll("Pro-Tresor: noch einmal übergeben nimmt für jede Datei dieselbe Kennung (Tresor legt nichts doppelt ab); die Sortierung kommt neu", t2.length === 2 * vorher && t2.slice(vorher, -1).every((x, i) => x.id === t2[i].id) && t2[t2.length - 1].name === "organizer-index.json");
+    soll("Pro-Tresor: keine Fehler in der Seite", tf.length === 0, tf.slice(0, 2).join(" | "));
+    await tctx.close();
+  }
   // Große Mengen in Blöcken (0.4.2): Absturz mitten im Einlesen, Weitermachen, Anhalten. Der Testordner (101 Dateien) ist größer als ein Block (50).
   {
     console.log("Einlesen in Blöcken, Weitermachen nach Abbruch");
@@ -792,6 +823,7 @@ try {
     await rp.evaluate(() => { location.hash = "akte"; });
     await rp.waitForSelector("[data-uebergeben]", { timeout: 5000 }).catch(() => {});
     soll("Rahmen: Knopf „An die Private Akte übergeben“", ((await rp.locator("[data-uebergeben]").innerText().catch(() => "")) || "").includes("Private Akte"));
+    soll("Rahmen: kein „Sortierung speichern“ (Klaus 30.11.: die direkte Übergabe genügt), Haken „Erkannten Text“ an der Übergabe", (await rp.locator("[data-index], [data-index-sichern]").count()) === 0 && (await rp.locator("[data-uebergabe] [data-mit-text]").count()) === 1);
     await rp.locator("[data-uebergeben]").click().catch(() => {});
     await rp.waitForFunction(() => window.__paket, null, { timeout: 30000 }).catch(() => {});
     const pk = await rp.evaluate(() => window.__paket);
@@ -932,7 +964,7 @@ try {
     await griff.click();
     const worte = await sp.locator(".seitenleiste-knoepfe [data-leiste]").allInnerTexts();
     soll("Seitenleiste: Knöpfe mit Symbol und Wort – nach oben, nach unten, zurück und die sechs Seiten", ["Nach oben", "Nach unten", "Zurück", "Ordner", "Sortieren", "Finden", "Verlauf", "Familienakte", "Hilfe"].every((w) => worte.map((x) => x.trim()).includes(w)) && await sp.locator(".seitenleiste-knoepfe [data-leiste] svg").count() === worte.length, worte.join(","));
-    soll("Seitenleiste: nennt die Fassung", (await sp.locator("[data-leiste-fassung]").innerText()).trim() === "V 0.4.30");
+    soll("Seitenleiste: nennt die Fassung", (await sp.locator("[data-leiste-fassung]").innerText()).trim() === "V 0.4.32");
     await sp.locator("[data-leiste=oben]").click(); await sp.waitForFunction(() => scrollY === 0, null, { timeout: 6000 }).catch(() => {});
     soll("Seitenleiste: „Nach oben“ rollt an den Anfang und klappt zu", await sp.evaluate(() => scrollY) === 0 && await sp.locator("[data-seitenleiste=zu]").count() === 1);
     await griff.click(); await sp.locator("[data-leiste=unten]").click(); await sp.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2, null, { timeout: 6000 }).catch(() => {});
@@ -965,7 +997,7 @@ try {
       const auf = await kp.locator("[data-kopf-knoepfe] [data-aktualisieren]").isVisible() && await kp.locator("[data-kopf-knoepfe] [data-drucken]").isVisible();
       await kp.locator("[data-kopf-knoepfe] [data-landkarte-knopf]").click(); await kp.waitForTimeout(100);
       soll(`Im Rahmen (${breit} px): Kopf eine Zeile – Leiste der Seiten, rechts der Pfeil mit den runden Knöpfen; kein Name`, m.hoch <= 52 && m.eineZeile && !m.marke && await kp.locator(".main-navigation [data-nav]").count() === 6 && auf && await kp.evaluate(() => location.hash) === "#landkarte" && !(await kp.locator("[data-kopf-knoepfe]").isVisible()), JSON.stringify(m) + ` auf=${auf}`);
-      if (breit === 390) { await kp.locator("[data-leiste-griff]").click(); soll("Im Rahmen schmal: die Fassung steht in der Seitenleiste", (await kp.locator("[data-leiste-fassung]").innerText()).includes("0.4.30")); }
+      if (breit === 390) { await kp.locator("[data-leiste-griff]").click(); soll("Im Rahmen schmal: die Fassung steht in der Seitenleiste", (await kp.locator("[data-leiste-fassung]").innerText()).includes("0.4.32")); }
       if (breit === 820) { await kp.keyboard.press("Escape"); await kp.locator("[data-nav-klapp]").click(); soll("Im Rahmen breit: Pfeil hoch klappt die Leiste ein, die Wahl wird gemerkt", !(await kp.locator(".main-navigation").isVisible()) && await kp.evaluate(() => localStorage.getItem("do-nav-zu") === "1"));
         await kp.reload(); await kp.waitForSelector("[data-nav-auf]"); soll("Eingeklappt bleibt es nach dem Neuladen", !(await kp.locator(".main-navigation").isVisible())); }
       await kctx.close();

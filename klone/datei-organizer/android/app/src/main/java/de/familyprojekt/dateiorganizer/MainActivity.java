@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
@@ -19,11 +20,21 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DoEingangPlugin.class);
         registerPlugin(DoDateienPlugin.class);
         registerPlugin(DoSpeechPlugin.class);
+        registerPlugin(DoTresorPlugin.class);
+        registerPlugin(ModellAblagePlugin.class);
         super.onCreate(state);
         if (bridge == null) return;
         // Wie BookLedgerPro: die WebView übernimmt sonst die Systemschrift (textZoom) und die App wirkt größer als die PWA.
         bridge.getWebView().getSettings().setTextZoom(100);
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
+            // Gemeinsame Ablage der Sprachmodelle (ModellAblagePlugin, Nachtsitzung 01.12.2026): Lese-Weg /_modellablage/ und die
+            // Kopfzeilen für mehrere Kerne hängen hier, weil dieser WebViewClient den des Plugins ersetzt.
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                ModellAblagePlugin m = ModellAblagePlugin.aktiv;
+                WebResourceResponse eigen = m == null ? null : m.liefereFuer(request);
+                if (eigen != null) return eigen;
+                return ModellAblagePlugin.isoliert(request, super.shouldInterceptRequest(view, request));
+            }
             // Fällt die Anzeige aus (z. B. Speichermangel bei großen Mengen), Fenster neu aufbauen statt die App zu beenden.
             // Die Sortierung liegt gemerkt in der App (IndexedDB), der Ordner muss danach neu gewählt werden.
             @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {

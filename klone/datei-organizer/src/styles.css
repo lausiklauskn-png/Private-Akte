@@ -398,3 +398,36 @@ a { color: var(--teal); }
 .diktat-knopf { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: -6px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
 .diktat-knopf:hover, .diktat-knopf:focus-visible { background: var(--blue-soft); }
 .diktat-knopf[aria-pressed="true"] { background: var(--teal-soft); color: var(--teal); }
+/* Einstellungen › Spracherkennung (Nachtsitzung 01.12.2026). Kleine Knöpfe, flach, wie die übrigen Karten. */
+.sr-gruppe { margin-top: 0; padding-top: 0; border-top: 0; display: grid; gap: 10px; }
+.sr-wahl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sr-chip { border: 1px solid #8faebe; border-radius: 999px; padding: 5px 12px; background: #fff; color: var(--navy); font-weight: 800; font-size: .86rem; }
+.sr-chip[aria-checked="true"], .sr-chip[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; }
+.sr-chip:disabled { color: #4f5c67; border-color: var(--line); background: var(--canvas); }
+.sr-stufen { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sr-stufe { display: flex; align-items: center; gap: 8px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.sr-name { flex: 1 1 auto; min-width: 0; }
+.sr-name small { display: block; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.sr-marke { font-style: normal; font-size: .8rem; color: var(--green); font-weight: 700; }
+.sr-marke.warn { color: var(--red); }
+.sr-knoepfe { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.sr-zeile { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.sr-zeile small { display: block; overflow-wrap: anywhere; }
+.sr-test { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.sr-test-kopf { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sr-test-kopf select { border: 1px solid #8faebe; border-radius: 9px; padding: 4px 8px; background: #fff; color: var(--ink); max-width: 100%; }
+.sr-satz { margin: 0; color: var(--navy); }
+.sr-eigen { width: 100%; box-sizing: border-box; border: 1px solid #8faebe; border-radius: 9px; padding: 6px 8px; font: inherit; }
+.sr-karten { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sr-karte { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 4px; min-width: 0; }
+.sr-karte p { margin: 0; overflow-wrap: anywhere; }
+.sr-karte .button { justify-self: start; }
+.sr-test-fuss { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.denkt { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; font-size: .88rem; color: var(--ink); min-width: 0; }
+.denkt span { font-variant-numeric: tabular-nums; }
+.denkt .punkte { position: relative; flex: none; width: 18px; height: 18px; animation: denkt-drehen 1.1s linear infinite; }
+.denkt .punkte b { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--teal); left: 6.5px; top: 0; }
+.denkt .punkte b:nth-child(2) { transform: rotate(120deg); transform-origin: 2.5px 9px; opacity: .75; }
+.denkt .punkte b:nth-child(3) { transform: rotate(240deg); transform-origin: 2.5px 9px; opacity: .5; }
+@keyframes denkt-drehen { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .denkt .punkte { animation-duration: 3s; } }

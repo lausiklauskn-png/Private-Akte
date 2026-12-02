@@ -4,6 +4,8 @@ name: Datei-Organizer Pro Android veröffentlichen
 # Nur von main, nur ein zuvor geprüfter Commit (Check „android“ grün), Feld „bestaetigung“ = ja, Signatur mit der dauerhaften
 # Identität (signing/, erst nach „initialize“ vorhanden) über DO_SIGNING_UNLOCK der Umgebung android-production, echte
 # Erstinstallation mit Datenerhalt im Emulator, Download danach bytegleich geprüft, danach auf den eigenen Update-Server.
+# „nur_anhang“ (01.12.2026): derselbe Bau mit derselben dauerhaften Signatur (also updatefähig), aber die APK bleibt ein Anhang des
+# Laufs – kein Release, kein Update-Feed, kein Server. Dafür braucht es kein „ja“.
 on:
   workflow_dispatch:
     inputs:
@@ -19,6 +21,11 @@ on:
         description: Zum Veröffentlichen „ja“ eintragen (Klaus' Wort)
         required: true
         type: string
+      nur_anhang:
+        description: Nur signieren und als Lauf-Anhang hochladen – kein Release, kein Update-Server (Nachtsitzung 01.12.2026)
+        required: false
+        type: boolean
+        default: false
       entwurf_freigeben:
         description: Nur einen vorhandenen, schon geprüften Entwurf dieses Tags freigeben (kein neuer Bau)
         required: false
@@ -55,7 +62,7 @@ jobs:
           [[ "$EXPECTED_COMMIT" =~ ^[a-f0-9]{40}$ ]]
           node tools/signing/publish-release.mjs "$RELEASE_TAG" "$EXPECTED_COMMIT" --entwurf
   build:
-    if: github.ref == 'refs/heads/main' && inputs.bestaetigung == 'ja' && !inputs.entwurf_freigeben
+    if: github.ref == 'refs/heads/main' && (inputs.bestaetigung == 'ja' || inputs.nur_anhang) && !inputs.entwurf_freigeben
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -165,6 +172,14 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: python3 tools/native/verify-signed-install.py "release-files/Datei-Organizer-Pro-${RELEASE_TAG#v}.apk"
+      - name: Nur als Lauf-Anhang (nichts veröffentlicht)
+        if: inputs.nur_anhang
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: datei-organizer-pro-signiert-${{ inputs.tag }}
+          path: release-files/*.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Nachweise bei Fehler sichern
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -175,6 +190,7 @@ jobs:
             release-files/probe-*
           if-no-files-found: ignore
       - name: Veröffentlichen und Download prüfen
+        if: inputs.bestaetigung == 'ja' && !inputs.nur_anhang
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
@@ -185,6 +201,7 @@ jobs:
       # Updates vom eigenen Server: dieselbe APK zusätzlich nach family-projekt.de/updates/datei-organizer/,
       # unterschrieben (Ed25519) und gegen den in der App eingebauten Schlüssel geprüft. Nur Android-Dateien werden abgeglichen.
       - name: Update-Datei bauen, unterschreiben, gegen den Schlüssel der App prüfen
+        if: inputs.bestaetigung == 'ja' && !inputs.nur_anhang
         env:
           SIGNIERSCHLUESSEL: ${{ secrets.UPDATE_SIGNING_KEY }}
           RELEASE_TAG: ${{ inputs.tag }}
@@ -203,6 +220,7 @@ jobs:
           { echo '-----BEGIN PUBLIC KEY-----'; echo "$PUB"; echo '-----END PUBLIC KEY-----'; } > "$RUNNER_TEMP/pub.pem"
           openssl pkeyutl -verify -rawin -pubin -inkey "$RUNNER_TEMP/pub.pem" -in hoch/aktuell-android.json -sigfile "$RUNNER_TEMP/sig.bin"
       - name: Auf family-projekt.de hochladen und von außen prüfen
+        if: inputs.bestaetigung == 'ja' && !inputs.nur_anhang
         env:
           HOCHLADESCHLUESSEL: ${{ secrets.UPDATE_UPLOAD_KEY }}
         shell: bash
