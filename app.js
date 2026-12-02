@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.23', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.24', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -265,10 +265,38 @@ function faelligTeil(){
 function vStart(){
   return `${s.frage ? '' : einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
   ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `
-  ${echtAbschnitt()}
-  ${faelligTeil()}
+  ${aktenschrank()}
   ${bereicheKacheln()}`}${fuss()}`;
 }
+/* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
+   Dieselben fünf Dinge wie „Wo liegt was? › 2 · Der Tresor“ (der Baum bleibt der Hintereingang). Reihenfolge nach Klaus: Termine, E-Mails,
+   Eingang, Portemonnaie, Unterlagen. Termine und Unterlagen klappen darunter auf (immer nur eins, gemerkt in pa_klapp.ak); E-Mails,
+   Eingang und Portemonnaie springen direkt hin. „Deine Unterlagen“ und „Fällig“ stehen nicht mehr extra da. Keine Erklärsätze. */
+function aktenschrank(){
+  const l = echt.liste, t = echt.termine || [], faellig = t.filter(istFaellig).length;
+  const pmN = pm.liste ? pm.liste.length : echt.pmZahl ?? null, neu = (l || []).slice().sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')))[0];
+  // Termine und Unterlagen klappen darunter auf (beide dürfen offen sein); gemerkt in pa_klapp unter „faellig“ und „echt“ wie bisher.
+  const offen = {kal:!!klapp.faellig, unt:!!klapp.echt};
+  const kachel = (k, titel, unter, zahl, klappt) => `<button class="ak-z${offen[k] ? ' auf' : ''}" data-a="ak" data-k="${k}" ${klappt ? `aria-expanded="${!!offen[k]}"` : ''}><b>${titel}</b><small>${unter}</small><em>${zahl}</em><i class="ak-pfeil" aria-hidden="true">${klappt ? (offen[k] ? '▾' : '▸') : '›'}</i></button>`;
+  const fl = t.length ? `${t.length} ${t.length === 1 ? 'Eintrag' : 'Einträge'} im Kalender` : 'nichts offen';
+  return `<section class="ak" id="aktenschrank" data-bereit="${l === null ? 0 : 1}">
+   <div class="ak-kopf"><div class="ak-t"><small>PRIVATER AKTENSCHRANK</small><strong>Alles Wichtige an einem Ort</strong></div><button class="rund klein geist" data-a="export" aria-label="Tresor & Sicherung" data-tipp="Tresor & Sicherung">${ic('schild')}</button></div>
+   <div class="ak-reihe">
+    ${kachel('kal', 'Termine & Fristen', faellig ? `<span class="rot">${faellig} fällig</span>` : 'nichts fällig', t.length, true)}
+    ${kachel('mail', 'E-Mails', 'alle Postfächer', mailNeu.zahl === null ? '' : mailNeu.zahl + ' neu', false)}
+    ${kachel('eingang', 'Eingang', 'noch in keiner Akte', l === null ? '' : einordnenZahl(), false)}
+    ${kachel('geld', 'Portemonnaie', 'Posten und Bons', pmN === null ? '' : pmN, false)}
+    ${kachel('unt', 'Unterlagen', 'in Akten, je Person', l === null ? '' : l.length, true)}
+   </div>
+   <details class="ak-auf klapp" id="faellig" data-klapp="faellig" ${offen.kal ? 'open' : ''}><summary class="ak-sum">Fällig · ${fl}</summary><div class="liste">${t.length ? t.slice(0, 5).map(echtTerminZeile).join('') + `<button class="zeile" data-a="kalender"><span class="mitte"><strong>${t.length > 5 ? `Alle ${t.length} im Kalender ansehen` : 'Kalender öffnen'}</strong></span>${ic('weiter')}</button>` : ''}</div></details>
+   <details class="ak-auf ak-unterlagen klapp" id="echt" data-klapp="echt" data-bereit="${l === null ? 0 : 1}" ${offen.unt ? 'open' : ''}><summary class="ak-sum">Deine Unterlagen · ${l && !echt.fehler ? l.length : ''}</summary>${echtInnen()}</details>
+   ${neu ? `<button class="ak-neu" data-a="echt-auf" data-id="${esc(neu.id)}"><span class="pill">Neues</span><span class="t"><b>${esc(echtTitel(neu))}</b> · in ${esc(neu.category || 'Sonstiges')}${neu.addedAt ? ' · ' + echtDatum(neu.addedAt) : ''}</span>${ic('weiter')}</button>` : ''}
+   <div class="ak-wege"><button class="knopf hell" data-a="mail-schreiben">${ic('mail')} E-Mail schreiben</button></div>
+  </section>`;
+}
+/* Neue E-Mails aller Postfächer – nur, wo die App es kann (Android-App mit dem Postfach von Private Brain); sonst ohne Zahl. */
+const mailNeu = { zahl:null };
+
 /* Bereiche der Startseite, echt (0.7.0, Klaus 18.11. zu E: „echt machen“): die Bereiche, in denen Unterlagen liegen, mit ihrer Zahl.
    Ein Tipp zeigt den Bereich im Baum über „Deine Unterlagen“ (Sortieren: Bereich). */
 const KFARBE = [['#61b4ef','#2c79c5'],['#77d48a','#27945c'],['#ffd75a','#d79a16'],['#ff8f7d','#d34a4a'],['#b69be6','#7550c2'],['#5fd0c6','#16867f']];
@@ -844,8 +872,9 @@ async function echtLaden(){
   const lauf = ++echtLauf; let liste = [], fehler = '', ak = echt.ak;
   if (!T()) fehler = 'Der Tresor ist in diesem Browser nicht geladen.';
   else { try { liste = await T().liste(); } catch (e) { fehler = fehlerText(e); } try { ak = await T().akten.lesen(); } catch { /* bleibt */ } }
+  let pmZahl = echt.pmZahl ?? null; if (T() && T().geld) { try { pmZahl = (await T().geld.posten()).length; } catch { /* bleibt */ } }
   if (lauf !== echtLauf) return;
-  echt.liste = liste; echt.fehler = fehler; echt.ak = ak;
+  echt.liste = liste; echt.fehler = fehler; echt.ak = ak; echt.pmZahl = pmZahl;
   vor.heu.clear();
   await termineLaden();
   navZeigen(); if (s.ansicht !== 'baum' && !sprech.an) mainZeigen();
@@ -993,6 +1022,10 @@ A['echt-mehr'] = () => { echt.zeig = (echt.zeig || ECHT_SEITE) + ECHT_SEITE; mai
 const listeKopf = (t, n) => `<h3 class="egewaehlt"><button class="elistekopf" data-a="echt-liste-klapp" aria-expanded="${klapp.eliste !== 0}"><span class="epfeil">${ic('weiter')}</span><span>${esc(t)}</span></button><b>${n}</b></h3>`;
 A['echt-liste-klapp'] = () => { klapp.eliste = klapp.eliste === 0 ? 1 : 0; try { localStorage.setItem('pa_klapp', JSON.stringify(klapp)); } catch { /* gilt bis zum Neuladen */ } mainZeigen(); };
 function echtAbschnitt(){
+  const l = echt.liste;
+  return klappTeil('echt', 'Deine Unterlagen', l && !echt.fehler ? String(l.length) : '', echtInnen(), `id="echt" data-bereit="${l === null ? 0 : 1}"`);
+}
+function echtInnen(){
   const l = echt.liste; let innen;
   if (l === null) innen = '<p class="leer">Die Akte wird geöffnet …</p>';
   else if (echt.fehler) innen = `<p class="leer">${esc(echt.fehler)}</p>`;
@@ -1001,7 +1034,7 @@ function echtAbschnitt(){
     innen = `${echtSortZeile()}<div class="eexplorer"><section class="ekarte ebaumkarte">${echtBaum(l)}</section>
      <section class="ekarte elistekarte">${listeKopf(echt.knoten === null ? 'Alle Unterlagen' : echt.knoten.split(SEP).pop(), alle.length)}${klapp.eliste === 0 ? '' : `<div class="eliste">${alle.slice(0, n).map(echtReihe).join('')}
       ${alle.length > n ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong><small>${n} von ${alle.length}</small></span></button>` : ''}</div>`}</section></div>`; }
-  return klappTeil('echt', 'Deine Unterlagen', l && !echt.fehler ? String(l.length) : '', innen, `id="echt" data-bereit="${l === null ? 0 : 1}"`);
+  return innen;
 }
 function fEchtNeu(datei){
   echt.datei = datei;
@@ -1114,7 +1147,7 @@ Object.assign(A, {
  'akte-auf': e => { s.ansicht = 'akten'; const k = e.dataset.id || null; s.bereich = s.bereich === k && k && !k.includes('|') ? null : k; echt.zeig = ECHT_SEITE; zeigen(); },
  'beispiel-an': async e => { e.disabled = true; try { const r = await T().akten.beispielAnlegen(); await echtLaden(); toast(`Beispielfamilie angelegt: ${r.personen} erfundene Personen, ${r.unterlagen} Unterlagen zugeordnet.`); } catch (err) { toast(fehlerText(err)); } },
  'beispiel-weg': async e => { if (!confirm('Die erfundene Beispielfamilie und ihre Akten herausnehmen? Die Unterlagen bleiben.')) return; e.disabled = true; try { await T().akten.beispielEntfernen(); s.bereich = null; await echtLaden(); toast('Beispielfamilie entfernt. Die Unterlagen sind unverändert.'); } catch (err) { toast(fehlerText(err)); } }, 'akte-fuellen': e => fAkteFuellen(e.dataset.id),
- 'echt-bereich': e => { try { localStorage.setItem('pa_sort', 'bereich'); } catch { /* gilt dann nicht */ } klapp.echt = 1; klapp.ebaum = 1; echt.knoten = e.dataset.k; echt.auf.add(e.dataset.k); echt.zeig = ECHT_SEITE; mainZeigen(); const o = $('echt'); if (o) o.scrollIntoView({block:'start'}); },
+ 'echt-bereich': e => { try { localStorage.setItem('pa_sort', 'bereich'); } catch { /* gilt dann nicht */ } klapp.echt = 1; klapp.ebaum = 1; echt.knoten = e.dataset.k; echt.auf.add(e.dataset.k); echt.zeig = ECHT_SEITE; mainZeigen(); const o = $('aktenschrank') || $('echt'); if (o) o.scrollIntoView({block:'start'}); },
 });
 /* ---------- Ordner in die Akte legen (Klaus 17.11.): ein im Datei-Organizer sortierter Ordner kommt mit seiner Einordnung herein ---------- */
 const ord = { ordner:'', index:false, grund:'', stuecke:[], laeuft:false };
@@ -1996,3 +2029,17 @@ Object.assign(A, {
   };
   document.addEventListener('click', ev => { if (schluck) { schluck = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
 })();
+/* Aktenschrank (Plan 02.12.2026 P4) – die Knöpfe. */
+A['ak'] = e => { const k = e.dataset.k;
+  if (k === 'mail') return A.stadt({dataset:{id:'mail'}});
+  if (k === 'eingang') return A.geh({dataset:{zu:'eingang'}});
+  if (k === 'geld') return A.stadt({dataset:{id:'geld'}});
+  const d = $(k === 'kal' ? 'faellig' : 'echt'); if (d) d.open = !d.open; // das toggle-Ereignis merkt es in pa_klapp
+  e.classList.toggle('auf', !!(d && d.open)); e.setAttribute('aria-expanded', String(!!(d && d.open))); const pf = e.querySelector('.ak-pfeil'); if (pf) pf.textContent = d && d.open ? '▾' : '▸'; };
+/* „E-Mail schreiben“: Private Brain im Rahmen öffnen und gleich das Schreibfenster (PBLiveMail.entwurf, wie der Co-Pilot). Geht das nicht,
+   bleibt das Postfach offen. */
+A['mail-schreiben'] = async () => {
+  fRahmen('brain');
+  for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 500)); if (rahmen.was !== 'brain') return;
+    try { const w = $('rahmen') && $('rahmen').contentWindow; if (w && w.PBLiveMail && w.PBLiveMail.entwurf && w.PBLiveMail.entwurf({to:'', subject:'', text:''}) === true) return; } catch { /* Seite lädt noch */ } }
+};

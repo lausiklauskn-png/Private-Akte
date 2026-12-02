@@ -1,0 +1,356 @@
+# Plan 02.12.2026 – Rückmeldung (Plansitzung)
+
+Klaus gibt Punkt für Punkt herein, was nicht gefällt oder nicht geht. Hier: Befund, Vorschlag, Entscheidung.
+Gebaut wird erst nach Klaus' Ja, in einer Bausitzung.
+
+## Punkt 1 – Einrichten-Leiste: Backup wirkt eingefroren, Umweg über den Pro-Tresor
+
+**Klaus:** Die Punkte oben lassen sich der Reihe nach abarbeiten. Beim Backup kam ich zuerst zum gemeinsamen Tresor
+(Family_Projekt_de), dann dauerte das Backup so lange – Knopf eingefroren, kein drehendes Rad, keine Punkte –, dass ich dachte,
+es ist abgestürzt. App beendet, neu gestartet, noch einmal Backup, diesmal in einen anderen Ordner. Herumklicken, das ich vermeiden
+wollte. Ist ein Backup schon gemacht, muss die Pille beim nächsten Öffnen grün sein.
+
+**Befund (Code, 0.9.23):**
+- Die Pillen „Tresor“, „Backup“ und „Kopie“ führen alle zum selben Fenster „Tresor & Sicherung“ (`data-ziel="export"`,
+  `einrSchritte` in `app.js`). Oben in diesem Fenster steht der Pro-Tresor – darum der Eindruck, man werde dorthin gelenkt.
+  Der Knopf „Backup erstellen“ steht erst weiter unten.
+- Nach dem Passwort wird der Knopf nur gesperrt (`knopf.disabled = true`), sonst nichts. Kein „läuft“, keine Punkte, keine Zahl.
+  `writeFullFamilyBackup` (Klon Familienakte) hat keinen Fortschritts-Rückruf.
+- Was so lange dauert: Schlüssel aus dem Passwort (PBKDF2, 600.000 Runden – am Tablet 1–2 s), dann jede Unterlage verschlüsseln,
+  über die Ordnerfreigabe von Android schreiben und zur Probe zurücklesen. Bei vielen Unterlagen auf SD-Karte: Minuten.
+- Die Pille wird grün, sobald ein Backup gelungen ist (Merker `private-akte-letzter-export`, 30 Tage). Ein abgebrochenes Backup
+  zählt nicht – also richtig rot nach dem Neustart.
+
+**Antwort auf Klaus' Frage – wohin das Backup?** Beides war nicht falsch; beide Backups sind gültig (verschlüsselt, eigener
+Ordner „Privatakte_Backup_<Datum>_<Uhrzeit>“). Empfehlung: **nicht in den Ordner des Pro-Tresors** (Family_Projekt_de). Der ist der
+Briefkasten der Pro-Apps, nicht die Akte. Besser daneben auf der SD-Karte einen eigenen Ordner „Backups“ – oder, noch sicherer,
+auf einem anderen Gerät/Stick. Das ältere der beiden Backups kann liegen bleiben; „Backup einlesen“ nimmt das jüngste.
+
+**Vorschlag (wartet auf Ja):**
+1. Pille „Backup“ öffnet direkt das Passwort-Fenster „Backup erstellen“, nicht das Sammelfenster. „Tresor“ öffnet direkt den
+   Pro-Tresor-Teil, „Kopie“ direkt „Kopie einrichten“. Kein Weg mehr über das große Fenster.
+2. Während das Backup läuft: Fenster bleibt offen mit drehenden Punkten und Zahl „Unterlage 37 von 212“ (dafür ein
+   Fortschritts-Rückruf in `writeFullFamilyBackup` – Änderung in der Familienakte, kommt über den Klon), dazu der Satz
+   „Läuft – bitte die App offen lassen“.
+3. Ordnerwahl schlägt einen eigenen Ordner „Backups“ vor und warnt, wenn der Ordner des Pro-Tresors gewählt wird
+   („Das ist der Briefkasten der Pro-Apps – lieber daneben“).
+4. Abgebrochenes Backup: halbfertigen Ordner beim nächsten Mal erkennen und sagen („Ein Backup vom … ist nicht fertig geworden“).
+
+**Entscheidung:** Klaus 02.12.: „1 ist genau so, machen wir das.“ Alle vier Vorschläge bauen (Familienakte und Private Akte in
+dieser Sitzung zusammen).
+**Name (Klaus 02.12.):** in der Privaten Akte das Wort „Backup“ behalten – „die meisten wissen, was gemeint ist: ein großes Backup der
+Vollversion“. Die „Kopie“ (zweiter Ort) heißt künftig **„Auto-Backup“** (Claude entschieden, Klaus: „entscheide du“): sie läuft wirklich von selbst
+(`kopieAuto` beim Öffnen, nur bei Änderung, höchstens einmal am Tag), einmal eingerichtet ohne Klick. „Backup“ = von Hand, mit Datum.
+
+## Punkt 2 – Richtung: Familienakte wird geschlossen, nur noch die Private Akte
+
+**Klaus:** Steht im Plan, dass ich die Familienakte irgendwann schließe und nur noch mit der Privaten Akte arbeite? Ich kann
+niemanden zwingen, zwei große Apps herunterzuladen, um mit einer zu arbeiten.
+
+**Befund:** Steht nirgends – weder in `docs/GESAMTPLAN.md` noch in einer `CLAUDE.md` (Private Akte oder Familienakte). Bisher heißt
+es nur „die Private Akte fasst die fertigen Apps unter einer neuen Hülle zusammen“. Wichtig: die Private Akte braucht die
+Familienakte **nicht als installierte App** – sie trägt deren Teile als Klon im eigenen Paket (Tresor, Kalender, Maske, Suche).
+Wer nur die Private Akte lädt, hat schon alles davon.
+
+**Was „schließen“ heißen kann (Vorschlag):**
+- Die App Familienakte wird nicht mehr ausgegeben (kein APK, kein Windows, keine Web-App im Marktplatz); bestehende Installationen
+  bekommen eine letzte Fassung mit dem Hinweis „Weiter mit der Privaten Akte“ und dem Weg dorthin.
+- Das **Repo** Meine-Familienakte bleibt vorerst als Werkstatt: dort liegen Kern-Teile, die die Private Akte per Pin nachzieht
+  (Tresor, Kalender, Maske, KI-Kern `lib/claudekern` – Quelle laut Plan KI-Kern mit Pin). Später können diese Teile in die Private
+  Akte oder ein eigenes Kern-Repo umziehen; dann wird es archiviert.
+- **Umzug der Daten:** gleiches Register, gleiches Backup-Format – ein Backup der Familienakte lässt sich in der Privaten Akte
+  einlesen (heute schon so gebaut, am Gerät ungeprüft). Einmal mit echten Daten durchspielen, bevor geschlossen wird.
+- **Vorher in die Private Akte holen, was es nur in der Familienakte gibt** (Liste prüfen, nichts davon ist entschieden): Familien-
+  liste „Fristen und Aufgaben“ mit Filter je Person und „passt / passt nicht“; Netz-Abgleich zwischen Geräten (Koppeln per Code);
+  Meine Geräte / Paket per Teilen; Pseudo-Fenster und Maske-Profile (Netz-Abgleich/Meine Geräte: nicht holen, siehe Punkt 3); „App ändern“-Vorschläge; Mail-Versand aus der Korrespondenz;
+  Workflow-PDF-Stapel; Discovery; Hilfe-Themen und Landkarte.
+**Klaus' Korrektur (02.12.):** In der Bauphase arbeiten Private Akte und Familienakte **zusammen**, die Pins bleiben so gesetzt.
+Grund: Klaus repariert und verbessert gerade an beiden – eine Sitzung soll beide anfassen können, ohne alles neu zu erklären.
+**Später** muss die Private Akte ganz ohne Familienakte funktionieren (nichts darf voraussetzen, dass die Familienakte installiert
+ist oder ihr Repo weiterlebt).
+
+**Daraus folgt (Stand nach der Korrektur):**
+- Jetzt: kein Bau-Stopp für die Familienakte; Verbesserungen dort wie bisher, die Private Akte zieht über die Pins nach.
+- Bei jedem neuen Bau prüfen: geht es in der Privaten Akte auch, wenn die Familienakte nicht installiert ist? (Heute ja – die Teile
+  liegen im eigenen Paket. Keine neuen Wege einbauen, die die installierte Familienakte brauchen.)
+- Die Stufen Umzug der Daten, fehlende Funktionen holen, Schließen der App und Umzug der Kern-Teile gelten **für später**; wann,
+  entscheidet Klaus.
+
+**Entscheidung:** Richtung bestätigt (Klaus 02.12.): erst zusammen, später ohne Familienakte. Wann geschlossen wird und welche
+Funktionen mitkommen: offen. Festhalten in `CLAUDE.md` beider Repos und im Gesamtplan beim Abschluss der Sitzung.
+
+## Punkt 3 – Gerätesynchronisation: später, ein Knopf
+
+**Klaus:** Manches in der Familienakte ist umständlich und doppelt, absolut überflüssig – zum Beispiel der Abgleich zwischen den
+Geräten. Gerätesynchronisation machen wir später. Dafür kommt oben ein runder Knopf mit Pfeilen hin.
+
+**Befund – heute in der Familienakte nebeneinander (alle für „Akte auf mehreren Geräten“):**
+gemeinsame Festplatte mit Kennung (`app/laufwerk*.ts(x)`, 2.28.42) · Abgleich im eigenen Netz mit Koppeln per Code
+(`NetzDienst.java`, `app/netz-laufwerk.ts`, 2.28.45) · Paket per Teilen (`app/paket.ts`, 2.28.48) · Meine Geräte
+(`app/meine-geraete.tsx`, 2.28.61) mit alter Einzelübergabe dahinter · „Synchron halten“ am zweiten Ort (2.28.65) · Cloud-Ordner
+hereinholen (2.28.65). Dazu Zusammenführen (Stufe A) als Unterbau. In der Privaten Akte gibt es davon nur die Kopie (zweiter Ort) –
+kein Geräte-Abgleich.
+
+**Vorschlag (wartet auf Ja):**
+- Jetzt nichts bauen. Kein Geräte-Abgleich aus der Familienakte in die Private Akte holen.
+- Später **ein** Weg: runder Knopf mit zwei Pfeilen (⟲⟳) oben im Kopf der Privaten Akte, „Gerätesynchronisation“. Ein Tipp gleicht ab;
+  wie (Netz, Ordner, Tresor) entscheidet die App selbst, nicht der Nutzer. Vorher eine HTML-Vorschau.
+- Unterbau wiederverwenden statt neu: Zusammenführen ohne Überschreiben (Stufe A) ist geprüft und bleibt.
+- Familienakte: die vielen Wege bleiben vorerst wie sie sind (sie wird ohnehin später geschlossen, Punkt 2) – oder sollen sie schon
+  jetzt aus der Oberfläche verschwinden? → Klaus.
+
+**Bewertung (nachgesehen im Repo Meine-Familienakte @ ac84af2, 2.28.93):** Darunter steckt **ein** guter Kern – der Drei-Wege-
+Abgleich aus `app/laufwerk.ts` (verschlüsselt, nichts wird überschrieben, bei Unterschieden fragt er). Die sechs Wege sind nur drei
+Transporte für diesen Kern, aber sechs Oberflächen mit eigenem Einrichten, eigenem Passwort/Kennung:
+| Weg | was es wirklich ist | Urteil |
+|---|---|---|
+| Gemeinsame Festplatte (`laufwerk-karte.tsx`, 479 Zeilen) | Kern über einen Ordner | doppelt mit „Synchron halten“ |
+| Synchron halten (am zweiten Ort) | dieselbe Festplatte im Sicherungsordner | sinnvoll, aber als eigener Weg überflüssig |
+| Abgleich im eigenen Netz (`netz-laufwerk.ts`, `NetzDienst.java`) | Kern über WLAN, Koppel-Code | sinnvoll als Rückfall, nie am Gerät geprüft |
+| Paket per Teilen (`paket.ts`) | Kern über eine Datei (.fav) per Mail/Stick | sinnvoll als letzter Rückfall |
+| Meine Geräte (`meine-geraete.tsx`) + alte Einzelübergabe (`pro-geraetetransport*`) | nur eine Liste / alter Weg | Liste gehört in den einen Knopf; Einzelübergabe weg |
+| Cloud-Ordner hereinholen (`cloud-ordner*`) | holt Dateien in den Eingang – **kein** Abgleich | gehört zum Import, nicht zur Synchronisation |
+Dazu „Sicherung an einem zweiten Ort“ = Backup, kein Abgleich (in der Privaten Akte: „Kopie“) – bleibt.
+**Urteil:** Kern sinnvoll, Oberfläche übertrieben. Alles am Gerät ungeprüft (laut CLAUDE.md der Familienakte, Stufen B–I).
+**Für den späteren Knopf:** ein Tipp, die App wählt den Transport selbst – gemeinsamer Ordner, wenn eingerichtet; sonst eigenes Netz,
+wenn das andere Gerät da ist; sonst Paket über Teilen. Einmal einrichten: ein Passwort, ein Notfallblatt. Geräteliste im selben Fenster.
+
+**Klaus 02.12.:** Von den sechs Wegen höchstens das in die Private Akte nehmen, was dort sinnvoll ist – nichts, was Programm und
+Kopf belastet; kurze Wege.
+
+**Entscheidung:** Klaus 02.12.: Gerätesynchronisation kommt später, als runder Knopf mit Pfeilen oben. Offen: Familienakte-Wege
+jetzt ausblenden oder stehen lassen.
+
+## Punkt 4 – Startseite der Privaten Akte: „Alles Wichtige an einem Ort“
+
+**Klaus (02.12., Bilder Familienakte 2.28.93 neben Private Akte 0.9.23):** Den Kasten „Privater Aktenschrank – Alles Wichtige an einem
+Ort“ der Familienakte als Anregung übernehmen, aber **nur in der Einfachheit der Privaten Akte**, in ihrem Design. Die Familienakte ist
+verwirrend und zu viel – nicht ihre Links und Knöpfe abschreiben, sondern selbst entscheiden, wohin ein Tipp in der Privaten Akte führt.
+
+**Gewollt:**
+- Kasten mit Blickfänger „Privater Aktenschrank“ und „Alles Wichtige an einem Ort“ (Klaus: eines von beiden reicht; Blickfänger ja).
+- Oben im Kasten **kleine Hinweise, keine Knöpfe**: nur Zahlen, die es im Tresor der Privaten Akte gibt („Wo liegt was?“ im Baum):
+  Unterlagen, Eingang, Termine/Fristen/Notizen, Portemonnaie; dazu „zuletzt eingetragen“ und „aktualisiert“.
+- Zeile **„Neues“**: die zuletzt angekommene Unterlage (wie „data_Röntgen_Schulter.pdf … neu“ in der Familienakte), Tipp öffnet sie.
+- Darunter nur zwei schnelle Wege:
+  - **E-Mail schreiben** → öffnet direkt das Schreibfenster von Private Brain (intern im Rahmen), nicht die Postfach-Liste.
+  - **Post ansehen** → der Eingang der Akte (Neues, noch in keiner Akte; inkl. Pro-Tresor-Eingang).
+- **Nicht** übernehmen: „Neue Unterlage“ (steht schon unter Importieren: Datei / Ordner in die Akte legen), „Assistenz“ (✦), „Tagebuch“,
+  „Fristen & Termine“ (Glocke zeigt alles mit Datum; Kalender oben), „Postfach“ als eigener Knopf, Lebensbereich-Reihe (gibt es schon).
+
+**Befund am Rand (Familienakte 2.28.93, Bild 2):** „E-Mail schreiben“ meldet „Das Schreibfenster ließ sich nicht öffnen. Der Entwurf
+steht weiter an der Karte bei Claude.“ – das Postfach geht auf, „Verfassen“ nicht. Ursache noch nicht nachgesehen
+(`public/apps/fa-pbmail-bruecke.js`, Nachricht `fa-pbmail-entwurf`). Der neue Knopf der Privaten Akte braucht denselben Weg
+(`PBLiveMail.entwurf` im Klon) – vor dem Bau beide prüfen.
+
+**Klaus 02.12. (Präzisierung):** „4 in Ordnung so.“ Übernommen wird zuerst, was im Baum unter „Wo liegt was? › 2 · Der Tresor“
+steht – dieselbe Ansicht, nur im **Querformat** oben auf der Startseite: Unterlagen · Eingang (= was im Pro-Tresor für die Akte liegt
+und noch in keiner Akte ist) · Termine, Fristen und Notizen · Portemonnaie · E-Mails (→ Private Brain, dort „E-Mail schreiben“ –
+reicht). „Neues“ gibt es schon. Tresor & Sicherung auch auf der ersten Seite – in Ordnung.
+- **Neue E-Mails (Wunsch, Klaus unsicher):** einmal im Hintergrund alle Postfächer abfragen und an „E-Mails“ die Zahl der neuen zeigen
+  („in allen Postfächern n neu“). Vor dem Bau prüfen, ob die Hülle `ProMail` aus Private Brain ohne offenes Postfach aufrufen darf
+  (Plugin ist in der APK angemeldet; im Browser/Windows: nein → Zeile ohne Zahl). Geht es nicht, bleibt die Zeile ohne Zahl.
+- **Text weg:** „Dazu das Register: was wo liegt, Vorgänge, Herkunft. Die Suche liest nur hier.“ (`app.js`, `woLiegtWas`) – verwirrt,
+  das Register sieht man nie.
+
+**Platz (Klaus 02.12.):** auf der Startseite **unter dem Suchfeld**, wie in der Familienakte. Der Baum bleibt unverändert, wie er ist
+(„Baum“ führt weiter dorthin). Der Kasten ist der Vordereingang, der Baum der Hintereingang.
+
+**Klaus 02.12. (Nachtrag):** Der Kasten nimmt die bisherigen Abschnitte **„Deine Unterlagen“** und **„Fällig“** der Startseite in
+sich auf – kein eigenes Feld mehr dafür. Vorschlag: Zeile „Unterlagen 13“ klappt darunter die heutige Ansicht (Baum links, Liste rechts)
+auf; Zeile „Termine, Fristen und Notizen 17“ zeigt rot die fälligen (heute/überfällig) und klappt die Liste „Fällig“ auf. Immer nur eine
+Zeile offen, ab Werk alles zu (gemerkt). Die Startseite ist dann: Einrichten-Leiste · Suchfeld · Kasten · Bereiche.
+
+**Vorschau gesehen (Klaus 02.12.: „ansonsten ist es gut“), Reihenfolge der Kacheln geändert:** Termine & Fristen · E-Mails · Eingang ·
+Portemonnaie · Unterlagen. Handy: 2 × 2 (oben links Termine, oben rechts E-Mails, darunter Eingang, Portemonnaie), Unterlagen quer über
+die ganze Breite darunter. Breit: dieselbe Reihenfolge in einer Reihe.
+
+**Entscheidung:** Klaus 02.12.: so bauen; Vorschau als HTML zuerst.
+
+## Punkt 5 – Spracheingabe: „Tagebuch“ öffnet das Tagebuch
+
+**Klaus (Bild 3: Erinnerung-Fenster Private Akte neben Familienakte):** Sagt man im Erinnerungs-/Notizfenster „Tagebuch“, „Eintrag ins
+Tagebuch“, „mach einen Tagebucheintrag“, „was habe ich heute gemacht“ o. Ä., soll das Tagebuch aufgehen statt einer Erinnerung.
+
+**Befund:** In der Familienakte hat das Fenster zwei Reiter (Erinnerung | Tagebuch); in der Privaten Akte (Kalender aus dem Klon) nur
+„Erinnerung“ – ein Tagebuch hat die Private Akte heute nicht (`app.js` kennt es nicht). Erkennung gehört in `erinnerungAusText`
+(`lib/family-memory.ts` der Familienakte), damit beide Apps sie über den Pin bekommen.
+
+**Klaus 02.12.:** Die Private Akte bekommt ein Tagebuch, **direkt beim Kalender**. Kein großes Feld zum Eintippen (zu komplex) –
+erreichbar nur über das Erinnerungs-Fenster: „Tagebucheintrag …“ gesagt → es wird ein Tagebucheintrag statt einer Erinnerung.
+Später (nicht jetzt, vielleicht über das Familienbüro): Einträge nach Hauptthemen und Punkten ordnen, Namen fett.
+
+**Befund:** Der Klon der Familienakte in der Privaten Akte hat den Reiter „Tagebuch“ im Fenster schon (`NotizKnopf`, Eigenschaft
+`onTagebuch`, Gerätetest 02.12.) – er erscheint nur, wenn die Seite ihn anschließt; `src/kalender-seite.tsx` tut das nicht. Die
+Schlagwort-Erkennung fehlt in beiden Apps.
+
+**Vorschlag zur Gestaltung (wartet auf Klaus' Wahl):**
+- A (klein): Wort erkannt → Fenster schaltet auf „Tagebuch“, Text bleibt, Datum und Uhrzeit von selbst, ✓ speichert. Im Kalender ein
+  Buch-Zeichen am Tag; unter „Notizen“ eine zweite Liste „Tagebuch“ (Datum · erste Zeile · Auge).
+- B (wie A, dazu): fünf Gesichter für die Stimmung und Foto (gibt es in der Familienakte schon), freiwillig.
+- C (später): Gliederung nach Themen/Personen, Namen der Akte fett – erst nach dem Gerätetest von A/B.
+Gespeichert wie das Tagebuch der Familienakte (gleicher Datensatz), damit beide es lesen und die Erkennung über den Pin kommt.
+
+**Entscheidung:** Tagebuch ja, beim Kalender, nur über das Erinnerungs-Fenster. **Gestaltung B** (Klaus 02.12.: „ein bisschen lustiger, mit Stimmung und Foto“) – aber **kein** zusätzlicher Block zum Eintippen wie in der Familienakte („kostet nur Arbeit“).
+
+## Punkt 6 – „Wo liegt was?“ (Baum, Hintereingang) bildlicher
+
+**Klaus (02.12., Bild der Baum-Ansicht 0.9.23):** Die Ansicht bleibt, wird aber bildlicher – man soll sehen, was gemeint ist.
+- **1 · Hinzufügen:** die farbigen runden Knöpfe der oberen Leiste (Portemonnaie gelb, Scan rot, Importieren grün, Notiz türkis,
+  Kalender violett) klein in den Kasten, antippbar (tun dasselbe wie oben).
+- **Sicherung:** dasselbe Schild wie am Kasten „2 · Der Tresor“, Tipp öffnet „Tresor & Sicherung“.
+- **Nach außen:** Portemonnaie-Symbol aus der Leiste, dazu ein Pfeil „Weg nach außen → BookLedgerPro“; Tipp öffnet das Portemonnaie
+  (dort steht „An BookLedgerPro geben“).
+- **3 · Tools:** die Knöpfe mit Logos statt farbigem Punkt – Familienbüro: eigenes Logo · Portemonnaie, Datei-Organizer, Kalender: die
+  Symbole der oberen Leiste · Private Brain: Original-Logo (`klone/privat-brain-pro/icon-pro-192.png`) · Workflow PDF: Original-Symbol
+  (`klone/workflow-pdf/icons/icon-192.png`). Familienbüro-Logo liegt nicht im Repo – aus `Familienbuero-Pro` holen (nur das Bild).
+- Text „Dazu das Register …“ weg (siehe Punkt 4).
+- Keine neuen Erklärsätze; der Baum selbst bleibt unverändert.
+
+**Vorschau gesehen (Klaus 02.12.: „genauso richtig, wie du es gemacht hast“), dazu:**
+- Die Knöpfe bei „Hinzufügen“ so klein, dass sie **in dieselbe Reihe wie die Überschrift** passen; als echte Knöpfe (antippbar).
+- „Nach außen“: ebenso klein in der Überschriften-Reihe; „Portemonnaie → BookLedgerPro“ als Knöpfe **direkt hinter dem Text**.
+- Der Baum ist eine **leichte Gebrauchsanweisung**: von jeder Stelle aus antippen → es geht auf → zurück; Familienbüro, Portemonnaie,
+  Sicherung usw. Wenige Tipps, fast alles erklärt.
+- Logos: einverstanden, aber als **Strichgrafik**.
+- Zu = nur ein Pfeil, kein Text „zu“.
+
+**Entscheidung:** Klaus 02.12.: so machen.
+
+## Punkt 7 – Kalender: einklappbare Kästen, Notizen und Tagebuch oben in der Leiste
+
+**Klaus (02.12.):** Je mehr Notizen und Tagebucheinträge kommen, desto länger die Seite – darum einklappbare Kästen. „Kalender
+verbinden“ bleibt ganz unten. Notizen und Tagebuch bekommen je einen Knopf mit Symbol **oben in der Leiste des Kalenders** (neben der
+Glocke), das spart unten Platz. Ein Tipp öffnet nur den zugehörigen Kasten (oder beide, je nachdem, was man antippt); wieder minimieren
+geht.
+
+**Befund:** Die Leiste oben (Glocke, „‹ Akte“) ist die Rahmen-Leiste der Hülle (eigener Code der Privaten Akte); die Liste „Notizen“ baut
+`src/kalender-seite.tsx` selbst aus Bausteinen des Klons – beides darf hier geändert werden, ohne den Klon anzufassen. „Mein Kalender“
+und „Kalender verbinden“ sind Ansichten des Klons (Maße nicht ändern, nur ein-/ausklappen von außen).
+
+**Vorschlag:** Leiste: 🔔 Glocke · 📝 Notizen · 📖 Tagebuch · „‹ Akte“. Kästen ab Werk zu, gemerkt (`pa_klapp`), Zahl im Kopf. Reihenfolge
+auf der Seite: Kalender · Notizen · Tagebuch · Kalender verbinden.
+
+**Nachtrag Klaus 02.12.:** am Kasten „Tagebuch“ der Hinweis „letzter Eintrag: …“. Zugeklappte Kästen zeigen nur einen Pfeil, keinen Text.
+
+**Entscheidung:** Klaus 02.12.: so. Vorschau zuerst.
+
+## Punkt 8 – Spracheingabe: neuer Stand (Android ohne Fenster, Mikrofon wählbar, Windows) auch in der Privaten Akte
+
+**Klaus (02.12.):** Spracheingabe für das Tagebuch wählbar – im Co-Piloten einstellbar oder über die Einstellungen (Einrichten-Leiste
+„Spracherkennung“) auf der ersten Seite. Wichtig: der neue Stand (Samsung-Tablet, Windows wählbar, Bluetooth) muss drin sein.
+
+**Abgleich (nachgesehen 02.12.):**
+- **Familienakte 2.28.93 (`ac84af2`): gebaut** – Spracheingabe aus dem Familienbüro (Pin `lib/sprache/HERKUNFT.json`, Familienbuero-Pro @
+  `5df95d1`): „Android“ ohne Sprachfenster, Pausen erlaubt, **Mikrofon wählbar auch Bluetooth** (`lib/sprache/mikrofon.ts`); Windows:
+  Weg „Windows“ (SAPI, nur Standardmikrofon) und „Auf dem Gerät“ (Whisper mit gewähltem Mikrofon, USB/Bluetooth/Headset).
+  Am Gerät **ungeprüft**. SAPI mit eigener Mikrofonwahl nicht gebaut (bewusst).
+- **Private Akte 0.9.23: noch nicht drin.** Klon `familienakte` steht auf `ed73a08` (2.28.91), `privat-brain-pro` auf `4194c94`; `sprache.js`
+  kennt Google und Whisper, keine Mikrofonwahl, kein „Android ohne Fenster“. Der Abschlussbrief 02.12. hat das als nächste Sitzung.
+- Tagebuch als Reiter an der Glocke hat die Familienakte seit 2.28.93 schon.
+
+**Vorschlag:** Klon `familienakte` auf `ac84af2` (oder neuer) nachziehen; `sprache.js` um die Wege „Android“ und „Windows“ und die
+Mikrofonwahl erweitern (dieselbe Wahl wie in der Familienakte). Einstellung an **einer** Stelle: Einrichten-Leiste › Spracherkennung;
+der Co-Pilot verweist dorthin (kein zweiter Schalter).
+
+**Klaus 02.12.:** an **zwei Stellen** einstellbar – ⋯ › „Spracherkennung“ und im Co-Piloten –, beide **synchron** (eine Wahl, egal wo
+gestellt). In der Karte „Spracherkennung“ fehlt etwas: die neuen Wege von heute (siehe oben).
+**Befund:** Der Co-Pilot hat in seinen Einstellungen schon „Spracherkennung – Google oder auf dem Gerät · Wählen“ (`copilot.js` Z. 112), das
+öffnet dieselbe Karte aus `sprache.js`; gespeichert unter `pb_sprache_v1` (= auch Private Brain). Synchron ist es damit schon. Es fehlen
+in der Karte: Weg „Android“ (ohne Sprachfenster, Pausen erlaubt), Weg „Windows“, **Mikrofon wählen (USB, Bluetooth, Headset)**, und im
+Co-Piloten die Unterzeile, die den gewählten Weg und das Mikrofon nennt statt „Google oder auf dem Gerät“.
+
+**Gerätetest Klaus 02.12. (0.9.23 am Tablet):** in der Familienakte läuft die Spracheingabe „wunderbar“; in der Privaten Akte öffnet
+sich Googles Sprachfenster statt der Erkennung ohne Fenster (Samsung) – damit ginge es besser. Im Co-Piloten geht das Mikrofon weiter
+nicht. **Befund:** beides erwartet – 0.9.23 hat weder „Android“ ohne Fenster (Plugin `AndroidDiktat` fehlt in der APK) noch die
+Mikrofon-Reparatur des Co-Piloten (#147, nach 0.9.23 auf `main`, nicht ausgegeben). Bau: Plugin und Klebstoff aus der Familienakte
+(`lib/sprache`, `app/android-erkennung.ts`, Pin Familienbüro) übernehmen, Weg „Android“ ab Werk in der App.
+
+**Entscheidung:** zwei Stellen, eine Wahl (Klaus 02.12.). Bauen mit dem Nachziehen aus der Familienakte 2.28.93.
+
+## Punkt 9 – Gleichlauf mit der Familienakte
+
+**Klaus (02.12.):** Was hier gebaut wird, gleich mit der Familienakte vergleichen und parallel ziehen. Nicht alles gleich, aber die
+Einfachheit der Privaten Akte auch in der Familienakte. Am Ende zwei Sitzungsbriefe: einer für die Private Akte, einer für die Familienakte.
+
+**Vorschlag je Punkt (was die Familienakte davon hat):**
+- P1 Backup mit Fortschritt: der Fortschritt entsteht in der Familienakte (`writeFullFamilyBackup`) – beide haben ihn.
+- P3 Abgleich: in der Familienakte die doppelten Karten ausblenden (gemeinsame Festplatte als eigene Karte, alte Einzelübergabe), Cloud-
+  Ordner zum Import – **Klaus 02.12.: ja, verschwinden; „wir nehmen Abkürzungen“.**
+- P4 Startseite: Familienakte hat den Kasten schon, aber mit vielen Knöpfen (7 schnelle Wege) – auf dieselben zwei kürzen?
+- P5 Tagebuch per Sprache: Erkennung in `lib/family-memory.ts` – beide.
+- P7 Kalender-Kästen einklappbar: Familienakte hat dafür `KlappKarte` – anschließen.
+- P8 Spracheingabe: kommt aus der Familienakte in die Private Akte.
+
+**Klaus 02.12.: „Bau das so, wie wir es besprochen haben.“** Reihenfolge der Bausitzung: (1) HTML-Vorschau Startseite-Kasten + „Wo liegt
+was?“ + Kalender-Leiste (P4, P6, P7) für Klaus' Blick; (2) Familienakte: Backup mit Fortschritt (P1), doppelte Abgleich-Karten weg (P3),
+Tagebuch per Sprache (P5); (3) Private Akte: Klon nachziehen, Spracheingabe (P8), P1, P4–P7 nach der Vorschau.
+
+## Punkt 10 – Leiste oben selbst einrichten (Knöpfe verschiebbar, aus dem ⋯-Menü herausziehen)
+
+**Klaus (02.12.):** Die Knöpfe oben in der Leiste sollen verschiebbar werden („Flying Widgets“), damit man sie nach dem eigenen Arbeitsstil
+ordnet. Die Möglichkeiten aus dem ⋯-Menü (Mit KI arbeiten, Importieren, Tresor & Sicherung, Drucken, Farbpalette, Spracherkennung, Hilfe)
+lassen sich herausziehen und oben ablegen – z. B. den Drucker für den regelmäßigen Seitendruck oder die Farbscheibe, um die Farbe oft zu
+wechseln, ohne jedes Mal das Menü zu öffnen. Auch in der Teilansicht (geteilter Bildschirm) und im Vollbild: dort bleiben sie einklappbar.
+- **Farbe:** ein Knopf bekommt eine eigene Farbe **erst, wenn er in der Leiste liegt**; im Menü die heutige Standardfarbe. Die Farbe muss bei
+  jedem Farbthema (Farbpalette) gut sichtbar bleiben.
+
+**Befund:** Leiste = `#werkleiste` (die fünf farbigen Werkzeuge, `WERK` in `app.js`) und `#kopfknoepfe` (am breiten Schirm die `MEHR`-Knöpfe,
+schmal hinter ⋯). Verschieben gibt es schon an zwei Stellen als Muster: die Seitenleiste (`leistePos`, langes Drücken, gemerkt) und der ✦-Knopf
+des Co-Piloten.
+
+**Vorschlag:**
+- Lange drücken auf einen Knopf (oben oder im ⋯-Menü) → er hebt sich ab und folgt dem Finger/der Maus; loslassen in der Leiste = dort an
+  dieser Stelle, loslassen im Menü = zurück ins Menü. Kurzer Tipp tut wie bisher, was der Knopf tut.
+- Reihenfolge und Auswahl je Gerät gemerkt (`pa_leiste_v1`); „Leiste zurücksetzen“ ganz unten im ⋯-Menü.
+- Passt die Leiste nicht in die Breite (Handy, Teilansicht), wandern die letzten Knöpfe von selbst hinter ⋯ (nichts geht verloren).
+- Farbe: in der Leiste die Farbfamilie des Werkzeugs (Drucker z. B. Schiefergrau, Farbscheibe bunt, KI teal, Import grün, Tresor navy) als
+  Verlauf wie die fünf Werkzeuge; Kontrast je Farbthema geprüft (Probe misst den Kontrast in allen Paletten).
+- Gleich für die Familienakte vormerken (Verbesserungsliste).
+
+**Entscheidung:** Klaus 02.12.: so planen. Vorschau zuerst.
+
+## Punkt 11 – Backup in der Einrichten-Leiste neu gedacht (Nachtrag zu Punkt 1)
+
+**Klaus (02.12.):** Oben ist „Auto-Backup“ der bessere Weg. Das Backup von Hand nur, wenn es noch nicht gemacht wurde – am besten beim
+Schließen fragen: „Willst du ein Backup machen?“. Sagt man Nein, verschwindet die Pille oben und wird erst beim nächsten Öffnen der App
+wieder rot. Ist beim Öffnen schon ein Backup da, ist alles gut; sonst lässt sich der letzte Stand noch einmal sichern.
+
+**Vorschlag:**
+- Einrichten-Leiste: **„Auto-Backup“** (heute „Kopie“) ist der Pflicht-Schritt: rot, bis eingerichtet, dann grün und weg. Läuft von selbst.
+- **„Backup“** (von Hand, mit Datum): rot, wenn es kein Backup der letzten 30 Tage gibt **und** seit dem letzten Backup etwas geändert wurde.
+  Tipp → Backup-Fenster mit „Jetzt“ und „Nein, heute nicht“. „Nein“ blendet die Pille **für diese Sitzung** aus; beim nächsten Start wieder rot.
+- **Beim Schließen fragen**, wenn sich seit dem letzten Backup etwas geändert hat und kein Auto-Backup lief: „Backup machen? Ja / Nein“.
+  Geht nur, wo die App das Schließen sieht: Android-App (zweites „Zurück“, das heute schon nachfragt) und Windows-App (Fenster schließen).
+  Im Browser lässt sich beim Schließen keine eigene Frage stellen – dort bleibt nur die Pille.
+- Fortschritt, Ordnervorschlag „Backups“, Warnung im Tresor-Ordner, abgebrochenes Backup melden: wie Punkt 1.
+
+**Entscheidung:** Klaus 02.12.: so. Ersetzt in Punkt 1 die Pillen-Regel „Backup älter als 30 Tage = rot“.
+
+## Punkt 12 – Gesundheit nicht extra schützen (beide Apps)
+
+**Klaus (02.12.):** „Achte darauf, dass Gesundheit [nicht] besonders geschützt [ist]. Das sind meine persönlichen Daten, ich kann damit
+arbeiten, wie ich will. Ich muss nichts verbergen, auch nicht vor Blicken hinter meinem Rücken, in der Familie auch nicht. Es sei denn,
+ich mache die Maske drüber, weil ich mit KI arbeite.“
+**Befund:** Private Akte zeigt Gesundheit schon offen (seit 0.9.18 keine Abdeckung). Familienakte hat noch Reste (Liste in
+Meine-Familienakte `docs/PLAN_2026-12-02_VEREINFACHEN.md`). Beide KI-Wege sperren Gesundheit je Auftrag bis zu einem Ja.
+**Vorschlag:** in den Apps alles offen; zur KI nur die Maske. Offen bei Klaus: KI-Sperre für Gesundheit fallen lassen oder behalten.
+
+## Punkt 13 – Datei-Organizer in der Akte: „Weiter zur Familienakte“ statt „Weiter zur Privaten Akte“
+
+**Klaus (02.12., Bild: Organizer im Rahmen der Privaten Akte, Sortieren › ganz unten):** Unten steht immer noch „Familienakte“.
+**Befund:** fester Text im Datei-Organizer (`src/seiten.tsx` Z. 434, Klon @ Stand 0.4.30). Der Organizer weiß im Rahmen schon, in welcher Akte
+er läuft (`src/rahmen.ts`, `rahmen().name` = „Private Akte“; der Reiter oben heißt richtig „PRIVATE AKTE“) – nur dieser Knopf nimmt den Namen
+nicht. **Lösung:** im Repo Datei-Organizer `Weiter zur ${rahmen().name}` (ohne Rahmen bleibt „Familienakte“), dann Klon hier nachziehen.
+Nicht hier von Hand (Klon). **Entscheidung:** offen – kleine Änderung im Repo Datei-Organizer.
+**Nachtrag Klaus 02.12.:** keine Rückfrage, sondern ein Knopf „Gesundheit verdeckt / frei“ im KI-Fenster – ab Werk verdeckt, wegklickbar;
+frei = durch die Maske. **Familienakte: gebaut** (PR #285). Private Akte: kommt über den Klon (`istGesundheit` liest denselben Schalter);
+im Co-Piloten (`src/ki.ts`, `copilot.js`) die Rückfrage durch denselben Knopf ersetzen.
+
+## Punkt 14 – Spracheingabe in jedem Tool der Privaten Akte prüfen
+
+**Klaus (02.12.):** In jedem Tool der Privaten Akte prüfen, ob die Spracheingabe geht – Private Brain Pro (im Rahmen), Portemonnaie,
+Datei-Organizer, Workflow PDF, Kalender/Notiz, Suche, Co-Pilot. Familienbüro geht (eigene App, nicht prüfen). BookLedger Pro scheint auch
+nicht zu gehen – eigenes Repo, nicht in dieser Sitzung; als Brief weitergeben.
+**Vorgehen:** nach dem Nachziehen der Spracheingabe (Punkt 8) jedes Mikrofon mit gestelltem `AndroidDiktat` in der Probe `test-native`
+anfassen (Weg „Android“ ohne Fenster, Rückfall Google), Liste im Abschlussbrief.
