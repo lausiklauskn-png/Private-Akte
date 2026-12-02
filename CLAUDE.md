@@ -107,7 +107,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Bausitzung 03.12.2026 (Zweig `ccr-9c318bd5-kltcn0`) – kommt mit 0.9.25 (Code 115)
+## Bausitzung 03.12.2026 (PR #154) – Fassung 0.9.25 (Code 115)
 
 - **Mikrofon wählen (P8):** `native-microphone.js` aus dem Paket von Private Brain Pro (unverändert, nur Android-App) hängt die Zeile „Mikrofon“
   in die Karte Spracherkennung; `sprache.js` reicht die Wahl (`pb_microphone_v1`) an „Android“ und „Auf dem Gerät“ weiter (AndroidDiktat
@@ -128,7 +128,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   schloss über `setTimeout` – Esc schloss dann nur das Menü statt des Fensters. Beides machte `tests/probe.cjs` unter Last rot.
 - Proben: `probe.cjs` 640/0, `copilot.cjs` 188, `einrichten.cjs` 48, `sprache.cjs` 44, `android-diktat.cjs` 39, `kikern` 233. Am Gerät ungeprüft.
 
-**Nächste Sitzung (ab 02.12.2026 abends): Bausitzung mit Freibrief – `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (Startauftrag dort).**
+**Nächste Sitzung: Gerätetest 0.9.25 – `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.25.md` (Prüfliste, Offenes, Startauftrag).** Davor: Bausitzung nach `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (erledigt bis auf die dort benannten Reste).
 
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
