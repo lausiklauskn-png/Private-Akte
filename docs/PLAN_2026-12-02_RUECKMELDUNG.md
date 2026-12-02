@@ -161,6 +161,10 @@ sich auf – kein eigenes Feld mehr dafür. Vorschlag: Zeile „Unterlagen 13“
 auf; Zeile „Termine, Fristen und Notizen 17“ zeigt rot die fälligen (heute/überfällig) und klappt die Liste „Fällig“ auf. Immer nur eine
 Zeile offen, ab Werk alles zu (gemerkt). Die Startseite ist dann: Einrichten-Leiste · Suchfeld · Kasten · Bereiche.
 
+**Vorschau gesehen (Klaus 02.12.: „ansonsten ist es gut“), Reihenfolge der Kacheln geändert:** Termine & Fristen · E-Mails · Eingang ·
+Portemonnaie · Unterlagen. Handy: 2 × 2 (oben links Termine, oben rechts E-Mails, darunter Eingang, Portemonnaie), Unterlagen quer über
+die ganze Breite darunter. Breit: dieselbe Reihenfolge in einer Reihe.
+
 **Entscheidung:** Klaus 02.12.: so bauen; Vorschau als HTML zuerst.
 
 ## Punkt 5 – Spracheingabe: „Tagebuch“ öffnet das Tagebuch
