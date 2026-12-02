@@ -413,3 +413,8 @@ des Zeitraums, in sich rollbar; Esc oder derselbe Knopf schließt. Zahlen der Ta
   Am Gerät prüfen, ob das Postfach bei „Alle Postfächer“ ohne Tipp bereitsteht (Konten müssen geladen sein).
 
 Proben: `tests/probe.cjs` (Reihenfolge ziehen, gemerkt), Rahmen-Adresse mit `#mail`, Schreibfenster mit gestelltem `PBLiveMail`.
+
+**Vorschau Fassung 3 (Klaus 02.12. abends):** Handy (bis 600 px) in **allen** Ansichten ohne Text in den Farbbalken – Wochenraster: schmale
+Farbblöcke zur Uhrzeit, oben flache Linien; Wochen/Monat: flache Balken. Lesbar steht alles in der Liste darunter. Darum **jedes Thema eine
+eigene Farbe**: Farbwahl im Termin mit **20 Farben** als runde Knöpfe (Tablet 2 Reihen à 10, Handy 4 à 5), selbst gewählt beim Planen.
+Das Wochenraster passt am Handy jetzt ohne seitliches Rollen in die Breite.
