@@ -97,6 +97,14 @@ console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
   const h = readFileSync(join(www, 'index.html'), 'utf8');
   soll('index.html: sprache.js nach dem Klebstoff der Familienakte', h.indexOf('familienakte-android.js') > 0 && h.indexOf('familienakte-android.js') < h.indexOf('sprache.js')); }
 
+console.log('Spracheingabe „Android“ ohne Fenster (02.12.2026, Plugin AndroidDiktat aus dem Klon Private Brain Pro)');
+{ const pbMain = readFileSync(join(WURZEL, 'klone/privat-brain-pro/android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java'), 'utf8');
+  soll('AndroidDiktatPlugin.java kommt aus dem Klon in den Android-Bau', liste.some(({ k, p }) => k === 'privat-brain-pro' && p.endsWith('privatebrain/pro/AndroidDiktatPlugin.java')));
+  soll('AndroidDiktat wird von der geerbten MainActivity angemeldet (die Hülle meldet es nicht zweimal an)', pbMain.includes('registerPlugin(AndroidDiktatPlugin.class)') && !main.includes('AndroidDiktat'));
+  soll('Manifest der Akte: Abfrage android.speech.RecognitionService (sonst ab Android 11 kein Erkennungsdienst sichtbar)', /<queries>[\s\S]*<action android:name="android\.speech\.RecognitionService" \/>[\s\S]*<\/queries>/.test(manifest));
+  soll('pb-android-diktat.js liegt im Paket von Private Brain Pro an der Wurzel (dort lädt sprache.js es)', /'pb-android-diktat\.js'/.test(readFileSync(join(WURZEL, 'klone/privat-brain-pro/tools/native/prepare-web.mjs'), 'utf8'))
+    && lies('sprache.js').includes("'klone/privat-brain-pro/pb-android-diktat.js'")); }
+
 console.log('Start aus dem Paket (Wurzel wie https://localhost/, Capacitor gestellt)');
 {
   let chromium = null;
