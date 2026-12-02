@@ -28,6 +28,18 @@ Die Familienakte 2.28.94 ist seit 02.12. abends auf `main` (PR #285, @ `fa5c607`
 `Meine-Familienakte/docs/VEROEFFENTLICHUNG-2.28.94.json`). **Mit Schritt 1 erst anfangen, wenn dieser Stand auf `main` ist** – das ist er.
 Private Akte 0.9.24 ist veröffentlicht (Nachweis `docs/VEROEFFENTLICHUNG-0.9.24.md`).
 
+## Nicht doppelt bauen – andere Sitzungen arbeiten schon (Stand 02.12. abends)
+
+Bevor du einen Punkt anfängst: offene PRs und `main` ansehen (`gh api repos/lausiklauskn-png/Private-Akte/pulls?state=open`). Gibt es dafür
+schon einen PR einer anderen Sitzung, **darauf aufbauen** (prüfen, fertig machen, zusammenführen) statt neu zu bauen.
+- **PR #149 „Spracheingabe „Android“ ohne Fenster in der Akte“** (Zweig `ccr-5351250f-vl3zxj`, Klon Private Brain Pro @ `94096d7`): deckt Punkt 1
+  zum großen Teil ab (Weiche in `sprache.js`, AndroidDiktat aus dem Klon Private Brain Pro). Erst diesen PR prüfen und zusammenführen; danach nur
+  ergänzen, was fehlt (Mikrofonwahl, Windows, Prüfung in jedem Tool, Familienakte-Klon nachziehen für Gesundheit-Schalter usw.).
+- **PR #152 „Plan: Termine im Aktenschrank und Kalender (Punkt 15)“** (Zweig `claude/privatakte-calendar-improvements-zvsxqb`): eine andere Sitzung
+  plant den Kalender – mit Punkt 4 abstimmen, ihre Entscheidungen gehen vor.
+- **PR #144 „Backup mit gemerktem Ort und bleibendem Ergebnis“** (Zweig `ccr-bd258e98-qxamn7`, älter): mit Punkt 6 abgleichen; nicht doppelt bauen.
+- Läuft eine andere Sitzung noch auf einem Zweig (neue Commits), deren Dateien nicht gleichzeitig ändern – dann einen anderen Punkt vorziehen.
+
 ## Zuerst lesen
 
 1. `CLAUDE.md` beider Repos (Private-Akte, Meine-Familienakte).
@@ -54,7 +66,7 @@ Private Akte 0.9.24 ist veröffentlicht (Nachweis `docs/VEROEFFENTLICHUNG-0.9.24
 
 ## Die Liste – der Reihe nach
 
-### 1 · Spracheingabe in der Privaten Akte (Klaus' wichtigster Punkt; Plan P8, P14)
+### 1 · Spracheingabe in der Privaten Akte (Klaus' wichtigster Punkt; Plan P8, P14) – **zuerst PR #149 prüfen und zusammenführen**
 Am Tablet öffnet sich in 0.9.24 überall Googles Sprachfenster. In der Familienakte (seit 2.28.93) geht „Android“ ohne Fenster „wunderbar“.
 - Klon `klone/familienakte` auf `main` nachziehen: `node tools/klon-nachziehen.mjs familienakte --quelle ../Meine-Familienakte --stand <main-sha>`,
   dann `--pruefen`. Bringt: `lib/sprache/` (Pin Familienbüro), `app/android-erkennung.ts`, Schalter Gesundheit, Backup-Fortschritt, `tagebuchAusText`.
