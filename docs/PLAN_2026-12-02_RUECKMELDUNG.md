@@ -466,4 +466,14 @@ zeigen und den Satz in der Rückfrage weglassen; ohne Rahmen (eigene App) bleibt
   Knopf (Tipp = nach Update sehen).
 - **19b · Verschieben gilt für die ganze Startseite** (Erweiterung von 16a): nicht nur die fünf Kästen im Aktenschrank, auch die großen
   Blöcke (Aktenschrank, Bereiche, Einrichten-Leiste) lassen sich lange gedrückt nach oben/unten ziehen; Reihenfolge gemerkt
-  (`pa_start_reihe_v1`), ⋯ › „Startseite zurücksetzen“ stellt die Werks-Reihenfolge her.
+  (`pa_start_reihe_v1`). **Kein „Zurücksetzen“** (Klaus: „brauchen wir nicht, sind nur ein paar Sachen hin und her schieben“; später, wenn es mehr werden).
+
+## Punkt 20 – Seitenleiste enger, Bereiche sortieren (Klaus 02.12. abends, Bild vom Tablet; danach: „dann kannst du anfangen zu bauen“)
+
+- **20a · Seitenleiste („Flying Widget“) enger:** Einträge (Nach oben … Hilfe) zu weit auseinander, Abschnitte zu groß – Zeilen flacher
+  (~34 statt ~50 px), Trennlinien mit weniger Abstand, damit es am Handy ohne Rollen passt. Ort: `seitenleisteZeigen` / `app.css`.
+- **20b · Bereiche sortieren:** direkt hinter „Bereiche 8“ eine kleine Auswahl, wie sie angeordnet werden:
+  **Nächste Frist** (Bereich mit dem nächsten offenen Termin/Frist vorn – „Wichtigkeit nach Termin“) · **Meiste Unterlagen** (Häufigkeit) ·
+  **Zuletzt benutzt** (zuletzt abgelegt/geöffnet) · **A–Z** · **Eigene** (von Hand). Wahl gemerkt (`pa_bereiche_sort_v1`), ab Werk A–Z
+  (heutiges Verhalten). Lange drücken und ziehen ordnet von Hand; danach steht die Auswahl von selbst auf „Eigene“ (`pa_bereiche_reihe_v1`).
+  „Priorität“ gibt es noch nicht als Angabe am Bereich – die eigene Reihenfolge ersetzt sie.
