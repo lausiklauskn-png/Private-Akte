@@ -95,6 +95,22 @@ kein Geräte-Abgleich.
 - Familienakte: die vielen Wege bleiben vorerst wie sie sind (sie wird ohnehin später geschlossen, Punkt 2) – oder sollen sie schon
   jetzt aus der Oberfläche verschwinden? → Klaus.
 
+**Bewertung (nachgesehen im Repo Meine-Familienakte @ ac84af2, 2.28.93):** Darunter steckt **ein** guter Kern – der Drei-Wege-
+Abgleich aus `app/laufwerk.ts` (verschlüsselt, nichts wird überschrieben, bei Unterschieden fragt er). Die sechs Wege sind nur drei
+Transporte für diesen Kern, aber sechs Oberflächen mit eigenem Einrichten, eigenem Passwort/Kennung:
+| Weg | was es wirklich ist | Urteil |
+|---|---|---|
+| Gemeinsame Festplatte (`laufwerk-karte.tsx`, 479 Zeilen) | Kern über einen Ordner | doppelt mit „Synchron halten“ |
+| Synchron halten (am zweiten Ort) | dieselbe Festplatte im Sicherungsordner | sinnvoll, aber als eigener Weg überflüssig |
+| Abgleich im eigenen Netz (`netz-laufwerk.ts`, `NetzDienst.java`) | Kern über WLAN, Koppel-Code | sinnvoll als Rückfall, nie am Gerät geprüft |
+| Paket per Teilen (`paket.ts`) | Kern über eine Datei (.fav) per Mail/Stick | sinnvoll als letzter Rückfall |
+| Meine Geräte (`meine-geraete.tsx`) + alte Einzelübergabe (`pro-geraetetransport*`) | nur eine Liste / alter Weg | Liste gehört in den einen Knopf; Einzelübergabe weg |
+| Cloud-Ordner hereinholen (`cloud-ordner*`) | holt Dateien in den Eingang – **kein** Abgleich | gehört zum Import, nicht zur Synchronisation |
+Dazu „Sicherung an einem zweiten Ort“ = Backup, kein Abgleich (in der Privaten Akte: „Kopie“) – bleibt.
+**Urteil:** Kern sinnvoll, Oberfläche übertrieben. Alles am Gerät ungeprüft (laut CLAUDE.md der Familienakte, Stufen B–I).
+**Für den späteren Knopf:** ein Tipp, die App wählt den Transport selbst – gemeinsamer Ordner, wenn eingerichtet; sonst eigenes Netz,
+wenn das andere Gerät da ist; sonst Paket über Teilen. Einmal einrichten: ein Passwort, ein Notfallblatt. Geräteliste im selben Fenster.
+
 **Entscheidung:** Klaus 02.12.: Gerätesynchronisation kommt später, als runder Knopf mit Pfeilen oben. Offen: Familienakte-Wege
 jetzt ausblenden oder stehen lassen.
 
