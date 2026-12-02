@@ -348,7 +348,9 @@ Meine-Familienakte `docs/PLAN_2026-12-02_VEREINFACHEN.md`). Beide KI-Wege sperre
 **Befund:** fester Text im Datei-Organizer (`src/seiten.tsx` Z. 434, Klon @ Stand 0.4.30). Der Organizer weiß im Rahmen schon, in welcher Akte
 er läuft (`src/rahmen.ts`, `rahmen().name` = „Private Akte“; der Reiter oben heißt richtig „PRIVATE AKTE“) – nur dieser Knopf nimmt den Namen
 nicht. **Lösung:** im Repo Datei-Organizer `Weiter zur ${rahmen().name}` (ohne Rahmen bleibt „Familienakte“), dann Klon hier nachziehen.
-Nicht hier von Hand (Klon). **Entscheidung:** offen – kleine Änderung im Repo Datei-Organizer.
+Nicht hier von Hand (Klon). **Entscheidung (Klaus 02.12. abends, Bild vom Tablet, Organizer 0.4.30 › Sortieren):** der Knopf bleibt
+(er ist nicht überflüssig), heißt in der Akte aber **„Weiter zur Privaten Akte“** – am Gerät steht weiter „Weiter zur Familienakte“.
+Gebaut im Repo Datei-Organizer zusammen mit Punkt 18, dann Klon nachziehen.
 **Nachtrag Klaus 02.12.:** keine Rückfrage, sondern ein Knopf „Gesundheit verdeckt / frei“ im KI-Fenster – ab Werk verdeckt, wegklickbar;
 frei = durch die Maske. **Familienakte: gebaut** (PR #285). Private Akte: kommt über den Klon (`istGesundheit` liest denselben Schalter);
 im Co-Piloten (`src/ki.ts`, `copilot.js`) die Rückfrage durch denselben Knopf ersetzen.
