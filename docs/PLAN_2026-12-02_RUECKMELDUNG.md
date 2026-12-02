@@ -39,8 +39,8 @@ auf einem anderen Gerät/Stick. Das ältere der beiden Backups kann liegen bleib
 **Entscheidung:** Klaus 02.12.: „1 ist genau so, machen wir das.“ Alle vier Vorschläge bauen (Familienakte und Private Akte in
 dieser Sitzung zusammen).
 **Name (Klaus 02.12.):** in der Privaten Akte das Wort „Backup“ behalten – „die meisten wissen, was gemeint ist: ein großes Backup der
-Vollversion“. Offen, ob auch die „Kopie“ (zweiter Ort, von selbst aktuell) „Backup“ heißen soll – Vorschlag: „Backup“ = von Hand, mit
-Datum; „Auto-Backup“ = die Kopie, die sich selbst nachzieht.
+Vollversion“. Die „Kopie“ (zweiter Ort) heißt künftig **„Auto-Backup“** (Claude entschieden, Klaus: „entscheide du“): sie läuft wirklich von selbst
+(`kopieAuto` beim Öffnen, nur bei Änderung, höchstens einmal am Tag), einmal eingerichtet ohne Klick. „Backup“ = von Hand, mit Datum.
 
 ## Punkt 2 – Richtung: Familienakte wird geschlossen, nur noch die Private Akte
 
