@@ -127,7 +127,7 @@ const mails = [
 ];
 const geld = { start:600, posten:[{t:'Monatsgeld November',b:600,w:'Haushalt'},{t:'Wochenmarkt',b:-18.50,w:'Lebensmittel'}], bonNr:0, docId:null, gegeben:false, vor:'' };
 const s = { tipps:true, ansicht:'start', bereich:null, frage:'', wahl:new Set(), reisen:0, offen:null, teil:'start', scan:false, zuDoc:null };
-const sprech = { sitzung:null, an:false };
+const sprech = { sitzung:null, an:false, startet:false };
 /* Bedeutungssuche: geladen = Modell liegt geprüft auf dem Gerät; frage = ob die Zeile „Ja/Nein“ nach diesem „Finden“ zu sehen ist. */
 const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:'', sucht:false, treffer:[], zu:'' };
 
@@ -1657,10 +1657,12 @@ A['suche-mikro'] = e => {
   if (window.PASprache) window.PASprache.anker(e);
   if (!sprech.sitzung) sprech.sitzung = T().diktat.sitzung({
     text: t => { const f = suchFeld(); if (f) { f.value = t; const x = document.querySelector('[data-a=suche-leer]'); if (x) x.hidden = !t; vorBald(); } },
-    zustand: an => { const k = document.querySelector('[data-a=suche-mikro]'); if (k) k.classList.toggle('an', an); if (!an && sprech.an && !sprech.sitzung.active) sprech.an = false; },
+    zustand: an => { const k = document.querySelector('[data-a=suche-mikro]'); if (k) k.classList.toggle('an', an); if (!an && sprech.an && !sprech.startet && !sprech.sitzung.active) sprech.an = false; },
     hinweis: (t, fehler) => { if (t && (fehler || /bitte tippen/.test(t))) { sprech.an = false; toast(t); } }
   });
-  sprech.an = true; sprech.sitzung.start(suchFeld() ? suchFeld().value : '', false);
+  /* Der Start ruft im Diktat zuerst stop() (Zustand „aus“): das darf sprech.an nicht zurücksetzen, sonst startet der zweite Tipp neu,
+     statt zu beenden (fiel erst mit „Android“ auf, das fortlaufend hört; Androids Sprachfenster endete von selbst). */
+  sprech.an = true; sprech.startet = true; try { sprech.sitzung.start(suchFeld() ? suchFeld().value : '', false); } finally { sprech.startet = false; }
 };
 document.addEventListener('input', ev => { if (ev.target.matches('.suche input[name=q]')) { const x = document.querySelector('[data-a=suche-leer]'); if (x) x.hidden = !ev.target.value; vorBald(); } });
 /* Vorschläge schon beim Tippen oder Sprechen (0.6.2, Klaus 18.11.: „wie bei den E-Mails von Microsoft – die ersten Buchstaben, und er
