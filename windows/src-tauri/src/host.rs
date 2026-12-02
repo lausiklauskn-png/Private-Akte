@@ -15,14 +15,14 @@ pub const BROWSER_ARGS:&str="--disable-features=msWebOOUI,msPdfOOUI";
 
 pub struct Host {
     pub app:tauri::AppHandle,pub data:PathBuf,pub engine:Mutex<Option<Arc<Engine>>>,
-    pub session:String,pub closing:AtomicBool,
+    pub session:String,pub closing:AtomicBool,pub gefragt:AtomicBool,
 }
 impl Host {
     pub fn new(app:tauri::AppHandle)->Result<Arc<Self>,String>{
         let data=app.path().app_local_data_dir().map_err(|_|"STORAGE_UNAVAILABLE")?.join("engine");
         win::no_links(&data)?;std::fs::create_dir_all(&data).map_err(|_|"STORAGE_UNAVAILABLE")?;
         let mut token=[0u8;32];getrandom::fill(&mut token).map_err(|_|"APP_RUNTIME_UNAVAILABLE")?;
-        Ok(Arc::new(Self{app,data,engine:Mutex::new(None),session:B64.encode(token),closing:AtomicBool::new(false)}))
+        Ok(Arc::new(Self{app,data,engine:Mutex::new(None),session:B64.encode(token),closing:AtomicBool::new(false),gefragt:AtomicBool::new(false)}))
     }
     pub fn start(self:&Arc<Self>)->Result<(),String>{
         let runtime=self.app.path().resource_dir().map_err(|_|"APP_RUNTIME_UNAVAILABLE")?.join("runtime");

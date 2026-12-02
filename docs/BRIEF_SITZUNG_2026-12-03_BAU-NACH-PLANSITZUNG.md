@@ -41,6 +41,27 @@ Einzelheiten: `docs/BRIEF_ABSCHLUSS_2026-12-02_PLANSITZUNG-ABEND-AKTENSCHRANK-KA
 | — Kalender-Ansichten (P15b–e) | **andere Sitzung** (Familienakte PR #286); hier danach nur Klon nachziehen und „Alle im Kalender ansehen“ prüfen |
 | Neu in #152 (P15a–P20) | Termine rollen, Kästen/Blöcke/Bereiche ziehen und sortieren, Zuordnung oben + Menü, Logo → Start, Seitenleiste enger – **erledigt** |
 
+## ⚠ Abweichungen zur Familienakte 2.28.94 (Abgleich 02.12. spät, Plan „Familienakte vereinfachen“ gegen die Akte gehalten)
+
+Gleiches Verhalten, aber nicht derselbe Code oder noch nicht fertig – beim jeweiligen Punkt mit erledigen:
+- **Backup (zu 6):** der Fortschritt kommt schon aus dem Klon (`src/tresor.ts` → `writeFullFamilyBackup({fortschritt})`). Warnung und abgebrochenes
+  Backup sind aber **eigener Code** der Hülle: `ordnerPruefen` prüft nur den Ordnernamen (`/family[ _-]?projekt/i`, `app.js` ~1609) – ein umbenannter
+  Tresor-Ordner rutscht durch; Abbruch über eigenen Merker `pa_backup_laeuft` (`app.js` ~1420/1675). Umstellen auf die Bausteine des Klons
+  `istProTresorOrdner(ordner)` (prüft `tresorordner.json`) und `backupLaeuftMerken`/`backupAbgebrochen` (`klone/familienakte/app/local-vault.ts` ~3222),
+  damit beide Apps einen Kern haben. Den Merker `pa_backup_laeuft` einmal beim Start mit auswerten (alte Läufe nicht verlieren).
+  Umgekehrt hat die Akte schon P11 (Pille nur rot bei Änderung, „Nein, heute nicht“, Frage beim Schließen, „Auto-Backup“) – das fehlt der Familienakte.
+- **Gesundheit (zu 2):** in `copilot.js` (~279) steht noch `freigabe: titel => fragePerson(„… gehört zu Gesundheit. Darf … lesen?“)`; `src/ki.ts`
+  ruft `freigabe` nicht mehr auf (nur noch im Typ, Z. ~249). Toter Rest – beide Stellen entfernen, Probe `tests/copilot.cjs` muss grün bleiben.
+  Hinweis: der Schalter nutzt den Schlüssel des Klons `familienakte-ki-gesundheit-v1`; unter github.io teilen sich die Web-Apps Akte und Familienakte
+  damit dieselbe Wahl (gewollt: eine Wahl), in den Geräte-Apps nicht.
+- **Tagebuch (zu 3):** `tagebuchAusText` steckt schon in `rahmen/kalender/kalender.js` – „Tagebucheintrag …“ gesprochen schaltet das Fenster der Akte
+  nach dem Code bereits in den Tagebuch-Modus (5 Stimmungen) und speichert als Tagebuch. Es fehlt nur `onTagebuch` an `NotizKnopf`
+  (`src/kalender-seite.tsx` ~61) für den Reiter, dazu Liste „Tagebuch“ und Buch-Zeichen (mit 4).
+- **Gerätesynchronisation:** in der Akte nicht vorhanden (gewollt, später ein Knopf) – keine Vorlage für die Lücke der Familienakte.
+- **Einrichten-Leiste:** Vorlage für die Familienakte ist `einrichtenLeiste`/`einrSchritte` (`app.js` ~1520–1560); die Pillen springen aber noch ins
+  Sammelfenster (zu 6: direkt ans Ziel).
+- **Kopfleiste (zu 9):** nur das Ziehen auf der Startseite ist gebaut (`data-zieh-gruppe`, `app.js` ~2132) – als Unterbau nutzen.
+
 ## Freibrief – was du darfst
 
 - **Repos selbst in die Sitzung holen**, wenn du sie brauchst (`add_repo`): z. B. `Datei-Organizer`, `Familienbuero-Pro` (Logo, Spracheingabe-Vorlage),

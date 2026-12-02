@@ -245,8 +245,8 @@ export type FrageWahl = {
   offen: Offen;
   /** Kennungen der Unterlagen, die im Eingang liegen (die Hülle kennt die Regel), und was im Pro-Tresor wartet (null = nicht lesbar). */
   eingang: () => string[]; fach?: () => Promise<number | null>;
-  /** Fragt die Person: Gesundheit freigeben? Über die Grenze hinaus weiter? Ohne Antwort: nein. */
-  freigabe: (titel: string) => Promise<boolean>; weiter: (grund: "auftrag" | "tag", eur: number) => Promise<boolean>;
+  /** Fragt die Person: über die Grenze hinaus weiter? Ohne Antwort: nein. (Gesundheit: Schalter „verdeckt / frei“, keine Rückfrage.) */
+  weiter: (grund: "auftrag" | "tag", eur: number) => Promise<boolean>;
   aufSchritt?: (s: { werkzeug: string }) => void; signal?: AbortSignal;
   /** Sichtbarer Text der offenen Seite (die Hülle kennt sie); null = nicht lesbar. */
   seite?: () => { name: string; text: string } | null;

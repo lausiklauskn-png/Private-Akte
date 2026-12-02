@@ -109,7 +109,7 @@
         ${k.werkzeuge.liste().map((x, i, l) => `${!i || l[i - 1].gruppe !== x.gruppe ? `<h6 class="cp-wkzg">${esc(x.gruppeTitel)}</h6>` : ''}<label class="cp-wkzz"><input type="checkbox" data-cwahl="werkzeug" value="${esc(x.name)}" ${x.an ? 'checked' : ''}><span>${esc(x.titel)}</span></label>`).join('')}</details>
       <div class="cp-ez"><label for="cp-knopf-an">✦-Knopf zeigen</label><input type="checkbox" id="cp-knopf-an" data-cwahl="knopf" ${e.knopfAus ? '' : 'checked'}></div>
       <div class="cp-ez"><span>Verbesserungen<small>${k.verbesserungen.liste().length} gemerkt · für die Bausitzung</small></span><button class="cp-k hell" data-c="t-verb">Ansehen</button></div>
-      <div class="cp-ez"><span>Spracherkennung<small>Google oder auf dem Gerät</small></span><button class="cp-k hell" data-c="sprache">Wählen</button></div>
+      <div class="cp-ez"><span>Spracherkennung<small data-cp-sprache>${esc(window.PASprache && window.PASprache.beschreibung ? window.PASprache.beschreibung() : 'Google oder auf dem Gerät')}</small></span><button class="cp-k hell" data-c="sprache">Wählen</button></div>
       <div class="cp-kn"><button class="cp-k" data-c="tafel-zu">Fertig</button></div></div>`; }
     if (Z.tafel === 'wer' || Z.tafel === 'profil') {
       const pr = Z.tafel === 'profil', zeilen = pr ? (Z.profil ? Z.profil.personen : []) : G ? G.werIstWer() : [];
@@ -276,7 +276,6 @@
     const off = offen(), a = anbieter();
     const bilder = Z.bilder.map(x => ({ media_type:x.media_type, data:x.data })); Z.bilder = [];
     const r = await G.fragen(text, { bilder, seite:seiteLesen, offen:{ tool:off.tool, toolName:off.toolName, docId:Z.ohneOffen ? null : off.docId }, eingang:() => offenEinordnen().map(d => d.id), fach, signal:Z.halt.signal,
-      freigabe:titel => fragePerson(`„${titel}“ gehört zu Gesundheit. Darf ${a.name} diese Unterlage für diesen Auftrag lesen?`, 'Ja, lesen'),
       weiter:(grund, eur) => fragePerson(`Die Grenze je ${grund === 'tag' ? 'Tag' : 'Auftrag'} ist erreicht (bisher ${KI().euro(eur)}). Weitermachen?`, 'Weitermachen'),
       aufSchritt:x => { if (Z.rechnet) Z.rechnet.schritt = x.werkzeug; } });
     clearInterval(uhr); Z.rechnet = null; Z.halt = null;

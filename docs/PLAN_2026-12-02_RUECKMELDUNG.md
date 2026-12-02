@@ -516,3 +516,31 @@ Nachgesehen in `meine-familienakte` @ `origin/main` 8f86a98 (2.28.93).
 | 17 Akten: Zuordnung, Rechtsklick, flache Knöpfe | **gebaut** |
 | 19 Logo, Startseite-Blöcke verschieben | **gebaut** |
 | 20 Seitenleiste, Bereiche sortieren | **gebaut** |
+
+## Bausitzung 03.12.2026 – Claude entschieden (Freibrief 02.12.)
+
+- **P8 Mikrofon wählen:** nicht `mikrofon.ts` des Familienbüros, sondern `native-microphone.js` aus dem Paket von Private Brain Pro (unverändert,
+  Wahl `pb_microphone_v1` – dieselbe wie in Private Brain im Rahmen, eine Wahl). Nur in der Android-App: dort hängt es seine Zeile in die Karte
+  „Spracherkennung“ (⋯ und Co-Pilot öffnen dieselbe Karte). Weitergereicht an „Android“ und „Auf dem Gerät“ (AndroidDiktat leitet den Ton um);
+  Androids Sprachfenster und Google im Browser hören das Mikrofon des Geräts (wie im Familienbüro). Gewählt, aber nicht verbunden: Meldung,
+  nie still ersetzt. Browser/Windows: keine Mikrofon-Zeile (Windows-Hülle hat kein ProSpeech).
+- **P12 Gesundheit:** die tote Rückfrage je Auftrag im Co-Piloten ist entfernt; es gilt nur der Schalter „verdeckt / frei“.
+- **P5/P7 Tagebuch und Kästen:** Tagebuch = Notiz **ohne** Erinnerung (wie in der Familienakte jeder Eintrag zum Tagebuch zählt); Notizen = mit
+  Erinnerung. Der Kalender selbst bleibt immer offen (Ansicht des Klons); Notizen, Tagebuch, „Kalender verbinden“ sind Kästen, ab Werk zu,
+  gemerkt in `pa_kal_kaesten_v1` (eigener Schlüssel statt `pa_klapp`: der Kalender läuft im Rahmen). Leiste über dem Kalender: Notizen · Tagebuch
+  (leuchten, wenn offen). Buch-Zeichen am Tag im Kalender: **nicht gebaut** – das ist die Ansicht des Klons (kommt mit Familienakte P15).
+- **P1 Backup:** Warnung erkennt den Pro-Tresor jetzt am Inhalt (`istProTresorOrdner` des Klons) und weiter am Namen; abgebrochenes Backup über
+  den Merker des Klons (`backupLaeuftMerken`/`backupAbgebrochen`), nur „Privatakte_Backup_…“ wird gemeldet. Pillen springen direkt: Tresor →
+  Pro-Tresor-Teil, Auto-Backup → Kopie. **Frage beim Schließen unter Windows:** die Hülle hält das erste Schließen an und meldet es der
+  Seite (`PaFenster`, nicht im Vertrag – nur Windows, kein Gerätezugriff); die fragt „Backup machen?“ oder gibt gleich frei. Antwortet die Seite
+  nicht, schließt das zweite Schließen ohne Frage. Gebaut nur in der CI (hier keine Tauri-Bausteine), am Gerät ungeprüft.
+- **P4 E-Mails „n neu“:** Posteingang (INBOX) aller Postfächer über `ProMail.accounts/folders` (IMAP STATUS), nur Android-App, beim Start und
+  beim Zurückholen, höchstens alle 15 Minuten; Internet der App aus → ProMail lehnt ab → keine Zahl.
+- **P6 Logos:** Private Brain als Strichgrafik seines Logos (Kugeln im Netz); Workflow PDF behält das PDF-Zeichen (der Floh ist als Strich zu
+  kleinteilig); Familienbüro behält den Stift (Logo nicht in dieser Sitzung).
+
+- **P14 Spracheingabe je Tool (Probe `tests/tools-sprache.cjs`, Android-Diktat gestellt):** Suche ✓ · Co-Pilot ✓ · Workflow PDF im Rahmen ✓ ·
+  Datei-Organizer im Rahmen („Finden“) ✓ – beide über die Weiche der Akte (Brücke nimmt die Erkennung des Fensters darüber) · Kalender/Notiz ✓ –
+  über den eigenen Android-Weg des Klons der Familienakte (darum bleibt er in der Gegenprobe grün) · Portemonnaie: hat kein eigenes Mikrofon
+  (Diktat über die Tastatur von Android) · Private Brain im Rahmen: eigener Weg (`native-speech.js`, Android ohne Fenster seit PBP #186), hier
+  nicht gestellt prüfbar (läuft nur als App-Seite in der APK). Gegenprobe `GEGEN=1`: 4 ROT. BookLedger Pro: eigenes Repo – siehe Abschlussbrief.

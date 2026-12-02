@@ -15,6 +15,9 @@ fn eigene_seite(url:&tauri::Url)->bool{url.scheme()=="https"&&url.host_str()==So
 async fn do_call(window:WebviewWindow,host:tauri::State<'_,Arc<Host>>,request:tauri::ipc::Request<'_>,plugin:String,method:String,options:Value)->Result<Value,String>{
     let url=window.url().map_err(|_|"NOT_ALLOWED")?;
     if !host.authorized(&request)||window.label()!="main"||!eigene_seite(&url){return Err("NOT_ALLOWED".into());}
+    // P11 (Klaus 02.12.2026): die Seite hat beim Schließen nach einem Backup gefragt und gibt das Fenster jetzt frei. Nur Windows, kein
+    // Gerätezugriff – darum nicht im Vertrag (contracts.json gilt für die Plugins, die es auch unter Android gibt).
+    if plugin=="PaFenster"&&method=="schliessen"{host.closing.store(true,Ordering::SeqCst);let _=window.close();return Ok(Value::Null);}
     let allowed:Value=serde_json::from_str(include_str!("../../bridge/contracts.json")).map_err(|_|"APP_CONFIGURATION_INVALID")?;
     if !allowed.get(&plugin).and_then(Value::as_array).is_some_and(|methods|methods.iter().any(|m|m.as_str()==Some(&method))){return Err("NOT_ALLOWED".into());}
     let host=host.inner().clone();tauri::async_runtime::spawn_blocking(move||host.call(&plugin,&method,options)).await.map_err(|_|"APP_RUNTIME_UNAVAILABLE".to_string())?
@@ -49,6 +52,13 @@ fn main(){
         })
         .on_window_event(|window,event|{
             let Some(host)=window.app_handle().try_state::<Arc<Host>>() else {return};
+            // P11: beim ersten Schließen fragt die Seite (Backup fällig und kein Auto-Backup?) und gibt dann frei. Antwortet sie nicht,
+            // schließt das zweite Schließen ohne Frage – das Fenster bleibt nie hängen.
+            if let tauri::WindowEvent::CloseRequested{api,..}=event {
+                if window.label()=="main"&&!host.closing.load(Ordering::SeqCst)&&!host.gefragt.swap(true,Ordering::SeqCst){
+                    api.prevent_close();host.event("PaFenster:schliessenAngefragt",Value::Null);
+                }
+            }
             if let tauri::WindowEvent::Destroyed=event {
                 if window.label()=="main"{host.closing.store(true,Ordering::SeqCst);host.shutdown();window.app_handle().exit(0);}
             }

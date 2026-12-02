@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.24', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.25', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -31,6 +31,8 @@ const P = {
  hoch:'<path d="M12 19V5M5 12l7-7 7 7"/>', runter:'<path d="M12 5v14M5 12l7 7 7-7"/>', zurueck:'<path d="M19 12H5M12 5l-7 7 7 7"/>',
  glocke:'<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/>',
  notiz:'<path d="M5 3h14v14l-4 4H5Z"/><path d="M15 21v-4h4M8 8h8M8 12h6"/>',
+ netz:'<circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="20" cy="15" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="15" cy="20" r="1.6"/><path d="m6.6 7.300 3.200 2.700M17.300 6.200l-3.200 3.700M17.900 14.400l-3-1.400M7.500 17.700l2.500-3.400M14.500 18.500l-1.300-3.600"/>',
+ buch:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
  kalender:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 14h3v3H8Z"/>',
  tabelle:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',
  folie:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4m-4 0h8M8 12l3-3 2 2 3-3"/>',
@@ -179,6 +181,32 @@ const WERK = [
 ];
 const WERKFARBE = {geld:['#f0b93a','#b77a0c'],pdf:['#e2596b','#9b1f38'],sort:['#2bb673','#107c41'],akte:['#1aa59d','#0b5a66'],kal:['#9a7bd6','#5b3aa6']};
 const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','','Farbpalette'],['sprache','mikro','Spracherkennung'],['hilfe','','Hilfe']];
+/* P10 Leiste oben selbst einrichten (Klaus 02.12., Vorschau docs/vorschau/leiste-einrichten-2026-12-03.html): die Knöpfe der Leiste lassen
+   sich lange gedrückt verschieben; ein Eintrag aus ⋯ kommt lange gedrückt oben in die Leiste (mit eigener Farbe), nach unten aus der Leiste
+   gezogen geht er zurück ins Menü. Reihenfolge und Auswahl je Gerät in pa_leiste_v1; „Leiste zurücksetzen“ ganz unten im ⋯-Menü.
+   Passt die Leiste nicht in die Breite, stehen die letzten herausgezogenen Knöpfe wieder hinter ⋯ (nichts geht verloren). */
+const LEISTE = 'pa_leiste_v1';
+const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], sprache:['#e08a3c','#a3520f'], hilfe:['#5b8def','#2b54b8']};
+const istWerk = a => WERK.some(w => w[0] === a), istMehr = a => MEHR.some(m => m[0] === a);
+function leisteReihe(){ const v = merkLesen(LEISTE, null), r = (Array.isArray(v && v.reihe) ? v.reihe : []).filter(a => istWerk(a) || istMehr(a));
+  for (const w of WERK) if (!r.includes(w[0])) r.push(w[0]); return [...new Set(r)]; }
+const leisteEigen = () => { const v = merkLesen(LEISTE, null); return !!(v && Array.isArray(v.reihe)); };
+const angeheftet = () => leisteReihe().filter(istMehr);
+const leisteUeber = new Set(); /* angeheftet, aber gerade hinter ⋯ (passt nicht in die Breite) */
+function leisteSetzen(r){ merkSchreiben(LEISTE, {reihe: r}); kopfZeigen(); }
+function leisteAnheften(a){ if (!istMehr(a)) return; const r = leisteReihe().filter(x => x !== a); r.push(a); leisteSetzen(r); const m = MEHR.find(x => x[0] === a);
+  toast(`„${m[2]}“ liegt jetzt oben in der Leiste. Zurück: nach unten aus der Leiste ziehen.`); }
+function leisteLoesen(a){ if (!istMehr(a)) return; leisteSetzen(leisteReihe().filter(x => x !== a)); const m = MEHR.find(x => x[0] === a); toast(`„${m[2]}“ ist wieder im Menü ⋯.`); }
+function mehrKnopfLeiste(a){ const [, i, t, u] = MEHR.find(m => m[0] === a), f = MEHRFARBE[a];
+  return `<button class="werk werk-mehr${a === 'farbe' ? ' werk-farbe' : ''}" data-a="${a}" data-ort="akte" data-zieh="${a}" aria-label="${t}" data-tipp="${t}" ${u ? `data-tipp2="${u}"` : ''} ${f ? `style="--a:${f[0]};--b:${f[1]}"` : ''}>${a === 'farbe' ? '' : i ? ic(i) : '<b class="lfrage">?</b>'}</button>`; }
+/* Passt die Leiste nicht, die letzten angehefteten hinter ⋯ – erst alle zeigen, dann von hinten ausblenden, bis nichts übersteht. */
+function leistePassen(){ const l = $('werkleiste'); if (!l) return; leisteUeber.clear(); l.querySelectorAll('.werk-mehr').forEach(b => { b.hidden = false; });
+  /* Gemessen an den Rändern des ersten und letzten Knopfs: die Leiste ist zentriert, was links übersteht, zählt scrollWidth nicht mit. */
+  const passt = () => { const k = [...l.children].filter(e => !e.hidden), r = l.getBoundingClientRect(); if (!k.length) return true;
+    return k[0].getBoundingClientRect().left >= r.left - 1 && k[k.length - 1].getBoundingClientRect().right <= r.right + 1; };
+  const an = [...l.querySelectorAll('.werk-mehr')].reverse(); for (const b of an) { if (passt()) break; b.hidden = true; leisteUeber.add(b.dataset.a); }
+  document.querySelectorAll('#kopfknoepfe .nurschmal[data-a=mehr]').forEach(b => b.classList.toggle('hat-ueber', leisteUeber.size > 0)); }
+addEventListener('resize', () => { clearTimeout(leistePassen.t); leistePassen.t = setTimeout(leistePassen, 120); });
 /* Die Glocke (Klaus 18.11.): nur das Symbol, ohne Text und ohne sichtbare Fläche – die erscheint erst beim Darauf-Gehen (wie die
    Leiste unten am Galaxy Tab). Drei Farben: rot = etwas ist fällig (heute oder überfällig), nachsehen; grün = Einträge sind
    gespeichert; grau = keine. An der roten Glocke steht die Zahl der fälligen. Ein Tipp klappt das Glockenfeld auf (wie das
@@ -203,9 +231,13 @@ function kopfZeigen(){
   $('fassung').textContent = FASSUNG; { const v = $('variante'); if (v) v.textContent = window.PA_PRO ? 'Pro' : 'Basic'; }
   /* ⟳ nur in der Web-App (Klaus 20.11.: „Aktualisierungsbutton, da ich nicht immer Hard Reload machen kann“); in der App prüft die Fassung/das Fähnchen. */
   { const k = $('pwa-neu'); if (k) k.hidden = !!window.PA_PRO; }
-  $('werkleiste').innerHTML = WERK.map(([a,i,t,f,u]) => `<button class="werk" data-a="${a}" aria-label="${t}" data-tipp="${t}" data-tipp2="${u}" style="--a:${WERKFARBE[f][0]};--b:${WERKFARBE[f][1]}">${ic(i)}</button>`).join('');
-  $('kopfknoepfe').innerHTML = glockeKnopf() + MEHR.map(([a,i,t,u]) => `<button class="rund nurbreit ${a==='farbe'?'farbknopf':''} ${a==='import'?'hinein':a==='export'?'tresorknopf':''}" data-a="${a}" data-ort="akte" aria-label="${t}" data-tipp="${t}" ${u?`data-tipp2="${u}"`:''}>${a==='farbe'?'':i?ic(i):'?'}</button>`).join('')
+  const wl = $('werkleiste'), an = new Set(angeheftet()); wl.dataset.ziehGruppe = 'leiste';
+  wl.innerHTML = leisteReihe().map(x => { if (istMehr(x)) return mehrKnopfLeiste(x); const [a,i,t,f,u] = WERK.find(w => w[0] === x);
+    return `<button class="werk" data-a="${a}" data-zieh="${a}" aria-label="${t}" data-tipp="${t}" data-tipp2="${u}" style="--a:${WERKFARBE[f][0]};--b:${WERKFARBE[f][1]}">${ic(i)}</button>`; }).join('');
+  $('kopfknoepfe').innerHTML = glockeKnopf() + MEHR.filter(([a]) => !an.has(a)).map(([a,i,t,u]) => `<button class="rund nurbreit ${a==='farbe'?'farbknopf':''} ${a==='import'?'hinein':a==='export'?'tresorknopf':''}" data-a="${a}" data-ort="akte" aria-label="${t}" data-tipp="${t}" ${u?`data-tipp2="${u}"`:''}>${a==='farbe'?'':i?ic(i):'?'}</button>`).join('')
     + `<button class="rund nurschmal" data-a="mehr" aria-label="Mehr: Importieren, Tresor &amp; Sicherung, Drucken, Farbpalette, Spracherkennung, Hilfe" aria-haspopup="menu">${ic('mehr')}</button>`;
+  $('kopfknoepfe').dataset.ziehGruppe = 'kopf'; $('kopfknoepfe').querySelectorAll('.nurbreit[data-a]').forEach(k => { if (istMehr(k.dataset.a)) k.dataset.zieh = k.dataset.a; });
+  requestAnimationFrame(leistePassen);
 }
 /* Navi-Leiste (0.6.5, Klaus 18.11.: „das Flying Widget ist unsere Navigationsleiste“): am Handy gibt es die untere Leiste nicht mehr –
    Start, Akten, Eingang, Baum stehen in der Seitenleiste. Am breiten Bildschirm steht sie links und lässt sich mit dem Pfeil zu einer
@@ -297,7 +329,20 @@ function aktenschrank(){
   </section>`;
 }
 /* Neue E-Mails aller Postfächer – nur, wo die App es kann (Android-App mit dem Postfach von Private Brain); sonst ohne Zahl. */
-const mailNeu = { zahl:null };
+const mailNeu = { zahl:null, zeit:0, laeuft:false };
+/* P4/P7 (Klaus 02.12.): einmal im Hintergrund alle Postfächer fragen – Posteingang, ungelesen (IMAP STATUS über ProMail von Private Brain,
+   dessen Plugin die geerbte MainActivity anmeldet). Nur in der Android-App, höchstens alle 15 Minuten. Ist das Internet der App aus,
+   lehnt ProMail selbst ab (APP_OFFLINE) – dann bleibt die Kachel ohne Zahl. Nie eine Meldung, nichts wird geändert. */
+async function mailNeuHolen(){
+  const c = window.Capacitor, P = c && c.Plugins && c.Plugins.ProMail;
+  if (!(c && c.isNativePlatform && c.isNativePlatform()) || !P || typeof P.accounts !== 'function' || typeof P.folders !== 'function') return;
+  if (mailNeu.laeuft || Date.now() - mailNeu.zeit < 15 * 60e3) return; mailNeu.laeuft = true; mailNeu.zeit = Date.now();
+  try { const konten = ((await P.accounts()) || {}).items || []; let n = 0, gelesen = 0;
+    for (const k of konten) { try { const f = ((await P.folders({account:k.id})) || {}).items || [];
+      const ein = f.find(x => String(x.path || '').toUpperCase() === 'INBOX'); if (ein && Number.isFinite(ein.unread)) { n += ein.unread; gelesen++; } } catch { /* dieses Postfach zählt nicht */ } }
+    mailNeu.zahl = gelesen ? n : null;
+  } catch { mailNeu.zahl = null; } finally { mailNeu.laeuft = false; }
+  const em = document.querySelector('.ak-z[data-k=mail] em'); if (em) em.textContent = mailNeu.zahl === null ? '' : mailNeu.zahl + ' neu'; }
 
 /* Bereiche der Startseite, echt (0.7.0, Klaus 18.11. zu E: „echt machen“): die Bereiche, in denen Unterlagen liegen, mit ihrer Zahl.
    Ein Tipp zeigt den Bereich im Baum über „Deine Unterlagen“ (Sortieren: Bereich). */
@@ -463,7 +508,7 @@ function schild(w){ const [x,y] = w.ort, n = blaetter(w.id), was = w.id==='kal' 
 /* „Wo liegt was?“ (Plan 02.12. P6, Klaus: „genauso richtig … so machen“): eine leichte Gebrauchsanweisung – überall antippen, es geht auf.
    Hinzufügen: die farbigen Knöpfe der Leiste klein in der Überschriften-Reihe · Tresor und Sicherung mit dem Schild · Nach außen:
    Portemonnaie → BookLedgerPro als Knöpfe direkt hinter dem Text · Tools mit Strich-Symbolen statt Farbpunkt. Keine Erklärsätze dazu. */
-const STADT_IC = {buero:'stift', geld:'geld', sort:'ordner', mail:'mail', kal:'kalender', pdf:'pdf'};
+const STADT_IC = {buero:'stift', geld:'geld', sort:'ordner', mail:'netz', kal:'kalender', pdf:'pdf'}; /* P6: Private Brain als Strichgrafik seines Logos (Kugeln im Netz) */
 function woLiegtWas(){
   const zl = (a, attr, t, u, n) => `<button class="wozeile" data-a="${a}" ${attr}><span><b>${t}</b><small>${u}</small></span><em>${n}</em></button>`;
   const st = STAEDTE.map(w => `<button class="wostadt" style="--farbe:${w.a}" data-a="stadt" data-id="${w.id}">${ic(STADT_IC[w.id] || 'datei')}${w.name}</button>`).join('');
@@ -739,7 +784,8 @@ function post(){
 /* ---------- Menüs: Mehr, Farbpalette, Drucken ---------- */
 function menue(html, klasse=''){ $('menueort').innerHTML = `<div class="menue ${klasse}" data-a="menue-aussen"><div role="menu">${html}</div></div>`; }
 function fMehr(){
-  menue([...MEHR, ['einrichten','haken','Einrichten']].map(([a,i,t]) => `<button role="menuitem" data-a="${a}" data-ort="akte">${a==='farbe'?'<span class="fleck farbknopf" style="display:grid;place-items:center"></span>':`<span class="tupfer" style="--a:#1aa59d;--b:#0b5a66">${i?ic(i):'?'}</span>`}${t}</button>`).join('')
+  const an = new Set(angeheftet()), ueber = MEHR.filter(([a]) => an.has(a) && leisteUeber.has(a)), rest = MEHR.filter(([a]) => !an.has(a));
+  menue('<div data-zieh-gruppe="menue" style="display:contents">' + [...ueber, ...rest, ['einrichten','haken','Einrichten'], ...(leisteEigen() ? [['kopfleiste-reset','zurueck','Leiste zurücksetzen']] : [])].map(([a,i,t]) => `<button role="menuitem" data-a="${a}" data-ort="akte"${istMehr(a) && !an.has(a) ? ` data-zieh="${a}"` : ''}>${a==='farbe'?'<span class="fleck farbknopf" style="display:grid;place-items:center"></span>':`<span class="tupfer" style="--a:#1aa59d;--b:#0b5a66">${i?ic(i):'?'}</span>`}${t}</button>`).join('') + '</div>'
 );
 }
 function fFarbe(wo){
@@ -796,6 +842,7 @@ const A = {
  viele: () => { menueZu(); fRahmen('organizer'); },
  wfpdf: () => { menueZu(); fRahmen('wfpdf'); },
  'rahmen-zu': () => rahmenZu(),
+ 'kal-kasten': e => { const f = $('rahmen'); if (f && rahmen.was === 'kalender' && f.contentWindow) f.contentWindow.postMessage({typ:'pa-kasten', k:e.dataset.k}, location.origin); },
  'knoten-menue-auf': e => knotenMenue(e.dataset.k),
  'knoten-umbenennen': e => { menueZu(); fAkteStift(e.dataset.id); const f = document.querySelector('[data-form=akte-stift] [name=name]'); if (f) { f.focus(); f.select(); } },
  'knoten-akte-neu': e => { menueZu(); s.person = e.dataset.p || null; fAkteNeu(); },
@@ -1528,13 +1575,13 @@ function spracheDa(){ return !!(window.SpeechRecognition || window.webkitSpeechR
 function einrSchritte(){
   const m = einrLesen(), weg = m.weg || {}, kann = !!(T() && T().sicherung && T().sicherung.ordnerWaehlbar()), l = letzterExport();
   const liste = [];
-  if (paTresor()) { const z = (tz.zustand || {}).status; liste.push({id:'tresor', t: z === 'gesperrt' ? 'Tresor entsperren' : 'Tresor', a:'export', pflicht:true, st: z === 'offen' ? 'gruen' : 'rot'}); }
+  if (paTresor()) { const z = (tz.zustand || {}).status; liste.push({id:'tresor', t: z === 'gesperrt' ? 'Tresor entsperren' : 'Tresor', a:'einr-tresor', pflicht:true, st: z === 'offen' ? 'gruen' : 'rot'}); }
   // P11: rot nur, wenn kein Backup der letzten 30 Tage da ist UND sich seitdem etwas geändert hat; „Nein, heute nicht“ = für diese Sitzung grün.
   const noetig = kann && backupNoetig();
   liste.push({id:'backup', t:'Backup', a:'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
   liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
   liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
-  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie ? 'export' : 'kopie-neu', st: !kann ? 'grau' : sich.kopie ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
+  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.kopie ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
   return liste;
 }
 function einrichtenLeiste(){
@@ -1573,6 +1620,14 @@ Object.assign(A, {
  'pro-verbinden': async () => { try { tz.zustand = await paTresor().verbinden(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'pro-entsperren': async () => { try { tz.zustand = await paTresor().entsperren(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'kopie-neu': fKopie,
+ /* P11 unter Windows (Klaus 02.12.): beim Schließen des Fensters fragen, wenn ein Backup fällig ist und kein Auto-Backup läuft. Die Hülle
+    hält das Fenster beim ersten Schließen an und meldet es (PaFenster: schliessenAngefragt); „Nein, schließen“ gibt es frei. */
+ 'win-schliessen': () => { const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PaFenster; if (P) P.schliessen().catch(() => {}); },
+ 'win-backup': () => fExport(),
+ 'kopfleiste-reset': () => { menueZu(); try { localStorage.removeItem(LEISTE); } catch { /* gilt bis zum Neuladen */ } kopfZeigen(); toast('Die Leiste steht wieder wie ab Werk.'); },
+ /* P1: jede Pille springt direkt an ihr Ziel – „Tresor“ an den Pro-Tresor, „Auto-Backup“ an die Kopie im Fenster „Tresor & Sicherung“. */
+ 'einr-tresor': async () => { await A.export(); const z = $('pro-tresor'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
+ 'einr-kopie': async () => { await A.export(); const z = $('kopie'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
  'kopie-jetzt': async () => { if (echt.laeuft) return; echt.laeuft = true; toast('Kopie läuft …');
    try { const r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, false); toast(r && r.zweit.ok ? 'Kopie ist auf dem neuesten Stand.' : (r && r.zweit.grund) || 'Kopie nicht gelungen.'); }
    catch (err) { toast(fehlerText(err)); } finally { echt.laeuft = false; await kopieLaden(); fSicherung(); } },
@@ -1606,21 +1661,21 @@ document.addEventListener('submit', async ev => {
     try {
       const r = await T().sicherung.exportieren(p, `Private Akte ${FASSUNG}`, {
         // P1: nicht in den Ordner des Pro-Tresors (Briefkasten der Pro-Apps) – fragen, nicht verbieten.
-        ordnerPruefen: async name => !/family[ _-]?projekt/i.test(name) || await frageImFenster(`„${name}“ ist der Briefkasten der Pro-Apps. Lieber daneben einen eigenen Ordner „Backups“ wählen.`, 'Trotzdem hier', 'Anderen Ordner wählen'),
-        schritt: was => { if (was === 'schreiben') { try { localStorage.setItem(BACKUP_LAEUFT, JSON.stringify({start: new Date().toISOString()})); } catch {} zeigeLauf('Backup wird geschrieben …'); }
+        ordnerPruefen: async (name, proTresor) => !(proTresor || /family[ _-]?projekt/i.test(name)) || await frageImFenster(`„${name}“ ist der Briefkasten der Pro-Apps. Lieber daneben einen eigenen Ordner „Backups“ wählen.`, 'Trotzdem hier', 'Anderen Ordner wählen'),
+        schritt: was => { if (was === 'schreiben') zeigeLauf('Backup wird geschrieben …');
           else if (was === 'schluessel') zeigeLauf('Schlüssel wird aus dem Passwort gerechnet …');
           else if (String(was).startsWith('dateien:')) { const [, n, g] = String(was).split(':'); zeigeLauf(`Datei ${n} von ${g}`); }
           else if (was === 'register') zeigeLauf('Das Register wird gesichert …');
           else if (was === 'gelerntes') zeigeLauf('Das Gelernte kommt dazu …'); },
       }); clearInterval(uhrT); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.ordner;
-      try { localStorage.removeItem(BACKUP_LAEUFT); localStorage.setItem(EXPORT_MERKER, JSON.stringify({ziel:r.ziel, ordner:r.ordner, erstellt:r.erstellt, dateien:r.dateien, stand:akteStand()})); } catch { /* nur eine Merkhilfe */ }
+      try { localStorage.setItem(EXPORT_MERKER, JSON.stringify({ziel:r.ziel, ordner:r.ordner, erstellt:r.erstellt, dateien:r.dateien, stand:akteStand()})); } catch { /* nur eine Merkhilfe */ }
       fenster(`${fk('Backup erstellt','verschlüsselt · ' + r.dateien + (r.dateien===1?' Datei':' Dateien'))}
        <p class="hinweis" id="backup-gelernt">${r.gelernt ? `Mit dabei: das Gelernte des Datei-Organizers (${r.gelernt.regeln} ${r.gelernt.regeln===1?'Regel':'Regeln'}, ${r.gelernt.kategorien} eigene ${r.gelernt.kategorien===1?'Kategorie':'Kategorien'}).` : '<b class="warn">Das Gelernte des Datei-Organizers konnte nicht mitgesichert werden.</b>'}</p>
        <dl class="angaben"><dt>Gewählt</dt><dd>${esc(r.ziel)}</dd><dt>Darin neu</dt><dd style="overflow-wrap:anywhere">${esc(r.ordner)}</dd><dt>Stand</dt><dd>${echtDatum(r.erstellt)}</dd></dl>
        <div class="blatt"><small>Notfallschlüssel · öffnet diese Sicherung auch ohne Passwort</small><b id="notfall">${esc(r.notfall || '')}</b></div>
        <div class="reihe"><button class="knopf" data-a="sich-blatt">Notfallblatt speichern</button><button class="knopf hell" data-a="zu">Fertig</button></div>
        <p class="hinweis">Du findest die Sicherung in der Dateien-App: im gewählten Ordner „${esc(r.ziel)}“ liegt der neue Ordner. Das Notfallblatt ausdrucken und zu den wichtigen Papieren legen – nicht zur Sicherung.</p>`);
-    } catch (err) { clearInterval(uhrT); if (lauf) lauf.innerHTML = ''; try { localStorage.removeItem(BACKUP_LAEUFT); } catch {} knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; einrNeu(); }
+    } catch (err) { clearInterval(uhrT); if (lauf) lauf.innerHTML = ''; knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; einrNeu(); }
   } else {
     const zugang = f.passwort && f.passwort.value ? {passwort:f.passwort.value} : f.notfall && f.notfall.value.trim() ? {notfall:f.notfall.value.trim()} : undefined;
     echt.laeuft = true; knopf.disabled = true;
@@ -1672,8 +1727,15 @@ addEventListener('resize', () => kartenHoehe());
 function kachelRaster(){ const o = document.querySelector('.bereichsraster'); if (!o) return; o.classList.remove('viele'); if (matchMedia('(max-width:699px)').matches) return; const reihen = new Set([...o.children].map(k => k.offsetTop)).size; o.classList.toggle('viele', reihen > 3); }
 addEventListener('resize', () => kachelRaster());
 function zeigen(){ navZeigen(); mainZeigen(); }
-(() => { try { const b = JSON.parse(localStorage.getItem(BACKUP_LAEUFT) || 'null'); if (b && b.start) { localStorage.removeItem(BACKUP_LAEUFT); setTimeout(() => toast(`Ein Backup vom ${uhr(b.start)} ist nicht fertig geworden – bitte noch einmal „Backup“.`), 1200); } } catch {} })();
-farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); Promise.all([kopieLaden(), tresorZustand()]).finally(einrNeu); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
+/* Abgebrochenes Backup (P1): Merker des Klons (backupAbgebrochen, über T().sicherung.abgebrochen); der alte eigene Merker zählt einmal mit. */
+(() => { let seit = null; try { const b = JSON.parse(localStorage.getItem(BACKUP_LAEUFT) || 'null'); if (b && b.start) { localStorage.removeItem(BACKUP_LAEUFT); seit = b.start; } } catch {}
+  try { const k = T() && T().sicherung.abgebrochen && T().sicherung.abgebrochen(); if (k) seit = k.seit; } catch {}
+  if (seit) setTimeout(() => toast(`Ein Backup vom ${uhr(seit)} ist nicht fertig geworden – bitte noch einmal „Backup“.`), 1200); })();
+(() => { const c = window.Capacitor, P = c && c.getPlatform && c.getPlatform() === 'windows' && c.Plugins && c.Plugins.PaFenster; if (!P) return;
+  P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
+    fenster(`${fk('Backup machen?')}<p class="hinweis">Seit dem letzten Backup hat sich etwas geändert.</p>
+     <div class="reihe"><button class="knopf gruen" data-a="win-backup">Ja, Backup machen</button><button class="knopf hell" data-a="win-schliessen">Nein, schließen</button></div>`); }); })();
+farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(einrNeu); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
 let swReg = null;
@@ -1840,12 +1902,17 @@ const RAHMEN = {
 };
 function farbStilFest(k, schrift, akz, fl){ return `--k1:${k[0]};--k2:${k[1]};--k3:${k[2]};--schrift:${schrift};--akz:${akz};--fl:${fl}`; }
 const rahmen = { was:null, wartet:null };
+/* Kalender (Plan 02.12. P7): Notizen und Tagebuch als Knöpfe in der Leiste – ein Tipp öffnet den Kasten im Kalender und springt hin,
+   noch einer klappt ihn zu. Welche Kästen offen sind, meldet der Kalender („pa-kaesten“); dann leuchtet der Knopf. */
+const kalKaesten = {};
+const kalKastenKnoepfe = () => [['notizen', 'notiz', 'Notizen'], ['tagebuch', 'buch', 'Tagebuch']].map(([k, i, t]) =>
+  `<button class="geist kalkasten${kalKaesten[k] ? ' an' : ''}" data-a="kal-kasten" data-k="${k}" aria-label="${t}" title="${t}" aria-pressed="${!!kalKaesten[k]}">${ic(i)}</button>`).join('');
 /* In der Pro-App gibt es kein ../ neben der Akte: dort die veröffentlichte Adresse (Android/Windows öffnen sie im Browser bzw. der installierten App). */
 const FAMILIENBUERO = window.PA_PRO ? 'https://lausiklauskn-png.github.io/Familienbuero-Pro/' : '../Familienbuero-Pro/';
 function fRahmen(was, frage = '', dateien = null){
   const r = RAHMEN[was]; zu(); rahmen.was = was; rahmen.wartet = dateien;
   $('rahmenort').innerHTML = `<div class="rahmenfenster" style="${r.stil}" role="dialog" aria-modal="true" aria-label="${r.name}">
-   <div class="fkopf"><h2>${r.name}<small>${r.unter}</small></h2><span class="rahmenmeldung" id="rahmen-meldung" role="status" aria-live="polite"></span>${glockeKnopf()}<button class="knopf hell klein" data-a="rahmen-zu">‹ Akte</button></div>
+   <div class="fkopf"><h2>${r.name}<small>${r.unter}</small></h2><span class="rahmenmeldung" id="rahmen-meldung" role="status" aria-live="polite"></span>${was === 'kalender' ? kalKastenKnoepfe() : ''}${glockeKnopf()}<button class="knopf hell klein" data-a="rahmen-zu">‹ Akte</button></div>
    <iframe id="rahmen" title="${r.name}" allow="camera; microphone; clipboard-write; web-share; fullscreen"></iframe></div>`;
   /* Lädt im Rahmen je die ungepatchte Startseite des Klons (Neuladen, Link „zurück zur App“), kommt gleich wieder die Seite mit Brücke. */
   const f = $('rahmen');
@@ -1868,6 +1935,7 @@ addEventListener('message', async ev => {
   if (ev.origin !== location.origin) return; const d = ev.data || {}, k = $('rahmen'), g = $('glocke');
   const ausKalender = k && rahmen.was === 'kalender' && ev.source === k.contentWindow, ausGlocke = g && ev.source === g.contentWindow;
   if (!ausKalender && !ausGlocke) return;
+  if (d.typ === 'pa-kaesten' && ausKalender) { Object.assign(kalKaesten, d.offen || {}); document.querySelectorAll('.kalkasten').forEach(b => { const an = !!kalKaesten[b.dataset.k]; b.classList.toggle('an', an); b.setAttribute('aria-pressed', String(an)); }); }
   if (d.typ === 'pa-kalender-meldung' && ausKalender) rahmenMelden(String(d.text || ''), d.gut !== false);
   if (d.typ === 'pa-kalender-geaendert') { const vorher = JSON.stringify(echt.termine); await termineLaden(); if (ausKalender && g) g.contentWindow.location.reload(); /* neu zeichnen nur, wenn sich wirklich etwas geändert hat – sonst klappt zu, was gerade aufgeklappt wurde */ if (ausGlocke && vorher !== JSON.stringify(echt.termine) && s.ansicht === 'start' && !$('rahmenort').innerHTML && !$('fensterort').innerHTML && !s.frage && !sprech.an) mainZeigen(); }
   if (d.typ === 'pa-glocke' && ausGlocke) { glocke.laeutet = !!d.an; glockeNeu(); } /* läutet es, wackelt nur die Glocke; der Rahmen der Glocke bleibt unsichtbar (Ton und Meldung des Geräts kommen von dort) */
@@ -2048,6 +2116,7 @@ addEventListener('popstate', () => {
 });
 new MutationObserver(() => queueMicrotask(zurAbgleich)).observe(document.body, {childList:true, subtree:true});
 document.addEventListener('visibilitychange', () => { if (document.hidden && sprech.an) sprechEnde(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) mailNeuHolen(); });
 /* Steckbrief der Person: Knöpfe (0.9.4) */
 Object.assign(A, {
   'stb-stift': e => { const id = e.dataset.id; if (stb.bearb === id) { stb.bearb = null; stb.entwurf = null; } else { const x = stb.daten[id]; stb.bearb = id; stb.entwurf = JSON.parse(JSON.stringify({kontakt:x.kontakt, ausweise:x.steckbrief.ausweise, eintraege:x.steckbrief.eintraege})); } mainZeigen(); },
@@ -2127,7 +2196,9 @@ document.addEventListener('contextmenu', ev => { const n = ev.target.closest && 
   document.addEventListener('touchmove', ev => { if (!knoten || !start) return; const t = ev.touches[0]; if (Math.hypot(t.clientX - start[0], t.clientY - start[1]) > 10) { clearTimeout(zeit); knoten = null; } }, {passive:true});
   const ende = () => { clearTimeout(zeit); knoten = null; }; document.addEventListener('touchend', ende); document.addEventListener('touchcancel', ende);
 })();
-document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.knotenmenue [data-a]') && !ev.target.closest('[data-a="knoten-akte-neu"]')) setTimeout(() => { if ($('menueort').querySelector('.knotenmenue')) menueZu(); }, 0); });
+/* Das Menü geht nach dem Tipp sofort zu (nicht über einen Zeitgeber: war die Seite beschäftigt, kam ein Esc vorher an und schloss nur
+   das Menü statt des eben geöffneten Fensters). Dieser Hörer steht nach dem der Knöpfe – die Handlung ist schon angestoßen. */
+document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.knotenmenue [data-a]') && !ev.target.closest('[data-a="knoten-akte-neu"]') && $('menueort').querySelector('.knotenmenue')) menueZu(); });
 
 /* Ordnen durch Ziehen (P16a, P19b, P20b): in einer Gruppe [data-zieh-gruppe] ein Element [data-zieh] lange drücken (0,45 s, Finger
    still) – es hebt sich ab; über einem anderen Element zeigt eine Markierung, wohin es kommt; Loslassen merkt die Reihenfolge. Bei
@@ -2145,18 +2216,28 @@ document.addEventListener('click', ev => { if (ev.target.closest && ev.target.cl
     const e = elVon(zug.art, zug.key); if (e) e.classList.add('gezogen-ord'); if (zug.ziel) { const z = elVon(zug.art, zug.ziel.key); if (z) z.classList.add(zug.ziel.nachher ? 'ziel-ord-nach' : 'ziel-ord-vor'); } };
   const ende = () => { clearTimeout(warte); warte = null; zug = null; markieren(); document.body.classList.remove('ordnet'); };
   document.addEventListener('pointerdown', ev => { if (ev.button > 0) return; const t = teil(ev.target); if (!t) return; x0 = ev.clientX; y0 = ev.clientY;
-    clearTimeout(warte); warte = setTimeout(() => { warte = null; zug = {...t, ziel: null}; markieren(); document.body.classList.add('ordnet'); if (navigator.vibrate) try { navigator.vibrate(20); } catch {} }, 450); });
-  const bewegen = (x, y) => { if (!zug) return; const ziel = teil(document.elementFromPoint(x, y)); if (!ziel || ziel.art !== zug.art || ziel.key === zug.key) { if (!ziel) return; zug.ziel = null; markieren(); return; }
+    clearTimeout(warte); warte = setTimeout(() => { warte = null;
+      // P10: ein Eintrag aus ⋯ (oder am breiten Schirm aus den runden Knöpfen) kommt lange gedrückt gleich oben in die Leiste.
+      if (t.art === 'menue' || t.art === 'kopf') { schluck = true; document.addEventListener('pointerup', () => setTimeout(() => { if (schluck === true) schluck = false; }, 60), {once: true}); setTimeout(() => { if (schluck === true) schluck = false; }, 1500); menueZu(); leisteAnheften(t.key); if (navigator.vibrate) try { navigator.vibrate(20); } catch {} return; }
+      zug = {...t, ziel: null, x: x0, y: y0}; markieren(); document.body.classList.add('ordnet'); if (navigator.vibrate) try { navigator.vibrate(20); } catch {} }, 450); });
+  const bewegen = (x, y) => { if (!zug) return; zug.x = x; zug.y = y; const ziel = teil(document.elementFromPoint(x, y)); if (!ziel || ziel.art !== zug.art || ziel.key === zug.key) { if (!ziel) return; zug.ziel = null; markieren(); return; }
     const r = elVon(ziel.art, ziel.key).getBoundingClientRect(); const reihe = reiheVon(zug.art); // große Blöcke: die Richtung zählt (nach unten gezogen = dahinter), kleine Kästen: die Hälfte unter dem Finger
     zug.ziel = {key: ziel.key, nachher: zug.art === 'start' ? reihe.indexOf(ziel.key) > reihe.indexOf(zug.key) : (x > r.left + r.width / 2 || y > r.bottom - 4)}; markieren(); };
   document.addEventListener('pointermove', ev => { if (warte && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { clearTimeout(warte); warte = null; return; } if (zug) { ev.preventDefault(); bewegen(ev.clientX, ev.clientY); } }, {passive: false});
   document.addEventListener('touchmove', ev => { if (!zug) return; ev.preventDefault(); const t = ev.touches[0]; if (t) bewegen(t.clientX, t.clientY); }, {passive: false});
-  const loslassen = () => { if (!zug) return ende(); const {art, key, ziel} = zug; schluck = true; setTimeout(() => { schluck = false; }, 400); ende(); if (!ziel) return;
+  const loslassen = () => { if (!zug) return ende(); const {art, key, ziel, x, y} = zug; schluck = art; setTimeout(() => { schluck = false; }, 400); ende();
+    // P10: aus der Leiste nach unten (oder oben) herausgezogen = zurück ins Menü (nur, was aus ⋯ kam).
+    if (art === 'leiste' && !ziel) { const l = $('werkleiste'), r = l && l.getBoundingClientRect(); if (r && istMehr(key) && (y > r.bottom + 24 || y < r.top - 24)) leisteLoesen(key); return; }
+    if (!ziel) return;
     const r = reiheVon(art).filter(k => k !== key), i = r.indexOf(ziel.key); if (i < 0) return; r.splice(ziel.nachher ? i + 1 : i, 0, key);
+    if (art === 'leiste') return leisteSetzen(r);
     if (MERK[art]) merkSchreiben(MERK[art], r); if (art === 'bereiche') merkSchreiben('pa_bereiche_sort_v1', 'eigene'); mainZeigen(); };
   document.addEventListener('pointerup', loslassen); document.addEventListener('touchend', () => { if (zug) loslassen(); });
   document.addEventListener('pointercancel', () => { if (warte) ende(); });
   document.addEventListener('contextmenu', ev => { if (zug || warte) ev.preventDefault(); });
-  document.addEventListener('click', ev => { if (schluck) { schluck = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  /* Nur den Klick schlucken, der zum Ziehen gehört (in derselben Gruppe) – ein Tipp anderswo (Griff der Seitenleiste) gilt sofort.
+     Nach dem Herausnehmen aus ⋯ (Menü geschlossen) jeden, sonst träfe er, was unter dem Menü lag. */
+  document.addEventListener('click', ev => { if (!schluck) return;
+    if (schluck === true || (ev.target.closest && ev.target.closest(`[data-zieh-gruppe="${schluck}"]`))) { schluck = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
   window.paOrdnenZug = () => zug; // für die Probe
 })();

@@ -71,6 +71,13 @@ const fs = require('fs'), path = require('path');
     // ⋯ › Einrichten holt die ganze Leiste zurück
     await p.evaluate(() => A.einrichten());
     soll((await knoepfe()).length >= 4, `${name}: ⋯ › Einrichten holt die Leiste zurück`);
+    // P1: abgebrochenes Backup – Merker des Klons (familienakte-backup-laeuft-v1); nur ein Backup dieser App wird gemeldet
+    await p.evaluate(() => localStorage.setItem('familienakte-backup-laeuft-v1', JSON.stringify({ ordner: 'Familienakte_Vollsicherung_x', seit: new Date().toISOString() })));
+    await p.reload(); await p.waitForSelector('.suche'); await p.waitForTimeout(1600);
+    soll(!/nicht fertig geworden/.test(await p.$eval('#toast', e => e.textContent)), `${name}: Backup der Familienakte wird hier nicht gemeldet`);
+    await p.evaluate(() => localStorage.setItem('familienakte-backup-laeuft-v1', JSON.stringify({ ordner: 'Privatakte_Backup_2026-12-03_08-00', seit: new Date().toISOString() })));
+    await p.reload(); await p.waitForSelector('.suche'); await p.waitForTimeout(1600);
+    soll(/nicht fertig geworden/.test(await p.$eval('#toast', e => e.textContent)) && !(await p.evaluate(() => localStorage.getItem('familienakte-backup-laeuft-v1'))), `${name}: abgebrochenes Backup wird beim Start gemeldet, Merker weg`);
     soll(!fehler.length, `${name}: keine Fehler (${fehler.join(' | ')})`);
     await ctx.close();
   }

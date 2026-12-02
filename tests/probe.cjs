@@ -23,7 +23,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     const text = async () => await p.evaluate(() => document.body.innerText);
     await breit('start'); await p.screenshot({path:`p/${name}-1-start.png`});
     soll((await p.locator('.werk').count())===5, 'fünf Werkzeugknöpfe'); soll((await p.locator('#echt [data-a=echt-neu]').count())===0, 'kein zweiter Knopf „Datei hineinlegen“'); soll((await p.locator('[data-a=sicherung].rund').count())===0, 'kein Schild-Knopf'); soll((await p.locator('.ablegen, [data-a=landkarte]').count())===0, 'kein Ablegen, keine Landkarte'); soll((await p.locator('.nav [data-a=geh]').count())===4, 'vier Bereiche');
-    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.24', 'Name mit Variante, darunter die Fassung');
+    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.25', 'Name mit Variante, darunter die Fassung');
     soll(await p.evaluate(() => { const n = document.querySelector('.kopf .name strong').getBoundingClientRect(), f = document.getElementById('fassung').getBoundingClientRect(); return f.width > 20 && f.top >= n.bottom - 2 && f.right <= innerWidth; }), 'Fassung ganz zu sehen, unter dem Namen');
     soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Aktualisieren“ (⟳) in der Web-App sichtbar');
     // Deine Unterlagen: echt, im Tresor der Familienakte (Browser-Speicher) – hineinlegen, neu laden, öffnen, herausnehmen
@@ -262,7 +262,26 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       soll((await kal.locator('[data-notiz-fenster] input[type=time]').first().inputValue()) === '14:30' && (await kal.locator('[data-notiz-fenster] input[type=date]').first().inputValue()) === morgen, 'Notiz: „am nächsten Tag um halb drei“ ergibt morgen, 14:30 (Klon der Familienakte nachgezogen)');
       await kal.locator('[data-notiz-eingabe]').fill('Erinnere mich morgen um 9 Uhr, die Hausverwaltung anzurufen'); await p.waitForTimeout(300);
       await kal.locator('[data-notiz-speichern]').click(); await kal.locator('[data-notiz-eintrag]').waitFor(); await p.screenshot({path:`p/${name}-11-notiz.png`});
-      await kal.locator('[data-notiz-fertig]').click(); await kal.locator('[data-pa-notiz]').waitFor();
+            await kal.locator('[data-notiz-fertig]').click();
+      // P7: Kästen ab Werk zu; der Knopf „Notizen“ in der Leiste der Akte öffnet den Kasten und leuchtet
+      soll((await kal.locator('[data-pa-notiz]').count()) === 0 && (await p.locator('.rahmenfenster .kalkasten').count()) === 2, 'Kalender: Notizen ab Werk zu, Leiste hat Notizen und Tagebuch');
+      await klick('.rahmenfenster .kalkasten[data-k=notizen]'); await kal.locator('[data-pa-notiz]').waitFor();
+      await p.waitForSelector('.rahmenfenster .kalkasten[data-k=notizen].an', {timeout:4000}).catch(() => {});
+      soll((await p.locator('.rahmenfenster .kalkasten[data-k=notizen].an').count()) === 1, 'Leiste: Knopf „Notizen“ öffnet den Kasten und leuchtet');
+      // P5: „Tagebucheintrag …“ gesprochen/getippt → Tagebuch statt Erinnerung, mit Stimmung; der Reiter „Tagebuch“ steht im Fenster
+      await kal.locator('[data-notiz-knopf]').click(); await kal.locator('[data-notiz-fenster]').waitFor();
+      soll((await kal.locator('[data-notiz-fenster] [data-notiz-tagebuch]').count()) === 1, 'Fenster „Erinnerung“ hat den Reiter „Tagebuch“');
+      await kal.locator('[data-notiz-eingabe]').fill('Tagebucheintrag Spaziergang am Hafen, schönes Wetter'); await p.waitForTimeout(300);
+      soll((await kal.locator('[data-notiz-tagebuch-modus]').count()) === 1, 'Tagebucheintrag erkannt (Stimmungen statt Erinnerung)');
+      await kal.locator('[data-notiz-stimmung="4"]').click(); await kal.locator('[data-notiz-speichern]').click(); await kal.locator('[data-notiz-eintrag]').waitFor();
+      await kal.locator('[data-notiz-fertig]').click();
+      await kal.locator('[data-pa-kasten-knopf=tagebuch]').waitFor(); await kal.locator('[data-pa-kasten=tagebuch]', {hasText:'letzter Eintrag'}).waitFor({timeout:10000}).catch(() => {});
+      { const t = await kal.locator('[data-pa-kasten=tagebuch]').innerText(); soll(/letzter Eintrag: heute/.test(t), 'Kasten „Tagebuch“: „letzter Eintrag: heute“ (zugeklappt) – ' + JSON.stringify(t)); }
+      await klick('.rahmenfenster .kalkasten[data-k=tagebuch]'); await kal.locator('[data-pa-tagebuch]').waitFor();
+      { const t = await kal.locator('[data-pa-tagebuch]').innerText(); soll(/Spaziergang am Hafen/.test(t) && !/Tagebucheintrag/.test(t), 'Tagebuch zeigt den Eintrag ohne das Schlagwort (' + t.replace(/\n/g, ' | ').slice(0, 80) + ')'); }
+      soll(!/Spaziergang/.test(await kal.locator('[data-pa-notizen]').innerText()), 'Tagebucheintrag steht nicht unter Notizen');
+      await klick('.rahmenfenster .kalkasten[data-k=tagebuch]'); await p.waitForTimeout(200);
+      soll((await kal.locator('[data-pa-tagebuch]').count()) === 0, 'Leiste: zweiter Tipp auf „Tagebuch“ klappt zu');
       soll((await kal.locator('[data-pa-notizen]').innerText()).includes('Hausverwaltung') && (await kal.locator('[data-pa-notiz]').count()) === 1, 'Notiz liegt in der Akte (Liste „Notizen“)');
       // Am Monatsletzten zeigt der Kalender noch den laufenden Monat, „morgen“ liegt im nächsten – dann nicht zu sehen.
       if (morgen.slice(0, 7) === heute.slice(0, 7)) soll((await kal.locator(`[data-mk-tag="${morgen}"] .mk-punkt`).count()) === 1, 'Notiz mit Datum steht im Kalender am Tag von morgen');
@@ -272,7 +291,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       await kal.locator(`[data-mk-tag="${heute}"]`).click(); await kal.locator('[data-mk-neu]').click(); await kal.locator('[data-mk-titel]').fill(`Zählerablesung ${name}`); if (glockeGeht) await kal.locator('[data-mk-uhr]').fill(uhr);
       await kal.locator('[data-mk-speichern]').click(); await kal.locator('[data-mk-eintrag]').first().waitFor(); await breit('kalender');
       soll((await kal.locator('.mk-tagesliste').innerText()).includes(`Zählerablesung ${name}`), 'Eintrag steht in der Tagesliste von heute'); await p.screenshot({path:`p/${name}-12-kalender.png`});
-      await kal.locator('[data-kalender-aufklapper]').first().click(); soll(/Google/.test(await kal.locator('[data-pa-verbinden]').innerText()) && /Microsoft|Outlook/.test(await kal.locator('[data-pa-verbinden]').innerText()), 'Kalender verbinden bietet Google und Microsoft an');
+      await kal.locator('[data-pa-kasten-knopf=verbinden]').click(); await kal.locator('[data-kalender-aufklapper]').first().click(); soll(/Google/.test(await kal.locator('[data-pa-verbinden]').innerText()) && /Microsoft|Outlook/.test(await kal.locator('[data-pa-verbinden]').innerText()), 'Kalender verbinden bietet Google und Microsoft an');
       soll((await kal.locator('.site-header').count()) === 0 && (await kal.locator('[data-pa-notizen] .card-heading [data-notiz-knopf]').count()) === 1, 'keine eigene Kopfreihe im Kalender, der Erinnerungs-Knopf sitzt im Kopf der Karte „Notizen“');
       soll((await p.locator('.rahmenfenster .fkopf').evaluate(e => e.offsetHeight)) <= 48, 'Leiste des Rahmens bleibt flach (Bestätigung einzeilig)');
       await kal.locator('.seitenleiste-griff').click(); soll((await kal.locator('[data-leiste=oben]').count()) === 1 && (await kal.locator('[data-leiste=unten]').count()) === 1 && (await kal.locator('[data-leiste=zurueck]').count()) === 1, 'Seitenleiste der Familienakte: nach oben, nach unten, zurück');
@@ -280,7 +299,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       await p.waitForFunction(() => /Zählerablesung/.test(document.querySelector('#faellig')?.innerText || ''));
       const f = await p.locator('#faellig').innerText();
       soll(f.includes('2 Einträge') && /Zählerablesung[^\n]*\n[^\n]*\n?heute/.test(f) && /Hausverwaltung/.test(f) && f.includes('morgen'), 'Fällig zeigt die zwei echten Einträge mit heute und morgen (' + f.replace(/\n/g, ' | ') + ')');
-      soll(await p.evaluate(async () => { const k = await window.PrivateAkteTresor.kalender.termine(); return k.termine.length === 2 && k.notizen === 1; }), 'Tresor: zwei offene Termine, eine Notiz');
+      soll(await p.evaluate(async () => { const k = await window.PrivateAkteTresor.kalender.termine(); return k.termine.length === 2 && k.notizen === 2; }), 'Tresor: zwei offene Termine, eine Notiz und ein Tagebucheintrag');
       const gk = '#kopfknoepfe .glockenknopf';
       soll((await p.locator(gk).getAttribute('data-stand')) === 'gruen' && (await p.locator(gk + ' .gzahl').count()) === 0, 'Glocke ist grün ohne Zahl: Einträge gespeichert, nichts fällig');
       if (glockeGeht) { await p.waitForSelector(gk + '.laeutet', {timeout:100000}).catch(() => {});
@@ -565,7 +584,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     await p.evaluate(async () => { const t = window.PrivateAkteTresor; await t.ablegen(new File(['Leerprobe eins'], 'Leerprobe-1.txt', {type:'text/plain'}), {bereich:'Archiv', datum:null, titel:null, notiz:null}); const d = await t.ablegen(new File(['Leerprobe zwei'], 'Leerprobe-2.txt', {type:'text/plain'}), {bereich:'Archiv', datum:null, titel:null, notiz:null}); await t.herausnehmen(d.id); localStorage.setItem('pa_wfpdf_probe', '1'); localStorage.setItem('pa_do-eigene-kategorien', '["Motorboot"]');
       await new Promise((ok, nein) => { const q = indexedDB.open('PrivateAkteOrganizer1', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => nein(q.error); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').put({fassung:1, ordnerName:'Probe', quelle:'test', stufe:5, dateien:[{pfad:'a.pdf'}], verlauf:[{x:1}], regeln:[{id:'probe-regel-1'}, {id:'probe-regel-2'}], zeit:''}, 'zustand'); t.objectStore('kv').put({x:1}, 'lauf'); t.oncomplete = () => { q.result.close(); ok(); }; }; });
       await echtLaden(); });
-    soll(await p.evaluate(async () => { const k = await window.PrivateAkteTresor.kalender.termine(); return k.termine.length === 1 && k.notizen === 1; }), 'vor dem Leeren: ein offener Termin, eine Notiz');
+    soll(await p.evaluate(async () => { const k = await window.PrivateAkteTresor.kalender.termine(); return k.termine.length === 1 && k.notizen === 2; }), 'vor dem Leeren: ein offener Termin, Notiz und Tagebucheintrag');
     // ---------- Akten je Person, Einordnen, Termin zur Unterlage, echte Bereiche, Eingang (0.7.0) ----------
     { const id = await p.evaluate(async n => { const t = window.PrivateAkteTresor; const d = await t.ablegen(new File([`Erfundene Rechnung Werkstatt ${n}`], `Werkstatt ${n}.txt`, {type:'text/plain'}), {bereich:'Auto & Mobilität', datum:'2026-10-02', titel:`Werkstattrechnung ${n}`, notiz:null}); await echtLaden(); return d.id; }, name);
       await geh('eingang'); soll((await p.locator('#eingang-liste').innerText()).includes(`Werkstattrechnung ${name}`), 'Eingang: neue Unterlage ohne Akte und Person steht dort');

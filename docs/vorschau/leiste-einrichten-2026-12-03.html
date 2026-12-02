@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leiste einrichten</title>
+<style>
+:root{--line:#d7e3ee;--navy:#0b3154;--bg:#f4f8fb}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--line:#2c3e50;--navy:#dbe7f3;--bg:#0f1720}}
+:root[data-theme=dark]{--line:#2c3e50;--navy:#dbe7f3;--bg:#0f1720}
+body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--navy);padding:16px}
+.kopf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:8px 10px;max-width:760px}
+.name{font-weight:700;margin-right:auto}.leiste{display:flex;gap:10px;flex:1 1 100%;justify-content:center}
+.w{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:18px;background:linear-gradient(150deg,var(--a),var(--b));border:1px solid #fff}
+.w.neu{outline:3px dashed #2bb673;outline-offset:2px}.mehr{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.menue{margin:10px 0 0 auto;max-width:260px;border:1px solid var(--line);border-radius:14px;padding:6px}
+.menue div{padding:7px 8px;border-radius:8px}.menue .weg{opacity:.45;text-decoration:line-through}
+p{max-width:760px}
+</style></head><body>
+<h3>Vorher</h3>
+<div class="kopf"><span class="name">Private Akte Pro</span><span class="mehr">⋯</span>
+<div class="leiste"><span class="w" style="--a:#f0b93a;--b:#b77a0c">€</span><span class="w" style="--a:#e2596b;--b:#9b1f38">▣</span><span class="w" style="--a:#2bb673;--b:#107c41">▤</span><span class="w" style="--a:#1aa59d;--b:#0b5a66">✎</span><span class="w" style="--a:#9a7bd6;--b:#5b3aa6">▦</span></div></div>
+<h3>Nachher: Drucker und Farbscheibe aus ⋯ in die Leiste gezogen, Kalender nach vorn</h3>
+<div class="kopf"><span class="name">Private Akte Pro</span><span class="mehr">⋯</span>
+<div class="leiste"><span class="w" style="--a:#9a7bd6;--b:#5b3aa6">▦</span><span class="w" style="--a:#f0b93a;--b:#b77a0c">€</span><span class="w" style="--a:#e2596b;--b:#9b1f38">▣</span><span class="w" style="--a:#2bb673;--b:#107c41">▤</span><span class="w" style="--a:#1aa59d;--b:#0b5a66">✎</span><span class="w neu" style="--a:#7b8794;--b:#3e4c59">⎙</span><span class="w neu" style="background:conic-gradient(#e2596b,#f0b93a,#2bb673,#2b8fe0,#9a7bd6,#e2596b)">◐</span></div></div>
+<div class="menue"><div>Mit KI arbeiten</div><div>Importieren</div><div>Tresor &amp; Sicherung</div><div class="weg">Drucken</div><div class="weg">Farbpalette</div><div>Spracherkennung</div><div>Hilfe</div><div>Einrichten</div><div>Leiste zurücksetzen</div></div>
+<p>Lange drücken (0,45 s) auf einen Knopf oben: er hebt sich ab und lässt sich in der Leiste verschieben. Lange drücken auf einen Eintrag im ⋯-Menü: er kommt oben in die Leiste, mit eigener Farbe. Aus der Leiste nach unten herausziehen: er geht zurück ins Menü. Passt die Leiste nicht in die Breite, stehen die letzten Knöpfe wieder hinter ⋯. Je Gerät gemerkt.</p>
+</body></html>
