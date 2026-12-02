@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Plansitzung 02.12.2026 (PR #150, auf `main`, nicht ausgegeben, Fassung nicht erhöht) – Plan `docs/PLAN_2026-12-02_RUECKMELDUNG.md`
+## Plansitzung 02.12.2026 (PR #150) – Fassung 0.9.24 – Code 114, **veröffentlicht 02.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.24.md`, nicht erneut auslösen; nächste 0.9.25 – Code 115 – Plan `docs/PLAN_2026-12-02_RUECKMELDUNG.md`
 
 - 14 Punkte mit Klaus' Entscheidungen (Backup/Auto-Backup, Familienakte später schließen, Gerätesynchronisation als ein Knopf, Aktenschrank, „Wo liegt was?“ bildlich,
   Kalender-Leiste, Spracheingabe, Tagebuch, Leiste selbst einrichten, Gesundheit nicht extra schützen, Organizer-Knopf, Spracheingabe je Tool). Vorschau
