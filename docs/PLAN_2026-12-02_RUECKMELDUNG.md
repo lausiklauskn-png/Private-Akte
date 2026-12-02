@@ -289,3 +289,20 @@ des Co-Piloten.
 - Gleich für die Familienakte vormerken (Verbesserungsliste).
 
 **Entscheidung:** Klaus 02.12.: so planen. Vorschau zuerst.
+
+## Punkt 11 – Backup in der Einrichten-Leiste neu gedacht (Nachtrag zu Punkt 1)
+
+**Klaus (02.12.):** Oben ist „Auto-Backup“ der bessere Weg. Das Backup von Hand nur, wenn es noch nicht gemacht wurde – am besten beim
+Schließen fragen: „Willst du ein Backup machen?“. Sagt man Nein, verschwindet die Pille oben und wird erst beim nächsten Öffnen der App
+wieder rot. Ist beim Öffnen schon ein Backup da, ist alles gut; sonst lässt sich der letzte Stand noch einmal sichern.
+
+**Vorschlag:**
+- Einrichten-Leiste: **„Auto-Backup“** (heute „Kopie“) ist der Pflicht-Schritt: rot, bis eingerichtet, dann grün und weg. Läuft von selbst.
+- **„Backup“** (von Hand, mit Datum): rot, wenn es kein Backup der letzten 30 Tage gibt **und** seit dem letzten Backup etwas geändert wurde.
+  Tipp → Backup-Fenster mit „Jetzt“ und „Nein, heute nicht“. „Nein“ blendet die Pille **für diese Sitzung** aus; beim nächsten Start wieder rot.
+- **Beim Schließen fragen**, wenn sich seit dem letzten Backup etwas geändert hat und kein Auto-Backup lief: „Backup machen? Ja / Nein“.
+  Geht nur, wo die App das Schließen sieht: Android-App (zweites „Zurück“, das heute schon nachfragt) und Windows-App (Fenster schließen).
+  Im Browser lässt sich beim Schließen keine eigene Frage stellen – dort bleibt nur die Pille.
+- Fortschritt, Ordnervorschlag „Backups“, Warnung im Tresor-Ordner, abgebrochenes Backup melden: wie Punkt 1.
+
+**Entscheidung:** Klaus 02.12.: so. Ersetzt in Punkt 1 die Pillen-Regel „Backup älter als 30 Tage = rot“.
