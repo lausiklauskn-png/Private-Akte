@@ -335,3 +335,11 @@ ich mache die Maske drüber, weil ich mit KI arbeite.“
 **Befund:** Private Akte zeigt Gesundheit schon offen (seit 0.9.18 keine Abdeckung). Familienakte hat noch Reste (Liste in
 Meine-Familienakte `docs/PLAN_2026-12-02_VEREINFACHEN.md`). Beide KI-Wege sperren Gesundheit je Auftrag bis zu einem Ja.
 **Vorschlag:** in den Apps alles offen; zur KI nur die Maske. Offen bei Klaus: KI-Sperre für Gesundheit fallen lassen oder behalten.
+
+## Punkt 13 – Datei-Organizer in der Akte: „Weiter zur Familienakte“ statt „Weiter zur Privaten Akte“
+
+**Klaus (02.12., Bild: Organizer im Rahmen der Privaten Akte, Sortieren › ganz unten):** Unten steht immer noch „Familienakte“.
+**Befund:** fester Text im Datei-Organizer (`src/seiten.tsx` Z. 434, Klon @ Stand 0.4.30). Der Organizer weiß im Rahmen schon, in welcher Akte
+er läuft (`src/rahmen.ts`, `rahmen().name` = „Private Akte“; der Reiter oben heißt richtig „PRIVATE AKTE“) – nur dieser Knopf nimmt den Namen
+nicht. **Lösung:** im Repo Datei-Organizer `Weiter zur ${rahmen().name}` (ohne Rahmen bleibt „Familienakte“), dann Klon hier nachziehen.
+Nicht hier von Hand (Klon). **Entscheidung:** offen – kleine Änderung im Repo Datei-Organizer.
