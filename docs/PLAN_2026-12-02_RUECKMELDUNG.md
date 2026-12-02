@@ -265,3 +265,27 @@ Einfachheit der Privaten Akte auch in der Familienakte. Am Ende zwei Sitzungsbri
 **Klaus 02.12.: „Bau das so, wie wir es besprochen haben.“** Reihenfolge der Bausitzung: (1) HTML-Vorschau Startseite-Kasten + „Wo liegt
 was?“ + Kalender-Leiste (P4, P6, P7) für Klaus' Blick; (2) Familienakte: Backup mit Fortschritt (P1), doppelte Abgleich-Karten weg (P3),
 Tagebuch per Sprache (P5); (3) Private Akte: Klon nachziehen, Spracheingabe (P8), P1, P4–P7 nach der Vorschau.
+
+## Punkt 10 – Leiste oben selbst einrichten (Knöpfe verschiebbar, aus dem ⋯-Menü herausziehen)
+
+**Klaus (02.12.):** Die Knöpfe oben in der Leiste sollen verschiebbar werden („Flying Widgets“), damit man sie nach dem eigenen Arbeitsstil
+ordnet. Die Möglichkeiten aus dem ⋯-Menü (Mit KI arbeiten, Importieren, Tresor & Sicherung, Drucken, Farbpalette, Spracherkennung, Hilfe)
+lassen sich herausziehen und oben ablegen – z. B. den Drucker für den regelmäßigen Seitendruck oder die Farbscheibe, um die Farbe oft zu
+wechseln, ohne jedes Mal das Menü zu öffnen. Auch in der Teilansicht (geteilter Bildschirm) und im Vollbild: dort bleiben sie einklappbar.
+- **Farbe:** ein Knopf bekommt eine eigene Farbe **erst, wenn er in der Leiste liegt**; im Menü die heutige Standardfarbe. Die Farbe muss bei
+  jedem Farbthema (Farbpalette) gut sichtbar bleiben.
+
+**Befund:** Leiste = `#werkleiste` (die fünf farbigen Werkzeuge, `WERK` in `app.js`) und `#kopfknoepfe` (am breiten Schirm die `MEHR`-Knöpfe,
+schmal hinter ⋯). Verschieben gibt es schon an zwei Stellen als Muster: die Seitenleiste (`leistePos`, langes Drücken, gemerkt) und der ✦-Knopf
+des Co-Piloten.
+
+**Vorschlag:**
+- Lange drücken auf einen Knopf (oben oder im ⋯-Menü) → er hebt sich ab und folgt dem Finger/der Maus; loslassen in der Leiste = dort an
+  dieser Stelle, loslassen im Menü = zurück ins Menü. Kurzer Tipp tut wie bisher, was der Knopf tut.
+- Reihenfolge und Auswahl je Gerät gemerkt (`pa_leiste_v1`); „Leiste zurücksetzen“ ganz unten im ⋯-Menü.
+- Passt die Leiste nicht in die Breite (Handy, Teilansicht), wandern die letzten Knöpfe von selbst hinter ⋯ (nichts geht verloren).
+- Farbe: in der Leiste die Farbfamilie des Werkzeugs (Drucker z. B. Schiefergrau, Farbscheibe bunt, KI teal, Import grün, Tresor navy) als
+  Verlauf wie die fünf Werkzeuge; Kontrast je Farbthema geprüft (Probe misst den Kontrast in allen Paletten).
+- Gleich für die Familienakte vormerken (Verbesserungsliste).
+
+**Entscheidung:** Klaus 02.12.: so planen. Vorschau zuerst.
