@@ -53,6 +53,7 @@ export function geraetErkennung(o) { if (!window.__haengt) return geraetErkennun
     soll(/geladen/.test(await p.locator('#pa-sr [data-sr-stufe=klein] small').innerText()), name + ': Klein als geladen erkannt');
     soll(await p.locator('#pa-sr [data-sr-geraet]').count() === 1, name + ': „Dieses Gerät“ mit Speicher-Urteil');
     soll(await p.locator('#pa-sr [data-sr=ablage]').count() === 0, name + ': im Browser keine Ablage-Wahl (nur APK)');
+    soll(await p.locator('#pa-sr [data-sr=weg][data-weg=android], #pa-sr [data-sr=test-los][data-weg=android]').count() === 0, name + ': im Browser keine Wahl „Android“ (nur APK)');
     soll(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': kein Querlaufen');
     // Kontrast der kleinen grauen Schrift auf dem Fenster
     const k = await p.evaluate(() => { const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x = x / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };

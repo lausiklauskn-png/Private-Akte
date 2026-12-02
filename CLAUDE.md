@@ -91,9 +91,24 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Eingabe des Co-Piloten nicht abgeschnitten (Klaus 02.12., Bild am geteilten Bildschirm; #147, nicht ausgegeben):** `lage()` in `copilot.js` hält das Fenster unten ganz im Bild (vorher durfte es bis auf 56 px nach unten wandern, ein gemerkter Platz schob die Eingabe aus dem Bild); seitlich beiseiteschieben geht weiter. Wird das Fenster niedriger, rückt es nach. Probe `tests/copilot-lage.cjs` 20 (geteilt, Handy, PC, klein; Gegenprobe `GEGEN=1`: 12 ROT).
 
-**Nächste Sitzung (02.12.2026 abends):** Klon `privat-brain-pro` nachziehen (Spracheingabe „Android“ ohne Fenster, Mikrofon beim Mail-Schreiben, Whisper-Zeitgrenze), Weiche in `sprache.js` – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-02_EINRICHTEN-COPILOT-SPRACHE.md`.
+- **Spracheingabe „Android“ ohne Fenster in der Akte (02.12.2026 abends, PR #149, auf `main`, Brief `BRIEF_ABSCHLUSS_2026-12-02_EINRICHTEN-COPILOT-SPRACHE.md` Punkte 1 und 2;
+  nicht ausgegeben, kommt in 0.9.25):** Klon `privat-brain-pro` @ `94096d7` (main nach PBP #186: Whisper-Zeitgrenze, Mikrofon beim Mail-Schreiben,
+  Bedeutungsmodell Mittel/Groß aus der Ablage, Plugin AndroidDiktat). `AndroidDiktatPlugin.java` kommt über `klon-quellen.mjs` (ganzes Paket `privatebrain/pro`)
+  in den Bau und wird von der geerbten MainActivity angemeldet (die Hülle meldet es **nicht** selbst an – sonst doppelt). Manifest: Abfrage
+  `android.speech.RecognitionService`. Sprach-Kern nachgezogen auf Mein-Rezeptbuch @ `a351a4d` (Kern 0.38.0, dort noch Zweig #570 – derselbe Stand wie in
+  Private Brain Pro; `test-native` verlangt gleiche Kerne). **`sprache.js`:** dritte Wahl „Android“ (`pb_sprache_v1.weg = 'android'`, derselbe Schlüssel wie
+  Private Brain Pro; ab Werk in der App, solange nichts gemerkt ist). Das Hören macht `klone/privat-brain-pro/pb-android-diktat.js` aus dem Paket von Private
+  Brain Pro (nur geladen, wenn das Plugin da ist); die Weiche reicht Teile als Ergebnisse weiter (fertige Abschnitte `isFinal`, laufender nicht), hört
+  fortlaufend bis zum zweiten Tipp; ist Android hier nicht da, hört das Sprachfenster (fail-soft). Gilt für Suche, Kalender-Notizen und Co-Pilot.
+  Einstellung: Chips Google · Android · Auf dem Gerät, Testfeld-Knopf „Android“ (bis „Fertig“). **Gefunden und behoben (`app.js`):** der Start des Diktats
+  ruft zuerst `stop()` – das setzte `sprech.an` zurück, ein zweiter Tipp aufs Suchmikrofon startete neu statt zu beenden (fiel erst mit fortlaufendem Hören
+  auf); jetzt `sprech.startet`. Proben `tests/android-diktat.cjs` 39 (Plugin gestellt; `GEGEN=1` Weiche aus → 19 ROT, `GEGEN=2` ohne `startet` → 4 ROT),
+  `tests/sprache.cjs` 44, `tests/copilot-mikro.cjs` 8, `tests/probe.cjs` 592, `test-native` 60 (4 neu). **Benannte Grenzen:** die Mikrofon-Wahl
+  (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
+  am Gerät ungeprüft · Texte nur Deutsch.
 
-**Davor:** Co-Pilot am Gerät prüfen (Prüfliste; 0.9.21 ist ohne Gerätetest ausgegeben), Befunde als 0.9.22 – Brief mit Startauftrag `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`. Familienbüro bekommt einen eigenen Co-Piloten: `docs/BRIEF_FAMILIENBUERO_2026-12-02_EIGENER-COPILOT.md`.
+**Nächste Sitzung (ab 02.12.2026 abends): Bausitzung mit Freibrief – `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (Startauftrag dort).**
+
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
 Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRESOR.md`.
