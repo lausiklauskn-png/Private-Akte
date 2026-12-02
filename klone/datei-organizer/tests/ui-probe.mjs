@@ -831,6 +831,13 @@ try {
     soll("Rahmen: Übergabe trägt Index und die freien Originale als Dateien", !!pk && pk.datei && pk.groesse > 0 && pk.index.format === "datei-organizer-index" && pk.n + pk.fehlen === frei && pk.n > 50, pk ? `n=${pk.n} frei=${frei} fehlen=${pk.fehlen}` : "kein Paket");
     soll("Rahmen: Meldung nach der Übergabe", ((await rp.locator("[data-uebergabe] [data-meldung]").innerText().catch(() => "")) || "").includes("übergeben"));
     soll("Rahmen: kein eigener Service Worker", (await rp.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)) === 0);
+    { // Klaus 02.12.2026 (Plan Private Akte P13): im Rahmen heißt der Knopf nach dem Sortieren wie die Akte
+      rp.on("dialog", (d) => d.accept().catch(() => {}));
+      await rp.evaluate(() => { location.hash = "sortieren"; });
+      for (let i = 0; i < 8; i++) { if (await rp.locator("[data-alle-uebernehmen]").count()) { await rp.locator("[data-alle-uebernehmen]").click().catch(() => {}); await rp.waitForTimeout(300); } const ds = rp.locator("[data-durchsieben]"); if (await ds.count() && await ds.isEnabled()) { await ds.click().catch(() => {}); await rp.waitForTimeout(400); } else if (!(await rp.locator("[data-alle-uebernehmen]").count())) break; }
+      const w = await rp.locator("button", { hasText: "Weiter zur" }).first().innerText().catch(() => "");
+      soll("Rahmen: nach dem Sortieren „Weiter zur Privaten Akte“ statt „Familienakte“", /Weiter zur Privaten Akte/.test(w), w || "kein Knopf");
+    }
     soll("Rahmen: keine Fehler in der Konsole", rf.length === 0, rf.slice(0, 2).join(" | "));
     await rctx.close();
     soll("Ohne Rahmen: kein Übergabe-Knopf", await page.evaluate(() => { location.hash = "akte"; return new Promise((ok) => setTimeout(() => ok(!document.querySelector("[data-uebergeben]")), 300)); }));

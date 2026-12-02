@@ -236,7 +236,7 @@ export function OrdnerSeite({ z, gehe }: P) {
       {arbeitMoeglich() && (einst || !!z.arbeitFehlt) && <ArbeitKarte z={z} laeuft={laeuft} los={los}/>}
     </section>
     {zahlen.gesamt > 0 && <section className="card" data-ueberblick>
-      <div className="card-heading"><h2>Überblick</h2><button type="button" className="text-link" onClick={() => { if (confirm("Sortierung in diesem Browser vergessen? Die Originale im Ordner bleiben.")) void z.neuBeginnen(); }}><RotateCcw size={15}/>Neu beginnen</button><button type="button" className="text-link" onClick={() => { if (confirm(LEEREN_FRAGE)) void z.leeren(); }} data-leeren-ordner><Trash2 size={15}/>Leeren</button></div>
+      <div className="card-heading"><h2>Überblick</h2><button type="button" className="text-link" onClick={() => { if (confirm("Sortierung in diesem Browser vergessen? Die Originale im Ordner bleiben.")) void z.neuBeginnen(); }}><RotateCcw size={15}/>Neu beginnen</button><button type="button" className="text-link" onClick={() => { if (confirm(leerenFrage())) void z.leeren(); }} data-leeren-ordner><Trash2 size={15}/>Leeren</button></div>
       <Ablaufbild label="Stand der Siebe" schritte={STUFEN.map((s): Schritt => ({ titel: s.name, unter: s.kurz, art: s.nr < z.stufe ? "gut" : s.nr === z.stufe ? "hervor" : "aus" }))}/>
       <div className="chips" style={{ marginTop: 12 }}>
         <span className="chip" data-zahl="gesamt">{zahlen.gesamt} Dateien</span>
@@ -434,7 +434,7 @@ export function SortierenSeite({ z, gehe }: P) {
     <KiSortierenKarte z={z}/>
     <DoppelteKarte z={z}/>
     <FotosOhneTextKarte z={z}/>
-    {z.stufe >= 5 && offen.length === 0 && <section className="card"><div className="button-row"><button type="button" className="button primary" onClick={() => gehe("akte")}><Archive size={18}/>Weiter zur Familienakte</button><button type="button" className="button" onClick={() => gehe("finden")}><FolderTree size={18}/>Ansehen</button></div></section>}
+    {z.stufe >= 5 && offen.length === 0 && <section className="card"><div className="button-row"><button type="button" className="button primary" onClick={() => gehe("akte")}><Archive size={18}/>Weiter zur {(rahmen()?.name || "Familienakte").replace(/^Private /, "Privaten ")}</button><button type="button" className="button" onClick={() => gehe("finden")}><FolderTree size={18}/>Ansehen</button></div></section>}
   </>;
 }
 
@@ -768,7 +768,9 @@ export function AkteSeite({ z, gehe }: P) {
 }
 
 // Nach dem Weitergeben: den Organizer leeren. Die Originale bleiben, wo sie sind.
-const LEEREN_FRAGE = "Organizer leeren? Die Liste der Dateien und der Verlauf in diesem Browser werden entfernt. Die Originale und der Ordner bleiben unverändert, nichts wird gelöscht. Vorher „Sortierung speichern“, falls die Familienakte sie noch braucht.";
+const LEEREN_FRAGE_GRUND = "Organizer leeren? Die Liste der Dateien und der Verlauf in diesem Browser werden entfernt. Die Originale und der Ordner bleiben unverändert, nichts wird gelöscht.";
+/** Im Rahmen einer Akte (Klaus 02.12.2026) gibt es „Sortierung speichern“ nicht – dort entfällt der Satz dazu. */
+const leerenFrage = () => rahmen() ? LEEREN_FRAGE_GRUND : `${LEEREN_FRAGE_GRUND} Vorher „Sortierung speichern“, falls die Familienakte sie noch braucht.`;
 function LeerenKarte({ z, gehe }: { z: AppZustand; gehe: (s: SeitenId) => void }) {
   if (!z.dateien.length) return null;
   return <section className="card" data-leeren>
@@ -776,11 +778,11 @@ function LeerenKarte({ z, gehe }: { z: AppZustand; gehe: (s: SeitenId) => void }
       "Nimmt alle Dateien aus der Liste dieses Organizers – für den nächsten Ordner.",
       "Die Originale werden nicht verändert und nicht gelöscht. Auch der Ordner und die gespeicherte Sortierung darin bleiben.",
       "Was der Organizer aus deinen Korrekturen gelernt hat, bleibt.",
-      "Vorher die Sortierung speichern, wenn die Familienakte sie noch braucht.",
+      ...(rahmen() ? [] : ["Vorher die Sortierung speichern, wenn die Familienakte sie noch braucht."]),
     ]}/></div>
     <p className="leise">Fertig sortiert und weitergegeben? Dann kann die Liste hier weg. Die Originale bleiben, wo sie sind.</p>
     <div className="button-row" style={{ marginTop: 12 }}>
-      <button type="button" className="button" onClick={() => { if (confirm(LEEREN_FRAGE)) { void z.leeren(); gehe("ordner"); } }} data-leeren-knopf><Trash2 size={18}/>Organizer leeren ({z.dateien.length})</button>
+      <button type="button" className="button" onClick={() => { if (confirm(leerenFrage())) { void z.leeren(); gehe("ordner"); } }} data-leeren-knopf><Trash2 size={18}/>Organizer leeren ({z.dateien.length})</button>
     </div>
   </section>;
 }
