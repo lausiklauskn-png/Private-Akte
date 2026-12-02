@@ -41,6 +41,17 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Plansitzung 02.12.2026 abends (PR #152, nicht ausgegeben) – Aktenschrank, Akten, Backup, Kalender
+
+- Plan `docs/PLAN_2026-12-02_RUECKMELDUNG.md` Punkte 15–20 + „Stand am Ende der Sitzung“; Abschluss mit Startauftrag
+  `docs/BRIEF_ABSCHLUSS_2026-12-02_PLANSITZUNG-ABEND-AKTENSCHRANK-KALENDER.md`.
+- Gebaut: Termine rollen, Kästen/Blöcke/Bereiche ziehen (`data-zieh-gruppe`, gemerkt `pa_ak_reihe_v1`, `pa_start_reihe_v1`, `pa_bereiche_reihe_v1`),
+  Bereiche sortieren (`pa_bereiche_sort_v1`), „E-Mails“ → `#mail`, Zuordnung oben + Rechtsklick-Menü (`knotenMenue`), Logo → Startseite,
+  Seitenleiste enger, „Wo liegt was?“ bildlich (P6), Backup mit Laufanzeige/Warnung/Abbruch-Meldung/„Nein, heute nicht“/Frage beim Schließen
+  (P1/P11, `pa_backup_laeuft`), „Auto-Backup“ statt „Kopie“, Gesundheits-Schalter im Co-Piloten (P13, `ges-schalter`; nie `g-…`, das sind Größen).
+- Klon `familienakte` @ `fa5c607` (2.28.94). Offen: P7 (Vorschau wartet), Kalender P15b–e (geparkt in Familienakte #286), Klon datei-organizer
+  nach Datei-Organizer #126, Spracheingabe = PR #149 (andere Sitzung).
+
 ## Plansitzung 02.12.2026 (PR #150) – Fassung 0.9.24 – Code 114, **veröffentlicht 02.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.24.md`, nicht erneut auslösen; nächste 0.9.25 – Code 115 – Plan `docs/PLAN_2026-12-02_RUECKMELDUNG.md`
 
 - 14 Punkte mit Klaus' Entscheidungen (Backup/Auto-Backup, Familienakte später schließen, Gerätesynchronisation als ein Knopf, Aktenschrank, „Wo liegt was?“ bildlich,

@@ -3,6 +3,8 @@ import { ausZiehen } from "./quellen.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, Camera, Check, Download, File, FileImage, FileText, FolderOpen, FolderTree, HelpCircle, History, ListChecks, Mail, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, Mic } from "lucide-react";
 import { diktatWeg } from "./diktat";
+import { SpracherkennungGruppe, SrZahnrad } from "./spracherkennung.tsx";
+import { srHier, srWeiter } from "./sr-zustand.ts";
 import type { Datei, FeldName } from "../lib/typen.ts";
 import { STUFEN, offeneFelder, gesperrt, istUnsicher } from "../lib/siebe.ts";
 import { ALLE_BEHALTEN } from "../lib/einlesen.ts";
@@ -17,6 +19,7 @@ import { Ablaufbild, FesterBaum, Info, OrdnerBaum, Seitentitel, type Schritt } f
 import { ausAuswahl, nativGemerkt, nativPlattform, nativVergessen, nativSpeichernMoeglich, nativWaehlen, nativWieder, nativerOrdner, ordnerWaehlen, ordnerWahlMoeglich, testOrdner, type GemerkterOrdner } from "./quellen.ts";
 import { heute, Ladebalken, type AppZustand, type FindenZiel, type SeitenId } from "./app.tsx";
 import { rahmen, aktePartner, AKTE_ADRESSE } from "./rahmen.ts";
+import { tresorPlugin, tresorZiel, TRESOR_ZIELE } from "./pro-tresor.ts";
 import { druckZielSetzen, druckZielWeg } from "./drucken.ts";
 import { KiSortierenKarte } from "./ki-sortieren.tsx";
 import { fotoAufbereiten, scanDatei, scanFreigeben, scanSpeichern, type ScanSeite } from "./scan.ts";
@@ -233,7 +236,7 @@ export function OrdnerSeite({ z, gehe }: P) {
       {arbeitMoeglich() && (einst || !!z.arbeitFehlt) && <ArbeitKarte z={z} laeuft={laeuft} los={los}/>}
     </section>
     {zahlen.gesamt > 0 && <section className="card" data-ueberblick>
-      <div className="card-heading"><h2>Überblick</h2><button type="button" className="text-link" onClick={() => { if (confirm("Sortierung in diesem Browser vergessen? Die Originale im Ordner bleiben.")) void z.neuBeginnen(); }}><RotateCcw size={15}/>Neu beginnen</button><button type="button" className="text-link" onClick={() => { if (confirm(LEEREN_FRAGE)) void z.leeren(); }} data-leeren-ordner><Trash2 size={15}/>Leeren</button></div>
+      <div className="card-heading"><h2>Überblick</h2><button type="button" className="text-link" onClick={() => { if (confirm("Sortierung in diesem Browser vergessen? Die Originale im Ordner bleiben.")) void z.neuBeginnen(); }}><RotateCcw size={15}/>Neu beginnen</button><button type="button" className="text-link" onClick={() => { if (confirm(leerenFrage())) void z.leeren(); }} data-leeren-ordner><Trash2 size={15}/>Leeren</button></div>
       <Ablaufbild label="Stand der Siebe" schritte={STUFEN.map((s): Schritt => ({ titel: s.name, unter: s.kurz, art: s.nr < z.stufe ? "gut" : s.nr === z.stufe ? "hervor" : "aus" }))}/>
       <div className="chips" style={{ marginTop: 12 }}>
         <span className="chip" data-zahl="gesamt">{zahlen.gesamt} Dateien</span>
@@ -431,7 +434,7 @@ export function SortierenSeite({ z, gehe }: P) {
     <KiSortierenKarte z={z}/>
     <DoppelteKarte z={z}/>
     <FotosOhneTextKarte z={z}/>
-    {z.stufe >= 5 && offen.length === 0 && <section className="card"><div className="button-row"><button type="button" className="button primary" onClick={() => gehe("akte")}><Archive size={18}/>Weiter zur Familienakte</button><button type="button" className="button" onClick={() => gehe("finden")}><FolderTree size={18}/>Ansehen</button></div></section>}
+    {z.stufe >= 5 && offen.length === 0 && <section className="card"><div className="button-row"><button type="button" className="button primary" onClick={() => gehe("akte")}><Archive size={18}/>Weiter zur {(rahmen()?.name || "Familienakte").replace(/^Private /, "Privaten ")}</button><button type="button" className="button" onClick={() => gehe("finden")}><FolderTree size={18}/>Ansehen</button></div></section>}
   </>;
 }
 
@@ -521,6 +524,10 @@ export function FindenSeite({ z, gehe, ziel }: P) {
   const diktat = useMemo(() => diktatWeg(), []);
   const [hoert, setHoert] = useState(false);
   const diktatStop = useRef<(() => void) | null>(null);
+  // Einstellungen › Spracherkennung (Nachtsitzung 01.12.2026): Zahnrad an der Suchleiste, nicht im Rahmen und nicht unter Windows.
+  const [srOffen, setSrOffen] = useState(!!srWeiter);
+  const srDa = useMemo(() => srHier(), []);
+  const srTeil = srDa && srOffen ? <section className="card" data-sr-karte-einst><SpracherkennungGruppe setMeldung={z.setMeldung} testOffen={srWeiter?.wo === "testfeld"}/></section> : null;
   useEffect(() => () => diktatStop.current?.(), []);
   const sprechen = () => {
     if (!diktat) return;
@@ -584,14 +591,16 @@ export function FindenSeite({ z, gehe, ziel }: P) {
     const suchen = (k: BaumKnoten): BaumKnoten | null => { for (const c of k.kinder) if (c.titel === ziel.knoten) return c; for (const c of k.kinder) { const t = suchen(c); if (t) return t; } return null; };
     setKnoten(suchen(wurzel));
   }, [ziel, sicht.id, wurzel]);
-  if (!z.dateien.length) return <><Seitentitel symbol={<FolderTree size={24}/>} titel="Finden"/><section className="card"><p>Noch kein Ordner gelesen.</p><button type="button" className="button primary" onClick={() => gehe("ordner")}><FolderOpen size={18}/>Ordner wählen</button></section></>;
+  if (!z.dateien.length) return <><Seitentitel symbol={<FolderTree size={24}/>} titel="Finden" info={srDa ? <SrZahnrad offen={srOffen} umschalten={() => setSrOffen(!srOffen)}/> : undefined}/><section className="card"><p>Noch kein Ordner gelesen.</p><button type="button" className="button primary" onClick={() => gehe("ordner")}><FolderOpen size={18}/>Ordner wählen</button></section>{srTeil}</>;
   return <>
     <Seitentitel symbol={<FolderTree size={24}/>} titel="Finden" info={<Info titel="Sortieren" punkte={["Ein Ordner, viele Bäume: sortiert nach Bereich, Absender, Person, Datum, Frist, Nummer …", "Die Dateien liegen dabei nicht doppelt – der Baum ist nur eine Ansicht.", "Weitere Arten zu sortieren erscheinen, sobald das passende Sieb gelaufen ist."]}/>}/>
     <div className="werkzeug-leiste">
-      <label className="suchfeld"><Search size={17}/><input type="search" placeholder="Suchen: Name, Absender, Nummer, Text …" value={frage} onChange={(e) => setFrage(e.target.value)} aria-label="Suchen" data-suche/>{diktat && <button type="button" className="diktat-knopf" onClick={sprechen} aria-label="Sprechen" aria-pressed={hoert} title={hoert ? "Zuhören beenden" : "Sprechen"} data-diktat><Mic size={17}/></button>}</label>
+      <label className="suchfeld" data-suchfeld><Search size={17}/><input type="search" placeholder="Suchen: Name, Absender, Nummer, Text …" value={frage} onChange={(e) => setFrage(e.target.value)} aria-label="Suchen" data-suche/>{diktat && <button type="button" className="diktat-knopf" onClick={sprechen} aria-label="Sprechen" aria-pressed={hoert} title={hoert ? "Zuhören beenden" : "Sprechen"} data-diktat><Mic size={17}/></button>}</label>
+      {srDa && <SrZahnrad offen={srOffen} umschalten={() => setSrOffen(!srOffen)}/>}
       <label className="sicht-wahl"><span className="leise" data-sicht-wort>Sortieren</span><select value={sicht.id} onChange={(e) => setSichtId(e.target.value)} data-sicht>{moeglich.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <button type="button" className="text-link nur-symbol" onClick={richtung} aria-label={neuZuerst ? "Neueste zuerst – antippen: älteste zuerst" : "Älteste zuerst – antippen: neueste zuerst"} title={neuZuerst ? "Neueste zuerst" : "Älteste zuerst"} data-sicht-richtung={neuZuerst ? "neu" : "alt"}>{neuZuerst ? <ArrowDown size={18}/> : <ArrowUp size={18}/>}</button>
     </div>
+    {srTeil}
     <div className="explorer" ref={explorer} style={{ marginTop: 14 }} data-explorer>
       <section className="card baum-karte" data-baum-karte><OrdnerBaum wurzel={wurzel} gewaehlt={knoten?.id || "alle"} waehlen={(k) => { setKnoten(k); setFrage(""); }} label={`Baum: ${sicht.name}`} wurzelTitel={WURZEL_TITEL[sicht.id] || "Alle Dateien"}/></section>
       <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
@@ -685,6 +694,7 @@ export function AkteSeite({ z, gehe }: P) {
         "Gesperrte und doppelte Dateien gibt der Organizer nicht weiter.",
         "Die Originale bleiben, wo sie sind.",
       ]}/></div>
+      <label className="titel-zeile"><input type="checkbox" checked={mitText} onChange={(e) => setMitText(e.target.checked)} data-mit-text/>Erkannten Text mitgeben</label>
       <div className="button-row" style={{ marginTop: 12 }}>
         <button type="button" className="button primary" disabled={!z.dateien.some((d) => !gesperrt(d)) || z.fortschritt?.phase === "uebergeben"} onClick={() => z.uebergeben(mitText)} data-uebergeben><Share2 size={18}/>An die {rahmen()!.name} übergeben</button>
       </div>
@@ -703,7 +713,19 @@ export function AkteSeite({ z, gehe }: P) {
       {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt}/>}
       <Meldung z={z} gehe={gehe}/>
     </section>}
-    {!rahmen() && !!nativPlattform() && nativPlattform() !== "web" && <section className="card" data-uebergabe-familienakte>
+    {!rahmen() && !!tresorPlugin() && <section className="card" data-uebergabe-tresor>
+      <div className="card-heading"><h2>An die Akte übergeben</h2><Info titel="Über den Pro-Tresor" punkte={[
+        "Dateien und Sortierung gehen in den gemeinsamen Pro-Tresor. Die Akte holt sie beim nächsten Öffnen von selbst ab.",
+        "Was hier bestätigt ist, legt sie gleich ab. Unsicheres wartet dort im Eingang.",
+        "Gesperrte und doppelte Dateien gibt der Organizer nicht weiter. Die Originale bleiben, wo sie sind.",
+      ]}/></div>
+      <div className="button-row" style={{ marginTop: 12 }}>
+        {(["familienakte", "private-akte"] as const).map((ziel) => <button key={ziel} type="button" className="button primary" disabled={!z.dateien.some((d) => !gesperrt(d)) || z.fortschritt?.phase === "uebergeben"} onClick={() => void z.uebergeben(mitText, tresorZiel(ziel))} data-uebergeben-tresor={ziel}><Share2 size={18}/>An die {TRESOR_ZIELE[ziel]}</button>)}
+      </div>
+      {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt}/>}
+      <Meldung z={z} gehe={gehe}/>
+    </section>}
+    {!rahmen() && !tresorPlugin() && !!nativPlattform() && nativPlattform() !== "web" && <section className="card" data-uebergabe-familienakte>
       <div className="card-heading"><h2>An die Familienakte übergeben</h2><Info titel="So kommt es in die Familienakte" punkte={[
         `Der Knopf legt die Sortierung (${INDEX_DATEI}) in den Ordner zu den Dateien.`,
         "In der Familienakte diesen Ordner als Eingangsordner wählen – sie übernimmt Bereich, Art, Absender und Datum als Vorschlag.",
@@ -727,7 +749,8 @@ export function AkteSeite({ z, gehe }: P) {
         {wartet.length > 0 && <button type="button" className="text-link" onClick={() => gehe("sortieren")}>Zuerst sortieren ›</button>}
       </div>
     </section>
-    <section className="card" data-index>
+    {/* Klaus 30.11.2026: im Rahmen der Privaten Akte genügt die direkte Übergabe – kein „Speichern unter …“ der Sortierung. */}
+    {!rahmen() && <section className="card" data-index>
       <div className="card-heading"><h2>Sortierung speichern</h2><Info titel={INDEX_DATEI} punkte={[
         "Steckbrief je Datei: Art, Bereich, Absender, Betrifft, Datum, Frist, Nummern, Archivnummer.",
         "Mit Text: der erkannte Text in Abschnitten – für Suche und KI.",
@@ -738,14 +761,16 @@ export function AkteSeite({ z, gehe }: P) {
       <div className="button-row" style={{ marginTop: 12 }}>
         <button type="button" className="button primary" disabled={!z.dateien.length} onClick={() => z.indexSichern(mitText)} data-index-sichern><Download size={18}/>{z.quelle?.schreiben ? "In den Ordner schreiben" : nativSpeichernMoeglich() ? "Speichern unter …" : "Herunterladen"}</button>
       </div>
-      {!rahmen() && <Meldung z={z} gehe={gehe}/>}
-    </section>
+      <Meldung z={z} gehe={gehe}/>
+    </section>}
     <LeerenKarte z={z} gehe={gehe}/>
   </>;
 }
 
 // Nach dem Weitergeben: den Organizer leeren. Die Originale bleiben, wo sie sind.
-const LEEREN_FRAGE = "Organizer leeren? Die Liste der Dateien und der Verlauf in diesem Browser werden entfernt. Die Originale und der Ordner bleiben unverändert, nichts wird gelöscht. Vorher „Sortierung speichern“, falls die Familienakte sie noch braucht.";
+const LEEREN_FRAGE_GRUND = "Organizer leeren? Die Liste der Dateien und der Verlauf in diesem Browser werden entfernt. Die Originale und der Ordner bleiben unverändert, nichts wird gelöscht.";
+/** Im Rahmen einer Akte (Klaus 02.12.2026) gibt es „Sortierung speichern“ nicht – dort entfällt der Satz dazu. */
+const leerenFrage = () => rahmen() ? LEEREN_FRAGE_GRUND : `${LEEREN_FRAGE_GRUND} Vorher „Sortierung speichern“, falls die Familienakte sie noch braucht.`;
 function LeerenKarte({ z, gehe }: { z: AppZustand; gehe: (s: SeitenId) => void }) {
   if (!z.dateien.length) return null;
   return <section className="card" data-leeren>
@@ -753,11 +778,11 @@ function LeerenKarte({ z, gehe }: { z: AppZustand; gehe: (s: SeitenId) => void }
       "Nimmt alle Dateien aus der Liste dieses Organizers – für den nächsten Ordner.",
       "Die Originale werden nicht verändert und nicht gelöscht. Auch der Ordner und die gespeicherte Sortierung darin bleiben.",
       "Was der Organizer aus deinen Korrekturen gelernt hat, bleibt.",
-      "Vorher die Sortierung speichern, wenn die Familienakte sie noch braucht.",
+      ...(rahmen() ? [] : ["Vorher die Sortierung speichern, wenn die Familienakte sie noch braucht."]),
     ]}/></div>
     <p className="leise">Fertig sortiert und weitergegeben? Dann kann die Liste hier weg. Die Originale bleiben, wo sie sind.</p>
     <div className="button-row" style={{ marginTop: 12 }}>
-      <button type="button" className="button" onClick={() => { if (confirm(LEEREN_FRAGE)) { void z.leeren(); gehe("ordner"); } }} data-leeren-knopf><Trash2 size={18}/>Organizer leeren ({z.dateien.length})</button>
+      <button type="button" className="button" onClick={() => { if (confirm(leerenFrage())) { void z.leeren(); gehe("ordner"); } }} data-leeren-knopf><Trash2 size={18}/>Organizer leeren ({z.dateien.length})</button>
     </div>
   </section>;
 }

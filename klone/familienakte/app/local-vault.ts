@@ -1,7 +1,7 @@
 import { workspaceName, demoActive } from "../lib/demo-workspace.ts";
 import { antwortSetzen, familienEingabe, familienFelder, type Antwort, type FamilienFelder } from "../lib/kalender-familie.ts";
 import { aktuelleGrenze, mbText } from "../lib/geraete-grenze.ts";
-import { istNativerOrdner, nativenOrdnerWaehlen, ordnerPlugin, NativerOrdner } from "./nativer-ordner.ts";
+import { istNativerOrdner, nativenOrdnerWaehlen, nativePlattform, ordnerPlugin, NativerOrdner } from "./nativer-ordner.ts";
 import { DEMO_PRAEFIX, eigeneDatenDa, wasAendertSich, type DemoQuelle } from "../lib/demo-kopie.ts";
 import { erinnerungenUmziehen } from "../lib/erinnerung-umzug.ts";
 import { KOPF_DATEI, dateiEntschluesseln, dateiVerschluesseln, geheimerName, textEntschluesseln, textVerschluesseln, tresorAnlegen, tresorOeffnen, type SicherungsKopf, type Tresor } from "../lib/sicherung-krypto.ts";
@@ -224,7 +224,16 @@ function db(): Promise<IDBDatabase> {
   });
 }
 
-export const folderPickerSupported = () => typeof window !== "undefined" && !!(window as PickerWindow).showDirectoryPicker;
+// Gerätetest 02.12.2026: neuere Android-WebViews melden showDirectoryPicker, die Ordnerwahl dahinter kommt in der App
+// aber nie an (Knöpfe ohne Wirkung). In der Android-App gilt sie darum als nicht vorhanden; dort führen Pro-Tresor,
+// „Sicherung an einem zweiten Ort“ und die native Ordnerwahl (Sicherung, Einlesen) zum Ziel.
+export const androidApp = () => nativePlattform() === "android";
+/** Ordnername einer Sicherung in Ortszeit (Klaus 02.12.2026): 2026-12-02_07-57 statt 2026-12-02T06-57-18-157Z. */
+export function ortszeitFuerName(iso: string): string {
+  const d = new Date(iso); const z = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}`;
+}
+export const folderPickerSupported = () => typeof window !== "undefined" && !androidApp() && !!(window as PickerWindow).showDirectoryPicker;
 const browserStorageSupported = () => (typeof navigator !== "undefined" && typeof navigator.storage?.getDirectory === "function") || idbStorageSupported();
 export const vaultSupported = () => folderPickerSupported() || browserStorageSupported();
 /** Ordner für Vollsicherung, Wiederherstellungstest, Einlesen und Export wählbar: native Ordnerwahl (Android-, Windows-App) oder Chrome/Edge am PC. */
@@ -3119,8 +3128,18 @@ type FullBackupResult = {
 
 /** Schreibweg einer Vollsicherung: lesbar (Datei unter ihrem Pfad) oder verschlüsselt (Dateien/00001.fav …, Pfad nur im
  *  verschlüsselten Manifest). Jede geschriebene Datei wird zurückgelesen und per Prüfsumme bestätigt. */
-type SicherungsSchreiber = { dataDirectory: FileSystemDirectoryHandle; files: FamilyBackupFile[]; tresor: Tresor | null; nr: number; ueberspringen?: ReadonlySet<string> };
+type SicherungsSchreiber = { dataDirectory: FileSystemDirectoryHandle; files: FamilyBackupFile[]; tresor: Tresor | null; nr: number; ueberspringen?: ReadonlySet<string>; gemeldet?: () => void };
+/** Fortschritt einer Vollsicherung (Plan 02.12.2026 P1, Klaus: „der Knopf war eingefroren, kein drehendes Rad“). */
+export type SicherungsFortschritt = { phase: "schluessel" | "dateien" | "register"; n: number; gesamt: number };
+async function dateienZaehlen(ordner: FileSystemDirectoryHandle): Promise<number> {
+  let n = 0;
+  for await (const e of (ordner as DirectoryWithEntries).values()) n += e.kind === "directory" ? await dateienZaehlen(e as FileSystemDirectoryHandle) : 1;
+  return n;
+}
 async function sicherungsDateiSchreiben(w: SicherungsSchreiber, relativePath: string, sourceFile: File) {
+  try { await sicherungsDateiSchreibenRoh(w, relativePath, sourceFile); } finally { w.gemeldet?.(); }
+}
+async function sicherungsDateiSchreibenRoh(w: SicherungsSchreiber, relativePath: string, sourceFile: File) {
   const sourceChecksum = await fileChecksum(sourceFile);
   if (!w.tresor) {
     const parts = relativePath.split("/"); const name = parts.pop()!;
@@ -3198,6 +3217,19 @@ async function verifyWritableDirectory(resolveDirectory: () => Promise<FileSyste
   await fileLifecycleOperation(`${label}: Schreibprobe entfernen`, async () => (await resolveDirectory()).removeEntry(probeName));
 }
 
+/** Plan 02.12.2026 P1: ist der gewählte Ordner der gemeinsame Pro-Tresor (erkannt am Inhalt, `tresorordner.json`)?
+ *  Dort gehört kein Backup hinein – das ist der Briefkasten der Pro-Apps. */
+export async function istProTresorOrdner(ordner: FileSystemDirectoryHandle): Promise<boolean> {
+  try { await ordner.getFileHandle("tresorordner.json"); return true; } catch { return false; }
+}
+/** Plan 02.12.2026 P1: Merker „Backup läuft“ – bleibt er nach einem Neustart stehen, ist das Backup nicht fertig geworden. */
+const BACKUP_LAEUFT = "familienakte-backup-laeuft-v1";
+export function backupLaeuftMerken(an: { ordner: string; seit: string } | null) {
+  try { if (an) localStorage.setItem(BACKUP_LAEUFT, JSON.stringify(an)); else localStorage.removeItem(BACKUP_LAEUFT); } catch { /* nur ein Hinweis */ }
+}
+export function backupAbgebrochen(): { ordner: string; seit: string } | null {
+  try { const r = JSON.parse(localStorage.getItem(BACKUP_LAEUFT) || "null"); return r && typeof r.seit === "string" ? r : null; } catch { return null; }
+}
 export async function writeFullFamilyBackup(input: {
   destination: FileSystemDirectoryHandle;
   source: FileSystemDirectoryHandle;
@@ -3211,6 +3243,8 @@ export async function writeFullFamilyBackup(input: {
   tresorFest?: { kopf: SicherungsKopf; daten: CryptoKey } | null;
   /** 2.28.65: Kennungsdatei (Zweiter_Ort.json), zuerst geschrieben; `fertig` ersetzt sie am Ende. */
   marke?: { name: string; anfang: string; fertig: string } | null;
+  /** Plan 02.12.2026 P1: meldet Schlüssel, jede gesicherte Datei (n von gesamt) und das Register. */
+  fortschritt?: (stand: SicherungsFortschritt) => void;
 }): Promise<FullBackupResult & { ausgelassen: number }> {
   if (!(await requestVaultPermission(input.source)) || !(await requestVaultPermission(input.destination))) throw new Error("Quell- und Sicherungsordner müssen ausdrücklich freigegeben sein.");
   // Ein nativer Ordner (Android/Windows, P5) ist nie derselbe wie der Browser-Datentresor; der Browser lehnt den Vergleich dann ab.
@@ -3233,13 +3267,21 @@ export async function writeFullFamilyBackup(input: {
     ausgelassen = vorher - index.documents.length - index.records.length;
   }
   const createdAt = input.createdAt || new Date().toISOString();
+  const melde = (stand: SicherungsFortschritt) => { try { input.fortschritt?.(stand); } catch { /* Anzeige darf die Sicherung nie stören */ } };
+  if (input.passwort && !input.tresorFest) melde({ phase: "schluessel", n: 0, gesamt: 0 });
   const tresor: Tresor | null = input.tresorFest ? { kopf: input.tresorFest.kopf, daten: input.tresorFest.daten, notfall: "" }
     : input.passwort ? await tresorAnlegen(input.passwort, { appVersion: input.appVersion, createdAt }) : null;
-  const backup = await uniqueDirectory(input.destination, `Familienakte_Vollsicherung_${createdAt.replace(/[:.]/g, "-")}${tresor ? "_verschluesselt" : ""}`);
+  const backup = await uniqueDirectory(input.destination, `Familienakte_Vollsicherung_${ortszeitFuerName(createdAt)}${tresor ? "_verschluesselt" : ""}`);
   if (input.marke) await writeTextFile(backup.handle, input.marke.name, input.marke.anfang);
   const dataDirectory = await backup.handle.getDirectoryHandle("Dateien", { create: true });
   const sourceRoot = await root(input.source);
-  const w: SicherungsSchreiber = { dataDirectory, files: [], tresor, nr: 0, ueberspringen };
+  let gesamt = index.documents.filter((d) => istProOriginal(d.storedPath)).reduce((n, d) => n + 1 + (d.proScanOriginals?.length || 0), 0), geschrieben = 0;
+  if (input.fortschritt) for (const f of ["01_Dokumente", "02_Online-Bestand_gesichert", "03_Erinnerungsmedien"]) {
+    try { gesamt += await dateienZaehlen(await sourceRoot.getDirectoryHandle(f)); } catch (error) { if (!isNotFoundError(error)) throw error; }
+  }
+  const w: SicherungsSchreiber = { dataDirectory, files: [], tresor, nr: 0, ueberspringen,
+    gemeldet: () => melde({ phase: "dateien", n: ++geschrieben, gesamt: Math.max(gesamt, geschrieben) }) };
+  melde({ phase: "dateien", n: 0, gesamt });
   const files = w.files;
   for (const folderName of ["01_Dokumente", "02_Online-Bestand_gesichert", "03_Erinnerungsmedien"]) {
     try {
@@ -3272,6 +3314,7 @@ export async function writeFullFamilyBackup(input: {
     }
   }
   if (index.proTresorId != null) index.proTresorId = null;
+  melde({ phase: "register", n: geschrieben, gesamt: Math.max(gesamt, geschrieben) });
   const registerText = JSON.stringify(index, null, 2);
   const registerChecksum = await fileChecksum(new Blob([registerText], { type: "application/json" }));
   const manifest = createFamilyBackupManifest({ appVersion: input.appVersion, createdAt, registerChecksum, register: index, files });
@@ -3384,6 +3427,8 @@ export async function restoreFullFamilyBackup(input: {
 export type EinleseProbe = {
   ordner: string; hinweis: string; erstellt: string; appVersion: string;
   dateien: number; bytes: number; zaehlung: FamilyBackupManifest["counts"];
+  /** Personen im Register der Sicherung (für die Meldung „… Unterlagen, … Personen“). */
+  personen?: number;
   fehler: string[]; warnungen: string[]; akteLeer: boolean; akteZaehlung: { dokumente: number; eintraege: number }; ok: boolean;
   /** Stufe B: die Sicherung war verschlüsselt und wurde mit Passwort oder Notfallschlüssel geöffnet. */
   verschluesselt?: boolean;
@@ -3506,6 +3551,7 @@ async function sicherungPruefen(gewaehlt: FileSystemDirectoryHandle, aktiv: File
     dateien: manifest.files.length, bytes, zaehlung: manifest.counts, fehler, warnungen,
     akteLeer: akteIstLeer(aktuell), akteZaehlung: { dokumente: aktuell.documents.length, eintraege: aktuell.records.length },
     ok: !fehler.length, verschluesselt: quelle.verschluesselt,
+    personen: index ? index.records.filter((r) => r.recordType === "person").length : 0,
   };
   if (index && !probe.akteLeer) {
     const plan = abgleichPlanen(aktuell as unknown as AbgleichAkte, index as unknown as AbgleichAkte);

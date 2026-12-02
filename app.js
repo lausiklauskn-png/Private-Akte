@@ -262,33 +262,35 @@ function faelligTeil(){
   const t = echt.termine || [];
   return klappTeil('faellig', 'Fällig', t.length ? `${t.length} ${t.length === 1 ? 'Eintrag' : 'Einträge'} im Kalender` : 'nichts offen', t.length ? t.slice(0, 5).map(echtTerminZeile).join('') + (t.length > 5 ? `<button class="zeile" data-a="kalender"><span class="mitte"><strong>Alle im Kalender ansehen</strong></span></button>` : '') : `<p class="leer">Nichts offen. <button class="knopf hell klein" data-a="kalender">Kalender öffnen</button></p>`, 'id="faellig"');
 }
+/* P19b (Klaus 02.12.): die großen Blöcke der Startseite lange drücken und ziehen; gemerkt pa_start_reihe_v1. Kein „Zurücksetzen“ (Klaus). */
+const startReihe = () => { const r = merkLesen('pa_start_reihe_v1', []); const alle = ['ak', 'bereiche']; return [...r.filter(x => alle.includes(x)), ...alle.filter(x => !r.includes(x))]; };
 function vStart(){
   return `${s.frage ? '' : einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
-  ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `
-  ${aktenschrank()}
-  ${bereicheKacheln()}`}${fuss()}`;
+  ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}${fuss()}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
    Dieselben fünf Dinge wie „Wo liegt was? › 2 · Der Tresor“ (der Baum bleibt der Hintereingang). Reihenfolge nach Klaus: Termine, E-Mails,
    Eingang, Portemonnaie, Unterlagen. Termine und Unterlagen klappen darunter auf (immer nur eins, gemerkt in pa_klapp.ak); E-Mails,
    Eingang und Portemonnaie springen direkt hin. „Deine Unterlagen“ und „Fällig“ stehen nicht mehr extra da. Keine Erklärsätze. */
+/* P16a (Klaus 02.12.): Kästen lange drücken und ziehen; Reihenfolge gemerkt (pa_ak_reihe_v1). Ab Werk Klaus' Reihenfolge. */
+const akReihe = () => { const alle = ['kal', 'mail', 'eingang', 'geld', 'unt'], r = merkLesen('pa_ak_reihe_v1', []); return [...r.filter(x => alle.includes(x)), ...alle.filter(x => !r.includes(x))]; };
 function aktenschrank(){
   const l = echt.liste, t = echt.termine || [], faellig = t.filter(istFaellig).length;
   const pmN = pm.liste ? pm.liste.length : echt.pmZahl ?? null, neu = (l || []).slice().sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')))[0];
   // Termine und Unterlagen klappen darunter auf (beide dürfen offen sein); gemerkt in pa_klapp unter „faellig“ und „echt“ wie bisher.
   const offen = {kal:!!klapp.faellig, unt:!!klapp.echt};
-  const kachel = (k, titel, unter, zahl, klappt) => `<button class="ak-z${offen[k] ? ' auf' : ''}" data-a="ak" data-k="${k}" ${klappt ? `aria-expanded="${!!offen[k]}"` : ''}><b>${titel}</b><small>${unter}</small><em>${zahl}</em><i class="ak-pfeil" aria-hidden="true">${klappt ? (offen[k] ? '▾' : '▸') : '›'}</i></button>`;
+  const kachel = (k, titel, unter, zahl, klappt) => `<button class="ak-z${offen[k] ? ' auf' : ''}" data-a="ak" data-k="${k}" data-zieh="${k}" ${klappt ? `aria-expanded="${!!offen[k]}"` : ''}><b>${titel}</b><small>${unter}</small><em>${zahl}</em><i class="ak-pfeil" aria-hidden="true">${klappt ? (offen[k] ? '▾' : '▸') : '›'}</i></button>`;
   const fl = t.length ? `${t.length} ${t.length === 1 ? 'Eintrag' : 'Einträge'} im Kalender` : 'nichts offen';
-  return `<section class="ak" id="aktenschrank" data-bereit="${l === null ? 0 : 1}">
-   <div class="ak-kopf"><div class="ak-t"><small>PRIVATER AKTENSCHRANK</small><strong>Alles Wichtige an einem Ort</strong></div><button class="rund klein geist" data-a="export" aria-label="Tresor & Sicherung" data-tipp="Tresor & Sicherung">${ic('schild')}</button></div>
-   <div class="ak-reihe">
-    ${kachel('kal', 'Termine & Fristen', faellig ? `<span class="rot">${faellig} fällig</span>` : 'nichts fällig', t.length, true)}
-    ${kachel('mail', 'E-Mails', 'alle Postfächer', mailNeu.zahl === null ? '' : mailNeu.zahl + ' neu', false)}
-    ${kachel('eingang', 'Eingang', 'noch in keiner Akte', l === null ? '' : einordnenZahl(), false)}
-    ${kachel('geld', 'Portemonnaie', 'Posten und Bons', pmN === null ? '' : pmN, false)}
-    ${kachel('unt', 'Unterlagen', 'in Akten, je Person', l === null ? '' : l.length, true)}
+  return `<section class="ak" id="aktenschrank" data-block="ak" data-bereit="${l === null ? 0 : 1}">
+   <div class="ak-kopf zieh-kopf"><div class="ak-t"><small>PRIVATER AKTENSCHRANK</small><strong>Alles Wichtige an einem Ort</strong></div><button class="rund klein geist" data-a="export" aria-label="Tresor & Sicherung" data-tipp="Tresor & Sicherung">${ic('schild')}</button></div>
+   <div class="ak-reihe" data-zieh-gruppe="ak">${akReihe().map(k => ({
+    kal: () => kachel('kal', 'Termine & Fristen', faellig ? `<span class="rot">${faellig} fällig</span>` : 'nichts fällig', t.length, true),
+    mail: () => kachel('mail', 'E-Mails', 'alle Postfächer', mailNeu.zahl === null ? '' : mailNeu.zahl + ' neu', false),
+    eingang: () => kachel('eingang', 'Eingang', 'noch in keiner Akte', l === null ? '' : einordnenZahl(), false),
+    geld: () => kachel('geld', 'Portemonnaie', 'Posten und Bons', pmN === null ? '' : pmN, false),
+    unt: () => kachel('unt', 'Unterlagen', 'in Akten, je Person', l === null ? '' : l.length, true) })[k]()).join('')}
    </div>
-   <details class="ak-auf klapp" id="faellig" data-klapp="faellig" ${offen.kal ? 'open' : ''}><summary class="ak-sum">Fällig · ${fl}</summary><div class="liste">${t.length ? t.slice(0, 5).map(echtTerminZeile).join('') + `<button class="zeile" data-a="kalender"><span class="mitte"><strong>${t.length > 5 ? `Alle ${t.length} im Kalender ansehen` : 'Kalender öffnen'}</strong></span>${ic('weiter')}</button>` : ''}</div></details>
+   <details class="ak-auf klapp" id="faellig" data-klapp="faellig" ${offen.kal ? 'open' : ''}><summary class="ak-sum">Fällig · ${fl}</summary><div class="liste ak-termine">${t.length ? t.map(echtTerminZeile).join('') + `<button class="zeile" data-a="kalender"><span class="mitte"><strong>${t.length > 5 ? `Alle ${t.length} im Kalender ansehen` : 'Kalender öffnen'}</strong></span>${ic('weiter')}</button>` : ''}</div></details>
    <details class="ak-auf ak-unterlagen klapp" id="echt" data-klapp="echt" data-bereit="${l === null ? 0 : 1}" ${offen.unt ? 'open' : ''}><summary class="ak-sum">Deine Unterlagen · ${l && !echt.fehler ? l.length : ''}</summary>${echtInnen()}</details>
    ${neu ? `<button class="ak-neu" data-a="echt-auf" data-id="${esc(neu.id)}"><span class="pill">Neues</span><span class="t"><b>${esc(echtTitel(neu))}</b> · in ${esc(neu.category || 'Sonstiges')}${neu.addedAt ? ' · ' + echtDatum(neu.addedAt) : ''}</span>${ic('weiter')}</button>` : ''}
    <div class="ak-wege"><button class="knopf hell" data-a="mail-schreiben">${ic('mail')} E-Mail schreiben</button></div>
@@ -303,13 +305,31 @@ const KFARBE = [['#61b4ef','#2c79c5'],['#77d48a','#27945c'],['#ffd75a','#d79a16'
 /* 0.9.4 (Klaus 20.11., Bild der Pro-App mit leerer Akte: „nur leere Container sieht hässlich aus, ich will was fürs Auge“): sechs
    Grundbereiche stehen immer da, auch bei leerer Akte („noch leer“); dazu jeder weitere Bereich, in dem Unterlagen liegen. */
 const GRUNDBEREICHE = ['Familie & persönliche Dokumente', 'Finanzen & Konten', 'Gesundheit & Pflege', 'Haus & Wohnung', 'Versicherungen', 'Auto & Mobilität'];
+/* P20b (Klaus 02.12.): Bereiche ordnen – Nächste Frist · Meiste Unterlagen · Zuletzt abgelegt · A–Z · Eigene (von Hand gezogen). */
+const BEREICHE_SORT = [['az', 'A–Z'], ['frist', 'Nächste Frist'], ['meiste', 'Meiste Unterlagen'], ['zuletzt', 'Zuletzt abgelegt'], ['eigene', 'Eigene Reihenfolge']];
+const merkLesen = (k, vorgabe) => { try { const v = localStorage.getItem(k); return v === null ? vorgabe : JSON.parse(v); } catch { return vorgabe; } };
+const merkSchreiben = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* gilt dann nur jetzt */ } };
+const bereicheSort = () => { const a = merkLesen('pa_bereiche_sort_v1', 'az'); return BEREICHE_SORT.some(x => x[0] === a) ? a : 'az'; };
+/** Frist einer Unterlage als JJJJ-MM-TT (aus der Notiz des Organizers: „Frist: 14.09.2026“ oder „2026-09-14“), sonst null. */
+function fristTag(d){ const f = String(notizAngabe(d, 'Frist') || ''); let m = f.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; m = f.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; }
+function bereicheOrdnen(g, l){
+  const art = bereicheSort(), name = (a, b) => String(a[0]).localeCompare(String(b[0]), 'de');
+  const von = b => l.filter(d => bereichKern(kanonBereich(d.category)) === bereichKern(b));
+  if (art === 'meiste') return g.slice().sort((a, b) => b[1] - a[1] || name(a, b));
+  if (art === 'zuletzt') { const z = b => von(b).reduce((m, d) => String(d.addedAt || '') > m ? String(d.addedAt || '') : m, ''); return g.slice().sort((a, b) => z(b[0]).localeCompare(z(a[0])) || name(a, b)); }
+  if (art === 'frist') { const h = tagHeute(), f = b => von(b).map(fristTag).filter(t => t && t >= h).sort()[0] || '9999'; return g.slice().sort((a, b) => f(a[0]).localeCompare(f(b[0])) || name(a, b)); }
+  if (art === 'eigene') { const r = merkLesen('pa_bereiche_reihe_v1', []), pos = b => { const i = r.indexOf(b); return i < 0 ? 1e6 : i; }; return g.slice().sort((a, b) => pos(a[0]) - pos(b[0]) || name(a, b)); }
+  return g.slice().sort(name);
+}
+document.addEventListener('change', ev => { if (ev.target && ev.target.id === 'bereiche-sort') { merkSchreiben('pa_bereiche_sort_v1', ev.target.value); mainZeigen(); } });
 function bereicheKacheln(){
   const l = echt.liste || [];
   const zahl = new Map(); for (const d of l) { const k = kanonBereich(d.category); zahl.set(k, (zahl.get(k) || 0) + 1); }
   const voll = [...zahl].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'de'));
   const leer = GRUNDBEREICHE.filter(b => ![...zahl.keys()].some(k => bereichKern(k) === bereichKern(b))).map(b => [b, 0]);
-  const g = [...voll, ...leer].sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'de')); // Klaus 23.11.: nach dem Alphabet, dann findet man sie leichter
-  return `<div class="abschnitt" id="bereiche"><h2>Bereiche <span>${g.length}</span></h2><div class="kacheln bereichsraster">${g.map(([b, n], i) => `<button class="kachel${n ? '' : ' leer'}" style="--a:${KFARBE[i % 6][0]};--b:${KFARBE[i % 6][1]}" data-a="echt-bereich" data-k="${esc(b)}"><span class="tupfer eckig">${ic('akten')}</span><span><strong>${esc(b)}</strong><small>${n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}` : 'noch leer'}</small></span></button>`).join('')}</div></div>`;
+  const g = bereicheOrdnen([...voll, ...leer], l); // Klaus 23.11.: ab Werk nach dem Alphabet; 02.12.: wählbar (P20b)
+  const art = bereicheSort();
+  return `<div class="abschnitt" id="bereiche" data-block="bereiche"><h2 class="zieh-kopf">Bereiche <span>${g.length}</span><select class="bsort" id="bereiche-sort" aria-label="Bereiche ordnen" data-tipp="Bereiche ordnen – oder lange drücken und ziehen">${BEREICHE_SORT.map(([k, t]) => `<option value="${k}" ${k === art ? 'selected' : ''}>${t}</option>`).join('')}</select></h2><div class="kacheln bereichsraster" data-zieh-gruppe="bereiche">${g.map(([b, n], i) => `<button class="kachel${n ? '' : ' leer'}" style="--a:${KFARBE[i % 6][0]};--b:${KFARBE[i % 6][1]}" data-a="echt-bereich" data-k="${esc(b)}" data-zieh="${esc(b)}"><span class="tupfer eckig">${ic('akten')}</span><span><strong>${esc(b)}</strong><small>${n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}` : 'noch leer'}</small></span></button>`).join('')}</div></div>`;
 }
 /* ---------- Akten (0.7.0, Klaus 18.11., Antworten A–D ja) ----------
    Datei = Rohmaterial (bleibt im Datei-Organizer), Unterlage = in die Akte gelegt, Akte = ein Fach mit Namen, einer Person zugeordnet
@@ -333,9 +353,10 @@ function vAkten(){
   const auf = x => k === x.k || k.startsWith(x.k + '|');
   const zweig = x => `<li><button class="eknoten${k === x.k ? ' an' : ''}${auf(x) ? ' offen' : ''}" data-a="akte-auf" data-id="${esc(x.k)}" aria-expanded="${auf(x)}"><span class="epfeil${x.kinder.length ? '' : ' leer'}">${ic('weiter')}</span>${x.k.startsWith('p:') ? personIc : ordner}<span class="ename">${esc(x.t)}</span><b>${x.n}</b></button>${x.kinder.length && auf(x) ? `<ul>${x.kinder.map(c => `<li><button class="eknoten unter${k === c.k ? ' an' : ''}" data-a="akte-auf" data-id="${esc(c.k)}"><span class="epfeil leer"></span>${ordner}<span class="ename">${esc(c.t)}</span><b>${c.n}</b></button></li>`).join('')}</ul>` : ''}</li>`;
   return `<h1 class="titel">Akten</h1>
-   <div class="ekopf akopf"><button class="chip" data-a="person-neu">${ic('plus')} Person</button><button class="chip" data-a="akte-neu">${ic('plus')} Neue Akte</button>${ak.beispiel ? `<button class="chip" data-a="beispiel-weg">Beispielfamilie entfernen</button>` : !ak.personen.length && l.length ? `<button class="chip" data-a="beispiel-an">Beispielfamilie anlegen</button>` : ''}</div>
+   <div class="ekopf akopf"><button class="chip" data-a="person-neu">${ic('plus')} Person</button><button class="chip" data-a="akte-neu">${ic('plus')} Neue Akte</button>${(() => { const wahl = a || (p && teile[1] !== 'ohne' ? p.id : ''); /* P17a: Zuordnung oben, wirkt auf das im Baum Gewählte */
+     return `<button class="chip" data-a="akte-stift" data-id="${esc(wahl)}" ${wahl ? '' : 'disabled'} data-tipp="${wahl ? (a ? 'Akte ändern: Name, wem sie gehört, entfernen' : 'Person ändern: Name, Rolle, zusammenlegen, entfernen') : 'Erst links eine Person oder Akte wählen'}">${ic('stift')} Zuordnung</button>`; })()}${ak.beispiel ? `<button class="chip" data-a="beispiel-weg">Beispielfamilie entfernen</button>` : !ak.personen.length && l.length ? `<button class="chip" data-a="beispiel-an">Beispielfamilie anlegen</button>` : ''}</div>
    <div class="eexplorer" id="akten-ansicht"><section class="ekarte ebaumkarte"><div class="ebaum"><ul class="ebaumliste"><li><button class="eknoten alle${k ? '' : ' an'}" data-a="akte-auf" data-id="" aria-expanded="true"><span class="epfeil">${ic('weiter')}</span>${personIc}<span class="ename">Alle Personen</span><b>${AK().personen.length}</b></button><ul id="akten-liste">${knoten.map(zweig).join('')}</ul></li></ul></div></section>
-    <section class="ekarte elistekarte"><h3 class="egewaehlt apfad">${pfad.map(esc).join(' <span>›</span> ')}<b>${liste.length}</b>${a || (p && teile[1] !== 'ohne') ? `<button class="rund klein geist" data-a="akte-stift" data-id="${esc(a || p.id)}" aria-label="${a ? 'Akte ändern' : 'Person ändern'}" data-tipp="${a ? 'Akte ändern' : 'Person ändern'}">${ic('stift')}</button>` : ''}</h3>
+    <section class="ekarte elistekarte"><h3 class="egewaehlt apfad">${pfad.map(esc).join(' <span>›</span> ')}<b>${liste.length}</b></h3>
      ${p && !a && teile[1] !== 'ohne' ? steckbriefTeil(p) : ''}
      ${a ? `<div class="reihe" style="margin:0 12px 6px"><button class="knopf hell klein" data-a="akte-fuellen" data-id="${esc(a)}">${ic('plus')} Unterlagen hineinlegen</button></div>` : ''}
      <div id="akte-liste" class="eliste">${liste.length ? liste.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (liste.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Noch keine Unterlage.</p>'}</div></section></div>${fuss()}`;
@@ -439,26 +460,31 @@ function vEingang(){
 function blaetter(id){ return id==='mail' ? 0 : id==='geld' ? (pm.liste || []).length : id==='sort' ? organizer.length : id==='kal' ? (echt.termine || []).length : docs.filter(d => d.bei===id).length; }
 function schild(w){ const [x,y] = w.ort, n = blaetter(w.id), was = w.id==='kal' ? (n===1?' Termin':' Termine') : w.id==='geld' ? ' Posten' : w.id==='mail' ? (n===1?' Mail':' Mails') : (n===1?' Datei':' Dateien');
   return `<button class="schild" style="left:${x}%;top:${y}%;--farbe:${w.a}" data-a="stadt" data-id="${w.id}"><b>${w.name}</b><small>${n ? n+was : 'bereit'}</small></button>`; }
+/* „Wo liegt was?“ (Plan 02.12. P6, Klaus: „genauso richtig … so machen“): eine leichte Gebrauchsanweisung – überall antippen, es geht auf.
+   Hinzufügen: die farbigen Knöpfe der Leiste klein in der Überschriften-Reihe · Tresor und Sicherung mit dem Schild · Nach außen:
+   Portemonnaie → BookLedgerPro als Knöpfe direkt hinter dem Text · Tools mit Strich-Symbolen statt Farbpunkt. Keine Erklärsätze dazu. */
+const STADT_IC = {buero:'stift', geld:'geld', sort:'ordner', mail:'mail', kal:'kalender', pdf:'pdf'};
 function woLiegtWas(){
   const zl = (a, attr, t, u, n) => `<button class="wozeile" data-a="${a}" ${attr}><span><b>${t}</b><small>${u}</small></span><em>${n}</em></button>`;
-  const st = STAEDTE.map(w => `<button class="wostadt" style="--farbe:${w.a}" data-a="stadt" data-id="${w.id}">${w.name}</button>`).join('');
+  const st = STAEDTE.map(w => `<button class="wostadt" style="--farbe:${w.a}" data-a="stadt" data-id="${w.id}">${ic(STADT_IC[w.id] || 'datei')}${w.name}</button>`).join('');
+  const werk = WERK.map(([a, i, t, f]) => `<button class="wominiknopf" style="--a:${WERKFARBE[f][0]};--b:${WERKFARBE[f][1]}" data-a="${a}" aria-label="${t}" data-tipp="${t}">${ic(i)}</button>`).join('')
+    + `<button class="wominiknopf hell" data-a="import" aria-label="Importieren" data-tipp="Importieren">${ic('importpfeil')}</button>`;
   return `<div class="abschnitt" id="wo-liegt-was"><h2>Wo liegt was? <span>ein Speicher für alles – der Tresor</span></h2>
   <div class="wo">
-   <div class="wokasten"><h3>1 · Hinzufügen</h3><p>Leiste oben: Bon, Scan, Dateien, Notiz, Kalender – und Importieren (grüner Pfeil). Dazu Mails aus Private Brain.</p><p class="wonotiz">Was noch in keiner Akte liegt, steht im Eingang.</p></div>
+   <div class="wokasten" data-wo="hinzu"><h3>1 · Hinzufügen <span class="wominis">${werk}</span></h3><p class="wonotiz">Was noch in keiner Akte liegt, steht im Eingang.</p></div>
    <i class="wopfeil" aria-hidden="true"></i>
    <div class="wokasten tresor"><h3>2 · Der Tresor <small>der einzige Speicher</small><button class="rund klein geist woeinst" data-a="sicherung" aria-label="Tresor & Sicherung" data-tipp="Tresor & Sicherung">${ic('schild')}</button></h3>
     ${zl('geh','data-zu="akten"','Unterlagen','in Akten, je Person',(echt.liste || []).length)}
     ${zl('geh','data-zu="eingang"','Eingang','Neues, bis es in einer Akte liegt',einordnenZahl())}
     ${zl('stadt','data-id="kal"','Termine, Fristen und Notizen','der Kalender der Akte',(echt.termine || []).length)}
     ${zl('stadt','data-id="geld"','Portemonnaie','Posten und die Bons dazu',(pm.liste || []).length)}
-    ${zl('stadt','data-id="mail"','E-Mails','in Private Brain, eigene App','›')}
-    <p class="wonotiz">Dazu das Register: was wo liegt, Vorgänge, Herkunft. Die Suche liest nur hier.</p></div>
+    ${zl('stadt','data-id="mail"','E-Mails','in Private Brain, eigene App','›')}</div>
    <i class="wopfeil beide" aria-hidden="true"></i>
    <div class="wokasten"><h3>3 · Tools <small>die Werkzeugstätten im Bild · kein eigener Speicher</small></h3><div class="wostaedte">${st}</div><p class="wonotiz">Ein Werkzeug holt eine Kopie, du arbeitest, „Zur Akte“ legt das Ergebnis als neue Fassung in den Tresor. Die Helfer lesen und schlagen vor, sie behalten nichts.</p></div>
   </div>
   <div class="wo unten">
-   <button class="wokasten klein" data-a="sicherung"><h3>Sicherung</h3><p>Eine Kopie des ganzen Tresors an einem zweiten Ort. Ein Speicher heißt: eine Sicherung reicht.</p></button>
-   <button class="wokasten klein aussen" data-a="hinaus-info"><h3>Nach außen</h3><p>Nur ein Weg: das Portemonnaie gibt den Monat als Datei an BookLedgerPro. Sonst verlässt nichts den Tresor.</p></button>
+   <div class="wokasten klein" data-wo="sicherung"><h3><button class="wotitel" data-a="sicherung">Sicherung</button><button class="wominiknopf hell" data-a="sicherung" aria-label="Tresor & Sicherung" data-tipp="Tresor & Sicherung">${ic('schild')}</button></h3><p>Eine Kopie des ganzen Tresors an einem zweiten Ort. Ein Speicher heißt: eine Sicherung reicht.</p></div>
+   <div class="wokasten klein aussen" data-wo="aussen"><h3>Nach außen</h3><p>Nur ein Weg: das Portemonnaie gibt den Monat als Datei an BookLedgerPro. <span class="woweg"><button class="wominiknopf" style="--a:${WERKFARBE.geld[0]};--b:${WERKFARBE.geld[1]}" data-a="stadt" data-id="geld" aria-label="Portemonnaie" data-tipp="Portemonnaie">${ic('geld')}</button><i aria-hidden="true">→</i><button class="woziel" data-a="hinaus-info">BookLedgerPro</button></span> Sonst verlässt nichts den Tresor.</p></div>
   </div></div>`;
 }
 function vBaum(){
@@ -770,6 +796,10 @@ const A = {
  viele: () => { menueZu(); fRahmen('organizer'); },
  wfpdf: () => { menueZu(); fRahmen('wfpdf'); },
  'rahmen-zu': () => rahmenZu(),
+ 'knoten-menue-auf': e => knotenMenue(e.dataset.k),
+ 'knoten-umbenennen': e => { menueZu(); fAkteStift(e.dataset.id); const f = document.querySelector('[data-form=akte-stift] [name=name]'); if (f) { f.focus(); f.select(); } },
+ 'knoten-akte-neu': e => { menueZu(); s.person = e.dataset.p || null; fAkteNeu(); },
+ heim: () => { if ($('rahmenort').innerHTML) rahmenZu(); A.geh({dataset:{zu:'start'}}); },
  'sort-mehr': () => fRahmen('organizer'),
  notiz: () => { menueZu(); fRahmen('kalender', 'notiz=1'); },
  glocke: () => { if (document.querySelector('.glockenfeld')) return menueZu(); glockenFeld(); },
@@ -835,7 +865,7 @@ const A = {
  teilen: () => toast('Hier öffnet sich das Teilen-Fenster des Geräts (Beispiel).')
 };
 document.addEventListener('click', ev => { const e = ev.target.closest('[data-a]'); if (e && A[e.dataset.a]) A[e.dataset.a](e, ev); });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if ($('menueort').innerHTML) menueZu(); else zu(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('strong[data-a="heim"]')) return A.heim(); if (ev.key === 'Escape') { if ($('menueort').innerHTML) menueZu(); else zu(); } });
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.dataset.wahl) { const i = +t.dataset.wahl; t.checked ? s.wahl.add(i) : s.wahl.delete(i); zeigen(); }
@@ -1384,6 +1414,16 @@ const sich = { art:null, notfallblatt:'', ordner:'' };
 /* Wohin zuletzt exportiert wurde – nur zum Wiederfinden gemerkt (der Browser nennt den Namen des gewählten Ordners, nicht den ganzen Pfad). */
 const EXPORT_MERKER = 'private-akte-letzter-export';
 const letzterExport = () => { try { return JSON.parse(localStorage.getItem(EXPORT_MERKER) || 'null'); } catch { return null; } };
+/* P1/P11 (Klaus 02.12.): ein Backup ist nötig, wenn es keins der letzten 30 Tage gibt UND sich seitdem etwas geändert hat. „Nein, heute
+   nicht“ blendet die Pille für diese Sitzung aus; beim nächsten Start ist sie wieder rot. Ein angefangenes Backup wird gemerkt
+   (pa_backup_laeuft) – kommt es nicht zu Ende, sagt die App es beim nächsten Öffnen. */
+const BACKUP_LAEUFT = 'pa_backup_laeuft';
+const akteStand = () => { const l = echt.liste || []; return {n: l.length, neu: l.reduce((m, d) => String(d.addedAt || '') > m ? String(d.addedAt || '') : m, '')}; };
+function backupNoetig(){ const l = letzterExport(); if (!l) return true;
+  const frisch = (Date.now() - new Date(l.erstellt).getTime()) < 30 * 864e5, st = akteStand();
+  const geaendert = l.stand ? (l.stand.n !== st.n || l.stand.neu !== st.neu) : st.neu > String(l.erstellt);
+  return !frisch && geaendert || (!frisch && !l.stand); }
+const backupHeuteNicht = () => { try { return sessionStorage.getItem('pa_backup_nein') === '1'; } catch { return false; } };
 const uhr = iso => new Date(iso).toLocaleString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
 const zugangFehler = e => /PASSWORT_FALSCH/.test(e && e.message) ? 'Das Passwort oder der Notfallschlüssel passt nicht zu dieser Sicherung.' : /PASSWORT_FEHLT/.test(e && e.message) ? 'Diese Sicherung ist verschlüsselt. Bitte das Passwort eintragen.' : e && e.name === 'AbortError' ? '' : fehlerText(e);
 /* Tresor & Sicherung an einem Ort (Klaus 01.12.: „alle Punkte, die mit Einstellungen zu tun haben … Tresoreinrichtung in Import ist irritierend“;
@@ -1446,6 +1486,12 @@ function fImportWahl(){
    ${z('sich-import','schild','Backup einlesen', kann ? 'einen Backup-Ordner wählen – was schon da ist, wird nicht überschrieben' : 'geht in Chrome oder Edge', !kann)}
   </div>`);
 }
+/** Eine Ja/Nein-Frage im offenen Fenster (die Seite kann kein confirm() zeigen, das Fenster bleibt stehen). */
+function frageImFenster(text, ja, nein){ return new Promise(ok => { const f = document.querySelector('#fensterort .fenster'); if (!f) return ok(true);
+  const b = document.createElement('div'); b.className = 'frage-box'; b.setAttribute('role', 'alertdialog');
+  b.innerHTML = `<p>${esc(text)}</p><div class="reihe"><button class="knopf hell" data-ja>${esc(ja)}</button><button class="knopf gruen" data-nein>${esc(nein)}</button></div>`;
+  f.appendChild(b); b.scrollIntoView({block: 'nearest'});
+  b.addEventListener('click', ev => { const j = ev.target.closest('[data-ja]'), n = ev.target.closest('[data-nein]'); if (!j && !n) return; ev.stopPropagation(); b.remove(); ok(!!j); }); }); }
 function fExport(){
   const m = T().sicherung.passwortMindestens;
   fenster(`${fk('Backup erstellen','Ein Ordner mit Datum, mit deinem Passwort verschlüsselt.')}
@@ -1454,6 +1500,8 @@ function fExport(){
     <label>Passwort wiederholen <input class="feld" type="password" name="p2" required minlength="${m}" autocomplete="new-password"></label>
     <button class="knopf gruen voll" type="submit">Ordner wählen und Backup erstellen ${ic('pfeil')}</button>
    </form>
+   <div id="backup-lauf"></div>
+   ${backupNoetig() ? `<div class="reihe"><button class="knopf hell" data-a="backup-nein" data-backup-nein>Nein, heute nicht</button></div>` : ''}
    <p class="hinweis">Ohne Passwort kommt niemand hinein – auch du nicht. Danach bekommst du einen Notfallschlüssel für den Fall, dass du es vergisst.</p>`);
 }
 function fImport(){
@@ -1481,16 +1529,18 @@ function einrSchritte(){
   const m = einrLesen(), weg = m.weg || {}, kann = !!(T() && T().sicherung && T().sicherung.ordnerWaehlbar()), l = letzterExport();
   const liste = [];
   if (paTresor()) { const z = (tz.zustand || {}).status; liste.push({id:'tresor', t: z === 'gesperrt' ? 'Tresor entsperren' : 'Tresor', a:'export', pflicht:true, st: z === 'offen' ? 'gruen' : 'rot'}); }
-  const frisch = l && (Date.now() - new Date(l.erstellt).getTime()) < BACKUP_TAGE * 864e5;
-  liste.push({id:'backup', t:'Backup', a:'export', pflicht:true, st: !kann ? 'grau' : frisch ? 'gruen' : 'rot'});
+  // P11: rot nur, wenn kein Backup der letzten 30 Tage da ist UND sich seitdem etwas geändert hat; „Nein, heute nicht“ = für diese Sitzung grün.
+  const noetig = kann && backupNoetig();
+  liste.push({id:'backup', t:'Backup', a:'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
   liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
   liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
-  liste.push({id:'kopie', t:'Kopie', a:'export', st: !kann ? 'grau' : sich.kopie ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
+  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie ? 'export' : 'kopie-neu', st: !kann ? 'grau' : sich.kopie ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
   return liste;
 }
 function einrichtenLeiste(){
   if (echt.liste === null || echt.fehler) return '<div id="einrichten"></div>';
-  const m = einrLesen(), sch = einrSchritte(), alleOk = sch.every(x => x.st !== 'rot');
+  // „Nein, heute nicht“ (P11): die Backup-Pille verschwindet für diese Sitzung – das zählt nicht als erledigt.
+  const m = einrLesen(), sch = einrSchritte().filter(x => !x.heuteNicht), alleOk = sch.every(x => x.st !== 'rot') && !einrSchritte().some(x => x.heuteNicht);
   let zeig = sch;
   if (Date.now() < einr.bereitBis) return `<div id="einrichten"><div class="einr-bereit">✓ Alles bereit</div></div>`; // nicht gleich wieder überschreiben
   if (m.fertig) zeig = sch.filter(x => x.pflicht && x.st === 'rot'); // erledigt: nur noch, was wieder fehlt
@@ -1510,6 +1560,7 @@ document.addEventListener('pointerdown', ev => { const b = ev.target.closest('.e
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => document.addEventListener(n, () => clearTimeout(einrDruck), true));
 document.addEventListener('contextmenu', ev => { if (ev.target.closest('.einr-k')) ev.preventDefault(); });
 Object.assign(A, {
+ 'backup-nein': () => { try { sessionStorage.setItem('pa_backup_nein', '1'); } catch {} zu(); einrNeu(); if (zur.backupFrage) { zur.backupFrage = false; zur.wache = false; history.back(); } },
  'einr-tipp': (e) => { if (einrLang) { einrLang = false; return; } const z = e.dataset.ziel; if (A[z]) A[z](e); },
  /* Jeder Knopf führt zu seinen Einstellungen (Klaus 02.12.): Tresor, Backup, Kopie → Tresor & Sicherung; KI → Einstellungen des Co-Piloten. */
  'einr-ki': () => { A.ki(); let n = 0; const t = setInterval(() => { const b = document.querySelector('#cp [data-c=t-einst]'); if (b || ++n > 20) { clearInterval(t); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); } }, 100); },
@@ -1550,16 +1601,26 @@ document.addEventListener('submit', async ev => {
     const p = f.p1.value, falsch = p !== f.p2.value ? 'Die beiden Passwörter sind nicht gleich.' : T().sicherung.passwortPruefen(p);
     if (falsch) { toast(falsch); return; }
     echt.laeuft = true; knopf.disabled = true;
+    const lauf = $('backup-lauf'), t0 = Date.now(); let uhrT = null;
+    const zeigeLauf = (was) => { if (!lauf) return; clearInterval(uhrT); const male = () => { lauf.innerHTML = `<div class="backup-lauf" role="status"><span class="drei-punkte" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${was}</b><small>Läuft – bitte die App offen lassen · ${Math.round((Date.now() - t0) / 1000)} s</small></span></div>`; }; male(); uhrT = setInterval(male, 1000); };
     try {
-      const r = await T().sicherung.exportieren(p, `Private Akte ${FASSUNG}`); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.ordner;
-      try { localStorage.setItem(EXPORT_MERKER, JSON.stringify({ziel:r.ziel, ordner:r.ordner, erstellt:r.erstellt, dateien:r.dateien})); } catch { /* nur eine Merkhilfe */ }
+      const r = await T().sicherung.exportieren(p, `Private Akte ${FASSUNG}`, {
+        // P1: nicht in den Ordner des Pro-Tresors (Briefkasten der Pro-Apps) – fragen, nicht verbieten.
+        ordnerPruefen: async name => !/family[ _-]?projekt/i.test(name) || await frageImFenster(`„${name}“ ist der Briefkasten der Pro-Apps. Lieber daneben einen eigenen Ordner „Backups“ wählen.`, 'Trotzdem hier', 'Anderen Ordner wählen'),
+        schritt: was => { if (was === 'schreiben') { try { localStorage.setItem(BACKUP_LAEUFT, JSON.stringify({start: new Date().toISOString()})); } catch {} zeigeLauf('Backup wird geschrieben …'); }
+          else if (was === 'schluessel') zeigeLauf('Schlüssel wird aus dem Passwort gerechnet …');
+          else if (String(was).startsWith('dateien:')) { const [, n, g] = String(was).split(':'); zeigeLauf(`Datei ${n} von ${g}`); }
+          else if (was === 'register') zeigeLauf('Das Register wird gesichert …');
+          else if (was === 'gelerntes') zeigeLauf('Das Gelernte kommt dazu …'); },
+      }); clearInterval(uhrT); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.ordner;
+      try { localStorage.removeItem(BACKUP_LAEUFT); localStorage.setItem(EXPORT_MERKER, JSON.stringify({ziel:r.ziel, ordner:r.ordner, erstellt:r.erstellt, dateien:r.dateien, stand:akteStand()})); } catch { /* nur eine Merkhilfe */ }
       fenster(`${fk('Backup erstellt','verschlüsselt · ' + r.dateien + (r.dateien===1?' Datei':' Dateien'))}
        <p class="hinweis" id="backup-gelernt">${r.gelernt ? `Mit dabei: das Gelernte des Datei-Organizers (${r.gelernt.regeln} ${r.gelernt.regeln===1?'Regel':'Regeln'}, ${r.gelernt.kategorien} eigene ${r.gelernt.kategorien===1?'Kategorie':'Kategorien'}).` : '<b class="warn">Das Gelernte des Datei-Organizers konnte nicht mitgesichert werden.</b>'}</p>
        <dl class="angaben"><dt>Gewählt</dt><dd>${esc(r.ziel)}</dd><dt>Darin neu</dt><dd style="overflow-wrap:anywhere">${esc(r.ordner)}</dd><dt>Stand</dt><dd>${echtDatum(r.erstellt)}</dd></dl>
        <div class="blatt"><small>Notfallschlüssel · öffnet diese Sicherung auch ohne Passwort</small><b id="notfall">${esc(r.notfall || '')}</b></div>
        <div class="reihe"><button class="knopf" data-a="sich-blatt">Notfallblatt speichern</button><button class="knopf hell" data-a="zu">Fertig</button></div>
        <p class="hinweis">Du findest die Sicherung in der Dateien-App: im gewählten Ordner „${esc(r.ziel)}“ liegt der neue Ordner. Das Notfallblatt ausdrucken und zu den wichtigen Papieren legen – nicht zur Sicherung.</p>`);
-    } catch (err) { knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; }
+    } catch (err) { clearInterval(uhrT); if (lauf) lauf.innerHTML = ''; try { localStorage.removeItem(BACKUP_LAEUFT); } catch {} knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; einrNeu(); }
   } else {
     const zugang = f.passwort && f.passwort.value ? {passwort:f.passwort.value} : f.notfall && f.notfall.value.trim() ? {notfall:f.notfall.value.trim()} : undefined;
     echt.laeuft = true; knopf.disabled = true;
@@ -1611,6 +1672,7 @@ addEventListener('resize', () => kartenHoehe());
 function kachelRaster(){ const o = document.querySelector('.bereichsraster'); if (!o) return; o.classList.remove('viele'); if (matchMedia('(max-width:699px)').matches) return; const reihen = new Set([...o.children].map(k => k.offsetTop)).size; o.classList.toggle('viele', reihen > 3); }
 addEventListener('resize', () => kachelRaster());
 function zeigen(){ navZeigen(); mainZeigen(); }
+(() => { try { const b = JSON.parse(localStorage.getItem(BACKUP_LAEUFT) || 'null'); if (b && b.start) { localStorage.removeItem(BACKUP_LAEUFT); setTimeout(() => toast(`Ein Backup vom ${uhr(b.start)} ist nicht fertig geworden – bitte noch einmal „Backup“.`), 1200); } } catch {} })();
 farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); Promise.all([kopieLaden(), tresorZustand()]).finally(einrNeu); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
@@ -1787,7 +1849,7 @@ function fRahmen(was, frage = '', dateien = null){
    <iframe id="rahmen" title="${r.name}" allow="camera; microphone; clipboard-write; web-share; fullscreen"></iframe></div>`;
   /* Lädt im Rahmen je die ungepatchte Startseite des Klons (Neuladen, Link „zurück zur App“), kommt gleich wieder die Seite mit Brücke. */
   const f = $('rahmen');
-  if (r.url) { f.src = r.url; return; }
+  if (r.url) { f.src = r.url + (frage.startsWith('#') ? frage : ''); return; } // #mail: Private Brain gleich im Postfach (P16b)
   const adresse = `./rahmen/${r.seite}?v=${FASSUNG}${frage ? '&' + frage : ''}`;
   f.addEventListener('load', () => { try { const w = f.contentWindow; if (!w.document.documentElement.dataset.paEingebettet && /(~rahmen|\/|\/index\.html)$/.test(w.location.pathname)) f.src = `./rahmen/${r.seite}?v=${FASSUNG}`; } catch { /* fremde Seite: bleibt */ } });
   f.src = adresse;
@@ -1969,7 +2031,10 @@ addEventListener('popstate', () => {
   if (zur.still) { zur.still--; return; }
   if (!zur.wache) return;
   if (zur.tiefe === 0) {
-    if (Date.now() - zur.zuletzt < 2500) { zur.wache = false; history.back(); return; }
+    if (Date.now() - zur.zuletzt < 2500) {
+      // P11 (Klaus 02.12.): beim Schließen fragen, wenn ein Backup fällig ist und kein Auto-Backup eingerichtet ist.
+      if (window.PA_PRO && backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar()) { zur.backupFrage = true; history.pushState({pa:0}, ''); fExport(); const f = document.querySelector('#fensterort .fenster'); if (f) f.insertAdjacentHTML('afterbegin', '<p class="hinweis" data-backup-schliessen><b>Backup machen, bevor du gehst?</b></p>'); return; }
+      zur.wache = false; history.back(); return; }
     zur.zuletzt = Date.now(); history.pushState({pa:0}, ''); toast('Du bist am Anfang. Noch einmal zurück verlässt die App.'); return;
   }
   zur.tiefe--;
@@ -2033,7 +2098,7 @@ Object.assign(A, {
 })();
 /* Aktenschrank (Plan 02.12.2026 P4) – die Knöpfe. */
 A['ak'] = e => { const k = e.dataset.k;
-  if (k === 'mail') return A.stadt({dataset:{id:'mail'}});
+  if (k === 'mail') { menueZu(); return fRahmen('brain', '#mail'); }
   if (k === 'eingang') return A.geh({dataset:{zu:'eingang'}});
   if (k === 'geld') return A.stadt({dataset:{id:'geld'}});
   const d = $(k === 'kal' ? 'faellig' : 'echt'); if (d) d.open = !d.open; // das toggle-Ereignis merkt es in pa_klapp
@@ -2041,7 +2106,57 @@ A['ak'] = e => { const k = e.dataset.k;
 /* „E-Mail schreiben“: Private Brain im Rahmen öffnen und gleich das Schreibfenster (PBLiveMail.entwurf, wie der Co-Pilot). Geht das nicht,
    bleibt das Postfach offen. */
 A['mail-schreiben'] = async () => {
-  fRahmen('brain');
+  fRahmen('brain', '#mail'); // erst ins Postfach (P16c): auf der Startseite von Private Brain ist das Postfach verborgen, entwurf() gibt dann false
   for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 500)); if (rahmen.was !== 'brain') return;
     try { const w = $('rahmen') && $('rahmen').contentWindow; if (w && w.PBLiveMail && w.PBLiveMail.entwurf && w.PBLiveMail.entwurf({to:'', subject:'', text:''}) === true) return; } catch { /* Seite lädt noch */ } }
+  if (rahmen.was === 'brain') rahmenMelden('Das Schreibfenster ging nicht von selbst auf – bitte oben den Stift „Neue E-Mail“ antippen. Ist noch kein Postfach verbunden, zuerst ein Konto einrichten.', false);
 };
+
+/* P17b (Klaus 02.12.): Rechtsklick oder langer Druck (Finger still) auf Person oder Akte im Baum unter „Akten“ – kleines Menü mit
+   „+ Person“, „+ Neue Akte hier“, „Zuordnung ändern …“. Ziehen von Unterlagen (eigener Weg an den Zeilen) bleibt unberührt. */
+function knotenMenue(k){
+  if (!k) return; const teile = k.split('|'), pid = teile[0].startsWith('p:') ? teile[0].slice(2) : '', aid = (teile.find(x => x.startsWith('a:')) || '').slice(2);
+  const ziel = aid || (pid && teile[1] !== 'ohne' ? pid : '');
+  menue(`<button data-a="person-neu">${ic('plus')} Person</button><button data-a="knoten-akte-neu" data-p="${esc(pid)}">${ic('plus')} Neue Akte${pid ? ' hier' : ''}</button>${ziel ? `<button data-a="akte-stift" data-id="${esc(ziel)}">${ic('stift')} Zuordnung ändern …</button><button data-a="knoten-umbenennen" data-id="${esc(ziel)}">${ic('stift')} Umbenennen</button><button data-a="akte-entfernen" data-id="${esc(ziel)}">${ic('muell')} Entfernen</button>` : ''}${aid ? `<button data-a="akte-fuellen" data-id="${esc(aid)}">${ic('plus')} Unterlagen hineinlegen</button>` : ''}`, 'knotenmenue');
+}
+document.addEventListener('contextmenu', ev => { const n = ev.target.closest && ev.target.closest('#akten-ansicht .eknoten[data-id]'); if (!n || !n.dataset.id) return; ev.preventDefault(); knotenMenue(n.dataset.id); });
+(() => { let zeit = null, start = null, knoten = null;
+  document.addEventListener('touchstart', ev => { const n = ev.target.closest && ev.target.closest('#akten-ansicht .eknoten[data-id]'); if (!n || !n.dataset.id || ev.touches.length !== 1) return;
+    knoten = n; start = [ev.touches[0].clientX, ev.touches[0].clientY]; clearTimeout(zeit);
+    zeit = setTimeout(() => { zeit = null; if (knoten) { const k = knoten.dataset.id; knoten = null; knotenMenue(k); const weg = e => { e.preventDefault(); e.stopPropagation(); }; document.addEventListener('click', weg, {capture:true, once:true}); setTimeout(() => document.removeEventListener('click', weg, true), 800); } }, 550); }, {passive:true});
+  document.addEventListener('touchmove', ev => { if (!knoten || !start) return; const t = ev.touches[0]; if (Math.hypot(t.clientX - start[0], t.clientY - start[1]) > 10) { clearTimeout(zeit); knoten = null; } }, {passive:true});
+  const ende = () => { clearTimeout(zeit); knoten = null; }; document.addEventListener('touchend', ende); document.addEventListener('touchcancel', ende);
+})();
+document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.knotenmenue [data-a]') && !ev.target.closest('[data-a="knoten-akte-neu"]')) setTimeout(() => { if ($('menueort').querySelector('.knotenmenue')) menueZu(); }, 0); });
+
+/* Ordnen durch Ziehen (P16a, P19b, P20b): in einer Gruppe [data-zieh-gruppe] ein Element [data-zieh] lange drücken (0,45 s, Finger
+   still) – es hebt sich ab; über einem anderen Element zeigt eine Markierung, wohin es kommt; Loslassen merkt die Reihenfolge. Bei
+   Blöcken der Startseite greift man den Kopf (.zieh-kopf). Gerechnet wird mit den Kennungen, nicht mit den Elementen – zeichnet die
+   Seite während des Ziehens neu (Daten kommen an), geht nichts verloren. Kurzer Tipp, Rollen und Rechtsklick bleiben. */
+(() => {
+  const MERK = {ak: 'pa_ak_reihe_v1', start: 'pa_start_reihe_v1', bereiche: 'pa_bereiche_reihe_v1'};
+  let warte = null, zug = null, schluck = false, x0 = 0, y0 = 0;
+  const teil = t => { const g = t && t.closest && t.closest('[data-zieh-gruppe]'); if (!g) return null; const art = g.dataset.ziehGruppe;
+    if (art === 'start') { const kopf = t.closest('.zieh-kopf'); if (!kopf || t.closest('button,select,input,a')) return null; const b = kopf.closest('[data-block]'); return b ? {art, key: b.dataset.block} : null; }
+    const el = t.closest('[data-zieh]'); return el && g.contains(el) ? {art, key: el.dataset.zieh} : null; };
+  const elVon = (art, key) => { const g = document.querySelector(`[data-zieh-gruppe="${art}"]`); if (!g) return null; return art === 'start' ? g.querySelector(`:scope > [data-block="${CSS.escape(key)}"]`) : g.querySelector(`[data-zieh="${CSS.escape(key)}"]`); };
+  const reiheVon = art => { const g = document.querySelector(`[data-zieh-gruppe="${art}"]`); if (!g) return []; return art === 'start' ? [...g.querySelectorAll(':scope > [data-block]')].map(e => e.dataset.block) : [...g.querySelectorAll('[data-zieh]')].map(e => e.dataset.zieh); };
+  const markieren = () => { document.querySelectorAll('.gezogen-ord,.ziel-ord-vor,.ziel-ord-nach').forEach(e => e.classList.remove('gezogen-ord', 'ziel-ord-vor', 'ziel-ord-nach')); if (!zug) return;
+    const e = elVon(zug.art, zug.key); if (e) e.classList.add('gezogen-ord'); if (zug.ziel) { const z = elVon(zug.art, zug.ziel.key); if (z) z.classList.add(zug.ziel.nachher ? 'ziel-ord-nach' : 'ziel-ord-vor'); } };
+  const ende = () => { clearTimeout(warte); warte = null; zug = null; markieren(); document.body.classList.remove('ordnet'); };
+  document.addEventListener('pointerdown', ev => { if (ev.button > 0) return; const t = teil(ev.target); if (!t) return; x0 = ev.clientX; y0 = ev.clientY;
+    clearTimeout(warte); warte = setTimeout(() => { warte = null; zug = {...t, ziel: null}; markieren(); document.body.classList.add('ordnet'); if (navigator.vibrate) try { navigator.vibrate(20); } catch {} }, 450); });
+  const bewegen = (x, y) => { if (!zug) return; const ziel = teil(document.elementFromPoint(x, y)); if (!ziel || ziel.art !== zug.art || ziel.key === zug.key) { if (!ziel) return; zug.ziel = null; markieren(); return; }
+    const r = elVon(ziel.art, ziel.key).getBoundingClientRect(); const reihe = reiheVon(zug.art); // große Blöcke: die Richtung zählt (nach unten gezogen = dahinter), kleine Kästen: die Hälfte unter dem Finger
+    zug.ziel = {key: ziel.key, nachher: zug.art === 'start' ? reihe.indexOf(ziel.key) > reihe.indexOf(zug.key) : (x > r.left + r.width / 2 || y > r.bottom - 4)}; markieren(); };
+  document.addEventListener('pointermove', ev => { if (warte && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { clearTimeout(warte); warte = null; return; } if (zug) { ev.preventDefault(); bewegen(ev.clientX, ev.clientY); } }, {passive: false});
+  document.addEventListener('touchmove', ev => { if (!zug) return; ev.preventDefault(); const t = ev.touches[0]; if (t) bewegen(t.clientX, t.clientY); }, {passive: false});
+  const loslassen = () => { if (!zug) return ende(); const {art, key, ziel} = zug; schluck = true; setTimeout(() => { schluck = false; }, 400); ende(); if (!ziel) return;
+    const r = reiheVon(art).filter(k => k !== key), i = r.indexOf(ziel.key); if (i < 0) return; r.splice(ziel.nachher ? i + 1 : i, 0, key);
+    if (MERK[art]) merkSchreiben(MERK[art], r); if (art === 'bereiche') merkSchreiben('pa_bereiche_sort_v1', 'eigene'); mainZeigen(); };
+  document.addEventListener('pointerup', loslassen); document.addEventListener('touchend', () => { if (zug) loslassen(); });
+  document.addEventListener('pointercancel', () => { if (warte) ende(); });
+  document.addEventListener('contextmenu', ev => { if (zug || warte) ev.preventDefault(); });
+  document.addEventListener('click', ev => { if (schluck) { schluck = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  window.paOrdnenZug = () => zug; // für die Probe
+})();

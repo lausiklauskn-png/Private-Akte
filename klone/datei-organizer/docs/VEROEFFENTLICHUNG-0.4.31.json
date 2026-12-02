@@ -1,0 +1,25 @@
+{
+  "fassung": "0.4.31",
+  "datum": "2026-11-30",
+  "freigabe": "Klaus 30.11.2026: Freibrief fürs Mergen und Öffentlichstellen",
+  "inhalt": "Direkter Weg über den Pro-Tresor: „An die Familienakte“ / „An die Private Akte“ (DoTresorPlugin, Brief Sammlung Punkt 1); im Rahmen kein „Sortierung speichern“ (#116)",
+  "commit": "759ecf2",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.31",
+  "android": {
+    "lauf": 46410798590,
+    "datei": "Datei-Organizer-Pro-0.4.31.apk",
+    "code": 71,
+    "bytes": 72156036,
+    "sha256": "de1dc5490dd1a95d2fff020479c14e139075c9edaf3641eac96577a774ec2efd",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.31.apk"
+  },
+  "windows": {
+    "lauf": 46415419429,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.31-x64-setup.exe",
+    "bytes": 87326520,
+    "sha256": "cd6988aef990931fd1b143d57fbaf86bbe0c987066bdbc75129a941a610545f1",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.31-x64-setup.exe",
+    "github_release": "auch an v0.4.31"
+  },
+  "nachgeprueft": "Prüfsummen-Dateien des Releases am 30.11. ohne Anmeldung geladen, gleich den Asset-Angaben (Claude). Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.32 (Code 72)."
+}

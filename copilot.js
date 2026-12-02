@@ -155,7 +155,7 @@
       h = `<div class="cp-reihe"><div class="cp-zwei"><button data-c="w-kopie" aria-pressed="${Z.weg === 'kopie'}">Kopieren und einfügen</button><button data-c="w-direkt" aria-pressed="${Z.weg === 'direkt'}">✦ Direkt mit ${esc(a.name)}</button></div>
         <button class="cp-kb" data-c="t-einst" aria-label="Einstellungen" aria-pressed="${Z.tafel === 'einst'}">${I.rad}</button>${Z.weg === 'direkt' && Z.n.length ? `<button class="cp-kb" data-c="neu" aria-label="Neues Gespräch">${I.neu}</button>` : ''}</div>
         <div class="cp-reihe"><div class="cp-zwei maske" id="cp-modus"><button data-c="m-maske" data-m="maske" aria-pressed="${modus === 'maske'}">durch die Maske</button><button data-c="m-offen" data-m="offen" aria-pressed="${modus === 'offen'}">offen</button></div>
-        <button class="cp-pille" data-c="t-profil" aria-pressed="${Z.tafel === 'profil'}">Profil</button><button class="cp-pille" data-c="t-wer" aria-pressed="${Z.tafel === 'wer'}">Wer ist wer?</button>
+        <button class="cp-pille" data-c="ges-schalter" data-ki-gesundheit="${k && k.gesundheit && !k.gesundheit.verdeckt() ? 'frei' : 'verdeckt'}" aria-pressed="${!(k && k.gesundheit && !k.gesundheit.verdeckt())}" title="${k && k.gesundheit && !k.gesundheit.verdeckt() ? 'Gesundheit geht durch die Maske an die KI – tippen verdeckt sie wieder' : 'Gesundheit geht nicht an die KI – tippen gibt sie frei (dann durch die Maske)'}">${k && k.gesundheit && !k.gesundheit.verdeckt() ? 'Gesundheit frei' : 'Gesundheit verdeckt'}</button><button class="cp-pille" data-c="t-profil" aria-pressed="${Z.tafel === 'profil'}">Profil</button><button class="cp-pille" data-c="t-wer" aria-pressed="${Z.tafel === 'wer'}">Wer ist wer?</button>
         ${Z.weg === 'direkt' ? `<button class="cp-kb" data-c="t-gesehen" aria-label="Was hat ${esc(a.name)} gesehen?" aria-pressed="${Z.tafel === 'gesehen'}">${I.auge}</button>
         <select class="cp-modell" data-cwahl="modell" aria-label="Modell">${a.modelle.map(m => `<option value="${esc(m.id)}" ${m.id === e.modell ? 'selected' : ''}>${esc(m.name)} · ${esc(m.hinweis)}</option>`).join('')}</select>` : ''}</div>`;
       if (Z.tafel) h += tafelHtml();
@@ -363,6 +363,7 @@
   async function klick(ev){
     const b = ev.target.closest('[data-c]'); if (!b) return; const c = b.dataset.c, nr = b.dataset.nr;
     if (c === 'zu') return zu();
+    if (c === 'ges-schalter') { const k = KI(); if (k && k.gesundheit) k.gesundheit.setzen(!k.gesundheit.verdeckt()); return zeichnen(); }
     if (c.startsWith('g-')) { const g = c.slice(2); if (g !== Z.groesse || g === 'normal') { if (g === 'voll' || Z.groesse === 'voll') { /* Platz bleibt gemerkt */ } groesse(g); } return; }
     if (c === 'senden') return senden();
     if (c === 'bild') { const i = $('cp-bilddatei'); if (i) { i.value = ''; i.click(); } return; }

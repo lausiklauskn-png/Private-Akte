@@ -9,10 +9,52 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
+**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** Nächste Fassung: 0.4.33 (Code 73); 0.4.32 ist veröffentlicht (01.12.).
+
 **„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
+
+## Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026): 0.4.32 (Code 72, Vorrat v53) – **veröffentlicht 01.12.** Android und Windows (auch am Release `v0.4.32`), Nachweis `docs/VEROEFFENTLICHUNG-0.4.32.json`, nicht erneut auslösen; nächste 0.4.33 (Code 73)
+
+- **Sprachkern byte-gleich mit Pin:** `lib/sprachkern/{sprache,spracherkennung,modellablage}.mjs` aus Mein-Rezeptbuch @ `43f935b` (Kern 0.36.0),
+  `HERKUNFT.json`, nur über `node tools/sprachkern-nachziehen.mjs [--quelle ../Mein-Rezeptbuch] [--commit …]` (liest per `git show` am Commit);
+  `--pruefen` läuft in `npm run build`. **Nie von Hand ändern.** Die `.d.mts` daneben sind Typen der App (nicht gepinnt).
+- **Finden › Zahnrad an der Suchleiste → „Einstellungen · Spracherkennung“** (`src/spracherkennung.tsx`, Zustand `src/sr-zustand.ts`): Google (ab Werk =
+  das Mikrofon der App: Basic Browser-Erkennung, Pro Androids Sprachfenster) oder „Auf dem Gerät“ (wählbar, sobald eine Stufe da ist); Stufen
+  Klein/Mittel/Groß mit Herunterladen, Größe, Mülleimer, Mittel „empfohlen“, „knapp/zu wenig“; „Dieses Gerät“; Testfeld (Sprache, Beispielsatz,
+  „Anderer/Eigener Satz“, Knöpfe Google und Whisper nacheinander, Karten mit Dauer, Trefferquote, Kerne, Platz, „nehmen“). Erklärungen hinter „?“.
+  Wahl in `do-erkennung`, gemerkt welche Stufe da ist in `do-erkennung-da`. Beispielsätze aus dem Kern (`kueche`; einen Satz für Büro hat der Kern nicht).
+- **Mikrofon unter „Finden“** (`src/diktat.ts`): bei „Auf dem Gerät“ Whisper (`geraetErkennung`), zweiter Tipp = fertig gesprochen; während Laden/Erkennen
+  „Modell lädt / erkennt … N s“ mit drei drehenden Punkten unter der Suchleiste (`denkt`, ohne Neuzeichnen). Scheitert Whisper: fail-soft der gewohnte Weg
+  hört noch einmal zu („Auf dem Gerät ging es nicht – Google hört zu …“). Stille geht nie ans Modell (Kern).
+- **Android (Pro):** `ModellAblagePlugin.java` einmal aus Mein-Mixarium `paket/android/ModellAblagePlugin.java.vorlage` @ `76326c5` erzeugt. **Abweichung:**
+  die MainActivity ersetzt den WebViewClient nach dem Laden der Plugins, darum setzt das Plugin keinen eigenen; die MainActivity ruft `liefereFuer()`
+  (Lese-Weg `/_modellablage/`) und `isoliert()` (COOP/COEP credentialless auf der Hauptseite). Manifest: RECORD_AUDIO, MODIFY_AUDIO_SETTINGS
+  (Tafel-Evolution: bis 0.4.31 „kein RECORD_AUDIO“); `androidx.webkit`. „Ablage wählen“ mit dem Satz „Lege einen Ordner `KI-Modelle` an und wähle
+  ihn. Alle Apps wählen denselben.“; Umzug aus dem App-Speicher; vor jedem Laden erst im Ordner nachsehen; Mikrofon-Erlaubnis vorab über das Plugin,
+  nach einem Neustart weiter unter Finden mit offenem Testfeld (`do-sr-weiter`).
+- **Signiert ohne Veröffentlichen:** `android-release.yml` hat den Eingang `nur_anhang` (kein „ja“ nötig): Bau, dauerhafte Signatur, Emulator-Probe, APK als
+  Lauf-Anhang `datei-organizer-pro-signiert-<tag>`; Release, Update-Feed und Server laufen nur mit `bestaetigung = ja` und ohne `nur_anhang`.
+- **Benannte Grenzen:** Windows ohne Gruppe (kein Mikrofon in der Hülle; Whisper über WebView2 nicht gebaut, nicht gemessen) · im Rahmen der Akten keine
+  Gruppe, dort hört die Hülle · die App hat **keine Bedeutungssuche** – das Bedeutungsmodell wird hier nie geladen (der Ordner `Bedeutungsmodelle/` wird nur
+  mit eingetragen) · Google im Testfeld endet unter Android und im Browser von selbst nach dem Sprechen (Weg des Mikrofons), Dauer ohne Zwischenstände „—“
+  · COOP/COEP in der APK ist am Gerät ungeprüft (Fenster nach draußen) · echtes Whisper hier nicht gelaufen (Netz gesperrt), alles am Gerät ungeprüft.
+- **Proben:** `tests/sr-probe.mjs` 23 grün (Gruppe, Testfeld mit gestellter Erkennung, 360 px, Kontrast ≥ 4,5, Whisper-Rückfall, im Rahmen keine Gruppe;
+  Gegenprobe: Rückfall weg, Rahmen-Riegel weg, blasser Chip → 4 ROT) · Pin-Gegenprobe (ein Byte) rot · `test-native` 84 grün (ModellAblage, Rechte).
+
+## Stand (30.11.2026 abends): 0.4.31 (Code 71, Vorrat v52) – direkter Weg über den Pro-Tresor – **veröffentlicht 30.11.** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.4.31.json`, nicht erneut ausgeben; nächste 0.4.32 (Code 72)
+
+- **Brief Sammlung Punkt 1 (Klaus 30.11.):** Android-App mit Tresor: Seite „Familienakte“ hat „An die Familienakte“ und „An die Private Akte“
+  (`src/pro-tresor.ts`, Plugin `DoTresorPlugin`): jede freie Datei als Übergabe (eindeutige Namen ohne Ordner, Kennung aus Name/Größe/Datum),
+  zuletzt die Sortierung mit denselben Namen. Tresor-Paket byte-gleich aus Workflow PDF Pro (`tools/tresor-nachziehen.mjs`, `--pruefen` im Bau;
+  App `datei-organizer` schreibt nur in Übergabefächer). Ohne Tresor (Windows, ältere Hülle) der bisherige Weg. UI-Probe 243, Gradle nur in der CI.
+
+## Stand (30.11.2026 abends): im Rahmen kein „Sortierung speichern“ (nicht ausgegeben, Fassung nicht erhöht)
+
+- **Brief Sammlung Punkt 1 (Klaus 30.11.):** im Rahmen der Privaten Akte steht die Karte „Sortierung speichern“ nicht mehr, der Haken
+  „Erkannten Text mitgeben“ sitzt an der Übergabe-Karte. Eigenständig unverändert, bis der direkte Weg über den Pro-Tresor steht. UI-Probe 238.
 
 ## Stand (30.11.2026): 0.4.30 (Code 70, Vorrat v51) – Ausgabe auf Klaus' Wort 30.11. („wenn alle Proben grün sind … zur Veröffentlichung freigeben“). Inhalt: KI-Sortieren in Teilen zu 20, je Datei 3000 Zeichen, Leck-Prüfung in einem Durchgang (Absturz ab 33 Dateien am Tab S6, #113); im Rahmen heißt die Seite wie die Hülle (#112). Nächste 0.4.31 (Code 71)
 

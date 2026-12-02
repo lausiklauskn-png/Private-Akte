@@ -19,7 +19,7 @@ import { firmenSchuetzen } from "../klone/familienakte/lib/sortierkern/ki-sortie
 import { rueckwegPruefen } from "../klone/familienakte/lib/pseudokern/rueckweg.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { claudeBote } from "../klone/familienakte/app/claude-bote.ts";
-import { Kennungen, MailMerker, akteSuchen, dokumentTitel, istGesundheit, mailAdresse, mailGesundheit, mailStueck, mailTreffer, pruefSperre, GESUNDHEIT_GRUND, type AkteDokument, type MailZeile } from "../klone/familienakte/lib/claude-akte.ts";
+import { Kennungen, MailMerker, akteSuchen, dokumentTitel, gesundheitVerdecken, gesundheitVerdeckenSetzen, istGesundheit, mailAdresse, mailGesundheit, mailStueck, mailTreffer, pruefSperre, GESUNDHEIT_GRUND, type AkteDokument, type MailZeile } from "../klone/familienakte/lib/claude-akte.ts";
 import { mailFehler, mailGeraet, mailTextHolen, mailZeilenHolen } from "../klone/familienakte/app/claude-mail.ts";
 import { memoryData } from "../klone/familienakte/lib/family-memory.ts";
 import { FAMILY_CATEGORIES } from "../klone/familienakte/lib/family-categories.ts";
@@ -279,10 +279,8 @@ function gespraech() {
       const d = finde(kennung);
       if (!d) return nichts(fehltU(kennung));
       const titel = dokumentTitel(d), sperre = (grund: string): WerkzeugErgebnis => ({ stuecke: [], gesperrt: [{ kennung, titel, grund }] });
-      if (istGesundheit(d) && !freigegeben.has(d.id)) {
-        if (!(await w.freigabe(titel))) return sperre("Gesundheit: von der Person für diesen Auftrag nicht freigegeben");
-        freigegeben.add(d.id);
-      }
+      // Plan 02.12. P13 (wie Familienakte 2.28.94): keine Rückfrage je Auftrag – der Schalter „Gesundheit verdeckt / frei“ entscheidet.
+      if (istGesundheit(d) && !freigegeben.has(d.id)) return sperre(GESUNDHEIT_GRUND);
       let datei: File;
       try { datei = await T().datei(d.id); } catch (e) { return sperre(`Datei nicht erreichbar (${e instanceof Error ? e.message : String(e)})`); }
       const nichtSauber = pruefSperre(await dateiPruefen(datei.name || d.originalName, datei));
@@ -377,10 +375,7 @@ function gespraech() {
         const g = mailGeraet();
         if (!g) return nichts(KEIN_POSTFACH);
         const titel = z.betreff || "(ohne Betreff)", merk = `mail:${kennung}`;
-        if (mailGesundheit(z) && !freigegeben.has(merk)) {
-          if (!(await w.freigabe(titel))) return { stuecke: [], gesperrt: [{ kennung, titel, grund: GESUNDHEIT_GRUND }] };
-          freigegeben.add(merk);
-        }
+        if (mailGesundheit(z) && !freigegeben.has(merk)) return { stuecke: [], gesperrt: [{ kennung, titel, grund: GESUNDHEIT_GRUND }] };
         const m = await mailTextHolen(g, z);
         return { stuecke: [mailStueck(kennung, z, m.text, m.anhaenge) as unknown as Stueck], gesperrt: [] };
       },
@@ -684,6 +679,8 @@ const api = {
   /** Werkzeugliste zum Abhaken (F12): was an ist, und der Schalter je Werkzeug. */
   werkzeuge: { liste: () => { const w = einstLesen().werkzeuge; return WERKZEUG_TAFEL.map((x) => ({ name: x.name, titel: x.titel, gruppe: x.gruppe, gruppeTitel: GRUPPEN_TITEL[x.gruppe], go: MIT_GO.has(x.name), an: werkzeugAn(x.name, w) })); },
     setzen(name: string, an: boolean) { if (WERKZEUG_TAFEL.some((x) => x.name === name)) einstSchreiben({ werkzeuge: { ...einstLesen().werkzeuge, [name]: an === true } }); } },
+  /** P13: „Gesundheit verdeckt“ (ab Werk) oder „frei“ (dann durch die Maske) – derselbe Schalter wie in der Familienakte. */
+  gesundheit: { verdeckt: () => gesundheitVerdecken(), setzen: (an: boolean) => gesundheitVerdeckenSetzen(an) },
   modus: { lesen: modusLesen, schreiben: (m: "maske" | "offen") => { schreiben(MODUS, m === "offen" ? "offen" : "maske"); } },
   schluessel, tag: () => tagLesen(), euro: (eur: number) => eurGenau(eur), euroGrenze: (eur: number) => eurText(eur),
   frei: { lesen: freiLesen, setzen: freiSetzen },

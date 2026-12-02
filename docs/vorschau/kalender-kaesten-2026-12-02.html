@@ -1,0 +1,51 @@
+<title>Kalender-Kästen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Aufbau: Leiste des Kalenders oben (Glocke · Notizen · Tagebuch · ‹ Akte), darunter vier einklappbare Kästen in fester Reihenfolge. */
+:root{--violett:#5b3aa6;--tief:#3b2372;--zart:#efeaf9;--leiste:#ece7f8;--tinte:#14273a;--leise:#5d6c7c;--linie:#ddd6ee;--papier:#fff;--grund:#f6f4fb;--rot:#b43a3a;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--grund);color:var(--tinte);font:15px/1.4 "Segoe UI",system-ui,Roboto,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.kopf{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:6px;background:var(--leiste);border-bottom:1px solid var(--linie);padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:6;background:var(--leiste)}
+.kopf b{color:var(--tief)}.kopf small{flex:1;min-width:0;color:var(--leise);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--violett);position:relative}
+.lk.an{background:#fff;box-shadow:0 0 0 1.5px var(--violett)}
+.lk .z{position:absolute;top:1px;right:1px;min-width:15px;height:15px;border-radius:9px;background:var(--violett);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 3px}
+.akte{background:#fff;border:1px solid var(--linie);border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600;color:var(--tief)}
+main{max-width:980px;margin:0 auto;padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
+.kasten{background:var(--papier);border:1px solid var(--linie);border-radius:14px}
+.kasten>button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;text-align:left}
+.kasten>button b{color:var(--tief)}.kasten>button small{color:var(--leise);font-size:12.5px}
+.kasten>button .pf{margin-left:auto;color:var(--leise);transition:transform .15s}
+.kasten.auf>button .pf{transform:rotate(90deg)}
+.innen{padding:0 14px 12px}
+.kasten:not(.auf) .innen{display:none}
+.zeile{display:flex;gap:10px;align-items:center;border:1px solid var(--linie);border-radius:10px;padding:7px 10px;margin-top:6px}
+.zeile small{color:var(--leise)}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.mini span{border:1px solid var(--linie);border-radius:8px;text-align:center;padding:6px 0;font-size:13px}
+.mini span.h{background:var(--violett);color:#fff;border-color:var(--violett)}
+.hinweis{font-size:12.5px;color:var(--leise);text-align:center;padding:6px 0 18px}
+</style>
+<header class="kopf"><b>Kalender</b><small>Termine, Fristen und Notizen</small>
+  <button class="lk" aria-label="Glocke" title="Glocke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="z">3</i></button>
+  <button class="lk" data-k="notizen" aria-label="Notizen" title="Notizen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></button>
+  <button class="lk" data-k="tagebuch" aria-label="Tagebuch" title="Tagebuch"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button>
+  <span class="akte">‹ Akte</span></header>
+<main>
+  <section class="kasten auf" data-kasten="kalender"><button><b>Kalender von Klaus</b><small>17 Einträge</small><span class="pf">›</span></button>
+    <div class="innen"><div class="mini"><span>30</span><span>1</span><span class="h">2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><div class="zeile"><b>Do 03.12.</b> Zahnarzt Kontrolle <small>08:30</small></div></div></section>
+  <section class="kasten" data-kasten="notizen"><button><b>Notizen</b><small>2</small><span class="pf">›</span></button>
+    <div class="innen"><div class="zeile"><b>09.11.</b> Erinnerung für einen Termin am Donnerstag …</div><div class="zeile"><b>09.11.</b> Testament nicht weglegen …</div></div></section>
+  <section class="kasten" data-kasten="tagebuch"><button><b>Tagebuch</b><small>letzter Eintrag: gestern</small><span class="pf">›</span></button>
+    <div class="innen"><div class="zeile">🙂 <b>01.12.</b> Spaziergang am Hafen, schönes Wetter</div><div class="zeile">😐 <b>28.11.</b> Werkstatt, Winterreifen gewechselt</div></div></section>
+  <section class="kasten" data-kasten="verbinden"><button><b>Kalender verbinden</b><small>Kalender auf diesem Gerät</small><span class="pf">›</span></button>
+    <div class="innen"><div class="zeile">Google · Microsoft · Gerätekalender</div></div></section>
+  <p class="hinweis">Entwurf. Kästen ab Werk zu (außer dem Kalender), gemerkt. Oben Notizen und Tagebuch: ein Tipp öffnet den Kasten und springt hin, noch ein Tipp klappt ihn wieder zu. Beispiele erfunden.</p>
+</main>
+<script>
+const auf = (k, an) => { const s = document.querySelector(`[data-kasten=${k}]`); if (!s) return; s.classList.toggle('auf', an); document.querySelectorAll(`.lk[data-k=${k}]`).forEach(b => b.classList.toggle('an', an)); if (an) s.scrollIntoView({behavior:'smooth', block:'start'}); };
+document.querySelectorAll('.kasten>button').forEach(b => b.onclick = () => { const s = b.parentElement; auf(s.dataset.kasten, !s.classList.contains('auf')); });
+document.querySelectorAll('.lk[data-k]').forEach(b => b.onclick = () => { const s = document.querySelector(`[data-kasten=${b.dataset.k}]`); auf(b.dataset.k, !s.classList.contains('auf')); });
+</script>

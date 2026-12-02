@@ -156,13 +156,20 @@ const sicherung = {
   passwortMindestens: PASSWORT_MINDESTLAENGE,
   passwortPruefen: (passwort: string) => passwortPruefen(passwort),
   /** Fragt nach dem Zielordner und schreibt die Sicherung hinein. `fassung` steht im Kopf der Sicherung und auf dem Notfallblatt. */
-  async exportieren(passwort: string | null, fassung: string) {
+  /** opt.ordnerPruefen (Plan 02.12. P1): darf entscheiden, ob der gewählte Ordner genommen wird (Warnung beim Ordner des Pro-Tresors);
+   *  false bricht ab, ohne etwas zu schreiben. opt.schritt meldet, was gerade läuft („ordner“, „schreiben“, „gelerntes“). */
+  async exportieren(passwort: string | null, fassung: string, opt: { ordnerPruefen?: (name: string) => Promise<boolean>; schritt?: (s: string) => void } = {}) {
     const ziel = await chooseExportDestination("Wohin soll das Backup?");
+    if (opt.ordnerPruefen && !(await opt.ordnerPruefen(ziel.name))) throw new DOMException("Abgebrochen", "AbortError");
+    opt.schritt?.("schreiben");
     // Der Ordner am gewählten Ort heißt nach dieser App (Klaus 17.11.: von der Familienakte unterscheidbar). Darin liegt die
     // unveränderte Vollsicherung des Klons unter ihrem eigenen Namen – so kann auch die Familienakte sie einlesen.
     const aussen = await backupOrdnerAnlegen(ziel);
-    const r = await writeFullFamilyBackup({ destination: aussen, source: await browserVault(), appVersion: fassung, passwort });
+    // Fortschritt aus dem Klon (Familienakte 2.28.94, Plan 02.12. P1): Schlüssel, Datei n von gesamt, Register.
+    const r = await writeFullFamilyBackup({ destination: aussen, source: await browserVault(), appVersion: fassung, passwort,
+      fortschritt: (st: { phase: string; n: number; gesamt: number }) => opt.schritt?.(st.phase === "dateien" ? `dateien:${st.n}:${st.gesamt}` : st.phase) });
     // Das Gelernte reist mit (eigene Datei neben der Vollsicherung des Klons); klappt das nicht, bleibt das Backup der Akte gültig.
+    opt.schritt?.("gelerntes");
     let gelernt: { regeln: number; kategorien: number } | null = null; try { gelernt = await gelerntesSchreiben(aussen, passwort, fassung); } catch { gelernt = null; }
     return { gelernt, ziel: ziel.name, ordner: aussen.name, dateien: r.manifest.files.length, erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
       notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: r.manifest.createdAt, ordner: aussen.name, appVersion: fassung }) : null };

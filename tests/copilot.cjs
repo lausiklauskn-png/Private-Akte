@@ -74,7 +74,7 @@ const alles = body => JSON.stringify(body.messages);
     const fertig = async () => { await p.waitForFunction(() => !document.querySelector('#cp [data-rechnet]') && !window.PACopilot.zustand.rechnet); };
     const vor = buch.anfragen.length;
     await frage('Wann muss Anna Beispiel die Nebenkosten zahlen?', [antwort([ruf('suchen', { frage:'Nebenkosten' })], 'tool_use'), antwort([ruf('unterlage_lesen', { kennung:'U1' })], 'tool_use'),
-      antwort([text('Die Nachzahlung von 84,17 € ist bis 15.12.2026 fällig. Ich schlage eine Frist vor.'), ruf('termin_vorschlagen', { art:'frist', titel:'Nebenkosten nachzahlen', datum:'2026-12-15', uhrzeit:'', kennung:'U1' })], 'tool_use'), antwort([text('Die Nachzahlung für ⟦NAME-1⟧ beträgt 84,17 €, fällig am 15.12.2026.')])], 900);
+      antwort([text('Die Nachzahlung von 84,17 € ist bis 15.12.2026 fällig. Ich schlage eine Frist vor.'), ruf('termin_vorschlagen', { art:'frist', titel:'Nebenkosten nachzahlen', datum:'2026-12-15', uhrzeit:'', kennung:'U1' })], 'tool_use'), a => antwort([text(`Die Nachzahlung für ${buch.anna = (/⟦[A-ZÄÖÜ]+-\d+⟧/.exec(alles(a).split('Wann muss')[1] || alles(a)) || ['⟦NAME-1⟧'])[0]} beträgt 84,17 €, fällig am 15.12.2026.`)])], 900);
     await p.waitForSelector('#cp [data-rechnet]');
     soll(await p.evaluate(() => { const d = document.querySelector('#cp .cp-dreh').getBoundingClientRect(), t = document.getElementById('cp-rechnet-text'); return d.width >= 34 && /\d+ s$/.test(t.textContent) && parseFloat(getComputedStyle(t).fontSize) >= 15; }), name + ' „Claude rechnet“ groß, mit laufender Zeit');
     await bild('2-rechnet'); await fertig(); await p.waitForSelector('#cp .cp-karte');
@@ -108,19 +108,26 @@ const alles = body => JSON.stringify(body.messages);
     soll(await p.locator('#cp .cp-gesehen mark').count() > 0 && !(await p.locator('#cp .cp-gesehen').first().innerText()).includes('Anna Beispiel'), name + ' „Was hat Claude gesehen?“: Verdecktes gelb, kein Klarname');
     await p.locator('#cp .cp-gesehen mark').first().click(); soll(/=/.test(await p.locator('#cp .cp-gesehen mark').first().innerText()), name + ' Tipp auf Gelb zeigt auf dem Gerät, was dahinter steht');
     await bild('5-gesehen'); await klick('#cp [data-c=tafel-zu]');
-    // ── Gesundheit: gesperrt bis zum Ja ──────────────────────────────────────────────────────────────────────────────────────
+    // ── Gesundheit (Plan 02.12. P13, wie Familienakte 2.28.94): Schalter „verdeckt / frei“ statt Rückfrage ────────────────────────
+    soll((await p.locator('#cp [data-c=ges-schalter]').innerText()).includes('Gesundheit verdeckt'), name + ' Gesundheit: ab Werk „verdeckt“');
     const v2 = buch.anfragen.length;
     await frage('Was steht im Befund?', [antwort([ruf('suchen', { frage:'Befund Orthopädie' })], 'tool_use'), antwort([ruf('unterlage_lesen', { kennung:'U2' })], 'tool_use'), antwort([text('Der Befund ist gesperrt.')])]);
-    await p.waitForSelector('#cp [data-rueckfrage] [data-c=rf-nein]'); soll((await p.locator('#cp [data-rueckfrage]').innerText()).includes('Befund Orthopädie'), name + ' Gesundheit: die App fragt mit dem Namen der Unterlage');
-    await klick('#cp [data-c=rf-nein]'); await fertig();
-    soll(buch.anfragen.slice(v2).every(x => !alles(x.body).includes('Schulter')) && /<gesperrt quelle="U2">/.test(letztes(buch.anfragen[buch.anfragen.length - 1].body)), name + ' ohne Ja geht vom Befund nichts hinaus');
+    await fertig();
+    soll(!(await p.locator('#cp [data-rueckfrage]').count()), name + ' Gesundheit: keine Rückfrage mehr je Auftrag');
+    soll(buch.anfragen.slice(v2).every(x => !alles(x.body).includes('Schulter')) && /<gesperrt quelle="U2">/.test(letztes(buch.anfragen[buch.anfragen.length - 1].body)), name + ' verdeckt: vom Befund geht nichts hinaus');
+    await klick('#cp [data-c=ges-schalter]'); { const gt = await p.locator('#cp [data-c=ges-schalter]').innerText().catch(e => 'FEHLT ' + e.message.slice(0, 80)); soll(gt.includes('Gesundheit frei'), name + ' Tipp: „Gesundheit frei“ (' + gt + ' · ' + await p.evaluate(() => localStorage.getItem('familienakte-ki-gesundheit-v1')) + ')'); }
+    const v2b = buch.anfragen.length;
+    await frage('Was steht im Befund?', [antwort([ruf('suchen', { frage:'Befund Orthopädie' })], 'tool_use'), a => { const k = (/quelle="(U\d+)"[^>]*>\s*Titel: Befund/.exec(letztes(a)) || [])[1] || 'U2'; return antwort([ruf('unterlage_lesen', { kennung:k })], 'tool_use'); }, antwort([text('Schulter rechts.')])]);
+    await fertig();
+    soll(buch.anfragen.slice(v2b).some(x => alles(x.body).includes('Schulter')) && buch.anfragen.slice(v2b).every(x => !alles(x.body).includes('Bernd Beispiel')), name + ' frei: der Befund geht durch die Maske hinaus (Name verdeckt)');
+    await klick('#cp [data-c=ges-schalter]');
     // ── Portemonnaie, Einordnen, Notiz ───────────────────────────────────────────────────────────────────────────────────────
     await frage('Trag 12,50 € Bäcker von heute ein', [antwort([ruf('geld_vorschlagen', { richtung:'raus', cent:1250, datum:heute, titel:'Bäcker', wofuer:'' })], 'tool_use'), antwort([text('Ich schlage den Posten vor.')])]);
     await fertig(); await p.locator('#cp .cp-karte.geld [data-c=ja]').last().click(); await p.waitForFunction(() => document.querySelectorAll('#cp .cp-karte.geld[data-stand=erledigt]').length === 1);
     soll(await p.evaluate(async () => (await window.PrivateAkteTresor.geld.posten()).some(x => x.titel === 'Bäcker' && x.cent === -1250)), name + ' Portemonnaie: der bestätigte Posten steht im Monat');
     const v3 = buch.anfragen.length;
     await frage('Was wartet im Eingang? Ordne ein und nimm die Werbung aus der Akte raus.', [antwort([ruf('eingang_nachsehen', {})], 'tool_use'), a => { const t = letztes(a), k = (/quelle="(U\d+)"[^>]*>\s*Titel: Nebenkosten/.exec(t) || [])[1] || 'U1', k2 = (/quelle="(U\d+)"[^>]*>\s*Titel: Rabattwoche/.exec(t) || [])[1] || 'U3';
-      return antwort([ruf('einordnen_vorschlagen', { kennung:k, bereich:'Haus & Wohnung', person:'⟦NAME-1⟧', akte:'Wohnung', absender:'' }), ruf('herausnehmen_vorschlagen', { kennung:k2 }), ruf('einordnen_vorschlagen', { kennung:k, bereich:'Gibt es nicht', person:'', akte:'', absender:'' })], 'tool_use'); }, antwort([text('Zwei Vorschläge.')])]);
+      return antwort([ruf('einordnen_vorschlagen', { kennung:k, bereich:'Haus & Wohnung', person:buch.anna || '⟦NAME-1⟧', akte:'Wohnung', absender:'' }), ruf('herausnehmen_vorschlagen', { kennung:k2 }), ruf('einordnen_vorschlagen', { kennung:k, bereich:'Gibt es nicht', person:'', akte:'', absender:'' })], 'tool_use'); }, antwort([text('Zwei Vorschläge.')])]);
     await fertig();
     const eing = letztes(buch.anfragen[v3 + 1].body);
     soll(/wartet im Eingang: 3/.test(eing) && /auszug:\n/.test(eing) && eing.includes('Titel: Rabattwoche Möbelhaus') && !eing.includes('Schulter') && /<gesperrt/.test(eing), name + ' Eingang: drei warten, Titel lesbar (zwei große Wörter sind kein Name), Gesundheit nur als gesperrt');
@@ -188,7 +195,7 @@ const alles = body => JSON.stringify(body.messages);
     await p.waitForTimeout(300); soll(await p.locator('#cp-bilder img').count() === 4, name + ' höchstens vier Bilder je Frage');
     await klick('#cp-bilder [data-c=bild-weg]'); await klick('#cp-bilder [data-c=bild-weg]');
     const v10 = buch.anfragen.length;
-    await frage('Verbesserung: im Portemonnaie fehlt die Summe je Woche, Anna Beispiel fragt danach', [antwort([ruf('seite_lesen', {}), ruf('verbesserung_vorschlagen', { text:'Im Portemonnaie oben eine Summe je Woche zeigen. ⟦NAME-1⟧ fragt danach.' })], 'tool_use'), antwort([text('Ich habe die Verbesserung vorgemerkt.')])]);
+    await frage('Verbesserung: im Portemonnaie fehlt die Summe je Woche, Anna Beispiel fragt danach', [antwort([ruf('seite_lesen', {}), ruf('verbesserung_vorschlagen', { text:`Im Portemonnaie oben eine Summe je Woche zeigen. ${buch.anna || '⟦NAME-1⟧'} fragt danach.` })], 'tool_use'), antwort([text('Ich habe die Verbesserung vorgemerkt.')])]);
     await fertig();
     const vb0 = buch.anfragen[v10].body, inh = vb0.messages[vb0.messages.length - 1].content;
     soll(vb0.tools.some(t => t.name === 'seite_lesen'), name + ' „Seite lesen“ angehakt: geht an die KI');
@@ -253,7 +260,7 @@ const alles = body => JSON.stringify(body.messages);
     const v9 = buch.anfragen.length; await klick('#cp [data-c=w-kopie]'); await p.fill('#cp-feld', 'Schreib einen Brief an Anna Beispiel wegen der Nebenkosten.'); await klick('#cp-senden'); await p.waitForSelector('#cp-kopie-text');
     const kt = await p.locator('#cp-kopie-text').innerText();
     soll(!kt.includes('Anna Beispiel') && /⟦/.test(kt) && kt.includes('Nebenkosten') && buch.anfragen.length === v9, name + ' Kopierweg: verdeckt, nichts geht ins Netz, die Freigabe gilt hier nicht');
-    await p.fill('#cp-kopie-antwort', 'Sehr geehrte ' + (kt.match(/⟦[^⟧]+⟧/) || [''])[0] + ', anbei.'); await klick('#cp [data-c=kopie-zurueck]'); await p.waitForSelector('#cp-kopie-klar');
+    await p.fill('#cp-kopie-antwort', 'Sehr geehrte ' + ((kt.match(/Brief an (⟦[^⟧]+⟧)/) || kt.match(/⟦[^⟧]+⟧/) || ['', ''])[1] || (kt.match(/⟦[^⟧]+⟧/) || [''])[0]) + ', anbei.'); await klick('#cp [data-c=kopie-zurueck]'); await p.waitForSelector('#cp-kopie-klar');
     soll((await p.locator('#cp-kopie-klar').innerText()).includes('Anna Beispiel'), name + ' Kopierweg zurück: echte Angaben wieder eingesetzt');
     await bild('9-kopie'); await klick('#cp [data-c=w-direkt]'); await klick('#cp [data-c=m-offen]');
     await p.reload(); await p.waitForSelector('.werk'); await klick('#cp-stern'); await p.waitForSelector('#cp [data-tafel=schluessel]');

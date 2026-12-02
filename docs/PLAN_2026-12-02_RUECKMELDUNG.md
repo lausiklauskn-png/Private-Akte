@@ -193,6 +193,12 @@ Gespeichert wie das Tagebuch der Familienakte (gleicher Datensatz), damit beide 
 
 **Entscheidung:** Tagebuch ja, beim Kalender, nur über das Erinnerungs-Fenster. **Gestaltung B** (Klaus 02.12.: „ein bisschen lustiger, mit Stimmung und Foto“) – aber **kein** zusätzlicher Block zum Eintippen wie in der Familienakte („kostet nur Arbeit“).
 
+**Nachtrag 02.12. abends (Klaus, Bild vom Tablet, 0.9.24: Fenster „Erinnerung“ ohne zweiten Reiter – „Da fehlte noch Tagebuch“):**
+gehört in denselben Bau wie der Kalender (Punkt 15). Reihenfolge: (1) in der Familienakte die Schlagwort-Erkennung „Tagebuch …“ in
+`erinnerungAusText`; (2) Klon nachziehen; (3) `src/kalender-seite.tsx` schließt `onTagebuch` an, damit oben im Fenster
+„Erinnerung | Tagebuch“ steht; dazu Liste „Tagebuch“ unter „Notizen“ und Buch-Zeichen am Tag im Kalender. Probe: Fenster zeigt beide
+Reiter, „Tagebucheintrag …“ gesprochen landet als Tagebuch, nicht als Erinnerung.
+
 ## Punkt 6 – „Wo liegt was?“ (Baum, Hintereingang) bildlicher
 
 **Klaus (02.12., Bild der Baum-Ansicht 0.9.23):** Die Ansicht bleibt, wird aber bildlicher – man soll sehen, was gemeint ist.
@@ -342,7 +348,9 @@ Meine-Familienakte `docs/PLAN_2026-12-02_VEREINFACHEN.md`). Beide KI-Wege sperre
 **Befund:** fester Text im Datei-Organizer (`src/seiten.tsx` Z. 434, Klon @ Stand 0.4.30). Der Organizer weiß im Rahmen schon, in welcher Akte
 er läuft (`src/rahmen.ts`, `rahmen().name` = „Private Akte“; der Reiter oben heißt richtig „PRIVATE AKTE“) – nur dieser Knopf nimmt den Namen
 nicht. **Lösung:** im Repo Datei-Organizer `Weiter zur ${rahmen().name}` (ohne Rahmen bleibt „Familienakte“), dann Klon hier nachziehen.
-Nicht hier von Hand (Klon). **Entscheidung:** offen – kleine Änderung im Repo Datei-Organizer.
+Nicht hier von Hand (Klon). **Entscheidung (Klaus 02.12. abends, Bild vom Tablet, Organizer 0.4.30 › Sortieren):** der Knopf bleibt
+(er ist nicht überflüssig), heißt in der Akte aber **„Weiter zur Privaten Akte“** – am Gerät steht weiter „Weiter zur Familienakte“.
+Gebaut im Repo Datei-Organizer zusammen mit Punkt 18, dann Klon nachziehen.
 **Nachtrag Klaus 02.12.:** keine Rückfrage, sondern ein Knopf „Gesundheit verdeckt / frei“ im KI-Fenster – ab Werk verdeckt, wegklickbar;
 frei = durch die Maske. **Familienakte: gebaut** (PR #285). Private Akte: kommt über den Klon (`istGesundheit` liest denselben Schalter);
 im Co-Piloten (`src/ki.ts`, `copilot.js`) die Rückfrage durch denselben Knopf ersetzen.
@@ -354,3 +362,157 @@ Datei-Organizer, Workflow PDF, Kalender/Notiz, Suche, Co-Pilot. Familienbüro ge
 nicht zu gehen – eigenes Repo, nicht in dieser Sitzung; als Brief weitergeben.
 **Vorgehen:** nach dem Nachziehen der Spracheingabe (Punkt 8) jedes Mikrofon mit gestelltem `AndroidDiktat` in der Probe `test-native`
 anfassen (Weg „Android“ ohne Fenster, Rückfall Google), Liste im Abschlussbrief.
+
+## Punkt 15 – Aktenschrank „Termine & Fristen“ und der Kalender (Gerätetest 0.9.24 am Tablet, 02.12. abends)
+
+**Klaus 02.12. (Bilder vom Tablet, geteilter Bildschirm):** Aktenschrank „perfekt“, das Anklicken auch. Dazu:
+
+- **15a · Termine im Aktenschrank rollen wie Unterlagen.** Aufgeklappt zeigt „Termine & Fristen“ heute nur 5 Zeilen und „Alle 17 im
+  Kalender ansehen“. Gewünscht: alle offenen Einträge in einem eigenen Bereich, der in sich rollt (wie die Liste der Unterlagen).
+  *Ort:* Hülle (`aktenschrank()` in `app.js`, `.ak-auf` in `app.css`) – darf hier gebaut werden.
+- **15b · „Alle im Kalender ansehen“ zeigt die Einträge nicht.** Der Kalender geht auf (Kalender, Notizen, „Kalender verbinden“ stimmen),
+  aber man landet auf dem heutigen Tag: „Nichts an diesem Tag“, darunter zu „Als Nächstes (5)“ – die 17 sieht man nur über die Glocke.
+  *Befund:* `mein-kalender.tsx` (Familienakte) nimmt für „Als Nächstes“ fest die nächsten 5 (`kommend … .slice(0, 5)`), eingeklappt.
+  Gewünscht: der Sprung aus „Alle … ansehen“ öffnet die Liste aller offenen Einträge gleich offen; „Als Nächstes“ folgt dem gezeigten
+  Monat (blättert man in den nächsten Monat, stehen dessen Einträge da).
+- **15c · Ansicht wählen: Woche · 2 Wochen · 3 Wochen · Monat.** Knöpfe links neben dem Kalender; ein Tipp zeigt alle Einträge des
+  Zeitraums als Liste, statt Tag für Tag anzutippen. Die Zahlenkästen des Monats dürfen dafür schmaler werden. Vorbild: Samsung-Kalender
+  (Leiste links Jahr/Monat/Woche/Tag).
+- **15d · Farbe je Termin.** Beim Eintragen und im Stift („Termin und Erinnerung“) eine Farbauswahl (wenige feste Farben). Die Farbe gilt
+  für Zeile, Punkt und Balken.
+- **15e · Mehrtägige Termine „von – bis“.** Heute gibt es nur Einzeltermine. Gewünscht: Tag „bis“ dazu (z. B. 2–3 Tage weg). Im Monat
+  ein **flacher Balken** in der Farbe des Termins über alle Tage (wie im Samsung-Kalender, Bild 6); die rote Zahl am Tag darf bleiben.
+  Bei mehreren Terminen am Tag mehrere flache Balken übereinander statt nur einer Zahl.
+
+**Wo gebaut wird:** 15a in der Hülle. 15b–15e betreffen „Mein Kalender“, „Termin bearbeiten“ und den Kalender-Kern (`lib/kalender.ts`,
+Feld „bis“ und „farbe“ in den Daten des Termins; der verbundene Kalender bekommt Beginn und Ende) – das ist der Klon der Familienakte, also
+**in der Familienakte bauen und hier nachziehen** (Klone nie von Hand ändern). Damit hat die Familienakte es auch.
+
+**Vor dem Bau:** HTML-Vorschau (Kalender mit Knöpfen links, Liste je Zeitraum, Farbwahl, Balken über mehrere Tage) für Klaus' Ja.
+**Offen bei Klaus:** wie viele Farben (Vorschlag: 8); Farbe auch in den verbundenen Kalender geben (Google kennt 11 feste Farben, der
+Gerätekalender eine Farbe je Termin) oder nur in der Akte; Knöpfe links auch am Handy (dort eher als Reihe über dem Kalender).
+
+**Vorschau 15c–15e** (Klaus 02.12.: „wie mein Samsung-Kalender … schick mir einen Entwurf in der Farbe der Privaten Akte“):
+`docs/vorschau/kalender-ansichten-2026-12-02.html` (Artefakt https://claude.ai/artifact/ATc68bgRanpge5zYujXYEb). Leiste links, mit Pfeil
+einklappbar (nur Zeichen): Liste · Tag · Woche · 2 Wochen · 3 Wochen · Monat · ＋ Termin; am Handy eine Reihe über dem Kalender. Tag/Woche
+als Zeitraster 7–21 Uhr (Termin steht zu seiner Uhrzeit, rote Linie = jetzt, Ganztägiges/Mehrtägiges oben als Balken); 2/3 Wochen als
+Zeilen mit Uhrzeit und Titel im Balken; Monat mit flachen Farbbalken und roter Zahl. Darunter immer die Einträge **genau des gezeigten
+Zeitraums** (rollt in sich), ‹ › blättert um den Zeitraum. Fenster: von/bis, ganztägig, 8 Farben, Vorschau des Balkens. Wartet auf Klaus' Ja.
+
+**Vorschau Fassung 2 (Klaus 02.12. abends, nach Bildern vom Tablet):** „Der Kalender ist so sehr gut.“ Geändert: Kästchen ohne Zahlen
+(„1, 7, 2, 3, M“ irritierten), nur leeres Kästchen, aktiv = gefüllt; Reihenfolge Tag · Woche · 2 Wochen · 3 Wochen · Monat · **Jahr** (neu,
+Tipp auf einen Monat öffnet ihn; „Liste“ entfällt, die Liste steht immer darunter). Unter 1100 px Breite (geteilter Bildschirm, Handy)
+stehen die Ansichten als Reihe über dem Kalender mit kurzen Wörtern (Tag · Woche · 2 Wo. · 3 Wo. · Monat · Jahr). Am Handy in den
+Wochen-Zeilen nur flache Farbbalken – lesbar steht alles in der Liste darunter (keine abgeschnittenen „08:…“). **Vollbild** (Knopf mit den
+vier Ecken oben rechts): Kalender oben groß, Termine im Wochenraster lesbar mit Titel, im Monat Balken mit Titel; unten die Liste der Termine
+des Zeitraums, in sich rollbar; Esc oder derselbe Knopf schließt. Zahlen der Tage stehen immer oben links in der Ecke.
+
+## Punkt 16 – Aktenschrank: Kästen verschieben, E-Mail-Wege (Klaus 02.12. abends, Bilder vom Tablet)
+
+- **16a · Kästen per Ziehen umsortieren.** „Termine & Fristen · E-Mails · Eingang · Portemonnaie · Unterlagen“ – jeder ordnet sie anders
+  (z. B. Unterlagen vorn). Lange drücken und ziehen wie die Zeilen unter „Akten“ (0,45 s, Touch-Weg mit `touchmove`/`touchend`); die
+  Reihenfolge merkt sich das Gerät (`pa_ak_reihe_v1`). Ort: Hülle (`aktenschrank()` in `app.js`).
+- **16b · Kasten „E-Mails“ öffnet den Posteingang.** Heute öffnet er Private Brain im Rahmen auf dessen **Startseite** (Suche).
+  *Befund:* `RAHMEN.brain.url` = `./klone/privat-brain-pro/index.html` ohne Seite; Private Brain kennt die Seite über die Adresse
+  (`navigate(location.hash)` in `assets/workspace.js`). Abhilfe in der Hülle: `…/index.html#mail` – ohne Klon-Änderung.
+- **16c · „E-Mail schreiben“ öffnet das Schreibfenster.** Heute bleibt es bei der Startseite von Private Brain. *Befund:*
+  `PBLiveMail.entwurf` gibt `false`, solange das Postfach verborgen ist (`app.hidden`) – auf der Startseite ist es das immer; die Akte
+  versucht es 30 s lang und gibt dann still auf. Abhilfe: zuerst `#mail` (16b), dann `entwurf`; klappt es nicht, Meldung statt Stille.
+  Am Gerät prüfen, ob das Postfach bei „Alle Postfächer“ ohne Tipp bereitsteht (Konten müssen geladen sein).
+
+Proben: `tests/probe.cjs` (Reihenfolge ziehen, gemerkt), Rahmen-Adresse mit `#mail`, Schreibfenster mit gestelltem `PBLiveMail`.
+
+**Vorschau Fassung 3 (Klaus 02.12. abends):** Handy (bis 600 px) in **allen** Ansichten ohne Text in den Farbbalken – Wochenraster: schmale
+Farbblöcke zur Uhrzeit, oben flache Linien; Wochen/Monat: flache Balken. Lesbar steht alles in der Liste darunter. Darum **jedes Thema eine
+eigene Farbe**: Farbwahl im Termin mit **20 Farben** als kleine runde Punkte (18 px) in zwei gleich langen Reihen über die ganze Breite, je Punkt mindestens 30 px Tippfläche; ist das Handy zu schmal, fallen Farben weg (z. B. 2 × 9), nie eine halbe Reihe, selbst gewählt beim Planen.
+Das Wochenraster passt am Handy jetzt ohne seitliches Rollen in die Breite.
+
+**Klaus 02.12. abends zur Vorschau Fassung 5 (Bild vom Tablet): „So ist okay.“** – Kalender 15b–15e so bauen (in der Familienakte, dann Klon nachziehen).
+
+## Punkt 17 – Akten: „Zuordnung“ nach oben, Rechtsklick, flachere Knöpfe (Klaus 02.12. abends, Bild vom Tablet)
+
+**Befund:** Unter „Akten“ stehen zwei Stifte untereinander: einer im Pfad rechts neben der Zahl („Alle Personen › Klaus … 14 ✎“,
+`fAkteStift` – Name, Rolle, Zusammenlegen, Entfernen, „Wem gehört sie?“) und einer im Steckbrief. Klaus: das verwechselt man; das Ändern
+von Person und Akte gehört **oben zu „+ Person“ und „+ Neue Akte“**.
+
+- **17a · Knopf „Zuordnung“ oben** neben „+ Person“ und „+ Neue Akte“ (`ekopf akopf` in `app.js`, Zeile ~336). Er wirkt auf das, was im
+  Baum gewählt ist (Person oder Akte) und öffnet das bisherige Fenster `fAkteStift`; ist nichts gewählt, grau. Dort auch Unterlagen
+  der gewählten Person/Akte zuordnen (heute „Unterlagen hineinlegen“). Der Stift im Pfad entfällt; der Stift im Steckbrief bleibt
+  (der ändert nur Kontakt, Ausweise, Einträge).
+- **17b · Rechtsklick / langer Druck** auf eine Person oder Akte im Baum öffnet ein kleines Menü: „+ Person“, „+ Neue Akte hier“,
+  „Zuordnung ändern …“ (dazu Umbenennen, Entfernen). Langer Druck am Tablet = Rechtsklick; Ziehen zum Hineinlegen (0,45 s) bleibt –
+  das Menü kommt nur, wenn der Finger still liegt (nicht bewegt).
+- **17c · Knöpfe flacher und schmaler:** „+“ und Wort in einer Zeile auf gleicher Höhe, Knopf ~28 px hoch, enger Innenabstand
+  (wie die Chips im Kalender). Spart eine halbe Zeile.
+
+Ort: Hülle (`app.js`, `app.css`), kein Klon. Proben: `tests/probe.cjs` (Knopf „Zuordnung“ öffnet das Fenster der gewählten Person,
+ohne Wahl gesperrt; Rechtsklick-Menü; kein Stift mehr im Pfad; Knopfhöhe ≤ 30 px).
+
+## Punkt 18 – Datei-Organizer in der Akte: Karte „Sortierung speichern“ weg (Klaus 02.12. abends, Bild vom Tablet)
+
+**Klaus:** „Sortierung speichern“ ist in der Akte nutzlos – die Sortierung geht mit „An die Private Akte übergeben“ direkt hinein.
+„Archivnummern“ und „An die Private Akte übergeben“ bleiben, „Organizer leeren“ auch.
+**Befund:** In den Plänen und Briefen dieses Repos stand das Wegnehmen nicht (gesucht). Die Karte ist fest im Datei-Organizer
+(`src/seiten.tsx`, `data-index`, Klon @ 0.4.30); ebenso nennt die Rückfrage von „Organizer leeren“ „Vorher ‚Sortierung speichern‘, falls
+die Familienakte sie noch braucht“. **Lösung im Repo Datei-Organizer:** im Rahmen (`rahmen()` aus `src/rahmen.ts` gesetzt) Karte nicht
+zeigen und den Satz in der Rückfrage weglassen; ohne Rahmen (eigene App) bleibt alles. Dann Klon hier nachziehen – zusammen mit Punkt 13
+(„Weiter zur Familienakte“ → Name der Akte). Nicht über die Farbdatei verstecken (die ändert nur Farben).
+
+## Punkt 19 – Logo = zur Startseite; Startseite-Blöcke verschieben (Klaus 02.12. abends, Bild vom Tablet: „Akten“ geöffnet)
+
+- **19a · Logo und Name oben links führen zur Startseite.** Heute ist das Zeichen nur ein Bild (`index.html`, `<img class="logo">`); zur
+  Startseite kommt man nur über die Seitenleiste. Logo samt „Private Akte Pro“ wird ein Knopf (`data-a="geh" data-zu="start"`, Hinweis
+  „Zur Startseite“); schließt auch einen offenen Rahmen (Kalender, Organizer …) wie „‹ Akte“. Die Fassungsmarke darunter bleibt ein eigener
+  Knopf (Tipp = nach Update sehen).
+- **19b · Verschieben gilt für die ganze Startseite** (Erweiterung von 16a): nicht nur die fünf Kästen im Aktenschrank, auch die großen
+  Blöcke (Aktenschrank, Bereiche, Einrichten-Leiste) lassen sich lange gedrückt nach oben/unten ziehen; Reihenfolge gemerkt
+  (`pa_start_reihe_v1`). **Kein „Zurücksetzen“** (Klaus: „brauchen wir nicht, sind nur ein paar Sachen hin und her schieben“; später, wenn es mehr werden).
+
+## Punkt 20 – Seitenleiste enger, Bereiche sortieren (Klaus 02.12. abends, Bild vom Tablet; danach: „dann kannst du anfangen zu bauen“)
+
+- **20a · Seitenleiste („Flying Widget“) enger:** Einträge (Nach oben … Hilfe) zu weit auseinander, Abschnitte zu groß – Zeilen flacher
+  (~34 statt ~50 px), Trennlinien mit weniger Abstand, damit es am Handy ohne Rollen passt. Ort: `seitenleisteZeigen` / `app.css`.
+- **20b · Bereiche sortieren:** direkt hinter „Bereiche 8“ eine kleine Auswahl, wie sie angeordnet werden:
+  **Nächste Frist** (Bereich mit dem nächsten offenen Termin/Frist vorn – „Wichtigkeit nach Termin“) · **Meiste Unterlagen** (Häufigkeit) ·
+  **Zuletzt benutzt** (zuletzt abgelegt/geöffnet) · **A–Z** · **Eigene** (von Hand). Wahl gemerkt (`pa_bereiche_sort_v1`), ab Werk A–Z
+  (heutiges Verhalten). Lange drücken und ziehen ordnet von Hand; danach steht die Auswahl von selbst auf „Eigene“ (`pa_bereiche_reihe_v1`).
+  „Priorität“ gibt es noch nicht als Angabe am Bereich – die eigene Reihenfolge ersetzt sie.
+
+**Klarstellung 16b/16c (Klaus 02.12. abends):** die zwei Bilder sind das **Ziel**: Kasten „E-Mails“ → direkt im Posteingang von Private
+Brain („Alle Postfächer › Posteingang“), „E-Mail schreiben“ → direkt das leere Schreibfenster (Von, An, Betreff, Nachricht).
+
+## Abgleich mit der Familienakte (Klaus 02.12. abends: „eine Parallele ziehen … nachziehen, wenn es für die Familienakte wichtig ist“)
+
+Nachgesehen in `meine-familienakte` @ `origin/main` 8f86a98 (2.28.93).
+
+| Punkt | Familienakte heute | Nachziehen? |
+|---|---|---|
+| 5 Tagebuch im Erinnerungs-Fenster | Reiter „Erinnerung \| Tagebuch“ da (`NotizKnopf onTagebuch`), Schlagwort „Tagebuch …“ fehlt | **ja** – Schlagwort in `erinnerungAusText`, kommt beiden zugute |
+| 13 „Weiter zur …“ im Organizer | Organizer ist dort nicht eingebaut (nur Sortier-Kern) | nein |
+| 15a Termine rollen | Startseite zeigt „Jetzt dran“ (3) im blauen Feld, Liste in „Fristen & Termine“ | nein (anderer Aufbau) |
+| 15b–15e Kalender: Ansichten, Vollbild, von–bis, 20 Farben, Liste je Zeitraum | „Mein Kalender“ hat nur Monat, Tag, „Als Nächstes (5)“ | **ja** – wird ohnehin dort gebaut (Klon-Quelle) |
+| 16a / 19b Kästen und Blöcke verschieben | Startseite aus KlappKarten, nicht verschiebbar | **ja, vorschlagen** – gleicher Wunsch (Wichtiges nach oben); erst nach dem Gerätetest in der Privaten Akte |
+| 16b / 16c E-Mails / E-Mail schreiben | „Postfach“ und „E-Mail schreiben“ unter dem blauen Feld (`postfachZeigen(false/true)`) – geht direkt hin | nein (schon da); am Gerät 2.28.93 bestätigen |
+| 17 Akten: Zuordnung oben, Rechtsklick, flache Knöpfe | Personen-Ansicht mit Steckbrief, kein Akten-Baum wie hier | teilweise: Rechtsklick/langer Druck auf Person = Menü wäre sinnvoll; zur Besprechung |
+| 18 „Sortierung speichern“ weg | Organizer nicht eingebaut | nein |
+| 19a Logo → Startseite | schon so (`site-brand` → `go("overview")`) | nein |
+| 20a Seitenleiste enger | gleiche Maße (44 px je Zeile, `globals.css` `.seitenleiste-knoepfe button`) | **ja** – dieselben Maße wie hier (34 px) |
+| 20b Bereiche sortieren | „Lebensbereiche“ als Chips, feste Reihenfolge | **ja, vorschlagen** – gleiche Auswahl (Nächste Frist, Meiste Unterlagen, Zuletzt benutzt, A–Z, Eigene) |
+
+## Stand am Ende der Sitzung (02.12.2026 abends, Zweig `claude/privatakte-calendar-improvements-zvsxqb`, PR #152)
+
+| Punkt | Stand |
+|---|---|
+| 1 / 11 Backup | **gebaut:** Pille „Backup“ öffnet direkt „Backup erstellen“; Laufanzeige mit Punkten, Sekunden und „Datei n von N“ (Fortschritt aus dem Klon 2.28.94); Warnung beim Ordner des Pro-Tresors; nicht fertig gewordenes Backup wird beim nächsten Öffnen gemeldet; „Nein, heute nicht“ blendet die Pille für die Sitzung aus; rot nur, wenn kein Backup der letzten 30 Tage und seitdem geändert; Android-App fragt beim Verlassen (zweites Zurück). „Kopie“ heißt „Auto-Backup“ und öffnet direkt „Kopie einrichten“. Windows-Fenster schließen fragt noch nicht (offen). |
+| 5 Tagebuch | Schlagwort „Tagebucheintrag …“ kommt mit dem Klon Familienakte 2.28.94 (`fa5c607`, nachgezogen). Reiter „Tagebuch“ im Fenster der Akte: mit Punkt 7 (Vorschau wartet). |
+| 6 Wo liegt was? | **gebaut** |
+| 7 Kalender-Kästen | **Vorschau** `docs/vorschau/kalender-kaesten-2026-12-02.html` (https://claude.ai/artifact/BLNmWWiuZxieMNv9xzq1hP) – wartet auf Klaus' Ja |
+| 8 / 14 Spracheingabe | **andere Sitzung:** PR #149 (Android ohne Fenster über Klon Private Brain Pro, zweiter Tipp repariert) – hier nicht doppelt gebaut |
+| 12 / 13 Gesundheit | **gebaut:** Co-Pilot ohne Rückfrage je Auftrag; Schalter „Gesundheit verdeckt / frei“ (derselbe Merker wie die Familienakte) |
+| 13 „Weiter zur Privaten Akte“, 18 „Sortierung speichern“ | **gebaut im Datei-Organizer** PR #126; in die Akte mit dem nächsten Nachziehen des Klons `datei-organizer` (18 ist dort seit 30.11. schon auf `main`) |
+| 15a Termine rollen | **gebaut** |
+| 15b–e Kalender (Ansichten, Farben, von–bis, Vollbild) | **geparkt** in der Familienakte (Klaus: erst Private Akte), Entwurf PR #286 dort; Vorschau-Ja liegt vor |
+| 16 Aktenschrank verschieben, E-Mail-Wege | **gebaut** |
+| 17 Akten: Zuordnung, Rechtsklick, flache Knöpfe | **gebaut** |
+| 19 Logo, Startseite-Blöcke verschieben | **gebaut** |
+| 20 Seitenleiste, Bereiche sortieren | **gebaut** |
