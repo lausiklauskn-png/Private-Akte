@@ -383,3 +383,10 @@ Feld „bis“ und „farbe“ in den Daten des Termins; der verbundene Kalender
 **Vor dem Bau:** HTML-Vorschau (Kalender mit Knöpfen links, Liste je Zeitraum, Farbwahl, Balken über mehrere Tage) für Klaus' Ja.
 **Offen bei Klaus:** wie viele Farben (Vorschlag: 8); Farbe auch in den verbundenen Kalender geben (Google kennt 11 feste Farben, der
 Gerätekalender eine Farbe je Termin) oder nur in der Akte; Knöpfe links auch am Handy (dort eher als Reihe über dem Kalender).
+
+**Vorschau 15c–15e** (Klaus 02.12.: „wie mein Samsung-Kalender … schick mir einen Entwurf in der Farbe der Privaten Akte“):
+`docs/vorschau/kalender-ansichten-2026-12-02.html` (Artefakt https://claude.ai/artifact/ATc68bgRanpge5zYujXYEb). Leiste links, mit Pfeil
+einklappbar (nur Zeichen): Liste · Tag · Woche · 2 Wochen · 3 Wochen · Monat · ＋ Termin; am Handy eine Reihe über dem Kalender. Tag/Woche
+als Zeitraster 7–21 Uhr (Termin steht zu seiner Uhrzeit, rote Linie = jetzt, Ganztägiges/Mehrtägiges oben als Balken); 2/3 Wochen als
+Zeilen mit Uhrzeit und Titel im Balken; Monat mit flachen Farbbalken und roter Zahl. Darunter immer die Einträge **genau des gezeigten
+Zeitraums** (rollt in sich), ‹ › blättert um den Zeitraum. Fenster: von/bis, ganztägig, 8 Farben, Vorschau des Balkens. Wartet auf Klaus' Ja.
