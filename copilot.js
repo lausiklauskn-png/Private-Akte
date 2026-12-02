@@ -350,7 +350,10 @@
     if (window.PASprache) window.PASprache.anker(k);
     const feld = $('cp-feld'), vor = feld.value ? feld.value.replace(/\s*$/, ' ') : '';
     if (!sitzung) sitzung = T().diktat.sitzung({ text:t => { const f = $('cp-feld'); f.value = (f.dataset.vor || '') + t; }, zustand:an => { Z.mikro = an; const b = $('cp-mikro'); if (b) b.classList.toggle('an', an); }, hinweis:(t, fehler) => { if (fehler) toast(t); } });
-    feld.dataset.vor = vor; Z.mikro = true; k.classList.add('an'); sitzung.start();
+    feld.dataset.vor = vor; Z.mikro = true; k.classList.add('an');
+    // Klaus 02.12.2026 (Gerätetest: im Co-Piloten hörte das Mikrofon nie zu): start() ohne Text warf im Diktat der Familienakte bei
+    // value.trim() – der Knopf leuchtete auf, sonst geschah nichts. Den Anfang fügt oben `vor` an, darum leer und ohne Anhängen.
+    try { sitzung.start('', false); } catch (err) { mikroAus(); toast('Das Mikrofon ließ sich nicht starten.'); }
   }
 
   // ── Klicks, Wahlen, Formulare ─────────────────────────────────────────────────────────────────────────────────────────────────
