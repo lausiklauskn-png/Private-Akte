@@ -12,6 +12,7 @@ const fs = require('fs'), path = require('path');
     await ctx.route('**/app.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: app }));
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|api\.anthropic\.com/, (r) => r.abort());
     const p = await ctx.newPage(); const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
+    try {
     await p.goto('http://localhost:8765/'); await p.waitForSelector('#werkleiste .werk');
     await p.evaluate(() => { window.print = () => { window.__druck = (window.__druck || 0) + 1; }; });
     const reihe = () => p.evaluate(() => [...document.querySelectorAll('#werkleiste .werk')].filter(e => !e.hidden).map(e => e.dataset.a));
@@ -31,8 +32,8 @@ const fs = require('fs'), path = require('path');
     soll(!(await p.locator('.menue').count()), `${name}: das Menü ist danach zu, nichts ausgelöst`);
     soll(!(await p.evaluate(() => document.getElementById('fensterort').innerHTML)), `${name}: langes Drücken öffnet das Drucken nicht`);
     soll(await p.evaluate(() => getComputedStyle(document.querySelector('#werkleiste [data-a=drucken]')).backgroundImage.includes('gradient')), `${name}: herausgezogener Knopf hat eigene Farbe`);
-    if (name === 'handy') { await p.click('#kopfknoepfe [data-a=mehr]'); await p.waitForSelector('.menue');
-      soll(!(await p.locator('.menue [data-a=drucken]').count()) && await p.locator('.menue [data-a=leiste-zurueck]').count() === 1, `${name}: im Menü nicht mehr doppelt, „Leiste zurücksetzen“ da`);
+    if (name === 'handy') { await p.click('#kopfknoepfe [data-a=mehr]'); await p.waitForSelector('.menue', { timeout: 4000 });
+      soll(!(await p.locator('.menue [data-a=drucken]').count()) && await p.locator('.menue [data-a=kopfleiste-reset]').count() === 1, `${name}: im Menü nicht mehr doppelt, „Leiste zurücksetzen“ da`);
       await p.keyboard.press('Escape'); }
     else soll(!(await p.locator('#kopfknoepfe [data-a=drucken]').count()), `${name}: runder Knopf nicht mehr doppelt`);
     await p.click('#werkleiste [data-a=drucken]'); await p.waitForTimeout(200);
@@ -45,14 +46,15 @@ const fs = require('fs'), path = require('path');
     // Zu viele für die Breite: die letzten wandern hinter ⋯
     await p.evaluate(() => { localStorage.setItem('pa_leiste_v1', JSON.stringify({ reihe: ['bon-start', 'scan', 'viele', 'notiz', 'kalender', 'ki', 'import', 'export', 'drucken', 'farbe', 'sprache', 'hilfe'] })); kopfZeigen(); });
     await p.waitForTimeout(300);
-    const ueber = await p.evaluate(() => { const l = document.getElementById('werkleiste'); return { passt: l.scrollWidth <= l.clientWidth + 1, weg: [...l.querySelectorAll('.werk-mehr[hidden]')].map(e => e.dataset.a) }; });
+    const ueber = await p.evaluate(() => { const l = document.getElementById('werkleiste'), r = l.getBoundingClientRect(), k = [...l.children].filter(e => !e.hidden); return { passt: k[0].getBoundingClientRect().left >= r.left - 1 && k[k.length - 1].getBoundingClientRect().right <= r.right + 1, weg: [...l.querySelectorAll('.werk-mehr[hidden]')].map(e => e.dataset.a) }; });
     soll(ueber.passt, `${name}: Leiste läuft nicht über (${JSON.stringify(ueber)})`);
     if (name === 'handy') { soll(ueber.weg.length > 0 && ueber.weg.includes('hilfe'), `${name}: die letzten stehen hinter ⋯ (${ueber.weg})`);
-      await p.click('#kopfknoepfe [data-a=mehr]'); await p.waitForSelector('.menue');
+      await p.click('#kopfknoepfe [data-a=mehr]'); await p.waitForSelector('.menue', { timeout: 4000 });
       soll(await p.locator('.menue [data-a=hilfe]').count() === 1, `${name}: was nicht passt, steht im Menü`);
-      await p.click('.menue [data-a=leiste-zurueck]'); await p.waitForTimeout(200);
-      soll(JSON.stringify(await reihe()) === JSON.stringify(['bon-start', 'scan', 'viele', 'notiz', 'kalender']) && !(await p.evaluate(() => localStorage.getItem('pa_leiste_v1'))), `${name}: „Leiste zurücksetzen“ – wie ab Werk`); }
+      await p.click('.menue [data-a=kopfleiste-reset]'); await p.waitForTimeout(200);
+      soll(JSON.stringify(await reihe()) === JSON.stringify(['bon-start', 'scan', 'viele', 'notiz', 'kalender']) && !(await p.evaluate(() => localStorage.getItem('pa_leiste_v1'))), `${name}: „Leiste zurücksetzen“ – wie ab Werk (${await reihe()} · ${await p.evaluate(() => localStorage.getItem("pa_leiste_v1"))})`); }
     soll(!fehler.length, `${name}: keine Seitenfehler ${JSON.stringify(fehler)}`);
+    } catch (e) { rot.push(`${name}: Abbruch – ${String(e.message).split('\n')[0]}`); }
     await ctx.close();
   }
   await b.close();

@@ -684,3 +684,4 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 #kopfknoepfe .nurschmal.hat-ueber{position:relative}
 #kopfknoepfe .nurschmal.hat-ueber::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#2bb673;border:1px solid #fff}
 .werkleiste .werk.gezogen-ord{opacity:.55;transform:scale(1.08)}
+.werkleiste{min-width:0;max-width:100%}

@@ -201,7 +201,10 @@ function mehrKnopfLeiste(a){ const [, i, t, u] = MEHR.find(m => m[0] === a), f =
   return `<button class="werk werk-mehr${a === 'farbe' ? ' werk-farbe' : ''}" data-a="${a}" data-ort="akte" data-zieh="${a}" aria-label="${t}" data-tipp="${t}" ${u ? `data-tipp2="${u}"` : ''} ${f ? `style="--a:${f[0]};--b:${f[1]}"` : ''}>${a === 'farbe' ? '' : i ? ic(i) : '<b class="lfrage">?</b>'}</button>`; }
 /* Passt die Leiste nicht, die letzten angehefteten hinter ⋯ – erst alle zeigen, dann von hinten ausblenden, bis nichts übersteht. */
 function leistePassen(){ const l = $('werkleiste'); if (!l) return; leisteUeber.clear(); l.querySelectorAll('.werk-mehr').forEach(b => { b.hidden = false; });
-  const an = [...l.querySelectorAll('.werk-mehr')].reverse(); for (const b of an) { if (l.scrollWidth <= l.clientWidth + 1) break; b.hidden = true; leisteUeber.add(b.dataset.a); }
+  /* Gemessen an den Rändern des ersten und letzten Knopfs: die Leiste ist zentriert, was links übersteht, zählt scrollWidth nicht mit. */
+  const passt = () => { const k = [...l.children].filter(e => !e.hidden), r = l.getBoundingClientRect(); if (!k.length) return true;
+    return k[0].getBoundingClientRect().left >= r.left - 1 && k[k.length - 1].getBoundingClientRect().right <= r.right + 1; };
+  const an = [...l.querySelectorAll('.werk-mehr')].reverse(); for (const b of an) { if (passt()) break; b.hidden = true; leisteUeber.add(b.dataset.a); }
   document.querySelectorAll('#kopfknoepfe .nurschmal[data-a=mehr]').forEach(b => b.classList.toggle('hat-ueber', leisteUeber.size > 0)); }
 addEventListener('resize', () => { clearTimeout(leistePassen.t); leistePassen.t = setTimeout(leistePassen, 120); });
 /* Die Glocke (Klaus 18.11.): nur das Symbol, ohne Text und ohne sichtbare Fläche – die erscheint erst beim Darauf-Gehen (wie die
@@ -782,7 +785,7 @@ function post(){
 function menue(html, klasse=''){ $('menueort').innerHTML = `<div class="menue ${klasse}" data-a="menue-aussen"><div role="menu">${html}</div></div>`; }
 function fMehr(){
   const an = new Set(angeheftet()), ueber = MEHR.filter(([a]) => an.has(a) && leisteUeber.has(a)), rest = MEHR.filter(([a]) => !an.has(a));
-  menue('<div data-zieh-gruppe="menue" style="display:contents">' + [...ueber, ...rest, ['einrichten','haken','Einrichten'], ...(leisteEigen() ? [['leiste-zurueck','zurueck','Leiste zurücksetzen']] : [])].map(([a,i,t]) => `<button role="menuitem" data-a="${a}" data-ort="akte"${istMehr(a) && !an.has(a) ? ` data-zieh="${a}"` : ''}>${a==='farbe'?'<span class="fleck farbknopf" style="display:grid;place-items:center"></span>':`<span class="tupfer" style="--a:#1aa59d;--b:#0b5a66">${i?ic(i):'?'}</span>`}${t}</button>`).join('') + '</div>'
+  menue('<div data-zieh-gruppe="menue" style="display:contents">' + [...ueber, ...rest, ['einrichten','haken','Einrichten'], ...(leisteEigen() ? [['kopfleiste-reset','zurueck','Leiste zurücksetzen']] : [])].map(([a,i,t]) => `<button role="menuitem" data-a="${a}" data-ort="akte"${istMehr(a) && !an.has(a) ? ` data-zieh="${a}"` : ''}>${a==='farbe'?'<span class="fleck farbknopf" style="display:grid;place-items:center"></span>':`<span class="tupfer" style="--a:#1aa59d;--b:#0b5a66">${i?ic(i):'?'}</span>`}${t}</button>`).join('') + '</div>'
 );
 }
 function fFarbe(wo){
@@ -1617,7 +1620,7 @@ Object.assign(A, {
  'pro-verbinden': async () => { try { tz.zustand = await paTresor().verbinden(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'pro-entsperren': async () => { try { tz.zustand = await paTresor().entsperren(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'kopie-neu': fKopie,
- 'leiste-zurueck': () => { menueZu(); try { localStorage.removeItem(LEISTE); } catch { /* gilt bis zum Neuladen */ } kopfZeigen(); toast('Die Leiste steht wieder wie ab Werk.'); },
+ 'kopfleiste-reset': () => { menueZu(); try { localStorage.removeItem(LEISTE); } catch { /* gilt bis zum Neuladen */ } kopfZeigen(); toast('Die Leiste steht wieder wie ab Werk.'); },
  /* P1: jede Pille springt direkt an ihr Ziel – „Tresor“ an den Pro-Tresor, „Auto-Backup“ an die Kopie im Fenster „Tresor & Sicherung“. */
  'einr-tresor': async () => { await A.export(); const z = $('pro-tresor'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
  'einr-kopie': async () => { await A.export(); const z = $('kopie'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
@@ -2185,7 +2188,9 @@ document.addEventListener('contextmenu', ev => { const n = ev.target.closest && 
   document.addEventListener('touchmove', ev => { if (!knoten || !start) return; const t = ev.touches[0]; if (Math.hypot(t.clientX - start[0], t.clientY - start[1]) > 10) { clearTimeout(zeit); knoten = null; } }, {passive:true});
   const ende = () => { clearTimeout(zeit); knoten = null; }; document.addEventListener('touchend', ende); document.addEventListener('touchcancel', ende);
 })();
-document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.knotenmenue [data-a]') && !ev.target.closest('[data-a="knoten-akte-neu"]')) setTimeout(() => { if ($('menueort').querySelector('.knotenmenue')) menueZu(); }, 0); });
+/* Das Menü geht nach dem Tipp sofort zu (nicht über einen Zeitgeber: war die Seite beschäftigt, kam ein Esc vorher an und schloss nur
+   das Menü statt des eben geöffneten Fensters). Dieser Hörer steht nach dem der Knöpfe – die Handlung ist schon angestoßen. */
+document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.knotenmenue [data-a]') && !ev.target.closest('[data-a="knoten-akte-neu"]') && $('menueort').querySelector('.knotenmenue')) menueZu(); });
 
 /* Ordnen durch Ziehen (P16a, P19b, P20b): in einer Gruppe [data-zieh-gruppe] ein Element [data-zieh] lange drücken (0,45 s, Finger
    still) – es hebt sich ab; über einem anderen Element zeigt eine Markierung, wohin es kommt; Loslassen merkt die Reihenfolge. Bei
@@ -2205,7 +2210,7 @@ document.addEventListener('click', ev => { if (ev.target.closest && ev.target.cl
   document.addEventListener('pointerdown', ev => { if (ev.button > 0) return; const t = teil(ev.target); if (!t) return; x0 = ev.clientX; y0 = ev.clientY;
     clearTimeout(warte); warte = setTimeout(() => { warte = null;
       // P10: ein Eintrag aus ⋯ (oder am breiten Schirm aus den runden Knöpfen) kommt lange gedrückt gleich oben in die Leiste.
-      if (t.art === 'menue' || t.art === 'kopf') { schluck = true; setTimeout(() => { schluck = false; }, 600); menueZu(); leisteAnheften(t.key); if (navigator.vibrate) try { navigator.vibrate(20); } catch {} return; }
+      if (t.art === 'menue' || t.art === 'kopf') { schluck = true; document.addEventListener('pointerup', () => setTimeout(() => { if (schluck === true) schluck = false; }, 60), {once: true}); setTimeout(() => { if (schluck === true) schluck = false; }, 1500); menueZu(); leisteAnheften(t.key); if (navigator.vibrate) try { navigator.vibrate(20); } catch {} return; }
       zug = {...t, ziel: null, x: x0, y: y0}; markieren(); document.body.classList.add('ordnet'); if (navigator.vibrate) try { navigator.vibrate(20); } catch {} }, 450); });
   const bewegen = (x, y) => { if (!zug) return; zug.x = x; zug.y = y; const ziel = teil(document.elementFromPoint(x, y)); if (!ziel || ziel.art !== zug.art || ziel.key === zug.key) { if (!ziel) return; zug.ziel = null; markieren(); return; }
     const r = elVon(ziel.art, ziel.key).getBoundingClientRect(); const reihe = reiheVon(zug.art); // große Blöcke: die Richtung zählt (nach unten gezogen = dahinter), kleine Kästen: die Hälfte unter dem Finger

@@ -275,8 +275,8 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       soll((await kal.locator('[data-notiz-tagebuch-modus]').count()) === 1, 'Tagebucheintrag erkannt (Stimmungen statt Erinnerung)');
       await kal.locator('[data-notiz-stimmung="4"]').click(); await kal.locator('[data-notiz-speichern]').click(); await kal.locator('[data-notiz-eintrag]').waitFor();
       await kal.locator('[data-notiz-fertig]').click();
-      await kal.locator('[data-pa-kasten-knopf=tagebuch]').waitFor();
-      soll(/letzter Eintrag: heute/.test(await kal.locator('[data-pa-kasten=tagebuch]').innerText()), 'Kasten „Tagebuch“: „letzter Eintrag: heute“ (zugeklappt)');
+      await kal.locator('[data-pa-kasten-knopf=tagebuch]').waitFor(); await kal.locator('[data-pa-kasten=tagebuch]', {hasText:'letzter Eintrag'}).waitFor({timeout:10000}).catch(() => {});
+      { const t = await kal.locator('[data-pa-kasten=tagebuch]').innerText(); soll(/letzter Eintrag: heute/.test(t), 'Kasten „Tagebuch“: „letzter Eintrag: heute“ (zugeklappt) – ' + JSON.stringify(t)); }
       await klick('.rahmenfenster .kalkasten[data-k=tagebuch]'); await kal.locator('[data-pa-tagebuch]').waitFor();
       { const t = await kal.locator('[data-pa-tagebuch]').innerText(); soll(/Spaziergang am Hafen/.test(t) && !/Tagebucheintrag/.test(t), 'Tagebuch zeigt den Eintrag ohne das Schlagwort (' + t.replace(/\n/g, ' | ').slice(0, 80) + ')'); }
       soll(!/Spaziergang/.test(await kal.locator('[data-pa-notizen]').innerText()), 'Tagebucheintrag steht nicht unter Notizen');
