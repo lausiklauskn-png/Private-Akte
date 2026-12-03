@@ -113,18 +113,27 @@ Quelle: Repo `lausiklauskn-png/Meine-Familienakte`, nach dem Merge von PR #290 a
   (+231), `kalender-ansicht.ts` (+77), `farb-wahl.tsx`, `termin-bearbeiten.tsx`, `kalender.ts`, `kalender-karte.tsx`. Von dem, was die Hülle
   sonst aus dem Klon bündelt, auch `local-vault.ts`, `notiz-knopf.tsx`, `family-memory.ts`, `family-search.ts`, `zweiter-ort.ts`,
   `sicherung-krypto.ts` → `tresor.js` neu bauen, **alle** Proben laufen lassen (nicht nur den Kalender), Backup/Kopie besonders.
-- **Doppeltes, das wegmuss:** `MeinKalender` hat jetzt selbst `onTagebuch` und einen Knopf „Tagebuch · letzter Eintrag: …“ in seiner Leiste.
-  Die Akte hat dafür eigene Knöpfe (`kalKastenKnoepfe` in `app.js`, Kästen in `kalender-seite.tsx`). Entscheidung der Vorbereitung: der Knopf
-  des Klons bleibt, `onTagebuch` wird an den Kasten „Tagebuch“ der Akte angeschlossen (öffnet und springt hin; **nicht** zur Tagebuch-Seite
-  der Familienakte, siehe unten); die eigenen Leistenknöpfe der
-  Hülle fallen weg, wenn der Klon Notizen/Tagebuch oben selbst zeigt. Am gebauten Stand nachsehen, nichts doppelt stehen lassen.
+- **Doppeltes, das wegmuss – Klaus 03.12. mit Bild der Akte 0.9.25 (entschieden): „Das, was wir als Tagebuch im Kalender haben, ist schon
+  sehr gut. Also so, wie ich es mir vorstelle.“** Darum bleibt **die Lösung der Akte** und die neuen Knöpfe der Familienakte treten zurück:
+  - **Bleibt wie in 0.9.25:** in der Kopfzeile des Kalenders die Knöpfe Notizen (Zettel) und Tagebuch (Buch) neben Glocke und „‹ Akte“
+    (`kalKastenKnoepfe` in `app.js`); darunter die Kästen „Notizen“ und „Tagebuch“ (`src/kalender-seite.tsx`, ab Werk zu, „letzter Eintrag“,
+    Stimmung an der Zeile, Auge/Stift/Papierkorb); der Stift öffnet „Tagebuch · Eintrag bearbeiten“ (Titel, Lebensbereich, Aufgenommen am/um,
+    Einordnung, Text mit Mikrofon, „Erinnern lassen“ mit Tag/Uhrzeit, „In den Kalender“, Erinnerungs-Chips). Dieses Fenster ist
+    `memory-bearbeiten.tsx`/`erinnern-teil.tsx` des Klons – zwischen Pin `fa5c607` und `cd5d0e0` **unverändert**, bleibt also nach dem Nachziehen genau so.
+  - **Tagebuch-Knopf der Familienakte im Kalender (`data-mk-tagebuch`):** erscheint nur, wenn `onTagebuch` übergeben wird – die Akte übergibt
+    es **nicht**, damit steht er nicht da (ohne den Klon anzufassen).
+  - **Notizen-Knopf der Familienakte im Kalender (`data-mk-notizen`, öffnet das Fenster „Erinnerung“):** steht im Klon immer da und hieße in der
+    Akte dasselbe wie der Knopf der Kopfzeile, täte aber etwas anderes (neu schreiben statt Liste). Er wird in `rahmen/kalender/seite.css`
+    ausgeblendet (`[data-mk-notizen]{display:none}`) – eine der wenigen Ausnahmen an Klon-Ansichten, auf Klaus' Wort „so, wie ich es mir
+    vorstelle“. Neu schreiben bleibt über den Notiz-Knopf oben und den Glocken-Knopf im Kasten „Notizen“.
+  - Probe: nach dem Nachziehen im Kalender genau ein „Tagebuch“ und ein „Notizen“ (die der Akte), `[data-mk-tagebuch]` fehlt,
+    `[data-mk-notizen]` unsichtbar, Stift am Tagebuch-Eintrag öffnet „Eintrag bearbeiten“ wie im Bild.
 - **Klaus 03.12. (entschieden): nicht alles mitnehmen – das Tagebuch von Hand bleibt draußen.** In der Familienakte führt der Knopf
   „Tagebuch“ im Kalender (`onTagebuch={() => onGo("memory")}`, `health-portal.tsx`) auf die Tagebuch-Seite mit dem Formular „Was ist heute
   passiert?“ (Textfeld, Foto, Stimmung, Person, „Eintrag prüfen“, Entwürfe). **Das kommt nicht in die Akte.** Klaus: „Das Manuelle finde
   ich vollkommen überflüssig, wenn man das einsprechen kann … im Sprechfeld kann man ja auch nochmal tippen.“ Neue Tagebucheinträge
   entstehen in der Akte nur über das Fenster „Erinnerung“ › Reiter „Tagebuch“ (einsprechen, im Sprechfeld nachtippen, Stimmung, auf Wunsch
-  Erinnerung). In der Akte bekommt `MeinKalender` als `onTagebuch` die eigene Aktion: Kasten „Tagebuch“ der Akte aufklappen (Liste der
-  Einträge, letzter Eintrag). Der Klon bleibt dafür trotzdem Datei für Datei gleich (Regel „Klone nie von Hand ändern“) – „nicht mitnehmen“
+  Erinnerung). In der Akte bekommt `MeinKalender` **kein** `onTagebuch` (siehe darüber); die Einträge stehen im Kasten „Tagebuch“ der Akte. Der Klon bleibt dafür trotzdem Datei für Datei gleich (Regel „Klone nie von Hand ändern“) – „nicht mitnehmen“
   heißt: nicht bündeln und nicht verdrahten; `health-portal.tsx` wird von der Hülle ohnehin nicht gebündelt. Probe: im Kalender kein Weg zu
   einem Tagebuch-Formular, `[data-tagebuch-erfassen]` gibt es in der Akte nicht.
 - **Klaus 03.12. (entschieden): der Notiz-Knopf ✎ oben in der Navi-Leiste der Akte bleibt unverändert** (öffnet „Erinnerung“ mit dem
@@ -198,8 +207,8 @@ Raster = Stand der Leiste, nach Hinein-/Herausnehmen umgeschaltet.
       03.12.“ und „Gerätetest 03.12.“ und was danach kam).
    2. Klon `familienakte` nachziehen (`node tools/klon-nachziehen.mjs familienakte --quelle ../Meine-Familienakte --stand <Merge-Commit von #290>`,
       dann `--pruefen`, `npm run bau`) – Kalender der Akte = Kalender der Familienakte (Punkt 2, Bauauftrag 2a; Pin im Abschlussbrief nennen).
-   3. Doppeltes beseitigen: eigene Kästen/Leistenknöpfe der Hülle (Notizen, Tagebuch, Kalender verbinden – `src/kalender-seite.tsx`,
-      `kalKastenKnoepfe` in `app.js`) gegen das, was der Kalender des Klons jetzt selbst bringt. Was der Klon kann, nimmt die Akte von dort.
+   3. Doppeltes beseitigen nach Punkt 2a: Notizen/Tagebuch bleiben wie in der Akte 0.9.25 (Kästen, Knöpfe der Kopfzeile, „Eintrag bearbeiten“);
+      die Knöpfe Notizen/Tagebuch des Klons treten zurück. Sonst gilt: was der Klon kann (Ansichten, Farben, von–bis …), nimmt die Akte von dort.
       Proben anpassen (`tests/probe.cjs` Kalender-Teil, `tests/tools-sprache.cjs`).
    4. Punkt 1 bauen: Aktenschrank mit „Als Nächstes“ (bis 3 Termine, über `buildFamilyCockpit` aus dem Klon), „Zuletzt bearbeitet“ (Merker
       neu), „Neu“ (nur Unbearbeitetes, Eingang + Pro-Tresor-Fach); Zeile „Neues“ weg.
