@@ -75,3 +75,33 @@ gerne. Plus die neuen Veränderungen, die gerade gemacht werden.“ → **Entsch
 4. Übernehmen, was nur die Hülle betrifft: „Passwort anzeigen“ auch an den Passwortfeldern der Akte (Backup, Auto-Backup, Einlesen,
    Co-Pilot-Schlüssel); Backup-„Abbrechen“ im Pro-Tresor-Ordner wie dort (Akte fragt heute „Trotzdem hier / Anderen Ordner wählen“ – prüfen,
    ob „Anderen Ordner wählen“ die Wahl wirklich neu öffnet).
+
+## Ablauf (Klaus 03.12.)
+
+1. **Warten, bis die Familienakte mit ihrem Kalender fertig ist** (2.28.96 und was daraus noch folgt, auf `main` dort). Bis dahin wird in der
+   Akte am Kalender nichts gebaut.
+2. **Klaus gibt hier das Go.** Danach ändert er in der Familienakte vorerst nichts mehr am Kalender.
+3. **Nächste Sitzung (Bau) in dieser Reihenfolge:**
+   1. Stand der Familienakte nachsehen: `main` dort, Fassung, CLAUDE.md, Plan `docs/PLAN_2026-12-02_VEREINFACHEN.md` (Abschnitte „Bausitzung
+      03.12.“ und „Gerätetest 03.12.“ und was danach kam).
+   2. Klon `familienakte` nachziehen (`node tools/klon-nachziehen.mjs familienakte --quelle ../Meine-Familienakte --stand <main>`, dann
+      `--pruefen`, `npm run bau`) – Kalender der Akte = Kalender der Familienakte (Punkt 2).
+   3. Doppeltes beseitigen: eigene Kästen/Leistenknöpfe der Hülle (Notizen, Tagebuch, Kalender verbinden – `src/kalender-seite.tsx`,
+      `kalKastenKnoepfe` in `app.js`) gegen das, was der Kalender des Klons jetzt selbst bringt. Was der Klon kann, nimmt die Akte von dort.
+      Proben anpassen (`tests/probe.cjs` Kalender-Teil, `tests/tools-sprache.cjs`).
+   4. Punkt 1 bauen: Aktenschrank mit „Jetzt dran“ (bis 3 Termine, über `buildFamilyCockpit` aus dem Klon), „Zuletzt bearbeitet“ (Merker
+      neu), „Neu“ (nur Unbearbeitetes, Eingang + Pro-Tresor-Fach); Zeile „Neues“ weg.
+   5. Aus der Familienakte für die Hülle übernehmen: „Passwort anzeigen“ an allen Passwortfeldern der Akte; Backup im Pro-Tresor-Ordner –
+      „Anderen Ordner wählen“ öffnet die Wahl neu.
+   6. Proben mit Gegenproben, PR, zusammenführen, **Fassung 0.9.26 (Code 116)**, ausgeben auf Klaus' Wort, Abschlussbrief mit Prüfliste.
+4. Danach erst wieder Änderungen an der Familienakte.
+
+## Startauftrag (für Klaus zum Einfügen, nach dem Go)
+
+```
+Bau Private Akte nach der Vorbereitung vom 03.12.2026. Nur Repo Private-Akte bauen, Familienakte nur lesen. Lies zuerst CLAUDE.md und
+docs/PLAN_2026-12-03_VORBEREITUNG.md (Punkte 1 und 2, Abschnitt „Ablauf“). Die Familienakte ist mit dem Kalender fertig – zuerst ihren Stand
+auf main nachsehen und den Klon familienakte nachziehen, damit der Kalender der Akte genau der der Familienakte ist; Doppeltes in der Hülle
+weg; dann Punkt 1 (Jetzt dran / Zuletzt bearbeitet / Neu) und „Passwort anzeigen“. Selbstständig, ohne Rückfragen, Proben mit Gegenproben,
+PR, zusammenführen, Fassung 0.9.26 (Code 116). Ausgeben auf mein Wort. Abschlussbrief mit Prüfliste.
+```
