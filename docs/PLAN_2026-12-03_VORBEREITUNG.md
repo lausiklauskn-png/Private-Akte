@@ -1,6 +1,13 @@
 # Vorbereitung Plansitzung – Klaus' Punkte (03.12.2026, Gerätetest 0.9.25)
 
-Gesammelt für die nächste Plansitzung. Klaus' Worte, Befund, Vorschlag. **Noch nichts entschieden, nichts gebaut.**
+Gesammelt für die nächste Bausitzung. Klaus' Worte, Befund, Entscheidung. **Fertig (Klaus 03.12.: „Das war erstmal alles, mach den Plan
+fertig“). Nichts gebaut – gebaut wird erst nach Klaus' Go (Abschnitt „Ablauf“).**
+
+| Punkt | Inhalt | Stand |
+|---|---|---|
+| 1 | Aktenschrank: „Neues“ → Jetzt dran · Zuletzt bearbeitet · Neu | Weg wie Familienakte (`buildFamilyCockpit`) |
+| 2 | Kalender = Kalender der Familienakte (Klon nachziehen, Doppeltes weg) | wartet auf die Familienakte |
+| 3 | Leiste oben: wie Familienakte, Werkzeuge bunt mit Wort, am Handy ausrollen wie das Schnellmenü | entschieden, in `app.js` nachbauen |
 
 ## 1 – Zeile „Neues“ im Aktenschrank
 
@@ -76,39 +83,6 @@ gerne. Plus die neuen Veränderungen, die gerade gemacht werden.“ → **Entsch
    Co-Pilot-Schlüssel); Backup-„Abbrechen“ im Pro-Tresor-Ordner wie dort (Akte fragt heute „Trotzdem hier / Anderen Ordner wählen“ – prüfen,
    ob „Anderen Ordner wählen“ die Wahl wirklich neu öffnet).
 
-## Ablauf (Klaus 03.12.)
-
-1. **Warten, bis die Familienakte mit ihrem Kalender fertig ist** (2.28.96 und was daraus noch folgt, auf `main` dort). Bis dahin wird in der
-   Akte am Kalender nichts gebaut.
-2. **Klaus gibt hier das Go.** Danach ändert er in der Familienakte vorerst nichts mehr am Kalender.
-3. **Nächste Sitzung (Bau) in dieser Reihenfolge:**
-   1. Stand der Familienakte nachsehen: `main` dort, Fassung, CLAUDE.md, Plan `docs/PLAN_2026-12-02_VEREINFACHEN.md` (Abschnitte „Bausitzung
-      03.12.“ und „Gerätetest 03.12.“ und was danach kam).
-   2. Klon `familienakte` nachziehen (`node tools/klon-nachziehen.mjs familienakte --quelle ../Meine-Familienakte --stand <main>`, dann
-      `--pruefen`, `npm run bau`) – Kalender der Akte = Kalender der Familienakte (Punkt 2).
-   3. Doppeltes beseitigen: eigene Kästen/Leistenknöpfe der Hülle (Notizen, Tagebuch, Kalender verbinden – `src/kalender-seite.tsx`,
-      `kalKastenKnoepfe` in `app.js`) gegen das, was der Kalender des Klons jetzt selbst bringt. Was der Klon kann, nimmt die Akte von dort.
-      Proben anpassen (`tests/probe.cjs` Kalender-Teil, `tests/tools-sprache.cjs`).
-   4. Punkt 1 bauen: Aktenschrank mit „Jetzt dran“ (bis 3 Termine, über `buildFamilyCockpit` aus dem Klon), „Zuletzt bearbeitet“ (Merker
-      neu), „Neu“ (nur Unbearbeitetes, Eingang + Pro-Tresor-Fach); Zeile „Neues“ weg.
-   5. Punkt 3: Leiste oben wie in der Familienakte (Menü mit Pfeil bleibt offen, hinein- und herausziehen, Wort unter dem Zeichen bis zur
-      Halbbildansicht, am Handy Tooltip).
-   6. Aus der Familienakte für die Hülle übernehmen: „Passwort anzeigen“ an allen Passwortfeldern der Akte; Backup im Pro-Tresor-Ordner –
-      „Anderen Ordner wählen“ öffnet die Wahl neu.
-   7. Proben mit Gegenproben, PR, zusammenführen, **Fassung 0.9.26 (Code 116)**, ausgeben auf Klaus' Wort, Abschlussbrief mit Prüfliste.
-4. Danach erst wieder Änderungen an der Familienakte.
-
-## Startauftrag (für Klaus zum Einfügen, nach dem Go)
-
-```
-Bau Private Akte nach der Vorbereitung vom 03.12.2026. Nur Repo Private-Akte bauen, Familienakte nur lesen. Lies zuerst CLAUDE.md und
-docs/PLAN_2026-12-03_VORBEREITUNG.md (Punkte 1 und 2, Abschnitt „Ablauf“). Die Familienakte ist mit dem Kalender fertig – zuerst ihren Stand
-auf main nachsehen und den Klon familienakte nachziehen, damit der Kalender der Akte genau der der Familienakte ist; Doppeltes in der Hülle
-weg; dann Punkt 1 (Jetzt dran / Zuletzt bearbeitet / Neu), Punkt 3 (Leiste
-wie in der Familienakte) und „Passwort anzeigen“. Selbstständig, ohne Rückfragen, Proben mit Gegenproben,
-PR, zusammenführen, Fassung 0.9.26 (Code 116). Ausgeben auf mein Wort. Abschlussbrief mit Prüfliste.
-```
-
 ## 3 – Leiste oben selbst einrichten: genauso wie in der Familienakte (Klaus 03.12., Bilder vom Tablet, 0.9.25 neben Familienakte 2.28.95)
 
 **Klaus:** „Die Navi-Leiste funktioniert noch nicht richtig gut. Ich kann zwar Button, wie zum Beispiel den Tresor-Button, in die Navi-Leiste
@@ -125,11 +99,14 @@ Pfeil (⌃, nicht ⋯) und **bleibt offen**: oben „Lange drücken und nach obe
 drücken und **nach oben in die Leiste ziehen** = hinein; aus der Leiste **nach unten ins offene Menü ziehen** = zurück; in der Leiste verschieben.
 Was nicht in die Breite passt, steht vorn im Menü auf grauem Feld. „Leiste zurücksetzen“ erst nach einer eigenen Änderung. Hinweis nach dem
 Ablegen („„Post“ liegt jetzt oben in der Leiste.“). **Beschriftung** unter dem Zeichen (`.kopf-wort`) bei breitem und halbem Bildschirm,
-am Handy nur das Zeichen mit Tooltip. Nicht bunt: in der Leiste alle gleich, im Menü grau. Auch Kästen der Startseite lassen sich nach oben ziehen.
+am Handy nur das Zeichen mit Tooltip. In der Familienakte nicht bunt: in der Leiste alle gleich, im Menü grau (**in der Akte anders, siehe Klaus' Entscheidung unten**). Auch Kästen der Startseite lassen sich nach oben ziehen.
 
 **Vorschlag:** die Leiste der Akte nach genau diesem Muster neu: Verhalten, Menü und Beschriftung wie `kopfleiste.tsx`. Weg: entweder die
 Komponente aus dem Klon bündeln (wie den Kalender, esbuild + React – die Hülle ist sonst ohne React) oder in `app.js` gleich nachbauen.
-**Offen für die Plansitzung:** welcher Weg (Komponente bündeln oder in `app.js` nachbauen).
+**Weg (entschieden in der Vorbereitung):** in `app.js` nachbauen, nicht bündeln. Grund: die Akte weicht an zwei Stellen bewusst ab (Werkzeuge bunt
+mit Wort; am Handy Ausrollen wie das Schnellmenü) – die Komponente der Familienakte (alle gleich, im Menü grau, ⌃-Menü) müsste dafür
+geändert werden, und Klone werden nie von Hand geändert. Verhalten (Hinein-/Herausziehen ins offene Menü, Hinweis nach dem Ablegen,
+„Leiste zurücksetzen“ erst nach Änderung, Merker) Zug um Zug wie `kopfleiste.tsx`.
 
 **Klaus 03.12. (entschieden):** Die fünf Werkzeugknöpfe (Portemonnaie, Scan, Organizer, Notiz, Kalender) **bleiben bunt, mit dem Wort darunter**.
 Der Platz muss so groß sein, dass **kein Wort abgeschnitten wird und nichts sich überlagert** – besonders darauf achten. Notfalls die Worte
@@ -144,7 +121,50 @@ wischen, Zurück oder Tipp daneben → wieder zu. Im ausgerollten Raster lange d
 Reihe holen (wie dort der Stift). Zu prüfen: wie das mit dem ⌃-Menü der Familienakte zusammengeht (am Handy ersetzt das Ausrollen das
 Menü); Griff darf nicht mit der Seitenleiste oder der Wischgeste von Android kollidieren. Probe: Wischen nach unten öffnet, Raster 4
 Spalten bei 360/412 px, alle Worte ganz sichtbar, nach oben/Zurück schließt.
+
 **Klaus dazu: „Genauso wäre es perfekt, von der Art her.“** Im ausgerollten Raster sieht man an der Farbe, was oben in der Leiste steht:
 Knöpfe **in der Leiste** in ihrer Farbe (bunt wie heute), Knöpfe **nicht in der Leiste** gedämpft/grau (wie die dunklen, inaktiven Kacheln
 im Schnellmenü). Ein Knopf, der nach oben geholt wird, bekommt seine Farbe; einer, der herausgenommen wird, wird grau. Probe: Farbe im
 Raster = Stand der Leiste, nach Hinein-/Herausnehmen umgeschaltet.
+
+**Zusammen ergibt das für die Leiste der Akte:**
+
+| Breite | Leiste | Menü / Ausrollen |
+|---|---|---|
+| ab Halbbild (≥ 700 px) | Werkzeuge bunt mit Wort darunter, nie abgeschnitten (notfalls kleiner/kürzer) | ⌃-Menü bleibt offen, Kacheln mit Wort; nicht in der Leiste = grau; hinein nach oben, heraus nach unten ziehen |
+| Handy (< 700 px) | eine flache Reihe runder Zeichen ohne Wort, Tooltip | am Griff nach unten wischen → Raster 4 Spalten über den ganzen Bildschirm, mit Wort; in der Leiste = bunt, sonst grau; lange drücken und ziehen = hinein/heraus/umstellen; nach oben/Zurück/daneben = zu |
+
+
+## Ablauf (Klaus 03.12.)
+
+1. **Warten, bis die Familienakte mit ihrem Kalender fertig ist** (2.28.96 und was daraus noch folgt, auf `main` dort). Bis dahin wird in der
+   Akte am Kalender nichts gebaut.
+2. **Klaus gibt hier das Go.** Danach ändert er in der Familienakte vorerst nichts mehr am Kalender.
+3. **Nächste Sitzung (Bau) in dieser Reihenfolge:**
+   1. Stand der Familienakte nachsehen: `main` dort, Fassung, CLAUDE.md, Plan `docs/PLAN_2026-12-02_VEREINFACHEN.md` (Abschnitte „Bausitzung
+      03.12.“ und „Gerätetest 03.12.“ und was danach kam).
+   2. Klon `familienakte` nachziehen (`node tools/klon-nachziehen.mjs familienakte --quelle ../Meine-Familienakte --stand <main>`, dann
+      `--pruefen`, `npm run bau`) – Kalender der Akte = Kalender der Familienakte (Punkt 2).
+   3. Doppeltes beseitigen: eigene Kästen/Leistenknöpfe der Hülle (Notizen, Tagebuch, Kalender verbinden – `src/kalender-seite.tsx`,
+      `kalKastenKnoepfe` in `app.js`) gegen das, was der Kalender des Klons jetzt selbst bringt. Was der Klon kann, nimmt die Akte von dort.
+      Proben anpassen (`tests/probe.cjs` Kalender-Teil, `tests/tools-sprache.cjs`).
+   4. Punkt 1 bauen: Aktenschrank mit „Jetzt dran“ (bis 3 Termine, über `buildFamilyCockpit` aus dem Klon), „Zuletzt bearbeitet“ (Merker
+      neu), „Neu“ (nur Unbearbeitetes, Eingang + Pro-Tresor-Fach); Zeile „Neues“ weg.
+   5. Punkt 3: Leiste oben nach der Tabelle am Ende von Punkt 3 (in `app.js`, Verhalten wie `kopfleiste.tsx`): Menü bleibt offen,
+      hinein- und herausziehen, Werkzeuge bunt mit Wort bis Halbbild, nie abgeschnitten; am Handy Reihe ohne Wort, nach unten ausrollen
+      (Raster 4 Spalten mit Wort, bunt = in der Leiste, grau = nicht). Vorher eine Vorschau unter `docs/vorschau/` für Klaus' Ja.
+   6. Aus der Familienakte für die Hülle übernehmen: „Passwort anzeigen“ an allen Passwortfeldern der Akte; Backup im Pro-Tresor-Ordner –
+      „Anderen Ordner wählen“ öffnet die Wahl neu.
+   7. Proben mit Gegenproben, PR, zusammenführen, **Fassung 0.9.26 (Code 116)**, ausgeben auf Klaus' Wort, Abschlussbrief mit Prüfliste.
+4. Danach erst wieder Änderungen an der Familienakte.
+
+## Startauftrag (für Klaus zum Einfügen, nach dem Go)
+
+```
+Bau Private Akte nach der Vorbereitung vom 03.12.2026. Nur Repo Private-Akte bauen, Familienakte nur lesen. Lies zuerst CLAUDE.md und
+docs/PLAN_2026-12-03_VORBEREITUNG.md (Punkte 1–3, Abschnitt „Ablauf“). Die Familienakte ist mit dem Kalender fertig – zuerst ihren Stand
+auf main nachsehen und den Klon familienakte nachziehen, damit der Kalender der Akte genau der der Familienakte ist; Doppeltes in der Hülle
+weg; dann Punkt 1 (Jetzt dran / Zuletzt bearbeitet / Neu), Punkt 3 (Leiste wie in der Familienakte, Werkzeuge bunt mit
+Wort, am Handy ausrollen wie das Schnellmenü – erst die Vorschau zeigen) und „Passwort anzeigen“. Sonst selbstständig, ohne Rückfragen,
+Proben mit Gegenproben, PR, zusammenführen, Fassung 0.9.26 (Code 116). Ausgeben auf mein Wort. Abschlussbrief mit Prüfliste.
+```
