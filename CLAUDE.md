@@ -107,6 +107,23 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
+## Kalender einlesen und „Doppelte“ (03.12.2026 spät, beide Repos) – Fassung 0.9.32 (Code 122), nächste 0.9.33 – Code 123
+
+- Brief `docs/BRIEF_SITZUNG_2026-12-04_KALENDER-EINLESEN-BEIDE-REPOS.md`. Gebaut in der Familienakte (2.28.98, PR #296 dort), hier Klon `familienakte` nachgezogen.
+- **Doppelte Termine nach Backup (Klaus 03.12.: hier gefunden; „gegenprüfen, ob bei Backup einfügen in der Familienakte dasselbe passiert“):** ja, dort genauso –
+  ein Backup aus einer anderen Akte brachte denselben Termin (andere Kennung, z. B. beide aus demselben Google-Kalender geholt) doppelt. Behoben im Kern des Klons
+  (`abgleichAnwenden` → `termineEntdoppeln`, gilt für Backup, Festplatte, Paket); Holen aus Google & Co. legt Vorhandenes nicht neu an. Schon Doppeltes: im Kalender
+  „Doppelte (n)“ (Klon) – bestätigen, der andere geht in den Papierkorb.
+- **Farben:** aus Google kommt die Farbe mit (vorher alle geholten Termine als Frist rot); Backup-Zusammenführen ergänzt fehlende Farben. Die Backup-Runde selbst verlor keine Farben.
+- **Laufanzeige** (Klon `app/lauf-anzeige.tsx`): Punkte sofort, „n von N“, Balken – Kalender holen und „Backup einlesen“ im Kalender des Klons. **Offen:** „Backup einlesen“
+  der Akte (`fSicherung`/`sicherung.einlesen` in `src/tresor.ts`) reicht den Fortschritt des Klons noch nicht weiter.
+- **⋯ › Doppelte** (`fDoppelte` in `app.js`, `T().doppelte` in `src/tresor.ts`; Kachel, ab Werk nicht rechts in der Leiste): Unterlagen & Dateien – gleicher Inhalt
+  (Prüfsumme) mit Haken, gleicher Name mit anderem Inhalt als Vorschlag ohne Haken; „Neuere behalten“ (ab Werk)/„Ältere behalten“/„Beide behalten“ (`pa_doppelt_beide_v1`);
+  Frage mit der Zahl, dann `dokumenteAussortieren` (zurückholbar), Verknüpfungen wandern mit. Termine: Liste, Sprung in den Kalender (`?doppelte=1` → `doppelteOeffnen()`).
+  E-Mails: Verweis aufs Postfach der Akte. **Offen:** doppelte Mails aus einem Backup im Postfach der Akte (Klon `privat-brain-pro`) – Ursache und Zusammenlegen
+  gehören ins Repo Privat-Brain-Pro (nicht in dieser Sitzung).
+- Proben: `tests/doppelte.cjs` 7 (GEGEN=1 rot), `leiste.cjs` 116 (13 Kacheln), `kalender-breit` 26, `akte-0926` 74, `einrichten` 48, `test-native` 60. Am Gerät ungeprüft.
+
 ## Leiste neu (03.12.2026 spät) – Fassung 0.9.31 (Code 121), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.31.md`, nicht erneut auslösen; nächste 0.9.32 – Code 122
 
 - **Klaus 03.12. (Bilder vom Tablet, 0.9.30):** „beim Klick auf den Button … die Funktion“; „das Verschieben findet nur durch Drag and Drop statt“;

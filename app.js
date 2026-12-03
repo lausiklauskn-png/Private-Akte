@@ -8,6 +8,7 @@ const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'
 const datum = d => d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 const P = {
  vollbild:'<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
+ doppelt:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
  start:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  akten:'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
  eingang:'<path d="M4 4h16l2 11v5H2v-5ZM2 15h6l2 3h4l2-3h6M12 5v7m-3-3 3 3 3-3"/>',
@@ -182,20 +183,20 @@ const WERK = [
  ['kalender','kalender','Kalender','kal','Termine und Fristen']
 ];
 const WERKFARBE = {geld:['#f0b93a','#b77a0c'],pdf:['#e2596b','#9b1f38'],sort:['#2bb673','#107c41'],akte:['#1aa59d','#0b5a66'],kal:['#9a7bd6','#5b3aa6']};
-const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','palette','Farbpalette'],['sprache','mikro','Spracherkennung'],['hilfe','','Hilfe']];
+const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','palette','Farbpalette'],['sprache','mikro','Spracherkennung'],['doppelte','doppelt','Doppelte','Gleiches finden und zusammenführen'],['hilfe','','Hilfe']];
 /* P10 Leiste oben selbst einrichten (Klaus 02.12., Vorschau docs/vorschau/leiste-einrichten-2026-12-03.html): die Knöpfe der Leiste lassen
    sich lange gedrückt verschieben; ein Eintrag aus ⋯ kommt lange gedrückt oben in die Leiste (mit eigener Farbe), nach unten aus der Leiste
    gezogen geht er zurück ins Menü. Reihenfolge und Auswahl je Gerät in pa_leiste_v1; „Leiste zurücksetzen“ ganz unten im ⋯-Menü.
    Passt die Leiste nicht in die Breite, stehen die letzten herausgezogenen Knöpfe wieder hinter ⋯ (nichts geht verloren). */
 const LEISTE = 'pa_leiste_v1';
-const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], farbe:['#9a7bd6','#5b3aa6'], sprache:['#e08a3c','#a3520f'], hilfe:['#5b8def','#2b54b8']};
+const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], farbe:['#9a7bd6','#5b3aa6'], sprache:['#e08a3c','#a3520f'], doppelte:['#d0458f','#9c2f5e'], hilfe:['#5b8def','#2b54b8']};
 const istWerk = a => WERK.some(w => w[0] === a), istMehr = a => MEHR.some(m => m[0] === a), istKnopf = a => istWerk(a) || istMehr(a);
 /* Leiste wie in der Familienakte (0.9.26, Vorbereitung Punkt 3, Klaus 03.12.: „mach es bitte genauso wie bei Familienakte“): jeder Knopf –
    Werkzeug oder aus dem Menü – lässt sich hineinziehen und wieder herausnehmen. Ab Werk die fünf Werkzeuge. Ab 700 px steht unter jedem
    Zeichen sein Wort (nie abgeschnitten), am Handy nur das Zeichen mit Tooltip. Das Menü (⋯) zeigt alle Knöpfe als Kacheln mit Wort:
    in der Leiste = in ihrer Farbe, nicht in der Leiste = grau; lange drücken und nach oben in die Leiste ziehen = hinein, aus der Leiste nach
    unten ins offene Menü ziehen = heraus. Am Handy rollt das Menü am Griff unter der Leiste über den ganzen Bildschirm aus (4 Spalten). */
-const WORT = {'bon-start':'Portemonnaie', scan:'Scannen', viele:'Organizer', notiz:'Notiz', kalender:'Kalender', ki:'KI', import:'Import', export:'Tresor', drucken:'Drucken', farbe:'Farbe', sprache:'Sprache', hilfe:'Hilfe'};
+const WORT = {'bon-start':'Portemonnaie', scan:'Scannen', viele:'Organizer', notiz:'Notiz', kalender:'Kalender', ki:'KI', import:'Import', export:'Tresor', drucken:'Drucken', farbe:'Farbe', sprache:'Sprache', doppelte:'Doppelte', hilfe:'Hilfe'};
 function leisteReihe(){ const v = merkLesen(LEISTE, null);
   if (v && Array.isArray(v.reihe)) return [...new Set(v.reihe.filter(istKnopf))];
   return WERK.map(w => w[0]); }
@@ -204,7 +205,7 @@ const angeheftet = () => leisteReihe().filter(istMehr);
 /* Die runden Knöpfe rechts gehören zur Leiste (Klaus 03.12.2026: „die Vorauswahl der rechten Button bleibt … nur durch Drag and Drop in die
    Menüleiste“). Ab Werk alle sieben; jeder Knopf steht höchstens einmal da – mitten in der Leiste, rechts oder draußen. Zu sehen ab 1000 px. */
 function leisteRechts(){ const v = merkLesen(LEISTE, null), mitte = new Set(leisteReihe());
-  const r = v && Array.isArray(v.rechts) ? v.rechts : MEHR.map(m => m[0]); return [...new Set(r.filter(a => istMehr(a) && !mitte.has(a)))]; }
+  const r = v && Array.isArray(v.rechts) ? v.rechts : MEHR.map(m => m[0]).filter(a => a !== 'doppelte'); return [...new Set(r.filter(a => istMehr(a) && !mitte.has(a)))]; }
 const rechtsZuSehen = () => matchMedia('(min-width:1000px)').matches;
 const inLeiste = a => leisteReihe().includes(a) || (rechtsZuSehen() && leisteRechts().includes(a));
 const leisteUeber = new Set(); /* in der Leiste, aber gerade nicht zu sehen (passt nicht in die Breite) – steht vorn im Menü */
@@ -845,6 +846,28 @@ function fFarbe(wo){
   menue(`<h3>Farbe für ${esc(name)}</h3>` + WAHL.map(([id,t]) => { const f = FARBEN[id === 'auto' ? KACHEL[wo] : id]; return `<button role="menuitemradio" aria-checked="${aktuell===id}" data-a="farbe-wahl" data-ort="${wo}" data-farbe="${id}"><span class="fleck" style="background:linear-gradient(135deg,${f.k[0]},${f.k[2]})"></span>${t}</button>`; }).join('')
    + `<h3>Jedes Programm merkt sich seine eigene Farbe.</h3>`);
 }
+/* „Doppelte“ für alles (Klaus 03.12.2026: „Dateien, E-Mails, alles, was doppelt ist … Auswahl ist möglich“; Brief 04.12.): ein Ort in der Akte.
+   Unterlagen & Dateien: sicher gleich (gleicher Inhalt) mit Haken, unklar (gleicher Name, andere Größe) als Vorschlag ohne Haken; je Gruppe
+   „Neuere behalten“ (ab Werk) / „Ältere behalten“ / „Beide behalten“ (gemerkt). Termine: Liste und Zusammenführen im Kalender des Klons.
+   E-Mails: im Postfach der Akte (Private Brain im Rahmen) – dort „Gleich – zusammenlegen“. Vor dem Ausführen eine Frage mit der Zahl. */
+function doppeltPlan(){ return [...document.querySelectorAll('[data-doppelt-u]')].filter(g => g.querySelector('[data-doppelt-haken]').checked).map(g => { const b = g.querySelector('input[type=radio]:checked').value; return {behalten: b, weg: g.dataset.ids.split(',').filter(x => x !== b)}; }); }
+async function fDoppelte(){
+  fenster(`${fk('Doppelte')}<p class="leer"><span class="denkt"><i class="punkte"><b></b><b></b><b></b></i> Wird gesucht …</span></p>`, 'doppelte');
+  let d; try { d = await T().doppelte.lesen(); } catch (e) { fenster(`${fk('Doppelte')}<p class="leer">Der Tresor ist gerade nicht offen.</p>`, 'doppelte'); return; }
+  const tag = x => x ? new Date(x).toLocaleDateString('de-DE') : '';
+  const gruppe = g => `<div class="doppelt-gruppe" data-doppelt-u data-ids="${g.ids.join(',')}" data-sicher="${g.sicher ? 'ja' : 'nein'}">
+     <label class="zeile"><input type="checkbox" data-doppelt-haken ${g.sicher ? 'checked' : ''}> <span class="mitte"><strong>${esc(g.titel[0])}</strong><small>${g.ids.length}× · ${esc(g.grund)}${g.sicher ? '' : ' · Vorschlag, bitte prüfen'}</small></span></label>
+     ${g.ids.map((id, i) => `<label class="doppelt-wahl"><input type="radio" name="b-${esc(g.schluessel)}" value="${id}" ${i === g.ids.length - 1 ? 'checked' : ''}> behalten: ${i === 0 ? 'älter' : i === g.ids.length - 1 ? 'neuer' : 'dazwischen'} <small>${esc(g.titel[i])} · ${tag(g.am[i])} · ${Math.round(g.groesse[i] / 1024)} KB</small></label>`).join('')}
+     <button class="knopf hell klein" data-a="doppelt-beide" data-schluessel="${esc(g.schluessel)}">Beide behalten</button></div>`;
+  const u = d.unterlagen, t = d.termine;
+  fenster(`${fk('Doppelte')}
+   <div class="doppelt-kopf" data-doppelt-zahlen>Unterlagen & Dateien <b>${u.length}</b> · Termine <b>${t.length}</b> · E-Mails <b>im Postfach</b></div>
+   <div class="abschnitt"><h2>Unterlagen & Dateien (auch Bilder)</h2>${u.length ? `<p class="knopfreihe"><button class="knopf hell klein" data-a="doppelt-alle" data-welche="neuer">Neuere behalten</button><button class="knopf hell klein" data-a="doppelt-alle" data-welche="aelter">Ältere behalten</button></p>${u.map(gruppe).join('')}
+     <p id="doppelt-frage" class="hinweis" hidden>Wirklich <b></b> doppelte Unterlagen herausnehmen? Sie lassen sich zurückholen. <button class="knopf" data-a="doppelt-ja">Ja, zusammenführen</button> <button class="knopf hell" data-a="doppelt-nein">Nein</button></p>
+     <p><button class="knopf" data-a="doppelt-los">Angehakte zusammenführen</button></p>` : '<p class="leer">Keine doppelten Unterlagen.</p>'}</div>
+   <div class="abschnitt"><h2>Termine</h2>${t.length ? `<div class="liste">${t.slice(0, 8).map(g => `<div class="zeile"><span class="mitte"><strong>${esc(g.titel)}</strong><small>${g.ids.length}× · ${tag(g.tag)}${g.zeit ? ' ' + g.zeit : ''} · ${esc(g.grund)}</small></span></div>`).join('')}</div><p><button class="knopf" data-a="doppelt-kalender">Im Kalender ansehen und zusammenführen</button></p>` : '<p class="leer">Keine doppelten Termine.</p>'}</div>
+   <div class="abschnitt"><h2>E-Mails</h2><p class="leer">Doppelte Mails legt das Postfach der Akte selbst zusammen („Gleich – zusammenlegen“). <button class="knopf hell klein" data-a="doppelt-mail">Postfach öffnen</button></p></div>`, 'doppelte');
+}
 function fDrucken(){
   fenster(`${fk('Drucken')}<div class="liste"><button class="zeile" data-a="druck-seite"><span class="art">${ic('drucker')}</span><span class="mitte"><strong>Diese Seite</strong><small>so, wie sie gerade zu sehen ist</small></span>${ic('weiter')}</button></div>
    <div class="abschnitt"><h2>Einzelne Unterlage</h2><div class="liste">${[...docs].sort((a,b) => b.id - a.id).map(d => `<button class="zeile" data-a="druck-doc" data-id="${d.id}"><span class="art ${d.art}">${d.art}</span><span class="mitte"><strong>${esc(d.titel)}</strong><small>${esc(ort(d))}</small></span>${ic('drucker')}</button>`).join('')}</div></div>`);
@@ -875,6 +898,16 @@ const A = {
  farbe: e => fFarbe(e.dataset.ort || 'akte'),
  'farbe-wahl': e => { const wo = e.dataset.ort; farbwahl[wo] = e.dataset.farbe; menueZu(); if (wo === 'akte') farbeAkte(); else fStadt(wo); },
  drucken: () => { menueZu(); fDrucken(); },
+ doppelte: () => { menueZu(); fDoppelte(); },
+ 'doppelt-mail': () => { zu(); fRahmen('brain', '#mail'); },
+ 'doppelt-kalender': () => { zu(); fRahmen('kalender', 'doppelte=1'); },
+ 'doppelt-beide': (el) => { T().doppelte.beideBehalten(el.dataset.schluessel); fDoppelte(); },
+ 'doppelt-alle': (el) => { const neuer = el.dataset.welche === 'neuer'; document.querySelectorAll('[data-doppelt-u]').forEach(g => { const r = [...g.querySelectorAll('input[type=radio]')]; (neuer ? r[r.length - 1] : r[0]).checked = true; }); },
+ 'doppelt-los': () => { const n = doppeltPlan().reduce((x, p) => x + p.weg.length, 0); if (!n) { toast('Nichts angehakt.'); return; } const f = $('doppelt-frage'); f.hidden = false; f.querySelector('b').textContent = n; },
+ 'doppelt-nein': () => { $('doppelt-frage').hidden = true; },
+ 'doppelt-ja': async () => { const plan = doppeltPlan(); $('doppelt-frage').innerHTML = '<span class="denkt"><i class="punkte"><b></b><b></b><b></b></i> Wird zusammengeführt …</span>';
+   try { const r = await T().doppelte.unterlagenZusammen(plan); toast(`${r.weg} doppelte Unterlagen zusammengeführt – sie liegen unter „Herausgenommen“ und lassen sich zurückholen.`); await echtLaden(); fDoppelte(); }
+   catch (e) { toast('Zusammenführen ging nicht: ' + (e && e.message || e)); fDoppelte(); } },
  'druck-seite': () => drucken(null),
  'druck-doc': e => drucken(docs.find(d => d.id == e.dataset.id)),
  hilfe: () => { menueZu(); fenster(`${fk('So funktioniert die Private Akte')}<p style="margin:0 0 10px"><a class="knopf" href="./was-kann.html" data-was-kann>Was kann die Private Akte?</a></p><ul style="padding-left:18px;margin:0;display:grid;gap:8px">

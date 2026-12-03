@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserVault, readLocalVaultData, updateLocalScheduleStatus } from "../klone/familienakte/app/local-vault.ts";
-import { MeinKalender, AppGlocke, meinKalenderOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
+import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
 import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich } from "../klone/familienakte/app/kalender-karte.tsx";
 import { anmeldeRueckkehr } from "../klone/familienakte/app/kalender-anbieter.ts";
 import { KALENDER_OEFFNEN } from "../klone/familienakte/app/erinnern-teil.tsx";
@@ -66,6 +66,8 @@ function Seite() {
     const tag = frage.get("tag"), id = frage.get("id");
     if (tag) meinKalenderOeffnen(tag, id || undefined);
     else if (frage.get("alle")) meinKalenderOeffnen(undefined, undefined, true);
+    // „Doppelte“ aus dem ⋯-Menü der Akte (Klaus 03.12.2026): Kalender öffnen und gleich die Liste der doppelten Termine zeigen.
+    if (frage.get("doppelte")) doppelteOeffnen();
     if (frage.get("notiz")) document.querySelector<HTMLButtonElement>("[data-notiz-knopf]")?.click();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stand.handle]);
