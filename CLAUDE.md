@@ -1056,5 +1056,6 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
   (die Klone bringen eigene `.gitignore` mit) und danach `--pruefen`.
 - Der Sortier-Kern bleibt **eine** Fassung: die aus dem Datei-Organizer.
 - Keine echten Dokumente, keine personenbezogenen Daten, keine Schlüssel oder Passwörter im Repo. Das Repo ist öffentlich.
-- Sichtbare Änderungen erst als Vorschau zeigen, Klaus sagt Ja. Veröffentlichen nur mit Klaus' Wort.
+- Sichtbare Änderungen: eine Vorschau ist nicht nötig, und auf Klaus' Ja wird nicht gewartet – weiterbauen (Klaus 03.12.2026: „Nicht auf mein Ja warten,
+  einfach weiterbauen“; ersetzt „erst als Vorschau zeigen, Klaus sagt Ja“). Veröffentlichen nur mit Klaus' Wort (ein Freibrief zählt als Wort).
 - Forschungseinträge gehören nur nach KimHub.
