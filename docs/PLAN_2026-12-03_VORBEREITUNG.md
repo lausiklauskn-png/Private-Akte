@@ -5,8 +5,8 @@ fertig“). Nichts gebaut – gebaut wird erst nach Klaus' Go (Abschnitt „Abla
 
 | Punkt | Inhalt | Stand |
 |---|---|---|
-| 1 | Aktenschrank: „Neues“ → Jetzt dran · Zuletzt bearbeitet · Neu | Weg wie Familienakte (`buildFamilyCockpit`) |
-| 2 | Kalender = Kalender der Familienakte (Klon nachziehen, Doppeltes weg) | wartet auf die Familienakte |
+| 1 | Aktenschrank: „Neues“ → Als Nächstes (früher „Jetzt dran“) · Zuletzt bearbeitet · Neu | Weg wie Familienakte (`buildFamilyCockpit`) |
+| 2 | Kalender = Kalender der Familienakte (Klon nachziehen, Doppeltes weg), Bauauftrag 2a | wartet auf #290 auf `main` der Familienakte |
 | 3 | Leiste oben: wie Familienakte, Werkzeuge bunt mit Wort, am Handy ausrollen wie das Schnellmenü | entschieden, in `app.js` nachbauen |
 
 ## 1 – Zeile „Neues“ im Aktenschrank
@@ -50,7 +50,7 @@ Titel (z. B. „Krankschreibung …“, „Physiotherapie Rücken“) und darunt
 **Klaus' Bild davon (03.12.):** oben drei Termine nebeneinander (z. B. überfällig), darunter eine Leiste mit „Zuletzt bearbeitet“, ganz unten „Neues“.
 
 **Vorschlag, angepasst (für die Plansitzung):** in der Akte dieselbe Rechnung über den Klon (`buildFamilyCockpit`, nichts neu schreiben):
-- Reihe 1 **Jetzt dran**: bis zu 3 Termine/Fristen nebeneinander (überfällig, heute, nächste), flach wie die Kästen; Tipp → Kalender am Tag.
+- Reihe 1 **Als Nächstes** (Familienakte 2.28.96: „Jetzt dran“ heißt dort jetzt „Als Nächstes“ – klang nach „läuft gerade“; Akte übernimmt das Wort): bis zu 3 Termine/Fristen nebeneinander (überfällig, heute, nächste), flach wie die Kästen; Tipp → Kalender am Tag.
 - Reihe 2 **Zuletzt bearbeitet**: eine Zeile (eigener Merker, wenn eine Unterlage eingeordnet/geändert wird).
 - Reihe 3 **Neu**: was neu und unbearbeitet ist (Eingang, Pro-Tresor-Fach, Abgleich) – fällt beim Einordnen heraus; Tipp → Eingang.
 Die heutige Zeile „Neues“ entfällt.
@@ -82,6 +82,47 @@ gerne. Plus die neuen Veränderungen, die gerade gemacht werden.“ → **Entsch
 4. Übernehmen, was nur die Hülle betrifft: „Passwort anzeigen“ auch an den Passwortfeldern der Akte (Backup, Auto-Backup, Einlesen,
    Co-Pilot-Schlüssel); Backup-„Abbrechen“ im Pro-Tresor-Ordner wie dort (Akte fragt heute „Trotzdem hier / Anderen Ordner wählen“ – prüfen,
    ob „Anderen Ordner wählen“ die Wahl wirklich neu öffnet).
+
+## 2a – Bauauftrag Kalender aus der Familienakte (Klaus 03.12., Brief der Familienakte, Stand 2.28.96)
+
+**Klaus' Brief (wörtlich übernommen):** Kalender der Familienakte übernehmen (Stand 2.28.96). Familienakte nur lesen, nichts dort ändern.
+Quelle: Repo `lausiklauskn-png/Meine-Familienakte`, nach dem Merge von PR #290 auf `main` (bis dahin Commit `cd5d0e0`, Zweig
+`ccr-eea2a6cf-30224o` – Inhalt gleich). Den genauen Commit im eigenen Repo festhalten (Pin), damit spätere Abgleiche nur den Unterschied ziehen.
+- Kern ohne Oberfläche, möglichst byte-gleich: `lib/kalender-ansicht.ts` (Tag · Woche · 2/3 Wochen · Monat · Jahr, `imRaum`, `wochenBalken`),
+  `lib/kalender.ts` (dueTime, endeZeit, bisTag, farbe, erinnerungen, `istTermin`, Abgleich-Plan), `lib/kalender-familie.ts` (Termin je Person).
+- Oberfläche (Bedienung gleich halten): `app/mein-kalender.tsx` (Ansichten-Leiste einklappbar `familienakte-kalender-leiste-zu`, Raster mit
+  Stunden, „In diesem Zeitraum“ / „Alle offenen“, Vollbild, Überfällig, erledigt/zurückgestellt verblasst mit „Wieder öffnen“ (Feld `fertig`),
+  Notizen/Tagebuch oben), `app/farb-wahl.tsx` (20 Farben), `app/termin-bearbeiten.tsx` (von–bis, Uhrzeit bis, Farbe, Erinnerungen),
+  `app/kalender-karte.tsx` (Kalender verbinden, Erinnerungs-Chips, `kalenderZiel`), `app/globals.css` (alle `.mk-*`, `.mein-kalender`).
+- Verdrahtung nachsehen: `meinKalenderOeffnen(tag, id, alle)` / `MEIN_KALENDER_OEFFNEN`, Glocke (`app/app-glocke.tsx`, `lib/glocke.ts` – plant
+  nur Offenes), Papierkorb beim Löschen.
+- Gründe: Familienakte `docs/PLAN_2026-12-02_VEREINFACHEN.md` › „Bausitzung 03.12.2026“ und „Gerätetest 03.12.2026“ (Punkte 5–7, 9, 10).
+- Proben zum Vergleich: `scripts/run-kalender-ansicht-tests.mjs`, `run-kalender-tests.mjs`, `run-kalender-familie-tests.mjs`; UI
+  `tests/ui/kalender-ansichten` (9), `mein-kalender` (17), `kalender-person` (7), `geraetetest-0312` (Kalender-Schritte).
+- **Gleich bleiben muss:** erledigt = bleibt im Kalender (verblasst), nicht überfällig, keine Glocke; gelöscht = Papierkorb = weg.
+
+**Wie das in der Akte geht (nachgesehen 03.12., Familienakte nur gelesen):**
+- In der Akte wird der Kalender **nicht abgeschrieben**, sondern aus dem Klon gebündelt (`src/kalender-seite.tsx` → `npm run bau` →
+  `rahmen/kalender/kalender.js` + `kalender.css`; die Stile baut `tools/bau.mjs` aus `klone/familienakte/app/globals.css` – damit kommen alle
+  `.mk-*`-Regeln mit). „An die Private Akte anpassen“ heißt hier nur: Gestell, Verdrahtung und Farben (`rahmen/kalender-thema.css`), nichts an
+  Maßen oder Knöpfen. Damit sind Kern **und** Oberfläche byte-gleich – auch `kalender-familie.ts`, `farb-wahl.tsx`, `termin-bearbeiten.tsx`.
+- **Pin** = `klone/familienakte.herkunft.json` (`commit`). Heute `fa5c607` (2.28.94). Nachziehen auf den Merge-Commit von #290 auf `main`
+  (nicht auf den Zweig): `node tools/klon-nachziehen.mjs familienakte --quelle ../Meine-Familienakte --stand <commit>`, dann `--pruefen`.
+  Familienakte `main` steht am 03.12. noch auf 2.28.95 (`4cd9571`); `cd5d0e0` ist 2.28.96.
+- **Was sich vom Pin bis `cd5d0e0` geändert hat** (214 Dateien im Klon): in den Kalender-Dateien `mein-kalender.tsx` (+145), `globals.css`
+  (+231), `kalender-ansicht.ts` (+77), `farb-wahl.tsx`, `termin-bearbeiten.tsx`, `kalender.ts`, `kalender-karte.tsx`. Von dem, was die Hülle
+  sonst aus dem Klon bündelt, auch `local-vault.ts`, `notiz-knopf.tsx`, `family-memory.ts`, `family-search.ts`, `zweiter-ort.ts`,
+  `sicherung-krypto.ts` → `tresor.js` neu bauen, **alle** Proben laufen lassen (nicht nur den Kalender), Backup/Kopie besonders.
+- **Doppeltes, das wegmuss:** `MeinKalender` hat jetzt selbst `onTagebuch` und einen Knopf „Tagebuch · letzter Eintrag: …“ in seiner Leiste.
+  Die Akte hat dafür eigene Knöpfe (`kalKastenKnoepfe` in `app.js`, Kästen in `kalender-seite.tsx`). Entscheidung der Vorbereitung: der Knopf
+  des Klons bleibt, `onTagebuch` wird an den Kasten „Tagebuch“ der Akte angeschlossen (öffnet und springt hin); die eigenen Leistenknöpfe der
+  Hülle fallen weg, wenn der Klon Notizen/Tagebuch oben selbst zeigt. Am gebauten Stand nachsehen, nichts doppelt stehen lassen.
+- **Neu nutzen:** `meinKalenderOeffnen(tag, id, true)` öffnet „Alle offenen“ – das Glockenfeld der Akte (Knopf „Kalender öffnen“) und
+  „Als Nächstes“ (Punkt 1, „alle ansehen“) springen damit hin.
+- **Glocke:** `#glocke` der Akte nimmt dieselbe Seite des Klons – plant nach dem Nachziehen nur Offenes; Probe: erledigt → keine Glocke,
+  keine Zahl im Glockensymbol; `T().kalender.termine()` in `src/tresor.ts` gegen „erledigt bleibt verblasst, nicht überfällig“ prüfen.
+- **Proben der Akte:** `tests/probe.cjs` (Kalender-Teil: Ansichten, Leiste einklappen, Alle offenen, erledigt verblasst + Wieder öffnen,
+  gelöscht = weg, Glocke), `tests/tools-sprache.cjs`; die Proben der Familienakte als Vorlage für die Schritte, nicht kopieren.
 
 ## 3 – Leiste oben selbst einrichten: genauso wie in der Familienakte (Klaus 03.12., Bilder vom Tablet, 0.9.25 neben Familienakte 2.28.95)
 
@@ -143,12 +184,12 @@ Raster = Stand der Leiste, nach Hinein-/Herausnehmen umgeschaltet.
 3. **Nächste Sitzung (Bau) in dieser Reihenfolge:**
    1. Stand der Familienakte nachsehen: `main` dort, Fassung, CLAUDE.md, Plan `docs/PLAN_2026-12-02_VEREINFACHEN.md` (Abschnitte „Bausitzung
       03.12.“ und „Gerätetest 03.12.“ und was danach kam).
-   2. Klon `familienakte` nachziehen (`node tools/klon-nachziehen.mjs familienakte --quelle ../Meine-Familienakte --stand <main>`, dann
-      `--pruefen`, `npm run bau`) – Kalender der Akte = Kalender der Familienakte (Punkt 2).
+   2. Klon `familienakte` nachziehen (`node tools/klon-nachziehen.mjs familienakte --quelle ../Meine-Familienakte --stand <Merge-Commit von #290>`,
+      dann `--pruefen`, `npm run bau`) – Kalender der Akte = Kalender der Familienakte (Punkt 2, Bauauftrag 2a; Pin im Abschlussbrief nennen).
    3. Doppeltes beseitigen: eigene Kästen/Leistenknöpfe der Hülle (Notizen, Tagebuch, Kalender verbinden – `src/kalender-seite.tsx`,
       `kalKastenKnoepfe` in `app.js`) gegen das, was der Kalender des Klons jetzt selbst bringt. Was der Klon kann, nimmt die Akte von dort.
       Proben anpassen (`tests/probe.cjs` Kalender-Teil, `tests/tools-sprache.cjs`).
-   4. Punkt 1 bauen: Aktenschrank mit „Jetzt dran“ (bis 3 Termine, über `buildFamilyCockpit` aus dem Klon), „Zuletzt bearbeitet“ (Merker
+   4. Punkt 1 bauen: Aktenschrank mit „Als Nächstes“ (bis 3 Termine, über `buildFamilyCockpit` aus dem Klon), „Zuletzt bearbeitet“ (Merker
       neu), „Neu“ (nur Unbearbeitetes, Eingang + Pro-Tresor-Fach); Zeile „Neues“ weg.
    5. Punkt 3: Leiste oben nach der Tabelle am Ende von Punkt 3 (in `app.js`, Verhalten wie `kopfleiste.tsx`): Menü bleibt offen,
       hinein- und herausziehen, Werkzeuge bunt mit Wort bis Halbbild, nie abgeschnitten; am Handy Reihe ohne Wort, nach unten ausrollen
@@ -162,9 +203,9 @@ Raster = Stand der Leiste, nach Hinein-/Herausnehmen umgeschaltet.
 
 ```
 Bau Private Akte nach der Vorbereitung vom 03.12.2026. Nur Repo Private-Akte bauen, Familienakte nur lesen. Lies zuerst CLAUDE.md und
-docs/PLAN_2026-12-03_VORBEREITUNG.md (Punkte 1–3, Abschnitt „Ablauf“). Die Familienakte ist mit dem Kalender fertig – zuerst ihren Stand
-auf main nachsehen und den Klon familienakte nachziehen, damit der Kalender der Akte genau der der Familienakte ist; Doppeltes in der Hülle
-weg; dann Punkt 1 (Jetzt dran / Zuletzt bearbeitet / Neu), Punkt 3 (Leiste wie in der Familienakte, Werkzeuge bunt mit
+docs/PLAN_2026-12-03_VORBEREITUNG.md (Punkte 1–3 und 2a, Abschnitt „Ablauf“). Die Familienakte ist mit dem Kalender fertig – zuerst ihren Stand
+auf main nachsehen (PR #290 gemergt, 2.28.96) und den Klon familienakte auf den Merge-Commit nachziehen (Pin), damit der Kalender der Akte genau der der Familienakte ist; Doppeltes in der Hülle
+weg; dann Punkt 1 (Als Nächstes / Zuletzt bearbeitet / Neu), Punkt 3 (Leiste wie in der Familienakte, Werkzeuge bunt mit
 Wort, am Handy ausrollen wie das Schnellmenü – erst die Vorschau zeigen) und „Passwort anzeigen“. Sonst selbstständig, ohne Rückfragen,
 Proben mit Gegenproben, PR, zusammenführen, Fassung 0.9.26 (Code 116). Ausgeben auf mein Wort. Abschlussbrief mit Prüfliste.
 ```
