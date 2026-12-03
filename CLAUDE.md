@@ -107,7 +107,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Bausitzung S3 03.12.2026 – Fassung 0.9.26 (Code 116), Freibrief (Klaus 03.12.: selbstständig, zusammenführen, veröffentlichen)
+## Bausitzung S3 03.12.2026 (PR #169) – Fassung 0.9.26 (Code 116), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.26.md`, nicht erneut auslösen; nächste 0.9.27 – Code 117
 
 - Abschluss und Prüfliste: `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.26.md`. Klon `familienakte` @ `1a116f1` (2.28.96).
 - **Kalender (Vorbereitung 2/2a):** „Mein Kalender“ des Klons mit Tag…Jahr; `[data-mk-notizen]` aus (`rahmen/kalender/seite.css`), Notizen/Tagebuch
