@@ -19,6 +19,8 @@ Die Private Akte zieht danach nur den Klon nach (`tools/klon-nachziehen.mjs`). D
      (dort gibt es „Doppelte“ nur für Dateien). Vorschlag: im Kalender neben „Ton und Dauer“ und als Kachel im ⋯-Menü der Akte („Doppelte zusammenführen“),
      dazu ein Hinweis in der Meldung nach dem Einlesen („3 Termine waren doppelt – zusammenführen?“). Doppelte E-Mails: siehe unten (Postfach der Akte).
 3. **Farben mitsichern:** „Die Farben der Termine sollen in die Sicherung und beim Einlesen zurückkommen.“
+   - **Beobachtet (Klaus 03.12.):** nach dem Einlesen des Backups waren **alle Terminfarben rot**. Mit genau diesem Fall prüfen (Probe: Termine in
+     mehreren Farben → Backup → leeren → einlesen → Farben wie vorher; Gegenprobe ohne die Änderung → alle rot).
    - Erst nachsehen, wo die Farbe heute liegt: im Register (`records`) oder nur in einem Browser-Merker. Wenn nur im Merker, gehört sie ins Register oder als eigene Datei in die Vollsicherung (`writeFullFamilyBackup`).
    - Beim Einlesen gilt dieselbe Regel wie beim Gelernten: was hier fehlt, kommt dazu, nichts wird überschrieben.
 
