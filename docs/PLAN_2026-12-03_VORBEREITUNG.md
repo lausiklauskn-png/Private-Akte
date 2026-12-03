@@ -38,6 +38,8 @@ nächstem Schritt und **neue Unterlagen** – nur, solange ihr Stand „hochgela
 eingeordnet/abgelegt fällt sie heraus. Sortiert nach Dringlichkeit (überfällig zuerst, neu erst nach den Terminen).
 Dort gibt es kein Feld „Zuletzt bearbeitet“.
 
+**Klaus' Bildschirmfoto (03.12., Familienakte am Tablet):** drei Kacheln nebeneinander im blauen Aktenschrank, je rote Marke „überfällig“,
+Titel (z. B. „Krankschreibung …“, „Physiotherapie Rücken“) und darunter „Frist · überfällig · 24.11.2026“, Pfeil rechts; darunter „E-Mail schreiben“.
 **Klaus' Bild davon (03.12.):** oben drei Termine nebeneinander (z. B. überfällig), darunter eine Leiste mit „Zuletzt bearbeitet“, ganz unten „Neues“.
 
 **Vorschlag, angepasst (für die Plansitzung):** in der Akte dieselbe Rechnung über den Klon (`buildFamilyCockpit`, nichts neu schreiben):
