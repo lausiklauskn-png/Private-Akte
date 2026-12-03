@@ -15,6 +15,10 @@ Die Private Akte zieht danach nur den Klon nach (`tools/klon-nachziehen.mjs`). D
    - Nichts wird ohne Bestätigung gelöscht. Was zusammengeführt wird, landet im Papierkorb des Klons, nicht endgültig.
    - Als gleich gelten vermutlich: gleicher Titel (ohne Groß-/Kleinschreibung und Leerzeichen), gleicher Tag und gleiche Uhrzeit bzw. dieselbe UID aus der .ics oder dem Anbieter.
    - Behalten wird der ältere Eintrag; er bekommt Notiz, Farbe und Erinnerung des anderen, wenn er selbst keine hat.
+   - **Wo der Knopf steht (Klaus 03.12.: „Ich finde den Punkt in der privaten Akte nicht“):** in der Akte selbst gut auffindbar, nicht nur im Datei-Organizer
+     (dort gibt es „Doppelte“ nur für Dateien). Vorschlag: im Kalender neben „Ton und Dauer“ und als Kachel im ⋯-Menü der Akte („Doppelte zusammenführen“),
+     dazu ein Hinweis in der Meldung nach dem Einlesen („3 Termine waren doppelt – zusammenführen?“). Doppelte E-Mails bleiben in Private Brain
+     (Seite „Doppelte“); prüfen, ob dessen Leiste im Rahmen der Akte zu sehen ist, sonst von der Akte aus dorthin führen.
 3. **Farben mitsichern:** „Die Farben der Termine sollen in die Sicherung und beim Einlesen zurückkommen.“
    - Erst nachsehen, wo die Farbe heute liegt: im Register (`records`) oder nur in einem Browser-Merker. Wenn nur im Merker, gehört sie ins Register oder als eigene Datei in die Vollsicherung (`writeFullFamilyBackup`).
    - Beim Einlesen gilt dieselbe Regel wie beim Gelernten: was hier fehlt, kommt dazu, nichts wird überschrieben.
