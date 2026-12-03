@@ -1057,5 +1057,7 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
 - Der Sortier-Kern bleibt **eine** Fassung: die aus dem Datei-Organizer.
 - Keine echten Dokumente, keine personenbezogenen Daten, keine Schlüssel oder Passwörter im Repo. Das Repo ist öffentlich.
 - Sichtbare Änderungen: eine Vorschau ist nicht nötig, und auf Klaus' Ja wird nicht gewartet – weiterbauen (Klaus 03.12.2026: „Nicht auf mein Ja warten,
-  einfach weiterbauen“; ersetzt „erst als Vorschau zeigen, Klaus sagt Ja“). Veröffentlichen nur mit Klaus' Wort (ein Freibrief zählt als Wort).
+  einfach weiterbauen“; ersetzt „erst als Vorschau zeigen, Klaus sagt Ja“). **Veröffentlichen ohne Klaus' Wort** (Klaus 03.12.2026: „Auch veröffentlichen,
+  ohne mein Wort … ich kann das nur dann nachprüfen“): wenn die Proben grün sind, zusammenführen und veröffentlichen (Android, Windows, Web),
+  Nachweis schreiben; Klaus prüft danach am Gerät. Eine Fassung nur einmal ausgeben.
 - Forschungseinträge gehören nur nach KimHub.
