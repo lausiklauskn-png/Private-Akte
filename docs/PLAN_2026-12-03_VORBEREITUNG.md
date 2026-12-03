@@ -1,5 +1,7 @@
 # Vorbereitung Plansitzung – Klaus' Punkte (03.12.2026, Gerätetest 0.9.25)
 
+> **Gebaut in 0.9.26 (Bausitzung S3, 03.12.2026):** Punkte 1, 2/2a und 3 – siehe `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.26.md`.
+
 Gesammelt für die nächste Bausitzung. Klaus' Worte, Befund, Entscheidung. **Fertig (Klaus 03.12.: „Das war erstmal alles, mach den Plan
 fertig“). Nichts gebaut – gebaut wird erst nach Klaus' Go (Abschnitt „Ablauf“).**
 

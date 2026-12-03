@@ -511,7 +511,7 @@ Nachgesehen in `meine-familienakte` @ `origin/main` 8f86a98 (2.28.93).
 | 12 / 13 Gesundheit | **gebaut:** Co-Pilot ohne Rückfrage je Auftrag; Schalter „Gesundheit verdeckt / frei“ (derselbe Merker wie die Familienakte) |
 | 13 „Weiter zur Privaten Akte“, 18 „Sortierung speichern“ | **gebaut im Datei-Organizer** PR #126; in die Akte mit dem nächsten Nachziehen des Klons `datei-organizer` (18 ist dort seit 30.11. schon auf `main`) |
 | 15a Termine rollen | **gebaut** |
-| 15b–e Kalender (Ansichten, Farben, von–bis, Vollbild) | **geparkt** in der Familienakte (Klaus: erst Private Akte), Entwurf PR #286 dort; Vorschau-Ja liegt vor |
+| 15b–e Kalender (Ansichten, Farben, von–bis, Vollbild) | ✓ in der Familienakte gebaut (2.28.96), hier mit dem Klon @ `1a116f1` in 0.9.26 |
 | 16 Aktenschrank verschieben, E-Mail-Wege | **gebaut** |
 | 17 Akten: Zuordnung, Rechtsklick, flache Knöpfe | **gebaut** |
 | 19 Logo, Startseite-Blöcke verschieben | **gebaut** |

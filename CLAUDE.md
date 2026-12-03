@@ -107,6 +107,22 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
+## Bausitzung S3 03.12.2026 – Fassung 0.9.26 (Code 116), Freibrief (Klaus 03.12.: selbstständig, zusammenführen, veröffentlichen)
+
+- Abschluss und Prüfliste: `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.26.md`. Klon `familienakte` @ `1a116f1` (2.28.96).
+- **Kalender (Vorbereitung 2/2a):** „Mein Kalender“ des Klons mit Tag…Jahr; `[data-mk-notizen]` aus (`rahmen/kalender/seite.css`), Notizen/Tagebuch
+  bleiben die Kästen wie 0.9.25; `?alle=1` öffnet die Liste aller Einträge (`kalender-alle`, Glockenfeld, „alle ansehen“).
+- **Passwort anzeigen** (`PWZ`, `data-pwzeigen`) in Backup/Kopie/Einlesen, „Schlüssel anzeigen“ im Co-Piloten. **Ordnerwahl neu:** „Anderen Ordner
+  wählen“ ruft die Wahl erneut (`sicherung.exportieren`, Schleife über `ordnerPruefen`).
+- **Aktenschrank (Punkt 1):** `akFelder()` – Als Nächstes (`T().kalender.alsNaechstes`, `buildFamilyCockpit` des Klons), Zuletzt bearbeitet
+  (`pa_zuletzt_bearbeitet_v1`, gesetzt in `bereichSetzen`/`akten.zuordnen`/`kisort.fertig`/`artSetzen`), Neu (Eingang ≤ 30 Tage).
+- **Eingang:** „ähnlich wie …“ (`T().aehnlich`, `pdfkennung.ts` des Klons `datei-organizer`, Merker `pa_pdfkennung_v1`, „Beide behalten“ in
+  `pa_aehnlich_beide_v1`) an Zeilen und in `fOrdner`; zu große Dateien (> 20 MB) mit „Löschen“; Stift mit Feld „Art“ (`artSetzen`);
+  `reiheInsBild` rollt Steckbrief/Stift ganz ins Bild (große Schrift).
+- **Leiste (Punkt 3):** `leisteReihe`/`knopfLeiste`/`leisteAnheften`/`leisteLoesen`, ⋯ = Kachelmenü `.leistenmenue` (Ziehgruppe `lm`), Griff
+  `#leistengriff` (eigene Aktion `leistengriff`, nicht `mehr`). Vorschau `docs/vorschau/leiste-0.9.26-*.png`.
+- Proben: `tests/akte-0926.cjs` 72 (GEGEN=1…6 je rot), `leiste.cjs` 95 (GEGEN=1…3 rot), `probe.cjs` 656/0, übrige wie im Brief.
+
 ## Bausitzung 03.12.2026 (PR #154) – Fassung 0.9.25 (Code 115), **veröffentlicht 02.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.25.md`, nicht erneut auslösen; nächste 0.9.26 – Code 116
 
 - **Mikrofon wählen (P8):** `native-microphone.js` aus dem Paket von Private Brain Pro (unverändert, nur Android-App) hängt die Zeile „Mikrofon“
@@ -135,7 +151,7 @@ S3 Private Akte 0.9.26), Format der Fingerabdruck-Liste, Abgleich der Eingangspu
 Kalender = Kalender der Familienakte (Punkt 2), Leiste wie Familienakte, Werkzeuge bunt mit Wort, am Handy ausrollen wie das Schnellmenü (Punkt 3). **Gebaut wird erst nach Klaus' Go, wenn die Familienakte mit dem Kalender fertig ist** – dann
 zuerst den Klon nachziehen (Abschnitt „Ablauf“, Startauftrag dort).
 
-**Nächste Sitzung: Gerätetest 0.9.25 – `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.25.md` (Prüfliste, Offenes, Startauftrag).** Davor: Bausitzung nach `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (erledigt bis auf die dort benannten Reste).
+**Nächste Sitzung: Gerätetest 0.9.26 – `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.26.md` (Prüfliste, Offenes, Startauftrag).** Davor 0.9.25: `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.25.md`. Davor: Bausitzung nach `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (erledigt bis auf die dort benannten Reste).
 
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.

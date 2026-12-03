@@ -65,6 +65,7 @@ function Seite() {
     if (!stand.handle || NUR_GLOCKE) return;
     const tag = frage.get("tag"), id = frage.get("id");
     if (tag) meinKalenderOeffnen(tag, id || undefined);
+    else if (frage.get("alle")) meinKalenderOeffnen(undefined, undefined, true);
     if (frage.get("notiz")) document.querySelector<HTMLButtonElement>("[data-notiz-knopf]")?.click();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stand.handle]);

@@ -93,7 +93,7 @@
   function tafelHtml(){
     const k = KI(), e = k.einst.lesen(), a = anbieter();
     if (Z.tafel === 'schluessel') return `<div class="cp-tafel" data-tafel="schluessel"><h5>Schlüssel für ${esc(a.name)} eintragen</h5>
-      <form class="cp-form" data-cform="schluessel"><input type="password" name="schluessel" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="API-Schlüssel" placeholder="Schlüssel einfügen">
+      <form class="cp-form" data-cform="schluessel"><input type="password" name="schluessel" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="API-Schlüssel" placeholder="Schlüssel einfügen"><label class="passwort-zeigen" data-passwort-zeigen><input type="checkbox" data-pwzeigen><span>Schlüssel anzeigen</span></label>
       <a href="${esc(a.schluesselSeite)}" target="_blank" rel="noopener">Schlüssel bei ${esc(a.firma)} holen</a>
       ${a.eu ? '' : `<label class="cp-haken"><input type="checkbox" name="eu" ${e.euOk ? 'checked' : ''}><span>${esc(a.firma)} ist kein EU-Anbieter. Meine Fragen und die Stellen, die ${esc(a.name)} liest, gehen dorthin.</span></label>`}
       <div class="cp-kn"><button class="cp-k" type="submit">Speichern</button><button class="cp-k hell" type="button" data-c="tafel-zu">Abbrechen</button></div>

@@ -16,8 +16,10 @@ import { leseAuszugText } from "../klone/bookledger/src/domain/auszugText.js";
 import { errateCsv, leseBankCsv, passtEinstellung, pruefeZuordnung, textAusBytes, istCsvText, umsatzSchluessel, DATUMSFORMEN } from "../klone/bookledger/src/domain/bankCsv.js";
 import { xlsxZeilen } from "../klone/bookledger/src/domain/xlsxZeilen.js";
 import { htmlText, istHtml } from "../klone/datei-organizer/lib/htmltext.ts";
+import { pdfKennung } from "../klone/datei-organizer/lib/pdfkennung.ts";
 import { baueMonatsdatei, monatsdateiName } from "../klone/bookledger/src/domain/portemonnaieImport.js";
 import { istTermin, kalenderFelder } from "../klone/familienakte/lib/kalender.ts";
+import { buildFamilyCockpit } from "../klone/familienakte/lib/family-cockpit.ts";
 import { memoryData, buildMemoryAnalysis } from "../klone/familienakte/lib/family-memory.ts";
 import { createLocalMemoryBundle, dokumenteZurueckholen } from "../klone/familienakte/app/local-vault.ts";
 import { passwortPruefen, notfallblattText, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
@@ -63,7 +65,20 @@ const tresor = {
   async datei(id: string) { return readLocalDocumentFile(await browserVault(), id); },
   async herausnehmen(id: string) { return dokumenteAussortieren(await browserVault(), [id]); },
   /** Bereich einer Unterlage ändern (0.7.6, Stift an der Zeile): der Schritt des Klons, mit Eintrag im Protokoll. */
-  async bereichSetzen(id: string, bereich: string) { return dokumenteBereichSetzen(await browserVault(), [id], bereich); },
+  /** Neue oder andere Art der Unterlage (0.9.26, Verteilung Punkt 4: „neue Dokumentenart beim Prüfen wird nicht angelegt“): die Art steht wie
+   *  beim Organizer und der KI in der Notiz („Art: …“) – frei eintippbar, gilt danach auch in der Auswahl. Weg des Abgleichs, mit Protokoll. */
+  async artSetzen(id: string, art: string) {
+    const neu = art.replace(/[·\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60); if (!neu) return false;
+    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h); let geaendert = false;
+    for (const d of (akte as unknown as { documents: Array<{ id: string; notes: string | null; updatedAt?: string }> }).documents) {
+      if (d.id !== id) continue; const alt = String(d.notes || ""), muster = /(^|· |– )Art: [^·\n]+/;
+      const n = muster.test(alt) ? alt.replace(/(^|· |– )Art: ([^·\n]+)/g, (_m: string, vor: string, wert: string) => `${vor}Art: ${neu}${/\s$/.test(wert) ? " " : ""}`) : [`Art: ${neu}`, alt].filter(Boolean).join("\n");
+      if (n !== alt) { d.notes = n.slice(0, 2000); d.updatedAt = new Date().toISOString(); geaendert = true; }
+    }
+    if (geaendert) { await akteNachAbgleichSchreiben(h, akte, revision, "Art der Unterlage", `Art: ${neu}`); bearbeitetMerken([id]); }
+    return geaendert;
+  },
+  async bereichSetzen(id: string, bereich: string) { const r = await dokumenteBereichSetzen(await browserVault(), [id], bereich); bearbeitetMerken([id]); return r; },
   /** Akte leeren (Klaus 18.11.): alle Unterlagen endgültig löschen – erst aussortieren, dann „Papierkorb leeren“ des Klons (auch
    *  früher Herausgenommenes). Dazu die eigenen Merker der Suche (gerechnete Abschnitte, gelesener Text). Kein Zurück ohne Backup. */
   async leeren() {
@@ -151,6 +166,10 @@ async function gelerntesEinlesen(ordner: FileSystemDirectoryHandle, zugang?: Zug
     return await gelerntesDazu({ regeln: Array.isArray(g?.regeln) ? g.regeln : [], kategorien: Array.isArray(g?.kategorien) ? g.kategorien : [] });
   } catch { return { regeln: 0, kategorien: 0, grund: "unlesbar" }; }
 }
+/** „Zuletzt bearbeitet“ (0.9.26, Vorbereitung Punkt 1): ein Merker je Gerät, gesetzt, wenn eine Unterlage eingeordnet oder geändert wird
+ *  (Bereich, Akten/Personen/Absender, „von KI“ übernommen). Nur Kennung und Zeit, kein Inhalt. */
+export const BEARBEITET_MERKER = "pa_zuletzt_bearbeitet_v1";
+function bearbeitetMerken(ids: string[]) { const id = ids[ids.length - 1]; if (!id) return; try { localStorage.setItem(BEARBEITET_MERKER, JSON.stringify({ id, zeit: new Date().toISOString() })); } catch { /* nur eine Merkhilfe */ } }
 const sicherung = {
   ordnerWaehlbar: () => sicherungsOrdnerWaehlbar(),
   passwortMindestens: PASSWORT_MINDESTLAENGE,
@@ -159,9 +178,10 @@ const sicherung = {
   /** opt.ordnerPruefen (Plan 02.12. P1): darf entscheiden, ob der gewählte Ordner genommen wird (Warnung beim Ordner des Pro-Tresors);
    *  false bricht ab, ohne etwas zu schreiben. opt.schritt meldet, was gerade läuft („ordner“, „schreiben“, „gelerntes“). */
   async exportieren(passwort: string | null, fassung: string, opt: { ordnerPruefen?: (name: string, proTresor: boolean) => Promise<boolean>; schritt?: (s: string) => void } = {}) {
-    const ziel = await chooseExportDestination("Wohin soll das Backup?");
-    // Pro-Tresor am Inhalt erkannt (tresorordner.json, Baustein des Klons) – nicht nur am Namen.
-    if (opt.ordnerPruefen && !(await opt.ordnerPruefen(ziel.name, await istProTresorOrdner(ziel)))) throw new DOMException("Abgebrochen", "AbortError");
+    let ziel = await chooseExportDestination("Wohin soll das Backup?");
+    // Pro-Tresor am Inhalt erkannt (tresorordner.json, Baustein des Klons) – nicht nur am Namen. „Anderen Ordner wählen“ öffnet die
+    // Ordnerwahl neu (0.9.26, wie Familienakte 2.28.96); bricht der Nutzer die Wahl selbst ab, endet es dort (AbortError des Browsers).
+    while (opt.ordnerPruefen && !(await opt.ordnerPruefen(ziel.name, await istProTresorOrdner(ziel)))) ziel = await chooseExportDestination("Wohin soll das Backup?");
     opt.schritt?.("schreiben");
     // Der Ordner am gewählten Ort heißt nach dieser App (Klaus 17.11.: von der Familienakte unterscheidbar). Darin liegt die
     // unveränderte Vollsicherung des Klons unter ihrem eigenen Namen – so kann auch die Familienakte sie einlesen.
@@ -210,7 +230,7 @@ const sicherung = {
 // fertigen Ordner). Die Einordnung liest die Familienakte unverändert (lib/organizer-uebernahme.ts: Bereich, Art, Hinweis, Doppelte,
 // Gesperrtes). Zusätzlich hier aus demselben Index: Datum und der dort gelesene Text – er wird der Textauszug der Unterlage, damit
 // die Akte nicht noch einmal lesen muss. Nur Dateien direkt im Ordner. Ohne Index ist es ein einfacher Stapel ohne Einordnung.
-type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string };
+type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean };
 let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStueck[] } | null = null;
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", txt: "text/plain", eml: "message/rfc822" };
 /** Der Organizer übergibt Dateien ohne Typ; der Tresor und das Lesen erkennen ihn dann an der Endung. */
@@ -225,11 +245,66 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
     const k = organizerSchluessel(f), v = u?.vorschlaege.get(k), r = roh.get(k), d = typeof r?.datum === "string" && /^\d{4}-\d{2}-\d{2}/.test(r.datum) ? r.datum.slice(0, 10) : null;
     const bereich = v?.vorschlag.lebensbereich || "";
     return { name: f.name, groesse: f.size, bereich, neuerBereich: !!bereich && !fest.has(bereich.toLocaleLowerCase("de")), art: v?.vorschlag.dokumentart || "", datum: d,
-      hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: typeof r?.text === "string" ? r.text.slice(0, 20000) : "" };
+      hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: typeof r?.text === "string" ? r.text.slice(0, 20000) : "",
+      zuGross: f.size > LIMITS.documentBytes };
   });
   organizerOrdner = { hole, stuecke };
   return { ordner, index: !!u?.ok, grund: indexText ? u?.grund || "" : "", stuecke: stuecke.map(({ text, ...s }) => ({ ...s, text: text.length > 0 })) };
 }
+// „Ähnlich wie … in der Akte“ (0.9.26, Verteilung 03.12. Punkt 12/12a): eine PDF trägt im Trailer eine Herkunftskennung, die beim
+// Neuspeichern bleibt (`pdfKennung`, byte-gleich aus dem Klon des Datei-Organizers). Gleiche Herkunft bei anderer Prüfsumme = eine andere
+// Fassung derselben Datei. Ohne Kennung zählt: gleiches Datum der Unterlage und gleicher Titel (Dateiname ohne Endung, Groß/klein, Zeichen).
+// Gleiche Prüfsumme ist kein „ähnlich“, sondern „schon da“ (wie bisher). Die Kennung je Unterlage wird gemerkt (nur Kennung, kein Inhalt).
+const KENNUNG_MERKER = "pa_pdfkennung_v1";
+let kennungen: Record<string, string> | null = null;
+const kennungenLesen = () => { if (!kennungen) { try { kennungen = JSON.parse(localStorage.getItem(KENNUNG_MERKER) || "{}") || {}; } catch { kennungen = {}; } } return kennungen!; };
+const kennungenSchreiben = () => { try { localStorage.setItem(KENNUNG_MERKER, JSON.stringify(kennungen || {})); } catch { /* nur ein Vorrat */ } };
+async function kennungVonDatei(datei: Blob): Promise<string> { try { if (datei.size < 8) return ""; return pdfKennung(new Uint8Array(await datei.arrayBuffer()))?.herkunft || ""; } catch { return ""; } }
+const titelKern = (name: string) => name.replace(/\.[a-z0-9]{1,5}$/i, "").toLocaleLowerCase("de").replace(/[^a-z0-9äöüß]+/g, "");
+type AktenDok = { id: string; originalName: string; titel?: string | null; checksum?: string | null; documentDate?: string | null; category?: string; sizeBytes: number };
+/** Kennungen aller Unterlagen der Akte (gemerkt; nur PDFs werden gelesen). */
+async function aktenKennungen(liste: AktenDok[]) {
+  const k = kennungenLesen(), h = await browserVault(); let neu = false;
+  for (const d of liste) { if (d.id in k) continue; k[d.id] = /\.pdf$/i.test(d.originalName) ? await kennungVonDatei(await readLocalDocumentFile(h, d.id).catch(() => new Blob())) : ""; neu = true; }
+  if (neu) kennungenSchreiben(); return k;
+}
+type Aehnlich = { id: string; titel: string; grund: "kennung" | "titel" };
+function aehnlichIn(liste: AktenDok[], k: Record<string, string>, wer: { id?: string; name: string; checksum: string | null; kennung: string; datum: string | null }): Aehnlich | null {
+  for (const d of liste) {
+    if (d.id === wer.id || (wer.checksum && d.checksum === wer.checksum)) continue;
+    if (wer.kennung && k[d.id] === wer.kennung) return { id: d.id, titel: d.titel || d.originalName, grund: "kennung" };
+  }
+  const t = titelKern(wer.name); if (!wer.datum || t.length < 4) return null;
+  for (const d of liste) {
+    if (d.id === wer.id || (wer.checksum && d.checksum === wer.checksum)) continue;
+    if (String(d.documentDate || "").slice(0, 10) === wer.datum.slice(0, 10) && titelKern(d.titel || d.originalName) === t) return { id: d.id, titel: d.titel || d.originalName, grund: "titel" };
+  }
+  return null;
+}
+const aehnlich = {
+  /** Für die Dateien im Fenster „Ordner in die Akte legen“: Name → ähnliche Unterlage in der Akte. */
+  async ordner(): Promise<Record<string, Aehnlich>> {
+    if (!organizerOrdner) return {};
+    const liste = (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert) as AktenDok[], k = await aktenKennungen(liste), aus: Record<string, Aehnlich> = {};
+    for (const s of organizerOrdner.stuecke) {
+      if (s.doppelt || s.zuGross) continue;
+      try { const f = await organizerOrdner.hole(s.name), sum = await fileChecksum(f).catch(() => null);
+        if (sum && liste.some((d) => d.checksum === sum)) continue; // schon da – das sagt die Übernahme
+        const a = aehnlichIn(liste, k, { name: s.name.split("∕").pop() || s.name, checksum: sum, kennung: /\.pdf$/i.test(s.name) ? await kennungVonDatei(f) : "", datum: s.datum });
+        if (a) aus[s.name] = a; } catch { /* diese Datei bleibt ohne Hinweis */ }
+    }
+    return aus;
+  },
+  /** Für Unterlagen in der Akte (Eingang): Kennung → ähnliche andere Unterlage. */
+  async akte(ids: string[]): Promise<Record<string, Aehnlich>> {
+    const liste = (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert) as AktenDok[], k = await aktenKennungen(liste), aus: Record<string, Aehnlich> = {};
+    for (const id of ids) { const d = liste.find((x) => x.id === id); if (!d) continue;
+      const a = aehnlichIn(liste, k, { id: d.id, name: d.titel || d.originalName, checksum: d.checksum || null, kennung: k[d.id] || "", datum: d.documentDate || null }); if (a) aus[id] = a; }
+    return aus;
+  },
+  /** Nur für Proben: Kennung einer Datei. */
+  kennung: (f: Blob) => kennungVonDatei(f),
+};
 const organizer = {
   async waehlen() {
     const handle = await chooseExportDestination("Welcher Ordner soll in die Akte?");
@@ -484,6 +559,22 @@ const kalender = {
     const frei = offen.filter((r) => r.recordType === "reminder" && TAG.test(String((r.data as { remindAt?: string }).remindAt || ""))).map((r) => { const am = String((r.data as { remindAt: string }).remindAt); return { id: r.id, titel: String((r.data as { title: string }).title), tag: am.slice(0, 10), zeit: am.slice(11, 16), art: "Erinnerung" }; });
     return { termine: [...fest, ...frei].sort((a, b) => `${a.tag}${a.zeit || "99"}`.localeCompare(`${b.tag}${b.zeit || "99"}`)), notizen: records.filter((r) => memoryData(r) && r.status !== "archiviert").length };
   },
+  /** „Als Nächstes“ im Aktenschrank (0.9.26, Vorbereitung Punkt 1): dieselbe Rechnung wie in der Familienakte (`buildFamilyCockpit` des
+   *  Klons – überfällig zuerst, dann heute, bald), nur Termine, Fristen und Erinnerungen, höchstens drei. Der Titel ist der echte (in der Akte
+   *  wird nichts verdeckt, Klaus 30.11.); `tag` öffnet den Kalender an diesem Tag. */
+  async alsNaechstes(max = 3) {
+    const { records, relations } = await readLocalVaultData(await browserVault());
+    const c = buildFamilyCockpit({ records, relations, documents: [], versions: [], now: new Date() });
+    const art = ["task", "deadline", "reminder"], gesehen = new Set<string>(), aus: { id: string; titel: string; detail: string; marke: string; tag: string }[] = [];
+    for (const p of c.priorities) {
+      if (!art.includes(String(p.sourceType)) || p.urgency === "new" || gesehen.has(p.sourceId)) continue;
+      const r = records.find((x) => x.id === p.sourceId); if (!r || NICHT_OFFEN.includes(r.status)) continue;
+      const d = r.data as { title?: string; dueAt?: string; remindAt?: string }, tag = String(d.dueAt || d.remindAt || "").slice(0, 10);
+      gesehen.add(p.sourceId); aus.push({ id: r.id, titel: String(d.title || p.title), detail: p.sensitive ? String(p.detail).replace(/^Geschützt[^·]*·\s*/, "") : p.detail, marke: p.urgency, tag });
+      if (aus.length >= max) break;
+    }
+    return aus;
+  },
   /** Abhaken im Glockenfeld der Hülle: derselbe Schritt wie ✓ in „Mein Kalender“. */
   async erledigen(id: string) { await updateLocalScheduleStatus(await browserVault(), id, "erledigt"); },
   /** Akte leeren: alle Termine, Fristen, Erinnerungen und Notizen löschen (Löschen des Klons), danach seinen Papierkorb leeren. */
@@ -528,6 +619,7 @@ const akten = {
   },
   /** Setzt die Bezüge einer Unterlage genau so: Akten (mehrere), Personen (mehrere), Absender (Name oder leer). */
   async zuordnen(docId: string, soll: { akten: string[]; personen: string[]; absender: string | null }) {
+    bearbeitetMerken([docId]);
     const h = await browserVault(), { records, relations } = await readLocalVaultData(h);
     let absenderId: string | null = null;
     const name = (soll.absender || "").replace(/\s+/g, " ").trim().slice(0, 120);
@@ -944,6 +1036,7 @@ const kisort = {
    *  Notiz: Art, Betrag, Frist der KI und „Eingeordnet: von KI“ (nur Verknüpfung zum Text, kein Platzhalter). */
   async fertig(liste: Array<{ id: string; art?: string; betrag?: string; frist?: string }>) {
     if (!liste.length) return 0;
+    bearbeitetMerken(liste.map((x) => x.id));
     const von = new Map(liste.map((x) => [x.id, x])), h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
     const tag = (f?: string) => { const m = (f || "").match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${m[3]}.${m[2]}.${m[1]}` : f || ""; };
     let n = 0;
@@ -988,5 +1081,5 @@ const ki = {
   /** Eine herausgenommene Unterlage zurückholen (Rückgängig von „Aus der Akte nehmen“). */
   async zurueckholen(id: string) { return dokumenteZurueckholen(await browserVault(), [id]); },
 };
-const alles = { ...tresor, sicherung, kopie, organizer, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki };
+const alles = { ...tresor, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki };
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;

@@ -24,3 +24,6 @@ html.pa-nur-glocke,html.pa-nur-glocke body{background:transparent}
 .pa-kasten.auf .pa-pf{transform:rotate(90deg)}
 .pa-kasten .pa-kasten-innen{margin-top:10px}
 .pa-kasten:not(.auf){padding-top:12px;padding-bottom:12px}
+/* Kalender der Familienakte 2.28.96 (Vorbereitung 03.12. Punkt 2a, Klaus: „so, wie ich es mir vorstelle“): der Knopf „Notizen“ des Klons
+   im Kalender tritt zurück – Notizen und Tagebuch führen in der Akte die Knöpfe der Kopfzeile und die Kästen darunter. */
+[data-mk-notizen]{display:none!important}

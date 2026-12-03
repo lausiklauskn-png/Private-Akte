@@ -45,3 +45,82 @@ Gebaut wird erst nach Klaus' Ja, Sichtbares zuerst als Vorschau.
       wegklicken“):** keine Rückfrage je Auftrag mehr; im ✦-Fenster der Schalter „Gesundheit verdeckt / frei“ (ab Werk verdeckt, je Gerät
       gemerkt, `GESUNDHEIT_SCHALTER` in `lib/claude-akte.ts`). Frei = Gesundheit geht wie alles andere durch die Maske. Gilt auch für
       „Mit KI benennen“ beim Ausfüllen.
+
+## Bausitzung 03.12.2026 – Entscheidungen (Claude entschieden, Freibrief)
+
+Brief `docs/BRIEF_SITZUNG_2026-12-03_FAMILIENAKTE-VEREINFACHEN.md`, Vorbild die Private Akte (nur gelesen, `main` @ `c32b455`).
+
+1. **Kalender (Punkt 15b–e der Privaten Akte, P7)** – gebaut wie in der Vorschau mit Klaus' Ja. Ansichten-Leiste links ab 900 px Kartenbreite
+   (gemessen an der Karte, nicht am Fenster: die Akte hat eine Seitenleiste), darunter eine Reihe mit kurzen Wörtern. „Alle offenen (n)“
+   als zweiter Chip neben „Zeitraum (n)“ statt eines eigenen Fensters; `meinKalenderOeffnen(tag, id, true)` öffnet gleich alle (15b) –
+   **Zeile für die Private Akte:** ihr Aktenschrank-Knopf „Alle n im Kalender ansehen“ kann `?alle=1` bzw. `meinKalenderOeffnen(undefined, undefined, true)` nutzen.
+   P7 in der Familienakte: der Kalender liegt auf „Fristen und Aufgaben“; Notizen und Tagebuch (mit „letzter Eintrag: TT.MM.“) als Knöpfe
+   oben neben der Glocke, „Kalender verbinden“ ganz unten. Die Karten der Seite sind schon einklappbar (`KlappLeiste`).
+2. **Einrichten-Leiste** – Pillen Tresor · Backup · Spracherkennung · KI-Schlüssel · Auto-Backup · **Geräte abgleichen** (grau, bis gewählt;
+   Punkt 7). Spracherkennung grün, sobald das Gerät diktieren kann (wie in der Privaten Akte), sonst grau. Tresor rot auch, wenn die Akte
+   nur im Speicher des Browsers liegt. In der Demo keine Leiste. Beim Schließen fragen: Android = Zurück am Anfang der Seiten
+   (`familienakte:am-anfang`), Windows = Fenster schließen (`onCloseRequested`, Recht `core:window:allow-destroy`); „Nein, heute nicht“
+   gilt für die Sitzung. Der Kasten „Datentresor & Sicherung“ und mit ihm „Akte aktualisieren“ fallen von der Startseite (Ablegen steht im Kopf).
+3. **Startseite** – vier Kästen im blauen Feld: Termine & Fristen (klappt auf, rollt in sich), E-Mails (Postfach), Eingang, Unterlagen
+   (springt in die Dokumente – ein Tipp statt Aufklappen, die Bibliothek ist die Liste). Das Zahlenband (Objekte, Vorgänge, nächste
+   Aufgabe/Frist) fällt weg: Termine stehen im Kasten, Vorgänge hinter „Cockpit · n offen“. „Jetzt dran“ bleibt (Klaus' Ja vom 02.12.).
+   Von den sieben schnellen Wegen bleibt nur „E-Mail schreiben“ – Postfach, Ablegen, Kalender, Tagebuch und ✦ stehen im Kopf.
+   Kästen, Aktenschrank/Lebensbereiche und Lebensbereiche selbst lange drücken und ziehen (gemerkt), Lebensbereiche sortierbar
+   (A–Z ab Werk). Seitenleiste 34 px je Zeile.
+4. **E-Mail** – Befund: die Brücke wartete nur 20 s auf „Verfassen“, das erst nach dem Laden der Konten erscheint. Jetzt bis 90 s,
+   „Postfach lädt …“ nach 2 s, ohne Konto „Noch kein Postfach eingerichtet“. Postfach und Schreiben je ein Tipp (Kopf, Kasten, „E-Mail schreiben“).
+5. **Ein Wort je Sache** – Tresor (statt Datentresor), Eingang (statt Eingangszentrale), Backup (statt Vollsicherung/vollständige Sicherung),
+   Auto-Backup (statt Sicherung an einem zweiten Ort), Seite „Tresor & Backup“ (statt Sicherheitscenter / Sicherheit & lokaler Tresor),
+   Tagebuch, ✦ „Mit KI arbeiten“. Umgestellt mit einer Liste fester Ersetzungen samt Artikel (die/der → den/des …), alte Fassungshinweise
+   bleiben wörtlich. „Assistenz“ bleibt als Bereich (Korrespondenz), der Weg zur KI heißt überall ✦.
+6. **Gesundheit** – keine Abdeckung mehr in der Bestandsvorschau, Cockpit-Karte ohne „Geschützter Fachbereich“, Hilfe-Thema heißt
+   „Gesundheit und KI“ (in der App kein Sonderweg, zur KI der Schalter). Die Kennung `gesundheit-schutz` bleibt (Sprungziele).
+7. **Geräte abgleichen** – ein Knopf auf „Tresor & Backup“ und als Pille; ein Tipp schaltet Meine Geräte, Festplatte, Netz und Paket frei.
+
+**Vermerk Klaus 02.12.2026 abends:** Als Erstes die Private Akte wegen der eigenen Kopfleiste (Plan Punkt 10, dort Punkt 10 „Leiste oben selbst
+einrichten“) prüfen und einen Entwurf machen – Klaus will sehen, was Claude sich dabei gedacht hat. Stand Private Akte (`main` @ `c32b455`): nur
+geplant („Vorschau zuerst“), nicht gebaut, keine Vorschau. Entwurf der Familienakte: `docs/vorschau/kopfleiste-2026-12-03.html` (nicht gebaut).
+
+**Abgleich mit der Privaten Akte, Zweig `ccr-9c318bd5-kltcn0` (02.12. spät, noch nicht auf main/ausgegeben):** dort gebaut P10 Leiste selbst einrichten
+(`pa_leiste_v1`, Überlauf hinter ⋯, „Leiste zurücksetzen“ nur nach eigener Änderung), P4 „E-Mails n neu“, P5/P7 Tagebuch/Kalender-Kästen, P1 Backup
+mit den Bausteinen dieses Klons. **Übernommen (Claude entschieden):** „n neu“ am Kasten E-Mails (`app/mail-neu.ts`, gleiche Regel: ProMail, INBOX,
+höchstens alle 15 Min., ohne Internet keine Zahl). Der Kopfleisten-Entwurf folgt ihrem Verhalten. **Für die Private Akte von hier:** Kalender
+(Ansichten, von–bis, Farben, Vollbild, `meinKalenderOeffnen(…, true)`) und die Frage beim Schließen unter Windows (`onCloseRequested` in JS mit Recht
+`core:window:allow-destroy` – keine Rust-Änderung nötig).
+
+**Kopfleiste gebaut (Klaus 02.12. abends: Entwurf „abgesegnet“, Antworten im Gespräch; danach Freibrief „Fragen selbst beantworten“):**
+Wörter unter den Zeichen am PC/Tablet immer, **am Handy (bis 600 px) keine Wörter und höchstens drei Knöpfe oben**, damit Name und
+Versionszeile (Tipp = Update) ganz sichtbar bleiben. **Nicht bunt:** oben alle Knöpfe wie bisher mit gleichem Hover (das grüne Leuchten an
+„Ablegen“ entfällt); im Menü nicht aktivierte **weiß**, aktivierte, die oben nicht hinpassen, **hellgrau** (statt Punkt). Das Menü öffnet ein
+**Pfeil** (⋯ sah am Handy aus wie das Menü der Navigation), es ist klein (5 Spalten). Kästen der Startseite lassen sich nach oben ziehen
+und bleiben dort (Termine & Fristen, E-Mails = Post, Eingang, Unterlagen). Ab Werk oben: Erinnerung · Kalender · Ablegen · Post · Netz ·
+Schrift · Discovery (am Handy Erinnerung · Kalender · Ablegen – die meistgebrauchten; Post und Internet hinter dem Pfeil); im Menü Tagebuch, Mit KI arbeiten, Drucken, Tresor & Backup, Spracherkennung, Fristen,
+Eingang, Unterlagen, Hilfe, Abmelden (nur Menü), „Installieren“ (Web-App). Tagebuch-Zeichen überall das aufgeschlagene Buch (zwei gleiche
+Seiten, Klaus: das schmale Buch sah aus wie „Felder teilen“); das Verzeichnis hat dafür das Baum-Zeichen. Merker `familienakte-kopfleiste-v1`.
+Code: `app/kopfleiste.tsx`, Ziehen über `app/ordnen.ts` (Gruppen `kopf`, `kopfmenue`, `ak`). Probe `kopfleiste-einrichten`.
+
+## Gerätetest 03.12.2026 (Klaus, 2.28.95 am Tablet) → Fassung 2.28.96 (Claude entschieden, Freibrief)
+
+1. **Backup im Ordner des Pro-Tresors:** „Abbrechen“ an der Rückfrage vergisst den gemerkten Ordner und öffnet sofort die Ordnerwahl neu
+   (`sicherungszielVergessen`, Schleife in `runFullBackupMit`); wer in der Ordnerwahl abbricht, bricht das Backup ab – nichts wird geschrieben.
+   Vorher blieb der Pro-Tresor-Ordner gemerkt und dieselbe Frage kam bei jedem Backup wieder.
+2. **Einrichten-Leiste kein kurzes Rot:** die Leiste merkt ihren letzten Stand über den Seitenwechsel (`zusatzZuletzt`) und zeigt den
+   Tresor erst, wenn sein Zustand 1,5 s stabil ist („offen“ sofort, `useTresorStabil`). Klaus' Bild zu „mehrere Fehlermeldungen
+   hintereinander“ kam nicht an – **offen**.
+3./4. **„Passwort anzeigen“** als ein Baustein (`PasswortZeigen` in `app/ui-controls.tsx`): Kästchen direkt am Wort, Hinweis darunter über die
+   volle Breite. An allen Passwort- und Schlüsselfeldern: Backup, Einlesen/Wiederherstellung (vorher schon), Festplatte, zweiter Ort,
+   „Ausfüllen“-Zugang (3 Felder), Claude-Schlüssel („Schlüssel anzeigen“), Mistral-Schlüssel im Pseudo-Fenster.
+5. **Liste unter dem Kalender:** im Vollbild nimmt der Kalender nur seine Höhe (höchstens 75 %), die Liste den Rest; kein fester 3:2-Anteil mehr.
+6. **Ansichten-Leiste einklappbar:** kleiner Doppelpfeil links im Kalenderkopf (`data-mk-leiste-pfeil`), gemerkt je Gerät
+   (`familienakte-kalender-leiste-zu`); zu = der Kalender bekommt die ganze Breite.
+7./9./10. **Erledigt und zurückgestellt bleiben im Kalender:** an ihrem Tag verblasst (Balken 38 %, Zeile 55 %, „· erledigt“ /
+   „· zurückgestellt“), nicht in der roten Tageszahl, nicht unter „Überfällig“, nicht in „Alle offenen“, keine Glocke (die Glocke plant nur
+   Offenes). In der Zeile statt des Hakens „Wieder öffnen“. Gelöscht (Papierkorb) und archiviert = weg. „Jetzt dran“ nimmt Zurückgestelltes
+   jetzt auch bei Gewährleistung/Vertrag/Ereignis heraus (`lib/family-cockpit.ts`). „Mehrfach überfällig“ waren verschiedene offene Termine –
+   die lassen sich jetzt abhaken, ohne aus dem Kalender zu verschwinden.
+8. **„So fängst du an“ › „Ausblenden“** oben rechts im Kasten nimmt ihn ganz weg (zählt wie „alle drei überspringen“); „Überspringen“ je
+   Schritt bleibt.
+
+Probe neu `geraetetest-0312` (10). Am Gerät ungeprüft.
+11. **„Jetzt dran“ → „Als Nächstes“** (Klaus 03.12.: klang nach „der Termin ist genau jetzt“; sein Ja zu „Als Nächstes“): sichtbare Überschrift
+    im blauen Feld (`.hero-jetzt-kopf`, Hinweis nennt überfällig/heute/bald fällig/wartet/neu), Hilfe-Texte nachgezogen.
