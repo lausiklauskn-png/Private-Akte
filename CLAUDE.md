@@ -107,7 +107,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Handy dichter (03.12.2026 nachmittags) – Fassung 0.9.27 (Code 117)
+## Handy dichter (03.12.2026 nachmittags) – Fassung 0.9.27 (Code 117), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.27.md`, nicht erneut auslösen; nächste 0.9.28 – Code 118
 
 - **Klaus 03.12. (Bild vom Tablet, schmales Fenster): „fürs Handy Schrift und Button nicht so riesig … da sollen mehr rein als nur 2 Mietverträge“.**
   `app.css` letzter Block (unter 700 px): Zeilen 6/8 px Polster, Titel 13 px, Unterzeile 11 px, Dateiart 28 px, Knöpfe an der Zeile 26 px,
