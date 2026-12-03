@@ -1,0 +1,26 @@
+{
+  "fassung": "0.4.35",
+  "datum": "2026-12-03",
+  "freigabe": "Klaus 03.12.2026 (Bausitzung Fingerabdruck-Liste): „selbstständig, ohne Rückfragen, zusammenführen und veröffentlichen“; Gerätetest 0.4.34 (Spracherkennung „nicht auf dem aktuellen Stand“, Einstellungen unter Finden, „Arbeitsordner nicht erreichbar“ in jeder Karte)",
+  "inhalt": "Spracherkennung „Android“ und Mikrofon-Wahl wie die Familienakte, Seite „Einstellungen“ (Spracherkennung, Pro-Tresor, Arbeitsordner), Arbeitsordner-Meldung als eine Zeile über der Seite, Freigabe von Arbeitsordner und Tresor-Ort geschützt (#131)",
+  "commit": "22964e5",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.35",
+  "android": {
+    "lauf": 47143970915,
+    "datei": "Datei-Organizer-Pro-0.4.35.apk",
+    "code": 75,
+    "bytes": 72188804,
+    "sha256": "7e90709135af7e4ff5876fc1b9e1beba63e97ca4a9b326695c4e926759ec7516",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.35.apk"
+  },
+  "windows": {
+    "lauf": 47145167932,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.35-x64-setup.exe",
+    "bytes": 87325584,
+    "sha256": "23632bfac1594ff70f91ba41cff20ea4afb5f3d80f473a1b465fc97d9f9db02f",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.35-x64-setup.exe",
+    "github_release": "auch an v0.4.35"
+  },
+  "basic": "über Pages (Lauf „deploy“ auf 22964e5 grün)",
+  "nachgeprueft": "Größe und SHA-256 aus dem Release (Claude); Update-Server nur in den Läufen geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.36 (Code 76)."
+}

@@ -15,7 +15,8 @@ import { Info } from "./ui.tsx";
 import { STUFEN_FOLGE, stufenName, ladeGroesse, mb, speicherUrteil, urteilText, probesatz, trefferquote, stufeLaden, stufeLoeschen, erkenne,
   rechenStand, aufnehmen, freigebenImHintergrund, geladeneStufe, freigeben, type Stufe, ABLAGE } from "../lib/sprachkern/spracherkennung.mjs";
 import { paket, holen, umziehen, entfernen, eintragen, andereApps, hfUrl, mikroErlaubnis, WHISPER_ORDNER, BEDEUTUNG_ORDNER } from "../lib/sprachkern/modellablage.mjs";
-import { sr, srAbo, srStand, srWahl, srWahlSetzen, srIrgendeine, APP_ABLAGE_NAME, WEITER_SCHLUESSEL, denkt } from "./sr-zustand.ts";
+import { sr, srAbo, srStand, srWahl, srWahlSetzen, srIrgendeine, srAndroidMoeglich, srAndroidWaehlen, srErkennung, APP_ABLAGE_NAME, WEITER_SCHLUESSEL, denkt } from "./sr-zustand.ts";
+import { mikrofonSichern, mikrofonVorschalten, mikrofonWahl, mikrofone, type Mikrofon } from "../lib/sprache/mikrofon.ts";
 import { googleWeg } from "./diktat.ts";
 import type { Meldung } from "./app.tsx";
 
@@ -41,6 +42,16 @@ export function SpracherkennungGruppe({ setMeldung, testOffen: testAnfang = fals
   const [laedt, setLaedt] = useState<{ stufe: Stufe; anteil: number; text: string } | null>(null);
   const [test, setTest] = useState(testAnfang);
   useEffect(() => { const ab = srAbo(zeichne); void srStand(); if (!freigabeAn) { freigabeAn = true; freigebenImHintergrund(document); } return ab; }, []);
+  // Erkennung „Android“ und Wahl des Mikrofons (Klaus 03.12.2026, Stand wie Familienakte; lib/sprache/ aus dem Familienbüro mit Pin).
+  const [mikros, setMikros] = useState<Mikrofon[]>([]);
+  const [mikroId, setMikroId] = useState(mikrofonWahl);
+  useEffect(() => {
+    mikrofonVorschalten(window);
+    const lesen = () => void mikrofone(window).then(setMikros);
+    lesen(); const md = navigator.mediaDevices; md?.addEventListener?.("devicechange", lesen);
+    return () => md?.removeEventListener?.("devicechange", lesen);
+  }, []);
+  const androidDa = srAndroidMoeglich(), erk = srErkennung();
   const melde = (text: string, art?: "halt" | "fehler") => setMeldung({ text, art });
   const w = srWahl(), nativ = sr.nativ, gewaehlt = sr.ablage.gewaehlt;
   const wahlSetzen = (aend: Partial<typeof w>) => srWahlSetzen({ ...srWahl(), ...aend });
@@ -102,17 +113,21 @@ export function SpracherkennungGruppe({ setMeldung, testOffen: testAnfang = fals
     <div className="card-heading"><h3>Einstellungen · Spracherkennung</h3>
       <Info titel="Spracherkennung" punkte={[
         "Welche Erkennung schreibt, was du ins Mikrofon sprichst.",
-        "Google: das Mikrofon, das die App schon hat. Der Ton geht zur Erkennung an Google, das braucht Netz.",
+        ...(androidDa ? ["Android (ab Werk in dieser App): Androids Erkennung ohne Fenster – hört, bis du noch einmal tippst, Pausen sind erlaubt, und nimmt das gewählte Mikrofon (auch Bluetooth)."] : []),
+        "Google: das Mikrofon, das die App schon hat (in der Android-App das Sprachfenster von Android). Der Ton geht zur Erkennung an Google, das braucht Netz.",
+        "Mikrofon: gilt für „Android“ und „Auf dem Gerät“. Bluetooth und USB erst ab Android 12; Namen zeigt der Browser erst nach einer Mikrofon-Erlaubnis.",
         "Auf dem Gerät: ein Whisper-Modell rechnet in diesem Gerät, ohne Netz. Es wird einmal geladen. In den Arbeitsspeicher kommt es nur, wenn du sprichst; ist die App im Hintergrund, wird es freigegeben.",
         "Whisper rechnet nach dem Sprechen; das dauert je nach Gerät einige Sekunden. Ruhe geht nicht an das Modell, weil Whisper sonst Sätze erfindet.",
         "Mittel ist empfohlen. „knapp“ oder „zu wenig“ an einer Stufe warnt nur; laden kannst du trotzdem.",
         ...(nativ ? ["Ablage: ein Ordner „KI-Modelle“ (z. B. auf der SD-Karte), den alle Pro-Apps wählen. Dann liegt jedes Modell nur einmal auf dem Gerät."] : []),
       ]}/></div>
     <div className="sr-wahl" role="radiogroup" aria-label="Spracherkennung">
-      <button type="button" className="sr-chip" role="radio" aria-checked={w.weg !== "geraet"} data-sr-weg="google" onClick={() => wahlSetzen({ weg: "google" })}>Google</button>
+      <button type="button" className="sr-chip" role="radio" aria-checked={erk === "google"} data-sr-weg="google" onClick={() => { if (androidDa) srAndroidWaehlen(false); wahlSetzen({ weg: "google" }); }}>Google</button>
+      {androidDa && <button type="button" className="sr-chip" role="radio" aria-checked={erk === "android"} data-sr-weg="android" onClick={() => { srAndroidWaehlen(true); wahlSetzen({ weg: "google" }); }}>Android</button>}
       <button type="button" className="sr-chip" role="radio" aria-checked={w.weg === "geraet"} data-sr-weg="geraet" disabled={!srIrgendeine()} onClick={() => { const st = sr.da[w.stufe] ? w.stufe : STUFEN_FOLGE.find((x) => sr.da[x]) || w.stufe; wahlSetzen({ weg: "geraet", stufe: st }); }}>Auf dem Gerät</button>
       {!srIrgendeine() && <small className="leise">wählbar, sobald eine Stufe geladen ist</small>}
     </div>
+    <label className="sr-zeile sr-mikrofon" data-sr-mikrofon><strong>Mikrofon:</strong> <select value={mikroId} onChange={(e) => { const id = e.currentTarget.value; mikrofonSichern(id); setMikroId(id); }} aria-label="Mikrofon"><option value="">Mikrofon des Geräts</option>{mikros.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>{erk === "google" && mikroId ? <small className="leise"> Google hört das Mikrofon des Geräts; das gewählte nehmen „Android“ und „Auf dem Gerät“.</small> : null}</label>
     <ul className="sr-stufen">{STUFEN_FOLGE.map((x) => {
       const u = speicherUrteil(x, gb()), jetzt = w.weg === "geraet" && w.stufe === x, l = laedt?.stufe === x;
       const unter = l ? `wird geladen: ${Math.round(laedt!.anteil * 100)} %${laedt!.text ? " · " + laedt!.text : ""}`

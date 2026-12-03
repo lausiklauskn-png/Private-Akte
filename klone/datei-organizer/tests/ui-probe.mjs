@@ -14,7 +14,9 @@ const regelnAnzahl = async (pg) => JSON.parse(await regelnText(pg)).length;
 const { chromium } = createRequire(import.meta.url)("playwright");
 import { indexLesen } from "../lib/index-format.ts";
 // Der Arbeitsordner liegt seit 16.11. hinter dem Zahnrad der Ordner-Seite: erst aufklappen, wenn die Karte zu ist.
-const zahnrad = async (pg) => { if (!(await pg.locator("[data-arbeit-waehlen]").count())) await pg.locator("[data-einstellungen]").click(); };
+// Arbeitsordner steht seit 03.12.2026 auf der Seite „Einstellungen“ (Zahnrad oben), nicht mehr hinter dem Zahnrad der Ordner-Seite.
+const zahnrad = async (pg) => { if (!(await pg.locator("[data-arbeit-waehlen]").count())) { await pg.locator("[data-einstellungen-knopf]").click(); await pg.waitForSelector("[data-arbeit-waehlen]", { timeout: 5000 }).catch(() => {}); } };
+const zumOrdner = async (pg) => { await pg.locator("[data-nav=ordner]").click(); await pg.waitForSelector("[data-nativ-ordner]", { timeout: 5000 }).catch(() => {}); };
 
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
 const TYP = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".pdf": "application/pdf", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json" };
@@ -576,7 +578,7 @@ try {
     await tctx.addInitScript(() => {
       window.__tresor = []; window.__tz = "getrennt";
       window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: {
-        DoTresor: { zustand: async () => ({ status: window.__tz }), verbinden: async () => { window.__tz = "offen"; return { status: "offen", ort: "SD/USB/Family-Projekt" }; }, entsperren: async () => ({ status: "offen" }),
+        DoTresor: { zustand: async () => ({ status: window.__tz, ...(window.__tz === "getrennt" ? {} : { ort: "SD/USB/Family-Projekt" }) }), verbinden: async () => { if (window.__falsch) { window.__falsch = false; throw Object.assign(new Error("Hier liegt kein Pro-Tresor."), { code: "DO_TRESOR_UNTERORDNER" }); } window.__tz = "offen"; return { status: "offen", ort: "SD/USB/Family-Projekt" }; }, entsperren: async () => ({ status: "offen" }),
           senden: async (a) => { window.__tresor.push({ ziel: a.ziel, id: a.id, name: a.name, mime: a.mime, laenge: a.data.length, text: a.name === "organizer-index.json" ? new TextDecoder().decode(Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0))) : "" }); return { entryId: "e" + window.__tresor.length }; } },
       } };
     });
@@ -585,6 +587,9 @@ try {
     await tp.waitForFunction(() => /\d+ (Dateien|sortiert)/.test(document.body.innerText) && !document.querySelector("[data-ladebalken]"), null, { timeout: 60000 }).catch(() => {});
     await tp.waitForTimeout(800); await tp.evaluate(() => { location.hash = "akte"; });
     await tp.waitForSelector("[data-uebergeben-tresor]", { timeout: 5000 }).catch(() => {});
+    await tp.waitForSelector("[data-tresor-verbindung=getrennt]", { timeout: 5000 }).catch(() => {});
+    soll("Pro-Tresor verbinden sichtbar: Stand „noch nicht verbunden“, drei Schritte (Tresorordner, „Diesen Ordner verwenden“), Knopf", (await tp.locator("[data-tresor-stand]").innerText().catch(() => "")).includes("noch nicht verbunden") && (await tp.locator("[data-tresor-schritte] li").count()) === 3 && /Tresorordner/.test(await tp.locator("[data-tresor-schritte]").innerText()) && /Diesen Ordner verwenden/.test(await tp.locator("[data-tresor-schritte]").innerText()) && (await tp.locator("[data-tresor-verbinden]").count()) === 1);
+    soll("Pro-Tresor: keine eigene Karte „Sortierung speichern“ (Klaus 30.11./03.12.), Haken „Erkannten Text“ an der Übergabe, Datei nur noch als kleiner Verweis", (await tp.locator("[data-index]").count()) === 0 && (await tp.locator("[data-uebergabe-tresor] [data-mit-text]").count()) === 1 && (await tp.locator("[data-uebergabe-tresor] [data-index-datei]").count()) === 1);
     soll("Pro-Tresor: Knöpfe „An die Familienakte“ und „An die Private Akte“, kein Weg über den Eingangsordner", (await tp.locator("[data-uebergeben-tresor]").count()) === 2 && (await tp.locator("[data-uebergeben-familienakte]").count()) === 0);
     await tp.locator('[data-uebergeben-tresor="familienakte"]').click();
     await tp.waitForFunction(() => /Pro-Tresor für die Familienakte/.test(document.querySelector("[data-uebergabe-tresor] [data-meldung]")?.innerText || ""), null, { timeout: 60000 }).catch(() => {});
@@ -592,12 +597,76 @@ try {
     const idx = t.length ? JSON.parse(t[t.length - 1].text || "{}") : {}, namen = new Set(t.slice(0, -1).map((x) => x.name));
     soll("Pro-Tresor: jede freie Datei als Übergabe an die Familienakte, zuletzt die Sortierung", t.length > 50 && t.every((x) => x.ziel === "familienakte") && t[t.length - 1].name === "organizer-index.json" && namen.size === t.length - 1 && ![...namen].some((n) => /[\\/]/.test(n)), `${t.length} Übergaben`);
     soll("Pro-Tresor: die Sortierung nennt genau die übergebenen Namen ohne Ordner", idx.format === "datei-organizer-index" && idx.dateien.every((e) => !/[\\/]/.test(e.pfad)) && idx.dateien.filter((e) => namen.has(e.pfad)).length === namen.size, idx.dateien?.length);
+    await tp.waitForSelector("[data-tresor-verbindung=offen]", { timeout: 5000 }).catch(() => {});
+    soll("Pro-Tresor: nach dem Verbinden steht „verbunden und offen“ mit Ort, keine Schritte mehr", (await tp.locator("[data-tresor-stand]").innerText().catch(() => "")).includes("verbunden und offen · SD/USB/Family-Projekt") && (await tp.locator("[data-tresor-schritte]").count()) === 0);
     const vorher = t.length; await tp.locator('[data-uebergeben-tresor="familienakte"]').click();
     await tp.waitForFunction((n) => window.__tresor.length >= n, 2 * vorher, { timeout: 60000 }).catch(() => {});
     const t2 = await tp.evaluate(() => window.__tresor);
     soll("Pro-Tresor: noch einmal übergeben nimmt für jede Datei dieselbe Kennung (Tresor legt nichts doppelt ab); die Sortierung kommt neu", t2.length === 2 * vorher && t2.slice(vorher, -1).every((x, i) => x.id === t2[i].id) && t2[t2.length - 1].name === "organizer-index.json");
+    // Klaus 03.12.2026: beim Verbinden einen Ordner im Tresor gewählt → klare Meldung, wohin statt „Übergabe nicht möglich: …“
+    const vor3 = t2.length; await tp.evaluate(() => { window.__tz = "getrennt"; window.__falsch = true; });
+    await tp.locator('[data-uebergeben-tresor="familienakte"]').click();
+    await tp.waitForFunction(() => /Ebene höher/.test(document.querySelector("[data-uebergabe-tresor] [data-meldung]")?.innerText || ""), null, { timeout: 10000 }).catch(() => {});
+    const m3 = await tp.locator("[data-uebergabe-tresor] [data-meldung]").innerText().catch(() => "");
+    soll("Pro-Tresor: falscher Ordner beim Verbinden → Meldung nennt den richtigen („Tresorordner“, eine Ebene höher), nichts gesendet", /Ebene höher/.test(m3) && /Tresorordner/.test(m3) && (await tp.evaluate(() => window.__tresor.length)) === vor3, m3);
+    await tp.evaluate(() => { location.hash = "sortieren"; }); await tp.waitForTimeout(300);
+    soll("Pro-Tresor ohne Methode für die Liste (ältere Hülle): Seite Sortieren wie heute, keine Karte „In der Familienakte“", (await tp.locator("[data-akte-abgleich]").count()) === 0 && (await tp.locator("[data-in-akte]").count()) === 0);
     soll("Pro-Tresor: keine Fehler in der Seite", tf.length === 0, tf.slice(0, 2).join(" | "));
     await tctx.close();
+  }
+  { // Plan Private Akte 03.12.2026 S2: Fingerabdruck-Liste der Familienakte aus dem Pro-Tresor (gestellt), Format „fingerabdruecke“ Fassung 1
+    console.log("Android-App: Abgleich mit der Fingerabdruck-Liste der Familienakte");
+    const actx2 = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    await actx2.addInitScript(() => {
+      window.__tresor = []; window.__tz = "gesperrt"; window.__listen = []; window.__gelesen = 0;
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: {
+        DoTresor: { zustand: async () => ({ status: window.__tz }), verbinden: async () => { window.__tz = "offen"; return { status: "offen" }; }, entsperren: async () => { window.__tz = "offen"; return { status: "offen" }; },
+          fingerabdruecke: async () => { window.__gelesen++; return window.__tz === "offen" ? { status: "offen", listen: window.__listen } : { status: "gesperrt", listen: [] }; },
+          senden: async (a) => { window.__tresor.push({ ziel: a.ziel, name: a.name }); return { entryId: "e" + window.__tresor.length }; } },
+      } };
+    });
+    const fp = await actx2.newPage(); const ff = []; fp.on("pageerror", (e) => ff.push(String(e)));
+    await fp.goto(basis); await fp.locator("[data-testordner]").click();
+    await fp.waitForFunction(() => /\d+ Dateien im Eingang/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
+    await fp.evaluate(() => { location.hash = "sortieren"; });
+    for (let i = 0; i < 8; i++) { const b = fp.locator("[data-durchsieben]"); if (await b.isDisabled().catch(() => true)) break; await b.click(); await fp.waitForTimeout(400); }
+    await fp.waitForTimeout(800);
+    soll("Liste: gesperrter Tresor – beim Einlesen kein Passwort-Dialog, nichts markiert, Knopf „Mit der Familienakte abgleichen“", (await fp.evaluate(() => window.__tz)) === "gesperrt" && (await fp.locator("[data-in-akte]").count()) === 0 && (await fp.locator("[data-akte-abgleichen]").count()) === 1);
+    // Liste aus dem gemerkten Stand bauen: 2 gleiche Prüfsummen, 2 „ähnlich“ über Absender + Datum + Titel (andere Prüfsumme)
+    const st = await fp.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const g = r.result.transaction("kv").objectStore("kv").get("zustand"); g.onsuccess = () => ok(g.result); }; }));
+    const frei = st.dateien.filter((d) => !d.auffaellig && !d.doppeltVon && d.sha256);
+    const gleich = frei.slice(0, 2), aehnl = frei.filter((d) => d.felder?.absender?.wert && d.felder?.datum?.sicher !== false && d.felder?.datum?.wert && !gleich.includes(d)).slice(0, 2);
+    const stamm = (n) => n.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ");
+    const liste = { format: "fingerabdruecke", fassung: 1, app: "familienakte", geraet: "probe", stand: "2026-12-03T14:00:00Z", eintraege: [
+      ...gleich.map((d) => ({ sha256: d.sha256, pdfKennung: null, absender: null, datum: null, titel: "Probe gleich", groesse: d.groesse })),
+      ...aehnl.map((d, i) => ({ sha256: String(i + 1).repeat(64), pdfKennung: null, absender: d.felder.absender.wert, datum: d.felder.datum.wert.slice(0, 10), titel: stamm(d.name) + " Kopie", groesse: 1 })) ] };
+    await fp.evaluate((t) => { window.__listen = [t]; }, JSON.stringify(liste));
+    await fp.locator("[data-akte-abgleichen]").click();
+    await fp.waitForFunction(() => document.querySelectorAll("[data-akte-aehnlich]").length > 0, null, { timeout: 10000 }).catch(() => {});
+    const gZahl = await fp.locator("[data-akte-gleich] strong").innerText().catch(() => "");
+    soll("Liste: Knopf entsperrt und gleicht ab – „schon in der Akte“ und „ähnlich wie … in der Akte“", aehnl.length === 2 && gZahl === "2" && (await fp.locator("[data-akte-aehnlich]").count()) === 2, `gleich ${gZahl}, ähnlich ${await fp.locator("[data-akte-aehnlich]").count()}`);
+    const p1 = aehnl[0]?.pfad, p2 = aehnl[1]?.pfad;
+    await fp.locator(`[data-akte-auge="${p1}"]`).click({ timeout: 3000 }).catch(() => {});
+    soll("Liste: Auge zeigt den Steckbrief mit dem Grund", /in der Familienakte/.test(await fp.locator("[data-akte-ansicht] [data-in-akte-grund]").innerText().catch(() => "")));
+    await fp.locator(`[data-akte-beide="${p1}"]`).click({ timeout: 3000 }).catch(() => {}); await fp.waitForTimeout(300);
+    await fp.locator(`[data-akte-weglassen="${p2}"]`).click({ timeout: 3000 }).catch(() => {}); await fp.waitForTimeout(300);
+    soll("Liste: „Beide behalten“ nimmt die Marke weg, „Weglassen“ nimmt die Datei aus dem Organizer", (await fp.locator("[data-akte-aehnlich]").count()) === 0 && (await fp.evaluate((p) => !!document.querySelector(`[data-akte-weglassen="${p}"]`), p2)) === false);
+    await fp.evaluate(() => { location.hash = "akte"; });
+    await fp.locator('[data-uebergeben-tresor="familienakte"]').click();
+    await fp.waitForFunction(() => /nicht mitgegeben/.test(document.querySelector("[data-uebergabe-tresor] [data-meldung]")?.innerText || ""), null, { timeout: 60000 }).catch(() => {});
+    const gesendet = new Set((await fp.evaluate(() => window.__tresor)).map((x) => x.name)), name = (d) => d.pfad.split("/").pop();
+    const meldung = await fp.locator("[data-uebergabe-tresor] [data-meldung]").innerText().catch(() => "");
+    soll("Liste: „schon in der Akte“ geht nicht an die Familienakte, „Beide behalten“ geht mit, Meldung nennt die Zahl", gesendet.size > 20 && gleich.every((d) => !gesendet.has(name(d))) && gesendet.has(name(aehnl[0])) && !gesendet.has(name(aehnl[1])) && /2 schon in der Familienakte/.test(meldung), meldung);
+    // Beim Einlesen (Tresor offen): still abgeglichen, ohne Knopf
+    await fp.evaluate(() => { location.hash = "ordner"; }); await fp.locator("[data-testordner]").click();
+    await fp.waitForFunction(() => document.querySelectorAll("[data-zahl=in-akte]").length > 0, null, { timeout: 60000 }).catch(() => {});
+    soll("Liste: beim Einlesen mit offenem Tresor gleich markiert (Überblick „in der Akte“)", /^2 in der Akte/.test(await fp.locator("[data-zahl=in-akte]").innerText().catch(() => "")));
+    // Fassung 2: nicht benutzen, Hinweis, Marken weg
+    await fp.evaluate((t) => { window.__listen = [t]; }, JSON.stringify({ ...liste, fassung: 2 }));
+    await fp.evaluate(() => { location.hash = "sortieren"; }); await fp.locator("[data-akte-abgleichen]").click(); await fp.waitForTimeout(600);
+    soll("Liste: Fassung 2 wird nicht benutzt – Hinweis, keine Marken", (await fp.locator("[data-in-akte]").count()) === 0 && /neuer als dieser Organizer/.test(await fp.locator("body").innerText()));
+    soll("Liste: keine Fehler in der Seite", ff.length === 0, ff.slice(0, 2).join(" | "));
+    await actx2.close();
   }
   // Große Mengen in Blöcken (0.4.2): Absturz mitten im Einlesen, Weitermachen, Anhalten. Der Testordner (101 Dateien) ist größer als ein Block (50).
   {
@@ -675,7 +744,7 @@ try {
         FamilyFolders: {
           ordnerWaehlen: async () => { const z = (o.wahlen || [])[wahl++] || "e"; return { token: z, name: z === "e" ? "Eingang" : z === "t" ? "Family-Projekt" : "SD-Karte", id: "id-" + z }; },
           gemerkt: async () => ({ ordner: [{ id: "id-l", name: "SD-Karte", da: true }, { id: "id-e", name: "Eingang", da: true }] }),
-          wiederOeffnen: async ({ id }) => { const z = id.slice(3); return { token: z, name: z === "e" ? "Eingang" : "SD-Karte" }; },
+          wiederOeffnen: async ({ id }) => { const z = id.slice(3); if (o.freigabeWeg && z === "l") throw Object.assign(new Error("DO_FREIGABE_FEHLT"), { code: "DO_FREIGABE_FEHLT" }); return { token: z, name: z === "e" ? "Eingang" : "SD-Karte" }; },
           ordnerListe: async ({ token, pfad }) => ({ eintraege: kinder(token, pfad) }),
           dateiLesen: async ({ token, pfad, offset, laenge }) => { const p = voll(token, pfad); log.gelesen += laenge;
             if (p === "Eingang/Gross.pdf") { log.grossGelesen += Math.min(laenge, GROSS - offset); return { data: b64(gross(offset, Math.max(0, Math.min(laenge, GROSS - offset)))) }; }
@@ -706,6 +775,9 @@ try {
       await zahnrad(pg); await pg.locator("[data-arbeit-waehlen]").click();
       await pg.waitForSelector("[data-arbeit-pfad]", { timeout: 5000 }).catch(() => {});
       soll("B: Laufwerk gewählt → Arbeitsordner SD-Karte/Datei-Organizer-Arbeit, freier Speicher genannt", /SD-Karte\/Datei-Organizer-Arbeit/.test(await pg.locator("[data-arbeit-pfad]").innerText().catch(() => "")) && /frei 8 GB/.test(await pg.locator("[data-arbeit-pfad]").innerText().catch(() => "")));
+      soll("B: Arbeitsordner auf der Seite „Einstellungen“, nicht hinter einem Zahnrad der Ordner-Seite", await pg.locator("[data-einst-arbeit] [data-arbeit-pfad]").count() === 1);
+      await zumOrdner(pg);
+      soll("B: Ordner-Seite nennt den Arbeitsordner in einer Zeile, ohne eigenes Zahnrad", /SD-Karte\/Datei-Organizer-Arbeit/.test(await pg.locator("[data-arbeit-zeile]").innerText().catch(() => "")) && await pg.locator("[data-einstellungen]").count() === 0);
       soll("B: das Laufwerk erscheint nicht unter „Zuletzt“ als Quelle", !((await pg.locator("[data-gemerkt]").innerText().catch(() => "")) || "").includes("SD-Karte"));
       await pg.locator("[data-nativ-ordner]").click();
       const m = await meldungNach(pg, /Dateien im Eingang/);
@@ -723,12 +795,20 @@ try {
       // „Neuinstallation“: App-Speicher weg, Laufwerk bleibt → nach Wahl des Laufwerks ist der Stand wieder da.
       await pg.evaluate(() => new Promise((ok) => { localStorage.clear(); const r = indexedDB.deleteDatabase("DateiOrganizer1"); r.onsuccess = r.onerror = r.onblocked = () => ok(); }));
       await pg.evaluate(() => { const o = JSON.parse(sessionStorage.getItem("opt")); o.wahlen = ["l"]; sessionStorage.setItem("opt", JSON.stringify(o)); });
-      await pg.reload(); await pg.waitForSelector("[data-einstellungen]", { timeout: 8000 }).catch(() => {});
+      await pg.reload(); await pg.waitForSelector("[data-einstellungen-knopf]", { timeout: 8000 }).catch(() => {});
       soll("B: nach „Neuinstallation“ ohne Arbeitsordner und leer", await pg.locator("[data-arbeit-pfad]").count() === 0 && await pg.locator("[data-ordner-pill]").count() === 0);
       await zahnrad(pg); await pg.locator("[data-arbeit-waehlen]").click();
-      soll("B: Laufwerk wieder gewählt → Stand aus dem Arbeitsordner übernommen (3 Dateien)", /3 Dateien aus dem gespeicherten Stand übernommen/.test(await meldungNach(pg, /übernommen/, 8000)) && (await pg.locator('[data-zahl="gesamt"]').innerText().catch(() => "")).startsWith("3 "));
+      soll("B: Laufwerk wieder gewählt → Stand aus dem Arbeitsordner übernommen (3 Dateien)", /3 Dateien aus dem gespeicherten Stand übernommen/.test(await meldungNach(pg, /übernommen/, 8000)) && (await zumOrdner(pg), true) && (await pg.locator('[data-zahl="gesamt"]').innerText().catch(() => "")).startsWith("3 "));
+      await zumOrdner(pg);
       await pg.reload(); await pg.waitForFunction(() => /^3 /.test(document.querySelector('[data-zahl="gesamt"]')?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
       soll("B: beim nächsten Start kommt die Liste ohne Auswahl vom Laufwerk", (await pg.locator('[data-zahl="gesamt"]').innerText().catch(() => "")).startsWith("3 "));
+      // Freigabe weg (Klaus 03.12.2026: „Arbeitsordner nicht erreichbar“ stand in jeder Karte der Seite Familienakte): eine Zeile über der Seite.
+      await pg.evaluate(() => { const o = JSON.parse(sessionStorage.getItem("opt")); o.freigabeWeg = true; sessionStorage.setItem("opt", JSON.stringify(o)); });
+      await pg.goto(basis + "#akte"); await pg.reload(); await pg.waitForSelector("[data-arbeit-fehlt-leiste]", { timeout: 8000 }).catch(() => {});
+      soll("B: Arbeitsordner nicht erreichbar → eine Zeile über der Seite, nicht in den Karten", await pg.locator("[data-arbeit-fehlt-leiste]").count() === 1 && !/nicht erreichbar/.test((await pg.locator("[data-meldung]").allInnerTexts()).join(" ")));
+      await pg.locator("[data-arbeit-fehlt-leiste] button").click();
+      soll("B: … ihr Knopf führt zu „Einstellungen“ mit der Wahl des Arbeitsordners", /#einstellungen$/.test(pg.url()) && await pg.locator("[data-einst-arbeit] [data-arbeit-waehlen]").count() === 1 && await pg.locator("[data-arbeit-fehlt-leiste]").count() === 0);
+      await pg.evaluate(() => { const o = JSON.parse(sessionStorage.getItem("opt")); o.freigabeWeg = false; sessionStorage.setItem("opt", JSON.stringify(o)); });
       soll("Große Ordner: keine Fehler in der Seite", f.length === 0, f.slice(0, 3).join(" | "));
       await c.close(); }
 
@@ -741,13 +821,13 @@ try {
       await c.close(); }
     { const { c, pg } = await neueSeite({ mem: 16, kerne: 12, gross: GROSS, frei: -1 });
       await zahnrad(pg); soll("A: starkes Gerät (16 GB, 12 Kerne) lädt bis 256 MB ganz", /Starkes Gerät: Blöcke zu 100, Dateien bis 256 MB/.test(await pg.locator("[data-leistung]").innerText().catch(() => "")));
-      await pg.locator("[data-nativ-ordner]").click(); const m = await meldungNach(pg, /Dateien im Eingang/);
+      await zumOrdner(pg); await pg.locator("[data-nativ-ordner]").click(); const m = await meldungNach(pg, /Dateien im Eingang/);
       soll("A: starkes Gerät – die große Datei wird ganz geladen (kein Stück-für-Stück-Weg)", !/Stück für Stück/.test(m) && (await pg.evaluate(() => window.__log.pruef)) === 0, m);
       await c.close(); }
     // D: zu wenig frei im Arbeitsordner → anhalten mit Meldung, Stand bleibt, nichts gelesen.
     { const { c, pg } = await neueSeite({ mem: 4, kerne: 6, gross: 0, frei: 10 * 1024 * 1024, wahlen: ["l", "e"] });
       await zahnrad(pg); await pg.locator("[data-arbeit-waehlen]").click(); await pg.waitForSelector("[data-arbeit-pfad]", { timeout: 5000 }).catch(() => {});
-      await pg.locator("[data-nativ-ordner]").click();
+      await zumOrdner(pg); await pg.locator("[data-nativ-ordner]").click();
       const m = await meldungNach(pg, /Zu wenig Speicher/, 20000);
       soll("D: zu wenig frei im Arbeitsordner → hält vor dem Block an, nennt frei und gebraucht", /Zu wenig Speicher im Arbeitsordner \(SD-Karte\/Datei-Organizer-Arbeit\): frei 10 MB, für den nächsten Block gebraucht 50 MB\. 0 von 2/.test(m), m);
       await c.close(); }
@@ -971,7 +1051,7 @@ try {
     await griff.click();
     const worte = await sp.locator(".seitenleiste-knoepfe [data-leiste]").allInnerTexts();
     soll("Seitenleiste: Knöpfe mit Symbol und Wort – nach oben, nach unten, zurück und die sechs Seiten", ["Nach oben", "Nach unten", "Zurück", "Ordner", "Sortieren", "Finden", "Verlauf", "Familienakte", "Hilfe"].every((w) => worte.map((x) => x.trim()).includes(w)) && await sp.locator(".seitenleiste-knoepfe [data-leiste] svg").count() === worte.length, worte.join(","));
-    soll("Seitenleiste: nennt die Fassung", (await sp.locator("[data-leiste-fassung]").innerText()).trim() === "V 0.4.32");
+    soll("Seitenleiste: nennt die Fassung", (await sp.locator("[data-leiste-fassung]").innerText()).trim() === "V 0.4.35");
     await sp.locator("[data-leiste=oben]").click(); await sp.waitForFunction(() => scrollY === 0, null, { timeout: 6000 }).catch(() => {});
     soll("Seitenleiste: „Nach oben“ rollt an den Anfang und klappt zu", await sp.evaluate(() => scrollY) === 0 && await sp.locator("[data-seitenleiste=zu]").count() === 1);
     await griff.click(); await sp.locator("[data-leiste=unten]").click(); await sp.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2, null, { timeout: 6000 }).catch(() => {});
@@ -1004,7 +1084,7 @@ try {
       const auf = await kp.locator("[data-kopf-knoepfe] [data-aktualisieren]").isVisible() && await kp.locator("[data-kopf-knoepfe] [data-drucken]").isVisible();
       await kp.locator("[data-kopf-knoepfe] [data-landkarte-knopf]").click(); await kp.waitForTimeout(100);
       soll(`Im Rahmen (${breit} px): Kopf eine Zeile – Leiste der Seiten, rechts der Pfeil mit den runden Knöpfen; kein Name`, m.hoch <= 52 && m.eineZeile && !m.marke && await kp.locator(".main-navigation [data-nav]").count() === 6 && auf && await kp.evaluate(() => location.hash) === "#landkarte" && !(await kp.locator("[data-kopf-knoepfe]").isVisible()), JSON.stringify(m) + ` auf=${auf}`);
-      if (breit === 390) { await kp.locator("[data-leiste-griff]").click(); soll("Im Rahmen schmal: die Fassung steht in der Seitenleiste", (await kp.locator("[data-leiste-fassung]").innerText()).includes("0.4.32")); }
+      if (breit === 390) { await kp.locator("[data-leiste-griff]").click(); soll("Im Rahmen schmal: die Fassung steht in der Seitenleiste", (await kp.locator("[data-leiste-fassung]").innerText()).includes("0.4.35")); }
       if (breit === 820) { await kp.keyboard.press("Escape"); await kp.locator("[data-nav-klapp]").click(); soll("Im Rahmen breit: Pfeil hoch klappt die Leiste ein, die Wahl wird gemerkt", !(await kp.locator(".main-navigation").isVisible()) && await kp.evaluate(() => localStorage.getItem("do-nav-zu") === "1"));
         await kp.reload(); await kp.waitForSelector("[data-nav-auf]"); soll("Eingeklappt bleibt es nach dem Neuladen", !(await kp.locator(".main-navigation").isVisible())); }
       await kctx.close();

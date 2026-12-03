@@ -61,6 +61,7 @@ soll('FileProvider gibt nur update/ frei', [...pfade.matchAll(/<(\w+-path)/g)].l
 console.log('Plugins');
 const main = await lies(JAVA + 'MainActivity.java'), ordner = await lies(JAVA + 'DoOrdnerPlugin.java'), upd = await lies(JAVA + 'DoUpdatesPlugin.java'), feed = await lies(JAVA + 'UpdateFeed.java');
 soll('MainActivity meldet Ordner- und Update-Plugin an', main.includes('registerPlugin(DoOrdnerPlugin.class)') && main.includes('registerPlugin(DoUpdatesPlugin.class)'));
+soll('Merkliste gibt die Freigabe des Arbeitsordners und des Tresor-Orts nie zurück (Klaus 03.12.2026: „Arbeitsordner nicht erreichbar“)', /freigeben\(String uri\) \{\s*if \(uri == null \|\| geschuetzt\(uri\)\) return;/.test(ordner) && ordner.includes('"fest_uri"') && ordner.includes('"datei-organizer-pro-tresor"') && /geschuetzt\(u\)\) continue;/.test(ordner) && (await lies('src/arbeit.ts')).includes('fest: true'));
 soll('Ordner-Plugin heißt „FamilyFolders“ wie in src/quellen.ts', ordner.includes('@CapacitorPlugin(name = "FamilyFolders")') && (await lies('src/quellen.ts')).includes('?.FamilyFolders'));
 for (const m of ['ordnerWaehlen', 'ordnerListe', 'dateiLesen', 'dateiBeginn', 'dateiAnhaengen', 'dateiFertig'])
   soll('Ordner-Plugin kann ' + m + ' (Aufruf in src/quellen.ts)', ordner.includes('public void ' + m + '(PluginCall call)'));
@@ -81,6 +82,7 @@ soll('nie call.getLong (kleine Zahlen kommen als Integer)', ![ordner, upd, eing,
   // Tafel-Evolution, benannt (01.12.2026): bis 0.4.31 hieß es „kein RECORD_AUDIO im Manifest“. Seit Whisper auf dem Gerät nimmt die
   // WebView auf (RECORD_AUDIO im Manifest, Erlaubnis über ModellAblage); das Sprachfenster-Plugin selbst nimmt weiter nichts auf.
   soll('Sprach-Plugin nimmt nichts auf (kein AudioRecord, kein RECORD_AUDIO im Plugin)', !/AudioRecord|MediaRecorder|RECORD_AUDIO/.test(sp));
+  soll('Spracheingabe „Android“: Plugin AndroidDiktat angemeldet, ohne Fenster, Manifest fragt nach RecognitionService (Klaus 03.12.2026)', (await lies(JAVA + 'MainActivity.java')).includes('registerPlugin(AndroidDiktatPlugin.class)') && (await lies(JAVA + 'AndroidDiktatPlugin.java')).includes('@CapacitorPlugin(name = "AndroidDiktat"') && !(await lies(JAVA + 'AndroidDiktatPlugin.java')).includes('startActivityForResult') && /<queries>[\s\S]*android\.speech\.RecognitionService[\s\S]*<\/queries>/.test(manifest));
   soll('Manifest fragt nach dem Sprachfenster (queries RECOGNIZE_SPEECH)', /<queries>[\s\S]*android\.speech\.action\.RECOGNIZE_SPEECH[\s\S]*<\/queries>/.test(manifest));
 }
 {
@@ -155,6 +157,16 @@ console.log('App-Paket im Browser (Wurzel wie https://localhost/, Capacitor gest
       soll('keine Fehler in der Seite', fehler.length === 0, fehler.slice(0, 2).join(' | '));
     } finally { await browser.close(); srv.close(); }
   }
+}
+console.log('Fingerabdruck-Liste der Familienakte (Plan Private Akte 03.12.2026, S2)');
+{
+  const t = await lies(JAVA + 'DoTresorPlugin.java');
+  const m = t.slice(t.indexOf('public void fingerabdruecke'), t.indexOf('@PluginMethod public void sperren'));
+  { const v = t.slice(t.indexOf('public void verbinden'), t.indexOf('@ActivityCallback'));
+    soll('DoTresor: vor der Ordnerwahl ein Hinweis, welcher Ordner (Tresorordner, „Diesen Ordner verwenden“, SD-Karte genügt)', t.includes('VERBINDEN_TEXT') && /Tresorordner/.test(t) && t.includes('Diesen Ordner verwenden') && v.indexOf('AlertDialog') >= 0 && v.indexOf('AlertDialog') < v.indexOf('ACTION_OPEN_DOCUMENT_TREE'));
+    soll('DoTresor: Ordner im Tresor und mehrere Tresore mit eigenem Code', t.includes('"DO_TRESOR_UNTERORDNER"') && t.includes('"DO_TRESOR_MEHRERE"') && t.includes('Hauptordner.suchen(ablage(uri, ""), ordnerName(')); }
+  soll('DoTresor liest nur „fingerabdruecke-familienakte.json“ im Fach familienakte, von der Familienakte geschrieben', t.includes('LISTE = "fingerabdruecke-familienakte.json"') && m.includes('offen.verzeichnis(Fach.FAMILIENAKTE.slug)') && m.includes('LISTE.equals(e.name)') && m.includes('Fach.FAMILIENAKTE_APP.equals(e.schreiber)'));
+  soll('Lesen der Liste schreibt nichts, öffnet keinen Dialog und hat eine Grenze', !/ablegen|senden|dialog\(|verzeichnisSchreiben|markeSetzen/.test(m) && m.includes('LISTE_MAX') && m.includes('offen == null'));
 }
 console.log(`Native: ${gruen} grün · ${rot} ROT`);
 process.exit(rot ? 1 : 0);

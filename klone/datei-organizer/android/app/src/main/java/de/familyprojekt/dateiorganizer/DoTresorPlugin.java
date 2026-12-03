@@ -26,6 +26,9 @@ import de.familyprojekt.tresor.Uebergaben;
 import de.familyprojekt.tresor.UnterAblage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import com.getcapacitor.JSArray;
 import java.nio.CharBuffer;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
@@ -48,6 +51,11 @@ public final class DoTresorPlugin extends Plugin {
             if (tree.contains(":")) { String[] t = tree.split(":", 2); return ("primary".equals(t[0]) ? "Gerät" : "SD/USB") + "/" + t[1]; }
         } catch (Exception ignored) { }
         return "gewählter Ordner";
+    }
+    /** Letzter Teil des gewählten Ordners („Tresorordner“, „Familienakte“ …), damit ein Ordner im Tresor erkannt wird. */
+    private static String ordnerName(Uri baum) {
+        try { String t = DocumentsContract.getTreeDocumentId(baum); String p = t.contains(":") ? t.split(":", 2)[1] : t; return p.substring(p.lastIndexOf('/') + 1); }
+        catch (Exception e) { return ""; }
     }
     private Ablage ablage(String uri, String pfad) throws IOException {
         if (uri == null || uri.isEmpty()) throw new IOException("DO_TRESOR_NICHT_VERBUNDEN");
@@ -73,9 +81,21 @@ public final class DoTresorPlugin extends Plugin {
         });
     }
 
+    /** Hinweis vor der Ordnerwahl (Klaus 03.12.2026: „weiß jetzt wirklich nicht, wo soll ich das reinspeichern“). */
+    static final String VERBINDEN_TITEL = "Pro-Tresor verbinden (nur einmal)";
+    static final String VERBINDEN_TEXT = "Gleich öffnet sich die Ordnerwahl von Android.\n\n"
+        + "Wähle den Ordner deines Pro-Tresors – den Ordner, in dem „Tresorordner“ und die Ordner der Apps liegen (meist „Family-Projekt…“ auf der SD-Karte) – "
+        + "und tippe unten „Diesen Ordner verwenden“.\n\n"
+        + "Du kannst auch die ganze SD-Karte wählen: der Organizer sucht den Tresor darin selbst. "
+        + "Danach geht jede Übergabe ohne diese Wahl, nur mit dem Passwort des Tresors.";
     @PluginMethod public void verbinden(PluginCall call) {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(call, i, "gewaehlt");
+        getActivity().runOnUiThread(() -> new AlertDialog.Builder(getActivity()).setTitle(VERBINDEN_TITEL).setMessage(VERBINDEN_TEXT)
+            .setNegativeButton("Abbrechen", (d, w) -> call.reject("Abgebrochen", "DO_TRESOR_ABGEBROCHEN"))
+            .setOnCancelListener(d -> call.reject("Abgebrochen", "DO_TRESOR_ABGEBROCHEN"))
+            .setPositiveButton("Ordner wählen", (d, w) -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                startActivityForResult(call, i, "gewaehlt");
+            }).show());
     }
     @ActivityCallback private void gewaehlt(PluginCall call, ActivityResult result) {
         if (call == null) return;
@@ -87,7 +107,9 @@ public final class DoTresorPlugin extends Plugin {
         worker.execute(() -> {
             try {
                 // Den gemeinsamen Tresor am Inhalt finden (der Ordner selbst oder ein Ordner darin); nie einen neuen anlegen.
-                Hauptordner.Ergebnis e = Hauptordner.suchen(ablage(uri, ""), "");
+                Hauptordner.Ergebnis e = Hauptordner.suchen(ablage(uri, ""), ordnerName(data.getData()));
+                if (Hauptordner.UNTERORDNER.equals(e.art)) throw new IOException("DO_TRESOR_UNTERORDNER");
+                if (Hauptordner.MEHRERE.equals(e.art)) throw new IOException("DO_TRESOR_MEHRERE");
                 if (!e.gefunden()) throw new IOException("DO_TRESOR_KEINER_GEFUNDEN");
                 dialog(call, uri, e.pfad);
             } catch (Exception e) { call.reject("Hier liegt kein Pro-Tresor.", code(e)); }
@@ -132,6 +154,29 @@ public final class DoTresorPlugin extends Plugin {
                 Eintrag e = new Uebergaben(offen).senden(ziel, id, dok, null, name, mime, new ByteArrayInputStream(bytes));
                 call.resolve(new JSObject().put("entryId", e.id));
             } catch (Exception e) { call.reject("Übergabe nicht abgelegt.", code(e)); }
+        });
+    }
+    /**
+     * Fingerabdruck-Liste der Familienakte lesen (Plan Private Akte 03.12.2026, S2): nur Einträge namens LISTE im Fach „familienakte“,
+     * von der Familienakte geschrieben (eine je Gerät), nie die Akte selbst. Gesperrt oder kein Fach: leere Liste mit Zustand, kein Dialog.
+     */
+    static final String LISTE = "fingerabdruecke-familienakte.json";
+    static final long LISTE_MAX = 16L * 1024 * 1024;
+    @PluginMethod public void fingerabdruecke(PluginCall call) {
+        worker.execute(() -> {
+            JSArray texte = new JSArray();
+            if (offen == null) { call.resolve(new JSObject().put("status", "gesperrt").put("listen", texte)); return; }
+            try {
+                for (Eintrag e : offen.verzeichnis(Fach.FAMILIENAKTE.slug)) {
+                    if (!LISTE.equals(e.name) || !Fach.FAMILIENAKTE_APP.equals(e.schreiber) || e.groesse > LISTE_MAX || texte.length() >= 8) continue;
+                    try (InputStream in = offen.oeffnen(Fach.FAMILIENAKTE.slug, e)) {
+                        byte[] b = new byte[(int) LISTE_MAX + 1]; int n = 0, r;
+                        while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
+                        if (n <= LISTE_MAX) texte.put(new String(b, 0, n, StandardCharsets.UTF_8));
+                    } catch (IOException kaputt) { /* ein unlesbarer Eintrag (andere Verschlüsselung, beschädigt) – die übrigen Geräte zählen */ }
+                }
+                call.resolve(new JSObject().put("status", "offen").put("listen", texte));
+            } catch (Exception e) { call.reject("Liste der Akte nicht lesbar.", code(e)); }
         });
     }
     @PluginMethod public void sperren(PluginCall call) { worker.execute(() -> { schliessen(); call.resolve(); }); }

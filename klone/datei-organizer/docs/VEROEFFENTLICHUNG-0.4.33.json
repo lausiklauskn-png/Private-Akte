@@ -1,0 +1,26 @@
+{
+  "fassung": "0.4.33",
+  "datum": "2026-12-03",
+  "freigabe": "Klaus 03.12.2026 (Bausitzung Fingerabdruck-Liste): „selbstständig, ohne Rückfragen, zusammenführen und veröffentlichen“",
+  "inhalt": "Abgleich mit der Fingerabdruck-Liste der Familienakte über den Pro-Tresor (#127)",
+  "commit": "2941b71",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.33",
+  "android": {
+    "lauf": 47110579456,
+    "datei": "Datei-Organizer-Pro-0.4.33.apk",
+    "code": 73,
+    "bytes": 72180612,
+    "sha256": "b7c9f5042b461731b1180877225229d122724c81153789922b5c86a6936caa8b",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.33.apk"
+  },
+  "windows": {
+    "lauf": 47111665992,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.33-x64-setup.exe",
+    "bytes": 87345966,
+    "sha256": "722153ea37fa94c6365379bcc59923bb4c15c70793bac8e1b6167f59516f807c",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.33-x64-setup.exe",
+    "github_release": "auch an v0.4.33"
+  },
+  "basic": "über Pages (Lauf „deploy“ auf 2941b71 grün)",
+  "nachgeprueft": "APK und Setup am 03.12. ohne Anmeldung von GitHub geladen, Größe und SHA-256 gleich den Prüfsummen des Releases (Claude). Update-Server und Pages nur in den Läufen geprüft (aus der Sitzung gesperrt). Am Gerät und mit echter Liste der Familienakte ungeprüft. Nicht erneut ausgeben; nächste 0.4.34 (Code 74)."
+}
