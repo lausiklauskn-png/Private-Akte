@@ -1,4 +1,4 @@
-# Sitzungsbrief 04.12.2026 – Kalender einlesen, in beiden Repos in einem Schlag
+# Sitzungsbrief 04.12.2026 – Kalender einlesen und „Doppelte“ für alles, in beiden Repos in einem Schlag
 
 Klaus 03.12.2026: „Dann machen wir noch eine Sitzung, wo wir das in beiden Repos machen. Ich ziehe dann beide Repos in die Sitzung.“
 In der Sitzung sind **Familienakte** (`meine-familienakte`) und **Private Akte** (`Private-Akte`). Die Arbeit entsteht in der Familienakte.
@@ -22,6 +22,27 @@ Die Private Akte zieht danach nur den Klon nach (`tools/klon-nachziehen.mjs`). D
 3. **Farben mitsichern:** „Die Farben der Termine sollen in die Sicherung und beim Einlesen zurückkommen.“
    - Erst nachsehen, wo die Farbe heute liegt: im Register (`records`) oder nur in einem Browser-Merker. Wenn nur im Merker, gehört sie ins Register oder als eigene Datei in die Vollsicherung (`writeFullFamilyBackup`).
    - Beim Einlesen gilt dieselbe Regel wie beim Gelernten: was hier fehlt, kommt dazu, nichts wird überschrieben.
+
+## Eine Seite „Doppelte“ in der Akte – für alles (Klaus 03.12.2026 spät)
+
+> „Ja, aber auch Dateien, auch E-Mails, alles, was doppelt ist. Auch Bilder, alle Dateien. Und wo es Unklarheiten gibt, soll diese Vorschläge machen …
+> Oder die älteren rausnehmen, die neueren behalten. Ich weiß es nicht. Müsste man gucken. Auswahl ist möglich.“
+
+- **Ein Ort in der Akte:** Kachel „Doppelte“ im ⋯-Menü (und Seitenleiste), Seite mit Reitern bzw. Gruppen **Unterlagen & Dateien (auch Bilder)** ·
+  **E-Mails** · **Termine**. Am Kopf die Zahl je Gruppe. Kein Umweg über den Datei-Organizer.
+- **Sicher gleich** (gleicher Inhalt: Prüfsumme der Datei; Mail mit gleicher Message-ID; Termin mit gleicher UID oder gleichem Titel+Tag+Uhrzeit):
+  als Gruppe gezeigt, ein Haken „zusammenführen“ ab Werk an.
+- **Unklar** (nur ähnlich: „ähnlich wie …“ aus `pdfkennung.ts` des Organizer-Klons, gleicher Name und andere Größe, Fotos fast gleich,
+  Mail ohne Kennung mit gleichem Absender und Betreff am selben Tag): Vorschlag mit Begründung („gleicher Name, 2 KB größer“), Haken ab Werk aus.
+- **Auswahl je Gruppe und für alle:** „Neuere behalten“ (ab Werk) · „Ältere behalten“ · „Beide behalten“ (gemerkt, kommt nicht wieder;
+  wie `pa_aehnlich_beide_v1`) · einzeln anhaken. Vor dem Ausführen eine Bestätigung mit der Zahl.
+- **Nichts endgültig:** Unterlagen gehen über `dokumenteAussortieren` des Klons (Papierkorb), Termine in den Papierkorb des Klons, Mails nur aus der
+  Liste von Private Brain (im Postfach beim Anbieter bleibt alles). Verknüpfungen (Akten, Personen, Termine dazu) wandern zum behaltenen Stück.
+- **Bausteine, die es schon gibt:** Prüfsumme bei `organizer.uebernehmen` (`src/tresor.ts`), „ähnlich wie …“ im Eingang (`T().aehnlich`),
+  „Doppelte“ für Mails in Private Brain (`native/native-mail-index.js`, `mailDupeOf`, „Gleich – zusammenlegen“), „Doppelte Dateien“ in Private Brain
+  (`native/native-dupes.js`, Ordner auf dem Gerät) und im Datei-Organizer. Die Seite der Akte nutzt diese Kerne, schreibt sie nicht neu.
+- Der Teil Unterlagen/Dateien ist Code der Akte (Hülle) und kann auch ohne die Familienakte gebaut werden; Termine brauchen den Kalender-Klon,
+  E-Mails eine Schnittstelle von Private Brain (Liste der unsicheren Paare abfragen, zusammenlegen) – falls es die nicht gibt, Wunsch an Private Brain Pro.
 
 ## Ablauf
 
