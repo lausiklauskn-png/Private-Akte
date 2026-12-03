@@ -13,8 +13,19 @@ sondern Aktuelles.“
 eingeordnet. Sie verschwindet nie, solange es Unterlagen gibt. Herkunft: Plan 02.12. P4 („Neues: die zuletzt angekommene Unterlage, wie
 data_Röntgen_Schulter.pdf … neu in der Familienakte“) – abgeschrieben, ohne zu fragen, wann sie wieder gehen soll.
 
-**Vorschlag (für die Plansitzung):** Zeile heißt **„Aktuell“** und zeigt, was gerade dran ist, in dieser Reihenfolge:
-1. ein Termin/eine Frist, die jetzt läuft oder heute fällig/überfällig ist (Tipp → Kalender an dem Tag),
-2. sonst eine Unterlage, die **noch nicht eingeordnet** ist (Eingang) und höchstens wenige Tage alt (Tipp → Steckbrief zum Einordnen),
-3. sonst gar keine Zeile.
-Eingeordnete Unterlagen erscheinen dort nie. Offen: wie viele Tage „neu“ (Vorschlag 3), ob mehrere Einträge (Vorschlag: höchstens 2 Zeilen).
+**Klaus' Nachtrag (03.12.):** Statt einer Zeile **drei kleine Felder** nebeneinander – „nicht zu hoch, nicht zu fett, nicht zu dick“:
+1. **Zuletzt bearbeitet** – die Unterlage, an der zuletzt gearbeitet wurde (eingeordnet, geändert); ehrlich benannt, nicht „neu“.
+2. **Neu** – nur, was wirklich neu ist und **noch nicht bearbeitet**: aus dem Pro-Tresor (andere Apps oder Personen haben etwas ins Fach
+   gelegt), aus einem Import oder einem Abgleich zwischen Geräten. Ist es eingeordnet, verschwindet es hier.
+3. **Termine** – der laufende und die nächsten Termine/Fristen; Tipp → Kalender.
+E-Mails nicht hier (steht schon als Kachel oben).
+
+**Wunsch dazu (prüfen, ob es das gibt):** Handy/Gerät anschließen → Tresor wird freigeschaltet → die App sieht von selbst nach, ob etwas
+Neues da ist, und holt es (wenn es ihr zugeordnet ist). Nachsehen in der Familienakte („Synchron halten“, Meine Geräte, Abgleich) und
+übernehmen oder selbst bauen – passt zum geplanten einen Knopf „Gerätesynchronisation“ (Plan 02.12. P3).
+**Heute in der Akte:** beim Start holt sie nur, was Datei-Organizer Pro ins Fach `Eingang-Private-Akte` gelegt hat (`tresorEingangHolen`, nur bei
+offenem Tresor); Familienakte und Private Brain legen dort noch nichts ab; kein Geräte-Abgleich, kein Freischalten beim Anschließen.
+
+**Vorschlag (für die Plansitzung):** drei flache Felder in einer Reihe (am Handy untereinander, je eine Zeile): „Zuletzt bearbeitet: <Name>“ ·
+„Neu: n“ (Tipp → Eingang, nur Unbearbeitetes; Zahl = Eingang + Pro-Tresor-Fach) · „Termine: heute …/nächster …“ (Tipp → Kalender).
+Ist ein Feld leer, steht es nur grau da („nichts Neues“). Offen: Messung „bearbeitet“ (geändert/eingeordnet seit Ablage) – braucht einen Merker.
