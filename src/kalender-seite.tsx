@@ -15,6 +15,7 @@ import { NotizLoeschen } from "../klone/familienakte/app/loesch-knopf.tsx";
 import { AugeKnopf, FlachText, KnopfLeiste, StiftKnopf } from "../klone/familienakte/app/flach-zeile.tsx";
 import { Seitenleiste } from "../klone/familienakte/app/seitenleiste.tsx";
 import { PageDialogHost } from "../klone/familienakte/app/page-dialogs.tsx";
+import { PapierkorbKarte } from "../klone/familienakte/app/papierkorb-karte.tsx";
 import { memoryData, STIMMUNGEN } from "../klone/familienakte/lib/family-memory.ts";
 import type { FamilyRecordUnion, FamilyRelation } from "../klone/familienakte/lib/family-data-model.ts";
 
@@ -116,6 +117,8 @@ function Seite() {
       tagebuch.length ? <ul className="mk-liste" data-pa-tagebuch>{tagebuch.map((r) => zeile(r, true))}</ul> : <p className="muted">Noch kein Eintrag. Im Fenster „Erinnerung“ mit „Tagebucheintrag …“ beginnen.</p>)}
     <div data-pa-verbinden>{kasten("verbinden", "Kalender verbinden", "", <KalenderVerbinden vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>)}</div>
     </div>
+    {/* Papierkorb (Klaus 04.12.2026: „Gibt es hier im Kalender einen Papierkorb? Habe ich noch nie gesehen.“) – die Karte der Familienakte, unverändert. */}
+    {stand.handle && <div data-pa-papierkorb><PapierkorbKarte vaultHandle={stand.handle} stand={stand.records} onRefresh={laden} onNotice={setMeldung}/></div>}
     {bearbeitet && stand.handle && memoryData(bearbeitet) && <MemoryBearbeiten event={bearbeitet} data={memoryData(bearbeitet)!} aufgaben={aufgabenZu(stand, bearbeitet.id)} vaultHandle={stand.handle}
       onZu={() => setAendern(null)} onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text: text || "Notiz gespeichert." }); }}/>}
     {glocke}

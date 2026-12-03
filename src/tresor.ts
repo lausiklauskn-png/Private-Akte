@@ -220,9 +220,9 @@ const sicherung = {
   /** Probe ohne Schreiben: jede Datei wird gelesen und mit ihrer Prüfsumme verglichen. */
   async importPruefen(zugang?: Zugang) { if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen."); return sicherungProben(importOrdner, await browserVault(), zugang); },
   /** Liest die geprüfte Sicherung ein. Leere Akte: alles kommt herein. Volle Akte: zusammenführen, bei Widerspruch bleibt die Fassung hier. */
-  async importieren(zugang?: Zugang, revision?: number) {
+  async importieren(zugang?: Zugang, revision?: number, fortschritt?: (n: number, gesamt: number) => void) {
     if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
-    const r = await sicherungEinlesen(importOrdner, await browserVault(), {}, revision, zugang);
+    const r = await sicherungEinlesen(importOrdner, await browserVault(), {}, revision, zugang, fortschritt);
     return { ...r, gelernt: await gelerntesEinlesen(importOrdner, zugang) };
   },
   /** Was hier gelernt ist (Zahlen für die Anzeige). */

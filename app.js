@@ -1816,14 +1816,19 @@ document.addEventListener('submit', async ev => {
   } else {
     const zugang = f.passwort && f.passwort.value ? {passwort:f.passwort.value} : f.notfall && f.notfall.value.trim() ? {notfall:f.notfall.value.trim()} : undefined;
     echt.laeuft = true; knopf.disabled = true;
+    /* Laufanzeige (Klaus 03.12.2026: „drehende Punkte sofort nach dem Tipp, dazu ‚Datei n von N‘ und ein Balken“) – vorher stand hier nichts. */
+    let anz = f.querySelector('[data-einlesen-lauf]'); if (!anz) { anz = document.createElement('div'); anz.setAttribute('data-einlesen-lauf', ''); anz.className = 'einlesen-lauf'; knopf.after(anz); }
+    const zeig = (text, n, g) => { anz.innerHTML = `<span class="denkt" role="status"><i class="punkte" aria-hidden="true"><b></b><b></b><b></b></i> ${esc(text)}${g ? ` ${n} von ${g}` : ' …'}</span>${g ? `<progress max="${g}" value="${n}"></progress>` : ''}`; };
+    zeig('Backup wird geprüft: jede Datei per Prüfsumme');
     try {
       const probe = await T().sicherung.importPruefen(zugang);
-      if (!probe.ok) { knopf.disabled = false; toast('Die Sicherung ist nicht in Ordnung: ' + probe.fehler.slice(0,2).join(' · ')); return; }
-      const r = await T().sicherung.importieren(zugang, probe.zusammen ? probe.zusammen.revision : undefined);
+      if (!probe.ok) { anz.innerHTML = ''; knopf.disabled = false; toast('Die Sicherung ist nicht in Ordnung: ' + probe.fehler.slice(0,2).join(' · ')); return; }
+      zeig('Backup wird eingelesen');
+      const r = await T().sicherung.importieren(zugang, probe.zusammen ? probe.zusammen.revision : undefined, (n, g) => zeig('Backup wird eingelesen: Datei', n, g));
       zu(); await echtLaden();
       const g = r.gelernt || {}, gText = g.grund === 'notfall' ? ' Das Gelernte des Datei-Organizers lässt sich nur mit dem Passwort einlesen, nicht mit dem Notfallschlüssel.' : g.grund === 'unlesbar' ? ' Das Gelernte im Backup war nicht lesbar.' : (g.regeln || g.kategorien) ? ` Gelerntes dazu: ${g.regeln} ${g.regeln===1?'Regel':'Regeln'}${g.kategorien ? `, ${g.kategorien} eigene ${g.kategorien===1?'Kategorie':'Kategorien'}` : ''}.` : '';
-      toast((r.zusammengefuehrt ? `Zusammengeführt: ${r.zusammengefuehrt.neu} neu, ${r.kopiert} ${r.kopiert===1?'Datei':'Dateien'} hereingeholt.` : `Hereingeholt: ${r.kopiert} ${r.kopiert===1?'Datei':'Dateien'}.`) + gText);
-    } catch (err) { knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; }
+      toast((r.zusammengefuehrt ? `Zusammengeführt: ${r.zusammengefuehrt.neu} neu${r.zusammengefuehrt.schonHier ? `, ${r.zusammengefuehrt.schonHier} Termine waren schon da (nicht doppelt)` : ''}, ${r.kopiert} ${r.kopiert===1?'Datei':'Dateien'} hereingeholt.` : `Hereingeholt: ${r.kopiert} ${r.kopiert===1?'Datei':'Dateien'}.`) + gText);
+    } catch (err) { anz.innerHTML = ''; knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; }
   }
 });
 /* Wird die Ansicht neu gezeichnet (Finden, Wechsel, Zurück), endet ein laufendes Diktat – sonst hört das Mikrofon unsichtbar weiter. */
