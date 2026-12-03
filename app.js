@@ -1121,7 +1121,9 @@ const docsInAkte = id => (echt.liste || []).filter(d => echtBezug(d).akten.inclu
 const docsZuPerson = p => (echt.liste || []).filter(d => echtBezug(d).personen.includes(p.id) || (!echtBezug(d).personen.length && echtPersonen(d).some(n => gleichName(n, p.name))));
 /* Klaus 30.11.: was der Datei-Organizer schon sortiert übergeben hat, ist eingeordnet und gehört nicht in den Eingang. */
 const vomOrganizer = d => /(^|\n)Aus dem Datei-Organizer – /.test(String(d.notes || ''));
-const offenEinordnen = () => (echt.liste || []).filter(d => !echtBezug(d).akten.length && !echtPersonen(d).length && !vonKi(d) && !vomOrganizer(d));
+/* Eingeordnet = hat einen Bereich (außer „Sonstiges“), eine Person oder eine Akte (Klaus 03.12.2026: „sobald sie eingeordnet ist, soll sie da verschwinden“). */
+const hatBereich = d => { const k = bereichKern(String(d.category || '')); return !!k && k !== bereichKern('Sonstiges'); };
+const offenEinordnen = () => (echt.liste || []).filter(d => !hatBereich(d) && !echtBezug(d).akten.length && !echtPersonen(d).length && !vonKi(d) && !vomOrganizer(d));
 const einordnenZahl = () => offenEinordnen().length;
 /* Ordnerbaum wie im Finden des Datei-Organizers (0.7.2, Klaus 18.11., Bild vom Tablet): unter jeder Gruppe die Unterordner mit Zahl –
    unter einem Bereich die Art der Unterlage (Rechnung, Brief, Befund … aus dem Organizer, sonst die Art der Datei), unter einem Jahr die

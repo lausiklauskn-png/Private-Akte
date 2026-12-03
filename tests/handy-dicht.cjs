@@ -14,7 +14,7 @@ const GEGEN = process.env.GEGEN || '';
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
     const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
     await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
-    await p.evaluate(async () => { const t = window.PrivateAkteTresor; for (let i = 1; i <= 16; i++) await t.ablegen(new File(['Dichtprobe ' + i], `Mietvertrag-Probe-Nachtrag-${i}.pdf`, { type: 'application/pdf' }), { bereich: 'Haus & Wohnung', datum: '2026-01-1' + (i % 9), titel: null, notiz: null, text: '' }); await echtLaden(); s.ansicht = 'eingang'; mainZeigen(); });
+    await p.evaluate(async () => { const t = window.PrivateAkteTresor; for (let i = 1; i <= 16; i++) await t.ablegen(new File(['Dichtprobe ' + i], `Mietvertrag-Probe-Nachtrag-${i}.pdf`, { type: 'application/pdf' }), { bereich: 'Sonstiges', datum: '2026-01-1' + (i % 9), titel: null, notiz: null, text: '' }); await echtLaden(); s.ansicht = 'eingang'; mainZeigen(); });
     await p.waitForSelector('#eingang-liste .ereihe');
     const m = await p.evaluate(() => { const z = [...document.querySelectorAll('#eingang-liste .ezeilemit')]; const r0 = z[0].getBoundingClientRect(), st = getComputedStyle(z[0].querySelector('.zeile strong'));
       const knopf = z[0].querySelector(':scope > .rund').getBoundingClientRect(); const iw = document.documentElement.clientWidth;
