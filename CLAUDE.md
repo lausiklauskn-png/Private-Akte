@@ -120,9 +120,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⋯ › Doppelte** (`fDoppelte` in `app.js`, `T().doppelte` in `src/tresor.ts`; Kachel, ab Werk nicht rechts in der Leiste): Unterlagen & Dateien – gleicher Inhalt
   (Prüfsumme) mit Haken, gleicher Name mit anderem Inhalt als Vorschlag ohne Haken; „Neuere behalten“ (ab Werk)/„Ältere behalten“/„Beide behalten“ (`pa_doppelt_beide_v1`);
   Frage mit der Zahl, dann `dokumenteAussortieren` (zurückholbar), Verknüpfungen wandern mit. Termine: Liste, Sprung in den Kalender (`?doppelte=1` → `doppelteOeffnen()`).
-  E-Mails: Verweis aufs Postfach der Akte. **Offen:** doppelte Mails aus einem Backup im Postfach der Akte (Klon `privat-brain-pro`) – Ursache und Zusammenlegen
-  gehören ins Repo Privat-Brain-Pro (nicht in dieser Sitzung).
-- Proben: `tests/doppelte.cjs` 7 (GEGEN=1 rot), `leiste.cjs` 116 (13 Kacheln), `kalender-breit` 26, `akte-0926` 74, `einrichten` 48, `test-native` 60. Am Gerät ungeprüft.
+  E-Mails: Verweis aufs Postfach der Akte.
+- **Doppelte Mails im Postfach der Akte (Klaus 03.12.: „ziehe es mit hier rein und behebe das Problem“):** Ursache in Private Brain Pro – `mergeData` (Einlesen des
+  Katalogs beim Öffnen des Speicherorts/Backup) verglich nur die interne Kennung, nicht die Mail-Kennung. Behoben dort (PR #195): Einlesen ohne Doppel, Abruf erkennt die
+  Mail-Kennung, Karte „Mails, die doppelt sein könnten“ mit „Alle gleichen zusammenlegen (n)“. Klon `privat-brain-pro` vom Zweig nachgezogen (@ `c504ef0`, bringt
+  auch 1.0.66/1.0.67); endgültig auf `main` dort pinnen. Postfach der Familienakte: Pin `40ec8b0`, ohne `native-vault.js` – Nachzug offen.
+- **Kalender (Klaus 04.12.):** „Jetzt holen“ nach Löschen und neu Verbinden holte nichts (gelöschte Termine hielten ihre Herkunft) – behoben im Klon; Gerätekalender liefert
+  Farben; Papierkorb-Karte unten im Kalender (`src/kalender-seite.tsx`); Liste: Tag-Tipp, Sprung, Ziehgriff, Höhe nach freiem Platz (`--mk-liste-rest:auto` in `seite.css`).
+- Backup einlesen der Akte: Punkte sofort, „Datei n von N“ mit Balken (`data-einlesen-lauf`, `T().sicherung.importieren(…, fortschritt)`).
+- Proben: `tests/doppelte.cjs` 7 (GEGEN=1 rot), `leiste.cjs` 116 (13 Kacheln), `kalender-breit` 27 (2 Wochen füllt den Bildschirm; alte clamp-Regel rot), `akte-0926` 74,
+  `einrichten` 48, `probe.cjs` 658/0, `copilot` 188, `test-native` 66 (mit App-Seite; Web-Bau braucht Node 24 und `PB_FILM_SOURCE`). Am Gerät ungeprüft.
 
 ## Leiste neu (03.12.2026 spät) – Fassung 0.9.31 (Code 121), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.31.md`, nicht erneut auslösen; nächste 0.9.32 – Code 122
 
