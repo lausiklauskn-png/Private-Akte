@@ -135,3 +135,12 @@ Komponente aus dem Klon bündeln (wie den Kalender, esbuild + React – die Hül
 Der Platz muss so groß sein, dass **kein Wort abgeschnitten wird und nichts sich überlagert** – besonders darauf achten. Notfalls die Worte
 kleiner oder kürzer/abgekürzt. Am **Handy** gar keine Worte (nur Zeichen mit Tooltip). Probe dafür: jedes Wort ganz sichtbar
 (`scrollWidth <= clientWidth`), keine Überlappung der Knöpfe, bei 360 · 412 · 700 · 1000 · 1280 · 1920 px und geteiltem Bildschirm.
+
+**Klaus 03.12., Nachtrag mit zwei Bildern (Schnellmenü seines Samsung-Handys):** Vorbild für die Leiste **am Handy** ist das Schnellmenü
+von Android/Samsung. Zu: eine flache Reihe (oder zwei) runde Zeichen **ohne Worte**. Mit dem Finger **nach unten ziehen** (Wischen
+am Griff/Strich unter der Leiste) → die Leiste rollt über den ganzen Bildschirm aus: **alle** Knöpfe – die Werkzeuge und das, was sonst
+hinter ⋯ liegt – in einem Raster mit 4 Spalten, **jetzt mit dem Wort darunter** (zweizeilig erlaubt, nie abgeschnitten). Nach oben
+wischen, Zurück oder Tipp daneben → wieder zu. Im ausgerollten Raster lange drücken und ziehen = Reihenfolge ändern bzw. nach oben in die
+Reihe holen (wie dort der Stift). Zu prüfen: wie das mit dem ⌃-Menü der Familienakte zusammengeht (am Handy ersetzt das Ausrollen das
+Menü); Griff darf nicht mit der Seitenleiste oder der Wischgeste von Android kollidieren. Probe: Wischen nach unten öffnet, Raster 4
+Spalten bei 360/412 px, alle Worte ganz sichtbar, nach oben/Zurück schließt.
