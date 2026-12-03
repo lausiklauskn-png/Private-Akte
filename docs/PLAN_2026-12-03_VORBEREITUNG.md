@@ -47,3 +47,28 @@ Titel (z. B. „Krankschreibung …“, „Physiotherapie Rücken“) und darunt
 - Reihe 2 **Zuletzt bearbeitet**: eine Zeile (eigener Merker, wenn eine Unterlage eingeordnet/geändert wird).
 - Reihe 3 **Neu**: was neu und unbearbeitet ist (Eingang, Pro-Tresor-Fach, Abgleich) – fällt beim Einordnen heraus; Tipp → Eingang.
 Die heutige Zeile „Neues“ entfällt.
+
+## 2 – Kalender: Abgleich mit der Familienakte (Klaus 03.12.: „das scheinen ja dieselben Sachen zu sein“)
+
+**Nachgesehen 03.12. (Repo Meine-Familienakte):**
+- **2.28.95 auf `main`, veröffentlicht 03.12.** (PR #288, Bausitzung „vereinfachen“): das ist genau unser Plan 02.12. P15b–e –
+  Ansichten Tag · Woche · 2/3 Wochen · Monat · Jahr (`lib/kalender-ansicht.ts`), von–bis (`bisTag`, `endeZeit`), 20 Farben (`app/farb-wahl.tsx`),
+  Vollbild, Liste je Zeitraum oder „Alle offenen“ (`meinKalenderOeffnen(tag, id, true)` – damit auch 15b), Notizen/Tagebuch oben,
+  „Kalender verbinden“ unten. Probe `kalender-ansichten`.
+- **2.28.96 auf dem Zweig `ccr-eea2a6cf-30224o`, noch nicht auf `main`** (Gerätetest 03.12., Plan dort `docs/PLAN_2026-12-02_VEREINFACHEN.md`
+  › „Gerätetest 03.12.2026“): erledigt/zurückgestellt bleiben verblasst am Tag (`fertig`, „Wieder öffnen“, nicht in Überfällig/Glocke) ·
+  Liste direkt unter dem Kalender (Vollbild: Kalender höchstens 75 %) · Ansichten-Leiste mit Doppelpfeil einklappbar
+  (`data-mk-leiste-pfeil`, gemerkt `familienakte-kalender-leiste-zu`) · „Jetzt dran“ ohne Zurückgestelltes · Backup im Pro-Tresor-Ordner
+  „Abbrechen“ öffnet die Ordnerwahl neu · „Passwort anzeigen“ an allen Passwortfeldern · Einrichten-Leiste ohne kurzes Rot.
+- **Private Akte:** Klon `familienakte` steht noch auf **2.28.94** (`fa5c607`) – im Kalender der Akte fehlt also alles davon.
+
+**Für den Bau in der Akte:**
+1. Klon `familienakte` nachziehen, sobald 2.28.96 auf `main` ist (sonst 2.28.95) – `node tools/klon-nachziehen.mjs familienakte …`, `npm run bau`.
+2. **Doppelt prüfen:** die Akte hat seit 0.9.25 eigene Kästen Notizen · Tagebuch · Kalender verbinden und Knöpfe in der Rahmen-Leiste
+   (`src/kalender-seite.tsx`); der Klon bringt jetzt „Notizen/Tagebuch oben“ selbst mit. Eines davon muss weg (Vorschlag: was der Klon
+   bringt, nehmen; eigene Kästen der Hülle nur, wo der Klon nichts hat). Erst ansehen, dann entscheiden.
+3. Danach abhaken in `docs/PLAN_2026-12-02_RUECKMELDUNG.md` P15b–e und P5 (Buch-Zeichen am Tag: in 2.28.94 „Tagebuch-Zeichen“ schon gebaut?
+   nachsehen).
+4. Übernehmen, was nur die Hülle betrifft: „Passwort anzeigen“ auch an den Passwortfeldern der Akte (Backup, Auto-Backup, Einlesen,
+   Co-Pilot-Schlüssel); Backup-„Abbrechen“ im Pro-Tresor-Ordner wie dort (Akte fragt heute „Trotzdem hier / Anderen Ordner wählen“ – prüfen,
+   ob „Anderen Ordner wählen“ die Wahl wirklich neu öffnet).
