@@ -17,8 +17,7 @@ Die Private Akte zieht danach nur den Klon nach (`tools/klon-nachziehen.mjs`). D
    - Behalten wird der ältere Eintrag; er bekommt Notiz, Farbe und Erinnerung des anderen, wenn er selbst keine hat.
    - **Wo der Knopf steht (Klaus 03.12.: „Ich finde den Punkt in der privaten Akte nicht“):** in der Akte selbst gut auffindbar, nicht nur im Datei-Organizer
      (dort gibt es „Doppelte“ nur für Dateien). Vorschlag: im Kalender neben „Ton und Dauer“ und als Kachel im ⋯-Menü der Akte („Doppelte zusammenführen“),
-     dazu ein Hinweis in der Meldung nach dem Einlesen („3 Termine waren doppelt – zusammenführen?“). Doppelte E-Mails bleiben in Private Brain
-     (Seite „Doppelte“); prüfen, ob dessen Leiste im Rahmen der Akte zu sehen ist, sonst von der Akte aus dorthin führen.
+     dazu ein Hinweis in der Meldung nach dem Einlesen („3 Termine waren doppelt – zusammenführen?“). Doppelte E-Mails: siehe unten (Postfach der Akte).
 3. **Farben mitsichern:** „Die Farben der Termine sollen in die Sicherung und beim Einlesen zurückkommen.“
    - Erst nachsehen, wo die Farbe heute liegt: im Register (`records`) oder nur in einem Browser-Merker. Wenn nur im Merker, gehört sie ins Register oder als eigene Datei in die Vollsicherung (`writeFullFamilyBackup`).
    - Beim Einlesen gilt dieselbe Regel wie beim Gelernten: was hier fehlt, kommt dazu, nichts wird überschrieben.
@@ -38,18 +37,23 @@ Die Private Akte zieht danach nur den Klon nach (`tools/klon-nachziehen.mjs`). D
   wie `pa_aehnlich_beide_v1`) · einzeln anhaken. Vor dem Ausführen eine Bestätigung mit der Zahl.
 - **Nichts endgültig:** Unterlagen gehen über `dokumenteAussortieren` des Klons (Papierkorb), Termine in den Papierkorb des Klons, Mails nur aus der
   Liste von Private Brain (im Postfach beim Anbieter bleibt alles). Verknüpfungen (Akten, Personen, Termine dazu) wandern zum behaltenen Stück.
-- **Wichtig – die doppelten E-Mails bei Klaus (03.12.):** „die sind über ein Backup eingeladen worden und deshalb doppelt erschienen, weil der Fehler
-  ja noch drin war. Das heißt, sie gehen gar nicht über Private Brain.“ Sie liegen also **im Tresor der Akte** (als Unterlagen/Einträge aus der
-  Sicherung), nicht in der Mail-Liste von Private Brain – dort lassen sie sich nicht aussortieren. Die Seite „Doppelte“ der Akte muss sie darum selbst
-  finden: Mails in der Akte (`.eml`, Quelle „Mail in die Akte“ bzw. aus der Sicherung) nach Message-ID, sonst nach Absender + Betreff + Datum, sonst nach
-  Prüfsumme. Zuerst nachsehen, **wo** sie genau liegen (Unterlagen? eigene Datensätze des Klons?) und **warum** das Einlesen der Sicherung doppelt
-  anlegt (`sicherungEinlesen` des Klons führt „zusammen, nichts überschrieben“ – vermutlich erkennt es Gleiches nicht). Diesen Fehler an der Wurzel
-  beheben (Familienakte), dann aufräumen.
+- **Begriffe – nicht verwechseln (Klaus 03.12.2026):**
+  - **Postfach der Akte** = das interne E-Mail-Postfach der Privaten Akte (öffnet über „E-Mails“, läuft im Rahmen der Akte). Das meint Klaus.
+  - **Postfach der Familienakte** = dasselbe in der Familienakte.
+  - **Private Brain Pro** = die eigene, außenliegende App. Sie kann Mails in die Akte geben und schicken, ist hier aber **nicht** gemeint.
+  - Technisch kommt der Code des Postfachs der Akte aus dem Klon `klone/privat-brain-pro` (Klon nie von Hand ändern). Eine Änderung entsteht darum im
+    Quell-Repo und wird nachgezogen; sie muss aber für das **Postfach in der Akte** wirken und dort geprüft werden. Verbesserungen sind
+    wahrscheinlich in allen drei nötig (Postfach der Akte, Postfach der Familienakte, Private Brain Pro).
+- **Die doppelten E-Mails bei Klaus (03.12.):** „über ein Backup eingeladen worden und deshalb doppelt erschienen, weil der Fehler ja noch drin war.“
+  Sie stehen im **Postfach der Akte**. Die Seite „Doppelte“ der Akte muss sie dort finden und zusammenlegen (Message-ID, sonst Absender + Betreff
+  + Datum). Die Karte „Mails, die doppelt sein könnten“ greift bei ihnen nicht, sie sind also nicht aussortierbar. Zuerst nachsehen, **wo**
+  das Einlesen der Sicherung die Mails ablegt und **warum** doppelt (Mails mit gleicher Message-ID müssten zusammengelegt werden – offenbar
+  nicht beim Einlesen aus der Sicherung). Den Fehler an der Wurzel beheben, dann aufräumen. Dasselbe in der Familienakte prüfen.
 - **Bausteine, die es schon gibt:** Prüfsumme bei `organizer.uebernehmen` (`src/tresor.ts`), „ähnlich wie …“ im Eingang (`T().aehnlich`),
-  „Doppelte“ für Mails in Private Brain (`native/native-mail-index.js`, `mailDupeOf`, „Gleich – zusammenlegen“), „Doppelte Dateien“ in Private Brain
+  „Doppelte“ für Mails im Postfach (Klon `privat-brain-pro`: `native/native-mail-index.js`, `mailDupeOf`, „Gleich – zusammenlegen“), „Doppelte Dateien“ in Private Brain
   (`native/native-dupes.js`, Ordner auf dem Gerät) und im Datei-Organizer. Die Seite der Akte nutzt diese Kerne, schreibt sie nicht neu.
 - Der Teil Unterlagen/Dateien ist Code der Akte (Hülle) und kann auch ohne die Familienakte gebaut werden; Termine brauchen den Kalender-Klon,
-  E-Mails eine Schnittstelle von Private Brain (Liste der unsicheren Paare abfragen, zusammenlegen) – falls es die nicht gibt, Wunsch an Private Brain Pro.
+  E-Mails einen Zugang zum Postfach der Akte (Liste der doppelten abfragen, zusammenlegen); fehlt er, im Quell-Repo des Postfachs bauen und nachziehen.
 
 ## Ablauf
 
