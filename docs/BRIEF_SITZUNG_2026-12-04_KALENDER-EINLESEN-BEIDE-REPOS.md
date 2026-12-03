@@ -36,7 +36,7 @@ Die Private Akte zieht danach nur den Klon nach (`tools/klon-nachziehen.mjs`). D
 - **Auswahl je Gruppe und für alle:** „Neuere behalten“ (ab Werk) · „Ältere behalten“ · „Beide behalten“ (gemerkt, kommt nicht wieder;
   wie `pa_aehnlich_beide_v1`) · einzeln anhaken. Vor dem Ausführen eine Bestätigung mit der Zahl.
 - **Nichts endgültig:** Unterlagen gehen über `dokumenteAussortieren` des Klons (Papierkorb), Termine in den Papierkorb des Klons, Mails nur aus der
-  Liste von Private Brain (im Postfach beim Anbieter bleibt alles). Verknüpfungen (Akten, Personen, Termine dazu) wandern zum behaltenen Stück.
+  Liste des Postfachs der Akte (beim Anbieter beim Anbieter bleibt alles). Verknüpfungen (Akten, Personen, Termine dazu) wandern zum behaltenen Stück.
 - **Begriffe – nicht verwechseln (Klaus 03.12.2026):**
   - **Postfach der Akte** = das interne E-Mail-Postfach der Privaten Akte (öffnet über „E-Mails“, läuft im Rahmen der Akte). Das meint Klaus.
   - **Postfach der Familienakte** = dasselbe in der Familienakte.
@@ -50,7 +50,7 @@ Die Private Akte zieht danach nur den Klon nach (`tools/klon-nachziehen.mjs`). D
   das Einlesen der Sicherung die Mails ablegt und **warum** doppelt (Mails mit gleicher Message-ID müssten zusammengelegt werden – offenbar
   nicht beim Einlesen aus der Sicherung). Den Fehler an der Wurzel beheben, dann aufräumen. Dasselbe in der Familienakte prüfen.
 - **Bausteine, die es schon gibt:** Prüfsumme bei `organizer.uebernehmen` (`src/tresor.ts`), „ähnlich wie …“ im Eingang (`T().aehnlich`),
-  „Doppelte“ für Mails im Postfach (Klon `privat-brain-pro`: `native/native-mail-index.js`, `mailDupeOf`, „Gleich – zusammenlegen“), „Doppelte Dateien“ in Private Brain
+  „Doppelte“ für Mails im Postfach (Klon `privat-brain-pro`: `native/native-mail-index.js`, `mailDupeOf`, „Gleich – zusammenlegen“), „Doppelte Dateien“ im Postfach-Klon
   (`native/native-dupes.js`, Ordner auf dem Gerät) und im Datei-Organizer. Die Seite der Akte nutzt diese Kerne, schreibt sie nicht neu.
 - Der Teil Unterlagen/Dateien ist Code der Akte (Hülle) und kann auch ohne die Familienakte gebaut werden; Termine brauchen den Kalender-Klon,
   E-Mails einen Zugang zum Postfach der Akte (Liste der doppelten abfragen, zusammenlegen); fehlt er, im Quell-Repo des Postfachs bauen und nachziehen.
