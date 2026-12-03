@@ -91,9 +91,11 @@ gerne. Plus die neuen Veränderungen, die gerade gemacht werden.“ → **Entsch
       Proben anpassen (`tests/probe.cjs` Kalender-Teil, `tests/tools-sprache.cjs`).
    4. Punkt 1 bauen: Aktenschrank mit „Jetzt dran“ (bis 3 Termine, über `buildFamilyCockpit` aus dem Klon), „Zuletzt bearbeitet“ (Merker
       neu), „Neu“ (nur Unbearbeitetes, Eingang + Pro-Tresor-Fach); Zeile „Neues“ weg.
-   5. Aus der Familienakte für die Hülle übernehmen: „Passwort anzeigen“ an allen Passwortfeldern der Akte; Backup im Pro-Tresor-Ordner –
+   5. Punkt 3: Leiste oben wie in der Familienakte (Menü mit Pfeil bleibt offen, hinein- und herausziehen, Wort unter dem Zeichen bis zur
+      Halbbildansicht, am Handy Tooltip).
+   6. Aus der Familienakte für die Hülle übernehmen: „Passwort anzeigen“ an allen Passwortfeldern der Akte; Backup im Pro-Tresor-Ordner –
       „Anderen Ordner wählen“ öffnet die Wahl neu.
-   6. Proben mit Gegenproben, PR, zusammenführen, **Fassung 0.9.26 (Code 116)**, ausgeben auf Klaus' Wort, Abschlussbrief mit Prüfliste.
+   7. Proben mit Gegenproben, PR, zusammenführen, **Fassung 0.9.26 (Code 116)**, ausgeben auf Klaus' Wort, Abschlussbrief mit Prüfliste.
 4. Danach erst wieder Änderungen an der Familienakte.
 
 ## Startauftrag (für Klaus zum Einfügen, nach dem Go)
@@ -102,7 +104,8 @@ gerne. Plus die neuen Veränderungen, die gerade gemacht werden.“ → **Entsch
 Bau Private Akte nach der Vorbereitung vom 03.12.2026. Nur Repo Private-Akte bauen, Familienakte nur lesen. Lies zuerst CLAUDE.md und
 docs/PLAN_2026-12-03_VORBEREITUNG.md (Punkte 1 und 2, Abschnitt „Ablauf“). Die Familienakte ist mit dem Kalender fertig – zuerst ihren Stand
 auf main nachsehen und den Klon familienakte nachziehen, damit der Kalender der Akte genau der der Familienakte ist; Doppeltes in der Hülle
-weg; dann Punkt 1 (Jetzt dran / Zuletzt bearbeitet / Neu) und „Passwort anzeigen“. Selbstständig, ohne Rückfragen, Proben mit Gegenproben,
+weg; dann Punkt 1 (Jetzt dran / Zuletzt bearbeitet / Neu), Punkt 3 (Leiste
+wie in der Familienakte) und „Passwort anzeigen“. Selbstständig, ohne Rückfragen, Proben mit Gegenproben,
 PR, zusammenführen, Fassung 0.9.26 (Code 116). Ausgeben auf mein Wort. Abschlussbrief mit Prüfliste.
 ```
 
