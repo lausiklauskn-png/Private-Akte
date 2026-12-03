@@ -107,7 +107,28 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Datei-Organizer nachgezogen (03.12.2026 abends) – Fassung 0.9.29 (Code 119), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.29.md`, nicht erneut auslösen; nächste 0.9.30 – Code 120
+## Kalender breit und im Vollbild (03.12.2026 abends) – Fassung 0.9.30 (Code 120) – 0.9.29 war der Nachzug des Datei-Organizers (andere Sitzung, zeitgleich)
+
+- **Klaus 03.12. (Bilder vom Tablet):** „die volle Breite ausnutzen“, „Tag, Woche … links“, „App-Glocke … Kontrast“, „wenn es geschlossen ist,
+  alles drauf“; „im Vollbild … der Kalender im Ganzen zu sehen, unten die Termine scrollbar“; „wenn nur 2 Termine sind … flacher“.
+  `rahmen/kalender/seite.css` (Block „Breiter Bildschirm und Vollbild“, ab 1100 px; darunter unverändert): Seite ohne 900-px-Grenze (die Ansichten-Spalte
+  links kommt dann aus dem Klon), „Ton und Dauer“ und App-Glocke in der Kopfreihe, Kästen in einer Hülle `.pa-kaesten` (`src/kalender-seite.tsx`)
+  nebeneinander, Liste rollt in sich. Vollbild (`mk-voll` des Klons): Kalender ohne eigenes Rollen, Stunden/Wochen nach Fensterhöhe, Liste rollt,
+  Zeilen oben ausgerichtet (nicht gestreckt), Kästen als Leiste unten. `kalender-thema.css`: „nächste …“ im Knopf App-Glocke weiß.
+  Probe `tests/kalender-breit.cjs` 26 (Gegenprobe `GEGEN=1` → 15 ROT, darunter die gestreckte Zeile).
+- **„Als Nächstes“ der Reihe nach (Klaus 03.12.: „der 8.12. vor dem 4.12.“):** `alsNaechstes` in `src/tresor.ts` nimmt die Einträge aus
+  `buildFamilyCockpit` (der Klon reiht Fristen vor Termine), sortiert aber nach Tag und Uhrzeit (Überfälliges damit vorn). Probe in `akte-0926.cjs`.
+- **Farbpalette als Strichzeichen (Klaus 03.12.):** Zeichen `palette` aus Private Brain Pro (`native/native-palette.js`) in Seitenleiste, ⋯-Kachelmenü und
+  Leiste; aktiv bunter Kreis mit weißem Strich, inaktiv grau wie die anderen. Der runde bunte Knopf im Kopf bleibt.
+- **Zurück ins Menü schieben (Klaus 03.12.: „wie bei der Familienakte“):** im ⋯-Menü eine bunte Kachel auf eine graue (oder unter die bunten) ziehen
+  = aus der Leiste (`loslassen`, Zweig `lm`); kurz verrutscht bleibt sie. Probe `leiste.cjs` (GEGEN=4 rot).
+- **⋯-Fenster = Einstellungsfenster der Leiste (Klaus 03.12.: „einfach nur anklicken, dann geht es rein und raus“):** Tipp auf eine Kachel schaltet sie
+  ein/aus (bunt/grau) statt auszulösen; Ausnahme das graue Feld oben (passt nicht in die Breite) – löst aus. Kopf „Antippen: in die Leiste oder heraus“.
+  **In der Leiste** antippen und schieben ordnet ohne langes Drücken (`#werkleiste .werk{touch-action:none}`), ein kurzer Tipp öffnet weiter das Werkzeug.
+  Beim Ziehen wandert eine Kopie des Knopfs mit (`.zieh-kopie`). Probe `leiste.cjs` 113 (GEGEN=5 Tipp, GEGEN=6 Schieben/Kopie → rot).
+  Darum steht jetzt alles aus ⋯ auch in der Seitenleiste (auch Spracherkennung); Proben öffnen am Handy über die Seitenleiste.
+
+## Datei-Organizer nachgezogen (03.12.2026 abends) – Fassung 0.9.29 (Code 119), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.29.md`, nicht erneut auslösen
 
 - **Nachzug durch die Datei-Organizer-Sitzung** (Brief `docs/BRIEF_DATEI-ORGANIZER_2026-12-03_NACHZUG-PRIVATE-AKTE.md`): Klon `datei-organizer`
   @ `8dcdaff` (vorher `d37e179`): Organizer 0.4.35 (Seite „Einstellungen“, Spracherkennung „Android“ und Mikrofon, Arbeitsordner-Zeile über der Seite,
