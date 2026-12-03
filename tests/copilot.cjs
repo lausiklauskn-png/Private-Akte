@@ -130,7 +130,7 @@ const alles = body => JSON.stringify(body.messages);
       return antwort([ruf('einordnen_vorschlagen', { kennung:k, bereich:'Haus & Wohnung', person:buch.anna || '⟦NAME-1⟧', akte:'Wohnung', absender:'' }), ruf('herausnehmen_vorschlagen', { kennung:k2 }), ruf('einordnen_vorschlagen', { kennung:k, bereich:'Gibt es nicht', person:'', akte:'', absender:'' })], 'tool_use'); }, antwort([text('Zwei Vorschläge.')])]);
     await fertig();
     const eing = letztes(buch.anfragen[v3 + 1].body);
-    soll(/wartet im Eingang: 3/.test(eing) && /auszug:\n/.test(eing) && eing.includes('Titel: Rabattwoche Möbelhaus') && !eing.includes('Schulter') && /<gesperrt/.test(eing), name + ' Eingang: drei warten, Titel lesbar (zwei große Wörter sind kein Name), Gesundheit nur als gesperrt');
+    soll(/wartet im Eingang: 1/.test(eing) && /auszug:\n/.test(eing) && eing.includes('Titel: Rabattwoche Möbelhaus') && !eing.includes('Schulter') && !eing.includes('Nebenkosten'), name + ' Eingang: nur die Unterlage ohne Bereich wartet (Klaus 03.12.: eingeordnet = weg aus dem Eingang), Titel lesbar (zwei große Wörter sind kein Name), Gesundheit nicht dabei');
     soll(/Nicht möglich: Diesen Bereich gibt es nicht/.test(letztes(buch.anfragen[v3 + 2].body)), name + ' ein erfundener Bereich wird abgewiesen');
     soll(await p.locator('#cp [data-c=alle]').count() === 1, name + ' „Alle 2 bestätigen“ bei zwei offenen Karten');
     await bild('6-eingang'); await klick('#cp [data-c=alle]'); await p.waitForFunction(() => !document.querySelector('#cp [data-c=alle]'));

@@ -594,7 +594,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     }
     // Akte leeren: Unterlagen endgültig weg, die Bibliothek von Workflow PDF und die Liste des Organizers auch
     await geh('start');
-    await p.evaluate(async () => { const t = window.PrivateAkteTresor; await t.ablegen(new File(['Leerprobe eins'], 'Leerprobe-1.txt', {type:'text/plain'}), {bereich:'Archiv', datum:null, titel:null, notiz:null}); const d = await t.ablegen(new File(['Leerprobe zwei'], 'Leerprobe-2.txt', {type:'text/plain'}), {bereich:'Archiv', datum:null, titel:null, notiz:null}); await t.herausnehmen(d.id); localStorage.setItem('pa_wfpdf_probe', '1'); localStorage.setItem('pa_do-eigene-kategorien', '["Motorboot"]');
+    await p.evaluate(async () => { const t = window.PrivateAkteTresor; await t.ablegen(new File(['Leerprobe eins'], 'Leerprobe-1.txt', {type:'text/plain'}), {bereich:'Sonstiges', datum:null, titel:null, notiz:null}); const d = await t.ablegen(new File(['Leerprobe zwei'], 'Leerprobe-2.txt', {type:'text/plain'}), {bereich:'Sonstiges', datum:null, titel:null, notiz:null}); await t.herausnehmen(d.id); localStorage.setItem('pa_wfpdf_probe', '1'); localStorage.setItem('pa_do-eigene-kategorien', '["Motorboot"]');
       await new Promise((ok, nein) => { const q = indexedDB.open('PrivateAkteOrganizer1', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => nein(q.error); q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'); t.objectStore('kv').put({fassung:1, ordnerName:'Probe', quelle:'test', stufe:5, dateien:[{pfad:'a.pdf'}], verlauf:[{x:1}], regeln:[{id:'probe-regel-1'}, {id:'probe-regel-2'}], zeit:''}, 'zustand'); t.objectStore('kv').put({x:1}, 'lauf'); t.oncomplete = () => { q.result.close(); ok(); }; }; });
       await echtLaden(); });
     soll(await p.evaluate(async () => { const k = await window.PrivateAkteTresor.kalender.termine(); return k.termine.length === 1 && k.notizen === 2; }), 'vor dem Leeren: ein offener Termin, Notiz und Tagebucheintrag');
@@ -661,8 +661,8 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       }
       // ---------- Mit großer KI sortieren im Eingang (28.11.2026): pseudonymisiert hinaus, Vorschlag gelb, „Alles übernehmen“ ----------
       { const k = await p.evaluate(async n => { const t = window.PrivateAkteTresor;
-          const a = await t.ablegen(new File(['x'], `KI-Strom ${n}.txt`, {type:'text/plain'}), {bereich:'Archiv', datum:null, titel:`KI-Strom ${n}`, notiz:null, text:'Stadtwerke Beispielstadt GmbH · Abschlagsrechnung Strom\nAn Gerda Beispiel, Lindenweg 12, 12345 Musterstadt\nBitte zahlen Sie 84,00 € bis 15.01.2027.'});
-          const b = await t.ablegen(new File(['y'], `KI-Kasse ${n}.txt`, {type:'text/plain'}), {bereich:'Archiv', datum:null, titel:`KI-Kasse ${n}`, notiz:null, text:'Wolkenkasse Krankenversicherung\nSehr geehrte Frau Gerda Beispiel, Ihr Beitrag ändert sich ab Januar 2027.'});
+          const a = await t.ablegen(new File(['x'], `KI-Strom ${n}.txt`, {type:'text/plain'}), {bereich:'Sonstiges', datum:null, titel:`KI-Strom ${n}`, notiz:null, text:'Stadtwerke Beispielstadt GmbH · Abschlagsrechnung Strom\nAn Gerda Beispiel, Lindenweg 12, 12345 Musterstadt\nBitte zahlen Sie 84,00 € bis 15.01.2027.'});
+          const b = await t.ablegen(new File(['y'], `KI-Kasse ${n}.txt`, {type:'text/plain'}), {bereich:'Sonstiges', datum:null, titel:`KI-Kasse ${n}`, notiz:null, text:'Wolkenkasse Krankenversicherung\nSehr geehrte Frau Gerda Beispiel, Ihr Beitrag ändert sich ab Januar 2027.'});
           await echtLaden(); return {a:a.id, b:b.id}; }, name);
         await geh('eingang'); await klick('[data-a=ki-sort]'); await klick('.fenster [data-a=ki-auftrag]'); await p.waitForFunction(() => !document.getElementById('ki-weiter')?.hidden, null, {timeout:20000});
         const auftrag = await p.evaluate(() => kiText);
@@ -777,7 +777,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     soll(leer.n === 0 && !leer.wf && leer.wfMerker === 0 && leer.text, 'Akte leeren: Unterlagen und Workflow PDF sind leer (' + JSON.stringify(leer) + ')');
     soll(leer.regeln === 2 && leer.dateien === 0 && leer.keys.length === 1 && leer.kat === '["Motorboot"]', 'Akte leeren: im Organizer sind Liste und Verlauf weg, die gelernten Regeln und eigenen Kategorien bleiben');
     await p.evaluate(() => { indexedDB.deleteDatabase('PrivateAkteOrganizer1'); localStorage.removeItem('pa_do-eigene-kategorien'); });
-    await p.evaluate(async () => { const t = window.PrivateAkteTresor; const d = await t.ablegen(new File(['Leerprobe eins'], 'Leerprobe-1.txt', {type:'text/plain'}), {bereich:'Archiv', datum:null, titel:null, notiz:null}); const ok = !!d.id; await t.herausnehmen(d.id); window.__wieder = ok; }); soll(await p.evaluate(() => window.__wieder), 'Akte leeren: dieselbe Datei lässt sich danach wieder ablegen');
+    await p.evaluate(async () => { const t = window.PrivateAkteTresor; const d = await t.ablegen(new File(['Leerprobe eins'], 'Leerprobe-1.txt', {type:'text/plain'}), {bereich:'Sonstiges', datum:null, titel:null, notiz:null}); const ok = !!d.id; await t.herausnehmen(d.id); window.__wieder = ok; }); soll(await p.evaluate(() => window.__wieder), 'Akte leeren: dieselbe Datei lässt sich danach wieder ablegen');
     // HTML-Dateien (Klaus 21.11., Bilder vom Tablet): lesbarer Text statt Code, kein Absender „doctype html>“, Öffnen/Teilen über Android
     { const r = await p.evaluate(async () => {
         const t = window.PrivateAkteTresor;
