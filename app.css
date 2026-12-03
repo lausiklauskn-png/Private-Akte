@@ -762,3 +762,24 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
  .leistenmenue .lm-raster{grid-template-columns:repeat(4,minmax(0,1fr))}
  .leistenmenue .lm-kreis{width:46px;height:46px}
 }
+/* Handy dichter (Klaus 03.12.2026, Bild vom Tablet: „fürs Handy Schrift und Button nicht so riesig – da sollen mehr rein als zwei Mietverträge“).
+   Unter 700 px: Zeilen der Listen (Eingang, Unterlagen, Akten), Knöpfe an der Zeile, Hinweis „ähnlich wie …“ und Überschrift kleiner. */
+@media (max-width:699.98px){
+ .titel{font-size:20px}
+ .titel.mitki .kileiste .knopf{min-height:26px;padding:2px 9px;font-size:12px}
+ .zeile{gap:8px;padding:6px 8px}
+ .zeile strong{font-size:13px;line-height:1.25}
+ .zeile small{font-size:11px;line-height:1.25}
+ .art{width:28px;height:28px;border-radius:8px;font-size:8px}
+ .ezeilemit{gap:0;padding-right:4px}
+ .ezeilemit>.rund{width:26px;height:26px}.ezeilemit>.rund .icon{width:14px;height:14px}
+ .enr{font-size:10px}
+ .eaehnlich{gap:4px;margin:0 0 4px 6px;padding:3px 6px;font-size:11.5px;line-height:1.3}
+ .eaehnlich .mitte{flex-basis:140px}
+ .eaehnlich .knopf.klein{min-height:24px;padding:1px 9px;font-size:11.5px}
+ .eaehnlich .rund{width:24px;height:24px}
+ .esteckbrief,.estift{margin:2px 6px 8px;padding:8px 10px}
+ .esteckbrief h4{font-size:14px}
+ .esteckbrief .ekurz{font-size:12px}
+ .esteckbrief .angaben{font-size:12.5px;gap:3px 10px}
+}

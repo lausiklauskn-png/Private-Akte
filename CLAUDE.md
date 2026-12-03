@@ -107,6 +107,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
+## Handy dichter (03.12.2026 nachmittags) – Fassung 0.9.27 (Code 117)
+
+- **Klaus 03.12. (Bild vom Tablet, schmales Fenster): „fürs Handy Schrift und Button nicht so riesig … da sollen mehr rein als nur 2 Mietverträge“.**
+  `app.css` letzter Block (unter 700 px): Zeilen 6/8 px Polster, Titel 13 px, Unterzeile 11 px, Dateiart 28 px, Knöpfe an der Zeile 26 px,
+  „ähnlich wie …“ kleiner, Steckbrief enger, Überschrift 20 px. Am PC unverändert. Probe `tests/handy-dicht.cjs` 9 (16 Unterlagen: mindestens 14 auf dem
+  ersten Bildschirm; Gegenprobe `GEGEN=1` ohne den Block → 4 ROT). Übrige Proben grün (`probe.cjs` 656/0, `akte-0926` 72 mit großer Schrift).
+
 ## Bausitzung S3 03.12.2026 (PR #169) – Fassung 0.9.26 (Code 116), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.26.md`, nicht erneut auslösen; nächste 0.9.27 – Code 117
 
 - Abschluss und Prüfliste: `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.26.md`. Klon `familienakte` @ `1a116f1` (2.28.96).
