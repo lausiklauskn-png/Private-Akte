@@ -129,5 +129,9 @@ am Handy nur das Zeichen mit Tooltip. Nicht bunt: in der Leiste alle gleich, im 
 
 **Vorschlag:** die Leiste der Akte nach genau diesem Muster neu: Verhalten, Menü und Beschriftung wie `kopfleiste.tsx`. Weg: entweder die
 Komponente aus dem Klon bündeln (wie den Kalender, esbuild + React – die Hülle ist sonst ohne React) oder in `app.js` gleich nachbauen.
-**Offen für die Plansitzung:** welcher Weg; ob die fünf farbigen Werkzeugknöpfe der Akte (Portemonnaie, Scan, Organizer, Notiz, Kalender) bunt
-bleiben (Familienakte: „nicht bunt“) und ob sie wie dort mit Wort darunter stehen.
+**Offen für die Plansitzung:** welcher Weg (Komponente bündeln oder in `app.js` nachbauen).
+
+**Klaus 03.12. (entschieden):** Die fünf Werkzeugknöpfe (Portemonnaie, Scan, Organizer, Notiz, Kalender) **bleiben bunt, mit dem Wort darunter**.
+Der Platz muss so groß sein, dass **kein Wort abgeschnitten wird und nichts sich überlagert** – besonders darauf achten. Notfalls die Worte
+kleiner oder kürzer/abgekürzt. Am **Handy** gar keine Worte (nur Zeichen mit Tooltip). Probe dafür: jedes Wort ganz sichtbar
+(`scrollWidth <= clientWidth`), keine Überlappung der Knöpfe, bei 360 · 412 · 700 · 1000 · 1280 · 1920 px und geteiltem Bildschirm.
