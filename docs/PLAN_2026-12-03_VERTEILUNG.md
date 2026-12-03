@@ -96,8 +96,8 @@ schon im Klon `klone/datei-organizer/lib/` und braucht dafür nicht auf S2 zu wa
 1. Brief: „Private Akte nach 2.28.97 nachziehen“ ↔ Klaus: „niemand wartet“. Die Eingangspunkte betreffen den **eigenen** Eingang der Akte
    (die Hülle bündelt die Eingangszentrale der Familienakte nicht). S3 baut die passenden Punkte darum selbst und wartet nicht auf 2.28.97.
    Der Klon bleibt auf `1a116f1`; ein späteres Nachziehen auf 2.28.97 ist ein eigener kleiner Auftrag.
-2. Vorbereitung: „Leiste – erst die Vorschau zeigen“ ↔ Freibrief „durcharbeiten bis fertig“. S3 legt die Vorschau unter `docs/vorschau/` ab
-   und baut weiter, ohne auf ein Ja zu warten (Klaus' Freibrief 03.12.).
+2. Vorbereitung: „Leiste – erst die Vorschau zeigen“ ↔ Freibrief „durcharbeiten bis fertig“. **Klaus 03.12. bestätigt:** eine Vorschau
+   muss nicht gemacht werden, S3 baut gleich, ohne auf ein Ja zu warten.
 
 ## S1 – Familienakte 2.28.97 (Repo Meine-Familienakte)
 
@@ -120,7 +120,7 @@ Reihenfolge: (1) Klon `familienakte` auf `1a116f1` nachziehen (`klon-nachziehen.
 Proben, Kalender nach Vorbereitung 2/2a (Notizen/Tagebuch wie 0.9.25, kein `onTagebuch`, `[data-mk-notizen]` aus, kein Tagebuch-Formular,
 Notiz-Knopf oben bleibt) → (2) „Passwort anzeigen“, Abbrechen öffnet Ordnerwahl neu, „Als Nächstes“ → (3) Vorbereitung Punkt 1
 Aktenschrank → (4) Eingang: 12/12a „ähnlich wie … in der Akte“ mit `pdfkennung.ts` aus dem Klon, Löschen zu großer Dateien (3),
-neue Dokumentenart (4), große Schrift (1) → (5) Vorbereitung Punkt 3 Leiste (Vorschau ablegen, weiterbauen) → (6) Proben, Fassung 0.9.26
+neue Dokumentenart (4), große Schrift (1) → (5) Vorbereitung Punkt 3 Leiste (ohne Vorschau, gleich bauen – Klaus 03.12.) → (6) Proben, Fassung 0.9.26
 (Code 116), veröffentlichen (Android „Android-App signiert“ mit `veroeffentlichen = ja`, danach `windows.yml` mit `veroeffentlichen = ja`),
 Nachweis `docs/VEROEFFENTLICHUNG-0.9.26.md`, Abschlussbrief mit Prüfliste. Später, nicht jetzt: Geräteabgleich + Fingerabdruck-Liste.
 
@@ -154,6 +154,6 @@ Meine-Familienakte nur lesen. Lies CLAUDE.md, docs/PLAN_2026-12-03_VERTEILUNG.md
 docs/PLAN_2026-12-03_VORBEREITUNG.md (Punkte 1–3, 2a). Zuerst den Klon familienakte auf 1a116f1 (2.28.96) nachziehen, npm run bau, alle Proben;
 Kalender nach 2/2a (Notizen/Tagebuch bleiben wie 0.9.25, Knöpfe des Klons treten zurück, kein Tagebuch-Formular, Notiz-Knopf oben bleibt).
 Dann Passwort anzeigen, Abbrechen öffnet Ordnerwahl neu, „Als Nächstes“, Aktenschrank (Punkt 1), Eingang (12/12a mit pdfkennung.ts aus dem
-Klon, Löschen zu großer Dateien, neue Dokumentenart, große Schrift), Leiste (Punkt 3, Vorschau ablegen und weiterbauen). Nicht auf andere
+Klon, Löschen zu großer Dateien, neue Dokumentenart, große Schrift), Leiste (Punkt 3, ohne Vorschau, gleich bauen – Klaus 03.12.). Nicht auf andere
 Sitzungen warten. Proben mit Gegenproben, Fassung 0.9.26 (Code 116), veröffentlichen (Android, dann Windows), Nachweis, Abschlussbrief mit Prüfliste.
 ```
