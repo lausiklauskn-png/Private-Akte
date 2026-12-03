@@ -107,7 +107,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Kalender breit und im Vollbild (03.12.2026 abends) – Fassung 0.9.30 (Code 120) – 0.9.29 war der Nachzug des Datei-Organizers (andere Sitzung, zeitgleich)
+## Kalender breit und im Vollbild (03.12.2026 abends) – Fassung 0.9.30 (Code 120), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.30.md`, nicht erneut auslösen; nächste 0.9.31 – Code 121 (0.9.29 war der Nachzug des Datei-Organizers, andere Sitzung, zeitgleich)
 
 - **Klaus 03.12. (Bilder vom Tablet):** „die volle Breite ausnutzen“, „Tag, Woche … links“, „App-Glocke … Kontrast“, „wenn es geschlossen ist,
   alles drauf“; „im Vollbild … der Kalender im Ganzen zu sehen, unten die Termine scrollbar“; „wenn nur 2 Termine sind … flacher“.
