@@ -107,7 +107,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Leiste neu (03.12.2026 spät) – Fassung 0.9.31 (Code 121), nächste 0.9.32 – Code 122
+## Leiste neu (03.12.2026 spät) – Fassung 0.9.31 (Code 121), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.31.md`, nicht erneut auslösen; nächste 0.9.32 – Code 122
 
 - **Klaus 03.12. (Bilder vom Tablet, 0.9.30):** „beim Klick auf den Button … die Funktion“; „das Verschieben findet nur durch Drag and Drop statt“;
   „die Vorauswahl der rechten Button in der Navi-Leiste bleibt“; Farbpalette stand doppelt, Tresor sprang beim Tipp von rechts in die Mitte.
