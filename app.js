@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.30', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.31', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -201,12 +201,18 @@ function leisteReihe(){ const v = merkLesen(LEISTE, null);
   return WERK.map(w => w[0]); }
 const leisteEigen = () => { const v = merkLesen(LEISTE, null); return !!(v && Array.isArray(v.reihe)); };
 const angeheftet = () => leisteReihe().filter(istMehr);
+/* Die runden Knöpfe rechts gehören zur Leiste (Klaus 03.12.2026: „die Vorauswahl der rechten Button bleibt … nur durch Drag and Drop in die
+   Menüleiste“). Ab Werk alle sieben; jeder Knopf steht höchstens einmal da – mitten in der Leiste, rechts oder draußen. Zu sehen ab 1000 px. */
+function leisteRechts(){ const v = merkLesen(LEISTE, null), mitte = new Set(leisteReihe());
+  const r = v && Array.isArray(v.rechts) ? v.rechts : MEHR.map(m => m[0]); return [...new Set(r.filter(a => istMehr(a) && !mitte.has(a)))]; }
+const rechtsZuSehen = () => matchMedia('(min-width:1000px)').matches;
+const inLeiste = a => leisteReihe().includes(a) || (rechtsZuSehen() && leisteRechts().includes(a));
 const leisteUeber = new Set(); /* in der Leiste, aber gerade nicht zu sehen (passt nicht in die Breite) – steht vorn im Menü */
 const knopfDaten = a => { const w = WERK.find(x => x[0] === a); if (w) return {i:w[1], t:w[2], u:w[4], f:WERKFARBE[w[3]]}; const m = MEHR.find(x => x[0] === a); return m ? {i:m[1], t:m[2], u:m[3], f:MEHRFARBE[a]} : null; };
-function leisteSetzen(r){ merkSchreiben(LEISTE, {reihe: r}); kopfZeigen(); if ($('menueort').querySelector('.leistenmenue')) fMehr(); }
+function leisteSetzen(r, re = leisteRechts()){ r = [...new Set(r.filter(istKnopf))]; merkSchreiben(LEISTE, {reihe: r, rechts: re.filter(a => istMehr(a) && !r.includes(a))}); kopfZeigen(); if ($('menueort').querySelector('.leistenmenue')) fMehr(); }
 function leisteAnheften(a, vor){ if (!istKnopf(a)) return; const r = leisteReihe().filter(x => x !== a), i = vor ? r.indexOf(vor) : -1; if (i >= 0) r.splice(i, 0, a); else r.push(a); leisteSetzen(r);
   toast(`„${knopfDaten(a).t}“ liegt jetzt oben in der Leiste.`); }
-function leisteLoesen(a){ if (!istKnopf(a)) return; leisteSetzen(leisteReihe().filter(x => x !== a)); toast(`„${knopfDaten(a).t}“ ist wieder im Menü.`); }
+function leisteLoesen(a){ if (!istKnopf(a)) return; leisteSetzen(leisteReihe().filter(x => x !== a), leisteRechts().filter(x => x !== a)); toast(`„${knopfDaten(a).t}“ ist wieder im Menü.`); }
 const kreisInnen = (a, d) => d.i ? ic(d.i) : '<b class="lfrage">?</b>';
 function knopfLeiste(a){ const d = knopfDaten(a);
   return `<button class="werk${istMehr(a) ? ' werk-mehr' : ''}${a === 'farbe' ? ' werk-farbe' : ''}" data-a="${a}" data-ort="akte" data-zieh="${a}" aria-label="${d.t}" data-tipp="${d.t}" ${d.u ? `data-tipp2="${d.u}"` : ''} ${d.f ? `style="--a:${d.f[0]};--b:${d.f[1]}"` : ''}><span class="werk-kreis">${kreisInnen(a, d)}</span><span class="werk-wort">${WORT[a] || d.t}</span></button>`; }
@@ -243,12 +249,13 @@ function kopfZeigen(){
   $('fassung').textContent = FASSUNG; { const v = $('variante'); if (v) v.textContent = window.PA_PRO ? 'Pro' : 'Basic'; }
   /* ⟳ nur in der Web-App (Klaus 20.11.: „Aktualisierungsbutton, da ich nicht immer Hard Reload machen kann“); in der App prüft die Fassung/das Fähnchen. */
   { const k = $('pwa-neu'); if (k) k.hidden = !!window.PA_PRO; }
-  const wl = $('werkleiste'), an = new Set(angeheftet()); wl.dataset.ziehGruppe = 'leiste';
+  const wl = $('werkleiste'); wl.dataset.ziehGruppe = 'leiste';
   wl.innerHTML = leisteReihe().map(knopfLeiste).join('');
   if (!$('leistengriff')) wl.insertAdjacentHTML('afterend', '<button class="leistengriff" id="leistengriff" data-a="leistengriff" aria-label="Alle Knöpfe zeigen" data-tipp="Alle Knöpfe – nach unten ziehen"><i></i></button>');
-  $('kopfknoepfe').innerHTML = glockeKnopf() + MEHR.filter(([a]) => !an.has(a)).map(([a,i,t,u]) => `<button class="rund nurbreit ${a==='farbe'?'farbknopf':''} ${a==='import'?'hinein':a==='export'?'tresorknopf':''}" data-a="${a}" data-ort="akte" aria-label="${t}" data-tipp="${t}" ${u?`data-tipp2="${u}"`:''}>${a==='farbe'?'':i?ic(i):'?'}</button>`).join('')
+  $('kopfknoepfe').innerHTML = glockeKnopf() + leisteRechts().map(a => MEHR.find(m => m[0] === a)).map(([a,i,t,u]) => `<button class="rund nurbreit ${a==='farbe'?'farbknopf':''} ${a==='import'?'hinein':a==='export'?'tresorknopf':''}" data-a="${a}" data-ort="akte" aria-label="${t}" data-tipp="${t}" ${u?`data-tipp2="${u}"`:''}>${a==='farbe'?'':i?ic(i):'?'}</button>`).join('')
     + `<button class="rund mehrknopf" data-a="mehr" aria-label="Alle Knöpfe: Leiste einrichten, Importieren, Tresor &amp; Sicherung, Drucken, Farbpalette, Spracherkennung, Hilfe" data-tipp="Alle Knöpfe" aria-haspopup="menu">${ic('mehr')}</button>`;
   $('kopfknoepfe').dataset.ziehGruppe = 'kopf'; $('kopfknoepfe').querySelectorAll('.nurbreit[data-a]').forEach(k => { if (istMehr(k.dataset.a)) k.dataset.zieh = k.dataset.a; });
+  if (!kopfZeigen.mq) { kopfZeigen.mq = matchMedia('(min-width:1000px)'); kopfZeigen.mq.addEventListener?.('change', () => { if ($('menueort').querySelector('.leistenmenue')) fMehr(); }); }
   requestAnimationFrame(leistePassen);
 }
 /* Navi-Leiste (0.6.5, Klaus 18.11.: „das Flying Widget ist unsere Navigationsleiste“): am Handy gibt es die untere Leiste nicht mehr –
@@ -824,11 +831,11 @@ function fMehr(){
   /* Menü = alle Knöpfe als Kacheln (0.9.26, Punkt 3): vorn auf grauem Feld, was in der Leiste steht, aber nicht in die Breite passt; dann die
      übrigen. Bunt = in der Leiste, grau = nicht. Ein Tipp löst aus; lange drücken und nach oben ziehen = in die Leiste. Bleibt offen, bis ✕,
      Zurück, Esc oder ein Tipp daneben. Darunter Einrichten und – nur nach einer eigenen Änderung – „Leiste zurücksetzen“. */
-  const r = leisteReihe(), drin = new Set(r), alle = [...WERK.map(w => w[0]), ...MEHR.map(m => m[0])];
+  const r = leisteReihe(), drin = new Set([...r, ...(rechtsZuSehen() ? leisteRechts() : [])]), alle = [...WERK.map(w => w[0]), ...MEHR.map(m => m[0])];
   const ueber = r.filter(a => leisteUeber.has(a)), rest = alle.filter(a => !leisteUeber.has(a));
   const kachel = a => { const d = knopfDaten(a), an = drin.has(a) && !leisteUeber.has(a);
     return `<button role="menuitem" class="lm-k ${drin.has(a) ? 'an' : 'aus'}" data-a="${a}" data-ort="akte" data-zieh="${a}" data-in-leiste="${drin.has(a) ? 1 : 0}" aria-label="${d.t}${drin.has(a) ? ' (in der Leiste)' : ''}" ${d.f ? `style="--a:${d.f[0]};--b:${d.f[1]}"` : ''}><span class="lm-kreis${a === 'farbe' ? ' farbe' : ''}">${kreisInnen(a, d)}</span><span class="lm-wort">${d.t}</span></button>`; };
-  menue(`<div class="lm-kopf"><span>Antippen: in die Leiste oder heraus</span><button class="geist lm-zu" data-a="lm-zu" aria-label="Schließen">${ic('zu')}</button></div>
+  menue(`<div class="lm-kopf"><span>Alle Knöpfe</span><button class="geist lm-zu" data-a="lm-zu" aria-label="Schließen">${ic('zu')}</button></div>
    ${ueber.length ? `<div class="lm-raster lm-ueber" data-zieh-gruppe="lm">${ueber.map(kachel).join('')}</div>` : ''}
    <div class="lm-raster" data-zieh-gruppe="lm">${rest.map(kachel).join('')}</div>
    <div class="lm-unten"><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
@@ -2318,7 +2325,7 @@ document.addEventListener('click', ev => { if (ev.target.closest && ev.target.cl
   const MERK = {ak: 'pa_ak_reihe_v1', start: 'pa_start_reihe_v1', bereiche: 'pa_bereiche_reihe_v1'};
   let warte = null, zug = null, schluck = false, x0 = 0, y0 = 0, warteT = null, kopie = null;
   /* Kopie, die unter dem Finger mitwandert (Klaus 03.12.2026: „wenn ich sehe, dass es mitwandert“) – nur für Knöpfe der Leiste und Kacheln des Menüs. */
-  const kopieZeigen = (x, y) => { if (!zug || !['leiste', 'lm'].includes(zug.art)) return; if (!kopie) { const e = elVon(zug.art, zug.key), k = e && (e.querySelector('.werk-kreis,.lm-kreis') || e); if (!k) return;
+  const kopieZeigen = (x, y) => { if (!zug || !['leiste', 'kopf', 'lm'].includes(zug.art)) return; if (!kopie) { const e = elVon(zug.art, zug.key), k = e && (e.querySelector('.werk-kreis,.lm-kreis') || e); if (!k) return;
     const r = k.getBoundingClientRect(); kopie = k.cloneNode(true); kopie.classList.add('zieh-kopie'); Object.assign(kopie.style, {position: 'fixed', left: '0', top: '0', width: r.width + 'px', height: r.height + 'px', margin: '0', zIndex: '20000', pointerEvents: 'none'}); document.body.append(kopie); }
     kopie.style.transform = `translate(${x - kopie.offsetWidth / 2}px, ${y - kopie.offsetHeight / 2}px) scale(1.12)`; };
   const teil = t => { const g = t && t.closest && t.closest('[data-zieh-gruppe]'); if (!g) return null; const art = g.dataset.ziehGruppe;
@@ -2331,33 +2338,35 @@ document.addEventListener('click', ev => { if (ev.target.closest && ev.target.cl
   const ende = () => { clearTimeout(warte); warte = null; warteT = null; zug = null; markieren(); document.body.classList.remove('ordnet'); if (kopie) { kopie.remove(); kopie = null; } };
   document.addEventListener('pointerdown', ev => { if (ev.button > 0) return; const t = teil(ev.target); if (!t) return; x0 = ev.clientX; y0 = ev.clientY; warteT = t;
     clearTimeout(warte); warte = setTimeout(() => { warte = null;
-      // P10: ein Eintrag aus ⋯ (oder am breiten Schirm aus den runden Knöpfen) kommt lange gedrückt gleich oben in die Leiste.
-      if (t.art === 'menue' || t.art === 'kopf') { schluck = true; document.addEventListener('pointerup', () => setTimeout(() => { if (schluck === true) schluck = false; }, 60), {once: true}); setTimeout(() => { if (schluck === true) schluck = false; }, 1500); menueZu(); leisteAnheften(t.key); if (navigator.vibrate) try { navigator.vibrate(20); } catch {} return; }
       zug = {...t, ziel: null, x: x0, y: y0}; markieren(); kopieZeigen(x0, y0); document.body.classList.add('ordnet'); if (navigator.vibrate) try { navigator.vibrate(20); } catch {} }, 450); });
-  const passtZiel = (z) => z.art === zug.art || (zug.art === 'lm' && z.art === 'leiste');
+  const LEISTEN = ['leiste', 'kopf', 'lm'], passtZiel = (z) => z.art === zug.art || (LEISTEN.includes(zug.art) && (z.art === 'leiste' || z.art === 'kopf'));
   const bewegen = (x, y) => { if (!zug) return; zug.x = x; zug.y = y; kopieZeigen(x, y); zug.weit = zug.weit || Math.hypot(x - x0, y - y0) > 12; const ziel = teil(document.elementFromPoint(x, y)); if (!ziel || !passtZiel(ziel) || ziel.key === zug.key) { zug.ziel = null; markieren(); return; }
     const r = elVon(ziel.art, ziel.key).getBoundingClientRect(); const reihe = reiheVon(zug.art); // große Blöcke: die Richtung zählt (nach unten gezogen = dahinter), kleine Kästen: die Hälfte unter dem Finger
     zug.ziel = {art: ziel.art, key: ziel.key, nachher: zug.art === 'start' ? reihe.indexOf(ziel.key) > reihe.indexOf(zug.key) : (x > r.left + r.width / 2 || y > r.bottom - 4)}; markieren(); };
   document.addEventListener('pointermove', ev => { if (warte && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { clearTimeout(warte); warte = null;
       // In der Leiste oben: antippen und schieben ordnet gleich, ohne langes Drücken (Klaus 03.12.2026); anderswo bleibt es beim langen Drücken.
-      if (warteT && warteT.art === 'leiste') { zug = {...warteT, ziel: null, x: x0, y: y0}; markieren(); document.body.classList.add('ordnet'); bewegen(ev.clientX, ev.clientY); ev.preventDefault(); }
+      if (warteT && (warteT.art === 'leiste' || warteT.art === 'kopf')) { zug = {...warteT, ziel: null, x: x0, y: y0}; markieren(); document.body.classList.add('ordnet'); bewegen(ev.clientX, ev.clientY); ev.preventDefault(); }
       return; } if (zug) { ev.preventDefault(); bewegen(ev.clientX, ev.clientY); } }, {passive: false});
   document.addEventListener('touchmove', ev => { if (!zug) return; ev.preventDefault(); const t = ev.touches[0]; if (t) bewegen(t.clientX, t.clientY); }, {passive: false});
   const loslassen = () => { if (!zug) return ende(); const {art, key, ziel, x, y, weit} = zug; schluck = art; setTimeout(() => { schluck = false; }, 400); ende();
-    // P10: aus der Leiste nach unten (oder oben) herausgezogen = zurück ins Menü (nur, was aus ⋯ kam).
-    // 0.9.26 (Punkt 3): aus der Leiste ins offene Menü gezogen – oder bei zugeklapptem Menü weit nach unten – = heraus (jeder Knopf).
-    if (art === 'leiste' && !ziel) { const l = $('werkleiste'), r = l && l.getBoundingClientRect(), m = document.querySelector('.leistenmenue>div'), mr = m && m.getBoundingClientRect();
-      if (mr && y >= mr.top && y <= mr.bottom && x >= mr.left && x <= mr.right) return leisteLoesen(key);
+    // Leiste = Knöpfe in der Mitte und runde Knöpfe rechts (Klaus 03.12.2026). Hinein und heraus nur durch Ziehen; jeder Knopf steht höchstens einmal da.
+    const platz = (z) => { const r = leisteReihe().filter(k => k !== key), re = leisteRechts().filter(k => k !== key), rechts = (z.art === 'kopf' || (z.art === 'lm' && re.includes(z.key))) && istMehr(key);
+      const liste = rechts ? re : r, i = liste.indexOf(z.key); liste.splice(i < 0 ? liste.length : z.nachher ? i + 1 : i, 0, key); leisteSetzen(r, re); };
+    const ueberMenue = () => { const m = document.querySelector('.leistenmenue>div'), mr = m && m.getBoundingClientRect(); return !!mr && y >= mr.top && y <= mr.bottom && x >= mr.left && x <= mr.right; };
+    // Aus der Leiste (Mitte oder rechts) ins offene Menü gezogen – oder bei zugeklapptem Menü weit nach unten – = heraus.
+    if (art === 'leiste' || art === 'kopf') { if (ziel && (ziel.art === 'leiste' || ziel.art === 'kopf')) return platz(ziel);
+      const r = $(art === 'leiste' ? 'werkleiste' : 'kopfknoepfe')?.getBoundingClientRect();
+      if (ueberMenue()) return leisteLoesen(key);
       if (r && (y > r.bottom + 24 || y < r.top - 24)) leisteLoesen(key); return; }
-    // Kachel aus dem Menü: auf einen Knopf der Leiste gezogen = dort hinein; über die Leiste (oberhalb des Menüs) = hinten an; auf eine Kachel der
-    // Leiste = davor/dahinter. Ohne Ziehen geschieht nichts (das Menü bleibt offen).
-    if (art === 'lm') { const r0 = leisteReihe(), drin = r0.includes(key), l = $('werkleiste'), lr = l && l.getBoundingClientRect();
-      if (ziel && (ziel.art === 'leiste' || r0.includes(ziel.key))) { const r = r0.filter(k => k !== key), i = r.indexOf(ziel.key); r.splice(ziel.nachher ? i + 1 : i, 0, key); leisteSetzen(r); if (!drin) toast(`„${knopfDaten(key).t}“ liegt jetzt oben in der Leiste.`); return; }
-      if (!drin && lr && y <= lr.bottom + 8) return leisteAnheften(key);
-      // Bunte Kachel (in der Leiste) im Menü zu den grauen gezogen = wieder heraus aus der Leiste (Klaus 03.12.2026: „wie bei der Familienakte“).
-      const m = document.querySelector('.leistenmenue>div'), mr = m && m.getBoundingClientRect();
+    // Kachel aus dem Menü: auf einen Knopf der Leiste (Mitte oder rechts) gezogen = dort hinein; über die Leiste = hinten an (rechts, wenn über den runden
+    // Knöpfen); im Menü eine bunte Kachel zu den grauen = heraus. Ohne Ziehen geschieht nichts (das Menü bleibt offen).
+    if (art === 'lm') { const drin = inLeiste(key), zDrin = ziel && ziel.art === 'lm' && inLeiste(ziel.key);
+      if (ziel && (ziel.art === 'leiste' || ziel.art === 'kopf' || zDrin)) { platz(ziel); if (!drin) toast(`„${knopfDaten(key).t}“ liegt jetzt oben in der Leiste.`); return; }
+      const lr = $('werkleiste')?.getBoundingClientRect(), kr = $('kopfknoepfe')?.getBoundingClientRect(), oben = Math.max(lr ? lr.bottom : 0, kr ? kr.bottom : 0);
+      if (!drin && y <= oben + 8) { if (istMehr(key) && rechtsZuSehen() && kr && x >= kr.left - 8) { const re = leisteRechts().filter(k => k !== key); re.push(key); leisteSetzen(leisteReihe().filter(k => k !== key), re); toast(`„${knopfDaten(key).t}“ liegt jetzt oben in der Leiste.`); return; }
+        return leisteAnheften(key); }
       const anUnten = Math.max(0, ...[...document.querySelectorAll('.leistenmenue .lm-k.an')].map(e => e.getBoundingClientRect().bottom));
-      if (drin && weit && mr && y >= mr.top && y <= mr.bottom && x >= mr.left && x <= mr.right && ((ziel && !r0.includes(ziel.key)) || y > anUnten + 4)) return leisteLoesen(key);
+      if (drin && weit && ueberMenue() && ((ziel && !inLeiste(ziel.key)) || y > anUnten + 4)) return leisteLoesen(key);
       return; }
     if (!ziel) return;
     const r = reiheVon(art).filter(k => k !== key), i = r.indexOf(ziel.key); if (i < 0) return; r.splice(ziel.nachher ? i + 1 : i, 0, key);
@@ -2372,8 +2381,3 @@ document.addEventListener('click', ev => { if (ev.target.closest && ev.target.cl
     if (schluck === true || (ev.target.closest && ev.target.closest(`[data-zieh-gruppe="${schluck}"]`))) { schluck = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
   window.paOrdnenZug = () => zug; // für die Probe
 })();
-/* ⋯-Fenster = Einstellungsfenster der Leiste (Klaus 03.12.2026: „einfach nur anklicken, dann geht es rein und raus – so wie auf dem Handy“):
-   ein Tipp auf eine Kachel schaltet sie in die Leiste oder heraus, statt sie auszulösen. Ausnahme: das graue Feld oben (in der Leiste, passt aber
-   nicht in die Breite) löst aus – sonst wären diese Knöpfe am Handy nicht erreichbar. Ziehen geht weiter. */
-document.addEventListener('click', ev => { if (ev.defaultPrevented) return; const k = ev.target.closest && ev.target.closest('.leistenmenue .lm-raster:not(.lm-ueber) .lm-k[data-a]'); if (!k) return;
-  ev.stopPropagation(); ev.preventDefault(); const a = k.dataset.a; if (leisteReihe().includes(a)) leisteLoesen(a); else leisteAnheften(a); }, true);

@@ -107,7 +107,19 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Kalender breit und im Vollbild (03.12.2026 abends) – Fassung 0.9.30 (Code 120), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.30.md`, nicht erneut auslösen; nächste 0.9.31 – Code 121 (0.9.29 war der Nachzug des Datei-Organizers, andere Sitzung, zeitgleich)
+## Leiste neu (03.12.2026 spät) – Fassung 0.9.31 (Code 121), nächste 0.9.32 – Code 122
+
+- **Klaus 03.12. (Bilder vom Tablet, 0.9.30):** „beim Klick auf den Button … die Funktion“; „das Verschieben findet nur durch Drag and Drop statt“;
+  „die Vorauswahl der rechten Button in der Navi-Leiste bleibt“; Farbpalette stand doppelt, Tresor sprang beim Tipp von rechts in die Mitte.
+  Der Tipp-Umschalter von 0.9.30 ist wieder heraus: **ein Tipp löst immer aus** (⋯-Fenster und Leiste). **Hinein und heraus nur durch Ziehen.**
+- **Die runden Knöpfe rechts gehören zur Leiste** (`leisteRechts()`, `pa_leiste_v1.rechts`, ab Werk alle sieben aus `MEHR`; zu sehen ab 1000 px,
+  `inLeiste`/`rechtsZuSehen`): im ⋯-Fenster bunt, ziehbar ohne langes Drücken (Gruppe `kopf`) – ins Menü = heraus, in die Mitte = dort,
+  innerhalb rechts = ordnen. **Jeder Knopf höchstens einmal** (`leisteSetzen(r, re)` nimmt Mitte aus rechts heraus).
+- Probe `tests/leiste.cjs` 116 (GEGEN=1,3,4,6,7 rot; GEGEN=5 = alter Tipp-Umschalter → rot).
+- **Kalender einlesen (Laufanzeige, doppelte Termine, Farben in der Sicherung):** gehört in den Klon der Familienakte; Sitzung mit beiden Repos:
+  `docs/BRIEF_SITZUNG_2026-12-04_KALENDER-EINLESEN-BEIDE-REPOS.md`.
+
+## Kalender breit und im Vollbild (03.12.2026 abends) – Fassung 0.9.30 (Code 120), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.30.md`, nicht erneut auslösen (0.9.29 war der Nachzug des Datei-Organizers, andere Sitzung, zeitgleich)
 
 - **Klaus 03.12. (Bilder vom Tablet):** „die volle Breite ausnutzen“, „Tag, Woche … links“, „App-Glocke … Kontrast“, „wenn es geschlossen ist,
   alles drauf“; „im Vollbild … der Kalender im Ganzen zu sehen, unten die Termine scrollbar“; „wenn nur 2 Termine sind … flacher“.
