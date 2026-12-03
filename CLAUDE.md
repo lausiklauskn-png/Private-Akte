@@ -107,6 +107,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
+## Kalender breit und im Vollbild (03.12.2026 abends) – Fassung 0.9.29 (Code 119), nicht veröffentlicht
+
+- **Klaus 03.12. (Bilder vom Tablet):** „die volle Breite ausnutzen“, „Tag, Woche … links“, „App-Glocke … Kontrast“, „wenn es geschlossen ist,
+  alles drauf“; „im Vollbild … der Kalender im Ganzen zu sehen, unten die Termine scrollbar“; „wenn nur 2 Termine sind … flacher“.
+  `rahmen/kalender/seite.css` (Block „Breiter Bildschirm und Vollbild“, ab 1100 px; darunter unverändert): Seite ohne 900-px-Grenze (die Ansichten-Spalte
+  links kommt dann aus dem Klon), „Ton und Dauer“ und App-Glocke in der Kopfreihe, Kästen in einer Hülle `.pa-kaesten` (`src/kalender-seite.tsx`)
+  nebeneinander, Liste rollt in sich. Vollbild (`mk-voll` des Klons): Kalender ohne eigenes Rollen, Stunden/Wochen nach Fensterhöhe, Liste rollt,
+  Zeilen oben ausgerichtet (nicht gestreckt), Kästen als Leiste unten. `kalender-thema.css`: „nächste …“ im Knopf App-Glocke weiß.
+  Probe `tests/kalender-breit.cjs` 26 (Gegenprobe `GEGEN=1` → 15 ROT, darunter die gestreckte Zeile).
+
 ## Eingang = noch nicht eingeordnet (03.12.2026 nachmittags) – Fassung 0.9.28 (Code 118), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.28.md`, nicht erneut auslösen; nächste 0.9.29 – Code 119
 
 - **Klaus 03.12.: „sobald sie eingeordnet ist, soll sie da verschwinden, weil es kein Eingang mehr ist“.** `hatBereich` in `app.js`:

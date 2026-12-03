@@ -27,3 +27,36 @@ html.pa-nur-glocke,html.pa-nur-glocke body{background:transparent}
 /* Kalender der Familienakte 2.28.96 (Vorbereitung 03.12. Punkt 2a, Klaus: „so, wie ich es mir vorstelle“): der Knopf „Notizen“ des Klons
    im Kalender tritt zurück – Notizen und Tagebuch führen in der Akte die Knöpfe der Kopfzeile und die Kästen darunter. */
 [data-mk-notizen]{display:none!important}
+/* Breiter Bildschirm und Vollbild (Klaus 03.12.2026, Bilder vom Tablet: „die volle Breite ausnutzen“, „Tag, Woche … links“,
+   „die App-Glocke woanders hin“, „wenn es geschlossen ist, alles drauf“; „der Kalender im Ganzen zu sehen, unten die Termine scrollbar“).
+   Unter 1100 px (geteilter Bildschirm, Handy) bleibt alles wie bisher. Die Ansichten-Spalte links kommt aus dem Klon, sobald die Karte breit ist. */
+.pa-kaesten{display:grid;gap:18px;align-content:start}
+@media (min-width:1100px){
+  .pa-kalender .site-main{max-width:none;padding-left:16px;padding-right:16px;gap:12px}
+  /* Kopf eine Reihe: „Mein Kalender“ links, „Ton und Dauer“ und App-Glocke rechts */
+  .pa-kalender .mein-kalender:not(.mk-voll){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
+  .pa-kalender .mein-kalender:not(.mk-voll)>*{grid-column:1/-1}
+  .pa-kalender .mein-kalender:not(.mk-voll)>.card-heading{grid-column:1;grid-row:1;margin-bottom:6px}
+  .pa-kalender .mein-kalender:not(.mk-voll)>.glocken-einstellung:not([open]){grid-column:2;grid-row:1;margin:0 0 6px}
+  .pa-kalender .mein-kalender .mk-kopf-knoepfe .glocken-schalter{min-height:34px;height:34px;padding:0 12px}
+  /* Kästen nebeneinander in einer Reihe */
+  .pa-kaesten{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+  .pa-kaesten>.pa-kasten{margin-top:0}
+  /* Liste unter dem Kalender rollt in sich, damit Kalender, Liste und Kästen auf einen Bildschirm passen */
+  .pa-kalender .mein-kalender:not(.mk-voll) .mk-zeitraum{max-height:clamp(130px,calc(100dvh - 830px),360px)}
+}
+/* Vollbild: der Kalender steht ganz, nur die Liste darunter rollt; die Kästen als Leiste unten */
+.mk-voll .mk-monat{flex:0 0 auto!important;max-height:none!important;overflow:visible!important}
+.mk-voll .mk-ansichten{position:static}
+.mk-voll .mk-tagesliste{flex:1 1 0!important;min-height:90px}
+/* wenige Termine bleiben flach (Klaus 03.12.: „wenn nur 2 Termine sind … flacher“) */
+.mk-voll .mk-zeitraum{align-content:start;align-items:start}
+.mk-voll .mk-stunden{grid-auto-rows:clamp(20px,calc((100dvh - 430px) / 14),44px)}
+.mk-voll .mk-woche{min-height:0}
+.mk-voll .mk-wochen-monat .mk-woche{min-height:clamp(44px,calc((100dvh - 470px) / 6),110px)}
+body.mk-voll-an .mein-kalender.mk-voll{bottom:66px}
+body.mk-voll-an .pa-kaesten{position:fixed;left:0;right:0;bottom:0;z-index:1001;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;
+  padding:6px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--canvas,#f8fafd);
+  border-top:1px solid var(--line,#ddd6ee);max-height:60dvh;overflow:auto}
+body.mk-voll-an .pa-kaesten .pa-kasten:not(.auf){padding-top:6px;padding-bottom:6px}
+body.mk-voll-an .pa-kaesten .pa-kasten{margin:0}

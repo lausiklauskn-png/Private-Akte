@@ -10,3 +10,5 @@
 .mk-tag.heute{border-color:#5b3aa6}
 .mk-tag.gewaehlt{background:#5b3aa6;border-color:#5b3aa6;color:#fff}
 .glocken-schalter[data-glocke=an],.app-shell .glocken-schalter[data-glocke=an]{background:#5b3aa6;border-color:#5b3aa6;color:#fff}
+/* „nächste Fr., 09:00“ im violetten Knopf App-Glocke lesbar (Klaus 03.12.: „der Kontrast stimmt nicht“) */
+.app-shell .glocken-schalter[data-glocke=an] small,.glocken-schalter[data-glocke=an] small{color:#fff;opacity:.9}

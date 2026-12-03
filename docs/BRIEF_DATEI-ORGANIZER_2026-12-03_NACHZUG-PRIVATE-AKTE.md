@@ -7,8 +7,8 @@ Klaus 03.12.2026: die Datei-Organizer-Sitzung zieht ihren fertigen Stand selbst 
 
 - Repo `lausiklauskn-png/Private-Akte` in die Sitzung holen, `CLAUDE.md` dort lesen (Abschnitt „Feste Regeln“).
 - Den Stand im Datei-Organizer erst auf dessen `main` zusammenführen; nachgezogen wird ein Commit von `main`.
-- Stand heute: Klon `datei-organizer` @ `d37e179` (`klone/datei-organizer.herkunft.json`). Nächste Fassung der Akte: 0.9.29 – Code 119
-  (falls 0.9.28 dann schon veröffentlicht ist; sonst steht die nächste Fassung oben in der `CLAUDE.md` der Akte).
+- Stand heute: Klon `datei-organizer` @ `d37e179` (`klone/datei-organizer.herkunft.json`). Nächste Fassung der Akte: 0.9.30 – Code 120 (0.9.29 ist der Kalender)
+  (maßgeblich ist, was oben in der `CLAUDE.md` der Akte als „nächste“ steht).
 
 ## Nachziehen
 

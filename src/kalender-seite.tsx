@@ -107,10 +107,13 @@ function Seite() {
     <KalenderAnmeldeHinweis vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>
     {meldung && <p className={meldung.kind === "success" ? "erledigt-meldung" : "form-error"} role="status" data-pa-meldung>{meldung.text}</p>}
     <MeinKalender vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>
+    {/* Kästen in einer Hülle: am breiten Bildschirm nebeneinander, im Vollbild als Leiste unten (seite.css, Klaus 03.12.) */}
+    <div className="pa-kaesten" data-pa-kaesten>
     {kasten("notizen", "Notizen", String(notizen.length), notizen.length ? <ul className="mk-liste">{notizen.map((r) => zeile(r, false))}</ul> : <p className="muted">Noch keine Notiz.</p>, notizKnopf)}
     {kasten("tagebuch", "Tagebuch", tagebuch.length ? `letzter Eintrag: ${wannKurz(memoryData(tagebuch[0])!.eventAt)}` : "",
       tagebuch.length ? <ul className="mk-liste" data-pa-tagebuch>{tagebuch.map((r) => zeile(r, true))}</ul> : <p className="muted">Noch kein Eintrag. Im Fenster „Erinnerung“ mit „Tagebucheintrag …“ beginnen.</p>)}
     <div data-pa-verbinden>{kasten("verbinden", "Kalender verbinden", "", <KalenderVerbinden vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>)}</div>
+    </div>
     {bearbeitet && stand.handle && memoryData(bearbeitet) && <MemoryBearbeiten event={bearbeitet} data={memoryData(bearbeitet)!} aufgaben={aufgabenZu(stand, bearbeitet.id)} vaultHandle={stand.handle}
       onZu={() => setAendern(null)} onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text: text || "Notiz gespeichert." }); }}/>}
     {glocke}
