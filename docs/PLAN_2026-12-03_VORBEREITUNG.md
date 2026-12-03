@@ -105,3 +105,26 @@ auf main nachsehen und den Klon familienakte nachziehen, damit der Kalender der 
 weg; dann Punkt 1 (Jetzt dran / Zuletzt bearbeitet / Neu) und „Passwort anzeigen“. Selbstständig, ohne Rückfragen, Proben mit Gegenproben,
 PR, zusammenführen, Fassung 0.9.26 (Code 116). Ausgeben auf mein Wort. Abschlussbrief mit Prüfliste.
 ```
+
+## 3 – Leiste oben selbst einrichten: genauso wie in der Familienakte (Klaus 03.12., Bilder vom Tablet, 0.9.25 neben Familienakte 2.28.95)
+
+**Klaus:** „Die Navi-Leiste funktioniert noch nicht richtig gut. Ich kann zwar Button, wie zum Beispiel den Tresor-Button, in die Navi-Leiste
+ziehen, aber nicht wieder zurück … mach es bitte genauso wie bei Familienakte … da funktioniert das Einfügen der Button und das Herausnehmen.
+Ganz einfach. Die Beschriftung bleibt in der Vollbildansicht drin bis zur Halbbildansicht. Wenn ich in die Handyansicht gehe, dann ist die
+Beschriftung weg, aber da bleibt ein Tooltip, sodass ich erkennen kann, um was es sich handelt.“
+
+**Befund Akte (0.9.25, P10):** Herausnehmen geht nur, indem man einen Knopf lange drückt und **bei geschlossenem Menü** mehr als 24 px nach unten
+aus der Leiste zieht – nicht zu erkennen, am Tablet offenbar gar nicht. Langes Drücken im ⋯-Menü legt sofort oben ab und schließt das Menü. Die
+Knöpfe der Leiste haben keine Beschriftung (nur Tooltip).
+
+**Vorbild Familienakte (`app/kopfleiste.tsx`, Merker `familienakte-kopfleiste-v1`, CSS `.kopf-wort` in `app/globals.css`):** das Menü öffnet ein
+Pfeil (⌃, nicht ⋯) und **bleibt offen**: oben „Lange drücken und nach oben ziehen“ mit ✕; darin die Knöpfe als kleine Kacheln mit Wort. Lange
+drücken und **nach oben in die Leiste ziehen** = hinein; aus der Leiste **nach unten ins offene Menü ziehen** = zurück; in der Leiste verschieben.
+Was nicht in die Breite passt, steht vorn im Menü auf grauem Feld. „Leiste zurücksetzen“ erst nach einer eigenen Änderung. Hinweis nach dem
+Ablegen („„Post“ liegt jetzt oben in der Leiste.“). **Beschriftung** unter dem Zeichen (`.kopf-wort`) bei breitem und halbem Bildschirm,
+am Handy nur das Zeichen mit Tooltip. Nicht bunt: in der Leiste alle gleich, im Menü grau. Auch Kästen der Startseite lassen sich nach oben ziehen.
+
+**Vorschlag:** die Leiste der Akte nach genau diesem Muster neu: Verhalten, Menü und Beschriftung wie `kopfleiste.tsx`. Weg: entweder die
+Komponente aus dem Klon bündeln (wie den Kalender, esbuild + React – die Hülle ist sonst ohne React) oder in `app.js` gleich nachbauen.
+**Offen für die Plansitzung:** welcher Weg; ob die fünf farbigen Werkzeugknöpfe der Akte (Portemonnaie, Scan, Organizer, Notiz, Kalender) bunt
+bleiben (Familienakte: „nicht bunt“) und ob sie wie dort mit Wort darunter stehen.
