@@ -3,6 +3,9 @@
 Gesammelt für die nächste Bausitzung. Klaus' Worte, Befund, Entscheidung. **Fertig (Klaus 03.12.: „Das war erstmal alles, mach den Plan
 fertig“). Nichts gebaut – gebaut wird erst nach Klaus' Go (Abschnitt „Ablauf“).**
 
+**Go 03.12. mittags:** Familienakte 2.28.96 ist auf `main` @ `1a116f1` (= Merge von #290) und veröffentlicht. Gebaut wird jetzt nach
+`docs/PLAN_2026-12-03_VERTEILUNG.md` (Sitzung S3, parallel zu Familienakte 2.28.97 und Datei-Organizer); der Startauftrag dort gilt.
+
 | Punkt | Inhalt | Stand |
 |---|---|---|
 | 1 | Aktenschrank: „Neues“ → Als Nächstes (früher „Jetzt dran“) · Zuletzt bearbeitet · Neu | Weg wie Familienakte (`buildFamilyCockpit`) |

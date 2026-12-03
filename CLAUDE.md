@@ -128,6 +128,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   schloss über `setTimeout` – Esc schloss dann nur das Menü statt des Fensters. Beides machte `tests/probe.cjs` unter Last rot.
 - Proben: `probe.cjs` 640/0, `copilot.cjs` 188, `einrichten.cjs` 48, `sprache.cjs` 44, `android-diktat.cjs` 39, `kikern` 233. Am Gerät ungeprüft.
 
+**Verteilung 03.12.2026 mittags: `docs/PLAN_2026-12-03_VERTEILUNG.md`** – drei Bausitzungen parallel (S1 Familienakte 2.28.97, S2 Datei-Organizer,
+S3 Private Akte 0.9.26), Format der Fingerabdruck-Liste, Abgleich der Eingangspunkte, Startaufträge. Freibrief für alle (Klaus 03.12.).
+
 **Vorbereitung 03.12.2026 (fertig): `docs/PLAN_2026-12-03_VORBEREITUNG.md`** – Aktenschrank „Jetzt dran / Zuletzt bearbeitet / Neu“ (Punkt 1),
 Kalender = Kalender der Familienakte (Punkt 2), Leiste wie Familienakte, Werkzeuge bunt mit Wort, am Handy ausrollen wie das Schnellmenü (Punkt 3). **Gebaut wird erst nach Klaus' Go, wenn die Familienakte mit dem Kalender fertig ist** – dann
 zuerst den Klon nachziehen (Abschnitt „Ablauf“, Startauftrag dort).
