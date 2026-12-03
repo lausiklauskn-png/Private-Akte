@@ -144,3 +144,7 @@ wischen, Zurück oder Tipp daneben → wieder zu. Im ausgerollten Raster lange d
 Reihe holen (wie dort der Stift). Zu prüfen: wie das mit dem ⌃-Menü der Familienakte zusammengeht (am Handy ersetzt das Ausrollen das
 Menü); Griff darf nicht mit der Seitenleiste oder der Wischgeste von Android kollidieren. Probe: Wischen nach unten öffnet, Raster 4
 Spalten bei 360/412 px, alle Worte ganz sichtbar, nach oben/Zurück schließt.
+**Klaus dazu: „Genauso wäre es perfekt, von der Art her.“** Im ausgerollten Raster sieht man an der Farbe, was oben in der Leiste steht:
+Knöpfe **in der Leiste** in ihrer Farbe (bunt wie heute), Knöpfe **nicht in der Leiste** gedämpft/grau (wie die dunklen, inaktiven Kacheln
+im Schnellmenü). Ein Knopf, der nach oben geholt wird, bekommt seine Farbe; einer, der herausgenommen wird, wird grau. Probe: Farbe im
+Raster = Stand der Leiste, nach Hinein-/Herausnehmen umgeschaltet.
