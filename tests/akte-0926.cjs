@@ -73,11 +73,14 @@ const pdf = (id, wort) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 
       await t.ki.termin({ art: 'frist', titel: 'Probe Frist später', datum: tag(20), uhrzeit: '', docId: null });
       await t.ki.termin({ art: 'frist', titel: 'Probe Steuer überfällig', datum: tag(-3), uhrzeit: '', docId: null });
       await t.ki.termin({ art: 'aufgabe', titel: 'Probe heute anrufen', datum: tag(0), uhrzeit: '', docId: null });
+      await t.ki.termin({ art: 'frist', titel: 'Probe Frist in fünf Tagen', datum: tag(5), uhrzeit: '', docId: null });
+      await t.ki.termin({ art: 'aufgabe', titel: 'Probe übermorgen', datum: tag(2), uhrzeit: '10:00', docId: null });
       await termineLaden(); mainZeigen(); });
     await p.waitForSelector('[data-als-naechstes] .ak-jetzt-k', { timeout: 8000 }).catch(() => {});
     const jetzt = await p.$$eval('[data-als-naechstes] .ak-jetzt-k', l => l.map(e => [e.querySelector('b').textContent, e.dataset.jetztArt]));
     soll(jetzt.length >= 2 && jetzt[0][0] === 'Probe Steuer überfällig' && jetzt[0][1] === 'overdue', `${name}: Als Nächstes: Überfälliges zuerst (${JSON.stringify(jetzt)})`);
     soll(jetzt.length <= 3, `${name}: Als Nächstes höchstens drei`);
+    soll(jetzt.map(x => x[0]).join('|') === 'Probe Steuer überfällig|Probe heute anrufen|Probe übermorgen', `${name}: Als Nächstes der Reihe nach nach Tag (Klaus 03.12.: 8.12. stand vor 4.12.) – ${JSON.stringify(jetzt.map(x => x[0]))}`);
     soll(!!(await p.$('[data-als-naechstes] [data-a=kalender-alle]')), `${name}: „alle ansehen“ führt in den Kalender`);
     // Unterlagen: zwei PDFs mit derselben Herkunfts-Kennung, anderer Inhalt
     const ids = await p.evaluate(async ([a, c]) => { const t = window.PrivateAkteTresor, f = (n, s) => new File([Uint8Array.from(atob(s), x => x.charCodeAt(0))], n, { type: 'application/pdf' });

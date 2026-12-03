@@ -565,15 +565,16 @@ const kalender = {
   async alsNaechstes(max = 3) {
     const { records, relations } = await readLocalVaultData(await browserVault());
     const c = buildFamilyCockpit({ records, relations, documents: [], versions: [], now: new Date() });
-    const art = ["task", "deadline", "reminder"], gesehen = new Set<string>(), aus: { id: string; titel: string; detail: string; marke: string; tag: string }[] = [];
+    const art = ["task", "deadline", "reminder"], gesehen = new Set<string>(), aus: { id: string; titel: string; detail: string; marke: string; tag: string; um: string }[] = [];
     for (const p of c.priorities) {
       if (!art.includes(String(p.sourceType)) || p.urgency === "new" || gesehen.has(p.sourceId)) continue;
       const r = records.find((x) => x.id === p.sourceId); if (!r || NICHT_OFFEN.includes(r.status)) continue;
       const d = r.data as { title?: string; dueAt?: string; remindAt?: string }, tag = String(d.dueAt || d.remindAt || "").slice(0, 10);
-      gesehen.add(p.sourceId); aus.push({ id: r.id, titel: String(d.title || p.title), detail: p.sensitive ? String(p.detail).replace(/^Geschützt[^·]*·\s*/, "") : p.detail, marke: p.urgency, tag });
-      if (aus.length >= max) break;
+      const zeit = d.dueAt ? String(kalenderFelder(r).dueTime || "") : String(d.remindAt || "").slice(11, 16);
+      gesehen.add(p.sourceId); aus.push({ id: r.id, titel: String(d.title || p.title), detail: p.sensitive ? String(p.detail).replace(/^Geschützt[^·]*·\s*/, "") : p.detail, marke: p.urgency, tag, um: `${tag || "9999"}${zeit || "99"}` });
     }
-    return aus;
+    // Der Reihe nach (Klaus 03.12.2026: „der 8.12. vor dem 4.12. … die Reihenfolge stimmt nicht“): nach Tag und Uhrzeit, Überfälliges liegt damit vorn.
+    return aus.sort((x, y) => x.um.localeCompare(y.um)).slice(0, max).map(({ um: _um, ...rest }) => rest);
   },
   /** Abhaken im Glockenfeld der Hülle: derselbe Schritt wie ✓ in „Mein Kalender“. */
   async erledigen(id: string) { await updateLocalScheduleStatus(await browserVault(), id, "erledigt"); },
