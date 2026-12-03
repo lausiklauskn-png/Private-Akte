@@ -6,7 +6,7 @@ fertig“). Nichts gebaut – gebaut wird erst nach Klaus' Go (Abschnitt „Abla
 | Punkt | Inhalt | Stand |
 |---|---|---|
 | 1 | Aktenschrank: „Neues“ → Als Nächstes (früher „Jetzt dran“) · Zuletzt bearbeitet · Neu | Weg wie Familienakte (`buildFamilyCockpit`) |
-| 2 | Kalender = Kalender der Familienakte (Klon nachziehen, Doppeltes weg), Bauauftrag 2a | wartet auf #290 auf `main` der Familienakte |
+| 2 / 2a | Kalender = Kalender der Familienakte 2.28.96 (Klon nachziehen, Pin); Notizen/Tagebuch bleiben wie in der Akte 0.9.25, Tagebuch-Formular von Hand nicht übernehmen, Notiz-Knopf oben bleibt | wartet auf #290 auf `main` der Familienakte |
 | 3 | Leiste oben: wie Familienakte, Werkzeuge bunt mit Wort, am Handy ausrollen wie das Schnellmenü | entschieden, in `app.js` nachbauen |
 
 ## 1 – Zeile „Neues“ im Aktenschrank
@@ -225,8 +225,8 @@ Raster = Stand der Leiste, nach Hinein-/Herausnehmen umgeschaltet.
 ```
 Bau Private Akte nach der Vorbereitung vom 03.12.2026. Nur Repo Private-Akte bauen, Familienakte nur lesen. Lies zuerst CLAUDE.md und
 docs/PLAN_2026-12-03_VORBEREITUNG.md (Punkte 1–3 und 2a, Abschnitt „Ablauf“). Die Familienakte ist mit dem Kalender fertig – zuerst ihren Stand
-auf main nachsehen (PR #290 gemergt, 2.28.96) und den Klon familienakte auf den Merge-Commit nachziehen (Pin), damit der Kalender der Akte genau der der Familienakte ist; Doppeltes in der Hülle
-weg; dann Punkt 1 (Als Nächstes / Zuletzt bearbeitet / Neu), Punkt 3 (Leiste wie in der Familienakte, Werkzeuge bunt mit
+auf main nachsehen (PR #290 gemergt, 2.28.96) und den Klon familienakte auf den Merge-Commit nachziehen (Pin), damit der Kalender der Akte genau der der Familienakte ist; Notizen/Tagebuch im Kalender
+bleiben wie in der Akte 0.9.25, Knöpfe Notizen/Tagebuch des Klons treten zurück, kein Tagebuch-Formular von Hand (Punkt 2a); dann Punkt 1 (Als Nächstes / Zuletzt bearbeitet / Neu), Punkt 3 (Leiste wie in der Familienakte, Werkzeuge bunt mit
 Wort, am Handy ausrollen wie das Schnellmenü – erst die Vorschau zeigen) und „Passwort anzeigen“. Sonst selbstständig, ohne Rückfragen,
 Proben mit Gegenproben, PR, zusammenführen, Fassung 0.9.26 (Code 116). Ausgeben auf mein Wort. Abschlussbrief mit Prüfliste.
 ```
