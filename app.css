@@ -676,7 +676,6 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .blink{animation:blink 1.6s ease-out 1}@keyframes blink{0%{box-shadow:0 0 0 3px rgba(16,124,65,.55)}100%{box-shadow:0 0 0 3px rgba(16,124,65,0)}}
 /* P10: herausgezogene Knöpfe in der Leiste – eigene Farbe (in jeder Farbpalette gleich: weißes Zeichen auf kräftigem Verlauf) */
 .werk-mehr .lfrage{font-weight:800;font-size:18px;color:#fff}
-.werk.werk-farbe{background:conic-gradient(#e2596b,#f0b93a,#2bb673,#2b8fe0,#9a7bd6,#e2596b)}
 .werk[hidden]{display:none}
 #kopfknoepfe .nurschmal.hat-ueber{position:relative}
 #kopfknoepfe .nurschmal.hat-ueber::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#2bb673;border:1px solid #fff}
@@ -717,7 +716,6 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .werk{width:auto;height:auto;border-radius:12px;background:none;border:0;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;color:var(--navy)}
 .werk .werk-kreis{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,var(--a),var(--b));border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 8px color-mix(in srgb,var(--b) 35%,transparent)}
 .werk.werk-farbe{background:none}
-.werk.werk-farbe .werk-kreis{background:conic-gradient(#e2596b,#f0b93a,#2bb673,#2b8fe0,#9a7bd6,#e2596b)}
 .werk .werk-wort{display:none}
 .werkleiste .werk.gezogen-ord .werk-kreis{opacity:.55;transform:scale(1.08)}
 .werkleiste .werk.ziel-ord-vor .werk-kreis{box-shadow:-4px 0 0 var(--teal)}.werkleiste .werk.ziel-ord-nach .werk-kreis{box-shadow:4px 0 0 var(--teal)}

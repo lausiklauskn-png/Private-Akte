@@ -24,7 +24,9 @@ const P = {
  datei:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
  pdf:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 17v-4h1.2a1.2 1.2 0 0 1 0 2.400H8m4.500 1.600v-4h.8a2 2 0 0 1 0 4Zm4 0v-4h2m-2 2h1.500"/>',
  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M3 12h18"/>',
- stift:'<path d="M4 20h4L20 8l-4-4L4 16Z"/>', auge:'<path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>', muell:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', teilen:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.600 13.500 6.800 4M15.400 6.500l-6.800 4"/>', sort:'<path d="M4 6h16M7 12h10M10 18h4"/>',
+ stift:'<path d="M4 20h4L20 8l-4-4L4 16Z"/>',
+ /* Farbpalette als Strichzeichen, aus Private Brain Pro (native/native-palette.js; Klaus 03.12.2026) */
+ palette:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.6-3.2l-.3-.4a1.5 1.5 0 0 1 1.2-2.4H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z M7 9h.1M10 6h.1M15 7h.1M17 11h.1"/>', auge:'<path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>', muell:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>', teilen:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.600 13.500 6.800 4M15.400 6.500l-6.800 4"/>', sort:'<path d="M4 6h16M7 12h10M10 18h4"/>',
  ordner:'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v6m-3-3 3 3 3-3"/>',
  importpfeil:'<path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/>', exportpfeil:'<path d="M12 15V4m-4 4 4-4 4 4M5 19h14"/>',
  haken:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -180,13 +182,13 @@ const WERK = [
  ['kalender','kalender','Kalender','kal','Termine und Fristen']
 ];
 const WERKFARBE = {geld:['#f0b93a','#b77a0c'],pdf:['#e2596b','#9b1f38'],sort:['#2bb673','#107c41'],akte:['#1aa59d','#0b5a66'],kal:['#9a7bd6','#5b3aa6']};
-const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','','Farbpalette'],['sprache','mikro','Spracherkennung'],['hilfe','','Hilfe']];
+const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','palette','Farbpalette'],['sprache','mikro','Spracherkennung'],['hilfe','','Hilfe']];
 /* P10 Leiste oben selbst einrichten (Klaus 02.12., Vorschau docs/vorschau/leiste-einrichten-2026-12-03.html): die Knöpfe der Leiste lassen
    sich lange gedrückt verschieben; ein Eintrag aus ⋯ kommt lange gedrückt oben in die Leiste (mit eigener Farbe), nach unten aus der Leiste
    gezogen geht er zurück ins Menü. Reihenfolge und Auswahl je Gerät in pa_leiste_v1; „Leiste zurücksetzen“ ganz unten im ⋯-Menü.
    Passt die Leiste nicht in die Breite, stehen die letzten herausgezogenen Knöpfe wieder hinter ⋯ (nichts geht verloren). */
 const LEISTE = 'pa_leiste_v1';
-const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], sprache:['#e08a3c','#a3520f'], hilfe:['#5b8def','#2b54b8']};
+const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], farbe:['#9a7bd6','#5b3aa6'], sprache:['#e08a3c','#a3520f'], hilfe:['#5b8def','#2b54b8']};
 const istWerk = a => WERK.some(w => w[0] === a), istMehr = a => MEHR.some(m => m[0] === a), istKnopf = a => istWerk(a) || istMehr(a);
 /* Leiste wie in der Familienakte (0.9.26, Vorbereitung Punkt 3, Klaus 03.12.: „mach es bitte genauso wie bei Familienakte“): jeder Knopf –
    Werkzeug oder aus dem Menü – lässt sich hineinziehen und wieder herausnehmen. Ab Werk die fünf Werkzeuge. Ab 700 px steht unter jedem
@@ -205,7 +207,7 @@ function leisteSetzen(r){ merkSchreiben(LEISTE, {reihe: r}); kopfZeigen(); if ($
 function leisteAnheften(a, vor){ if (!istKnopf(a)) return; const r = leisteReihe().filter(x => x !== a), i = vor ? r.indexOf(vor) : -1; if (i >= 0) r.splice(i, 0, a); else r.push(a); leisteSetzen(r);
   toast(`„${knopfDaten(a).t}“ liegt jetzt oben in der Leiste.`); }
 function leisteLoesen(a){ if (!istKnopf(a)) return; leisteSetzen(leisteReihe().filter(x => x !== a)); toast(`„${knopfDaten(a).t}“ ist wieder im Menü.`); }
-const kreisInnen = (a, d) => a === 'farbe' ? '' : d.i ? ic(d.i) : '<b class="lfrage">?</b>';
+const kreisInnen = (a, d) => d.i ? ic(d.i) : '<b class="lfrage">?</b>';
 function knopfLeiste(a){ const d = knopfDaten(a);
   return `<button class="werk${istMehr(a) ? ' werk-mehr' : ''}${a === 'farbe' ? ' werk-farbe' : ''}" data-a="${a}" data-ort="akte" data-zieh="${a}" aria-label="${d.t}" data-tipp="${d.t}" ${d.u ? `data-tipp2="${d.u}"` : ''} ${d.f ? `style="--a:${d.f[0]};--b:${d.f[1]}"` : ''}><span class="werk-kreis">${kreisInnen(a, d)}</span><span class="werk-wort">${WORT[a] || d.t}</span></button>`; }
 /* Passt die Leiste nicht, die letzten angehefteten hinter ⋯ – erst alle zeigen, dann von hinten ausblenden, bis nichts übersteht. */
@@ -2166,7 +2168,7 @@ function seitenleisteZeigen(){
     + (zurTiefe() ? k('leiste-zurueck', ic('zurueck'), 'Zurück') : '')
     + (s.ansicht !== 'start' || s.frage || s.bereich ? k('geh', ic('start'), 'Startseite', 'data-zu="start"') : '')
     + [['akten', 'Akten'], ['eingang', 'Eingang'], ['baum', 'Baum']].filter(([id]) => s.ansicht !== id).map(([id, t]) => k('geh', ic(id), t + (id === 'eingang' && einordnenZahl() ? ` <span class="zahl">${einordnenZahl()}</span>` : ''), `data-zu="${id}"`)).join('') + '<hr>'
-    + MEHR.filter(([a]) => a !== 'sprache').map(([a, i, t]) => k(a, a === 'farbe' ? '<span class="fleck farbknopf"></span>' : i ? ic(i) : '<b class="lfrage">?</b>', t, 'data-ort="akte"')).join('') + '</div>';
+    + MEHR.filter(([a]) => a !== 'sprache').map(([a, i, t]) => k(a, i ? ic(i) : '<b class="lfrage">?</b>', t, 'data-ort="akte"')).join('') + '</div>';
   /* Aufgeklappt bleibt die Leiste ganz im Bild (0.9.21: mit „Mit KI arbeiten“ ist sie eine Zeile höher – weit oben oder unten
      verankert lag sonst ihr Schließen-Knopf außerhalb). */
   if (leistePos.seite !== 'u') { const r = o.getBoundingClientRect(), d = r.top < 6 ? 6 - r.top : r.bottom > innerHeight - 6 ? innerHeight - 6 - r.bottom : 0; if (d) o.style.top = `calc(${o.style.top} + ${Math.round(d)}px)`; }
