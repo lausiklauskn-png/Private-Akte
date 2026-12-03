@@ -107,7 +107,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Eingang = noch nicht eingeordnet (03.12.2026 nachmittags) – Fassung 0.9.28 (Code 118)
+## Eingang = noch nicht eingeordnet (03.12.2026 nachmittags) – Fassung 0.9.28 (Code 118), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.28.md`, nicht erneut auslösen; nächste 0.9.29 – Code 119
 
 - **Klaus 03.12.: „sobald sie eingeordnet ist, soll sie da verschwinden, weil es kein Eingang mehr ist“.** `hatBereich` in `app.js`:
   eine Unterlage mit Bereich (außer „Sonstiges“) gilt als eingeordnet und steht nicht im Eingang (auch Zahl, Große KI, „ähnlich wie …“,
