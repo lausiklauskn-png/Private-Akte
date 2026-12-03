@@ -120,6 +120,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `buildFamilyCockpit` (der Klon reiht Fristen vor Termine), sortiert aber nach Tag und Uhrzeit (Überfälliges damit vorn). Probe in `akte-0926.cjs`.
 - **Farbpalette als Strichzeichen (Klaus 03.12.):** Zeichen `palette` aus Private Brain Pro (`native/native-palette.js`) in Seitenleiste, ⋯-Kachelmenü und
   Leiste; aktiv bunter Kreis mit weißem Strich, inaktiv grau wie die anderen. Der runde bunte Knopf im Kopf bleibt.
+- **Zurück ins Menü schieben (Klaus 03.12.: „wie bei der Familienakte“):** im ⋯-Menü eine bunte Kachel auf eine graue (oder unter die bunten) ziehen
+  = aus der Leiste (`loslassen`, Zweig `lm`); kurz verrutscht bleibt sie. Probe `leiste.cjs` (GEGEN=4 rot).
 
 ## Eingang = noch nicht eingeordnet (03.12.2026 nachmittags) – Fassung 0.9.28 (Code 118), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.28.md`, nicht erneut auslösen; nächste 0.9.29 – Code 119
 

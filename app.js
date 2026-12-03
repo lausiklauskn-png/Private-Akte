@@ -2336,7 +2336,7 @@ document.addEventListener('click', ev => { if (ev.target.closest && ev.target.cl
     zug.ziel = {art: ziel.art, key: ziel.key, nachher: zug.art === 'start' ? reihe.indexOf(ziel.key) > reihe.indexOf(zug.key) : (x > r.left + r.width / 2 || y > r.bottom - 4)}; markieren(); };
   document.addEventListener('pointermove', ev => { if (warte && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { clearTimeout(warte); warte = null; return; } if (zug) { ev.preventDefault(); bewegen(ev.clientX, ev.clientY); } }, {passive: false});
   document.addEventListener('touchmove', ev => { if (!zug) return; ev.preventDefault(); const t = ev.touches[0]; if (t) bewegen(t.clientX, t.clientY); }, {passive: false});
-  const loslassen = () => { if (!zug) return ende(); const {art, key, ziel, x, y} = zug; schluck = art; setTimeout(() => { schluck = false; }, 400); ende();
+  const loslassen = () => { if (!zug) return ende(); const {art, key, ziel, x, y, weit} = zug; schluck = art; setTimeout(() => { schluck = false; }, 400); ende();
     // P10: aus der Leiste nach unten (oder oben) herausgezogen = zurück ins Menü (nur, was aus ⋯ kam).
     // 0.9.26 (Punkt 3): aus der Leiste ins offene Menü gezogen – oder bei zugeklapptem Menü weit nach unten – = heraus (jeder Knopf).
     if (art === 'leiste' && !ziel) { const l = $('werkleiste'), r = l && l.getBoundingClientRect(), m = document.querySelector('.leistenmenue>div'), mr = m && m.getBoundingClientRect();
@@ -2347,6 +2347,10 @@ document.addEventListener('click', ev => { if (ev.target.closest && ev.target.cl
     if (art === 'lm') { const r0 = leisteReihe(), drin = r0.includes(key), l = $('werkleiste'), lr = l && l.getBoundingClientRect();
       if (ziel && (ziel.art === 'leiste' || r0.includes(ziel.key))) { const r = r0.filter(k => k !== key), i = r.indexOf(ziel.key); r.splice(ziel.nachher ? i + 1 : i, 0, key); leisteSetzen(r); if (!drin) toast(`„${knopfDaten(key).t}“ liegt jetzt oben in der Leiste.`); return; }
       if (!drin && lr && y <= lr.bottom + 8) return leisteAnheften(key);
+      // Bunte Kachel (in der Leiste) im Menü zu den grauen gezogen = wieder heraus aus der Leiste (Klaus 03.12.2026: „wie bei der Familienakte“).
+      const m = document.querySelector('.leistenmenue>div'), mr = m && m.getBoundingClientRect();
+      const anUnten = Math.max(0, ...[...document.querySelectorAll('.leistenmenue .lm-k.an')].map(e => e.getBoundingClientRect().bottom));
+      if (drin && weit && mr && y >= mr.top && y <= mr.bottom && x >= mr.left && x <= mr.right && ((ziel && !r0.includes(ziel.key)) || y > anUnten + 4)) return leisteLoesen(key);
       return; }
     if (!ziel) return;
     const r = reiheVon(art).filter(k => k !== key), i = r.indexOf(ziel.key); if (i < 0) return; r.splice(ziel.nachher ? i + 1 : i, 0, key);

@@ -3,6 +3,7 @@
 // Gegenproben: GEGEN=1 – Kachel aus dem Menü nach oben gezogen kommt nicht in die Leiste → rot.
 //              GEGEN=2 – Wort unter dem Knopf zu schmal (abgeschnitten) → rot.
 //              GEGEN=3 – Herausziehen ins offene Menü wirkt nicht → rot.
+//              GEGEN=4 – bunte Kachel im Menü zu den grauen gezogen wirkt nicht → rot.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 (async () => {
@@ -10,6 +11,7 @@ const fs = require('fs'), path = require('path');
   const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); };
   let app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'app.css'), 'utf8');
   if (process.env.GEGEN === '1') app = app.replace("if (art === 'lm') {", "if (art === 'lm') { return;");
+  if (process.env.GEGEN === '4') { const z = "((ziel && !r0.includes(ziel.key)) || y > anUnten + 4)) return leisteLoesen(key);"; if (!app.includes(z)) throw new Error('Gegenprobe 4 greift nicht'); app = app.replace(z, 'false) return;'); }
   if (process.env.GEGEN === '2') css += '\n.werk .werk-wort{max-width:34px;overflow:hidden}';
   if (process.env.GEGEN === '3') app = app.replace("if (mr && y >= mr.top && y <= mr.bottom && x >= mr.left && x <= mr.right) return leisteLoesen(key);", "if (mr && y >= mr.top) return;");
   const AB_WERK = ['bon-start', 'scan', 'viele', 'notiz', 'kalender'];
@@ -71,6 +73,12 @@ const fs = require('fs'), path = require('path');
     soll(!(await reihe()).includes('notiz') && (await kachel('notiz'))?.grau, `${name}: auch ein Werkzeug (Notiz) lässt sich herausnehmen (${await reihe()})`);
     { const z = await mitte('#werkleiste .werk:not([hidden]) .werk-kreis'); await lang('.leistenmenue .lm-k[data-a=notiz]', { x: z.l + 3, y: z.y }); }
     soll((await reihe()).includes('notiz'), `${name}: Notiz wieder hineingezogen (${await reihe()})`);
+    // Im Menü selbst: bunte Kachel zu den grauen gezogen = heraus (Klaus 03.12.: „wie bei der Familienakte“); nur kurz verrutscht = bleibt
+    { const k = await mitte('.leistenmenue .lm-k[data-a=notiz]'); await lang('.leistenmenue .lm-k[data-a=notiz]', { x: k.x + 14, y: k.y }); }
+    soll((await reihe()).includes('notiz'), `${name}: bunte Kachel nur kurz verrutscht – bleibt in der Leiste`);
+    { const z = await mitte('.leistenmenue .lm-k[data-a=hilfe]'); await lang('.leistenmenue .lm-k[data-a=notiz]', { x: z.x, y: z.y }); }
+    soll(!(await reihe()).includes('notiz') && (await kachel('notiz'))?.grau, `${name}: bunte Kachel im Menü auf eine graue gezogen – heraus (${await reihe()})`);
+    { const z = await mitte('#werkleiste .werk:not([hidden]) .werk-kreis'); await lang('.leistenmenue .lm-k[data-a=notiz]', { x: z.l + 3, y: z.y }); }
     // Tipp auf eine Kachel löst aus
     await p.waitForTimeout(450); await p.click('.leistenmenue .lm-k[data-a=drucken]'); await p.waitForTimeout(200);
     soll(!!(await p.evaluate(() => document.getElementById('fensterort').innerHTML)), `${name}: Tipp auf die Kachel öffnet „Drucken“`);
