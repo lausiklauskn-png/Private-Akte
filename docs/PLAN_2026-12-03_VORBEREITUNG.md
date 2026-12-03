@@ -62,6 +62,9 @@ Die heutige Zeile „Neues“ entfällt.
   „Abbrechen“ öffnet die Ordnerwahl neu · „Passwort anzeigen“ an allen Passwortfeldern · Einrichten-Leiste ohne kurzes Rot.
 - **Private Akte:** Klon `familienakte` steht noch auf **2.28.94** (`fa5c607`) – im Kalender der Akte fehlt also alles davon.
 
+**Klaus 03.12.:** „Der Kalender ist bei dir nicht so wie in der Familienakte. Da wurde er umgestaltet, viel besser. Und so hätte ich es auch
+gerne. Plus die neuen Veränderungen, die gerade gemacht werden.“ → **Entschieden:** Kalender der Akte = Kalender der Familienakte (2.28.96).
+
 **Für den Bau in der Akte:**
 1. Klon `familienakte` nachziehen, sobald 2.28.96 auf `main` ist (sonst 2.28.95) – `node tools/klon-nachziehen.mjs familienakte …`, `npm run bau`.
 2. **Doppelt prüfen:** die Akte hat seit 0.9.25 eigene Kästen Notizen · Tagebuch · Kalender verbinden und Knöpfe in der Rahmen-Leiste
