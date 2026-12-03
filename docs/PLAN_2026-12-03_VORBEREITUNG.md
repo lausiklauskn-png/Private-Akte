@@ -115,8 +115,20 @@ Quelle: Repo `lausiklauskn-png/Meine-Familienakte`, nach dem Merge von PR #290 a
   `sicherung-krypto.ts` → `tresor.js` neu bauen, **alle** Proben laufen lassen (nicht nur den Kalender), Backup/Kopie besonders.
 - **Doppeltes, das wegmuss:** `MeinKalender` hat jetzt selbst `onTagebuch` und einen Knopf „Tagebuch · letzter Eintrag: …“ in seiner Leiste.
   Die Akte hat dafür eigene Knöpfe (`kalKastenKnoepfe` in `app.js`, Kästen in `kalender-seite.tsx`). Entscheidung der Vorbereitung: der Knopf
-  des Klons bleibt, `onTagebuch` wird an den Kasten „Tagebuch“ der Akte angeschlossen (öffnet und springt hin); die eigenen Leistenknöpfe der
+  des Klons bleibt, `onTagebuch` wird an den Kasten „Tagebuch“ der Akte angeschlossen (öffnet und springt hin; **nicht** zur Tagebuch-Seite
+  der Familienakte, siehe unten); die eigenen Leistenknöpfe der
   Hülle fallen weg, wenn der Klon Notizen/Tagebuch oben selbst zeigt. Am gebauten Stand nachsehen, nichts doppelt stehen lassen.
+- **Klaus 03.12. (entschieden): nicht alles mitnehmen – das Tagebuch von Hand bleibt draußen.** In der Familienakte führt der Knopf
+  „Tagebuch“ im Kalender (`onTagebuch={() => onGo("memory")}`, `health-portal.tsx`) auf die Tagebuch-Seite mit dem Formular „Was ist heute
+  passiert?“ (Textfeld, Foto, Stimmung, Person, „Eintrag prüfen“, Entwürfe). **Das kommt nicht in die Akte.** Klaus: „Das Manuelle finde
+  ich vollkommen überflüssig, wenn man das einsprechen kann … im Sprechfeld kann man ja auch nochmal tippen.“ Neue Tagebucheinträge
+  entstehen in der Akte nur über das Fenster „Erinnerung“ › Reiter „Tagebuch“ (einsprechen, im Sprechfeld nachtippen, Stimmung, auf Wunsch
+  Erinnerung). In der Akte bekommt `MeinKalender` als `onTagebuch` die eigene Aktion: Kasten „Tagebuch“ der Akte aufklappen (Liste der
+  Einträge, letzter Eintrag). Der Klon bleibt dafür trotzdem Datei für Datei gleich (Regel „Klone nie von Hand ändern“) – „nicht mitnehmen“
+  heißt: nicht bündeln und nicht verdrahten; `health-portal.tsx` wird von der Hülle ohnehin nicht gebündelt. Probe: im Kalender kein Weg zu
+  einem Tagebuch-Formular, `[data-tagebuch-erfassen]` gibt es in der Akte nicht.
+- **Klaus 03.12. (entschieden): der Notiz-Knopf ✎ oben in der Navi-Leiste der Akte bleibt unverändert** (öffnet „Erinnerung“ mit dem
+  Reiter „Tagebuch“, am Handy schnell zu erreichen). Das Nachziehen des Kalenders rührt ihn nicht an.
 - **Neu nutzen:** `meinKalenderOeffnen(tag, id, true)` öffnet „Alle offenen“ – das Glockenfeld der Akte (Knopf „Kalender öffnen“) und
   „Als Nächstes“ (Punkt 1, „alle ansehen“) springen damit hin.
 - **Glocke:** `#glocke` der Akte nimmt dieselbe Seite des Klons – plant nach dem Nachziehen nur Offenes; Probe: erledigt → keine Glocke,
