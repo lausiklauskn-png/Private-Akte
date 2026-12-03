@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.27', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.28', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1121,7 +1121,9 @@ const docsInAkte = id => (echt.liste || []).filter(d => echtBezug(d).akten.inclu
 const docsZuPerson = p => (echt.liste || []).filter(d => echtBezug(d).personen.includes(p.id) || (!echtBezug(d).personen.length && echtPersonen(d).some(n => gleichName(n, p.name))));
 /* Klaus 30.11.: was der Datei-Organizer schon sortiert übergeben hat, ist eingeordnet und gehört nicht in den Eingang. */
 const vomOrganizer = d => /(^|\n)Aus dem Datei-Organizer – /.test(String(d.notes || ''));
-const offenEinordnen = () => (echt.liste || []).filter(d => !echtBezug(d).akten.length && !echtPersonen(d).length && !vonKi(d) && !vomOrganizer(d));
+/* Eingeordnet = hat einen Bereich (außer „Sonstiges“), eine Person oder eine Akte (Klaus 03.12.2026: „sobald sie eingeordnet ist, soll sie da verschwinden“). */
+const hatBereich = d => { const k = bereichKern(String(d.category || '')); return !!k && k !== bereichKern('Sonstiges'); };
+const offenEinordnen = () => (echt.liste || []).filter(d => !hatBereich(d) && !echtBezug(d).akten.length && !echtPersonen(d).length && !vonKi(d) && !vomOrganizer(d));
 const einordnenZahl = () => offenEinordnen().length;
 /* Ordnerbaum wie im Finden des Datei-Organizers (0.7.2, Klaus 18.11., Bild vom Tablet): unter jeder Gruppe die Unterordner mit Zahl –
    unter einem Bereich die Art der Unterlage (Rechnung, Brief, Befund … aus dem Organizer, sonst die Art der Datei), unter einem Jahr die

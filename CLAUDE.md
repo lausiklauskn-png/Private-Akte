@@ -107,6 +107,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
+## Eingang = noch nicht eingeordnet (03.12.2026 nachmittags) – Fassung 0.9.28 (Code 118)
+
+- **Klaus 03.12.: „sobald sie eingeordnet ist, soll sie da verschwinden, weil es kein Eingang mehr ist“.** `hatBereich` in `app.js`:
+  eine Unterlage mit Bereich (außer „Sonstiges“) gilt als eingeordnet und steht nicht im Eingang (auch Zahl, Große KI, „ähnlich wie …“,
+  Werkzeug `eingang_nachsehen` des Co-Piloten). Im Eingang bleibt nur „Sonstiges“ ohne Person/Akte. Probe `tests/eingang-bereich.cjs` 5
+  (Gegenprobe `GEGEN=1` → 3 ROT); Proben, die ihre Eingangs-Unterlagen mit Bereich anlegten, legen sie jetzt unter „Sonstiges“ ab.
+- **Nachzug Datei-Organizer** macht die Datei-Organizer-Sitzung selbst (Klaus 03.12.): Brief `docs/BRIEF_DATEI-ORGANIZER_2026-12-03_NACHZUG-PRIVATE-AKTE.md`.
+
 ## Handy dichter (03.12.2026 nachmittags) – Fassung 0.9.27 (Code 117), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.27.md`, nicht erneut auslösen; nächste 0.9.28 – Code 118
 
 - **Klaus 03.12. (Bild vom Tablet, schmales Fenster): „fürs Handy Schrift und Button nicht so riesig … da sollen mehr rein als nur 2 Mietverträge“.**

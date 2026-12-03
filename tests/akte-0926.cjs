@@ -81,8 +81,8 @@ const pdf = (id, wort) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 
     soll(!!(await p.$('[data-als-naechstes] [data-a=kalender-alle]')), `${name}: „alle ansehen“ führt in den Kalender`);
     // Unterlagen: zwei PDFs mit derselben Herkunfts-Kennung, anderer Inhalt
     const ids = await p.evaluate(async ([a, c]) => { const t = window.PrivateAkteTresor, f = (n, s) => new File([Uint8Array.from(atob(s), x => x.charCodeAt(0))], n, { type: 'application/pdf' });
-      const d1 = await t.ablegen(f('Mietvertrag-Probe.pdf', a), { bereich: 'Haus & Wohnung', datum: '2026-01-10', titel: null, notiz: null, text: '' });
-      const d2 = await t.ablegen(f('Mietvertrag-Probe-Nachtrag.pdf', c), { bereich: 'Haus & Wohnung', datum: '2026-02-11', titel: null, notiz: null, text: '' });
+      const d1 = await t.ablegen(f('Mietvertrag-Probe.pdf', a), { bereich: 'Sonstiges', datum: '2026-01-10', titel: null, notiz: null, text: '' });
+      const d2 = await t.ablegen(f('Mietvertrag-Probe-Nachtrag.pdf', c), { bereich: 'Sonstiges', datum: '2026-02-11', titel: null, notiz: null, text: '' });
       await echtLaden(); mainZeigen(); return [d1.id || d1, d2.id || d2]; }, [pdf('a1b2c3d4e5f60718293a4b5c6d7e8f90', 'eins').toString('base64'), pdf('a1b2c3d4e5f60718293a4b5c6d7e8f90', 'zwei').toString('base64')]);
     await p.waitForSelector('[data-neu-feld][data-a=geh]', { timeout: 8000 }).catch(() => {});
     soll(/^\s*Neu/.test(await p.$eval('[data-neu-feld]', e => e.textContent).catch(() => '')) && /2/.test(await p.$eval('[data-neu-feld] .t b', e => e.textContent).catch(() => '')), `${name}: Neu zeigt die zwei neuen Unterlagen`);
