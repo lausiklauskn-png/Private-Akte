@@ -91,7 +91,7 @@
 .cp-ez input[type=number]{width:84px;text-align:right}
 .cp-ez input[type=checkbox]{width:20px;height:20px;accent-color:#0b6f7a}
 .cp-form{display:grid;gap:8px}
-.cp-form input[type=password]{font:inherit;border:1px solid rgba(11,49,84,.28);border-radius:12px;padding:10px;background:#fffdf0;width:100%}
+.cp-form input[type=password],.cp-form input[name=schluessel]{font:inherit;border:1px solid rgba(11,49,84,.28);border-radius:12px;padding:10px;background:#fffdf0;width:100%}
 .cp-form label.cp-haken{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
 .cp-form label.cp-haken input{width:20px;height:20px;accent-color:#0b6f7a;flex:none;margin-top:1px}
 .cp-meld{font-size:13px;color:#7a1f1f}
@@ -119,3 +119,6 @@
 .cp-bildhinweis{flex-basis:100%;background:#fff4c2;color:#5c4400;border-radius:8px;padding:4px 8px;font-size:12px}
 .cp-vb{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,monospace;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;max-height:40vh;overflow:auto;width:100%;box-sizing:border-box}
 .cp-wkzg{margin:10px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+
+.cp-form .passwort-zeigen{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.cp-form .passwort-zeigen input{width:18px;height:18px;margin:0}

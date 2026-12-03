@@ -458,7 +458,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .elistekarte>.eliste{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 @media (min-width:901px){.eexplorer{align-items:stretch}}
 /* 0.7.6 Zeilen wie im Datei-Organizer: Auge, Stift, Papierkorb; Steckbrief und Einordnen unter der Zeile */
-.ereihe{border-bottom:1px solid var(--linie,#e6ecef)}.ereihe:last-child{border-bottom:0}
+.ereihe{border-bottom:1px solid var(--linie,#e6ecef);scroll-margin-top:calc(var(--kopfh,64px) + 8px);scroll-margin-bottom:8px}.ereihe:last-child{border-bottom:0}
 .ezeilemit{display:flex;align-items:center;gap:2px;padding-right:6px}.ezeilemit>.ezeile{flex:1 1 auto;min-width:0;border:0}
 .ezeilemit>.rund{flex:none;width:30px;height:30px}.ezeilemit>.rund .icon{width:16px;height:16px}
 .ezeilemit>.rund[aria-pressed=true]{background:var(--tealsoft);color:var(--teal)}
@@ -633,9 +633,6 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .ak-auf{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px}
 .ak-unterlagen{padding:8px}
 .ak-termine{max-height:min(60vh,520px);overflow-y:auto;overscroll-behavior:contain}
-.ak-neu{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13px;text-align:left;color:var(--ink)}
-.ak-neu .pill{background:#ffe9a8;color:#7a5200;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;flex:none}
-.ak-neu .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ak-wege{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 @media (max-width:700px){
  .ak-reihe{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -685,3 +682,83 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 #kopfknoepfe .nurschmal.hat-ueber::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#2bb673;border:1px solid #fff}
 .werkleiste .werk.gezogen-ord{opacity:.55;transform:scale(1.08)}
 .werkleiste{min-width:0;max-width:100%}
+
+/* „Passwort anzeigen“ (0.9.26, wie Familienakte 2.28.96): Kästchen direkt am Wort, unter den Passwortfeldern. */
+.passwort-zeigen{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:.9rem;cursor:pointer;justify-self:start;width:auto}
+.passwort-zeigen input[type=checkbox]{width:18px;height:18px;min-width:0;flex:none;margin:0;padding:0}
+
+/* Aktenschrank: Als Nächstes · Zuletzt bearbeitet · Neu (0.9.26, Vorbereitung Punkt 1) – flach, „nicht zu hoch, nicht zu fett“ */
+#ak-felder{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px;min-width:0;max-width:100%}
+.ak-feld-kopf{flex:none;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--teal);text-transform:uppercase}
+.ak-feld-kopf.neu{color:#7a5200;background:#ffe9a8;border-radius:99px;padding:1px 8px;text-transform:none;letter-spacing:0}
+.ak-leer{color:var(--muted);font-size:12.5px}
+.ak-jetzt{display:flex;min-width:0;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 8px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.ak-jetzt-reihe{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;order:3}
+.ak-jetzt .ak-alle{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:12px;color:var(--teal);background:none;border:0;padding:0;cursor:pointer}
+.ak-jetzt .ak-alle svg{width:14px;height:14px}
+.ak-jetzt-k{display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:baseline;min-width:0;padding:5px 8px;border-radius:10px;border:1px solid var(--line);background:var(--paper,#fff);text-align:left;color:var(--ink);cursor:pointer}
+.ak-jetzt-k b{font-size:12.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ak-jetzt-k small{grid-column:1/-1;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ak-marke{font-size:10.5px;font-weight:700;border-radius:99px;padding:0 6px;background:#eef3f7;color:#355}
+.ak-marke.m-overdue{background:#fde2e1;color:#a32020}.ak-marke.m-today{background:#ffe9a8;color:#7a5200}.ak-marke.m-dueSoon{background:#e2f1ff;color:#1d5b8f}
+.ak-feld{display:flex;min-width:0;align-items:center;gap:8px;width:100%;padding:6px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13px;text-align:left;color:var(--ink);min-height:34px}
+.ak-feld .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ak-feld.leer{background:color-mix(in srgb,#fff 60%,transparent)}
+@media (max-width:700px){ .ak-jetzt-reihe{grid-template-columns:1fr} }
+/* Ähnlich wie … in der Akte (0.9.26, Punkt 12/12a) – an der Zeile im Eingang und im Fenster „Ordner in die Akte legen“ */
+.eaehnlich{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px 8px;padding:5px 8px;border-radius:10px;background:#fff6d8;border:1px solid #f0d27a;font-size:12.5px}
+.eaehnlich .mitte{flex:1 1 200px;min-width:0}
+.ordaehnlich{color:#7a5200}
+.ordaehnlich .knopf,.ordzeile .knopf.klein{margin-left:4px}
+.knopf.klein.rot{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+
+/* ---------- Leiste wie in der Familienakte (0.9.26, Vorbereitung Punkt 3) ----------
+   Knopf = Kreis in seiner Farbe, darunter das Wort (ab 700 px; nie abgeschnitten, kein Überlappen). Am Handy nur der Kreis mit Tooltip. */
+.werk{width:auto;height:auto;border-radius:12px;background:none;border:0;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;color:var(--navy)}
+.werk .werk-kreis{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,var(--a),var(--b));border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 8px color-mix(in srgb,var(--b) 35%,transparent)}
+.werk.werk-farbe{background:none}
+.werk.werk-farbe .werk-kreis{background:conic-gradient(#e2596b,#f0b93a,#2bb673,#2b8fe0,#9a7bd6,#e2596b)}
+.werk .werk-wort{display:none}
+.werkleiste .werk.gezogen-ord .werk-kreis{opacity:.55;transform:scale(1.08)}
+.werkleiste .werk.ziel-ord-vor .werk-kreis{box-shadow:-4px 0 0 var(--teal)}.werkleiste .werk.ziel-ord-nach .werk-kreis{box-shadow:4px 0 0 var(--teal)}
+@media (max-width:699.98px){ .werk .werk-kreis{width:38px;height:38px} .werk .werk-kreis .icon{width:19px;height:19px} }
+@media (min-width:700px){
+ .werkleiste{gap:10px}
+ .werk .werk-kreis{width:36px;height:36px}
+ .werk .werk-kreis .icon{width:19px;height:19px}
+ .werk .werk-wort{display:block;font-size:10.5px;line-height:1.15;font-weight:600;white-space:nowrap;color:var(--navy);letter-spacing:-.1px}
+}
+@media (min-width:1000px){
+ .nav{top:calc(var(--kopfh,61px) + env(safe-area-inset-top,0px));height:calc(100vh - var(--kopfh,61px) - env(safe-area-inset-top,0px))}
+}
+/* Griff unter der Leiste (nur Handy): nach unten wischen rollt das Menü aus. Liegt mittig – weit weg vom Griff der Seitenleiste (rechts). */
+.leistengriff{display:none}
+@media (max-width:699.98px){
+ .leistengriff{order:10;flex:1 1 100%;display:grid;place-items:center;height:14px;margin:-2px 0 0;padding:0;background:none;border:0;cursor:grab;touch-action:none}
+ .leistengriff i{display:block;width:38px;height:4px;border-radius:4px;background:color-mix(in srgb,var(--navy) 30%,transparent)}
+}
+#kopfknoepfe .mehrknopf.hat-ueber{position:relative}
+#kopfknoepfe .mehrknopf.hat-ueber::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#2bb673;border:1px solid #fff}
+/* Menü aller Knöpfe: unter dem Kopf (die Leiste bleibt zu sehen und nimmt Gezogenes an), Kacheln mit Wort; bunt = in der Leiste, grau = nicht. */
+.menue.leistenmenue{top:var(--kopfh,56px)}
+.menue.leistenmenue>div{top:6px;width:min(440px,calc(100vw - 20px));padding:8px 8px 10px}
+.leistenmenue .lm-kopf{display:flex;align-items:center;gap:8px;padding:2px 4px 6px;font-size:12px;color:var(--muted)}
+.leistenmenue .lm-kopf span{flex:1}
+.leistenmenue .lm-kopf .lm-zu{width:30px;height:30px;padding:0;display:grid;place-items:center;flex:none}
+.leistenmenue .lm-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.leistenmenue .lm-ueber{background:#eef1f4;border-radius:14px;padding:6px;margin-bottom:6px}
+.leistenmenue button.lm-k{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:auto;min-width:0;padding:6px 2px;border-radius:12px;font-size:11.5px;text-align:center;line-height:1.15}
+.leistenmenue .lm-kreis{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(150deg,var(--a,#1aa59d),var(--b,#0b5a66));box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.leistenmenue .lm-kreis.farbe{background:conic-gradient(#e2596b,#f0b93a,#2bb673,#2b8fe0,#9a7bd6,#e2596b)}
+.leistenmenue .lm-k.aus .lm-kreis{background:#cfd6dd;color:#5d6873;box-shadow:none}
+.leistenmenue .lm-k.aus .lm-kreis.farbe{background:conic-gradient(#d6d9dd,#c4c9cf,#d6d9dd)}
+.leistenmenue .lm-k.aus .lm-wort{color:var(--muted)}
+.leistenmenue .lm-wort{display:block;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.leistenmenue .lm-k.gezogen-ord{opacity:.55}
+.leistenmenue .lm-unten{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.leistenmenue .lm-unten button{width:auto;flex:1 1 auto;padding:8px 10px;font-size:13px}
+@media (max-width:699.98px){
+ .menue.leistenmenue>div{top:4px;left:4px;right:4px;bottom:4px;width:auto;max-height:none;border-radius:20px}
+ .leistenmenue .lm-raster{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .leistenmenue .lm-kreis{width:46px;height:46px}
+}

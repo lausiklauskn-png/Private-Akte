@@ -116,6 +116,8 @@ veröffentlichen wie dort üblich (APK, Windows, Web).
 
 ## S3 – Private Akte 0.9.26 (Repo Private-Akte)
 
+> **Erledigt 03.12.2026:** gebaut und ausgegeben, siehe `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.26.md`.
+
 Reihenfolge: (1) Klon `familienakte` auf `1a116f1` nachziehen (`klon-nachziehen.mjs … --stand 1a116f1`, `--pruefen`, `npm run bau`), alle
 Proben, Kalender nach Vorbereitung 2/2a (Notizen/Tagebuch wie 0.9.25, kein `onTagebuch`, `[data-mk-notizen]` aus, kein Tagebuch-Formular,
 Notiz-Knopf oben bleibt) → (2) „Passwort anzeigen“, Abbrechen öffnet Ordnerwahl neu, „Als Nächstes“ → (3) Vorbereitung Punkt 1

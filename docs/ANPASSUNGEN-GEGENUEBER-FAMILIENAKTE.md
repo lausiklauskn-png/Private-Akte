@@ -120,3 +120,8 @@ Spalte „Für die Familienakte“: was dort zu prüfen wäre. Das sind Hinweise
   Schalters. **Maske:** zwei große Wörter sind hier kein Name mehr (in der Familienakte bis 2.28.91 schon – dort als F1 geplant).
   **Löschen:** die Familienakte hat kein Lösch-Werkzeug; hier gibt es „Mails markieren“ (nur Haken, nie löschen). Vollbild einer Unterlage:
   hier die ganze Seite im Vollbild, damit das Fenster darüber liegt (in der Familienakte liegt das ✦-Fenster am `<body>` über der Vorschau).
+- **0.9.26 (Klon 2.28.96):** Kalender wie dort, aber die Notizen-/Tagebuch-Karte des Klons ist aus – Notizen und Tagebuch bleiben die Kästen der
+  Akte (Knöpfe in der Leiste über dem Kalender). „Als Nächstes“ aus demselben Cockpit-Kern, hier als Feld im Aktenschrank (höchstens drei).
+  „Ähnlich wie … in der Akte“ hier ohne Fingerabdruck-Liste (die kommt mit dem Geräteabgleich); Vergleich gegen die eigene Akte, PDF-Kennung
+  aus dem Klon des Datei-Organizers, Rückfall Name + Datum. „Beide behalten“ gilt für das Paar. Leiste: Bedienung wie dort (ziehen, Kachelmenü),
+  Farben der Akte; am Handy Griff unter der Leiste statt eines zweiten Menüknopfs.

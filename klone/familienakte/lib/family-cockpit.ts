@@ -182,7 +182,7 @@ function referenceForId(id: string, input: FamilyCockpitInput, sensitiveIds: Set
   const record = input.records.find((item) => item.id === id);
   if (record) {
     const sensitive = sensitiveIds.has(id);
-    return { id, type: record.recordType, label: sensitive ? "Geschützter Gesundheitseintrag" : cockpitRecordLabel(record), section: cockpitSectionForRecord(record, sensitive), sensitive };
+    return { id, type: record.recordType, label: sensitive ? "Gesundheitseintrag" : cockpitRecordLabel(record), section: cockpitSectionForRecord(record, sensitive), sensitive };
   }
   const document = input.documents.find((item) => item.id === id);
   if (document) {
@@ -347,7 +347,7 @@ export function buildFamilyCockpit(input: FamilyCockpitInput): FamilyCockpitSnap
 
   const modelDatePriorities: CockpitPriorityItem[] = input.records.flatMap((record) => {
     const date = dueDateForRecord(record);
-    if (!date || ["erledigt", "archiviert"].includes(record.status)) return [];
+    if (!date || ["erledigt", "zurückgestellt", "archiviert"].includes(record.status)) return [];
     const remaining = daysUntil(date, now);
     if (remaining > 30) return [];
     const display = classifyDateUrgency(date, now);
