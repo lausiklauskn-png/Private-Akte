@@ -2168,7 +2168,7 @@ function seitenleisteZeigen(){
     + (zurTiefe() ? k('leiste-zurueck', ic('zurueck'), 'Zurück') : '')
     + (s.ansicht !== 'start' || s.frage || s.bereich ? k('geh', ic('start'), 'Startseite', 'data-zu="start"') : '')
     + [['akten', 'Akten'], ['eingang', 'Eingang'], ['baum', 'Baum']].filter(([id]) => s.ansicht !== id).map(([id, t]) => k('geh', ic(id), t + (id === 'eingang' && einordnenZahl() ? ` <span class="zahl">${einordnenZahl()}</span>` : ''), `data-zu="${id}"`)).join('') + '<hr>'
-    + MEHR.filter(([a]) => a !== 'sprache').map(([a, i, t]) => k(a, i ? ic(i) : '<b class="lfrage">?</b>', t, 'data-ort="akte"')).join('') + '</div>';
+    + MEHR.map(([a, i, t]) => k(a, i ? ic(i) : '<b class="lfrage">?</b>', t, 'data-ort="akte"')).join('') + '</div>';
   /* Aufgeklappt bleibt die Leiste ganz im Bild (0.9.21: mit „Mit KI arbeiten“ ist sie eine Zeile höher – weit oben oder unten
      verankert lag sonst ihr Schließen-Knopf außerhalb). */
   if (leistePos.seite !== 'u') { const r = o.getBoundingClientRect(), d = r.top < 6 ? 6 - r.top : r.bottom > innerHeight - 6 ? innerHeight - 6 - r.bottom : 0; if (d) o.style.top = `calc(${o.style.top} + ${Math.round(d)}px)`; }

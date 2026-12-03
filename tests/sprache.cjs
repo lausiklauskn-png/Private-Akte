@@ -43,7 +43,7 @@ export function geraetErkennung(o) { if (!window.__haengt) return geraetErkennun
       return Object.keys(S.dateien).length; });
     soll(K >= 1, name + ': Stufe Klein gestellt');
     // ⋯ › Spracherkennung (am PC liegt der Knopf im Kopf)
-    if (await p.locator('[data-a=mehr]').isVisible()) { await p.click('[data-a=mehr]'); await p.click('.menue [data-a=sprache]'); } else await p.click('#kopfknoepfe [data-a=sprache]');
+    if (await p.locator('[data-a=mehr]').isVisible()) { await p.click('.seitenleiste-griff'); await p.click('.seitenleiste-knoepfe [data-a=sprache]'); } else await p.click('#kopfknoepfe [data-a=sprache]');
     await p.waitForSelector('#pa-sr [data-sr-stufe=klein]');
     soll(await p.locator('#pa-sr [data-sr=weg][data-weg=system]').innerText() === 'Google', name + ': Wahl Google ab Werk sichtbar');
     soll(await p.locator('#pa-sr [data-sr=weg][data-weg=system]').getAttribute('aria-checked') === 'true', name + ': Google ab Werk gewählt');
