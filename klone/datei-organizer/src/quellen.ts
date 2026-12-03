@@ -99,7 +99,7 @@ export async function erlaubnisPruefen(h: DirHandle): Promise<boolean> {
 type Eintrag = { name: string; art: "datei" | "ordner"; groesse: number; geaendert?: number };
 export type GemerkterOrdner = { id: string; name: string; da: boolean };
 type OrdnerPlugin = {
-  ordnerWaehlen(a: { titel?: string }): Promise<{ token?: string; name?: string; id?: string; cancelled?: boolean }>;
+  ordnerWaehlen(a: { titel?: string; fest?: boolean }): Promise<{ token?: string; name?: string; id?: string; cancelled?: boolean }>;
   ordnerListe(a: { token: string; pfad: string }): Promise<{ eintraege: Eintrag[] }>;
   dateiLesen(a: { token: string; pfad: string; offset: number; laenge: number }): Promise<{ data: string }>;
   dateiBeginn(a: { token: string; pfad: string }): Promise<{ id: string }>;

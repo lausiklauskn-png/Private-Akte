@@ -14,6 +14,7 @@
 import { STUFEN_FOLGE, stufeDa, belegt, ABLAGE, wegFuer, type Stufe, type Wahl } from "../lib/sprachkern/spracherkennung.mjs";
 import { nativAndroid, paket, vorhanden, geladenVon, paketGroesse, weiterNachStart, WHISPER_ORDNER, type Nativ } from "../lib/sprachkern/modellablage.mjs";
 import { rahmen } from "./rahmen.ts";
+import { androidMoeglich } from "../lib/sprache/android-diktat.ts";
 
 /** Name der App in LIESMICH.txt der gemeinsamen Ablage. */
 export const APP_ABLAGE_NAME = "Datei-Organizer Pro";
@@ -21,9 +22,9 @@ export const APP_ABLAGE_NAME = "Datei-Organizer Pro";
 export const WEITER_SCHLUESSEL = "do-sr-weiter";
 const WAHL = "do-erkennung", DA = "do-erkennung-da";
 
-/** Baut Android die App bei der Mikrofon-Erlaubnis neu auf, geht es danach an derselben Stelle weiter (Finden, Testfeld offen). */
+/** Baut Android die App bei der Mikrofon-Erlaubnis neu auf, geht es danach an derselben Stelle weiter (Einstellungen, Testfeld offen). */
 export const srWeiter: { wo: string } | null = (() => {
-  try { const w = typeof localStorage !== "undefined" ? weiterNachStart({ schluessel: WEITER_SCHLUESSEL }) : null; if (w) location.hash = "finden"; return w; } catch { return null; }
+  try { const w = typeof localStorage !== "undefined" ? weiterNachStart({ schluessel: WEITER_SCHLUESSEL }) : null; if (w) location.hash = "einstellungen"; return w; } catch { return null; }
 })();
 
 export type SrWahl = Required<Pick<Wahl, "weg" | "stufe">> & { jeSprache: Record<string, "google" | "geraet"> };
@@ -52,6 +53,19 @@ export function srHier(w: Window & { FamilienakteDiktat?: unknown; Capacitor?: {
   try { const o = w.parent as typeof w; if (o && o !== w && o.FamilienakteDiktat) return false; } catch { /* fremder Rahmen */ }
   return (w.Capacitor?.getPlatform?.() || "web") !== "windows";
 }
+/* ---------- Erkennung „Android“ (Klaus 03.12.2026, Stand wie Familienakte; Bausteine lib/sprache/ aus dem Familienbüro, Pin) ----------
+ * Androids Erkennung ohne Fenster: hört, bis noch einmal getippt wird, Pausen erlaubt, nimmt das gewählte Mikrofon (auch Bluetooth).
+ * Nur in der Android-App. Die Wahl steht in einem eigenen Schlüssel neben der Wahl des Sprachkerns (der kennt nur google/geraet);
+ * ab Werk an, sobald die App sie kann. „Auf dem Gerät“ geht vor. */
+const ANDROID = "do-android-diktat";
+export const srAndroidMoeglich = (w: Window = window) => srHier(w as Parameters<typeof srHier>[0]) && androidMoeglich(w);
+export function srAndroidGewaehlt(): boolean { try { return localStorage.getItem(ANDROID) !== "aus"; } catch { return true; } }
+export function srAndroidWaehlen(an: boolean) { try { localStorage.setItem(ANDROID, an ? "an" : "aus"); } catch { /* nur diese Sitzung */ } srMelden(); }
+/** Hört das Mikrofon (ohne Whisper) über „Android“? */
+export const srAndroidAktiv = (w: Window = window) => srAndroidMoeglich(w) && srAndroidGewaehlt();
+/** Gewählte Erkennung, wie sie die Chips zeigen. */
+export const srErkennung = (w: Window = window): "google" | "android" | "geraet" => (srWahl().weg === "geraet" ? "geraet" : srAndroidAktiv(w) ? "android" : "google");
+
 export const srIrgendeine = () => STUFEN_FOLGE.some((x) => sr.da[x]);
 /** Stufe, mit der das Mikrofon in Sprache `sprache` auf dem Gerät erkennt – oder null (dann der gewohnte Weg). */
 export function srGeraetStufe(sprache: string): Stufe | null {

@@ -86,6 +86,8 @@ public final class DoOrdnerPlugin extends Plugin {
         Intent data = result.getData();
         if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) { call.resolve(new JSObject().put("cancelled", true)); return; }
         Uri uri = data.getData();
+        // Arbeitsordner (fest): seine Freigabe gibt die Merkliste nie zurück, auch wenn danach viele andere Ordner gewählt werden.
+        if (Boolean.TRUE.equals(call.getBoolean("fest", false))) prefs().edit().putString("fest_uri", uri.toString()).apply();
         arbeit(call, () -> {
             JSObject aus = oeffnen(uri);
             // Dauerhaft merken (übersteht Neustart); geht es nicht (Anbieter ohne dauerhafte Freigabe), gilt sie nur bis zum Schließen.
@@ -118,14 +120,23 @@ public final class DoOrdnerPlugin extends Plugin {
         if (id == null) id = UUID.randomUUID().toString();
         java.util.List<String> neu = OrdnerMerkliste.vorn(alt, id);
         SharedPreferences.Editor e = p.edit().putString("liste", OrdnerMerkliste.verbinden(neu)).putString("uri_" + id, uri.toString()).putString("name_" + id, name);
-        for (String weg : OrdnerMerkliste.heraus(alt, neu)) { freigeben(p.getString("uri_" + weg, null)); e.remove("uri_" + weg).remove("name_" + weg); }
+        for (String weg : OrdnerMerkliste.heraus(alt, neu)) {
+            String u = p.getString("uri_" + weg, null);
+            if (u != null && geschuetzt(u)) continue; // Arbeitsordner/Tresor: nur aus der sichtbaren Liste, Adresse und Freigabe bleiben
+            freigeben(u); e.remove("uri_" + weg).remove("name_" + weg);
+        }
         e.apply();
         return id;
     }
     private void freigeben(String uri) {
-        if (uri == null) return;
+        if (uri == null || geschuetzt(uri)) return;
         try { cr().releasePersistableUriPermission(Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); }
         catch (SecurityException schonWeg) { /* nichts zu tun */ }
+    }
+    /** Freigaben, die nicht der Merkliste gehören: der Arbeitsordner und der Ort des Pro-Tresors (Android hält je Adresse nur eine Freigabe). */
+    private boolean geschuetzt(String uri) {
+        return uri.equals(prefs().getString("fest_uri", null))
+            || uri.equals(getContext().getSharedPreferences("datei-organizer-pro-tresor", 0).getString("uri", null));
     }
     private boolean freigabeDa(String uri) {
         if (uri == null) return false;

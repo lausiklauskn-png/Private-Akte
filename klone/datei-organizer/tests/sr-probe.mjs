@@ -1,4 +1,5 @@
-// Probe Spracherkennung (Nachtsitzung 01.12.2026): Zahnrad unter „Finden“, Gruppe, Testfeld, Whisper am Mikrofon mit Rückfall.
+// Probe Spracherkennung (Nachtsitzung 01.12.2026; seit 03.12.2026 auf der Seite „Einstellungen“ mit „Android“ und Mikrofon-Wahl):
+// Gruppe, Testfeld, Whisper am Mikrofon mit Rückfall, Erkennung „Android“ mit gestelltem Plugin.
 // Echter Browser gegen die gebaute App (app/). Die Erkennung des Browsers ist gestellt (beide Namen: Chromium hat ein eigenes
 // SpeechRecognition), das Mikrofon ist Chromiums Probe-Gerät (Piepton), transformers.js wird nicht geladen (die Adresse wird
 // abgewiesen) – Whisper scheitert also beim Laden, und genau der Rückfall auf Google wird gemessen. Echtes Whisper: nicht hier.
@@ -54,11 +55,12 @@ try {
   const page = await ctx.newPage(); const fehler = []; page.on("pageerror", (e) => fehler.push(String(e)));
   await page.goto(basis + "#finden");
 
-  console.log("Zahnrad und Gruppe (Basic, ohne Stufe)");
-  await page.waitForSelector("[data-sr-einstellungen]", { timeout: 15000 });
-  soll("Zahnrad „Spracherkennung“ steht unter „Finden“, Gruppe anfangs zu", (await page.locator("[data-sr-einstellungen]").count()) === 1 && (await page.locator("[data-spracherkennung]").count()) === 0);
-  await page.locator("[data-sr-einstellungen]").click();
+  console.log("Seite „Einstellungen“ und Gruppe (Basic, ohne Stufe)");
+  await page.waitForSelector("[data-einstellungen-knopf]", { timeout: 15000 });
+  soll("Spracherkennung nicht mehr unter „Finden“, Zahnrad oben führt zur Seite „Einstellungen“", (await page.locator("[data-sr-einstellungen]").count()) === 0 && (await page.locator("[data-spracherkennung]").count()) === 0 && (await page.locator("[data-einstellungen-knopf]").count()) === 1);
+  await page.locator("[data-einstellungen-knopf]").click();
   await page.waitForSelector("[data-spracherkennung]");
+  soll("Basic: kein Chip „Android“, Zeile „Mikrofon“ da", (await page.locator('[data-sr-weg="android"]').count()) === 0 && (await page.locator("[data-sr-mikrofon] select").count()) === 1 && (await page.evaluate(() => location.hash)) === "#einstellungen");
   soll("Google ist ab Werk gewählt", (await page.locator('[data-sr-weg="google"]').getAttribute("aria-checked")) === "true");
   soll("„Auf dem Gerät“ gesperrt, solange keine Stufe da ist", await page.locator('[data-sr-weg="geraet"]').isDisabled());
   soll("drei Stufen mit Herunterladen und Größe, Mittel empfohlen", (await page.locator("[data-sr-laden]").count()) === 3 && /249 MB/.test(await page.locator('[data-sr-stufe="mittel"]').innerText()) && /empfohlen/.test(await page.locator('[data-sr-stufe="mittel"]').innerText()));
@@ -99,8 +101,7 @@ try {
 
   console.log("Stufe da → „Auf dem Gerät“; Mikrofon unter „Finden“ nimmt Whisper und fällt auf Google zurück");
   await page.evaluate(STUFE_DA);
-  await page.reload(); await page.waitForSelector("[data-sr-einstellungen]");
-  await page.locator("[data-sr-einstellungen]").click(); await page.waitForSelector("[data-spracherkennung]");
+  await page.reload(); await page.waitForSelector("[data-spracherkennung]");
   await page.waitForFunction(() => !document.querySelector('[data-sr-weg="geraet"]')?.disabled, null, { timeout: 5000 }).catch(() => {});
   soll("„Auf dem Gerät“ wird wählbar, Klein steht als geladen", !(await page.locator('[data-sr-weg="geraet"]').isDisabled()) && /geladen/.test(await page.locator('[data-sr-stufe="klein"]').innerText()));
   await page.locator('[data-sr-weg="geraet"]').click();
@@ -126,7 +127,43 @@ try {
   await r.addInitScript(() => { window.DO_RAHMEN = { name: "Private Akte", uebergeben: async () => ({ ok: true }) }; });
   await r.goto(basis + "#finden"); await r.waitForSelector("[data-app-name]", { timeout: 15000 }).catch(() => {});
   await r.waitForTimeout(500);
-  soll("im Rahmen kein Zahnrad „Spracherkennung“", (await r.locator("[data-sr-einstellungen]").count()) === 0);
+  soll("im Rahmen keine Einstellungen der Spracherkennung (kein Zahnrad oben)", (await r.locator("[data-einstellungen-knopf]").count()) === 0 && (await r.locator("[data-spracherkennung]").count()) === 0);
+
+  console.log("Android-App: Erkennung „Android“ ohne Fenster (Plugin AndroidDiktat gestellt)");
+  const actx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  await actx.addInitScript(() => {
+    window.__ad = { starts: [], stops: 0 }; const hoerer = {};
+    const P = {
+      verfuegbar: async () => ({ da: true }),
+      mikrofone: async () => ({ mikrofone: [{ id: 7, art: "bluetooth", name: "Funkgerät" }], waehlbar: true }),
+      start: async (o) => { window.__ad.starts.push(o); if (window.__adFehlt) throw Object.assign(new Error("x"), { code: "DIKTAT_UNAVAILABLE" });
+        const t = (d) => (hoerer.teil || []).forEach((f) => f(d));
+        setTimeout(() => t({ text: "Rech", fertig: false }), 100); setTimeout(() => t({ text: "Rechnung", fertig: true }), 200);
+        setTimeout(() => t({ text: "Strom", fertig: false }), 400); setTimeout(() => t({ text: "Stromanbieter", fertig: true }), 500); setTimeout(() => t({ text: "halb", fertig: false }), 600); return {}; },
+      stop: async () => { window.__ad.stops++; setTimeout(() => (hoerer.ende || []).forEach((f) => f({})), 50); return {}; },
+      addListener: (e, f) => { (hoerer[e] = hoerer[e] || []).push(f); return { remove: () => { hoerer[e] = hoerer[e].filter((x) => x !== f); } }; },
+    };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: { AndroidDiktat: P } };
+  });
+  const ap = await actx.newPage(); const afehler = []; ap.on("pageerror", (e) => afehler.push(String(e)));
+  await ap.goto(basis + "#einstellungen"); await ap.waitForSelector("[data-spracherkennung]", { timeout: 15000 });
+  await ap.waitForFunction(() => document.querySelectorAll("[data-sr-mikrofon] option").length > 1, null, { timeout: 5000 }).catch(() => {});
+  soll("Chips Google · Android · Auf dem Gerät, „Android“ ab Werk gewählt", (await ap.locator(".sr-wahl [data-sr-weg]").count()) === 3 && (await ap.locator('[data-sr-weg="android"]').getAttribute("aria-checked")) === "true");
+  soll("Mikrofon-Liste vom Plugin (Bluetooth)", /Bluetooth: Funkgerät/.test(await ap.locator("[data-sr-mikrofon]").innerText()));
+  await ap.locator("[data-sr-mikrofon] select").selectOption("android:7");
+  await ap.goto(basis + "#ordner"); await ap.locator("[data-testordner]").click();
+  await ap.waitForFunction(() => /\d+ (Dateien|sortiert)/.test(document.body.innerText) && !document.querySelector("[data-ladebalken]"), null, { timeout: 60000 }).catch(() => {});
+  await ap.evaluate(() => { location.hash = "finden"; }); await ap.waitForSelector("[data-diktat]", { timeout: 10000 });
+  await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(800);
+  const zwischen = await ap.locator("[data-suche]").inputValue();
+  soll("„Android“ hört über Pausen weiter: zwei fertige Abschnitte aneinander, Halbes nicht im Feld", zwischen === "Rechnung Stromanbieter" && (await ap.locator('[data-diktat][aria-pressed="true"]').count()) === 1, zwischen);
+  soll("das gewählte Mikrofon (Bluetooth) geht an das Plugin, Sprache de-DE", (await ap.evaluate(() => window.__ad.starts[0])).mikrofon === 7 && (await ap.evaluate(() => window.__ad.starts[0])).language === "de-DE");
+  await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(300);
+  soll("zweiter Tipp beendet (stop), Knopf wieder aus", (await ap.evaluate(() => window.__ad.stops)) === 1 && (await ap.locator('[data-diktat][aria-pressed="true"]').count()) === 0);
+  await ap.evaluate(() => { window.__adFehlt = true; }); await ap.locator("[data-suche]").fill("");
+  await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(400);
+  soll("kein Erkennungsdienst: Meldung statt stillem Sprachfenster", /keinen Erkennungsdienst/.test(await ap.locator(".denkt").innerText().catch(() => "")));
+  soll("Android-App: keine Fehler in der Seite", !afehler.length, afehler.slice(0, 2).join(" | "));
 } finally { await browser.close(); server.close(); }
 console.log(`Spracherkennung: ${gruen} grün · ${rot} ROT`);
 process.exit(rot ? 1 : 0);

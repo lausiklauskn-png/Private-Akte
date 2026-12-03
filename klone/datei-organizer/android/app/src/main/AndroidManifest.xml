@@ -65,6 +65,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <queries>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
+        <!-- Spracheingabe „Android“ ohne Fenster (AndroidDiktatPlugin, Klaus 03.12.2026): ohne diese Abfrage sieht die App ab Android 11 keinen Erkennungsdienst. -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
     </queries>
 </manifest>

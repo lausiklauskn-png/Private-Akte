@@ -22,6 +22,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DoSpeechPlugin.class);
         registerPlugin(DoTresorPlugin.class);
         registerPlugin(ModellAblagePlugin.class);
+        registerPlugin(AndroidDiktatPlugin.class);
         super.onCreate(state);
         if (bridge == null) return;
         // Wie BookLedgerPro: die WebView übernimmt sonst die Systemschrift (textZoom) und die App wirkt größer als die PWA.

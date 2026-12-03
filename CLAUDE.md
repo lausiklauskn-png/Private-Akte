@@ -107,6 +107,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
+## Datei-Organizer nachgezogen (03.12.2026 abends) – Fassung 0.9.29 (Code 119); nächste 0.9.30 – Code 120
+
+- **Nachzug durch die Datei-Organizer-Sitzung** (Brief `docs/BRIEF_DATEI-ORGANIZER_2026-12-03_NACHZUG-PRIVATE-AKTE.md`): Klon `datei-organizer`
+  @ `8dcdaff` (vorher `d37e179`): Organizer 0.4.35 (Seite „Einstellungen“, Spracherkennung „Android“ und Mikrofon, Arbeitsordner-Zeile über der Seite,
+  Freigabe des Arbeitsordners/Tresors geschützt), Co-Pilot-Kern mit Pin ohne Fenster, Pro-Tresor ohne eigene Karte „Sortierung speichern“.
+  Proben: probe 656, akte-0926 72, eingang-bereich 5, handy-dicht 9, copilot 188, Native 60 – alle grün. Am Gerät ungeprüft.
+
 ## Eingang = noch nicht eingeordnet (03.12.2026 nachmittags) – Fassung 0.9.28 (Code 118), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.28.md`, nicht erneut auslösen; nächste 0.9.29 – Code 119
 
 - **Klaus 03.12.: „sobald sie eingeordnet ist, soll sie da verschwinden, weil es kein Eingang mehr ist“.** `hatBereich` in `app.js`:

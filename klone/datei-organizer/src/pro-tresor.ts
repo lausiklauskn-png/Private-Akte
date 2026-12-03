@@ -5,10 +5,12 @@ import type { Rahmen, RahmenPaket } from "./rahmen.ts";
 
 export type TresorZiel = "familienakte" | "private-akte";
 export const TRESOR_ZIELE: Record<TresorZiel, string> = { familienakte: "Familienakte", "private-akte": "Private Akte" };
-type TresorZustand = { status: "getrennt" | "gesperrt" | "offen" | "nicht_erreichbar"; ort?: string; code?: string };
+export type TresorZustand = { status: "getrennt" | "gesperrt" | "offen" | "nicht_erreichbar"; ort?: string; code?: string };
 type TresorPlugin = {
   zustand(): Promise<TresorZustand>; verbinden(): Promise<TresorZustand>; entsperren(): Promise<TresorZustand>;
   senden(a: { ziel: TresorZiel; id: string; dokumentId: string; name: string; mime: string; data: string }): Promise<{ entryId: string }>;
+  /** Fingerabdruck-Liste der Familienakte (nur lesen, Fach „familienakte“); ältere Hüllen haben die Methode nicht. */
+  fingerabdruecke?(): Promise<{ status: "offen" | "gesperrt"; listen: string[] }>;
 };
 type CapFenster = Window & { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { DoTresor?: TresorPlugin } } };
 export function tresorPlugin(): TresorPlugin | null {
@@ -16,6 +18,18 @@ export function tresorPlugin(): TresorPlugin | null {
   return c?.isNativePlatform?.() && typeof c.Plugins?.DoTresor?.senden === "function" ? c.Plugins.DoTresor : null;
 }
 export const MAX_UEBERGABE = 20 * 1024 * 1024;
+
+/** Meldungen zu den Codes des Plugins (Klaus 03.12.2026: beim Verbinden wusste er nicht, welchen Ordner er wählen soll). */
+export const TRESOR_TEXTE: Record<string, string> = {
+  DO_TRESOR_ABGEBROCHEN: "Abgebrochen – nichts übergeben.",
+  DO_TRESOR_UNTERORDNER: "Das ist ein Ordner im Pro-Tresor. Bitte eine Ebene höher wählen: den Ordner, in dem „Tresorordner“ liegt (oder die ganze SD-Karte).",
+  DO_TRESOR_MEHRERE: "Hier liegen mehrere Pro-Tresore. Bitte den gewünschten Tresor-Ordner selbst wählen – den, in dem „Tresorordner“ liegt.",
+  DO_TRESOR_KEINER_GEFUNDEN: "Hier liegt kein Pro-Tresor. Bitte den Ordner wählen, in dem „Tresorordner“ liegt (oder die ganze SD-Karte). Anlegen kann ihn die Familienakte oder die Private Akte.",
+  DO_TRESOR_FREIGABE_FEHLT: "Android hat den Ordner nicht freigegeben. Bitte noch einmal wählen.",
+  DO_TRESOR_FREMDE_KENNUNG: "Am gemerkten Ort liegt ein anderer Tresor. Bitte noch einmal übergeben und den richtigen Ordner wählen.",
+  TRESOR_PASSWORT_FALSCH: "Das Passwort passt nicht zum Pro-Tresor. Bitte noch einmal versuchen.",
+};
+export const tresorText = (e: unknown) => TRESOR_TEXTE[(e as { code?: string })?.code || ""] || "Der Pro-Tresor ist nicht erreichbar. Bitte den Speicher prüfen und noch einmal versuchen.";
 
 const base64 = async (f: Blob) => { const b = new Uint8Array(await f.arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 const kennung = (t: string) => t.replace(/[^A-Za-z0-9_.-]/g, "-").slice(0, 120);
@@ -36,16 +50,35 @@ export function flachePaket(p: RahmenPaket): { dateien: Array<{ name: string; da
   return { dateien, index: JSON.stringify(o) };
 }
 
+/** Stand für die Zeile „Pro-Tresor“ (ohne Dialog). */
+export async function tresorStand(): Promise<TresorZustand | null> {
+  const t = tresorPlugin(); if (!t) return null;
+  try { return await t.zustand(); } catch { return { status: "nicht_erreichbar" }; }
+}
+/** Knopf „Pro-Tresor verbinden“ (Hinweis, Ordnerwahl, Passwort) bzw. „Entsperren“. */
+export async function tresorVerbinden(neu: boolean): Promise<{ z: TresorZustand | null; text?: string }> {
+  const t = tresorPlugin(); if (!t) return { z: null };
+  try {
+    const vorher = await t.zustand();
+    const z = !neu && vorher.status === "gesperrt" ? await t.entsperren() : await t.verbinden();
+    return { z, text: z.status === "offen" ? `Pro-Tresor verbunden${z.ort ? `: ${z.ort}` : ""}. Übergaben gehen jetzt direkt in die Akte.` : TRESOR_TEXTE[z.code || ""] };
+  } catch (e) { return { z: await tresorStand(), text: tresorText(e) }; }
+}
+
 /** Ziel für `uebergeben`: legt alles im Tresor ab. Wiederholen ist sicher (gleiche Kennung, gleicher Inhalt = nichts Neues). */
 export function tresorZiel(ziel: TresorZiel): Rahmen {
   return {
     name: TRESOR_ZIELE[ziel],
     uebergeben: async (p) => {
       const t = tresorPlugin(); if (!t) return { ok: false, text: "Der Pro-Tresor ist nur in der Android-App erreichbar." };
-      let z = await t.zustand();
-      if (z.status === "getrennt") z = await t.verbinden();
-      else if (z.status === "gesperrt") z = await t.entsperren();
-      if (z.status !== "offen") return { ok: false, text: "Der Pro-Tresor ist nicht erreichbar. Bitte den Speicher prüfen und noch einmal versuchen." };
+      let z: TresorZustand;
+      try {
+        z = await t.zustand();
+        // Gemerkter Ort weg oder fremd: neu verbinden (mit Hinweis vor der Ordnerwahl).
+        if (z.status === "getrennt" || (z.status === "nicht_erreichbar" && z.code === "DO_TRESOR_FREMDE_KENNUNG")) z = await t.verbinden();
+        else if (z.status === "gesperrt") z = await t.entsperren();
+      } catch (e) { return { ok: false, text: tresorText(e) }; }
+      if (z.status !== "offen") return { ok: false, text: TRESOR_TEXTE[z.code || ""] || "Der Pro-Tresor ist nicht erreichbar. Bitte den Speicher prüfen und noch einmal versuchen." };
       const { dateien, index } = flachePaket(p);
       if (index.length > MAX_UEBERGABE) return { ok: false, text: "Die Sortierung ist zu groß. Bitte ohne „Erkannten Text mitgeben“ übergeben." };
       let gesendet = 0; const zuGross: string[] = [];
@@ -59,4 +92,23 @@ export function tresorZiel(ziel: TresorZiel): Rahmen {
       return { ok: gesendet > 0, text: `${gesendet} Dateien und die Sortierung liegen im Pro-Tresor für die ${TRESOR_ZIELE[ziel]}. Sie holt sie beim nächsten Öffnen von selbst ab.${rest ? ` ${rest}.` : ""}` };
     },
   };
+}
+
+/**
+ * Fingerabdruck-Liste der Familienakte holen (Plan Private Akte 03.12.2026, S2). `fragen` = false: nur, wenn der Tresor schon offen ist
+ * (beim Einlesen, ohne Passwort-Dialog). `fragen` = true (Knopf „Mit der Familienakte abgleichen“): verbinden oder entsperren wie beim Übergeben.
+ * Ergebnis „kein“ = kein Tresor (Basic, Windows, ältere Hülle, nicht verbunden): dann bleibt alles wie heute.
+ */
+export type AkteHolen = { status: "kein" } | { status: "gesperrt" } | { status: "offen"; listen: string[] } | { status: "fehler"; text: string };
+export async function akteListeHolen(fragen: boolean): Promise<AkteHolen> {
+  const t = tresorPlugin(); if (!t || typeof t.fingerabdruecke !== "function") return { status: "kein" };
+  try {
+    let z = await t.zustand();
+    if (fragen && z.status === "getrennt") z = await t.verbinden();
+    else if (fragen && z.status === "gesperrt") z = await t.entsperren();
+    if (z.status === "getrennt") return { status: "kein" };
+    if (z.status !== "offen") return z.status === "gesperrt" ? { status: "gesperrt" } : { status: "fehler", text: "Der Pro-Tresor ist nicht erreichbar." };
+    const r = await t.fingerabdruecke();
+    return r.status === "offen" ? { status: "offen", listen: Array.isArray(r.listen) ? r.listen : [] } : { status: "gesperrt" };
+  } catch (e) { return { status: "fehler", text: (e as Error).message || "Die Liste der Akte ist nicht lesbar." }; }
 }

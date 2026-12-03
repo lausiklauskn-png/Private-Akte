@@ -413,6 +413,8 @@ a { color: var(--teal); }
 .sr-knoepfe { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .sr-zeile { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .sr-zeile small { display: block; overflow-wrap: anywhere; }
+.sr-mikrofon { justify-content: flex-start; flex-wrap: wrap; margin: 8px 0; }
+.sr-mikrofon select { max-width: 100%; }
 .sr-test { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
 .sr-test-kopf { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sr-test-kopf select { border: 1px solid #8faebe; border-radius: 9px; padding: 4px 8px; background: #fff; color: var(--ink); max-width: 100%; }
