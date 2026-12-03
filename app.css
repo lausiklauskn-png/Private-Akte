@@ -781,3 +781,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
  .esteckbrief .ekurz{font-size:12px}
  .esteckbrief .angaben{font-size:12.5px;gap:3px 10px}
 }
+
+/* Ziehen (03.12.2026): Leiste ohne langes Drücken – der Finger schiebt, die Seite rollt dort nicht; die Kopie wandert mit. */
+#werkleiste .werk{touch-action:none}
+.zieh-kopie{opacity:.9;box-shadow:0 8px 22px rgba(11,49,84,.35);border-radius:50%;transition:none}

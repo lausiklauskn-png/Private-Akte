@@ -122,6 +122,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Leiste; aktiv bunter Kreis mit weißem Strich, inaktiv grau wie die anderen. Der runde bunte Knopf im Kopf bleibt.
 - **Zurück ins Menü schieben (Klaus 03.12.: „wie bei der Familienakte“):** im ⋯-Menü eine bunte Kachel auf eine graue (oder unter die bunten) ziehen
   = aus der Leiste (`loslassen`, Zweig `lm`); kurz verrutscht bleibt sie. Probe `leiste.cjs` (GEGEN=4 rot).
+- **⋯-Fenster = Einstellungsfenster der Leiste (Klaus 03.12.: „einfach nur anklicken, dann geht es rein und raus“):** Tipp auf eine Kachel schaltet sie
+  ein/aus (bunt/grau) statt auszulösen; Ausnahme das graue Feld oben (passt nicht in die Breite) – löst aus. Kopf „Antippen: in die Leiste oder heraus“.
+  **In der Leiste** antippen und schieben ordnet ohne langes Drücken (`#werkleiste .werk{touch-action:none}`), ein kurzer Tipp öffnet weiter das Werkzeug.
+  Beim Ziehen wandert eine Kopie des Knopfs mit (`.zieh-kopie`). Probe `leiste.cjs` 113 (GEGEN=5 Tipp, GEGEN=6 Schieben/Kopie → rot).
 
 ## Eingang = noch nicht eingeordnet (03.12.2026 nachmittags) – Fassung 0.9.28 (Code 118), **veröffentlicht 03.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.28.md`, nicht erneut auslösen; nächste 0.9.29 – Code 119
 
