@@ -38,6 +38,13 @@ Die Private Akte zieht danach nur den Klon nach (`tools/klon-nachziehen.mjs`). D
   wie `pa_aehnlich_beide_v1`) · einzeln anhaken. Vor dem Ausführen eine Bestätigung mit der Zahl.
 - **Nichts endgültig:** Unterlagen gehen über `dokumenteAussortieren` des Klons (Papierkorb), Termine in den Papierkorb des Klons, Mails nur aus der
   Liste von Private Brain (im Postfach beim Anbieter bleibt alles). Verknüpfungen (Akten, Personen, Termine dazu) wandern zum behaltenen Stück.
+- **Wichtig – die doppelten E-Mails bei Klaus (03.12.):** „die sind über ein Backup eingeladen worden und deshalb doppelt erschienen, weil der Fehler
+  ja noch drin war. Das heißt, sie gehen gar nicht über Private Brain.“ Sie liegen also **im Tresor der Akte** (als Unterlagen/Einträge aus der
+  Sicherung), nicht in der Mail-Liste von Private Brain – dort lassen sie sich nicht aussortieren. Die Seite „Doppelte“ der Akte muss sie darum selbst
+  finden: Mails in der Akte (`.eml`, Quelle „Mail in die Akte“ bzw. aus der Sicherung) nach Message-ID, sonst nach Absender + Betreff + Datum, sonst nach
+  Prüfsumme. Zuerst nachsehen, **wo** sie genau liegen (Unterlagen? eigene Datensätze des Klons?) und **warum** das Einlesen der Sicherung doppelt
+  anlegt (`sicherungEinlesen` des Klons führt „zusammen, nichts überschrieben“ – vermutlich erkennt es Gleiches nicht). Diesen Fehler an der Wurzel
+  beheben (Familienakte), dann aufräumen.
 - **Bausteine, die es schon gibt:** Prüfsumme bei `organizer.uebernehmen` (`src/tresor.ts`), „ähnlich wie …“ im Eingang (`T().aehnlich`),
   „Doppelte“ für Mails in Private Brain (`native/native-mail-index.js`, `mailDupeOf`, „Gleich – zusammenlegen“), „Doppelte Dateien“ in Private Brain
   (`native/native-dupes.js`, Ordner auf dem Gerät) und im Datei-Organizer. Die Seite der Akte nutzt diese Kerne, schreibt sie nicht neu.
