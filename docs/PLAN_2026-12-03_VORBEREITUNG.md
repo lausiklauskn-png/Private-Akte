@@ -1,0 +1,107 @@
+# Vorbereitung Plansitzung – Klaus' Punkte (03.12.2026, Gerätetest 0.9.25)
+
+Gesammelt für die nächste Plansitzung. Klaus' Worte, Befund, Vorschlag. **Noch nichts entschieden, nichts gebaut.**
+
+## 1 – Zeile „Neues“ im Aktenschrank
+
+**Klaus (Bild Tablet, 0.9.25):** „Da steht immer Neues … zuerst stand da irgendwas von Röntgen, da habe ich draufgeklickt … ich konnte darin
+lesen, aber das kann ich auch in den Akten machen … es war schon zugeordnet und eingeordnet, aber es bleibt da … Vom 30.11. abgelegt ist nichts
+Neues. Ich will nicht eine neue Sache machen, die schon gemacht ist … sinnvoll wären Termine, die gerade laufen, was aktuell ist. Nicht Neues,
+sondern Aktuelles.“
+
+**Befund:** Die Zeile zeigt einfach die zuletzt abgelegte Unterlage (`addedAt`, `aktenschrank()` in `app.js`), egal wie alt und ob schon
+eingeordnet. Sie verschwindet nie, solange es Unterlagen gibt. Herkunft: Plan 02.12. P4 („Neues: die zuletzt angekommene Unterlage, wie
+data_Röntgen_Schulter.pdf … neu in der Familienakte“) – abgeschrieben, ohne zu fragen, wann sie wieder gehen soll.
+
+**Klaus' Nachtrag (03.12.):** Statt einer Zeile **drei kleine Felder** nebeneinander – „nicht zu hoch, nicht zu fett, nicht zu dick“:
+1. **Zuletzt bearbeitet** – die Unterlage, an der zuletzt gearbeitet wurde (eingeordnet, geändert); ehrlich benannt, nicht „neu“.
+2. **Neu** – nur, was wirklich neu ist und **noch nicht bearbeitet**: aus dem Pro-Tresor (andere Apps oder Personen haben etwas ins Fach
+   gelegt), aus einem Import oder einem Abgleich zwischen Geräten. Ist es eingeordnet, verschwindet es hier.
+3. **Termine** – der laufende und die nächsten Termine/Fristen; Tipp → Kalender.
+E-Mails nicht hier (steht schon als Kachel oben).
+
+**Wunsch dazu (prüfen, ob es das gibt):** Handy/Gerät anschließen → Tresor wird freigeschaltet → die App sieht von selbst nach, ob etwas
+Neues da ist, und holt es (wenn es ihr zugeordnet ist). Nachsehen in der Familienakte („Synchron halten“, Meine Geräte, Abgleich) und
+übernehmen oder selbst bauen – passt zum geplanten einen Knopf „Gerätesynchronisation“ (Plan 02.12. P3).
+**Heute in der Akte:** beim Start holt sie nur, was Datei-Organizer Pro ins Fach `Eingang-Private-Akte` gelegt hat (`tresorEingangHolen`, nur bei
+offenem Tresor); Familienakte und Private Brain legen dort noch nichts ab; kein Geräte-Abgleich, kein Freischalten beim Anschließen.
+
+**Vorschlag (für die Plansitzung):** drei flache Felder in einer Reihe (am Handy untereinander, je eine Zeile): „Zuletzt bearbeitet: <Name>“ ·
+„Neu: n“ (Tipp → Eingang, nur Unbearbeitetes; Zahl = Eingang + Pro-Tresor-Fach) · „Termine: heute …/nächster …“ (Tipp → Kalender).
+Ist ein Feld leer, steht es nur grau da („nichts Neues“). Offen: Messung „bearbeitet“ (geändert/eingeordnet seit Ablage) – braucht einen Merker.
+
+**Vorbild Familienakte (nachgesehen 03.12., Meine-Familienakte `main` @ `4cd9571`, `app/health-portal.tsx` ~2336/2374):** im Aktenschrank
+unter den Kästen eine Leiste **„Jetzt dran“** (`hero-jetzt`, `data-jetzt-dran`): bis zu **3 Einträge nebeneinander**, je mit farbiger Marke
+(überfällig · heute · bald · Achtung · neu · offen), Titel und eine Zeile darunter, Tipp öffnet den Eintrag. Quelle ist `buildFamilyCockpit`
+(`lib/family-cockpit.ts`, liegt im Klon der Akte schon unverändert vor): Termine/Fristen, offene Punkte aus dem Tagebuch, Vorgänge mit
+nächstem Schritt und **neue Unterlagen** – nur, solange ihr Stand „hochgeladen / Abgleich offen / geprüft“ ist und höchstens 30 Tage alt;
+eingeordnet/abgelegt fällt sie heraus. Sortiert nach Dringlichkeit (überfällig zuerst, neu erst nach den Terminen).
+Dort gibt es kein Feld „Zuletzt bearbeitet“.
+
+**Klaus' Bildschirmfoto (03.12., Familienakte am Tablet):** drei Kacheln nebeneinander im blauen Aktenschrank, je rote Marke „überfällig“,
+Titel (z. B. „Krankschreibung …“, „Physiotherapie Rücken“) und darunter „Frist · überfällig · 24.11.2026“, Pfeil rechts; darunter „E-Mail schreiben“.
+**Klaus' Bild davon (03.12.):** oben drei Termine nebeneinander (z. B. überfällig), darunter eine Leiste mit „Zuletzt bearbeitet“, ganz unten „Neues“.
+
+**Vorschlag, angepasst (für die Plansitzung):** in der Akte dieselbe Rechnung über den Klon (`buildFamilyCockpit`, nichts neu schreiben):
+- Reihe 1 **Jetzt dran**: bis zu 3 Termine/Fristen nebeneinander (überfällig, heute, nächste), flach wie die Kästen; Tipp → Kalender am Tag.
+- Reihe 2 **Zuletzt bearbeitet**: eine Zeile (eigener Merker, wenn eine Unterlage eingeordnet/geändert wird).
+- Reihe 3 **Neu**: was neu und unbearbeitet ist (Eingang, Pro-Tresor-Fach, Abgleich) – fällt beim Einordnen heraus; Tipp → Eingang.
+Die heutige Zeile „Neues“ entfällt.
+
+## 2 – Kalender: Abgleich mit der Familienakte (Klaus 03.12.: „das scheinen ja dieselben Sachen zu sein“)
+
+**Nachgesehen 03.12. (Repo Meine-Familienakte):**
+- **2.28.95 auf `main`, veröffentlicht 03.12.** (PR #288, Bausitzung „vereinfachen“): das ist genau unser Plan 02.12. P15b–e –
+  Ansichten Tag · Woche · 2/3 Wochen · Monat · Jahr (`lib/kalender-ansicht.ts`), von–bis (`bisTag`, `endeZeit`), 20 Farben (`app/farb-wahl.tsx`),
+  Vollbild, Liste je Zeitraum oder „Alle offenen“ (`meinKalenderOeffnen(tag, id, true)` – damit auch 15b), Notizen/Tagebuch oben,
+  „Kalender verbinden“ unten. Probe `kalender-ansichten`.
+- **2.28.96 auf dem Zweig `ccr-eea2a6cf-30224o`, noch nicht auf `main`** (Gerätetest 03.12., Plan dort `docs/PLAN_2026-12-02_VEREINFACHEN.md`
+  › „Gerätetest 03.12.2026“): erledigt/zurückgestellt bleiben verblasst am Tag (`fertig`, „Wieder öffnen“, nicht in Überfällig/Glocke) ·
+  Liste direkt unter dem Kalender (Vollbild: Kalender höchstens 75 %) · Ansichten-Leiste mit Doppelpfeil einklappbar
+  (`data-mk-leiste-pfeil`, gemerkt `familienakte-kalender-leiste-zu`) · „Jetzt dran“ ohne Zurückgestelltes · Backup im Pro-Tresor-Ordner
+  „Abbrechen“ öffnet die Ordnerwahl neu · „Passwort anzeigen“ an allen Passwortfeldern · Einrichten-Leiste ohne kurzes Rot.
+- **Private Akte:** Klon `familienakte` steht noch auf **2.28.94** (`fa5c607`) – im Kalender der Akte fehlt also alles davon.
+
+**Klaus 03.12.:** „Der Kalender ist bei dir nicht so wie in der Familienakte. Da wurde er umgestaltet, viel besser. Und so hätte ich es auch
+gerne. Plus die neuen Veränderungen, die gerade gemacht werden.“ → **Entschieden:** Kalender der Akte = Kalender der Familienakte (2.28.96).
+
+**Für den Bau in der Akte:**
+1. Klon `familienakte` nachziehen, sobald 2.28.96 auf `main` ist (sonst 2.28.95) – `node tools/klon-nachziehen.mjs familienakte …`, `npm run bau`.
+2. **Doppelt prüfen:** die Akte hat seit 0.9.25 eigene Kästen Notizen · Tagebuch · Kalender verbinden und Knöpfe in der Rahmen-Leiste
+   (`src/kalender-seite.tsx`); der Klon bringt jetzt „Notizen/Tagebuch oben“ selbst mit. Eines davon muss weg (Vorschlag: was der Klon
+   bringt, nehmen; eigene Kästen der Hülle nur, wo der Klon nichts hat). Erst ansehen, dann entscheiden.
+3. Danach abhaken in `docs/PLAN_2026-12-02_RUECKMELDUNG.md` P15b–e und P5 (Buch-Zeichen am Tag: in 2.28.94 „Tagebuch-Zeichen“ schon gebaut?
+   nachsehen).
+4. Übernehmen, was nur die Hülle betrifft: „Passwort anzeigen“ auch an den Passwortfeldern der Akte (Backup, Auto-Backup, Einlesen,
+   Co-Pilot-Schlüssel); Backup-„Abbrechen“ im Pro-Tresor-Ordner wie dort (Akte fragt heute „Trotzdem hier / Anderen Ordner wählen“ – prüfen,
+   ob „Anderen Ordner wählen“ die Wahl wirklich neu öffnet).
+
+## Ablauf (Klaus 03.12.)
+
+1. **Warten, bis die Familienakte mit ihrem Kalender fertig ist** (2.28.96 und was daraus noch folgt, auf `main` dort). Bis dahin wird in der
+   Akte am Kalender nichts gebaut.
+2. **Klaus gibt hier das Go.** Danach ändert er in der Familienakte vorerst nichts mehr am Kalender.
+3. **Nächste Sitzung (Bau) in dieser Reihenfolge:**
+   1. Stand der Familienakte nachsehen: `main` dort, Fassung, CLAUDE.md, Plan `docs/PLAN_2026-12-02_VEREINFACHEN.md` (Abschnitte „Bausitzung
+      03.12.“ und „Gerätetest 03.12.“ und was danach kam).
+   2. Klon `familienakte` nachziehen (`node tools/klon-nachziehen.mjs familienakte --quelle ../Meine-Familienakte --stand <main>`, dann
+      `--pruefen`, `npm run bau`) – Kalender der Akte = Kalender der Familienakte (Punkt 2).
+   3. Doppeltes beseitigen: eigene Kästen/Leistenknöpfe der Hülle (Notizen, Tagebuch, Kalender verbinden – `src/kalender-seite.tsx`,
+      `kalKastenKnoepfe` in `app.js`) gegen das, was der Kalender des Klons jetzt selbst bringt. Was der Klon kann, nimmt die Akte von dort.
+      Proben anpassen (`tests/probe.cjs` Kalender-Teil, `tests/tools-sprache.cjs`).
+   4. Punkt 1 bauen: Aktenschrank mit „Jetzt dran“ (bis 3 Termine, über `buildFamilyCockpit` aus dem Klon), „Zuletzt bearbeitet“ (Merker
+      neu), „Neu“ (nur Unbearbeitetes, Eingang + Pro-Tresor-Fach); Zeile „Neues“ weg.
+   5. Aus der Familienakte für die Hülle übernehmen: „Passwort anzeigen“ an allen Passwortfeldern der Akte; Backup im Pro-Tresor-Ordner –
+      „Anderen Ordner wählen“ öffnet die Wahl neu.
+   6. Proben mit Gegenproben, PR, zusammenführen, **Fassung 0.9.26 (Code 116)**, ausgeben auf Klaus' Wort, Abschlussbrief mit Prüfliste.
+4. Danach erst wieder Änderungen an der Familienakte.
+
+## Startauftrag (für Klaus zum Einfügen, nach dem Go)
+
+```
+Bau Private Akte nach der Vorbereitung vom 03.12.2026. Nur Repo Private-Akte bauen, Familienakte nur lesen. Lies zuerst CLAUDE.md und
+docs/PLAN_2026-12-03_VORBEREITUNG.md (Punkte 1 und 2, Abschnitt „Ablauf“). Die Familienakte ist mit dem Kalender fertig – zuerst ihren Stand
+auf main nachsehen und den Klon familienakte nachziehen, damit der Kalender der Akte genau der der Familienakte ist; Doppeltes in der Hülle
+weg; dann Punkt 1 (Jetzt dran / Zuletzt bearbeitet / Neu) und „Passwort anzeigen“. Selbstständig, ohne Rückfragen, Proben mit Gegenproben,
+PR, zusammenführen, Fassung 0.9.26 (Code 116). Ausgeben auf mein Wort. Abschlussbrief mit Prüfliste.
+```

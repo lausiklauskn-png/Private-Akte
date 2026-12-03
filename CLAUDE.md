@@ -128,6 +128,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   schloss über `setTimeout` – Esc schloss dann nur das Menü statt des Fensters. Beides machte `tests/probe.cjs` unter Last rot.
 - Proben: `probe.cjs` 640/0, `copilot.cjs` 188, `einrichten.cjs` 48, `sprache.cjs` 44, `android-diktat.cjs` 39, `kikern` 233. Am Gerät ungeprüft.
 
+**Vorbereitung Plansitzung 03.12.2026: `docs/PLAN_2026-12-03_VORBEREITUNG.md`** – Aktenschrank „Jetzt dran / Zuletzt bearbeitet / Neu“ (Punkt 1),
+Kalender = Kalender der Familienakte (Punkt 2). **Gebaut wird erst nach Klaus' Go, wenn die Familienakte mit dem Kalender fertig ist** – dann
+zuerst den Klon nachziehen (Abschnitt „Ablauf“, Startauftrag dort).
+
 **Nächste Sitzung: Gerätetest 0.9.25 – `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.25.md` (Prüfliste, Offenes, Startauftrag).** Davor: Bausitzung nach `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (erledigt bis auf die dort benannten Reste).
 
 
