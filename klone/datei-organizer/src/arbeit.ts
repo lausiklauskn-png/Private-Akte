@@ -65,7 +65,7 @@ export async function arbeitWaehlen(): Promise<Arbeitsordner | null> {
   const p = nativerOrdner();
   if (!p?.arbeitsordner) throw new Error("Diese Fassung kann keinen Arbeitsordner anlegen.");
   const titel = nativPlattform() === "windows" ? "Laufwerk für den Arbeitsordner wählen (z. B. D:\\)" : "Laufwerk für den Arbeitsordner wählen (z. B. SD-Karte)";
-  const r = await p.ordnerWaehlen({ titel });
+  const r = await p.ordnerWaehlen({ titel, fest: true });
   if (r.cancelled || !r.token) return null;
   const a = await p.arbeitsordner({ token: r.token });
   const id = r.id || (await nativGemerkt()).find((g) => g.name === r.name)?.id || "";

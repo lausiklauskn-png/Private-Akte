@@ -1,0 +1,24 @@
+{
+ "quelle": "lausiklauskn-png/Meine-Familienakte (lib/claudekern/, lib/claude-tor.ts)",
+ "commit": "e64dba18c646fc38f78f9d1b7c5851d2497c78c9",
+ "gezogen": "2026-12-03",
+ "werkzeug": "tools/claudekern-nachziehen.mjs",
+ "hinweis": "Nie von Hand ändern. In der Familienakte pflegen, dann hier nachziehen.",
+ "dateien": {
+  "lib/claudekern/kosten.ts": "f793f1aa89e791b20d9564fc16f839ae06ad063e44435c0f486ea3fa683f8e25",
+  "lib/claudekern/werkzeuge.ts": "3fc2435a05b12bf7975252a599864e391497ec1b866b43b240749c36db970a2d",
+  "lib/claudekern/lauf.ts": "4ecd4be30305503509a11a46e048ecd15a404dec91a5fd46ef1fd0d5e5ed671c",
+  "lib/claudekern/schluessel.ts": "93125b8a96de9b4d6f52bd639ace5fe28c937902ea293f59247a0afd97da371f",
+  "lib/claudetor/claude-tor.ts": "27e0c5651296deb7c50cd99bef432b484d18da717109b1c33268aeba19745306"
+ },
+ "weichen": {
+  "lib/claudetor/maske.ts": "../maske/maske.ts",
+  "lib/claudetor/ki-auftrag.ts": "../maske/ki-auftrag.ts",
+  "lib/claudetor/sortierkern/ki-sortieren.ts": "../../ki-sortieren.ts",
+  "lib/claudetor/pseudokern/rueckweg.ts": "../../pseudo/rueckweg.ts"
+ },
+ "sdk": {
+  "paket": "@anthropic-ai/sdk",
+  "version": "1.15.0"
+ }
+}

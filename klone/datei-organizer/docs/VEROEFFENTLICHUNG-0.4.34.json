@@ -1,0 +1,26 @@
+{
+  "fassung": "0.4.34",
+  "datum": "2026-12-03",
+  "freigabe": "Klaus 03.12.2026 (Bausitzung Fingerabdruck-Liste): „selbstständig, ohne Rückfragen, zusammenführen und veröffentlichen“; Gerätetest 0.4.33 („im Datei-Organizer noch gar kein Pro-Tresor verbinden gesehen“)",
+  "inhalt": "Pro-Tresor verbinden sichtbar: Stand, drei Schritte, Hinweis vor der Ordnerwahl, klare Meldungen bei falschem Ordner (#129)",
+  "commit": "8eb79cf",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.34",
+  "android": {
+    "lauf": 47129140268,
+    "datei": "Datei-Organizer-Pro-0.4.34.apk",
+    "code": 74,
+    "bytes": 72184708,
+    "sha256": "46f5ef797a18d2711dd5be3f9f5ed9a5fb84f6cb9caac39765f36b950df353ba",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.34.apk"
+  },
+  "windows": {
+    "lauf": 47130402746,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.34-x64-setup.exe",
+    "bytes": 87349604,
+    "sha256": "53c15c82ff79c25e2a18c47c80c846376318caad2bf1b2deb93a2e933a54dc7d",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.34-x64-setup.exe",
+    "github_release": "auch an v0.4.34"
+  },
+  "basic": "über Pages (Lauf „deploy“ auf 8eb79cf grün)",
+  "nachgeprueft": "Größe und SHA-256 aus dem Release (Claude); Update-Server nur in den Läufen geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.35 (Code 75)."
+}

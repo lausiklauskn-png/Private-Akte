@@ -9,10 +9,15 @@
  * Dazu (Nachtsitzung 01.12.2026): ist in den Einstellungen „Auf dem Gerät“ gewählt und eine Stufe da, hört das Mikrofon mit Whisper
  * (src/sr-zustand.ts, Sprachkern lib/sprachkern/). Stille geht nie ans Modell; scheitert das Laden, nimmt es fail-soft den gewohnten
  * Weg 2 bzw. 3. Im Rahmen (Weg 1) bleibt es immer beim Diktat der Hülle.
+ * Dazu (Klaus 03.12.2026, Stand wie Familienakte): in der Android-App die Erkennung „Android“ ohne Fenster (Plugin AndroidDiktat,
+ * lib/sprache/ aus dem Familienbüro mit Pin) – ab Werk gewählt, hört bis zum zweiten Tipp, Pausen erlaubt, gewähltes Mikrofon.
+ * Sie ersetzt dann Weg 2 (auch als Rückfall für Whisper). Kein stiller Rückfall auf das Sprachfenster: fehlt der Dienst, steht es da.
  */
 import { geraetErkennung, freigeben, stufenName } from "../lib/sprachkern/spracherkennung.mjs";
 import { mikroErlaubnis } from "../lib/sprachkern/modellablage.mjs";
-import { denkt, srGeraetStufe, srHier, srIrgendeine, WEITER_SCHLUESSEL } from "./sr-zustand.ts";
+import { denkt, srAndroidAktiv, srGeraetStufe, srHier, srIrgendeine, WEITER_SCHLUESSEL } from "./sr-zustand.ts";
+import { androidDiktat, androidHoeren, androidMoeglich } from "../lib/sprache/android-diktat.ts";
+import { androidMikrofon, mikrofonVorschalten } from "../lib/sprache/mikrofon.ts";
 
 type Ergebnis = { resultIndex?: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> };
 type Erkenner = {
@@ -66,15 +71,43 @@ export function googleWeg(w: DiktatFenster = window as DiktatFenster): Diktat | 
   return K ? ausKlasse(K) : null;
 }
 
+const ANDROID_FEHLER: Record<string, string> = {
+  "nicht-da": "Auf diesem Gerät gibt es keinen Erkennungsdienst für „Android“ – in den Einstellungen „Google“ wählen.",
+  "not-allowed": "Ohne Mikrofon-Erlaubnis geht es nicht.",
+  "audio-capture": "Das Mikrofon ist nicht erreichbar.",
+  network: "Die Erkennung braucht gerade Netz.",
+  "language-not-supported": "Diese Sprache kennt die Erkennung des Geräts nicht.",
+};
+/** „Android“: hört, bis die Rückgabe gerufen wird; nur fertige Abschnitte kommen ins Feld, Abschnitte werden aneinandergehängt. */
+export function androidWeg(w: Window = window, anker = "[data-suchfeld]"): Diktat | null {
+  if (!androidMoeglich(w)) return null;
+  return (sprache, beiText, beiEnde) => {
+    const teile: string[] = [];
+    const g = androidHoeren(sprache, {
+      beiText: (t) => { teile.push(t); beiText(teile.join(" ")); },
+      beiEnde: (f) => {
+        const text = f ? ANDROID_FEHLER[f] : "";
+        if (text) { denkt(anker, text); setTimeout(() => denkt(anker, ""), 5000); }
+        beiEnde();
+      },
+    }, w, androidMikrofon());
+    return () => g.stopp();
+  };
+}
+
 /** Whisper auf dem Gerät. `anker`: hinter diesem Feld steht während Laden/Erkennen „Modell lädt / erkennt … N s“.
  *  Scheitert das Laden oder Rechnen, hört `ersatz` (der gewohnte Weg) noch einmal zu. */
 export function whisperWeg(stufe: Parameters<typeof stufenName>[0], anker: string, ersatz: Diktat | null): Diktat {
   return (sprache, beiText, beiEnde) => {
-    let fertig = false, stopp: () => void = () => {}, abbruch = false, gestartet = false;
-    const ende = () => { if (!fertig) { fertig = true; denkt(anker, ""); beiEnde(); } };
+    let fertig = false, stopp: () => void = () => {}, abbruch = false, gestartet = false, geleitet = false;
+    const loesen = () => { if (geleitet) { geleitet = false; void Promise.resolve(androidDiktat(window)?.mikrofonLoesen?.()).catch(() => {}); } };
+    const ende = () => { if (!fertig) { fertig = true; loesen(); denkt(anker, ""); beiEnde(); } };
     void (async () => {
       if (!(await mikroErlaubnis({ wo: "finden", schluessel: WEITER_SCHLUESSEL, vorher: freigeben }))) { ende(); return; }
       if (abbruch) { ende(); return; }
+      mikrofonVorschalten(window);   /* gewähltes Mikrofon (Browser-Kennung) vor getUserMedia; der Sprachkern bleibt unverändert */
+      const P = androidDiktat(window), mik = androidMikrofon();
+      if (P?.mikrofonSetzen && mik > 0) { try { await P.mikrofonSetzen({ id: mik }); geleitet = true; } catch { /* dann das des Geräts */ } }
       const K = geraetErkennung({ stufe, beiPhase: (p) => denkt(anker, p === "laedt" ? "Modell lädt …" : p === "erkennt" ? "Modell erkennt …" : "") });
       let r: InstanceType<typeof K>;
       try { r = new K(); } catch { ende(); return; }
@@ -83,7 +116,7 @@ export function whisperWeg(stufe: Parameters<typeof stufenName>[0], anker: strin
       r.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0]?.transcript || ""; t = t.trim(); if (t) beiText(t); };
       r.onerror = (e) => { if (e.error === "geraet") gescheitert = true; };
       r.onend = () => {
-        denkt(anker, "");
+        denkt(anker, ""); loesen();
         if (gescheitert && ersatz && !abbruch) {   /* fail-soft: der gewohnte Weg hört noch einmal zu */
           denkt(anker, "Auf dem Gerät ging es nicht – Google hört zu …");
           stopp = ersatz(sprache, beiText, ende); return;
@@ -102,12 +135,13 @@ export function whisperWeg(stufe: Parameters<typeof stufenName>[0], anker: strin
 /** Weg fürs Mikrofon: Whisper, wenn „Auf dem Gerät“ gewählt und eine Stufe da ist (entschieden bei jedem Tipp), sonst der gewohnte Weg.
  *  null: es gibt hier gar keinen Weg (dann kein Knopf). */
 export function diktatWeg(w: DiktatFenster = window as DiktatFenster, anker = "[data-suchfeld]"): Diktat | null {
-  const google = googleWeg(w);
-  if (!srHier(w) || (!google && !srIrgendeine())) return google;
+  const google = googleWeg(w), android = srHier(w) ? androidWeg(w, anker) : null;
+  if (!srHier(w) || (!google && !android && !srIrgendeine())) return google;
   return (sprache, beiText, beiEnde) => {
+    const gewohnt = android && srAndroidAktiv(w) ? android : google;   /* entschieden bei jedem Tipp */
     const st = srGeraetStufe(sprache);
-    if (st) return whisperWeg(st, anker, google)(sprache, beiText, beiEnde);
-    if (google) return google(sprache, beiText, beiEnde);
+    if (st) return whisperWeg(st, anker, gewohnt)(sprache, beiText, beiEnde);
+    if (gewohnt) return gewohnt(sprache, beiText, beiEnde);
     beiEnde(); return () => {};
   };
 }

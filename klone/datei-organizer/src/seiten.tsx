@@ -3,7 +3,7 @@ import { ausZiehen } from "./quellen.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, Camera, Check, Download, File, FileImage, FileText, FolderOpen, FolderTree, HelpCircle, History, ListChecks, Mail, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, Mic } from "lucide-react";
 import { diktatWeg } from "./diktat";
-import { SpracherkennungGruppe, SrZahnrad } from "./spracherkennung.tsx";
+import { SpracherkennungGruppe } from "./spracherkennung.tsx";
 import { srHier, srWeiter } from "./sr-zustand.ts";
 import type { Datei, FeldName } from "../lib/typen.ts";
 import { STUFEN, offeneFelder, gesperrt, istUnsicher } from "../lib/siebe.ts";
@@ -19,7 +19,7 @@ import { Ablaufbild, FesterBaum, Info, OrdnerBaum, Seitentitel, type Schritt } f
 import { ausAuswahl, nativGemerkt, nativPlattform, nativVergessen, nativSpeichernMoeglich, nativWaehlen, nativWieder, nativerOrdner, ordnerWaehlen, ordnerWahlMoeglich, testOrdner, type GemerkterOrdner } from "./quellen.ts";
 import { heute, Ladebalken, type AppZustand, type FindenZiel, type SeitenId } from "./app.tsx";
 import { rahmen, aktePartner, AKTE_ADRESSE } from "./rahmen.ts";
-import { tresorPlugin, tresorZiel, TRESOR_ZIELE } from "./pro-tresor.ts";
+import { tresorPlugin, tresorStand, tresorVerbinden, tresorZiel, TRESOR_ZIELE, type TresorZustand } from "./pro-tresor.ts";
 import { druckZielSetzen, druckZielWeg } from "./drucken.ts";
 import { KiSortierenKarte } from "./ki-sortieren.tsx";
 import { fotoAufbereiten, scanDatei, scanFreigeben, scanSpeichern, type ScanSeite } from "./scan.ts";
@@ -95,6 +95,7 @@ const AEHNLICH_WORT: Record<NonNullable<Datei["aehnlich"]>["art"], string> = { f
 function Zustand({ d }: { d: Datei }) {
   if (d.auffaellig) return <span className="badge warn">gesperrt</span>;
   if (d.doppeltVon) return <span className="badge">doppelt</span>;
+  if (d.inAkte) return <span className={`badge${d.inAkte.art === "aehnlich" ? " pruefen" : ""}`} title={d.inAkte.grund} data-in-akte={d.inAkte.art}>{d.inAkte.art === "gleich" ? "schon in der Akte" : "ähnlich wie in der Akte"}</span>;
   if (d.aehnlich) return <span className="badge pruefen" title={d.aehnlich.grund} data-aehnlich={d.aehnlich.art}>{AEHNLICH_WORT[d.aehnlich.art]}</span>;
   if (d.archivnummer) return <span className="badge gut">{d.archivnummer}</span>;
   if (offenBei(d)) return <span className="badge pruefen">bitte prüfen</span>;
@@ -117,11 +118,12 @@ function ArbeitKarte({ z, laeuft, los }: { z: AppZustand; laeuft: boolean; los: 
   useEffect(() => { let weg = false; if (z.arbeit && !z.arbeitFehlt) void arbeitFrei(z.arbeit).then((f) => { if (!weg) setFrei(f); }); else setFrei(null); return () => { weg = true; }; }, [z.arbeit, z.arbeitFehlt, z.dateien.length]);
   const amPc = nativPlattform() === "windows";
   return <section className="einstellungen" data-arbeitsordner>
-    <div className="card-heading"><h3>Einstellungen · Arbeitsordner</h3>
+    <div className="card-heading"><h3>Arbeitsordner</h3>
       <Info titel="Wofür der Arbeitsordner?" punkte={[
         `Für große Ordner: Liste, Texte und Sortierung liegen dann auf ${amPc ? "der Festplatte" : "der SD-Karte"} statt im App-Speicher.`,
-        `Du wählst nur das Laufwerk – der Ordner „${ARBEIT}“ entsteht darin von selbst. So landet nichts aus Versehen im falschen Ordner.`,
-        "Nie im Pro-Tresor: der ist verschlüsselt, dort schreibt der Organizer nichts hinein.",
+        amPc ? `Du wählst nur das Laufwerk – der Ordner „${ARBEIT}“ entsteht darin von selbst. So landet nichts aus Versehen im falschen Ordner.`
+          : `Am Handy und Tablet lässt Android die oberste Ebene der SD-Karte nicht wählen: lege dort einen eigenen Ordner an (z. B. „Datei Organizer“) und wähle ihn. Der Ordner „${ARBEIT}“ entsteht darin von selbst.`,
+        "Nicht der Ordner des Pro-Tresors (z. B. „Family_Projekt_de“): der Tresor ist eine eigene Sache, dort schreibt der Organizer nur über „An die Akte übergeben“.",
         "Deinstallieren oder neu installieren verliert nichts: Laufwerk wieder wählen, der Stand ist da.",
         `Schlank: im Speicher nur die ersten ${TEXT_IM_SPEICHER.toLocaleString("de-DE")} Zeichen langer Texte, der ganze Text liegt im Arbeitsordner.`,
       ]}/></div>
@@ -146,8 +148,6 @@ export function OrdnerSeite({ z, gehe }: P) {
   const [gemerkt, setGemerkt] = useState<GemerkterOrdner[]>([]);
   useEffect(() => { if (nativ) void nativGemerkt().then(setGemerkt); }, [nativ, z.ordnerName]);
   const [ziehtDrueber, setZiehtDrueber] = useState(false);
-  // Einstellungen der Seite (Zahnrad): der Arbeitsordner (Klaus 16.11.). Fehlt er, klappt die Karte von selbst auf.
-  const [einst, setEinst] = useState(false);
   // Foto / Scan (Klaus 17.11.: zuerst nur in der Web-App „Basic“, nicht in der Android- und Windows-App): die Kamera des Geräts
   // macht das Bild, die Seiten sammeln sich im Scan-Kasten, „Fertig“ übernimmt sie als ein Dokument.
   const kamera = useRef<HTMLInputElement>(null);
@@ -164,7 +164,7 @@ export function OrdnerSeite({ z, gehe }: P) {
     await z.einlesenAus(ausAuswahl([f], "Scans"), z.dateien.length > 0);
   });
   const zahlen = useMemo(() => ({
-    gesamt: z.dateien.length, auff: z.dateien.filter((d) => d.auffaellig).length, dopp: z.dateien.filter((d) => d.doppeltVon).length, aehnl: z.dateien.filter((d) => d.aehnlich).length,
+    gesamt: z.dateien.length, auff: z.dateien.filter((d) => d.auffaellig).length, dopp: z.dateien.filter((d) => d.doppeltVon).length, aehnl: z.dateien.filter((d) => d.aehnlich).length, akte: z.dateien.filter((d) => d.inAkte).length,
     offen: z.dateien.filter(offenBei).length, fertig: z.dateien.filter((d) => d.stufe >= 5 && !offenBei(d) && !gesperrt(d)).length,
   }), [z.dateien]);
   return <>
@@ -176,7 +176,6 @@ export function OrdnerSeite({ z, gehe }: P) {
     ]} mehr={<FesterBaum wurzel={SD_BAUM} label="Wo der Ordner auf der SD-Karte liegt"/>}/>}/>
     <section className="card" data-ordner-wahl>
       <div className="card-heading mit-knoepfen"><h2 data-ordner-pfad>{z.ordnerName ? `Ordner: ${z.ordnerName}` : "Ordner oder Dateien einfügen"}</h2>
-        {arbeitMoeglich() && <button type="button" className={`info-knopf ${einst ? "aktiv" : ""}`} data-einstellungen aria-expanded={einst} aria-label="Einstellungen: Arbeitsordner" title="Einstellungen: Arbeitsordner" onClick={() => setEinst(!einst)}><Settings size={18}/></button>}
         <Info titel="So kommen Dateien hinein" punkte={[
           "Antippen: einen Ordner auf dem Gerät wählen – auch SD-Karte. Am PC mit Chrome oder Edge: „Ordner am PC“.",
           "Oder Dateien und ganze Ordner auf die Fläche ziehen. Sie kommen zu dem dazu, was schon da ist; gleicher Inhalt wird als doppelt angezeigt.",
@@ -184,7 +183,7 @@ export function OrdnerSeite({ z, gehe }: P) {
           "Datei-Organizer Pro merkt sich den Ordner: beim nächsten Mal reicht ein Tipp unter „Zuletzt“.",
           "Die Originale bleiben, wo sie sind. Der Organizer liest nur.",
         ]}/></div>
-      {z.arbeit && !z.arbeitFehlt && <p className="leise" data-arbeit-zeile>Arbeitsordner: {arbeitAnzeige(z.arbeit)}</p>}
+      {z.arbeit && !z.arbeitFehlt && <p className="leise" data-arbeit-zeile>Arbeitsordner: {arbeitAnzeige(z.arbeit)} · <button type="button" className="text-link" onClick={() => gehe("einstellungen")}>ändern</button></p>}
       <button type="button" className={`ablage-feld ablage ${ziehtDrueber ? "drueber" : ""}`} data-ablage disabled={laeuft} {...(nativ ? { "data-nativ-ordner": "" } : pc ? { "data-pc-ordner": "" } : {})}
         onClick={() => { if (nativ) void los(async () => { const q = await nativWaehlen(); if (q) await z.einlesenAus(q); }); else if (pc) void los(async () => { const q = await ordnerWaehlen(); if (q) await z.einlesenAus(q); }); else dateiWahl.current?.click(); }}
         onDragOver={(e) => { e.preventDefault(); setZiehtDrueber(true); }} onDragLeave={() => setZiehtDrueber(false)}
@@ -233,7 +232,6 @@ export function OrdnerSeite({ z, gehe }: P) {
         </div>
       </div>}
       <Meldung z={z} gehe={gehe}/>
-      {arbeitMoeglich() && (einst || !!z.arbeitFehlt) && <ArbeitKarte z={z} laeuft={laeuft} los={los}/>}
     </section>
     {zahlen.gesamt > 0 && <section className="card" data-ueberblick>
       <div className="card-heading"><h2>Überblick</h2><button type="button" className="text-link" onClick={() => { if (confirm("Sortierung in diesem Browser vergessen? Die Originale im Ordner bleiben.")) void z.neuBeginnen(); }}><RotateCcw size={15}/>Neu beginnen</button><button type="button" className="text-link" onClick={() => { if (confirm(leerenFrage())) void z.leeren(); }} data-leeren-ordner><Trash2 size={15}/>Leeren</button></div>
@@ -244,6 +242,7 @@ export function OrdnerSeite({ z, gehe }: P) {
         {zahlen.offen > 0 && <span className="chip" data-zahl="offen">{zahlen.offen} bitte prüfen</span>}
         {zahlen.auff > 0 && <span className="chip" data-zahl="auffaellig">{zahlen.auff} gesperrt</span>}
         {zahlen.dopp > 0 && <span className="chip" data-zahl="doppelt">{zahlen.dopp} doppelt</span>}
+        {zahlen.akte > 0 && <span className="chip" data-zahl="in-akte" title="schon in der Familienakte oder ähnlich wie dort">{zahlen.akte} in der Akte</span>}
         {zahlen.aehnl > 0 && <span className="chip" data-zahl="aehnlich" title="ältere Fassungen, gleicher Text, gleicher Beleg, gleiches Foto oder gleicher Name – markiert, nicht entfernt">{zahlen.aehnl} ähnlich</span>}
       </div>
       <div className="button-row" style={{ marginTop: 12 }}>
@@ -364,6 +363,43 @@ function DoppelteKarte({ z }: { z: AppZustand }) {
   </section>;
 }
 
+// Abgleich mit der Fingerabdruck-Liste der Familienakte (nur Pro mit Pro-Tresor, Plan Private Akte 03.12.2026 S2): Bedienung wie bei den
+// eigenen Doppelten. „Schon in der Akte“ geht nicht mit; „ähnlich wie … in der Akte“: Auge, Beide behalten, Weglassen.
+function AkteKarte({ z }: { z: AppZustand }) {
+  const [auge, setAuge] = useState<string | null>(null);
+  const [alle, setAlle] = useState(false);
+  const gleich = useMemo(() => z.dateien.filter((d) => d.inAkte?.art === "gleich"), [z.dateien]);
+  const aehnlich = useMemo(() => z.dateien.filter((d) => d.inAkte?.art === "aehnlich"), [z.dateien]);
+  if (z.akte.status === "kein" && !gleich.length && !aehnlich.length) return null;
+  const sichtbar = alle ? aehnlich : aehnlich.slice(0, 10);
+  const knopf = z.akte.status === "offen" ? "Neu abgleichen" : "Mit der Familienakte abgleichen";
+  return <section className="card" data-akte-abgleich={z.akte.status}>
+    <div className="card-heading"><h2>In der Familienakte {(gleich.length + aehnlich.length) > 0 && <span className="badge">{gleich.length + aehnlich.length}</span>}</h2>
+      <Info titel="Abgleich mit der Akte" punkte={["Die Familienakte legt eine Liste in den Pro-Tresor: je Datei nur Prüfsumme, PDF-Kennung, Absender, Datum, Titel und Größe – kein Text.", "„Schon in der Akte“: gleicher Inhalt, Byte für Byte. Geht nicht noch einmal mit.", "„Ähnlich wie … in der Akte“: gleiche PDF-Kennung oder gleicher Absender, gleiches Datum und ähnlicher Titel. Erst entscheiden: beide behalten oder weglassen.", "Weglassen nimmt die Datei nur aus dem Organizer. Das Original bleibt."]}/></div>
+    <div className="button-row">
+      <button type="button" className="button klein" onClick={() => void z.akteAbgleich(true)} data-akte-abgleichen>{knopf}</button>
+      {z.akte.status === "offen" && <span className="leise" data-akte-stand>{z.akte.hinweis || `${z.akte.eintraege ?? 0} Dateien in der Liste der Akte`}</span>}
+      {z.akte.status === "gesperrt" && <span className="leise">Der Pro-Tresor ist gesperrt.</span>}
+      {z.akte.status === "fehler" && <span className="leise">{z.akte.hinweis}</span>}
+    </div>
+    {gleich.length > 0 && <div style={{ marginTop: 12 }} data-akte-gleich>
+      <div className="doppelt-name"><span><strong>{gleich.length}</strong> schon in der Akte – gehen nicht mit</span>
+        <button type="button" className="button klein" title="Aus dem Organizer nehmen (Originale bleiben)" onClick={() => { if (confirm(`${gleich.length} Dateien, die schon in der Familienakte liegen, aus dem Organizer nehmen? Die Originale bleiben unverändert.`)) z.entfernen(gleich.map((d) => d.pfad), `${gleich.length} schon in der Akte`); }} data-akte-gleich-raus><Trash2 size={14}/>Aus dem Organizer</button></div>
+      <ul className="leise" style={{ margin: "6px 0 0", paddingLeft: 18 }}>{gleich.slice(0, 5).map((d) => <li key={d.pfad} title={d.inAkte!.grund}>{d.name}</li>)}{gleich.length > 5 && <li>…</li>}</ul>
+    </div>}
+    {sichtbar.map((d) => <div key={d.pfad} className="doppelt-paar" data-akte-aehnlich={d.pfad}>
+      <div className="doppelt-name"><span>{d.name}</span><span style={{ display: "flex", gap: 6 }}>
+        <button type="button" className="button klein nur-symbol" aria-pressed={auge === d.pfad} aria-label={`${d.name} ansehen`} title="Ansehen" onClick={() => setAuge(auge === d.pfad ? null : d.pfad)} data-akte-auge={d.pfad}><Eye size={15}/></button>
+        <button type="button" className="button klein" title="Beide behalten: die Datei geht mit an die Akte" onClick={() => z.akteBeideBehalten([d.pfad])} data-akte-beide={d.pfad}>Beide behalten</button>
+        <button type="button" className="button klein" title="Weglassen: aus dem Organizer nehmen (Original bleibt)" onClick={() => z.entfernen([d.pfad], "Weggelassen: 1 Datei")} data-akte-weglassen={d.pfad}><Trash2 size={14}/>Weglassen</button>
+      </span></div>
+      <p className="leise" style={{ margin: "4px 0 0" }}>ähnlich wie „{d.inAkte!.titel}“ in der Akte – {d.inAkte!.grund.replace(/ wie „.*?“ in der Familienakte/, "")}</p>
+      {auge === d.pfad && <div data-akte-ansicht><Steckbrief z={z} d={d}/></div>}
+    </div>)}
+    {aehnlich.length > sichtbar.length && <button type="button" className="text-link" onClick={() => setAlle(true)}>Alle {aehnlich.length} zeigen</button>}
+  </section>;
+}
+
 // Fotos ohne lesbaren Text: selbst zuordnen oder gesammelt aus dem Organizer nehmen (Klaus 15.11.2026). Gelöscht wird nichts.
 function FotosOhneTextKarte({ z }: { z: AppZustand }) {
   const fotos = useMemo(() => z.dateien.filter((d) => d.art === "bild" && !d.volltext && !d.doppeltVon && !d.auffaellig), [z.dateien]);
@@ -433,6 +469,7 @@ export function SortierenSeite({ z, gehe }: P) {
     </section>
     <KiSortierenKarte z={z}/>
     <DoppelteKarte z={z}/>
+    <AkteKarte z={z}/>
     <FotosOhneTextKarte z={z}/>
     {z.stufe >= 5 && offen.length === 0 && <section className="card"><div className="button-row"><button type="button" className="button primary" onClick={() => gehe("akte")}><Archive size={18}/>Weiter zur {(rahmen()?.name || "Familienakte").replace(/^Private /, "Privaten ")}</button><button type="button" className="button" onClick={() => gehe("finden")}><FolderTree size={18}/>Ansehen</button></div></section>}
   </>;
@@ -486,6 +523,7 @@ export function Steckbrief({ z, d }: { z: AppZustand; d: Datei }) {
       <dt>Datei</dt><dd>{d.artText || "–"} · {Math.max(1, Math.round(d.groesse / 1024))} KB</dd>
       {d.auffaellig && <><dt>Gesperrt</dt><dd className="grund" style={{ color: "var(--red)" }}>{d.auffaellig}</dd></>}
       {d.doppeltVon && <><dt>Doppelt von</dt><dd>{d.doppeltVon}</dd></>}
+      {d.inAkte && <><dt>{d.inAkte.art === "gleich" ? "Schon in der Akte" : "Ähnlich wie in der Akte"}</dt><dd className="grund" data-in-akte-grund>{d.inAkte.grund}</dd></>}
       {d.aehnlich && <><dt>Ähnlich</dt><dd className="grund" data-aehnlich-grund>{d.aehnlich.grund}</dd></>}
       {d.innen && innenKurz(d.innen) && <><dt>Aus der Datei</dt><dd data-innen>{innenKurz(d.innen)}</dd></>}
       {zeile("Art", f.schriftstueck)}{zeile("Bereich", f.kategorie)}{zeile("Absender", f.absender)}{zeile("Person", f.betrifft)}
@@ -524,10 +562,6 @@ export function FindenSeite({ z, gehe, ziel }: P) {
   const diktat = useMemo(() => diktatWeg(), []);
   const [hoert, setHoert] = useState(false);
   const diktatStop = useRef<(() => void) | null>(null);
-  // Einstellungen › Spracherkennung (Nachtsitzung 01.12.2026): Zahnrad an der Suchleiste, nicht im Rahmen und nicht unter Windows.
-  const [srOffen, setSrOffen] = useState(!!srWeiter);
-  const srDa = useMemo(() => srHier(), []);
-  const srTeil = srDa && srOffen ? <section className="card" data-sr-karte-einst><SpracherkennungGruppe setMeldung={z.setMeldung} testOffen={srWeiter?.wo === "testfeld"}/></section> : null;
   useEffect(() => () => diktatStop.current?.(), []);
   const sprechen = () => {
     if (!diktat) return;
@@ -591,16 +625,14 @@ export function FindenSeite({ z, gehe, ziel }: P) {
     const suchen = (k: BaumKnoten): BaumKnoten | null => { for (const c of k.kinder) if (c.titel === ziel.knoten) return c; for (const c of k.kinder) { const t = suchen(c); if (t) return t; } return null; };
     setKnoten(suchen(wurzel));
   }, [ziel, sicht.id, wurzel]);
-  if (!z.dateien.length) return <><Seitentitel symbol={<FolderTree size={24}/>} titel="Finden" info={srDa ? <SrZahnrad offen={srOffen} umschalten={() => setSrOffen(!srOffen)}/> : undefined}/><section className="card"><p>Noch kein Ordner gelesen.</p><button type="button" className="button primary" onClick={() => gehe("ordner")}><FolderOpen size={18}/>Ordner wählen</button></section>{srTeil}</>;
+  if (!z.dateien.length) return <><Seitentitel symbol={<FolderTree size={24}/>} titel="Finden"/><section className="card"><p>Noch kein Ordner gelesen.</p><button type="button" className="button primary" onClick={() => gehe("ordner")}><FolderOpen size={18}/>Ordner wählen</button></section></>;
   return <>
     <Seitentitel symbol={<FolderTree size={24}/>} titel="Finden" info={<Info titel="Sortieren" punkte={["Ein Ordner, viele Bäume: sortiert nach Bereich, Absender, Person, Datum, Frist, Nummer …", "Die Dateien liegen dabei nicht doppelt – der Baum ist nur eine Ansicht.", "Weitere Arten zu sortieren erscheinen, sobald das passende Sieb gelaufen ist."]}/>}/>
     <div className="werkzeug-leiste">
       <label className="suchfeld" data-suchfeld><Search size={17}/><input type="search" placeholder="Suchen: Name, Absender, Nummer, Text …" value={frage} onChange={(e) => setFrage(e.target.value)} aria-label="Suchen" data-suche/>{diktat && <button type="button" className="diktat-knopf" onClick={sprechen} aria-label="Sprechen" aria-pressed={hoert} title={hoert ? "Zuhören beenden" : "Sprechen"} data-diktat><Mic size={17}/></button>}</label>
-      {srDa && <SrZahnrad offen={srOffen} umschalten={() => setSrOffen(!srOffen)}/>}
       <label className="sicht-wahl"><span className="leise" data-sicht-wort>Sortieren</span><select value={sicht.id} onChange={(e) => setSichtId(e.target.value)} data-sicht>{moeglich.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <button type="button" className="text-link nur-symbol" onClick={richtung} aria-label={neuZuerst ? "Neueste zuerst – antippen: älteste zuerst" : "Älteste zuerst – antippen: neueste zuerst"} title={neuZuerst ? "Neueste zuerst" : "Älteste zuerst"} data-sicht-richtung={neuZuerst ? "neu" : "alt"}>{neuZuerst ? <ArrowDown size={18}/> : <ArrowUp size={18}/>}</button>
     </div>
-    {srTeil}
     <div className="explorer" ref={explorer} style={{ marginTop: 14 }} data-explorer>
       <section className="card baum-karte" data-baum-karte><OrdnerBaum wurzel={wurzel} gewaehlt={knoten?.id || "alle"} waehlen={(k) => { setKnoten(k); setFrage(""); }} label={`Baum: ${sicht.name}`} wurzelTitel={WURZEL_TITEL[sicht.id] || "Alle Dateien"}/></section>
       <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
@@ -719,11 +751,15 @@ export function AkteSeite({ z, gehe }: P) {
         "Was hier bestätigt ist, legt sie gleich ab. Unsicheres wartet dort im Eingang.",
         "Gesperrte und doppelte Dateien gibt der Organizer nicht weiter. Die Originale bleiben, wo sie sind.",
       ]}/></div>
+      <TresorVerbindung neuLesen={z.fortschritt?.phase || ""}/>
+      <label className="titel-zeile" style={{ marginTop: 10 }}><input type="checkbox" checked={mitText} onChange={(e) => setMitText(e.target.checked)} data-mit-text/>Erkannten Text mitgeben</label>
       <div className="button-row" style={{ marginTop: 12 }}>
         {(["familienakte", "private-akte"] as const).map((ziel) => <button key={ziel} type="button" className="button primary" disabled={!z.dateien.some((d) => !gesperrt(d)) || z.fortschritt?.phase === "uebergeben"} onClick={() => void z.uebergeben(mitText, tresorZiel(ziel))} data-uebergeben-tresor={ziel}><Share2 size={18}/>An die {TRESOR_ZIELE[ziel]}</button>)}
       </div>
       {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt}/>}
       <Meldung z={z} gehe={gehe}/>
+      {/* Klaus 30.11./03.12.: mit dem direkten Weg braucht es „Sortierung speichern“ nicht mehr als eigene Karte – nur noch klein, für Sonderfälle. */}
+      <button type="button" className="text-link" style={{ marginTop: 8 }} disabled={!z.dateien.length} onClick={() => z.indexSichern(mitText)} data-index-datei>Sortierung zusätzlich als Datei speichern …</button>
     </section>}
     {!rahmen() && !tresorPlugin() && !!nativPlattform() && nativPlattform() !== "web" && <section className="card" data-uebergabe-familienakte>
       <div className="card-heading"><h2>An die Familienakte übergeben</h2><Info titel="So kommt es in die Familienakte" punkte={[
@@ -750,7 +786,7 @@ export function AkteSeite({ z, gehe }: P) {
       </div>
     </section>
     {/* Klaus 30.11.2026: im Rahmen der Privaten Akte genügt die direkte Übergabe – kein „Speichern unter …“ der Sortierung. */}
-    {!rahmen() && <section className="card" data-index>
+    {!rahmen() && !tresorPlugin() && <section className="card" data-index>
       <div className="card-heading"><h2>Sortierung speichern</h2><Info titel={INDEX_DATEI} punkte={[
         "Steckbrief je Datei: Art, Bereich, Absender, Betrifft, Datum, Frist, Nummern, Archivnummer.",
         "Mit Text: der erkannte Text in Abschnitten – für Suche und KI.",
@@ -770,7 +806,7 @@ export function AkteSeite({ z, gehe }: P) {
 // Nach dem Weitergeben: den Organizer leeren. Die Originale bleiben, wo sie sind.
 const LEEREN_FRAGE_GRUND = "Organizer leeren? Die Liste der Dateien und der Verlauf in diesem Browser werden entfernt. Die Originale und der Ordner bleiben unverändert, nichts wird gelöscht.";
 /** Im Rahmen einer Akte (Klaus 02.12.2026) gibt es „Sortierung speichern“ nicht – dort entfällt der Satz dazu. */
-const leerenFrage = () => rahmen() ? LEEREN_FRAGE_GRUND : `${LEEREN_FRAGE_GRUND} Vorher „Sortierung speichern“, falls die Familienakte sie noch braucht.`;
+const leerenFrage = () => rahmen() || tresorPlugin() ? LEEREN_FRAGE_GRUND : `${LEEREN_FRAGE_GRUND} Vorher „Sortierung speichern“, falls die Familienakte sie noch braucht.`;
 function LeerenKarte({ z, gehe }: { z: AppZustand; gehe: (s: SeitenId) => void }) {
   if (!z.dateien.length) return null;
   return <section className="card" data-leeren>
@@ -778,7 +814,7 @@ function LeerenKarte({ z, gehe }: { z: AppZustand; gehe: (s: SeitenId) => void }
       "Nimmt alle Dateien aus der Liste dieses Organizers – für den nächsten Ordner.",
       "Die Originale werden nicht verändert und nicht gelöscht. Auch der Ordner und die gespeicherte Sortierung darin bleiben.",
       "Was der Organizer aus deinen Korrekturen gelernt hat, bleibt.",
-      ...(rahmen() ? [] : ["Vorher die Sortierung speichern, wenn die Familienakte sie noch braucht."]),
+      ...(rahmen() || tresorPlugin() ? [] : ["Vorher die Sortierung speichern, wenn die Familienakte sie noch braucht."]),
     ]}/></div>
     <p className="leise">Fertig sortiert und weitergegeben? Dann kann die Liste hier weg. Die Originale bleiben, wo sie sind.</p>
     <div className="button-row" style={{ marginTop: 12 }}>
@@ -788,6 +824,27 @@ function LeerenKarte({ z, gehe }: { z: AppZustand; gehe: (s: SeitenId) => void }
 }
 
 // ---------------- Hilfe ----------------
+/** Einstellungen (Klaus 03.12.2026): Spracherkennung und Mikrofon (nicht im Rahmen, nicht unter Windows), der Pro-Tresor (Android) und der Arbeitsordner (Pro). */
+export function EinstellungenSeite({ z, gehe }: P) {
+  const srDa = useMemo(() => srHier(), []);
+  const tresor = !rahmen() && !!tresorPlugin();
+  const [laeuft, setLaeuft] = useState(false);
+  const los = async (f: () => Promise<unknown>) => { setLaeuft(true); try { await f(); } catch (e) { z.setMeldung({ text: (e as Error).message, art: "fehler" }); } finally { setLaeuft(false); } };
+  return <>
+    <Seitentitel symbol={<Settings size={24}/>} titel="Einstellungen"/>
+    {srDa && <section className="card" data-sr-karte-einst><SpracherkennungGruppe setMeldung={z.setMeldung} testOffen={srWeiter?.wo === "testfeld"}/></section>}
+    {tresor && <section className="card" data-einst-tresor>
+      <div className="card-heading"><h3>Pro-Tresor</h3><Info titel="Pro-Tresor" punkte={[
+        "Der gemeinsame Tresor aller Pro-Apps. Über ihn gehen Dateien und Sortierung an die Familienakte und die Private Akte.",
+        "Verbinden ist nur einmal nötig. Liegt der Tresor jetzt woanders (verschoben, neue Karte): „Anderen Ort wählen“ – derselbe Tresor, dasselbe Passwort.",
+        "Der Organizer legt nie einen Tresor an und schreibt nur in die Übergabefächer.",
+      ]}/></div>
+      <TresorVerbindung neuLesen=""/>
+    </section>}
+    {arbeitMoeglich() && <section className="card" data-einst-arbeit><ArbeitKarte z={z} laeuft={laeuft} los={los}/><Meldung z={z} gehe={gehe}/></section>}
+  </>;
+}
+
 export function HilfeSeite({ gehe }: P) {
   return <>
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
@@ -812,4 +869,31 @@ export function HilfeSeite({ gehe }: P) {
       <details><summary>Werden Fotos gelesen?</summary><p className="leise">Ja. Aufnahmedatum, Gerät und Ort aus den Foto-Daten, dazu der Text im Bild über die Texterkennung auf dem Gerät – nichts geht ins Internet. Fotos ohne Text kannst du selbst zuordnen oder unter Sortieren gesammelt aus dem Organizer nehmen; gelöscht wird nichts.</p></details>
     </section>
   </>;
+}
+
+/**
+ * Pro-Tresor verbinden (Klaus 03.12.2026: „im Datei-Organizer noch gar kein Pro-Tresor verbinden gesehen – so wie in der Privaten Akte,
+ * die ersten Schritte“). Zeigt den Stand und führt in drei Schritten durch die einmalige Ordnerwahl; danach nur noch das Passwort.
+ */
+function TresorVerbindung({ neuLesen }: { neuLesen: string }) {
+  const [z, setZ] = useState<TresorZustand | null>(null);
+  const [text, setText] = useState(""); const [laeuft, setLaeuft] = useState(false);
+  useEffect(() => { let weg = false; void tresorStand().then((s) => { if (!weg) setZ(s); }); return () => { weg = true; }; }, [neuLesen]);
+  const los = async (neu: boolean) => { setLaeuft(true); setText(""); const r = await tresorVerbinden(neu); setZ(r.z); setText(r.text || ""); setLaeuft(false); };
+  const verbunden = z && (z.status === "offen" || z.status === "gesperrt");
+  return <div className="tresor-verbindung" data-tresor-verbindung={z?.status || "unbekannt"}>
+    <p style={{ margin: "8px 0 4px" }}><strong>Pro-Tresor: </strong>
+      <span data-tresor-stand>{!z ? "…" : z.status === "offen" ? `verbunden und offen${z.ort ? ` · ${z.ort}` : ""}` : z.status === "gesperrt" ? `verbunden, gesperrt${z.ort ? ` · ${z.ort}` : ""}` : z.status === "nicht_erreichbar" ? "der gemerkte Ort ist nicht erreichbar" : "noch nicht verbunden"}</span></p>
+    {!verbunden && <ol className="tresor-schritte" data-tresor-schritte style={{ margin: "4px 0 8px", paddingLeft: 22 }}>
+      <li>„Pro-Tresor verbinden“ tippen – die Ordnerwahl von Android öffnet sich.</li>
+      <li>Den Ordner deines Pro-Tresors öffnen: den, in dem „Tresorordner“ und die Ordner der Apps liegen (meist „Family-Projekt…“ auf der SD-Karte). Die ganze SD-Karte geht auch.</li>
+      <li>Unten „Diesen Ordner verwenden“ tippen, dann „Zulassen“ und das Passwort des Tresors eingeben. Das ist nur einmal nötig.</li>
+    </ol>}
+    <div className="button-row">
+      {!verbunden && <button type="button" className="button" disabled={laeuft} onClick={() => void los(true)} data-tresor-verbinden>Pro-Tresor verbinden</button>}
+      {z?.status === "gesperrt" && <button type="button" className="button" disabled={laeuft} onClick={() => void los(false)} data-tresor-entsperren>Entsperren</button>}
+      {verbunden && <button type="button" className="text-link" disabled={laeuft} onClick={() => void los(true)} data-tresor-neu>Anderen Ort wählen</button>}
+    </div>
+    {text && <p className="hinweis" role="status" data-tresor-meldung style={{ margin: "6px 0 0" }}>{text}</p>}
+  </div>;
 }
