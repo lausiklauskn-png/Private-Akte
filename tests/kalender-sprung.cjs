@@ -42,13 +42,13 @@ const GEGEN = process.env.GEGEN || '', NUR_HUELLE = !!process.env.NUR_HUELLE;
   const ids = await p.$$eval('[data-mk-eintrag]', l => Object.fromEntries(l.map(e => [e.innerText.match(/(Vorn \d+|Ziel \w+)/)?.[1], e.dataset.mkEintrag])));
 
   // B3: Sprung von außen (?tag=&id=, wie aus der Glocke/„Als Nächstes“): Eintrag in der Liste sichtbar, in ihrer Mitte, und im Fenster
-  const pruefeSprung = async (wer) => {
+  const pruefeSprung = async (wer, mussRollen = true) => {
     await p.waitForTimeout(700);
     const r = await p.evaluate((id) => { const l = document.querySelector('[data-mk-liste]'), e = l?.querySelector(`[data-mk-eintrag="${CSS.escape(id)}"]`); if (!l || !e) return null;
       const lr = l.getBoundingClientRect(), er = e.getBoundingClientRect();
       return { inListe: er.top >= lr.top - 1 && er.bottom <= lr.bottom + 1, mitte: Math.abs((er.top + er.bottom) / 2 - (lr.top + lr.bottom) / 2), lh: lr.height, rollt: l.scrollHeight > l.clientHeight + 1,
         imBild: er.top >= 0 && er.bottom <= innerHeight }; }, ids[wer]);
-    soll(r && r.rollt, `B3: Liste rollt in sich (Voraussetzung, ${wer})`);
+    if (mussRollen) soll(r && r.rollt, `B3: Liste rollt in sich (Voraussetzung, ${wer})`);
     soll(r && r.inListe, `B3: „${wer}“ steht nach dem Sprung im sichtbaren Teil der Liste`);
     soll(r && r.mitte <= Math.max(40, r.lh * 0.25), `B3: „${wer}“ steht in der Mitte der Liste (Abstand ${r && Math.round(r.mitte)} px)`);
     soll(r && r.imBild, `B3: „${wer}“ ist im Fenster zu sehen`);
@@ -59,7 +59,8 @@ const GEGEN = process.env.GEGEN || '', NUR_HUELLE = !!process.env.NUR_HUELLE;
   // Tipp auf einen Balken im Monat (zeigeEintrag des Klons) und auf einen Tag
   await p.evaluate(() => scrollTo(0, 0));
   await p.locator(`[data-mk-balken="${ids['Ziel Zahnarzt']}"]`).first().click().catch(() => {});
-  await pruefeSprung('Ziel Zahnarzt');
+  // Ab Familienakte 2.28.100 wählt der Tipp auf einen Balken den Tag (Liste „Tag“, rollt dann meist nicht); vorher sprang die Liste im Zeitraum.
+  await pruefeSprung('Ziel Zahnarzt', false);
   await p.evaluate(() => scrollTo(0, 0)); await p.setViewportSize({ width: 1280, height: 560 });
   await p.locator('[data-mk-umfang=zeitraum]').click(); await p.locator(`[data-mk-tag="${t(25)}"]`).first().click(); await p.waitForTimeout(500);
   soll(await p.evaluate(() => { const k = document.querySelector('.mk-tag-kopf'), e = document.querySelector('[data-mk-liste] [data-mk-eintrag]'); if (!k || !e) return false;
