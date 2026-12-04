@@ -5,6 +5,7 @@ import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
 import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich, akteNachAbgleichSchreiben } from "../klone/familienakte/app/local-vault.ts";
 import { stammLesen } from "../klone/familienakte/lib/familie-stamm.ts";
+import { doppelteTermine } from "../klone/familienakte/lib/kalender-doppelte.ts";
 import { updateLocalPersonSteckbrief, updateLocalPersonContact } from "../klone/familienakte/app/local-vault.ts";
 import { AUSWEIS_ARTEN, steckbriefLesen, ausweisStand, nummerVerdeckt, type Steckbrief } from "../klone/familienakte/lib/person-steckbrief.ts";
 import { KONTAKT_FELDER, KONTAKT_BESCHRIFTUNG, type PersonKontakt } from "../klone/familienakte/lib/person-kontakt.ts";
@@ -49,8 +50,9 @@ const tresor = {
   /** Was in der Akte liegt; Herausgenommenes (im Klon „aussortiert“) wird nicht gezeigt. */
   async liste() { return (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert); },
   /** `text` = der beim Ablegen gelesene Inhalt; der Klon speichert ihn als Textauszug an der Unterlage (höchstens 20.000 Zeichen). */
-  async ablegen(datei: File, angaben: { bereich: string; datum: string | null; titel: string | null; notiz: string | null; text?: string | null }) {
-    return saveLocalDocument(await browserVault(), datei, { category: angaben.bereich, documentDate: angaben.datum, notes: angaben.notiz, titel: angaben.titel, textAuszug: angaben.text || null });
+  async ablegen(datei: File, angaben: { bereich: string; datum: string | null; titel: string | null; notiz: string | null; text?: string | null; bewusst?: boolean }) {
+    // bewusst = die „bewusste Übernahme“ des Klons (gleiche Datei noch einmal); ab Werk nein.
+    return saveLocalDocument(await browserVault(), datei, { category: angaben.bereich, documentDate: angaben.datum, notes: angaben.notiz, titel: angaben.titel, textAuszug: angaben.text || null, ...(angaben.bewusst ? { allowDuplicate: true } : {}) });
   },
   /** Liest den Text einer Datei vor dem Ablegen: Textebene des PDF, sonst Texterkennung (Fotos, Scans). Auf dem Gerät. */
   textLesen: (datei: File) => textLesen(datei),
@@ -270,11 +272,11 @@ const sicherung = {
   /** Probe ohne Schreiben: jede Datei wird gelesen und mit ihrer Prüfsumme verglichen. */
   async importPruefen(zugang?: Zugang) { if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen."); importProbe = await sicherungProben(importOrdner, await browserVault(), zugang); return importProbe; },
   /** Liest die geprüfte Sicherung ein. Leere Akte: alles kommt herein. Volle Akte: zusammenführen, bei Widerspruch bleibt die Fassung hier. */
-  async importieren(zugang?: Zugang, revision?: number) {
+  async importieren(zugang?: Zugang, revision?: number, fortschritt?: (n: number, gesamt: number) => void) {
     if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
     // Kalender (Ein Arbeitsplatz, 04.12.2026): Termine, Fristen und Erinnerungen tragen eine beim Anlegen vergebene Kennung. Gleiche
     // Kennung = derselbe Eintrag (Abgleich des Klons); unterscheidet er sich, zählt die jüngere Änderung. Alles andere bleibt wie hier.
-    const r = await sicherungEinlesen(importOrdner, await browserVault(), kalenderWahl(importProbe), revision, zugang);
+    const r = await sicherungEinlesen(importOrdner, await browserVault(), kalenderWahl(importProbe), revision, zugang, fortschritt);
     return { ...r, gelernt: await gelerntesEinlesen(importOrdner, zugang) };
   },
   /** Was hier gelernt ist (Zahlen für die Anzeige). */
@@ -1136,5 +1138,48 @@ const ki = {
   /** Eine herausgenommene Unterlage zurückholen (Rückgängig von „Aus der Akte nehmen“). */
   async zurueckholen(id: string) { return dokumenteZurueckholen(await browserVault(), [id]); },
 };
-const alles = { ...tresor, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki };
+// „Doppelte“ für alles (Klaus 03.12.2026: „auch Dateien, auch E-Mails, alles, was doppelt ist … Auswahl ist möglich“; Sitzungsbrief 04.12.).
+// Ein Ort in der Akte. Unterlagen: gleicher Inhalt (Prüfsumme) = sicher gleich, Haken ab Werk an; gleicher Name mit anderer Größe = unklar,
+// Vorschlag mit Grund, Haken ab Werk aus. Termine: Kern des Klons (lib/kalender-doppelte.ts), zusammengeführt im Kalender des Klons.
+// Nichts endgültig: Unterlagen über dokumenteAussortieren (Papierkorb), Verknüpfungen wandern zum behaltenen Stück. „Beide behalten“ gemerkt.
+type DoppelUnterlage = { schluessel: string; sicher: boolean; grund: string; ids: string[]; titel: string[]; am: string[]; groesse: number[] };
+const BEIDE_UNTERLAGEN = "pa_doppelt_beide_v1";
+const beideUnterlagen = (): string[] => { try { const x = JSON.parse(localStorage.getItem(BEIDE_UNTERLAGEN) || "[]"); return Array.isArray(x) ? x : []; } catch { return []; } };
+const beideTermine = (): string[] => { try { const x = JSON.parse(localStorage.getItem("familienakte-doppelt-beide-v1") || "[]"); return Array.isArray(x) ? x : []; } catch { return []; } };
+const doppelte = {
+  async lesen() {
+    const { documents, records } = await readLocalVaultData(await browserVault());
+    const aus = new Set(beideUnterlagen());
+    const lebend = (documents as Array<AktenDok & { aussortiert?: unknown; addedAt?: string }>).filter((d) => !d.aussortiert).sort((a, b) => String(a.addedAt || "").localeCompare(String(b.addedAt || "")));
+    const gruppen: DoppelUnterlage[] = [];
+    const bild = (l: typeof lebend, schluessel: string, sicher: boolean, grund: string) => { if (l.length > 1 && !aus.has(schluessel)) gruppen.push({ schluessel, sicher, grund, ids: l.map((d) => d.id), titel: l.map((d) => d.titel || d.originalName), am: l.map((d) => String(d.addedAt || "")), groesse: l.map((d) => d.sizeBytes) }); };
+    const nachSumme = new Map<string, typeof lebend>();
+    for (const d of lebend) if (d.checksum) nachSumme.set(d.checksum, [...(nachSumme.get(d.checksum) || []), d]);
+    const inSicher = new Set<string>();
+    for (const [k, l] of nachSumme) if (l.length > 1) { bild(l, `s:${k}`, true, "gleicher Inhalt"); l.forEach((d) => inSicher.add(d.id)); }
+    const nachName = new Map<string, typeof lebend>();
+    for (const d of lebend) { const n = (d.originalName || "").toLocaleLowerCase("de").trim(); if (n) nachName.set(n, [...(nachName.get(n) || []), d]); }
+    for (const [n, l] of nachName) { const rest = l.filter((d) => !inSicher.has(d.id)); const ganz = rest.length > 1 ? rest : []; if (ganz.length > 1) { const kb = Math.round(Math.abs(ganz[ganz.length - 1].sizeBytes - ganz[0].sizeBytes) / 1024); bild(ganz, `n:${n}`, false, kb ? `gleicher Name, ${kb} KB ${ganz[ganz.length - 1].sizeBytes >= ganz[0].sizeBytes ? "größer" : "kleiner"}` : "gleicher Name, anderer Inhalt"); } }
+    const termine = doppelteTermine(records, beideTermine());
+    return { unterlagen: gruppen, termine };
+  },
+  beideBehalten(schluessel: string) { try { localStorage.setItem(BEIDE_UNTERLAGEN, JSON.stringify([...new Set([...beideUnterlagen(), schluessel])].slice(-500))); } catch { /* nur jetzt */ } },
+  /** Unterlagen zusammenführen: Verknüpfungen der anderen wandern zum behaltenen, die anderen gehen in den Papierkorb (aussortiert). */
+  async unterlagenZusammen(plan: Array<{ behalten: string; weg: string[] }>) {
+    const h = await browserVault();
+    const { akte, revision } = await akteFuerAbgleich(h);
+    const umhaengen = new Map<string, string>(); for (const p of plan) for (const w of p.weg) if (w !== p.behalten) umhaengen.set(w, p.behalten);
+    if (!umhaengen.size) return { weg: 0 };
+    const gesehen = new Set<string>();
+    const rels = (akte.relations as Array<{ id: string; fromId: string; toId: string; relationType: string }>);
+    const vorher = rels.length;
+    akte.relations = rels.map((r) => ({ ...r, fromId: umhaengen.get(r.fromId) || r.fromId, toId: umhaengen.get(r.toId) || r.toId }))
+      .filter((r) => { const k = `${r.fromId}|${r.toId}|${r.relationType}`; if (r.fromId === r.toId || gesehen.has(k)) return false; gesehen.add(k); return true; }) as never;
+    if (vorher) await akteNachAbgleichSchreiben(h, akte, revision, "Doppelte Unterlagen zusammengeführt", `${umhaengen.size} doppelte Unterlagen: Verknüpfungen zum behaltenen Stück verlegt.`);
+    await dokumenteAussortieren(h, [...umhaengen.keys()]);
+    bearbeitetMerken(plan.map((p) => p.behalten));
+    return { weg: umhaengen.size };
+  },
+};
+const alles = { ...tresor, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;

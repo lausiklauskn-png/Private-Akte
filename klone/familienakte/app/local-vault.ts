@@ -1,3 +1,4 @@
+import { pdfHerkunft } from "./pdf-herkunft.ts";
 import { workspaceName, demoActive } from "../lib/demo-workspace.ts";
 import { antwortSetzen, familienEingabe, familienFelder, type Antwort, type FamilienFelder } from "../lib/kalender-familie.ts";
 import { aktuelleGrenze, mbText } from "../lib/geraete-grenze.ts";
@@ -8,6 +9,7 @@ import { KOPF_DATEI, dateiEntschluesseln, dateiVerschluesseln, geheimerName, tex
 import { fremdStand, lokaleFelder, quelleAus, type EinleseSchritt, type FremdTermin, type TerminFelder } from "../lib/kalender-einlesen.ts";
 import { kalenderAnbieterNamen } from "../lib/kalender.ts";
 import { istFarbe } from "../lib/kalender-ansicht.ts";
+import { ergaenzung, lebenderTermin } from "../lib/kalender-doppelte.ts";
 import { abgleichAnwenden, abgleichPlanen, type Akte as AbgleichAkte, type Konflikt as AbgleichKonflikt, type Seite as AbgleichSeite, type Zeile as AbgleichZeile } from "../lib/abgleich.ts";
 import { ERINNERUNG_VORGABE, erinnerungAusDatum, erinnerungenOrdnen, erinnerungenVerschieben, gueltigeUhrzeit, tageZwischen, zuordnungSetzen, type ErinnerungsWahl, type KalenderAnbieter, type KalenderFelder, type KalenderZuordnung } from "../lib/kalender.ts";
 import { workspaceStorage } from "../lib/demo-workspace.ts";
@@ -16,6 +18,7 @@ import { kontaktPruefen, kontaktUebernehmen, type PersonKontakt } from "../lib/p
 import { steckbriefPruefen, steckbriefUebernehmen, type Steckbrief } from "../lib/person-steckbrief.ts";
 import { stammDaten, stammPruefen, type StammAngaben, type StammArt } from "../lib/familie-stamm.ts";
 import { tresorKurzfassung } from "../lib/tresor-kurzfassung.ts";
+import { BACKUP_ORDNER } from "../lib/backup-ordner.ts";
 import { istProOriginal, proOriginalLesen, proOriginalName, proOriginalSpeichern, proOriginalVaultId, proOriginalMerkmale, proTresor, proTresorVerfuegbar } from "./pro-tresor.ts";
 import { pruefePdfQuelle, type PdfQuelle, type PdfRueckgabe } from "../lib/pdf-bearbeitung.ts";
 import type { AusfuellInfo } from "../lib/ausfuellen";
@@ -67,6 +70,8 @@ export type LocalDocument = {
   proUebergabe?: ProUebergabe;
   proBezug?: string;
   checksum?: string | null; storageLocations?: DocumentStorageLocation[];
+  /** Herkunftskennung der PDF (erste /ID, lib/pdfkennung), für „ähnlich wie … in der Akte“ und die Fingerabdruck-Liste (03.12.2026). */
+  pdfKennung?: string | null;
   /** Ausfüllen (Sitzung F): Felder/Stand am Original, Verweis an der ausgefüllten Fassung. */
   ausfuellen?: AusfuellInfo | null;
   pdfRueckgabe?: PdfRueckgabe;
@@ -266,10 +271,14 @@ async function openBrowserVault(): Promise<FileSystemDirectoryHandle> {
       const storageRoot = await navigator.storage.getDirectory();
       const vault = await storageRoot.getDirectoryHandle(BROWSER_VAULT_NAME, { create: true });
       // Probe: Manche Browser (z. B. ältere Safari-Versionen) können im Dateispeicher nicht schreiben.
-      const probe = await vault.getFileHandle(".schreibprobe", { create: true });
+      // Je Öffnen eine eigene Probe-Datei (03.12.2026): öffneten zwei Fenster/Rahmen (Kalender-Rahmen, Glocke) den Tresor zugleich,
+      // hielt eines die gemeinsame „.schreibprobe“ offen und removeEntry des anderen scheiterte mit „modifications are not allowed“ –
+      // das war die rote Meldung „Browser-Datentresor nicht erreichbar“, obwohl der Speicher in Ordnung war. Aufräumen nur bestmöglich.
+      const probeName = `${PROBE_PRAEFIX}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      const probe = await vault.getFileHandle(probeName, { create: true });
       if (typeof (probe as FileSystemFileHandle & { createWritable?: unknown }).createWritable !== "function") throw new Error("kein createWritable");
       const writable = await probe.createWritable(); await writable.write("ok"); await writable.close();
-      await vault.removeEntry(".schreibprobe");
+      await probeAufraeumen(vault, probeName);
       rememberBrowserStorage("opfs");
       return vault;
     } catch (error) {
@@ -279,6 +288,20 @@ async function openBrowserVault(): Promise<FileSystemDirectoryHandle> {
   }
   rememberBrowserStorage("indexeddb");
   return idbRootDirectory(BROWSER_VAULT_NAME);
+}
+const PROBE_PRAEFIX = ".schreibprobe";
+/** Entfernt die eigene Probe und liegengebliebene ältere (auch die frühere gemeinsame „.schreibprobe“); ein Fehler hier heißt nur
+ *  „gerade in Benutzung“ (anderes Fenster) – der Speicher ist erreichbar, darum nie als Fehler melden. */
+export async function probeAufraeumen(vault: FileSystemDirectoryHandle, eigene: string) {
+  try { await vault.removeEntry(eigene); } catch { /* anderes Fenster hält sie – beim nächsten Öffnen */ }
+  try {
+    const alt = Date.now() - 60_000;
+    for await (const name of (vault as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> }).keys()) {
+      if (!name.startsWith(PROBE_PRAEFIX) || name === eigene) continue;
+      const zeit = parseInt(name.slice(PROBE_PRAEFIX.length).split("-")[0] || "0", 36);
+      if (name === PROBE_PRAEFIX || (zeit && zeit < alt)) { try { await vault.removeEntry(name); } catch { /* in Benutzung */ } }
+    }
+  } catch { /* Auflisten nicht möglich: nichts */ }
 }
 const BROWSER_STORAGE_CHOICE_KEY = "mmi-browser-speicher";
 function rememberBrowserStorage(kind: "opfs" | "indexeddb") {
@@ -2669,17 +2692,15 @@ export async function setProDocumentVault(handle: FileSystemDirectoryHandle, vau
   await writeIndex(handle, index);
 }
 
-/** Nur ein ausdrücklich gewähltes Bestandsdokument. Der alte Bestand wird beim Einzug nicht gelöscht. */
-export async function copyLocalDocumentToPro(handle: FileSystemDirectoryHandle, documentId: string, vaultId: string) {
-  const index = await readIndex(handle);
-  const document = index.documents.find((d) => d.id === documentId);
-  if (!document) throw new Error("Das gewählte Dokument fehlt im Aktenregister.");
-  if (istProOriginal(document.storedPath)) throw new Error("Dieses Original liegt bereits im Pro-Tresor.");
+/** Kopiert ein Original (und seine Scan-Bilder) in den Pro-Tresor und liest jede Kopie zurück (Größe und SHA-256 über
+ *  proOriginalLesen). Ändert weder Register noch Quelle – umgestellt wird erst danach. */
+async function inTresorKopieren(handle: FileSystemDirectoryHandle, document: LocalDocument, vaultId: string) {
   const source = await fileFromStoredPath(handle, document.storedPath);
   const checksum = await fileChecksum(source);
   if (source.size !== document.sizeBytes || (document.checksum && document.checksum !== checksum)) throw new Error("Die Quelldatei stimmt nicht mit dem Aktenregister überein.");
   const file = new File([source], document.originalName, { type: document.mimeType || "application/octet-stream" });
   const proPath = await proOriginalSpeichern(vaultId, file, checksum, document.documentDate ? Date.parse(document.documentDate) : 0, undefined, tresorKurzfassung(document));
+  await proOriginalLesen(proPath); // Ein Arbeitsplatz (03.12.2026): erst prüfen, dann umstellen
   const scanPaths: string[] = [];
   if (document.scanOriginalsPath) {
     const parts = document.scanOriginalsPath.split("/").filter(Boolean); if (parts[0] === ROOT) parts.shift();
@@ -2688,20 +2709,73 @@ export async function copyLocalDocumentToPro(handle: FileSystemDirectoryHandle, 
     for await (const entry of (folder as DirectoryWithEntries).values()) {
       if (entry.kind !== "file") continue;
       const bild = await (entry as FileSystemFileHandle).getFile();
-      scanPaths.push(await proOriginalSpeichern(vaultId, bild, await fileChecksum(bild)));
+      const pfad = await proOriginalSpeichern(vaultId, bild, await fileChecksum(bild));
+      await proOriginalLesen(pfad);
+      scanPaths.push(pfad);
     }
   }
-  const now = new Date().toISOString();
+  return { proPath, scanPaths, checksum, size: file.size };
+}
+function aufTresorUmstellen(document: LocalDocument, k: { proPath: string; scanPaths: string[]; checksum: string; size: number }, now: string) {
   document.storageLocations ||= [{ id: `LOC-${crypto.randomUUID()}`, storageType: document.storageType || "local", path: document.storedPath,
-    source: document.source || "Bisheriger Aktenordner", checksum, fileSize: file.size, verifiedAt: now }];
-  document.storageLocations.push({ id: `LOC-${crypto.randomUUID()}`, storageType: "external", path: proPath, source: "Gemeinsamer Pro-Tresor", checksum, fileSize: file.size, verifiedAt: now });
-  document.storedPath = proPath; document.relativePath = proPath; document.storageType = "external";
-  document.oneDrivePath = null; document.source = "Gemeinsamer Pro-Tresor"; document.checksum = checksum; document.updatedAt = now;
-  if (scanPaths.length) { document.proScanOriginals = scanPaths; document.scanOriginalsPath = null; }
+    source: document.source || "Bisheriger Aktenordner", checksum: k.checksum, fileSize: k.size, verifiedAt: now }];
+  document.storageLocations.push({ id: `LOC-${crypto.randomUUID()}`, storageType: "external", path: k.proPath, source: "Gemeinsamer Pro-Tresor", checksum: k.checksum, fileSize: k.size, verifiedAt: now });
+  document.storedPath = k.proPath; document.relativePath = k.proPath; document.storageType = "external";
+  document.oneDrivePath = null; document.source = "Gemeinsamer Pro-Tresor"; document.checksum = k.checksum; document.updatedAt = now;
+  if (k.scanPaths.length) { document.proScanOriginals = k.scanPaths; document.scanOriginalsPath = null; }
+}
+
+/** Nur ein ausdrücklich gewähltes Bestandsdokument. Der alte Bestand wird beim Einzug nicht gelöscht. */
+export async function copyLocalDocumentToPro(handle: FileSystemDirectoryHandle, documentId: string, vaultId: string) {
+  const index = await readIndex(handle);
+  const document = index.documents.find((d) => d.id === documentId);
+  if (!document) throw new Error("Das gewählte Dokument fehlt im Aktenregister.");
+  if (istProOriginal(document.storedPath)) throw new Error("Dieses Original liegt bereits im Pro-Tresor.");
+  const k = await inTresorKopieren(handle, document, vaultId);
+  const now = new Date().toISOString();
+  aufTresorUmstellen(document, k, now);
   index.auditLog.unshift({ id: crypto.randomUUID(), at: now, action: "Ausgewähltes Original in Pro-Tresor übernommen", recordId: documentId,
     details: "Datei und vorhandene Scan-Originale geprüft gespeichert. Der bisherige Bestand bleibt unverändert erhalten." });
   await writeIndex(handle, index);
   return document;
+}
+
+/** Ein Arbeitsplatz, zwei Fragen (Klaus 03.12.2026): Originale, die noch außerhalb des Tresors liegen. Aussortierte und
+ *  Dokumente ohne Datei zählen nicht. */
+export const ausserhalbDesTresors = (documents: LocalDocument[]) => documents.filter((d) => d.storedPath && !istProOriginal(d.storedPath) && !d.aussortiert);
+export type TresorUmzug = { kopiert: number; fehler: string[]; uebrig: number };
+/** „In den Tresor umziehen“: jedes Original kopieren, zurücklesen und prüfen; erst danach stellt EIN Register-Schreiben die
+ *  geprüften Dokumente auf den Tresor um und neue Originale gehen künftig dorthin. Die Dateien im bisherigen Aktenordner bleiben
+ *  liegen, bis der Nutzer sie selbst löscht. Was nicht geprüft kopiert werden konnte, bleibt unverändert am alten Ort. */
+export async function originaleInTresorUmziehen(handle: FileSystemDirectoryHandle, vaultId: string, fortschritt?: (n: number, gesamt: number) => void): Promise<TresorUmzug> {
+  if (demoActive()) throw new Error("In der Demo wird nichts in den Tresor verschoben. Bitte zuerst die Demo verlassen.");
+  const stand = await proTresor.zustand();
+  if (stand.status !== "offen" || stand.id !== vaultId) throw new Error("Bitte zuerst den Pro-Tresor entsperren.");
+  const vorher = await readIndex(handle);
+  const offen = ausserhalbDesTresors(vorher.documents);
+  const fertig = new Map<string, { alt: string; k: Awaited<ReturnType<typeof inTresorKopieren>> }>();
+  const fehler: string[] = [];
+  let n = 0;
+  for (const d of offen) {
+    try { fortschritt?.(n, offen.length); } catch { /* Anzeige stört nie */ }
+    try { fertig.set(d.id, { alt: d.storedPath, k: await inTresorKopieren(handle, d, vaultId) }); }
+    catch (error) { fehler.push(`„${d.titel || d.originalName}“: ${error instanceof Error ? error.message : "nicht kopiert"}`); }
+    n++;
+  }
+  try { fortschritt?.(offen.length, offen.length); } catch { /* Anzeige stört nie */ }
+  const now = new Date().toISOString();
+  let kopiert = 0;
+  const index = await readIndex(handle);
+  for (const d of index.documents) {
+    const f = fertig.get(d.id);
+    if (!f || d.storedPath !== f.alt) continue; // inzwischen anders abgelegt: nicht still umstellen
+    aufTresorUmstellen(d, f.k, now); kopiert++;
+  }
+  if (index.proTresorId == null) index.proTresorId = vaultId;
+  index.auditLog.unshift({ id: crypto.randomUUID(), at: now, action: "Originale in den Tresor umgezogen",
+    details: `${kopiert} Original${kopiert === 1 ? "" : "e"} kopiert, zurückgelesen und per Prüfsumme bestätigt, dann umgestellt${fehler.length ? `; ${fehler.length} blieben am alten Ort` : ""}. Die Dateien im bisherigen Aktenordner bleiben liegen.` });
+  await writeIndex(handle, index);
+  return { kopiert, fehler, uebrig: ausserhalbDesTresors(index.documents).length };
 }
 
 export async function readLocalSystemSnapshot(handle: FileSystemDirectoryHandle): Promise<LocalSystemSnapshot> {
@@ -2816,12 +2890,13 @@ export async function saveLocalDocument(handle: FileSystemDirectoryHandle, file:
     scanOriginalsPath = `${ROOT}/${data.migration ? "02_Online-Bestand_gesichert" : "01_Dokumente"}/${clean(data.category)}/Scan-Originale/${id}`;
   }
   const storageType = proId ? "external" : identity.storageKind || "local";
+  const kennung = await pdfHerkunft(file);
   const item: LocalDocument = { id, originalName: file.name, category: data.category, documentDate: data.documentDate,
     mimeType: file.type || "application/octet-stream", sizeBytes: file.size, status: "hochgeladen", notes: data.notes,
     addedAt, updatedAt: addedAt, storedPath, relativePath: storedPath,
     storageType, oneDrivePath: !proId && identity.storageKind === "onedrive" ? storedPath : null,
     source: proId ? "Gemeinsamer Pro-Tresor" : identity.storageKind === "onedrive" ? "OneDrive-Tresor" : "Lokaler Tresor",
-    checksum, ...(data.proUebergabe ? { proUebergabe: data.proUebergabe } : {}), ...(data.proBezug ? { proBezug: data.proBezug } : {}),
+    checksum, ...(kennung ? { pdfKennung: kennung } : {}), ...(data.proUebergabe ? { proUebergabe: data.proUebergabe } : {}), ...(data.proBezug ? { proBezug: data.proBezug } : {}),
     storageLocations: [{ id: `LOC-${crypto.randomUUID()}`, storageType, path: storedPath, source: proId ? "Gemeinsamer Pro-Tresor" : identity.storageKind === "onedrive" ? "OneDrive-Tresor" : "Lokaler Tresor", checksum, fileSize: file.size, verifiedAt: addedAt }],
     scanPageCount: data.scanPageCount, scanOriginalCount: scanOriginals.length, scanOriginalsPath, ...(proId ? { proScanOriginals } : {}),
     ...(data.titel?.trim() ? { titel: data.titel.replace(/\s+/g, " ").trim().slice(0, 200) } : {}),
@@ -3448,12 +3523,22 @@ async function dateiVorhanden(ordner: FileSystemDirectoryHandle, name: string) {
 async function sicherungFinden(gewaehlt: FileSystemDirectoryHandle): Promise<{ handle: FileSystemDirectoryHandle; name: string; hinweis: string; verschluesselt: boolean }> {
   if (await dateiVorhanden(gewaehlt, "Vollsicherung_Manifest.json")) return { handle: gewaehlt, name: gewaehlt.name, hinweis: "", verschluesselt: false };
   if (await dateiVorhanden(gewaehlt, KOPF_DATEI)) return { handle: gewaehlt, name: gewaehlt.name, hinweis: "", verschluesselt: true };
-  const kandidaten: string[] = [];
-  for await (const entry of (gewaehlt as DirectoryWithEntries).values()) if (entry.kind === "directory" && entry.name.startsWith(SICHERUNGS_PRAEFIX)) kandidaten.push(entry.name);
-  if (!kandidaten.length) throw new Error("In diesem Ordner liegt kein Backup (Vollsicherung_Manifest.json odes Backups_Verschluesselt.json fehlt). Bitte den Ordner „Familienakte_Vollsicherung_…“ wählen.");
-  kandidaten.sort();
-  const name = kandidaten[kandidaten.length - 1];
-  const handle = await gewaehlt.getDirectoryHandle(name);
+  // Ein Arbeitsplatz (Klaus 03.12.2026): man wählt nur den Speicher – gesucht wird dort und im festen Ordner „Familienakte_Backup“;
+  // genommen wird das jüngste Backup (der Name trägt die Zeit). Backups anderer Apps tragen einen anderen Namen und bleiben unberührt.
+  const kandidaten: { name: string; eltern: FileSystemDirectoryHandle }[] = [];
+  const sammeln = async (ordner: FileSystemDirectoryHandle) => {
+    for await (const entry of (ordner as DirectoryWithEntries).values()) if (entry.kind === "directory" && entry.name.startsWith(SICHERUNGS_PRAEFIX)) kandidaten.push({ name: entry.name, eltern: ordner });
+  };
+  await sammeln(gewaehlt);
+  if (gewaehlt.name !== BACKUP_ORDNER) {
+    let fest: FileSystemDirectoryHandle | null = null;
+    try { fest = await gewaehlt.getDirectoryHandle(BACKUP_ORDNER); } catch { /* kein fester Backup-Ordner auf diesem Speicher */ }
+    if (fest) await sammeln(fest);
+  }
+  if (!kandidaten.length) throw new Error("Auf diesem Speicher liegt kein Backup der Familienakte (weder hier noch im Ordner „Familienakte_Backup“). Bitte den Speicher mit dem Backup wählen.");
+  kandidaten.sort((a, b) => a.name.localeCompare(b.name));
+  const { name, eltern } = kandidaten[kandidaten.length - 1];
+  const handle = await eltern.getDirectoryHandle(name);
   const hinweis = kandidaten.length > 1 ? `${kandidaten.length} Sicherungen gefunden, die jüngste wird verwendet.` : "";
   if (await dateiVorhanden(handle, "Vollsicherung_Manifest.json")) return { handle, name, hinweis, verschluesselt: false };
   if (await dateiVorhanden(handle, KOPF_DATEI)) return { handle, name, hinweis, verschluesselt: true };
@@ -3573,12 +3658,13 @@ export async function sicherungProben(gewaehlt: FileSystemDirectoryHandle, aktiv
 
 /** Liest ein geprüftes Backup in die laufende Akte. Leere Akte: alles kopieren. Volle Akte: zusammenführen (Stufe A,
  *  Plan 08.11.) mit der Wahl je Konflikt. Überschreibt nie eine vorhandene Datei; bricht vor dem ersten Schreiben ab. */
-export async function sicherungEinlesen(gewaehlt: FileSystemDirectoryHandle, aktiv: FileSystemDirectoryHandle, wahl: Record<string, AbgleichSeite> = {}, erwarteteRevision?: number, zugang?: SicherungsZugang): Promise<EinleseProbe & { kopiert: number; zusammengefuehrt?: { neu: number; uebernommen: number; konflikteDort: number; dateienVorhanden: number } }> {
+export async function sicherungEinlesen(gewaehlt: FileSystemDirectoryHandle, aktiv: FileSystemDirectoryHandle, wahl: Record<string, AbgleichSeite> = {}, erwarteteRevision?: number, zugang?: SicherungsZugang, fortschritt?: (n: number, gesamt: number) => void): Promise<EinleseProbe & { kopiert: number; zusammengefuehrt?: { neu: number; schonHier?: number; uebernommen: number; konflikteDort: number; dateienVorhanden: number } }> {
   if (demoActive()) throw new Error("In der Demo wird keine Sicherung eingelesen. Bitte zuerst die Demo verlassen.");
   if (!(await requestVaultPermission(aktiv))) throw new Error("Der Tresor wurde nicht freigegeben.");
   const { probe, manifest, index, quelle } = await sicherungPruefen(gewaehlt, aktiv, zugang);
   if (!probe.ok || !index) throw new Error(`Die Sicherung hat die Probe nicht bestanden: ${probe.fehler.slice(0, 3).join(" · ")}`);
-  if (!probe.akteLeer) return sicherungZusammenfuehren(aktiv, probe, manifest, index, quelle, wahl, erwarteteRevision);
+  fortschritt?.(0, manifest.files.length);
+  if (!probe.akteLeer) return sicherungZusammenfuehren(aktiv, probe, manifest, index, quelle, wahl, erwarteteRevision, fortschritt);
   const ziel = await root(aktiv);
   // Erst prüfen, dass keine Zieldatei schon da ist; dann erst schreiben.
   const zielOrdner = async (pfad: string, anlegen: boolean) => { const teile = pfad.split("/"); const name = teile.pop()!; let o = ziel; for (const t of teile) o = await o.getDirectoryHandle(t, { create: anlegen }); return { o, name }; };
@@ -3588,6 +3674,7 @@ export async function sicherungEinlesen(gewaehlt: FileSystemDirectoryHandle, akt
   }
   const kopiert: FamilyBackupFile[] = [];
   for (const eintrag of manifest.files) {
+    fortschritt?.(kopiert.length + 1, manifest.files.length);
     const datei = await quelle.datei(eintrag);
     const { o, name } = await zielOrdner(eintrag.path, true);
     const handle = await o.getFileHandle(name, { create: true });
@@ -3610,13 +3697,14 @@ export async function sicherungEinlesen(gewaehlt: FileSystemDirectoryHandle, akt
 
 /** Stufe A: Backup in eine volle Akte zusammenführen. Dateien, die schon da sind, bleiben unberührt; neue werden kopiert
  *  und per Prüfsumme bestätigt. Das bisherige Register sichert writeIndex vorher (00_Register/Sicherungen). */
-async function sicherungZusammenfuehren(aktiv: FileSystemDirectoryHandle, probe: EinleseProbe, manifest: FamilyBackupManifest, index: VaultIndex, quelle: SicherungsQuelle, wahl: Record<string, AbgleichSeite>, erwarteteRevision?: number) {
+async function sicherungZusammenfuehren(aktiv: FileSystemDirectoryHandle, probe: EinleseProbe, manifest: FamilyBackupManifest, index: VaultIndex, quelle: SicherungsQuelle, wahl: Record<string, AbgleichSeite>, erwarteteRevision?: number, fortschritt?: (n: number, gesamt: number) => void) {
   const vorher = await readIndex(aktiv);
   if (erwarteteRevision !== undefined && (vorher.revision ?? 0) !== erwarteteRevision) throw new Error("Die Akte wurde seit der Probe geändert. Bitte die Probe neu starten; es wurde nichts geschrieben.");
   const ziel = await root(aktiv);
   let kopiert = 0, dateienVorhanden = 0;
   const warnungen = [...probe.warnungen];
-  for (const eintrag of manifest.files) {
+  for (const [nr, eintrag] of manifest.files.entries()) {
+    fortschritt?.(nr + 1, manifest.files.length);
     const teile = eintrag.path.split("/"); const name = teile.pop()!;
     let o = ziel, da: File | null = null;
     try { for (const t of teile) o = await o.getDirectoryHandle(t); da = await (await o.getFileHandle(name)).getFile(); }
@@ -3632,12 +3720,18 @@ async function sicherungZusammenfuehren(aktiv: FileSystemDirectoryHandle, probe:
   const aktuell = await readIndex(aktiv);
   if ((aktuell.revision ?? 0) !== (vorher.revision ?? 0)) throw new Error("Die Akte wurde während des Zusammenführens verändert. Das Register wurde nicht geändert; neu kopierte Dateien bleiben liegen.");
   const plan = abgleichPlanen(aktuell as unknown as AbgleichAkte, index as unknown as AbgleichAkte);
-  const { akte } = abgleichAnwenden(plan, wahl);
+  const { akte, schonHier: schonHierZahl } = abgleichAnwenden(plan, wahl);
   const neu = { ...aktuell, ...akte } as unknown as VaultIndex;
+  const schonHier = { size: schonHierZahl };
+  // Farben (Klaus 03.12.2026: „Die Farben der Termine sollen in die Sicherung und beim Einlesen zurückkommen“): wie beim Gelernten –
+  // was hier fehlt, kommt dazu, nichts wird überschrieben. Ein Termin, der hier ohne Farbe liegt, bekommt die Farbe aus der Sicherung.
+  const farbenDort = new Map(index.records.filter((r) => istFarbe((r.data as { farbe?: unknown }).farbe)).map((r) => [`${r.id}|${r.createdAt}`, (r.data as { farbe: string }).farbe]));
+  let farbenErgaenzt = 0;
+  for (const r of neu.records) { const d = r.data as { farbe?: unknown }; const f = farbenDort.get(`${r.id}|${r.createdAt}`); if (f && !istFarbe(d.farbe) && (r.recordType === "deadline" || r.recordType === "task")) { (r.data as Record<string, unknown>).farbe = f; farbenErgaenzt++; } }
   const konflikteDort = plan.konflikte.filter((k) => wahl[k.schluessel] === "dort").length;
-  neu.auditLog = [{ id: crypto.randomUUID(), at: new Date().toISOString(), action: "Backup zusammengeführt", details: `Sicherung „${probe.ordner}“ vom ${probe.erstellt.slice(0, 10)}${probe.verschluesselt ? " (verschlüsselt)" : ""} zusammengeführt: ${plan.zaehlung.neu} neu, ${plan.zaehlung.konflikte} Unterschiede (${konflikteDort} aus der Sicherung übernommen), ${kopiert} Dateien kopiert. Nichts wurde gelöscht; das vorige Register liegt unter 00_Register/Sicherungen.` }, ...(neu.auditLog || [])];
+  neu.auditLog = [{ id: crypto.randomUUID(), at: new Date().toISOString(), action: "Backup zusammengeführt", details: `Sicherung „${probe.ordner}“ vom ${probe.erstellt.slice(0, 10)}${probe.verschluesselt ? " (verschlüsselt)" : ""} zusammengeführt: ${plan.zaehlung.neu} neu, ${plan.zaehlung.konflikte} Unterschiede (${konflikteDort} aus der Sicherung übernommen), ${kopiert} Dateien kopiert${farbenErgaenzt ? `, ${farbenErgaenzt} Terminfarben ergänzt` : ""}${schonHier.size ? `, ${schonHier.size} Termine lagen schon hier und wurden nicht doppelt angelegt` : ""}. Nichts wurde gelöscht; das vorige Register liegt unter 00_Register/Sicherungen.` }, ...(neu.auditLog || [])];
   await writeIndex(aktiv, neu);
-  return { ...probe, warnungen, kopiert, zusammengefuehrt: { neu: plan.zaehlung.neu, uebernommen: plan.zaehlung.uebernommen, konflikteDort, dateienVorhanden } };
+  return { ...probe, warnungen, kopiert, zusammengefuehrt: { neu: plan.zaehlung.neu - schonHier.size, schonHier: schonHier.size, uebernommen: plan.zaehlung.uebernommen, konflikteDort, dateienVorhanden } };
 }
 
 /** Stufe C (Plan 08.11.): Akte für den Abgleich mit der gemeinsamen Festplatte – nur die Bereiche, die zwischen Geräten wandern. */
@@ -3706,7 +3800,7 @@ export async function kalenderTermineEinlesen(handle: FileSystemDirectoryHandle,
   if (!(await requestVaultPermission(handle))) throw new Error("Der lokale Ordner wurde nicht freigegeben.");
   const index = await readIndex(handle);
   const now = new Date().toISOString();
-  const z = { angelegt: 0, geaendert: 0, archiviert: 0, konflikteDort: 0, konflikteHier: 0 };
+  const z = { angelegt: 0, geaendert: 0, archiviert: 0, konflikteDort: 0, konflikteHier: 0, doppelt: 0 };
   const setzen = (record: FamilyRecordUnion, felder: TerminFelder, termin: FremdTermin, standLokalVon: TerminFelder) => {
     const data = record.data as Record<string, unknown>;
     data.title = felder.title; data.dueAt = felder.dueAt; if (felder.dueTime) data.dueTime = felder.dueTime; else delete data.dueTime;
@@ -3718,13 +3812,36 @@ export async function kalenderTermineEinlesen(handle: FileSystemDirectoryHandle,
       const { id, sequences } = nextFamilyRecordId("deadline", index.sequences); index.sequences = sequences;
       const quelle = quelleAus(s.termin, anbieter, s.felder, kalenderName);
       const record = createFamilyRecord({ id, recordType: "deadline", status: "offen", source: `Kalender: ${kalenderName || kalenderAnbieterNamen[anbieter]}`, notes: null, now,
-        data: { title: s.felder.title, dueAt: s.felder.dueAt, ...(s.felder.dueTime ? { dueTime: s.felder.dueTime } : {}), kalenderEintragen: true, kalenderQuelle: quelle,
+        data: { title: s.felder.title, dueAt: s.felder.dueAt, ...(s.felder.dueTime ? { dueTime: s.felder.dueTime } : {}), ...(istFarbe(s.termin.farbe) ? { farbe: s.termin.farbe } : {}), kalenderEintragen: true, kalenderQuelle: quelle,
           kalender: [{ anbieter, kalenderId: s.termin.kalenderId, eintragId: s.termin.eintragId, stand: quelle.stand, am: now }] } as never });
       index.records.push(record); z.angelegt++;
+      // Ein gelöschter Termin mit derselben Herkunft (Papierkorb) verliert die Verbindung zum Eintrag beim Anbieter – sonst entfernte ein
+      // späterer Abgleich den Eintrag im Kalender, den der neue Termin gerade übernommen hat (Klaus 04.12.2026).
+      for (const alt of index.records) {
+        const d = alt.data as KalenderFelder & Record<string, unknown>; if (alt === record || !d.geloeschtAm) continue;
+        if (d.kalenderQuelle && d.kalenderQuelle.anbieter === anbieter && d.kalenderQuelle.eintragId === s.termin.eintragId) d.kalenderQuelle = null;
+        if (Array.isArray(d.kalender)) d.kalender = d.kalender.filter((k) => !(k.anbieter === anbieter && k.eintragId === s.termin.eintragId));
+      }
       index.auditLog.unshift({ id: crypto.randomUUID(), at: now, action: "Termin aus dem Kalender eingelesen", recordId: id, details: `„${s.felder.title}“ (${s.felder.dueAt}${s.felder.dueTime ? ` ${s.felder.dueTime}` : ""}) aus ${kalenderName || kalenderAnbieterNamen[anbieter]}.` });
       continue;
     }
     if (s.art === "eigener") continue;
+    if (s.art === "doppelt") {
+      // Klaus 03.12.2026: derselbe Termin liegt schon in der Akte – nicht noch einmal anlegen. Der vorhandene bekommt die Herkunft
+      // (und die Zuordnung zum Eintrag beim Anbieter), damit spätere Läufe ihn wiedererkennen und nichts doppelt hinausgeschrieben wird.
+      z.doppelt++;
+      const da = s.recordId ? index.records.find((r) => r.id === s.recordId) : null; if (!da) continue;
+      const d = da.data as KalenderFelder & Record<string, unknown>;
+      if (!d.kalenderQuelle) {
+        const quelle = quelleAus(s.termin, anbieter, lokaleFelder(da), kalenderName);
+        d.kalenderQuelle = quelle;
+        if (!(d.kalender || []).some((k) => k.anbieter === anbieter)) d.kalender = [...(d.kalender || []), { anbieter, kalenderId: s.termin.kalenderId, eintragId: s.termin.eintragId, stand: quelle.stand, am: now }];
+        if (!d.farbe && istFarbe(s.termin.farbe)) d.farbe = s.termin.farbe;
+        da.updatedAt = now;
+        index.auditLog.unshift({ id: crypto.randomUUID(), at: now, action: "Termin beim Einlesen wiedererkannt", recordId: da.id, details: `„${s.felder.title}“ (${s.felder.dueAt}) lag schon in der Akte und wurde nicht doppelt angelegt.` });
+      }
+      continue;
+    }
     const record = index.records.find((r) => r.id === s.recordId); if (!record) continue;
     if (s.art === "aendern") { setzen(record, s.felder, s.termin, s.felder); z.geaendert++; continue; }
     if (s.art === "archivieren") {
@@ -3738,7 +3855,7 @@ export async function kalenderTermineEinlesen(handle: FileSystemDirectoryHandle,
       else { (record.data as Record<string, unknown>).kalenderQuelle = quelleAus(s.termin, anbieter, lokaleFelder(record), kalenderName); z.konflikteHier++; }
     }
   }
-  if (z.angelegt + z.geaendert + z.archiviert + z.konflikteDort + z.konflikteHier) await writeIndex(handle, index);
+  if (z.angelegt + z.geaendert + z.archiviert + z.konflikteDort + z.konflikteHier + z.doppelt) await writeIndex(handle, index);
   return z;
 }
 
@@ -4157,6 +4274,60 @@ async function deleteLocalScheduleRecordEinmal(handle: FileSystemDirectoryHandle
   index.auditLog.unshift({ id: crypto.randomUUID(), at: now, action: "Erinnerung gelöscht", recordId: id, details: `${id} auf Befehl gelöscht (ausgeblendet; Kalendereintrag wird beim nächsten Abgleich entfernt).` });
   await writeIndex(handle, index);
   return record;
+}
+
+/**
+ * Doppelte Termine zusammenführen (Klaus 03.12.2026: „Doppelte zusammenführen, den du vorher bestätigst“). Je Gruppe bleibt `behalten`;
+ * er bekommt, was ihm fehlt (Notiz, Farbe, Erinnerungen, Herkunft beim Anbieter), die Verknüpfungen der anderen wandern zu ihm, die anderen
+ * gehen in den Papierkorb (wiederherstellbar, nichts endgültig). Eingelesene Einträge anderer Kalender werden dabei beim Anbieter nicht gelöscht.
+ */
+export async function kalenderDoppelteZusammenfuehren(handle: FileSystemDirectoryHandle, gruppen: Array<{ behalten: string; weg: string[] }>) {
+  return beiKonfliktErneut(() => kalenderDoppelteZusammenfuehrenEinmal(handle, gruppen));
+}
+async function kalenderDoppelteZusammenfuehrenEinmal(handle: FileSystemDirectoryHandle, gruppen: Array<{ behalten: string; weg: string[] }>) {
+  if (!(await requestVaultPermission(handle))) throw new Error("Der lokale Ordner wurde nicht freigegeben.");
+  const index = await readIndex(handle);
+  const now = new Date().toISOString();
+  let zusammen = 0;
+  for (const g of gruppen) {
+    const bleibt = index.records.find((r) => r.id === g.behalten && lebenderTermin(r)); if (!bleibt) continue;
+    for (const wegId of g.weg) {
+      if (wegId === bleibt.id) continue;
+      const weg = index.records.find((r) => r.id === wegId && lebenderTermin(r)); if (!weg) continue;
+      const erg = ergaenzung(bleibt, weg);
+      Object.assign(bleibt.data as Record<string, unknown>, erg.data);
+      if (erg.notes) bleibt.notes = erg.notes;
+      bleibt.updatedAt = now;
+      // Eingelesen (Herkunft beim Anbieter): dessen Zuordnung nicht mitlöschen – sonst entfernte der nächste Abgleich den Eintrag dort.
+      const wd = weg.data as KalenderFelder & Record<string, unknown>;
+      if (wd.kalenderQuelle) {
+        const q = wd.kalenderQuelle; const bd = bleibt.data as KalenderFelder;
+        if (bd.kalenderQuelle === q && !(bd.kalender || []).some((k) => k.anbieter === q.anbieter)) bd.kalender = [...(bd.kalender || []), ...(wd.kalender || []).filter((k) => k.anbieter === q.anbieter && k.eintragId === q.eintragId)];
+        wd.kalender = (wd.kalender || []).filter((k) => !(k.anbieter === q.anbieter && k.eintragId === q.eintragId));
+      }
+      // Verknüpfungen umhängen (doppelte fallen weg); Erinnerungen des anderen bleiben bei ihm und gehen mit in den Papierkorb.
+      const schonDa = new Set(index.relations.map((r) => `${r.fromId}|${r.toId}|${r.relationType}`));
+      const umgehaengt: FamilyRelation[] = [];
+      for (const rel of index.relations) {
+        if (rel.fromType === "reminder" && rel.toId === weg.id) continue;
+        if (rel.fromId !== weg.id && rel.toId !== weg.id) continue;
+        const kopie = { ...rel, id: crypto.randomUUID(), fromId: rel.fromId === weg.id ? bleibt.id : rel.fromId, toId: rel.toId === weg.id ? bleibt.id : rel.toId };
+        const k = `${kopie.fromId}|${kopie.toId}|${kopie.relationType}`;
+        if (kopie.fromId === kopie.toId || schonDa.has(k)) continue;
+        schonDa.add(k); umgehaengt.push(kopie);
+      }
+      const wegIds = new Set([weg.id, ...index.relations.filter((r) => r.toId === weg.id && r.fromType === "reminder").map((r) => r.fromId)]);
+      const statusVorher: Record<string, string> = {};
+      for (const r of index.records) if (wegIds.has(r.id)) { statusVorher[r.id] = r.status; r.status = "archiviert"; r.updatedAt = now; (r.data as Record<string, unknown>).geloeschtAm = now; }
+      const verbindungen = index.relations.filter((r) => wegIds.has(r.fromId) || wegIds.has(r.toId));
+      index.relations = [...index.relations.filter((r) => !wegIds.has(r.fromId) && !wegIds.has(r.toId)), ...umgehaengt];
+      papierkorbAblegen(index, { id: crypto.randomUUID(), art: "termin", titel: String((weg.data as { title?: string }).title || weg.id), recordType: weg.recordType, geloeschtAm: now, recordIds: [...wegIds], statusVorher, records: [], relations: verbindungen, linkDecisions: [] });
+      index.auditLog.unshift({ id: crypto.randomUUID(), at: now, action: "Doppelten Termin zusammengeführt", recordId: bleibt.id, details: `${weg.id} war doppelt zu ${bleibt.id} und liegt im Papierkorb (wiederherstellbar).` });
+      zusammen++;
+    }
+  }
+  if (zusammen) await writeIndex(handle, index);
+  return { zusammen };
 }
 
 /** Anschrift und Kontakt an einer Person (Klaus 2026-10-31): nur nach ausdrücklichem Speichern, mit Protokollzeile ohne Inhalte. */

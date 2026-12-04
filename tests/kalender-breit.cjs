@@ -26,6 +26,8 @@ const lies = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     await p.locator('[data-mk-titel]').fill(`Breitprobe ${i + 1}`); await p.locator('[data-mk-uhr]').fill('09:00');
     await p.locator('[data-mk-speichern]').click(); await p.locator('[data-mk-formular]').waitFor({ state: 'detached', timeout: 10000 });
   }
+  // Punkt 7a (Klaus 04.12.2026): der letzte Tipp auf einen Tag zeigt nur diesen Tag – „Zeitraum“ zeigt wieder alle.
+  await p.locator('[data-mk-umfang=zeitraum]').click();
   await p.waitForTimeout(300);
   const breit = await p.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect();
     const kaesten = [...document.querySelectorAll('[data-pa-kaesten] > *')].map(e => e.getBoundingClientRect());
@@ -39,6 +41,13 @@ const lies = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   soll(breit.kaesten.length === 3 && breit.kaesten.every(k => Math.abs(k.top - breit.kaesten[0].top) < 2), 'breit: Notizen, Tagebuch, Kalender verbinden nebeneinander');
   soll(breit.hoch <= breit.ih + 2, `breit: alles auf einem Bildschirm, Kästen zu (${breit.hoch} ≤ ${breit.ih})`);
   soll(/rgba?\(255, 255, 255/.test(breit.farbe), `App-Glocke: „nächste …“ hell auf Violett (${breit.farbe})`);
+  // Klaus 04.12.2026: „in der 2-Wochen-Ansicht … würde ja auch der Container sinnvollerweise automatisch größer gehen“ – Höhe nach freiem Platz.
+  { const hMonat = await p.evaluate(() => document.querySelector('.mk-zeitraum').getBoundingClientRect().height);
+    await p.locator('[data-mk-ansicht-knopf=w2]').click(); await p.waitForTimeout(300);
+    const w2 = await p.evaluate(() => { const l = document.querySelector('.mk-zeitraum').getBoundingClientRect(), k = document.querySelector('[data-pa-kaesten]').getBoundingClientRect(); return { h: l.height, luecke: k.top - l.bottom, hoch: document.documentElement.scrollHeight, ih: innerHeight }; });
+    const unten = await p.evaluate(() => Math.max(...[...document.querySelector('.mein-kalender').parentElement.children].map(e => e.getBoundingClientRect().bottom)));
+    soll(w2.h >= hMonat && unten >= w2.ih - 160 && w2.hoch <= w2.ih + 2, `breit, 2 Wochen: Liste füllt bis zu den Kästen, die Seite füllt den Bildschirm ohne Rollen (Liste ${Math.round(w2.h)} px, Inhalt bis ${Math.round(unten)} von ${w2.ih})`);
+    await p.locator('[data-mk-ansicht-knopf=monat]').click(); await p.waitForTimeout(200); }
   await p.screenshot({ path: 'p/kalender-breit.png' });
   // Vollbild: Monat und Woche
   await p.locator('[data-mk-voll]').click(); await p.waitForTimeout(200);
@@ -50,7 +59,7 @@ const lies = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     soll(!v.mRollt && v.mUnten <= v.lOben + 1, `vollbild ${ansicht}: der Kalender steht ganz, ohne eigenes Rollen`);
     soll(v.lHoch >= 60, `vollbild ${ansicht}: darunter Platz für die Termine (${v.lHoch} px)`);
     soll(v.zeilen.length > 0 && Math.max(...v.zeilen) <= 90, `vollbild ${ansicht}: Termine flach, auch wenn es wenige sind (${v.zeilen.length} Zeilen, höchstens ${Math.round(Math.max(0, ...v.zeilen))} px)`);
-    if (ansicht === 'monat') soll(v.lRollt, 'vollbild monat: die Termine rollen unten');
+    if (ansicht === 'monat') soll(v.lRollt, 'vollbild monat: die Termine rollen unten ' + JSON.stringify({ lHoch: v.lHoch, n: v.zeilen.length }));
     soll(v.kUnten <= v.ih + 1 && v.kOben >= v.karteUnten - 1, `vollbild ${ansicht}: Kästen als Leiste unten zu sehen (${Math.round(v.kOben)}–${Math.round(v.kUnten)})`);
     if (ansicht === 'monat') await p.screenshot({ path: 'p/kalender-voll.png' });
   }

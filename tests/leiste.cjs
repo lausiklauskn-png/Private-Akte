@@ -66,7 +66,7 @@ const fs = require('fs'), path = require('path');
       { const a = await mitte('#kopfknoepfe [data-a=drucken]'), z = await mitte('.leistenmenue .lm-raster'); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(z.x, z.y, { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(300); }
       soll(!(await rechts()).includes('drucken') && !(await reihe()).includes('drucken'), `${name}: „Drucken“ von rechts ins Menü gezogen – heraus (${await rechts()})`); }
     soll((await kachel('kalender')).bunt && (await kachel('drucken')).grau && !(await kachel('drucken')).an, `${name}: im Menü Kalender bunt (in der Leiste), Drucken grau (${JSON.stringify([await kachel('kalender'), await kachel('drucken')])})`);
-    soll(await p.locator('.leistenmenue .lm-k').count() === 12, `${name}: alle zwölf Knöpfe im Menü`);
+    soll(await p.locator('.leistenmenue .lm-k').count() === 13, `${name}: alle dreizehn Knöpfe im Menü`);
     { const lw = await p.evaluate(() => [...document.querySelectorAll('.leistenmenue .lm-wort')].filter(x => x.scrollWidth > x.clientWidth + 0.5 || x.getBoundingClientRect().right > x.closest('.lm-k').getBoundingClientRect().right + 0.5).map(x => x.textContent));
       soll(!lw.length, `${name}: Worte im Menü nie abgeschnitten (${lw})`); }
     if (name === 'handy') { const sp = await p.evaluate(() => { const t = [...document.querySelectorAll('.leistenmenue .lm-raster:not(.lm-ueber) .lm-k')].map(e => Math.round(e.getBoundingClientRect().top)); const erste = t[0]; return t.filter(x => x === erste).length; });

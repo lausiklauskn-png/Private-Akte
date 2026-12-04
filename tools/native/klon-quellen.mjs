@@ -22,7 +22,7 @@ export const QUELLEN = {
       'datei-organizer': ['DoEingangPlugin', 'EingangStapel', 'DoDateienPlugin', 'PluginWorker', 'NativeUtil', 'DoUpdatesPlugin', 'UpdateFeed', 'Json']
         .map((n) => `android/app/src/main/java/de/familyprojekt/dateiorganizer/${n}.java`),
       familienakte: [
-        ...['FamilienakteKalenderPlugin', 'FamilienakteOrdnerPlugin'].map((n) => `android/app/src/main/java/de/familyprojekt/familienakte/${n}.java`),
+        ...['FamilienakteKalenderPlugin', 'FamilienakteOrdnerPlugin', 'Freigaben'].map((n) => `android/app/src/main/java/de/familyprojekt/familienakte/${n}.java`),
         ...['Ablage', 'DateiAblage', 'Eintrag', 'Ersatzschluessel', 'Fach', 'Hauptordner', 'Json', 'Profile', 'SafAblage', 'TresorOrdner', 'Uebergaben', 'Umzug', 'UnterAblage', 'VaultCrypto']
           .map((n) => `android/app/src/main/java/de/familyprojekt/tresor/${n}.java`),
       ],

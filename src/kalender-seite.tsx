@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserVault, readLocalVaultData, updateLocalScheduleStatus } from "../klone/familienakte/app/local-vault.ts";
-import { MeinKalender, AppGlocke, meinKalenderOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
+import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
 import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich } from "../klone/familienakte/app/kalender-karte.tsx";
 import { anmeldeRueckkehr } from "../klone/familienakte/app/kalender-anbieter.ts";
 import { KALENDER_OEFFNEN } from "../klone/familienakte/app/erinnern-teil.tsx";
@@ -15,6 +15,7 @@ import { NotizLoeschen } from "../klone/familienakte/app/loesch-knopf.tsx";
 import { AugeKnopf, FlachText, KnopfLeiste, StiftKnopf } from "../klone/familienakte/app/flach-zeile.tsx";
 import { Seitenleiste } from "../klone/familienakte/app/seitenleiste.tsx";
 import { PageDialogHost } from "../klone/familienakte/app/page-dialogs.tsx";
+import { PapierkorbKarte } from "../klone/familienakte/app/papierkorb-karte.tsx";
 import { memoryData, STIMMUNGEN } from "../klone/familienakte/lib/family-memory.ts";
 import type { FamilyRecordUnion, FamilyRelation } from "../klone/familienakte/lib/family-data-model.ts";
 
@@ -66,6 +67,8 @@ function Seite() {
     const tag = frage.get("tag"), id = frage.get("id");
     if (tag) meinKalenderOeffnen(tag, id || undefined);
     else if (frage.get("alle")) meinKalenderOeffnen(undefined, undefined, true);
+    // „Doppelte“ aus dem ⋯-Menü der Akte (Klaus 03.12.2026): Kalender öffnen und gleich die Liste der doppelten Termine zeigen.
+    if (frage.get("doppelte")) doppelteOeffnen();
     if (frage.get("notiz")) document.querySelector<HTMLButtonElement>("[data-notiz-knopf]")?.click();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stand.handle]);
@@ -114,6 +117,8 @@ function Seite() {
       tagebuch.length ? <ul className="mk-liste" data-pa-tagebuch>{tagebuch.map((r) => zeile(r, true))}</ul> : <p className="muted">Noch kein Eintrag. Im Fenster „Erinnerung“ mit „Tagebucheintrag …“ beginnen.</p>)}
     <div data-pa-verbinden>{kasten("verbinden", "Kalender verbinden", "", <KalenderVerbinden vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>)}</div>
     </div>
+    {/* Papierkorb (Klaus 04.12.2026: „Gibt es hier im Kalender einen Papierkorb? Habe ich noch nie gesehen.“) – die Karte der Familienakte, unverändert. */}
+    {stand.handle && <div data-pa-papierkorb><PapierkorbKarte vaultHandle={stand.handle} stand={stand.records} onRefresh={laden} onNotice={setMeldung}/></div>}
     {bearbeitet && stand.handle && memoryData(bearbeitet) && <MemoryBearbeiten event={bearbeitet} data={memoryData(bearbeitet)!} aufgaben={aufgabenZu(stand, bearbeitet.id)} vaultHandle={stand.handle}
       onZu={() => setAendern(null)} onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text: text || "Notiz gespeichert." }); }}/>}
     {glocke}

@@ -2253,7 +2253,9 @@ details.kalender-erinnerung[open] .kalender-aendern { visibility: hidden; }
 [data-klapp] > .card-heading h2[role="button"]::after { content: "▾"; font-size: .8em; color: var(--muted); transition: transform .15s; }
 [data-klapp].klapp-zu > .card-heading h2[role="button"]::after { transform: rotate(-90deg); }
 [data-klapp] > .card-heading h2[role="button"]:hover { color: var(--teal, #087f7a); }
-[data-klapp].klapp-zu > :not(.card-heading) { display: none !important; }
+[data-klapp].klapp-zu > :not(.card-heading):not(.security-card-heading) { display: none !important; }
+[data-klapp].klapp-zu > .security-card-heading { margin-bottom: 0; }
+[data-klapp] > .security-card-heading h2[role="button"] { cursor: pointer; }
 [data-klapp].klapp-zu > .card-heading { margin-bottom: 0; }
 /* Mülleimer an Erinnerungen (2026-11-06) */
 .loesch-knopf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; min-height: 36px; padding: 6px 10px; border-radius: 8px; border: 1px solid #e3b7b3; background: #fff; color: #b42318; cursor: pointer; font: inherit; font-weight: 700; transition: background-color .15s, border-color .15s; }
@@ -3320,6 +3322,8 @@ button.pf-daumen { cursor: pointer; }
 .denkt .punkte b:nth-child(3) { transform: rotate(240deg); transform-origin: 2.5px 9px; opacity: .5; }
 @keyframes denkt-drehen { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .denkt .punkte { animation-duration: 3s; } }
+.lauf-anzeige { display: flex; flex-wrap: wrap; }
+.lauf-anzeige progress { flex: 1 1 100%; width: 100%; height: 8px; accent-color: var(--teal); }
 
 /* ✦ „Direkt mit Claude“ (Stufe K1) – nach der Vorschau docs/vorschau/sternchen-fenster-claude.html (Klaus 01.12.2026). */
 .cl-fenster { --cl-petrol: #2a7f86; --cl-ocker: #8a5a00; --cl-rot: #b42318; --cl-hell: #f2f8fa; --cl-rand: #c8d9e2; --cl-gelb: #fffdf0; --cl-leise: #4f6472;
@@ -3730,3 +3734,48 @@ body.ordnet { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .erste-schritte-kopf .text-link { display: inline-flex; align-items: center; gap: 4px; font-size: .85rem; }
 /* Gerätetest 03.12. (Klaus): „Jetzt dran“ klang nach „läuft gerade“ – Überschrift „Als Nächstes“. */
 .hero-jetzt-kopf { grid-column: 1 / -1; color: #dcecf3; font-size: .72rem; font-weight: 600; letter-spacing: .02em; }
+
+/* Gerätetest 03.12.2026 mittags (2.28.97) */
+/* Punkt 2: Prüf-Fenster beginnt oben im sichtbaren Bild (Android: 100vh ist größer als das sichtbare Bild → Kopf war abgeschnitten). */
+.modal-backdrop:has(> .intake-modal) { place-items: start center; padding: max(8px, env(safe-area-inset-top)) 8px 8px; overflow-y: auto; }
+.intake-modal { max-height: calc(100vh - 16px); }
+@supports (height: 100dvh) { .intake-modal { max-height: calc(100dvh - 16px); } }
+.modal-actions .pruef-loeschen { margin-right: auto; }
+.button.gefahr { color: #92252d; border-color: #d7a3a7; }
+/* Punkt 1 und 8: Eingang als eine Zeile, Knöpfe flach und klein nebeneinander. */
+.intake-queue-item.zu { padding-top: 6px; padding-bottom: 6px; align-items: center; }
+.queue-zeile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "t s p" "a s p"; column-gap: 8px; width: 100%; align-items: center; }
+.queue-zeile:focus-visible { outline: 2px solid var(--teal, #087f7a); outline-offset: 2px; border-radius: 6px; }
+.queue-zeile-titel { grid-area: t; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-zeile-angaben { grid-area: a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.queue-zeile .badge { grid-area: s; white-space: nowrap; }
+.queue-zeile-pfeil { grid-area: p; color: var(--muted); transition: transform .15s; }
+.intake-queue-item.auf .queue-zeile-pfeil { transform: rotate(180deg); }
+.intake-queue-item.auf .queue-zeile-titel, .intake-queue-item.auf .queue-zeile-angaben { white-space: normal; }
+.queue-details { margin-top: 6px; }
+.queue-actions .button.klein { min-height: 30px; padding: 4px 10px; font-size: .82rem; line-height: 1.2; gap: 5px; box-shadow: none; }
+.queue-actions:has(.button.klein) { display: flex; flex-wrap: wrap; flex-direction: row; gap: 6px; align-items: center; }
+.queue-alle-auf { margin: 4px 0; font-size: .85rem; }
+.queue-organizer { color: #195a36; }
+.eingang-organizer-satz { margin-top: 10px; }
+.intake-queue-item.auf > .queue-actions { grid-column: 3 / -1; min-width: 0; justify-content: flex-start; }
+/* 2.28.97 (Klaus 03.12.): aufgeklappte Unterlage in der Zeile schlank wie in der Privaten Akte – ohne großes Vorschaubild, eine Spalte. */
+.library-zeile-karte .library-document-card { grid-template-columns: minmax(0,1fr); min-height: 0; padding: 10px 12px; box-shadow: none; }
+.library-zeile-karte .library-preview, .library-zeile-karte .library-card-open { display: none; }
+.library-zeile-loeschen { color: #9b2c2c; }
+.library-zeile-loeschen:hover { background: #fdecec; }
+
+/* Kalender-Liste (Klaus 03.12.2026, Punkt 7): Ziehgriff unten rechts – drei schräge, kürzer werdende Striche, dezent grau, beim Ziehen kräftiger.
+   Eigener Griff mit Pointer-Ereignissen (CSS-resize zieht am Android-Tablet nicht). Sprung zu einem Termin: kurz hervorgehoben. */
+.mk-liste-huelle { position: relative; }
+.mk-liste-huelle .mk-zeitraum { padding-bottom: 18px; }
+.mk-griff { position: absolute; right: 0; bottom: 0; z-index: 3; width: 34px; height: 34px; background: linear-gradient(135deg, transparent 50%, rgba(255,255,255,.92) 50%); border-bottom-right-radius: 10px; display: grid; place-items: end; padding: 3px; cursor: ns-resize; touch-action: none; color: #9aa5b1; user-select: none; -webkit-user-select: none; }
+.mk-griff svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.mk-griff:hover, .mk-griff.zieht { color: #4b5563; }
+.mk-griff.zieht svg { stroke-width: 2.2; }
+.mk-liste li.mk-sprung { animation: mk-sprung 1.5s ease-out; }
+@keyframes mk-sprung { 0%, 40% { box-shadow: 0 0 0 3px var(--teal, #0b7f7a); background: #e6f6f4; } 100% { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .mk-liste li.mk-sprung { animation-duration: 3s; } }
+/* Vollbild: die Hülle um die Liste (Ziehgriff) reicht die Höhe weiter, damit die Liste unten weiter in sich rollt. */
+.mk-voll .mk-liste-huelle { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.mk-voll .mk-liste-huelle .mk-zeitraum { flex: 1 1 0; min-height: 0; padding-bottom: 2px; }
