@@ -21,6 +21,16 @@ Hülle (`src/kalender-seite.tsx`, `rahmen/kalender/seite.css`) kommen; Klon-Fehl
 6. **Abgleich mit dem Kalender der Familienakte** – beide sollen gleich laufen; prüfen, ob Punkte 2–4 dort genauso auftreten (2.28.99) und ob sie in
    2.28.97/2.28.98 nicht da waren.
 
+## Nachtrag Klaus 04.12. (Gegentest in der Familienakte 2.28.99)
+
+- **Punkt 3 auch in der Familienakte:** Tag antippen zeigt dort ebenso den ganzen Monat statt nur der Einträge des Tages → Fehler im Kern des Kalenders
+  (`app/mein-kalender.tsx`, Familienakte), dort beheben und nachziehen.
+- **Punkt 4 dort nicht:** in der Familienakte stimmen Reihenfolge und Stift (der richtige Termin öffnet). Der falsche Termin ist also nur in der Akte →
+  Hülle/Rahmen prüfen (`src/kalender-seite.tsx`, Liste nach freiem Platz `--mk-liste-rest` in `seite.css`, Sprung).
+- **Neu – Sprung nicht in die Mitte (nur Akte):** 14.12. mit 2 Terminen – die Liste springt hin, bringt die Einträge aber nicht in die Mitte der Anzeige;
+  mit dem Mausrad ist der Punkt nicht zu treffen. In der Familienakte stimmt es. Verdacht: die Liste rollt in sich (Block „Breiter Bildschirm“ in
+  `rahmen/kalender/seite.css`), `scrollIntoView` des Klons rollt aber die Seite.
+
 ## Vorgehen
 
 - Probe nach dem Muster `tests/kalender-eingabe.cjs`/`kalender-breit.cjs`: Einträge an mehreren Tagen, Tag antippen → nur dieser Tag (auch nach
