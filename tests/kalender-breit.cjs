@@ -41,10 +41,11 @@ const lies = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   soll(breit.kaesten.length === 3 && breit.kaesten.every(k => Math.abs(k.top - breit.kaesten[0].top) < 2), 'breit: Notizen, Tagebuch, Kalender verbinden nebeneinander');
   soll(breit.hoch <= breit.ih + 2, `breit: alles auf einem Bildschirm, Kästen zu (${breit.hoch} ≤ ${breit.ih})`);
   soll(/rgba?\(255, 255, 255/.test(breit.farbe), `App-Glocke: „nächste …“ hell auf Violett (${breit.farbe})`);
+  // Verglichen wird die erlaubte Höhe (max-height = freier Platz), nicht der Inhalt: mit wenigen Einträgen ist die Liste kürzer (0.9.35).
   // Klaus 04.12.2026: „in der 2-Wochen-Ansicht … würde ja auch der Container sinnvollerweise automatisch größer gehen“ – Höhe nach freiem Platz.
-  { const hMonat = await p.evaluate(() => document.querySelector('.mk-zeitraum').getBoundingClientRect().height);
+  { const hMonat = await p.evaluate(() => parseFloat(document.querySelector('.mk-zeitraum').style.maxHeight) || document.querySelector('.mk-zeitraum').getBoundingClientRect().height);
     await p.locator('[data-mk-ansicht-knopf=w2]').click(); await p.waitForTimeout(300);
-    const w2 = await p.evaluate(() => { const l = document.querySelector('.mk-zeitraum').getBoundingClientRect(), k = document.querySelector('[data-pa-kaesten]').getBoundingClientRect(); return { h: l.height, luecke: k.top - l.bottom, hoch: document.documentElement.scrollHeight, ih: innerHeight }; });
+    const w2 = await p.evaluate(() => { const l = document.querySelector('.mk-zeitraum').getBoundingClientRect(), k = document.querySelector('[data-pa-kaesten]').getBoundingClientRect(); return { h: Math.max(l.height, parseFloat(document.querySelector('.mk-zeitraum').style.maxHeight) || 0), luecke: k.top - l.bottom, hoch: document.documentElement.scrollHeight, ih: innerHeight }; });
     const unten = await p.evaluate(() => Math.max(...[...document.querySelector('.mein-kalender').parentElement.children].map(e => e.getBoundingClientRect().bottom)));
     soll(w2.h >= hMonat && unten >= w2.ih - 160 && w2.hoch <= w2.ih + 2, `breit, 2 Wochen: Liste füllt bis zu den Kästen, die Seite füllt den Bildschirm ohne Rollen (Liste ${Math.round(w2.h)} px, Inhalt bis ${Math.round(unten)} von ${w2.ih})`);
     await p.locator('[data-mk-ansicht-knopf=monat]').click(); await p.waitForTimeout(200); }

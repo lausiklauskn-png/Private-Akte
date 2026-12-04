@@ -24,6 +24,10 @@ html.pa-nur-glocke,html.pa-nur-glocke body{background:transparent}
 .pa-kasten.auf .pa-pf{transform:rotate(90deg)}
 .pa-kasten .pa-kasten-innen{margin-top:10px}
 .pa-kasten:not(.auf){padding-top:12px;padding-bottom:12px}
+/* Kästen gleich groß (Klaus 04.12.2026: „Container unterschiedlich groß“): jeder Kopf so hoch wie einer mit Knopf, auch „Kalender verbinden“
+   ohne Knopf; die Karte im Wrapper [data-pa-verbinden] ohne den Abstand, den .card + .card sonst gibt – alle drei stehen auf einer Linie. */
+.pa-kasten .pa-kasten-kopf{min-height:40px}
+.pa-kaesten>[data-pa-verbinden]>.pa-kasten{margin-top:0}
 /* Ein Eingabefenster (Familienakte 2.28.99, Klaus 04.12.2026: „beide Kalender laufen immer gleich“): die Knöpfe „Notizen“ und „Tagebuch“
    des Klons im Kalender öffnen das Fenster mit der passenden Art und stehen wie dort; die Kästen darunter tragen Glocke/Blatt bzw. Buch. */
 .pa-eingabe-knoepfe{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}

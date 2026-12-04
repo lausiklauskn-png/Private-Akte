@@ -1,7 +1,7 @@
 // Probe „Ein Eingabefenster am Kalender“ (0.9.34, Klaus 04.12.2026, Familienakte 2.28.99): Glocke, Buch und Notizen öffnen DASSELBE Fenster
 // mit der passenden Art vorgewählt; die Chips schalten nur die Art (kein Seitenwechsel); Tagebuch speichert ohne Schlüsselwort. Der Kern
 // (lib/kalender-eingabe.ts) kommt byte-gleich aus dem Klon der Familienakte. Vorher: python3 -m http.server 8765 im Repo-Ordner; dann
-// node tests/kalender-eingabe.cjs. Gegenprobe GEGEN=1: der Kalender-Bau von 0.9.33 (git HEAD von main vor dieser Fassung) → rot.
+// node tests/kalender-eingabe.cjs. Gegenprobe GEGEN=1: der Kalender-Bau von 0.9.33 (ab 0.9.35 Glocke nicht mehr im Kasten) (git HEAD von main vor dieser Fassung) → rot.
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const GEGEN = process.env.GEGEN || '';
@@ -20,7 +20,10 @@ const GEGEN = process.env.GEGEN || '';
   const auf = async (sel) => { const k = p.locator(sel).first(); if (!(await k.count())) return null; await k.click(); await fenster.waitFor({ timeout: 5000 }).catch(() => {}); const a = await art(); return a; };
 
   // 1) Drei Einstiege, ein Fenster, die passende Art vorgewählt
-  soll(await auf('[data-pa-notizen] [data-notiz-knopf]') === 'erinnerung', 'Glocke (Kopf der Notizen) öffnet das Fenster als „Erinnerung“');
+  // Glocke ist seit 0.9.35 nicht mehr im Kasten „Notizen“ (Klaus 04.12.); die Erinnerung öffnet ?notiz=1 (Leiste der Akte).
+  soll((await p.locator('[data-pa-notizen] [data-notiz-knopf]').count()) === 0, 'keine Glocke im Kopf der Notizen (nur das Blatt)');
+  await p.goto('http://localhost:8765/rahmen/kalender/index.html?notiz=1'); await fenster.waitFor({ timeout: 8000 }).catch(() => {});
+  soll(await art() === 'erinnerung', '?notiz=1 (Glocke der Akte) öffnet das Fenster als „Erinnerung“');
   soll((await p.locator('[data-notiz-art-wahl="erinnerung"][aria-checked=true]').count()) === 1, 'Chip „Erinnerung“ ist gewählt'); await zu();
   soll(await auf('[data-pa-notizen] [data-pa-eingabe=notiz]') === 'notiz', 'Blatt (Kopf der Notizen) öffnet das Fenster als „Notiz“'); await zu();
   soll(await auf('[data-pa-kasten=tagebuch] [data-pa-eingabe=tagebuch]') === 'tagebuch', 'Buch (Kopf des Tagebuchs) öffnet das Fenster als „Tagebuch“'); await zu();
