@@ -18,7 +18,9 @@ Klaus: „Doppelte in den Gerätekalender, doppelte oder was auch immer liegt vo
 - Vermutete Ursache (nicht am Code geprüft, die Datei war aus der Sitzung B nicht lesbar): die Knöpfe sind schmal bzw. fest breit gebaut
   (Symbol-Knöpfe), jetzt stehen ganze Wörter darin – sie brechen nicht um und schrumpfen nicht, darum überlappen sie. Bitte nachsehen,
   ob feste Breite/Höhe, `white-space`, `position:absolute` oder eine Reihe ohne Umbruch (`flex-wrap`) es verursacht.
-- Nicht betroffen: der Kalender der Privaten Akte („Mein Kalender“ aus dem Klon der Familienakte) – dort liegen die Knöpfe richtig.
+- **Nur in Private Brain Pro (eigene App) aufgetreten** (Klaus 04.12.2026), nicht in der Privaten Akte: deren Kalender („Mein Kalender“ aus dem
+  Klon der Familienakte) hat diese Knöpfe richtig, und der Klon von Private Brain Pro in der Akte (`a476511`) hat den eigenen Kalender noch nicht.
+  Behoben wird darum nur im Repo Privat-Brain-Pro.
 
 ## Was gebaut werden soll
 
