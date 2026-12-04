@@ -31,6 +31,20 @@ Hülle (`src/kalender-seite.tsx`, `rahmen/kalender/seite.css`) kommen; Klon-Fehl
   mit dem Mausrad ist der Punkt nicht zu treffen. In der Familienakte stimmt es. Verdacht: die Liste rollt in sich (Block „Breiter Bildschirm“ in
   `rahmen/kalender/seite.css`), `scrollIntoView` des Klons rollt aber die Seite.
 
+## Abgleich 04.12. mittags (Klaus' Bild 13:34, links Akte 0.9.34, rechts Familienakte 2.28.99, beide 17.12. angetippt)
+
+- **Akte:** „Tag (3)“ greift. Die drei sind: „Krankschreibung Schnappfinger“ **26.08. bis 18.12.** (läuft über den 17., zählt darum mit), „Physiotherapie
+  Schulter Sport 17.12. 14:00 · erledigt“ und dieselbe noch einmal offen. Mehr als erwartet heißt hier: **erledigte und mehrtägige Einträge zählen am Tag
+  mit**, und der Physio-Termin steht doppelt (einmal erledigt, einmal offen → „Doppelte“ bzw. Holen aus Google prüfen). Zu entscheiden: am Tag nur Offene
+  zeigen? Mehrtägige gesondert?
+- **Familienakte:** 17 ist gewählt, die Liste bleibt aber „In diesem Zeitraum“ (15), **kein Chip „Tag“** – dort greift der Tag gar nicht (Seite „Fristen
+  und Aufgaben › Dr.Drews“). Verdacht: `useEffect(() => setNurTag(null), [ansicht, von])` in `app/mein-kalender.tsx` oder ein Neuaufbau der Seite nach dem
+  Tipp (Pfad/Sprung) setzt `nurTag` zurück. In der Familienakte nachstellen.
+- **Nachgestellt hier (Akte, erfundene Einträge 5./7./14.×2/17.×3/18.×2/25., 1280 und 1000 px):** Tag 17 → 3, Tag 18 → 2, Tag 14 → 2, auch nach 2,5 s; Stift
+  öffnet in Tag und Zeitraum (10 Einträge) jedes Mal genau den Eintrag. Probe `tests/kalender-tag-stift.cjs`. Die Fehler „Monat statt Tag“ und „falscher
+  Termin“ in der Akte traten mit diesen Daten nicht auf – nächster Versuch: geteilter Bildschirm (≈ 1000 px), viele Einträge mit langer Liste, Einträge
+  aus Google, Kalender über die Glocke/`?tag=` geöffnet, nach Abgleich.
+
 ## Vorgehen
 
 - Probe nach dem Muster `tests/kalender-eingabe.cjs`/`kalender-breit.cjs`: Einträge an mehreren Tagen, Tag antippen → nur dieser Tag (auch nach
