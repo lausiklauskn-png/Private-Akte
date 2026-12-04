@@ -44,3 +44,8 @@ der Liste; Tag-Tipp zeigt Kopf und Einträge; Stift und Erledigt treffen den ang
 - **Samsung-Kalender (Gerätekalender):** gibt es nur in der **Android-App** („Kalender auf diesem Gerät“, `anbieterFuer('android')` = Gerät + .ics);
   der Browser kommt an den Kalender des Tablets nicht heran. In der APK am Gerät prüfen, dass „Kalender auf diesem Gerät“ in der Auswahl steht
   (die Seite im Rahmen nimmt `Capacitor` von oben, `plattform()` → `android`).
+- **Google „Fehler 400: redirect_uri_mismatch“ (Klaus 04.12., Web-App 0.9.35, „Neu anmelden und abgleichen“):** die Anmeldung kehrt auf
+  `https://lausiklauskn-png.github.io/Private-Akte/rahmen/kalender/` zurück (`rueckkehrAdresse()` im Klon). Diese Adresse fehlt beim
+  OAuth-Client „Webanwendung“ der Familienakte (Google Cloud › APIs & Dienste › Anmeldedaten › autorisierte Weiterleitungs-URIs) – nur Klaus kann
+  sie eintragen (Schritt im Klon: `docs/KALENDER-EINRICHTUNG.md`). Kein Code-Fehler; nachsehen, ob Klaus es eingetragen hat, sonst erinnern.
+  Microsoft entsprechend (Entra › App „Familienakte“ › Authentifizierung › Single-Page-Anwendung).
