@@ -48,6 +48,17 @@ Hülle (`src/kalender-seite.tsx`, `rahmen/kalender/seite.css`) kommen; Klon-Fehl
   Termin“ in der Akte traten mit diesen Daten nicht auf – nächster Versuch: geteilter Bildschirm (≈ 1000 px), viele Einträge mit langer Liste, Einträge
   aus Google, Kalender über die Glocke/`?tag=` geöffnet, nach Abgleich.
 
+## Nachtrag Klaus 04.12. – Knopf „Tag“ verschwindet
+
+- Tipp auf einen Tag in der Monatsansicht → unten erscheint der Knopf „Tag (n)“. Tipp auf „Zeitraum“ → der Knopf „Tag“ **verschwindet**; zurück zum Tag
+  geht nur über einen neuen Tipp oben im Kalender. Klaus erwartet, dass „Tag“ stehen bleibt und man zwischen Tag und Zeitraum hin und her schalten kann.
+- Ursache im Klon (`app/mein-kalender.tsx`, Zeile ~243): der Chip „Tag“ wird nur gezeigt, solange `nurTag` gesetzt ist, und „Zeitraum“ setzt
+  `setNurTag(null)`. Vorschlag: den gewählten Tag (`tag`) behalten und den Chip „Tag (n)“ immer zeigen, wenn ein Tag gewählt ist; „Zeitraum“ schaltet nur die
+  Liste um. Gilt für beide Kalender → in der Familienakte bauen, dann nachziehen.
+
+- **Bild 13:39 (Familienakte 2.28.99, 10.12. angetippt):** dort greift „Tag (1)“ jetzt; der eine Eintrag ist „Krankschreibung Schnappfinger 26.08. bis 18.12.
+  · zurückgestellt“. Mehrtägige und zurückgestellte/erledigte Einträge erscheinen also an jedem Tag ihrer Spanne – mit Klaus klären, ob das so bleiben soll.
+
 ## Vorgehen
 
 - Probe nach dem Muster `tests/kalender-eingabe.cjs`/`kalender-breit.cjs`: Einträge an mehreren Tagen, Tag antippen → nur dieser Tag (auch nach
