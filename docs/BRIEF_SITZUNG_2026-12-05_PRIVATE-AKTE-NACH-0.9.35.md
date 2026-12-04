@@ -31,3 +31,16 @@ Frage 5 (Tagesliste): erledigte bleiben blass in der Tagesliste, mehrtägige Ein
 ## 5. Gerätetest 0.9.35 (Klaus)
 Kasten „Notizen“ ohne Glocke, nur Blatt; drei Kästen gleich hoch und auf einer Linie; Sprung aus Glocke/„Als Nächstes“ bringt den Eintrag in die Mitte
 der Liste; Tag-Tipp zeigt Kopf und Einträge; Stift und Erledigt treffen den angetippten Termin (auch nach Backup einlesen); Ansichtswechsel behält den Tag.
+
+## 6. Kalender verbinden: „Internet für die App ist aus“ – Fehler der Hülle (Klaus 04.12., Bild vom Tablet, Web-App 0.9.35)
+- **Befund:** In „Kalender verbinden“ steht bei Google und Microsoft immer „Internet für die App ist aus. Oben im Kopf einschalten“, obwohl die Akte
+  keinen solchen Schalter hat. Ursache: `internetAus` in `klone/familienakte/app/kalender-anbieter.ts` (Z. 20) gilt als „aus“, wenn
+  `window.PBNetwork` **fehlt** (`!b || !b.ready || b.offline`). Die Familienakte stellt `PBNetwork` bereit, die Hülle der Akte nicht
+  (`rahmen/kalender/index.html` lädt nur `sprache.js` und `kalender.js`). Damit ist Google/Microsoft in der Web-App (und unter Windows) gesperrt.
+- **Bauen (Hülle, nicht im Klon):** in `rahmen/kalender/index.html` vor `kalender.js` ein kleines `PBNetwork` setzen – `ready:true`,
+  `offline:!navigator.onLine`, bei `online`/`offline` nachführen und `pb:network` auslösen (die Karte hört darauf). Probe: Auswahl zeigt
+  „Google Kalender“ ohne den Zusatz; Gegenprobe ohne die Zeile → rot. Ob die Familienakte `internetAus` ohne `PBNetwork` lieber als „an“ werten
+  sollte (wie `browser-modelle.ts`), dort als Wunsch melden.
+- **Samsung-Kalender (Gerätekalender):** gibt es nur in der **Android-App** („Kalender auf diesem Gerät“, `anbieterFuer('android')` = Gerät + .ics);
+  der Browser kommt an den Kalender des Tablets nicht heran. In der APK am Gerät prüfen, dass „Kalender auf diesem Gerät“ in der Auswahl steht
+  (die Seite im Rahmen nimmt `Capacitor` von oben, `plattform()` → `android`).
