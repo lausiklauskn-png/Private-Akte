@@ -155,7 +155,14 @@ jobs:
         run: |
           set -euo pipefail
           v=$(sed -n 's/^ *versionName "\(.*\)"$/\1/p' android/app/build.gradle)
-          if gh release view "v$v" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "::error::v$v ist schon veröffentlicht – erst die Fassung erhöhen"; exit 1; fi
+          # Wiederholung (04.12.2026: das Hochladen zum Update-Server war am gleichzeitigen Zugriff gescheitert, das Release stand schon):
+          # ist v$v schon veröffentlicht, wird nichts neu angelegt – die APK des Releases gilt und geht so zum Update-Server.
+          if gh release view "v$v" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::warning::v$v ist schon veröffentlicht – nehme die APK des Releases (nur Update-Server wird nachgeholt)"
+            curl -fsSL -o "ausgabe/Private-Akte-Pro-$v.apk" "https://github.com/$GITHUB_REPOSITORY/releases/download/v$v/Private-Akte-Pro-$v.apk"
+            curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v$v/SHA256SUMS" | (cd ausgabe && sha256sum -c -)
+            exit 0
+          fi
           (cd ausgabe && sha256sum "Private-Akte-Pro-$v.apk" > SHA256SUMS)
           gh release create "v$v" "ausgabe/Private-Akte-Pro-$v.apk" ausgabe/SHA256SUMS -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Private Akte Pro $v" --notes "Android-App, signiert. Über die vorhandene App installieren (der App-Speicher bleibt)."

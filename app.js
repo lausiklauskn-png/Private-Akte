@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.31', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.32', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1618,6 +1618,9 @@ function proTeil(){
   return `<h3 class="tr-h">Pro-Tresor <small>Briefkasten der anderen Pro-Apps</small></h3><div class="liste"><div class="zeile" id="pro-tresor"><span class="art">${ic('ordner')}</span><span class="mitte"><strong>${stand}</strong><small style="white-space:normal">Datei-Organizer Pro und andere legen hier ab, die Akte holt es in den Eingang. Die Akte selbst liegt nicht dort.</small></span></div></div>
    <div class="reihe">${knopf}</div>`;
 }
+/* ⓘ (i im Kreis, Ein Arbeitsplatz 04.12.2026): Erklärungen nur hinter diesem Zeichen, kein Kasten im Kasten. */
+const infoI = (t, wo) => `<details class="pa-info" data-info${wo ? `="${wo}"` : ''}><summary aria-label="Erklärung">ⓘ</summary><p>${esc(t)}</p></details>`;
+const BACKUP_INFO = 'Du wählst nur den Speicher – SD-Karte, Stick oder Festplatte. Die App legt dort den Ordner „Private-Akte-Backup“ an und darin je Backup einen Ordner mit Datum. Am besten ein anderer Datenträger als der, auf dem die App arbeitet: fällt einer aus, ist der andere noch da. Von Gerät zu Gerät geht es über das Backup.';
 function fSicherung(){
   const kann = T() && T().sicherung.ordnerWaehlbar(), n = (echt.liste || []).length, app = !!paTresor() || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   fenster(`${fk('Tresor & Sicherung')}
@@ -1626,8 +1629,8 @@ function fSicherung(){
    ${proTeil()}
    <h3 class="tr-h">Kopie <small>eine zweite Akte, von selbst aktuell</small></h3>
    ${kann ? kopieTeil() : '<p class="hinweis">Geht in Chrome oder Edge und in der App.</p>'}
-   <h3 class="tr-h">Backup <small>die ganze Akte als Ordner, mit Datum</small></h3>
-   <div class="liste">${(l => l ? `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Letztes Backup: ${uhr(l.erstellt)}</strong><small style="white-space:normal;overflow-wrap:anywhere">in den Ordner „${esc(l.ziel)}“, dort als „${esc(l.ordner)}“</small></span><span class="marke2 m-ok">${l.dateien} ${l.dateien===1?'Datei':'Dateien'}</span></div>` : `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Noch kein Backup</strong><small>einmal anlegen – auf SD-Karte, Stick oder Festplatte</small></span></div>`)(letzterExport())}</div>
+   <h3 class="tr-h">Backup <small>die ganze Akte, auf einem anderen Speicher</small>${infoI(BACKUP_INFO, 'backup')}</h3>
+   <div class="liste">${(l => l ? `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Letztes Backup: ${uhr(l.erstellt)}</strong><small style="white-space:normal;overflow-wrap:anywhere">auf „${esc(l.ziel)}“ als „${esc(l.ordner)}“</small></span><span class="marke2 m-ok">${l.dateien} ${l.dateien===1?'Datei':'Dateien'}</span></div>` : `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Noch kein Backup</strong><small>Speicher wählen – SD-Karte, Stick oder Festplatte</small></span></div>`)(letzterExport())}</div>
    ${kann ? `<div class="reihe"><button class="knopf gruen" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button><button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
    : `<p class="hinweis">Dieser Browser kann keinen Ordner wählen. Ein Backup geht in Chrome oder Edge.</p>`}`, 'tresorfenster');
 }
@@ -1665,7 +1668,7 @@ function fImportWahl(){
    ${z('echt-neu','datei','Datei in die Akte legen','eine Datei vom Gerät – sie liegt danach unter „Deine Unterlagen“', !bereit)}
    ${paTresor() ? z('tresor-holen','ordner','Aus dem Pro-Tresor holen','Dateien und Sortierung, die Datei-Organizer Pro hierher gegeben hat', !bereit) : ''}
    ${z('ordner-import','ordner','Ordner in die Akte legen', kann ? 'viele Dateien auf einmal – mit der Einordnung aus dem Datei-Organizer, wenn sie im Ordner liegt' : 'geht in Chrome oder Edge', !kann || !bereit)}
-   ${z('sich-import','schild','Backup einlesen', kann ? 'einen Backup-Ordner wählen – was schon da ist, wird nicht überschrieben' : 'geht in Chrome oder Edge', !kann)}
+   ${z('sich-import','schild','Backup einlesen', kann ? 'den Speicher wählen – das jüngste Backup wird gefunden, nichts überschrieben' : 'geht in Chrome oder Edge', !kann)}
   </div>`);
 }
 /** Eine Ja/Nein-Frage im offenen Fenster (die Seite kann kein confirm() zeigen, das Fenster bleibt stehen). */
@@ -1676,16 +1679,16 @@ function frageImFenster(text, ja, nein){ return new Promise(ok => { const f = do
   b.addEventListener('click', ev => { const j = ev.target.closest('[data-ja]'), n = ev.target.closest('[data-nein]'); if (!j && !n) return; ev.stopPropagation(); b.remove(); ok(!!j); }); }); }
 function fExport(){
   const m = T().sicherung.passwortMindestens;
-  fenster(`${fk('Backup erstellen','Ein Ordner mit Datum, mit deinem Passwort verschlüsselt.')}
+  fenster(`${fk('Backup erstellen','Mit deinem Passwort verschlüsselt.')}
    <form class="felder" data-form="export">
     <label>Passwort (mindestens ${m} Zeichen) <input class="feld" type="password" name="p1" required minlength="${m}" autocomplete="new-password"></label>
     <label>Passwort wiederholen <input class="feld" type="password" name="p2" required minlength="${m}" autocomplete="new-password"></label>
     ${PWZ}
-    <button class="knopf gruen voll" type="submit">Ordner wählen und Backup erstellen ${ic('pfeil')}</button>
+    <button class="knopf gruen voll" type="submit">Speicher wählen und Backup erstellen ${ic('pfeil')}</button>
    </form>
    <div id="backup-lauf"></div>
    ${backupNoetig() ? `<div class="reihe"><button class="knopf hell" data-a="backup-nein" data-backup-nein>Nein, heute nicht</button></div>` : ''}
-   <p class="hinweis">Ohne Passwort kommt niemand hinein – auch du nicht. Danach bekommst du einen Notfallschlüssel für den Fall, dass du es vergisst.</p>`);
+   ${infoI(BACKUP_INFO + ' Ohne Passwort kommt niemand hinein – auch du nicht. Danach bekommst du einen Notfallschlüssel für den Fall, dass du es vergisst.', 'export')}`);
 }
 function fImport(){
   const a = sich.art;
@@ -1696,7 +1699,7 @@ function fImport(){
     <label>oder Notfallschlüssel <input class="feld" name="notfall" autocomplete="off" placeholder="nur wenn das Passwort fehlt"></label>` : '<p class="hinweis">Diese Sicherung ist nicht verschlüsselt.</p>'}
     <button class="knopf gruen voll" type="submit">Prüfen und hereinholen ${ic('pfeil')}</button>
    </form>
-   <p class="hinweis">Erst wird jede Datei geprüft, dann hereingeholt. Was schon in der Akte liegt, wird nicht überschrieben.</p>`);
+   ${infoI('Erst wird jede Datei geprüft, dann hereingeholt. Einlesen ergänzt nur: was schon in der Akte liegt, wird nicht überschrieben und nicht doppelt angelegt. Termine, Fristen und Erinnerungen erkennt die App an ihrer Kennung; hat sich einer geändert, gilt die jüngere Änderung.', 'import')}`);
 }
 /* ---------- Einrichten (Klaus 02.12.2026) ----------
    Eine Leiste über dem Suchfeld: rot = noch nicht eingerichtet, grün = läuft, grau = nicht nötig (lange drücken) oder geht hier nicht.
@@ -1797,8 +1800,8 @@ document.addEventListener('submit', async ev => {
     const zeigeLauf = (was) => { if (!lauf) return; clearInterval(uhrT); const male = () => { lauf.innerHTML = `<div class="backup-lauf" role="status"><span class="drei-punkte" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${was}</b><small>Läuft – bitte die App offen lassen · ${Math.round((Date.now() - t0) / 1000)} s</small></span></div>`; }; male(); uhrT = setInterval(male, 1000); };
     try {
       const r = await T().sicherung.exportieren(p, `Private Akte ${FASSUNG}`, {
-        // P1: nicht in den Ordner des Pro-Tresors (Briefkasten der Pro-Apps) – fragen, nicht verbieten.
-        ordnerPruefen: async (name, proTresor) => !(proTresor || /family[ _-]?projekt/i.test(name)) || await frageImFenster(`„${name}“ ist der Briefkasten der Pro-Apps. Lieber daneben einen eigenen Ordner „Backups“ wählen.`, 'Trotzdem hier', 'Anderen Ordner wählen'),
+        // Ein Arbeitsplatz (04.12.2026): der Arbeitsplatz (Pro-Tresor) ist kein Backup – anderen Speicher wählen oder abbrechen.
+        arbeitsplatz: async name => !(await frageImFenster(`„${name}“ ist der Arbeitsplatz. Das Backup gehört auf einen anderen Speicher.`, 'Abbrechen', 'Anderen Speicher wählen')),
         schritt: was => { if (was === 'schreiben') zeigeLauf('Backup wird geschrieben …');
           else if (was === 'schluessel') zeigeLauf('Schlüssel wird aus dem Passwort gerechnet …');
           else if (String(was).startsWith('dateien:')) { const [, n, g] = String(was).split(':'); zeigeLauf(`Datei ${n} von ${g}`); }
@@ -1808,10 +1811,10 @@ document.addEventListener('submit', async ev => {
       try { localStorage.setItem(EXPORT_MERKER, JSON.stringify({ziel:r.ziel, ordner:r.ordner, erstellt:r.erstellt, dateien:r.dateien, stand:akteStand()})); } catch { /* nur eine Merkhilfe */ }
       fenster(`${fk('Backup erstellt','verschlüsselt · ' + r.dateien + (r.dateien===1?' Datei':' Dateien'))}
        <p class="hinweis" id="backup-gelernt">${r.gelernt ? `Mit dabei: das Gelernte des Datei-Organizers (${r.gelernt.regeln} ${r.gelernt.regeln===1?'Regel':'Regeln'}, ${r.gelernt.kategorien} eigene ${r.gelernt.kategorien===1?'Kategorie':'Kategorien'}).` : '<b class="warn">Das Gelernte des Datei-Organizers konnte nicht mitgesichert werden.</b>'}</p>
-       <dl class="angaben"><dt>Gewählt</dt><dd>${esc(r.ziel)}</dd><dt>Darin neu</dt><dd style="overflow-wrap:anywhere">${esc(r.ordner)}</dd><dt>Stand</dt><dd>${echtDatum(r.erstellt)}</dd></dl>
+       <dl class="angaben"><dt>Speicher</dt><dd>${esc(r.ziel)}</dd><dt>Darin neu</dt><dd style="overflow-wrap:anywhere">${esc(r.ordner)}</dd><dt>Stand</dt><dd>${echtDatum(r.erstellt)}</dd></dl>
        <div class="blatt"><small>Notfallschlüssel · öffnet diese Sicherung auch ohne Passwort</small><b id="notfall">${esc(r.notfall || '')}</b></div>
        <div class="reihe"><button class="knopf" data-a="sich-blatt">Notfallblatt speichern</button><button class="knopf hell" data-a="zu">Fertig</button></div>
-       <p class="hinweis">Du findest die Sicherung in der Dateien-App: im gewählten Ordner „${esc(r.ziel)}“ liegt der neue Ordner. Das Notfallblatt ausdrucken und zu den wichtigen Papieren legen – nicht zur Sicherung.</p>`);
+       ${infoI(`Du findest die Sicherung in der Dateien-App unter „${r.ziel}“. Das Notfallblatt ausdrucken und zu den wichtigen Papieren legen – nicht zur Sicherung.`, 'fertig')}`);
     } catch (err) { clearInterval(uhrT); if (lauf) lauf.innerHTML = ''; knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; einrNeu(); }
   } else {
     const zugang = f.passwort && f.passwort.value ? {passwort:f.passwort.value} : f.notfall && f.notfall.value.trim() ? {notfall:f.notfall.value.trim()} : undefined;

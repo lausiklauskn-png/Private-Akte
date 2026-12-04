@@ -41,6 +41,37 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Ein Arbeitsplatz, zwei Fragen (04.12.2026, Sitzungskette Welle C) – Fassung 0.9.32 (Code 122), **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.32.md`, nicht erneut auslösen; nächste 0.9.33 – Code 123 (#182)
+
+- **Regel (Klaus 03.12.2026, gilt für alle Pro-Apps; Plan `Privat-Brain-Pro/docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`):**
+  Ein Gerät, ein Arbeitsplatz. Jede Kopie auf einem anderen Datenträger. Von Gerät zu Gerät über das Backup. Der Nutzer wählt nur den **Speicher**,
+  nie einen Ordner. Abschluss der Kette: `Privat-Brain-Pro/BRIEF_ABSCHLUSS_2026-12-04_EIN-ARBEITSPLATZ.md`.
+- **Arbeitsplatz der Akte:** die Akte arbeitet im eigenen Speicher der App (Tresor des Klons, OPFS/WebView) – keine Arbeitsdateien in frei gewählten
+  Ordnern, darum hier kein „In den Tresor umziehen“. Den Umzug für Tools im Rahmen bringen deren Klone (Private Brain Pro: `AblageUmzug`, Klon unten).
+- **Backup nur mit Speicherwahl:** `sicherung.exportieren` (`src/tresor.ts`) legt am gewählten Speicher den festen Ordner **`Private-Akte-Backup/`** an,
+  darin je Backup `Privatakte_Backup_<Datum>_<Uhrzeit>` (Vollsicherung des Klons unverändert darin). Wurde `Private-Akte-Backup` selbst gewählt oder
+  liegen am Speicher schon `Privatakte_Backup_…` von früher, bleibt es bei der Wahl (nichts verschoben). **Arbeitsplatz abgewiesen** (`istArbeitsplatz`:
+  Pro-Tresor am Inhalt, `tresorordner.json`/`tresor.json`, Namen `Family_Projekt_de`, `Private Brain`, `Private Akte`, `Familienakte`, `Eingang-…`):
+  Frage „Anderen Speicher wählen“ / „Abbrechen“ (`arbeitsplatz` statt früher `ordnerPruefen` mit „Trotzdem hier“). „Anderer Datenträger“ steht hinter ⓘ
+  (der Browser verrät den Datenträger nicht). **Einlesen** vom Speicher: gesucht am gewählten Ort und in `Private-Akte-Backup`, das jüngste genommen.
+- **Kalender: Kennung, jüngere Änderung zählt:** Termine/Fristen/Erinnerungen (`task`, `deadline`, `reminder`) tragen die beim Anlegen vergebene Kennung
+  des Registers; der Abgleich des Klons erkennt gleiche Kennung = derselbe Eintrag. Die Akte gab beim Einlesen bisher `{}` als Wahl → bei Unterschied blieb
+  immer „hier“. Jetzt `kalenderWahl(probe)`: für Kalender-Einträge der Vorschlag des Abgleichs (die jüngere Änderung), alles andere bleibt „hier“.
+  Doppelte Termine aus Google/Holen und „Doppelte (n)“ baut PR #182 (andere Sitzung) – hier nicht doppelt gebaut.
+- **ⓘ statt Hinweis-Kasten:** `infoI(text, wo)` in `app.js` (`<details class="pa-info" data-info>`, i im Kreis, anfangs zu) an Backup, Backup erstellen,
+  Backup einlesen, „Backup erstellt“.
+- **Ordnerfreigaben (Lehre Private Brain Pro 1.0.67):** Klon `privat-brain-pro` @ `8ce6166` (PBP #194/#196: `freigabeInGebrauch` in `ProVaultPlugin` und
+  `ModellAblagePlugin`, `AblageUmzug`, `SicherungsOrt`, `ProSicherungPlugin`). Die Hülle (`PaTresorPlugin`) gibt nie eine Freigabe zurück.
+  `test-native` prüft jede `releasePersistableUriPermission` im Android-Bau (Gegenprobe alter Klon: ModellAblagePlugin Zeile 246 rot).
+  **Offen (Bedarf an Privat-Brain-Pro):** `freigabeInGebrauch` kennt nur die Orte von Private Brain; in der Akte hält auch `PaTresorPlugin`
+  (`private-akte-pro-tresor`/`uri`) und `FamilienakteOrdnerPlugin` (Backup/Kopie) Freigaben – eine abgewiesene Wahl in Private Brain im Rahmen könnte
+  den Tresor der Akte verlieren lassen. Braucht im Klon eine Stelle, an der die Gast-App ihre Orte meldet.
+- Proben: `tests/ein-arbeitsplatz.cjs` 18 (GEGEN=1 Kalender-Wahl aus → 4 ROT, GEGEN=2 kein fester Ordner → 1 ROT, GEGEN=3 Arbeitsplatz nicht erkannt → 2 ROT),
+  `akte-0926` 74 (GEGEN=1 → 3 ROT), `einrichten` 48, `probe.cjs` (fester Ordner), `test-native` 62. Am Gerät ungeprüft.
+- **Nach #182:** Klon `familienakte` auf `main` (≥ `57b7512`, Familienakte #297) ziehen – bringt `Familienakte_Backup`/`fest` für die Kopie (Auto-Backup)
+  und `sicherungFinden`; dann Kopie ebenfalls in einen festen Ordner. Klon `datei-organizer` → `143038d` (DO #136) nachziehen und prüfen, ob dessen
+  Backup im Rahmen der Akte sichtbar sein soll.
+
 ## Plansitzung 02.12.2026 abends (PR #152, nicht ausgegeben) – Aktenschrank, Akten, Backup, Kalender
 
 - Plan `docs/PLAN_2026-12-02_RUECKMELDUNG.md` Punkte 15–20 + „Stand am Ende der Sitzung“; Abschluss mit Startauftrag
@@ -1121,6 +1152,10 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
 - Probe: `python3 -m http.server 8765` im Repo-Ordner, dann `node tests/probe.cjs` (Ordner `p/` am Aufrufort anlegen).
 
 ## Feste Regeln
+
+- **Ein Arbeitsplatz, zwei Fragen (Klaus 03.12.2026):** der Nutzer wählt nur den Speicher; Arbeitsplatz = `Family_Projekt_de/` (Pro-Tresor), Backup in
+  einem festen Ordner auf einem **anderen** Datenträger (`Private-Akte-Backup/`), nie in den Arbeitsplatz. Einlesen ergänzt nur, gleiche Kennung = derselbe
+  Eintrag (Kalender: die jüngere Änderung zählt). Eine Ordnerfreigabe nur zurückgeben, wenn kein Teil der App den Ordner benutzt. Erklärungen hinter ⓘ.
 
 - **Bedeutungssuche – Merkregel für alle Apps (Klaus 17.11.: „merkt euch das“):** vor jedem Bau an einer Bedeutungssuche
   `docs/LEHRE-EMBEDDING-MATCH-KALIBRIERUNG.md` im Repo Sage-Protokol lesen. Der rohe Cosinus von multilingual-e5-small liegt auch bei

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Probe der Pro-Akte ohne Android und Windows: Web-Paket, Kennung, Fassung, Rechte, Gerätezugriffe aus den Klonen, Start im Browser.
 //   node tools/native/test-native.mjs
-import { existsSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -96,6 +96,18 @@ console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
   soll('Kalender-Notizen: Weiche vor den Ansichten', kal.indexOf('../../sprache.js') > 0 && kal.indexOf('../../sprache.js') < kal.indexOf('./kalender.js'));
   const h = readFileSync(join(www, 'index.html'), 'utf8');
   soll('index.html: sprache.js nach dem Klebstoff der Familienakte', h.indexOf('familienakte-android.js') > 0 && h.indexOf('familienakte-android.js') < h.indexOf('sprache.js')); }
+
+console.log('Ordnerfreigaben (Ein Arbeitsplatz 04.12.2026, Lehre aus Private Brain Pro 1.0.67)');
+{ // Jede Stelle im Android-Bau, die eine Ordnerfreigabe zurückgibt, prüft vorher, ob ein Teil der App den Ordner noch benutzt.
+  // Die Hülle selbst gibt nie eine Freigabe zurück (PaTresorPlugin behält sie auch bei einer abgewiesenen Wahl).
+  const stellen = [];
+  for (const { k, p } of liste) { const t = readFileSync(join(WURZEL, 'klone', k, p), 'utf8').split('\n');
+    t.forEach((z, i) => { if (z.includes('releasePersistableUriPermission')) stellen.push({ wo: `${k}:${p.split('/').pop()}:${i + 1}`, ok: /freigabeInGebrauch|inGebrauch\(/.test(t.slice(Math.max(0, i - 3), i + 1).join('\n')) }); }); }
+  const eigen = readdirSync('android/app/src/main/java/de/familyprojekt/privateakte').filter((n) => n.endsWith('.java'))
+    .filter((n) => readFileSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n, 'utf8').includes('releasePersistableUriPermission'));
+  soll('Hülle gibt keine Ordnerfreigabe zurück', !eigen.length, eigen.join());
+  soll(`jede Rückgabe im Android-Bau nur, wenn der Ordner ungebraucht ist (${stellen.length} Stellen)`, stellen.length > 0 && stellen.every((s) => s.ok), stellen.filter((s) => !s.ok).map((s) => s.wo).join());
+}
 
 console.log('Spracheingabe „Android“ ohne Fenster (02.12.2026, Plugin AndroidDiktat aus dem Klon Private Brain Pro)');
 { const pbMain = readFileSync(join(WURZEL, 'klone/privat-brain-pro/android/app/src/main/java/de/familyprojekt/privatebrain/pro/MainActivity.java'), 'utf8');
