@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Ein Arbeitsplatz, zwei Fragen (04.12.2026, Sitzungskette Welle C) – Fassung 0.9.32 (Code 122), **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.32.md`, nicht erneut auslösen; nächste 0.9.33 – Code 123 (#182)
+## Ein Arbeitsplatz, zwei Fragen (04.12.2026, Sitzungskette Welle C) – Fassung 0.9.32 (Code 122), **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.32.md`, nicht erneut auslösen; danach 0.9.33 (#182, veröffentlicht)
 
 - **Regel (Klaus 03.12.2026, gilt für alle Pro-Apps; Plan `Privat-Brain-Pro/docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`):**
   Ein Gerät, ein Arbeitsplatz. Jede Kopie auf einem anderen Datenträger. Von Gerät zu Gerät über das Backup. Der Nutzer wählt nur den **Speicher**,
@@ -138,7 +138,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Kalender einlesen und „Doppelte“ (03.12.2026 spät, beide Repos; Freigabe Klaus 04.12.2026) – Fassung 0.9.33 (Code 123), PR #182 (0.9.32 gab „Ein Arbeitsplatz“ aus)
+## Kalender einlesen und „Doppelte“ (03.12.2026 spät, beide Repos; Freigabe Klaus 04.12.2026) – Fassung 0.9.33 (Code 123), PR #182, **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.33.md`, nicht erneut auslösen; nächste 0.9.34 – Code 124
 
 - Brief `docs/BRIEF_SITZUNG_2026-12-04_KALENDER-EINLESEN-BEIDE-REPOS.md`. Gebaut in der Familienakte (2.28.98, PR #296 dort), hier Klon `familienakte` nachgezogen.
 - **Doppelte Termine nach Backup (Klaus 03.12.: hier gefunden; „gegenprüfen, ob bei Backup einfügen in der Familienakte dasselbe passiert“):** ja, dort genauso –
