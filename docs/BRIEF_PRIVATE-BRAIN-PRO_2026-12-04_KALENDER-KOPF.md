@@ -41,3 +41,12 @@ Ausgabe den Klon dort nachziehen (`node tools/klon-nachziehen.mjs privat-brain-p
 `test-native`, und prüfen, dass der Kalender auch im Rahmen der Akte (Leiste „Private Brain“ · „‹ Akte“) lesbar ist.
 
 Am Gerät ungeprüft. Kein KimHub-Eintrag nötig.
+
+## Nachtrag 04.12. abends: Rückkehr-Adresse für Google/Microsoft (Web-App)
+- Die Kalender-Anmeldung im Browser kehrt auf die Seite zurück, auf der der Kalender läuft (`rueckkehrAdresse()` = Ordner der Seite). Jede
+  Web-App mit Google/Microsoft-Kalender braucht diese Adresse bei Google (Client „Webanwendung“ `950014505144-jko3…`, Projekt Familienakte ›
+  Google Auth Platform › Clients › Autorisierte Weiterleitungs-URIs) **und** bei Microsoft (Entra › App „Familienakte“ `7a36668e-…` ›
+  Authentication › Single-Page-Webanwendung). Eingetragen sind bisher nur `…/Meine-Familienakte/` und `…/Private-Akte/rahmen/kalender/`.
+- **Auftrag:** in der Web-App von Private Brain Pro nachsehen, ob der Kalender Google/Microsoft anbietet und welche Adresse genau zurückkommt
+  (Seite öffnen, `location.origin + location.pathname` bis zum letzten `/`), und Klaus diese **eine Zeile** zum Eintragen an beiden Stellen nennen.
+  Android-App: nur Gerätekalender + .ics, nichts einzutragen. Windows: Desktop-Client über `http://localhost` (schon eingetragen).
