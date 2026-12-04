@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Ein Eingabefenster am Kalender (04.12.2026) – Fassung 0.9.34 (Code 124)
+## Ein Eingabefenster am Kalender (04.12.2026) – Fassung 0.9.34 (Code 124), **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.34.md`, nicht erneut auslösen; nächste 0.9.35 – Code 125
 
 - **Klaus 04.12. (über die Hauptsitzung): „beide Kalender laufen immer gleich, gepinnt“.** Familienakte 2.28.99 (PR #299, main `61a3e85`): Glocke, Buch und
   Notizen öffnen **ein** Fenster mit vorgewählter Art, Chips (Linien-Symbole) schalten nur die Art, Tagebuch ohne Schlüsselwort. Brief dort
