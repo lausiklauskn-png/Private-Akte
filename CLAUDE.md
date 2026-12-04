@@ -41,6 +41,20 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Ein Eingabefenster am Kalender (04.12.2026) – Fassung 0.9.34 (Code 124)
+
+- **Klaus 04.12. (über die Hauptsitzung): „beide Kalender laufen immer gleich, gepinnt“.** Familienakte 2.28.99 (PR #299, main `61a3e85`): Glocke, Buch und
+  Notizen öffnen **ein** Fenster mit vorgewählter Art, Chips (Linien-Symbole) schalten nur die Art, Tagebuch ohne Schlüsselwort. Brief dort
+  `docs/BRIEF_SITZUNG_2026-12-04_KALENDER-EINGABE-PRIVATE-AKTE.md`.
+- **Kern mit Pin:** Klon `familienakte` @ `61a3e85` – `klone/familienakte/lib/kalender-eingabe.ts` byte-gleich (Pin `klone/familienakte.herkunft.json`,
+  Nachziehen nur über `tools/klon-nachziehen.mjs familienakte --quelle …`). `npm test` = `klon-nachziehen --pruefen` + `bau:pruefen` (Gegenprobe: ein Byte
+  im Kern → 🔴). Nie in der Kopie ändern.
+- **`src/kalender-seite.tsx`:** `NotizFensterHost` des Klons hängt einmal an der Seite; Einstiege rufen `eingabeOeffnen(art)`: Glocke (`NotizKnopf`,
+  Erinnerung) und Blatt (`data-pa-eingabe=notiz`) im Kopf der Notizen, Buch (`data-pa-eingabe=tagebuch`) im Kopf des Tagebuchs, dazu „Notizen“/„Tagebuch“
+  des Klons im Kalender – die stehen jetzt wie in der Familienakte (`[data-mk-notizen]` nicht mehr versteckt, `seite.css`). `?notiz=1` → Erinnerung.
+- Proben: `tests/kalender-eingabe.cjs` 18 (GEGEN=1 Kalender-Bau von 0.9.33 → 10 ROT), `probe.cjs` 656/0. **Grenze:** eine Notiz ohne Erinnerung steht im
+  Kasten „Tagebuch“ (der Tresor unterscheidet Notiz und Tagebuch nicht; die Kästen trennen nach „mit Erinnerung“). Am Gerät ungeprüft.
+
 ## Ein Arbeitsplatz, zwei Fragen (04.12.2026, Sitzungskette Welle C) – Fassung 0.9.32 (Code 122), **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.32.md`, nicht erneut auslösen; danach 0.9.33 (#182, veröffentlicht)
 
 - **Regel (Klaus 03.12.2026, gilt für alle Pro-Apps; Plan `Privat-Brain-Pro/docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`):**

@@ -24,9 +24,9 @@ html.pa-nur-glocke,html.pa-nur-glocke body{background:transparent}
 .pa-kasten.auf .pa-pf{transform:rotate(90deg)}
 .pa-kasten .pa-kasten-innen{margin-top:10px}
 .pa-kasten:not(.auf){padding-top:12px;padding-bottom:12px}
-/* Kalender der Familienakte 2.28.96 (Vorbereitung 03.12. Punkt 2a, Klaus: „so, wie ich es mir vorstelle“): der Knopf „Notizen“ des Klons
-   im Kalender tritt zurück – Notizen und Tagebuch führen in der Akte die Knöpfe der Kopfzeile und die Kästen darunter. */
-[data-mk-notizen]{display:none!important}
+/* Ein Eingabefenster (Familienakte 2.28.99, Klaus 04.12.2026: „beide Kalender laufen immer gleich“): die Knöpfe „Notizen“ und „Tagebuch“
+   des Klons im Kalender öffnen das Fenster mit der passenden Art und stehen wie dort; die Kästen darunter tragen Glocke/Blatt bzw. Buch. */
+.pa-eingabe-knoepfe{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}
 /* Breiter Bildschirm und Vollbild (Klaus 03.12.2026, Bilder vom Tablet: „die volle Breite ausnutzen“, „Tag, Woche … links“,
    „die App-Glocke woanders hin“, „wenn es geschlossen ist, alles drauf“; „der Kalender im Ganzen zu sehen, unten die Termine scrollbar“).
    Unter 1100 px (geteilter Bildschirm, Handy) bleibt alles wie bisher. Die Ansichten-Spalte links kommt aus dem Klon, sobald die Karte breit ist. */

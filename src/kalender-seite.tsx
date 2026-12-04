@@ -9,7 +9,10 @@ import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from ".
 import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich } from "../klone/familienakte/app/kalender-karte.tsx";
 import { anmeldeRueckkehr } from "../klone/familienakte/app/kalender-anbieter.ts";
 import { KALENDER_OEFFNEN } from "../klone/familienakte/app/erinnern-teil.tsx";
-import { NotizKnopf } from "../klone/familienakte/app/notiz-knopf.tsx";
+import { ArtSymbol, NotizFensterHost, NotizKnopf } from "../klone/familienakte/app/notiz-knopf.tsx";
+// Ein Eingabefenster für Erinnerung, Tagebuch und Notiz (Familienakte 2.28.99, Klaus 04.12.2026): Kern lib/kalender-eingabe.ts, byte-gleich
+// im Klon mit Pin (klone/familienakte.herkunft.json, `npm test` prüft). Glocke, Buch und Blatt öffnen dasselbe Fenster mit der passenden Art.
+import { eingabeOeffnen, eingabeArtAngabe, type EingabeArt } from "../klone/familienakte/lib/kalender-eingabe.ts";
 import { MemoryBearbeiten } from "../klone/familienakte/app/memory-bearbeiten.tsx";
 import { NotizLoeschen } from "../klone/familienakte/app/loesch-knopf.tsx";
 import { AugeKnopf, FlachText, KnopfLeiste, StiftKnopf } from "../klone/familienakte/app/flach-zeile.tsx";
@@ -69,7 +72,7 @@ function Seite() {
     else if (frage.get("alle")) meinKalenderOeffnen(undefined, undefined, true);
     // „Doppelte“ aus dem ⋯-Menü der Akte (Klaus 03.12.2026): Kalender öffnen und gleich die Liste der doppelten Termine zeigen.
     if (frage.get("doppelte")) doppelteOeffnen();
-    if (frage.get("notiz")) document.querySelector<HTMLButtonElement>("[data-notiz-knopf]")?.click();
+    if (frage.get("notiz")) eingabeOeffnen("erinnerung");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stand.handle]);
   const alle = useMemo(() => stand.records.filter((r) => memoryData(r) && r.status !== "archiviert").sort((a, b) => memoryData(b)!.eventAt.localeCompare(memoryData(a)!.eventAt)), [stand.records]);
@@ -88,8 +91,13 @@ function Seite() {
   // unverändert greifen: Maße und Lage der Knöpfe kommen von dort, nicht von hier (Klaus 18.11.).
   // Kein eigener Kopf: der Erinnerungs-Knopf des Klons sitzt im Kopf der Karte „Notizen“ (Klaus 18.11.: oben keine ganze Reihe
   // verschenken, am Handy zählt die Höhe). Die Seitenleiste ist die der Familienakte (Griff am rechten Rand).
-  const notizKnopf = <NotizKnopf vaultHandle={stand.handle} records={stand.records} relations={stand.relations}
+  /* Das eine Fenster hängt einmal an der Seite; jeder Einstieg ruft eingabeOeffnen(art). Im Kopf der Notizen die Glocke (Erinnerung, Knopf
+     des Klons) und das Blatt (Notiz), im Kopf des Tagebuchs das Buch. */
+  const fensterHost = <NotizFensterHost vaultHandle={stand.handle} records={stand.records} relations={stand.relations}
       onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text }); }} onFehler={(text) => setMeldung({ kind: "error", text })} onKalender={(tag) => meinKalenderOeffnen(tag)} onTagebuch={() => kastenSetzen("tagebuch", true)}/>;
+  const artKnopf = (art: EingabeArt) => { const a = eingabeArtAngabe(art);
+    return <button type="button" className="icon-button" onClick={() => eingabeOeffnen(art)} title={a.hinweis} aria-label={a.wort} aria-haspopup="dialog" data-pa-eingabe={art}><ArtSymbol art={art} size={18}/></button>; };
+  const notizKnopf = <span className="pa-eingabe-knoepfe"><NotizKnopf/>{artKnopf("notiz")}</span>;
   const zeile = (r: FamilyRecordUnion, tb: boolean) => { const d = memoryData(r)!, offen = auf === r.id, st = tb && d.stimmung ? STIMMUNGEN.find((x) => x.wert === d.stimmung) : undefined;
     return <li key={r.id} data-pa-notiz={r.id} className={offen ? "offen" : undefined}><div className="fz-kopf fz-voll">
       <span className="mk-zeit">{st ? <span aria-label={`Stimmung: ${st.wort}`}>{st.zeichen} </span> : null}{new Date(d.eventAt).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}</span>
@@ -114,7 +122,7 @@ function Seite() {
     <div className="pa-kaesten" data-pa-kaesten>
     {kasten("notizen", "Notizen", String(notizen.length), notizen.length ? <ul className="mk-liste">{notizen.map((r) => zeile(r, false))}</ul> : <p className="muted">Noch keine Notiz.</p>, notizKnopf)}
     {kasten("tagebuch", "Tagebuch", tagebuch.length ? `letzter Eintrag: ${wannKurz(memoryData(tagebuch[0])!.eventAt)}` : "",
-      tagebuch.length ? <ul className="mk-liste" data-pa-tagebuch>{tagebuch.map((r) => zeile(r, true))}</ul> : <p className="muted">Noch kein Eintrag. Im Fenster „Erinnerung“ mit „Tagebucheintrag …“ beginnen.</p>)}
+      tagebuch.length ? <ul className="mk-liste" data-pa-tagebuch>{tagebuch.map((r) => zeile(r, true))}</ul> : <p className="muted">Noch kein Eintrag.</p>, artKnopf("tagebuch"))}
     <div data-pa-verbinden>{kasten("verbinden", "Kalender verbinden", "", <KalenderVerbinden vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>)}</div>
     </div>
     {/* Papierkorb (Klaus 04.12.2026: „Gibt es hier im Kalender einen Papierkorb? Habe ich noch nie gesehen.“) – die Karte der Familienakte, unverändert. */}
@@ -122,6 +130,7 @@ function Seite() {
     {bearbeitet && stand.handle && memoryData(bearbeitet) && <MemoryBearbeiten event={bearbeitet} data={memoryData(bearbeitet)!} aufgaben={aufgabenZu(stand, bearbeitet.id)} vaultHandle={stand.handle}
       onZu={() => setAendern(null)} onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text: text || "Notiz gespeichert." }); }}/>}
     {glocke}
+    {fensterHost}
     <PageDialogHost/>
     </main>
     <Seitenleiste seite="kalender" kannZurueck zurueck={() => anAkte({ typ: "pa-kalender-geh", wohin: "zurueck" })} zurStartseite={() => anAkte({ typ: "pa-kalender-geh", wohin: "start" })}
