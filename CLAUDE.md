@@ -41,7 +41,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Kalender-Fehler aus Klaus' Test von 0.9.34 (04.12.2026, Sitzung B) – Fassung 0.9.35 (Code 125), PR #194
+## Kalender-Fehler aus Klaus' Test von 0.9.34 (04.12.2026, Sitzung B) – Fassung 0.9.35 (Code 125), PR #194, **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.35.md`, nicht erneut auslösen; nächste 0.9.36 – Code 126
+
+- **Nächste Sitzung:** `docs/BRIEF_SITZUNG_2026-12-05_PRIVATE-AKTE-NACH-0.9.35.md` (Familienakte 2.28.101 und Private Brain Pro nachziehen; Auftrag an PBP: `docs/BRIEF_PRIVATE-BRAIN-PRO_2026-12-04_KALENDER-KOPF.md`).
 
 - Brief `docs/BRIEF_SITZUNG_2026-12-05_KALENDER-BEIDE-REPOS.md` (Sitzung A = Familienakte 2.28.100, B = hier). Klon `familienakte` @ `f65c3f2` (Familienakte 2.28.100, main).
 - **Glocke aus dem Kasten „Notizen“** (nur das Blatt; Erinnerung über die Leiste der Akte, `?notiz=1`). **Kästen gleich groß** und auf einer Linie
