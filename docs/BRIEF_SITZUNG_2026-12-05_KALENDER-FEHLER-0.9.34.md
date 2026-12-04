@@ -58,6 +58,19 @@ Hülle (`src/kalender-seite.tsx`, `rahmen/kalender/seite.css`) kommen; Klon-Fehl
 
 - **Bild 13:39 (Familienakte 2.28.99, 10.12. angetippt):** dort greift „Tag (1)“ jetzt; der eine Eintrag ist „Krankschreibung Schnappfinger 26.08. bis 18.12.
   · zurückgestellt“. Mehrtägige und zurückgestellte/erledigte Einträge erscheinen also an jedem Tag ihrer Spanne – mit Klaus klären, ob das so bleiben soll.
+## Stift in der Liste „Zeitraum“ – Verdacht doppelte Kennung (04.12., Klaus: „keine bloße Verschiebung, ein richtiger Bug“)
+
+- Klaus' Fälle: Stift an 17.12. → Fenster zeigt 4.12., 14.12. → 1.12., 18.12. → 7.12. Auf dem Bild sind das Einträge einer Reihe
+  („Physiotherapie Rücken/Schulter Sport“ an vielen Tagen), dazu derselbe Termin doppelt (einmal erledigt, einmal offen).
+- Der Stift macht `setBearbeiten(e.record.id)`, das Fenster nimmt `records.find((r) => r.id === bearbeiten)` (`app/mein-kalender.tsx` Z. 162/191) –
+  **gibt es mehrere Einträge mit derselben Kennung, öffnet immer der erste** (der früheste Tag). Dasselbe trifft `updateLocalScheduleStatus`
+  (`local-vault.ts` Z. 4237: `find` nach Kennung) → **„erledigt“ trifft den falschen Eintrag, der überfällige bleibt** (Punkt 2). Doppelte React-Schlüssel
+  in der Liste erklären auch das unbeständige Springen der Liste (Punkt 3).
+- Mit frisch angelegten Einträgen (eigene Kennungen) tritt nichts davon auf (`tests/kalender-tag-stift.cjs`: 0 falsch).
+- **Zuerst prüfen:** hat Klaus' Register doppelte Kennungen? Woher – Backup einlesen (0.9.32 `kalenderWahl`, „gleiche Kennung = derselbe Eintrag“),
+  `termineEntdoppeln`, Holen einer Google-Serie (`singleEvents=true`, jede Wiederholung muss eine eigene Kennung bekommen)? Dann: Kennungen beim Einlesen
+  eindeutig halten, vorhandene Doppel reparieren (neue Kennung für den zweiten), und Stift/Erledigt über Kennung **und** Tag. Probe: zwei Einträge mit
+  gleicher Kennung an verschiedenen Tagen → Stift/Erledigt am zweiten trifft den zweiten (Gegenprobe heute rot).
 
 ## Vorgehen
 
