@@ -41,6 +41,18 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Kalender-Fehler aus Klaus' Test von 0.9.34 (04.12.2026, Sitzung B) – Fassung 0.9.35 (Code 125), PR #194
+
+- Brief `docs/BRIEF_SITZUNG_2026-12-05_KALENDER-BEIDE-REPOS.md` (Sitzung A = Familienakte 2.28.100, B = hier). Klon `familienakte` @ Familienakte 2.28.100.
+- **Glocke aus dem Kasten „Notizen“** (nur das Blatt; Erinnerung über die Leiste der Akte, `?notiz=1`). **Kästen gleich groß** und auf einer Linie
+  (Kopf min. 40 px, „Kalender verbinden“ ohne Kartenabstand, `seite.css`). **Sprung in die Mitte:** die Liste rollt in der Akte in sich, der Sprungweg
+  des Klons rollte nur die Seite – `listeZumZiel` in `src/kalender-seite.tsx` rollt nach `?tag=&id=`, Glocke, Balken- und Tag-Tipp erst die Liste, dann die Seite.
+- **Stift öffnet falschen Termin – Ursache im Kern der Familienakte** (hier gefunden): `lib/abgleich.ts` führte die Zähler beim Backup-Einlesen nach Präfix
+  (`FRIST`), vergeben wurde nach Typ (`deadline`) → neue Termine bekamen schon belegte Kennungen. Behoben in 2.28.100 (`lib/kennungen.ts`, Reparatur vorhandener
+  Doppel beim Lesen). Dazu dort: Tag bleibt, Balken-Tipp wählt den Tag, Ansichtswechsel nimmt den Tag mit (Fund B, #302).
+- Proben: neu `tests/kalender-sprung.cjs` 15 (GEGEN=1 Stand 0.9.34 → 6 rot; B4 gleiche Kennung mit altem Kern rot), `kalender-breit` 27 (vergleicht die erlaubte
+  Listenhöhe), `kalender-eingabe` 19, `kalender-tag-stift` 0 falsch, `akte-0926` 74, `ein-arbeitsplatz` 18, `probe.cjs`. Am Gerät ungeprüft.
+
 ## Ein Eingabefenster am Kalender (04.12.2026) – Fassung 0.9.34 (Code 124), **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.34.md`, nicht erneut auslösen; nächste 0.9.35 – Code 125
 
 - **Klaus 04.12. (über die Hauptsitzung): „beide Kalender laufen immer gleich, gepinnt“.** Familienakte 2.28.99 (PR #299, main `61a3e85`): Glocke, Buch und
