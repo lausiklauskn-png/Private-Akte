@@ -52,6 +52,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **`src/kalender-seite.tsx`:** `NotizFensterHost` des Klons hängt einmal an der Seite; Einstiege rufen `eingabeOeffnen(art)`: Glocke (`NotizKnopf`,
   Erinnerung) und Blatt (`data-pa-eingabe=notiz`) im Kopf der Notizen, Buch (`data-pa-eingabe=tagebuch`) im Kopf des Tagebuchs, dazu „Notizen“/„Tagebuch“
   des Klons im Kalender – die stehen jetzt wie in der Familienakte (`[data-mk-notizen]` nicht mehr versteckt, `seite.css`). `?notiz=1` → Erinnerung.
+- **Nächste Sitzung: `docs/BRIEF_SITZUNG_2026-12-05_KALENDER-FEHLER-0.9.34.md`** (Klaus 04.12. nach dem Test: Kästen ungleich, überfällig abhaken wirkt nicht,
+  Tag zeigt den ganzen Monat, Stift öffnet falschen Termin, Glocke im Kasten „Notizen“ raus; lief mit Familienakte 2.28.97/98).
 - Proben: `tests/kalender-eingabe.cjs` 18 (GEGEN=1 Kalender-Bau von 0.9.33 → 10 ROT), `probe.cjs` 656/0. **Grenze:** eine Notiz ohne Erinnerung steht im
   Kasten „Tagebuch“ (der Tresor unterscheidet Notiz und Tagebuch nicht; die Kästen trennen nach „mit Erinnerung“). Am Gerät ungeprüft.
 
