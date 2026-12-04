@@ -48,6 +48,20 @@ Hülle (`src/kalender-seite.tsx`, `rahmen/kalender/seite.css`) kommen; Klon-Fehl
   Termin“ in der Akte traten mit diesen Daten nicht auf – nächster Versuch: geteilter Bildschirm (≈ 1000 px), viele Einträge mit langer Liste, Einträge
   aus Google, Kalender über die Glocke/`?tag=` geöffnet, nach Abgleich.
 
+## Stift in der Liste „Zeitraum“ – Verdacht doppelte Kennung (04.12., Klaus: „keine bloße Verschiebung, ein richtiger Bug“)
+
+- Klaus' Fälle: Stift an 17.12. → Fenster zeigt 4.12., 14.12. → 1.12., 18.12. → 7.12. Auf dem Bild sind das Einträge einer Reihe
+  („Physiotherapie Rücken/Schulter Sport“ an vielen Tagen), dazu derselbe Termin doppelt (einmal erledigt, einmal offen).
+- Der Stift macht `setBearbeiten(e.record.id)`, das Fenster nimmt `records.find((r) => r.id === bearbeiten)` (`app/mein-kalender.tsx` Z. 162/191) –
+  **gibt es mehrere Einträge mit derselben Kennung, öffnet immer der erste** (der früheste Tag). Dasselbe trifft `updateLocalScheduleStatus`
+  (`local-vault.ts` Z. 4237: `find` nach Kennung) → **„erledigt“ trifft den falschen Eintrag, der überfällige bleibt** (Punkt 2). Doppelte React-Schlüssel
+  in der Liste erklären auch das unbeständige Springen der Liste (Punkt 3).
+- Mit frisch angelegten Einträgen (eigene Kennungen) tritt nichts davon auf (`tests/kalender-tag-stift.cjs`: 0 falsch).
+- **Zuerst prüfen:** hat Klaus' Register doppelte Kennungen? Woher – Backup einlesen (0.9.32 `kalenderWahl`, „gleiche Kennung = derselbe Eintrag“),
+  `termineEntdoppeln`, Holen einer Google-Serie (`singleEvents=true`, jede Wiederholung muss eine eigene Kennung bekommen)? Dann: Kennungen beim Einlesen
+  eindeutig halten, vorhandene Doppel reparieren (neue Kennung für den zweiten), und Stift/Erledigt über Kennung **und** Tag. Probe: zwei Einträge mit
+  gleicher Kennung an verschiedenen Tagen → Stift/Erledigt am zweiten trifft den zweiten (Gegenprobe heute rot).
+
 ## Vorgehen
 
 - Probe nach dem Muster `tests/kalender-eingabe.cjs`/`kalender-breit.cjs`: Einträge an mehreren Tagen, Tag antippen → nur dieser Tag (auch nach
