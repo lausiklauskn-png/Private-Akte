@@ -293,7 +293,9 @@ S3 Private Akte 0.9.26), Format der Fingerabdruck-Liste, Abgleich der Eingangspu
 Kalender = Kalender der Familienakte (Punkt 2), Leiste wie Familienakte, Werkzeuge bunt mit Wort, am Handy ausrollen wie das Schnellmenü (Punkt 3). **Gebaut wird erst nach Klaus' Go, wenn die Familienakte mit dem Kalender fertig ist** – dann
 zuerst den Klon nachziehen (Abschnitt „Ablauf“, Startauftrag dort).
 
-**Nächste Sitzung: Gerätetest 0.9.26 – `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.26.md` (Prüfliste, Offenes, Startauftrag).** Davor 0.9.25: `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.25.md`. Davor: Bausitzung nach `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (erledigt bis auf die dort benannten Reste).
+**Abschluss 04.12.2026 (Kalender 0.9.34/0.9.35): `docs/BRIEF_ABSCHLUSS_2026-12-04_KALENDER-0.9.34-0.9.35.md` – nächste Sitzungen dort.**
+
+**Früher: Gerätetest 0.9.26 – `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.26.md` (Prüfliste, Offenes, Startauftrag).** Davor 0.9.25: `docs/BRIEF_ABSCHLUSS_2026-12-03_BAUSITZUNG-0.9.25.md`. Davor: Bausitzung nach `docs/BRIEF_SITZUNG_2026-12-03_BAU-NACH-PLANSITZUNG.md` (erledigt bis auf die dort benannten Reste).
 
 
 **Gesamtplan aller Pro-Apps (Klaus 01.12.2026):** `docs/GESAMTPLAN.md` – die eine Liste, der Reihe nach abarbeiten, Erledigtes dort abhaken.
