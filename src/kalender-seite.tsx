@@ -9,7 +9,7 @@ import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from ".
 import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich } from "../klone/familienakte/app/kalender-karte.tsx";
 import { anmeldeRueckkehr } from "../klone/familienakte/app/kalender-anbieter.ts";
 import { KALENDER_OEFFNEN } from "../klone/familienakte/app/erinnern-teil.tsx";
-import { ArtSymbol, NotizFensterHost, NotizKnopf } from "../klone/familienakte/app/notiz-knopf.tsx";
+import { ArtSymbol, NotizFensterHost } from "../klone/familienakte/app/notiz-knopf.tsx";
 // Ein Eingabefenster für Erinnerung, Tagebuch und Notiz (Familienakte 2.28.99, Klaus 04.12.2026): Kern lib/kalender-eingabe.ts, byte-gleich
 // im Klon mit Pin (klone/familienakte.herkunft.json, `npm test` prüft). Glocke, Buch und Blatt öffnen dasselbe Fenster mit der passenden Art.
 import { eingabeOeffnen, eingabeArtAngabe, type EingabeArt } from "../klone/familienakte/lib/kalender-eingabe.ts";
@@ -40,6 +40,29 @@ const kaestenLesen = (): Record<Kasten, boolean> => { try { return { notizen: fa
 const wannKurz = (iso: string) => { const t = new Date(iso), h = new Date(); h.setHours(0, 0, 0, 0); const tag = new Date(t); tag.setHours(0, 0, 0, 0);
   const d = Math.round((h.getTime() - tag.getTime()) / 864e5); return d === 0 ? "heute" : d === 1 ? "gestern" : t.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }); };
 
+/* Sprung in die Mitte (Klaus 04.12.2026: „die Liste springt hin, bringt die Einträge aber nicht in die Mitte; mit dem Mausrad nicht zu treffen“).
+   In der Akte rollt die Liste des Klons in sich (Höhe nach freiem Platz); sein Sprungweg rollt nur die Seite, ein Eintrag weiter unten in der Liste
+   bleibt dann im verdeckten Teil. Hier: erst die Liste so rollen, dass der Eintrag (bzw. die Einträge des Tages) in ihrer Mitte steht, dann die
+   Seite, falls Kopf und Einträge nicht ganz im Bild sind. Nichts am Klon geändert. */
+export function listeZumZiel(id?: string | null, nurWennNoetig = false) {
+  const l = document.querySelector<HTMLElement>("[data-mk-liste]"); if (!l) return false;
+  const alle = [...l.querySelectorAll<HTMLElement>("[data-mk-eintrag]")]; if (!alle.length) return false;
+  const ziele = id ? alle.filter((e) => e.dataset.mkEintrag === id) : l.dataset.mkListe === "tag" ? alle : alle.filter((e) => e.classList.contains("mk-am-tag"));
+  if (!ziele.length) return false;
+  const lr = l.getBoundingClientRect(), oben = ziele[0].getBoundingClientRect().top, unten = ziele[ziele.length - 1].getBoundingClientRect().bottom;
+  const block = Math.min(unten - oben, l.clientHeight);
+  if (l.scrollHeight > l.clientHeight + 1) l.scrollTop = Math.max(0, Math.round(l.scrollTop + oben - lr.top - (l.clientHeight - block) / 2));
+  // Seite: Kopf der Liste und die Ziele zusammen in die Mitte (oder der Kopf oben, wenn es nicht passt).
+  const kopf = l.closest(".mk-tagesliste")?.querySelector<HTMLElement>(".mk-tag-kopf") || l;
+  const kOben = kopf.getBoundingClientRect().top, zUnten = Math.min(ziele[ziele.length - 1].getBoundingClientRect().bottom, l.getBoundingClientRect().bottom);
+  const hoch = zUnten - kOben, h = window.innerHeight;
+  if (nurWennNoetig && kOben >= 0 && zUnten <= h) return true;
+  const y = hoch > h * 0.9 ? kOben - 8 : kOben - (h - hoch) / 2;
+  window.scrollTo({ left: 0, top: Math.max(0, Math.round(window.scrollY + y)), behavior: "instant" as ScrollBehavior });
+  return true;
+}
+const naechstesBild = (f: () => void) => window.requestAnimationFrame(() => window.requestAnimationFrame(f));
+
 function Seite() {
   const [stand, setStand] = useState<Stand>({ handle: null, records: [], relations: [] });
   const [fehler, setFehler] = useState("");
@@ -52,6 +75,10 @@ function Seite() {
     if (springen) setTimeout(() => document.querySelector(`[data-pa-kasten="${k}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   }, []);
   useEffect(() => { anAkte({ typ: "pa-kaesten", offen: kaesten }); }, [kaesten]);
+  useEffect(() => { if (NUR_GLOCKE) return;
+    const tipp = (ev: MouseEvent) => { const z = ev.target instanceof Element ? ev.target.closest<HTMLElement>("[data-mk-tag], [data-mk-balken]") : null; if (!z) return;
+      const id = z.dataset.mkBalken || null; naechstesBild(() => listeZumZiel(id, !id)); };
+    document.addEventListener("click", tipp); return () => document.removeEventListener("click", tipp); }, []);
   useEffect(() => { const an = (ev: MessageEvent) => { if (ev.origin !== location.origin || ev.source !== parent) return; const d = ev.data || {};
       if (d.typ === "pa-kasten" && ["notizen", "tagebuch", "verbinden"].includes(d.k)) kastenSetzen(d.k, !kaestenLesen()[d.k as Kasten]); };
     window.addEventListener("message", an); return () => window.removeEventListener("message", an); }, [kastenSetzen]);
@@ -68,7 +95,7 @@ function Seite() {
   useEffect(() => {
     if (!stand.handle || NUR_GLOCKE) return;
     const tag = frage.get("tag"), id = frage.get("id");
-    if (tag) meinKalenderOeffnen(tag, id || undefined);
+    if (tag) { meinKalenderOeffnen(tag, id || undefined); window.setTimeout(() => naechstesBild(() => listeZumZiel(id)), 60); }
     else if (frage.get("alle")) meinKalenderOeffnen(undefined, undefined, true);
     // „Doppelte“ aus dem ⋯-Menü der Akte (Klaus 03.12.2026): Kalender öffnen und gleich die Liste der doppelten Termine zeigen.
     if (frage.get("doppelte")) doppelteOeffnen();
@@ -83,7 +110,7 @@ function Seite() {
   const notizen = useMemo(() => alle.filter((r) => mitErinnerung.has(r.id)), [alle, mitErinnerung]);
   const tagebuch = useMemo(() => alle.filter((r) => !mitErinnerung.has(r.id)), [alle, mitErinnerung]);
   const glocke = <AppGlocke records={stand.records} relations={stand.relations}
-    onOeffnen={(z) => { const tag = new Date(z.beginn).toLocaleDateString("sv-SE"); if (NUR_GLOCKE) anAkte({ typ: "pa-kalender-oeffnen", tag, id: z.recordId }); else meinKalenderOeffnen(tag, z.recordId); }}
+    onOeffnen={(z) => { const tag = new Date(z.beginn).toLocaleDateString("sv-SE"); if (NUR_GLOCKE) anAkte({ typ: "pa-kalender-oeffnen", tag, id: z.recordId }); else { meinKalenderOeffnen(tag, z.recordId); window.setTimeout(() => naechstesBild(() => listeZumZiel(z.recordId)), 60); } }}
     onErledigt={async (z) => { if (stand.handle) { await updateLocalScheduleStatus(stand.handle, z.recordId, "erledigt"); await laden(); } }}/>;
   if (NUR_GLOCKE) return glocke;
   const bearbeitet = aendern ? stand.records.find((r) => r.id === aendern) || null : null;
@@ -91,13 +118,14 @@ function Seite() {
   // unverändert greifen: Maße und Lage der Knöpfe kommen von dort, nicht von hier (Klaus 18.11.).
   // Kein eigener Kopf: der Erinnerungs-Knopf des Klons sitzt im Kopf der Karte „Notizen“ (Klaus 18.11.: oben keine ganze Reihe
   // verschenken, am Handy zählt die Höhe). Die Seitenleiste ist die der Familienakte (Griff am rechten Rand).
-  /* Das eine Fenster hängt einmal an der Seite; jeder Einstieg ruft eingabeOeffnen(art). Im Kopf der Notizen die Glocke (Erinnerung, Knopf
-     des Klons) und das Blatt (Notiz), im Kopf des Tagebuchs das Buch. */
+  /* Das eine Fenster hängt einmal an der Seite; jeder Einstieg ruft eingabeOeffnen(art). Im Kopf der Notizen nur das Blatt (Notiz), im Kopf
+     des Tagebuchs das Buch. Die Glocke (Erinnerung) ist im Kasten heraus (Klaus 04.12.2026: „die Glocke steht schon oben“ – Leiste der Akte,
+     ?notiz=1, und „Notizen“ im Kalender des Klons). */
   const fensterHost = <NotizFensterHost vaultHandle={stand.handle} records={stand.records} relations={stand.relations}
       onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text }); }} onFehler={(text) => setMeldung({ kind: "error", text })} onKalender={(tag) => meinKalenderOeffnen(tag)} onTagebuch={() => kastenSetzen("tagebuch", true)}/>;
   const artKnopf = (art: EingabeArt) => { const a = eingabeArtAngabe(art);
     return <button type="button" className="icon-button" onClick={() => eingabeOeffnen(art)} title={a.hinweis} aria-label={a.wort} aria-haspopup="dialog" data-pa-eingabe={art}><ArtSymbol art={art} size={18}/></button>; };
-  const notizKnopf = <span className="pa-eingabe-knoepfe"><NotizKnopf/>{artKnopf("notiz")}</span>;
+  const notizKnopf = <span className="pa-eingabe-knoepfe">{artKnopf("notiz")}</span>;
   const zeile = (r: FamilyRecordUnion, tb: boolean) => { const d = memoryData(r)!, offen = auf === r.id, st = tb && d.stimmung ? STIMMUNGEN.find((x) => x.wert === d.stimmung) : undefined;
     return <li key={r.id} data-pa-notiz={r.id} className={offen ? "offen" : undefined}><div className="fz-kopf fz-voll">
       <span className="mk-zeit">{st ? <span aria-label={`Stimmung: ${st.wort}`}>{st.zeichen} </span> : null}{new Date(d.eventAt).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}</span>
