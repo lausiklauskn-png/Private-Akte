@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Ein Arbeitsplatz, zwei Fragen (04.12.2026, Sitzungskette Welle C) – Fassung 0.9.32 (Code 122), Ausgabe auf Klaus' Wort 04.12. („Private Akte kann … online gestellt werden“); #182 wird damit 0.9.33 – Code 123
+## Ein Arbeitsplatz, zwei Fragen (04.12.2026, Sitzungskette Welle C) – Fassung 0.9.32 (Code 122), **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.32.md`, nicht erneut auslösen; nächste 0.9.33 – Code 123 (#182)
 
 - **Regel (Klaus 03.12.2026, gilt für alle Pro-Apps; Plan `Privat-Brain-Pro/docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`):**
   Ein Gerät, ein Arbeitsplatz. Jede Kopie auf einem anderen Datenträger. Von Gerät zu Gerät über das Backup. Der Nutzer wählt nur den **Speicher**,
