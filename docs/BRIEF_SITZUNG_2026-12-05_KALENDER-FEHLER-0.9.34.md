@@ -40,6 +40,9 @@ Hülle (`src/kalender-seite.tsx`, `rahmen/kalender/seite.css`) kommen; Klon-Fehl
 - **Familienakte:** 17 ist gewählt, die Liste bleibt aber „In diesem Zeitraum“ (15), **kein Chip „Tag“** – dort greift der Tag gar nicht (Seite „Fristen
   und Aufgaben › Dr.Drews“). Verdacht: `useEffect(() => setNurTag(null), [ansicht, von])` in `app/mein-kalender.tsx` oder ein Neuaufbau der Seite nach dem
   Tipp (Pfad/Sprung) setzt `nurTag` zurück. In der Familienakte nachstellen.
+- **Richtigstellung Klaus (04.12.):** „In Privatakte funktioniert das richtig … 17.12. → Frist 17.12.“ meinte die **Familienakte**. Dort öffnet der Stift
+  den richtigen Termin; **in der Akte funktioniert es nicht richtig** (falscher Termin, Monat statt Tag, nicht beständig). Dass das Bild links „Tag (3)“
+  zeigt, ist ein Moment, in dem es gerade greift – der Fehler in der Akte kommt und geht.
 - **Nachgestellt hier (Akte, erfundene Einträge 5./7./14.×2/17.×3/18.×2/25., 1280 und 1000 px):** Tag 17 → 3, Tag 18 → 2, Tag 14 → 2, auch nach 2,5 s; Stift
   öffnet in Tag und Zeitraum (10 Einträge) jedes Mal genau den Eintrag. Probe `tests/kalender-tag-stift.cjs`. Die Fehler „Monat statt Tag“ und „falscher
   Termin“ in der Akte traten mit diesen Daten nicht auf – nächster Versuch: geteilter Bildschirm (≈ 1000 px), viele Einträge mit langer Liste, Einträge
