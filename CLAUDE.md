@@ -138,7 +138,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Bluetooth über den Hub) reicht die Hülle nicht an Android weiter (Standard-Mikrofon; in Private Brain Pro im Rahmen schon) · Gradle nur in der CI ·
   am Gerät ungeprüft · Texte nur Deutsch.
 
-## Kalender einlesen und „Doppelte“ (03.12.2026 spät, beide Repos) – Fassung 0.9.32 (Code 122), nächste 0.9.33 – Code 123
+## Kalender einlesen und „Doppelte“ (03.12.2026 spät, beide Repos; Freigabe Klaus 04.12.2026) – Fassung 0.9.33 (Code 123), PR #182 (0.9.32 gab „Ein Arbeitsplatz“ aus)
 
 - Brief `docs/BRIEF_SITZUNG_2026-12-04_KALENDER-EINLESEN-BEIDE-REPOS.md`. Gebaut in der Familienakte (2.28.98, PR #296 dort), hier Klon `familienakte` nachgezogen.
 - **Doppelte Termine nach Backup (Klaus 03.12.: hier gefunden; „gegenprüfen, ob bei Backup einfügen in der Familienakte dasselbe passiert“):** ja, dort genauso –
@@ -154,8 +154,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   E-Mails: Verweis aufs Postfach der Akte.
 - **Doppelte Mails im Postfach der Akte (Klaus 03.12.: „ziehe es mit hier rein und behebe das Problem“):** Ursache in Private Brain Pro – `mergeData` (Einlesen des
   Katalogs beim Öffnen des Speicherorts/Backup) verglich nur die interne Kennung, nicht die Mail-Kennung. Behoben dort (PR #195): Einlesen ohne Doppel, Abruf erkennt die
-  Mail-Kennung, Karte „Mails, die doppelt sein könnten“ mit „Alle gleichen zusammenlegen (n)“. Klon `privat-brain-pro` vom Zweig nachgezogen (@ `c504ef0`, bringt
-  auch 1.0.66/1.0.67); endgültig auf `main` dort pinnen. Postfach der Familienakte: Pin `40ec8b0`, ohne `native-vault.js` – Nachzug offen.
+  Mail-Kennung, Karte „Mails, die doppelt sein könnten“ mit „Alle gleichen zusammenlegen (n)“. Klon `privat-brain-pro` @ `a476511` (main, 1.0.68 mit PBP #195 und #199 –
+  ProSicherung lehnt späte Aufrufe ab statt abzustürzen). Klon `familienakte` @ `7ac283f` (2.28.98 auf main, mit #297 „Ein Arbeitsplatz“). Android: `Freigaben.java`
+  aus dem Klon der Familienakte steht jetzt in `tools/native/klon-quellen.mjs` (ihr Ordner-Plugin braucht sie seit #297). Postfach der Familienakte: Pin `40ec8b0`, ohne `native-vault.js` – Nachzug offen.
 - **Kalender (Klaus 04.12.):** „Jetzt holen“ nach Löschen und neu Verbinden holte nichts (gelöschte Termine hielten ihre Herkunft) – behoben im Klon; Gerätekalender liefert
   Farben; Papierkorb-Karte unten im Kalender (`src/kalender-seite.tsx`); Liste: Tag-Tipp, Sprung, Ziehgriff, Höhe nach freiem Platz (`--mk-liste-rest:auto` in `seite.css`).
 - Backup einlesen der Akte: Punkte sofort, „Datei n von N“ mit Balken (`data-einlesen-lauf`, `T().sicherung.importieren(…, fortschritt)`).
