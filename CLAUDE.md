@@ -43,7 +43,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Kalender-Fehler aus Klaus' Test von 0.9.34 (04.12.2026, Sitzung B) – Fassung 0.9.35 (Code 125), PR #194
 
-- Brief `docs/BRIEF_SITZUNG_2026-12-05_KALENDER-BEIDE-REPOS.md` (Sitzung A = Familienakte 2.28.100, B = hier). Klon `familienakte` @ Familienakte 2.28.100.
+- Brief `docs/BRIEF_SITZUNG_2026-12-05_KALENDER-BEIDE-REPOS.md` (Sitzung A = Familienakte 2.28.100, B = hier). Klon `familienakte` @ `f65c3f2` (Familienakte 2.28.100, main).
 - **Glocke aus dem Kasten „Notizen“** (nur das Blatt; Erinnerung über die Leiste der Akte, `?notiz=1`). **Kästen gleich groß** und auf einer Linie
   (Kopf min. 40 px, „Kalender verbinden“ ohne Kartenabstand, `seite.css`). **Sprung in die Mitte:** die Liste rollt in der Akte in sich, der Sprungweg
   des Klons rollte nur die Seite – `listeZumZiel` in `src/kalender-seite.tsx` rollt nach `?tag=&id=`, Glocke, Balken- und Tag-Tipp erst die Liste, dann die Seite.
