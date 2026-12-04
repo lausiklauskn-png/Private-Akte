@@ -23,7 +23,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     const text = async () => await p.evaluate(() => document.body.innerText);
     await breit('start'); await p.screenshot({path:`p/${name}-1-start.png`});
     soll((await p.locator('.werk').count())===5, 'fünf Werkzeugknöpfe'); soll((await p.locator('#echt [data-a=echt-neu]').count())===0, 'kein zweiter Knopf „Datei hineinlegen“'); soll((await p.locator('[data-a=sicherung].rund').count())===0, 'kein Schild-Knopf'); soll((await p.locator('.ablegen, [data-a=landkarte]').count())===0, 'kein Ablegen, keine Landkarte'); soll((await p.locator('.nav [data-a=geh]').count())===4, 'vier Bereiche');
-    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.35', 'Name mit Variante, darunter die Fassung');
+    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.36', 'Name mit Variante, darunter die Fassung');
     soll(await p.evaluate(() => { const n = document.querySelector('.kopf .name strong').getBoundingClientRect(), f = document.getElementById('fassung').getBoundingClientRect(); return f.width > 20 && f.top >= n.bottom - 2 && f.right <= innerWidth; }), 'Fassung ganz zu sehen, unter dem Namen');
     soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Aktualisieren“ (⟳) in der Web-App sichtbar');
     // Deine Unterlagen: echt, im Tresor der Familienakte (Browser-Speicher) – hineinlegen, neu laden, öffnen, herausnehmen

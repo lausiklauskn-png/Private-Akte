@@ -56,3 +56,7 @@ der Liste; Tag-Tipp zeigt Kopf und Einträge; Stift und Erledigt treffen den ang
   `withGlobalTauri: false` und **keinen** Befehl `fa_kalender` in `windows/src-tauri/src/`. Bauen: den Befehl aus der Windows-App der Familienakte
   (dort `fa_kalender`, Anmelden/Erneuern/Abmelden mit PKCE und Rückkehr auf 127.0.0.1) byte-nah übernehmen und für die Seite im Rahmen erreichbar
   machen; zusammen mit dem `PBNetwork` von oben. Probe: Tauri-Aufruf gestellt; am PC prüfen.
+
+## Stand 04.12.2026 abends (Nebensitzung P, Fassung 0.9.36)
+Erledigt: Punkt 1 (Klon `0380ecf`, Meldung mit „Ordner neu wählen“ in der Hülle) und Punkt 6 (PBNetwork im Kalender, `pa_kalender` unter Windows).
+Offen: Geheimnis `FA_GOOGLE_DESKTOP_SECRET` in diesem Repo (Google unter Windows), Punkt 2 (Private Brain Pro), Punkt 4, Gerätetest.

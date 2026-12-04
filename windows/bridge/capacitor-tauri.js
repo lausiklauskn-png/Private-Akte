@@ -9,7 +9,13 @@
   if (window !== window.top) {
     try {
       const oben = window.top.Capacitor;
-      if (oben && window.top.location.origin === location.origin) Object.defineProperty(window, 'Capacitor', { value: oben, writable: false, configurable: false });
+      if (oben && window.top.location.origin === location.origin) {
+        Object.defineProperty(window, 'Capacitor', { value: oben, writable: false, configurable: false });
+        // Kalender verbinden (0.9.36): der Kalender des Klons meldet sich unter Windows über `__TAURI__.core.invoke('fa_kalender')` an.
+        // Nur die Kalenderseite bekommt genau diesen einen Aufruf, über das Hauptfenster – sonst nichts von Tauri.
+        if (location.pathname.startsWith('/rahmen/kalender/') && typeof oben.kalenderAnmeldung === 'function')
+          Object.defineProperty(window, '__TAURI__', { value: Object.freeze({ core: Object.freeze({ invoke: (befehl, a) => befehl === 'fa_kalender' ? oben.kalenderAnmeldung(a && a.anfrage) : Promise.reject('NOT_ALLOWED') }) }), writable: false, configurable: false });
+      }
     } catch { /* fremdes Fenster: keine Brücke */ }
     return;
   }
@@ -37,5 +43,6 @@
       };
     } });
   }
-  Object.defineProperty(window, 'Capacitor', { value: Object.freeze({ Plugins: Object.freeze(plugins), isNativePlatform: () => true, getPlatform: () => 'windows' }), writable: false, configurable: false });
+  Object.defineProperty(window, 'Capacitor', { value: Object.freeze({ Plugins: Object.freeze(plugins), isNativePlatform: () => true, getPlatform: () => 'windows',
+    kalenderAnmeldung: (anfrage) => invoke('pa_kalender', { anfrage }, { headers: { 'x-do-session': TOKEN } }) }), writable: false, configurable: false });
 })();

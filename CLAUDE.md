@@ -41,6 +41,22 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Familienakte 2.28.101, Netz im Kalender, Kalender-Anmeldung unter Windows (04.12.2026, Nebensitzung P) – Fassung 0.9.36 (Code 126), **nicht ausgegeben** (führt die Hauptsitzung zusammen)
+
+- Brief `docs/BRIEF_SITZUNG_2026-12-05_PRIVATE-AKTE-NACH-0.9.35.md` Punkte 1 und 6. Klon `familienakte` @ `0380ecf` (2.28.101, Meldungen mit Knopf).
+- **Auto-Backup ging nicht:** die Meldung des Klons hängt an dessen React-Leiste, die es in der Hülle nicht gibt – vorher schluckte `kopieAuto` den Fehler.
+  Jetzt `kopieMeldung` in `app.js` (`#kopie-meldung`, bleibt stehen): Ort, Grund, Knopf „Ordner neu wählen“ (`kopie-ort-neu` → `fKopie(true)`: Passwort, dann Ort).
+  In „Tresor & Sicherung“ bei Fehler „Anderen Ort wählen …“ (ⓘ: anderer Datenträger), Pille „Auto-Backup“ rot.
+- **„Internet für die App ist aus“ im Kalender:** `rahmen/kalender/index.html` setzt `PBNetwork` (bereit, folgt `online`/`offline`, löst `pb:network` aus).
+  Wunsch an die Familienakte: `internetAus` in `kalender-anbieter.ts` ohne `PBNetwork` als „an“ werten (wie `browser-modelle.ts`).
+- **Windows:** Befehl `pa_kalender` (`windows/src-tauri/src/main.rs`) prüft Sitzungsschlüssel und Hauptfenster und ruft `fa_kalender` aus dem Klon
+  (`#[path]` auf `klone/familienakte/windows/src-tauri/src/kalender.rs`, nie kopieren); `ureq` neu. Brücke: nur die Seite `/rahmen/kalender/` bekommt
+  `__TAURI__.core.invoke('fa_kalender')`, über `Capacitor.kalenderAnmeldung` des Hauptfensters. **Braucht Klaus:** Geheimnis `FA_GOOGLE_DESKTOP_SECRET`
+  in diesem Repo (wie in der Familienakte) – ohne es lehnt Google den Tausch ab, Microsoft geht. Am PC ungeprüft.
+- Proben: neu `tests/kopie-meldung.cjs` 14 (GEGEN=1 Fehler verschluckt → 6 rot, GEGEN=2 ohne PBNetwork → 4 rot), `test-native` 67 (5 neu; alte Brücke → 2 rot),
+  `probe.cjs` 656/0, `kalender-sprung` 15, `kalender-breit` 27, `kalender-eingabe` 19, `kalender-tag-stift` 0 falsch, `akte-0926` 74, `ein-arbeitsplatz` 18,
+  `einrichten` 48, `leiste` 116, `copilot` 188. Am Gerät ungeprüft.
+
 ## Kalender-Fehler aus Klaus' Test von 0.9.34 (04.12.2026, Sitzung B) – Fassung 0.9.35 (Code 125), PR #194, **veröffentlicht 04.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.35.md`, nicht erneut auslösen; nächste 0.9.36 – Code 126
 
 - **Nächste Sitzung:** `docs/BRIEF_SITZUNG_2026-12-05_PRIVATE-AKTE-NACH-0.9.35.md` (Familienakte 2.28.101 und Private Brain Pro nachziehen; Auftrag an PBP: `docs/BRIEF_PRIVATE-BRAIN-PRO_2026-12-04_KALENDER-KOPF.md`).

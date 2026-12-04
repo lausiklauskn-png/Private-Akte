@@ -125,3 +125,7 @@ Spalte „Für die Familienakte“: was dort zu prüfen wäre. Das sind Hinweise
   „Ähnlich wie … in der Akte“ hier ohne Fingerabdruck-Liste (die kommt mit dem Geräteabgleich); Vergleich gegen die eigene Akte, PDF-Kennung
   aus dem Klon des Datei-Organizers, Rückfall Name + Datum. „Beide behalten“ gilt für das Paar. Leiste: Bedienung wie dort (ziehen, Kachelmenü),
   Farben der Akte; am Handy Griff unter der Leiste statt eines zweiten Menüknopfs.
+
+- **04.12.2026 (0.9.36):** `internetAus` in `app/kalender-anbieter.ts` wertet ein fehlendes `PBNetwork` als „Internet aus“ – jede Gast-Hülle ohne Netz-Schalter
+  sperrt damit Google/Microsoft. Die Akte setzt darum selbst ein `PBNetwork`. Besser dort: ohne `PBNetwork` gilt das Netz des Geräts (wie `browser-modelle.ts`).
+  Die Meldung mit Knopf (`knopf {text, ereignis}`) hängt an der React-Leiste; eine Hülle ohne sie muss den Fehler des Auto-Backups selbst zeigen.

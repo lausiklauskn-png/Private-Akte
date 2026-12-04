@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.35', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.36', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1641,16 +1641,25 @@ function kopieTeil(){
    <div class="reihe"><button class="knopf hell" data-a="kopie-neu">Kopie einrichten</button></div>`;
   const stand = l && !l.ok ? `<b class="warn">${esc(l.grund || 'nicht gelungen')}</b>` : g ? 'zuletzt ' + uhr(g.zeit) : 'noch keine Kopie dort';
   return `<div class="liste" id="kopie"><div class="zeile"><span class="mitte"><strong>Kopie: ${esc(k.name)}</strong><small style="white-space:normal">verschlüsselt · ${stand}</small></span></div></div>
-   <div class="reihe"><button class="knopf hell" data-a="kopie-jetzt">Jetzt kopieren</button><button class="knopf hell" data-a="kopie-weg">Kopie beenden</button></div>`;
+   <div class="reihe">${l && !l.ok ? `<button class="knopf gruen" data-a="kopie-ort-neu" data-kopie-anderer>Anderen Ort wählen …</button>${infoI(KOPIE_WOHIN, 'kopie')}` : ''}<button class="knopf hell" data-a="kopie-jetzt">Jetzt kopieren</button><button class="knopf hell" data-a="kopie-weg">Kopie beenden</button></div>`;
+}
+/* Auto-Backup ging nicht (Familienakte 2.28.101, Klaus 04.12.: „wie sollen andere drauf kommen?“): EINE Meldung mit dem Ort und dem Knopf
+   „Ordner neu wählen“ – bleibt stehen, bis sie weggetippt oder der Ort neu gewählt ist; eine neue Meldung ersetzt die alte. */
+const KOPIE_WOHIN = 'Neuer Ort: ein anderer Datenträger als der Pro-Tresor – USB-Stick oder Tabletspeicher, keine Cloud.';
+function kopieMeldung(r, name){
+  let m = $('kopie-meldung'); if (!r || r.zweit.ok) { if (m) m.remove(); return; }
+  if (!m) { m = document.createElement('div'); m.id = 'kopie-meldung'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert'); document.body.append(m); }
+  m.innerHTML = `<span>Auto-Backup nach „${esc(name || 'Kopie')}“ ${r.zweit.nichtErreichbar ? 'ist nicht erreichbar' : 'ging nicht'}.</span>
+   <button class="knopf gruen" data-a="kopie-ort-neu" data-meldung-knopf>Ordner neu wählen</button><button class="rund" data-a="kopie-meldung-zu" aria-label="Meldung ausblenden">${ic('zu')}</button>`;
 }
 /* „Passwort anzeigen“ (0.9.26, aus der Familienakte 2.28.96, `PasswortZeigen` in ui-controls.tsx): an jedem Passwortfeld der Akte ein Kästchen
    direkt am Wort; schaltet alle Passwortfelder des Formulars zwischen verdeckt und lesbar. Gilt auch für den Schlüssel im Co-Piloten. */
 const PWZ = '<label class="passwort-zeigen" data-passwort-zeigen><input type="checkbox" data-pwzeigen><span>Passwort anzeigen</span></label>';
 document.addEventListener('change', e => { const k = e.target; if (!k || !k.matches || !k.matches('[data-pwzeigen]')) return;
   (k.closest('form') || document).querySelectorAll('input[type=password], input[data-pw]').forEach(i => { i.dataset.pw = '1'; i.type = k.checked ? 'text' : 'password'; }); });
-function fKopie(){
+function fKopie(neu){
   const m = T().sicherung.passwortMindestens;
-  fenster(`${fk('Kopie einrichten','Ein Ort für eine zweite Akte, verschlüsselt.')}
+  fenster(`${neu ? fk('Anderen Ort wählen', 'Für das Auto-Backup, verschlüsselt.') + `<p class="hinweis" data-kopie-wohin>${KOPIE_WOHIN}</p>` : fk('Kopie einrichten','Ein Ort für eine zweite Akte, verschlüsselt.')}
    <form class="felder" data-form="kopie">
     <label>Passwort (mindestens ${m} Zeichen) <input class="feld" type="password" name="p1" required minlength="${m}" autocomplete="new-password"></label>
     <label>Passwort wiederholen <input class="feld" type="password" name="p2" required minlength="${m}" autocomplete="new-password"></label>
@@ -1660,7 +1669,7 @@ function fKopie(){
 }
 async function kopieLaden(){ try { sich.kopie = T() && T().kopie ? await T().kopie.lesen() : null; } catch { sich.kopie = null; } }
 /* Beim Öffnen: ist eine Kopie eingerichtet, kommt sie von selbst auf den neuesten Stand (nur bei Änderung, höchstens einmal am Tag). */
-function kopieAuto(){ if (T() && T().kopie) T().kopie.sichern(`Private Akte ${FASSUNG}`, true).catch(() => {}); }
+function kopieAuto(){ if (T() && T().kopie) T().kopie.sichern(`Private Akte ${FASSUNG}`, true).then(async r => { if (r && !r.zweit.ok) { await kopieLaden(); kopieMeldung(r, sich.kopie && sich.kopie.name); einrNeu(); } }).catch(() => {}); }
 function fImportWahl(){
   const kann = T() && T().sicherung.ordnerWaehlbar(), bereit = echt.liste !== null && !echt.fehler;
   const z = (a, i, t, u, aus) => `<button class="zeile" data-a="${a}" ${aus ? 'disabled' : ''}><span class="art">${ic(i)}</span><span class="mitte"><strong>${t}</strong><small style="white-space:normal">${u}</small></span>${ic('weiter')}</button>`;
@@ -1721,7 +1730,7 @@ function einrSchritte(){
   liste.push({id:'backup', t:'Backup', a:'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
   liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
   liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
-  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.kopie ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
+  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.kopie ? (sich.kopie.letzte && !sich.kopie.letzte.ok ? 'rot' : 'gruen') : weg.kopie ? 'grau' : 'rot'});
   return liste;
 }
 function einrichtenLeiste(){
@@ -1759,7 +1768,9 @@ Object.assign(A, {
  'sich-export': fExport, import: () => { menueZu(); fImportWahl(); }, export: async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(); },
  'pro-verbinden': async () => { try { tz.zustand = await paTresor().verbinden(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'pro-entsperren': async () => { try { tz.zustand = await paTresor().entsperren(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
- 'kopie-neu': fKopie,
+ 'kopie-neu': () => fKopie(),
+ 'kopie-ort-neu': async () => { kopieMeldung(null); menueZu(); fKopie(true); },
+ 'kopie-meldung-zu': () => kopieMeldung(null),
  /* P11 unter Windows (Klaus 02.12.): beim Schließen des Fensters fragen, wenn ein Backup fällig ist und kein Auto-Backup läuft. Die Hülle
     hält das Fenster beim ersten Schließen an und meldet es (PaFenster: schliessenAngefragt); „Nein, schließen“ gibt es frei. */
  'win-schliessen': () => { const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PaFenster; if (P) P.schliessen().catch(() => {}); },
@@ -1769,7 +1780,7 @@ Object.assign(A, {
  'einr-tresor': async () => { await A.export(); const z = $('pro-tresor'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
  'einr-kopie': async () => { await A.export(); const z = $('kopie'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
  'kopie-jetzt': async () => { if (echt.laeuft) return; echt.laeuft = true; toast('Kopie läuft …');
-   try { const r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, false); toast(r && r.zweit.ok ? 'Kopie ist auf dem neuesten Stand.' : (r && r.zweit.grund) || 'Kopie nicht gelungen.'); }
+   try { const r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, false); if (r && !r.zweit.ok) { toast(''); kopieMeldung(r, sich.kopie && sich.kopie.name); } else { kopieMeldung(null); toast(r ? 'Kopie ist auf dem neuesten Stand.' : 'Es läuft schon eine Kopie.'); } }
    catch (err) { toast(fehlerText(err)); } finally { echt.laeuft = false; await kopieLaden(); fSicherung(); } },
  'kopie-weg': async () => { if (!confirm('Kopie beenden? Die Kopie dort bleibt liegen.')) return; await T().kopie.beenden(); await kopieLaden(); fSicherung(); },
  'sich-import': async () => { try { sich.art = await T().sicherung.importWaehlen(); fImport(); } catch (err) { const m = zugangFehler(err); if (m) toast(m); } },

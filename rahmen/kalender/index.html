@@ -13,6 +13,14 @@
 <div id="pa-kalender"></div>
 <!-- Spracherkennung: Weiche für Whisper auf dem Gerät (sprache.js), vor den Ansichten der Familienakte -->
 <script src="../../sprache.js"></script>
+<!-- Netz für „Kalender verbinden“ (0.9.36): der Klon wertet ein fehlendes PBNetwork als „Internet für die App ist aus“; die Akte hat keinen
+     Netz-Schalter – also gilt das Netz des Geräts. Nur, wenn noch keines da ist. -->
+<script>
+(function(){ if (window.PBNetwork) return;
+  var n = window.PBNetwork = { ready: true, offline: navigator.onLine === false };
+  var neu = function(){ n.offline = navigator.onLine === false; window.dispatchEvent(new Event('pb:network')); };
+  window.addEventListener('online', neu); window.addEventListener('offline', neu); })();
+</script>
 <script src="./kalender.js"></script>
 </body>
 </html>
