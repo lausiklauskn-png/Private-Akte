@@ -804,3 +804,6 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .pa-info>summary::-webkit-details-marker{display:none}
 .pa-info[open]{display:block;margin:4px 0 0}
 .pa-info p{color:var(--muted);font-size:13px;margin:4px 0;white-space:normal}
+/* Auto-Backup ging nicht (0.9.36, Familienakte 2.28.101): eine Meldung mit „Ordner neu wählen“, bleibt stehen bis weggetippt */
+.kopie-meldung{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:61;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--paper);color:var(--ink);border:1px solid var(--red);border-radius:14px;padding:8px 10px;font-size:13.5px;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.kopie-meldung .rund{width:30px;height:30px}

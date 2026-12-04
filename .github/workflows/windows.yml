@@ -66,6 +66,9 @@ jobs:
         run: node windows/engine/protocol-test.mjs windows/runtime/jre/bin/java.exe windows/runtime
       - name: Installer bauen
         run: npm run tauri --prefix windows -- build --bundles nsis
+        env:
+          # Google verlangt beim Desktop-Client sein Client-Geheimnis (wie in der Familienakte); fehlt es, geht unter Windows nur Microsoft.
+          FA_GOOGLE_DESKTOP_SECRET: ${{ secrets.FA_GOOGLE_DESKTOP_SECRET }}
       - name: Installieren, starten, entfernen
         run: ./windows/pruefung/production.ps1
       - name: Installer mit Prüfsumme bereitlegen

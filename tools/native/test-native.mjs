@@ -82,6 +82,25 @@ for (const [plugin, methoden] of Object.entries(vertr)) for (const m of methoden
   soll(`Windows-Vertrag ${plugin}.${m} gibt es auch unter Android`, (java[plugin] || '').includes('public void ' + m + '(PluginCall call)'));
 soll('Windows-Brücke kennt genau die Plugins des Vertrags', JSON.stringify(Object.keys(vertr).sort()) === JSON.stringify([...lies('windows/bridge/capacitor-tauri.js').matchAll(/'(FamilyFolders|DoEingang|DoDateien|DoUpdates)'/g)].map((m) => m[1]).sort()));
 
+console.log('Kalender verbinden unter Windows (0.9.36)');
+{ const { runInNewContext } = await import('node:vm');
+  const br = lies('windows/bridge/capacitor-tauri.js').replace('__DO_SESSION_TOKEN__', '"geheim"'), rs = lies('windows/src-tauri/src/main.rs');
+  const fenster = (pfad, oben) => { const w = { location: { protocol: 'https:', hostname: 'tauri.localhost', origin: 'https://tauri.localhost', pathname: pfad }, addEventListener() {}, Object, Promise, Map, Set, Proxy };
+    w.window = w; w.top = oben || w; return w; };
+  const rufe = []; const haupt = fenster('/index.html'); haupt.__TAURI_INTERNALS__ = { invoke: async (b, a, o) => { rufe.push([b, a, o]); return { zugang: 'z' }; } };
+  runInNewContext(br, haupt);
+  const kal = fenster('/rahmen/kalender/index.html', haupt), org = fenster('/rahmen/datei-organizer/app/index.html', haupt);
+  runInNewContext(br, kal); runInNewContext(br, org);
+  const r = kal.__TAURI__ ? await kal.__TAURI__.core.invoke('fa_kalender', { anfrage: { aktion: 'abmelden', anbieter: 'google' } }) : null;
+  soll('Kalenderseite im Rahmen: fa_kalender geht mit Sitzungsschlüssel als pa_kalender an die Hülle', r && r.zugang === 'z' && rufe.length === 1 && rufe[0][0] === 'pa_kalender' && rufe[0][1].anfrage.anbieter === 'google' && rufe[0][2].headers['x-do-session'] === 'geheim');
+  let abgelehnt = false; if (kal.__TAURI__) await kal.__TAURI__.core.invoke('do_call', {}).catch(() => { abgelehnt = true; });
+  soll('Kalenderseite: kein anderer Tauri-Befehl', abgelehnt && rufe.length === 1);
+  soll('andere Seiten im Rahmen und das Hauptfenster bekommen kein __TAURI__', !('__TAURI__' in org) && !('__TAURI__' in haupt) && org.Capacitor === haupt.Capacitor);
+  soll('Hülle: Befehl pa_kalender angemeldet, prüft Schlüssel und Fenster, Kern aus dem Klon der Familienakte', rs.includes('generate_handler![do_call,pa_kalender]') && rs.includes('#[path="../../../klone/familienakte/windows/src-tauri/src/kalender.rs"]')
+    && /async fn pa_kalender[^\n]*\n[^\n]*\n\s*if !host\.authorized\(&request\)\|\|window\.label\(\)!="main"\|\|!eigene_seite\(&url\)\{return Err/.test(rs) && rs.includes('.manage(kalender::KalenderState::default())')
+    && existsSync(join(WURZEL, 'klone/familienakte/windows/src-tauri/src/kalender.rs')) && cargo.includes('ureq = { version = "2", default-features = false, features = ["tls"] }'));
+  soll('Kalender im Rahmen: PBNetwork der Hülle vor kalender.js', /window\.PBNetwork = \{ ready: true[\s\S]*<script src="\.\/kalender\.js">/.test(lies('rahmen/kalender/index.html'))); }
+
 console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
 { const ablage = 'android/app/src/main/java/de/familyprojekt/modellablage/ModellAblagePlugin.java';
   soll('Plugin ModellAblage kommt aus dem Klon Private Brain Pro (eigenes Paket, über ModellAblageZugang angemeldet)', liste.some(({ k, p }) => k === 'privat-brain-pro' && p === ablage)

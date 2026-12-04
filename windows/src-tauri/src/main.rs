@@ -2,6 +2,9 @@
 //! Private Akte Pro für Windows: Tauri 2 / WebView2 mit derselben Seite wie PWA und Android-App (Muster Datei-Organizer Pro).
 //! Die Engine ist die unveränderte Windows-Engine des Datei-Organizer-Klons (Ordner, Eingang, Speichern unter).
 mod engine;
+// Kalender-Konten (Google, Microsoft): die Anmeldung der Windows-App der Familienakte, unverändert aus dem Klon (Pin) – nie hier ändern.
+#[path="../../../klone/familienakte/windows/src-tauri/src/kalender.rs"]
+mod kalender;
 mod host;
 mod win;
 use host::Host;
@@ -22,13 +25,21 @@ async fn do_call(window:WebviewWindow,host:tauri::State<'_,Arc<Host>>,request:ta
     if !allowed.get(&plugin).and_then(Value::as_array).is_some_and(|methods|methods.iter().any(|m|m.as_str()==Some(&method))){return Err("NOT_ALLOWED".into());}
     let host=host.inner().clone();tauri::async_runtime::spawn_blocking(move||host.call(&plugin,&method,options)).await.map_err(|_|"APP_RUNTIME_UNAVAILABLE".to_string())?
 }
+/// Kalender verbinden (0.9.36): reicht an `fa_kalender` des Klons weiter – nur mit Sitzungsschlüssel, nur aus dem Hauptfenster der eigenen Seite.
+#[tauri::command]
+async fn pa_kalender(window:WebviewWindow,host:tauri::State<'_,Arc<Host>>,request:tauri::ipc::Request<'_>,state:tauri::State<'_,kalender::KalenderState>,anfrage:Value)->Result<Value,String>{
+    let url=window.url().map_err(|_|"NOT_ALLOWED")?;
+    if !host.authorized(&request)||window.label()!="main"||!eigene_seite(&url){return Err("NOT_ALLOWED".into());}
+    kalender::fa_kalender(state,anfrage).await
+}
 fn main(){
     let result=tauri::Builder::default().plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_single_instance::init(|app,arguments,cwd|{
             if let Some(window)=app.get_webview_window("main"){let _=window.unminimize();let _=window.set_focus();}
             if let Some(host)=app.try_state::<Arc<Host>>(){let host=host.inner().clone();std::thread::spawn(move||host.receive(arguments,Some(cwd)));}
         }))
-        .invoke_handler(tauri::generate_handler![do_call])
+        .manage(kalender::KalenderState::default())
+        .invoke_handler(tauri::generate_handler![do_call,pa_kalender])
         .setup(|app|{
             let host=Host::new(app.handle().clone()).map_err(std::io::Error::other)?;host.start().map_err(std::io::Error::other)?;app.manage(host.clone());
             WebviewWindowBuilder::new(app,"main",WebviewUrl::App("index.html".into()))
