@@ -13,7 +13,7 @@ const pdf = (id, wort) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 
   const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); };
   let app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), tresor = fs.readFileSync(path.join(__dirname, '..', 'tresor.js'), 'utf8');
   const ersetze = (q, a, n) => { if (!q.includes(a)) throw new Error('Gegenprobe greift nicht: ' + a.slice(0, 60)); return q.replace(a, n); };
-  if (GEGEN === '1') tresor = ersetze(tresor, 'r=await Y0("Wohin soll das Backup?");n.schritt', 'r=(()=>{throw new DOMException("x","AbortError")})();n.schritt');
+  if (GEGEN === '1') tresor = ersetze(tresor, 'r=await Y0("Speicher f\\xFCr das Backup w\\xE4hlen")}n.schritt', 'r=(()=>{throw new DOMException("x","AbortError")})()}n.schritt');
   if (GEGEN === '2') tresor = ersetze(tresor, 'n.kennung&&t[s.id]===n.kennung', 'false');
   if (GEGEN === '3') app = ersetze(app, "i.type = k.checked ? 'text' : 'password';", '');
   if (GEGEN === '4') app = ersetze(app, '${akFelder()}', '');
@@ -44,7 +44,7 @@ const pdf = (id, wort) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 
     soll(await p.$eval('[data-form=import] [name=passwort]', i => i.type) === 'text', `${name}: Backup einlesen: Passwort anzeigen`);
     await p.click('#fensterort [data-a=zu]');
 
-    // 2) Ordnerwahl: Briefkasten der Pro-Apps → „Anderen Ordner wählen“ öffnet die Wahl neu, das Backup landet im zweiten Ordner
+    // 2) Speicherwahl: der Arbeitsplatz (Pro-Tresor) → „Anderen Speicher wählen“ öffnet die Wahl neu, das Backup landet im zweiten Speicher (Ein Arbeitsplatz 04.12.)
     const ordner = await p.evaluate(async () => {
       const w = await navigator.storage.getDirectory(), a = await w.getDirectoryHandle('probe-pro-tresor', { create: true }), z = await w.getDirectoryHandle('probe-backups', { create: true });
       await (await a.getFileHandle('tresorordner.json', { create: true })).createWritable().then(async s => { await s.write('{}'); await s.close(); });
@@ -53,14 +53,14 @@ const pdf = (id, wort) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 
     await p.evaluate(() => fExport()); await p.fill('[data-form=export] [name=p1]', 'GeheimPasswort1'); await p.fill('[data-form=export] [name=p2]', 'GeheimPasswort1');
     await p.click('[data-form=export] button[type=submit]');
     const frage = await p.waitForSelector('.frage-box [data-nein]', { timeout: 8000 }).catch(() => null);
-    soll(!!frage, `${name}: Frage beim Briefkasten der Pro-Apps`);
+    soll(!!frage, `${name}: Frage beim Arbeitsplatz`);
     if (frage) await frage.click();
     const fertig = await p.waitForFunction(() => /Backup erstellt/.test(document.querySelector('#fensterort')?.textContent || '') || /Backup|abgebrochen|Fehler/i.test(document.getElementById('toast')?.textContent || ''), null, { timeout: 30000 }).then(() => true).catch(() => false);
     const lage = await p.evaluate(async () => { const w = await navigator.storage.getDirectory(), lies = async n => { const l = []; for await (const e of (await w.getDirectoryHandle(n)).values()) l.push(e.name); return l; };
       const r = { wahl: window.__wahl, zweiter: await lies('probe-backups'), erster: await lies('probe-pro-tresor'), fenster: document.querySelector('#fensterort')?.textContent || '' };
       await w.removeEntry('probe-pro-tresor', { recursive: true }); await w.removeEntry('probe-backups', { recursive: true }); return r; });
-    soll(fertig && lage.wahl === 2, `${name}: „Anderen Ordner wählen“ öffnet die Ordnerwahl neu (${lage.wahl}× gewählt)`);
-    soll(lage.zweiter.some(n => n.startsWith('Privatakte_Backup_')) && !lage.erster.some(n => n.startsWith('Privatakte_Backup_')), `${name}: Backup liegt im neu gewählten Ordner, nicht im Briefkasten`);
+    soll(fertig && lage.wahl === 2, `${name}: „Anderen Speicher wählen“ öffnet die Wahl neu (${lage.wahl}× gewählt)`);
+    soll(lage.zweiter.includes('Private-Akte-Backup') && !lage.erster.some(n => /Backup/.test(n)), `${name}: Backup liegt im neu gewählten Speicher (Private-Akte-Backup), nicht im Arbeitsplatz`);
     soll(/Backup erstellt/.test(lage.fenster), `${name}: Fenster „Backup erstellt“`);
     if (await p.$('#fensterort [data-a=zu]')) await p.click('#fensterort [data-a=zu]');
 

@@ -95,6 +95,30 @@ const tresor = {
 // dem Stick wird vom Nutzer gewählt; mit Passwort ist er verschlüsselt. Eine Familienakte kann ihn genauso einlesen.
 type Zugang = { passwort?: string; notfall?: string };
 const BACKUP_PRAEFIX = "Privatakte_Backup_";
+// Ein Arbeitsplatz, zwei Fragen (Klaus 03.12.2026, Plan in Privat-Brain-Pro `docs/PLAN_2026-12-03_EIN-ARBEITSPLATZ-ZWEI-FRAGEN.md`): der Nutzer
+// wählt nur den Speicher, die App legt dort ihren festen Backup-Ordner an (wie `Private-Brain-Pro-Backup/` und `Familienakte_Backup`).
+// Wurde der feste Ordner selbst gewählt oder liegen am gewählten Ort schon Backups von früher, bleibt es bei der Wahl (nichts wird
+// verschoben). Der Arbeitsplatz (Pro-Tresor, `Family_Projekt_de`, Unterordner einer App darin) ist kein Ort für ein Backup.
+export const BACKUP_FEST = "Private-Akte-Backup";
+const ARBEITSPLATZ_NAME = /^(family[ _-]?projekt(_de)?|private[ _-]?brain|private[ _-]?akte|familienakte|eingang-[\w-]+|private brain pro arbeitsordner)$/i;
+type Eintraege = { values(): AsyncIterable<{ kind: string; name: string }> };
+async function hatDatei(o: FileSystemDirectoryHandle, name: string) { try { await o.getFileHandle(name); return true; } catch { return false; } }
+/** Arbeitsplatz statt Backup-Speicher: der Pro-Tresor (am Inhalt), ein Ordner mit dem Kopf eines Tresors oder ein Ordner mit festem Namen des Arbeitsplatzes. */
+export async function istArbeitsplatz(o: FileSystemDirectoryHandle) {
+  if (ARBEITSPLATZ_NAME.test(o.name)) return true;
+  try { if (await istProTresorOrdner(o)) return true; } catch { /* nicht lesbar = kein Tresor */ }
+  return (await hatDatei(o, "tresorordner.json")) || (await hatDatei(o, "tresor.json"));
+}
+async function backupsIn(o: FileSystemDirectoryHandle) {
+  const namen: string[] = [];
+  try { for await (const e of (o as unknown as Eintraege).values()) if (e.kind === "directory" && e.name.startsWith(BACKUP_PRAEFIX)) namen.push(e.name); } catch { /* nicht lesbar */ }
+  return namen.sort();
+}
+/** Der feste Backup-Ordner am gewählten Speicher (angelegt, wenn er fehlt). */
+async function festerBackupOrt(gewaehlt: FileSystemDirectoryHandle) {
+  if (gewaehlt.name === BACKUP_FEST || (await backupsIn(gewaehlt)).length) return gewaehlt;
+  return gewaehlt.getDirectoryHandle(BACKUP_FEST, { create: true });
+}
 /** Legt am gewählten Ort „Privatakte_Backup_<Datum>_<Uhrzeit>“ an (Ortszeit); ist der Name vergeben, mit _2, _3 … */
 async function backupOrdnerAnlegen(ziel: FileSystemDirectoryHandle) {
   const d = new Date(), z = (n: number) => String(n).padStart(2, "0");
@@ -105,6 +129,21 @@ async function backupOrdnerAnlegen(ziel: FileSystemDirectoryHandle) {
   }
 }
 let importOrdner: FileSystemDirectoryHandle | null = null;
+type ProbeKonflikt = { schluessel: string; bereich: string; hier: Record<string, unknown>; dort: Record<string, unknown>; vorschlag: "hier" | "dort" };
+let importProbe: { zusammen?: { konflikte: ProbeKonflikt[] } } | null = null;
+/** Einträge des Kalenders im Register (Typen wie im Klon: `reminders` in family-cockpit). */
+export const KALENDER_TYPEN = ["task", "deadline", "reminder"];
+/** Wahl je Unterschied beim Einlesen: Kalender-Einträge mit gleicher Kennung → die jüngere Änderung (Vorschlag des Abgleichs);
+ *  alles andere bleibt „hier“ (Einlesen ergänzt nur). */
+export function kalenderWahl(probe: { zusammen?: { konflikte: ProbeKonflikt[] } } | null): Record<string, "hier" | "dort"> {
+  const w: Record<string, "hier" | "dort"> = {};
+  for (const k of probe?.zusammen?.konflikte || []) {
+    if (k.bereich !== "records") continue;
+    const typ = String(k.hier?.recordType ?? k.dort?.recordType ?? "");
+    if (KALENDER_TYPEN.includes(typ) && String(k.dort?.recordType ?? "") === typ && k.vorschlag === "dort") w[k.schluessel] = "dort";
+  }
+  return w;
+}
 // ---- Das Gelernte im Backup (Klaus 18.11.2026: „das Gelernte soll niemals gelöscht werden – das ist der Kern“) ----
 // Was der Datei-Organizer in der Akte aus Korrekturen gelernt hat (Regeln „Absender → Bereich“ mit Stimmen) und die eigenen Kategorien
 // liegen nur im Speicher des Browsers. Sie reisen als eigene Datei im Backup-Ordner mit: Gelerntes.json, mit dem Passwort des
@@ -171,21 +210,28 @@ async function gelerntesEinlesen(ordner: FileSystemDirectoryHandle, zugang?: Zug
 export const BEARBEITET_MERKER = "pa_zuletzt_bearbeitet_v1";
 function bearbeitetMerken(ids: string[]) { const id = ids[ids.length - 1]; if (!id) return; try { localStorage.setItem(BEARBEITET_MERKER, JSON.stringify({ id, zeit: new Date().toISOString() })); } catch { /* nur eine Merkhilfe */ } }
 const sicherung = {
+  fest: BACKUP_FEST,
+  kalenderWahl,
   ordnerWaehlbar: () => sicherungsOrdnerWaehlbar(),
   passwortMindestens: PASSWORT_MINDESTLAENGE,
   passwortPruefen: (passwort: string) => passwortPruefen(passwort),
   /** Fragt nach dem Zielordner und schreibt die Sicherung hinein. `fassung` steht im Kopf der Sicherung und auf dem Notfallblatt. */
-  /** opt.ordnerPruefen (Plan 02.12. P1): darf entscheiden, ob der gewählte Ordner genommen wird (Warnung beim Ordner des Pro-Tresors);
-   *  false bricht ab, ohne etwas zu schreiben. opt.schritt meldet, was gerade läuft („ordner“, „schreiben“, „gelerntes“). */
-  async exportieren(passwort: string | null, fassung: string, opt: { ordnerPruefen?: (name: string, proTresor: boolean) => Promise<boolean>; schritt?: (s: string) => void } = {}) {
-    let ziel = await chooseExportDestination("Wohin soll das Backup?");
-    // Pro-Tresor am Inhalt erkannt (tresorordner.json, Baustein des Klons) – nicht nur am Namen. „Anderen Ordner wählen“ öffnet die
-    // Ordnerwahl neu (0.9.26, wie Familienakte 2.28.96); bricht der Nutzer die Wahl selbst ab, endet es dort (AbortError des Browsers).
-    while (opt.ordnerPruefen && !(await opt.ordnerPruefen(ziel.name, await istProTresorOrdner(ziel)))) ziel = await chooseExportDestination("Wohin soll das Backup?");
+  /** Gewählt wird nur der Speicher (Ein Arbeitsplatz, 04.12.2026); die App legt dort `Private-Akte-Backup/` an und darin den Ordner mit
+   *  Datum. opt.arbeitsplatz: der gewählte Ort ist der Arbeitsplatz (Pro-Tresor …) – true = anderen Speicher wählen, false = abbrechen
+   *  (es wird nie in den Arbeitsplatz gesichert). opt.schritt meldet, was gerade läuft („schreiben“, „gelerntes“ …). */
+  async exportieren(passwort: string | null, fassung: string, opt: { arbeitsplatz?: (name: string) => Promise<boolean>; schritt?: (s: string) => void } = {}) {
+    let ziel = await chooseExportDestination("Speicher für das Backup wählen");
+    // Pro-Tresor am Inhalt erkannt (tresorordner.json, Baustein des Klons) und am festen Namen. „Anderen Speicher wählen“ öffnet die
+    // Wahl neu; bricht der Nutzer die Wahl selbst ab, endet es dort (AbortError des Browsers).
+    while (await istArbeitsplatz(ziel)) {
+      if (!opt.arbeitsplatz || !(await opt.arbeitsplatz(ziel.name))) throw new DOMException("Abgebrochen", "AbortError");
+      ziel = await chooseExportDestination("Speicher für das Backup wählen");
+    }
     opt.schritt?.("schreiben");
-    // Der Ordner am gewählten Ort heißt nach dieser App (Klaus 17.11.: von der Familienakte unterscheidbar). Darin liegt die
+    const ort = await festerBackupOrt(ziel);
+    // Der Ordner mit Datum heißt nach dieser App (Klaus 17.11.: von der Familienakte unterscheidbar). Darin liegt die
     // unveränderte Vollsicherung des Klons unter ihrem eigenen Namen – so kann auch die Familienakte sie einlesen.
-    const aussen = await backupOrdnerAnlegen(ziel);
+    const aussen = await backupOrdnerAnlegen(ort);
     // Merker „Backup läuft“ des Klons: bleibt er nach einem Neustart stehen, ist das Backup nicht fertig geworden (abgebrochen()).
     backupLaeuftMerken({ ordner: aussen.name, seit: new Date().toISOString() });
     try {
@@ -195,7 +241,7 @@ const sicherung = {
     // Das Gelernte reist mit (eigene Datei neben der Vollsicherung des Klons); klappt das nicht, bleibt das Backup der Akte gültig.
     opt.schritt?.("gelerntes");
     let gelernt: { regeln: number; kategorien: number } | null = null; try { gelernt = await gelerntesSchreiben(aussen, passwort, fassung); } catch { gelernt = null; }
-    return { gelernt, ziel: ziel.name, ordner: aussen.name, dateien: r.manifest.files.length, erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
+    return { gelernt, ziel: ort === ziel ? ziel.name : `${ziel.name} › ${ort.name}`, ordner: aussen.name, dateien: r.manifest.files.length, erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
       notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: r.manifest.createdAt, ordner: aussen.name, appVersion: fassung }) : null };
     } finally { backupLaeuftMerken(null); }
   },
@@ -206,21 +252,29 @@ const sicherung = {
   },
   /** Fragt nach dem Ordner mit der Sicherung und sagt, was dort liegt. Geschrieben wird nichts. */
   async importWaehlen() {
-    const gewaehlt = await chooseExportDestination("Wo liegt das Backup?");
-    // Gewählt werden darf der Backup-Ordner selbst oder der Ordner darüber (dann das jüngste „Privatakte_Backup_…“ darin).
-    const namen: string[] = [];
-    for await (const e of (gewaehlt as unknown as { values(): AsyncIterable<{ kind: string; name: string }> }).values()) if (e.kind === "directory" && e.name.startsWith(BACKUP_PRAEFIX)) namen.push(e.name);
-    namen.sort();
-    importOrdner = namen.length ? await gewaehlt.getDirectoryHandle(namen[namen.length - 1]) : gewaehlt;
+    const gewaehlt = await chooseExportDestination("Wo liegt das Backup? (den Speicher wählen genügt)");
+    // Gewählt werden darf der Speicher, der feste Ordner `Private-Akte-Backup` oder ein Backup-Ordner selbst. Gesucht wird am gewählten
+    // Ort und in `Private-Akte-Backup` darin; genommen wird das jüngste „Privatakte_Backup_…“ (Name mit Datum und Uhrzeit).
+    if (gewaehlt.name.startsWith(BACKUP_PRAEFIX)) importOrdner = gewaehlt;
+    else {
+      const funde: Array<{ name: string; ort: FileSystemDirectoryHandle }> = (await backupsIn(gewaehlt)).map((name) => ({ name, ort: gewaehlt }));
+      try { const fest = await gewaehlt.getDirectoryHandle(BACKUP_FEST); for (const name of await backupsIn(fest)) funde.push({ name, ort: fest }); } catch { /* kein fester Ordner hier */ }
+      funde.sort((a, b) => a.name.localeCompare(b.name));
+      const j = funde[funde.length - 1];
+      importOrdner = j ? await j.ort.getDirectoryHandle(j.name) : gewaehlt;
+    }
+    importProbe = null;
     const art = await sicherungArt(importOrdner);
     return importOrdner.name.startsWith(BACKUP_PRAEFIX) ? { ...art, name: importOrdner.name } : art;
   },
   /** Probe ohne Schreiben: jede Datei wird gelesen und mit ihrer Prüfsumme verglichen. */
-  async importPruefen(zugang?: Zugang) { if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen."); return sicherungProben(importOrdner, await browserVault(), zugang); },
+  async importPruefen(zugang?: Zugang) { if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen."); importProbe = await sicherungProben(importOrdner, await browserVault(), zugang); return importProbe; },
   /** Liest die geprüfte Sicherung ein. Leere Akte: alles kommt herein. Volle Akte: zusammenführen, bei Widerspruch bleibt die Fassung hier. */
   async importieren(zugang?: Zugang, revision?: number) {
     if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
-    const r = await sicherungEinlesen(importOrdner, await browserVault(), {}, revision, zugang);
+    // Kalender (Ein Arbeitsplatz, 04.12.2026): Termine, Fristen und Erinnerungen tragen eine beim Anlegen vergebene Kennung. Gleiche
+    // Kennung = derselbe Eintrag (Abgleich des Klons); unterscheidet er sich, zählt die jüngere Änderung. Alles andere bleibt wie hier.
+    const r = await sicherungEinlesen(importOrdner, await browserVault(), kalenderWahl(importProbe), revision, zugang);
     return { ...r, gelernt: await gelerntesEinlesen(importOrdner, zugang) };
   },
   /** Was hier gelernt ist (Zahlen für die Anzeige). */

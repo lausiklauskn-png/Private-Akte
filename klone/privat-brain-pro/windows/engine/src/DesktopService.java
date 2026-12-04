@@ -8,6 +8,7 @@ final class DesktopService {
     interface Host { JSONObject call(String method,JSONObject options)throws Exception; }
     private final DesktopState state;
     private final Host host;
+    private final DesktopSicherung sicherung;
     private final EncryptedMailStore storage;
     private final Vault vault;
     private final OriginalFileStore originals;
@@ -27,6 +28,7 @@ final class DesktopService {
         exports=new DesktopExports(state);
         storage=new EncryptedMailStore(state);vault=Vault.get(state);originals=new OriginalFileStore(state);
         proTresor=new DesktopProTresor(state,host,vault,originals);
+        sicherung=new DesktopSicherung(state,host);
         String client=new JSONObject(Files.readString(resources.resolve("gmail-desktop.json"))).optString("clientId");
         oauth=new DesktopOAuth(client,storage,url->host.call("browser",new JSONObject().put("url",url)));
         mail=new MailEngine(storage,oauth,vault);
@@ -62,6 +64,7 @@ final class DesktopService {
             case "ProVault" -> vault(method,o);
             case "ProFiles" -> files(method,o);
             case "ProFolders" -> folders(method,o);
+            case "ProSicherung" -> sicherung.call(method,o);
             case "ProShare" -> share(method,o);
             case "ProMail" -> mail(method,o);
             case "ProProtect" -> protect(method,o);
@@ -275,6 +278,10 @@ final class DesktopService {
             case "catalogFinish" -> {vault.catalogFinish(required(o,"ticket"));yield yes();}
             case "catalogAbort" -> {vault.catalogAbort(required(o,"ticket"));yield yes();}
             case "catalogInfo" -> vault.catalogInfo();
+            case "anhangZurueckBeginn" -> {String ticket=vault.attachmentRestoreBegin(o);yield ticket==null?new JSONObject().put("da",true):new JSONObject().put("ticket",ticket);}
+            case "anhangZurueckTeil" -> {vault.attachmentRestoreAppend(required(o,"ticket"),o.optLong("offset",-1),block(o));yield yes();}
+            case "anhangZurueckEnde" -> vault.attachmentRestoreFinish(required(o,"ticket"));
+            case "anhangZurueckAbbruch" -> {vault.attachmentRestoreAbort(required(o,"ticket"));yield yes();}
             case "catalogRead" -> bytes(vault.catalogRead(o.optLong("version",-1),o.optLong("offset",-1)));
             default -> throw new MailFailure("INVALID_INPUT");
         };

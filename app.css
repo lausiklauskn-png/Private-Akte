@@ -785,3 +785,9 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 /* Ziehen (03.12.2026): Leiste ohne langes Drücken – der Finger schiebt, die Seite rollt dort nicht; die Kopie wandert mit. */
 #werkleiste .werk,#kopfknoepfe [data-zieh]{touch-action:none}
 .zieh-kopie{opacity:.9;box-shadow:0 8px 22px rgba(11,49,84,.35);border-radius:50%;transition:none}
+/* ⓘ (Ein Arbeitsplatz 04.12.2026): Erklärung hinter dem i im Kreis, ohne Kasten */
+.pa-info{display:inline-block;vertical-align:middle;margin-left:6px;font-weight:400}
+.pa-info>summary{list-style:none;cursor:pointer;display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.pa-info>summary::-webkit-details-marker{display:none}
+.pa-info[open]{display:block;margin:4px 0 0}
+.pa-info p{color:var(--muted);font-size:13px;margin:4px 0;white-space:normal}
