@@ -49,3 +49,10 @@ der Liste; Tag-Tipp zeigt Kopf und Einträge; Stift und Erledigt treffen den ang
   OAuth-Client „Webanwendung“ der Familienakte (Google Cloud › APIs & Dienste › Anmeldedaten › autorisierte Weiterleitungs-URIs) – nur Klaus kann
   sie eintragen (Schritt im Klon: `docs/KALENDER-EINRICHTUNG.md`). Kein Code-Fehler; nachsehen, ob Klaus es eingetragen hat, sonst erinnern.
   Microsoft entsprechend (Entra › App „Familienakte“ › Authentifizierung › Single-Page-Anwendung).
+- **Erledigt (Klaus 04.12., 18:07):** Weiterleitungs-URI `…/Private-Akte/rahmen/kalender/` beim Client „Webanwendung“ (`950014505144-jko3…`) eingetragen.
+- **Windows-App: Google/Microsoft-Anmeldung fehlt ganz (Befund 04.12., nicht gebaut):** unter Windows ist `plattform()` = `windows`
+  (`windows/bridge/capacitor-tauri.js` meldet `getPlatform: 'windows'`), dann meldet sich der Klon über `__TAURI__.core.invoke('fa_kalender', …)` an
+  (Desktop-Client `950014505144-dvp3…`, Rückkehr über den Rechner selbst – bei Google nichts einzutragen). Die Hülle hat aber
+  `withGlobalTauri: false` und **keinen** Befehl `fa_kalender` in `windows/src-tauri/src/`. Bauen: den Befehl aus der Windows-App der Familienakte
+  (dort `fa_kalender`, Anmelden/Erneuern/Abmelden mit PKCE und Rückkehr auf 127.0.0.1) byte-nah übernehmen und für die Seite im Rahmen erreichbar
+  machen; zusammen mit dem `PBNetwork` von oben. Probe: Tauri-Aufruf gestellt; am PC prüfen.
