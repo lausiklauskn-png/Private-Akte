@@ -5,9 +5,9 @@ Klone nie von Hand ändern, nur `node tools/klon-nachziehen.mjs <name> --quelle 
 Nächste Fassung 0.9.36 (Code 126), an allen Stellen wie bei 0.9.35 (`sw.js`, `app.js`, `index.html`, `android/app/build.gradle`, `windows/…`,
 `tests/probe.cjs`, `tests/copilot.cjs`).
 
-## 1. Familienakte 2.28.101 nachziehen (sobald dort auf `main`)
+## 1. Familienakte 2.28.101 nachziehen – auf `main` als `0380ecf988ddc3b11ae54a740e5f06f204acf4f1` (PR #303 dort, gemeldet 04.12. 16:42 UTC)
 Auto-Backup-Meldung mit Knopf „Ordner neu wählen“ (`lib/ui-activity.ts`, `app/ui-activity.tsx`, `app/zweiter-ort-karte.tsx`). Klon `familienakte`
-von `f65c3f2` auf den gemeldeten Commit ziehen, `npm run bau`, `npm test`, Proben `kalender-sprung` 15, `kalender-breit` 27, `kalender-eingabe` 19,
+von `f65c3f2` auf `0380ecf` ziehen (`--stand 0380ecf988ddc3b11ae54a740e5f06f204acf4f1`; Kalender/Kennungen dort unverändert, neu: Meldungen mit Knopf `knopf {text, ereignis}` in `lib/ui-activity.ts`, „Anderen Ort wählen …“ neben „Jetzt sichern“), `npm run bau`, `npm test`, Proben `kalender-sprung` 15, `kalender-breit` 27, `kalender-eingabe` 19,
 `kalender-tag-stift`, `akte-0926`, `ein-arbeitsplatz`, `probe.cjs`. Prüfen, ob die Meldung in der Akte erscheint (Kopie/Auto-Backup in
 Tresor & Sicherung) und der Knopf dort die Ordnerwahl der Akte öffnet; wenn nicht, Hülle anschließen, Probe mit Gegenprobe.
 
