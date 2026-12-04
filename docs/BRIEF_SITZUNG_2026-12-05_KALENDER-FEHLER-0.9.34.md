@@ -56,6 +56,9 @@ Hülle (`src/kalender-seite.tsx`, `rahmen/kalender/seite.css`) kommen; Klon-Fehl
   `setNurTag(null)`. Vorschlag: den gewählten Tag (`tag`) behalten und den Chip „Tag (n)“ immer zeigen, wenn ein Tag gewählt ist; „Zeitraum“ schaltet nur die
   Liste um. Gilt für beide Kalender → in der Familienakte bauen, dann nachziehen.
 
+- **Bild 13:39 (Familienakte 2.28.99, 10.12. angetippt):** dort greift „Tag (1)“ jetzt; der eine Eintrag ist „Krankschreibung Schnappfinger 26.08. bis 18.12.
+  · zurückgestellt“. Mehrtägige und zurückgestellte/erledigte Einträge erscheinen also an jedem Tag ihrer Spanne – mit Klaus klären, ob das so bleiben soll.
+
 ## Vorgehen
 
 - Probe nach dem Muster `tests/kalender-eingabe.cjs`/`kalender-breit.cjs`: Einträge an mehreren Tagen, Tag antippen → nur dieser Tag (auch nach
