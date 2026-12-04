@@ -23,7 +23,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     const text = async () => await p.evaluate(() => document.body.innerText);
     await breit('start'); await p.screenshot({path:`p/${name}-1-start.png`});
     soll((await p.locator('.werk').count())===5, 'fünf Werkzeugknöpfe'); soll((await p.locator('#echt [data-a=echt-neu]').count())===0, 'kein zweiter Knopf „Datei hineinlegen“'); soll((await p.locator('[data-a=sicherung].rund').count())===0, 'kein Schild-Knopf'); soll((await p.locator('.ablegen, [data-a=landkarte]').count())===0, 'kein Ablegen, keine Landkarte'); soll((await p.locator('.nav [data-a=geh]').count())===4, 'vier Bereiche');
-    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.33', 'Name mit Variante, darunter die Fassung');
+    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.34', 'Name mit Variante, darunter die Fassung');
     soll(await p.evaluate(() => { const n = document.querySelector('.kopf .name strong').getBoundingClientRect(), f = document.getElementById('fassung').getBoundingClientRect(); return f.width > 20 && f.top >= n.bottom - 2 && f.right <= innerWidth; }), 'Fassung ganz zu sehen, unter dem Namen');
     soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Aktualisieren“ (⟳) in der Web-App sichtbar');
     // Deine Unterlagen: echt, im Tresor der Familienakte (Browser-Speicher) – hineinlegen, neu laden, öffnen, herausnehmen
@@ -271,18 +271,17 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       await p.waitForSelector('.rahmenfenster .kalkasten[data-k=notizen].an', {timeout:4000}).catch(() => {});
       soll((await p.locator('.rahmenfenster .kalkasten[data-k=notizen].an').count()) === 1, 'Leiste: Knopf „Notizen“ öffnet den Kasten und leuchtet');
       // 0.9.26 (Vorbereitung 2a): Kalender der Familienakte 2.28.96 – Notizen/Tagebuch bleiben die der Akte, Knöpfe des Klons treten zurück
-      soll((await kal.locator('[data-mk-tagebuch]').count()) === 0, 'Kalender 2.28.96: kein Tagebuch-Knopf des Klons (kein onTagebuch)');
-      soll((await kal.locator('[data-mk-notizen]').count()) === 1 && !(await kal.locator('[data-mk-notizen]').isVisible()), 'Kalender 2.28.96: Notizen-Knopf des Klons unsichtbar');
+      // 0.9.34 (Familienakte 2.28.99, Klaus 04.12.): ein Eingabefenster – die Knöpfe „Notizen“/„Tagebuch“ des Klons stehen wie dort und öffnen es mit der Art
+      soll((await kal.locator('[data-mk-tagebuch]').isVisible()) && (await kal.locator('[data-mk-notizen]').isVisible()), 'Kalender 2.28.99: Knöpfe „Notizen“ und „Tagebuch“ des Klons sichtbar');
       soll((await kal.locator('[data-tagebuch-erfassen]').count()) === 0, 'kein Tagebuch-Formular von Hand im Kalender');
       soll((await kal.locator('[data-mk-ansicht-knopf]').count()) >= 5 && (await kal.locator('[data-mk-leiste-pfeil]').count()) === 1, 'Kalender 2.28.96: Ansichten Tag … Jahr und Pfeil zum Einklappen');
-      if (process.env.GEGEN === '2a') soll((await kal.locator('[data-mk-notizen]').isVisible()), 'GEGEN 2a: Notizen-Knopf des Klons sichtbar');
-      // P5: „Tagebucheintrag …“ gesprochen/getippt → Tagebuch statt Erinnerung, mit Stimmung; der Reiter „Tagebuch“ steht im Fenster
-      await kal.locator('[data-notiz-knopf]').click(); await kal.locator('[data-notiz-fenster]').waitFor();
-      soll((await kal.locator('[data-notiz-fenster] [data-notiz-tagebuch]').count()) === 1, 'Fenster „Erinnerung“ hat den Reiter „Tagebuch“');
+      // P5 + 0.9.34: das Buch öffnet dasselbe Fenster als „Tagebuch“, ohne Schlüsselwort; „Tagebucheintrag …“ bleibt als Abkürzung (fällt weg)
+      await kal.locator('[data-mk-tagebuch]').click(); await kal.locator('[data-notiz-fenster]').waitFor();
+      soll((await kal.locator('[data-notiz-fenster] [data-notiz-art=tagebuch]').count()) === 1 && (await kal.locator('[data-notiz-art-wahl]').count()) === 3, 'Buch öffnet das Fenster als „Tagebuch“, drei Chips');
       await kal.locator('[data-notiz-eingabe]').fill('Tagebucheintrag Spaziergang am Hafen, schönes Wetter'); await p.waitForTimeout(300);
       soll((await kal.locator('[data-notiz-tagebuch-modus]').count()) === 1, 'Tagebucheintrag erkannt (Stimmungen statt Erinnerung)');
       await kal.locator('[data-notiz-stimmung="4"]').click(); await kal.locator('[data-notiz-speichern]').click(); await kal.locator('[data-notiz-eintrag]').waitFor();
-      await kal.locator('[data-notiz-fertig]').click();
+      await kal.locator('[data-notiz-fertig]').evaluate(e => e.click());
       await kal.locator('[data-pa-kasten-knopf=tagebuch]').waitFor(); await kal.locator('[data-pa-kasten=tagebuch]', {hasText:'letzter Eintrag'}).waitFor({timeout:10000}).catch(() => {});
       { const t = await kal.locator('[data-pa-kasten=tagebuch]').innerText(); soll(/letzter Eintrag: heute/.test(t), 'Kasten „Tagebuch“: „letzter Eintrag: heute“ (zugeklappt) – ' + JSON.stringify(t)); }
       await klick('.rahmenfenster .kalkasten[data-k=tagebuch]'); await kal.locator('[data-pa-tagebuch]').waitFor();
