@@ -1,0 +1,33 @@
+# Bauauftrag Private Akte – nach 0.9.35 (Stand 04.12.2026)
+
+Freibrief Klaus 03.12.2026: Proben grün → zusammenführen und veröffentlichen (Android mit Update-Server, Windows, Web), Nachweis schreiben.
+Klone nie von Hand ändern, nur `node tools/klon-nachziehen.mjs <name> --quelle … --stand <commit>`, `git add -f klone/`, `npm test`.
+Nächste Fassung 0.9.36 (Code 126), an allen Stellen wie bei 0.9.35 (`sw.js`, `app.js`, `index.html`, `android/app/build.gradle`, `windows/…`,
+`tests/probe.cjs`, `tests/copilot.cjs`).
+
+## 1. Familienakte 2.28.101 nachziehen (sobald dort auf `main`)
+Auto-Backup-Meldung mit Knopf „Ordner neu wählen“ (`lib/ui-activity.ts`, `app/ui-activity.tsx`, `app/zweiter-ort-karte.tsx`). Klon `familienakte`
+von `f65c3f2` auf den gemeldeten Commit ziehen, `npm run bau`, `npm test`, Proben `kalender-sprung` 15, `kalender-breit` 27, `kalender-eingabe` 19,
+`kalender-tag-stift`, `akte-0926`, `ein-arbeitsplatz`, `probe.cjs`. Prüfen, ob die Meldung in der Akte erscheint (Kopie/Auto-Backup in
+Tresor & Sicherung) und der Knopf dort die Ordnerwahl der Akte öffnet; wenn nicht, Hülle anschließen, Probe mit Gegenprobe.
+
+## 2. Private Brain Pro nachziehen (sobald dessen Kalender-Knöpfe behoben sind)
+Auftrag dort: `docs/BRIEF_PRIVATE-BRAIN-PRO_2026-12-04_KALENDER-KOPF.md`. Danach Klon `privat-brain-pro` (heute `a476511`) auf `main` ziehen,
+`npm test`, `test-native`. Der neue Stand bringt den eigenen Kalender von Private Brain Pro mit: prüfen, dass er im Rahmen lesbar ist und
+nicht mit dem Kalender der Akte verwechselt wird (Leiste, Glocke, `?notiz=1`).
+
+## 3. Geparkt – nicht bauen, bis Klaus es sagt
+Frage 5 (Tagesliste): erledigte bleiben blass in der Tagesliste, mehrtägige Einträge stehen an jedem Tag – so wie heute (Familienakte 2.28.100).
+
+## 4. Ältere offene Punkte (aus `CLAUDE.md`)
+- Ordnerfreigaben: `freigabeInGebrauch` in Private Brain Pro kennt die Orte der Akte nicht (`PaTresorPlugin`, `FamilienakteOrdnerPlugin`) –
+  braucht dort eine Stelle, an der die Gast-App ihre Orte meldet (Bedarf an Privat-Brain-Pro).
+- Klon `datei-organizer` → `143038d` (DO #136) nachziehen; prüfen, ob dessen Backup im Rahmen der Akte sichtbar sein soll.
+- Postfach der Familienakte: Pin `40ec8b0`, ohne `native-vault.js` – Nachzug offen.
+- Bedeutungssuche der Akte an die gemeinsame Ablage (`Family_Projekt_de`).
+- Rote Meldung im Kalender „removeEntry … modifications are not allowed“ (OPFS) – im Klon der Familienakte untersuchen.
+- Mikrofon-Wahl (Bluetooth) wird an „Android“ der Hülle nicht weitergereicht.
+
+## 5. Gerätetest 0.9.35 (Klaus)
+Kasten „Notizen“ ohne Glocke, nur Blatt; drei Kästen gleich hoch und auf einer Linie; Sprung aus Glocke/„Als Nächstes“ bringt den Eintrag in die Mitte
+der Liste; Tag-Tipp zeigt Kopf und Einträge; Stift und Erledigt treffen den angetippten Termin (auch nach Backup einlesen); Ansichtswechsel behält den Tag.
