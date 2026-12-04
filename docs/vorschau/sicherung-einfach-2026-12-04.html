@@ -1,0 +1,59 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sicherung einfach – Vorschau</title>
+<style>
+:root{--blau:#0f2f57;--linie:#d5dfe8;--gruen:#15803d;--rot:#b91c1c;--grau:#64748b;--hell:#f4f7fb}
+body{margin:0;background:var(--hell);font:16px/1.45 system-ui,Segoe UI,Roboto,sans-serif;color:#0f172a}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;color:var(--blau);margin:8px 0 16px}
+.karte{background:#fff;border:1px solid var(--linie);border-radius:14px;padding:18px;margin-bottom:14px}
+.ampel{font-weight:700;font-size:18px;margin:0 0 12px}.ampel.gut{color:var(--gruen)}.ampel.rot{color:var(--rot)}
+.zeile{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--linie)}
+.zeile b{min-width:170px;color:var(--grau);font-weight:600}
+.knoepfe{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{font:inherit;border-radius:10px;padding:10px 16px;border:1px solid var(--blau);cursor:pointer;background:#fff;color:var(--blau)}
+button.haupt{background:var(--blau);color:#fff}
+.hinweis{background:#fff7e6;border:1px solid #f5c26b;border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.fehler{background:#fdecec;border:1px solid #f3b4b4;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.fehler button{border-color:var(--rot);color:var(--rot)}
+details{background:#fff;border:1px solid var(--linie);border-radius:14px;padding:12px 18px}
+summary{cursor:pointer;font-weight:600;color:var(--blau)}
+details ul{margin:10px 0 0;padding-left:20px;color:#334155}
+small{color:var(--grau)}
+</style></head><body><main>
+<h1>Tresor &amp; Backup – Vorschau „einfach“</h1>
+
+<p><small>Fall 1: alles gut</small></p>
+<section class="karte">
+<p class="ampel gut">✓ Deine Akte ist sicher – gesichert heute 16:09</p>
+<div class="zeile"><b>Hier arbeitest du</b><span>SD-Karte · Meine Familienakte</span></div>
+<div class="zeile"><b>Hierhin wird gesichert</b><span>Extreme SSD · verschlüsselt</span></div>
+<div class="knoepfe"><button class="haupt">Jetzt sichern</button><button>Anderen Speicher wählen</button></div>
+</section>
+
+<p><small>Fall 2: SSD steckt nicht (kein roter Kasten)</small></p>
+<section class="karte">
+<p class="hinweis">Extreme SSD nicht eingesteckt – sichert beim nächsten Einstecken. Auf dem Gerät ist gesichert (heute 16:09).</p>
+<div class="zeile"><b>Hier arbeitest du</b><span>SD-Karte · Meine Familienakte</span></div>
+<div class="zeile"><b>Hierhin wird gesichert</b><span>Extreme SSD · zuletzt gestern 18:30</span></div>
+<div class="knoepfe"><button class="haupt">Jetzt sichern</button><button>Anderen Speicher wählen</button></div>
+</section>
+
+<p><small>Fall 3: echter Fehler – eine Meldung oben, „Beheben“ springt auf den Knopf</small></p>
+<div class="fehler"><span>Sicherung auf „Extreme SSD“ ist seit 7 Tagen nicht gelungen.</span><button>Beheben</button></div>
+<section class="karte">
+<p class="ampel rot">Sicherung fehlt seit 7 Tagen</p>
+<div class="zeile"><b>Hier arbeitest du</b><span>SD-Karte · Meine Familienakte</span></div>
+<div class="zeile"><b>Hierhin wird gesichert</b><span>Extreme SSD · nicht erreichbar</span></div>
+<div class="knoepfe"><button class="haupt">Jetzt sichern</button><button style="outline:3px solid #f59e0b">Anderen Speicher wählen</button></div>
+<p><small>← nach „Beheben“ leuchtet dieser Knopf: SSD einstecken und „Jetzt sichern“, oder einen anderen Speicher wählen (USB, Festplatte, Tabletspeicher – nicht die SD-Karte der Akte, keine Cloud).</small></p>
+</section>
+
+<details><summary>Mehr Möglichkeiten</summary><ul>
+<li>Sicherung einlesen (zurückholen) · Wiederherstellung testen · Notfallblatt</li>
+<li>Lesbar statt verschlüsselt</li>
+<li>Mehrere Geräte abgleichen (erscheint erst ab zwei Geräten)</li>
+<li>Paket per Teilen · Familienakte exportieren · OneDrive/PC-USB · Tresor prüfen</li>
+<li>Arbeitsplatz umziehen (mit Warnung)</li>
+</ul></details>
+<p><small>Nicht mehr auf dieser Seite: Bedeutungssuche, Spracherkennung, KI-Modelle, Maske → Einstellungen · Pro-Eingang, Gemerkter Ausgang, Zielbestätigung → Einstellungen › Pro-Apps</small></p>
+</main></body></html>
