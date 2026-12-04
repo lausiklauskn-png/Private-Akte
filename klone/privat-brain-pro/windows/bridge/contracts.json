@@ -128,11 +128,29 @@
     "catalogAbort",
     "catalogInfo",
     "catalogRead",
+    "anhangZurueckBeginn",
+    "anhangZurueckTeil",
+    "anhangZurueckEnde",
+    "anhangZurueckAbbruch",
     "tresorZustand",
     "tresorEinziehen",
     "tresorSperren",
     "tresorVerzeichnis",
     "tresorFach",
     "tresorUebergabe"
+  ],
+  "ProSicherung": [
+    "zustand",
+    "waehlen",
+    "vergessen",
+    "liste",
+    "ordner",
+    "beginn",
+    "teil",
+    "ende",
+    "abbruch",
+    "lesen",
+    "groesse",
+    "entfernen"
   ]
 }
