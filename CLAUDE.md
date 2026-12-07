@@ -48,8 +48,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **P6 gebaut:** `src/tresor.ts` ruft beim Laden `backupOrdnerSetzen(BACKUP_FEST)` – die Sicherung (Zweiter Ort des Klons) legt `Private-Akte-Backup/Familienakte_Vollsicherung_…`
   an (Einzel-Backup lag schon dort). Alte Sicherungen in `Familienakte_Backup/` bleiben liegen und werden dort nicht mehr aufgeräumt. `notfallblattName` über
   `notfallblattDateiname` des Klons (gleicher Name wie 0.9.39). Windows: die Akte nimmt den Ordnerweg des Organizers, ein natives Aufräumen alter Sicherungen gibt es dort nicht.
+- Klon `privat-brain-pro` @ `e52872b` (Private Brain Pro 1.0.72: Postfach im Handyformat, Punkte 21–26, Kalender-Rahmen; Hauptsitzung mit Klaus' Freigabe).
+  Keine neuen Plugins, Rechte oder Java-Dateien (nur `native/mail-ebenen.css` neu).
 - Proben: `sicherung-0939` 18 (GEGEN=6 ohne Setzer → 2 rot), `test-native` 68 (Löschmuster), `kopie-meldung` 24, `ein-arbeitsplatz` 18, `einrichten` 48, `akte-0926` 74,
-  Kalender-Proben, `leiste` 116, `copilot` 188, `akte-hallo` 14, `doppelte` 7, `probe.cjs` 656/0, `npm test`. Am Gerät ungeprüft.
+  Kalender-Proben, `leiste` 116, `copilot` 188, `akte-hallo` 14, `doppelte` 7, `mail-neu` 7, `android-diktat` 39, `tools-sprache` 6, `mikrofon` 19, `probe.cjs` 656/0, `npm test`. Am Gerät ungeprüft.
 
 ## Sicherung: Fehler aus Klaus' Bildern (07.12.2026, Bausitzung) – Fassung 0.9.39 (Code 129), PR #207, **veröffentlicht 07.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.39.md`, nicht erneut auslösen; nächste 0.9.40 – Code 130
 
