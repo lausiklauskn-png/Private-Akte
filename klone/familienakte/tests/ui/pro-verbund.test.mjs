@@ -40,7 +40,7 @@ try {
    const {outputText}=ts.transpileModule(readFileSync(`${ROOT}/app/${name}.ts`,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}});
    await route.fulfill({contentType:'text/javascript',body:outputText});
  });
- await page.route(/\/lib\/(pro-begleitdatei|uebergabe-vorschlaege)(\.ts)?$/,async route=>{
+ await page.route(/\/lib\/(pro-begleitdatei|uebergabe-vorschlaege|akte-annahme)(\.ts)?$/,async route=>{
    const name=new URL(route.request().url()).pathname.split('/').pop().replace(/\.ts$/,'');
    const {outputText}=ts.transpileModule(readFileSync(`${ROOT}/lib/${name}.ts`,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}});
    await route.fulfill({contentType:'text/javascript',body:outputText});
@@ -131,6 +131,13 @@ try {
    await panel.getByRole('button',{name:'Pro-Eingang prüfen',exact:true}).click();
    await panel.getByRole('heading',{name:'Gemerkter Ausgang',exact:true}).waitFor();
    return /Zielbestätigung offen/.test(await panel.innerText());
+ });
+ await step('Brief 2026-12-08 Punkt 12: gemerkter Ausgang lässt sich aus der Liste nehmen (nur der Merker)',async()=>{
+   const panel=page.locator('[data-pro-verbund]');
+   const vorher=await panel.locator('[data-ausgang-vergessen]').count();
+   await panel.locator('[data-ausgang-vergessen]').first().click();
+   await page.waitForFunction(n=>document.querySelectorAll('[data-pro-verbund] [data-ausgang-vergessen]').length===n-1,vorher);
+   return vorher>=1&&/Im Tresor und in der Ziel-App ändert sich nichts/.test(await panel.innerText());
  });
  await step('Rückweg behält Bezug; geänderte Bytes bekommen eine eigene Fassung',async()=>page.evaluate(async()=>{
    const api=await import('/__pro_probe/pro-verbund');window.__verbund.failSend=false;

@@ -14,7 +14,10 @@ import type { DocumentIntakeSource } from "@/lib/document-intake";
 import { gleichZumZiel } from "./sprung";
 import { KlappLeiste } from "./klapp";
 import { ORGANIZER_QUELLE } from "../lib/organizer-uebernahme";
+import { ANNAHME_QUELLE, herkunftSatz, rueckwegMoeglich } from "../lib/akte-annahme";
+import { mailOeffnen, postfachDa } from "./postfach";
 import { aehnlichInAkte, type AktenEintrag, type Aehnlich } from "../lib/aehnlich-in-akte";
+import { eingangDokument, type BestandsDokument } from "../lib/eingang-bestand";
 const ZEILEN_SCHLUESSEL = "familienakte-eingang-zeilen-v1";
 /** Gerätetest 03.12.2026 Punkt 7: alle Kästen der Eingangszentrale einklappbar; ab Werk offen nur „Eingänge prüfen“. Ein Sprung öffnet sein Ziel (umgebungOeffnen). */
 const EINGANG_ZU = ["neu", "email", "cloud", "lokal", "online"];
@@ -64,6 +67,7 @@ export function CentralIntakeCenter({
   onKiSortieren,
   grenzeBytes = Infinity,
   onGo,
+  bestand = null, onNeuAblegen, onUebernommeneWeg,
 }: {
   queue: CentralIntakeQueueItem[];
   storageReady: boolean;
@@ -98,6 +102,12 @@ export function CentralIntakeCenter({
   /** Sichere Dateigröße dieses Geräts; darüber nur einzeln (Verkleinern). */
   grenzeBytes?: number;
   onGo: (id: "help" | "documents" | "security" | "reminders", targetId?: string) => void;
+  /** Brief 2026-12-08: Bestand der Akte (null = nicht geladen); ein „Übernommen“ zeigt den echten Bereich, Titel und ob das Dokument noch da ist. */
+  bestand?: Map<string, BestandsDokument> | null;
+  /** „Neu ablegen“: ein Übernommen, dessen Dokument fehlt, wird wieder ein offener Eingang. */
+  onNeuAblegen?: (id: string) => void;
+  /** „Übernommene aus der Liste nehmen“: nur die Zeilen, nie die Dokumente. */
+  onUebernommeneWeg?: (ids: string[]) => void;
 }) {
   const [dragging, setDragging] = useState(false);
   const [offen, setOffen] = useState<Set<string>>(() => new Set());
@@ -111,7 +121,12 @@ export function CentralIntakeCenter({
   const activeQueue = queue.filter((item) => !istErledigt(item));
   // Prüfbericht K1: die Zählerkästen filtern die Liste (vorher rollten alle drei nur zur selben Liste).
   const [filter, setFilter] = useState<QueueFilter>("alle");
-  const sichtbar = filter === "alle" ? queue : queue.filter((item) => item.status === FILTER_STATUS[filter]);
+  // Annahme aus Private Brain Pro (04.12.2026): was von dort kommt, lässt sich für sich zeigen, sortieren und ablegen.
+  const [nurBrain, setNurBrain] = useState(false);
+  const ausBrain = (item: CentralIntakeQueueItem) => item.uebergabeVorschlag?.quelle === ANNAHME_QUELLE || item.proUebergabe?.quelle === "private-brain";
+  const brainZahl = activeQueue.filter(ausBrain).length;
+  const nachStatus = filter === "alle" ? queue : queue.filter((item) => item.status === FILTER_STATUS[filter]);
+  const sichtbar = nurBrain && brainZahl ? nachStatus.filter(ausBrain) : nachStatus;
   const zeigeFilter = (f: QueueFilter) => { setFilter((alt) => alt === f ? "alle" : f); gleichZumZiel("#intake-queue-list", { nurWennNoetig: true }); };
   // U8 (2.28.39): ein Zähler mit 0 ist kein Knopf (er hätte nichts zu zeigen); sonst filtert er die Liste, zweiter Tipp zeigt alle.
   const zaehler = (f: Exclude<QueueFilter, "alle">, anzahl: number, wort: string) => anzahl
@@ -182,6 +197,7 @@ export function CentralIntakeCenter({
         {zaehler("pruefen", counts.review, "prüfen")}
         {zaehler("zurueck", counts.deferred, "zurückgestellt")}
       </div>
+      {brainZahl > 0 && <button type="button" className={`text-link queue-brain-filter${nurBrain ? " active" : ""}`} aria-pressed={nurBrain} onClick={() => setNurBrain((v) => !v)} data-queue-brain={nurBrain ? "an" : "aus"}>{nurBrain ? "Alle Eingänge zeigen" : `Nur aus Private Brain Pro (${brainZahl})`}</button>}
       {queue.length > 0 && <button type="button" className="text-link queue-alle-auf" onClick={alleUmschalten} data-eingang-alle-auf={alleAuf ? "ja" : "nein"}>{alleAuf ? "Zeilen zuklappen" : "Alle Zeilen aufklappen"}</button>}
       {filter !== "alle" && <p className="queue-filter-hinweis" data-queue-filter-an>Gezeigt: nur „{FILTER_STATUS[filter]}“ ({sichtbar.length}). <button type="button" className="text-link" onClick={() => setFilter("alle")}>Alle zeigen</button></p>}
       <AuswahlLeiste name="Eingänge" gesamt={activeQueue.length} gewaehlt={selectedIds.length}
@@ -204,11 +220,14 @@ export function CentralIntakeCenter({
           const l = lage.get(item.id);
           const fristTag = !erledigt && l?.ablegbar ? sammelFrist(item) : null;
           const auf = alleAuf || offen.has(item.id);
-          const titel = analysis ? centralIntakeDisplayTitle(analysis) : item.file.name;
+          const titelEingang = analysis ? centralIntakeDisplayTitle(analysis) : item.file.name;
           const vomOrganizer = item.uebergabeVorschlag?.quelle === ORGANIZER_QUELLE;
           // Punkt 9: was der Datei-Organizer eingeordnet hat, heißt ehrlich so – mit seinem Vorschlag in der Zeile, damit ein Blick reicht.
           const stand = vomOrganizer && !erledigt && item.status !== "Analyse läuft" && item.status !== "Zurückgestellt" ? "vom Organizer eingeordnet" : item.status;
-          const bereich = vomOrganizer && item.uebergabeVorschlag?.lebensbereich ? item.uebergabeVorschlag.lebensbereich : analysis?.plan.lifeArea;
+          // Punkt 15/16: ein „Übernommen“ zeigt Bereich und Titel des Dokuments in der Akte – oder dass es nicht mehr da ist.
+          const dok = eingangDokument(item, bestand);
+          const bereich = dok?.stand === "da" ? dok.bereich : vomOrganizer && item.uebergabeVorschlag?.lebensbereich ? item.uebergabeVorschlag.lebensbereich : analysis?.plan.lifeArea;
+          const titel = dok && dok.stand !== "fehlt" ? dok.titel : titelEingang;
           return <article className={`intake-queue-item status-${statusClass[item.status]}${erledigt ? " erledigt" : ""}${auf ? " auf" : " zu"}${vomOrganizer ? " vom-organizer" : ""}`} key={item.id} id={`eingang-${item.id}`} data-eingang-auf={auf ? "ja" : "nein"}>
             <span className="queue-select">{!erledigt && <AuswahlKaestchen an={item.selected} titel={titel} onWechsel={() => onToggle(item.id)} data-queue-wahl={item.id}/>}</span>
             <div className="queue-icon">{analysis?.email ? <Mail/> : <FileText/>}</div>
@@ -218,7 +237,8 @@ export function CentralIntakeCenter({
                 <strong className="queue-zeile-titel">{titel}</strong>
                 <small className="queue-zeile-angaben">{analysis ? `${analysis.fileKind} · ${bereich} · ${fmtBytes(item.file.size)}` : `${fmtBytes(item.file.size)} · Analyse läuft`}{vomOrganizer && item.uebergabeVorschlag?.dokumentart ? ` · ${item.uebergabeVorschlag.dokumentart}` : ""}</small>
                 {aehnlich.get(item.id) && <span className="badge warning queue-aehnlich" data-aehnlich={item.id}>ähnlich wie „{aehnlich.get(item.id)!.titel}“ in der Akte</span>}
-                <span className={`badge ${vomOrganizer && stand !== item.status ? "success" : statusClass[item.status]}`} data-eingang-stand>{stand}</span>
+                {ausBrain(item) && <span className="badge" data-eingang-brain>aus Private Brain</span>}
+                <span className={`badge ${dok?.stand === "fehlt" ? "warning" : vomOrganizer && stand !== item.status ? "success" : statusClass[item.status]}`} data-eingang-stand>{dok?.stand === "fehlt" ? "nicht mehr in der Akte" : dok?.stand === "aussortiert" ? "aus der Akte genommen" : stand}</span>
                 <ChevronDown size={16} className="queue-zeile-pfeil" aria-hidden="true"/>
               </button>
               {auf && <div className="queue-details" data-eingang-details>
@@ -226,7 +246,10 @@ export function CentralIntakeCenter({
                 {!erledigt && l?.sicher && <p className="queue-sammel sicher" data-sammel-grund="sicher">sicherer Vorschlag – wird mit „ablegen“ so gespeichert</p>}
                 {fristTag && <label className="check-row queue-frist-an" data-sammel-frist={item.id}><input type="checkbox" checked={fristAn.has(item.id)} onChange={(e) => setFristAn((alt) => { const n = new Set(alt); if (e.target.checked) n.add(item.id); else n.delete(item.id); return n; })}/><span>Frist {deutsch(fristTag)} beim Ablegen mit anlegen</span></label>}
                 {analysis && <><p>{analysis.contentMessage}</p>{analysis.groupHint && <p><b>Zusammenhang:</b> {analysis.groupHint}</p>}{analysis.email && <p><b>E-Mail:</b> {`${analysis.email.sender || "Absender unbekannt"}${analysis.email.sentAt && !Number.isNaN(new Date(analysis.email.sentAt).getTime()) ? ` · ${new Date(analysis.email.sentAt).toLocaleDateString("de-DE")}` : ""} · ${analysis.email.attachmentNames.length} Anlage${analysis.email.attachmentNames.length === 1 ? "" : "n"}`}</p>}{!erledigt && analysis.possibleTask && <p><b>Aufgabe:</b> {analysis.possibleTask}</p>}{!erledigt && analysis.possibleDeadline && <p><b>Frist:</b> {deutsch(analysis.possibleDeadline)} <button type="button" className="text-link" data-frist-uebernehmen disabled={item.status === "Analyse läuft"} onClick={() => onReview(item.id, true)} title="Öffnet die Prüfung mit angehakter Frist; Dokument und Frist werden zusammen gespeichert und verknüpft">Als Frist übernehmen</button></p>}{!erledigt && analysis.plan.duplicateIds.length > 0 && <p className="queue-warning"><b>Mögliche Dublette:</b> vorhandenes Dokument zuerst ansehen.</p>}</>}
+                {item.uebergabeVorschlag?.mail && <p className="queue-herkunft" data-eingang-herkunft={item.id}>{herkunftSatz(item.uebergabeVorschlag.mail)}{item.uebergabeVorschlag.mail.betreff ? ` · „${item.uebergabeVorschlag.mail.betreff}“` : ""}{rueckwegMoeglich(item.uebergabeVorschlag.mail) && postfachDa() && <> · <button type="button" className="text-link" onClick={() => mailOeffnen(item.uebergabeVorschlag!.mail!)} data-mail-oeffnen={item.id}>Mail öffnen ›</button></>}</p>}
                 {item.error && <p className="form-error">{item.error}</p>}
+                {dok?.stand === "fehlt" && <p className="queue-warning" data-dokument-fehlt={item.id}><b>Dokument nicht mehr in der Akte.</b> Es wurde hier übernommen, steht aber nicht (mehr) in der Bibliothek – etwa nach einem Wechsel des Arbeitsplatzes oder nach endgültigem Löschen. {item.ordnerDatei || item.file instanceof File ? "„Neu ablegen“ legt die Datei noch einmal ab" : "Die Datei selbst hebt der Eingang nach dem Ablegen nicht auf – bitte neu in den Eingang ziehen"}, „Löschen“ nimmt nur diese Zeile weg.</p>}
+                {dok?.stand === "aussortiert" && <p className="queue-sammel" data-dokument-aussortiert={item.id}>Aus der Akte genommen – steht in der Bibliothek unter „Aussortiert“ und lässt sich dort zurückholen.</p>}
                 {item.uebergabeVorschlag && <p>{item.uebergabeVorschlag.quelle === "große KI" ? "Vorschläge von KI" : `Fremde Einordnungsvorschläge aus „${item.uebergabeVorschlag.quelle}“`} sind in „Zuordnung prüfen“ verfügbar.</p>}
                 {item.uebergabeHinweis && <p>{item.uebergabeHinweis}</p>}
                 {aehnlich.get(item.id) && <div className="queue-aehnlich-block" data-aehnlich-block={item.id}><p><b>Ähnlich wie „{aehnlich.get(item.id)!.titel}“ in der Akte</b> – {aehnlich.get(item.id)!.grund === "fassung" ? "dieselbe PDF in einer anderen Fassung (gleiche Herkunft, anderer Inhalt)" : "gleicher Absender, gleiches Datum, ähnlicher Titel"}.</p>
@@ -239,14 +262,16 @@ export function CentralIntakeCenter({
               {!erledigt && <button className="button primary klein" disabled={item.status === "Analyse läuft"} onClick={() => onReview(item.id)} title="Einzeln prüfen: alle Angaben ansehen und ändern" data-einzeln-pruefen={item.id}><PenLine size={15} aria-hidden="true"/>Zuordnung prüfen</button>}
               {!erledigt && <button className="button secondary klein" onClick={() => onSetStatus([item.id], "Zurückgestellt")}>Zurückstellen</button>}
               {onKi && <button type="button" className="button secondary klein an-ki-knopf" onClick={() => onKi([item.id])} title={analysis?.email ? "Mail mit Text und allen Anlagen pseudonymisiert ins Pseudo-Fenster" : "Pseudonymisiert ins Pseudo-Fenster"} data-eingang-ki={item.id}>An KI</button>}
-              {item.status === "Übernommen" && <span className="queue-gespeichert" data-gespeichert>{item.dasselbe ? "Nicht doppelt abgelegt ✓" : "Gespeichert ✓"}</span>}
-              {item.status === "Übernommen" && item.savedDocumentId && <button type="button" className="text-link" data-zum-dokument onClick={() => onGo("documents", item.savedDocumentId!)}>Zum Dokument <ChevronRight size={15}/></button>}
+              {item.status === "Übernommen" && dok?.stand !== "fehlt" && <span className="queue-gespeichert" data-gespeichert>{item.dasselbe ? "War schon in der Akte ✓" : "Gespeichert ✓"}</span>}
+              {item.status === "Übernommen" && item.savedDocumentId && dok?.stand !== "fehlt" && <button type="button" className="text-link" data-zum-dokument onClick={() => onGo("documents", item.savedDocumentId!)}>Zum Dokument <ChevronRight size={15}/></button>}
+              {dok?.stand === "fehlt" && onNeuAblegen && (item.ordnerDatei || item.file instanceof File) && <button type="button" className="button primary klein" onClick={() => onNeuAblegen(item.id)} data-neu-ablegen={item.id}>Neu ablegen</button>}
               {item.status === "Zurückgestellt" && <button className="button secondary klein" onClick={() => onSetStatus([item.id], analysis?.plan.requiresReview ? "Prüfung erforderlich" : "Bereit zur Übernahme")}>Weiterbearbeiten</button>}
-              {!erledigt && onLoeschen && <button type="button" className="button secondary klein gefahr" onClick={() => void onLoeschen([item.id])} data-eingang-loeschen={item.id}><Trash2 size={14} aria-hidden="true"/>Löschen</button>}
+              {onLoeschen && <button type="button" className="button secondary klein gefahr" onClick={() => void onLoeschen([item.id])} data-eingang-loeschen={item.id} title={erledigt ? "Nur die Zeile aus dem Eingang nehmen; die Unterlage bleibt in der Akte" : undefined}><Trash2 size={14} aria-hidden="true"/>Löschen</button>}
             </div>}
           </article>;
         })}
       </div>}
+      {onUebernommeneWeg && queue.some(istErledigt) && <button type="button" className="text-link queue-erledigte-weg" onClick={() => onUebernommeneWeg(queue.filter(istErledigt).map((item) => item.id))} data-erledigte-weg>Erledigte aus der Liste nehmen ({queue.filter(istErledigt).length}) – die Unterlagen bleiben in der Akte</button>}
       {queue.some((item) => item.status === "Übernommen") && <button className="intake-receipt" onClick={() => onGo("documents")}><CheckCircle2/><span><strong>Übernommene Dokumente anzeigen</strong><small>Bibliothek, Suche und Vorgänge verwenden denselben Dokumentdatensatz.</small></span><ChevronRight/></button>}
       <div className="queue-safety"><ShieldCheck/><span><strong>Kontrollierte Übernahme</strong><small>Originale werden nicht verschoben, umbenannt, überschrieben oder gelöscht. Aufgaben und Fristen entstehen erst nach deiner Bestätigung.</small></span></div>
     </section>
