@@ -1,0 +1,11 @@
+/* Kalender in Private Brain Pro – Anschluss (assets/kalender.js). Die Seite selbst trägt die Stile der Familienakte im Rahmen
+   (assets/kalender-rahmen/); hier nur Knopf, Rahmen und die Glocke oben. */
+.pb-kal { padding: 0; }
+.pb-kal-rahmen { display: block; width: 100%; min-height: 420px; border: 0; background: transparent; }
+/* Glocke: unsichtbar, bis eine Erinnerung läutet; dann schmal oben über der Seite (Höhe wie die Glocke der Familienakte im Rahmen). */
+.pb-kal-glocke-rahmen { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); width: 100%; height: 0; border: 0; background: transparent;
+  visibility: hidden; pointer-events: none; z-index: 2147483000; color-scheme: normal; }
+.pb-kal-glocke-rahmen.laeutet { height: 64px; visibility: visible; pointer-events: auto; }
+.pb-kal-tab svg { flex: none; }
+.workspace-tools .pb-kal-tab { display: inline-flex; align-items: center; gap: 5px; }
+.pb-kal-menu { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: flex-start; }

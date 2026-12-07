@@ -61,6 +61,14 @@ window.senden = (m) => parent.postMessage(m, location.origin);
   const kal = p.frames().find(x => /rahmen\/kalender/.test(x.url()));
   const fremd = kal ? await kal.evaluate(() => new Promise(res => { let da = false; addEventListener('message', e => { if ((e.data || {}).typ === 'akte-hallo') da = true; }); parent.postMessage({ typ: 'akte-bereit' }, location.origin); setTimeout(() => res(da), 700); })) : true;
   soll(fremd === false, 'ein anderer Rahmen (Kalender) bekommt kein akte-hallo');
+  // Mit dem echten Klon (Private Brain Pro 1.0.71, assets/akte.js): die Seite im Rahmen der App bekommt akte-hallo und kennt Name und Bereiche.
+  { const c2 = await b.newContext({ viewport: { width: 1200, height: 860 } }); await c2.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
+    await c2.addInitScript(() => { if (window === window.top) window.PA_PRO = true; });
+    const q = await c2.newPage(); await q.goto('http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+    await q.evaluate(() => fRahmen('brain')); let fr = null; for (let i = 0; i < 60 && !fr; i++) { fr = q.frames().find(x => /klone\/privat-brain-pro\/index\.html/.test(x.url())); await q.waitForTimeout(100); }
+    const echtKlon = fr ? await fr.waitForFunction(() => document.documentElement.dataset.pbAkte === 'private-akte' && window.PBAkte, null, { timeout: 15000 }).then(() => fr.evaluate(() => ({ name: window.PBAkte.name(), n: window.PBAkte.bereiche().length, imRahmen: window.PBAkte.imRahmen() }))).catch(e => ({ fehler: String(e).slice(0, 120) })) : { fehler: 'kein Rahmen' };
+    soll(echtKlon.name === 'Private Akte' && echtKlon.n > 5 && echtKlon.imRahmen, `echter Klon im Rahmen: Private Brain heißt die Akte „Private Akte“ und kennt ihre Bereiche (${JSON.stringify(echtKlon)})`);
+    await c2.close(); }
   soll(!fehler.length, 'keine Fehler auf der Seite: ' + fehler.join(' | '));
   await b.close();
   console.log(`${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);
