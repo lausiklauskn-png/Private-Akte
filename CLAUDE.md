@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## „In die Akte“ aus Private Brain Pro (07.12.2026, Nebensitzung P) – Fassung 0.9.38 (Code 128), **nicht ausgegeben** (führt die Hauptsitzung zusammen; baut auf 0.9.37 auf)
+## „In die Akte“ aus Private Brain Pro (07.12.2026, Nebensitzung P) – Fassung 0.9.38 (Code 128), **veröffentlicht 07.12.2026** Android und Windows (enthält 0.9.36 und 0.9.37), Nachweis `docs/VEROEFFENTLICHUNG-0.9.38.md`, nicht erneut auslösen; nächste 0.9.39 – Code 129
 
 - Klon `privat-brain-pro` @ `8e01226` (1.0.71: Arbeitstisch `assets/akte.js`/`akte-mail.js`, eigener Kalender im Rahmen `assets/kalender-rahmen/` mit eigenem Speicher,
   `FremdeOrte`, `FamilienakteKalenderPlugin` im Paket `privatebrain/pro` – meldet sich nur in dessen eigener MainActivity an, die Akte meldet ihres selbst an).
@@ -55,7 +55,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `probe.cjs` 656/0, `copilot` 188, `mail-neu` 7, `android-diktat` 39, `tools-sprache` 6, `mikrofon` 19. Am Gerät ungeprüft; Kalender von Private Brain im Rahmen der Akte nur
   über dessen eigene Proben geprüft; Windows: Übergabe ja, Orte nein.
 
-## „Tresor & Sicherung“ einfach (07.12.2026, Nebensitzung P) – Fassung 0.9.37 (Code 127), **nicht ausgegeben** (führt die Hauptsitzung zusammen)
+## „Tresor & Sicherung“ einfach (07.12.2026, Nebensitzung P) – Fassung 0.9.37 (Code 127), ausgegeben mit 0.9.38
 
 - Brief `docs/BRIEF_SITZUNG_2026-12-05_SICHERUNG-EINFACH-BEIDE-REPOS.md`, Teil Private Akte. Klon `familienakte` @ `3def22a` (2.28.102: eine Karte, Ampel,
   gleicher Datenträger abgewiesen, `internetAus` ohne `PBNetwork` = an).
@@ -71,7 +71,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Proben: `tests/kopie-meldung.cjs` 24 (GEGEN=1 ohne Ampel und Sprung → 6 rot), `probe.cjs` 656/0, `einrichten` 48, `ein-arbeitsplatz` 18, `akte-0926` 74, Kalender-Proben,
   `leiste` 116, `copilot` 188, `test-native` 67. Am Gerät ungeprüft (Datenträger-Kennung echter SD-Karten, Einstecken).
 
-## Familienakte 2.28.101, Netz im Kalender, Kalender-Anmeldung unter Windows (04.12.2026, Nebensitzung P) – Fassung 0.9.36 (Code 126), auf `main` (#203), Ausgabe durch die Hauptsitzung
+## Familienakte 2.28.101, Netz im Kalender, Kalender-Anmeldung unter Windows (04.12.2026, Nebensitzung P) – Fassung 0.9.36 (Code 126), auf `main` (#203), ausgegeben mit 0.9.38
 
 - Brief `docs/BRIEF_SITZUNG_2026-12-05_PRIVATE-AKTE-NACH-0.9.35.md` Punkte 1 und 6. Klon `familienakte` @ `0380ecf` (2.28.101, Meldungen mit Knopf).
 - **Auto-Backup ging nicht:** die Meldung des Klons hängt an dessen React-Leiste, die es in der Hülle nicht gibt – vorher schluckte `kopieAuto` den Fehler.
