@@ -1083,7 +1083,7 @@ function echtSteckbrief(d){
   return `<section class="esteckbrief" data-steckbrief="${id}"><h4>${esc(echtTitel(d))}${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</h4>${satz ? `<p class="ekurz">${esc(satz)}</p>` : ''}
    <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(betrag))}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
    <div class="reihe esbknoepfe">${pdf || bild ? `<button class="rund klein" data-a="echt-vorschau" data-id="${id}" aria-pressed="${echt.vor === d.id}" aria-label="Vorschau" data-tipp="Vorschau">${ic('auge')}</button>` : ''}<button class="knopf hell" data-a="echt-teilen" data-id="${id}">${ic('teilen')} Teilen</button><button class="rund klein" data-a="echt-stift" data-id="${id}" aria-label="Einordnen" data-tipp="Einordnen">${ic('stift')}</button><button class="knopf hell" data-a="echt-termin" data-id="${id}">${ic('kalender')} Termin dazu</button>
-    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
+    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${herkunftLesen()[d.id] ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
    ${echt.vor === d.id ? `<div class="evorschau-rahmen"><button class="rund klein evoll" data-a="echt-vollbild" data-id="${id}" aria-label="Vollbild" data-tipp="Vollbild">${ic('vollbild')}</button><div class="evorschau" id="evorschau"><p class="leer">Vorschau wird geladen …</p></div></div>` : ''}
    ${d.textAuszug ? `<details class="etext"><summary>Erkannter Text</summary><pre>${esc(T().lesbarerText(d.originalName || '', d.textAuszug))}</pre></details>` : ''}</section>`;
 }
@@ -2099,6 +2099,14 @@ addEventListener('message', async ev => {
   if (d.typ === 'pa-kalender-geh' && ausKalender) { rahmenZu(); if (d.wohin === 'start' || d.wohin === 'baum') { s.ansicht = d.wohin; s.bereich = null; s.frage = ''; zu(); zeigen(); scrollTo(0, 0); } if (d.wohin === 'hilfe') A.hilfe(); }
   if (d.typ === 'pa-kalender-oeffnen' && ausGlocke) fRahmen('kalender', `tag=${encodeURIComponent(String(d.tag || ''))}&id=${encodeURIComponent(String(d.id || ''))}`);
 });
+/* Private Brain Pro im Rahmen: Bereich der Akte zu dem, was Private Brain nennt (andere Schreibweise = derselbe; unbekannt bleibt als eigener Bereich,
+   leer → „Sonstiges“); Ordnerfreigaben der Akte; Rückweg zur Mail je Unterlage (nur auf diesem Gerät gemerkt, pa_herkunft_v1). */
+const brainBereich = b => { const w = String(b || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!w) return 'Sonstiges'; return echtBereiche().find(x => bereichKern(x) === bereichKern(w)) || w; };
+async function akteOrte(){ const p = paTresor(); if (!p || !p.orte) return []; try { const r = await p.orte(); return (r && Array.isArray(r.orte) ? r.orte : []).filter(o => typeof o === 'string' && o.startsWith('content://')); } catch { return []; } }
+const HERKUNFT = 'pa_herkunft_v1';
+const herkunftLesen = () => { try { return JSON.parse(localStorage.getItem(HERKUNFT) || '{}') || {}; } catch { return {}; } };
+function herkunftMerken(id, rueckweg){ const i = rueckweg.indexOf('#pb-mail='); if (i < 0 || rueckweg.length > 4000) return; const m = herkunftLesen(); m[id] = rueckweg.slice(i); try { localStorage.setItem(HERKUNFT, JSON.stringify(m)); } catch { /* gilt dann nur jetzt */ } }
+A['echt-mail'] = e => { const h = herkunftLesen()[e.dataset.id]; if (h) fRahmen('brain', h); };
 A['echt-wfpdf'] = async e => {
   try { const d = (echt.liste || []).find(x => x.id === e.dataset.id), datei = await T().datei(e.dataset.id); fRahmen('wfpdf', '', [new File([datei], (d && d.originalName) || datei.name, {type:datei.type, lastModified:datei.lastModified})]); }
   catch (err) { toast(fehlerText(err)); }
@@ -2122,6 +2130,29 @@ addEventListener('message', async ev => {
       Object.assign(ord, r); antwort({typ:'pa-organizer-angenommen', id:d.id, ok:true, text:`${r.stuecke.length} ${r.stuecke.length === 1 ? 'Datei liegt' : 'Dateien liegen'} zur Auswahl in der Privaten Akte bereit.`});
       fOrdner();
     } catch (err) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:fehlerText(err)}); toast(fehlerText(err)); }
+    return;
+  }
+  /* „In die Akte“ aus Private Brain Pro im Rahmen (0.9.37, Protokoll 1 – dort docs/ARBEITSTISCH.md): „akte-bereit“ → „akte-hallo“ (Name, Bereiche,
+     Ordnerfreigaben der Akte) → „akte-ablegen“ (Dateien mit Bereich) → „akte-abgelegt“. Nur aus dem Rahmen „brain“, nur dieselbe Adresse. */
+  if ((d.typ === 'akte-bereit' || d.typ === 'akte-ablegen') && !(ausRahmen && rahmen.was === 'brain')) return;
+  if (d.typ === 'akte-bereit') { antwort({typ:'akte-hallo', akte:'private-akte', name:'Private Akte', protokoll:1, bereiche:[...new Set([...echtBereiche(), 'Sonstiges'])], orte:await akteOrte()}); return; }
+  if (d.typ === 'akte-ablegen') {
+    try {
+      const st = (Array.isArray(d.dateien) ? d.dateien : []).filter(x => x && x.datei instanceof File); if (!st.length) throw new Error('Keine Datei angekommen.');
+      let neu = 0, da = 0; const wohin = new Set();
+      for (const x of st) {
+        const bereich = brainBereich(x.bereich), h = x.herkunft && typeof x.herkunft === 'object' ? x.herkunft : null;
+        let text = typeof x.text === 'string' ? x.text : ''; if (!text && T().textLesbar(x.datei)) { try { text = (await T().textLesen(x.datei)).text; } catch { text = ''; } }
+        const zeile = t => String(t || '').replace(/[·\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+        const notiz = [x.absender ? 'Absender: ' + zeile(x.absender) : '', h && h.art === 'mail' ? 'Mail: ' + zeile(h.betreff || h.von) : '', zeile(x.notiz), 'Aus Private Brain'].filter(Boolean).join(' · ');
+        try { const r = await T().ablegen(x.datei, {bereich, datum:/^\d{4}-\d{2}-\d{2}$/.test(x.datum || '') ? x.datum : null, titel:zeile(x.titel) || null, notiz, text}); neu++; wohin.add(bereich);
+          const id = r && (r.id || (r.document && r.document.id)); if (id && h && typeof h.rueckweg === 'string') herkunftMerken(id, h.rueckweg); }
+        catch (err) { if (/Dublette|schon abgelegt/.test(fehlerText(err) + (err && err.message || ''))) da++; else throw err; }
+      }
+      await echtLaden();
+      const t = neu ? `${neu === 1 ? '„' + st[0].datei.name + '“ liegt' : neu + ' Dateien liegen'} jetzt in der Privaten Akte (${[...wohin].join(', ')}).${da ? ` ${da} ${da === 1 ? 'lag' : 'lagen'} schon dort.` : ''}` : 'Lag schon in der Privaten Akte.';
+      antwort({typ:'akte-abgelegt', id:d.id, ok:true, text:t}); rahmenMelden(t);
+    } catch (err) { antwort({typ:'akte-abgelegt', id:d.id, ok:false, text:fehlerText(err)}); rahmenMelden(fehlerText(err), false); }
     return;
   }
   if (d.typ === 'pa-wfpdf-ablegen') {
