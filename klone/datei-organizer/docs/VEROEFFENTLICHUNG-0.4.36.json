@@ -1,0 +1,26 @@
+{
+  "fassung": "0.4.36",
+  "datum": "2026-12-03",
+  "freigabe": "Klaus 03.12.2026 im Chat: „veröffentlichen.“",
+  "inhalt": "Backup und „Erste Schritte“ wie Familienakte: verschlüsseltes Backup des Stands (Passwort, Notfallschlüssel), einspielen, Auto-Backup an einen zweiten Ort, Leiste „Erste Schritte“, Frage beim Zurück am Anfang (Android) (#134)",
+  "commit": "0e2b267",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.36",
+  "android": {
+    "lauf": 47203396863,
+    "datei": "Datei-Organizer-Pro-0.4.36.apk",
+    "code": 76,
+    "bytes": 72201092,
+    "sha256": "5f6df5654bad84cb9cfd5fda87440d57812eb99afd92ad6f4bc1789eafa6b6de",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.36.apk"
+  },
+  "windows": {
+    "lauf": 47204740672,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.36-x64-setup.exe",
+    "bytes": 87360567,
+    "sha256": "912e51a27edca6eabb66aced33b3f0b6f986c9266c7e0a50a13c2996c1636e40",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.36-x64-setup.exe",
+    "github_release": "auch an v0.4.36"
+  },
+  "basic": "über Pages (Lauf „deploy“ auf 0e2b267 grün)",
+  "nachgeprueft": "Größe und SHA-256 aus dem Release (Claude); Update-Server nur in den Läufen geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.37 (Code 77)."
+}

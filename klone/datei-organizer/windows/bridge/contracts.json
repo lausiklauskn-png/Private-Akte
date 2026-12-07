@@ -1,5 +1,5 @@
 {
-  "FamilyFolders": ["ordnerWaehlen", "gemerkt", "wiederOeffnen", "vergessen", "ordnerListe", "dateiInfo", "dateiLesen", "dateiBeginn", "dateiAnhaengen", "dateiFertig", "pruefsumme", "speicherFrei", "arbeitsordner"],
+  "FamilyFolders": ["ordnerWaehlen", "gemerkt", "wiederOeffnen", "vergessen", "ordnerListe", "dateiInfo", "dateiLesen", "dateiBeginn", "dateiAnhaengen", "dateiFertig", "pruefsumme", "speicherFrei", "arbeitsordner", "sicherungLoeschen", "backupordner"],
   "DoEingang": ["abholen", "lesen"],
   "DoDateien": ["speichern", "appInfo"],
   "DoUpdates": ["pruefen", "installieren"]

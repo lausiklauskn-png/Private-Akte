@@ -1,9 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, CircleHelp, Folder, X } from "lucide-react";
+import { ChevronRight, Folder, Info as KreisI, X } from "lucide-react";
 import type { BaumKnoten } from "../lib/sichten.ts";
 
-/** Fragezeichen mit Hinweisfenster wie in der Familienakte: Erklärungen nur hier, kurz, in Punkten. */
+/** ⓘ (i im Kreis, Klaus 03.12.2026 – vorher ein Fragezeichen) mit Hinweisfenster wie in der Familienakte: Erklärungen nur hier, kurz, in Punkten. */
 export function Info({ titel, punkte, mehr, label }: { titel: string; punkte?: string[]; mehr?: ReactNode; label?: string }) {
   const id = useId();
   const knopf = useRef<HTMLButtonElement>(null), fenster = useRef<HTMLSpanElement>(null);
@@ -38,7 +38,7 @@ export function Info({ titel, punkte, mehr, label }: { titel: string; punkte?: s
     <button type="button" className="info-zu" aria-label="Hinweis schließen" onClick={() => setOffen(false)}><X size={16}/></button>
   </span> : null;
   return <span className={`info ${offen ? "offen" : ""}`}>
-    <button ref={knopf} type="button" className="info-knopf" aria-label={label || `${titel} erklären`} aria-expanded={offen} onClick={(e) => { e.stopPropagation(); if (!offen) window.dispatchEvent(new CustomEvent("organizer-info", { detail: id })); setOffen(!offen); }}><CircleHelp size={18}/></button>
+    <button ref={knopf} type="button" className="info-knopf" aria-label={label || `${titel} erklären`} aria-expanded={offen} onClick={(e) => { e.stopPropagation(); if (!offen) window.dispatchEvent(new CustomEvent("organizer-info", { detail: id })); setOffen(!offen); }}><KreisI size={18} data-info-i/></button>
     {panel && createPortal(panel, document.body)}
   </span>;
 }

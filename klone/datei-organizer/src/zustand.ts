@@ -39,3 +39,6 @@ export function laufNeuBeginnen() { schreiber = null; }
 export async function laufLaden(): Promise<Lauf | null> { try { return await laufAusTeilen(idbAblage); } catch { return null; } }
 export async function laufSpeichern(l: Lauf) { try { schreiber ??= new LaufSchreiber(idbAblage); await schreiber.merken(l); } catch { /* ohne Speicher: Weitermachen nur in dieser Sitzung nicht möglich */ } }
 export async function laufLoeschen() { try { const kopf = await mit("readonly", (s) => s.get("lauf")) as { teile?: number; erledigtTeile?: number } | undefined; for (const n of laufTeilNamen(kopf)) await mit("readwrite", (s) => s.delete(n)); await mit("readwrite", (s) => s.delete("lauf")); } catch { /* egal */ } schreiber = null; }
+/** Beliebiger Wert unter eigenem Schlüssel (Backup 0.4.36: der Ordner des Auto-Backups im Browser, ein Handle – geht nicht in localStorage). */
+export async function wertMerken(schluessel: string, wert: unknown) { try { if (wert === undefined) await mit("readwrite", (s) => s.delete(schluessel)); else await mit("readwrite", (s) => s.put(wert, schluessel)); } catch { /* ohne Speicher: nur diese Sitzung */ } }
+export async function wertHolen<T>(schluessel: string): Promise<T | null> { try { return (await mit("readonly", (s) => s.get(schluessel))) as T ?? null; } catch { return null; } }

@@ -46,10 +46,26 @@ final class NativeUtil {
 
     /** Arbeitsordner (Klaus 14.11.: „nur das Laufwerk wählen, der richtige Ordner entsteht von selbst“). Gleich in DesktopOrdner und src/arbeit.ts. */
     static final String ARBEIT = "Datei-Organizer-Arbeit";
-    /** Schreiben: eine .json direkt im Ordner (organizer-index.json) oder eine .json direkt im Arbeitsordner – sonst nichts, nie tiefer. */
+    /** Ein Arbeitsplatz (Klaus 03.12.2026): der Arbeitsordner liegt im gemeinsamen Pro-Tresor; fehlt der, entsteht dieser Ordner. Gleich in DesktopOrdner. */
+    static final String FAMILY = "Family_Projekt_de";
+    /** Fester Backup-Ordner (Klaus 03.12.2026: „nur den Speicher wählen“). Gleich in DesktopOrdner und lib/organizer-sicherung.ts. */
+    static final String BACKUP = "Datei-Organizer-Backup";
+    /** Schreiben: eine .json direkt im Ordner (organizer-index.json), eine .json direkt im Arbeitsordner (auch <Tresor>/Datei-Organizer-Arbeit/…)
+     *  oder ein eigenes Backup direkt im Backup-Ordner – sonst nichts, nie tiefer. */
     static boolean schreibPfadGueltig(String pfad) {
         if (schreibNameGueltig(pfad)) return true;
-        return pfad != null && pfad.startsWith(ARBEIT + "/") && schreibNameGueltig(pfad.substring(ARBEIT.length() + 1));
+        if (pfad == null) return false;
+        String[] t = pfad.split("/", -1);
+        if (t.length == 2 && ARBEIT.equals(t[0])) return schreibNameGueltig(t[1]);
+        if (t.length == 3 && ARBEIT.equals(t[1])) return nameGueltig(t[0]) && !t[0].startsWith(".") && schreibNameGueltig(t[2]);
+        if (t.length == 2 && BACKUP.equals(t[0])) return sicherungsName(t[1]);
+        return false;
+    }
+
+    /** Backup des Organizers (0.4.36): „Datei-Organizer_Sicherung_<Zeit>[_n].json“ direkt im gewählten Ordner. Nur solche Dateien darf die
+     *  App am zweiten Ort wieder löschen (ältere eigene Backups aufräumen). Gleich in DesktopOrdner und lib/organizer-sicherung.ts. */
+    static boolean sicherungsName(String name) {
+        return name != null && name.matches("Datei-Organizer_Sicherung_[0-9TZ_-]{10,40}(_[0-9]{1,3})?\\.json");
     }
 
     /** Klaus' eigene Apps unter lausiklauskn-png.github.io dürfen auch ohne Tipp im Browser geöffnet werden. */

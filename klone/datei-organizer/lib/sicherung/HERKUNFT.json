@@ -1,0 +1,12 @@
+{
+ "quelle": "lausiklauskn-png/Meine-Familienakte (lib/einrichten.ts, lib/sicherung-krypto.ts, lib/zweiter-ort.ts)",
+ "commit": "e64dba18c646fc38f78f9d1b7c5851d2497c78c9",
+ "gezogen": "2026-12-03",
+ "werkzeug": "tools/sicherung-nachziehen.mjs",
+ "hinweis": "Nie von Hand ändern. In der Familienakte pflegen, dann hier nachziehen. App-Eigenes in lib/organizer-sicherung.ts.",
+ "dateien": {
+  "lib/sicherung/einrichten.ts": "943183e05b01cb80d1734c13f7b37b55e9bcabc0f416b9b4cf9a7cf869ceeb97",
+  "lib/sicherung/sicherung-krypto.ts": "dbbff4d8fd7d684dc6bcfd861171cae3caa29efeea1ff68b09703ed4bf4f6c0e",
+  "lib/sicherung/zweiter-ort.ts": "dd8752ceedeb56f5015280330a362cc2a36069538e1e2aa9f87bab612d1264e2"
+ }
+}

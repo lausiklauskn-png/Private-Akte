@@ -13,8 +13,9 @@ import org.json.*;
 /**
  * Ordner am PC für große Mengen – derselbe Vertrag „FamilyFolders“ wie unter Android (android/…/DoOrdnerPlugin.java) und in der
  * Familienakte Pro, damit src/quellen.ts unverändert läuft. Die Seite bekommt nur eine Kennung, nie einen Pfad.
- * Gelesen wird in Stücken bis 1 MiB; geschrieben wird nur eine .json-Datei direkt im gewählten Ordner (organizer-index.json) oder direkt
- * im Arbeitsordner „Datei-Organizer-Arbeit“ (0.4.3),
+ * Gelesen wird in Stücken bis 1 MiB; geschrieben wird nur eine .json-Datei direkt im gewählten Ordner (organizer-index.json), direkt
+ * im Arbeitsordner „Datei-Organizer-Arbeit“ (0.4.3; seit 03.12.2026 im Pro-Tresor bzw. „Family_Projekt_de“) oder ein eigenes Backup
+ * im festen Backup-Ordner „Datei-Organizer-Backup“,
  * atomar über eine Zwischendatei. Originale werden nie verändert, nichts wird gelöscht.
  * Gemerkt (dauerhaft, Klaus' Wunsch „Ordnerfreigabe merken“): die zuletzt gewählten Ordner (höchstens 5) mit Namen und Pfad in
  * ordner-v1.json im App-Datenordner. Wieder öffnen geht nur, wenn der Ordner noch da ist und keine Verweise auf dem Weg liegen.
@@ -46,6 +47,8 @@ final class DesktopOrdner {
             case "pruefsumme" -> pruefsumme(o);
             case "speicherFrei" -> new JSONObject().put("frei",frei(wurzel(o)));
             case "arbeitsordner" -> arbeitsordner(o);
+            case "sicherungLoeschen" -> sicherungLoeschen(o);
+            case "backupordner" -> backupordner(o);
             default -> throw new IOException("INVALID_INPUT");
         };
     }
@@ -63,10 +66,20 @@ final class DesktopOrdner {
     static boolean schreibNameGueltig(String name){return nameGueltig(name)&&name.endsWith(".json")&&!name.startsWith(".");}
     /** Arbeitsordner (Klaus 14.11.): gleich wie NativeUtil.ARBEIT unter Android und src/arbeit.ts. */
     static final String ARBEIT="Datei-Organizer-Arbeit";
-    /** Schreiben: eine .json direkt im Ordner oder direkt im Arbeitsordner – nie tiefer. */
+    /** Ein Arbeitsplatz (Klaus 03.12.2026): der Arbeitsordner liegt im gemeinsamen Pro-Tresor; fehlt der, entsteht dieser Ordner. */
+    static final String FAMILY="Family_Projekt_de";
+    /** Fester Backup-Ordner (Klaus 03.12.2026: „nur den Speicher wählen“). Gleich in NativeUtil und lib/organizer-sicherung.ts. */
+    static final String BACKUP="Datei-Organizer-Backup";
+    /** Schreiben: eine .json direkt im Ordner, direkt im Arbeitsordner (auch eine Ebene tiefer: <Tresor>/Datei-Organizer-Arbeit/…)
+     *  oder ein eigenes Backup direkt im Backup-Ordner – nie tiefer. */
     static boolean schreibPfadGueltig(String p){
         if(schreibNameGueltig(p))return true;
-        return p!=null&&p.startsWith(ARBEIT+"/")&&schreibNameGueltig(p.substring(ARBEIT.length()+1));
+        if(p==null)return false;
+        String[] t=p.split("/",-1);
+        if(t.length==2&&ARBEIT.equals(t[0]))return schreibNameGueltig(t[1]);
+        if(t.length==3&&ARBEIT.equals(t[1]))return nameGueltig(t[0])&&!t[0].startsWith(".")&&schreibNameGueltig(t[2]);
+        if(t.length==2&&BACKUP.equals(t[0]))return sicherungsName(t[1]);
+        return false;
     }
 
     private Path wurzel(JSONObject o)throws IOException {
@@ -97,7 +110,7 @@ final class DesktopOrdner {
         liste(w); // Probe: lesbar
         String token=UUID.randomUUID().toString();offen.put(token,w);
         String name=w.getFileName()==null?w.toString():w.getFileName().toString();
-        JSONObject aus=new JSONObject().put("token",token).put("name",name.isEmpty()?"Ordner":name);
+        JSONObject aus=new JSONObject().put("token",token).put("name",name.isEmpty()?"Ordner":name).put("datentraeger",datentraeger(w));
         if(merken)aus.put("id",merke(w,name));
         return aus;
     }
@@ -214,18 +227,75 @@ final class DesktopOrdner {
         return new JSONObject().put("sha256",DesktopFiles.hex(sha.digest())).put("groesse",n);
     }
     static long frei(Path w){try{return Files.getFileStore(w).getUsableSpace();}catch(IOException unbekannt){return -1;}}
-    /** Im gewählten Laufwerk/Ordner entsteht „Datei-Organizer-Arbeit“ (heißt der gewählte Ordner schon so, gilt er selbst); nie im Pro-Tresor. */
+    /** Datenträger des Ordners als kurze Kennung (nie der Pfad): gleich = derselbe Datenträger. Für den Hinweis „Backup auf einen anderen“. */
+    static String datentraeger(Path w){
+        try{Path r=w.getRoot();String k=(r==null?"":r.toString().toLowerCase(Locale.ROOT))+"|"+Files.getFileStore(w).name();
+            return DesktopFiles.hex(MessageDigest.getInstance("SHA-256").digest(k.getBytes(StandardCharsets.UTF_8))).substring(0,16);}
+        catch(Exception unbekannt){return "";}
+    }
+    private static boolean tresorKopf(Path d){return Files.isRegularFile(d.resolve("tresorordner.json"),LinkOption.NOFOLLOW_LINKS);}
+    /** Ein Ordner im Tresor (Verwaltung, Fach, Eingang)? Regel wie Hauptordner.imTresor des Tresor-Pakets (am Inhalt). */
+    private static boolean imTresor(Path w)throws IOException {
+        String n=w.getFileName()==null?"":w.getFileName().toString();
+        if(n.equalsIgnoreCase("Tresorordner")||n.toLowerCase(Locale.ROOT).startsWith("eingang-"))return true;
+        if(w.getParent()!=null&&tresorKopf(w.getParent()))return true;
+        try(DirectoryStream<Path> ds=Files.newDirectoryStream(w)){for(Path k:ds){String m=k.getFileName().toString();
+            if(m.matches("(kennwort-|ersatz-|fach-)[A-Za-z0-9-]+\\.json")||m.endsWith(".tresor.json"))return true;}}
+        return false;
+    }
+    private static boolean ordnerAnlegen(Path a)throws IOException {
+        DesktopFiles.noLinks(a);
+        if(Files.exists(a,LinkOption.NOFOLLOW_LINKS)){if(!Files.isDirectory(a,LinkOption.NOFOLLOW_LINKS))throw new IOException("DO_NICHT_ERLAUBT");return false;}
+        try{Files.createDirectory(a);}catch(IOException nein){throw new IOException("DO_SCHREIBEN_FEHLT");}
+        return true;
+    }
+    /**
+     * Ein Arbeitsplatz (Klaus 03.12.2026, Plan „Ein Arbeitsplatz, zwei Fragen“): der Nutzer wählt nur den Speicher. Liegt dort der
+     * Pro-Tresor (Ordner mit tresorordner.json – der gewählte selbst oder genau einer darin), entsteht der Arbeitsordner darin;
+     * sonst in „Family_Projekt_de“ (vorhanden oder neu). Ein Ordner im Tresor (Fach, Verwaltung) wird abgewiesen. Heißt der gewählte
+     * Ordner schon „Datei-Organizer-Arbeit“, gilt er selbst (älterer Stand). Antwort: pfad, neu, ort = tresor | family | frei.
+     */
     private JSONObject arbeitsordner(JSONObject o)throws IOException {
         Path w=wurzel(o);
-        if(Files.exists(w.resolve("tresorordner.json"),LinkOption.NOFOLLOW_LINKS))throw new IOException("DO_TRESOR_ORDNER");
-        if(w.getFileName()!=null&&ARBEIT.equals(w.getFileName().toString()))return new JSONObject().put("pfad","").put("neu",false);
-        Path a=w.resolve(ARBEIT);DesktopFiles.noLinks(a);
-        if(Files.exists(a,LinkOption.NOFOLLOW_LINKS)){
-            if(!Files.isDirectory(a,LinkOption.NOFOLLOW_LINKS))throw new IOException("DO_NICHT_ERLAUBT");
-            return new JSONObject().put("pfad",ARBEIT).put("neu",false);
+        String name=w.getFileName()==null?"":w.getFileName().toString();
+        if(ARBEIT.equals(name))return new JSONObject().put("pfad","").put("neu",false).put("ort","frei");
+        String basis;String ort;
+        if(tresorKopf(w)){basis="";ort="tresor";}
+        else{
+            if(imTresor(w))throw new IOException("DO_TRESOR_UNTERORDNER");
+            List<String> treffer=new ArrayList<>();
+            try(DirectoryStream<Path> ds=Files.newDirectoryStream(w)){for(Path k:ds)if(Files.isDirectory(k,LinkOption.NOFOLLOW_LINKS)&&!Files.isSymbolicLink(k)&&tresorKopf(k))treffer.add(k.getFileName().toString());}
+            catch(AccessDeniedException nein){throw new IOException("DO_FREIGABE_FEHLT");}
+            if(treffer.size()>1)throw new IOException("DO_TRESOR_MEHRERE");
+            if(treffer.size()==1){basis=treffer.get(0);ort="tresor";}
+            else if(FAMILY.equals(name)){basis="";ort="family";}
+            else{basis=FAMILY;ort="family";ordnerAnlegen(w.resolve(FAMILY));}
         }
-        try{Files.createDirectory(a);}catch(IOException nein){throw new IOException("DO_SCHREIBEN_FEHLT");}
-        return new JSONObject().put("pfad",ARBEIT).put("neu",true);
+        Path b=basis.isEmpty()?w:w.resolve(basis);
+        boolean neu=ordnerAnlegen(b.resolve(ARBEIT));
+        return new JSONObject().put("pfad",basis.isEmpty()?ARBEIT:basis+"/"+ARBEIT).put("neu",neu).put("ort",ort);
+    }
+    /** Fester Backup-Ordner im gewählten Speicher (heißt der gewählte Ordner schon so, gilt er selbst). Nie im Pro-Tresor. */
+    private JSONObject backupordner(JSONObject o)throws IOException {
+        Path w=wurzel(o);
+        if(w.getFileName()!=null&&BACKUP.equals(w.getFileName().toString()))return new JSONObject().put("pfad","").put("neu",false);
+        if(tresorKopf(w)||imTresor(w))throw new IOException("DO_TRESOR_ORDNER");
+        boolean neu=ordnerAnlegen(w.resolve(BACKUP));
+        return new JSONObject().put("pfad",BACKUP).put("neu",neu);
+    }
+
+    /** Backup des Organizers (0.4.36): gleich wie NativeUtil.sicherungsName unter Android und lib/organizer-sicherung.ts. */
+    static boolean sicherungsName(String n){return n!=null&&n.matches("Datei-Organizer_Sicherung_[0-9TZ_-]{10,40}(_[0-9]{1,3})?\\.json");}
+    /** Auto-Backup: ein älteres eigenes Backup direkt im gewählten Ordner löschen – nur dieses Namensmuster, nie Ordner, nie Verweise. */
+    private JSONObject sicherungLoeschen(JSONObject o)throws IOException {
+        Path w=wurzel(o);String name=o.optString("name",""),ordner=o.optString("ordner","");
+        if(!sicherungsName(name))throw new IOException("DO_NICHT_ERLAUBT");
+        if(!ordner.isEmpty()){if(!BACKUP.equals(ordner))throw new IOException("DO_NICHT_ERLAUBT");w=w.resolve(BACKUP);DesktopFiles.noLinks(w);if(!Files.isDirectory(w,LinkOption.NOFOLLOW_LINKS))return new JSONObject().put("geloescht",false);}
+        Path f=w.resolve(name).normalize();
+        if(!w.equals(f.getParent()))throw new IOException("DO_NICHT_ERLAUBT");
+        if(Files.isSymbolicLink(f)||Files.isDirectory(f,LinkOption.NOFOLLOW_LINKS))throw new IOException("DO_NICHT_ERLAUBT");
+        try{return new JSONObject().put("geloescht",Files.deleteIfExists(f));}
+        catch(AccessDeniedException nein){throw new IOException("DO_FREIGABE_FEHLT");}
     }
 
     private void abbrechen(String id){
