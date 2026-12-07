@@ -23,7 +23,8 @@ import { istTermin, kalenderFelder } from "../klone/familienakte/lib/kalender.ts
 import { buildFamilyCockpit } from "../klone/familienakte/lib/family-cockpit.ts";
 import { memoryData, buildMemoryAnalysis } from "../klone/familienakte/lib/family-memory.ts";
 import { createLocalMemoryBundle, dokumenteZurueckholen } from "../klone/familienakte/app/local-vault.ts";
-import { passwortPruefen, notfallblattText, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
+import { passwortPruefen, notfallblattText, notfallblattDateiname, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
+import { backupOrdnerSetzen } from "../klone/familienakte/lib/backup-ordner.ts";
 import { FAMILY_CATEGORIES } from "../klone/familienakte/lib/family-categories.ts";
 import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag } from "../klone/datei-organizer/lib/ki-sortieren.ts";
 import { auftragMaskieren, antwortenZurueck, kennung as kiKennung, type Stueck } from "../klone/datei-organizer/lib/pseudo/auftrag.ts";
@@ -104,6 +105,9 @@ const BACKUP_PRAEFIX = "Privatakte_Backup_";
 // Wurde der feste Ordner selbst gewählt oder liegen am gewählten Ort schon Backups von früher, bleibt es bei der Wahl (nichts wird
 // verschoben). Der Arbeitsplatz (Pro-Tresor, `Family_Projekt_de`, Unterordner einer App darin) ist kein Ort für ein Backup.
 export const BACKUP_FEST = "Private-Akte-Backup";
+// 0.9.40 (Familienakte 2.28.104): auch die Sicherung (Zweiter Ort des Klons) legt ihren festen Ordner als „Private-Akte-Backup“ an, nicht
+// mehr „Familienakte_Backup“; der native Löschbefehl des Klons kennt den Namen. Alte Sicherungen in „Familienakte_Backup“ bleiben liegen.
+backupOrdnerSetzen(BACKUP_FEST);
 const ARBEITSPLATZ_NAME = /^(family[ _-]?projekt(_de)?|private[ _-]?brain|private[ _-]?akte|familienakte|eingang-[\w-]+|private brain pro arbeitsordner)$/i;
 type Eintraege = { values(): AsyncIterable<{ kind: string; name: string }> };
 async function hatDatei(o: FileSystemDirectoryHandle, name: string) { try { await o.getFileHandle(name); return true; } catch { return false; } }
@@ -137,10 +141,10 @@ async function speicherWaehlen(waehlen: () => Promise<FileSystemDirectoryHandle>
   }
   return ziel;
 }
-/** Name des Notfallblatts mit dem heutigen Datum (0.9.39: vorher nach dem gewählten Ordner – ein alter Ordnername trug ein altes Datum). */
+/** Name des Notfallblatts mit dem heutigen Datum (0.9.39: vorher nach dem gewählten Ordner – ein alter Ordnername trug ein altes Datum).
+ *  0.9.40: über `notfallblattDateiname` des Klons (Familienakte 2.28.104). */
 export function notfallblattName(art = "Sicherung", d = new Date()) {
-  const z = (n: number) => String(n).padStart(2, "0");
-  return `Notfallblatt_Private-Akte-${art}_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}.txt`;
+  return notfallblattDateiname(`Private-Akte-${art}`, d.toISOString());
 }
 async function backupsIn(o: FileSystemDirectoryHandle) {
   const namen: string[] = [];

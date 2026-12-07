@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.39', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.40', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1691,7 +1691,7 @@ function fImportWahl(){
   </div>`);
 }
 /** Eine Ja/Nein-Frage im offenen Fenster (die Seite kann kein confirm() zeigen, das Fenster bleibt stehen). */
-/* Einwand gegen den gewählten Speicher (Ein Arbeitsplatz 04.12.2026; 0.9.39: ein Ordner, der selbst ein Backup ist – Klaus 07.12. hatte den
+/* Einwand gegen den gewählten Speicher (Ein Arbeitsplatz 04.12.2026; 0.9.40: ein Ordner, der selbst ein Backup ist – Klaus 07.12. hatte den
    Ordner „Privatakte_Backup_2026-12-03_…“ gewählt, danach lag ein Backup im Backup). true = anderen Speicher wählen, false = abbrechen. */
 const speicherEinwand = async (art, name) => !(await frageImFenster(art === 'backup'
   ? `„${name}“ ist selbst ein Backup. Bitte den Speicher wählen, auf dem es liegt (z. B. die SSD oder den Stick selbst).`
@@ -1785,7 +1785,7 @@ Object.assign(A, {
  'pro-verbinden': async () => { try { tz.zustand = await paTresor().verbinden(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'pro-entsperren': async () => { try { tz.zustand = await paTresor().entsperren(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'kopie-neu': () => fKopie(),
- // 0.9.39 (Klaus 07.12.: „Anderen Speicher wählen“ verlangte zweimal ein neues Passwort und gab ein neues Notfallblatt): nur der Ort wechselt,
+ // 0.9.40 (Klaus 07.12.: „Anderen Speicher wählen“ verlangte zweimal ein neues Passwort und gab ein neues Notfallblatt): nur der Ort wechselt,
  // Passwort und Notfallschlüssel bleiben. Nur ohne gemerkten Schlüssel (alte Einrichtung, anderes Gerät) wie beim Einrichten mit Passwort.
  'kopie-ort-neu': async () => { kopieMeldung(null); menueZu();
    if (!(sich.kopie && sich.kopie.schluessel && T().kopie.umziehen)) { fKopie(true); return; }

@@ -4,7 +4,7 @@
 // Fassung ist ein Hinweis, nicht rot · P9 „Anderen Speicher wählen“ wechselt nur den Ort (kein neues Passwort, gleicher Schlüssel).
 // Vorher: python3 -m http.server 8765 im Repo-Ordner; dann node tests/sicherung-0939.cjs.
 // Gegenproben: GEGEN=1 alter Blatt-Name · GEGEN=2 Backup-Ordner nicht erkannt · GEGEN=3 ⓘ in der Beschriftung · GEGEN=4 ohne Nachtrag „nicht erreichbar“
-// · GEGEN=5 „Anderen Speicher wählen“ wie 0.9.38 → je rot.
+// · GEGEN=5 „Anderen Speicher wählen“ wie 0.9.38 · GEGEN=6 ohne backupOrdnerSetzen (0.9.40: Sicherung in „Familienakte_Backup“) → je rot.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const GEGEN = process.env.GEGEN || '';
@@ -21,6 +21,8 @@ const ersetze = (t, a, b) => { if (!t.includes(a)) throw new Error('Gegenprobe g
   if (GEGEN === '3') { js = js.replace(/<dt>Hierhin wird gesichert<\/dt><dd><span data-sich-dort>(\$\{[^}]+\})<\/span>(\$\{infoI\([^]*?'kopie'\)\})<\/dd>/, (_, n, i) => `<dt>Hierhin wird gesichert${i}</dt><dd data-sich-dort>${n}</dd>`);
     if (!js.includes('<dt>Hierhin wird gesichert${infoI')) throw new Error('Gegenprobe 3 greift nicht'); css = ersetze(css, 'grid-template-columns:max-content minmax(0,1fr);', 'grid-template-columns:auto 1fr;'); }
   if (GEGEN === '4') tr = ersetze(tr, '/nicht erreichbar/i.test(', '/^$/.test(');
+  if (GEGEN === '6') tr = tr.replace(/,(\w+)="Private-Akte-Backup";\w+\(\1\);/, (m, n) => `,${n}="Private-Akte-Backup";`);
+  if (GEGEN === '6' && /"Private-Akte-Backup";\w+\(\w+\);/.test(tr)) throw new Error('Gegenprobe 6 greift nicht');
   if (GEGEN === '5') js = ersetze(js, "if (!(sich.kopie && sich.kopie.schluessel && T().kopie.umziehen)) { fKopie(true); return; }", 'fKopie(true); return;');
   await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js }));
   await ctx.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: tr }));
@@ -81,8 +83,10 @@ const ersetze = (t, a, b) => { if (!t.includes(a)) throw new Error('Gegenprobe g
   soll(await p.locator('#notfall').count() === 0, 'kein neues Notfallblatt');
   const danach = await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('FamilienakteLaufwerk1'); q.onerror = () => ok(null); q.onsuccess = () => { try { const g = q.result.transaction('handles').objectStore('handles').get('zweiter-ort-einstellung'); g.onsuccess = () => ok(g.result ? { s: JSON.stringify([g.result.kopf, g.result.schluessel, g.result.kennung]), v: g.result.verschluesselt, name: g.result.name } : null); g.onerror = () => ok(null); } catch { ok(null); } }; }));
   soll(!!vorher && !!danach && danach.s === vorher && danach.v === true && danach.name === 'SSD', `Kopf, Schlüssel und Kennung bleiben, verschlüsselt (${danach && danach.name}, gleich=${danach && danach.s === vorher})`);
-  const ssd = await p.evaluate(async () => { const o = await window.__ordner('SSD'); try { const f = await o.getDirectoryHandle('Familienakte_Backup'); const n = []; for await (const e of f.values()) n.push(e.name); return n; } catch { return []; } });
-  soll(ssd.some(n => /^Familienakte_Vollsicherung_.*_verschluesselt/.test(n)), `verschlüsselte Sicherung liegt auf dem neuen Speicher (${ssd.join(', ')})`);
+  const ssdIn = name => p.evaluate(async (name) => { const o = await window.__ordner('SSD'); try { const f = await o.getDirectoryHandle(name); const n = []; for await (const e of f.values()) n.push(e.name); return n; } catch { return null; } }, name);
+  const ssd = await ssdIn('Private-Akte-Backup') || [];
+  soll(ssd.some(n => /^Familienakte_Vollsicherung_.*_verschluesselt/.test(n)), `verschlüsselte Sicherung liegt auf dem neuen Speicher in „Private-Akte-Backup“ (${ssd.join(', ')})`);
+  soll(await ssdIn('Familienakte_Backup') === null, 'kein Ordner „Familienakte_Backup“ auf dem Speicher (0.9.40)');
 
   // P7: offenes ⓘ bricht die Karte nicht (Werte bleiben lesbar, Knöpfe im Fenster)
   for (const breite of [760, 1200, 400]) {

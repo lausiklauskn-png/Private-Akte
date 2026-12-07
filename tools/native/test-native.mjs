@@ -81,6 +81,8 @@ const vertr = JSON.parse(lies('windows/bridge/contracts.json'));
 for (const [plugin, methoden] of Object.entries(vertr)) for (const m of methoden)
   soll(`Windows-Vertrag ${plugin}.${m} gibt es auch unter Android`, (java[plugin] || '').includes('public void ' + m + '(PluginCall call)'));
 soll('Windows-Brücke kennt genau die Plugins des Vertrags', JSON.stringify(Object.keys(vertr).sort()) === JSON.stringify([...lies('windows/bridge/capacitor-tauri.js').matchAll(/'(FamilyFolders|DoEingang|DoDateien|DoUpdates)'/g)].map((m) => m[1]).sort()));
+soll('Android: Löschbefehl der Sicherung kennt „Private-Akte-Backup/“ (0.9.40, fester Ordner der Akte)', (() => { const t = java.FamilyFolders || ''; const m = /SICHERUNG_NAME = java\.util\.regex\.Pattern\.compile\("([^"]+)"\)/.exec(t);
+  if (!m) return false; const r = new RegExp('^(?:' + m[1] + ')$'); return r.test('Private-Akte-Backup/Familienakte_Vollsicherung_2026-12-07T10-00-00Z_verschluesselt') && !r.test('Anderes/Familienakte_Vollsicherung_2026-12-07T10-00-00Z'); })());
 
 console.log('Kalender verbinden unter Windows (0.9.36)');
 { const { runInNewContext } = await import('node:vm');
