@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.36', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.37', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1621,36 +1621,46 @@ function proTeil(){
 /* ⓘ (i im Kreis, Ein Arbeitsplatz 04.12.2026): Erklärungen nur hinter diesem Zeichen, kein Kasten im Kasten. */
 const infoI = (t, wo) => `<details class="pa-info" data-info${wo ? `="${wo}"` : ''}><summary aria-label="Erklärung">ⓘ</summary><p>${esc(t)}</p></details>`;
 const BACKUP_INFO = 'Du wählst nur den Speicher – SD-Karte, Stick oder Festplatte. Die App legt dort den Ordner „Private-Akte-Backup“ an und darin je Backup einen Ordner mit Datum. Am besten ein anderer Datenträger als der, auf dem die App arbeitet: fällt einer aus, ist der andere noch da. Von Gerät zu Gerät geht es über das Backup.';
-function fSicherung(){
-  const kann = T() && T().sicherung.ordnerWaehlbar(), n = (echt.liste || []).length, app = !!paTresor() || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  fenster(`${fk('Tresor & Sicherung')}
-   <h3 class="tr-h">Die Akte <small>der einzige Speicher</small></h3>
-   <div class="liste"><div class="zeile"><span class="art">${ic('schild')}</span><span class="mitte"><strong>${n} ${n===1?'Unterlage':'Unterlagen'}</strong><small style="white-space:normal">${app ? 'in der App auf diesem Gerät' : 'im Browser auf diesem Gerät'} · fest eingerichtet, nichts zu wählen</small></span></div></div>
-   ${proTeil()}
-   <h3 class="tr-h">Kopie <small>eine zweite Akte, von selbst aktuell</small></h3>
-   ${kann ? kopieTeil() : '<p class="hinweis">Geht in Chrome oder Edge und in der App.</p>'}
-   <h3 class="tr-h">Backup <small>die ganze Akte, auf einem anderen Speicher</small>${infoI(BACKUP_INFO, 'backup')}</h3>
-   <div class="liste">${(l => l ? `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Letztes Backup: ${uhr(l.erstellt)}</strong><small style="white-space:normal;overflow-wrap:anywhere">auf „${esc(l.ziel)}“ als „${esc(l.ordner)}“</small></span><span class="marke2 m-ok">${l.dateien} ${l.dateien===1?'Datei':'Dateien'}</span></div>` : `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Noch kein Backup</strong><small>Speicher wählen – SD-Karte, Stick oder Festplatte</small></span></div>`)(letzterExport())}</div>
-   ${kann ? `<div class="reihe"><button class="knopf gruen" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button><button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
-   : `<p class="hinweis">Dieser Browser kann keinen Ordner wählen. Ein Backup geht in Chrome oder Edge.</p>`}`, 'tresorfenster');
+/* „Tresor & Sicherung“ einfach (0.9.37, Klaus 04.12.2026, wie Familienakte 2.28.102): EINE Karte – Ampel-Satz, hier arbeitest du, hierhin wird
+   gesichert, zwei Knöpfe. Backup und Auto-Backup sind eine Sicherung (der „Zweite Ort“ des Klons: verschlüsselt, von selbst aktuell). Alles
+   andere unter „Mehr Möglichkeiten“ (zu). `beheben` = der nächste Klick wird hervorgehoben (aus der roten Meldung oder der Pille). */
+function sichAmpel(){
+  const k = sich.kopie; if (T() && T().kopie && T().kopie.ampel) { try { return T().kopie.ampel(k); } catch { /* unten */ } }
+  return !k ? {stufe:'leer', satz:'Noch kein Speicher für die Sicherung gewählt.', ziel:'waehlen'} : k.letzte && !k.letzte.ok ? {stufe:'rot', satz:`Sicherung auf „${k.name}“ nicht gelungen.`, ziel:'anderer'} : {stufe:'gut', satz:'✓ Deine Akte ist sicher', ziel:'jetzt'};
 }
-/* Kopie an einem zweiten Ort (Pro-Akte, Klaus 18.11.): der „Zweite Ort“ der Familienakte – verschlüsselt, von selbst aktuell. */
-function kopieTeil(){
-  const k = sich.kopie, l = k && (k.letzte || null), g = k && k.letzteGelungen;
-  if (!k) return `<div class="liste" id="kopie"><div class="zeile"><span class="mitte"><strong>Kopie</strong><small>noch keine – z. B. SD-Karte oder Festplatte</small></span></div></div>
-   <div class="reihe"><button class="knopf hell" data-a="kopie-neu">Kopie einrichten</button></div>`;
-  const stand = l && !l.ok ? `<b class="warn">${esc(l.grund || 'nicht gelungen')}</b>` : g ? 'zuletzt ' + uhr(g.zeit) : 'noch keine Kopie dort';
-  return `<div class="liste" id="kopie"><div class="zeile"><span class="mitte"><strong>Kopie: ${esc(k.name)}</strong><small style="white-space:normal">verschlüsselt · ${stand}</small></span></div></div>
-   <div class="reihe">${l && !l.ok ? `<button class="knopf gruen" data-a="kopie-ort-neu" data-kopie-anderer>Anderen Ort wählen …</button>${infoI(KOPIE_WOHIN, 'kopie')}` : ''}<button class="knopf hell" data-a="kopie-jetzt">Jetzt kopieren</button><button class="knopf hell" data-a="kopie-weg">Kopie beenden</button></div>`;
+function fSicherung(beheben){
+  const kann = T() && T().sicherung.ordnerWaehlbar(), n = (echt.liste || []).length, app = !!paTresor() || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const k = sich.kopie, am = sichAmpel(), l = letzterExport(), ziel = beheben ? am.ziel : '';
+  const hin = (z, t) => ziel === z ? `<span class="beheben-satz" data-beheben-satz>${t}</span>` : '';
+  const knoepfe = !kann ? '<p class="hinweis">Sichern geht in Chrome oder Edge und in der App.</p>'
+    : !k ? `<div class="reihe"><button class="knopf gruen${ziel === 'waehlen' ? ' beheben' : ''}" data-a="kopie-neu" data-sich-waehlen ${ziel === 'waehlen' ? 'data-beheben' : ''}>Speicher wählen</button>${hin('waehlen', 'Hier einen Speicher wählen – USB, Festplatte oder Tabletspeicher.')}</div>`
+    : `<div class="reihe"><button class="knopf ${am.ziel === 'anderer' ? 'hell' : 'gruen'}${ziel === 'jetzt' ? ' beheben' : ''}" data-a="kopie-jetzt" data-sich-jetzt ${ziel === 'jetzt' ? 'data-beheben' : ''}>Jetzt sichern</button><button class="knopf ${am.ziel === 'anderer' ? 'gruen' : 'hell'}${ziel === 'anderer' ? ' beheben' : ''}" data-a="kopie-ort-neu" data-kopie-anderer ${ziel === 'anderer' ? 'data-beheben' : ''}>Anderen Speicher wählen</button>${hin('jetzt', 'Speicher einstecken, dann hier tippen.')}${hin('anderer', 'Hier einen anderen Speicher wählen.')}</div>`;
+  fenster(`${fk('Tresor & Sicherung')}
+   <section class="sich-karte" id="kopie" data-sich-karte data-stufe="${am.stufe}">
+    <p class="sich-ampel s-${am.stufe}" data-sich-ampel role="status">${esc(am.satz)}</p>
+    <dl class="sich-orte"><dt>Hier arbeitest du</dt><dd data-sich-hier>${app ? 'in der App auf diesem Gerät' : 'im Browser auf diesem Gerät'} · ${n} ${n===1?'Unterlage':'Unterlagen'}</dd>
+     <dt>Hierhin wird gesichert${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort; die App sichert von selbst, wenn sich etwas geändert hat.', 'kopie')}</dt><dd data-sich-dort>${k ? esc(k.name) : 'noch kein Speicher gewählt'}</dd></dl>
+    ${knoepfe}
+   </section>
+   ${proTeil()}
+   <details class="sich-mehr" data-sich-mehr><summary>Mehr Möglichkeiten</summary>
+    <h3 class="tr-h">Einzelnes Backup <small>die ganze Akte als Ordner, auf einem anderen Speicher</small>${infoI(BACKUP_INFO, 'backup')}</h3>
+    <div class="liste">${l ? `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Letztes Backup: ${uhr(l.erstellt)}</strong><small style="white-space:normal;overflow-wrap:anywhere">auf „${esc(l.ziel)}“ als „${esc(l.ordner)}“</small></span><span class="marke2 m-ok">${l.dateien} ${l.dateien===1?'Datei':'Dateien'}</span></div>` : `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Noch kein Backup</strong><small>Speicher wählen – SD-Karte, Stick oder Festplatte</small></span></div>`}</div>
+    ${kann ? `<div class="reihe"><button class="knopf hell" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button>${k ? '<button class="knopf hell" data-a="kopie-weg">Sicherung beenden</button>' : ''}<button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
+    : `<p class="hinweis">Dieser Browser kann keinen Ordner wählen. Ein Backup geht in Chrome oder Edge.</p>`}
+   </details>`, 'tresorfenster');
+  const b = document.querySelector('#fensterort [data-beheben]'); if (b) { b.scrollIntoView({block:'center'}); try { b.focus({preventScroll:true}); } catch { /* ohne Fokus */ } }
 }
 /* Auto-Backup ging nicht (Familienakte 2.28.101, Klaus 04.12.: „wie sollen andere drauf kommen?“): EINE Meldung mit dem Ort und dem Knopf
    „Ordner neu wählen“ – bleibt stehen, bis sie weggetippt oder der Ort neu gewählt ist; eine neue Meldung ersetzt die alte. */
 const KOPIE_WOHIN = 'Neuer Ort: ein anderer Datenträger als der Pro-Tresor – USB-Stick oder Tabletspeicher, keine Cloud.';
 function kopieMeldung(r, name){
-  let m = $('kopie-meldung'); if (!r || r.zweit.ok) { if (m) m.remove(); return; }
+  let m = $('kopie-meldung'); const am = r && !r.zweit.ok ? sichAmpel() : null;
+  // Speicher nur nicht eingesteckt = ruhiger Hinweis auf der Karte, keine Meldung; rot erst, wenn es wirklich fehlt (7 Tage) oder nicht gelang.
+  if (!am || am.stufe !== 'rot') { if (m) m.remove(); return; }
   if (!m) { m = document.createElement('div'); m.id = 'kopie-meldung'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert'); document.body.append(m); }
-  m.innerHTML = `<span>Auto-Backup nach „${esc(name || 'Kopie')}“ ${r.zweit.nichtErreichbar ? 'ist nicht erreichbar' : 'ging nicht'}.</span>
-   <button class="knopf gruen" data-a="kopie-ort-neu" data-meldung-knopf>Ordner neu wählen</button><button class="rund" data-a="kopie-meldung-zu" aria-label="Meldung ausblenden">${ic('zu')}</button>`;
+  m.innerHTML = `<span>${esc(am.satz)}</span>
+   <button class="knopf gruen" data-a="sich-beheben" data-meldung-knopf>Beheben</button><button class="rund" data-a="kopie-meldung-zu" aria-label="Meldung ausblenden">${ic('zu')}</button>`;
 }
 /* „Passwort anzeigen“ (0.9.26, aus der Familienakte 2.28.96, `PasswortZeigen` in ui-controls.tsx): an jedem Passwortfeld der Akte ein Kästchen
    direkt am Wort; schaltet alle Passwortfelder des Formulars zwischen verdeckt und lesbar. Gilt auch für den Schlüssel im Co-Piloten. */
@@ -1659,12 +1669,12 @@ document.addEventListener('change', e => { const k = e.target; if (!k || !k.matc
   (k.closest('form') || document).querySelectorAll('input[type=password], input[data-pw]').forEach(i => { i.dataset.pw = '1'; i.type = k.checked ? 'text' : 'password'; }); });
 function fKopie(neu){
   const m = T().sicherung.passwortMindestens;
-  fenster(`${neu ? fk('Anderen Ort wählen', 'Für das Auto-Backup, verschlüsselt.') + `<p class="hinweis" data-kopie-wohin>${KOPIE_WOHIN}</p>` : fk('Kopie einrichten','Ein Ort für eine zweite Akte, verschlüsselt.')}
+  fenster(`${neu ? fk('Anderen Speicher wählen', 'Für die Sicherung, verschlüsselt.') + `<p class="hinweis" data-kopie-wohin>${KOPIE_WOHIN}</p>` : fk('Speicher für die Sicherung','Verschlüsselt mit deinem Passwort.') + `<p class="hinweis" data-kopie-wohin>${KOPIE_WOHIN}</p>`}
    <form class="felder" data-form="kopie">
     <label>Passwort (mindestens ${m} Zeichen) <input class="feld" type="password" name="p1" required minlength="${m}" autocomplete="new-password"></label>
     <label>Passwort wiederholen <input class="feld" type="password" name="p2" required minlength="${m}" autocomplete="new-password"></label>
     ${PWZ}
-    <button class="knopf gruen voll" type="submit">Ort wählen ${ic('pfeil')}</button>
+    <button class="knopf gruen voll" type="submit">Speicher wählen ${ic('pfeil')}</button>
    </form>`);
 }
 async function kopieLaden(){ try { sich.kopie = T() && T().kopie ? await T().kopie.lesen() : null; } catch { sich.kopie = null; } }
@@ -1726,11 +1736,12 @@ function einrSchritte(){
   const liste = [];
   if (paTresor()) { const z = (tz.zustand || {}).status; liste.push({id:'tresor', t: z === 'gesperrt' ? 'Tresor entsperren' : 'Tresor', a:'einr-tresor', pflicht:true, st: z === 'offen' ? 'gruen' : 'rot'}); }
   // P11: rot nur, wenn kein Backup der letzten 30 Tage da ist UND sich seitdem etwas geändert hat; „Nein, heute nicht“ = für diese Sitzung grün.
-  const noetig = kann && backupNoetig();
-  liste.push({id:'backup', t:'Backup', a:'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
+  // 0.9.37: Backup und Auto-Backup sind eine Sicherung – läuft sie (Ampel gut oder nur „nicht eingesteckt“), braucht es kein einzelnes Backup.
+  const am = sichAmpel(), laeuft = !!sich.kopie && am.stufe !== 'rot', noetig = kann && !laeuft && backupNoetig();
+  liste.push({id:'backup', t:'Backup', a: sich.kopie ? 'einr-kopie' : 'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
   liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
   liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
-  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.kopie ? (sich.kopie.letzte && !sich.kopie.letzte.ok ? 'rot' : 'gruen') : weg.kopie ? 'grau' : 'rot'});
+  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.kopie ? (am.stufe === 'rot' ? 'rot' : 'gruen') : weg.kopie ? 'grau' : 'rot'});
   return liste;
 }
 function einrichtenLeiste(){
@@ -1771,6 +1782,7 @@ Object.assign(A, {
  'kopie-neu': () => fKopie(),
  'kopie-ort-neu': async () => { kopieMeldung(null); menueZu(); fKopie(true); },
  'kopie-meldung-zu': () => kopieMeldung(null),
+ 'sich-beheben': async () => { kopieMeldung(null); menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(true); },
  /* P11 unter Windows (Klaus 02.12.): beim Schließen des Fensters fragen, wenn ein Backup fällig ist und kein Auto-Backup läuft. Die Hülle
     hält das Fenster beim ersten Schließen an und meldet es (PaFenster: schliessenAngefragt); „Nein, schließen“ gibt es frei. */
  'win-schliessen': () => { const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PaFenster; if (P) P.schliessen().catch(() => {}); },
@@ -1778,11 +1790,11 @@ Object.assign(A, {
  'kopfleiste-reset': () => { menueZu(); try { localStorage.removeItem(LEISTE); } catch { /* gilt bis zum Neuladen */ } kopfZeigen(); toast('Die Leiste steht wieder wie ab Werk.'); },
  /* P1: jede Pille springt direkt an ihr Ziel – „Tresor“ an den Pro-Tresor, „Auto-Backup“ an die Kopie im Fenster „Tresor & Sicherung“. */
  'einr-tresor': async () => { await A.export(); const z = $('pro-tresor'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
- 'einr-kopie': async () => { await A.export(); const z = $('kopie'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
- 'kopie-jetzt': async () => { if (echt.laeuft) return; echt.laeuft = true; toast('Kopie läuft …');
-   try { const r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, false); if (r && !r.zweit.ok) { toast(''); kopieMeldung(r, sich.kopie && sich.kopie.name); } else { kopieMeldung(null); toast(r ? 'Kopie ist auf dem neuesten Stand.' : 'Es läuft schon eine Kopie.'); } }
+ 'einr-kopie': async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(true); const z = $('kopie'); if (z) z.classList.add('blink'); },
+ 'kopie-jetzt': async () => { if (echt.laeuft) return; echt.laeuft = true; toast('Sicherung läuft …');
+   try { const r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, false); if (r && !r.zweit.ok) { await kopieLaden(); toast(sichAmpel().stufe === 'rot' ? '' : sichAmpel().satz); kopieMeldung(r, sich.kopie && sich.kopie.name); } else { kopieMeldung(null); toast(r ? 'Gesichert.' : 'Es läuft schon eine Sicherung.'); } }
    catch (err) { toast(fehlerText(err)); } finally { echt.laeuft = false; await kopieLaden(); fSicherung(); } },
- 'kopie-weg': async () => { if (!confirm('Kopie beenden? Die Kopie dort bleibt liegen.')) return; await T().kopie.beenden(); await kopieLaden(); fSicherung(); },
+ 'kopie-weg': async () => { if (!confirm('Sicherung beenden? Was dort schon liegt, bleibt liegen.')) return; await T().kopie.beenden(); await kopieLaden(); fSicherung(); },
  'sich-import': async () => { try { sich.art = await T().sicherung.importWaehlen(); fImport(); } catch (err) { const m = zugangFehler(err); if (m) toast(m); } },
  'sich-blatt': () => geben(new Blob([sich.notfallblatt], {type:'text/plain'}), `Notfallblatt_${sich.ordner}.txt`).catch(err => toast(fehlerText(err)))
 });

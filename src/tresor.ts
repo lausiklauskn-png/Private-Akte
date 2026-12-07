@@ -33,6 +33,7 @@ import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
 import { textLesen, textGemerkt, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
+import { sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
 import { zweiterOrtLesen, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann } from "../klone/familienakte/app/zweiter-ort.ts";
 import { organizerUebernahme, organizerSchluessel, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
 import { familyDocumentSearchText } from "../klone/familienakte/lib/family-search-text.ts";
@@ -1010,7 +1011,11 @@ const bank = {
 // über „Backup einlesen“ (der Ordner der Kopie lässt sich direkt wählen).
 const kopie = {
   kann: () => geraetKann().ordner,
-  async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, letzte: z.letzte, letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null } : null; },
+  async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, letzte: z.letzte, letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, angelegt: z.angelegt || null } : null; },
+  /** Ein Satz für die Karte „Deine Akte ist sicher“ (0.9.37): die Ampel des Klons – grün, ruhiger Hinweis (Speicher nicht eingesteckt) oder rot. */
+  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null } | null) {
+    return sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.name, letzte: k?.letzte || null, letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok ? k.geraet.zeit : null, jetzt: Date.now() });
+  },
   async einrichten(passwort: string, fassung: string) {
     const handle = await ortWaehlen();
     const r = await zweiterOrtEinrichten({ handle, verschluesselt: true, passwort, modus: "sichern", appVersion: fassung });
