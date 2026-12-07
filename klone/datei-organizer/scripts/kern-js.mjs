@@ -6,7 +6,9 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 
 import { join } from "node:path"; import { createHash } from "node:crypto"; import { transformSync } from "esbuild";
 const W = new URL("..", import.meta.url).pathname, LIB = join(W, "lib"), AUS = join(W, "kern-js");
 const sha = (b) => createHash("sha256").update(b).digest("hex");
-const dateien = readdirSync(LIB).filter((f) => f.endsWith(".ts")).sort();
+// Nicht Teil des Sortier-Kerns: das Backup der App (Hülle um lib/sicherung/, Bausteine der Familienakte mit eigenem Pin).
+const NICHT_KERN = new Set(["organizer-sicherung.ts"]);
+const dateien = readdirSync(LIB).filter((f) => f.endsWith(".ts") && !NICHT_KERN.has(f)).sort();
 const neu = {};
 for (const f of dateien) {
   const ts = readFileSync(join(LIB, f), "utf8");

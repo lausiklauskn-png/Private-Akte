@@ -20,6 +20,15 @@ public class NativeUtilTest {
         assertTrue(NativeUtil.pfadGueltig("Eingang/2026/Brief.pdf"));
         for (String p : new String[] { null, "/a", "a/", "a//b", "../a", "a/../b", "./a", "a\\b", "a\u0000b" }) assertFalse(p, NativeUtil.pfadGueltig(p));
     }
+    @Test public void nurEigeneBackupsLoeschbar() {
+        assertTrue(NativeUtil.sicherungsName("Datei-Organizer_Sicherung_2026-12-03T09-00-00Z.json"));
+        assertTrue(NativeUtil.sicherungsName("Datei-Organizer_Sicherung_2026-12-03T09-00-00Z_2.json"));
+        assertFalse(NativeUtil.sicherungsName("organizer-index.json"));
+        assertFalse(NativeUtil.sicherungsName("Unter/Datei-Organizer_Sicherung_2026-12-03T09-00-00Z.json"));
+        assertFalse(NativeUtil.sicherungsName("Datei-Organizer_Sicherung_2026-12-03T09-00-00Z.pdf"));
+        assertFalse(NativeUtil.sicherungsName("Familienakte_Vollsicherung_2026-12-03T09-00-00Z"));
+    }
+
     @Test public void schreibenNurJsonDirektImOrdner() {
         assertTrue(NativeUtil.schreibNameGueltig("organizer-index.json"));
         assertFalse(NativeUtil.schreibNameGueltig("Unter/organizer-index.json"));

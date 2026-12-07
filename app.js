@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.40', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.41', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -2161,7 +2161,9 @@ addEventListener('message', async ev => {
   }
   /* „In die Akte“ aus Private Brain Pro im Rahmen (0.9.37, Protokoll 1 – dort docs/ARBEITSTISCH.md): „akte-bereit“ → „akte-hallo“ (Name, Bereiche,
      Ordnerfreigaben der Akte) → „akte-ablegen“ (Dateien mit Bereich) → „akte-abgelegt“. Nur aus dem Rahmen „brain“, nur dieselbe Adresse. */
-  if ((d.typ === 'akte-bereit' || d.typ === 'akte-ablegen') && !(ausRahmen && rahmen.was === 'brain')) return;
+  if ((d.typ === 'akte-bereit' || d.typ === 'akte-ablegen' || d.typ === 'akte-zurueck') && !(ausRahmen && rahmen.was === 'brain')) return;
+  /* „‹“ auf der obersten Ebene des Postfachs (Private Brain Pro 1.0.74): zurück in die Akte – Rahmen zu, die Navigation der Akte bleibt. */
+  if (d.typ === 'akte-zurueck') { rahmenZu(); return; }
   if (d.typ === 'akte-bereit') { antwort({typ:'akte-hallo', akte:'private-akte', name:'Private Akte', protokoll:1, bereiche:[...new Set([...echtBereiche(), 'Sonstiges'])], orte:await akteOrte()}); return; }
   if (d.typ === 'akte-ablegen') {
     try {

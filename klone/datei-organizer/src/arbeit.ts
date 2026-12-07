@@ -6,6 +6,8 @@ import { nativerOrdner, nativGemerkt, nativPlattform } from "./quellen.ts";
  * Große Ordner (Klaus 14.11.2026, Punkte A–D von docs/PLAN_GROSSE-ORDNER.md):
  * A Leistung des Geräts prüfen: starke Rechner laden große Dateien gleich ganz, sonst Stück für Stück (nur Kopf und Prüfsumme).
  * B Arbeitsordner: Klaus wählt nur das Laufwerk (SD-Karte, Festplatte, …), darin entsteht „Datei-Organizer-Arbeit“ von selbst.
+ *   Seit 03.12.2026 (Plan „Ein Arbeitsplatz, zwei Fragen“): im gemeinsamen Pro-Tresor („Family_Projekt_de“), den die App am Inhalt
+ *   findet oder – fehlt er – als Ordner anlegt. Ein älterer Arbeitsordner außerhalb zieht mit „In den Tresor umziehen“ um.
  *   Liste, Texte, Sortierung und der Stand der Blöcke liegen dann dort statt im App-Speicher (der beim Deinstallieren verschwindet).
  * C Schlanke Liste: im Arbeitsspeicher nur bis TEXT_IM_SPEICHER Zeichen Text je Datei; den ganzen Text langer Dokumente hält der Arbeitsordner.
  * D Speicherprüfung vor jedem Block.
@@ -44,7 +46,11 @@ export const speicherReicht = (frei: number | null, noetig: number) => frei === 
 export const mbText = (b: number) => b >= 10 * 1024 * MB ? `${Math.round(b / (1024 * MB))} GB` : b >= 1024 * MB ? `${(b / (1024 * MB)).toLocaleString("de-DE", { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(b / MB))} MB`;
 
 // ---------- B Arbeitsordner ----------
-export type Arbeitsordner = { id: string; name: string; pfad: string };
+/** ort: tresor = im Pro-Tresor, family = in „Family_Projekt_de“ (noch ohne Tresor), frei/fehlt = woanders (älterer Stand). */
+export type Arbeitsordner = { id: string; name: string; pfad: string; ort?: "tresor" | "family" | "frei"; datentraeger?: string };
+export const FAMILY = "Family_Projekt_de";
+/** Liegt der Arbeitsordner am festen Arbeitsplatz (im Pro-Tresor bzw. in „Family_Projekt_de“)? Ältere Stände ohne Angabe: nein. */
+export const amArbeitsplatz = (a: Arbeitsordner | null) => !!a && (a.ort === "tresor" || a.ort === "family");
 const MERKER = "do_arbeitsordner_v1";
 export const arbeitMoeglich = () => { const p = nativerOrdner(); return !!(p?.arbeitsordner && p.wiederOeffnen); };
 export function arbeitGemerkt(): Arbeitsordner | null {
@@ -54,25 +60,59 @@ function arbeitMerken(a: Arbeitsordner | null) { try { if (a) localStorage.setIt
 export const arbeitAnzeige = (a: Arbeitsordner) => `${a.name}/${a.pfad || ARBEIT}`.replace(/\/\/+/g, "/");
 
 const FEHLER: Record<string, string> = {
-  DO_TRESOR_ORDNER: "Das ist der Pro-Tresor (verschlüsselt) – dort hinein schreibt der Organizer nichts. Bitte das Laufwerk darüber wählen (z. B. die SD-Karte).",
+  DO_TRESOR_ORDNER: "Das ist der Pro-Tresor – das Backup gehört auf einen anderen Datenträger (USB-Stick, SSD, zweite Karte).",
+  DO_TRESOR_UNTERORDNER: "Das ist ein Ordner im Pro-Tresor. Bitte den Speicher selbst wählen (z. B. die SD-Karte) – den Platz darin findet die App.",
+  DO_TRESOR_MEHRERE: "Auf diesem Speicher liegen mehrere Pro-Tresore. Bitte den Ordner des gewünschten Tresors selbst wählen.",
+  DO_UMZUG_ZIEL_BELEGT: "Am neuen Platz liegt schon ein anderer Stand. Nichts wurde überschrieben; der Arbeitsordner bleibt, wo er ist.",
+  DO_UMZUG_PRUEFUNG: "Die Kopie am neuen Platz stimmt nicht mit dem Original überein (Speicher voll oder Karte gestört). Der Arbeitsordner bleibt, wo er ist.",
   DO_FREIGABE_FEHLT: "Der Arbeitsordner ist nicht erreichbar (Karte entfernt oder Freigabe weg). Bitte die Karte einstecken oder das Laufwerk neu wählen.",
   DO_SCHREIBEN_FEHLT: "In diesem Laufwerk darf die App nichts anlegen. Bitte ein anderes wählen.",
 };
 export const arbeitFehler = (e: unknown) => { const c = (e as { code?: string; message?: string })?.code || (e as Error)?.message || ""; return FEHLER[c] || `Arbeitsordner: ${c || "unbekannter Fehler"}`; };
 
-/** Laufwerk wählen → darin „Datei-Organizer-Arbeit“ anlegen (oder den vorhandenen nehmen). Abbrechen → null. */
-export async function arbeitWaehlen(): Promise<Arbeitsordner | null> {
+/** Speicher wählen → den festen Arbeitsplatz darin finden oder anlegen (nichts merken). Abbrechen → null. */
+async function platzWaehlen(): Promise<{ a: Arbeitsordner; token: string } | null> {
   const p = nativerOrdner();
   if (!p?.arbeitsordner) throw new Error("Diese Fassung kann keinen Arbeitsordner anlegen.");
-  const titel = nativPlattform() === "windows" ? "Laufwerk für den Arbeitsordner wählen (z. B. D:\\)" : "Laufwerk für den Arbeitsordner wählen (z. B. SD-Karte)";
+  const titel = nativPlattform() === "windows" ? "Wo arbeitest du? Speicher wählen (z. B. D:\\)" : "Wo arbeitest du? Speicher wählen (SD-Karte oder Gerätespeicher)";
   const r = await p.ordnerWaehlen({ titel, fest: true });
   if (r.cancelled || !r.token) return null;
   const a = await p.arbeitsordner({ token: r.token });
   const id = r.id || (await nativGemerkt()).find((g) => g.name === r.name)?.id || "";
   if (!id) throw new Error("Das Laufwerk lässt sich nicht dauerhaft merken. Bitte ein anderes wählen.");
-  const ao = { id, name: r.name || "Laufwerk", pfad: a.pfad };
-  arbeitMerken(ao); verbindung = { id, token: r.token };
-  return ao;
+  return { a: { id, name: r.name || "Laufwerk", pfad: a.pfad, ort: a.ort || "frei", ...(r.datentraeger ? { datentraeger: r.datentraeger } : {}) }, token: r.token };
+}
+/** „Wo arbeitest du?“ – Speicher wählen → Arbeitsplatz im Pro-Tresor (bzw. „Family_Projekt_de“) anlegen oder den vorhandenen nehmen. */
+export async function arbeitWaehlen(): Promise<Arbeitsordner | null> {
+  const w = await platzWaehlen(); if (!w) return null;
+  arbeitMerken(w.a); verbindung = { id: w.a.id, token: w.token };
+  return w.a;
+}
+
+/**
+ * „In den Tresor umziehen“ (Plan „Ein Arbeitsplatz“, Schritt 2): Speicher wählen, alles aus dem alten Arbeitsordner an den neuen Platz
+ * kopieren, jede Datei prüfen (Prüfsumme bzw. zurücklesen) – erst dann umstellen. Der alte Ordner bleibt, bis der Nutzer ihn selbst löscht.
+ * Liegt am neuen Platz schon ein anderer Stand, wird nichts überschrieben. Ergebnis: neuer Arbeitsordner und Zahl der Dateien; null = abgebrochen.
+ */
+export async function arbeitUmziehen(alt: Arbeitsordner): Promise<{ a: Arbeitsordner; dateien: number } | null> {
+  const w = await platzWaehlen(); if (!w) return null;
+  const neu = w.a;
+  if (neu.id === alt.id && (neu.pfad || ARBEIT) === (alt.pfad || ARBEIT)) { arbeitMerken(neu); verbindung = { id: neu.id, token: w.token }; return { a: neu, dateien: 0 }; }
+  const quelle = await inhalt(alt);
+  const ziel = await inhalt(neu);
+  if (ziel.has("stand.json")) {
+    const gleich = ziel.get("stand.json") === quelle.get("stand.json") && (await pruefsummeVon(neu, "stand.json")) === (await pruefsummeVon(alt, "stand.json"));
+    if (!gleich) throw Object.assign(new Error("DO_UMZUG_ZIEL_BELEGT"), { code: "DO_UMZUG_ZIEL_BELEGT" });
+  }
+  // stand.json zuletzt: ein abgebrochener Umzug hinterlässt am neuen Platz keinen gültigen Stand.
+  const namen = [...quelle.keys()].sort((x, y) => (x === "stand.json" ? 1 : y === "stand.json" ? -1 : x.localeCompare(y)));
+  for (const n of namen) {
+    const b = await bytesLesen(alt, n, quelle.get(n)!);
+    const sha = await bytesSchreiben(neu, n, b);
+    if (sha !== (await shaHex(b)) || (await pruefsummeVon(neu, n)) !== sha) throw Object.assign(new Error("DO_UMZUG_PRUEFUNG"), { code: "DO_UMZUG_PRUEFUNG" });
+  }
+  arbeitMerken(neu);
+  return { a: neu, dateien: namen.length };
 }
 export function arbeitVergessen() { arbeitMerken(null); verbindung = null; }
 
@@ -95,12 +135,28 @@ export async function arbeitFrei(a: Arbeitsordner): Promise<number | null> {
   if (!p?.speicherFrei) return null;
   try { const f = (await p.speicherFrei({ token: await token(a) })).frei; return typeof f === "number" && f >= 0 ? f : null; } catch { return null; }
 }
-export async function jsonSchreiben(a: Arbeitsordner, name: string, wert: unknown) {
+/** Schreibt Bytes in den Arbeitsordner; Antwort = SHA-256 dessen, was angekommen ist (von der App am Ort gerechnet). */
+async function bytesSchreiben(a: Arbeitsordner, name: string, bytes: Uint8Array): Promise<string> {
   const p = nativerOrdner()!; const t = await token(a);
-  const bytes = new TextEncoder().encode(JSON.stringify(wert));
   const { id } = await p.dateiBeginn({ token: t, pfad: pfadIn(a, name) });
   for (let off = 0; off < bytes.length; off += STUECK) await p.dateiAnhaengen({ id, offset: off, data: b64(bytes.subarray(off, off + STUECK)) });
-  await p.dateiFertig({ id, size: bytes.length });
+  return (await p.dateiFertig({ id, size: bytes.length })).sha256;
+}
+async function bytesLesen(a: Arbeitsordner, name: string, g: number): Promise<Uint8Array> {
+  const p = nativerOrdner()!; const t = await token(a);
+  const alles = new Uint8Array(g); let k = 0;
+  for (let off = 0; off < g; off += STUECK) { const x = ausB64((await p.dateiLesen({ token: t, pfad: pfadIn(a, name), offset: off, laenge: Math.min(STUECK, g - off) })).data); alles.set(x.subarray(0, Math.min(x.length, g - k)), k); k += x.length; }
+  return alles.subarray(0, Math.min(k, g));
+}
+const shaHex = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b as BufferSource))].map((x) => x.toString(16).padStart(2, "0")).join("");
+/** Prüfsumme einer Datei im Arbeitsordner: am Ort (App), sonst über die gelesenen Bytes. */
+async function pruefsummeVon(a: Arbeitsordner, name: string): Promise<string> {
+  const p = nativerOrdner()!; const t = await token(a);
+  if (p.pruefsumme) return (await p.pruefsumme({ token: t, pfad: pfadIn(a, name) })).sha256;
+  return shaHex(await bytesLesen(a, name, (await inhalt(a)).get(name) ?? 0));
+}
+export async function jsonSchreiben(a: Arbeitsordner, name: string, wert: unknown) {
+  await bytesSchreiben(a, name, new TextEncoder().encode(JSON.stringify(wert)));
 }
 /** Liste der Dateien im Arbeitsordner (Name → Größe). */
 async function inhalt(a: Arbeitsordner): Promise<Map<string, number>> {
@@ -108,13 +164,9 @@ async function inhalt(a: Arbeitsordner): Promise<Map<string, number>> {
   return new Map((await p.ordnerListe({ token: t, pfad: a.pfad })).eintraege.filter((e) => e.art === "datei").map((e) => [e.name, e.groesse]));
 }
 export async function jsonLesen<T>(a: Arbeitsordner, name: string, groesse?: number): Promise<T | null> {
-  const p = nativerOrdner()!; const t = await token(a);
   const g = groesse ?? (await inhalt(a)).get(name);
   if (g === undefined) return null;
-  const teile: Uint8Array[] = [];
-  for (let off = 0; off < g; off += STUECK) teile.push(ausB64((await p.dateiLesen({ token: t, pfad: pfadIn(a, name), offset: off, laenge: Math.min(STUECK, g - off) })).data));
-  const alles = new Uint8Array(g); let k = 0; for (const x of teile) { alles.set(x, k); k += x.length; }
-  return JSON.parse(new TextDecoder().decode(alles.subarray(0, k))) as T;
+  return JSON.parse(new TextDecoder().decode(await bytesLesen(a, name, g))) as T;
 }
 
 // ---------- Speichern in Teilen (stand.json + liste-NNNN.json + texte-NNNN.json) ----------

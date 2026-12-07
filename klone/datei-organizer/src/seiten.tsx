@@ -22,8 +22,9 @@ import { rahmen, aktePartner, AKTE_ADRESSE } from "./rahmen.ts";
 import { tresorPlugin, tresorStand, tresorVerbinden, tresorZiel, TRESOR_ZIELE, type TresorZustand } from "./pro-tresor.ts";
 import { druckZielSetzen, druckZielWeg } from "./drucken.ts";
 import { KiSortierenKarte } from "./ki-sortieren.tsx";
+import { BackupKarte, sicherungDa } from "./sicherung.tsx";
 import { fotoAufbereiten, scanDatei, scanFreigeben, scanSpeichern, type ScanSeite } from "./scan.ts";
-import { ARBEIT, arbeitAnzeige, arbeitFrei, arbeitMoeglich, leistungText, mbText, TEXT_IM_SPEICHER } from "./arbeit.ts";
+import { amArbeitsplatz, ARBEIT, arbeitAnzeige, arbeitFrei, arbeitMoeglich, FAMILY, leistungText, mbText, TEXT_IM_SPEICHER } from "./arbeit.ts";
 
 export type P = { z: AppZustand; gehe: (s: SeitenId) => void; oeffne?: (sicht: string, knoten?: string) => void; ziel?: FindenZiel };
 
@@ -105,34 +106,47 @@ function Zustand({ d }: { d: Datei }) {
 
 // ---------------- Ordner ----------------
 const SD_BAUM = { titel: "SD-Karte", kinder: [
-  { titel: "Family_Projekt_de", unter: "Pro-Tresor (verschlüsselt) – hier nicht hinein" },
-  { titel: "Datei-Organizer", unter: "diesen Ordner wählen", kinder: [
+  { titel: FAMILY, unter: "dein Arbeitsplatz: Pro-Tresor aller Pro-Apps", kinder: [
+    { titel: ARBEIT, unter: "Liste und Sortierung – legt der Organizer selbst an" },
+    { titel: "Tresorordner, Fächer", unter: "verschlüsselt, gehört dem Tresor" },
+  ] },
+  { titel: "Datei-Organizer", unter: "deine Dateien zum Sortieren – diesen Ordner wählen", kinder: [
     { titel: "Eingang", unter: "Scanner, Handy, Mail-Anhänge – alles durcheinander" },
     { titel: INDEX_DATEI, unter: "schreibt der Organizer, sonst nichts" },
   ] },
 ] };
 
-/** Arbeitsordner (Klaus 14.11.: „nur aufs Laufwerk gehen – automatisch immer in den richtigen Ordner“). Nur in Datei-Organizer Pro. */
+/**
+ * Arbeitsplatz (Klaus 14.11.: „nur aufs Laufwerk gehen“; 03.12.2026 „Ein Arbeitsplatz, zwei Fragen“): der Nutzer wählt nur den Speicher,
+ * der Arbeitsordner liegt im Pro-Tresor (bzw. „Family_Projekt_de“). Liegt er noch woanders: ruhiger Hinweis mit „In den Tresor umziehen“.
+ */
 function ArbeitKarte({ z, laeuft, los }: { z: AppZustand; laeuft: boolean; los: (f: () => Promise<unknown>) => Promise<void> }) {
   const [frei, setFrei] = useState<number | null>(null);
   useEffect(() => { let weg = false; if (z.arbeit && !z.arbeitFehlt) void arbeitFrei(z.arbeit).then((f) => { if (!weg) setFrei(f); }); else setFrei(null); return () => { weg = true; }; }, [z.arbeit, z.arbeitFehlt, z.dateien.length]);
   const amPc = nativPlattform() === "windows";
+  const draussen = !!z.arbeit && !z.arbeitFehlt && !amArbeitsplatz(z.arbeit);
   return <section className="einstellungen" data-arbeitsordner>
-    <div className="card-heading"><h3>Arbeitsordner</h3>
-      <Info titel="Wofür der Arbeitsordner?" punkte={[
-        `Für große Ordner: Liste, Texte und Sortierung liegen dann auf ${amPc ? "der Festplatte" : "der SD-Karte"} statt im App-Speicher.`,
-        amPc ? `Du wählst nur das Laufwerk – der Ordner „${ARBEIT}“ entsteht darin von selbst. So landet nichts aus Versehen im falschen Ordner.`
-          : `Am Handy und Tablet lässt Android die oberste Ebene der SD-Karte nicht wählen: lege dort einen eigenen Ordner an (z. B. „Datei Organizer“) und wähle ihn. Der Ordner „${ARBEIT}“ entsteht darin von selbst.`,
-        "Nicht der Ordner des Pro-Tresors (z. B. „Family_Projekt_de“): der Tresor ist eine eigene Sache, dort schreibt der Organizer nur über „An die Akte übergeben“.",
-        "Deinstallieren oder neu installieren verliert nichts: Laufwerk wieder wählen, der Stand ist da.",
+    <div className="card-heading"><h3>Arbeitsplatz – wo arbeitest du?</h3>
+      <Info titel="Arbeitsplatz" punkte={[
+        `Ein Gerät, ein Arbeitsplatz. Du wählst nur den Speicher (${amPc ? "z. B. Laufwerk D:" : "SD-Karte oder Gerätespeicher"}) – nie einen Ordner.`,
+        `Die App findet darin den Pro-Tresor („${FAMILY}“) oder legt ihn als Ordner an. Darin entsteht ihr eigener Ordner „${ARBEIT}“: nur der Organizer schreibt hinein, die Fächer des Tresors bleiben unberührt.`,
+        "Liste, Texte und Sortierung liegen dort statt im App-Speicher. Deinstallieren oder neu installieren verliert nichts: Speicher wieder wählen, der Stand ist da.",
+        "Kopien gehören auf einen anderen Datenträger: dafür ist das Backup da (Einstellungen › Backup). Von Gerät zu Gerät geht es über das Backup.",
         `Schlank: im Speicher nur die ersten ${TEXT_IM_SPEICHER.toLocaleString("de-DE")} Zeichen langer Texte, der ganze Text liegt im Arbeitsordner.`,
       ]}/></div>
     {z.arbeit
-      ? <p data-arbeit-pfad>{z.arbeitFehlt ? <span className="badge warn">{z.arbeitFehlt}</span> : <>Arbeitsordner: <b>{arbeitAnzeige(z.arbeit)}</b>{frei !== null && <span className="leise"> · frei {mbText(frei)}</span>}</>}</p>
-      : <p className="leise">Noch keiner – die App speichert im App-Speicher. Für große Ordner empfohlen.</p>}
+      ? <p data-arbeit-pfad>{z.arbeitFehlt ? <span className="badge warn">{z.arbeitFehlt}</span> : <>Arbeitsplatz: <b>{arbeitAnzeige(z.arbeit)}</b>{frei !== null && <span className="leise"> · frei {mbText(frei)}</span>}</>}</p>
+      : <p className="leise">Noch keiner – die App speichert im App-Speicher.</p>}
+    {draussen && <p className="leise" data-arbeit-umziehen-hinweis>Der Arbeitsordner liegt noch außerhalb des Pro-Tresors.{" "}
+      <Info titel="In den Tresor umziehen" punkte={[
+        "Du wählst den Speicher, auf dem dein Pro-Tresor liegt. Die App kopiert alles dorthin und prüft jede Datei – erst dann arbeitet sie am neuen Platz.",
+        `Der alte Ordner „${arbeitAnzeige(z.arbeit!)}“ bleibt liegen, bis du ihn selbst löschst.`,
+        "Liegt am neuen Platz schon ein anderer Stand, wird nichts überschrieben.",
+      ]}/></p>}
     <div className="button-row">
-      <button type="button" className={`button ${z.arbeit ? "" : "primary"}`} disabled={laeuft} data-arbeit-waehlen onClick={() => los(() => z.arbeitEinrichten())}>{amPc ? <Monitor size={18}/> : <Smartphone size={18}/>}{z.arbeit ? "Anderes Laufwerk" : "Laufwerk wählen"}</button>
-      {z.arbeit && <button type="button" className="button" disabled={laeuft} data-arbeit-aus onClick={() => z.arbeitAus()}>Nicht mehr nutzen</button>}
+      {draussen && <button type="button" className="button primary" disabled={laeuft} data-arbeit-umziehen onClick={() => los(() => z.arbeitInDenTresor())}>In den Tresor umziehen</button>}
+      <button type="button" className={`button ${z.arbeit ? "" : "primary"}`} disabled={laeuft} data-arbeit-waehlen onClick={() => los(() => z.arbeitEinrichten())}>{amPc ? <Monitor size={18}/> : <Smartphone size={18}/>}{z.arbeit ? "Anderer Speicher" : "Speicher wählen"}</button>
+      {z.arbeit && <button type="button" className="text-link" disabled={laeuft} data-arbeit-aus onClick={() => z.arbeitAus()}>Nicht mehr nutzen</button>}
     </div>
     <p className="leise" data-leistung>{leistungText(z.leistung)}.</p>
   </section>;
@@ -832,6 +846,8 @@ export function EinstellungenSeite({ z, gehe }: P) {
   const los = async (f: () => Promise<unknown>) => { setLaeuft(true); try { await f(); } catch (e) { z.setMeldung({ text: (e as Error).message, art: "fehler" }); } finally { setLaeuft(false); } };
   return <>
     <Seitentitel symbol={<Settings size={24}/>} titel="Einstellungen"/>
+    <Meldung z={z} gehe={gehe}/>
+    {sicherungDa() && <section className="card" data-einst-backup><BackupKarte z={z}/></section>}
     {srDa && <section className="card" data-sr-karte-einst><SpracherkennungGruppe setMeldung={z.setMeldung} testOffen={srWeiter?.wo === "testfeld"}/></section>}
     {tresor && <section className="card" data-einst-tresor>
       <div className="card-heading"><h3>Pro-Tresor</h3><Info titel="Pro-Tresor" punkte={[
@@ -841,7 +857,7 @@ export function EinstellungenSeite({ z, gehe }: P) {
       ]}/></div>
       <TresorVerbindung neuLesen=""/>
     </section>}
-    {arbeitMoeglich() && <section className="card" data-einst-arbeit><ArbeitKarte z={z} laeuft={laeuft} los={los}/><Meldung z={z} gehe={gehe}/></section>}
+    {arbeitMoeglich() && <section className="card" data-einst-arbeit><ArbeitKarte z={z} laeuft={laeuft} los={los}/></section>}
   </>;
 }
 
@@ -863,6 +879,7 @@ export function HilfeSeite({ gehe }: P) {
     <section className="card">
       <h2>Häufige Fragen</h2>
       <details><summary>Werden meine Dateien verändert?</summary><p className="leise">Nein. Der Organizer liest nur. Er schreibt höchstens {INDEX_DATEI} dazu.</p></details>
+      <details><summary>Kann ich morgen weitermachen – auch auf einem anderen Gerät?</summary><p className="leise">Ja. Einstellungen › Backup: einmal ein Backup-Passwort festlegen, dann „Backup jetzt“ – oder ein Auto-Backup an einen zweiten Ort (USB-Stick, SD-Karte). Im Backup stehen Liste, Sortierung, Verlauf und Gelerntes, verschlüsselt; die Originale bleiben in deinem Ordner. „Backup einspielen“ holt den Stand zurück.</p></details>
       <details><summary>Geht etwas ins Internet?</summary><p className="leise">Nein. Alles läuft in diesem Gerät. Die Sortierung merkt sich nur dieser Browser.</p></details>
       <details><summary>Was heißt „gesperrt“?</summary><p className="leise">Die Datei sieht anders aus, als ihr Name sagt (z. B. ein Programm mit „.pdf“). Nicht öffnen, löschen.</p></details>
       <details><summary>Was heißt „doppelt“?</summary><p className="leise">Gleicher Inhalt, Byte für Byte, wie eine andere Datei. Vorgewählt bleibt die ohne „Kopie“ im Namen, sonst die ältere – unter Sortieren › „Doppelte: welche behalten?“ entscheidest du per Haken, auch für alle auf einmal. Geänderte Fassungen sind nie „doppelt“, sondern „ähnlich“: beide bleiben.</p></details>
@@ -884,11 +901,11 @@ function TresorVerbindung({ neuLesen }: { neuLesen: string }) {
   return <div className="tresor-verbindung" data-tresor-verbindung={z?.status || "unbekannt"}>
     <p style={{ margin: "8px 0 4px" }}><strong>Pro-Tresor: </strong>
       <span data-tresor-stand>{!z ? "…" : z.status === "offen" ? `verbunden und offen${z.ort ? ` · ${z.ort}` : ""}` : z.status === "gesperrt" ? `verbunden, gesperrt${z.ort ? ` · ${z.ort}` : ""}` : z.status === "nicht_erreichbar" ? "der gemerkte Ort ist nicht erreichbar" : "noch nicht verbunden"}</span></p>
-    {!verbunden && <ol className="tresor-schritte" data-tresor-schritte style={{ margin: "4px 0 8px", paddingLeft: 22 }}>
-      <li>„Pro-Tresor verbinden“ tippen – die Ordnerwahl von Android öffnet sich.</li>
-      <li>Den Ordner deines Pro-Tresors öffnen: den, in dem „Tresorordner“ und die Ordner der Apps liegen (meist „Family-Projekt…“ auf der SD-Karte). Die ganze SD-Karte geht auch.</li>
-      <li>Unten „Diesen Ordner verwenden“ tippen, dann „Zulassen“ und das Passwort des Tresors eingeben. Das ist nur einmal nötig.</li>
-    </ol>}
+    {!verbunden && <span data-tresor-schritte><Info titel="So verbindest du den Pro-Tresor" punkte={[
+      "„Pro-Tresor verbinden“ tippen – die Ordnerwahl von Android öffnet sich.",
+      "Den Speicher wählen, auf dem dein Pro-Tresor liegt (die ganze SD-Karte genügt) – oder den Ordner des Tresors selbst (meist „Family_Projekt_de“).",
+      "Unten „Diesen Ordner verwenden“ tippen, dann „Zulassen“ und das Passwort des Tresors eingeben. Das ist nur einmal nötig.",
+    ]}/></span>}
     <div className="button-row">
       {!verbunden && <button type="button" className="button" disabled={laeuft} onClick={() => void los(true)} data-tresor-verbinden>Pro-Tresor verbinden</button>}
       {z?.status === "gesperrt" && <button type="button" className="button" disabled={laeuft} onClick={() => void los(false)} data-tresor-entsperren>Entsperren</button>}

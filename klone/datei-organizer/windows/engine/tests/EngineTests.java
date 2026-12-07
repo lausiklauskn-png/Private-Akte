@@ -102,18 +102,53 @@ public final class EngineTests {
         check("Groß: freier Speicher wird gemeldet",call(s,"FamilyFolders","speicherFrei",o("token",token)).getLong("frei")>0);
         check("Arbeit: ohne Arbeitsordner kein Schreiben dorthin",fehler(()->call(s,"FamilyFolders","dateiBeginn",o("token",token,"pfad","Datei-Organizer-Arbeit/stand.json"))).equals("DO_NICHT_GEFUNDEN"));
         JSONObject ao=call(s,"FamilyFolders","arbeitsordner",o("token",token));
-        check("Arbeit: Arbeitsordner wird angelegt",ao.getString("pfad").equals("Datei-Organizer-Arbeit")&&ao.getBoolean("neu")&&Files.isDirectory(eingang.resolve("Datei-Organizer-Arbeit")));
+        String AP="Family_Projekt_de/Datei-Organizer-Arbeit";
+        check("Arbeit: ohne Pro-Tresor entsteht Family_Projekt_de/Datei-Organizer-Arbeit",ao.getString("pfad").equals(AP)&&ao.getBoolean("neu")&&ao.getString("ort").equals("family")&&Files.isDirectory(eingang.resolve("Family_Projekt_de/Datei-Organizer-Arbeit")));
         check("Arbeit: zweites Mal derselbe, nicht neu",!call(s,"FamilyFolders","arbeitsordner",o("token",token)).getBoolean("neu"));
-        String ida=call(s,"FamilyFolders","dateiBeginn",o("token",token,"pfad","Datei-Organizer-Arbeit/stand.json")).getString("id");
+        String ida=call(s,"FamilyFolders","dateiBeginn",o("token",token,"pfad",AP+"/stand.json")).getString("id");
         call(s,"FamilyFolders","dateiAnhaengen",o("id",ida,"offset",0,"data",b64("{\"a\":1}".getBytes())));call(s,"FamilyFolders","dateiFertig",o("id",ida,"size",7));
-        check("Arbeit: .json direkt im Arbeitsordner geschrieben und wieder lesbar",Files.readString(eingang.resolve("Datei-Organizer-Arbeit/stand.json")).equals("{\"a\":1}")
-            &&new String(unb64(call(s,"FamilyFolders","dateiLesen",o("token",token,"pfad","Datei-Organizer-Arbeit/stand.json","offset",0,"laenge",100)).getString("data"))).equals("{\"a\":1}"));
-        check("Arbeit: nicht tiefer, nicht in andere Ordner, nur .json",fehler(()->call(s,"FamilyFolders","dateiBeginn",o("token",token,"pfad","Datei-Organizer-Arbeit/x/y.json"))).equals("DO_NICHT_ERLAUBT")
-            &&fehler(()->call(s,"FamilyFolders","dateiBeginn",o("token",token,"pfad","Datei-Organizer-Arbeit/x.pdf"))).equals("DO_NICHT_ERLAUBT"));
-        Path tres=tmp.resolve("Family-Projekt");Files.createDirectories(tres);Files.writeString(tres.resolve("tresorordner.json"),"{}");
+        check("Arbeit: .json direkt im Arbeitsordner geschrieben und wieder lesbar",Files.readString(eingang.resolve(AP+"/stand.json")).equals("{\"a\":1}")
+            &&new String(unb64(call(s,"FamilyFolders","dateiLesen",o("token",token,"pfad",AP+"/stand.json","offset",0,"laenge",100)).getString("data"))).equals("{\"a\":1}"));
+        check("Arbeit: nicht tiefer, nicht in andere Ordner, nur .json",fehler(()->call(s,"FamilyFolders","dateiBeginn",o("token",token,"pfad",AP+"/x/y.json"))).equals("DO_NICHT_ERLAUBT")
+            &&fehler(()->call(s,"FamilyFolders","dateiBeginn",o("token",token,"pfad",AP+"/x.pdf"))).equals("DO_NICHT_ERLAUBT")
+            &&fehler(()->call(s,"FamilyFolders","dateiBeginn",o("token",token,"pfad","Family_Projekt_de/brief.json"))).equals("DO_NICHT_ERLAUBT")
+            &&fehler(()->call(s,"FamilyFolders","dateiBeginn",o("token",token,"pfad","a/b/Datei-Organizer-Arbeit/x.json"))).equals("DO_NICHT_ERLAUBT"));
+        // Speicher mit Pro-Tresor: der Arbeitsordner entsteht IM Tresor (Klaus 03.12.2026: ein Gerät, ein Arbeitsplatz)
+        Path sd=tmp.resolve("SD");Path tres=sd.resolve("Family-Projekt");Files.createDirectories(tres.resolve("Tresorordner"));Files.writeString(tres.resolve("tresorordner.json"),"{}");
+        host.folder=sd;String ts=call(s,"FamilyFolders","ordnerWaehlen",o()).getString("token");
+        JSONObject at=call(s,"FamilyFolders","arbeitsordner",o("token",ts));
+        check("Arbeit: Speicher gewählt → Arbeitsordner im gefundenen Pro-Tresor, kein zweites Family_Projekt_de",at.getString("pfad").equals("Family-Projekt/Datei-Organizer-Arbeit")&&at.getString("ort").equals("tresor")
+            &&Files.isDirectory(tres.resolve("Datei-Organizer-Arbeit"))&&!Files.exists(sd.resolve("Family_Projekt_de"))&&!Files.exists(sd.resolve("Datei-Organizer-Arbeit")));
         host.folder=tres;String tt=call(s,"FamilyFolders","ordnerWaehlen",o()).getString("token");
-        check("Arbeit: nie im Pro-Tresor (Ordner mit tresorordner.json)",fehler(()->call(s,"FamilyFolders","arbeitsordner",o("token",tt))).equals("DO_TRESOR_ORDNER")&&!Files.exists(tres.resolve("Datei-Organizer-Arbeit")));
-        call(s,"FamilyFolders","vergessen",o("id",call(s,"FamilyFolders","gemerkt",o()).getJSONArray("ordner").getJSONObject(0).getString("id")));
+        JSONObject at2=call(s,"FamilyFolders","arbeitsordner",o("token",tt));
+        check("Arbeit: Tresor selbst gewählt → derselbe Arbeitsordner darin",at2.getString("pfad").equals("Datei-Organizer-Arbeit")&&at2.getString("ort").equals("tresor")&&!at2.getBoolean("neu"));
+        host.folder=tres.resolve("Tresorordner");String tv=call(s,"FamilyFolders","ordnerWaehlen",o()).getString("token");
+        check("Arbeit: Ordner im Tresor (Verwaltung) → abgewiesen, nichts angelegt",fehler(()->call(s,"FamilyFolders","arbeitsordner",o("token",tv))).equals("DO_TRESOR_UNTERORDNER")&&!Files.exists(tres.resolve("Tresorordner/Datei-Organizer-Arbeit")));
+        Path sd2=tmp.resolve("SD2");Files.createDirectories(sd2.resolve("A"));Files.createDirectories(sd2.resolve("B"));Files.writeString(sd2.resolve("A/tresorordner.json"),"{}");Files.writeString(sd2.resolve("B/tresorordner.json"),"{}");
+        host.folder=sd2;String t2=call(s,"FamilyFolders","ordnerWaehlen",o()).getString("token");
+        check("Arbeit: zwei Tresore → nicht raten",fehler(()->call(s,"FamilyFolders","arbeitsordner",o("token",t2))).equals("DO_TRESOR_MEHRERE"));
+        check("Datenträger: Kennung ohne Pfad, gleich auf demselben Datenträger",call(s,"FamilyFolders","wiederOeffnen",o("id",call(s,"FamilyFolders","gemerkt",o()).getJSONArray("ordner").getJSONObject(0).getString("id"))).getString("datentraeger").length()==16
+            &&!call(s,"FamilyFolders","gemerkt",o()).toString().contains(tmp.toString()));
+        // Fester Backup-Ordner
+        host.folder=sd;String tb=call(s,"FamilyFolders","ordnerWaehlen",o()).getString("token");
+        JSONObject bo=call(s,"FamilyFolders","backupordner",o("token",tb));
+        check("Backup-Ordner: Speicher gewählt → Datei-Organizer-Backup entsteht",bo.getString("pfad").equals("Datei-Organizer-Backup")&&bo.getBoolean("neu")&&Files.isDirectory(sd.resolve("Datei-Organizer-Backup")));
+        String idb=call(s,"FamilyFolders","dateiBeginn",o("token",tb,"pfad","Datei-Organizer-Backup/Datei-Organizer_Sicherung_2026-12-01T09-00-00Z.json")).getString("id");
+        call(s,"FamilyFolders","dateiAnhaengen",o("id",idb,"offset",0,"data",b64("{}".getBytes())));call(s,"FamilyFolders","dateiFertig",o("id",idb,"size",2));
+        check("Backup-Ordner: nur eigene Backups hinein",Files.exists(sd.resolve("Datei-Organizer-Backup/Datei-Organizer_Sicherung_2026-12-01T09-00-00Z.json"))
+            &&fehler(()->call(s,"FamilyFolders","dateiBeginn",o("token",tb,"pfad","Datei-Organizer-Backup/stand.json"))).equals("DO_NICHT_ERLAUBT"));
+        check("Backup-Ordner: eigenes Backup darin aufräumen, fremder Ordnername abgewiesen",call(s,"FamilyFolders","sicherungLoeschen",o("token",tb,"ordner","Datei-Organizer-Backup","name","Datei-Organizer_Sicherung_2026-12-01T09-00-00Z.json")).getBoolean("geloescht")
+            &&fehler(()->call(s,"FamilyFolders","sicherungLoeschen",o("token",tb,"ordner","Family-Projekt","name","Datei-Organizer_Sicherung_2026-12-01T09-00-00Z.json"))).equals("DO_NICHT_ERLAUBT"));
+        check("Backup-Ordner: nie im Pro-Tresor",fehler(()->call(s,"FamilyFolders","backupordner",o("token",tt))).equals("DO_TRESOR_ORDNER")&&!Files.exists(tres.resolve("Datei-Organizer-Backup")));
+        for(int i=0;i<6;i++){JSONArray gl=call(s,"FamilyFolders","gemerkt",o()).getJSONArray("ordner");if(gl.length()==0)break;for(int j=0;j<gl.length();j++)if(!gl.getJSONObject(j).getString("name").equals("Eingang Ä"))call(s,"FamilyFolders","vergessen",o("id",gl.getJSONObject(j).getString("id")));}
+        // Backup (0.4.36): nur eigene Backup-Dateien direkt im Ordner dürfen weg
+        Files.writeString(eingang.resolve("Datei-Organizer_Sicherung_2026-12-01T09-00-00Z.json"),"{}");
+        check("Backup: eigenes älteres Backup wird gelöscht",call(s,"FamilyFolders","sicherungLoeschen",o("token",token,"name","Datei-Organizer_Sicherung_2026-12-01T09-00-00Z.json")).getBoolean("geloescht")&&!Files.exists(eingang.resolve("Datei-Organizer_Sicherung_2026-12-01T09-00-00Z.json")));
+        check("Backup: andere Dateien, Unterordner und Wege nach oben bleiben",fehler(()->call(s,"FamilyFolders","sicherungLoeschen",o("token",token,"name","brief.txt"))).equals("DO_NICHT_ERLAUBT")
+            &&fehler(()->call(s,"FamilyFolders","sicherungLoeschen",o("token",token,"name","organizer-index.json"))).equals("DO_NICHT_ERLAUBT")
+            &&fehler(()->call(s,"FamilyFolders","sicherungLoeschen",o("token",token,"name","2026/Datei-Organizer_Sicherung_2026-12-01T09-00-00Z.json"))).equals("DO_NICHT_ERLAUBT")
+            &&Files.readString(eingang.resolve("brief.txt")).equals("Hallo")&&Files.exists(eingang.resolve("organizer-index.json")));
+        check("Backup: fehlt die Datei, wird nichts gelöscht",!call(s,"FamilyFolders","sicherungLoeschen",o("token",token,"name","Datei-Organizer_Sicherung_2026-12-02T09-00-00Z.json")).getBoolean("geloescht"));
         host.folder=eingang;
 
         // ---------- Gemerkt (dauerhafte Freigabe) ----------

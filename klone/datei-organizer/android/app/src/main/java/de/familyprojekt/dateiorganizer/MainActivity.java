@@ -62,7 +62,11 @@ public class MainActivity extends BridgeActivity {
             @Override public void handleOnBackPressed() {
                 if (bridge == null) { moveTaskToBack(true); return; }
                 WebView web = bridge.getWebView();
-                if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+                if (web.canGoBack()) { web.goBack(); return; }
+                // Am Anfang (0.4.36, wie die Familienakte): die Seite fragt nach dem Backup, wenn eins nötig ist und kein Auto-Backup läuft.
+                // Antwortet sie nicht mit true, geht die App wie bisher in den Hintergrund.
+                web.evaluateJavascript("(function(){try{return !!(window.__doAmAnfang&&window.__doAmAnfang());}catch(e){return false;}})()",
+                    (antwort) -> { if (!"true".equals(antwort)) moveTaskToBack(true); });
             }
         });
     }

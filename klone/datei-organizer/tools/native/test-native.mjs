@@ -103,6 +103,41 @@ const schluessel = (/static final String SCHLUESSEL = "([^"]*)"/.exec(feed) || [
 soll('Update-Schlüssel: Platzhalter leer oder gültiger Ed25519-Schlüssel', schluessel === '' || /^MCowBQYDK2VwAyEA[A-Za-z0-9+/]{43}=$/.test(schluessel));
 if (schluessel === '') console.log('  · Hinweis: öffentlicher Update-Schlüssel fehlt noch (Klaus, docs/ANDROID.md Schritt b) – Updates melden „nicht eingerichtet“.');
 
+console.log('Backup (0.4.36)');
+{
+  const nu = await lies(JAVA + 'NativeUtil.java'), win = await lies('windows/engine/src/DesktopOrdner.java');
+  const muster = 'Datei-Organizer_Sicherung_[0-9TZ_-]{10,40}(_[0-9]{1,3})?\\\\.json';
+  soll('Löschen nur für eigene Backup-Namen, gleiches Muster Android/Windows/Seite', nu.includes(muster) && win.includes(muster) && (await lies('lib/organizer-sicherung.ts')).includes('[0-9TZ_-]{10,40}(_[0-9]{1,3})?\\.json'));
+  const loe = ordner.slice(ordner.indexOf('public void sicherungLoeschen'), ordner.indexOf('// ---------- Große Ordner'));
+  soll('sicherungLoeschen prüft den Namen vor allem anderen und nur direkt im Ordner', loe.indexOf('NativeUtil.sicherungsName(name)') > 0 && loe.indexOf('NativeUtil.sicherungsName(name)') < loe.indexOf('deleteDocument') && loe.includes('liste(b, "")') && loe.includes('istOrdner'));
+  soll('sonst löscht das Ordner-Plugin nichts', (ordner.match(/deleteDocument/g) || []).length === 1);
+  soll('Ort des Auto-Backups ist vor der Merkliste geschützt', ordner.includes('putString("sicherung_uri"') && /geschuetzt\(String uri\)[\s\S]{0,200}sicherung_uri/.test(ordner));
+  soll('Zurück am Anfang fragt die Seite (Backup), sonst Hintergrund wie bisher', main.includes('window.__doAmAnfang') && main.includes('moveTaskToBack(true)'));
+  const wl = win.slice(win.indexOf('private JSONObject sicherungLoeschen'));
+  soll('Windows: nur Name nach Muster, nur direkt im Ordner, keine Verweise', wl.indexOf('sicherungsName(name)') < wl.indexOf('deleteIfExists') && wl.includes('w.equals(f.getParent())') && wl.includes('isSymbolicLink'));
+}
+
+console.log('Ein Arbeitsplatz (Klaus 03.12.2026): Freigaben, Arbeitsordner im Tresor, fester Backup-Ordner');
+{
+  const fg = await lies(JAVA + 'Freigaben.java'), ord = await lies(JAVA + 'DoOrdnerPlugin.java'), ma = await lies(JAVA + 'ModellAblagePlugin.java');
+  const nu = await lies(JAVA + 'NativeUtil.java'), win = await lies('windows/engine/src/DesktopOrdner.java'), vertr = JSON.parse(await lies('windows/bridge/contracts.json'));
+  // Fehler aus Private Brain Pro 1.0.67: jede Stelle, die eine Freigabe zurückgibt, fragt vorher, ob ein anderer Teil sie noch braucht.
+  const rueckgaben = [];
+  for (const f of (await readdir(join(root, JAVA))).filter((n) => n.endsWith('.java') && n !== 'Freigaben.java')) {
+    const t = await lies(JAVA + f); let i = -1;
+    while ((i = t.indexOf('releasePersistableUriPermission', i + 1)) >= 0) rueckgaben.push({ f, vor: t.slice(Math.max(0, i - 600), i) });
+  }
+  soll('jede Rückgabe einer Android-Freigabe prüft vorher Freigaben.inGebrauch', rueckgaben.length >= 2 && rueckgaben.every((r) => r.vor.includes('Freigaben.inGebrauch(')), rueckgaben.map((r) => r.f).join(', '));
+  soll('inGebrauch kennt Arbeitsordner, Auto-Backup, Pro-Tresor, Modellablage und die Merkliste', ['"fest_uri"', '"sicherung_uri"', '"datei-organizer-pro-tresor"', '"modellablage"', '"baum"', '"uri_"'].every((k) => fg.includes(k)));
+  soll('Modellablage gibt die alte Freigabe nur zurück, wenn sonst niemand sie braucht', ma.includes('Freigaben.inGebrauch(getContext(), alt, Freigaben.MODELLABLAGE)'));
+  soll('Merkliste gibt nichts zurück, was die Modellablage nutzt', ord.includes('Freigaben.inGebrauch(getContext(), uri, Freigaben.MERKLISTE)'));
+  const ao = ord.slice(ord.indexOf('public void arbeitsordner'), ord.indexOf('public void backupordner'));
+  soll('Arbeitsordner: Speicher wählen, Tresor am Inhalt finden (Regel des Tresor-Pakets), sonst Family_Projekt_de', ao.includes('Hauptordner.suchen(new SafAblage(cr(), b.baum), name)') && ao.includes('NativeUtil.FAMILY') && ao.includes('"DO_TRESOR_UNTERORDNER"') && ao.includes('"DO_TRESOR_MEHRERE"') && nu.includes('FAMILY = "Family_Projekt_de"') && win.includes('FAMILY="Family_Projekt_de"'));
+  soll('Backup: fester Ordner „Datei-Organizer-Backup“ gleich in Android, Windows und Seite', nu.includes('BACKUP = "Datei-Organizer-Backup"') && win.includes('BACKUP="Datei-Organizer-Backup"') && (await lies('lib/organizer-sicherung.ts')).includes('BACKUP_ORDNER = "Datei-Organizer-Backup"'));
+  soll('Schreiben im Backup-Ordner nur für eigene Backup-Namen', /BACKUP\.equals\(t\[0\]\)\) return sicherungsName\(t\[1\]\)/.test(nu) && /BACKUP\.equals\(t\[0\]\)\)return sicherungsName\(t\[1\]\)/.test(win));
+  soll('Vertrag: backupordner in Android und Windows', ord.includes('public void backupordner(PluginCall call)') && vertr.FamilyFolders.includes('backupordner'));
+  soll('Datenträger-Kennung ohne Pfad (Android und Windows)', ord.includes('put("datentraeger", Freigaben.datentraeger(uri))') && win.includes('put("datentraeger",datentraeger(w))'));
+}
 console.log('Windows (gleiche Verträge wie Android)');
 {
   const vertr = JSON.parse(await lies('windows/bridge/contracts.json'));

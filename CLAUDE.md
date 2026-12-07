@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Gleichstand der Kerne (07.12.2026 spät, Bausitzung S10 der HS Familienakte) – Fassung 0.9.41 (Code 131), PR #212
+
+- Abschluss mit Tabelle A (Kerne · Quelle · Pins FA/PA/PBP · Abstand), Liste B und Messwerten: `docs/BRIEF_ABSCHLUSS_2026-12-07_GLEICHSTAND-KERNE-0.9.41.md`.
+- Klon `datei-organizer` @ `49bc4c5` (0.4.37: Arbeitsordner im Pro-Tresor, fester Backup-Ordner, Einspielen ohne Doppelungen; Sortier-Kern, pdfkennung unverändert;
+  Backup des Organizers im Rahmen aus). Klon `privat-brain-pro` @ `b4cae96` (1.0.74: Zurück auf der Ordner-Ebene des Postfachs → `akte-zurueck`); die Hülle hört darauf nur aus dem Rahmen „brain“ (gleiche Adresse) und schließt den Rahmen (`app.js`).
+- Hängt außerhalb: Maske im Datei-Organizer/PBP (`3e0944d`, FA weiter) – betrifft hier „Mit großer KI sortieren“; Sprachkern FA/DO ohne Bedeutungsstufen.
+- Proben vorher = nachher (probe 656/0, akte-0926 74, leiste 116, …), `akte-hallo` 16 (GEGEN=2 rot), `test-native` 68. Am Gerät ungeprüft.
+
 ## Sicherung in „Private-Akte-Backup“, Familienakte 2.28.104 (07.12.2026 abends) – Fassung 0.9.40 (Code 130), PR #209, **veröffentlicht 07.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.40.md`, nicht erneut auslösen; nächste 0.9.41 – Code 131
 
 - Klon `familienakte` @ `f346b19` (2.28.104, #308 dort: Kalender-Ende Punkt 18, `backupOrdnerSetzen`, `notfallblattDateiname`, `Private-Akte-Backup/` im

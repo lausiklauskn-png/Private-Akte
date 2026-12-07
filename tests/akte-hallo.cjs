@@ -1,7 +1,7 @@
 // Probe 0.9.37: „In die Akte“ aus Private Brain Pro im Rahmen (Protokoll 1, dort docs/ARBEITSTISCH.md). Private Brain ist hier gestellt.
 // akte-bereit → akte-hallo (Name, Bereiche, Orte) → akte-ablegen (Datei mit Bereich, Mail-Herkunft) → akte-abgelegt; die Unterlage liegt im
 // genannten Bereich, im Steckbrief „Mail öffnen ›“ öffnet Private Brain mit dem Rückweg. Fremde Fenster und andere Rahmen bekommen nichts.
-// Vorher: python3 -m http.server 8765; dann node tests/akte-hallo.cjs. Gegenprobe GEGEN=1: app.js ohne die Annahme → rot.
+// Vorher: python3 -m http.server 8765; dann node tests/akte-hallo.cjs. Gegenprobe GEGEN=1: app.js ohne die Annahme → rot; GEGEN=2: ohne „akte-zurueck“ → rot.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const GEGEN = process.env.GEGEN || '';
@@ -19,6 +19,9 @@ window.senden = (m) => parent.postMessage(m, location.origin);
   await ctx.route('**/Privat-Brain-Pro/**', r => r.fulfill({ contentType: 'text/html', body: BRAIN }));
   if (GEGEN === '1') { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const a = "if (d.typ === 'akte-bereit') {", c = "if (d.typ === 'akte-ablegen') {";
     if (!js.includes(a) || !js.includes(c)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, "if (d.typ === 'nie-1') {").replace(c, "if (d.typ === 'nie-2') {");
+    await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
+  if (GEGEN === '2') { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const a = "if (d.typ === 'akte-zurueck') { rahmenZu(); return; }";
+    if (!js.includes(a)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, '');
     await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
   await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
@@ -61,6 +64,12 @@ window.senden = (m) => parent.postMessage(m, location.origin);
   const kal = p.frames().find(x => /rahmen\/kalender/.test(x.url()));
   const fremd = kal ? await kal.evaluate(() => new Promise(res => { let da = false; addEventListener('message', e => { if ((e.data || {}).typ === 'akte-hallo') da = true; }); parent.postMessage({ typ: 'akte-bereit' }, location.origin); setTimeout(() => res(da), 700); })) : true;
   soll(fremd === false, 'ein anderer Rahmen (Kalender) bekommt kein akte-hallo');
+  // „akte-zurueck“ (Private Brain Pro 1.0.74, „‹“ auf der obersten Ebene des Postfachs): nur aus dem Rahmen „brain“ schließt es den Rahmen
+  if (kal) await kal.evaluate(() => parent.postMessage({ typ: 'akte-zurueck' }, location.origin)); await p.waitForTimeout(400);
+  soll(await p.evaluate(() => !!document.querySelector('#rahmen') && rahmen.was === 'kalender'), 'akte-zurueck aus einem anderen Rahmen (Kalender) schließt nichts');
+  await p.evaluate(() => { rahmenZu(); fRahmen('brain'); }); let b2 = null; for (let i = 0; i < 40 && !b2; i++) { b2 = f(); await p.waitForTimeout(100); }
+  if (b2) { await p.waitForTimeout(300); await b2.evaluate(() => window.senden({ typ: 'akte-zurueck' })); await p.waitForTimeout(400); }
+  soll(await p.evaluate(() => !document.querySelector('#rahmen') && !rahmen.was), 'akte-zurueck aus Private Brain schließt den Rahmen (zurück in die Akte)');
   // Mit dem echten Klon (Private Brain Pro 1.0.71, assets/akte.js): die Seite im Rahmen der App bekommt akte-hallo und kennt Name und Bereiche.
   { const c2 = await b.newContext({ viewport: { width: 1200, height: 860 } }); await c2.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
     await c2.addInitScript(() => { if (window === window.top) window.PA_PRO = true; });

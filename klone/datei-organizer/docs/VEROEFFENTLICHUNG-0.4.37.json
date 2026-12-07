@@ -1,0 +1,26 @@
+{
+  "fassung": "0.4.37",
+  "datum": "2026-12-04",
+  "freigabe": "Klaus 04.12.2026 im Chat: „Hiermit gebe ich dir die Genehmigung für die Freigabe oder für die Veröffentlichung.“",
+  "inhalt": "Ein Arbeitsplatz, zwei Fragen: Arbeitsordner im Pro-Tresor (nur Speicher wählen), „In den Tresor umziehen“, fester Backup-Ordner Datei-Organizer-Backup, Einspielen ohne Doppelungen, Android-Freigaben nicht mehr zurückgeben, wenn ein anderer Teil sie nutzt, ⓘ statt Fragezeichen (#136, #137)",
+  "commit": "8737010",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.37",
+  "android": {
+    "lauf": 47281577145,
+    "datei": "Datei-Organizer-Pro-0.4.37.apk",
+    "code": 77,
+    "bytes": 72205188,
+    "sha256": "43df9ca835d4ca6bf1c64a2b459a52a33ed1de5cc2a1770997987d42504b96a7",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.37.apk"
+  },
+  "windows": {
+    "lauf": 47282361316,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.37-x64-setup.exe",
+    "bytes": 87363287,
+    "sha256": "bb3636ea55863769b8cc708facf6fd060773d99f9de5cd03668a93ffc1beecf8",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.37-x64-setup.exe",
+    "github_release": "auch an v0.4.37"
+  },
+  "basic": "über Pages (Lauf „deploy“ auf 8737010 grün)",
+  "nachgeprueft": "Größe und SHA-256 aus dem Release (Claude); Update-Server nur in den Läufen geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.38 (Code 78)."
+}
