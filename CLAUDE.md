@@ -41,6 +41,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Postfach im Handyformat aus Private Brain Pro 1.0.72 (07.12.2026, E-Mail-Sitzung) – Klon nachgezogen, Fassung nicht erhöht, nicht ausgegeben
+
+- Klon `privat-brain-pro` @ `e52872b` (PBP #206, 1.0.72; Brief Familienakte `BRIEF_SITZUNG_2026-12-08_EINGANG-UEBERNOMMEN-FEHLER.md` Punkte 21–26): im Rahmen
+  „brain“ schmal drei Ebenen Ordner → Mails → Mail/Schreiben, Mail-Reiter im Vollbild mit einem „‹“, „1 von 42“, runder Knopf Antworten/Neue Mail; breit
+  Ordnerspalte einklappbar; Meldungen flach, Tipp schließt. Neu `native/mail-ebenen.css` (kommt über deren `prepare-web` ins App-Paket).
+- Grenze: auf der Ordner-Ebene führt „‹“ zur Suche von Private Brain, nicht zur Navi der Akte (Private Brain kennt den Rahmen nicht) – dafür bräuchte es eine
+  Nachricht an `app.js` (z. B. `akte-zurueck`).
+- Proben: `npm test` (alle Pins, Bau) grün, `test-native` 67, `akte-hallo` 14, `mail-neu` 7, `handy-dicht` 9, `leiste` 116, `probe.cjs` 656/0. Am Gerät ungeprüft.
+
 ## Sicherung: Fehler aus Klaus' Bildern (07.12.2026, Bausitzung) – Fassung 0.9.39 (Code 129), PR #207, **veröffentlicht 07.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.39.md`, nicht erneut auslösen; nächste 0.9.40 – Code 130
 
 - Brief im Repo Meine-Familienakte `BRIEF_SITZUNG_2026-12-08_EINGANG-UEBERNOMMEN-FEHLER.md`, Teil 2, Punkte 4–9. Abschluss `docs/BRIEF_ABSCHLUSS_2026-12-07_SICHERUNG-0.9.39.md`.
