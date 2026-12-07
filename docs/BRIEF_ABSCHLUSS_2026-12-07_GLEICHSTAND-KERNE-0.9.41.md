@@ -14,7 +14,7 @@ PR #212. Fassung mit der Koordination abgestimmt: eine gemeinsame 0.9.41, Eigent
 | Pseudo-Kern | PseudoDoc `adc1565` | `adc1565` | über Klon `datei-organizer` (`lib/pseudo`) | `adc1565` | keiner |
 | Maske (`maske.ts`, `ki-auftrag.ts`, `namensmuster.ts`) | Familienakte main (zuletzt `d0ca3f0`, 2.28.92 „enge Maske“) | Quelle | Co-Pilot: Klon `familienakte` (aktuell); „Mit großer KI sortieren“: Klon `datei-organizer` `lib/maske` @ `3e0944d` | `3e0944d` | **Datei-Organizer und PBP hängen** (maske.ts/ki-auftrag.ts älter); in PA nur „Mit großer KI sortieren“ betroffen. Nachzug zuerst im Datei-Organizer, dann hier |
 | Sprachkern (`sprache.mjs`, `spracherkennung.mjs`, `modellablage.mjs`) | Mein-Rezeptbuch | `43f935b` | `a351a4d` (Zweig #570, Bedeutungsstufen Mittel/Groß) | `a351a4d` | PA = PBP (test-native verlangt es); **FA und Datei-Organizer ohne die Stufen** in `modellablage.mjs`. #570 ist in Mein-Rezeptbuch nicht auf main |
-| pb-mail / Private Brain Pro | Privat-Brain-Pro main `8350f05` (1.0.73), 1.0.74 in Arbeit | `public/apps/pb-mail` @ `e52872b` (1.0.72) | Klon `privat-brain-pro` @ `e52872b` (1.0.72) | Quelle | 1.0.73 (Kalender-Rahmen auf 2.28.104) und 1.0.74 („‹“ → `akte-zurueck`) fehlen beiden Akten – siehe unten |
+| pb-mail / Private Brain Pro | Privat-Brain-Pro main `8350f05` (1.0.73), 1.0.74 in Arbeit | `public/apps/pb-mail` @ `e52872b` (1.0.72) | Klon `privat-brain-pro` `e52872b` (1.0.72) → **`b4cae96` (1.0.74)** | Quelle | PA gleich mit PBP main; FA noch auf 1.0.72 (1.0.73 Kalender-Rahmen, 1.0.74 `akte-zurueck` fehlen dort) |
 | claudekern | Familienakte `lib/claudekern` main | Quelle | eigener `src/kikern/` (Plan „KI-Kern mit Pin“) | `292dda6` | PBP hinter FA main (`d0ca3f0`) |
 
 ## B) Übernahmen
@@ -22,6 +22,7 @@ PR #212. Fassung mit der Koordination abgestimmt: eine gemeinsame 0.9.41, Eigent
 **Für die Private Akte gebaut:**
 - Klon `datei-organizer` auf 0.4.37 (über `tools/klon-nachziehen.mjs`): Arbeitsordner im Pro-Tresor, fester Backup-Ordner, Einspielen ohne Doppelungen.
   Im Rahmen der Akte bleibt das Backup des Organizers aus (`sicherungDa = !rahmen()`); Java (`NativeUtil`, `DesktopOrdner`) kommt über `klon-quellen.mjs`.
+- Klon `privat-brain-pro` auf 1.0.74 (`b4cae96`, PBP #210): Zurück auf der Ordner-Ebene des Postfachs schickt im Rahmen einer Akte `akte-zurueck`.
 - Hülle hört auf `{ typ: "akte-zurueck" }` aus dem Rahmen „brain“ (nur gleiche Adresse) → Rahmen zu (`app.js`, Annahme-Hörer). Für Private Brain Pro 1.0.74.
 
 **Aus der Familienakte geprüft, nichts zu übernehmen:** Eingang = Bestand (FA-eigener Eingang), Bibliothek „Zum Dokument“, Titel Gesundheit, Erledigtes
@@ -52,7 +53,8 @@ Notfallblatt-Name, Backup-Ordner je App: kommen schon mit dem Klon `familienakte
 | `kalender-sprung` | 15 | 15 |
 | `sicherung-0939` | 18 | 18 |
 | `akte-hallo` | 14 (+2 neu = 16) | 16 · Gegenprobe `GEGEN=2` 1 rot |
-| `test-native` | 68 (0.9.40) | 68 / 0 |
+| `test-native` | 68 (0.9.40) | 68 / 0 (auch nach PBP 1.0.74) |
+| `copilot` / `mail-neu` (nach PBP 1.0.74) | 188 / 7 | 188 / 7 |
 | `npm test` (Pins, Bau) | grün | grün |
 
 Ein Zwischenlauf von `probe.cjs` zeigte 1 Fehler, weil die Fassung während des Laufs auf 0.9.41 gestellt wurde (Probe erwartete noch 0.9.40); allein wiederholt 0 Fehler.
