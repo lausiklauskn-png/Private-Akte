@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.38', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.39', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1586,7 +1586,7 @@ async function geben(blob, name){
   const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); return true;
 }
 /* ---------- Tresor exportieren / importieren: die Vollsicherung der Familienakte (verschlüsselter Ordner an einem gewählten Ort) ---------- */
-const sich = { art:null, notfallblatt:'', ordner:'' };
+const sich = { art:null, notfallblatt:'', ordner:'', blattName:'' };
 /* Wohin zuletzt exportiert wurde – nur zum Wiederfinden gemerkt (der Browser nennt den Namen des gewählten Ordners, nicht den ganzen Pfad). */
 const EXPORT_MERKER = 'private-akte-letzter-export';
 const letzterExport = () => { try { return JSON.parse(localStorage.getItem(EXPORT_MERKER) || 'null'); } catch { return null; } };
@@ -1639,7 +1639,7 @@ function fSicherung(beheben){
    <section class="sich-karte" id="kopie" data-sich-karte data-stufe="${am.stufe}">
     <p class="sich-ampel s-${am.stufe}" data-sich-ampel role="status">${esc(am.satz)}</p>
     <dl class="sich-orte"><dt>Hier arbeitest du</dt><dd data-sich-hier>${app ? 'in der App auf diesem Gerät' : 'im Browser auf diesem Gerät'} · ${n} ${n===1?'Unterlage':'Unterlagen'}</dd>
-     <dt>Hierhin wird gesichert${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort; die App sichert von selbst, wenn sich etwas geändert hat.', 'kopie')}</dt><dd data-sich-dort>${k ? esc(k.name) : 'noch kein Speicher gewählt'}</dd></dl>
+     <dt>Hierhin wird gesichert</dt><dd><span data-sich-dort>${k ? esc(k.name) : 'noch kein Speicher gewählt'}</span>${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort; die App sichert von selbst, wenn sich etwas geändert hat.', 'kopie')}</dd></dl>
     ${knoepfe}
    </section>
    ${proTeil()}
@@ -1691,6 +1691,11 @@ function fImportWahl(){
   </div>`);
 }
 /** Eine Ja/Nein-Frage im offenen Fenster (die Seite kann kein confirm() zeigen, das Fenster bleibt stehen). */
+/* Einwand gegen den gewählten Speicher (Ein Arbeitsplatz 04.12.2026; 0.9.39: ein Ordner, der selbst ein Backup ist – Klaus 07.12. hatte den
+   Ordner „Privatakte_Backup_2026-12-03_…“ gewählt, danach lag ein Backup im Backup). true = anderen Speicher wählen, false = abbrechen. */
+const speicherEinwand = async (art, name) => !(await frageImFenster(art === 'backup'
+  ? `„${name}“ ist selbst ein Backup. Bitte den Speicher wählen, auf dem es liegt (z. B. die SSD oder den Stick selbst).`
+  : `„${name}“ ist der Arbeitsplatz. Das Backup gehört auf einen anderen Speicher.`, 'Abbrechen', 'Anderen Speicher wählen'));
 function frageImFenster(text, ja, nein){ return new Promise(ok => { const f = document.querySelector('#fensterort .fenster'); if (!f) return ok(true);
   const b = document.createElement('div'); b.className = 'frage-box'; b.setAttribute('role', 'alertdialog');
   b.innerHTML = `<p>${esc(text)}</p><div class="reihe"><button class="knopf hell" data-ja>${esc(ja)}</button><button class="knopf gruen" data-nein>${esc(nein)}</button></div>`;
@@ -1780,7 +1785,17 @@ Object.assign(A, {
  'pro-verbinden': async () => { try { tz.zustand = await paTresor().verbinden(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'pro-entsperren': async () => { try { tz.zustand = await paTresor().entsperren(); } catch (err) { toast(fehlerText(err)); } fSicherung(); if (tz.zustand && tz.zustand.status === 'offen') tresorEingangHolen(false); },
  'kopie-neu': () => fKopie(),
- 'kopie-ort-neu': async () => { kopieMeldung(null); menueZu(); fKopie(true); },
+ // 0.9.39 (Klaus 07.12.: „Anderen Speicher wählen“ verlangte zweimal ein neues Passwort und gab ein neues Notfallblatt): nur der Ort wechselt,
+ // Passwort und Notfallschlüssel bleiben. Nur ohne gemerkten Schlüssel (alte Einrichtung, anderes Gerät) wie beim Einrichten mit Passwort.
+ 'kopie-ort-neu': async () => { kopieMeldung(null); menueZu();
+   if (!(sich.kopie && sich.kopie.schluessel && T().kopie.umziehen)) { fKopie(true); return; }
+   if (echt.laeuft) return; echt.laeuft = true; let r;
+   try { r = await T().kopie.umziehen(`Private Akte ${FASSUNG}`, speicherEinwand); }
+   catch (err) { const m = zugangFehler(err); if (m) toast(m); }
+   finally { echt.laeuft = false; }
+   if (r === null) { fKopie(true); return; }
+   await kopieLaden(); fSicherung();
+   if (r) toast(r.lauf && r.lauf.zweit.ok ? `Sicherung jetzt auf „${r.name}“ – mit deinem bisherigen Passwort.` : `Speicher „${r.name}“ gewählt. ${(r.lauf && r.lauf.zweit.grund) || ''}`); },
  'kopie-meldung-zu': () => kopieMeldung(null),
  'sich-beheben': async () => { kopieMeldung(null); menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(true); },
  /* P11 unter Windows (Klaus 02.12.): beim Schließen des Fensters fragen, wenn ein Backup fällig ist und kein Auto-Backup läuft. Die Hülle
@@ -1796,7 +1811,7 @@ Object.assign(A, {
    catch (err) { toast(fehlerText(err)); } finally { echt.laeuft = false; await kopieLaden(); fSicherung(); } },
  'kopie-weg': async () => { if (!confirm('Sicherung beenden? Was dort schon liegt, bleibt liegen.')) return; await T().kopie.beenden(); await kopieLaden(); fSicherung(); },
  'sich-import': async () => { try { sich.art = await T().sicherung.importWaehlen(); fImport(); } catch (err) { const m = zugangFehler(err); if (m) toast(m); } },
- 'sich-blatt': () => geben(new Blob([sich.notfallblatt], {type:'text/plain'}), `Notfallblatt_${sich.ordner}.txt`).catch(err => toast(fehlerText(err)))
+ 'sich-blatt': () => geben(new Blob([sich.notfallblatt], {type:'text/plain'}), sich.blattName || `Notfallblatt_${sich.ordner}.txt`).catch(err => toast(fehlerText(err)))
 });
 document.addEventListener('submit', async ev => {
   const f = ev.target, art = f.dataset.form; if (art !== 'export' && art !== 'import' && art !== 'kopie') return; ev.preventDefault();
@@ -1806,7 +1821,7 @@ document.addEventListener('submit', async ev => {
     if (falsch) { toast(falsch); return; }
     echt.laeuft = true; knopf.disabled = true;
     try {
-      const r = await T().kopie.einrichten(p, `Private Akte ${FASSUNG}`); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.name;
+      const r = await T().kopie.einrichten(p, `Private Akte ${FASSUNG}`, speicherEinwand); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.name; sich.blattName = r.blattName || '';
       await kopieLaden();
       fenster(`${fk('Kopie eingerichtet', esc(r.name))}
        <p class="hinweis">${r.lauf && r.lauf.zweit.ok ? 'Die erste Kopie liegt dort.' : '<b class="warn">' + esc((r.lauf && r.lauf.zweit.grund) || 'Die erste Kopie ist nicht gelungen.') + '</b>'}</p>
@@ -1824,13 +1839,13 @@ document.addEventListener('submit', async ev => {
     try {
       const r = await T().sicherung.exportieren(p, `Private Akte ${FASSUNG}`, {
         // Ein Arbeitsplatz (04.12.2026): der Arbeitsplatz (Pro-Tresor) ist kein Backup – anderen Speicher wählen oder abbrechen.
-        arbeitsplatz: async name => !(await frageImFenster(`„${name}“ ist der Arbeitsplatz. Das Backup gehört auf einen anderen Speicher.`, 'Abbrechen', 'Anderen Speicher wählen')),
+        einwand: speicherEinwand,
         schritt: was => { if (was === 'schreiben') zeigeLauf('Backup wird geschrieben …');
           else if (was === 'schluessel') zeigeLauf('Schlüssel wird aus dem Passwort gerechnet …');
           else if (String(was).startsWith('dateien:')) { const [, n, g] = String(was).split(':'); zeigeLauf(`Datei ${n} von ${g}`); }
           else if (was === 'register') zeigeLauf('Das Register wird gesichert …');
           else if (was === 'gelerntes') zeigeLauf('Das Gelernte kommt dazu …'); },
-      }); clearInterval(uhrT); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.ordner;
+      }); clearInterval(uhrT); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.ordner; sich.blattName = r.blattName || '';
       try { localStorage.setItem(EXPORT_MERKER, JSON.stringify({ziel:r.ziel, ordner:r.ordner, erstellt:r.erstellt, dateien:r.dateien, stand:akteStand()})); } catch { /* nur eine Merkhilfe */ }
       fenster(`${fk('Backup erstellt','verschlüsselt · ' + r.dateien + (r.dateien===1?' Datei':' Dateien'))}
        <p class="hinweis" id="backup-gelernt">${r.gelernt ? `Mit dabei: das Gelernte des Datei-Organizers (${r.gelernt.regeln} ${r.gelernt.regeln===1?'Regel':'Regeln'}, ${r.gelernt.kategorien} eigene ${r.gelernt.kategorien===1?'Kategorie':'Kategorien'}).` : '<b class="warn">Das Gelernte des Datei-Organizers konnte nicht mitgesichert werden.</b>'}</p>

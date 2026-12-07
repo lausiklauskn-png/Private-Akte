@@ -812,7 +812,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .sich-karte{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--paper);margin:4px 0 12px}
 .sich-ampel{margin:0 0 8px;font-weight:600;font-size:15px}
 .sich-ampel.s-gut{color:var(--teal)}.sich-ampel.s-rot{color:var(--red)}.sich-ampel.s-hinweis,.sich-ampel.s-leer{color:var(--amber)}
-.sich-orte{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:13.5px}
+.sich-orte{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:13.5px}
 .sich-orte dt{color:var(--muted)}.sich-orte dd{margin:0;overflow-wrap:anywhere}
 .sich-mehr{margin-top:12px}.sich-mehr>summary{cursor:pointer;color:var(--muted);font-size:13.5px;padding:6px 0}
 .knopf.beheben{outline:3px solid var(--amber);outline-offset:2px}

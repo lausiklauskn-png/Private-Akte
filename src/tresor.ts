@@ -34,7 +34,8 @@ import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchTe
 import { textLesen, textGemerkt, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
 import { sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
-import { zweiterOrtLesen, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann } from "../klone/familienakte/app/zweiter-ort.ts";
+import { zweiterOrtLesen, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, type ZweiterOrt } from "../klone/familienakte/app/zweiter-ort.ts";
+import { laufwerkTx } from "../klone/familienakte/app/laufwerk.ts";
 import { organizerUebernahme, organizerSchluessel, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
 import { familyDocumentSearchText } from "../klone/familienakte/lib/family-search-text.ts";
 import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/app/browser-modelle.ts";
@@ -111,6 +112,35 @@ export async function istArbeitsplatz(o: FileSystemDirectoryHandle) {
   if (ARBEITSPLATZ_NAME.test(o.name)) return true;
   try { if (await istProTresorOrdner(o)) return true; } catch { /* nicht lesbar = kein Tresor */ }
   return (await hatDatei(o, "tresorordner.json")) || (await hatDatei(o, "tresor.json"));
+}
+/** Ein Ordner, der selbst ein Backup ist (0.9.39, Klaus 07.12.2026: alter Backup-Ordner als Speicher gewählt → Backup im Backup):
+ *  „Privatakte_Backup_…“, „Familienakte_Vollsicherung_…“, der feste Ordner der Familienakte, oder ein Ordner mit der Kennungsdatei
+ *  einer Sicherung bzw. dem Gelernten darin. Der feste Ordner „Private-Akte-Backup“ und ein alter Ort der Kopie (Vollsicherungen direkt
+ *  darin) sind keine Backups, sondern Speicher. Dann: anderen Speicher wählen (eine Ebene höher geht mit einem Ordner-Zugriff nicht). */
+const BACKUP_NAME = /^(privatakte_backup_.+|familienakte_vollsicherung_.+|familienakte_backup)$/i;
+export async function istBackupOrdner(o: FileSystemDirectoryHandle) {
+  if (BACKUP_NAME.test(o.name)) return true;
+  return (await hatDatei(o, "Zweiter_Ort.json")) || (await hatDatei(o, GELERNT_DATEI));
+}
+/** Was gegen den gewählten Speicher spricht: der Arbeitsplatz, ein Backup-Ordner, oder nichts. */
+export async function speicherEinwand(o: FileSystemDirectoryHandle): Promise<"arbeitsplatz" | "backup" | null> {
+  if (await istArbeitsplatz(o)) return "arbeitsplatz";
+  return (await istBackupOrdner(o)) ? "backup" : null;
+}
+type Einwand = (art: "arbeitsplatz" | "backup", name: string) => Promise<boolean>;
+/** Wählt den Speicher, bis kein Einwand mehr besteht. `einwand` sagt true = anderen Speicher wählen, false = abbrechen. */
+async function speicherWaehlen(waehlen: () => Promise<FileSystemDirectoryHandle>, einwand?: Einwand) {
+  let ziel = await waehlen(), e: "arbeitsplatz" | "backup" | null;
+  while ((e = await speicherEinwand(ziel))) {
+    if (!einwand || !(await einwand(e, ziel.name))) throw new DOMException("Abgebrochen", "AbortError");
+    ziel = await waehlen();
+  }
+  return ziel;
+}
+/** Name des Notfallblatts mit dem heutigen Datum (0.9.39: vorher nach dem gewählten Ordner – ein alter Ordnername trug ein altes Datum). */
+export function notfallblattName(art = "Sicherung", d = new Date()) {
+  const z = (n: number) => String(n).padStart(2, "0");
+  return `Notfallblatt_Private-Akte-${art}_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}.txt`;
 }
 async function backupsIn(o: FileSystemDirectoryHandle) {
   const namen: string[] = [];
@@ -214,6 +244,7 @@ export const BEARBEITET_MERKER = "pa_zuletzt_bearbeitet_v1";
 function bearbeitetMerken(ids: string[]) { const id = ids[ids.length - 1]; if (!id) return; try { localStorage.setItem(BEARBEITET_MERKER, JSON.stringify({ id, zeit: new Date().toISOString() })); } catch { /* nur eine Merkhilfe */ } }
 const sicherung = {
   fest: BACKUP_FEST,
+  notfallblattName, speicherEinwand, letzteLesen: (l: Letzte) => letzteLesen(l),
   kalenderWahl,
   ordnerWaehlbar: () => sicherungsOrdnerWaehlbar(),
   passwortMindestens: PASSWORT_MINDESTLAENGE,
@@ -222,14 +253,11 @@ const sicherung = {
   /** Gewählt wird nur der Speicher (Ein Arbeitsplatz, 04.12.2026); die App legt dort `Private-Akte-Backup/` an und darin den Ordner mit
    *  Datum. opt.arbeitsplatz: der gewählte Ort ist der Arbeitsplatz (Pro-Tresor …) – true = anderen Speicher wählen, false = abbrechen
    *  (es wird nie in den Arbeitsplatz gesichert). opt.schritt meldet, was gerade läuft („schreiben“, „gelerntes“ …). */
-  async exportieren(passwort: string | null, fassung: string, opt: { arbeitsplatz?: (name: string) => Promise<boolean>; schritt?: (s: string) => void } = {}) {
-    let ziel = await chooseExportDestination("Speicher für das Backup wählen");
-    // Pro-Tresor am Inhalt erkannt (tresorordner.json, Baustein des Klons) und am festen Namen. „Anderen Speicher wählen“ öffnet die
-    // Wahl neu; bricht der Nutzer die Wahl selbst ab, endet es dort (AbortError des Browsers).
-    while (await istArbeitsplatz(ziel)) {
-      if (!opt.arbeitsplatz || !(await opt.arbeitsplatz(ziel.name))) throw new DOMException("Abgebrochen", "AbortError");
-      ziel = await chooseExportDestination("Speicher für das Backup wählen");
-    }
+  async exportieren(passwort: string | null, fassung: string, opt: { arbeitsplatz?: (name: string) => Promise<boolean>; einwand?: Einwand; schritt?: (s: string) => void } = {}) {
+    // Pro-Tresor am Inhalt erkannt (tresorordner.json, Baustein des Klons) und am festen Namen; dazu ein Ordner, der selbst ein Backup ist
+    // (0.9.39). „Anderen Speicher wählen“ öffnet die Wahl neu; bricht der Nutzer die Wahl selbst ab, endet es dort (AbortError des Browsers).
+    const einwand: Einwand | undefined = opt.einwand || (opt.arbeitsplatz ? (art, name) => art === "arbeitsplatz" ? opt.arbeitsplatz!(name) : Promise.resolve(false) : undefined);
+    const ziel = await speicherWaehlen(() => chooseExportDestination("Speicher für das Backup wählen"), einwand);
     opt.schritt?.("schreiben");
     const ort = await festerBackupOrt(ziel);
     // Der Ordner mit Datum heißt nach dieser App (Klaus 17.11.: von der Familienakte unterscheidbar). Darin liegt die
@@ -245,7 +273,8 @@ const sicherung = {
     opt.schritt?.("gelerntes");
     let gelernt: { regeln: number; kategorien: number } | null = null; try { gelernt = await gelerntesSchreiben(aussen, passwort, fassung); } catch { gelernt = null; }
     return { gelernt, ziel: ort === ziel ? ziel.name : `${ziel.name} › ${ort.name}`, ordner: aussen.name, dateien: r.manifest.files.length, erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
-      notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: r.manifest.createdAt, ordner: aussen.name, appVersion: fassung }) : null };
+      notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: r.manifest.createdAt, ordner: aussen.name, appVersion: fassung }) : null,
+      blattName: notfallblattName("Backup") };
     } finally { backupLaeuftMerken(null); }
   },
   /** Ein Backup dieser App, das beim letzten Mal nicht fertig wurde (Merker des Klons; nur „Privatakte_Backup_…“). Liest und löscht den Merker. */
@@ -1009,18 +1038,41 @@ const bank = {
 // verschlüsselt mit dem Passwort, von selbst auf den neuesten Stand, sobald sich etwas geändert hat (höchstens einmal am Tag, dazu
 // beim Öffnen der App und auf Tipp). Fehlt der Ort (Karte, Festplatte nicht da), läuft alles am Hauptort weiter. Einlesen geht
 // über „Backup einlesen“ (der Ordner der Kopie lässt sich direkt wählen).
+/** „Nicht erreichbar“ ist ein ruhiger Hinweis (0.9.37), rot erst nach 7 Tagen. Ein Ergebnis aus einer Fassung vor 2.28.102 (Klon) trägt die Marke
+ *  `nichtErreichbar` noch nicht, nur den Satz – Klaus sah darum am 07.12. rot „… nicht gelungen: … nicht erreichbar“. Hier nachgetragen (0.9.39). */
+export function letzteLesen(l: Letzte): Letzte {
+  if (!l || l.ok || l.nichtErreichbar || !/nicht erreichbar/i.test(l.grund || "")) return l;
+  return { ...l, nichtErreichbar: true };
+}
 const kopie = {
   kann: () => geraetKann().ordner,
-  async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, letzte: z.letzte, letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, angelegt: z.angelegt || null } : null; },
+  async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
   /** Ein Satz für die Karte „Deine Akte ist sicher“ (0.9.37): die Ampel des Klons – grün, ruhiger Hinweis (Speicher nicht eingesteckt) oder rot. */
   ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null } | null) {
-    return sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.name, letzte: k?.letzte || null, letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok ? k.geraet.zeit : null, jetzt: Date.now() });
+    return sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok ? k.geraet.zeit : null, jetzt: Date.now() });
   },
-  async einrichten(passwort: string, fassung: string) {
-    const handle = await ortWaehlen();
+  async einrichten(passwort: string, fassung: string, einwand?: Einwand) {
+    const handle = await speicherWaehlen(ortWaehlen, einwand);
     const r = await zweiterOrtEinrichten({ handle, verschluesselt: true, passwort, modus: "sichern", appVersion: fassung });
     const lauf = await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
-    return { name: r.ort.name, notfall: r.notfall, notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: new Date().toISOString(), ordner: r.ort.name, appVersion: fassung }) : null, lauf };
+    return { name: r.ort.name, notfall: r.notfall, blattName: notfallblattName(), notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: new Date().toISOString(), ordner: `Private Akte, Sicherung auf „${r.ort.name}“`, appVersion: fassung }) : null, lauf };
+  },
+  /** „Anderen Speicher wählen“ (0.9.39, Klaus 07.12.: verlangte ein neues Passwort und ein neues Notfallblatt): nur der Ort wechselt. Kennung,
+   *  Kopf der Sicherung und gemerkter Schlüssel bleiben – also dasselbe Passwort und derselbe Notfallschlüssel. Ohne gemerkten Schlüssel
+   *  (ältere oder lesbare Einrichtung) geht es nur mit neuem Passwort (`null`). */
+  async umziehen(fassung: string, einwand?: Einwand) {
+    const z = await zweiterOrtLesen();
+    if (!z || !z.verschluesselt || !z.kopf || !z.schluessel || z.modus !== "sichern") return null;
+    const handle = await speicherWaehlen(ortWaehlen, einwand);
+    // Der Ort wird über das Einrichten des Klons gewechselt (seine Prüfungen: kein Pro-Tresor, nicht derselbe Datenträger; er merkt den Ort und
+    // hält ihn für die Sitzung) – ohne neues Geheimnis; gleich danach bekommt die Einrichtung ihren Kopf und Schlüssel zurück.
+    const r = await zweiterOrtEinrichten({ handle, verschluesselt: false, passwort: null, modus: "sichern", appVersion: fassung });
+    const neu: ZweiterOrt = { ...r.ort, kennung: z.kennung, verschluesselt: true, kopf: z.kopf, schluessel: z.schluessel };
+    try { await laufwerkTx("handles", "readwrite", (s) => s.put(neu, "zweiter-ort-einstellung")); }
+    catch (e) { await zweiterOrtBeenden(); throw e; } // nie unverschlüsselt weiter
+    window.dispatchEvent(new Event("familienakte:zweiter-ort"));
+    const lauf = await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
+    return { name: neu.name, lauf };
   },
   async sichern(fassung: string, auto: boolean) { return zweiterOrtSichern(await browserVault(), fassung, { auto }); },
   beenden: () => zweiterOrtBeenden(),

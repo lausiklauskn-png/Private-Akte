@@ -41,6 +41,24 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Sicherung: Fehler aus Klaus' Bildern (07.12.2026, Bausitzung) – Fassung 0.9.39 (Code 129)
+
+- Brief im Repo Meine-Familienakte `BRIEF_SITZUNG_2026-12-08_EINGANG-UEBERNOMMEN-FEHLER.md`, Teil 2, Punkte 4–9. Abschluss `docs/BRIEF_ABSCHLUSS_2026-12-07_SICHERUNG-0.9.39.md`.
+- **P4 Notfallblatt** heißt nach dem heutigen Datum (`notfallblattName` in `src/tresor.ts`: `Notfallblatt_Private-Akte-Sicherung_<Datum>_<Uhrzeit>.txt`, Backup: `…-Backup_…`),
+  nicht mehr nach dem gewählten Ordner (`sich.blattName`). **P5 Backup im Backup:** `speicherEinwand` (Arbeitsplatz wie bisher, dazu `istBackupOrdner`: Namen
+  `Privatakte_Backup_…`, `Familienakte_Vollsicherung_…`, `Familienakte_Backup`, oder `Zweiter_Ort.json`/`Gelerntes.json` darin) für Einzel-Backup, Sicherung einrichten
+  und Umziehen; Frage „… ist selbst ein Backup“ mit „Anderen Speicher wählen“/„Abbrechen“ (`speicherEinwand` in `app.js`). „Private-Akte-Backup“ und ein alter Ort
+  der Kopie (Vollsicherungen direkt darin) bleiben wählbar. **P7:** ⓘ an „Hierhin wird gesichert“ steht in der Wert-Spalte, Raster `max-content minmax(0,1fr)`.
+  **P8:** `letzteLesen` trägt bei einem Ergebnis älterer Fassungen ohne Marke `nichtErreichbar` (nur der Satz „… nicht erreichbar“) die Marke nach → Hinweis statt rot.
+  **P9 „Anderen Speicher wählen“** = `T().kopie.umziehen`: Ort über `zweiterOrtEinrichten` des Klons (dessen Prüfungen, Sitzungs-Ordner), danach Kennung, Kopf und
+  Schlüssel zurück (`laufwerkTx`, Speicher des Klons) – gleiches Passwort, gleicher Notfallschlüssel; ohne gemerkten Schlüssel wie bisher mit Passwort.
+- **P6 nicht gebaut (Grenze im Klon):** die Sicherung legt `Familienakte_Backup/Familienakte_Vollsicherung_…` an; Ordnername fest in `lib/backup-ordner.ts`, und der native
+  Löschbefehl (Android `FamilienakteOrdnerPlugin`, Windows `FamilyFolders`, `SICHERUNG_NAME`) erlaubt nur `Familienakte_Backup/…` – ein anderer Name hier ließe alte
+  Sicherungen liegen. Wunsch an die Familienakte: fester Ordner je App einstellbar und `Private-Akte-Backup/` im Löschmuster. Einzel-Backup liegt schon in `Private-Akte-Backup/`.
+- Klon `familienakte` nicht nachgezogen (Kalender-Ende, Punkt 18, dort noch nicht auf `main`).
+- Proben: neu `tests/sicherung-0939.cjs` 17 (GEGEN=1…5 je rot), `kopie-meldung` 24, `ein-arbeitsplatz` 18, `einrichten` 48, `akte-0926` 74, `probe.cjs` 656/0,
+  `copilot` 188, `leiste` 116, `test-native` 67. Am Gerät ungeprüft (Ordnerwahl mit Android-Freigabe beim Umziehen).
+
 ## „In die Akte“ aus Private Brain Pro (07.12.2026, Nebensitzung P) – Fassung 0.9.38 (Code 128), **veröffentlicht 07.12.2026** Android und Windows (enthält 0.9.36 und 0.9.37), Nachweis `docs/VEROEFFENTLICHUNG-0.9.38.md`, nicht erneut auslösen; nächste 0.9.39 – Code 129
 
 - Klon `privat-brain-pro` @ `8e01226` (1.0.71: Arbeitstisch `assets/akte.js`/`akte-mail.js`, eigener Kalender im Rahmen `assets/kalender-rahmen/` mit eigenem Speicher,
