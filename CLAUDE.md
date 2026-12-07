@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Sicherung: Fehler aus Klaus' Bildern (07.12.2026, Bausitzung) – Fassung 0.9.39 (Code 129)
+## Sicherung: Fehler aus Klaus' Bildern (07.12.2026, Bausitzung) – Fassung 0.9.39 (Code 129), PR #207, **veröffentlicht 07.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.39.md`, nicht erneut auslösen; nächste 0.9.40 – Code 130
 
 - Brief im Repo Meine-Familienakte `BRIEF_SITZUNG_2026-12-08_EINGANG-UEBERNOMMEN-FEHLER.md`, Teil 2, Punkte 4–9. Abschluss `docs/BRIEF_ABSCHLUSS_2026-12-07_SICHERUNG-0.9.39.md`.
 - **P4 Notfallblatt** heißt nach dem heutigen Datum (`notfallblattName` in `src/tresor.ts`: `Notfallblatt_Private-Akte-Sicherung_<Datum>_<Uhrzeit>.txt`, Backup: `…-Backup_…`),
