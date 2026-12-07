@@ -41,6 +41,20 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## „In die Akte“ aus Private Brain Pro (07.12.2026, Nebensitzung P) – Fassung 0.9.38 (Code 128), **nicht ausgegeben** (führt die Hauptsitzung zusammen; baut auf 0.9.37 auf)
+
+- Klon `privat-brain-pro` @ `8e01226` (1.0.71: Arbeitstisch `assets/akte.js`/`akte-mail.js`, eigener Kalender im Rahmen `assets/kalender-rahmen/` mit eigenem Speicher,
+  `FremdeOrte`, `FamilienakteKalenderPlugin` im Paket `privatebrain/pro` – meldet sich nur in dessen eigener MainActivity an, die Akte meldet ihres selbst an).
+- **Protokoll 1** (dort `docs/ARBEITSTISCH.md`), Annahme in `app.js` (zweiter `message`-Hörer, nur Rahmen „brain“, nur dieselbe Adresse): `akte-bereit` → `akte-hallo`
+  (`akte:'private-akte'`, Name, Bereiche mit „Sonstiges“, `orte`) → `akte-ablegen` → `akte-abgelegt` (`ok`, Text). Ablage direkt im Bereich (`brainBereich`: andere
+  Schreibweise = derselbe, leer → „Sonstiges“), Notiz „Absender: … · Mail: … · Aus Private Brain“. Schon Vorhandenes: `ok:true`, „Lag schon in der Privaten Akte.“
+- **Mail-Herkunft:** Rückweg `#pb-mail=…` je Unterlage in `pa_herkunft_v1` (nur auf dem Gerät, nicht im Backup); Steckbrief „Mail öffnen ›“ (`echt-mail` → `fRahmen('brain', '#pb-mail=…')`).
+- **Orte für `freigabeInGebrauch`:** `PaTresor.orte` (Android) nennt den Tresorordner und alle gemerkten Ordnerfreigaben der App; gehen mit `akte-hallo` an Private Brain
+  (`ProVault.orteMelden` → `FremdeOrte`). Erledigt den offenen Punkt aus „Ein Arbeitsplatz“.
+- Proben: `tests/akte-hallo.cjs` 14 (Private Brain gestellt, dazu der echte Klon im Rahmen; GEGEN=1 → rot), `test-native` 67 (Rechte von Private Brain Pro jetzt mit Kalender),
+  `probe.cjs` 656/0, `copilot` 188, `mail-neu` 7, `android-diktat` 39, `tools-sprache` 6, `mikrofon` 19. Am Gerät ungeprüft; Kalender von Private Brain im Rahmen der Akte nur
+  über dessen eigene Proben geprüft; Windows: Übergabe ja, Orte nein.
+
 ## „Tresor & Sicherung“ einfach (07.12.2026, Nebensitzung P) – Fassung 0.9.37 (Code 127), **nicht ausgegeben** (führt die Hauptsitzung zusammen)
 
 - Brief `docs/BRIEF_SITZUNG_2026-12-05_SICHERUNG-EINFACH-BEIDE-REPOS.md`, Teil Private Akte. Klon `familienakte` @ `3def22a` (2.28.102: eine Karte, Ampel,

@@ -1,6 +1,6 @@
 /* Private Brain — Service Worker (offline App-Schale, cache-first).
    Fremde Origins werden durchgereicht (z. B. bewusst freigeschaltete EU-KI). */
-const CACHE = "private-brain-v111";
+const CACHE = "private-brain-v114";
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter,
@@ -14,6 +14,10 @@ const SHELL = [
   "./",
   "./index.html",
   "./assets/workspace.js",
+  "./assets/akte.js",
+  "./assets/akte-mail.js",
+  "./assets/arbeitstisch.js",
+  "./assets/arbeitstisch.css",
   "./assets/sortierkern-anschluss.js",
   "./assets/such-frage.js",
   "./assets/eigene-kategorien.js",
@@ -21,6 +25,13 @@ const SHELL = [
   "./assets/einstellungen-themen.js",
   "./assets/claude-direkt.js",
   "./assets/claude-direkt.css",
+  "./assets/kalender.js",
+  "./assets/kalender.css",
+  "./assets/kalender-bruecke.js",
+  "./assets/kalender-rahmen/index.html",
+  "./assets/kalender-rahmen/kalender.js",
+  "./assets/kalender-rahmen/kalender.css",
+  "./assets/kalender-rahmen/seite.css",
   "./assets/claudekern/HERKUNFT.json",
   "./assets/claudekern/kosten.js",
   "./assets/claudekern/werkzeuge.js",

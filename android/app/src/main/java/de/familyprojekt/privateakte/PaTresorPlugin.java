@@ -91,6 +91,16 @@ public final class PaTresorPlugin extends Plugin {
             } catch (Exception e) { call.reject("Hier liegt kein Pro-Tresor.", code(e)); }
         });
     }
+    /** Ordnerfreigaben, die die Akte hält (0.9.37): der Tresorordner und jede weitere gemerkte Freigabe (Backup, Auto-Backup). Private Brain im
+     *  Rahmen bekommt sie mit „akte-hallo“ und gibt dann keine davon zurück (freigabeInGebrauch dort). Nur lesend. */
+    @PluginMethod public void orte(PluginCall call) {
+        com.getcapacitor.JSArray orte = new com.getcapacitor.JSArray(); java.util.LinkedHashSet<String> alle = new java.util.LinkedHashSet<>();
+        String uri = prefs().getString("uri", ""); if (!uri.isEmpty()) alle.add(uri);
+        try { for (android.content.UriPermission p : getContext().getContentResolver().getPersistedUriPermissions()) alle.add(p.getUri().toString()); } catch (Exception e) { /* dann nur der Tresor */ }
+        for (String o : alle) orte.put(o);
+        call.resolve(new JSObject().put("orte", orte));
+    }
+
     @PluginMethod public void entsperren(PluginCall call) { dialog(call, prefs().getString("uri", ""), prefs().getString("pfad", "")); }
 
     private void dialog(PluginCall call, String uri, String pfad) {
