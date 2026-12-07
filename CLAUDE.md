@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Sicherung in „Private-Akte-Backup“, Familienakte 2.28.104 (07.12.2026 abends) – Fassung 0.9.40 (Code 130), in Arbeit
+## Sicherung in „Private-Akte-Backup“, Familienakte 2.28.104 (07.12.2026 abends) – Fassung 0.9.40 (Code 130), PR #209, **veröffentlicht 07.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.40.md`, nicht erneut auslösen; nächste 0.9.41 – Code 131
 
 - Klon `familienakte` @ `f346b19` (2.28.104, #308 dort: Kalender-Ende Punkt 18, `backupOrdnerSetzen`, `notfallblattDateiname`, `Private-Akte-Backup/` im
   Löschmuster `SICHERUNG_NAME` von Android und Windows).
@@ -66,7 +66,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Schlüssel zurück (`laufwerkTx`, Speicher des Klons) – gleiches Passwort, gleicher Notfallschlüssel; ohne gemerkten Schlüssel wie bisher mit Passwort.
 - **P6 nicht gebaut (Grenze im Klon):** die Sicherung legt `Familienakte_Backup/Familienakte_Vollsicherung_…` an; Ordnername fest in `lib/backup-ordner.ts`, und der native
   Löschbefehl (Android `FamilienakteOrdnerPlugin`, Windows `FamilyFolders`, `SICHERUNG_NAME`) erlaubt nur `Familienakte_Backup/…` – ein anderer Name hier ließe alte
-  Sicherungen liegen. Wunsch an die Familienakte: fester Ordner je App einstellbar und `Private-Akte-Backup/` im Löschmuster. Einzel-Backup liegt schon in `Private-Akte-Backup/`.
+  Sicherungen liegen. Erledigt mit 0.9.40 (darüber).
 - Klon `familienakte` nachgezogen mit 0.9.40 (darüber).
 - Proben: neu `tests/sicherung-0939.cjs` 17 (GEGEN=1…5 je rot), `kopie-meldung` 24, `ein-arbeitsplatz` 18, `einrichten` 48, `akte-0926` 74, `probe.cjs` 656/0,
   `copilot` 188, `leiste` 116, `test-native` 67. Am Gerät ungeprüft (Ordnerwahl mit Android-Freigabe beim Umziehen).
