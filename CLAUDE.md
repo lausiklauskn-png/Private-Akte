@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Gleichstand der Kerne (07.12.2026 spät, Bausitzung S10 der HS Familienakte) – Fassung 0.9.41 (Code 131), PR #212
+## Gleichstand der Kerne (07.12.2026 spät, Bausitzung S10 der HS Familienakte) – Fassung 0.9.41 (Code 131), PR #212, **veröffentlicht 07.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.41.md`, nicht erneut auslösen; nächste 0.9.42 – Code 132 (Datei-Organizer 0.4.38 `d52bb30` nachziehen)
 
 - Abschluss mit Tabelle A (Kerne · Quelle · Pins FA/PA/PBP · Abstand), Liste B und Messwerten: `docs/BRIEF_ABSCHLUSS_2026-12-07_GLEICHSTAND-KERNE-0.9.41.md`.
 - Klon `datei-organizer` @ `49bc4c5` (0.4.37: Arbeitsordner im Pro-Tresor, fester Backup-Ordner, Einspielen ohne Doppelungen; Sortier-Kern, pdfkennung unverändert;
