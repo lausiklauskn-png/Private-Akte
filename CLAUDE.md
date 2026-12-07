@@ -41,7 +41,23 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Familienakte 2.28.101, Netz im Kalender, Kalender-Anmeldung unter Windows (04.12.2026, Nebensitzung P) – Fassung 0.9.36 (Code 126), **nicht ausgegeben** (führt die Hauptsitzung zusammen)
+## „Tresor & Sicherung“ einfach (07.12.2026, Nebensitzung P) – Fassung 0.9.37 (Code 127), **nicht ausgegeben** (führt die Hauptsitzung zusammen)
+
+- Brief `docs/BRIEF_SITZUNG_2026-12-05_SICHERUNG-EINFACH-BEIDE-REPOS.md`, Teil Private Akte. Klon `familienakte` @ `3def22a` (2.28.102: eine Karte, Ampel,
+  gleicher Datenträger abgewiesen, `internetAus` ohne `PBNetwork` = an).
+- **Eine Karte** in `fSicherung` (`app.js`, `[data-sich-karte]`, Ziel `#kopie`): Ampel-Satz (`T().kopie.ampel` = `sicherungsAmpel` des Klons), „Hier arbeitest du“,
+  „Hierhin wird gesichert“, **Jetzt sichern** · **Anderen Speicher wählen** (ohne Speicher nur „Speicher wählen“). Backup und Auto-Backup sind eine Sicherung
+  (der „Zweite Ort“ des Klons, verschlüsselt, von selbst). „Mehr Möglichkeiten“ (`[data-sich-mehr]`, zu): Einzelnes Backup erstellen/einlesen, Sicherung beenden, Akte leeren.
+- **Nicht eingesteckt = Hinweis**, keine rote Meldung; rot nach 7 Tagen oder wenn die Sicherung nicht gelang. Rote Meldung (`#kopie-meldung`) mit **Beheben**
+  (`sich-beheben` → `fSicherung(true)`): genau der nächste Knopf ist hervorgehoben (`[data-beheben]`), ein Satz daneben. Pillen „Backup“ und „Auto-Backup“ springen
+  genauso (`einr-kopie`); läuft die Sicherung, verlangt „Backup“ kein einzelnes Backup mehr.
+- **Gleicher Speicher wie die Akte** wird beim Einrichten abgewiesen (Meldung des Klons).
+- **Nicht gebaut:** gemeinsamer Ordner `Family_Projekt_de-Sicherung` (die Familienakte hat ihn nicht eingeführt; `Private-Akte-Backup/` bleibt); Pille „Auto-Backup“ steht noch
+  neben „Backup“; Hilfe und `was-kann.html` nennen noch „Kopie“/„Auto-Backup“.
+- Proben: `tests/kopie-meldung.cjs` 24 (GEGEN=1 ohne Ampel und Sprung → 6 rot), `probe.cjs` 656/0, `einrichten` 48, `ein-arbeitsplatz` 18, `akte-0926` 74, Kalender-Proben,
+  `leiste` 116, `copilot` 188, `test-native` 67. Am Gerät ungeprüft (Datenträger-Kennung echter SD-Karten, Einstecken).
+
+## Familienakte 2.28.101, Netz im Kalender, Kalender-Anmeldung unter Windows (04.12.2026, Nebensitzung P) – Fassung 0.9.36 (Code 126), auf `main` (#203), Ausgabe durch die Hauptsitzung
 
 - Brief `docs/BRIEF_SITZUNG_2026-12-05_PRIVATE-AKTE-NACH-0.9.35.md` Punkte 1 und 6. Klon `familienakte` @ `0380ecf` (2.28.101, Meldungen mit Knopf).
 - **Auto-Backup ging nicht:** die Meldung des Klons hängt an dessen React-Leiste, die es in der Hülle nicht gibt – vorher schluckte `kopieAuto` den Fehler.

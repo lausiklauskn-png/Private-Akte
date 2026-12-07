@@ -807,3 +807,14 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 /* Auto-Backup ging nicht (0.9.36, Familienakte 2.28.101): eine Meldung mit „Ordner neu wählen“, bleibt stehen bis weggetippt */
 .kopie-meldung{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:61;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--paper);color:var(--ink);border:1px solid var(--red);border-radius:14px;padding:8px 10px;font-size:13.5px;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .kopie-meldung .rund{width:30px;height:30px}
+
+/* „Tresor & Sicherung“ einfach (0.9.37): eine Karte, Ampel-Satz, zwei Orte, zwei Knöpfe; „Mehr Möglichkeiten“ zu */
+.sich-karte{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--paper);margin:4px 0 12px}
+.sich-ampel{margin:0 0 8px;font-weight:600;font-size:15px}
+.sich-ampel.s-gut{color:var(--teal)}.sich-ampel.s-rot{color:var(--red)}.sich-ampel.s-hinweis,.sich-ampel.s-leer{color:var(--amber)}
+.sich-orte{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:13.5px}
+.sich-orte dt{color:var(--muted)}.sich-orte dd{margin:0;overflow-wrap:anywhere}
+.sich-mehr{margin-top:12px}.sich-mehr>summary{cursor:pointer;color:var(--muted);font-size:13.5px;padding:6px 0}
+.knopf.beheben{outline:3px solid var(--amber);outline-offset:2px}
+.beheben-satz{font-size:13px;color:var(--amber);align-self:center}
+@media (max-width:520px){.sich-orte{grid-template-columns:1fr;gap:0 0}.sich-orte dd{margin-bottom:6px}}
