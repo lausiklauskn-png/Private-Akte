@@ -66,7 +66,7 @@ const fs = require('fs'), path = require('path');
       { const a = await mitte('#kopfknoepfe [data-a=drucken]'), z = await mitte('.leistenmenue .lm-raster'); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(z.x, z.y, { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(300); }
       soll(!(await rechts()).includes('drucken') && !(await reihe()).includes('drucken'), `${name}: „Drucken“ von rechts ins Menü gezogen – heraus (${await rechts()})`); }
     soll((await kachel('kalender')).bunt && (await kachel('drucken')).grau && !(await kachel('drucken')).an, `${name}: im Menü Kalender bunt (in der Leiste), Drucken grau (${JSON.stringify([await kachel('kalender'), await kachel('drucken')])})`);
-    soll(await p.locator('.leistenmenue .lm-k').count() === 13, `${name}: alle dreizehn Knöpfe im Menü`);
+    soll(await p.locator('.leistenmenue .lm-k').count() === 14, `${name}: alle vierzehn Knöpfe im Menü (mit Steuermappe)`);
     { const lw = await p.evaluate(() => [...document.querySelectorAll('.leistenmenue .lm-wort')].filter(x => x.scrollWidth > x.clientWidth + 0.5 || x.getBoundingClientRect().right > x.closest('.lm-k').getBoundingClientRect().right + 0.5).map(x => x.textContent));
       soll(!lw.length, `${name}: Worte im Menü nie abgeschnitten (${lw})`); }
     if (name === 'handy') { const sp = await p.evaluate(() => { const t = [...document.querySelectorAll('.leistenmenue .lm-raster:not(.lm-ueber) .lm-k')].map(e => Math.round(e.getBoundingClientRect().top)); const erste = t[0]; return t.filter(x => x === erste).length; });
@@ -135,7 +135,9 @@ const fs = require('fs'), path = require('path');
     if (name === 'handy') { await p.evaluate(() => menueZu());
       const g = await mitte('#leistengriff'); await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(g.x, g.y + 60, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(250);
       soll(await p.locator('.leistenmenue').count() === 1, `${name}: am Griff nach unten gewischt – ausgerollt`);
-      const k = await mitte('.leistenmenue .lm-kopf span'); await p.mouse.move(k.x, k.y + 300); await p.mouse.down(); await p.mouse.move(k.x, k.y + 150, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(250);
+      // Wischen auf freier Fläche des Menüs beginnen (unter den Kacheln; mit der 14. Kachel, Steuermappe, läge „Kopf + 300 px“ auf einer Kachel = Ziehen).
+      const k = await p.evaluate(() => { const r = [...document.querySelectorAll('.leistenmenue .lm-raster')].pop().getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom + 4 }; });
+      await p.mouse.move(k.x, k.y); await p.mouse.down(); await p.mouse.move(k.x, k.y - 150, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(250);
       soll(await p.locator('.leistenmenue').count() === 0, `${name}: nach oben gewischt – eingerollt`);
       await menueAuf(); await p.goBack().catch(() => {}); await p.waitForTimeout(250); if (await p.locator('.leistenmenue').count()) await p.keyboard.press('Escape');
       soll(await p.locator('.leistenmenue').count() === 0, `${name}: Zurück/Esc rollt ein`);

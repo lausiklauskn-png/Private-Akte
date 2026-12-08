@@ -41,6 +41,23 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Abgleich mit der Familienakte und Steuermappe (08.12.2026, Bausitzung H der HS Familienakte) – Fassung 0.9.42 (Code 132), PR #214 (Teil 1) und Teil 2; nächste 0.9.43 – Code 133
+
+- **Teil 1 Abgleich:** Liste `docs/ABGLEICH_2026-12-08_FAMILIENAKTE.md` (20 Punkte, 8 behoben). Klon `familienakte` @ `ff7cf5b` (2.28.107 + Steuermappe-Kern), Klon `datei-organizer` @ `d52bb30` (0.4.38).
+  `registerErneut` in `src/tresor.ts` (jeder Schreibweg über `akteFuerAbgleich`/`akteNachAbgleichSchreiben` liest bei „zwischenzeitlich geändert“ neu und schreibt noch einmal);
+  Kalender-Seite setzt `aktualisiererSetzen` (⟳ des Klons) und hängt `KalenderFragenHost` an; `tresorEingangHolen` antwortet während eines Laufs und sieht beim Zurückkehren nach
+  (`visibilitychange`, höchstens jede Minute, nie über einem Fenster); Mail-Rückweg im Register (`T().mailHerkunft`, Kern `dokumenteMailHerkunftSetzen`, `mailWeg` in `app.js`);
+  ⋯-Menü `lmPassen` (11 px, dann `WORT`, dann „…“); `#pwa-neu` mit Wolke. **Frage an Klaus:** Kalender auch holen, wenn der Kalender nicht offen ist?
+- **Teil 2 Steuermappe** (wie Familienakte Bausitzung D, PR #333 dort; Format `klone/familienakte/docs/BRIEF_BOOKLEDGERPRO_2026-12-08_STEUERMAPPE-FORMAT.md`): Kern unverändert aus dem Klon
+  (`lib/steuermappe.ts`, `dokumentSteuerSetzen`, `text-pdf`, `zip-schreiben`), Klebstoff `src/steuer.ts` (`T().steuer`): Quelle **`private-akte`**, Posten-Kennungen **`pa-…`** (`paId`; die
+  Dokument-Nummern beider Akten können gleich sein), `uebergeben` bleibt beim Ändern (→ `ersetzt`), Mappen-PDF mit pdf-lib aus `klone/workflow-pdf/vendor/`. Hülle: ⋯ › **Steuermappe** (`fSteuer`,
+  Jahr, Situation als Chips `pa_steuer_situation_v1`, Kacheln, „Zum Bestätigen“, „Fehlt noch“), Steckbrief „Für die Steuer“/„Steuermappe <Jahr>“ (`fSteuerBeleg`), „Als PDF + Tabelle speichern“ (ZIP über
+  `geben`), **„An BookLedger geben“** nur in der App: `PaTresorPlugin.senden` (neu; nur Ziel `bookledgerpro`, Fach Eingang-BookLedgerPro, Übergabe-Kennung `pa-<sha256>`), Reihenfolge Belege
+  (nur PDF/Bild/.eml) → PDF → CSV → JSON. „Keine Steuerberatung“ nur in `rechtliches.html` (Haftungsausschluss). **Grenze:** BookLedgerPro nimmt Übergaben von `private-akte` noch nicht an
+  (`src/domain/proUebergabe.js` APPS) – an Sitzung F gemeldet. Kein Vorschlag im Ablegen-Fenster (nur „Zum Bestätigen“ in der Mappe). Gradle nur in der CI, am Gerät ungeprüft.
+- Proben neu: `register-konflikt` 3, `tresor-holen` 4, `kalender-aktualisieren` 3, `rahmen` 36 (Messung der Familienakte, + Steuermappe), `steuermappe` 17 – je Gegenprobe rot; `akte-hallo` 18 (GEGEN=3),
+  `leiste` 116 (14 Kacheln, Wischen auf freier Fläche), `probe.cjs` 658/0, `test-native` 68, `kikern` 233.
+
 ## Gleichstand der Kerne (07.12.2026 spät, Bausitzung S10 der HS Familienakte) – Fassung 0.9.41 (Code 131), PR #212, **veröffentlicht 07.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.41.md`, nicht erneut auslösen; nächste 0.9.42 – Code 132 (Datei-Organizer 0.4.38 `d52bb30` nachziehen)
 
 - Abschluss mit Tabelle A (Kerne · Quelle · Pins FA/PA/PBP · Abstand), Liste B und Messwerten: `docs/BRIEF_ABSCHLUSS_2026-12-07_GLEICHSTAND-KERNE-0.9.41.md`.

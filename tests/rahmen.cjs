@@ -1,6 +1,6 @@
 // Rahmen-Probe (Abgleich mit der Familienakte 2.28.107, Bausitzung C „Rahmen“, dort tests/ui/rahmen-ueberlauf.test.mjs – Messung unverändert übernommen):
 // Klaus' Regel „Texte nie über den Rand, keine zusätzlichen Zeilen“. Misst bei 320/380/640/1000/1280 px jedes sichtbare Textelement auf Startseite,
-// Unterlagen mit Steckbrief, Akten, Eingang, Tresor & Sicherung und ⋯-Menü: Seite schiebt seitlich · Text über die Kante seines Kastens ·
+// Unterlagen mit Steckbrief, Akten, Eingang, Tresor & Sicherung, ⋯-Menü und Steuermappe: Seite schiebt seitlich · Text über die Kante seines Kastens ·
 // abgeschnitten ohne „…“ · Wort mitten im Wort umgebrochen · harter Zeilenwechsel. RAHMEN_BERICHT=1 listet alle Funde.
 // Vorher: python3 -m http.server 8765; dann node tests/rahmen.cjs. Gegenprobe GEGEN=1: Titel der Unterlagen-Zeile ohne „…“, im Wort umgebrochen → rot;
 // GEGEN=2: Kacheln im ⋯-Menü wie vor dem 08.12.2026 (overflow-wrap:anywhere, ohne lmPassen) → rot.
@@ -86,6 +86,8 @@ const messen = (page) => page.evaluate(() => {
     const leg = (name, bereich, titel) => t.ablegen(new File(['Probe ' + name], name, { type: 'text/plain' }), { bereich, datum: '2026-03-14', titel, notiz: 'Absender: Hausverwaltung Beispiel mit langem Namen GmbH · Art: Nebenkostenabrechnung' });
     await leg('Nebenkostenabrechnung_2025_Hausverwaltung_Beispiel_Wohnung_Erdgeschoss_links.txt', 'Haus & Wohnung', 'Nebenkostenabrechnung 2025 Hausverwaltung Beispiel Wohnung Erdgeschoss links');
     await leg('Versicherungsbestätigung.txt', 'Versicherungen', null); await leg('Eingang-Probe.txt', 'Sonstiges', null);
+    const r = await t.ablegen(new File(['Handwerkerrechnung Malerbetrieb Beispiel mit sehr langem Namen GmbH, Lohnanteil 480,00 EUR, bezahlt am 03.02.2026'], 'Handwerkerrechnung_Malerbetrieb_Beispiel_Treppenhaus_und_Flur.txt', { type: 'text/plain' }), { bereich: 'Haus & Wohnung', datum: '2026-02-03', titel: null, notiz: null, text: 'Handwerkerrechnung Malerbetrieb, Lohnanteil 480,00 EUR, bezahlt am 03.02.2026' });
+    await t.steuer.setzen(r.id || r.document.id, { stand: 'ja', jahr: 2026, kategorie: 'haus', cent: 48000, absender: 'Malerbetrieb Beispiel mit sehr langem Namen GmbH' });
     await echtLaden(); });
   if (GEGEN === '1') await p.addStyleTag({ content: '.ezeile .mitte strong{white-space:normal!important;overflow:visible!important;word-break:break-all!important;text-overflow:clip!important}' });
   if (GEGEN === '2') { await p.addStyleTag({ content: '.leistenmenue .lm-wort{overflow-wrap:anywhere!important;overflow:visible!important}' }); await p.evaluate(() => { window.lmPassen = () => {}; }); }
@@ -96,6 +98,7 @@ const messen = (page) => page.evaluate(() => {
     ['Eingang', async () => { zu(); s.ansicht = 'eingang'; mainZeigen(); }],
     ['Tresor & Sicherung', async () => { s.ansicht = 'start'; mainZeigen(); fSicherung(); }],
     ['⋯-Menü', async () => { zu(); s.ansicht = 'start'; mainZeigen(); A.mehr(); }],
+    ['Steuermappe', async () => { menueZu(); sm.jahr = 2026; sm.offen = 'haus'; await fSteuer(true); }],
   ];
   const alle = [];
   for (const w of [320, 380, 640, 1000, 1280]) {

@@ -1,13 +1,14 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.41', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.42', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
 const datum = d => d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 const P = {
  vollbild:'<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
+ steuer:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 17l6-6"/><circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="16.5" r="1"/>',
  doppelt:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
  start:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  akten:'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
@@ -183,20 +184,20 @@ const WERK = [
  ['kalender','kalender','Kalender','kal','Termine und Fristen']
 ];
 const WERKFARBE = {geld:['#f0b93a','#b77a0c'],pdf:['#e2596b','#9b1f38'],sort:['#2bb673','#107c41'],akte:['#1aa59d','#0b5a66'],kal:['#9a7bd6','#5b3aa6']};
-const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','palette','Farbpalette'],['sprache','mikro','Spracherkennung'],['doppelte','doppelt','Doppelte','Gleiches finden und zusammenführen'],['hilfe','','Hilfe']];
+const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','palette','Farbpalette'],['sprache','mikro','Spracherkennung'],['doppelte','doppelt','Doppelte','Gleiches finden und zusammenführen'],['steuer','steuer','Steuermappe','Belege eines Steuerjahres sammeln und weitergeben'],['hilfe','','Hilfe']];
 /* P10 Leiste oben selbst einrichten (Klaus 02.12., Vorschau docs/vorschau/leiste-einrichten-2026-12-03.html): die Knöpfe der Leiste lassen
    sich lange gedrückt verschieben; ein Eintrag aus ⋯ kommt lange gedrückt oben in die Leiste (mit eigener Farbe), nach unten aus der Leiste
    gezogen geht er zurück ins Menü. Reihenfolge und Auswahl je Gerät in pa_leiste_v1; „Leiste zurücksetzen“ ganz unten im ⋯-Menü.
    Passt die Leiste nicht in die Breite, stehen die letzten herausgezogenen Knöpfe wieder hinter ⋯ (nichts geht verloren). */
 const LEISTE = 'pa_leiste_v1';
-const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], farbe:['#9a7bd6','#5b3aa6'], sprache:['#e08a3c','#a3520f'], doppelte:['#d0458f','#9c2f5e'], hilfe:['#5b8def','#2b54b8']};
+const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], farbe:['#9a7bd6','#5b3aa6'], sprache:['#e08a3c','#a3520f'], doppelte:['#d0458f','#9c2f5e'], steuer:['#c9a227','#8a6d0b'], hilfe:['#5b8def','#2b54b8']};
 const istWerk = a => WERK.some(w => w[0] === a), istMehr = a => MEHR.some(m => m[0] === a), istKnopf = a => istWerk(a) || istMehr(a);
 /* Leiste wie in der Familienakte (0.9.26, Vorbereitung Punkt 3, Klaus 03.12.: „mach es bitte genauso wie bei Familienakte“): jeder Knopf –
    Werkzeug oder aus dem Menü – lässt sich hineinziehen und wieder herausnehmen. Ab Werk die fünf Werkzeuge. Ab 700 px steht unter jedem
    Zeichen sein Wort (nie abgeschnitten), am Handy nur das Zeichen mit Tooltip. Das Menü (⋯) zeigt alle Knöpfe als Kacheln mit Wort:
    in der Leiste = in ihrer Farbe, nicht in der Leiste = grau; lange drücken und nach oben in die Leiste ziehen = hinein, aus der Leiste nach
    unten ins offene Menü ziehen = heraus. Am Handy rollt das Menü am Griff unter der Leiste über den ganzen Bildschirm aus (4 Spalten). */
-const WORT = {'bon-start':'Portemonnaie', scan:'Scannen', viele:'Organizer', notiz:'Notiz', kalender:'Kalender', ki:'KI', import:'Import', export:'Tresor', drucken:'Drucken', farbe:'Farbe', sprache:'Sprache', doppelte:'Doppelte', hilfe:'Hilfe'};
+const WORT = {'bon-start':'Portemonnaie', scan:'Scannen', viele:'Organizer', notiz:'Notiz', kalender:'Kalender', ki:'KI', import:'Import', export:'Tresor', drucken:'Drucken', farbe:'Farbe', sprache:'Sprache', doppelte:'Doppelte', steuer:'Steuer', hilfe:'Hilfe'};
 function leisteReihe(){ const v = merkLesen(LEISTE, null);
   if (v && Array.isArray(v.reihe)) return [...new Set(v.reihe.filter(istKnopf))];
   return WERK.map(w => w[0]); }
@@ -205,7 +206,7 @@ const angeheftet = () => leisteReihe().filter(istMehr);
 /* Die runden Knöpfe rechts gehören zur Leiste (Klaus 03.12.2026: „die Vorauswahl der rechten Button bleibt … nur durch Drag and Drop in die
    Menüleiste“). Ab Werk alle sieben; jeder Knopf steht höchstens einmal da – mitten in der Leiste, rechts oder draußen. Zu sehen ab 1000 px. */
 function leisteRechts(){ const v = merkLesen(LEISTE, null), mitte = new Set(leisteReihe());
-  const r = v && Array.isArray(v.rechts) ? v.rechts : MEHR.map(m => m[0]).filter(a => a !== 'doppelte'); return [...new Set(r.filter(a => istMehr(a) && !mitte.has(a)))]; }
+  const r = v && Array.isArray(v.rechts) ? v.rechts : MEHR.map(m => m[0]).filter(a => a !== 'doppelte' && a !== 'steuer'); return [...new Set(r.filter(a => istMehr(a) && !mitte.has(a)))]; }
 const rechtsZuSehen = () => matchMedia('(min-width:1000px)').matches;
 const inLeiste = a => leisteReihe().includes(a) || (rechtsZuSehen() && leisteRechts().includes(a));
 const leisteUeber = new Set(); /* in der Leiste, aber gerade nicht zu sehen (passt nicht in die Breite) – steht vorn im Menü */
@@ -883,6 +884,55 @@ async function fDoppelte(){
    <div class="abschnitt"><h2>Termine</h2>${t.length ? `<div class="liste">${t.slice(0, 8).map(g => `<div class="zeile"><span class="mitte"><strong>${esc(g.titel)}</strong><small>${g.ids.length}× · ${tag(g.tag)}${g.zeit ? ' ' + g.zeit : ''} · ${esc(g.grund)}</small></span></div>`).join('')}</div><p><button class="knopf" data-a="doppelt-kalender">Im Kalender ansehen und zusammenführen</button></p>` : '<p class="leer">Keine doppelten Termine.</p>'}</div>
    <div class="abschnitt"><h2>E-Mails</h2><p class="leer">Doppelte Mails legt das Postfach der Akte selbst zusammen („Gleich – zusammenlegen“). <button class="knopf hell klein" data-a="doppelt-mail">Postfach öffnen</button></p></div>`, 'doppelte');
 }
+/* Steuermappe (08.12.2026, Bausitzung H; wie Familienakte Bausitzung D): Kern unverändert aus dem Klon (T().steuer, src/steuer.ts).
+   Jahr (ab Werk Vorjahr), Situation als Chips, Kacheln je Kategorie (Tipp öffnet nur diese), „Zum Bestätigen“ (Vorschläge aus Titel und Text),
+   „Fehlt noch“. Jede Zeile einzeilig mit „…“, Erklärungen nur hinter ⓘ. „Keine Steuerberatung“ steht im Haftungsausschluss. */
+const sm = { jahr: new Date().getFullYear() - 1, offen: null, docs: null, situation: false };
+const SITUATION_WAHL = [['arbeitnehmer','Arbeitnehmer'],['rente','Rente'],['verheiratet','verheiratet'],['kinder','Kinder'],['homeoffice','Homeoffice'],['geldanlage','Geldanlage'],['vermietung','Vermietung']];
+async function smPersonen(){ try { return ((await T().akten.lesen()).personen || []).map(p => ({ id:p.id, name:p.name })); } catch { return []; } }
+async function fSteuer(neuLesen = true){
+  if (neuLesen || !sm.docs) { fenster(`${fk('Steuermappe')}<p class="leer"><span class="denkt"><i class="punkte"><b></b><b></b><b></b></i> Wird gelesen …</span></p>`, 'steuermappe');
+    try { sm.docs = await T().steuer.dokumente(); } catch { fenster(`${fk('Steuermappe')}<p class="leer">Der Tresor ist gerade nicht offen.</p>`, 'steuermappe'); return; } }
+  const st = T().steuer, m = st.mappe(sm.docs, sm.jahr), sit = st.situation(), eur = st.eur;
+  const jahre = [...new Set([...st.jahre(sm.docs), sm.jahr])].sort((a, b) => b - a);
+  const flach = (t, kl = '') => `<span class="sm-flach ${kl}">${esc(t)}</span>`;
+  const beleg = b => `<div class="zeile sm-zeile" data-sm-beleg="${esc(b.dokument.id)}"><span class="mitte">${flach(b.dokument.titel, 'sm-t')}<small class="sm-flach">${esc((b.dokument.datum || b.dokument.hinzugefuegt).slice(0, 10).split('-').reverse().join('.'))}${b.merkmal.cent ? ' · ' + eur(b.merkmal.cent) : ''}${b.merkmal.absender ? ' · ' + esc(b.merkmal.absender) : ''}</small></span><button class="rund klein geist" data-a="sm-stift" data-id="${esc(b.dokument.id)}" aria-label="Ändern" data-tipp="Ändern">${ic('stift')}</button></div>`;
+  const kachel = k => { const auf = sm.offen === k.kategorie.id;
+    return `<button class="sm-kachel ${k.status}${auf ? ' auf' : ''}" data-a="sm-kachel" data-k="${k.kategorie.id}" aria-expanded="${auf}"><b class="sm-flach">${esc(k.kategorie.wort)}</b><small class="sm-flach">${esc(k.kategorie.fach)}</small><span class="sm-zahl">${k.status === 'elster' && !k.belege.length ? 'ELSTER' : k.belege.length}${k.cent ? ' · ' + eur(k.cent) : ''}</span></button>`; };
+  const offen = m.kacheln.find(k => k.kategorie.id === sm.offen);
+  const fragen = m.bestaetigen.slice(0, 30).map(z => `<div class="zeile sm-zeile" data-sm-frage="${esc(z.dokument.id)}"><span class="mitte">${flach(z.dokument.titel, 'sm-t')}<small class="sm-flach">${esc(st.kategorien.find(k => k.id === z.vorschlag.kategorie).wort)}${z.vorschlag.cent ? ' · ' + eur(z.vorschlag.cent) : ''}${z.vorschlag.jahrPruefen ? ' · Jahr prüfen' : ''}</small></span>
+     <button class="knopf hell klein" data-a="sm-ja" data-id="${esc(z.dokument.id)}">Ja</button><button class="knopf hell klein" data-a="sm-nein" data-id="${esc(z.dokument.id)}">Nein</button><button class="rund klein geist" data-a="sm-stift" data-id="${esc(z.dokument.id)}" aria-label="Andere Kategorie" data-tipp="Andere Kategorie">${ic('stift')}</button></div>`).join('');
+  fenster(`${fk('Steuermappe ' + sm.jahr)}
+   <div class="sm-kopf"><label class="sm-jahr">Jahr <select data-sm-jahr>${jahre.map(j => `<option ${j === sm.jahr ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
+     <span class="sm-stand" data-sm-stand>${m.da} von ${m.soll} · ${m.prozent} %</span>${infoI('Die Steuermappe sammelt die Belege eines Jahres: Lohn, Werbungskosten, Versicherungen, Handwerker, Spenden und mehr. Ein Beleg kommt hinein, wenn du an der Unterlage „Für die Steuer“ bestätigst. Das Steuerjahr richtet sich nach dem Zahlungstag. Lohnsteuerbescheinigung und Kranken-/Pflegeversicherung kommen über den Belegabruf in ELSTER. Belege aufbewahren – das Finanzamt fordert sie nur bei Bedarf an.', 'steuer')}</div>
+   <div class="sm-chips" data-sm-situation>${SITUATION_WAHL.map(([k, t]) => { const an = k === 'kinder' ? sit.kinder > 0 : !!sit[k]; return `<button class="chip${an ? ' an' : ''}" data-a="sm-sit" data-k="${k}" aria-pressed="${an}">${esc(k === 'kinder' && sit.kinder > 1 ? sit.kinder + ' Kinder' : t)}</button>`; }).join('')}</div>
+   <div class="sm-kacheln" data-sm-kacheln>${m.kacheln.map(kachel).join('')}</div>
+   ${offen ? `<div class="abschnitt sm-offen" data-sm-offen="${offen.kategorie.id}"><h2 class="sm-flach">${esc(offen.kategorie.wort)}${infoI(st.kategorieTipp(offen.kategorie.id, sm.jahr, sit, offen.cent), 'tipp')}</h2>${offen.belege.length ? `<div class="liste">${offen.belege.map(beleg).join('')}</div>` : `<p class="leer">Noch kein Beleg.</p>`}</div>` : ''}
+   ${m.bestaetigen.length ? `<div class="abschnitt"><h2>Zum Bestätigen <small>${m.bestaetigen.length}</small></h2><div class="liste" data-sm-fragen>${fragen}</div></div>` : ''}
+   ${m.fehlt.length ? `<div class="abschnitt"><h2>Fehlt noch</h2><div class="liste" data-sm-fehlt>${m.fehlt.map(f => `<div class="zeile sm-zeile"><span class="mitte">${flach(f.titel, 'sm-t')}<small class="sm-flach">${esc(f.kurz)}</small></span></div>`).join('')}</div></div>` : ''}
+   <p class="knopfreihe sm-aus"><button class="knopf" data-a="sm-zip" ${m.belege.length ? '' : 'disabled'}>Als PDF + Tabelle speichern</button>${st.kannWeitergeben() ? `<button class="knopf hell" data-a="sm-blp" ${m.belege.length ? '' : 'disabled'}>An BookLedger geben</button>` : ''}</p>`, 'steuermappe');
+}
+/* „Für die Steuer“ an einer Unterlage: Jahr, Kategorie, Person, Betrag; Ja / Gehört nicht hinein. Vorschlag des Kerns vorausgefüllt. */
+async function fSteuerBeleg(id, zurueck){
+  const st = T().steuer; if (!sm.docs || !sm.docs.some(d => d.id === id)) sm.docs = await st.dokumente();
+  const d = sm.docs.find(x => x.id === id); if (!d) return;
+  const ja = d.steuer && d.steuer.stand === 'ja' ? d.steuer : null, v = ja ? null : st.vorschlag(d), personen = await smPersonen();
+  const jahr = ja ? ja.jahr : v ? v.jahr : sm.jahr, kat = ja ? ja.kategorie : v ? v.kategorie : 'arbeit', cent = ja ? ja.cent : v ? v.cent : null;
+  const h = new Date().getFullYear(), jahre = [...new Set([h + 1, h, h - 1, h - 2, h - 3, jahr])].sort((a, b) => b - a);
+  fenster(`${fk('Für die Steuer')}<form data-form="steuer" data-id="${esc(id)}" data-zurueck="${zurueck ? 1 : ''}">
+    <p class="sm-flach"><b>${esc(d.titel)}</b></p>
+    <label>Jahr <select name="jahr">${jahre.map(j => `<option ${j === jahr ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
+    <label>Kategorie <select name="kategorie">${st.kategorien.map(k => `<option value="${k.id}" ${k.id === kat ? 'selected' : ''}>${esc(k.wort)}</option>`).join('')}</select></label>
+    <label>Person <select name="person"><option value="">Familie</option>${personen.map(p => `<option value="${esc(p.id)}" ${ja && ja.person === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+    <label>Betrag (€) <input name="betrag" inputmode="decimal" value="${cent != null ? (cent / 100).toFixed(2).replace('.', ',') : ''}"></label>
+    <p class="knopfreihe"><button class="knopf" type="submit">Ja, in die Steuermappe</button><button class="knopf hell" type="button" data-a="sm-nein" data-id="${esc(id)}">Gehört nicht hinein</button>${d.steuer ? `<button class="knopf hell" type="button" data-a="sm-offen-lassen" data-id="${esc(id)}">Zurücksetzen</button>` : ''}</p></form>`, 'steuermappe');
+}
+const smCent = t => { const x = String(t || '').replace(/[€\s]/g, ''); if (!x) return null; const z = Number(x.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return Number.isFinite(z) && z >= 0 ? Math.round(z * 100) : null; };
+async function smSetzen(id, m, text){ try { await T().steuer.setzen(id, m); sm.docs = null; toast(text);
+  if (sm.vonSteckbrief) { sm.vonSteckbrief = false; zu(); await echtLaden(); } else await fSteuer(true); } catch (err) { toast(fehlerText(err)); } }
+document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'steuer') return; ev.preventDefault();
+  const id = f.dataset.id; smSetzen(id, { stand:'ja', jahr:+f.jahr.value, kategorie:f.kategorie.value, person:f.person.value || null, cent:smCent(f.betrag.value) }, `In der Steuermappe ${f.jahr.value}.`).then(() => { sm.jahr = +f.jahr.value; }); });
+document.addEventListener('change', ev => { const e = ev.target; if (e.matches && e.matches('[data-sm-jahr]')) { sm.jahr = +e.value; sm.offen = null; fSteuer(false); } });
 function fDrucken(){
   fenster(`${fk('Drucken')}<div class="liste"><button class="zeile" data-a="druck-seite"><span class="art">${ic('drucker')}</span><span class="mitte"><strong>Diese Seite</strong><small>so, wie sie gerade zu sehen ist</small></span>${ic('weiter')}</button></div>
    <div class="abschnitt"><h2>Einzelne Unterlage</h2><div class="liste">${[...docs].sort((a,b) => b.id - a.id).map(d => `<button class="zeile" data-a="druck-doc" data-id="${d.id}"><span class="art ${d.art}">${d.art}</span><span class="mitte"><strong>${esc(d.titel)}</strong><small>${esc(ort(d))}</small></span>${ic('drucker')}</button>`).join('')}</div></div>`);
@@ -914,6 +964,7 @@ const A = {
  'farbe-wahl': e => { const wo = e.dataset.ort; farbwahl[wo] = e.dataset.farbe; menueZu(); if (wo === 'akte') farbeAkte(); else fStadt(wo); },
  drucken: () => { menueZu(); fDrucken(); },
  doppelte: () => { menueZu(); fDoppelte(); },
+ steuer: () => { menueZu(); fSteuer(); },
  'doppelt-mail': () => { zu(); fRahmen('brain', '#mail'); },
  'doppelt-kalender': () => { zu(); fRahmen('kalender', 'doppelte=1'); },
  'doppelt-beide': (el) => { T().doppelte.beideBehalten(el.dataset.schluessel); fDoppelte(); },
@@ -1098,7 +1149,7 @@ function echtSteckbrief(d){
   return `<section class="esteckbrief" data-steckbrief="${id}"><h4>${esc(echtTitel(d))}${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</h4>${satz ? `<p class="ekurz">${esc(satz)}</p>` : ''}
    <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(betrag))}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
    <div class="reihe esbknoepfe">${pdf || bild ? `<button class="rund klein" data-a="echt-vorschau" data-id="${id}" aria-pressed="${echt.vor === d.id}" aria-label="Vorschau" data-tipp="Vorschau">${ic('auge')}</button>` : ''}<button class="knopf hell" data-a="echt-teilen" data-id="${id}">${ic('teilen')} Teilen</button><button class="rund klein" data-a="echt-stift" data-id="${id}" aria-label="Einordnen" data-tipp="Einordnen">${ic('stift')}</button><button class="knopf hell" data-a="echt-termin" data-id="${id}">${ic('kalender')} Termin dazu</button>
-    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
+    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${`<button class="knopf hell" data-a="sm-steuer" data-id="${id}" data-steuer="${d.steuer && d.steuer.stand === 'ja' ? d.steuer.jahr : ''}">${d.steuer && d.steuer.stand === 'ja' ? 'Steuermappe ' + d.steuer.jahr : 'Für die Steuer'}</button>` + (mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : '')}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
    ${echt.vor === d.id ? `<div class="evorschau-rahmen"><button class="rund klein evoll" data-a="echt-vollbild" data-id="${id}" aria-label="Vollbild" data-tipp="Vollbild">${ic('vollbild')}</button><div class="evorschau" id="evorschau"><p class="leer">Vorschau wird geladen …</p></div></div>` : ''}
    ${d.textAuszug ? `<details class="etext"><summary>Erkannter Text</summary><pre>${esc(T().lesbarerText(d.originalName || '', d.textAuszug))}</pre></details>` : ''}</section>`;
 }
@@ -2514,3 +2565,20 @@ document.addEventListener('click', ev => { if (ev.target.closest && ev.target.cl
     if (schluck === true || (ev.target.closest && ev.target.closest(`[data-zieh-gruppe="${schluck}"]`))) { schluck = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
   window.paOrdnenZug = () => zug; // für die Probe
 })();
+/* Steuermappe: Knöpfe (nach A, siehe fSteuer). */
+Object.assign(A, {
+  'sm-kachel': e => { sm.offen = sm.offen === e.dataset.k ? null : e.dataset.k; fSteuer(false); },
+  'sm-sit': e => { const st = T().steuer, s = st.situation(), k = e.dataset.k; if (k === 'kinder') s.kinder = (s.kinder + 1) % 4; else s[k] = !s[k]; st.situationSetzen(s); fSteuer(false); },
+  'sm-stift': e => { sm.vonSteckbrief = false; fSteuerBeleg(e.dataset.id, true); },
+  'sm-steuer': e => { sm.vonSteckbrief = true; fSteuerBeleg(e.dataset.id, false); },
+  'sm-ja': e => { const st = T().steuer, d = (sm.docs || []).find(x => x.id === e.dataset.id), v = d && st.vorschlag(d); if (!v) return fSteuerBeleg(e.dataset.id, true);
+    smSetzen(d.id, { stand:'ja', jahr:v.jahr, kategorie:v.kategorie, cent:v.cent, absender:v.absender }, `In der Steuermappe ${v.jahr}.`); },
+  'sm-nein': e => { const st = T().steuer, d = (sm.docs || []).find(x => x.id === e.dataset.id), v = d && st.vorschlag(d);
+    smSetzen(e.dataset.id, { stand:'nein', jahr:(v && v.jahr) || sm.jahr, kategorie:(v && v.kategorie) || 'arbeit' }, 'Gehört nicht in die Steuermappe.'); },
+  'sm-offen-lassen': e => smSetzen(e.dataset.id, null, 'Zurückgesetzt.'),
+  'sm-zip': async e => { e.disabled = true; try { const st = T().steuer, m = st.mappe(sm.docs, sm.jahr), z = await st.zip(m, await smPersonen()); await geben(z.datei, z.name);
+      toast([`Gespeichert ✓ ${z.name} – Mappe als PDF, Tabelle, ${z.belege} ${z.belege === 1 ? 'Beleg' : 'Belege'} einzeln.`, z.nurUebersicht ? 'Die PDF enthält nur die Übersicht.' : '', z.fehlend.length ? `Nicht lesbar: ${z.fehlend.join(', ')}.` : ''].filter(Boolean).join(' ')); }
+    catch (err) { toast(fehlerText(err)); } finally { e.disabled = false; } },
+  'sm-blp': async e => { e.disabled = true; try { const st = T().steuer; toast(await st.anBookLedger(st.mappe(sm.docs, sm.jahr), await smPersonen())); sm.docs = null; }
+    catch (err) { toast(fehlerText(err)); } finally { e.disabled = false; } },
+});

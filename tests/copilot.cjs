@@ -209,7 +209,7 @@ const alles = body => JSON.stringify(body.messages);
     soll(await p.evaluate(() => window.PrivateAkteKI.verbesserungen.liste().length) === 0, name + ' vor dem Tipp steht nichts in der Liste');
     await vk.locator('[data-c=ja]').click(); await p.waitForFunction(() => window.PrivateAkteKI.verbesserungen.liste().length === 1);
     const gem = await p.evaluate(() => window.PrivateAkteKI.verbesserungen.liste()[0]);
-    soll(gem.ort && gem.fassung === '0.9.41' && gem.bilder === 2, name + ' gemerkt mit Ort, Fassung und Zahl der Bilder');
+    soll(gem.ort && gem.fassung === '0.9.42' && gem.bilder === 2, name + ' gemerkt mit Ort, Fassung und Zahl der Bilder');
     await klick('#cp [data-c=t-einst]'); await klick('#cp [data-c=t-verb]'); await p.waitForSelector('#cp [data-tafel=verb]');
     soll(/Verbesserung · Veränderung · Änderung · App ändern/.test(await p.locator('#cp [data-tafel=verb]').innerText()), name + ' die Liste nennt, worauf der Co-Pilot reagiert');
     await klick('#cp [data-c=vb-buendeln]'); await p.waitForSelector('#cp .cp-vb');

@@ -32,7 +32,8 @@ import java.util.concurrent.Executors;
 
 /**
  * Eingang der Privaten Akte Pro im gemeinsamen Pro-Tresor (Klaus 30.11.2026): Datei-Organizer Pro legt Dateien und Sortierung in
- * „Eingang-Private-Akte“. Die Akte liest nur dieses Fach, schreibt nirgends hinein außer der Marke „übernommen“ und legt nie einen Tresor an. Passwort nur im Android-Dialog; gemerkt werden Ort und Kennung, nie das Passwort.
+ * „Eingang-Private-Akte“. Die Akte liest nur dieses Fach, schreibt nirgends hinein außer der Marke „übernommen“ und der Steuermappe ins Fach
+ * „Eingang-BookLedgerPro“ (`senden`), und legt nie einen Tresor an. Passwort nur im Android-Dialog; gemerkt werden Ort und Kennung, nie das Passwort.
  */
 @CapacitorPlugin(name = "PaTresor")
 public final class PaTresorPlugin extends Plugin {
@@ -155,6 +156,22 @@ public final class PaTresorPlugin extends Plugin {
         worker.execute(() -> {
             try { if (offen == null) throw new IOException("PA_TRESOR_GESPERRT"); new Uebergaben(offen).quittieren(id, summe); call.resolve(); }
             catch (Exception e) { call.reject("Nicht quittiert.", code(e)); }
+        });
+    }
+    /** Steuermappe an BookLedgerPro (08.12.2026, Abgleich Familienakte Bausitzung D): eine Datei in das Übergabefach „Eingang-BookLedgerPro“.
+     *  Nur dieses Ziel; Vertrag und Prüfsumme setzt der Tresor-Kern des Klons (Quelle = diese App). Gleiche Kennung und gleicher Inhalt = dieselbe Übergabe. */
+    @PluginMethod public void senden(PluginCall call) {
+        String ziel = call.getString("ziel", ""), id = call.getString("transferId"), dok = call.getString("documentId"), bezug = call.getString("bezug"),
+            name = call.getString("name"), mime = call.getString("mime", "application/octet-stream"), data = call.getString("data");
+        worker.execute(() -> {
+            try {
+                if (offen == null) throw new IOException("PA_TRESOR_GESPERRT");
+                if (!Fach.BOOKLEDGER_APP.equals(ziel)) throw new IOException("PA_TRESOR_ZIEL_NICHT_ERLAUBT");
+                if (data == null || data.length() > 28_000_000) throw new IOException("TRESOR_UEBERGABE_ZU_GROSS");
+                byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+                de.familyprojekt.tresor.Eintrag e = new Uebergaben(offen).senden(ziel, id, dok, bezug, name, mime, new java.io.ByteArrayInputStream(bytes));
+                call.resolve(new JSObject().put("entryId", e.id).put("sha256", e.sha256).put("size", e.groesse).put("stand", "weitergegeben"));
+            } catch (Exception e) { call.reject("Nicht weitergegeben.", code(e)); }
         });
     }
     @PluginMethod public void sperren(PluginCall call) { worker.execute(() -> { schliessen(); call.resolve(); }); }
