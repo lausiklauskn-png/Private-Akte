@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { createRoot } from "react-dom/client";
 import { browserVault, readLocalVaultData, updateLocalScheduleStatus } from "../klone/familienakte/app/local-vault.ts";
 import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
-import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich } from "../klone/familienakte/app/kalender-karte.tsx";
+import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich, kalenderJetzt, KalenderFragenHost } from "../klone/familienakte/app/kalender-karte.tsx";
+import { aktualisiererSetzen } from "../klone/familienakte/app/start-aktualisieren.tsx";
 import { anmeldeRueckkehr } from "../klone/familienakte/app/kalender-anbieter.ts";
 import { KALENDER_OEFFNEN } from "../klone/familienakte/app/erinnern-teil.tsx";
 import { ArtSymbol, NotizFensterHost } from "../klone/familienakte/app/notiz-knopf.tsx";
@@ -89,6 +90,18 @@ function Seite() {
   useEffect(() => { void laden(); }, [laden]);
   // Verbundener Kalender (Google, Microsoft, Gerätekalender, Datei): Abgleich und Anmeldung der Familienakte, unverändert.
   useKalenderAutoAbgleich(NUR_GLOCKE ? null : stand.handle, stand.records, stand.relations, laden, setMeldung);
+  // ⟳ am Kalender (Familienakte 2.28.107, Fund 8): dort meldet die Startseite der Familienakte, was „Aktualisieren“ tut – in der Akte
+  // gibt es sie nicht, ohne diese Zeile täte der Knopf nichts. Hier: Kalender holen und abgleichen (`kalenderJetzt` des Klons), neu lesen.
+  useEffect(() => {
+    if (NUR_GLOCKE || !stand.handle) return undefined;
+    const handle = stand.handle;
+    aktualisiererSetzen(async () => {
+      try { const k = await kalenderJetzt(handle); await laden();
+        setMeldung(k ? { kind: k.fehler ? "error" : "success", text: k.text } : { kind: "error", text: "Kein Kalender verbunden – unten „Kalender verbinden“." }); }
+      catch (g) { setMeldung({ kind: "error", text: g instanceof Error ? g.message : String(g) }); }
+    });
+    return () => aktualisiererSetzen(null);
+  }, [stand.handle, laden]);
   useEffect(() => { const hin = () => kastenSetzen("verbinden", true); window.addEventListener(KALENDER_OEFFNEN, hin); return () => window.removeEventListener(KALENDER_OEFFNEN, hin); }, [kastenSetzen]);
   useEffect(() => { if (!meldung) return; anAkte({ typ: "pa-kalender-meldung", gut: meldung.kind === "success", text: meldung.text }); const t = window.setTimeout(() => setMeldung(null), 8000); return () => window.clearTimeout(t); }, [meldung]);
   // Einstieg aus der Hülle: ?tag=JJJJ-MM-TT&id=… zeigt den Tag (und den Eintrag), ?notiz=1 öffnet gleich das Notiz-Fenster.
@@ -159,6 +172,8 @@ function Seite() {
       onZu={() => setAendern(null)} onGespeichert={async (text) => { await laden(); setMeldung({ kind: "success", text: text || "Notiz gespeichert." }); }}/>}
     {glocke}
     {fensterHost}
+    {/* Fragen „hier und im Kalender geändert“ (Familienakte 2.28.107): dort hängt der Host an der Startseite – hier an der Kalender-Seite. */}
+    {!NUR_GLOCKE && <KalenderFragenHost vaultHandle={stand.handle} onRefresh={laden} onNotice={(n) => setMeldung({ kind: n.kind === "error" ? "error" : "success", text: n.text })}/>}
     <PageDialogHost/>
     </main>
     <Seitenleiste seite="kalender" kannZurueck zurueck={() => anAkte({ typ: "pa-kalender-geh", wohin: "zurueck" })} zurStartseite={() => anAkte({ typ: "pa-kalender-geh", wohin: "start" })}

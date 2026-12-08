@@ -500,7 +500,7 @@ code { display: inline-block; color: var(--navy); background: var(--blue-soft); 
 .breadcrumb span { font-weight: 700; }
 .breadcrumb .navigation-history { display: inline-flex; align-items: center; gap: 3px; margin-right: 7px; }
 .breadcrumb .navigation-history button { display: inline-flex; align-items: center; gap: 4px; min-width: 32px; min-height: 32px; padding: 4px 6px; border: 1px solid #c9dceb; border-radius: 7px; }
-.breadcrumb .navigation-history button:disabled { opacity: .4; cursor: default; }
+.breadcrumb .navigation-history button:disabled, .breadcrumb .navigation-history button[aria-disabled="true"] { opacity: .4; cursor: default; }
 /* Pfad (2.28.39, Regeln 4 und 5): bleibt beim Scrollen unter dem Kopf stehen, eine Zeile; „Zurück“ (gegangener Weg)
    ist durch einen Strich vom Pfad (Ort in der Ordnung) getrennt; am Handy ohne „Startseite“, das letzte Glied wird gekürzt. */
 .breadcrumb { position: sticky; top: var(--kopf-hoehe, 0px); z-index: 40; flex-wrap: nowrap; margin: 0 -6px; padding: 3px 6px; background: var(--canvas); white-space: nowrap; }
@@ -510,22 +510,6 @@ code { display: inline-block; color: var(--navy); background: var(--blue-soft); 
 .breadcrumb .pfad-ende { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 600px) { .breadcrumb .pfad .pfad-start { display: none; } }
 @media print { .breadcrumb { position: static; } }
-/* Fuß flach (Klaus 20.11.: „nimmt Arbeitsfläche weg, so flach wie möglich“): eine Zeile, seitlich zu schieben, keine Überschriften, kein Erklärsatz. */
-.site-footer { color: #dce7ef; background: #092944; }
-.footer-inner { display: flex; align-items: center; gap: 14px; width: calc(100% - 32px); margin: 0 auto; padding: 5px 0; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
-.footer-brand-row { display: flex; align-items: center; gap: 6px; flex: none; }
-.footer-brand-row > div { display: flex; align-items: baseline; gap: 6px; }
-.footer-brand-row strong { color: #fff; font-size: .72rem; letter-spacing: .05em; }
-.footer-brand-row span { color: #bed0dc; font-size: .72rem; }
-.footer-directory { display: flex; align-items: center; gap: 12px; padding: 0; }
-.footer-directory section, .footer-directory ul, .footer-directory li { display: contents; }
-.footer-directory h2 { display: none; }
-.footer-directory button, .footer-directory a { display: inline-block; flex: none; text-decoration: none; }
-.footer-directory button { border: 0; padding: 3px 0; color: #bfd1dd; background: transparent; font-size: .74rem; font-weight: 600; line-height: 1.3; }
-.footer-directory a { padding: 3px 0; color: #bfd1dd; font-size: .74rem; font-weight: 600; line-height: 1.3; }
-.footer-directory button:hover, .footer-directory button:focus-visible, .footer-directory a:hover, .footer-directory a:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-.footer-meta { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; color: #9fb3c1; font-size: .72rem; }
-.footer-meta button { display: inline-flex; align-items: center; gap: 5px; border: 0; padding: 3px 0; color: #bfd1dd; background: transparent; font-size: .72rem; font-weight: 700; }
 .version-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 7px 10px; color: #0c5e54; background: #e4f5ef; font-size: .8rem; font-weight: 900; }
 
 .family-hero { position: relative; overflow: visible; display: grid; grid-template-columns: minmax(0,1.85fr) minmax(340px,1fr); align-items: stretch; gap: 30px; padding: 36px 40px; border-radius: 12px; color: white; background: linear-gradient(115deg,#0a3155 0%,#155a8a 66%,#147a82 100%); box-shadow: var(--shadow); }
@@ -2593,6 +2577,28 @@ details.kalender-erinnerung[open] .kalender-aendern { visibility: hidden; }
 .intake-fristen > strong { color: var(--navy); font-size: .9rem; }
 .intake-frist { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
 .intake-frist.an { border-top-color: var(--teal); }
+/* S4 (07.12.2026): Fristen sicher – Textstelle, zwei Lesungen, rot „bitte gegenlesen“ */
+.frist-pruefung { display: grid; gap: 4px; border-left: 4px solid #2e7d32; padding: 6px 10px; border-radius: 6px; background: #f1f8f1; font-size: .88rem; }
+.frist-pruefung.rot { border-left-color: #c62828; background: #fdecec; }
+.frist-gegenlesen { color: #b71c1c; }
+.frist-lesungen { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.frist-lesungen q, .fristen-bestaetigen q { display: block; font-style: italic; color: var(--muted, #555); }
+.frist-lesungen button { margin-left: 6px; }
+.frist-vorlauf { color: var(--navy); }
+.fristen-bestaetigen-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fristen-bestaetigen-liste > li { border-left: 4px solid #2e7d32; padding: 8px 10px; border-radius: 6px; background: #f1f8f1; display: grid; gap: 4px; }
+.fristen-bestaetigen-liste > li.rot { border-left-color: #c62828; background: #fdecec; }
+.frist-bestaetigen-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.frist-bestaetigen-knoepfe button.active { outline: 2px solid var(--teal); }
+.fristen-bestaetigen-liste > li.hell { box-shadow: 0 0 0 3px var(--teal); }
+/* erkannt, noch nicht bestätigt: blass und gestrichelt mit „?“ – sichtbar, aber erkennbar nicht fest */
+.mein-kalender li.mk-erkannt, .schedule-item.schedule-erkannt { opacity: .78; outline: 2px dashed #8a8a8a; outline-offset: -2px; }
+.mein-kalender li.mk-erkannt-rot, .schedule-item.schedule-erkannt-rot { outline-color: #c62828; }
+.mk-balken.mk-erkannt, .mk-block.mk-erkannt { opacity: .6; outline: 2px dashed rgba(0,0,0,.45); outline-offset: -2px; }
+.frist-erkannt-marke { display: inline-block; margin: 2px 0; padding: 1px 8px; border: 1px dashed #6b7280; border-radius: 999px; background: #fff; font-size: .78rem; color: #374151; cursor: pointer; }
+.frist-nicht-pruefbar { margin: 2px 0; padding: 2px 8px; border-left: 3px solid #c62828; background: #fdecec; color: #b71c1c; font-size: .82rem; }
+.frist-ankunft { color: #b71c1c; font-weight: 600; }
+.frist-erkannt-marke.rot { border-color: #c62828; color: #b71c1c; background: #fdecec; }
 .queue-total-reihe { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .queue-summary button.active { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 .queue-filter-hinweis { margin: -6px 0 10px; color: var(--muted); font-size: .85rem; }
@@ -3643,13 +3649,32 @@ body.mk-voll-an { overflow: hidden; }
 .einr-k[data-stand="grau"] { border-color: var(--line); color: var(--muted); background: color-mix(in srgb, var(--muted) 8%, #fff); font-weight: 500; }
 .einr-bereit { margin: 4px 0 8px; padding: 6px 12px; border-radius: 999px; display: inline-flex; font-weight: 700; font-size: .82rem; color: #1f7a4d; background: color-mix(in srgb, #1f7a4d 10%, #fff); }
 /* Aktenschrank (Plan 02.12.2026 Punkt 5, Vorbild Private Akte): Kästen im blauen Feld, Termine klappen auf und rollen in sich. */
+/* Gerätetest 2.28.106 Fund 9 (Klaus 08.12.2026): Kästen immer in EINER Reihe (Spaltenzahl setzt die App), Zahlen unten auf einer Linie,
+   Überschrift einzeilig; Größe und Wortfassung misst app/start-aktualisieren.tsx (akPassen). */
 .ak-reihe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.ak-z { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 8px 22px 8px 10px; border-radius: 12px; background: #fff; border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.ak-z b { font-size: .85rem; line-height: 1.2; color: var(--navy); }
-.ak-z small { font-size: .74rem; color: var(--muted); }
-.ak-z em { font-style: normal; font-size: 1.2rem; font-weight: 700; color: var(--navy); min-height: 1.2em; }
+.ak-z { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 88px; overflow: hidden; padding: 9px 10px 8px; border-radius: 12px; background: #fff; border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ak-z > b { display: block; min-width: 0; padding-right: 14px; font-size: 16px; line-height: 1.2; color: var(--navy); white-space: nowrap; overflow: hidden; }
+.ak-z > b > span { display: none; }
+.ak-z > b:not([data-w]) > span:first-child, .ak-z > b[data-w="0"] > span:nth-child(1), .ak-z > b[data-w="1"] > span:nth-child(2), .ak-z > b[data-w="2"] > span:nth-child(3), .ak-z > b[data-w="3"] > span:nth-child(4) { display: inline; }
+.ak-z > small { display: block; min-width: 0; font-size: clamp(11px, .74rem, 13px); color: var(--muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ak-z > small.gr { color: #0f766e; font-weight: 700; }
+.ak-z > em { display: block; min-width: 0; margin-top: auto; padding-right: 8px; font-style: normal; font-size: 26px; line-height: 1.1; font-weight: 700; color: var(--navy); min-height: 1.1em; white-space: nowrap; overflow: hidden; }
+.ak-z > em u { text-decoration: none; font-size: .55em; font-weight: 600; margin-left: 3px; }
 .ak-z .rot { color: #b42318; font-weight: 700; }
-.ak-z .ak-pfeil { position: absolute; right: 8px; top: 8px; font-style: normal; color: var(--muted); }
+.ak-z .ak-pfeil { position: absolute; right: 8px; top: 8px; font-style: normal; font-size: 12px; color: var(--muted); }
+.ak-reihe[data-eng] { gap: 4px; }
+.ak-reihe[data-eng] > .ak-z { min-height: 66px; padding: 7px 5px; }
+.ak-reihe[data-eng] > .ak-z > b { padding-right: 0; letter-spacing: -.01em; }
+.ak-reihe[data-eng] > .ak-z > small { display: none; }
+.ak-reihe[data-eng] > .ak-z .ak-pfeil { top: auto; bottom: 5px; right: 5px; font-size: 10px; }
+.ak-schild { flex: none; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: #e6f4f1; color: #0f766e; white-space: nowrap; }
+.ak-schild.frist { background: #fdecea; color: #b42318; }
+.hero-kopf-rechts { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; margin-left: auto; }
+.aktualisieren-knopf { flex: none; width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--navy); cursor: pointer; padding: 0; }
+.aktualisieren-knopf.hell { border-color: rgba(255,255,255,.6); background: rgba(255,255,255,.1); color: #fff; }
+.aktualisieren-knopf.dreht svg { animation: aktualisieren-dreh 1s linear infinite; }
+@keyframes aktualisieren-dreh { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .aktualisieren-knopf.dreht svg { animation: none; } }
 .ak-z.auf { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal-soft); }
 .ak-auf { margin-top: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px; color: var(--ink); }
 .ak-termine { display: grid; gap: 4px; max-height: min(60vh, 520px); overflow-y: auto; overscroll-behavior: contain; }
@@ -3660,7 +3685,6 @@ body.mk-voll-an { overflow: hidden; }
 .ak-zeile.vorbei .ak-datum { color: #b42318; }
 .ak-zeile.ak-alle { justify-content: space-between; color: var(--navy); }
 .ak-wege { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-@media (max-width: 560px) { .ak-reihe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .startbloecke { display: grid; gap: 14px; }
 .start-bereiche-kopf { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 1rem; color: var(--navy); }
 .start-bereiche-kopf > span { color: var(--muted); font-weight: 400; }
@@ -3811,3 +3835,121 @@ body.ordnet { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .mehr-moeglichkeiten > summary small { color: #64748b; font-weight: 400; margin-left: 6px; }
 .mehr-moeglichkeiten-inhalt { display: grid; gap: 14px; margin-top: 12px; }
 .einstellungen-gruppe { margin: 18px 0 6px; font-size: 1.1rem; }
+
+/* S3 (07.12.2026): „Fotografieren“ im Ablegen-Dialog fragt eine Seite / mehrere (Stapel). */
+.ablegen-foto-frage { display: grid; gap: 2px; margin: 0 0 2px 28px; padding-left: 8px; border-left: 2px solid var(--line); }
+.ablegen-foto-frage button { padding: 8px 10px; }
+.drucker-karte p { margin: 6px 0; }
+
+/* Plan HS 07.12.2026 (S1, Klaus): blaue Menüleiste einklappbar (ab Werk offen, je Gerät gemerkt). Am Handy (≤ 900 px) liegt das
+   Menü wie bisher hinter dem Menü-Knopf; dort gibt es den Einklapp-Knopf nicht. */
+.main-navigation > .menue-einklappen { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 6px; padding: 3px 7px; color: #d8e6f4; background: transparent; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.main-navigation > .menue-einklappen:hover, .main-navigation > .menue-einklappen:focus-visible { color: #fff; background: rgba(255,255,255,.12); }
+.main-navigation.menue-zu { min-height: 22px; }
+.main-navigation.menue-zu > :not(.menue-einklappen) { display: none; }
+.main-navigation.menue-zu > .menue-einklappen { top: 0; transform: none; height: 22px; padding: 0 9px; }
+@media (max-width: 900px) {
+  .main-navigation > .menue-einklappen { display: none; }
+}
+@media (min-width: 901px) { .main-navigation { padding-right: 40px; } }
+
+/* Plan HS 07.12.2026 (S1 Teil B, Klaus „passt“): Dokumentenbibliothek als eine Seite – Neueste / gerade in Arbeit, Regal, Liste.
+   Regal: halb offene Kästen, Tablet/Desktop zwei Spalten, Handy eine. */
+.bibliothek-liste { scroll-margin-top: 120px; }
+
+/* Gerätetest 07.12.2026 abends (Klaus, Handy 412 px; HS an S1):
+   (a) Schriftgröße im Kopfleisten-Menü: immer nur ein Fenster – solange das Schriftfeld offen ist, tritt das Menü zurück; das
+       Feld steht ganz im Bild unter dem Kopf (vorher links abgeschnitten, über dem Menü). pro-bedienung.* bleibt byte-gleich. */
+.kl-menue:has(.pro-schrift-feld:not([hidden])) { visibility: hidden; }
+.kl-menue .pro-schrift-feld:not([hidden]) { visibility: visible; position: fixed; top: calc(var(--kopf-hoehe, 64px) + 8px); left: 12px; right: 12px; inset-inline-end: 12px; width: auto; max-width: none; box-sizing: border-box; }
+@media (max-width: 620px) {
+  .site-header .pro-schrift-feld:not([hidden]) { position: fixed; top: calc(var(--kopf-hoehe, 64px) + 8px); left: 12px; right: 12px; inset-inline-end: 12px; width: auto; max-width: none; box-sizing: border-box; }
+  /* (b) Griff der Seitenleiste nur noch im Seitenrand (Inhalt endet 13 px vor dem Rand) – er verdeckt nichts mehr. */
+  .seitenleiste-griff { width: 10px; height: 64px; border-radius: 8px 0 0 8px; }
+  .seitenleiste-griff span { width: 3px; height: 26px; }
+}
+/* (c) ✦ weicht offenen Fenstern aus (Frist, Eingaben, Rückfragen): solange ein Fenster offen ist, liegt der Knopf nicht darüber. */
+body:has(.modal-backdrop:not(.ki-schwebt)) .ki-fab { display: none; }
+
+/* Plan HS 07.12.2026 (S2): Dateien auf die Startseite ziehen → Eingang (ersetzt den Kasten „Neue Dokumente erfassen“). */
+.start-ziehen { position: fixed; inset: 12px; z-index: 95; display: flex; align-items: center; justify-content: center; gap: 12px; border: 3px dashed var(--blue, #1f5fbf); border-radius: 18px; background: rgba(255, 255, 255, .88); color: var(--blue, #1f5fbf); font-size: 1.2rem; font-weight: 600; pointer-events: none; }
+
+/* Gerätetest 07.12.2026 abends (Fold 7 außen, 412 px; HS → S2): Kalenderkopf in einer Zeile – Monat und „Heute“ brechen nicht um,
+   die Knöpfe werden schmaler statt umzubrechen. */
+.mk-kopf { flex-wrap: nowrap; min-width: 0; }
+.mk-kopf strong { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-kopf .mk-heute { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 560px) {
+  .mk-kopf { gap: 4px; }
+  .mk-kopf > .icon-button { flex: 0 0 auto; width: 34px; min-width: 34px; height: 34px; padding: 0; }
+  .mk-kopf strong { font-size: .95rem; }
+  .mk-kopf .mk-heute { padding: 0 8px; }
+}
+/* Zeilen mit Aufklappleiste in schmalen Listen (< 480 px, Bild 7: vom Titel blieb nur „D“): die aufgezogene Leiste legt sich nicht
+   über den Titel, sondern steht als zweite Zeile darunter – gleiche Knöpfe, „›“ schließt. Breitere Zeilen unverändert. */
+.fz-kopf.fz-voll:has(> .fz-leiste.auf) { flex-wrap: wrap; row-gap: 6px; }
+.fz-kopf.fz-voll:has(> .fz-leiste.auf) > .mk-text { flex: 1 1 0; }
+@container (max-width: 479px) {
+  .fz-griff[aria-expanded="true"] { display: none; }
+  .fz-leiste.auf { position: static; order: 99; flex: 1 0 100%; justify-content: flex-end; flex-wrap: wrap; transform: none; box-shadow: none; border-left: 0; padding: 0; background: transparent; }
+  .fz-leiste.auf > .fz-zu { margin-right: auto; align-self: auto; min-height: 36px; border-radius: 8px; border: 1px solid var(--line); }
+}
+
+/* Bibliothek wie 2.28.105 (Gerätetest 2.28.106, Klaus 08.12. „genau so“): ein Suchkasten mit Sortierung und „Filter ▸“, Neueste als Zeilen,
+   Bereiche als Kacheln. Schrift bleibt im Rahmen: Titel brechen um oder werden gekürzt, nie über die Kante. */
+.library-such-kasten { display: grid; gap: 0; align-items: stretch; }
+.library-such-oben { display: flex; align-items: end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.library-such-oben > .library-suche-block { flex: 1 1 360px; min-width: 0; }
+.library-such-titel { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+.library-such-titel label > span { display: flex; align-items: center; gap: 7px; margin-bottom: 0; color: var(--navy); font-size: .84rem; font-weight: 900; }
+.library-such-leiste { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.library-sortierung { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; color: var(--navy); font-weight: 700; }
+.library-sortierung select { min-height: 36px; max-width: 100%; border: 1px solid #b9cbd8; border-radius: 9px; padding: 4px 8px; color: var(--ink); background: white; font: inherit; font-weight: 400; }
+.library-filter-knopf { border: 1px solid #b9cbd8; border-radius: 999px; padding: 5px 13px; background: white; color: var(--navy); font: inherit; font-size: .86rem; cursor: pointer; }
+.library-filter-knopf[aria-expanded="true"] { background: #eaf2fa; }
+.library-filter-zahl { color: var(--muted); }
+.library-such-kasten .library-filter-grid { margin-top: 10px; }
+.klapp-pfeil { display: inline-flex; align-items: center; border: 0; background: none; padding: 0 6px 0 0; color: inherit; font: inherit; cursor: pointer; }
+.library-filter-knopf { display: inline-flex; align-items: center; gap: 4px; }
+.bibliothek-liste .section-heading h2, .bibliothek-neueste .section-heading h2, .library-area-section .section-heading h2 { display: flex; align-items: center; }
+.bibliothek-liste, .bibliothek-neueste, .bibliothek-bereiche { margin-top: 14px; }
+.bibliothek-bereiche-rand { display: flex; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+.bibliothek-bereiche-rand .text-link { font-size: .86rem; }
+.library-area-grid > button { cursor: pointer; min-width: 0; }
+.library-area-grid > button.offen { border-color: var(--teal); box-shadow: inset 0 0 0 2px var(--teal); background: #f2f8fa; }
+.library-area-grid > button strong { overflow-wrap: anywhere; hyphens: auto; line-height: 1.25; }
+.library-area-section { margin-top: 14px; }
+.bereich-unterpunkte { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.bereich-unterpunkt { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; border: 1px solid #c9d8e3; border-radius: 999px; padding: 0 2px 0 10px; background: #fff; }
+.bereich-unterpunkt > button:first-child { border: 0; background: none; padding: 2px 0; color: #33475a; font: inherit; font-size: .8rem; cursor: pointer; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bereich-unterpunkt .icon-button { width: 26px; height: 26px; min-height: 26px; }
+.bereich-fuss { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: -10px 0 6px; font-size: .84rem; }
+.bereich-fuss .bereich-alle { margin-left: auto; }
+.library-bearbeiten { margin-top: 10px; }
+@media (max-width: 620px) {
+  .library-such-oben .button-row { width: 100%; }
+  .library-such-oben .button-row .button { flex: 1 1 auto; }
+  .search-command-bar { grid-template-columns: auto minmax(0,1fr); }
+  .search-command-label strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .search-command-bar { padding: 6px 8px; }
+}
+.eingang-zur-bibliothek { margin: 4px 0 18px; }
+.eingang-zur-bibliothek .text-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+
+/* Fund 4 „Rahmen überall“ (Gerätetest 2.28.106, Bausitzung C): bei jeder Breite bleibt Schrift im Rahmen. Probe tests/ui/rahmen-ueberlauf.test.mjs. */
+/* Ende einer flachen Zeile („… melden“): erst kürzt der Anfang, reicht das nicht, bekommt auch das Ende „…“ statt abgeschnitten zu werden. */
+.flach-e { flex: 0 0.0001 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fz-kopf .mk-text > strong { text-overflow: ellipsis; white-space: nowrap; }
+/* „Lebensbereiche 5 [A–Z]“: die Auswahl rückt in eine neue Zeile, das Wort bricht nie. */
+.start-bereiche-kopf { flex-wrap: wrap; row-gap: 4px; overflow-wrap: normal; word-break: normal; }
+.start-bereiche-kopf .bsort { min-width: 0; max-width: 100%; }
+/* Eingang-Seite: „16 Unterlagen in der Akte – zur Bibliothek ›“ bricht an Wortgrenzen um. */
+.eingang-zur-bibliothek .text-link { white-space: normal; overflow-wrap: normal; }
+/* Vorgänge › Zuordnungen prüfen: lange Dateinamen brechen um statt die Karte zu sprengen. */
+.context-review-list > article > div { min-width: 0; }
+.context-review-list > article strong { overflow-wrap: anywhere; }
+@media (max-width: 900px) { .context-review-list > article { grid-template-columns: minmax(0, 1fr); } .context-review-list > article .button-row { flex-wrap: wrap; } }
+/* Startkästen sehr schmal (z. B. 5 Kästen am 320px-Handy): dichter statt kleiner als 11px (akPassen setzt data-dicht). */
+.ak-reihe[data-eng][data-dicht] { gap: 2px; }
+.ak-reihe[data-eng][data-dicht] > .ak-z { padding: 6px 2px; }
+.ak-reihe[data-eng][data-dicht] > .ak-z > b { letter-spacing: -.02em; }

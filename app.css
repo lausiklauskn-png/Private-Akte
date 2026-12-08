@@ -751,7 +751,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .leistenmenue .lm-kreis.farbe{background:conic-gradient(#e2596b,#f0b93a,#2bb673,#2b8fe0,#9a7bd6,#e2596b)}
 .leistenmenue .lm-k.aus .lm-kreis{background:#cfd6dd;color:#5d6873;box-shadow:none}
 .leistenmenue .lm-k.aus .lm-wort{color:var(--muted)}
-.leistenmenue .lm-wort{display:block;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.leistenmenue .lm-wort{display:block;max-width:100%;overflow:hidden;overflow-wrap:normal;hyphens:manual}.leistenmenue .lm-wort.lm-eng{white-space:nowrap;text-overflow:ellipsis}
 .leistenmenue .lm-k.gezogen-ord{opacity:.55}
 .leistenmenue .lm-unten{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 .leistenmenue .lm-unten button{width:auto;flex:1 1 auto;padding:8px 10px;font-size:13px}

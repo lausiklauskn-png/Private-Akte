@@ -1,5 +1,7 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
+import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
+import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
 import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument, readLocalDocumentFile, dokumenteAussortieren, dokumenteEndgueltigLoeschen, dokumenteBereichSetzen, LIMITS,
   getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, istProTresorOrdner, backupLaeuftMerken, backupAbgebrochen, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
@@ -46,6 +48,20 @@ import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.S
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 
+// Abgleich mit der Familienakte 2.28.107 (Fund 9 „Register zwischenzeitlich geändert“): jeder Schreibweg der Hülle liest das Register,
+// ändert es und schreibt es zurück (akteFuerAbgleich → akteNachAbgleichSchreiben). Schreibt dazwischen ein anderer Teil (Kalender, Glocke,
+// eine zweite Änderung), weist der Klon das Schreiben ab. Dann neu lesen und noch einmal – wie `beiKonfliktErneut` im Klon.
+const REGISTER_ERNEUT_MAL = 6;
+async function registerErneut<T>(vorgang: () => Promise<T>): Promise<T> {
+  for (let i = 1; ; i++) {
+    try { return await vorgang(); }
+    catch (e) {
+      if (i >= REGISTER_ERNEUT_MAL || !/während des Abgleichs verändert|zwischenzeitlich (?:von einem anderen Vorgang )?(?:oder einem zweiten Fenster )?geändert/i.test(e instanceof Error ? e.message : String(e))) throw e;
+      await new Promise((r) => setTimeout(r, 30 * i + Math.random() * 50));
+    }
+  }
+}
+
 const tresor = {
   bereiche: [...FAMILY_CATEGORIES],
   hoechstBytes: LIMITS.documentBytes,
@@ -74,13 +90,16 @@ const tresor = {
    *  beim Organizer und der KI in der Notiz („Art: …“) – frei eintippbar, gilt danach auch in der Auswahl. Weg des Abgleichs, mit Protokoll. */
   async artSetzen(id: string, art: string) {
     const neu = art.replace(/[·\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60); if (!neu) return false;
-    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h); let geaendert = false;
+    const h = await browserVault();
+    const geaendert = await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h); let geaendert = false;
     for (const d of (akte as unknown as { documents: Array<{ id: string; notes: string | null; updatedAt?: string }> }).documents) {
       if (d.id !== id) continue; const alt = String(d.notes || ""), muster = /(^|· |– )Art: [^·\n]+/;
       const n = muster.test(alt) ? alt.replace(/(^|· |– )Art: ([^·\n]+)/g, (_m: string, vor: string, wert: string) => `${vor}Art: ${neu}${/\s$/.test(wert) ? " " : ""}`) : [`Art: ${neu}`, alt].filter(Boolean).join("\n");
       if (n !== alt) { d.notes = n.slice(0, 2000); d.updatedAt = new Date().toISOString(); geaendert = true; }
     }
-    if (geaendert) { await akteNachAbgleichSchreiben(h, akte, revision, "Art der Unterlage", `Art: ${neu}`); bearbeitetMerken([id]); }
+    if (geaendert) await akteNachAbgleichSchreiben(h, akte, revision, "Art der Unterlage", `Art: ${neu}`);
+    return geaendert; });
+    if (geaendert) bearbeitetMerken([id]);
     return geaendert;
   },
   async bereichSetzen(id: string, bereich: string) { const r = await dokumenteBereichSetzen(await browserVault(), [id], bereich); bearbeitetMerken([id]); return r; },
@@ -452,13 +471,13 @@ const organizer = {
       } catch (e) { aus.fehler.push(`${s.name}: ${e instanceof Error ? e.message : String(e)}`); }
     }
     if (nachtragen.size) {
-      const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+      const h = await browserVault(), schonDa = aus.aktualisiert; await registerErneut(async () => { aus.aktualisiert = schonDa; const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
       for (const d of (akte as unknown as { documents: Array<{ id: string; category: string; documentDate: string | null; notes: string | null; updatedAt?: string }> }).documents) {
         const n = nachtragen.get(d.id); if (!n) continue;
         const alt = String(d.notes || "").replace(/(^|\n)Aus dem Datei-Organizer – [^\n]*/g, "").trim();
         d.category = n.bereich; if (n.datum) d.documentDate = n.datum; d.notes = [n.notiz, alt].filter(Boolean).join("\n").slice(0, 2000); d.updatedAt = am; aus.aktualisiert++;
       }
-      await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung aus dem Datei-Organizer", `${aus.aktualisiert} vorhandene Unterlagen nach der Übergabe neu eingeordnet (Bereich, Datum, Angaben).`);
+      await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung aus dem Datei-Organizer", `${aus.aktualisiert} vorhandene Unterlagen nach der Übergabe neu eingeordnet (Bereich, Datum, Angaben).`); });
     }
     fortschritt?.(auswahl.length, auswahl.length, "");
     return aus;
@@ -719,9 +738,9 @@ const akten = {
     const weg = relations.filter((x) => x.fromType === "document" && x.fromId === docId && (
       (x.toType === "case" && !soll.akten.includes(x.toId)) || (x.toType === "person" && !soll.personen.includes(x.toId)) || (x.toType === "organisation" && x.relationType === "Absender" && x.toId !== absenderId)));
     if (weg.length) {
-      const { akte, revision } = await akteFuerAbgleich(h), aus = new Set(weg.map((x) => x.id));
+      await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), aus = new Set(weg.map((x) => x.id));
       (akte as unknown as { relations: Array<{ id: string }> }).relations = (akte as unknown as { relations: Array<{ id: string }> }).relations.filter((x) => !aus.has(x.id));
-      await akteNachAbgleichSchreiben(h, akte, revision, "Zusammenhang gelöst", `${docId}: ${weg.length} Verknüpfung${weg.length === 1 ? "" : "en"} in der Privaten Akte gelöst; Datensätze blieben erhalten.`);
+      await akteNachAbgleichSchreiben(h, akte, revision, "Zusammenhang gelöst", `${docId}: ${weg.length} Verknüpfung${weg.length === 1 ? "" : "en"} in der Privaten Akte gelöst; Datensätze blieben erhalten.`); });
     }
     for (const a of soll.akten) await confirmLocalContextLink(h, { sourceType: "document", sourceId: docId, caseId: a, reason: "Private Akte" });
     for (const p of soll.personen) await dokumenteZuordnen(h, [docId], { type: "person", id: p });
@@ -740,19 +759,19 @@ Object.assign(akten, {
   },
   /** Wem eine Akte gehört (Person-Kennung oder null = allen). */
   async akteGehoert(id: string, person: string | null) {
-    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    const h = await browserVault(); await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
     const a = akte as unknown as { relations: Array<{ id: string; fromType: string; fromId: string; toType: string; toId: string; relationType: string; createdAt: string; source: string | null; notes: string | null }> };
     const vorher = a.relations.find((x) => x.fromType === "case" && x.fromId === id && x.toType === "person")?.toId || null;
     if (vorher === person) return;
     a.relations = a.relations.filter((x) => !(x.fromType === "case" && x.fromId === id && x.toType === "person"));
     if (person) a.relations.push({ id: crypto.randomUUID(), fromType: "case", fromId: id, toType: "person", toId: person, relationType: "betrifft", createdAt: am, source: "Private Akte", notes: null });
-    await akteNachAbgleichSchreiben(h, akte, revision, "Zusammenhang geändert", `${id}: ${person ? "gehört jetzt einer Person" : "gehört jetzt allen"} (Private Akte).`);
+    await akteNachAbgleichSchreiben(h, akte, revision, "Zusammenhang geändert", `${id}: ${person ? "gehört jetzt einer Person" : "gehört jetzt allen"} (Private Akte).`); });
   },
   /** Zwei Personen sind dieselbe (Klaus 01.12.: „Herr Nitzsche ist derselbe wie Klaus Nitzsche“): alle Verknüpfungen gehen an `nach`,
    *  doppelte fallen weg, `von` wird archiviert. Unterlagen, Akten und Steckbrief von `nach` bleiben unverändert. */
   async zusammenlegen(von: string, nach: string) {
     if (von === nach) return;
-    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    const h = await browserVault(); await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
     type Rel = { fromType: string; fromId: string; toType: string; toId: string; relationType: string };
     const a = akte as unknown as { records: Array<{ id: string; recordType: string; status: string; updatedAt: string }>; relations: Rel[] };
     const r = a.records.find((x) => x.id === von && x.recordType === "person"), ziel = a.records.find((x) => x.id === nach && x.recordType === "person" && x.status !== "archiviert");
@@ -761,17 +780,17 @@ Object.assign(akten, {
     const gesehen = new Set<string>();
     a.relations = a.relations.filter((x) => { if (x.fromId === x.toId) return false; const k = [x.fromType, x.fromId, x.toType, x.toId, x.relationType].join("|"); if (gesehen.has(k)) return false; gesehen.add(k); return true; });
     r.status = "archiviert"; r.updatedAt = am;
-    await akteNachAbgleichSchreiben(h, akte, revision, "Personen zusammengelegt", `${von} in ${nach} zusammengelegt, Verknüpfungen übernommen (Private Akte).`);
+    await akteNachAbgleichSchreiben(h, akte, revision, "Personen zusammengelegt", `${von} in ${nach} zusammengelegt, Verknüpfungen übernommen (Private Akte).`); });
   },
   async entfernen(id: string) {
-    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    const h = await browserVault(); await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
     const a = akte as unknown as { records: Array<{ id: string; recordType: string; status: string; updatedAt: string }>; relations: Array<{ fromId: string; toId: string }> };
     const r = a.records.find((x) => x.id === id && (x.recordType === "person" || x.recordType === "case"));
     if (!r) throw new Error("Der Eintrag wurde nicht gefunden.");
     r.status = "archiviert"; r.updatedAt = am;
     const vorher = a.relations.length;
     a.relations = a.relations.filter((x) => x.fromId !== id && x.toId !== id);
-    await akteNachAbgleichSchreiben(h, akte, revision, r.recordType === "person" ? "Person entfernt" : "Akte entfernt", `${id} archiviert, ${vorher - a.relations.length} Verknüpfung(en) gelöst; Unterlagen unverändert (Private Akte).`);
+    await akteNachAbgleichSchreiben(h, akte, revision, r.recordType === "person" ? "Person entfernt" : "Akte entfernt", `${id} archiviert, ${vorher - a.relations.length} Verknüpfung(en) gelöst; Unterlagen unverändert (Private Akte).`); });
   },
 });
 // Steckbrief einer Person (0.9.4, Familienakte 2.28.75): Kontakt, Ausweise & Nummern, weitere Einträge. Lesen aus den Daten der Person,
@@ -817,19 +836,19 @@ Object.assign(akten, {
       const wem = /gesundheit/.test(b) ? personen[3] : /auto|motorrad/.test(b) ? personen[1] : /arbeit/.test(b) ? personen[0] : /haus|wohnung|finanz|versicher|energie|garten|steuer|rente|einkäufe/.test(b) ? null : p;
       if (wem) rel.push(["document", d.id, "person", wem.id, "betrifft"]);
     });
-    const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
     (akte as unknown as { relations: unknown[] }).relations.push(...rel.map(([fromType, fromId, toType, toId, relationType]) => ({ id: crypto.randomUUID(), fromType, fromId, toType, toId, relationType, createdAt: am, source: BEISPIEL, notes: null })));
-    await akteNachAbgleichSchreiben(h, akte, revision, "Beispielfamilie angelegt", `${BEISPIEL_PERSONEN.length} erfundene Personen, Akten und ${docs.length} Zuordnungen (nur Verknüpfungen).`);
+    await akteNachAbgleichSchreiben(h, akte, revision, "Beispielfamilie angelegt", `${BEISPIEL_PERSONEN.length} erfundene Personen, Akten und ${docs.length} Zuordnungen (nur Verknüpfungen).`); });
     return { personen: BEISPIEL_PERSONEN.length, unterlagen: docs.length };
   },
   async beispielEntfernen() {
-    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    const h = await browserVault(); return registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
     const a = akte as unknown as { records: Array<{ id: string; source: string | null; status: string; updatedAt: string }>; relations: Array<{ source: string | null; fromId: string; toId: string }> };
     const weg = new Set(a.records.filter((r) => r.source === BEISPIEL).map((r) => r.id));
     for (const r of a.records) if (weg.has(r.id)) { r.status = "archiviert"; r.updatedAt = am; }
     a.relations = a.relations.filter((x) => x.source !== BEISPIEL && !weg.has(x.fromId) && !weg.has(x.toId));
     await akteNachAbgleichSchreiben(h, akte, revision, "Beispielfamilie entfernt", `${weg.size} erfundene Einträge archiviert, ihre Verknüpfungen gelöst; Unterlagen unverändert.`);
-    return weg.size;
+    return weg.size; });
   },
 });
 // Termin zu einer echten Unterlage (0.7.0): Frist oder Aufgabe des Klons mit Bezug auf die Unterlage (references), wie „+ Eintrag“ im Kalender.
@@ -880,10 +899,10 @@ const geld = {
   },
   /** Posten herausnehmen: im Register „archiviert“ (nicht gelöscht); der Bon bleibt als Unterlage. */
   async entfernen(id: string) {
-    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h);
+    const h = await browserVault(); await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h);
     const r = (akte as unknown as { records: Array<{ id: string; status: string; updatedAt: string }> }).records.find((x) => x.id === id); if (!r) return;
     r.status = "archiviert"; r.updatedAt = new Date().toISOString();
-    await akteNachAbgleichSchreiben(h, akte, revision, "Posten herausgenommen", `${id}: im Portemonnaie herausgenommen (archiviert).`);
+    await akteNachAbgleichSchreiben(h, akte, revision, "Posten herausgenommen", `${id}: im Portemonnaie herausgenommen (archiviert).`); });
   },
   async bonLesen(datei: File) { const t = await textLesen(datei); return { text: t.text, cent: bonBetrag(t.text || "") }; },
   /** Der Monat als Datei für BookLedgerPro (CSV, Semikolon, Beträge mit Komma). */
@@ -905,11 +924,11 @@ const KONTO_BEREICH = "Finanzen & Konten";
 const VERFAHREN = ["hand", "csv", "camt", "mt940", "pdf", "excel"] as const;
 const BAR = /bargeld|barauszahlung|bargeldauszahlung|geldautomat|barabhebung|auszahlung ga|^ga |\bga\b/i;
 async function registerAendern(id: string, aendern: (d: Record<string, unknown>) => void, was: string) {
-  const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h);
+  const h = await browserVault(); await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h);
   const r = (akte as unknown as { records: Array<{ id: string; data: Record<string, unknown>; updatedAt: string }> }).records.find((x) => x.id === id);
   if (!r) throw new Error("Nicht gefunden.");
   aendern(r.data); r.updatedAt = new Date().toISOString();
-  await akteNachAbgleichSchreiben(h, akte, revision, was, `${id}: ${was}`);
+  await akteNachAbgleichSchreiben(h, akte, revision, was, `${id}: ${was}`); });
 }
 const bank = {
   VERFAHREN,
@@ -944,11 +963,11 @@ const bank = {
   },
   /** Konto herausnehmen: im Register „archiviert“ (nicht gelöscht); seine Umsätze und Kontoauszüge bleiben, wie sie sind. */
   async kontoEntfernen(id: string) {
-    const h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h);
+    const h = await browserVault(); await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h);
     const r = (akte as unknown as { records: Array<{ id: string; status: string; updatedAt: string; data: { bankkonto?: boolean } }> }).records.find((x) => x.id === id);
     if (!r || !r.data?.bankkonto) throw new Error("Konto nicht gefunden.");
     r.status = "archiviert"; r.updatedAt = new Date().toISOString();
-    await akteNachAbgleichSchreiben(h, akte, revision, "Bankkonto herausgenommen", `${id}: im Portemonnaie herausgenommen (archiviert), Umsätze bleiben.`);
+    await akteNachAbgleichSchreiben(h, akte, revision, "Bankkonto herausgenommen", `${id}: im Portemonnaie herausgenommen (archiviert), Umsätze bleiben.`); });
   },
   async umsaetze(): Promise<Umsatz[]> {
     const { records, relations } = await readLocalVaultData(await browserVault());
@@ -1155,7 +1174,7 @@ const kisort = {
   async fertig(liste: Array<{ id: string; art?: string; betrag?: string; frist?: string }>) {
     if (!liste.length) return 0;
     bearbeitetMerken(liste.map((x) => x.id));
-    const von = new Map(liste.map((x) => [x.id, x])), h = await browserVault(), { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    const von = new Map(liste.map((x) => [x.id, x])); const h = await browserVault(); return registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
     const tag = (f?: string) => { const m = (f || "").match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${m[3]}.${m[2]}.${m[1]}` : f || ""; };
     let n = 0;
     for (const d of (akte as unknown as { documents: Array<{ id: string; notes: string | null; updatedAt?: string }> }).documents) {
@@ -1165,7 +1184,7 @@ const kisort = {
       d.notes = [zeile, alt].filter(Boolean).join("\n").slice(0, 2000); d.updatedAt = am; n++;
     }
     if (n) await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung von der KI", `${n} Unterlagen nach dem Plan der KI fertig eingeordnet.`);
-    return n;
+    return n; });
   },
   /** Bestätigt: Lehrfall nur auf dem Gerät (ohne Platzhalter, ohne Text). */
   lernen(v: KiVorschlag, bestaetigt: string) {
@@ -1228,19 +1247,25 @@ const doppelte = {
   /** Unterlagen zusammenführen: Verknüpfungen der anderen wandern zum behaltenen, die anderen gehen in den Papierkorb (aussortiert). */
   async unterlagenZusammen(plan: Array<{ behalten: string; weg: string[] }>) {
     const h = await browserVault();
-    const { akte, revision } = await akteFuerAbgleich(h);
     const umhaengen = new Map<string, string>(); for (const p of plan) for (const w of p.weg) if (w !== p.behalten) umhaengen.set(w, p.behalten);
     if (!umhaengen.size) return { weg: 0 };
+    await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h);
     const gesehen = new Set<string>();
     const rels = (akte.relations as Array<{ id: string; fromId: string; toId: string; relationType: string }>);
     const vorher = rels.length;
     akte.relations = rels.map((r) => ({ ...r, fromId: umhaengen.get(r.fromId) || r.fromId, toId: umhaengen.get(r.toId) || r.toId }))
       .filter((r) => { const k = `${r.fromId}|${r.toId}|${r.relationType}`; if (r.fromId === r.toId || gesehen.has(k)) return false; gesehen.add(k); return true; }) as never;
-    if (vorher) await akteNachAbgleichSchreiben(h, akte, revision, "Doppelte Unterlagen zusammengeführt", `${umhaengen.size} doppelte Unterlagen: Verknüpfungen zum behaltenen Stück verlegt.`);
+    if (vorher) await akteNachAbgleichSchreiben(h, akte, revision, "Doppelte Unterlagen zusammengeführt", `${umhaengen.size} doppelte Unterlagen: Verknüpfungen zum behaltenen Stück verlegt.`); });
     await dokumenteAussortieren(h, [...umhaengen.keys()]);
     bearbeitetMerken(plan.map((p) => p.behalten));
     return { weg: umhaengen.size };
   },
 };
-const alles = { ...tresor, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+// Rückweg zur Mail im Register (Abgleich Familienakte 2.28.106 S12, `mailHerkunft`): reist mit Backup und Sicherung; vorher lag er nur auf dem Gerät
+// (pa_herkunft_v1) und „Mail öffnen ›“ fehlte nach dem Einlesen auf einem anderen Gerät. Kern des Klons, unverändert.
+const mailHerkunft = {
+  async setzen(id: string, herkunft: unknown) { const m = mailHerkunftLesen(herkunft); if (!m) return 0; return dokumenteMailHerkunftSetzen(await browserVault(), [{ id, mail: m }]); },
+  anker(d: { mailHerkunft?: unknown } | null | undefined) { const m = d && d.mailHerkunft ? mailHerkunftLesen({ art: "mail", ...(d.mailHerkunft as object) }) : null; return m && (m.messageId || (m.konto && m.ordner && m.uid)) ? rueckwegAnker(m) : null; },
+};
+const alles = { ...tresor, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
