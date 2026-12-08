@@ -840,7 +840,22 @@ function fMehr(){
    ${ueber.length ? `<div class="lm-raster lm-ueber" data-zieh-gruppe="lm">${ueber.map(kachel).join('')}</div>` : ''}
    <div class="lm-raster" data-zieh-gruppe="lm">${rest.map(kachel).join('')}</div>
    <div class="lm-unten"><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
+  lmPassen();
 }
+/* Wörter der Kacheln nie mitten im Wort umbrechen (Klaus' Regel „Texte nie über den Rand“; Abgleich Familienakte 2.28.107 `akPassen`):
+   passt ein Wort nicht, erst kleiner (nicht unter 11px), dann das kurze Wort der Leiste (WORT), zuletzt „…“. Rahmen-Probe tests/rahmen.cjs. */
+function lmPassen(){
+  const passt = el => el.scrollWidth <= el.clientWidth + 0.5;
+  for (const w of document.querySelectorAll('.leistenmenue .lm-wort')) {
+    w.style.fontSize = ''; w.classList.remove('lm-eng');
+    if (passt(w)) continue;
+    w.style.fontSize = '11px'; if (passt(w)) continue;
+    const a = w.closest('[data-a]')?.dataset.a, kurz = a && WORT[a];
+    if (kurz && kurz.length < w.textContent.length) { w.textContent = kurz; w.style.fontSize = ''; if (passt(w)) continue; w.style.fontSize = '11px'; if (passt(w)) continue; }
+    w.classList.add('lm-eng');
+  }
+}
+addEventListener('resize', () => { if (document.querySelector('.leistenmenue .lm-wort')) lmPassen(); });
 function fFarbe(wo){
   const aktuell = farbwahl[wo] || 'auto', name = wo === 'akte' ? 'die Akte' : stadt(wo).name;
   menue(`<h3>Farbe für ${esc(name)}</h3>` + WAHL.map(([id,t]) => { const f = FARBEN[id === 'auto' ? KACHEL[wo] : id]; return `<button role="menuitemradio" aria-checked="${aktuell===id}" data-a="farbe-wahl" data-ort="${wo}" data-farbe="${id}"><span class="fleck" style="background:linear-gradient(135deg,${f.k[0]},${f.k[2]})"></span>${t}</button>`; }).join('')
@@ -1083,7 +1098,7 @@ function echtSteckbrief(d){
   return `<section class="esteckbrief" data-steckbrief="${id}"><h4>${esc(echtTitel(d))}${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</h4>${satz ? `<p class="ekurz">${esc(satz)}</p>` : ''}
    <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(betrag))}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
    <div class="reihe esbknoepfe">${pdf || bild ? `<button class="rund klein" data-a="echt-vorschau" data-id="${id}" aria-pressed="${echt.vor === d.id}" aria-label="Vorschau" data-tipp="Vorschau">${ic('auge')}</button>` : ''}<button class="knopf hell" data-a="echt-teilen" data-id="${id}">${ic('teilen')} Teilen</button><button class="rund klein" data-a="echt-stift" data-id="${id}" aria-label="Einordnen" data-tipp="Einordnen">${ic('stift')}</button><button class="knopf hell" data-a="echt-termin" data-id="${id}">${ic('kalender')} Termin dazu</button>
-    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${herkunftLesen()[d.id] ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
+    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
    ${echt.vor === d.id ? `<div class="evorschau-rahmen"><button class="rund klein evoll" data-a="echt-vollbild" data-id="${id}" aria-label="Vollbild" data-tipp="Vollbild">${ic('vollbild')}</button><div class="evorschau" id="evorschau"><p class="leer">Vorschau wird geladen …</p></div></div>` : ''}
    ${d.textAuszug ? `<details class="etext"><summary>Erkannter Text</summary><pre>${esc(T().lesbarerText(d.originalName || '', d.textAuszug))}</pre></details>` : ''}</section>`;
 }
@@ -1373,8 +1388,10 @@ const paTresor = () => { const c = window.Capacitor; return c && c.isNativePlatf
 const tresorEing = { laeuft: false, quittung: [] };
 const ausB64 = (b64, name, typ) => { const s = atob(b64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new File([b], name, { type: typ || '' }); };
 async function tresorEingangHolen(fragen){
-  const t = paTresor(); if (!t || tresorEing.laeuft || ord.laeuft || echt.liste === null) return;
-  tresorEing.laeuft = true;
+  const t = paTresor(); if (!t || echt.liste === null) return;
+  // Abgleich Familienakte 2.28.107 (Fund 7): ein Tipp während eines Laufs bekommt eine Antwort statt Stille.
+  if (tresorEing.laeuft || ord.laeuft) { if (fragen) toast('Holt gerade aus dem Pro-Tresor …'); return; }
+  tresorEing.laeuft = true; tresorEing.zuletzt = Date.now();
   try {
     let z = await t.zustand();
     if (fragen && z.status === 'getrennt') z = await t.verbinden(); else if (fragen && z.status === 'gesperrt') z = await t.entsperren();
@@ -2133,7 +2150,9 @@ async function akteOrte(){ const p = paTresor(); if (!p || !p.orte) return []; t
 const HERKUNFT = 'pa_herkunft_v1';
 const herkunftLesen = () => { try { return JSON.parse(localStorage.getItem(HERKUNFT) || '{}') || {}; } catch { return {}; } };
 function herkunftMerken(id, rueckweg){ const i = rueckweg.indexOf('#pb-mail='); if (i < 0 || rueckweg.length > 4000) return; const m = herkunftLesen(); m[id] = rueckweg.slice(i); try { localStorage.setItem(HERKUNFT, JSON.stringify(m)); } catch { /* gilt dann nur jetzt */ } }
-A['echt-mail'] = e => { const h = herkunftLesen()[e.dataset.id]; if (h) fRahmen('brain', h); };
+// Rückweg: auf dem Gerät gemerkt, sonst aus dem Register (reist mit dem Backup; Abgleich Familienakte 2.28.106).
+const mailWeg = id => herkunftLesen()[id] || T().mailHerkunft.anker((echt.liste || []).find(x => x.id === id)) || '';
+A['echt-mail'] = e => { const h = mailWeg(e.dataset.id); if (h) fRahmen('brain', h); };
 A['echt-wfpdf'] = async e => {
   try { const d = (echt.liste || []).find(x => x.id === e.dataset.id), datei = await T().datei(e.dataset.id); fRahmen('wfpdf', '', [new File([datei], (d && d.originalName) || datei.name, {type:datei.type, lastModified:datei.lastModified})]); }
   catch (err) { toast(fehlerText(err)); }
@@ -2175,7 +2194,7 @@ addEventListener('message', async ev => {
         const zeile = t => String(t || '').replace(/[·\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
         const notiz = [x.absender ? 'Absender: ' + zeile(x.absender) : '', h && h.art === 'mail' ? 'Mail: ' + zeile(h.betreff || h.von) : '', zeile(x.notiz), 'Aus Private Brain'].filter(Boolean).join(' · ');
         try { const r = await T().ablegen(x.datei, {bereich, datum:/^\d{4}-\d{2}-\d{2}$/.test(x.datum || '') ? x.datum : null, titel:zeile(x.titel) || null, notiz, text}); neu++; wohin.add(bereich);
-          const id = r && (r.id || (r.document && r.document.id)); if (id && h && typeof h.rueckweg === 'string') herkunftMerken(id, h.rueckweg); }
+          const id = r && (r.id || (r.document && r.document.id)); if (id && h && typeof h.rueckweg === 'string') herkunftMerken(id, h.rueckweg); if (id && h) await T().mailHerkunft.setzen(id, h).catch(() => 0); }
         catch (err) { if (/Dublette|schon abgelegt/.test(fehlerText(err) + (err && err.message || ''))) da++; else throw err; }
       }
       await echtLaden();
@@ -2333,6 +2352,8 @@ addEventListener('popstate', () => {
 new MutationObserver(() => queueMicrotask(zurAbgleich)).observe(document.body, {childList:true, subtree:true});
 document.addEventListener('visibilitychange', () => { if (document.hidden && sprech.an) sprechEnde(false); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) mailNeuHolen(); });
+// Abgleich Familienakte 2.28.107 (Fund 7): zurück in der App leise im Pro-Tresor nachsehen (höchstens jede Minute, nie über ein offenes Fenster).
+document.addEventListener('visibilitychange', () => { if (document.hidden || s.offen || $('fensterort').innerHTML || Date.now() - (tresorEing.zuletzt || 0) < 60000) return; tresorEingangHolen(false); });
 /* Steckbrief der Person: Knöpfe (0.9.4) */
 Object.assign(A, {
   'stb-stift': e => { const id = e.dataset.id; if (stb.bearb === id) { stb.bearb = null; stb.entwurf = null; } else { const x = stb.daten[id]; stb.bearb = id; stb.entwurf = JSON.parse(JSON.stringify({kontakt:x.kontakt, ausweise:x.steckbrief.ausweise, eintraege:x.steckbrief.eintraege})); } mainZeigen(); },

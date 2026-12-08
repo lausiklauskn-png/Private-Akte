@@ -1,7 +1,8 @@
 // Probe 0.9.37: „In die Akte“ aus Private Brain Pro im Rahmen (Protokoll 1, dort docs/ARBEITSTISCH.md). Private Brain ist hier gestellt.
 // akte-bereit → akte-hallo (Name, Bereiche, Orte) → akte-ablegen (Datei mit Bereich, Mail-Herkunft) → akte-abgelegt; die Unterlage liegt im
 // genannten Bereich, im Steckbrief „Mail öffnen ›“ öffnet Private Brain mit dem Rückweg. Fremde Fenster und andere Rahmen bekommen nichts.
-// Vorher: python3 -m http.server 8765; dann node tests/akte-hallo.cjs. Gegenprobe GEGEN=1: app.js ohne die Annahme → rot; GEGEN=2: ohne „akte-zurueck“ → rot.
+// Vorher: python3 -m http.server 8765; dann node tests/akte-hallo.cjs. Gegenprobe GEGEN=1: app.js ohne die Annahme → rot; GEGEN=2: ohne „akte-zurueck“ → rot;
+// GEGEN=3: Rückweg nur auf dem Gerät (vor dem Abgleich 08.12.2026) → rot.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const GEGEN = process.env.GEGEN || '';
@@ -21,6 +22,9 @@ window.senden = (m) => parent.postMessage(m, location.origin);
     if (!js.includes(a) || !js.includes(c)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, "if (d.typ === 'nie-1') {").replace(c, "if (d.typ === 'nie-2') {");
     await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
   if (GEGEN === '2') { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const a = "if (d.typ === 'akte-zurueck') { rahmenZu(); return; }";
+    if (!js.includes(a)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, '');
+    await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
+  if (GEGEN === '3') { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const a = " if (id && h) await T().mailHerkunft.setzen(id, h).catch(() => 0);";
     if (!js.includes(a)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, '');
     await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
@@ -58,6 +62,11 @@ window.senden = (m) => parent.postMessage(m, location.origin);
     soll(/Privat-Brain-Pro\/#pb-mail=/.test(src), `„Mail öffnen ›“ öffnet Private Brain mit dem Rückweg (${src.slice(-60)})`);
     const html2 = await p.evaluate(() => echtSteckbrief((echt.liste || []).find(d => d.originalName === 'Ohne-Bereich-Arbeitstisch.txt')));
     soll(!/data-a="echt-mail"/.test(html2), 'ohne Mail-Herkunft kein „Mail öffnen ›“');
+    // Abgleich Familienakte 2.28.106: der Rückweg steht im Register (reist mit dem Backup) – auch ohne den Merker auf dem Gerät.
+    const reg = await p.evaluate(async id => { const d = (await window.PrivateAkteTresor.liste()).find(x => x.id === id); localStorage.removeItem('pa_herkunft_v1'); await echtLaden();
+      return { m: d && d.mailHerkunft, html: echtSteckbrief((echt.liste || []).find(x => x.id === id)) }; }, lage.a.id);
+    soll(reg.m && reg.m.konto === 'k' && reg.m.ordner === 'INBOX' && reg.m.uid === '7', `Rückweg zur Mail steht im Register (${JSON.stringify(reg.m)})`);
+    soll(/data-a="echt-mail"/.test(reg.html), '„Mail öffnen ›“ bleibt ohne den Merker auf dem Gerät');
   } else { soll(false, 'Steckbrief zeigt „Mail öffnen ›“'); soll(false, '„Mail öffnen ›“ öffnet Private Brain'); soll(false, 'ohne Mail-Herkunft kein Knopf'); }
   // anderer Rahmen (Kalender) bekommt kein akte-hallo
   await p.evaluate(() => { rahmenZu(); fRahmen('kalender'); }); await p.waitForTimeout(1500);

@@ -21,6 +21,7 @@ import { archivnummernVergeben, offeneFuerNummer } from "../lib/archivnummer.ts"
 import { aehnlicheFinden, namensStamm, textFingerabdruck, gleicheGroesse } from "../lib/aehnlich.ts";
 import { innenAusBefunden, innenKurz } from "../lib/innen.ts";
 import { pdfKennung } from "../lib/pdfkennung.ts";
+import { fristWaehlen } from "../lib/fristwahl.ts";
 import { createRequire } from "node:module";
 
 const WURZEL = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -309,6 +310,16 @@ soll("Archivnummer: Anhänge und Gesperrte bekommen keine", a1.dateien.every((d)
 const einer = a1.dateien.find((d) => !d.archivnummer && wartet.includes(dateien.find((x) => x.pfad === d.pfad)));
 const zweiter = archivnummernVergeben(a1.dateien.map((d) => d === einer ? { ...d, felder: Object.fromEntries(Object.entries(d.felder).map(([k, v]) => [k, v && !Array.isArray(v) ? { ...v, sicher: true } : v])) } : d), 2026);
 soll("Archivnummer: alte bleiben, neue schließen an", zweiter.dateien.filter((d) => d.archivnummer && a1.dateien.find((x) => x.pfad === d.pfad)?.archivnummer).every((d) => d.archivnummer === a1.dateien.find((x) => x.pfad === d.pfad).archivnummer) && (zweiter.neu === 0 || zweiter.dateien.some((d) => d.archivnummer === `A-2026-${String(nummern.length + 1).padStart(4, "0")}`)));
+
+// ---------- Fundstelle der gelernten Frist-Wahl (07.12.2026: die Akte lässt erkannte Fristen bestätigen) ----------
+{
+  const nur = { fassung: 1, gewichte: { D: 1 } };
+  const f = fristWaehlen("Sehr geehrte Frau Muster, bitte senden Sie die Unterlagen bis zum 12.03.2027 zurück. Mit freundlichen Grüßen", undefined, undefined, nur);
+  soll("Frist-Wahl: Wert unverändert", f?.wert === "2027-03-12", f?.wert);
+  soll("Frist-Wahl: Grund nennt die Fundstelle", !!f && f.grund.includes("„") && f.grund.includes("bis zum 12.03.2027“") && !f.sicher, f?.grund);
+  const m = fristWaehlen("Termin am 3. März 2027 in der Praxis.", undefined, undefined, nur);
+  soll("Frist-Wahl: Fundstelle auch bei Monatsnamen", m?.wert === "2027-03-03" && !!m?.grund.includes("3. März 2027“"), m?.grund);
+}
 
 // ---------- Kategorien wie in der Familienakte ----------
 const fa = join(WURZEL, "..", "Meine-Familienakte", "lib", "family-categories.ts");

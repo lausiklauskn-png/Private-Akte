@@ -4,7 +4,8 @@
 // nicht erlaubten Typ, danach Bibliothek, Suche, Cockpit, Vorschau und Statuswechsel.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { startApp, launchBrowser, DESKTOP, ready, footer, check, step, fail, summary, collectErrors, ROOT } from "./_harness.mjs";
+import { startApp, launchBrowser, DESKTOP, ready, footer, check, step, fail, summary, collectErrors, ROOT, zuSeite } from "./_harness.mjs";
+import { vaultFixture } from "./_vault-fixture.mjs";
 
 const T = path.join(ROOT, "tests/testdateien");
 const f = (name) => path.join(T, name);
@@ -44,6 +45,21 @@ context.on("page", (p) => popups.push(p));
 
 // Die Warteschlange zeigt den Titel (Dateiname ohne Endung, _ und - als Leerzeichen) bzw. den E-Mail-Betreff.
 const titel = (name) => /\.eml$/i.test(name) ? ({ "Mail_Garantiefall_mit_PDF.eml": "Garantiefall Waschautomat Lavorix", "Mail_Schulausflug_mit_Foto.eml": "Schulausflug Wolkenhain" })[name] : name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+// Gerätetest 2.28.106 Fund 11: die Liste „Lokale Unterlagen“ auf der Eingang-Seite ist weg – Abgelegtes steht in der Bibliothek.
+// Die Probe liest darum das Register der Akte (derselbe Bestand wie die Bibliothek), bis die Unterlage n-mal darin steht.
+let fixtureDa = false;
+const inAkte = async (muster, mindestens = 1) => {
+  if (!fixtureDa) { await vaultFixture(page); fixtureDa = true; }
+  const quelle = muster instanceof RegExp ? muster.source : muster.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const ende = Date.now() + 20000;
+  for (;;) {
+    const treffer = await page.evaluate(async (q) => { const f = window.__vaultFixture; const d = await f.readLocalVaultData(await f.browserVault()); const re = new RegExp(q);
+      return d.documents.filter((x) => !x.aussortiert && (re.test(x.originalName || "") || re.test(x.titel || "") || re.test(x.storedPath || ""))).map((x) => ({ name: x.originalName, titel: x.titel, pfad: x.storedPath })); }, quelle);
+    if (treffer.length >= mindestens) return treffer;
+    if (Date.now() > ende) throw new Error(`nicht ${mindestens}× in der Akte: ${muster}`);
+    await page.waitForTimeout(500);
+  }
+};
 const queueItem = (name) => page.locator(".intake-queue-item", { hasText: titel(name) }).first();
 const queueInfo = async (name) => { const item = queueItem(name); await item.waitFor(); await item.locator(".badge:not(:has-text('läuft'))").first().waitFor(); return { status: (await item.locator(".badge").first().innerText()).trim(), kind: (await item.locator("small").first().innerText()).trim(), text: (await item.innerText()).replace(/\s+/g, " ") }; };
 const kinds = {};
@@ -132,11 +148,9 @@ try {
     await queueItem("Garantiebeleg_Waschautomat_Lavorix.pdf").locator(".badge", { hasText: "Übernommen" }).waitFor({ timeout: 20000 });
   });
   await step("Übernommenes Dokument erscheint in der Liste unter des Eingangs mit Speicherpfad", async () => {
-    const item = page.locator(".document-item", { hasText: "Garantiebeleg_Waschautomat_Lavorix" }).first();
-    await item.waitFor({ timeout: 20000 });
-    const text = await item.innerText();
-    if (!text.includes("01_Dokumente/Gerät")) throw new Error(text.replace(/\s+/g, " ").slice(0, 200));
-    return text.match(/Me_Myself[^\s]*/)?.[0];
+    const [d] = await inAkte("Garantiebeleg_Waschautomat_Lavorix");
+    if (!String(d.pfad).includes("01_Dokumente/Gerät")) throw new Error(JSON.stringify(d));
+    return d.pfad;
   });
 
   // ---------- Dublette gegen den Bestand, Trotzdem übernehmen ----------
@@ -170,7 +184,7 @@ try {
     await page.locator(".intake-modal .duplicate-warning input[type=checkbox]").check();
     await page.locator(".intake-modal button[type=submit]").click();
     await page.locator(".intake-modal").waitFor({ state: "detached", timeout: 20000 });
-    await page.waitForFunction(() => document.querySelectorAll(".document-item").length >= 2 && [...document.querySelectorAll(".document-item")].filter((e) => e.textContent.includes("Garantiebeleg_Waschautomat_Lavorix")).length >= 2, null, { timeout: 20000 });
+    await inAkte("Garantiebeleg_Waschautomat_Lavorix", 2);
   });
   // ---------- E-Mail-Anlagen in die Warteschlange (nach dem Speichern, weil die PDF-Anlage denselben Namen trägt) ----------
   await step("EML: „Anlagen in Warteschlange prüfen“ löst PDF-Anlage heraus", async () => {
@@ -240,7 +254,7 @@ try {
     await page.locator(".intake-modal").waitFor();
     await page.locator(".intake-modal button[type=submit]").click();
     await page.locator(".intake-modal").waitFor({ state: "detached", timeout: 20000 });
-    await page.locator(".document-item", { hasText: "Programm_nicht_erlaubt.exe" }).first().waitFor({ timeout: 20000 });
+    await inAkte("Programm_nicht_erlaubt.exe");
   });
 
   // ---------- ZIP, MSG, VTT speichern ----------
@@ -251,7 +265,7 @@ try {
       const area = (await page.locator(".intake-choice-card dd").first().innerText()).split("\n")[0];
       await page.locator(".intake-modal button[type=submit]").click();
       await page.locator(".intake-modal").waitFor({ state: "detached", timeout: 20000 });
-      await page.locator(".document-item", { hasText: name }).first().waitFor({ timeout: 20000 });
+      await inAkte(name);
       return area;
     });
   }
@@ -280,9 +294,8 @@ try {
     await page.waitForFunction(() => location.hash === "#startseite", null, { timeout: 10000 }).catch(() => {});
     if (!(await page.locator("h1", { hasText: "Eingang" }).count())) { await footer(page, "Eingang"); await page.locator("h1", { hasText: "Eingang" }).waitFor(); }
     // Seit 2.28.39 zeigt die Liste den Titel aus dem Prüfdialog („Dokumentscan 2026-…“), nicht mehr den Dateinamen.
-    const saved = page.locator(".document-item", { hasText: /Dokumentscan[ _]/ }).first();
-    await saved.waitFor({ timeout: 20000 });
-    const savedText = (await saved.innerText()).replace(/\s+/g, " ");
+    const [saved] = await inAkte(/Dokumentscan[ _]/);
+    const savedText = JSON.stringify(saved);
     return `${head.replace(/\s+/g, " ").slice(0, 80)} · ${savedText.slice(0, 120)}`;
   });
 
@@ -309,7 +322,7 @@ try {
   await step("OneDrive-Ordner prüfen ohne Verbindung → Hinweis, Sprung zu „Tresor & Backup“", async () => {
     await page.locator(".central-source-grid button", { hasText: "OneDrive-Familienordner prüfen" }).click();
     await page.locator(".security-center, h1:has-text('Sicherheit'), h1:has-text('Tresor')").first().waitFor();
-    await page.locator(".footer-directory button", { hasText: "Eingang" }).first().click();
+    await footer(page, "Eingang");
     await page.locator("h1", { hasText: "Eingang" }).waitFor();
   });
 
@@ -338,16 +351,19 @@ try {
 
   // ---------- Statuswechsel, Vorschau ----------
   await closeModals();
-  await step("Statuswechsel: hochgeladen → Abgleich vormerken → geprüft → eingearbeitet", async () => {
-    const item = page.locator(".document-item", { hasText: "Protokoll_Schulausflug.vtt" }).first();
-    await item.locator("button", { hasText: "Abgleich vormerken" }).click();
-    await item.locator("button", { hasText: "Als geprüft bestätigen" }).click({ timeout: 20000 });
-    await item.locator("button", { hasText: "Als eingearbeitet bestätigen" }).click({ timeout: 20000 });
-    await item.locator(".badge", { hasText: /eingearbeitet/i }).waitFor({ timeout: 20000 });
+  // Gerätetest 2.28.106 Fund 11 (Klaus 08.12.): die Stände „Abgleich offen / geprüft / eingearbeitet“ des alten Online-Hochladens sind mit
+  // „Sicherer Ablauf“ und „Lokale Unterlagen“ von der Eingang-Seite gegangen – das Prüfen vor dem Ablegen macht der Eingang selbst.
+  await step("Eingang-Seite: keine Status-Knöpfe des alten Hochladens mehr, statt dessen die Zeile zur Bibliothek", async () => {
+    const alt = await page.locator("main button", { hasText: /Abgleich vormerken|Als geprüft bestätigen|Als eingearbeitet bestätigen/ }).count();
+    const zeile = await page.locator("[data-eingang-bibliothek]").count();
+    if (alt || zeile !== 1) throw new Error(JSON.stringify({ alt, zeile }));
   });
   await closeModals();
   await step("Vorschau: Klick auf den Titel öffnet das Original (neues Fenster mit blob-Adresse)", async () => {
-    await page.locator(".document-item", { hasText: "Garantiebeleg_Waschautomat_Lavorix" }).first().locator(".document-title-link").click();
+    // Seit Fund 11 über die Bibliothek: Zeile zur Bibliothek, Suchwort, Titel antippen.
+    await page.locator("[data-eingang-bibliothek] button").click();
+    await page.locator('input[placeholder^="Titel, Dateiname"]').fill("Garantiebeleg_Waschautomat");
+    await page.locator("[data-bibliothek-liste] .library-zeile-titel").first().click();
     await page.waitForTimeout(2500);
     const popup = popups.pop();
     const viewer = page.locator(".file-viewer, [class*='viewer']").first();
@@ -380,30 +396,27 @@ try {
     await page.locator(".search-results article", { hasText: /Lavorix/ }).first().waitFor({ timeout: 10000 });
   });
   await step("„Was gibt’s Neues?“ nennt die neue Unterlage", async () => {
-    await page.locator(".footer-directory button", { hasText: "Was gibt’s Neues" }).first().click();
+    await zuSeite(page, "changelog"); // seit S1 (Plan HS 07.12.2026) ohne Menüeintrag
     // 2.28.39: lange Listen seitenweise (50 je Seite) – „Weitere anzeigen“, bis die Unterlage dasteht.
     const ziel = page.locator("text=/Garantiebeleg[ _]Waschautomat[ _]Lavorix/").first();
     await page.locator(".news-list").first().waitFor({ timeout: 10000 });
     for (let i = 0; i < 10 && !(await ziel.count()) && (await page.locator("[data-liste-mehr] button").count()); i++) await page.locator("[data-liste-mehr] button").click();
     await ziel.waitFor({ timeout: 10000 });
   });
-  await step("Cockpit lädt nach dem Eingang ohne Fehler", async () => {
+  await step("„Vorgänge“ (früher Cockpit) lädt nach dem Eingang ohne Fehler", async () => {
     await footer(page, "Cockpit");
-    await page.locator("h1", { hasText: "Cockpit" }).waitFor();
+    await page.locator("h1", { hasText: "Vorgänge" }).waitFor();
   });
 
-  // ---------- Startseiten-Dokumenteneingang (zweiter Weg) ----------
-  await step("Startseite: „Neue Dokumente erfassen“ → Datei auswählen (nur eine Datei, mit accept-Liste ohne .eml)", async () => {
+  // ---------- Startseite (zweiter Weg) ----------
+  // Plan HS 07.12.2026 (S2): der Kasten „Neue Dokumente erfassen“ entfällt; eine auf die Startseite gezogene Datei geht in den Eingang.
+  await step("Startseite: Datei hineinziehen → steht im Eingang", async () => {
     await page.goto(app.base, { waitUntil: "networkidle" }); await ready(page);
-    await page.locator(".document-intake").waitFor({ timeout: 20000 });
-    const input = page.locator(".document-intake input[type=file]:not([capture])");
-    const accept = await input.getAttribute("accept");
-    await input.setInputFiles([f("Notiz_Fahrradkauf_Velotrix.txt")]);
-    await page.locator(".intake-modal").waitFor();
-    const text = await page.locator(".intake-analysis-head").innerText();
-    await page.locator(".intake-modal button[aria-label='Fenster schließen']").click();
-    if (!text.includes("Dateiauswahl")) throw new Error(text);
-    return `accept=${accept}`;
+    const b64 = readFileSync(f("Notiz_Fahrradkauf_Velotrix.txt")).toString("base64");
+    const dt = await page.evaluateHandle((x) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(x), (c) => c.charCodeAt(0))], "Notiz_Fahrradkauf_Velotrix.txt", { type: "text/plain" })); return d; }, b64);
+    await page.dispatchEvent(".startbloecke", "drop", { dataTransfer: dt });
+    await page.locator(".intake-queue-item", { hasText: /Velotrix|Fahrradkauf/ }).first().waitFor({ timeout: 20000 });
+    return (await page.locator(".document-intake").count()) === 0 ? "im Eingang, kein alter Startseiten-Kasten" : false;
   });
 
   const fremd = errors.filter((e) => !/ERR_TUNNEL_CONNECTION_FAILED|cdnjs|Failed to load resource/.test(e));
