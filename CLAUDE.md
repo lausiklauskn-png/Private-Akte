@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Abgleich mit der Familienakte und Steuermappe (08.12.2026, Bausitzung H der HS Familienakte) – Fassung 0.9.42 (Code 132), PR #214 (Teil 1) und Teil 2; nächste 0.9.43 – Code 133
+## Abgleich mit der Familienakte und Steuermappe (08.12.2026, Bausitzung H der HS Familienakte) – Fassung 0.9.42 (Code 132), PR #214 und #215, **veröffentlicht 08.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.42.md`, nicht erneut auslösen; nächste 0.9.43 – Code 133
 
 - **Teil 1 Abgleich:** Liste `docs/ABGLEICH_2026-12-08_FAMILIENAKTE.md` (14 Punkte, 8 gebaut, 2 bewusst nicht; je Punkt Vorteil · Nachteil · So in der Familienakte · Rücknahme-Datei unter `docs/abgleich-ruecknahme/`). Klon `familienakte` @ `ff7cf5b` (2.28.107 + Steuermappe-Kern), Klon `datei-organizer` @ `d52bb30` (0.4.38).
   `registerErneut` in `src/tresor.ts` (jeder Schreibweg über `akteFuerAbgleich`/`akteNachAbgleichSchreiben` liest bei „zwischenzeitlich geändert“ neu und schreibt noch einmal);
