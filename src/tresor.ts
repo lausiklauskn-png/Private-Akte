@@ -1268,5 +1268,6 @@ const mailHerkunft = {
   async setzen(id: string, herkunft: unknown) { const m = mailHerkunftLesen(herkunft); if (!m) return 0; return dokumenteMailHerkunftSetzen(await browserVault(), [{ id, mail: m }]); },
   anker(d: { mailHerkunft?: unknown } | null | undefined) { const m = d && d.mailHerkunft ? mailHerkunftLesen({ art: "mail", ...(d.mailHerkunft as object) }) : null; return m && (m.messageId || (m.konto && m.ordner && m.uid)) ? rueckwegAnker(m) : null; },
 };
-const alles = { ...tresor, mailHerkunft, steuer, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+const alles = { ...tresor, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;

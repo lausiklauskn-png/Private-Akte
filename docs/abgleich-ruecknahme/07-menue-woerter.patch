@@ -1,0 +1,28 @@
+diff --git a/app.css b/app.css
+index 1a097c8..14f2a68 100644
+--- a/app.css
++++ b/app.css
+@@ -754 +754 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
+-.leistenmenue .lm-wort{display:block;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
++.leistenmenue .lm-wort{display:block;max-width:100%;overflow:hidden;overflow-wrap:normal;hyphens:manual}.leistenmenue .lm-wort.lm-eng{white-space:nowrap;text-overflow:ellipsis}
+diff --git a/app.js b/app.js
+index b3a8153..ca36b39 100644
+--- a/app.js
++++ b/app.js
+@@ -842,0 +843,14 @@ function fMehr(){
++  lmPassen();
++}
++/* Wörter der Kacheln nie mitten im Wort umbrechen (Klaus' Regel „Texte nie über den Rand“; Abgleich Familienakte 2.28.107 `akPassen`):
++   passt ein Wort nicht, erst kleiner (nicht unter 11px), dann das kurze Wort der Leiste (WORT), zuletzt „…“. Rahmen-Probe tests/rahmen.cjs. */
++function lmPassen(){
++  const passt = el => el.scrollWidth <= el.clientWidth + 0.5;
++  for (const w of document.querySelectorAll('.leistenmenue .lm-wort')) {
++    w.style.fontSize = ''; w.classList.remove('lm-eng');
++    if (passt(w)) continue;
++    w.style.fontSize = '11px'; if (passt(w)) continue;
++    const a = w.closest('[data-a]')?.dataset.a, kurz = a && WORT[a];
++    if (kurz && kurz.length < w.textContent.length) { w.textContent = kurz; w.style.fontSize = ''; if (passt(w)) continue; w.style.fontSize = '11px'; if (passt(w)) continue; }
++    w.classList.add('lm-eng');
++  }
+@@ -843,0 +858 @@ function fMehr(){
++addEventListener('resize', () => { if (document.querySelector('.leistenmenue .lm-wort')) lmPassen(); });
