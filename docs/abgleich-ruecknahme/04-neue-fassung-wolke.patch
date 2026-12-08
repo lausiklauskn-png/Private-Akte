@@ -1,0 +1,16 @@
+diff --git a/index.html b/index.html
+index c1c012a..60cc8e6 100644
+--- a/index.html
++++ b/index.html
+@@ -25 +25 @@
+-    <span class="name"><strong data-a="heim" role="button" tabindex="0" aria-label="Zur Startseite" style="cursor:pointer">Private Akte <b id="variante"></b></strong><button class="fassung" id="fassung" data-a="neu-laden" data-tipp="Fassung" data-tipp2="Antippen: nach einer neuen Fassung sehen und neu laden"></button><button class="fassung fahne" id="update-fahne" data-a="update-laden" hidden></button><button class="fassung pwa-neu" id="pwa-neu" data-a="neu-laden" aria-label="Aktualisieren" data-tipp="Aktualisieren" data-tipp2="Nach einer neuen Fassung sehen und neu laden">⟳</button></span>
++    <span class="name"><strong data-a="heim" role="button" tabindex="0" aria-label="Zur Startseite" style="cursor:pointer">Private Akte <b id="variante"></b></strong><button class="fassung" id="fassung" data-a="neu-laden" data-tipp="Fassung" data-tipp2="Antippen: nach einer neuen Fassung sehen und neu laden"></button><button class="fassung fahne" id="update-fahne" data-a="update-laden" hidden></button><button class="fassung pwa-neu" id="pwa-neu" data-a="neu-laden" aria-label="Neue Fassung laden" data-tipp="Neue Fassung laden" data-tipp2="Nach einer neuen Fassung sehen und neu laden"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M12 13v8l-4-4"/><path d="m12 21 4-4"/><path d="M4.4 15.4A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/></svg></button></span>
+diff --git a/tests/probe.cjs b/tests/probe.cjs
+index 940b2ea..fd6af78 100644
+--- a/tests/probe.cjs
++++ b/tests/probe.cjs
+@@ -28 +28,3 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
+-    soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Aktualisieren“ (⟳) in der Web-App sichtbar');
++    soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Neue Fassung laden“ in der Web-App sichtbar');
++    // Abgleich Familienakte 2.28.107: ⟳ heißt nur noch „Aktualisieren“ (Kalender) – die neue Fassung trägt die Wolke, nicht ⟳.
++    soll(!(await p.locator('#pwa-neu').textContent()).includes('⟳') && await p.locator('#pwa-neu svg').count() === 1, 'Neue Fassung mit Wolke statt ⟳');

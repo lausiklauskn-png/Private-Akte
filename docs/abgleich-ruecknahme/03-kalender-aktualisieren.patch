@@ -1,0 +1,56 @@
+diff --git a/src/kalender-seite.tsx b/src/kalender-seite.tsx
+index d0bee6a..f8b2600 100644
+--- a/src/kalender-seite.tsx
++++ b/src/kalender-seite.tsx
+@@ -9 +9,2 @@ import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from ".
+-import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich } from "../klone/familienakte/app/kalender-karte.tsx";
++import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich, kalenderJetzt, KalenderFragenHost } from "../klone/familienakte/app/kalender-karte.tsx";
++import { aktualisiererSetzen } from "../klone/familienakte/app/start-aktualisieren.tsx";
+@@ -91,0 +93,12 @@ function Seite() {
++  // ⟳ am Kalender (Familienakte 2.28.107, Fund 8): dort meldet die Startseite der Familienakte, was „Aktualisieren“ tut – in der Akte
++  // gibt es sie nicht, ohne diese Zeile täte der Knopf nichts. Hier: Kalender holen und abgleichen (`kalenderJetzt` des Klons), neu lesen.
++  useEffect(() => {
++    if (NUR_GLOCKE || !stand.handle) return undefined;
++    const handle = stand.handle;
++    aktualisiererSetzen(async () => {
++      try { const k = await kalenderJetzt(handle); await laden();
++        setMeldung(k ? { kind: k.fehler ? "error" : "success", text: k.text } : { kind: "error", text: "Kein Kalender verbunden – unten „Kalender verbinden“." }); }
++      catch (g) { setMeldung({ kind: "error", text: g instanceof Error ? g.message : String(g) }); }
++    });
++    return () => aktualisiererSetzen(null);
++  }, [stand.handle, laden]);
+@@ -161,0 +175,2 @@ function Seite() {
++    {/* Fragen „hier und im Kalender geändert“ (Familienakte 2.28.107): dort hängt der Host an der Startseite – hier an der Kalender-Seite. */}
++    {!NUR_GLOCKE && <KalenderFragenHost vaultHandle={stand.handle} onRefresh={laden} onNotice={(n) => setMeldung({ kind: n.kind === "error" ? "error" : "success", text: n.text })}/>}
+diff --git a/tests/kalender-aktualisieren.cjs b/tests/kalender-aktualisieren.cjs
+new file mode 100644
+index 0000000..85deeca
+--- /dev/null
++++ b/tests/kalender-aktualisieren.cjs
+@@ -0,0 +1,26 @@
++// Probe „⟳ am Kalender“ (Abgleich mit der Familienakte 2.28.107, Fund 8): der Knopf des Klons hängt an einem Weg, den in der Familienakte die
++// Startseite setzt – in der Akte setzt ihn die Kalender-Seite (src/kalender-seite.tsx). Ohne Kalender-Verbindung sagt er das, statt stumm zu bleiben.
++// Vorher: python3 -m http.server 8765; dann node tests/kalender-aktualisieren.cjs. Gegenprobe GEGEN=1: Kalender-Bau ohne den Anschluss → rot.
++const { chromium } = require('playwright');
++const fs = require('fs'), path = require('path');
++const GEGEN = process.env.GEGEN || '';
++(async () => {
++  const b = await chromium.launch(); let gruen = 0; const rot = [];
++  const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); };
++  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
++  if (GEGEN === '1') { let js = fs.readFileSync(path.join(__dirname, '..', 'rahmen', 'kalender', 'kalender.js'), 'utf8');
++    const re = /(\(\)=>\{)(if\(\w+\|\|!\w+\.handle\)return;let \w+=\w+\.handle;return \w+\(async)/g; if ((js.match(re) || []).length !== 1) throw new Error('Gegenprobe greift nicht');
++    js = js.replace(re, '$1return;$2'); await ctx.route('**/rahmen/kalender/kalender.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
++  await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
++  const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
++  const meldungen = []; await p.exposeFunction('__meldung', (t) => meldungen.push(t));
++  await p.addInitScript(() => { const alt = window.parent; Object.defineProperty(window, 'parent', { get: () => ({ postMessage: (m) => { if (m && m.typ === 'pa-kalender-meldung') window.__meldung(m.text); } }) }); void alt; });
++  await p.goto('http://localhost:8765/rahmen/kalender/index.html'); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]');
++  const k = p.locator('[data-aktualisieren]').first();
++  soll(await k.count() === 1, '⟳ am Kalender ist da');
++  if (await k.count()) { await k.click(); await p.waitForTimeout(800); }
++  soll(meldungen.some(t => /Kein Kalender verbunden/.test(t)), `⟳ antwortet (${meldungen.join(' | ') || 'stumm'})`);
++  soll(!fehler.length, 'keine Fehler auf der Seite: ' + fehler.join(' | '));
++  await b.close();
++  console.log(`Kalender ⟳: ${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);
++})();

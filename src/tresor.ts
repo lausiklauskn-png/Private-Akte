@@ -2,6 +2,7 @@
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
 import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
+import { steuer } from "./steuer.ts";
 import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument, readLocalDocumentFile, dokumenteAussortieren, dokumenteEndgueltigLoeschen, dokumenteBereichSetzen, LIMITS,
   getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, istProTresorOrdner, backupLaeuftMerken, backupAbgebrochen, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
@@ -1268,4 +1269,5 @@ const mailHerkunft = {
   anker(d: { mailHerkunft?: unknown } | null | undefined) { const m = d && d.mailHerkunft ? mailHerkunftLesen({ art: "mail", ...(d.mailHerkunft as object) }) : null; return m && (m.messageId || (m.konto && m.ordner && m.uid)) ? rueckwegAnker(m) : null; },
 };
 const alles = { ...tresor, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;

@@ -1,0 +1,49 @@
+diff --git a/app.js b/app.js
+index b3a8153..ca36b39 100644
+--- a/app.js
++++ b/app.js
+@@ -1086 +1101 @@ function echtSteckbrief(d){
+-    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${herkunftLesen()[d.id] ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
++    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
+@@ -2136 +2153,3 @@ function herkunftMerken(id, rueckweg){ const i = rueckweg.indexOf('#pb-mail=');
+-A['echt-mail'] = e => { const h = herkunftLesen()[e.dataset.id]; if (h) fRahmen('brain', h); };
++// Rückweg: auf dem Gerät gemerkt, sonst aus dem Register (reist mit dem Backup; Abgleich Familienakte 2.28.106).
++const mailWeg = id => herkunftLesen()[id] || T().mailHerkunft.anker((echt.liste || []).find(x => x.id === id)) || '';
++A['echt-mail'] = e => { const h = mailWeg(e.dataset.id); if (h) fRahmen('brain', h); };
+@@ -2178 +2197 @@ addEventListener('message', async ev => {
+-          const id = r && (r.id || (r.document && r.document.id)); if (id && h && typeof h.rueckweg === 'string') herkunftMerken(id, h.rueckweg); }
++          const id = r && (r.id || (r.document && r.document.id)); if (id && h && typeof h.rueckweg === 'string') herkunftMerken(id, h.rueckweg); if (id && h) await T().mailHerkunft.setzen(id, h).catch(() => 0); }
+diff --git a/src/tresor.ts b/src/tresor.ts
+index fcfc8b2..ef18143 100644
+--- a/src/tresor.ts
++++ b/src/tresor.ts
+@@ -2,0 +3,2 @@
++import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
++import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
+@@ -1245 +1264,7 @@ const doppelte = {
+-const alles = { ...tresor, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
++// Rückweg zur Mail im Register (Abgleich Familienakte 2.28.106 S12, `mailHerkunft`): reist mit Backup und Sicherung; vorher lag er nur auf dem Gerät
++// (pa_herkunft_v1) und „Mail öffnen ›“ fehlte nach dem Einlesen auf einem anderen Gerät. Kern des Klons, unverändert.
++const mailHerkunft = {
++  async setzen(id: string, herkunft: unknown) { const m = mailHerkunftLesen(herkunft); if (!m) return 0; return dokumenteMailHerkunftSetzen(await browserVault(), [{ id, mail: m }]); },
++  anker(d: { mailHerkunft?: unknown } | null | undefined) { const m = d && d.mailHerkunft ? mailHerkunftLesen({ art: "mail", ...(d.mailHerkunft as object) }) : null; return m && (m.messageId || (m.konto && m.ordner && m.uid)) ? rueckwegAnker(m) : null; },
++};
++const alles = { ...tresor, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+diff --git a/tests/akte-hallo.cjs b/tests/akte-hallo.cjs
+index 4714d3b..298ea77 100644
+--- a/tests/akte-hallo.cjs
++++ b/tests/akte-hallo.cjs
+@@ -4 +4,2 @@
+-// Vorher: python3 -m http.server 8765; dann node tests/akte-hallo.cjs. Gegenprobe GEGEN=1: app.js ohne die Annahme → rot; GEGEN=2: ohne „akte-zurueck“ → rot.
++// Vorher: python3 -m http.server 8765; dann node tests/akte-hallo.cjs. Gegenprobe GEGEN=1: app.js ohne die Annahme → rot; GEGEN=2: ohne „akte-zurueck“ → rot;
++// GEGEN=3: Rückweg nur auf dem Gerät (vor dem Abgleich 08.12.2026) → rot.
+@@ -25,0 +27,3 @@ window.senden = (m) => parent.postMessage(m, location.origin);
++  if (GEGEN === '3') { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const a = " if (id && h) await T().mailHerkunft.setzen(id, h).catch(() => 0);";
++    if (!js.includes(a)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, '');
++    await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
+@@ -60,0 +65,5 @@ window.senden = (m) => parent.postMessage(m, location.origin);
++    // Abgleich Familienakte 2.28.106: der Rückweg steht im Register (reist mit dem Backup) – auch ohne den Merker auf dem Gerät.
++    const reg = await p.evaluate(async id => { const d = (await window.PrivateAkteTresor.liste()).find(x => x.id === id); localStorage.removeItem('pa_herkunft_v1'); await echtLaden();
++      return { m: d && d.mailHerkunft, html: echtSteckbrief((echt.liste || []).find(x => x.id === id)) }; }, lage.a.id);
++    soll(reg.m && reg.m.konto === 'k' && reg.m.ordner === 'INBOX' && reg.m.uid === '7', `Rückweg zur Mail steht im Register (${JSON.stringify(reg.m)})`);
++    soll(/data-a="echt-mail"/.test(reg.html), '„Mail öffnen ›“ bleibt ohne den Merker auf dem Gerät');
