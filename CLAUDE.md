@@ -41,6 +41,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Private Brain Pro 1.0.75 – Mail-Papierkorb, Stern, Newsletter (09.12.2026, Bausitzung H) – Fassung 0.9.43 (Code 133), **nicht ausgegeben** (das Hochladen löst die Hauptsitzung aus)
+
+- Klon `privat-brain-pro` @ `dbc0cca` (1.0.75, Vertrag dort `docs/MAIL-AUFBEWAHRUNG.md`): Papierkorb 7 Tage (wählbar), Wiederherstellen/Leeren im Explorer von Private Brain,
+  abgelaufene Newsletter in den Papierkorb, Stern = immer behalten, nur eine App räumt zur Zeit auf (Sperre im Fach „Private Brain“). Die neue Datei `native-mail-aufbewahrung.js`
+  lädt `prepare-web.mjs` des Klons selbst vor `native-mail-index.js`; `MailAufbewahrung.java` kommt mit dem ganzen Paket `privatebrain/pro` (`klon-quellen.mjs`).
+- In der Akte: `PBAkte.imRahmen()` ist wahr, sobald die Akte auf `akte-bereit` mit `akte-hallo` antwortet (schon seit 0.9.38; Probe `akte-hallo` 18) – dann legt nur Private Brain Pro selbst
+  Kopien im Tresor an. Papierkorb-Ansicht: der Explorer von Private Brain im Rahmen (keine eigene Ansicht der Hülle nötig). **Marke „übernommen“:** die Akte liest das Fach „Private Brain“
+  nicht und steht nicht in `Fach.APPS` – was sie übernimmt, trägt ihr eingebautes Private Brain als `r.akte` ein (Stern).
+- „Neu in 0.9.43“ oben in `was-kann.html` (`[data-neu]`, ◷). Proben: `probe.cjs` 658/0, `akte-hallo` 18, `mail-neu` 7, `copilot` 188, `leiste` 116, `kalender-fuehrer` 6, `steuermappe` 17, `test-native` 70.
+
 ## Abgleich mit der Familienakte und Steuermappe (08.12.2026, Bausitzung H der HS Familienakte) – Fassung 0.9.42 (Code 132), PR #214 und #215, **veröffentlicht 08.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.42.md`, nicht erneut auslösen; nächste 0.9.43 – Code 133
 
 - **Teil 1 Abgleich:** Liste `docs/ABGLEICH_2026-12-08_FAMILIENAKTE.md` (14 Punkte, 8 gebaut, 2 bewusst nicht; je Punkt Vorteil · Nachteil · So in der Familienakte · Rücknahme-Datei unter `docs/abgleich-ruecknahme/`). Klon `familienakte` @ `ff7cf5b` (2.28.107 + Steuermappe-Kern), Klon `datei-organizer` @ `d52bb30` (0.4.38).
