@@ -47,7 +47,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `registerErneut` in `src/tresor.ts` (jeder Schreibweg über `akteFuerAbgleich`/`akteNachAbgleichSchreiben` liest bei „zwischenzeitlich geändert“ neu und schreibt noch einmal);
   Kalender-Seite setzt `aktualisiererSetzen` (⟳ des Klons) und hängt `KalenderFragenHost` an; `tresorEingangHolen` antwortet während eines Laufs und sieht beim Zurückkehren nach
   (`visibilitychange`, höchstens jede Minute, nie über einem Fenster); Mail-Rückweg im Register (`T().mailHerkunft`, Kern `dokumenteMailHerkunftSetzen`, `mailWeg` in `app.js`);
-  ⋯-Menü `lmPassen` (11 px, dann `WORT`, dann „…“); `#pwa-neu` mit Wolke. **Frage an Klaus:** Kalender auch holen, wenn der Kalender nicht offen ist?
+  ⋯-Menü `lmPassen` (11 px, dann `WORT`, dann „…“); `#pwa-neu` mit Wolke.
+- **Nachtrag 09.12.2026 (Klaus: „du kannst 9 und 10 einbauen“; nicht ausgegeben, Klaus entscheidet):** #9 `useFuehrer` in `src/kalender-seite.tsx` – die Glocke gleicht ab,
+  wenn der Kalender zu ist; Web Lock `pa-kalender-abgleich`, Kanal `pa-kalender-abgleich` („kalender-will“), die Glocke lässt nach `exklusiv` los; Meldungen der Glocke als `toast`
+  (`app.js`). Probe `tests/kalender-fuehrer.cjs` 6 (GEGEN=1/2 rot). #10 `PaTresorPlugin`: `orteMelden` → `FremdeOrte.melden(…, "private-akte", …)` in `load()`, nach dem Entsperren, in `orte`;
+  `test-native` 70 (GEGEN_ORTE=1 rot). Rücknahme `docs/abgleich-ruecknahme/09-…`, `10-…`.
 - **Teil 2 Steuermappe** (wie Familienakte Bausitzung D, PR #333 dort; Format `klone/familienakte/docs/BRIEF_BOOKLEDGERPRO_2026-12-08_STEUERMAPPE-FORMAT.md`): Kern unverändert aus dem Klon
   (`lib/steuermappe.ts`, `dokumentSteuerSetzen`, `text-pdf`, `zip-schreiben`), Klebstoff `src/steuer.ts` (`T().steuer`): Quelle **`private-akte`**, Posten-Kennungen **`pa-…`** (`paId`; die
   Dokument-Nummern beider Akten können gleich sein), `uebergeben` bleibt beim Ändern (→ `ersetzt`), Mappen-PDF mit pdf-lib aus `klone/workflow-pdf/vendor/`. Hülle: ⋯ › **Steuermappe** (`fSteuer`,

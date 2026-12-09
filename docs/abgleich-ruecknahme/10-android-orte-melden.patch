@@ -1,0 +1,58 @@
+diff --git a/android/app/src/main/java/de/familyprojekt/privateakte/PaTresorPlugin.java b/android/app/src/main/java/de/familyprojekt/privateakte/PaTresorPlugin.java
+index c93f60fc..2ce49f59 100644
+--- a/android/app/src/main/java/de/familyprojekt/privateakte/PaTresorPlugin.java
++++ b/android/app/src/main/java/de/familyprojekt/privateakte/PaTresorPlugin.java
+@@ -95,12 +95,24 @@ public final class PaTresorPlugin extends Plugin {
+     /** Ordnerfreigaben, die die Akte hält (0.9.37): der Tresorordner und jede weitere gemerkte Freigabe (Backup, Auto-Backup). Private Brain im
+      *  Rahmen bekommt sie mit „akte-hallo“ und gibt dann keine davon zurück (freigabeInGebrauch dort). Nur lesend. */
+     @PluginMethod public void orte(PluginCall call) {
+-        com.getcapacitor.JSArray orte = new com.getcapacitor.JSArray(); java.util.LinkedHashSet<String> alle = new java.util.LinkedHashSet<>();
+-        String uri = prefs().getString("uri", ""); if (!uri.isEmpty()) alle.add(uri);
+-        try { for (android.content.UriPermission p : getContext().getContentResolver().getPersistedUriPermissions()) alle.add(p.getUri().toString()); } catch (Exception e) { /* dann nur der Tresor */ }
++        com.getcapacitor.JSArray orte = new com.getcapacitor.JSArray(); java.util.LinkedHashSet<String> alle = alleOrte();
++        orteMelden(alle);
+         for (String o : alle) orte.put(o);
+         call.resolve(new JSObject().put("orte", orte));
+     }
++    private java.util.LinkedHashSet<String> alleOrte() {
++        java.util.LinkedHashSet<String> alle = new java.util.LinkedHashSet<>();
++        String uri = prefs().getString("uri", ""); if (!uri.isEmpty()) alle.add(uri);
++        try { for (android.content.UriPermission p : getContext().getContentResolver().getPersistedUriPermissions()) alle.add(p.getUri().toString()); } catch (Exception e) { /* dann nur der Tresor */ }
++        return alle;
++    }
++    /** Abgleich FA #10 (Klaus 09.12.2026; wie Familienakte 2.28.106 FamilienakteTresorPlugin.orte): die Akte trägt ihre Orte selbst in
++     *  FremdeOrte ein – beim Start, nach Verbinden/Entsperren und bei jeder Abfrage. Vorher geschah das nur über „akte-hallo“, also erst,
++     *  nachdem Private Brain einmal im Rahmen lief; bis dahin hätte eine abgewiesene Ordnerwahl dort den Tresor der Akte lösen können. */
++    private void orteMelden(java.util.Collection<String> alle) {
++        try { de.familyprojekt.privatebrain.pro.FremdeOrte.melden(getContext(), "private-akte", alle); } catch (Exception e) { /* Anzeige und Tresor gehen trotzdem */ }
++    }
++    @Override public void load() { super.load(); worker.execute(() -> orteMelden(alleOrte())); }
+ 
+     @PluginMethod public void entsperren(PluginCall call) { dialog(call, prefs().getString("uri", ""), prefs().getString("pfad", "")); }
+ 
+@@ -121,7 +133,7 @@ public final class PaTresorPlugin extends Plugin {
+                             TresorOrdner t = TresorOrdner.oeffnen(a, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
+                             String ort = ortName(uri) + (pfad.isEmpty() ? "" : "/" + pfad);
+                             if (!prefs().edit().putString("uri", uri).putString("pfad", pfad).putString("id", TresorOrdner.kennung(a)).putString("ort", ort).commit()) { t.close(); throw new IOException("PA_TRESOR_ORT_NICHT_GESPEICHERT"); }
+-                            schliessen(); offen = t;
++                            schliessen(); offen = t; orteMelden(alleOrte());
+                             call.resolve(new JSObject().put("status", "offen").put("ort", ort));
+                         } catch (Exception e) { call.reject("Nicht entsperrt.", code(e)); }
+                         finally { Arrays.fill(geheim, '\0'); }
+diff --git a/tools/native/test-native.mjs b/tools/native/test-native.mjs
+index bc78715d..24015c3b 100644
+--- a/tools/native/test-native.mjs
++++ b/tools/native/test-native.mjs
+@@ -127,6 +127,12 @@ console.log('Ordnerfreigaben (Ein Arbeitsplatz 04.12.2026, Lehre aus Private Bra
+   const eigen = readdirSync('android/app/src/main/java/de/familyprojekt/privateakte').filter((n) => n.endsWith('.java'))
+     .filter((n) => readFileSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n, 'utf8').includes('releasePersistableUriPermission'));
+   soll('Hülle gibt keine Ordnerfreigabe zurück', !eigen.length, eigen.join());
++  // Abgleich FA #10 (09.12.2026): die Akte meldet ihre Orte selbst in FremdeOrte – beim Start (load), nach dem Entsperren und bei jeder Abfrage,
++  // nicht erst über „akte-hallo“ aus Private Brain im Rahmen. Gegenprobe: ohne load()-Meldung → rot.
++  { const pa = readFileSync('android/app/src/main/java/de/familyprojekt/privateakte/PaTresorPlugin.java', 'utf8').replace(process.env.GEGEN_ORTE ? /@Override public void load\(\)[^\n]*/ : /$^/, '');
++    const fo = liste.some(({ p }) => p.endsWith('privatebrain/pro/FremdeOrte.java'));
++    soll('Akte meldet ihre Orte beim Start selbst (FremdeOrte.melden in load)', fo && /FremdeOrte\.melden\(getContext\(\), "private-akte"/.test(pa) && /public void load\(\)\s*\{[^}]*orteMelden\(alleOrte\(\)\)/.test(pa));
++    soll('… und nach dem Entsperren', /offen = t; orteMelden\(alleOrte\(\)\)/.test(pa)); }
+   soll(`jede Rückgabe im Android-Bau nur, wenn der Ordner ungebraucht ist (${stellen.length} Stellen)`, stellen.length > 0 && stellen.every((s) => s.ok), stellen.filter((s) => !s.ok).map((s) => s.wo).join());
+ }
+ 
