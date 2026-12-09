@@ -127,6 +127,12 @@ console.log('Ordnerfreigaben (Ein Arbeitsplatz 04.12.2026, Lehre aus Private Bra
   const eigen = readdirSync('android/app/src/main/java/de/familyprojekt/privateakte').filter((n) => n.endsWith('.java'))
     .filter((n) => readFileSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n, 'utf8').includes('releasePersistableUriPermission'));
   soll('Hülle gibt keine Ordnerfreigabe zurück', !eigen.length, eigen.join());
+  // Abgleich FA #10 (09.12.2026): die Akte meldet ihre Orte selbst in FremdeOrte – beim Start (load), nach dem Entsperren und bei jeder Abfrage,
+  // nicht erst über „akte-hallo“ aus Private Brain im Rahmen. Gegenprobe: ohne load()-Meldung → rot.
+  { const pa = readFileSync('android/app/src/main/java/de/familyprojekt/privateakte/PaTresorPlugin.java', 'utf8').replace(process.env.GEGEN_ORTE ? /@Override public void load\(\)[^\n]*/ : /$^/, '');
+    const fo = liste.some(({ p }) => p.endsWith('privatebrain/pro/FremdeOrte.java'));
+    soll('Akte meldet ihre Orte beim Start selbst (FremdeOrte.melden in load)', fo && /FremdeOrte\.melden\(getContext\(\), "private-akte"/.test(pa) && /public void load\(\)\s*\{[^}]*orteMelden\(alleOrte\(\)\)/.test(pa));
+    soll('… und nach dem Entsperren', /offen = t; orteMelden\(alleOrte\(\)\)/.test(pa)); }
   soll(`jede Rückgabe im Android-Bau nur, wenn der Ordner ungebraucht ist (${stellen.length} Stellen)`, stellen.length > 0 && stellen.every((s) => s.ok), stellen.filter((s) => !s.ok).map((s) => s.wo).join());
 }
 
