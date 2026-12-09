@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Private Brain Pro 1.0.75 – Mail-Papierkorb, Stern, Newsletter (09.12.2026, Bausitzung H) – Fassung 0.9.43 (Code 133), **nicht ausgegeben** (das Hochladen löst die Hauptsitzung aus)
+## Private Brain Pro 1.0.75 – Mail-Papierkorb, Stern, Newsletter (09.12.2026, Bausitzung H) – Fassung 0.9.43 (Code 133), **veröffentlicht 09.12.2026** Android und Windows (Läufe 48284759630, 48285522397, ausgelöst von der Hauptsitzung), Nachweis `docs/VEROEFFENTLICHUNG-0.9.43.md`, nicht erneut auslösen; nächste 0.9.44 – Code 134
 
 - Klon `privat-brain-pro` @ `dbc0cca` (1.0.75, Vertrag dort `docs/MAIL-AUFBEWAHRUNG.md`): Papierkorb 7 Tage (wählbar), Wiederherstellen/Leeren im Explorer von Private Brain,
   abgelaufene Newsletter in den Papierkorb, Stern = immer behalten, nur eine App räumt zur Zeit auf (Sperre im Fach „Private Brain“). Die neue Datei `native-mail-aufbewahrung.js`
@@ -58,7 +58,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Kalender-Seite setzt `aktualisiererSetzen` (⟳ des Klons) und hängt `KalenderFragenHost` an; `tresorEingangHolen` antwortet während eines Laufs und sieht beim Zurückkehren nach
   (`visibilitychange`, höchstens jede Minute, nie über einem Fenster); Mail-Rückweg im Register (`T().mailHerkunft`, Kern `dokumenteMailHerkunftSetzen`, `mailWeg` in `app.js`);
   ⋯-Menü `lmPassen` (11 px, dann `WORT`, dann „…“); `#pwa-neu` mit Wolke.
-- **Nachtrag 09.12.2026 (Klaus: „du kannst 9 und 10 einbauen“; nicht ausgegeben, Klaus entscheidet):** #9 `useFuehrer` in `src/kalender-seite.tsx` – die Glocke gleicht ab,
+- **Nachtrag 09.12.2026 (Klaus: „du kannst 9 und 10 einbauen“; ausgegeben mit 0.9.43):** #9 `useFuehrer` in `src/kalender-seite.tsx` – die Glocke gleicht ab,
   wenn der Kalender zu ist; Web Lock `pa-kalender-abgleich`, Kanal `pa-kalender-abgleich` („kalender-will“), die Glocke lässt nach `exklusiv` los; Meldungen der Glocke als `toast`
   (`app.js`). Probe `tests/kalender-fuehrer.cjs` 6 (GEGEN=1/2 rot). #10 `PaTresorPlugin`: `orteMelden` → `FremdeOrte.melden(…, "private-akte", …)` in `load()`, nach dem Entsperren, in `orte`;
   `test-native` 70 (GEGEN_ORTE=1 rot). Rücknahme `docs/abgleich-ruecknahme/09-…`, `10-…`.
