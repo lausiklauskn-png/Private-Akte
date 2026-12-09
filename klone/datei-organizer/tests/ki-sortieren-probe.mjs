@@ -6,6 +6,9 @@ import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
+// Lesekern (0.4.39): mit automatischer Seitenaufteilung (PSM 3) schreibt Tesseract seine Schätzung der Auflösung in die Konsole – nur eine
+// Auskunft, kein Fehler. Jede andere Meldung zählt weiter.
+const TESS_INFO = /^Estimating resolution as \d+$/;
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
 const TYP = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".pdf": "application/pdf", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json", ".wasm": "application/wasm" };
 const server = createServer(async (req, res) => {
@@ -27,7 +30,7 @@ try {
   const page = await ctx.newPage();
   const fehler = [], fremd = [];
   page.on("pageerror", (e) => fehler.push(String(e)));
-  page.on("console", (m) => { if (m.type() === "error") fehler.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && !TESS_INFO.test(m.text())) fehler.push(m.text()); });
   page.on("request", (r) => { if (!/^(http:\/\/127\.0\.0\.1|blob:|data:)/.test(r.url())) fremd.push(r.url()); });
   page.on("dialog", (d) => d.accept());
   await page.addInitScript(() => { window.__offen = []; window.open = (u) => { window.__offen.push(String(u)); return null; }; });

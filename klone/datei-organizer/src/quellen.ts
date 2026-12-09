@@ -87,6 +87,8 @@ export function ausHandle(h: DirHandle): Quelle {
 
 /** Unterordner des gewählten Ordners, in den Scans aus „Foto / Scan“ geschrieben werden (Klaus 17.11.). */
 export const SCAN_ORDNER = "Scans";
+/** Unterordner für die Briefe aus „Stapel prüfen“ (0.4.39) – nur, wo der Ordner schreibbar ist (Ordner am PC). */
+export const STAPEL_ORDNER = "Stapel";
 
 export async function erlaubnisPruefen(h: DirHandle): Promise<boolean> {
   try {

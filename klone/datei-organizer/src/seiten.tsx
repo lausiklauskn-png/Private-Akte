@@ -1,7 +1,7 @@
 import { innenKurz } from "../lib/innen.ts";
 import { ausZiehen } from "./quellen.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, Camera, Check, Download, File, FileImage, FileText, FolderOpen, FolderTree, HelpCircle, History, ListChecks, Mail, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, Mic } from "lucide-react";
+import { Archive, Camera, Check, Download, File, FileImage, FileText, FolderOpen, FolderTree, HelpCircle, History, ListChecks, Mail, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, Mic, ScanLine } from "lucide-react";
 import { diktatWeg } from "./diktat";
 import { SpracherkennungGruppe } from "./spracherkennung.tsx";
 import { srHier, srWeiter } from "./sr-zustand.ts";
@@ -23,6 +23,8 @@ import { tresorPlugin, tresorStand, tresorVerbinden, tresorZiel, TRESOR_ZIELE, t
 import { druckZielSetzen, druckZielWeg } from "./drucken.ts";
 import { KiSortierenKarte } from "./ki-sortieren.tsx";
 import { BackupKarte, sicherungDa } from "./sicherung.tsx";
+import { stapelPruefenOeffnen } from "./stapel-pruefen.tsx";
+import { LESEKERN_LIZENZ, leserWaehlen, leserWahl, vorgabe as leserVorgabe, type LeserWahl } from "./lesekern.ts";
 import { fotoAufbereiten, scanDatei, scanFreigeben, scanSpeichern, type ScanSeite } from "./scan.ts";
 import { amArbeitsplatz, ARBEIT, arbeitAnzeige, arbeitFrei, arbeitMoeglich, FAMILY, leistungText, mbText, TEXT_IM_SPEICHER } from "./arbeit.ts";
 
@@ -246,6 +248,16 @@ export function OrdnerSeite({ z, gehe }: P) {
         </div>
       </div>}
       <Meldung z={z} gehe={gehe}/>
+    </section>
+    <section className="card" data-stapel-karte-ordner>
+      <div className="card-heading"><h2>Stapel prüfen</h2><Info titel="Stapel prüfen" punkte={[
+        "Ein gescannter Stapel (ein PDF, mehrere Briefe) wird in Briefe geteilt: Seiten putzen, Text lesen, trennen, einordnen – im Hintergrund, Seite für Seite.",
+        "Danach bestätigst du Schnitte und Einordnung; erst dann wird abgelegt. Die Original-Datei bleibt unverändert.",
+        "Mit dem Trennblatt (QR-Code) zwischen zwei Briefen ist der Schnitt sicher.",
+      ]}/></div>
+      <div className="button-row">
+        <button type="button" className="button primary" onClick={() => stapelPruefenOeffnen()} data-stapel-oeffnen><ScanLine size={18}/>Stapel prüfen</button>
+      </div>
     </section>
     {zahlen.gesamt > 0 && <section className="card" data-ueberblick>
       <div className="card-heading"><h2>Überblick</h2><button type="button" className="text-link" onClick={() => { if (confirm("Sortierung in diesem Browser vergessen? Die Originale im Ordner bleiben.")) void z.neuBeginnen(); }}><RotateCcw size={15}/>Neu beginnen</button><button type="button" className="text-link" onClick={() => { if (confirm(leerenFrage())) void z.leeren(); }} data-leeren-ordner><Trash2 size={15}/>Leeren</button></div>
@@ -848,6 +860,7 @@ export function EinstellungenSeite({ z, gehe }: P) {
     <Seitentitel symbol={<Settings size={24}/>} titel="Einstellungen"/>
     <Meldung z={z} gehe={gehe}/>
     {sicherungDa() && <section className="card" data-einst-backup><BackupKarte z={z}/></section>}
+    <section className="card" data-einst-texterkennung><TexterkennungKarte/></section>
     {srDa && <section className="card" data-sr-karte-einst><SpracherkennungGruppe setMeldung={z.setMeldung} testOffen={srWeiter?.wo === "testfeld"}/></section>}
     {tresor && <section className="card" data-einst-tresor>
       <div className="card-heading"><h3>Pro-Tresor</h3><Info titel="Pro-Tresor" punkte={[
@@ -858,6 +871,23 @@ export function EinstellungenSeite({ z, gehe }: P) {
       <TresorVerbindung neuLesen=""/>
     </section>}
     {arbeitMoeglich() && <section className="card" data-einst-arbeit><ArbeitKarte z={z} laeuft={laeuft} los={los}/></section>}
+  </>;
+}
+
+/** Kasten „Texterkennung“ (wie native/native-lesekern.js in Workflow PDF Pro): Genau (PaddleOCR) oder Schnell (Tesseract). Erklärung hinter ⓘ. */
+function TexterkennungKarte() {
+  const [w, setW] = useState<LeserWahl>(() => leserWahl());
+  const ab = leserVorgabe();
+  const opt: Array<[LeserWahl, string]> = [["genau", "Genau (PaddleOCR)"], ["schnell", "Schnell (Tesseract)"]];
+  return <>
+    <div className="card-heading"><h3>Texterkennung</h3><Info titel="Texterkennung" punkte={[
+      "Wie die App Text in Scans und Fotos liest, auf diesem Gerät, ohne Netz. Vorher werden die Seiten geputzt (Farbmuster weg, Papier ausgeglichen, gerade gezogen); dein gespeichertes Bild bleibt unverändert.",
+      "Genau (PaddleOCR): deutlich weniger Lesefehler, braucht etwas länger und mehr Speicher. Schnell (Tesseract): der bisherige Leser.",
+      "Klappt PaddleOCR einmal nicht, liest Tesseract dieselbe Seite.",
+    ]}/></div>
+    <div className="ocr-wahl" role="radiogroup" aria-label="Texterkennung">{opt.map(([k, t]) =>
+      <label key={k}><input type="radio" name="do-ocr" value={k} checked={w === k} onChange={() => { leserWaehlen(k); setW(k); }} data-ocr-wahl={k}/> {t}{k === ab && <em className="leise"> · ab Werk</em>}</label>)}</div>
+    <p className="leise klein" data-ocr-lizenz>{LESEKERN_LIZENZ}</p>
   </>;
 }
 

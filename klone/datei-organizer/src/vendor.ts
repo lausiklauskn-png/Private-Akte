@@ -1,5 +1,6 @@
 import type { BildLeser, KernLeser } from "../lib/einlesen.ts";
 import type { DateiArt } from "../lib/typen.ts";
+import { lesekernAnbinden } from "./lesekern.ts";
 
 /**
  * Bausteine aus src/public/vendor/ (byte-gleich mit Pin, scripts/vendor-nachziehen.mjs): der Prüfkern des Auslieferungsprüfers und die
@@ -9,7 +10,10 @@ import type { DateiArt } from "../lib/typen.ts";
 type PF = { pruefePdf: (b: Uint8Array, erlaubt: string[]) => Promise<{ stellen: Array<{ kennung: string; satz: string }> }> };
 type PA = { pruefe: (name: string, b: Uint8Array) => Promise<{ befunde: Array<{ kennung: string; satz: string }>; text: string | null }> };
 type Welt = typeof globalThis & { PrueferFormate?: PF; PrueferAnhang?: PA; Tesseract?: { createWorker: (s: string, o: number, x: object) => Promise<TessWorker> } };
-type TessWorker = { recognize: (b: Blob) => Promise<{ data: { text: string } }> };
+type TessWort = { text?: string; confidence?: number; bbox?: { x0: number; y0: number; x1: number; y1: number } };
+type TessZeile = { text?: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number }; words?: TessWort[] };
+type TessErgebnis = { data: { text: string; blocks?: Array<{ paragraphs?: Array<{ lines?: TessZeile[] }> }> | null } };
+type TessWorker = { recognize: (b: Blob | HTMLCanvasElement, o?: object, aus?: object) => Promise<TessErgebnis> };
 const welt = globalThis as Welt;
 const basis = () => new URL("vendor/", document.baseURI).href;
 
@@ -43,7 +47,8 @@ const arbeiter: Array<Promise<TessWorker> | null> = [];
 const frei: number[] = [], warten: Array<(i: number) => void> = [];
 let angelegt = 0;
 function arbeiterNeu(i: number): Promise<TessWorker> {
-  const p = skript("tesseract/tesseract.min.js").then(() => welt.Tesseract!.createWorker("deu", 1, {
+  // Lesekern (Seiten putzen, PaddleOCR) immer VOR tesseract.min.js anbinden.
+  const p = lesekernAnbinden(skript).then(() => skript("tesseract/tesseract.min.js")).then(() => welt.Tesseract!.createWorker("deu", 1, {
     workerPath: basis() + "tesseract/worker.min.js", corePath: basis() + "tesseract/", langPath: basis() + "tesseract/lang", gzip: false, cacheMethod: "none",
   }));
   p.catch(() => { arbeiter[i] = null; });
@@ -56,14 +61,54 @@ async function platzHolen(): Promise<number> {
   return new Promise((ok) => warten.push(ok));
 }
 function platzZurueck(i: number) { const w = warten.shift(); if (w) w(i); else frei.push(i); }
-export const bildLeser: BildLeser = async (bytes: Uint8Array) => {
+/** Bild-Bytes als Leinwand (nur so wird die Seite geputzt). Sehr große Fotos werden auf höchstens BILD_KANTE verkleinert. */
+const BILD_KANTE = 3000;
+async function alsLeinwand(bytes: Uint8Array): Promise<HTMLCanvasElement | null> {
+  try {
+    const bm = await createImageBitmap(new Blob([bytes as BlobPart]));
+    const f = Math.min(1, BILD_KANTE / Math.max(bm.width, bm.height));
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bm.width * f)); c.height = Math.max(1, Math.round(bm.height * f));
+    const x = c.getContext("2d")!; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height); bm.close?.();
+    return c;
+  } catch { return null; }
+}
+async function mitArbeiter<T>(f: (w: TessWorker) => Promise<T>, frist = 60000): Promise<T> {
   const i = await platzHolen();
   try {
     const w = await (arbeiter[i] || arbeiterNeu(i));
-    const bild = new Blob([bytes as BlobPart]);
-    const frist = new Promise<never>((_, nein) => setTimeout(() => nein(new Error("Texterkennung dauerte zu lange")), 60000));
-    const r = await Promise.race([w.recognize(bild), frist]);
-    return r.data.text || "";
+    const uhr = new Promise<never>((_, nein) => setTimeout(() => nein(new Error("Texterkennung dauerte zu lange")), frist));
+    return await Promise.race([f(w), uhr]);
   } finally { platzZurueck(i); }
+}
+export const bildLeser: BildLeser = async (bytes: Uint8Array) => {
+  const c = await alsLeinwand(bytes);
+  try {
+    const r = await mitArbeiter((w) => w.recognize(c || new Blob([bytes as BlobPart])));
+    return r.data.text || "";
+  } finally { if (c) c.width = c.height = 0; }
 };
 
+/** Zeile der Texterkennung mit Lage in % der Seite (oben = 0) und unsicheren Wörtern (Anfang, Länge im Zeilentext) –
+ *  dieselbe Form wie Zeile im Stapel-Kern (lib/stapel-kern/erkennung.ts) und ocrZeilen der Familienakte. */
+export type OcrZeile = { text: string; y: number; x: number; w: number; h: number; unsicher?: Array<{ s: number; l: number }> };
+/** Unter dieser Sicherheit (0–100) gilt ein Wort als unsicher (wie die Familienakte, UNSICHER_UNTER). */
+export const UNSICHER_UNTER = 70;
+export async function ocrZeilen(c: HTMLCanvasElement): Promise<OcrZeile[]> {
+  const r = await mitArbeiter((w) => w.recognize(c, {}, { blocks: true, text: false }), 120000);
+  const out: OcrZeile[] = [];
+  const grenze = (globalThis as { __unsicherUnter?: number }).__unsicherUnter ?? UNSICHER_UNTER; // Proben dürfen die Grenze anheben
+  for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) {
+    const t = String(li.text || "").replace(/\s+/g, " ").trim();
+    if (!t || li.confidence < 30 || !/[\p{L}\p{N}]/u.test(t)) continue;
+    const b = li.bbox; const unsicher: Array<{ s: number; l: number }> = []; let ab = 0;
+    for (const wo of li.words || []) {
+      const wt = String(wo.text || "").trim(); if (!wt) continue;
+      const k = t.indexOf(wt, ab); if (k < 0) continue; ab = k + wt.length;
+      if ((wo.confidence ?? 100) < grenze && /[\p{L}\p{N}]/u.test(wt)) unsicher.push({ s: k, l: wt.length });
+    }
+    out.push({ text: t, x: b.x0 / c.width * 100, y: b.y0 / c.height * 100, w: (b.x1 - b.x0) / c.width * 100, h: (b.y1 - b.y0) / c.height * 100, ...(unsicher.length ? { unsicher } : {}) });
+  }
+  return out;
+}
+// Für die Proben (tests/stapel-probe.mjs): Bild-Bytes lesen wie die App (über den Lesekern).
+(globalThis as { __doLesen?: unknown }).__doLesen = bildLeser;

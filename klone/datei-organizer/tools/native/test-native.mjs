@@ -8,6 +8,7 @@ import { join, extname } from 'node:path';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { prepareWeb, absolutePfade, istLaufzeit, root } from './prepare-web.mjs';
+import { createHash } from 'node:crypto';
 
 let gruen = 0, rot = 0;
 const soll = (name, bed, mehr = '') => { if (bed) { gruen++; console.log('  ✓ ' + name); } else { rot++; console.log('  ✗ ROT: ' + name + (mehr ? ' – ' + mehr : '')); } };
@@ -20,6 +21,11 @@ const www = join(root, 'www');
 soll('index.html im Paket', existsSync(join(www, 'index.html')));
 soll('Service Worker nicht im Paket', !existsSync(join(www, 'sw.js')));
 soll('Texterkennung und Prüfkern im Paket', existsSync(join(www, 'vendor/tesseract/tesseract.min.js')) && existsSync(join(www, 'vendor/pruefkern/pruefer-mail.js')));
+{ // Lesekern (0.4.39): der ganze Ordner byte-gleich im Paket (PaddleOCR offline: Modelle und ONNX Runtime), dazu das Trennblatt und pdf-lib
+  const pin = JSON.parse(await readFile(join(root, 'src/public/vendor/lesekern-herkunft.json'), 'utf8')); let alle = true;
+  for (const [r, d] of Object.entries(pin.dateien)) { const p = join(www, 'vendor/lesekern', r); if (!existsSync(p) || createHash('sha256').update(await readFile(p)).digest('hex') !== d.sha256) alle = false; }
+  soll('Lesekern (Seiten putzen, PaddleOCR, Modelle, ONNX Runtime) byte-gleich im Paket, Trennblatt und pdf-lib dabei', alle && existsSync(join(www, 'trennblatt-datei-organizer.pdf')) && existsSync(join(www, 'vendor/pdf-lib/pdf-lib.min.js')));
+}
 soll('Beleg nennt jede Datei mit Prüfsumme', beleg.dateien.length > 5 && beleg.dateien.every((d) => /^[a-f0-9]{64}$/.test(d.sha256)));
 {
   const app = (await readdir(join(root, 'app'), { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).length;
@@ -53,7 +59,13 @@ console.log('Rechte und Freigaben');
 const manifest = await lies('android/app/src/main/AndroidManifest.xml');
 const rechte = [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]).sort();
 // Seit 0.4.32 (Nachtsitzung 01.12.2026) dazu RECORD_AUDIO und MODIFY_AUDIO_SETTINGS: Whisper auf dem Gerät nimmt über die WebView auf.
-soll('nur INTERNET, REQUEST_INSTALL_PACKAGES und das Mikrofon für Whisper', JSON.stringify(rechte) === JSON.stringify(['android.permission.INTERNET', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.RECORD_AUDIO', 'android.permission.REQUEST_INSTALL_PACKAGES']), rechte.join());
+// Tafel-Evolution, benannt (09.12.2026, 0.4.39): dazu POST_NOTIFICATIONS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC – „Stapel prüfen“
+// läuft mit dem gemeinsamen Hintergrund-Dienst der Pro-Apps weiter, wenn der Bildschirm ausgeht (Mitteilung mit Stand und „Abbrechen“).
+soll('nur INTERNET, REQUEST_INSTALL_PACKAGES, das Mikrofon für Whisper und der Hintergrund-Dienst (Stapel prüfen)', JSON.stringify(rechte) === JSON.stringify(['android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_DATA_SYNC', 'android.permission.INTERNET', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECORD_AUDIO', 'android.permission.REQUEST_INSTALL_PACKAGES']), rechte.join());
+soll('Hintergrund-Dienst: eigener Dienst (nicht exportiert, dataSync), Plugin ProHintergrund angemeldet, byte-gleich aus Workflow PDF Pro',
+  /<service android:name="de\.familyprojekt\.hintergrund\.ProHintergrundDienst" android:exported="false" android:foregroundServiceType="dataSync"/.test(manifest)
+  && (await lies('android/app/src/main/java/de/familyprojekt/dateiorganizer/MainActivity.java')).includes('registerPlugin(de.familyprojekt.hintergrund.ProHintergrundPlugin.class)')
+  && (await lies('android/app/src/main/java/de/familyprojekt/hintergrund/ProHintergrundPlugin.java')).includes('@CapacitorPlugin(name = "ProHintergrund"'));
 soll('keine Android-Sicherung des App-Speichers, kein Klartext-Netz', manifest.includes('android:allowBackup="false"') && manifest.includes('android:usesCleartextTraffic="false"'));
 const pfade = await lies('android/app/src/main/res/xml/file_paths.xml');
 soll('FileProvider gibt nur update/ frei', [...pfade.matchAll(/<(\w+-path)/g)].length === 1 && pfade.includes('<cache-path name="update" path="update/" />'));
@@ -144,6 +156,8 @@ console.log('Windows (gleiche Verträge wie Android)');
   const tauri = JSON.parse(await lies('windows/src-tauri/tauri.conf.json')), cargo = await lies('windows/src-tauri/Cargo.toml'), wpkg = JSON.parse(await lies('windows/package.json'));
   soll('Windows-Fassung = Fassung (tauri.conf, Cargo.toml, windows/package.json)', tauri.version === fassung && cargo.includes(`version = "${fassung}"`) && wpkg.version === fassung, [tauri.version, wpkg.version].join(' / '));
   soll('Windows heißt „Datei-Organizer Pro“, Kennung wie Android', tauri.productName === 'Datei-Organizer Pro' && tauri.identifier === 'de.familyprojekt.dateiorganizer');
+  // Lesekern (0.4.39): PaddleOCR rechnet nur mit mehreren Fäden schnell genug – dafür muss die Hülle die Seite isolieren (wie Workflow PDF Pro).
+  soll('Windows isoliert die Seite (COOP same-origin, COEP credentialless) für mehrere Rechenfäden der Texterkennung', tauri.app?.security?.headers?.['Cross-Origin-Opener-Policy'] === 'same-origin' && tauri.app?.security?.headers?.['Cross-Origin-Embedder-Policy'] === 'credentialless');
   const java = { FamilyFolders: ordner, DoUpdates: upd, DoEingang: eing, DoDateien: dat };
   for (const [plugin, methoden] of Object.entries(vertr)) for (const m of methoden)
     soll(`Windows-Vertrag ${plugin}.${m} gibt es auch unter Android`, (java[plugin] || '').includes('public void ' + m + '(PluginCall call)'));

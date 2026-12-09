@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DoTresorPlugin.class);
         registerPlugin(ModellAblagePlugin.class);
         registerPlugin(AndroidDiktatPlugin.class);
+        registerPlugin(de.familyprojekt.hintergrund.ProHintergrundPlugin.class); // Stapel prüfen läuft bei Bildschirm aus weiter
         super.onCreate(state);
         if (bridge == null) return;
         // Wie BookLedgerPro: die WebView übernimmt sonst die Systemschrift (textZoom) und die App wirkt größer als die PWA.

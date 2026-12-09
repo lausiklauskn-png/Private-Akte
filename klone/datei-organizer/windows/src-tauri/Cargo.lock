@@ -294,7 +294,7 @@ dependencies = [
 
 [[package]]
 name = "datei-organizer-pro"
-version = "0.4.38"
+version = "0.4.39"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.3.4",

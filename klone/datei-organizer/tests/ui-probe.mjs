@@ -12,6 +12,9 @@ const FASSUNG = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
 const regelnText = async (pg) => { await pg.waitForTimeout(700); /* die App speichert 400 ms nach der letzten Änderung (src/app.tsx) – vorher gelesen = alter Stand, Ursache der seltenen roten Probe „aus den geänderten Bereichen ist gelernt“ */ return pg.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("zustand"); t.onsuccess = () => { r.result.close(); ok(JSON.stringify((t.result && t.result.regeln) || [])); }; }; r.onerror = () => ok("?"); })); };
 const regelnAnzahl = async (pg) => JSON.parse(await regelnText(pg)).length;
 const { chromium } = createRequire(import.meta.url)("playwright");
+// Lesekern (0.4.39): mit automatischer Seitenaufteilung (PSM 3) schreibt Tesseract seine Schätzung der Auflösung in die Konsole – nur eine
+// Auskunft, kein Fehler. Jede andere Meldung zählt weiter.
+const TESS_INFO = /^Estimating resolution as \d+$/;
 import { indexLesen } from "../lib/index-format.ts";
 // Der Arbeitsordner liegt seit 16.11. hinter dem Zahnrad der Ordner-Seite: erst aufklappen, wenn die Karte zu ist.
 // Arbeitsordner steht seit 03.12.2026 auf der Seite „Einstellungen“ (Zahnrad oben), nicht mehr hinter dem Zahnrad der Ordner-Seite.
@@ -43,7 +46,7 @@ try {
   await page.addInitScript(() => { addEventListener("DOMContentLoaded", () => new MutationObserver(() => { const e = document.querySelector(".site-header [data-ladeanzeige]"); if (e) sessionStorage.setItem("probe-lade", (sessionStorage.getItem("probe-lade") || "") + " " + e.getAttribute("data-ladeanzeige")); }).observe(document.documentElement, { subtree: true, childList: true, attributes: true })); });
   const fehler = [];
   page.on("pageerror", (e) => fehler.push(String(e)));
-  page.on("console", (m) => { if (m.type() === "error") fehler.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && !TESS_INFO.test(m.text())) fehler.push(m.text()); });
   page.on("dialog", (d) => d.accept());
 
   console.log("Start");
@@ -972,7 +975,7 @@ try {
     console.log("0.4.15: schmale Ansicht (390 px)");
     const sctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
     const sp = await sctx.newPage(); const sf = [], fragen = [];
-    sp.on("pageerror", (e) => sf.push(String(e))); sp.on("console", (m) => { if (m.type() === "error") sf.push(m.text()); });
+    sp.on("pageerror", (e) => sf.push(String(e))); sp.on("console", (m) => { if (m.type() === "error" && !TESS_INFO.test(m.text())) sf.push(m.text()); });
     sp.on("dialog", (d) => { fragen.push(d.message()); void d.accept(); });
     await sp.goto(basis);
     await sp.locator("[data-testordner]").click();

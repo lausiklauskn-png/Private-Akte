@@ -19,10 +19,10 @@ import { lehrModellGeraet } from "./ki-sortieren.tsx";
 import { archivnummernVergeben } from "../lib/archivnummer.ts";
 import { indexLesen, organizerIndex, INDEX_DATEI } from "../lib/index-format.ts";
 import { pdfLeser } from "./pdf.ts";
-import { ausHandle, eingangAbholen, erlaubnisPruefen, herunterladen, nativerEingang, ordnerWahlMoeglich, SCAN_ORDNER, nativGemerkt, nativSpeichern, nativWieder, testOrdner, type Quelle, type QuellDatei } from "./quellen.ts";
+import { ausHandle, eingangAbholen, erlaubnisPruefen, herunterladen, nativerEingang, ordnerWahlMoeglich, SCAN_ORDNER, nativGemerkt, nativSpeichern, nativWieder, testOrdner, STAPEL_ORDNER, type Quelle, type QuellDatei } from "./quellen.ts";
 import { laden, laufLaden, laufLoeschen, laufNeuBeginnen, laufSpeichern, loeschen, ordnerHolen, ordnerMerken, speichern } from "./zustand.ts";
 import { fortsetzen, passt, schluessel, type Lauf } from "./lauf.ts";
-import { erkenneArt } from "../lib/dateiart.ts";
+import { erkenneArt, sha256Hex } from "../lib/dateiart.ts";
 import { ArbeitSpeicher, arbeitAnzeige, arbeitFehler, arbeitFrei, arbeitGemerkt, arbeitMoeglich, arbeitUmziehen, arbeitVergessen, arbeitWaehlen, blockBedarf, leistungMessen, leistungText, mbText, schlank, speicherReicht, type Arbeitsordner, type Leistung } from "./arbeit.ts";
 import { OrdnerSeite, SortierenSeite, FindenSeite, VerlaufSeite, AkteSeite, HilfeSeite, EinstellungenSeite } from "./seiten.tsx";
 import { LandkarteSeite } from "./landkarte.tsx";
@@ -33,8 +33,9 @@ import { Seitenleiste } from "./seitenleiste.tsx";
 import { APP_NAME, APP_VARIANTE, direktLaden, istNativ, nativeUpdates, stillPruefen } from "./nativ.ts";
 import { EinrichtenLeiste, geaendertMerken, regelnZusammen, SchliessenFrage, sicherungDa, speicherEinspielen, useAutoBackup } from "./sicherung.tsx";
 import { standZusammen, type OrganizerStand } from "../lib/organizer-sicherung.ts";
+import { StapelLeiste, StapelPruefenFenster, stapelBeimOeffnen } from "./stapel-pruefen.tsx";
 
-export const FASSUNG = "0.4.38";
+export const FASSUNG = "0.4.39";
 // Ladeanzeige: „suchen“ = Ordner wird durchgesehen (Zahl noch unbekannt), „lesen“ = Datei für Datei, „stand“ = gemerkter Stand beim Start.
 export type Fortschritt = { phase: "stand" | "suchen" | "lesen" | "uebergeben"; fertig: number; gesamt: number; name?: string };
 const luft = () => new Promise<void>((r) => setTimeout(r)); // dem Browser Zeit zum Zeichnen geben
@@ -84,6 +85,7 @@ function useOrganizer() {
   const laufWeg = useCallback(async () => { if (arbeitRef.current) await arbeitRef.current.laufEnde().catch(() => {}); await laufLoeschen(); }, []);
   // Jeder Eintrag merkt die Stufe, zu der er gehört: „Zurück“ nach Entfernen oder Behalten bleibt im selben Sieb.
   const stapel = useRef<Array<Datei[] & { stufe?: number }>>([]);
+  const [geoeffnet, setGeoeffnet] = useState<{ nr: number; pdfs: Array<{ pfad: string; name: string; geaendert: number }> } | null>(null);
   const doppeltWahl = useRef<Record<string, string>>((() => { try { return JSON.parse(localStorage.getItem(DOPPELT_SCHLUESSEL) || "{}"); } catch { return {}; } })());
   const originale = useRef(new Map<string, QuellDatei | { blob: Uint8Array }>());
   // Fingerabdruck-Liste der Familienakte (nur Pro mit Tresor, Plan Private Akte 03.12. S2): nur im Speicher, beim Einlesen neu gelesen.
@@ -264,6 +266,11 @@ function useOrganizer() {
     setQuelle(q); setOrdnerName(q.name); setQuelleArt(q.art); setDateien(fertig); setStufe(1); setRegeln(alteRegeln); setVerlauf(alterVerlauf); setFortschritt(null);
     const auff = fertig.filter((d) => d.auffaellig).length, dopp = fertig.filter((d) => d.doppeltVon).length;
     setMeldung({ text: `${fertig.length} Dateien im Eingang · Sieb 1 fertig: ${auff} auffällig, ${dopp} doppelt${ausIndex ? ` · ${ausIndex} aus dem gespeicherten Index wiedererkannt` : ""}${weiter}.`, art: auff ? "halt" : undefined });
+    // Stapel prüfen (0.4.39): beim Öffnen eines Ordners die PDFs melden – die App bereitet mehrseitige im Hintergrund vor (abschaltbar).
+    // Nicht beim erfundenen Testordner (Vorführung, kein Eingang).
+    // Nur PDFs, die dieses Gerät ohnehin ganz lädt (bis leistung.vollBis): große Dateien prüft die App absichtlich Stück für Stück –
+    // die nimmt man über „Stapel prüfen“ selbst dazu.
+    if (q.art !== "test") setGeoeffnet({ nr: Date.now(), pdfs: fertig.filter((d) => d.art === "pdf" && !d.doppeltVon && !d.auffaellig && !d.pfad.includes(" › ") && d.groesse <= leistung.vollBis).map((d) => ({ pfad: d.pfad, name: d.name, geaendert: d.geaendert })) });
   }, [dateien, stufe, regeln, ordnerName, leistung, laufHolen, laufMerken, laufWeg]);
 
   // Geteilt an die App (Android) bzw. „Öffnen mit“ (Windows): Kopien kommen zum Bestand dazu, wie beim Hineinziehen.
@@ -362,6 +369,56 @@ function useOrganizer() {
     setMeldung({ text: `Scan gespeichert: ${q.name}/${qd.pfad}` });
     return true;
   }, [quelle, quelleArt, ordnerName, einlesenAus]);
+
+  // Stapel prüfen (0.4.39): erst NACH der Bestätigung im Werkzeug. Jeder bestätigte Brief kommt in den Bestand – bei einem schreibbaren
+  // Ordner (Ordner am PC) als Datei in den Unterordner „Stapel“, sonst nur in der App (Liste und Index). Der schon gelesene Text geht mit
+  // (keine zweite Texterkennung); die bestätigten Felder gelten wie „Stimmt“ (Verlauf, Lernen), übrige Felder mit dem Vorschlag des Kerns.
+  const stapelAblegen = useCallback(async (briefe: Array<{ datei: File; text: string; stapel: string; felder: Partial<Record<FeldName, string>> }>): Promise<{ pfade: string[]; fehler: string[]; ort: string }> => {
+    const fehler: string[] = [];
+    let q = quelle?.ablegen ? quelle : null;
+    if (!q && !quelle && quelleArt === "ordner") {
+      const h = await ordnerHolen();
+      if (h && (await erlaubnisPruefen(h as never))) { const k = ausHandle(h as never); if (k.name === ordnerName) q = k; }
+    }
+    const zeit = new Date().toISOString(); const belegt = new Set(dateien.map((d) => d.pfad));
+    const neu: Datei[] = [], neuV: Korrektur[] = []; let r = regeln, inDatei = 0;
+    for (const b of briefe) {
+      const bytes = new Uint8Array(await b.datei.arrayBuffer());
+      let qd: QuellDatei | null = null;
+      if (q?.ablegen) { try { qd = await q.ablegen(STAPEL_ORDNER, b.datei); inDatei++; } catch (e) { fehler.push(`„${b.datei.name}“ nicht in den Ordner geschrieben: ${(e as Error).message} – liegt nur in der App.`); } }
+      if (!qd) {
+        let pfad = `${STAPEL_ORDNER}/${b.datei.name}`;
+        for (let i = 2; belegt.has(pfad); i++) pfad = `${STAPEL_ORDNER}/${b.datei.name.replace(/\.pdf$/i, "")}_${i}.pdf`;
+        qd = { pfad, name: pfad.split("/").pop()!, geaendert: b.datei.lastModified || Date.now(), groesse: bytes.length, lesen: async () => bytes };
+      }
+      belegt.add(qd.pfad); originale.current.set(qd.pfad, qd);
+      let d: Datei = { pfad: qd.pfad, name: qd.name, groesse: bytes.length, geaendert: qd.geaendert, art: "pdf", sha256: await sha256Hex(bytes), kopfText: b.text.slice(0, 1500), volltext: b.text, textQuelle: "ocr", stufe: 1, felder: {} };
+      for (let s2 = 2; s2 <= 5; s2++) d = lehrAnwenden(siebe(d, s2, r), lehrModellGeraet());
+      for (const [feld, wert] of Object.entries(b.felder) as Array<[FeldName, string | undefined]>) {
+        if (!wert) continue;
+        const von = d.felder[feld]?.wert ?? "";
+        const k: Korrektur = { zeit, pfad: d.pfad, feld, von, zu: wert, bestaetigt: von === wert || undefined };
+        d = korrigiereDatei(d, feld, wert); r = lernen(r, d, k); neuV.push(k);
+      }
+      // Termin abgewählt: keine Frist. Übrige offene Felder: Vorschlag des Kerns gilt mit „Stimmt“ als bestätigt.
+      if (!b.felder.frist && d.felder.frist && !d.bestaetigt?.frist) { const f = { ...d.felder }; delete f.frist; d = { ...d, felder: f }; }
+      for (const feld of offeneFelder(d) as FeldName[]) {
+        const wert = d.felder[feld]?.wert; if (!wert) continue;
+        const k: Korrektur = { zeit, pfad: d.pfad, feld, von: wert, zu: wert, bestaetigt: true };
+        d = korrigiereDatei(d, feld, wert); r = lernen(r, d, k); neuV.push(k);
+      }
+      neu.push(d);
+    }
+    let alle = markieren([...dateien.map((d) => ({ ...d, doppeltVon: undefined })), ...neu]);
+    if (stufe >= 4) alle = absenderVereinheitlichen(alle);
+    stapel.current = [];
+    setRegeln(r); setVerlauf((v) => [...v, ...neuV]); setDateien(regelnAufAlle(alle, r));
+    if (!ordnerName) { setOrdnerName(STAPEL_ORDNER); setQuelleArt("auswahl"); }
+    if (!stufe) setStufe(1);
+    const ort = inDatei ? `In „${q!.name}/${STAPEL_ORDNER}“ als Datei gespeichert.` : "Die Briefe liegen in der App (Liste und Index) – als Datei mit „Lesbare Kopie“ oder bei einem Ordner am PC.";
+    setMeldung({ text: `Stapel prüfen: ${neu.length} ${neu.length === 1 ? "Brief" : "Briefe"} abgelegt. ${ort}` });
+    return { pfade: neu.map((d) => d.pfad), fehler, ort };
+  }, [quelle, quelleArt, ordnerName, dateien, regeln, stufe, markieren]);
 
   const naechstes = useCallback((bis?: number) => {
     let s = stufe, d = dateien;
@@ -654,7 +711,7 @@ function useOrganizer() {
     speicherEinspielen(s.speicher);
     return { neuDateien: zus.neuDateien, schonDa: zus.schonDa, neuVerlauf: zus.neuVerlauf };
   }, [dateien, verlauf, stufe, markieren]);
-  return { geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, neuBeginnen, leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
+  return { stapelAblegen, geoeffnet, geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, neuBeginnen, leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
 }
 
 async function einlesenTeile(bytes: Uint8Array, pfad: string) {
@@ -759,6 +816,9 @@ export function App() {
   const offenZumDruck = useSyncExternalStore(druckZielHoeren, druckZiel), [drucktGerade, setDrucktGerade] = useState(false);
   const oeffne = useCallback((sicht: string, knoten?: string) => { setZiel({ sicht, knoten, nr: Date.now() }); gehe("finden"); }, [gehe]);
   const props = { z, gehe, oeffne, ziel };
+  // Stapel prüfen: beim Öffnen eines Ordners mehrseitige PDFs im Hintergrund vorbereiten (einmal je Öffnen).
+  const zRef = useRef(z); zRef.current = z;
+  useEffect(() => { if (z.geoeffnet) void stapelBeimOeffnen(zRef.current, z.geoeffnet.pdfs); }, [z.geoeffnet]);
   // Leiste oben einklappbar (Klaus 18.11.2026, Organizer in der Privaten Akte: „die Navi-Leiste mit einem Klick einklappbar; im Handyformat
   // nur das Flying Widget“). Nur im Rahmen einer anderen App: ab Werk am Handy (unter 700 px) zu – die Seiten stehen in der Seitenleiste –,
   // am breiten Bildschirm offen; die eigene Wahl wird gemerkt (`do-nav-zu`). Zu: nur ein kleiner Pfeil oben rechts holt die Leiste zurück.
@@ -812,6 +872,7 @@ export function App() {
       {z.arbeitFehlt && seite !== "einstellungen" && <p className="meldung fehler arbeit-fehlt" role="alert" data-arbeit-fehlt-leiste>{z.arbeitFehlt} <button type="button" className="text-link" onClick={() => gehe("einstellungen")}>Arbeitsordner wählen ›</button></p>}
       {/* Erste Schritte (0.4.36, wie Familienakte und Private Akte): oben auf der Startseite, nur ohne Rahmen. */}
       {seite === "ordner" && sicherungDa() && z.geladen && <EinrichtenLeiste z={z} gehe={gehe}/>}
+      <StapelLeiste z={z}/>
       {seite === "ordner" && <OrdnerSeite {...props}/>}
       {seite === "sortieren" && <SortierenSeite {...props}/>}
       {seite === "finden" && <FindenSeite {...props}/>}
@@ -822,6 +883,7 @@ export function App() {
       {seite === "einstellungen" && <EinstellungenSeite {...props}/>}
     </main>
     {sicherungDa() && <SchliessenFrage z={z} gehe={gehe}/>}
+    <StapelPruefenFenster z={z}/>
     <Seitenleiste seite={seite} seiten={SEITEN} gehe={gehe} fassung={FASSUNG} zurueck={schritte > 0 ? () => history.back() : undefined}/>
     {/* Fuß (Klaus 18.11.2026): nur eine schmale Zeile – Family-Projekt, Name und Fassung, die rechtlichen Seiten und die Hilfe.
         Der große Fuß mit „Arbeiten / Weitergeben“ ist heraus; dieselben Wege stehen oben in der Leiste und in der Seitenleiste. */}
