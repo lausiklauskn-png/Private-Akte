@@ -57,6 +57,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Nicht gebaut:** COOP/COEP in Windows/Android – in der Quelle (Workflow PDF Pro `native/native-lesekern.js`) steht `GENAU_AB_WERK = false` (isoliert gemessen
   2,5× bzw. 4,4× über der Grenze 2×), also „Schnell“ ab Werk; Isolation würde Rahmen und Anmeldefenster gefährden. PDFs, die schon im Eingang liegen, nimmt
   das Werkzeug hier nicht (keine Warteschlange).
+- **Teil 2 (PR #221):** Klon `datei-organizer` @ `e105116` (0.4.39), `workflow-pdf` @ `ad056ce` (1.2.0), `privat-brain-pro` @ `008a3d7` (1.0.76) – jeder bringt
+  sein eigenes „Stapel prüfen“ und seinen Lesekern mit; jeder läuft in der Akte in seinem eigenen Rahmen (eigenes Fenster), also je Rahmen ein Werkzeug,
+  Tesseract einmal angebunden (Probe `tests/rahmen-lesekern.mjs` 9, GEGEN=1 Anschluss doppelt → rot). Die Lesekern-Modelle (27 MB, byte-gleich) liegen im
+  APK je Klon einmal (DO, WP, PBP-App-Seite; mit FA 2.28.112 vier) – nicht entdoppelt. Spracherkennung „Android“: in Hülle und Datei-Organizer vorhanden,
+  übrige Rahmen hören über die Weiche der Hülle (`android-diktat` 39, `tools-sprache` 6). **Offen:** Familienakte 2.28.112 (Lesekern) nachziehen.
 - Proben: neu `tests/stapel-pruefen.mjs` 18 (121 Seiten/45 Briefe mit Abbrechen+Fortsetzen, 31 PDFs/93 Briefe mit Abbrechen+Fortsetzen, Scan mit Texterkennung,
   fremder QR, unsicheres Wort, lesbare Kopie, Hintergrund, nichts ohne Bestätigung; `KURZ=1` kleiner; GEGEN=1/2 rot), `test-native` 73. Am Gerät ungeprüft.
 
