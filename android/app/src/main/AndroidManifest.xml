@@ -27,6 +27,9 @@
         <!-- Private Brain Pro (Klon, Mail nativ): gemeinsame Hintergrundaufgabe (Prüfen und Einordnen laufen weiter, Mitteilung mit Stand). -->
         <service android:name="de.familyprojekt.hintergrund.ProHintergrundDienst" android:exported="false" android:foregroundServiceType="dataSync" />
 
+        <!-- Stapel prüfen (Klon Familienakte): Lesen läuft bei ausgeschaltetem Bildschirm weiter, Stand in der Leiste. -->
+        <service android:name="de.familyprojekt.familienakte.ArbeitDienst" android:exported="false" android:foregroundServiceType="dataSync" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -1,0 +1,4 @@
+/* Gestell „Stapel prüfen“ im Rahmen der Privaten Akte: das Fenster der Familienakte liegt über der Akte, der Rahmen selbst ist durchsichtig.
+   Knöpfe, Maße und Abstände des Klons werden hier NICHT verändert. */
+html,body{background:transparent;margin:0}
+.pa-stapel.app-shell{min-height:0;background:transparent}

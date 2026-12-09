@@ -832,3 +832,8 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .sm-offen h2{display:flex;align-items:center;gap:6px}
 .sm-aus{margin-top:10px}
 @media (max-width:420px){.sm-kacheln{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Stapel prüfen (0.9.44): Rahmen über allem (durchsichtig, das Fenster kommt aus der Familienakte); Leiste mit dem Stand im Hintergrund */
+.stapelrahmen{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent}
+.stapelleiste{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:35;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);padding:6px 8px 6px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.stapelleiste span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

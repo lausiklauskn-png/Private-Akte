@@ -41,6 +41,25 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Stapel prüfen wie in der Familienakte (09.12.2026, Leitsitzung M) – Fassung 0.9.44 (Code 134), **nicht veröffentlicht** (macht die Hauptsitzung)
+
+- **Klaus 09.12. (über die Hauptsitzung): „genau derselbe Ablauf wie in der Familienakte“, Ende „liegt an der richtigen Stelle mit Terminen“.** Klon `familienakte`
+  @ `880a9dd` (2.28.111), `bookledger` @ `42bdd15` (0.1.27; die zehn Dateien unverändert). Werkzeug unverändert aus dem Klon (`app/stapel-pruefen.tsx`, PDF-Leser,
+  `lib/stapel-kern/`, Trennblatt `FA-TRENNBLATT-1` – nie ändern, Hintergrund, lesbare Kopie, unsichere Wörter) im Rahmen `rahmen/stapel/index.html`
+  (`<base>` auf `klone/familienakte/public/`, dort sucht der Klon pdf.js, pdf-lib, Texterkennung, Trennblatt). Gestell `src/stapel-seite.tsx` → `npm run bau`
+  schreibt `rahmen/stapel/stapel.js` + `stapel.css` (in `bau:pruefen`). Briefe bis „Ablegen“ nur im Speicher der Seite; Fristen beim Ankommen über
+  `eingangAufFristenLesen` des Klons („erkannt“), nach „Stimmt“ `saveLocalDocument` (Bereich, Titel, Datum, Notiz „Absender: … · Art: Brief · Aus „Stapel prüfen““,
+  Text) + Verknüpfung Frist → Unterlage, `fristBestaetigen`. Schließen mit offenen Briefen fragt (In den Eingang = „Sonstiges“ / Verwerfen / Weiter prüfen).
+- **Hülle (`app.js`):** Knopf „Stapel prüfen“ im Eingang (`[data-stapel-knopf]`) und unter Importieren; der Rahmen `#stapelrahmen` bleibt unsichtbar stehen,
+  solange im Hintergrund gelesen wird; Leiste `#stapelleiste` „Stapel wird vorbereitet …“ → „n Briefe bereit zum Prüfen“ mit „Prüfen“ (öffnet bei Schritt 2).
+  Nachrichten `pa-stapel-*` nur aus diesem Rahmen. Android: `FamilienakteArbeitPlugin` + `ArbeitDienst` aus dem Klon (Lesen bei Bildschirm aus).
+  CI: `tools/ci/gradle-mit-wiederholung.sh` (Workflow PDF Pro #100, Wiederholung nur bei HTTP 429).
+- **Nicht gebaut:** COOP/COEP in Windows/Android – in der Quelle (Workflow PDF Pro `native/native-lesekern.js`) steht `GENAU_AB_WERK = false` (isoliert gemessen
+  2,5× bzw. 4,4× über der Grenze 2×), also „Schnell“ ab Werk; Isolation würde Rahmen und Anmeldefenster gefährden. PDFs, die schon im Eingang liegen, nimmt
+  das Werkzeug hier nicht (keine Warteschlange).
+- Proben: neu `tests/stapel-pruefen.mjs` 18 (121 Seiten/45 Briefe mit Abbrechen+Fortsetzen, 31 PDFs/93 Briefe mit Abbrechen+Fortsetzen, Scan mit Texterkennung,
+  fremder QR, unsicheres Wort, lesbare Kopie, Hintergrund, nichts ohne Bestätigung; `KURZ=1` kleiner; GEGEN=1/2 rot), `test-native` 73. Am Gerät ungeprüft.
+
 ## Private Brain Pro 1.0.75 – Mail-Papierkorb, Stern, Newsletter (09.12.2026, Bausitzung H) – Fassung 0.9.43 (Code 133), **veröffentlicht 09.12.2026** Android und Windows (Läufe 48284759630, 48285522397, ausgelöst von der Hauptsitzung), Nachweis `docs/VEROEFFENTLICHUNG-0.9.43.md`, nicht erneut auslösen; nächste 0.9.44 – Code 134
 
 - Klon `privat-brain-pro` @ `dbc0cca` (1.0.75, Vertrag dort `docs/MAIL-AUFBEWAHRUNG.md`): Papierkorb 7 Tage (wählbar), Wiederherstellen/Leeren im Explorer von Private Brain,

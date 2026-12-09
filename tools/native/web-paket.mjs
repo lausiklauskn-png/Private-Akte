@@ -27,7 +27,7 @@ export const KLONE = {
 };
 export const NAME = 'Private Akte Pro';
 /** Seiten, die in der App im Rahmen der Akte laufen und Plugins rufen. */
-export const RAHMEN_SEITEN = ['klone/privat-brain-pro/index.html', 'rahmen/datei-organizer/app/index.html', 'rahmen/workflow-pdf/index.html', 'rahmen/kalender/index.html'];
+export const RAHMEN_SEITEN = ['klone/privat-brain-pro/index.html', 'rahmen/datei-organizer/app/index.html', 'rahmen/workflow-pdf/index.html', 'rahmen/kalender/index.html', 'rahmen/stapel/index.html'];
 export const RAHMEN_ZEILE = '<script src="/rahmen/capacitor-rahmen.js"></script>';
 /** Diktat in der App (Klaus 24.11.2026, Galaxy Z Fold 7: Mikrofon „nicht erkannt“): die WebView hat keine eigene Spracherkennung.
  *  Der Klebstoff der Familienakte (unverändert aus dem Klon) setzt dafür Androids Sprachfenster (Plugin ProSpeech aus Private Brain

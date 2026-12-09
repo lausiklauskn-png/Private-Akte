@@ -29,6 +29,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle   # Maven Central drosselt (HTTP 429): Abhängigkeiten aus dem Cache
       - run: npm ci
       - name: Klone gegen ihre Pins prüfen
         run: node tools/klon-nachziehen.mjs --pruefen
@@ -43,7 +44,7 @@ jobs:
         run: node tools/native/test-native.mjs
       - name: Bauen
         working-directory: android
-        run: ./gradlew --no-daemon --max-workers=2 assembleDebug
+        run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug   # Maven Central drosselt (HTTP 429): Wiederholung nur dann
       - name: APK benennen
         run: |
           set -euo pipefail
