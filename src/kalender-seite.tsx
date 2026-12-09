@@ -8,6 +8,7 @@ import { browserVault, readLocalVaultData, updateLocalScheduleStatus } from "../
 import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
 import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich, kalenderJetzt, KalenderFragenHost } from "../klone/familienakte/app/kalender-karte.tsx";
 import { aktualisiererSetzen } from "../klone/familienakte/app/start-aktualisieren.tsx";
+import { exklusiv } from "../klone/familienakte/app/kalender-einlesen.ts";
 import { anmeldeRueckkehr } from "../klone/familienakte/app/kalender-anbieter.ts";
 import { KALENDER_OEFFNEN } from "../klone/familienakte/app/erinnern-teil.tsx";
 import { ArtSymbol, NotizFensterHost } from "../klone/familienakte/app/notiz-knopf.tsx";
@@ -23,6 +24,43 @@ import { PapierkorbKarte } from "../klone/familienakte/app/papierkorb-karte.tsx"
 import { memoryData, STIMMUNGEN } from "../klone/familienakte/lib/family-memory.ts";
 import type { FamilyRecordUnion, FamilyRelation } from "../klone/familienakte/lib/family-data-model.ts";
 
+
+/* Abgleich FA #9 (Klaus 09.12.2026: „du kannst 9 und 10 einbauen“; Familienakte 2.28.107 Fund 8): der verbundene Kalender wird auch geholt,
+   wenn der Kalender nicht offen ist – dann gleicht die unsichtbare Glocke ab. Es gleicht aber immer nur EIN Fenster ab (sonst könnten
+   Glocke und Kalender denselben Schritt zweimal tun): wer die Web-Sperre „pa-kalender-abgleich“ hält, führt. Der offene Kalender hat
+   Vorrang – er meldet sich über den Kanal, die Glocke lässt los, sobald ihr laufender Schritt fertig ist (`exklusiv` des Klons), und
+   stellt sich wieder hinten an. Ohne Web Locks (alte WebView) gleicht wie bisher nur der offene Kalender ab. */
+const SPERRE = "pa-kalender-abgleich";
+const kanal = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("pa-kalender-abgleich");
+function useFuehrer(neuLesen: () => Promise<void>): boolean {
+  const [fuehrer, setFuehrer] = useState(false);
+  useEffect(() => {
+    const locks = (navigator as Navigator & { locks?: LockManager }).locks;
+    if (!locks) { setFuehrer(!NUR_GLOCKE); return undefined; }
+    let aus = false, loslassen: (() => void) | null = null;
+    const anstellen = () => {
+      if (aus) return;
+      let bekommen = false;
+      // Der Kalender sagt Bescheid, solange er wartet; die Glocke gibt dann ab.
+      const warten = NUR_GLOCKE ? 0 : window.setInterval(() => { if (!bekommen) kanal?.postMessage("kalender-will"); }, 300);
+      if (!NUR_GLOCKE) kanal?.postMessage("kalender-will");
+      void locks.request(SPERRE, async () => {
+        bekommen = true; if (warten) window.clearInterval(warten);
+        if (aus) return;
+        await neuLesen().catch(() => undefined); // frisch lesen, bevor abgeglichen wird – das andere Fenster kann geschrieben haben
+        setFuehrer(true);
+        await new Promise<void>((frei) => { loslassen = frei; });
+        setFuehrer(false);
+        await exklusiv(async () => undefined); // ein laufender Abgleich dieses Fensters endet, bevor die Sperre frei wird
+      }).catch(() => undefined).finally(() => { if (warten) window.clearInterval(warten); if (NUR_GLOCKE && !aus) window.setTimeout(anstellen, 200); });
+    };
+    const hoeren = (ev: MessageEvent) => { if (NUR_GLOCKE && ev.data === "kalender-will" && loslassen) { const f = loslassen; loslassen = null; f(); } };
+    kanal?.addEventListener("message", hoeren);
+    anstellen();
+    return () => { aus = true; kanal?.removeEventListener("message", hoeren); if (loslassen) { const f = loslassen; loslassen = null; f(); } };
+  }, [neuLesen]);
+  return fuehrer;
+}
 type Stand = { handle: FileSystemDirectoryHandle | null; records: FamilyRecordUnion[]; relations: FamilyRelation[] };
 const frage = new URLSearchParams(location.search);
 const NUR_GLOCKE = frage.get("nur") === "glocke";
@@ -89,7 +127,8 @@ function Seite() {
   }, []);
   useEffect(() => { void laden(); }, [laden]);
   // Verbundener Kalender (Google, Microsoft, Gerätekalender, Datei): Abgleich und Anmeldung der Familienakte, unverändert.
-  useKalenderAutoAbgleich(NUR_GLOCKE ? null : stand.handle, stand.records, stand.relations, laden, setMeldung);
+  const fuehrer = useFuehrer(laden);
+  useKalenderAutoAbgleich(fuehrer ? stand.handle : null, stand.records, stand.relations, laden, setMeldung);
   // ⟳ am Kalender (Familienakte 2.28.107, Fund 8): dort meldet die Startseite der Familienakte, was „Aktualisieren“ tut – in der Akte
   // gibt es sie nicht, ohne diese Zeile täte der Knopf nichts. Hier: Kalender holen und abgleichen (`kalenderJetzt` des Klons), neu lesen.
   useEffect(() => {

@@ -1,0 +1,136 @@
+diff --git a/app.js b/app.js
+index 4511cff1..583a2e93 100644
+--- a/app.js
++++ b/app.js
+@@ -2189,6 +2189,7 @@ addEventListener('message', async ev => {
+   if (!ausKalender && !ausGlocke) return;
+   if (d.typ === 'pa-kaesten' && ausKalender) { Object.assign(kalKaesten, d.offen || {}); document.querySelectorAll('.kalkasten').forEach(b => { const an = !!kalKaesten[b.dataset.k]; b.classList.toggle('an', an); b.setAttribute('aria-pressed', String(an)); }); }
+   if (d.typ === 'pa-kalender-meldung' && ausKalender) rahmenMelden(String(d.text || ''), d.gut !== false);
++  if (d.typ === 'pa-kalender-meldung' && ausGlocke && !(k && rahmen.was === 'kalender')) toast(String(d.text || '')); /* Abgleich FA #9: die Glocke holt, wenn der Kalender zu ist */
+   if (d.typ === 'pa-kalender-geaendert') { const vorher = JSON.stringify(echt.termine); await termineLaden(); if (ausKalender && g) g.contentWindow.location.reload(); /* neu zeichnen nur, wenn sich wirklich etwas geändert hat – sonst klappt zu, was gerade aufgeklappt wurde */ if (ausGlocke && vorher !== JSON.stringify(echt.termine) && s.ansicht === 'start' && !$('rahmenort').innerHTML && !$('fensterort').innerHTML && !s.frage && !sprech.an) mainZeigen(); }
+   if (d.typ === 'pa-glocke' && ausGlocke) { glocke.laeutet = !!d.an; glockeNeu(); } /* läutet es, wackelt nur die Glocke; der Rahmen der Glocke bleibt unsichtbar (Ton und Meldung des Geräts kommen von dort) */
+   /* Seitenleiste der Familienakte im Kalender: Zurück und Startseite schließen den Kalender, „Seite wählen“ zeigt den Baum, Hilfe die Hilfe der Akte. */
+diff --git a/src/kalender-seite.tsx b/src/kalender-seite.tsx
+index f8b2600a..a745bdc0 100644
+--- a/src/kalender-seite.tsx
++++ b/src/kalender-seite.tsx
+@@ -8,6 +8,7 @@ import { browserVault, readLocalVaultData, updateLocalScheduleStatus } from "../
+ import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
+ import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich, kalenderJetzt, KalenderFragenHost } from "../klone/familienakte/app/kalender-karte.tsx";
+ import { aktualisiererSetzen } from "../klone/familienakte/app/start-aktualisieren.tsx";
++import { exklusiv } from "../klone/familienakte/app/kalender-einlesen.ts";
+ import { anmeldeRueckkehr } from "../klone/familienakte/app/kalender-anbieter.ts";
+ import { KALENDER_OEFFNEN } from "../klone/familienakte/app/erinnern-teil.tsx";
+ import { ArtSymbol, NotizFensterHost } from "../klone/familienakte/app/notiz-knopf.tsx";
+@@ -23,6 +24,43 @@ import { PapierkorbKarte } from "../klone/familienakte/app/papierkorb-karte.tsx"
+ import { memoryData, STIMMUNGEN } from "../klone/familienakte/lib/family-memory.ts";
+ import type { FamilyRecordUnion, FamilyRelation } from "../klone/familienakte/lib/family-data-model.ts";
+ 
++
++/* Abgleich FA #9 (Klaus 09.12.2026: „du kannst 9 und 10 einbauen“; Familienakte 2.28.107 Fund 8): der verbundene Kalender wird auch geholt,
++   wenn der Kalender nicht offen ist – dann gleicht die unsichtbare Glocke ab. Es gleicht aber immer nur EIN Fenster ab (sonst könnten
++   Glocke und Kalender denselben Schritt zweimal tun): wer die Web-Sperre „pa-kalender-abgleich“ hält, führt. Der offene Kalender hat
++   Vorrang – er meldet sich über den Kanal, die Glocke lässt los, sobald ihr laufender Schritt fertig ist (`exklusiv` des Klons), und
++   stellt sich wieder hinten an. Ohne Web Locks (alte WebView) gleicht wie bisher nur der offene Kalender ab. */
++const SPERRE = "pa-kalender-abgleich";
++const kanal = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("pa-kalender-abgleich");
++function useFuehrer(neuLesen: () => Promise<void>): boolean {
++  const [fuehrer, setFuehrer] = useState(false);
++  useEffect(() => {
++    const locks = (navigator as Navigator & { locks?: LockManager }).locks;
++    if (!locks) { setFuehrer(!NUR_GLOCKE); return undefined; }
++    let aus = false, loslassen: (() => void) | null = null;
++    const anstellen = () => {
++      if (aus) return;
++      let bekommen = false;
++      // Der Kalender sagt Bescheid, solange er wartet; die Glocke gibt dann ab.
++      const warten = NUR_GLOCKE ? 0 : window.setInterval(() => { if (!bekommen) kanal?.postMessage("kalender-will"); }, 300);
++      if (!NUR_GLOCKE) kanal?.postMessage("kalender-will");
++      void locks.request(SPERRE, async () => {
++        bekommen = true; if (warten) window.clearInterval(warten);
++        if (aus) return;
++        await neuLesen().catch(() => undefined); // frisch lesen, bevor abgeglichen wird – das andere Fenster kann geschrieben haben
++        setFuehrer(true);
++        await new Promise<void>((frei) => { loslassen = frei; });
++        setFuehrer(false);
++        await exklusiv(async () => undefined); // ein laufender Abgleich dieses Fensters endet, bevor die Sperre frei wird
++      }).catch(() => undefined).finally(() => { if (warten) window.clearInterval(warten); if (NUR_GLOCKE && !aus) window.setTimeout(anstellen, 200); });
++    };
++    const hoeren = (ev: MessageEvent) => { if (NUR_GLOCKE && ev.data === "kalender-will" && loslassen) { const f = loslassen; loslassen = null; f(); } };
++    kanal?.addEventListener("message", hoeren);
++    anstellen();
++    return () => { aus = true; kanal?.removeEventListener("message", hoeren); if (loslassen) { const f = loslassen; loslassen = null; f(); } };
++  }, [neuLesen]);
++  return fuehrer;
++}
+ type Stand = { handle: FileSystemDirectoryHandle | null; records: FamilyRecordUnion[]; relations: FamilyRelation[] };
+ const frage = new URLSearchParams(location.search);
+ const NUR_GLOCKE = frage.get("nur") === "glocke";
+@@ -89,7 +127,8 @@ function Seite() {
+   }, []);
+   useEffect(() => { void laden(); }, [laden]);
+   // Verbundener Kalender (Google, Microsoft, Gerätekalender, Datei): Abgleich und Anmeldung der Familienakte, unverändert.
+-  useKalenderAutoAbgleich(NUR_GLOCKE ? null : stand.handle, stand.records, stand.relations, laden, setMeldung);
++  const fuehrer = useFuehrer(laden);
++  useKalenderAutoAbgleich(fuehrer ? stand.handle : null, stand.records, stand.relations, laden, setMeldung);
+   // ⟳ am Kalender (Familienakte 2.28.107, Fund 8): dort meldet die Startseite der Familienakte, was „Aktualisieren“ tut – in der Akte
+   // gibt es sie nicht, ohne diese Zeile täte der Knopf nichts. Hier: Kalender holen und abgleichen (`kalenderJetzt` des Klons), neu lesen.
+   useEffect(() => {
+diff --git a/tests/kalender-fuehrer.cjs b/tests/kalender-fuehrer.cjs
+new file mode 100644
+index 00000000..3d31ff61
+--- /dev/null
++++ b/tests/kalender-fuehrer.cjs
+@@ -0,0 +1,52 @@
++// Probe „Kalender im Hintergrund, nur ein Fenster gleicht ab“ (Abgleich FA #9, Klaus 09.12.2026; Familienakte 2.28.107 Fund 8).
++// Gerätekalender gestellt (Capacitor-Plugin FamilienakteKalender in jedem Fenster, Zähler im obersten Fenster). Geprüft:
++//  (1) Kalender zu → die unsichtbare Glocke holt den Termin trotzdem;
++//  (2) Glocke und offener Kalender zugleich → nie zwei Abgleiche gleichzeitig, der Termin liegt genau einmal im Register;
++//  (3) der offene Kalender übernimmt (er holt selbst).
++// Vorher: python3 -m http.server 8765; dann node tests/kalender-fuehrer.cjs.
++// Gegenprobe GEGEN=1: Kalender-Bau ohne Führer-Wahl (jedes Fenster gleicht ab) → rot; GEGEN=2: Stand vor #9 (Glocke holt nie) → rot.
++const { chromium } = require('playwright');
++const fs = require('fs'), path = require('path');
++const GEGEN = process.env.GEGEN || '';
++(async () => {
++  const b = await chromium.launch(); let gruen = 0; const rot = [];
++  const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); };
++  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
++  if (GEGEN) { let js = fs.readFileSync(path.join(__dirname, '..', 'rahmen', 'kalender', 'kalender.js'), 'utf8');
++    const i = js.indexOf('BroadcastChannel("pa-kalender-abgleich")'); if (i < 0) throw new Error('Gegenprobe greift nicht');
++    const re = /if\(!(\w+)\)\{(\w+)\(!(\w+)\);return\}/; const rest = js.slice(i); if (!re.test(rest)) throw new Error('Gegenprobe greift nicht (Muster)');
++    // GEGEN=1: jedes Fenster führt, ohne Sperre; GEGEN=2: nur der offene Kalender führt (Stand vor #9)
++    js = js.slice(0, i) + rest.replace(re, GEGEN === '1' ? '{$2(!0);return}' : '{$2(!$3);return}');
++    await ctx.route('**/rahmen/kalender/kalender.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
++  await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
++  await ctx.addInitScript(() => {
++    const top = window.top; if (window === top) { window.__lauf = { jetzt: 0, max: 0, lesen: 0, von: [] }; }
++    const morgen = new Date(); morgen.setDate(morgen.getDate() + 1); morgen.setHours(10, 0, 0, 0);
++    const plugin = { zustand: async () => ({ erlaubt: true }), erlauben: async () => ({ erlaubt: true }), kalender: async () => ({ kalender: [{ id: 'k1', name: 'Probe' }] }),
++      lesen: async () => { const l = top.__lauf; l.jetzt++; l.lesen++; l.max = Math.max(l.max, l.jetzt); l.von.push(/nur=glocke/.test(location.search) ? 'glocke' : window === top ? 'akte' : 'kalender');
++        await new Promise(r => setTimeout(r, 400)); l.jetzt--; return { termine: [{ eintragId: 'g1', titel: 'Zahnarzt Probe', beginn: morgen.getTime(), ende: morgen.getTime() + 3600000 }] }; },
++      schreiben: async () => ({ eintragId: 'neu' }), entfernen: async () => ({}) };
++    if (window !== top) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { FamilienakteKalender: plugin } };
++    try { localStorage.setItem('familienakte-kalender-v1', JSON.stringify({ anbieter: 'geraet', kalenderId: 'k1', kalenderName: 'Probe', erinnerungen: [], einlesen: { an: true, kalender: [{ id: 'k1', name: 'Probe' }], staende: {} } })); } catch {}
++  });
++  const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
++  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
++  const zahl = () => p.evaluate(async () => (await window.PrivateAkteTresor.kalender.termine()).termine.filter(t => /Zahnarzt Probe/.test(t.titel || t.title || '')).length);
++  // (1) nur die Glocke läuft
++  await p.waitForFunction(() => window.__lauf.lesen >= 1, null, { timeout: 15000 }).catch(() => {});
++  await p.waitForTimeout(1500);
++  soll(await p.evaluate(() => window.__lauf.von.includes('glocke')), `Kalender zu: die Glocke holt (${await p.evaluate(() => window.__lauf.von.join(','))})`);
++  soll(await zahl() === 1, `Termin aus dem Gerätekalender liegt einmal im Register (${await zahl()})`);
++  // (2) Kalender öffnen, während die Glocke läuft; danach mehrmals „zurück in die App“
++  await p.evaluate(() => { window.__lauf.von = []; fRahmen('kalender'); });
++  await p.waitForTimeout(4000);
++  for (let i = 0; i < 3; i++) { await p.evaluate(() => { for (const f of [window, ...[...document.querySelectorAll('iframe')].map(x => x.contentWindow)]) try { f.document.dispatchEvent(new Event('visibilitychange')); } catch {} }); await p.waitForTimeout(800); }
++  const l = await p.evaluate(() => window.__lauf);
++  soll(l.max === 1, `nie zwei Abgleiche zugleich (höchstens ${l.max} gleichzeitig)`);
++  soll(await zahl() === 1, `Termin weiter genau einmal (${await zahl()})`);
++  // (3) der offene Kalender führt: er holt selbst
++  soll(l.von.includes('kalender'), `der offene Kalender holt selbst (${l.von.join(',')})`);
++  soll(!fehler.length, 'keine Fehler auf der Seite: ' + fehler.join(' | '));
++  await b.close();
++  console.log(`Kalender-Führer: ${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);
++})();
