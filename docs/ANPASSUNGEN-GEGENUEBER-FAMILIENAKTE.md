@@ -132,3 +132,10 @@ Spalte „Für die Familienakte“: was dort zu prüfen wäre. Das sind Hinweise
 
 - **07.12.2026 (0.9.37):** „Sicherung einfach“ nachgezogen. Anders als in der Familienakte: die Akte hat keinen Arbeitsplatz zum Umziehen (eigener Speicher der App),
   „Lesbar“ und „Synchron halten“ gibt es hier nicht; das einzelne Backup geht weiter nach `Private-Akte-Backup/`. `sicherungsAmpel` kommt unverändert aus dem Klon.
+
+- **09.12.2026 (0.9.44):** „Stapel prüfen“ unverändert aus dem Klon (2.28.111) im eigenen Rahmen `rahmen/stapel`. Anders als in der Familienakte: die Akte hat
+  keinen Eingang als Warteschlange – die Briefe bleiben bis „Ablegen“ nur im Speicher der Seite (`src/stapel-seite.tsx`). Darum gibt es hier keine Liste
+  „PDFs aus dem Eingang“ und kein „Zurückholen“ am aufgeteilten Stapel; dafür fragt das Schließen mit offenen Briefen: „In den Eingang legen“ (= Bereich
+  „Sonstiges“, ohne Einordnung) / „Verwerfen“ (erkannte Fristen weg) / „Weiter prüfen“. Ablegen setzt Bereich, Titel, Datum und „Absender: …“ in der Notiz
+  (die Akte liest den Absender aus der Notiz); erkannte Fristen werden mit der Unterlage verknüpft. Fund für die Familienakte: „Abbrechen“ im Masse-Lauf
+  wirkt erst vor der nächsten Seite – bei einseitigen PDFs läuft das nächste PDF schon, ehe es greift (zweiter Tipp nötig).

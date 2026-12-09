@@ -1,0 +1,27 @@
+{
+  "fassung": "0.4.38",
+  "datum": "2026-12-07",
+  "freigabe": "Klaus 07.12.2026 über die Hauptsitzung „HS Familienakte“ (Ausgabe Android, Windows, PWA freigegeben); Läufe von der HS gestartet",
+  "inhalt": "Fundstelle der gelernten Frist-Wahl (Grund mit Zitat, Wert unverändert); Kern und Übergabe gegen die vereinfachte Familienakte geprüft (#139)",
+  "commit": "d52bb30",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.38",
+  "android": {
+    "lauf": 47935198228,
+    "datei": "Datei-Organizer-Pro-0.4.38.apk",
+    "code": 78,
+    "bytes": 72205188,
+    "sha256": "b7bebedda51a9c73b59a1c0814f8f45b8436681cbcfb11fe710addc1df0a9f9a",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.38.apk"
+  },
+  "windows": {
+    "lauf": 47938999495,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.38-x64-setup.exe",
+    "bytes": 87361163,
+    "sha256": "e99034d5d6f41320a8fd5b83df4fa7c55a08d81d1cae3d73e47ba5a6c2e1efde",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.38-x64-setup.exe",
+    "github_release": "auch an v0.4.38"
+  },
+  "basic": "über Pages (Lauf „pages build and deployment“ 47933481348 auf d52bb30 grün)",
+  "nachgeprueft": "APK und Windows-Installer anonym vom öffentlichen Release geladen, Größe und SHA-256 selbst gerechnet = Angabe im Release (Claude, S9). Update-Server und Pages aus der Sitzung nicht erreichbar (Netz gesperrt), nur in den Läufen geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.39 (Code 79)."
+}

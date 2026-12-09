@@ -8,6 +8,22 @@ const FA = resolve(process.env.FAMILIENAKTE || "../Meine-Familienakte"), LANG = 
 if (!existsSync(join(LANG, "deu.traineddata"))) { console.error("Sprachdaten fehlen:", LANG); process.exit(2); }
 const { createWorker } = await import("tesseract.js");
 const worker = await createWorker("deu", 1, { langPath: LANG, gzip: false, cachePath: join(ziel, ".tess") });
+// Lesekern „Seiten putzen“ (byte-gleich aus Workflow PDF Pro, src/public/vendor/lesekern/): wie in der App. Mit einer Leinwand für Node
+// (@napi-rs/canvas oder canvas, falls installiert) wird jede Seite geputzt: putzen(…, { leinwand }); ohne nur PSM 3 (automatische
+// Seitenaufteilung) statt PSM 6. LESEKERN=aus = wie früher (für Vergleiche).
+const vm = await import("node:vm"); const ctx = { module: { exports: {} } }; vm.createContext(ctx);
+vm.runInContext(readFileSync(new URL("../src/public/vendor/lesekern/seite-putzen.js", import.meta.url), "utf8"), ctx); // byte-gleich, nur geladen
+const Putzen = ctx.module.exports;
+const leinwandMod = process.env.LESEKERN === "aus" ? null : await import("@napi-rs/canvas").catch(() => import("canvas")).catch(() => null);
+if (process.env.LESEKERN !== "aus") await worker.setParameters({ tessedit_pageseg_mode: Putzen.PARAMETER.psm });
+const lesen = async (bytes) => {
+  if (!leinwandMod) return worker.recognize(bytes);
+  const { createCanvas, loadImage } = leinwandMod; const bild = await loadImage(bytes);
+  const c = createCanvas(bild.width, bild.height); c.getContext("2d").drawImage(bild, 0, 0);
+  const r = Putzen.putzen(c, { leinwand: (w, h) => createCanvas(w, h) });
+  return worker.recognize(r.leinwand.toBuffer("image/png"));
+};
+if (!leinwandMod && process.env.LESEKERN !== "aus") console.error("Hinweis: ohne Leinwand-Modul (@napi-rs/canvas) nur PSM 3, nicht geputzt.");
 const gehe = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? (n.endsWith(".txt") ? [p] : gehe(p)) : []; });
 // Abstand nach Levenshtein auf Wörtern bzw. Zeichen (bei langen Texten auf Wortebene, Zeichen über die Wortpaare genähert)
 const lev = (a, b) => { let v = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(v[j] + 1, n[j - 1] + 1, v[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); v = n; } return v[b.length]; };
@@ -17,7 +33,7 @@ for (const sd of gehe(join(scan, ".seiten")).sort()) {
   const pfad = relative(join(scan, ".seiten"), sd);
   const seiten = readdirSync(sd).sort((a, b) => parseInt(a) - parseInt(b));
   let text = "";
-  for (const s of seiten) text += (await worker.recognize(readFileSync(join(sd, s)))).data.text + "\n";
+  for (const s of seiten) text += (await lesen(readFileSync(join(sd, s)))).data.text + "\n";
   mkdirSync(dirname(join(ziel, pfad)), { recursive: true }); writeFileSync(join(ziel, pfad), text);
   const soll = norm(readFileSync(join(stapel, pfad), "utf8")), ist = norm(text), sw = soll.split(" "), iw = ist.split(" ");
   guete.push({ datei: pfad, seiten: seiten.length, woerter: sw.length, wortfehler: lev(sw, iw), zeichen: soll.length, zeichenfehler: soll.length < 6000 ? lev(soll, ist) : null });

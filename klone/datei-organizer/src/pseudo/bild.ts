@@ -6,7 +6,7 @@ import type { Flaeche } from "../../lib/pseudo/flaechen.ts";
 
 type TessWort = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
 type TessErgebnis = { data: { text: string; words?: TessWort[]; blocks?: Array<{ paragraphs: Array<{ lines: Array<{ words: TessWort[] }> }> }> | null } };
-type TessWorker = { recognize: (b: Blob, o?: object, aus?: object) => Promise<TessErgebnis> };
+type TessWorker = { recognize: (b: Blob, o?: object, aus?: object) => Promise<TessErgebnis>; setParameters?: (p: Record<string, string>) => Promise<unknown> };
 type Welt = typeof globalThis & { Tesseract?: { createWorker: (s: string, o: number, x: object) => Promise<TessWorker> } };
 const welt = globalThis as Welt;
 const basis = () => new URL("vendor/", document.baseURI).href;
@@ -14,19 +14,33 @@ const basis = () => new URL("vendor/", document.baseURI).href;
 let skript: Promise<void> | null = null;
 let arbeiter: Promise<TessWorker> | null = null;
 function tesseract(): Promise<TessWorker> {
-  if (!skript) skript = new Promise((ok, nein) => { const s = document.createElement("script"); s.src = basis() + "tesseract/tesseract.min.js"; s.onload = () => ok(); s.onerror = () => { skript = null; nein(new Error("Texterkennung nicht geladen")); }; document.head.appendChild(s); });
+  const laden = (rel: string) => new Promise<void>((ok, nein) => { const s = document.createElement("script"); s.src = basis() + rel; s.onload = () => ok(); s.onerror = () => nein(new Error(`${rel} nicht geladen`)); document.head.appendChild(s); });
+  // Lesekern (Workflow PDF Pro, byte-gleich in vendor/lesekern/) VOR tesseract.min.js anbinden: hier gehen Bild-Bytes hinein, also wird
+  // nichts geputzt (die Lage der Wörter bleibt die des Originals) – nur die Seitenaufteilung ist automatisch (PSM 3 statt PSM 6).
+  if (!skript) skript = laden("lesekern/seite-putzen.js").then(() => {
+    (welt as unknown as { WFPSeitePutzen?: { fensterAnbinden: (w: Window, o: object) => void } }).WFPSeitePutzen?.fensterAnbinden(window, { leser: () => "tesseract" });
+  }, () => undefined).then(() => laden("tesseract/tesseract.min.js")).catch((e) => { skript = null; throw new Error(`Texterkennung nicht geladen (${(e as Error).message})`); });
   if (!arbeiter) arbeiter = skript.then(() => welt.Tesseract!.createWorker("deu", 1, { workerPath: basis() + "tesseract/worker.min.js", corePath: basis() + "tesseract/", langPath: basis() + "tesseract/lang", gzip: false, cacheMethod: "none" }));
   arbeiter.catch(() => { arbeiter = null; });
   return arbeiter;
 }
 
-/** Text und Wörter mit Lage (Pixel des Bildes). */
+/** Text und Wörter mit Lage (Pixel des Bildes). Abdecken ist hier Schutz: gelesen wird mit automatischer Seitenaufteilung (PSM 3, wie der
+ *  Lesekern) UND zusätzlich als ein Block (PSM 6, wie bis 0.4.38) – Wörter, die nur PSM 6 findet (z. B. ein Kennzeichen im Foto), kommen
+ *  dazu, damit nichts durchrutscht, was früher abgedeckt wurde. Der Text für die KI bleibt der aus PSM 3. */
 export async function bildLesen(b: Blob): Promise<{ text: string; woerter: Wort[] }> {
   const w = await tesseract();
-  const frist = new Promise<never>((_, nein) => setTimeout(() => nein(new Error("Texterkennung dauerte zu lange")), 90000));
-  const r = await Promise.race([w.recognize(b, {}, { text: true, blocks: true }), frist]);
-  const roh: TessWort[] = r.data.words?.length ? r.data.words : (r.data.blocks || []).flatMap((bl) => bl.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words)));
-  return { text: r.data.text || "", woerter: roh.filter((x) => x.text?.trim()).map((x) => ({ text: x.text, x0: x.bbox.x0, y0: x.bbox.y0, x1: x.bbox.x1, y1: x.bbox.y1 })) };
+  const frist = new Promise<never>((_, nein) => setTimeout(() => nein(new Error("Texterkennung dauerte zu lange")), 180000));
+  const woerterAus = (r: TessErgebnis): Wort[] => {
+    const roh: TessWort[] = r.data.words?.length ? r.data.words : (r.data.blocks || []).flatMap((bl) => bl.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words)));
+    return roh.filter((x) => x.text?.trim()).map((x) => ({ text: x.text, x0: x.bbox.x0, y0: x.bbox.y0, x1: x.bbox.x1, y1: x.bbox.y1 }));
+  };
+  const lesen = async (psm: string) => { await w.setParameters?.({ tessedit_pageseg_mode: psm }); return w.recognize(b, {}, { text: true, blocks: true }); };
+  const [r3, r6] = await Promise.race([(async () => [await lesen("3"), await lesen("6")] as const)(), frist]);
+  const w3 = woerterAus(r3);
+  const deckt = (a: Wort, x: Wort) => Math.min(a.x1, x.x1) > Math.max(a.x0, x.x0) && Math.min(a.y1, x.y1) > Math.max(a.y0, x.y0);
+  const nur6 = woerterAus(r6).filter((x) => !w3.some((a) => deckt(a, x)));
+  return { text: r3.data.text || "", woerter: [...w3, ...nur6] };
 }
 
 /** Gesichter, wenn der Browser das kann (Chrome mit „Shape Detection“). Sonst leer – dann deckt man selbst ab. */

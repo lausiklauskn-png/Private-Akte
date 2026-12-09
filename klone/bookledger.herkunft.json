@@ -1,8 +1,8 @@
 {
  "name": "bookledger",
  "quelle": "https://github.com/lausiklauskn-png/BookLedgerPro",
- "commit": "5f7424c2c15cdce6065af0ee1c60b3ee84b75b9e",
- "standVom": "2026-11-18T20:22:15+01:00",
+ "commit": "42bdd159932f906883ad6b9b389da006485c3258",
+ "standVom": "2026-12-09T22:03:59+00:00",
  "auswahl": [
   "src/domain/money.js",
   "src/domain/kassenbuch.js",

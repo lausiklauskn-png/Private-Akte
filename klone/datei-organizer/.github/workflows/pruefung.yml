@@ -29,3 +29,7 @@ jobs:
         run: node tests/ki-sortieren-probe.mjs
       - name: Oberfläche Pseudonymisierer
         run: node tests/pseudo-probe.mjs
+      - name: Stapel prüfen und Lesekern (Seiten putzen, PaddleOCR, Trennblatt, Masse, lesbare Kopie)
+        run: node tests/stapel-probe.mjs
+      - name: Stapel prüfen – Gegenprobe (muss rot werden)
+        run: node tests/stapel-probe.mjs --gegenprobe

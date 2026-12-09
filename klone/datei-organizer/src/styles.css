@@ -454,3 +454,71 @@ a { color: var(--teal); }
 /* Frage beim Schließen (Android: Zurück am Anfang) */
 .frage-hinter { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(11,49,84,.45); }
 .frage-kasten { max-width: 460px; width: 100%; }
+
+/* Kasten „Texterkennung“ (Lesekern, 0.4.39) */
+.ocr-wahl{display:flex;flex-wrap:wrap;gap:6px 16px}
+.ocr-wahl label{display:inline-flex;align-items:center;gap:6px;min-height:44px;overflow-wrap:anywhere}
+.ocr-wahl em{font-style:normal;font-size:.86em}
+
+/* Stapel prüfen (0.4.39) – Aufbau wie „Stapel prüfen“ der Familienakte */
+.stapel-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; }
+.stapel-leiste progress { width: 140px; height: 8px; }
+.spin { animation: stapel-dreh 1.1s linear infinite; }
+@keyframes stapel-dreh { to { transform: rotate(360deg); } }
+.modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(9,38,63,.45); display: grid; place-items: start center; overflow: auto; padding: 18px 10px; }
+.modal.stapel-pruefen { width: min(980px, 100%); background: var(--paper); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 16px; }
+.stapel-pruefen .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stapel-pruefen .modal-head h2 { margin: 0; }
+.stapel-schritte { display: flex; gap: 6px 14px; flex-wrap: wrap; list-style: none; padding: 0; margin: 10px 0 12px; font-size: .9rem; color: var(--muted); }
+.stapel-schritte li { display: inline-flex; align-items: center; gap: 6px; }
+.stapel-schritte b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); font-size: .78rem; }
+.stapel-schritte li.jetzt { color: var(--navy); font-weight: 700; } .stapel-schritte li.jetzt b { background: var(--navy); color: #fff; border-color: var(--navy); }
+.stapel-schritte li.fertig b { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+.stapel-zwischen { margin: 14px 0 6px; font-size: .98rem; }
+.stapel-liste { list-style: none; padding: 0; margin: 0; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.stapel-liste li { padding: 4px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.stapel-liste li:last-child { border-bottom: 0; }
+.check-row { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
+.stapel-zeile-text { overflow-wrap: anywhere; }
+.stapel-auto { margin-top: 10px; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 9px; justify-content: flex-end; margin-top: 14px; }
+.stapel-stand { display: flex; align-items: center; gap: 8px; color: var(--navy); }
+.stapel-art { font-weight: 700; padding: 6px 10px; border-radius: 8px; margin: 6px 0; }
+.stapel-art.sicher { background: var(--green-soft); color: var(--green); } .stapel-art.vorschlag { background: var(--amber-soft); color: var(--amber); }
+.stapel-leser { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.stapel-leser-kopf { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 10px; background: var(--blue-soft); font-size: .9rem; }
+.stapel-leser-kopf input[type=number] { width: 4.2em; }
+.stapel-woerter { color: var(--amber); font-weight: 700; }
+.stapel-wort-fenster { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--amber-soft); border-bottom: 1px solid var(--line); }
+.stapel-wort-fenster input { min-width: 10em; }
+.stapel-band { max-height: min(72vh, 900px); overflow: auto; background: #e9eef2; padding: 8px; }
+.stapel-seite { position: relative; max-width: 900px; margin: 0 auto; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.18); }
+.stapel-seite.weg { opacity: .38; }
+.stapel-seite.teil-1 { box-shadow: 0 1px 6px rgba(0,0,0,.18), -4px 0 0 var(--teal); }
+.stapel-seite-bild { position: relative; width: 100%; overflow: hidden; }
+.stapel-seite-bild img, .stapel-seite-bild canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.stapel-seite-bild canvas:not(.da) { visibility: hidden; }
+.stapel-seite-knoepfe { position: absolute; right: 6px; top: 6px; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.9); border-radius: 9px; padding: 2px 6px; }
+.stapel-weg { font-size: .82rem; color: var(--muted); } .stapel-beilage { font-size: .78rem; color: var(--amber); }
+.stapel-wort { position: absolute; padding: 0; border: 0; border-bottom: 2px solid #c98a00; background: rgba(255, 213, 0, .35); border-radius: 2px; }
+.stapel-spalt { display: flex; align-items: center; gap: 8px; max-width: 900px; margin: 0 auto; min-height: 30px; padding: 4px 0; }
+.stapel-schnitt { flex: 1; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--muted); padding: 6px 4px; border-top: 2px dotted transparent; text-align: left; }
+.stapel-schnitt:hover .stapel-spalt-text { color: var(--navy); }
+.stapel-spalt-text { font-size: .8rem; }
+.stapel-spalt.an .stapel-schnitt { color: var(--navy); font-weight: 700; }
+.stapel-spalt.an.sicher .stapel-schnitt, .stapel-spalt.an.hand .stapel-schnitt { border-top: 3px solid var(--navy); }
+.stapel-spalt.an.vorschlag .stapel-schnitt { border-top: 3px dashed var(--amber); }
+.stapel-spalt-art { font-size: .78rem; color: var(--green); font-weight: 700; }
+.stapel-briefkopf { overflow-wrap: anywhere; }
+.stapel-einordnen-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 8px; }
+.stapel-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.stapel-karte { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.stapel-karte.stimmt { border-color: var(--green); background: var(--green-soft); }
+.stapel-felder { display: grid; gap: 6px; }
+.stapel-felder label { display: grid; grid-template-columns: 5.5em 1fr; align-items: center; gap: 6px; font-size: .9rem; }
+.stapel-felder input, .stapel-felder select { width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.stapel-termin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.stapel-zitat { display: block; width: 100%; font-size: .82rem; color: var(--muted); }
+.stapel-kopie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.stapel-ergebnis { font-weight: 700; color: var(--green); }
+@media (max-width: 640px) { .stapel-felder label { grid-template-columns: 1fr; } .modal.stapel-pruefen { padding: 12px 10px; } }

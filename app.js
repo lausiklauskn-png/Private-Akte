@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.43', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.44', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -544,7 +544,7 @@ const kiNachKnopf = () => { const f = window.PrivateAkteTresor?.kisort?.fehlend?
 const kiRueck = () => { try { return localStorage.getItem('pa_ki_rueckfragen') !== 'aus'; } catch { return true; } };
 function vEingang(){
   const n = echtSortiert(offenEinordnen()), kn = kivOffen(), sicher = kn.filter(d => kivAn(kiv.get(d.id))).length;
-  return `<h1 class="titel mitki">Eingang <span class="zahlklein">${n.length}</span><span class="kileiste">${kn.length ? `<button class="knopf" data-a="ki-alles" ${sicher ? '' : 'disabled'} data-tipp="Angehakte Vorschläge der KI übernehmen – danach fertig eingeordnet">Alles übernehmen (${sicher})</button>` : ''}${kiNachKnopf()}<button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'} data-tipp="Pseudonymisiert an eine große KI, zurück kommen Vorschläge">Große KI</button></span></h1>
+  return `<h1 class="titel mitki">Eingang <span class="zahlklein">${n.length}</span><span class="kileiste">${kn.length ? `<button class="knopf" data-a="ki-alles" ${sicher ? '' : 'disabled'} data-tipp="Angehakte Vorschläge der KI übernehmen – danach fertig eingeordnet">Alles übernehmen (${sicher})</button>` : ''}${kiNachKnopf()}<button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'} data-tipp="Pseudonymisiert an eine große KI, zurück kommen Vorschläge">Große KI</button><button class="knopf" data-a="stapel" ${T() ? '' : 'disabled'} data-stapel-knopf data-tipp="Viele Seiten auf einmal: trennen, lesen, einordnen – du bestätigst">Stapel prüfen</button></span></h1>
   <div class="abschnitt" id="eingang-liste"><div class="liste">${n.length ? n.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (n.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Alles eingeordnet.</p>'}</div></div>${fuss()}`;
 }
 /* Der Baum (Bild und Film aus der Discovery-Seite des Datei-Organizers) */
@@ -1755,6 +1755,7 @@ function fImportWahl(){
   fenster(`${fk('Importieren','Etwas in die Akte holen.')}<div class="liste">
    ${z('echt-neu','datei','Datei in die Akte legen','eine Datei vom Gerät – sie liegt danach unter „Deine Unterlagen“', !bereit)}
    ${paTresor() ? z('tresor-holen','ordner','Aus dem Pro-Tresor holen','Dateien und Sortierung, die Datei-Organizer Pro hierher gegeben hat', !bereit) : ''}
+   ${z('stapel','pdf','Stapel prüfen','gescannte PDFs (auch 30 und mehr) – in Briefe trennen, lesen, einordnen; abgelegt wird erst nach deiner Bestätigung', !bereit)}
    ${z('ordner-import','ordner','Ordner in die Akte legen', kann ? 'viele Dateien auf einmal – mit der Einordnung aus dem Datei-Organizer, wenn sie im Ordner liegt' : 'geht in Chrome oder Edge', !kann || !bereit)}
    ${z('sich-import','schild','Backup einlesen', kann ? 'den Speicher wählen – das jüngste Backup wird gefunden, nichts überschrieben' : 'geht in Chrome oder Edge', !kann)}
   </div>`);
@@ -2195,6 +2196,36 @@ addEventListener('message', async ev => {
   /* Seitenleiste der Familienakte im Kalender: Zurück und Startseite schließen den Kalender, „Seite wählen“ zeigt den Baum, Hilfe die Hilfe der Akte. */
   if (d.typ === 'pa-kalender-geh' && ausKalender) { rahmenZu(); if (d.wohin === 'start' || d.wohin === 'baum') { s.ansicht = d.wohin; s.bereich = null; s.frage = ''; zu(); zeigen(); scrollTo(0, 0); } if (d.wohin === 'hilfe') A.hilfe(); }
   if (d.typ === 'pa-kalender-oeffnen' && ausGlocke) fRahmen('kalender', `tag=${encodeURIComponent(String(d.tag || ''))}&id=${encodeURIComponent(String(d.id || ''))}`);
+});
+/* ---------- Stapel prüfen (0.9.44, Klaus 09.12.2026: „genau derselbe Ablauf wie in der Familienakte“) ----------
+   Das Werkzeug der Familienakte läuft unverändert in einem eigenen Rahmen (rahmen/stapel, Gestell src/stapel-seite.tsx). Der Rahmen bleibt
+   unsichtbar stehen, solange im Hintergrund gelesen wird (Lesen, Texterkennung, Trennen, Vorschläge); am Ende „n Briefe bereit zum Prüfen“
+   mit „Prüfen“. Abgelegt wird erst nach „Stimmt“ und „Ablegen“ – dann liegen die Briefe in der Akte und die Termine im Kalender. */
+const stapel = { laeuft:false, text:'', bereit:null };
+function stapelRahmen(){ return $('stapelrahmen'); }
+A.stapel = () => {
+  zu(); const f = stapelRahmen();
+  if (f) { f.hidden = false; f.contentWindow.postMessage({typ:'pa-stapel-pruefen'}, location.origin); stapel.bereit = null; stapelLeiste(); return; }
+  const n = document.createElement('iframe'); n.id = 'stapelrahmen'; n.title = 'Stapel prüfen'; n.className = 'stapelrahmen';
+  n.setAttribute('allow', 'clipboard-write; fullscreen'); n.src = `./rahmen/stapel/index.html?v=${FASSUNG}`; document.body.appendChild(n);
+};
+A['stapel-pruefen'] = () => A.stapel();
+function stapelLeiste(){
+  let l = $('stapelleiste'); const t = stapel.bereit ? stapel.bereit : stapel.laeuft ? `Stapel wird vorbereitet … ${stapel.text}` : '';
+  if (!t) { if (l) l.remove(); return; }
+  if (!l) { l = document.createElement('div'); l.id = 'stapelleiste'; l.className = 'stapelleiste'; l.setAttribute('role', 'status'); document.body.appendChild(l); }
+  l.innerHTML = `<span>${esc(t)}</span>${stapel.bereit ? '<button class="knopf gruen klein" data-a="stapel-pruefen" data-stapel-bereit>Prüfen</button>' : ''}`;
+}
+addEventListener('message', ev => {
+  const f = stapelRahmen(); if (!f || ev.origin !== location.origin || ev.source !== f.contentWindow) return; const d = ev.data || {};
+  if (d.typ === 'pa-stapel-stand') { stapel.laeuft = !!d.laeuft; stapel.text = String(d.text || ''); stapelLeiste(); }
+  if (d.typ === 'pa-stapel-bereit') { const b = Number(d.briefe) || 0; stapel.laeuft = false;
+    stapel.bereit = d.fehler && !b ? String(d.fehler) : `${b} ${b === 1 ? 'Brief' : 'Briefe'} bereit zum Prüfen`; stapelLeiste(); }
+  if (d.typ === 'pa-stapel-abgelegt' || d.typ === 'pa-kalender-geaendert') { echtLaden().then(() => termineLaden()).then(() => { if (f.hidden && s.ansicht !== 'start') zeigen(); }).catch(() => {}); }
+  const schliessen = () => { if (stapel.laeuft || stapel.bereit) f.hidden = true; else f.remove(); stapelLeiste(); echtLaden().then(() => termineLaden()).then(() => zeigen()).catch(() => {}); };
+  if (d.typ === 'pa-stapel-zu') { stapel.laeuft = stapel.laeuft || !!d.laeuft; schliessen(); }
+  if (d.typ === 'pa-stapel-dokument') { schliessen(); echtLaden().then(() => fEcht(String(d.id || ''))).catch(() => {}); }
+  if (d.typ === 'pa-stapel-termine') { schliessen(); fRahmen('kalender', 'alle=1'); }
 });
 /* Private Brain Pro im Rahmen: Bereich der Akte zu dem, was Private Brain nennt (andere Schreibweise = derselbe; unbekannt bleibt als eigener Bereich,
    leer → „Sonstiges“); Ordnerfreigaben der Akte; Rückweg zur Mail je Unterlage (nur auf diesem Gerät gemerkt, pa_herkunft_v1). */

@@ -45,6 +45,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Stapel prüfen (0.4.39): gemeinsamer Hintergrund-Dienst der Pro-Apps (byte-gleich aus Workflow PDF Pro) – das Lesen läuft weiter,
+             auch wenn der Bildschirm ausgeht; Mitteilung mit Stand und „Abbrechen“. -->
+        <service android:name="de.familyprojekt.hintergrund.ProHintergrundDienst" android:exported="false" android:foregroundServiceType="dataSync" />
+
         <!-- Nur die geprüfte Update-APK wird für Androids Installieren-Fenster freigegeben (DoUpdatesPlugin). -->
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -63,6 +67,10 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Updates vom eigenen Server: nur nach Tipp, Android fragt vor dem Installieren selbst nach (DoUpdatesPlugin). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Stapel prüfen im Hintergrund: Vordergrund-Dienst mit Mitteilung (ProHintergrundDienst). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <queries>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
         <!-- Spracheingabe „Android“ ohne Fenster (AndroidDiktatPlugin, Klaus 03.12.2026): ohne diese Abfrage sieht die App ab Android 11 keinen Erkennungsdienst. -->

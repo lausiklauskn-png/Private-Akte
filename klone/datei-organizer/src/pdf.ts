@@ -26,7 +26,7 @@ async function scanLesen(pdfjs: ScanPdf, bytes: Uint8Array, ocr: BildLeser): Pro
   } finally { await doc.destroy(); }
 }
 
-const laden = () => bereit || (bereit = (async () => {
+export const pdfJsLaden = () => bereit || (bereit = (async () => {
   const [pdfjs, worker] = await Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   return pdfjs as unknown as PdfJsVoll;
@@ -34,7 +34,7 @@ const laden = () => bereit || (bereit = (async () => {
 
 /** Vorschau des Originals (Klaus 16.11.): die ersten Seiten als Bild, in der App gezeichnet – kein neues Fenster, nichts verlässt das Gerät. */
 export async function pdfVorschau(bytes: Uint8Array, hoechstens = 3, schaerfe = 1.5): Promise<{ bilder: string[]; seiten: number }> {
-  const pdfjs = await laden() as unknown as ScanPdf;
+  const pdfjs = await pdfJsLaden() as unknown as ScanPdf;
   const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, verbosity: 0 }).promise;
   try {
     const bilder: string[] = [];
@@ -51,7 +51,7 @@ export async function pdfVorschau(bytes: Uint8Array, hoechstens = 3, schaerfe = 
 }
 
 export async function pdfLeser(ocr?: BildLeser) {
-  const pdfjs = await laden();
+  const pdfjs = await pdfJsLaden();
   return async (b: Uint8Array) => {
     const t = await pdfTextLesen(pdfjs, b);
     if (t.voll.trim() || !ocr) return t;

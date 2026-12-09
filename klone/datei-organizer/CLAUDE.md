@@ -9,14 +9,31 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
-**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.37 ist veröffentlicht (04.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.37.json`); 0.4.38 (Code 78) siehe unten; nächste Fassung 0.4.39 (Code 79).
+**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 (Code 79) liegt auf `main`, nicht veröffentlicht; nächste Fassung 0.4.40 (Code 80).
 
 **„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
 
-## Kern nach der vereinfachten Familienakte (07.12.2026, Bausitzung S9): 0.4.38 (Code 78, Vorrat v59)
+## Lesekern und „Stapel prüfen“ (09.12.2026, Leitsitzung M für die Hauptsitzung Familienakte): 0.4.39 (Code 79, Vorrat v60) – **nicht veröffentlicht**
+
+- **Lesekern** byte-gleich aus Workflow PDF Pro (`src/public/vendor/lesekern/`, ganzer Ordner `native/lesekern/`, Pin
+  `src/public/vendor/lesekern-herkunft.json`, nur `node tools/lesekern-nachziehen.mjs`, `--pruefen` im Bau). Anschluss `src/lesekern.ts`
+  (fensterAnbinden vor tesseract.min.js, Prüfkern ausgelassen); Bild-Bytes gehen als Leinwand hinein (geputzt, PSM 3). Kasten „Texterkennung“
+  unter Einstellungen (Genau = PaddleOCR / Schnell = Tesseract). Windows isoliert die Seite (tauri.conf COOP/COEP) → „Genau“ ab Werk;
+  Android/Web-App „Schnell“. **Nie in der Kopie ändern.**
+- **Stapel prüfen** (Ordner-Seite, `src/stapel-pruefen.tsx`, Anschluss `src/stapel.ts`): Kern `lib/stapel-kern/{erkennung,lesbar}.ts` und
+  pdf-lib byte-gleich aus der Familienakte (Pin `lib/stapel-kern/stapel-herkunft.json`, `node tools/stapel-nachziehen.mjs`; Pin Familienakte main
+  `880a9dd` (#345, 2.28.111)). Lesen/Putzen/Erkennen/Trennen/Vorschläge im
+  Hintergrund (per Tipp oder beim Öffnen eines Ordners), Meldung „n Briefe bereit zum Prüfen“; abgelegt wird nur nach „Stimmt“ (Bestand,
+  bei Ordner am PC auch `Stapel/`), Termin → Frist; lesbare Kopie (ab Werk aus). Trennblatt `src/public/trennblatt-datei-organizer.pdf`
+  (`tools/trennblatt-erzeugen.mjs`, Inhalt `FA-TRENNBLATT-1` nie ändern). Masse: Seite für Seite gemerkt (IndexedDB), Abbrechen/Fortsetzen;
+  Android-Hintergrund-Dienst und Gradle-429-Skript byte-gleich aus Workflow PDF Pro (`tools/wpp-nachziehen.mjs`, Pin `tools/wpp-herkunft.json`).
+- Proben: `scripts/run-stapel-tests.mjs` (+ `--gegenprobe`) im Bau, `tests/stapel-probe.mjs` (+ `--gegenprobe`) in der CI, Native 110.
+  Brief `docs/BRIEF_ABSCHLUSS_2026-12-09_LESEKERN-STAPEL-PRUEFEN.md` (Grenzen: lesbare Kopie nicht in der Android-App; am Gerät ungeprüft).
+
+## Kern nach der vereinfachten Familienakte (07.12.2026, Bausitzung S9): 0.4.38 (Code 78, Vorrat v59) – **veröffentlicht 07.12.** Android, Windows (Release `v0.4.38`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`, nicht erneut ausgeben
 
 - Kern und Übergabe gegen Familienakte 2.28.105/106 geprüft: keine toten Verweise, Bereiche gleich, eigene Bereiche werden nicht erfunden.
   Einzige Änderung: `lib/fristwahl.ts` – Grund der gelernten Frist-Wahl nennt die Fundstelle (Wert unverändert; die Akte lässt erkannte Fristen bestätigen).
