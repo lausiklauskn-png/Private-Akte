@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Stapel prüfen wie in der Familienakte (09.12.2026, Leitsitzung M) – Fassung 0.9.44 (Code 134), **nicht veröffentlicht** (macht die Hauptsitzung)
+## Stapel prüfen wie in der Familienakte (09.12.2026, Leitsitzung M) – Fassung 0.9.44 (Code 134), **veröffentlicht 10.12.2026** Android und Windows (Läufe 48458099135, 48465967631, ausgelöst von der Hauptsitzung), Nachweis `docs/VEROEFFENTLICHUNG-0.9.44.md`, nicht erneut auslösen; nächste 0.9.45 – Code 135 (FA 2.28.113, WP 1.2.3, PBP 1.0.77)
 
 - **Klaus 09.12. (über die Hauptsitzung): „genau derselbe Ablauf wie in der Familienakte“, Ende „liegt an der richtigen Stelle mit Terminen“.** Klon `familienakte`
   @ `880a9dd` (2.28.111), `bookledger` @ `42bdd15` (0.1.27; die zehn Dateien unverändert). Werkzeug unverändert aus dem Klon (`app/stapel-pruefen.tsx`, PDF-Leser,
