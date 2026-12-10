@@ -109,13 +109,13 @@ const alles = body => JSON.stringify(body.messages);
     await p.locator('#cp .cp-gesehen mark').first().click(); soll(/=/.test(await p.locator('#cp .cp-gesehen mark').first().innerText()), name + ' Tipp auf Gelb zeigt auf dem Gerät, was dahinter steht');
     await bild('5-gesehen'); await klick('#cp [data-c=tafel-zu]');
     // ── Gesundheit (Plan 02.12. P13, wie Familienakte 2.28.94): Schalter „verdeckt / frei“ statt Rückfrage ────────────────────────
-    soll((await p.locator('#cp [data-c=ges-schalter]').innerText()).includes('Gesundheit verdeckt'), name + ' Gesundheit: ab Werk „verdeckt“');
+    soll((await p.locator('#cp [data-c=ges-schalter]').innerText()).includes('Gesundheit freigeben'), name + ' Gesundheit: ab Werk verdeckt, der Knopf sagt „Gesundheit freigeben“');
     const v2 = buch.anfragen.length;
     await frage('Was steht im Befund?', [antwort([ruf('suchen', { frage:'Befund Orthopädie' })], 'tool_use'), antwort([ruf('unterlage_lesen', { kennung:'U2' })], 'tool_use'), antwort([text('Der Befund ist gesperrt.')])]);
     await fertig();
     soll(!(await p.locator('#cp [data-rueckfrage]').count()), name + ' Gesundheit: keine Rückfrage mehr je Auftrag');
     soll(buch.anfragen.slice(v2).every(x => !alles(x.body).includes('Schulter')) && /<gesperrt quelle="U2">/.test(letztes(buch.anfragen[buch.anfragen.length - 1].body)), name + ' verdeckt: vom Befund geht nichts hinaus');
-    await klick('#cp [data-c=ges-schalter]'); { const gt = await p.locator('#cp [data-c=ges-schalter]').innerText().catch(e => 'FEHLT ' + e.message.slice(0, 80)); soll(gt.includes('Gesundheit frei'), name + ' Tipp: „Gesundheit frei“ (' + gt + ' · ' + await p.evaluate(() => localStorage.getItem('familienakte-ki-gesundheit-v1')) + ')'); }
+    await klick('#cp [data-c=ges-schalter]'); { const gt = await p.locator('#cp [data-c=ges-schalter]').innerText().catch(e => 'FEHLT ' + e.message.slice(0, 80)); soll(gt.includes('Gesundheit verdecken'), name + ' Tipp gibt frei, der Knopf sagt jetzt „Gesundheit verdecken“ (' + gt + ' · ' + await p.evaluate(() => localStorage.getItem('familienakte-ki-gesundheit-v1')) + ')'); }
     const v2b = buch.anfragen.length;
     await frage('Was steht im Befund?', [antwort([ruf('suchen', { frage:'Befund Orthopädie' })], 'tool_use'), a => { const k = (/quelle="(U\d+)"[^>]*>\s*Titel: Befund/.exec(letztes(a)) || [])[1] || 'U2'; return antwort([ruf('unterlage_lesen', { kennung:k })], 'tool_use'); }, antwort([text('Schulter rechts.')])]);
     await fertig();
@@ -209,7 +209,7 @@ const alles = body => JSON.stringify(body.messages);
     soll(await p.evaluate(() => window.PrivateAkteKI.verbesserungen.liste().length) === 0, name + ' vor dem Tipp steht nichts in der Liste');
     await vk.locator('[data-c=ja]').click(); await p.waitForFunction(() => window.PrivateAkteKI.verbesserungen.liste().length === 1);
     const gem = await p.evaluate(() => window.PrivateAkteKI.verbesserungen.liste()[0]);
-    soll(gem.ort && gem.fassung === '0.9.44' && gem.bilder === 2, name + ' gemerkt mit Ort, Fassung und Zahl der Bilder');
+    soll(gem.ort && gem.fassung === '0.9.45' && gem.bilder === 2, name + ' gemerkt mit Ort, Fassung und Zahl der Bilder');
     await klick('#cp [data-c=t-einst]'); await klick('#cp [data-c=t-verb]'); await p.waitForSelector('#cp [data-tafel=verb]');
     soll(/Verbesserung · Veränderung · Änderung · App ändern/.test(await p.locator('#cp [data-tafel=verb]').innerText()), name + ' die Liste nennt, worauf der Co-Pilot reagiert');
     await klick('#cp [data-c=vb-buendeln]'); await p.waitForSelector('#cp .cp-vb');
