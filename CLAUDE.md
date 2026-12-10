@@ -65,6 +65,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Teil 3:** Klon `workflow-pdf` @ `65c815d` (1.2.1: Scans werden beim Öffnen gelesen, die Suche findet erkannten Text). `tests/probe.cjs` 658/0: zählt die Auskunft
   „Estimating resolution as …“ von Tesseract nicht als Fehler (wie `tests/scan.mjs` in Workflow PDF); Importieren hat jetzt 4 Zeilen (mit „Stapel prüfen“); in `was-kann.html`
   die Punkte von 0.9.43 abgehakt (veröffentlicht). Workflow PDF in der Familienakte (`klone/familienakte/public/apps/workflow-pdf/`) kommt erst mit deren Pin.
+- **Teil 4:** Klon `workflow-pdf` @ `dff5a88` (1.2.2: Prüfung auf versteckte Anweisungen beim Öffnen bis 60 Seiten, ab 61 einmal die Frage; Lesekern Fassung 2).
+  Die Hülle hat keine eigene Lesekern-Kopie (nur in den Klonen). Neue Probe `tests/wfpdf-autopruefung.mjs` 9: „Mit Workflow PDF bearbeiten“ prüft im Rahmen genau einmal,
+  erneutes Öffnen prüft nicht noch einmal, das Hauptfenster prüft nichts (GEGEN=1 zweiter Anstoß → rot).
 - Proben: neu `tests/stapel-pruefen.mjs` 18 (121 Seiten/45 Briefe mit Abbrechen+Fortsetzen, 31 PDFs/93 Briefe mit Abbrechen+Fortsetzen, Scan mit Texterkennung,
   fremder QR, unsicheres Wort, lesbare Kopie, Hintergrund, nichts ohne Bestätigung; `KURZ=1` kleiner; GEGEN=1/2 rot), `test-native` 73. Am Gerät ungeprüft.
 
