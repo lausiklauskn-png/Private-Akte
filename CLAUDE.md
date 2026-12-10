@@ -68,6 +68,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Teil 4:** Klon `workflow-pdf` @ `dff5a88` (1.2.2: Prüfung auf versteckte Anweisungen beim Öffnen bis 60 Seiten, ab 61 einmal die Frage; Lesekern Fassung 2).
   Die Hülle hat keine eigene Lesekern-Kopie (nur in den Klonen). Neue Probe `tests/wfpdf-autopruefung.mjs` 9: „Mit Workflow PDF bearbeiten“ prüft im Rahmen genau einmal,
   erneutes Öffnen prüft nicht noch einmal, das Hauptfenster prüft nichts (GEGEN=1 zweiter Anstoß → rot).
+- **Teil 5:** Klon `familienakte` @ `bc05a59` (2.28.112: Lesekern Fassung 2 unter `public/lesekern/` mit Pin, `app/lesekern.ts`, Texterkennung-Karte; im FA-Klon steckt Workflow PDF 1.2.1,
+  im eigenen WP-Klon 1.2.2 – gewollt). `app/pdf-leser.tsx` holt seine Stile jetzt selbst (`import "./pdf-leser.css"`): `tools/bau.mjs` lädt CSS-Importe im Stapel-Bündel leer
+  und hängt `app/pdf-leser.css` des Klons hinten an `rahmen/stapel/stapel.css`. Im Rahmen „Stapel prüfen“ lädt der Lesekern erst bei der Texterkennung, genau einmal
+  (`stapel-pruefen.mjs` E, 19; GEGEN=3 doppelt → rot). Lesekern samt Modellen (~27 MB, `seite-putzen.js` überall sha256 f135a1aa…) liegt damit im APK fünfmal (DO, WP, PBP-App-Seite, FA `public/lesekern`, FA `public/apps/workflow-pdf`), nicht entdoppelt.
 - Proben: neu `tests/stapel-pruefen.mjs` 18 (121 Seiten/45 Briefe mit Abbrechen+Fortsetzen, 31 PDFs/93 Briefe mit Abbrechen+Fortsetzen, Scan mit Texterkennung,
   fremder QR, unsicheres Wort, lesbare Kopie, Hintergrund, nichts ohne Bestätigung; `KURZ=1` kleiner; GEGEN=1/2 rot), `test-native` 73. Am Gerät ungeprüft.
 

@@ -10,7 +10,7 @@
 //   F  Im Hintergrund vorbereiten: Fenster zu, Leiste der Akte „4 Briefe bereit zum Prüfen“, „Prüfen“ öffnet sofort bei Schritt 2.
 //   G  Schließen mit offenen Briefen fragt (In den Eingang / Verwerfen / Weiter prüfen); Verwerfen legt nichts ab.
 // Vorher: python3 -m http.server 8765 im Repo; dann node tests/stapel-pruefen.mjs. Kleiner: KURZ=1 (12 Briefe, 8 PDFs).
-// Gegenproben: GEGEN=1 Hülle schließt den Rahmen auch, wenn im Hintergrund gelesen wird → F rot. GEGEN=2 Bereich der Karte wird beim
+// Gegenproben: GEGEN=3 Lesekern im Rahmen doppelt → E rot. GEGEN=1 Hülle schließt den Rahmen auch, wenn im Hintergrund gelesen wird → F rot. GEGEN=2 Bereich der Karte wird beim
 // Ablegen nicht übernommen → C rot.
 import { createRequire } from "node:module";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -55,6 +55,8 @@ const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
 await ctx.addInitScript(directoryPickerStub); await ctx.addInitScript("globalThis.__unsicherUnter = 93;");
 await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, (r) => r.abort());
 if (GEGEN === "1") await ctx.route("**/app.js*", async (r) => { const res = await r.fetch(); let js = await res.text(); const a = "if (stapel.laeuft || stapel.bereit) f.hidden = true; else f.remove();"; if (!js.includes(a)) throw new Error("Gegenprobe 1 greift nicht"); r.fulfill({ response: res, body: js.replace(a, "f.remove();") }); });
+// GEGEN=3: der Lesekern steht im Rahmen „Stapel prüfen“ ein zweites Mal in der Seite → E (Lesekern einmal) rot
+if (GEGEN === "3") await ctx.route("**/rahmen/stapel/index.html*", async (r) => { const res = await r.fetch(); const h = await res.text(); if (!h.includes("</head>")) throw new Error("Gegenprobe 3 greift nicht"); r.fulfill({ response: res, body: h.replace("</head>", '<script src="lesekern/seite-putzen.js?nochmal"></script></head>') }); });
 if (GEGEN === "2") await ctx.route("**/rahmen/stapel/stapel.js*", async (r) => { const res = await r.fetch(); const js = await res.text(); const a = /category:(\w+)\.bereich\|\|"Sonstiges"/; if (!a.test(js)) throw new Error("Gegenprobe 2 greift nicht"); r.fulfill({ response: res, body: js.replace(a, 'category:"Sonstiges"') }); });
 const p = await ctx.newPage(); p.setDefaultTimeout(120000);
 const fehler = []; p.on("pageerror", (e) => fehler.push(e.message));
@@ -161,6 +163,11 @@ try {
   const artE = await f.locator("[data-stapel-art]").innerText();
   const wegE = await f.$$eval("[data-stapel-weg]", (w) => w.map((e) => Number(e.closest("[data-stapel-seite]").dataset.stapelSeite)));
   soll(/· 2 Briefe · Trennblatt erkannt/.test(artE) && !wegE.includes(qrSeite) && wegE.join() === sc.wahr.weg.join(), `E Scan: ${artE} – fremder QR-Code auf Seite ${qrSeite + 1} ist kein Trennblatt`, { artE, wegE, qrSeite });
+  // Familienakte 2.28.112: die Texterkennung des Klons putzt die Seiten mit dem Lesekern (public/lesekern/) – im Rahmen genau EINMAL geladen,
+  // Tesseract nur einmal umhüllt (Marke __seitePutzen), und es wurde wirklich geputzt
+  const lk = await f.evaluate(() => ({ putzen: document.querySelectorAll('script[src*="lesekern/seite-putzen.js"]').length, paddle: document.querySelectorAll('script[src*="lesekern/paddle-leser.js"]').length,
+    kern: !!window.WFPSeitePutzen, marke: !!(window.Tesseract && window.Tesseract.__seitePutzen), stand: window.__lesekern ? { ...window.__lesekern } : null }));
+  soll(lk.putzen === 1 && lk.paddle <= 1 && lk.kern && lk.stand && lk.stand.geputzt > 0 && lk.stand.fassung >= 2, `E Lesekern im Rahmen „Stapel prüfen“ einmal geladen (Fassung ${lk.stand && lk.stand.fassung}), ${lk.stand && lk.stand.geputzt} Seiten geputzt`, lk);
   const uz = async () => Number(await f.locator("[data-leser-unsicher-zahl]").getAttribute("data-leser-unsicher-zahl", { timeout: 3000 }).catch(() => 0));
   const n0 = await uz();
   await f.click("[data-leser-unsicher-naechstes]"); const altWort = await f.locator("[data-leser-wort]").inputValue();
