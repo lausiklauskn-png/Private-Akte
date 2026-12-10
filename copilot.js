@@ -143,7 +143,9 @@
   }
   function zeichnen(){
     const o = $('cp'); if (!o) return;
-    const kl = Z.groesse === 'klein', off = offen(), k = KI(), modus = k ? k.modus.lesen() : 'maske', e = k ? k.einst.lesen() : null, a = k ? anbieter() : null;
+    const kl = Z.groesse === 'klein', off = offen(), k = KI(), modus = k ? k.modus.lesen() : 'maske', e = k ? k.einst.lesen() : null, a = k ? anbieter() : null,
+      // Klaus 10.12.2026: auf dem Knopf steht, was ein Tipp tut – nicht, was gerade ist.
+      gesFrei = !!(k && k.gesundheit && !k.gesundheit.verdeckt());
     o.className = `cp ${Z.groesse}`; o.dataset.groesse = Z.groesse;
     $('cp-kopf').innerHTML = `<b>✦ Mit KI arbeiten</b><span class="cp-ort" id="cp-ort">${esc(off.zeile)}</span><span class="cp-r">
       <button class="cp-kb" data-c="g-klein" aria-label="Klein" aria-pressed="${kl}">${I.min}</button><button class="cp-kb" data-c="g-normal" aria-label="Normal" aria-pressed="${Z.groesse === 'normal'}">${I.norm}</button>
@@ -155,7 +157,7 @@
       h = `<div class="cp-reihe"><div class="cp-zwei"><button data-c="w-kopie" aria-pressed="${Z.weg === 'kopie'}">Kopieren und einfügen</button><button data-c="w-direkt" aria-pressed="${Z.weg === 'direkt'}">✦ Direkt mit ${esc(a.name)}</button></div>
         <button class="cp-kb" data-c="t-einst" aria-label="Einstellungen" aria-pressed="${Z.tafel === 'einst'}">${I.rad}</button>${Z.weg === 'direkt' && Z.n.length ? `<button class="cp-kb" data-c="neu" aria-label="Neues Gespräch">${I.neu}</button>` : ''}</div>
         <div class="cp-reihe"><div class="cp-zwei maske" id="cp-modus"><button data-c="m-maske" data-m="maske" aria-pressed="${modus === 'maske'}">durch die Maske</button><button data-c="m-offen" data-m="offen" aria-pressed="${modus === 'offen'}">offen</button></div>
-        <button class="cp-pille" data-c="ges-schalter" data-ki-gesundheit="${k && k.gesundheit && !k.gesundheit.verdeckt() ? 'frei' : 'verdeckt'}" aria-pressed="${!(k && k.gesundheit && !k.gesundheit.verdeckt())}" title="${k && k.gesundheit && !k.gesundheit.verdeckt() ? 'Gesundheit geht durch die Maske an die KI – tippen verdeckt sie wieder' : 'Gesundheit geht nicht an die KI – tippen gibt sie frei (dann durch die Maske)'}">${k && k.gesundheit && !k.gesundheit.verdeckt() ? 'Gesundheit frei' : 'Gesundheit verdeckt'}</button><button class="cp-pille" data-c="t-profil" aria-pressed="${Z.tafel === 'profil'}">Profil</button><button class="cp-pille" data-c="t-wer" aria-pressed="${Z.tafel === 'wer'}">Wer ist wer?</button>
+        <button class="cp-pille" data-c="ges-schalter" data-ki-gesundheit="${gesFrei ? 'frei' : 'verdeckt'}" title="${gesFrei ? 'Jetzt: Gesundheit geht durch die Maske an die KI – tippen verdeckt sie wieder' : 'Jetzt: Gesundheit geht nicht an die KI – tippen gibt sie frei (dann durch die Maske)'}">${gesFrei ? 'Gesundheit verdecken' : 'Gesundheit freigeben'}</button><button class="cp-pille" data-c="t-profil" aria-pressed="${Z.tafel === 'profil'}">Profil</button><button class="cp-pille" data-c="t-wer" aria-pressed="${Z.tafel === 'wer'}">Wer ist wer?</button>
         ${Z.weg === 'direkt' ? `<button class="cp-kb" data-c="t-gesehen" aria-label="Was hat ${esc(a.name)} gesehen?" aria-pressed="${Z.tafel === 'gesehen'}">${I.auge}</button>
         <select class="cp-modell" data-cwahl="modell" aria-label="Modell">${a.modelle.map(m => `<option value="${esc(m.id)}" ${m.id === e.modell ? 'selected' : ''}>${esc(m.name)} · ${esc(m.hinweis)}</option>`).join('')}</select>` : ''}</div>`;
       if (Z.tafel) h += tafelHtml();
@@ -343,15 +345,17 @@
   }
 
   // ── Mikrofon: die Weiche aus sprache.js (Google oder Whisper auf dem Gerät), wie am Suchfeld ──────────────────────────────────
-  function mikroAus(){ if (Z.mikro && sitzung) { try { sitzung.stop(); } catch { /* schon aus */ } } Z.mikro = false; const k = $('cp-mikro'); if (k) k.classList.remove('an'); }
+  function mikroAus(){ if (Z.mikro && sitzung) { try { sitzung.stop(); } catch { /* schon aus */ } } Z.mikro = false; mikroKnopf(false); }
+  // Klaus 10.12.2026: hört das Mikrofon zu, sagt der Knopf, was ein Tipp jetzt tut.
+  function mikroKnopf(an){ const k = $('cp-mikro'); if (!k) return; k.classList.toggle('an', an); k.setAttribute('aria-label', an ? 'Zuhören beenden' : 'Sprechen'); }
   function mikro(k){
     if (Z.mikro && window.PASprache && window.PASprache.hoert && window.PASprache.hoert()) { window.PASprache.stopp(); return; }
     if (Z.mikro) { mikroAus(); return; }
     if (!T() || !T().diktat.moeglich()) { toast('Auf diesem Gerät gibt es hier kein Mikrofon. Unter „Spracherkennung“ lässt sich „Auf dem Gerät“ wählen.'); return; }
     if (window.PASprache) window.PASprache.anker(k);
     const feld = $('cp-feld'), vor = feld.value ? feld.value.replace(/\s*$/, ' ') : '';
-    if (!sitzung) sitzung = T().diktat.sitzung({ text:t => { const f = $('cp-feld'); f.value = (f.dataset.vor || '') + t; }, zustand:an => { Z.mikro = an; const b = $('cp-mikro'); if (b) b.classList.toggle('an', an); }, hinweis:(t, fehler) => { if (fehler) toast(t); } });
-    feld.dataset.vor = vor; Z.mikro = true; k.classList.add('an');
+    if (!sitzung) sitzung = T().diktat.sitzung({ text:t => { const f = $('cp-feld'); f.value = (f.dataset.vor || '') + t; }, zustand:an => { Z.mikro = an; mikroKnopf(an); }, hinweis:(t, fehler) => { if (fehler) toast(t); } });
+    feld.dataset.vor = vor; Z.mikro = true; mikroKnopf(true);
     // Klaus 02.12.2026 (Gerätetest: im Co-Piloten hörte das Mikrofon nie zu): start() ohne Text warf im Diktat der Familienakte bei
     // value.trim() – der Knopf leuchtete auf, sonst geschah nichts. Den Anfang fügt oben `vor` an, darum leer und ohne Anhängen.
     try { sitzung.start('', false); } catch (err) { mikroAus(); toast('Das Mikrofon ließ sich nicht starten.'); }

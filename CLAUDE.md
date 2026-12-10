@@ -1336,6 +1336,12 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
 
 ## Feste Regeln
 
+- **Auf dem Knopf steht, was ein Tipp tut (Klaus 10.12.2026):** „Was ich beim Klicken auf einen Knopf erwarte, muss auf dem Knopf stehen – nicht, was
+  gerade ist.“ (Beispiel: die Bedienung ist Deutsch, oben steht „DE“ – wieso auf Deutsch klicken, wenn es schon Deutsch ist?) Sprachknopf zeigt das Ziel
+  (Deutsch aktiv → „EN“/„English“, Englisch aktiv → „DE“; mehr als zwei Sprachen → „🌐 Sprache“ mit Liste, die aktive mit Haken). Zustands-Knöpfe nennen die
+  Handlung („Gesundheit freigeben“/„Gesundheit verdecken“, „Zuhören beenden“, „Vorschau schließen“). Ausgenommen: echte Schalter mit Ein/Aus-Optik und
+  Auswahlgruppen, in denen die aktive Wahl markiert ist. Probe `tests/knopf-ziel.cjs`.
+
 - **Ein Arbeitsplatz, zwei Fragen (Klaus 03.12.2026):** der Nutzer wählt nur den Speicher; Arbeitsplatz = `Family_Projekt_de/` (Pro-Tresor), Backup in
   einem festen Ordner auf einem **anderen** Datenträger (`Private-Akte-Backup/`), nie in den Arbeitsplatz. Einlesen ergänzt nur, gleiche Kennung = derselbe
   Eintrag (Kalender: die jüngere Änderung zählt). Eine Ordnerfreigabe nur zurückgeben, wenn kein Teil der App den Ordner benutzt. Erklärungen hinter ⓘ.
