@@ -132,6 +132,11 @@ jobs:
           git fetch -q --depth 1 origin 6fcf35ce6d05c3598f921d7193c951c50250733a || true
           mkdir -p "$RUNNER_TEMP/alt-6fc" && git archive 6fcf35ce6d05c3598f921d7193c951c50250733a app testdaten | tar -x -C "$RUNNER_TEMP/alt-6fc"
           if node tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fc"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Wach – Gegenprobe gegen 7331ddb (Grenze an neuer Seite statt Herzschlag, alter Wortlaut) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 7331ddb42c5d36ce292e5250ba9160463a21f4ae || true
+          mkdir -p "$RUNNER_TEMP/alt-733" && git archive 7331ddb42c5d36ce292e5250ba9160463a21f4ae app testdaten | tar -x -C "$RUNNER_TEMP/alt-733"
+          if node tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-733"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: Listenname (0.4.44 Punkt 9 – „Art · Absender · Datum“ statt „Brief k von n“)
         run: node tests/listenname-probe.mjs
       - name: Listenname – Gegenprobe gegen 47f3e37 (vor Punkt 9) muss ROT sein

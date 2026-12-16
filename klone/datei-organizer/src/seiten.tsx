@@ -1125,7 +1125,7 @@ export function HilfeSeite({ gehe }: P) {
         <li>Lange Listen scrollen in ihrem eigenen Kasten; Haken oben und „Weiter“ bleiben stehen. Im Lauf keine Unterzeile je Datei und kein Überblick.</li>
         <li>„Fertig sortiert“ je Absender: Briefe desselben Absenders stehen zusammen, ein Haken an der Kopfzeile bestätigt die ganze Gruppe.</li>
         <li>Getrennte Briefe heißen in den Listen „Art · Absender · Datum“ statt „Brief 3 von 12“; der Dateiname steht im Hinweis der Zeile.</li>
-        <li>Automatisch verarbeiten bleibt wach: im Rahmen der Akte hält die App das Gerät einmal für den ganzen Lauf wach. Hängt eine Datei, steht „„Name“ überspringen“ unter der Zeile – sie kommt ungetrennt unter „später prüfen“, der Lauf macht weiter. Eine Datei, die zweimal hing, wird beim nächsten Start nicht mehr gelesen („zu groß – einzeln prüfen“).</li>
+        <li>Automatisch verarbeiten bleibt wach: im Rahmen der Akte hält die App das Gerät einmal für den ganzen Lauf wach. Rechnet eine Seite länger, sagt die Zeile „(seit 2 min)“. Erst wenn sich 5 Minuten nichts bewegt, steht „Keine Bewegung – diese Datei überspringen“ darunter – die Datei kommt ungetrennt unter „später prüfen“, der Lauf macht weiter. Eine Datei, die zweimal stand, wird beim nächsten Start nicht mehr gelesen („zweimal ohne Fortschritt – einzeln prüfen“).</li>
         <li>Filter „Unsichere zeigen (n)“, aktiv „Alle zeigen“; unter den Briefen steht „unsicher: …“.</li>
         <li>Jede PDF behält ihre Nummer („PDF 23 von 94“), auch nach einem Neustart; schon Gespeichertes wird übersprungen und gesagt.</li>
         <li>„Alles automatisch verarbeiten“ zeigt sofort „Startet …“. Nach dem Öffnen gibt es einen Weg; wer angehalten hat, findet den Lauf angehalten vor.</li>

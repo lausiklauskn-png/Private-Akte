@@ -5,10 +5,11 @@
 // schon erledigte Stapel werden übersprungen. Der Motor (seit 2.28.120: stapel-werkzeug/nachtlauf.ts – hält nie an, Fehlerzeilen, SHA-256-Erledigtes,
 // nachts „Genau“, wach halten) und die Punkte (stapel-werkzeug/aktiv.tsx) kommen byte-gleich aus der Familienakte; hier nur der Anschluss:
 // welche Dateien (PDFs in Teilen zu SCHUB), wohin die Teile gehen (Liste des Organizers), Gründe für „bitte prüfen“ (StapelTeil.pruefen).
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 import { Info } from "./ui.tsx";
 import { pause } from "./pause.ts";
+import { herzschlag, letzterHerzschlag, stillstandAb } from "./herzschlag.ts";
 import { fotoAufbereiten, pdfAusSeiten } from "./scan.ts";
 import { offeneFelder } from "../lib/siebe.ts";
 import { alsQuellDatei, fuerStapel, zAktuell } from "./stapel-fenster.tsx";
@@ -22,7 +23,7 @@ import { kopienStand, mb } from "./datei-speicher.ts";
 import { arbeitMoeglich, haeppchenBytes, SPEICHER_PAUSE_AB, speicherAnteil } from "./arbeit-ablage.ts";
 import { nachtlauf, type Nachtlauf, type NachtlaufSpeicher, type NachtlaufStand } from "../stapel-werkzeug/nachtlauf.ts";
 import type { StapelQuelle, StapelTeil } from "../stapel-werkzeug/anschluss";
-import { Aktiv, HAENGT_AB } from "../stapel-werkzeug/aktiv.tsx";
+import { Aktiv } from "../stapel-werkzeug/aktiv.tsx";
 import type { AppZustand } from "./app.tsx";
 import type { Quelle, QuellDatei } from "./quellen.ts";
 
@@ -45,7 +46,7 @@ export type NachtStand = {
    *  weiter), „speicher“ (Gerät ≥ 85 % voll), „abbruch“ (z. B. es lief schon ein Lauf). */
   pause?: "haeppchen" | "speicher" | "abbruch";
   /** 0.4.44 (HS3/Klaus 16.12.): Datei in Arbeit (für „Diese Datei überspringen“), übersprungene Dateien („Später prüfen“), wie oft eine Datei hing
-   *  (zweimal → beim nächsten Start von selbst übersprungen, „zu groß – einzeln prüfen“). */
+   *  (zweimal → beim nächsten Start von selbst übersprungen, „zweimal ohne Fortschritt – einzeln prüfen“). */
   aktuellPfad?: string; spaeter?: string[]; haengt?: Record<string, number>;
 };
 let stand: NachtStand | null = lesen();
@@ -129,7 +130,7 @@ async function motorUebergeben(q: StapelQuelle, teile: StapelTeil[], aufgeteilt:
   // 0.4.44 (HS3 16.12., Punkt 5): Teile einzeln einlesen – bei einem großen Scan (41 Teile) hing das Einlesen aller Teile in einem Zug; so steht
   // nach jedem Teil ein Stand in der Zeile, und ein Stillstand trifft nur einen Teil.
   for (let i = 0; i < neu.length; i++) {
-    if (neu.length > 1 && stand) { stand = { ...stand, text: `${(stand.text || "").replace(/ · Teil \d+ von \d+ eingelesen$/, "")} · Teil ${i + 1} von ${neu.length} eingelesen`, bewegt: Date.now() }; melden(); }
+    herzschlag(); if (neu.length > 1 && stand) { stand = { ...stand, text: `${(stand.text || "").replace(/ · Teil \d+ von \d+ eingelesen$/, "")} · Teil ${i + 1} von ${neu.length} eingelesen`, bewegt: Date.now() }; melden(); }
     await (zAktuell() || z).einlesenAus({ ...schub.q, dateien: async () => [neu[i]] }, true, { direkt: true }); await tick();
   }
   if (neu.length) (zAktuell() || z).setMeldung(null);
@@ -216,9 +217,9 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
     const auslassen = new Set([...(stand!.spaeter || []), ...zuGrossJetzt]);
     for (const d of pdfs.filter((x) => auslassen.has(x.pfad) && !erledigt.has(x.pfad))) {
       if (!inListe(d.pfad)) await dazuLegen([d]);
-      gruende[d.pfad] = [zuGrossJetzt.has(d.pfad) ? "zu groß – einzeln prüfen" : "übersprungen – später prüfen"]; gruendeSchreiben();
+      gruende[d.pfad] = [zuGrossJetzt.has(d.pfad) ? "zweimal ohne Fortschritt – einzeln prüfen" : "übersprungen – später prüfen"]; gruendeSchreiben();
       erledigt.add(d.pfad); stand = { ...stand!, erledigt: [...stand!.erledigt, d.pfad], pfade: [...stand!.pfade, d.pfad] };
-      if (zuGrossJetzt.has(d.pfad)) jetztZ().setMeldung({ text: `„${d.name}“ hing zweimal – zu groß für den automatischen Lauf, einzeln prüfen („Stapel prüfen“).`, art: "halt" });
+      if (zuGrossJetzt.has(d.pfad)) jetztZ().setMeldung({ text: `„${d.name}“: zweimal ohne Fortschritt – einzeln prüfen („Stapel prüfen“).`, art: "halt" });
     }
     const rest = pdfs.filter((d) => !erledigt.has(d.pfad) && !schonGetrennt(d.name));
     // 0.4.44: was schon getrennt in der Liste steht, wird übersprungen – und gesagt; die nächste Nummer ist die feste der Datei
@@ -354,10 +355,16 @@ export function unterschied(s: NachtStand): string {
 export function NachtlaufZeile({ z, nurPruefen, zumPruefen }: { z: AppZustand; nurPruefen: () => void; zumPruefen?: () => void }) {
   const s = useNacht();
   const los = useStartet();
-  // „hängt?“ auch hier erkennen (Takt 2 s): dann „Diese Datei überspringen“ anbieten und mitzählen
+  // Stillstand auch hier erkennen (Takt 2 s): dann „Keine Bewegung – diese Datei überspringen“ anbieten und mitzählen
   const [, tick] = useState(0);
   useEffect(() => { if (!s?.laeuft) return; const t = setInterval(() => tick((x) => x + 1), 2000); return () => clearInterval(t); }, [s?.laeuft]);
-  const steht = !!s?.laeuft && !!s.bewegt && Date.now() - s.bewegt > ((globalThis as { __stapelHaengtAb?: number }).__stapelHaengtAb ?? HAENGT_AB);
+  // Stillstand = kein Herzschlag (neue Seite, Seite erkannt, Teil geschrieben) seit 5 min – eine lange Seite ist kein Stillstand (HS4/Klaus 16.12.)
+  const zuletzt = Math.max(s?.bewegt || 0, letzterHerzschlag());
+  const steht = !!s?.laeuft && !!zuletzt && Date.now() - zuletzt > stillstandAb();
+  // „(seit 2 min)“: dieselbe Zeile steht schon länger als eine Minute – sagt, dass es noch an diesem Schritt rechnet
+  const seit = useRef<{ text?: string; ab: number }>({ ab: Date.now() });
+  if (seit.current.text !== s?.text) seit.current = { text: s?.text, ab: Date.now() };
+  const seitMin = Math.floor((Date.now() - seit.current.ab) / 60_000);
   useEffect(() => { if (steht) hangZaehlen(); }, [steht]);
   // Ordner nicht erreichbar (HS2 C10): roter Knopf, Tipp öffnet die Ordnerwahl; danach geht es ohne Rückfrage weiter
   const fehlt = useSyncExternalStore(abo, () => neuWaehlen);
@@ -373,11 +380,11 @@ export function NachtlaufZeile({ z, nurPruefen, zumPruefen }: { z: AppZustand; n
   if (!s) return null;
   const haengt = !!s?.laeuft && !!s.aktuellPfad && (steht || gehangen.has(s.aktuellPfad));
   const haengtName = (s?.aktuellPfad || "").split("/").pop() || "";
-  if (s.laeuft) return <p className={`status-zeile nacht-zeile${haengt ? " haengt" : ""}`} role="status" aria-live="polite" data-nachtlauf="laeuft"><Aktiv bewegt={s.bewegt} onNeu={nachtNeu}/>
-    <span>{s.text}</span>
+  if (s.laeuft) return <p className={`status-zeile nacht-zeile${haengt ? " haengt" : ""}`} role="status" aria-live="polite" data-nachtlauf="laeuft"><Aktiv bewegt={zuletzt || s.bewegt} onNeu={nachtNeu}/>
+    <span>{s.text}{seitMin >= 1 && !haengt ? ` (seit ${seitMin} min)` : ""}</span>
     {!s.haltWunsch && <button type="button" className="text-link" onClick={nachtAnhalten} data-nacht-anhalten>Anhalten</button>}
     {/* eigene Zeile darunter, mit dem Namen der Datei, die übersprungen wird (beim Holen der Bytes ist das nicht die Datei aus der Zeile darüber) */}
-    {haengt && <button type="button" className="text-link ueberspringen-weg" onClick={nachtUeberspringen} title={s.aktuellPfad} data-nacht-ueberspringen>„{haengtName}“ überspringen</button>}</p>;
+    {haengt && <button type="button" className="text-link ueberspringen-weg" onClick={nachtUeberspringen} title={s.aktuellPfad} aria-label={`Keine Bewegung – diese Datei überspringen („${haengtName}“)`} data-nacht-ueberspringen data-datei={haengtName}>Keine Bewegung – diese Datei überspringen</button>}</p>;
   const meine = new Set(s.pfade), briefe = z.dateien.filter((d) => meine.has(d.pfad));
   const pruefen = z.dateien.filter(bittePruefen).length; // wie der Filter „Nur bitte prüfen“: die ganze Liste
   if (!s.fertig) return <p className={`status-zeile nacht-zeile${s.pause ? " pausiert" : ""}`} role="status" data-nachtlauf="angehalten" data-nacht-pause={s.pause || undefined}><span>{s.text}</span></p>;{/* weiter geht es mit dem EINEN Hauptknopf „Automatisch weitermachen“ (HS3 16.12.) */}
