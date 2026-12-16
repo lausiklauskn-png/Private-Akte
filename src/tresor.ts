@@ -345,7 +345,12 @@ let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStu
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", txt: "text/plain", eml: "message/rfc822" };
 /** Der Organizer übergibt Dateien ohne Typ; der Tresor und das Lesen erkennen ihn dann an der Endung. */
 const mitTyp = (f: File) => f.type ? f : new File([f], f.name, { type: MIME[(f.name.split(".").pop() || "").toLowerCase()] || "", lastModified: f.lastModified });
-function organizerStapel(ordner: string, indexText: string | null, liste: Array<{ name: string; size: number }>, hole: (name: string) => Promise<File>) {
+/** Text aus dem Organizer (Index-`text` oder Text je Datei der Übergabe, 0.4.44/FA 122): Zeilenwechsel und Tab bleiben, andere Steuerzeichen
+ *  fallen weg, höchstens 300 000 Zeichen (wie die Familienakte); der Tresor kürzt den Textauszug selbst. */
+const organizerText = (v: unknown) => typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").slice(0, 300000).trim() : "";
+/** Wie oft die Akte beim Übernehmen selbst lesen musste (Texterkennung/Textebene) – für Proben: mit Organizer-Text 0. */
+let organizerSelbstGelesen = 0;
+function organizerStapel(ordner: string, indexText: string | null, liste: Array<{ name: string; size: number }>, hole: (name: string) => Promise<File>, texte: Map<string, string> = new Map()) {
   const u = indexText ? organizerUebernahme(indexText, liste, [...FAMILY_CATEGORIES]) : null;
   const roh = new Map<string, { datum?: unknown; text?: unknown }>();
   if (u?.ok && indexText) for (const e of (JSON.parse(indexText) as { dateien: Array<{ pfad?: unknown; groesse?: unknown; datum?: unknown; text?: unknown }> }).dateien)
@@ -355,7 +360,7 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
     const k = organizerSchluessel(f), v = u?.vorschlaege.get(k), r = roh.get(k), d = typeof r?.datum === "string" && /^\d{4}-\d{2}-\d{2}/.test(r.datum) ? r.datum.slice(0, 10) : null;
     const bereich = v?.vorschlag.lebensbereich || "";
     return { name: f.name, groesse: f.size, bereich, neuerBereich: !!bereich && !fest.has(bereich.toLocaleLowerCase("de")), art: v?.vorschlag.dokumentart || "", datum: d,
-      hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: typeof r?.text === "string" ? r.text.slice(0, 20000) : "",
+      hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: organizerText(r?.text) || texte.get(f.name) || "",
       zuGross: f.size > LIMITS.documentBytes };
   });
   organizerOrdner = { hole, stuecke };
@@ -428,7 +433,7 @@ const organizer = {
   },
   /** Direkte Übergabe aus dem Datei-Organizer im Rahmen (0.5.0): Index als Text und die Originale als Dateien, ohne Ordnerwahl.
    *  `pfad` ist der Name im Index (auch aus Unterordnern oder Anhang einer Mail); abgelegt wird unter dem Dateinamen. */
-  ausStapel(ordner: string, indexText: string, dateien: Array<{ pfad: string; datei: File }>) {
+  ausStapel(ordner: string, indexText: string, dateien: Array<{ pfad: string; datei: File; text?: string }>) {
     // Die Übernahme des Klons nimmt nur Dateien direkt im Ordner (Pfad ohne Schrägstrich). Bei der direkten Übergabe liegen die
     // Dateien aber vor – der Pfad wird darum für Index und Liste gleich „flach“ geschrieben (∕ statt /), dann greift die Einordnung
     // auch für Unterordner (0.5.1; in 0.5.0 kamen sie ohne Bereich an). Angezeigt wird wieder der echte Pfad.
@@ -439,8 +444,14 @@ const organizer = {
       if (Array.isArray(j.dateien)) { for (const e of j.dateien) if (e && typeof e === "object") { if (typeof e.pfad === "string") e.pfad = flach(e.pfad); if (typeof e.doppeltVon === "string") e.doppeltVon = flach(e.doppeltVon); } text = JSON.stringify(j); }
     } catch { /* unlesbar: die Übernahme sagt es */ }
     const nach = new Map(dateien.filter((x) => x && typeof x.pfad === "string" && x.datei instanceof File).map((x) => [flach(x.pfad), mitTyp(x.datei)]));
-    return organizerStapel(ordner, text, [...nach].map(([pfad, f]) => ({ name: pfad, size: f.size })), async (name) => { const f = nach.get(name); if (!f) throw new Error("Datei fehlt in der Übergabe."); return f; });
+    // 0.4.44 (FA 122): der Organizer schickt je Datei seinen gelesenen Text mit (DO_RAHMEN.uebergeben, auch ohne Haken „Erkannten Text
+    // mitgeben“ im Index) – die Akte liest dann nicht ein zweites Mal. Der Index-`text` geht vor, sonst dieser.
+    const texte = new Map<string, string>();
+    for (const x of dateien) if (x && typeof x.pfad === "string") { const t = organizerText(x.text); if (t) texte.set(flach(x.pfad), t); }
+    return organizerStapel(ordner, text, [...nach].map(([pfad, f]) => ({ name: pfad, size: f.size })), async (name) => { const f = nach.get(name); if (!f) throw new Error("Datei fehlt in der Übergabe."); return f; }, texte);
   },
+  /** Nur für Proben: wie oft die Akte beim Übernehmen selbst gelesen hat (mit Text aus dem Organizer: 0). */
+  selbstGelesen: () => organizerSelbstGelesen,
   /** Legt die genannten Dateien ab (Bereich je Datei wie übergeben). Fehlt der Text aus dem Organizer, liest die Akte selbst. */
   async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void) {
     if (!organizerOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
@@ -456,7 +467,7 @@ const organizer = {
       const s = organizerOrdner.stuecke.find((x) => x.name === w.name); if (!s) continue;
       try {
         const datei = await organizerOrdner.hole(s.name);
-        let text = s.text; if (!text && (istBild(datei) || istPdf(datei))) { try { text = (await textLesen(datei)).text; } catch { text = ""; } }
+        let text = s.text; if (!text && (istBild(datei) || istPdf(datei))) { organizerSelbstGelesen++; try { text = (await textLesen(datei)).text; } catch { text = ""; } }
         const notiz = `Aus dem Datei-Organizer – ${[s.art ? `Art: ${s.art}` : "", `Pfad: ${s.name.replace(/∕/g, "/")}`, s.hinweis].filter(Boolean).join(" · ")}`.slice(0, 1000);
         try {
           const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: null, textAuszug: text || null });
