@@ -1,6 +1,6 @@
 // Erzeugt das Trennblatt zum Ausdrucken (Stapel prüfen, 0.4.39): src/public/trennblatt-datei-organizer.pdf.
 // Dasselbe Trennblatt wie in der Familienakte: QR-Code mit dem festen Inhalt „FA-TRENNBLATT-1“ (Muster TRENNBLATT_QR aus dem
-// byte-gleichen Kern lib/stapel-kern/erkennung.ts – Inhalt NIE ändern), nur die Aufschrift trägt den Namen dieser App. Unter dem kleinen
+// byte-gleichen Kern stapel-werkzeug/kern/erkennung.ts – Inhalt NIE ändern), nur die Aufschrift trägt den Namen dieser App. Unter dem kleinen
 // QR-Code steht die Kennung lesbar, damit die Texterkennung das Blatt auch ohne lesbaren QR-Code erkennt (istTrennblattText).
 // PDF mit pdf-lib (byte-gleich aus der Familienakte, src/public/vendor/pdf-lib/). Festes Datum → gleiche Bytes bei jedem Lauf.
 // Aufruf: node tools/trennblatt-erzeugen.mjs [--pruefen]   (--pruefen: nur vergleichen; Rückgabe 1, wenn die Datei abweicht)
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ZIEL = path.join(ROOT, "src/public/trennblatt-datei-organizer.pdf");
-const lib = await import("../lib/stapel-kern/erkennung.ts");
+const lib = await import("../stapel-werkzeug/kern/erkennung.ts");
 const laden = (datei, name) => { const ctx = { self: {}, window: {} }; vm.createContext(ctx); vm.runInContext(readFileSync(path.join(ROOT, datei), "utf8") + `;this.__x = typeof ${name} !== "undefined" ? ${name} : (self.${name} || window.${name}); this.__datum = (t) => new Date(t); this.__liste = (...a) => a;`, ctx); return Object.assign(ctx.__x, { __datum: ctx.__datum, __liste: ctx.__liste }); };
 
 export async function trennblattPdf() {

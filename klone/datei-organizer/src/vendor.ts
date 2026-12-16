@@ -1,3 +1,4 @@
+import { seitenWoerter, unsicherMarkieren, zeichenBerichtigen } from "../stapel-werkzeug/kern/unsicher.ts";
 import type { BildLeser, KernLeser } from "../lib/einlesen.ts";
 import type { DateiArt } from "../lib/typen.ts";
 import { lesekernAnbinden } from "./lesekern.ts";
@@ -89,22 +90,37 @@ export const bildLeser: BildLeser = async (bytes: Uint8Array) => {
 };
 
 /** Zeile der Texterkennung mit Lage in % der Seite (oben = 0) und unsicheren Wörtern (Anfang, Länge im Zeilentext) –
- *  dieselbe Form wie Zeile im Stapel-Kern (lib/stapel-kern/erkennung.ts) und ocrZeilen der Familienakte. */
-export type OcrZeile = { text: string; y: number; x: number; w: number; h: number; unsicher?: Array<{ s: number; l: number }> };
+ *  dieselbe Form wie Zeile im Stapel-Kern (stapel-werkzeug/kern/erkennung.ts) und ocrZeilen der Familienakte. */
+export type OcrZeile = { text: string; y: number; x: number; w: number; h: number; unsicher?: Array<{ s: number; l: number; b?: { x: number; y: number; w: number; h: number } }> };
 /** Unter dieser Sicherheit (0–100) gilt ein Wort als unsicher (wie die Familienakte, UNSICHER_UNTER). */
 export const UNSICHER_UNTER = 70;
+/** Wie ocrZeilen der Familienakte (app/wfpdf-kern.ts @ 2.28.115): Seiten-Wörterbuch (sicher erkannte Wörter der Seite gelten bei mittlerer
+ *  Sicherheit als bekannt), O/0 und T/1 im Zahl-/Wort-Zusammenhang berichtigen, „VV“ → „W“ (zeichenBerichtigen, stapel-werkzeug/kern/unsicher.ts,
+ *  byte-gleich), Wort-Box der Erkennung für die Markierung. `__unsicherFilterAus` (Probe) schaltet Berichtigung und Wörterbuch ab. */
 export async function ocrZeilen(c: HTMLCanvasElement): Promise<OcrZeile[]> {
   const r = await mitArbeiter((w) => w.recognize(c, {}, { blocks: true, text: false }), 120000);
   const out: OcrZeile[] = [];
-  const grenze = (globalThis as { __unsicherUnter?: number }).__unsicherUnter ?? UNSICHER_UNTER; // Proben dürfen die Grenze anheben
+  type Wort = { text?: string; confidence?: number; bbox?: { x0: number; y0: number; x1: number; y1: number } };
+  const g = globalThis as { __unsicherUnter?: number; __unsicherFilterAus?: boolean };
+  const alle: Wort[] = [];
+  for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) alle.push(...((li as { words?: Wort[] }).words || []));
+  const bekannt = seitenWoerter(alle);
+  // Grenze des Lesekerns (unsicherSchwelle), sonst 70 %; Proben dürfen sie anheben
+  const schwelle = (r.data as { unsicherSchwelle?: number }).unsicherSchwelle;
+  const grenze = g.__unsicherUnter ?? (typeof schwelle === "number" ? schwelle * 100 : UNSICHER_UNTER);
   for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) {
-    const t = String(li.text || "").replace(/\s+/g, " ").trim();
+    let t = String(li.text || "").replace(/\s+/g, " ").trim();
     if (!t || li.confidence < 30 || !/[\p{L}\p{N}]/u.test(t)) continue;
-    const b = li.bbox; const unsicher: Array<{ s: number; l: number }> = []; let ab = 0;
-    for (const wo of li.words || []) {
+    const b = li.bbox; const unsicher: NonNullable<OcrZeile["unsicher"]> = []; let ab = 0;
+    for (const wo of (li as { words?: Wort[] }).words || []) {
       const wt = String(wo.text || "").trim(); if (!wt) continue;
-      const k = t.indexOf(wt, ab); if (k < 0) continue; ab = k + wt.length;
-      if ((wo.confidence ?? 100) < grenze && /[\p{L}\p{N}]/u.test(wt)) unsicher.push({ s: k, l: wt.length });
+      const k = t.indexOf(wt, ab); if (k < 0) continue;
+      const vorher = (wo.confidence ?? 100) < grenze && /[\p{L}\p{N}]/u.test(wt);
+      const zb = g.__unsicherFilterAus ? { wort: wt, geaendert: false, zweifel: false } : zeichenBerichtigen(wt, bekannt);
+      if (zb.geaendert) t = t.slice(0, k) + zb.wort + t.slice(k + wt.length);
+      ab = k + zb.wort.length;
+      const nachher = g.__unsicherFilterAus ? vorher : zb.geaendert || zb.zweifel || unsicherMarkieren(zb.wort, wo.confidence ?? 100, grenze, bekannt);
+      if (nachher) { const wb = wo.bbox; unsicher.push({ s: k, l: zb.wort.length, ...(wb && wb.x1 > wb.x0 && wb.y1 > wb.y0 ? { b: { x: wb.x0 / c.width * 100, y: wb.y0 / c.height * 100, w: (wb.x1 - wb.x0) / c.width * 100, h: (wb.y1 - wb.y0) / c.height * 100 } } : {}) }); }
     }
     out.push({ text: t, x: b.x0 / c.width * 100, y: b.y0 / c.height * 100, w: (b.x1 - b.x0) / c.width * 100, h: (b.y1 - b.y0) / c.height * 100, ...(unsicher.length ? { unsicher } : {}) });
   }

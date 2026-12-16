@@ -102,6 +102,7 @@ jobs:
           npm run build
           git diff --exit-code -- app/ || { echo 'app/ ist nicht der gebaute Stand'; exit 1; }
           node tools/native/test-native.mjs
+          python3 tools/native/verify-signed-install.py --selbsttest
           node --test tools/signing/test-identity.mjs tools/signing/test-unlock-file.mjs tools/signing/test-release-policy.mjs
           npm run sync:android
       - name: Unsignierte Release-APK bauen

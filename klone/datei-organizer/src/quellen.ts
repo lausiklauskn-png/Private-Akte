@@ -14,6 +14,12 @@ export type QuellDatei = {
   pfad: string; name: string; geaendert: number; lesen: () => Promise<Uint8Array>;
   /** Große Ordner (0.4.3): Größe vorab, Dateikopf und Prüfsumme ohne die ganze Datei zu laden. Fehlt das, wird ganz gelesen. */
   groesse?: number; kopf?: (n: number) => Promise<Uint8Array>; pruefsumme?: () => Promise<string>;
+  /** Text aus der Stapeltrennung (0.4.42): dann liest der Organizer die Datei nicht noch einmal. */
+  text?: string;
+  /** 2.28.121 (Paket FA #384): an der Trennlinie von Hand gesetzter Titel / Datum (JJJJ-MM-TT) – gilt als „von dir“, die Siebe ändern ihn nicht. */
+  vorgabe?: { titel?: string; datum?: string };
+  /** Liegt schon als Kopie im Gerätespeicher (datei-speicher.ts) – nicht noch einmal kopieren. */
+  gemerkt?: boolean;
 };
 /** Eine Browser-Datei (File) als Quelldatei: Kopf und Prüfsumme über Stücke (file.slice), nie die ganze Datei auf einmal. */
 function ausFile(pfad: string, f: File): QuellDatei {
@@ -35,7 +41,23 @@ export type Quelle = {
   handle?: unknown;
   /** Gemerkter Ordner der App (Datei-Organizer Pro): Kennung für „Zuletzt“ und Weitermachen. */
   merkId?: string;
+  /** Arbeitsordner neben der Quelle (2.28.121, HS2 A2): getrennte Briefe liegen hier statt im Speicher der App. Fehlt, wo der Ordner nicht
+   *  beschreibbar ist; `schreiben` wirft dann beim ersten Versuch (z. B. Familienakte ohne Schreibrecht) und der Organizer nimmt Häppchen. */
+  arbeit?: ArbeitsAblage;
 };
+/** Arbeitsordner „_Organizer-Arbeit“ im gewählten Ordner: schreiben gibt den tatsächlich benutzten Namen zurück (überschreibt nie). */
+export type ArbeitsAblage = {
+  schreiben: (name: string, bytes: Uint8Array) => Promise<string>;
+  lesen: (name: string) => Promise<Uint8Array>;
+  /** Entfernt eine eigene Datei; false = hat nicht geklappt (später noch einmal). */
+  entfernen: (name: string) => Promise<boolean>;
+  /** Kann die App hier überhaupt entfernen? (Ältere Familienakte: nein – dann bleiben die Briefe im Ordner liegen und werden nicht weiter gemerkt.) */
+  kannEntfernen: boolean;
+};
+/** Name des Arbeitsordners neben der Quelle; wird beim Einlesen nie mitgelesen. */
+export const ARBEIT_ORDNER = "_Organizer-Arbeit";
+/** Freier Name: „Brief.pdf“, „Brief_2.pdf“ … */
+export const nameVariante = (name: string, i: number) => { if (i < 2) return name; const p = name.lastIndexOf("."); return p > 0 ? `${name.slice(0, p)}_${i}${name.slice(p)}` : `${name}_${i}`; };
 
 export const INDEX_NAME = "organizer-index.json";
 import { ueberspringen as UEBERSPRINGEN } from "../lib/einlesen.ts";
@@ -63,7 +85,7 @@ export function ausHandle(h: DirHandle): Quelle {
       const lauf = async (d: DirHandle, pfad: string, tiefe: number) => {
         if (tiefe > 12) return;
         for await (const e of d.values()) {
-          if (UEBERSPRINGEN(e.name)) continue;
+          if (UEBERSPRINGEN(e.name) || (tiefe === 0 && e.name === ARBEIT_ORDNER)) continue;
           const p = pfad ? `${pfad}/${e.name}` : e.name;
           if (e.kind === "directory") await lauf(e, p, tiefe + 1);
           else { const f = await e.getFile(); aus.push(ausFile(p, f)); }
@@ -82,6 +104,17 @@ export function ausHandle(h: DirHandle): Quelle {
       return ausFile(`${ordner}/${name}`, await f.getFile());
     },
     async indexLesen() { try { return await (await (await h.getFileHandle(INDEX_NAME)).getFile()).text(); } catch { return null; } },
+    arbeit: {
+      async schreiben(name, bytes) {
+        const d = await h.getDirectoryHandle(ARBEIT_ORDNER, { create: true });
+        let n = name; for (let i = 2; i < 1000; i++) { try { await d.getFileHandle(n); n = nameVariante(name, i); } catch { break; } }
+        const f = await d.getFileHandle(n, { create: true }); const w = await f.createWritable(); await w.write(new Blob([bytes as BlobPart])); await w.close();
+        return n;
+      },
+      async lesen(name) { const d = await h.getDirectoryHandle(ARBEIT_ORDNER); return new Uint8Array(await (await (await d.getFileHandle(name)).getFile()).arrayBuffer()); },
+      async entfernen(name) { try { const d = await h.getDirectoryHandle(ARBEIT_ORDNER) as DirHandle & { removeEntry?: (n: string) => Promise<void> }; if (!d.removeEntry) return false; await d.removeEntry(name); return true; } catch { return false; } },
+      kannEntfernen: true,
+    },
   };
 }
 
@@ -119,6 +152,10 @@ type OrdnerPlugin = {
   sicherungLoeschen?(a: { token: string; name: string; ordner?: string }): Promise<{ geloescht: boolean }>;
   /** Dauerhafte Freigabe (Datei-Organizer Pro 0.4.1; die Familienakte kennt sie noch nicht → fehlt dort). */
   gemerkt?(): Promise<{ ordner: GemerkterOrdner[] }>;
+  /** 2.28.121: eigene Datei im Arbeitsordner „_Organizer-Arbeit“ entfernen (Familienakte: nur dort erlaubt). Fehlt in älteren Hüllen. */
+  arbeitEntfernen?(a: { token: string; pfad: string }): Promise<unknown>;
+  /** Familienakte: nur Dateien, die diese Sitzung selbst angelegt hat. */
+  eigeneDateiEntfernen?(a: { token: string; pfad: string }): Promise<unknown>;
   wiederOeffnen?(a: { id: string }): Promise<{ token: string; name: string; datentraeger?: string }>;
   vergessen?(a: { id: string }): Promise<unknown>;
 };
@@ -156,7 +193,7 @@ function nativeQuelle(p: OrdnerPlugin, token: string, name: string): Quelle {
       const lauf = async (pfad: string, tiefe: number) => {
         if (tiefe > 12) return;
         for (const e of (await p.ordnerListe({ token, pfad })).eintraege) {
-          if (UEBERSPRINGEN(e.name)) continue;
+          if (UEBERSPRINGEN(e.name) || (tiefe === 0 && e.name === ARBEIT_ORDNER)) continue;
           const pp = pfad ? `${pfad}/${e.name}` : e.name;
           if (e.art === "ordner") await lauf(pp, tiefe + 1);
           else aus.push({ pfad: pp, name: e.name, geaendert: typeof e.geaendert === "number" ? e.geaendert : 0, groesse: e.groesse, lesen: () => lesen(pp, e.groesse),
@@ -178,6 +215,30 @@ function nativeQuelle(p: OrdnerPlugin, token: string, name: string): Quelle {
     async indexLesen() {
       try { const e = (await p.ordnerListe({ token, pfad: "" })).eintraege.find((x) => x.name === INDEX_NAME); return e ? new TextDecoder().decode(await lesen(INDEX_NAME, e.groesse)) : null; } catch { return null; }
     },
+    ...(p.dateiBeginn ? { arbeit: {
+      async schreiben(name: string, bytes: Uint8Array) {
+        for (let i = 1; i < 1000; i++) {
+          const n = nameVariante(name, i);
+          let id: string;
+          try { id = (await p.dateiBeginn({ token, pfad: `${ARBEIT_ORDNER}/${n}` })).id; }
+          catch (e) { if (/DATEI_DA|EXIST/i.test(`${(e as { code?: string }).code || ""} ${(e as Error).message || ""}`)) continue; throw e; }
+          for (let off = 0; off < bytes.length; off += STUECK) await p.dateiAnhaengen({ id, offset: off, data: bytesZuB64(bytes.subarray(off, off + STUECK)) });
+          await p.dateiFertig({ id, size: bytes.length });
+          return n;
+        }
+        throw new Error("Kein freier Name im Arbeitsordner.");
+      },
+      async lesen(name: string) {
+        const e = (await p.ordnerListe({ token, pfad: ARBEIT_ORDNER })).eintraege.find((x) => x.name === name);
+        if (!e) throw new Error(`„${name}“ fehlt im Arbeitsordner.`);
+        return lesen(`${ARBEIT_ORDNER}/${name}`, e.groesse);
+      },
+      async entfernen(name: string) {
+        const f = p.arbeitEntfernen || p.eigeneDateiEntfernen; if (!f) return false;
+        try { await f.call(p, { token, pfad: `${ARBEIT_ORDNER}/${name}` }); return true; } catch { return false; }
+      },
+      kannEntfernen: !!(p.arbeitEntfernen || p.eigeneDateiEntfernen),
+    } } : {}),
   };
 }
 
@@ -186,7 +247,8 @@ export async function nativWaehlen(): Promise<Quelle | null> {
   if (!p) return null;
   const r = await p.ordnerWaehlen({ titel: "Ordner „Datei-Organizer“ wählen (z. B. auf der SD-Karte)" });
   if (r.cancelled || !r.token) return null;
-  return nativeQuelle(p, r.token, r.name || "Ordner");
+  const id = (r as { id?: unknown }).id;
+  return { ...nativeQuelle(p, r.token, r.name || "Ordner"), ...(typeof id === "string" && id ? { merkId: id } : {}) };
 }
 /** Zuletzt gewählte Ordner (dauerhafte Freigabe), neueste zuerst; leer, wo die App das nicht kann. */
 export async function nativGemerkt(): Promise<GemerkterOrdner[]> {
@@ -239,8 +301,9 @@ export function ausAuswahl(liste: FileList | File[], name: string): Quelle {
     art: "auswahl", name,
     async dateien() {
       return dateien.filter((f) => !UEBERSPRINGEN(f.name)).map((f) => {
-        const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath;
-        const pfad = rel ? rel.split("/").slice(1).join("/") || f.name : f.name;
+        // Weg im Ordner: aus der Ordnerwahl der Hülle (ordnerWeg) oder des Browsers (webkitRelativePath, ohne den Ordnernamen)
+        const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath, weg = (f as File & { ordnerWeg?: string }).ordnerWeg;
+        const pfad = weg || (rel ? rel.split("/").slice(1).join("/") || f.name : f.name);
         return ausFile(pfad, f);
       }).sort((a, b) => a.pfad.localeCompare(b.pfad, "de"));
     },
@@ -275,6 +338,9 @@ export async function ausZiehen(dt: DataTransfer): Promise<Quelle | null> {
 }
 
 // ---------- 4 Testordner ----------
+/** Gibt es den erfundenen Testordner hier? (HS2 121 C16: der Link steht nur, wo er da ist.) Der Klon in der Familienakte-App bringt ihn nicht
+ *  mit – dort läuft der Organizer im Rahmen UND in der App. Ohne Netzanfrage (keine Fehlermeldung in der Konsole, auch offline). */
+export const testordnerDa = (imRahmen: boolean): boolean => !(imRahmen && !!nativPlattform() && nativPlattform() !== "web");
 export function testOrdner(vorgabe?: string): Quelle {
   // Im Repo liegt der Testordner neben app/ (../testdaten/), in einer Vorschau neben der Seite (./testdaten/).
   let basis = vorgabe || "";

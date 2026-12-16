@@ -7,7 +7,7 @@ permissions:
 jobs:
   pruefung:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +19,11 @@ jobs:
         run: npm run build
       - name: app/ ist der gebaute Stand
         run: git diff --exit-code -- app/ || (echo "app/ ist nicht neu gebaut – npm run build und app/ mitgeben" && exit 1)
+      - name: Maske – Gegenprobe gegen die alte Maske aus 0.4.40 (muss rot werden)
+        run: |
+          git fetch -q --depth 1 origin 88fbb6150c88f461835143c9746af5066a51e1df
+          mkdir -p "$RUNNER_TEMP/maske-alt" && for f in maske ki-auftrag namensmuster; do git show 88fbb6150c88f461835143c9746af5066a51e1df:lib/maske/$f.ts > "$RUNNER_TEMP/maske-alt/$f.ts"; done
+          node scripts/run-maske-leck-tests.mjs --alt "$RUNNER_TEMP/maske-alt"
       - name: Browser
         run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Oberfläche
@@ -33,3 +38,170 @@ jobs:
         run: node tests/stapel-probe.mjs
       - name: Stapel prüfen – Gegenprobe (muss rot werden)
         run: node tests/stapel-probe.mjs --gegenprobe
+      - name: Sortieren-Zeile kompakt und Finden ohne Rücksprung (A3, A4)
+        run: node tests/zeile-probe.mjs
+      - name: Sortieren-Zeile/Finden – Gegenprobe gegen main 79f3e8a (muss rot werden)
+        run: |
+          git fetch -q --depth 1 origin 79f3e8a2e5ceff4ebdb0212c3b4d4a03f3406ec0
+          mkdir -p "$RUNNER_TEMP/alt-a3" && git archive 79f3e8a2e5ceff4ebdb0212c3b4d4a03f3406ec0 app testdaten | tar -x -C "$RUNNER_TEMP/alt-a3"
+          node tests/zeile-probe.mjs --wurzel "$RUNNER_TEMP/alt-a3" --gegenprobe
+      - name: Lernbericht (nur Zählwerte, Größe, Zurücksetzen)
+        run: node tests/lernbericht-probe.mjs
+      - name: Knopfmaß (32/36 px, eine Zeile, ≤ 25 % bei 360×740)
+        run: node tests/knopfmass-probe.mjs
+      - name: Knopfmaß – Gegenprobe gegen main 4eba629 (muss rot werden)
+        run: |
+          git fetch -q --depth 1 origin 4eba6297e34e973a05605584d1429edf15c3f968
+          mkdir -p "$RUNNER_TEMP/alt-knopf" && git archive 4eba6297e34e973a05605584d1429edf15c3f968 app testdaten | tar -x -C "$RUNNER_TEMP/alt-knopf"
+          node tests/knopfmass-probe.mjs --wurzel "$RUNNER_TEMP/alt-knopf" --gegenprobe
+      - name: Symbolknöpfe bis 600 px, Menü „⋯ Mehr“, Chips (Knopfmaß-Zusatz)
+        run: node tests/symbolknopf-probe.mjs
+      - name: Symbolknöpfe – Gegenprobe gegen main 0a7afa9 (muss rot werden)
+        run: |
+          git fetch -q --depth 1 origin 0a7afa953269247488657dc541a00c786a676a57
+          mkdir -p "$RUNNER_TEMP/sk-alt" && git archive 0a7afa953269247488657dc541a00c786a676a57 app testdaten | tar -x -C "$RUNNER_TEMP/sk-alt"
+          node tests/symbolknopf-probe.mjs --wurzel "$RUNNER_TEMP/sk-alt" --gegenprobe
+      - name: Geholte Dateien überstehen das Neuladen (0.4.42)
+        run: node tests/dateien-probe.mjs
+      - name: Dateien – Gegenprobe gegen main 0a7afa9 (muss rot werden)
+        run: |
+          git fetch -q --depth 1 origin 0a7afa953269247488657dc541a00c786a676a57
+          mkdir -p "$RUNNER_TEMP/dat-alt" && git archive 0a7afa953269247488657dc541a00c786a676a57 app testdaten | tar -x -C "$RUNNER_TEMP/dat-alt"
+          node tests/dateien-probe.mjs --wurzel "$RUNNER_TEMP/dat-alt" --gegenprobe
+      - name: Ziel, Abschluss und Rahmen-Vertrag (A2')
+        run: node tests/ziel-probe.mjs
+      - name: Rahmen-Vertrag – Gegenprobe (Hülle ohne neue Haken muss rot werden)
+        run: node tests/ziel-probe.mjs --gegenprobe
+      - name: Ziel-Probe – Gegenprobe gegen den ausgelieferten Stand 68aa733 (Ziel unbestätigt nicht auffällig) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 68aa7335632636137ce59d681726a26fd1a9906a
+          mkdir -p "$RUNNER_TEMP/alt-68" && git archive 68aa7335632636137ce59d681726a26fd1a9906a app testdaten | tar -x -C "$RUNNER_TEMP/alt-68"
+          if node tests/ziel-probe.mjs --wurzel "$RUNNER_TEMP/alt-68"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Nachtlauf-Probe (2.28.120 – ganz im Organizer, nichts an die Akte ohne Klick)
+        run: node tests/nachtlauf-probe.mjs
+      - name: Nachtlauf-Probe – Gegenprobe gegen 6f45476 (vor dem Nachtlauf) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 6f4547639eb30a8ae54dbc6bf6efdacfe31a032c
+          mkdir -p "$RUNNER_TEMP/alt-6f" && git archive 6f4547639eb30a8ae54dbc6bf6efdacfe31a032c app testdaten | tar -x -C "$RUNNER_TEMP/alt-6f"
+          if node tests/nachtlauf-probe.mjs --wurzel "$RUNNER_TEMP/alt-6f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Start/Weitermachen (0.4.44 Punkt 2 – sofort „Startet …“, ein Weg, Halt-Wunsch übersteht Neustart)
+        run: node tests/start-probe.mjs
+      - name: Start/Weitermachen – Gegenprobe gegen a6f540f (vor Punkt 2) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin a6f540fa0a4510d56d98d0a36cd9481209114cfe || true
+          mkdir -p "$RUNNER_TEMP/alt-a6f" && git archive a6f540fa0a4510d56d98d0a36cd9481209114cfe app testdaten | tar -x -C "$RUNNER_TEMP/alt-a6f"
+          if node tests/start-probe.mjs --wurzel "$RUNNER_TEMP/alt-a6f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Start/Weitermachen – Gegenprobe gegen 858b62c (vor Punkt 3, Nummer fiel nach Neustart zurück) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 858b62c98dec3619da78b8529cc5193429e308c1 || true
+          mkdir -p "$RUNNER_TEMP/alt-858" && git archive 858b62c98dec3619da78b8529cc5193429e308c1 app testdaten | tar -x -C "$RUNNER_TEMP/alt-858"
+          if node tests/start-probe.mjs --wurzel "$RUNNER_TEMP/alt-858"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Listen (0.4.44 Punkt 6 – Kasten scrollt innen, kein „Alle n zeigen“, im Lauf schlank)
+        run: node tests/listen-probe.mjs
+      - name: Listen – Gegenprobe gegen 1adc907 (vor Punkt 6) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 1adc90708c373a7196ed34d56207ec8157e5ad81 || true
+          mkdir -p "$RUNNER_TEMP/alt-1ad" && git archive 1adc90708c373a7196ed34d56207ec8157e5ad81 app testdaten | tar -x -C "$RUNNER_TEMP/alt-1ad"
+          if node tests/listen-probe.mjs --wurzel "$RUNNER_TEMP/alt-1ad"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Bestätigen-Probe (2.28.121 B – fertig = Regel der Familienakte, gegen die echte FA-Funktion)
+        run: node tests/bestaetigen-probe.mjs
+      - name: Bestätigen-Probe – Gegenprobe gegen 31ac475 (vor Block B) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 31ac4758ee48aaa65ee0530bf31accb821e1b9de || git fetch -q --depth 1 origin claude/121-speicher
+          mkdir -p "$RUNNER_TEMP/alt-31" && git archive 31ac4758ee48aaa65ee0530bf31accb821e1b9de app testdaten | tar -x -C "$RUNNER_TEMP/alt-31"
+          if node tests/bestaetigen-probe.mjs --wurzel "$RUNNER_TEMP/alt-31"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Bestätigen-Probe – Gegenprobe gegen a27d956 (0.4.43, alte Haken an Ungesiebtem gingen später ungesehen in die Akte) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin a27d9561306eacb269e6f7ce8eabc25dc920718b
+          mkdir -p "$RUNNER_TEMP/alt-a27" && git archive a27d9561306eacb269e6f7ce8eabc25dc920718b app testdaten | tar -x -C "$RUNNER_TEMP/alt-a27"
+          if node tests/bestaetigen-probe.mjs --wurzel "$RUNNER_TEMP/alt-a27"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Bestätigen-Probe – Gegenprobe gegen eb07e2c (vor Punkt 7 – zwei Formulare, Auswahlliste) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin eb07e2c68b0e1d847847ff2c662e8f01b7e90730 || true
+          mkdir -p "$RUNNER_TEMP/alt-eb0" && git archive eb07e2c68b0e1d847847ff2c662e8f01b7e90730 app testdaten | tar -x -C "$RUNNER_TEMP/alt-eb0"
+          if node tests/bestaetigen-probe.mjs --wurzel "$RUNNER_TEMP/alt-eb0"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Wach und große Dateien (0.4.44 Punkt 4/5 – EIN Wachhalten im Rahmen, „Diese Datei überspringen“, zweimal gehangen → übersprungen)
+        run: node tests/wach-probe.mjs
+      - name: Wach und große Dateien – Gegenprobe gegen ec85a68 (vor Punkt 4/5) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin ec85a68226d90f89dfead52345b88f5a518f86e3 || true
+          mkdir -p "$RUNNER_TEMP/alt-ec8" && git archive ec85a68226d90f89dfead52345b88f5a518f86e3 app testdaten | tar -x -C "$RUNNER_TEMP/alt-ec8"
+          if node tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-ec8"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Wach – Gegenprobe gegen 6fcf35c (Knopf nannte eine andere Datei als die Laufzeile) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 6fcf35ce6d05c3598f921d7193c951c50250733a || true
+          mkdir -p "$RUNNER_TEMP/alt-6fc" && git archive 6fcf35ce6d05c3598f921d7193c951c50250733a app testdaten | tar -x -C "$RUNNER_TEMP/alt-6fc"
+          if node tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fc"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Listenname (0.4.44 Punkt 9 – „Art · Absender · Datum“ statt „Brief k von n“)
+        run: node tests/listenname-probe.mjs
+      - name: Listenname – Gegenprobe gegen 47f3e37 (vor Punkt 9) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 47f3e374b6fd2c0a6b6b8a53877bfd502e0b1d2c || true
+          mkdir -p "$RUNNER_TEMP/alt-47f" && git archive 47f3e374b6fd2c0a6b6b8a53877bfd502e0b1d2c app testdaten | tar -x -C "$RUNNER_TEMP/alt-47f"
+          if node tests/listenname-probe.mjs --wurzel "$RUNNER_TEMP/alt-47f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Vorgang und Text je Datei (0.4.44, FA 122 – Index-Feld vorgang ≤ 120, dateien[].text)
+        run: node tests/vorgang-probe.mjs
+      - name: Vorgang – Gegenprobe gegen 6fcf35c (vor vorgang/text) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 6fcf35ce6d05c3598f921d7193c951c50250733a || true
+          mkdir -p "$RUNNER_TEMP/alt-6fv" && git archive 6fcf35ce6d05c3598f921d7193c951c50250733a app testdaten | tar -x -C "$RUNNER_TEMP/alt-6fv"
+          if node tests/vorgang-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fv"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Gruppe je Absender (0.4.44 Punkt 9 – Kopfzeile mit Haken je Absender in „Fertig sortiert“)
+        run: node tests/gruppe-probe.mjs
+      - name: Gruppe – Gegenprobe gegen 6fcf35c (vor der Gruppe) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 6fcf35ce6d05c3598f921d7193c951c50250733a || true
+          mkdir -p "$RUNNER_TEMP/alt-6fg" && git archive 6fcf35ce6d05c3598f921d7193c951c50250733a app testdaten | tar -x -C "$RUNNER_TEMP/alt-6fg"
+          if node tests/gruppe-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fg"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Ordnerwahl mit Unterordnern (2 PDFs + Unterordner 1 PDF = 3)
+        run: node tests/ordnerwahl-probe.mjs
+      - name: Ordnerwahl – Gegenprobe gegen main 0a7afa9 (muss rot werden)
+        run: node tests/ordnerwahl-probe.mjs --wurzel "$RUNNER_TEMP/dat-alt" --gegenprobe
+      - name: Mit KI bearbeiten – 100 Dateien in Teilen, ein Haken oben
+        run: node tests/ki-viele-probe.mjs
+      - name: Mit KI bearbeiten – Gegenprobe gegen main 0a7afa9 (muss rot werden)
+        run: node tests/ki-viele-probe.mjs --wurzel "$RUNNER_TEMP/dat-alt" --gegenprobe
+      - name: Release-Stand-Probe (Zahl der Dateien für die APK-Probe, 360 px)
+        run: python3 tools/native/verify-signed-install.py --selbsttest && node tests/release-stand-probe.mjs
+      - name: Release-Stand-Gegenprobe (app/ aus main 3cede34 muss rot sein)
+        run: |
+          git fetch -q --depth 1 origin 3cede34cdf03dfed8edd3616200c494170edd06e
+          mkdir -p "$RUNNER_TEMP/rs-alt" && git archive 3cede34cdf03dfed8edd3616200c494170edd06e app testdaten | tar -x -C "$RUNNER_TEMP/rs-alt"
+          node tests/release-stand-probe.mjs --wurzel "$RUNNER_TEMP/rs-alt" --gegenprobe
+      - name: Knöpfe zeigen das Ziel (Grundregel Klaus 10.12.2026)
+        run: node tests/knoepfe-probe.mjs
+      - name: Knöpfe – Gegenprobe gegen 0.4.39 (muss rot werden)
+        run: |
+          git fetch -q --depth 1 origin 41ca34014e766c392c1e151704f978613b4cb9ee
+          mkdir -p "$RUNNER_TEMP/alt" && git archive 41ca34014e766c392c1e151704f978613b4cb9ee app testdaten | tar -x -C "$RUNNER_TEMP/alt"
+          node tests/knoepfe-probe.mjs --wurzel "$RUNNER_TEMP/alt" --gegenprobe
+  speicher:
+    # 2.28.121 (HS2 Block A): eigener Lauf, weil 94 Stapel ≈ 600 MB einige Minuten brauchen
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Browser
+        run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Speicher-Probe (94 Stapel ≈ 600 MB, Arbeitsordner, App-Speicher < 50 MB, Pausen, Freigeben)
+        run: node tests/speicher-probe.mjs
+      - name: Speicher-Probe – Gegenprobe gegen 3231e03 (vor 2.28.121) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 3231e030ed1cce4d3ae634db6596302ebb7996d6
+          mkdir -p "$RUNNER_TEMP/alt-32" && git archive 3231e030ed1cce4d3ae634db6596302ebb7996d6 app testdaten | tar -x -C "$RUNNER_TEMP/alt-32"
+          if node tests/speicher-probe.mjs --wurzel "$RUNNER_TEMP/alt-32"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Weitermachen nach dem Update (2.28.121 C10 – Stand aus 3231e03, neue Fassung macht weiter, nichts doppelt gelesen)
+        run: |
+          git fetch -q --depth 1 origin 3231e030ed1cce4d3ae634db6596302ebb7996d6
+          mkdir -p "$RUNNER_TEMP/alt-32w" && git archive 3231e030ed1cce4d3ae634db6596302ebb7996d6 app testdaten | tar -x -C "$RUNNER_TEMP/alt-32w"
+          node tests/weiter-update-probe.mjs --alt "$RUNNER_TEMP/alt-32w"
+      - name: Weitermachen nach dem Update – Gegenprobe gegen e77d554 (vor Block C) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin e77d554fd84f7a72bdf77bb64327507ba3008b53
+          mkdir -p "$RUNNER_TEMP/alt-00" && git archive e77d554fd84f7a72bdf77bb64327507ba3008b53 app testdaten | tar -x -C "$RUNNER_TEMP/alt-00"
+          if node tests/weiter-update-probe.mjs --alt "$RUNNER_TEMP/alt-32w" --wurzel "$RUNNER_TEMP/alt-00"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi

@@ -1,0 +1,29 @@
+{
+  "fassung": "0.4.41",
+  "datum": "2026-12-10",
+  "freigabe": "Klaus 10.12.2026 über die Hauptsitzung HS2; Läufe von HS2 gestartet",
+  "inhalt": "Strang A: Maske auf FA-Stand mit breiter Ergänzung im Organizer (#144), Stapel-Kern auf FA 2.28.115 (#147), Sortieren-Liste kompakt und Finden ohne Rücksprung (A3/A4, #148), Lernbericht-Vorbereitung (#149), gemeinsames Knopfmaß (#150), Release-Probe liest die Zahl der Dateien wieder (#151). Enthält auch 0.4.40 (Knöpfe zeigen das Ziel, Lesekern Fassung 2, #143), das nie einzeln ausgegeben wurde.",
+  "commit": "083423eb8287e23ce7b75667d329106e51006876",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.41",
+  "android": {
+    "lauf": 48629147527,
+    "hinweis": "erster Lauf 48620786180 rot in der Installationsprobe (Zahl der Dateien am Handy nicht mehr lesbar), behoben mit #151, nichts veröffentlicht",
+    "datei": "Datei-Organizer-Pro-0.4.41.apk",
+    "code": 81,
+    "bytes": 87963903,
+    "sha256": "7688c37e0333dcf9f114f31583beb80f3076dee60624740fe63beb421fefd14e",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 104 Dateien vorher = nachher)",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.41.apk"
+  },
+  "windows": {
+    "lauf": 48632347955,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.41-x64-setup.exe",
+    "bytes": 102210447,
+    "sha256": "16ba65bd2ab2bffea75fba4182ad1958738c1d71ed537452d7ab18f754da2db6",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.41-x64-setup.exe",
+    "github_release": "auch an v0.4.41"
+  },
+  "basic": "über Pages (Lauf „pages build and deployment“ 48626772388 auf 083423e grün)",
+  "nachgeprueft": "Release v0.4.41 per GitHub-API nachgesehen: beide Läufe success auf 083423e, Asset-Größen und SHA-256 wie oben, APK-Beleg (.apk.json) nennt Code 81, Commit 083423e und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Server laut HS2 ok, aus der Sitzung nicht geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.42 (Code 82)."
+}

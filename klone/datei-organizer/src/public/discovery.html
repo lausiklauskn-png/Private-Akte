@@ -316,7 +316,7 @@ canvas.kugeln.zeigt{cursor:pointer}
 .film-leiste{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;z-index:2}
 .film-leiste button{width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(10,14,28,.6);color:#fff;font-size:0;cursor:pointer}
 .film-leiste button svg{width:18px;height:18px;margin:0}
-.film-leiste button[aria-pressed="false"]#filmTon{opacity:.6}
+.film-leiste button[data-an="0"]#filmTon{opacity:.6}
 #kino .bildzeile{left:110px}
 body:not(.ut-an) #filmSpruch{display:none}
 .kapitel{display:grid;gap:8px;align-content:start}
@@ -394,8 +394,8 @@ footer{padding:36px 0 48px;color:var(--leise);font-size:13.5px}
     <div class="ersatz" id="ersatz"></div>
     <div class="oben">
       <button class="fuehr" id="bFuehrung" aria-pressed="false">Intro abspielen</button>
-      <button id="bTon" data-ton aria-pressed="true">Ton an</button>
-      <button id="bUnter" aria-pressed="false" title="Untertitel: den gesprochenen Text unten mitlesen">Untertitel</button>
+      <button id="bTon" data-ton data-an="1" title="Ton ausschalten">Ton aus</button>
+      <button id="bUnter" title="Untertitel einschalten: den gesprochenen Text unten mitlesen">Untertitel ein</button>
       <button id="bWeiter" hidden title="Zum nächsten Schritt der Führung">Weiter</button>
       <button id="bStadtfilm" title="Zurück zur Übersicht: das Baum-Bild mit den vier Städten zum Antippen, die Filme laufen erst auf Tipp">Übersicht</button>
       <button id="bLicht" class="nur3d">Abend</button>
@@ -449,7 +449,7 @@ function fName(an) { let film = false; try { film = !!(App.stadtFilm && App.stad
       <div class="balken" id="filmBalken"></div>
       <div class="bildzeile" id="filmZeile"></div>
       <button class="gross" id="filmStart" aria-label="Film abspielen"><span>Film abspielen</span></button>
-      <div class="film-leiste"><button type="button" id="filmPause" aria-pressed="false" aria-label="Abspielen oder anhalten" title="Abspielen oder anhalten">Start</button><button type="button" id="filmTon" data-ton aria-pressed="true" aria-label="Ton an oder aus" title="Ton an oder aus">Ton an</button></div>
+      <div class="film-leiste"><button type="button" id="filmPause" aria-pressed="false" aria-label="Abspielen oder anhalten" title="Abspielen oder anhalten">Start</button><button type="button" id="filmTon" data-ton data-an="1" aria-label="Ton ausschalten" title="Ton ausschalten">Ton aus</button></div>
     </div>
     <div class="spruch" id="filmSpruch" aria-live="polite"></div></div>
     <div class="kino-seite">
@@ -1384,7 +1384,9 @@ const Ton = (function () {
     if (v) { if (!start()) { document.querySelectorAll('[data-ton]').forEach(b => { b.textContent = 'Kein Ton möglich'; }); return false; } } else if (an) stopp();
     zeigAn(); App.tonHoerer.forEach(f => f(an)); return an;
   }
-  function zeigAn() { const soll = wunsch !== false; document.querySelectorAll('[data-ton]').forEach(b => { b.setAttribute('aria-pressed', soll); b.innerHTML = (soll ? IK.ton + 'Ton an' : IK.stumm + 'Ton aus'); }); }
+  /* Knopf-Regel (Klaus 10.12.2026): das Symbol zeigt den Ist-Zustand, der Text die Handlung – Ton läuft: Lautsprecher + „Ton aus“,
+     Ton aus: durchgestrichener Lautsprecher + „Ton an“. */
+  function zeigAn() { const soll = wunsch !== false; document.querySelectorAll('[data-ton]').forEach(b => { b.dataset.an = soll ? '1' : '0'; b.removeAttribute('aria-pressed'); b.title = soll ? 'Ton ausschalten' : 'Ton einschalten'; b.setAttribute('aria-label', b.title); b.innerHTML = (soll ? IK.ton + 'Ton aus' : IK.stumm + 'Ton an'); }); }
   document.querySelectorAll('[data-ton]').forEach(b => { b.onclick = () => { wunsch = wunsch === false; setz(wunsch); if (an) spiel('klick'); }; });
   zeigAn();
   App.ton = spiel;
@@ -1493,7 +1495,7 @@ const Unter = (function () {
   /* Untertitel sind ab Werk aus (Klaus 15.11.: der Text unten stört im Bild); einschaltbar mit dem Knopf „Untertitel“, gemerkt.
      Ist der Ton aus, erscheinen sie von selbst – sonst liefe die Führung stumm und ohne Text. */
   const bU = $('#bUnter'), bW = $('#bWeiter'); let utAn = false; try { utAn = localStorage.getItem('tw-untertitel') === '1'; } catch (x) { }
-  const sicht = () => { const zeigen = utAn || !Ton.an(); e.classList.toggle('stumm', !zeigen); document.body.classList.toggle('ut-an', zeigen); bU.setAttribute('aria-pressed', utAn); };
+  const sicht = () => { const zeigen = utAn || !Ton.an(); e.classList.toggle('stumm', !zeigen); document.body.classList.toggle('ut-an', zeigen); bU.textContent = utAn ? 'Untertitel aus' : 'Untertitel ein'; bU.title = utAn ? 'Untertitel ausschalten' : 'Untertitel einschalten: den gesprochenen Text unten mitlesen'; };
   bU.onclick = () => { utAn = !utAn; try { localStorage.setItem('tw-untertitel', utAn ? '1' : '0'); } catch (x) { } sicht(); };
   bW.onclick = () => weiter && weiter(); App.tonHoerer.push(() => sicht()); sicht();
   knopf.children[0].onclick = () => weiter && weiter(); knopf.children[1].onclick = () => halt && halt();

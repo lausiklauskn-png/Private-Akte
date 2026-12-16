@@ -438,18 +438,36 @@ export function erkenneFrist(text: string, dokumentDatum?: string, datumSicher =
   return undefined;
 }
 
+// 2.28.121 B (Klaus 15.12.2026): der Betrag einer Rechnung ist der Gesamtbetrag (brutto, „zu zahlen“), nie Netto, MwSt, Zwischensumme oder ein
+// Einzelposten. Vorher nahm der Kern das erste „…betrag“ – auch „Nettobetrag 5,04 €“ (5,04 / 106,72 / 1,00 statt 6,00 / 127,00 / 85,00).
+// Regel wie in der Familienakte (lib/betrag-brutto.ts dort, FA-PR #383): Kandidaten je Zeile mit dem Text davor, Rangfolge der Wörter, Netto & Co. raus.
+const B_BETRAG = /(\d{1,3}(?:[.\s]\d{3})*,\d{2})(?!\d)/;
+const bCent = (s: string) => Math.round(Number(s.replace(/[.\s]/g, "").replace(",", ".")) * 100);
+const B_NICHT = /(netto|mwst|ust\b|umsatzsteuer|mehrwertsteuer|steuer\b|steuerbetrag|zwischen\s?summe|rabatt|skonto|nachlass|einzelpreis|e-?preis|stückpreis|je stück|pro stück|anzahlung|bereits bezahlt|abschlag(?:s)?zahlung erhalten|gutschrift)/i;
+const B_RANG: RegExp[] = [
+  /(zu zahlen(?:der betrag)?|zahlbetrag|endbetrag|gesamtbetrag|rechnungsbetrag|bruttobetrag|gesamtsumme|brutto|offener betrag|noch zu zahlen)/i,
+  /(gesamt|summe|total|betrag)/i,
+];
 export function erkenneBetrag(text: string): Wert | undefined {
-  // „Zwischensumme“ ist nicht der Betrag (lange Bons vom Großeinkauf). Fehlerbehebung, gefunden und gemessen nur am eigenen Generator
-  // (Bon-Betrag 73 → 86 %), kein Nachweis an einem fremden Stapel (Training 14.11.2026, Prüfbericht Befund 3).
-  const t = text.replace(/\s+/g, " ").replace(/zwischen\s?summe[^0-9]{0,30}\d{1,3}(?:\.\d{3})*,\d{2}/gi, " ");
-  const genannt = t.match(/(?:gesamtbetrag|rechnungsbetrag|zu zahlen|betrag|summe|offener betrag)[^0-9]{0,30}(\d{1,3}(?:\.\d{3})*,\d{2})\s?(?:€|eur)/i)
-    || t.match(/(?:summe|gesamt|total|zu zahlen)\s*(?:eur|€)?\s*:?\s*(\d{1,3}(?:\.\d{3})*,\d{2})(?!\d)/i);
-  if (genannt) return w(`${genannt[1]} €`, true, `„${genannt[0].trim()}“`);
-  const alle = [...t.matchAll(/(\d{1,3}(?:\.\d{3})*,\d{2})\s?(?:€|eur)\b/gi)].map((m) => m[1]);
-  if (!alle.length) return undefined;
-  const zahl = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
-  const groesster = alle.sort((a, b) => zahl(b) - zahl(a))[0];
-  return w(`${groesster} €`, false, "größter Betrag im Text");
+  if (!text) return undefined;
+  const zeilen = text.replace(/\r/g, "").split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const kand: Array<{ wert: string; cent: number; vor: string; rang: number; idx: number }> = [];
+  zeilen.forEach((z, idx) => {
+    for (const m of z.matchAll(new RegExp(B_BETRAG.source, "g"))) {
+      const vor = z.slice(Math.max(0, (m.index || 0) - 60), m.index || 0);
+      const nachEuro = /^\s?(€|eur)/i.test(z.slice((m.index || 0) + m[0].length)) || /(€|eur)\s*$/i.test(vor);
+      if (!nachEuro && !B_RANG.some((r) => r.test(vor))) continue;
+      const nicht = B_NICHT.test(vor) && !B_RANG[0].test(vor.replace(/.*(netto|mwst|ust|steuer)/i, ""));
+      const rang = nicht ? 99 : B_RANG.findIndex((r) => r.test(vor));
+      kand.push({ wert: m[1].replace(/\s/g, "."), cent: bCent(m[1]), vor, rang: rang < 0 ? 50 : rang, idx });
+    }
+  });
+  const gut = kand.filter((k) => k.rang < 99 && k.cent > 0);
+  if (!gut.length) return undefined;
+  // bester Rang; bei Gleichstand der letzte (die Summe steht unten), ohne Wort davor der größte
+  const best = Math.min(...gut.map((k) => k.rang));
+  const wahl = best === 50 ? gut.filter((k) => k.rang === 50).sort((a, b) => b.cent - a.cent)[0] : gut.filter((k) => k.rang === best).sort((a, b) => b.idx - a.idx)[0];
+  return w(`${wahl.wert} €`, best < 50, best === 50 ? "größter Betrag im Text (ohne Netto/MwSt)" : `„${wahl.vor.trim().slice(-30)} ${wahl.wert}“`);
 }
 
 /** Dringlichkeit aus der Frist, bezogen auf heute (ISO). */

@@ -10,7 +10,7 @@
  *    Nur gemessene Werte.
  */
 import { useEffect, useRef, useState } from "react";
-import { Check, Mic, Settings, Trash2, X } from "lucide-react";
+import { Check, Download, Mic, Settings, Trash2, X } from "lucide-react";
 import { Info } from "./ui.tsx";
 import { STUFEN_FOLGE, stufenName, ladeGroesse, mb, speicherUrteil, urteilText, probesatz, trefferquote, stufeLaden, stufeLoeschen, erkenne,
   rechenStand, aufnehmen, freigebenImHintergrund, geladeneStufe, freigeben, type Stufe, ABLAGE } from "../lib/sprachkern/spracherkennung.mjs";
@@ -109,7 +109,7 @@ export function SpracherkennungGruppe({ setMeldung, testOffen: testAnfang = fals
     melde(um ? `Ablage gewählt. ${um} Modell(e) liegen jetzt dort.` : "Ablage gewählt. Im Speicher dieser App lag kein Modell zum Umziehen; was du ab jetzt herunterlädst, kommt in den Ordner.");
   }
 
-  return <section className="einstellungen sr-gruppe" data-spracherkennung>
+  return <><section className="card einstellungen sr-gruppe" data-spracherkennung>
     <div className="card-heading"><h3>Einstellungen · Spracherkennung</h3>
       <Info titel="Spracherkennung" punkte={[
         "Welche Erkennung schreibt, was du ins Mikrofon sprichst.",
@@ -125,31 +125,33 @@ export function SpracherkennungGruppe({ setMeldung, testOffen: testAnfang = fals
       <button type="button" className="sr-chip" role="radio" aria-checked={erk === "google"} data-sr-weg="google" onClick={() => { if (androidDa) srAndroidWaehlen(false); wahlSetzen({ weg: "google" }); }}>Google</button>
       {androidDa && <button type="button" className="sr-chip" role="radio" aria-checked={erk === "android"} data-sr-weg="android" onClick={() => { srAndroidWaehlen(true); wahlSetzen({ weg: "google" }); }}>Android</button>}
       <button type="button" className="sr-chip" role="radio" aria-checked={w.weg === "geraet"} data-sr-weg="geraet" disabled={!srIrgendeine()} onClick={() => { const st = sr.da[w.stufe] ? w.stufe : STUFEN_FOLGE.find((x) => sr.da[x]) || w.stufe; wahlSetzen({ weg: "geraet", stufe: st }); }}>Auf dem Gerät</button>
-      {!srIrgendeine() && <small className="leise">wählbar, sobald eine Stufe geladen ist</small>}
+      {!srIrgendeine() && <small className="leise sr-wahl-hinweis">„Auf dem Gerät“ wählbar, sobald unten ein Modell geladen ist</small>}
     </div>
     <label className="sr-zeile sr-mikrofon" data-sr-mikrofon><strong>Mikrofon:</strong> <select value={mikroId} onChange={(e) => { const id = e.currentTarget.value; mikrofonSichern(id); setMikroId(id); }} aria-label="Mikrofon"><option value="">Mikrofon des Geräts</option>{mikros.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>{erk === "google" && mikroId ? <small className="leise"> Google hört das Mikrofon des Geräts; das gewählte nehmen „Android“ und „Auf dem Gerät“.</small> : null}</label>
+    <button type="button" className="text-link" aria-expanded={test} data-sr-test-knopf onClick={() => setTest(!test)}><Mic size={15}/>Testfeld {test ? "schließen" : "öffnen"}</button>
+    {test && <Testfeld melde={melde}/>}
+  </section>
+  <section className="card einstellungen sr-gruppe" data-sr-modelle>
+    <div className="card-heading"><h3>Auf dem Gerät · Modelle</h3>{nativ && gewaehlt && <Info titel="Ablage" punkte={[`Das Modell liegt in „${WHISPER_ORDNER}“ auf ${sr.ablage.ort || "?"} und bleibt beim Deinstallieren erhalten. Löschen über den Mülleimer oder die Datei-App.`]}/>}</div>
     <ul className="sr-stufen">{STUFEN_FOLGE.map((x) => {
       const u = speicherUrteil(x, gb()), jetzt = w.weg === "geraet" && w.stufe === x, l = laedt?.stufe === x;
       const unter = l ? `wird geladen: ${Math.round(laedt!.anteil * 100)} %${laedt!.text ? " · " + laedt!.text : ""}`
         : sr.da[x] && ABLAGE.unter[x] ? `im Ordner${sr.ablage.von[x] ? ` (von ${sr.ablage.von[x]} geladen)` : ""} · ${mb(sr.platz[x] || 0)} MB`
-        : sr.da[x] ? `geladen · belegt ${mb(sr.platz[x] || 0)} MB` : `${MODELL[x]} · Download ${mb(ladeGroesse(x))} MB`;
-      return <li key={x} className="sr-stufe" data-sr-stufe={x}>
+        : sr.da[x] ? `geladen · belegt ${mb(sr.platz[x] || 0)} MB` : `${mb(ladeGroesse(x))} MB`;
+      return <li key={x} className="sr-stufe" data-sr-stufe={x} title={MODELL[x]}>
         <Mic size={16}/><span className="sr-name"><b>{stufenName(x)}</b>{x === "mittel" ? <em className="sr-marke"> · empfohlen</em> : u === "knapp" || u === "zu-wenig" ? <em className="sr-marke warn"> · {u === "knapp" ? "knapp" : "zu wenig Speicher"}</em> : null}<small>{unter}</small></span>
         <span className="sr-knoepfe">{l ? null : sr.da[x]
           ? <>{jetzt ? <span className="badge gut"><Check size={13}/>in Gebrauch</span> : <button type="button" className="button klein" data-sr-nehmen={x} onClick={() => wahlSetzen({ weg: "geraet", stufe: x })}>Nehmen</button>}
               <button type="button" className="text-link nur-symbol" aria-label={`${stufenName(x)} löschen`} title={`${stufenName(x)} löschen`} data-sr-loeschen={x} onClick={() => void loeschen(x)}><Trash2 size={16}/></button></>
-          : <button type="button" className={`button klein ${x === "mittel" ? "primary" : ""}`} disabled={!!laedt} data-sr-laden={x} onClick={() => void laden(x)}>Herunterladen</button>}</span>
+          : <button type="button" className={`button klein symbol-handy ${x === "mittel" ? "primary" : ""}`} disabled={!!laedt} data-sr-laden={x} aria-label={`${stufenName(x)} herunterladen`} title={`${stufenName(x)} herunterladen`} onClick={() => void laden(x)}><Download size={15}/><span className="knopf-wort">Herunterladen</span></button>}</span>
       </li>;
     })}</ul>
     {nativ && <div className="sr-zeile" data-sr-ablage>
       <span><b>Ablage</b><small className="leise">{gewaehlt ? `„${WHISPER_ORDNER}“ auf ${sr.ablage.ort || "?"}` : "Speicher dieser App"}</small></span>
       <button type="button" className="button klein" disabled={!!laedt} data-sr-ablage-waehlen onClick={() => void ablageWaehlen()}>{gewaehlt ? "Ändern" : "Ablage wählen"}</button>
     </div>}
-    {nativ && gewaehlt && <p className="leise">Das Modell liegt in „{WHISPER_ORDNER}“ auf {sr.ablage.ort || "?"} und bleibt beim Deinstallieren erhalten. Löschen über den Mülleimer oder die Datei-App.</p>}
-    <p className="leise" data-sr-geraet><b>Dieses Gerät:</b> {urteilText(speicherUrteil(w.stufe, gb()), gb())}</p>
-    <button type="button" className="text-link" aria-expanded={test} data-sr-test-knopf onClick={() => setTest(!test)}><Mic size={15}/>Testfeld {test ? "schließen" : "öffnen"}</button>
-    {test && <Testfeld melde={melde}/>}
-  </section>;
+    <p className="leise sr-geraet" data-sr-geraet><b>Dieses Gerät:</b> {urteilText(speicherUrteil(w.stufe, gb()), gb())}</p>
+  </section></>;
 }
 
 function Testfeld({ melde }: { melde: (t: string, art?: "halt" | "fehler") => void }) {
@@ -213,7 +215,7 @@ function Testfeld({ melde }: { melde: (t: string, art?: "halt" | "fehler") => vo
     <div className="button-row sr-los" data-sr-los>
       {laeuft ? <>
         <span className="badge" data-sr-laeuft>{laeuft === "google" ? "Google hört zu …" : laeuft === "hoert" ? "Whisper hört zu …" : "Erkennt …"}</span>
-        {(laeuft === "google" || laeuft === "hoert") && <button type="button" className="button klein" data-sr-fertig onClick={() => stopp.current?.()}><X size={14}/>Fertig</button>}
+        {(laeuft === "google" || laeuft === "hoert") && <button type="button" className="button klein symbol-handy" aria-label="Fertig" title="Fertig" data-sr-fertig onClick={() => stopp.current?.()}><X size={14}/><span className="knopf-wort">Fertig</span></button>}
       </> : <>
         <button type="button" className="button klein" disabled={!google} data-sr-los-weg="google" onClick={googleLos}><Mic size={15}/>Google</button>
         <button type="button" className="button klein" disabled={!geladen.length} data-sr-los-weg="geraet" onClick={() => void whisperLos()}><Mic size={15}/>Whisper</button>

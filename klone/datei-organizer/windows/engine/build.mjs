@@ -13,9 +13,12 @@ const deps=JSON.parse(await readFile(join(here,'dependencies.json'),'utf8')).dep
 for(const dep of deps){
   const path=join(build,'lib',`${dep.name}-${dep.version}.jar`);
   let bytes=await readFile(path).catch(()=>null);
+  // Mitgeliefert im Repo (windows/engine/lib/, Fingerabdruck aus dependencies.json): Maven Central antwortete in der CI wiederholt mit 429
+  if(!bytes||sha(bytes)!==dep.sha256){const mit=await readFile(join(here,'lib',`${dep.name}-${dep.version}.jar`)).catch(()=>null);if(mit&&sha(mit)===dep.sha256){bytes=mit;await writeFile(path,bytes);}}
   if(!bytes||sha(bytes)!==dep.sha256){
-    const response=await fetch(dep.url);if(!response.ok)throw Error('Abhängigkeit nicht ladbar: '+dep.name);
-    bytes=Buffer.from(await response.arrayBuffer());
+    let fehler='';
+    for(const url of [dep.url,...(dep.spiegel||[])]){const response=await fetch(url).catch(e=>({ok:false,status:String(e)}));if(!response.ok){fehler+=` ${response.status}`;continue;}bytes=Buffer.from(await response.arrayBuffer());break;}
+    if(!bytes)throw Error('Abhängigkeit nicht ladbar: '+dep.name+fehler);
     if(sha(bytes)!==dep.sha256)throw Error('Abhängigkeit mit falschem Fingerabdruck: '+dep.name);
     await writeFile(path,bytes);
   }

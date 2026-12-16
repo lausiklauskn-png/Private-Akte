@@ -5,8 +5,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import * as echt from "../lib/stapel-kern/erkennung.ts";
-import { lesbarName, eindeutigerName, nameSaeubern } from "../lib/stapel-kern/lesbar.ts";
+import * as echt from "../stapel-werkzeug/kern/erkennung.ts";
+import { lesbarName, eindeutigerName, nameSaeubern } from "../stapel-werkzeug/kern/lesbar.ts";
+import * as unsicherEcht from "../stapel-werkzeug/kern/unsicher.ts";
 
 const gegenprobe = process.argv.includes("--gegenprobe");
 const K = gegenprobe ? {
@@ -16,12 +17,14 @@ const K = gegenprobe ? {
   teileAusSchnitten: (n) => [Array.from({ length: n }, (_, i) => i)],
   wortKorrigieren: (z) => z,
 } : echt;
+// Familienakte 2.28.115 (unsicher.ts): O/0, T/1, VV→W im Zusammenhang berichtigen, Seiten-Wörterbuch, 80-%-Grenze für wichtige Wörter.
+const U = gegenprobe ? { ...unsicherEcht, zeichenBerichtigen: (w) => ({ wort: w, geaendert: false, zweifel: false }), unsicherMarkieren: (w, s, g) => s < g } : unsicherEcht;
 let n = 0, rot = 0;
 const ok = (name, bed, mehr = "") => { n++; if (gegenprobe) { if (bed) console.log(`🟢 ${name}`); else { rot++; console.log(`🔴 ${name}`); } return; } assert.ok(bed, `${name}${mehr ? ` – ${mehr}` : ""}`); console.log(`🟢 ${name}`); };
 
 // ---------- Herkunft: ein Byte ändern → --pruefen muss rot sein (immer, auch ohne --gegenprobe) ----------
 if (!gegenprobe) for (const [werkzeug, datei] of [["tools/lesekern-nachziehen.mjs", "src/public/vendor/lesekern/seite-putzen.js"], ["tools/lesekern-nachziehen.mjs", "src/public/vendor/lesekern/modelle/paddle-latin-dict.txt"],
-  ["tools/stapel-nachziehen.mjs", "lib/stapel-kern/erkennung.ts"], ["tools/stapel-nachziehen.mjs", "src/public/vendor/pdf-lib/pdf-lib.min.js"], ["tools/wpp-nachziehen.mjs", "tools/ci/gradle-mit-wiederholung.sh"]]) {
+  ["tools/stapel-werkzeug-nachziehen.mjs", "stapel-werkzeug/kern/erkennung.ts"], ["tools/stapel-werkzeug-nachziehen.mjs", "stapel-werkzeug/stapel-pruefen.tsx"], ["tools/stapel-werkzeug-nachziehen.mjs", "stapel-werkzeug/PAKET.json"], ["tools/stapel-nachziehen.mjs", "src/public/vendor/pdf-lib/pdf-lib.min.js"], ["tools/wpp-nachziehen.mjs", "tools/ci/gradle-mit-wiederholung.sh"]]) {
   const p = new URL(`../${datei}`, import.meta.url), alt = readFileSync(p);
   const laeuft = () => { try { execFileSync(process.execPath, [new URL(`../${werkzeug}`, import.meta.url).pathname, "--pruefen"], { stdio: "pipe" }); return true; } catch { return false; } };
   const vorher = laeuft(); let nachher = true;
@@ -70,5 +73,10 @@ ok("Schnitte vor Seite 3 und 4", [...v.schnitte.keys()].join() === "2,3");
   ok("gleicher Name → _2", eindeutigerName(name, [name]) === name.replace(/\.pdf$/, "_2.pdf"));
   ok("Name gesäubert (keine / : * ? …)", !/[\\/:*?"<>|]/.test(nameSaeubern("a/b:c*d?.pdf"))); }
 
-if (gegenprobe) { console.log(`Gegenprobe: ${rot} von ${n} ROT`); if (rot < 5) { console.error("Gegenprobe zu schwach: die Probe misst nicht, was sie soll."); process.exit(1); } process.exit(0); }
+// ---------- Zeichen berichtigen (2.28.115) ----------
+ok("O/0 im Zahl-Zusammenhang: „2O26“ → 2026, „1O.12.2026“ → 10.12.2026", U.zeichenBerichtigen("2O26", new Set()).wort === "2026" && U.zeichenBerichtigen("1O.12.2026", new Set()).wort === "10.12.2026");
+ok("T/1 im Betrag: „T5,00“ → 15,00; „VVeg“ → Weg; gute Wörter bleiben", U.zeichenBerichtigen("T5,00", new Set()).wort === "15,00" && U.zeichenBerichtigen("VVeg", new Set()).wort === "Weg" && !U.zeichenBerichtigen("Rechnung", new Set()).geaendert);
+ok("Seiten-Wörterbuch: bekanntes Wort bei mittlerer Sicherheit nicht markiert, Nummer schon", !U.unsicherMarkieren("Rechnung", 75, 63, new Set(["rechnung"])) && U.unsicherMarkieren("4711", 75, 63, new Set()));
+
+if (gegenprobe) { console.log(`Gegenprobe: ${rot} von ${n} ROT`); if (rot < 8) { console.error("Gegenprobe zu schwach: die Probe misst nicht, was sie soll."); process.exit(1); } process.exit(0); }
 console.log(`Stapel prüfen (Kern): ${n} grün`);

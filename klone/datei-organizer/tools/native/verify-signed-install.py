@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Echte signierte Erstinstallation von Datei-Organizer Pro im Emulator, nur über die sichtbare Oberfläche (Vorbild BookLedgerPro):
 App starten, Kopf „Datei-Organizer Pro“ abwarten, „Testordner“ (erfundene Dateien aus dem App-Paket) einlesen, dieselbe APK darüber
-installieren – danach muss der gemerkte Stand („Testordner (erfunden) · N“) ohne neues Einlesen wieder da sein (Daten erhalten).
+installieren – danach muss der gemerkte Stand ohne neues Einlesen wieder da sein (Daten erhalten): dieselbe Zahl der Dateien.
+Die Zahl steht seit 0.4.41 unter der Ablage-Fläche der Ordner-Seite („Jetzt: Testordner (erfunden) · N Dateien“, schmal nur für
+Vorleser, nicht sichtbar) und in der Ordner-Pille im Kopf („Testordner (erfunden) · N“, ab 481 px). Die Meldung „N Dateien im Eingang“
+zählt NICHT: sie steht nur gleich nach dem Einlesen, nach einem Neustart nicht (sonst vergliche die Probe Ungleiches).
 Kein Debug-Zugang, kein JS. Schreibt <apk>.installation.json für publish-release.mjs.
+Selbsttest ohne Emulator: python3 tools/native/verify-signed-install.py --selbsttest (Gegenprobe: falsche Zahl muss rot sein).
 """
 import hashlib, json, re, subprocess, sys, time
 from pathlib import Path
@@ -12,7 +16,34 @@ apk = Path(sys.argv[1]).resolve()
 package = 'de.familyprojekt.dateiorganizer'
 NAME = 'Datei-Organizer Pro'
 TESTORDNER = 'Testordner'
-STAND = re.compile(r'Testordner \(erfunden\) · (\d+)')
+STAND = re.compile(r'Testordner \(erfunden\) · (\d+)(?: Dateien)?(?!\d)')
+
+def zahl(texte_liste):
+    """Zahl der Dateien aus den Texten eines Knotens (text, content-desc), sonst None."""
+    for t in texte_liste:
+        m = STAND.search(t or '')
+        if m: return int(m.group(1))
+    return None
+
+def vergleichen(vorher, nachher):
+    if vorher is None or nachher is None: raise RuntimeError('Stand nicht gefunden (vorher %r, nachher %r)' % (vorher, nachher))
+    if vorher < 1: raise RuntimeError('Testordner leer eingelesen (%r Dateien)' % vorher)
+    if nachher != vorher: raise RuntimeError('Nach dem Überinstallieren anderer Stand: %s statt %s Dateien' % (nachher, vorher))
+
+def selbsttest():
+    gut = [('Jetzt: Testordner (erfunden) · 104 Dateien', 104), ('Testordner (erfunden) · 104', 104), ('Ordner: Testordner (erfunden)', None),
+           ('104 Dateien im Eingang · Sieb 1 fertig: 3 auffällig, 2 doppelt.', None), ('Jetzt: Testordner (erfunden) · 7 Dateien', 7)]
+    for t, soll in gut: assert zahl([t]) == soll, (t, zahl([t]), soll)
+    vergleichen(104, 104)
+    rot = 0
+    for v, n in [(104, 103), (104, None), (None, 104), (0, 0), (104, 1040)]:
+        try: vergleichen(v, n)
+        except RuntimeError: rot += 1
+    assert rot == 5, 'Gegenprobe: falsche Zahl muss rot sein (%d von 5 rot)' % rot
+    print('Selbsttest grün: %d Texte, Gegenprobe 5/5 rot' % len(gut))
+
+if __name__ == '__main__' and sys.argv[1:] == ['--selbsttest']:
+    selbsttest(); sys.exit(0)
 
 def adb(*args):
     r = subprocess.run(['adb', *map(str, args)], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
@@ -75,13 +106,13 @@ try:
     wait_node(lambda a: NAME in texte(a), 180)
     knopf = wait_node(lambda a: TESTORDNER in texte(a), 60)
     tap(knopf)
-    vorher = STAND.search(next(t for t in texte(stand()) if STAND.search(t))).group(1)
+    vorher = zahl(texte(stand()))
     time.sleep(3)  # die App merkt den Stand nach kurzer Ruhe (IndexedDB)
     adb('shell', 'am', 'force-stop', package)
     adb('install', '-r', apk); launch()
     wait_node(lambda a: NAME in texte(a), 180)
-    nachher = STAND.search(next(t for t in texte(stand()) if STAND.search(t))).group(1)
-    if nachher != vorher: raise RuntimeError('Nach dem Überinstallieren anderer Stand: %s statt %s' % (nachher, vorher))
+    nachher = zahl(texte(stand()))
+    vergleichen(vorher, nachher)
 except Exception:
     diagnose(); raise
 proof = {'applicationId': package, 'apkSha256': digest, 'commit': receipt['commit'], 'versionCode': receipt['versionCode'],

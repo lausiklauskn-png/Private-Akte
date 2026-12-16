@@ -1,0 +1,8 @@
+{
+  "quelle": "Meine-Familienakte",
+  "commit": "56216e68e95d09890cd80bda1dabc37e2c8a6d41",
+  "dateien": {
+    "tests/fa/organizer-uebernahme.ts": "66b501ad6128ce7bda3c816d7cd99d83a2b26f0081b5f3db5bf761aa559271e4",
+    "tests/fa/organizer-rahmen.ts": "36319bbe98aec2cc98f6fffdaacbc2d35439586c84ec044b1a8b3e5b2cb02720"
+  }
+}
