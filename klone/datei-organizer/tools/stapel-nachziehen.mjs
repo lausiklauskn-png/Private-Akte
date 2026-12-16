@@ -1,10 +1,8 @@
-// „Stapel prüfen“ (Klaus 09.12.2026 über die Hauptsitzung): Erkennung (Trennblatt-QR, leere Seite, Briefanfang, Schnitte, Weglassen,
-// unsichere Wörter) und lesbare Kopie (Name, Metadaten, Textschicht) byte-gleich aus der Familienakte, dazu pdf-lib (Zerlegen, lesbare
-// Kopie) aus ihrem Workflow-PDF-Teil. Nie in der Kopie ändern – Verbesserungen in der Familienakte, dann hier nachziehen.
-// Der Organizer ist TypeScript: erkennung.ts und lesbar.ts werden NICHT übersetzt (kein Ergebnis-SHA nötig); lib/stapel-kern/index.ts der
-// Familienakte ist nur Vorlage (dort hängen Akte-Bausteine dran) – der Anschluss des Organizers steht in src/stapel.ts.
+// pdf-lib (Zerlegen, Zusammenführen, lesbare Kopie) byte-gleich aus dem Workflow-PDF-Teil der Familienakte. Nie in der Kopie ändern.
+// Der Stapel-Kern (Erkennung, lesbare Kopie, unsichere Wörter, Stand) kommt seit 0.4.42 mit dem Paket stapel-werkzeug/
+// (tools/stapel-werkzeug-nachziehen.mjs) – hier liegt nur noch pdf-lib.
 //   node tools/stapel-nachziehen.mjs [../Meine-Familienakte] [--commit <sha>]   → kopiert per git show am Commit, schreibt den Pin
-//   node tools/stapel-nachziehen.mjs --pruefen                                    → prüft jede Datei gegen den Pin (Bau und CI)
+//   node tools/stapel-nachziehen.mjs --pruefen                                    → prüft die Datei gegen den Pin (Bau und CI)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,11 +10,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PIN = path.join(root, "lib/stapel-kern/stapel-herkunft.json");
+const PIN = path.join(root, "src/public/vendor/pdf-lib-herkunft.json");
 /** Quelle in der Familienakte → Ablage hier. */
 const DATEIEN = {
-  "lib/stapel-kern/erkennung.ts": "lib/stapel-kern/erkennung.ts",
-  "lib/stapel-kern/lesbar.ts": "lib/stapel-kern/lesbar.ts",
   "public/wfpdf/pdf-lib.min.js": "src/public/vendor/pdf-lib/pdf-lib.min.js",
 };
 const sha = (b) => createHash("sha256").update(b).digest("hex");
@@ -31,7 +27,7 @@ if (args.includes("--pruefen")) {
   }
   for (const nach of Object.values(DATEIEN)) if (!pin.dateien[nach]) fehler.push(`${nach}: nicht gepinnt`);
   if (fehler.length) { console.error(fehler.map((f) => `✗ Stapel-Kern: ${f}`).join("\n") + "\nNie in der Kopie ändern – node tools/stapel-nachziehen.mjs"); process.exit(1); }
-  console.log(`🟢 Stapel-Kern byte-gleich: ${Object.keys(pin.dateien).length} Dateien @ ${pin.quelle} ${pin.commit.slice(0, 7)}${pin.zweig ? ` (${pin.zweig})` : ""}`);
+  console.log(`🟢 pdf-lib byte-gleich: ${Object.keys(pin.dateien).length} Dateien @ ${pin.quelle} ${pin.commit.slice(0, 7)}${pin.zweig ? ` (${pin.zweig})` : ""}`);
   process.exit(0);
 }
 
@@ -45,7 +41,7 @@ for (const [von, nach] of Object.entries(DATEIEN)) {
   dateien[nach] = { quelle: von, sha256: sha(b), bytes: b.length };
 }
 writeFileSync(PIN, JSON.stringify({
-  _: "Byte-gleich aus der Familienakte (Bausitzung L). Nur über node tools/stapel-nachziehen.mjs; geprüft im Bau (--pruefen). Nicht übersetzt (TypeScript wie dort).",
+  _: "pdf-lib byte-gleich aus der Familienakte. Nur über node tools/stapel-nachziehen.mjs; geprüft im Bau (--pruefen).",
   quelle: "lausiklauskn-png/Meine-Familienakte", ...(zweig ? { zweig } : {}), commit, gezogen: new Date().toISOString().slice(0, 10), dateien,
 }, null, 2) + "\n");
 console.log(`${Object.keys(dateien).length} Dateien übernommen @ ${commit}`);

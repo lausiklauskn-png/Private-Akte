@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { KI_ARTEN, sortierAuftrag, planPruefen, lehrfall, vergleich, firmenBleiben, firmenSchuetzen, echteLecks, istFirmenWert, FACHREGEL } from "../lib/ki-sortieren.ts";
 import { KATEGORIEN } from "../lib/kategorien.ts";
 import { lehrModell, lehrAnwenden, merkmaleAus, fehlermuster, nachlernenLohnt } from "../lib/lehrmodell.ts";
-import { auftragMaskieren, kennung } from "../lib/pseudo/auftrag.ts";
+import { auftragMaskierenBreit } from "../lib/maske-breit.ts";
+import { kennung } from "../lib/pseudo/auftrag.ts";
 
 let n = 0;
 const ok = (name, bed, mehr = "") => { assert.ok(bed, `${name}${mehr ? ` – ${mehr}` : ""}`); n++; console.log(`🟢 ${name}`); };
@@ -18,7 +19,7 @@ ok("Testordner: über 100 erfundene Dateien", soll.length >= 101, String(soll.le
 const roh = soll.map((d, i) => ({ kennung: kennung(i), pfad: d.pfad, art: "text", text: `${d.schriftstueck || "Schreiben"} von ${d.absender || "unbekannt"}\nAn: Mara Testfeld, Lindenweg 12, 12345 Musterstadt\nTelefon 0170 1234567\n${d.frist ? `Bitte bis ${d.frist} erledigen.` : ""}`, fassung: "", funde: 0, unsicher: [], leck: null, schon: false }));
 const firmen = firmenBleiben(soll.map((d) => d.absender)), fs = firmenSchuetzen(firmen);
 roh.push({ ...roh[0], kennung: "D999", text: "Familie Beispiel\nPost an Familie Beispiel" }); // „Beispiel“ wird als Name gelernt
-const m0 = auftragMaskieren(p, roh.map((s) => ({ ...s, text: fs.schuetzen(s.text) })), { verdecken: [], bleibt: firmen });
+const m0 = auftragMaskierenBreit(p, roh.map((s) => ({ ...s, text: fs.schuetzen(s.text) })), { verdecken: [], bleibt: firmen });
 roh.pop(); const m = { ...m0, stuecke: m0.stuecke.filter((s) => s.kennung !== "D999").map((s) => ({ ...s, fassung: fs.zurueck(s.fassung) })) };
 const auftrag = sortierAuftrag(m.stuecke.map((s) => ({ kennung: s.kennung, text: s.fassung })), { heute: "2026-11-28", auftragId: "T1" });
 ok("Auftrag: alle Kennungen", m.stuecke.every((s) => auftrag.includes(`=== ${s.kennung} ===`)));
@@ -66,7 +67,7 @@ ok("Lehrfall: Korrektur erkannt, keine Platzhalter in Merkmalen", lf.geaendert &
 ok("Vergleich mit dem Kern", JSON.stringify(vergleich(r.eintraege.slice(0, 2), { [r.eintraege[0].kennung]: r.eintraege[0].fach, [r.eintraege[1].kennung]: "Archiv" })) === '{"gleich":1,"anders":1}');
 ok("Firmen bleiben, Personen nicht", JSON.stringify(firmenBleiben(["Stadtwerke Beispielstadt GmbH", "Ole Brink", null])) === JSON.stringify(["Stadtwerke Beispielstadt GmbH", "Stadtwerke Beispielstadt"]));
 { const t = fs.schuetzen("Stadtwerke Beispielstadt GmbH an Mara Testfeld. Stadtwerke Beispielstadt GmbH, Stadtwerke Beispielstadt GmbH, Lindenweg 12, 12345 Musterstadt");
-  const mm = auftragMaskieren(p, [{ ...roh[0], text: t }], { verdecken: [], bleibt: firmen }).stuecke[0];
+  const mm = auftragMaskierenBreit(p, [{ ...roh[0], text: t }], { verdecken: [], bleibt: firmen }).stuecke[0];
   const aus = fs.zurueck(mm.fassung);
   ok("Firma dreimal im Text: Maske läuft trotzdem, Person weg, Firma bleibt", !aus.includes("Mara") && !aus.includes("Lindenweg") && aus.includes("Stadtwerke Beispielstadt GmbH"), aus); }
 const q = readFileSync("lib/ki-sortieren.ts", "utf8").replace(/\/\/.*$/gm, "");

@@ -453,15 +453,32 @@ function erkenneFrist(text, dokumentDatum, datumSicher = true) {
   }
   return void 0;
 }
+const B_BETRAG = /(\d{1,3}(?:[.\s]\d{3})*,\d{2})(?!\d)/;
+const bCent = (s) => Math.round(Number(s.replace(/[.\s]/g, "").replace(",", ".")) * 100);
+const B_NICHT = /(netto|mwst|ust\b|umsatzsteuer|mehrwertsteuer|steuer\b|steuerbetrag|zwischen\s?summe|rabatt|skonto|nachlass|einzelpreis|e-?preis|stückpreis|je stück|pro stück|anzahlung|bereits bezahlt|abschlag(?:s)?zahlung erhalten|gutschrift)/i;
+const B_RANG = [
+  /(zu zahlen(?:der betrag)?|zahlbetrag|endbetrag|gesamtbetrag|rechnungsbetrag|bruttobetrag|gesamtsumme|brutto|offener betrag|noch zu zahlen)/i,
+  /(gesamt|summe|total|betrag)/i
+];
 function erkenneBetrag(text) {
-  const t = text.replace(/\s+/g, " ").replace(/zwischen\s?summe[^0-9]{0,30}\d{1,3}(?:\.\d{3})*,\d{2}/gi, " ");
-  const genannt = t.match(/(?:gesamtbetrag|rechnungsbetrag|zu zahlen|betrag|summe|offener betrag)[^0-9]{0,30}(\d{1,3}(?:\.\d{3})*,\d{2})\s?(?:€|eur)/i) || t.match(/(?:summe|gesamt|total|zu zahlen)\s*(?:eur|€)?\s*:?\s*(\d{1,3}(?:\.\d{3})*,\d{2})(?!\d)/i);
-  if (genannt) return w(`${genannt[1]} \u20AC`, true, `\u201E${genannt[0].trim()}\u201C`);
-  const alle = [...t.matchAll(/(\d{1,3}(?:\.\d{3})*,\d{2})\s?(?:€|eur)\b/gi)].map((m) => m[1]);
-  if (!alle.length) return void 0;
-  const zahl = (s) => Number(s.replace(/\./g, "").replace(",", "."));
-  const groesster = alle.sort((a, b) => zahl(b) - zahl(a))[0];
-  return w(`${groesster} \u20AC`, false, "gr\xF6\xDFter Betrag im Text");
+  if (!text) return void 0;
+  const zeilen = text.replace(/\r/g, "").split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const kand = [];
+  zeilen.forEach((z, idx) => {
+    for (const m of z.matchAll(new RegExp(B_BETRAG.source, "g"))) {
+      const vor = z.slice(Math.max(0, (m.index || 0) - 60), m.index || 0);
+      const nachEuro = /^\s?(€|eur)/i.test(z.slice((m.index || 0) + m[0].length)) || /(€|eur)\s*$/i.test(vor);
+      if (!nachEuro && !B_RANG.some((r) => r.test(vor))) continue;
+      const nicht = B_NICHT.test(vor) && !B_RANG[0].test(vor.replace(/.*(netto|mwst|ust|steuer)/i, ""));
+      const rang = nicht ? 99 : B_RANG.findIndex((r) => r.test(vor));
+      kand.push({ wert: m[1].replace(/\s/g, "."), cent: bCent(m[1]), vor, rang: rang < 0 ? 50 : rang, idx });
+    }
+  });
+  const gut = kand.filter((k) => k.rang < 99 && k.cent > 0);
+  if (!gut.length) return void 0;
+  const best = Math.min(...gut.map((k) => k.rang));
+  const wahl = best === 50 ? gut.filter((k) => k.rang === 50).sort((a, b) => b.cent - a.cent)[0] : gut.filter((k) => k.rang === best).sort((a, b) => b.idx - a.idx)[0];
+  return w(`${wahl.wert} \u20AC`, best < 50, best === 50 ? "gr\xF6\xDFter Betrag im Text (ohne Netto/MwSt)" : `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C`);
 }
 function dringlichkeit(frist, heute) {
   if (!frist) return "keine Frist";

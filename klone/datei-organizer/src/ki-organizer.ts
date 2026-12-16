@@ -18,6 +18,7 @@ import { auftragFahren, type Ausfuehrer, type Bote, type Ergebnis, type Modus, t
 import { WERKZEUGE, type WerkzeugName } from "../lib/claudekern/werkzeuge.ts";
 import { GRENZEN_VORGABE, MODELL_VORGABE, type Grenzen, type ModellId } from "../lib/claudekern/kosten.ts";
 import { auf, istPaket, schluesselForm, zu } from "../lib/claudekern/schluessel.ts";
+import { breitVerdecken, moeglicheNamen } from "../lib/maske-breit.ts";
 import { anweisungPruefer, claudeTor, type Pruefliste } from "../lib/claudetor/claude-tor.ts";
 import type { MaskeProfil } from "../lib/maske/maske.ts";
 import type { Pseudonymisierer } from "../lib/maske/ki-auftrag.ts";
@@ -213,7 +214,16 @@ export function organizerProfil(dateien: Datei[]): MaskeProfil {
   const betrifft = dateien.map((d) => wert(d, "betrifft").trim()).filter((b) => /^\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}+)+$/u.test(b));
   return { personen: [...new Set([...betrifft, ...absender.filter((a) => !fest.has(a.toLowerCase()))])].slice(0, 600), stellen: firmen };
 }
-export const organizerTor = (p: Pseudonymisierer, dateien: Datei[]): Tor => claudeTor(p, organizerProfil(dateien));
+/** Tor des Organizers: enge Maske der Familienakte (claudeTor, gepinnt) und die breite Ergänzung (lib/maske-breit.ts) – was die Maske
+ *  nur „möglich“ nennt, wird danach als ganzes Wortpaar verdeckt (der Organizer hat kein Profil wie die Akte). */
+export const organizerTor = (p: Pseudonymisierer, dateien: Datei[]): Tor => {
+  const profil = organizerProfil(dateien), basis = claudeTor(p, profil);
+  return { ...basis, verdecken(text, map) {
+    const r = basis.verdecken(text, map);
+    const b = breitVerdecken(r.text, moeglicheNamen(p, [text], { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...profil.stellen] }), r.map);
+    return { ...r, text: b.text, map: b.map };
+  } };
+};
 /** Nur für „offen“ (ohne Maske, von der Person je Auftrag gewählt). */
 export const OFFEN_TOR: Tor = { verdecken: (text, map) => ({ text, map, leck: null }), zurueck: (text) => ({ text, offen: [] }), pruefen: () => [] };
 export { anweisungPruefer };

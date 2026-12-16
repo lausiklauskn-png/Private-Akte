@@ -87,6 +87,15 @@ try {
   await page.locator("[data-ki-bestaetigen]").click();
   await page.waitForTimeout(800);
   soll("Übernommen: nur das Unsichere bleibt stehen", await page.locator("[data-ki-zeile]").count() === 1 && await page.locator(`[data-ki-zeile=${kennungen[4]}]`).count() === 1);
+  { // 2.28.121 (HS2 B8): „Alles übernehmen“ ist deine Bestätigung – die Familienakte nimmt die Dateien so an (nichts mehr zu bestätigen),
+    // und sie heißen „<Vorgang/Art> · <Absender kurz> · <Datum>“; das übersteht das Neuladen.
+    await page.waitForTimeout(800); const st = await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").get("zustand"); t.onsuccess = () => ok(t.result); }; }));
+    const ki = (st?.dateien || []).filter((d) => Object.values(d.felder || {}).some((w) => w && w.quelle === "ki"));
+    const offenAkte = ki.filter((d) => ["datum", "frist", "betrag", "schriftstueck", "absender", "betrifft"].some((f) => d.felder[f] && !["du", "ki", "gelernt"].includes(d.felder[f].quelle) && !d.felder[f].sicher));
+    soll(`B8: von der KI übernommene Dateien sind ganz bestätigt (${ki.length} Dateien, ${offenAkte.length} mit offenem Feld)`, ki.length >= 3 && offenAkte.length === 0);
+    soll("B8: Name „… · … · …“ nach dem Plan (gemerkt)", ki.some((d) => / · /.test(d.name)));
+    // 0.4.44 (FA 122): der Vorgang aus dem Plan bleibt am Brief und geht als Index-Feld `vorgang` an die Akte
+    soll(`Vorgang aus dem Plan am Brief gemerkt (${ki.filter((d) => d.vorgang).map((d) => d.vorgang).slice(0, 2).join(" | ") || "keiner"})`, ki.some((d) => d.vorgang === "Hausrat · Beispiel Versicherung")); }
   const lf = await page.evaluate(() => JSON.parse(localStorage.getItem("do-lehrfaelle") || "[]"));
   soll("Lehrfälle auf dem Gerät, einer davon geändert", lf.length === kennungen.length - 3 && lf.filter((x) => x.geaendert).length >= 1 && lf.every((x) => x.lehrer === "grosse-ki"), `${lf.length}`);
   soll("Lehrfälle ohne Platzhalter und ohne Pfade", !JSON.stringify(lf).includes("⟦") && !JSON.stringify(lf).includes("Eingang/"));

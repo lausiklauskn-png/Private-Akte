@@ -6,12 +6,100 @@
  *    (organizer-index.json als Text) und den Originalen als Dateien direkt an die Hülle – ohne Ordnerwahl, ohne Download.
  * Ohne `DO_RAHMEN` (Web-App, Android, Windows) ändert sich nichts.
  */
-export type RahmenPaket = { ordner: string; index: string; dateien: Array<{ pfad: string; datei: File }>; fehlen: string[] };
-export type Rahmen = { name: string; uebergeben: (p: RahmenPaket) => Promise<{ ok: boolean; text?: string }> };
+export type RahmenPaket = { ordner: string; index: string;
+  /** kennung = SHA-256 der Datei, sonst der Pfad; steht auch im Index je Eintrag */
+  /** `text`: erkannter Text der Datei (0.4.44, FA 122), höchstens 20.000 Zeichen (TEXT_MAX) – freiwillig, ältere Hüllen übergehen ihn. */
+  dateien: Array<{ kennung: string; pfad: string; datei: File; text?: string }>;
+  /** Kennungen der Dateien, die nicht mehr lesbar waren */
+  fehlen: string[];
+  /** Abschluss (E5): nur Fertiges (alle Felder sicher oder bestätigt, nicht gesperrt, nicht doppelt) */
+  nurBestaetigt?: boolean };
+export type RahmenZeile = { text: string; y: number; x: number; w: number; h: number; unsicher?: Array<{ s: number; l: number }> };
+/** Antwort je Brief (R5): ok → verlässt den Organizer; Fehler → Grund an der Zeile. `fehler` ist die alte Form (übergangsweise gelesen). */
+export type RahmenJe = { kennung: string; ok: true } | { kennung: string; ok: false; grund: string }
+  /** Form der Familienakte (fa-organizer-angenommen.je): je Pfad ein Stand; „angenommen“ heißt unterwegs, „abgelegt“ oder „fehler“ kommt
+   *  danach einzeln als Ereignis `do-rahmen-brief`. */
+  | { pfad: string; name?: string; stand: BriefStand; text?: string };
+export type BriefStand = "angenommen" | "abgelegt" | "unbestaetigt" | "fehlt" | "fehler";
+/** Spätere Antwort je Brief (Brücke der Familienakte): Ereignis am Fenster des Organizers. */
+export const RAHMEN_BRIEF = "do-rahmen-brief";
+export type RahmenAntwort = { ok: boolean; text?: string; je?: RahmenJe[]; fehler?: Array<{ pfad: string; text: string }> };
+export type RahmenZiel = { name: string; art?: "eingang" | "akte" };
+export type RahmenVorgang = { id: string; name: string; n: number; gesamt: number } | { id: string; ende: true };
+export type LernWert = { abschnitt: "organizer"; schluessel: string; anzahl: number };
+/** Vertrag mit der Hülle (abgestimmt mit dem Hauptstrang der Familienakte, 14.12.2026). Pflicht: name, uebergeben. */
+export type Rahmen = { name: string; uebergeben: (p: RahmenPaket) => Promise<RahmenAntwort>;
+  // ---- optionale Haken (0.4.42); fehlen sie oder haben sie die falsche Art, verhält sich der Organizer wie eigenständig ----
+  /** 1 Ziel (E4): wird gezeigt und einmal bestätigt (gemerkt je Name). Eine Zeichenkette wird als Name gelesen. */
+  ziel?: RahmenZiel;
+  /** 1 Ziel ändern: öffnet die Wahl der Hülle. Ohne Haken gibt es im Organizer kein „ändern“. */
+  zielAendern?: () => Promise<RahmenZiel | null>;
+  /** 2 Fortschritt (R6): je Vorgang ein benannter Balken; gesamt 0 = unbestimmt; Ende mit `ende: true`. */
+  fortschritt?: (v: RahmenVorgang) => void;
+  /** 3 Texterkennung der Hülle (R9; Genau/Schnell wählt die Hülle). Dann entfällt die Karte „Texterkennung“ im Organizer. */
+  ocr?: (c: HTMLCanvasElement) => Promise<RahmenZeile[]>;
+  /** 6 Lernbericht: ganzer Stand der Zählwerte, entprellt. Nur feste Schlüssel, keine Texte, Namen, Dateinamen. */
+  lernen?: (werte: LernWert[]) => void;
+  /** 7 Ordnerwahl der Hülle (Android): alle Dateien samt Unterordnern; null = abgebrochen. */
+  ordnerWaehlen?: () => Promise<{ name: string; dateien: File[] } | null>;
+  /** 8 Schriftstufe der Hülle als Faktor (1 = 100 %, 1.25 = 125 %; 0.75–2). Alle Maße sind in rem und wachsen mit. Änderungen später
+   *  als Ereignis „do-rahmen-schrift“ (detail = Faktor) am Fenster des Organizers. */
+  schrift?: number;
+  /** 9 (2.28.120) Gerät wach halten, solange automatisch verarbeitet wird (Android-Hülle: Leiste „<App> verarbeitet n von m“). */
+  wach?: () => Promise<{ start: (t: string) => Promise<void>; update: (t: string, n: number, m: number) => Promise<void>; stop: () => Promise<void> }>;
+  /** 10 (2.28.120) Texterkennung Genau/Schnell der Hülle (nachts „Genau“, danach die Wahl von vorher). */
+  lesart?: { lesen: () => "genau" | "schnell"; waehlen: (w: "genau" | "schnell") => void; hoeren: (f: () => void) => () => void; hilfe: string };
+  /** 11 (2.28.120) gemerkter Ordner der Hülle (dauerhafte Freigabe): Fortsetzen ohne Neuwahl. */
+  /** 9 (2.28.121, FA-Hauptstrang): nach „Freigeben“/Leeren gerufen – die Hülle gibt ihren Speicher mit frei. Ihr Knopf „Organizer leeren“
+   *  schickt umgekehrt das Ereignis „do-rahmen-leeren“ an das Fenster des Organizers; der leert dann wie sein eigener Knopf. */
+  speicherFrei?: () => unknown;
+  stapelOrdner?: { gemerkt: () => { name: string } | null; waehlen: () => Promise<{ name: string; dateien: File[] } | null>; wieder: () => Promise<{ name: string; dateien: File[] } | null> };
+};
+const schriftOk = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && x >= 0.75 && x <= 2;
+/** Schriftstufe der Hülle übernehmen (HS2/Klaus 14.12.2026: „im Rahmen gilt die Schriftstufe der Hülle“). Ohne Hülle: die des Browsers. */
+export function schriftAnwenden() {
+  if (typeof document === "undefined") return;
+  const setze = (x: unknown) => { if (schriftOk(x)) document.documentElement.style.fontSize = `${Math.round(x * 1000) / 10}%`; };
+  setze(rahmen()?.schrift);
+  window.addEventListener("do-rahmen-schrift", (e) => setze((e as CustomEvent<unknown>).detail));
+}
 
+const zielLesen = (z: unknown): RahmenZiel | undefined => {
+  if (typeof z === "string" && z.trim()) return { name: z.trim() };
+  if (z && typeof z === "object" && typeof (z as RahmenZiel).name === "string" && (z as RahmenZiel).name.trim()) { const a = (z as RahmenZiel).art; return { name: (z as RahmenZiel).name.trim(), ...(a === "eingang" || a === "akte" ? { art: a } : {}) }; }
+  return undefined;
+};
+export const RAHMEN_LEEREN = "do-rahmen-leeren";
+/** Die Hülle gibt ihren Speicher mit frei (Haken 9), wenn sie das kann; Fehler der Hülle halten den Organizer nicht auf. */
+export function rahmenSpeicherFrei() { try { void Promise.resolve(rahmen()?.speicherFrei?.()).catch(() => {}); } catch { /* Hülle ohne Haken */ } }
 export function rahmen(): Rahmen | null {
-  const r = typeof window !== "undefined" ? (window as Window & { DO_RAHMEN?: Partial<Rahmen> }).DO_RAHMEN : undefined;
-  return r && typeof r.name === "string" && r.name && typeof r.uebergeben === "function" ? (r as Rahmen) : null;
+  const r = typeof window !== "undefined" ? (window as Window & { DO_RAHMEN?: Record<string, unknown> }).DO_RAHMEN : undefined;
+  if (!(r && typeof r.name === "string" && r.name && typeof r.uebergeben === "function")) return null;
+  const f = (k: string) => (typeof r[k] === "function" ? { [k]: (r[k] as (...a: unknown[]) => unknown).bind(r) } : {});
+  const ziel = zielLesen(r.ziel);
+  const objekt = (k: string, fn: string[]) => { const o = r[k] as Record<string, unknown> | undefined; return o && typeof o === "object" && fn.every((x) => typeof o[x] === "function") ? { [k]: o } : {}; };
+  // Haken nur, wenn sie die richtige Art haben – sonst so, als gäbe es sie nicht.
+  return { name: r.name, ...f("uebergeben"), ...(ziel ? { ziel } : {}), ...f("zielAendern"), ...f("fortschritt"), ...f("ocr"), ...f("lernen"), ...f("ordnerWaehlen"), ...f("wach"), ...f("speicherFrei"), ...objekt("lesart", ["lesen", "waehlen"]), ...objekt("stapelOrdner", ["gemerkt", "wieder"]), ...(schriftOk(r.schrift) ? { schrift: r.schrift } : {}) } as Rahmen;
+}
+/** Fortschritt an die Hülle (R6), wenn sie ihn haben will. text/wert/max wie im Ladebalken; null = Ende. */
+export function rahmenVorgang(id: string, v: { text: string; wert?: number; max?: number } | null) {
+  const h = rahmen()?.fortschritt; if (!h) return;
+  try { h(v ? { id, name: v.text, n: v.wert || 0, gesamt: v.max || 0 } : { id, ende: true }); } catch { /* die Hülle soll den Organizer nicht anhalten */ }
+}
+/** Antwort der Hülle je Datei: Pfad → Grund (nur Fehler). Liest `je` (Kennung/ok oder Pfad/Stand der Familienakte) und die alte `fehler`. */
+export function antwortFehler(a: RahmenAntwort, pfadVon: (kennung: string) => string | undefined): Record<string, string> {
+  const fz: Record<string, string> = {};
+  for (const j of Array.isArray(a.je) ? a.je : []) {
+    if (!j || typeof j !== "object") continue;
+    if ("stand" in j) { if (typeof j.pfad === "string" && j.stand !== "angenommen" && j.stand !== "abgelegt") fz[j.pfad] = String(j.text || "nicht angenommen"); continue; }
+    if (typeof j.kennung === "string" && j.ok === false) { const p = pfadVon(j.kennung); if (p) fz[p] = String((j as { grund?: unknown }).grund || "nicht angenommen"); }
+  }
+  for (const x of Array.isArray(a.fehler) ? a.fehler : []) if (x && typeof x.pfad === "string") fz[x.pfad] = String(x.text || "nicht angenommen");
+  return fz;
+}
+/** Pfade, die die Hülle angenommen hat, aber erst später ablegt (Stand „angenommen“) – sie bleiben bis „abgelegt“ im Organizer. */
+export function antwortUnterwegs(a: RahmenAntwort): string[] {
+  return (Array.isArray(a.je) ? a.je : []).flatMap((j) => (j && typeof j === "object" && "stand" in j && j.stand === "angenommen" && typeof j.pfad === "string" ? [j.pfad] : []));
 }
 
 /**
@@ -21,20 +109,24 @@ export function rahmen(): Rahmen | null {
  * dasselbe Paket wie im Rahmen („pa-organizer-uebergabe“) – Nachrichten nur zwischen Fenstern derselben Adresse.
  */
 export const AKTE_ADRESSE = "/Private-Akte/?empfang=organizer";
-export function aktePartner(w: Window | null): Rahmen {
+export const AKTE_WARTEN_MS = () => (globalThis as { __doAkteWarteMs?: number }).__doAkteWarteMs || 120000;
+export function aktePartner(w: Window | null, o: { signal?: AbortSignal } = {}): Rahmen {
   return {
     name: "Private Akte",
     uebergeben: (p) => new Promise((fertig) => {
       if (!w) { fertig({ ok: false, text: "Die Private Akte ließ sich nicht öffnen (Pop-ups erlaubt?)." }); return; }
       const id = Math.random().toString(36).slice(2); let gesendet = false;
-      const ende = (e: { ok: boolean; text?: string }) => { removeEventListener("message", hoer); clearTimeout(uhr); fertig(e); };
+      const ende = (e: { ok: boolean; text?: string }) => { removeEventListener("message", hoer); clearTimeout(uhr); o.signal?.removeEventListener("abort", ab); fertig(e); };
+      const ab = () => ende({ ok: false, text: "Übergabe abgebrochen – die Dateien bleiben im Organizer." });
+      if (o.signal?.aborted) { fertig({ ok: false, text: "Übergabe abgebrochen – die Dateien bleiben im Organizer." }); return; }
+      o.signal?.addEventListener("abort", ab);
       const hoer = (ev: MessageEvent) => {
         if (ev.origin !== location.origin || ev.source !== w) return;
         const d = (ev.data || {}) as { typ?: string; id?: string; ok?: boolean; text?: string };
         if (d.typ === "pa-empfang-bereit" && !gesendet) { gesendet = true; w.postMessage({ typ: "pa-organizer-uebergabe", id, ordner: p.ordner, index: p.index, dateien: p.dateien, fehlen: p.fehlen }, location.origin); }
         if (d.typ === "pa-organizer-angenommen" && d.id === id) ende({ ok: !!d.ok, text: d.text });
       };
-      const uhr = setTimeout(() => ende({ ok: false, text: "Die Private Akte hat nicht geantwortet. Bitte dort einmal öffnen und noch einmal versuchen." }), 120000);
+      const uhr = setTimeout(() => ende({ ok: false, text: "Die Private Akte hat nicht geantwortet – nochmal versuchen. Die Dateien bleiben im Organizer." }), AKTE_WARTEN_MS());
       addEventListener("message", hoer);
     }),
   };

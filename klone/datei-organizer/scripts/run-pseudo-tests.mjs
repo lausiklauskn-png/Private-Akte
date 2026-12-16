@@ -2,7 +2,8 @@
 // nichts Persönliches im Ordner für die KI, Rückweg, Bildstellen, Flächen, ZIP/Word, kein Netzweg.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { auftragMaskieren, kiDateien, antwortenZurueck, stellenImBild, kennzeichenImBild, kennung, allesInEinerDatei } from "../lib/pseudo/auftrag.ts";
+import { auftragMaskierenBreit } from "../lib/maske-breit.ts";
+import { kiDateien, antwortenZurueck, stellenImBild, kennzeichenImBild, kennung, allesInEinerDatei } from "../lib/pseudo/auftrag.ts";
 import { box, drin, inBox, anfasserZiehen, vieleckDoppeltipp, Verlauf, ausPixeln } from "../lib/pseudo/flaechen.ts";
 import { zipBauen, docxBauen } from "../lib/pseudo/pakete.ts";
 import { rueckwegPruefen, gesamt } from "../lib/pseudo/rueckweg.ts";
@@ -24,7 +25,7 @@ const brief = "Sehr geehrte Frau Mara Testfeld,\nIhre Wohnung Lindenweg 12, 1234
 const vereinbarung = "Nutzungsvereinbarung zwischen Ole Brink und Mara Testfeld über den Stellplatz.\nKundennummer: KD-2024-118833. Telefon 0170 1234567.";
 const agb = "Allgemeine Geschäftsbedingungen der Schirmchen Versicherung GmbH\n§ 5 Abs. 2: Nachzahlungen sind binnen 30 Tagen fällig.";
 const stuecke = [brief, vereinbarung, agb].map((text, i) => ({ kennung: kennung(i), pfad: `Datei ${i}.txt`, art: "text", text, fassung: "", funde: 0, unsicher: [], leck: null, schon: false }));
-const r = auftragMaskieren(p, stuecke, { verdecken: [], bleibt: [] });
+const r = auftragMaskierenBreit(p, stuecke, { verdecken: [], bleibt: [] });
 const geheim = ["Mara", "Testfeld", "Ole Brink", "Lindenweg 12", "12345 Musterstadt", "DE89", "KD-2024-118833", "0170 1234567"];
 for (const s of r.stuecke) ok(`${s.kennung} ohne Klartext`, !geheim.some((g) => s.fassung.includes(g)) && !s.leck, geheim.filter((g) => s.fassung.includes(g)).join(", "));
 const tokMara = Object.keys(r.map).find((k) => r.map[k] === "Mara Testfeld");
@@ -41,7 +42,7 @@ const weg = kiDateien(wahl, r.stuecke.map((s, i) => (i === 2 ? { ...s, weglassen
 ok("Abgewählte Datei geht nicht hinaus", !weg.some((d) => d.name === "D03.txt") && !weg.find((d) => d.name === "ALLES-IN-EINER-DATEI.md").text.includes("## D03"));
 
 // Zweiter Durchgang mit „darf bleiben“
-const r2 = auftragMaskieren(p, stuecke, { verdecken: ["Stellplatz"], bleibt: ["Hausverwaltung Brink"] });
+const r2 = auftragMaskierenBreit(p, stuecke, { verdecken: ["Stellplatz"], bleibt: ["Hausverwaltung Brink"] });
 ok("Korrektur: „immer verdecken“ greift", !r2.stuecke[1].fassung.includes("Stellplatz"));
 
 // Rückweg
@@ -97,7 +98,7 @@ ok("Word-Datei: Text kommt heraus", docText.includes("Sehr geehrter Herr Brink,"
 // Gerätetest Klaus 29.11.2026 (erfundene Werte): Vorname allein, Straße aus der Texterkennung und Kennzeichen über den Weg von „Mit großer KI sortieren“.
 {
   const ocr = ["Herrn\nMara Testfeld\nM ä rchenweg14\n12345 Musterstadt\nKennzeichen: XY AB 1234 XY C 1932", "Kontoinhaber Mara Testfeld\nMit freundlichen Grüßen\nMara"].map((text, i) => ({ kennung: kennung(i), pfad: `Scan ${i}.txt`, art: "text", text, fassung: "", funde: 0, unsicher: [], leck: null, schon: false }));
-  const g = auftragMaskieren(p, ocr, { verdecken: [], bleibt: [] });
+  const g = auftragMaskierenBreit(p, ocr, { verdecken: [], bleibt: [] });
   const klar = ["Mara", "Testfeld", "rchenweg", "Märchenweg", "XY AB 1234", "XY C 1932"];
   for (const s of g.stuecke) ok(`Gerätetest ${s.kennung}: Vorname, Straße, Kennzeichen verdeckt`, !klar.some((x) => s.fassung.includes(x)) && !s.leck, klar.filter((x) => s.fassung.includes(x)).join(", ") + " :: " + s.fassung);
 }

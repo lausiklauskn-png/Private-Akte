@@ -1,0 +1,127 @@
+// Anschluss des Datei-Organizers an das Stapel-Werkzeug (stapel-werkzeug/, byte-gleich aus der Familienakte – Meister dort).
+// Hier – und nur hier – steht, was den Organizer ausmacht: Namen (stapel-namen.ts), Speicher, Trennblatt, pdf.js, pdf-lib,
+// Texterkennung (im Rahmen die der Hülle, R9), Android-Dienst, Ordnerwahl, „Später weitermachen“. Modus „organizer“: nach dem Trennen
+// gehen die Teile in die Liste des Organizers; eingeordnet wird unter „Sortieren“.
+import { stapelDienste, type Wachhalten } from "../stapel-werkzeug/dienste";
+import type { StapelAnschluss, StapelHintergrund, StapelOrdner, StapelQuelle, StapelTeil } from "../stapel-werkzeug/anschluss";
+import type { PdfJs, PdfLib, TeilVorschlag } from "../stapel-werkzeug/kern/index.ts";
+import { standLesen, type StapelStand } from "../stapel-werkzeug/kern/stand.ts";
+import type { Datei } from "../lib/typen.ts";
+import { siebe } from "../lib/siebe.ts";
+import { pdfJsLaden } from "./pdf.ts";
+import { ocrZeilen } from "./vendor.ts";
+import { dienstEnde, dienstStand, dienstStart } from "./hintergrund-dienst.ts";
+import { drucken } from "./drucken.ts";
+import { Info } from "./ui.tsx";
+import { rahmen } from "./rahmen.ts";
+import { ordnerGemerkt, ordnerInhaltWaehlen, ordnerWieder } from "./ordner-wahl.ts";
+import { STAPEL_PROGRAMM, STAPEL_SEITEN_DB, STAPEL_SPEICHER, STAPEL_STAND_DB, STAPEL_TEXTE } from "./stapel-namen.ts";
+
+let pdfLib: Promise<PdfLib> | null = null;
+/** pdf-lib (byte-gleich aus der Familienakte, src/public/vendor/pdf-lib/) erst beim ersten Gebrauch laden. */
+export function pdfLibLaden(): Promise<PdfLib> {
+  if (!pdfLib) pdfLib = new Promise<PdfLib>((ok, nein) => {
+    const w = window as unknown as { PDFLib?: PdfLib }; if (w.PDFLib) { ok(w.PDFLib); return; }
+    const s = document.createElement("script"); s.src = new URL("vendor/pdf-lib/pdf-lib.min.js", document.baseURI).href;
+    s.onload = () => (w.PDFLib ? ok(w.PDFLib) : nein(new Error("pdf-lib nicht geladen"))); s.onerror = () => { pdfLib = null; nein(new Error("pdf-lib nicht geladen")); };
+    document.head.appendChild(s);
+  });
+  return pdfLib;
+}
+/** Vorschlag je Brief (Absender, Datum für die Trennlinie) aus dem Sortier-Kern des Organizers – dieselben Siebe wie jede andere Datei. */
+function vorschlag(text: string, name: string): Promise<TeilVorschlag> {
+  let d: Datei = { pfad: name, name, groesse: text.length || 1, geaendert: Date.now(), art: "pdf", stufe: 1, felder: {}, kopfText: text.slice(0, 1500), volltext: text, textQuelle: "ocr" };
+  for (let s = 2; s <= 5; s++) d = siebe(d, s, []);
+  const f = d.felder; const wert = (x?: { wert: string }) => (x?.wert && x.wert !== "unbekannt" ? x.wert : "");
+  const datum = /^\d{4}-\d{2}-\d{2}/.test(wert(f.datum)) && !/Änderungsdatum/.test(f.datum?.grund || "") ? wert(f.datum).slice(0, 10) : null;
+  return Promise.resolve({ datum, absender: wert(f.absender), titel: wert(f.schriftstueck) || name.replace(/\.pdf$/i, ""), bereich: wert(f.kategorie), art: wert(f.schriftstueck), termine: [] });
+}
+const DIENST = "stapel";
+/** 0.4.44 (HS3 16.12.): EIN Wachhalten der Hülle für alle, die es brauchen (Lauf, Motor je Schub, jeder einzelne Stapel). Gezählt: die Hülle hört erst
+ *  auf, wenn der Letzte fertig ist – vorher beendete jeder Stapel und jeder Schub das Wachhalten, und das Tablet schlief nachts mitten im Lauf ein. */
+let wachZahl = 0, wachHuelle: Wachhalten | null = null, wachStart: Promise<void> | null = null;
+export function wachGeteilt(): Wachhalten | null {
+  const w = rahmen()?.wach; if (!w) return null;
+  let an = false;
+  return {
+    start: async (t) => { if (an) return; an = true;
+      if (wachZahl++ === 0) wachStart = (async () => { try { wachHuelle = await w(); await wachHuelle.start(t); } catch { wachHuelle = null; } })();
+      await wachStart; },
+    update: async (t, i, n) => { await wachStart; await wachHuelle?.update(t, i, n).catch(() => undefined); },
+    stop: async () => { if (!an) return; an = false;
+      if (--wachZahl === 0) { await wachStart; const h = wachHuelle; wachHuelle = null; wachStart = null; await h?.stop().catch(() => undefined); } },
+  };
+}
+export const stapelDiensteDo = stapelDienste({
+  speicherName: STAPEL_SEITEN_DB,
+  programm: STAPEL_PROGRAMM,
+  trennblattWorte: [STAPEL_PROGRAMM],
+  pdfjs: () => pdfJsLaden() as unknown as Promise<PdfJs>,
+  pdfLib: pdfLibLaden,
+  // Im Rahmen: Texterkennung der Hülle, wenn sie eine anbietet (R9); sonst die eigene (Lesekern).
+  ocr: async (c) => { const h = rahmen()?.ocr; const z = h ? await h(c) : await ocrZeilen(c); (globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen = ((globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen || 0) + 1;
+    return z.map((x) => ({ text: x.text, y: x.y, x: x.x, w: x.w, h: x.h, ...(x.unsicher ? { unsicher: x.unsicher } : {}) })); },
+  // 0.4.44 (HS3 16.12.): im Rahmen hält die Hülle das Gerät wach (DO_RAHMEN.wach) – die FA-Hülle hat keinen eigenen Hintergrund-Dienst des Organizers,
+  // ohne diesen Weg schlief das Tablet nachts nach wenigen PDFs ein. Sonst der eigene Dienst (Android-App).
+  wach: async () => { const g = wachGeteilt(); if (g) return g;
+    return { start: (t) => dienstStart(DIENST, STAPEL_TEXTE.titel, t), update: (t, seite, n) => dienstStand(DIENST, t, seite, n), stop: () => dienstEnde(DIENST) }; },
+  vorschlag,
+});
+
+// ---------- „Später weitermachen“: gemerkter Stand samt Dateien im Gerätespeicher ----------
+const FACH = "stand";
+function db(): Promise<IDBDatabase | null> {
+  return new Promise((ok) => { try { const r = indexedDB.open(STAPEL_STAND_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(FACH); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } });
+}
+export async function standMerken(s: StapelStand<File>): Promise<boolean> {
+  const d = await db(); if (!d) return false;
+  try { return await new Promise<boolean>((ok) => { const t = d.transaction(FACH, "readwrite"); t.objectStore(FACH).put(s, s.id); t.oncomplete = () => ok(true); t.onerror = () => ok(false); t.onabort = () => ok(false); }); } finally { d.close(); }
+}
+export async function standVergessen(id: string): Promise<void> {
+  const d = await db(); if (!d) return;
+  try { await new Promise<void>((ok) => { const t = d.transaction(FACH, "readwrite"); t.objectStore(FACH).delete(id); t.oncomplete = () => ok(); t.onerror = () => ok(); t.onabort = () => ok(); }); } finally { d.close(); }
+}
+/** Der zuletzt gemerkte Stand (neuester zuerst), sonst null. */
+export async function standHolen(): Promise<StapelStand<File> | null> {
+  const d = await db(); if (!d) return null;
+  try {
+    const alle = await new Promise<unknown[]>((ok) => { const r = d.transaction(FACH, "readonly").objectStore(FACH).getAll(); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); });
+    return alle.map((x) => standLesen<File>(x)).filter((x): x is StapelStand<File> => !!x).sort((a, b) => b.geaendert.localeCompare(a.geaendert))[0] || null;
+  } finally { d.close(); }
+}
+
+const istPdf = (f: Pick<File, "name" | "type">) => /\.pdf$/i.test(f.name) || f.type === "application/pdf";
+/** Ordnerwahl für den Schritt „Wählen“: echte Ordnerwahl mit Unterordnern (Hülle, App oder Browser); nur PDFs kommen ins Werkzeug. */
+const ordner: StapelOrdner = {
+  nativ: () => true, // Baustein ordner-waehlen.ts: nativ, Picker oder Ordner-Eingabe – einen Weg gibt es immer
+  gemerkt: ordnerGemerkt,
+  waehlen: async () => { const r = await ordnerInhaltWaehlen({ filter: (n) => istPdf({ name: n, type: "" }) }); return r ? { name: r.name, dateien: r.dateien.filter(istPdf) } : null; },
+  wieder: async () => { const r = await ordnerWieder(); return r ? { name: r.name, dateien: r.dateien.filter(istPdf) } : null; },
+};
+
+/** Was der Organizer je Fenster dazugibt: seine Liste (vorhandene PDFs), das Übernehmen der Teile, der Hintergrund-Lauf. */
+export type AnschlussWege = {
+  dateiVon: (id: string) => Promise<File>; textVon: (id: string) => Promise<string>;
+  uebergeben: (q: StapelQuelle, teile: StapelTeil[], aufgeteilt: boolean) => Promise<string[]>;
+  hintergrund?: StapelHintergrund;
+  /** Paket FA #384: von Hand geänderter Brieftitel als Lernpaar (Vorschlag → neu) */
+  titelLernen?: (alt: string, neu: string) => void;
+};
+export function stapelAnschluss(w: AnschlussWege): StapelAnschluss {
+  return {
+    modus: "organizer",
+    texte: STAPEL_TEXTE,
+    speicher: STAPEL_SPEICHER,
+    ui: {
+      // ⓘ des Organizers: erste Zeile = Titel, die übrigen als Punkte (ohne Markdown-Zeichen)
+      Info: ({ label, text }) => { const z = text.split("\n").map((x) => x.replace(/^•\s*/, "").replace(/\*\*/g, "").trim()).filter(Boolean); return <Info label={label} titel={z[0] || label} punkte={z.slice(1)}/>; },
+      Datum: (p) => <input type="date" {...p}/>,
+    },
+    dienste: stapelDiensteDo,
+    pdfLib: pdfLibLaden,
+    drucken: (f) => drucken({ pfad: f.name, name: f.name, art: "pdf", holen: async () => f }),
+    ordner,
+    stand: { merken: standMerken, vergessen: standVergessen },
+    ...w,
+  };
+}

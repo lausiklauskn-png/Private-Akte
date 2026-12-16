@@ -1,0 +1,30 @@
+{
+  "fassung": "0.4.39",
+  "datum": "2026-12-09",
+  "freigabe": "Klaus 09.12.2026 über die Hauptsitzung Familienakte (über Leitsitzung M: „Klaus hat alles freigegeben“); Läufe von der Hauptsitzung gestartet",
+  "inhalt": "Lesekern „Seiten putzen“ + PaddleOCR („Genau“) byte-gleich aus Workflow PDF Pro; „Stapel prüfen“ wie in der Familienakte (Hintergrund, Trennblatt, unsichere Wörter, Masse mit Abbrechen/Fortsetzen, lesbare Kopie) (#141)",
+  "commit": "e1051163e89b0e3078d8dae5913a6c449f9c203a",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.39",
+  "android": {
+    "lauf": 48427116816,
+    "versuch": 2,
+    "hinweis": "erster Versuch an Maven Central (HTTP 429) gescheitert, einmal neu gestartet",
+    "datei": "Datei-Organizer-Pro-0.4.39.apk",
+    "code": 79,
+    "bytes": 87955711,
+    "sha256": "987f8c3e227bbb38491abad6c49f1a8ba8d4d2695d0a579ab5398098062d158a",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.39.apk"
+  },
+  "windows": {
+    "lauf": 48434222971,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.39-x64-setup.exe",
+    "bytes": 102206230,
+    "sha256": "2654ab2bcaccae368682b5e543c4aa567bb58d0e00b8c24cce50b0e68680c373",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.39-x64-setup.exe",
+    "github_release": "auch an v0.4.39"
+  },
+  "basic": "über Pages (Lauf „pages build and deployment“ 48417863914 auf e105116 grün)",
+  "groesse": "+26,8 MB gegenüber 0.4.38 durch Lesekern (PaddleOCR-Modelle, ONNX Runtime) und pdf-lib: APK 72,2 → 88,0 MB, Windows 87,4 → 102,2 MB",
+  "nachgeprueft": "Downloads von der Hauptsitzung geprüft. Release v0.4.39 per GitHub-API nachgesehen (M1): Läufe success auf e1051163, Asset-Größen und SHA-256 = Angaben, APK-Beleg (.apk.json) nennt Code 79, Commit e1051163 und das bekannte Zertifikat 594e44df…365d; Installationsprobe im Emulator (Erstinstallation, Überinstallieren behält den Stand). Update-Server aus der Sitzung nicht geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.40 (Code 80)."
+}

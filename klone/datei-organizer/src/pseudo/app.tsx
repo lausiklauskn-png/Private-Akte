@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArchiveRestore, Copy, Download, Eye, FileDown, FileText, FolderOpen, KeyRound, Pencil, RotateCcw, Trash2, Upload, Undo2, VenetianMask, X } from "lucide-react";
 import { Info, Ablaufbild, FesterBaum } from "../ui.tsx";
-import { auftragMaskieren, kiDateien, allesInEinerDatei, antwortenZurueck, stellenImBild, kennzeichenImBild, kennung as kennungAus, artName, korrekturAusText, auftragAusText, STILE, ZIELE, ORDNER, type Stueck, type AuftragWahl, type Wort, type Zurueck } from "../../lib/pseudo/auftrag.ts";
+import { auftragMaskierenBreit } from "../../lib/maske-breit.ts";
+import { kiDateien, allesInEinerDatei, antwortenZurueck, stellenImBild, kennzeichenImBild, kennung as kennungAus, artName, korrekturAusText, auftragAusText, STILE, ZIELE, ORDNER, type Stueck, type AuftragWahl, type Wort, type Zurueck } from "../../lib/pseudo/auftrag.ts";
 import { rueckwegPruefen, type Punkt } from "../../lib/pseudo/rueckweg.ts";
 import { ausPixeln, type Flaeche } from "../../lib/pseudo/flaechen.ts";
 import { zipBauen, docxBauen } from "../../lib/pseudo/pakete.ts";
@@ -103,7 +104,8 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
       const alt = stuecke.find((s) => s.kennung === e.kennung);
       return { ...e.g.stueck, kennung: e.kennung, weglassen: alt?.weglassen, bild: e.g.stueck.bild ? { ...e.g.stueck.bild, flaechen: alt?.bild?.flaechen ?? e.g.stueck.bild.flaechen } : undefined } as Stueck;
     });
-    const r = auftragMaskieren(p, roh, korrekturAusText(v, b));
+    // Breite Ergänzung (lib/maske-breit.ts): was die enge Maske nur „möglich“ nennt, wird hier mit verdeckt.
+    const r = auftragMaskierenBreit(p, roh, korrekturAusText(v, b));
     const werte = Object.values(r.map);
     const neu = await Promise.all(liste.map(async (e) => {
       if (!e.g.stueck.bild) return e;

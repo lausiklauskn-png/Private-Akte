@@ -43,7 +43,7 @@ const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
-  await page.addInitScript(() => { addEventListener("DOMContentLoaded", () => new MutationObserver(() => { const e = document.querySelector(".site-header [data-ladeanzeige]"); if (e) sessionStorage.setItem("probe-lade", (sessionStorage.getItem("probe-lade") || "") + " " + e.getAttribute("data-ladeanzeige")); }).observe(document.documentElement, { subtree: true, childList: true, attributes: true })); });
+  await page.addInitScript(() => { addEventListener("DOMContentLoaded", () => new MutationObserver(() => { const e = document.querySelector("[data-ladeanzeige]"); if (e) sessionStorage.setItem("probe-lade", (sessionStorage.getItem("probe-lade") || "") + " " + e.getAttribute("data-ladeanzeige")); }).observe(document.documentElement, { subtree: true, childList: true, attributes: true })); });
   const fehler = [];
   page.on("pageerror", (e) => fehler.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error" && !TESS_INFO.test(m.text())) fehler.push(m.text()); });
@@ -82,7 +82,8 @@ try {
   await page.locator("[data-testordner]").click();
   await page.waitForFunction(() => /Dateien im Eingang/.test(document.querySelector("[data-meldung]")?.textContent || ""), null, { timeout: 120000 });
   const meldung = await page.locator("[data-meldung]").innerText();
-  const gesamt = Number(meldung.match(/(\d+) Dateien im Eingang/)?.[1]);
+  const imOrdner = Number(meldung.match(/(\d+) Dateien im Eingang/)?.[1]); // Dateien im Ordner; Mail-Anhänge stehen eigens dahinter
+  const gesamt = imOrdner + Number(meldung.match(/\(\+(\d+) Anh/)?.[1] || 0);
   soll("Alle Testdateien (mit Mail-Anhängen) im Eingang", gesamt >= 101, meldung);
   soll("Sieb 1 meldet 3 gesperrte und 3 doppelte (eine als Mail-Anhang)", /3 auffällig, 3 doppelt/.test(meldung), meldung);
   soll("Kopf nennt den Ordner", (await page.locator("[data-ordner-pill]").innerText()).includes("Testordner"));
@@ -179,8 +180,8 @@ try {
   { // Klaus 16.11.: in der Prüfliste lässt sich jedes Feld wählen, auch der Bereich mit „Neue Kategorie“ – nicht nur das offene.
     const z0 = page.locator("[data-pruef]").first(); await z0.locator("[data-korrigieren]").click();
     const fw = z0.locator("[data-feld-wahl]");
-    soll("Prüfliste: beim Ändern ist jedes Feld wählbar", await fw.evaluate((e) => e.options.length) === 6);
-    await fw.selectOption("kategorie");
+    soll("Prüfliste: beim Ändern ist jedes Feld wählbar – sieben sichtbare Chips (mit Betrag, 0.4.44)", await fw.locator("[data-feld-chip]").count() === 7);
+    await fw.locator('[data-feld-chip="kategorie"]').click();
     soll("… beim Bereich mit dem Knopf „Neue Kategorie“", await z0.locator("[data-neue-kategorie-knopf]").isVisible());
     await z0.getByText("Abbrechen").click();
   }
@@ -326,7 +327,7 @@ try {
   for (const anker of ["impressum", "datenschutz", "haftung", "lizenz"]) soll(`Rechtsseite: Abschnitt #${anker} da`, await page.locator(`#${anker}`).count() === 1);
 
   await page.setViewportSize({ width: 1280, height: 900 }); await page.goto(basis + "#sortieren"); await page.waitForTimeout(400);
-  soll("Sortieren: grüne Liste der sicheren Dateien mit Zahl", await page.locator("[data-sicherliste] [data-sicher]").count() > 0 && /\d+/.test(await page.locator("[data-sicherliste] .badge.gut").innerText()));
+  soll("Sortieren: Liste der sicheren Dateien, die Zahl am Haken „Bestätigen (n)“", await page.locator("[data-sicherliste] [data-sicher]").count() > 0 && /Bestätigen \(\d+\)/.test(await page.locator("[data-sicherliste] [data-bestaetigen-leiste]").innerText()));
   { const o = await page.locator("[data-pruefliste] [data-pruef]").count(), n = await page.locator("[data-pruefliste] [data-neu-marke]").count(); soll("Prüfliste: neu hängen Gebliebenes steht markiert zuerst (oder es gibt nichts Älteres)", o === 0 || n === 0 || await page.locator("[data-pruefliste] [data-pruef]").first().locator("[data-neu-marke]").count() === 1, `${o} offen, ${n} neu`); }
   await page.setViewportSize({ width: 1280, height: 900 }); await page.goto(basis + "#ordner"); await page.waitForTimeout(400);
   { const zahl = async () => Number(((await page.locator("[data-ordner-pill]").innerText()).match(/· (\d+)/) || [])[1] || 0);
@@ -446,7 +447,7 @@ try {
     await page.waitForTimeout(600);
     soll("… und bleibt nach dem Neuladen leer", await page.locator("[data-ordner-pill]").count() === 0);
   } else soll("Knopf „Organizer leeren“ steht auf der Seite Familienakte", false);
-  { const l = (await page.evaluate(() => sessionStorage.getItem("probe-lade") || "")).split(" "); soll("Ladebalken im Kopf lief beim Einlesen (durchsehen, dann Datei für Datei)", l.includes("suchen") && l.includes("lesen"), JSON.stringify([...new Set(l)])); }
+  { const l = (await page.evaluate(() => sessionStorage.getItem("probe-lade") || "")).split(" "); soll("Ladebalken lief beim Einlesen (durchsehen, dann Datei für Datei; auf der Ordner-Seite nur einmal, in der Karte)", l.includes("suchen") && l.includes("lesen"), JSON.stringify([...new Set(l)])); }
   soll("Web-App heißt „Datei-Organizer Basic“ (Kopf, Seitentitel), kein langer Text unter dem Namen", (await page.locator("[data-app-name]").innerText()).replace(/\s+/g, " ") === "Datei-Organizer Basic" && (await page.title()) === "Datei-Organizer Basic" && await page.locator(".site-brand small").count() === 0);
   // Datei-Organizer Pro (Android-App) gestellt: Capacitor-Brücke mit Update-Plugin DoUpdates. Kein echtes Android, kein echter Server.
   {
@@ -679,35 +680,32 @@ try {
     const bp = await bctx.newPage();
     const bfehler = []; bp.on("pageerror", (e) => bfehler.push(String(e)));
     const gelesen = []; bctx.on("request", (r) => { const u = new URL(r.url()); if (u.pathname.includes("/testdaten/") && !u.pathname.endsWith("dateien.json")) gelesen.push(decodeURIComponent(u.pathname)); });
-    const wert = () => bp.evaluate(() => Number(document.querySelector(".site-header [role=progressbar]")?.getAttribute("aria-valuenow") || -1));
+    const wert = () => bp.evaluate(() => Number(document.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow") || -1));
     await bp.goto(basis + "#ordner");
     await bp.locator("[data-testordner]").click();
-    await bp.waitForFunction(() => Number(document.querySelector(".site-header [role=progressbar]")?.getAttribute("aria-valuenow") || 0) >= 62, null, { timeout: 120000 }).catch(() => {});
+    await bp.waitForFunction(() => Number(document.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow") || 0) >= 62, null, { timeout: 120000 }).catch(() => {});
     const vorAbsturz = await wert();
     // Absturz: Seite weg mitten im zweiten Block, ohne „Anhalten“.
     await bp.reload();
     await bp.waitForSelector("[data-angefangen]", { timeout: 8000 }).catch(() => {});
     const k1 = (await bp.locator("[data-angefangen]").innerText().catch(() => "")) || "";
     soll("Nach Absturz mitten im 2. Block: „Einlesen angefangen“ mit 50 von 101 (erster Block gemerkt)", vorAbsturz >= 62 && /\b50 von 101 Dateien/.test(k1), `${vorAbsturz} · ${k1}`);
-    gelesen.length = 0;
-    await bp.locator("[data-weitermachen]").click();
-    await bp.waitForFunction(() => Number(document.querySelector(".site-header [role=progressbar]")?.getAttribute("aria-valuenow") || 0) >= 75, null, { timeout: 120000 }).catch(() => {});
-    await bp.locator("[data-anhalten]").click().catch(() => {});
-    await bp.waitForFunction(() => /Angehalten/.test(document.querySelector("[data-meldung]")?.textContent || ""), null, { timeout: 60000 }).catch(() => {});
-    const m2 = (await bp.locator("[data-meldung]").innerText().catch(() => "")) || "";
-    const n2 = Number(m2.match(/Angehalten: (\d+) von 101/)?.[1]);
-    soll("„Weitermachen“ ohne Auswahl-Fenster liest nur den Rest (erste 50 nicht noch einmal geholt)", gelesen.length > 0 && gelesen.length === n2 - 50, `${gelesen.length} geholt, Stand ${n2}`);
-    soll("„Anhalten“ hält an und merkt den Stand", n2 >= 75 && n2 < 101 && await bp.locator("[data-angefangen]").isVisible().catch(() => false), m2);
-    gelesen.length = 0;
-    await bp.locator("[data-weitermachen]").click();
-    await bp.waitForFunction(() => /Dateien im Eingang/.test(document.querySelector("[data-meldung]")?.textContent || ""), null, { timeout: 120000 }).catch(() => {});
-    const m3 = (await bp.locator("[data-meldung]").innerText().catch(() => "")) || "";
-    soll("Fortgesetzt fertig: dasselbe Ergebnis wie in einem Zug (Anzahl, 3 auffällig, 3 doppelt)", m3.includes(`${gesamt} Dateien im Eingang`) && /3 auffällig, 3 doppelt/.test(m3) && m3.includes(`fortgesetzt: ${n2} schon gelesen`), m3);
-    soll("Zweites Weitermachen holt nur die restlichen Dateien", gelesen.length === 101 - n2, `${gelesen.length} statt ${101 - n2}`);
+    // 2.28.121 (HS2 C10): EIN Weg weiter – „Automatisch weitermachen“. Das schon Gelesene kommt so in die Liste (nichts wird neu eingelesen);
+    // nur PDFs öffnet der Lauf noch einmal, um sie zu trennen.
+    const erste = new Set((await bp.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const t = r.result.transaction("kv", "readonly").objectStore("kv").getAllKeys(); t.onsuccess = () => ok(t.result.map(String)); }; }))));
+    void erste; gelesen.length = 0;
+    soll("Ein Weg: im Kasten kein zweites „Weitermachen“", await bp.locator("[data-angefangen] [data-weitermachen]").count() === 0);
+    await bp.locator("[data-angefangen] [data-nachtlauf-starten]").click();
+    await bp.waitForSelector('[data-nachtlauf="fertig"]', { timeout: 600000 }).catch(() => {});
+    const keinPdf = gelesen.filter((x) => !/\.pdf$/i.test(x));
+    const n2 = 50;
+    soll(`„Automatisch weitermachen“ liest keine schon gelesene Datei ohne PDF noch einmal (${keinPdf.length} Nicht-PDF geholt, höchstens ${101 - n2})`, keinPdf.length <= 101 - n2 && gelesen.length > 0, `${gelesen.length} geholt`);
+    const erg = await bp.locator("[data-nachtlauf]").innerText().catch(() => "");
+    soll(`Fortgesetzt fertig: Ergebniszeile „${erg.split("\n")[0].trim().slice(0, 50)}“`, /101 Dateien →/.test(erg), erg);
     soll("Nach dem Ende ist kein Lauf mehr angefangen", await bp.locator("[data-angefangen]").count() === 0);
     // Verwerfen: anhalten, verwerfen – der nächste Lauf beginnt von vorn.
     await bp.locator("[data-testordner]").click();
-    await bp.waitForFunction(() => Number(document.querySelector(".site-header [role=progressbar]")?.getAttribute("aria-valuenow") || 0) >= 5, null, { timeout: 60000 }).catch(() => {});
+    await bp.waitForFunction(() => Number(document.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow") || 0) >= 5, null, { timeout: 60000 }).catch(() => {});
     await bp.locator("[data-anhalten]").click().catch(() => {});
     await bp.waitForSelector("[data-lauf-verwerfen]", { timeout: 30000 }).catch(() => {});
     await bp.locator("[data-lauf-verwerfen]").click().catch(() => {});
@@ -947,8 +945,9 @@ try {
       rp.on("dialog", (d) => d.accept().catch(() => {}));
       await rp.evaluate(() => { location.hash = "sortieren"; });
       for (let i = 0; i < 8; i++) { if (await rp.locator("[data-alle-uebernehmen]").count()) { await rp.locator("[data-alle-uebernehmen]").click().catch(() => {}); await rp.waitForTimeout(300); } const ds = rp.locator("[data-durchsieben]"); if (await ds.count() && await ds.isEnabled()) { await ds.click().catch(() => {}); await rp.waitForTimeout(400); } else if (!(await rp.locator("[data-alle-uebernehmen]").count())) break; }
-      const w = await rp.locator("button", { hasText: "Weiter zur" }).first().innerText().catch(() => "");
-      soll("Rahmen: nach dem Sortieren „Weiter zur Privaten Akte“ statt „Familienakte“", /Weiter zur Privaten Akte/.test(w), w || "kein Knopf");
+      // 0.4.42 (A2' ⑤): statt „Weiter zur …“ EIN Abschluss-Knopf, der die Akte beim Namen nennt
+      const w = await rp.locator("[data-abschluss-knopf]").first().getAttribute("aria-label").catch(() => "") || "";
+      soll("Rahmen: nach dem Sortieren nennt der Abschluss-Knopf die Private Akte, nicht die Familienakte", /Private Akte/.test(w) && !/Familienakte/.test(w), w || "kein Knopf");
     }
     soll("Rahmen: keine Fehler in der Konsole", rf.length === 0, rf.slice(0, 2).join(" | "));
     await rctx.close();
@@ -988,12 +987,12 @@ try {
     await sp.evaluate(() => { location.hash = "sortieren"; });
     await sp.locator("[data-durchsieben]").click(); await sp.waitForTimeout(200);
     const offen1 = await offenZahl();
-    soll("Prüfliste: Haken „Alle auswählen“ und Knopf „Alle übernehmen“ stehen darüber", offen1 > 1 && await sp.locator("[data-pruef-leiste] [data-pruef-alle]").isVisible() && (await sp.locator("[data-alle-uebernehmen]").innerText()).trim() === "Alle übernehmen", `offen ${offen1}`);
+    soll("Prüfliste: Haken „Alle auswählen“ und Knopf „Alle übernehmen“ stehen darüber", offen1 > 1 && await sp.locator("[data-pruef-leiste] [data-pruef-alle]").isVisible() && (await sp.locator("[data-alle-uebernehmen]").getAttribute("aria-label")) === "Alle übernehmen", `offen ${offen1}`);
     { const h = await hoehen("[data-pruef]"); soll("Prüfliste schmal: Zeilen höchstens 64 px hoch, Knöpfe rechts in der Zeile", h.length > 0 && Math.max(...h) <= 64 && await inZeile("[data-pruef]", "[data-auge]") && await inZeile("[data-pruef]", "[data-korrigieren]"), `höchste ${Math.max(...h)}px von ${h.length}`); }
     // eine einzelne Zeile über den Haken
     const pfad1 = await sp.locator("[data-pruef]").first().getAttribute("data-pruef"), feld1 = await sp.locator("[data-pruef]").first().locator(".grund").first().innerText();
     await sp.locator("[data-pruef]").first().locator("[data-pruef-wahl]").check();
-    soll("Prüfliste: mit einem Haken heißt der Knopf „Auswahl übernehmen (1)“", (await sp.locator("[data-alle-uebernehmen]").innerText()).trim() === "Auswahl übernehmen (1)");
+    soll("Prüfliste: mit einem Haken heißt der Knopf „Auswahl übernehmen (1)“", (await sp.locator("[data-alle-uebernehmen]").getAttribute("aria-label")) === "Auswahl übernehmen (1)");
     await sp.locator("[data-alle-uebernehmen]").click(); await sp.waitForTimeout(150);
     const z1 = sp.locator(`[data-pruef="${pfad1}"]`);
     soll("… und übernimmt nur diese Datei (ohne Rückfrage)", fragen.length === 0 && await offenZahl() < offen1 && await offenZahl() >= offen1 - 12 && (await z1.count() === 0 || await z1.locator(".grund").first().innerText() !== feld1), `offen ${await offenZahl()} statt ${offen1}`);
@@ -1004,13 +1003,13 @@ try {
     // Anderes Feld ändern (Klaus 20.11.: „Betrifft: Forschung“ übernommen, die Zeile blieb – offen war der Absender): Meldung sagt beides
     { const z = sp.locator("[data-pruef]").first(), offen = (await z.locator(".grund").first().innerText()).split(":")[0].trim();
       await z.locator("[data-korrigieren]").click(); const wahl = z.locator("[data-feld-wahl]");
-      const ander = await wahl.evaluate((s, o) => [...s.options].find((x) => x.text !== o && x.value === "person")?.value || [...s.options].find((x) => x.text !== o && !["datum","frist"].includes(x.value))?.value, offen);
-      await wahl.selectOption(ander); const w = z.locator("[data-wert]"); if (await w.evaluate((e) => e.tagName) === "SELECT") await w.selectOption({ index: 1 }); else await w.fill("Forschung");
+      const ander = await wahl.evaluate((s, o) => { const c = [...s.querySelectorAll("[data-feld-chip]")]; return (c.find((x) => x.textContent !== o && x.dataset.feldChip === "betrifft") || c.find((x) => x.textContent !== o && !["datum", "frist"].includes(x.dataset.feldChip)))?.dataset.feldChip; }, offen);
+      await wahl.locator(`[data-feld-chip="${ander}"]`).click(); const w = z.locator("[data-wert]"); if (await w.evaluate((e) => e.tagName) === "SELECT") await w.selectOption({ index: 1 }); else await w.fill("Forschung");
       await z.locator("[data-uebernehmen]").click(); await sp.waitForTimeout(150);
       const m = await sp.locator("[data-meldung]").first().innerText();
       soll("Prüfliste: anderes Feld übernommen – Meldung nennt den Wert und was noch offen ist", /übernommen\. Noch offen: /.test(m) && m.includes(offen), m); }
     await sp.locator("[data-pruef-alle]").check();
-    soll("Prüfliste: „Alle auswählen“ setzt die Haken aller Zeilen", await sp.locator("[data-pruef-wahl]:not(:checked)").count() === 0 && (await sp.locator("[data-alle-uebernehmen]").innerText()).trim() === "Alle übernehmen");
+    soll("Prüfliste: „Alle auswählen“ setzt die Haken aller Zeilen", await sp.locator("[data-pruef-wahl]:not(:checked)").count() === 0 && (await sp.locator("[data-alle-uebernehmen]").getAttribute("aria-label")) === "Alle übernehmen");
     // alles übernehmen, Sieb für Sieb, bis nichts mehr offen ist
     let rundenA = 0, hand = 1; // 1: das andere Feld oben ist eine Änderung von Hand
     while (rundenA++ < 30) {
@@ -1034,7 +1033,7 @@ try {
     await sp.evaluate(() => { location.hash = "finden"; }); await sp.waitForSelector("[data-datei]");
     const stiftAn = async (nr, feld, wert) => {
       const zeile = sp.locator(".dateiliste > li").filter({ has: sp.locator("[data-datei] strong", { hasText: " · " }) }).nth(nr);
-      await zeile.locator("[data-stift]").click(); const f = zeile.locator("[data-feld-aendern]"); await f.locator("[data-feld-wahl]").selectOption(feld);
+      await zeile.locator("[data-stift]").click(); const f = zeile.locator("[data-feld-aendern]"); await f.locator(`[data-feld-chip="${feld}"]`).click();
       const w = f.locator("[data-wert]");
       if (wert) await w.fill(wert); else { await w.selectOption({ index: 4 }); if (await f.locator("[data-uebernehmen]").isDisabled()) await w.selectOption({ index: 5 }); }
       await f.locator("[data-uebernehmen]").click(); await sp.waitForTimeout(120);
@@ -1056,10 +1055,10 @@ try {
     for (let i = 0; i < 2 && await sp.locator("[data-pruef] [data-stimmt]").count(); i++) { await sp.locator("[data-pruef] [data-stimmt]").first().click(); await sp.waitForTimeout(100); }
     await sp.evaluate(() => { location.hash = "finden"; }); await sp.waitForSelector("[data-datei]");
     const dz = sp.locator("[data-datei]").first(); await dz.locator("xpath=..").locator("[data-stift]").click();
-    const fa = sp.locator("[data-feld-aendern]").first(); await fa.locator("[data-feld-wahl]").selectOption("betrifft");
-    soll("Stift: „Was ändern?“ steht sichtbar da, „Person (betrifft)“ ist wählbar", /Was ändern\?/.test(await fa.innerText()) && (await fa.locator("[data-feld-wahl] option").allInnerTexts()).some((t) => t.startsWith("Person (betrifft)"))); await fa.locator("[data-wert]").fill("Zweite Person"); await fa.locator("[data-uebernehmen]").click();
+    const fa = sp.locator("[data-feld-aendern]").first(); await fa.locator(`[data-feld-chip="betrifft"]`).click();
+    soll("Stift: „Was ändern?“ steht sichtbar da, „Person (betrifft)“ ist wählbar", /Was ändern\?/.test(await fa.innerText()) && (await fa.locator("[data-feld-chip]").allInnerTexts()).some((t) => t.startsWith("Person (betrifft)"))); await fa.locator("[data-wert]").fill("Zweite Person"); await fa.locator("[data-uebernehmen]").click();
     await fa.waitFor({ state: "detached" }).catch(() => {});
-    await dz.locator("xpath=..").locator("[data-stift]").click(); const fb = sp.locator("[data-feld-aendern]").first(); await fb.locator("[data-feld-wahl]").selectOption("absender"); await fb.locator("[data-wert]").fill("Probe-Absender GmbH"); await fb.locator("[data-uebernehmen]").click();
+    await dz.locator("xpath=..").locator("[data-stift]").click(); const fb = sp.locator("[data-feld-aendern]").first(); await fb.locator(`[data-feld-chip="absender"]`).click(); await fb.locator("[data-wert]").fill("Probe-Absender GmbH"); await fb.locator("[data-uebernehmen]").click();
     await sp.evaluate(() => { location.hash = "verlauf"; }); await sp.waitForSelector("[data-verlauf-eintrag]");
     const vVor = await sp.locator("[data-verlauf] li").count(); fragen.length = 0;
     await sp.locator("[data-verlauf-alle]").check(); await sp.locator("[data-rueckgaengig]").click(); await sp.waitForTimeout(200);

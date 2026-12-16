@@ -2,9 +2,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app.tsx";
 import { APP_NAME, istNativ } from "./nativ.ts";
-import { rahmen } from "./rahmen.ts";
+import { rahmen, schriftAnwenden } from "./rahmen.ts";
 import "./styles.css";
 
+schriftAnwenden();
+if (rahmen()) document.documentElement.classList.add("im-rahmen");
 createRoot(document.getElementById("root")!).render(<StrictMode><App/></StrictMode>);
 
 document.title = APP_NAME;

@@ -85,6 +85,10 @@ soll("keine Frist: Briefdatum und Vertragsbeginn", erkenneFrist("Beispielstadt, 
 soll("keine Frist: Kündigungsrecht", erkenneFrist("Sie können den Vertrag bis zum 30.09.2027 kündigen.", "2027-08-01") === undefined);
 soll("Betrag genannt", erkenneBetrag("Rechnungsbetrag: 1.240,00 €")?.wert === "1.240,00 €");
 soll("Tausenderpunkt bleibt im Betrag", erkenneBetrag("Summe 12.345,67 EUR")?.wert === "12.345,67 €");
+// 2.28.121 B (Klaus 15.12.): brutto, nie Netto/MwSt/Einzelposten
+soll("Betrag brutto statt „Nettobetrag“", erkenneBetrag("Nettobetrag 5,04 €\nMwSt 19 % 0,96 €\nGesamtbetrag 6,00 €")?.wert === "6,00 €");
+soll("Betrag: „zu zahlen“ vor Summe und Einzelpreis", erkenneBetrag("Einzelpreis 99,00 €\nZwischensumme 106,72 €\nMwSt 20,28 €\nZu zahlen: 127,00 €")?.wert === "127,00 €");
+soll("Betrag ohne Wort: der größte, nicht der Einzelposten", erkenneBetrag("1 Stück je Stück 1,00 €\nPosition 85,00 €")?.wert === "85,00 €");
 soll("betrifft aus Anrede", erkenneBetrifft("Sehr geehrte Frau Beispiel,")?.wert === "Frau Beispiel");
 soll("betrifft Familie aus Anschrift", erkenneBetrifft("Familie Beispiel\nMusterweg 1")?.wert === "Familie Beispiel");
 soll("Absender aus Absenderzeile", erkenneAbsender("Stadtwerke Beispielstadt GmbH\nStadtwerke Beispielstadt GmbH · Werkstraße 5 · 00001 Beispielstadt")?.wert === "Stadtwerke Beispielstadt GmbH");

@@ -9,14 +9,201 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
-**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 (Code 79) liegt auf `main`, nicht veröffentlicht; nächste Fassung 0.4.40 (Code 80).
+**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); nächste Fassung 0.4.43 (Code 83).
 
 **„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
 
-## Lesekern und „Stapel prüfen“ (09.12.2026, Leitsitzung M für die Hauptsitzung Familienakte): 0.4.39 (Code 79, Vorrat v60) – **nicht veröffentlicht**
+## Feste Höhen und Maße (verbindlich, Klaus/HS2 14.12.2026)
+
+- **Werte bei 100 % Schrift:** Knopf 28 px, Hauptknopf 32 px (genau einer je Ansicht, `.haupt`), Symbolknopf 28 × 28, Inline-Feld 28,
+  Suchfeld 32, Chip 22, Listenzeile 36 bzw. 52 (Name + **eine** Unterzeile). In Listen und Leisten ist nichts höher als 32 px.
+- **Knöpfe** so breit wie ihr Inhalt, nie volle Breite; Schrift 13 px, Gewicht ≤ 600, Polster 0 10 px.
+- **Abstände:** der gewonnene Platz rückt auf, die Abstände wachsen nicht – Knopf-Lücke 6 px, Kartenpolster 8–12 px, zwischen Karten
+  höchstens 8 px, kein `min-height`, der Leerraum erzeugt.
+- **Alles in rem** (wächst mit der Schriftgröße); im Rahmen gilt die Schriftstufe der Hülle (`DO_RAHMEN.schrift`, Ereignis `do-rahmen-schrift`).
+- **Abweichungen** nur mit Begründung und Eintrag in der Ausnahmeliste (`docs/KNOPFMASS.md`, Abschnitt „Ausnahmen“).
+- **Probe** `tests/knopfmass-probe.mjs` läuft in der normalen CI und blockiert den Merge: alle Maße bei 360 × 740 und 1280 × 800, große Schrift
+  (130 %: alles wächst mit, nichts abgeschnitten, kein Überlauf); Selbst-Gegenprobe: ein 40-px-Knopf und ein Knopf über die volle Breite werden rot.
+
+## 0.4.44 (Code 84, Vorrat v65; HS4/Klaus 16.12.2026, gesammelt mit FA 2.28.122) – nicht veröffentlicht, Merge erst nach HS4-„ok“
+
+- **1 Haken-Fix (Vorrang):** bestätigen lässt sich nur, was ALLE Siebe durch hat (`gesiebt` = `stufe ≥ 5`, `src/ziel.tsx`): Liste „Fertig sortiert“ mit dem
+  Alle-Haken; Ungesiebtes steht unter „In Arbeit (n)“ ohne Haken (`[data-in-arbeit]`). Der Haken merkt den Stand der sieben Felder (`hakenFp`); ändert sich
+  danach ein Feld (Sieb, KI, Stift), verfällt er (`hakenGilt`, gilt für `istFertig` und `mitHaken`). Beim Laden einmalig `hakenBereinigen`: Haken an
+  Ungesiebtem weg (in 0.4.43 hätten sie nach dem Sieben ungesehen alles „von dir“ in die Akte geschickt – Gegenprobe gegen a27d956: FA nahm 98 von 98).
+  Probe `tests/bestaetigen-probe.mjs` (20), Gegenproben 31ac475 und a27d956 ROT.
+- **2 Start/Weitermachen:** Tipp → im selben Bild Laufzeile „Startet …“ (`useStartet` in `src/nachtlauf.tsx`; Knopf und Kasten „Einlesen angefangen“ verschwinden,
+  solange es startet – vorher schluckte der Knopf Tipps während des Selbststarts). Nach dem Öffnen: Selbststart → sofort „Läuft weiter …“ ohne Knopf; sonst EIN
+  Hauptknopf (der grüne Link „Weitermachen“ in der Laufzeile ist weg). Halt-Wunsch übersteht das Schließen (`lesen()`: „Angehalten bei …“, kein Selbststart).
+  Nie „PDF 0 von N“: vor dem ersten PDF „Angehalten – noch nicht begonnen (N PDF)“. Gesperrte Wege (Ablage, Einzelne Dateien, Ordner hochladen, Testordner, Stapel prüfen,
+  Zuletzt) sind `aria-disabled` statt `disabled`: ein Tipp zeigt die Zeile „Läuft gerade automatisch – erst „Anhalten“ …“ (`[data-sperr-grund]`, HS4 16.12.).
+  Probe `tests/start-probe.mjs` (8), Gegenprobe gegen a6f540f ROT.
+- **3 Zahlen:** feste Nummer je PDF = Stelle in der sortierten Ordnerliste (`nummerNach`, `ordnungPdf`), erledigt je Datei sofort gesichert (`motorUebergeben`,
+  vorher erst nach dem 6er-Schub → nach Neustart „PDF 23“ → „PDF 20“); „setzt bei Seite x fort“ (erste gemeldete Seite > 1), „k schon gespeichert – übersprungen“;
+  die Ordnerzahl im Kasten ist die des Laufs (`nacht.gesamt`), auch angehalten. Probe in `tests/start-probe.mjs` (8), Gegenprobe gegen 858b62c ROT.
+  Der Hook `nachStapel` aus Paket 122 kommt mit Punkt 4.
+- **6 Listen:** jede lange Liste (Ordner, Bitte prüfen, Fertig sortiert, In Arbeit, Doppelte, Ähnliche) steht in `.liste-kasten` (Höhe nach Fenster, scrollt innen,
+  höchstens `LISTE_MAX` = 400 Zeilen), „Alle n zeigen“ entfällt; Ungesiebtes ohne Unterzeile; im Lauf kein Überblick. Probe `tests/listen-probe.mjs` (9), Gegenprobe gegen 1adc907 ROT.
+- **7 Bearbeiten (Teil 1):** EIN Formular seitenweit (`src/formular.ts`, `useFormular`/`formularSetzen`; Zeilen, Finden, KI-Plan); der Steckbrief (Auge) hat kein eigenes
+  Formular mehr, nur „Bearbeiten“ (`bearbeiten`-Prop → Formular der Zeile). Die sieben Felder als Chips (`[data-feld-chip]`) statt Auswahlliste. Probe in
+  `tests/bestaetigen-probe.mjs` (23), Gegenprobe gegen eb07e2c ROT. Offen (Teil 2): „Nochmal genau lesen“, erkannten Text bearbeiten, Trennen eingebettet (mit FA).
+- **4/5 Wach und große Dateien (ohne Paket 122):** EIN Wachhalten der Hülle für den ganzen Lauf (`wachGeteilt` in `src/stapel-anschluss.tsx`, gezählt: Lauf, Motor je Schub
+  und jeder Stapel der Dienste teilen es; die Hülle stoppt erst, wenn der Letzte fertig ist – vorher stoppte jeder Schub/Stapel das Wachhalten). Kurze Pausen im Lauf
+  über `pause()` (`src/pause.ts`: verdeckt → MessageChannel statt gedrosseltem setTimeout). „hängt?“ → „Diese Datei überspringen“ (`nachtUeberspringen`: Datei nach
+  `stand.spaeter`, Neuladen, Lauf geht von selbst weiter, Datei ungetrennt mit „übersprungen – später prüfen“); je Datei gezählt (`stand.haengt`), zweimal → beim
+  nächsten Start „zu groß – einzeln prüfen“. `aktuellPfad` schon beim Holen der Bytes. Teile eines getrennten Stapels einzeln eingelesen („Teil k von n eingelesen“).
+  **Eine PDF je Schub** (`SCHUB = 1`, HS4 16.12.): die Datei wird erst geholt, wenn sie dran ist; Laufzeile, Nummer und Knopf „„Name“ überspringen“ nennen dieselbe
+  Datei (vorher holte der Lauf fünf voraus, die Zeile nannte die vorige Datei – Foto w1 „PDF 60 · scan_0002.pdf“ / Knopf „scan_0008.pdf“).
+  Probe `tests/wach-probe.mjs` (11, echter Stillstand über eine 25 s gestaute Datei, „Knopf = Laufzeile = Nummer“), Gegenproben gegen ec85a68 und 6fcf35c ROT. Offen bis Paket 122: Schub-Schleife, `vorStapel`/`nachStapel`, `LaufZeile`.
+- **9 Listenname (Teil, ohne Paket 122):** `listenName` (`src/namens-vorschlag.ts`): „… – Brief k von n.pdf“ heißt in allen Listen „Art · Absender · Datum“, sobald
+  die Siebe es kennen (`stufe ≥ 3`, mindestens zwei Teile); Dateiname im Hinweis der Zeile; selbst umbenannte Dateien bleiben. `MitteName` nimmt „.2026“ nicht mehr als
+  Endung (Endung beginnt mit Buchstaben), Listenname hinten mit „…“. Probe `tests/listenname-probe.mjs` (6), Gegenprobe gegen 47f3e37 ROT.
+  **Index `vorgang`** (FA 2.28.122 liest es, `lib/organizer-uebernahme.ts` dort): `Datei.vorgang` aus dem KI-Plan (`planUebernehmen`), im Index höchstens 120 Zeichen
+  (`steckbrief` in `lib/index-format.ts`, Kern – FA zieht nach). **`text` je Datei** in `DO_RAHMEN.uebergeben` (`dateien[].text`, ≤ `TEXT_MAX` 20.000; freiwillig, die
+  Brücke der FA reicht es durch). Probe `tests/vorgang-probe.mjs` (5), Gegenprobe gegen 6fcf35c ROT; ki-sortieren-probe +1.
+  **Gruppe je Absender** (`gruppenNachAbsender` in `src/seiten.tsx`): „Fertig sortiert“ zeigt Briefe desselben Absenders (`absenderKurz`) unter einer
+  Kopfzeile „<Absender> (n)“ mit eigenem Haken (bestätigt genau die Gruppe); Absender mit einem Brief ohne Kopfzeile danach; ohne Gruppe flach. Probe `tests/gruppe-probe.mjs` (5),
+  Gegenprobe gegen 6fcf35c ROT. Offen (mit Paket 122): Gruppe nach wiederkehrender Kopfzeile (`StapelTeil.kopfzeile`).
+- **8 Wortlaut:** Filter „Unsichere zeigen (n)“ / aktiv „Alle zeigen“ / Handy „Unsichere (n)“ (`KurzWort`), Unterzeile, Abzeichen und Ergebniszeile „unsicher“;
+  der Index an die Akte behält „bitte prüfen“ (die FA-Regel liest es). Probe in `tests/nachtlauf-probe.mjs`.
+
+## Lauf (2.28.121 Block C, HS2/Klaus 15.12.2026): ein Weg, eine Zeile, nie zwei Läufe – nicht veröffentlicht, Merge erst nach HS2-„ok“
+
+- **Ordner gewählt** (Ordner der App/am PC mit PDFs): nichts wird gelesen, vorn „▶ Alles automatisch verarbeiten (n Dateien)“, daneben „Selbst prüfen“
+  (Stapel-Fenster) und „Nur einlesen“ (`gewaehlt` in `src/app.tsx`). Auswahl einzelner Dateien und Testordner wie bisher.
+- **Nie zwei Läufe:** während des Laufs sind Ablage, Chip „Zuletzt“, „Ordner hochladen“, „Einzelne Dateien“, „Stapel prüfen“ gesperrt, Grund im
+  Hinweis (`laufAktiv`, `LAUF_GESPERRT`); „Im Hintergrund vorbereiten“ im Stapel-Fenster startet den Motor (`nachtStarten(z, q)`), kein eigener Lesekreis.
+- **Eine Zeile, eine Zahl:** „PDF k von N · Seite i von n · Name“ sofort, fest oben (sticky); Überschrift „Jetzt: <Ordner> · <Zahl>“ während des Laufs;
+  Ergebnis mit Hauptknopf „Prüfen ›“; „Abgebrochen: … · Weitermachen“.
+- **Weitermachen:** ein Weg („Automatisch weitermachen“); ein angefangenes Einlesen (auch aus 0.4.42) kommt so in die Liste (`angefangenUebernehmen`),
+  nichts wird neu eingelesen; ganze Stapel nimmt der Lauf mit den Bytes, die er schon hat. Ordner nicht erreichbar: roter Knopf „„Name“ neu wählen?“.
+- Testordner-Link nur, wo es den Testordner gibt (`testordnerDa`); „Brief 1 von 3“ bleibt in der kurzen Namensanzeige lesbar.
+- **Nicht hier (Paket der FA):** „▶ Alles automatisch verarbeiten“ als Hauptknopf im Stapel-Fenster, „Trennung stimmt“ gesperrt während des Lesens,
+  Live-Liste mit Auge/Umbenennen, Titel/Datum in der Trennlinie antippbar (HS2 C12/C15) – gehört in `stapel-werkzeug/` der Familienakte.
+- **Probe** `tests/weiter-update-probe.mjs` (alte Fassung 3231e03 liest an, neue macht weiter; Freigabe da/weg; Lesezugriffe gezählt), Gegenprobe gegen 00fe900 ROT.
+
+## Bestätigen (2.28.121 Block B, HS2/Klaus 15.12.2026): fertig = was die Familienakte annimmt, nicht veröffentlicht, Merge erst nach HS2-„ok“
+
+- **Anlass:** FA 2.28.120 lehnte 0 von 10 ab („Noch nicht von dir bestätigt“), der Organizer zeigte sie grün ✓. Die FA legt nur ab, wenn der Bereich
+  „von dir“ (oder von der großen KI) ist und keines von Bereich, Art, Absender, Datum, Frist, Betrag, Person „bitte prüfen“ ist.
+- **`istFertig`/`zuBestaetigen`** (`src/ziel.tsx`) = genau diese Regel, dazu `d.haken` (Klaus 15.12.): **Haken-Liste** statt roter Knöpfe – oben EIN Haken
+  „Bestätigen (n)“ (Tipp = alle, noch ein Tipp = alle zurück, gemischt = Strich), je Zeile Haken · Name · Auge · Stift · Papierkorb, keine Unterzeile, nichts Rotes,
+  kein „?“ (Klaus: „ein Fragezeichen statt eines Hakens gibt Rätsel auf“ – **bewusste Ausnahme von der „?“-Regel nur für diese Liste**). Haken an (`z.hakenSetzen`) =
+  alle sieben Felder bestätigt (`mitHaken` im Index), geht in die Akte; Unsicheres ohne Haken mit dezentem Strich links (`istUnsicherFeld`), Einzelheiten hinter dem Stift.
+  Mail-Anhänge reisen zur Akte als „Mail.eml/Anhang.pdf“ (`zuAkte`/`vonAkte` in `src/app.tsx`; mit „ › “ fand die Akte sie nie). Betrag = brutto (`erkenneBetrag`, wie FA #383).
+- **Stift (`FeldAendern`):** Name (vorbefüllt mit `namensVorschlag`, `src/namens-vorschlag.ts`) und Feld in EINEM Formular, EIN Knopf; gleicher Wert =
+  „Bestätigen“ (Quelle „du“), danach das nächste offene Feld; Betrag wählbar; Infozeile (Absender · Datum · Betrag) bleibt stehen.
+- **KI-Plan „Alles übernehmen“** bestätigt auch Datum/Frist/Betrag (Quelle „ki“ = im Index „von dir“) und setzt den Namen „<Vorgang> · <Absender kurz> · <Datum>“.
+- **Probe** `tests/bestaetigen-probe.mjs` gegen die ECHTE Regel der FA (`tests/fa/`, byte-gleich mit Pin, `node tools/fa-regel-nachziehen.mjs`):
+  Kern-sicher → kein Haken, die FA nimmt 0; 10 Haken → die FA nimmt 10; oben alle → die FA nimmt jede mit Haken (auch Mail-Anhänge). Gegenprobe gegen 31ac475 ROT (FA nahm dort 0 von 73).
+
+## Speicher (2.28.121 Block A, HS2/Klaus 15.12.2026): 0.4.43 (Code 83, Vorrat v64), nicht veröffentlicht, Merge erst nach HS2-„ok“
+
+- **Anlass (Klaus' Gerätetest FA 2.28.120):** 94 PDFs füllten die 500 MB des App-Speichers mit Kopien; die Akte startete danach nicht sauber.
+- **Nie Originale aus einem gewählten Ordner kopieren** (nativ/Ordner am PC/Testordner): die App öffnet ihn wieder (`quelleWieder`, `original()`);
+  „Ordner hochladen“ nimmt in der App (auch im Rahmen der FA) den Ordnerzugriff der App (`nativWaehlen`); der alte Hintergrundweg kopiert dann nicht.
+- **Arbeitsordner `<Quelle>/_Organizer-Arbeit/`** (`ARBEIT_ORDNER`, `Quelle.arbeit` in `src/quellen.ts`, Index `do-arbeitsablage-v1` in `src/arbeit-ablage.ts`):
+  getrennte Briefe gehen dorthin (`alsQuellDatei(…, ziel)`), gelesen wird von dort; der Ordner wird beim Einlesen nie mitgelesen. Nach Übergabe
+  („abgelegt“), Leeren, Neu beginnen und beim Start (verwaist) werden die Dateien entfernt (`arbeitRaeumen`; FA-Hülle braucht dafür
+  `FamilyFolders.arbeitEntfernen` – ohne bleiben sie liegen und werden vergessen). Ohne Schreibrecht: Kopien, aber **Häppchen ≤ 300 MB** (`HAEPPCHEN_BYTES`),
+  dann Pause „Bitte prüfen und übergeben, dann geht es von selbst weiter“ (geht weiter, sobald die Kopien unter die Hälfte fallen).
+- **Gerät ≥ 85 % voll** (`navigator.storage.estimate` nach jedem Schub): Pause „Speicher fast voll – pausiert · Weitermachen“. „Motor belegt“ ist Abbruch, nicht fertig.
+- **„In der App gemerkt“** hat immer (wenn > 0) „Freigeben“ (`speicherFreigeben`: was nur hier lag, kommt nach Rückfrage aus der Liste); verwaiste Kopien
+  beim Start weg (`speicherAufraeumen`), „Verwerfen“ räumt mit, Leeren/Neu beginnen sagen „Speicher freigegeben: X MB → 0 MB“.
+- **Liste nie überschrieben:** `einlesenAus` (dazu) und `entfernen` rechnen mit `dateienRef` (neuester Stand) – vorher fielen bei schnellen Lieferungen Briefe heraus.
+- „Alles automatisch verarbeiten“ auch nach einem Neustart (nur der Ordnername gemerkt, `nachtMoeglich`/`nachtStarten`).
+- **Probe** `tests/speicher-probe.mjs` (94 erfundene Stapel ≈ 600 MB, Ordner der App in Node nachgestellt; eigener CI-Lauf `speicher`, Gegenprobe gegen 3231e03 ROT).
+
+## Nachtlauf im Organizer (15.12.2026, Bausitzung Strang A für HS2, Auftrag 2.28.120): auf Zweig `claude/nachtlauf-organizer`, nicht veröffentlicht, Merge erst nach HS2-„ok“
+
+- **Grundsatz (Klaus, verbindlich):** der Nachtlauf läuft ganz im Organizer; Ergebnis = getrennte, sortierte Briefe in der Liste, Unsicheres „bitte prüfen“.
+  In die Akte geht nichts ohne den einen Klick (Alle-Haken → Übergeben, vorher rotes „Bestätigen?“).
+- **Namen (HS2/Klaus 15.12.):** das Wort „Nachtlauf“ steht nicht in der Oberfläche (nur im Code). Hauptknopf vorn in der Wege-Zeile „▶ Alles automatisch
+  verarbeiten (n Dateien)“, im Kasten „Einlesen angefangen“ „▶ Automatisch weitermachen (k übrig)“ + „Verwerfen“, „Weitermachen (nur einlesen)“ als Link;
+  darunter die Erklärzeile 12 px. Schmal „Automatisch (n)“ (Ausnahme bis 50 % in `docs/KNOPFMASS.md`). Während des Laufs Punkte · „Datei k von N · Seite … · Name“.
+  Nicht-PDF nach Art („12 Bilder + 12 sonstige“), „Bilder als PDF übernehmen (n)“ (`bilderAlsPdf`). Vorschau `docs/vorschau/120/`.
+- **Knopf** (`src/nachtlauf.tsx`, Stand in `localStorage` `do-nachtlauf-v1`): im Kasten „Einlesen angefangen“ und unter der Ordner-Karte; übernimmt den
+  angefangenen Stand ohne neue Ordnerwahl (`quelleWieder` in `src/app.tsx`; Android über `merkId` aus `nativWaehlen`), trennt jeden PDF-Stapel
+  (`stapelZuBriefen` in `src/stapel-fenster.tsx`), überspringt erledigte, siebt am Ende ohne Halt (`naechstes(5, { ohneHalt })`). Übersteht Neuladen/Update.
+- **Eine Zeile** mit Anhalten, danach „N Dateien → n Briefe · k bitte prüfen · u unlesbar“ und „(N Dateien = s Stapel + x keine PDF …)“; Filter „Nur bitte prüfen“ an der Liste.
+  Stapel-Fenster: „Stapel k: n Briefe im Organizer · m weitere in Arbeit“, Briefe gehen bei „Trennung stimmt“ sofort in die Liste.
+- **Fortschritt nur einmal** (auf der Ordner-Seite nur in der Karte), „Anhalten“ zeigt eine sichtbare Zeile; im Rahmen Leiste schlank (≤ 32 px, normale Schrift),
+  unten Platz für den runden KI-Knopf der Hülle. Offen: gemeinsamer Punkte-Baustein und Motor des Hauptstrangs, sobald das Paket kommt.
+- **HS2-Runde 2 (15.12.):** eine Dateizahl überall (Mail-Anhänge eigens: „101 Dateien im Eingang (+3 Anhänge aus Mails)“), Ergebnis EINE Zeile, Aufschlüsselung hinter ⓘ;
+  unlesbarer Stapel zählt als ein Brief (Briefe ≥ Stapel); Laufzeile mit „Seite i von n“, Punkte 6 px; am Handy „Ordner auf dem Gerät wählen“, Wege als Symbolknöpfe in einer Zeile.
+- **Motor und Punkte (Paket 2.28.120, FA @ 98b08119, PR #156):** `stapel-werkzeug/nachtlauf.ts` liest die PDFs in Schüben zu 6 (`SCHUB`), hält nie an,
+  SHA-256-Erledigtes (Stand `do-motor-v1`), nachts „Genau“ (`DO_RAHMEN.lesart`, sonst die eigene Wahl), wach (`DO_RAHMEN.wach`), Fortsetzen ohne Neuwahl
+  (`DO_RAHMEN.stapelOrdner`), lief er beim Schließen, geht er beim Start weiter (`NachtlaufWeiter`). Punkte `stapel-werkzeug/aktiv.tsx` („hängt? · Neu starten“).
+  Gründe aus `StapelTeil.pruefen` (`do-pruefgruende-v1`) zählen als „bitte prüfen“ (`bittePruefen`). Übersprungene Stapel (gleicher Inhalt) kommen ungetrennt in die Liste.
+- **Probe** `tests/nachtlauf-probe.mjs` (31, Gegenprobe gegen 6f45476 ROT) in der CI.
+
+## Stapel-Paket und KI an der Liste (14.12.2026, Bausitzung Strang A für HS2): 0.4.42 (Code 82, Vorrat v63) – PR #153, **nicht veröffentlicht, Merge erst nach HS2-„ok“**
+
+- **G (14.12., PR #154):** Paket und Maske auf FA `ff56266a` („Paket 119“); „Ordner hochladen“ (Browser, Rahmen) und „Ordner wählen“ im Stapel-Fenster
+  über den Baustein `stapel-werkzeug/ordner-waehlen.ts` (`src/ordner-wahl.ts`: Hülle → App über FamilyFolders → Picker → Ordner-Eingabe); in der App
+  bleibt „Ordner hochladen“ bei der Quelle der App (liest nach Bedarf). Feste Maße, „Zustände“, Übergabe nie still – siehe oben und „Feste Regeln“.
+- **Meister-Paket** `stapel-werkzeug/` byte-gleich aus der Familienakte @ `443f46eb` (nur `node tools/stapel-werkzeug-nachziehen.mjs --quelle … --stand <sha>`,
+  `--pruefen` im Bau; `lib/stapel-kern/` und das alte `src/stapel-pruefen.tsx` sind weg, pdf-lib-Pin in `src/public/vendor/pdf-lib-herkunft.json`).
+  Anschluss im Modus „organizer“: `src/stapel-anschluss.tsx` (Dienste, OCR der Hülle oder Lesekern), `src/stapel-fenster.tsx` (Schritt beim Holen,
+  Hintergrund → Teile in die Organizer-Liste, nie in die Akte), Namen nur in `src/stapel-namen.ts` (kein App-Name im Paket). Maske ebenfalls @ `443f46eb`.
+- **Ablauf A2':** Ziel einmal (`src/ziel.tsx`), Holen, Stapeltrennung automatisch bei PDFs („Weiter ohne Trennen“), Sortieren, **ein** Abschluss-Knopf.
+  Rahmen-Haken in `src/rahmen.ts` (alle freiwillig): `ziel`/`zielAendern`, `fortschritt`, `ocr`, `lernen`, `ordnerWaehlen`; Antwort je Datei (`je`, Fehler an der Zeile),
+  übergeben werden nur bestätigte (`nurBestaetigt`). Ordnerwahl mit Unterordnern (`src/ordner-wahl.ts`).
+- **Geholte Dateien überstehen Neuladen:** Kopien in IndexedDB `DateiOrganizerDateien1` (≤ 500 MB, `src/datei-speicher.ts`), Speichern sofort bei `pagehide`.
+- **„Mit KI bearbeiten (n)“:** Mehrfachwahl mit einem Haken oben (`AlleHaken`, „gemischt“), Aufträge in Teilen („Auftrag k von N kopiert …“), „Text erkennen“ für Dateien ohne Text.
+- **Klaus' Testpunkte:** Dateiliste auf der Ordner-Seite, „Weiter: Sortieren ›“ mit Markierung „neu aus Stapel“, leere Bereiche ohne Karte, kleine Meldungen,
+  Abschluss gleich nach den Sieben, Einstellungen/Hilfe ≤ 40 % je Karte (`docs/KNOPFMASS.md`), „Was ist neu“ auf der Hilfe-Seite.
+- **Proben:** dateien, ziel, ordnerwahl, ki-viele, stapel (neu auf das Paket), knopfmass (+ Karten ≤ 40 %), je mit Gegenprobe in der CI; UI 290, Native 110. Am Gerät ungeprüft.
+
+## Strang A (10.12.2026, Bausitzung für HS2): **0.4.41 veröffentlicht 10.12.** Android, Windows (Release `v0.4.41`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, nicht erneut ausgeben
+
+- **Release-Probe (#151):** `tools/native/verify-signed-install.py` liest „Testordner (erfunden) · N“ aus der Bedienhilfe-Ansicht; die Unterzeile der Ablage ist schmal darum nur unsichtbar (sr-only), nie `display:none`. `--selbsttest` (Gegenprobe), `tests/release-stand-probe.mjs` (+ Gegenprobe) in der CI.
+
+- **A1 Maske auf FA-Stand:** `lib/maske/` byte-gleich aus der Familienakte @ `ee6b00f` (2.28.115: Anschrift „Familie Vorname Nachname“,
+  Rufnummer am Satzende, **enge Maske**: Firmen mit Rechtsform lesbar, zwei großgeschriebene Wörter nur noch „möglich“). Nachziehen jetzt
+  per `git show` am Commit, voller SHA im Pin (`node scripts/maske-nachziehen.mjs [../Meine-Familienakte] [--commit …]`).
+  **Breite Ergänzung nur im Organizer** (`lib/maske-breit.ts`, nicht gepinnt, nicht im Kern): der Organizer hat kein Profil wie die Akte –
+  ohne sie gingen „Grüßen Ole Brink, …“, „An: Mara Testfeld, …“, „zwischen Ole Brink und …“ lesbar hinaus. Alles „Mögliche“ wird danach als
+  ganzes Wortpaar ⟦NAME-n⟧ (wie bis 0.4.40), außer es steht irgendwo mit Rechtsform oder soll bleiben. Alle drei Wege: `auftragMaskierenBreit`
+  (KI sortieren, Pseudonymisierer), `organizerTor` (Co-Pilot). Lecktest `scripts/run-maske-leck-tests.mjs` (14) im Bau, Gegenprobe
+  `--ohne-breit` (8 ROT) im Bau, `--alt` gegen die Maske aus 0.4.40 (ROT: Rufnummer am Satzende) in der CI. Kern-Bereiche DO = FA byte-gleich.
+
+- **A3/A4 0.4.41 (Klaus 10.12.: Liste kompakt, keine Extrazeilen):** Sortieren-Zeile bleibt eine kurze Zeile (≤ 64 px bei 360 px), Namen „Anfang…Ende“
+  (`MitteName`); „Name ändern“ (= Titel bei der Übergabe, `z.umbenennen`) und „Mit KI einordnen“ nur für diese Datei (`kiNurSetzen`) erst im Stift-Bereich.
+  „Finden“ ohne Dateien: Ablage dort (`FindenLeer`), kein Rücksprung; Ablage-Feld leer klein (Erklärung schmal nur hinter ⓘ). Probe `tests/zeile-probe.mjs`
+  (12, Gegenprobe gegen main 79f3e8a 9 ROT). A2' (#146) ruht: die Stapel-Oberfläche baut die FA als Meister.
+- **Stapel-Kern auf FA 2.28.115** (HS2 10.12.): `lib/stapel-kern/{erkennung,lesbar,unsicher,stand}.ts` byte-gleich @ `903998454a3e` (Pin
+  `stapel-herkunft.json`, `tools/stapel-nachziehen.mjs` zieht jetzt auch `unsicher.ts`, `stand.ts`). `ocrZeilen` (`src/vendor.ts`) wie FA `app/wfpdf-kern.ts`:
+  Seiten-Wörterbuch, O/0 · T/1 · VV→W berichtigen (`zeichenBerichtigen`), 80-%-Grenze für wichtige Wörter, Wort-Box. Probe `run-stapel-tests` 23 (Gegenprobe 10 ROT).
+  `stand.ts` nur gepinnt (noch nicht benutzt). Paket `stapel-werkzeug/` (#145) liegt ungenutzt auf main; die Oberfläche baut die FA als Meister, der DO zieht nach.
+
+- **Lernbericht-Vorbereitung (HS2 10.12.), in 0.4.41:** Einstellungen › Zeile „Lernbericht erstellen“ (ⓘ), Bericht erst nach Klick (`src/lernbericht.ts`): Dateien je Art,
+  Sicherheit/Quelle je Feld, Korrekturen je Feld, Fehlerarten Fach → Fach (aus `do-lehrfaelle`, nur feste Fächer), Klickwege (`zaehlen`, nur feste Kurzwörter,
+  höchstens 120; Merker `do-lernzaehler-v1`). Keine Texte, Namen, Dateinamen; höchstens 16 KB; „Kopieren“, „Als Datei teilen“, „Zurücksetzen“ (nur Klickwege).
+  Probe `tests/lernbericht-probe.mjs` 9 (Gegenprobe gegen main 8 ROT).
+
+- **Gemeinsames Knopfmaß (HS2/Klaus 10.12., in 0.4.41):** CSS-Variablen wie die FA `--knopf-hoehe` (≤ 600 px 32 px, sonst 36 px), `--knopf-pad`,
+  `--knopf-schrift` (14 px), `--knopf-luecke` (6 px), `--knopf-schritt-hoehe` (28 px, „Erste Schritte“); `.button` eine Zeile (nowrap), Radius 8, Symbol 16 px.
+  Probe `tests/knopfmass-probe.mjs` (360×740 und 1280×800, alle Seiten: ≤ 34/38 px, eine Zeile, kein Überlauf, Knöpfe + Leisten ≤ 25 %), Gegenprobe gegen 4eba629 7 ROT.
+- **Handy kompakt (Klaus/HS2 10.12., nach 0.4.41, nicht veröffentlicht):** bis 600 px eindeutige Handlungen nur als Symbolknopf 32×32 (`.symbol-handy`,
+  `.knopf-wort`, wie FA), übrige Wörter gekürzt (`KurzWort`, kein Knopf über 33 %), seltene Aktionen in „⋯ Mehr“ (`Mehr`), Ablaufbild einzeilig,
+  ⓘ 22 px mit Tipprand, Haken ohne eigene Spalte, „Stapel prüfen“ als Link in der Linkzeile (keine Karte). Alles: `docs/KNOPFMASS.md`.
+  Probe `tests/symbolknopf-probe.mjs` (mit Selbst-Gegenprobe „fetter Knopf“), Gegenprobe gegen 0a7afa9 in der CI. Merge erst nach HS2-„ok“ zu den Fotos.
+
+## Knöpfe zeigen das Ziel, Lesekern Fassung 2 (10.12.2026, Leitsitzung M): 0.4.40 (Code 80, Vorrat v61) – nie einzeln ausgegeben, kam mit 0.4.41
+
+- **Grundregel (Klaus 10.12.2026, siehe „Feste Regeln“):** auf einem Knopf steht, was beim Tippen passiert, nicht, was gerade ist.
+  Umgebaut: Discovery Ton (Lautsprecher + „Ton aus“ bei laufendem Ton, durchgestrichen + „Ton an“; oben und am Kurzfilm), Untertitel
+  („Untertitel ein“/„Untertitel aus“), Sortierrichtung unter „Finden“ (Pfeil = Ist, Hinweis = Ziel), Pseudonymisierer „Durchscheinend“
+  (Auge = Ist), Hinweis an „Stimmt“ in Stapel prüfen. Kein Sprachumschalter im
+  Organizer (nur Deutsch). Probe `tests/knoepfe-probe.mjs` (7) + Gegenprobe gegen app/ aus 0.4.39 (7 ROT) in der CI.
+- **Lesekern Fassung 2** byte-gleich aus Workflow PDF Pro @ `18382ec` (fast leere Seite wird nicht mehr schwarz geputzt); nur
+  `seite-putzen.js` und `HERKUNFT.json` geändert.
+
+## Lesekern und „Stapel prüfen“ (09.12.2026, Leitsitzung M für die Hauptsitzung Familienakte): 0.4.39 (Code 79, Vorrat v60) – **veröffentlicht 09.12.** Android, Windows (Release `v0.4.39`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`, nicht erneut ausgeben
 
 - **Lesekern** byte-gleich aus Workflow PDF Pro (`src/public/vendor/lesekern/`, ganzer Ordner `native/lesekern/`, Pin
   `src/public/vendor/lesekern-herkunft.json`, nur `node tools/lesekern-nachziehen.mjs`, `--pruefen` im Bau). Anschluss `src/lesekern.ts`
@@ -784,6 +971,21 @@ Prüfen?“, im Verlauf versehentlich 25 Dateien zurücksortiert. Nur Oberfläch
 
 ## Feste Regeln
 
+- **Knöpfe zeigen das Ziel (Klaus 10.12.2026, präzisiert am selben Tag):** „Was ich beim Klicken auf einen Knopf erwarte, muss auf dem
+  Knopf stehen – nicht, was gerade ist.“ (Beispiel: die Bedienung ist auf Deutsch und oben steht „DE“ – wieso sollte ich auf Deutsch klicken?)
+  · **Symbole zeigen den Ist-Zustand** (das Auge liest ein Symbol als Zustand): Seite offen → offenes Schloss 🔓 und als Text die Handlung
+    „🔓 Jetzt sperren“; Seite gesperrt → Startbild mit „Entsperren“.
+  · **Der Text sagt, was der Klick bewirkt** (Handlung oder Ziel). Sprachknopf: Seite deutsch → „EN“, Seite englisch → „DE“; die Seitensprache
+    selbst braucht keine Anzeige. Mehr als zwei Sprachen: „🌐 Sprache“ mit Liste, aktive mit Haken. Ton läuft → Lautsprecher + „Ton aus“.
+  · **Kein Symbol darf einen anderen Zustand vortäuschen** (z. B. geschlossenes Schloss, solange die Seite offen ist; ☑-Haken, solange nichts
+    aktiv ist).
+  · Schiebeschalter und Auswahlreihen mit hervorgehobener aktiver Wahl (z. B. Genau · Schnell, Google · Android · Auf dem Gerät) bleiben, wie sie sind.
+- **Zustände (Klaus 14.12.2026, Dauerregel):** Offenes oder Unbestätigtes ist ein **roter Knopf mit Fragezeichen** („Bestätigen?“), nie in der
+  grünen Link- oder Erfolgsfarbe; erst Erledigtes ist grün mit ✓ („✓ bestätigt“). Ein gesperrter Knopf nennt den Grund; ein Tipp darauf führt
+  zur Stelle, die fehlt. Nichts wartet still: wartet etwas (z. B. auf ein anderes Fenster), steht am Knopf ein benannter Fortschritt mit
+  Sekunden und „Abbrechen“; scheitert es, sagt eine Meldung Grund und Lösung. Wenig Text.
+  **Roter Faden (Klaus über HS2, 15.12.):** ein roter Hinweis „…?“ und der rote Knopf am Ziel tragen denselben Text; ein Tipp auf den Hinweis springt zum Knopf
+  und hebt ihn hervor; danach ist der Knopf normal (✓) und der Hinweis weg. Ausnahme: die Haken-Liste „Bestätigen“ (siehe Block B). (Ziel-Zeile und Abschluss: `src/ziel.tsx`, Probe `tests/ziel-probe.mjs`.)
 - **Keine echten Dokumente, keine personenbezogenen Daten im Repo** – nur erfundene Beispiele (Kennzeichen ungültig, Firmen erfunden).
   Das Repo ist öffentlich lesbar (Pages).
 - Keine Schlüssel, PINs, Passwörter im Repo oder im Chat. Der Claude-Schlüssel liegt nur auf dem Server.
