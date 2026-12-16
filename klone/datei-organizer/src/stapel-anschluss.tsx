@@ -10,6 +10,7 @@ import type { Datei } from "../lib/typen.ts";
 import { siebe } from "../lib/siebe.ts";
 import { pdfJsLaden } from "./pdf.ts";
 import { ocrZeilen } from "./vendor.ts";
+import { herzschlag } from "./herzschlag.ts";
 import { dienstEnde, dienstStand, dienstStart } from "./hintergrund-dienst.ts";
 import { drucken } from "./drucken.ts";
 import { Info } from "./ui.tsx";
@@ -59,7 +60,7 @@ export const stapelDiensteDo = stapelDienste({
   pdfjs: () => pdfJsLaden() as unknown as Promise<PdfJs>,
   pdfLib: pdfLibLaden,
   // Im Rahmen: Texterkennung der Hülle, wenn sie eine anbietet (R9); sonst die eigene (Lesekern).
-  ocr: async (c) => { const h = rahmen()?.ocr; const z = h ? await h(c) : await ocrZeilen(c); (globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen = ((globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen || 0) + 1;
+  ocr: async (c) => { herzschlag(); const h = rahmen()?.ocr; const z = h ? await h(c) : await ocrZeilen(c); herzschlag(); (globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen = ((globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen || 0) + 1;
     return z.map((x) => ({ text: x.text, y: x.y, x: x.x, w: x.w, h: x.h, ...(x.unsicher ? { unsicher: x.unsicher } : {}) })); },
   // 0.4.44 (HS3 16.12.): im Rahmen hält die Hülle das Gerät wach (DO_RAHMEN.wach) – die FA-Hülle hat keinen eigenen Hintergrund-Dienst des Organizers,
   // ohne diesen Weg schlief das Tablet nachts nach wenigen PDFs ein. Sonst der eigene Dienst (Android-App).
