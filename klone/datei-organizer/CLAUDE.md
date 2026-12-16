@@ -52,12 +52,13 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   `tests/bestaetigen-probe.mjs` (23), Gegenprobe gegen eb07e2c ROT. Offen (Teil 2): „Nochmal genau lesen“, erkannten Text bearbeiten, Trennen eingebettet (mit FA).
 - **4/5 Wach und große Dateien (ohne Paket 122):** EIN Wachhalten der Hülle für den ganzen Lauf (`wachGeteilt` in `src/stapel-anschluss.tsx`, gezählt: Lauf, Motor je Schub
   und jeder Stapel der Dienste teilen es; die Hülle stoppt erst, wenn der Letzte fertig ist – vorher stoppte jeder Schub/Stapel das Wachhalten). Kurze Pausen im Lauf
-  über `pause()` (`src/pause.ts`: verdeckt → MessageChannel statt gedrosseltem setTimeout). „hängt?“ → „Diese Datei überspringen“ (`nachtUeberspringen`: Datei nach
-  `stand.spaeter`, Neuladen, Lauf geht von selbst weiter, Datei ungetrennt mit „übersprungen – später prüfen“); je Datei gezählt (`stand.haengt`), zweimal → beim
-  nächsten Start „zu groß – einzeln prüfen“. `aktuellPfad` schon beim Holen der Bytes. Teile eines getrennten Stapels einzeln eingelesen („Teil k von n eingelesen“).
-  **Eine PDF je Schub** (`SCHUB = 1`, HS4 16.12.): die Datei wird erst geholt, wenn sie dran ist; Laufzeile, Nummer und Knopf „„Name“ überspringen“ nennen dieselbe
+  über `pause()` (`src/pause.ts`: verdeckt → MessageChannel statt gedrosseltem setTimeout). Stillstand = kein **Herzschlag** seit 5 min (`src/herzschlag.ts`: neue Seite,
+  Texterkennung einer Seite beginnt/endet, Teil geschrieben; HS4/Klaus 16.12.) → „Keine Bewegung – diese Datei überspringen“ (`nachtUeberspringen`: Datei nach
+  `stand.spaeter`, Neuladen, Lauf geht von selbst weiter, Datei ungetrennt mit „übersprungen – später prüfen“); rechnet ein Schritt länger, „(seit n min)“ in der Zeile;
+  je Datei gezählt (`stand.haengt`), zweimal → beim nächsten Start „zweimal ohne Fortschritt – einzeln prüfen“. `aktuellPfad` schon beim Holen der Bytes. Teile eines getrennten Stapels einzeln eingelesen („Teil k von n eingelesen“).
+  **Eine PDF je Schub** (`SCHUB = 1`, HS4 16.12.): die Datei wird erst geholt, wenn sie dran ist; Laufzeile, Nummer und Knopf „Keine Bewegung – diese Datei überspringen“ (Name in `data-datei`/Hinweis) nennen dieselbe
   Datei (vorher holte der Lauf fünf voraus, die Zeile nannte die vorige Datei – Foto w1 „PDF 60 · scan_0002.pdf“ / Knopf „scan_0008.pdf“).
-  Probe `tests/wach-probe.mjs` (11, echter Stillstand über eine 25 s gestaute Datei, „Knopf = Laufzeile = Nummer“), Gegenproben gegen ec85a68 und 6fcf35c ROT. Offen bis Paket 122: Schub-Schleife, `vorStapel`/`nachStapel`, `LaufZeile`.
+  Probe `tests/wach-probe.mjs` (12, Herzschlag hält „Keine Bewegung“ fern, echter Stillstand über eine 25 s gestaute Datei, „Knopf = Laufzeile = Nummer“), Gegenproben gegen ec85a68, 6fcf35c und 7331ddb ROT. Offen bis Paket 122: Schub-Schleife, `vorStapel`/`nachStapel`, `LaufZeile`.
 - **9 Listenname (Teil, ohne Paket 122):** `listenName` (`src/namens-vorschlag.ts`): „… – Brief k von n.pdf“ heißt in allen Listen „Art · Absender · Datum“, sobald
   die Siebe es kennen (`stufe ≥ 3`, mindestens zwei Teile); Dateiname im Hinweis der Zeile; selbst umbenannte Dateien bleiben. `MitteName` nimmt „.2026“ nicht mehr als
   Endung (Endung beginnt mit Buchstaben), Listenname hinten mit „…“. Probe `tests/listenname-probe.mjs` (6), Gegenprobe gegen 47f3e37 ROT.

@@ -1,7 +1,7 @@
 // Probe Nachtlauf wach und große Dateien (0.4.44 Punkt 4/5, HS3/Klaus 16.12.) gegen die gebaute App. Nur erfundene Dateien (Testordner).
 //  · im Rahmen hält die Hülle das Gerät wach (DO_RAHMEN.wach wird gestartet) – die FA-Hülle hat keinen eigenen Dienst des Organizers
-//  · „hängt?“ → Knopf „Diese Datei überspringen“; danach lädt die Seite neu, der Lauf macht weiter, die Datei steht ungetrennt mit „später prüfen“ in der Liste
-//  · eine Datei, die zweimal hing, wird beim nächsten Start nicht mehr gelesen („zu groß – einzeln prüfen“)
+//  · Stillstand (kein Herzschlag) → Knopf „Keine Bewegung – diese Datei überspringen“; solange Herzschläge kommen, kein Knopf; danach lädt die Seite neu, der Lauf macht weiter, die Datei steht ungetrennt mit „später prüfen“ in der Liste
+//  · eine Datei, die zweimal hing, wird beim nächsten Start nicht mehr gelesen („zweimal ohne Fortschritt – einzeln prüfen“)
 //   node tests/wach-probe.mjs                      → grün
 //   node tests/wach-probe.mjs --wurzel <alter Stand> → Gegenprobe (vor Punkt 4/5): muss ROT werden
 import { createServer } from "node:http";
@@ -62,13 +62,13 @@ try {
   const s1 = await stand(p);
   const gr = await p.evaluate(() => JSON.parse(localStorage.getItem("do-pruefgruende-v1") || "{}"));
   soll(`Übersprungene Datei: erledigt, ungetrennt in der Liste, Grund „später prüfen“ (${a}: ${JSON.stringify(gr[a] || null)})`, (s1.erledigt || []).includes(a) && (s1.pfade || []).includes(a) && /später prüfen/.test((gr[a] || []).join(" ")));
-  soll(`Zweimal gehangene Datei: nicht mehr gelesen, „zu groß – einzeln prüfen“ (${b}: ${JSON.stringify(gr[b] || null)})`, (s1.erledigt || []).includes(b) && /zu groß – einzeln prüfen/.test((gr[b] || []).join(" ")));
+  soll(`Zweimal gehangene Datei: nicht mehr gelesen, „zweimal ohne Fortschritt – einzeln prüfen“ (${b}: ${JSON.stringify(gr[b] || null)})`, (s1.erledigt || []).includes(b) && /zweimal ohne Fortschritt – einzeln prüfen/.test((gr[b] || []).join(" ")));
   await p.locator("[data-nacht-anhalten]").click().catch(() => {});
   await p.waitForSelector('[data-nachtlauf="angehalten"], [data-nachtlauf="fertig"]', { timeout: 90000 }).catch(() => {});
   soll("Keine Fehler in der Seite", fehler.length === 0, fehler.slice(0, 3).join(" | "));
   await ctx.close();
 
-  console.log("„hängt?“ → „Diese Datei überspringen“ → neu laden, weiter mit der nächsten Datei");
+  console.log("Stillstand → „Keine Bewegung – diese Datei überspringen“ → neu laden, weiter mit der nächsten Datei");
   const c2 = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   await c2.addInitScript(() => { window.__stapelHaengtAb = 2500; });
   const q = await c2.newPage(); q.setDefaultTimeout(8000); q.on("dialog", (d) => void d.accept());
@@ -76,11 +76,17 @@ try {
   // echter Stillstand: eine Datei antwortet erst nach 25 s (wie der große Scan am Tablet)
   let gestaut = 0; await q.route(/scan_0008\.pdf/, async (r) => { if (gestaut++ === 0) await new Promise((ok) => setTimeout(ok, 25000)); await r.continue().catch(() => {}); });
   await q.locator("[data-nachtlauf-starten]:visible").first().click();
+  // Herzschlag statt neuer Seite (HS4 16.12.): solange die Arbeit sich meldet, ist es kein Stillstand – auch wenn keine neue Seite kommt
+  await q.waitForFunction(() => /scan_0008\.pdf$/.test(JSON.parse(localStorage.getItem("do-nachtlauf-v1") || "{}").aktuellPfad || ""), null, { timeout: 90000 }).catch(() => {});
+  await q.evaluate(() => { window.__probeSchlag = setInterval(() => window.__doHerzschlag?.(), 800); });
+  await q.waitForTimeout(7000);
+  soll("Mit Herzschlag (7 s ohne neue Seite, Grenze 2,5 s): kein „Keine Bewegung“", await q.locator("[data-nacht-ueberspringen]").count() === 0);
+  await q.evaluate(() => clearInterval(window.__probeSchlag));
   const knopf = await q.waitForSelector("[data-nacht-ueberspringen]", { timeout: 90000 }).catch(() => null);
-  soll("Bei „hängt?“ steht „Diese Datei überspringen“ in der Laufzeile", !!knopf);
+  soll("Ohne Herzschlag steht „Keine Bewegung – diese Datei überspringen“ in der Laufzeile", !!knopf && ((await knopf.textContent()) || "").trim() === "Keine Bewegung – diese Datei überspringen");
   // HS4 16.12.: Knopf, Laufzeile und Nummer nennen dieselbe Datei (Foto w1: Zeile „PDF 60 · scan_0002.pdf“, Knopf „scan_0008.pdf“)
   { const zeile = await q.evaluate(() => [...document.querySelectorAll('[data-nachtlauf="laeuft"] > span')].map((x) => x.textContent || "").find((t) => /PDF \d+ von/.test(t)) || "").catch(() => "") || "";
-    const knopfName = ((await q.locator("[data-nacht-ueberspringen]").textContent().catch(() => "")) || "").match(/„(.+)“/)?.[1] || "";
+    const knopfName = (await q.locator("[data-nacht-ueberspringen]").getAttribute("data-datei").catch(() => "")) || "";
     const nr = Number(zeile.match(/PDF (\d+) von/)?.[1] || 0), zeileName = zeile.split(" · ").pop()?.trim() || "";
     const alle = []; const lauf = (d, r) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name), rel = r ? `${r}/${e.name}` : e.name;
       if (e.isDirectory()) lauf(p, rel); else if (/\.pdf$/i.test(e.name)) alle.push(`Eingang/${rel}`); } };
