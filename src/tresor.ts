@@ -340,7 +340,7 @@ const sicherung = {
 // fertigen Ordner). Die Einordnung liest die Familienakte unverändert (lib/organizer-uebernahme.ts: Bereich, Art, Hinweis, Doppelte,
 // Gesperrtes). Zusätzlich hier aus demselben Index: Datum und der dort gelesene Text – er wird der Textauszug der Unterlage, damit
 // die Akte nicht noch einmal lesen muss. Nur Dateien direkt im Ordner. Ohne Index ist es ein einfacher Stapel ohne Einordnung.
-type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean };
+type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string };
 let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStueck[] } | null = null;
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", txt: "text/plain", eml: "message/rfc822" };
 /** Der Organizer übergibt Dateien ohne Typ; der Tresor und das Lesen erkennen ihn dann an der Endung. */
@@ -348,12 +348,14 @@ const mitTyp = (f: File) => f.type ? f : new File([f], f.name, { type: MIME[(f.n
 /** Text aus dem Organizer (Index-`text` oder Text je Datei der Übergabe, 0.4.44/FA 122): Zeilenwechsel und Tab bleiben, andere Steuerzeichen
  *  fallen weg, höchstens 300 000 Zeichen (wie die Familienakte); der Tresor kürzt den Textauszug selbst. */
 const organizerText = (v: unknown) => typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").slice(0, 300000).trim() : "";
+/** Index-Feld `vorgang` (0.4.44/FA 122, höchstens 120 Zeichen): in der Privaten Akte heißt der Vorgang „Akte“ (Datensatz case, Art „Akte“). */
+const organizerVorgang = (v: unknown) => typeof v === "string" && !/[\u0000-\u001f\u007f]/.test(v) ? v.replace(/\s+/g, " ").trim().slice(0, 120) : "";
 /** Wie oft die Akte beim Übernehmen selbst lesen musste (Texterkennung/Textebene) – für Proben: mit Organizer-Text 0. */
 let organizerSelbstGelesen = 0;
 function organizerStapel(ordner: string, indexText: string | null, liste: Array<{ name: string; size: number }>, hole: (name: string) => Promise<File>, texte: Map<string, string> = new Map()) {
   const u = indexText ? organizerUebernahme(indexText, liste, [...FAMILY_CATEGORIES]) : null;
-  const roh = new Map<string, { datum?: unknown; text?: unknown }>();
-  if (u?.ok && indexText) for (const e of (JSON.parse(indexText) as { dateien: Array<{ pfad?: unknown; groesse?: unknown; datum?: unknown; text?: unknown }> }).dateien)
+  const roh = new Map<string, { datum?: unknown; text?: unknown; vorgang?: unknown }>();
+  if (u?.ok && indexText) for (const e of (JSON.parse(indexText) as { dateien: Array<{ pfad?: unknown; groesse?: unknown; datum?: unknown; text?: unknown; vorgang?: unknown }> }).dateien)
     if (e && typeof e.pfad === "string" && typeof e.groesse === "number") roh.set(organizerSchluessel({ name: e.pfad, size: e.groesse }), e);
   const fest = new Set(FAMILY_CATEGORIES.map((b) => b.toLocaleLowerCase("de")));
   const stuecke = liste.sort((a, b) => a.name.localeCompare(b.name, "de")).map((f): OrdnerStueck => {
@@ -361,7 +363,7 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
     const bereich = v?.vorschlag.lebensbereich || "";
     return { name: f.name, groesse: f.size, bereich, neuerBereich: !!bereich && !fest.has(bereich.toLocaleLowerCase("de")), art: v?.vorschlag.dokumentart || "", datum: d,
       hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: organizerText(r?.text) || texte.get(f.name) || "",
-      zuGross: f.size > LIMITS.documentBytes };
+      zuGross: f.size > LIMITS.documentBytes, vorgang: organizerVorgang(r?.vorgang) };
   });
   organizerOrdner = { hole, stuecke };
   return { ordner, index: !!u?.ok, grund: indexText ? u?.grund || "" : "", stuecke: stuecke.map(({ text, ...s }) => ({ ...s, text: text.length > 0 })) };
@@ -455,7 +457,11 @@ const organizer = {
   /** Legt die genannten Dateien ab (Bereich je Datei wie übergeben). Fehlt der Text aus dem Organizer, liest die Akte selbst. */
   async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void) {
     if (!organizerOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
-    const aus = { abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], ids: [] as string[] };
+    const aus = { abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
+    // 0.4.44 (FA 122, Vorbild FA #391): Index-`vorgang` → offene Akte gleichen Namens (Groß/klein und Leerzeichen egal; archivierte und
+    // erledigte zählen nicht; bei zweien die älteste), sonst EINE neue – je Name nur einmal, auch über viele Dateien.
+    const zuAkte = new Map<string, string[]>(), akteFuer = new Map<string, string>();
+    const merkeAkte = (vorgang: string, id: string) => { if (!vorgang) return; const k = vorgang.toLocaleLowerCase("de"); const l = zuAkte.get(k) || []; l.push(id); zuAkte.set(k, l); if (!akteFuer.has(k)) akteFuer.set(k, vorgang); };
     // Schon in der Akte (Klaus 18.11., Bilder vom Tablet: nach der fehlerhaften Übergabe vom Vormittag blieb alles unter „Familie &
     // persönliche Dokumente“, weil die zweite Übergabe die vorhandenen Dateien nur übersprang): der Organizer ist die Stelle, an der sortiert
     // wird – seine Einordnung (Bereich, Datum, Art, Pfad, Absender, Person) geht auch an die vorhandene Unterlage. Gefunden wird sie über
@@ -471,14 +477,14 @@ const organizer = {
         const notiz = `Aus dem Datei-Organizer – ${[s.art ? `Art: ${s.art}` : "", `Pfad: ${s.name.replace(/∕/g, "/")}`, s.hinweis].filter(Boolean).join(" · ")}`.slice(0, 1000);
         try {
           const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: null, textAuszug: text || null });
-          aus.abgelegt++; aus.ids.push(neu.id);
+          aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id);
         } catch (e) {
           const m = e instanceof Error ? e.message : String(e); if (!/Dublette|schon abgelegt/.test(m)) throw e;
           aus.schonDa++;
           vorhanden ||= (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert);
           const summe = await fileChecksum(datei).catch(() => null);
           const da = vorhanden.find((d) => summe && d.checksum === summe) || vorhanden.find((d) => d.originalName === datei.name && d.sizeBytes === datei.size);
-          if (da) { nachtragen.set(da.id, { bereich: w.bereich || "Sonstiges", datum: s.datum, notiz }); aus.ids.push(da.id); }
+          if (da) { nachtragen.set(da.id, { bereich: w.bereich || "Sonstiges", datum: s.datum, notiz }); aus.ids.push(da.id); merkeAkte(s.vorgang, da.id); }
         }
       } catch (e) { aus.fehler.push(`${s.name}: ${e instanceof Error ? e.message : String(e)}`); }
     }
@@ -490,6 +496,20 @@ const organizer = {
         d.category = n.bereich; if (n.datum) d.documentDate = n.datum; d.notes = [n.notiz, alt].filter(Boolean).join("\n").slice(0, 2000); d.updatedAt = am; aus.aktualisiert++;
       }
       await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung aus dem Datei-Organizer", `${aus.aktualisiert} vorhandene Unterlagen nach der Übergabe neu eingeordnet (Bereich, Datum, Angaben).`); });
+    }
+    if (zuAkte.size) {
+      const h = await browserVault(), { records } = await readLocalVaultData(h);
+      const offen = records.filter((r) => r.recordType === "case" && lebt(r) && r.status !== "erledigt" && !((r as { data?: { geloeschtAm?: unknown } }).data || {}).geloeschtAm)
+        .sort((a, b) => String((a as { createdAt?: string }).createdAt || "").localeCompare(String((b as { createdAt?: string }).createdAt || "")));
+      for (const [k, ids] of zuAkte) {
+        const name = akteFuer.get(k)!;
+        try {
+          let aid = offen.find((r) => gleicherName(stammLesen(r).name, name))?.id;
+          if (!aid) { aid = await akten.akteAnlegen(name, null); aus.aktenNeu++; }
+          for (const id of ids) await confirmLocalContextLink(h, { sourceType: "document", sourceId: id, caseId: aid, reason: "Datei-Organizer" });
+          aus.akten.push(name);
+        } catch (e) { aus.fehler.push(`Akte „${name}“: ${e instanceof Error ? e.message : String(e)}`); }
+      }
     }
     fortschritt?.(auswahl.length, auswahl.length, "");
     return aus;
