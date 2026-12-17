@@ -50,7 +50,7 @@ const ZEUGE_100 = 'Restbetrag Wiedehopfstrasse bis 15.03.2027';
     }, { fall, ZEUGE, ZEUGE_100 })]);
     p.on('pageerror', e => fehler.push(e.message));
     await p.waitForSelector('form[data-form="ordner"]', { timeout: 60000 });
-    const angezeigt = await p.locator('.ordzeile').first().innerText();
+    const angezeigt = await p.locator('.ordzeile').first().evaluate(z => z.querySelector('[data-ord-mehr]')?.dataset.ordMehr || ''); // „Text gelesen“ steht hinter ⓘ (Dauerregel)
     await p.locator('form[data-form="ordner"] button[type="submit"]').click();
     let r = null;
     for (let i = 0; i < 360 && !r; i++) {
@@ -70,7 +70,7 @@ const ZEUGE_100 = 'Restbetrag Wiedehopfstrasse bis 15.03.2027';
   soll(a.gelesen === 0, `Scan mit Organizer-Text: Akte liest nicht selbst (selbst gelesen ${a.gelesen}×)`);
   soll(a.text.includes(ZEUGE), `Scan mit Organizer-Text: Satz aus dem Organizer im Textauszug (${a.text.length} Zeichen)`);
   soll(a.treffer > 0, 'Scan mit Organizer-Text: Suche findet den Satz');
-  soll(/Text gelesen/.test(a.angezeigt), 'Fenster „Ordner in die Akte legen“ zeigt „Text gelesen“');
+  soll(/Text gelesen/.test(a.angezeigt), 'Fenster „Ordner in die Akte legen“: „Text gelesen“ hinter ⓘ der Zeile');
   soll(!a.fehler.length, 'keine Seitenfehler (Fall 1): ' + a.fehler.join(' | '));
   if (GEGEN !== '1') {
     const g = await lauf('gross');

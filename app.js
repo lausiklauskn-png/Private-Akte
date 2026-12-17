@@ -1405,10 +1405,17 @@ Object.assign(A, {
 /* ---------- Ordner in die Akte legen (Klaus 17.11.): ein im Datei-Organizer sortierter Ordner kommt mit seiner Einordnung herein ---------- */
 const ord = { ordner:'', index:false, grund:'', stuecke:[], laeuft:false };
 const NUR_DATEI = ['Angebot/Werbung', 'Foto', 'Unklar'];
+/* Kurzer Grund für die Zeile („Betrag?“, „Bereich?“) aus dem Satz der Übernahme des Klons; der volle Satz steht im title. */
+function ordKurz(t){ const s = String(t || ''); const f = /Felde?r? (.+?): bitte prüfen/.exec(s); if (f) return f[1] + '?';
+  return /Bereich/.test(s) ? 'Bereich?' : /gesperrt/i.test(s) ? 'Gesperrt?' : /doppelt/i.test(s) ? 'Doppelt?' : /eingeordnet/.test(s) ? 'Nicht eingeordnet?' : 'Bestätigen?'; }
 /* Auf dem Knopf steht, was passiert: die Zahl der angehakten Dateien (3c: Gesperrtes zählt nicht), neu bei jedem Haken. */
 const ordLegenText = n => `${n} ${n === 1 ? 'Datei' : 'Dateien'} in die Akte legen`;
-function ordLegenZaehlen(f){ const k = f && f.querySelector('[data-ord-legen]'); if (k) k.textContent = ordLegenText(f.querySelectorAll('input[name=d]:checked').length); }
-document.addEventListener('change', ev => { const f = ev.target.closest && ev.target.closest('form[data-form=ordner]'); if (f && ev.target.name === 'd') ordLegenZaehlen(f); });
+function ordLegenZaehlen(f){ if (!f) return; const n = f.querySelectorAll('input[name=d]:checked').length, frei = f.querySelectorAll('input[name=d]:not(:disabled)').length;
+  const k = f.querySelector('[data-ord-legen]'); if (k) k.textContent = ordLegenText(n); const z = f.querySelector('[data-ord-zahl]'); if (z) z.textContent = `${n} angehakt`;
+  const a = f.querySelector('[data-ord-alle]'); if (a) { a.checked = frei > 0 && n === frei; a.indeterminate = n > 0 && n < frei; } }
+document.addEventListener('change', ev => { const f = ev.target.closest && ev.target.closest('form[data-form=ordner]'); if (!f) return;
+  if (ev.target.matches('[data-ord-alle]')) f.querySelectorAll('input[name=d]:not(:disabled)').forEach(i => { i.checked = ev.target.checked; });
+  if (ev.target.name === 'd' || ev.target.matches('[data-ord-alle]')) ordLegenZaehlen(f); });
 A['ord-alle'] = e => { const f = e.closest('form'); f.querySelectorAll('input[name=d]:not(:disabled)').forEach(i => { i.checked = true; }); ordLegenZaehlen(f); };
 /* Fenster „Ordner in die Akte legen“ (Organizer-Übergabe, Pro-Tresor, Ordner): „ähnlich wie … in der Akte“ an der Zeile (0.9.26, Punkt 12/12a) –
    Auge (die in der Akte ansehen) · Beide behalten · Weglassen (Haken ab). Zu große Dateien (Punkt 3): ohne Haken, mit „Löschen“ – die Datei
@@ -1427,17 +1434,25 @@ function fOrdner(){
   // 3c (FA 2.28.122, DO 0.4.44): nur im Organizer Bestätigtes geht in die Akte – Unbestätigtes ohne Haken, gesperrt, mit dem ersten offenen Punkt (rot, „?“).
   const an = x => !x.zuGross && x.bestaetigt !== false && (!ord.index || (!!x.art && !NUR_DATEI.includes(x.art) && !x.warnung)), angehakt = holen.filter(an).length;
   const offenN = holen.filter(x => x.bestaetigt === false).length;
-  const zeile = x => `<label class="ordzeile" data-ord="${esc(x.name)}"><input type="checkbox" class="haken" name="d" value="${esc(x.name)}" ${an(x) ? 'checked' : ''} ${x.zuGross || x.bestaetigt === false ? 'disabled' : ''} aria-label="${esc(x.name)} übernehmen">
-    <span class="mitte"><strong>${esc(x.name.replace(/∕/g, '/'))}</strong><small style="white-space:normal">${[x.art, x.datum ? echtDatum(x.datum) : '', echtGroesse(x.groesse), x.text ? 'Text gelesen' : '', x.vorgang ? 'Akte: ' + x.vorgang : ''].filter(Boolean).map(esc).join(' · ')}${ord.index && x.bestaetigt ? ' · <b class="ord-ok" data-ord-ok>✓ bestätigt</b>' : ''}${x.bestaetigt === false ? `<br><b class="ord-offen" data-ord-offen><span class="ord-frage" aria-hidden="true">?</span> ${esc(x.offen)} – im Organizer bestätigen</b>` : ''}${x.warnung ? `<br><b class="warn">${esc(x.warnung)}</b>` : ''}${x.zuGross ? `<br><b class="warn" data-zu-gross>Zu groß für den Tresor (höchstens ${echtGroesse(T().hoechstBytes)})</b> <button type="button" class="knopf hell klein rot" data-a="ord-loeschen" data-name="${esc(x.name)}">Löschen</button>` : ''}${ordAehnlich(x)}</small></span>
-    <select class="feld schmal" name="b" data-name="${esc(x.name)}" aria-label="Bereich für ${esc(x.name)}">${[...new Set([x.bereich || 'Sonstiges', ...wahl].filter(Boolean))].map(b => `<option ${b === (x.bereich || 'Sonstiges') ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>`;
+  // Dauerregeln (HS4 17.12.): Name + EINE Unterzeile (Stand · Art · Datum · Größe), alles Weitere hinter ⓘ; Grund kurz („Betrag?“), der volle Satz im title.
+  const zeile = x => { const offen = x.bestaetigt === false, mehr = [x.text ? 'Text gelesen' : '', x.vorgang ? 'Akte: ' + x.vorgang : '', ord.index ? (offen ? `${x.offen} – im Organizer bestätigen` : 'Im Organizer bestätigt') : ''].filter(Boolean).join(' · ');
+    const stand = offen ? `<b class="ord-offen" data-ord-offen title="${esc(x.offen)} – im Organizer bestätigen"><span class="ord-frage" aria-hidden="true">?</span> ${esc(ordKurz(x.offen))}</b> · `
+      : ord.index ? '<b class="ord-ok" data-ord-ok title="Im Organizer bestätigt" aria-label="bestätigt">✓</b> ' : '';
+    return `<label class="ordzeile" data-ord="${esc(x.name)}"><input type="checkbox" class="haken" name="d" value="${esc(x.name)}" ${an(x) ? 'checked' : ''} ${x.zuGross || offen ? 'disabled' : ''} aria-label="${esc(x.name)} übernehmen">
+    <span class="mitte"><strong title="${esc(x.name.replace(/∕/g, '/'))}">${esc(x.name.replace(/∕/g, '/'))}</strong><small class="ord-unter">${stand}${[x.art, x.datum ? echtDatum(x.datum) : '', echtGroesse(x.groesse)].filter(Boolean).map(esc).join(' · ')}</small>${x.warnung ? `<small class="warn">${esc(x.warnung)}</small>` : ''}${x.zuGross ? `<small><b class="warn" data-zu-gross>Zu groß für den Tresor (höchstens ${echtGroesse(T().hoechstBytes)})</b> <button type="button" class="knopf hell klein rot" data-a="ord-loeschen" data-name="${esc(x.name)}">Löschen</button></small>` : ''}${ordAehnlich(x) ? `<small>${ordAehnlich(x)}</small>` : ''}</span>
+    ${mehr ? `<span class="ord-mehr" data-ord-mehr="${esc(mehr)}">${infoI(mehr)}</span>` : ''}<select class="feld schmal" name="b" data-name="${esc(x.name)}" aria-label="Bereich für ${esc(x.name)}">${[...new Set([x.bereich || 'Sonstiges', ...wahl].filter(Boolean))].map(b => `<option ${b === (x.bereich || 'Sonstiges') ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>`; };
+  const frei = holen.filter(x => !x.zuGross && x.bestaetigt !== false).length;
+  const erkl = ord.index ? 'Die Einordnung kommt aus dem Datei-Organizer. Du kannst den Bereich je Datei ändern oder Dateien abwählen. In die Akte geht nur, was im Organizer bestätigt ist; Fotos, Werbung und Unklares sind ab Werk nicht angehakt.'
+    : `In diesem Ordner liegt keine Einordnung aus dem Datei-Organizer${ord.grund ? ' (' + ord.grund + ')' : ''}. Die Dateien kommen nach „Sonstiges“, wenn du nichts anderes wählst.`;
   fenster(`${fk('Ordner in die Akte legen', esc(ord.ordner))}
-   <p class="hinweis">${ord.index ? 'Die Einordnung kommt aus dem Datei-Organizer. Du kannst den Bereich je Datei ändern oder Dateien abwählen.' : `In diesem Ordner liegt keine Einordnung aus dem Datei-Organizer${ord.grund ? ' (' + esc(ord.grund) + ')' : ''}. Die Dateien kommen nach „Sonstiges“, wenn du nichts anderes wählst.`}${doppelt ? ` ${doppelt} doppelte ${doppelt === 1 ? 'Datei bleibt' : 'Dateien bleiben'} im Ordner.` : ''}</p>
-   ${holen.length ? `<form data-form="ordner">${ord.index && angehakt < holen.length ? `<p class="lesestand" id="ord-wahl">${angehakt} Unterlagen angehakt${offenN ? ` · <b class="ord-offen" data-ord-offen-zahl>${offenN} im Organizer noch nicht bestätigt</b>` : ''}${holen.length - angehakt - offenN > 0 ? ` · ${holen.length - angehakt - offenN} ${holen.length - angehakt - offenN === 1 ? 'Datei bleibt' : 'Dateien bleiben'} draußen (Fotos, Werbung, Unklares) <button type="button" class="knopf hell klein" data-a="ord-alle">Alle anhaken</button>` : ''}</p>` : ''}
+   ${holen.length ? `<form data-form="ordner"><div class="ord-kopf" id="ord-wahl"><label class="ord-alle"><input type="checkbox" class="haken" data-ord-alle ${frei && angehakt === frei ? 'checked' : ''} ${frei ? '' : 'disabled'} aria-label="Alle freien Dateien anhaken"> Alle</label>
+      <span data-ord-zahl>${angehakt} angehakt</span>${offenN ? ` · <b class="ord-offen" data-ord-offen-zahl title="Im Organizer bestätigen, dann neu übergeben">${offenN} im Organizer noch nicht bestätigt</b>` : ''}${doppelt ? ` · ${doppelt} doppelt` : ''}${infoI(erkl + (doppelt ? ` ${doppelt} doppelte ${doppelt === 1 ? 'Datei bleibt' : 'Dateien bleiben'} im Ordner.` : ''))}</div>
     <label class="ordakte">Akte für alle <input class="feld schmal" name="akte" list="ord-akten" maxlength="120" placeholder="darf leer bleiben" autocomplete="off"></label><datalist id="ord-akten">${AK().akten.map(a => `<option value="${esc(a.titel)}">`).join('')}</datalist>
     <div class="liste ordliste">${holen.map(zeile).join('')}</div>
     <p class="lesestand" id="ord-stand"></p>
     <div class="reihe"><button class="knopf gruen" type="submit" data-ord-legen>${ordLegenText(angehakt)}</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>`
    : '<p class="leer">In diesem Ordner liegt nichts zum Übernehmen.</p>'}`, 'leser');
+  ordLegenZaehlen(document.querySelector('form[data-form=ordner]'));
 }
 /* ---------- Pro-Tresor (Klaus 30.11.2026): Datei-Organizer Pro legt Dateien und Sortierung in „Eingang-Private-Akte“. Die Akte holt sie
    von selbst, sobald der Tresor offen ist, und zeigt sie im Fenster „Ordner in die Akte legen“ (wie die Übergabe aus dem Rahmen).
