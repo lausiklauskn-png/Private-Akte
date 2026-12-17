@@ -53,6 +53,19 @@ export type Rahmen = { name: string; uebergeben: (p: RahmenPaket) => Promise<Rah
   /** 9 (2.28.121, FA-Hauptstrang): nach „Freigeben“/Leeren gerufen – die Hülle gibt ihren Speicher mit frei. Ihr Knopf „Organizer leeren“
    *  schickt umgekehrt das Ereignis „do-rahmen-leeren“ an das Fenster des Organizers; der leert dann wie sein eigener Knopf. */
   speicherFrei?: () => unknown;
+  /** 12 (0.4.45, Vorschlag an die FA): „Direkt mit Claude“ über den Schlüssel der Hülle – Vertrag wie `StapelKi.direkt` des Pakets. Der Organizer
+   *  gibt nur bereits pseudonymisierten Auftragstext hinein und bekommt die Antwort als Text; `grund` = warum nicht (dann der Kopierweg). */
+  /** 0.4.45 (HS4 17.12.): Haushalt aus dem Profil der Akte (Personen, Fahrzeuge, Nummern) – Person „du“ statt „unbekannt“. Freiwillig. */
+  haushalt?: () => import("../lib/personen.ts").Haushalt | null | Promise<import("../lib/personen.ts").Haushalt | null>;
+  /** 0.4.45 (FA #412): Handy-Besitzer und Abgleich in der Akte (Anschrift bleibt dort). Freiwillig, mit typeof prüfen. */
+  /** 0.4.45 (HS4 17.12.): Wahl der Akte „Gesundheit zur KI verdeckt/frei“ (ab Werk verdeckt). Freiwillig. */
+  gesundheitZurKi?: () => "verdeckt" | "frei";
+  /** 0.4.45 (Prüf-Sitzung 17.12., Punkt 3b): Leck-Prüfung der Akte mit ihren Personen – vor JEDEM Kopieren/Senden. Antwort: ja/nein + Grund
+   *  (boolean, { leck, grund } oder { ja, grund }; auch als Promise). Treffer = nicht senden, Grund zeigen. Freiwillig. */
+  leckPruefen?: (text: string) => unknown;
+  ich?: () => { name: string; teile: string[] } | null;
+  ichImText?: (text: string) => { name: boolean; anschrift: boolean };
+  kiDirekt?: () => Promise<{ fragen: (auftrag: string, signal?: AbortSignal) => Promise<string> } | { grund: string }>;
   stapelOrdner?: { gemerkt: () => { name: string } | null; waehlen: () => Promise<{ name: string; dateien: File[] } | null>; wieder: () => Promise<{ name: string; dateien: File[] } | null> };
 };
 const schriftOk = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && x >= 0.75 && x <= 2;
@@ -79,7 +92,7 @@ export function rahmen(): Rahmen | null {
   const ziel = zielLesen(r.ziel);
   const objekt = (k: string, fn: string[]) => { const o = r[k] as Record<string, unknown> | undefined; return o && typeof o === "object" && fn.every((x) => typeof o[x] === "function") ? { [k]: o } : {}; };
   // Haken nur, wenn sie die richtige Art haben – sonst so, als gäbe es sie nicht.
-  return { name: r.name, ...f("uebergeben"), ...(ziel ? { ziel } : {}), ...f("zielAendern"), ...f("fortschritt"), ...f("ocr"), ...f("lernen"), ...f("ordnerWaehlen"), ...f("wach"), ...f("speicherFrei"), ...objekt("lesart", ["lesen", "waehlen"]), ...objekt("stapelOrdner", ["gemerkt", "wieder"]), ...(schriftOk(r.schrift) ? { schrift: r.schrift } : {}) } as Rahmen;
+  return { name: r.name, ...f("uebergeben"), ...(ziel ? { ziel } : {}), ...f("zielAendern"), ...f("fortschritt"), ...f("ocr"), ...f("lernen"), ...f("ordnerWaehlen"), ...f("wach"), ...f("speicherFrei"), ...f("kiDirekt"), ...f("haushalt"), ...f("ich"), ...f("ichImText"), ...f("gesundheitZurKi"), ...f("leckPruefen"), ...objekt("lesart", ["lesen", "waehlen"]), ...objekt("stapelOrdner", ["gemerkt", "wieder"]), ...(schriftOk(r.schrift) ? { schrift: r.schrift } : {}) } as Rahmen;
 }
 /** Fortschritt an die Hülle (R6), wenn sie ihn haben will. text/wert/max wie im Ladebalken; null = Ende. */
 export function rahmenVorgang(id: string, v: { text: string; wert?: number; max?: number } | null) {
@@ -130,4 +143,25 @@ export function aktePartner(w: Window | null, o: { signal?: AbortSignal } = {}):
       addEventListener("message", hoer);
     }),
   };
+}
+
+/** Leck-Prüfung der Hülle auswerten (Prüf-Sitzung 17.12., Punkt 3b): null = nichts gefunden (oder keine Hülle), sonst der Grund.
+ *  Scheitert die Prüfung selbst, geht nichts hinaus (lieber nicht senden als ungeprüft). */
+export async function rahmenLeck(text: string): Promise<string | null> { return (await rahmenLeckGenau(text))?.grund ?? null; }
+/** Wie rahmenLeck, dazu die Kennungen der betroffenen Dateien (FA: `{ leck, grund, kennung?, kennungen? }`, „=== D07 ===“). Ohne Kennungen = ganzer Text. */
+export async function rahmenLeckGenau(text: string): Promise<{ grund: string; kennungen: string[] } | null> {
+  const f = rahmen()?.leckPruefen; if (!f) return null;
+  const allg = "Die Akte hat darin noch eine echte Angabe gefunden.";
+  try {
+    const r = await Promise.resolve(f(text));
+    if (r === true) return { grund: allg, kennungen: [] };
+    if (r && typeof r === "object") {
+      const o = r as { leck?: unknown; ja?: unknown; grund?: unknown; kennung?: unknown; kennungen?: unknown };
+      if (o.leck === true || o.ja === true) {
+        const k = [...(Array.isArray(o.kennungen) ? o.kennungen : []), o.kennung].filter((x): x is string => typeof x === "string" && /^[A-Z]\d{1,4}$/.test(x.trim())).map((x) => x.trim());
+        return { grund: typeof o.grund === "string" && o.grund.trim() ? o.grund.trim().slice(0, 200) : allg, kennungen: [...new Set(k)] };
+      }
+    }
+    return null;
+  } catch (e) { return { grund: `Die Leck-Prüfung der Akte ging nicht (${(e as Error)?.message || e}) – nichts gesendet.`, kennungen: [] }; }
 }

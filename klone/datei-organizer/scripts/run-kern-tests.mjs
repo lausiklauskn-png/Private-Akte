@@ -9,7 +9,8 @@ import { leseEml, kopfDekodieren } from "../lib/eml.ts";
 import { officeText } from "../lib/zip.ts";
 import { erkenneSchriftstueck, erkenneNummern, erkenneFrist, erkenneBetrag, erkenneBetrifft, erkenneAbsender, absenderAusGruss, erkenneKategorie, dringlichkeit, kennzeichenImText, erkenneDatum } from "../lib/erkennen.ts";
 import { personZuordnen } from "../lib/personen.ts";
-import { siebe, istUnsicher } from "../lib/siebe.ts";
+import { siebe, istUnsicher, unsicherKern, offeneNebenfelder, haushaltSetzen, ichSetzen } from "../lib/siebe.ts";
+import { absenderSauber, jahrVoll } from "../lib/erkennen.ts";
 import { einlesen, doppelteMarkieren } from "../lib/einlesen.ts";
 import { pdfTextLesen } from "../lib/pdf-text.ts";
 import { textPdf } from "../lib/test-pdf.ts";
@@ -386,6 +387,67 @@ if (existsSync(fa)) {
   soll("Englische Rechnung („Invoice“) ist eine Rechnung", rechnung.schriftstueck?.wert === "Rechnung" && rechnung.schriftstueck.sicher, JSON.stringify(rechnung.schriftstueck));
   soll("Absender der englischen Belege ist die Firma, nicht „Date due“ oder der Ort", /^Nordlicht Labs/.test(quittung.absender?.wert || "") && /^Nordlicht Labs/.test(rechnung.absender?.wert || ""), `${quittung.absender?.wert} / ${rechnung.absender?.wert}`);
   soll("Deutscher Brief mit „Bill“ im Namen bleibt unberührt", erkenneSchriftstueck("Sehr geehrter Herr Bill,\nanbei Ihre Rechnung Nr. 5").wert === "Rechnung");
+}
+
+// ---------- Lohnsteuer und Gehalt (0.4.45, Klaus 17.12.2026: Lohnsteuerbescheinigung/-karte als Rechnung vorgeschlagen) – erfundene Stücke ----------
+{
+  const { regelnAufAlle } = await import("../lib/lernen.ts");
+  const beleg = (n, t) => siebe({ pfad: n, name: n, art: "pdf", groesse: t.length, geaendert: 0, kopfText: t.slice(0, 1500), volltext: t, felder: {}, stufe: 1 }, 5);
+  const lstb = beleg("lstb.pdf", "Ausdruck der elektronischen Lohnsteuerbescheinigung für 2023\nWerbetechnik Sonnenschein GmbH, Industriestraße 4, 12345 Beispielstadt\nSteuerklasse Faktor\nBruttoarbeitslohn 38.400,00\nEinbehaltene Lohnsteuer 4.812,00\nFinanzamt Beispielstadt").felder;
+  const karte = beleg("karte.pdf", "Lohnsteuerkarte 2010\nArbeitgeber: Werbetechnik Sonnenschein GmbH\nSteuerklasse III Kinderfreibeträge 1,0\nKirchensteuer rk\nBruttoarbeitslohn 31.200,00 Lohnsteuer 2.100,00").felder;
+  soll("Lohnsteuerbescheinigung: Bescheinigung, Steuern & Behörden, beides sicher", lstb.schriftstueck?.wert === "Bescheinigung" && lstb.schriftstueck.sicher && lstb.kategorie?.wert === "Steuern & Behörden" && lstb.kategorie.sicher, JSON.stringify([lstb.schriftstueck, lstb.kategorie]));
+  soll("Lohnsteuerkarte: Bescheinigung (nie Rechnung), Steuern & Behörden", karte.schriftstueck?.wert === "Bescheinigung" && karte.schriftstueck.sicher && karte.kategorie?.wert === "Steuern & Behörden", JSON.stringify([karte.schriftstueck, karte.kategorie]));
+  // Gehalt mit Lücken der Texterkennung (kein „Netto“): drei Lohnwörter genügen
+  const lohn = beleg("lohn.pdf", "KLSUWERK WERBETECHNIK\nHerrn Jonas Feldmark\nEntgeltabrechnung November 2026\nSteuerklasse 3\nLohnsteuer 312,00\nSozialversicherung 588,10\nGesamtbrutto 3.210,00").felder;
+  soll("Entgeltabrechnung mit Lücken (ohne „Netto“): Abrechnung, Rente, Arbeit & Sozialversicherung", lohn.schriftstueck?.wert === "Abrechnung" && lohn.schriftstueck.sicher && lohn.kategorie?.wert === "Rente, Arbeit & Sozialversicherung", JSON.stringify([lohn.schriftstueck, lohn.kategorie]));
+  // Gegenprobe: eine echte Rechnung mit Netto/Brutto/MwSt bleibt Rechnung
+  const rg = beleg("rg.pdf", "Malerbetrieb Pinsel GmbH\nHerrn Jonas Feldmark\nRechnung Nr. 2026-117\nDatum 12.11.2026\nNetto 400,00 € zzgl. 19 % MwSt 76,00 € Brutto 476,00 €\nZahlbar bis 26.11.2026").felder;
+  soll("Gegenprobe: Rechnung mit Netto/Brutto/MwSt bleibt Rechnung", rg.schriftstueck?.wert === "Rechnung", JSON.stringify(rg.schriftstueck));
+  // Gelernter Arbeitgeber, von der Texterkennung anders gelesen („KLSUWERK“ ≈ „Kunstwerk“): „Rechnung“ mit einem Lohnwort → Gehaltsabrechnung
+  const regel = [{ wenn: { absender: "Kunstwerk Werbetechnik GmbH" }, feld: "kategorie", dann: "Rente, Arbeit & Sozialversicherung", anzahl: 10, stimmen: { "Rente, Arbeit & Sozialversicherung": 10 } }];
+  const halb = { pfad: "x.pdf", name: "x.pdf", art: "pdf", groesse: 1, geaendert: 0, stufe: 5, volltext: "KLSUWERK WERBETECHNIK\nMonatslohn November 3.210,00", kopfText: "", felder: { absender: { wert: "KLSUWERK WERBETECHNIK", sicher: false, grund: "", quelle: "regel" }, schriftstueck: { wert: "Rechnung", sicher: false, grund: "", quelle: "regel" }, kategorie: { wert: "Geld & Banken", sicher: false, grund: "", quelle: "regel" } } };
+  const [nach] = regelnAufAlle([halb], regel);
+  soll("Gelernter Arbeitgeber trotz Lesefehler (KLSUWERK ≈ Kunstwerk) + Lohnwort: bekannter Absender, Abrechnung statt Rechnung, Bereich wie gelernt", nach.felder.schriftstueck?.wert === "Abrechnung" && nach.felder.absender?.wert === "Kunstwerk Werbetechnik GmbH" && nach.felder.absender.sicher && nach.felder.kategorie?.wert === "Rente, Arbeit & Sozialversicherung", JSON.stringify([nach.felder.schriftstueck, nach.felder.absender, nach.felder.kategorie]));
+  // Gegenprobe: ähnlicher Name ohne Lohnwort („Stadtwerke Nordhorn“ ≈ gelernt „Stadtwerke Nordheim“) – nur ein Hinweis, der Bereich des anderen greift nicht
+  const sw = [{ wenn: { absender: "Stadtwerke Nordheim GmbH" }, feld: "kategorie", dann: "Energie & Versorgung", anzahl: 5, stimmen: { "Energie & Versorgung": 5 } }];
+  const nh = { ...halb, volltext: "Stadtwerke Nordhorn GmbH\nMitteilung zum Vereinsfest", felder: { ...halb.felder, absender: { wert: "Stadtwerke Nordhorn GmbH", sicher: false, grund: "Briefkopf", quelle: "regel" }, schriftstueck: { wert: "Brief", sicher: false, grund: "", quelle: "regel" } } };
+  const [nh2] = regelnAufAlle([nh], sw);
+  soll("Gegenprobe: ähnlicher Absender ohne Lohnwort bleibt, unsicher, Bereich nicht übernommen", nh2.felder.absender?.wert === "Stadtwerke Nordhorn GmbH" && !nh2.felder.absender.sicher && nh2.felder.kategorie?.wert === "Geld & Banken", JSON.stringify([nh2.felder.absender, nh2.felder.kategorie]));
+  // Bekannter Absender gleich geschrieben → sicher
+  const bek = { ...halb, felder: { ...halb.felder, absender: { wert: "Kunstwerk Werbetechnik GmbH", sicher: false, grund: "gelernte Wahl", quelle: "regel" } } };
+  soll("Bekannter Absender (von dir mehrmals eingeordnet) ist sicher", regelnAufAlle([bek], regel)[0].felder.absender?.sicher === true);
+  // Lohnsteuerbescheinigung: Absender = Arbeitgeber, nicht „Nach § 41b EStG übermittelt“
+  const lag = beleg("lag.pdf", "Ausdruck der elektronischen Lohnsteuerbescheinigung für 2024\nNach § 41b EStG übermittelt\nKUNSTWERK WERBETECHNIK GMBH\nMühlenkamp 12, 21073 Beispielstadt\nHerrn\nJonas Feldmark\nAhornweg 7").felder;
+  const { namensVorschlag } = await import("../src/namens-vorschlag.ts");
+  const tv = namensVorschlag({ felder: { absender: { wert: "Kunstwerk Werbetechnik GmbH" }, datum: { wert: "2025-01-15" }, schriftstueck: { wert: "Bescheinigung" } }, volltext: "Ausdruck der elektronischen Lohnsteuerbescheinigung für 2024\nKunstwerk Werbetechnik GmbH" }, "Arbeitsverhältnis · Kunstwerk Werbetechnik GmbH · Pers.-Nr.");
+  const tv2 = namensVorschlag({ felder: { absender: { wert: "Kunstwerk Werbetechnik GmbH" }, datum: { wert: "2025-01-15" } }, volltext: "Entgelt" }, "Arbeitsverhältnis · Kunstwerk Werbetechnik GmbH · Pers.-Nr.");
+  soll(`Titel ohne doppelten Absender und ohne „Pers.-Nr.“ („${tv}“ / „${tv2}“)`, tv === "Lohnsteuerbescheinigung 2024 · Kunstwerk Werbetechnik · 15.01.2025" && tv2 === "Arbeitsverhältnis · Kunstwerk Werbetechnik · 15.01.2025");
+  soll("Lohnsteuerbescheinigung: Absender = Arbeitgeber (Zeile mit Rechtsform), Person ohne Straße", lag.absender?.wert === "KUNSTWERK WERBETECHNIK GMBH" && lag.absender.sicher && lag.betrifft?.wert === "Herr Feldmark", JSON.stringify([lag.absender, lag.betrifft]));
+  const fremd = { ...halb, felder: { ...halb.felder, absender: { ...halb.felder.absender, wert: "Malerbetrieb Pinsel GmbH" } }, volltext: "Malerbetrieb Pinsel GmbH\nRechnung Arbeitslohn 3 Std. 135,00" };
+  soll("Gegenprobe: anderer Absender mit „Arbeitslohn“ in der Rechnung bleibt Rechnung", regelnAufAlle([fremd], regel)[0].felder.schriftstueck?.wert === "Rechnung");
+}
+
+{ // 0.4.45 (HS4/Klaus 17.12.): „unsicher“ nur bei Art/Bereich; Meldebescheinigung; TAN-Reste; Kennzeichen → Auto, Fahrzeug ≠ Person; Person aus dem Haushalt
+  const mk = (name, text) => siebe({ pfad: name, name, art: "pdf", groesse: text.length, geaendert: 0, kopfText: text.slice(0, 1500), volltext: text, felder: {}, stufe: 1 }, 5);
+  const melde = mk("melde.pdf", "Musterbau Technik GmbH\nIndustriestraße 4, 00000 Beispielstadt\nMeldebescheinigung zur Sozialversicherung\nJahresmeldung 2025\nVersicherungsnummer 00 000000 X 000\nName des Versicherten Paula Erfunden\nBeitragsgruppe 1111\nZeitraum 01.01.2025 – 31.12.2025\nBruttoarbeitsentgelt 30.000 €");
+  soll(`Meldebescheinigung: Bescheinigung, Rente/Arbeit/SV, Absender Arbeitgeber (${melde.felder.schriftstueck?.wert} / ${melde.felder.kategorie?.wert} / ${melde.felder.absender?.wert})`,
+    melde.felder.schriftstueck?.wert === "Bescheinigung" && melde.felder.schriftstueck.sicher && melde.felder.kategorie?.wert === "Rente, Arbeit & Sozialversicherung" && melde.felder.kategorie.sicher && melde.felder.absender?.wert === "Musterbau Technik GmbH");
+  soll(`Art + Bereich sicher, nur Person offen → nicht „unsicher“, Hinweis „Person?“ (${offeneNebenfelder(melde).join(",")})`, !unsicherKern(melde) && offeneNebenfelder(melde).includes("betrifft"));
+  soll("Gegenprobe: Bereich offen → „unsicher“", unsicherKern({ ...melde, felder: { ...melde.felder, kategorie: { ...melde.felder.kategorie, sicher: false } } }));
+  soll(`Absender ohne TAN/Ziffernfolge („${absenderSauber("Betriebsstätte West TAN 22198786")}“), Kundennummer mit Buchstaben bleibt („${absenderSauber("KD-NR.: BF-40020771")}“)`,
+    absenderSauber("Betriebsstätte West TAN 22198786") === "Betriebsstätte West" && absenderSauber("Darlehen 0000000000") === "Darlehen" && absenderSauber("KD-NR.: BF-40020771") === "KD-NR.: BF-40020771");
+  const glas = mk("glas.pdf", "Glasblitz Autoglas Service\nRechnung Nr. 4711\nDatum: 03.11.2026\nFahrzeug: amtl. Kennzeichen XY-AB 123\nScheibentausch Frontscheibe\nGesamt 480,00 € inkl. 19 % USt");
+  soll(`Kennzeichen → Bereich Auto & Mobilität sicher (${glas.felder.kategorie?.wert}, ${glas.felder.kategorie?.sicher}), Fahrzeug eigenes Feld (${glas.fahrzeug}), nicht Person (${glas.felder.betrifft?.wert})`,
+    glas.felder.kategorie?.wert === "Auto & Mobilität" && glas.felder.kategorie.sicher && glas.fahrzeug === "XY-AB 123" && !/Fahrzeug/.test(glas.felder.betrifft?.wert || ""));
+  haushaltSetzen({ name: "Erfunden", personen: [{ vorname: "Paula", name: "Erfunden", anrede: "Frau" }] });
+  const mitH = mk("melde2.pdf", "Musterbau Technik GmbH\nMeldebescheinigung zur Sozialversicherung\nName des Versicherten Paula Erfunden\nZeitraum 2025");
+  haushaltSetzen(null);
+  soll(`Person aus dem Haushalt der Hülle statt „unbekannt“ (${mitH.felder.betrifft?.wert})`, mitH.felder.betrifft?.wert === "Paula Erfunden" && mitH.felder.betrifft.sicher);
+  ichSetzen({ name: "Paula Erfunden", imText: (t) => ({ name: false, anschrift: /Musterallee 9/.test(t) }) });
+  const ich = mk("ich.pdf", "Stadtwerke Beispielstadt GmbH\nMusterallee 9\n00000 Beispielstadt\nAbschlag Strom 2026\nBetrag 80,00 €");
+  ichSetzen(null);
+  soll(`Person = du, wenn deine Anschrift im Text steht (FA #412, ${ich.felder.betrifft?.wert})`, ich.felder.betrifft?.wert === "Paula Erfunden" && ich.felder.betrifft.sicher);
+  soll(`Zweistelliges Jahr: 96 → 1996 (${jahrVoll(96, 2026)}), 25 → 2025 (${jahrVoll(25, 2026)}), 27 → 2027 (${jahrVoll(27, 2026)})`, jahrVoll(96, 2026) === 1996 && jahrVoll(25, 2026) === 2025 && jahrVoll(27, 2026) === 2027);
 }
 
 console.log(`Kern: ${gruen} grün · ${rot} ROT`);

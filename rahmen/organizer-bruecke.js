@@ -67,10 +67,11 @@
     //    Die Schalter __…Alt in der Hülle gibt es nur für die Gegenproben (alter Stand ohne Haken).
     var akte = function () { try { return W.parent.PrivateAkteRahmen || null; } catch (e) { return null; } };
     var alt = function (n) { try { return !!W.parent[n]; } catch (e) { return false; } };
-    // Leck-Prüfung vor dem Senden: {leck, grund} – nie der Fund selbst; leeres Profil = Leck („Profil leer – nicht geprüft“).
+    // Leck-Prüfung vor dem Senden: {leck, grund, kennung, kennungen} (FA #416) – nie der Fund selbst; leeres Profil = Leck („Profil leer – nicht geprüft“).
     if (!alt("__leckPruefenHakenAlt") && akte() && typeof akte().leckPruefen === "function") W.DO_RAHMEN.leckPruefen = function (text) {
-      return Promise.resolve(akte().leckPruefen(String(text || ""))).then(function (r) { return { leck: !(r && r.leck === false), grund: String((r && r.grund) || "") }; },
-        function () { return { leck: true, grund: "Die Prüfung der Akte lief nicht – nichts gesendet." }; });
+      return Promise.resolve(akte().leckPruefen(String(text || ""))).then(function (r) {
+        return { leck: !(r && r.leck === false), grund: String((r && r.grund) || ""), kennung: r && r.kennung ? String(r.kennung) : undefined, kennungen: r && Array.isArray(r.kennungen) ? r.kennungen.map(String) : [] };
+      }, function () { return { leck: true, grund: "Die Prüfung der Akte lief nicht – nichts gesendet.", kennungen: [] }; });
     };
     // „Direkt mit Claude“ (Vertrag wie StapelKi.direkt): nur pseudonymisierter Text hinein; die Akte prüft vor dem Senden selbst noch einmal.
     //    Der Abbruch kommt aus dem Rahmen; die Akte bekommt ein Signal ihres eigenen Fensters (fetch nimmt kein fremdes Signal).

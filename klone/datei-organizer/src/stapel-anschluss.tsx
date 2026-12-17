@@ -3,6 +3,7 @@
 // Texterkennung (im Rahmen die der Hülle, R9), Android-Dienst, Ordnerwahl, „Später weitermachen“. Modus „organizer“: nach dem Trennen
 // gehen die Teile in die Liste des Organizers; eingeordnet wird unter „Sortieren“.
 import { stapelDienste, type Wachhalten } from "../stapel-werkzeug/dienste";
+import { lernpaareLesen } from "./text-neu.ts";
 import type { StapelAnschluss, StapelHintergrund, StapelOrdner, StapelQuelle, StapelTeil } from "../stapel-werkzeug/anschluss";
 import type { PdfJs, PdfLib, TeilVorschlag } from "../stapel-werkzeug/kern/index.ts";
 import { standLesen, type StapelStand } from "../stapel-werkzeug/kern/stand.ts";
@@ -67,6 +68,8 @@ export const stapelDiensteDo = stapelDienste({
   wach: async () => { const g = wachGeteilt(); if (g) return g;
     return { start: (t) => dienstStart(DIENST, STAPEL_TEXTE.titel, t), update: (t, seite, n) => dienstStand(DIENST, t, seite, n), stop: () => dienstEnde(DIENST) }; },
   vorschlag,
+  // 0.4.45 (Punkt 7 Teil 2): von dir berichtigte Wörter (Text bearbeiten) wendet die Texterkennung beim nächsten Lesen an – nur auf dem Gerät
+  lernpaare: lernpaareLesen,
 });
 
 // ---------- „Später weitermachen“: gemerkter Stand samt Dateien im Gerätespeicher ----------

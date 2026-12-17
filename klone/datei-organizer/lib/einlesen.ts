@@ -36,7 +36,9 @@ export async function einlesen(e: Eingabe, pdfLesen: PdfLeser, tiefe = 0, bildLe
     d.felder.schriftstueck = { wert: "Unklar", sicher: false, grund: "leere Datei – Synchronisierung (z. B. OneDrive) noch nicht fertig? Original prüfen", quelle: "regel" };
     return aus;
   }
-  if (d.auffaellig || e.bytes.length > MAX_TEXT_BYTES) { d.textQuelle = "keiner"; return aus; }
+  if (d.auffaellig) { d.textQuelle = "keiner"; return aus; }
+  // HS4/Klaus 17.12. (32-MB-Scan ohne Text, still): zu große Dateien nicht in einem Stück lesen, aber den Grund merken – „Jetzt lesen“ liest Seite für Seite
+  if (e.bytes.length > MAX_TEXT_BYTES) { d.textQuelle = "keiner"; d.textGrund = `zu groß zum Einlesen (${Math.round(e.bytes.length / 1048576)} MB) – „Jetzt lesen“ liest Seite für Seite`; return aus; }
   // Merkmale aus dem Datei-Innern: auch wenn kein Text lesbar ist, bleiben Autor, Programm, Titel, Erstelldatum (Klaus 13.11.: „aus dem Code heraus“).
   const k = kern && /^(pdf|office)$/.test(art.art || "") ? await kern(e.name, e.bytes, art.art as DateiArt).catch(() => null) : null;
   if (k) { const innen = innenAusBefunden(k.befunde); if (innen) d.innen = innen; }
@@ -46,6 +48,7 @@ export async function einlesen(e: Eingabe, pdfLesen: PdfLeser, tiefe = 0, bildLe
     if (art.art === "pdf") {
       const t = await pdfLesen(e.bytes);
       d.kopfText = t.kopf; d.volltext = t.voll; d.textQuelle = t.voll.trim() ? "pdf" : "keiner";
+      if (!t.voll.trim()) d.textGrund = "kein Text erkannt (Scan ohne Textebene?) – „Jetzt lesen“ liest alle Seiten genau";
     } else if (art.art === "bild") {
       d.bild = leseExif(e.bytes) || undefined; d.textQuelle = "keiner";
       if (bildLesen) {

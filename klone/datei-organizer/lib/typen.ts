@@ -79,6 +79,8 @@ export type Datei = {
   /** Ganzer Text – erst Sieb 5. */
   volltext?: string;
   textQuelle?: "pdf" | "email" | "text" | "office" | "ocr" | "keiner";
+  /** Warum kein Text gelesen wurde (HS4/Klaus 17.12.: „zu groß“, „Scan ohne Textebene“) – an Zeile und Steckbrief mit „Jetzt lesen“. */
+  textGrund?: string;
   /** Bis zu welchem Sieb die Datei gesiebt ist (0 = nur im Eingang). */
   stufe: number;
   felder: Felder;
@@ -86,6 +88,8 @@ export type Datei = {
   archivnummer?: string;
   /** Gelesene Gehaltsabrechnung (Zeitraum, Brutto, Netto, Abzüge, Steuer-ID …), nur bei Gehaltsabrechnungen. */
   gehalt?: import("./gehalt.ts").Gehalt;
+  /** 0.4.45 (HS4/Klaus 17.12.): Kfz-Kennzeichen aus dem Text – Bezug „Fahrzeug“, nicht die Person. */
+  fahrzeug?: string;
   /** Felder, die der Nutzer bestätigt oder korrigiert hat. */
   bestaetigt?: Partial<Record<FeldName, true>>;
 };

@@ -199,14 +199,14 @@ try {
   await oeffnen();
   await page.locator("[data-stapel-datei]").setInputFiles({ name: "Altbestand 120 Seiten.pdf", mimeType: "application/pdf", buffer: viele });
   await page.locator("[data-stapel-weiter]").click();
-  await page.waitForFunction(() => /Seite (3\d|[4-9]\d) von 120/.test(document.querySelector("[data-stapel-stand]")?.textContent || ""), null, { timeout: 120000 });
+  await page.waitForFunction(() => /(?:Seite |S\. )(3\d|[4-9]\d)(?: von |\/)120/.test(document.querySelector("[data-stapel-stand]")?.textContent || ""), null, { timeout: 120000 });
   await page.locator("[data-stapel-stand] [data-stapel-abbrechen]").click();
   await page.waitForSelector("[data-stapel-pruefen=Wählen] [data-stapel-hinweis]", { timeout: 30000 });
   const bisAbbruch = await gemerkt();
   soll(`Abbrechen hält an, gelesene Seiten bleiben gemerkt (${bisAbbruch} von 120)`, bisAbbruch > 20 && bisAbbruch < 120);
   if (G) await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase("DateiOrganizerStapelLesen1"); r.onsuccess = r.onerror = r.onblocked = () => ok(); }));
   await page.locator("[data-stapel-weiter]").click();
-  const erste = await page.waitForFunction(() => (document.querySelector("[data-stapel-stand]")?.textContent || "").match(/Seite (\d+) von 120/)?.[1], null, { timeout: 30000, polling: 20 }).then((h) => h.jsonValue()).catch(() => "0");
+  const erste = await page.waitForFunction(() => (document.querySelector("[data-stapel-stand]")?.textContent || "").match(/(?:Seite |S\. )(\d+)(?: von |\/)120/)?.[1], null, { timeout: 30000, polling: 20 }).then((h) => h.jsonValue()).catch(() => "0");
   await page.waitForSelector("[data-stapel-briefe]", { timeout: 180000 });
   soll(`Fortsetzen an der letzten Stelle: liest ab Seite ${erste} weiter (${bisAbbruch} gemerkt), nicht von vorn`, Number(erste) > 1 && Number(erste) >= bisAbbruch - 1);
   soll("120 Seiten → 40 Briefe vorgeschlagen", await briefeZahl() === 40, String(await briefeZahl()));

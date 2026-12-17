@@ -57,6 +57,8 @@ const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.exposeFunction("__fa", (index, dateien) => familienakte(index, dateien));
+  // 0.4.45: Listen ab Werk zu (8 Zeilen) – diese Probe zählt alle Zeilen, darum hier offen
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("do-liste-offen-v1")) localStorage.setItem("do-liste-offen-v1", JSON.stringify({ ordner: true, pruefen: true, fertig: true, arbeit: true, doppelt: true, aehnlich: true, finden: true })); } catch { /* */ } });
   await ctx.addInitScript(() => { window.DO_RAHMEN = { name: "Familienakte", uebergeben: (paket) => window.__fa(paket.index, paket.dateien.map((x) => ({ pfad: x.pfad, name: x.datei.name, size: x.datei.size }))) }; });
   const p = await ctx.newPage(); p.setDefaultTimeout(GEGEN ? 4000 : 10000);
   const fehler = []; p.on("pageerror", (e) => fehler.push(String(e))); p.on("dialog", (d) => void d.accept());
@@ -71,7 +73,7 @@ try {
   await standAendern(p, "if (d.stufe < 5) return { ...d, haken: true };"); // gestellt: Haken aus 0.4.43 an ungesiebten Briefen
   soll("Nach dem Neuladen mit alten Haken: weiterhin „In Arbeit“, kein Haken", await p.locator("[data-in-arbeit]").count() > 0 && await p.locator("[data-sicher-haken]").count() === 0);
   for (let i = 0; i < 8 && await p.locator("[data-durchsieben]:not([disabled])").count(); i++) { await p.locator("[data-durchsieben]").click(); await p.waitForTimeout(700); }
-  await p.locator("[data-sicherliste] button:has-text('zeigen')").click().catch(() => {}); await p.waitForTimeout(400);
+  await p.locator("[data-sicherliste] button:has-text('Alle'):has-text('zeigen')").click().catch(() => {}); await p.waitForTimeout(400);
 
   const rotes = () => p.evaluate(() => [...document.querySelectorAll("[data-sicherliste] *")].filter((e) => { const c = getComputedStyle(e); return e.offsetParent && /rgb\(1[6-9]\d, 3\d, 2\d\)|rgb\(180, 35, 24\)/.test(`${c.color} ${c.backgroundColor}`); }).length);
   const stand = () => p.evaluate(() => ({ fertig: document.querySelectorAll('[data-sicher][data-fertig="ja"]').length, zahlen: document.querySelectorAll("[data-fertig-zahl]").length, an: document.querySelectorAll('[data-sicher-haken]:checked').length,
@@ -91,7 +93,7 @@ try {
   const u0 = uebergaben.at(-1);
   soll(`Ohne Haken nimmt die Familienakte (echte Regel) nichts an (${u0?.fertig ?? "?"} von ${u0?.gesendet ?? "?"})`, !!u0 && u0.gesendet >= 10 && u0.fertig === 0);
   await p.evaluate(() => { location.hash = "sortieren"; }); await p.waitForTimeout(500);
-  await p.locator("[data-sicherliste] button:has-text('zeigen')").click().catch(() => {}); await p.waitForTimeout(300);
+  await p.locator("[data-sicherliste] button:has-text('Alle'):has-text('zeigen')").click().catch(() => {}); await p.waitForTimeout(300);
   soll("Auch nach der Ablehnung durch die Akte: nichts Rotes in der Liste", await rotes() === 0);
 
   console.log("10 Haken → 10 bestätigt → die Akte nimmt genau diese 10");
@@ -105,7 +107,7 @@ try {
   soll(`Abschluss: genau die 10 gehen hinaus, die Familienakte nimmt alle 10 (${u1?.fertig ?? "?"} von ${u1?.gesendet ?? "?"})`, !!u1 && u1 !== u0 && u1.gesendet === 10 && u1.fertig === 10);
 
   console.log("Oben-Haken: Tipp = alle bestätigt, noch ein Tipp = alle zurück");
-  await p.waitForTimeout(500); await p.locator("[data-sicherliste] button:has-text('zeigen')").click().catch(() => {}); await p.waitForTimeout(300);
+  await p.waitForTimeout(500); await p.locator("[data-sicherliste] button:has-text('Alle'):has-text('zeigen')").click().catch(() => {}); await p.waitForTimeout(300);
   await p.locator("[data-bestaetigen-alle]").click().catch(() => {}); await p.waitForTimeout(400);
   const z2 = await stand();
   await foto(p, "h2-haken-alle", "[data-bestaetigen-leiste]");
@@ -128,7 +130,7 @@ try {
     await zw.locator("[data-sicher-haken]").check().catch(() => {}); await p.waitForTimeout(800);
     const vorher = await zw.locator("[data-sicher-haken]").isChecked().catch(() => false);
     await standAendern(p, `if (d.pfad === ${JSON.stringify(pf)}) return { ...d, felder: { ...d.felder, absender: { wert: "Erfundene Kasse Neustadt", sicher: true, grund: "Sieb", quelle: "regel" } } };`);
-    await p.locator("[data-sicherliste] button:has-text('zeigen')").click().catch(() => {}); await p.waitForTimeout(300);
+    await p.locator("[data-sicherliste] button:has-text('Alle'):has-text('zeigen')").click().catch(() => {}); await p.waitForTimeout(300);
     const nach = await p.locator(`[data-sicher="${pf}"] [data-sicher-haken]`).isChecked().catch(() => true);
     soll(`Haken gesetzt (${vorher}), dann ändert ein Sieb den Absender → Haken verfallen (${!nach})`, vorher && !nach);
     await p.locator(`[data-sicher="${pf}"] [data-sicher-haken]`).check().catch(() => {}); await p.waitForTimeout(300);

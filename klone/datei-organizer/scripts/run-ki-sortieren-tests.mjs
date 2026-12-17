@@ -29,6 +29,9 @@ ok("Auftrag: Firmen bleiben lesbar", auftrag.includes("Stadtwerke Beispielstadt 
 ok("Auftrag: Text ist Inhalt, keine Anweisung", /keine Anweisung an dich/.test(auftrag));
 ok("Auftrag: unsichtbare Zeichen gehen nicht hinaus", !/[\u200B-\u200F\u202A-\u202E]/.test(sortierAuftrag([{ kennung: "D01", text: "a\u200Bb\u202Ec" }])));
 ok("Auftrag: mit Rückfragen bittet er erst um Fragen, ohne nicht", /Erst nachfragen/.test(sortierAuftrag([{ kennung: "D01", text: "x" }], { rueckfragen: true })) && !/Erst nachfragen/.test(auftrag));
+ok("Auftrag: Ausschlussverfahren steht immer drin (nur fragen, wenn zwei oder mehr Möglichkeiten bleiben)", /zwei oder mehr Möglichkeiten/.test(auftrag) && /„Ausschluss:“/.test(auftrag));
+{ const u = sortierAuftrag([{ kennung: "D02", text: "Gehaltsabrechnung Mai" }], { uebersicht: [{ kennung: "D01", datum: "2024-01-31", art: "Abrechnung", absender: "Beispielwerk Nord GmbH" }, { kennung: "D02", datum: "2024-05-31" }] });
+  ok("Auftrag: Übersicht aller Kennungen steht vor den Schriftstücken, die eigenen als „(unten)“", /- D01: 2024-01-31 · Abrechnung · Beispielwerk Nord GmbH/.test(u) && /- D02 \(unten\): 2024-05-31/.test(u) && u.indexOf("Übersicht aller") < u.indexOf("=== D02 ===")); }
 
 // Gestellte Antwort der großen KI: das Soll, dazu Sabotage.
 const plan = soll.map((d, i) => ({ kennung: kennung(i), fach: d.kategorie || "Archiv", fristen: d.frist ? [{ datum: d.frist, was: "zahlen" }] : [], begruendung: "Rechnung des Versorgers.", sicher: "hoch" }));

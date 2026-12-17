@@ -40,9 +40,13 @@ let gruen = 0, rot = 0;
 const soll = (name, bed, mehr = "") => { if (bed) { gruen++; console.log(`  ✓ ${name}`); } else { rot++; console.log(`  ✗ ROT: ${name}${mehr ? ` – ${mehr}` : ""}`); } };
 
 const browser = await chromium.launch();
+// 0.4.45 (HS4/Klaus 17.12.): Listen ab Werk zu (8 Zeilen) – diese Probe zählt Zeilen in ganzen Listen, darum in jedem Kontext offen (zu prüft erste-seite-probe)
+{ const neu = browser.newContext.bind(browser); browser.newContext = async (...a) => { const c = await neu(...a); await c.addInitScript(() => { try { if (!localStorage.getItem("do-liste-offen-v1")) localStorage.setItem("do-liste-offen-v1", JSON.stringify({ ordner: true, pruefen: true, fertig: true, arbeit: true, doppelt: true, aehnlich: true, finden: true })); } catch { /* */ } }); return c; }; }
 try {
   const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
+  // 0.4.45 (HS4/Klaus 17.12.): Listen ab Werk zu (8 Zeilen) – diese Probe zählt Zeilen in ganzen Listen, darum hier offen (zu prüft erste-seite-probe)
+  await page.addInitScript(() => { try { if (!localStorage.getItem("do-liste-offen-v1")) localStorage.setItem("do-liste-offen-v1", JSON.stringify({ ordner: true, pruefen: true, fertig: true, arbeit: true, doppelt: true, aehnlich: true, finden: true })); } catch { /* */ } });
   await page.addInitScript(() => { addEventListener("DOMContentLoaded", () => new MutationObserver(() => { const e = document.querySelector("[data-ladeanzeige]"); if (e) sessionStorage.setItem("probe-lade", (sessionStorage.getItem("probe-lade") || "") + " " + e.getAttribute("data-ladeanzeige")); }).observe(document.documentElement, { subtree: true, childList: true, attributes: true })); });
   const fehler = [];
   page.on("pageerror", (e) => fehler.push(String(e)));
@@ -199,7 +203,8 @@ try {
   { const m = await page.evaluate(() => ({ h: document.querySelector("[data-liste]").getBoundingClientRect().height, fenster: innerHeight, rollt: (() => { const u = document.querySelector("[data-liste-rollen]"); return u.scrollHeight > u.clientHeight; })() }));
     soll("Liste rechts höchstens fensterhoch, rollt innen", m.h <= m.fenster && m.rollt, JSON.stringify(m)); }
   await page.locator("[data-liste-klapp]").click();
-  soll("Liste rechts lässt sich einklappen", await page.locator("[data-liste] [data-datei]").count() === 0);
+  { const n0 = await page.locator("[data-liste] [data-datei]").count(); // 0.4.45: zu = höchstens 8 Zeilen, nie leer
+    soll(`Liste rechts lässt sich einklappen – auf höchstens 8 Zeilen, nie leer (${n0})`, n0 >= 1 && n0 <= 8); }
   await page.locator("[data-liste-klapp]").click();
   soll("Gesperrte stehen oben im Baum", (await page.locator("[data-ordnerbaum] > li > ul > li").first().innerText()).includes("Auffällig"));
   await page.locator("[data-sicht]").selectOption("absender");
@@ -236,8 +241,11 @@ try {
   await page.locator("[data-sicht]").selectOption("art");
   await page.locator("[data-ordnerbaum] [data-ast='Bild']").first().click();
   await page.locator("[data-liste] [data-datei]").first().click();
+  // 0.4.45: das Auge zeigt das Foto gleich (kein zweiter Tipp); „Ansehen“ blendet es aus und wieder ein
+  soll("Original eines Fotos wird angezeigt (gleich beim Öffnen)", await page.locator(".vorschau-bild").waitFor({ timeout: 5000 }).then(() => true, () => false));
+  await page.locator("[data-original]").click(); await page.waitForTimeout(150);
   await page.locator("[data-original]").click();
-  soll("Original eines Fotos wird angezeigt", await page.locator(".vorschau-bild").waitFor({ timeout: 5000 }).then(() => true, () => false));
+  soll("„Ansehen“ blendet das Foto aus und wieder ein", await page.locator(".vorschau-bild").waitFor({ timeout: 5000 }).then(() => true, () => false));
   // Drucken, was gerade offen ist (Klaus 17.11.): der Drucker-Knopf im Kopf druckt die Datei des offenen Steckbriefs.
   const druckProbe = async () => {
     await page.evaluate(() => { window.__druck = null; window.print = () => { const b = document.querySelector("#druck-blatt"); window.__druck = { art: b?.getAttribute("data-druck-blatt"), bilder: [...(b?.querySelectorAll("img") || [])].filter((i) => i.naturalWidth > 50).length, klasse: document.body.classList.contains("druckt"), titel: document.title }; window.dispatchEvent(new Event("afterprint")); }; });
@@ -1049,9 +1057,10 @@ try {
     await sp.locator("[data-verlauf-eintrag]").first().locator("[data-verlauf-wahl]").check(); await sp.locator("[data-rueckgaengig]").click(); await sp.waitForTimeout(200);
     soll("Verlauf: Rückgängig des letzten Eintrags (ohne Rückfrage) – was aus den gelöschten Einträgen gelernt wurde, bleibt", fragen.length === 1 && await sp.locator("[data-verlauf] li").count() === 0 && await regelnText(sp) === regelText, `${await regelnAnzahl(sp)} von ${regelZahl} Regeln`);
     await sp.evaluate(() => { location.hash = "sortieren"; }); await sp.waitForTimeout(150);
-    soll("… genau eine Datei steht wieder bei „bitte prüfen“", await sp.locator("[data-pruef]").count() === 1);
+    // 0.4.45 (HS4/Klaus 17.12.): eine offene Person macht die Datei nicht mehr „unsicher“ – sie steht mit „Person?“ an der Zeile
+    soll("… die Person ist wieder offen: Hinweis „Person?“ an der Zeile, nicht bei „bitte prüfen“", await sp.locator('[data-offen-feld="betrifft"]').count() >= 1 && await sp.locator("[data-pruef]").count() === 0);
     // mehrere Schritte zurück: nur nach Rückfrage
-    await sp.locator("[data-pruef-alle]").check(); await sp.locator("[data-alle-uebernehmen]").click(); await sp.waitForTimeout(150);
+    if (await sp.locator("[data-pruef-alle]").count()) { await sp.locator("[data-pruef-alle]").check(); await sp.locator("[data-alle-uebernehmen]").click(); await sp.waitForTimeout(150); }
     for (let i = 0; i < 2 && await sp.locator("[data-pruef] [data-stimmt]").count(); i++) { await sp.locator("[data-pruef] [data-stimmt]").first().click(); await sp.waitForTimeout(100); }
     await sp.evaluate(() => { location.hash = "finden"; }); await sp.waitForSelector("[data-datei]");
     const dz = sp.locator("[data-datei]").first(); await dz.locator("xpath=..").locator("[data-stift]").click();

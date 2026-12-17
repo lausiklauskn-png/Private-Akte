@@ -11,7 +11,7 @@ import { Info } from "./ui.tsx";
 import { pause } from "./pause.ts";
 import { herzschlag, letzterHerzschlag, stillstandAb } from "./herzschlag.ts";
 import { fotoAufbereiten, pdfAusSeiten } from "./scan.ts";
-import { offeneFelder } from "../lib/siebe.ts";
+import { unsicherKern, offeneFelder } from "../lib/siebe.ts";
 import { alsQuellDatei, fuerStapel, zAktuell } from "./stapel-fenster.tsx";
 import { stapelDiensteDo, wachGeteilt } from "./stapel-anschluss.tsx";
 import { STAPEL_SPEICHER, TEIL_ORDNER } from "./stapel-namen.ts";
@@ -23,10 +23,11 @@ import { kopienStand, mb } from "./datei-speicher.ts";
 import { arbeitMoeglich, haeppchenBytes, SPEICHER_PAUSE_AB, speicherAnteil } from "./arbeit-ablage.ts";
 import { nachtlauf, type Nachtlauf, type NachtlaufSpeicher, type NachtlaufStand } from "../stapel-werkzeug/nachtlauf.ts";
 import type { StapelQuelle, StapelTeil } from "../stapel-werkzeug/anschluss";
-import { Aktiv, laufText, phaseVon, useBewegung } from "../stapel-werkzeug/aktiv.tsx";
+import { Aktiv, kurzAus, laufText, phaseVon, useBewegung } from "../stapel-werkzeug/aktiv.tsx";
 import { phaseText } from "../stapel-werkzeug/aktiv-text.ts";
 import type { AppZustand } from "./app.tsx";
 import type { Quelle, QuellDatei } from "./quellen.ts";
+import { hakenGilt } from "./ziel.tsx";
 
 const MERKER = "do-nachtlauf-v1";
 export type NachtStand = {
@@ -69,14 +70,27 @@ export const useLaufAktiv = () => useSyncExternalStore(abo, () => laufAktiv());
 export const useStartet = () => useSyncExternalStore(abo, () => startet || !!(stand?.unterbrochen && !stand.laeuft));
 const tick = () => pause(120);
 
+/** 0.4.45 (Klaus 17.12.: „PDF 71 von 93“, nach dem Öffnen „65 von 93 erledigt“): EINE Zählweise – die feste Nummer der Datei, bei der der Lauf
+ *  stand (wie in der Laufzeile); erledigt kann kleiner sein (übersprungene, noch offene davor), darum nicht diese Zahl. */
+export function weiterBei(s: { text?: string; erledigt: string[]; stapel: number }): string {
+  const m = /PDF (\d+) von (\d+)/.exec(s.text || "");
+  return m ? `bei PDF ${m[1]} von ${m[2]}` : `bei PDF ${Math.min(s.stapel, s.erledigt.length + 1)} von ${s.stapel}`;
+}
+
 // ---------- Gründe für „bitte prüfen“ aus dem Motor (StapelTeil.pruefen, z. B. „Seite 2 schlecht gelesen“) ----------
 const GRUENDE = "do-pruefgruende-v1";
 let gruende: Record<string, string[]> = (() => { try { const x = JSON.parse(localStorage.getItem(GRUENDE) || "{}"); return x && typeof x === "object" ? x : {}; } catch { return {}; } })();
 const gruendeSchreiben = () => { try { localStorage.setItem(GRUENDE, JSON.stringify(gruende)); } catch { /* nur diese Sitzung */ } };
 /** Gründe, warum diese Datei geprüft werden soll (leer = keine) – die Liste filtert danach mit. */
 export const pruefGruende = (pfad: string): string[] => gruende[pfad] || [];
+/** 0.4.45 („Nochmal genau lesen“): Gründe einer Datei ersetzen (leer = keine mehr); die Liste zeichnet über `abo` neu. */
+export function pruefGruendeSetzen(pfad: string, neu: string[]) { if (neu.length) gruende[pfad] = neu; else delete gruende[pfad]; gruendeSchreiben(); hoerer.forEach((h) => h()); }
 /** „bitte prüfen“: offene Felder der Siebe ODER ein Grund aus dem Motor. */
-export const bittePruefen = (d: { pfad: string } & Parameters<typeof offeneFelder>[0]) => offeneFelder(d).length > 0 || pruefGruende(d.pfad).length > 0;
+// 0.4.45 (Klaus 17.12.: „Unsichere zeigen (250)“ bei ~280 Dateien): „Seite n schlecht gelesen“ allein macht eine Datei nicht unsicher, wenn der Kern
+// alle Felder sicher hat (bekannte Serie, gelernter Absender) – der Hinweis bleibt am Brief („Nochmal genau lesen“). Andere Gründe (übersprungen,
+// zweimal ohne Fortschritt, „Seite passt evtl. zu Brief k“) zählen weiter.
+// 0.4.45 (HS4/Klaus 17.12.): unsicher = Art oder Bereich offen (offener Absender/Person nur als Hinweis an der Zeile)
+export const bittePruefen = (d: { pfad: string } & Parameters<typeof offeneFelder>[0]) => !hakenGilt(d) && (unsicherKern(d) || pruefGruende(d.pfad).some((g) => !/schlecht gelesen/.test(g)));
 
 // ---------- Motor (stapel-werkzeug/nachtlauf.ts) ----------
 // 0.4.44 (HS4 16.12.): eine PDF je Schub – die Datei wird erst geholt, wenn sie dran ist. Mit 6 holte der Lauf fünf Dateien im Voraus; hing das Holen,
@@ -131,6 +145,9 @@ async function motorUebergeben(q: StapelQuelle, teile: StapelTeil[], aufgeteilt:
     // ganz: das Original – mit den Bytes, die der Motor schon hat (nicht noch einmal vom Ordner lesen)
     const f = teile[0].datei || q.file;
     if (!inListe(pfad)) neu = [d ? { ...d, ...(f ? { lesen: async () => new Uint8Array(await f.arrayBuffer()) } : {}), ...(teile[0].text.trim() ? { text: teile[0].text } : {}) } : await alsQuellDatei(teile[0], belegt, "", schub.q)];
+    // 0.4.45: steht der Stapel schon in der Liste (z. B. aus „Einzelne Dateien“) und hat noch keinen Text, bekommt er den gelesenen Text des Laufs
+    // (vorher blieb er leer – Absender „unbekannt“, nichts zu bearbeiten, „Nochmal genau lesen“ ohne Vergleich)
+    else if (teile[0].text.trim() && !((zAktuell() || z).dateien.find((x) => x.pfad === pfad)?.volltext || "").trim()) (zAktuell() || z).textSetzen(pfad, teile[0].text);
   } else for (const t of teile) neu.push(await alsQuellDatei(t, belegt, TEIL_ORDNER, schub.q));
   // 0.4.44 (HS3 16.12., Punkt 5): Teile einzeln einlesen – bei einem großen Scan (41 Teile) hing das Einlesen aller Teile in einem Zug; so steht
   // nach jedem Teil ein Stand in der Zeile, und ein Stillstand trifft nur einen Teil.
@@ -282,6 +299,9 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
   }
   if (neuStarten) { neuStarten = false; void nachtStarten(z); }
 }
+/** HS4/Klaus 17.12. (Liste ersetzt): nach einem Ersetzen bzw. „Neu beginnen“ gilt kein Stapel mehr als erledigt – sonst legte ein neuer
+ *  automatischer Lauf über denselben Ordner die schon einmal getrennten Stapel ungetrennt in die Liste. */
+export function erledigtVergessen() { if (laufAktiv()) return; motor().verwerfen(); }
 /** „Anhalten“: nach der aktuellen Datei (Motor), der Stand bleibt. */
 export const nachtAnhalten = () => { if (!stand?.laeuft) return; stand = { ...stand, haltWunsch: true, text: "Hält nach der aktuellen Datei an …" }; melden(); motorObj?.anhalten(); };
 /** „hängt? · Neu starten“: die aktuelle Datei bricht ab (gelesene Seiten bleiben gemerkt), danach geht es von dort weiter. */
@@ -368,6 +388,7 @@ export function NachtlaufZeile({ z, nurPruefen, zumPruefen }: { z: AppZustand; n
   // „(seit 2 min)“: dieselbe Zeile steht schon länger als eine Minute – sagt, dass es noch an diesem Schritt rechnet
   // Paket 122: dauert ein Schritt lange, steht dahinter, WAS gerade passiert („liest Seite 43 … (seit 2 min)“) – derselbe Wortlaut wie in der Akte
   const lauf = useBewegung(s?.laeuft ? s.bewegt : undefined);
+  const [details, setDetails] = useState(false); // 123 (FA #407): kurze Laufzeile, Name und Zusatz hinter ▾
   const ma = s?.laeuft ? motorObj?.stand()?.aktuell : undefined;
   const phase = phaseVon({ seite: ma?.seite, seiten: ma?.seiten, speichern: ma?.speichern }) || "öffnet die Datei";
   useEffect(() => { if (steht) hangZaehlen(); }, [steht]);
@@ -381,13 +402,20 @@ export function NachtlaufZeile({ z, nurPruefen, zumPruefen }: { z: AppZustand; n
     })()}>{`„${fehlt}“ neu wählen?`}</button></p>;
   // Sofort nach dem Tipp bzw. nach dem Öffnen: „Startet …“ / „Läuft weiter …“ mit Punkten – kein zweiter Knopf (HS3 16.12.: ein Weg)
   if (los && !s?.laeuft) return <p className="status-zeile nacht-zeile" role="status" aria-live="polite" data-nachtlauf="startet"><Aktiv/>
-    <span>{s && !s.fertig && (s.unterbrochen || s.erledigt.length) ? `Läuft weiter … (${s.erledigt.length} von ${s.stapel} erledigt)` : "Startet …"}</span></p>;
+    <span>{s && !s.fertig && (s.unterbrochen || s.erledigt.length) ? `Läuft weiter … (${weiterBei(s)})` : "Startet …"}</span></p>;
   if (!s) return null;
   const haengt = !!s?.laeuft && !!s.aktuellPfad && (steht || gehangen.has(s.aktuellPfad));
   const haengtName = (s?.aktuellPfad || "").split("/").pop() || "";
   if (s.laeuft) return <p className={`status-zeile nacht-zeile${haengt ? " haengt" : ""}`} role="status" aria-live="polite" data-nachtlauf="laeuft"><Aktiv bewegt={zuletzt || s.bewegt} onNeu={nachtNeu}/>
+    {kurzAus(s.text) ? <>
+      {/* 123 (Klaus 17.12., FA #407): sichtbar nur „PDF 70/93 · liest S. 23/40“; Name, Phase und Zusatz hinter ▾ (ab Werk zu) */}
+      <span className="lauf-kurz-text" title={s.text} data-lauf-kurz>{kurzAus(s.text)}</span>
+      {!s.haltWunsch && <button type="button" className="text-link" onClick={nachtAnhalten} data-nacht-anhalten>Anhalten</button>}
+      <button type="button" className="icon-button lauf-pfeil" aria-expanded={details} aria-label={details ? "Einzelheiten zuklappen" : "Einzelheiten zeigen"} title={details ? "Einzelheiten zuklappen" : "Einzelheiten zeigen"} onClick={() => setDetails((v) => !v)} data-lauf-pfeil={details ? "auf" : "zu"}>{details ? "▴" : "▾"}</button>
+      <span className="lauf-details" hidden={!details} data-lauf-details>{lauf.dauert && !haengt ? <><span className="stapel-phase" data-stapel-phase>{phaseText(phase, lauf.seit)}</span> · </> : null}{s.text}</span>
+    </> : <>
     <span>{lauf.dauert && !haengt ? <><span className="stapel-phase" data-stapel-phase>{phaseText(phase, lauf.seit)}</span> · {s.text}</> : s.text}</span>
-    {!s.haltWunsch && <button type="button" className="text-link" onClick={nachtAnhalten} data-nacht-anhalten>Anhalten</button>}
+    {!s.haltWunsch && <button type="button" className="text-link" onClick={nachtAnhalten} data-nacht-anhalten>Anhalten</button>}</>}
     {/* eigene Zeile darunter, mit dem Namen der Datei, die übersprungen wird (beim Holen der Bytes ist das nicht die Datei aus der Zeile darüber) */}
     {haengt && <button type="button" className="text-link ueberspringen-weg" onClick={nachtUeberspringen} title={s.aktuellPfad} aria-label={`Keine Bewegung – diese Datei überspringen („${haengtName}“)`} data-nacht-ueberspringen data-datei={haengtName}>Keine Bewegung – diese Datei überspringen</button>}</p>;
   const meine = new Set(s.pfade), briefe = z.dateien.filter((d) => meine.has(d.pfad));

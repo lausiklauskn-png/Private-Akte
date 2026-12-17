@@ -21,6 +21,8 @@ export type Steckbrief = {
   schriftstueck?: string; datum?: string; kategorie?: string; absender?: string; betrifft?: string;
   /** 0.4.44 (FA 2.28.122): Vorgang (≤ 120 Zeichen); die Akte nutzt einen offenen Vorgang gleichen Namens oder legt EINEN an. */
   vorgang?: string;
+  /** 0.4.45: Kfz-Kennzeichen aus dem Text (Bezug Fahrzeug, nicht die Person). */
+  fahrzeug?: string;
   frist?: string; betrag?: string; dringlichkeit: string;
   nummern: Array<{ art: string; wert: string }>;
   sicherheit: Record<string, "sicher" | "bitte prüfen" | "von dir" | "gelernt">;
@@ -76,7 +78,7 @@ export function steckbrief(d: Datei, heute: string, mitText = true): Steckbrief 
     auffaellig: d.auffaellig, doppeltVon: d.doppeltVon,
     gesiebt_bis: STUFEN[Math.min(d.stufe, 5)].name,
     schriftstueck: f.schriftstueck?.wert, datum: f.datum?.wert, kategorie: f.kategorie?.wert, absender: f.absender?.wert,
-    betrifft: f.betrifft?.wert, frist: f.frist?.wert, betrag: f.betrag?.wert, ...(d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {}),
+    betrifft: f.betrifft?.wert, frist: f.frist?.wert, betrag: f.betrag?.wert, ...(d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {}), ...(d.fahrzeug ? { fahrzeug: d.fahrzeug } : {}),
     dringlichkeit: dringlichkeit(f.frist?.wert, heute),
     nummern: f.nummern || [],
     sicherheit: {}, gruende: {},

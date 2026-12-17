@@ -56,13 +56,13 @@ function strom(msg){
   soll(haken.length === 5, `DO_RAHMEN hat die Haken leckPruefen, kiDirekt, ich, ichImText, gesundheitZurKi (${haken.join(', ')})`);
   const l = await f.evaluate(async () => {
     const R = window.DO_RAHMEN; if (!R.leckPruefen) return null;
-    return { name: await R.leckPruefen('=== D01 ===\nRechnung Stadtwerke\n=== D07 ===\nBrief an Ilva Sandmoor wegen Nebenkosten'), teil: await R.leckPruefen('Schreiben für ilva, Kundin seit 2019'),
-      anschrift: await R.leckPruefen('T3: Lieferung an Mühlenweg 3b'), verdeckt: await R.leckPruefen('=== D07 ===\nBrief an ⟦NAME-1⟧, ⟦ADRESSE-1⟧ wegen Nebenkosten'), firma: await R.leckPruefen('Stadtwerke Beispielstadt GmbH, Rechnung 2026') };
+    return { name: await R.leckPruefen('=== D01 ===\nRechnung Stadtwerke\n=== D07 ===\nBrief an Ilva Sandmoor wegen Nebenkosten'), teil: await R.leckPruefen('Schreiben für Ilva, Kundin seit 2019'), kleinWort: await R.leckPruefen('Schreiben für ilva, Kundin seit 2019'),
+      anschrift: await R.leckPruefen('### T3\nLieferung an Mühlenweg 3b'), verdeckt: await R.leckPruefen('=== D07 ===\nBrief an ⟦NAME-1⟧, ⟦ADRESSE-1⟧ wegen Nebenkosten'), firma: await R.leckPruefen('Stadtwerke Beispielstadt GmbH, Rechnung 2026') };
   });
-  soll(!!l && l.name.leck && /Name/.test(l.name.grund) && /\(D07\)/.test(l.name.grund) && !/Ilva|Sandmoor/i.test(l.name.grund), `leckPruefen: Name der Akte → Leck, Grund mit Art und Teil, ohne Namen („${l && l.name.grund}“)`);
-  soll(!!l && l.teil.leck && !/ilva/i.test(l.teil.grund), 'leckPruefen: Namensteil klein geschrieben → Leck, Grund ohne Namen');
-  soll(!!l && l.anschrift.leck && /Anschrift/.test(l.anschrift.grund) && /\(T3\)/.test(l.anschrift.grund) && !/Mühlenweg/.test(l.anschrift.grund), `leckPruefen: Anschrift → Leck „Anschrift“ mit Kennung T3 („${l && l.anschrift.grund}“)`);
-  soll(!!l && !l.verdeckt.leck && !l.verdeckt.grund && !l.firma.leck, 'leckPruefen: verdeckter Text und eine Firma → kein Leck');
+  soll(!!l && l.name.leck && l.name.kennungen.join() === 'D07' && /D07/.test(l.name.grund) && !/Ilva|Sandmoor/i.test(l.name.grund), `leckPruefen: Name der Akte → Leck, kennungen [D07], Grund ohne Namen („${l && l.name.grund}“, ${JSON.stringify(l && l.name.kennungen)})`);
+  soll(!!l && l.teil.leck && !/ilva/i.test(l.teil.grund) && !l.kleinWort.leck, 'leckPruefen: Namensteil (groß) allein → Leck, Grund ohne Namen; klein geschrieben kein Leck (FA #416: einzelnes Namenswort nur groß)');
+  soll(!!l && l.anschrift.leck && l.anschrift.kennungen.join() === 'T3' && !/Mühlenweg/.test(l.anschrift.grund), `leckPruefen: Anschrift → Leck, kennungen [T3], Grund ohne Anschrift („${l && l.anschrift.grund}“)`);
+  soll(!!l && !l.verdeckt.leck && !l.verdeckt.grund && Array.isArray(l.verdeckt.kennungen) && !l.verdeckt.kennungen.length && !l.firma.leck, 'leckPruefen: verdeckter Text und eine Firma → kein Leck');
   const g = await f.evaluate(async () => { const R = window.DO_RAHMEN; if (!R.gesundheitZurKi) return null; const vor = R.gesundheitZurKi(); localStorage.setItem('familienakte-ki-gesundheit-v1', 'frei'); const nach = R.gesundheitZurKi(); localStorage.removeItem('familienakte-ki-gesundheit-v1'); return { vor, nach, zurueck: R.gesundheitZurKi() }; });
   soll(!!g && g.vor === 'verdeckt' && g.nach === 'frei' && g.zurueck === 'verdeckt', `gesundheitZurKi: ab Werk „verdeckt“, nach dem Schalter „frei“ (${JSON.stringify(g)})`);
   const i = await f.evaluate(() => { const R = window.DO_RAHMEN; if (!R.ich) return null; const ich = R.ich(); return { ich, voll: R.ichImText('Herrn Ilva Sandmoor, Mühlenweg 3b, 24103 Kiel'), nach: R.ichImText('Familie Sandmoor'), plz: R.ichImText('Abholung 24103 Kiel') }; });
@@ -79,7 +79,7 @@ function strom(msg){
     return aus;
   });
   soll(!!k && k.gut === '{"plan":[]}', `kiDirekt mit Schlüssel: verdeckter Auftrag geht hinaus, Antwort kommt zurück (${JSON.stringify(k)})`);
-  soll(!!k && !k.leck && /Nicht gesendet/.test(k.leckFehler || '') && /\(D04\)/.test(k.leckFehler || '') && !/Ilva|Sandmoor/.test(k.leckFehler || ''), `kiDirekt: Name der Akte im Auftrag → Fehler vor dem Senden, ohne Namen („${k && k.leckFehler}“)`);
+  soll(!!k && !k.leck && /Nicht gesendet/.test(k.leckFehler || '') && /D04/.test(k.leckFehler || '') && !/Ilva|Sandmoor/.test(k.leckFehler || ''), `kiDirekt: Name der Akte im Auftrag → Fehler vor dem Senden, ohne Namen („${k && k.leckFehler}“)`);
   soll(buch.anfragen.length === 1 && !buch.anfragen.some(a => /Ilva|Sandmoor/.test(a)), `an die Schnittstelle ging genau 1 Anfrage, ohne Namen der Akte (${buch.anfragen.length})`);
   const grenze = await f.evaluate(async () => {
     const t = new Date(), tag = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
@@ -93,7 +93,7 @@ function strom(msg){
   // ── Akte ohne Personen: leeres Profil ──
   const leer = await seite(false);
   const lp = await leer.f.evaluate(async () => window.DO_RAHMEN.leckPruefen ? window.DO_RAHMEN.leckPruefen('Brief an jemanden') : null);
-  soll(!!lp && lp.leck === true && lp.grund === 'Profil leer – nicht geprüft', `leckPruefen bei leerem Profil: {leck:true, grund:"Profil leer – nicht geprüft"} (${JSON.stringify(lp)})`);
+  soll(!!lp && lp.leck === true && lp.grund === 'Profil leer – nicht geprüft' && Array.isArray(lp.kennungen), `leckPruefen bei leerem Profil: {leck:true, grund:"Profil leer – nicht geprüft"} (${JSON.stringify(lp)})`);
   const ichLeer = await leer.f.evaluate(() => window.DO_RAHMEN.ich ? window.DO_RAHMEN.ich() : 'fehlt');
   soll(ichLeer === null, `ich() ohne Handy-Besitzer → null (${JSON.stringify(ichLeer)})`);
   await leer.ctx.close();

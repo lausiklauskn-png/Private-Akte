@@ -46,7 +46,7 @@ type TresorApi = {
   akten: { lesen: () => Promise<AktenStand>; zuordnen: (id: string, soll: { akten: string[]; personen: string[]; absender: string | null }) => Promise<void>; akteAnlegen: (titel: string, person: string | null) => Promise<string> };
   geld: { posten: () => Promise<Posten[]>; euro: (cent: number) => string; eintragen: (e: { titel: string; cent: number; rein: boolean; wofuer: string; am: string }) => Promise<{ id: string }>; entfernen: (id: string) => Promise<void> };
   bank: { konten: () => Promise<Konto[]>; umsaetze: () => Promise<Umsatz[]> };
-  rahmen: { leckPruefen: (text: string) => Promise<{ leck: boolean; grund: string }> };
+  rahmen: { leckPruefen: (text: string) => Promise<{ leck: boolean; grund: string; kennungen: string[] }> };
   ki: {
     roh: () => Promise<{ dokumente: Dok[]; records: FamilyRecordUnion[] }>;
     termin: (e: { art: "frist" | "aufgabe" | "erinnerung"; titel: string; datum: string; uhrzeit: string; docId: string | null }) => Promise<string>;

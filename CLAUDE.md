@@ -41,6 +41,17 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Haken für den Organizer im Rahmen, FA 2.28.123 / DO 0.4.45 (17.12.2026, Bausitzung „PA-Organizer“ der HS4) – Fassung 0.9.45 (Code 135), PR #232, nicht ausgegeben (Veröffentlichung macht HS4)
+
+- Klone: `familienakte` @ `9cafff9` (2.28.123 mit #411–#416: Maske 2, Leck-Prüfung, `ich-abgleich`, `stapel-werkzeug` Endstand), `datei-organizer` @ `25f730e` (0.4.45, #177–#181).
+- **`window.PrivateAkteRahmen`** (`app.js`, wie `FamilienakteRahmen`) → `rahmen/organizer-bruecke.js` setzt `DO_RAHMEN.leckPruefen` (`{leck, grund, kennung, kennungen}`, Prüfung
+  `leckVorDemSenden` aus dem FA-Klon; leeres Profil = `{leck:true, grund:"Profil leer – nicht geprüft"}`), `kiDirekt` (`{fragen(auftrag, signal)} | {grund}`; `src/ki.ts rahmenDirekt`:
+  Schlüssel/Grenzen wie im ✦, Leck-Prüfung VOR dem Senden, Tagesgrenze, Kosten gebucht), `ich`/`ichImText` (`familienakte-ich-v1`, Anschrift nur ja/nein), `gesundheitZurKi` (ab Werk „verdeckt“).
+  Bausteine in `src/rahmen-akte.ts` (Profil = `profilAusAkte` des Klons, frisch aus dem Register). `ki.js` lädt über den Lader des Co-Piloten (`window.PAKiLaden`), nie doppelt.
+  Nicht gebaut (später): ocr, wach, lesart, stapelOrdner.
+- Proben: neu `organizer-haken` 16 (GEGEN=1 Hülle prüft nicht → 7 rot, GEGEN=2 Brücke ohne Haken → 15 rot); `stapel-pruefen` an die kurze Laufzeile (FA #407) angepasst, KURZ 21;
+  `probe.cjs` 658/0 (KI-Sortieren: Maske 2 verdeckt mehr statt zurückzuhalten; Klarnamen-Prüfung als ganzes Wort und nur in den Unterlagen), `test-native` 73, `copilot` 188, übrige grün. Am Gerät ungeprüft.
+
 ## Organizer-Stand der Familienakte 2.28.122 (16./17.12.2026, Bausitzung „PA-Organizer“ der HS4) – nicht ausgegeben (Veröffentlichung macht HS4)
 
 - Klone: `familienakte` @ `ef94e0b` (2.28.122, bringt `stapel-werkzeug/` mit Pin), `datei-organizer` @ `1902268` (0.4.44 endgültig, Paket-Pin FA 015e515). Vorher auf main: #229 (3a/3b), #230.

@@ -8,7 +8,7 @@ import { rahmen, aktePartner, AKTE_ADRESSE, type Rahmen } from "./rahmen.ts";
 import { KurzWort } from "./ui.tsx";
 import { tresorPlugin, tresorZiel } from "./pro-tresor.ts";
 import { nativPlattform } from "./quellen.ts";
-import { gesperrt } from "../lib/siebe.ts";
+import { gesperrt, offeneFelder } from "../lib/siebe.ts";
 import type { Datei } from "../lib/typen.ts";
 import type { AppZustand } from "./app.tsx";
 
@@ -59,6 +59,8 @@ export const gesiebt = (d: Datei) => d.stufe >= 5;
 export const hakenFp = (d: Datei) => AKTE_FELDER.map((k) => (d.felder as Record<string, W>)[k]?.wert ?? "").join("\u241f");
 /** Gilt der Haken noch? Nur an fertig gesiebten Briefen und nur, solange sich seither kein Feld geändert hat. */
 export const hakenGilt = (d: Datei) => d.haken === true && gesiebt(d) && d.hakenFp === hakenFp(d);
+/** Prüf-Sitzung 17.12. (Punkt 6): EINE Regel „noch offen“ für die KI und die Listen – Bestätigtes (gültiger Haken) ist nie offen. */
+export const offenFuerKi = (d: Datei) => !hakenGilt(d) && (d.stufe < 5 || offeneFelder(d).length > 0);
 /** Beim Laden (einmalig je Stand): Haken an ungesiebten Briefen verwerfen; Haken aus 0.4.43 ohne Stand an gesiebten Briefen behalten den jetzigen Stand. */
 export const hakenBereinigen = (l: Datei[]): Datei[] => l.map((d) => {
   if (d.haken !== true) return d;

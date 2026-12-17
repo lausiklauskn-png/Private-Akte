@@ -31,7 +31,7 @@ const MONATE = ["januar", "februar", "m\xE4rz", "april", "mai", "juni", "juli", 
 function datumeImText(t) {
   const aus = [];
   for (const m of t.matchAll(/\b(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2})\b/g)) {
-    const j = m[3].length === 2 ? 2e3 + Number(m[3]) : Number(m[3]);
+    const j = m[3].length === 2 ? jahrVoll(Number(m[3])) : Number(m[3]);
     const iso = isoDatum(j, Number(m[2]), Number(m[1]));
     if (iso) aus.push({ iso, pos: m.index ?? 0 });
   }
@@ -67,7 +67,8 @@ const NUMMER_REGELN = [
   { art: "Kundennummer", muster: /(?:kunden(?:-?nr\.?|nummer)|kd\.?-?nr\.?)\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ ]{2,20}[A-Z0-9])/i },
   { art: "Rechnungsnummer", muster: /(?:rechnungs(?:-?nr\.?|nummer)|rg\.?-?nr\.?|beleg(?:-?nr\.?|nummer))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{2,24})/i },
   { art: "Vertragsnummer", muster: /(?:vertrags(?:-?nr\.?|nummer)|versicherungs(?:-?nr\.?|nummer|schein-?nr\.?)|police(?:n-?nr\.?|nummer)?)\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ ]{2,20}[A-Z0-9])/i },
-  { art: "Aktenzeichen", muster: /(?:aktenzeichen|\baz\.?|geschäftszeichen|zeichen)\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ .]{2,24}[A-Z0-9])/i },
+  // HS4/Klaus 17.12.: nur mit Feldwort und Wortgrenze – „Kennzeichen: HH-C 1932“ ist kein Aktenzeichen (vorher traf „…zeichen“ mitten im Wort)
+  { art: "Aktenzeichen", muster: /(?<![\p{L}])(?:aktenzeichen|az\.?|gz\.?|geschäftszeichen|kassenzeichen|buchungszeichen|(?:ihr|unser|mein)\s+zeichen|^[ \t]*zeichen(?=[ \t]*:))(?![\p{L}])\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ .]{2,24}[A-Z0-9])/imu },
   { art: "Steuernummer", muster: /(?:steuer(?:-?nr\.?|nummer))\s*[:.]?\s*(\d{2,3}\/\d{3}\/\d{4,5})/i },
   { art: "Mitgliedsnummer", muster: /(?:mitglieds(?:-?nr\.?|nummer))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{2,20})/i },
   { art: "Auftragsnummer", muster: /(?:auftrags(?:-?nr\.?|nummer)|bestell(?:-?nr\.?|nummer)|order(?:-?nr\.?| number))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{2,24})/i },
@@ -95,13 +96,16 @@ function erkenneNummern(t) {
     neu("IBAN", `${roh.slice(0, 4)} \u2026 ${roh.slice(-4)}`);
   }
   for (const k of kennzeichenImText(t)) neu("Kennzeichen", k);
-  return aus;
+  const kz = new Set(aus.filter((n) => n.art === "Kennzeichen").map((n) => n.wert.replace(/[\s-]/g, "").toUpperCase()));
+  return aus.filter((n) => n.art !== "Aktenzeichen" || !kz.has(n.wert.replace(/[\s-]/g, "").toUpperCase()));
 }
-function kennzeichenImText(t) {
+function kennzeichenImText(t, o = {}) {
   const aus = /* @__PURE__ */ new Set();
   for (const m of t.matchAll(/\b([A-ZÄÖÜ]{1,3})[- ]([A-Z]{1,2})[ -]?(\d{1,4})([EH])?\b/g)) {
-    const umfeld = klein(t.slice(Math.max(0, (m.index ?? 0) - 40), m.index ?? 0));
-    if (/kennzeichen|kfz|fahrzeug|amtl/.test(umfeld) || m[0].includes("-")) aus.add(`${m[1]}-${m[2]} ${m[3]}${m[4] || ""}`);
+    if (o.streng && /^[-/.]\d/.test(t.slice((m.index ?? 0) + m[0].length))) continue;
+    const i = m.index ?? 0, umfeld = klein(t.slice(Math.max(0, i - 80), i)), danach = klein(t.slice(i + m[0].length, i + m[0].length + 30));
+    const feldwort = /kennz|kfz|fahrzeug|amtl|\bpkw|\bautos?\b|wagen\b|wohnmobil|transporter|motorrad|anhänger/.test(umfeld) || /^\s*[(,:–-]?\s*(amtl|kennz|kfz)/.test(danach);
+    if (feldwort || !o.streng && m[0].includes("-")) aus.add(`${m[1]}-${m[2]} ${m[3]}${m[4] || ""}`);
   }
   return [...aus];
 }
@@ -353,11 +357,14 @@ function erkenneBetrifft(text) {
   const rolle = text.match(/(?:patient(?:in)?|schüler(?:in)?|kind|versicherte[r]?)\s*:\s*([A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)?)/i);
   if (rolle) return w(rolle[1], true, `\u201E${rolle[0].trim()}\u201C`);
   const feld = text.match(/^(herrn|frau)\s*\n?\s*([A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)+)/im);
-  if (feld) return w(`${/herrn/i.test(feld[1]) ? "Herr" : "Frau"} ${feld[2].split(" ").slice(-1)[0]}`, true, "Anschriftfeld");
+  if (feld) {
+    const zeilen = feld[2].split("\n").map((x) => x.trim()).filter(Boolean);
+    const titel = /^((ober|regierungs|amts|justiz|studien|stadt|bau)?(rat|rätin)|dr\.?|prof\.?|rechtsanwalt|rechtsanwältin|notar|notarin|steuerberater|steuerberaterin|pfarrer|pfarrerin)$/i;
+    const zeile = titel.test(zeilen[0] || "") && zeilen[1] ? zeilen[1] : zeilen[0] || "";
+    return w(`${/herrn/i.test(feld[1]) ? "Herr" : "Frau"} ${zeile.split(/\s+/).slice(-1)[0]}`, true, "Anschriftfeld");
+  }
   const familie = text.match(/^familie\s+([A-ZÄÖÜ][\wäöüß-]+)/im);
   if (familie) return w(`Familie ${familie[1]}`, true, "Anschriftfeld \u201EFamilie \u2026\u201C");
-  const k = kennzeichenImText(text)[0];
-  if (k) return w(`Fahrzeug ${k}`, true, "Kennzeichen im Text");
   if (/sehr geehrte damen und herren|liebe eltern|liebe kundin|lieber kunde/i.test(text)) return w("allgemein", false, "allgemeine Anrede");
   return void 0;
 }
@@ -366,7 +373,7 @@ const MONAT_KURZ = { jan: 1, feb: 2, "m\xE4r": 3, mrz: 3, apr: 4, mai: 5, jun: 6
 function datumsStellen(t, bezug) {
   const aus = [];
   const mitJahr = (tag, monat, jahr) => {
-    if (jahr) return { iso: isoDatum(jahr.length === 2 ? 2e3 + Number(jahr) : Number(jahr), monat, tag), ohneJahr: false };
+    if (jahr) return { iso: isoDatum(jahr.length === 2 ? jahrVoll(Number(jahr)) : Number(jahr), monat, tag), ohneJahr: false };
     if (!bezug) return { iso: null, ohneJahr: true };
     const j = Number(bezug.slice(0, 4));
     const dies = isoDatum(j, monat, tag);
@@ -486,9 +493,18 @@ function dringlichkeit(frist, heute) {
   const tage = (Date.parse(`${frist}T12:00:00Z`) - Date.parse(`${heute}T12:00:00Z`)) / 864e5;
   return tage <= 7 ? "diese Woche" : "sp\xE4ter";
 }
+function absenderSauber(s) {
+  if (/^(ausdruck der\s+)?(elektronischen?\s+)?lohn\s*steuer\s*-?\s*(karte|bescheinigung)\b/i.test(s.trim())) return "unbekannt";
+  const t = s.replace(/(?<![\p{L}\d-])TAN(?:-Nr\.?)?\s*:?\s*\d{4,}(?![\p{L}\d-])/gu, " ").replace(/(?<=\s)\d{6,}(?![\p{L}\d-])/gu, " ").replace(/\s{2,}/g, " ").replace(/[\s,;:·|–-]+$/, "").trim();
+  return t.length >= 3 ? t : s;
+}
+function jahrVoll(jj, jetzt = (/* @__PURE__ */ new Date()).getFullYear()) {
+  return 2e3 + jj > jetzt + 10 ? 1900 + jj : 2e3 + jj;
+}
 export {
   SCHRIFTSTUECKE,
   absenderAusGruss,
+  absenderSauber,
   datumeImText,
   dringlichkeit,
   englischesFeld,
@@ -501,6 +517,7 @@ export {
   erkenneNummern,
   erkenneSchriftstueck,
   isoDatum,
+  jahrVoll,
   kennzeichenImText,
   nameAusZeile,
   ocrRand
