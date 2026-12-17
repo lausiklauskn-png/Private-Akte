@@ -68,10 +68,14 @@ export type CentralIntakeAnalysis = {
 
 export type CentralIntakeQueueItem = {
   proUebergabe?: ProUebergabe;
+  /** 2.28.121 B Punkt 10: an der Eingangszeile von Hand gesetzt – gilt im Prüf-Fenster und beim Sammel-Ablegen vor dem Vorschlag. */
+  angaben?: { titel?: string; bereich?: string; personId?: string; vorgangId?: string };
   uebergabeVorschlag?: UebergabeVorschlag;
   uebergabeHinweis?: string;
   /** Im Datei-Organizer bestätigt (Klaus 30.11.2026): wird ohne zweites Gegenlesen abgelegt. */
   organizerFertig?: KiAblage;
+  /** 2.28.122: Text der ganzen Datei, wie der Datei-Organizer ihn gelesen hat (Übergabe bzw. Index-`text`) – keine zweite Texterkennung */
+  organizerText?: string;
   id: string;
   file: Pick<File, "name" | "type" | "size" | "lastModified">;
   source: DocumentIntakeSource;
@@ -517,4 +521,12 @@ export function uebergabeHinweis(name: string): string | null {
   if (/\.familienakte-paket$/i.test(name)) return "Das ist ein Übergabepaket einer anderen Familienakte, keine Unterlage. Diese ältere Einzelübergabe gibt es nicht mehr: Bitte am anderen Gerät neu als Paket schicken (Sicherheit › „Paket per Teilen“).";
   if (/\.familienakte-quittung$/i.test(name)) return "Das ist eine Empfangsdatei zu einem Übergabepaket, keine Unterlage. Sie gehört zur älteren Einzelübergabe und wird nicht mehr gebraucht.";
   return null;
+}
+
+/** 2.28.122: Organizer-Text an einen Eingang hängen. Ist der Eingang schon gelesen und war sein Text kürzer (z. B. gescannt: leer
+ *  oder nur die ersten Seiten), gilt der Organizer-Text – die Ablage nimmt ihn als Textauszug, ohne neue Texterkennung. */
+export function organizerTextAnhaengen<T extends { organizerText?: string; analysis: { contentHint: string } | null }>(item: T, text: string | undefined): T {
+  if (!text?.trim()) return item;
+  const analysis = item.analysis && (item.analysis.contentHint || "").trim().length < text.trim().length ? { ...item.analysis, contentHint: text } : item.analysis;
+  return { ...item, organizerText: text, analysis };
 }

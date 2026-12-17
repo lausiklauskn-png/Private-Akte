@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { organizerUebernahme, organizerIndexText, organizerSchluessel, ORGANIZER_INDEX_MAX } from "../lib/organizer-uebernahme.ts";
+import { indexMitTexten, organizerRahmenPlan, organizerRahmenAntwort } from "../lib/organizer-rahmen.ts";
+import { organizerTextAnhaengen } from "../lib/central-intake.ts";
+import { grundFuerOrganizer, dateiKopieren } from "../app/organizer-annahme.ts";
 
 // Erfundene Beispiele. Der Index hat die Form, die der Datei-Organizer schreibt (lib/index-format.ts dort).
 const BEREICHE = ["Wohnen", "Versicherungen", "Archiv"];
@@ -17,6 +20,33 @@ test("Organizer: Bereich, Art und Hinweis reisen als Vorschlag mit", () => {
   assert.match(v.vorschlag.hinweis, /Absender: Hausverwaltung Musterhof · Datum: 04\.03\.2026 · Frist: 01\.04\.2026 · Betrag: 214,50 € · Archivnummer: A-0007/);
   assert.match(v.vorschlag.hinweis, /von dir bestätigt: Bereich/); assert.match(v.vorschlag.hinweis, /noch unsicher: Frist/);
   assert.equal(v.hinweis, "");
+});
+test("2.28.122: Index-Feld vorgang → fertig mit „als Vorgang anlegen/verknüpfen“ und im Hinweis; ohne Feld kein Vorgang (Gegenprobe)", () => {
+  const r = organizerUebernahme(index([eintrag(brief.name, 1200, { kategorie: "Wohnen", vorgang: "Nebenkosten Lindenweg 2025", sicherheit: { kategorie: "von dir" } }), eintrag(fremd.name, 99, { kategorie: "Wohnen", sicherheit: { kategorie: "von dir" } })]), [brief, fremd], BEREICHE);
+  const v = r.vorschlaege.get(organizerSchluessel(brief));
+  assert.equal(v.fertig.vorgang, "Nebenkosten Lindenweg 2025"); assert.equal(v.fertig.vorgangAnlegen, true); assert.match(v.vorschlag.hinweis, /Vorgang: Nebenkosten Lindenweg 2025/);
+  const w = r.vorschlaege.get(organizerSchluessel(fremd));
+  assert.equal(w.fertig.vorgang, null); assert.equal(w.fertig.vorgangAnlegen, false);
+  const lang = organizerUebernahme(index([eintrag(brief.name, 1200, { kategorie: "Wohnen", vorgang: "x".repeat(300), sicherheit: { kategorie: "von dir" } })]), [brief], BEREICHE);
+  assert.equal(lang.vorschlaege.get(organizerSchluessel(brief)).fertig.vorgang, null, "über 120 Zeichen: verworfen wie jedes zu lange Feld");
+});
+test("2.28.122: Index-`text` reist je Datei mit (Zeilenwechsel bleiben, Steuerzeichen fallen weg) – ohne `text` keiner (Gegenprobe)", () => {
+  const r = organizerUebernahme(index([eintrag(brief.name, 1200, { kategorie: "Wohnen", text: "Seite 1\nSeite 2\u0007\tEnde" }), eintrag(fremd.name, 99, { kategorie: "Wohnen" })]), [brief, fremd], BEREICHE);
+  assert.equal(r.vorschlaege.get(organizerSchluessel(brief)).text, "Seite 1\nSeite 2\tEnde");
+  assert.equal(r.vorschlaege.get(organizerSchluessel(fremd)).text, undefined);
+});
+test("2.28.122: Text aus der Übergabe-Nachricht füllt den Index, überschreibt aber keinen vorhandenen", () => {
+  const ix = index([eintrag("Brief A.pdf", 10, { kategorie: "Wohnen" }), eintrag("Brief B.pdf", 20, { kategorie: "Wohnen", text: "vom Index" })]);
+  const j = JSON.parse(indexMitTexten(ix, new Map([["brief a.pdf", "aus der Nachricht"], ["brief b.pdf", "nicht nehmen"]])));
+  assert.equal(j.dateien[0].text, "aus der Nachricht"); assert.equal(j.dateien[1].text, "vom Index");
+  assert.equal(indexMitTexten("kein json", new Map([["x", "y"]])), "kein json");
+});
+test("2.28.122: Organizer-Text am Eingang – längerer Text ersetzt den kürzeren gelesenen (gescannt: leer), kürzerer nicht (Gegenprobe)", () => {
+  const gescannt = organizerTextAnhaengen({ analysis: { contentHint: "" } }, "ganzer Text aller Seiten");
+  assert.equal(gescannt.analysis.contentHint, "ganzer Text aller Seiten"); assert.equal(gescannt.organizerText, "ganzer Text aller Seiten");
+  const voll = organizerTextAnhaengen({ analysis: { contentHint: "eine lange vorhandene Textebene mit viel mehr Inhalt" } }, "kurz");
+  assert.equal(voll.analysis.contentHint, "eine lange vorhandene Textebene mit viel mehr Inhalt");
+  assert.deepEqual(organizerTextAnhaengen({ analysis: null }, ""), { analysis: null });
 });
 test("Organizer: unbekannter Bereich wird nicht vorgeschlagen, Größe muss passen", () => {
   const r = organizerUebernahme(index([eintrag(brief.name, 1200, { kategorie: "Erfundener Bereich", schriftstueck: "Rechnung" }), eintrag(fremd.name, 100, { kategorie: "Wohnen" })]), [brief, fremd], BEREICHE);
@@ -65,10 +95,62 @@ test("Organizer: fremde, neuere, kaputte und zu große Indexe werden abgewiesen"
     assert.equal(r.ok, false); assert.ok(r.grund); assert.equal(r.vorschlaege.size, 0); assert.equal(r.doppelt.size, 0);
   }
 });
+// B3 (10.12.2026): aus dem Organizer-Klon kommen Pfade mit Unterordnern. Flach gemacht greift die Sortierung; ein Name in zwei
+// Unterordnern bekommt keine (nichts geraten). Gegenprobe: derselbe Index ungeflacht → keine Sortierung.
+test("Organizer im Rahmen: Unterordner flach, gleicher Name zweimal ohne Sortierung", () => {
+  const zwei = { name: "Zweimal.pdf", size: 77 };
+  const roh = index([eintrag("Wohnen/" + brief.name, 1200, { kategorie: "Wohnen", sicherheit: { kategorie: "von dir" } }), eintrag("A/Zweimal.pdf", 77, { kategorie: "Wohnen" }), eintrag("B/Zweimal.pdf", 77, { kategorie: "Archiv" }), eintrag("Wohnen/Alt/" + kopie.name, 1200, { pruefstand: "doppelt", doppeltVon: "Wohnen/" + brief.name })]);
+  const plan = organizerRahmenPlan(roh, [{ pfad: "Wohnen/" + brief.name, name: brief.name, size: 1200 }, { pfad: "A/Zweimal.pdf", ...zwei }, { pfad: "B/Zweimal.pdf", ...zwei }, { pfad: "Wohnen/Alt/" + kopie.name, name: kopie.name, size: 1200 }]);
+  assert.deepEqual(plan.mehrdeutig, ["zweimal.pdf"]);
+  const r = organizerUebernahme(plan.index, [brief, kopie], BEREICHE);
+  assert.equal(r.vorschlaege.get(organizerSchluessel(brief))?.vorschlag.lebensbereich, "Wohnen");
+  assert.ok(r.vorschlaege.get(organizerSchluessel(brief))?.fertig, "bestätigt = fertig");
+  assert.ok(r.doppelt.has(organizerSchluessel(kopie)), "doppeltVon zeigt auf den flachen Namen");
+  const r2 = organizerUebernahme(plan.index, [zwei, zwei], BEREICHE);
+  assert.equal(r2.vorschlaege.size, 0);
+  // Gegenprobe: ungeflacht greift nichts
+  assert.equal(organizerUebernahme(roh, [brief, kopie], BEREICHE).vorschlaege.size, 0);
+  assert.equal(organizerRahmenPlan("{", []).index, null);
+});
+// DO #158 (15.12.2026): Mail-Anhänge kommen als „Mail.eml/Anhang.pdf“ – Dateiname = alles nach dem letzten „/“; die Sortierung greift.
+test("Organizer im Rahmen: Mail-Anhang „Mail.eml/Anhang.pdf“ bekommt seine Sortierung", () => {
+  const anhang = { name: "Anhang Probe.pdf", size: 4321 };
+  const roh = index([eintrag("Post Probe.eml/Anhang Probe.pdf", 4321, { kategorie: "Wohnen", sicherheit: { kategorie: "von dir" } })]);
+  const plan = organizerRahmenPlan(roh, [{ pfad: "Post Probe.eml/Anhang Probe.pdf", ...anhang }]);
+  assert.equal(organizerUebernahme(plan.index, [anhang], BEREICHE).vorschlaege.get(organizerSchluessel(anhang))?.vorschlag.lebensbereich, "Wohnen");
+  // Gegenprobe: ungeflacht (voller Pfad) findet die Akte den Anhang nicht
+  assert.equal(organizerUebernahme(roh, [anhang], BEREICHE).vorschlaege.size, 0);
+});
 // Klaus 30.11.2026: einzeln hereingekommen (Download „organizer-index (1).json“) wird der Index am Inhalt erkannt, nie als Unterlage.
 const datei = (name, text) => ({ name, size: text.length, text: async () => text });
 for (const [name, text, soll] of [["organizer-index (1).json", index([]), true], ["sortierung.json", index([]), true], ["organizer-index.json", JSON.stringify({ format: "anders" }), false], ["notiz.json", "{", false], ["organizer-index.txt", index([]), false]]) {
   const r = await organizerIndexText(datei(name, text));
   assert.equal(!!r, soll, `${name} ${soll ? "ist" : "ist kein"} Index`); count++;
+}
+// E5/E6/R5 (HS2 14.12.2026): Antwort an den Organizer sagt, was in die Akte geht und was dort bleibt – nie „im Eingang“.
+test("Antwort an den Organizer: abgelegt / bleibt hier / nicht lesbar beim Namen, kein Abfluss in den Eingang", () => {
+  const t = organizerRahmenAntwort({ angenommen: 1, unbestaetigt: 2, fehlt: ["Kaputt.pdf"], mehrdeutig: 0, fehlen: 0, ohneIndex: false });
+  assert.match(t, /1 Datei wird in die Familienakte abgelegt/); assert.match(t, /2 Dateien bleiben hier: noch nicht von dir bestätigt/); assert.match(t, /Nicht lesbar: „Kaputt\.pdf“ – bitte neu hinzufügen/);
+  assert.doesNotMatch(t, /Eingang/);
+  assert.match(organizerRahmenAntwort({ angenommen: 0, unbestaetigt: 3, fehlt: [], mehrdeutig: 0, fehlen: 0, ohneIndex: false }), /^Nichts in die Familienakte abgelegt\. 3 Dateien bleiben hier/);
+});
+test("Grund je Datei für den Organizer: verständlich, ohne „✎“ (Gegenprobe: roher Grund des Eingangs enthielte ihn)", () => {
+  const roh = "mögliche Dublette – bitte einzeln prüfen (✎)";
+  assert.match(roh, /✎/);
+  assert.equal(grundFuerOrganizer(roh), "Liegt schon in der Familienakte (gleicher Inhalt) – nicht noch einmal abgelegt.");
+  assert.equal(grundFuerOrganizer("bitte einzeln prüfen (✎)", "Datei beschädigt."), "Datei beschädigt.");
+  assert.match(grundFuerOrganizer("zu groß für dieses Gerät – einzeln prüfen und verkleinern (✎)"), /^Zu groß für dieses Gerät – bitte vorher verkleinern/);
+  assert.equal(grundFuerOrganizer("unsicher – bitte ansehen"), "unsicher – bitte ansehen");
+  assert.equal(grundFuerOrganizer(null), "Ließ sich nicht ablegen.");
+});
+// P0: die Akte liest jede Datei vollständig zu sich; was sich nicht (ganz) lesen lässt, ist „nicht lesbar“ statt eines toten Verweises.
+{
+  const ganz = await dateiKopieren(new Blob(["Erfundener Brief."], { type: "text/plain" }), "Brief.txt");
+  assert.ok(ganz instanceof File && ganz.name === "Brief.txt" && (await ganz.text()) === "Erfundener Brief."); count++;
+  const kaputt = { size: 10, type: "text/plain", arrayBuffer: async () => { throw new Error("NotReadableError"); } };
+  assert.equal(await dateiKopieren(kaputt, "Weg.txt"), null); count++;
+  const kurz = { size: 10, type: "text/plain", arrayBuffer: async () => new ArrayBuffer(3) };
+  assert.equal(await dateiKopieren(kurz, "Halb.txt"), null); count++;
+  console.log("🟢 Datei vollständig zur Akte kopieren; unlesbar oder halb gelesen = nicht lesbar (Gegenproben)");
 }
 console.log(`Organizer-Übernahme: ${count} grün`);

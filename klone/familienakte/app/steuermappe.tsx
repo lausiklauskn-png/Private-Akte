@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronRight, PenLine, Receipt, X } from "lucide-react";
 import "./steuermappe.css";
 import { InfoPopover } from "./ui-controls";
+import { useVerschiebbar } from "./fliegend";
 import { useHandyBesitzer } from "./handy-besitzer";
 import { workspaceStorage } from "../lib/demo-workspace";
 import { STEUER_KATEGORIEN, SITUATION_START, eur, kategorieTipp, kategorieVon, mappeBauen, merkmalLesen, situationChips, situationLesen, steuerJahre, steuerVorschlag,
@@ -40,9 +41,11 @@ export function SteuerDialog({ titel, start, vorschlag, personen, onSpeichern, o
   const jahre = useMemo(() => { const h = new Date().getFullYear(); const l = new Set([h + 1, h, h - 1, h - 2, h - 3, jahr]); return [...l].sort((a, b) => b - a); }, [jahr]);
   const tun = async (m: SteuerMerkmal | null) => { setLaeuft(true); setFehler(""); try { await onSpeichern(m); onZu(); } catch (e) { setFehler(e instanceof Error ? e.message : "Nicht gespeichert."); } finally { setLaeuft(false); } };
   const speichern = () => { const c = centAus(betrag); if (betrag.trim() && c === null) { setFehler("Betrag bitte als Zahl, z. B. 42,90."); return; } void tun({ stand: "ja", jahr, kategorie, person: person || null, cent: c, absender: ja?.absender ?? vorschlag?.absender ?? null, am: new Date().toISOString(), uebergeben: ja?.uebergeben ?? null }); };
+  // B2 (HS2 10.12.2026): an der Kopfzeile verschiebbar wie das ✦-Fenster (Platz je Gerät gemerkt, Doppeltipp setzt zurück).
+  const flug = useVerschiebbar<HTMLDivElement>("familienakte_steuer_fenster_lage_v1", { sichtbar: 72, sichtbarLinks: 120 });
   return <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !laeuft) onZu(); }} onKeyDown={(e) => { if (e.key === "Escape") onZu(); }}>
-    <div className="modal steuer-dialog" role="dialog" aria-modal="true" aria-labelledby="steuer-dialog-titel" data-steuer-dialog>
-      <div className="modal-head"><div><span className="eyebrow dark sm-flach">{titel}</span><h2 id="steuer-dialog-titel">Für die Steuer</h2></div><button type="button" className="icon-button" onClick={onZu} aria-label="Fenster schließen"><X/></button></div>
+    <div ref={flug.ref} style={flug.style} className="modal steuer-dialog" role="dialog" aria-modal="true" aria-labelledby="steuer-dialog-titel" data-steuer-dialog>
+      <div className="modal-head ki-griff" {...flug.griff} title="Ziehen verschiebt das Fenster. Doppeltipp setzt es zurück." data-steuer-dialog-griff><div><span className="eyebrow dark sm-flach">{titel}</span><h2 id="steuer-dialog-titel">Für die Steuer</h2></div><button type="button" className="icon-button" onClick={onZu} aria-label="Fenster schließen"><X/></button></div>
       <form className="form-grid" onSubmit={(e) => { e.preventDefault(); speichern(); }}>
         <label><span className="sm-mit-info">Steuerjahr {vorschlag?.jahrPruefen && !ja && <em className="sm-pruefen">Jahr prüfen</em>}<InfoPopover label="Steuerjahr erklären" text="Es zählt der Tag der Zahlung, nicht das Datum der Rechnung. Eine Rechnung vom Dezember, bezahlt im Januar, gehört ins neue Jahr. Ausnahme: Lohnsteuer- und Jahresbescheinigungen gehören in das Jahr, das sie nennen."/></span>
           <select value={jahr} onChange={(e) => setJahr(Number(e.target.value))} data-steuer-dialog-jahr>{jahre.map((j) => <option key={j} value={j}>{j}</option>)}</select></label>
@@ -80,7 +83,7 @@ export function SteuerAblegenZeile({ quelle, personen, wert, onWert }: { quelle:
   const k = kategorieVon(zeige?.kategorie || v!.kategorie)!;
   return <div className={`steuer-ablegen${zeige ? " an" : ""}`} data-steuer-ablegen={zeige ? "ja" : wert?.stand === "nein" ? "nein" : "vorschlag"}>
     <Receipt size={15} aria-hidden="true"/>
-    <span className="sm-flach">{zeige ? "✓ Für die Steuer" : wert?.stand === "nein" ? "Nicht für die Steuer" : "Für die Steuer?"} · {k.wort} {(zeige || v!).jahr}{(zeige ? zeige.cent : v!.cent) != null ? ` · ${eur((zeige ? zeige.cent : v!.cent)!)}` : ""}</span>
+    <span className="sm-flach" data-erledigt={zeige ? "ja" : undefined}>{zeige ? "✓ Für die Steuer" : wert?.stand === "nein" ? "Nicht für die Steuer" : "Für die Steuer?"} · {k.wort} {(zeige || v!).jahr}{(zeige ? zeige.cent : v!.cent) != null ? ` · ${eur((zeige ? zeige.cent : v!.cent)!)}` : ""}</span>
     {!wert && v && <button type="button" className="button primary compact-button" onClick={() => onWert({ stand: "ja", jahr: v.jahr, kategorie: v.kategorie, cent: v.cent, absender: v.absender, person: null, am: new Date().toISOString() })} data-steuer-ablegen-ja>Ja</button>}
     {wert ? <button type="button" className="link-button" onClick={() => onWert(null)} data-steuer-ablegen-zurueck>zurück</button> : <button type="button" className="link-button" onClick={() => setDialog(true)}>ändern</button>}
     {dialog && <SteuerDialog titel={quelle.titel || quelle.name || "Unterlage"} vorschlag={v} start={wert} personen={personen} onSpeichern={(m) => onWert(m)} onZu={() => setDialog(false)}/>}
@@ -152,7 +155,7 @@ export function SteuermappeSeite({ dokumente, personen, speichern, onOpenDocumen
       {mappe.kacheln.map((k) => <button key={k.kategorie.id} type="button" className={`sm-kachel st-${k.status}`} aria-expanded={auf === k.kategorie.id} onClick={() => setAuf(auf === k.kategorie.id ? "" : k.kategorie.id)} data-steuer-kachel={k.kategorie.id}>
         <b className="sm-flach">{k.kategorie.wort}</b><small className="sm-flach">{k.kategorie.fach}</small>
         <span className="sm-z"><span className="sm-flach">{k.belege.length} {k.belege.length === 1 ? "Beleg" : "Belege"}</span><em data-steuer-summe>{k.cent ? eur(k.cent) : ""}</em></span>
-        <span className="sm-st sm-flach">{k.status === "elster" ? `✓ ${k.kategorie.id === "lohn" ? "kommt über ELSTER" : k.kategorie.elster}` : k.status === "voll" ? "✓ vollständig" : k.status === "fehlt" ? `● ${k.fehlt} fehlt noch` : k.status === "leer" ? "● noch leer" : k.belege.length ? "✓ gesammelt" : "–"}</span>
+        <span className="sm-st sm-flach" data-erledigt={k.status === "voll" ? "ja" : undefined}>{k.status === "elster" ? `→ ${k.kategorie.id === "lohn" ? "kommt über ELSTER" : k.kategorie.elster}` : k.status === "voll" ? "✓ vollständig" : k.status === "fehlt" ? `● ${k.fehlt} fehlt noch` : k.status === "leer" ? "● noch leer" : k.belege.length ? "✓ gesammelt" : "–"}</span>
       </button>)}
     </div>
     {offen && <section className="card sm-liste" data-steuer-liste={offen.kategorie.id}>
@@ -170,7 +173,7 @@ export function SteuermappeSeite({ dokumente, personen, speichern, onOpenDocumen
       <section className="card sm-fehlt" data-steuer-fehlt>
         <h2 className="sm-eb">Fehlt noch</h2>
         {mappe.fehlt.length ? mappe.fehlt.map((f) => <div key={f.art + f.titel} className="sm-f" data-steuer-fehlt-art={f.art}>
-          <span className={`sm-i ${f.art === "elster" ? "e" : "a"}`}>{f.art === "elster" ? "✓" : "!"}</span>
+          <span className={`sm-i ${f.art === "elster" ? "e" : "a"}`}>{f.art === "elster" ? "→" : "!"}</span>
           <span className="sm-ft"><span className="sm-flach">{f.titel}</span><small className="sm-flach">{f.kurz}</small></span>
           {f.art === "elster" && <InfoPopover label={`${f.titel} erklären`} text="Lohnsteuerbescheinigung und Versicherungsbeiträge kennt das Finanzamt schon: in ELSTER über den Belegabruf. Hier musst du nichts fotografieren."/>}
         </div>) : <p className="sm-leer sm-flach">Nichts offen.</p>}

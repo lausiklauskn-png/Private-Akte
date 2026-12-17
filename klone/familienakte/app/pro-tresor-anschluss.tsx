@@ -1,11 +1,14 @@
 import { ProVerbundAnschluss } from "./pro-verbund-anschluss";
+import { Fortschritt } from "./fortschritt";
 import { useEffect, useState } from "react";
+import { Lock, LockOpen } from "lucide-react";
 import { proTresor, proTresorCode, proTresorEinrichtenVerfuegbar, proTresorMeldung, proTresorVerfuegbar, type ProTresorZustand } from "./pro-tresor";
 import { ProTresorWoLiegtWas, PRO_TRESOR_FACH } from "./pro-tresor-hilfe";
 import { ausserhalbDesTresors, originaleInTresorUmziehen, readLocalVaultData, readProDocumentVault, setProDocumentVault } from "./local-vault";
 import { istProOriginal } from "./pro-tresor";
 import { useResolveActivity } from "./ui-activity";
 import { InfoPopover } from "./ui-controls";
+import { AKTE_NEU_OEFFNEN, ORGANIZER_LEEREN, speicherFehler, type SpeicherFehler } from "../lib/speicher-fehler";
 
 const ERKLAERUNG = "Verbindet einen vorhandenen Tresor von Workflow PDF Pro, Private Brain Pro oder BookLedgerPro. Der Ordner kann im Gerät, auf SD-Karte, USB oder in einem freigegebenen Laufwerk liegen, soweit das Betriebssystem ihn freigibt. Aktenregister und kleine Arbeitsstände bleiben im bisherigen Aktenordner. Vorhandene Dateien werden nicht automatisch verschoben. Backup und Export enthalten lesbare Originale im ausdrücklich gewählten Sicherungsordner.";
 
@@ -13,7 +16,7 @@ const ERKLAERUNG = "Verbindet einen vorhandenen Tresor von Workflow PDF Pro, Pri
 /** Sicherung einfach (Klaus 04.12.2026): auf „Tresor & Backup“ zeigt der Tresor nur Ort, Zustand und Sperren („kurz“); Kennung,
  *  „Anderen Speicher wählen“ (= Arbeitsplatz umziehen, mit Warnsatz) und „Neue Originale wieder im bisherigen Aktenordner“ stehen unter
  *  „Mehr Möglichkeiten“ („mehr“); die Zusammenarbeit mit den Pro-Apps unter Einstellungen › Pro-Apps („proapps“). Ohne `teil`: alles. */
-export function ProTresorAnschluss({ aktenHandle = null, onChange, onDokumente, teil }: { aktenHandle?: FileSystemDirectoryHandle | null; onChange?: () => void; onDokumente?: () => void; teil?: "kurz" | "mehr" | "proapps" }) {
+export function ProTresorAnschluss({ aktenHandle = null, onChange, onDokumente, teil, appSpeicher = false }: { aktenHandle?: FileSystemDirectoryHandle | null; onChange?: () => void; onDokumente?: () => void; teil?: "kurz" | "mehr" | "proapps"; /** Die Akte liegt im Speicher der App (OPFS): sagt die Karte selbst, statt einer losen Zeile darunter (HS3 15.12.2026). */ appSpeicher?: boolean }) {
   const resolveActivity = useResolveActivity();
   const [stand, setStand] = useState<ProTresorZustand>({ status: "getrennt" });
   const [busy, setBusy] = useState(false);
@@ -24,7 +27,7 @@ export function ProTresorAnschluss({ aktenHandle = null, onChange, onDokumente, 
   const ziel = zuordnung.handle === aktenHandle ? zuordnung.id : null;
   // Zahlen für „Wo liegt was?“: Unterlagen der geöffneten Akte und davon im Pro-Tresor; neu gelesen bei jeder Änderung.
   const [zahlen, setZahlen] = useState<{ gesamt: number; imTresor: number; aussen: number } | undefined>(undefined);
-  const [umzug, setUmzug] = useState<{ laeuft: boolean; text: string; fehler?: boolean } | null>(null);
+  const [umzug, setUmzug] = useState<{ laeuft: boolean; text: string; fehler?: boolean; n?: number; gesamt?: number } | null>(null);
   useEffect(() => {
     if (!aktenHandle) { setZahlen(undefined); return; }
     let lebt = true;
@@ -38,11 +41,19 @@ export function ProTresorAnschluss({ aktenHandle = null, onChange, onDokumente, 
   useEffect(() => {
     if (stand.status === "offen" && stand.id) resolveActivity("pro-tresor-anschluss");
   }, [stand.status, stand.id, resolveActivity]);
+  // 2.28.121 A2 (Klaus 15.12.2026: roter fester Satz bei vollem Speicher): der echte Grund und „Neu lesen“, bei Speicherdruck dazu „Organizer leeren“.
+  const [lesefehler, setLesefehler] = useState<SpeicherFehler | null>(null);
+  const [neuLesen, setNeuLesen] = useState(0);
   useEffect(() => {
     let lebt = true;
-    if (aktenHandle) void readProDocumentVault(aktenHandle).then((id) => { if (lebt) setZuordnung({ handle: aktenHandle, id }); }).catch(() => { if (lebt) setMeldung("Die gespeicherte Dokumentablage konnte nicht gelesen werden."); });
+    if (aktenHandle) void readProDocumentVault(aktenHandle).then((id) => { if (lebt) { setZuordnung({ handle: aktenHandle, id }); setLesefehler(null); } }).catch((e) => { if (lebt) setLesefehler(speicherFehler(e)); });
     return () => { lebt = false; };
-  }, [aktenHandle]);
+  }, [aktenHandle, neuLesen]);
+  const lesefehlerZeile = lesefehler && <p role="alert" className="pro-tresor-meldung" data-pro-tresor-lesefehler data-voll={lesefehler.voll || undefined}>
+    Ablage der Akte nicht lesbar: {lesefehler.voll ? "Speicher der App ist voll" : "gerade nicht lesbar"}. <InfoPopover text={`Technischer Grund: ${lesefehler.grund}`} label="Technischer Grund"/>{" "}
+    <button className="button secondary" type="button" data-pro-tresor-neu-lesen onClick={() => { window.dispatchEvent(new Event(AKTE_NEU_OEFFNEN)); setNeuLesen((n) => n + 1); }}>Neu lesen</button>
+    {lesefehler.voll && <>{" "}<button className="button secondary" type="button" data-organizer-leeren onClick={() => window.dispatchEvent(new Event(ORGANIZER_LEEREN))}>Organizer leeren</button></>}
+  </p>;
   useEffect(() => {
     if (!verfuegbar) return;
     let lebt = true;
@@ -86,9 +97,9 @@ export function ProTresorAnschluss({ aktenHandle = null, onChange, onDokumente, 
   /** Ein Arbeitsplatz (Klaus 03.12.2026): Originale außerhalb des Tresors umziehen – kopieren, prüfen, erst dann umstellen. */
   async function umziehen() {
     if (!aktenHandle || !stand.id) return;
-    setBusy(true); setUmzug({ laeuft: true, text: "Umzug läuft: jedes Original wird kopiert und zurückgelesen …" });
+    setBusy(true); setUmzug({ laeuft: true, text: "jedes Original wird kopiert und geprüft" });
     try {
-      const r = await originaleInTresorUmziehen(aktenHandle, stand.id, (n, gesamt) => setUmzug({ laeuft: true, text: `Umzug läuft: Original ${Math.min(n + 1, gesamt)} von ${gesamt} wird kopiert und geprüft …` }));
+      const r = await originaleInTresorUmziehen(aktenHandle, stand.id, (n, gesamt) => setUmzug({ laeuft: true, text: "Originale kopiert und geprüft", n, gesamt }));
       setZuordnung({ handle: aktenHandle, id: await readProDocumentVault(aktenHandle) });
       setUmzug({ laeuft: false, fehler: r.fehler.length > 0, text: r.fehler.length
         ? `${r.kopiert} Original${r.kopiert === 1 ? "" : "e"} im Tresor, ${r.fehler.length} am alten Ort geblieben: ${r.fehler.slice(0, 2).join(" · ")}`
@@ -107,6 +118,7 @@ export function ProTresorAnschluss({ aktenHandle = null, onChange, onDokumente, 
     return <section className="card" data-pro-tresor-arbeitsplatz>
       <span className="ui-heading-help"><h3>Arbeitsplatz (Pro-Tresor)</h3><InfoPopover label="Arbeitsplatz erklären" text={ERKLAERUNG}/></span>
       {meldung && <p role={abgebrochen ? "status" : "alert"} className={abgebrochen ? "pro-tresor-hinweis" : "pro-tresor-meldung"} data-pro-tresor-meldung>{meldung}</p>}
+      {lesefehlerZeile}
       {bestaetigung && <p role="status" data-pro-tresor-bestaetigung>{bestaetigung}</p>}
       {stand.id && <p data-tresor-kennung>Tresorkennung: {stand.id}</p>}
       {ziel && ziel !== stand.id && <p>Neue Originale gehen in den Pro-Tresor {ziel}.</p>}
@@ -126,23 +138,27 @@ export function ProTresorAnschluss({ aktenHandle = null, onChange, onDokumente, 
     {meldung && (abgebrochen
       ? <p role="status" className="pro-tresor-hinweis" data-pro-tresor-meldung data-abgebrochen>{meldung}</p>
       : <p role="alert" className="pro-tresor-meldung" data-pro-tresor-meldung>{meldung}</p>)}
+    {lesefehlerZeile}
     {stand.status === "nicht_erreichbar" && stand.ort && <p>Der gemerkte Ort bleibt gespeichert. Es wird kein anderer Speicher verwendet, bis du selbst einen anderen Tresor wählst.</p>}
     {bestaetigung && <p role="status" data-pro-tresor-bestaetigung>{bestaetigung}</p>}
     {stand.code === "FA_TRESOR_ZUSTAND_BESCHAEDIGT" && <p>Die gemerkte Verbindung ist beschädigt. Bitte den vorhandenen Pro-Tresor neu wählen. Die Tresordateien wurden nicht verändert.</p>}
-    <p data-pro-ablage data-tresor-id={ziel || undefined}>{ziel ? (ziel === stand.id ? "Neue Originale: verschlüsselt im Tresor." : "Neue Originale: verschlüsselt in einem anderen Pro-Tresor (siehe „Mehr“).") : "Neue Originale: im bisherigen Aktenordner."}</p>
+    <p data-pro-ablage data-tresor-id={ziel || undefined} className={appSpeicher && !ziel ? "ui-heading-help" : undefined}>{ziel ? (ziel === stand.id ? "Neue Originale: verschlüsselt im Tresor." : "Neue Originale: verschlüsselt in einem anderen Pro-Tresor (siehe „Mehr“).") : appSpeicher ? <><span>Neue Originale: im bisherigen Aktenordner.</span><InfoPopover label="Bisherigen Aktenordner erklären" text="Der bisherige Aktenordner liegt im Speicher der App (App-interner Speicher). Neue Originale landen noch dort, bis du „Ablage im Pro-Tresor?“ wählst – dann gehen sie verschlüsselt in den Tresor."/></> : "Neue Originale: im bisherigen Aktenordner."}</p>
+    {/* 2.28.121 A6 (Klaus 15.12.2026): bei aktivem Pro-Tresor nur eine Zeile; seit HS3 15.12. in der Karte statt lose darunter. „Browserspeicher“ nie in der App. */}
+    {appSpeicher && ziel && <p className="fine-print app-speicher-zeile ui-heading-help" data-app-speicher-zeile><span>App-interner Speicher: nicht benutzt</span><InfoPopover label="App-internen Speicher erklären" text="Neue Originale gehen verschlüsselt in den Pro-Tresor. Im Speicher der App liegt nur das Verzeichnis der Akte (Register und kleine Arbeitsstände)."/></p>}
     {ziel && (!verfuegbar || stand.id !== ziel || stand.status !== "offen") && <p>Für neue Originale und vorhandene Pro-Dateien bitte den zugeordneten Pro-Tresor in der Android- oder Windows-App verbinden und entsperren. Ohne ihn wird kein Ersatzbestand angelegt.</p>}
     {verfuegbar && <div className="button-row">
       {kurz && stand.id ? null : einrichtenMoeglich
         ? <button className={stand.id ? "button secondary" : "button primary"} type="button" data-pro-tresor-einrichten disabled={busy} onClick={() => void ausfuehren("einrichten")}>{stand.id ? "Anderen Speicher wählen …" : "Tresor einrichten – nur Speicher wählen …"}</button>
         : <button className="button secondary" type="button" data-pro-tresor-verbinden disabled={busy} onClick={() => void ausfuehren("verbinden")}>{stand.id ? "Anderen Pro-Tresor wählen …" : "Vorhandenen Pro-Tresor verbinden …"}</button>}
-      {stand.status === "gesperrt" && <button className="button primary" type="button" disabled={busy} onClick={() => void ausfuehren("entsperren")}>Pro-Tresor entsperren …</button>}
-      {stand.status === "offen" && <button className="button secondary" type="button" disabled={busy} onClick={() => void ausfuehren("sperren")}>Pro-Tresor sperren</button>}
-      {empfehlen && <button className="button primary" type="button" disabled={busy} onClick={() => void zielAendern(stand.id!)}>Neue Originale in diesem Pro-Tresor ablegen</button>}
+      {stand.status === "gesperrt" && <button className="button primary" type="button" disabled={busy} onClick={() => void ausfuehren("entsperren")} data-pro-tresor-entsperren><Lock size={16} aria-hidden="true"/> Pro-Tresor entsperren …</button>}
+      {stand.status === "offen" && <button className="button secondary" type="button" disabled={busy} onClick={() => void ausfuehren("sperren")} data-pro-tresor-sperren><LockOpen size={16} aria-hidden="true"/> Jetzt sperren</button>}
+      {/* 2.28.121 „Roter Faden“ (Klaus 15.12.2026): derselbe Text wie die rote Pille oben, rot – er fand den dunkelblauen Knopf nicht. Nach dem Tipp ✓. */}
+      {empfehlen && <span className="ui-heading-help"><button className="button knopf-roter-faden" type="button" disabled={busy} data-pro-ablage-waehlen data-roter-faden="Ablage im Pro-Tresor?" onClick={() => void zielAendern(stand.id!)}>Ablage im Pro-Tresor?</button><InfoPopover label="Ablage im Pro-Tresor erklären" text="Neue Originale werden verschlüsselt in diesem Pro-Tresor abgelegt. Vorhandene Dateien bleiben, wo sie sind (Umziehen ist ein eigener Schritt)."/></span>}
     </div>}
-    {empfehlen && <p className="ui-heading-help" data-pro-ablage-empfehlung><strong>Empfohlen:</strong> Neue Originale im Ordner „{PRO_TRESOR_FACH}“ des Tresors.<InfoPopover label="Ablage im Tresor erklären" text={`Neue Originale gehen verschlüsselt in den Ordner „${PRO_TRESOR_FACH}“ dieses Pro-Tresors – das ist der eigene Unterordner der Familienakte; nur sie schreibt dort. Vorhandene Akten bleiben, wo sie sind („In den Tresor umziehen“ holt sie nach). Du kannst jederzeit zurückwechseln.`}/></p>}
+    {empfehlen && <p className="ui-heading-help" data-pro-ablage-empfehlung><span><strong>Empfohlen:</strong> Neue Originale im Ordner „{PRO_TRESOR_FACH}“ des Tresors.</span><InfoPopover label="Ablage im Tresor erklären" text={`Neue Originale gehen verschlüsselt in den Ordner „${PRO_TRESOR_FACH}“ dieses Pro-Tresors – das ist der eigene Unterordner der Familienakte; nur sie schreibt dort. Vorhandene Akten bleiben, wo sie sind („In den Tresor umziehen“ holt sie nach). Du kannst jederzeit zurückwechseln.`}/></p>}
     {/* Ein Arbeitsplatz (Klaus 03.12.2026): ruhiger Hinweis statt Kasten, Erklärung hinter ⓘ. */}
     {(umzugMoeglich || umzug) && <p className="fine-print ui-heading-help" data-tresor-umzug data-umzug-stand={umzug ? (umzug.laeuft ? "laeuft" : umzug.fehler ? "fehler" : "fertig") : "offen"} role="status">
-      {umzug ? umzug.text : <>{zahlen!.aussen} Original{zahlen!.aussen === 1 ? "" : "e"} {zahlen!.aussen === 1 ? "liegt" : "liegen"} noch außerhalb des Tresors.</>}
+      {umzug?.laeuft ? <Fortschritt name="Umzug in den Tresor" n={umzug.n} gesamt={umzug.gesamt} text={umzug.text}/> : umzug ? umzug.text : <>{zahlen!.aussen} Original{zahlen!.aussen === 1 ? "" : "e"} {zahlen!.aussen === 1 ? "liegt" : "liegen"} noch außerhalb des Tresors.</>}
       {umzugMoeglich && !umzug?.laeuft && <button type="button" className="text-button" data-tresor-umziehen disabled={busy} onClick={() => void umziehen()}>In den Tresor umziehen</button>}
       <InfoPopover label="Umzug in den Tresor erklären" text={"Ein Gerät, ein Arbeitsplatz: die Akte arbeitet im Tresor (Ordner „Familienakte“).\n• Jedes Original wird kopiert, zurückgelesen und per Prüfsumme bestätigt.\n• Erst danach stellt die Akte um; was nicht geprüft kopiert werden konnte, bleibt am alten Ort.\n• Die alten Dateien bleiben im bisherigen Aktenordner, bis du sie selbst löschst.\n• Schutz vor Verlust gibt das Backup auf einem anderen Datenträger."}/>
     </p>}

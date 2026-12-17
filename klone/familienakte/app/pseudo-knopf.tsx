@@ -9,7 +9,7 @@
 // Die Maske (lib/maske.ts auf Modul 25) hat keinen Netzweg; hinaus gehen nur Fassungen, Dateinamen nur als D01 ….
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PasswortZeigen, VoiceTextarea } from "./ui-controls";
-import { Camera, ChevronDown, Copy, Download, Eye, FileText, FolderOpen, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
+import { Camera, Check, ChevronDown, Copy, Download, Eye, FileText, FolderOpen, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
 import { oeffnenAdresse, type KiZiel } from "../lib/ki-auftrag";
 import { mistralSenden } from "./mistral-senden";
 import { passendster, restTage, type Auftrag } from "../lib/pseudo-auftraege";
@@ -23,6 +23,8 @@ import type { Pseudonymisierer } from "../lib/ki-auftrag";
 import { extractEmlAttachments } from "../lib/central-intake";
 import { dateiAusgeben } from "./dateiausgabe";
 import { nativenOrdnerWaehlen, ordnerFehlerText, ordnerPlugin } from "./nativer-ordner";
+import { ordnerHolen, ordnerNativDa } from "./ordner-quelle";
+import { eingabeLesen } from "../stapel-werkzeug/ordner-waehlen";
 import { profileSpeichern, useMaskeProfile } from "./maske-profil-speicher";
 
 const KEY = "familienakte_pseudo_v1";
@@ -39,9 +41,10 @@ export function usePseudo(): [boolean, (an: boolean) => void] {
   return [an, setzen];
 }
 
+// Ausnahme der Knopf-Regel (Klaus 10.12.2026): echter Schalter mit Ein/Aus-Optik (grün „an“, rot „aus“, Klaus 14.11.) → `data-schalter-optik`.
 export function PseudoKnopf() {
   const [an, setzen] = usePseudo();
-  return <button type="button" className={`icon-button pseudo-knopf ${an ? "pseudo-an" : "pseudo-aus"}`} aria-pressed={an} onClick={() => setzen(!an)}
+  return <button type="button" className={`icon-button pseudo-knopf ${an ? "pseudo-an" : "pseudo-aus"}`} aria-pressed={an} onClick={() => setzen(!an)} data-schalter-optik
     title={an ? "Pseudonymisieren ist an – tippen zum Ausschalten" : "Pseudonymisieren ist aus – tippen zum Einschalten"} aria-label={`Pseudo ${an ? "an" : "aus"}`} data-pseudo-knopf={an ? "an" : "aus"}>
     <span className="pseudo-wort">Pseudo</span><small className="pseudo-zustand">{an ? "an" : "aus"}</small>
   </button>;
@@ -230,6 +233,8 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
   const [zusatz, setZusatz] = useState<string[]>([]);
   const [bleibt, setBleibt] = useState<string[]>([]);
   const [meldung, setMeldung] = useState("");
+  // Klaus 10.12.2026: nach „Nur kopieren“ sah man am Knopf nicht, dass kopiert wurde (andere Knöpfe zeigen „Kopiert“)
+  const [kopiert, setKopiert] = useState(false);
   const [busy, setBusy] = useState(false);
   const [textAuf, setTextAuf] = useState(false);
   const [briefFokus, setBriefFokus] = useState(0);
@@ -438,7 +443,7 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
     const k = await kopieren(text);
     if (k === "fehler") { setMeldung("Kopieren ging nicht. Bitte „Als Datei“ nehmen."); return; }
     const gemerkt = await auftragSichern();
-    if (nurKopieren) { setMeldung(`${kopiertText(k)}${langHinweis(text)} Das Original bleibt hier.${gemerktText(gemerkt)}`); return; }
+    if (nurKopieren) { setMeldung(`${kopiertText(k)}${langHinweis(text)} Das Original bleibt hier.${gemerktText(gemerkt)}`); setKopiert(true); window.setTimeout(() => setKopiert(false), 2500); return; }
     const netz = (window as unknown as { PBNetwork?: { ready?: boolean; offline?: boolean } }).PBNetwork;
     if (netz && (!netz.ready || netz.offline)) { setMeldung(`${kopiertText(k)} Internet für die App ist aus – oben einschalten, dann „An ${KIS[ki].name}“ noch einmal.${gemerktText(gemerkt)}`); return; }
     // ChatGPT/Claude: kurzer Auftrag gleich in der Adresse (wie der frühere Briefweg), sonst nur kopiert.
@@ -558,7 +563,8 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
       <div className="pf-rein" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void dateien(e.dataTransfer.files); }}>
         <span>{busy ? "⏳ liest …" : "Datei hierher ziehen"}</span>
         <label className="pf-kn haupt"><Plus size={14}/> Dateien<input type="file" multiple hidden disabled={busy || !p} accept=".txt,.md,.pdf,.eml,.csv,.html,.docx,image/*,message/rfc822,text/*,application/pdf" onChange={(e) => { void dateien(e.target.files); e.target.value = ""; }} data-pseudo-datei/></label>
-        <label className="pf-kn"><FolderOpen size={14}/> Ordner<input type="file" multiple hidden disabled={busy || !p} {...{ webkitdirectory: "" }} onChange={(e) => { void dateien(e.target.files); e.target.value = ""; }} data-pseudo-ordner/></label>
+        {/* Paket 119 Punkt 1: in der App echte Ordnerwahl samt Unterordnern (Baustein ordnerWaehlen), nicht die Dateiauswahl. */}
+        <label className="pf-kn"><FolderOpen size={14}/> Ordner<input type="file" multiple hidden onClick={(e) => { if (!ordnerNativDa()) return; e.preventDefault(); void ordnerHolen("Ordner für die KI wählen – alle Dateien darin").then((r) => dateien(r.dateien.map((d) => d.datei)), () => undefined); }} disabled={busy || !p} {...{ webkitdirectory: "" }} onChange={(e) => { void dateien(eingabeLesen(e.target.files || []).dateien.map((d) => d.datei)); e.target.value = ""; }} data-pseudo-ordner/></label>
         <label className="pf-kn"><Camera size={14}/> Foto<input type="file" hidden disabled={busy || !p} accept="image/*" capture="environment" onChange={(e) => { void dateien(e.target.files); e.target.value = ""; }}/></label>
         <button type="button" className="pf-kn" aria-expanded={textAuf} onClick={() => setTextAuf(!textAuf)} data-pseudo-text-auf>Text</button>
       </div>
@@ -607,7 +613,7 @@ export function PseudoFenster({ profil, basic, records = [], onProfile, onEntwur
           {mistralFrage && <p className="pf-frage" data-pseudo-mistral-frage>{mit.reduce((a, s) => a + s.funde, 0)} Angaben sind verdeckt. Jetzt an Mistral (EU) senden?
             <button type="button" className="pf-kn haupt" onClick={() => void anMistral()} data-pseudo-mistral-ja>Ja, senden</button><button type="button" className="pf-kn" onClick={() => setMistralFrage(false)}>Abbrechen</button></p>}
           <div className="pf-weiter">
-            <button type="button" className="pf-kn" disabled={!mit.length} onClick={() => void zurKi(true)} data-pseudo-kopieren><Copy size={14}/> Nur kopieren</button>
+            <button type="button" className="pf-kn" disabled={!mit.length} onClick={() => void zurKi(true)} data-pseudo-kopieren={kopiert ? "ja" : ""}>{kopiert ? <><Check size={14}/> Kopiert</> : <><Copy size={14}/> Nur kopieren</>}</button>
             <button type="button" className="pf-kn" disabled={!mit.length} aria-expanded={dateiAuf} onClick={() => setDateiAuf(!dateiAuf)} data-pseudo-speichern><Download size={14}/> Als Datei</button>
             {bildExtra && <button type="button" className="pf-kn" onClick={async () => { const b = await bildPng(bildExtra); const Item = (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem; try { if (!b || !Item) throw new Error(); await navigator.clipboard.write([new Item({ "image/png": b })]); setMeldung(`Bild ${bildExtra.kennung} kopiert – dort einfügen.`); setBildExtra(null); } catch { setMeldung("Bild kopieren geht hier nicht – „Als Datei“ nehmen."); } }} data-pseudo-bild-extra>Bild extra kopieren</button>}
             <button type="button" className="link-button pf-gruen" onClick={() => setReiter("zurueck")}>Antwort da → 2 Zurück</button>

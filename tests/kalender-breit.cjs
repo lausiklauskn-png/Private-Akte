@@ -46,7 +46,10 @@ const lies = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   { const hMonat = await p.evaluate(() => parseFloat(document.querySelector('.mk-zeitraum').style.maxHeight) || document.querySelector('.mk-zeitraum').getBoundingClientRect().height);
     await p.locator('[data-mk-ansicht-knopf=w2]').click(); await p.waitForTimeout(300);
     const w2 = await p.evaluate(() => { const l = document.querySelector('.mk-zeitraum').getBoundingClientRect(), k = document.querySelector('[data-pa-kaesten]').getBoundingClientRect(); return { h: Math.max(l.height, parseFloat(document.querySelector('.mk-zeitraum').style.maxHeight) || 0), luecke: k.top - l.bottom, hoch: document.documentElement.scrollHeight, ih: innerHeight }; });
-    const unten = await p.evaluate(() => Math.max(...[...document.querySelector('.mein-kalender').parentElement.children].map(e => e.getBoundingClientRect().bottom)));
+    // 2.28.122: die Zeilen sind flacher (Dauerregel Listenzeile), die Liste ist so hoch wie ihr Inhalt (FA Punkt 20) – mit wenigen Einträgen füllt
+    // sie den Platz nicht. Gemessen wird darum, wo die Seite endet, wenn die Liste ihre erlaubte Höhe (max-height = freier Platz) ausschöpft.
+    const unten = await p.evaluate(() => { const l = document.querySelector('.mk-zeitraum'), r = l.getBoundingClientRect(), voll = r.top + (parseFloat(l.style.maxHeight) || r.height);
+      return Math.max(...[...document.querySelector('.mein-kalender').parentElement.children].map(e => e.getBoundingClientRect().bottom + (e.contains(l) ? 0 : Math.max(0, voll - r.bottom)))); });
     soll(w2.h >= hMonat && unten >= w2.ih - 160 && w2.hoch <= w2.ih + 2, `breit, 2 Wochen: Liste füllt bis zu den Kästen, die Seite füllt den Bildschirm ohne Rollen (Liste ${Math.round(w2.h)} px, Inhalt bis ${Math.round(unten)} von ${w2.ih})`);
     await p.locator('[data-mk-ansicht-knopf=monat]').click(); await p.waitForTimeout(200); }
   await p.screenshot({ path: 'p/kalender-breit.png' });

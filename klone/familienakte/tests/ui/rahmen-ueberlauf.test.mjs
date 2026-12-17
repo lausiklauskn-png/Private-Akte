@@ -73,7 +73,8 @@ const messen = (page) => page.evaluate(() => {
       }
       const re = /\S{4,}/g; let m;
       while ((m = re.exec(v))) {
-        const wort = m[0]; if (/[-/@_.:\\]|^https?/.test(wort)) continue;
+        // Satzzeichen am Rand zählen nicht (HS3 15.12.2026: „Empfo hlen:“ und jedes Wort vor einem Punkt fielen sonst durch).
+        const wort = m[0], kern = wort.replace(/^[([„«"'‚“]+/, "").replace(/[.,:;!?)\]»“”"'‘…]+$/, ""); if (kern.length < 4 || /[-/@_.:\\]|^https?/.test(kern)) continue;
         const range = document.createRange(); range.setStart(n, m.index); range.setEnd(n, m.index + wort.length);
         const rs = [...range.getClientRects()].filter((x) => x.width > 0.5);
         if (rs.length > 1 && Math.abs(rs[0].top - rs[rs.length - 1].top) > 2) { funde.push({ art: "Wort umgebrochen", wo: name(el), text: wort }); break; }
@@ -152,7 +153,7 @@ try {
   const ALT = {
     "Vorgänge": ".context-review-list > article { grid-template-columns: 1fr !important; } .context-review-list > article > div { min-width: auto !important; } .context-review-list > article strong { overflow-wrap: normal !important; }",
     "Steuermappe": ".sm-flach { white-space: normal !important; overflow: visible !important; overflow-wrap: normal !important; } .sm-zwei { grid-template-columns: 1fr 1fr !important; }",
-    "Kalender & Fristen": ".flach-e { flex: 0 0 auto !important; overflow: visible !important; text-overflow: clip !important; } .fz-kopf .mk-text > strong { text-overflow: clip !important; }",
+    "Kalender & Fristen": ".flach-e { flex: 0 0 auto !important; overflow: visible !important; text-overflow: clip !important; } .fz-kopf .mk-text > strong { text-overflow: clip !important; } .flach-e, .fz-kopf .mk-text > strong { min-width: max-content !important; white-space: nowrap !important; }", // seit „Feste Höhen“ (schmalere Knöpfe) passt der Titel sonst auch mit dem alten CSS
   };
   for (const [ort, css] of Object.entries(ALT)) {
     await step(`Gegenprobe ${ort}: mit altem CSS bei 320px rot, ohne wieder grün`, async () => {
@@ -170,7 +171,7 @@ try {
     await page.setViewportSize({ width: 1000, height: 900 }); await menuEintrag(page, "Vorgänge");
     await page.locator("[data-vorgang-zeile] [data-cockpit-eintrag]").first().click(); await page.locator("[data-vorgang-werkzeuge]").waitFor();
     await page.setViewportSize({ width: 320, height: 900 }); await page.waitForTimeout(250);
-    await page.evaluate(() => { const st = document.createElement("style"); st.id = "rahmen-alt"; st.textContent = ".breadcrumb .pfad > button { flex: none !important; overflow: visible !important; } .cockpit-dossier .case-timeline > button strong { white-space: normal !important; overflow: visible !important; } .cockpit-dossier .case-timeline > button > span:not(.badge) { min-width: auto !important; }"; document.head.appendChild(st); });
+    await page.evaluate(() => { const st = document.createElement("style"); st.id = "rahmen-alt"; st.textContent = ".breadcrumb .pfad > button { flex: none !important; overflow: visible !important; } .cockpit-dossier .case-timeline > button strong { white-space: normal !important; overflow: visible !important; } .cockpit-dossier .case-timeline > button > span:not(.badge) { min-width: auto !important; } .cockpit-dossier .case-timeline > button { max-height: none !important; overflow: visible !important; } .cockpit-dossier .case-timeline > button > span:not(.badge), .cockpit-dossier .case-timeline > button strong { white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; min-width: max-content !important; }"; document.head.appendChild(st); });
     await page.waitForTimeout(250); const alt = await messen(page);
     await page.evaluate(() => document.getElementById("rahmen-alt")?.remove());
     await page.waitForTimeout(250); const neu = await messen(page);

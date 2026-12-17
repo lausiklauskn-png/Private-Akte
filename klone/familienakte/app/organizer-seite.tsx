@@ -1,0 +1,205 @@
+// Seite „Datei-Organizer (in der Familienakte)“ (B3, HS2 10.12.2026). Zeigt den Klon unter public/apps/organizer/ (byte-gleich,
+// Pin public/apps/organizer.herkunft.json, tools/organizer-app-nachziehen.mjs) in einem Rahmen. Speicher, Ordnerzugriff und
+// Übergabe stellt die Brücke public/apps/fa-organizer-bruecke.js. Was der Organizer übergibt, geht in den Eingang der Akte – mit
+// seiner Sortierung als Vorschlag; von dir Bestätigtes legt der Eingang danach selbst ab (alle Prüfungen wie sonst auch).
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ChevronLeft } from "lucide-react";
+import { NotizKnopf } from "./notiz-knopf";
+import { ORGANIZER_RAHMEN_MAX, indexMitTexten, organizerRahmenAntwort, organizerRahmenPlan } from "../lib/organizer-rahmen";
+import { ORGANIZER_INDEX, organizerSchluessel, organizerUebernahme } from "../lib/organizer-uebernahme";
+import { FAWOGA_LIFE_AREAS } from "../lib/document-intake";
+import { ORGANIZER_BRIEF, dateiKopieren, type BriefAntwort } from "./organizer-annahme";
+import { istAbbruch, ordnerHolen, ordnerNativDa } from "./ordner-quelle";
+import { lernFremdZaehlen } from "./lern-zaehler";
+import { arbeitDienst } from "./arbeit-dienst";
+import { leserWaehlen, leserWahl } from "./lesekern";
+import { AKTE_NEU_OEFFNEN, AKTE_NICHT_LESBAR, ORGANIZER_LEEREN } from "../lib/speicher-fehler";
+import { stapelOrdnerGemerkt, stapelOrdnerWaehlen, stapelOrdnerWieder } from "./stapel-ordner";
+
+/** Lernbericht (DO-Vertrag 14.12.): der Organizer schickt jeweils seinen GANZEN Stand ({ abschnitt: "organizer", schluessel, anzahl }),
+ *  lernFremdZaehlen addiert – darum geht nur der Zuwachs seit der letzten Meldung weiter (Stand je Gerät gemerkt). Wurde im Organizer
+ *  zurückgesetzt (Zahl kleiner als zuletzt), gilt die neue Zahl als Zuwachs. Nur Zählwerte, keine Texte. */
+const LERN_STAND = "familienakte-organizer-lern-stand-v1";
+export function lernZuwachs(vorher: Record<string, number>, werte: unknown): { zuwachs: Array<{ abschnitt: "organizer"; schluessel: string; anzahl: number }>; stand: Record<string, number> } {
+  const stand = { ...vorher }; const zuwachs: Array<{ abschnitt: "organizer"; schluessel: string; anzahl: number }> = [];
+  for (const w of (Array.isArray(werte) ? werte : [werte]).slice(0, 60)) {
+    const e = w && typeof w === "object" ? w as { abschnitt?: unknown; schluessel?: unknown; anzahl?: unknown } : null;
+    if (!e || e.abschnitt !== "organizer" || typeof e.schluessel !== "string" || typeof e.anzahl !== "number" || !Number.isInteger(e.anzahl) || e.anzahl < 0) continue;
+    const alt = stand[e.schluessel] || 0; const d = e.anzahl >= alt ? e.anzahl - alt : e.anzahl;
+    stand[e.schluessel] = e.anzahl;
+    if (d > 0) zuwachs.push({ abschnitt: "organizer", schluessel: e.schluessel, anzahl: d });
+  }
+  return { zuwachs, stand };
+}
+function lernenVomOrganizer(werte: unknown) {
+  let vorher: Record<string, number> = {}; try { vorher = JSON.parse(localStorage.getItem(LERN_STAND) || "{}") || {}; } catch { /* leer */ }
+  const r = lernZuwachs(vorher, werte);
+  if (r.zuwachs.length) lernFremdZaehlen(r.zuwachs);
+  try { localStorage.setItem(LERN_STAND, JSON.stringify(r.stand)); } catch { /* nur für diese Sitzung */ }
+}
+
+/** Rahmen-Seite (DO-Vertrag 14.12.2026, E4/R6/R9): was die Akte dem Organizer im Rahmen anbietet. Die Brücke
+ *  (public/apps/fa-organizer-bruecke.js) liest es über window.parent und legt es als freiwillige Haken an DO_RAHMEN. Beim Laden dieses
+ *  Moduls gesetzt – also bevor der Rahmen lädt. Texterkennung: der Lesekern der Akte mit ihrer Wahl Genau/Schnell (R9). */
+export type FamilienakteRahmen = {
+  ocr: (c: HTMLCanvasElement) => Promise<Array<{ text: string; y: number; x?: number; w?: number; h?: number; unsicher?: Array<{ s: number; l: number }> }>>;
+  nativ: () => boolean;
+  ordnerWaehlen: () => Promise<{ name: string; dateien: Array<{ pfad: string; datei: File }> } | null>;
+  lernen: (werte: unknown) => void;
+  /** 2.28.120 Nachtlauf: Gerät wach halten (Android: Vordergrunddienst + WakeLock, Leiste „Familienakte verarbeitet n von m“) */
+  wach: () => Promise<{ start: (t: string) => Promise<unknown>; update: (t: string, n: number, gesamt: number) => Promise<unknown>; stop: () => Promise<unknown> }>;
+  /** 2.28.120 Nachtlauf: nachts „Genau“, danach die Wahl von vorher (dieselbe Wahl wie Einstellungen › Texterkennung) */
+  lesart: { lesen: () => "genau" | "schnell"; waehlen: (w: "genau" | "schnell") => void };
+  /** 2.28.120 Nachtlauf: der gemerkte Scan-Ordner der Akte (dauerhafte Freigabe) – Fortsetzen nach Neustart/Update ohne Neuwahl */
+  stapelOrdner: { gemerkt: () => { name: string } | null; waehlen: () => Promise<{ name: string; dateien: File[] }>; wieder: () => Promise<{ name: string; dateien: File[] } | null> };
+};
+/** Leistenmeldung: „Familienakte verarbeitet 4 von 97 · Datei 4 von 97 · Seite 12 von 40 · Name.pdf“ → Titel vor dem ersten „ · “, Rest als Text. */
+const leiste = (t: string) => { const i = t.indexOf(" · "); return i < 0 ? { titel: t, text: "" } : { titel: t.slice(0, i), text: t.slice(i + 3) }; };
+(window as unknown as { FamilienakteRahmen?: FamilienakteRahmen }).FamilienakteRahmen = {
+  ocr: async (c) => (await (await import("./wfpdf-kern")).ocrZeilen(c)).map((z) => ({ text: z.text, y: z.y, x: z.x, w: z.w, h: z.h, ...(z.unsicher ? { unsicher: z.unsicher.map((u) => ({ s: u.s, l: u.l })) } : {}) })),
+  nativ: ordnerNativDa,
+  lernen: lernenVomOrganizer,
+  wach: async () => ({
+    start: (t) => { const l = leiste(t); return arbeitDienst.start(l.text, l.titel); },
+    update: (t, n, gesamt) => { const l = leiste(t); return arbeitDienst.update(l.text, n, gesamt, l.titel); },
+    stop: () => arbeitDienst.stop(),
+  }),
+  lesart: { lesen: leserWahl, waehlen: leserWaehlen },
+  stapelOrdner: { gemerkt: stapelOrdnerGemerkt, waehlen: stapelOrdnerWaehlen, wieder: stapelOrdnerWieder },
+  ordnerWaehlen: async () => {
+    try { const r = await ordnerHolen("Ordner für den Datei-Organizer wählen – alle Dateien darin (auch in Unterordnern)"); return { name: r.name, dateien: r.dateien }; }
+    catch (e) { if (istAbbruch(e)) return null; throw e; }
+  },
+};
+
+export const ORGANIZER_ADRESSE = "apps/organizer/index.html";
+/** Nur im Organizer Bestätigtes, schon als eigene Kopie der Akte gelesen; `uebergabe` = Kennung für die Antworten je Datei. */
+export type OrganizerUebergabe = { uebergabe: string; dateien: Array<{ pfad: string; datei: File }>; index: File };
+
+/** dateien (B5): gerade gezogene Blätter aus „Ablegen › Fotografieren › Mehrere Seiten“ – gehen in den Organizer wie hineingezogen. */
+/** Klaus 10.12.2026 (Tablet, Vergleich mit der Privaten Akte): der Organizer ist ein Werkzeug im Vollbild – oben nur eine flache Zeile
+ *  „Datei-Organizer · ‹ Akte“, keine Kopfleiste, kein Menü, keine Suche, kein Pfad, kein Seitentitel der Akte darüber. „‹ Akte“ (auch Esc
+ *  und das Zurück des Geräts) führt zur Startseite der Akte (HS2 10.12.); die Arbeit im Organizer bleibt in seinem Speicher. Hülle wie in der
+ *  Privaten Akte (app.js `fRahmen`: Name + Unterzeile, Meldung, Glocke, „‹ Akte“); die Akte darunter ist unsichtbar (`organizer-offen`),
+ *  nur ihre Fenster (z. B. die Glocke „Erinnerung“) dürfen darüber. */
+export function OrganizerSeite({ sichtbar, onZurueck, onUebergabe, akteBereit, dateien = null, onDateienGenommen }: {
+  /** Der Rahmen bleibt geladen, auch wenn man mit „‹ Akte“ zur Akte geht (P0, Gerätetest 2.28.118: nach dem Zurückkommen war die
+   *  importierte Datei weg – der Organizer hält Einzeldateien im Arbeitsspeicher). Unsichtbar = versteckt, nicht ausgehängt. */
+  sichtbar: boolean; onZurueck: () => void; onUebergabe: (u: OrganizerUebergabe) => Promise<boolean>;
+  /** 2.28.121 A3: vor dem Übergeben – null = Akte lesbar (still neu geöffnet, falls nötig), sonst der Grund für jede Datei. */
+  akteBereit?: () => Promise<string | null>; dateien?: File[] | null; onDateienGenommen?: () => void }) {
+  const rahmen = useRef<HTMLIFrameElement>(null);
+  const uebergabe = useRef(onUebergabe); uebergabe.current = onUebergabe;
+  const bereitRef = useRef(akteBereit); bereitRef.current = akteBereit;
+  // 2.28.121 A2: „Organizer leeren“ aus einer Meldung der Akte → Seite Organizer, der Rahmen bekommt „fa-organizer-leeren“.
+  useEffect(() => { const h = () => window.setTimeout(() => rahmen.current?.contentWindow?.postMessage({ typ: "fa-organizer-leeren" }, location.origin), 300);
+    window.addEventListener(ORGANIZER_LEEREN, h); return () => window.removeEventListener(ORGANIZER_LEEREN, h); }, []);
+  const [bereit, setBereit] = useState(false);
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string; neu?: boolean } | null>(null);
+  const lauf = useRef(new Map<string, { gesamt: number; abgelegt: number; zurueck: string[]; fehlt: string[] }>());
+  const zurueck = useRef(onZurueck); zurueck.current = onZurueck;
+  const knopf = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const an = async (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.source !== rahmen.current?.contentWindow) return;
+      const d = (e.data || {}) as { typ?: string; id?: unknown; index?: unknown; dateien?: unknown; fehlen?: unknown };
+      if (d.typ === "fa-organizer-bereit") { setBereit(true); return; }
+      if (d.typ === "fa-speicher-frei") { window.dispatchEvent(new Event(AKTE_NEU_OEFFNEN)); return; }
+      if (d.typ !== "fa-organizer-uebergabe" || typeof d.id !== "string" || d.id.length > 160) return;
+      const uid = d.id;
+      const antwort = (ok: boolean, text: string, je: BriefAntwort[] = [], neu = false) => { setMeldung({ ok, text, neu }); rahmen.current?.contentWindow?.postMessage({ typ: "fa-organizer-angenommen", id: uid, ok, text, je: je.map(({ pfad, name, stand, text: t }) => ({ pfad, name, stand, text: t })) }, location.origin); };
+      const roh = Array.isArray(d.dateien) ? d.dateien : [];
+      const liste = roh.filter((x): x is { pfad: string; datei: File } => !!x && typeof (x as { pfad?: unknown }).pfad === "string" && (x as { datei?: unknown }).datei instanceof Blob);
+      if (!liste.length || liste.length !== roh.length || liste.length > ORGANIZER_RAHMEN_MAX) { antwort(false, liste.length > ORGANIZER_RAHMEN_MAX ? `Höchstens ${ORGANIZER_RAHMEN_MAX} Dateien auf einmal.` : "Keine Dateien angekommen."); return; }
+      // 0. 2.28.121 A3 (Klaus 15.12.2026: „0 von 10 angenommen … Ist der Tresor offen?“ – die Akte war seit dem Start ohne Aktenordner):
+      //    ohne lesbare Akte startet die Übergabe nicht; jede Datei bekommt den Grund, nichts wird kopiert.
+      const nichtBereit = bereitRef.current ? await bereitRef.current().catch(() => AKTE_NICHT_LESBAR) : null;
+      if (nichtBereit) {
+        antwort(false, nichtBereit, liste.map((x) => ({ uebergabe: uid, pfad: x.pfad, name: x.pfad.split(/[\\/]/).filter(Boolean).pop() || "Datei", stand: "fehler", text: nichtBereit })));
+        return;
+      }
+      // 1. Jede Datei vollständig zur Akte kopieren, bevor irgendetwas „angenommen“ heißt.
+      const je: BriefAntwort[] = [], fehlt: string[] = [], kopien: Array<{ pfad: string; datei: File }> = [];
+      for (const x of liste) {
+        const name = x.pfad.split(/[\\/]/).filter(Boolean).pop() || "Datei";
+        const k = await dateiKopieren(x.datei, name);
+        if (k) kopien.push({ pfad: x.pfad, datei: k });
+        else { fehlt.push(name); je.push({ uebergabe: uid, pfad: x.pfad, name, stand: "fehlt", text: `„${name}“ ließ sich nicht lesen – bitte neu hinzufügen.` }); }
+      }
+      // 2. Nur von dir Bestätigtes geht in die Akte; alles andere bleibt im Organizer (E5/E6).
+      const plan = typeof d.index === "string" ? organizerRahmenPlan(d.index, kopien.map((k) => ({ pfad: k.pfad, name: k.datei.name, size: k.datei.size }))) : { index: null, mehrdeutig: [] as string[], grund: "" };
+      // 2.28.122: Text je Datei aus der Nachricht (vom Organizer gelesen) – in den Index, wo der keinen trägt
+      const texte = new Map<string, string>();
+      for (const x of roh as Array<{ pfad?: unknown; text?: unknown }>) if (typeof x?.pfad === "string" && typeof x.text === "string" && x.text.trim()) texte.set(x.pfad.split(/[\\/]/).filter(Boolean).pop()!.toLocaleLowerCase("de"), x.text.slice(0, 300000));
+      if (plan.index && texte.size) plan.index = indexMitTexten(plan.index, texte);
+      const sortierung = plan.index ? organizerUebernahme(plan.index, kopien.map((k) => k.datei), FAWOGA_LIFE_AREAS) : null;
+      const doppelName = (k: { datei: File }) => plan.mehrdeutig.includes(k.datei.name.toLocaleLowerCase("de"));
+      const fertig = kopien.filter((k) => !doppelName(k) && !!sortierung?.vorschlaege.get(organizerSchluessel(k.datei))?.fertig);
+      const offen = kopien.filter((k) => !fertig.includes(k));
+      for (const k of offen) je.push({ uebergabe: uid, pfad: k.pfad, name: k.datei.name, stand: "unbestaetigt", text: doppelName(k) ? "Gleicher Name in mehreren Unterordnern – bitte umbenennen, dann bestätigen." : `${(sortierung?.vorschlaege.get(organizerSchluessel(k.datei))?.offen) || (plan.index ? "Im Organizer noch nicht eingeordnet" : "Noch nicht von dir bestätigt")} – bleibt im Organizer.` });
+      let ok = fertig.length > 0;
+      if (fertig.length) {
+        try { ok = await uebergabe.current({ uebergabe: uid, dateien: fertig, index: new File([plan.index!], ORGANIZER_INDEX, { type: "application/json" }) }); } catch { ok = false; }
+        for (const k of fertig) je.push({ uebergabe: uid, pfad: k.pfad, name: k.datei.name, stand: ok ? "angenommen" : "fehler", text: ok ? "Wird in die Familienakte abgelegt …" : "Die Familienakte konnte die Datei nicht annehmen. Ist der Tresor offen?" });
+        if (ok) lauf.current.set(uid, { gesamt: fertig.length, abgelegt: 0, zurueck: [], fehlt: [...fehlt] });
+      }
+      const mehrdeutig = offen.filter(doppelName).length;
+      antwort(ok, fertig.length && !ok ? "Die Familienakte konnte die Dateien nicht annehmen. Ist der Tresor offen?"
+        : organizerRahmenAntwort({ angenommen: fertig.length, unbestaetigt: offen.length - mehrdeutig, fehlt, mehrdeutig, fehlen: Array.isArray(d.fehlen) ? d.fehlen.length : 0, ohneIndex: !plan.index }), je, fehlt.length > 0);
+    };
+    const hoer = (e: MessageEvent) => { void an(e); };
+    window.addEventListener("message", hoer);
+    return () => window.removeEventListener("message", hoer);
+  }, []);
+  // R5: jede Datei meldet einzeln, ob sie in der Akte liegt – oder mit Grund zurück an ihre Zeile im Organizer.
+  useEffect(() => {
+    const brief = (e: Event) => {
+      const a = (e as CustomEvent<BriefAntwort>).detail; if (!a) return;
+      rahmen.current?.contentWindow?.postMessage({ typ: "fa-organizer-brief", id: a.uebergabe, pfad: a.pfad, name: a.name, stand: a.stand, text: a.text }, location.origin);
+      const l = lauf.current.get(a.uebergabe); if (!l) return;
+      if (a.stand === "abgelegt") l.abgelegt++; else l.zurueck.push(`„${a.name}“ – ${a.text}`);
+      const fertig = l.abgelegt + l.zurueck.length >= l.gesamt;
+      // HS2 14.12.: „Neu hinzufügen“ nur, wenn in DIESER Übergabe wirklich eine Datei fehlte – und dann steht es auch im Satz
+      setMeldung({ neu: l.fehlt.length > 0, ok: !l.zurueck.length && !l.fehlt.length, text: `${fertig ? "✓ " : ""}${l.abgelegt} von ${l.gesamt} in der Familienakte abgelegt.${l.zurueck.length ? ` Zurück im Organizer: ${l.zurueck.join(" · ")}` : ""}${l.fehlt.length ? ` Nicht lesbar: ${l.fehlt.map((n) => `„${n}“`).join(", ")} – bitte neu hinzufügen.` : ""}` });
+      if (fertig) lauf.current.delete(a.uebergabe);
+    };
+    window.addEventListener(ORGANIZER_BRIEF, brief);
+    return () => window.removeEventListener(ORGANIZER_BRIEF, brief);
+  }, []);
+  const genommen = useRef(onDateienGenommen); genommen.current = onDateienGenommen;
+  useEffect(() => {
+    if (!bereit || !dateien?.length) return;
+    rahmen.current?.contentWindow?.postMessage({ typ: "fa-organizer-dateien", id: crypto.randomUUID(), dateien }, location.origin);
+    genommen.current?.();
+  }, [bereit, dateien]);
+  useEffect(() => {
+    if (!sichtbar) return;
+    const taste = (e: KeyboardEvent) => { if (e.key === "Escape") zurueck.current(); };
+    const geraet = () => zurueck.current();
+    window.addEventListener("keydown", taste);
+    window.addEventListener("familienakte:zurueck", geraet);
+    const vorher = document.body.style.overflow; document.body.style.overflow = "hidden";
+    document.documentElement.classList.add("organizer-offen");
+    // HS2: die Akte darunter ist für Tab-Taste und Screenreader weg (inert + aria-hidden) – außer solange eines ihrer Fenster offen ist
+    // (z. B. die Glocke „Erinnerung“ aus der Leiste), das liegt in der Akte und muss bedienbar sein.
+    const akte = document.getElementById("root");
+    const sperren = () => { if (!akte) return; const fenster = !!akte.querySelector(".modal-backdrop"); akte.toggleAttribute("inert", !fenster); if (fenster) akte.removeAttribute("aria-hidden"); else akte.setAttribute("aria-hidden", "true"); };
+    sperren();
+    const wache = akte ? new MutationObserver(sperren) : null;
+    wache?.observe(akte!, { childList: true, subtree: true });
+    knopf.current?.focus();
+    return () => { window.removeEventListener("keydown", taste); window.removeEventListener("familienakte:zurueck", geraet); document.body.style.overflow = vorher; document.documentElement.classList.remove("organizer-offen"); wache?.disconnect(); akte?.removeAttribute("inert"); akte?.removeAttribute("aria-hidden"); };
+  }, [sichtbar]);
+  // Versteckt bleibt nur der Halter mit dem Rahmen; Kennzeichen und Leiste gibt es nur, solange der Organizer zu sehen ist.
+  return createPortal(<div className="pro-verbund-rahmen organizer-vollbild" hidden={!sichtbar} data-organizer-halter data-organizer-seite={sichtbar ? (bereit ? "bereit" : "laedt") : undefined} role="dialog" aria-modal="true" aria-label="Datei-Organizer">
+    {sichtbar && <div className="pro-verbund-kopf organizer-kopf" data-organizer-kopf>
+      <h2>Datei-Organizer<small>Dateien sortieren, dann an die Akte übergeben</small></h2>
+      {meldung && <span className={`organizer-meldung${meldung.ok ? "" : " schlecht"}`} role="status" aria-live="polite" title={meldung.text} data-organizer-meldung>{meldung.text}</span>}
+      {meldung?.neu && <button type="button" className="button secondary klein" onClick={() => rahmen.current?.contentWindow?.postMessage({ typ: "fa-organizer-zeigen", ziel: "ordner" }, location.origin)} data-organizer-neu-hinzufuegen>Neu hinzufügen</button>}
+      <span className="organizer-glocke"><NotizKnopf/></span>
+      <button ref={knopf} type="button" className="button secondary klein organizer-zurueck" onClick={() => zurueck.current()} aria-label="Datei-Organizer schließen, zurück zur Familienakte" data-organizer-zurueck><ChevronLeft size={16}/> Akte</button>
+    </div>}
+    <iframe ref={rahmen} className="organizer-rahmen" src={ORGANIZER_ADRESSE} title="Datei-Organizer" data-organizer-rahmen/>
+  </div>, document.body);
+}

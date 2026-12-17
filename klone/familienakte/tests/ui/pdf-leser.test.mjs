@@ -34,8 +34,8 @@ try {
   const page = await (await browser.newContext(DESKTOP)).newPage(); page.setDefaultTimeout(120000);
   const errors = collectErrors(page);
   await page.goto(app.base, { waitUntil: "networkidle" }); await ready(page);
-  if (!await page.locator("[data-stapel-pruefen-start]").isVisible().catch(() => false)) await footer(page, "Eingang");
-  await page.click("[data-stapel-pruefen-start]");
+  if (!await page.locator("[data-eingang-kacheln]").isVisible().catch(() => false)) await footer(page, "Eingang");
+  await page.evaluate(() => dispatchEvent(new Event("familienakte:stapel-pruefen-oeffnen")));
   await page.setInputFiles("[data-stapel-datei]", [{ name: "Leser Stapel.pdf", mimeType: "application/pdf", buffer: Buffer.from(await textPdf(page, seiten), "base64") }]);
   await page.click('[data-stapel-schritt="waehlen"] [data-stapel-weiter]');
   await page.waitForSelector("[data-stapel-art]", { timeout: 300000 });
@@ -73,6 +73,14 @@ try {
     const kopf = await page.locator("[data-stapel-leser-kopf]").innerText();
     return soll(a.feld === "37" && a.abstand < 40 && /^Brief 9 von/.test(kopf), { a, kopf }) && `Seite ${a.feld}, ${kopf.split("·")[0].trim()}`;
   });
+  // Paket 119 Punkt 5 (Klaus: „Brief 2 von 2, Seite 6 von 6, 3 Seiten weggelassen“ – Seite blieb leer): nach jedem Sprung ist die
+  // Zielseite gezeichnet, auch die letzte; eine Seite, die sich nicht zeichnen lässt, sagt es („Seite neu zeichnen“), statt leer zu bleiben.
+  await step("Sprung auf die letzte Seite: sie ist gezeichnet (nicht leer); keine Seite bleibt still leer", async () => {
+    await page.fill("input[data-leser-seite]", String(N)); await page.press("input[data-leser-seite]", "Enter");
+    const ok = await page.waitForFunction((n) => document.querySelector(`section[data-leser-seite="${n - 1}"] canvas`)?.classList.contains("fertig"), N, { timeout: 15000 }).then(() => true, () => false);
+    const leer = await page.evaluate((n) => { const c = document.querySelector(`section[data-leser-seite="${n - 1}"] canvas`); return { w: c?.width || 0, neu: !!document.querySelector("[data-leser-neu-zeichnen]") }; }, N);
+    return soll(ok && leer.w > 0 && !leer.neu, { ok, ...leer }) && `Seite ${N} gezeichnet (${leer.w}px breit)`;
+  });
   await step("Seite weglassen mit Rückgängig; Drehen 90° (Anzeige quer)", async () => {
     await page.click('[data-seite-weglassen="4"]');
     const z1 = await page.locator("[data-stapel-weg-zahl]").innerText();
@@ -102,8 +110,8 @@ try {
   await step("Handy 390: Kopf in einer Zeile, nichts über den Rand", async () => {
     const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })).newPage();
     await p.goto(app.base, { waitUntil: "networkidle" }); await ready(p);
-    if (!await p.locator("[data-stapel-pruefen-start]").isVisible().catch(() => false)) await footer(p, "Eingang");
-    await p.click("[data-stapel-pruefen-start]");
+    if (!await p.locator("[data-eingang-kacheln]").isVisible().catch(() => false)) await footer(p, "Eingang");
+    await p.evaluate(() => dispatchEvent(new Event("familienakte:stapel-pruefen-oeffnen")));
     await p.setInputFiles("[data-stapel-datei]", [{ name: "Handy.pdf", mimeType: "application/pdf", buffer: Buffer.from(await textPdf(p, seiten.slice(0, 12)), "base64") }]);
     await p.click('[data-stapel-schritt="waehlen"] [data-stapel-weiter]'); await p.waitForSelector("[data-stapel-art]", { timeout: 120000 });
     await p.fill("[data-leser-suche]", "Sehr");

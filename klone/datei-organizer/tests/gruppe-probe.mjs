@@ -1,5 +1,6 @@
 // Probe Gruppe je Absender (0.4.44 Punkt 9, HS4/Klaus 16.12.) gegen die gebaute App. Nur erfundene Dateien (Testordner, erfundene Absender).
 //  · „Fertig sortiert“: Briefe desselben Absenders stehen zusammen unter einer Kopfzeile „<Absender> (n)“ mit eigenem Haken
+//  · Paket 122: zuerst nach Vorgang (wiederkehrende Kopfzeile), dann nach Absender
 //  · der Haken der Gruppe bestätigt genau diese Briefe, andere bleiben ohne Haken; Absender mit einem Brief ohne Kopfzeile
 //   node tests/gruppe-probe.mjs                      → grün
 //   node tests/gruppe-probe.mjs --wurzel <alter Stand> → Gegenprobe (vor der Gruppe): muss ROT werden
@@ -48,6 +49,15 @@ try {
   const stand = await p.evaluate(() => ({ gruppe: [...document.querySelectorAll('[data-absender-gruppe="Pensionskasse Beispiel"] [data-sicher-haken]')].map((x) => x.checked),
     andere: [...document.querySelectorAll("[data-sicher]")].filter((r) => !r.closest('[data-absender-gruppe="Pensionskasse Beispiel"]')).map((r) => r.querySelector("[data-sicher-haken]")?.checked) }));
   soll(`Haken der Gruppe bestätigt genau ihre Briefe (${JSON.stringify(stand)})`, stand.gruppe.length === 3 && stand.gruppe.every(Boolean) && stand.andere.length >= 1 && stand.andere.every((x) => !x));
+  // Paket 122: wiederkehrende Kopfzeile = Vorgang – Briefe desselben Vorgangs stehen zusammen, auch bei verschiedenen Absendern (vor der Absender-Gruppe)
+  await standAendern(p, `
+    const F = (w) => ({ wert: w, sicher: "sicher", quelle: "regel", grund: "Probe" });
+    const vg = ["Kontoauszug_2026-09.pdf", "Gehalt_2026-10.pdf"];
+    if (vg.some((n) => d.pfad.endsWith(n))) return { ...d, stufe: 5, haken: undefined, vorgang: "Jährliche Mitteilung 2026", felder: { ...d.felder, kategorie: F("Bank"), schriftstueck: F("Mitteilung"), datum: F("2026-09-01") } };
+  `);
+  { const k2 = await p.evaluate(() => [...document.querySelectorAll("[data-absender-gruppe]")].map((g) => ({ name: g.getAttribute("data-absender-gruppe"), n: g.querySelectorAll("[data-sicher]").length })));
+    const v = k2.find((g) => g.name === "Jährliche Mitteilung 2026");
+    soll(`Gruppe nach Vorgang/Kopfzeile „Jährliche Mitteilung 2026 (2)“ über zwei Absender (${JSON.stringify(k2)})`, !!v && v.n === 2); }
   if (FOTOS) for (const w of [360, 1280]) { await p.setViewportSize({ width: w, height: w === 360 ? 740 : 800 }); await p.waitForTimeout(300);
     await p.locator("[data-fertig-titel]").first().scrollIntoViewIfNeeded().catch(() => {}); await p.screenshot({ path: `${FOTOS}/g1-gruppe-absender-${w}.png` }); }
   soll("Keine Fehler in der Seite", fehler.length === 0, fehler.slice(0, 3).join(" | "));

@@ -1,4 +1,5 @@
 // Probe Nachtlauf wach und große Dateien (0.4.44 Punkt 4/5, HS3/Klaus 16.12.) gegen die gebaute App. Nur erfundene Dateien (Testordner).
+//  · EIN Motorlauf über den ganzen Ordner (Paket 122: Datei erst bei Bedarf, vorStapel/nachStapel)
 //  · im Rahmen hält die Hülle das Gerät wach (DO_RAHMEN.wach wird gestartet) – die FA-Hülle hat keinen eigenen Dienst des Organizers
 //  · Stillstand (kein Herzschlag) → Knopf „Keine Bewegung – diese Datei überspringen“; solange Herzschläge kommen, kein Knopf; danach lädt die Seite neu, der Lauf macht weiter, die Datei steht ungetrennt mit „später prüfen“ in der Liste
 //  · eine Datei, die zweimal hing, wird beim nächsten Start nicht mehr gelesen („zweimal ohne Fortschritt – einzeln prüfen“)
@@ -39,6 +40,9 @@ try {
   // über den ersten Schub (6 PDF) hinaus: die Hülle bleibt EINMAL gestartet, kein Stopp dazwischen (vorher stoppte jeder Schub und jeder Stapel)
   await p.waitForFunction(() => Number((document.querySelector('[data-nachtlauf="laeuft"]')?.textContent || "").match(/PDF (\d+) von/)?.[1] || 0) >= 9, null, { timeout: 180000 }).catch(() => {});
   const w = await p.evaluate(() => ({ ...window.__wach }));
+  // Paket 122 (HS4 16.12.): EIN Motorlauf über den ganzen Ordner – der Motor kennt alle offenen PDFs (vorher je Schub nur 1 bzw. 6)
+  { const m = await p.evaluate(() => JSON.parse(localStorage.getItem("do-motor-v1") || "{}"));
+    soll(`Ein Motorlauf über den ganzen Ordner (Motor zählt ${m.gesamt} Stapel, steht bei ${m.nr})`, (m.gesamt || 0) >= 9 && (m.nr || 0) >= 2); }
   soll(`DO_RAHMEN.wach einmal gestartet und über die Schübe gehalten, kein Stopp mitten im Lauf (bei PDF ≥ 9: ${JSON.stringify(w)})`, w.start === 1 && w.stop === 0);
 
   console.log("Eine Datei, die zweimal hing, und eine übersprungene werden nicht mehr gelesen");
@@ -70,7 +74,7 @@ try {
 
   console.log("Stillstand → „Keine Bewegung – diese Datei überspringen“ → neu laden, weiter mit der nächsten Datei");
   const c2 = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-  await c2.addInitScript(() => { window.__stapelHaengtAb = 2500; });
+  await c2.addInitScript(() => { window.__stapelHaengtAb = 2500; window.__stapelLangAb = 1500; });
   const q = await c2.newPage(); q.setDefaultTimeout(8000); q.on("dialog", (d) => void d.accept());
   await testordner(q);
   // echter Stillstand: eine Datei antwortet erst nach 25 s (wie der große Scan am Tablet)
@@ -81,6 +85,8 @@ try {
   await q.evaluate(() => { window.__probeSchlag = setInterval(() => window.__doHerzschlag?.(), 800); });
   await q.waitForTimeout(7000);
   soll("Mit Herzschlag (7 s ohne neue Seite, Grenze 2,5 s): kein „Keine Bewegung“", await q.locator("[data-nacht-ueberspringen]").count() === 0);
+  { const ph = (await q.locator('[data-nachtlauf="laeuft"] [data-stapel-phase]').first().textContent().catch(() => "")) || "";
+    soll(`Langer Schritt mit Herzschlag: die Zeile sagt, was gerade passiert („${ph}“)`, /… \(seit \d+ (s|min)\)/.test(ph) && !/hängt/.test(ph)); }
   await q.evaluate(() => clearInterval(window.__probeSchlag));
   const knopf = await q.waitForSelector("[data-nacht-ueberspringen]", { timeout: 90000 }).catch(() => null);
   soll("Ohne Herzschlag steht „Keine Bewegung – diese Datei überspringen“ in der Laufzeile", !!knopf && ((await knopf.textContent()) || "").trim() === "Keine Bewegung – diese Datei überspringen");

@@ -61,7 +61,7 @@ const inAkte = async (muster, mindestens = 1) => {
   }
 };
 const queueItem = (name) => page.locator(".intake-queue-item", { hasText: titel(name) }).first();
-const queueInfo = async (name) => { const item = queueItem(name); await item.waitFor(); await item.locator(".badge:not(:has-text('läuft'))").first().waitFor(); return { status: (await item.locator(".badge").first().innerText()).trim(), kind: (await item.locator("small").first().innerText()).trim(), text: (await item.innerText()).replace(/\s+/g, " ") }; };
+const queueInfo = async (name) => { const item = queueItem(name); await item.waitFor(); await item.locator(".badge:not(:has-text('läuft'))").first().waitFor(); return { status: (await item.locator(".badge").first().innerText()).trim(), kind: (await item.locator("small").first().innerText()).trim(), text: (await item.evaluate((e) => e.textContent)).replace(/\s+/g, " ") }; }; // Erklärungen stehen seit 10.12. hinter ⓘ (im Dokument, nicht offen)
 const kinds = {};
 const closeModals = async () => { for (let i = 0; i < 3; i++) { const close = page.locator(".intake-modal button[aria-label='Fenster schließen'], .scan-modal button[aria-label*='schließen' i], .file-viewer button[aria-label='Vorschau schließen']").first(); if (!(await close.count())) break; await close.click().catch(() => {}); await page.waitForTimeout(200); } };
 
@@ -92,7 +92,7 @@ try {
     check(info.kind.startsWith(kind), `Dateityp erkannt: ${name}`, info.kind);
     check(info.kind.includes(area), `Lebensbereich vorgeschlagen: ${name} → ${area}`, info.kind);
   }
-  check(kinds["Programm_nicht_erlaubt.exe"].status === "Prüfung erforderlich", "Nicht erlaubter Typ (.exe) bleibt bei „Prüfung erforderlich“, wird nicht abgewiesen", kinds["Programm_nicht_erlaubt.exe"].status);
+  check(kinds["Programm_nicht_erlaubt.exe"].status === "Prüfen?", "Nicht erlaubter Typ (.exe) bleibt bei „Prüfen?“ (Prüfung erforderlich), wird nicht abgewiesen", kinds["Programm_nicht_erlaubt.exe"].status);
   check(kinds["Mail_Garantiefall_mit_PDF.eml"].text.includes("1 Anlage") && kinds["Mail_Garantiefall_mit_PDF.eml"].text.includes("Frist"), "EML: Absender, Anlagenzahl und mögliche Frist erkannt", kinds["Mail_Garantiefall_mit_PDF.eml"].text.slice(0, 200));
   // Seit 2.28.39 (Prüfbericht M7) liest die Warteschlange die PDF-Textebene wie der Prüfdialog.
   check(kinds["Nebenkostenabrechnung_2025_Arenberg-Hof.pdf"].text.includes("Inhalt wurde für den Zuordnungsvorschlag gelesen"), "PDF-Textebene wird schon in der Warteschlange gelesen (wie im Prüfdialog)", kinds["Nebenkostenabrechnung_2025_Arenberg-Hof.pdf"].text.slice(0, 160));
@@ -161,7 +161,7 @@ try {
     await picker.setInputFiles([f("Garantiebeleg_Waschautomat_Lavorix.pdf")]);
     await page.waitForTimeout(800);
     const item = page.locator(".intake-queue-item").first(); // neueste Eingänge stehen oben
-    await item.locator(".badge", { hasText: "Prüfung erforderlich" }).waitFor();
+    await item.locator(".badge", { hasText: "Prüfen?" }).waitFor();
     const text = (await item.innerText()).replace(/\s+/g, " ");
     if (!text.includes("Mögliche Dublette")) {
       // Befund prüfen: liegt es am Sitzungsstand? Seite neu laden (Tresor wird neu gelesen) und erneut hinzufügen.
@@ -342,7 +342,13 @@ try {
   await step("Sammelauswahl: zwei Häkchen → „Nicht übernehmen“", async () => {
     // 2.28.39: sichere Vorschläge stehen schon angehakt (Sammelbestätigung); darum zuerst „Alle“ abwählen.
     const leiste = page.locator('[data-auswahl-leiste="Eingänge"]');
-    for (let i = 0; i < 2 && (await leiste.locator("[data-auswahl-zahl]").getAttribute("data-auswahl-zahl")) !== "0"; i++) await leiste.locator("[data-auswahl-alle]").click();
+    // 2.28.122: nach jedem Tipp warten, bis die Zahl wirklich umgesprungen ist (sonst tippt die Probe auf den alten Stand).
+    for (let i = 0; i < 2; i++) {
+      const vorher = await leiste.locator("[data-auswahl-zahl]").getAttribute("data-auswahl-zahl");
+      if (vorher === "0") break;
+      await leiste.locator("[data-auswahl-alle]").click();
+      await page.waitForFunction((v) => document.querySelector('[data-auswahl-leiste="Eingänge"] [data-auswahl-zahl]')?.getAttribute("data-auswahl-zahl") !== v, vorher);
+    }
     for (const name of ["Nebenkosten_Uebersicht_2025.xlsx", "Foto_Garantiebeleg_Lavorix_Seite2.jpg"]) {
       const item = queueItem(name);
       await item.locator("[data-queue-wahl]").click();
@@ -365,7 +371,7 @@ try {
   await step("Vorschau: Klick auf den Titel öffnet das Original (neues Fenster mit blob-Adresse)", async () => {
     // Seit Fund 11 über die Bibliothek: Zeile zur Bibliothek, Suchwort, Titel antippen.
     await page.locator("[data-eingang-bibliothek] button").click();
-    await page.locator('input[placeholder^="Titel, Dateiname"]').fill("Garantiebeleg_Waschautomat");
+    await page.locator("#bibliothek-suche").fill("Garantiebeleg_Waschautomat");
     await page.locator("[data-bibliothek-liste] .library-zeile-titel").first().click();
     await page.waitForTimeout(2500);
     const popup = popups.pop();
@@ -383,7 +389,7 @@ try {
   // ---------- Bibliothek, Suche, Cockpit ----------
   await step("Dokumentenbibliothek zeigt die neuen Unterlagen", async () => {
     await footer(page, "Dokumentenbibliothek");
-    await page.locator("input[placeholder*='Titel, Dateiname']").fill("Lavorix");
+    await page.locator("#bibliothek-suche").fill("Lavorix");
     // 2.28.39: kompakte Zeilen (Datum · Titel · Bereich); Titel statt Dateiname.
     const zeilen = page.locator("[data-bibliothek-zeile]", { hasText: /Lavorix/ });
     await zeilen.first().waitFor({ timeout: 10000 });

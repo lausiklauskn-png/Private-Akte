@@ -84,7 +84,10 @@ export async function alsQuellDatei(t: StapelTeil, belegt: Set<string>, ordner =
   const geaendert = t.datei.lastModified || Date.now(), name = pfad.split("/").pop()!;
   const imOrdner = await arbeitAblegen(ziel, pfad, bytes);
   // Von Hand an der Trennlinie gesetzt (Paket FA #384): Titel/Datum reisen mit und gelten als „von dir“
-  const vorgabe = t.titel?.trim() || (t.datum && /^\d{4}-\d{2}-\d{2}$/.test(t.datum)) ? { vorgabe: { ...(t.titel?.trim() ? { titel: t.titel.trim() } : {}), ...(t.datum && /^\d{4}-\d{2}-\d{2}$/.test(t.datum) ? { datum: t.datum } : {}) } } : {};
+  // Titel/Datum von der Trennlinie, Kopfzeile (Paket 122) als Vorgang – nur was da ist
+  const kz = t.kopfzeile?.replace(/\s+/g, " ").trim().slice(0, 120);
+  const vg = { ...(t.titel?.trim() ? { titel: t.titel.trim() } : {}), ...(t.datum && /^\d{4}-\d{2}-\d{2}$/.test(t.datum) ? { datum: t.datum } : {}), ...(kz ? { kopfzeile: kz } : {}) };
+  const vorgabe = Object.keys(vg).length ? { vorgabe: vg } : {};
   if (imOrdner && ziel) { const q = ziel; return { pfad, name, geaendert, groesse: bytes.length, lesen: async () => (await arbeitLesen(q, pfad)) || new Uint8Array(), text: t.text, gemerkt: true, ...vorgabe }; }
   const r = await kopienMerken([{ pfad, bytes }]);
   return { pfad, name, geaendert, groesse: bytes.length, lesen: async () => bytes, text: t.text, gemerkt: r.gemerkt === 1, ...vorgabe };

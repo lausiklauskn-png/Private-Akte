@@ -9,7 +9,8 @@
  *
  * Erkennung (Trennblatt-QR, leere Seite, Briefanfang) in ./erkennung.ts, ganz ohne Importe.
  */
-import { dunkelAnteil, istTrennblattText, leerSeite, schnitteVorschlagen, seitenAbdruck, teileAusSchnitten, trennblattImBild, wegVorschlagen, type Vorschlag, type WegGrund, type Zeile } from "./erkennung.ts";
+import { unsichtbarerText } from "./lesbar.ts";
+import { dunkelAnteil, istTrennblattText, kopfzeileVon, leerSeite, schnitteVorschlagen, seiteMerkmale, seitenAbdruck, teileAusSchnitten, trennblattImBild, wegVorschlagen, type Vorschlag, type WegGrund, type Zeile } from "./erkennung.ts";
 import { textschichtTaugt, textschichtUnsicher, unsicherVerdichten } from "./unsicher.ts";
 
 export * from "./erkennung.ts";
@@ -22,14 +23,14 @@ export * from "./benennen.ts";
 // ---------- Werkzeuge, die der Aufrufer mitgibt ----------
 type PdfSeite = {
   getViewport: (o: { scale: number }) => { width: number; height: number };
-  render: (o: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void> };
+  render: (o: { canvasContext: CanvasRenderingContext2D; viewport: unknown; intent?: "display" | "print" }) => { promise: Promise<void> };
   getTextContent: () => Promise<{ items: Array<{ str?: string; transform?: number[]; width?: number }> }>;
 };
 type PdfDok = { numPages: number; getPage: (n: number) => Promise<PdfSeite>; destroy?: () => Promise<void> };
 export type PdfJs = { getDocument: (o: { data: Uint8Array }) => { promise: Promise<PdfDok> } };
 type PdfLibSeite = { getRotation: () => { angle: number }; setRotation: (d: unknown) => void };
 type PdfLibDok = { copyPages: (von: PdfLibDok, idx: number[]) => Promise<PdfLibSeite[]>; addPage: (s: PdfLibSeite) => unknown; save: () => Promise<Uint8Array>; setProducer: (s: string) => void; setCreator: (s: string) => void };
-export type PdfLib = { PDFDocument: { create: () => Promise<PdfLibDok>; load: (b: Uint8Array, o?: unknown) => Promise<PdfLibDok> }; degrees?: (d: number) => unknown };
+export type PdfLib = { PDFDocument: { create: () => Promise<PdfLibDok>; load: (b: Uint8Array, o?: unknown) => Promise<PdfLibDok> }; degrees?: (d: number) => unknown; /** 2.28.122: für die Textschicht der Teile */ StandardFonts?: { Helvetica: unknown } };
 export type Leinwand = HTMLCanvasElement;
 export type StapelWerkzeuge = {
   pdfjs: PdfJs;
@@ -76,7 +77,12 @@ async function zeichnen(seite: PdfSeite, breite: number, neu: () => Leinwand) {
   const v1 = seite.getViewport({ scale: 1 }); const vp = seite.getViewport({ scale: breite / v1.width });
   const c = neu(); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
   const x = c.getContext("2d", { willReadFrequently: true })!; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
-  await seite.render({ canvasContext: x, viewport: vp }).promise;
+  // 2.28.122 (Klaus' Nachttest 16.12.: Lauf stand bei ausgeschaltetem Bildschirm still): „display“ zeichnet pdf.js schrittweise über
+  // requestAnimationFrame – im unsichtbaren Fenster (Bildschirm aus) feuert das nicht, das Zeichnen hing bis zum Einschalten.
+  // „print“ zeichnet ohne requestAnimationFrame; für die Erkennung gleichwertig. Der sichtbare PDF-Leser bleibt bei „display“.
+  // Nur für die Gegenprobe (UI-Probe nachtlauf-122): alter Stand mit „display“ erzwingen.
+  const intent = (globalThis as { __zeichnenDisplay?: boolean }).__zeichnenDisplay ? "display" : "print";
+  await seite.render({ canvasContext: x, viewport: vp, intent }).promise;
   return c;
 }
 function grau(c: Leinwand) {
@@ -149,7 +155,8 @@ export async function stapelAnalysieren(pdfBytes: Uint8Array, w: StapelWerkzeuge
         seite.zeilen = text.map((z) => { const u = textschichtUnsicher(z.text); return u.length ? { ...z, unsicher: u } : z; }); seite.textschicht = true;
       } else if (w.ocr && !seite.leer && !seite.trennblatt && i <= bis) {
         if (w.abbrechen?.() || w.signal?.aborted) throw new StapelAbgebrochen(i);
-        melden(`Seite ${i} von ${n}${briefe ? ` · Brief ${briefe}` : ""} · Texterkennung`, { seite: i, n, briefe, erkennen: true, teile: teileBisher, seiten }); // 2.28.120: Aktivitätszeichen „erkennt“
+        // 2.28.122: „(fortgesetzt)“ auch hier – sonst überschrieb diese zweite Meldung derselben Seite den Zusatz sofort wieder
+        melden(`Seite ${i} von ${n}${briefe ? ` · Brief ${briefe}` : ""}${fortgesetzt ? " (fortgesetzt)" : ""} · Texterkennung`, { seite: i, n, briefe, erkennen: true, teile: teileBisher, seiten }); // 2.28.120: Aktivitätszeichen „erkennt“
         // gescannt (ohne Textebene): diese Seite gleich lesen – auch mit Trennblatt, damit je Brief Datum, Absender und Termine da sind
         const gross = await zeichnen(s, OCR_BREITE, neu);
         try {
@@ -172,27 +179,62 @@ export async function stapelAnalysieren(pdfBytes: Uint8Array, w: StapelWerkzeuge
 }
 
 /** 2.28.120 (HS2): Gründe „bitte prüfen“ eines Teils – „Seite n schlecht gelesen“ (n = Seite im Brief, ab 1). Leer = nichts zu prüfen. */
-export function teilPruefen(a: Pick<StapelAnalyse, "seiten">, seiten: number[]): string[] {
-  return seiten.map((x, j) => a.seiten[x]?.schlecht ? `Seite ${j + 1} schlecht gelesen` : "").filter(Boolean);
+export function teilPruefen(a: Pick<StapelAnalyse, "seiten">, seiten: number[], alle?: number[][]): string[] {
+  const g = seiten.map((x, j) => a.seiten[x]?.schlecht ? `Seite ${j + 1} schlecht gelesen` : "").filter(Boolean);
+  if (alle && alle.length > 1) g.push(...seitenHinweise(a, seiten, alle));
+  return g;
 }
+
+/** 2.28.122 (HS4 Punkt 3): nur ein HINWEIS – eine Seite dieses Teils trägt die Kopfzeile mit Zeitraum oder die Vertrags-/Aktennummer eines
+ *  ANDEREN Teils (z. B. vertauschte Seiten im Stapel): „Seite 3 passt evtl. zu Brief 2“. Verschoben wird nichts (erst in 2.28.123). */
+export function seitenHinweise(a: Pick<StapelAnalyse, "seiten">, seiten: number[], alle: number[][]): string[] {
+  const merk = (x: number) => { const z = a.seiten[x]?.zeilen; return z?.length ? { kz: kopfzeileVon(z), m: seiteMerkmale(z) } : null; };
+  const anfang = alle.map((t) => (t.length ? merk(t[0]) : null));
+  const eigen = alle.findIndex((t) => t[0] === seiten[0]); const ich = eigen >= 0 ? anfang[eigen] : merk(seiten[0]);
+  const out: string[] = [];
+  for (const [j, x] of seiten.entries()) {
+    if (j === 0) continue;
+    const s = merk(x); if (!s) continue;
+    for (const [u, an] of anfang.entries()) {
+      if (u === eigen || !an) continue;
+      const kz = !!(s.kz?.zeit && an.kz && s.kz.norm === an.kz.norm && s.kz.zeit === an.kz.zeit && s.kz.zeit !== ich?.kz?.zeit);
+      const nr = !!(s.m.vertragNr && an.m.vertragNr && s.m.vertragNr === an.m.vertragNr && s.m.vertragNr !== ich?.m.vertragNr);
+      if (kz || nr) { out.push(`Seite ${j + 1} passt evtl. zu Brief ${u + 1}`); break; }
+    }
+  }
+  return out;
+}
+/** 2.28.122: große Überschrift der ersten Seite eines Teils (für StapelTeil.kopfzeile). */
+export const teilKopfzeile = (a: Pick<StapelAnalyse, "seiten">, seiten: number[]) => (seiten.length ? kopfzeileVon(a.seiten[seiten[0]]?.zeilen || null)?.text : undefined) || undefined;
 
 /** Text der Seiten eines Teils (für Fristen und Vorschlag, ohne zweite Texterkennung). */
 export const teilText = (a: Pick<StapelAnalyse, "seiten">, seiten: number[]) => seiten.map((i) => (a.seiten[i]?.zeilen || []).map((z) => z.text).join("\n")).filter(Boolean).join("\n\n");
 
 /** Je Teil ein PDF aus den Seiten des Originals (0-basiert). Das Original bleibt unverändert. */
 /** `programm` = Name der App (Hersteller der Teile, aus dem Anschluss); leer = keine Angabe. */
-export async function stapelZerlegen(pdfBytes: Uint8Array, teile: number[][], pdfLib: PdfLib, drehung: Record<number, number> = {}, programm = ""): Promise<Uint8Array[]> {
+/** 2.28.122 (große Dateien, Klaus: 72 Seiten in 41 Teile hingen zweimal): mit `jeTeil` wird jeder Teil sofort weitergegeben und nicht
+ *  gesammelt – anlegen, schreiben, freigeben, dann der nächste (kein Schub im Speicher); die Rückgabe ist dann leer. */
+/** 2.28.122 (HS4 Punkt 5b): `zeilen(seite)` = erkannte Zeilen einer gescannten Seite (Lage aus der Analyse) – sie kommen als unsichtbare
+ *  Textschicht in den Teil (durchsuchbar). Seiten mit eigener Textebene (null) und gedrehte Seiten bleiben ohne. Das Original bleibt unverändert. */
+export async function stapelZerlegen(pdfBytes: Uint8Array, teile: number[][], pdfLib: PdfLib, drehung: Record<number, number> = {}, programm = "", jeTeil?: (bytes: Uint8Array, i: number) => Promise<void> | void, zeilen?: (seite: number) => Zeile[] | null | undefined): Promise<Uint8Array[]> {
   const P = pdfLib.PDFDocument; const quelle = await P.load(pdfBytes, { ignoreEncryption: true });
   const out: Uint8Array[] = [];
-  for (const seiten of teile) {
+  for (const [i, seiten] of teile.entries()) {
     const ziel = await P.create(); if (programm) { ziel.setProducer(programm); ziel.setCreator(`${programm} · Stapel getrennt`); }
     const kopien = await ziel.copyPages(quelle, seiten);
-    kopien.forEach((s, j) => {
+    let schrift: unknown = null;
+    for (const [j, s] of kopien.entries()) {
       const d = ((drehung[seiten[j]] || 0) % 360 + 360) % 360;
       if (d && pdfLib.degrees) s.setRotation(pdfLib.degrees((s.getRotation().angle + d) % 360));
       ziel.addPage(s);
-    });
-    out.push(await ziel.save());
+      const z = zeilen?.(seiten[j]);
+      if (z?.length && !d && !(s.getRotation().angle % 360) && pdfLib.StandardFonts && (ziel as unknown as { embedFont?: unknown }).embedFont) {
+        schrift = schrift || await (ziel as unknown as { embedFont: (f: unknown) => Promise<unknown> }).embedFont(pdfLib.StandardFonts.Helvetica);
+        unsichtbarerText(s as unknown as Parameters<typeof unsichtbarerText>[0], z, schrift as Parameters<typeof unsichtbarerText>[2]);
+      }
+    }
+    const bytes = await ziel.save();
+    if (jeTeil) await jeTeil(bytes, i); else out.push(bytes);
   }
   return out;
 }

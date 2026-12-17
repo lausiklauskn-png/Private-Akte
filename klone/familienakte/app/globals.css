@@ -18,6 +18,25 @@
   --red: #8f252b;
   --red-soft: #f8e5e6;
   --shadow: 0 9px 30px rgba(16, 52, 83, .08);
+  /* Feste Höhen und Maße (Klaus 14.12.2026 über HS2, verbindlich für alle Sitzungen; Regel in CLAUDE.md; ersetzt das Knopfmaß 32/36):
+     die EINZIGE Quelle für Höhen. Unterschiedliche Höhen nur nach Funktion (normal, Haupt, Symbol, Feld, Suche, Chip, Liste).
+     Alle Werte in rem: bei 100 % Schrift (16 px) sind es genau 28/32/22/36/52 px; mit „A··A“ (85–150 %) wachsen Knöpfe, Felder,
+     Chips, Polster und Lücken im selben Verhältnis mit – nie eine feste px-Höhe, sonst schneidet große Schrift ab. */
+  --knopf-hoehe: 1.75rem;        /* 28 px – jeder Knopf, auch der Symbolknopf (28×28), in jeder Breite */
+  --knopf-hoehe-haupt: 2rem;     /* 32 px – nur der EINE Hauptknopf je Ansicht (.knopf-haupt) */
+  --knopf-pad: 0 .625rem;        /* 0 10 px */
+  --knopf-schrift: .8125rem;     /* 13 px */
+  --knopf-symbol: 1rem;          /* 16 px */
+  --knopf-luecke: .375rem;       /* 6 px – Lücke zwischen Knöpfen */
+  --knopf-schritt-hoehe: 1.75rem;
+  --feld-hoehe: 1.75rem;         /* 28 px – einzeilige Felder und Auswahlen */
+  --such-hoehe: 2rem;            /* 32 px – Suchfelder */
+  --chip-hoehe: 1.375rem;        /* 22 px – Chips und Etiketten */
+  --chip-schrift: .75rem;        /* 12 px */
+  --zeile-hoehe: 2.25rem;        /* 36 px – Listenzeile einzeilig */
+  --zeile-hoehe-2: 3.25rem;      /* 52 px – Listenzeile zweizeilig (Name + eine Unterzeile) */
+  --karte-pad: .625rem;          /* 10 px – Polster in Karten (höchstens 8–12 px) */
+  --karte-luecke: .5rem;         /* 8 px – Abstand zwischen Karten (höchstens) */
 }
 
 * { box-sizing: border-box; }
@@ -227,7 +246,10 @@ code { display: inline-block; color: var(--navy); background: var(--blue-soft); 
 .form-error { margin-top: 12px; border: 1px solid #762026; border-left: 5px solid #762026; border-radius: 10px; padding: 11px 13px; color: #fff; background: #8f252b; font-weight: 650; line-height: 1.45; }
 .form-error::before { content: "Fehlermeldung: "; font-weight: 900; }
 .form-guidance { display: block; margin-top: 9px; border-radius: 9px; padding: 9px 10px; color: #684815; background: var(--amber-soft); font-weight: 700; line-height: 1.4; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+/* B2 (HS2 10.12.2026): „.app-shell .button“ trennt mit overflow-wrap:anywhere auch kurze Wörter („Abbre-chen“), sobald die Reihe eng
+   wird. In Fenstern brechen die Knöpfe als Ganzes in die nächste Zeile; getrennt wird nur ein Wort, das allein breiter als die Zeile ist. */
+.modal .modal-actions .button { overflow-wrap: break-word; }
 .export-dialog { width: min(820px,100%); }
 .export-step { padding: 15px 0; border-top: 1px solid var(--line); }
 .export-step:first-of-type { margin-top: 16px; }
@@ -1039,8 +1061,9 @@ button.object-card:hover { transform: translateY(-2px); border-color: #8fb2c9; b
 .library-document-kicker, .library-document-meta, .library-reference-list { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .library-document-kicker button { border: 1px solid #b9cedb; border-radius: 999px; padding: 4px 8px; color: var(--navy); background: #f4f8fa; font-size: .7rem; font-weight: 900; text-transform: uppercase; letter-spacing: .035em; }
 .library-document-kicker button:hover { background: var(--blue-soft); }
-.library-document-title { display: block; margin: 9px 0 6px; border: 0; padding: 0; color: var(--navy); background: transparent; text-align: left; font-size: 1.04rem; font-weight: 900; overflow-wrap: anywhere; }
-.library-document-title:hover { color: var(--teal); text-decoration: underline; }
+/* B8: Titel ist ein Link – immer farbig und unterstrichen (nicht erst beim Darüberfahren) */
+.library-document-title { display: block; margin: 9px 0 6px; border: 0; padding: 0; color: var(--teal); background: transparent; text-align: left; font-size: 1.04rem; font-weight: 900; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.library-document-title:hover { text-decoration-thickness: 2px; }
 .library-dateiname { display: block; margin: -2px 0 6px; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
 .library-document-meta button { border: 0; padding: 0; color: var(--muted); background: transparent; font-size: .76rem; font-weight: 750; }
 .library-document-meta button + button::before { content: "·"; margin-right: 6px; }
@@ -1543,8 +1566,9 @@ button.object-card:hover { transform: translateY(-2px); border-color: #8fb2c9; b
 .activity-dismiss:focus-visible { outline: 3px solid #256eaa; }
 /* Knopf in der Meldung (Klaus 04.12.2026: „Ordner neu wählen“ direkt am Fehler); am Handy unter dem Text. */
 .global-activity-row:has(.activity-knopf) { grid-template-columns: 18px minmax(0,1fr) auto auto 28px; }
+.activity-knoepfe { display: flex; flex-wrap: wrap; gap: var(--knopf-luecke, 6px); min-width: 0; }
 .activity-knopf { min-height: 34px; padding: 5px 12px; font-size: .82rem; white-space: nowrap; }
-@media (max-width: 620px) { .global-activity-row:has(.activity-knopf) { grid-template-columns: 18px minmax(0,1fr) 28px; } .global-activity-row .activity-knopf { grid-column: 2; grid-row: 2; justify-self: start; } .global-activity-row:has(.activity-knopf) .activity-copy-control { display: none; } }
+@media (max-width: 620px) { .global-activity-row:has(.activity-knopf) { grid-template-columns: 18px minmax(0,1fr) 28px; } .global-activity-row .activity-knoepfe { grid-column: 2; grid-row: 2; justify-self: start; } .global-activity-row:has(.activity-knopf) .activity-copy-control { display: none; } }
 
 /* Three intentional heading levels, rather than styling ordinary field labels. */
 .app-shell :is(h1,h2,h3,h4) { color: #174f7b; background: #edf5fc; border: 1px solid #c9dceb; border-radius: 9px; padding: 6px 10px; font-family: Arial, Helvetica, sans-serif; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
@@ -1840,6 +1864,32 @@ input.af-feld, textarea.af-feld { width: auto; min-height: 0; resize: none; }
 /* Workflow PDF als Klon (2026-11-01, Weg B): der Rahmen füllt die Höhe unter Kopf und Seitentitel. */
 .fa-wfpdf-seite { display: flex; flex-direction: column; gap: 12px; }
 .fa-wfpdf-rahmen { width: 100%; height: calc(100vh - 170px); height: calc(100dvh - 170px); min-height: 520px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); display: block; }
+/* B3 (10.12.2026): Datei-Organizer in der Akte, gleicher Rahmen wie Workflow PDF. */
+/* Klaus 10.12.2026: Datei-Organizer als Vollbild-Werkzeug (wie in der Privaten Akte) – eine flache Zeile oben, darunter nur der Organizer. */
+.organizer-vollbild .organizer-rahmen { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: #fff; }
+.pro-verbund-kopf.organizer-kopf { justify-content: flex-start; gap: 10px; padding: 3px 10px; min-height: 0; background: var(--brand-soft, #eef5fb); }
+.organizer-kopf h2 { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: baseline; gap: 2px 10px; min-width: 0; white-space: nowrap; }
+.organizer-kopf h2 small { margin: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+/* HS2 14.12.: Meldung als kleine Zeile, kein Kasten */
+.organizer-meldung { flex: 1; min-width: 0; font-size: 13px; padding: 0; color: #0f5f3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.organizer-meldung.schlecht { color: #8f252b; }
+.organizer-kopf .organizer-glocke { margin-left: auto; flex: none; display: flex; }
+.organizer-kopf .organizer-glocke .icon-button { width: var(--knopf-hoehe); height: var(--knopf-hoehe); min-height: 0; }
+.organizer-kopf .organizer-zurueck { flex: none; }
+.organizer-kopf .organizer-meldung ~ .organizer-glocke { margin-left: 0; }
+/* Die Akte unter dem Organizer ist weg (HS2: kein FA-Kopf, kein Menü, keine Suche, kein Pfad sichtbar) – nur ihre Fenster dürfen darüber. */
+.organizer-vollbild[hidden] { display: none; }
+html.organizer-offen #root { visibility: hidden; }
+html.organizer-offen #root .modal-backdrop { visibility: visible; z-index: 95; }
+@media (max-width: 520px) { .organizer-kopf h2 small { display: none; } }
+/* Annahme (14.12.2026): am Handy steht die Meldung der Übergabe in einer eigenen Zeile unter der Leiste, nie zusammengedrückt. */
+@media (max-width: 600px) {
+  .pro-verbund-kopf.organizer-kopf { flex-wrap: wrap; row-gap: 4px; }
+  .organizer-kopf h2 { flex: 1 1 auto; min-width: 0; }
+  .organizer-kopf .organizer-meldung { order: 9; flex: 1 1 55%; min-width: 0; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .organizer-kopf [data-organizer-neu-hinzufuegen] { order: 10; flex: none; }
+  .organizer-kopf .organizer-glocke { margin-left: 0; }
+}
 /* Stapel direkt übernehmen (2026-11-01): schlanke Liste, große Vorschau erst beim Antippen, „Einordnen“ rechts oben. */
 .fa-stapel { display: flex; flex-direction: column; gap: 12px; }
 .fa-stapel-leiste { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
@@ -2648,6 +2698,9 @@ details.kalender-erinnerung[open] .kalender-aendern { visibility: hidden; }
 .auswahl-hinweis { flex-basis: 100%; color: var(--muted); }
 .auswahl-form { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .auswahl-form label { display: grid; gap: 4px; min-width: 220px; }
+/* HS3 15.12.2026 (Foto umbenennen-360): Knöpfe in eigener Zeile; am Handy rechts 64 px frei, dort schwebt der ✦-Knopf */
+.auswahl-form-knoepfe { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--knopf-luecke, 6px); margin-bottom: 4px; }
+@media (max-width: 600px) { .auswahl-form-knoepfe { padding-right: 64px; } }
 .auswahl-kaestchen { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; cursor: pointer; }
 .auswahl-platz { display: inline-block; width: 32px; }
 .button.gefahr { color: var(--red); border-color: #d9a9ad; }
@@ -3567,7 +3620,7 @@ button.cl-gelb:focus-visible { outline: 2px solid var(--navy-2); outline-offset:
 .mk-zellen .mk-tag.gewaehlt { background: var(--blue-soft); color: var(--ink); }
 .mk-zellen .mk-punkt { top: 4px; right: 4px; }
 .mk-balkenzeile { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 18px; row-gap: 3px; padding: 30px 0 6px; pointer-events: none; }
-.mk-balken { pointer-events: auto; min-width: 0; margin: 0 3px; border: 0; border-radius: 5px; color: #fff; font: inherit; font-size: .74rem; line-height: 18px; padding: 0 6px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.mk-balken { pointer-events: auto; min-width: 0; margin: 0 3px; border: 0; border-radius: 5px; color: #fff; font: inherit; font-size: .74rem; line-height: 18px; padding: 0 6px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mk-balken.weiter-l { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .mk-balken.weiter-r { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 /* Monat: flache Balken ohne Text (lesbar steht alles in der Liste); im Vollbild mit Titel */
@@ -3784,14 +3837,27 @@ body.ordnet { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .button.gefahr { color: #92252d; border-color: #d7a3a7; }
 /* Punkt 1 und 8: Eingang als eine Zeile, Knöpfe flach und klein nebeneinander. */
 .intake-queue-item.zu { padding-top: 6px; padding-bottom: 6px; align-items: center; }
-.queue-zeile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "t s p" "a s p"; column-gap: 8px; width: 100%; align-items: center; }
+.queue-zeile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t p" "a p"; column-gap: 8px; width: 100%; align-items: center; }
 .queue-zeile:focus-visible { outline: 2px solid var(--teal, #087f7a); outline-offset: 2px; border-radius: 6px; }
 .queue-zeile-titel { grid-area: t; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .queue-zeile-angaben { grid-area: a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.queue-zeile .badge { grid-area: s; white-space: nowrap; }
+.queue-zeile .badge { white-space: nowrap; }
+/* Block F 2.28.115: Schilder nebeneinander (vorher alle in Zelle „s“ übereinander → unlesbar); schmal: eigene Zeile unter den Angaben */
+.queue-zeile-schilder { display: inline-flex; flex: 0 0 auto; gap: 4px; }
+/* B8 (HS2 10.12.2026, Klaus 10.12. „Handy: kein Leerraum“): der Titel hat seine Zeile für sich; Unterzeile = Stand · Angaben · Zusatzschilder (ähnlich, aus Private Brain, Brief n von m). */
+.queue-zeile-unter { grid-area: a; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.queue-zeile-unter > .queue-zeile-angaben { flex: 0 1 auto; min-width: 0; }
+.queue-zeile-unter > .badge { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .queue-zeile { row-gap: 2px; }
+  .queue-zeile-schilder { justify-content: flex-start; }
+}
+/* Block F: am Handy hat die Eingangszeile nur zwei Spalten – „aufgeklappt“ setzte die Knöpfe ab Spalte 3 (`3 / -1`), daraus wurde eine
+   unsichtbare dritte Spalte und der Text 0 px breit (Titel, Schilder und Angaben untereinander je ein Buchstabe). */
+@media (max-width: 560px) { .intake-queue-item.auf.auf > .queue-actions { grid-column: 1 / -1; } } /* doppelt: gewinnt gegen die spätere Regel „3 / -1“ */
 .queue-zeile-pfeil { grid-area: p; color: var(--muted); transition: transform .15s; }
 .intake-queue-item.auf .queue-zeile-pfeil { transform: rotate(180deg); }
-.intake-queue-item.auf .queue-zeile-titel, .intake-queue-item.auf .queue-zeile-angaben { white-space: normal; }
+.intake-queue-item.auf .queue-zeile-titel { white-space: normal; }
 .queue-details { margin-top: 6px; }
 .queue-actions .button.klein { min-height: 30px; padding: 4px 10px; font-size: .82rem; line-height: 1.2; gap: 5px; box-shadow: none; }
 .queue-actions:has(.button.klein) { display: flex; flex-wrap: wrap; flex-direction: row; gap: 6px; align-items: center; }
@@ -4026,6 +4092,26 @@ body:has(.modal-backdrop:not(.ki-schwebt)) .ki-fab { display: none; }
 .postfach-vorgang .button { flex: none; white-space: nowrap; }
 /* Werkzeug „Stapel prüfen“ (Bausitzung L, 09.12.2026): Wählen · Trennen · Einordnen · Ablegen. Probe tests/ui/stapel-trennen.test.mjs. */
 .stapel-pruefen { width: min(1400px, 100%); }
+/* Klaus 10.12.2026 (40 Seiten): Kopf (Schritte, Stapel-Zeile, Werkzeugleiste des Lesers) und Fuß (Haupthandlungen) stehen fest,
+   nur Miniaturen und Seiten scrollen; in den anderen Schritten scrollt der Inhalt, die Knöpfe bleiben unten sichtbar. */
+.modal-backdrop:has(> .stapel-pruefen) { padding: 12px; }
+.stapel-pruefen { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); overflow: hidden; }
+.stapel-pruefen[data-stapel-pruefen="Trennen"] { height: calc(100dvh - 24px); }
+.stapel-pruefen > .modal-head, .stapel-pruefen > .stapel-schritte { flex: none; }
+.stapel-pruefen > .stapel-teil { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.stapel-pruefen > .stapel-teil > * { flex: none; }
+.stapel-pruefen > .stapel-teil > .modal-actions { position: sticky; bottom: 0; z-index: 3; margin-top: auto; padding-top: 10px; background: #fff; }
+.stapel-pruefen > .stapel-teil[data-stapel-schritt="trennen"] { overflow: hidden; }
+.stapel-pruefen [data-stapel-schritt="trennen"] > .pdf-leser { flex: 1 1 auto; height: auto; min-height: 180px; }
+.stapel-pruefen [data-stapel-schritt="trennen"] > .stapel-unterzeile, .stapel-pruefen [data-stapel-schritt="trennen"] > .stapel-art { margin: 4px 0; }
+@media (max-width: 480px) {
+  .modal-backdrop:has(> .stapel-pruefen) { padding: 4px; }
+  .stapel-pruefen { padding: 10px; max-height: calc(100dvh - 8px); }
+  .stapel-pruefen[data-stapel-pruefen="Trennen"] { height: calc(100dvh - 8px); }
+  .stapel-pruefen .stapel-schritte { margin: 6px 0 2px; }
+  .stapel-pruefen > .stapel-teil > .modal-actions { margin-top: 6px; padding-top: 6px; gap: 6px; }
+  .stapel-pruefen > .stapel-teil > .modal-actions .button { min-height: 34px; padding: 5px 9px; font-size: .84rem; }
+}
 .stapel-pruefen h2 { margin: 0; }
 .stapel-schritte { list-style: none; display: flex; gap: 6px; margin: 12px 0 4px; padding: 0; min-width: 0; }
 .stapel-schritte li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; background: var(--canvas); color: var(--muted); font-size: .88rem; }
@@ -4047,6 +4133,15 @@ body:has(.modal-backdrop:not(.ki-schwebt)) .ki-fab { display: none; }
 .stapel-karte { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; min-width: 0; background: var(--paper); }
 .stapel-karte.stimmt { border-color: var(--green); background: var(--green-soft); }
 .stapel-karte header, .stapel-karte footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+/* Einordnen: Vorschau der ersten Seite + „Ansehen“ (Klaus 10.12.2026) */
+.stapel-karte header { justify-content: flex-start; }
+.stapel-karte header .stapel-ansehen { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+.stapel-mini { flex: none; width: 44px; height: 58px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; overflow: hidden; cursor: pointer; }
+.stapel-mini img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.modal-backdrop.stapel-ansicht-hinten { z-index: 95; padding: 12px; }
+.stapel-ansicht { width: min(1000px, 100%); height: calc(100dvh - 24px); max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+.stapel-ansicht > .pdf-leser { flex: 1 1 auto; height: auto; min-height: 200px; margin-top: 8px; }
+.stapel-ansicht h2 { margin: 0; font-size: 1.05rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stapel-felder { display: grid; gap: 6px; }
 .stapel-felder label { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 6px; font-size: .88rem; min-width: 0; }
 .stapel-felder input, .stapel-felder select { min-width: 0; width: 100%; padding: 5px 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
@@ -4063,6 +4158,10 @@ body:has(.modal-backdrop:not(.ki-schwebt)) .ki-fab { display: none; }
 }
 .stapel-name { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; max-width: 100%; }
 .stapel-stand { display: flex; min-width: 0; align-items: center; gap: 8px; color: var(--muted); margin: 14px 0; }
+.stapel-bereit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: #e8f5ec; border: 1px solid #9fd0ad; color: #14532d; }
+.stapel-bereit strong { font-size: 1.15rem; }
+.stapel-bereit-leiste { position: sticky; top: 0; z-index: 85; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; padding: 8px 16px; background: #e8f5ec; border-bottom: 1px solid #9fd0ad; color: #14532d; }
+.stapel-bereit-leiste strong { font-weight: 800; }
 .stapel-art { margin: 8px 0 4px; font-size: .9rem; font-weight: 700; }
 .stapel-art.sicher { color: var(--green); }
 .stapel-art.vorschlag { color: var(--amber); }
@@ -4104,3 +4203,580 @@ body:has(.modal-backdrop:not(.ki-schwebt)) .ki-fab { display: none; }
 /* Einstellungen › Texterkennung */
 .texterkennung-wahl { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .texterkennung-wahl .check-row { min-height: 44px; min-width: 0; overflow-wrap: anywhere; }
+
+/* 2.28.115 C2 „Besser benennen“: je Zeile alter Titel klein (eine Zeile, „…“), darunter der neue zum Ändern */
+.besser-benennen { max-width: 640px; }
+.besser-benennen-liste { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; max-height: 60vh; overflow: auto; }
+.besser-benennen-liste li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; }
+.besser-benennen-liste li > div { display: grid; gap: 2px; min-width: 0; }
+.besser-benennen-alt { color: var(--muted, #667); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; }
+.besser-benennen-liste input[data-benennen-neu] { width: 100%; min-width: 0; }
+
+/* 2.28.115 Block D: „Angefangene Stapel“ oben im Eingang – je Stapel eine Zeile (Name …, Stand klein darunter), Knöpfe rechts */
+.angefangene-stapel { padding: 12px 16px; }
+.angefangen-liste { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.angefangen-liste li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
+.angefangen-text { display: grid; min-width: 0; }
+.angefangen-text strong, .angefangen-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.angefangen-text small { color: var(--muted); }
+.stapel-ablage { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin: 8px 0 2px; }
+.stapel-karte footer { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.stapel-teilen { display: inline-flex; align-items: center; gap: 4px; }
+
+/* B7 (HS2 10.12.2026): ein Baustein für Fortschritt (app/fortschritt.tsx). Benannt, Balken statt Drehen; unbestimmt = laufender Streifen. */
+.fa-fortschritt { display: flex; flex-direction: column; gap: 4px; min-width: 0; width: 100%; margin: 4px 0; font-size: .88rem; color: var(--ink); }
+/* 2.28.122: Inhalt = Laufzeile des Stapel-Pakets (stapel-werkzeug/aktiv.css); nur Farben der Akte */
+.fa-fortschritt .laufzeile-name { color: var(--navy); font-weight: 800; }
+.fa-fortschritt .laufzeile-text { color: #4a5868; }
+.hintergrund-zeilen { display: grid; gap: 4px; margin: 0 auto; padding: 6px 16px; width: 100%; max-width: 1440px; box-sizing: border-box; background: #f4f9fb; border-bottom: 1px solid var(--line); }
+.hintergrund-zeilen .fa-fortschritt { margin: 0; }
+/* Paket 119 Punkt 9: fertige Hintergrund-Meldung als kleine Zeile mit Link und × (kein Balken) */
+.hintergrund-fertig { display: flex; align-items: center; gap: var(--knopf-luecke, 6px); margin: 0; min-width: 0; font-size: 14px; }
+.hintergrund-fertig-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hintergrund-fertig .text-link { white-space: nowrap; flex: none; }
+@media (max-width: 600px) { .hintergrund-fertig-text b { display: none; } }
+
+/* ---- B12 Knopfmaß (HS2 10.12.2026): alle Knöpfe gleich hoch und einzeilig – Handy 32 px, sonst 36 px; Schrift 14 px, Symbol 16 px,
+   Radius 8 px. Der Text bricht nie um; passt er nicht, wird er kürzer (im Text, nicht im CSS). Tippfläche nie über größere Knöpfe.
+   Steht am Ende mit !important, weil ältere Regeln je Fenster eigene Höhen setzten (bis 46 px am Handy). Gemeinsame Klasse für
+   Neues: .fa-knopf (wie .button). Leisten: gap var(--knopf-luecke), umbrechend. */
+:is(.button, .fa-knopf, .compact-button) {
+  min-height: var(--knopf-hoehe) !important; height: var(--knopf-hoehe) !important; padding: var(--knopf-pad) !important;
+  font-size: var(--knopf-schrift) !important; line-height: 1.2 !important; border-radius: 8px !important;
+  white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; gap: 6px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
+}
+:is(.button, .fa-knopf, .compact-button) svg { width: var(--knopf-symbol) !important; height: var(--knopf-symbol) !important; flex: none; }
+.icon-button { width: var(--knopf-hoehe) !important; height: var(--knopf-hoehe) !important; min-width: var(--knopf-hoehe); min-height: 0 !important; border-radius: 8px !important; padding: 0 !important; }
+.icon-button svg { width: var(--knopf-symbol) !important; height: var(--knopf-symbol) !important; }
+.icon-button.an-ki-knopf { width: auto !important; padding: 0 8px !important; }
+/* Kopfleiste: Symbol mit kleinem Wort darunter („Erinnerung“) – gleiche Höhe, Breite nach dem Wort. */
+.icon-button:has(.kopf-wort) { width: auto !important; min-width: var(--knopf-hoehe); padding: 0 3px !important; }
+:is(.button-row, .modal-actions, .scan-actions-primary, .scan-edit-row, .auswahl-leiste) { gap: var(--knopf-luecke) !important; flex-wrap: wrap; }
+:is(.button-row, .modal-actions, .scan-actions-primary, .scan-edit-row) > :is(.button, .fa-knopf) { flex: 0 1 auto !important; width: auto !important; }
+@media (max-width: 620px) {
+  .scan-actions-primary, .scan-edit-row, .scan-modal .modal-actions { flex-direction: row !important; align-items: center !important; }
+}
+
+/* B5 (HS2 10.12.2026): Kacheln „Neue Unterlagen erfassen“ – alle gleich groß, am Handy drei nebeneinander ohne Untertext.
+   Schrift gemeinsam (--ek-schrift, app/eingang-kacheln.tsx), Umbruch nur an Leerzeichen; Wörter selbst brechen nie. */
+.central-source-grid.eingang-kacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
+.eingang-kachel.intake-source { min-height: 0; height: 100%; grid-template-columns: auto minmax(0, 1fr); gap: 9px; padding: 10px 11px; align-items: center; }
+.eingang-kachel .ek-symbol { display: inline-flex; }
+.eingang-kachel .ek-symbol svg { width: 20px; height: 20px; }
+.eingang-kachel .ek-text { min-width: 0; }
+.eingang-kachel .ek-titel { font-size: var(--ek-schrift, 14px); line-height: 1.25; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.eingang-kachel .ek-wort { white-space: nowrap; }
+.eingang-kachel .ek-kurz { display: none; }
+@media (max-width: 850px) { .central-source-grid.eingang-kacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); } .eingang-kachel.intake-source { min-height: 0; } }
+@media (max-width: 600px) {
+  .central-source-grid.eingang-kacheln { gap: 6px; }
+  .eingang-kachel.intake-source { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 4px; padding: 8px 4px; border-radius: 10px; }
+  .eingang-kachel .ek-symbol svg { width: 18px; height: 18px; }
+  .eingang-kachel .ek-text { width: 100%; }
+  .eingang-kachel small, .eingang-kachel .ek-lang { display: none; }
+  .eingang-kachel .ek-kurz { display: inline; }
+}
+.central-source-grid.eingang-kacheln[data-eng] .eingang-kachel.intake-source { padding-inline: 1px; }
+
+/* B10 (10.12.2026): mehrere Unterlagen mit KI – Vorschläge je Zeile mit Haken. */
+.ki-mehrere h2 small { font-weight: 400; color: var(--muted); }
+.ki-mehrere-liste { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
+.ki-mehrere-liste li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.ki-mehrere-liste strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ki-mehrere-liste label { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+.ki-mehrere-liste label > input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; }
+.ki-mehrere-liste label > span { min-width: 0; }
+.ki-mehrere-liste input[data-feld="titel"] { flex: 1 1 160px; min-width: 0; }
+.ki-mehrere .ki-marke { white-space: nowrap; font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--teal-soft, #e8f6f5); color: var(--teal, #087f7a); }
+
+/* Klaus 10.12.2026 (Foto Handy: „das, was ich benötige, ist nur zum Teil zu sehen“): am Handy kein großes Ziehfeld (Ziehen gibt es
+   dort nicht) – nur der Knopf „Datei auswählen“; „Hilfe ›“ steckt im ⓘ der Überschrift. Die Kacheln stehen so ohne Scrollen im Bild. */
+@media (max-width: 600px) {
+  .central-drop { min-height: 0; flex-direction: row; justify-content: flex-start; gap: 8px; padding: 0; border: 0; background: none; }
+  .central-drop > svg, .central-drop > strong, .central-drop > span { display: none; }
+  .central-intake .eingang-hilfe-link { display: none; }
+  .central-intake-title { margin-bottom: 8px; }
+}
+
+/* ===== B13 Schlanker Kopf (HS2/Klaus 10.12.2026, Vorbild Private Akte Pro 0.9.43/44) =====
+   Kopf eine schmale Zeile; Bereiche ab 901 px (Tablet quer, PC) in einer Seitenleiste links (ab Werk nur Symbole, aufgeklappt mit Text, Untermenü als
+   Fenster daneben), am Handy hinter dem Menüknopf; Suche eine Zeile ohne Kasten (Erklärung hinter ⓘ); Zurück/Vor + Pfad eine kleine
+   Zeile (Handy: nur Zurück + letzter Teil); Seitentitel ohne Kasten. Ziel: Kopf + Suche + Pfad ≤ 18 % (1280×800) bzw. ≤ 20 % (360×740). */
+.masthead { min-height: 0; padding: 4px 12px; gap: 10px; flex-wrap: nowrap; }
+.site-brand { min-width: 0; flex: 0 1 auto; gap: 8px; }
+.site-brand .brand-symbol { width: 34px; height: 34px; }
+.site-brand strong { font-size: 15px; line-height: 1.15; }
+.site-brand .site-brand-zeile { font-size: 11px; line-height: 1.2; }
+.search-command-bar { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; border: 0; border-radius: 0; padding: 0; background: transparent; }
+.search-command-bar .search-command-label { order: 6; flex: none; }
+.app-shell .search-command-bar .such-feld .such-eingabe { background: #fffdf0; }
+.app-shell .search-command-bar .such-feld .such-eingabe input:not([readonly]):not(:disabled) { border: 0; box-shadow: none; background: transparent; }
+.search-command-bar .search-command-label strong { display: none; }
+.search-command-bar .global-search { flex: 1; min-width: 0; }
+.breadcrumb { min-height: 26px; font-size: 12px; padding-top: 1px; padding-bottom: 1px; }
+.breadcrumb .navigation-history button { min-height: 24px; padding: 1px 7px; font-size: 12px; }
+.site-main { padding-top: 8px; }
+.page-title { padding: 2px 0 8px; }
+.page-title h1, .page-title.kopf-flach h1 { background: none; border: 0; box-shadow: none; padding: 0; }
+@media (min-width: 901px) {
+  .app-shell { --seite-b: 56px; padding-left: var(--seite-b); }
+  .app-shell:has(.main-navigation:not(.menue-zu)) { --seite-b: 224px; }
+  .site-header { margin-left: calc(-1 * var(--seite-b)); }
+  .mobile-menu-button { display: none; }
+  .masthead { height: 52px; }
+  .main-navigation, .main-navigation.menue-zu { position: fixed; top: var(--kopf-hoehe, 52px); left: 0; bottom: 0; z-index: 59; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
+    width: var(--seite-b); min-height: 0; gap: 2px; padding: 6px; border-radius: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+  .main-navigation.menue-zu > :not(.menue-einklappen) { display: flex; }
+  .main-navigation > button, .nav-cluster > button { width: 100%; height: 40px; justify-content: flex-start; gap: 10px; padding: 0 10px; border-bottom: 0; border-radius: 8px; font-size: 14px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+  .main-navigation > button.active, .nav-cluster > button.active { box-shadow: inset 3px 0 0 #54b8d2; }
+  .nav-cluster { display: block; position: static; }
+  .main-navigation .nav-symbol { display: grid; place-items: center; flex: none; width: 20px; }
+  .main-navigation .nav-text { overflow: hidden; text-overflow: ellipsis; }
+  .main-navigation .nav-pfeil { margin-left: auto; transform: rotate(-90deg); flex: none; }
+  .main-navigation.menue-zu > button, .main-navigation.menue-zu .nav-cluster > button { justify-content: center; padding: 0; }
+  .main-navigation.menue-zu .nav-text, .main-navigation.menue-zu .nav-pfeil { display: none; }
+  .main-navigation > .menue-einklappen, .main-navigation.menue-zu > .menue-einklappen { order: -1; position: static; transform: none; display: flex; justify-content: center; align-self: flex-end; width: 40px; height: 32px; padding: 0; margin-bottom: 4px; }
+  .main-navigation .mega-menu { position: fixed; top: var(--kopf-hoehe, 52px); left: var(--seite-b); transform: none; width: min(760px, calc(100vw - var(--seite-b) - 16px)); max-height: calc(100vh - var(--kopf-hoehe, 52px) - 12px); overflow: auto;
+    grid-template-columns: 200px repeat(2, minmax(0, 1fr)); gap: 18px; padding: 18px; border-radius: 0 12px 12px 0; z-index: 70; }
+  .mobile-menu-extra { display: none; }
+}
+@media (max-width: 900px) {
+  .main-navigation { top: var(--kopf-hoehe, 52px); left: 8px; right: auto; width: min(320px, calc(100vw - 16px)); padding: 6px; border-radius: 0 0 12px 12px; }
+  /* Handy-Menü wie die Seitenleiste: Symbol + Wort links, normale Schrift, keine Großbuchstaben. */
+  .main-navigation > button, .main-navigation .nav-cluster > button { height: 44px; justify-content: flex-start; gap: 10px; padding: 0 10px; border-bottom: 0; border-radius: 8px; font-size: 15px; letter-spacing: 0; text-transform: none; }
+  .main-navigation .nav-symbol { display: inline-grid; place-items: center; flex: none; width: 20px; }
+  .main-navigation .nav-pfeil { margin-left: auto; }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  .masthead { height: 52px; }
+  .masthead .kopfleiste { min-width: 0; flex: 1 1 auto; justify-content: flex-end; }
+  .site-brand .site-brand-variante, .site-brand .version-wort { display: none; }
+}
+/* Seitenleiste nimmt ab 901 px 56 px Breite: Bereichskacheln der Bibliothek nach Platz statt fest drei, Wörter nie zerrissen. */
+.library-area-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.library-area-grid > button strong { overflow-wrap: normal; hyphens: manual; }
+@media (max-width: 600px) {
+  .masthead { height: 48px; padding: 4px 8px; gap: 6px; }
+  .site-brand { overflow: hidden; }
+  .site-brand strong { font-size: 13px; }
+  .site-brand .site-brand-variante { display: none; }
+  .breadcrumb .pfad li:not(:last-child), .breadcrumb .pfad > :not(:last-child) { display: none; }
+  .breadcrumb .navigation-history button + button { display: none; }
+}
+
+/* B8 (HS2 10.12.2026): Bibliothekskarte und Eingangszeile.
+   „Pfad kopieren“ als Symbol an der Pfadzeile; alle Handlungen in EINER umbrechenden Reihe im Knopfmaß; Suchkasten über die ganze Breite;
+   Handlungen eines Eingangs am Handy nebeneinander (Knopfmaß), nicht als Stapel voller Breite. */
+.library-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--knopf-luecke); margin: 6px 0 4px; }
+.library-aktionen:empty { display: none; }
+.library-aktionen > .button { flex: 0 1 auto; width: auto; margin: 0; }
+.library-aktionen > [data-pro-weitergeben] { flex: 1 1 100%; }
+.library-such-kasten { justify-content: stretch; }
+.library-such-oben > .library-suche-block { flex: 1 1 420px; }
+@media (max-width: 560px) {
+  .queue-actions .button, .queue-actions .text-link { width: auto; flex: 0 1 auto; }
+}
+/* B8: Wortteil, der am Handy wegfällt, damit der Knopf in seine Reihe passt (Text wird kürzer, nie der Knopf höher) */
+@media (max-width: 600px) { .nur-breit { display: none; } }
+
+/* Klaus 10.12.2026 (Fotos 360 px: „riesen Button für einen kleinen Hinweis“, „5 Knöpfe in 3 Reihen“, „kein Leerraum am Handy“).
+   Maßstab: Material Design 3 / Apple HIG – Kategorien als kleine Links, eine Aktionszeile je Karte, Angaben nicht doppelt,
+   Tippfläche über Abstand statt über große Flächen, Seltenes erst nach einem Tipp. */
+.library-document-kicker { gap: 8px; font-size: 12.5px; line-height: 1.3; flex-wrap: nowrap; overflow: hidden; min-width: 0; }
+.library-document-kicker button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.library-document-kicker button { border: 0; border-radius: 0; padding: 2px 0; background: none; color: var(--teal); font-size: inherit; font-weight: 700; text-transform: none; letter-spacing: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.library-document-kicker button:hover { background: none; text-decoration-thickness: 2px; }
+.library-document-title { margin: 4px 0 2px; }
+.library-document-meta { flex-wrap: nowrap; min-width: 0; gap: 6px; }
+.library-document-meta > button { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.library-document-meta .library-dateiname { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-document-meta .library-dateiname::before { content: "·"; margin-right: 6px; }
+.library-document-copy p.library-beschreibung { margin: 2px 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.datei-ort { display: block; margin: 2px 0; }
+.datei-ort-zeile { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.datei-ort-wort { flex: 0 0 auto; color: var(--muted); font-size: .78rem; }
+.datei-ort-zeile .datei-ort-pfad { flex: 1 1 auto; min-width: 0; margin: 0 2px; padding: 0; background: none; border-radius: 0; color: var(--ink); font-family: inherit; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.datei-ort-zeile .datei-ort-kopieren { flex: 0 0 auto; }
+.datei-ort-zeile .info-popover, .datei-ort-zeile [aria-label="Dateiort erklären"] { flex: 0 0 auto; }
+.library-aktionen { margin: 6px 0 0; }
+@media (max-width: 600px) {
+  .library-document-card { gap: 8px; padding: 10px; min-height: 0; }
+  .intake-queue-item { gap: 8px; padding: 8px 10px; }
+  .nur-schmal { display: inline; }
+}
+@media (min-width: 601px) { .nur-schmal { display: none; } }
+/* Klaus 10.12.2026: eindeutige Handlungen (Teilen, Drucken, Kopieren, Zurücksetzen, Papierkorb) sind am Handy kleine quadratische
+   Symbolknöpfe ohne Wort – der Name steht in title/aria-label. „Zuordnung prüfen“, „Zurückstellen“, „An KI“, „Ausfüllen“ behalten ihr Wort. */
+@media (max-width: 600px) {
+  .symbol-handy > .knopf-wort { display: none; }
+  .button.symbol-handy, .compact-button.symbol-handy { width: var(--knopf-hoehe) !important; min-width: var(--knopf-hoehe) !important; padding: 0 !important; justify-content: center; gap: 0; }
+}
+/* Klaus 10.12.2026 („Muss das so ein riesen Button sein, um einen kleinen Hinweis zu geben?“): das ⓘ ist überall klein (22 px);
+   die Tippfläche kommt über einen unsichtbaren Rand (Apple HIG / Material: Tippziel über Abstand, nicht über Größe). */
+.start-info-trigger, .app-shell .start-info-trigger { position: relative; width: 22px !important; height: 22px !important; min-width: 22px !important; min-height: 22px !important; padding: 0 !important; }
+.start-info-trigger svg { width: 14px; height: 14px; }
+.start-info-trigger::after { content: ""; position: absolute; inset: -9px; }
+/* Unterzeile im Eingang: Stand und Angaben teilen sich die Zeile (Angaben kürzen bzw. umbrechen daneben, statt eine eigene Reihe zu öffnen) */
+.queue-zeile-unter > .queue-zeile-angaben { flex: 1 1 4em; }
+@media (max-width: 600px) {
+  /* Aktionszeile der Unterlage am Handy in EINER Reihe: Textknöpfe ohne zusätzliches Symbol, eindeutige als Symbol (oben) */
+  .library-aktionen > .button:not(.symbol-handy) > svg { display: none; }
+}
+/* Lernbericht (Hilfe › App verbessern, HS2 10.12.2026): ein schlanker Knopf mit ⓘ in einer Zeile, darunter erst nach dem Tipp der Bericht */
+.lernbericht { display: grid; gap: 8px; }
+.lernbericht-kopf { display: flex; align-items: center; gap: var(--knopf-luecke); flex-wrap: wrap; }
+.lernbericht-text { margin: 0; max-height: 40vh; overflow: auto; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #f6f9fb; color: var(--ink); font: .82rem/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: break-word; }
+
+/* Knopfmaß-Zusatz „Handy“ (Klaus 10.12.2026 über HS2; Vorbild Bibliothekszeile): EINE Aktionszeile je Karte (`AktionsLeiste`),
+   am Handy bekannte Handlungen als `icon-button`, Seltenes im Menü „⋯ Mehr“. */
+.aktionszeile { display: flex; align-items: center; gap: var(--knopf-luecke); flex-wrap: wrap; min-width: 0; }
+.aktionszeile .icon-button.aktion-gefahr { color: #9b2c2c; border-color: #e3b3b3; }
+.mehr-menue { position: relative; display: inline-flex; }
+.mehr-liste { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; display: grid; min-width: 200px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 10px 28px rgba(16,52,83,.18); }
+.mehr-liste > button { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--navy); font: inherit; font-size: .9rem; text-align: left; white-space: nowrap; cursor: pointer; }
+.mehr-liste > button:hover, .mehr-liste > button:focus-visible { background: #eef5f9; }
+.mehr-liste > button.gefahr { color: #9b2c2c; }
+@media (max-width: 600px) { .aktionszeile { flex-wrap: nowrap; } }
+/* Eingangskarte (Klaus 10.12. über HS2): Titel höchstens 2 Zeilen, 15 px; Erklärungen hinter ⓘ; Haken 20 px ohne Einzug darunter */
+.queue-zeile-titel { font-size: 15px; }
+.intake-queue-item.auf .queue-zeile-titel { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.queue-erklaerung { margin-top: 4px; padding: 6px 8px; border-radius: 8px; background: #f4f8fa; }
+.queue-erklaerung p { margin: 2px 0 !important; }
+.queue-actions.aktionszeile { margin-top: 6px; }
+.queue-select input, .queue-select [data-queue-wahl] { width: 20px; height: 20px; }
+@media (max-width: 560px) {
+  /* Haken ohne eigene Spalte: er sitzt vor der ersten Titelzeile, alles darunter nutzt die volle Breite */
+  .intake-queue-item { position: relative; grid-template-columns: minmax(0, 1fr); }
+  .intake-queue-item > .queue-select { position: absolute; left: 10px; top: 9px; width: 20px; padding: 0; }
+  .intake-queue-item > .queue-copy, .intake-queue-item > .queue-actions { grid-column: 1 / -1; }
+  .intake-queue-item:has(> .queue-select input, > .queue-select [data-queue-wahl]) .queue-zeile-titel { padding-left: 28px; }
+}
+@media (max-width: 600px) { .queue-actions.aktionszeile, .queue-actions.aktionszeile:has(.button.klein) { flex-wrap: nowrap; } }
+.queue-actions.aktionszeile { flex-direction: row; align-items: center; min-width: 0; }
+@media (max-width: 560px) { .queue-actions.aktionszeile .button { width: auto; flex: 0 0 auto; } }
+
+/* Knopfmaß (Sammel-PR 2.28.118): passt ein Knopftext am Handy nicht, wird der Text kürzer (voller Name im title). */
+.knopf-kurz { display: none; }
+@media (max-width: 600px) { .knopf-lang { display: none; } .knopf-kurz { display: inline; } }
+/* Sammel-PR 2.28.118: zweispaltige Tagebuch-Ansicht – Spalten dürfen schrumpfen (mit aufgeklappter Seitenleiste ragte die
+   Eintragszeile in die rechte Spalte und lag unter dem Detail). */
+.memory-center-grid > *, .memory-history > * { min-width: 0; }
+.memory-history { grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr)); }
+
+/* ===== Oberfläche 119 (Klaus' Gerätetest 14.12.2026, Tablet und Handy; HS2) ===== */
+/* b) Startseite: Kopfzeile des blauen Felds nur noch Knöpfe (rechts), alle im Knopfmaß – nichts ist höher als die Kästen darunter. */
+.family-hero.hero-flach .hero-flach-kopf { justify-content: flex-end; min-height: 0; }
+.family-hero.hero-flach .hero-kopf-rechts { display: inline-flex; align-items: center; gap: var(--knopf-luecke); min-width: 0; }
+.family-hero.hero-flach .hero-cockpit-link { min-height: var(--knopf-hoehe); height: var(--knopf-hoehe); padding: var(--knopf-pad); font-size: var(--knopf-schrift); line-height: 1.2; border-radius: 8px; white-space: nowrap; min-width: 0; }
+.family-hero.hero-flach .hero-cockpit-link svg { width: 16px; height: 16px; flex: none; }
+.family-hero.hero-flach .hero-kopf-rechts .aktualisieren-knopf, .family-hero.hero-flach .hero-kopf-rechts [data-aktualisieren] { width: var(--knopf-hoehe); height: var(--knopf-hoehe); min-height: 0; padding: 0; }
+.family-hero.hero-flach .ak-wege { margin-top: 8px; }
+.family-hero.hero-flach .ak-wege .button { min-height: var(--knopf-hoehe); height: var(--knopf-hoehe); padding: var(--knopf-pad); font-size: var(--knopf-schrift); line-height: 1.2; }
+.family-hero.hero-flach .ak-wege .button svg { width: 16px; height: 16px; }
+/* Lebensbereiche: am Handy rollten die Chips waagerecht, das sah niemand – jetzt brechen sie um (alle sichtbar). */
+@media (max-width: 600px) {
+  .chip-raster { display: flex; flex-wrap: wrap; overflow-x: visible; gap: 6px; padding: 6px 0; }
+  .chip-raster .bereich-chip { min-height: var(--knopf-hoehe); padding: 3px 10px; font-size: var(--knopf-schrift); max-width: 100%; }
+  .chip-raster .bereich-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  /* Titel bricht nie im Wort (320 px): die Auswahl daneben gibt nach, nicht das Wort. */
+  .app-shell .start-bereiche .start-bereiche-kopf { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0; padding: 4px 8px; font-size: 1rem; white-space: nowrap; overflow-wrap: normal; word-break: keep-all; }
+  .app-shell .start-bereiche .start-bereiche-kopf .bsort { flex: 0 1 150px; margin-left: auto; width: auto; min-width: 56px; max-width: 50%; min-height: var(--knopf-hoehe); height: var(--knopf-hoehe); padding: 2px 8px; font-size: var(--knopf-schrift); }
+  .family-hero.hero-flach { padding: 10px 12px; }
+  .hero-jetzt { gap: 5px; margin-top: 6px; }
+  .hero-jetzt > button { padding: 5px 8px; }
+  /* Suchzeile und Mikrofon im Knopfmaß – nicht höher als die Kopfleiste darüber. */
+  .app-shell .search-command-bar .such-feld .such-eingabe { min-height: var(--knopf-hoehe); height: var(--knopf-hoehe); padding-left: 12px; }
+  .app-shell .search-command-bar .such-feld .such-eingabe input { padding: 0; min-height: 0; height: 100%; font-size: var(--knopf-schrift); }
+  .app-shell .search-command-bar .such-feld .dictation-control .dictation-button { width: var(--knopf-hoehe); height: var(--knopf-hoehe); min-width: 0; min-height: 0; padding: 0; border-radius: 8px; }
+  .app-shell .search-command-bar .such-feld .dictation-control .dictation-button svg { width: 16px; height: 16px; }
+  .app-shell .search-command-bar .such-feld .such-eingabe .search-clear { width: 26px; height: 26px; }
+  /* c) Handy-Kopf: Symbolleiste mittig zwischen Name und Menü; das aufgeklappte Menü hängt am Bildschirm (8 px Rand links und rechts),
+     nicht am Pfeil – vorher ragte es am Gerät links hinaus („nge drücken und nach oben …“, „eiste zurücksetzen“). */
+  .masthead .kopfleiste { flex: 1 1 auto; min-width: 0; margin-left: 0; margin-right: 0; justify-content: center; position: static; }
+  /* Wird das Fenster schmaler (Drehen, geteilter Bildschirm), misst die Leiste erst nach 150 ms neu – bis dahin ragt die mittige Reihe
+     rechts hinaus und die Seite ließe sich seitlich schieben. Der Kopf schneidet das ab (nur waagerecht; das Menü hängt darunter). */
+  .masthead { overflow-x: clip; }
+  .site-header .kl-menue { position: absolute; left: 8px; right: 8px; top: calc(100% + 4px); width: auto; max-width: none; max-height: calc(100dvh - 70px); overflow-y: auto; }
+  .kl-menue-kopf small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kl-menue-liste .kl-k .kopf-wort, .kl-menue-liste [data-kl-id="abmelden"] a.icon-button::after { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+/* d) Einstellungen-Karten: Überschrift ist eine schlichte Zeile – Symbol LINKS neben dem Titel, ⓘ dahinter (kein Kasten, kein Symbol darüber). */
+.app-shell :is(.spracherkennung-karte, .texterkennung-karte, .private-meaning, .drucker-karte, .maske-profile) .ui-heading-help { align-items: center; gap: 6px; width: auto; min-width: 0; }
+.app-shell :is(.spracherkennung-karte, .texterkennung-karte, .private-meaning, .drucker-karte, .maske-profile) .ui-heading-help > h2 { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 1.02rem; line-height: 1.3; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.app-shell :is(.spracherkennung-karte, .texterkennung-karte, .private-meaning, .drucker-karte, .maske-profile) .ui-heading-help > h2 svg { flex: none; width: 18px; height: 18px; color: var(--teal); }
+.app-shell :is(.spracherkennung-karte, .texterkennung-karte, .private-meaning, .drucker-karte, .maske-profile) .ui-heading-help > .start-info-popover { align-self: center; margin-top: 0; }
+.titel-mit-wahl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.titel-mit-wahl > .ui-heading-help { flex: 0 0 auto; max-width: 100%; }
+.app-shell .titel-mit-wahl > .ui-heading-help > h2 { overflow: visible; font-size: 1rem; }
+@media (max-width: 600px) { .titel-mit-wahl .umschalter > label { padding: 4px 8px; } .auswahl-leiste .auswahl-aktionen { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--knopf-luecke); } }
+/* Kompakter Umschalter (zwei, drei Wahlen in einer Zeile, Knopfmaß); die gewählte Seite ist dunkel. */
+.umschalter { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.umschalter > label { position: relative; display: inline-flex; align-items: center; min-height: var(--knopf-hoehe); padding: var(--knopf-pad); font-size: var(--knopf-schrift); font-weight: 700; line-height: 1.2; color: var(--navy); white-space: nowrap; cursor: pointer; }
+.umschalter > label + label { border-left: 1px solid var(--line); }
+.umschalter > label.aktiv { background: var(--navy); color: #fff; }
+.umschalter > label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.umschalter > label:focus-within { outline: 2px solid var(--teal); outline-offset: -2px; }
+.app-shell h1.sr-only { padding: 0; border: 0; }
+/* c) Aufgeklappte Kopfleiste: jede Kachel füllt ihr Feld (vorher unterschiedlich breit und linksbündig – die Reihen standen nicht mittig). */
+.site-header .kl-menue-liste .kl-k, .site-header .kl-menue-liste .kl-k > *, .site-header .kl-menue-liste .kl-k :is(.icon-button, a.icon-button, .pro-schrift, .pro-schrift-knopf) { width: 100%; min-width: 0; max-width: 100%; }
+.site-header .kl-menue-liste .kl-k :is(.icon-button, a.icon-button) { width: 100% !important; overflow: hidden; } /* gegen das Knopfmaß „width: auto !important“ für Knöpfe mit Wort */
+/* Auftrag 3 (Liste aus #366): der Punkt zwischen Bereich und Art ist ein eigenes Zeichen – er bleibt, auch wenn beide Links mit „…“ kürzen. */
+.library-document-kicker { gap: 5px; }
+.library-document-kicker .kicker-punkt { flex: none; color: var(--muted); font-weight: 700; }
+.library-document-kicker button + button::before, .library-document-kicker button::after { content: none; }
+/* Chip „ähnlich wie … in der Akte“: als Block kürzt er mit „…“ (im Flex-Kasten schnitt der Text ohne Zeichen ab). */
+.queue-zeile-unter > .badge.queue-aehnlich { display: block; width: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* HS2 14.12.2026 (Fotos 360 px, drei Korrekturen) */
+/* 1) Auswahl-Leiste: keine Karte, EINE Zeile – [☑ Alle (n)] [✦ KI (n)] [Hauptaktion] [⋯] [ⓘ]. */
+/* Die Zeile schwebt beim Scrollen unten mit (position: sticky) – darum deckend, aber schmal: eine Zeile mit feinem Rand, keine Karte. */
+.app-shell .auswahl-leiste, .auswahl-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: var(--knopf-luecke); margin: 6px 0; padding: 3px 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--line); min-width: 0; }
+.auswahl-leiste.aktiv { border: 0; background: #fff; box-shadow: 0 0 0 1px var(--teal), 0 2px 8px rgba(9,38,63,.12); }
+.auswahl-leiste .auswahl-alle { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 700; white-space: nowrap; }
+.auswahl-leiste .auswahl-zahl { font-weight: 700; white-space: nowrap; }
+.auswahl-leiste .auswahl-aktionen { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--knopf-luecke); min-width: 0; }
+.auswahl-leiste .auswahl-aktionen .button { min-height: var(--knopf-hoehe); height: var(--knopf-hoehe); padding: var(--knopf-pad); font-size: var(--knopf-schrift); line-height: 1.2; white-space: nowrap; }
+@media (max-width: 600px) { .auswahl-leiste, .auswahl-leiste .auswahl-aktionen { flex-wrap: nowrap; } .auswahl-leiste .auswahl-aktionen .button { padding: 4px 8px; min-width: 0; } }
+/* 2) Bibliothekszeile am Handy zweizeilig: oben Haken + Titel über die ganze Breite, darunter Datum links und die Symbolknöpfe rechts
+      (vorher stand der Titel neben fünf Knöpfen und kürzte nach rund zehn Zeichen). */
+@media (max-width: 600px) {
+  .library-zeile { grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "w t t" "w d a"; row-gap: 0; padding: 4px 6px; align-items: center; }
+  .library-zeile > .library-zeile-titel { grid-area: t; padding: 4px 0 0; }
+  .library-zeile > .library-zeile-datum { grid-area: d; align-self: center; }
+  .library-zeile > .library-zeile-knoepfe, .library-zeile > .library-zeile-auf { grid-area: a; }
+  .library-aussortiert .library-zeile { grid-template-columns: 28px minmax(0, 1fr); grid-template-areas: "w t" "w d"; }
+}
+/* 3) Spracherkennung: Stufen als schlanke Zeilen („Mittel · empfohlen · 249 MB [Laden]“) statt drei Karten. */
+.sr-stufen { gap: 0; }
+.sr-stufe { flex-wrap: nowrap; padding: 3px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.sr-stufe:last-child { border-bottom: 0; }
+.sr-name { flex: 1 1 auto; align-items: center; }
+.sr-name > span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-name small { font-size: .88rem; }
+.sr-knoepfe { flex: none; flex-wrap: nowrap; }
+.sr-klein { min-height: var(--knopf-hoehe); height: var(--knopf-hoehe); padding: var(--knopf-pad); font-size: var(--knopf-schrift); }
+.auswahl-leiste .auswahl-hinweis { flex: 1 0 100%; font-size: 12.5px; font-weight: 400; line-height: 1.35; color: var(--muted); }
+/* Eingangskarte am Handy: der Haken steht an der ersten Titelzeile – bei einzeiligem Titel lag er sonst über dem Schild darunter
+   (das Kästchen hielt 32 px Mindesthöhe; die Tippfläche bleibt über den unsichtbaren Rand). */
+@media (max-width: 560px) {
+  .intake-queue-item > .queue-select .auswahl-kaestchen { position: relative; min-width: 20px; min-height: 20px; width: 20px; height: 20px; }
+  .intake-queue-item > .queue-select .auswahl-kaestchen::after { content: ""; position: absolute; inset: -9px; }
+  .intake-queue-item > .queue-select { top: 5px; } /* Mitte der ersten Titelzeile (19 px hoch, beginnt 6 px unter dem Rand) */
+}
+
+/* ==== Feste Höhen und Maße (Klaus 14.12.2026 über HS2, VERBINDLICH – Regel in CLAUDE.md, Werte nur in :root oben) ====
+   Knopf 28 px (Hauptknopf .knopf-haupt 32 px, höchstens einer je Ansicht) · Symbolknopf 28×28, Symbol 16 px · Feld/Auswahl 28 px ·
+   Suchfeld 32 px · Chip/Etikett 22 px, Schrift 12 px · Knopfschrift 13 px, Gewicht höchstens 600, Rand 1 px, Polster 0 10 px ·
+   Knöpfe so breit wie ihr Inhalt · in Listen und Leisten nichts höher als 32 px · Listenzeile 36 px einzeilig / 52 px zweizeilig.
+   Steht am Ende und mit !important, weil ältere Regeln je Fenster eigene Höhen setzten. Probe UI `feste-hoehen` (misst jeden
+   sichtbaren Knopf, jedes Feld, jeden Chip je Hauptansicht bei 360 und 1280). Eine Abweichung braucht hier einen Kommentar mit Grund
+   UND einen Eintrag in der Ausnahmeliste der Probe (`tests/ui/_feste-hoehen.mjs`). */
+/* 1 Knöpfe: Höhe, Polster und Schrift kommen aus dem Block „B12 Knopfmaß“ über die Variablen; hier Gewicht, Rand, Breite, Hauptknopf. */
+:is(.button, .fa-knopf, .compact-button) { font-weight: 600 !important; border-width: 1px !important; }
+:is(.button, .fa-knopf, .compact-button).knopf-haupt { min-height: var(--knopf-hoehe-haupt) !important; height: var(--knopf-hoehe-haupt) !important; }
+.icon-button { font-size: var(--knopf-schrift) !important; }
+/* Knöpfe, die eigene Höhen hatten (30–46 px): alle auf das eine Maß. */
+:is(.mobile-menu-button, .pro-schrift-knopf, .demo-knopf-schalter, .aktualisieren-knopf, .mk-leiste-pfeil, .mk-neu-knopf, .loesch-knopf, .klapp-alle, .library-filter-knopf, .text-button, .dictation-button, .fz-griff, .fz-zu, .main-navigation > .menue-einklappen) {
+  min-height: 0 !important; height: var(--knopf-hoehe) !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 1.2 !important; font-size: var(--knopf-schrift);
+}
+:is(.mobile-menu-button, .aktualisieren-knopf, .dictation-button, .main-navigation > .menue-einklappen) { width: var(--knopf-hoehe) !important; min-width: 0 !important; padding: 0 !important; }
+:is(.mobile-menu-button, .aktualisieren-knopf, .dictation-button) svg { width: var(--knopf-symbol) !important; height: var(--knopf-symbol) !important; }
+.loesch-knopf { min-width: var(--knopf-hoehe) !important; padding-left: .5rem !important; padding-right: .5rem !important; }
+.fz-griff, .fz-zu { align-self: center !important; width: var(--knopf-hoehe) !important; }
+.kopfleiste .kl-reihe .kl-k :is(.icon-button, a.icon-button):not(:has(.kopf-wort)) { min-width: var(--knopf-hoehe); width: var(--knopf-hoehe); height: var(--knopf-hoehe); }
+@media (max-width: 600px) { .kopfleiste .kl-reihe .kl-k :is(.icon-button, a.icon-button) { min-width: var(--knopf-hoehe) !important; width: var(--knopf-hoehe) !important; height: var(--knopf-hoehe) !important; } }
+/* 2 Felder und Auswahlen: 28 px. Ausgenommen: Felder über dem PDF beim Ausfüllen (.af-feld – ihre Höhe ist die des Formularfelds im
+   Dokument), mehrzeilige Auswahlen und Textbereiche. */
+.app-shell :is(input:not([type]), input[type="text"], input[type="email"], input[type="search"], input[type="date"], input[type="time"], input[type="datetime-local"], input[type="number"], input[type="password"], input[type="tel"], input[type="url"], select:not([multiple]):not([size])):not(.af-feld),
+.modal :is(input:not([type]), input[type="text"], input[type="email"], input[type="search"], input[type="date"], input[type="time"], input[type="datetime-local"], input[type="number"], input[type="password"], input[type="tel"], input[type="url"], select:not([multiple]):not([size])):not(.af-feld) {
+  min-height: 0 !important; height: var(--feld-hoehe) !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 1.2 !important; font-size: .875rem;
+}
+/* 3 Suchfelder: 32 px samt Rahmen; das Eingabefeld darin füllt die Höhe, Mikrofon und „×“ sind Symbolknöpfe (28 px). */
+.app-shell .such-feld .such-eingabe, .such-feld .such-eingabe, .app-shell .search-command-bar .such-feld .such-eingabe { min-height: 0 !important; height: var(--such-hoehe) !important; }
+.app-shell .such-feld .such-eingabe input, .such-feld .such-eingabe input { height: calc(var(--such-hoehe) - .125rem) !important; padding: 0 !important; }
+.app-shell .such-feld .such-eingabe .search-clear, .such-feld .such-eingabe .search-clear { width: 1.5rem !important; height: 1.5rem !important; }
+.app-shell .search-command-bar .such-feld .dictation-control .dictation-button, .such-feld .dictation-button { width: var(--knopf-hoehe) !important; height: var(--knopf-hoehe) !important; }
+/* 4 Chips und Etiketten: 22 px, Schrift 12 px (auch antippbare – Abstand in der Reihe mindestens 6 px, damit die Tippfläche reicht). */
+:is(.chip, .chip-knopf, .bereich-chip, .kalender-chip, .badge) {
+  min-height: 0 !important; height: var(--chip-hoehe) !important; padding-top: 0 !important; padding-bottom: 0 !important;
+  font-size: var(--chip-schrift) !important; line-height: 1.2 !important; display: inline-flex; align-items: center; white-space: nowrap; box-sizing: border-box;
+}
+:is(.chip, .chip-knopf, .bereich-chip, .kalender-chip) { padding-left: .5625rem !important; padding-right: .5625rem !important; }
+.chip-raster, .chip-reihe { gap: .375rem; }
+/* Breite: so breit wie der Inhalt – nie auf die volle Breite gezogen (Raster und Spalten ziehen Knöpfe sonst auseinander). */
+:is(.button, .fa-knopf, .compact-button) { width: fit-content !important; flex-grow: 0 !important; justify-self: start; }
+.mk-ansichten .mk-neu-knopf { width: auto !important; flex: 0 0 auto !important; min-width: 0 !important; }
+.klapp-alle { display: inline-flex !important; align-items: center; gap: .1875rem; width: auto !important; padding: 0 .375rem !important; }
+.loesch-knopf { padding-left: .3125rem !important; padding-right: .3125rem !important; }
+.text-button { width: fit-content; min-width: 0; padding-left: 0 !important; padding-right: 0 !important; }
+/* 5 Leisten: Menüeinträge, Ansichten-Umschalter, Filter – nichts höher als 32 px. */
+.main-navigation > button, .main-navigation .nav-cluster > button { height: 2rem !important; min-height: 0 !important; }
+.mk-ansichten > button { height: var(--knopf-hoehe) !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; font-size: var(--knopf-schrift) !important; border-radius: .5rem; }
+.fristen-chips button {
+  min-height: 0 !important; height: var(--chip-hoehe) !important; padding: 0 .5625rem !important; font-size: var(--chip-schrift) !important; line-height: 1.2 !important;
+  display: inline-flex; align-items: center; white-space: nowrap;
+}
+/* 6 Listenzeilen: Name + EINE Unterzeile (höchstens 52 px), einzeilig 36 px; alles Weitere hinter ⓘ, Auge oder Tooltip. */
+:is(.cockpit-action-list, .cockpit-case-list, .cockpit-object-list, .cockpit-news-list) > button, .vg-zeile > button[data-cockpit-eintrag], .hero-jetzt > button {
+  min-height: 0 !important; max-height: var(--zeile-hoehe-2); padding: .25rem .5rem !important; border-radius: .5rem; gap: .5rem; overflow: hidden;
+}
+:is(.cockpit-action-list, .cockpit-case-list, .cockpit-object-list, .cockpit-news-list) > button :is(strong, small), .vg-zeile > button[data-cockpit-eintrag] :is(strong, small) {
+  display: block; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3;
+}
+:is(.cockpit-action-list, .cockpit-case-list, .cockpit-object-list, .cockpit-news-list) > button strong, .vg-zeile > button[data-cockpit-eintrag] strong { font-size: .875rem; }
+:is(.cockpit-action-list, .cockpit-case-list, .cockpit-object-list, .cockpit-news-list) > button small ~ small, .vg-zeile > button[data-cockpit-eintrag] small ~ small { display: none; }
+:is(.cockpit-action-list, .cockpit-case-list, .cockpit-object-list, .cockpit-news-list) { gap: .25rem; }
+.vg-zeile > .vg-auge-knopf { width: var(--knopf-hoehe); height: var(--knopf-hoehe); }
+.library-zeile-titel { padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0; line-height: 1.3; }
+.icon-button { min-width: var(--knopf-hoehe) !important; }
+.mk-ansichten .mk-neu-knopf { align-self: flex-start; width: fit-content !important; }
+/* Ausnahmen (stehen auch in der Ausnahmeliste der Probe `tests/ui/_feste-hoehen.mjs`):
+   Kacheln (.ak-z, Bereichskacheln, Kennzahl-Kacheln button.card, .sm-kachel, Eingangs-Kacheln) – Flächen mit Symbol, Titel, Zahl, keine Knöpfe ·
+   .mk-tag – Tagesfeld im Kalender · .ablauf-knoten – Schaubild · .site-brand – Logo und Name · .ki-fab – schwebender ✦-Knopf, wird gezogen ·
+   .seitenleiste-griff – Griff am Rand · Menüeinträge (.main-navigation button, .mk-ansichten) – so breit wie die Leiste, höchstens 32 px ·
+   Listenzeilen (Name + eine Unterzeile) – höchstens 52 px · Textlinks (.text-link, Dateiname, Bereich) – Breite der Spalte. */
+/* Listenzeilen: Bibliothek einzeilig 36 px (ab 601 px), am Handy zweizeilig 52 px; Fristen- und Kalenderliste zweizeilig höchstens 52 px. */
+.library-zeile { min-height: var(--zeile-hoehe) !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+@media (max-width: 600px) { .library-zeile { min-height: 0 !important; padding-top: 1px !important; padding-bottom: 1px !important; } .library-zeile > .library-zeile-titel { padding: .125rem 0 0 !important; } .library-zeile .library-zeile-datum { line-height: 1.2; } }
+.mk-liste li, .schedule-item.schedule-flach, .schedule-item.schedule-flach:is(*) { padding-top: .1875rem; padding-bottom: .1875rem; }
+.cockpit-object-list > button { grid-template-columns: minmax(0,1fr) auto; }
+/* Eingang: die drei Zähler (bereit · prüfen · zurückgestellt) sind eine Reihe schlanker Filterknöpfe, keine gestapelten Kästen. */
+.queue-summary, .central-intake .queue-summary { display: flex !important; flex-wrap: wrap; gap: var(--knopf-luecke); margin: .375rem 0; }
+.queue-summary button, .queue-summary-leer { min-height: 0 !important; height: var(--knopf-hoehe); padding: 0 .625rem !important; border-radius: .5rem; align-items: center; gap: .3125rem; font-size: var(--knopf-schrift); white-space: nowrap; }
+.queue-summary strong { font-size: .875rem; }
+/* Suchfeld: EIN Rahmen – das Eingabefeld darin hat keinen eigenen (sonst steht ein gelber Kasten im Kasten). */
+.app-shell .such-feld .such-eingabe input:not([readonly]):not(:disabled), .such-feld .such-eingabe input { border: 0 !important; box-shadow: none !important; background: transparent !important; outline: 0; }
+@media (max-width: 600px) { .library-zeile > .library-zeile-titel { font-size: .9375rem; line-height: 1.25 !important; padding: 1px 0 0 !important; } .library-zeile { padding-top: 0 !important; padding-bottom: 0 !important; } }
+/* Hinweiszeile oben: „Kopieren“, Handlungsknopf und „×“ im selben Maß (waren am Handy 42 px). */
+.activity-copy-control button, .activity-knopf, .global-activity-row .activity-knopf { min-height: 0 !important; min-width: 0 !important; height: var(--knopf-hoehe) !important; padding: 0 .5rem !important; font-size: var(--knopf-schrift) !important; line-height: 1.2; white-space: nowrap; }
+.activity-dismiss { width: var(--knopf-hoehe) !important; height: var(--knopf-hoehe) !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; }
+/* Offener Vorgang und Dokumentkarte: Zähler und Bezüge sind Chips (22 px, eine Zeile mit „…“); Zeitleiste, „Dazu gehört“ und die Gruppen
+   sind Listenzeilen (Art klein vorn, Name + eine Unterzeile, höchstens 52 px). */
+.case-open-summary > div:first-child > button, .library-reference-list button {
+  min-height: 0 !important; height: var(--chip-hoehe) !important; padding: 0 .5625rem !important; font-size: var(--chip-schrift) !important; line-height: 1.2 !important;
+  display: inline-flex; align-items: center; gap: .25rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 62.4375rem;
+}
+.library-reference-list button > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.case-open-gruppen li button, .case-timeline > button, .related-context-list > button, .dossier-link-group > div > button {
+  min-height: 0 !important; max-height: var(--zeile-hoehe-2); padding: .25rem .5rem !important; border-radius: .5rem; gap: .5rem; overflow: hidden;
+}
+:is(.case-open-gruppen li, .case-timeline, .related-context-list, .dossier-link-group > div) > button :is(strong, small, span) { min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+:is(.case-timeline, .related-context-list, .dossier-link-group > div) > button :is(strong, small) { display: block; }
+:is(.case-timeline, .related-context-list, .dossier-link-group > div) > button small ~ small { display: none; }
+:is(.cockpit-action-list, .cockpit-case-list, .cockpit-object-list, .cockpit-news-list, .related-context-list, .case-timeline) > button:has(> .badge:first-child),
+.dossier-link-group > div > button:has(> .badge:first-child) { grid-template-columns: auto minmax(0,1fr) auto; row-gap: 0; }
+:is(.cockpit-action-list, .cockpit-case-list, .cockpit-object-list, .cockpit-news-list, .related-context-list, .case-timeline) > button > .badge:first-child,
+.dossier-link-group > div > button > .badge:first-child { grid-column: auto; align-self: center; height: auto !important; font-size: .625rem !important; }
+:is(.cockpit-action-list, .cockpit-case-list, .cockpit-object-list, .cockpit-news-list, .related-context-list, .case-timeline) > button:has(> .badge:first-child) > svg,
+.dossier-link-group > div > button:has(> .badge:first-child) > svg { grid-column: 3; }
+.dossier-zeile > button[data-dossier-ref] { min-height: 0; padding: .1875rem .5rem; border-radius: .5rem; }
+.breadcrumb .navigation-history button { min-width: 1.5rem; }
+.breadcrumb .navigation-history button { padding-left: .25rem; padding-right: .25rem; }
+.case-open-gruppen, .case-open-gruppen ul { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.case-open-gruppen li { min-width: 0; }
+.case-open-gruppen li button { min-width: 0; max-width: 100%; }
+/* 7 Abstände: „Der gewonnene Platz rückt auf“ (Klaus 14.12.2026) – Polster in Karten 10 px (höchstens 12), Abstand zwischen Karten
+   8 px, Lücke zwischen Knöpfen 6 px (--knopf-luecke), keine Mindesthöhe an Karten, Leisten oder Containern, die leeren Raum erzeugt.
+   Probe `abstaendePruefen` in `tests/ui/_feste-hoehen.mjs`. */
+.site-main .card { padding: var(--karte-pad) !important; margin-top: 0 !important; margin-bottom: 0 !important; min-height: 0 !important; }
+.site-main > .card + *, .site-main > * + .card, .site-main > * + section, .site-main > section + * { margin-top: var(--karte-luecke) !important; }
+.site-main :is(.security-grid, .security-action-grid, .steuermappe, .sm-zwei, .cockpit-context-grid, .cockpit-grid, .einstellungen-grid) { gap: var(--karte-luecke) !important; }
+.breadcrumb, .such-feld.library-search, .empty-state, .auswahl-kaestchen { min-height: 0 !important; }
+.empty-state { padding: .5rem !important; gap: .25rem; }
+.card-heading { margin-bottom: .375rem; }
+/* Textlink im Fließtext (.text-button): kein Knopf – Höhe der Textzeile, bricht nicht im Wort. */
+.text-button { height: auto !important; white-space: nowrap; }
+/* Bibliothekszeile am Handy bei großer Schrift (A··A): passen Datum und fünf Symbolknöpfe nicht nebeneinander, entfällt das Datum
+   (es steht in der aufgeklappten Karte) – nichts wird abgeschnitten oder überdeckt. */
+.library-zeilen { container-type: inline-size; }
+@container (max-width: 19rem) { .library-zeile > .library-zeile-datum { visibility: hidden; width: 0; overflow: hidden; } }
+.steuermappe h2.sm-eb { white-space: normal; overflow-wrap: normal; }
+
+/* ==== Zustände (Klaus 14.12.2026 über HS2, verbindlich – Regel in CLAUDE.md) ====
+   Offener Pflicht-Schritt: Warnfarbe mit Fragezeichen („Prüfen?“, „Stimmt?“, „Backup?“) · erledigt: grün mit ✓ · grün mit Haken nie für
+   Unerledigtes · „Erledigt setzen“ ist ein leerer Kreis, nach dem Tipp ein grüner Haken · gesperrter Knopf (aria-disabled, `app/gesperrt.ts`)
+   sieht gesperrt aus, bleibt antippbar und führt zum offenen Schritt. Probe UI `zustaende`. */
+.button.frage, .frage { background: var(--amber-soft) !important; color: #6b4300 !important; border-color: var(--amber) !important; }
+.button.frage:hover:not(:disabled) { background: #ffe9b8 !important; }
+.erledigt-zeichen, [data-erledigt] > svg.erledigt-zeichen { color: #1f7a4d; }
+:is(.button, .icon-button, .fa-knopf, .compact-button)[aria-disabled="true"] { opacity: 1; color: #5b6770 !important; background: #eef1f3 !important; border: 1px dashed #9aa7b0 !important; cursor: help; }
+.gesperrt-grund { position: fixed; z-index: 1300; padding: .375rem .625rem; border-radius: .5rem; background: #1d2b36; color: #fff; font-size: .8125rem; line-height: 1.35; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; }
+/* Erkannte, noch nicht bestätigte Frist: Warnfarbe statt Grün (Grün erst nach „Stimmt?“). */
+.fristen-bestaetigen-liste > li { border-left-color: var(--amber); background: var(--amber-soft); }
+.text-button { flex: 0 0 auto; }
+p.ui-heading-help:has(.text-button) { flex-wrap: wrap; }
+
+/* ==== Eingang-Kopf und Startkästen (HS2 14.12.2026 nach den Fotos, nach „Feste Höhen“ und „Handy kompakt“) ==== */
+/* Eingang: Titel „Eingänge prüfen“ ist eine schlichte Zeile (≤ 32 px), ⓘ direkt dahinter; keine Großbuchstaben-Zeile darüber. */
+.app-shell :is(.intake-queue, .central-intake) > .card-heading .ui-heading-help { display: inline-flex; align-items: center; gap: .375rem; width: auto; min-width: 0; }
+.app-shell :is(.intake-queue, .central-intake) > .card-heading .ui-heading-help > h2 { display: inline-flex; align-items: center; gap: .375rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 1.02rem; line-height: 1.3; min-height: 0; max-height: 2rem; white-space: nowrap; }
+.app-shell :is(.intake-queue, .central-intake) > .card-heading { align-items: center; min-height: 0; margin-bottom: .25rem; gap: .5rem; }
+/* „Zeilen zuklappen“ als Symbol ganz rechts in der Auswahlzeile. */
+.auswahl-leiste .auswahl-zusatz { margin-left: auto; display: inline-flex; align-items: center; }
+/* Startkästen am Handy (Reihe ≤ 480 px): Bezeichnung und Zahl nebeneinander in EINER Zeile, so hoch wie ein Knopf (28 px). */
+.ak-reihe[data-eng] > .ak-z { flex-direction: row; align-items: center; justify-content: space-between; gap: .25rem; min-height: 0; height: var(--knopf-hoehe); padding: 0 .375rem; border-radius: 8px; }
+.ak-reihe[data-eng] > .ak-z > b { flex: 1 1 auto; text-align: left; }
+.ak-reihe[data-eng] > .ak-z > em { flex: none; margin: 0; padding: 0; min-height: 0; line-height: 1; }
+.ak-reihe[data-eng] > .ak-z .ak-pfeil { display: none; }
+.ak-reihe[data-eng][data-dicht] > .ak-z { padding: 0 .1875rem; }
+/* Breiter (Tablet, Rechner): zwei Zeilen ohne Leerraum – Bezeichnung oben, darunter Zahl und Unterzeile nebeneinander. */
+.ak-reihe:not([data-eng]) > .ak-z { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "b b" "em small"; align-items: baseline; column-gap: .5rem; row-gap: 0; min-height: 0; padding: .375rem .625rem; }
+.ak-reihe:not([data-eng]) > .ak-z > b { grid-area: b; }
+.ak-reihe:not([data-eng]) > .ak-z > em { grid-area: em; margin: 0; padding: 0; min-height: 1.1em; }
+.ak-reihe:not([data-eng]) > .ak-z > small { grid-area: small; align-self: baseline; }
+.app-shell :is(.intake-queue, .central-intake, .spracherkennung-karte, .texterkennung-karte, .private-meaning, .drucker-karte, .maske-profile) .ui-heading-help > .start-info-popover { margin-top: 0 !important; align-self: center !important; }
+.app-shell :is(.intake-queue, .central-intake) > .card-heading .ui-heading-help > h2 { flex: none; max-width: 100%; overflow: visible; }
+/* Zahlen aller Startkästen auf einer Linie – auch der Kasten ohne Zahl hält die Zeile. */
+.ak-reihe[data-eng] > .ak-z > em { min-height: 1em; }
+.ak-reihe:not([data-eng]) > .ak-z > em { align-self: end; line-height: 1.1; }
+.ak-reihe:not([data-eng]) > .ak-z > small { align-self: end; padding-bottom: .1875rem; }
+.ak-reihe:not([data-eng]) > .ak-z > em:empty { margin-right: -.5rem; }
+/* Sehr schmal (um 320 px): Bezeichnung über der Zahl, wenn sie nebeneinander nicht passen. */
+.ak-reihe[data-eng][data-hoch] > .ak-z { flex-direction: column; align-items: stretch; justify-content: center; gap: 0; height: auto; padding: .125rem .1875rem; }
+.ak-reihe[data-eng][data-hoch] > .ak-z > b { flex: none; }
+.ak-reihe[data-eng][data-hoch] > .ak-z > em { align-self: flex-start; }
+/* Titel bricht bei großer Schrift (A··A) an Leerzeichen um statt aus der Karte zu laufen; der Pfeil ist ein Quadrat, damit er gedreht
+   (zugeklappt) nicht über den Titel hinausragt. */
+.app-shell :is(.intake-queue, .central-intake) > .card-heading .ui-heading-help > h2 { white-space: normal; overflow-wrap: normal; max-height: none; flex: 0 1 auto; }
+.app-shell :is(.intake-queue, .central-intake) > .card-heading h2[role="button"]::after { display: inline-block; flex: none; width: 1em; height: 1em; line-height: 1; text-align: center; }
+
+/* 2.28.120 Punkt 2: Einstellungen › Texterkennung – zweite Zeile „PDF mit Text“; am Handy die kurzen Wörter (Knopftext bricht nie um) */
+.texterkennung-karte .umschalter .kurz { display: none; }
+@media (max-width: 600px) { .texterkennung-karte .umschalter .lang { display: none; } .texterkennung-karte .umschalter .kurz { display: inline; } }
+/* gesperrte Knöpfe im Stapel-Werkzeug: antippbar (Grund erscheint), sehen gesperrt aus – Farben ≥ 7:1, gestrichelt statt blass */
+.stapel-pruefen .button[aria-disabled="true"] { background: var(--surface, #fff) !important; color: #3d454c !important; border: 1px dashed #59636b !important; cursor: not-allowed; }
+
+/* 2.28.121 A7 (Klaus 15.12.2026: „Nichts offen.“/„Nichts wartet.“ weiß auf weiß): die aufgeklappten Kästen liegen im blauen Startfeld
+   und erbten dessen helle Absatzfarbe (.family-hero p). Im weißen Kasten gilt die Schrift der Akte (Kontrast ≥ 4.5:1). */
+.family-hero .ak-auf p, .family-hero .ak-auf .muted { color: var(--muted); }
+.family-hero .ak-auf .text-link { color: var(--teal); }
+/* 2.28.121 „Roter Faden“: der Zielknopf einer roten Pille trägt denselben Text und dieselbe Farbe wie die Pille (.einr-k[data-stand="rot"]). */
+.button.knopf-roter-faden { border: 1px solid color-mix(in srgb, #b42318 50%, transparent); color: #b42318; background: color-mix(in srgb, #b42318 9%, #fff); font-weight: 700; }
+/* 2.28.121 B Punkt 10: Titel/Bereich/Person/Vorgang in EINEM schmalen Feld an der Eingangszeile (Feldmaß, umbrechend). */
+.eingang-angaben { display: flex; flex-wrap: wrap; gap: var(--knopf-luecke); align-items: center; margin: 4px 0; }
+.eingang-angaben input, .eingang-angaben select { height: var(--feld-hoehe); min-width: 0; flex: 1 1 9rem; font-size: var(--knopf-schrift); padding: 0 6px; }
+.eingang-angaben input { flex: 2 1 14rem; }
+/* 2.28.121 B Punkt 11: Schild „Name?“ an der Bibliothekszeile (Warnfarbe, Chipmaß, antippbar → Titel ändern). */
+.name-frage { height: var(--chip-hoehe); font-size: var(--chip-schrift); padding: 0 6px; border: 1px solid currentColor; cursor: pointer; white-space: nowrap; flex: none; }
+.library-zeile-titelzelle { min-width: 0; display: flex; align-items: center; gap: 5px; }
+.library-zeile-titelzelle > .library-zeile-titel { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 600px) { .library-zeile-titelzelle { grid-area: t; } }
+
+/* ===== 2.28.121 C Punkt 14 (HS2): Windows-App – Menü oben als EINE schlanke Leiste (Knopfmaß), ☰ klappt sie ein (gemerkt);
+   Android/Browser behalten die Seitenleiste links (B13). Weiche: html.win-menue (Tauri). ===== */
+@media (min-width: 901px) {
+  html.win-menue .app-shell, html.win-menue .app-shell:has(.main-navigation:not(.menue-zu)) { --seite-b: 0px; padding-left: 0; }
+  html.win-menue .site-header { margin-left: 0; }
+  html.win-menue .main-navigation, html.win-menue .main-navigation.menue-zu { position: relative; top: auto; left: auto; bottom: auto; z-index: 59; width: auto; min-height: 0;
+    flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: var(--knopf-luecke); padding: 2px 8px; overflow-x: auto; overflow-y: visible; border-radius: 0; }
+  html.win-menue .main-navigation > button, html.win-menue .nav-cluster > button { width: auto; height: var(--knopf-hoehe); padding: var(--knopf-pad); font-size: var(--knopf-schrift); gap: 6px; border-radius: 8px; white-space: nowrap; }
+  html.win-menue .main-navigation > button.active, html.win-menue .nav-cluster > button.active { box-shadow: inset 0 -2px 0 #54b8d2; }
+  html.win-menue .main-navigation .nav-text { display: inline; }
+  html.win-menue .main-navigation .nav-pfeil { margin-left: 2px; transform: none; }
+  html.win-menue .nav-cluster { position: relative; }
+  html.win-menue .main-navigation > .menue-einklappen, html.win-menue .main-navigation.menue-zu > .menue-einklappen { order: -1; align-self: center; width: var(--knopf-hoehe); height: var(--knopf-hoehe); padding: 0; justify-content: center; }
+  html.win-menue .main-navigation.menue-zu > :not(.menue-einklappen) { display: none; }
+  html.win-menue .main-navigation.menue-zu { padding: 2px 8px; background: var(--navy); }
+  html.win-menue .main-navigation .mega-menu { position: fixed; top: var(--kopf-hoehe, 90px); left: 8px; width: min(760px, calc(100vw - 16px)); border-radius: 0 0 12px 12px; }
+}

@@ -12,7 +12,7 @@ const browser = await launchBrowser();
 const src = readFileSync(new URL("./stapel-trennen.test.mjs", import.meta.url), "utf8");
 const scanPdf = new Function(`return (${src.slice(src.indexOf("async function scanPdf"), src.indexOf("const datei =")).replace("async function scanPdf", "async function")})`)();
 const datei = (name, b64) => ({ name, mimeType: "application/pdf", buffer: Buffer.from(b64, "base64") });
-async function werkzeug(page) { if (!await page.locator("[data-stapel-pruefen-start]").isVisible().catch(() => false)) await footer(page, "Eingang"); await page.click("[data-stapel-pruefen-start]"); await page.waitForSelector('[data-stapel-pruefen="Wählen"]'); }
+async function werkzeug(page) { if (!await page.locator("[data-eingang-kacheln]").isVisible().catch(() => false)) await footer(page, "Eingang"); await page.evaluate(() => dispatchEvent(new Event("familienakte:stapel-pruefen-oeffnen"))); await page.waitForSelector('[data-stapel-pruefen="Wählen"]'); }
 async function bisEinordnen(page, name, b64, n) {
   await werkzeug(page);
   await page.setInputFiles("[data-stapel-datei]", [datei(name, b64)]);
@@ -46,6 +46,17 @@ try {
   const b64 = await scanPdf(page, st.seiten);
   await bisEinordnen(page, "Scan Kopie.pdf", b64, 2);
 
+  // Paket 119 Punkt 6 (Klaus: „Ablegen (2)“ blieb nach „Alle bestätigen“ grau, ohne Grund): kleine Zeile mit Grund und zwei Auswegen.
+  await step("„Ablegen“ gesperrt (Kopie an, kein Ordner) → Grund als Zeile mit „Ordner wählen“ und „ohne Kopie ablegen“; ohne Kopie wieder frei", async () => {
+    await page.check("[data-stapel-kopie]");
+    await page.click("[data-stapel-alle-stimmen]");
+    const vorher = { gesperrt: await page.locator("[data-stapel-ablegen]").isDisabled(), grund: await page.locator("[data-stapel-ablegen-grund]").innerText().catch(() => ""), ordner: await page.locator("[data-stapel-ablegen-grund-ordner]").count() };
+    await page.click("[data-stapel-ablegen-ohne-kopie]");
+    const nachher = { kopie: await page.locator("[data-stapel-kopie]").isChecked(), gesperrt: await page.locator("[data-stapel-ablegen]").isDisabled(), grund: await page.locator("[data-stapel-ablegen-grund]").count() };
+    await page.click("[data-stapel-alle-zuruecknehmen]");
+    soll(vorher.gesperrt && /fehlt ein Ordner/.test(vorher.grund) && vorher.ordner === 1 && !nachher.kopie && !nachher.gesperrt && nachher.grund === 0, { vorher, nachher });
+    return `vorher: „${vorher.grund.replace(/\s+/g, " ")}“ · nach „ohne Kopie ablegen“: Ablegen frei`;
+  });
   await step("Schalter ab Werk aus; einschalten zeigt ⓘ-Hinweis „nicht verschlüsselt“; Ordner wählen, Name je Karte sichtbar", async () => {
     const aus = !await page.locator("[data-stapel-kopie]").isChecked();
     const hilfe = await page.locator("[data-stapel-kopie-zeile] .info-popover, [data-stapel-kopie-zeile] [aria-label='Lesbare Kopie']").count();

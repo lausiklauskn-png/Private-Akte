@@ -55,10 +55,17 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   über `pause()` (`src/pause.ts`: verdeckt → MessageChannel statt gedrosseltem setTimeout). Stillstand = kein **Herzschlag** seit 5 min (`src/herzschlag.ts`: neue Seite,
   Texterkennung einer Seite beginnt/endet, Teil geschrieben; HS4/Klaus 16.12.) → „Keine Bewegung – diese Datei überspringen“ (`nachtUeberspringen`: Datei nach
   `stand.spaeter`, Neuladen, Lauf geht von selbst weiter, Datei ungetrennt mit „übersprungen – später prüfen“); rechnet ein Schritt länger, „(seit n min)“ in der Zeile;
-  je Datei gezählt (`stand.haengt`), zweimal → beim nächsten Start „zweimal ohne Fortschritt – einzeln prüfen“. `aktuellPfad` schon beim Holen der Bytes. Teile eines getrennten Stapels einzeln eingelesen („Teil k von n eingelesen“).
+  je Datei gezählt (`stand.haengt`), zweimal → beim nächsten Start „zweimal ohne Fortschritt – einzeln prüfen“. `aktuellPfad` schon beim Holen der Bytes. Teile eines getrennten Stapels einzeln eingelesen (seit Paket 122 „Briefe speichern k von n“).
   **Eine PDF je Schub** (`SCHUB = 1`, HS4 16.12.): die Datei wird erst geholt, wenn sie dran ist; Laufzeile, Nummer und Knopf „Keine Bewegung – diese Datei überspringen“ (Name in `data-datei`/Hinweis) nennen dieselbe
   Datei (vorher holte der Lauf fünf voraus, die Zeile nannte die vorige Datei – Foto w1 „PDF 60 · scan_0002.pdf“ / Knopf „scan_0008.pdf“).
-  Probe `tests/wach-probe.mjs` (12, Herzschlag hält „Keine Bewegung“ fern, echter Stillstand über eine 25 s gestaute Datei, „Knopf = Laufzeile = Nummer“), Gegenproben gegen ec85a68, 6fcf35c und 7331ddb ROT. Offen bis Paket 122: Schub-Schleife, `vorStapel`/`nachStapel`, `LaufZeile`.
+  Probe `tests/wach-probe.mjs` (12, Herzschlag hält „Keine Bewegung“ fern, echter Stillstand über eine 25 s gestaute Datei, „Knopf = Laufzeile = Nummer“), Gegenproben gegen ec85a68, 6fcf35c und 7331ddb ROT. **Paket 122** (Pin `stapel-werkzeug/` @ FA `015e515`, endgültig – enthält #394–#397, #399, #402, #403): EIN Motorlauf über den ganzen Ordner
+  (Schub-Schleife weg; `datei()` holt jede PDF erst, wenn sie dran ist; `vorStapel` = Speicher-/Häppchen-Pause, `nachStapel` = unlesbar/übersprungen in die Liste;
+  `teilFertig` zählt „Briefe speichern k von n“), Laufzeile im Wortlaut des Pakets (`laufText`; langer Schritt „liest Seite 43 … (seit 2 min)“ über `useBewegung`/`phaseVon`,
+  sonst „öffnet die Datei …“), Herzschlag = die Uhr des Pakets (`src/herzschlag.ts` leitet weiter). Probe `tests/wach-probe.mjs` (14), Gegenprobe gegen d390b52 ROT.
+  **Große Dateien:** `uebergebenEinzeln` – jeder Teil wird angelegt, eingelesen, freigegeben, dann der nächste (nichts im Schub im Speicher).
+  **Kopfzeile:** `StapelTeil.kopfzeile` → `vorgabe.kopfzeile` → `Datei.vorgang` (≤ 120, nur wenn leer; `mitVorgabe` in `src/app.tsx`); „Fertig sortiert“
+  gruppiert zuerst nach Vorgang, dann nach Absender (`gruppenNachAbsender`). Probe `tests/gruppe-probe.mjs` (6), Gegenprobe gegen 8722993 ROT.
+  Grenze (Paket): im Einzeln-Weg gibt der Motor keine `kopfzeile` und keinen Hinweis „Seite passt evtl. zu Brief k“ mit – nur ganze Stapel und das Stapel-Fenster.
 - **9 Listenname (Teil, ohne Paket 122):** `listenName` (`src/namens-vorschlag.ts`): „… – Brief k von n.pdf“ heißt in allen Listen „Art · Absender · Datum“, sobald
   die Siebe es kennen (`stufe ≥ 3`, mindestens zwei Teile); Dateiname im Hinweis der Zeile; selbst umbenannte Dateien bleiben. `MitteName` nimmt „.2026“ nicht mehr als
   Endung (Endung beginnt mit Buchstaben), Listenname hinten mit „…“. Probe `tests/listenname-probe.mjs` (6), Gegenprobe gegen 47f3e37 ROT.
@@ -67,7 +74,7 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   Brücke der FA reicht es durch). Probe `tests/vorgang-probe.mjs` (5), Gegenprobe gegen 6fcf35c ROT; ki-sortieren-probe +1.
   **Gruppe je Absender** (`gruppenNachAbsender` in `src/seiten.tsx`): „Fertig sortiert“ zeigt Briefe desselben Absenders (`absenderKurz`) unter einer
   Kopfzeile „<Absender> (n)“ mit eigenem Haken (bestätigt genau die Gruppe); Absender mit einem Brief ohne Kopfzeile danach; ohne Gruppe flach. Probe `tests/gruppe-probe.mjs` (5),
-  Gegenprobe gegen 6fcf35c ROT. Offen (mit Paket 122): Gruppe nach wiederkehrender Kopfzeile (`StapelTeil.kopfzeile`).
+  Gegenprobe gegen 6fcf35c ROT. Seit Paket 122 zuerst nach Vorgang/Kopfzeile (siehe Punkt 4/5).
 - **8 Wortlaut:** Filter „Unsichere zeigen (n)“ / aktiv „Alle zeigen“ / Handy „Unsichere (n)“ (`KurzWort`), Unterzeile, Abzeichen und Ergebniszeile „unsicher“;
   der Index an die Akte behält „bitte prüfen“ (die FA-Regel liest es). Probe in `tests/nachtlauf-probe.mjs`.
 

@@ -15,7 +15,7 @@ const ZEUGE_100 = 'Restbetrag Wiedehopfstrasse bis 15.03.2027';
   const b = await chromium.launch(); let gruen = 0; const rot = [];
   const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}`); };
   let tjs = fs.readFileSync(path.join(__dirname, '..', 'tresor.js'), 'utf8');
-  if (GEGEN === '1') { const a = /&&([A-Za-z_$][\w$]*)\.set\(([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*)\.pfad\),/; if (!a.test(tjs)) throw new Error('Gegenprobe greift nicht'); tjs = tjs.replace(a, '&&void($2($3.pfad),'); }
+  if (GEGEN === '1') { const a = /&&([A-Za-z_$][\w$]*)\.size&&\(([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\2,\1\)\)/; if (!a.test(tjs)) throw new Error('Gegenprobe greift nicht'); tjs = tjs.replace(a, '&&!1'); }
 
   async function lauf(fall) {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
@@ -50,7 +50,7 @@ const ZEUGE_100 = 'Restbetrag Wiedehopfstrasse bis 15.03.2027';
     }, { fall, ZEUGE, ZEUGE_100 })]);
     p.on('pageerror', e => fehler.push(e.message));
     await p.waitForSelector('form[data-form="ordner"]', { timeout: 60000 });
-    const angezeigt = await p.locator('.ordzeile').first().innerText();
+    const angezeigt = await p.locator('.ordzeile').first().evaluate(z => z.querySelector('[data-ord-mehr]')?.dataset.ordMehr || ''); // „Text gelesen“ steht hinter ⓘ (Dauerregel)
     await p.locator('form[data-form="ordner"] button[type="submit"]').click();
     let r = null;
     for (let i = 0; i < 360 && !r; i++) {
@@ -70,7 +70,7 @@ const ZEUGE_100 = 'Restbetrag Wiedehopfstrasse bis 15.03.2027';
   soll(a.gelesen === 0, `Scan mit Organizer-Text: Akte liest nicht selbst (selbst gelesen ${a.gelesen}×)`);
   soll(a.text.includes(ZEUGE), `Scan mit Organizer-Text: Satz aus dem Organizer im Textauszug (${a.text.length} Zeichen)`);
   soll(a.treffer > 0, 'Scan mit Organizer-Text: Suche findet den Satz');
-  soll(/Text gelesen/.test(a.angezeigt), 'Fenster „Ordner in die Akte legen“ zeigt „Text gelesen“');
+  soll(/Text gelesen/.test(a.angezeigt), 'Fenster „Ordner in die Akte legen“: „Text gelesen“ hinter ⓘ der Zeile');
   soll(!a.fehler.length, 'keine Seitenfehler (Fall 1): ' + a.fehler.join(' | '));
   if (GEGEN !== '1') {
     const g = await lauf('gross');

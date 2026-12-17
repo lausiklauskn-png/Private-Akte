@@ -40,7 +40,9 @@ import { loadPdfJs } from "./pdf-ersatz.ts";
 import { sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
 import { zweiterOrtLesen, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, type ZweiterOrt } from "../klone/familienakte/app/zweiter-ort.ts";
 import { laufwerkTx } from "../klone/familienakte/app/laufwerk.ts";
-import { organizerUebernahme, organizerSchluessel, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
+import { organizerUebernahme, organizerSchluessel, organizerText, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
+import { indexMitTexten } from "../klone/familienakte/lib/organizer-rahmen.ts";
+import { offenerVorgangNamens } from "../klone/familienakte/lib/vorgang.ts";
 import { familyDocumentSearchText } from "../klone/familienakte/lib/family-search-text.ts";
 import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/app/browser-modelle.ts";
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
@@ -340,30 +342,31 @@ const sicherung = {
 // fertigen Ordner). Die Einordnung liest die Familienakte unverändert (lib/organizer-uebernahme.ts: Bereich, Art, Hinweis, Doppelte,
 // Gesperrtes). Zusätzlich hier aus demselben Index: Datum und der dort gelesene Text – er wird der Textauszug der Unterlage, damit
 // die Akte nicht noch einmal lesen muss. Nur Dateien direkt im Ordner. Ohne Index ist es ein einfacher Stapel ohne Einordnung.
-type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string };
+// FA 2.28.122 (DO 0.4.44): `bestaetigt` = im Organizer fertig (Bereich von dir bestätigt, nichts „bitte prüfen“, nicht gesperrt/doppelt) – nur das geht
+// in die Akte; `offen` nennt sonst den ersten fehlenden Punkt (Wortlaut des Klons). Ohne Index gilt alles als bestätigt (einfacher Stapel).
+type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string };
 let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStueck[] } | null = null;
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", txt: "text/plain", eml: "message/rfc822" };
 /** Der Organizer übergibt Dateien ohne Typ; der Tresor und das Lesen erkennen ihn dann an der Endung. */
 const mitTyp = (f: File) => f.type ? f : new File([f], f.name, { type: MIME[(f.name.split(".").pop() || "").toLowerCase()] || "", lastModified: f.lastModified });
-/** Text aus dem Organizer (Index-`text` oder Text je Datei der Übergabe, 0.4.44/FA 122): Zeilenwechsel und Tab bleiben, andere Steuerzeichen
- *  fallen weg, höchstens 300 000 Zeichen (wie die Familienakte); der Tresor kürzt den Textauszug selbst. */
-const organizerText = (v: unknown) => typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").slice(0, 300000).trim() : "";
-/** Index-Feld `vorgang` (0.4.44/FA 122, höchstens 120 Zeichen): in der Privaten Akte heißt der Vorgang „Akte“ (Datensatz case, Art „Akte“). */
-const organizerVorgang = (v: unknown) => typeof v === "string" && !/[\u0000-\u001f\u007f]/.test(v) ? v.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+// Text aus dem Organizer (Index-`text` bzw. Text je Datei der Übergabe) und Index-`vorgang`: Lesen und Bereinigen kommen aus dem Klon der
+// Familienakte (organizerText, indexMitTexten, organizerUebernahme → vorschlaege.text / fertig.vorgang) – keine eigene zweite Logik.
 /** Wie oft die Akte beim Übernehmen selbst lesen musste (Texterkennung/Textebene) – für Proben: mit Organizer-Text 0. */
 let organizerSelbstGelesen = 0;
-function organizerStapel(ordner: string, indexText: string | null, liste: Array<{ name: string; size: number }>, hole: (name: string) => Promise<File>, texte: Map<string, string> = new Map()) {
+function organizerStapel(ordner: string, indexText: string | null, liste: Array<{ name: string; size: number }>, hole: (name: string) => Promise<File>) {
   const u = indexText ? organizerUebernahme(indexText, liste, [...FAMILY_CATEGORIES]) : null;
-  const roh = new Map<string, { datum?: unknown; text?: unknown; vorgang?: unknown }>();
-  if (u?.ok && indexText) for (const e of (JSON.parse(indexText) as { dateien: Array<{ pfad?: unknown; groesse?: unknown; datum?: unknown; text?: unknown; vorgang?: unknown }> }).dateien)
+  const roh = new Map<string, { datum?: unknown; text?: unknown }>();
+  if (u?.ok && indexText) for (const e of (JSON.parse(indexText) as { dateien: Array<{ pfad?: unknown; groesse?: unknown; datum?: unknown; text?: unknown }> }).dateien)
     if (e && typeof e.pfad === "string" && typeof e.groesse === "number") roh.set(organizerSchluessel({ name: e.pfad, size: e.groesse }), e);
   const fest = new Set(FAMILY_CATEGORIES.map((b) => b.toLocaleLowerCase("de")));
   const stuecke = liste.sort((a, b) => a.name.localeCompare(b.name, "de")).map((f): OrdnerStueck => {
     const k = organizerSchluessel(f), v = u?.vorschlaege.get(k), r = roh.get(k), d = typeof r?.datum === "string" && /^\d{4}-\d{2}-\d{2}/.test(r.datum) ? r.datum.slice(0, 10) : null;
     const bereich = v?.vorschlag.lebensbereich || "";
     return { name: f.name, groesse: f.size, bereich, neuerBereich: !!bereich && !fest.has(bereich.toLocaleLowerCase("de")), art: v?.vorschlag.dokumentart || "", datum: d,
-      hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: organizerText(r?.text) || texte.get(f.name) || "",
-      zuGross: f.size > LIMITS.documentBytes, vorgang: organizerVorgang(r?.vorgang) };
+      // Text: wie die Übernahme des Klons ihn liest; trägt die Datei keine Einordnung (dann kein Vorschlag), derselbe Text über organizerText des Klons
+      hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: v?.text || organizerText(r?.text),
+      zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "",
+      bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "" };
   });
   organizerOrdner = { hole, stuecke };
   return { ordner, index: !!u?.ok, grund: indexText ? u?.grund || "" : "", stuecke: stuecke.map(({ text, ...s }) => ({ ...s, text: text.length > 0 })) };
@@ -447,10 +450,12 @@ const organizer = {
     } catch { /* unlesbar: die Übernahme sagt es */ }
     const nach = new Map(dateien.filter((x) => x && typeof x.pfad === "string" && x.datei instanceof File).map((x) => [flach(x.pfad), mitTyp(x.datei)]));
     // 0.4.44 (FA 122): der Organizer schickt je Datei seinen gelesenen Text mit (DO_RAHMEN.uebergeben, auch ohne Haken „Erkannten Text
-    // mitgeben“ im Index) – die Akte liest dann nicht ein zweites Mal. Der Index-`text` geht vor, sonst dieser.
+    // mitgeben“ im Index) – indexMitTexten des Klons legt ihn in den Index, wo der keinen trägt (Index-`text` geht vor); die Akte liest nicht neu.
+    // Schlüssel: der flache Pfad klein (indexMitTexten nimmt den Namen hinter dem letzten / oder \ – im flachen Pfad ist das der ganze Pfad).
     const texte = new Map<string, string>();
-    for (const x of dateien) if (x && typeof x.pfad === "string") { const t = organizerText(x.text); if (t) texte.set(flach(x.pfad), t); }
-    return organizerStapel(ordner, text, [...nach].map(([pfad, f]) => ({ name: pfad, size: f.size })), async (name) => { const f = nach.get(name); if (!f) throw new Error("Datei fehlt in der Übergabe."); return f; }, texte);
+    for (const x of dateien) if (x && typeof x.pfad === "string" && typeof x.text === "string" && x.text.trim()) texte.set(flach(x.pfad).toLocaleLowerCase("de"), x.text);
+    if (text && texte.size) text = indexMitTexten(text, texte);
+    return organizerStapel(ordner, text, [...nach].map(([pfad, f]) => ({ name: pfad, size: f.size })), async (name) => { const f = nach.get(name); if (!f) throw new Error("Datei fehlt in der Übergabe."); return f; });
   },
   /** Nur für Proben: wie oft die Akte beim Übernehmen selbst gelesen hat (mit Text aus dem Organizer: 0). */
   selbstGelesen: () => organizerSelbstGelesen,
@@ -471,6 +476,8 @@ const organizer = {
     for (const [i, w] of auswahl.entries()) {
       fortschritt?.(i, auswahl.length, w.name);
       const s = organizerOrdner.stuecke.find((x) => x.name === w.name); if (!s) continue;
+      // 3c (FA 122): nur im Organizer Bestätigtes geht in die Akte – auch wenn ein Aufruf es trotzdem nennt.
+      if (!s.bestaetigt) { aus.fehler.push(`${s.name.replace(/∕/g, "/")}: ${s.offen}`); continue; }
       try {
         const datei = await organizerOrdner.hole(s.name);
         let text = s.text; if (!text && (istBild(datei) || istPdf(datei))) { organizerSelbstGelesen++; try { text = (await textLesen(datei)).text; } catch { text = ""; } }
@@ -498,13 +505,12 @@ const organizer = {
       await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung aus dem Datei-Organizer", `${aus.aktualisiert} vorhandene Unterlagen nach der Übergabe neu eingeordnet (Bereich, Datum, Angaben).`); });
     }
     if (zuAkte.size) {
+      // offene Akte gleichen Namens: offenerVorgangNamens des Klons (Groß/klein, Leerzeichen egal; archiviert/erledigt/gelöscht zählen nicht; die älteste)
       const h = await browserVault(), { records } = await readLocalVaultData(h);
-      const offen = records.filter((r) => r.recordType === "case" && lebt(r) && r.status !== "erledigt" && !((r as { data?: { geloeschtAm?: unknown } }).data || {}).geloeschtAm)
-        .sort((a, b) => String((a as { createdAt?: string }).createdAt || "").localeCompare(String((b as { createdAt?: string }).createdAt || "")));
       for (const [k, ids] of zuAkte) {
         const name = akteFuer.get(k)!;
         try {
-          let aid = offen.find((r) => gleicherName(stammLesen(r).name, name))?.id;
+          let aid = offenerVorgangNamens(records, name)?.id;
           if (!aid) { aid = await akten.akteAnlegen(name, null); aus.aktenNeu++; }
           for (const id of ids) await confirmLocalContextLink(h, { sourceType: "document", sourceId: id, caseId: aid, reason: "Datei-Organizer" });
           aus.akten.push(name);
