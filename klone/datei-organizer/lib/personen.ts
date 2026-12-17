@@ -79,7 +79,7 @@ export function personZuordnen(text: string, betrifft: string | undefined, h: Ha
     if (typeof f !== "string" && f.halter) return w(f.halter, true, `Kennzeichen ${kz}`);
     if (h.personen.length === 1) return w(voll(h.personen[0]), true, `Kennzeichen ${kz}, einzige Person im Haushalt`);
     if (genannt.length === 0) { const nurVorname = ns.filter((x) => !istKind(x.p) && x.vorname); if (nurVorname.length === 1) return w(voll(nurVorname[0].p), false, `Kennzeichen ${kz}, Vorname im Text`); }
-    return genannt.length ? undefined : w(`Fahrzeug ${kz}`, false, `Kennzeichen ${kz}`);
+    return undefined; // HS4/Klaus 17.12.: das Kennzeichen ist das Fahrzeug (Datei.fahrzeug, lib/siebe.ts), keine Person „Fahrzeug …“
   }
   if (genannt.length > 1 || beide) return betrifft && /^familie\b/i.test(betrifft) ? w(`Familie ${h.name.replace(/^familie\s+/i, "")}`, true, "an die Familie gerichtet") : undefined;
   if (betrifft && /^familie\b/i.test(betrifft)) return w(`Familie ${h.name.replace(/^familie\s+/i, "")}`, true, "an die Familie gerichtet");

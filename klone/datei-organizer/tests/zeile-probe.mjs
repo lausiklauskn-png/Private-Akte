@@ -29,7 +29,7 @@ try {
     const hoehen = await p.locator("[data-pruef]").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height));
     soll(`A3: Liste kompakt bei 360 px – jede Zeile höchstens 64 px (höchste ${Math.round(Math.max(...hoehen))})`, hoehen.length > 5 && Math.max(...hoehen) <= 64);
     soll("A3: in der Liste keine Extrazeilen „Name ändern“/„Mit KI“", await p.locator("[data-name-aendern], [data-ki-je-zeile]").count() === 0);
-    soll("A3: lange Namen als Anfang…Ende (Endung sichtbar)", await p.locator("[data-pruef] .mitte-ende").count() > 3);
+    soll("A3: lange Namen als Anfang…Ende (Endung sichtbar)", await p.locator("[data-pruef] .mitte-ende, [data-sicher] .mitte-ende").count() > 3);
     const s1 = p.locator("[data-sicher]").first(); const pfad = await s1.getAttribute("data-sicher");
     await versuch(() => s1.locator("[data-stift]").click({ timeout: 5000 }));
     // 2.28.121 (HS2 B7): Name und Feld in EINEM Formular mit EINEM Knopf

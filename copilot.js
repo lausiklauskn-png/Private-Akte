@@ -18,6 +18,7 @@
   const merken = () => schreib(MERK, { groesse:Z.groesse, weg:Z.weg, x:Z.x, y:Z.y, w:Z.w, h:Z.h });
   const laden = () => geladen || (geladen = new Promise((ok, nein) => { const sk = document.createElement('script'); sk.src = `./ki.js?v=${FASSUNG}`;
     sk.onload = () => (KI() ? ok() : nein(new Error('ki.js meldet sich nicht'))); sk.onerror = () => { geladen = null; nein(new Error('Der Co-Pilot ließ sich nicht laden.')); }; document.head.appendChild(sk); }));
+  window.PAKiLaden = laden; // derselbe Lader für die Haken des Organizers im Rahmen (app.js PrivateAkteRahmen) – ki.js nie doppelt
   const I = {
     min:'<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>', norm:'<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
     voll:'<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>', zu:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',

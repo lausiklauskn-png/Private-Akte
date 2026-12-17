@@ -87,13 +87,15 @@ try {
   await f.setInputFiles("[data-stapel-datei]", [{ name: "Altakte Stapel.pdf", mimeType: "application/pdf", buffer: Buffer.from(await textPdf(f, st.seiten), "base64") }]);
   await f.click('[data-stapel-schritt="waehlen"] [data-stapel-weiter]');
   const halt = Math.floor(st.seiten.length * 0.4);
-  await f.waitForFunction((h) => { const m = (document.querySelector("[data-stapel-stand]")?.textContent || "").match(/Seite (\d+) von/); return m && Number(m[1]) >= h; }, halt, { timeout: 300000, polling: 50 });
+  await f.waitForFunction((h) => { const m = (document.querySelector("[data-stapel-stand]")?.textContent || "").match(/Seite (\d+) von|S\. (\d+)\//); return m && Number(m[1] || m[2]) >= h; }, halt, { timeout: 300000, polling: 50 });
   const beimHalt = (await f.locator("[data-stapel-stand]").innerText()).replace(/\s*Abbrechen/, "");
   await f.click("[data-stapel-abbrechen]");
   await f.waitForSelector("[data-stapel-hinweis]", { timeout: 60000 });
   await f.click('[data-stapel-schritt="waehlen"] [data-stapel-weiter]');
-  await f.waitForFunction(() => /fortgesetzt/.test(document.querySelector("[data-stapel-stand]")?.textContent || "") || !!document.querySelector("[data-stapel-art]"), null, { timeout: 300000, polling: 50 });
-  const weiter = await f.locator("[data-stapel-stand], [data-stapel-art]").first().innerText();
+  // 2.28.123 (FA #407): „fortgesetzt“ steht in der Kurzform der Laufzeile hinter ▾ – darum der volle Text (textContent), im Moment des Erscheinens gelesen
+  const weiter = await (await f.waitForFunction(() => { const pf = document.querySelector('[data-stapel-stand] [data-laufzeile-pfeil="zu"]'); if (pf) pf.click(); // Einzelheiten (▾) zeigen
+    const t = document.querySelector("[data-stapel-stand]")?.textContent || ""; if (/fortgesetzt/.test(t)) return t;
+    const a = document.querySelector("[data-stapel-art]"); return a ? a.textContent : false; }, null, { timeout: 300000, polling: 50 })).jsonValue();
   await f.waitForSelector("[data-stapel-art]", { timeout: 600000 });
   const art = await f.locator("[data-stapel-art]").innerText();
   const schnitte = await f.$$eval("[data-schnitt]", (x) => x.filter((e) => e.dataset.schnittArt !== "aus").map((e) => Number(e.dataset.schnitt)));
@@ -133,12 +135,15 @@ try {
   const zahl = await f.locator('[data-stapel-schritt="waehlen"] .stapel-zwischen').last().innerText();
   await f.click('[data-stapel-schritt="waehlen"] [data-stapel-weiter]'); await f.waitForSelector("[data-stapel-art]");
   await f.click("[data-stapel-rest]");
-  // 2.28.122: die Laufzeile hat EINEN Wortlaut („PDF 4 von 10 · Seite … · Name“, stapel-werkzeug/aktiv-text.ts laufText) statt „Stapel 4 von 10“
-  await f.waitForFunction(() => /(Stapel|PDF) ([4-9]|\d\d) von/.test(document.querySelector("[data-stapel-arbeit]")?.textContent || ""), null, { timeout: 300000, polling: 50 });
+  // 2.28.122: die Laufzeile hat EINEN Wortlaut („PDF 4 von 10 · Seite … · Name“, stapel-werkzeug/aktiv-text.ts laufText) statt „Stapel 4 von 10“;
+  // 2.28.123 (FA #407): Kurzform „PDF 4/10 · liest S. 12/40“ (laufKurz) – beide Schreibweisen gelten
+  await f.waitForFunction(() => /(Stapel|PDF) ([4-9]|\d\d)( von|\/)/.test(document.querySelector("[data-stapel-arbeit]")?.textContent || ""), null, { timeout: 300000, polling: 50 });
   // Abbrechen hält vor der nächsten Seite an; endet ein PDF gerade, noch einmal tippen
   for (let v = 0; v < 40; v++) {
     if (await f.evaluate(() => /Angehalten nach/.test(document.querySelector('[data-stapel-schritt="trennen"] .form-error')?.textContent || ""))) break;
-    await f.click("[data-stapel-arbeit] [data-stapel-abbrechen]", { timeout: 5000 }).catch(() => undefined); await f.waitForTimeout(150);
+    // 2.28.123 (FA #407): die kurze Laufzeile zeichnet sich ständig neu – Playwrights Warten auf „ruhig“ verpasste den Knopf, bis alle PDFs
+    // gelesen waren. Ein direkter Tipp wie mit dem Finger.
+    await f.evaluate(() => document.querySelector("[data-stapel-arbeit] [data-stapel-abbrechen]")?.click()); await f.waitForTimeout(150);
   }
   const angehalten = await f.locator('[data-stapel-schritt="trennen"] .form-error').innerText();
   await f.click("[data-stapel-rest]");

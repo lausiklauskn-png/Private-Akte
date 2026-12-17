@@ -201,6 +201,30 @@ const quellen = (namen) => namen.map((name) => ({ key: name, name, file: datei(n
   gruen("Große Datei 72 Seiten → 41 Teile einzeln: je Teil anlegen → übergeben → freigeben (höchstens 1 gleichzeitig), „Briefe speichern 41 von 41“ – Gegenprobe ohne: 41 auf einmal im Speicher");
 }
 
+{
+  // 2.28.123 (Klaus über HS4): beim Teil-für-Teil-Übergeben (große Dateien) kommen Kopfzeile und Hinweis „Seite passt evtl. zu Brief k“
+  // genauso mit wie beim gemeinsamen Übergeben. Erfundene Pensionskasse, die zweite Seite der Mitteilung 2023 liegt im Brief 2022.
+  // Gegenprobe: derselbe Lauf mit stapel-werkzeug/nachtlauf.ts von ef94e0b gibt beim Einzeln-Weg weder Kopfzeile noch Hinweis.
+  const zeile = (text, y, h = 1.4) => ({ text, y, h, x: 8, w: 60 });
+  const mitteilung = (j) => [
+    { zeilen: [zeile("Pensionskasse Musterland VVaG", 3), zeile(`Jährliche Mitteilung ${j}`, 10, 3), zeile("Herrn Max Probe", 18), zeile("Ahornweg 3", 20), zeile("54321 Probehausen", 22), zeile(`Stand 31.12.${j}`, 27), zeile("Sehr geehrter Herr Probe,", 34), zeile("Ihre Anwartschaft beträgt …", 40)] },
+    { zeilen: [zeile("Pensionskasse Musterland VVaG", 3), zeile(`Stichtag 31.12.${j}`, 12), zeile("Versicherungsnummer: PK-778899", 16), zeile("Pensionskasse, Postfach 10, 54300 Kassenstadt", 22), zeile("Beitrag Arbeitgeber 1.200,00", 40), zeile("Mit freundlichen Grüßen", 80)] }];
+  const seiten = [mitteilung(2022)[0], { zeilen: [zeile("Pensionskasse Musterland VVaG", 3), zeile("Jährliche Mitteilung 2023", 10, 3), zeile("Seite 2 von 2", 95), zeile("Fortsetzung", 40)] }, ...mitteilung(2023)];
+  const kasse = () => ({ ...dienste({ seiten: 4 }),
+    stapelLesen: async (_f, cb) => { for (let x = 1; x <= 4; x++) cb?.(`Seite ${x}`, { seite: x, n: 4 }); return { seiten, vorschlag: { schnitte: new Map([[2, "vorschlag"]]), weg: new Set() }, wegGrund: {} }; },
+    stapelTeilen: async (_f, _a, teile, name, _d, jeTeil) => { if (jeTeil) { for (const [i] of teile.entries()) await jeTeil(datei(name(i + 1, teile.length)), i); return []; } return teile.map((_, i) => datei(name(i + 1, teile.length))); } });
+  const sicht = (t) => ({ seiten: t.seiten, kopfzeile: t.kopfzeile ?? null, pruefen: t.pruefen ?? [] });
+  const einzeln = [];
+  await nachtlauf({ dienste: kasse(), speicher: speicher(), name: "N", uebergeben: async () => { throw new Error("darf bei Einzelübergabe nicht gerufen werden"); },
+    uebergebenEinzeln: async (_q, teil, k) => { einzeln.push(sicht(teil)); return `ID${k}`; } }).starten(quellen(["Kasse.pdf"]));
+  const gemeinsam = [];
+  await nachtlauf({ dienste: kasse(), speicher: speicher(), name: "N", uebergeben: async (_q, teile) => { gemeinsam.push(...teile.map(sicht)); return teile.map((_, i) => `ID${i}`); } }).starten(quellen(["Kasse.pdf"]));
+  assert.deepEqual(einzeln[0].pruefen, ["Seite 2 passt evtl. zu Brief 2"], `Einzeln-Weg ohne Hinweis: ${JSON.stringify(einzeln[0])}`);
+  assert.equal(einzeln[1].kopfzeile, "Jährliche Mitteilung 2023", `Einzeln-Weg ohne Kopfzeile: ${JSON.stringify(einzeln[1])}`);
+  assert.deepEqual(einzeln, gemeinsam, "einzeln = gemeinsam");
+  gruen("Teil für Teil übergeben: Kopfzeile „Jährliche Mitteilung 2023“ und Hinweis „Seite 2 passt evtl. zu Brief 2“ wie beim gemeinsamen Übergeben – Gegenprobe ef94e0b: beides fehlt");
+}
+
 // 2.28.122 (Klaus über HS4): Laufzeile – Phase statt „hängt?“, Stillstand nur ohne Herzschlag
 {
   const { phaseText, stillText, phaseVon, dauerText } = await import("../stapel-werkzeug/aktiv-text.ts");
@@ -220,4 +244,36 @@ const quellen = (namen) => namen.map((name) => ({ key: name, name, file: datei(n
   await new Promise((ok) => setTimeout(ok, 40)); assert.ok(Date.now() - letzterHerzschlag() >= 30, "über der eigenen Frist kein Herzschlag mehr");
   gruen("Laufzeile: „liest Seite 43 … (seit 2 min)“, „schreibt Brief 5 von 14“, „Keine Bewegung seit 5 min“, nie „hängt“; Rechnung lebt nur innerhalb ihrer Frist (Gegenprobe)");
 }
-console.log(`\nNachtlauf (2.28.120/122): ${n} grün`);
+{
+  // 2.28.123 (Klaus 17.12.): langes Speichern ohne Seitenwechsel ist Bewegung (kein „Keine Bewegung“), jede Leistenmeldung des Dienstes auch;
+  // die Zeile bekommt die Kurzform „PDF 1/1 · speichert 0/2“. Gegenprobe alter Stand (__stapelLauf122): beim Speichern kein Lebenszeichen.
+  const { letzterHerzschlag } = await import("../stapel-werkzeug/herzschlag.ts");
+  async function messen(alt) {
+    globalThis.__stapelLauf122 = alt; globalThis.__stapelHerz = undefined;
+    const zeilen = [], beimSpeichern = [];
+    const nl = nachtlauf({ dienste: dienste({ seiten: 4 }), speicher: speicher(), name: "Nachtlauf", vorgang: (m) => zeilen.push(m),
+      uebergeben: async (_q, t) => { // Speichern dauert: 300 ms ohne eigene Meldung
+        const t0 = Date.now(); await new Promise((r) => setTimeout(r, 150)); beimSpeichern.push(letzterHerzschlag() - t0); await new Promise((r) => setTimeout(r, 150)); return t.map(() => "x"); },
+      wach: async () => ({ start: async () => {}, update: async () => {}, stop: async () => {} }) });
+    const vor = Date.now(); await nl.starten(quellen(["Post.pdf"]));
+    globalThis.__stapelLauf122 = false;
+    return { lebt: beimSpeichern[0] >= 140, zeilen, vorDienst: letzterHerzschlag() >= vor };
+  }
+  const neu = await messen(false), alt = await messen(true);
+  assert.ok(neu.lebt, "während des Speicherns gilt die Arbeit als lebendig (Rechnung innerhalb ihrer Frist)");
+  assert.ok(neu.zeilen.some((z) => z.kurz === "PDF 1/1 · speichert 0/2"), JSON.stringify(neu.zeilen.map((z) => z.kurz)));
+  assert.ok(neu.zeilen.some((z) => z.kurz === "PDF 1/1 · liest S. 3/4"), "Kurzform beim Lesen");
+  assert.ok(neu.zeilen.every((z) => z.fertig ? !z.kurz : true), "fertige Zeile ohne Kurzform");
+  assert.ok(neu.vorDienst, "Leistenmeldungen des Dienstes zählen als Herzschlag");
+  assert.ok(!alt.lebt && alt.zeilen.every((z) => !z.kurz), "Gegenprobe alter Stand: beim Speichern kein Lebenszeichen, keine Kurzform");
+  gruen("langes Speichern ohne Seitenwechsel = Bewegung, Leistenmeldung = Herzschlag, Kurzform „PDF 1/1 · speichert 0/2“ / „liest S. 3/4“; Gegenprobe alter Stand rot");
+}
+{
+  const { laufKurz, HAENGT_AB } = await import("../stapel-werkzeug/aktiv-text.ts");
+  assert.equal(HAENGT_AB, 5 * 60000, "Stillstand erst nach 5 min (Klaus 17.12.)");
+  assert.equal(laufKurz({ pdf: 70, pdfs: 93, speichern: { k: 2, n: 9 }, seite: 40, seiten: 40 }), "PDF 70/93 · speichert 2/9");
+  assert.equal(laufKurz({ seite: 23, seiten: 40 }), "liest S. 23/40");
+  assert.equal(laufKurz({ seite: 23, seiten: 40, erkennen: true }), "erkennt S. 23/40");
+  gruen("Kurzform der Laufzeile: „PDF 70/93 · speichert 2/9“, „liest S. 23/40“; Stillstand erst nach 5 min");
+}
+console.log(`\nNachtlauf (2.28.120–123): ${n} grün`);

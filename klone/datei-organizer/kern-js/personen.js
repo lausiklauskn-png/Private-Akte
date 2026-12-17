@@ -62,7 +62,7 @@ function personZuordnen(text, betrifft, h) {
       const nurVorname2 = ns.filter((x) => !istKind(x.p) && x.vorname);
       if (nurVorname2.length === 1) return w(voll(nurVorname2[0].p), false, `Kennzeichen ${kz}, Vorname im Text`);
     }
-    return genannt.length ? void 0 : w(`Fahrzeug ${kz}`, false, `Kennzeichen ${kz}`);
+    return void 0;
   }
   if (genannt.length > 1 || beide) return betrifft && /^familie\b/i.test(betrifft) ? w(`Familie ${h.name.replace(/^familie\s+/i, "")}`, true, "an die Familie gerichtet") : void 0;
   if (betrifft && /^familie\b/i.test(betrifft)) return w(`Familie ${h.name.replace(/^familie\s+/i, "")}`, true, "an die Familie gerichtet");

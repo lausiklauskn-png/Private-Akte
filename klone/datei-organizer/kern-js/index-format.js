@@ -61,6 +61,7 @@ function steckbrief(d, heute, mitText = true) {
     frist: f.frist?.wert,
     betrag: f.betrag?.wert,
     ...d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {},
+    ...d.fahrzeug ? { fahrzeug: d.fahrzeug } : {},
     dringlichkeit: dringlichkeit(f.frist?.wert, heute),
     nummern: f.nummern || [],
     sicherheit: {},

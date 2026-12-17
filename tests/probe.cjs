@@ -23,7 +23,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     const text = async () => await p.evaluate(() => document.body.innerText);
     await breit('start'); await p.screenshot({path:`p/${name}-1-start.png`});
     soll((await p.locator('.werk').count())===5, 'fünf Werkzeugknöpfe'); soll((await p.locator('#echt [data-a=echt-neu]').count())===0, 'kein zweiter Knopf „Datei hineinlegen“'); soll((await p.locator('[data-a=sicherung].rund').count())===0, 'kein Schild-Knopf'); soll((await p.locator('.ablegen, [data-a=landkarte]').count())===0, 'kein Ablegen, keine Landkarte'); soll((await p.locator('.nav [data-a=geh]').count())===4, 'vier Bereiche');
-    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.44', 'Name mit Variante, darunter die Fassung');
+    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.45', 'Name mit Variante, darunter die Fassung');
     soll(await p.evaluate(() => { const n = document.querySelector('.kopf .name strong').getBoundingClientRect(), f = document.getElementById('fassung').getBoundingClientRect(); return f.width > 20 && f.top >= n.bottom - 2 && f.right <= innerWidth; }), 'Fassung ganz zu sehen, unter dem Namen');
     soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Neue Fassung laden“ in der Web-App sichtbar');
     // Abgleich Familienakte 2.28.107: ⟳ heißt nur noch „Aktualisieren“ (Kalender) – die neue Fassung trägt die Wolke, nicht ⟳.
@@ -542,8 +542,12 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
       let kiName = '';
       { await org.locator('[data-ki-erstellen]').click(); await org.locator('[data-ki-sieht-text]').waitFor({state:'attached', timeout:60000});
         const ka = await of.evaluate(() => ({ text:document.querySelector('[data-ki-sieht-text]').value, wer:[...document.querySelectorAll('[data-ki-wer] li')].map(l => l.textContent.split(' = ').slice(1).join(' = ').trim()).filter(w => w.length > 3), m25:!!window.SbkimPseudonym }));
-        const kl = ka.wer.filter(w => ka.text.includes(w));
-        soll(ka.m25 && /=== D01 ===/.test(ka.text) && /Erst nachfragen/.test(ka.text) && ka.wer.length > 0 && kl.length === 0, 'Organizer im Rahmen: KI-Karte läuft, Modul 25 geladen, Auftrag ohne Klartext-Namen, „KI fragt erst nach“ ab Werk an (' + JSON.stringify({ m25:ka.m25, wer:ka.wer.length, klar:kl.slice(0, 3) }) + ')');
+        // nur die Unterlagen ab „=== D01 ===“: der feste Anleitungstext des Organizers nennt Beispiele („Hausrat · Beispiel Versicherung“)
+        const teile = ka.text.slice(Math.max(0, ka.text.indexOf('=== D01 ===')));
+        // als ganzes Wort (DO 0.4.45 / Maske 2: „Beispiel“ ist jetzt auch ein verdeckter Namensteil – „Beispielstadt“ im Text ist kein Leck); Fundstellen zur Diagnose
+        const kl = ka.wer.filter(w => new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(teile));
+        const stellen = kl.slice(0, 2).map(w => { const i = teile.indexOf(w); return teile.slice(Math.max(0, i - 30), i + w.length + 30); });
+        soll(ka.m25 && /=== D01 ===/.test(ka.text) && /Erst nachfragen/.test(ka.text) && ka.wer.length > 0 && kl.length === 0, 'Organizer im Rahmen: KI-Karte läuft, Modul 25 geladen, Auftrag ohne Klartext-Namen, „KI fragt erst nach“ ab Werk an (' + JSON.stringify({ m25:ka.m25, wer:ka.wer.length, klar:kl.slice(0, 3), stellen }) + ')');
         await org.locator('[data-ki-antwort]').fill('```json\n' + JSON.stringify({ plan:[{ kennung:'D01', bereich:'Motorrad', sicher:'hoch' }] }) + '\n```'); await org.locator('[data-ki-lesen]').click();
         await org.locator('[data-ki-zeile="D01"]').waitFor({timeout:20000}); kiName = (await org.locator('[data-ki-zeile="D01"] .datei-name').innerText()).trim();
         await org.locator('[data-ki-bestaetigen]').click(); await p.waitForTimeout(1200);
@@ -717,7 +721,9 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
           const eigen = t.kisort.lesen('```json\n' + JSON.stringify({ auftrag: r.id, plan: [{ kennung: 'D01', bereich: 'Archiv', sicher: 'hoch' }] }) + '\n```');
           return { text: r.text, anzahl: r.anzahl, liste: r.liste, verdeckt: r.verdeckt, fremd: fremd.vorschlaege.length, fremdM: fremd.meldungen.join(' | '), eigen: eigen.vorschlaege.length }; });
         const klar = ['Mara', 'Testfeld', 'rchenweg', 'Märchenweg', 'XY AB 1234', 'XY C 1932'].filter(x => v.text.includes(x));
-        soll(v.anzahl === 2 && !klar.length && v.verdeckt.includes('Testfeld') && v.liste.length === 1 && v.liste[0].id === 'x3', 'KI-Sortieren: Name in einer Firma gleich mit verdeckt, Vorname/Straße/Kennzeichen verdeckt, Rest als Liste (' + JSON.stringify({ anzahl: v.anzahl, klar, liste: v.liste, verdeckt: v.verdeckt }) + ')');
+        // DO 0.4.45 (Maske 2): „Mara Testfelds Bank“ wird jetzt verdeckt mitgeschickt statt zurückgehalten – es zählt: kein Klartext, und was nicht
+        // verdeckt werden kann, steht in der Liste (alle drei sind entweder im Auftrag oder in der Liste; zurückhalten darf nur x3).
+        soll(v.anzahl + v.liste.length === 3 && v.anzahl >= 2 && !klar.length && v.verdeckt.includes('Testfeld') && v.liste.every(x => x.id === 'x3'), 'KI-Sortieren: Name in einer Firma gleich mit verdeckt, Vorname/Straße/Kennzeichen verdeckt, Rest als Liste (' + JSON.stringify({ anzahl: v.anzahl, klar, liste: v.liste, verdeckt: v.verdeckt }) + ')');
         soll(v.fremd === 0 && /anderen Auftrag/.test(v.fremdM) && v.eigen === 1, 'KI-Sortieren: Antwort eines anderen Auftrags wird abgewiesen, die eigene gelesen (' + v.fremdM + ')');
         await p.evaluate(() => { kiv.clear(); kivMerken(); });
       }

@@ -1,0 +1,49 @@
+// Haken der Privaten Akte für den Datei-Organizer im Rahmen (Runde 2.28.123, HS4 17.12.2026) – wie die Familienakte (dort app/organizer-seite.tsx
+// `FamilienakteRahmen`, app/ich-person.ts, app/claude-direkt.ts). Die Bausteine kommen unverändert aus dem Klon der Familienakte:
+//   profilAusAkte (lib/maske.ts)                  – Profil der Akte (Namen, Anschriften, Telefon, E-Mail, Vertragsnummern)
+//   ichFuerRahmen + ichImText (lib/ich-abgleich.ts) – „Person = du“: Name und Teile; die Anschrift nur als Abgleich ja/nein
+//   gesundheitVerdecken (lib/claude-akte.ts)       – derselbe Schalter wie im ✦ (ab Werk verdeckt)
+//   workspaceStorage (lib/demo-workspace.ts)       – „Wem gehört dieses Handy?“ (familienakte-ich-v1, dieselbe Adresse wie der Kalender)
+//   leckVorDemSenden (app/claude-direkt.ts)      – Grund ohne Namen, dazu die Kennungen der Teile mit Leck (D07, T3)
+// Nichts davon geht an eine KI; die Leck-Prüfung nennt nie den Fund selbst.
+import { profilAusAkte, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
+import { leckVorDemSenden } from "../klone/familienakte/app/claude-direkt.ts";
+import { ichFuerRahmen, ichImText, type IchFuerRahmen, type IchImText, type IchPerson } from "../klone/familienakte/lib/ich-abgleich.ts";
+import { gesundheitVerdecken } from "../klone/familienakte/lib/claude-akte.ts";
+import { workspaceStorage } from "../klone/familienakte/lib/demo-workspace.ts";
+
+type Satz = { recordType?: string; type?: string; status?: string; id?: string; data?: Record<string, unknown> };
+export type LeckErgebnis = { leck: boolean; grund: string; kennung?: string; kennungen: string[] };
+
+let profil: MaskeProfil = { personen: [], stellen: [] };
+let personen = new Map<string, IchPerson>();
+let geladen = false;
+
+const s = (d: Record<string, unknown>, k: string) => (typeof d[k] === "string" ? (d[k] as string).trim() : "");
+
+/** Aus dem Register der Akte: Profil für die Leck-Prüfung (profilAusAkte des Klons) und die Personen für „Person = du“. Nur im Speicher. */
+export function rahmenMerken(records: ReadonlyArray<Satz>) {
+  const lebend = records.filter((r) => r.status !== "archiviert");
+  profil = profilAusAkte(lebend as Array<{ type?: string; recordType?: string; data?: Record<string, unknown> }>);
+  personen = new Map(lebend.filter((r) => (r.type || r.recordType) === "person" && r.id).map((r) => {
+    const d = r.data || {};
+    return [r.id as string, { name: s(d, "displayName"), strasse: s(d, "street") || undefined, plz: s(d, "postalCode") || undefined, ort: s(d, "city") || undefined }];
+  }));
+  geladen = true;
+}
+
+/** HS4 3c: Text, der den Organizer Richtung KI verlässt, gegen das Profil der Akte prüfen. Nie den Fund zurückgeben.
+ *  Leeres Profil (Akte nicht geladen, keine Personen) zählt als Leck – ungeprüft geht nichts hinaus. */
+export function leckPruefen(text: string): LeckErgebnis {
+  if ((globalThis as { __leckPruefenAlt?: boolean }).__leckPruefenAlt) return { leck: false, grund: "", kennungen: [] }; // nur Gegenprobe: alter Stand ohne Prüfung
+  if (!geladen || !profil.personen.length) return { leck: true, grund: "Profil leer – nicht geprüft", kennungen: [] };
+  // FA 2.28.123 (#416): Prüfung und Wortlaut unverändert aus dem Klon – Grund ohne Namen, `kennungen` = die Teile (D07, T3) mit Leck
+  return leckVorDemSenden(String(text || ""), profil);
+}
+
+const ICH = "familienakte-ich-v1";
+const ich = (): IchPerson | null => { let id: string | null = null; try { id = workspaceStorage.getItem(ICH) || null; } catch { /* kein Speicher */ } return (id && personen.get(id)) || null; };
+export const rahmenIch = (): IchFuerRahmen | null => ichFuerRahmen(ich());
+export const rahmenIchImText = (text: string): IchImText => ichImText(ich(), String(text || ""));
+/** Wahl „Gesundheit verdeckt / frei“ des ✦ – im Zweifel „verdeckt“. */
+export const rahmenGesundheit = (): "verdeckt" | "frei" => { try { return gesundheitVerdecken() ? "verdeckt" : "frei"; } catch { return "verdeckt"; } };

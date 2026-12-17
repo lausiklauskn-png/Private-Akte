@@ -10,7 +10,7 @@ import { bibliothekSuchen } from "./_bibliothek.mjs";
 const PERSON = "Hiltrud Beispielfrau";
 const BRIEFE = [
   ["Brief Wasser.txt", `Stadtwerke Musterhausen\nKundin ${PERSON}, Lindenweg 4, 12345 Musterhausen\nRechnung Wasser 2026\nBitte zahlen Sie 84,20 Euro bis zum 30.12.2026.`],
-  ["Brief Kasse.txt", `Musterkasse Gesundheit\nFrau ${PERSON}\nBescheid über Ihren Antrag vom 02.11.2026. Der Antrag wird bewilligt.`],
+  ["Brief Kasse.txt", `Krankenkasse Musterhausen\nFrau ${PERSON}\nBescheid über Ihren Antrag vom 02.11.2026. Der Antrag wird bewilligt.`], // Runde 7 (d): „Frau“ machte den Brief nur zufällig zur Gesundheit
   ["Brief Verein.txt", `Turnverein Beispielstadt e. V.\nLiebe ${PERSON},\nder Jahresbeitrag 2027 wird am 15.01.2027 eingezogen.`],
 ];
 // Die gestellte KI antwortet je Unterlage passend zum Inhalt (eine Unterlage je Anfrage).
@@ -31,6 +31,9 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, locale: "de-DE" });
   const page = await ctx.newPage(); page.setDefaultTimeout(60000);
   await page.addInitScript(() => { window.open = () => null; });
+  // 2.28.123: der Brief der „Krankenkasse Musterhausen“ liegt im Bereich Gesundheit – mit „Gesundheit verdeckt“ bliebe er hier
+  // (geprüft in gesundheit-ki-123). Diese Probe prüft den Weg mit drei Briefen, darum Gesundheit frei.
+  await page.addInitScript(() => { try { localStorage.setItem("familienakte-ki-gesundheit-v1", "frei"); } catch { /* ohne Speicher */ } });
   const errors = collectErrors(page);
   const buch = await anthropicStellen(page);
   await page.goto(app.base, { waitUntil: "networkidle" }); await ready(page); await internetAn(page); await vaultFixture(page);
@@ -49,11 +52,20 @@ try {
     const grund = page.locator("[data-ki-kopieren-grund]"); await grund.waitFor({ timeout: 20000 });
     const t = await grund.innerText();
     soll(/Schlüssel/.test(t), t);
+    // 2.28.123 (Klaus: Rückfragen der KI „T4 …“ ließen sich keiner Datei zuordnen): „Kennungen (n)“ zeigt T1 = Name nur auf dem Gerät.
+    const kenn = await page.locator("[data-ki-kennungen]").evaluate((d) => { d.open = true; return [...d.querySelectorAll("[data-ki-kennung]")].map((li) => li.textContent.replace(/\s+/g, " ").trim()); });
+    const auftrag = await page.locator("[data-ki-kopier-auftrag]").inputValue();
+    soll(kenn.length === 3 && kenn.every((k, i) => k.startsWith(`T${i + 1} `)) && ["Wasser", "Kasse", "Verein"].every((w) => kenn.some((k) => k.includes(w))) && !/Brief (Wasser|Kasse|Verein)/.test(auftrag), { kenn, auftrag: auftrag.slice(0, 200) });
+    // Gegenprobe alter Stand: ohne die Liste sind „T1 … T3“ im Fenster nicht zuzuordnen
+    await page.evaluate(() => { window.__kennungenAlt = true; });
+    await page.locator("[data-ki-kopier-antwort]").fill(" "); await page.locator("[data-ki-kopier-antwort]").fill("");
+    soll(!(await page.locator("[data-ki-kennungen]").count()), "Gegenprobe: Kennungen trotz alt sichtbar");
+    await page.evaluate(() => { delete window.__kennungenAlt; });
     await page.locator("[data-ki-kopieren-zu]").click();
     soll(/nichts geändert/.test(await page.locator("[data-ki-mehrere-hinweis]").innerText()), "kein Hinweis nach dem Schließen des Kopier-Wegs");
     await page.locator("[data-ki-mehrere] .modal-actions button", { hasText: "Abbrechen" }).click();
     await page.locator("[data-ki-mehrere]").waitFor({ state: "detached" });
-    return t.slice(0, 120);
+    return `${t.slice(0, 80)} · Kennungen T1–T3 mit Namen, nicht im Auftrag`;
   });
 
   // Schlüssel eintragen (erfunden) über ✦ › Direkt mit Claude – in Basic gilt er nur bis zum Neuladen.

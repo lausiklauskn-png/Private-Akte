@@ -222,6 +222,9 @@ function StapelFensterOffen({ a }: { a: Auftrag }) {
       const q: Quelle = a.art === "eingang"
         ? { ...a.q, dateien: async () => a.liste.filter((d) => !fuerStapel(d) || pfade.has(d.pfad)) }
         : { art: "auswahl", name: z.ordnerName || TEIL_ORDNER, dateien: async () => quellen.filter((x) => x.file).map((x) => ({ pfad: x.itemId || x.key, name: x.name, geaendert: x.file!.lastModified || Date.now(), groesse: x.file!.size, lesen: async () => new Uint8Array(await x.file!.arrayBuffer()), gemerkt: true })) };
+      // 0.4.45: der Motor nimmt alles mit – beim Schließen nichts mehr selbst einlesen (vorher war imHintergrund nie gefüllt: dieselbe PDF wurde
+      // zusätzlich gelesen, und dieses Einlesen ersetzte am Ende die Liste samt den Briefen des Laufs)
+      if (a.art === "eingang") for (const d of a.liste) imHintergrund.add(d.pfad);
       zu(); void nachtStarten(z, q);
       return true;
     },
@@ -239,8 +242,8 @@ function StapelFensterOffen({ a }: { a: Auftrag }) {
     if (a.art !== "eingang" || !z) return;
     const neu: QuellDatei[] = []; const teile: string[] = [];
     for (const d of a.liste) {
-      if (!fuerStapel(d)) { neu.push(d); continue; }
       if (imHintergrund.has(d.pfad)) continue;
+      if (!fuerStapel(d)) { neu.push(d); continue; }
       const e = ergebnis.get(d.pfad);
       if (e) { neu.push(...e); if (e.length !== 1 || e[0].pfad !== d.pfad) teile.push(...e.map((x) => x.pfad)); } else neu.push(d);
     }

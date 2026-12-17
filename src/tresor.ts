@@ -43,6 +43,7 @@ import { laufwerkTx } from "../klone/familienakte/app/laufwerk.ts";
 import { organizerUebernahme, organizerSchluessel, organizerText, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
 import { indexMitTexten } from "../klone/familienakte/lib/organizer-rahmen.ts";
 import { offenerVorgangNamens } from "../klone/familienakte/lib/vorgang.ts";
+import { leckPruefen, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenMerken } from "./rahmen-akte.ts";
 import { familyDocumentSearchText } from "../klone/familienakte/lib/family-search-text.ts";
 import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/app/browser-modelle.ts";
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
@@ -745,6 +746,7 @@ const gleicherName = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toL
 const akten = {
   async lesen() {
     const { records, relations } = await readLocalVaultData(await browserVault());
+    rahmenMerken(records as never); // Profil der Leck-Prüfung und „Person = du“ für den Organizer im Rahmen (src/rahmen-akte.ts)
     const personen = records.filter((r) => r.recordType === "person" && lebt(r)).map((r) => ({ id: r.id, name: stammLesen(r).name, rolle: stammLesen(r).art }));
     const faelle = records.filter((r) => r.recordType === "case" && lebt(r)).map((r) => ({ id: r.id, titel: stammLesen(r).name, person: relations.find((x) => x.fromType === "case" && x.fromId === r.id && x.toType === "person")?.toId || null }));
     const orgs = new Map(records.filter((r) => r.recordType === "organisation" && lebt(r)).map((r) => [r.id, stammLesen(r).name]));
@@ -1305,6 +1307,14 @@ const mailHerkunft = {
   async setzen(id: string, herkunft: unknown) { const m = mailHerkunftLesen(herkunft); if (!m) return 0; return dokumenteMailHerkunftSetzen(await browserVault(), [{ id, mail: m }]); },
   anker(d: { mailHerkunft?: unknown } | null | undefined) { const m = d && d.mailHerkunft ? mailHerkunftLesen({ art: "mail", ...(d.mailHerkunft as object) }) : null; return m && (m.messageId || (m.konto && m.ordner && m.uid)) ? rueckwegAnker(m) : null; },
 };
-const alles = { ...tresor, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+// Haken für den Datei-Organizer im Rahmen (2.28.123, wie FamilienakteRahmen): die Hülle reicht sie als window.PrivateAkteRahmen weiter.
+const rahmen = {
+  /** Leck-Prüfung vor dem Senden: liest das Register frisch (kein veraltetes Profil), nie den Fund zurück. */
+  async leckPruefen(text: string) { try { rahmenMerken((await readLocalVaultData(await browserVault())).records as never); } catch { rahmenMerken([]); /* Akte zu: leeres Profil = Leck */ } return leckPruefen(text); },
+  ich: rahmenIch,
+  ichImText: rahmenIchImText,
+  gesundheitZurKi: rahmenGesundheit,
+};
+const alles = { ...tresor, rahmen, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;

@@ -16,6 +16,9 @@ import { arbeitDienst } from "./arbeit-dienst";
 import { leserWaehlen, leserWahl } from "./lesekern";
 import { AKTE_NEU_OEFFNEN, AKTE_NICHT_LESBAR, ORGANIZER_LEEREN } from "../lib/speicher-fehler";
 import { stapelOrdnerGemerkt, stapelOrdnerWaehlen, stapelOrdnerWieder } from "./stapel-ordner";
+import { ichImTextRahmen, ichRahmen } from "./ich-person";
+import { akteProfil } from "./akte-profil";
+
 
 /** Lernbericht (DO-Vertrag 14.12.): der Organizer schickt jeweils seinen GANZEN Stand ({ abschnitt: "organizer", schluessel, anzahl }),
  *  lernFremdZaehlen addiert – darum geht nur der Zuwachs seit der letzten Meldung weiter (Stand je Gerät gemerkt). Wurde im Organizer
@@ -53,6 +56,17 @@ export type FamilienakteRahmen = {
   lesart: { lesen: () => "genau" | "schnell"; waehlen: (w: "genau" | "schnell") => void };
   /** 2.28.120 Nachtlauf: der gemerkte Scan-Ordner der Akte (dauerhafte Freigabe) – Fortsetzen nach Neustart/Update ohne Neuwahl */
   stapelOrdner: { gemerkt: () => { name: string } | null; waehlen: () => Promise<{ name: string; dateien: File[] }>; wieder: () => Promise<{ name: string; dateien: File[] } | null> };
+  /** 2.28.123 (Vorschlag DO #177): „Direkt mit Claude“ – derselbe Weg wie „Mit KI bearbeiten“ (eigener Schlüssel, Internetschalter gilt).
+   *  Der Organizer gibt nur schon pseudonymisierten Auftragstext hinein; ohne Schlüssel kommt der Grund zurück (dann Kopier-Weg). */
+  kiDirekt: () => Promise<{ fragen: (auftrag: string, signal?: AbortSignal) => Promise<string> } | { grund: string }>;
+  /** 2.28.123 (HS4/DO): Besitzer dieses Handys für „Person = du“ – nur Name und Namensteile; null ohne gewählten Besitzer. */
+  ich: () => { name: string; teile: string[] } | null;
+  /** Abgleich in der Akte: steht der volle Name bzw. die eigene Anschrift im Text? Die Anschrift selbst verlässt die Akte nie. */
+  ichImText: (text: string) => { name: boolean; anschrift: boolean };
+  /** 2.28.123 (HS4 3c): Prüft Text vor dem Kopieren/Senden gegen das Profil der Akte – nur ja/nein und Grund, nie einen Namen. */
+  leckPruefen: (text: string) => Promise<{ leck: boolean; grund: string; kennung?: string; kennungen: string[] }>;
+  /** 2.28.123 (DO-Vorschlag): die Wahl „Gesundheit verdeckt / frei“ der Akte (✦-Fenster) – ab Werk „verdeckt“. Nur lesend. */
+  gesundheitZurKi: () => "verdeckt" | "frei";
 };
 /** Leistenmeldung: „Familienakte verarbeitet 4 von 97 · Datei 4 von 97 · Seite 12 von 40 · Name.pdf“ → Titel vor dem ersten „ · “, Rest als Text. */
 const leiste = (t: string) => { const i = t.indexOf(" · "); return i < 0 ? { titel: t, text: "" } : { titel: t.slice(0, i), text: t.slice(i + 3) }; };
@@ -67,6 +81,12 @@ const leiste = (t: string) => { const i = t.indexOf(" · "); return i < 0 ? { ti
   }),
   lesart: { lesen: leserWahl, waehlen: leserWaehlen },
   stapelOrdner: { gemerkt: stapelOrdnerGemerkt, waehlen: stapelOrdnerWaehlen, wieder: stapelOrdnerWieder },
+  kiDirekt: async () => (await import("./akte-ki")).claudeDirekt(),
+  ich: ichRahmen,
+  ichImText: ichImTextRahmen,
+  leckPruefen: async (text) => (await import("./claude-direkt")).leckVorDemSenden(String(text || ""), akteProfil()),
+  // derselbe Schalter wie lib/claude-akte.ts gesundheitVerdecken() – hier ohne Import (das Modul lädt beim Start der Akte)
+  gesundheitZurKi: () => { try { return localStorage.getItem("familienakte-ki-gesundheit-v1") === "frei" ? "frei" : "verdeckt"; } catch { return "verdeckt"; } },
   ordnerWaehlen: async () => {
     try { const r = await ordnerHolen("Ordner für den Datei-Organizer wählen – alle Dateien darin (auch in Unterordnern)"); return { name: r.name, dateien: r.dateien }; }
     catch (e) { if (istAbbruch(e)) return null; throw e; }

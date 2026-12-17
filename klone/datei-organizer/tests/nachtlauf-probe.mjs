@@ -21,6 +21,8 @@ const browser = await chromium.launch();
 try {
   // Im Rahmen der Familienakte (Hülle mit Zähler): so testet Klaus, und so lässt sich „nichts geht ohne Klick an die Akte“ zählen.
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  // 0.4.45: Listen ab Werk zu (8 Zeilen) – diese Probe zählt alle Zeilen, darum hier offen
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("do-liste-offen-v1")) localStorage.setItem("do-liste-offen-v1", JSON.stringify({ ordner: true, pruefen: true, fertig: true, arbeit: true, doppelt: true, aehnlich: true, finden: true })); } catch { /* */ } });
   await ctx.addInitScript(() => { window.__uebergeben = 0; window.DO_RAHMEN = { name: "Familienakte", uebergeben: async () => { window.__uebergeben++; return { ok: true }; } }; });
   const p = await ctx.newPage(); p.setDefaultTimeout(8000); const fehler = []; // kurze Wartezeit: gegen den alten Stand fehlen Knöpfe, die Gegenprobe soll schnell rot werden p.on("pageerror", (e) => fehler.push(String(e)));
   let waehler = 0; p.on("filechooser", () => { waehler++; });
@@ -58,7 +60,16 @@ try {
   const geklickt = await p.locator("[data-nachtlauf-starten]").first().click({ timeout: 5000 }).then(() => true, () => false);
   await p.waitForFunction(() => /Seite \d+ von \d+/.test(document.querySelector("[data-nachtlauf]")?.textContent || ""), null, { timeout: geklickt ? 60000 : 500 }).catch(() => {});
   const laeuft = await p.locator("[data-nachtlauf]").innerText().catch(() => "");
-  soll("Läuft mit EINER Zeile „PDF k von N · Seite i von n · Name“ (eine Zahl: die Stapel) und „Anhalten“", /PDF \d+ von \d+ · Seite \d+ von \d+ · \S/.test(laeuft) && await p.locator("[data-nacht-anhalten]").count() === 1, laeuft);
+  // 123 (FA #407): sichtbar kurz „PDF k/N · liest S. i/n“, der lange Wortlaut „PDF k von N · Seite i von n · Name“ hinter ▾ (und als Hinweis)
+  const lang = await p.locator("[data-nachtlauf] [data-lauf-details]").textContent().catch(() => "") || "";
+  soll("Läuft mit EINER kurzen Zeile „PDF k/N · liest S. i/n“ + „Anhalten“ + ▾; lang „PDF k von N · Seite i von n · Name“ hinter ▾", /PDF \d+\/\d+ · (liest|erkennt) S\. \d+\/\d+/.test(laeuft) && !/von \d+/.test(laeuft) && /PDF \d+ von \d+ · Seite \d+ von \d+ · \S/.test(lang) && await p.locator("[data-nacht-anhalten]").count() === 1 && await p.locator("[data-lauf-pfeil]").count() === 1, `${laeuft} | ${lang}`);
+  if (process.env.DO_FOTOS) { const fs = await import("node:fs"); fs.mkdirSync(process.env.DO_FOTOS, { recursive: true });
+    const vp = p.viewportSize(); for (const b of [360, 1280]) { await p.setViewportSize({ width: b, height: 800 }); await p.waitForTimeout(250);
+      await p.locator("[data-nachtlauf]").screenshot({ path: `${process.env.DO_FOTOS}/laufzeile-kurz-${b}.png` }).catch(() => {});
+      await p.locator("[data-lauf-pfeil]").click().catch(() => {}); await p.waitForTimeout(150);
+      await p.locator("[data-nachtlauf]").screenshot({ path: `${process.env.DO_FOTOS}/laufzeile-auf-${b}.png` }).catch(() => {});
+      await p.locator("[data-lauf-pfeil]").click().catch(() => {}); }
+    if (vp) await p.setViewportSize(vp); }
   soll("Die Zeile steht fest oben (sticky)", await p.locator('[data-nachtlauf="laeuft"]').evaluate((e) => getComputedStyle(e).position).catch(() => "") === "sticky");
   let doppelt = 0; for (let i = 0; i < 15; i++) { if (await p.locator("[data-ladeanzeige]:visible").count()) doppelt++; await p.waitForTimeout(150); }
   soll(`Während des Laufs nur EINE Fortschrittsanzeige (zweiter Balken ${doppelt}× gesehen)`, doppelt === 0);

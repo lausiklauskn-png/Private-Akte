@@ -19,7 +19,9 @@ const FOTOS = process.env.DO_FOTOS;
 async function foto(p, name, sel) { if (!FOTOS) return; for (const b of [360, 1280]) { await p.setViewportSize({ width: b, height: b === 360 ? 740 : 800 }); await p.waitForTimeout(250);
   await p.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); await p.screenshot({ path: `${FOTOS}/${name}-${b}.png` }); } await p.setViewportSize({ width: 1280, height: 800 }); }
 const kasten = (p, name) => p.evaluate((n) => { const k = document.querySelector(`[data-liste-kasten="${n}"]`); if (!k) return null; const r = k.getBoundingClientRect();
-  return { scrollt: k.scrollHeight > k.clientHeight + 4, hoch: Math.round(r.height), fenster: innerHeight, seite: document.scrollingElement.scrollHeight }; }, name);
+  return { scrollt: k.scrollHeight > k.clientHeight + 4, hoch: Math.round(r.height), fenster: innerHeight, zeilen: k.children.length, seite: document.scrollingElement.scrollHeight }; }, name);
+// 0.4.45 (HS4/Klaus 17.12.): statt innen scrollender Kästen ist jede Liste ab Werk zu – höchstens 8 Zeilen, kein innerer Scroll, der Kasten bleibt kurz
+const zu = (k) => !!k && !k.scrollt && k.zeilen >= 1 && k.zeilen <= 8 && k.hoch <= k.fenster;
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -30,20 +32,20 @@ try {
 
   console.log("Ordner-Seite: Liste im eigenen Kasten");
   const k1 = await kasten(p, "ordner");
-  soll(`Dateiliste scrollt in ihrem Kasten (${JSON.stringify(k1)})`, !!k1 && k1.scrollt && k1.hoch <= k1.fenster);
-  soll("Kein „Alle n zeigen“ ohne Rückweg", await p.locator("button:has-text('zeigen')").filter({ hasText: /^Alle \d+ zeigen$/ }).count() === 0);
+  soll(`Dateiliste zu: höchstens 8 Zeilen im Kasten, kein innerer Scroll (${JSON.stringify(k1)})`, zu(k1));
+  { await p.locator("[data-liste-mehr=ordner]").click().catch(() => {}); const rueck = await p.locator("[data-liste-mehr=ordner]").innerText().catch(() => ""); await p.locator("[data-liste-mehr=ordner]").click().catch(() => {});
+    soll(`„Alle n zeigen“ hat einen Rückweg („${rueck.trim()}“)`, /Weniger zeigen/.test(rueck)); }
   soll("Ungesiebt: keine Unterzeile „Noch nicht gesiebt.“ je Zeile", await p.locator("[data-ordner-liste]").getByText("Noch nicht gesiebt.").count() === 0);
-  await p.locator('[data-liste-kasten="ordner"]').evaluate((e) => { e.scrollTop = e.scrollHeight; });
-  soll("Kopfzeile mit Alle-Haken und „Weiter“ bleibt sichtbar, während innen gescrollt wird", await p.locator("[data-ordner-alle]").isVisible() && await p.locator("[data-ordner-sortieren]").isVisible());
+  soll("Kopfzeile mit Alle-Haken und „Weiter“ steht über der Liste", await p.locator("[data-ordner-alle]").isVisible() && await p.locator("[data-ordner-sortieren]").isVisible());
   await foto(p, "l1-ordner-kasten", "[data-ordner-liste]");
 
   console.log("Sortieren: „In Arbeit“ und nach dem Sieben „Fertig sortiert“ im Kasten");
   await p.evaluate(() => { location.hash = "sortieren"; }); await p.waitForTimeout(500);
   const k2 = await kasten(p, "arbeit");
-  soll(`„In Arbeit“ scrollt in ihrem Kasten (${JSON.stringify(k2)})`, !!k2 && k2.scrollt && k2.hoch <= k2.fenster);
+  soll(`„In Arbeit“ zu: höchstens 8 Zeilen (${JSON.stringify(k2)})`, zu(k2));
   for (let i = 0; i < 8 && await p.locator("[data-durchsieben]:not([disabled])").count(); i++) { await p.locator("[data-durchsieben]").click(); await p.waitForTimeout(700); }
   const k3 = await kasten(p, "fertig");
-  soll(`„Fertig sortiert“ scrollt in ihrem Kasten, der Alle-Haken steht darüber (${JSON.stringify(k3)})`, !!k3 && k3.scrollt && k3.hoch <= k3.fenster && await p.locator("[data-bestaetigen-alle]").count() === 1);
+  soll(`„Fertig sortiert“ zu: höchstens 8 Zeilen, der Alle-Haken steht darüber (${JSON.stringify(k3)})`, zu(k3) && await p.locator("[data-bestaetigen-alle]").count() === 1);
   await foto(p, "l2-fertig-kasten", "[data-sicherliste]");
 
   console.log("Im Lauf: kein großer Überblick");

@@ -28,6 +28,177 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - **Probe** `tests/knopfmass-probe.mjs` läuft in der normalen CI und blockiert den Merge: alle Maße bei 360 × 740 und 1280 × 800, große Schrift
   (130 %: alles wächst mit, nichts abgeschnitten, kein Überlauf); Selbst-Gegenprobe: ein 40-px-Knopf und ein Knopf über die volle Breite werden rot.
 
+## 0.4.45 „Mit KI bearbeiten“ bei vielen Dateien (HS4/Klaus 17.12.2026 nachts, Tablet-Test 0.4.44, „so nicht benutzbar“) – nicht veröffentlicht, Merge erst nach HS4-„ok“
+
+- **Endlosschleife behoben:** der Stand der KI-Karte (Aufträge, laufender Teil, gelesene Pläne, Antwort) übersteht das Neuzeichnen (`useStand`/`KI_STAND` in
+  `src/ki-sortieren.tsx`, nur im Speicher der Sitzung); dieselbe Auswahl macht beim nächsten Teil weiter, eine andere beginnt neu. Nach „Alles übernehmen“ springt die
+  Karte selbst zum nächsten offenen Teil (`naechsterOffen`), Teile ohne Offenes werden übersprungen. Zeile „Auftrag k von n · x von y sortiert“ mit Balken (`[data-ki-teil]`),
+  Knopf „Auftrag k von n kopieren“. Mehrere gewählt → nur Offenes (`offenFuerKi`), „n schon fertig sortiert – gehen nicht mit“; eine einzelne Datei geht immer.
+- **Größere Teile:** `teilGroesse` – bis 20 Dateien je 3000 Zeichen, darüber je 1200 Zeichen und bis zu 50 je Auftrag (gleiche Last wie 20 × 3000 beim Pseudonymisieren).
+- **Direkt mit Claude** (Lösung B, nur wenn die Hülle es anbietet): `DO_RAHMEN.kiDirekt` (Vertrag wie `StapelKi.direkt` des Pakets: `fragen(auftrag, signal)` oder `grund`) →
+  „Direkt mit Claude (alle n)“: alle Teile nacheinander, pseudonymisiert, ohne Rückfragen, Balken und „Anhalten“, danach EIN „Alles übernehmen“. Die FA-Brücke braucht dafür
+  eine Zeile (Vorschlag an den FA-Hauptstrang); ohne bleibt der Kopierweg.
+- **„Nicht an die KI gegangen“:** Zeile antippen zeigt die Datei (Steckbrief), Text markierbar, „Liste kopieren“. Prüfregler `__kiLeckProbe` (nur Proben).
+- **Maske (nur Organizer, `lib/maske-breit.ts`):** Fach- und Formularwörter sind keine Namen (`fachwortPaar`: „Einbehaltene Lohnsteuer“, „Steuerklasse Faktor“, „Arbeitgeberanteil
+  zur Rentenversicherung“ blieben ⟦NAME-n⟧); Steuer-Identifikationsnummer nach Feldwort → ⟦STEUERID-n⟧ (`steuerIdVerdecken`; die enge Maske der FA ließ sie stehen – FA informiert).
+  Probe `scripts/run-maske-fach-tests.mjs` (15, im Bau), Gegenprobe gegen 1902268 ROT (10).
+- **Kern (FA zieht nach):** Lohnsteuerbescheinigung/-karte als Titel → Bescheinigung, Steuern & Behörden (`istLohnsteuerBeleg`, nur die ersten fünf Zeilen); eine „Rechnung“
+  mit zwei Lohnwörtern und ohne Rechnungsmerkmal (USt, „Rechnung Nr.“, Rechnungsbetrag) → Abrechnung, Rente, Arbeit & Sozialversicherung (`rechnungIstLohn`);
+  gelernter Arbeitgeber (Bereich „Rente, Arbeit …“) auch bei Lesefehlern („KLSUWERK“ ≈ „Kunstwerk“, `absenderAehnlich`) + Lohnwort → Abrechnung statt Rechnung
+  (unscharf nur für diese Regel, nie für den Bereich). Kern-Probe 173 (+6, Gegenprobe alter Kern 2 ROT); alle Prüfstapel (5946 Stücke) unverändert.
+- **Wahl „Direkt mit Claude | Kopieren (Abo/Chat)“** (`[data-ki-weg]`, Auswahlreihe, gemerkt `do-ki-weg`): ab Werk Direkt, wenn `DO_RAHMEN.kiDirekt` einen Weg liefert,
+  sonst Kopieren; Direkt ohne Schlüssel gesperrt (`aria-disabled`), ein Tipp nennt den Grund der Akte bzw. „nur im Rahmen der Familienakte“.
+  Abgeschnittene Antwort im Direkt-Weg: einmal von selbst nachgefordert (mit dem Auftrag, nur die fehlenden Kennungen). Brücke: FA #411.
+- **Serien sicher (Klaus 17.12., „Unsichere zeigen (250)“):** Absender, für den du schon Regeln hast → sicher (`absenderAusGelerntem`; Lesefehler + Lohnwort → gelernter Name);
+  Lohnsteuerbescheinigung: Absender = Arbeitgeber (`arbeitgeberZeile`, nicht „Nach § 41b EStG übermittelt“); Person endet an der Zeile („Herr Feldmark“, nicht „…\nAhornweg“);
+  „Seite n schlecht gelesen“ allein zählt nicht als unsicher, wenn alle Felder sicher sind (`bittePruefen`). Titel ohne doppelten Absender und ohne „Pers.-Nr.“, Lohnsteuer
+  „Lohnsteuerbescheinigung 2024 · Arbeitgeber · Datum“ (`namensVorschlag`, `listenName`). „Läuft weiter … (bei PDF k von N)“ = dieselbe Nummer wie die Laufzeile (`weiterBei`).
+- Probe `tests/ki-teile-probe.mjs` (18), Gegenprobe gegen 1902268 ROT; ki-viele und ki-sortieren auf Teile bis 50 umgestellt; Kern 177.
+- **„unsicher“ nur bei Art oder Bereich (HS4/Klaus 17.12. 05:30, PR nach #177):** `unsicherKern`/`offeneNebenfelder` (`lib/siebe.ts`); `offenBei`, `bittePruefen`, Zusammenfassung,
+  Filter „Unsichere zeigen“ nehmen nur noch Art/Bereich; offener Absender/Person = leiser Hinweis „Absender?“/„Person?“ an der Zeile (`NebenOffen`, `[data-offen-feld]`).
+  Die FA-Regel (`istFertig`) ist unverändert – der Haken bestätigt weiter alle sieben Felder. Kern: Meldebescheinigung zur Sozialversicherung → Bescheinigung, Rente/Arbeit/SV,
+  Absender Arbeitgeber bzw. Krankenkasse (`istMeldebescheinigung`, `meldeAbsender`); Kfz-Kennzeichen → unsicherer Bereich „Auto & Mobilität“ sicher (nicht bei „Motorrad“),
+  Kennzeichen als `Datei.fahrzeug` (Index `fahrzeug`) statt Person „Fahrzeug …“; Absender ohne „TAN …“/Ziffernfolgen ≥ 6 (`absenderSauber`); Person aus dem Haushalt der Hülle
+  (`DO_RAHMEN.haushalt` → `haushaltSetzen`, `lib/personen.ts`, freiwillig – FA-Brücke braucht eine Zeile). „Absender im Briefkopf → sicher“ **nicht** gebaut (44 von 93 so
+  sicher gewordenen Absendern falsch). Prüfstapel 5946: unsicher 3433 → 1591, Bereich 37 neu sicher (30 richtig, 1 falsch, 6 ohne Soll), 3 Werte geändert (alle richtig).
+- **Auge mit Rückmeldung:** das Auge zeigt Foto/PDF gleich (kein zweiter Tipp), gedrückt + vier Punkte `[data-vorschau-laedt]`, bis die Vorschau da ist.
+- **Eine Zählweise (HS4/Klaus 05:54):** Bestätigtes (gültiger Haken, `hakenGilt`) ist nie „unsicher“ (`offenBei`, `bittePruefen`) und zeigt keinen „Person?“-Hinweis;
+  „Unsichere zeigen (n)“ = Zusammenfassung. **Schnellwahl „20 · 30 · 50“** neben „Alle“ (`Schnellwahl` in `src/ui.tsx`, wie FA #414; nur Stufen < Gesamtzahl, wählt die
+  ersten n der gezeigten Liste) an „Dateien“ und „Bitte prüfen“; die Leiste über langen Listen klebt oben (`.listen-leiste` sticky).
+- **Person = du (FA #412):** `DO_RAHMEN.ich()`/`ichImText(text)` → `ichSetzen` (`lib/siebe.ts`): steht dein Name oder deine Anschrift im Text (Abgleich in der Akte), ist die Person „du“ (sicher).
+- **Zweistellige Jahre:** `jahrVoll` (`lib/erkennen.ts`) – „29.02.96“ → 1996 statt 2096.
+- Probe `tests/unsicher-probe.mjs` (13; Auge ≤ 100 ms), Gegenprobe gegen db834e7 ROT (10); Kern 185.
+- **Knopf sagt, was ein Schritt erledigt (Klaus 06:40):** `kiKnopfText` – Kopierweg „Mit KI bearbeiten · n in k Teilen“, Direkt-Weg „(n)“ (alle automatisch).
+- **Gesundheit ab Werk nicht an die KI:** `istGesundheit` (Bereich „Gesundheit & Pflege“ oder Arzt/Praxis/Befund im Kopf) geht nicht mit, „n Gesundheitsunterlagen nicht gesendet“
+  (`[data-ki-gesundheit]`); im Rahmen gilt die Wahl der Akte (`DO_RAHMEN.gesundheitZurKi()` → "verdeckt"|"frei"), sonst der Haken „Gesundheitsunterlagen mitschicken“
+  (ab Werk aus, `do-ki-gesundheit`). Arztnamen „Dr. med. …“/„Dr. …“ werden als Personen verdeckt (`maske-breit`). Probe `tests/ki-gesund-probe.mjs` (5), Gegenprobe gegen db834e7 ROT.
+- **Nie eine alte Kopie (HS4/Klaus 17.12., „immer dieselbe Kopie“):** die Auswahl-Kennung ist ein Fingerabdruck der ganzen Auswahl (`kurzHash`, vorher nur Zahl/erste/letzte);
+  vor jedem Kopieren/„Als Datei“ prüft `aktuellerAuftrag`, ob der Auftrag zur Auswahl und zum Stand passt (alle Dateien noch da und offen), sonst wird neu gebaut.
+  Probe `tests/ki-frisch-probe.mjs` (2), Gegenprobe gegen db834e7 ROT.
+- **Kennungen und Rückfragen (HS4/Klaus 17.12., „D12, D4, D01 … – welche Datei?“):** an der KI-Karte „Kennungen (n)“ (`KennungenListe`, `[data-ki-kennungen]`): D01 = Dateiname
+  als fetter Textlink, Tipp öffnet den Steckbrief; „Rückfragen der KI beantworten“ (`Rueckfragen`, `[data-ki-rueckfragen-box]`): eingefügte Fragen je Zeile mit Kennung, Datei (Auge)
+  und Antwortfeld; „Antworten kopieren“ verdeckt die Antworten mit derselben Maske und denselben Platzhaltern (Leck → nichts kopiert). Dateinamen gehen nie in den Auftrag.
+  Probe `tests/ki-kennungen-probe.mjs` (6), Gegenprobe gegen d6e8d0b ROT.
+- **Ausschlussverfahren (HS4 17.12. 05:45):** jeder Auftrag trägt `AUSSCHLUSS_REGEL` (`lib/ki-sortieren.ts`): erst aus den übrigen Unterlagen schließen (Zeiträume,
+  Eintritt/Kündigung, Absender, Aktenzeichen), nur fragen, wenn danach zwei oder mehr Möglichkeiten bleiben; so Zugeordnetes = höchstens „mittel“, `begruendung` „Ausschluss: …“
+  (steht an der Plan-Zeile). Dazu in jedem Teil eine Übersicht aller Kennungen des Auftrags (`uebersicht`: Datum · Art · Absender nur als Firma, `uebersichtVon`; Personen-Absender
+  nie, was die Leck-Prüfung findet, verliert den Absender). Direkt-Weg = dieselbe Übersicht in jedem Teil. Probe `tests/ki-ausschluss-probe.mjs` (6), Gegenprobe gegen cbc145f ROT (4).
+- **Funde der unabhängigen Prüfung (17.12., über HS4) – alle in #181:** Maske: Fachwort neben Name verdeckt den Namen, nur das Fachwort bleibt (`namensReste`),
+  Begriffe mit Hauptwort-Endung/Stellen-Wort/Eigenschaftswort vorn bleiben lesbar („Fristlose Kündigung“, „Jobcenter Beispielstadt“); Meldebescheinigung Feld⏎Wert und BLZ/Kto
+  mit Maske @ fb9fce5 verdeckt – Probe `scripts/run-maske-funde-tests.mjs` (5, im Bau), Gegenprobe gegen cbc145f ROT. KI-Karte: Fund der Maske wird mit `echteLecks` vereinigt
+  (nicht überschrieben); `DO_RAHMEN.leckPruefen(text)` (FA, Personen der Akte) vor JEDEM Kopieren/Senden (`rahmenLeck`, Treffer = „Nicht gesendet: <Grund>“); „Fehlende
+  nachfordern“ nur, wenn aus diesem Auftrag schon gelesen wurde; bei mehreren Teilen Antwort ohne Auftragsnummer abgewiesen (`planPruefen(…, { idPflicht })`); Kennung je Datei
+  `identVon` (Pfad|Größe|Zeit) – neue Dateien beginnen neu, eine alte Antwort passt nach „Leeren“ + gleichen Namen nicht mehr; EINE Regel `offenFuerKi` (`src/ziel.tsx`,
+  Haken = nie offen; `offenBei` baut darauf), keine Plan-Zeile für Fertiges, ohne Offenes kein Auftrag, Bereich „von dir“ bleibt beim Übernehmen (`nur("kategorie")`) –
+  Probe `tests/ki-funde-probe.mjs` (7), Gegenprobe gegen 27f4e1e ROT (6). Kern: Kennzeichen nur mit Feld-/Fahrzeugwort (`kennzeichenImText(t, { streng })`, nicht vor „-26-…“),
+  gegen einen anderen Vorschlag nur unsicher; `jahrVoll` bis Jahr + 10; Lohnsteuerbescheinigung mit OCR-Lücke bis Zeile 15; Krankengeld-/Elterngeld-Bescheid und Arbeitsvertrag
+  keine Gehaltsabrechnung; „Herrn Amtsrat⏎Name“ → Name; Überschrift „Lohnsteuerkarte 1996“ nie Absender. Ordner-Zeile ohne „unsicher: …“ nach dem Haken. Probe
+  `scripts/run-kern-funde-tests.mjs` (11, im Bau), Gegenprobe gegen 27f4e1e ROT (7). Prüfstapel 5946 gegen 27f4e1e: 1 Wert geändert (Parkschein → Auto & Mobilität, unsicher),
+  9 Bereiche „Auto“ nicht mehr sicher (Kennzeichen ohne Feldwort), Art 2 (Vertrag statt Abrechnung).
+- **Nachtrag HS4 (17.12., Prüf-Sitzung Runde 1b):** Grundregel **Auftragstext nie aufbewahren** – `aktuellerAuftrag` baut bei jedem Kopieren/„Als Datei“ den Teil neu aus den
+  jetzt vorhandenen, offenen Dateien und ihrem jetzigen Text (Kennungen und Auftragsnummer bleiben, `einTeil(…, { kennungen, id })`); ist im Teil nichts offen → nächster Teil,
+  nirgends → Stand verworfen. Direkt baut immer frisch (`erstellen`), nichts offen → kein Auftrag (nie „0 Aufträge“), Info nennt die gesendete Zahl. G1 `istGesundheit`: Bereich,
+  Art (Befund/Arztbrief/Rezept/Verordnung/AU/Attest), Arzt im Kopf oder ICD-Fund; Zeile „n Gesundheitsunterlagen gehen nicht mit · freigeben“. G2 „Praxis Dr. X“ keine lesbare
+  Firma (`firmenBleiben`), Arztnamen in GROSS, „Dres. A und B“, „Arzt: X“ verdeckt (`maske-breit`); Gesundheitswörter/Titel/Kopf zusammengesetzter Hauptwörter und
+  Eigenschaftswort + Fachwort sind Begriffe (Skript der Prüf-Sitzung: 110 von 110 Fachwort-Paaren lesbar, 10 von 10 Namen neben Rollenwort verdeckt). Z Zahlenzeile
+  „n gewählt → m gehen an die KI (x fertig, y ohne Text, z doppelt/gesperrt, g Gesundheit, k zurückgehalten)“ (`[data-ki-zahlen]` bzw. `[data-ki-nur]`), Bestätigung
+  „Auftrag k von n kopiert – m Schriftstücke“. Probe `tests/ki-nachtrag-probe.mjs` (10), Gegenprobe gegen a5705cd ROT; Masken-Probe `run-maske-funde` jetzt 10.
+- **Übersicht personensicher (HS4-Warnung aus FA #415):** Absender in der Übersicht nur, wenn Firma ohne Titel/Personennamen (`firmenBleiben`) UND die Maske ihn allein unverändert
+  lässt (`absenderSicher`); Unterlagen mit Leck „(ohne Angaben)“; der ganze Auftrag samt Übersicht läuft durch `DO_RAHMEN.leckPruefen`. **Gesundheit „mitsenden“ nur für diesen Lauf**
+  (wie FA M5): an der Karte „Diese n jetzt mitsenden“ mit Rückfrage (`gesundEinmal`, endet mit dem Lauf/Verwerfen/neuer Auswahl); dauerhaft nur in der Akte (✦) bzw. eigenständig
+  Einstellungen › „Große KI“ (`GesundKiKarte`, `do-ki-gesundheit`); im Rahmen ändert die Karte den Schalter der Akte nie.
+- **Eine Platzhalter-Tabelle je Auftrag (HS4/Klaus 17.12.):** `erstellen` reicht die Zuordnung von Teil zu Teil weiter (`einTeil(…, { vorher })`), der Neubau vor dem Kopieren nimmt
+  die vereinigte Tabelle aller Teile – dieselbe Nummer, derselbe Name, dasselbe Aktenzeichen = derselbe Platzhalter, auch über Teile zu 50; Rückweg Platzhalter → echter Wert an der Zeile.
+  Aktenzeichen/Az/AZ/Gz./Geschäfts-/Kassenzeichen/Ihr Zeichen → ⟦AKTENZEICHEN-n⟧ (`aktenzeichenVerdecken`, `maske-breit`; die Maske der FA ließ sie stehen – FA hat das Muster):
+  NUR das Zeichen selbst direkt hinter dem Feldwort (auch Folgezeile; Teile mit Ziffer/Schrägstrich/Bindestrich, kurze Buchstabengruppen), Ende an Komma, Gedankenstrich,
+  Doppelpunkt, zwei Leerzeichen, Datum oder dem ersten gewöhnlichen Wort – Frist/Termin/Betrag bleiben lesbar, „Ihr Zeichen, Ihre Nachricht vom …“ hat kein Zeichen (A1).
+  Probe in `tests/ki-nachtrag-probe.mjs` (13) und `run-maske-funde` (11).
+- **Leck-Prüfung der Akte mit Kennungen (HS4 17.12.):** `rahmenLeckGenau` liest `{ leck, grund, kennung?, kennungen? }`; `sendbar` hält nur die genannten Dateien zurück (`leckAus`,
+  Liste „Nicht an die KI gegangen“ mit „Akte: <Grund>“), baut den Teil neu (`teilNeu`) und prüft erneut; ohne Kennung bleibt der ganze Teil zurück (Direkt: nächster Teil).
+  Zeile für Zeile wird im Organizer nirgends verdeckt (Aufträge, Antworten, Co-Pilot: ganzer Text; Korrekturlesen bleibt auf dem Gerät).
+- **Vorab-Prüfung #181 (HS4 17.12., D1–D4):** D1 höchstens drei Runden Neubau/Prüfung. D2 Gesundheitsriegel erweitert (ärztlich, Attest, Orthopäd/Kardiolog/Neurolog/
+  Psychotherap/Physiotherap, Mutterpass, Medikation, Pflegegrad, Betreuungsbeschluss mit Diagnose); „Diagnose“ nur mit Gesundheits-Zusammenhang, ICD nur mit „ICD“,
+  „Arbeitsunfähigkeit“ als Klausel im Arbeitsvertrag zählt nicht. D3 Einzelwort-Namen aus ANDEREN Dateien nur nach Anrede/Titel (`auftragMaskierenBreit`); was die FA-Maske selbst
+  wortweise ersetzt („Herr Kurz … Kurz gesagt“ in derselben Datei), behebt FA M6 (Pin). D4 Name über die Drei-Wort-Grenze der Maske ganz verdeckt („Hauke Deichgraf“),
+  Berufe/Rollen (`BERUF_ENDE`, `ROLLE`) und Namen nach einer Einrichtung (`EINRICHTUNG`, „Krankenkasse Schirmchen BKK“) lesbar. Meldung nach dem Übernehmen nennt
+  zurückgehaltene Gesundheitsunterlagen („1 Gesundheitsunterlage nicht gesendet“). Proben `run-maske-funde` (13), `ki-nachtrag` (14).
+- **Runde 4 (HS4 17.12.):** D5 „immer verdecken“/„auch verdecken“ setzt der Organizer selbst durch (`immerVerdecken` in `lib/maske-breit.ts`: ganzes Wort, jede Schreibung,
+  Beugung, Einzelwort ab 6 Buchstaben auch mit Bindestrich, nie im Platzhalter, „darf bleiben“ geht vor) – die Maske der FA ab df5ce89/7f510bd nimmt Profil-Personen nur im
+  Namenszusammenhang. „(Az. 4 O 77/26)“: Klammer endet das Zeichen. Gesundheit: Betreuungsbeschluss/Betreuungsgericht immer; Tierarzt/Tierklinik/„med. vet.“ nie (außer Bereich
+  „Gesundheit & Pflege“ von dir). Probe `scripts/run-maske-immer-tests.mjs` (13, im Bau; gepinnte Maske UND Wegwerf-Pin `tests/fa-maske-df5ce89/`, fällt mit dem endgültigen Pin weg),
+  Gegenprobe gegen 1e78bfe ROT (5); `ki-nachtrag` D2 +2.
+- **Gesundheit 123 (HS4 17.12., Entscheidung):** Riegel in eigener Datei `src/gesundheit.ts` (`istGesundheit`, ohne Oberfläche). Ohne Arzt, aber mit Krankheit/Behinderung
+  zurück: Depression, ADHS, Autismus, Legasthenie, Erwerbsminderung, Berufsunfähigkeit, Behinderung/GdB, Pflegegrad, „arbeitsunfähig erkrankt“, Eingliederungsmanagement,
+  Nachteilsausgleich, Schulbegleitung, Insulin/Metformin, Inkontinenz/Sanitätshaus, Unterbringung (nur mit Beschluss/Gericht/Psychiatrie); Klauseln im Arbeitsvertrag zählen nicht.
+  „Befund“ allein nicht (Art Befund, „Diagnose“ nur mit Menschen-Zusammenhang – Kfz-, Bau-, Baumgutachten gehen mit), Röntgen in Tier-/Pferdepraxis nicht.
+  Probe `scripts/run-gesund-tests.mjs` (6 positiv, 4 negativ, im Bau), Gegenprobe gegen d8a3edf ROT (10).
+- **Runde 5 (HS4 17.12.):** H4 – die Tier-Ausnahme gilt nur, wenn der ABSENDER (Absenderfeld oder erste Zeile) eine Tierpraxis/Tierklinik ist und kein Menschen-Riegel
+  greift (`MENSCH`: Patient/Patientin, Arztbrief, Attest, Durchgangsarzt, Gesundheitsamt, ICD, Unfallversicherung/BG, Krankenkasse, Haut-/Zahn-/Haus-/Facharzt, Klinikum,
+  Diagnose mit Menschen-Zusammenhang); Hautarzt, Dermatologie, D-Arzt, Unfallchirurgie im Kopf; Allergie/Salmonellose/Infektionsschutz als Zustand. D5 – „immer verdecken“
+  nur in der Schreibung der Liste, GROSS und mit großem Anfang; klein nur, wenn der Eintrag klein ist oder ab 6 Buchstaben kein gewöhnliches Wort (`kleinErlaubt`: Stoppliste
+  der Maske + `KLEIN_WORT`) – „ich weiß nicht“, „schon lange“ bleiben; Leck der Maske nach dem Verdecken neu geprüft (`leckNoch`). Proben `run-gesund-tests` (29),
+  `run-maske-immer-tests` (16), Gegenprobe gegen 378f4d5 ROT (16 bzw. 2).
+  Runde 5b: Krankheitsnamen/-endungen ohne Arzt (…krankheit, …erkrankung, …therapie, …sucht/…abhängig, Epilepsie, Krebs, Leukämie, Infarkt, Schwangerschaft/
+  Beschäftigungsverbot, Demenz, Schizophrenie, Zöliakie, Diabetes, schwerhörig, Blindengeld/Sehbehinderung, Entwöhnung, Krankengeld, …behinderung auch im Wort außer
+  Verkehrs-/Bau-/Bahnbehinderung); Erwerbsminderung/Berufsunfähigkeit nur mit Personenbezug (`ERWERB_PERSON`), Renteninformation und BU-Beitragsrechnung gehen
+  (`ERWERB_NICHT`); Menschen-Riegel auch Krankengeld, Betriebsarzt, Arbeitsmedizin, „ärztlich“ (nicht „tierärztlich“).
+- **Runde 6 (HS4 17.12.):** D1 – erst die Menschen-Riegel, dann die Tier-Ausnahme: `MENSCH` auch Mitarbeiter/in, Arbeitnehmer, Beschäftigte, Schwangerschaft,
+  Beschäftigungsverbot, Mutterschutz, arbeitsunfähig, Arbeitsunfall, Unfallanzeige, Pflegegrad, schwerbehindert, Erwerbsminderung, Berufsunfähigkeit; „Diagnose“ allein hebt die
+  Ausnahme nicht auf (Kater mit „Diagnose FORL“ geht). Erwerbsminderung/BU immer zurück, nur `ERWERB_NICHT` (Renteninformation, Beitragsrechnung, Versicherungsschein,
+  Nachtrag) geht – eine Regel mit der FA. „immer verdecken“ nur mit Genitiv-Endung (-s, -es, -’s): „Kocher“, „Steine“, „Rosen“ bleiben. Proben `run-gesund-tests` (35),
+  `run-maske-immer-tests` (18), Gegenprobe gegen 7ee5e8b ROT (6 bzw. 2).
+- **Nach Runde 6 (Klaus' Fotos 0.4.44):** Kern – Aktenzeichen nur mit Feldwort und Wortgrenze (Aktenzeichen, Az., Gz., Geschäfts-/Kassen-/Buchungszeichen, Ihr/Unser/Mein
+  Zeichen, „Zeichen:“ am Zeilenanfang; „Kennzeichen“, „Wasserzeichen“ nie), ein Wert, der schon Kennzeichen ist, ist kein Aktenzeichen (`erkenneNummern`); Haushalts-Fahrzeug ohne
+  genannte Person → keine Person „Fahrzeug …“ mehr (`lib/personen.ts`), Kennzeichen steht als `Datei.fahrzeug`. Prüfstapel 6025: Aktenzeichen 868 → 640 (239 weg: Kennzeichen,
+  Satzreste wie „B und Wertmarke“; 11 neu: das echte Zeichen hinter einem früheren „…zeichen“-Treffer). Probe `scripts/run-kern-kennzeichen-tests.mjs` (6, im Bau), Gegenprobe
+  gegen 225138f ROT (4).
+- **Nach Runde 6, Oberfläche (Klaus' Fotos 0.4.44):** „Text nicht gelesen?“ mit Grund (`Datei.textGrund`: über 30 MB bzw. Scan ohne Textebene) an Zeile (Chip „Text?“)
+  und Steckbrief, Knopf „Jetzt lesen“ (seitenweise, `nochmalGenau`); „Text erkennen“ der KI-Karte liest ebenso seitenweise mit Fortschritt und Grund bei Fehler. „Mit KI einordnen“
+  an der Zeile springt zur KI-Karte (auch von Ordner/Finden, `karteHolen`, Hervorhebung); ohne Text „Erst Text lesen“ (liest, dann Karte, sonst Grund). Vorschau nie still
+  (Frist 20 s, „Vorschau ging nicht: … · Erneut versuchen“). Plan-Grund bei 360 px als eigene Unterzeile. Stift-Formular rollt ins Bild (Klaus' Fall nicht nachgestellt, Schutz).
+  Probe `tests/nachrunde6-probe.mjs` (8), Gegenprobe gegen 225138f ROT (7). Fotos `docs/vorschau/nachrunde6/`.
+- **Gesundheit ganzer Bereich (HS4 17.12., Nachtrag der Prüfung, 1050 Briefe):** Kranken-/Pflegekasse, AOK/BKK/IKK/hkk/KKH/DAK/Barmer/Ersatzkasse, Apotheke,
+  Pflegedienst/-heim, Senioren-/Altenheim, Sanitätshaus, Zahnzusatz als Absender oder in den ersten drei Zeilen → zurück (`KASSE`); geht mit: Beitragsbescheinigung für die Steuer,
+  Lohn-/Gehaltsabrechnung, Meldebescheinigung zur Sozialversicherung (`KASSE_NICHT`). D3 Fachrichtung im Kopf (`FACH_KOPF`: Dr. med ohne vet, MVZ, Heilkunde, Medizin ohne Tier/
+  Veterinär, patholog/radiolog/orthopäd, …iatrie, …ologie außer Techno-/Bio-/Öko-/Geo-/Theo-/Astro-/Sozio-…, Organ + Zentrum). D1: BEM, Wiedereingliederung, Schwerbehinderung,
+  Krebs(erkrankung), Arbeitsunfähigkeit heben die Tier-Ausnahme auf; Tier-Rechnung „Diagnose Kreuzbandriss“ geht. Probe `run-gesund-tests` (61), Gegenprobe gegen 9b98531 ROT (17).
+- **Liste nie still ersetzt (HS4/Klaus 17.12., 0.4.44 im Rahmen: eine PDF über „Einzelne Dateien“ ersetzte 415 sortierte Dateien samt Verlauf und Gelerntem):**
+  steht schon etwas in der Liste, kommt Neues immer dazu (`einlesenAus`: Auswahl, Ablage, Ordner hochladen, Stapel-Fenster, derselbe Ordner wieder); ein anderer Ordner
+  ersetzt nur nach Rückfrage (Abbrechen = dazu). Vor jedem Ersetzen und „Neu beginnen“ sichert `standSichern` den Stand als Index (Gerätespeicher `sicherung-vor-ersetzen:<Ordner>`,
+  dazu `organizer-index.json` im Ordner, wenn schreibbar); öffnest du den Ordner wieder, erkennt das Einlesen Bestätigtes daran. Dieselbe Datei noch einmal (Pfad + Inhalt)
+  ersetzt eine von dir bearbeitete nicht. Nach Ersetzen/Neu beginnen gilt kein Stapel mehr als erledigt (`erledigtVergessen`, sonst kämen sie beim nächsten automatischen Lauf
+  ungetrennt). Probe `tests/ersetzen-probe.mjs` (7), Gegenprobe gegen d3fc9c7 ROT (6).
+- **Runde 7 (HS4 17.12.):** E1 – „immer verdecken“ beugt wieder wie 7ee5e8b (-e, -en, -er, -ern, -n, -ns, -s, -’s; mit nur Genitiv blieben 12 Briefe dauerhaft zurück),
+  „Koch“ trifft damit auch „Kocher“ (MITTEL, offen für die 124). Gesundheit: vor der Tier-Ausnahme auch die Riegel (Krankheit/Behinderung, Erwerbsminderung, ICD) wie die FA;
+  „Rentenauskunft“ in `ERWERB_NICHT`. Proben `run-gesund-tests` (64), `run-maske-immer-tests` (18), Gegenprobe gegen e21415e ROT (3 bzw. 2).
+- **Endgültiger Pin (HS4 17.12., FA #416 gemergt):** `lib/maske/` und `stapel-werkzeug/` byte-gleich aus der Familienakte @ `9cafff98033536390f601ae01a57148561ab2319`;
+  der Wegwerf-Pin `tests/fa-maske-df5ce89/` ist weg, `run-maske-immer-tests` läuft nur noch gegen die gepinnte Maske (10).
+
+## 0.4.45 Erste Bildschirmseite (HS4/Klaus 17.12.2026, Tablet-Test 0.4.44; Fassung noch nicht erhöht) – nicht veröffentlicht, Merge erst nach HS4-„ok“
+
+- **Grüne Zusammenfassung** `Zusammenfassung` (`src/seiten.tsx`, `[data-zusammenfassung]`) oben auf Ordner und Sortieren: „✓ n fertig · m unsicher · k in Arbeit“
+  (fertig = gesiebt und nichts offen, unsicher = offenes Feld, ohne Gesperrtes/Doppeltes); Tipp → Sortieren, „Fertig sortiert“ ganz offen.
+- **Listen ab Werk zu** (ersetzt den innen scrollenden Kasten aus Punkt 6): höchstens `LISTE_ZU` = 8 Zeilen, `MehrZeigen` „Alle n zeigen ▾“ / „Weniger zeigen ▴“
+  (Handy „Alle n“/„Weniger“), Kopfzeile mit Zahl `ListenKopf` klappt ebenso, Zustand je Liste in `do-liste-offen-v1` (`useListeOffen`, `listeOeffnen`); offen = volle
+  Länge (höchstens `LISTE_MAX`), kein innerer Scroll. Gilt für Ordner, Bitte prüfen, Fertig sortiert, In Arbeit, Doppelte, Ähnliche und die rechte Liste unter „Finden“
+  (nie mehr leer; das alte gemerkte „zu“ `do-finden-liste-zu` gilt nicht mehr).
+- **Erste Bildschirmseite:** bei 1280×800 und 360×740 Zusammenfassung, Listenkopf und „Mit großer KI sortieren“ ohne Scrollen – die KI-Karte steht darum vor den Listen.
+- **Finden:** Auswahlfelder oben/unten ohne Polster (Text „Zu prüfen“ war abgeschnitten, `.sicht-wahl select` ging vor), Höhe `--feld-hoehe` (rem); Wurzel „Alle Dateien“
+  zählt die Dateien (andere Wurzeln weiter die Ordner, 0.4.21).
+- Probe `tests/erste-seite-probe.mjs` (17, 275 Dateien), Gegenprobe gegen 1902268 ROT (14). Proben, die ganze Listen zählen, öffnen sie vorher (`do-liste-offen-v1`).
+
+## 0.4.45 (Punkt 7 Teil 2, HS4/Klaus 17.12.2026; Fassung noch nicht erhöht) – nicht veröffentlicht, Merge erst nach HS4-„ok“
+
+- **Nochmal genau lesen:** im Steckbrief (Auge) eines Briefs mit „Seite n schlecht gelesen“ Grund + Knopf `[data-genau-lesen]` („Liest genau … Seite i von n“). `genauLesen`
+  (`src/text-neu.ts`) liest mit den Lese-Diensten des Pakets (`stapelDiensteDo`), Lesart „Genau“ (Hülle `DO_RAHMEN.lesart`, sonst `leserWahl`), danach die Wahl von vorher;
+  eigener Schlüssel je Lesen (das Paket hält Name|Größe im Speicher, `stapelVergessen` leert nur IndexedDB). Danach `mitNeuemText`: Felder neu aus den Sieben, `bestaetigt` bleibt;
+  Gründe „schlecht gelesen“ ersetzt (`pruefGruendeSetzen` in `src/nachtlauf.tsx`), übrige bleiben. Während des Laufs gesperrt (`LAUF_GESPERRT`). Liest den ganzen Brief (Teile sind kurz).
+- **Text bearbeiten:** „Erkannter Text“ → `[data-text-bearbeiten]` → Feld, Speichern = `z.textBerichtigen`: ersetzte Wörter (Zeile für Zeile, gleich viele Wörter) werden Lernpaare
+  (`do-lernpaare-v1`, Paket `lernpaarMerken`), `stapelDiensteDo.lernpaare` wendet sie beim nächsten Lesen an; Text neu gesiebt.
+- **Fehler aus 121 C behoben:** „Im Hintergrund vorbereiten“ (Einzelne Dateien → Stapel-Fenster) las dieselbe PDF zusätzlich und ersetzte am Ende die Liste samt den Briefen des
+  Laufs (`imHintergrund` war nie gefüllt). Ein ganzer Stapel, der schon in der Liste steht, bekommt den Text des Laufs (`motorUebergeben` → `z.textSetzen`).
+- Probe `tests/genau-lesen-probe.mjs` (11), Gegenprobe gegen 1902268 ROT (9). Offen aus Punkt 7: Trennen eingebettet (mit FA).
+
 ## 0.4.44 (Code 84, Vorrat v65; HS4/Klaus 16.12.2026, gesammelt mit FA 2.28.122) – nicht veröffentlicht, Merge erst nach HS4-„ok“
 
 - **1 Haken-Fix (Vorrang):** bestätigen lässt sich nur, was ALLE Siebe durch hat (`gesiebt` = `stufe ≥ 5`, `src/ziel.tsx`): Liste „Fertig sortiert“ mit dem
@@ -65,7 +236,7 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   **Große Dateien:** `uebergebenEinzeln` – jeder Teil wird angelegt, eingelesen, freigegeben, dann der nächste (nichts im Schub im Speicher).
   **Kopfzeile:** `StapelTeil.kopfzeile` → `vorgabe.kopfzeile` → `Datei.vorgang` (≤ 120, nur wenn leer; `mitVorgabe` in `src/app.tsx`); „Fertig sortiert“
   gruppiert zuerst nach Vorgang, dann nach Absender (`gruppenNachAbsender`). Probe `tests/gruppe-probe.mjs` (6), Gegenprobe gegen 8722993 ROT.
-  Grenze (Paket): im Einzeln-Weg gibt der Motor keine `kopfzeile` und keinen Hinweis „Seite passt evtl. zu Brief k“ mit – nur ganze Stapel und das Stapel-Fenster.
+  Seit Paket @ FA `951f338` (FA #406, #407 kurze Laufzeile „PDF 70/93 · speichert 2/9“ mit ▾, Stillstand erst nach 5 min echter Ruhe; die eigene Laufzeile des Organizers ebenso: `kurzAus`, `[data-lauf-kurz]`, Einzelheiten `[data-lauf-details]`) gibt auch der Einzeln-Weg `kopfzeile` und „Seite passt evtl. zu Brief k“ mit (`teilAus`, wie ganze Stapel).
 - **9 Listenname (Teil, ohne Paket 122):** `listenName` (`src/namens-vorschlag.ts`): „… – Brief k von n.pdf“ heißt in allen Listen „Art · Absender · Datum“, sobald
   die Siebe es kennen (`stufe ≥ 3`, mindestens zwei Teile); Dateiname im Hinweis der Zeile; selbst umbenannte Dateien bleiben. `MitteName` nimmt „.2026“ nicht mehr als
   Endung (Endung beginnt mit Buchstaben), Listenname hinten mit „…“. Probe `tests/listenname-probe.mjs` (6), Gegenprobe gegen 47f3e37 ROT.
@@ -177,7 +348,7 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   ohne sie gingen „Grüßen Ole Brink, …“, „An: Mara Testfeld, …“, „zwischen Ole Brink und …“ lesbar hinaus. Alles „Mögliche“ wird danach als
   ganzes Wortpaar ⟦NAME-n⟧ (wie bis 0.4.40), außer es steht irgendwo mit Rechtsform oder soll bleiben. Alle drei Wege: `auftragMaskierenBreit`
   (KI sortieren, Pseudonymisierer), `organizerTor` (Co-Pilot). Lecktest `scripts/run-maske-leck-tests.mjs` (14) im Bau, Gegenprobe
-  `--ohne-breit` (8 ROT) im Bau, `--alt` gegen die Maske aus 0.4.40 (ROT: Rufnummer am Satzende) in der CI. Kern-Bereiche DO = FA byte-gleich.
+  `--ohne-breit` (8 ROT; seit Maske @ fb9fce5 mit FA #413-Härtung noch 2 ROT – die enge Maske fängt mehr selbst) im Bau, `--alt` gegen die Maske aus 0.4.40 (ROT: Rufnummer am Satzende) in der CI. Kern-Bereiche DO = FA byte-gleich.
 
 - **A3/A4 0.4.41 (Klaus 10.12.: Liste kompakt, keine Extrazeilen):** Sortieren-Zeile bleibt eine kurze Zeile (≤ 64 px bei 360 px), Namen „Anfang…Ende“
   (`MitteName`); „Name ändern“ (= Titel bei der Übergabe, `z.umbenennen`) und „Mit KI einordnen“ nur für diese Datei (`kiNurSetzen`) erst im Stift-Bereich.

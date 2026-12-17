@@ -2,7 +2,7 @@
 // (lib/ki-sortieren.ts), Plan zurück, Liste zum Ändern, Bestätigen. Kein Netzweg: Zwischenablage + Seite öffnet sich, oder Datei für eine
 // Claude-Code-Sitzung. Der Plan ist Daten, nie Anweisung. Lehrfälle bleiben auf dem Gerät.
 import { zaehlen } from "./lernbericht.ts";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Bot, Check, Copy, Download, Sparkles, X } from "lucide-react";
 import type { Datei } from "../lib/typen.ts";
 import { gesperrt, offeneFelder } from "../lib/siebe.ts";
@@ -18,6 +18,9 @@ import type { Pseudonymisierer } from "../lib/maske/ki-auftrag.ts";
 import { Info, KurzWort } from "./ui.tsx";
 import type { AppZustand } from "./app.tsx";
 import { formularSetzen, useFormularId } from "./formular.ts";
+import { rahmen, rahmenLeck, rahmenLeckGenau } from "./rahmen.ts";
+import { offenFuerKi } from "./ziel.tsx";
+import { istGesundheit } from "./gesundheit.ts";
 
 const KIS = [
   { name: "Claude", url: "https://claude.ai/new" },
@@ -60,85 +63,192 @@ export function lehrModellGeraet(): LehrModell | null {
 }
 export function lehrfaelleZahl(): number { try { return (JSON.parse(localStorage.getItem(LEHR) || "[]") as unknown[]).length; } catch { return 0; } }
 
-type Auftrag = { id: string; text: string; map: Record<string, string>; pfad: Record<string, string>; fassung: Record<string, string>; p: Pseudonymisierer };
+type Auftrag = { id: string; text: string; map: Record<string, string>; pfad: Record<string, string>; fassung: Record<string, string>; p: Pseudonymisierer; /** Auswahl beim Bauen (HS4 17.12.: nie einen alten Auftrag kopieren) */ auswahl?: string; /** Kennung je Datei beim Bauen (Prüf-Sitzung Punkt 5) */ ident?: Record<string, string>; /** Zahl der Teile beim Bauen (Antwort ohne Auftragsnummer bei mehreren Teilen abweisen) */ teile?: number };
+type Uebersicht = Array<{ kennung: string; datum?: string; art?: string; absender?: string }>;
 type Zeile = PlanEintrag & { pfad: string; name: string; kern?: string; begruendungEcht: string; absenderEcht?: string; betrifftEcht?: string; vorgangEcht?: string; wahl: string; an: boolean; auge?: boolean; stift?: boolean };
 
 const textVon = (d: Datei) => d.volltext || d.kopfText || "";
 // Klaus 30.11. (Tablet stürzte ab 33 Dateien beim Pseudonymisieren ab): zum Sortieren reicht der Anfang jeder Datei, und ein Auftrag
 // nimmt höchstens TEIL Dateien – offene zuerst; der Rest kommt mit dem nächsten Auftrag.
 const KI_TEXT = 3000, TEIL = 20;
+// 0.4.45 (Klaus 17.12.: „nicht 13× kopieren“): größere Teile – so viel Text je Auftrag wie bisher 20 × 3000 Zeichen (dieselbe Last für das
+// Pseudonymisieren am Tablet), bei vielen Dateien aber je Datei nur der Anfang (1200 Zeichen, reicht zum Einordnen): bis zu 50 Dateien je Auftrag.
+const TEIL_ZEICHEN = TEIL * KI_TEXT, TEIL_MAX = 50, KURZ_TEXT = 1200;
+/** Zeichen je Datei und Dateien je Auftrag für n Dateien. */
+export const teilGroesse = (n: number) => { const je = n > TEIL ? KURZ_TEXT : KI_TEXT; return { je, anzahl: Math.max(1, Math.min(TEIL_MAX, Math.floor(TEIL_ZEICHEN / je))) }; };
+/** 0.4.45 (HS4/Klaus 17.12. 06:40): der Knopf verspricht nur, was ein Schritt erledigt – Kopierweg „· n in k Teilen“, Direkt-Weg alle n. */
+export function kiKnopfText(n: number): { lang: string; kurz: string } {
+  let weg = "";
+  try { weg = localStorage.getItem("do-ki-weg") || ""; } catch { /* */ }
+  const direkt = typeof rahmen()?.kiDirekt === "function" && weg !== "kopieren";
+  const k = Math.max(1, Math.ceil(n / teilGroesse(n).anzahl));
+  if (direkt || k <= 1) return { lang: `Mit KI bearbeiten (${n})`, kurz: `KI (${n})` };
+  return { lang: `Mit KI bearbeiten · ${n} in ${k} Teilen`, kurz: `KI · ${k} Teile` };
+}
+/** Offen für die KI: noch nicht durch alle Siebe oder ein Feld offen. Fertig Sortiertes geht nicht noch einmal (Klaus 17.12.). */
+/** Kennung einer Datei für Auftrag und Auswahl: Pfad + Größe + Prüfsumme (sonst Änderungszeit) – nach „Leeren“ hat eine neue Datei gleichen Namens eine andere. */
+const identVon = (d: Datei) => `${d.pfad}|${d.groesse}|${d.geaendert}`; // ohne Prüfsumme: die kommt beim Einlesen oft erst später nach
+// Gesundheitsriegel: eigene Datei `src/gesundheit.ts` (ohne Oberfläche), damit die Probe ihn ohne Browser prüft (HS4 17.12.)
+export { istGesundheit };
+
+// 0.4.45 (Klaus 17.12., Endlosschleife „wieder D01–D20“): der Stand der Karte (Aufträge, welcher Teil dran ist, gelesene Pläne, Antwort) bleibt
+// erhalten, wenn die Karte neu gezeichnet wird (Seitenwechsel, Rahmen) – nur im Speicher dieser Sitzung, die Zuordnung der Platzhalter geht nie
+// auf die Platte. Eine neue Auswahl beginnt neu.
+const KI_STAND: Record<string, unknown> = {};
+function useStand<T>(k: string, anfang: T): [T, (v: T | ((a: T) => T)) => void] {
+  const [v, setV] = useState<T>(() => (k in KI_STAND ? KI_STAND[k] as T : anfang));
+  const set = useCallback((n: T | ((a: T) => T)) => setV((a) => { const w = typeof n === "function" ? (n as (a: T) => T)(a) : n; KI_STAND[k] = w; return w; }), [k]);
+  return [v, set];
+}
 
 // KI je Zeile (Strang A3): „Mit KI einordnen“ an einer Zeile in „Sortieren“ setzt die Auswahl auf genau diese Datei.
 // Auswahl für die KI (0.4.42, Klaus: viele Dateien auf einmal, z. B. 100): Haken in „Bitte prüfen“ → „Mit KI bearbeiten (n)“.
 // Eine einzelne Datei (Stift › „Mit KI einordnen“) ist dasselbe mit einem Eintrag.
 let kiNur: string[] | null = null; const kiNurHoerer = new Set<() => void>();
 export function kiNurSetzen(pfad: string | null) { kiWahlSetzen(pfad ? [pfad] : null); }
-export function kiWahlSetzen(pfade: string[] | null) { kiNur = pfade && pfade.length ? [...pfade] : null; kiNurHoerer.forEach((h) => h()); const pfad = kiNur; if (pfad) requestAnimationFrame(() => document.querySelector("[data-ki-sortieren]")?.scrollIntoView({ behavior: "smooth", block: "start" })); }
+export function kiWahlSetzen(pfade: string[] | null) { kiNur = pfade && pfade.length ? [...pfade] : null; kiNurHoerer.forEach((h) => h()); const pfad = kiNur; if (pfad) karteHolen(); }
+/** HS4/Klaus 17.12.: die Karte kann erst nach dem Seitenwechsel da sein – bis 3 s warten, dann ins Bild holen und kurz hervorheben. */
+function karteHolen(start = Date.now()) {
+  const k = document.querySelector<HTMLElement>("[data-ki-sortieren]");
+  if (!k) { if (Date.now() - start < 3000) setTimeout(() => karteHolen(start), 80); return; }
+  requestAnimationFrame(() => { k.scrollIntoView({ behavior: "smooth", block: "start" }); k.classList.add("ki-hervor"); setTimeout(() => k.classList.remove("ki-hervor"), 1800); });
+}
 const useKiNur = () => useSyncExternalStore((h) => { kiNurHoerer.add(h); return () => { kiNurHoerer.delete(h); }; }, () => kiNur);
 export function KiSortierenKarte({ z }: { z: AppZustand }) {
   const fid = useFormularId(); // 0.4.44: EIN Bearbeiten-Formular seitenweit
   const kandidaten = useMemo(() => z.dateien.filter((d) => !gesperrt(d) && !d.doppeltVon && textVon(d).trim().length > 20), [z.dateien]);
-  const offenZahl = kandidaten.filter((d) => d.stufe < 5 || offeneFelder(d).length).length;
+  const offenZahl = kandidaten.filter(offenFuerKi).length;
   const nur = useKiNur();
   const nurSet = useMemo(() => new Set(nur || []), [nur]);
   // Gewählt: alle gewählten mit Text gehen mit (in Teilen zu TEIL); gewählte ohne lesbaren Text stehen mit Namen da.
   const gewaehltMit = useMemo(() => (nur ? kandidaten.filter((d) => nurSet.has(d.pfad)) : []), [nur, kandidaten, nurSet]);
   const gewaehltOhne = useMemo(() => (nur ? z.dateien.filter((d) => nurSet.has(d.pfad) && !gesperrt(d) && !d.doppeltVon && textVon(d).trim().length <= 20) : []), [nur, z.dateien, nurSet]);
   const nurDatei = nur?.length === 1 ? gewaehltMit[0] || null : null;
-  const teil = useMemo(() => { if (nur) return gewaehltMit; const o = kandidaten.filter((d) => d.stufe < 5 || offeneFelder(d).length); return (o.length ? o : kandidaten).slice(0, TEIL); }, [kandidaten, nur, gewaehltMit]);
+  // Mehrere gewählt: nur, was noch offen ist (fertig Sortiertes und schon Übernommenes nie noch einmal); eine einzelne Datei geht immer.
+  // 0.4.45 (HS4/Klaus 17.12. 06:40): Gesundheit geht ab Werk nicht an die KI – Wahl der Akte (DO_RAHMEN.gesundheitZurKi), sonst eigener Haken (ab Werk aus)
+  const gesundHaken = typeof rahmen()?.gesundheitZurKi === "function";
+  // HS4 17.12. (wie FA M5): der dauerhafte Schalter liegt in der Akte (✦) bzw. eigenständig unter Einstellungen; an der Karte gilt „mitsenden“ nur für diesen Lauf
+  const gesundEigen = (() => { try { return localStorage.getItem("do-ki-gesundheit") === "frei"; } catch { return false; } })();
+  const [gesundEinmal, setGesundEinmal] = useStand("gesundEinmal", false);
+  const gesundFrei = (gesundHaken ? (() => { try { return rahmen()!.gesundheitZurKi!() === "frei"; } catch { return false; } })() : gesundEigen) || gesundEinmal;
+  const teilRoh = useMemo(() => { if (nur) return nur.length > 1 ? gewaehltMit.filter(offenFuerKi) : gewaehltMit; return kandidaten.filter(offenFuerKi); }, [kandidaten, nur, gewaehltMit]); // Prüf-Sitzung 17.12. (Punkt 6): ohne Offenes kein Auftrag
+  const gesundZurueck = gesundFrei ? 0 : teilRoh.filter(istGesundheit).length;
+  const teil = useMemo(() => gesundFrei ? teilRoh : teilRoh.filter((d) => !istGesundheit(d)), [teilRoh, gesundFrei]);
+  const groesse = teilGroesse(teil.length), teileZahl = Math.max(1, Math.ceil(teil.length / groesse.anzahl));
+  // HS4 17.12. (Z): EINE Zahlenzeile „53 gewählt → 36 gehen an die KI (10 fertig, 3 ohne Text, 2 doppelt, …)“ – keine Gruppe ohne Hinweis
+  const zahlen = useMemo(() => {
+    const basis = nur ? z.dateien.filter((d) => nurSet.has(d.pfad)) : z.dateien;
+    const doppelt = basis.filter((d) => gesperrt(d) || !!d.doppeltVon).length;
+    const mitText = basis.filter((d) => !gesperrt(d) && !d.doppeltVon && textVon(d).trim().length > 20);
+    const ohne = basis.length - doppelt - mitText.length;
+    const fertig = nur?.length === 1 ? 0 : mitText.filter((d) => !offenFuerKi(d)).length;
+    return { basis: basis.length, doppelt, ohne, fertig };
+  }, [nur, nurSet, z.dateien]);
   const ohneText = z.dateien.filter((d) => !gesperrt(d) && !d.doppeltVon).length - kandidaten.length;
-  const [auftrag, setAuftrag] = useState<Auftrag | null>(null);
+  const [auftrag, setAuftrag] = useStand<Auftrag | null>("auftrag", null);
   // Große Mengen in Teilen (Klaus 14.12.: „Auftrag 2 von 8 kopiert“): alle Aufträge werden vorab gebaut; gelesen wird Teil für Teil.
-  const [auftraege, setAuftraege] = useState<Auftrag[]>([]);
+  const [auftraege, setAuftraege] = useStand<Auftrag[]>("auftraege", []);
   const k = Math.max(0, auftraege.findIndex((a) => a.id === auftrag?.id));
-  const [erkennen, setErkennen] = useState<{ n: number; gesamt: number } | null>(null);
+  /** Der nächste Auftrag nach Teil `ab`, in dem noch etwas offen ist (schon Übernommenes zählt als erledigt). */
+  const naechsterOffen = (ab: number, erledigt: Set<string> = new Set()) => {
+    const nach = new Map(z.dateien.map((d) => [d.pfad, d]));
+    return auftraege.slice(ab + 1).find((a) => Object.keys(a.fassung).some((kn) => { const d = nach.get(a.pfad[kn]); return !!d && !erledigt.has(d.pfad) && offenFuerKi(d); })) || null;
+  };
+  // Fortschritt über alle Aufträge: wie viele der gesendeten Dateien inzwischen sortiert sind
+  const fortschritt = useMemo(() => {
+    const pfade = auftraege.flatMap((a) => Object.keys(a.fassung).map((kn) => a.pfad[kn]));
+    const nach = new Map(z.dateien.map((d) => [d.pfad, d]));
+    return { gesamt: pfade.length, fertig: pfade.filter((p) => { const d = nach.get(p); return !d || !offenFuerKi(d); }).length };
+  }, [auftraege, z.dateien]);
+  const [erkennen, setErkennen] = useState<{ n: number; gesamt: number; seite?: number; seiten?: number } | null>(null);
+  const nameVon = (pfad: string) => z.dateien.find((d) => d.pfad === pfad)?.name || pfad;
   // Klaus 29.11. (Gerätetest): 9 von 12 Dateien gingen nicht an die KI, weil die Prüfung darin noch echte Angaben fand – zu sehen war
   // nur eine Zahl. Jetzt steht da, welche Dateien und welche Angabe; ein Tipp verdeckt diese Angaben auch und erstellt den Auftrag neu.
-  const [zurueck, setZurueck] = useState<Array<{ name: string; wert: string }>>([]);
-  const [verdeckenExtra, setVerdeckenExtra] = useState<string[]>([]);
-  const [antwort, setAntwort] = useState("");
-  const [zeilen, setZeilen] = useState<Zeile[]>([]);
-  const [meldungen, setMeldungen] = useState<string[]>([]);
-  const [info, setInfo] = useState<{ text: string; halt?: boolean } | null>(null);
+  const [zurueck, setZurueck] = useStand<Array<{ name: string; wert: string; pfad?: string }>>("zurueck", []);
+  const [zurueckAuge, setZurueckAuge] = useState("");
+  const [verdeckenExtra, setVerdeckenExtra] = useStand<string[]>("verdeckenExtra", []);
+  const [antwort, setAntwort] = useStand("antwort", "");
+  const [zeilen, setZeilen] = useStand<Zeile[]>("zeilen", []);
+  const [meldungen, setMeldungen] = useStand<string[]>("meldungen", []);
+  const [info, setInfo] = useStand<{ text: string; halt?: boolean } | null>("info", null);
   // Klaus 29.11. (Gerätetest): die KI schickte nach den Rückfragen nur 2 von vielen – die übrigen blieben gelb, ohne Hinweis, wie es weitergeht.
   // Gemerkt wird, welche Kennungen schon einen Plan hatten; was fehlt, lässt sich mit einem Tipp nachfordern.
-  const [gelesen, setGelesen] = useState<Set<string>>(new Set());
+  const [gelesen, setGelesen] = useStand<Set<string>>("gelesen", new Set());
+  // Eine neue Auswahl (andere Dateien) beginnt neu; dieselbe Auswahl (z. B. noch einmal „Mit KI bearbeiten“) macht beim nächsten Teil weiter.
+  // 0.4.45 (HS4 17.12.): die ganze Auswahl zählt (vorher nur Zahl, erste und letzte – eine andere Auswahl gleicher Länge nahm den alten Auftrag)
+  // Prüf-Sitzung 17.12. (Punkt 5): auch ohne Auswahl (alle Kandidaten) und mit Größe/Prüfsumme – ein neuer Stapel oder „Leeren“ + Dateien gleichen Namens beginnt neu
+  const idents = useMemo(() => (nur ? z.dateien.filter((d) => nurSet.has(d.pfad)) : kandidaten).map(identVon), [nur, nurSet, z.dateien, kandidaten]);
+  const auswahlKey = useMemo(() => kurzHash([...idents].sort().join("\n")), [idents]);
+  useEffect(() => {
+    if (KI_STAND.auswahl === auswahlKey) return;
+    // Mit Auswahl: jede andere Auswahl beginnt neu. Ohne Auswahl: nur, wenn Dateien dazukommen (neuer Stapel, „Leeren“ + neue gleichen Namens) –
+    // eine entfernte oder fertig sortierte Datei lässt den laufenden Auftrag stehen.
+    const vorher = KI_STAND.idents as Set<string> | undefined, modus = nur ? "wahl" : "alle";
+    const war = "auswahl" in KI_STAND;
+    const neuBeginnen = war && (!!nur || KI_STAND.modus !== modus || !vorher || idents.some((i) => !vorher.has(i)));
+    KI_STAND.auswahl = auswahlKey; KI_STAND.idents = new Set(idents); KI_STAND.modus = modus;
+    if (neuBeginnen) { setGesundEinmal(false); setAuftrag(null); setAuftraege([]); setZurueck([]); setGelesen(new Set()); setZeilen([]); setAntwort(""); setMeldungen([]); setInfo(null); }
+  }, [auswahlKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [laeuft, setLaeuft] = useState(false);
   const [fragen, setFragen] = useState("");
   // Klaus 28.11.: die KI soll erst nachfragen, bevor der Plan zurückkommt. Ab Werk an, gemerkt.
   const [rueckfragen, setRueckfragen] = useState(() => { try { return localStorage.getItem("do-ki-rueckfragen") !== "aus"; } catch { return true; } });
   const rueckfragenSetzen = (b: boolean) => { setRueckfragen(b); try { localStorage.setItem("do-ki-rueckfragen", b ? "an" : "aus"); } catch { /* nur für diese Sitzung */ } };
 
-  async function erstellen(extra: string[] = verdeckenExtra) { zaehlen("ki.gefragt");
+  async function erstellen(extra: string[] = verdeckenExtra, o: { ohneRueckfragen?: boolean } = {}): Promise<Auftrag[] | null> { zaehlen("ki.gefragt");
+    // HS4 17.12. (Nachtrag c): nichts mehr offen → kein Auftrag, der Stand wird verworfen (nie „0 Aufträge“)
+    if (!teil.length) { verwerfen(); setInfo({ text: "Nichts mehr offen – kein Auftrag nötig." }); return null; }
     setLaeuft(true); setInfo(null); setZeilen([]); setMeldungen([]);
     const p = await modul25();
-    if (!p) { setLaeuft(false); setInfo({ text: "Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.", halt: true }); return; }
-    const alle: Auftrag[] = [], allesZurueck: Array<{ name: string; wert: string }> = []; let gingen = 0;
-    const n = Math.max(1, Math.ceil(teil.length / TEIL));
+    if (!p) { setLaeuft(false); setInfo({ text: "Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.", halt: true }); return null; }
+    const alle: Auftrag[] = [], allesZurueck: Array<{ name: string; wert: string; pfad?: string }> = []; let gingen = 0;
+    const g = teilGroesse(teil.length), n = Math.max(1, Math.ceil(teil.length / g.anzahl));
+    const uebersicht = uebersichtVon(teil, p);
+    let gemeinsam: Record<string, string> = {}; // dieselbe Nummer/derselbe Name in Teil 1 und Teil 2 = derselbe Platzhalter
     for (let t = 0; t < n; t++) {
       setInfo({ text: `Wird pseudonymisiert … Teil ${t + 1} von ${n}` });
       await new Promise((ok) => setTimeout(ok, 0));
-      const r = einTeil(p, teil.slice(t * TEIL, (t + 1) * TEIL), t * TEIL, extra);
+      const r = einTeil(p, teil.slice(t * g.anzahl, (t + 1) * g.anzahl), t * g.anzahl, extra, g.je, t + 1, o.ohneRueckfragen ? false : rueckfragen, uebersicht, { vorher: gemeinsam });
+      gemeinsam = r.auftrag.map;
       alle.push(r.auftrag); allesZurueck.push(...r.zurueck); gingen += Object.keys(r.auftrag.fassung).length;
     }
+    for (const a of alle) a.teile = alle.length;
     setZurueck(allesZurueck); setGelesen(new Set());
     setAuftraege(alle); setAuftrag(alle[0]);
     setLaeuft(false);
     setInfo({ text: `${gingen} Dateien pseudonymisiert${n > 1 ? ` in ${n} Aufträgen` : ""}${allesZurueck.length ? ` · ${allesZurueck.length} nicht an die KI gegangen (noch echte Angaben darin, Liste unten)${extra.length ? " – auch nach dem Verdecken; die bitte selbst prüfen" : ""}` : ""}. Firmen und Behörden bleiben lesbar.${!nur && offenZahl > teil.length ? ` Noch ${offenZahl - teil.length} offen – die kommen mit dem nächsten Auftrag.` : ""}` });
+    return alle;
+  }
+  /** Ausschlussverfahren (HS4 17.12.): eine Übersicht über ALLE Dateien des Auftrags (Kennung, Datum, Art, Absender nur als Firma) –
+   *  gleich in jedem Teil, damit die KI auch über Teilgrenzen hinweg aus Zeiträumen schließen kann. Personen-Absender gehen nicht mit. */
+  // HS4 17.12. (Warnung aus FA #415): die Übersicht nur aus personensicheren Angaben – Datum, Art (feste Liste) und ein Absender, der eine Firma
+  // ohne Titel/Personennamen ist UND die Maske allein unverändert übersteht. Was die Maske darin ändert, fällt weg; Unterlagen mit Leck: „(ohne Angaben)“.
+  function absenderSicher(p: Pseudonymisierer, firmen: Set<string>, a?: string): string | undefined {
+    const t = a?.replace(/\s+/g, " ").trim(); if (!t || !firmen.has(t)) return undefined;
+    const m = auftragMaskierenBreit(p, [{ kennung: "U01", pfad: "u", art: "text", text: t, fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck], { verdecken: [], bleibt: [] });
+    const raus = (m.stuecke[0]?.fassung || "").replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "").trim();
+    return raus === t && !/⟦/.test(raus) ? t : undefined;
+  }
+  function uebersichtVon(dateien: Datei[], p: Pseudonymisierer): Uebersicht {
+    const firmenAlle = new Set(firmenBleiben(dateien.map((d) => d.felder.absender?.wert)));
+    return dateien.map((d, i) => ({ kennung: kennungAus(i), datum: d.felder.datum?.wert || undefined, art: d.felder.schriftstueck?.wert || undefined, absender: absenderSicher(p, firmenAlle, d.felder.absender?.wert) }));
   }
   /** Ein Teil: pseudonymisieren, prüfen, Auftrag bauen. Kennungen laufen über alle Teile (D01 … D100), damit keine doppelt vorkommt. */
-  function einTeil(p: Pseudonymisierer, stueckDateien: Datei[], ab: number, extra: string[]): { auftrag: Auftrag; zurueck: Array<{ name: string; wert: string }> } {
+  function einTeil(p: Pseudonymisierer, stueckDateien: Datei[], ab: number, extra: string[], je = KI_TEXT, nr = 1, fragenErst = rueckfragen, uebersicht: Uebersicht = [], fest: { kennungen?: string[]; id?: string; vorher?: Record<string, string> } = {}): { auftrag: Auftrag; zurueck: Array<{ name: string; wert: string; pfad?: string }> } {
+    const kennungBei = (i: number) => fest.kennungen?.[i] ?? kennungAus(ab + i);
     const teil = stueckDateien;
     const pfad: Record<string, string> = {};
     let firmen = firmenBleiben(teil.map((d) => d.felder.absender?.wert));
     const bauen = (verdecken: string[]) => {
       const fs = firmenSchuetzen(firmen);
-      const roh: Stueck[] = teil.map((d, i) => { const k = kennungAus(ab + i); pfad[k] = d.pfad; return { kennung: k, pfad: d.pfad, art: "text", text: fs.schuetzen(textVon(d).slice(0, KI_TEXT)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck; });
+      const roh: Stueck[] = teil.map((d, i) => { const k = kennungBei(i); pfad[k] = d.pfad; return { kennung: k, pfad: d.pfad, art: "text", text: fs.schuetzen(textVon(d).slice(0, je)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck; });
       // Enge Maske der Familienakte + breite Ergänzung des Organizers (lib/maske-breit.ts): mögliche Namen werden mit verdeckt.
-      const m0 = auftragMaskierenBreit(p, roh, { verdecken, bleibt: firmen });
+      const m0 = auftragMaskierenBreit(p, roh, { verdecken, bleibt: firmen }, fest.vorher ?? {}); // HS4/Klaus 17.12.: EINE Platzhalter-Tabelle je Auftrag, über alle Teile
       // Geprüft wird der Text, wie er hinausgeht (Firmen wieder lesbar). Firmen, Stellen und Berufe sind kein Leck (Klaus 29.11.:
       // „Bulex Rechtsanwalt“, „Rechtsanwalt“, „Allgemeine Vers“ hielten 10 von 12 Dateien zurück).
-      const stuecke = m0.stuecke.map((s) => { const fassung = fs.zurueck(s.fassung); const l = s.text.trim() ? echteLecks(fassung, m0.map, firmen) : []; return { ...s, fassung, leck: l[0] ?? null, lecks: l }; });
+      // Prüfregler für die Proben (wie __stapelHaengtAb): enthält der Text diese Marke, gilt die Datei als „noch echte Angabe darin“
+      const probeLeck = (globalThis as { __kiLeckProbe?: string }).__kiLeckProbe;
+      const stuecke = m0.stuecke.map((s) => { const fassung = fs.zurueck(s.fassung); const l = [...new Set([...(s.leck && !firmen.some((f) => f.includes(String(s.leck))) ? [String(s.leck)] : []), ...(s.text.trim() ? echteLecks(fassung, m0.map, firmen) : [])])]; /* Prüf-Sitzung 17.12. (3a): Fund der Maske nicht überschreiben, vereinigen */ if (probeLeck && s.text.includes(probeLeck)) l.unshift(probeLeck); return { ...s, fassung, leck: l[0] ?? null, lecks: l }; });
       return { map: m0.map, stuecke };
     };
     // Klaus 29.11.: was die Prüfung nach dem Verdecken noch findet, wird gleich mit verdeckt und neu gerechnet (höchstens dreimal);
@@ -154,69 +264,226 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     const leck = m.stuecke.filter((s) => s.leck);
     const gehen = m.stuecke.filter((s) => !s.leck);
     const nachPfad = new Map(teil.map((d) => [d.pfad, d.name]));
-    const id = `S${Date.now().toString(36).toUpperCase()}${ab ? `-${ab / TEIL + 1}` : ""}`;
-    const text = sortierAuftrag(gehen.map((s) => ({ kennung: s.kennung, text: s.fassung })), { heute: new Date().toISOString().slice(0, 10), auftragId: id, rueckfragen });
-    return { auftrag: { id, text, map: m.map, pfad, fassung: Object.fromEntries(gehen.map((s) => [s.kennung, s.fassung])), p },
-      zurueck: leck.map((s) => ({ name: nachPfad.get(s.pfad) || s.kennung, wert: String(s.leck) })) };
+    const id = fest.id ?? `S${Date.now().toString(36).toUpperCase()}${nr > 1 ? `-${nr}` : ""}`;
+    // Übersicht nur mit Datum, Art und Firmen-Absender; was die Prüfung darin noch findet, verliert den Absender
+    const leckK = new Set(leck.map((s) => s.kennung));
+    const ueb = uebersicht.map((u) => leckK.has(u.kennung) ? { kennung: u.kennung } : u.absender && echteLecks(u.absender, m.map, firmen).length ? { ...u, absender: undefined } : u);
+    const text = sortierAuftrag(gehen.map((s) => ({ kennung: s.kennung, text: s.fassung })), { heute: new Date().toISOString().slice(0, 10), auftragId: id, rueckfragen: fragenErst, uebersicht: ueb.length > 1 ? ueb : undefined });
+    const ident = Object.fromEntries(teil.map((d, i) => [kennungBei(i), identVon(d)]));
+    return { auftrag: { id, text, map: m.map, pfad, fassung: Object.fromEntries(gehen.map((s) => [s.kennung, s.fassung])), p, auswahl: auswahlKey, ident },
+      zurueck: leck.map((s) => ({ name: nachPfad.get(s.pfad) || s.kennung, wert: String(s.leck), pfad: s.pfad })) };
   }
 
   /** Klaus 14.12. (Testpunkt 5b): gewählte Dateien ohne lesbaren Text erst lesen (Texterkennung), danach gehen sie von selbst mit. */
   async function textErkennen() {
     const liste = gewaehltOhne.map((d) => d.pfad); if (!liste.length) return;
-    setErkennen({ n: 0, gesamt: liste.length });
-    const r = await z.textNeuErkennen(liste, (n) => setErkennen({ n, gesamt: liste.length })).catch(() => ({ mitText: 0 }));
+    // HS4/Klaus 17.12. (32-MB-Scan, „Erst Text erkennen“ tat nichts): Seite für Seite genau lesen (keine 30-MB-Grenze, alle Seiten), sichtbar
+    // „Datei i von n · Seite x von y“, Text danach gespeichert (textSetzen) – die Datei geht mit; scheitert es, steht der Grund da.
+    let mitText = 0; const fehler: string[] = [];
+    for (const [i, pfad] of liste.entries()) {
+      setErkennen({ n: i, gesamt: liste.length });
+      try {
+        const e = await z.nochmalGenau(pfad, (seite, n) => setErkennen({ n: i, gesamt: liste.length, seite, seiten: n }));
+        if (!e) fehler.push(`${nameVon(pfad)}: Original nicht erreichbar – Ordner neu wählen`);
+        else if (e.text.trim().length > 20) mitText++; else fehler.push(`${nameVon(pfad)}: kein Text auf ${e.seiten} ${e.seiten === 1 ? "Seite" : "Seiten"} (Foto ohne Schrift?)`);
+      } catch (x) { fehler.push(`${nameVon(pfad)}: ${(x as Error)?.message || x}`); }
+    }
     setErkennen(null);
-    setInfo(r.mitText ? { text: `Text erkannt bei ${r.mitText} von ${liste.length} – sie gehen mit dem Auftrag mit.` } : { text: `In ${liste.length === 1 ? "dieser Datei" : "diesen Dateien"} ist kein Text zu erkennen (z. B. ein Foto ohne Schrift). Sie gehen nicht an die KI.`, halt: true });
+    setInfo(mitText ? { text: `Text erkannt bei ${mitText} von ${liste.length} – ${mitText === 1 ? "sie geht" : "sie gehen"} mit dem Auftrag mit.${fehler.length ? ` Nicht gelesen: ${fehler.join("; ")}.` : ""}` }
+      : { text: `Kein Text gelesen: ${fehler.join("; ") || "unbekannter Grund"}. „Erneut versuchen“ liest noch einmal.`, halt: true });
   }
 
+  // 0.4.45 (HS4 17.12., „immer dieselbe Kopie“): vor dem Kopieren prüfen, ob der Auftrag zur Auswahl und zum Stand passt – sonst neu bauen
+  /** Stand der Karte ganz verwerfen. */
+  function verwerfen() { setAuftrag(null); setAuftraege([]); setZurueck([]); setGelesen(new Set()); setZeilen([]); setAntwort(""); setMeldungen([]); setLeckAus({}); }
+  // HS4 17.12. (Nachtrag a–c, Grundregel): der Auftragstext wird NIE aufbewahrt – bei jedem Kopieren/Senden neu gebaut aus den jetzt vorhandenen,
+  // noch offenen Dateien und ihrem jetzigen Text (Kennungen und Auftragsnummer bleiben). Ist im Teil nichts mehr offen, geht es zum nächsten
+  // offenen Teil; ist nirgends mehr etwas offen, wird der Stand verworfen.
+  // HS4 17.12.: Dateien, die die Leck-Prüfung der Akte nennt, bleiben für diesen Auftrag zurück (Kennung → Grund)
+  const [leckAus, setLeckAus] = useStand<Record<string, string>>("leckAus", {});
+  const leckHinweis = useRef(""); // „n Dateien bleiben zurück (Grund)“ – hängt sich an die Bestätigung des Kopierens
+  /** Offene Kennungen eines Teils: Datei da, Text da, offen, Gesundheit erlaubt, dieselbe Datei wie beim Bauen, nicht von der Akte zurückgehalten. */
+  function offenIn(a: Auftrag, nach: Map<string, Datei>, ohne: Set<string>): string[] {
+    const einzeln = nur?.length === 1;
+    return Object.keys(a.pfad).filter((kn) => { const d = nach.get(a.pfad[kn]);
+      return !ohne.has(kn) && !!d && textVon(d).trim().length > 20 && (einzeln || offenFuerKi(d)) && (gesundFrei || !istGesundheit(d)) && (!a.ident?.[kn] || a.ident[kn] === identVon(d)); }).sort();
+  }
+  /** Einen Teil neu bauen (Grundregel: nie aufbewahren) – aus den jetzt offenen Dateien, ohne `ohne`, mit der Tabelle aller Teile. */
+  async function teilNeu(ziel: Auftrag, liste: Auftrag[], ohne: Set<string>, fragen = rueckfragen): Promise<Auftrag | null> {
+    const p = await modul25(); if (!p) return null;
+    const nach = new Map(z.dateien.map((d) => [d.pfad, d]));
+    const kn = offenIn(ziel, nach, ohne);
+    if (!kn.length) return null;
+    // Übersicht über alle noch offenen Dateien aller Teile, mit ihren festen Kennungen
+    const firmenAlle = new Set(firmenBleiben(liste.flatMap((a) => Object.values(a.pfad)).map((pf) => nach.get(pf)?.felder.absender?.wert)));
+    const ueb: Uebersicht = liste.flatMap((a) => offenIn(a, nach, ohne).map((k2) => { const d = nach.get(a.pfad[k2])!; const ab2 = d.felder.absender?.wert?.replace(/\s+/g, " ").trim();
+      return { kennung: k2, datum: d.felder.datum?.wert || undefined, art: d.felder.schriftstueck?.wert || undefined, absender: absenderSicher(p, firmenAlle, ab2) }; })).sort((x, y) => x.kennung.localeCompare(y.kennung));
+    const r = einTeil(p, kn.map((k2) => nach.get(ziel.pfad[k2])!), 0, verdeckenExtra, teilGroesse(teil.length || kn.length).je, 1, fragen, ueb, { kennungen: kn, id: ziel.id, vorher: Object.assign({}, ...liste.map((a) => a.map)) });
+    const neu: Auftrag = { ...r.auftrag, pfad: { ...ziel.pfad, ...r.auftrag.pfad }, ident: { ...(ziel.ident || {}), ...(r.auftrag.ident || {}) }, teile: ziel.teile, auswahl: ziel.auswahl };
+    setAuftraege((l) => l.map((a) => (a.id === ziel.id ? neu : a)));
+    setAuftrag(neu);
+    const hier = new Set(kn.map((k2) => ziel.pfad[k2]));
+    setZurueck((alt) => [...alt.filter((x) => !x.pfad || !hier.has(x.pfad)), ...r.zurueck]);
+    return Object.keys(neu.fassung).length ? neu : (setInfo({ text: "Alle Dateien dieses Teils halten noch echte Angaben zurück (Liste unten) – nichts gesendet.", halt: true }), null);
+  }
+  async function aktuellerAuftrag(): Promise<Auftrag | null> {
+    if (!auftrag) return null;
+    if (!!nur && auftrag.auswahl !== auswahlKey) { const neu = await erstellen(); return neu?.[0] ?? null; }
+    const nach = new Map(z.dateien.map((d) => [d.pfad, d]));
+    const ohne = new Set(Object.keys(leckAus));
+    const liste = auftraege.length ? auftraege : [auftrag];
+    const start = Math.max(0, liste.findIndex((a) => a.id === auftrag.id));
+    const ziel = [...liste.slice(start), ...liste.slice(0, start)].find((a) => offenIn(a, nach, ohne).length);
+    if (!ziel) { verwerfen(); setInfo({ text: "Im Auftrag ist nichts mehr offen – verworfen. „Auftrag erstellen“ baut einen neuen aus dem, was jetzt offen ist." }); return null; }
+    return teilNeu(ziel, liste, ohne);
+  }
+  /** HS4 17.12.: Leck-Prüfung der Akte vor dem Senden. Nennt sie Kennungen, bleiben nur diese Dateien zurück, der Rest wird neu gebaut und erneut
+   *  geprüft; ohne Kennung bleibt der ganze Teil zurück. Ergebnis: der sendbare Auftrag oder null (Grund steht da). */
+  async function sendbar(a: Auftrag, liste: Auftrag[] = auftraege.length ? auftraege : [a], fragen = rueckfragen): Promise<Auftrag | null> {
+    const ohne = new Set(Object.keys(leckAus)); const neuAus: Record<string, string> = {};
+    for (let runde = 0; runde < 3; runde++) { // höchstens dreimal neu bauen und prüfen
+      const r = await rahmenLeckGenau(a.text);
+      if (!r) { const n = Object.keys(neuAus).length; leckHinweis.current = n ? ` ${n} ${n === 1 ? "Datei bleibt" : "Dateien bleiben"} zurück (${[...new Set(Object.values(neuAus))].join("; ")}).` : ""; return a; }
+      const k = r.kennungen.filter((x) => x in a.fassung);
+      if (!k.length) { setInfo({ text: `Nicht gesendet: ${r.grund}`, halt: true }); return null; }
+      for (const x of k) { ohne.add(x); neuAus[x] = r.grund; }
+      setLeckAus((alt) => ({ ...alt, ...Object.fromEntries(k.map((x) => [x, r.grund])) }));
+      setZurueck((alt) => [...alt, ...k.map((x) => ({ name: z.dateien.find((d) => d.pfad === a.pfad[x])?.name || x, wert: `Akte: ${r.grund}`, pfad: a.pfad[x] }))]);
+      const b = await teilNeu(a, liste, ohne, fragen);
+      if (!b) { setInfo({ text: `Nicht gesendet: alle Dateien dieses Teils bleiben zurück (${r.grund}).`, halt: true }); return null; }
+      a = b;
+    }
+    setInfo({ text: "Nicht gesendet: die Leck-Prüfung der Akte fand immer wieder etwas.", halt: true }); return null;
+  }
   async function zurKi(url?: string) {
-    if (!auftrag) return;
+    const a0 = await aktuellerAuftrag(); if (!a0) return;
+    const auftrag = await sendbar(a0); if (!auftrag) return;
     const ok = await kopieren(auftrag.text);
     // Kurze Bestätigung (Klaus 14.12., Testpunkt 5a): wohin einfügen, welcher Teil
     const ziel = KIS.find((x) => x.url === url)?.name;
-    const teilText = auftraege.length > 1 ? ` ${k + 1} von ${auftraege.length}` : "";
-    setInfo(ok ? { text: `Auftrag${teilText} kopiert – jetzt ${ziel ? `in ${ziel}` : "bei der KI"} einfügen und senden. Die Antwort unten einfügen.` } : { text: "Kopieren ging nicht. „Als Datei“ nehmen.", halt: true });
+    const kk = Math.max(0, auftraege.findIndex((a) => a.id === auftrag.id));
+    const teilText = auftraege.length > 1 ? ` ${kk + 1} von ${auftraege.length}` : "";
+    const zahl = Object.keys(auftrag.fassung).length;
+    const zurueckText = leckHinweis.current; leckHinweis.current = "";
+    setInfo(ok ? { text: `Auftrag${teilText} kopiert – ${zahl} ${zahl === 1 ? "Schriftstück" : "Schriftstücke"} – jetzt ${ziel ? `in ${ziel}` : "bei der KI"} einfügen und senden. Die Antwort unten einfügen.${zurueckText}` } : { text: "Kopieren ging nicht. „Als Datei“ nehmen.", halt: true });
     if (url) window.open(url, "_blank", "noopener,noreferrer");
   }
 
-  function alsDatei() {
-    if (!auftrag) return;
+  async function alsDatei() {
+    const a0 = await aktuellerAuftrag(); if (!a0) return;
+    const auftrag = await sendbar(a0); if (!auftrag) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([auftrag.text], { type: "text/markdown;charset=utf-8" }));
     a.download = `Sortieren-${auftrag.id}.md`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     setInfo({ text: "Datei gespeichert. In einer Claude-Code-Sitzung: „Sortiere nach dieser Datei und antworte nur mit dem JSON-Block.“" });
   }
 
-  function lesen() {
-    if (!auftrag) return;
-    const r = planPruefen(antwort, Object.keys(auftrag.fassung), undefined, auftrag.id);
+  /** Eine Antwort der KI zu einem Auftrag lesen: Plan prüfen (Daten, nie Anweisung), Platzhalter zurück, Zeilen bauen. */
+  /** Gehören die Dateien des Auftrags noch zu denselben Dateien (Pfad + Größe + Prüfsumme)? Nach „Leeren“ + neuen Dateien gleichen Namens nicht. */
+  function identGleich(a: Auftrag): boolean {
+    if (!a.ident) return true;
+    const nach = new Map(z.dateien.map((d) => [d.pfad, d]));
+    return Object.entries(a.ident).every(([kn, id]) => { const d = nach.get(a.pfad[kn]); return !d || identVon(d) === id; });
+  }
+  function planZeilen(auftrag: Auftrag, antwort: string): { neu: Zeile[]; meldungen: string[]; schonFertig?: number } {
+    if (!identGleich(auftrag)) return { neu: [], meldungen: ["Die Dateien dieses Auftrags haben sich geändert (neu eingelesen oder ersetzt) – die Antwort passt nicht mehr. Bitte den Auftrag neu erstellen."] };
+    const r = planPruefen(antwort, Object.keys(auftrag.fassung), undefined, auftrag.id, { idPflicht: (auftrag.teile || 1) > 1 });
     const gesendet = Object.values(auftrag.fassung).join("\n");
     const rw = rueckwegPruefen(antwort, antwort, auftrag.map, gesendet).filter((x) => x.stufe === "achtung" && x.kennung !== "PLATZHALTER-UEBRIG");
     const nachPfad = new Map(z.dateien.map((d) => [d.pfad, d]));
+    let schonFertig = 0;
     const neu: Zeile[] = r.eintraege.flatMap((e) => {
       const d = nachPfad.get(auftrag.pfad[e.kennung]); if (!d) return [];
+      // Prüf-Sitzung 17.12. (Punkt 6): keine Plan-Zeile für schon Bestätigtes/Fertiges (außer der einen gewählten Datei)
+      if (!(nur?.length === 1) && !offenFuerKi(d)) { schonFertig++; return []; }
       const zur = (t?: string) => (t ? antwortenZurueck(auftrag.p, [{ name: "b", text: t }], auftrag.map)[0].text.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "").trim() : "");
       // Klaus 28.11.: die große KI übernimmt das Sortieren; nur was sie selbst „niedrig“ nennt, bleibt ab Werk zur Prüfung.
       return [{ ...e, pfad: d.pfad, name: d.name, kern: d.felder.kategorie?.wert, begruendungEcht: zur(e.begruendung), absenderEcht: zur(e.absender) || undefined,
         betrifftEcht: e.betrifft?.length ? zur(e.betrifft.join(", ")) : undefined, vorgangEcht: zur(e.vorgang) || undefined, wahl: e.fach, an: e.sicher !== "niedrig" }];
     });
     neu.sort((a, b) => (a.vorgangEcht || "\uffff").localeCompare(b.vorgangEcht || "\uffff") || a.kennung.localeCompare(b.kennung));
+    return { neu, meldungen: [...r.meldungen, ...rw.map((x) => x.satz), ...(schonFertig ? [`${schonFertig} ${schonFertig === 1 ? "Datei ist" : "Dateien sind"} inzwischen fertig sortiert oder bestätigt – ohne Plan-Zeile.`] : [])], schonFertig };
+  }
+
+  function lesen() {
+    if (!auftrag) return;
+    const { neu, meldungen: mld, schonFertig: sf = 0 } = planZeilen(auftrag, antwort);
     // Ein Nachtrag ersetzt nur die Zeilen derselben Kennungen; schon gelesene, noch nicht übernommene bleiben stehen.
     const neuK = new Set(neu.map((x) => x.kennung));
     setZeilen((alt) => [...alt.filter((x) => !neuK.has(x.kennung)), ...neu]);
-    const g = new Set([...gelesen, ...neuK]); setGelesen(g);
+    // Schon fertig Sortiertes zählt als gelesen (es fehlt nicht – es braucht nur keinen Plan mehr)
+    const fertigK = Object.keys(auftrag.fassung).filter((kn) => { const d = z.dateien.find((x) => x.pfad === auftrag.pfad[kn]); return !!d && !(nur?.length === 1) && !offenFuerKi(d); });
+    const g = new Set([...gelesen, ...neuK, ...(sf ? fertigK : [])]); setGelesen(g);
     const fehlt = Object.keys(auftrag.fassung).filter((k) => !g.has(k));
-    setMeldungen([...r.meldungen, ...rw.map((x) => x.satz)]);
+    setMeldungen(mld);
     // Teil vollständig gelesen: weiter mit dem nächsten Auftrag (Antwortfeld leer)
-    const naechster = !fehlt.length && k + 1 < auftraege.length ? auftraege[k + 1] : null;
-    if (naechster && neu.length) { setAuftrag(naechster); setAntwort(""); setInfo({ text: `${neu.length} Vorschläge aus Teil ${k + 1} von ${auftraege.length} gelesen. Jetzt Auftrag ${k + 2} von ${auftraege.length} kopieren.` }); return; }
-    setInfo(neu.length ? { text: `${neu.length} Vorschläge gelesen${neu.some((x) => !x.an) ? `, ${neu.filter((x) => !x.an).length} davon unsicher (ohne Haken)` : ""}.${fehlt.length ? ` Noch ohne Plan: ${fehlt.length} – „Fehlende nachfordern“.` : ""}` } : { text: "Kein brauchbarer Sortierplan in der Antwort.", halt: true });
+    const naechster = !fehlt.length ? naechsterOffen(k) : null;
+    if (naechster && neu.length) { const j = auftraege.indexOf(naechster); setAuftrag(naechster); setAntwort(""); setInfo({ text: `${neu.length} Vorschläge aus Teil ${k + 1} von ${auftraege.length} gelesen. Jetzt Auftrag ${j + 1} von ${auftraege.length} kopieren – oder erst „Alles übernehmen“.` }); return; }
+    setInfo(neu.length ? { text: `${neu.length} Vorschläge gelesen${neu.some((x) => !x.an) ? `, ${neu.filter((x) => !x.an).length} davon unsicher (ohne Haken)` : ""}.${fehlt.length ? ` Noch ohne Plan: ${fehlt.length} – „Fehlende nachfordern“.` : ""}` } : sf ? { text: `Nichts Neues: ${sf} ${sf === 1 ? "Datei ist" : "Dateien sind"} inzwischen fertig sortiert.` } : { text: "Kein brauchbarer Sortierplan in der Antwort.", halt: true });
   }
 
-  const fehlend = auftrag && gelesen.size ? Object.keys(auftrag.fassung).filter((k) => !gelesen.has(k)) : [];
+  // 0.4.45 (Klaus 17.12., Lösung B): im Rahmen der Familienakte mit deren Claude-Schlüssel – alle Teile nacheinander, ohne Kopieren.
+  // Hinaus geht nur der pseudonymisierte Auftragstext (dieselbe Maske wie beim Kopieren); die KI fragt hier nicht erst nach.
+  const kiDirekt = rahmen()?.kiDirekt;
+  const [direkt, setDirekt] = useState<{ j: number; n: number; ctrl: AbortController } | null>(null);
+  // 0.4.45 (Klaus 17.12.): Wahl „Direkt mit Claude“ (Schlüssel der Akte) | „Kopieren“ (Abo/Chat) – ab Werk Direkt, wenn die Akte einen Schlüssel hat,
+  // sonst Kopieren; gemerkt. Ohne Schlüssel ist Direkt gesperrt, ein Tipp nennt den Grund und den Weg zum Eintragen.
+  const [direktGrund, setDirektGrund] = useState<string | null | undefined>(undefined); // undefined = wird geprüft, null = geht
+  useEffect(() => {
+    let weg = true;
+    if (!kiDirekt) { setDirektGrund("„Direkt mit Claude“ geht im Rahmen der Familienakte mit ihrem Claude-Schlüssel (✦ › Direkt mit Claude). Hier: Kopieren."); return; }
+    kiDirekt().then((r) => { if (weg) setDirektGrund("grund" in r ? r.grund : null); }, (e: unknown) => { if (weg) setDirektGrund(`Direkt ging nicht: ${(e as Error)?.message || e}`); });
+    return () => { weg = false; };
+  }, [kiDirekt]);
+  const [wegWahl, setWegWahl] = useState<"direkt" | "kopieren" | null>(() => { try { const w = localStorage.getItem("do-ki-weg"); return w === "direkt" || w === "kopieren" ? w : null; } catch { return null; } });
+  const weg: "direkt" | "kopieren" = direktGrund === null ? (wegWahl || "direkt") : "kopieren";
+  const wegSetzen = (w: "direkt" | "kopieren") => {
+    if (w === "direkt" && direktGrund) { setInfo({ text: direktGrund, halt: true }); return; }
+    setWegWahl(w); try { localStorage.setItem("do-ki-weg", w); } catch { /* nur diese Sitzung */ }
+  };
+  async function direktAlle() {
+    if (!kiDirekt || direkt) return; zaehlen("ki.direkt");
+    const weg = await kiDirekt().catch((e: unknown) => ({ grund: `Direkt ging nicht: ${(e as Error)?.message || e}` }));
+    if ("grund" in weg) { setInfo({ text: `${weg.grund} – der Kopierweg geht weiter.`, halt: true }); return; }
+    // HS4 17.12. (Nachtrag a, c): immer frisch aus dem, was jetzt offen ist – nie alte Aufträge (sonst ging Entferntes doppelt hinaus)
+    const liste = (await erstellen(verdeckenExtra, { ohneRueckfragen: true })) || [];
+    if (!liste.length) return; // nichts offen – erstellen() hat es gesagt
+    const nach = new Map(z.dateien.map((d) => [d.pfad, d]));
+    const offen = liste.filter((a) => Object.keys(a.fassung).some((kn) => { const d = nach.get(a.pfad[kn]); return !!d && offenFuerKi(d); }));
+    const ctrl = new AbortController(); let vorschlaege = 0, fehler = "", gesendet = 0;
+    for (const [i, a0] of offen.entries()) {
+      let a = a0;
+      if (ctrl.signal.aborted) break;
+      setDirekt({ j: i + 1, n: offen.length, ctrl }); setAuftrag(a);
+      try {
+        const a2 = await sendbar(a, liste, false); if (!a2) continue; // Teil ganz zurückgehalten: weiter mit dem nächsten
+        const t = await weg.fragen(a2.text, ctrl.signal); a = a2; gesendet += Object.keys(a.fassung).length;
+        let { neu, meldungen: mld } = planZeilen(a, t);
+        // Direkt-Weg: fehlt ein Teil des Plans (abgeschnittene Antwort), einmal von selbst nachfordern – mit dem Auftrag, weil es kein Gespräch gibt
+        const fehlt = Object.keys(a.fassung).filter((kn) => !neu.some((x) => x.kennung === kn));
+        if (fehlt.length && neu.length && !ctrl.signal.aborted) {
+          const t2 = await weg.fragen(`${a.text}\n\nWICHTIG: Schicke den Plan nur für diese ${fehlt.length} Kennungen: ${fehlt.join(", ")} – nur ein JSON-Block, sonst nichts.`, ctrl.signal);
+          const r2 = planZeilen(a, t2); const da = new Set(neu.map((x) => x.kennung));
+          neu = [...neu, ...r2.neu.filter((x) => !da.has(x.kennung))]; mld = [...mld, ...r2.meldungen];
+        }
+        const neuK = new Set(neu.map((x) => x.kennung)); vorschlaege += neu.length;
+        setZeilen((alt) => [...alt.filter((x) => !neuK.has(x.kennung)), ...neu]);
+        setGelesen((g) => new Set([...g, ...neuK]));
+        if (mld.length) setMeldungen((m) => [...m, ...mld]);
+      } catch (e) { if (ctrl.signal.aborted) break; fehler = (e as Error)?.message || String(e); break; }
+    }
+    const angehalten = ctrl.signal.aborted; setDirekt(null);
+    setInfo(fehler ? { text: `Direkt mit Claude unterbrochen: ${fehler}. ${vorschlaege} Vorschläge sind da – „Alles übernehmen“ oder erneut versuchen.`, halt: true }
+      : { text: `${angehalten ? "Angehalten – " : ""}${gesendet} Schriftstücke gesendet, ${vorschlaege} Vorschläge aus ${offen.length} Aufträgen. Prüfen und „Alles übernehmen“.` });
+  }
+
+  // Prüf-Sitzung 17.12. (Punkt 4): „Fehlende nachfordern“ nur, wenn aus DIESEM Auftrag schon etwas gelesen wurde – nach dem Weiterschalten
+  // ist der neue Auftrag noch nie gesendet; dann heißt es „Auftrag k von n kopieren“.
+  const ausDiesem = !!auftrag && Object.keys(auftrag.fassung).some((kn) => gelesen.has(kn));
+  const fehlend = auftrag && ausDiesem ? Object.keys(auftrag.fassung).filter((k) => !gelesen.has(k)) : [];
   async function nachfordern() {
     if (!fehlend.length) return;
-    const t = `Im Plan fehlen noch ${fehlend.length} Schriftstücke: ${fehlend.join(", ")}. Schicke bitte den Plan für genau diese Kennungen – nur ein JSON-Block wie oben, sonst nichts.`;
+    const t = `Im Plan fehlen noch ${fehlend.length} Schriftstücke: ${fehlend.join(", ")}. Schicke bitte den Plan für genau diese Kennungen – nur ein JSON-Block wie oben (mit "auftrag":"${auftrag!.id}"), sonst nichts.`;
     const ok = await kopieren(t); setAntwort("");
     setInfo(ok ? { text: `Nachfrage kopiert (${fehlend.length} fehlen). Bei der KI einfügen und senden, die Antwort wieder unten einfügen und „Plan lesen“.` } : { text: t, halt: true });
   }
@@ -226,9 +493,17 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     if (!gewaehlt.length) return;
     const n = z.planUebernehmen(gewaehlt.map((x) => ({ pfad: x.pfad, kategorie: x.wahl, frist: x.fristen[0]?.datum, schriftstueck: x.artKern, absender: x.absenderEcht, betrifft: x.betrifftEcht, vorgang: x.vorgangEcht })));
     if (n && auftrag) lehrfaelleMerken(gewaehlt.map((x) => lehrfall(x, x.wahl, auftrag.fassung[x.kennung] || "", x.kern)));
-    setZeilen(zeilen.filter((x) => !x.an));
+    const rest = zeilen.filter((x) => !x.an);
+    setZeilen(rest);
     setLehrN(lehrfaelleZahl());
-    if (n) setInfo({ text: `${n} ${n === 1 ? "Datei" : "Dateien"} fertig sortiert.${fehlend.length ? ` Noch ohne Plan: ${fehlend.length} – „Fehlende nachfordern“.` : ""}` });
+    if (!n) return;
+    // 0.4.45: ist der laufende Teil erledigt, springt die Karte selbst zum nächsten offenen Teil (nie derselbe Auftrag noch einmal)
+    const erledigt = new Set(gewaehlt.map((x) => x.pfad));
+    const teilOffen = auftrag ? Object.keys(auftrag.fassung).some((kn) => !erledigt.has(auftrag.pfad[kn]) && (!gelesen.has(kn) || rest.some((x) => x.kennung === kn))) : false;
+    const naechster = !teilOffen ? naechsterOffen(k, erledigt) : null;
+    if (naechster) { const j = auftraege.indexOf(naechster); setAuftrag(naechster); setAntwort(""); setInfo({ text: `${n} ${n === 1 ? "Datei" : "Dateien"} fertig sortiert. Weiter: Auftrag ${j + 1} von ${auftraege.length} kopieren.` }); return; }
+    if (!teilOffen && !fehlend.length) setGesundEinmal(false); // „mitsenden“ galt nur für diesen Lauf
+    setInfo({ text: `${n} ${n === 1 ? "Datei" : "Dateien"} fertig sortiert.${fehlend.length ? ` Noch ohne Plan: ${fehlend.length} – „Fehlende nachfordern“.` : !teilOffen ? " Alle Aufträge erledigt." : ""}` });
   }
 
   // Lehrfälle als Datei (Klaus 28.11.: unten in der Karte, für scripts/fehlermuster.mjs). Die Datei bleibt bei Klaus, nie ins Repo.
@@ -245,11 +520,20 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
   const datei = (pfad: string) => z.dateien.find((d) => d.pfad === pfad);
   const setze = (k: string, teil: Partial<Zeile>) => setZeilen((l) => l.map((x) => (x.kennung === k ? { ...x, ...teil } : x)));
   const an = zeilen.filter((x) => x.an).length;
+  const restZahl = (fortschritt.gesamt - fortschritt.fertig) || teil.length;
+  const zurueckZahl = auftrag ? zurueck.length : 0;
+  const zahlenText = `${zahlen.basis} ${nur ? "gewählt" : (zahlen.basis === 1 ? "Datei" : "Dateien")} → ${Math.max(0, teil.length - zurueckZahl)} ${teil.length - zurueckZahl === 1 ? "geht" : "gehen"} an die KI`
+    + ((() => { const t = [zahlen.fertig && `${zahlen.fertig} fertig`, zahlen.ohne && `${zahlen.ohne} ohne Text`, zahlen.doppelt && `${zahlen.doppelt} doppelt/gesperrt`, gesundZurueck && `${gesundZurueck} Gesundheit`, zurueckZahl && `${zurueckZahl} zurückgehalten`].filter(Boolean); return t.length ? ` (${t.join(", ")})` : ""; })())
+    + (teileZahl > 1 ? ` · ${teileZahl} Aufträge zu je höchstens ${groesse.anzahl}` : "");
 
   return <section className="card" data-ki-sortieren>
-    {nur && <p className="status-zeile ki-nur" data-ki-nur={nurDatei?.pfad || nur.length}>{nurDatei ? <>Nur diese Datei: <b>{nurDatei.name}</b></> : <>Gewählt: <b>{nur.length} Dateien</b>{teil.length > TEIL ? ` · ${Math.ceil(teil.length / TEIL)} Aufträge zu je höchstens ${TEIL}` : ""}</>} <button type="button" className="text-link" onClick={() => kiNurSetzen(null)} data-ki-nur-weg>Alle offenen nehmen</button></p>}
+    {gesundZurueck > 0 && <p className="status-zeile leise" data-ki-gesundheit={gesundZurueck}>
+      <span>{gesundZurueck} {gesundZurueck === 1 ? "Gesundheitsunterlage geht" : "Gesundheitsunterlagen gehen"} nicht mit · </span>
+      <button type="button" className="text-link" onClick={() => { if (confirm(`${gesundZurueck === 1 ? "Diese Gesundheitsunterlage" : `Diese ${gesundZurueck} Gesundheitsunterlagen`} jetzt mitsenden? Gilt nur für diesen Auftrag (pseudonymisiert). Dauerhaft: ${gesundHaken ? "in der Akte (✦ › Gesundheit zur KI)" : "Einstellungen › Große KI"}.`)) { setGesundEinmal(true); if (auftrag) verwerfen(); } }} data-ki-gesundheit-frei>{`Diese ${gesundZurueck} jetzt mitsenden`}</button></p>}
+    {!nur && zahlen.basis > 0 && <p className="status-zeile leise" data-ki-zahlen>{zahlenText}</p>}
+    {nur && <p className="status-zeile ki-nur" data-ki-nur={nurDatei?.pfad || nur.length}>{nurDatei ? <>Nur diese Datei: <b>{nurDatei.name}</b></> : <>{zahlenText}</>} <button type="button" className="text-link" onClick={() => kiNurSetzen(null)} data-ki-nur-weg>Alle offenen nehmen</button></p>}
     {gewaehltOhne.length > 0 && <p className="status-zeile" data-ki-ohne-text={gewaehltOhne.length}>Ohne lesbaren Text: {gewaehltOhne.slice(0, 3).map((d) => d.name).join(", ")}{gewaehltOhne.length > 3 ? ` und ${gewaehltOhne.length - 3} weitere` : ""}
-      <button type="button" className="text-link" disabled={!!erkennen} onClick={() => void textErkennen()} data-ki-text-erkennen>{erkennen ? `Text wird erkannt … ${erkennen.n} von ${erkennen.gesamt}` : "Erst Text erkennen"}</button></p>}
+      <button type="button" className="text-link" disabled={!!erkennen} onClick={() => void textErkennen()} data-ki-text-erkennen>{erkennen ? `Liest genau … Datei ${erkennen.n + 1} von ${erkennen.gesamt}${erkennen.seiten ? ` · Seite ${erkennen.seite} von ${erkennen.seiten}` : ""}` : (info?.halt && /Kein Text gelesen/.test(info.text) ? "Erneut versuchen" : "Erst Text erkennen")}</button></p>}
     {erkennen && <progress value={erkennen.n} max={erkennen.gesamt} aria-label="Text wird erkannt" data-ki-erkennen-balken/>}
     <div className="card-heading"><h2><Sparkles size={18}/> Mit großer KI sortieren</h2>
       <Info titel="Mit großer KI sortieren" punkte={[
@@ -261,15 +545,26 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
         "Aus Bestätigungen und Änderungen lernt der Organizer – nur auf diesem Gerät.",
         "Pseudonymisiert ist nicht anonym: der Zusammenhang kann eine Person verraten.",
       ]}/></div>
+    <div className="weg-wahl" role="radiogroup" aria-label="Weg zur KI" data-ki-weg={weg}>
+      <button type="button" role="radio" aria-checked={weg === "direkt"} aria-disabled={!!direktGrund || undefined} className={`chip-knopf${weg === "direkt" ? " gewaehlt" : ""}`} title={direktGrund || "Mit dem Claude-Schlüssel der Akte – alle Teile ohne Kopieren"} onClick={() => wegSetzen("direkt")} data-ki-weg-direkt>Direkt mit Claude</button>
+      <button type="button" role="radio" aria-checked={weg === "kopieren"} className={`chip-knopf${weg === "kopieren" ? " gewaehlt" : ""}`} title="Auftrag kopieren und im Chat (Abo) einfügen" onClick={() => wegSetzen("kopieren")} data-ki-weg-kopieren>Kopieren (Abo/Chat)</button>
+    </div>
     {!auftrag ? <div className="button-row">
-      <label className="alle-wahl" title="Die KI stellt bei Unklarem erst Fragen und schickt den Plan nach deinen Antworten."><input type="checkbox" checked={rueckfragen} onChange={(e) => rueckfragenSetzen(e.target.checked)} data-ki-rueckfragen/>KI fragt erst nach</label>
-      <button type="button" className="button ohne-symbol-handy" disabled={!kandidaten.length || laeuft} onClick={() => void erstellen()} data-ki-erstellen><Bot size={17}/>{laeuft ? "Wird pseudonymisiert …" : <KurzWort lang={`Auftrag erstellen (${teil.length}${kandidaten.length > teil.length ? ` von ${kandidaten.length}` : ""})`} kurz={`Auftrag (${teil.length})`}/>}</button>
+      {weg === "direkt" && <button type="button" className="button klein primary" disabled={!!direkt || laeuft || !teil.length} onClick={() => void direktAlle()} title="Mit dem Claude-Schlüssel der Akte, pseudonymisiert, alle Teile nacheinander – ohne Kopieren" data-ki-direkt><Sparkles size={15}/>{`Direkt mit Claude (alle ${teil.length})`}</button>}
+      {weg === "kopieren" && <><label className="alle-wahl" title="Die KI stellt bei Unklarem erst Fragen und schickt den Plan nach deinen Antworten."><input type="checkbox" checked={rueckfragen} onChange={(e) => rueckfragenSetzen(e.target.checked)} data-ki-rueckfragen/>KI fragt erst nach</label>
+      <button type="button" className="button ohne-symbol-handy" disabled={!teil.length || laeuft} title={teil.length ? undefined : "Nichts offen – alles sortiert oder ohne lesbaren Text"} onClick={() => void erstellen()} data-ki-erstellen><Bot size={17}/>{laeuft ? "Wird pseudonymisiert …" : <KurzWort lang={`Auftrag erstellen (${teil.length}${kandidaten.length > teil.length ? ` von ${kandidaten.length}` : ""})`} kurz={`Auftrag (${teil.length})`}/>}</button></>}
     </div> : <>
+      {auftraege.length > 1 && <p className="status-zeile" data-ki-teil={`${k + 1}/${auftraege.length}`}><b>Auftrag {k + 1} von {auftraege.length}</b> · {fortschritt.fertig} von {fortschritt.gesamt} sortiert
+        <progress value={fortschritt.fertig} max={Math.max(1, fortschritt.gesamt)} aria-label="Sortiert" style={{ marginLeft: 8, verticalAlign: "middle", width: "6rem" }}/></p>}
+      {direkt && <p className="status-zeile" role="status" data-ki-direkt-lauf>Claude sortiert … Teil {direkt.j} von {direkt.n}
+        <progress value={direkt.j - 1} max={direkt.n} aria-label="Direkt mit Claude" style={{ marginLeft: 8, verticalAlign: "middle", width: "6rem" }}/>
+        <button type="button" className="button klein" onClick={() => direkt.ctrl.abort()} data-ki-direkt-anhalten>Anhalten</button></p>}
       <div className="button-row" data-ki-wege>
-        {KIS.map((k) => <button key={k.name} type="button" className="button klein" onClick={() => void zurKi(k.url)} data-ki-ziel={k.name}><Copy size={15}/>{k.name}</button>)}
-        <button type="button" className="button klein symbol-handy" aria-label="Nur kopieren" title="Nur kopieren" onClick={() => void zurKi()} data-ki-kopieren><Copy size={15}/><span className="knopf-wort">Nur kopieren</span></button>
-        <button type="button" className="button klein symbol-handy" aria-label="Als Datei" title="Als Datei herunterladen" onClick={alsDatei} data-ki-datei><Download size={15}/><span className="knopf-wort">Als Datei</span></button>
-        <button type="button" className="button klein" onClick={() => { zaehlen("ki.verworfen"); setAuftrag(null); setAuftraege([]); setZurueck([]); setGelesen(new Set()); setZeilen([]); setAntwort(""); setMeldungen([]); setInfo(null); }} aria-label="Verwerfen" title="Auftrag verwerfen" data-ki-verwerfen><X size={15}/></button>
+        {weg === "direkt" && <button type="button" className="button klein" disabled={!!direkt || laeuft || !restZahl} onClick={() => void direktAlle()} title="Mit dem Claude-Schlüssel der Akte, pseudonymisiert, alle Teile nacheinander – ohne Kopieren" data-ki-direkt><Sparkles size={15}/>{`Direkt mit Claude (alle ${restZahl})`}</button>}
+        {weg === "kopieren" && KIS.map((k) => <button key={k.name} type="button" className="button klein" onClick={() => void zurKi(k.url)} data-ki-ziel={k.name}><Copy size={15}/>{k.name}</button>)}
+        {weg === "kopieren" && <button type="button" className="button klein symbol-handy" aria-label={auftraege.length > 1 ? `Auftrag ${k + 1} von ${auftraege.length} kopieren` : "Nur kopieren"} title={auftraege.length > 1 ? `Auftrag ${k + 1} von ${auftraege.length} kopieren` : "Nur kopieren"} onClick={() => void zurKi()} data-ki-kopieren><Copy size={15}/><span className="knopf-wort">{auftraege.length > 1 ? `Auftrag ${k + 1} von ${auftraege.length} kopieren` : "Nur kopieren"}</span></button>}
+        {weg === "kopieren" && <button type="button" className="button klein symbol-handy" aria-label="Als Datei" title="Als Datei herunterladen" onClick={alsDatei} data-ki-datei><Download size={15}/><span className="knopf-wort">Als Datei</span></button>}
+        <button type="button" className="button klein" onClick={() => { zaehlen("ki.verworfen"); setGesundEinmal(false); setAuftrag(null); setAuftraege([]); setZurueck([]); setGelesen(new Set()); setZeilen([]); setAntwort(""); setMeldungen([]); setInfo(null); }} aria-label="Verwerfen" title="Auftrag verwerfen" data-ki-verwerfen><X size={15}/></button>
       </div>
       {/* Klaus 28.11.: sehen können, was die KI bekommt (Sicherheit), zum Durchscrollen und Kopieren. Genau der Text, der kopiert wird. */}
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start", marginTop: 10 }}>
@@ -281,19 +576,24 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
       {Object.keys(auftrag.map).length > 0 && <details className="leise" style={{ flex: "1 1 260px", minWidth: 0 }} data-ki-wer>
         <summary>Wer ist wer? ({Object.keys(auftrag.map).length})</summary>
         <ul style={{ margin: "6px 0", paddingLeft: 18 }}>{Object.entries(auftrag.map).sort(([a], [b]) => a.localeCompare(b, "de", { numeric: true })).map(([t, w]) => <li key={t}><code>{t}</code> = {w}</li>)}</ul>
-        <label className="feld">Fragen der KI hier einfügen – sie erscheinen mit den echten Angaben<textarea rows={3} value={fragen} onChange={(e) => setFragen(e.target.value)} data-ki-fragen/></label>
-        {fragen.trim() && <p style={{ whiteSpace: "pre-wrap" }} data-ki-fragen-klar>{antwortenZurueck(auftrag.p, [{ name: "f", text: fragen }], auftrag.map)[0].text.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "")}</p>}
         <p>Bei der KI antwortest du mit den Platzhaltern, nicht mit den Namen.</p>
       </details>}
       </div>
-      <label className="feld" style={{ marginTop: 10 }}>Antwort der KI<textarea rows={4} value={antwort} onChange={(e) => setAntwort(e.target.value)} placeholder="Antwort hier einfügen …" data-ki-antwort/></label>
-      <div className="button-row"><button type="button" className="button primary" disabled={!antwort.trim()} onClick={lesen} data-ki-lesen>Plan lesen</button>
+      {/* 0.4.45 (HS4/Klaus 17.12.): „D12, D4, D01 …“ – welche Datei ist das? Zuordnung und Rückfragen je Datei, nur auf dem Gerät */}
+      <KennungenListe z={z} auftrag={auftrag}/>
+      <Rueckfragen z={z} auftrag={auftrag} fragen={fragen} setFragen={setFragen} melden={(t, halt) => setInfo({ text: t, halt })}/>
+      {weg === "kopieren" && <label className="feld" style={{ marginTop: 10 }}>Antwort der KI<textarea rows={4} value={antwort} onChange={(e) => setAntwort(e.target.value)} placeholder="Antwort hier einfügen …" data-ki-antwort/></label>}
+      <div className="button-row">{weg === "kopieren" && <button type="button" className="button primary" disabled={!antwort.trim()} onClick={lesen} data-ki-lesen>Plan lesen</button>}
         {fehlend.length > 0 && <button type="button" className="button" onClick={() => void nachfordern()} title={fehlend.join(", ")} data-ki-nachfordern><Copy size={15}/>Fehlende nachfordern ({fehlend.length})</button>}</div>
     </>}
     {info && <p className={`status-zeile ${info.halt ? "halt" : ""}`} role="status" aria-live="polite" data-ki-info>{info.text}</p>}
     {auftrag && zurueck.length > 0 && <div className="meldung halt" data-ki-zurueck-liste>
       <strong>Nicht an die KI gegangen ({zurueck.length})</strong> – darin stand nach dem Verdecken noch eine echte Angabe. Die Liste bleibt auf diesem Gerät.
-      <ul style={{ margin: "6px 0", paddingLeft: 18 }}>{zurueck.map((z, i) => <li key={i}>{z.name} – „{z.wert}“</li>)}</ul>
+      {/* 0.4.45 (Klaus 17.12.: „Antippen/Kopieren geht nicht“): Zeile antippen = ansehen (Steckbrief), Text markierbar, ganze Liste kopierbar */}
+      <ul style={{ margin: "6px 0", paddingLeft: 18, userSelect: "text", WebkitUserSelect: "text" }} data-ki-zurueck-zeilen>{zurueck.map((zz, i) => <li key={i}>
+        {zz.pfad && datei(zz.pfad) ? <button type="button" className="text-link" aria-expanded={zurueckAuge === zz.pfad} onClick={() => setZurueckAuge(zurueckAuge === zz.pfad ? "" : zz.pfad!)} data-ki-zurueck-zeile={zz.pfad}>{zz.name}</button> : zz.name} – „{zz.wert}“
+        {zurueckAuge === zz.pfad && datei(zz.pfad) && <div data-ki-zurueck-auge><Steckbrief z={z} d={datei(zz.pfad)!}/></div>}</li>)}</ul>
+      <button type="button" className="button klein" onClick={() => void kopieren(zurueck.map((zz) => `${zz.name} – „${zz.wert}“`).join("\n")).then((ok) => setInfo(ok ? { text: `Liste kopiert (${zurueck.length}). Sie bleibt auf diesem Gerät – nicht an die KI geben.` } : { text: "Kopieren ging nicht – den Text oben markieren.", halt: true }))} data-ki-zurueck-kopieren><Copy size={15}/>Liste kopieren</button>
       <button type="button" className="button klein" disabled={laeuft} onClick={() => { const neu = [...new Set([...verdeckenExtra, ...zurueck.map((z) => z.wert)])]; setVerdeckenExtra(neu); void erstellen(neu); }} data-ki-auch-verdecken>Diese Angaben auch verdecken und neu erstellen</button>
     </div>}
     {meldungen.length > 0 && <ul className="leise" data-ki-meldungen>{meldungen.slice(0, 12).map((m, i) => <li key={i}>{m}</li>)}{meldungen.length > 12 && <li>… und {meldungen.length - 12} weitere</li>}</ul>}
@@ -309,12 +609,14 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
         <div className="datei-haupt" style={{ minWidth: 0, flex: 1 }}>
           <strong className="datei-name" title={x.pfad}>{x.name}</strong>
           <span className="leise" style={{ display: "block", fontSize: 12 }}>
-            {[x.art, x.absenderEcht, x.betrifftEcht ? `für ${x.betrifftEcht}` : "", x.betrag ? `${x.betrag} € ${x.richtung === "rein" ? "rein" : x.richtung === "raus" ? "raus" : ""}`.trim() : ""].filter(Boolean).map((t) => `${t} · `).join("")}{x.kern && x.kern !== x.wahl ? `Kern: ${x.kern} · ` : ""}{x.fristen[0] ? `Frist ${x.fristen[0].datum.split("-").reverse().join(".")}${x.fristen[0].was ? ` (${x.fristen[0].was})` : ""} · ` : ""}{x.sicher}{x.begruendungEcht ? ` · ${x.begruendungEcht}` : ""}
+            {[x.art, x.absenderEcht, x.betrifftEcht ? `für ${x.betrifftEcht}` : "", x.betrag ? `${x.betrag} € ${x.richtung === "rein" ? "rein" : x.richtung === "raus" ? "raus" : ""}`.trim() : ""].filter(Boolean).map((t) => `${t} · `).join("")}{x.kern && x.kern !== x.wahl ? `Kern: ${x.kern} · ` : ""}{x.fristen[0] ? `Frist ${x.fristen[0].datum.split("-").reverse().join(".")}${x.fristen[0].was ? ` (${x.fristen[0].was})` : ""} · ` : ""}{x.sicher}{x.begruendungEcht ? <span className="ki-grund-breit" title={x.begruendungEcht}> · {x.begruendungEcht}</span> : null}
           </span>
         </div>
-        <select value={x.wahl} onChange={(e) => setze(x.kennung, { wahl: e.target.value })} aria-label="Fach" data-ki-fach>{KATEGORIEN.map((k) => <option key={k} value={k}>{k}</option>)}</select>
+        <select value={x.wahl} title={x.wahl} onChange={(e) => setze(x.kennung, { wahl: e.target.value })} aria-label="Fach" data-ki-fach>{KATEGORIEN.map((k) => <option key={k} value={k}>{k}</option>)}</select>
         {/* Auge, Stift, Papierkorb wie an jeder Datei (Klaus 28.11.: „auch wenn es direkt von der KI kommt“). */}
         {datei(x.pfad) && <DateiAktionen z={{ ...z, entfernen: (p) => { z.entfernen(p); setZeilen((l) => l.filter((y) => y.kennung !== x.kennung)); } }} d={datei(x.pfad)!} auge={!!x.auge} setAuge={(b) => setze(x.kennung, { auge: b })} stift={fid === `ki:${x.kennung}`} setStift={(b) => formularSetzen(`ki:${x.kennung}`, b)}/>}
+        {/* HS4 17.12. (Fotos 360 px): schmal steht der Grund als eigene zweite Unterzeile über die ganze Breite (höchstens 2 Zeilen), voller Text im Hinweis */}
+        {x.begruendungEcht && <span className="leise ki-grund-zeile" title={x.begruendungEcht} data-ki-grund>{x.begruendungEcht}</span>}
       </div>
       {fid === `ki:${x.kennung}` && datei(x.pfad) && <div data-ki-stift><FeldAendern z={z} d={datei(x.pfad)!} fertig={() => formularSetzen(`ki:${x.kennung}`, false)}/></div>}
       {x.auge && datei(x.pfad) && <div data-ki-auge><Steckbrief z={z} d={datei(x.pfad)!} bearbeiten={() => { setze(x.kennung, { auge: false }); formularSetzen(`ki:${x.kennung}`, true); }}/></div>}
@@ -323,3 +625,59 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     {lehrN > 0 && <p className="leise" style={{ fontSize: 12, margin: "10px 0 0" }} data-ki-lehr>{lehrN} Lehrfälle · <button type="button" className="link-knopf" onClick={() => void lehrSpeichern()} data-ki-lehr-speichern>Als Datei speichern</button></p>}
   </section>;
 }
+
+/** Kennungen des laufenden Auftrags: D01 = Dateiname (fetter Textlink öffnet den Steckbrief mit Vorschau). Bleibt, solange der Auftrag offen ist. */
+function KennungenListe({ z, auftrag }: { z: AppZustand; auftrag: Auftrag }) {
+  const [auf, setAuf] = useState<string | null>(null);
+  const nach = useMemo(() => new Map(z.dateien.map((d) => [d.pfad, d])), [z.dateien]);
+  const liste = Object.keys(auftrag.pfad).sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+  if (!liste.length) return null;
+  return <details className="leise ki-kennungen" data-ki-kennungen>
+    <summary>Kennungen ({liste.length}) – welche Datei ist D01 …?</summary>
+    <ul className="kennungen-liste">{liste.map((kn) => { const d = nach.get(auftrag.pfad[kn]); return <li key={kn} data-ki-kennung={kn}>
+      <code>{kn}</code> = {d ? <button type="button" className="text-link fett" aria-pressed={auf === kn} title={d.name} onClick={() => setAuf(auf === kn ? null : kn)} data-ki-kennung-datei>{d.name}</button> : <span className="leise">nicht mehr in der Liste</span>}
+      {d && auf === kn && <Steckbrief z={z} d={d}/>}
+    </li>; })}</ul>
+  </details>;
+}
+
+/** Rückfragen der KI hineinkopieren: jede Frage mit ihrer Datei (Auge) und einem Antwortfeld; die Antworten gehen gesammelt und verdeckt hinaus. */
+function Rueckfragen({ z, auftrag, fragen, setFragen, melden }: { z: AppZustand; auftrag: Auftrag; fragen: string; setFragen: (t: string) => void; melden: (t: string, halt?: boolean) => void }) {
+  const [antworten, setAntworten] = useState<Record<string, string>>({});
+  const [auf, setAuf] = useState<string | null>(null);
+  const nach = useMemo(() => new Map(z.dateien.map((d) => [d.pfad, d])), [z.dateien]);
+  const klar = fragen.trim() ? antwortenZurueck(auftrag.p, [{ name: "f", text: fragen }], auftrag.map)[0].text.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "") : "";
+  // je Zeile mit einer Kennung eine Frage; Zeilen ohne Kennung hängen an der vorigen
+  const eintraege: Array<{ id: string; kennungen: string[]; text: string }> = [];
+  for (const z0 of klar.split("\n").map((x) => x.trim()).filter(Boolean)) {
+    const kn = [...new Set((z0.match(/\bD\d{1,4}\b/g) || []).map((k) => k.replace(/^D(\d)$/, "D0$1")))].filter((k) => auftrag.pfad[k]);
+    if (kn.length || !eintraege.length) eintraege.push({ id: `${eintraege.length}`, kennungen: kn, text: z0 }); else eintraege[eintraege.length - 1].text += ` ${z0}`;
+  }
+  const senden = async () => {
+    const roh = eintraege.filter((e) => (antworten[e.id] || "").trim()).map((e) => `${e.kennungen.join(", ") || "Allgemein"}: ${antworten[e.id].trim()}`).join("\n");
+    if (!roh) return;
+    // Antworten können echte Namen enthalten: dieselbe Maske wie der Auftrag, mit denselben Platzhaltern
+    const m = auftragMaskierenBreit(auftrag.p, [{ kennung: "A01", pfad: "antwort", art: "text", text: roh, fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck], { verdecken: [], bleibt: [] }, auftrag.map);
+    const st = m.stuecke[0];
+    if (!st?.fassung || st.leck) { melden(`Antworten nicht kopiert: darin steht noch eine echte Angabe${st?.leck ? ` („${st.leck}“)` : ""} – bitte umformulieren.`, true); return; }
+    const t = st.fassung.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "");
+    const lk = await rahmenLeck(t); if (lk) { melden(`Antworten nicht kopiert: ${lk}`, true); return; } // Prüf-Sitzung 17.12. (3b)
+    const ok = await kopieren(t);
+    melden(ok ? `Antworten kopiert (${eintraege.filter((e) => antworten[e.id]?.trim()).length}) – bei der KI einfügen und senden.` : t, !ok);
+  };
+  return <details className="leise ki-rueckfragen" open data-ki-rueckfragen-box>
+    <summary>Rückfragen der KI beantworten</summary>
+    <label className="feld">Fragen der KI hier einfügen – sie erscheinen mit den echten Angaben und ihrer Datei<textarea rows={3} value={fragen} onChange={(e) => setFragen(e.target.value)} data-ki-fragen/></label>
+    {eintraege.length > 0 && <ul className="rueckfragen-liste" data-ki-fragen-klar>{eintraege.map((e) => <li key={e.id} data-ki-frage={e.kennungen.join(",") || "allgemein"}>
+      <p style={{ whiteSpace: "pre-wrap", margin: "4px 0" }}>{e.text}</p>
+      {e.kennungen.map((kn) => { const d = nach.get(auftrag.pfad[kn]); return d ? <span key={kn} className="frage-datei"><code>{kn}</code> → <button type="button" className="text-link fett" aria-pressed={auf === `${e.id}:${kn}`} title={d.name} onClick={() => setAuf(auf === `${e.id}:${kn}` ? null : `${e.id}:${kn}`)} data-ki-frage-datei={kn}>{d.name}</button>
+        {auf === `${e.id}:${kn}` && <Steckbrief z={z} d={d}/>}</span> : null; })}
+      <input className="feld-eingabe" value={antworten[e.id] || ""} onChange={(x) => setAntworten((a) => ({ ...a, [e.id]: x.target.value }))} placeholder="Deine Antwort …" aria-label={`Antwort zu ${e.kennungen.join(", ") || "der Frage"}`} data-ki-frage-antwort/>
+    </li>)}</ul>}
+    {eintraege.length > 0 && <div className="button-row"><button type="button" className="button klein" disabled={!eintraege.some((e) => antworten[e.id]?.trim())} onClick={() => void senden()} data-ki-antworten-kopieren><Copy size={15}/>Antworten kopieren</button></div>}
+    <p>Die Antworten gehen verdeckt hinaus (wie der Auftrag) – Namen werden zu den Platzhaltern.</p>
+  </details>;
+}
+
+/** Kurzer, fester Fingerabdruck einer Auswahl (FNV-1a), nur zum Vergleichen im Speicher. */
+function kurzHash(t: string): string { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return `${t.length}:${h.toString(36)}`; }

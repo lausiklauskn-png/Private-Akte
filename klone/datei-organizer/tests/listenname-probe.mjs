@@ -27,6 +27,8 @@ const FOTOS = process.env.DO_FOTOS;
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  // 0.4.45: Listen ab Werk zu (8 Zeilen) – diese Probe sucht einzelne Briefe in ganzen Listen, darum hier offen
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("do-liste-offen-v1")) localStorage.setItem("do-liste-offen-v1", JSON.stringify({ ordner: true, pruefen: true, fertig: true, arbeit: true, finden: true })); } catch { /* */ } });
   const p = await ctx.newPage(); p.setDefaultTimeout(8000); const fehler = []; p.on("pageerror", (e) => fehler.push(String(e)));
   await p.goto(basis + "#ordner"); await p.locator("[data-testordner]").click();
   await p.waitForFunction(() => !document.querySelector("[data-ladeanzeige]") && /Dateien im Eingang/.test(document.body.innerText), null, { timeout: 120000 }).catch(() => {});

@@ -19,8 +19,13 @@ async function einlesen(e, pdfLesen, tiefe = 0, bildLesen, kern) {
     d.felder.schriftstueck = { wert: "Unklar", sicher: false, grund: "leere Datei \u2013 Synchronisierung (z. B. OneDrive) noch nicht fertig? Original pr\xFCfen", quelle: "regel" };
     return aus;
   }
-  if (d.auffaellig || e.bytes.length > MAX_TEXT_BYTES) {
+  if (d.auffaellig) {
     d.textQuelle = "keiner";
+    return aus;
+  }
+  if (e.bytes.length > MAX_TEXT_BYTES) {
+    d.textQuelle = "keiner";
+    d.textGrund = `zu gro\xDF zum Einlesen (${Math.round(e.bytes.length / 1048576)} MB) \u2013 \u201EJetzt lesen\u201C liest Seite f\xFCr Seite`;
     return aus;
   }
   const k = kern && /^(pdf|office)$/.test(art.art || "") ? await kern(e.name, e.bytes, art.art).catch(() => null) : null;
@@ -38,6 +43,7 @@ async function einlesen(e, pdfLesen, tiefe = 0, bildLesen, kern) {
       d.kopfText = t.kopf;
       d.volltext = t.voll;
       d.textQuelle = t.voll.trim() ? "pdf" : "keiner";
+      if (!t.voll.trim()) d.textGrund = "kein Text erkannt (Scan ohne Textebene?) \u2013 \u201EJetzt lesen\u201C liest alle Seiten genau";
     } else if (art.art === "bild") {
       d.bild = leseExif(e.bytes) || void 0;
       d.textQuelle = "keiner";
