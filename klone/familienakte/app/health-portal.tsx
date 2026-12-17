@@ -254,6 +254,7 @@ import { beispielIdsVon, removeSampleFamily, sampleDataPresent, seedSampleFamily
 import { BspEcke, BspProvider } from "./bsp-ecke";
 import { ablageTitel } from "../lib/organizer-uebernahme";
 import { stammSetzen } from "./stammdaten";
+import { ichPersonenMerken } from "./ich-person";
 import { titelUmbenennen, type TitelAenderung, type UmbenennenErgebnis } from "./umbenennen";
 import { titelSchlecht } from "../stapel-werkzeug/kern/lesbar";
 import { AKTE_NEU_OEFFNEN, AKTE_NEU_VERSUCHEN, AKTE_NICHT_LESBAR, ORGANIZER_LEEREN, SPEICHER_VOLL, speicherFehler, speicherMeldungAus } from "../lib/speicher-fehler";
@@ -986,7 +987,7 @@ function HealthPortalContent() {
    *  öffnet ihren Aktenordner still neu, sobald sie ihn braucht – vor dem Übergeben, beim Öffnen von Tresor/Bibliothek, nach „Organizer
    *  leeren“ (Ereignis AKTE_NEU_OEFFNEN) und wenn das Fenster zurückkommt. Nie „Neustart nötig“. Nur der Aktenordner der App (nicht OneDrive). */
   // 2.28.121 B Punkt 12: Stammdaten der Personen als Wörterbuch beim Lesen (nur im Speicher dieser Seite).
-  useEffect(() => { stammSetzen(familyRecords); }, [familyRecords]);
+  useEffect(() => { stammSetzen(familyRecords); ichPersonenMerken(familyRecords); }, [familyRecords]);
   const akteFehlerRef = useRef(akteFehler); akteFehlerRef.current = akteFehler;
   const akteOeffnenLauf = useRef<Promise<FileSystemDirectoryHandle | null> | null>(null);
   const akteStand = useRef<{ handle: FileSystemDirectoryHandle | null; fehler: boolean }>({ handle: null, fehler: false });
@@ -5018,6 +5019,7 @@ function DocumentLibrary({ documents, records, relations, initialFocusId, initia
     await fuehre("liste", async () => aussortierText(await sammel.aussortieren(gewaehlt), false));
   };
   const leiste = sammel ? <><AuswahlLeiste name="Dokumente" gesamt={zeigen ? waehlbar.length : gewaehlt.length} gewaehlt={gewaehlt.length} onAlle={(alle) => setWahl(alle ? new Set(waehlbar) : new Set())}
+    onErste={zeigen && !(globalThis as { __auswahlStufenAlt?: boolean }).__auswahlStufenAlt ? (n) => setWahl(new Set(waehlbar.slice(0, n))) : undefined}
     aktionen={[
       { key: "bereich", label: "Bereich ändern", disabled: sammelLaeuft, onClick: () => { setSammelForm("bereich"); setSammelWert(""); setSammelMeldung(null); } },
       { key: "person", label: "Person zuordnen", disabled: sammelLaeuft || !personen.length, title: personen.length ? undefined : "Noch keine Person angelegt", onClick: () => { setSammelForm("person"); setSammelWert(""); setSammelMeldung(null); } },

@@ -38,16 +38,18 @@ let n = 0; const gruen = (t) => { n++; console.log(`🟢 ${t}`); };
   const seiten = [{ zeilen: [{ text: "Rechnung vom 1O.12.2026 über 12O,50 €" }, { text: "Kennzeichen: XY-AB 12O" }, { text: "Sehr geehrte Frau Mara Testfeld" }, { text: "IBAN DE89 37O4 0044 0532 0130 00" }] }];
   const a = ki.ocrAuftrag(tor, seiten);
   assert.ok(!/Mara|Testfeld/.test(a.auftrag) && a.leck === null, a.auftrag);
+  // 2.28.123 Härtung: eine IBAN mit Feldwort geht auch mit Lesefehlern („37O4“) nie lesbar hinaus – die KI kann sie darum nicht berichtigen.
+  assert.ok(!/DE89|0532 0130/.test(a.auftrag), `IBAN lesbar: ${a.auftrag}`);
   const ant = JSON.stringify([{ zeile: "S1Z1", alt: "1O.12.2026", neu: "10.12.2026" }, { zeile: "S1Z1", alt: "12O,50", neu: "120,50" }, { zeile: "S1Z2", alt: "12O", neu: "120" },
     { zeile: "S1Z3", alt: [...a.zeilen.get("S1Z3").matchAll(/⟦[^⟧]+⟧/g)][0]?.[0] || "⟦NAME-1⟧", neu: "Anna" }, { zeile: "S1Z1", alt: "gibtsnicht", neu: "x" }, { zeile: "S1Z4", alt: "37O4", neu: "3704" }]);
   const b = ki.ocrAntwortLesen(ant, a.zeilen, seiten);
-  assert.equal(b.length, 4, JSON.stringify(b));
+  assert.equal(b.length, 3, JSON.stringify(b));
   const d = b.find((x) => x.alt === "1O.12.2026"); assert.ok(d && d.s === 13 && d.art === "datum" && !d.schutz);
   assert.ok(b.find((x) => x.alt === "12O,50").art === "betrag");
-  assert.ok(b.find((x) => x.zeile === 1).schutz, "Kennzeichen geschützt"); assert.ok(b.find((x) => x.zeile === 3).schutz, "IBAN geschützt");
+  assert.ok(b.find((x) => x.zeile === 1).schutz, "Kennzeichen geschützt"); assert.ok(!b.some((x) => x.zeile === 3), "IBAN verdeckt – keine Berichtigung");
   assert.equal(ki.berichtigungsArt("VVohnung", "Wohnung"), "VVW"); assert.equal(ki.berichtigungsArt("Tl", "11"), "T1"); assert.equal(ki.berichtigungsArt("B5", "35"), "B3");
   assert.ok(!ki.istGeschuetzt("1O.12.2026", "Rechnung vom 1O.12.2026"), "Gegenprobe: Datum nicht geschützt");
-  gruen("Texterkennung prüfen: 4 von 6 Vorschlägen angenommen (Platzhalter und Unbekanntes abgewiesen), Lage im echten Text, Kennzeichen/IBAN geschützt");
+  gruen("Texterkennung prüfen: 3 von 6 Vorschlägen angenommen (Platzhalter, verdeckte IBAN und Unbekanntes abgewiesen), Lage im echten Text, Kennzeichen geschützt");
 }
 { // Lernen – nur Zählwerte
   let z = {};
@@ -124,5 +126,34 @@ let n = 0; const gruen = (t) => { n++; console.log(`🟢 ${t}`); };
   l = u.lernpaarMerken(l, "Kundennumrner", "Kundennummer"); assert.equal(l[0].n, 2);
   let voll = []; for (let i = 0; i < u.LERNPAAR_MAX + 5; i++) voll = u.lernpaarMerken(voll, `Wort${i}x`, `Wort${i}y`); assert.equal(voll.length, u.LERNPAAR_MAX);
   gruen("Lernpaare: übernommen → nächstes Lesen ohne KI richtig (markiert, Wort-Box bleibt), nur ganze Wörter, keine Platzhalter/Mehrwort; Gegenprobe ohne Paar unverändert; begrenzt");
+}
+{ // 2.28.123 Ausschlussverfahren (Klaus): erst aus den übrigen Unterlagen ausschließen, dann fragen. Erfunden: Abrechnungen Firma A Jan–Okt,
+  // Kündigung bei A zum 31.10., Vertrag mit B ab 01.11.; eine Abrechnung „Mai“ ohne Firmenkopf im zweiten Stück (Stücke zu 12).
+  const monate = ["Januar", "Februar", "März", "April", "Juni", "Juli", "August", "September", "Oktober"];
+  const teile = [
+    ...monate.map((m, i) => ({ id: `a${i}`, text: `Alfa Logistik GmbH\nEntgeltabrechnung ${m} 2025\nMara Testfeld, Personal-Nr. 0815`})),
+    { id: "kuend", text: "Alfa Logistik GmbH\nKündigung des Arbeitsverhältnisses zum 31.10.2025\nMara Testfeld" },
+    { id: "vertrag", text: "Beta Spedition GmbH\nArbeitsvertrag mit Mara Testfeld, Beginn 01.11.2025" },
+    { id: "dez", text: "Beta Spedition GmbH\nEntgeltabrechnung Dezember 2025" },
+    { id: "mai", text: "Entgeltabrechnung Mai 2025\nMara Testfeld\nBrutto 3.000,00 €" },
+  ];
+  const r = await ki.kiSortieren(tor, null, teile, ["Arbeit & Einkommen", "Sonstiges"], ["Entgeltabrechnung", "Kündigung", "Vertrag"]);
+  assert.ok("kopieren" in r && r.kopieren.length === 2, JSON.stringify(Object.keys(r)));
+  const zwei = r.kopieren[1];
+  assert.ok(zwei.auftrag.includes(ki.AUSSCHLUSS_SATZ), "Ausschluss-Satz fehlt");
+  assert.ok(/Übersicht aller 13 gewählten Unterlagen/.test(zwei.auftrag) && /T10: Alfa Logistik GmbH · Kündigung des Arbeitsverhältnisses zum 31\.10\.2025/.test(zwei.auftrag) && /T11: Beta Spedition GmbH · Arbeitsvertrag mit ⟦[A-Z]+-\d+⟧, Beginn 01\.11\.2025/.test(zwei.auftrag), zwei.auftrag.slice(0, 1500));
+  assert.ok(/### T13\n/.test(zwei.auftrag) && !/### T1\n/.test(zwei.auftrag), "Nummern über die Stücke hinweg");
+  assert.ok(!/Mara|Testfeld/.test(zwei.auftrag), "Übersicht verdeckt keine Namen");
+  assert.deepEqual(zwei.kennungen.map((k) => k.k), ["T13"]);
+  // die KI ordnet ohne Rückfrage zu (Mai liegt vor der Kündigung zum 31.10.) – die Antwort mit „nr“: 13 trifft den Teil „mai“
+  const m = zwei.lesen(JSON.stringify([{ nr: 13, absender: "Alfa Logistik GmbH", art: "Entgeltabrechnung", datum: "2025-05-31", bereich: "Arbeit & Einkommen", frist: null, fristWas: "", grund: "Mai liegt vor der Kündigung bei Alfa zum 31.10.; Beta erst ab 01.11." }]));
+  assert.equal(m.get("mai")?.absender, "Alfa Logistik GmbH");
+  // Gegenprobe alter Stand: ohne Satz und Übersicht sieht das zweite Stück weder Kündigung noch Vertrag – die KI müsste fragen
+  globalThis.__ausschlussAlt = true;
+  const g = await ki.kiSortieren(tor, null, teile, ["Arbeit & Einkommen", "Sonstiges"], ["Entgeltabrechnung"]);
+  delete globalThis.__ausschlussAlt;
+  const gz = "kopieren" in g ? g.kopieren[1].auftrag : "";
+  assert.ok(!gz.includes(ki.AUSSCHLUSS_SATZ) && !/Kündigung|Beta Spedition/.test(gz), gz.slice(0, 600));
+  gruen("Ausschlussverfahren: Satz und verdeckte Übersicht aller 13 Unterlagen vor jedem Stück, Nummern T1–T13 über die Stücke, Antwort „nr 13“ → Mai = Alfa; Gegenprobe alter Stand: Stück 2 ohne Kündigung/Vertrag");
 }
 console.log(`\nMit KI bearbeiten: ${n} grün`);

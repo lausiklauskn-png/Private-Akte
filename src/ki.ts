@@ -10,7 +10,9 @@
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
-import { GRENZEN_VORGABE, eurGenau, eurText, grenzenLesen, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
+import { GRENZEN_VORGABE, eurGenau, eurText, eurVon, grenzenLesen, kostenAusAntwort, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
+/** Antwortlänge je Anfrage des Organizers (ein Teil hat bis zu 50 Dateien; wie DIREKT_MAX_TOKENS der Familienakte). */
+const RAHMEN_MAX_TOKENS = 8000;
 import { auf, istPaket, schluesselEnde, zu } from "./kikern/schluessel.ts";
 import { istAdressen, WERKZEUG_TAFEL, GRUPPEN_TITEL, MIT_GO, werkzeugAn, werkzeugeAn } from "./kikern/werkzeuge.ts";
 import { anweisungPruefer, type Pruefliste } from "../klone/familienakte/lib/claude-tor.ts";
@@ -44,6 +46,7 @@ type TresorApi = {
   akten: { lesen: () => Promise<AktenStand>; zuordnen: (id: string, soll: { akten: string[]; personen: string[]; absender: string | null }) => Promise<void>; akteAnlegen: (titel: string, person: string | null) => Promise<string> };
   geld: { posten: () => Promise<Posten[]>; euro: (cent: number) => string; eintragen: (e: { titel: string; cent: number; rein: boolean; wofuer: string; am: string }) => Promise<{ id: string }>; entfernen: (id: string) => Promise<void> };
   bank: { konten: () => Promise<Konto[]>; umsaetze: () => Promise<Umsatz[]> };
+  rahmen: { leckPruefen: (text: string) => Promise<{ leck: boolean; grund: string }> };
   ki: {
     roh: () => Promise<{ dokumente: Dok[]; records: FamilyRecordUnion[] }>;
     termin: (e: { art: "frist" | "aufgabe" | "erinnerung"; titel: string; datum: string; uhrzeit: string; docId: string | null }) => Promise<string>;
@@ -685,6 +688,25 @@ const api = {
   schluessel, tag: () => tagLesen(), euro: (eur: number) => eurGenau(eur), euroGrenze: (eur: number) => eurText(eur),
   frei: { lesen: freiLesen, setzen: freiSetzen },
   profil, gespraech, kopie, zielName: ZIEL_NAME,
+  /** 2.28.123 (wie Familienakte app/akte-ki.ts claudeDirekt, Vorschlag DO #177): „Direkt mit Claude“ für den Datei-Organizer im Rahmen.
+   *  Derselbe Schlüssel, Anbieter und dieselben Grenzen wie im ✦ (Tagesgrenze vor jeder Anfrage, Kosten danach gebucht). Der Organizer gibt nur
+   *  pseudonymisierten Text hinein; VOR dem Senden prüft die Akte trotzdem selbst gegen ihr Profil (leckPruefen) – steht etwas lesbar da, oder
+   *  ist das Profil leer, geht nichts hinaus. Ohne Schlüssel kommt der Grund zurück (dann nimmt der Organizer den Kopier-Weg). */
+  async rahmenDirekt(): Promise<{ fragen: (auftrag: string, signal?: AbortSignal) => Promise<string> } | { grund: string }> {
+    const e = einstLesen(), s = await schluesselHolen(e.anbieter);
+    if (!s.wert) return { grund: s.fehler || "Kein Claude-Schlüssel eingetragen (✦ › Einstellungen)." };
+    if (!anbieterVon(e.anbieter).eu && !e.euOk) return { grund: "Der Anbieter ist noch nicht bestätigt (✦ › Einstellungen)." };
+    const bote = claudeBote(s.wert);
+    return { fragen: async (auftrag, signal) => {
+      const text = String(auftrag || "");
+      const l = await T().rahmen.leckPruefen(text); if (l.leck) throw new Error(l.grund || "Nicht gesendet: die Prüfung der Akte hat etwas gefunden.");
+      const g = einstLesen().grenzen, tag = tagLesen();
+      if (tag.eur >= g.jeTagEur) throw new Error(`Die Tagesgrenze für Claude ist erreicht (${eurText(tag.eur)} von ${eurText(g.jeTagEur)} heute). Morgen geht es weiter – oder die Grenze unter ✦ › Einstellungen anheben.`);
+      const a = await bote.sende({ model: einstLesen().modell, max_tokens: RAHMEN_MAX_TOKENS, messages: [{ role: "user", content: text }] } as never, signal) as { content?: Array<{ type: string; text?: string }>; model?: string; usage?: Parameters<typeof kostenAusAntwort>[0]["usage"] };
+      try { schreiben(TAG, tagesStandPlus(tagLesen(), eurVon(kostenAusAntwort(a).usd))); } catch { /* Buchen ist Beiwerk – die Antwort zählt */ }
+      return (a.content || []).filter((b) => b.type === "text").map((b) => b.text || "").join("\n");
+    } };
+  },
 };
 export type PrivateAkteKI = typeof api;
 (window as unknown as { PrivateAkteKI: PrivateAkteKI }).PrivateAkteKI = api;

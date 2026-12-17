@@ -2269,6 +2269,16 @@ A['echt-wfpdf'] = async e => {
 /* Übergabe aus dem eigenständigen Datei-Organizer (0.7.4, Organizer 0.4.19, Klaus 18.11.): er öffnet `?empfang=organizer` im selben
    Browser; sobald der Tresor offen ist, meldet die Akte „pa-empfang-bereit“ an das öffnende Fenster und nimmt dasselbe Paket an wie
    aus dem Rahmen. Nur Fenster derselben Adresse. */
+/* Haken für den Datei-Organizer im Rahmen (2.28.123, wie window.FamilienakteRahmen der Familienakte; Brücke rahmen/organizer-bruecke.js):
+   Leck-Prüfung, „Person = du“ und Gesundheit aus tresor.js (src/rahmen-akte.ts), „Direkt mit Claude“ aus ki.js (erst bei Bedarf geladen). */
+const kiFuerRahmen = async () => { if (!window.PrivateAkteKI) { if (!window.PAKiLaden) throw new Error('Der Co-Pilot ist nicht geladen.'); await window.PAKiLaden(); } return window.PrivateAkteKI; };
+window.PrivateAkteRahmen = {
+  leckPruefen: text => T().rahmen.leckPruefen(String(text || '')),
+  kiDirekt: async () => { try { return await (await kiFuerRahmen()).rahmenDirekt(); } catch (e) { return { grund: fehlerText(e) }; } },
+  ich: () => T().rahmen.ich(),
+  ichImText: text => T().rahmen.ichImText(String(text || '')),
+  gesundheitZurKi: () => { try { return T().rahmen.gesundheitZurKi(); } catch { return 'verdeckt'; } },
+};
 const empfang = { an:new URLSearchParams(location.search).get('empfang') === 'organizer' && !!window.opener, uhr:0 };
 function empfangStarten(){ if (!empfang.an || empfang.uhr) return; const sag = () => { try { window.opener.postMessage({typ:'pa-empfang-bereit'}, location.origin); } catch { clearInterval(empfang.uhr); } }; sag(); empfang.uhr = setInterval(sag, 500); setTimeout(() => clearInterval(empfang.uhr), 120000); }
 addEventListener('message', async ev => {

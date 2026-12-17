@@ -1,4 +1,5 @@
 {
+"abgleich-volltext-123.test.mjs": 60,
 "akte-annahme.test.mjs": 10,
 "akte-robust.test.mjs": 37,
 "aktensicherung.test.mjs": 22,
@@ -113,6 +114,7 @@
 "laufwerk.test.mjs": 24,
 "laufzeile-122.test.mjs": 70,
 "laufzeile-herz-122.test.mjs": 110,
+"laufzeile-kurz-123.test.mjs": 80,
 "lernbericht.test.mjs": 15,
 "lesbare-kopie.test.mjs": 30,
 "lesekern.test.mjs": 34,
@@ -135,6 +137,9 @@
 "oberflaeche-121.test.mjs": 17,
 "ordnerwahl.test.mjs": 20,
 "organizer-klon.test.mjs": 35,
+"organizer-kidirekt-123.test.mjs": 40,
+"auswahl-stufen-123.test.mjs": 90,
+"organizer-ich-123.test.mjs": 60,
 "organizer-text-122.test.mjs": 90,
 "organizer-uebernahme.test.mjs": 13,
 "paket.test.mjs": 19,
