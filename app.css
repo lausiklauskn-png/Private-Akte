@@ -265,6 +265,9 @@ textarea.feld{min-height:58px;max-height:60vh;field-sizing:content}
 .ordzeile strong{display:block;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ordzeile small{color:var(--muted);font-size:12px}
 .ordzeile .warn{color:var(--red);font-weight:600}
+.ordzeile .ord-ok{color:var(--teal);font-weight:600}
+.ord-offen{color:var(--red);font-weight:600}
+.ord-frage{display:inline-grid;place-items:center;width:1rem;height:1rem;border-radius:50%;background:var(--red);color:#fff;font-size:.6875rem;line-height:1;margin-right:2px}
 .feld.schmal{width:auto;max-width:42%;flex:none;padding:6px 8px;font-size:13px}
 
 /* Klone im Rahmen (0.5.0): Datei-Organizer und Workflow PDF füllen den Schirm, oben eine flache Leiste mit dem Rückweg. */

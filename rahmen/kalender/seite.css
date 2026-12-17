@@ -59,7 +59,7 @@ html.pa-nur-glocke,html.pa-nur-glocke body{background:transparent}
 .mk-voll .mk-stunden{grid-auto-rows:clamp(20px,calc((100dvh - 430px) / 14),44px)}
 .mk-voll .mk-woche{min-height:0}
 .mk-voll .mk-wochen-monat .mk-woche{min-height:clamp(44px,calc((100dvh - 470px) / 6),110px)}
-body.mk-voll-an .mein-kalender.mk-voll{bottom:66px}
+body.mk-voll-an .mein-kalender.mk-voll{bottom:var(--pa-kaesten-h,66px)}
 body.mk-voll-an .pa-kaesten{position:fixed;left:0;right:0;bottom:0;z-index:1001;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;
   padding:6px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--canvas,#f8fafd);
   border-top:1px solid var(--line,#ddd6ee);max-height:60dvh;overflow:auto}

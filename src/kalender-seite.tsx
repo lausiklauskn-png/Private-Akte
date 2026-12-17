@@ -126,6 +126,10 @@ function Seite() {
     catch (g) { setFehler(g instanceof Error ? g.message : String(g)); }
   }, []);
   useEffect(() => { void laden(); }, [laden]);
+  // Vollbild (0.9.30): der Kalender endet über der Kästen-Leiste. Ihre Höhe hängt am Stil des Klons (2.28.122: Überschriften als Pillen, 9 px höher) –
+  // darum gemessen statt fest: --pa-kaesten-h folgt der echten Höhe, seite.css nimmt sie als Abstand unten.
+  useEffect(() => { const k = document.querySelector("[data-pa-kaesten]"); if (!k || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => document.body.style.setProperty("--pa-kaesten-h", `${Math.ceil(k.getBoundingClientRect().height)}px`)); ro.observe(k); return () => ro.disconnect(); });
   // Verbundener Kalender (Google, Microsoft, Gerätekalender, Datei): Abgleich und Anmeldung der Familienakte, unverändert.
   const fuehrer = useFuehrer(laden);
   useKalenderAutoAbgleich(fuehrer ? stand.handle : null, stand.records, stand.relations, laden, setMeldung);

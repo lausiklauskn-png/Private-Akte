@@ -86,7 +86,8 @@ const VORLAUF: Record<FristArt, { vorlauf: number; postweg: number; tun: string 
  * Fällt die Erinnerung in die Vergangenheit, gilt heute.
  */
 export function fristVorlauf(art: FristArt, datum: string, heute?: string): Vorlauf {
-  const v = VORLAUF[art];
+  // Unbekannte Art (Eintrag aus einer neueren Fassung, einer anderen App oder einem Backup): wie „allgemein“ – vorher stürzte die ganze Seite ab.
+  const v = VORLAUF[art] || VORLAUF.allgemein;
   const handelnBis = werktagDavor(datum);
   const abschicken = v.postweg ? werktageZurueck(handelnBis, v.postweg) : handelnBis;
   let erinnerungAm = werktagDavor(plusTage(abschicken, -v.vorlauf));
@@ -203,7 +204,9 @@ export function fristenOhneBlick(text: string, wegFristen: Array<{ title?: strin
     const b = fristAbgleichen(null, { briefdatum: lesung.briefdatum, fristen: [f] }, weg, optionen.heute);
     if (b) machen(b);
   }
-  return aus;
+  // Klaus 10.12.2026 (GTÜ-Bericht): „HU fällig 31.01.2051“ kam aus einer Gerätenummer – eine Frist mehr als 10 Jahre voraus ist keine.
+  const grenze = `${Number(optionen.heute.slice(0, 4)) + 10}${optionen.heute.slice(4)}`;
+  return aus.filter((a) => a.dueAt <= grenze);
 }
 
 type TerminLike = { recordType?: string; status?: string; data?: unknown };

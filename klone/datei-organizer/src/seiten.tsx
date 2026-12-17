@@ -341,9 +341,16 @@ export function OrdnerSeite({ z, gehe }: P) {
  *  eigenem Haken (alles von der Pensionskasse auf einmal bestätigen). Absender mit nur einem Brief stehen danach ohne Kopfzeile; gibt es keine Gruppe
  *  mit mindestens zwei Briefen, bleibt die Liste flach. Reihenfolge der Gruppen nach dem Alphabet, darin wie bisher. */
 export function gruppenNachAbsender(liste: Datei[]): Array<{ name: string; dateien: Datei[] }> {
-  const nach = new Map<string, Datei[]>();
-  for (const d of liste) { const k = absenderKurz(d.felder.absender?.wert); const l = nach.get(k) || []; l.push(d); nach.set(k, l); }
-  const gruppen = [...nach.entries()].filter(([k, l]) => k && l.length >= 2).sort(([a], [b]) => a.localeCompare(b, "de"));
+  // Paket 122: zuerst nach Vorgang (wiederkehrende Kopfzeile, „Jährliche Mitteilung 2024“; oder vom KI-Plan), dann nach Absender – je ab zwei Briefen
+  const bilden = (rest: Datei[], schluessel: (d: Datei) => string) => {
+    const nach = new Map<string, Datei[]>();
+    for (const d of rest) { const k = schluessel(d); const l = nach.get(k) || []; l.push(d); nach.set(k, l); }
+    return [...nach.entries()].filter(([k, l]) => k && l.length >= 2).sort(([a], [b]) => a.localeCompare(b, "de"));
+  };
+  const nachVorgang = bilden(liste, (d) => (d.vorgang || "").replace(/\s+/g, " ").trim());
+  const inVorgang = new Set(nachVorgang.flatMap(([, l]) => l.map((d) => d.pfad)));
+  const nachAbsender = bilden(liste.filter((d) => !inVorgang.has(d.pfad)), (d) => absenderKurz(d.felder.absender?.wert));
+  const gruppen = [...nachVorgang, ...nachAbsender];
   if (!gruppen.length) return [{ name: "", dateien: liste }];
   const inGruppe = new Set(gruppen.flatMap(([, l]) => l.map((d) => d.pfad)));
   return [...gruppen.map(([name, dateien]) => ({ name, dateien })), { name: "", dateien: liste.filter((d) => !inGruppe.has(d.pfad)) }].filter((g) => g.dateien.length);

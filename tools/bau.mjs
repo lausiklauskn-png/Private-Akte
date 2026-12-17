@@ -6,6 +6,7 @@ import { compile as twCompile } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 const wurzel = fileURLToPath(new URL("..", import.meta.url));
 const pin = JSON.parse(await readFile(`${wurzel}klone/familienakte.herkunft.json`, "utf8"));
@@ -25,25 +26,28 @@ const kiZiel = `${wurzel}ki.js`;
 // Kalender und Notizen: die unveränderten React-Ansichten der Familienakte (src/kalender-seite.tsx ist nur das Gestell) und ihre
 // Stildatei, für die Seite rahmen/kalender/index.html.
 const kalBanner = `/* Private Akte – Kalender und Notizen: gebaut aus src/kalender-seite.tsx und klone/familienakte @ ${pin.commit.slice(0, 7)}. Nicht von Hand ändern: npm run bau */`;
-const kalJs = (await build({ entryPoints: [`${wurzel}src/kalender-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } })).outputFiles[0].text;
+// Seit Familienakte 2.28.112 holen Teile des Klons ihre Stile selbst (`import "./x.css"`, dort bündelt Next sie; seit 2.28.122 liegen sie im
+// Paket stapel-werkzeug/): hier lädt esbuild CSS-Importe leer, und jede importierte Stildatei kommt unverändert, in Import-Reihenfolge, hinter
+// den Tailwind-Teil der Stildatei der Seite (aus dem metafile des Bündels – keine feste Liste, die beim nächsten Nachzug veraltet).
+const mitCss = { loader: { ".css": "empty" }, metafile: true };
+const cssImporte = async (meta) => { let aus = ""; for (const d of Object.keys(meta.inputs).filter((f) => f.endsWith(".css")))
+  aus += (await transform(await readFile(resolve(d), "utf8"), { loader: "css", minify: true, legalComments: "none" })).code; return aus; };
+const kalBau = await build({ entryPoints: [`${wurzel}src/kalender-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
+  ...mitCss, define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } });
+const kalJs = kalBau.outputFiles[0].text, kalImportCss = await cssImporte(kalBau.metafile);
 // Die Stildatei wie in der Familienakte: Tailwind (dieselbe Fassung wie dort) mit seinem Grundstil und den Klassen aus den Ansichten
 // des Klons, danach verkleinert. Ohne den Grundstil sitzen Knöpfe und Abstände anders als im Original (Klaus 18.11.).
 const klon = `${wurzel}klone/familienakte`;
 const tw = await twCompile(await readFile(`${klon}/app/globals.css`, "utf8"), { base: `${klon}/app`, onDependency() {} });
 const klassen = new Scanner({ sources: [{ base: klon, pattern: "app/**/*.tsx", negated: false }, { base: klon, pattern: "index.html", negated: false }] }).scan().sort();
 const kalCss = `${kalBanner}\n${(await transform(tw.build(klassen), { loader: "css", minify: true, legalComments: "none" })).code}`;
-const kalZiele = [[`${wurzel}rahmen/kalender/kalender.js`, kalJs], [`${wurzel}rahmen/kalender/kalender.css`, kalCss]];
+const kalZiele = [[`${wurzel}rahmen/kalender/kalender.js`, kalJs], [`${wurzel}rahmen/kalender/kalender.css`, kalCss + kalImportCss]];
 // Stapel prüfen (0.9.44): das unveränderte Werkzeug der Familienakte (app/stapel-pruefen.tsx samt Kern), src/stapel-seite.tsx ist das Gestell;
 // dieselbe Stildatei wie der Kalender (Tailwind aus dem Klon), für die Seite rahmen/stapel/index.html.
 const stBanner = `/* Private Akte – Stapel prüfen: gebaut aus src/stapel-seite.tsx und klone/familienakte @ ${pin.commit.slice(0, 7)}. Nicht von Hand ändern: npm run bau */`;
-// Seit Familienakte 2.28.112 holt der PDF-Leser seine Stile selbst (`import "./pdf-leser.css"` in app/pdf-leser.tsx, dort bündelt Next sie):
-// hier lädt esbuild CSS-Importe leer, und die Stildatei des PDF-Lesers kommt unverändert hinter den Tailwind-Teil von stapel.css.
-const stJs = (await build({ entryPoints: [`${wurzel}src/stapel-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
-  loader: { ".css": "empty" }, define: { "process.env.NODE_ENV": '"production"' }, banner: { js: stBanner } })).outputFiles[0].text;
-const leserCssDatei = `${klon}/app/pdf-leser.css`;
-const leserCss = (await transform(await readFile(leserCssDatei, "utf8"), { loader: "css", minify: true, legalComments: "none" })).code;
-kalZiele.push([`${wurzel}rahmen/stapel/stapel.js`, stJs], [`${wurzel}rahmen/stapel/stapel.css`, kalCss.replace(kalBanner, stBanner) + leserCss]);
+const stBau = await build({ entryPoints: [`${wurzel}src/stapel-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
+  ...mitCss, define: { "process.env.NODE_ENV": '"production"' }, banner: { js: stBanner } });
+kalZiele.push([`${wurzel}rahmen/stapel/stapel.js`, stBau.outputFiles[0].text], [`${wurzel}rahmen/stapel/stapel.css`, kalCss.replace(kalBanner, stBanner) + await cssImporte(stBau.metafile)]);
 // Der Rechen-Worker der Bedeutungssuche liegt byte-gleich aus dem Klon unter native/ (dort sucht ihn der Klon: document.baseURI).
 const workerQuelle = await readFile(`${wurzel}klone/familienakte/public/native/familienakte-meaning-worker.js`);
 const workerZiel = `${wurzel}native/familienakte-meaning-worker.js`;

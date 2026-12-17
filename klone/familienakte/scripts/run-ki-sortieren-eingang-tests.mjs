@@ -5,6 +5,9 @@ import { readFileSync } from "node:fs";
 import { kiWegAuftrag, kiWegZurueck, fragenKlar } from "../lib/ki-weg.ts";
 import { eingangAuftrag, eingangPlanLesen, fragenLesbar, alsVorschlag, lehrfaelle, QUELLE_GROSSE_KI, kiAblage, direktAblegen, nachVorgang, cent, fehlendeKennungen, nachforderText, planErgaenzen } from "../lib/ki-sortieren-eingang.ts";
 import { FAMILY_CATEGORIES } from "../lib/family-categories.ts";
+import { planPruefen } from "../lib/sortierkern/ki-sortieren.ts";
+import { betrifftBereinigen } from "../lib/ki-sortieren-eingang.ts";
+import { karteEinordnen, benennenVorschlag } from "../stapel-werkzeug/ki-einordnen.ts";
 const w = {};
 new Function("window", "self", "globalThis", readFileSync("public/native/25_pseudonym.js", "utf8"))(w, w, w);
 const p = w.SbkimPseudonym || globalThis.SbkimPseudonym;
@@ -44,6 +47,17 @@ ok("Lehrfall: Korrektur, ohne Platzhalter", lf[0].geaendert && !JSON.stringify(l
   const ab = kiAblage(p, { ...r2.zeilen[0], wahl: r2.zeilen[0].fach }, a, "brief.pdf", true);
   ok("Alles übernehmen: Bereich, Absender, Person echt, Frist", ab.bereich === "Energie & Versorgung" && ab.absender === "Stadtwerke Beispielstadt GmbH" && (!tok || ab.betrifft.join() === "Mara Testfeld") && ab.fristen[0]?.dueAt === "2027-01-15" && ab.vorgangAnlegen, JSON.stringify(ab));
   ok("Alles übernehmen: erfundene Person verworfen", !ab.betrifft.some((x) => /⟦/.test(x)));
+  // 121 B Punkt 8 (Klaus 15.12.2026): Mischtext „Mara [[NAME-1]]“ und der echte Name → Person gesetzt, keine Meldung „nur Platzhalter“
+  if (tok) {
+    const roh = tok.replace("⟦", "[[").replace("⟧", "]]");
+    const plan3 = "```json\n" + JSON.stringify({ plan: [{ kennung: "D01", bereich: "Energie & Versorgung", betrifft: [`Mara ${roh}`, `${tok} (Kundin)`], sicher: "hoch" }, { kennung: "D02", bereich: "Gesundheit & Pflege", betrifft: "Mara Testfeld", sicher: "hoch" }] }) + "\n```";
+    const r3 = eingangPlanLesen(p, plan3, a);
+    const ab3 = kiAblage(p, { ...r3.zeilen[0], wahl: r3.zeilen[0].fach }, a, "brief.pdf"), ab4 = kiAblage(p, { ...r3.zeilen[1], wahl: r3.zeilen[1].fach }, a, "kasse.pdf");
+    ok("121-B: Platzhalter in Mischtext und echter Name → Person gesetzt, keine Meldung „nur Platzhalter“", ab3.betrifft.join() === "Mara Testfeld" && ab4.betrifft.join() === "Mara Testfeld" && !r3.meldungen.some((m) => /nur Platzhalter/.test(m)), JSON.stringify({ b3: ab3.betrifft, b4: ab4.betrifft, m: r3.meldungen }));
+    const alt = planPruefen(plan3, Object.keys(a.fassung), FAMILY_CATEGORIES, a.id);
+    ok("121-B Gegenprobe ohne Bereinigung: der Kern meldet „nur Platzhalter“ und lässt die Person weg", alt.meldungen.some((m) => /nur Platzhalter/.test(m)) && !alt.eintraege[1]?.betrifft, alt.meldungen.join(" | "));
+    ok("121-B: Fremdes ohne Platzhalter bleibt Klartext (Kern lässt es weg)", betrifftBereinigen('{"betrifft":["Nachbar Kurt"]}', a.map) === '{"betrifft":["Nachbar Kurt"]}');
+  }
   ok("„niedrig“ ab Werk ohne Haken", direktAblegen(r2.zeilen[0]) && !direktAblegen(r2.zeilen[1]));
   // Klaus 29.11.: übernommen heißt fertig – auch „niedrig“, einmal angehakt; die Notiz nennt „von KI“, nicht „unsicher“/„Sicherheit“.
   const ab2 = kiAblage(p, { ...r2.zeilen[1], wahl: r2.zeilen[1].fach }, a, "kasse.pdf");
@@ -102,6 +116,18 @@ ok("Lehrfall: Korrektur, ohne Platzhalter", lf[0].geaendert && !JSON.stringify(l
   ok("Antwort mit eigener Auftragsnummer wird gelesen", eigen.zeilen.length === 1, eigen.meldungen.join(" | "));
   const ab = eingangPlanLesen(p, '```json\n{"auftrag":"' + v.id + '","plan":[{"kennung":"D01","bereich":"Versicherungen","sicher":"hoch"},{"kennung":"D02","bereich":"Ener', v);
   ok("Abgeschnittene Antwort: vollständige Einträge zählen", ab.zeilen.length === 1 && ab.meldungen.some((m) => /abgeschnitten/.test(m)), ab.meldungen.join(" | "));
+}
+{ // 2.28.115 C/C2: lib/ki-einordnen.ts (ohne Oberfläche; Stapel, Eingang, später Datei-Organizer)
+  const ki = { bereich: "Energie & Versorgung", art: "Abrechnung", absender: "Stadtwerke Musterhausen" };
+  const schlecht = karteEinordnen({ titel: "20261209 1449", bereich: "Sonstiges", absender: "Deutsche", datum: "2026-01-03", extra: 1 }, ki);
+  ok("Karte: nichtssagender Titel → Absender – Art – Datum, Bereich/Absender als Vorschlag, eigene Felder bleiben", schlecht.titel === "Stadtwerke Musterhausen – Abrechnung – 03.01.2026" && schlecht.bereich === "Energie & Versorgung" && schlecht.absender === "Stadtwerke Musterhausen" && schlecht.extra === 1, JSON.stringify(schlecht));
+  const gut = karteEinordnen({ titel: "Jahresabrechnung Strom 2026", bereich: "Sonstiges", absender: "", datum: null }, ki);
+  ok("Gegenprobe: guter Titel bleibt", gut.titel === "Jahresabrechnung Strom 2026" && gut.absender === "Stadtwerke Musterhausen");
+  const leer = karteEinordnen({ titel: "Scan 3", bereich: "Wohnen", absender: "Hausverwaltung", datum: null }, {});
+  ok("KI sagt nichts → alles bleibt", leer.titel === "Scan 3" && leer.bereich === "Wohnen" && leer.absender === "Hausverwaltung");
+  const v = benennenVorschlag({ docId: "d1", alt: "Post KI – Brief 2 von 5", datum: "2026-04-18T00:00:00.000Z" }, { art: "Rechnung", absender: "Autohaus Erfunden" });
+  ok("Bestand: Vorschlag für nichtssagenden Titel", v?.neu === "Autohaus Erfunden – Rechnung – 18.04.2026" && v.docId === "d1", JSON.stringify(v));
+  ok("Bestand: kein Vorschlag bei gutem Titel (Gegenprobe) oder leerer Antwort", benennenVorschlag({ docId: "d2", alt: "Steuerbescheid 2025" }, ki) === null && benennenVorschlag({ docId: "d3", alt: "IMG_0042" }, {}) === null);
 }
 const q = readFileSync("lib/ki-sortieren-eingang.ts", "utf8").replace(/\/\/.*$/gm, "");
 ok("Kein Netzaufruf", ![q, readFileSync("lib/ki-weg.ts", "utf8").replace(/\/\/.*$/gm, "")].some((x) => /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/.test(x)) && !/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/.test(q));

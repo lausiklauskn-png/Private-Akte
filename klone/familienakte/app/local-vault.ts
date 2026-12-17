@@ -1,4 +1,7 @@
+import { erledigtGewinnt, erledigtTreffer, merkerPflegen, type ErledigtMerker } from "../lib/kalender-erledigt.ts";
 import { pdfHerkunft } from "./pdf-herkunft.ts";
+import { tresorUnterordner, verknuepftesFahrzeug } from "../lib/tresor-ordner.ts";
+import { dokumentBereich } from "../lib/document-library.ts";
 import { aktenBereicheLesen, aktenBereichUmbenennen, type AktenBereiche } from "../lib/akten-bereiche.ts";
 import { workspaceName, demoActive } from "../lib/demo-workspace.ts";
 import type { MailHerkunft } from "../lib/akte-annahme.ts";
@@ -11,7 +14,7 @@ import { KOPF_DATEI, dateiEntschluesseln, dateiVerschluesseln, geheimerName, tex
 import { fremdStand, lokaleFelder, quelleAus, type EinleseSchritt, type FremdTermin, type TerminFelder } from "../lib/kalender-einlesen.ts";
 import { kalenderAnbieterNamen } from "../lib/kalender.ts";
 import { istFarbe } from "../lib/kalender-ansicht.ts";
-import { ergaenzung, lebenderTermin } from "../lib/kalender-doppelte.ts";
+import { ergaenzung, lebenderTermin, merkerAus } from "../lib/kalender-doppelte.ts";
 import { doppelteKennungenTrennen } from "../lib/kennungen.ts";
 import { zusammenfuehrenPlan } from "../lib/vorgang.ts";
 import { abgleichAnwenden, abgleichPlanen, type Akte as AbgleichAkte, type Konflikt as AbgleichKonflikt, type Seite as AbgleichSeite, type Zeile as AbgleichZeile } from "../lib/abgleich.ts";
@@ -22,6 +25,7 @@ import { kontaktPruefen, kontaktUebernehmen, type PersonKontakt } from "../lib/p
 import { steckbriefPruefen, steckbriefUebernehmen, type Steckbrief } from "../lib/person-steckbrief.ts";
 import { stammDaten, stammPruefen, type StammAngaben, type StammArt } from "../lib/familie-stamm.ts";
 import { tresorKurzfassung } from "../lib/tresor-kurzfassung.ts";
+import { volltextBauen, volltextErsetzt, volltextLesen, volltextNoetig, type VolltextDatei, type VolltextQuelle, type VolltextVerweis } from "../lib/volltext.ts";
 import { BACKUP_ORDNER } from "../lib/backup-ordner.ts";
 import { fristPruefungVon, type FristPruefung } from "../lib/fristen-sicher.ts";
 import { istProOriginal, proOriginalLesen, proOriginalName, proOriginalSpeichern, proOriginalVaultId, proOriginalMerkmale, proTresor, proTresorVerfuegbar } from "./pro-tresor.ts";
@@ -85,6 +89,8 @@ export type LocalDocument = {
   titel?: string | null;
   /** Kurzer gelesener Textauszug für die Suche (nur Text, höchstens TEXTAUSZUG_MAX Zeichen; keine zweite PDF). */
   textAuszug?: string | null;
+  /** 2.28.122: der ganze gelesene Text als eigene Datei (lib/volltext.ts) – nur wenn länger als der Auszug. */
+  volltext?: VolltextVerweis | null;
   /** „Aus der Akte nehmen“ (2.28.39): archiviert, nicht gelöscht. verschoben = Datei liegt im Ordner „Aussortiert“;
    *  false, wenn der Speicherweg das Verschieben nicht kann (Pro-Tresor) – dann bleibt die Datei an ihrem Platz. */
   aussortiert?: { am: string; vorherPfad: string; verschoben: boolean } | null;
@@ -92,6 +98,9 @@ export type LocalDocument = {
   mailHerkunft?: MailHerkunft | null;
   /** Steuermappe (Bausitzung D, 08.12.2026): Merkmal „Für die Steuer“ (Jahr, Kategorie, Person, Betrag) oder bewusst „nein“. */
   steuer?: SteuerMerkmal | null;
+  /** 2.28.122 (HS4 5c): „Genau“ im Hintergrund gelesen – wann, und je Seite die Zeilen klein (Text, x, y, w, h in % der Seite) für die
+   *  Textschicht beim Teilen/Weitergeben/„lesbare Kopie“. Seiten mit eigener Textebene: null. Das Original bleibt unverändert. */
+  genau?: { am: string; s: Array<Array<[string, number, number, number, number]> | null> } | null;
 };
 
 /** Obergrenze für den gespeicherten Textauszug je Dokument (Klaus 08.11.2026: nur Text, begrenzt). */
@@ -284,6 +293,9 @@ async function openBrowserVault(): Promise<FileSystemDirectoryHandle> {
     try {
       const storageRoot = await navigator.storage.getDirectory();
       const vault = await storageRoot.getDirectoryHandle(BROWSER_VAULT_NAME, { create: true });
+      // 2.28.121 A1 (Klaus 15.12.2026: Speicher der App voll → Akte ließ sich nicht öffnen, „Unterlagen 0“): ist der Dateispeicher schon
+      // gewählt, öffnet die Akte ohne Schreibprobe – Lesen braucht keinen Platz. Die Probe gilt nur der ersten Wahl.
+      if (remembered === "opfs") return vault;
       // Probe: Manche Browser (z. B. ältere Safari-Versionen) können im Dateispeicher nicht schreiben.
       // Je Öffnen eine eigene Probe-Datei (03.12.2026): öffneten zwei Fenster/Rahmen (Kalender-Rahmen, Glocke) den Tresor zugleich,
       // hielt eines die gemeinsame „.schreibprobe“ offen und removeEntry des anderen scheiterte mit „modifications are not allowed“ –
@@ -296,7 +308,8 @@ async function openBrowserVault(): Promise<FileSystemDirectoryHandle> {
       rememberBrowserStorage("opfs");
       return vault;
     } catch (error) {
-      if (remembered === "opfs") throw new Error(`Der Browser-Tresor (Dateispeicher) ist gerade nicht erreichbar (${error instanceof Error ? error.message : "unbekannt"}). Es wird nicht auf einen anderen Speicher gewechselt. Bitte den Browser neu starten; die Daten bleiben erhalten.`);
+      // 2.28.121 A2: deutsch, ohne „Browser-Tresor“ (auch in der App zu sehen), der Fehlername bleibt (Speicherdruck erkennbar); die Akte öffnet später still neu.
+      if (remembered === "opfs") { const e = new Error(`Der Speicher der App ist gerade nicht erreichbar (${error instanceof Error ? error.message : "unbekannt"}). Es wird nicht auf einen anderen Speicher gewechselt; die Daten bleiben erhalten.`); e.name = (error as { name?: string } | null)?.name || "Error"; throw e; }
       /* erste Entscheidung: weiter mit IndexedDB */
     }
   }
@@ -897,6 +910,8 @@ async function writeIndexToRegisterDirectoryUnlocked(resolveDirectory: () => Pro
   }
   // Wiederherstellung („beliebig“) schreibt die Sicherung unverändert zurück, auch ihren Stand; sonst zählt der Stand hoch.
   index.revision = options?.revision === "beliebig" ? (index.revision ?? 0) : existingRevision + 1;
+  // 2.28.122 (Erledigt-Merker): Merkmale erledigter/archivierter/gelöschter Termine nachziehen – an EINER Stelle für jedes Schreiben
+  if (Array.isArray(index.records)) { const m = merkerPflegen(index.kalenderErledigt as ErledigtMerker[] | undefined, index.records); if (m.length || index.kalenderErledigt) index.kalenderErledigt = m; }
   index.version = 5;
   index.modelVersion = FAMILY_DATA_MODEL_VERSION;
   if (!options?.preserveTimestamp) index.updatedAt = new Date().toISOString();
@@ -2714,14 +2729,27 @@ export async function setProDocumentVault(handle: FileSystemDirectoryHandle, vau
   await writeIndex(handle, index);
 }
 
+/** B11 (10.12.2026): Unterordner im Pro-Tresor für eine Unterlage – Bereich, bei Fahrzeugen Auto/Motorrad nur mit verknüpftem
+ *  Fahrzeug der Akte (Verknüpfungen im Register oder die beim Ablegen mitgegebenen). */
+function tresorOrdnerFuer(index: Pick<VaultIndex, "records" | "relations">, dok: { category: string; originalName: string; notes: string | null }, dokumentId?: string, links: ReadonlyArray<{ toType: string; toId: string }> = []) {
+  // Bereich wie in der Bibliothek („FaWoGa: …“ in der Notiz vor der Kategorie), damit Tresor und Bibliothek dieselben Bereiche zeigen.
+  const bereich = dokumentBereich({ id: dokumentId || "", ...dok } as Parameters<typeof dokumentBereich>[0]);
+  const ziele = links.filter((l) => l.toType === "object").map((l) => l.toId);
+  if (dokumentId) for (const r of index.relations || []) {
+    if (r.fromId === dokumentId && r.toType === "object") ziele.push(r.toId);
+    else if (r.toId === dokumentId && r.fromType === "object") ziele.push(r.fromId);
+  }
+  return tresorUnterordner(bereich, verknuepftesFahrzeug(ziele, index.records || []));
+}
+
 /** Kopiert ein Original (und seine Scan-Bilder) in den Pro-Tresor und liest jede Kopie zurück (Größe und SHA-256 über
  *  proOriginalLesen). Ändert weder Register noch Quelle – umgestellt wird erst danach. */
-async function inTresorKopieren(handle: FileSystemDirectoryHandle, document: LocalDocument, vaultId: string) {
+async function inTresorKopieren(handle: FileSystemDirectoryHandle, document: LocalDocument, vaultId: string, ordner = "") {
   const source = await fileFromStoredPath(handle, document.storedPath);
   const checksum = await fileChecksum(source);
   if (source.size !== document.sizeBytes || (document.checksum && document.checksum !== checksum)) throw new Error("Die Quelldatei stimmt nicht mit dem Aktenregister überein.");
   const file = new File([source], document.originalName, { type: document.mimeType || "application/octet-stream" });
-  const proPath = await proOriginalSpeichern(vaultId, file, checksum, document.documentDate ? Date.parse(document.documentDate) : 0, undefined, tresorKurzfassung(document));
+  const proPath = await proOriginalSpeichern(vaultId, file, checksum, document.documentDate ? Date.parse(document.documentDate) : 0, undefined, tresorKurzfassung(document), ordner);
   await proOriginalLesen(proPath); // Ein Arbeitsplatz (03.12.2026): erst prüfen, dann umstellen
   const scanPaths: string[] = [];
   if (document.scanOriginalsPath) {
@@ -2731,14 +2759,19 @@ async function inTresorKopieren(handle: FileSystemDirectoryHandle, document: Loc
     for await (const entry of (folder as DirectoryWithEntries).values()) {
       if (entry.kind !== "file") continue;
       const bild = await (entry as FileSystemFileHandle).getFile();
-      const pfad = await proOriginalSpeichern(vaultId, bild, await fileChecksum(bild));
+      const pfad = await proOriginalSpeichern(vaultId, bild, await fileChecksum(bild), 0, undefined, "", ordner);
       await proOriginalLesen(pfad);
       scanPaths.push(pfad);
     }
   }
-  return { proPath, scanPaths, checksum, size: file.size };
+  // 2.28.122: der volle Text zieht mit (verschlüsselt in den Tresor, daneben); fehlt er oder misslingt das, bleibt der Auszug
+  let volltext: VolltextVerweis | null = null;
+  const v = await dokumentVolltext(handle, document);
+  if (v) { try { volltext = await volltextAblegen(handle, { records: [], relations: [] } as unknown as VaultIndex, document, v, vaultId); } catch (error) { console.warn("Voller Text nicht in den Tresor kopiert", error); } }
+  return { proPath, scanPaths, checksum, size: file.size, volltext };
 }
-function aufTresorUmstellen(document: LocalDocument, k: { proPath: string; scanPaths: string[]; checksum: string; size: number }, now: string) {
+function aufTresorUmstellen(document: LocalDocument, k: { proPath: string; scanPaths: string[]; checksum: string; size: number; volltext?: VolltextVerweis | null }, now: string) {
+  if (k.volltext) document.volltext = k.volltext;
   document.storageLocations ||= [{ id: `LOC-${crypto.randomUUID()}`, storageType: document.storageType || "local", path: document.storedPath,
     source: document.source || "Bisheriger Aktenordner", checksum: k.checksum, fileSize: k.size, verifiedAt: now }];
   document.storageLocations.push({ id: `LOC-${crypto.randomUUID()}`, storageType: "external", path: k.proPath, source: "Gemeinsamer Pro-Tresor", checksum: k.checksum, fileSize: k.size, verifiedAt: now });
@@ -2780,7 +2813,7 @@ export async function originaleInTresorUmziehen(handle: FileSystemDirectoryHandl
   let n = 0;
   for (const d of offen) {
     try { fortschritt?.(n, offen.length); } catch { /* Anzeige stört nie */ }
-    try { fertig.set(d.id, { alt: d.storedPath, k: await inTresorKopieren(handle, d, vaultId) }); }
+    try { fertig.set(d.id, { alt: d.storedPath, k: await inTresorKopieren(handle, d, vaultId, tresorOrdnerFuer(vorher, d, d.id)) }); }
     catch (error) { fehler.push(`„${d.titel || d.originalName}“: ${error instanceof Error ? error.message : "nicht kopiert"}`); }
     n++;
   }
@@ -2865,7 +2898,56 @@ export async function getVaultSummary(handle: FileSystemDirectoryHandle): Promis
   return { vaultId: identity.vaultId, vaultName: identity.vaultName, updatedAt: index.updatedAt, documentCount: index.documents.length };
 }
 
-export async function saveLocalDocument(handle: FileSystemDirectoryHandle, file: File, data: { category: string; documentDate: string | null; notes: string | null; migration?: boolean; ohneProTresor?: boolean; allowDuplicate?: boolean; assignmentLinks?: Array<{ toType: FamilyRecordType; toId: string; relationType: string }>; scanPageCount?: number; scanOriginals?: File[]; proUebergabe?: ProUebergabe; proBezug?: string; titel?: string | null; textAuszug?: string | null; steuer?: SteuerMerkmal | null }) {
+/** 2.28.122: voller Text je Dokument. Ohne Pro-Tresor im Aktenordner unter 01_Dokumente/Volltext/<Kennung>.json – dort läuft er mit jedem
+ *  Backup und jedem Einlesen mit und bleibt beim Aussortieren, Zurückholen und Bereichswechsel liegen (gefunden wird er über die Kennung).
+ *  Liegt das Original im Pro-Tresor, liegt der Text verschlüsselt im selben Bereichsordner daneben („<Kennung>-volltext“). */
+const VOLLTEXT_ORDNER = "01_Dokumente/Volltext";
+const volltextLokalPfad = (id: string) => `${ROOT}/${VOLLTEXT_ORDNER}/${clean(id)}.json`;
+async function volltextAblegen(handle: FileSystemDirectoryHandle, index: VaultIndex, doc: LocalDocument, datei: VolltextDatei, proId: string | null = istProOriginal(doc.storedPath) ? proOriginalVaultId(doc.storedPath) : null): Promise<VolltextVerweis> {
+  const json = JSON.stringify(datei);
+  const name = `${clean(doc.originalName).slice(0, 200)}.volltext.json`;
+  const file = new File([json], name, { type: "application/json" });
+  let pfad: string;
+  if (proId) {
+    const kennung = /^[a-z0-9-]{1,70}$/.test(doc.id) ? `${doc.id}-volltext` : undefined;
+    pfad = await proOriginalSpeichern(proId, file, await fileChecksum(file), 0, kennung, "", tresorOrdnerFuer(index, doc, doc.id));
+    await proOriginalLesen(pfad);
+  } else {
+    let ordner = await root(handle);
+    for (const teil of VOLLTEXT_ORDNER.split("/")) ordner = await ordner.getDirectoryHandle(teil, { create: true });
+    const h = await ordner.getFileHandle(`${clean(doc.id)}.json`, { create: true });
+    const w = await h.createWritable(); await w.write(file); await w.close();
+    if ((await h.getFile()).size !== file.size) throw new Error("Der volle Text wurde nicht vollständig geschrieben.");
+    pfad = volltextLokalPfad(doc.id);
+  }
+  return { pfad, zeichen: datei.text.length, seiten: datei.seiten.length, quelle: datei.quelle, am: datei.am };
+}
+/** Der ganze Text eines Dokuments – oder null (dann gilt der Auszug im Register). Ohne Verweis wird über die Kennung im Aktenordner gesucht
+ *  (z. B. nach dem Einlesen eines Backups in eine Akte, die das Dokument schon kannte). */
+export async function dokumentVolltext(handle: FileSystemDirectoryHandle, doc: Pick<LocalDocument, "id" | "volltext">): Promise<VolltextDatei | null> {
+  for (const pfad of [doc.volltext?.pfad, volltextLokalPfad(doc.id)].filter((p, i, a): p is string => !!p && a.indexOf(p) === i)) {
+    try { const v = volltextLesen(await (await fileFromStoredPath(handle, pfad)).text(), doc.id); if (v) return v; } catch { /* nächster Ort */ }
+  }
+  return null;
+}
+/** Ersetzt den vollen Text (z. B. Genau-Lesen im Hintergrund): „genau“ ersetzt immer, sonst nur ein längerer Text. true = ersetzt. */
+export async function dokumentVolltextSetzen(handle: FileSystemDirectoryHandle, id: string, text: string, quelle: VolltextQuelle): Promise<boolean> {
+  return beiKonfliktErneut(async () => {
+    const index = await readIndex(handle);
+    const doc = index.documents.find((d) => d.id === id);
+    if (!doc || !text.trim()) return false;
+    if (!volltextErsetzt(doc.volltext, { quelle, zeichen: text.length })) return false;
+    const am = new Date().toISOString();
+    doc.volltext = await volltextAblegen(handle, index, doc, volltextBauen(id, text, quelle, am));
+    doc.textAuszug = text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, TEXTAUSZUG_MAX);
+    doc.updatedAt = am;
+    index.auditLog.unshift({ id: crypto.randomUUID(), at: am, action: "Voller Text gespeichert", recordId: id, details: `${text.length} Zeichen, Quelle ${quelle}.` });
+    await writeIndex(handle, index);
+    return true;
+  });
+}
+
+export async function saveLocalDocument(handle: FileSystemDirectoryHandle, file: File, data: { category: string; documentDate: string | null; notes: string | null; migration?: boolean; ohneProTresor?: boolean; allowDuplicate?: boolean; assignmentLinks?: Array<{ toType: FamilyRecordType; toId: string; relationType: string }>; scanPageCount?: number; scanOriginals?: File[]; proUebergabe?: ProUebergabe; proBezug?: string; titel?: string | null; textAuszug?: string | null; steuer?: SteuerMerkmal | null; volltext?: { text: string; quelle: VolltextQuelle } | null }) {
   if (!(await requestVaultPermission(handle))) throw new Error("Der lokale Ordner wurde nicht freigegeben.");
   const index = await readIndex(handle);
   // P4: Grenze aus der Geräteprüfung; der gemeinsame Pro-Tresor bleibt bei höchstens 20 MB.
@@ -2883,7 +2965,7 @@ export async function saveLocalDocument(handle: FileSystemDirectoryHandle, file:
   let storedPath: string;
   if (proId) {
     storedPath = await proOriginalSpeichern(proId, file, checksum, data.documentDate ? Date.parse(data.documentDate) : 0, undefined,
-      tresorKurzfassung({ titel: data.titel, originalName: file.name, category: data.category, documentDate: data.documentDate, textAuszug: data.textAuszug }));
+      tresorKurzfassung({ titel: data.titel, originalName: file.name, category: data.category, documentDate: data.documentDate, textAuszug: data.textAuszug }), tresorOrdnerFuer(index, { category: data.category, originalName: file.name, notes: data.notes }, undefined, data.assignmentLinks));
   } else {
     const base = await root(handle);
     const parent = await base.getDirectoryHandle(data.migration ? "02_Online-Bestand_gesichert" : "01_Dokumente", { create: true });
@@ -2898,7 +2980,8 @@ export async function saveLocalDocument(handle: FileSystemDirectoryHandle, file:
   const proScanOriginals: string[] = [];
   const scanOriginals = (data.scanOriginals || []).filter((original) => original.type.startsWith("image/")).slice(0, 30);
   if (proId) {
-    for (const original of scanOriginals) proScanOriginals.push(await proOriginalSpeichern(proId, original, await fileChecksum(original)));
+    const scanOrdner = tresorOrdnerFuer(index, { category: data.category, originalName: file.name, notes: data.notes }, undefined, data.assignmentLinks);
+    for (const original of scanOriginals) proScanOriginals.push(await proOriginalSpeichern(proId, original, await fileChecksum(original), 0, undefined, "", scanOrdner));
   } else if (scanOriginals.length && folder) {
     const scanRoot = await folder.getDirectoryHandle("Scan-Originale", { create: true });
     const scanFolder = await scanRoot.getDirectoryHandle(id, { create: true });
@@ -2924,6 +3007,12 @@ export async function saveLocalDocument(handle: FileSystemDirectoryHandle, file:
     ...(data.titel?.trim() ? { titel: data.titel.replace(/\s+/g, " ").trim().slice(0, 200) } : {}),
     ...(data.textAuszug?.trim() ? { textAuszug: data.textAuszug.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, TEXTAUSZUG_MAX) } : {}),
     ...(merkmalLesen(data.steuer) ? { steuer: merkmalLesen(data.steuer) } : {}) };
+  // 2.28.122: der ganze Text neben dem Original (Tresor verschlüsselt, sonst 01_Dokumente/Volltext) – misslingt das, bleibt der Auszug
+  let volltextLokal = "";
+  if (data.volltext && volltextNoetig(data.volltext.text, TEXTAUSZUG_MAX)) {
+    try { item.volltext = await volltextAblegen(handle, index, item, volltextBauen(id, data.volltext.text, data.volltext.quelle, addedAt)); if (!istProOriginal(item.volltext.pfad)) volltextLokal = item.volltext.pfad; }
+    catch (error) { console.warn("Voller Text nicht abgelegt – der Auszug im Register bleibt", error); }
+  }
   index.documents.unshift(item);
   for (const link of data.assignmentLinks || []) {
     if (!index.records.some((record) => record.id === link.toId && record.recordType === link.toType)) continue;
@@ -2938,6 +3027,7 @@ export async function saveLocalDocument(handle: FileSystemDirectoryHandle, file:
       try { await folder.removeEntry(storedName); } catch { /* bereits weg */ }
       if (scanOriginalsPath) { try { await (await folder.getDirectoryHandle("Scan-Originale")).removeEntry(id, { recursive: true }); } catch { /* bereits weg */ } }
     }
+    if (volltextLokal) { try { await removeFileByRelativePath(await root(handle), volltextLokal, true); } catch { /* bereits weg */ } }
   };
   index.auditLog.unshift({ id: crypto.randomUUID(), at: addedAt, action: "Dokument erfasst", recordId: item.id, details: `${item.originalName} wurde nach Benutzerbestätigung registriert; ${data.assignmentLinks?.length || 0} vorhandene Zuordnung${data.assignmentLinks?.length === 1 ? "" : "en"} verknüpft.${data.scanPageCount ? ` PDF aus ${data.scanPageCount} Scan-Seite${data.scanPageCount === 1 ? "" : "n"}; ${scanOriginals.length ? "Originalaufnahmen als Anlagen behalten" : "keine zusätzlichen Scan-Fotos gespeichert"}.` : ""}` });
   try { await writeIndex(handle, index); } catch (error) { await rueckgaengig(); throw error; }
@@ -3027,6 +3117,8 @@ export async function dokumenteEndgueltigLoeschen(handle: FileSystemDirectoryHan
   const basis = await root(handle);
   for (const d of weg) {
     const titel = d.titel || d.originalName;
+    // 2.28.122: der volle Text im Aktenordner geht mit (im Pro-Tresor bleibt er wie das Original liegen)
+    for (const pfad of new Set([d.volltext?.pfad, volltextLokalPfad(d.id)])) if (pfad && !istProOriginal(pfad)) { try { await removeFileByRelativePath(basis, pfad, true); } catch { /* war nicht da */ } }
     if (istProOriginal(d.storedPath)) { ergebnis.dateiBlieb.push(`${titel} (Pro-Tresor)`); continue; }
     try { if (await removeFileByRelativePath(basis, d.storedPath, true)) ergebnis.dateienEntfernt++; else ergebnis.dateiBlieb.push(titel); }
     catch (error) { ergebnis.fehler.push(`${titel}: ${error instanceof Error ? error.message : "Datei nicht entfernt"}`); }
@@ -3120,6 +3212,40 @@ export async function dokumenteTitelNachtragen(handle: FileSystemDirectoryHandle
   }
   if (n) await writeIndex(handle, index);
   return n;
+}
+
+/** 2.28.115 C2 „Mit KI besser benennen“: Titel ersetzen (nur nach Bestätigung je Unterlage); alter und neuer Titel stehen im Protokoll. */
+export async function dokumenteTitelSetzen(handle: FileSystemDirectoryHandle, titel: Array<{ id: string; titel: string }>, quelle = "Vorschlag von KI, bestätigt") {
+  if (!titel.length) return 0;
+  if (!(await requestVaultPermission(handle))) throw new Error("Der lokale Ordner wurde nicht freigegeben.");
+  const index = await readIndex(handle); const am = new Date().toISOString(); let n = 0;
+  for (const { id, titel: wert } of titel) {
+    const document = index.documents.find((d) => d.id === id);
+    const neu = wert.replace(/\s+/g, " ").trim().slice(0, 200);
+    if (!document || !neu || document.titel === neu) continue;
+    index.auditLog.unshift({ id: crypto.randomUUID(), at: am, action: "Titel geändert", recordId: document.id, details: `„${document.titel || document.originalName}“ → „${neu}“ (${quelle}).` });
+    document.titel = neu; document.updatedAt = am; n++;
+  }
+  if (n) await writeIndex(handle, index);
+  return n;
+}
+
+/** 2.28.122 (HS4 5c): Ergebnis von „Genau im Hintergrund“ eintragen – Textauszug (Suche) und kleiner Zeilen-Stand je Seite. Das Original
+ *  bleibt unverändert; die Textschicht entsteht erst beim Teilen/Weitergeben aus diesem Stand. */
+export async function dokumentGenauSetzen(handle: FileSystemDirectoryHandle, id: string, text: string, seiten: Array<Array<{ text: string; x?: number; y: number; w?: number; h?: number }> | null>) {
+  if (!(await requestVaultPermission(handle))) throw new Error("Der lokale Ordner wurde nicht freigegeben.");
+  return beiKonfliktErneut(async () => {
+    const index = await readIndex(handle); const am = new Date().toISOString();
+    const document = index.documents.find((d) => d.id === id); if (!document) return false;
+    const r = (z?: number) => Math.round((z ?? 0) * 10) / 10;
+    const s = seiten.map((zeilen) => zeilen ? zeilen.filter((z) => z.text.trim()).slice(0, 120).map((z) => [z.text.trim().slice(0, 300), r(z.x), r(z.y), r(z.w), r(z.h)] as [string, number, number, number, number]) : null);
+    const t = text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, TEXTAUSZUG_MAX);
+    if (t) document.textAuszug = t;
+    document.genau = { am, s }; document.updatedAt = am;
+    index.auditLog.unshift({ id: crypto.randomUUID(), at: am, action: "Genau gelesen", recordId: document.id, details: `„${document.titel || document.originalName}“: ${s.filter(Boolean).length} Seite(n) im Hintergrund genau gelesen; Original unverändert.` });
+    await writeIndex(handle, index);
+    return true;
+  });
 }
 
 /** S12: Herkunft aus einer Mail an Unterlagen nachtragen (aus dem übernommenen Eingang oder einmal aus einem sicheren Anker der Notiz).
@@ -3513,6 +3639,17 @@ export async function writeFullFamilyBackup(input: {
       document.scanOriginalsPath = `${ROOT}/${scanPath}`;
       delete document.proScanOriginals;
     }
+  }
+  // 2.28.122: voller Text aus dem Pro-Tresor – in DIESER Sicherung als Datei im Aktenordner (lokale liegen schon in 01_Dokumente/Volltext)
+  for (const document of index.documents) {
+    if (!document.volltext || !istProOriginal(document.volltext.pfad)) continue;
+    try {
+      const datei = await proOriginalLesen(document.volltext.pfad);
+      // liegt dort schon eine ältere Datei aus der Zeit vor dem Umzug, bekommt die Tresor-Fassung einen eigenen Namen (der Verweis zeigt auf sie)
+      const relative = w.files.some((f) => f.path === `${VOLLTEXT_ORDNER}/${clean(document.id)}.json`) ? `${VOLLTEXT_ORDNER}/${clean(document.id)}-tresor.json` : `${VOLLTEXT_ORDNER}/${clean(document.id)}.json`;
+      await sicherungsDateiSchreiben(w, relative, new File([datei], `${clean(document.id)}.json`, { type: "application/json" }));
+      document.volltext = { ...document.volltext, pfad: `${ROOT}/${relative}` };
+    } catch (error) { console.warn("Voller Text nicht gesichert – der Auszug im Register bleibt", error); document.volltext = null; }
   }
   if (index.proTresorId != null) index.proTresorId = null;
   melde({ phase: "register", n: geschrieben, gesamt: Math.max(gesamt, geschrieben) });
@@ -3927,7 +4064,7 @@ async function kalenderTermineEinlesenEinmal(handle: FileSystemDirectoryHandle, 
   if (!(await requestVaultPermission(handle))) throw new Error("Der lokale Ordner wurde nicht freigegeben.");
   const index = await readIndex(handle);
   const now = new Date().toISOString();
-  const z = { angelegt: 0, geaendert: 0, archiviert: 0, konflikteDort: 0, konflikteHier: 0, doppelt: 0, ergaenzt: 0 };
+  const z = { angelegt: 0, geaendert: 0, archiviert: 0, konflikteDort: 0, konflikteHier: 0, doppelt: 0, ergaenzt: 0, erledigt: 0 };
   // Brief 2026-12-08 Punkt 18: das Ende aus dem Kalender („bis“-Tag, Ende-Uhrzeit) geht mit in die Akte.
   const endeSetzen = (data: Record<string, unknown>, felder: TerminFelder) => { if (felder.bisTag) data.bisTag = felder.bisTag; else delete data.bisTag; if (felder.endeZeit) data.endeZeit = felder.endeZeit; else delete data.endeZeit; };
   const setzen = (record: FamilyRecordUnion, felder: TerminFelder, termin: FremdTermin, standLokalVon: TerminFelder) => {
@@ -3937,6 +4074,9 @@ async function kalenderTermineEinlesenEinmal(handle: FileSystemDirectoryHandle, 
     record.updatedAt = now;
   };
   for (const s of schritte) {
+    // 2.28.122 (Erledigt-Merker): erledigt, archiviert oder gelöscht – nie wieder anlegen; auch gegen den frischen Stand geprüft
+    // (der Plan rechnete mit der Liste der Oberfläche, das Register kennt dazu die Merker von Terminen, die es nicht mehr gibt).
+    if (s.art === "erledigt" || (s.art === "anlegen" && erledigtTreffer(index.records, index.kalenderErledigt as ErledigtMerker[] | undefined, anbieter, s.termin, s.felder, { geloeschteNeu: s.geloeschteNeu }))) { z.erledigt++; continue; }
     if (s.art === "anlegen") {
       const { id, sequences } = nextFamilyRecordId("deadline", index.sequences); index.sequences = sequences;
       const quelle = quelleAus(s.termin, anbieter, s.felder, kalenderName);
@@ -3983,7 +4123,9 @@ async function kalenderTermineEinlesenEinmal(handle: FileSystemDirectoryHandle, 
       continue;
     }
     if (s.art === "archivieren") {
-      if (record.status !== "archiviert") { record.status = "archiviert"; record.updatedAt = now; z.archiviert++; }
+      // 2.28.122: ein erledigter Termin bleibt erledigt (vorher wurde aus „erledigt“ hier „archiviert“ – und archivierte fand das Holen
+      // nicht mehr als „schon da“: über einen anderen Weg kam er als offener Termin zurück)
+      if (record.status !== "archiviert" && !(record.status === "erledigt" && !merkerAus())) { record.status = "archiviert"; record.updatedAt = now; z.archiviert++; }
       (record.data as Record<string, unknown>).kalenderQuelle = { ...((record.data as KalenderFelder).kalenderQuelle || quelleAus(s.termin, anbieter, lokaleFelder(record), kalenderName)), stand: fremdStand(s.termin), am: now };
       index.auditLog.unshift({ id: crypto.randomUUID(), at: now, action: "Termin im Kalender gelöscht – in der Akte archiviert", recordId: record.id, details: `„${(record.data as { title?: string }).title || record.id}“ bleibt archiviert; nichts wurde gelöscht.` });
       continue;
@@ -4464,6 +4606,8 @@ async function kalenderDoppelteZusammenfuehrenEinmal(handle: FileSystemDirectory
       const weg = index.records.find((r) => r.id === wegId && lebenderTermin(r)); if (!weg) continue;
       const erg = ergaenzung(bleibt, weg);
       Object.assign(bleibt.data as Record<string, unknown>, erg.data);
+      // 2.28.122: ist einer der beiden erledigt, ist es der behaltene auch (vorher ging „erledigt“ mit dem anderen in den Papierkorb)
+      const eg = erledigtGewinnt(bleibt, weg); if (eg.status) { bleibt.status = eg.status; if (eg.completedAt) (bleibt.data as Record<string, unknown>).completedAt = eg.completedAt; }
       if (erg.notes) bleibt.notes = erg.notes;
       bleibt.updatedAt = now;
       // Eingelesen (Herkunft beim Anbieter): dessen Zuordnung nicht mitlöschen – sonst entfernte der nächste Abgleich den Eintrag dort.
@@ -5070,7 +5214,7 @@ export async function copyMissingDocuments(source: FileSystemDirectoryHandle, ta
     const checksum = await fileChecksum(file);
     if (file.size !== document.sizeBytes || (document.checksum && document.checksum !== checksum)) throw new Error("Die Quelldatei stimmt nicht mehr mit dem Aktenregister überein.");
     let storedPath: string;
-    if (targetProId) storedPath = await proOriginalSpeichern(targetProId, file, checksum, document.documentDate ? Date.parse(document.documentDate) : 0, undefined, tresorKurzfassung(document));
+    if (targetProId) storedPath = await proOriginalSpeichern(targetProId, file, checksum, document.documentDate ? Date.parse(document.documentDate) : 0, undefined, tresorKurzfassung(document), tresorOrdnerFuer(sourceIndex, document, document.id));
     else {
       const destination = await unusedTargetPath(target, document.storedPath, document.id);
       // Auch ein wiederholter Sicherungslauf überschreibt niemals einen unerwarteten Bestand.
@@ -5089,7 +5233,7 @@ export async function copyMissingDocuments(source: FileSystemDirectoryHandle, ta
       const scanFolder = `01_Dokumente/Pro-Tresor/Scan-Originale/${clean(document.id)}`;
       for (const [n, pfad] of document.proScanOriginals.entries()) {
         const bild = await proOriginalLesen(pfad);
-        if (targetProId) scans.push(await proOriginalSpeichern(targetProId, bild, await fileChecksum(bild)));
+        if (targetProId) scans.push(await proOriginalSpeichern(targetProId, bild, await fileChecksum(bild), 0, undefined, "", tresorOrdnerFuer(sourceIndex, document, document.id)));
         else await sicherungsDateiSchreiben({ dataDirectory: await root(target), files: [], tresor: null, nr: 0 }, `${scanFolder}/${n + 1}_${clean(bild.name)}`, bild);
       }
       if (targetProId) { item.proScanOriginals = scans; item.scanOriginalsPath = null; }
@@ -5289,7 +5433,7 @@ export async function saveLocalPdfEdit(handle: FileSystemDirectoryHandle, quelle
     let neuPfad: string, neuOrdner: FileSystemDirectoryHandle | null = null, neuName = "", selbstAngelegt = false;
     if (istProOriginal(altPfad)) {
       // The canonical Pro store is immutable; this is a revision of the same logical document.
-      neuPfad = await proOriginalSpeichern(proOriginalVaultId(altPfad), rueckgabe, checksum, dokument.documentDate ? Date.parse(dokument.documentDate) : 0, `fa-${await fileChecksum(new File([dokument.id], "kennung"))}`, tresorKurzfassung(dokument));
+      neuPfad = await proOriginalSpeichern(proOriginalVaultId(altPfad), rueckgabe, checksum, dokument.documentDate ? Date.parse(dokument.documentDate) : 0, `fa-${await fileChecksum(new File([dokument.id], "kennung"))}`, tresorKurzfassung(dokument), tresorOrdnerFuer(index, dokument, dokument.id));
     } else {
       const { ordner } = await pdfOrdner(handle, altPfad);
       neuOrdner = ordner; neuName = `PDF_${clean(dokument.id).slice(0, 8)}_${checksum.slice(0, 24)}.pdf`;

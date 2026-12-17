@@ -54,7 +54,9 @@ const indexFuerAkte = (text: string) => { try { const o = JSON.parse(text) as { 
   o.dateien = o.dateien.map((e) => ({ ...e, ...(typeof e.pfad === "string" ? { pfad: zuAkte(e.pfad) } : {}), ...(typeof e.doppeltVon === "string" ? { doppeltVon: zuAkte(e.doppeltVon) } : {}) }));
   return JSON.stringify(o, null, 1); } catch { return text; } };
 /** Titel/Datum, die an der Trennlinie von Hand gesetzt wurden (Paket FA #384): Name = Titel (Endung bleibt), Datum „von dir“ und vor den Sieben geschützt. */
-function mitVorgabe(d: Datei, v: { titel?: string; datum?: string }): Datei {
+function mitVorgabe(d0: Datei, v: { titel?: string; datum?: string; kopfzeile?: string }): Datei {
+  // Paket 122: die große Überschrift der ersten Seite („Jährliche Mitteilung 2024“) wird der Vorgang (Index `vorgang`, Gruppe in „Fertig sortiert“)
+  const d = v.kopfzeile && !d0.vorgang ? { ...d0, vorgang: v.kopfzeile.slice(0, 120) } : d0;
   const roh = (v.titel || "").replace(/[/\\:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
   const endung = /\.[a-z0-9]{2,5}$/i.exec(d.name)?.[0] || "";
   const name = roh ? (endung && !roh.toLowerCase().endsWith(endung.toLowerCase()) ? roh + endung : roh) : d.name;

@@ -1405,7 +1405,11 @@ Object.assign(A, {
 /* ---------- Ordner in die Akte legen (Klaus 17.11.): ein im Datei-Organizer sortierter Ordner kommt mit seiner Einordnung herein ---------- */
 const ord = { ordner:'', index:false, grund:'', stuecke:[], laeuft:false };
 const NUR_DATEI = ['Angebot/Werbung', 'Foto', 'Unklar'];
-A['ord-alle'] = e => { e.closest('form').querySelectorAll('input[name=d]').forEach(i => { i.checked = true; }); };
+/* Auf dem Knopf steht, was passiert: die Zahl der angehakten Dateien (3c: Gesperrtes zählt nicht), neu bei jedem Haken. */
+const ordLegenText = n => `${n} ${n === 1 ? 'Datei' : 'Dateien'} in die Akte legen`;
+function ordLegenZaehlen(f){ const k = f && f.querySelector('[data-ord-legen]'); if (k) k.textContent = ordLegenText(f.querySelectorAll('input[name=d]:checked').length); }
+document.addEventListener('change', ev => { const f = ev.target.closest && ev.target.closest('form[data-form=ordner]'); if (f && ev.target.name === 'd') ordLegenZaehlen(f); });
+A['ord-alle'] = e => { const f = e.closest('form'); f.querySelectorAll('input[name=d]:not(:disabled)').forEach(i => { i.checked = true; }); ordLegenZaehlen(f); };
 /* Fenster „Ordner in die Akte legen“ (Organizer-Übergabe, Pro-Tresor, Ordner): „ähnlich wie … in der Akte“ an der Zeile (0.9.26, Punkt 12/12a) –
    Auge (die in der Akte ansehen) · Beide behalten · Weglassen (Haken ab). Zu große Dateien (Punkt 3): ohne Haken, mit „Löschen“ – die Datei
    verlässt die Liste; kam sie aus dem Pro-Tresor, wird sie dort quittiert und kommt nicht wieder. */
@@ -1420,17 +1424,19 @@ function fOrdner(){
   const holen = ord.stuecke.filter(x => !x.doppelt), doppelt = ord.stuecke.length - holen.length, wahl = echtBereiche();
   // Übergabe nimmt ab Werk nur Unterlagen mit (0.7.0, Klaus 18.11. zu D: ja): Fotos, Werbung, Unklares und Gesperrtes bleiben Dateien
   // und kommen nur auf ausdrücklichen Haken mit. Ohne Einordnung aus dem Organizer ist alles angehakt (wie bisher).
-  const an = x => !x.zuGross && (!ord.index || (!!x.art && !NUR_DATEI.includes(x.art) && !x.warnung)), angehakt = holen.filter(an).length;
-  const zeile = x => `<label class="ordzeile" data-ord="${esc(x.name)}"><input type="checkbox" class="haken" name="d" value="${esc(x.name)}" ${an(x) ? 'checked' : ''} ${x.zuGross ? 'disabled' : ''} aria-label="${esc(x.name)} übernehmen">
-    <span class="mitte"><strong>${esc(x.name.replace(/∕/g, '/'))}</strong><small style="white-space:normal">${[x.art, x.datum ? echtDatum(x.datum) : '', echtGroesse(x.groesse), x.text ? 'Text gelesen' : '', x.vorgang ? 'Akte: ' + x.vorgang : ''].filter(Boolean).map(esc).join(' · ')}${x.warnung ? `<br><b class="warn">${esc(x.warnung)}</b>` : ''}${x.zuGross ? `<br><b class="warn" data-zu-gross>Zu groß für den Tresor (höchstens ${echtGroesse(T().hoechstBytes)})</b> <button type="button" class="knopf hell klein rot" data-a="ord-loeschen" data-name="${esc(x.name)}">Löschen</button>` : ''}${ordAehnlich(x)}</small></span>
+  // 3c (FA 2.28.122, DO 0.4.44): nur im Organizer Bestätigtes geht in die Akte – Unbestätigtes ohne Haken, gesperrt, mit dem ersten offenen Punkt (rot, „?“).
+  const an = x => !x.zuGross && x.bestaetigt !== false && (!ord.index || (!!x.art && !NUR_DATEI.includes(x.art) && !x.warnung)), angehakt = holen.filter(an).length;
+  const offenN = holen.filter(x => x.bestaetigt === false).length;
+  const zeile = x => `<label class="ordzeile" data-ord="${esc(x.name)}"><input type="checkbox" class="haken" name="d" value="${esc(x.name)}" ${an(x) ? 'checked' : ''} ${x.zuGross || x.bestaetigt === false ? 'disabled' : ''} aria-label="${esc(x.name)} übernehmen">
+    <span class="mitte"><strong>${esc(x.name.replace(/∕/g, '/'))}</strong><small style="white-space:normal">${[x.art, x.datum ? echtDatum(x.datum) : '', echtGroesse(x.groesse), x.text ? 'Text gelesen' : '', x.vorgang ? 'Akte: ' + x.vorgang : ''].filter(Boolean).map(esc).join(' · ')}${ord.index && x.bestaetigt ? ' · <b class="ord-ok" data-ord-ok>✓ bestätigt</b>' : ''}${x.bestaetigt === false ? `<br><b class="ord-offen" data-ord-offen><span class="ord-frage" aria-hidden="true">?</span> ${esc(x.offen)} – im Organizer bestätigen</b>` : ''}${x.warnung ? `<br><b class="warn">${esc(x.warnung)}</b>` : ''}${x.zuGross ? `<br><b class="warn" data-zu-gross>Zu groß für den Tresor (höchstens ${echtGroesse(T().hoechstBytes)})</b> <button type="button" class="knopf hell klein rot" data-a="ord-loeschen" data-name="${esc(x.name)}">Löschen</button>` : ''}${ordAehnlich(x)}</small></span>
     <select class="feld schmal" name="b" data-name="${esc(x.name)}" aria-label="Bereich für ${esc(x.name)}">${[...new Set([x.bereich || 'Sonstiges', ...wahl].filter(Boolean))].map(b => `<option ${b === (x.bereich || 'Sonstiges') ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>`;
   fenster(`${fk('Ordner in die Akte legen', esc(ord.ordner))}
    <p class="hinweis">${ord.index ? 'Die Einordnung kommt aus dem Datei-Organizer. Du kannst den Bereich je Datei ändern oder Dateien abwählen.' : `In diesem Ordner liegt keine Einordnung aus dem Datei-Organizer${ord.grund ? ' (' + esc(ord.grund) + ')' : ''}. Die Dateien kommen nach „Sonstiges“, wenn du nichts anderes wählst.`}${doppelt ? ` ${doppelt} doppelte ${doppelt === 1 ? 'Datei bleibt' : 'Dateien bleiben'} im Ordner.` : ''}</p>
-   ${holen.length ? `<form data-form="ordner">${ord.index && angehakt < holen.length ? `<p class="lesestand" id="ord-wahl">${angehakt} Unterlagen angehakt · ${holen.length - angehakt} ${holen.length - angehakt === 1 ? 'Datei bleibt' : 'Dateien bleiben'} draußen (Fotos, Werbung, Unklares) <button type="button" class="knopf hell klein" data-a="ord-alle">Alle anhaken</button></p>` : ''}
+   ${holen.length ? `<form data-form="ordner">${ord.index && angehakt < holen.length ? `<p class="lesestand" id="ord-wahl">${angehakt} Unterlagen angehakt${offenN ? ` · <b class="ord-offen" data-ord-offen-zahl>${offenN} im Organizer noch nicht bestätigt</b>` : ''}${holen.length - angehakt - offenN > 0 ? ` · ${holen.length - angehakt - offenN} ${holen.length - angehakt - offenN === 1 ? 'Datei bleibt' : 'Dateien bleiben'} draußen (Fotos, Werbung, Unklares) <button type="button" class="knopf hell klein" data-a="ord-alle">Alle anhaken</button>` : ''}</p>` : ''}
     <label class="ordakte">Akte für alle <input class="feld schmal" name="akte" list="ord-akten" maxlength="120" placeholder="darf leer bleiben" autocomplete="off"></label><datalist id="ord-akten">${AK().akten.map(a => `<option value="${esc(a.titel)}">`).join('')}</datalist>
     <div class="liste ordliste">${holen.map(zeile).join('')}</div>
     <p class="lesestand" id="ord-stand"></p>
-    <div class="reihe"><button class="knopf gruen" type="submit">${holen.length} ${holen.length === 1 ? 'Datei' : 'Dateien'} in die Akte legen</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>`
+    <div class="reihe"><button class="knopf gruen" type="submit" data-ord-legen>${ordLegenText(angehakt)}</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>`
    : '<p class="leer">In diesem Ordner liegt nichts zum Übernehmen.</p>'}`, 'leser');
 }
 /* ---------- Pro-Tresor (Klaus 30.11.2026): Datei-Organizer Pro legt Dateien und Sortierung in „Eingang-Private-Akte“. Die Akte holt sie
@@ -1480,6 +1486,10 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim();
     if (akteName && r.ids.length) { await echtLaden(); const da = AK().akten.find(a => gleichName(a.titel, akteName)), aid = da ? da.id : await T().akten.akteAnlegen(akteName, null);
       for (const id of r.ids) await T().akten.zuordnen(id, {akten:[aid], personen:[], absender:null}); }
+    // Pro-Tresor: quittiert wird, was jetzt entschieden ist. Im Organizer noch nicht Bestätigtes (3c) bleibt samt Sortierung im Fach und kommt
+    // beim nächsten Holen wieder – sonst käme es ohne Einordnung zurück und gälte als einfacher Stapel.
+    if (tresorEing.quittung.length) { const flach = n => String(n).replace(/[\\/]/g, '∕'), offen = new Set(ord.stuecke.filter(x => x.bestaetigt === false).map(x => x.name));
+      if (offen.size) tresorEing.quittung = tresorEing.quittung.filter(e => e.name !== 'organizer-index.json' && !offen.has(flach(e.name))); }
     zu(); await echtLaden(); if (tresorEing.quittung.length) await tresorQuittieren();
     toast(`${r.abgelegt} ${r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen'} in der Akte.${r.schonDa ? ` ${r.schonDa} waren schon da${r.aktualisiert ? ' – ihre Einordnung kommt jetzt aus dem Organizer' : ''}.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.` : ''}`);
   } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; }

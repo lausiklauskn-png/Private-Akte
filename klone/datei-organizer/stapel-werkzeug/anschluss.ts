@@ -17,9 +17,11 @@ import type { Lernpaar } from "./kern/unsicher.ts";
 
 export type StapelModus = "akte" | "organizer";
 /** Ein gewählter Stapel: Datei aus der Auswahl oder ein PDF, das schon bei der App liegt (`itemId`). */
-export type StapelQuelle = { key: string; name: string; itemId?: string; file?: File; source?: string };
+export type StapelQuelle = { key: string; name: string; itemId?: string; file?: File; source?: string;
+  /** 2.28.122 (Nachtlauf): Datei erst holen, wenn der Stapel dran ist (ganzer Ordner in einem Lauf, ohne alles im Speicher) */ datei?: () => Promise<File> };
 /** Ein fertiger Teil: die Datei, ihr gelesener Text (leer = nicht gelesen) und die Seiten im Original (0-basiert). */
 export type StapelTeil = { datei: File; text: string; seiten: number[];
+  /** 2.28.122: große Überschrift der ersten Seite („Jährliche Mitteilung 2024“) – der Organizer nutzt sie z. B. für Vorgang/Titel */ kopfzeile?: string;
   /** 2.28.120 (HS2): Gründe für „bitte prüfen“ (z. B. „Seite 2 schlecht gelesen“) – die Liste der App filtert danach, auch ohne Wort-Markierungen */ pruefen?: string[];
   /** 2.28.121 (DO über HS3): von Hand gesetzter Titel / Datum (JJJJ-MM-TT) des Briefs – gilt vor jedem späteren Vorschlag */ titel?: string; datum?: string };
 export type BriefVorgabe = { bereich: string; titel: string; datum: string | null; absender: string; /** Frist aus „Mit KI bearbeiten“, angehakt */ frist?: { datum: string; was: string } };
@@ -140,7 +142,8 @@ export type StapelAnschluss = {
   dateiVon: (id: string) => Promise<File>;
   textVon: (id: string) => Promise<string>;
   /** Fertige Teile an die App. `aufgeteilt` = mehr als ein Teil oder Seiten weggelassen/gedreht. Gibt die Kennungen der Teile zurück. */
-  uebergeben: (q: StapelQuelle, teile: StapelTeil[], aufgeteilt: boolean) => Promise<string[]>;
+  /** 2.28.122: `teilFertig(k)` nach jedem gespeicherten Teil (k = 1 …) – der Motor zählt damit „Briefe speichern k von n“ */
+  uebergeben: (q: StapelQuelle, teile: StapelTeil[], aufgeteilt: boolean, teilFertig?: (k: number) => void) => Promise<string[]>;
   /** 2.28.121 (DO über HS3): von Hand geänderter Brieftitel (Vorschlag → neu) – die App merkt ihn als Lernpaar; ohne = nichts gemerkt */
   titelLernen?: (alt: string, neu: string) => void;
   einordnen?: StapelEinordnen;

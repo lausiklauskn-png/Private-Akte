@@ -34,6 +34,11 @@ check("Zwischenmeldung heißt „Hinweis“ und verschwindet mit der nächsten M
   const hinweis = activityEntry({ kind: "info", text: "Export vorbereitet" }, 16);
   assert.deepEqual(appendActivity([hinweis], fehler).map((e) => e.id), [14, 16]); assert.match(hinweis.text, /^Hinweis:/);
 });
+check("Dieselbe Meldung steht nur einmal da (R4, Oberfläche 119): die neue ersetzt die gleichlautende alte, eine andere bleibt daneben", () => {
+  const eins = activityEntry({ kind: "error", text: "Die Datei liegt nicht mehr im Eingang." }, 21), zwei = activityEntry({ kind: "error", text: "Die Datei liegt nicht mehr im Eingang." }, 22), anders = activityEntry({ kind: "error", text: "Ordner nicht beschreibbar" }, 23);
+  assert.deepEqual(appendActivity([eins], zwei).map((e) => e.id), [22]);
+  assert.deepEqual(appendActivity([eins], anders).map((e) => e.id), [23, 21]);
+});
 check("Gesundheitsdiagnosen werden nicht in globale Zeilen übernommen", () => { const entry = activityEntry({ kind: "error", text: "Ärztlicher_Bericht_Erkältung.pdf nicht lesbar" }, 11); assert.doesNotMatch(entry.text, /Erkältung|Ärztlicher/); assert.equal(entry.kind, "error"); });
 
 const copied = [];
@@ -45,7 +50,7 @@ await assert.rejects(copyActivityText(entries[0].text, async () => { throw new E
 count++; console.log("🟢 Verweigerte Zwischenablage meldet keinen Kopiererfolg");
 
 // Render the actual shared React component without a browser or local files.
-const js = ts.transpileModule(component, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/from "([^"]+)"/g, (_all, specifier) => `from ${JSON.stringify(specifier === "../lib/ui-activity" ? new URL("../lib/ui-activity.ts", import.meta.url).href : import.meta.resolve(specifier))}`);
+const js = ts.transpileModule(component, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/from "([^"]+)"/g, (_all, specifier) => `from ${JSON.stringify(specifier === "../lib/ui-activity" ? new URL("../lib/ui-activity.ts", import.meta.url).href : specifier === "./ui-controls" ? `data:text/javascript,${encodeURIComponent("export const InfoPopover = ({ text }) => text;")}` : import.meta.resolve(specifier))}`);
 const { ActivityLinesView } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
 const markup = renderToStaticMarkup(React.createElement(ActivityLinesView, { entries }));
 check("React-Ausgabe enthält genau zwei Aktivitätszeilen und zwei Kopieren-Knöpfe", () => { assert.equal((markup.match(/class="global-activity-row /g) || []).length, 2); assert.equal((markup.match(/>Kopieren<\/button>/g) || []).length, 2); });

@@ -10,7 +10,7 @@ const GEGEN = process.env.GEGEN || '';
   const b = await chromium.launch(); let gruen = 0; const rot = [];
   const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}`); };
   let tjs = fs.readFileSync(path.join(__dirname, '..', 'tresor.js'), 'utf8');
-  if (GEGEN === '1') { const a = /let ([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)\.find\(([A-Za-z_$][\w$]*)=>[A-Za-z_$][\w$]*\([A-Za-z_$][\w$]*\(\3\)\.name,[A-Za-z_$][\w$]*\)\)\?\.id;/; if (!a.test(tjs)) throw new Error('Gegenprobe greift nicht'); tjs = tjs.replace(a, 'let $1=void 0;'); }
+  if (GEGEN === '1') { const a = /let ([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\([A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*\)\?\.id;\1\|\|\(\1=await/; if (!a.test(tjs)) throw new Error('Gegenprobe greift nicht'); tjs = tjs.replace(a, (m, v) => `let ${v}=void 0;${v}||(${v}=await`); }
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
   if (GEGEN) await ctx.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: tjs }));
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());

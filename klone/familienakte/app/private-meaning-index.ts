@@ -23,12 +23,15 @@ function vectorValid(vector: unknown, dim: number): vector is Float32Array {
 
 // e5 has a bounded context. Long texts retain their beginning and end; the caller
 // receives the affected document IDs and must identify the partial coverage.
+// 2.28.122 (HS4: „Bedeutungs-Index aus allen Seiten“): bis 240 Abschnitte je Dokument (≈ 330.000 Zeichen, also auch ein voller Text von
+// 100 Seiten ganz); vorher 60 (≈ 84.000). Darüber bleiben Anfang und Ende, dazwischen gleichmäßig verteilt.
+export const MEANING_SECTIONS_MAX = 240;
 export function meaningSections(text: string) {
   const normalized = text.normalize("NFC").replace(/\s+/g, " ").trim();
   if (!normalized) return { texts: [] as string[], limited: false };
-  const count = Math.max(1, Math.ceil((normalized.length - 200) / 1400));
-  const selected = Math.min(60, count), starts = Array.from({ length: selected }, (_, i) => count <= 60 ? i * 1400 : Math.round(i * (normalized.length - 1600) / (selected - 1)));
-  return { texts: starts.map(start => normalized.slice(start, start + 1600)), limited: count > 60 };
+  const count = Math.max(1, Math.ceil((normalized.length - 200) / 1400)), max = MEANING_SECTIONS_MAX;
+  const selected = Math.min(max, count), starts = Array.from({ length: selected }, (_, i) => count <= max ? i * 1400 : Math.round(i * (normalized.length - 1600) / (selected - 1)));
+  return { texts: starts.map(start => normalized.slice(start, start + 1600)), limited: count > max };
 }
 async function corpus(scope: string, model: MeaningModel, documents: MeaningDocument[]) {
   checkScope(scope); const mk = modelKey(model), ids = new Set<string>(), sections: Section[] = [], limited: string[] = [], texts: Array<[string, string]> = [];
@@ -79,22 +82,26 @@ function exclusive<T>(work: () => Promise<T>) {
 export async function buildMeaningIndex(options: {
   scope: string; model: MeaningModel; read: () => Promise<MeaningDocument[]>; currentScope: () => string | null;
   embed: (text: string, model: MeaningModel) => Promise<Float32Array>; signal?: AbortSignal;
-  progress?: (done: number, total: number) => void;
+  progress?: (done: number, total: number, dokument?: { nr: number; von: number }) => void;
+  /** 2.28.122: Rechenzeit je neu berechnetem Abschnitt (Lernbericht) */
+  gemessen?: (ms: number) => void;
 }) {
   const build = async () => {
     const check = () => { options.signal?.throwIfAborted(); if (options.currentScope() !== options.scope) throw Error("INDEX_SCOPE_CHANGED"); };
     check(); const plan = await corpus(options.scope, options.model, await options.read()); check();
     let done = 0;
+    // „Dokument k von N“: Abschnitte stehen nach Dokument geordnet (corpus sortiert nach Kennung)
+    const dokNr = new Map<string, number>(); for (const sec of plan.sections) if (!dokNr.has(sec.id)) dokNr.set(sec.id, dokNr.size + 1);
     for (const section of plan.sections) {
       check(); let row = await get<VectorRow>("vectors", section.key); check();
       if (!rowValid(row, section, plan)) {
-        const vector = await options.embed("passage: " + section.text, plan.model); check();
+        const t0 = performance.now(); const vector = await options.embed("passage: " + section.text, plan.model); options.gemessen?.(performance.now() - t0); check();
         if (!vectorValid(vector, plan.model.dim)) throw Error("INDEX_VECTOR_INVALID");
         row = { key: section.key, scope: plan.scope, id: section.id, textHash: section.textHash, model: plan.model, vector };
         await put("vectors", row); check();
         if (!rowValid(await get<VectorRow>("vectors", section.key), section, plan)) throw Error("INDEX_VERIFY_FAILED");
       }
-      options.progress?.(++done, plan.sections.length);
+      options.progress?.(++done, plan.sections.length, { nr: dokNr.get(section.id) || 0, von: dokNr.size });
     }
     // The previous active generation survives cancellation, model failure, a full
     // disk and a changed corpus. Only this final committed pointer switches it.

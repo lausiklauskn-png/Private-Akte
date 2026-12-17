@@ -41,6 +41,20 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Organizer-Stand der Familienakte 2.28.122 (16./17.12.2026, Bausitzung „PA-Organizer“ der HS4) – nicht ausgegeben (Veröffentlichung macht HS4)
+
+- Klone: `familienakte` @ `ef94e0b` (2.28.122, bringt `stapel-werkzeug/` mit Pin), `datei-organizer` @ `1902268` (0.4.44 endgültig, Paket-Pin FA 015e515). Vorher auf main: #229 (3a/3b), #230.
+- **Annahme aus dem Organizer** (`src/tresor.ts` `organizer`), alles über Teile des Klons (keine eigene zweite Logik): Text je Datei der Übergabe (`DO_RAHMEN.uebergeben` → `dateien[].text`)
+  über `indexMitTexten` in den Index, gelesen von `organizerUebernahme` (`vorschlaege.text`) – keine zweite Texterkennung (`organizer.selbstGelesen()`); Index-`vorgang` (nur bestätigte, `fertig.vorgang`)
+  → offene Akte gleichen Namens über `offenerVorgangNamens`, sonst EINE (`akten.akteAnlegen`). **3c:** nur im Organizer Bestätigtes (`fertig`) geht in die Akte – im Fenster „Ordner in die Akte legen“
+  ohne Haken, gesperrt, roter Grund mit „?“ (`offen` des Klons), Bestätigtes „✓ bestätigt“; `uebernehmen` weist Unbestätigtes auch bei direktem Aufruf ab; Knopf zählt die angehakten Dateien.
+  Pro-Tresor: Unbestätigtes und die Sortierung werden nicht quittiert (kommen beim nächsten Holen wieder). Ohne Index (einfacher Ordner) wie bisher.
+- **Bau:** `tools/bau.mjs` lädt CSS-Importe leer und hängt jede importierte Stildatei (aus dem metafile, keine feste Liste) hinter kalender.css/stapel.css.
+- **Kalender:** Kästen-Leiste im Vollbild 9 px höher (Pillen-Überschriften des Klons) – `--pa-kaesten-h` gemessen (`src/kalender-seite.tsx`), `seite.css` nimmt es als Abstand.
+- **Stapel prüfen:** Laufzeile heißt jetzt „PDF n von N · …“ (`laufText` des Klons) – Probe angepasst; der ✦ des Co-Piloten lag auf „Anhalten“/„Fertig“ unten rechts → solange `#stapelrahmen` offen ist, ist er weg (`copilot.css`).
+- Proben: neu `organizer-text` 11 (GEGEN=1 → 4 rot), `organizer-vorgang` 9 (GEGEN=1 → 3 rot), `organizer-bestaetigt` 8 (GEGEN=1 → rot); `stapel-pruefen` KURZ 21 (GEGEN=4 ✦ → rot), `kalender-breit` 27
+  (misst die erlaubte Listenhöhe), `probe.cjs` 658/0 (Übergabe-Prüfungen auf 3c umgestellt), `test-native` 73, alle übrigen Proben grün. Fotos `docs/vorschau/organizer-0444/`. Am Gerät ungeprüft.
+
 ## Stapel prüfen wie in der Familienakte (09.12.2026, Leitsitzung M) – Fassung 0.9.44 (Code 134), **veröffentlicht 10.12.2026** Android und Windows (Läufe 48458099135, 48465967631, ausgelöst von der Hauptsitzung), Nachweis `docs/VEROEFFENTLICHUNG-0.9.44.md`, nicht erneut auslösen; nächste 0.9.45 – Code 135 (FA 2.28.113, WP 1.2.3, PBP 1.0.77)
 
 - **Klaus 09.12. (über die Hauptsitzung): „genau derselbe Ablauf wie in der Familienakte“, Ende „liegt an der richtigen Stelle mit Terminen“.** Klon `familienakte`

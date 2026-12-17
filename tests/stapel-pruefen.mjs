@@ -10,7 +10,7 @@
 //   F  Im Hintergrund vorbereiten: Fenster zu, Leiste der Akte „4 Briefe bereit zum Prüfen“, „Prüfen“ öffnet sofort bei Schritt 2.
 //   G  Schließen mit offenen Briefen fragt (In den Eingang / Verwerfen / Weiter prüfen); Verwerfen legt nichts ab.
 // Vorher: python3 -m http.server 8765 im Repo; dann node tests/stapel-pruefen.mjs. Kleiner: KURZ=1 (12 Briefe, 8 PDFs).
-// Gegenproben: GEGEN=3 Lesekern im Rahmen doppelt → E rot. GEGEN=1 Hülle schließt den Rahmen auch, wenn im Hintergrund gelesen wird → F rot. GEGEN=2 Bereich der Karte wird beim
+// Gegenproben: GEGEN=3 Lesekern im Rahmen doppelt → E rot. GEGEN=1 Hülle schließt den Rahmen auch, wenn im Hintergrund gelesen wird → F rot. GEGEN=2 Bereich der Karte wird beim GEGEN=4 ✦ des Co-Piloten bleibt über dem Stapel-Fenster → rot (und D hängt am verdeckten „Anhalten“).
 // Ablegen nicht übernommen → C rot.
 import { createRequire } from "node:module";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -57,6 +57,7 @@ await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, (r) => r.abort(
 if (GEGEN === "1") await ctx.route("**/app.js*", async (r) => { const res = await r.fetch(); let js = await res.text(); const a = "if (stapel.laeuft || stapel.bereit) f.hidden = true; else f.remove();"; if (!js.includes(a)) throw new Error("Gegenprobe 1 greift nicht"); r.fulfill({ response: res, body: js.replace(a, "f.remove();") }); });
 // GEGEN=3: der Lesekern steht im Rahmen „Stapel prüfen“ ein zweites Mal in der Seite → E (Lesekern einmal) rot
 if (GEGEN === "3") await ctx.route("**/rahmen/stapel/index.html*", async (r) => { const res = await r.fetch(); const h = await res.text(); if (!h.includes("</head>")) throw new Error("Gegenprobe 3 greift nicht"); r.fulfill({ response: res, body: h.replace("</head>", '<script src="lesekern/seite-putzen.js?nochmal"></script></head>') }); });
+if (GEGEN === "4") await ctx.route("**/copilot.css*", async (r) => { const res = await r.fetch(); const c = await res.text(); const a = ".cp-stern{display:none}"; if (!c.includes(a)) throw new Error("Gegenprobe 4 greift nicht"); r.fulfill({ response: res, body: c.replace(a, ".cp-stern{}") }); });
 if (GEGEN === "2") await ctx.route("**/rahmen/stapel/stapel.js*", async (r) => { const res = await r.fetch(); const js = await res.text(); const a = /category:(\w+)\.bereich\|\|"Sonstiges"/; if (!a.test(js)) throw new Error("Gegenprobe 2 greift nicht"); r.fulfill({ response: res, body: js.replace(a, 'category:"Sonstiges"') }); });
 const p = await ctx.newPage(); p.setDefaultTimeout(120000);
 const fehler = []; p.on("pageerror", (e) => fehler.push(e.message));
@@ -81,6 +82,8 @@ try {
   const st = eigen(stapel(folge(BRIEFE), { mitTrennblatt: true }), 1);
   let f = await oeffnen("eingang");
   soll(!!f, "„Stapel prüfen“ im Eingang öffnet das Werkzeug der Familienakte im Rahmen");
+  // 2.28.122: unten rechts im Fenster stehen „Anhalten“ und der Hauptknopf – der ✦ des Co-Piloten läge darauf; solange der Rahmen offen ist, ist er weg
+  soll(await p.evaluate(() => { const b = document.getElementById("cp-stern"); return !b || getComputedStyle(b).display === "none"; }), "✦ des Co-Piloten verdeckt die Knöpfe des Stapel-Fensters nicht (weg, solange es offen ist)");
   await f.setInputFiles("[data-stapel-datei]", [{ name: "Altakte Stapel.pdf", mimeType: "application/pdf", buffer: Buffer.from(await textPdf(f, st.seiten), "base64") }]);
   await f.click('[data-stapel-schritt="waehlen"] [data-stapel-weiter]');
   const halt = Math.floor(st.seiten.length * 0.4);
@@ -120,6 +123,7 @@ try {
   await f.click("[data-stapel-fertig]");
   await p.waitForFunction(() => !document.getElementById("stapelrahmen"), null, { timeout: 10000 }).catch(() => undefined);
   soll(!(await p.$("#stapelrahmen")), "C „Fertig“ schließt den Rahmen (nichts läuft im Hintergrund)");
+  soll(await p.evaluate(() => { const b = document.getElementById("cp-stern"); return !!b && !b.hidden && getComputedStyle(b).display !== "none"; }), "C nach dem Schließen ist der ✦ wieder da");
   // ---------- D Ordner mit vielen PDFs ----------
   f = await oeffnen();
   const dir = mkdtempSync(path.join(tmpdir(), "pa-stapel-ordner-"));
@@ -129,7 +133,8 @@ try {
   const zahl = await f.locator('[data-stapel-schritt="waehlen"] .stapel-zwischen').last().innerText();
   await f.click('[data-stapel-schritt="waehlen"] [data-stapel-weiter]'); await f.waitForSelector("[data-stapel-art]");
   await f.click("[data-stapel-rest]");
-  await f.waitForFunction(() => /Stapel ([4-9]|\d\d) von/.test(document.querySelector("[data-stapel-arbeit]")?.textContent || ""), null, { timeout: 300000, polling: 50 });
+  // 2.28.122: die Laufzeile hat EINEN Wortlaut („PDF 4 von 10 · Seite … · Name“, stapel-werkzeug/aktiv-text.ts laufText) statt „Stapel 4 von 10“
+  await f.waitForFunction(() => /(Stapel|PDF) ([4-9]|\d\d) von/.test(document.querySelector("[data-stapel-arbeit]")?.textContent || ""), null, { timeout: 300000, polling: 50 });
   // Abbrechen hält vor der nächsten Seite an; endet ein PDF gerade, noch einmal tippen
   for (let v = 0; v < 40; v++) {
     if (await f.evaluate(() => /Angehalten nach/.test(document.querySelector('[data-stapel-schritt="trennen"] .form-error')?.textContent || ""))) break;

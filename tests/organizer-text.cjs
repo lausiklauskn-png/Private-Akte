@@ -15,7 +15,7 @@ const ZEUGE_100 = 'Restbetrag Wiedehopfstrasse bis 15.03.2027';
   const b = await chromium.launch(); let gruen = 0; const rot = [];
   const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}`); };
   let tjs = fs.readFileSync(path.join(__dirname, '..', 'tresor.js'), 'utf8');
-  if (GEGEN === '1') { const a = /&&([A-Za-z_$][\w$]*)\.set\(([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*)\.pfad\),/; if (!a.test(tjs)) throw new Error('Gegenprobe greift nicht'); tjs = tjs.replace(a, '&&void($2($3.pfad),'); }
+  if (GEGEN === '1') { const a = /&&([A-Za-z_$][\w$]*)\.size&&\(([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\2,\1\)\)/; if (!a.test(tjs)) throw new Error('Gegenprobe greift nicht'); tjs = tjs.replace(a, '&&!1'); }
 
   async function lauf(fall) {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });

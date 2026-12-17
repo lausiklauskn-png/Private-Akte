@@ -17,7 +17,7 @@ export type QuellDatei = {
   /** Text aus der Stapeltrennung (0.4.42): dann liest der Organizer die Datei nicht noch einmal. */
   text?: string;
   /** 2.28.121 (Paket FA #384): an der Trennlinie von Hand gesetzter Titel / Datum (JJJJ-MM-TT) – gilt als „von dir“, die Siebe ändern ihn nicht. */
-  vorgabe?: { titel?: string; datum?: string };
+  vorgabe?: { titel?: string; datum?: string; /** Paket 122: große Überschrift der ersten Seite → Vorgang */ kopfzeile?: string };
   /** Liegt schon als Kopie im Gerätespeicher (datei-speicher.ts) – nicht noch einmal kopieren. */
   gemerkt?: boolean;
 };
