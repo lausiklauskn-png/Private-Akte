@@ -120,7 +120,7 @@ export function Abschluss({ z }: { z: AppZustand }) {
       const fenster = window.open(AKTE_ADRESSE, "private-akte");
       if (!fenster) { setWarten({ gesperrt: true }); return; }
       const ab = new AbortController(); setWarten({ seit: Date.now(), ab });
-      void z.uebergeben(true, aktePartner(fenster, { signal: ab.signal }), { nurFertig: true }).finally(() => setWarten(null));
+      void z.uebergeben(true, aktePartner(fenster, { signal: ab.signal }), { nurFertig: true, signal: ab.signal }).finally(() => setWarten(null));
       return;
     }
     const w = ziel.weg();

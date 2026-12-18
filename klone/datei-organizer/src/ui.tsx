@@ -2,11 +2,29 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { createPortal } from "react-dom";
 import { ChevronRight, Folder, Info as KreisI, MoreHorizontal, X } from "lucide-react";
 import type { BaumKnoten } from "../lib/sichten.ts";
+import { Aktiv } from "../stapel-werkzeug/aktiv.tsx";
+
+/** 2.28.124 (Klaus' Dauerregel „Knopf antwortet sofort“): erst das Zeichen (laufende Punkte am Knopf), dann rechnen – eine Handlung, die den Browser
+ *  blockiert (Sieben, viele Haken), zeigt so vorher sichtbar, dass sie läuft. `__tippVerzoegerung` (ms) verlängert sie nur für Proben. */
+export function useTipp(): [boolean, (f: () => unknown) => void] {
+  const [busy, setBusy] = useState(false);
+  const laeuft = useRef(false);
+  const run = (f: () => unknown) => {
+    if (laeuft.current) return; laeuft.current = true; setBusy(true);
+    requestAnimationFrame(() => setTimeout(async () => {
+      try { const v = (globalThis as { __tippVerzoegerung?: number }).__tippVerzoegerung; if (v) await new Promise((ok) => setTimeout(ok, v)); await f(); }
+      finally { laeuft.current = false; setBusy(false); }
+    }, 0));
+  };
+  return [busy, run];
+}
+/** Die Punkte am Knopf, solange `an`. */
+export const TippPunkte = ({ an }: { an: boolean }) => (an ? <span className="tipp-punkte" data-tipp-punkte><Aktiv/></span> : null);
 
 /** EIN Haken oben an einer Liste wie im Mail-Programm (Klaus 14.12.2026): antippen = alle an, nochmal = alle aus; sind nur einige gewählt,
  *  zeigt er den Zwischenzustand (Strich, aria-checked „mixed“), der nächste Tipp wählt alle. Daneben „(n gewählt)“. */
 export function AlleHaken({ gesamt, gewaehlt, setzen, data, text }: { gesamt: number; gewaehlt: number; setzen: (alle: boolean) => void; data?: string; text?: string }) {
-  const alle = gesamt > 0 && gewaehlt === gesamt, teil = gewaehlt > 0 && !alle;
+  const alle = gesamt > 0 && gewaehlt === gesamt, teil = gewaehlt > 0 && !alle; // Haken springt sofort um (kein Aufschub – ein Haken ist selbst das Zeichen)
   return <label className="alle-wahl" title={alle ? "Alle abwählen" : "Alle auswählen"}>
     <input type="checkbox" checked={alle} aria-checked={teil ? "mixed" : alle} aria-label={alle ? "Alle abwählen" : "Alle auswählen"}
       ref={(e) => { if (e) e.indeterminate = teil; }} onChange={() => setzen(!alle)} {...(data ? { [data]: "" } : {})}/>
@@ -17,9 +35,10 @@ export function AlleHaken({ gesamt, gewaehlt, setzen, data, text }: { gesamt: nu
  *  Nur Stufen kleiner als die Gesamtzahl; die gewählte Stufe ist hervorgehoben (Auswahlreihe). */
 export function Schnellwahl({ gesamt, gewaehlt, setzenN, data }: { gesamt: number; gewaehlt: number; setzenN: (n: number) => void; data?: string }) {
   const stufen = [20, 30, 50].filter((n) => n < gesamt);
+  const [busy, tipp] = useTipp();
   if (!stufen.length) return null;
   return <span className="schnellwahl" role="group" aria-label="Die ersten … wählen" {...(data ? { [data]: "" } : {})}>
-    {stufen.map((n, i) => <span key={n}>{i > 0 && <span className="leise" aria-hidden="true"> · </span>}<button type="button" className={`chip-knopf${gewaehlt === n ? " gewaehlt" : ""}`} aria-pressed={gewaehlt === n} title={`Die ersten ${n} wählen`} onClick={() => setzenN(n)} data-schnellwahl={n}>{n}</button></span>)}
+    {stufen.map((n, i) => <span key={n}>{i > 0 && <span className="leise" aria-hidden="true"> · </span>}<button type="button" className={`chip-knopf${gewaehlt === n ? " gewaehlt" : ""}`} aria-pressed={gewaehlt === n} title={`Die ersten ${n} wählen`} onClick={() => tipp(() => setzenN(n))} data-schnellwahl={n}>{n}</button></span>)}<TippPunkte an={busy}/>
   </span>;
 }
 

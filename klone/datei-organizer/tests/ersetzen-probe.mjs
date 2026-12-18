@@ -4,6 +4,7 @@
 //  B  anderer Ordner: Rückfrage; Abbrechen = hinzufügen
 //  C  OK = ersetzen, der Stand vorher gesichert (Gerätespeicher)
 //  D  „Neu beginnen“ sichert; derselbe Ordner wieder → Bestätigtes wiedererkannt
+//  E  Ordnerwahl vor dem Laden des gemerkten Stands wartet und ergänzt (HS5 17.12.)
 //   node tests/ersetzen-probe.mjs                        → grün
 //   node tests/ersetzen-probe.mjs --wurzel <alter Stand> → Gegenprobe: muss ROT werden (exit 1)
 import { createServer } from "node:http";
@@ -80,6 +81,19 @@ try {
     await p.locator("[data-testordner]").click().catch(() => {}); await fertig(p);
     const d1 = await stand(p);
     soll(`Testordner wieder: ${d1?.n} Dateien, ${d1?.best} von ${d0?.haken} mit Haken als „von dir“ wiedererkannt`, d1?.n === 104 && d0?.haken === 4 && (d1?.best || 0) === d0?.haken && await p.evaluate(() => /aus dem gespeicherten Index wiedererkannt/.test(document.body.innerText)));
+    await k.close(); }
+  console.log("E: Ordnerwahl, bevor der gemerkte Stand geladen ist (HS5 17.12.) – wartet, dann ergänzt");
+  { const { k, p } = await neueSeite();
+    await p.locator("[data-dateien-eingabe]").setInputFiles(Array.from({ length: 12 }, (_, i) => brief(i + 1))); await fertig(p);
+    const v = await stand(p);
+    // Speicher 2,5 s mit einer Schreibsperre festhalten: das Laden des gemerkten Stands wartet so lange
+    await k.addInitScript(() => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const t0 = Date.now(), tx = r.result.transaction("kv", "readwrite"), st = tx.objectStore("kv");
+      const runde = () => { if (Date.now() - t0 < 2500) st.get("zustand").onsuccess = runde; }; runde(); }; });
+    await p.reload({ waitUntil: "domcontentloaded" });
+    await p.locator("[data-dateien-eingabe]").setInputFiles([txt("frueh.txt", "Gemeinde Beispielstadt\nBescheid über die Hundesteuer\nDatum: 02.04.2026")]);
+    const frueh = (await p.locator("[data-meldung]").allInnerTexts().catch(() => [])).join(" ");
+    await fertig(p); const n = await stand(p);
+    soll(`Tipp vor dem Laden: nach dem Laden ergänzt, nichts ersetzt (${v?.n} → ${n?.n}; „${frueh.slice(0, 60)}“)`, v?.n === 12 && n?.n === 13);
     await k.close(); }
 } catch (e) { rot++; console.log(`  ✗ ROT: Abbruch – ${e.stack || e}`); }
 finally { await browser.close(); server.close(); }

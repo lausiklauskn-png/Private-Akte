@@ -92,6 +92,24 @@
     }
     // Wahl „Gesundheit verdeckt / frei“ des ✦; im Zweifel „verdeckt“ (wie ohne Haken).
     if (!alt("__gesundheitZurKiAlt") && akte() && typeof akte().gesundheitZurKi === "function") W.DO_RAHMEN.gesundheitZurKi = function () { try { return akte().gesundheitZurKi() === "frei" ? "frei" : "verdeckt"; } catch (e) { return "verdeckt"; } };
+    // „PDF mit Text“ (Runde 2.28.124, wie fa-organizer-bruecke.js): vorhandene Textschicht nutzen (true) / immer selbst lesen (false) – dieselbe
+    //    Wahl wie „Stapel prüfen“ der Akte (familienakte-stapel-text-nutzen-v1 im Speicher der Akte). Änderungen beider Seiten kommen im Rahmen
+    //    als Ereignis „do-rahmen-text-nutzen“ (detail true/false) an; hoeren(f) meldet sie mit Abmelden (DO #183).
+    if (!alt("__textNutzenAlt") && akte() && akte().textNutzen && typeof akte().textNutzen.lesen === "function" && typeof akte().textNutzen.waehlen === "function") {
+      W.DO_RAHMEN.textNutzen = {
+        lesen: function () { try { return akte().textNutzen.lesen() !== false; } catch (e) { return true; } },
+        waehlen: function (an) { akte().textNutzen.waehlen(an === true); },
+        hoeren: function (f) {
+          if (typeof f !== "function") return function () { /* nichts angemeldet */ };
+          var h = function (e) { try { f(e.detail !== false); } catch (x) { /* Fehler des Zuhörers bleiben bei ihm */ } };
+          W.addEventListener("do-rahmen-text-nutzen", h);
+          return function () { W.removeEventListener("do-rahmen-text-nutzen", h); };
+        },
+      };
+      if (typeof akte().textNutzen.hoeren === "function") {
+        try { akte().textNutzen.hoeren(function (an) { try { W.dispatchEvent(new CustomEvent("do-rahmen-text-nutzen", { detail: an !== false })); } catch (e) { /* alter Browser */ } }); } catch (e) { /* ohne Ereignis */ }
+      }
+    }
     W.addEventListener("load", function () { melde({ typ: "pa-organizer-bereit" }); });
   }
 })();

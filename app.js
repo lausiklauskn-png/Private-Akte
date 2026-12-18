@@ -1497,7 +1497,10 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
   if (!auswahl.length) { toast('Keine Datei gewählt.'); return; }
   ord.laeuft = true; const knopf = f.querySelector('button[type=submit]'); knopf.disabled = true;
   try {
-    const r = await T().organizer.uebernehmen(auswahl, (fertig, gesamt, name) => { const o = $('ord-stand'); if (o) o.textContent = name ? `Datei ${fertig + 1} von ${gesamt}: ${name}` : ''; });
+    // Runde 2.28.124 (wie FA #419): die Annahme ist EINE benannte Zeile „Aus dem Organizer übernehmen · k von n“ (Punkte sofort am Knopf).
+    const zeile = t => { const o = $('ord-stand'); if (o) o.textContent = t; };
+    zeile(`Aus dem Organizer übernehmen · 0 von ${auswahl.length}`);
+    const r = await T().organizer.uebernehmen(auswahl, (fertig, gesamt) => zeile(`Aus dem Organizer übernehmen · ${Math.min(fertig + (fertig < gesamt ? 1 : 0), gesamt)} von ${gesamt}`));
     const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim();
     if (akteName && r.ids.length) { await echtLaden(); const da = AK().akten.find(a => gleichName(a.titel, akteName)), aid = da ? da.id : await T().akten.akteAnlegen(akteName, null);
       for (const id of r.ids) await T().akten.zuordnen(id, {akten:[aid], personen:[], absender:null}); }
@@ -2278,6 +2281,8 @@ window.PrivateAkteRahmen = {
   ich: () => T().rahmen.ich(),
   ichImText: text => T().rahmen.ichImText(String(text || '')),
   gesundheitZurKi: () => { try { return T().rahmen.gesundheitZurKi(); } catch { return 'verdeckt'; } },
+  // Runde 2.28.124: „PDF mit Text“ – dieselbe Wahl wie „Stapel prüfen“ der Akte; hoeren meldet Änderungen beider Seiten.
+  textNutzen: { lesen: () => T().rahmen.textNutzen.lesen(), waehlen: an => T().rahmen.textNutzen.waehlen(an === true), hoeren: f => T().rahmen.textNutzen.hoeren(f) },
 };
 const empfang = { an:new URLSearchParams(location.search).get('empfang') === 'organizer' && !!window.opener, uhr:0 };
 function empfangStarten(){ if (!empfang.an || empfang.uhr) return; const sag = () => { try { window.opener.postMessage({typ:'pa-empfang-bereit'}, location.origin); } catch { clearInterval(empfang.uhr); } }; sag(); empfang.uhr = setInterval(sag, 500); setTimeout(() => clearInterval(empfang.uhr), 120000); }

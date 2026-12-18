@@ -78,6 +78,8 @@ try {
   // Teil 1 und 2, dann Kopieren-Zählung prüfen, übernehmen, Abbruch
   vorschlaege += await teilLesen();
   await p.locator("[data-ki-ziel=Claude]").click().catch(() => {}); await p.waitForTimeout(200);
+  // 2.28.124: vor dem Kopieren baut und prüft die Karte den Auftrag sichtbar neu (Fortschrittszeile) – auf die Bestätigung warten
+  await p.waitForFunction(() => /kopiert/.test(document.querySelector("[data-ki-info]")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
   const bestaetigung = await p.locator("[data-ki-info]").innerText().catch(() => "");
   soll(`Kopieren sagt, welcher Teil und wohin („${bestaetigung.slice(0, 60)}“)`, new RegExp(`Auftrag 2 von ${teile} kopiert – \\d+ Schriftstücke – jetzt in Claude einfügen`).test(bestaetigung) && await p.locator("[data-ki-info]").getAttribute("aria-live") === "polite");
   vorschlaege += await teilLesen();

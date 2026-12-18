@@ -97,12 +97,18 @@ try {
   console.log("Sortieren");
   await page.locator("[data-nav=sortieren]").click();
   await page.locator("[data-naechstes]").click();
+  // 2.28.124 (Knopf antwortet sofort): erst die Punkte am Knopf, dann wird gesiebt – auf den Schritt warten
+  await page.waitForFunction(() => /Kopf/.test(document.querySelector("[data-siebe] [aria-current=step]")?.textContent || ""), null, { timeout: 5000 }).catch(() => {});
   soll("„Nächstes Sieb“ geht einen Schritt", (await page.locator("[data-siebe] [aria-current=step]").innerText()).includes("Kopf"));
   await page.locator("[data-zurueck]").click();
   soll("„Sieb zurück“ geht zurück", (await page.locator("[data-siebe] [aria-current=step]").innerText()).includes("Art"));
   let runden = 0, bestaetigt = 0, geaendert = 0;
   while (runden++ < 200) {
-    if (await page.locator("[data-durchsieben]").isEnabled()) await page.locator("[data-durchsieben]").click();
+    if (await page.locator("[data-durchsieben]").isEnabled()) {
+      await page.locator("[data-durchsieben]").click();
+      // 2.28.124 (Knopf antwortet sofort): gesiebt wird erst nach den Punkten am Knopf – warten, bis er fertig ist
+      await page.waitForFunction(() => !document.querySelector("[data-durchsieben][aria-busy], [data-naechstes][aria-busy]"), null, { timeout: 10000 }).catch(() => {});
+    }
     const zeilen = page.locator("[data-pruef]");
     if (await zeilen.count() === 0) { if (!(await page.locator("[data-durchsieben]").isEnabled())) break; continue; }
     const z = zeilen.first();
@@ -993,7 +999,7 @@ try {
     const inZeile = (zeile, knopf) => sp.evaluate(([z, k]) => [...document.querySelectorAll(z)].every((e) => { const r = e.getBoundingClientRect(), b = e.querySelector(k)?.getBoundingClientRect(); return !!b && b.width > 0 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1 && b.left > r.left + r.width / 2; }), [zeile, knopf]);
     const offenZahl = async () => Number(await sp.locator("[data-pruefliste] .card-heading .badge.pruefen").innerText());
     await sp.evaluate(() => { location.hash = "sortieren"; });
-    await sp.locator("[data-durchsieben]").click(); await sp.waitForTimeout(200);
+    await sp.locator("[data-durchsieben]").click(); await sp.waitForTimeout(200); await sp.waitForFunction(() => !document.querySelector("[data-durchsieben][aria-busy]"), null, { timeout: 10000 }).catch(() => {});
     const offen1 = await offenZahl();
     soll("Prüfliste: Haken „Alle auswählen“ und Knopf „Alle übernehmen“ stehen darüber", offen1 > 1 && await sp.locator("[data-pruef-leiste] [data-pruef-alle]").isVisible() && (await sp.locator("[data-alle-uebernehmen]").getAttribute("aria-label")) === "Alle übernehmen", `offen ${offen1}`);
     { const h = await hoehen("[data-pruef]"); soll("Prüfliste schmal: Zeilen höchstens 64 px hoch, Knöpfe rechts in der Zeile", h.length > 0 && Math.max(...h) <= 64 && await inZeile("[data-pruef]", "[data-auge]") && await inZeile("[data-pruef]", "[data-korrigieren]"), `höchste ${Math.max(...h)}px von ${h.length}`); }
@@ -1028,7 +1034,7 @@ try {
           if (await w.evaluate((e) => e.tagName) === "SELECT") await w.selectOption({ index: 1 }); else await w.fill("2026-11-01"); await z.locator("[data-uebernehmen]").click(); hand++; }
         continue;
       }
-      if (await sp.locator("[data-durchsieben]").isEnabled()) { await sp.locator("[data-durchsieben]").click(); await sp.waitForTimeout(150); } else break;
+      if (await sp.locator("[data-durchsieben]").isEnabled()) { await sp.locator("[data-durchsieben]").click(); await sp.waitForTimeout(150); await sp.waitForFunction(() => !document.querySelector("[data-durchsieben][aria-busy]"), null, { timeout: 10000 }).catch(() => {}); } else break;
     }
     soll("„Alle übernehmen“ (mit Rückfrage) bringt den Ordner ganz durch die Siebe", await sp.locator("[data-nichts-offen]").count() === 1 && !(await sp.locator("[data-durchsieben]").isEnabled()) && fragen.some((f) => f.includes("den Vorschlag übernehmen")) && (await sp.locator("[data-meldung]").first().innerText()).length > 0, `Runden ${rundenA}, von Hand ${hand}, Fragen ${fragen.length}`);
     { const h = await hoehen("[data-sicher]"); soll("Grüne Liste schmal: Zeilen höchstens 64 px hoch, Auge/Stift/Papierkorb rechts in der Zeile", h.length > 0 && Math.max(...h) <= 64 && await inZeile("[data-sicher]", "[data-auge]") && await inZeile("[data-sicher]", "[data-papierkorb]"), `höchste ${Math.max(...h)}px`); }

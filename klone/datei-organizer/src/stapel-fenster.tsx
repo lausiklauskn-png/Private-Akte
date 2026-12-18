@@ -22,6 +22,7 @@ import { kopieHolen, kopienMerken, kopienSchutz } from "./datei-speicher.ts";
 import { arbeitAblegen, arbeitLesen } from "./arbeit-ablage.ts";
 import { laufAktiv, nachtStarten } from "./nachtlauf.tsx";
 import { TEIL_ORDNER } from "./stapel-namen.ts";
+import { Aktiv } from "../stapel-werkzeug/aktiv.tsx";
 import type { QuellDatei, Quelle } from "./quellen.ts";
 import type { AppZustand, SeitenId } from "./app.tsx";
 import { rahmenVorgang } from "./rahmen.ts";
@@ -81,7 +82,8 @@ function freierPfad(name: string, belegt: Set<string>, ordner = TEIL_ORDNER) {
 export async function alsQuellDatei(t: StapelTeil, belegt: Set<string>, ordner = TEIL_ORDNER, ziel: Quelle | null | undefined = zJetzt?.quelle): Promise<QuellDatei> {
   const bytes = new Uint8Array(await t.datei.arrayBuffer());
   const pfad = freierPfad(t.datei.name, belegt, ordner);
-  const geaendert = t.datei.lastModified || Date.now(), name = pfad.split("/").pop()!;
+  // 2.28.124: ein getrennter Brief hat kein eigenes Änderungsdatum (lastModified wäre der Moment des Trennens = „heute“ – die Siebe nahmen es als Datum)
+  const geaendert = 0, name = pfad.split("/").pop()!;
   const imOrdner = await arbeitAblegen(ziel, pfad, bytes);
   // Von Hand an der Trennlinie gesetzt (Paket FA #384): Titel/Datum reisen mit und gelten als „von dir“
   // Titel/Datum von der Trennlinie, Kopfzeile (Paket 122) als Vorgang – nur was da ist
@@ -155,7 +157,7 @@ export function StapelFenster({ z }: { z: AppZustand }) {
 function StapelFensterOffen({ a }: { a: Auftrag }) {
   // undefined = wird geholt; null = kein Stand
   const [start, setStart] = useState<StapelStand<File> | null | undefined>(undefined);
-  const [holen, setHolen] = useState({ i: 0, n: 0 });
+  const [holen, setHolen] = useState({ i: 0, n: 0, name: "" });
   /** Eingang: was das Werkzeug übergeben hat, je Stapel (Pfad) – beim Schließen kommt alles zusammen in die Liste. */
   const [ergebnis] = useState(() => new Map<string, QuellDatei[]>());
   const [imHintergrund] = useState(() => new Set<string>());
@@ -168,7 +170,7 @@ function StapelFensterOffen({ a }: { a: Auftrag }) {
       if (a.art === "bestand") { const s = await standHolen().catch(() => null); if (!aus) setStart(s); return; }
       const pdfs = a.liste.filter(fuerStapel), quellen: StapelStand<File>["quellen"] = [];
       for (const [i, d] of pdfs.entries()) {
-        if (aus) return; setHolen({ i: i + 1, n: pdfs.length }); rahmenVorgang("do-stapel-holen", { text: `PDFs werden geholt · ${i + 1} von ${pdfs.length}`, wert: i + 1, max: pdfs.length });
+        if (aus) return; setHolen({ i: i + 1, n: pdfs.length, name: d.name }); rahmenVorgang("do-stapel-holen", { text: `PDFs werden geholt · ${i + 1} von ${pdfs.length}`, wert: i + 1, max: pdfs.length });
         try { quellen.push({ key: d.pfad, name: d.name, datei: new File([await d.lesen() as BlobPart], d.name, { type: "application/pdf", lastModified: d.geaendert }), source: "Datei" }); } catch { /* geht ungetrennt weiter */ }
       }
       rahmenVorgang("do-stapel-holen", null);
@@ -252,7 +254,7 @@ function StapelFensterOffen({ a }: { a: Auftrag }) {
 
   const vorhanden: VorhandenesPdf[] = useMemo(() => a.art === "bestand" ? (zJetzt?.dateien || []).filter((d) => d.art === "pdf" && !d.doppeltVon && !d.auffaellig && !d.pfad.includes(" › ") && !d.pfad.startsWith(`${TEIL_ORDNER}/`)).map((d) => ({ id: d.pfad, name: d.name, source: "Organizer" })) : [], [a]);
   if (start === undefined) return <div className="modal-backdrop" role="presentation"><div className="modal stapel-pruefen" role="dialog" aria-modal="true" aria-label="Stapel prüfen" data-stapel-holen>
-    <p className="status-zeile" role="status">PDFs werden geholt{holen.n ? ` · ${holen.i} von ${holen.n}` : " …"}</p>{holen.n > 0 && <progress value={holen.i} max={holen.n} aria-label="PDFs werden geholt"/>}</div></div>;
+    <p className="status-zeile" role="status"><Aktiv/><span>PDFs werden geholt{holen.n ? ` · ${holen.i} von ${holen.n}` : " …"}{holen.name ? ` · ${holen.name}` : ""}</span></p>{holen.n > 0 && <progress value={holen.i} max={holen.n} aria-label="PDFs werden geholt"/>}</div></div>;
   return <StapelWerkzeug a={an} vorhanden={vorhanden} bereit fortsetzen={start} onClose={schliessen}/>;
 }
 /** Ob in dieser Sitzung schon etwas aus einem Eingang in die Liste kam (für die erste Lieferung des Hintergrund-Laufs). */

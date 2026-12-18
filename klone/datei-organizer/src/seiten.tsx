@@ -1,6 +1,6 @@
 import { innenKurz } from "../lib/innen.ts";
 import { ausZiehen } from "./quellen.ts";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Archive, Camera, Play, Sparkles, Check, Circle, Download, File, FileImage, FileText, FolderOpen, FolderTree, HelpCircle, History, ListChecks, Mail, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, ChevronRight, Mic, ScanLine } from "lucide-react";
 import { diktatWeg } from "./diktat";
 import { SpracherkennungGruppe } from "./spracherkennung.tsx";
@@ -15,7 +15,7 @@ import { offeneFuerNummer } from "../lib/archivnummer.ts";
 import { stichprobe, anteilText } from "../lib/stichprobe.ts";
 import { deutsch, kurzfassung, INDEX_DATEI } from "../lib/index-format.ts";
 import { verlaufOrdnen, type VerlaufOrdnung } from "./verlauf.ts";
-import { Ablaufbild, AlleHaken, Schnellwahl, FesterBaum, Info, KurzWort, Mehr, OrdnerBaum, Seitentitel, type Schritt } from "./ui.tsx";
+import { Ablaufbild, AlleHaken, Schnellwahl, TippPunkte, useTipp, FesterBaum, Info, KurzWort, Mehr, OrdnerBaum, Seitentitel, type Schritt } from "./ui.tsx";
 import { testordnerDa, ausAuswahl, nativGemerkt, nativPlattform, nativVergessen, nativSpeichernMoeglich, nativWaehlen, nativWieder, nativerOrdner, ordnerWaehlen, ordnerWahlMoeglich, testOrdner, type GemerkterOrdner } from "./quellen.ts";
 import { FASSUNG, heute, Ladebalken, type AppZustand, type FindenZiel, type SeitenId } from "./app.tsx";
 import { rahmen, aktePartner, AKTE_ADRESSE } from "./rahmen.ts";
@@ -32,8 +32,9 @@ const AUTO_ERKLAERT = "Einlesen, Trennen, Texterkennung, Benennen und Einordnen 
 import { kopienStand, mb as mbKopie } from "./datei-speicher.ts";
 import { useFormular, useFormularId, formularSetzen } from "./formular.ts";
 import { Abschluss, ZielZeile, gesiebt, hakenGilt, istFertig, offenFuerKi, istUnsicherFeld, zuBestaetigen, type AkteFeld } from "./ziel.tsx";
-import { absenderKurz, listenName, namensVorschlag } from "./namens-vorschlag.ts";
+import { absenderKurz, listenName, nameHinweis, namensVorschlag } from "./namens-vorschlag.ts";
 import { ordnerInhaltWaehlen } from "./ordner-wahl.ts";
+import { leseWahlAbo, lesartJetzt, lesartSetzen, textNutzenJetzt, textNutzenSetzen } from "./lese-wahl.ts";
 import { LESEKERN_LIZENZ, leserWaehlen, leserWahl, vorgabe as leserVorgabe, type LeserWahl } from "./lesekern.ts";
 import { fotoAufbereiten, scanDatei, scanFreigeben, scanSpeichern, type ScanSeite } from "./scan.ts";
 import { amArbeitsplatz, ARBEIT, arbeitAnzeige, arbeitFrei, arbeitMoeglich, FAMILY, leistungText, mbText, TEXT_IM_SPEICHER } from "./arbeit.ts";
@@ -286,6 +287,7 @@ export function OrdnerSeite({ z, gehe }: P) {
         <button type="button" className="text-link weg" aria-disabled={sperre || undefined} title={sperrGrund} onClick={() => stapelPruefenOeffnen()} data-stapel-oeffnen><ScanLine size={15}/><span className="knopf-wort">Stapel prüfen</span></button>
       </div>
       <KopienStand z={z}/>
+      <LeseWahlZeile/>
       {gemerkt.some((g) => g.da && g.id !== z.arbeit?.id) && <div className="chips" data-gemerkt style={{ marginTop: 10 }}>
         <span className="leise">Zuletzt:</span>
         {gemerkt.filter((g) => g.da && g.id !== z.arbeit?.id).slice(0, 3).map((g) => <span key={g.id} className="chip">
@@ -392,7 +394,7 @@ function ZeileMehr({ z, d }: { z?: AppZustand; d: Datei }) {
     setGrund(""); setLiest({ seite: 0, n: 0 });
     try {
       const e = await z.nochmalGenau(d.pfad, (seite, n) => setLiest({ seite, n }));
-      if (!e) setGrund("Original nicht erreichbar – Ordner neu wählen.");
+      if (!e) setGrund(z.warumNicht(d.pfad));
       else if (e.text.trim().length > 20) zurKarte();
       else setGrund(`Kein Text auf ${e.seiten} ${e.seiten === 1 ? "Seite" : "Seiten"} – Foto ohne Schrift? Selbst einordnen (Felder oben).`);
     } catch (x) { setGrund(`Lesen ging nicht: ${(x as Error)?.message || x}. Noch einmal tippen.`); }
@@ -467,7 +469,7 @@ function OrdnerListe({ z, gehe, nurPruefen, setNurPruefen }: P & { nurPruefen: b
   const gewaehlt = liste.filter((d) => wahl.has(d.pfad)).map((d) => d.pfad);
   if (!z.dateien.length) return null;
   return <section className="card" data-ordner-liste>
-    <div className="card-heading"><h2><ListenKopf id="ordner" titel="Dateien" n={liste.length} offen={offen} setOffen={setOffen}/></h2></div>
+    <div className="card-heading"><h2><ListenKopf id="ordner" titel="Briefe" n={liste.length} offen={offen} setOffen={setOffen}/></h2></div>
     <div className="listen-leiste">
       <AlleHaken gesamt={liste.length} gewaehlt={gewaehlt.length} setzen={(an) => setWahl(an ? new Set(liste.map((d) => d.pfad)) : new Set())} data="data-ordner-alle"/>
       <Schnellwahl gesamt={liste.length} gewaehlt={gewaehlt.length} setzenN={(n) => setWahl(new Set(liste.slice(0, n).map((d) => d.pfad)))} data="data-ordner-schnell"/>
@@ -481,18 +483,52 @@ function OrdnerListe({ z, gehe, nurPruefen, setNurPruefen }: P & { nurPruefen: b
     <MehrZeigen id="ordner" n={liste.length} offen={offen} setOffen={setOffen}/>
   </section>;
 }
+/** 2.28.124 (F, HS5/Klaus 17.12.): „Genau · Schnell“ und „PDF mit Text: Vorhandenen nutzen · Immer selbst lesen“ an der Ordner-Karte – im Rahmen die Wahl
+ *  der Akte (dieselbe wie FA › Einstellungen), sonst die eigene. Auswahlreihen mit hervorgehobener aktiver Wahl (Knopf-Regel: bleibt so). */
+export function LeseWahlZeile() {
+  const lesart = useSyncExternalStore(leseWahlAbo, lesartJetzt), nutzen = useSyncExternalStore(leseWahlAbo, textNutzenJetzt);
+  const chip = (an: boolean, text: string, titel: string, tun: () => void, attr: Record<string, string>) =>
+    <button type="button" role="radio" aria-checked={an} className={`chip-knopf${an ? " gewaehlt" : ""}`} title={titel} onClick={tun} {...attr}>{text}</button>;
+  // eine Zeile (Klaus' erste Bildschirmseite: der Listenkopf muss bei 360 × 740 ohne Scrollen sichtbar bleiben); Tipp öffnet die beiden Auswahlreihen
+  return <details className="lese-wahl" data-lese-wahl>
+    <summary className="leise" data-lese-zusammen>Lesen: {lesart === "genau" ? "Genau" : "Schnell"} · PDF mit Text: {nutzen ? "vorhandenen nutzen" : "immer selbst lesen"}</summary>
+    <div className="lese-wahl-reihen">
+    <div className="weg-wahl" role="radiogroup" aria-label="Texterkennung" data-lese-lesart={lesart}><span className="leise">Lesen:</span>
+      {chip(lesart === "genau", "Genau", "Weniger Lesefehler, braucht länger – der automatische Lauf liest immer „Genau“", () => lesartSetzen("genau"), { "data-lese-genau": "" })}
+      {chip(lesart === "schnell", "Schnell", "Schneller, mehr Lesefehler", () => lesartSetzen("schnell"), { "data-lese-schnell": "" })}</div>
+    <div className="weg-wahl" role="radiogroup" aria-label="PDF mit Text" data-lese-text={nutzen ? "nutzen" : "selbst"}><span className="leise">PDF mit Text:</span>
+      {chip(nutzen, "Vorhandenen nutzen", "Text, der schon in der PDF steht, wird genommen, wenn er taugt – sonst liest die App selbst", () => textNutzenSetzen(true), { "data-lese-nutzen": "" })}
+      {chip(!nutzen, "Immer selbst lesen", "Die App liest jede Seite selbst, auch wenn die PDF schon Text hat", () => textNutzenSetzen(false), { "data-lese-selbst": "" })}</div>
+    <Info titel="Lesen" label="Erklärung zum Lesen" punkte={[
+      "Genau: deutlich weniger Lesefehler, braucht länger. Schnell: der bisherige Leser. Der automatische Lauf liest immer „Genau“ und stellt danach deine Wahl wieder her.",
+      "PDF mit Text: steht in einer PDF schon Text, nimmt die App ihn – aber nur, wenn er taugt (genug echte Wörter). Sonst liest sie die Seite selbst. „Immer selbst lesen“ liest jede Seite selbst.",
+      ...(rahmen() ? ["Das ist dieselbe Wahl wie in den Einstellungen der Akte."] : []),
+    ]}/>
+  </div></details>;
+}
+/** 2.28.124 (E): zur Karte „Doppelte: welche behalten?“ auf „Sortieren“ – nach dem Seitenwechsel ins Bild holen und kurz hervorheben. */
+function zuDoppelten() {
+  if (location.hash.replace("#", "") !== "sortieren") location.hash = "sortieren";
+  const start = Date.now();
+  const holen = () => { const k = document.querySelector<HTMLElement>("[data-doppelte]"); if (!k) { if (Date.now() - start < 3000) setTimeout(holen, 80); return; }
+    requestAnimationFrame(() => { k.scrollIntoView({ behavior: "smooth", block: "start" }); k.classList.add("ki-hervor"); setTimeout(() => k.classList.remove("ki-hervor"), 1800); }); };
+  holen();
+}
 function OrdnerZeile({ z, d, gewaehlt, waehlen }: { z: AppZustand; d: Datei; gewaehlt: boolean; waehlen: (an: boolean) => void }) {
   const [auge, setAuge] = useState(false), [stift, setStift] = useFormular(`ordner:${d.pfad}`);
   const offen = offeneFelder(d), neu = stapelNeu(d.pfad);
   const grund = pruefGruende(d.pfad);
   // Derselbe Sortierstand wie auf „Sortieren“ (HS2 B8): bitte prüfen → zu bestätigen (wie die Familienakte es verlangt) → fertig ✓
   const fehlt = zuBestaetigen(d);
-  const stand = gesperrt(d) ? "gesperrt" : d.doppeltVon ? "doppelt" : !hakenGilt(d) && (offen.length || grund.length) ? `unsicher: ${[...offen.map((f) => FELD_NAMEN[f as FeldName]), ...grund].join(", ")}`
+  // 2.28.124 (E, Klaus 17.12.: „914-960.pdf · gesperrt“ trotz erkannter Angaben): ein Doppel heißt „doppelt von …“, ein Tipp führt zur Karte „Doppelte“
+  const stand = d.auffaellig ? "gesperrt" : d.doppeltVon ? `doppelt von ${d.doppeltVon.split("/").pop()}` : !hakenGilt(d) && (offen.length || grund.length) ? `unsicher: ${[...offen.map((f) => FELD_NAMEN[f as FeldName]), ...grund].join(", ")}`
     : istFertig(d) ? `✓ ${kurzfassung(d)}` : d.stufe <= 1 ? "" : kurzfassung(d); // 0.4.44: Ungesiebtes ohne Unterzeile („Noch nicht gesiebt.“ je Zeile war nur Lärm)
   return <div className={`pruef-zeile mit-wahl ordner-zeile${neu ? " neu-stapel" : ""}${stand ? "" : " ohne-unter"}`} data-ordner-zeile={d.pfad}>
     <input type="checkbox" className="zeilen-wahl" checked={gewaehlt} onChange={(e) => waehlen(e.target.checked)} aria-label={`${d.name} auswählen`}/>
-    <div className="zeile-text"><strong title={d.name}><button type="button" className="text-link name-link" onClick={() => setAuge(!auge)} data-ordner-name><MitteName name={listenName(d)}/></button>{neu && <span className="badge gut" data-neu-stapel>neu aus Stapel</span>}</strong>
-      {stand && <span className={`grund${offen.length || gesperrt(d) ? " unsicher" : ""}`} title={stand} data-ordner-stand>{stand}</span>}</div>
+    <div className="zeile-text"><strong title={nameHinweis(d)}><button type="button" className="text-link name-link" onClick={() => setAuge(!auge)} data-ordner-name><MitteName name={listenName(d)}/></button>{neu && <span className="badge gut" data-neu-stapel>neu aus Stapel</span>}</strong>
+      {stand && (d.doppeltVon && !d.auffaellig
+        ? <button type="button" className="text-link grund" title={`${stand} – zur Karte „Doppelte: welche behalten?“`} onClick={zuDoppelten} data-ordner-stand data-ordner-doppelt>{stand}</button>
+        : <span className={`grund${offen.length || gesperrt(d) ? " unsicher" : ""}`} title={stand} data-ordner-stand>{stand}</span>)}</div>
     <DateiAktionen z={z} d={d} auge={auge} setAuge={setAuge} stift={stift} setStift={setStift}/>
     {stift && <div style={{ gridColumn: "1 / -1" }}><FeldAendern z={z} d={d} fertig={() => setStift(false)}/></div>}
     {auge && <div style={{ gridColumn: "1 / -1" }}><Steckbrief z={z} d={d} bearbeiten={() => { setAuge(false); setStift(true); }}/></div>}
@@ -509,7 +545,7 @@ function SicherZeile({ z, d }: { z: AppZustand; d: Datei }) {
   const fehler = z.uebergabeFehler[d.pfad] && !/nicht von dir bestätigt/i.test(z.uebergabeFehler[d.pfad]) ? z.uebergabeFehler[d.pfad] : "";
   return <div className={`pruef-zeile sicher mit-wahl haken-zeile${unsicher ? " unsicher-strich" : ""}${stapelNeu(d.pfad) ? " neu-stapel" : ""}`} data-sicher={d.pfad} data-fertig={fertig ? "ja" : "nein"}>
     <input type="checkbox" className="zeilen-wahl" checked={fertig} onChange={(e) => z.hakenSetzen([d.pfad], e.target.checked)} aria-label={`${d.name} bestätigen`} title={fertig ? "Bestätigt – geht bei der Übergabe in die Akte" : "Bestätigen"} data-sicher-haken/>
-    <div className="zeile-text"><strong title={d.name} className="mit-mitte"><button type="button" className="text-link name-link" onClick={() => setAuge(!auge)} data-sicher-name><MitteName name={listenName(d)}/></button><NebenOffen d={d}/></strong>
+    <div className="zeile-text"><strong title={nameHinweis(d)} className="mit-mitte"><button type="button" className="text-link name-link" onClick={() => setAuge(!auge)} data-sicher-name><MitteName name={listenName(d)}/></button><NebenOffen d={d}/></strong>
       {fehler ? <span className="grund" data-zeile-fehler title={fehler}>{fehler}</span> : z.unterwegs[d.pfad] ? <span className="grund" data-zeile-unterwegs>{z.unterwegs[d.pfad]}</span> : null}</div>
     <DateiAktionen z={z} d={d} auge={auge} setAuge={setAuge} stift={stift} setStift={setStift}/>
     {stift && <div style={{ gridColumn: "1 / -1" }}><FeldAendern z={z} d={d} fertig={() => setStift(false)}/></div>}
@@ -584,7 +620,7 @@ function PruefZeile({ z, d, neu, gewaehlt, waehlen }: { z: AppZustand; d: Datei;
   const w = d.felder[feld];
   return <div className={`pruef-zeile mit-wahl${aendern ? " aendert" : ""}`} data-pruef={d.pfad}>
     <input type="checkbox" className="zeilen-wahl" checked={gewaehlt} onChange={(e) => waehlen(e.target.checked)} aria-label={`${d.name} auswählen`} data-pruef-wahl/>
-    <div className="zeile-text"><strong title={d.name}><span className="name"><MitteName name={listenName(d)}/></span>{neu ? <span className="badge pruefen" data-neu-marke>neu in Sieb {neu}</span> : null}{stapelNeu(d.pfad) && <span className="badge gut" data-neu-stapel>neu aus Stapel</span>}</strong>
+    <div className="zeile-text"><strong title={nameHinweis(d)}><span className="name"><MitteName name={listenName(d)}/></span>{neu ? <span className="badge pruefen" data-neu-marke>neu in Sieb {neu}</span> : null}{stapelNeu(d.pfad) && <span className="badge gut" data-neu-stapel>neu aus Stapel</span>}</strong>
       {z.uebergabeFehler[d.pfad] && <button type="button" className="text-link zeile-fehler" data-zeile-fehler title={z.uebergabeFehler[d.pfad]} onClick={() => { setWas(feld); setAendern(true); }}>{z.uebergabeFehler[d.pfad]}</button>}{!z.uebergabeFehler[d.pfad] && z.unterwegs[d.pfad] && <span className="grund" data-zeile-unterwegs>{z.unterwegs[d.pfad]}</span>}
       <span className="grund" title={[w?.grund, felder.length > 1 ? `Noch offen: ${felder.map((f) => FELD_NAMEN[f as FeldName]).join(", ")}` : ""].filter(Boolean).join(" · ")}>{FELD_NAMEN[feld]}: <b>{w?.wert || "–"}</b> · {w?.grund || "nicht erkannt"}</span>
       {felder.length > 1 && <span className="grund noch-offen">Noch offen: {felder.map((f) => FELD_NAMEN[f as FeldName]).join(", ")}</span>}
@@ -700,6 +736,9 @@ function FotosOhneTextKarte({ z }: { z: AppZustand }) {
 }
 
 export function SortierenSeite({ z, gehe }: P) {
+  // 2.28.124 (Knopf antwortet sofort): Sieben blockiert den Browser – erst die Punkte am Knopf zeichnen, dann sieben
+  const [siebt, siebenRun] = useTipp(); const [siebWas, setSiebWas] = useState(0);
+  const sieben = (f: () => unknown, was = 1) => { setSiebWas(was); siebenRun(f); };
   // Zuerst, was im letzten Sieb neu hängen blieb (Marke „neu in Sieb N“), dann das Ältere.
   const neuOffen = (d: Datei) => istUnsicher(d, z.stufe);
   const offen = useMemo(() => { const l = z.dateien.filter(offenBei); return [...l.filter(neuOffen), ...l.filter((d) => !neuOffen(d))]; }, [z.dateien, z.stufe]);
@@ -738,8 +777,8 @@ export function SortierenSeite({ z, gehe }: P) {
     <section className="card" data-siebe>
       <Ablaufbild label="Siebe" schritte={STUFEN.map((s): Schritt => ({ titel: s.name, unter: s.kurz, art: s.nr < z.stufe ? "gut" : s.nr === z.stufe ? "hervor" : "aus" }))}/>
       <div className="button-row" style={{ marginTop: 14 }}>
-        <button type="button" className="button primary" disabled={z.stufe >= 5} onClick={() => z.naechstes()} data-naechstes>Nächstes Sieb</button>
-        <button type="button" className="button" disabled={z.stufe >= 5} onClick={() => z.naechstes(5)} aria-label="Ganz durchsieben" title="Ganz durchsieben: alle Siebe nacheinander, hält an, wenn etwas zu prüfen ist" data-durchsieben><span className="nur-breit">Ganz durchsieben</span><span className="nur-schmal">Durchsieben</span></button>
+        <button type="button" className="button primary" disabled={z.stufe >= 5} aria-busy={siebt || undefined} onClick={() => sieben(() => z.naechstes())} data-naechstes><TippPunkte an={siebt && siebWas === 1}/>Nächstes Sieb</button>
+        <button type="button" className="button" disabled={z.stufe >= 5} aria-busy={siebt || undefined} onClick={() => sieben(() => z.naechstes(5), 5)} aria-label="Ganz durchsieben" title="Ganz durchsieben: alle Siebe nacheinander, hält an, wenn etwas zu prüfen ist" data-durchsieben><TippPunkte an={siebt && siebWas === 5}/><span className="nur-breit">Ganz durchsieben</span><span className="nur-schmal">Durchsieben</span></button>
         <button type="button" className="button symbol-handy" aria-label="Sieb zurück" title="Sieb zurück" disabled={!z.kannZurueck()} onClick={() => z.zurueck()} data-zurueck><Undo2 size={17}/><span className="knopf-wort">Sieb zurück</span></button>
       </div>
       <Meldung z={z} gehe={gehe}/>
@@ -779,7 +818,7 @@ export function SortierenSeite({ z, gehe }: P) {
       <div className="card-heading"><h2><ListenKopf id="arbeit" titel="In Arbeit" n={inArbeit.length} offen={aOffen} setOffen={setAOffen}/><span hidden data-in-arbeit-zahl>{inArbeit.length}</span></h2>
         <Info titel="In Arbeit" punkte={["Diese Briefe sind noch nicht durch alle Siebe.", "Bestätigen geht erst danach – unter „Fertig sortiert“."]}/></div>
       <div className="liste-kasten" data-liste-kasten="arbeit">{arbeitSichtbar.map((d) => <div key={d.pfad} className={`pruef-zeile in-arbeit-zeile${stapelNeu(d.pfad) ? " neu-stapel" : ""}`} data-in-arbeit={d.pfad}>
-        <div className="zeile-text"><strong title={d.name} className="mit-mitte"><MitteName name={listenName(d)}/></strong></div></div>)}</div>
+        <div className="zeile-text"><strong title={nameHinweis(d)} className="mit-mitte"><MitteName name={listenName(d)}/></strong></div></div>)}</div>
       <MehrZeigen id="arbeit" n={inArbeit.length} offen={aOffen} setOffen={setAOffen}/>
     </section>}
     <DoppelteKarte z={z}/>
@@ -804,11 +843,17 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
   // Auge = Vorschau: Foto und PDF werden beim Öffnen gleich gezeigt (vorher erst nach einem zweiten Tipp auf „Ansehen“)
   useEffect(() => { if (!d.auffaellig && (d.art === "pdf" || d.art === "bild")) void oeffnen(true); }, [d.pfad]); // eslint-disable-line react-hooks/exhaustive-deps
   const schlecht = pruefGruende(d.pfad).filter((g) => SCHLECHT.test(g));
+  // G2 (2.28.124): während des automatischen Laufs nie still – ein Tipp merkt den Brief vor („Wartet – liest nach dem automatischen Lauf“),
+  // danach liest er von selbst (solange die Karte offen ist)
+  const [wartet, setWartet] = useState(false);
+  useEffect(() => { if (wartet && !laeuft) { setWartet(false); void genauLesenJetzt(); } }, [wartet, laeuft]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lesenTippen = () => { if (laeuft) { setWartet(true); return; } if (!genau) void genauLesenJetzt(); };
+  const lesenText = (ruhe: string) => genau ? (genau.n ? `Liest genau … Seite ${genau.seite} von ${genau.n}` : "Liest genau …") : wartet ? "Wartet – liest nach dem automatischen Lauf" : ruhe;
   const genauLesenJetzt = async () => {
-    setGenau({ seite: 0, n: 0 });
+    setGenau({ seite: 0, n: 0 }); setVorschauFehler("");
     try {
       const e = await z.nochmalGenau(d.pfad, (seite, n) => setGenau({ seite, n }));
-      if (!e) z.setMeldung({ text: "Original nur nach dem Einlesen in dieser Sitzung erreichbar. Ordner neu wählen.", art: "halt" });
+      if (!e) { setVorschauFehler(`Lesen ging nicht: ${z.warumNicht(d.pfad)}`); z.setMeldung({ text: z.warumNicht(d.pfad), art: "halt" }); }
       else z.setMeldung({ text: e.schlecht.length ? `Genau gelesen (${e.seiten} ${e.seiten === 1 ? "Seite" : "Seiten"}) – noch unsicher: ${e.schlecht.join(", ")}. Text bearbeiten oder selbst prüfen.` : `Genau gelesen (${e.seiten} ${e.seiten === 1 ? "Seite" : "Seiten"}) – alle Seiten gut lesbar, Angaben neu vorgeschlagen.`, art: e.schlecht.length ? "halt" : undefined });
     } catch (x) { z.setMeldung({ text: `Genau lesen ging nicht: ${(x as Error).message || x}. Später noch einmal.`, art: "fehler" }); }
     finally { setGenau(null); }
@@ -838,14 +883,16 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
     setVorschauFehler("");
     const frist = (globalThis as { __vorschauFrist?: number }).__vorschauFrist ?? 20000;
     let uhr: ReturnType<typeof setTimeout> | undefined;
-    try { await Promise.race([oeffnenJetzt(anzeigen), new Promise((_, nein) => { uhr = setTimeout(() => nein(new Error(`dauert länger als ${Math.round(frist / 1000)} s`)), frist); })]); }
-    catch (x) { setPdf(null); setBild(null); setVorschauFehler(`Vorschau ging nicht: ${(x as Error)?.message || x}.`); }
+    // G3 (2.28.124): kommt die Vorschau nach der Frist doch noch, verschwindet die Zeile „dauert länger als 20 s“ wieder.
+    const jetzt = oeffnenJetzt(anzeigen); void jetzt.then(() => setVorschauFehler(""), () => {});
+    try { await Promise.race([jetzt, new Promise((_, nein) => { uhr = setTimeout(() => nein(new Error(`dauert länger als ${Math.round(frist / 1000)} s`)), frist); })]); }
+    catch (x) { setPdf(null); setBild(null); setVorschauFehler(`Vorschau ging nicht: ${String((x as Error)?.message || x).replace(/\.$/, "")}.`); }
     finally { clearTimeout(uhr); setHolt(false); }
   };
   const oeffnenJetzt = async (anzeigen: boolean) => {
     if (anzeigen && d.art === "pdf") setPdf("laedt");
     const b = await z.original(d.pfad);
-    if (!b) { if (pdf === "laedt" || anzeigen) setPdf(null); z.setMeldung({ text: "Original nur nach dem Einlesen in dieser Sitzung erreichbar. Ordner neu wählen.", art: "halt" }); return; }
+    if (!b) { if (pdf === "laedt" || anzeigen) setPdf(null); throw new Error(z.warumNicht(d.pfad)); } // 2.28.124: Grund in der Karte, nie still
     const url = URL.createObjectURL(d.art === "bild" ? new Blob([b], { type: "image/jpeg" }) : d.art === "pdf" ? new Blob([b], { type: "application/pdf" }) : b);
     if (anzeigen && d.art === "bild") { setBild(url); return; }
     if (anzeigen && d.art === "pdf") {
@@ -859,7 +906,7 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
   };
   const teilen = async () => {
     const b = await z.original(d.pfad);
-    if (!b) { z.setMeldung({ text: "Original nur nach dem Einlesen in dieser Sitzung erreichbar. Ordner neu wählen.", art: "halt" }); return; }
+    if (!b) { z.setMeldung({ text: z.warumNicht(d.pfad), art: "halt" }); return; }
     const datei = new globalThis.File([b], d.name);
     const nav = navigator as Navigator & { canShare?: (x: { files: File[] }) => boolean };
     try { if (nav.canShare?.({ files: [datei] })) { await nav.share({ files: [datei], title: d.name }); return; } } catch (e) { if ((e as Error).name === "AbortError") return; }
@@ -891,18 +938,18 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
     </div>
     {schlecht.length > 0 && !d.auffaellig && <div className="button-row" style={{ marginTop: 8 }} data-schlecht-gelesen>
       <span className="grund">{schlecht.join(" · ")}</span>
-      <button type="button" className="button klein" aria-disabled={laeuft || !!genau} title={laeuft ? LAUF_GESPERRT : "Liest diesen Brief mit der Texterkennung „Genau“ neu und schlägt die Angaben neu vor – was du bestätigt hast, bleibt"}
-        onClick={() => { if (laeuft) { z.setMeldung({ text: LAUF_GESPERRT, art: "halt" }); return; } if (!genau) void genauLesenJetzt(); }} data-genau-lesen>
-        {genau ? (genau.n ? `Liest genau … Seite ${genau.seite} von ${genau.n}` : "Liest genau …") : "Nochmal genau lesen"}</button>
+      <button type="button" className="button klein" aria-disabled={!!genau || wartet} title={laeuft ? "Läuft gerade automatisch – ein Tipp merkt den Brief vor, er wird danach gelesen" : "Liest diesen Brief mit der Texterkennung „Genau“ neu und schlägt die Angaben neu vor – was du bestätigt hast, bleibt"}
+        onClick={lesenTippen} data-genau-lesen data-wartet={wartet || undefined}>
+        {genau && <Aktiv/>}{lesenText("Nochmal genau lesen")}</button>
     </div>}
     {ohneTextDatei(d) && <div className="button-row" style={{ marginTop: 8 }} data-text-fehlt>
       <span className="grund text-fehlt">Text nicht gelesen? {d.textGrund || "Kein lesbarer Text – vielleicht ein Scan ohne Textebene."}</span>
-      <button type="button" className="button klein" aria-disabled={laeuft || !!genau} title={laeuft ? LAUF_GESPERRT : "Liest die Datei Seite für Seite mit der Texterkennung „Genau“ und schlägt die Angaben neu vor"}
-        onClick={() => { if (laeuft) { z.setMeldung({ text: LAUF_GESPERRT, art: "halt" }); return; } if (!genau) void genauLesenJetzt(); }} data-jetzt-lesen>
-        {genau ? (genau.n ? `Liest genau … Seite ${genau.seite} von ${genau.n}` : "Liest genau …") : "Jetzt lesen"}</button>
+      <button type="button" className="button klein" aria-disabled={!!genau || wartet} title={laeuft ? "Läuft gerade automatisch – ein Tipp merkt die Datei vor, sie wird danach gelesen" : "Liest die Datei Seite für Seite mit der Texterkennung „Genau“ und schlägt die Angaben neu vor"}
+        onClick={lesenTippen} data-jetzt-lesen data-wartet={wartet || undefined}>
+        {genau && <Aktiv/>}{lesenText("Jetzt lesen")}</button>
     </div>}
     {(holt || pdf === "laedt") && <p className="leise status-zeile" role="status" data-vorschau-laedt><Aktiv/><span>{pdf === "laedt" ? "Vorschau wird gezeichnet …" : "Brief wird vorbereitet …"}</span></p>}
-    {vorschauFehler && !holt && <p className="status-zeile" role="alert" data-vorschau-fehler><span className="grund text-fehlt">{vorschauFehler}</span> <button type="button" className="text-link" onClick={() => void oeffnen(true)} data-vorschau-nochmal>Erneut versuchen</button></p>}
+    {vorschauFehler && !holt && !(pdf && pdf !== "laedt") && !bild && <p className="status-zeile" role="alert" data-vorschau-fehler><span className="grund text-fehlt">{vorschauFehler}</span> <button type="button" className="text-link" onClick={() => void oeffnen(true)} data-vorschau-nochmal>Erneut versuchen</button></p>}
     {pdf && pdf !== "laedt" && <div data-pdf-vorschau>
       {pdf.bilder.map((u, i) => <img key={u} src={u} alt={`${d.name}, Seite ${i + 1}`} className={`vorschau-bild ${gross ? "gross" : ""}`} onClick={() => setGross(!gross)} title={gross ? "Tippen: kleiner" : "Tippen: größer"}/>)}
       <p className="leise">{pdf.seiten > pdf.bilder.length ? `Seite 1–${pdf.bilder.length} von ${pdf.seiten}. ` : ""}<button type="button" className="text-link" onClick={() => oeffnen(false)} data-pdf-ganz>Ganze PDF öffnen</button></p>

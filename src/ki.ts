@@ -12,7 +12,7 @@ import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, 
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
 import { GRENZEN_VORGABE, eurGenau, eurText, eurVon, grenzenLesen, kostenAusAntwort, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
 /** Antwortlänge je Anfrage des Organizers (ein Teil hat bis zu 50 Dateien; wie DIREKT_MAX_TOKENS der Familienakte). */
-const RAHMEN_MAX_TOKENS = 8000;
+import { direktAntwortText, direktMaxTokens } from "../klone/familienakte/app/claude-direkt.ts";
 import { auf, istPaket, schluesselEnde, zu } from "./kikern/schluessel.ts";
 import { istAdressen, WERKZEUG_TAFEL, GRUPPEN_TITEL, MIT_GO, werkzeugAn, werkzeugeAn } from "./kikern/werkzeuge.ts";
 import { anweisungPruefer, type Pruefliste } from "../klone/familienakte/lib/claude-tor.ts";
@@ -702,9 +702,11 @@ const api = {
       const l = await T().rahmen.leckPruefen(text); if (l.leck) throw new Error(l.grund || "Nicht gesendet: die Prüfung der Akte hat etwas gefunden.");
       const g = einstLesen().grenzen, tag = tagLesen();
       if (tag.eur >= g.jeTagEur) throw new Error(`Die Tagesgrenze für Claude ist erreicht (${eurText(tag.eur)} von ${eurText(g.jeTagEur)} heute). Morgen geht es weiter – oder die Grenze unter ✦ › Einstellungen anheben.`);
-      const a = await bote.sende({ model: einstLesen().modell, max_tokens: RAHMEN_MAX_TOKENS, messages: [{ role: "user", content: text }] } as never, signal) as { content?: Array<{ type: string; text?: string }>; model?: string; usage?: Parameters<typeof kostenAusAntwort>[0]["usage"] };
+      // Runde 2.28.124 (wie FA #419): Antwortgrenze 64 000, gedeckelt durch den Rest der Tagesgrenze; abgeschnitten/abgelehnt/leer → lesbarer Fehler
+      const modell = einstLesen().modell, grenze = direktMaxTokens(modell, tag, g);
+      const a = await bote.sende({ model: modell, max_tokens: grenze, messages: [{ role: "user", content: text }] } as never, signal) as { content?: Array<{ type: string; text?: string }>; stop_reason?: string | null; model?: string; usage?: Parameters<typeof kostenAusAntwort>[0]["usage"] };
       try { schreiben(TAG, tagesStandPlus(tagLesen(), eurVon(kostenAusAntwort(a).usd))); } catch { /* Buchen ist Beiwerk – die Antwort zählt */ }
-      return (a.content || []).filter((b) => b.type === "text").map((b) => b.text || "").join("\n");
+      return direktAntwortText(a, grenze);
     } };
   },
 };

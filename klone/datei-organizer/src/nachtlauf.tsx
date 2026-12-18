@@ -12,7 +12,7 @@ import { pause } from "./pause.ts";
 import { herzschlag, letzterHerzschlag, stillstandAb } from "./herzschlag.ts";
 import { fotoAufbereiten, pdfAusSeiten } from "./scan.ts";
 import { unsicherKern, offeneFelder } from "../lib/siebe.ts";
-import { alsQuellDatei, fuerStapel, zAktuell } from "./stapel-fenster.tsx";
+import { alsQuellDatei, zAktuell } from "./stapel-fenster.tsx";
 import { stapelDiensteDo, wachGeteilt } from "./stapel-anschluss.tsx";
 import { STAPEL_SPEICHER, TEIL_ORDNER } from "./stapel-namen.ts";
 import { rahmen, rahmenVorgang } from "./rahmen.ts";
@@ -50,6 +50,10 @@ export type NachtStand = {
   /** 0.4.44 (HS3/Klaus 16.12.): Datei in Arbeit (für „Diese Datei überspringen“), übersprungene Dateien („Später prüfen“), wie oft eine Datei hing
    *  (zweimal → beim nächsten Start von selbst übersprungen, „zweimal ohne Fortschritt – einzeln prüfen“). */
   aktuellPfad?: string; spaeter?: string[]; haengt?: Record<string, number>;
+  /** 2.28.124 (C/E): Stapel, die schon getrennt in der Liste stehen (nicht noch einmal geholt) */
+  schonGetrennt?: string[];
+  /** … bzw. schon erledigt, aber ihre Briefe stehen nicht mehr in der Liste (übergeben oder entfernt) */
+  schonErledigt?: string[];
 };
 let stand: NachtStand | null = lesen();
 const hoerer = new Set<() => void>();
@@ -130,6 +134,24 @@ function motor(): Nachtlauf {
   });
   return motorObj;
 }
+/** 2.28.124 (G2, Klaus 17.12.: große Scans 31–45 MB wurden „zu groß zum Einlesen“ ungetrennt übersprungen): der automatische Lauf nimmt PDFs bis
+ *  NACHT_BIS – der Motor holt jede Datei erst, wenn sie dran ist, und liest sie Seite für Seite (Herzschlag je Seite). Die 30-MB-Grenze bleibt fürs
+ *  Einlesen in einem Zug und das Stapel-Fenster. */
+export const NACHT_BIS = 200 * 1024 * 1024;
+const fuerNacht = (d: QuellDatei) => /\.pdf$/i.test(d.name) && !d.pfad.startsWith(`${TEIL_ORDNER}/`) && (d.groesse === undefined || d.groesse <= NACHT_BIS);
+/** 2.28.124 (C, Klaus 17.12.): welcher Stapel welche Briefe ergab (Pfad → Brief-Pfade), auf dem Gerät gemerkt. Ein neuer Lauf über denselben Ordner
+ *  legt einen schon getrennten Stapel nie noch einmal ungetrennt in die Liste, solange einer seiner Briefe dort steht. */
+const BRIEFE_KEY = "do-stapel-briefe-v1";
+const briefeLesen = (): Record<string, string[]> => { try { return JSON.parse(localStorage.getItem(BRIEFE_KEY) || "{}") || {}; } catch { return {}; } };
+function briefeMerken(stapel: string, briefe: string[]) { try { const m = briefeLesen(); m[stapel] = briefe.slice(0, 400); localStorage.setItem(BRIEFE_KEY, JSON.stringify(m)); } catch { /* voll: dann gilt die Schätzung */ } }
+export function briefeVergessen() { try { localStorage.removeItem(BRIEFE_KEY); } catch { /* egal */ } }
+/** Stehen Briefe dieses Stapels schon in der Liste? Ohne Merker (Lauf aus 0.4.44 oder älter): ja, sobald überhaupt getrennte Briefe da sind –
+ *  der Motor kennt den Inhalt als erledigt, also wurde er schon getrennt. */
+export function briefeInListe(stapel: string, liste: { pfad: string }[]): boolean {
+  const b = briefeLesen()[stapel];
+  if (b?.length) { const da = new Set(liste.map((d) => d.pfad)); return b.some((p) => da.has(p)); }
+  return liste.some((d) => d.pfad.startsWith(`${TEIL_ORDNER}/`));
+}
 /** 0.4.44: Nummer je PDF (Name → Stelle in der sortierten Ordnerliste) und die erste gemeldete Seite je Datei (für „setzt bei Seite x fort“). */
 const nummerNach = new Map<string, number>();
 const ersteSeite = new Map<string, number>();
@@ -157,6 +179,7 @@ async function motorUebergeben(q: StapelQuelle, teile: StapelTeil[], aufgeteilt:
   }
   if (neu.length) (zAktuell() || z).setMeldung(null);
   if (aufgeteilt && inListe(pfad)) { (zAktuell() || z).entfernen([pfad], "Der getrennte Stapel wurde"); await tick(); }
+  if (aufgeteilt && neu.length) briefeMerken(pfad, neu.map((x) => x.pfad));
   const ids = neu.length ? neu.map((x) => x.pfad) : [pfad];
   teile.forEach((t, i) => { if (t.pruefen?.length) gruende[ids[i] ?? ids[0]] = t.pruefen; }); gruendeSchreiben();
   // 0.4.44: erledigt je Datei sofort sichern (nicht erst nach dem Schub) – nach einem Neustart fehlt nichts, die Nummer bleibt
@@ -213,7 +236,7 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
   let liste: QuellDatei[];
   try { liste = await q.dateien(); } catch (e) { z.setMeldung({ text: `„${q.name}“ ist nicht lesbar: ${(e as Error).message}`, art: "fehler" }); return; }
 
-  const pdfs = liste.filter(fuerStapel).sort(ordnungPdf), andere = liste.filter((d) => !fuerStapel(d));
+  const pdfs = liste.filter(fuerNacht).sort(ordnungPdf), andere = liste.filter((d) => !fuerNacht(d));
   nummerNach.clear(); ersteSeite.clear(); pdfs.forEach((d, i) => { if (!nummerNach.has(d.name)) nummerNach.set(d.name, i + 1); });
   const zuGross = andere.filter((d) => /\.pdf$/i.test(d.name) && !d.pfad.startsWith(`${TEIL_ORDNER}/`)).length;
   const ausTeilen = andere.filter((d) => d.pfad.startsWith(`${TEIL_ORDNER}/`)).length;
@@ -245,7 +268,8 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
     }
     const rest = pdfs.filter((d) => !erledigt.has(d.pfad) && !schonGetrennt(d.name));
     // 0.4.44: was schon getrennt in der Liste steht, wird übersprungen – und gesagt; die nächste Nummer ist die feste der Datei
-    const schonDa = pdfs.filter((d) => !erledigt.has(d.pfad) && schonGetrennt(d.name)).length;
+    const schonDaListe = pdfs.filter((d) => !erledigt.has(d.pfad) && schonGetrennt(d.name)), schonDa = schonDaListe.length;
+    if (schonDa) stand = { ...stand!, schonGetrennt: [...new Set([...(stand!.schonGetrennt || []), ...schonDaListe.map((d) => d.pfad)])] };
     if (rest.length) { stand = { ...stand!, text: `PDF ${pdfs.indexOf(rest[0]) + 1} von ${pdfs.length} wird geöffnet …${schonDa ? ` · ${schonDa} schon gespeichert – übersprungen` : ""}` }; melden(); }
     // Paket 122 (HS4 16.12.): EIN Motorlauf über den ganzen Ordner – keine Schübe mehr (zwischen den Schüben war der Dienst aus, die Leiste
     // zählte „n von 6“). Jede Datei wird erst geholt, wenn sie dran ist (`datei()`); Speicher prüft `vorStapel` vor jeder Datei, das Ergebnis je
@@ -254,6 +278,7 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
     const quellen: StapelQuelle[] = rest.map((d) => ({ key: d.pfad, itemId: d.pfad, name: d.name,
       // die Datei, deren Bytes gerade geholt werden, ist „aktuell“ – Zeile, Nummer und Knopf nennen dieselbe Datei
       datei: async () => new File([await d.lesen() as BlobPart], d.name, { type: "application/pdf", lastModified: d.geaendert }) }));
+    const getrenntJetzt = new Set<string>(); // in diesem Lauf gelesen und getrennt (für „inhaltsgleich mit …“)
     laufHaken = {
       vor: async (i) => {
         const d = rest[i]; if (!d) return;
@@ -266,7 +291,19 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
       nach: async (sq, e) => {
         const d = rest.find((x) => x.pfad === (sq.itemId || sq.key)); if (!d) return;
         if (e.fehler) { stand = { ...stand!, unlesbar: [...stand!.unlesbar, d.name], pfade: [...stand!.pfade, d.pfad] }; if (!inListe(d.pfad)) await dazuLegen([d]); } // nicht lesbar: ungetrennt in die Liste, zählt als ein Brief
-        else if (e.uebersprungen) { if (!inListe(d.pfad)) await dazuLegen([d]); stand = { ...stand!, pfade: [...stand!.pfade, d.pfad] }; } // gleicher Inhalt wie ein erledigter Stapel: ungetrennt, die Siebe zeigen „doppelt“
+        else if (e.uebersprungen) {
+          // 2.28.124 (C, Klaus 17.12.): der Motor kennt den Inhalt als erledigt. Inhaltsgleich mit einem Stapel, den DIESER Lauf gerade getrennt hat
+          // (z. B. „Kopie von scan_0004.pdf“) → wie bisher ungetrennt dazu, die Siebe zeigen „doppelt von …“. Sonst wurde der Stapel in einem früheren
+          // Lauf getrennt (Briefe in der Liste oder übergeben/entfernt): nie noch einmal ungetrennt dazu – neu getrennt wird erst nach „Leeren“/„Neu beginnen“.
+          // Größe bekannt (Ordner der App, PC-Ordner): ein gleich großer Stapel aus diesem Lauf; sonst (Testordner): dieser Lauf hat schon getrennt und
+          // für genau diesen Pfad gibt es keinen Merker aus einem früheren Lauf
+          const doppel = !inListe(d.pfad) && !briefeLesen()[d.pfad] && (d.groesse !== undefined
+            ? [...getrenntJetzt].some((x) => x !== d.pfad && rest.find((r) => r.pfad === x)?.groesse === d.groesse)
+            : getrenntJetzt.size > 0);
+          if (inListe(d.pfad)) { /* steht schon da */ }
+          else if (doppel) { await dazuLegen([d]); stand = { ...stand!, pfade: [...stand!.pfade, d.pfad] }; }
+          else stand = { ...stand!, ...(briefeInListe(d.pfad, jetztZ().dateien) ? { schonGetrennt: [...(stand!.schonGetrennt || []), d.pfad] } : { schonErledigt: [...(stand!.schonErledigt || []), d.pfad] }) };
+        } else getrenntJetzt.add(d.pfad);
         stand = { ...stand!, erledigt: stand!.erledigt.includes(d.pfad) ? stand!.erledigt : [...stand!.erledigt, d.pfad] }; melden();
       },
     };
@@ -370,11 +407,24 @@ export function unterschied(s: NachtStand): string {
   const t: string[] = [];
   if (s.keinPdf) { const b = s.bilder?.length ?? 0, so = s.sonstige ?? 0;
     t.push(s.bilder ? [b ? `${b} ${b === 1 ? "Bild" : "Bilder"}` : "", so ? `${so} sonstige` : ""].filter(Boolean).join(" + ") || `${s.keinPdf} keine PDF` : `${s.keinPdf} keine PDF`); }
-  if (s.zuGross) t.push(`${s.zuGross} PDF über 30 MB (ungetrennt)`);
+  if (s.zuGross) t.push(`${s.zuGross} PDF über ${Math.round(NACHT_BIS / 1048576)} MB (ungetrennt)`);
   if (s.ausTeilen) t.push(`${s.ausTeilen} schon getrennte Teile`);
   return t.length ? `${s.gesamt} Dateien = ${s.stapel} Stapel + ${t.join(" + ")}` : "";
 }
 
+/** 2.28.124 (E, Klaus 17.12.: „122 im Ordner, 119 im Lauf, 161 in der Liste“): was nicht getrennt mitlief, mit Grund – „119 von 122 · 3 übersprungen (…)“. */
+export function ausgelassen(s: NachtStand, liste: { pfad: string; auffaellig?: string }[]): { n: number; gruende: string } {
+  const meine = new Set(s.pfade);
+  const teile: [number, string][] = [
+    [s.zuGross, `zu groß, über ${Math.round(NACHT_BIS / 1048576)} MB`],
+    [(s.schonGetrennt || []).length, "schon getrennt"],
+    [(s.schonErledigt || []).length, "schon erledigt"],
+    [(s.spaeter || []).length, "später prüfen"],
+    [liste.filter((d) => meine.has(d.pfad) && d.auffaellig).length, "gesperrt"],
+  ];
+  const da = teile.filter(([n]) => n > 0);
+  return { n: da.reduce((a, [n]) => a + n, 0), gruende: da.map(([n, g]) => (da.length > 1 ? `${n} ${g}` : g)).join(", ") };
+}
 /** EINE Zeile für den Nachtlauf (Fortschritt nur hier) bzw. das Ergebnis danach. */
 export function NachtlaufZeile({ z, nurPruefen, zumPruefen }: { z: AppZustand; nurPruefen: () => void; zumPruefen?: () => void }) {
   const s = useNacht();
@@ -421,13 +471,15 @@ export function NachtlaufZeile({ z, nurPruefen, zumPruefen }: { z: AppZustand; n
   const meine = new Set(s.pfade), briefe = z.dateien.filter((d) => meine.has(d.pfad));
   const pruefen = z.dateien.filter(bittePruefen).length; // wie der Filter „Nur bitte prüfen“: die ganze Liste
   if (!s.fertig) return <p className={`status-zeile nacht-zeile${s.pause ? " pausiert" : ""}`} role="status" data-nachtlauf="angehalten" data-nacht-pause={s.pause || undefined}><span>{s.text}</span></p>;{/* weiter geht es mit dem EINEN Hauptknopf „Automatisch weitermachen“ (HS3 16.12.) */}
+  const aus = ausgelassen(s, z.dateien);
   const u = unterschied(s), anh = z.dateien.filter((d) => d.pfad.includes(" › ")).length;
   const nb = (s.bilder || []).filter((p) => z.dateien.some((d) => d.pfad === p)).length;
   const punkte = [u ? `${u}.` : "", "Aus jedem Stapel werden ein oder mehrere Briefe; ein unlesbarer Stapel bleibt ungetrennt ein Brief.",
     anh ? `Dazu ${anh === 1 ? "steht 1 Anhang" : `stehen ${anh} Anhänge`} aus Mails in der Liste (${s.gesamt + anh} Einträge).` : "",
+    aus.n ? `Übersprungen: „schon getrennt“ = seine Briefe stehen in der Liste; „schon erledigt“ = schon getrennt, die Briefe sind übergeben oder entfernt; „später prüfen“ = von dir übersprungen. Neu getrennt wird erst nach „Leeren“ oder „Neu beginnen“.` : "",
     "In die Akte geht erst etwas nach deinem Klick auf „Übergeben“."].filter(Boolean);
   return <p className="status-zeile nacht-zeile" role="status" data-nachtlauf="fertig">
-    <span data-nacht-ergebnis>{s.gesamt} Dateien → {briefe.length} {briefe.length === 1 ? "Brief" : "Briefe"} · {pruefen ? <button type="button" className="text-link" onClick={nurPruefen} data-nacht-pruefen>{pruefen} unsicher</button> : "0 unsicher"} · {s.unlesbar.length} unlesbar{nb > 0 && <> · <button type="button" className="text-link" onClick={() => void bilderAlsPdf(z)} data-bilder-pdf>Bilder als PDF ({nb})</button></>}</span>
+    <span data-nacht-ergebnis>{s.gesamt} Dateien → {briefe.length} {briefe.length === 1 ? "Brief" : "Briefe"} · {pruefen ? <button type="button" className="text-link" onClick={nurPruefen} data-nacht-pruefen>{pruefen} unsicher</button> : "0 unsicher"} · {s.unlesbar.length} unlesbar{aus.n > 0 && <> · <span data-nacht-ausgelassen>{s.gesamt - aus.n} von {s.gesamt} · {aus.n} übersprungen ({aus.gruende})</span></>}{nb > 0 && <> · <button type="button" className="text-link" onClick={() => void bilderAlsPdf(z)} data-bilder-pdf>Bilder als PDF ({nb})</button></>}</span>
     {zumPruefen && <button type="button" className="button primary haupt" onClick={zumPruefen} data-nacht-weiter-pruefen>Prüfen ›</button>}
     <Info titel="So setzt sich das zusammen" punkte={punkte} label="Erklärung zum Ergebnis"/>
     <button type="button" className="text-link status-weg" aria-label="Ergebnis schließen" title="Ergebnis schließen" onClick={nachtSchliessen}><X size={14}/></button></p>;

@@ -41,6 +41,18 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Organizer wie Familienakte 2.28.124 (18.12.2026, Bausitzung „PA-Organizer“ der HS5) – Fassung nicht erhöht (auf Ansage der HS5), nicht ausgegeben
+
+- Klone: `datei-organizer` @ `d8fada2` (Arbeitsordner über den Eintrag, große PDFs seitenweise, „Direkt mit Claude“ in Teilen, sprechende Listennamen, Heute-Datum nie bestätigt,
+  Gehaltsabrechnung, Formular-Datum, eigener Name nie im Titel …), `familienakte` @ `702c08d` (FA #419: `claude-direkt` 64 000/`direktAntwortText`, `knopf-antwort.ts`, `briefDatum`/`titelSaeubern`, `stapelTextNutzenWaehlen`).
+- **Haken der Hülle** (wie FA #419): `DO_RAHMEN.textNutzen {lesen, waehlen, hoeren}` (Wahl `familienakte-stapel-text-nutzen-v1` im Speicher der Akte, Ereignis „do-rahmen-text-nutzen“ im Rahmen;
+  `T().rahmen.textNutzen`, Brücke); `kiDirekt` mit `direktMaxTokens` (64 000, gedeckelt durch die Tagesgrenze) und `direktAntwortText` (abgeschnitten/abgelehnt/leer → lesbarer Fehler);
+  Übernahme: Titel `fertig.titel`, Datum `briefDatum` des Klons (nie der Übergabetag); Annahme als EINE Zeile „Aus dem Organizer übernehmen · k von n“ (`#ord-stand`);
+  **„Knopf antwortet sofort“**: `knopfAntwortAnbinden()` in `tresor.js`, CSS am Ende von `app.css` (translate/filter, Punkte `data-arbeitet`).
+- **Nicht in dieser Runde (HS5, nur notiert):** Mehrfach-Ziele (FA ↔ PA, später BookLedger Pro, Private Brain) – kommt gemeinsam mit FA/DO.
+- Proben: neu `organizer-124` 14 (GEGEN=1 → 9 rot); `probe.cjs` 658/0, `test-native` 73, `copilot` 188, `organizer-haken` 16, `-text` 11, `-vorgang` 9, `-bestaetigt` 10, `akte-0926` 74,
+  `leiste` 116, `stapel-pruefen` KURZ 21, `kalender-breit` 27, `kalender-eingabe` 19, `einrichten` 48, `rahmen-lesekern` 9. Fotos `docs/vorschau/organizer-124/`. Am Gerät ungeprüft.
+
 ## Haken für den Organizer im Rahmen, FA 2.28.123 / DO 0.4.45 (17.12.2026, Bausitzung „PA-Organizer“ der HS4) – Fassung 0.9.45 (Code 135), PR #232, nicht ausgegeben (Veröffentlichung macht HS4)
 
 - Klone: `familienakte` @ `9cafff9` (2.28.123 mit #411–#416: Maske 2, Leck-Prüfung, `ich-abgleich`, `stapel-werkzeug` Endstand), `datei-organizer` @ `25f730e` (0.4.45, #177–#181).

@@ -38,6 +38,9 @@ export const putzenAn = () => { try { return localStorage.getItem(PUTZEN) !== "a
 export const lesekernStand = { fassung: 0, geputzt: 0, ausgelassen: 0, paddle: 0, ersatz: 0, ersatzGrund: "", letzte: null as unknown };
 const vomPruefkern = () => { try { return /pruefer-anhang\.js/.test(String(new Error().stack || "")); } catch { return false; } };
 
+/** 2.28.124 (F): solange > 0, liest der Lesekern mit „Genau“ (eine schlecht gelesene Seite im automatischen Lauf einmal nachlesen). */
+let genauEinmal = 0;
+export async function mitGenau<T>(f: () => Promise<T>): Promise<T> { genauEinmal++; try { return await f(); } finally { genauEinmal--; } }
 let bereit: Promise<void> | null = null;
 /** Lädt seite-putzen.js und paddle-leser.js und bindet sie an – einmal je Seite, immer vor tesseract.min.js. Scheitert das Laden,
  *  liest Tesseract wie bisher (die App bleibt bedienbar). */
@@ -50,7 +53,7 @@ export function lesekernAnbinden(skript: (rel: string) => Promise<void>): Promis
     lesekernStand.fassung = K.FASSUNG;
     K.fensterAnbinden(window, {
       an: putzenAn,
-      leser: () => (leserWahl() === "genau" ? "paddle" : "tesseract"),
+      leser: () => (genauEinmal > 0 || leserWahl() === "genau" ? "paddle" : "tesseract"),
       paddle: () => welt.WFPPaddleLeser || null,
       auslassen: () => { const j = vomPruefkern(); if (j) lesekernStand.ausgelassen++; return j; },
       melde: (m: { leser?: string; ersatz?: string }) => {

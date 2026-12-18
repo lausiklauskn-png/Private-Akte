@@ -73,9 +73,10 @@ try {
   const fehlt = await p.locator("[data-steckbrief] [data-text-fehlt]").innerText().catch(() => "");
   soll(`Steckbrief: „Text nicht gelesen? zu groß …“ + „Jetzt lesen“ („${fehlt.replace(/\s+/g, " ").slice(0, 90)}“)`, /Text nicht gelesen\?/.test(fehlt) && /zu groß/.test(fehlt) && /Jetzt lesen/.test(fehlt));
   console.log("V: Vorschau mit Zeitgrenze – nie still");
-  await p.evaluate(() => { window.__vorschauFrist = 1; });
+  // 2.28.124 (G3): die Zeile verschwindet wieder, sobald die Vorschau doch da ist – darum mitschreiben, was während des Wartens stand
+  await p.evaluate(() => { window.__vorschauFrist = 1; window.__vfGesehen = ""; new MutationObserver(() => { const e = document.querySelector("[data-steckbrief] [data-vorschau-fehler]"); if (e && !window.__vfGesehen) window.__vfGesehen = e.textContent; }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
   await p.locator("[data-steckbrief] [data-original]").first().click().catch(() => {}); await p.waitForTimeout(800);
-  const vf = await p.locator("[data-steckbrief] [data-vorschau-fehler]").innerText().catch(() => "");
+  const vf = (await p.locator("[data-steckbrief] [data-vorschau-fehler]").innerText().catch(() => "")) || await p.evaluate(() => window.__vfGesehen || "");
   soll(`Zeile mit Grund und „Erneut versuchen“ („${vf.slice(0, 80)}“)`, /Vorschau ging nicht/.test(vf) && /Erneut versuchen/.test(vf));
   await p.evaluate(() => { window.__vorschauFrist = undefined; });
   await zg.locator("[data-auge]").click().catch(() => {}); await p.waitForTimeout(200);
