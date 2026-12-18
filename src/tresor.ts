@@ -43,6 +43,8 @@ import { laufwerkTx } from "../klone/familienakte/app/laufwerk.ts";
 import { organizerUebernahme, organizerSchluessel, organizerText, briefDatum, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
 import { indexMitTexten } from "../klone/familienakte/lib/organizer-rahmen.ts";
 import { offenerVorgangNamens } from "../klone/familienakte/lib/vorgang.ts";
+import { titelReparieren } from "../klone/familienakte/lib/titel-reparatur.ts";
+import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
 import { STAPEL_TEXT_NUTZEN_EREIGNIS, stapelTextNutzen, stapelTextNutzenWaehlen } from "../klone/familienakte/app/stapel-namen.ts";
 import { knopfAntwortAnbinden } from "../klone/familienakte/app/knopf-antwort.ts";
 import { leckPruefen, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenMerken } from "./rahmen-akte.ts";
@@ -74,6 +76,19 @@ const tresor = {
   speicherArt: () => browserStorageKind(),
   /** Was in der Akte liegt; Herausgenommenes (im Klon „aussortiert“) wird nicht gezeigt. */
   async liste() { return (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert); },
+  /** Runde 2.28.124 (wie FA #420): einmalige Titel-Reparatur der Übergaben aus dem Organizer – je Akte einmal (Merker im Gerät), nur der Titel,
+   *  Personen der Akte sind nie Titelteil; von Hand geänderte Titel bleiben (dokumenteTitelBereinigen des Klons). Gibt die Zahl zurück. */
+  async titelBereinigen() {
+    const h = await browserVault(), merker = `pa-titel-bereinigt-124:${h.name}`;
+    try { if (localStorage.getItem(merker)) return 0; } catch { /* ohne Speicher: einmal je Aufruf */ }
+    const docs = (await listLocalDocuments(h)).filter((d) => !d.aussortiert); if (!docs.length) return 0;
+    const { records } = await readLocalVaultData(h);
+    const personen = records.filter((r) => r.recordType === "person").map((r) => stammLesen(r).name).filter(Boolean);
+    const liste = docs.flatMap((d) => { const neu = titelReparieren({ titel: d.titel, documentDate: d.documentDate, addedAt: d.addedAt, notes: d.notes }, personen); return neu ? [{ id: d.id, titel: neu }] : []; });
+    const n = liste.length ? await dokumenteTitelBereinigen(h, liste) : 0;
+    try { localStorage.setItem(merker, new Date().toISOString()); } catch { /* nur dieses Mal */ }
+    return n;
+  },
   /** `text` = der beim Ablegen gelesene Inhalt; der Klon speichert ihn als Textauszug an der Unterlage (höchstens 20.000 Zeichen). */
   async ablegen(datei: File, angaben: { bereich: string; datum: string | null; titel: string | null; notiz: string | null; text?: string | null; bewusst?: boolean }) {
     // bewusst = die „bewusste Übernahme“ des Klons (gleiche Datei noch einmal); ab Werk nein.

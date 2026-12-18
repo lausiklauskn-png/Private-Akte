@@ -24,7 +24,7 @@ function strom(msg){
   const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}`); };
   const ctx = await b.newContext({ viewport:{ width:1280, height:900 } });
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
-  if (GEGEN === '1') await ctx.addInitScript(() => { if (window === window.top) Object.assign(window, { __textNutzenAlt:true, __direktAntwortAlt:true, __titelDatumAlt:true, __knopfAntwortAlt:true }); });
+  if (GEGEN === '1') await ctx.addInitScript(() => { if (window === window.top) Object.assign(window, { __textNutzenAlt:true, __direktAntwortAlt:true, __titelDatumAlt:true, __knopfAntwortAlt:true, __titelReparaturAlt:true }); });
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
   const buch = { anfragen:[], naechste:[] };
   await p.route('https://api.anthropic.com/**', async route => {
@@ -99,6 +99,18 @@ function strom(msg){
   soll(!!ti && !!post && !new RegExp(`${tt}\\.${mm}\\.${jj}`).test(post.titel || '') && /Muster Post AG/.test(post.titel || '') && !post.datum, `kein Übergabetag im Titel und nicht als Datum („${post && post.titel}“, ${post && post.datum})`);
   soll(!!strom2 && strom2.datum === '2026-03-05' && /05\.03\.2026/.test(strom2.titel || ''), `Briefdatum reist mit, Titel aus dem Organizer („${strom2 && strom2.titel}“, ${strom2 && strom2.datum})`);
   soll(Array.isArray(zeile) && zeile.length > 0 && zeile.every(z => /^Aus dem Organizer übernehmen · \d+ von 2$/.test(z)) && zeile[zeile.length - 1] === 'Aus dem Organizer übernehmen · 2 von 2', `Annahme als EINE Zeile „Aus dem Organizer übernehmen · k von n“ (${JSON.stringify(zeile)})`);
+
+  // ── Titel-Reparatur alter Organizer-Ablagen (einmalig, FA #420) ──
+  const rep = await p.evaluate(async deTag => {
+    const t = window.PrivateAkteTresor;
+    const a = await t.ablegen(new File(['Erfundener Altbrief'], 'Alt-Probe.txt', { type:'text/plain' }), { bereich:'Arbeit & Beruf', datum:null, titel:`Arbeitsverhältnis · Muster Post AG – · Sandmoor Ilva · ${deTag}`, notiz:'Aus dem Datei-Organizer – Art: Arbeitsverhältnis · Pfad: Alt-Probe.txt' });
+    const b = await t.ablegen(new File(['Erfundener Handbrief'], 'Hand-Probe.txt', { type:'text/plain' }), { bereich:'Arbeit & Beruf', datum:null, titel:`Notiz · ${deTag}`, notiz:'Von Hand abgelegt' });
+    Object.keys(localStorage).filter(k => k.startsWith('pa-titel-bereinigt-124:')).forEach(k => localStorage.removeItem(k));
+    const n = await t.titelBereinigen(), n2 = await t.titelBereinigen(), l = await t.liste();
+    return { n, n2, alt: l.find(x => x.id === a.id)?.titel, hand: l.find(x => x.id === b.id)?.titel };
+  }, `${tt}.${mm}.${jj}`);
+  soll(rep.n >= 1 && rep.alt === 'Arbeitsverhältnis · Muster Post AG' && rep.hand === `Notiz · ${tt}.${mm}.${jj}`, `Titel-Reparatur: Ablagedatum, Strich und Personenname aus alten Organizer-Titeln, anderes bleibt („${rep.alt}“, „${rep.hand}“, ${rep.n})`);
+  soll(rep.n2 === 0, `Titel-Reparatur läuft je Akte nur einmal (${rep.n2})`);
 
   // ── Knopf antwortet sofort ──
   const kn = await p.evaluate(async () => {

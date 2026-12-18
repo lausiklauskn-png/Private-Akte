@@ -1,8 +1,8 @@
 /**
  * 2.28.121 B Punkt 9 (Klaus 15.12.2026): der Betrag einer Rechnung ist der Gesamtbetrag (brutto, „zu zahlen“), nie Netto, MwSt oder ein
  * Einzelposten. Der Sortier-Kern (Pin aus dem Datei-Organizer, `erkenneBetrag`) nahm das erste „…betrag“ – auch „Nettobetrag 5,04 €“ –
- * und lieferte 5,04 / 106,72 / 1,00 statt 6,00 / 127,00 / 85,00. Diese Fassung der Akte geht vor; die Kern-Fassung bleibt unverändert
- * (Fix gehört in den Organizer, gemeldet). Ohne Importe.
+ * und lieferte 5,04 / 106,72 / 1,00 statt 6,00 / 127,00 / 85,00. Diese Fassung der Akte geht vor. Seit Datei-Organizer d8fada2 (2.28.124)
+ * ist der Kern bei Rechnungen selbst korrigiert (Probe run-ki-namen-tests). Ohne Importe.
  */
 export type Brutto = { wert: string; cent: number; grund: string; sicher: boolean };
 
@@ -16,9 +16,23 @@ const RANG: RegExp[] = [
   /(gesamt|summe|total|betrag)/i,
 ];
 
+/** 2.28.124 (DO: Betrag einer Gehaltsabrechnung = Auszahlung unter den Nettoabzügen): bei Lohn-/Gehalts-/Entgelt-/Verdienstabrechnungen
+ *  gilt der Auszahlungs- bzw. Überweisungsbetrag (netto nach Abzügen), nicht „Gesamtbrutto“. Rechnungen bleiben „zu zahlen“/brutto.
+ *  Gegenprobe-Schalter `__gehaltBetragAlt`. */
+const GEHALT = /\b(gehalts|lohn|entgelt|verdienst|bezüge|besoldungs)abrechnung\b|\babrechnung der (brutto|netto)?\s*bezüge\b/i;
+const AUSZAHLUNG = /(auszahlung(?:sbetrag)?|auszahlbetrag|überweisung(?:sbetrag)?|zahlbetrag|ausgezahlt)\s*:?\s*(?:eur|€)?\s*$/i;
+function gehaltAuszahlung(zeilen: string[]): Brutto | null {
+  let wahl: { wert: string; cent: number; vor: string } | null = null;
+  for (const z of zeilen) for (const m of z.matchAll(new RegExp(BETRAG.source, "g"))) {
+    const vor = z.slice(Math.max(0, (m.index || 0) - 60), m.index || 0);
+    if (AUSZAHLUNG.test(vor) && cent(m[1]) > 0) wahl = { wert: m[1].replace(/\s/g, "."), cent: cent(m[1]), vor }; // der letzte (unten) gewinnt
+  }
+  return wahl ? { wert: `${wahl.wert} €`, cent: wahl.cent, grund: `Auszahlung „${wahl.vor.trim().slice(-30)} ${wahl.wert}“`, sicher: true } : null;
+}
 export function betragBrutto(text: string): Brutto | null {
   if (!text) return null;
   const zeilen = text.replace(/\r/g, "").split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (!(globalThis as { __gehaltBetragAlt?: boolean }).__gehaltBetragAlt && GEHALT.test(text)) { const a = gehaltAuszahlung(zeilen); if (a) return a; }
   // Kandidaten je Zeile: Betrag mit dem Text davor (bis 60 Zeichen in derselben Zeile)
   const kand: Array<{ wert: string; cent: number; vor: string; rang: number; idx: number }> = [];
   zeilen.forEach((z, idx) => {
