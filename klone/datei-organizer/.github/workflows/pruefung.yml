@@ -333,6 +333,20 @@ jobs:
           mkdir -p "$RUNNER_TEMP/alt-7711" && git archive 7711a3e5932fe734896972a0a905ca2daf4d88ce app testdaten lib src | tar -x -C "$RUNNER_TEMP/alt-7711"
           if node tests/betraege-probe.mjs --wurzel "$RUNNER_TEMP/alt-7711"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
           if node scripts/run-betraege-tests.mjs --wurzel "$RUNNER_TEMP/alt-7711"; then echo "Gegenprobe Kern NICHT rot"; exit 1; else echo "Gegenprobe Kern rot wie erwartet"; fi
+      - name: 2.28.125 Punkt 3 – „Mit KI bearbeiten“ auch für fertige Briefe, „Alles übernehmen“ außer „von dir“
+        run: node tests/ki-fertig-probe.mjs
+      - name: 2.28.125 Punkt 3 – Gegenprobe gegen 44bcdc3 muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 44bcdc30da8f93fe4ac613e3f7392a77be5759a2 || true
+          mkdir -p "$RUNNER_TEMP/alt-44bc" && git archive 44bcdc30da8f93fe4ac613e3f7392a77be5759a2 app testdaten | tar -x -C "$RUNNER_TEMP/alt-44bc"
+          if node tests/ki-fertig-probe.mjs --wurzel "$RUNNER_TEMP/alt-44bc"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 2.28.125 Punkt 5 – Zielwahl (DO_RAHMEN.ziele, zielBereit, je Ziel ein uebergeben)
+        run: node tests/ziele-probe.mjs
+      - name: 2.28.125 Punkt 5 – Gegenprobe gegen 552580c muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 552580c1bac7960290e9e92dcad27d9589389b99 || true
+          mkdir -p "$RUNNER_TEMP/alt-5525" && git archive 552580c1bac7960290e9e92dcad27d9589389b99 app testdaten | tar -x -C "$RUNNER_TEMP/alt-5525"
+          if node tests/ziele-probe.mjs --wurzel "$RUNNER_TEMP/alt-5525"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: Runde 7 (E1 Beugung wie 7ee5e8b, Riegel vor der Tier-Ausnahme, Rentenauskunft) – Gegenprobe gegen e21415e muss ROT sein
         run: |
           git fetch -q --depth 1 origin e21415ea1a99bd289133c9d97a6225b46570888c || true

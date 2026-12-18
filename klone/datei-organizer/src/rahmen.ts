@@ -7,6 +7,8 @@
  * Ohne `DO_RAHMEN` (Web-App, Android, Windows) ändert sich nichts.
  */
 export type RahmenPaket = { ordner: string; index: string;
+  /** 2.28.125: gewähltes Ziel (id aus `DO_RAHMEN.ziele`); fehlt = wie bisher das eine Ziel der Hülle. */
+  ziel?: string;
   /** kennung = SHA-256 der Datei, sonst der Pfad; steht auch im Index je Eintrag */
   /** `text`: erkannter Text der Datei (0.4.44, FA 122), höchstens 20.000 Zeichen (TEXT_MAX) – freiwillig, ältere Hüllen übergehen ihn. */
   dateien: Array<{ kennung: string; pfad: string; datei: File; text?: string }>;
@@ -25,6 +27,8 @@ export type BriefStand = "angenommen" | "abgelegt" | "unbestaetigt" | "fehlt" | 
 export const RAHMEN_BRIEF = "do-rahmen-brief";
 export type RahmenAntwort = { ok: boolean; text?: string; je?: RahmenJe[]; fehler?: Array<{ pfad: string; text: string }> };
 export type RahmenZiel = { name: string; art?: "eingang" | "akte" };
+/** 2.28.125 (FA #423, HS5 08:15/08:40): ein wählbares Ziel der Hülle, z. B. { id: "familienakte" }, { id: "private-akte", ueber: "pro-tresor" }. */
+export type RahmenZielEintrag = { id: string; name: string; art?: string; ueber?: string };
 export type RahmenVorgang = { id: string; name: string; n: number; gesamt: number } | { id: string; ende: true };
 export type LernWert = { abschnitt: "organizer"; schluessel: string; anzahl: number };
 /** Vertrag mit der Hülle (abgestimmt mit dem Hauptstrang der Familienakte, 14.12.2026). Pflicht: name, uebergeben. */
@@ -32,6 +36,10 @@ export type Rahmen = { name: string; uebergeben: (p: RahmenPaket) => Promise<Rah
   // ---- optionale Haken (0.4.42); fehlen sie oder haben sie die falsche Art, verhält sich der Organizer wie eigenständig ----
   /** 1 Ziel (E4): wird gezeigt und einmal bestätigt (gemerkt je Name). Eine Zeichenkette wird als Name gelesen. */
   ziel?: RahmenZiel;
+  /** 1b (2.28.125, FA #423): mehrere Ziele zur Wahl (Haken im Organizer); je gewähltem Ziel ein `uebergeben({ …, ziel: id })`. */
+  ziele?: RahmenZielEintrag[];
+  /** 1c (2.28.125): ist das Ziel gerade erreichbar? `grund` = fertiger Satz („Pro-Tresor ist gesperrt …“). */
+  zielBereit?: (id: string) => Promise<{ ok: boolean; grund?: string }>;
   /** 1 Ziel ändern: öffnet die Wahl der Hülle. Ohne Haken gibt es im Organizer kein „ändern“. */
   zielAendern?: () => Promise<RahmenZiel | null>;
   /** 2 Fortschritt (R6): je Vorgang ein benannter Balken; gesamt 0 = unbestimmt; Ende mit `ende: true`. */
@@ -89,6 +97,34 @@ const zielLesen = (z: unknown): RahmenZiel | undefined => {
 export const RAHMEN_LEEREN = "do-rahmen-leeren";
 /** Die Hülle gibt ihren Speicher mit frei (Haken 9), wenn sie das kann; Fehler der Hülle halten den Organizer nicht auf. */
 export function rahmenSpeicherFrei() { try { void Promise.resolve(rahmen()?.speicherFrei?.()).catch(() => {}); } catch { /* Hülle ohne Haken */ } }
+/** 2.28.125: `DO_RAHMEN.ziele` nur, wenn es eine Liste aus { id, name } ist (höchstens 6). */
+function zieleLesen(v: unknown): RahmenZielEintrag[] | null {
+  if (!Array.isArray(v)) return null;
+  const l = v.slice(0, 6).flatMap((x) => (x && typeof x === "object" && typeof (x as { id?: unknown }).id === "string" && (x as { id: string }).id
+    ? [{ id: (x as { id: string }).id, name: typeof (x as { name?: unknown }).name === "string" && (x as { name: string }).name ? (x as { name: string }).name : (x as { id: string }).id,
+      ...(typeof (x as { art?: unknown }).art === "string" ? { art: (x as { art: string }).art } : {}), ...(typeof (x as { ueber?: unknown }).ueber === "string" ? { ueber: (x as { ueber: string }).ueber } : {}) }] : []));
+  return l.length ? l : null;
+}
+/** 2.28.125 (FA #423): an mehrere Ziele der Hülle übergeben – nacheinander je Ziel ein `uebergeben({ …, ziel })`, die Antworten je Datei zusammengeführt
+ *  (Fehler vor „unbestätigt/fehlt“ vor „angenommen“ vor „abgelegt“; ok nur, wenn alle ok). So verlässt eine Datei den Organizer erst, wenn alle Ziele sie haben. */
+export function mehrfachZiel(r: Rahmen, ids: string[]): Rahmen {
+  const namen = new Map((r.ziele || []).map((z) => [z.id, z.name]));
+  return { ...r, uebergeben: async (p) => {
+    const antworten: Array<[string, RahmenAntwort]> = [];
+    for (const id of ids) antworten.push([id, await r.uebergeben({ ...p, ziel: id }).catch((e) => ({ ok: false, text: String((e as Error)?.message || e) }))]);
+    if (antworten.length === 1) return antworten[0][1];
+    const rang = (s: string) => (s === "fehler" ? 0 : s === "unbestaetigt" || s === "fehlt" ? 1 : s === "angenommen" ? 2 : 3);
+    const je = new Map<string, RahmenJe>();
+    for (const [id, a] of antworten) for (const j of Array.isArray(a.je) ? a.je : []) {
+      if (!j || typeof j !== "object" || !("pfad" in j) || typeof j.pfad !== "string") continue;
+      const stand = "stand" in j ? String(j.stand) : ("ok" in j && (j as { ok?: boolean }).ok === false ? "fehler" : "abgelegt");
+      const alt = je.get(j.pfad), altStand = alt && "stand" in alt ? String(alt.stand) : "abgelegt";
+      if (!alt || rang(stand) < rang(altStand)) je.set(j.pfad, { ...(j as object), pfad: j.pfad, stand: stand as BriefStand, text: [namen.get(id) || id, (j as { text?: string }).text].filter(Boolean).join(": ") } as RahmenJe);
+    }
+    return { ok: antworten.every(([, a]) => a.ok), text: antworten.map(([id, a]) => (a.text ? `${namen.get(id) || id}: ${a.text}` : "")).filter(Boolean).join(" · ") || undefined,
+      ...(je.size ? { je: [...je.values()] } : {}), fehler: antworten.flatMap(([, a]) => a.fehler || []) };
+  } };
+}
 export function rahmen(): Rahmen | null {
   const r = typeof window !== "undefined" ? (window as Window & { DO_RAHMEN?: Record<string, unknown> }).DO_RAHMEN : undefined;
   if (!(r && typeof r.name === "string" && r.name && typeof r.uebergeben === "function")) return null;
@@ -96,7 +132,7 @@ export function rahmen(): Rahmen | null {
   const ziel = zielLesen(r.ziel);
   const objekt = (k: string, fn: string[]) => { const o = r[k] as Record<string, unknown> | undefined; return o && typeof o === "object" && fn.every((x) => typeof o[x] === "function") ? { [k]: o } : {}; };
   // Haken nur, wenn sie die richtige Art haben – sonst so, als gäbe es sie nicht.
-  return { name: r.name, ...f("uebergeben"), ...(ziel ? { ziel } : {}), ...f("zielAendern"), ...f("fortschritt"), ...f("ocr"), ...f("lernen"), ...f("ordnerWaehlen"), ...f("wach"), ...f("speicherFrei"), ...f("kiDirekt"), ...f("haushalt"), ...f("ich"), ...f("ichImText"), ...f("gesundheitZurKi"), ...f("leckPruefen"), ...objekt("lesart", ["lesen", "waehlen"]), ...objekt("textNutzen", ["lesen", "waehlen"]), ...objekt("stapelOrdner", ["gemerkt", "wieder"]), ...(schriftOk(r.schrift) ? { schrift: r.schrift } : {}) } as Rahmen;
+  return { name: r.name, ...f("uebergeben"), ...(ziel ? { ziel } : {}), ...f("zielAendern"), ...f("zielBereit"), ...(zieleLesen(r.ziele) ? { ziele: zieleLesen(r.ziele)! } : {}), ...f("fortschritt"), ...f("ocr"), ...f("lernen"), ...f("ordnerWaehlen"), ...f("wach"), ...f("speicherFrei"), ...f("kiDirekt"), ...f("haushalt"), ...f("ich"), ...f("ichImText"), ...f("gesundheitZurKi"), ...f("leckPruefen"), ...objekt("lesart", ["lesen", "waehlen"]), ...objekt("textNutzen", ["lesen", "waehlen"]), ...objekt("stapelOrdner", ["gemerkt", "wieder"]), ...(schriftOk(r.schrift) ? { schrift: r.schrift } : {}) } as Rahmen;
 }
 /** Fortschritt an die Hülle (R6), wenn sie ihn haben will. text/wert/max wie im Ladebalken; null = Ende. */
 export function rahmenVorgang(id: string, v: { text: string; wert?: number; max?: number } | null) {

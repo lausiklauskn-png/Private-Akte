@@ -55,6 +55,8 @@ try {
   await p.locator("[data-ki-weg-direkt]").click({ force: true }).catch(() => {});
   soll("Tipp auf das gesperrte „Direkt“ nennt Grund und Weg (Schlüssel der Familienakte)", /Familienakte|Schlüssel/.test(await p.locator("[data-ki-info]").innerText().catch(() => "")));
   soll(`Bestätigtes geht nicht mit: „${nurText.replace(/\s+/g, " ").slice(0, 120)}“`, /→ \d+ gehen an die KI \(40 fertig/.test(nurText));
+  // 2.28.125 (HS5): die fertigen können per Knopf dazukommen
+  soll(`Knopf „Auch die 40 fertigen mitsenden“ (${await p.locator("[data-ki-auch-fertige]").innerText().catch(() => "fehlt")})`, /Auch die 40 fertigen mitsenden/.test(await p.locator("[data-ki-auch-fertige]").innerText().catch(() => "")));
   await p.locator("[data-ki-erstellen]").click().catch(() => {});
   await p.waitForSelector("[data-ki-wege]", { timeout: 120000 }).catch(() => {});
   const info = await p.locator("[data-ki-info]").innerText().catch(() => "");

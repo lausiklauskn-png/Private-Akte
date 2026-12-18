@@ -177,6 +177,9 @@ export const unsicherKern = (d: Datei): boolean => offeneFelder(d).some((f) => f
 /** Offene Nebenfelder („Absender?“, „Person?“) für den Hinweis an der Zeile. */
 export const offeneNebenfelder = (d: Datei): string[] => offeneFelder(d).filter((f) => f !== "schriftstueck" && f !== "kategorie");
 
+/** 2.28.125 (HS5 08:04): von Hand geändert (Stift, an der Trennlinie oder im Steckbrief gesetzt) – bleibt immer; „nur bestätigt“ (Haken, „Alles übernehmen“,
+ *  „Stimmt“, KI) darf eine neue Regel bzw. ein neuer KI-Plan überschreiben. */
+export const vonHandGeaendert = (w?: Wert) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
 /** 2.28.125 (HS5/Klaus 18.12.): Stand der Sieb-Regeln. Bei jeder Kern-Änderung, die gesiebte Werte ändert, erhöhen – die App ordnet dann
  *  einmal alles neu ein (`neuEinordnen`), was nicht von dir bzw. der KI stammt. */
 export const KERN_STAND = "2.28.125";
@@ -189,7 +192,7 @@ export function neuEinordnen(d: Datei, regeln: Lernregel[] = []): Datei {
   const frisch = siebe({ ...d, felder: {}, bestaetigt: {}, gehalt: undefined, fahrzeug: undefined, stufe: 1 }, d.stufe, regeln);
   const text = d.volltext || d.kopfText || "";
   const alt = d.felder as Record<string, Wert | undefined>, neu = frisch.felder as Record<string, Wert | undefined>;
-  const vonHand = (w?: Wert) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
+  const vonHand = vonHandGeaendert;
   const bestaetigt = (k: string, w?: Wert) => !!(d.bestaetigt?.[k as "kategorie"] || (w && (w.quelle === "du" || w.quelle === "ki")));
   const gehalt = istGehaltsabrechnung(text);
   const falsch = (k: string, a: Wert, n?: Wert): boolean => {

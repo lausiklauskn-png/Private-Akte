@@ -92,6 +92,15 @@ const GEGEN = process.env.GEGEN || '';
     parent.__tresor.offen = false; const zu = await R.zielBereit('familienakte'); parent.__tresor.offen = true; return { ids, pa, fa, zu }; });
   soll(!!z && z.ids.join() === 'private-akte,familienakte/pro-tresor', `DO_RAHMEN.ziele: Private Akte und Familienakte über den Pro-Tresor (${z && z.ids.join(', ')})`);
   soll(!!z && z.pa.ok && z.fa.ok && !z.zu.ok && /Pro-Tresor/.test(z.zu.grund || ''), `zielBereit: offen → ok, gesperrt → Grund („${z && z.zu.grund}“)`);
+  // Zielwahl-Oberfläche des Organizers (DO #186): zugeklappt eine Zeile, aufgeklappt ein Haken je Ziel; Familienakte gesperrt mit Grund, solange der Tresor zu ist
+  await p.evaluate(() => { window.__tresor.offen = false; });
+  await f.waitForSelector('[data-ziele-wahl] [data-ziel-aendern]', { timeout:15000 }).catch(() => {});
+  await f.evaluate(() => document.querySelector('[data-ziele-wahl] [data-ziel-aendern]')?.click());
+  await f.waitForSelector('[data-ziel-haken="familienakte"]', { timeout:8000 }).catch(() => {});
+  await f.waitForSelector('[data-ziel-grund="familienakte"]', { timeout:8000 }).catch(() => {});
+  const wahl = await f.evaluate(() => ({ haken: [...document.querySelectorAll('[data-ziel-haken]')].map(e => e.getAttribute('data-ziel-haken')), grund: document.querySelector('[data-ziel-grund="familienakte"]')?.textContent || '' }));
+  await p.evaluate(() => { window.__tresor.offen = true; });
+  soll(wahl.haken.join() === 'private-akte,familienakte' && /Pro-Tresor/.test(wahl.grund), `Zielwahl im Organizer: Haken für beide Ziele, Familienakte mit Grund gesperrt (${JSON.stringify(wahl)})`);
   const unbest = { ...strom, name:'Offen-Probe.txt', inhalt:'Erfundener unsicherer Brief' };
   const r = await f.evaluate(async ([a, c, idx]) => {
     const R = window.DO_RAHMEN; parent.__tresor.gesendet = [];

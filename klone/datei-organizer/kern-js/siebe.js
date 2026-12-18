@@ -171,13 +171,14 @@ const offeneFelder = (d) => [2, 3, 4, 5].filter((s) => s <= d.stufe).flatMap((s)
 const KERN_FELDER = ["schriftstueck", "kategorie"];
 const unsicherKern = (d) => offeneFelder(d).some((f) => f === "schriftstueck" || f === "kategorie");
 const offeneNebenfelder = (d) => offeneFelder(d).filter((f) => f !== "schriftstueck" && f !== "kategorie");
+const vonHandGeaendert = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
 const KERN_STAND = "2.28.125";
 function neuEinordnen(d, regeln = []) {
   if (gesperrt(d) || d.stufe < 2) return d;
   const frisch = siebe({ ...d, felder: {}, bestaetigt: {}, gehalt: void 0, fahrzeug: void 0, stufe: 1 }, d.stufe, regeln);
   const text = d.volltext || d.kopfText || "";
   const alt = d.felder, neu = frisch.felder;
-  const vonHand = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
+  const vonHand = vonHandGeaendert;
   const bestaetigt = (k, w) => !!(d.bestaetigt?.[k] || w && (w.quelle === "du" || w.quelle === "ki"));
   const gehalt = istGehaltsabrechnung(text);
   const falsch = (k, a, n) => {
@@ -225,5 +226,6 @@ export {
   offeneNebenfelder,
   siebe,
   unsicherKern,
-  unsichereFelder
+  unsichereFelder,
+  vonHandGeaendert
 };

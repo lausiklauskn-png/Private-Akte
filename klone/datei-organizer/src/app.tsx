@@ -9,7 +9,7 @@ import { akteListeHolen, tresorPlugin } from "./pro-tresor.ts";
 import { srHier } from "./sr-zustand.ts";
 import { bildLeser, kernLeser, ocrGleichzeitig } from "./vendor.ts";
 import { leseEml } from "../lib/eml.ts";
-import { gesperrt, haushaltSetzen, ichSetzen, siebe, istUnsicher, offeneFelder, unsicherKern, neuEinordnen, KERN_STAND } from "../lib/siebe.ts";
+import { gesperrt, haushaltSetzen, ichSetzen, siebe, istUnsicher, offeneFelder, unsicherKern, neuEinordnen, KERN_STAND, vonHandGeaendert } from "../lib/siebe.ts";
 import { absenderVereinheitlichen } from "../lib/abgleich.ts";
 const DOPPELT_SCHLUESSEL = "datei-organizer-doppelt-wahl";
 const AKTE_BEHALTEN_SCHLUESSEL = "datei-organizer-akte-behalten";
@@ -691,10 +691,11 @@ function useOrganizer() {
     const alle = basis.map((d) => {
       const x = nach.get(d.pfad);
       if (!x) return d;
-      if (hakenGilt(d)) return d; // Prüf-Sitzung 17.12. (Punkt 6): Bestätigtes (gültiger Haken) überschreibt kein Plan
+      // 2.28.125 (HS5/Klaus 18.12.): „Alles übernehmen“ überschreibt alles außer von Hand Geändertem (Stift, Trennlinie) – auch „Stimmt“, Felder unter einem
+      // Haken und Werte eines früheren KI-Plans (HS5: einheitlich wie beim Neu-Einordnen); ein gültiger Haken bleibt gültig für die neuen Werte. (Vorher: Bestätigtes blieb, Haken-Briefe gar nicht.)
+      const hatteHaken = hakenGilt(d);
       let n = ohneErsatzDatum(d);
-      // Was der Nutzer schon selbst bestätigt hat, bleibt; sonst gilt der Plan der großen KI.
-      const nur = (f: FeldName, w?: string) => (d.bestaetigt?.[f] ? undefined : w);
+      const nur = (f: FeldName, w?: string) => (vonHandGeaendert(d.felder[f]) ? undefined : w); // HS5 18.12.: nur von Hand Geändertes (Stift, Trennlinie) bleibt
       const felder: Array<[FeldName, string | undefined]> = [["kategorie", nur("kategorie", x.kategorie)], ["frist", nur("frist", x.frist)], ["schriftstueck", nur("schriftstueck", x.schriftstueck)], ["absender", nur("absender", x.absender)], ["betrifft", nur("betrifft", x.betrifft)]];
       for (const [feld, wert] of felder) {
         if (!wert) continue;
@@ -720,6 +721,7 @@ function useOrganizer() {
         const k: Korrektur = { zeit, pfad: d.pfad, feld: feld as FeldName, von: wert, zu: wert, bestaetigt: true };
         n = vonKi(korrigiereDatei(n, feld as FeldName, wert), feld as FeldName, "mit dem Plan der KI von dir übernommen"); r = lernen(r, n, k); neuV.push(k);
       }
+      if (hatteHaken) n = { ...n, haken: true, hakenFp: hakenFp(n) };
       // 2.28.125: Beträge mit Rolle aus dem Plan (Quelle „ki“) ersetzen die gelesenen derselben Rolle; von dir geänderte bleiben
       if (x.betraege?.length) { const ki: Betrag[] = x.betraege.flatMap((b) => { const c = centAus(b.betrag), r = rolleAus(b.rolle); return c && r ? [{ rolle: r, cent: c, quelle: "ki" as const, sicher: true, grund: "aus dem Plan der KI" }] : []; });
         const du = (n.betraege || []).filter((b) => b.quelle === "du");

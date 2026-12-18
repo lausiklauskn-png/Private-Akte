@@ -4,7 +4,7 @@
 // „Familienakte (über Pro-Tresor)“, wo es den Pro-Tresor gibt.
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Share2 } from "lucide-react";
-import { rahmen, aktePartner, AKTE_ADRESSE, type Rahmen } from "./rahmen.ts";
+import { rahmen, aktePartner, mehrfachZiel, AKTE_ADRESSE, type Rahmen, type RahmenZielEintrag } from "./rahmen.ts";
 import { KurzWort } from "./ui.tsx";
 import { tresorPlugin, tresorZiel } from "./pro-tresor.ts";
 import { nativPlattform } from "./quellen.ts";
@@ -13,8 +13,19 @@ import type { Datei } from "../lib/typen.ts";
 import type { AppZustand } from "./app.tsx";
 
 export type Ziel = { id: string; text: string; knopf: string; weg: () => Rahmen | "index" };
+/** 2.28.125 (FA #423): bietet die Hülle mehrere Ziele (`DO_RAHMEN.ziele`), wählt man sie mit Haken – gemerkt sind die ids und der bestätigte Stand. */
+const MEHR_MERKER = "do-ziele-v1";
+type MehrWahl = { ids: string[]; bestaetigt: string };
+const mehrLesen = (): MehrWahl | null => { try { return JSON.parse(localStorage.getItem(MEHR_MERKER) || "null"); } catch { return null; } };
+const mehrSchreiben = (w: MehrWahl) => { try { localStorage.setItem(MEHR_MERKER, JSON.stringify(w)); } catch { /* nur diese Sitzung */ } };
+export const rahmenZiele = (): RahmenZielEintrag[] => { const l = rahmen()?.ziele; return l && l.length >= 2 ? l : []; };
+/** Gewählte Ziele (gültige ids, sonst das erste) – nur mit mehreren Zielen der Hülle. */
+function mehrGewaehlt(): string[] { const l = rahmenZiele(), w = mehrLesen(); const ids = (w?.ids || []).filter((i) => l.some((z) => z.id === i)); return ids.length ? ids : l.length ? [l[0].id] : []; }
+const mehrText = (ids: string[]) => ids.map((i) => rahmenZiele().find((z) => z.id === i)?.name || i).join(" · ");
 export function ziele(): Ziel[] {
   const r = rahmen();
+  if (r && rahmenZiele().length) { const ids = mehrGewaehlt(), namen = ids.map((i) => rahmenZiele().find((z) => z.id === i)?.name || i);
+    return [{ id: "rahmen-ziele", text: mehrText(ids), knopf: `An ${namen.length === 1 ? `die ${namen[0]}` : namen.map((n) => `die ${n}`).join(" und ")} übergeben`, weg: () => mehrfachZiel(r, ids) }]; }
   if (r) return [{ id: "rahmen", text: r.ziel?.name || r.name, knopf: `An die ${r.name} übergeben`, weg: () => r }];
   const l: Ziel[] = [];
   if (tresorPlugin()) {
@@ -33,6 +44,7 @@ const wahlLesen = (): Wahl | null => { try { return JSON.parse(localStorage.getI
 const wahlSchreiben = (w: Wahl) => { try { localStorage.setItem(MERKER, JSON.stringify(w)); } catch { /* nur diese Sitzung */ } };
 /** Gewähltes Ziel (sonst das erste) und ob es – mit genau diesem Text – bestätigt ist. */
 export function zielJetzt(): { ziel: Ziel; bestaetigt: boolean } {
+  if (rahmenZiele().length) { const ziel = ziele()[0], w = mehrLesen(); return { ziel, bestaetigt: !!w && w.bestaetigt === mehrGewaehlt().join("|") }; }
   const l = ziele(), w = wahlLesen();
   const ziel = l.find((z) => z.id === w?.id) || l[0];
   return { ziel, bestaetigt: !!w && w.id === ziel.id && w.bestaetigt === ziel.text };
@@ -78,9 +90,38 @@ export const mitHaken = (d: Datei): Datei => !hakenGilt(d) ? d : { ...d, felder:
 
 /** ① Ziel zeigen und bestätigen: eine schmale Zeile „Ziel: … ▾ · Bestätigen“ (auf „Ordner“ und über dem Abschluss auf „Sortieren“).
  *  ▾ ändert das Ziel (Liste, wenn es mehrere gibt; im Rahmen fragt die Hülle). Nach „Bestätigen“ ✓, dauerhaft gemerkt (E4). */
+/** 2.28.125 (FA #423): Ziel-Zeile mit mehreren Zielen – zugeklappt die gewählten nebeneinander, Tipp klappt die Haken auf; ein Ziel, das gerade
+ *  nicht bereit ist (`DO_RAHMEN.zielBereit`), steht gesperrt mit Grund. „Bestätigen?“ wie bei einem Ziel. */
+function ZieleWahl({ neu }: { neu: () => void }) {
+  const l = rahmenZiele(), [auf, setAuf] = useState(false), [ids, setIds] = useState<string[]>(mehrGewaehlt());
+  const [bereit, setBereit] = useState<Record<string, { ok: boolean; grund?: string }>>({});
+  const { bestaetigt } = zielJetzt();
+  useEffect(() => { if (!auf) return; const f = rahmen()?.zielBereit; if (!f) return;
+    for (const z of l) void Promise.resolve(f(z.id)).then((b) => setBereit((alt) => ({ ...alt, [z.id]: b && typeof b === "object" ? { ok: !!b.ok, grund: typeof b.grund === "string" ? b.grund : undefined } : { ok: true } })), () => setBereit((alt) => ({ ...alt, [z.id]: { ok: false, grund: "Ziel antwortet nicht." } })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auf]);
+  const sperre = (id: string) => bereit[id] && !bereit[id].ok;
+  const umschalten = (id: string, an: boolean) => { const n = an ? [...new Set([...ids, id])] : ids.filter((x) => x !== id); if (n.length) { setIds(n); mehrSchreiben({ ids: n, bestaetigt: "" }); neu(); } };
+  return <div className={`ziel-zeile${bestaetigt ? " ok" : " offen"}`} data-ziel-zeile data-ziel="rahmen-ziele" data-ziel-stand={bestaetigt ? "bestaetigt" : "offen"} data-ziele-wahl>
+    <span className="ziel-wort">Ziel:</span>
+    <button type="button" className="text-link ziel-namen" aria-expanded={auf} onClick={() => setAuf(!auf)} data-ziel-aendern title="Ziele wählen">
+      {ids.map((i) => <b key={i} className="ziel-name" data-ziel-text={i}>{l.find((z) => z.id === i)?.name || i}</b>)}<ChevronDown size={16} aria-hidden="true"/></button>
+    <span className="ziel-punkt" aria-hidden="true">·</span>
+    {bestaetigt ? <span className="ziel-ok" data-ziel-bestaetigt><Check size={15} aria-hidden="true"/>bestätigt</span>
+      : <button type="button" className="button ziel-frage" onClick={() => { mehrSchreiben({ ids, bestaetigt: ids.join("|") }); setAuf(false); neu(); }} aria-label={`Ziel ${mehrText(ids)} bestätigen`} data-ziel-bestaetigen>Bestätigen?</button>}
+    {auf && <div className="ziel-liste" role="group" aria-label="Ziele wählen" data-ziel-wahl>
+      {l.map((z) => <label key={z.id} className={`ziel-haken${sperre(z.id) ? " gesperrt" : ""}`} title={sperre(z.id) ? bereit[z.id].grund : z.name} data-ziel-haken={z.id}>
+        <input type="checkbox" checked={ids.includes(z.id)} disabled={!!sperre(z.id) && !ids.includes(z.id)} onChange={(e) => umschalten(z.id, e.target.checked)}/>
+        {z.name}{z.ueber === "pro-tresor" && <span className="leise"> (über Pro-Tresor)</span>}
+        {sperre(z.id) && <span className="grund" data-ziel-grund={z.id}> – {bereit[z.id].grund}</span>}</label>)}
+    </div>}
+  </div>;
+}
+
 export function ZielZeile({ neu: aussen }: { neu?: () => void } = {}) {
   const [, setN] = useState(0); const neu = () => { setN((n) => n + 1); aussen?.(); };
   const [wahl, setWahl] = useState(false);
+  if (rahmenZiele().length) return <ZieleWahl neu={neu}/>;
   const l = ziele(); const { ziel, bestaetigt } = zielJetzt();
   const huelle = ziel.id === "rahmen" ? rahmen()?.zielAendern : undefined;
   const aendern = l.length > 1 ? () => setWahl(!wahl) : huelle ? () => void huelle().then((n) => { if (n) { wahlSchreiben({ id: ziel.id, bestaetigt: "" }); neu(); } }) : null;

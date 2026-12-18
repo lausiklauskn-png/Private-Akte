@@ -113,6 +113,21 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - Proben `scripts/run-betraege-tests.mjs` (8, im Bau), `tests/betraege-probe.mjs` (4), Gegenprobe gegen 7711a3e ROT (6 bzw. 4). Prüfstapel 7632: 28 Beträge von unsicher auf
   den Hauptbetrag (Erstattung/Nachzahlung in Bescheiden, Stichprobe richtig), sonst unverändert.
 
+## 2.28.125 Punkt 3: KI auch für fertige Briefe (HS5/Klaus 18.12.2026, Zweig `claude/do-125-ki-fertig`, baut auf #185) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Fertige Briefe an die KI:** sind nur fertige (✓) gewählt, gehen sie mit; enthält die Auswahl Offenes, bleibt es bei 0.4.45 (nur Offenes – sonst Endlosschleife), die fertigen
+  per Knopf „Auch die n fertigen mitsenden“ (`[data-ki-auch-fertige]`, `mitFertigen` in `src/ki-sortieren.tsx`). Ohne Auswahl nur Offenes wie bisher.
+- **„Alles übernehmen“ überschreibt alles außer von Hand Geändertem** (Stift, Trennlinie; `vonHandGeaendert` in `lib/siebe.ts`; HS5 18.12.: einheitlich wie beim Neu-Einordnen – „Stimmt“ ist nur bestätigt) – auch Felder unter einem Haken
+  oder von einem früheren KI-Plan; ein gültiger Haken bleibt gültig (`hakenFp` neu). Vorher blieben Haken-Briefe ganz unberührt („Prüf-Sitzung Punkt 6“ – ersetzt).
+- Probe `tests/ki-fertig-probe.mjs` (5, „Stimmt“ wird überschrieben, Stift bleibt), Gegenprobe gegen 44bcdc3 ROT (2); `ki-funde` 6 mit Stift-Bereich; `ki-teile` +1 (Knopf „Auch die 40 fertigen mitsenden“).
+
+## 2.28.125 Punkt 5: Zielwahl (HS5/Klaus 18.12.2026, Zweig `claude/do-125-ziele`, baut auf #186) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Schnittstelle (FA #423):** `DO_RAHMEN.ziele = [{ id, name, art?, ueber? }]` (z. B. „familienakte“, „private-akte“ über „pro-tresor“), `DO_RAHMEN.zielBereit(id)` → `{ ok, grund }`,
+  `uebergeben({ …, ziel })` – je gewähltem Ziel EIN Aufruf nacheinander (`mehrfachZiel` in `src/rahmen.ts`), Antwort je Datei zusammengeführt (abgelegt > angenommen > fehlt > Fehler).
+- **Oberfläche (`ZieleWahl` in `src/ziel.tsx`):** zugeklappt EINE Zeile „Ziel: Familienakte · Private Akte ▾“, Tipp klappt Haken auf, „Bestätigen?“; `zielBereit` false → gesperrter Haken
+  mit Grund; Wahl gemerkt (`do-ziele-v1`). Ohne `ziele` (oder nur eines) alles wie bisher. Probe `tests/ziele-probe.mjs` (6), Gegenprobe gegen 552580c ROT (4). Fotos `docs/vorschau/125/ziele-*`.
+
 ## 0.4.45 „Mit KI bearbeiten“ bei vielen Dateien (HS4/Klaus 17.12.2026 nachts, Tablet-Test 0.4.44, „so nicht benutzbar“) – nicht veröffentlicht, Merge erst nach HS4-„ok“
 
 - **Endlosschleife behoben:** der Stand der KI-Karte (Aufträge, laufender Teil, gelesene Pläne, Antwort) übersteht das Neuzeichnen (`useStand`/`KI_STAND` in

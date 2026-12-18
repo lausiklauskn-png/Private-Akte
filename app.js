@@ -1981,7 +1981,13 @@ document.addEventListener('submit', async ev => {
 /* Neu zeichnen ohne Sprung: Rollstand der Listen in den Karten bleibt (Auge, Stift unter der Zeile). */
 function mainZeigen(){ if (sprech.an && sprech.sitzung) { sprech.sitzung.stop(); sprech.an = false; }
   const roll = [...document.querySelectorAll('main .eliste, main .ebaumkarte')].map(e => [e.id || e.className, e.scrollTop]);
+  // Runde 2.28.125 (Fund der Probe akte-0926): zeichnet die Liste im Hintergrund neu (spätes Laden), bleibt im offenen Stift, was schon eingetippt ist
+  const offen = [...document.querySelectorAll('main form[data-form=zuordnen][data-id]')].map(f => [f.dataset.id, [...f.elements].filter(e => e.name && e.type !== 'submit' && e.type !== 'button').map(e => [e.name, e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value, e.value])]);
+  const fokus = document.activeElement && document.activeElement.closest && document.activeElement.closest('main form[data-form=zuordnen]') ? [document.activeElement.closest('form').dataset.id, document.activeElement.name] : null;
   $('main').innerHTML = ({start:vStart, akten:vAkten, eingang:vEingang, baum:vBaum})[s.ansicht](); kachelRaster(); kartenHoehe();
+  for (const [id, felder] of offen) { const f = document.querySelector(`main form[data-form=zuordnen][data-id="${CSS.escape(id)}"]`); if (!f) continue;
+    for (const [n, w, wert] of felder) for (const e of f.querySelectorAll(`[name="${CSS.escape(n)}"]`)) { if (e.type === 'checkbox' || e.type === 'radio') { if (e.value === wert) e.checked = w; } else e.value = w; }
+    if (fokus && fokus[0] === id) f.querySelector(`[name="${CSS.escape(fokus[1])}"]`)?.focus(); }
   for (const [k, t] of roll) { const e = [...document.querySelectorAll('main .eliste, main .ebaumkarte')].find(x => (x.id || x.className) === k); if (e) e.scrollTop = t; }
   if (echt.vor && $('evorschau')) echtVorschau(echt.vor); }
 /* Höhe der zwei Karten (Klaus 18.11.): keine Karte höher als der Bildschirm, die rechte höchstens so hoch wie die linke (aber nie

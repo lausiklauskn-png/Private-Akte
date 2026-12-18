@@ -142,7 +142,13 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
   const gesundEigen = (() => { try { return localStorage.getItem("do-ki-gesundheit") === "frei"; } catch { return false; } })();
   const [gesundEinmal, setGesundEinmal] = useStand("gesundEinmal", false);
   const gesundFrei = (gesundHaken ? (() => { try { return rahmen()!.gesundheitZurKi!() === "frei"; } catch { return false; } })() : gesundEigen) || gesundEinmal;
-  const teilRoh = useMemo(() => { if (nur) return nur.length > 1 ? gewaehltMit.filter(offenFuerKi) : gewaehltMit; return kandidaten.filter(offenFuerKi); }, [kandidaten, nur, gewaehltMit]); // Prüf-Sitzung 17.12. (Punkt 6): ohne Offenes kein Auftrag
+  // 2.28.125 (HS5): „Mit KI bearbeiten“ auch für fertige Briefe – sind nur fertige gewählt, gehen sie mit; enthält die Auswahl Offenes, bleibt es bei 0.4.45
+  // (nur Offenes, sonst Endlosschleife über schon Sortiertes), die fertigen kommen per Knopf „Auch die n fertigen mitsenden“ dazu
+  const [auchFertige, setAuchFertige] = useState(false);
+  useEffect(() => { setAuchFertige(false); }, [nur]);
+  const nurOffen = useMemo(() => (nur ? gewaehltMit.filter(offenFuerKi) : []), [nur, gewaehltMit]);
+  const mitFertigen = !!nur?.length && (nur.length === 1 || auchFertige || !nurOffen.length);
+  const teilRoh = useMemo(() => { if (nur) return mitFertigen ? gewaehltMit : nurOffen; return kandidaten.filter(offenFuerKi); }, [kandidaten, nur, gewaehltMit, mitFertigen, nurOffen]); // Prüf-Sitzung 17.12. (Punkt 6): ohne Offenes kein Auftrag
   const gesundZurueck = gesundFrei ? 0 : teilRoh.filter(istGesundheit).length;
   const teil = useMemo(() => gesundFrei ? teilRoh : teilRoh.filter((d) => !istGesundheit(d)), [teilRoh, gesundFrei]);
   const teilAlle = teil;
@@ -153,7 +159,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     const doppelt = basis.filter((d) => gesperrt(d) || !!d.doppeltVon).length;
     const mitText = basis.filter((d) => !gesperrt(d) && !d.doppeltVon && textVon(d).trim().length > 20);
     const ohne = basis.length - doppelt - mitText.length;
-    const fertig = nur?.length === 1 ? 0 : mitText.filter((d) => !offenFuerKi(d)).length;
+    const fertig = mitFertigen ? 0 : mitText.filter((d) => !offenFuerKi(d)).length;
     return { basis: basis.length, doppelt, ohne, fertig };
   }, [nur, nurSet, z.dateien]);
   const ohneText = z.dateien.filter((d) => !gesperrt(d) && !d.doppeltVon).length - kandidaten.length;
@@ -342,7 +348,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
   const leckHinweis = useRef(""); // „n Dateien bleiben zurück (Grund)“ – hängt sich an die Bestätigung des Kopierens
   /** Offene Kennungen eines Teils: Datei da, Text da, offen, Gesundheit erlaubt, dieselbe Datei wie beim Bauen, nicht von der Akte zurückgehalten. */
   function offenIn(a: Auftrag, nach: Map<string, Datei>, ohne: Set<string>): string[] {
-    const einzeln = nur?.length === 1;
+    const einzeln = mitFertigen; // 2.28.125: fertige Briefe nur, wenn sie mitgehen sollen
     return Object.keys(a.pfad).filter((kn) => { const d = nach.get(a.pfad[kn]);
       return !ohne.has(kn) && !!d && textVon(d).trim().length > 20 && (einzeln || offenFuerKi(d)) && (gesundFrei || !istGesundheit(d)) && (!a.ident?.[kn] || a.ident[kn] === identVon(d)); }).sort();
   }
@@ -433,7 +439,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     const neu: Zeile[] = r.eintraege.flatMap((e) => {
       const d = nachPfad.get(auftrag.pfad[e.kennung]); if (!d) return [];
       // Prüf-Sitzung 17.12. (Punkt 6): keine Plan-Zeile für schon Bestätigtes/Fertiges (außer der einen gewählten Datei)
-      if (!(nur?.length === 1) && !offenFuerKi(d)) { schonFertig++; return []; }
+      if (!mitFertigen && !offenFuerKi(d)) { schonFertig++; return []; }
       const zur = (t?: string) => (t ? antwortenZurueck(auftrag.p, [{ name: "b", text: t }], auftrag.map)[0].text.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "").trim() : "");
       // Klaus 28.11.: die große KI übernimmt das Sortieren; nur was sie selbst „niedrig“ nennt, bleibt ab Werk zur Prüfung.
       return [{ ...e, pfad: d.pfad, name: d.name, kern: d.felder.kategorie?.wert, begruendungEcht: zur(e.begruendung), absenderEcht: zur(e.absender) || undefined,
@@ -450,7 +456,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     const neuK = new Set(neu.map((x) => x.kennung));
     setZeilen((alt) => [...alt.filter((x) => !neuK.has(x.kennung)), ...neu]);
     // Schon fertig Sortiertes zählt als gelesen (es fehlt nicht – es braucht nur keinen Plan mehr)
-    const fertigK = Object.keys(auftrag.fassung).filter((kn) => { const d = z.dateien.find((x) => x.pfad === auftrag.pfad[kn]); return !!d && !(nur?.length === 1) && !offenFuerKi(d); });
+    const fertigK = Object.keys(auftrag.fassung).filter((kn) => { const d = z.dateien.find((x) => x.pfad === auftrag.pfad[kn]); return !!d && !mitFertigen && !offenFuerKi(d); });
     const g = new Set([...gelesen, ...neuK, ...(sf ? fertigK : [])]); setGelesen(g);
     const fehlt = Object.keys(auftrag.fassung).filter((k) => !g.has(k));
     setMeldungen(mld);
@@ -618,7 +624,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
       <span>{gesundZurueck} {gesundZurueck === 1 ? "Gesundheitsunterlage geht" : "Gesundheitsunterlagen gehen"} nicht mit · </span>
       <button type="button" className="text-link" onClick={() => { if (confirm(`${gesundZurueck === 1 ? "Diese Gesundheitsunterlage" : `Diese ${gesundZurueck} Gesundheitsunterlagen`} jetzt mitsenden? Gilt nur für diesen Auftrag (pseudonymisiert). Dauerhaft: ${gesundHaken ? "in der Akte (✦ › Gesundheit zur KI)" : "Einstellungen › Große KI"}.`)) { setGesundEinmal(true); if (auftrag) verwerfen(); } }} data-ki-gesundheit-frei>{`Diese ${gesundZurueck} jetzt mitsenden`}</button></p>}
     {!nur && zahlen.basis > 0 && <p className="status-zeile leise" data-ki-zahlen>{zahlenText}</p>}
-    {nur && <p className="status-zeile ki-nur" data-ki-nur={nurDatei?.pfad || nur.length}>{nurDatei ? <>Nur diese Datei: <b>{nurDatei.name}</b></> : <>{zahlenText}</>} <button type="button" className="text-link" onClick={() => kiNurSetzen(null)} data-ki-nur-weg>Alle offenen nehmen</button></p>}
+    {nur && <p className="status-zeile ki-nur" data-ki-nur={nurDatei?.pfad || nur.length}>{nurDatei ? <>Nur diese Datei: <b>{nurDatei.name}</b></> : <>{zahlenText}</>} {!mitFertigen && gewaehltMit.length > nurOffen.length && <button type="button" className="text-link" onClick={() => setAuchFertige(true)} data-ki-auch-fertige>Auch die {gewaehltMit.length - nurOffen.length} fertigen mitsenden</button>} <button type="button" className="text-link" onClick={() => kiNurSetzen(null)} data-ki-nur-weg>Alle offenen nehmen</button></p>}
     {gewaehltOhne.length > 0 && <p className="status-zeile" data-ki-ohne-text={gewaehltOhne.length}>Ohne lesbaren Text: {gewaehltOhne.slice(0, 3).map((d) => d.name).join(", ")}{gewaehltOhne.length > 3 ? ` und ${gewaehltOhne.length - 3} weitere` : ""}
       <button type="button" className="text-link" disabled={!!erkennen} onClick={() => void textErkennen()} data-ki-text-erkennen>{erkennen && <Aktiv/>}{erkennen ? `Liest genau … Datei ${erkennen.n + 1} von ${erkennen.gesamt}${erkennen.seiten ? ` · Seite ${erkennen.seite} von ${erkennen.seiten}` : ""}` : (info?.halt && /Kein Text gelesen/.test(info.text) ? "Erneut versuchen" : "Erst Text erkennen")}</button></p>}
     {erkennen && <progress value={erkennen.n} max={erkennen.gesamt} aria-label="Text wird erkannt" data-ki-erkennen-balken/>}

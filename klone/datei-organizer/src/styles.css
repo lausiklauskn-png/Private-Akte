@@ -802,3 +802,11 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 .betrag-zeile { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 1.75rem; }
 [data-betraege] summary { cursor: pointer; }
 .betrag-zeile b { white-space: nowrap; }
+/* 2.28.125: mehrere Ziele – gewählte nebeneinander, Haken aufgeklappt, gesperrt mit Grund */
+.ziel-namen { display: inline-flex; align-items: center; gap: 6px; }
+.ziel-name + .ziel-name::before { content: "·"; margin-right: 6px; font-weight: 400; color: var(--muted, #667); }
+.ziel-haken { display: flex; align-items: center; gap: 6px; min-height: 1.75rem; }
+.ziel-haken.gesperrt { opacity: .65; }
+.ziel-haken { flex-wrap: wrap; }
+.ziel-haken .leise { white-space: nowrap; }
+.ziel-haken .grund { flex-basis: 100%; padding-left: 1.6rem; font-size: .8rem; }

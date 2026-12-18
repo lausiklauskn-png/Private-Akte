@@ -43,8 +43,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Ziele Familienakte ↔ Private Akte (18.12.2026, Bausitzung „PA-Organizer“ der HS5, Spiegelbild zu FA #423) – Zweig `claude/pa-125-ziele`, Fassung nicht erhöht (bis Ansage HS5), nicht ausgegeben
 
-- Klone: `familienakte` @ `785cdbc` (main mit FA #423: `betraege`, `organizer-aktualisieren`, `organizer-ziel`, `dokumentAusOrganizerAktualisieren`), `datei-organizer` @ `013a753` (main mit DO #184/#185) –
-  vorgezogen; nach DO #186 (Zielwahl) und FA 2.28.125 noch einmal auf die endgültigen Stände (HS5 schickt sie).
+- Klone: `familienakte` @ `785cdbc` (main mit FA #423: `betraege`, `organizer-aktualisieren`, `organizer-ziel`, `dokumentAusOrganizerAktualisieren`), `datei-organizer` @ `39100e8` (endgültig, mit DO #186: Zielwahl FA↔PA,
+  „Mit KI bearbeiten“ auch für fertige) – FA nach 2.28.125 (#424) noch einmal auf den endgültigen Stand (HS5 schickt ihn).
+- **Eingetipptes im Stift bleibt:** `mainZeigen` merkt Werte und Fokus offener `form[data-form=zuordnen]` und setzt sie nach dem Neuzeichnen wieder (Fund: `akte-0926` 2/10 rot – ein spätes Neuladen
+  leerte das Feld „Art“ zwischen Eintippen und „Übernehmen“). Probe `stift-halten` 5 (GEGEN=1 → 3 rot). Hinweis an die FA: häufiges `liste()` während eines Schreibens verlor in der Probe den Eintrag.
 - **Annahme aus der Familienakte:** `tresorEingangHolen` nimmt `organizer-index.json` von `datei-organizer` **und** `familienakte`; liegt ein Index da, wird nur seine Übergabe (gleicher `bezug`)
   geholt und quittiert, alles andere bleibt bis zum nächsten Holen. Einordnung wie bisher über `organizerUebernahme` (Titel, Bereich, Art, Absender, Datum, `betraege`).
 - **Erneute Übergabe aktualisiert:** `organizer.uebernehmen` ruft zuerst `dokumentAusOrganizerAktualisieren` des Klons (Prüfsumme, sonst Name + Größe; von Hand Geändertes bleibt, Protokoll „aus dem Organizer aktualisiert“).
@@ -54,7 +56,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   → `T().organizer.anFamilienakte` (nur Bestätigtes, Datei für Datei `PaTresor.senden` mit `ziel:"familienakte"` ins Fach `eingang-familienakte`, zuletzt `organizer-index.json` mit genau diesen Dateien,
   `bezugFuer`/`dokumentIdFuer`/`indexFuer` des Klons), Antwort mit `je` (`abgelegt`/`unbestaetigt`/`fehler`), EINE Zeile „An die Familienakte übergeben · k von n“; nichts in den PA-Eingang.
   `PaTresorPlugin.senden` erlaubt jetzt `bookledgerpro` und `familienakte`. Die Zielwahl-Oberfläche kommt aus dem DO-Klon (noch nicht in `d8fada2`).
-- Proben: neu `organizer-125` 18 (GEGEN=1 → 4 rot, GEGEN=2 → 9 rot; wartet auf das Quittieren nach `echtLaden`); `probe.cjs` 658/0, `test-native` 73, `copilot` 188, Organizer-Proben, `steuermappe` 17, `tresor-holen` 4, übrige grün. Am Gerät ungeprüft.
+- Proben: neu `organizer-125` 19 (mit Zielwahl im Organizer; GEGEN=1 → 5 rot, GEGEN=2 → 9 rot; wartet auf das Quittieren nach `echtLaden`), `stift-halten` 5; `probe.cjs` 658/0, `test-native` 73, `copilot` 188, Organizer-Proben, `steuermappe` 17, `tresor-holen` 4, übrige grün. Am Gerät ungeprüft.
 
 ## Organizer wie Familienakte 2.28.124 (18.12.2026, Bausitzung „PA-Organizer“ der HS5) – Fassung 0.9.46 (Code 136, Ansage HS5), PR #233, nicht ausgegeben (PWA nach dem Merge über Pages, APK/Windows erst nach Klaus' Test)
 
