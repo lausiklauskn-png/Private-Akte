@@ -17,6 +17,8 @@ import { drucken } from "./drucken.ts";
 import { Info } from "./ui.tsx";
 import { rahmen } from "./rahmen.ts";
 import { ordnerGemerkt, ordnerInhaltWaehlen, ordnerWieder } from "./ordner-wahl.ts";
+import { lesartJetzt, textNutzenJetzt } from "./lese-wahl.ts";
+import { mitGenau } from "./lesekern.ts";
 import { STAPEL_PROGRAMM, STAPEL_SEITEN_DB, STAPEL_SPEICHER, STAPEL_STAND_DB, STAPEL_TEXTE } from "./stapel-namen.ts";
 
 let pdfLib: Promise<PdfLib> | null = null;
@@ -68,6 +70,15 @@ export const stapelDiensteDo = stapelDienste({
   wach: async () => { const g = wachGeteilt(); if (g) return g;
     return { start: (t) => dienstStart(DIENST, STAPEL_TEXTE.titel, t), update: (t, seite, n) => dienstStand(DIENST, t, seite, n), stop: () => dienstEnde(DIENST) }; },
   vorschlag,
+  // 2.28.124 (F): „PDF mit Text“ – vorhandene Textschicht nutzen (wenn sie taugt) oder immer selbst lesen; im Rahmen die Wahl der Akte
+  textNutzen: textNutzenJetzt,
+  // 2.28.124 (F): der automatische Lauf liest eine schlecht gelesene Seite einmal mit „Genau“ nach (Paket: nachlesen) – nur mit dem eigenen
+  // Lesekern und nur, wenn nicht schon „Genau“ gewählt ist; im Rahmen mit der Texterkennung der Hülle entscheidet die Akte (null).
+  ocrGenau: async (c) => {
+    if (rahmen()?.ocr || lesartJetzt() === "genau") return null;
+    herzschlag(); const z = await mitGenau(() => ocrZeilen(c)); herzschlag();
+    return z.map((x) => ({ text: x.text, y: x.y, x: x.x, w: x.w, h: x.h, ...(x.unsicher ? { unsicher: x.unsicher } : {}) }));
+  },
   // 0.4.45 (Punkt 7 Teil 2): von dir berichtigte Wörter (Text bearbeiten) wendet die Texterkennung beim nächsten Lesen an – nur auf dem Gerät
   lernpaare: lernpaareLesen,
 });
@@ -84,6 +95,11 @@ export async function standMerken(s: StapelStand<File>): Promise<boolean> {
 export async function standVergessen(id: string): Promise<void> {
   const d = await db(); if (!d) return;
   try { await new Promise<void>((ok) => { const t = d.transaction(FACH, "readwrite"); t.objectStore(FACH).delete(id); t.oncomplete = () => ok(); t.onerror = () => ok(); t.onabort = () => ok(); }); } finally { d.close(); }
+}
+/** 2.28.124 (D): beim „Leeren“ alle gemerkten Stände vergessen – sonst bot „Stapel prüfen“ danach den alten Stapel wieder an. */
+export async function standAlleVergessen(): Promise<void> {
+  const d = await db(); if (!d) return;
+  try { await new Promise<void>((ok) => { const t = d.transaction(FACH, "readwrite"); t.objectStore(FACH).clear(); t.oncomplete = () => ok(); t.onerror = () => ok(); t.onabort = () => ok(); }); } finally { d.close(); }
 }
 /** Der zuletzt gemerkte Stand (neuester zuerst), sonst null. */
 export async function standHolen(): Promise<StapelStand<File> | null> {

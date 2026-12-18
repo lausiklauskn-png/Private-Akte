@@ -28,6 +28,53 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - **Probe** `tests/knopfmass-probe.mjs` läuft in der normalen CI und blockiert den Merge: alle Maße bei 360 × 740 und 1280 × 800, große Schrift
   (130 %: alles wächst mit, nichts abgeschnitten, kein Überlauf); Selbst-Gegenprobe: ein 40-px-Knopf und ein Knopf über die volle Breite werden rot.
 
+## 2.28.124 Nachtlauf über „Scans“ (HS5/Klaus 17.12.2026, Zweig `claude/do-124`) – nicht veröffentlicht, Fassung nicht erhöht, Merge erst nach HS5-„ok“
+
+- **A Vorschau/Übergabe getrennter Briefe:** `z.original` öffnet `_Organizer-Arbeit` über den Eintrag (`arbeitOeffnenRef`, Art/Name/merkId), nicht über `ordnerName`;
+  liefert es nichts, sagt `z.warumNicht(pfad)` den Grund – in der Karte (`[data-vorschau-fehler]`), bei „Jetzt lesen“ und „Teilen“. **B:** ein echter Ordner übernimmt
+  Name und Quelle, solange die Liste nur aus „Einzelnen Dateien“ stammt (`ordnerUebernimmt`); „Einzelne Dateien“ dazu wechselt nie Quelle/Namen.
+- **C:** übersprungener Stapel (Motor: Inhalt erledigt) kommt nie mehr ungetrennt dazu – „schon getrennt“ (Briefe in der Liste, Merker `do-stapel-briefe-v1`) bzw.
+  „schon erledigt“ (übergeben/entfernt); nur inhaltsgleich mit einem Stapel DIESES Laufs → wie bisher als Doppel. **D:** „Leeren“ vergisst wie „Neu beginnen“ Motor-Erledigtes,
+  Stapel → Briefe, gemerkte Stände und die Stelle von „Stapel prüfen“ (`stapelVergessenAlle`).
+- **E:** Ordner-Zeile „doppelt von <Name>“ (Tipp → Karte „Doppelte“), „gesperrt“ nur bei Auffälligem; Lauf-Ergebnis „… · x von N · n übersprungen (Grund)“ (`ausgelassen`);
+  Liste „Briefe“. **G2:** der automatische Lauf nimmt PDFs bis `NACHT_BIS` = 200 MB (Motor liest Seite für Seite), Text des Laufs gilt auch über 30 MB; „Jetzt lesen“ im Lauf
+  merkt vor („Wartet – liest nach dem automatischen Lauf“). **G3:** Zeitgrenzen-Zeile verschwindet, sobald die Vorschau da ist.
+- **F:** Ordner-Karte „Lesen: Genau · Schnell“ und „PDF mit Text: Vorhandenen nutzen · Immer selbst lesen“ (`LeseWahlZeile`, `src/lese-wahl.ts`); im Rahmen über
+  `DO_RAHMEN.lesart` und neu `DO_RAHMEN.textNutzen = { lesen(): boolean, waehlen(b), hoeren? }` (FA baut die Brücke), sonst eigene Wahl (`do-text-nutzen-v1`); Dienste reichen
+  `textNutzen` ans Paket, `ocrGenau` (eigener Lesekern, `mitGenau`). Schlechte Textschicht liest das Paket schon selbst (`textschichtTaugt`), der Lauf liest ohnehin „Genau“.
+- **G:** KI-Karte: eine Fortschrittszeile mit Punkten und Balken (`[data-ki-bau]`) für Übersicht, Pseudonymisieren je Teil („Teil k von n · Datei a–b von m“), Neubau vor dem
+  Kopieren und Schlüssel holen (Direkt); „Claude sortiert …“ mit Punkten.
+- **Direkt mit Claude nie still (Klaus' Tablet 17.12., „alle 27“ → danach Anfangszustand):** Teile zu höchstens `DIREKT_TEIL` = 12; jeder Ausgang (Leck-Wächter,
+  Fehler der Hülle, leere/unlesbare/abgeschnittene Antwort) steht in einer bleibenden Schlusszeile mit Grund je Teil (`direktEnde`, Sitzungsspeicher `do-ki-direkt-v1`);
+  Neuladen mitten im Lauf → „wurde unterbrochen … noch einmal tippen“; während des Laufs setzt eine geänderte Liste die Karte nicht zurück (`KI_STAND.direktLaeuft`).
+  **Jede Menge (Klaus: 27, 50, 1500):** Warteschlange je Teil – ein Fehler betrifft nur seinen Teil; „abgeschnitten“ (FA #419 wirft einen Fehler statt Teiltext) →
+  Teil einmal halbiert neu geschickt (`teilNeu` mit halben Kennungen); Tagesgrenze/429 → anhalten mit Grund, „Direkt mit Claude“ macht mit dem Rest weiter (Vorschläge bleiben,
+  Kennungen zählen weiter, `erstellen(…, { ohnePfade })`); Kosten vorher geschätzt (`[data-ki-kosten]`); Laufzeile mit Punkten, Balken der fertigen Teile, laufendem
+  Streifen und „seit m:ss“ (`[data-ki-direkt-seit]`). **Namen:** `listenName(d, vorschlag?)` – übernommene KI-Felder (Quelle ki/du) und die Plan-Zeile zählen wie stufe ≥ 3,
+  vor dem 3. Sieb nur Sicheres; Hinweis der Zeile „Name · Datei: <Dateiname>“ (`nameHinweis`). Die Arbeitsdatei wird nicht umbenannt (Titel bei der Übergabe).
+  **Knopf antwortet sofort:** `:active` für alle Knöpfe; `useTipp`/`TippPunkte` (`src/ui.tsx`): erst Punkte am Knopf, dann rechnen – Nächstes Sieb, Ganz durchsieben, 20/30/50;
+  Haken bleiben sofort. **Fortschritt nie ohne Bewegung (Regel FA 2.28.121 C):** `Ladebalken` mit Punkten und Dateiname in jeder Phase, Übergabe meldet jede
+  Datei, „PDFs werden geholt“ und „Erst Text erkennen“ mit Punkten (Probe in `do124-probe`, 23). **Kein Heute-Datum (HS5/FA, Klaus' Titel = Übergabetag):** das
+  Ersatz-Datum der Siebe („kein Datum im Text – Änderungsdatum der Datei“) wird nie bestätigt (`ohneErsatzDatum` vor „Alles übernehmen“, Haken, „Alle übernehmen/bestätigen“,
+  Feld bleibt leer) und steht in keinem Namen (`briefDatum` in `namensVorschlag`/`listenName`); getrennte Briefe haben kein eigenes Änderungsdatum (`geaendert = 0`).
+  **KI-Karte Weg/Handlung (Klaus: „Direkt mit Claude“ oben und unten):** Auswahl „Weg: Direkt mit Claude · Kopieren (Abo/Chat)“, Handlungsknopf „▶ An Claude senden (n)“
+  bzw. „Auftrag vorbereiten (n)“ (`[data-ki-handlung]`); Tipp auf die schon gewählte Wahl lässt den Handlungsknopf pulsieren (`pulsHandlung`, `.ki-puls`).
+  **Titel:** „&“ bleibt im Absender (`absenderKurz`: „B&R Spedition“), Zeiträume („ab …“, „vom … bis …“, „seit …“, „mit Beginn am …“) fallen aus dem Vorgang im Titel
+  (`ohneZeitraum`). **Betrag bei Gehaltsabrechnungen (Klaus' feste Regel, 124 Punkt 4a, Kern – FA zieht nach):** nur die Auszahlung UNTER den Nettoabzügen
+  (`betragLohn` in `lib/erkennen.ts`, rechte Spalte, Logik-Probe Netto − Abzüge sonst unsicher; geht in `lib/siebe.ts` vor `gehaltLesen`), KI-Auftrag mit demselben Satz;
+  Klaus' Abrechnung 2002 (HS5): Anker „Summe Netto Be-/Abzüge“, Feld ganz rechts, EUR vor DM, „Auszahlung **“ (Jahreswerte) nie, Probe Netto ± Summe.
+  **Gehaltsabrechnung sonst (Kern):** Datum = Abrechnungsmonat der Überschrift (letzter Tag, Grund „Abrechnungsmonat November 2002“; Titel/`listenName` „Gehaltsabrechnung ·
+  Firma · November 2002“); Eintritt/Austritt/Geburt nie Briefdatum (auch im Rückfall); Nummer nur mit Ziffer („Vertragsnummer: Pers“ weg); ohne sicheren Briefkopf
+  Absender = Arbeitgeber („Betriebsstätte …“/Zeile mit Rechtsform). Probe `scripts/run-betrag-lohn-tests.mjs` (11, im Bau), Gegenprobe gegen 25f730e ROT (9);
+  **Titel (HS5, Klaus' Bibliothek):** keine Kennung („09081168N031“), keine Feldbeschriftung („Name Vorname“), kein eigener Name/Empfänger (auch „Nit zsche“),
+  kein Ereignis mit Datum („Anmeldung 29.01.1996“) im Titel; Überschrift als Absender („Meldung zur …“) nie zu „Meldung zur“ gekappt (`vornSauber`, `absenderKurz`).
+  Probe `scripts/run-titel-tests.mjs` (5, im Bau), Gegenprobe gegen 25f730e ROT (4).
+  Prüfstapel 7632: Betrag 0 geändert, Datum 38 → Abrechnungsmonat + 12 ohne Geburts-/Eintrittsdatum, Absender 3 (Arbeitgeber statt „erstellt am“), Nummern 7 Müll weg. Probe `ki-direkt` jetzt 26 (Gegenprobe gegen 25f730e ROT 22); `ki-nachtrag` a: Briefe mit Vorschlag gehen nicht noch einmal hinaus. Probe `tests/ki-direkt-probe.mjs` (23), Gegenprobe gegen 25f730e ROT (19); `ki-teile` erwartet 7 Teile statt 2, `listenname` liest den Hinweis mit „Datei:“.
+- **Ordnerwahl vor dem Laden (HS5 17.12.):** „Zuletzt“, Ablage, Auswahl vor dem Laden des gemerkten Stands warten („Lädt die gemerkte Liste … danach kommt „X“ dazu“, `geladenRef`/`geladenWarte` in `src/app.tsx`) und ergänzen dann – vorher sahen sie eine leere Liste und ersetzten still. Probe `tests/ersetzen-probe.mjs` E (Speicher 2,5 s gesperrt), main ROT (12 → 1). Windows-Abnahme „Zuletzt“ erwartet jetzt „ergänzt, gleiche Zahl“. Übergabe: „Abbrechen“ wirkt auch beim Vorbereiten.
+- **Paket @ FA 702c08d (FA #419, HS5-Signal 17.12.):** `stapel-werkzeug/` nachgezogen (große Scans: eine Kopie statt drei, Kästchen-Datum, Trennstrich im Absender). **Kern liest das Formular-Datum ebenso** (`kaestchenDatum` in `lib/erkennen.ts`: „24 | 02 | 97“ immer, „24 02 97“ nur in/unter der Zeile eines Datumsworts, „Datum der Ausstellung“) → Datumsfeld und `listenName`. Probe `run-titel-tests` 5 (7, main ROT 6); Prüfstapel 7632: 1 Wert neu (OCR „Datum 26 06 2026“ → richtig).
+- Probe `tests/do124-probe.mjs` (21, Ordner der App in Node nachgestellt), Gegenprobe gegen 25f730e ROT (18). `nachrunde6` liest die Zeitgrenzen-Zeile jetzt während des Wartens.
+  Fotos `docs/vorschau/124/`.
+
 ## 0.4.45 „Mit KI bearbeiten“ bei vielen Dateien (HS4/Klaus 17.12.2026 nachts, Tablet-Test 0.4.44, „so nicht benutzbar“) – nicht veröffentlicht, Merge erst nach HS4-„ok“
 
 - **Endlosschleife behoben:** der Stand der KI-Karte (Aufträge, laufender Teil, gelesene Pläne, Antwort) übersteht das Neuzeichnen (`useStand`/`KI_STAND` in

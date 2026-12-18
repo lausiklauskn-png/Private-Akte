@@ -69,14 +69,24 @@ try{
     await page.evaluate(()=>{location.hash='ordner';});
     const wieder=page.locator('[data-ordner-wieder]').first();await wieder.waitFor({state:'visible',timeout:30000});
     ok('Knopf „Zuletzt“ zeigt den gemerkten Ordner',(await wieder.textContent()).includes('DO Organizer Probe'));
+    // Erst den gemerkten Stand abwarten (4 = 3 aus dem Ordner + 1 aus „Öffnen mit“), sonst hinge das Ergebnis vom Zeitpunkt des Tipps ab.
+    await page.waitForFunction(()=>!document.querySelector('[data-ladeanzeige]'),null,{timeout:60000}); await pause(1500);
+    const zahl=async()=>parseInt(await page.locator('[data-zahl="gesamt"]').first().textContent({timeout:1000}).catch(()=>'0'),10)||0;
+    const vorher=await zahl(); console.log('vor „Zuletzt“: '+vorher+' Dateien');
     await wieder.click();
-    // Vorher stehen 4 (3 aus dem Ordner + 1 aus „Öffnen mit“); neu eingelesen ersetzt den Bestand durch den Ordner: 3.
-    await page.waitForFunction(()=>/^3 /.test(document.querySelector('[data-zahl="gesamt"]')?.textContent||''),null,{timeout:120000});
-    ok('gemerkter Ordner ohne Dialog wieder eingelesen',true);
+    // HS4/Klaus 17.12. („Liste nie still ersetzt“): mit Liste ERGÄNZT derselbe Ordner (gleiche Dateien ersetzen sich selbst), ohne Liste liest er ihn ein.
+    await page.waitForFunction((v)=>{const n=parseInt(document.querySelector('[data-zahl="gesamt"]')?.textContent||'0',10)||0;return n>=Math.max(3,v)&&!document.querySelector('[data-ladeanzeige]');},vorher,{timeout:120000});
+    const nachher=await zahl();
+    ok(`gemerkter Ordner ohne Dialog wieder eingelesen, nichts verloren (${vorher} → ${nachher})`,nachher>=Math.max(3,vorher));
     ok('Index aus dem ersten Start liegt noch im Ordner',(await readFile(resolve(ORDNER,'organizer-index.json'),'utf8')).includes('Windows'));
   }
   ok('keine Skriptfehler in der Seite',report.fehler.length===0);
-}catch(error){report.fehler.push(String(error.stack||error.message));process.exitCode=1;console.error(error);}
+}catch(error){report.fehler.push(String(error.stack||error.message));process.exitCode=1;console.error(error);
+  // Zustand der Seite ins Log (das Artefakt ist nicht überall lesbar): Zahlen, Meldung, Ladeanzeige, Skriptfehler
+  try{console.error('SEITE '+JSON.stringify(await page.evaluate(()=>({hash:location.hash,zahlen:[...document.querySelectorAll('[data-zahl]')].map(e=>e.textContent),
+    meldung:[...document.querySelectorAll('[data-meldung]')].map(e=>e.textContent),lade:document.querySelector('[data-ladeanzeige]')?.textContent||'',
+    ueberschrift:document.querySelector('h1,h2')?.textContent||'',fehlt:document.querySelector('[data-arbeit-fehlt-leiste]')?.textContent||''}))));}catch(e){console.error('SEITE nicht lesbar '+e);}
+  console.error('FEHLER '+JSON.stringify(report.fehler).slice(0,3000));}
 finally{
   await mkdir(dirname(out),{recursive:true});await writeFile(out,JSON.stringify(report,null,2)+'\n');
   if(browser)await browser.close().catch(()=>{});

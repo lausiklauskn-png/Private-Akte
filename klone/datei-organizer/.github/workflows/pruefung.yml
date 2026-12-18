@@ -217,6 +217,13 @@ jobs:
           git fetch -q --depth 1 origin 1902268e575b380b9952d317042285ddfe317916 || true
           mkdir -p "$RUNNER_TEMP/alt-19k" && git archive 1902268e575b380b9952d317042285ddfe317916 app testdaten | tar -x -C "$RUNNER_TEMP/alt-19k"
           if node tests/ki-teile-probe.mjs --wurzel "$RUNNER_TEMP/alt-19k"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Direkt mit Claude – nie still (2.28.124 – Teile zu 12, abgeschnitten, Leck, 429/500, leer, Neuladen)
+        run: node tests/ki-direkt-probe.mjs
+      - name: Direkt mit Claude – Gegenprobe gegen 25f730e (main vor 124) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 25f730e44c4c7fbdabe68a0b602d526b92907431 || true
+          mkdir -p "$RUNNER_TEMP/alt-25k" && git archive 25f730e44c4c7fbdabe68a0b602d526b92907431 app testdaten | tar -x -C "$RUNNER_TEMP/alt-25k"
+          if node tests/ki-direkt-probe.mjs --wurzel "$RUNNER_TEMP/alt-25k"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: Unsicher nur bei Art/Bereich, Kennzeichen → Auto, Auge mit Rückmeldung (0.4.45, HS4/Klaus 17.12.)
         run: node tests/unsicher-probe.mjs
       - name: Unsicher/Auge – Gegenprobe gegen db834e7 (0.4.45 vor A/B) muss ROT sein
@@ -333,6 +340,15 @@ jobs:
           git fetch -q --depth 1 origin 27f4e1e75b7d4829926e2b49f1861ba25bebc156 || true
           mkdir -p "$RUNNER_TEMP/alt-27fk" && git archive 27f4e1e75b7d4829926e2b49f1861ba25bebc156 lib | tar -x -C "$RUNNER_TEMP/alt-27fk"
           if node scripts/run-kern-funde-tests.mjs --wurzel "$RUNNER_TEMP/alt-27fk"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Betrag bei Gehaltsabrechnungen = Auszahlung unter den Nettoabzügen (2.28.124) – Gegenprobe gegen 25f730e muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 25f730e44c4c7fbdabe68a0b602d526b92907431 || true
+          mkdir -p "$RUNNER_TEMP/alt-25b" && git archive 25f730e44c4c7fbdabe68a0b602d526b92907431 lib | tar -x -C "$RUNNER_TEMP/alt-25b"
+          if node scripts/run-betrag-lohn-tests.mjs --wurzel "$RUNNER_TEMP/alt-25b"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Titel ohne Kennung, Beschriftung, eigenen Namen, Ereignis mit Datum (2.28.124) – Gegenprobe gegen 25f730e muss ROT sein
+        run: |
+          mkdir -p "$RUNNER_TEMP/alt-25t" && git archive 25f730e44c4c7fbdabe68a0b602d526b92907431 src lib | tar -x -C "$RUNNER_TEMP/alt-25t"
+          if node scripts/run-titel-tests.mjs --wurzel "$RUNNER_TEMP/alt-25t"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: Release-Stand-Probe (Zahl der Dateien für die APK-Probe, 360 px)
         run: python3 tools/native/verify-signed-install.py --selbsttest && node tests/release-stand-probe.mjs
       - name: Release-Stand-Gegenprobe (app/ aus main 3cede34 muss rot sein)
@@ -377,3 +393,10 @@ jobs:
           git fetch -q --depth 1 origin e77d554fd84f7a72bdf77bb64327507ba3008b53
           mkdir -p "$RUNNER_TEMP/alt-00" && git archive e77d554fd84f7a72bdf77bb64327507ba3008b53 app testdaten | tar -x -C "$RUNNER_TEMP/alt-00"
           if node tests/weiter-update-probe.mjs --alt "$RUNNER_TEMP/alt-32w" --wurzel "$RUNNER_TEMP/alt-00"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 2.28.124 (Nachtlauf über „Scans“ – Vorschau aus dem Arbeitsordner, große Scans, kein ungetrennter Stapel, Zahlen, Lesen-Wahl, KI-Fortschritt, Leeren)
+        run: node tests/do124-probe.mjs
+      - name: 2.28.124 – Gegenprobe gegen 25f730e (main vor 124) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 25f730e44c4c7fbdabe68a0b602d526b92907431 || true
+          mkdir -p "$RUNNER_TEMP/alt-25f" && git archive 25f730e44c4c7fbdabe68a0b602d526b92907431 app testdaten | tar -x -C "$RUNNER_TEMP/alt-25f"
+          if node tests/do124-probe.mjs --wurzel "$RUNNER_TEMP/alt-25f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi

@@ -83,7 +83,9 @@ try {
     await p.locator("[data-ki-zeile]").filter({ hasText: "notiz_002" }).locator("[data-papierkorb]").first().click().catch(() => {}); await p.waitForTimeout(600);
     await p.locator("[data-ki-direkt]").first().click().catch(() => {}); await p.waitForTimeout(2500);
     const ges0 = await p.evaluate(() => window.__gesendet.join("\n---\n"));
-    soll(`a (Direkt): nach dem Entfernen geht MARKE-ZWEI nicht mehr hinaus (${!/MARKE-ZWEI/.test(ges0)}), die übrigen schon (${/MARKE-EINS/.test(ges0)})`, !/MARKE-ZWEI/.test(ges0) && /MARKE-EINS/.test(ges0));
+    // 2.28.124 (Klaus: „Fertiges geht nicht noch einmal hinaus“): die übrigen haben schon einen Vorschlag – ein zweites „An Claude senden“ schickt sie nicht noch einmal
+    const info0 = await p.locator("[data-ki-info]").innerText().catch(() => "");
+    soll(`a (Direkt): nach dem Entfernen geht MARKE-ZWEI nicht mehr hinaus (${!/MARKE-ZWEI/.test(ges0)}), die übrigen mit Vorschlag auch nicht (${!/MARKE-EINS/.test(ges0)}; „${info0.slice(0, 50)}“)`, !/MARKE-ZWEI/.test(ges0) && !/MARKE-EINS/.test(ges0) && /schon einen Vorschlag/.test(info0));
     await p.locator("[data-ki-bestaetigen]").click().catch(() => {}); await p.waitForTimeout(900);
     await p.evaluate(() => { window.__gesendet = []; location.hash = "ordner"; }); await p.waitForTimeout(300);
     await p.locator("[data-dateien-eingabe]").setInputFiles([brief(11, " NEU-A"), brief(12, " NEU-B")]);

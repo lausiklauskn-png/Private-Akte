@@ -44,7 +44,7 @@ try {
   `);
   void f;
   const zeilen = await p.evaluate(() => [...document.querySelectorAll(".zeile-text strong")].map((s) => ({ text: s.textContent.replace(/\s+/g, " ").trim(), title: s.getAttribute("title") || "" })));
-  const b2 = zeilen.find((z) => /Brief 2 von 3/.test(z.title)), b3 = zeilen.find((z) => /Brief 3 von 3/.test(z.title)), eigen = zeilen.find((z) => z.title === "Mein eigener Name.pdf");
+  const b2 = zeilen.find((z) => /Brief 2 von 3/.test(z.title)), b3 = zeilen.find((z) => /Brief 3 von 3/.test(z.title)), eigen = zeilen.find((z) => z.title.startsWith("Mein eigener Name.pdf"));
   soll(`Getrennter Brief heißt „Rechnung · Stadtwerke Beispielstadt · 02.04.2026“ (${b2 ? b2.text : "fehlt"})`, !!b2 && /^Rechnung · Stadtwerke Beispielstadt · 02\.04\.2026/.test(b2.text));
   soll(`Dateiname bleibt im Hinweis der Zeile (${b2?.title || "–"})`, !!b2 && b2.title === "Posteingang – Brief 2 von 3.pdf");
   soll(`Noch ungesiebter Brief behält „Brief 3 von 3“ (${b3 ? b3.text : "fehlt"})`, !!b3 && /Brief 3 von 3/.test(b3.text.replace(/ /g, " ")));

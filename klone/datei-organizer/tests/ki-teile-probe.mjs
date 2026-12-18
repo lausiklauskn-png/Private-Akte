@@ -115,7 +115,8 @@ try {
   await q.locator("[data-ki-direkt]").first().click().catch(() => {});
   await q.waitForFunction(() => /Vorschläge aus \d+ Aufträgen/.test(document.querySelector("[data-ki-info]")?.textContent || ""), null, { timeout: 60000 }).catch(() => {});
   const d = await q.evaluate(() => ({ fragen: window.__fragen, klar: /Notiz 1 zum Verein/.test(window.__gesendet || ""), zeilen: document.querySelectorAll("[data-ki-zeile]").length, info: document.querySelector("[data-ki-info]")?.textContent }));
-  soll(`Direkt: ${d.fragen} Fragen an Claude (Teil 1 abgeschnitten und einmal selbst nachgefordert, Teil 2 ganz), ${d.zeilen} Vorschläge, ohne Kopieren („${(d.info || "").slice(0, 70)}“)`, d.fragen === 3 && d.zeilen === 80);
+  // 2.28.124 (HS5/Klaus 17.12.): Direkt in Teilen zu höchstens 12 – 80 Notizen = 7 Teile, keine Antwort abgeschnitten (die Hülle schickt 30 je Antwort)
+  soll(`Direkt: ${d.fragen} Fragen an Claude (7 Teile zu höchstens 12, nichts abgeschnitten), ${d.zeilen} Vorschläge, ohne Kopieren („${(d.info || "").slice(0, 70)}“)`, d.fragen === 7 && d.zeilen === 80);
   await foto(q, "ki-teile-direkt", "[data-ki-sortieren]");
   await q.locator("[data-ki-weg-kopieren]").click().catch(() => {}); await q.waitForTimeout(200);
   soll("Wahl umschalten auf „Kopieren“: Kopier-Knöpfe da, Wahl gemerkt", await q.locator("[data-ki-ziel=Claude]").count() === 1 && await q.evaluate(() => localStorage.getItem("do-ki-weg")) === "kopieren");

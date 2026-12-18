@@ -778,3 +778,23 @@ strong.mit-mitte > .name-link { display: block; text-align: left; min-width: 0; 
   [data-ki-zeile] .ki-grund-zeile { display: -webkit-box; grid-column: 1 / -1; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; font-size: .75rem; margin-top: -4px; }
 }
 .feld-aendern { scroll-margin-top: 8.5rem; scroll-margin-bottom: 1rem; }
+/* 2.28.124 (F): Lesen-Wahl an der Ordner-Karte – zwei schmale Auswahlreihen */
+.lese-wahl { margin-top: .375rem; }
+.lese-wahl > summary { cursor: pointer; font-size: .75rem; line-height: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lese-wahl-reihen { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-top: .25rem; }
+.lese-wahl .weg-wahl { margin: 0; align-items: center; }
+/* 2.28.124: Direkt mit Claude – Balken der fertigen Teile und laufender Streifen, solange auf die Antwort gewartet wird */
+.ki-direkt-lauf { margin: .25rem 0 .5rem; }
+.ki-teile-balken { height: .375rem; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: .25rem; }
+.ki-teile-balken > i { display: block; height: 100%; background: var(--navy-2, #1f4e79); transition: width .3s; }
+.ki-warte-streifen { height: .1875rem; border-radius: 999px; margin-top: .25rem; background: linear-gradient(90deg, transparent 0, var(--navy-2, #1f4e79) 50%, transparent 100%) 0 0 / 40% 100% no-repeat; animation: ki-warte 1.2s linear infinite; }
+@keyframes ki-warte { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@media (prefers-reduced-motion: reduce) { .ki-warte-streifen { animation-duration: 3s; } }
+/* 2.28.124 (Klaus' Dauerregel „Knopf antwortet sofort“): jeder Knopf gibt beim Tippen sichtbar nach; Punkte am Knopf, solange er arbeitet */
+button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([disabled]):active { transform: translateY(1px) scale(.97); filter: brightness(.92); transition: transform 0s, filter 0s; }
+.tipp-punkte { display: inline-flex; align-items: center; margin-right: .25rem; vertical-align: middle; }
+.tipp-punkte .stapel-aktiv-zeile { margin: 0; }
+/* 2.28.124: Tipp auf die schon gewählte Wahl „Weg:“ – der Handlungsknopf pulsiert kurz */
+.ki-puls { animation: ki-puls .45s ease-in-out 3; }
+@keyframes ki-puls { 50% { box-shadow: 0 0 0 .3rem color-mix(in srgb, var(--navy-2, #1f4e79) 35%, transparent); transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .ki-puls { animation: none; outline: 2px solid var(--navy-2, #1f4e79); } }
