@@ -2,7 +2,7 @@
 //  3b: DO_RAHMEN.leckPruefen meldet ein Leck → nichts kopiert, Grund steht da
 //  4:  zwei Teile, Teil 1 ganz gelesen → kein „Fehlende nachfordern“ für den nie gesendeten Teil 2; Antwort ohne Auftragsnummer wird abgewiesen
 //  5:  „Leeren“ + neue Dateien gleichen Namens → der alte Auftrag gilt nicht mehr (die alte Antwort ordnet nichts zu)
-//  6:  ein von dir bestätigter Bereich bleibt beim „Alles übernehmen“ (Quelle „du“ wird nicht überschrieben)
+//  6:  ein von Hand (Stift) geänderter Bereich bleibt beim „Alles übernehmen“ (seit 2.28.125: nur von Hand Geändertes ist geschützt)
 //   node tests/ki-funde-probe.mjs                        → grün
 //   node tests/ki-funde-probe.mjs --wurzel <alter Stand> → Gegenprobe: muss ROT werden (exit 1)
 import { createServer } from "node:http";
@@ -95,7 +95,7 @@ try {
     await p.goto(basis + "version.json"); await p.waitForTimeout(600);
     await p.evaluate(async () => { await new Promise((ok, nein) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onerror = nein; r.onsuccess = () => {
       const db = r.result, t = db.transaction("kv", "readwrite"), st = t.objectStore("kv"), g = st.get("zustand");
-      g.onsuccess = () => { const z = g.result; z.dateien = z.dateien.map((d) => /notiz_001/.test(d.pfad) ? { ...d, felder: { ...d.felder, kategorie: { wert: "Haus & Wohnung", sicher: true, grund: "von dir", quelle: "du" } }, bestaetigt: { ...(d.bestaetigt || {}), kategorie: true } } : d); st.put(z, "zustand"); };
+      g.onsuccess = () => { const z = g.result; z.dateien = z.dateien.map((d) => /notiz_001/.test(d.pfad) ? { ...d, felder: { ...d.felder, kategorie: { wert: "Haus & Wohnung", sicher: true, grund: "von dir korrigiert (vorher „Unklar“)", quelle: "du" } }, bestaetigt: { ...(d.bestaetigt || {}), kategorie: true } } : d); st.put(z, "zustand"); };
       t.oncomplete = () => { db.close(); ok(); }; t.onerror = nein; }; }); });
     await p.goto(basis + "#sortieren"); await p.waitForFunction(() => !document.querySelector("[data-ladeanzeige]"), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(800);
     await p.locator("[data-ki-erstellen]").click().catch(() => {}); await p.waitForSelector("[data-ki-wege]", { timeout: G ? 15000 : 60000 }).catch(() => {});

@@ -798,3 +798,15 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 .ki-puls { animation: ki-puls .45s ease-in-out 3; }
 @keyframes ki-puls { 50% { box-shadow: 0 0 0 .3rem color-mix(in srgb, var(--navy-2, #1f4e79) 35%, transparent); transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .ki-puls { animation: none; outline: 2px solid var(--navy-2, #1f4e79); } }
+/* 2.28.125: Beträge mit Rolle im Steckbrief – eine Zeile je Betrag, Stift rechts */
+.betrag-zeile { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 1.75rem; }
+[data-betraege] summary { cursor: pointer; }
+.betrag-zeile b { white-space: nowrap; }
+/* 2.28.125: mehrere Ziele – gewählte nebeneinander, Haken aufgeklappt, gesperrt mit Grund */
+.ziel-namen { display: inline-flex; align-items: center; gap: 6px; }
+.ziel-name + .ziel-name::before { content: "·"; margin-right: 6px; font-weight: 400; color: var(--muted, #667); }
+.ziel-haken { display: flex; align-items: center; gap: 6px; min-height: 1.75rem; }
+.ziel-haken.gesperrt { opacity: .65; }
+.ziel-haken { flex-wrap: wrap; }
+.ziel-haken .leise { white-space: nowrap; }
+.ziel-haken .grund { flex-basis: 100%; padding-left: 1.6rem; font-size: .8rem; }

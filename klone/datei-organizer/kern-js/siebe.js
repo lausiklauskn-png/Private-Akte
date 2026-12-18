@@ -6,6 +6,8 @@ import { FOTOS, UNKLAR } from "./kategorien.js";
 import { absenderName } from "./eml.js";
 import { absenderWaehlen } from "./absenderwahl.js";
 import { fristWaehlen } from "./fristwahl.js";
+import { ausstellerIch, ichJetzt, istEigenerName } from "./ich.js";
+import { betraegeLesen, hauptRolle, centText, centAus, rolleAnzeige } from "./betraege.js";
 import { absenderAusGelerntem, lernregelAnwenden } from "./lernen.js";
 import { artMitModell, bereichMitModell } from "./wortmodell.js";
 const STUFEN = [
@@ -87,6 +89,20 @@ ${voll}`));
         if (sauber !== a.wert) setze(d, "absender", sauber === "unbekannt" ? { wert: "unbekannt", sicher: false, grund: `\u201E${a.wert}\u201C ist eine \xDCberschrift, kein Absender`, quelle: "regel" } : { ...a, wert: sauber });
       }
     }
+    {
+      const a = d.felder.absender;
+      if (a && !d.email?.von && istEigenerName(a.wert, voll)) {
+        const ag = istGehaltsabrechnung(voll) || istLohnsteuerBeleg(voll) ? /betriebsst(?:ä|ae)tte\s*:?\s*(.{3,70}?)(?=\s{2,}|\s*[,;·|]|$)/im.exec(voll)?.[1]?.trim() || arbeitgeberZeile(voll) : null;
+        setze(d, "absender", ag && !istEigenerName(ag, voll) ? { wert: ag, sicher: true, grund: `Arbeitgeber auf der Gehaltsabrechnung (\u201E${a.wert}\u201C ist der Empf\xE4nger)`, quelle: "regel" } : { wert: "unbekannt", sicher: false, grund: `\u201E${a.wert}\u201C ist der Empf\xE4nger, nicht der Absender`, quelle: "regel" });
+      }
+    }
+    {
+      const ich = !d.email?.von ? ausstellerIch(voll) : void 0;
+      if (ich) {
+        setze(d, "absender", { wert: ich, sicher: true, grund: "du bist der Aussteller (dein Name im Briefkopf, Empf\xE4nger jemand anderes)", quelle: "regel" });
+        d.richtung = "aus";
+      }
+    }
     absenderAusGelerntem(d, regeln);
     for (const r of regeln) lernregelAnwenden(d, r);
   }
@@ -96,11 +112,14 @@ ${voll}`));
       d.felder.nummern = [...d.felder.nummern || [], ...weitere];
       const b = erkenneBetrifft(voll), hz = personZuordnen(voll, b?.wert, HAUSHALT);
       let bz = (hz?.sicher ? hz : b || hz) || { wert: "unbekannt", sicher: false, grund: "keine Anrede, kein Anschriftfeld", quelle: "regel" };
-      if (!bz.sicher && ICH) {
-        try {
-          const t = ICH.imText(voll);
-          if (t?.name || t?.anschrift) bz = { wert: ICH.name, sicher: true, grund: t.name ? "dein Name steht im Text" : "deine Anschrift steht im Text", quelle: "regel" };
-        } catch {
+      {
+        const ICH = ichJetzt();
+        if (!bz.sicher && ICH) {
+          try {
+            const t = ICH.imText(voll);
+            if (t?.name || t?.anschrift) bz = { wert: ICH.name, sicher: true, grund: t.name ? "dein Name steht im Text" : "deine Anschrift steht im Text", quelle: "regel" };
+          } catch {
+          }
         }
       }
       setze(d, "betrifft", bz);
@@ -116,6 +135,18 @@ ${voll}`));
         if (lohn) g.auszahlung = lohn.wert.replace(/\s*€$/, "");
         else if (g.auszahlung) setze(d, "betrag", { wert: `${g.auszahlung} \u20AC`, sicher: true, grund: "Auszahlungsbetrag der Gehaltsabrechnung", quelle: "regel" });
       }
+      {
+        const liste = betraegeLesen(voll), gehalt = !!g || istGehaltsabrechnung(voll);
+        const ausz = lohn ? centAus(lohn.wert) : g?.auszahlung ? centAus(g.auszahlung) : null;
+        if (ausz) {
+          const ohne = liste.filter((b2) => b2.rolle !== "auszahlung");
+          ohne.push({ rolle: "auszahlung", cent: ausz, quelle: "regel", sicher: lohn?.sicher !== false, grund: lohn?.grund || "Auszahlungsbetrag der Gehaltsabrechnung" });
+          liste.splice(0, liste.length, ...ohne);
+        }
+        const haupt = hauptRolle(d.felder.schriftstueck?.wert, liste, gehalt), hb = liste.find((b2) => b2.rolle === haupt);
+        d.betraege = liste;
+        if (hb && hb.sicher && !d.felder.betrag?.sicher && centAus(d.felder.betrag?.wert) !== hb.cent) setze(d, "betrag", { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(hb.rolle)}: ${hb.grund || ""}`.trim(), quelle: "regel" });
+      }
     }
     for (const r of regeln) lernregelAnwenden(d, r);
   }
@@ -126,10 +157,7 @@ let HAUSHALT = null;
 function haushaltSetzen(h) {
   HAUSHALT = h && Array.isArray(h.personen) ? h : null;
 }
-let ICH = null;
-function ichSetzen(i) {
-  ICH = i && i.name && typeof i.imText === "function" ? i : null;
-}
+import { ichSetzen } from "./ich.js";
 function unsichereFelder(d, stufe) {
   if (gesperrt(d)) return [];
   const je = { 2: ["schriftstueck"], 3: ["kategorie"], 4: ["absender"], 5: ["betrifft"] };
@@ -143,17 +171,61 @@ const offeneFelder = (d) => [2, 3, 4, 5].filter((s) => s <= d.stufe).flatMap((s)
 const KERN_FELDER = ["schriftstueck", "kategorie"];
 const unsicherKern = (d) => offeneFelder(d).some((f) => f === "schriftstueck" || f === "kategorie");
 const offeneNebenfelder = (d) => offeneFelder(d).filter((f) => f !== "schriftstueck" && f !== "kategorie");
+const vonHandGeaendert = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
+const KERN_STAND = "2.28.125";
+function neuEinordnen(d, regeln = []) {
+  if (gesperrt(d) || d.stufe < 2) return d;
+  const frisch = siebe({ ...d, felder: {}, bestaetigt: {}, gehalt: void 0, fahrzeug: void 0, stufe: 1 }, d.stufe, regeln);
+  const text = d.volltext || d.kopfText || "";
+  const alt = d.felder, neu = frisch.felder;
+  const vonHand = vonHandGeaendert;
+  const bestaetigt = (k, w) => !!(d.bestaetigt?.[k] || w && (w.quelle === "du" || w.quelle === "ki"));
+  const gehalt = istGehaltsabrechnung(text);
+  const falsch = (k, a, n) => {
+    if (!n || n.wert === a.wert) return false;
+    if (k === "absender") return istEigenerName(a.wert, text);
+    if (k === "datum") {
+      const [j, m, t] = a.wert.split("-"), roh = `${t}\\.${m}\\.(?:${j}|${j.slice(2)})`;
+      if (new RegExp(`(?:eintritt|austritt|geburt\\w*|geb\\.|geboren)[^\\n]{0,20}?${roh}`, "i").test(text)) return true;
+      if (d.geaendert && a.wert === new Date(d.geaendert).toISOString().slice(0, 10) && !new RegExp(roh).test(text)) return true;
+      return gehalt && /^Abrechnungsmonat/.test(n.grund || "");
+    }
+    if (k === "betrag") return gehalt && n.sicher && !!frisch.gehalt?.auszahlung && n.wert.replace(/\s*€$/, "") === frisch.gehalt.auszahlung;
+    return false;
+  };
+  const felder = { nummern: frisch.felder.nummern };
+  const geaendert = [];
+  for (const k of /* @__PURE__ */ new Set([...Object.keys(alt), ...Object.keys(neu)])) {
+    if (k === "nummern") continue;
+    const a = alt[k], n = neu[k];
+    let w = n;
+    if (a && vonHand(a)) w = a;
+    else if (a && bestaetigt(k, a)) {
+      if (falsch(k, a, n)) {
+        w = { ...n, sicher: true, grund: `${n.grund} (neu eingeordnet, vorher \u201E${a.wert}\u201C)` };
+        geaendert.push({ feld: k, von: a.wert, zu: n.wert });
+      } else w = a;
+    }
+    if (w) felder[k] = w;
+  }
+  const eigen = (d.betraege || []).filter((b) => b.quelle !== "regel");
+  const betraege = [...eigen, ...(frisch.betraege || []).filter((b) => !eigen.some((e) => e.rolle === b.rolle))];
+  return { ...d, felder, gehalt: frisch.gehalt ?? d.gehalt, fahrzeug: frisch.fahrzeug ?? d.fahrzeug, richtung: frisch.richtung ?? d.richtung, ...betraege.length ? { betraege } : {}, ...geaendert.length ? { neuEingeordnet: geaendert } : {} };
+}
 export {
   KERN_FELDER,
+  KERN_STAND,
   KOPF_ZEICHEN,
   STUFEN,
   gesperrt,
   haushaltSetzen,
   ichSetzen,
   istUnsicher,
+  neuEinordnen,
   offeneFelder,
   offeneNebenfelder,
   siebe,
   unsicherKern,
-  unsichereFelder
+  unsichereFelder,
+  vonHandGeaendert
 };

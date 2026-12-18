@@ -1,5 +1,6 @@
 // Erzeugt aus Datei-Organizer lib/lernen.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { hatRechnungsMerkmal, lohnWoerter } from "./gehalt.js";
+import { ausgehend, istEigenerName } from "./ich.js";
 const LERNBAR = ["kategorie"];
 const lernbar = (f) => LERNBAR.includes(f);
 const schluessel = (absender) => absender.toLowerCase().replace(/\s+/g, " ").trim();
@@ -30,6 +31,7 @@ function lernen(regeln, datei, k) {
   if (!lernbar(k.feld)) return regeln;
   const abs = datei.felder.absender?.wert;
   if (!abs || abs === "unbekannt" || /^eigenes foto/i.test(abs)) return regeln;
+  if (istEigenerName(abs, datei.volltext || datei.kopfText || "")) return regeln;
   const sache = k.von && k.von !== "Archiv" ? k.von : void 0;
   let r = stimme(regeln, abs, void 0, k);
   if (sache) r = stimme(r, abs, sache, k);
@@ -45,7 +47,7 @@ function stimme(regeln, abs, sache, k) {
   return alt ? regeln.map((r) => r === alt ? neu : r) : [...regeln, neu];
 }
 function lernregelAnwenden(d, r) {
-  if (!d.felder.absender) return;
+  if (!d.felder.absender || istEigenerName(r.wenn.absender, d.volltext || d.kopfText || "")) return;
   const gleich = schluessel(d.felder.absender.wert) === schluessel(r.wenn.absender);
   const aehnlich = !gleich && absenderAehnlich(d.felder.absender.wert, r.wenn.absender);
   if (!gleich && !aehnlich) return;
@@ -69,6 +71,8 @@ function lernregelAnwenden(d, r) {
 function absenderAusGelerntem(d, regeln) {
   const a = d.felder.absender;
   if (!a || d.bestaetigt?.absender || a.quelle === "du") return;
+  const text = d.volltext || d.kopfText || "";
+  regeln = regeln.filter((r) => !istEigenerName(r.wenn.absender, text));
   let best, gleich = false;
   for (const r of regeln) {
     if (schluessel(r.wenn.absender) === schluessel(a.wert)) {
@@ -105,6 +109,13 @@ function regelnAufAlle(dateien, regeln) {
     return n;
   });
 }
+const regelnOhneEigene = (regeln, texte = []) => {
+  const aus = texte.some((t) => ausgehend(t));
+  return regeln.filter((r) => {
+    if (istEigenerName(r.wenn.absender)) return aus;
+    return !texte.some((t) => istEigenerName(r.wenn.absender, t) && !ausgehend(t));
+  });
+};
 export {
   absenderAehnlich,
   absenderAusGelerntem,
@@ -112,5 +123,6 @@ export {
   lernen,
   lernregelAnwenden,
   regelnAufAlle,
+  regelnOhneEigene,
   schluessel
 };

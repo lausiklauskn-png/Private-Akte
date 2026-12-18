@@ -44,6 +44,9 @@ import { organizerUebernahme, organizerSchluessel, organizerText, briefDatum, OR
 import { indexMitTexten } from "../klone/familienakte/lib/organizer-rahmen.ts";
 import { offenerVorgangNamens } from "../klone/familienakte/lib/vorgang.ts";
 import { titelReparieren } from "../klone/familienakte/lib/titel-reparatur.ts";
+import { dokumentAusOrganizerAktualisieren } from "../klone/familienakte/app/local-vault.ts";
+import { betraegeLesen, hauptBetrag, betragText, type Betrag } from "../klone/familienakte/lib/betraege.ts";
+import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, indexFuer } from "../klone/familienakte/lib/organizer-ziel.ts";
 import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
 import { STAPEL_TEXT_NUTZEN_EREIGNIS, stapelTextNutzen, stapelTextNutzenWaehlen } from "../klone/familienakte/app/stapel-namen.ts";
 import { knopfAntwortAnbinden } from "../klone/familienakte/app/knopf-antwort.ts";
@@ -362,7 +365,7 @@ const sicherung = {
 // die Akte nicht noch einmal lesen muss. Nur Dateien direkt im Ordner. Ohne Index ist es ein einfacher Stapel ohne Einordnung.
 // FA 2.28.122 (DO 0.4.44): `bestaetigt` = im Organizer fertig (Bereich von dir bestätigt, nichts „bitte prüfen“, nicht gesperrt/doppelt) – nur das geht
 // in die Akte; `offen` nennt sonst den ersten fehlenden Punkt (Wortlaut des Klons). Ohne Index gilt alles als bestätigt (einfacher Stapel).
-type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string };
+type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[] };
 let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStueck[] } | null = null;
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", txt: "text/plain", eml: "message/rfc822" };
 /** Der Organizer übergibt Dateien ohne Typ; der Tresor und das Lesen erkennen ihn dann an der Endung. */
@@ -387,7 +390,7 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
       // Text: wie die Übernahme des Klons ihn liest; trägt die Datei keine Einordnung (dann kein Vorschlag), derselbe Text über organizerText des Klons
       hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: v?.text || organizerText(r?.text),
       zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "",
-      bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "" };
+      bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege) };
   });
   organizerOrdner = { hole, stuecke };
   return { ordner, index: !!u?.ok, grund: indexText ? u?.grund || "" : "", stuecke: stuecke.map(({ text, ...s }) => ({ ...s, text: text.length > 0 })) };
@@ -504,7 +507,11 @@ const organizer = {
         let text = s.text; if (!text && (istBild(datei) || istPdf(datei))) { organizerSelbstGelesen++; try { text = (await textLesen(datei)).text; } catch { text = ""; } }
         const notiz = `Aus dem Datei-Organizer – ${[s.art ? `Art: ${s.art}` : "", `Pfad: ${s.name.replace(/∕/g, "/")}`, s.hinweis].filter(Boolean).join(" · ")}`.slice(0, 1000);
         try {
-          const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: s.titel || null, textAuszug: text || null });
+          // Runde 2.28.125 (wie FA #423): dieselbe Datei noch einmal aus dem Organizer → das vorhandene Dokument wird aktualisiert (Prüfsumme,
+          // sonst Name + Größe); von Hand Geändertes (Titel, Bereich, Datum) bleibt. Baustein des Klons; Gegenprobe `__organizerAktualisierenAlt`.
+          const da = await dokumentAusOrganizerAktualisieren(await browserVault(), datei, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege });
+          if (da) { aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
+          const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: s.titel || null, textAuszug: text || null, betraege: s.betraege });
           aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id);
         } catch (e) {
           const m = e instanceof Error ? e.message : String(e); if (!/Dublette|schon abgelegt/.test(m)) throw e;
@@ -541,7 +548,40 @@ const organizer = {
     fortschritt?.(auswahl.length, auswahl.length, "");
     return aus;
   },
+  /** Runde 2.28.125 (Spiegelbild zu FA #423): Organizer-Ziel „Familienakte“ über den gemeinsamen Pro-Tresor. Nur im Organizer Bestätigtes
+   *  (dieselbe Regel 3c wie beim Ablegen hier) geht Datei für Datei ins Fach eingang-familienakte, zuletzt der Index mit genau diesen Dateien
+   *  (gleicher Bezug, Bausteine `organizer-ziel` des Klons). Nichts kommt in den Eingang der Privaten Akte. `senden` legt eine Datei in den Tresor. */
+  async anFamilienakte(uebergabe: string, indexText: string, dateien: Array<{ pfad: string; datei: File; text?: string }>,
+    senden: (datei: File, dokumentId: string, bezug: string) => Promise<void>, stand?: (k: number, n: number) => void) {
+    const vorher = organizerOrdner;
+    const st = this.ausStapel("Familienakte", indexText, dateien), ordnerJetzt = organizerOrdner!;
+    organizerOrdner = vorher; // die Auswahl der Akte bleibt, wie sie war
+    const bezug = bezugFuer(uebergabe), je: Array<{ pfad: string; name: string; stand: "abgelegt" | "unbestaetigt" | "fehler"; text: string }> = [];
+    const zuSenden = ordnerJetzt.stuecke.filter((x) => x.bestaetigt && !x.zuGross && !x.doppelt);
+    for (const x of ordnerJetzt.stuecke) if (!zuSenden.includes(x)) je.push({ pfad: x.name.replace(/∕/g, "/"), name: x.name.split("∕").pop() || x.name, stand: x.bestaetigt ? "fehler" : "unbestaetigt", text: x.bestaetigt ? (x.zuGross ? "Zu groß für die Übergabe." : "Liegt doppelt im Organizer.") : x.offen });
+    const gesendet: string[] = [];
+    for (const [i, x] of zuSenden.entries()) {
+      stand?.(i, zuSenden.length);
+      const pfad = x.name.replace(/∕/g, "/"), name = pfad.split("/").pop() || pfad;
+      try {
+        const datei = await ordnerJetzt.hole(x.name); if (!datei.size) throw new Error("Eine leere Datei geht nicht an die Familienakte.");
+        const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await datei.arrayBuffer()))].map((b) => b.toString(16).padStart(2, "0")).join("");
+        await senden(datei, dokumentIdFuer(hex), bezug); gesendet.push(pfad);
+        je.push({ pfad, name, stand: "abgelegt", text: "An die Familienakte übergeben (Pro-Tresor) – sie holt die Datei beim nächsten Öffnen ab." });
+      } catch (e) { je.push({ pfad, name, stand: "fehler", text: e instanceof Error ? e.message : String(e) }); }
+    }
+    const index = gesendet.length && st.index ? indexFuer(indexText, gesendet) : null;
+    if (index) await senden(new File([index], INDEX_NAME, { type: "application/json" }), INDEX_DOKUMENT(uebergabe), bezug).catch(() => undefined); // ohne Index: Dateien ohne Vorschlag
+    stand?.(zuSenden.length, zuSenden.length);
+    const unbestaetigt = je.filter((j) => j.stand === "unbestaetigt").length, fehler = je.filter((j) => j.stand === "fehler").length;
+    const teile = [`${gesendet.length === zuSenden.length && gesendet.length ? "✓ " : ""}${gesendet.length} von ${zuSenden.length} an die Familienakte übergeben (Pro-Tresor) – sie holt die Dateien beim nächsten Öffnen ab.`];
+    if (fehler) teile.push(`${fehler} nicht übergeben – Grund an der Zeile.`);
+    if (unbestaetigt) teile.push(`${unbestaetigt} ${unbestaetigt === 1 ? "bleibt" : "bleiben"} im Organizer, bis du sie bestätigst.`);
+    return { ok: gesendet.length > 0 && !fehler, text: teile.join(" "), je, gesendet: gesendet.length };
+  },
 };
+/** Beträge mit Rolle am Dokument (Runde 2.28.125): Hauptbetrag „Auszahlung 1.799,85 €“ und alle als Text – Bausteine des Klons. */
+const betraege = { haupt: (d: { betraege?: unknown }) => { const h = hauptBetrag(betraegeLesen(d.betraege)); return h ? betragText(h) : ""; }, alle: (d: { betraege?: unknown }) => betraegeLesen(d.betraege).map(betragText) };
 // Suche: die Wortsuche der Familienakte (Alltagswörter, Monate, Daten, UND), unverändert. Gibt die Kennungen der Treffer zurück,
 // beste zuerst. Gesucht wird in Titel, Dateiname, Bereich, Notiz und – falls gespeichert – im Textauszug.
 type Suchbar = { id: string; originalName: string; category?: string | null; documentDate?: string | null; notes?: string | null; titel?: string | null };
@@ -1342,7 +1382,7 @@ const rahmen = {
     hoeren: (f: (an: boolean) => void) => { const h = () => f(stapelTextNutzen()); window.addEventListener(STAPEL_TEXT_NUTZEN_EREIGNIS, h); return () => window.removeEventListener(STAPEL_TEXT_NUTZEN_EREIGNIS, h); },
   },
 };
-const alles = { ...tresor, rahmen, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+const alles = { ...tresor, rahmen, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
 // Feste Regel „Knopf antwortet sofort“ (Runde 2.28.124, Baustein des FA-Klons): Eindrücken ab pointerdown, Punkte am arbeitenden Knopf (CSS in app.css).

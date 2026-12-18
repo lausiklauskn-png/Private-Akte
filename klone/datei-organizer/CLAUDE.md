@@ -75,6 +75,59 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - Probe `tests/do124-probe.mjs` (21, Ordner der App in Node nachgestellt), Gegenprobe gegen 25f730e ROT (18). `nachrunde6` liest die Zeitgrenzen-Zeile jetzt während des Wartens.
   Fotos `docs/vorschau/124/`.
 
+## 2.28.125 Neu einordnen nach Kern-Wechsel (HS5/Klaus 18.12.2026, Zweig `claude/do-125-neu-einordnen`) – nicht veröffentlicht, Fassung nicht erhöht, Merge erst nach HS5-„ok“
+
+- **Anlass (Klaus' Tablet, FA 2.28.124):** Gehaltsabrechnungen aus dem Nachtlauf behielten die alten Werte (eigener Name als „bekannter Absender: von dir 3-mal
+  eingeordnet“, Eintritt als Datum, Verpflegung als Betrag, „Vertragsnummer: Pers“) – gesiebte Felder wurden nach dem Update nie neu berechnet.
+- **Neu einordnen:** `KERN_STAND` (`lib/siebe.ts`, bei jeder Kern-Änderung, die gesiebte Werte ändert, erhöhen) gegen `do-kern-stand-v1`; weicht er ab, ordnet die App nach dem Laden
+  einmal alles neu ein (`neuEinordnen`: frisch bis zur bisherigen Stufe, Felder „von dir“/KI/bestätigt und gültige Haken bleiben), im Hintergrund mit EINER Laufzeile
+  „Mit neuen Regeln neu einordnen · k von n“ (Phase `neu` im `Ladebalken`); was sich währenddessen ändert, bleibt.
+- **Eigener Name nie Absender (`lib/ich.ts`, Kern – FA zieht nach):** `istEigenerName(wert, text)` = Name aus `DO_RAHMEN.ich()` oder Empfänger „Herrn⏎Name“/„Frau Name“;
+  nie gelernt (`lernen`), nie „bekannter Absender“ (`absenderAusGelerntem`), keine Lernregel darauf (`lernregelAnwenden`), Lernregeln darauf beim Start weg (`regelnOhneEigene`,
+  auch über den Empfänger in den Briefen der Liste); im 4. Sieb bei Gehaltsabrechnungen der Arbeitgeber, sonst offen. `ichSetzen` liegt jetzt in `lib/ich.ts` (Siebe re-exportieren).
+- Proben `scripts/run-neu-einordnen-tests.mjs` (15, im Bau), `tests/neu-einordnen-probe.mjs` (10, 25 Briefe in Klaus' Aufbau), Gegenprobe gegen d8fada2 ROT (11 bzw. 8).
+  Prüfstapel 7632: 0 Werte geändert.
+- **Nur bestätigt ≠ von Hand geändert (HS5 08:04, Klaus' Abrechnungen waren ✓):** von Hand Geändertes (Stift „von dir korrigiert“, Trennlinie) bleibt immer; nur Bestätigtes
+  (Haken, „Alles übernehmen“, „Stimmt“, KI) wird ersetzt, wenn der alte Wert nach den neuen Regeln falsch ist (eigener Name als Absender; Eintritt/Geburt/Übergabetag als Datum,
+  bei Gehalt nicht der Abrechnungsmonat; Betrag bei Gehalt nicht die Auszahlung) → `Datei.neuEingeordnet` (alt → neu), Zeile „neu eingeordnet“ (Hinweis alt → neu), Haken bleibt
+  gültig (`hakenFp` neu), Titel aus Teilen entsteht neu. Proben `run-neu-einordnen` 18, `neu-einordnen-probe` 14 (25 Briefe ✓, Gegenprobe: Stift-Absender bleibt).
+- **Ausgehend (HS5/Klaus 08:30: „ich schreibe auch selbst Briefe und Rechnungen“):** dein Name im Empfängerfeld („Herrn/Frau …“) bzw. an dich gerichtet = nie Absender;
+  dein Name (aus der Akte) im Briefkopf/in der Unterschrift und Empfänger jemand anderes → du bist der Absender, `Datei.richtung = "aus"` (Index `richtung`), Titel
+  „Rechnung · <dein Name> an <Empfänger> · Datum“ (`ausgehend`, `ausstellerIch` in `lib/ich.ts`); Lernregeln auf deinen Namen bleiben nur, wenn es ausgehende Briefe gibt.
+  Proben `run-neu-einordnen` 22, `run-titel-tests` 7.
+- **Nachtrag (Klaus' Foto 18.12.):** Gruppe nach Absender nie unter dem eigenen Namen/Empfänger (`gruppenNachAbsender`); Ziffergruppen mit Leerzeichen/Schrägstrich
+  („47 172 00107“, „47/172/00107“) sind eine Kennung, nie Titelteil (`ISTKENNUNG`). Proben `neu-einordnen-probe` 11, `run-titel-tests` 6 (8). Offen: das Datum
+  „17.12.2026“ im Titel – Herkunft nicht geklärt (Teil-Titel/-Datum des Pakets gelten im Organizer als „von dir“).
+
+## 2.28.125 Beträge mit Rolle (HS5/Klaus 18.12.2026, Zweig `claude/do-125-betraege`, baut auf #184) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Kern `lib/betraege.ts` (FA zieht nach, neue Datei):** `betraegeLesen(text)` → `Datei.betraege = [{ rolle, cent, quelle, sicher, grund }]`; Rollen Auszahlung, Zu zahlen,
+  Erstattung, Nachzahlung, Offener Betrag, Brutto, Netto, Verpflegung, MwSt, Retoure (Wort direkt vor dem Betrag; Jahreswerte „**“, DM und Buchungszeilen „12.03. …“ nie).
+  `hauptRolle(art, …)`: Gehaltsabrechnung = Auszahlung (aus `betragLohn`), Rechnung = Zu zahlen, Bescheid = Erstattung | Nachzahlung, Mahnung = Offener Betrag, sonst keiner.
+  `felder.betrag` = Hauptbetrag, wenn bisher leer/unsicher (Rückwärtsverträglichkeit). Index `betraege: [{ rolle, cent, quelle, sicher }]`; `neuEinordnen` behält Beträge „von dir“/KI.
+- **Schnittstelle (HS5 08:15, mit dem FA-Strang):** Rollen sind feste Kennwörter klein (`BETRAG_ROLLEN`: auszahlung, zu-zahlen, erstattung, nachzahlung, offen, brutto, netto,
+  verpflegung, retoure, mwst, gebuehr, beitrag, sonstiges); Anzeige-Wörter nur in der Oberfläche (`ROLLE_ANZEIGE`/`rolleAnzeige`); Index-Eintrag mit `haupt: true` (genau einer = `betrag`).
+- **KI:** Auftrag verlangt `betraege` mit festen Rollen (`BETRAG_ROLLEN`), `planPruefen` nimmt nur bekannte Rollen, „Alles übernehmen“ setzt sie als Quelle „ki“ (von dir Geändertes bleibt).
+- **Oberfläche:** Steckbrief „Beträge“ = Hauptbetrag mit Rolle, aufgeklappt alle (Hauptbetrag zuerst), je mit Stift (`z.betragSetzen`, Quelle „du“, Hauptbetrag auch `betrag`);
+  Infozeile des Formulars „1.799,85 € · Auszahlung“. Fotos `docs/vorschau/125/`.
+- Proben `scripts/run-betraege-tests.mjs` (8, im Bau), `tests/betraege-probe.mjs` (4), Gegenprobe gegen 7711a3e ROT (6 bzw. 4). Prüfstapel 7632: 28 Beträge von unsicher auf
+  den Hauptbetrag (Erstattung/Nachzahlung in Bescheiden, Stichprobe richtig), sonst unverändert.
+
+## 2.28.125 Punkt 3: KI auch für fertige Briefe (HS5/Klaus 18.12.2026, Zweig `claude/do-125-ki-fertig`, baut auf #185) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Fertige Briefe an die KI:** sind nur fertige (✓) gewählt, gehen sie mit; enthält die Auswahl Offenes, bleibt es bei 0.4.45 (nur Offenes – sonst Endlosschleife), die fertigen
+  per Knopf „Auch die n fertigen mitsenden“ (`[data-ki-auch-fertige]`, `mitFertigen` in `src/ki-sortieren.tsx`). Ohne Auswahl nur Offenes wie bisher.
+- **„Alles übernehmen“ überschreibt alles außer von Hand Geändertem** (Stift, Trennlinie; `vonHandGeaendert` in `lib/siebe.ts`; HS5 18.12.: einheitlich wie beim Neu-Einordnen – „Stimmt“ ist nur bestätigt) – auch Felder unter einem Haken
+  oder von einem früheren KI-Plan; ein gültiger Haken bleibt gültig (`hakenFp` neu). Vorher blieben Haken-Briefe ganz unberührt („Prüf-Sitzung Punkt 6“ – ersetzt).
+- Probe `tests/ki-fertig-probe.mjs` (5, „Stimmt“ wird überschrieben, Stift bleibt), Gegenprobe gegen 44bcdc3 ROT (2); `ki-funde` 6 mit Stift-Bereich; `ki-teile` +1 (Knopf „Auch die 40 fertigen mitsenden“).
+
+## 2.28.125 Punkt 5: Zielwahl (HS5/Klaus 18.12.2026, Zweig `claude/do-125-ziele`, baut auf #186) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Schnittstelle (FA #423):** `DO_RAHMEN.ziele = [{ id, name, art?, ueber? }]` (z. B. „familienakte“, „private-akte“ über „pro-tresor“), `DO_RAHMEN.zielBereit(id)` → `{ ok, grund }`,
+  `uebergeben({ …, ziel })` – je gewähltem Ziel EIN Aufruf nacheinander (`mehrfachZiel` in `src/rahmen.ts`), Antwort je Datei zusammengeführt (abgelegt > angenommen > fehlt > Fehler).
+- **Oberfläche (`ZieleWahl` in `src/ziel.tsx`):** zugeklappt EINE Zeile „Ziel: Familienakte · Private Akte ▾“, Tipp klappt Haken auf, „Bestätigen?“; `zielBereit` false → gesperrter Haken
+  mit Grund; Wahl gemerkt (`do-ziele-v1`). Ohne `ziele` (oder nur eines) alles wie bisher. Probe `tests/ziele-probe.mjs` (6), Gegenprobe gegen 552580c ROT (4). Fotos `docs/vorschau/125/ziele-*`.
+
 ## 0.4.45 „Mit KI bearbeiten“ bei vielen Dateien (HS4/Klaus 17.12.2026 nachts, Tablet-Test 0.4.44, „so nicht benutzbar“) – nicht veröffentlicht, Merge erst nach HS4-„ok“
 
 - **Endlosschleife behoben:** der Stand der KI-Karte (Aufträge, laufender Teil, gelesene Pläne, Antwort) übersteht das Neuzeichnen (`useStand`/`KI_STAND` in
