@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Schreiben ohne Verlust (18.12.2026, Bausitzung „PA-Organizer“ der HS5, Folge aus `stift-halten`) – Zweig `claude/pa-schreiben-sperre`, Fassung nicht erhöht, nicht ausgegeben
+## Schreiben ohne Verlust (18.12.2026, Bausitzung „PA-Organizer“ der HS5, Folge aus `stift-halten`) – Zweig `claude/pa-schreiben-sperre`, PR #235, Fassung 0.9.48 (Code 138, Ansage HS5), nicht ausgegeben
 
 - **Befund:** die eigenen Schreibwege der Hülle (über `akteFuerAbgleich`/`akteNachAbgleichSchreiben` mit `registerErneut`) verlieren nichts; Lesen (`liste()`, `echtLaden`) während des Schreibens
   auch nicht (mit FA 2.28.125 nachgestellt). **Verlust** gab es bei gleichzeitigen kurzen Änderungen über den Kern des Klons (`dokumenteBereichSetzen`, `saveLocalStammRecord`, `dokumenteZuordnen`,
@@ -49,7 +49,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Gebaut (`src/tresor.ts`):** `sperre` (Web Lock „pa-register-schreiben“, sonst Kette) für `bereichSetzen`, `artSetzen`, `akten.personAnlegen/akteAnlegen/zuordnen/umbenennen/akteGehoert/zusammenlegen/entfernen`,
   `kontaktSpeichern`, `steckbriefSpeichern`; `kurz` (= `registerErneut`) um jeden einzelnen Schreibschritt in den Klon (abgewiesen = nichts geschrieben, sicher zu wiederholen). Nie verschachteln
   (ein gesperrter Weg ruft keinen anderen gesperrten). Gegenprobe-Schalter `globalThis.__paSchreibenAlt`.
-- Probe neu `schreiben-sperre` 7 (9 gleichzeitig; zweites Fenster schreibt ohne Sperre dazwischen; GEGEN=1 → 4 rot). FA #425 (`kurzErneut`) wird nachgezogen, sobald auf main.
+- Klone: `familienakte` @ `1f73165` (FA 2.28.126, #425 `kurzErneut`: kurze Register-Änderungen des Kerns wiederholen selbst bei Konflikt), `datei-organizer` @ `e2f5b54` (kopfVorgabe-Korrektur).
+  Mit #425 übersteht ein zweites Fenster auch ohne die Hülle; neun gleichzeitige Änderungen in einer Seite verlieren ohne `sperre` weiter (GEGEN=1 → 3 rot).
+- Probe neu `schreiben-sperre` 7 (9 gleichzeitig; zweites Fenster schreibt ohne Sperre dazwischen).
 
 ## Ziele Familienakte ↔ Private Akte (18.12.2026, Bausitzung „PA-Organizer“ der HS5, Spiegelbild zu FA #423) – Zweig `claude/pa-125-ziele`, PR #234, Fassung 0.9.47 (Code 137, Ansage HS5), nicht ausgegeben
 

@@ -340,6 +340,11 @@ jobs:
           git fetch -q --depth 1 origin 44bcdc30da8f93fe4ac613e3f7392a77be5759a2 || true
           mkdir -p "$RUNNER_TEMP/alt-44bc" && git archive 44bcdc30da8f93fe4ac613e3f7392a77be5759a2 app testdaten | tar -x -C "$RUNNER_TEMP/alt-44bc"
           if node tests/ki-fertig-probe.mjs --wurzel "$RUNNER_TEMP/alt-44bc"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 2.28.126 Paket @ FA 785cdbc – Gegenprobe kopfVorgabe gegen 39100e8 muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 39100e8e66080c9b18962e5d1d0228bd75612aca || true
+          mkdir -p "$RUNNER_TEMP/alt-paket" && git archive 39100e8e66080c9b18962e5d1d0228bd75612aca stapel-werkzeug | tar -x -C "$RUNNER_TEMP/alt-paket"
+          if node scripts/run-kopf-vorgabe-tests.mjs --wurzel "$RUNNER_TEMP/alt-paket"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 2.28.125 Punkt 5 – Zielwahl (DO_RAHMEN.ziele, zielBereit, je Ziel ein uebergeben)
         run: node tests/ziele-probe.mjs
       - name: 2.28.125 Punkt 5 – Gegenprobe gegen 552580c muss ROT sein
