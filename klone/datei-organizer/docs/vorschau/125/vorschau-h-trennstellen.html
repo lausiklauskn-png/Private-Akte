@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorschau H – Claude prüft Trennstellen</title>
+<style>
+  /* Vorschau H (HS5 18.12.2026): nur erfundene Daten, kein Code der App. Maße wie „Feste Höhen und Maße“. */
+  :root { --text:#102a43; --leise:#52606d; --rand:#d9e2ec; --flaeche:#f5f7fa; --blau:#1f5fa8; --gruen:#1b7f4b; --rot:#c0392b; --gelb:#b7791f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 0.8125rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--text); background:var(--flaeche); }
+  main { max-width: 60rem; margin: 0 auto; padding: 0.75rem 1rem; }
+  h1 { font-size: 1rem; margin: 0 0 0.5rem; }
+  .karte { background:#fff; border:1px solid var(--rand); border-radius: 0.5rem; padding: 0.625rem 0.75rem; margin-bottom: 0.5rem; }
+  .kopf { display:flex; align-items:center; gap:0.375rem; flex-wrap:wrap; }
+  .kopf strong { font-size: 0.875rem; }
+  .leise { color: var(--leise); font-size: 0.75rem; }
+  .knopf { height:1.75rem; padding:0 0.625rem; border:1px solid var(--rand); border-radius:0.5rem; background:#fff; color:var(--text);
+           font:600 0.8125rem/1 inherit; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:0.25rem; }
+  .knopf.haupt { height:2rem; background:var(--blau); border-color:var(--blau); color:#fff; }
+  .knopf.rot { background:var(--rot); border-color:var(--rot); color:#fff; }
+  .knopf.gruen { color:var(--gruen); border-color:var(--gruen); }
+  .reihe { display:flex; gap:0.375rem; flex-wrap:wrap; align-items:center; margin-top:0.375rem; }
+  /* Seitenstreifen mit Trennlinien */
+  .streifen { display:flex; align-items:stretch; gap:0; overflow-x:auto; padding:0.375rem 0; }
+  .seite { flex:0 0 auto; width:3.25rem; height:4.5rem; border:1px solid var(--rand); border-radius:0.25rem; background:#fff;
+           display:flex; flex-direction:column; justify-content:space-between; padding:0.25rem; font-size:0.625rem; color:var(--leise); margin:0 0.125rem; }
+  .seite b { color:var(--text); font-size:0.6875rem; }
+  .seite .zeilen { height:2rem; background: repeating-linear-gradient(#e4e7eb 0 2px, transparent 2px 6px); }
+  .trenn { flex:0 0 auto; width:0.75rem; display:flex; justify-content:center; position:relative; }
+  .trenn::before { content:""; width:2px; background:var(--blau); border-radius:1px; }
+  .trenn.ok::before { background:var(--gruen); }
+  .trenn.neu::before { background:none; border-left:2px dashed var(--gelb); width:0; }
+  .trenn.weg::before { background:var(--rot); opacity:0.45; }
+  .trenn .marke { position:absolute; top:-0.375rem; font-size:0.625rem; font-weight:700; background:#fff; border-radius:0.5rem; padding:0 0.125rem; }
+  .trenn.ok .marke { color:var(--gruen); } .trenn.neu .marke { color:var(--gelb); } .trenn.weg .marke { color:var(--rot); }
+  .keine { flex:0 0 auto; width:0.375rem; }
+  /* Lauf */
+  .lauf { display:flex; align-items:center; gap:0.5rem; font-size:0.75rem; }
+  .punkte span { display:inline-block; width:0.375rem; height:0.375rem; margin-right:0.1875rem; border-radius:50%; background:var(--blau); opacity:0.3; }
+  .punkte span:nth-child(2){opacity:0.6} .punkte span:nth-child(3){opacity:1}
+  .balken { flex:1; height:0.25rem; background:var(--rand); border-radius:0.125rem; overflow:hidden; } .balken i { display:block; height:100%; width:62%; background:var(--blau); }
+  /* Ergebnis-Zeilen */
+  ul.befund { list-style:none; margin:0.375rem 0 0; padding:0; }
+  ul.befund li { display:flex; align-items:center; gap:0.5rem; min-height:2.25rem; padding:0.25rem 0; border-top:1px solid var(--rand); }
+  ul.befund li.zwei { min-height:3.25rem; }
+  .zeichen { flex:0 0 1.375rem; height:1.375rem; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:0.75rem; color:#fff; }
+  .z-ok { background:var(--gruen); } .z-neu { background:var(--gelb); } .z-weg { background:var(--rot); }
+  .text { flex:1; min-width:0; } .text .wo { font-weight:600; } .text .grund { display:block; color:var(--leise); font-size:0.75rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .knoepfe { display:flex; gap:0.375rem; flex:0 0 auto; }
+  .chip { height:1.375rem; padding:0 0.5rem; border-radius:0.6875rem; background:var(--flaeche); border:1px solid var(--rand); font-size:0.6875rem; display:inline-flex; align-items:center; }
+  .erkl { font-size:0.75rem; color:var(--leise); margin:0.25rem 0 0; }
+  .zustand { font-size:0.6875rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--leise); margin:0.75rem 0 0.25rem; }
+  @media (max-width: 600px) { .text .grund { white-space:normal; } ul.befund li { flex-wrap:wrap; } ul.befund .text { flex:1 1 calc(100% - 2rem); } .knoepfe { margin-left:1.875rem; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Vorschau H – „Claude prüft Trennstellen“ (Stapel-Fenster)</h1>
+  <p class="erkl">Nur Bild, nichts gebaut. Erfundener Stapel „scan_0042.pdf“, 9 Seiten, vom Lesekern in 4 Briefe getrennt. Was hinausgeht: je Seite die ersten Zeilen,
+  pseudonymisiert (dieselbe Maske wie „Mit KI bearbeiten“), dazu die Seitenzahlen der Trennlinien. Claude ändert nichts selbst – jeder Vorschlag braucht deinen Tipp.</p>
+
+  <div class="zustand">1 · Vor dem Prüfen</div>
+  <section class="karte">
+    <div class="kopf"><strong>Stapel 3 von 7 · scan_0042.pdf</strong><span class="leise">9 Seiten → 4 Briefe</span></div>
+    <div class="streifen" aria-label="Seiten mit Trennlinien">
+      <div class="seite"><b>1</b><div class="zeilen"></div>Stadtwerke</div><div class="keine"></div>
+      <div class="seite"><b>2</b><div class="zeilen"></div>Seite 2/2</div><div class="trenn"></div>
+      <div class="seite"><b>3</b><div class="zeilen"></div>Seite 3/3?</div><div class="trenn"></div>
+      <div class="seite"><b>4</b><div class="zeilen"></div>Versicherung</div><div class="keine"></div>
+      <div class="seite"><b>5</b><div class="zeilen"></div>Seite 2</div><div class="keine"></div>
+      <div class="seite"><b>6</b><div class="zeilen"></div>Finanzamt</div><div class="keine"></div>
+      <div class="seite"><b>7</b><div class="zeilen"></div>Seite 2</div><div class="trenn"></div>
+      <div class="seite"><b>8</b><div class="zeilen"></div>Mahnung</div><div class="keine"></div>
+      <div class="seite"><b>9</b><div class="zeilen"></div>Seite 2/2</div>
+    </div>
+    <div class="reihe">
+      <button class="knopf haupt">▶ Trennstellen von Claude prüfen lassen</button>
+      <button class="knopf">Trennung stimmt</button>
+      <span class="leise">9 Seiten · pseudonymisiert · ca. 0,01 €</span>
+    </div>
+  </section>
+
+  <div class="zustand">2 · Während des Prüfens (nie still)</div>
+  <section class="karte">
+    <div class="lauf"><span class="punkte"><span></span><span></span><span></span></span>Claude prüft 3 Trennstellen … seit 0:07
+      <span class="balken"><i></i></span><button class="knopf">Anhalten</button></div>
+  </section>
+
+  <div class="zustand">3 · Ergebnis – Vorschläge zum Übernehmen</div>
+  <section class="karte">
+    <div class="kopf"><strong>Claude: 1 stimmt · 1 fehlt · 1 zu viel</strong><span class="chip">von KI</span></div>
+    <div class="streifen" aria-label="Seiten mit geprüften Trennlinien">
+      <div class="seite"><b>1</b><div class="zeilen"></div>Stadtwerke</div><div class="keine"></div>
+      <div class="seite"><b>2</b><div class="zeilen"></div>Seite 2/2</div><div class="trenn weg"><span class="marke">✕</span></div>
+      <div class="seite"><b>3</b><div class="zeilen"></div>Seite 3/3?</div><div class="trenn ok"><span class="marke">✓</span></div>
+      <div class="seite"><b>4</b><div class="zeilen"></div>Versicherung</div><div class="keine"></div>
+      <div class="seite"><b>5</b><div class="zeilen"></div>Seite 2</div><div class="trenn neu"><span class="marke">+</span></div>
+      <div class="seite"><b>6</b><div class="zeilen"></div>Finanzamt</div><div class="keine"></div>
+      <div class="seite"><b>7</b><div class="zeilen"></div>Seite 2</div><div class="trenn ok"><span class="marke">✓</span></div>
+      <div class="seite"><b>8</b><div class="zeilen"></div>Mahnung</div><div class="keine"></div>
+      <div class="seite"><b>9</b><div class="zeilen"></div>Seite 2/2</div>
+    </div>
+    <ul class="befund">
+      <li class="zwei"><span class="zeichen z-weg">✕</span>
+        <span class="text"><span class="wo">Trennlinie nach Seite 2 entfernen</span>
+          <span class="grund">Seite 3 setzt die Abrechnung fort („Seite 3 von 3“, gleiche Kundennummer ⟦NUMMER-1⟧).</span></span>
+        <span class="knoepfe"><button class="knopf gruen">Übernehmen</button><button class="knopf">Verwerfen</button></span></li>
+      <li class="zwei"><span class="zeichen z-neu">+</span>
+        <span class="text"><span class="wo">Neue Trennlinie nach Seite 5</span>
+          <span class="grund">Seite 6 beginnt mit eigenem Briefkopf (Finanzamt Beispielstadt), eigenes Datum.</span></span>
+        <span class="knoepfe"><button class="knopf gruen">Übernehmen</button><button class="knopf">Verwerfen</button></span></li>
+      <li><span class="zeichen z-ok">✓</span>
+        <span class="text"><span class="wo">Trennlinien nach Seite 3 und 7 stimmen</span></span></li>
+    </ul>
+    <div class="reihe">
+      <button class="knopf haupt">Alle Vorschläge übernehmen (2)</button>
+      <button class="knopf">Alle verwerfen</button>
+      <span class="leise">Danach 4 Briefe: 1–3 · 4–5 · 6–7 · 8–9</span>
+    </div>
+  </section>
+
+  <div class="zustand">4 · Wenn es nicht geht (Grund statt Stille)</div>
+  <section class="karte">
+    <div class="kopf"><button class="knopf rot">Claude prüfen?</button><span class="leise">Nicht gesendet: Seite 4 enthält noch einen Namen nach dem Verdecken – Seite 4 bleibt hier, die übrigen gehen.</span></div>
+    <div class="kopf" style="margin-top:0.375rem"><span class="leise">Ohne Direkt-Weg (kein Schlüssel in der Akte): „Auftrag kopieren“ wie bei „Mit KI bearbeiten“, Antwort einfügen.</span></div>
+  </section>
+
+  <p class="erkl"><b>Offen für Klaus/HS5:</b> (a) auch automatisch im Nachtlauf (nur Vorschläge, nie übernommen) oder nur auf Tipp? (b) nur unsichere Stapel („Seite passt evtl. zu Brief k“)
+  oder jeden? (c) Gesundheitsunterlagen: wie „Mit KI bearbeiten“ ab Werk nicht gesendet.</p>
+</main>
+</body>
+</html>

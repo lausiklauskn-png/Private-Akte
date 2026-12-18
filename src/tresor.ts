@@ -73,6 +73,20 @@ async function registerErneut<T>(vorgang: () => Promise<T>): Promise<T> {
   }
 }
 
+// Schreiben ohne Verlust (18.12.2026, Hinweis HS5/FA zu „stift-halten“): kurze Änderungen der Hülle (Bereich, Art, Person, Akte, Absender,
+// Zuordnen) laufen in dieser Seite nacheinander (`sperre`, Web Lock „pa-register-schreiben“, sonst eine Kette) – so liest jede den Stand,
+// den die vorige geschrieben hat. Jeder einzelne Schreibschritt in den Kern des Klons wird bei „zwischenzeitlich geändert“ (zweites Fenster,
+// Kalender, Glocke) neu versucht (`kurz` = registerErneut; abgewiesen heißt: nichts geschrieben, also sicher zu wiederholen).
+// Gegenprobe: globalThis.__paSchreibenAlt = true schaltet beides ab.
+let sperrKette: Promise<unknown> = Promise.resolve();
+function sperre<T>(vorgang: () => Promise<T>): Promise<T> {
+  if ((globalThis as { __paSchreibenAlt?: boolean }).__paSchreibenAlt) return vorgang();
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+  if (locks?.request) return locks.request("pa-register-schreiben", vorgang) as Promise<T>;
+  const lauf = sperrKette.then(vorgang, vorgang); sperrKette = lauf.catch(() => undefined); return lauf;
+}
+const kurz = <T>(schritt: () => Promise<T>): Promise<T> => (globalThis as { __paSchreibenAlt?: boolean }).__paSchreibenAlt ? schritt() : registerErneut(schritt);
+
 const tresor = {
   bereiche: [...FAMILY_CATEGORIES],
   hoechstBytes: LIMITS.documentBytes,
@@ -112,7 +126,8 @@ const tresor = {
   /** Bereich einer Unterlage ändern (0.7.6, Stift an der Zeile): der Schritt des Klons, mit Eintrag im Protokoll. */
   /** Neue oder andere Art der Unterlage (0.9.26, Verteilung Punkt 4: „neue Dokumentenart beim Prüfen wird nicht angelegt“): die Art steht wie
    *  beim Organizer und der KI in der Notiz („Art: …“) – frei eintippbar, gilt danach auch in der Auswahl. Weg des Abgleichs, mit Protokoll. */
-  async artSetzen(id: string, art: string) {
+  artSetzen(id: string, art: string) { return sperre(() => tresor.artSetzenJetzt(id, art)); },
+  async artSetzenJetzt(id: string, art: string) {
     const neu = art.replace(/[·\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60); if (!neu) return false;
     const h = await browserVault();
     const geaendert = await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h); let geaendert = false;
@@ -126,7 +141,7 @@ const tresor = {
     if (geaendert) bearbeitetMerken([id]);
     return geaendert;
   },
-  async bereichSetzen(id: string, bereich: string) { const r = await dokumenteBereichSetzen(await browserVault(), [id], bereich); bearbeitetMerken([id]); return r; },
+  bereichSetzen(id: string, bereich: string) { return sperre(async () => { const h = await browserVault(), r = await kurz(() => dokumenteBereichSetzen(h, [id], bereich)); bearbeitetMerken([id]); return r; }); },
   /** Akte leeren (Klaus 18.11.): alle Unterlagen endgültig löschen – erst aussortieren, dann „Papierkorb leeren“ des Klons (auch
    *  früher Herausgenommenes). Dazu die eigenen Merker der Suche (gerechnete Abschnitte, gelesener Text). Kein Zurück ohne Backup. */
   async leeren() {
@@ -821,20 +836,21 @@ const akten = {
     }
     return { personen, akten: faelle, bezug, absender: [...new Set(orgs.values())], beispiel: records.some((r) => r.source === "Beispielfamilie" && lebt(r)) };
   },
-  async personAnlegen(name: string, rolle = "") { return (await saveLocalStammRecord(await browserVault(), { recordType: "person", angaben: { name, art: rolle, notiz: "" } })).id; },
-  async akteAnlegen(titel: string, person: string | null) {
-    const h = await browserVault(), r = await saveLocalStammRecord(h, { recordType: "case", angaben: { name: titel, art: "Akte", notiz: "" } });
-    if (person) await createLocalFamilyRelation(h, { fromType: "case", fromId: r.id, toType: "person", toId: person, relationType: "betrifft", source: "Private Akte", notes: null });
+  personAnlegen(name: string, rolle = "") { return sperre(async () => { const h = await browserVault(); return (await kurz(() => saveLocalStammRecord(h, { recordType: "person", angaben: { name, art: rolle, notiz: "" } }))).id; }); },
+  akteAnlegen(titel: string, person: string | null) { return sperre(async () => {
+    const h = await browserVault(), r = await kurz(() => saveLocalStammRecord(h, { recordType: "case", angaben: { name: titel, art: "Akte", notiz: "" } }));
+    if (person) await kurz(() => createLocalFamilyRelation(h, { fromType: "case", fromId: r.id, toType: "person", toId: person, relationType: "betrifft", source: "Private Akte", notes: null }));
     return r.id;
-  },
+  }); },
   /** Setzt die Bezüge einer Unterlage genau so: Akten (mehrere), Personen (mehrere), Absender (Name oder leer). */
-  async zuordnen(docId: string, soll: { akten: string[]; personen: string[]; absender: string | null }) {
+  zuordnen(docId: string, soll: { akten: string[]; personen: string[]; absender: string | null }) { return sperre(() => akten.zuordnenJetzt(docId, soll)); },
+  async zuordnenJetzt(docId: string, soll: { akten: string[]; personen: string[]; absender: string | null }) {
     bearbeitetMerken([docId]);
     const h = await browserVault(), { records, relations } = await readLocalVaultData(h);
     let absenderId: string | null = null;
     const name = (soll.absender || "").replace(/\s+/g, " ").trim().slice(0, 120);
     if (name) absenderId = records.find((r) => r.recordType === "organisation" && lebt(r) && gleicherName(stammLesen(r).name, name))?.id
-      || (await saveLocalStammRecord(h, { recordType: "organisation", angaben: { name, art: "Absender", notiz: "" } })).id;
+      || (await kurz(() => saveLocalStammRecord(h, { recordType: "organisation", angaben: { name, art: "Absender", notiz: "" } }))).id;
     const weg = relations.filter((x) => x.fromType === "document" && x.fromId === docId && (
       (x.toType === "case" && !soll.akten.includes(x.toId)) || (x.toType === "person" && !soll.personen.includes(x.toId)) || (x.toType === "organisation" && x.relationType === "Absender" && x.toId !== absenderId)));
     if (weg.length) {
@@ -842,9 +858,9 @@ const akten = {
       (akte as unknown as { relations: Array<{ id: string }> }).relations = (akte as unknown as { relations: Array<{ id: string }> }).relations.filter((x) => !aus.has(x.id));
       await akteNachAbgleichSchreiben(h, akte, revision, "Zusammenhang gelöst", `${docId}: ${weg.length} Verknüpfung${weg.length === 1 ? "" : "en"} in der Privaten Akte gelöst; Datensätze blieben erhalten.`); });
     }
-    for (const a of soll.akten) await confirmLocalContextLink(h, { sourceType: "document", sourceId: docId, caseId: a, reason: "Private Akte" });
-    for (const p of soll.personen) await dokumenteZuordnen(h, [docId], { type: "person", id: p });
-    if (absenderId) await createLocalFamilyRelation(h, { fromType: "document", fromId: docId, toType: "organisation", toId: absenderId, relationType: "Absender", source: "Private Akte", notes: null });
+    for (const a of soll.akten) await kurz(() => confirmLocalContextLink(h, { sourceType: "document", sourceId: docId, caseId: a, reason: "Private Akte" }));
+    for (const p of soll.personen) await kurz(() => dokumenteZuordnen(h, [docId], { type: "person", id: p }));
+    if (absenderId) await kurz(() => createLocalFamilyRelation(h, { fromType: "document", fromId: docId, toType: "organisation", toId: absenderId!, relationType: "Absender", source: "Private Akte", notes: null }));
   },
 };
 // Person/Akte umbenennen und entfernen (Gesamtplan 2.4, Klaus 01.12.): Umbenennen über den Kern des Klons (saveLocalStammRecord mit id:
@@ -855,7 +871,7 @@ Object.assign(akten, {
     const h = await browserVault(), r = (await readLocalVaultData(h)).records.find((x) => x.id === id && (x.recordType === "person" || x.recordType === "case"));
     if (!r) throw new Error("Der Eintrag wurde nicht gefunden.");
     const alt = stammLesen(r);
-    await saveLocalStammRecord(h, { recordType: r.recordType as "person" | "case", id, angaben: { name, art: rolle === undefined ? alt.art : rolle, notiz: alt.notiz } });
+    await kurz(() => saveLocalStammRecord(h, { recordType: r.recordType as "person" | "case", id, angaben: { name, art: rolle === undefined ? alt.art : rolle, notiz: alt.notiz } }));
   },
   /** Wem eine Akte gehört (Person-Kennung oder null = allen). */
   async akteGehoert(id: string, person: string | null) {
@@ -893,6 +909,8 @@ Object.assign(akten, {
     await akteNachAbgleichSchreiben(h, akte, revision, r.recordType === "person" ? "Person entfernt" : "Akte entfernt", `${id} archiviert, ${vorher - a.relations.length} Verknüpfung(en) gelöst; Unterlagen unverändert (Private Akte).`); });
   },
 });
+// Umbenennen, Zuordnen der Akte, Zusammenlegen, Entfernen: ebenfalls nacheinander (siehe `sperre`).
+for (const k of ["umbenennen", "akteGehoert", "zusammenlegen", "entfernen"] as const) { const f = (akten as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[k]; (akten as unknown as Record<string, unknown>)[k] = (...a: unknown[]) => sperre(() => f.apply(akten, a)); }
 // Steckbrief einer Person (0.9.4, Familienakte 2.28.75): Kontakt, Ausweise & Nummern, weitere Einträge. Lesen aus den Daten der Person,
 // Speichern nur über den Kern des Klons (updateLocalPersonContact, updateLocalPersonSteckbrief – prüfen, säubern, Protokoll ohne Nummern).
 // Foto eines Ausweises = Unterlage bei der Person (wie in der Familienakte: „Familie & persönliche Dokumente“, Verknüpfung „betrifft“).
@@ -906,8 +924,8 @@ Object.assign(akten, {
     for (const k of KONTAKT_FELDER) if (d[k]) kontakt[k] = String(d[k]);
     return { kontakt, steckbrief: steckbriefLesen(d) };
   },
-  async kontaktSpeichern(id: string, kontakt: PersonKontakt) { await updateLocalPersonContact(await browserVault(), id, kontakt); },
-  async steckbriefSpeichern(id: string, sb: Steckbrief) { await updateLocalPersonSteckbrief(await browserVault(), id, sb); },
+  kontaktSpeichern(id: string, kontakt: PersonKontakt) { return sperre(async () => { const h = await browserVault(); await kurz(() => updateLocalPersonContact(h, id, kontakt)); }); },
+  steckbriefSpeichern(id: string, sb: Steckbrief) { return sperre(async () => { const h = await browserVault(); await kurz(() => updateLocalPersonSteckbrief(h, id, sb)); }); },
   async ausweisFoto(id: string, name: string, art: string, file: File) {
     const doc = await saveLocalDocument(await browserVault(), file, { category: "Familie & persönliche Dokumente", documentDate: null, notes: null, titel: `${art || "Ausweis"} – ${name}`, allowDuplicate: true, assignmentLinks: [{ toType: "person", toId: id, relationType: "betrifft" }] });
     return doc.id as string;

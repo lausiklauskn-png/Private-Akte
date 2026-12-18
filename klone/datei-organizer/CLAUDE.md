@@ -96,8 +96,14 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   „Rechnung · <dein Name> an <Empfänger> · Datum“ (`ausgehend`, `ausstellerIch` in `lib/ich.ts`); Lernregeln auf deinen Namen bleiben nur, wenn es ausgehende Briefe gibt.
   Proben `run-neu-einordnen` 22, `run-titel-tests` 7.
 - **Nachtrag (Klaus' Foto 18.12.):** Gruppe nach Absender nie unter dem eigenen Namen/Empfänger (`gruppenNachAbsender`); Ziffergruppen mit Leerzeichen/Schrägstrich
-  („47 172 00107“, „47/172/00107“) sind eine Kennung, nie Titelteil (`ISTKENNUNG`). Proben `neu-einordnen-probe` 11, `run-titel-tests` 6 (8). Offen: das Datum
-  „17.12.2026“ im Titel – Herkunft nicht geklärt (Teil-Titel/-Datum des Pakets gelten im Organizer als „von dir“).
+  („47 172 00107“, „47/172/00107“) sind eine Kennung, nie Titelteil (`ISTKENNUNG`). Proben `neu-einordnen-probe` 11, `run-titel-tests` 6 (8). Das Datum
+  „17.12.2026“ im Titel kam aus dem Paket (unverändert gespeichertes Vorschlagsdatum als „von dir“) – behoben mit Paket @ 785cdbc (2.28.126).
+
+## 2.28.126 Paket @ FA 785cdbc (HS5/FA-125 18.12.2026, Zweig `claude/do-126-paket`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- `stapel-werkzeug/` byte-gleich aus der Familienakte @ `785cdbc` (FA #423): `kopfVorgabe` (`kern/benennen.ts`) – im Fenster „Titel und Datum“ unverändert gespeichertes
+  Vorschlagsdatum ist keine Vorgabe von Hand mehr (vorher „von dir“, Neu einordnen ließ z. B. „17.12.2026“ im Titel stehen). Klärt das „Offen“ aus dem Nachtrag zu 2.28.125.
+- Probe `scripts/run-kopf-vorgabe-tests.mjs` (6, im Bau), Gegenprobe gegen main ROT.
 
 ## 2.28.125 Beträge mit Rolle (HS5/Klaus 18.12.2026, Zweig `claude/do-125-betraege`, baut auf #184) – nicht veröffentlicht, Merge erst nach HS5-„ok“
 
