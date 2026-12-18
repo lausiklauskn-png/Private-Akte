@@ -1149,7 +1149,7 @@ function echtSteckbrief(d){
   const pdf = /\.pdf$/i.test(d.originalName), bild = /\.(png|jpe?g|webp)$/i.test(d.originalName), akten = echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean);
   const z = (dt, dd) => dd ? `<dt>${dt}</dt><dd>${dd}</dd>` : '';
   return `<section class="esteckbrief" data-steckbrief="${id}"><h4>${esc(echtTitel(d))}${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</h4>${satz ? `<p class="ekurz">${esc(satz)}</p>` : ''}
-   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(betrag))}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
+   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(T().betraege ? (T().betraege.haupt(d) || betrag) : betrag))}${(() => { const alle = T().betraege ? T().betraege.alle(d) : []; return alle.length > 1 ? z('Beträge', esc(alle.slice(1).join(' · '))) : ''; })()}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
    <div class="reihe esbknoepfe">${pdf || bild ? `<button class="rund klein" data-a="echt-vorschau" data-id="${id}" aria-pressed="${echt.vor === d.id}" aria-label="Vorschau" data-tipp="Vorschau">${ic('auge')}</button>` : ''}<button class="knopf hell" data-a="echt-teilen" data-id="${id}">${ic('teilen')} Teilen</button><button class="rund klein" data-a="echt-stift" data-id="${id}" aria-label="Einordnen" data-tipp="Einordnen">${ic('stift')}</button><button class="knopf hell" data-a="echt-termin" data-id="${id}">${ic('kalender')} Termin dazu</button>
     <button class="knopf hell" data-a="sm-steuer" data-id="${id}" data-steuer="${d.steuer && d.steuer.stand === 'ja' ? d.steuer.jahr : ''}">${d.steuer && d.steuer.stand === 'ja' ? 'Steuermappe ' + d.steuer.jahr : 'Für die Steuer'}</button>
     ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
@@ -1473,15 +1473,20 @@ async function tresorEingangHolen(fragen){
     if (z.status !== 'offen') { if (fragen) toast('Der Pro-Tresor ist nicht erreichbar.'); return; }
     const items = ((await t.eingang()).items || []).filter(e => e.vertrag && !e.fehler);
     if (!items.length) { if (fragen) toast('Im Pro-Tresor liegt nichts für die Private Akte.'); return; }
+    // Runde 2.28.125: den Index (organizer-index.json) schicken der Datei-Organizer Pro und die Familienakte (Organizer-Ziel „Private Akte“, FA #423).
+    // Dateien mit gleichem Bezug gehören zu einem Index; liegt ein Index da, wird nur seine Übergabe geholt – alles andere kommt beim nächsten Mal.
+    const istIndex = v => (v.quelle === 'datei-organizer' || v.quelle === 'familienakte') && v.name === 'organizer-index.json';
+    const idx = items.find(e => istIndex(e.vertrag)), bezug = idx ? (idx.vertrag.bezug || '') : null;
+    const dran = idx ? items.filter(e => (e.vertrag.bezug || '') === bezug) : items;
     let index = null; const dateien = [];
-    for (const e of items) {
+    for (const e of dran) {
       const v = e.vertrag, datei = ausB64((await t.lesen({entryId:e.entryId})).data, v.name, v.mime);
-      if (v.quelle === 'datei-organizer' && v.name === 'organizer-index.json') { const txt = await datei.text(); try { if (JSON.parse(txt).format === 'datei-organizer-index') index = { text:txt }; } catch { /* keine Sortierung */ } }
+      if (istIndex(v)) { const txt = await datei.text(); try { if (JSON.parse(txt).format === 'datei-organizer-index') index = { text:txt }; } catch { /* keine Sortierung */ } }
       else dateien.push({ pfad:v.name, datei });
     }
-    tresorEing.quittung = items.map(e => ({ entryId:e.entryId, sha256:e.vertrag.sha256, name:e.vertrag.name }));
+    tresorEing.quittung = dran.map(e => ({ entryId:e.entryId, sha256:e.vertrag.sha256, name:e.vertrag.name }));
     if (!dateien.length) { await tresorQuittieren(); return; }
-    Object.assign(ord, T().organizer.ausStapel('Datei-Organizer (Pro-Tresor)', index ? index.text : '', dateien)); fOrdner();
+    Object.assign(ord, T().organizer.ausStapel(idx && idx.vertrag.quelle === 'familienakte' ? 'Familienakte (Pro-Tresor)' : 'Datei-Organizer (Pro-Tresor)', index ? index.text : '', dateien)); fOrdner();
   } catch (err) { if (fragen) toast(fehlerText(err)); } finally { tresorEing.laeuft = false; }
 }
 async function tresorQuittieren(){
@@ -2285,7 +2290,24 @@ window.PrivateAkteRahmen = {
   gesundheitZurKi: () => { try { return T().rahmen.gesundheitZurKi(); } catch { return 'verdeckt'; } },
   // Runde 2.28.124: „PDF mit Text“ – dieselbe Wahl wie „Stapel prüfen“ der Akte; hoeren meldet Änderungen beider Seiten.
   textNutzen: { lesen: () => T().rahmen.textNutzen.lesen(), waehlen: an => T().rahmen.textNutzen.waehlen(an === true), hoeren: f => T().rahmen.textNutzen.hoeren(f) },
+  // Runde 2.28.125 (Spiegelbild zu FA #423): zweites Ziel „Familienakte“ über den gemeinsamen Pro-Tresor (Fach eingang-familienakte).
+  ziele: [{ id:'private-akte', name:'Private Akte', art:'akte' }, { id:'familienakte', name:'Familienakte', art:'akte', ueber:'pro-tresor' }],
+  zielBereit: async id => {
+    if (id !== 'familienakte') return { ok:true };
+    const t = paTresor(); let z = null; try { z = t ? await t.zustand() : null; } catch { /* nicht erreichbar */ }
+    return z && z.status === 'offen' ? { ok:true } : { ok:false, grund:FA_NICHT_BEREIT };
+  },
 };
+const FA_NICHT_BEREIT = 'Für die Familienakte den gemeinsamen Pro-Tresor in der Android- oder Windows-App verbinden und entsperren – dann noch einmal übergeben.';
+/* Ein Stück in den Tresor für die Familienakte (Vertrag des Klons, Kennung aus der Prüfsumme wie bei der Steuermappe). */
+async function anFaSenden(datei, dokumentId, bezug){
+  const t = paTresor(); if (!t) throw new Error(FA_NICHT_BEREIT);
+  if (datei.size > 20 * 1024 * 1024) throw new Error(`${datei.name}: über 20 MB.`);
+  const u = new Uint8Array(await datei.arrayBuffer()), sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(b => b.toString(16).padStart(2, '0')).join('');
+  let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  const r = await t.senden({ ziel:'familienakte', transferId:`pa-${sha.slice(0, 40)}`, documentId:dokumentId, bezug, name:datei.name, mime:datei.type || 'application/octet-stream', data:btoa(b) });
+  if (!r || r.sha256 !== sha || r.size !== datei.size) throw new Error('Der Tresor hat die Weitergabe nicht passend bestätigt.');
+}
 const empfang = { an:new URLSearchParams(location.search).get('empfang') === 'organizer' && !!window.opener, uhr:0 };
 function empfangStarten(){ if (!empfang.an || empfang.uhr) return; const sag = () => { try { window.opener.postMessage({typ:'pa-empfang-bereit'}, location.origin); } catch { clearInterval(empfang.uhr); } }; sag(); empfang.uhr = setInterval(sag, 500); setTimeout(() => clearInterval(empfang.uhr), 120000); }
 addEventListener('message', async ev => {
@@ -2295,6 +2317,19 @@ addEventListener('message', async ev => {
   if (ausOpener) clearInterval(empfang.uhr);
   const d = ev.data || {}, antwort = m => { try { ev.source.postMessage(m, location.origin); } catch { /* Fenster ist schon zu */ } };
   if (d.typ === 'pa-wfpdf-bereit' && rahmen.wartet) { const dateien = rahmen.wartet; rahmen.wartet = null; antwort({typ:'pa-wfpdf-oeffnen', id:'akte', dateien}); return; }
+  if (d.typ === 'pa-organizer-uebergabe' && d.ziel === 'familienakte' && ausRahmen) {
+    try {
+      if (typeof d.index !== 'string' || !Array.isArray(d.dateien) || !d.dateien.length) throw new Error('Die Übergabe ist leer.');
+      const b = await window.PrivateAkteRahmen.zielBereit('familienakte');
+      if (!b.ok) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:b.grund, je:d.dateien.map(x => ({ pfad:x.pfad, name:String(x.pfad).split('/').pop(), stand:'fehler', text:b.grund }))}); return; }
+      // EINE Zeile „An die Familienakte übergeben · k von n“ in der Leiste des Rahmens, am Ende das Ergebnis
+      const zeile = t => { const o = $('rahmen-meldung'); if (o) { o.textContent = t; o.className = 'rahmenmeldung an'; } };
+      const r = await T().organizer.anFamilienakte(String(d.id || Date.now()), d.index, d.dateien, anFaSenden, (k, n) => zeile(`An die Familienakte übergeben · ${k} von ${n}`));
+      antwort({typ:'pa-organizer-angenommen', id:d.id, ok:r.ok, text:r.text, je:r.je});
+      rahmenMelden(r.text.replace(/^✓ /, ''), r.ok);
+    } catch (err) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:fehlerText(err)}); toast(fehlerText(err)); }
+    return;
+  }
   if (d.typ === 'pa-organizer-uebergabe') {
     try {
       if (typeof d.index !== 'string' || !Array.isArray(d.dateien) || !d.dateien.length) throw new Error('Die Übergabe ist leer.');

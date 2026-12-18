@@ -49,7 +49,7 @@
       if (e.origin !== location.origin || e.source !== W.parent) return;
       var d = e.data || {}, p = offen.get(d.id);
       if (d.typ !== "pa-organizer-angenommen" || !p) return;
-      offen.delete(d.id); clearTimeout(p.timer); p.fertig({ ok: d.ok === true, text: typeof d.text === "string" ? d.text : undefined });
+      offen.delete(d.id); clearTimeout(p.timer); p.fertig({ ok: d.ok === true, text: typeof d.text === "string" ? d.text : undefined, je: Array.isArray(d.je) ? d.je : undefined });
     });
     W.DO_RAHMEN = {
       name: "Private Akte",
@@ -58,7 +58,8 @@
         return new Promise(function (fertig) {
           var timer = setTimeout(function () { offen.delete(id); fertig({ ok: false, text: "Die Private Akte hat nicht geantwortet. Bitte noch einmal versuchen." }); }, 120000);
           offen.set(id, { fertig: fertig, timer: timer });
-          melde({ typ: "pa-organizer-uebergabe", id: id, ordner: paket.ordner, index: paket.index, dateien: paket.dateien, fehlen: paket.fehlen });
+          // Runde 2.28.125: paket.ziel = "familienakte" → über den Pro-Tresor an die Familienakte; fehlt es, gilt die Private Akte
+          melde({ typ: "pa-organizer-uebergabe", id: id, ordner: paket.ordner, index: paket.index, dateien: paket.dateien, fehlen: paket.fehlen, ziel: paket.ziel === "familienakte" ? "familienakte" : undefined });
         });
       }
     };
@@ -92,6 +93,12 @@
     }
     // Wahl „Gesundheit verdeckt / frei“ des ✦; im Zweifel „verdeckt“ (wie ohne Haken).
     if (!alt("__gesundheitZurKiAlt") && akte() && typeof akte().gesundheitZurKi === "function") W.DO_RAHMEN.gesundheitZurKi = function () { try { return akte().gesundheitZurKi() === "frei" ? "frei" : "verdeckt"; } catch (e) { return "verdeckt"; } };
+    // Ziele (Runde 2.28.125, Spiegelbild zu fa-organizer-bruecke.js / FA #423): „Familienakte“ geht über den gemeinsamen Pro-Tresor ins Fach
+    //    eingang-familienakte; zielBereit(id) → Promise<{ ok, grund? }> sagt vor dem Übergeben, ob das gerade geht (Tresor offen).
+    if (!alt("__zieleAlt") && akte() && Array.isArray(akte().ziele) && typeof akte().zielBereit === "function") {
+      W.DO_RAHMEN.ziele = akte().ziele.map(function (z) { return { id: String(z.id), name: String(z.name || z.id), art: "akte", ueber: z.ueber ? String(z.ueber) : undefined }; });
+      W.DO_RAHMEN.zielBereit = function (id) { return Promise.resolve(akte().zielBereit(String(id))).then(function (r) { return { ok: !!(r && r.ok), grund: r && r.grund ? String(r.grund) : undefined }; }, function () { return { ok: false, grund: "Die Akte konnte das Ziel nicht prüfen." }; }); };
+    }
     // „PDF mit Text“ (Runde 2.28.124, wie fa-organizer-bruecke.js): vorhandene Textschicht nutzen (true) / immer selbst lesen (false) – dieselbe
     //    Wahl wie „Stapel prüfen“ der Akte (familienakte-stapel-text-nutzen-v1 im Speicher der Akte). Änderungen beider Seiten kommen im Rahmen
     //    als Ereignis „do-rahmen-text-nutzen“ (detail true/false) an; hoeren(f) meldet sie mit Abmelden (DO #183).
