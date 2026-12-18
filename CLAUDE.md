@@ -41,10 +41,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Ziele Familienakte ↔ Private Akte (18.12.2026, Bausitzung „PA-Organizer“ der HS5, Spiegelbild zu FA #423) – Zweig `claude/pa-125-ziele`, Fassung nicht erhöht (bis Ansage HS5), nicht ausgegeben
+## Ziele Familienakte ↔ Private Akte (18.12.2026, Bausitzung „PA-Organizer“ der HS5, Spiegelbild zu FA #423) – Zweig `claude/pa-125-ziele`, PR #234, Fassung 0.9.47 (Code 137, Ansage HS5), nicht ausgegeben
 
-- Klone: `familienakte` @ `785cdbc` (main mit FA #423: `betraege`, `organizer-aktualisieren`, `organizer-ziel`, `dokumentAusOrganizerAktualisieren`), `datei-organizer` @ `39100e8` (endgültig, mit DO #186: Zielwahl FA↔PA,
-  „Mit KI bearbeiten“ auch für fertige) – FA nach 2.28.125 (#424) noch einmal auf den endgültigen Stand (HS5 schickt ihn).
+- Klone: `familienakte` @ `fcb0448` (FA 2.28.125, #423/#424: `betraege`, `organizer-aktualisieren`, `organizer-ziel`, `dokumentAusOrganizerAktualisieren`, Sortier-Kern @ DO 39100e8), `datei-organizer` @ `39100e8` (endgültig, mit DO #186: Zielwahl FA↔PA,
+  „Mit KI bearbeiten“ auch für fertige).
 - **Eingetipptes im Stift bleibt:** `mainZeigen` merkt Werte und Fokus offener `form[data-form=zuordnen]` und setzt sie nach dem Neuzeichnen wieder (Fund: `akte-0926` 2/10 rot – ein spätes Neuladen
   leerte das Feld „Art“ zwischen Eintippen und „Übernehmen“). Probe `stift-halten` 5 (GEGEN=1 → 3 rot). Hinweis an die FA: häufiges `liste()` während eines Schreibens verlor in der Probe den Eintrag.
 - **Annahme aus der Familienakte:** `tresorEingangHolen` nimmt `organizer-index.json` von `datei-organizer` **und** `familienakte`; liegt ein Index da, wird nur seine Übergabe (gleicher `bezug`)
