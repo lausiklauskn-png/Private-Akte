@@ -578,7 +578,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
   function bestaetigen() {
     const gewaehlt = zeilen.filter((x) => x.an);
     if (!gewaehlt.length) return;
-    const n = z.planUebernehmen(gewaehlt.map((x) => ({ pfad: x.pfad, kategorie: x.wahl, frist: x.fristen[0]?.datum, schriftstueck: x.artKern, absender: x.absenderEcht, betrifft: x.betrifftEcht, vorgang: x.vorgangEcht })));
+    const n = z.planUebernehmen(gewaehlt.map((x) => ({ pfad: x.pfad, kategorie: x.wahl, frist: x.fristen[0]?.datum, schriftstueck: x.artKern, absender: x.absenderEcht, betrifft: x.betrifftEcht, betraege: x.betraege, vorgang: x.vorgangEcht })));
     if (n && auftrag) lehrfaelleMerken(gewaehlt.map((x) => lehrfall(x, x.wahl, auftrag.fassung[x.kennung] || "", x.kern)));
     const rest = zeilen.filter((x) => !x.an);
     setZeilen(rest);

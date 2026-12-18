@@ -9,12 +9,13 @@ import { akteListeHolen, tresorPlugin } from "./pro-tresor.ts";
 import { srHier } from "./sr-zustand.ts";
 import { bildLeser, kernLeser, ocrGleichzeitig } from "./vendor.ts";
 import { leseEml } from "../lib/eml.ts";
-import { gesperrt, haushaltSetzen, ichSetzen, siebe, istUnsicher, offeneFelder, unsicherKern } from "../lib/siebe.ts";
+import { gesperrt, haushaltSetzen, ichSetzen, siebe, istUnsicher, offeneFelder, unsicherKern, neuEinordnen, KERN_STAND } from "../lib/siebe.ts";
 import { absenderVereinheitlichen } from "../lib/abgleich.ts";
 const DOPPELT_SCHLUESSEL = "datei-organizer-doppelt-wahl";
 const AKTE_BEHALTEN_SCHLUESSEL = "datei-organizer-akte-behalten";
-import { korrigieren as korrigiereDatei, lernen, regelnAufAlle } from "../lib/lernen.ts";
+import { korrigieren as korrigiereDatei, lernen, regelnAufAlle, regelnOhneEigene } from "../lib/lernen.ts";
 import { lehrAnwenden } from "../lib/lehrmodell.ts";
+import { centAus, centText, hauptRolle, rolleAus, rolleAnzeige, type Betrag, type BetragRolle } from "../lib/betraege.ts";
 import { istGesundheit, lehrModellGeraet } from "./ki-sortieren.tsx";
 import { archivnummernVergeben } from "../lib/archivnummer.ts";
 import { indexLesen, organizerIndex, INDEX_DATEI, TEXT_MAX as TEXT_JE_DATEI } from "../lib/index-format.ts";
@@ -23,6 +24,8 @@ import { ausHandle, eingangAbholen, erlaubnisPruefen, herunterladen, nativerEing
 import { laden, laufLaden, laufLoeschen, laufNeuBeginnen, laufSpeichern, loeschen, ordnerHolen, ordnerMerken, speichern, wertHolen, wertMerken } from "./zustand.ts";
 /** Sicherung des Stands vor einem Ersetzen/„Neu beginnen“, je Ordnername (HS4/Klaus 17.12.) */
 const SICHERUNG_KEY = "sicherung-vor-ersetzen:";
+/** 2.28.125: Stand der Sieb-Regeln, mit dem die Liste zuletzt eingeordnet wurde (`KERN_STAND` in lib/siebe.ts). */
+const KERN_STAND_KEY = "do-kern-stand-v1";
 import { fortsetzen, passt, schluessel, type Lauf } from "./lauf.ts";
 import { erkenneArt, sha256Hex } from "../lib/dateiart.ts";
 import { ArbeitSpeicher, arbeitAnzeige, arbeitFehler, arbeitFrei, arbeitGemerkt, arbeitMoeglich, arbeitUmziehen, arbeitVergessen, arbeitWaehlen, blockBedarf, leistungMessen, leistungText, mbText, schlank, speicherReicht, type Arbeitsordner, type Leistung } from "./arbeit.ts";
@@ -51,7 +54,7 @@ import { briefDatum, namensVorschlag } from "./namens-vorschlag.ts";
 
 export const FASSUNG = "0.4.44";
 // Ladeanzeige: „suchen“ = Ordner wird durchgesehen (Zahl noch unbekannt), „lesen“ = Datei für Datei, „stand“ = gemerkter Stand beim Start.
-export type Fortschritt = { phase: "stand" | "suchen" | "lesen" | "uebergeben"; fertig: number; gesamt: number; name?: string; haelt?: boolean };
+export type Fortschritt = { phase: "stand" | "suchen" | "lesen" | "uebergeben" | "neu"; fertig: number; gesamt: number; name?: string; haelt?: boolean };
 // Mail-Anhänge für die Familienakte: „Mail.eml › Anhang.pdf“ ↔ „Mail.eml/Anhang.pdf“ (die Akte liest den Namen nach dem letzten „/“).
 const akteRueck = new Map<string, string>();
 const zuAkte = (p: string) => { if (!p.includes(" › ")) return p; const n = p.split(" › ").join("/"); akteRueck.set(n, p); return n; };
@@ -167,6 +170,40 @@ function useOrganizer() {
     setGeladen(true); setFortschritt((f) => (f?.phase === "stand" ? null : f));
     geladenRef.current = true; for (const f of geladenWarte.current.splice(0)) f();
   })(); }, []);
+  // 2.28.125 (HS5/Klaus 18.12.: Briefe aus dem Nachtlauf behielten nach dem Update die alten Werte): nach einem Wechsel der Sieb-Regeln (KERN_STAND)
+  // einmal alles neu einordnen, was nicht von dir bzw. der KI stammt – im Hintergrund, EINE Laufzeile; Bestätigtes und gültige Haken bleiben.
+  // Lernregeln auf den eigenen Namen (fälschlich als Absender bestätigt) werden beim Start verworfen.
+  useEffect(() => { if (!geladen) return;
+    const r = regelnOhneEigene(regeln, dateienRef.current.map((d) => (d.kopfText || d.volltext || "").slice(0, 2500))); if (r.length !== regeln.length) setRegeln(r);
+    let alt = ""; try { alt = localStorage.getItem(KERN_STAND_KEY) || ""; } catch { /* ohne Speicher: einmal je Start */ }
+    if (alt === KERN_STAND) return;
+    const merken = () => { try { localStorage.setItem(KERN_STAND_KEY, KERN_STAND); } catch { /* */ } };
+    const vorher = dateienRef.current, liste = vorher.filter((d) => d.stufe >= 2 && !gesperrt(d));
+    if (!liste.length) { merken(); return; }
+    let aus = false;
+    void (async () => {
+      const neu = new Map<string, Datei>();
+      for (let i = 0; i < liste.length && !aus; i++) {
+        if (i % 10 === 0) { setFortschritt({ phase: "neu", fertig: i, gesamt: liste.length, name: liste[i].name }); await luft(); }
+        try {
+          const d0 = liste[i]; let n = lehrAnwenden(neuEinordnen(d0, r), lehrModellGeraet());
+          // 2.28.125 (HS5 08:04): ein bestätigter Brief bleibt bestätigt – der Haken gilt für die neuen Werte; der Titel aus Teilen („… · …“) entsteht neu
+          if (n.neuEingeordnet?.length && / · /.test(d0.name)) { const nv = namensVorschlag(n, n.vorgang); if (nv) n = { ...n, name: nv + (/\.[a-z0-9]{2,5}$/i.exec(d0.name)?.[0] || "") }; }
+          if (d0.haken && hakenGilt(d0)) n = { ...n, haken: true, hakenFp: hakenFp(n) };
+          neu.set(d0.pfad, n);
+        } catch { /* diese Datei bleibt wie sie war */ }
+      }
+      if (aus) return;
+      // was sich währenddessen geändert hat (Stift, Haken, Lauf), bleibt – nur unveränderte Einträge bekommen die neuen Werte
+      const alt0 = new Map(vorher.map((d) => [d.pfad, d]));
+      let alle = dateienRef.current.map((d) => (neu.has(d.pfad) && alt0.get(d.pfad) === d ? neu.get(d.pfad)! : d));
+      if (alle.some((d) => d.stufe >= 4)) alle = absenderVereinheitlichen(alle);
+      dateienRef.current = alle; setDateien(alle); merken();
+      setFortschritt((f) => (f?.phase === "neu" ? null : f));
+    })();
+    return () => { aus = true; setFortschritt((f) => (f?.phase === "neu" ? null : f)); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geladen]);
   // Backup (0.4.36): „seit dem Backup geändert“ – jede Änderung nach dem Laden zählt, das Laden selbst nicht.
   const ersterStand = useRef(true);
   useEffect(() => { if (!geladen) return; if (ersterStand.current) { ersterStand.current = false; return; } geaendertMerken(); }, [geladen, dateien, stufe, verlauf, regeln, ordnerName]);
@@ -638,7 +675,7 @@ function useOrganizer() {
     return stueck;
   }, [dateien, regeln]);
 
-  const planUebernehmen = useCallback((liste: Array<{ pfad: string; kategorie: string; frist?: string; schriftstueck?: string; absender?: string; betrifft?: string; vorgang?: string }>) => { zaehlen("ki.plan-uebernommen"); zaehlen("ki.uebernommen", liste.length);
+  const planUebernehmen = useCallback((liste: Array<{ pfad: string; kategorie: string; frist?: string; schriftstueck?: string; absender?: string; betrifft?: string; vorgang?: string; betraege?: Array<{ rolle: string; betrag: string }> }>) => { zaehlen("ki.plan-uebernommen"); zaehlen("ki.uebernommen", liste.length);
     const nach = new Map(liste.map((x) => [x.pfad, x])), zeit = new Date().toISOString();
     const neuV: Korrektur[] = [];
     // 0.4.45 (Klaus' Frage 17.12.): vom neuesten Stand ausgehen – liefert der automatische Lauf gerade einen Brief, ginge sonst eine der beiden Änderungen verloren
@@ -683,6 +720,10 @@ function useOrganizer() {
         const k: Korrektur = { zeit, pfad: d.pfad, feld: feld as FeldName, von: wert, zu: wert, bestaetigt: true };
         n = vonKi(korrigiereDatei(n, feld as FeldName, wert), feld as FeldName, "mit dem Plan der KI von dir übernommen"); r = lernen(r, n, k); neuV.push(k);
       }
+      // 2.28.125: Beträge mit Rolle aus dem Plan (Quelle „ki“) ersetzen die gelesenen derselben Rolle; von dir geänderte bleiben
+      if (x.betraege?.length) { const ki: Betrag[] = x.betraege.flatMap((b) => { const c = centAus(b.betrag), r = rolleAus(b.rolle); return c && r ? [{ rolle: r, cent: c, quelle: "ki" as const, sicher: true, grund: "aus dem Plan der KI" }] : []; });
+        const du = (n.betraege || []).filter((b) => b.quelle === "du");
+        n = { ...n, betraege: [...du, ...ki.filter((b) => !du.some((d0) => d0.rolle === b.rolle)), ...(n.betraege || []).filter((b: Betrag) => b.quelle === "regel" && !ki.some((k) => k.rolle === b.rolle) && !du.some((d0: Betrag) => d0.rolle === b.rolle))] }; }
       const nv = namensVorschlag(n, x.vorgang);
       if (nv) { const endung = /\.[a-z0-9]{2,5}$/i.exec(n.name)?.[0] || ""; n = { ...n, name: nv + endung }; }
       // 0.4.44 (FA 122): Vorgang aus dem KI-Plan geht als Index-Feld `vorgang` an die Akte (≤ 120 Zeichen)
@@ -942,6 +983,17 @@ function useOrganizer() {
 
   // Einzelne Dateien oder einen ganzen Ordner aus dem Organizer nehmen. Nur die Liste ändert sich – die Originale bleiben, wo sie sind.
   /** Name ändern (Strang A3): der neue Name ist der Titel bei der Übergabe (Dateiname und `name` im Index). Endung bleibt. */
+  /** 2.28.125: einen Betrag mit Rolle von Hand setzen (Quelle „du“); der Hauptbetrag ist zugleich `betrag`. `cent` null = Betrag entfernen. */
+  const betragSetzen = useCallback((pfad: string, rolle: BetragRolle, cent: number | null) => {
+    setDateien((alt) => { const n = alt.map((d) => {
+      if (d.pfad !== pfad) return d;
+      const rest = (d.betraege || []).filter((b) => b.rolle !== rolle);
+      const betraege: Betrag[] = cent == null ? rest : [...rest, { rolle, cent, quelle: "du", sicher: true, grund: "von dir" }];
+      const haupt = hauptRolle(d.felder.schriftstueck?.wert, betraege, !!d.gehalt);
+      const hb = betraege.find((b) => b.rolle === haupt);
+      return { ...d, betraege, felder: hb && (haupt === rolle) ? { ...d.felder, betrag: { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(rolle)}: von dir`, quelle: "du" as const } } : d.felder };
+    }); dateienRef.current = n; return n; });
+  }, []);
   const umbenennen = useCallback((pfad: string, neu: string) => {
     const roh = neu.replace(/[/\\:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim(); if (!roh) return;
     setDateien((alt) => alt.map((d) => { if (d.pfad !== pfad) return d; const endung = /\.[a-z0-9]{2,5}$/i.exec(d.name)?.[0] || ""; const name = endung && !roh.toLowerCase().endsWith(endung.toLowerCase()) ? roh + endung : roh; return { ...d, name }; }));
@@ -1004,7 +1056,7 @@ function useOrganizer() {
     speicherEinspielen(s.speicher);
     return { neuDateien: zus.neuDateien, schonDa: zus.schonDa, neuVerlauf: zus.neuVerlauf };
   }, [dateien, verlauf, stufe, markieren]);
-  return { quelleWieder, speicherFreigeben, kopienTakt, alleBestaetigen, hakenSetzen, angefangenUebernehmen, gewaehlt, gewaehltWeg: () => setGewaehlt(null), angefangenHolen: laufHolen, angefangenWeg: async () => { await laufWeg(); setAngefangen(null); }, textNeuErkennen, textSetzen, textBerichtigen, nochmalGenau, umbenennen, uebergabeFehler, unterwegs, geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, warumNicht, neuBeginnen, leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
+  return { quelleWieder, speicherFreigeben, kopienTakt, alleBestaetigen, hakenSetzen, angefangenUebernehmen, gewaehlt, gewaehltWeg: () => setGewaehlt(null), angefangenHolen: laufHolen, angefangenWeg: async () => { await laufWeg(); setAngefangen(null); }, textNeuErkennen, textSetzen, textBerichtigen, nochmalGenau, umbenennen, betragSetzen, uebergabeFehler, unterwegs, geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, warumNicht, neuBeginnen, leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
 }
 
 async function einlesenTeile(bytes: Uint8Array, pfad: string) {
@@ -1016,7 +1068,7 @@ async function einlesenTeile(bytes: Uint8Array, pfad: string) {
 /** Ein Satz je Vorgang – auch für die Hülle (DO_RAHMEN.fortschritt, R6). */
 export function ladeText(f: Fortschritt): string {
   const pz = f.gesamt ? Math.round((100 * f.fertig) / f.gesamt) : 0;
-  return f.phase === "stand" ? "Gemerkte Sortierung wird geladen …" : f.phase === "suchen" ? `Ordner${f.name ? ` „${f.name}“` : ""} wird durchgesehen …` : f.phase === "uebergeben" ? (f.gesamt ? `${f.fertig} von ${f.gesamt} Dateien für die Übergabe vorbereitet · ${pz} %` : `Wird an die ${f.name || "App"} übergeben …`) : `${f.fertig} von ${f.gesamt} Dateien gelesen · ${pz} %`;
+  return f.phase === "neu" ? `Mit neuen Regeln neu einordnen · ${f.fertig} von ${f.gesamt}` : f.phase === "stand" ? "Gemerkte Sortierung wird geladen …" : f.phase === "suchen" ? `Ordner${f.name ? ` „${f.name}“` : ""} wird durchgesehen …` : f.phase === "uebergeben" ? (f.gesamt ? `${f.fertig} von ${f.gesamt} Dateien für die Übergabe vorbereitet · ${pz} %` : `Wird an die ${f.name || "App"} übergeben …`) : `${f.fertig} von ${f.gesamt} Dateien gelesen · ${pz} %`;
 }
 
 export function Ladebalken({ f, oben, anhalten }: { f: Fortschritt | null; oben?: boolean; anhalten?: () => void }) {

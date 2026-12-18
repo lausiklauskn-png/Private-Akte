@@ -1,3 +1,4 @@
+import { hauptRolle } from "./betraege.ts";
 import type { Datei, Korrektur, Lernregel, Wert } from "./typen.ts";
 import { dringlichkeit } from "./erkennen.ts";
 import { STUFEN } from "./siebe.ts";
@@ -24,6 +25,10 @@ export type Steckbrief = {
   /** 0.4.45: Kfz-Kennzeichen aus dem Text (Bezug Fahrzeug, nicht die Person). */
   fahrzeug?: string;
   frist?: string; betrag?: string; dringlichkeit: string;
+  /** 2.28.125 (für BookLedger, Schnittstelle HS5 08:15): alle Beträge mit Rolle (feste Kennwörter), Cent; genau einer `haupt: true` = `betrag`. */
+  betraege?: Array<{ rolle: string; cent: number; quelle: string; sicher: boolean; haupt?: true }>;
+  /** 2.28.125: „aus“ = von dir geschrieben (ausgehend). */
+  richtung?: "aus";
   nummern: Array<{ art: string; wert: string }>;
   sicherheit: Record<string, "sicher" | "bitte prüfen" | "von dir" | "gelernt">;
   gruende: Record<string, string>;
@@ -78,7 +83,7 @@ export function steckbrief(d: Datei, heute: string, mitText = true): Steckbrief 
     auffaellig: d.auffaellig, doppeltVon: d.doppeltVon,
     gesiebt_bis: STUFEN[Math.min(d.stufe, 5)].name,
     schriftstueck: f.schriftstueck?.wert, datum: f.datum?.wert, kategorie: f.kategorie?.wert, absender: f.absender?.wert,
-    betrifft: f.betrifft?.wert, frist: f.frist?.wert, betrag: f.betrag?.wert, ...(d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {}), ...(d.fahrzeug ? { fahrzeug: d.fahrzeug } : {}),
+    betrifft: f.betrifft?.wert, frist: f.frist?.wert, betrag: f.betrag?.wert, ...(d.betraege?.length ? { betraege: betraegeIndex(d) } : {}), ...(d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {}), ...(d.richtung ? { richtung: d.richtung } : {}), ...(d.fahrzeug ? { fahrzeug: d.fahrzeug } : {}),
     dringlichkeit: dringlichkeit(f.frist?.wert, heute),
     nummern: f.nummern || [],
     sicherheit: {}, gruende: {},
@@ -117,4 +122,10 @@ export function indexLesen(text: string): { ok: true; index: OrganizerIndex } | 
   if (typeof o.fassung !== "number" || o.fassung > INDEX_FASSUNG) return { ok: false, grund: `Fassung ${o.fassung} ist neuer als diese App` };
   if (!Array.isArray(o.dateien)) return { ok: false, grund: "Dateiliste fehlt" };
   return { ok: true, index: o as OrganizerIndex };
+}
+
+/** 2.28.125: Beträge für den Index – Rolle als festes Kennwort, der Hauptbetrag (je Art) mit `haupt: true`. */
+function betraegeIndex(d: Datei): NonNullable<Steckbrief["betraege"]> {
+  const l = d.betraege || [], h = hauptRolle(d.felder.schriftstueck?.wert, l, !!d.gehalt);
+  return l.map(({ rolle, cent, quelle, sicher }) => ({ rolle, cent, quelle, sicher, ...(rolle === h ? { haupt: true as const } : {}) }));
 }

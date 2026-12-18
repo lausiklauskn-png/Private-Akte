@@ -41,6 +41,13 @@ delete globalThis.window;
   const l = listenName({ ...datei({ schriftstueck: F("Bescheinigung"), absender: F("Musterkasse Beispielstadt"), datum: f1 ? { ...f1, quelle: "regel" } : undefined }), name: "scan – Brief 1 von 3.pdf", stufe: 5 });
   soll(`5: Kästchen-Datum „24 | 02 | 97“ und „24 02 97“ nach „Datum der Ausstellung“ → 24.02.1997, Zahlengruppen ohne Datumswort nicht (${f1?.wert}, ${f2?.wert}, ${f3?.wert ?? "–"}; „${l}“)`,
     f1?.wert === "1997-02-24" && f2?.wert === "1997-02-24" && !f3 && /24\.02\.1997/.test(l)); }
+// 6 Steuernummer mit Leerzeichen/Schrägstrich ist eine Kennung, nie Titelteil (Klaus' Foto 18.12.)
+{ const t6 = namensVorschlag(datei({ schriftstueck: F("Bescheid"), absender: F("Finanzamt Beispielstadt"), datum: F("2026-03-02") }), "Steuerrückstände · 47 172 00107");
+  const t6b = namensVorschlag(datei({ schriftstueck: F("Bescheid"), absender: F("Finanzamt Beispielstadt"), datum: F("2026-03-02") }), "Steuerrückstände · 47/172/00107");
+  soll(`6: Steuernummer „47 172 00107“/„47/172/00107“ nie im Titel („${t6}“, „${t6b}“)`, !/\d{3}/.test(t6.replace("02.03.2026", "")) && !/\d{3}/.test(t6b.replace("02.03.2026", "")) && /^Steuerrückstände · Finanzamt Beispielstadt/.test(t6)); }
+// 7 ausgehender Brief (HS5 08:30): dein Name darf im Titel stehen – „<dein Name> an <Empfänger>“
+{ const t7 = namensVorschlag({ ...datei({ schriftstueck: F("Rechnung"), absender: F("Erik Beispiel"), datum: F("2026-11-03") }, "Erik Beispiel · Lindenweg 4\nHerrn\nMax Kunde\nRechnung Nr. 7"), richtung: "aus" }, "Rechnung");
+  soll(`7: ausgehende Rechnung „Rechnung · Erik Beispiel an Max Kunde · 03.11.2026“ („${t7}“)`, t7 === "Rechnung · Erik Beispiel an Max Kunde · 03.11.2026"); }
 // unverändert gut
 const t4 = namensVorschlag(datei({ schriftstueck: F("Rechnung"), absender: F("Stadtwerke Beispielstadt GmbH"), datum: F("2026-11-03") }), "Strom 2026");
 soll(`gewöhnlicher Titel bleibt („${t4}“)`, t4 === "Strom 2026 · Stadtwerke Beispielstadt · 03.11.2026");

@@ -59,6 +59,7 @@ const GEGEN = process.env.GEGEN || '';
   let d = await doks(); const lohn = d.find(x => x.n === post.name), rechnung = d.find(x => x.n === strom.name);
   soll(!!lohn && lohn.titel === post.titel && lohn.bereich === 'Arbeit & Beruf' && lohn.datum === '2026-11-30', `Titel, Bereich, Datum aus dem Index der Familienakte („${lohn && lohn.titel}“, ${lohn && lohn.bereich}, ${lohn && lohn.datum})`);
   soll(!!rechnung && rechnung.bereich === 'Haus & Wohnung', `zweite Datei mit ihrem Bereich (${rechnung && rechnung.bereich})`);
+  await p.waitForFunction(() => window.__tresor.quittiert.length >= 3, null, { timeout:15000 }).catch(() => {}); // quittiert wird nach dem Schließen des Fensters (nach echtLaden)
   const q = await p.evaluate(() => window.__tresor.quittiert.slice().sort());
   soll(q.join() === 'E1,E2,E3', `quittiert: die zwei Dateien und der Index, nicht die fremde Übergabe (${q.join(', ')})`);
   soll(!d.find(x => x.n === 'Fremd-Probe.txt'), 'die fremde Übergabe ist nicht mit abgelegt');

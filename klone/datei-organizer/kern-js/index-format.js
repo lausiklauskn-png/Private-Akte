@@ -1,4 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/index-format.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
+import { hauptRolle } from "./betraege.js";
 import { dringlichkeit } from "./erkennen.js";
 import { STUFEN } from "./siebe.js";
 const INDEX_FORMAT = "datei-organizer-index";
@@ -60,7 +61,9 @@ function steckbrief(d, heute, mitText = true) {
     betrifft: f.betrifft?.wert,
     frist: f.frist?.wert,
     betrag: f.betrag?.wert,
+    ...d.betraege?.length ? { betraege: betraegeIndex(d) } : {},
     ...d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {},
+    ...d.richtung ? { richtung: d.richtung } : {},
     ...d.fahrzeug ? { fahrzeug: d.fahrzeug } : {},
     dringlichkeit: dringlichkeit(f.frist?.wert, heute),
     nummern: f.nummern || [],
@@ -111,6 +114,10 @@ function indexLesen(text) {
   if (typeof o.fassung !== "number" || o.fassung > INDEX_FASSUNG) return { ok: false, grund: `Fassung ${o.fassung} ist neuer als diese App` };
   if (!Array.isArray(o.dateien)) return { ok: false, grund: "Dateiliste fehlt" };
   return { ok: true, index: o };
+}
+function betraegeIndex(d) {
+  const l = d.betraege || [], h = hauptRolle(d.felder.schriftstueck?.wert, l, !!d.gehalt);
+  return l.map(({ rolle, cent, quelle, sicher }) => ({ rolle, cent, quelle, sicher, ...rolle === h ? { haupt: true } : {} }));
 }
 export {
   INDEX_DATEI,
