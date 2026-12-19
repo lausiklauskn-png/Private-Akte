@@ -4,11 +4,11 @@ buildscript {
     
     repositories {
         google()
-        mavenCentral()
-        // Maven Central meldet zeitweise 404 für vorhandene Dateien (20.11.2026 mehrfach in der CI): zweiter Spiegel derselben Dateien.
-        maven { url "https://repo1.maven.org/maven2/" }
-        // 21./22.11.2026: Maven Central drosselte die CI mit 429 auf beiden Adressen – Googles Spiegel von Maven Central als dritte Quelle.
+        // 19.12.2026 (wie Familienakte #400): Maven Central (und repo1, dasselbe Netz) drosselt die CI mit 429 – zuerst Googles Spiegel von
+        // Maven Central, dann Maven Central selbst, dann repo1 (meldete am 20.11. zeitweise 404). Gleiche Dateien, Prüfsummen prüft Gradle wie immer.
         maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+        mavenCentral()
+        maven { url "https://repo1.maven.org/maven2/" }
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:8.13.0'
@@ -24,11 +24,11 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
-        mavenCentral()
-        // Maven Central meldet zeitweise 404 für vorhandene Dateien (20.11.2026 mehrfach in der CI): zweiter Spiegel derselben Dateien.
-        maven { url "https://repo1.maven.org/maven2/" }
-        // 21./22.11.2026: Maven Central drosselte die CI mit 429 auf beiden Adressen – Googles Spiegel von Maven Central als dritte Quelle.
+        // 19.12.2026 (wie Familienakte #400): Maven Central (und repo1, dasselbe Netz) drosselt die CI mit 429 – zuerst Googles Spiegel von
+        // Maven Central, dann Maven Central selbst, dann repo1 (meldete am 20.11. zeitweise 404). Gleiche Dateien, Prüfsummen prüft Gradle wie immer.
         maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+        mavenCentral()
+        maven { url "https://repo1.maven.org/maven2/" }
     }
 }
 
