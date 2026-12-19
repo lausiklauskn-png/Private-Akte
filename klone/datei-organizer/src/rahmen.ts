@@ -46,6 +46,8 @@ export type Rahmen = { name: string; uebergeben: (p: RahmenPaket) => Promise<Rah
   fortschritt?: (v: RahmenVorgang) => void;
   /** 3 Texterkennung der Hülle (R9; Genau/Schnell wählt die Hülle). Dann entfällt die Karte „Texterkennung“ im Organizer. */
   ocr?: (c: HTMLCanvasElement) => Promise<RahmenZeile[]>;
+  /** 2.28.130 (Tempo): dieselbe Seite einmal mit „Genau“ der Hülle – der automatische Lauf liest „Schnell“ und nur schlecht gelesene Seiten genau */
+  ocrGenau?: (c: HTMLCanvasElement) => Promise<RahmenZeile[]>;
   /** 6 Lernbericht: ganzer Stand der Zählwerte, entprellt. Nur feste Schlüssel, keine Texte, Namen, Dateinamen. */
   lernen?: (werte: LernWert[]) => void;
   /** 7 Ordnerwahl der Hülle (Android): alle Dateien samt Unterordnern; null = abgebrochen. */
@@ -134,7 +136,7 @@ export function rahmen(): Rahmen | null {
   const ziel = zielLesen(r.ziel);
   const objekt = (k: string, fn: string[]) => { const o = r[k] as Record<string, unknown> | undefined; return o && typeof o === "object" && fn.every((x) => typeof o[x] === "function") ? { [k]: o } : {}; };
   // Haken nur, wenn sie die richtige Art haben – sonst so, als gäbe es sie nicht.
-  return { name: r.name, ...f("uebergeben"), ...(ziel ? { ziel } : {}), ...f("zielAendern"), ...f("zielBereit"), ...(zieleLesen(r.ziele) ? { ziele: zieleLesen(r.ziele)! } : {}), ...f("fortschritt"), ...f("ocr"), ...f("lernen"), ...f("ordnerWaehlen"), ...f("wach"), ...f("speicherFrei"), ...f("kiDirekt"), ...f("haushalt"), ...f("ich"), ...f("ichImText"), ...f("personImText"), ...f("gesundheitZurKi"), ...f("leckPruefen"), ...objekt("lesart", ["lesen", "waehlen"]), ...objekt("textNutzen", ["lesen", "waehlen"]), ...objekt("stapelOrdner", ["gemerkt", "wieder"]), ...(schriftOk(r.schrift) ? { schrift: r.schrift } : {}) } as Rahmen;
+  return { name: r.name, ...f("uebergeben"), ...(ziel ? { ziel } : {}), ...f("zielAendern"), ...f("zielBereit"), ...(zieleLesen(r.ziele) ? { ziele: zieleLesen(r.ziele)! } : {}), ...f("fortschritt"), ...f("ocr"), ...f("ocrGenau"), ...f("lernen"), ...f("ordnerWaehlen"), ...f("wach"), ...f("speicherFrei"), ...f("kiDirekt"), ...f("haushalt"), ...f("ich"), ...f("ichImText"), ...f("personImText"), ...f("gesundheitZurKi"), ...f("leckPruefen"), ...objekt("lesart", ["lesen", "waehlen"]), ...objekt("textNutzen", ["lesen", "waehlen"]), ...objekt("stapelOrdner", ["gemerkt", "wieder"]), ...(schriftOk(r.schrift) ? { schrift: r.schrift } : {}) } as Rahmen;
 }
 /** Fortschritt an die Hülle (R6), wenn sie ihn haben will. text/wert/max wie im Ladebalken; null = Ende. */
 export function rahmenVorgang(id: string, v: { text: string; wert?: number; max?: number } | null) {

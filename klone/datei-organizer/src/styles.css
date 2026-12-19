@@ -762,7 +762,9 @@ strong.mit-mitte > .name-link { display: block; text-align: left; min-width: 0; 
 .rueckfragen-liste .feld-eingabe { width: 100%; box-sizing: border-box; height: 1.75rem; }
 /* 123 (FA #407): kurze Laufzeile – eine Zeile „PDF 70/93 · liest S. 23/40 · Anhalten · ▾“, Einzelheiten darunter */
 .nacht-zeile[data-nachtlauf="laeuft"] { flex-wrap: wrap; align-items: center; }
-.nacht-zeile > .lauf-kurz-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nacht-zeile > .lauf-kurz-text { display: inline-flex; min-width: 0; flex: 1 1 0; white-space: nowrap; }
+.lauf-kurz-text > .lauf-kurz-vorn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lauf-kurz-text > .lauf-rest { flex: 0 0 auto; white-space: pre; }
 .nacht-zeile .lauf-pfeil { flex: 0 0 auto; width: 1.75rem; height: 1.75rem; min-height: 0; padding: 0; font-size: .875rem; line-height: 1; }
 .nacht-zeile > .lauf-details { flex: 1 1 100%; font-size: .92em; color: var(--muted); overflow-wrap: anywhere; }
 .nacht-zeile > .lauf-details[hidden] { display: none; }

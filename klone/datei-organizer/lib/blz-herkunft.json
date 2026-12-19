@@ -1,0 +1,14 @@
+{
+  "quelle": "Deutsche Bundesbank, Bankleitzahlendatei – über das Paket schwifty 2026.11.4 (PyPI, MIT, bank_registry/generated_de.json)",
+  "stand": "schwifty 2026.11.4 (das genaue Gültig-ab-Datum der Bundesbank-Datei nennt das Paket nicht)",
+  "quelle_sha256": "64fbb693f42c68a74aa85514052f9b165c10c08b2c874bbd742c99bf842e7bd9",
+  "eintraege": 3622,
+  "mehrdeutig": 3,
+  "datei": "lib/blz-daten.ts",
+  "datei_sha256": "f44dbd5b625092a46f6321beffdc9903178f1d6d221d7f2e38ed07f1e36dd287",
+  "felder": [
+    "blz",
+    "bezeichnung",
+    "bic"
+  ]
+}

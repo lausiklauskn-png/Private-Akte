@@ -51,9 +51,11 @@ import { kopieHolen, kopienLeeren, kopienPfade, kopienSchreiber, kopienSchutz, k
 import { arbeitEintrag, arbeitLesen, arbeitPfade, arbeitRaeumen, type ArbeitEintrag } from "./arbeit-ablage.ts";
 import { pause } from "./pause.ts";
 import { gesiebt, hakenBereinigen, hakenFp, hakenGilt, istFertig, mitHaken, offenFuerKi, zuBestaetigen } from "./ziel.tsx";
+import { VORBILD_GRUND, vorbildAbgleich, type VorbildSpeicher } from "../lib/vorbild.ts";
+const VORBILD_KEY = "do-vorbilder-v1";
 import { briefDatum, namensVorschlag } from "./namens-vorschlag.ts";
 
-export const FASSUNG = "0.4.44";
+export const FASSUNG = "0.4.46";
 // Ladeanzeige: „suchen“ = Ordner wird durchgesehen (Zahl noch unbekannt), „lesen“ = Datei für Datei, „stand“ = gemerkter Stand beim Start.
 export type Fortschritt = { phase: "stand" | "suchen" | "lesen" | "uebergeben" | "neu"; fertig: number; gesamt: number; name?: string; haelt?: boolean };
 // Mail-Anhänge für die Familienakte: „Mail.eml › Anhang.pdf“ ↔ „Mail.eml/Anhang.pdf“ (die Akte liest den Namen nach dem letzten „/“).
@@ -173,6 +175,18 @@ function useOrganizer() {
     setGeladen(true); setFortschritt((f) => (f?.phase === "stand" ? null : f));
     geladenRef.current = true; for (const f of geladenWarte.current.splice(0)) f();
   })(); }, []);
+  // 2.28.130 (HS5/Klaus 19.12.): Abgleich mit schon Ausgefülltem – bestätigte Dokumente sind Vorbilder; andere mit derselben starken Kennung
+  // (Konto, Personal-/Kunden-/Vertragsnummer …) übernehmen Absender, Person, Bereich, Art (lib/vorbild.ts). Läuft nach jeder Änderung der Liste,
+  // ändert nur, was sich ändert (konvergiert); von dir Angefasstes und Dokumente mit gültigem Haken bleiben. Gemerkt wird je Kennung nur ein Hash.
+  const vorbildSelbst = useRef<{ von: Datei[] | null; mal: number }>({ von: null, mal: 0 });
+  useEffect(() => { if (!geladen || !dateien.length) return;
+    // Schutz: kommt die Liste aus dem eigenen Abgleich zurück und ändert er sie wieder, höchstens zweimal in Folge (nie eine Endlosschleife)
+    const sv = vorbildSelbst.current; if (dateien === sv.von) { if (++sv.mal > 2) return; } else sv.mal = 0;
+    let speicher: VorbildSpeicher = {}; try { speicher = JSON.parse(localStorage.getItem(VORBILD_KEY) || "{}") || {}; } catch { /* neu */ }
+    const r = vorbildAbgleich(dateien, { speicher, bestaetigt: (d, f) => hakenGilt(d) || (!!d.felder[f]?.wert && (!!d.bestaetigt?.[f] || d.felder[f]!.quelle === "du" || d.felder[f]!.quelle === "ki")) });
+    try { localStorage.setItem(VORBILD_KEY, JSON.stringify(r.speicher)); } catch { /* nur für diese Sitzung */ }
+    if (r.geaendert) { sv.von = r.dateien; dateienRef.current = r.dateien; setDateien(r.dateien); }
+  }, [dateien, geladen]);
   // 2.28.125 (HS5/Klaus 18.12.: Briefe aus dem Nachtlauf behielten nach dem Update die alten Werte): nach einem Wechsel der Sieb-Regeln (KERN_STAND)
   // einmal alles neu einordnen, was nicht von dir bzw. der KI stammt – im Hintergrund, EINE Laufzeile; Bestätigtes und gültige Haken bleiben.
   // Lernregeln auf den eigenen Namen (fälschlich als Absender bestätigt) werden beim Start verworfen.
@@ -698,7 +712,16 @@ function useOrganizer() {
       // Haken und Werte eines früheren KI-Plans (HS5: einheitlich wie beim Neu-Einordnen); ein gültiger Haken bleibt gültig für die neuen Werte. (Vorher: Bestätigtes blieb, Haken-Briefe gar nicht.)
       const hatteHaken = hakenGilt(d);
       let n = ohneErsatzDatum(d);
-      const nur = (f: FeldName, w?: string) => (vonHandGeaendert(d.felder[f]) ? undefined : w); // HS5 18.12.: nur von Hand Geändertes (Stift, Trennlinie) bleibt
+      // 2.28.130 (HS5/Klaus 19.12.): ein Wert aus einem bestätigten Vorbild (gleiche Kennung) wird nie still überschrieben – sagt die KI etwas anderes,
+      // bleibt der Wert des Vorbilds und das Feld steht auf „bitte prüfen“ (Grund nennt beide)
+      const widerspruch: Array<[FeldName, string, string]> = [];
+      const gleich = (a: string, b: string) => a.toLocaleLowerCase("de").replace(/\s+/g, " ").trim() === b.toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
+      const nur = (f: FeldName, w?: string) => {
+        if (vonHandGeaendert(d.felder[f])) return undefined; // HS5 18.12.: nur von Hand Geändertes (Stift, Trennlinie) bleibt
+        const alt = d.felder[f];
+        if (w && alt?.wert && (alt.grund || "").startsWith(VORBILD_GRUND) && !gleich(w, alt.wert)) { widerspruch.push([f, alt.wert, w]); return undefined; }
+        return w;
+      };
       const felder: Array<[FeldName, string | undefined]> = [["kategorie", nur("kategorie", x.kategorie)], ["frist", nur("frist", x.frist)], ["schriftstueck", nur("schriftstueck", x.schriftstueck)], ["absender", nur("absender", x.absender)], ["betrifft", nur("betrifft", x.betrifft)]];
       for (const [feld, wert] of felder) {
         if (!wert) continue;
@@ -724,7 +747,11 @@ function useOrganizer() {
         const k: Korrektur = { zeit, pfad: d.pfad, feld: feld as FeldName, von: wert, zu: wert, bestaetigt: true };
         n = vonKi(korrigiereDatei(n, feld as FeldName, wert), feld as FeldName, "mit dem Plan der KI von dir übernommen"); r = lernen(r, n, k); neuV.push(k);
       }
-      if (hatteHaken) n = { ...n, haken: true, hakenFp: hakenFp(n) };
+      for (const [f, vorbild, ki] of widerspruch) {
+        const best = { ...(n.bestaetigt || {}) }; delete best[f];
+        n = { ...n, bestaetigt: best, felder: { ...n.felder, [f]: { wert: vorbild, sicher: false, quelle: "gelernt", grund: `${VORBILD_GRUND}: „${vorbild}“ – die KI sagt „${ki}“, bitte prüfen` } } };
+      }
+      if (hatteHaken && !widerspruch.length) n = { ...n, haken: true, hakenFp: hakenFp(n) };
       // 2.28.125: Beträge mit Rolle aus dem Plan (Quelle „ki“) ersetzen die gelesenen derselben Rolle; von dir geänderte bleiben
       if (x.betraege?.length) { const ki: Betrag[] = x.betraege.flatMap((b) => { const c = centAus(b.betrag), r = rolleAus(b.rolle); return c && r ? [{ rolle: r, cent: c, quelle: "ki" as const, sicher: true, grund: "aus dem Plan der KI" }] : []; });
         const du = (n.betraege || []).filter((b) => b.quelle === "du");

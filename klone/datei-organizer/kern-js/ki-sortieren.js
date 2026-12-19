@@ -22,6 +22,7 @@ const KI_ARTEN_FEIN = {
 };
 const KI_ARTEN = [...SCHRIFTSTUECKE.filter((a) => a !== "Foto" && a !== "Unklar"), ...Object.keys(KI_ARTEN_FEIN)];
 const AUSSCHLUSS_REGEL = "Bevor du fragst oder \u201Eniedrig\u201C w\xE4hlst: pr\xFCfe, ob die Antwort aus den \xFCbrigen Unterlagen dieses Auftrags folgt (Zeitr\xE4ume, Eintritt/K\xFCndigung, Absender, Aktenzeichen, Reihenfolge der Daten). Gibt es im fraglichen Zeitraum nur EINE passende Stelle, Firma oder einen Vertrag, ordne zu und frage nicht. Frage nur, wenn nach dem Ausschluss wirklich zwei oder mehr M\xF6glichkeiten bleiben. Ordnest du so zu: sicher h\xF6chstens \u201Emittel\u201C, und die begruendung beginnt mit \u201EAusschluss:\u201C und nennt kurz den Grund (z. B. \u201EAusschluss: Mai 2024 nur \u27E6FIRMA\u27E7, K\xFCndigung zum 31.10.\u201C).";
+const VORBILD_REGEL = "Steht \xFCber einem Schriftst\xFCck \u201E[Vorbild (von mir best\xE4tigt, gleiche \u2026): \u2026]\u201C, sind das Werte eines anderen, von mir best\xE4tigten Schriftst\xFCcks mit derselben Kennung (Konto, Personal-, Kunden-, Vertragsnummer \u2026). \xDCbernimm Absender, Person, Bereich und Art von dort, au\xDFer der Text widerspricht deutlich \u2013 dann nenne den Widerspruch in der begruendung.";
 const UNSICHTBAR = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]|[\u{E0000}-\u{E007F}]/gu;
 const STEUER = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const rein = (t) => t.replace(UNSICHTBAR, "").replace(STEUER, "").normalize("NFC");
@@ -53,6 +54,7 @@ function sortierAuftrag(stuecke, o = {}) {
     ...KI_ARTEN.map((a) => `- ${a}`),
     "",
     AUSSCHLUSS_REGEL,
+    VORBILD_REGEL,
     ...o.rueckfragen ? ["", "Erst nachfragen: Ist dir bei einzelnen Schriftst\xFCcken etwas unklar (Fach, Art, Frist, Vorgang, ob doppelt), stelle zuerst h\xF6chstens 8 kurze, nummerierte Fragen, jeweils mit der Kennung (z. B. \u201ED07: \u2026\u201C), und warte auf meine Antworten. Platzhalter bleiben Platzhalter. Ist nichts unklar, gleich den Plan.", "Nach meinen Antworten (oder wenn nichts unklar ist):"] : [],
     "",
     "Der Plan enth\xE4lt jedes Schriftst\xFCck genau einmal \u2013 alle Kennungen, auch die ohne Frage oder ohne Zweifel.",
@@ -338,6 +340,7 @@ export {
   KI_ARTEN,
   KI_ARTEN_FEIN,
   KI_SORTIEREN_FASSUNG,
+  VORBILD_REGEL,
   echteLecks,
   firmenBleiben,
   firmenSchuetzen,

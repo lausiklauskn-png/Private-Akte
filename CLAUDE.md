@@ -41,6 +41,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Lesetempo und Vorbild-Abgleich (19.12.2026, Bausitzung „PA-Organizer“ der HS5) – Zweig `claude/pa-0953`, Fassung 0.9.53 (Code 143, Ansage HS5), nicht ausgegeben
+
+- Klone: `datei-organizer` @ `b71ac8a` (DO 0.4.46: Lesetempo Hybrid + „Rest ≈“, Abgleich mit bestätigten Dokumenten `lib/vorbild.ts`, Bank aus der BLZ), `familienakte` @ `ae8ca65` (FA 2.28.130, Merge von #440: Organizer-Klon und Sortier-Kern mit Lesetempo, Vorbild, BLZ).
+- **Vorbild-Abgleich braucht in der Hülle nichts:** er läuft ganz im Organizer über dessen eigene Liste (bestätigte Felder, Speicher `do-vorbilder-v1` – im Rahmen über die Brücke als `pa_…`).
+  Nachgesehen in FA #440: dort keine Brücke und kein `DO_RAHMEN`-Haken, der bestätigte Dokumente der Akte an den Organizer gibt (#440 ändert nur Klon, Sortier-Kern, Fassung) – also auch hier keiner.
+  Bestätigte Unterlagen der Akte als Vorbilder bräuchten erst einen Haken im DO (`src/rahmen.ts`).
+- **Lesetempo:** `DO_RAHMEN.ocrGenau` ist freiwillig; die Akte setzt weder `ocr` noch `ocrGenau` → der Organizer im Rahmen liest mit seinem eigenen Lesekern (Hybrid, Restzeit).
+- Proben: `run-vorbild-tests` 30 und `run-stapel-tempo-tests` 12 über den Klon, `person-im-text` 14, Organizer-Proben, `stapel-ki` 10, übrige siehe PR. Am Gerät ungeprüft.
+
 ## Schreiben robuster (19.12.2026, Bausitzung „PA-Organizer“ der HS5, Folge aus `schreiben-sperre` 1 von 8 rot) – Zweig `claude/pa-schreiben-robuster`, Fassung nicht erhöht, nicht ausgegeben
 
 - **Ursache (belegt):** unter Last (je Kern ein beschäftigter Prozess) gab `registerErneut` in 1 von 10 Läufen auf – 6 kurze Versuche (< 1 s) verloren gegen ein zweites Fenster, das ohne Pause schreibt.

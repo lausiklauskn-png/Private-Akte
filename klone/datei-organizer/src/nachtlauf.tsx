@@ -21,7 +21,7 @@ import { ausAuswahl, nativerOrdner, nativWaehlen } from "./quellen.ts";
 import { ordnerInhaltWaehlen } from "./ordner-wahl.ts";
 import { kopienStand, mb } from "./datei-speicher.ts";
 import { arbeitMoeglich, haeppchenBytes, SPEICHER_PAUSE_AB, speicherAnteil } from "./arbeit-ablage.ts";
-import { nachtlauf, type Nachtlauf, type NachtlaufSpeicher, type NachtlaufStand } from "../stapel-werkzeug/nachtlauf.ts";
+import { nachtlauf, restText, type Nachtlauf, type NachtlaufSpeicher, type NachtlaufStand } from "../stapel-werkzeug/nachtlauf.ts";
 import type { StapelQuelle, StapelTeil } from "../stapel-werkzeug/anschluss";
 import { Aktiv, kurzAus, laufText, phaseVon, useBewegung } from "../stapel-werkzeug/aktiv.tsx";
 import { phaseText } from "../stapel-werkzeug/aktiv-text.ts";
@@ -129,7 +129,7 @@ function motor(): Nachtlauf {
     // Neuansetzen derselben Datei: die gemerkten Seiten kommen sofort – sagen, dass es dort weitergeht
     if (m.aktuell.seiten && !ersteSeite.has(m.aktuell.name)) ersteSeite.set(m.aktuell.name, m.aktuell.seite);
     const fort = (ersteSeite.get(m.aktuell.name) || 0) > 1 ? ` · setzt bei Seite ${ersteSeite.get(m.aktuell.name)} fort` : "";
-    stand = { ...stand, bewegt: m.bewegt, aktuellPfad: pfadJetzt || stand.aktuellPfad, text: stand.haltWunsch ? "Hält nach der aktuellen Datei an …" : laufText({ pdf: nr, pdfs: stand.stapel, seite: m.aktuell.seite, seiten: m.aktuell.seiten, speichern: m.aktuell.speichern, name: m.aktuell.name, zusatz: fort.replace(/^ · /, "") || undefined }) };
+    stand = { ...stand, bewegt: m.bewegt, aktuellPfad: pfadJetzt || stand.aktuellPfad, text: stand.haltWunsch ? "Hält nach der aktuellen Datei an …" : laufText({ pdf: nr, pdfs: stand.stapel, seite: m.aktuell.seite, seiten: m.aktuell.seiten, speichern: m.aktuell.speichern, name: m.aktuell.name, zusatz: [fort.replace(/^ · /, ""), m.restMs ? `Rest ≈ ${restText(m.restMs)}` : ""].filter(Boolean).join(" · ") || undefined }) }; // 2.28.130: geschätzte Restzeit
     melden(); rahmenVorgang("do-nachtlauf", { text: `Automatisch · ${stand.text}`, wert: nr, max: stand.stapel });
   });
   return motorObj;
@@ -459,7 +459,9 @@ export function NachtlaufZeile({ z, nurPruefen, zumPruefen }: { z: AppZustand; n
   if (s.laeuft) return <p className={`status-zeile nacht-zeile${haengt ? " haengt" : ""}`} role="status" aria-live="polite" data-nachtlauf="laeuft"><Aktiv bewegt={zuletzt || s.bewegt} onNeu={nachtNeu}/>
     {kurzAus(s.text) ? <>
       {/* 123 (Klaus 17.12., FA #407): sichtbar nur „PDF 70/93 · liest S. 23/40“; Name, Phase und Zusatz hinter ▾ (ab Werk zu) */}
-      <span className="lauf-kurz-text" title={s.text} data-lauf-kurz>{kurzAus(s.text)}</span>
+      {/* 2.28.130: „· Rest ≈ …“ bleibt am Handy sichtbar – gekürzt wird nur der Teil davor */}
+      <span className="lauf-kurz-text" title={s.text} data-lauf-kurz>{(() => { const k = kurzAus(s.text) || "", i = k.indexOf(" · Rest ≈ ");
+        return i < 0 ? <span className="lauf-kurz-vorn">{k}</span> : <><span className="lauf-kurz-vorn">{k.slice(0, i)}</span><span className="lauf-rest" data-lauf-rest>{k.slice(i)}</span></>; })()}</span>
       {!s.haltWunsch && <button type="button" className="text-link" onClick={nachtAnhalten} data-nacht-anhalten>Anhalten</button>}
       <button type="button" className="icon-button lauf-pfeil" aria-expanded={details} aria-label={details ? "Einzelheiten zuklappen" : "Einzelheiten zeigen"} title={details ? "Einzelheiten zuklappen" : "Einzelheiten zeigen"} onClick={() => setDetails((v) => !v)} data-lauf-pfeil={details ? "auf" : "zu"}>{details ? "▴" : "▾"}</button>
       <span className="lauf-details" hidden={!details} data-lauf-details>{lauf.dauert && !haengt ? <><span className="stapel-phase" data-stapel-phase>{phaseText(phase, lauf.seit)}</span> · </> : null}{s.text}</span>

@@ -10,6 +10,7 @@
  * Das gespeicherte Bild/PDF wird nie verändert – geputzt wird eine Kopie nur für die Erkennung.
  */
 import { nativPlattform } from "./quellen.ts";
+import { lesezeitMerken } from "./lernbericht.ts";
 
 type Putzen = { FASSUNG: number; fensterAnbinden: (w: Window, o: Record<string, unknown>) => boolean };
 type Paddle = { lesen: (c: unknown, o?: object) => Promise<unknown>; mehrfaden?: () => boolean };
@@ -58,6 +59,7 @@ export function lesekernAnbinden(skript: (rel: string) => Promise<void>): Promis
       auslassen: () => { const j = vomPruefkern(); if (j) lesekernStand.ausgelassen++; return j; },
       melde: (m: { leser?: string; ersatz?: string }) => {
         lesekernStand.geputzt++; lesekernStand.letzte = m;
+        if (typeof (m as { ms?: number }).ms === "number") lesezeitMerken("putzen", (m as { ms: number }).ms); // 2.28.130: Putzen je Seite für den Lernbericht
         if (m.leser === "paddle") lesekernStand.paddle++;
         if (m.ersatz) { lesekernStand.ersatz++; lesekernStand.ersatzGrund = m.ersatz; }
       },

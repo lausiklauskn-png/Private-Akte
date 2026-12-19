@@ -1374,6 +1374,12 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>Schneller lesen: der automatische Lauf liest erst „Schnell“ und nur schlecht gelesene Seiten „Genau“; die Laufzeile zeigt, wie lange es noch etwa dauert („Rest ≈ …“).</li>
+        <li>Was du bestätigt hast, hilft bei den übrigen: Unterlagen mit derselben Kennung (Konto, Personal-, Kunden-, Vertragsnummer …) übernehmen Absender, Person, Bereich und Art – nie Datum oder Betrag, nie etwas, das du selbst geändert hast; der Grund steht dabei.</li>
+        <li>Kontoauszüge ohne Bank im Kopf: die Bank kommt aus der Bankleitzahl der IBAN (Verzeichnis der Bundesbank), wenn sie eindeutig ist.</li>
+        <li>Person und Absender ohne Rückfrage, wenn beides auf der Seite steht: der Name im Anschriftfeld (auch „Nachname, Vorname“ oder mit Lesefehlern) ist die Person, ein Absender gilt als sicher, wenn er an zweiter Stelle steht (Rücksendezeile, Fußzeile, Gruß).</li>
+        <li>Werkstattrechnungen: als Absender gilt der Betrieb, nicht nur die Marke im Logo; mit Kennzeichen oder Fahrgestellnummer kommen sie zu „Auto &amp; Mobilität“ (bzw. „Motorrad“). Folgeseiten mit derselben Rechnungsnummer bleiben beim Trennen am Brief.</li>
+        <li>Nach dem Update ordnet der Organizer einmal alles mit den neuen Regeln neu ein; was du von Hand geändert hast, bleibt.</li>
         <li>„Mit großer KI sortieren“: die KI schließt erst aus den übrigen Unterlagen (Zeiträume, Kündigung, Absender) und fragt nur, wenn danach mehrere Möglichkeiten bleiben; so Zugeordnetes steht als „mittel · Ausschluss: …“ mit Grund.</li>
         <li>„Mit großer KI sortieren“: unter „Kennungen“ siehst du, welche Datei D01, D02 … ist; Rückfragen der KI fügst du ein und beantwortest sie je Datei – die Antworten gehen verdeckt hinaus.</li>
         <li>„Unsicher“ heißt nur noch: Art oder Bereich offen. Fehlt nur Absender oder Person, steht leise „Absender?“/„Person?“ an der Zeile. Ein Kfz-Kennzeichen ordnet in „Auto &amp; Mobilität“ ein; das Auge zeigt die Vorschau gleich und mit Punkten, bis sie da ist.</li>

@@ -9,12 +9,62 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
-**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); nächste Fassung 0.4.45 (Code 85).
+**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); **0.4.45 ist veröffentlicht – nur Android** (19.12., Code 85, von main f2fa959, Release `v0.4.45`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`; Windows bewusst ausgelassen, kommt mit 0.4.46) – nicht erneut ausgeben; nächste 0.4.46 (Code 86).
 
 **„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
+
+## 0.4.46 (Code 86, Vorrat v67; HS5/Klaus 19.12.2026, Sammel mit FA 2.28.130) – nicht veröffentlicht, Ausgabe durch HS5
+
+- Fassung 0.4.46 in allen Versionsdateien (`package.json`, `package-lock.json`, `android/app/build.gradle` Code 86, `windows/` package/Cargo (nur `datei-organizer-pro`, nicht `chrono`)/tauri.conf,
+  `src/public/version.json`, `FASSUNG` in `src/app.tsx`), Vorrat `datei-organizer-v67`. Inhalt gegenüber 0.4.45 (f2fa959, nur Android ausgegeben): #196 Lesetempo (Hybrid, „Rest ≈“,
+  Lesezeit im Lernbericht) und Vorbild-Abgleich, #197 Bank aus der Bankleitzahl. `KERN_STAND` unverändert (2.28.129: der Abgleich läuft eigens, die Siebe sind gleich).
+  „Was ist neu“ (Hilfe) um drei Zeilen ergänzt. Windows wird mit 0.4.46 wieder ausgegeben (0.4.45 nur Android).
+- **Funde beim Foto (in diesem PR):** (1) Paket @ FA `dc0a43b` (FA #439 gemergt): Restzeit auch bei einseitigen Scans – die Zeit je Seite wird über den Wechsel zur
+  nächsten Datei gemessen (vorher nie „Rest ≈“ bei lauter einseitigen PDFs). (2) Laufzeile am Handy: „· Rest ≈ …“ bleibt stehen, gekürzt wird nur der Teil davor (`.lauf-rest`).
+  (3) Vorbild-Abgleich: der mittlere Schritt (gleicher Absender + Art) überschreibt keine starke Kennung mehr (`MITTEL_GRUND` in `lib/vorbild.ts`); Probe `run-vorbild-tests` 30
+  (Gegenprobe gegen f2fa959 ROT 16), Prüfstapel unverändert.
+
+## 0.4.45 (Code 85, Vorrat v66; HS5/Klaus 19.12.2026: alle Pro-Varianten aktuell, #195) – **veröffentlicht 19.12. nur Android** (Lauf 50508235227, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`), nicht erneut ausgeben; nächste 0.4.46 (Code 86)
+
+- Fassung 0.4.45 in allen Versionsdateien (`package.json`, `package-lock.json`, `android/app/build.gradle` Code 85, `windows/` package/Cargo/tauri.conf, `src/public/version.json`,
+  `FASSUNG` in `src/app.tsx`), Vorrat `datei-organizer-v66`. Inhalt gegenüber 0.4.44 (da998f5): #192 Person/Absender ohne Rückfrage (Haushalt, „du“, Person aus der Akte),
+  #193 Werkstattrechnungen (Betrieb statt Marke, „Nachname, Vorname“, Trennen nach Rechnungsnummer), #194 Bereich Auto & Mobilität/Motorrad; `KERN_STAND` 2.28.129 → einmal neu einordnen.
+  „Was ist neu“ (Hilfe) um drei Zeilen ergänzt. Nach der Ausgabe: Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`, nächste 0.4.46 (Code 86).
+
+## 2.28.130 / 0.4.46 Lesetempo (HS5/Klaus 19.12.2026, Gerätefund in FA: nach über 24 h erst 51 von 122 Scans, Zweig `claude/do-lesetempo`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Paket @ FA 173da69 (FA #438 gemergt):** der automatische Lauf liest „Schnell“, schlecht gelesene Seiten einmal „Genau“ (Hybrid, `nachlesen`), nach 2 schlechten Seiten in Folge
+  gleich „Genau“ (jede 4. Seite wieder „Schnell“, `direktGenau`); „Rest ≈ x h“ aus dem gleitenden Mittel je Seite (`restSchaetzen`/`restText`, Stand `msSeite`/`restMs`, übersteht Update).
+  Probe `scripts/run-stapel-tempo-tests.mjs` (11, byte-gleich mit FA, im Bau), Gegenprobe `--gegenprobe` ROT (4).
+- **Organizer:** im Rahmen liest er schlecht gelesene Seiten mit „Genau“ der Hülle (`DO_RAHMEN.ocrGenau`; vorher gab er im Rahmen gar nicht nach – der Lauf erzwang „Genau“ für jede Seite);
+  Laufzeile „… · Rest ≈ x h“ (`src/nachtlauf.tsx`); Lesezeit je Seite im Lernbericht (`lesezeitMerken` in `src/lernbericht.ts`: schnell/genau samt Putzen, Putzen allein aus dem
+  eigenen Lesekern; Abschnitt `lesezeit` mit `ms_je_seite`, nicht unter den Klickwegen). Probe `tests/lesetempo-probe.mjs` (5), Gegenprobe gegen 0.4.45 f2fa959 ROT (3).
+- **Messung (FA `tests/ui/_lesetempo-messung.mjs`, 10 Seiten, Prüfrechner):** gut gescannt 3,7× schneller, gemischt 1,8×, ganz schlecht 0,85× (Treffer überall wie „Genau“).
+
+## 2.28.130 / 0.4.46 Abgleich mit schon Ausgefülltem (HS5/Klaus 19.12.2026, Auftrag 2, Zweig `claude/do-lesetempo`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Kern `lib/vorbild.ts` (neu, FA/PA ziehen nach):** bestätigte bzw. von Hand geänderte Dokumente sind Vorbilder; andere mit derselben starken Kennung übernehmen Absender, Person,
+  Bereich, Art (nie Datum/Betrag) sicher mit Grund „wie bestätigtes Dokument „<Name>“ · gleiche <Kennung> …<Ende>“ (Tabelle `WEITER`: Konto, Personal-, Kunden-, Vertrags-,
+  Zähler-, Mitgliedsnummer, Steuernummer, Aktenzeichen, Kennzeichen nur als einziges). Konto nur aus dem Kopf (vor der ersten Buchungszeile; IBAN mit einem Lesefehler über die
+  Prüfziffer berichtigt, `ibanBerichtigen`; Konto + BLZ; Kontonr mit Feldwort), „Kontoinhaber:“ als Vorschlag. Mittel (gleicher Absender + gleiche Art) nur bei Lohnunterlagen.
+  Nie überschrieben: Bestätigtes, Stift, „bitte prüfen“; anderer sicherer Name → bleibt mit „Vorbild … sagt … – nicht übernommen“ (genau einmal); widersprechen sich die Vorbilder,
+  gilt keiner, früher Übernommenes wird unsicher („… sagen Verschiedenes“); „unbekannt“ u. ä. ist kein Vorbild-Wert. Korrektur am Vorbild zieht nach. Gemerkt je Kennung nur ein Hash
+  (`do-vorbilder-v1`). Jede Kennung gilt nur für die Dokumente, die sie tragen (kein Raten nach Zeitraum). Schalter `__vorbildAlt`.
+- **App:** Abgleich nach jeder Änderung der Liste (`src/app.tsx`, Schutz gegen Endlosschleife: höchstens zweimal in Folge auf die eigene Liste). **KI:** je offenem Dokument eine Zeile
+  „[Vorbild …]“ vor dem Text (maskiert wie der Text, `vorbildZeile`), Regel `VORBILD_REGEL` im Auftrag; sagt die KI etwas anderes als das Vorbild, bleibt der Vorbild-Wert,
+  Feld „bitte prüfen“ mit beiden Werten (`planUebernehmen`).
+- **Messung** (Prüfstapel, je Kennung das erste Dokument mit dem Soll bestätigt, 543): Absender sicher richtig 1318 → 1323, falsch 81 → 82; Person 891 → 902, falsch 49 → 49;
+  Bereich 1244 → 1270, falsch 103 → 104; ohne Bestätigung 0 Änderungen.
+- **Bank aus der Bankleitzahl (HS5 19.12., Zweig `claude/do-blz`):** `lib/blz-daten.ts` (nur BLZ, Bezeichnung, BIC; keine Adressen; 3622 BLZ, 3 mehrdeutig, alte BLZ bleiben für alte Auszüge)
+  erzeugt nur von `tools/blz-nachziehen.mjs` (`--bundesbank <Datei> --stand <Datum>` amtlich, `--schwifty <whl>` dieselben Daten über PyPI, `--pruefen` im Bau), Herkunft `lib/blz-herkunft.json`
+  (jetzt schwifty 2026.11.4 – die Bundesbank ist aus dem Netz der Sitzung gesperrt; mit der amtlichen Datei neu ziehen, sobald sie da ist). `bankAusBlz` in `lib/blz.ts`.
+  Im Abgleich: Kontoauszug, Konto aus dem Kopf, Absender offen/unsicher, kein Vorbild → Bank sicher nur bei eindeutiger BLZ (Grund „Bank aus der Bankleitzahl 370 501 98 (Verzeichnis der
+  Bundesbank)“); Vorbild geht vor. Schalter `__blzAlt`. Prüfstapel: alle Auszüge tragen die Platzhalter-IBAN → keine Änderung; Wirkung nur in der Probe (`run-vorbild-tests` 29, Gegenprobe gegen 41af684 ROT).
+- Proben `scripts/run-vorbild-tests.mjs` (23, im Bau), Gegenprobe gegen f2fa959 ROT (13); `tests/vorbild-probe.mjs` (9, App: 12 Abrechnungen mit Personalnummer, Stift,
+  Widerspruch, Ruhe nach Neustart, zwei verschiedene Vorbilder), Gegenprobe gegen f2fa959 ROT (5).
 
 ## Feste Höhen und Maße (verbindlich, Klaus/HS2 14.12.2026)
 

@@ -47,6 +47,17 @@ export function eingelesenZaehlen(l: Array<{ auffaellig?: unknown; doppeltVon?: 
   const d = l.filter((x) => x.doppeltVon).length, g = l.filter((x) => x.auffaellig).length, u = l.filter((x) => !x.auffaellig && !(x.volltext || "").trim()).length;
   if (d) zaehlen("dateien.doppelt", d); if (g) zaehlen("dateien.gesperrt", g); if (u) zaehlen("dateien.unlesbar", u);
 }
+/** 2.28.130 (Tempo, HS5): Lesezeit je Seite messen – „schnell“/„genau“ (Erkennen samt Putzen) und „putzen“ allein (nur der eigene Lesekern).
+ *  Nur Summen und Zahl der Seiten, keine Inhalte. */
+export function lesezeitMerken(art: "schnell" | "genau" | "putzen", ms: number) {
+  if (!Number.isFinite(ms) || ms <= 0 || ms > 30 * 60000) return;
+  zaehlen(`lesen.${art}.seiten`); zaehlen(`lesen.${art}.ms`, ms);
+}
+function lesezeit(z: Record<string, number>): Record<string, { seiten: number; ms_je_seite: number }> {
+  const r: Record<string, { seiten: number; ms_je_seite: number }> = {};
+  for (const a of ["schnell", "genau", "putzen"]) { const n = z[`lesen.${a}.seiten`] || 0; if (n) r[a] = { seiten: zahl(n), ms_je_seite: Math.round((z[`lesen.${a}.ms`] || 0) / n) }; }
+  return r;
+}
 export function lernzaehlerZuruecksetzen() { try { localStorage.removeItem(MERKER); } catch { /* nichts */ } }
 const zahl = (n: number) => Math.max(0, Math.round(n));
 
@@ -61,6 +72,8 @@ export type Lernbericht = { format: "datei-organizer-lernbericht"; fassung: 1; a
   sicherheit: Record<string, { sicher: number; unsicher: number; leer: number; quelle: Record<string, number> }>;
   korrekturen: Record<string, { bestaetigt: number; geaendert: number }>;
   fehlerarten: Array<{ wer: string; vorschlag: string; bestaetigt: string; n: number }>;
+  /** 2.28.130: Lesezeit je Seite (Mittel) nach Lesart, dazu Putzen allein */
+  lesezeit: Record<string, { seiten: number; ms_je_seite: number }>;
   klickwege: Record<string, number> };
 
 /** Bericht aus dem Stand dieses Geräts. Gekürzt, wenn er über BERICHT_HOECHST hinausginge. */
@@ -78,10 +91,10 @@ export function lernberichtBauen(o: { app: string; dateien: Datei[]; verlauf: Ko
   for (const d of o.dateien) { const a = /^[a-z0-9]{1,8}$/.test(String(d.art || "")) ? String(d.art) : "andere"; je_art[a] = (je_art[a] || 0) + 1; }
   const fehlerarten = fehlermuster(lehrfaelle().map((f) => ({ kern: f.kern && nurFach(f.kern), vorschlag: f.vorschlag && nurFach(f.vorschlag), bestaetigt: nurFach(f.bestaetigt) }))).slice(0, 30)
     .map((m) => ({ wer: m.wer, vorschlag: m.vorschlag, bestaetigt: m.bestaetigt, n: zahl(m.n) }));
-  const klickwege = Object.fromEntries(Object.entries(x.z).filter(([k]) => SCHLUESSEL.test(k)).map(([k, v]) => [k, zahl(Number(v) || 0)]));
+  const klickwege = Object.fromEntries(Object.entries(x.z).filter(([k]) => SCHLUESSEL.test(k) && !k.startsWith("lesen.")).map(([k, v]) => [k, zahl(Number(v) || 0)]));
   const bericht: Lernbericht = { format: "datei-organizer-lernbericht", fassung: 1, app: o.app, seit: x.seit.slice(0, 10), bis: new Date().toISOString().slice(0, 10),
     dateien: { gesamt: o.dateien.length, fertig: o.dateien.filter(o.fertig).length, gesperrt: o.dateien.filter((d) => !!d.auffaellig).length, doppelt: o.dateien.filter((d) => !!d.doppeltVon).length, je_art },
-    sicherheit, korrekturen, fehlerarten, klickwege };
+    sicherheit, korrekturen, fehlerarten, lesezeit: lesezeit(x.z), klickwege };
   let text = JSON.stringify(bericht, null, 1);
   // Größenbegrenzung: erst Fehlerarten, dann Klickwege kürzen
   while (new TextEncoder().encode(text).length > BERICHT_HOECHST && (bericht.fehlerarten.length || Object.keys(bericht.klickwege).length)) {
