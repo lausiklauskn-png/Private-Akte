@@ -41,6 +41,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Familienakte 2.28.127 – Trennstellen (19.12.2026, Bausitzung „PA-Organizer“ der HS5) – Zweig `claude/pa-127-trennstellen`, Fassung 0.9.49 (Code 139, Ansage HS5), nicht ausgegeben
+
+- Klone: `familienakte` @ `1da7c4e` (2.28.127, „Trennstellen von Claude prüfen“ im Stapel-Werkzeug, neuer Anschluss `trennKi`), `datei-organizer` @ `da998f5` (stapel-werkzeug @ FA ac9a3bd).
+- **`trennKi` nicht angeschlossen (freiwillig, HS5):** der Knopf erscheint nur mit `trennKi`, sonst `ki`, sonst `einordnen.bearbeiten`. „Stapel prüfen“ der Akte (`src/stapel-seite.tsx`) gibt dem
+  `StapelPruefen` des Klons kein `profil` → kein KI-Weg, der Knopf bleibt unsichtbar (wie bisher „Mit KI bearbeiten“ dort). Der Weg des Klons (`akteKi`/`claudeDirekt`) liest den Schlüsselspeicher der
+  Familienakte, nicht `pa_ki_schluessel_v1` der Akte – Anschluss bräuchte einen eigenen `StapelKi` der Hülle (Tor + `rahmenDirekt` aus `src/ki.ts`) und eine Probe. Der DO-Klon im Rahmen setzt in seinem
+  Stapel weder `ki` noch `trennKi` – auch dort unsichtbar.
+- Proben: `probe.cjs` 658/0, `test-native` 73, `copilot` 188, Organizer-Proben, `schreiben-sperre` 7, `stift-halten` 5, `stapel-pruefen` KURZ 21, `rahmen-lesekern` 9, übrige grün. Am Gerät ungeprüft.
+
 ## Schreiben ohne Verlust (18.12.2026, Bausitzung „PA-Organizer“ der HS5, Folge aus `stift-halten`) – Zweig `claude/pa-schreiben-sperre`, PR #235, Fassung 0.9.48 (Code 138, Ansage HS5), nicht ausgegeben
 
 - **Befund:** die eigenen Schreibwege der Hülle (über `akteFuerAbgleich`/`akteNachAbgleichSchreiben` mit `registerErneut`) verlieren nichts; Lesen (`liste()`, `echtLaden`) während des Schreibens
