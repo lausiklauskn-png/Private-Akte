@@ -1,9 +1,13 @@
 // Probe „Schreiben ohne Verlust“ (18.12.2026, Hinweis HS5/FA zu stift-halten): kurze Änderungen der Hülle (Bereich, Art, Person, Absender,
 // Zuordnen) gleichzeitig – keine geht verloren, kein Absender doppelt; ein zweites Fenster, das dazwischen ohne Sperre schreibt, bringt
 // die Hülle nicht aus dem Tritt (Wiederholung je Schritt). Erfundene Unterlagen.
-// GEGEN=1: Sperre und Wiederholung aus (globalThis.__paSchreibenAlt) → rot. Vorher: python3 -m http.server 8765; dann node tests/schreiben-sperre.cjs
+// GEGEN=1: Sperre und Wiederholung aus (globalThis.__paSchreibenAlt) → rot. GEGEN=2: alte Wiederholung (6 kurze Versuche, __paErneutAlt) – unter Last
+// (LAST=1 hält alle Kerne beschäftigt) gelegentlich rot, die neue nicht. Vorher: python3 -m http.server 8765; dann node tests/schreiben-sperre.cjs
 const { chromium } = require('playwright');
 const GEGEN = process.env.GEGEN || '';
+// LAST=1: je Kern ein beschäftigter Nebenprozess (so wurde die alte Wiederholung im Lauf vieler Proben rot)
+const last = process.env.LAST === '1' ? require('os').cpus().map(() => require('child_process').spawn(process.execPath, ['-e', 'for(;;){}'], { stdio: 'ignore' })) : [];
+process.on('exit', () => last.forEach(k => k.kill()));
 (async () => {
   const b = await chromium.launch(); let gruen = 0; const rot = [];
   const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}`); };
@@ -12,6 +16,7 @@ const GEGEN = process.env.GEGEN || '';
   const bereit = p => p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
   if (GEGEN === '1') await p.addInitScript(() => { globalThis.__paSchreibenAlt = true; });
+  if (GEGEN === '2') await p.addInitScript(() => { globalThis.__paErneutAlt = true; });
   await p.goto('http://localhost:8765/'); await bereit(p);
 
   // A: neun kurze Änderungen gleichzeitig in einer Seite
@@ -47,6 +52,18 @@ const GEGEN = process.env.GEGEN || '';
   soll(n2 > 3, `das zweite Fenster hat dazwischen geschrieben (${n2} Änderungen)`);
   soll(!b2.err.length, `die Hülle verliert dabei keinen Schritt (${b2.err.length}${b2.err[0] ? ': ' + b2.err[0].slice(0, 70) : ''})`);
   soll(b2.ok === 3, `Person, Absender und Bereich kommen an (${b2.ok} von 3)`);
+  // C: die Wiederholung selbst, mit gestelltem Vorgang (unter Last traf es 1 von 10 Läufen – hier sicher nachgestellt)
+  const c = await p.evaluate(async () => { const w = window.PrivateAkteTresor._registerErneut, aus = {};
+    let n = 0; const t0 = Date.now();
+    try { await w(async () => { if (++n <= 8) throw new Error('Das Register wurde zwischenzeitlich von einem anderen Vorgang oder einem zweiten Fenster geändert (Stand 9 statt 8).'); return 'ok'; }); aus.konflikt = 'ok'; } catch { aus.konflikt = 'aufgegeben nach ' + n; }
+    aus.ms = Date.now() - t0;
+    let m = 0; try { await w(async () => { if (++m <= 1) { const e = new Error('The requested file could not be read, typically due to permission problems that have occurred after a reference to a file was acquired.'); e.name = 'NotReadableError'; throw e; } return 'ok'; }); aus.lesen = 'ok'; } catch { aus.lesen = 'Fehler'; }
+    let k = 0; try { await w(async () => { k++; throw new Error('Speicher voll'); }); } catch { aus.fremd = k; }
+    return aus; });
+  soll(c.konflikt === 'ok', `acht Abweisungen hintereinander übersteht die Wiederholung (${c.konflikt}, ${c.ms} ms)`);
+  soll(c.ms < 12000, `und gibt nicht ewig nach (${c.ms} ms)`);
+  soll(c.lesen === 'ok', `ein Lesefehler, während ein zweites Fenster das Register ersetzt, wird wiederholt (${c.lesen})`);
+  soll(c.fremd === 1, `ein anderer Fehler wird nicht wiederholt (${c.fremd} Versuch)`);
   soll(!fehler.length, 'keine Seitenfehler: ' + fehler.join(' | '));
   await b.close();
   console.log(`${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);

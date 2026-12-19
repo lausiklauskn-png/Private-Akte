@@ -62,13 +62,33 @@ import { createDictationSession, speechConstructor, microphoneBlockedReason } fr
 // Abgleich mit der Familienakte 2.28.107 (Fund 9 „Register zwischenzeitlich geändert“): jeder Schreibweg der Hülle liest das Register,
 // ändert es und schreibt es zurück (akteFuerAbgleich → akteNachAbgleichSchreiben). Schreibt dazwischen ein anderer Teil (Kalender, Glocke,
 // eine zweite Änderung), weist der Klon das Schreiben ab. Dann neu lesen und noch einmal – wie `beiKonfliktErneut` im Klon.
-const REGISTER_ERNEUT_MAL = 6;
+// Robuster (19.12.2026, Fund `schreiben-sperre` 1 von 8 rot unter Last): ein zweites Fenster, das ohne Pause schreibt, gewann mit 6 kurzen
+// Versuchen (zusammen < 1 s) gelegentlich jedes Mal. Jetzt bis zu 14 Versuche mit wachsender, zufällig gestreuter Pause (40 ms, verdoppelt,
+// höchstens 900 ms) – zusammen höchstens rund 9 s. Abgewiesen heißt: nichts geschrieben, Wiederholen ist sicher.
+// Gegenprobe: globalThis.__paErneutAlt = true nimmt die alte Wiederholung (6 Versuche, 30·i + 0…50 ms, nur „zwischenzeitlich geändert“).
+const REGISTER_ERNEUT_MAL = 14;
+const REGISTER_ERNEUT_ALT_MAL = 6;
+function erneutPause(i: number): number {
+  if ((globalThis as { __paErneutAlt?: boolean }).__paErneutAlt) return 30 * i + Math.random() * 50;
+  const grund = Math.min(900, 40 * 2 ** (i - 1));
+  return grund / 2 + Math.random() * grund;
+}
+// Wiederholbar: (1) der Klon weist ab („zwischenzeitlich geändert“ – nichts geschrieben); (2) neu 19.12.: das Lesen des Registers scheitert,
+// weil ein zweites Fenster es gerade ersetzt (OPFS „NotReadableError … could not be read“). Alle Schritte unter registerErneut ändern nur das
+// Register, und das Schreiben des Klons liest unter seiner Sperre – ein ungesperrtes Lesen gibt es nur am Anfang (readIndex), also vor dem eigenen Schreiben.
+function erneutBar(e: unknown): boolean {
+  const text = e instanceof Error ? `${e.name} ${e.message}` : String(e);
+  if (/während des Abgleichs verändert|zwischenzeitlich (?:von einem anderen Vorgang )?(?:oder einem zweiten Fenster )?geändert/i.test(text)) return true;
+  if ((globalThis as { __paErneutAlt?: boolean }).__paErneutAlt) return false;
+  return /NotReadableError|could not be read/i.test(text);
+}
 async function registerErneut<T>(vorgang: () => Promise<T>): Promise<T> {
+  const mal = (globalThis as { __paErneutAlt?: boolean }).__paErneutAlt ? REGISTER_ERNEUT_ALT_MAL : REGISTER_ERNEUT_MAL;
   for (let i = 1; ; i++) {
     try { return await vorgang(); }
     catch (e) {
-      if (i >= REGISTER_ERNEUT_MAL || !/während des Abgleichs verändert|zwischenzeitlich (?:von einem anderen Vorgang )?(?:oder einem zweiten Fenster )?geändert/i.test(e instanceof Error ? e.message : String(e))) throw e;
-      await new Promise((r) => setTimeout(r, 30 * i + Math.random() * 50));
+      if (i >= mal || !erneutBar(e)) throw e;
+      await new Promise((r) => setTimeout(r, erneutPause(i)));
     }
   }
 }
@@ -1403,6 +1423,8 @@ const rahmen = {
   },
 };
 const alles = { ...tresor, rahmen, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+// Nur für die Probe schreiben-sperre (Teil C): dieselbe Wiederholung, die jeder Schreibweg nimmt – mit gestelltem Vorgang prüfbar.
+Object.assign(alles, { _registerErneut: registerErneut });
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
 // Feste Regel „Knopf antwortet sofort“ (Runde 2.28.124, Baustein des FA-Klons): Eindrücken ab pointerdown, Punkte am arbeitenden Knopf (CSS in app.css).
