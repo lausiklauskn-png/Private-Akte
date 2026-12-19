@@ -6,7 +6,8 @@
 // pdf-lib, die Texterkennung und das Trennblatt (document.baseURI). Nichts geht ins Netz.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { browserVault, readLocalVaultData, saveLocalDocument, fristBestaetigen, deleteLocalScheduleRecord, createLocalFamilyRelation } from "../klone/familienakte/app/local-vault.ts";
+import { browserVault, readLocalVaultData, saveLocalDocument, fristBestaetigen, deleteLocalScheduleRecord, createLocalFamilyRelation, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
+import { profilAusAkte } from "../klone/familienakte/lib/maske.ts";
 import { StapelPruefen, type StapelQuelle, type BriefVorgabe } from "../klone/familienakte/app/stapel-pruefen.tsx";
 import { STAPEL_BEREIT, hintergrundHoeren, hintergrundStand } from "../klone/familienakte/app/stapel-hintergrund.ts";
 import { stapelText } from "../klone/familienakte/app/stapel-trennen.ts";
@@ -135,11 +136,20 @@ function Seite() {
     anAkte({ typ: "pa-stapel-zu", laeuft: !!hintergrundStand()?.laeuft, geaendert: true });
   };
 
+  // „Mit KI bearbeiten“ / „Trennstellen von Claude prüfen“ (19.12.2026, wie die Familienakte): Profil der Akte für die Maske – erst wenn der Tresor offen ist
+  const profil = useMemo(() => handle ? profilAusAkte(records.filter((r) => r.status !== "archiviert") as unknown as Array<{ type?: string; data?: Record<string, unknown> }>) : undefined, [handle, records]);
+  const fristAnlegen = useCallback(async (docId: string, f: { datum: string; was: string }) => {
+    if (!handle) return;
+    await createLocalScheduleBundle(handle, { recordType: "deadline", title: f.was, dueAt: f.datum, source: "Vorschlag der KI, bestätigt", notes: null, references: [{ recordType: "document", id: docId, relationType: "basiert auf" }] } as never);
+    await neuLesen(handle).catch(() => undefined); anAkte({ typ: "pa-kalender-geaendert" });
+  }, [handle, neuLesen]);
+  const nurKopieErledigt = useCallback(async (ids: string[]) => { for (const id of ids) setzen(id, { status: "Nicht übernommen", selected: false } as Partial<Brief>); }, []);
+
   if (fehler) return <div className="modal-backdrop"><div className="modal"><p className="notice error">{fehler}</p><button className="button secondary" onClick={() => anAkte({ typ: "pa-stapel-zu" })}>Schließen</button></div></div>;
   if (!auf) return null;
   // Dieselbe Umgebung wie in der Familienakte (app-shell: Schrift, Überschriften, ⓘ), damit nichts anders sitzt als im Original.
   return <div className="app-shell pa-stapel">
-    <StapelPruefen queue={queue} records={records} bereit={!!handle} dateiVon={dateiVon} textVon={textVon} einreihen={einreihen} ablegen={ablegen} fristen={fristen}
+    <StapelPruefen queue={queue} records={records} bereit={!!handle} dateiVon={dateiVon} textVon={textVon} einreihen={einreihen} ablegen={ablegen} fristen={fristen} profil={profil} fristAnlegen={fristAnlegen} nurKopieErledigt={nurKopieErledigt}
       onDokument={(docId) => { setQueue([]); setAuf(false); anAkte({ typ: "pa-stapel-dokument", id: docId }); }}
       onFristen={() => { setQueue([]); setAuf(false); anAkte({ typ: "pa-stapel-termine" }); }}
       onClose={schliessen}/>

@@ -45,8 +45,11 @@ const kalZiele = [[`${wurzel}rahmen/kalender/kalender.js`, kalJs], [`${wurzel}ra
 // Stapel prüfen (0.9.44): das unveränderte Werkzeug der Familienakte (app/stapel-pruefen.tsx samt Kern), src/stapel-seite.tsx ist das Gestell;
 // dieselbe Stildatei wie der Kalender (Tailwind aus dem Klon), für die Seite rahmen/stapel/index.html.
 const stBanner = `/* Private Akte – Stapel prüfen: gebaut aus src/stapel-seite.tsx und klone/familienakte @ ${pin.commit.slice(0, 7)}. Nicht von Hand ändern: npm run bau */`;
+// 19.12.2026 (HS5, „1:1 mit der Familienakte“): der Import `./akte-ki` des Klons (Direkt-Weg über den Schlüssel der Familienakte) wird auf
+// src/stapel-ki.ts umgeleitet – dieselbe Maske und dieselben Regeln, nur der Direkt-Weg der Akte. Der Klon bleibt unverändert.
+const stapelKi = { name: "stapel-ki", setup(b) { b.onResolve({ filter: /^\.\/akte-ki$/ }, (a) => a.importer.startsWith(`${wurzel}klone/familienakte/app/`) ? { path: `${wurzel}src/stapel-ki.ts` } : undefined); } };
 const stBau = await build({ entryPoints: [`${wurzel}src/stapel-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
-  ...mitCss, define: { "process.env.NODE_ENV": '"production"' }, banner: { js: stBanner } });
+  ...mitCss, plugins: [...(mitCss.plugins || []), stapelKi], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: stBanner } });
 kalZiele.push([`${wurzel}rahmen/stapel/stapel.js`, stBau.outputFiles[0].text], [`${wurzel}rahmen/stapel/stapel.css`, kalCss.replace(kalBanner, stBanner) + await cssImporte(stBau.metafile)]);
 // Der Rechen-Worker der Bedeutungssuche liegt byte-gleich aus dem Klon unter native/ (dort sucht ihn der Klon: document.baseURI).
 const workerQuelle = await readFile(`${wurzel}klone/familienakte/public/native/familienakte-meaning-worker.js`);
