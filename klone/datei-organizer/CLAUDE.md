@@ -105,6 +105,13 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   Vorschlagsdatum ist keine Vorgabe von Hand mehr (vorher „von dir“, Neu einordnen ließ z. B. „17.12.2026“ im Titel stehen). Klärt das „Offen“ aus dem Nachtrag zu 2.28.125.
 - Probe `scripts/run-kopf-vorgabe-tests.mjs` (6, im Bau), Gegenprobe gegen main ROT.
 
+## 2.28.127 Paket @ FA 181dc20 (HS5 18.12.2026, Vorschau H, Zweig `claude/do-127-paket-trennstellen`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- `stapel-werkzeug/` byte-gleich aus der Familienakte @ `181dc20` (FA #428, Squash von ac9a3bd): „Trennstellen von Claude prüfen“ im Schritt Trennen (`kern/trennstellen.ts`, Knopf/Ergebnis in
+  `stapel-pruefen.tsx`, Hook `trennKi?` in `anschluss.ts`) – nur auf Tipp, nur bei unsicherem Stapel, pseudonymisiert, Claude ändert nie selbst (Übernehmen/Verwerfen).
+  Der Organizer schließt keine KI an das Stapel-Fenster an (`ki`/`trennKi` fehlen) → hier kein Knopf.
+- Probe `scripts/run-trennstellen-tests.mjs` (8, im Bau), Gegenprobe gegen e2f5b54 ROT.
+
 ## 2.28.125 Beträge mit Rolle (HS5/Klaus 18.12.2026, Zweig `claude/do-125-betraege`, baut auf #184) – nicht veröffentlicht, Merge erst nach HS5-„ok“
 
 - **Kern `lib/betraege.ts` (FA zieht nach, neue Datei):** `betraegeLesen(text)` → `Datei.betraege = [{ rolle, cent, quelle, sicher, grund }]`; Rollen Auszahlung, Zu zahlen,
