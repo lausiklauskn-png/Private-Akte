@@ -9,7 +9,7 @@
 // Nichts davon geht an eine KI; die Leck-Prüfung nennt nie den Fund selbst.
 import { profilAusAkte, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import { leckVorDemSenden } from "../klone/familienakte/app/claude-direkt.ts";
-import { ichFuerRahmen, ichImText, personImText, type IchFuerRahmen, type IchImText, type IchPerson, type PersonAbgleich, type PersonTreffer } from "../klone/familienakte/lib/ich-abgleich.ts";
+import { haushaltFuerRahmen, ichFuerRahmen, ichImText, personImText, type HaushaltFuerRahmen, type HaushaltQuelle, type IchFuerRahmen, type IchImText, type IchPerson, type PersonAbgleich, type PersonTreffer } from "../klone/familienakte/lib/ich-abgleich.ts";
 import { steckbriefLesen } from "../klone/familienakte/lib/person-steckbrief.ts";
 import { gesundheitVerdecken } from "../klone/familienakte/lib/claude-akte.ts";
 import { workspaceStorage } from "../klone/familienakte/lib/demo-workspace.ts";
@@ -21,6 +21,8 @@ let profil: MaskeProfil = { personen: [], stellen: [] };
 let personen = new Map<string, IchPerson>();
 /** FA 2.28.128: alle Personen mit Anschrift, Geburtsdatum und Nummern des Steckbriefs – nur hier, nie an den Organizer. */
 let abgleich: PersonAbgleich[] = [];
+/** FA 2.28.128: Haushalt – Name, Rolle, Geburtsdatum nur hier; hinaus gehen Kennung, Vorname, Nachname, Anrede. */
+let haushaltQuelle: HaushaltQuelle[] = [];
 let geladen = false;
 
 const s = (d: Record<string, unknown>, k: string) => (typeof d[k] === "string" ? (d[k] as string).trim() : "");
@@ -37,6 +39,10 @@ export function rahmenMerken(records: ReadonlyArray<Satz>) {
     const d = r.data || {}, sb = steckbriefLesen(d);
     return { id: r.id as string, name: s(d, "displayName"), strasse: s(d, "street") || undefined, plz: s(d, "postalCode") || undefined, ort: s(d, "city") || undefined,
       geburt: s(d, "birthDate") || undefined, nummern: [...sb.ausweise.map((a) => a.nummer), ...sb.eintraege.map((e) => e.wert)].filter(Boolean) };
+  }).filter((p) => p.name);
+  haushaltQuelle = lebend.filter((r) => (r.type || r.recordType) === "person" && r.id).map((r) => {
+    const d = r.data || {};
+    return { id: r.id as string, name: s(d, "displayName"), rolle: s(d, "rolle") || undefined, geburt: s(d, "birthDate") || undefined };
   }).filter((p) => p.name);
   geladen = true;
 }
@@ -59,5 +65,7 @@ export const rahmenPersonImText = (text: string): PersonTreffer | null => {
   const r = personImText(abgleich, String(text || ""));
   return r ? { id: r.id, name: r.name, treffer: [...r.treffer], sicher: r.sicher } : null;
 };
+/** FA 2.28.128 (HS5 19.12.): alle Personen der Akte als Haushalt (haushaltFuerRahmen des Klons) – keine Anschrift, Nummern, Geburtsdatum. */
+export const rahmenHaushalt = (): HaushaltFuerRahmen | null => haushaltFuerRahmen(haushaltQuelle);
 /** Wahl „Gesundheit verdeckt / frei“ des ✦ – im Zweifel „verdeckt“. */
 export const rahmenGesundheit = (): "verdeckt" | "frei" => { try { return gesundheitVerdecken() ? "verdeckt" : "frei"; } catch { return "verdeckt"; } };

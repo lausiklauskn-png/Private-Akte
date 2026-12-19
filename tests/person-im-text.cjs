@@ -3,7 +3,9 @@
 // Abgleich und Gewichte aus dem Klon (lib/ich-abgleich.ts personImText), Personen und Steckbrief der Privaten Akte.
 // Zwei erfundene Personen mit GLEICHER Anschrift: die Anschrift allein entscheidet nicht (Gleichstand → null, Organizer fragt);
 // voller Name, Ausweisnummer aus dem Steckbrief oder Vorname + Ort entscheiden. Zurück kommen nie Anschrift oder Nummer.
-// GEGEN=1: Brücke ohne den Haken (__personImTextAlt) → rot.
+// Dazu DO_RAHMEN.haushalt() → { name, personen:[{ id, vorname, name, anrede }] }: Anrede aus der Rolle (Vater → Herr, Mutter → Frau, Tochter → Kind),
+// Haushaltsname = häufigster Nachname, nie Anschrift, Nummer oder Geburtsdatum.
+// GEGEN=1: Brücke ohne den Haken (__personImTextAlt) → rot. GEGEN=2: ohne haushalt (__haushaltAlt) → rot.
 // Vorher: python3 -m http.server 8765 im Repo-Ordner; dann node tests/person-im-text.cjs
 const { chromium } = require('playwright');
 const GEGEN = process.env.GEGEN || '';
@@ -13,14 +15,15 @@ const GEGEN = process.env.GEGEN || '';
   const ctx = await b.newContext({ viewport:{ width:1280, height:900 } });
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   if (GEGEN === '1') await ctx.addInitScript(() => { if (window === window.top) window.__personImTextAlt = true; });
+  if (GEGEN === '2') await ctx.addInitScript(() => { if (window === window.top) window.__haushaltAlt = true; });
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
   await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
   const ids = await p.evaluate(async () => {
-    const t = window.PrivateAkteTresor, ilva = await t.akten.personAnlegen('Ilva Sandmoor'), tore = await t.akten.personAnlegen('Tore Sandmoor');
+    const t = window.PrivateAkteTresor, ilva = await t.akten.personAnlegen('Ilva Sandmoor', 'Mutter'), tore = await t.akten.personAnlegen('Tore Sandmoor', 'Vater'), mila = await t.akten.personAnlegen('Mila Sandmoor', 'Tochter'), bo = await t.akten.personAnlegen('Bo Wiek');
     const an = { street:'Mühlenweg 3b', postalCode:'24103', city:'Kiel' };
     await t.akten.kontaktSpeichern(ilva, an); await t.akten.kontaktSpeichern(tore, an);
     await t.akten.steckbriefSpeichern(tore, { ausweise:[{ id:'a1', art:'Personalausweis', nummer:'L01X9Z7T4', gueltigBis:'' }], eintraege:[] });
-    await echtLaden(); return { ilva, tore };
+    await echtLaden(); return { ilva, tore, mila, bo };
   });
   await p.evaluate(() => fRahmen('organizer'));
   let f = null;
@@ -47,6 +50,11 @@ const GEGEN = process.env.GEGEN || '';
   soll(!!r && ok(r.nummer, ids.tore, 'nummer', true), `Ausweisnummer aus dem Steckbrief (mit Leerzeichen) → Tore, „nummer“, sicher (${JSON.stringify(r && r.nummer)})`);
   soll(!!r && ok(r.vornameOrt, ids.ilva, 'vorname+ort', true), `Vorname + Ort (+ PLZ/Ort) → Ilva, sicher (${JSON.stringify(r && r.vornameOrt)})`);
   soll(!!r && r.fremd === null && r.leer === null, 'fremde Person und leerer Text → null');
+  const h = await f.evaluate(() => typeof window.DO_RAHMEN.haushalt === 'function' ? window.DO_RAHMEN.haushalt() : 'fehlt');
+  const an = h && h.personen ? Object.fromEntries(h.personen.map(x => [x.id, x])) : {};
+  soll(!!h && h.name === 'Sandmoor' && h.personen?.length === 4, `haushalt(): Name „Sandmoor“ (häufigster Nachname), alle 4 Personen (${JSON.stringify(h)})`);
+  soll(an[ids.tore]?.anrede === 'Herr' && an[ids.ilva]?.anrede === 'Frau' && an[ids.mila]?.anrede === 'Kind' && an[ids.bo]?.anrede === '' && an[ids.mila]?.vorname === 'Mila' && an[ids.mila]?.name === 'Sandmoor', 'haushalt(): Anrede aus der Rolle (Vater → Herr, Mutter → Frau, Tochter → Kind, ohne Rolle leer), Vorname/Nachname');
+  soll(!!h && h.personen?.every(x => Object.keys(x).sort().join() === 'anrede,id,name,vorname') && !/Mühlenweg|24103|L01X/.test(JSON.stringify(h)), 'haushalt(): nur id, vorname, name, anrede – keine Anschrift, keine Nummer');
   const json = JSON.stringify(r || {});
   const schluessel = r && [r.gehalt, r.nummer, r.vornameOrt].every(x => x && Object.keys(x).sort().join() === 'id,name,sicher,treffer');
   soll(!!schluessel && !/Mühlenweg|24103|Kiel"|L01X/.test(json.replace(/"treffer":\[[^\]]*\]/g, '')), 'zurück nur id, name, treffer, sicher – keine Anschrift, keine Nummer');

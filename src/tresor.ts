@@ -50,7 +50,7 @@ import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, indexFuer } from
 import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
 import { STAPEL_TEXT_NUTZEN_EREIGNIS, stapelTextNutzen, stapelTextNutzenWaehlen } from "../klone/familienakte/app/stapel-namen.ts";
 import { knopfAntwortAnbinden } from "../klone/familienakte/app/knopf-antwort.ts";
-import { leckPruefen, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenMerken, rahmenPersonImText } from "./rahmen-akte.ts";
+import { leckPruefen, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenHaushalt, rahmenMerken, rahmenPersonImText } from "./rahmen-akte.ts";
 import { familyDocumentSearchText } from "../klone/familienakte/lib/family-search-text.ts";
 import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/app/browser-modelle.ts";
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
@@ -1392,6 +1392,7 @@ const rahmen = {
   ich: rahmenIch,
   ichImText: rahmenIchImText,
   personImText: rahmenPersonImText,
+  haushalt: rahmenHaushalt,
   gesundheitZurKi: rahmenGesundheit,
   /** Runde 2.28.124 (FA #419): „PDF mit Text“ – dieselbe Wahl wie „Stapel prüfen“ der Akte (stapel-namen des Klons, Speicher der Akte);
    *  hoeren meldet Änderungen beider Seiten (Ereignis des Klons) und gibt das Abmelden zurück. */
