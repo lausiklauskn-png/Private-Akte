@@ -43,6 +43,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle   # Maven Central drosselt (HTTP 429): Abhängigkeiten aus dem Cache (wie android.yml)
       - name: Vorrat für Private Brain Pro (Texterkennung, Film; gegen die Pins im Klon geprüft)
         uses: actions/cache@v4
         with:
