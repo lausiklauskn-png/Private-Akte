@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## KI im „Stapel prüfen“ wie in der Familienakte (19.12.2026, Bausitzung „PA-Organizer“ der HS5: „Private Akte 1:1 mit den Funktionen der Familienakte“) – Zweig `claude/pa-stapel-ki`, Fassung 0.9.50 (Code 140, Ansage HS5), nicht ausgegeben
+## KI im „Stapel prüfen“ wie in der Familienakte (19.12.2026, Bausitzung „PA-Organizer“ der HS5: „Private Akte 1:1 mit den Funktionen der Familienakte“) – PR #237, Fassung 0.9.50 (Code 140), **veröffentlicht 19.12.2026** Android und Windows (Läufe 50444324824, 50444326530, ausgelöst von HS5 auf Klaus' Wort; enthält 0.9.46–0.9.49), Nachweis `docs/VEROEFFENTLICHUNG-0.9.50.md`, nicht erneut ausgeben; nächste 0.9.51 – Code 141
 
 - **`src/stapel-ki.ts`** ersetzt beim Bau (`tools/bau.mjs`, Plugin `stapel-ki`, nur im Stapel-Bündel, nur für Importe aus `klone/familienakte/app/`) den Import `./akte-ki` des Klons:
   `akteKi(profil)` wie dort (Maske `claudeTor` + Modul 25, Arten, Lernzähler, Lernpaare, Gesundheit über `gesundheitAufteilen`/`gesundheitVerdecktLesen` – derselbe Schlüssel
