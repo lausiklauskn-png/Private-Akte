@@ -41,6 +41,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Person der Akte im Text, Haushalt (19.12.2026, Bausitzung „PA-Organizer“ der HS5, Gerätefund Klaus: der Organizer fragte bei Gehaltsabrechnungen/Rechnungen „Person?“/„Absender?“) – PR #240, Fassung 0.9.51 (Code 141), nicht ausgegeben
+
+- Klone: `familienakte` @ `e518aee` (FA 2.28.128 mit #432: `personImText`, `haushaltFuerRahmen` in `lib/ich-abgleich.ts`), `datei-organizer` @ `a3c56f3` (DO #192: Person und Absender ohne Rückfrage, wenn beides auf der Seite steht).
+- **`src/rahmen-akte.ts`:** `rahmenMerken` sammelt je Person Name, Anschrift, Geburtsdatum (`birthDate`), Nummern des Steckbriefs (`steckbriefLesen` des Klons) und Rolle (`data.rolle`) – nur im Speicher des Hauptfensters.
+  `rahmenPersonImText` = `personImText` des Klons (Gewichte unverändert; Gleichstand/nichts → null), `rahmenHaushalt` = `haushaltFuerRahmen` (Anrede aus der Rolle/unter 18 → Kind, Name = häufigster Nachname).
+- Weg: `T().rahmen.personImText`/`haushalt` → `PrivateAkteRahmen` (`app.js`) → `DO_RAHMEN.personImText`/`haushalt` (`rahmen/organizer-bruecke.js`, nur zusammen mit `ich`). Hinaus gehen nur `{ id, name, treffer, sicher }`
+  bzw. `{ name, personen:[{ id, vorname, name, anrede }] }` – nie Anschrift, Nummer, Geburtsdatum. Gegenprobe-Schalter `__personImTextAlt`, `__haushaltAlt`.
+- Probe neu `person-im-text` 14 (zwei Personen gleicher Anschrift + Kind; Anschrift allein → null; im echten Organizer: Zeugnis an die Mutter über das Kind → Kind sicher, Gehaltsabrechnung → Empfänger sicher;
+  GEGEN=1 ohne personImText rot, GEGEN=2 ohne Haushalt → Zeugnis geht an die Mutter, rot). Fotos `docs/vorschau/person-im-text/` (`PA_FOTOS=1`). Übrige Proben grün. Am Gerät ungeprüft.
+
 ## KI im „Stapel prüfen“ wie in der Familienakte (19.12.2026, Bausitzung „PA-Organizer“ der HS5: „Private Akte 1:1 mit den Funktionen der Familienakte“) – PR #237, Fassung 0.9.50 (Code 140), **veröffentlicht 19.12.2026** Android und Windows (Läufe 50444324824, 50444326530, ausgelöst von HS5 auf Klaus' Wort; enthält 0.9.46–0.9.49), Nachweis `docs/VEROEFFENTLICHUNG-0.9.50.md`, nicht erneut ausgeben; nächste 0.9.51 – Code 141
 
 - **`src/stapel-ki.ts`** ersetzt beim Bau (`tools/bau.mjs`, Plugin `stapel-ki`, nur im Stapel-Bündel, nur für Importe aus `klone/familienakte/app/`) den Import `./akte-ki` des Klons:

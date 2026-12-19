@@ -90,6 +90,10 @@
     if (!alt("__ichAlt") && akte() && typeof akte().ich === "function") {
       W.DO_RAHMEN.ich = function () { var r = akte().ich(); return r ? { name: String(r.name), teile: r.teile.map(String) } : null; };
       W.DO_RAHMEN.ichImText = function (text) { var r = akte().ichImText(String(text || "")); return { name: !!r.name, anschrift: !!r.anschrift }; };
+      // FA 2.28.128 (wie fa-organizer-bruecke.js): Person für alle Personen der Akte – nur Kennung, Name, Trefferarten, sicher
+      if (!alt("__personImTextAlt") && typeof akte().personImText === "function") W.DO_RAHMEN.personImText = function (text) { var r = akte().personImText(String(text || "")); return r ? { id: String(r.id), name: String(r.name), treffer: (r.treffer || []).map(String), sicher: !!r.sicher } : null; };
+      // FA 2.28.128: Haushalt = alle Personen der Akte, nur Kennung, Vorname, Nachname, Anrede (keine Anschrift, keine Nummern)
+      if (!alt("__haushaltAlt") && typeof akte().haushalt === "function") W.DO_RAHMEN.haushalt = function () { var h = akte().haushalt(); return h ? { name: String(h.name), personen: h.personen.map(function (p) { return { id: String(p.id), vorname: String(p.vorname), name: String(p.name), anrede: String(p.anrede || "") }; }) } : null; };
     }
     // Wahl „Gesundheit verdeckt / frei“ des ✦; im Zweifel „verdeckt“ (wie ohne Haken).
     if (!alt("__gesundheitZurKiAlt") && akte() && typeof akte().gesundheitZurKi === "function") W.DO_RAHMEN.gesundheitZurKi = function () { try { return akte().gesundheitZurKi() === "frei" ? "frei" : "verdeckt"; } catch (e) { return "verdeckt"; } };
