@@ -43,8 +43,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Lesetempo und Vorbild-Abgleich (19.12.2026, Bausitzung „PA-Organizer“ der HS5) – Zweig `claude/pa-0953`, Fassung 0.9.53 (Code 143, Ansage HS5), nicht ausgegeben
 
-- Klone: `datei-organizer` @ `b71ac8a` (DO 0.4.46: Lesetempo Hybrid + „Rest ≈“, Abgleich mit bestätigten Dokumenten `lib/vorbild.ts`, Bank aus der BLZ), `familienakte` @ `dc0a43b` (main vor FA #440;
-  **nachziehen auf den Merge von #440 (2.28.130), sobald HS5 ihn meldet**).
+- Klone: `datei-organizer` @ `b71ac8a` (DO 0.4.46: Lesetempo Hybrid + „Rest ≈“, Abgleich mit bestätigten Dokumenten `lib/vorbild.ts`, Bank aus der BLZ), `familienakte` @ `ae8ca65` (FA 2.28.130, Merge von #440: Organizer-Klon und Sortier-Kern mit Lesetempo, Vorbild, BLZ).
 - **Vorbild-Abgleich braucht in der Hülle nichts:** er läuft ganz im Organizer über dessen eigene Liste (bestätigte Felder, Speicher `do-vorbilder-v1` – im Rahmen über die Brücke als `pa_…`).
   Nachgesehen in FA #440: dort keine Brücke und kein `DO_RAHMEN`-Haken, der bestätigte Dokumente der Akte an den Organizer gibt (#440 ändert nur Klon, Sortier-Kern, Fassung) – also auch hier keiner.
   Bestätigte Unterlagen der Akte als Vorbilder bräuchten erst einen Haken im DO (`src/rahmen.ts`).
