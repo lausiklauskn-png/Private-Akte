@@ -139,6 +139,10 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - **Trennen (Paket @ FA f2a40f0, FA #435):** gleiche Rechnungsnummer wie die Vorseite = Folgeseite (auch ohne „Seite k von n“ und mit der Nummer als wiederkehrender Überschrift), neue
   Nummer = neuer Brief; Mahnung (Anrede oder neues Anschriftfeld mit anderem Datum) bleibt eigener Brief.
 - Datum = Rechnungsdatum, Betrag = Endbetrag brutto, Kennzeichen → `Datei.fahrzeug` waren schon richtig (Probe hält es fest).
+- **Bereich (HS5 19.12., Foto werkstatt-129 stand unter „Technik, Geräte & Reparaturen“):** Kennzeichen mit Feldwort oder Fahrgestellnummer + eigenes Fahrzeug aus dem Haushalt
+  oder Werkstatt-Wort (HU/AU, Inspektion, Ölwechsel, Bremsbeläge, Werkstatt, Einspritz…, Kilometerstand …) → „Auto & Mobilität“ sicher, bei Motorrad-Wort ohne Auto-Wort „Motorrad“
+  (`werkstattBereich` in `lib/siebe.ts`, Auto vor Motorrad wie FA `lib/fahrzeug-erkennung.ts`); nie auf Kontoauszügen, ein gefundenes „Motorrad“ wird nie „Auto“. Schalter `__werkstattBereichAlt`.
+  Prüfstapel (2199 mit Soll): Bereich sicher richtig 1670 → 1678, sicher falsch 130 → 125, kein neuer Fehler. Probe `run-werkstatt-tests` 23, Gegenprobe gegen a8b91dd ROT (3).
 - Proben `scripts/run-werkstatt-tests.mjs` (16, im Bau; Zeilen- und Spalten-Lesart, mit/ohne Haushalt, „du“), Gegenprobe gegen a3c56f3 ROT (8); `scripts/run-stapel-rechnung-tests.mjs`
   (7, byte-gleich mit FA, im Bau), Gegenprobe `--gegenprobe` ROT (2). Prüfstapel mit Soll: Absender/Person mit Haushalt unverändert, ohne Haushalt Person +5 richtig, −5 falsch.
 

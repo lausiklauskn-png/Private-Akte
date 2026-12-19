@@ -82,6 +82,7 @@ for (const [lage, s1] of [["Zeilen", S1], ["Spalten", S1b]]) {
   soll(`${lage}: Datum = Rechnungsdatum 14.03.2026`, f.datum?.wert === "2026-03-14", zeig(f.datum));
   soll(`${lage}: Betrag = Endbetrag 927,01 € (nicht Zwischensumme/netto)`, /927,01/.test(f.betrag?.wert || ""), zeig(f.betrag));
   soll(`${lage}: Kennzeichen PB-XY 123 als Fahrzeug`, d.fahrzeug === "PB-XY 123", String(d.fahrzeug));
+  soll(`${lage}: Bereich = Auto & Mobilität, sicher (nicht „Technik, Geräte & Reparaturen“)`, f.kategorie?.sicher && f.kategorie.wert === "Auto & Mobilität", zeig(f.kategorie));
   S.haushaltSetzen(null);
   const o = sieben(s1 + "\n\f\n" + S2, `werkstatt-${lage}-ohne.pdf`).felder;
   soll(`${lage}, ohne Haushalt: Person aus dem Anschriftfeld „Herr Probemann“ (nicht „unbekannt“)`, o.betrifft?.sicher && o.betrifft.wert === "Herr Probemann", zeig(o.betrifft));
@@ -90,5 +91,24 @@ for (const [lage, s1] of [["Zeilen", S1], ["Spalten", S1b]]) {
   soll(`${lage}, „du“ = Erik Probemann: Person = du, sicher`, i.betrifft?.sicher && i.betrifft.wert === "Erik Probemann", zeig(i.betrifft));
   S.ichSetzen?.(null);
 }
+// Bereich (HS5 19.12.): Fahrzeug (Kennzeichen/Fahrgestellnummer) + eigenes Fahrzeug oder Werkstatt-Wort → Fahrzeugbereich; sonst unverändert
+const kurz = (kopf, rumpf) => `${kopf}\nMusterstraße 1, 01234 Probstadt\n\nHerrn\nErik Probemann\nLindenweg 4\n12345 Beispielstadt\n\nRechnung Nr. 2026-0815   Datum 02.05.2026\n${rumpf}\nSumme brutto 238,00 EUR\nUSt-IdNr. DE000000000`;
+const kat = (t, name) => sieben(t, name).felder.kategorie;
+S.haushaltSetzen({ ...HAUS, fahrzeuge: [{ kennzeichen: "PB-XY 123", halter: "Erik Probemann" }] });
+let k = kat(kurz("Probstädter Reparaturservice GmbH", "Kennzeichen PB-XY 123\nReparatur Kundendienst laut Auftrag 200,00 EUR"), "eigenes.pdf");
+soll("eigenes Fahrzeug aus dem Haushalt (ohne Werkstatt-Wort) → Auto & Mobilität, sicher", k?.sicher && k.wert === "Auto & Mobilität", zeig(k));
+S.haushaltSetzen(null);
+k = kat(kurz("Zweirad Probstadt GmbH", "Motorrad Kennzeichen PB-Z 77\nInspektion 20.000 km, Ölwechsel 200,00 EUR"), "krad.pdf");
+soll("Motorrad-Wort + Kennzeichen + Inspektion → Motorrad, sicher", k?.sicher && k.wert === "Motorrad", zeig(k));
+k = kat(kurz("Autohaus Probstadt GmbH", "Fahrgestellnummer WF0XXXTTGXKZ12345\nHU/AU, Bremsbeläge vorn 200,00 EUR"), "fin.pdf");
+soll("Fahrgestellnummer + HU/AU (ohne Kennzeichen) → Auto & Mobilität, sicher", k?.sicher && k.wert === "Auto & Mobilität", zeig(k));
+const ohneFz = kurz("Probstädter Reparaturservice GmbH", "Gerät Waschmaschine, Seriennummer 88213\nWerkstattpauschale, Reparatur Kundendienst 200,00 EUR");
+k = kat(ohneFz, "geraet.pdf");
+soll("Werkstatt-Wort ohne Fahrzeug (Waschmaschine) → nicht Auto & Mobilität", k?.wert !== "Auto & Mobilität" && k?.wert !== "Motorrad", zeig(k));
+S.__werkstattBereichAltSetzen?.(true);
+const alt = kat(kurz("Probstädter Reparaturservice GmbH", "Kennzeichen PB-XY 123\nInspektion, Reparatur Kundendienst 200,00 EUR"), "schalter.pdf");
+S.__werkstattBereichAltSetzen?.(false);
+const neu = kat(kurz("Probstädter Reparaturservice GmbH", "Kennzeichen PB-XY 123\nInspektion, Reparatur Kundendienst 200,00 EUR"), "schalter2.pdf");
+if (S.__werkstattBereichAltSetzen) soll("Schalter __werkstattBereichAlt: aus → Auto & Mobilität, an → alter Bereich", neu?.wert === "Auto & Mobilität" && alt?.wert !== neu?.wert, `${zeig(alt)} / ${zeig(neu)}`);
 console.log(`\n${gruen} grün, ${rot} rot (Werkstattrechnung 2.28.129)`);
 process.exit(rot ? 1 : 0);

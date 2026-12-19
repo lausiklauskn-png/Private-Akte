@@ -355,6 +355,11 @@ jobs:
           git fetch -q --depth 1 origin a3c56f3f569fc938309ffb210166fa73e46f4105 || true
           mkdir -p "$RUNNER_TEMP/alt-129" && git archive a3c56f3f569fc938309ffb210166fa73e46f4105 lib | tar -x -C "$RUNNER_TEMP/alt-129"
           if node scripts/run-werkstatt-tests.mjs --wurzel "$RUNNER_TEMP/alt-129"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 2.28.129 Werkstatt-Bereich – Gegenprobe gegen a8b91dd muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin a8b91dd2123a69acebcc9ea544028d2b00a340ca || true
+          mkdir -p "$RUNNER_TEMP/alt-129b" && git archive a8b91dd2123a69acebcc9ea544028d2b00a340ca lib | tar -x -C "$RUNNER_TEMP/alt-129b"
+          if node scripts/run-werkstatt-tests.mjs --wurzel "$RUNNER_TEMP/alt-129b"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 2.28.129 Paket – Werkstattrechnungen trennen, Gegenprobe ohne Rechnungsnummer muss ROT sein
         run: |
           if node scripts/run-stapel-rechnung-tests.mjs --gegenprobe; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi

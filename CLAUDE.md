@@ -43,7 +43,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Werkstattrechnungen (Bosch-Fund, 19.12.2026, Bausitzung „PA-Organizer“ der HS5) – Fassung 0.9.52 (Code 142), nicht ausgegeben
 
-- Klone: `datei-organizer` @ `a8b91dd` (DO #193, Kern 2.28.129: Anschriftfeld „Nachname, Vorname“, Marke weicht dem Betrieb aus der Rücksendezeile, Rücksendezeile ist kein Empfänger),
+- Klone: `datei-organizer` @ `e8dac55` (DO #193 + #194, Kern 2.28.129: Anschriftfeld „Nachname, Vorname“, Marke weicht dem Betrieb aus der Rücksendezeile, Rücksendezeile ist kein Empfänger; Werkstattrechnung → Bereich „Auto & Mobilität“ bzw. Motorrad),
   `familienakte` @ `f2a40f0` (FA #435: `stapel-werkzeug` – gleiche Rechnungsnummer = Folgeseite, kein Schnitt). Hülle unverändert.
 - Proben: `person-im-text` 14, Organizer-Proben, `stapel-ki` 10, `copilot` 188, `schreiben-sperre` 7 (1 von 8 Läufen rot: zweites Fenster schreibt ohne Pause, `registerErneut` gibt nach
   `REGISTER_ERNEUT_MAL` Versuchen auf – betrifft nicht diesen Nachzug). Am Gerät ungeprüft.

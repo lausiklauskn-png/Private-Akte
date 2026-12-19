@@ -70,6 +70,8 @@ ${voll}`));
         setze(d, "kategorie", { wert: "Auto & Mobilit\xE4t", sicher: true, grund: `Kfz-Kennzeichen ${kz} im Text`, quelle: "regel" });
       else if (kz && k && !k.sicher && k.wert !== "Motorrad")
         setze(d, "kategorie", { wert: "Auto & Mobilit\xE4t", sicher: false, grund: `Kfz-Kennzeichen ${kz} im Text (vorher \u201E${k.wert}\u201C) \u2013 bitte pr\xFCfen`, quelle: "regel" });
+      const wb = !textOhne(d) && !__werkstattBereichAlt && d.felder.schriftstueck?.wert !== "Kontoauszug" ? werkstattBereich(voll, kz) : void 0, kv = d.felder.kategorie;
+      if (wb && !(kv?.wert === wb.wert && kv.sicher) && !(kv?.wert === "Motorrad" && wb.wert === "Auto & Mobilit\xE4t")) setze(d, "kategorie", { wert: wb.wert, sicher: true, grund: wb.grund, quelle: "regel" });
     }
     d.felder.nummern = erkenneNummern(kopf + "\n" + (d.email?.betreff || ""));
   }
@@ -181,6 +183,25 @@ ${voll}`));
   return d;
 }
 let HAUSHALT = null;
+let __werkstattBereichAlt = false;
+function __werkstattBereichAltSetzen(an) {
+  __werkstattBereichAlt = an;
+}
+const WERKSTATT_WORT = /(?<![a-zäöüß])(?:HU\s*\/\s*AU|hauptuntersuchung|abgasuntersuchung|inspektion|ölwechsel|oelwechsel|motoröl|bremsbel(?:ä|ae)ge?|bremsscheiben?|bremsflüssigkeit|reifenwechsel|radwechsel|zahnriemen|kupplung|auspuff|stoßdämpfer|achsvermessung|einspritz[a-zäöüß]*|kfz-werkstatt|autowerkstatt|werkstatt[a-zäöüß]*|kilometerstand|km-stand|tachostand)(?![a-zäöüß])/i;
+const FAHRGESTELL = /\b(?:fahrgestell(?:-?nr\.?|nummer)|FIN|VIN)\s*:?\s*([A-HJ-NPR-Z0-9]{17})\b/i;
+const MOTORRAD_WORT = /(^|[^a-zäöü])(motorrad[a-zäöü]*|kraftrad|leichtkraftrad|krad|motorroller)($|[^a-zäöü])/i;
+const AUTO_WORT = /(^|[^a-zäöü])(auto|autos|pkw|pkws|personenkraftwagen|wohnmobil)($|[^a-zäöü])/i;
+const kzNorm = (s) => s.toUpperCase().replace(/[^A-ZÄÖÜ0-9]/g, "");
+function werkstattBereich(text, kz) {
+  const fin = FAHRGESTELL.exec(text)?.[1];
+  if (!kz && !fin) return void 0;
+  const eigene = (HAUSHALT?.fahrzeuge || []).map((f) => kzNorm(typeof f === "string" ? f : f.kennzeichen));
+  const eigenes = kz && eigene.includes(kzNorm(kz));
+  const w = WERKSTATT_WORT.exec(text)?.[0];
+  if (!eigenes && !w) return void 0;
+  const was = kz ? `Kfz-Kennzeichen ${kz}` : "Fahrgestellnummer";
+  return { wert: MOTORRAD_WORT.test(text) && !AUTO_WORT.test(text) ? "Motorrad" : "Auto & Mobilit\xE4t", grund: `${was} im Text und ${eigenes ? "eigenes Fahrzeug" : `\u201E${w}\u201C`} \u2013 Fahrzeugunterlage` };
+}
 function haushaltSetzen(h) {
   HAUSHALT = h && Array.isArray(h.personen) ? h : null;
 }
@@ -244,6 +265,8 @@ export {
   KERN_STAND,
   KOPF_ZEICHEN,
   STUFEN,
+  __werkstattBereichAlt,
+  __werkstattBereichAltSetzen,
   gesperrt,
   haushaltSetzen,
   ichSetzen,
@@ -254,5 +277,6 @@ export {
   siebe,
   unsicherKern,
   unsichereFelder,
-  vonHandGeaendert
+  vonHandGeaendert,
+  werkstattBereich
 };
