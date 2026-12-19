@@ -432,6 +432,21 @@ function absenderAusRuecksende(text) {
   if (b) return w(r.name, true, b);
   return FIRMA.test(r.name) ? w(r.name, true, "R\xFCcksendezeile \xFCber dem Anschriftfeld") : w(r.name, false, "R\xFCcksendezeile \xFCber dem Anschriftfeld, ohne zweite Stelle");
 }
+function anschriftText(text) {
+  if (globalThis.__werkstattAlt) return text;
+  const z = (text || "").split("\n"), links = (l) => l.replace(/^\s+/, "").split(/\s{3,}|\t/)[0].trimEnd();
+  for (let i = 0; i < Math.min(z.length, 60); i++) {
+    if (!/^(?:herrn?|frau)\b\.?$/i.test(links(z[i]))) continue;
+    z[i] = links(z[i]);
+    for (let k = 1; k <= 3 && i + k < z.length; k++) {
+      const l = links(z[i + k]);
+      const um = k === 1 ? /^((?:von\s+|van\s+|de\s+)?[A-ZÄÖÜ][\wäöüß-]+(?:-[A-ZÄÖÜ][\wäöüß-]+)?),\s*((?:dr\.\s+)?[A-ZÄÖÜ][\wäöüß-]+(?:[\s-][A-ZÄÖÜ][\wäöüß-]+)?)$/.exec(l) : null;
+      z[i + k] = um ? `${um[2]} ${um[1]}` : l;
+    }
+    break;
+  }
+  return z.join("\n");
+}
 function erkenneBetrifft(text) {
   const anrede = text.match(/sehr geehrte[r]?\s+(frau|herr)\s+((?:dr\.\s+)?[A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)?)/i);
   if (anrede) return w(`${anrede[1][0].toUpperCase()}${anrede[1].slice(1).toLowerCase()} ${anrede[2]}`, true, `Anrede \u201E${anrede[0].trim()}\u201C`);
@@ -624,6 +639,7 @@ export {
   absenderAusRuecksende,
   absenderBestaetigt,
   absenderSauber,
+  anschriftText,
   betragLohn,
   datumeImText,
   dringlichkeit,
