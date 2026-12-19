@@ -43,7 +43,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Person der Akte im Text, Haushalt (19.12.2026, Bausitzung „PA-Organizer“ der HS5, Gerätefund Klaus: der Organizer fragte bei Gehaltsabrechnungen/Rechnungen „Person?“/„Absender?“) – PR #240, Fassung 0.9.51 (Code 141), nicht ausgegeben
 
-- Klone: `familienakte` @ `8fe1e91` (FA #432: `personImText`, `haushaltFuerRahmen` in `lib/ich-abgleich.ts`), `datei-organizer` @ `a3c56f3` (DO #192: Person und Absender ohne Rückfrage, wenn beides auf der Seite steht).
+- Klone: `familienakte` @ `e518aee` (FA 2.28.128 mit #432: `personImText`, `haushaltFuerRahmen` in `lib/ich-abgleich.ts`), `datei-organizer` @ `a3c56f3` (DO #192: Person und Absender ohne Rückfrage, wenn beides auf der Seite steht).
 - **`src/rahmen-akte.ts`:** `rahmenMerken` sammelt je Person Name, Anschrift, Geburtsdatum (`birthDate`), Nummern des Steckbriefs (`steckbriefLesen` des Klons) und Rolle (`data.rolle`) – nur im Speicher des Hauptfensters.
   `rahmenPersonImText` = `personImText` des Klons (Gewichte unverändert; Gleichstand/nichts → null), `rahmenHaushalt` = `haushaltFuerRahmen` (Anrede aus der Rolle/unter 18 → Kind, Name = häufigster Nachname).
 - Weg: `T().rahmen.personImText`/`haushalt` → `PrivateAkteRahmen` (`app.js`) → `DO_RAHMEN.personImText`/`haushalt` (`rahmen/organizer-bruecke.js`, nur zusammen mit `ich`). Hinaus gehen nur `{ id, name, treffer, sicher }`
