@@ -77,6 +77,18 @@ jobs:
           git fetch -q --depth 1 origin 68aa7335632636137ce59d681726a26fd1a9906a
           mkdir -p "$RUNNER_TEMP/alt-68" && git archive 68aa7335632636137ce59d681726a26fd1a9906a app testdaten | tar -x -C "$RUNNER_TEMP/alt-68"
           if node tests/ziel-probe.mjs --wurzel "$RUNNER_TEMP/alt-68"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 2.28.130 Lesetempo im Rahmen (Genau der Hülle nur für schlecht gelesene Seiten, Lesezeit im Lernbericht)
+        run: node tests/lesetempo-probe.mjs
+      - name: Lesetempo – Gegenprobe gegen 0.4.45 (f2fa959) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin f2fa959a4955c2b757e60fde2c3b90f300277888
+          mkdir -p "$RUNNER_TEMP/alt-tempo" && git archive f2fa959a4955c2b757e60fde2c3b90f300277888 app testdaten | tar -x -C "$RUNNER_TEMP/alt-tempo"
+          if node tests/lesetempo-probe.mjs --wurzel "$RUNNER_TEMP/alt-tempo"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: Vorbild-Abgleich in der App (2.28.130)
+        run: node tests/vorbild-probe.mjs
+      - name: Vorbild-Abgleich in der App – Gegenprobe gegen 0.4.45 (f2fa959) muss ROT sein
+        run: |
+          if node tests/vorbild-probe.mjs --wurzel "$RUNNER_TEMP/alt-tempo"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
 
 
   # Zweiter Teil der Oberflächen-Proben, parallel zum ersten (17.12.2026: ein Job lief über 45 Minuten und wurde abgebrochen – auch auf main).
@@ -363,6 +375,19 @@ jobs:
       - name: 2.28.129 Paket – Werkstattrechnungen trennen, Gegenprobe ohne Rechnungsnummer muss ROT sein
         run: |
           if node scripts/run-stapel-rechnung-tests.mjs --gegenprobe; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 2.28.130 Bank aus der Bankleitzahl – Gegenprobe gegen 41af684 (Abgleich ohne BLZ) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 41af684ebabc4b809ffeaf1889d1201843643b7c || true
+          mkdir -p "$RUNNER_TEMP/alt-blz" && git archive 41af684ebabc4b809ffeaf1889d1201843643b7c lib | tar -x -C "$RUNNER_TEMP/alt-blz"
+          if node scripts/run-vorbild-tests.mjs --wurzel "$RUNNER_TEMP/alt-blz"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 2.28.130 Vorbild-Abgleich (Kern) – Gegenprobe gegen 0.4.45 (f2fa959) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin f2fa959a4955c2b757e60fde2c3b90f300277888 || true
+          mkdir -p "$RUNNER_TEMP/alt-vorbild" && git archive f2fa959a4955c2b757e60fde2c3b90f300277888 lib | tar -x -C "$RUNNER_TEMP/alt-vorbild"
+          if node scripts/run-vorbild-tests.mjs --wurzel "$RUNNER_TEMP/alt-vorbild"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 2.28.130 Paket – Lesetempo (Hybrid, Restzeit), Gegenprobe „jede Seite Genau“ muss ROT sein
+        run: |
+          if node scripts/run-stapel-tempo-tests.mjs --gegenprobe; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 2.28.127 Paket @ FA 181dc20 – Gegenprobe Trennstellen gegen e2f5b54 muss ROT sein
         run: |
           git fetch -q --depth 1 origin e2f5b54a2be70089b76e40f2bb54b63a3b76a6f0 || true

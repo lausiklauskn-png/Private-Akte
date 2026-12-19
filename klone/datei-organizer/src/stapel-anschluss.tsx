@@ -18,6 +18,7 @@ import { Info } from "./ui.tsx";
 import { rahmen } from "./rahmen.ts";
 import { ordnerGemerkt, ordnerInhaltWaehlen, ordnerWieder } from "./ordner-wahl.ts";
 import { lesartJetzt, textNutzenJetzt } from "./lese-wahl.ts";
+import { lesezeitMerken } from "./lernbericht.ts";
 import { mitGenau } from "./lesekern.ts";
 import { STAPEL_PROGRAMM, STAPEL_SEITEN_DB, STAPEL_SPEICHER, STAPEL_STAND_DB, STAPEL_TEXTE } from "./stapel-namen.ts";
 
@@ -63,7 +64,8 @@ export const stapelDiensteDo = stapelDienste({
   pdfjs: () => pdfJsLaden() as unknown as Promise<PdfJs>,
   pdfLib: pdfLibLaden,
   // Im Rahmen: Texterkennung der Hülle, wenn sie eine anbietet (R9); sonst die eigene (Lesekern).
-  ocr: async (c) => { herzschlag(); const h = rahmen()?.ocr; const z = h ? await h(c) : await ocrZeilen(c); herzschlag(); (globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen = ((globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen || 0) + 1;
+  ocr: async (c) => { herzschlag(); const h = rahmen()?.ocr; const t0 = performance.now(); const z = h ? await h(c) : await ocrZeilen(c); herzschlag();
+    lesezeitMerken(lesartJetzt(), performance.now() - t0); // 2.28.130: Lesezeit je Seite für den Lernbericht (globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen = ((globalThis as { __stapelSeitenGelesen?: number }).__stapelSeitenGelesen || 0) + 1;
     return z.map((x) => ({ text: x.text, y: x.y, x: x.x, w: x.w, h: x.h, ...(x.unsicher ? { unsicher: x.unsicher } : {}) })); },
   // 0.4.44 (HS3 16.12.): im Rahmen hält die Hülle das Gerät wach (DO_RAHMEN.wach) – die FA-Hülle hat keinen eigenen Hintergrund-Dienst des Organizers,
   // ohne diesen Weg schlief das Tablet nachts nach wenigen PDFs ein. Sonst der eigene Dienst (Android-App).
@@ -74,9 +76,12 @@ export const stapelDiensteDo = stapelDienste({
   textNutzen: textNutzenJetzt,
   // 2.28.124 (F): der automatische Lauf liest eine schlecht gelesene Seite einmal mit „Genau“ nach (Paket: nachlesen) – nur mit dem eigenen
   // Lesekern und nur, wenn nicht schon „Genau“ gewählt ist; im Rahmen mit der Texterkennung der Hülle entscheidet die Akte (null).
+  // 2.28.130 (Tempo): im Rahmen die Genau-Erkennung der Hülle (DO_RAHMEN.ocrGenau); ohne sie entscheidet weiter die Akte (null)
   ocrGenau: async (c) => {
-    if (rahmen()?.ocr || lesartJetzt() === "genau") return null;
-    herzschlag(); const z = await mitGenau(() => ocrZeilen(c)); herzschlag();
+    if (lesartJetzt() === "genau") return null;
+    const r = rahmen(); if (r?.ocr && !r.ocrGenau) return null;
+    herzschlag(); const t0 = performance.now(); const z = r?.ocrGenau ? await r.ocrGenau(c) : await mitGenau(() => ocrZeilen(c)); herzschlag();
+    lesezeitMerken("genau", performance.now() - t0);
     return z.map((x) => ({ text: x.text, y: x.y, x: x.x, w: x.w, h: x.h, ...(x.unsicher ? { unsicher: x.unsicher } : {}) }));
   },
   // 0.4.45 (Punkt 7 Teil 2): von dir berichtigte Wörter (Text bearbeiten) wendet die Texterkennung beim nächsten Lesen an – nur auf dem Gerät

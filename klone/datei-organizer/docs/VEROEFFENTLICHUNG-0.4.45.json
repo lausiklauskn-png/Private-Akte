@@ -1,0 +1,21 @@
+{
+  "fassung": "0.4.45",
+  "datum": "2026-12-19",
+  "freigabe": "Klaus 19.12.2026 über die Hauptsitzung HS5 (alle Pro-Varianten aktuell); Lauf von HS5 gestartet; nur Android – Windows bewusst ausgelassen (kommt mit 0.4.46)",
+  "inhalt": "Gegenüber 0.4.44 (da998f5): #192 Person und Absender ohne Rückfrage (Haushalt, „du“, Person aus der Akte), #193 Werkstattrechnungen (Betrieb statt Marke, „Nachname, Vorname“, Trennen nach Rechnungsnummer, Paket @ FA f2a40f0), #194 Bereich Auto & Mobilität/Motorrad; KERN_STAND 2.28.129 (einmal neu einordnen). Fassung in den Quellen 0.4.45 (Code 85, Vorrat v66, #195).",
+  "commit": "f2fa959a4955c2b757e60fde2c3b90f300277888",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.45",
+  "android": {
+    "lauf": 50508235227,
+    "datei": "Datei-Organizer-Pro-0.4.45.apk",
+    "code": 85,
+    "bytes": 88091052,
+    "sha256": "da08d6275ec50359f5d8335719cc054161737ee887e4e387deff22387213526a",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.45.apk"
+  },
+  "windows": "nicht ausgegeben (HS5: kommt mit 0.4.46)",
+  "basic": "über Pages (main f2fa959)",
+  "nachgeprueft": "Release v0.4.45 per GitHub-API nachgesehen: Ziel f2fa959, Lauf 50508235227 success auf f2fa959 (Versuch 1), Asset-Größe und GitHub-Digest wie oben; APK-Beleg (.apk.json) nennt Code 85, Commit f2fa959 und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download und SHA-256 laut HS5 ok, Server aus der Sitzung nicht geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.46 (Code 86)."
+}
