@@ -2293,6 +2293,8 @@ window.PrivateAkteRahmen = {
   kiDirekt: async () => { try { return await (await kiFuerRahmen()).rahmenDirekt(); } catch (e) { return { grund: fehlerText(e) }; } },
   ich: () => T().rahmen.ich(),
   ichImText: text => T().rahmen.ichImText(String(text || '')),
+  // FA 2.28.128: Person der Akte im Text – nur Kennung, Name, Trefferarten, sicher (Anschrift/Nummern bleiben im Hauptfenster)
+  personImText: text => T().rahmen.personImText(String(text || '')),
   gesundheitZurKi: () => { try { return T().rahmen.gesundheitZurKi(); } catch { return 'verdeckt'; } },
   // Runde 2.28.124: „PDF mit Text“ – dieselbe Wahl wie „Stapel prüfen“ der Akte; hoeren meldet Änderungen beider Seiten.
   textNutzen: { lesen: () => T().rahmen.textNutzen.lesen(), waehlen: an => T().rahmen.textNutzen.waehlen(an === true), hoeren: f => T().rahmen.textNutzen.hoeren(f) },
