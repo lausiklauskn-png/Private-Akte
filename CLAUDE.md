@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Person der Akte im Text, Haushalt (19.12.2026, Bausitzung „PA-Organizer“ der HS5, Gerätefund Klaus: der Organizer fragte bei Gehaltsabrechnungen/Rechnungen „Person?“/„Absender?“) – PR #240, Fassung 0.9.51 (Code 141), nicht ausgegeben
+## Person der Akte im Text, Haushalt (19.12.2026, Bausitzung „PA-Organizer“ der HS5, Gerätefund Klaus: der Organizer fragte bei Gehaltsabrechnungen/Rechnungen „Person?“/„Absender?“) – PR #240, Fassung 0.9.51 (Code 141), **veröffentlicht 19.12.2026** Android und Windows (Läufe 50472507228, 50472508665, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.51.md`, nicht erneut ausgeben; nächste 0.9.52 – Code 142
 
 - Klone: `familienakte` @ `e518aee` (FA 2.28.128 mit #432: `personImText`, `haushaltFuerRahmen` in `lib/ich-abgleich.ts`), `datei-organizer` @ `a3c56f3` (DO #192: Person und Absender ohne Rückfrage, wenn beides auf der Seite steht).
 - **`src/rahmen-akte.ts`:** `rahmenMerken` sammelt je Person Name, Anschrift, Geburtsdatum (`birthDate`), Nummern des Steckbriefs (`steckbriefLesen` des Klons) und Rolle (`data.rolle`) – nur im Speicher des Hauptfensters.
