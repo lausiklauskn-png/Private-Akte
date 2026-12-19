@@ -9,6 +9,7 @@ import { akteListeHolen, tresorPlugin } from "./pro-tresor.ts";
 import { srHier } from "./sr-zustand.ts";
 import { bildLeser, kernLeser, ocrGleichzeitig } from "./vendor.ts";
 import { leseEml } from "../lib/eml.ts";
+import { personAbgleichSetzen } from "../lib/ich.ts";
 import { gesperrt, haushaltSetzen, ichSetzen, siebe, istUnsicher, offeneFelder, unsicherKern, neuEinordnen, KERN_STAND, vonHandGeaendert } from "../lib/siebe.ts";
 import { absenderVereinheitlichen } from "../lib/abgleich.ts";
 const DOPPELT_SCHLUESSEL = "datei-organizer-doppelt-wahl";
@@ -149,6 +150,8 @@ function useOrganizer() {
   // FA #412: „Person = du“, wenn dein Name oder deine Anschrift im Text steht (Abgleich in der Akte)
   useEffect(() => { const r = rahmen(); if (typeof r?.ich !== "function" || typeof r?.ichImText !== "function") return;
     try { const i = r.ich(); if (i?.name) ichSetzen({ name: i.name, imText: r.ichImText }); } catch { /* ohne Wahl in der Akte */ } }, []);
+  // 2.28.128: Person aus allen Personen der Akte (auch ohne gewählten Handy-Besitzer)
+  useEffect(() => { const r = rahmen(); if (typeof r?.personImText === "function") personAbgleichSetzen(r.personImText); }, []);
   useEffect(() => { (async () => {
     const z = await laden();
     if (arbeitRef.current) {

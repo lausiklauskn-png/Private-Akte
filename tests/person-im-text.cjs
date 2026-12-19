@@ -5,7 +5,7 @@
 // voller Name, Ausweisnummer aus dem Steckbrief oder Vorname + Ort entscheiden. Zurück kommen nie Anschrift oder Nummer.
 // Dazu DO_RAHMEN.haushalt() → { name, personen:[{ id, vorname, name, anrede }] }: Anrede aus der Rolle (Vater → Herr, Mutter → Frau, Tochter → Kind),
 // Haushaltsname = häufigster Nachname, nie Anschrift, Nummer oder Geburtsdatum.
-// GEGEN=1: Brücke ohne den Haken (__personImTextAlt) → rot. GEGEN=2: ohne haushalt (__haushaltAlt) → rot.
+// GEGEN=1: Brücke ohne den Haken (__personImTextAlt) → rot. GEGEN=2: ohne haushalt (__haushaltAlt) → rot (auch: Zeugnis über das Kind geht nicht an Mila).
 // Vorher: python3 -m http.server 8765 im Repo-Ordner; dann node tests/person-im-text.cjs
 const { chromium } = require('playwright');
 const GEGEN = process.env.GEGEN || '';
@@ -58,6 +58,27 @@ const GEGEN = process.env.GEGEN || '';
   const json = JSON.stringify(r || {});
   const schluessel = r && [r.gehalt, r.nummer, r.vornameOrt].every(x => x && Object.keys(x).sort().join() === 'id,name,sicher,treffer');
   soll(!!schluessel && !/Mühlenweg|24103|Kiel"|L01X/.test(json.replace(/"treffer":\[[^\]]*\]/g, '')), 'zurück nur id, name, treffer, sicher – keine Anschrift, keine Nummer');
+  // ── Im Organizer selbst (DO a3c56f3): Brief an die Eltern über das Kind; Gehaltsabrechnung ──
+  const ZEUGNIS = 'Grundschule am Deich · Schulstraße 2 · 24103 Kiel\nFrau\nIlva Sandmoor\nMühlenweg 3b\n24103 Kiel\n\nHalbjahreszeugnis für Mila Sandmoor\nKlasse 3a, Schuljahr 2026/27\nMit freundlichen Grüßen\nGrundschule am Deich';
+  const GEHALT = 'Muster Logistik GmbH · Hafenweg 9 · 24103 Kiel\nHerrn\nTore Sandmoor\nMühlenweg 3b\n24103 Kiel\n\nAbrechnung der Brutto/Netto-Bezüge für November 2026\nGesamtbrutto 3.150,00\nAuszahlung 2.204,11\nMit freundlichen Grüßen\nMuster Logistik GmbH';
+  await f.locator('[data-dateien-eingabe]').setInputFiles([{ name:'Zeugnis-Probe.txt', mimeType:'text/plain', buffer:Buffer.from(ZEUGNIS) }, { name:'Gehalt-Probe.txt', mimeType:'text/plain', buffer:Buffer.from(GEHALT) }]);
+  await p.waitForTimeout(1500);
+  await f.evaluate(() => { location.hash = 'sortieren'; }); await p.waitForTimeout(500);
+  for (let i = 0; i < 6 && await f.locator('[data-durchsieben]:not([disabled])').count(); i++) { await f.locator('[data-durchsieben]').click(); await p.waitForTimeout(600); }
+  await p.waitForTimeout(800);
+  const felder = await f.evaluate(() => new Promise(ok => { const r = indexedDB.open('PrivateAkteOrganizer1'); r.onsuccess = () => { try { const g = r.result.transaction('kv').objectStore('kv').get('zustand'); g.onsuccess = () => ok(Object.fromEntries((g.result?.dateien || []).map(d => [d.name, d.felder?.betrifft || null]))); g.onerror = () => ok(null); } catch { ok(null); } }; r.onerror = () => ok(null); }));
+  const z = felder && felder['Zeugnis-Probe.txt'], g = felder && felder['Gehalt-Probe.txt'];
+  soll(!!z && z.wert === 'Mila Sandmoor' && z.sicher === true, `Organizer: Zeugnis an Ilva über Mila → Person = Mila Sandmoor, sicher (Haushalt der Akte) (${JSON.stringify(z)})`);
+  soll(!!g && /Tore Sandmoor/.test(g.wert || '') && g.sicher === true, `Organizer: Gehaltsabrechnung an Tore → Person = Tore Sandmoor, sicher, keine Rückfrage (${JSON.stringify(g)})`);
+  if (process.env.PA_FOTOS) {
+    const fs = require('fs'), ordner = 'docs/vorschau/person-im-text'; fs.mkdirSync(ordner, { recursive:true });
+    await f.locator('[data-auge]').first().click().catch(() => {}); await p.waitForTimeout(500);
+    for (const [w, h] of [[360, 740], [1280, 800]]) {
+      await p.setViewportSize({ width:w, height:h }); await p.waitForTimeout(500);
+      const k = await f.evaluateHandle(() => { const el = [...document.querySelectorAll('body *')].filter(e => e.children.length === 0 && /Mila Sandmoor/.test(e.textContent) && e.getClientRects().length).pop(); let c = el; while (c && c.parentElement && c.getBoundingClientRect().height < 260) c = c.parentElement; return c; });
+      await k.asElement()?.screenshot({ path:`${ordner}/organizer-${w}.png` }).catch(e => console.log('Foto:', e.message));
+    }
+  }
   soll(!fehler.length, 'keine Seitenfehler: ' + fehler.join(' | '));
   await ctx.close(); await b.close();
   console.log(`${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);

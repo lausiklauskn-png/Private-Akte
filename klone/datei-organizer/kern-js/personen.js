@@ -14,11 +14,14 @@ function nennung(t, p, eindeutigInitial) {
   const rolle = new RegExp(`(?:${ROLLE})\\s*:\\s*(?:(?:herrn?|frau)\\s+)?(?:${v}(?![${B}])|${n},\\s*${v})|(?:${ROLLE.replace("|name|f\xFCr|betrifft|betr\\.", "")})\\s+${v}\\s+${n}`, "i").test(t);
   const anrede = new RegExp(`(?:^|\\n)\\s*(?:mein[e]?\\s+)?(?:lieber?|hallo|hi|hey|moin|servus|guten\\s+(?:tag|morgen|abend))[ ,]+(?:(?:herr|frau)\\s+)?${v}(?![${B}])`, "i").test(t);
   const anschrift = new RegExp(`(?:^|\\n)\\s*(?:herrn?|frau)\\s*\\n?\\s*(?:dr\\.\\s+)?(?:${v}|${i}\\.)\\s+${n}(?![${B}])(?!\\s+und\\b)`, "i").test(t);
-  return { p, voll: voll2, kurz: kurz2, vorname, rolle, anrede, anschrift };
+  const anschriftOhne = !anschrift && new RegExp(`(?:^|\\n)\\s*(?:dr\\.\\s+)?(?:${v}|${i}\\.)\\s+${n}\\s*(?:\\n\\s*(?:[^\\n]*\\d{1,4}[a-z]?\\s*\\n\\s*)?\\d{5}\\s+\\S|\\n\\s*[^\\n]*(?:stra(?:\xDF|ss)e|str\\.|weg|platz|ring|allee|gasse|damm)\\s*\\d|,\\s*[^\\n]*\\d[^\\n]*,\\s*\\d{5}\\s)`, "i").test(t.slice(0, 2500));
+  return { p, voll: voll2, kurz: kurz2, vorname, rolle, anrede, anschrift: anschrift || anschriftOhne };
 }
+const umlauteZusammen = (t) => t.replace(/([A-Za-zäöüß])\s([äöüÄÖÜ])\s?(?=[a-zäöüß])/g, "$1$2").replace(/(^|[\s(])([ÄÖÜ])\s(?=[a-zäöüß]{2})/g, "$1$2");
 function personZuordnen(text, betrifft, h) {
   if (!h?.personen?.length) return void 0;
-  const t = text || "";
+  const alt = !!globalThis.__personAlt;
+  const t = alt ? text || "" : umlauteZusammen(text || "");
   const initialEinmal = (p) => h.personen.filter((x) => x.name === p.name && x.vorname[0] === p.vorname[0]).length === 1;
   const ns = h.personen.map((p) => nennung(t, p, initialEinmal(p)));
   const istKind = (p) => /kind/i.test(p.anrede);
@@ -36,6 +39,7 @@ function personZuordnen(text, betrifft, h) {
     const m = betrifft.match(/^(herr|frau)\s+(?:dr\.\s+)?(.+)$/i);
     if (m) {
       const passend = erwachsene.filter((p) => p.anrede.toLowerCase() === m[1].toLowerCase() && m[2].toLowerCase().includes(p.name.toLowerCase()));
+      if (passend.length === 1 && !allein && !alt && ns.find((x) => x.p === passend[0])?.anschrift) return w(voll(passend[0]), true, `${voll(passend[0])} im Anschriftfeld`);
       if (passend.length === 1) return w(voll(passend[0]), allein, `${betrifft} \u2013 einzige ${m[1].toLowerCase() === "herr" ? "m\xE4nnliche" : "weibliche"} erwachsene Person im Haushalt${allein ? "" : "; nur Empf\xE4nger, gemeinsame Sache m\xF6glich"}`);
       if (passend.length > 1) {
         const mitVorname = passend.filter((p) => new RegExp(`(?<![${B}])${esc(p.vorname)}(?![${B}])`).test(t));
@@ -47,6 +51,7 @@ function personZuordnen(text, betrifft, h) {
     if (direkt) return w(voll(direkt), true, "Name aus dem Schreiben");
   }
   const genannt = ns.filter((x) => !istKind(x.p) && (x.voll || x.kurz));
+  if (genannt.length === 1 && !beide && genannt[0].voll && genannt[0].anschrift && !alt) return w(voll(genannt[0].p), true, `${voll(genannt[0].p)} im Anschriftfeld`);
   if (genannt.length === 1 && !beide) return w(voll(genannt[0].p), genannt[0].voll && allein, genannt[0].voll ? "einziger voller Name aus dem Haushalt im Text" : `\u201E${genannt[0].p.vorname[0]}. ${genannt[0].p.name}\u201C im Text`);
   if (genannt.length > 1) {
     const ang = genannt.filter((x) => x.anschrift);
@@ -72,5 +77,6 @@ function personZuordnen(text, betrifft, h) {
   return void 0;
 }
 export {
-  personZuordnen
+  personZuordnen,
+  umlauteZusammen
 };

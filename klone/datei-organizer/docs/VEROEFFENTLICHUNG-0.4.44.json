@@ -1,0 +1,29 @@
+{
+  "fassung": "0.4.44",
+  "datum": "2026-12-19",
+  "freigabe": "Klaus 19.12.2026 über die Hauptsitzung HS5; Läufe von HS5 gestartet",
+  "inhalt": "Alles auf main bis da998f5: 0.4.44 (Haken-Fix, Start/Weitermachen, feste Nummern, Wach/große Dateien, Paket 122, Listenname, Kopfzeile/Vorgang), 0.4.45-Stände (Mit KI bearbeiten bei vielen Dateien, erste Bildschirmseite, Nochmal genau lesen/Text bearbeiten), 2.28.124 (Nachtlauf über „Scans“, Direkt mit Claude nie still, Gehaltsabrechnung, Titel), 2.28.125 (Neu einordnen, eigener Name nie Absender, Beträge mit Rolle, KI auch für fertige Briefe, Zielwahl), 2.28.126/127 (Paket @ FA 785cdbc bzw. 181dc20: kopfVorgabe, Trennstellen von Claude prüfen). Fassung in den Quellen 0.4.44 (Code 84).",
+  "commit": "da998f591b0321949ef6d73e7ab057ea3f2b45ce",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.44",
+  "android": {
+    "lauf": 50444321590,
+    "hinweis": "Versuch 2 grün; im ersten Versuch war der Emulator-Port 5554 nicht erreichbar (Lauf-Umgebung, nichts veröffentlicht)",
+    "datei": "Datei-Organizer-Pro-0.4.44.apk",
+    "code": 84,
+    "bytes": 88086956,
+    "sha256": "4ec69c966f552a4bc5e62c68d0342a3415662dc456bac49dbb3f7c28e19ed6cd",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.44.apk"
+  },
+  "windows": {
+    "lauf": 50445495606,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.44-x64-setup.exe",
+    "bytes": 102323390,
+    "sha256": "ba226d4d43bbe0ef9823e55f88ea826282b53fcf6176aab5b23710412ae9816f",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.44-x64-setup.exe",
+    "github_release": "auch an v0.4.44"
+  },
+  "basic": "über Pages (Lauf „pages build and deployment“ 50420607564 auf da998f5 grün)",
+  "nachgeprueft": "Release v0.4.44 per GitHub-API nachgesehen: Ziel da998f5, beide Läufe success auf da998f5, Asset-Größen und SHA-256 wie oben; APK-Beleg (.apk.json) nennt Code 84, Commit da998f5 und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download und SHA-256 laut HS5 ok, Server aus der Sitzung nicht geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.45 (Code 85)."
+}

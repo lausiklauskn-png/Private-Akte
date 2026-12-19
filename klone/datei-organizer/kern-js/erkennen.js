@@ -361,6 +361,77 @@ function absenderAusGruss(text) {
   }
   return void 0;
 }
+const faltB = (s) => s.toLowerCase().replace(/ß/g, "ss").normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+const ABS_FUELL = /* @__PURE__ */ new Set(["und", "der", "die", "das", "des", "den", "dem", "fur", "fuer", "von", "vom", "zum", "zur", "bei", "mbh", "gmbh", "ag", "kg", "eg", "ug", "se", "ohg", "co", "ev", "beispiel"]);
+const absTokens = (s) => faltB(s).split(/[^a-z0-9]+/).filter((x) => x.length >= 3 && !ABS_FUELL.has(x));
+function fastGleich(a, b) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, fehler = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++fehler > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return fehler + (a.length - i) + (b.length - j) <= 1;
+}
+function nameInZeile(wert, zeile) {
+  const n = absTokens(wert), z = absTokens(zeile);
+  if (!n.length || !z.length) return false;
+  if (n.length === 1 && n[0].length < 4) return false;
+  return n.every((t) => z.some((x) => fastGleich(t, x)));
+}
+const IMPRESSUM = /gesch(?:ä|ae|a)ftsf(?:ü|ue|u)hr|registergericht|amtsgericht|\bhrb?\s*\d|ust[.\s-]*id|umsatzsteuer|steuer-?nr|\bsitz\b|vorstand|inhaber|aufsichtsrat|handelsregister|gl(?:ä|ae|a)ubiger-?id/i;
+function ruecksendeZeile(text) {
+  const zeilen = text.split(/\r?\n/).map((z) => z.trim()).filter(Boolean).slice(0, 25);
+  for (let i = 0; i < zeilen.length; i++) {
+    const z = zeilen[i];
+    if (EMPFAENGER_ZEILE.test(z) || ANREDE_ZEILE.test(z)) continue;
+    const teile = z.split(/\s+[·•|–—-]\s+|\s*[·•|]\s*|,\s+/).map((x) => x.trim()).filter(Boolean);
+    if (teile.length < 2 || teile.length > 5) continue;
+    const rest = teile.slice(1).join(" ");
+    if (!/\b\d{5}\b|postfach/i.test(rest)) continue;
+    if (!/[a-zäöüß.](straße|strasse|str\.|weg|platz|ring|allee|gasse|damm|chaussee|ufer|markt)\s*\d|postfach|\b\d{1,4}[a-z]?\b/i.test(rest)) continue;
+    const darunter = zeilen.slice(i + 1, i + 4), STR = /[a-zäöüß.](straße|strasse|str\.|weg|platz|ring|allee|gasse|damm|chaussee|ufer)\s*\d|^\d{5}\s+\S|postfach/i;
+    const feld = darunter.some((x, k) => (EMPFAENGER_ZEILE.test(x) || /^[A-ZÄÖÜ][a-zäöüß.-]+(?:\s+[A-ZÄÖÜ][\wäöüß.-]+){1,3}$/.test(x)) && STR.test(darunter[k + 1] || "") || EMPFAENGER_ZEILE.test(x) && STR.test(x));
+    if (!feld) continue;
+    const name = nameAusZeile(teile[0]);
+    if (darunter.some((x) => nameInZeile(name, x))) continue;
+    if (name && namensartig(name) && !KEIN_ABSENDER(name) && !istTitel(name)) return { name, zeile: z };
+  }
+  return void 0;
+}
+function absenderBestaetigt(wert, text) {
+  if (!wert || wert === "unbekannt") return void 0;
+  const wq = wert.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`\\b\\d{5}\\s+${wq}\\b|(?:^|\\n)\\s*${wq}\\s*,\\s*(?:den\\s+)?\\d{1,2}\\.`, "i").test(text)) return void 0;
+  const zeilen = text.split(/\r?\n/).map((z) => z.trim()).filter(Boolean);
+  const r = ruecksendeZeile(text);
+  const kopf = zeilen.slice(0, 8).some((z) => nameInZeile(wert, z) && z !== r?.zeile);
+  if (r && nameInZeile(wert, r.name) && kopf) return "Briefkopf und R\xFCcksendezeile \xFCber dem Anschriftfeld stimmen \xFCberein";
+  const fuss = zeilen.slice(Math.max(8, zeilen.length - 10));
+  const fi = fuss.findIndex((z, k) => nameInZeile(wert, z) && (RECHTSFORM.test(z) || IMPRESSUM.test(z) || IMPRESSUM.test(fuss[k - 1] || "") || IMPRESSUM.test(fuss[k + 1] || "")));
+  if (fi >= 0 && (kopf || r && nameInZeile(wert, r.name)) && !/^(?:stadt|gemeinde)?\s*[a-zäöüß-]+$/i.test(absTokens(wert).length === 1 ? wert : "")) return r && nameInZeile(wert, r.name) ? "R\xFCcksendezeile und Fu\xDFzeile stimmen \xFCberein" : "Briefkopf und Fu\xDFzeile (Impressum) stimmen \xFCberein";
+  const g = absenderAusGruss(text);
+  if (g && g.wert !== wert && nameInZeile(wert, g.wert) && kopf && g.sicher) return "Briefkopf und Gru\xDFformel stimmen \xFCberein";
+  return void 0;
+}
+function absenderAusRuecksende(text) {
+  const r = ruecksendeZeile(text);
+  if (!r) return void 0;
+  const b = absenderBestaetigt(r.name, text);
+  if (b) return w(r.name, true, b);
+  return FIRMA.test(r.name) ? w(r.name, true, "R\xFCcksendezeile \xFCber dem Anschriftfeld") : w(r.name, false, "R\xFCcksendezeile \xFCber dem Anschriftfeld, ohne zweite Stelle");
+}
 function erkenneBetrifft(text) {
   const anrede = text.match(/sehr geehrte[r]?\s+(frau|herr)\s+((?:dr\.\s+)?[A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)?)/i);
   if (anrede) return w(`${anrede[1][0].toUpperCase()}${anrede[1].slice(1).toLowerCase()} ${anrede[2]}`, true, `Anrede \u201E${anrede[0].trim()}\u201C`);
@@ -550,6 +621,8 @@ function jahrVoll(jj, jetzt = (/* @__PURE__ */ new Date()).getFullYear()) {
 export {
   SCHRIFTSTUECKE,
   absenderAusGruss,
+  absenderAusRuecksende,
+  absenderBestaetigt,
   absenderSauber,
   betragLohn,
   datumeImText,
@@ -568,5 +641,7 @@ export {
   kaestchenDatum,
   kennzeichenImText,
   nameAusZeile,
-  ocrRand
+  nameInZeile,
+  ocrRand,
+  ruecksendeZeile
 };

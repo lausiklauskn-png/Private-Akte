@@ -9,7 +9,7 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
-**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); nächste Fassung 0.4.43 (Code 83).
+**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); nächste Fassung 0.4.45 (Code 85).
 
 **„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
@@ -104,6 +104,27 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - `stapel-werkzeug/` byte-gleich aus der Familienakte @ `785cdbc` (FA #423): `kopfVorgabe` (`kern/benennen.ts`) – im Fenster „Titel und Datum“ unverändert gespeichertes
   Vorschlagsdatum ist keine Vorgabe von Hand mehr (vorher „von dir“, Neu einordnen ließ z. B. „17.12.2026“ im Titel stehen). Klärt das „Offen“ aus dem Nachtrag zu 2.28.125.
 - Probe `scripts/run-kopf-vorgabe-tests.mjs` (6, im Bau), Gegenprobe gegen main ROT.
+
+## 2.28.128 Person und Absender ohne Rückfrage (HS5/Klaus 19.12.2026, Gerätefund 0.4.44 in FA 2.28.127, Zweig `claude/do-128-person-absender`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Anlass:** bei Gehaltsabrechnungen und Rechnungen fragte der Organizer „Person?“ und „Absender?“, obwohl beides auf der Seite steht. Kern (FA zieht nach), `KERN_STAND` „2.28.128“
+  (die App ordnet nach dem Update einmal neu ein, von Hand Geändertes bleibt).
+- **Person (`lib/personen.ts`, `lib/ich.ts`):** einziger voller Name aus dem Haushalt im Anschriftfeld („Herrn/Frau …“ oder Namenszeile mit Straße/PLZ darunter oder einzeilig) → sicher,
+  auch bei mehreren Erwachsenen; Anrede „Herr X“ + diese Person im Anschriftfeld ebenso; Umlaute der Texterkennung zusammengezogen (`umlauteZusammen`). „du“ aus der Akte
+  (`DO_RAHMEN.ich()`) im Anschriftfeld mit Lesefehlern (Großschrift, Umlaut ohne Punkte, ein Zeichen anders, Name zerlegt „PROBE MANN“; `ichImAnschriftfeld`, `nameNah`) → sicher,
+  ersetzt auch eine bloße Anrede „Herr X“; nicht bei zwei Empfängern im Anschriftfeld (gemeinsame Sache) und nicht, wenn es ausdrücklich um jemand anderen geht („Patient: …“,
+  „Ihr Sohn …“, `andererGemeint`). Kein persönlicher Empfänger (Filialanschrift) → bleibt offen.
+- **Absender (`lib/erkennen.ts`):** ein unsicherer Absender wird sicher, wenn er an einer zweiten Stelle steht (`absenderBestaetigt`: Briefkopf + Rücksendezeile über dem Anschriftfeld,
+  Briefkopf/Rücksendezeile + Fußzeile mit Rechtsform/Impressum, Briefkopf + Grußformel; ein Ortsname zählt nie); sonst nimmt die Rücksendezeile (`ruecksendeZeile`: „Firma · Straße · PLZ Ort“
+  mit Anschriftfeld darunter, nie die Empfängerzeile) seinen Platz, wenn sie bestätigt ist oder eine Firma nennt (`absenderAusRuecksende`). Eigener Name nie Absender (bleibt).
+- **Messung** (Prüfstapel mit Soll und Haushalt): Absender sicher richtig 1753 → 1757, sicher falsch 103 → 103, offen 332 → 328; Person (Haushalt) sicher richtig 1162 → 1201, falsch 74 → 67,
+  offen 421 → 389; mit Haushalt + „du“ voller Name richtig 782 → 1221, falsch 598 → 166. Ohne Haushalt (nur „du“): Briefe an Eltern über ein Kind ohne Rollenwort gehen an „du“ (vorher „Herr X“).
+- **Person aus der Akte (HS5 Nachtrag 19.12.):** `DO_RAHMEN.personImText(text)` → `{ id, name, treffer: [art…], sicher } | null` (FA #432: alle Personen, Abgleich mit Name, Anschrift,
+  Geburtsdatum, Nummern bleibt in der Akte; Arten name, nummer, geburtsdatum, vorname+ort, nachname+strasse, strasse+plz, strasse, plz+ort; null = nichts oder Gleichstand).
+  Im 5. Sieb (`personAbgleich` in `lib/ich.ts`, angeschlossen in `src/app.tsx`): ist „betrifft“ unsicher oder nur eine Anrede, setzt ein sicherer Treffer die Person sicher
+  (Grund „aus der Akte: …“), ein schwacher als Vorschlag; sicher Erkanntes bleibt. Schalter `__personAktenAlt`.
+- `DO_RAHMEN.haushalt` liefert die FA jetzt auch (#432: alle Personen, `{ name, personen: [{ id, vorname, name, anrede }] }`, Anrede aus der Rolle bzw. Kind unter 18, keine Anschrift).
+- Probe `scripts/run-person-absender-tests.mjs` (15, im Bau; HS5s Fälle 1–3, Lesefehler, Kind, Akte sicher/schwach/null, Eltern über Kind mit/ohne Haushalt), Gegenprobe gegen da998f5 ROT (6).
 
 ## 2.28.127 Paket @ FA 181dc20 (HS5 18.12.2026, Vorschau H, Zweig `claude/do-127-paket-trennstellen`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
 
@@ -312,7 +333,7 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   Laufs (`imHintergrund` war nie gefüllt). Ein ganzer Stapel, der schon in der Liste steht, bekommt den Text des Laufs (`motorUebergeben` → `z.textSetzen`).
 - Probe `tests/genau-lesen-probe.mjs` (11), Gegenprobe gegen 1902268 ROT (9). Offen aus Punkt 7: Trennen eingebettet (mit FA).
 
-## 0.4.44 (Code 84, Vorrat v65; HS4/Klaus 16.12.2026, gesammelt mit FA 2.28.122) – nicht veröffentlicht, Merge erst nach HS4-„ok“
+## 0.4.44 (Code 84, Vorrat v65; HS4/Klaus 16.12.2026, gesammelt mit FA 2.28.122) – **veröffentlicht 19.12.** (von main da998f5 mit allen Ständen darüber), Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, nicht erneut ausgeben; nächste 0.4.45 (Code 85)
 
 - **1 Haken-Fix (Vorrang):** bestätigen lässt sich nur, was ALLE Siebe durch hat (`gesiebt` = `stufe ≥ 5`, `src/ziel.tsx`): Liste „Fertig sortiert“ mit dem
   Alle-Haken; Ungesiebtes steht unter „In Arbeit (n)“ ohne Haken (`[data-in-arbeit]`). Der Haken merkt den Stand der sieben Felder (`hakenFp`); ändert sich
