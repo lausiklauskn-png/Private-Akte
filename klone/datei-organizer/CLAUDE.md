@@ -126,6 +126,22 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - `DO_RAHMEN.haushalt` liefert die FA jetzt auch (#432: alle Personen, `{ name, personen: [{ id, vorname, name, anrede }] }`, Anrede aus der Rolle bzw. Kind unter 18, keine Anschrift).
 - Probe `scripts/run-person-absender-tests.mjs` (15, im Bau; HS5s Fälle 1–3, Lesefehler, Kind, Akte sicher/schwach/null, Eltern über Kind mit/ohne Haushalt), Gegenprobe gegen da998f5 ROT (6).
 
+## 2.28.129 Werkstattrechnungen (HS5/Klaus 19.12.2026, Bosch-Fund, Zweig `claude/do-129-werkstatt`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Anlass:** Klaus' Scan mit 21 Seiten Werkstattrechnungen eines Marken-Vertragsbetriebs (Kopf „<Marke> Car Service <Ort>“, Marken-Logo rechts, Rücksendezeile, Anschriftfeld
+  „Herrn⏎Nachname, Vorname“, Block rechts mit Rechnungsdatum/Serviceberater, Fuß mit anderem Rechtsträger, Geschäftsführung, Meister, zwei Banken, „Autorisierter Kundendienst für …“).
+  Nur erfundene Nachbauten im Repo. Kern (FA zieht nach), `KERN_STAND` „2.28.129“.
+- **Anschriftfeld (`anschriftText` in `lib/erkennen.ts`):** „Herrn/Frau“ und die drei Zeilen darunter ohne die rechte Spalte (ab drei Leerzeichen), „Nachname, Vorname“ → „Vorname Nachname“;
+  gilt für Person (`erkenneBetrifft`, `personZuordnen`, `ichImAnschriftfeld`) und Rücksendezeile/Bestätigung des Absenders. Die einzeilige Anschrift „Name, Straße, PLZ Ort“ zählt nicht,
+  wenn darunter „Herrn/Frau/Firma“ folgt (Rücksendezeile, `anschriftfeldZeilen` in `lib/ich.ts`).
+- **Absender:** ist der gefundene Absender nur die Marke (ein bis zwei Wörter, vorn im Namen der Rücksendezeile: „MUSTER“ → „Muster Car Service Probstadt“), nimmt der Betrieb aus der
+  Rücksendezeile seinen Platz (sicher, Grund „Briefkopf und Rücksendezeile, nicht nur die Marke …“). Nie Rechtsträger, Bank, Serviceberater, Geschäftsführer, Meister, Hersteller.
+- **Trennen (Paket @ FA f2a40f0, FA #435):** gleiche Rechnungsnummer wie die Vorseite = Folgeseite (auch ohne „Seite k von n“ und mit der Nummer als wiederkehrender Überschrift), neue
+  Nummer = neuer Brief; Mahnung (Anrede oder neues Anschriftfeld mit anderem Datum) bleibt eigener Brief.
+- Datum = Rechnungsdatum, Betrag = Endbetrag brutto, Kennzeichen → `Datei.fahrzeug` waren schon richtig (Probe hält es fest).
+- Proben `scripts/run-werkstatt-tests.mjs` (16, im Bau; Zeilen- und Spalten-Lesart, mit/ohne Haushalt, „du“), Gegenprobe gegen a3c56f3 ROT (8); `scripts/run-stapel-rechnung-tests.mjs`
+  (7, byte-gleich mit FA, im Bau), Gegenprobe `--gegenprobe` ROT (2). Prüfstapel mit Soll: Absender/Person mit Haushalt unverändert, ohne Haushalt Person +5 richtig, −5 falsch.
+
 ## 2.28.127 Paket @ FA 181dc20 (HS5 18.12.2026, Vorschau H, Zweig `claude/do-127-paket-trennstellen`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
 
 - `stapel-werkzeug/` byte-gleich aus der Familienakte @ `181dc20` (FA #428, Squash von ac9a3bd): „Trennstellen von Claude prüfen“ im Schritt Trennen (`kern/trennstellen.ts`, Knopf/Ergebnis in

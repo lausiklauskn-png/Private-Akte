@@ -1,7 +1,7 @@
 // Erzeugt aus Datei-Organizer lib/siebe.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { arbeitgeberZeile, istGehaltsabrechnung, gehaltLesen, istLohnsteuerBeleg, istMeldebescheinigung, lohnWoerter, meldeAbsender, rechnungIstLohn } from "./gehalt.js";
 import { personZuordnen } from "./personen.js";
-import { absenderAusGruss, absenderAusRuecksende, absenderBestaetigt, absenderSauber, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
+import { absenderAusGruss, anschriftText, ruecksendeZeile, absenderAusRuecksende, absenderBestaetigt, absenderSauber, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
 import { FOTOS, UNKLAR } from "./kategorien.js";
 import { absenderName } from "./eml.js";
 import { absenderWaehlen } from "./absenderwahl.js";
@@ -92,10 +92,20 @@ ${voll}`));
     {
       const a = d.felder.absender;
       if (a && !a.sicher && !d.email?.von && !textOhne(d) && !globalThis.__absenderAlt) {
-        const b = a.wert !== "unbekannt" && !istEigenerName(a.wert, voll) ? absenderBestaetigt(a.wert, voll) : void 0;
-        const r = b ? void 0 : absenderAusRuecksende(voll);
+        const va = anschriftText(voll);
+        const b = a.wert !== "unbekannt" && !istEigenerName(a.wert, voll) ? absenderBestaetigt(a.wert, va) : void 0;
+        const r = b ? void 0 : absenderAusRuecksende(va);
         if (b) setze(d, "absender", { ...a, sicher: true, grund: b });
         else if (r?.sicher && !istEigenerName(r.wert, voll)) setze(d, "absender", r);
+      }
+    }
+    {
+      const a = d.felder.absender;
+      if (a && a.quelle !== "du" && a.quelle !== "ki" && !d.email?.von && !textOhne(d) && !globalThis.__werkstattAlt) {
+        const r = ruecksendeZeile(anschriftText(voll));
+        const marke = a.wert.trim().toLowerCase();
+        if (r && marke && marke !== r.name.toLowerCase() && r.name.toLowerCase().startsWith(marke + " ") && marke.split(/\s+/).length <= 2 && !istEigenerName(r.name, voll))
+          setze(d, "absender", { wert: r.name, sicher: true, grund: `Briefkopf und R\xFCcksendezeile, nicht nur die Marke \u201E${a.wert}\u201C`, quelle: "regel" });
       }
     }
     {
@@ -119,11 +129,11 @@ ${voll}`));
     if (!textOhne(d)) {
       const weitere = erkenneNummern(voll).filter((n) => !d.felder.nummern?.some((x) => x.art === n.art && x.wert === n.wert));
       d.felder.nummern = [...d.felder.nummern || [], ...weitere];
-      const b = erkenneBetrifft(voll), hz = personZuordnen(voll, b?.wert, HAUSHALT);
+      const va = anschriftText(voll), b = erkenneBetrifft(va), hz = personZuordnen(va, b?.wert, HAUSHALT);
       let bz = (hz?.sicher ? hz : b || hz) || { wert: "unbekannt", sicher: false, grund: "keine Anrede, kein Anschriftfeld", quelle: "regel" };
       {
         const ICH = ichJetzt();
-        if ((!bz.sicher || /^(?:herrn?|frau)\s/i.test(bz.wert) && !hz?.sicher) && ICH && !globalThis.__personAlt && ichImAnschriftfeld(voll) && !(hz && hz.wert !== "unbekannt" && !hz.sicher && !nameGleich(hz.wert, ICH.name))) bz = { wert: ICH.name, sicher: true, grund: "dein Name im Anschriftfeld", quelle: "regel" };
+        if ((!bz.sicher || /^(?:herrn?|frau)\s/i.test(bz.wert) && !hz?.sicher) && ICH && !globalThis.__personAlt && ichImAnschriftfeld(va) && !(hz && hz.wert !== "unbekannt" && !hz.sicher && !nameGleich(hz.wert, ICH.name))) bz = { wert: ICH.name, sicher: true, grund: "dein Name im Anschriftfeld", quelle: "regel" };
       }
       {
         const ICH = ichJetzt();
@@ -189,7 +199,7 @@ const KERN_FELDER = ["schriftstueck", "kategorie"];
 const unsicherKern = (d) => offeneFelder(d).some((f) => f === "schriftstueck" || f === "kategorie");
 const offeneNebenfelder = (d) => offeneFelder(d).filter((f) => f !== "schriftstueck" && f !== "kategorie");
 const vonHandGeaendert = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
-const KERN_STAND = "2.28.128";
+const KERN_STAND = "2.28.129";
 function neuEinordnen(d, regeln = []) {
   if (gesperrt(d) || d.stufe < 2) return d;
   const frisch = siebe({ ...d, felder: {}, bestaetigt: {}, gehalt: void 0, fahrzeug: void 0, stufe: 1 }, d.stufe, regeln);
