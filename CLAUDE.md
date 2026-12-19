@@ -41,6 +41,19 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## KI im „Stapel prüfen“ wie in der Familienakte (19.12.2026, Bausitzung „PA-Organizer“ der HS5: „Private Akte 1:1 mit den Funktionen der Familienakte“) – Zweig `claude/pa-stapel-ki`, Fassung 0.9.50 (Code 140, Ansage HS5), nicht ausgegeben
+
+- **`src/stapel-ki.ts`** ersetzt beim Bau (`tools/bau.mjs`, Plugin `stapel-ki`, nur im Stapel-Bündel, nur für Importe aus `klone/familienakte/app/`) den Import `./akte-ki` des Klons:
+  `akteKi(profil)` wie dort (Maske `claudeTor` + Modul 25, Arten, Lernzähler, Lernpaare, Gesundheit über `gesundheitAufteilen`/`gesundheitVerdecktLesen` – derselbe Schlüssel
+  `familienakte-ki-gesundheit-v1` wie der Schalter im ✦), nur der Direkt-Weg ist der der Akte: `parent.PrivateAkteRahmen.kiDirekt` → `rahmenDirekt` (`pa_ki_schluessel_v1`, Leck-Prüfung der Akte
+  vor dem Senden, Tagesgrenze, Kosten). Fehler aus dem Hauptfenster werden als Error des Rahmens weitergereicht (sonst „unbekannter Fehler“ – anderes Fenster, kein `instanceof Error`).
+  Der Klon bleibt unverändert; im Stapel-Bündel steckt kein Schlüsselspeicher der Familienakte mehr.
+- **`src/stapel-seite.tsx`:** `profil` (= `profilAusAkte` des Registers, erst mit offenem Tresor), `fristAnlegen` (Frist aus „Mit KI bearbeiten“ mit Verknüpfung zur Unterlage, wie FA), `nurKopieErledigt`.
+  Damit erscheinen „Mit KI bearbeiten“, „Text mit KI prüfen“ und „Trennstellen von Claude prüfen“ wie in der Familienakte (nur auf Tipp, nur unsichere Stapel, Gesundheit ab Werk nicht gesendet).
+  `rahmen/stapel/index.html` lädt die Maske `native/25_pseudonym.js` des Klons (im Web-Paket mit `public/`).
+- Probe neu `stapel-ki` 10 (Trennstellen 1280/360: Knopf, eine Anfrage mit dem Schlüssel der Akte, Name verdeckt, Übernehmen/Verwerfen; Gesundheit nicht gesendet; Leck-Prüfung hält an, Grund am Knopf;
+  GEGEN=1 Direkt-Weg wie im Klon → 5 rot, GEGEN=2 ohne Maske → 6 rot). Fotos `docs/vorschau/stapel-ki/`. Übrige Proben grün. Am Gerät ungeprüft.
+
 ## Familienakte 2.28.127 – Trennstellen (19.12.2026, Bausitzung „PA-Organizer“ der HS5) – Zweig `claude/pa-127-trennstellen`, Fassung 0.9.49 (Code 139, Ansage HS5), nicht ausgegeben
 
 - Klone: `familienakte` @ `1da7c4e` (2.28.127, „Trennstellen von Claude prüfen“ im Stapel-Werkzeug, neuer Anschluss `trennKi`), `datei-organizer` @ `da998f5` (stapel-werkzeug @ FA ac9a3bd).
