@@ -51,7 +51,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Probe `schreiben-sperre` 11 (Teil C mit gestelltem Vorgang: 8 Abweisungen, Lesefehler, fremder Fehler einmal; GEGEN=2 → 2 rot; `LAST=1` hält alle Kerne beschäftigt): unter Last neu 20/20 grün; die alte Wiederholung war
   unter Last nur selten rot (1/10, danach 0/50) – darum die sichere Gegenprobe in Teil C. Übrige Proben grün (`probe.cjs` 658/0, `register-konflikt` 3, `stift-halten` 5, Organizer-Proben).
 
-## Werkstattrechnungen (Bosch-Fund, 19.12.2026, Bausitzung „PA-Organizer“ der HS5) – Fassung 0.9.52 (Code 142), nicht ausgegeben
+## Werkstattrechnungen (Bosch-Fund, 19.12.2026, Bausitzung „PA-Organizer“ der HS5) – PR #242, Fassung 0.9.52 (Code 142), **veröffentlicht 19.12.2026** Android und Windows (Läufe 50500893454, 50500895161, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.52.md`, nicht erneut ausgeben; nächste 0.9.53 – Code 143
 
 - Klone: `datei-organizer` @ `e8dac55` (DO #193 + #194, Kern 2.28.129: Anschriftfeld „Nachname, Vorname“, Marke weicht dem Betrieb aus der Rücksendezeile, Rücksendezeile ist kein Empfänger; Werkstattrechnung → Bereich „Auto & Mobilität“ bzw. Motorrad),
   `familienakte` @ `7af6c45` (FA 2.28.129 mit #435 `stapel-werkzeug` – gleiche Rechnungsnummer = Folgeseite, kein Schnitt – und #436 Sortier-Kern @ DO e8dac55). Hülle unverändert.
