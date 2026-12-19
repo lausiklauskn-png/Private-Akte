@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Lesetempo und Vorbild-Abgleich (19.12.2026, Bausitzung „PA-Organizer“ der HS5) – Zweig `claude/pa-0953`, Fassung 0.9.53 (Code 143, Ansage HS5), nicht ausgegeben
+## Lesetempo und Vorbild-Abgleich (19.12.2026, Bausitzung „PA-Organizer“ der HS5) – PR #245, Fassung 0.9.53 (Code 143), **veröffentlicht 19.12.2026** Android und Windows (Läufe 50545985373, 50545987049, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.53.md`, nicht erneut ausgeben; nächste 0.9.54 – Code 144
 
 - Klone: `datei-organizer` @ `b71ac8a` (DO 0.4.46: Lesetempo Hybrid + „Rest ≈“, Abgleich mit bestätigten Dokumenten `lib/vorbild.ts`, Bank aus der BLZ), `familienakte` @ `ae8ca65` (FA 2.28.130, Merge von #440: Organizer-Klon und Sortier-Kern mit Lesetempo, Vorbild, BLZ).
 - **Vorbild-Abgleich braucht in der Hülle nichts:** er läuft ganz im Organizer über dessen eigene Liste (bestätigte Felder, Speicher `do-vorbilder-v1` – im Rahmen über die Brücke als `pa_…`).
