@@ -1092,8 +1092,13 @@ try {
     // Seitenleiste
     const griff = sp.locator("[data-leiste-griff]");
     const lage = async () => sp.evaluate(() => { const e = document.querySelector("[data-leiste-griff]"), r = e.getBoundingClientRect(); return { b: Math.round(r.width), h: Math.round(r.height), rechts: Math.round(innerWidth - r.right), mitte: Math.round(r.top + r.height / 2 - innerHeight / 2), fest: getComputedStyle(e.parentElement).position, links: getComputedStyle(e).borderTopLeftRadius, rr: getComputedStyle(e).borderTopRightRadius }; });
+    // 0.4.47: der Griff wird bei Maus-Nähe (≈ 40 px) größer – die Ruhegröße erst messen, wenn die Maus weit weg steht (vorher lag sie vom letzten Tipp evtl. in der Nähe)
+    await sp.mouse.move(10, 10); await sp.waitForTimeout(250);
     const l1 = await lage(); await sp.evaluate(() => window.scrollTo(0, 600)); await sp.waitForTimeout(500); const l2 = await lage();
     soll("Seitenleiste: Griff 18 × 76 px am rechten Rand, mittig, fest (wandert nicht mit), links abgerundet", l1.b === 18 && l1.h === 76 && l1.rechts === 0 && Math.abs(l1.mitte) <= 1 && l1.fest === "fixed" && l2.mitte === l1.mitte && l1.links === "12px" && l1.rr === "0px", JSON.stringify(l1));
+    { const r = await griff.boundingBox(); await sp.mouse.move(r.x - 30, r.y + r.height / 2); await sp.waitForTimeout(250); const n = await lage();
+      await sp.mouse.move(10, 10); await sp.waitForTimeout(250); const z = await lage();
+      soll("Seitenleiste: Griff bei Maus-Nähe 27 × 114 px, danach wieder 18 × 76 px", n.b === 27 && n.h === 114 && n.rechts === 0 && z.b === 18 && z.h === 76, JSON.stringify({ n, z })); }
     await griff.click();
     const worte = await sp.locator(".seitenleiste-knoepfe [data-leiste]").allInnerTexts();
     soll("Seitenleiste: Knöpfe mit Symbol und Wort – nach oben, nach unten, zurück und die sechs Seiten", ["Nach oben", "Nach unten", "Zurück", "Ordner", "Sortieren", "Finden", "Verlauf", "Familienakte", "Hilfe"].every((w) => worte.map((x) => x.trim()).includes(w)) && await sp.locator(".seitenleiste-knoepfe [data-leiste] svg").count() === worte.length, worte.join(","));

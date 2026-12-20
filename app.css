@@ -863,3 +863,34 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 }
 @keyframes knopf-arbeitet { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { :is(button, a.icon-button, [role="button"])[data-arbeitet]::after { animation-duration: 2.4s; } }
+
+/* Vorbild-Zeile (2.28.131, FA #444): eine Zeile unten, links vom ✦; „Einzeln ansehen“ klappt die Liste darunter auf (rollt in sich). */
+.vbz{position:fixed;left:12px;right:76px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:36;max-width:760px;margin:0 auto;padding:8px 8px 8px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.22);max-height:60vh;overflow:auto}
+.vbz-kopf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vbz-satz{flex:1 1 220px;min-width:0}
+.vbz-satz small{opacity:.8}
+.vbz .knopf.klein{min-height:30px;padding:4px 10px;font-size:13px}
+.vbz .rund.geist{color:#fff}
+.vbz-liste{margin-top:8px;background:#fff;color:var(--text,#1d2733);border-radius:10px;padding:6px}
+.vbz-liste .ordzeile{padding:4px 6px}
+.vbz-liste .reihe{padding:6px}
+/* Auswahl in „Deine Unterlagen“ (0.9.54) */
+.ewahl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 2px 6px}
+.ewahl-alle{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--rand,#cfd8e3);border-radius:8px;background:#fff;font:inherit;font-size:13px;cursor:pointer}
+.ewahl-box{display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid #5b6b7d;border-radius:4px;font-size:12px;line-height:1}
+.ewahl-alle[aria-checked=true] .ewahl-box,.ewahl-alle[aria-checked=mixed] .ewahl-box{background:#1f6f43;border-color:#1f6f43;color:#fff}
+.ewahl-zeile{display:flex;align-items:flex-start;gap:6px}.ewahl-zeile>.haken{margin-top:12px;flex:none}.ewahl-zeile>:not(.haken){flex:1;min-width:0}
+[aria-disabled=true].knopf{opacity:.55;border-style:dashed}
+.marke{display:inline-block;padding:0 6px;border-radius:6px;background:#e3f1e8;color:#1f6f43;font-size:11px;font-weight:600;line-height:18px}
+.stbzeile .zahlendreher{flex-basis:100%;font-size:12px;font-style:normal;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:2px 8px}
+/* Griff greifbar (0.9.54, wie FA 2.28.131): größer nur bei Maus/Stift in der Nähe oder beim Berühren; die Fangzone ist keine Fläche (app.js). */
+.seitenleiste:not(.unten):not(.zieht) .seitenleiste-griff[data-nah],.seitenleiste:not(.unten):not(.zieht) .seitenleiste-griff[data-fasst]{width:27px;height:114px}
+.seitenleiste.unten:not(.zieht) .seitenleiste-griff[data-nah],.seitenleiste.unten:not(.zieht) .seitenleiste-griff[data-fasst]{width:114px;height:27px}
+/* ✦ wächst nur optisch (Ring), sein Kasten bleibt – nie scale (verschiebt die versetzte Lage mit) */
+.cp-stern::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid transparent;transition:border-color .12s,inset .12s;pointer-events:none}
+.cp-stern:hover::after,.cp-stern:focus-visible::after{inset:-9px;border-color:rgba(124,58,237,.45)}
+/* Platz am Seitenende: der letzte Knopf liegt nie unter dem ✦ */
+#main::after{content:"";display:block;height:4.5rem}
+.vbz-kurz{display:none}
+@media(max-width:600px){.vbz .vbz-satz small{display:none}.vbz .vbz-satz{flex:1 1 100%}.vbz-lang{display:none}.vbz-kurz{display:inline}}
+.ekopf{flex-wrap:wrap}#echt-sort{min-width:120px}

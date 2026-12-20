@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.53', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.54', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -490,8 +490,25 @@ function stbAusForm(){ const f = document.querySelector('form.stbform'), e = stb
 const stbNeuId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
 document.addEventListener('submit', async ev => { const f = ev.target; if (f.dataset.form !== 'steckbrief') return; ev.preventDefault(); stbAusForm();
   const id = f.dataset.id, e = stb.entwurf, knopf = f.querySelector('[type=submit]'); knopf.disabled = true;
-  try { await T().akten.kontaktSpeichern(id, e.kontakt); await T().akten.steckbriefSpeichern(id, {ausweise:e.ausweise, eintraege:e.eintraege}); stb.bearb = null; stb.entwurf = null; await stbLaden(id); toast('Steckbrief gespeichert.'); }
+  try { await T().akten.kontaktSpeichern(id, e.kontakt); await T().akten.steckbriefSpeichern(id, {ausweise:e.ausweise, eintraege:e.eintraege}); stb.bearb = null; stb.entwurf = null; await stbLaden(id); toast('Steckbrief gespeichert.'); kandidatenZeigen(id); }
   catch (err) { knopf.disabled = false; toast(fehlerText(err)); } });
+/* 0.9.54 (wie FA 2.28.131): nach dem Speichern des Steckbriefs – „n Unterlagen könnten zu NAME gehören – prüfen?“ (Kern des Klons,
+   Person im Text über alle Textauszüge, noch nicht verknüpfte). „Alle zuordnen“ fügt die Person hinzu, die bisherige bleibt; Rückgängig. */
+async function kandidatenZeigen(id){
+  try { const V = T().vorbild, pl = V && await V.personKandidaten(id); if (!pl || !pl.vorschlaege.length) return; const n = pl.vorschlaege.length, name = personName(id) || 'dieser Person';
+    vbz.plaene = [{plan:pl, von:name, dazu:true, satz:`${n} ${n === 1 ? 'Unterlage könnte' : 'Unterlagen könnten'} zu ${name} gehören – prüfen?`}]; vbz.fertig = null; vbz.einzeln = false; vorbildZeigen();
+  } catch { /* nur ein Vorschlag */ } }
+/* Zahlendreher-Warnung beim Eintragen (Prüfziffer IBAN/Steuer-ID/SV-Nr., erst ab voller Länge; nennt die Nummer nie). */
+function zahlendreherPruefen(z){
+  const nr = z.querySelector('[name=a_nr], [name=e_wert]'); if (!nr || !T() || !T().vorbild) return;
+  const bez = (z.querySelector('[name=a_art], [name=e_name]') || {}).value || '', w = T().vorbild.zahlendreher(bez, nr.value);
+  let em = z.querySelector('[data-zahlendreher]');
+  if (!w) { if (em) em.remove(); return; }
+  if (!em) { em = document.createElement('em'); em.className = 'zahlendreher'; em.setAttribute('role', 'alert'); em.setAttribute('data-zahlendreher', ''); z.appendChild(em); }
+  em.textContent = w;
+}
+document.addEventListener('input', ev => { const z = ev.target.closest && ev.target.closest('form.stbform .stbzeile'); if (z) zahlendreherPruefen(z); });
+document.addEventListener('change', ev => { const z = ev.target.closest && ev.target.closest('form.stbform .stbzeile'); if (z) zahlendreherPruefen(z); });
 /* Eingang, echt (0.7.0): was in der Akte liegt, aber noch keiner Akte und keiner Person zugeordnet ist – bis du es einordnest. */
 /* „Mit großer KI sortieren“ (Klaus 28.11.2026, Brief Datei-Organizer docs/BRIEF_SITZUNG_2026-11-30_ALLES-UEBERNEHMEN-FA-PA.md): Vorschläge
    der KI stehen gelb an der Zeile; „Alles übernehmen“ setzt Bereich und Person (nur vorhandene Personen); was die KI „niedrig“ nennt,
@@ -1160,7 +1177,7 @@ function echtSteckbrief(d){
 const GRUNDARTEN = ['Rechnung', 'Brief', 'Bescheid', 'Vertrag', 'Befund', 'Rezept', 'Kontoauszug', 'Versicherungsschein', 'Quittung', 'Urkunde', 'Ausweis', 'Zeugnis', 'Mahnung', 'Angebot/Werbung', 'Foto', 'Unklar'];
 function echtArten(){ const da = new Map(GRUNDARTEN.map(a => [a.toLocaleLowerCase('de'), a])); for (const d of echt.liste || []) { const a = notizAngabe(d, 'Art'); if (a && !da.has(a.toLocaleLowerCase('de'))) da.set(a.toLocaleLowerCase('de'), a); } return [...da.values()].sort((x, y) => x.localeCompare(y, 'de')); }
 function echtStift(d){
-  return `<form class="felder estift" data-form="zuordnen" data-id="${esc(d.id)}"><label>Bereich – auswählen oder neue Kategorie eintippen <input class="feld" name="bereich" list="estift-bereiche" value="${esc(d.category)}" required maxlength="60" autocomplete="off"></label><datalist id="estift-bereiche">${echtBereiche().map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+  return `<form class="felder estift" data-form="zuordnen" data-id="${esc(d.id)}"><label>Titel <input class="feld" name="titel" value="${esc(echtTitel(d))}" maxlength="200" autocomplete="off" data-stift-titel></label><label>Bereich – auswählen oder neue Kategorie eintippen <input class="feld" name="bereich" list="estift-bereiche" value="${esc(d.category)}" required maxlength="60" autocomplete="off"></label><datalist id="estift-bereiche">${echtBereiche().map(b => `<option value="${esc(b)}">`).join('')}</datalist>
    <label>Art – auswählen oder neue eintippen <input class="feld" name="art" list="estift-arten" value="${esc(notizAngabe(d, 'Art'))}" maxlength="60" autocomplete="off" placeholder="z. B. Rechnung, Brief, Befund"></label><datalist id="estift-arten">${echtArten().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
    ${zuordnenFelder(d)}<div class="reihe"><button class="knopf gruen" type="submit">Übernehmen</button><button class="knopf hell" type="button" data-a="echt-stift" data-id="${esc(d.id)}">Abbrechen</button></div></form>`;
 }
@@ -1217,7 +1234,9 @@ const ECHT_SEITE = 30;
    der Organizer gibt beides bei der Übergabe mit, es steht in der Notiz der Unterlage („… · Absender: X · Person: Y · …“,
    so schreibt es `lib/organizer-uebernahme.ts` des Klons). Ohne Angabe: „ohne Angabe“. */
 /* Seit 0.7.0 zuerst aus dem Register (Person über „betrifft“, Absender als Organisation, von Hand gesetzt), sonst aus der Notiz. */
-const notizAngabe = (d, feld) => { const m = String(d.notes || '').match(new RegExp('(?:^|· |– )' + feld + ': ([^·\n]+)')); return m ? m[1].trim() : ''; };
+/* 2.28.131 (FA #444): die Art steht als „Dokumentart:“ (Akte, KI, Vorbild-Abgleich) vor „Art:“ (Organizer). */
+const notizAngabe = (d, feld) => feld === 'Art' ? (notizAngabe1(d, 'Dokumentart') || notizAngabe1(d, 'Art')) : notizAngabe1(d, feld);
+const notizAngabe1 = (d, feld) => { const m = String(d.notes || '').match(new RegExp('(?:^|· |– )' + feld + ': ([^·\n]+)')); return m ? m[1].trim() : ''; };
 const AK = () => echt.ak || {personen:[], akten:[], bezug:{}, absender:[]};
 const echtBezug = d => AK().bezug[d.id] || {akten:[], personen:[], absender:[]};
 const personName = id => (AK().personen.find(p => p.id === id) || {}).name || '';
@@ -1266,7 +1285,8 @@ function echtBaum(l){
     ${auf ? `<ul>${gruppen.map(([g, n]) => `<li><button class="eknoten${echt.knoten === g || String(echt.knoten).startsWith(g + SEP) ? ' an' : ''}${echt.auf.has(g) ? ' offen' : ''}" ${ast} data-k="${esc(g)}" aria-expanded="${echt.auf.has(g)}"><span class="epfeil">${ic('weiter')}</span>${ordner}<span class="ename">${esc(g)}</span><b>${n}</b></button>${echt.auf.has(g) ? kinder(g) : ''}</li>`).join('')}</ul>` : ''}</li></ul></div>`;
 }
 const echtSortZeile = () => `<div class="ekopf"><label class="sortzeile">Sortieren <select class="feld schmal" id="echt-sort" aria-label="Deine Unterlagen sortieren">${ECHT_SORT.map(([id, t]) => `<option value="${id}" ${id === echtSort() ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-    <button class="rund klein geist" id="echt-richtung" data-a="echt-richtung" aria-label="Reihenfolge umkehren" data-tipp="Reihenfolge umkehren">${ic(echtUmgekehrt() ? 'hoch' : 'runter')}</button></div>`;
+    <button class="rund klein geist" id="echt-richtung" data-a="echt-richtung" aria-label="Reihenfolge umkehren" data-tipp="Reihenfolge umkehren">${ic(echtUmgekehrt() ? 'hoch' : 'runter')}</button>
+    <button class="knopf hell klein" data-a="echt-wahl" data-echt-wahl-knopf aria-pressed="${echt.wahl ? 'true' : 'false'}">${echt.wahl ? 'Fertig' : 'Auswählen'}</button></div>`;
 A['echt-knoten'] = e => { const k = e.dataset.k;
   if (k === '') { if (echt.knoten === null) { klapp.ebaum = klapp.ebaum !== 0 ? 0 : 1; try { localStorage.setItem('pa_klapp', JSON.stringify(klapp)); } catch { /* gilt bis zum Neuladen */ } } echt.knoten = null; }
   else if (k.includes(SEP)) echt.knoten = echt.knoten === k ? k.split(SEP)[0] : k;
@@ -1287,10 +1307,69 @@ function echtInnen(){
   else if (!l.length) innen = '<p class="leer">Noch nichts hineingelegt. Oben „Importieren“ (grüner Pfeil) legt eine Datei in die Akte – sie bleibt auf diesem Gerät.</p>';
   else { const alle = echtSortiert(l.filter(echtImKnoten)), n = echt.zeig || ECHT_SEITE;
     innen = `${echtSortZeile()}<div class="eexplorer"><section class="ekarte ebaumkarte">${echtBaum(l)}</section>
-     <section class="ekarte elistekarte">${listeKopf(echt.knoten === null ? 'Alle Unterlagen' : echt.knoten.split(SEP).pop(), alle.length)}${klapp.eliste === 0 ? '' : `<div class="eliste">${alle.slice(0, n).map(echtReihe).join('')}
+     <section class="ekarte elistekarte">${listeKopf(echt.knoten === null ? 'Alle Unterlagen' : echt.knoten.split(SEP).pop(), alle.length)}${klapp.eliste === 0 ? '' : `${echt.wahl ? wahlLeiste(alle) : ''}<div class="eliste">${alle.slice(0, n).map(d => echt.wahl ? wahlReihe(d) : echtReihe(d)).join('')}
       ${alle.length > n ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong><small>${n} von ${alle.length}</small></span></button>` : ''}</div>`}</section></div>`; }
   return innen;
 }
+/* ---------- Auswahl, Angaben ändern, Neu einordnen (0.9.54, wie Familienakte 2.28.131 #444) ----------
+   „Auswählen“ in „Deine Unterlagen“: Haken je Zeile, oben EIN Haken „Alle“ (Zwischenstand bei Teilauswahl), dazu 20 · 30 · 50 (die ersten n
+   der gezeigten Liste). „Angaben ändern“ = Absender, Person, Bereich, Art, Titel für alle Gewählten → Vorschau alt → neu mit Haken (dort von
+   Hand Gesetztes nicht vorausgewählt) → Übernehmen (von Hand) → Rückgängig. „Neu einordnen (n)“ = Sortier-Kern frisch aus dem Text +
+   Vorbilder aus den übrigen + Person der Akte im Text; vorausgewählt nur Vorbild oder sicheres Füllen eines leeren Felds. Logik ganz im Klon. */
+echt.wahl = null;
+const AUSWAHL_STUFEN = [20, 30, 50];
+function wahlLeiste(alle){
+  const n = echt.wahl.size, ges = alle.length, gew = alle.filter(d => echt.wahl.has(d.id)).length;
+  const stand = gew === 0 ? 'false' : gew === ges ? 'true' : 'mixed';
+  return `<div class="ewahl" data-echt-auswahl><button class="ewahl-alle" role="checkbox" aria-checked="${stand}" data-a="echt-wahl-alle" data-echt-wahl-alle><span class="ewahl-box" aria-hidden="true">${stand === 'true' ? '✓' : stand === 'mixed' ? '–' : ''}</span>Alle (${ges})</button>
+    ${AUSWAHL_STUFEN.filter(k => k < ges).map(k => `<button class="knopf hell klein" data-a="echt-wahl-erste" data-n="${k}">${k}</button>`).join('')}
+    <small data-echt-wahl-zahl>${n} gewählt</small>
+    <button class="knopf hell klein" data-a="echt-angaben" data-echt-angaben ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Angaben ändern</button>
+    <button class="knopf gruen klein" data-a="echt-neu-einordnen" data-echt-neu ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Neu einordnen (${n})</button></div>`;
+}
+const wahlReihe = d => `<div class="ewahl-zeile"><input type="checkbox" class="haken" data-echt-wahl value="${esc(d.id)}" ${echt.wahl.has(d.id) ? 'checked' : ''} aria-label="${esc(echtTitel(d))} wählen">${echtReihe(d)}</div>`;
+const wahlListe = () => echtSortiert((echt.liste || []).filter(echtImKnoten));
+A['echt-wahl'] = () => { echt.wahl = echt.wahl ? null : new Set(); if (echt.wahl && klapp.eliste === 0) klapp.eliste = 1; mainZeigen(); };
+A['echt-wahl-alle'] = () => { const l = wahlListe(), alle = l.length && l.every(d => echt.wahl.has(d.id)); echt.wahl = alle ? new Set() : new Set(l.map(d => d.id)); echt.zeig = Math.max(echt.zeig || ECHT_SEITE, alle ? 0 : l.length); mainZeigen(); };
+A['echt-wahl-erste'] = e => { const k = +e.dataset.n; echt.wahl = new Set(wahlListe().slice(0, k).map(d => d.id)); echt.zeig = Math.max(echt.zeig || ECHT_SEITE, k); mainZeigen(); };
+document.addEventListener('change', ev => { const h = ev.target.closest && ev.target.closest('[data-echt-wahl]'); if (!h || !echt.wahl) return; if (h.checked) echt.wahl.add(h.value); else echt.wahl.delete(h.value); mainZeigen(); });
+const wahlIds = () => wahlListe().map(d => d.id).filter(id => echt.wahl && echt.wahl.has(id));
+/* Vorschau-Fenster (Neu einordnen und Angaben ändern): je Unterlage und Feld ein Haken, Marke „Vorbild“, Übernehmen, danach Rückgängig. */
+const vorschau = {liste:[], vonHand:false, titel:''};
+function fVorschau(titel, liste, vonHand){
+  vorschau.liste = liste; vorschau.vonHand = vonHand; vorschau.titel = titel; const V = T().vorbild;
+  const zeilen = liste.map((v, i) => `<label class="ordzeile" data-vorschau-zeile><input type="checkbox" class="haken" name="v" value="${i}" ${v.vorausgewaehlt ? 'checked' : ''}><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(V.feldWort(v.feld))}: ${esc(vbzWert(v.feld, v.alt) || '–')} → ${esc(vbzWert(v.feld, v.neu))}${/^Vorbild|wie bestätigt|gleiche/i.test(v.grund || '') ? ' <span class="marke" data-vorschau-vorbild>Vorbild</span>' : ''}<span class="grau"> · ${esc(v.grund || '')}</span></small></span></label>`).join('');
+  fenster(`${fk(titel, liste.length ? `${liste.length} Vorschläge` : '')}${liste.length ? `<form data-form="vorschau"><div class="liste ordliste"><label class="ordzeile"><input type="checkbox" class="haken" data-vorschau-alle ${liste.every(v => v.vorausgewaehlt) ? 'checked' : ''}><span class="mitte"><strong>Alle</strong></span></label>${zeilen}</div>
+    <div class="reihe"><button class="knopf gruen" type="submit" data-vorschau-ok>Übernehmen</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>` : '<p class="leer" data-vorschau-leer>Keine Vorschläge – die Unterlagen stehen schon so, oder es fehlt gelesener Text.</p>'}`, 'leser');
+}
+document.addEventListener('change', ev => { const a = ev.target.closest && ev.target.closest('[data-vorschau-alle]'); if (!a) return; a.closest('form').querySelectorAll('input[name=v]').forEach(i => { i.checked = a.checked; }); });
+document.addEventListener('submit', async ev => {
+  const f = ev.target; if (f.dataset.form !== 'vorschau') return; ev.preventDefault();
+  const k = f.querySelector('button[type=submit]'); if (k.disabled) return; k.disabled = true;
+  const wahl = [...f.querySelectorAll('input[name=v]:checked')].map(i => vorschau.liste[+i.value]).filter(Boolean);
+  try {
+    if (!wahl.length) { toast('Nichts angehakt.'); return; }
+    const r = await T().vorbild.uebernehmen(wahl, vorschau.vonHand);
+    zu(); vbz.plaene = []; vbz.einzeln = false; vbz.fertig = {n:r.n, rueck:r.rueck, wort:vorschau.vonHand ? 'geändert' : 'neu eingeordnet'};
+    echt.wahl = null; await echtLaden(); vorbildZeigen();
+  } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); }
+  finally { k.disabled = false; }
+});
+A['echt-neu-einordnen'] = async () => { const ids = wahlIds(); if (!ids.length) { toast('Erst Unterlagen anhaken.'); return; }
+  try { fVorschau('Neu einordnen', await T().vorbild.neuEinordnen(ids), false); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); } };
+A['echt-angaben'] = () => { const ids = wahlIds(); if (!ids.length) { toast('Erst Unterlagen anhaken.'); return; } const ak = AK();
+  fenster(`${fk('Angaben ändern', `${ids.length} gewählt`)}<form class="felder" data-form="echt-angaben"><label>Absender <input class="feld" name="absender" maxlength="120" autocomplete="off" placeholder="unverändert"></label>
+   <label>Person <select class="feld" name="person"><option value="">unverändert</option>${ak.personen.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
+   <label>Bereich <input class="feld" name="bereich" list="ea-bereiche" maxlength="60" autocomplete="off" placeholder="unverändert"></label><datalist id="ea-bereiche">${echtBereiche().map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+   <label>Art <input class="feld" name="art" maxlength="80" autocomplete="off" placeholder="unverändert"></label>
+   <label>Titel wie bei der ersten <input class="feld" name="titel" maxlength="200" autocomplete="off" placeholder="unverändert"></label>
+   <button class="knopf gruen voll" type="submit">Vorschau (${ids.length})</button></form>`); };
+document.addEventListener('submit', async ev => {
+  const f = ev.target; if (f.dataset.form !== 'echt-angaben') return; ev.preventDefault();
+  const a = {absender:f.absender.value.trim(), person:f.person.value, bereich:f.bereich.value.trim() ? echtBereich(f.bereich.value) : '', art:f.art.value.trim(), titel:f.titel.value.trim()};
+  if (!Object.values(a).some(Boolean)) { toast('Nichts eingetragen.'); return; }
+  try { fVorschau('Angaben ändern', await T().vorbild.angaben(wahlIds(), a), true); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); }
+});
 function fEchtNeu(datei){
   echt.datei = datei;
   const zuGross = datei.size > T().hoechstBytes;
@@ -1328,13 +1407,38 @@ function zuordnenFelder(d = null){
    <fieldset class="zuordnen"><legend>Akte</legend><div class="chips">${ak.akten.map(a => haken('za', a.id, a.titel + (a.person ? ' · ' + personName(a.person) : ''), b.akten.includes(a.id))).join('')}<input class="feld schmal" name="za_neu" placeholder="neue Akte, darf leer bleiben" maxlength="120" autocomplete="off"></div></fieldset>
    <label>Absender <input class="feld" name="zabs" list="za-absender" value="${esc(abs)}" maxlength="120" autocomplete="off" placeholder="darf leer bleiben"></label><datalist id="za-absender">${ak.absender.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
 }
-async function zuordnenSpeichern(f, docId){
+async function zuordnenLesen(f){
   const ak = AK(), personen = [...f.querySelectorAll('input[name=zp]:checked')].map(i => i.value), akten = [...f.querySelectorAll('input[name=za]:checked')].map(i => i.value);
   const pNeu = (f.zp_neu && f.zp_neu.value || '').replace(/\s+/g, ' ').trim(), aNeu = (f.za_neu && f.za_neu.value || '').replace(/\s+/g, ' ').trim();
   if (pNeu) { const da = ak.personen.find(p => gleichName(p.name, pNeu)); personen.push(da ? da.id : await T().akten.personAnlegen(pNeu)); }
   if (aNeu) { const da = ak.akten.find(a => gleichName(a.titel, aNeu)); akten.push(da ? da.id : await T().akten.akteAnlegen(aNeu, personen[0] || null)); }
   const abs = f.zabs ? f.zabs.value : '';
-  await T().akten.zuordnen(docId, {akten:[...new Set(akten)], personen:[...new Set(personen)], absender:abs.trim() || null});
+  return {akten:[...new Set(akten)], personen:[...new Set(personen)], absender:abs.replace(/\s+/g, ' ').trim() || null};
+}
+async function zuordnenSpeichern(f, docId){ await T().akten.zuordnen(docId, await zuordnenLesen(f)); }
+/* Stift an einer Unterlage (2.28.131, FA #444): Titel, Bereich, Art, Absender, Person. Was sich ändert, gilt als von Hand (Protokoll des Klons);
+   danach fragt die Akte EINMAL je geändertem Feld, ob Unterlagen mit derselben starken Kennung mitgehen sollen (Vorbild-Abgleich des Kerns),
+   und nach einem neuen Titel, ob dieselbe Gruppe so benannt werden soll (Titelmuster). Nie still. */
+async function stiftSpeichern(f){
+  const id = f.dataset.id, d = (echt.liste || []).find(x => x.id === id);
+  if (!d || !T().vorbild) { await zuordnenSpeichern(f, id); return; }
+  const V = T().vorbild, soll = await zuordnenLesen(f), hand = [];
+  const titelAlt = echtTitel(d), titelNeu = f.titel ? f.titel.value.replace(/\s+/g, ' ').trim() : '';
+  const absAlt = echtAbsender(d), absNeu = soll.absender || '';
+  const artAlt = notizAngabe(d, 'Art'), artNeu = f.art ? f.art.value.replace(/\s+/g, ' ').trim() : '';
+  const bNeu = f.bereich && f.bereich.value.trim() ? echtBereich(f.bereich.value) : '';
+  const pVor = echtBezug(d).personen, pNeu = soll.personen.length === 1 && !(pVor.length === 1 && pVor[0] === soll.personen[0]) ? soll.personen[0] : '';
+  if (absNeu && !gleichName(absNeu, absAlt)) hand.push({id, feld:'absender', wert:absNeu});
+  if (artNeu && artNeu.toLocaleLowerCase('de') !== artAlt.toLocaleLowerCase('de')) hand.push({id, feld:'art', wert:artNeu});
+  if (pNeu) hand.push({id, feld:'person', wert:pNeu});
+  if (hand.length) await V.setzen(hand);
+  if (bNeu && bNeu !== d.category) { await T().bereichSetzen(id, bNeu); hand.push({id, feld:'bereich', wert:bNeu}); }
+  await T().akten.zuordnen(id, soll);
+  if (titelNeu && titelNeu !== titelAlt) await V.titelSetzen([{id, titel:titelNeu}], 'Von Hand geändert');
+  const plaene = [];
+  for (const h of hand) { const p = await V.plan(h); if (p) plaene.push({plan:p, von:titelNeu || titelAlt}); }
+  if (titelNeu && titelNeu !== titelAlt) { const tp = await V.titelPlan(id, titelNeu); if (tp) plaene.push({plan:tp, von:titelNeu}); }
+  vbz.plaene = plaene; vbz.fertig = null; vbz.einzeln = false; vorbildZeigen();
 }
 function fZuordnen(id){
   const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
@@ -1374,7 +1478,7 @@ document.addEventListener('submit', async ev => {
   const f = ev.target, art = f.dataset.form; if (!['zuordnen', 'person-neu', 'akte-neu', 'akte-fuellen', 'termin-echt', 'akte-stift'].includes(art)) return; ev.preventDefault();
   const knopf = f.querySelector('button[type=submit]'); if (knopf.disabled) return; knopf.disabled = true;
   try {
-    if (art === 'zuordnen') { if (f.bereich && f.bereich.value.trim()) { const b = echtBereich(f.bereich.value), d = (echt.liste || []).find(x => x.id === f.dataset.id); if (d && b !== d.category) await T().bereichSetzen(f.dataset.id, b); } if (f.art && f.art.value.trim()) { const d = (echt.liste || []).find(x => x.id === f.dataset.id), alt = d ? notizAngabe(d, 'Art') : ''; if (f.art.value.trim().toLocaleLowerCase('de') !== alt.toLocaleLowerCase('de')) await T().artSetzen(f.dataset.id, f.art.value.trim()); } await zuordnenSpeichern(f, f.dataset.id); if (echt.stift === f.dataset.id) { echt.stift = null; echt.sb = f.dataset.id; } toast('Eingeordnet.'); }
+    if (art === 'zuordnen') { await stiftSpeichern(f); if (echt.stift === f.dataset.id) { echt.stift = null; echt.sb = f.dataset.id; } if (!vbz.plaene.length) toast('Eingeordnet.'); /* sonst ist die Vorbild-Zeile die Antwort */ }
     if (art === 'person-neu') { s.person = await T().akten.personAnlegen(f.name.value.trim(), f.rolle.value.trim()); toast('Person angelegt.'); }
     if (art === 'akte-stift') { const id = f.dataset.id;
       if (f.rolle) await T().akten.umbenennen(id, f.name.value.trim(), f.rolle.value.trim());
@@ -2238,6 +2342,45 @@ addEventListener('message', async ev => {
   if (d.typ === 'pa-kalender-geh' && ausKalender) { rahmenZu(); if (d.wohin === 'start' || d.wohin === 'baum') { s.ansicht = d.wohin; s.bereich = null; s.frage = ''; zu(); zeigen(); scrollTo(0, 0); } if (d.wohin === 'hilfe') A.hilfe(); }
   if (d.typ === 'pa-kalender-oeffnen' && ausGlocke) fRahmen('kalender', `tag=${encodeURIComponent(String(d.tag || ''))}&id=${encodeURIComponent(String(d.id || ''))}`);
 });
+/* ---------- Vorbild-Zeile (2.28.131, FA #444 `app/vorbild-zeile.tsx` im Aussehen der Akte) ----------
+   Nach einer Korrektur am Stift (Absender, Art, Bereich, Person, Titel) oder einer neuen Angabe zur Person: EINE Zeile unten
+   „Auch 11 weitere Unterlagen mit derselben Kontonummer …3000 ändern? [Alle ändern] [Einzeln ansehen] [×]“, danach „✓ n Unterlagen geändert ·
+   Rückgängig“. Mehrere Vorschläge kommen nacheinander. Nie still; nichts ohne Tipp. */
+const vbz = {plaene:[], fertig:null, einzeln:false, laeuft:false};
+const vbzWert = (feld, w) => !w ? '' : feld === 'person' ? (personName(w) || w) : w;
+function vorbildZeigen(){
+  let el = $('vorbild-zeile'); const p = vbz.plaene[0], V = T() && T().vorbild;
+  if ((!p && !vbz.fertig) || !V) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'vorbild-zeile'; el.className = 'vbz'; el.setAttribute('role', 'status'); el.setAttribute('data-vorbild-zeile', ''); document.body.appendChild(el); }
+  if (vbz.fertig) { const n = vbz.fertig.n;
+    el.innerHTML = `<div class="vbz-kopf"><span>✓ ${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} ${vbz.fertig.wort || 'geändert'}</span><button class="knopf hell klein" data-a="vbz-zurueck" ${vbz.laeuft ? 'disabled' : ''}>Rückgängig</button><button class="rund klein geist" data-a="vbz-zu" aria-label="Schließen" data-tipp="Schließen">${ic('zu')}</button></div>`; return; }
+  const alleText = p.plan.feld === 'titel' ? 'Alle so benennen' : p.plan.feld === 'person' ? 'Alle zuordnen' : 'Alle ändern';
+  const satz = p.satz || V.satz(p.plan);
+  el.innerHTML = `<div class="vbz-kopf"><span class="vbz-satz"><b>${esc(satz)}</b>${p.plan.feld !== 'titel' ? ` <small>${esc(V.feldWort(p.plan.feld))}: ${esc(vbzWert(p.plan.feld, p.plan.wert))}</small>` : ''}</span>
+    <button class="knopf gruen klein" data-a="vbz-alle" ${vbz.laeuft ? 'disabled' : ''}>${alleText}</button><button class="knopf hell klein" data-a="vbz-einzeln" aria-expanded="${vbz.einzeln}"><span class="vbz-lang">Einzeln ansehen</span><span class="vbz-kurz">Einzeln</span></button><button class="rund klein geist" data-a="vbz-zu" aria-label="Nicht ändern" data-tipp="Nicht ändern">${ic('zu')}</button></div>
+   ${vbz.einzeln ? `<form class="vbz-liste" data-form="vbz-einzeln"><label class="ordzeile"><input type="checkbox" class="haken" data-vbz-alle checked><span class="mitte"><strong>Alle</strong></span></label>
+    ${p.plan.vorschlaege.map(v => `<label class="ordzeile"><input type="checkbox" class="haken" name="v" value="${esc(v.id)}" checked><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(vbzWert(p.plan.feld, v.alt) || '–')} → ${esc(vbzWert(p.plan.feld, v.neu))}${v.grund && p.plan.feld === 'person' ? ' · ' + esc(v.grund) : ''}</small></span></label>`).join('')}
+    <div class="reihe"><button class="knopf gruen" type="submit" ${vbz.laeuft ? 'disabled' : ''}>Übernehmen</button></div></form>` : ''}`;
+}
+async function vbzUebernehmen(ids){
+  const p = vbz.plaene[0], V = T().vorbild; if (!p || !ids.length || vbz.laeuft) return;
+  vbz.laeuft = true; vorbildZeigen();
+  try {
+    let n, rueck;
+    if (p.plan.feld === 'titel') { const wahl = p.plan.vorschlaege.filter(v => ids.includes(v.id)); n = await V.titelSetzen(wahl.map(v => ({id:v.id, titel:v.neu})), `Titelmuster wie „${p.von}“`); rueck = {felder:[], titel:wahl.map(v => ({id:v.id, titel:v.alt || v.titel})), abs:{}}; }
+    else { const r = await V.setzen(ids.map(id => ({id, feld:p.plan.feld, wert:p.plan.wert})), {von:p.von, grund:p.plan.kennung || p.grund || 'Vorbild'}, p.dazu ? {personDazu:true} : {}); n = r.n; rueck = r.rueck; }
+    vbz.plaene.shift(); vbz.einzeln = false; vbz.fertig = {n, rueck, wort:p.plan.feld === 'titel' ? 'umbenannt' : p.plan.feld === 'person' ? 'zugeordnet' : 'geändert'};
+    await echtLaden();
+  } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); }
+  finally { vbz.laeuft = false; vorbildZeigen(); }
+}
+A['vbz-alle'] = () => { const p = vbz.plaene[0]; if (p) vbzUebernehmen(p.plan.vorschlaege.map(v => v.id)); };
+A['vbz-einzeln'] = () => { vbz.einzeln = !vbz.einzeln; vorbildZeigen(); };
+A['vbz-zu'] = () => { if (vbz.fertig) vbz.fertig = null; else vbz.plaene.shift(); vbz.einzeln = false; vorbildZeigen(); };
+A['vbz-zurueck'] = async () => { const f = vbz.fertig; if (!f || vbz.laeuft) return; vbz.laeuft = true; vorbildZeigen();
+  try { await T().vorbild.zurueck(f.rueck); vbz.fertig = null; toast('Wie vorher.'); await echtLaden(); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); } finally { vbz.laeuft = false; vorbildZeigen(); } };
+document.addEventListener('change', ev => { const a = ev.target.closest && ev.target.closest('[data-vbz-alle]'); if (!a) return; a.closest('form').querySelectorAll('input[name=v]').forEach(i => { i.checked = a.checked; }); });
+document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'vbz-einzeln') return; ev.preventDefault(); vbzUebernehmen([...f.querySelectorAll('input[name=v]:checked')].map(i => i.value)); });
 /* ---------- Stapel prüfen (0.9.44, Klaus 09.12.2026: „genau derselbe Ablauf wie in der Familienakte“) ----------
    Das Werkzeug der Familienakte läuft unverändert in einem eigenen Rahmen (rahmen/stapel, Gestell src/stapel-seite.tsx). Der Rahmen bleibt
    unsichtbar stehen, solange im Hintergrund gelesen wird (Lesen, Texterkennung, Trennen, Vorschläge); am Ende „n Briefe bereit zum Prüfen“
@@ -2296,6 +2439,7 @@ window.PrivateAkteRahmen = {
   // FA 2.28.128: Person der Akte im Text – nur Kennung, Name, Trefferarten, sicher (Anschrift/Nummern bleiben im Hauptfenster)
   personImText: text => T().rahmen.personImText(String(text || '')),
   haushalt: () => T().rahmen.haushalt(),
+  personenStand: () => T().rahmen.personenStand(),
   gesundheitZurKi: () => { try { return T().rahmen.gesundheitZurKi(); } catch { return 'verdeckt'; } },
   // Runde 2.28.124: „PDF mit Text“ – dieselbe Wahl wie „Stapel prüfen“ der Akte; hoeren meldet Änderungen beider Seiten.
   textNutzen: { lesen: () => T().rahmen.textNutzen.lesen(), waehlen: an => T().rahmen.textNutzen.waehlen(an === true), hoeren: f => T().rahmen.textNutzen.hoeren(f) },
@@ -2453,6 +2597,27 @@ function leisteLage(){ const o = $('seitenleiste'); if (!o) return; const u = le
   o.classList.toggle('links', leistePos.seite === 'l'); o.classList.toggle('unten', u); document.body.classList.toggle('leiste-unten', u);
   o.style.top = u ? 'auto' : (leiste.auf ? Math.min(70, Math.max(30, leistePos.oben)) : leistePos.oben) + '%';
   o.style.left = u ? (leiste.auf ? 50 : leistePos.oben) + '%' : ''; }
+/* Griff greifbar, ohne zu verdecken (0.9.54, wie FA 2.28.131 #444, Gerätefund Klaus: Tablet geteilt und Handy): um den schmalen Griff eine
+   Fangzone von mindestens 44 px (wächst mit der Schrift) – sie greift NUR, wo darunter nichts Bedienbares liegt (Knopf, Link, Feld bleiben
+   tippbar); dort scrollt der Finger die Seite nicht, ein Tipp ohne Bewegung öffnet. Keine unsichtbare Fläche über dem Inhalt.
+   Maus/Stift in ≈ 40 px Nähe oder Berühren macht den Griff größer (data-nah/data-fasst). Gegenprobe-Schalter __fangzoneAlt, __griffNahAlt. */
+const BEDIENBAR = 'a,button,input,select,textarea,label,summary,[role=button],[role=checkbox],[data-a],[contenteditable=""],[contenteditable=true]';
+function griffZone(g){ const r = g.getBoundingClientRect(), z = 44 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+  const dx = Math.max(0, (z - r.width) / 2), dy = Math.max(0, (z - r.height) / 2); return {l:r.left - dx, r:r.right + dx, t:r.top - dy, b:r.bottom + dy}; }
+function inFangzone(x, y){
+  if (globalThis.__fangzoneAlt || leiste.auf) return null; const g = document.querySelector('.seitenleiste-griff'); if (!g || !g.offsetParent) return null;
+  const z = griffZone(g); if (x < z.l || x > z.r || y < z.t || y > z.b) return null;
+  const unter = document.elementFromPoint(x, y); if (!unter || g.contains(unter)) return null;
+  return unter.closest(BEDIENBAR) ? null : g;
+}
+document.addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('.seitenleiste-griff')) return; const g = inFangzone(ev.clientX, ev.clientY); if (!g) return;
+  ev.preventDefault(); ev.stopPropagation(); g.dataset.fasst = '1';
+  leisteZug = {x:ev.clientX, y:ev.clientY, weit:false, fang:true, uhr:setTimeout(leisteZieht, 450)}; }, true);
+document.addEventListener('touchstart', ev => { const t = ev.touches[0]; if (t && inFangzone(t.clientX, t.clientY)) ev.preventDefault(); }, {capture:true, passive:false});
+document.addEventListener('pointermove', ev => { if (globalThis.__griffNahAlt || ev.pointerType === 'touch') return; const g = document.querySelector('.seitenleiste-griff'); if (!g) return;
+  const r = g.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - ev.clientX, 0, ev.clientX - r.right), Math.max(r.top - ev.clientY, 0, ev.clientY - r.bottom));
+  if (d <= 40) g.dataset.nah = '1'; else delete g.dataset.nah; }, {passive:true});
+document.addEventListener('pointerdown', ev => { const g = ev.target.closest && ev.target.closest('.seitenleiste-griff'); if (g) g.dataset.fasst = '1'; }, true);
 let leisteZug = null;
 const leisteZieht = () => { if (!leisteZug) return; leisteZug.weit = true; const o = $('seitenleiste'); if (o) o.classList.add('zieht'); };
 document.addEventListener('pointerdown', ev => { const g = ev.target.closest && ev.target.closest('.seitenleiste-griff'); if (!g) return; leisteZug = {x:ev.clientX, y:ev.clientY, weit:false, uhr:setTimeout(leisteZieht, 450)}; try { g.setPointerCapture(ev.pointerId); } catch { /* geht auch ohne */ } });
@@ -2462,7 +2627,7 @@ document.addEventListener('pointermove', ev => { if (!leisteZug) return; if (!le
   o.classList.remove('links', 'unten'); o.style.top = ev.clientY + 'px'; o.style.left = ev.clientX + 'px'; o.classList.add('frei');
   if (ev.clientY > innerHeight * .86) { leistePos.seite = 'u'; leistePos.oben = Math.round(Math.min(92, Math.max(8, ev.clientX / innerWidth * 100))); }
   else { leistePos.seite = ev.clientX < innerWidth / 2 ? 'l' : 'r'; leistePos.oben = Math.round(Math.min(92, Math.max(8, ev.clientY / innerHeight * 100))); } });
-const leisteLos = () => { if (!leisteZug) return; const weit = leisteZug.weit; clearTimeout(leisteZug.uhr); leisteZug = null; const o = $('seitenleiste'); if (o) o.classList.remove('zieht', 'frei');
+const leisteLos = () => { const gf = document.querySelector('.seitenleiste-griff[data-fasst]'); if (gf) delete gf.dataset.fasst; if (!leisteZug) return; const weit = leisteZug.weit, fang = leisteZug.fang; clearTimeout(leisteZug.uhr); leisteZug = null; if (fang && !weit) { leiste.fangAuf = Date.now(); A['leiste-auf'](); return; } const o = $('seitenleiste'); if (o) o.classList.remove('zieht', 'frei');
   if (weit) { leiste.gezogen = Date.now(); try { localStorage.setItem('pa_leiste', JSON.stringify(leistePos)); } catch { /* gilt bis zum Neuladen */ } leisteLage(); } };
 document.addEventListener('pointerup', leisteLos); document.addEventListener('pointercancel', leisteLos);
 document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.seitenleiste-griff')) ev.preventDefault(); }); /* langer Druck soll kein Menü des Browsers öffnen */
@@ -2488,7 +2653,7 @@ A['leiste-oben'] = () => scrollTo({top:0, behavior:'smooth'});
 A['leiste-unten'] = () => scrollTo({top:document.documentElement.scrollHeight, behavior:'smooth'});
 A['leiste-zurueck'] = () => history.back();
 /* Nach jedem Tipp (auch auf einen Knopf der Leiste, dessen Handlung oben schon gelaufen ist) klappt die Leiste wieder zu. */
-document.addEventListener('click', ev => { if (leiste.auf && !ev.target.closest('.seitenleiste-griff')) { leiste.auf = false; seitenleisteZeigen(); } });
+document.addEventListener('click', ev => { if (Date.now() - (leiste.fangAuf || 0) < 600) return; /* der Tipp in der Fangzone hat gerade geöffnet */ if (leiste.auf && !ev.target.closest('.seitenleiste-griff')) { leiste.auf = false; seitenleisteZeigen(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.auf) { leiste.auf = false; seitenleisteZeigen(); } });
 seitenleisteZeigen();
 const zurTiefe = () => ($('vollbild') ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);

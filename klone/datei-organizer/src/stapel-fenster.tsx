@@ -90,7 +90,10 @@ export async function alsQuellDatei(t: StapelTeil, belegt: Set<string>, ordner =
   const kz = t.kopfzeile?.replace(/\s+/g, " ").trim().slice(0, 120);
   const vg = { ...(t.titel?.trim() ? { titel: t.titel.trim() } : {}), ...(t.datum && /^\d{4}-\d{2}-\d{2}$/.test(t.datum) ? { datum: t.datum } : {}), ...(kz ? { kopfzeile: kz } : {}) };
   const vorgabe = Object.keys(vg).length ? { vorgabe: vg } : {};
-  if (imOrdner && ziel) { const q = ziel; return { pfad, name, geaendert, groesse: bytes.length, lesen: async () => (await arbeitLesen(q, pfad)) || new Uint8Array(), text: t.text, gemerkt: true, ...vorgabe }; }
+  // 2.28.131 (Klaus' Foto: „0 von 1 Dateien gelesen“ je gespeichertem Brief): das Einlesen gleich danach nimmt die Bytes, die schon im Speicher sind –
+  // nicht noch einmal über die Brücke aus dem Arbeitsordner (einmalig; danach, z. B. für die Vorschau, wieder vom Ordner)
+  if (imOrdner && ziel) { const q = ziel; let frisch: Uint8Array | null = (globalThis as { __teilZurueckLesenAlt?: boolean }).__teilZurueckLesenAlt ? null : bytes;
+    return { pfad, name, geaendert, groesse: bytes.length, lesen: async () => { if (frisch) { const b = frisch; frisch = null; return b; } return (await arbeitLesen(q, pfad)) || new Uint8Array(); }, text: t.text, gemerkt: true, ...vorgabe }; }
   const r = await kopienMerken([{ pfad, bytes }]);
   return { pfad, name, geaendert, groesse: bytes.length, lesen: async () => bytes, text: t.text, gemerkt: r.gemerkt === 1, ...vorgabe };
 }

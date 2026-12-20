@@ -1,4 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/erkennen.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
+import { vorzeichen } from "./vorzeichen.js";
 import { KATEGORIE_WOERTER, UNKLAR } from "./kategorien.js";
 const w = (wert, sicher, grund) => ({ wert, sicher, grund, quelle: "regel" });
 const klein = (s) => s.toLowerCase();
@@ -558,7 +559,7 @@ function erkenneFrist(text, dokumentDatum, datumSicher = true) {
   }
   return void 0;
 }
-const B_BETRAG = /(\d{1,3}(?:[.\s]\d{3})*,\d{2})(?!\d)/;
+const B_BETRAG = /(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})+,\d{2}|\d+,\d{2})(?!\d)/;
 const bCent = (s) => Math.round(Number(s.replace(/[.\s]/g, "").replace(",", ".")) * 100);
 const B_NICHT = /(netto|mwst|ust\b|umsatzsteuer|mehrwertsteuer|steuer\b|steuerbetrag|zwischen\s?summe|rabatt|skonto|nachlass|einzelpreis|e-?preis|stückpreis|je stück|pro stück|anzahlung|bereits bezahlt|abschlag(?:s)?zahlung erhalten|gutschrift)/i;
 const B_RANG = [
@@ -610,7 +611,8 @@ function erkenneBetrag(text) {
       if (!nachEuro && !B_RANG.some((r) => r.test(vor))) continue;
       const nicht = B_NICHT.test(vor) && !B_RANG[0].test(vor.replace(/.*(netto|mwst|ust|steuer)/i, ""));
       const rang = nicht ? 99 : B_RANG.findIndex((r) => r.test(vor));
-      kand.push({ wert: m[1].replace(/\s/g, "."), cent: bCent(m[1]), vor, rang: rang < 0 ? 50 : rang, idx });
+      const minus = !globalThis.__vorzeichenAlt && vorzeichen(z, m.index || 0, (m.index || 0) + m[0].length) < 0;
+      kand.push({ wert: (minus ? "-" : "") + m[1].replace(/\s/g, "."), cent: bCent(m[1]), vor, rang: rang < 0 ? 50 : rang, idx });
     }
   });
   const gut = kand.filter((k) => k.rang < 99 && k.cent > 0);

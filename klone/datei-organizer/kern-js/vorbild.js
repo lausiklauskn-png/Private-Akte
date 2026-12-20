@@ -1,5 +1,6 @@
 // Erzeugt aus Datei-Organizer lib/vorbild.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { bankAusBlz, blzSchreibweise } from "./blz.js";
+import { absenderFuerKontoauszug, kontoKennung, kontoinhaber } from "./konto.js";
 const VORBILD_FELDER = ["absender", "betrifft", "kategorie", "schriftstueck"];
 const VORBILD_GRUND = "wie best\xE4tigtes Dokument";
 const WEITER = {
@@ -29,53 +30,7 @@ const WORT = {
   Kennzeichen: "Kennzeichen"
 };
 const norm = (s) => s.toUpperCase().replace(/[\s.\-/]/g, "");
-const BUCHUNG = /^\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?:\s|$)/;
-const VERWECHSEL = { O: ["0"], "0": ["O", "8", "6"], I: ["1"], L: ["1"], "1": ["7", "I"], S: ["5"], "5": ["S", "6"], B: ["8"], "8": ["B", "0", "3"], Z: ["2"], "2": ["Z"], G: ["6"], "6": ["G", "5", "8"], "3": ["8"], "7": ["1"], "4": ["9"], "9": ["4"] };
-function ibanGueltig(iban) {
-  const s = iban.replace(/\s/g, "").toUpperCase();
-  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false;
-  const r = s.slice(4) + s.slice(0, 4);
-  let rest = 0;
-  for (const ch of r) {
-    const v = /\d/.test(ch) ? ch : String(ch.charCodeAt(0) - 55);
-    for (const z of v) rest = (rest * 10 + Number(z)) % 97;
-  }
-  return rest === 1;
-}
-function ibanBerichtigen(roh) {
-  const s = roh.replace(/\s/g, "").toUpperCase();
-  if (ibanGueltig(s)) return s;
-  const treffer = /* @__PURE__ */ new Set();
-  for (let i = 2; i < s.length; i++) for (const e of VERWECHSEL[s[i]] || []) {
-    const t = s.slice(0, i) + e + s.slice(i + 1);
-    if (ibanGueltig(t)) treffer.add(t);
-  }
-  return treffer.size === 1 ? [...treffer][0] : null;
-}
-function kontoKennung(text) {
-  const kopf = [];
-  for (const z of text.split(/\r?\n/)) {
-    if (BUCHUNG.test(z) && kopf.length > 2) break;
-    kopf.push(z);
-    if (kopf.length > 40) break;
-  }
-  const k = kopf.join("\n");
-  for (const m of k.matchAll(/IBAN[ \t]*:?[ \t]*([A-Z]{2} ?\d{2}(?: ?[A-Z0-9]{2,4}){3,8})/gi)) {
-    const iban = ibanBerichtigen(m[1]);
-    if (!iban) continue;
-    if (iban.startsWith("DE") && iban.length === 22) return { art: "Konto", wert: `DE|${iban.slice(4, 12)}|${iban.slice(12).replace(/^0+/, "")}` };
-    return { art: "Konto", wert: iban };
-  }
-  const blz = /\b(?:BLZ|Bankleitzahl)\s*:?\s*(\d{3}\s?\d{3}\s?\d{2})\b/i.exec(k)?.[1]?.replace(/\s/g, "");
-  const nr = /\b(?:Konto(?:-?nr\.?|nummer)?|Kto\.?(?:-?Nr\.?)?)\s*:?\s*(\d[\d ]{3,12}\d)\b/i.exec(k)?.[1]?.replace(/\s/g, "");
-  if (nr && blz) return { art: "Konto", wert: `DE|${blz}|${nr.replace(/^0+/, "")}` };
-  if (nr) return { art: "Konto", wert: `NR|${nr.replace(/^0+/, "")}` };
-  return null;
-}
-function kontoinhaber(text) {
-  const m = /Konto(?:inhaber(?:in)?|inh\.)[ \t]*:?[ \t]*([A-ZÄÖÜ][\p{L}'-]+(?:[ \t]+[A-ZÄÖÜ][\p{L}'-]+){1,3})/u.exec(text.split(/\r?\n/).slice(0, 40).join("\n"));
-  return m ? m[1].trim() : null;
-}
+import { ibanGueltig, ibanBerichtigen, kontoKennung as kontoKennung2, kontoinhaber as kontoinhaber2 } from "./konto.js";
 function kennungenVon(d) {
   const aus = [];
   const kz = (d.felder.nummern || []).filter((n) => n.art === "Kennzeichen").length;
@@ -118,6 +73,7 @@ function vorbilderSammeln(dateien, o = {}) {
       for (const f of WEITER[k.art]) {
         const w = d.felder[f];
         if (!w?.wert || leerWert(w.wert) || istVorbildWert(w)) continue;
+        if (f === "absender" && absenderFuerKontoauszug(w.wert, d.volltext || d.kopfText || "", d.felder.schriftstueck?.wert) !== void 0) continue;
         const ja = best(d, f), kopf = !ja && k.art === "Konto" && w.sicher && w.quelle === "regel";
         if (!ja && !kopf) continue;
         const h = kennungHash(k), e = neu[h] || (neu[h] = { felder: {}, kopf: {}, von: d.name, art: k.art });
@@ -159,6 +115,13 @@ function vorbildAbgleich(dateien, o = {}) {
     if (best(d, "betrifft") && !istVorbildWert(d.felder.betrifft) && !leerWert(d.felder.betrifft?.wert)) e.betrifft.add(d.felder.betrifft.wert);
     if (best(d, "kategorie") && !istVorbildWert(d.felder.kategorie) && !leerWert(d.felder.kategorie?.wert)) e.kategorie.add(d.felder.kategorie.wert);
   }
+  const roh = [];
+  if (!globalThis.__zahlendreherAlt)
+    for (const d of dateien) {
+      const p = d.felder.betrifft;
+      if (!p?.wert || leerWert(p.wert) || !best(d, "betrifft") || istVorbildWert(p)) continue;
+      for (const k of kennungenVon(d)) roh.push({ art: k.art, wert: k.wert, person: p.wert, von: d.name });
+    }
   let geaendert = 0;
   const aus = dateien.map((d) => {
     let neu = null;
@@ -187,8 +150,19 @@ function vorbildAbgleich(dateien, o = {}) {
             setze(f, { ...w, grund: `${w.grund} \xB7 Vorbild \u201E${e2.von}\u201C sagt \u201E${v}\u201C \u2013 nicht \xFCbernommen` });
           continue;
         }
+        if (f === "absender" && absenderFuerKontoauszug(v, d.volltext || d.kopfText || "", (neu || d).felder.schriftstueck?.wert) !== void 0) continue;
         setze(f, { wert: v, sicher: true, quelle: "gelernt", grund: `${VORBILD_GRUND} \u201E${e2.von}\u201C \xB7 gleiche ${WORT[k.art] || k.art} ${kurzWert(k)}` });
       }
+    }
+    if (roh.length) for (const k of kennungenVon(d)) {
+      if (speicher[kennungHash(k)]) continue;
+      const c = roh.find((r) => r.art === k.art && r.von !== d.name && zahlendreher(k.wert, r.wert));
+      if (!c) continue;
+      const w = (neu || d).felder.betrifft;
+      if (w?.wert && w.wert === c.person) continue;
+      if (/^bitte prüfen/.test(w?.grund || "")) continue;
+      setze("betrifft", { wert: w?.wert || "unbekannt", sicher: false, quelle: w?.quelle || "regel", grund: `bitte pr\xFCfen: ${WORT[k.art] || k.art} \u2026${k.wert.slice(-4)} fast wie \u2026${c.wert.slice(-4)} bei \u201E${c.von}\u201C (${c.person}) \u2013 Zahlendreher?` });
+      break;
     }
     if (/kontoauszug/i.test((neu || d).felder.schriftstueck?.wert || "") && darf("absender") && !istVorbildWert((neu || d).felder.absender) && !blzAlt()) {
       const k = kontoKennung(d.volltext || d.kopfText || ""), blz = k?.wert.startsWith("DE|") ? k.wert.split("|")[1] : "";
@@ -213,6 +187,14 @@ function vorbildAbgleich(dateien, o = {}) {
     return neu || d;
   });
   return { dateien: aus, geaendert, speicher };
+}
+function zahlendreher(a, b) {
+  a = norm(a);
+  b = norm(b);
+  if (a === b || a.length !== b.length || a.length < 6 || (a.match(/\d/g) || []).length < 5) return false;
+  const anders = [...a].map((ch, i) => ch !== b[i] ? i : -1).filter((i) => i >= 0);
+  if (anders.length === 1) return /\d/.test(a[anders[0]]) && /\d/.test(b[anders[0]]);
+  return anders.length === 2 && anders[1] === anders[0] + 1 && a[anders[0]] === b[anders[1]] && a[anders[1]] === b[anders[0]];
 }
 function vorbildZeile(d, speicher) {
   const v = vorbilderFuer(d, speicher)[0];
@@ -240,10 +222,11 @@ export {
   ibanGueltig,
   kennungHash,
   kennungenVon,
-  kontoKennung,
-  kontoinhaber,
+  kontoKennung2 as kontoKennung,
+  kontoinhaber2 as kontoinhaber,
   vorbildAbgleich,
   vorbildZeile,
   vorbilderFuer,
-  vorbilderSammeln
+  vorbilderSammeln,
+  zahlendreher
 };

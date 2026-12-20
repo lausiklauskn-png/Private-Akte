@@ -98,7 +98,8 @@ const pdf = (id, wort) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 
     await p.click(`[data-form=zuordnen][data-id="${ids[0]}"] button[type=submit]`);
     await p.waitForTimeout(800);
     const art = await p.evaluate(async id => (await window.PrivateAkteTresor.liste()).find(d => d.id === id)?.notes || '', ids[0]);
-    soll(/^Art: Wohnungsgeberbestätigung/m.test(art) || /Art: Wohnungsgeberbestätigung/.test(art), `${name}: neue Dokumentenart gespeichert (${JSON.stringify(art.slice(0, 80))})`);
+    soll(/(Dokument)?[Aa]rt: Wohnungsgeberbestätigung/.test(art), // seit 0.9.54 „Dokumentart:“ wie die Familienakte
+       `${name}: neue Dokumentenart gespeichert (${JSON.stringify(art.slice(0, 80))})`);
     await p.evaluate(() => { s.ansicht = 'start'; mainZeigen(); });
     const zb = await p.$eval('[data-zuletzt-bearbeitet]', e => e.textContent).catch(() => '');
     soll(/Mietvertrag-Probe/.test(zb) && !/Nachtrag/.test(zb), `${name}: Zuletzt bearbeitet zeigt die eben geänderte Unterlage (${zb.trim().slice(0, 60)})`);

@@ -50,7 +50,11 @@ import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, indexFuer } from
 import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
 import { STAPEL_TEXT_NUTZEN_EREIGNIS, stapelTextNutzen, stapelTextNutzenWaehlen } from "../klone/familienakte/app/stapel-namen.ts";
 import { knopfAntwortAnbinden } from "../klone/familienakte/app/knopf-antwort.ts";
-import { leckPruefen, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenHaushalt, rahmenMerken, rahmenPersonImText } from "./rahmen-akte.ts";
+import { dokumenteFelderSetzen, dokumenteFelderZurueck, vorbildUnterlagen, dokumenteTitelSetzen, type FeldRueck, type FeldSetzen } from "../klone/familienakte/app/local-vault.ts";
+import { vorbildPlan, planSatz, titelPlan, titelSatz, titelFuerAuswahl, neuEinordnenPlan, vorbildZeilen, mitVorbild, NEU_EINGEORDNET, VON_KI, FELD_WORT, type AkteFeld, type AkteUnterlage, type VorbildPlan } from "../klone/familienakte/lib/akte-vorbild.ts";
+import { personKandidaten } from "../klone/familienakte/app/person-kandidaten.ts";
+import { zahlendreherWarnung } from "../klone/familienakte/lib/nummer-pruefung.ts";
+import { leckPruefen, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenHaushalt, rahmenMerken, rahmenPersonImText, rahmenPersonenStand } from "./rahmen-akte.ts";
 import { familyDocumentSearchText } from "../klone/familienakte/lib/family-search-text.ts";
 import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/app/browser-modelle.ts";
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
@@ -400,7 +404,14 @@ const sicherung = {
 // die Akte nicht noch einmal lesen muss. Nur Dateien direkt im Ordner. Ohne Index ist es ein einfacher Stapel ohne Einordnung.
 // FA 2.28.122 (DO 0.4.44): `bestaetigt` = im Organizer fertig (Bereich von dir bestätigt, nichts „bitte prüfen“, nicht gesperrt/doppelt) – nur das geht
 // in die Akte; `offen` nennt sonst den ersten fehlenden Punkt (Wortlaut des Klons). Ohne Index gilt alles als bestätigt (einfacher Stapel).
-type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[] };
+type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[] };
+/** FA 2.28.131 (#443): Namen aus dem Organizer → Kennungen vorhandener Personen; Quellen, deren frühere Zuordnung ersetzt werden darf. */
+async function organizerPersonen(namen: string[]) {
+  const { records } = await readLocalVaultData(await browserVault());
+  const pers = records.filter((r) => r.recordType === "person" && lebt(r)), name = (r: (typeof pers)[number]) => stammLesen(r).name;
+  const ids = namen.map((n) => pers.find((r) => name(r).trim().toLocaleLowerCase("de") === n.trim().toLocaleLowerCase("de"))?.id).filter((x): x is string => !!x);
+  return { ids, quellen: ["Datei-Organizer", "große KI"], namen: Object.fromEntries(pers.map((r) => [r.id, name(r) || r.id])) };
+}
 let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStueck[] } | null = null;
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", txt: "text/plain", eml: "message/rfc822" };
 /** Der Organizer übergibt Dateien ohne Typ; der Tresor und das Lesen erkennen ihn dann an der Endung. */
@@ -425,7 +436,7 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
       // Text: wie die Übernahme des Klons ihn liest; trägt die Datei keine Einordnung (dann kein Vorschlag), derselbe Text über organizerText des Klons
       hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: v?.text || organizerText(r?.text),
       zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "",
-      bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege) };
+      bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege), betrifft: (v?.fertig?.betrifft || []).map(String) };
   });
   organizerOrdner = { hole, stuecke };
   return { ordner, index: !!u?.ok, grund: indexText ? u?.grund || "" : "", stuecke: stuecke.map(({ text, ...s }) => ({ ...s, text: text.length > 0 })) };
@@ -544,7 +555,10 @@ const organizer = {
         try {
           // Runde 2.28.125 (wie FA #423): dieselbe Datei noch einmal aus dem Organizer → das vorhandene Dokument wird aktualisiert (Prüfsumme,
           // sonst Name + Größe); von Hand Geändertes (Titel, Bereich, Datum) bleibt. Baustein des Klons; Gegenprobe `__organizerAktualisierenAlt`.
-          const da = await dokumentAusOrganizerAktualisieren(await browserVault(), datei, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege });
+          // FA 2.28.131 (#443): die Person(en), die der Organizer jetzt nennt – nur vorhandene Personen gleichen Namens; von Hand Zugeordnetes bleibt
+          const pers = await organizerPersonen(s.betrifft);
+          const da = await dokumentAusOrganizerAktualisieren(await browserVault(), datei, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege },
+            (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers);
           if (da) { aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
           const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: s.titel || null, textAuszug: text || null, betraege: s.betraege });
           aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id);
@@ -838,6 +852,8 @@ const kalender = {
 // Abgleichs (akteFuerAbgleich/akteNachAbgleichSchreiben, mit Prüfung des Stands) ohne diese eine Verknüpfung zurückgeschrieben.
 const lebt = (r: { status: string }) => r.status !== "archiviert";
 const gleicherName = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLocaleLowerCase("de") === b.replace(/\s+/g, " ").trim().toLocaleLowerCase("de");
+/** FA 2.28.131 (#443): nach dem Ändern einer Person das Gedächtnis des Rahmens neu füllen – ändert sich der Prüfwert, hört der Organizer davon. */
+async function personenAuffrischen() { try { rahmenMerken((await readLocalVaultData(await browserVault())).records as never); } catch { /* nur ein Hinweis */ } }
 const akten = {
   async lesen() {
     const { records, relations } = await readLocalVaultData(await browserVault());
@@ -944,8 +960,8 @@ Object.assign(akten, {
     for (const k of KONTAKT_FELDER) if (d[k]) kontakt[k] = String(d[k]);
     return { kontakt, steckbrief: steckbriefLesen(d) };
   },
-  kontaktSpeichern(id: string, kontakt: PersonKontakt) { return sperre(async () => { const h = await browserVault(); await kurz(() => updateLocalPersonContact(h, id, kontakt)); }); },
-  steckbriefSpeichern(id: string, sb: Steckbrief) { return sperre(async () => { const h = await browserVault(); await kurz(() => updateLocalPersonSteckbrief(h, id, sb)); }); },
+  async kontaktSpeichern(id: string, kontakt: PersonKontakt) { await sperre(async () => { const h = await browserVault(); await kurz(() => updateLocalPersonContact(h, id, kontakt)); }); await personenAuffrischen(); },
+  async steckbriefSpeichern(id: string, sb: Steckbrief) { await sperre(async () => { const h = await browserVault(); await kurz(() => updateLocalPersonSteckbrief(h, id, sb)); }); await personenAuffrischen(); },
   async ausweisFoto(id: string, name: string, art: string, file: File) {
     const doc = await saveLocalDocument(await browserVault(), file, { category: "Familie & persönliche Dokumente", documentDate: null, notes: null, titel: `${art || "Ausweis"} – ${name}`, allowDuplicate: true, assignmentLinks: [{ toType: "person", toId: id, relationType: "betrifft" }] });
     return doc.id as string;
@@ -1253,7 +1269,11 @@ const kisort = {
   /** Auftrag aus den gewählten Unterlagen (nur mit gelesenem Text). */
   async auftrag(stuecke: Array<{ id: string; text: string; absender?: string }>, o: { rueckfragen?: boolean; verdecken?: string[] } = {}) {
     const p = await modul25(); if (!p) throw new Error("Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.");
-    const mit = stuecke.filter((x) => x.text.trim().length > 20);
+    const mitRoh = stuecke.filter((x) => x.text.trim().length > 20);
+    // 0.9.54 (wie FA 2.28.131 #444): Vorbilder aus den übrigen (bestätigten) Unterlagen gehen VOR den Text – und damit durch dieselbe Maske
+    // (Person als Name, nie als Kennung). Fehlt die Akte, geht der Text ohne Vorbild.
+    const vt = await vorbild.kiText(mitRoh.map((x) => ({ id: x.id, text: x.text }))).catch(() => null);
+    const mit = mitRoh.map((x, i) => ({ ...x, text: vt?.[i]?.text ?? x.text }));
     const alleFirmen = firmenBleiben(mit.map((x) => x.absender));
     const docVon: Record<string, string> = {};
     mit.forEach((x, i) => { docVon[kiKennung(i)] = x.id; });
@@ -1413,6 +1433,7 @@ const rahmen = {
   ichImText: rahmenIchImText,
   personImText: rahmenPersonImText,
   haushalt: rahmenHaushalt,
+  personenStand: rahmenPersonenStand,
   gesundheitZurKi: rahmenGesundheit,
   /** Runde 2.28.124 (FA #419): „PDF mit Text“ – dieselbe Wahl wie „Stapel prüfen“ der Akte (stapel-namen des Klons, Speicher der Akte);
    *  hoeren meldet Änderungen beider Seiten (Ereignis des Klons) und gibt das Abmelden zurück. */
@@ -1422,7 +1443,100 @@ const rahmen = {
     hoeren: (f: (an: boolean) => void) => { const h = () => f(stapelTextNutzen()); window.addEventListener(STAPEL_TEXT_NUTZEN_EREIGNIS, h); return () => window.removeEventListener(STAPEL_TEXT_NUTZEN_EREIGNIS, h); },
   },
 };
-const alles = { ...tresor, rahmen, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+// 2.28.131 „Akte sortiert selbst“ (FA #444, HS5 20.12.2026): Vorbild-Abgleich, Titel wandern mit, Neu einordnen, Angaben ändern, Person-Kandidaten,
+// Zahlendreher. Alles aus dem Klon der Familienakte (lib/akte-vorbild.ts, app/person-kandidaten.ts, lib/nummer-pruefung.ts, local-vault
+// dokumenteFelderSetzen/-Zurueck, vorbildUnterlagen) – hier nur der Klebstoff der Akte. Unterschied: der Absender der Akte steht zuerst als
+// Verknüpfung „Absender“ zu einer Organisation (sonst in der Notiz); setzt der Abgleich den Absender, zieht die Verknüpfung mit (und zurück).
+type VbRueck = { felder: FeldRueck[]; titel: Array<{ id: string; titel: string }>; abs: Record<string, string | null> };
+const ORG_ABS = "Absender";
+async function absenderBezugSetzen(h: FileSystemDirectoryHandle, je: Record<string, string | null>) {
+  const ids = Object.keys(je); if (!ids.length) return;
+  const { records } = await readLocalVaultData(h), orgId = new Map<string, string>();
+  for (const name of new Set(Object.values(je).filter((x): x is string => !!x))) {
+    const da = records.find((r) => r.recordType === "organisation" && lebt(r) && gleicherName(stammLesen(r).name, name));
+    orgId.set(name, da ? da.id : (await kurz(() => saveLocalStammRecord(h, { recordType: "organisation", angaben: { name, art: ORG_ABS, notiz: "" } }))).id);
+  }
+  await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
+    const a = akte as unknown as { relations: Array<{ id: string; fromType: string; fromId: string; toType: string; toId: string; relationType: string; createdAt: string; source: string | null; notes: string | null }> };
+    a.relations = a.relations.filter((x) => !(x.fromType === "document" && ids.includes(x.fromId) && x.toType === "organisation" && x.relationType === ORG_ABS));
+    for (const id of ids) { const n = je[id]; if (n && orgId.get(n)) a.relations.push({ id: crypto.randomUUID(), fromType: "document", fromId: id, toType: "organisation", toId: orgId.get(n)!, relationType: ORG_ABS, createdAt: am, source: "Vorbild-Abgleich", notes: null }); }
+    await akteNachAbgleichSchreiben(h, akte, revision, "Absender verknüpft", `${ids.length} Unterlage${ids.length === 1 ? "" : "n"}: Absender wie in der Notiz.`); });
+}
+const vorbild = {
+  /** Unterlagen der Akte für den Abgleich – wie der Klon, nur der Absender wie ihn die Akte zeigt (Verknüpfung vor Notiz). */
+  async unterlagen(): Promise<AkteUnterlage[]> {
+    const h = await browserVault(), alle = await vorbildUnterlagen(h), { records, relations } = await readLocalVaultData(h);
+    const orgs = new Map(records.filter((r) => r.recordType === "organisation" && lebt(r)).map((r) => [r.id, stammLesen(r).name]));
+    const abs = new Map<string, string>(); for (const x of relations) if (x.fromType === "document" && x.toType === "organisation" && x.relationType === ORG_ABS && orgs.has(x.toId) && !abs.has(x.fromId)) abs.set(x.fromId, orgs.get(x.toId)!);
+    return alle.map((u) => abs.has(u.id) ? { ...u, absender: abs.get(u.id)! } : u);
+  },
+  async personName() { const { records } = await readLocalVaultData(await browserVault()); const m = new Map(records.filter((r) => r.recordType === "person").map((r) => [r.id, stammLesen(r).name])); return (id: string) => m.get(id) || id; },
+  /** Felder setzen: ohne `vb` = von Hand (Protokoll „… geändert“), mit `vb` = mitgeändert (Vorbild, Neu eingeordnet, KI). Gibt alles für „Rückgängig“ zurück. */
+  setzen(liste: FeldSetzen[], vb?: { von: string; grund: string; aktion?: string }, o: { personDazu?: boolean } = {}) { return sperre(async () => {
+    const h = await browserVault(), vorher = await vorbild.unterlagen(), alt: Record<string, string | null> = {};
+    const absNeu: Record<string, string | null> = {};
+    for (const x of liste) if (x.feld === "absender") { alt[x.id] = vorher.find((u) => u.id === x.id)?.absender ?? null; absNeu[x.id] = x.wert.replace(/\s+/g, " ").trim().slice(0, 120) || null; }
+    const r = await kurz(() => dokumenteFelderSetzen(h, liste, vb, o));
+    if (Object.keys(absNeu).length) await absenderBezugSetzen(h, absNeu);
+    bearbeitetMerken(liste.map((x) => x.id));
+    return { n: r.n, rueck: { felder: r.rueck, titel: [], abs: alt } as VbRueck };
+  }); },
+  titelSetzen(liste: Array<{ id: string; titel: string }>, quelle: string) { return sperre(async () => { const n = await kurz(async () => dokumenteTitelSetzen(await browserVault(), liste, quelle)); bearbeitetMerken(liste.map((x) => x.id)); return n; }); },
+  /** „Rückgängig“: Felder (Notiz, Bereich, Person), Absender-Verknüpfung und Titel wie vorher. */
+  zurueck(r: VbRueck) { return sperre(async () => {
+    const h = await browserVault(); let n = 0;
+    if (r.felder.length) n += await kurz(() => dokumenteFelderZurueck(h, r.felder));
+    if (Object.keys(r.abs).length) await absenderBezugSetzen(h, r.abs);
+    if (r.titel.length) n += await kurz(() => dokumenteTitelSetzen(h, r.titel, "Rückgängig"));
+    return n;
+  }); },
+  /** Nach einer Änderung von Hand: welche anderen Unterlagen dasselbe Feld übernehmen würden (Kern), null = keine. */
+  async plan(aenderung: { id: string; feld: AkteFeld; wert: string }): Promise<VorbildPlan | null> {
+    if ((globalThis as { __vorbildAlt?: boolean }).__vorbildAlt) return null;
+    return vorbildPlan(await vorbild.unterlagen(), aenderung);
+  },
+  async titelPlan(id: string, titel: string) { if ((globalThis as { __vorbildAlt?: boolean }).__vorbildAlt) return null; return titelPlan(await vorbild.unterlagen(), { id, titel }, await vorbild.personName()); },
+  satz: (p: VorbildPlan) => p.feld === "titel" ? titelSatz(p) : planSatz(p),
+  feldWort: (f: string) => (FELD_WORT as Record<string, string>)[f] || f,
+  /** „Neu einordnen“: Kern + Vorbilder + Person der Akte im Text – Vorschläge je Unterlage und Feld, nichts geändert. */
+  async neuEinordnen(ids: string[]) {
+    const h = await browserVault(), { records } = await readLocalVaultData(h); rahmenMerken(records as never);
+    const personen = records.filter((r) => r.recordType === "person" && lebt(r)).map((r) => ({ id: r.id, name: stammLesen(r).name }));
+    const nachName = (n: string) => { const k = n.toLocaleLowerCase("de").trim(); return personen.find((p) => p.name.toLocaleLowerCase("de").trim() === k)?.id || null; };
+    return neuEinordnenPlan(await vorbild.unterlagen(), ids, { personImText: rahmenPersonImText, personNachName: nachName });
+  },
+  /** „Angaben ändern“: Vorschau alt → neu für alle gewählten; von Hand Gesetztes nicht vorausgewählt. Titel = so soll die erste heißen. */
+  async angaben(ids: string[], a: { absender?: string; person?: string; bereich?: string; art?: string; titel?: string }) {
+    const alle = await vorbild.unterlagen(), liste: Array<{ id: string; titel: string; feld: AkteFeld | "titel"; alt: string | null; neu: string; grund: string; vorausgewaehlt: boolean }> = [];
+    for (const u of alle.filter((x) => ids.includes(x.id))) for (const feld of ["absender", "person", "bereich", "art"] as const) {
+      const neu = String(a[feld] || "").trim(); if (!neu || (u[feld] || "") === neu) continue;
+      liste.push({ id: u.id, titel: u.titel, feld, alt: u[feld] || null, neu, grund: u.vonHand?.[feld] ? "dort von Hand gesetzt" : "Angaben ändern", vorausgewaehlt: !u.vonHand?.[feld] });
+    }
+    const gew = ids.map((id) => alle.find((u) => u.id === id)).filter((u): u is AkteUnterlage => !!u);
+    for (const t of titelFuerAuswahl(gew, String(a.titel || ""), await vorbild.personName()))
+      liste.push({ id: t.id, titel: t.titel, feld: "titel", alt: t.alt, neu: t.neu, grund: t.vonHand ? "Titel dort von Hand gesetzt" : "Titelmuster", vorausgewaehlt: !t.vonHand });
+    return liste;
+  },
+  /** Vorschläge übernehmen (Neu einordnen: Protokoll „Neu eingeordnet“; Angaben ändern: von Hand). */
+  async uebernehmen(liste: Array<{ id: string; feld: string; neu: string; alt: string | null; titel: string }>, vonHand: boolean) {
+    const felder = liste.filter((v) => v.feld !== "titel"), titel = liste.filter((v) => v.feld === "titel");
+    const r = felder.length ? await vorbild.setzen(felder.map((v) => ({ id: v.id, feld: v.feld as AkteFeld, wert: v.neu })), vonHand ? undefined : { von: "Neu einordnen", grund: "Sortier-Kern bzw. Vorbild, bestätigt", aktion: NEU_EINGEORDNET }) : { n: 0, rueck: { felder: [], titel: [], abs: {} } as VbRueck };
+    const t = titel.length ? await vorbild.titelSetzen(titel.map((v) => ({ id: v.id, titel: v.neu })), vonHand ? "Von Hand geändert" : "Titelmuster") : 0;
+    const n = new Set([...(r.n ? felder.map((v) => v.id) : []), ...(t ? titel.map((v) => v.id) : [])]).size;
+    return { n, rueck: { ...r.rueck, titel: titel.map((v) => ({ id: v.id, titel: v.alt || v.titel })) } as VbRueck };
+  },
+  /** Person gespeichert (Steckbrief/Anschrift): welche Unterlagen könnten zu ihr gehören? (Kern des Klons). */
+  async personKandidaten(personId: string) { if ((globalThis as { __vorbildAlt?: boolean }).__vorbildAlt) return null; const h = await browserVault(), { records, relations } = await readLocalVaultData(h); return personKandidaten(h, personId, records as never, relations as never); },
+  zahlendreher: (bezeichnung: string, wert: string) => zahlendreherWarnung(String(bezeichnung || ""), String(wert || "")),
+  /** Für die KI: je Unterlage die Vorbild-Zeile aus den übrigen (Person als Name) – geht vor dem Text durch dieselbe Maske. */
+  async kiText(stuecke: Array<{ id: string; text: string }>) {
+    if ((globalThis as { __vorbildAlt?: boolean }).__vorbildAlt) return stuecke;
+    const z = vorbildZeilen(await vorbild.unterlagen(), stuecke.map((s) => s.id), await vorbild.personName());
+    return stuecke.map((s) => ({ ...s, text: mitVorbild(s.text, z[s.id]) }));
+  },
+  VON_KI,
+};
+const alles = { ...tresor, vorbild, rahmen, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 // Nur für die Probe schreiben-sperre (Teil C): dieselbe Wiederholung, die jeder Schreibweg nimmt – mit gestelltem Vorgang prüfbar.
 Object.assign(alles, { _registerErneut: registerErneut });
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt

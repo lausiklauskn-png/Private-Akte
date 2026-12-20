@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.46",
+  "datum": "2026-12-19",
+  "freigabe": "Klaus 19.12.2026 über die Hauptsitzung HS5 (Sammel mit FA 2.28.130); Läufe von HS5 gestartet; Android und Windows (Windows war in 0.4.45 ausgelassen)",
+  "inhalt": "Gegenüber 0.4.45 (f2fa959, nur Android ausgegeben): #196 Lesetempo (Hybrid Schnell/Genau, „Rest ≈“, Lesezeit im Lernbericht) und Vorbild-Abgleich (bestätigte Dokumente mit gleicher starker Kennung), #197 Bank aus der Bankleitzahl (nur eindeutige BLZ, Konto aus dem Kopf); #198 Paket @ FA dc0a43b (Restzeit auch bei einseitigen Scans), „· Rest ≈“ bleibt am Handy stehen, mittlerer Vorbild-Schritt überschreibt keine starke Kennung. KERN_STAND unverändert 2.28.129. Fassung in den Quellen 0.4.46 (Code 86, Vorrat v67, #198).",
+  "commit": "b71ac8ab2a6f044ba45dccc94e82484ec51d4d5b",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.46",
+  "android": {
+    "lauf": 50538442000,
+    "datei": "Datei-Organizer-Pro-0.4.46.apk",
+    "code": 86,
+    "bytes": 88144300,
+    "sha256": "63eec058ff6f492a2b3df73ab7611d2cac71d82ddd99253de2f4192ffbba5ab6",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.46.apk"
+  },
+  "windows": {
+    "lauf": 50539037692,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.46-x64-setup.exe",
+    "bytes": 102374647,
+    "sha256": "19b2143915a1d7c81682e976a2e630787a5f37ec1df56ca79c46fcbe49fc900c",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.46-x64-setup.exe",
+    "github_release": "auch an v0.4.46"
+  },
+  "basic": "über Pages (main b71ac8a)",
+  "nachgeprueft": "Release v0.4.46 per GitHub-API nachgesehen: Ziel b71ac8a; Läufe 50538442000 (Android) und 50539037692 (Windows) success auf b71ac8a (je Versuch 1); Asset-Größen und GitHub-Digests wie oben; APK-Beleg (.apk.json) nennt Code 86, Commit b71ac8a und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download und SHA-256 laut HS5 ok, Server aus der Sitzung nicht geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.47 (Code 87)."
+}
