@@ -25,7 +25,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/maske-alt" && for f in maske ki-auftrag namensmuster; do git show 88fbb6150c88f461835143c9746af5066a51e1df:lib/maske/$f.ts > "$RUNNER_TEMP/maske-alt/$f.ts"; done
           node scripts/run-maske-leck-tests.mjs --alt "$RUNNER_TEMP/maske-alt"
       - name: Browser
-        run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+        # 0.4.48: die Microsoft-Paketquelle des Runners (packages.microsoft.com) antwortet zeitweise 403 – apt-get des Playwright-Installers brach dann ab („Failed to install browsers“); sie wird für Chromium nicht gebraucht
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Oberfläche
         run: node tests/ui-probe.mjs
       - name: Oberfläche Spracherkennung (Whisper, Testfeld, Rückfall)
@@ -117,6 +118,45 @@ jobs:
           git fetch -q --depth 1 origin 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 || true
           mkdir -p "$RUNNER_TEMP/alt-131f" && git archive 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 app testdaten | tar -x -C "$RUNNER_TEMP/alt-131f"
           if node tests/teil-fortsetzen-probe.mjs --wurzel "$RUNNER_TEMP/alt-131f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.48 Herkunft je Brief im Index (Quelldatei, Größe, Seiten – auch nach Neuladen)
+        run: node tests/herkunft-probe.mjs
+      - name: 0.4.48 Herkunft und Absender-Schnitt – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin cd852553fcec9d606db84cba026d60aab0d1c0bb || true
+          mkdir -p "$RUNNER_TEMP/alt-047k" && git archive cd852553fcec9d606db84cba026d60aab0d1c0bb app lib src | tar -x -C "$RUNNER_TEMP/alt-047k"
+          if node tests/herkunft-probe.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe Herkunft NICHT rot"; exit 1; else echo "Gegenprobe Herkunft rot wie erwartet"; fi
+          if node scripts/run-absender-schnitt-tests.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe Absender NICHT rot"; exit 1; else echo "Gegenprobe Absender rot wie erwartet"; fi
+          if node scripts/run-gehalt-2004-tests.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe Gehalt 2004 NICHT rot"; exit 1; else echo "Gegenprobe Gehalt 2004 rot wie erwartet"; fi
+      - name: 0.4.48 Neu auswerten (Vorschau alt → neu je Feld, „von dir“ ohne Haken, Rückgängig)
+        run: node tests/neu-auswerten-probe.mjs
+      - name: 0.4.48 Neu auswerten, Nummern, Gehalt ohne Netto-Block – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin cd852553fcec9d606db84cba026d60aab0d1c0bb || true
+          mkdir -p "$RUNNER_TEMP/alt-047n" && git archive cd852553fcec9d606db84cba026d60aab0d1c0bb app lib src | tar -x -C "$RUNNER_TEMP/alt-047n"
+          if node tests/neu-auswerten-probe.mjs --wurzel "$RUNNER_TEMP/alt-047n"; then echo "Gegenprobe Neu auswerten NICHT rot"; exit 1; else echo "Gegenprobe Neu auswerten rot wie erwartet"; fi
+          if node scripts/run-neu-auswerten-tests.mjs --wurzel "$RUNNER_TEMP/alt-047n"; then echo "Gegenprobe Kern NICHT rot"; exit 1; else echo "Gegenprobe Kern rot wie erwartet"; fi
+      - name: 0.4.48 Vorschau wartet 60 s (Sekunden beim Warten, „Erneut versuchen“ bleibt)
+        run: node tests/vorschau-frist-probe.mjs
+      - name: 0.4.48 Vorschau – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
+        run: |
+          if node tests/vorschau-frist-probe.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.48 Lesen-Zeile deutlich (kräftig, Textfarbe, Pfeil, Lesart hervorgehoben, sichtbar im Lauf)
+        run: node tests/lese-zeile-probe.mjs
+      - name: 0.4.48 Lesen-Zeile – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin cd852553fcec9d606db84cba026d60aab0d1c0bb || true
+          mkdir -p "$RUNNER_TEMP/alt-047l" && git archive cd852553fcec9d606db84cba026d60aab0d1c0bb app | tar -x -C "$RUNNER_TEMP/alt-047l"
+          if node tests/lese-zeile-probe.mjs --wurzel "$RUNNER_TEMP/alt-047l"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.48 Halber Stapel nach dem Update (0.4.46 unterbrochen → neue Fassung holt die fehlenden Briefe)
+        run: |
+          git fetch -q --depth 1 origin b71ac8ab2a6f044ba45dccc94e82484ec51d4d5b || true
+          mkdir -p "$RUNNER_TEMP/alt-046h" && git archive b71ac8ab2a6f044ba45dccc94e82484ec51d4d5b app | tar -x -C "$RUNNER_TEMP/alt-046h"
+          node tests/halber-stapel-probe.mjs --alt "$RUNNER_TEMP/alt-046h"
+      - name: 0.4.48 Halber Stapel – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin cd852553fcec9d606db84cba026d60aab0d1c0bb || true
+          mkdir -p "$RUNNER_TEMP/alt-047h" && git archive cd852553fcec9d606db84cba026d60aab0d1c0bb app | tar -x -C "$RUNNER_TEMP/alt-047h"
+          if node tests/halber-stapel-probe.mjs --wurzel "$RUNNER_TEMP/alt-047h" --alt "$RUNNER_TEMP/alt-046h"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
 
 
   # Zweiter Teil der Oberflächen-Proben, parallel zum ersten (17.12.2026: ein Job lief über 45 Minuten und wurde abgebrochen – auch auf main).
@@ -132,7 +172,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Browser
-        run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+        # 0.4.48: die Microsoft-Paketquelle des Runners (packages.microsoft.com) antwortet zeitweise 403 – apt-get des Playwright-Installers brach dann ab („Failed to install browsers“); sie wird für Chromium nicht gebraucht
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Alter Stand 0a7afa9 für die Gegenproben (Ordnerwahl, Mit KI bearbeiten)
         run: |
           git fetch -q --depth 1 origin 0a7afa953269247488657dc541a00c786a676a57
@@ -504,7 +545,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Browser
-        run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+        # 0.4.48: die Microsoft-Paketquelle des Runners (packages.microsoft.com) antwortet zeitweise 403 – apt-get des Playwright-Installers brach dann ab („Failed to install browsers“); sie wird für Chromium nicht gebraucht
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Speicher-Probe (94 Stapel ≈ 600 MB, Arbeitsordner, App-Speicher < 50 MB, Pausen, Freigeben)
         run: node tests/speicher-probe.mjs
       - name: Speicher-Probe – Gegenprobe gegen 3231e03 (vor 2.28.121) muss ROT sein

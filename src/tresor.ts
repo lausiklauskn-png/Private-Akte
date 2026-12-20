@@ -45,6 +45,7 @@ import { indexMitTexten } from "../klone/familienakte/lib/organizer-rahmen.ts";
 import { offenerVorgangNamens } from "../klone/familienakte/lib/vorgang.ts";
 import { titelReparieren } from "../klone/familienakte/lib/titel-reparatur.ts";
 import { dokumentAusOrganizerAktualisieren } from "../klone/familienakte/app/local-vault.ts";
+import { type OrganizerHerkunft } from "../klone/familienakte/lib/organizer-aktualisieren.ts";
 import { betraegeLesen, hauptBetrag, betragText, type Betrag } from "../klone/familienakte/lib/betraege.ts";
 import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, indexFuer } from "../klone/familienakte/lib/organizer-ziel.ts";
 import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
@@ -436,7 +437,7 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
       // Text: wie die Übernahme des Klons ihn liest; trägt die Datei keine Einordnung (dann kein Vorschlag), derselbe Text über organizerText des Klons
       hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: v?.text || organizerText(r?.text),
       zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "",
-      bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege), betrifft: (v?.fertig?.betrifft || []).map(String) };
+      bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege), betrifft: (v?.fertig?.betrifft || []).map(String), ...(v?.fertig?.herkunft ? { herkunft: v.fertig.herkunft } : {}) };
   });
   organizerOrdner = { hole, stuecke };
   return { ordner, index: !!u?.ok, grund: indexText ? u?.grund || "" : "", stuecke: stuecke.map(({ text, ...s }) => ({ ...s, text: text.length > 0 })) };
@@ -533,6 +534,7 @@ const organizer = {
   async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void) {
     if (!organizerOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
     const aus = { abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
+    const zugeordnet = new Set<string>();
     // 0.4.44 (FA 122, Vorbild FA #391): Index-`vorgang` → offene Akte gleichen Namens (Groß/klein und Leerzeichen egal; archivierte und
     // erledigte zählen nicht; bei zweien die älteste), sonst EINE neue – je Name nur einmal, auch über viele Dateien.
     const zuAkte = new Map<string, string[]>(), akteFuer = new Map<string, string>();
@@ -557,10 +559,12 @@ const organizer = {
           // sonst Name + Größe); von Hand Geändertes (Titel, Bereich, Datum) bleibt. Baustein des Klons; Gegenprobe `__organizerAktualisierenAlt`.
           // FA 2.28.131 (#443): die Person(en), die der Organizer jetzt nennt – nur vorhandene Personen gleichen Namens; von Hand Zugeordnetes bleibt
           const pers = await organizerPersonen(s.betrifft);
+          // FA 2.28.132 (#448): derselbe Brief auch mit anderen Bytes (neu getrennt) – Herkunft (Quelldatei + Seiten), sonst Brief desselben Stapels
+          // mit sehr ähnlichem Text; jede vorhandene Unterlage höchstens einmal je Übergabe (`zugeordnet`). Erkennung ganz im Klon (organizerGegenstueck).
           const da = await dokumentAusOrganizerAktualisieren(await browserVault(), datei, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege },
-            (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers);
-          if (da) { aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
-          const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: s.titel || null, textAuszug: text || null, betraege: s.betraege });
+            (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, { herkunft: s.herkunft, text: text || "", vergeben: zugeordnet });
+          if (da) { zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
+          const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: s.titel || null, textAuszug: text || null, betraege: s.betraege, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) });
           aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id);
         } catch (e) {
           const m = e instanceof Error ? e.message : String(e); if (!/Dublette|schon abgelegt/.test(m)) throw e;

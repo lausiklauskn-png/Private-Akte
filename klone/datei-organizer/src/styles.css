@@ -788,7 +788,11 @@ strong.mit-mitte > .name-link { display: block; text-align: left; min-width: 0; 
 .feld-aendern { scroll-margin-top: 8.5rem; scroll-margin-bottom: 1rem; }
 /* 2.28.124 (F): Lesen-Wahl an der Ordner-Karte – zwei schmale Auswahlreihen */
 .lese-wahl { margin-top: .375rem; }
-.lese-wahl > summary { cursor: pointer; font-size: .75rem; line-height: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lese-wahl > summary { cursor: pointer; font-size: .8125rem; font-weight: 600; color: var(--ink); line-height: 1.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; list-style: none; }
+.lese-wahl > summary::-webkit-details-marker { display: none; }
+.lese-wahl .lese-pfeil { display: inline-block; width: 1rem; margin-right: .25rem; font-size: .875rem; color: var(--teal); transition: transform .15s; }
+.lese-wahl[open] .lese-pfeil { transform: rotate(90deg); }
+.lese-wahl .lese-wort { color: var(--teal); font-weight: 700; padding: 0 .3125rem; border-radius: .25rem; background: var(--teal-soft); }
 .lese-wahl-reihen { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-top: .25rem; }
 .lese-wahl .weg-wahl { margin: 0; align-items: center; }
 /* 2.28.124: Direkt mit Claude – Balken der fertigen Teile und laufender Streifen, solange auf die Antwort gewartet wird */
@@ -818,3 +822,10 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 .ziel-haken { flex-wrap: wrap; }
 .ziel-haken .leise { white-space: nowrap; }
 .ziel-haken .grund { flex-basis: 100%; padding-left: 1.6rem; font-size: .8rem; }
+/* 0.4.48 Neu auswerten: Vorschau alt → neu je Feld, kompakt (Listenzeile ≤ 36 px) */
+.neu-aus-datei { padding: 4px 0; border-top: 1px solid var(--line, #e3e8ef); }
+.neu-aus-name { font-weight: 600; font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.neu-aus-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-size: 0.8125rem; min-height: 1.75rem; }
+.neu-aus-feld { min-width: 4.5rem; color: var(--muted, #5b6676); }
+.neu-aus-alt { text-decoration: line-through; color: var(--muted, #5b6676); overflow-wrap: anywhere; }
+.neu-aus-neu { overflow-wrap: anywhere; }

@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.54', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.55', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1620,7 +1620,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     if (tresorEing.quittung.length) { const flach = n => String(n).replace(/[\\/]/g, '∕'), offen = new Set(ord.stuecke.filter(x => x.bestaetigt === false).map(x => x.name));
       if (offen.size) tresorEing.quittung = tresorEing.quittung.filter(e => e.name !== 'organizer-index.json' && !offen.has(flach(e.name))); }
     zu(); await echtLaden(); if (tresorEing.quittung.length) await tresorQuittieren();
-    toast(`${r.abgelegt} ${r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen'} in der Akte.${r.schonDa ? ` ${r.schonDa} waren schon da${r.aktualisiert ? ' – ihre Einordnung kommt jetzt aus dem Organizer' : ''}.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.` : ''}`);
+    toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.` : ''}`);
   } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; }
 });
 /* ---------- Leser (Klaus 17.11.): das PDF in der Akte lesen, auf der Seite der Fundstelle, Wörter markiert, darin suchen ---------- */

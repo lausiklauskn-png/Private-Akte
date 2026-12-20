@@ -147,6 +147,7 @@ const briefeLesen = (): Record<string, string[]> => { try { return JSON.parse(lo
 function briefeMerken(stapel: string, briefe: string[]) { try { const m = briefeLesen(); m[stapel] = teilAlt() ? briefe.slice(0, 400) : [...new Set([...(m[stapel] || []), ...briefe])].slice(0, 400); localStorage.setItem(BRIEFE_KEY, JSON.stringify(m)); } catch { /* voll: dann gilt die Schätzung */ } }
 /** Nur die Gegenprobe: Stand bis 0.4.46 – ein teilweise gespeicherter Stapel gilt als ganz getrennt, schon gespeicherte Briefe werden noch einmal angelegt. */
 const teilAlt = () => !!(globalThis as { __teilFortsetzenAlt?: boolean }).__teilFortsetzenAlt;
+const halbAlt = () => !!(globalThis as { __halbeStapelAlt?: boolean }).__halbeStapelAlt;
 /** 2.28.131 (Gerätefund 20.12.: Lauf mitten im Speichern eines Stapels mit 36 Briefen unterbrochen): welche Briefe dieses Stapels schon gespeichert
  *  sind – gemerkt oder in der Liste, Name „<Stapel> – Brief k von n.pdf“. `ganz` = alle n da (oder ein Brief ohne diese Form, wie bisher). */
 export function briefeGespeichert(stapel: string, name: string, liste: { pfad: string }[]): { pfade: Set<string>; ganz: boolean } {
@@ -186,7 +187,7 @@ async function motorUebergeben(q: StapelQuelle, teile: StapelTeil[], aufgeteilt:
   } else {
     // 2.28.131: nach einer Unterbrechung mitten im Speichern sind die ersten Briefe schon da – nicht noch einmal anlegen (gleicher Name, gleiche Trennung)
     const schon = teilAlt() ? new Set<string>() : briefeGespeichert(pfad, q.name, (zAktuell() || z).dateien).pfade;
-    for (const t of teile) { const p = `${TEIL_ORDNER}/${t.datei.name}`; if (schon.has(p)) { uebersprungen.push(p); continue; } neu.push(await alsQuellDatei(t, belegt, TEIL_ORDNER, schub.q)); }
+    for (const t of teile) { const p = `${TEIL_ORDNER}/${t.datei.name}`; if (schon.has(p)) { uebersprungen.push(p); continue; } neu.push(await alsQuellDatei(t, belegt, TEIL_ORDNER, schub.q, { datei: q.name, groesse: d?.groesse })); }
   }
   // 0.4.44 (HS3 16.12., Punkt 5): Teile einzeln einlesen – bei einem großen Scan (41 Teile) hing das Einlesen aller Teile in einem Zug; so steht
   // nach jedem Teil ein Stand in der Zeile, und ein Stillstand trifft nur einen Teil.
@@ -280,6 +281,14 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
   try {
     // Alles, was kein Stapel ist (Fotos, Word, Mails …), kommt gleich dazu.
     await dazuLegen(andere.filter((d) => !inListe(d.pfad)));
+    // 0.4.48 (HS5 20.12., Gerätefund FA 2.28.130 → 131): bis 0.4.46 kam ein Stapel schon nach dem ERSTEN gespeicherten Brief in die Erledigt-Liste –
+    // nach einem Neustart mitten im Speichern blieb er so übersprungen und die übrigen Briefe fehlten still. Ein halber Stapel (Briefe dieses Stapels
+    // gespeichert, aber nicht alle „Brief k von n“) wird beim Fortsetzen wieder geöffnet; der Motor liest ihn nur, wenn er ihn nicht selbst als
+    // erledigt kennt (er merkt erst nach dem letzten Brief), angelegt werden nur die fehlenden Briefe (`motorUebergeben` überspringt die vorhandenen).
+    if (!halbAlt()) {
+      const halb = new Set(pdfs.filter((d) => stand!.erledigt.includes(d.pfad) && (() => { const b = briefeGespeichert(d.pfad, d.name, jetztZ().dateien); return b.pfade.size > 0 && !b.ganz; })()).map((d) => d.pfad));
+      if (halb.size) stand = { ...stand!, erledigt: stand!.erledigt.filter((p) => !halb.has(p)) };
+    }
     const erledigt = new Set(stand.erledigt);
     // 0.4.44: übersprungene und zweimal gehangene Dateien nicht noch einmal lesen – ungetrennt in die Liste, „Später prüfen“
     const zuGrossJetzt = new Set(Object.entries(stand!.haengt || {}).filter(([, n]) => n >= 2).map(([p]) => p));

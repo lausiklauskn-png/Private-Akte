@@ -1,7 +1,7 @@
 // Erzeugt aus Datei-Organizer lib/siebe.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { arbeitgeberZeile, istGehaltsabrechnung, gehaltLesen, istLohnsteuerBeleg, istMeldebescheinigung, lohnWoerter, meldeAbsender, rechnungIstLohn } from "./gehalt.js";
 import { personZuordnen } from "./personen.js";
-import { absenderAusGruss, anschriftText, ruecksendeZeile, absenderAusRuecksende, absenderBestaetigt, absenderSauber, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
+import { absenderAusGruss, anschriftText, ruecksendeZeile, absenderAusRuecksende, absenderBestaetigt, absenderSauber, istTabellenkopf, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
 import { FOTOS, UNKLAR } from "./kategorien.js";
 import { absenderName } from "./eml.js";
 import { absenderWaehlen } from "./absenderwahl.js";
@@ -82,7 +82,8 @@ ${voll}`));
     if (d.email?.von) setze(d, "absender", { wert: absenderName(d.email.von), sicher: true, grund: "Absender der E-Mail", quelle: "regel" });
     else if (!textOhne(d)) {
       const kopfW = erkenneAbsender(kopf), gruss = absenderAusGruss(voll), regel = kopfW || gruss;
-      const betrieb = !regel?.sicher && istGehaltsabrechnung(voll) ? /betriebsst(?:ä|ae)tte\s*:?\s*(.{3,70}?)(?=\s{2,}|\s*[,;·|]|$)/im.exec(voll)?.[1]?.trim() || arbeitgeberZeile(voll) : null;
+      const ohneKopf = (x) => x && !istTabellenkopf(x) ? x : null;
+      const betrieb = !regel?.sicher && istGehaltsabrechnung(voll) ? ohneKopf((tabellenkopfAltS() ? /betriebsst(?:ä|ae)tte\s*:?\s*(.{3,70}?)(?=\s{2,}|\s*[,;·|]|$)/im : /betriebsst(?:ä|ae)tte[ \t]*:?[ \t]*(\S.{2,69}?)(?=\s{2,}|\s*[,;·|]|$)/im).exec(voll)?.[1]?.trim()) || ohneKopf(arbeitgeberZeile(voll)) : null;
       const ag = istLohnsteuerBeleg(voll) ? arbeitgeberZeile(voll) : istMeldebescheinigung(voll) ? meldeAbsender(voll) : betrieb;
       setze(d, "absender", ag ? { wert: ag, sicher: true, grund: istLohnsteuerBeleg(voll) ? "Arbeitgeber auf der Lohnsteuerbescheinigung" : istMeldebescheinigung(voll) ? "Arbeitgeber/Krankenkasse auf der Meldebescheinigung" : "Arbeitgeber auf der Gehaltsabrechnung (Betriebsst\xE4tte)", quelle: "regel" } : (regel?.sicher ? regel : absenderWaehlen(voll, { kopf: kopfW, gruss })) || regel || { wert: "unbekannt", sicher: false, grund: "kein Absender im Kopf gefunden", quelle: "regel" });
     } else if (d.art === "bild") setze(d, "absender", { wert: d.bild?.modell ? `eigenes Foto (${d.bild.modell})` : "eigenes Foto", sicher: true, grund: "Foto ohne Text", quelle: "regel" });
@@ -181,10 +182,11 @@ ${voll}`));
       setze(d, "frist", fr?.sicher ? fr : fristWaehlen(voll, fr, d.felder.datum));
       setze(d, "betrag", erkenneBetrag(voll));
       const g = gehaltLesen(voll);
-      const lohn = betragLohn(voll);
+      const lohn0 = betragLohn(voll), lohn = lohn0?.wert ? lohn0 : void 0, ohneAuszahlung = lohn0 && !lohn0.wert ? lohn0.grund : "";
       if (g) {
         d.gehalt = g;
         if (lohn) g.auszahlung = lohn.wert.replace(/\s*€$/, "");
+        else if (ohneAuszahlung) delete g.auszahlung;
         else if (g.auszahlung) setze(d, "betrag", { wert: `${g.auszahlung} \u20AC`, sicher: true, grund: "Auszahlungsbetrag der Gehaltsabrechnung", quelle: "regel" });
       }
       {
@@ -195,10 +197,32 @@ ${voll}`));
           ohne.push({ rolle: "auszahlung", cent: ausz, quelle: "regel", sicher: lohn?.sicher !== false, grund: lohn?.grund || "Auszahlungsbetrag der Gehaltsabrechnung" });
           liste.splice(0, liste.length, ...ohne);
         }
+        if (g && gehalt && !lohnRollenAlt()) {
+          const dazu = (rolle, cent, grund) => {
+            if (cent && cent > 0 && !liste.some((b2) => b2.rolle === rolle)) liste.push({ rolle, cent, quelle: "regel", sicher: true, grund });
+          };
+          dazu("brutto", centAus(g.brutto), "Gesamt-Brutto der Abrechnung");
+          dazu("netto", centAus(g.netto), "Netto-Verdienst der Abrechnung");
+          dazu("lohnsteuer", centAus(g.lohnsteuer), "Lohnsteuer");
+          dazu("soli", centAus(g.soli), "Solidarit\xE4tszuschlag");
+          dazu("kirchensteuer", centAus(g.kirchensteuer), "Kirchensteuer");
+          const sv = [g.kv, g.rv, g.av, g.pv].map((x) => centAus(x)).filter((c2) => !!c2 && c2 > 0);
+          if (sv.length) dazu("sv-an", sv.reduce((a, b2) => a + b2, 0), `Sozialversicherung Arbeitnehmer (${sv.length} Zweige)`);
+          const c = (r) => liste.find((b2) => b2.rolle === r)?.cent || 0;
+          if (c("brutto") && c("netto") && c("lohnsteuer") && c("sv-an") && Math.abs(c("netto") - (c("brutto") - c("lohnsteuer") - c("soli") - c("kirchensteuer") - c("sv-an"))) > 100) {
+            for (const b2 of liste) if (b2.rolle === "brutto" || b2.rolle === "netto") {
+              b2.sicher = false;
+              b2.grund = "Netto passt nicht zu Brutto \u2212 Steuern \u2212 SV-Anteil \u2013 bitte pr\xFCfen";
+            }
+          }
+        }
         const haupt = hauptRolle(d.felder.schriftstueck?.wert, liste, gehalt), hb = liste.find((b2) => b2.rolle === haupt);
         d.betraege = liste;
         const kontoHaupt = haupt === "saldo-neu" && d.felder.betrag?.quelle !== "du" && d.felder.betrag?.quelle !== "ki";
         if (hb && hb.sicher && (!d.felder.betrag?.sicher || kontoHaupt) && centAus(d.felder.betrag?.wert) !== hb.cent) setze(d, "betrag", { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(hb.rolle)}: ${hb.grund || ""}`.trim(), quelle: "regel" });
+        const bc = centAus(d.felder.betrag?.wert);
+        if (ohneAuszahlung && d.felder.betrag?.quelle === "regel" && d.felder.betrag.sicher) setze(d, "betrag", { ...d.felder.betrag, sicher: false, grund: ohneAuszahlung });
+        if (gehalt && !lohnRollenAlt() && bc !== null && bc < 0 && d.felder.betrag?.quelle === "regel") setze(d, "betrag", { ...d.felder.betrag, sicher: false, grund: "negativer Betrag aus den Netto-Abz\xFCgen \u2013 keine Auszahlung gefunden, bitte pr\xFCfen" });
       }
     }
     for (const r of regeln) lernregelAnwenden(d, r);
@@ -244,7 +268,9 @@ const KERN_FELDER = ["schriftstueck", "kategorie"];
 const unsicherKern = (d) => offeneFelder(d).some((f) => f === "schriftstueck" || f === "kategorie");
 const offeneNebenfelder = (d) => offeneFelder(d).filter((f) => f !== "schriftstueck" && f !== "kategorie");
 const vonHandGeaendert = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
-const KERN_STAND = "2.28.131";
+const lohnRollenAlt = () => !!globalThis.__lohnRollenAlt;
+const tabellenkopfAltS = () => !!globalThis.__tabellenkopfAlt;
+const KERN_STAND = "2.28.132";
 function neuEinordnen(d, regeln = []) {
   if (gesperrt(d) || d.stufe < 2) return d;
   const frisch = siebe({ ...d, felder: {}, bestaetigt: {}, gehalt: void 0, fahrzeug: void 0, stufe: 1 }, d.stufe, regeln);

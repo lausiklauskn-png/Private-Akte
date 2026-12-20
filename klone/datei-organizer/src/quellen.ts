@@ -20,6 +20,8 @@ export type QuellDatei = {
   vorgabe?: { titel?: string; datum?: string; /** Paket 122: große Überschrift der ersten Seite → Vorgang */ kopfzeile?: string };
   /** Liegt schon als Kopie im Gerätespeicher (datei-speicher.ts) – nicht noch einmal kopieren. */
   gemerkt?: boolean;
+  /** 0.4.48: getrennter Brief – Quelldatei und Seiten (1-basiert), geht als `herkunft` in den Index. */
+  herkunft?: { datei: string; groesse?: number; seiten: number[] };
 };
 /** Eine Browser-Datei (File) als Quelldatei: Kopf und Prüfsumme über Stücke (file.slice), nie die ganze Datei auf einmal. */
 function ausFile(pfad: string, f: File): QuellDatei {
