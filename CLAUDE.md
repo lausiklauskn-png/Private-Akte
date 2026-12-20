@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Akte sortiert selbst (20.12.2026, Bausitzung „PA-Organizer“ der HS5: FA #444/#445 1:1 übernehmen) – Zweig `claude/pa-0954`, Fassung 0.9.54 (Code 144, Ansage HS5), nicht ausgegeben
+## Akte sortiert selbst (20.12.2026, Bausitzung „PA-Organizer“ der HS5: FA #444/#445 1:1 übernehmen) – PR #247, Fassung 0.9.54 (Code 144), **veröffentlicht 20.12.2026** Android und Windows (Läufe 50640665454, 50640667348, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.54.md`, nicht erneut ausgeben; nächste 0.9.55 – Code 145
 
 - Klone: `familienakte` @ `fad4686` (FA #443 Personen für den Organizer, #444 Akte sortiert selbst, #445 Briefe speichern schlank), `datei-organizer` @ `ccfd0ff` (DO 0.4.47 + „Briefe speichern schnell“).
 - **Logik ganz im Klon** (`lib/akte-vorbild.ts`, `app/person-kandidaten.ts`, `lib/nummer-pruefung.ts`, `dokumenteFelderSetzen`/`-Zurueck`/`vorbildUnterlagen`/`dokumenteTitelSetzen` aus `app/local-vault.ts`);
