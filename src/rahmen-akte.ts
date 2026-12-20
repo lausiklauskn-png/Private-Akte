@@ -9,7 +9,7 @@
 // Nichts davon geht an eine KI; die Leck-Prüfung nennt nie den Fund selbst.
 import { profilAusAkte, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import { leckVorDemSenden } from "../klone/familienakte/app/claude-direkt.ts";
-import { haushaltFuerRahmen, ichFuerRahmen, ichImText, personImText, type HaushaltFuerRahmen, type HaushaltQuelle, type IchFuerRahmen, type IchImText, type IchPerson, type PersonAbgleich, type PersonTreffer } from "../klone/familienakte/lib/ich-abgleich.ts";
+import { haushaltFuerRahmen, ichFuerRahmen, ichImText, personenStand, personImText, type HaushaltFuerRahmen, type HaushaltQuelle, type IchFuerRahmen, type IchImText, type IchPerson, type PersonAbgleich, type PersonTreffer } from "../klone/familienakte/lib/ich-abgleich.ts";
 import { steckbriefLesen } from "../klone/familienakte/lib/person-steckbrief.ts";
 import { gesundheitVerdecken } from "../klone/familienakte/lib/claude-akte.ts";
 import { workspaceStorage } from "../klone/familienakte/lib/demo-workspace.ts";
@@ -45,7 +45,15 @@ export function rahmenMerken(records: ReadonlyArray<Satz>) {
     return { id: r.id as string, name: s(d, "displayName"), rolle: s(d, "rolle") || undefined, geburt: s(d, "birthDate") || undefined };
   }).filter((p) => p.name);
   geladen = true;
+  // FA 2.28.131 (#443): Personen geändert (Name, Anschrift, Nummern …) → der Organizer im Rahmen ordnet neu ein (Brücke: „do-rahmen-personen“)
+  const st = (globalThis as { __personenStandAlt?: boolean }).__personenStandAlt ? "" : personenStand(abgleich), vorher = stand; stand = st;
+  if (vorher && st && vorher !== st && typeof window !== "undefined") window.dispatchEvent(new Event(PERSONEN_GEAENDERT));
 }
+/** Ereignis am Hauptfenster, wenn sich die Personen geändert haben (die Organizer-Brücke reicht es als „do-rahmen-personen“ weiter). */
+export const PERSONEN_GEAENDERT = "privateakte:personen-geaendert";
+let stand = "";
+/** FA 2.28.131: Prüfwert der Personen für den Organizer (`DO_RAHMEN.personenStand`) – keine Angabe, nur der Prüfwert. */
+export const rahmenPersonenStand = (): string => (globalThis as { __personenStandAlt?: boolean }).__personenStandAlt ? "" : (stand || personenStand(abgleich));
 
 /** HS4 3c: Text, der den Organizer Richtung KI verlässt, gegen das Profil der Akte prüfen. Nie den Fund zurückgeben.
  *  Leeres Profil (Akte nicht geladen, keine Personen) zählt als Leck – ungeprüft geht nichts hinaus. */

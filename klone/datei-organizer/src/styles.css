@@ -355,6 +355,12 @@ a { color: var(--teal); }
 .seitenleiste-knoepfe .seitenleiste-zu { justify-self: end; min-height: 32px; padding: 4px 8px; color: var(--muted); }
 .seitenleiste-knoepfe hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--line); }
 .seitenleiste-fassung { padding: 2px 12px 0; color: var(--muted); font-size: .72rem; text-align: right; }
+/* 0.4.47 Griff greifbar (wie FA #444): Fangzone ≥ 44 px per Skript (src/griff.ts, nur wo darunter nichts Bedienbares liegt – keine unsichtbare Fläche);
+   nah (Maus/Stift ≈ 40 px) oder gefasst (Finger) über Breite/Höhe ≈ 1,5× größer (nie scale), nach dem Loslassen wieder klein. Senkrecht lösbar, dockt an. */
+.seitenleiste-griff { position: relative; touch-action: none; transition: width .12s ease, height .12s ease; }
+.seitenleiste-griff[data-nah], .seitenleiste-griff[data-fasst] { width: 27px; height: 114px; background: var(--navy); }
+.seitenleiste-griff[data-nah] span, .seitenleiste-griff[data-fasst] span { width: 6px; height: 48px; }
+@media (prefers-reduced-motion: reduce) { .seitenleiste-griff { transition: none; } }
 @media (min-width: 1000px) { .seitenleiste { display: none; } }
 @media print { .seitenleiste { display: none; } }
 

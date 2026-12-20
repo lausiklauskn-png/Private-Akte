@@ -53,9 +53,9 @@ export const zielBestaetigen = (z: Ziel) => wahlSchreiben({ id: z.id, bestaetigt
 /** Die sieben Felder, die die Familienakte vor dem Ablegen prüft (FA lib/organizer-uebernahme.ts, FELD_NAME), in dieser Reihenfolge. */
 export const AKTE_FELDER = ["kategorie", "schriftstueck", "absender", "datum", "frist", "betrag", "betrifft"] as const;
 export type AkteFeld = (typeof AKTE_FELDER)[number];
-type W = { wert?: string; quelle?: string; sicher?: boolean } | undefined;
+type W = { wert?: string; quelle?: string; sicher?: boolean; grund?: string } | undefined;
 /** Wie der Index die Sicherheit eines Felds nennt (lib/index-format.ts) – die Familienakte entscheidet danach. */
-const sicherheitWie = (v: W) => !v ? undefined : v.quelle === "du" || v.quelle === "ki" ? "von dir" : v.quelle === "gelernt" ? "gelernt" : v.sicher ? "sicher" : "bitte prüfen";
+const sicherheitWie = (v: W) => !v ? undefined : /^bitte prüfen/.test(v.grund || "") ? "bitte prüfen" : v.quelle === "du" || v.quelle === "ki" ? "von dir" : v.quelle === "gelernt" ? "gelernt" : v.sicher ? "sicher" : "bitte prüfen";
 /** 2.28.121 (HS2 B6): was vor der Übergabe noch zu bestätigen ist – genau die Regel der Familienakte: Bereich „von dir“ (oder von der
  *  großen KI), kein Feld „bitte prüfen“, nicht gesperrt, nicht doppelt. Leer = fertig. */
 export function zuBestaetigen(d: Datei): AkteFeld[] {
@@ -68,7 +68,8 @@ export function zuBestaetigen(d: Datei): AkteFeld[] {
 /** 0.4.44 (HS3/Klaus 16.12.): erst nach ALLEN Sieben lässt sich ein Brief bestätigen – vorher ist er „in Arbeit“ (auch während des Automatiklaufs). */
 export const gesiebt = (d: Datei) => d.stufe >= 5;
 /** Stand der sieben Felder, den ein Haken bestätigt. */
-export const hakenFp = (d: Datei) => AKTE_FELDER.map((k) => (d.felder as Record<string, W>)[k]?.wert ?? "").join("\u241f");
+// 2.28.131: ein Widerspruch („bitte prüfen: …“, z. B. die Akte ordnet über eine Nummer eine andere Person zu) lässt den Haken verfallen, auch bei gleichem Wert
+export const hakenFp = (d: Datei) => AKTE_FELDER.map((k) => { const w = (d.felder as Record<string, W>)[k]; return (w?.wert ?? "") + (/^bitte prüfen/.test(w?.grund || "") ? "\u2047" : ""); }).join("\u241f");
 /** Gilt der Haken noch? Nur an fertig gesiebten Briefen und nur, solange sich seither kein Feld geändert hat. */
 export const hakenGilt = (d: Datei) => d.haken === true && gesiebt(d) && d.hakenFp === hakenFp(d);
 /** Prüf-Sitzung 17.12. (Punkt 6): EINE Regel „noch offen“ für die KI und die Listen – Bestätigtes (gültiger Haken) ist nie offen. */

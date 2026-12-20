@@ -115,7 +115,7 @@ function motor(): Nachtlauf {
     dienste: stapelDiensteDo, uebergeben: motorUebergeben, speicher: motorSpeicher,
     vorStapel: async (i) => laufHaken?.vor(i), nachStapel: async (q, e) => { await laufHaken?.nach(q, e); },
     // Paket 122 (große Dateien): jeder Teil wird angelegt, in die Liste gelesen und freigegeben, bevor der nächste kommt
-    uebergebenEinzeln: async (q, t) => (await motorUebergeben(q, [t], true))[0] ?? null,
+    uebergebenEinzeln: async (q, t, k, n) => (await motorUebergeben(q, [t], true, undefined, teilAlt() || k >= n))[0] ?? null, // 2.28.131: erledigt erst mit dem letzten Brief
     name: "Automatisch", leiste: `${r?.name || "Datei-Organizer"} verarbeitet`,
     lesart: r?.lesart || { lesen: leserWahl, waehlen: leserWaehlen }, wach: r?.wach ? async () => wachGeteilt()! : undefined,
     ...((STAPEL_SPEICHER as { kleingedruckt?: string }).kleingedruckt ? { kleingedruckt: (STAPEL_SPEICHER as { kleingedruckt?: string }).kleingedruckt } : {}),
@@ -143,7 +143,20 @@ const fuerNacht = (d: QuellDatei) => /\.pdf$/i.test(d.name) && !d.pfad.startsWit
  *  legt einen schon getrennten Stapel nie noch einmal ungetrennt in die Liste, solange einer seiner Briefe dort steht. */
 const BRIEFE_KEY = "do-stapel-briefe-v1";
 const briefeLesen = (): Record<string, string[]> => { try { return JSON.parse(localStorage.getItem(BRIEFE_KEY) || "{}") || {}; } catch { return {}; } };
-function briefeMerken(stapel: string, briefe: string[]) { try { const m = briefeLesen(); m[stapel] = briefe.slice(0, 400); localStorage.setItem(BRIEFE_KEY, JSON.stringify(m)); } catch { /* voll: dann gilt die Schätzung */ } }
+// 2.28.131: ergänzen statt ersetzen – der Lauf meldet die Briefe eines großen Stapels einzeln; vorher blieb nur der letzte gemerkt
+function briefeMerken(stapel: string, briefe: string[]) { try { const m = briefeLesen(); m[stapel] = teilAlt() ? briefe.slice(0, 400) : [...new Set([...(m[stapel] || []), ...briefe])].slice(0, 400); localStorage.setItem(BRIEFE_KEY, JSON.stringify(m)); } catch { /* voll: dann gilt die Schätzung */ } }
+/** Nur die Gegenprobe: Stand bis 0.4.46 – ein teilweise gespeicherter Stapel gilt als ganz getrennt, schon gespeicherte Briefe werden noch einmal angelegt. */
+const teilAlt = () => !!(globalThis as { __teilFortsetzenAlt?: boolean }).__teilFortsetzenAlt;
+/** 2.28.131 (Gerätefund 20.12.: Lauf mitten im Speichern eines Stapels mit 36 Briefen unterbrochen): welche Briefe dieses Stapels schon gespeichert
+ *  sind – gemerkt oder in der Liste, Name „<Stapel> – Brief k von n.pdf“. `ganz` = alle n da (oder ein Brief ohne diese Form, wie bisher). */
+export function briefeGespeichert(stapel: string, name: string, liste: { pfad: string }[]): { pfade: Set<string>; ganz: boolean } {
+  const vor = `${TEIL_ORDNER}/${name.replace(/\.pdf$/i, "")} – Brief `;
+  const pfade = new Set([...(briefeLesen()[stapel] || []), ...liste.map((d) => d.pfad)].filter((p) => p.startsWith(vor)));
+  if (!pfade.size) return { pfade, ganz: false };
+  const nr = new Set<number>(); let n = 0, fremd = false;
+  for (const p of pfade) { const m = /^(\d+) von (\d+)(?:_\d+)?\.pdf$/i.exec(p.slice(vor.length)); if (!m) { fremd = true; continue; } nr.add(Number(m[1])); n = Math.max(n, Number(m[2])); }
+  return { pfade, ganz: teilAlt() || fremd || (n > 0 && nr.size >= n) };
+}
 export function briefeVergessen() { try { localStorage.removeItem(BRIEFE_KEY); } catch { /* egal */ } }
 /** Stehen Briefe dieses Stapels schon in der Liste? Ohne Merker (Lauf aus 0.4.44 oder älter): ja, sobald überhaupt getrennte Briefe da sind –
  *  der Motor kennt den Inhalt als erledigt, also wurde er schon getrennt. */
@@ -157,12 +170,12 @@ const nummerNach = new Map<string, number>();
 const ersteSeite = new Map<string, number>();
 const ordnungPdf = (a: QuellDatei, b: QuellDatei) => a.pfad.localeCompare(b.pfad, "de", { numeric: true });
 /** Teile eines Stapels in die Liste des Organizers (nie in eine Akte): ganz = das Original, sonst neue Dateien unter „Stapel/“. */
-async function motorUebergeben(q: StapelQuelle, teile: StapelTeil[], aufgeteilt: boolean, teilFertig?: (k: number) => void): Promise<string[]> {
+async function motorUebergeben(q: StapelQuelle, teile: StapelTeil[], aufgeteilt: boolean, teilFertig?: (k: number) => void, letzter = true): Promise<string[]> {
   const z = zAktuell(); if (!z || !schub) return [];
   const pfad = q.itemId || q.key, d = schub.orig.get(pfad); schub.erledigt.add(pfad);
   const inListe = (p: string) => (zAktuell() || z).dateien.some((x) => x.pfad === p);
   const belegt = new Set((zAktuell() || z).dateien.map((x) => x.pfad));
-  let neu: QuellDatei[] = [];
+  let neu: QuellDatei[] = []; const uebersprungen: string[] = [];
   if (!aufgeteilt && teile.length === 1) {
     // ganz: das Original – mit den Bytes, die der Motor schon hat (nicht noch einmal vom Ordner lesen)
     const f = teile[0].datei || q.file;
@@ -170,20 +183,29 @@ async function motorUebergeben(q: StapelQuelle, teile: StapelTeil[], aufgeteilt:
     // 0.4.45: steht der Stapel schon in der Liste (z. B. aus „Einzelne Dateien“) und hat noch keinen Text, bekommt er den gelesenen Text des Laufs
     // (vorher blieb er leer – Absender „unbekannt“, nichts zu bearbeiten, „Nochmal genau lesen“ ohne Vergleich)
     else if (teile[0].text.trim() && !((zAktuell() || z).dateien.find((x) => x.pfad === pfad)?.volltext || "").trim()) (zAktuell() || z).textSetzen(pfad, teile[0].text);
-  } else for (const t of teile) neu.push(await alsQuellDatei(t, belegt, TEIL_ORDNER, schub.q));
+  } else {
+    // 2.28.131: nach einer Unterbrechung mitten im Speichern sind die ersten Briefe schon da – nicht noch einmal anlegen (gleicher Name, gleiche Trennung)
+    const schon = teilAlt() ? new Set<string>() : briefeGespeichert(pfad, q.name, (zAktuell() || z).dateien).pfade;
+    for (const t of teile) { const p = `${TEIL_ORDNER}/${t.datei.name}`; if (schon.has(p)) { uebersprungen.push(p); continue; } neu.push(await alsQuellDatei(t, belegt, TEIL_ORDNER, schub.q)); }
+  }
   // 0.4.44 (HS3 16.12., Punkt 5): Teile einzeln einlesen – bei einem großen Scan (41 Teile) hing das Einlesen aller Teile in einem Zug; so steht
   // nach jedem Teil ein Stand in der Zeile, und ein Stillstand trifft nur einen Teil.
   for (let i = 0; i < neu.length; i++) {
     herzschlag(); // jeder eingelesene Teil ist ein Lebenszeichen; „Briefe speichern k von n“ zählt der Motor über teilFertig
-    await (zAktuell() || z).einlesenAus({ ...schub.q, dateien: async () => [neu[i]] }, true, { direkt: true }); teilFertig?.(i + 1); await tick();
+    await (zAktuell() || z).einlesenAus({ ...schub.q, dateien: async () => [neu[i]] }, true, { direkt: true, still: true }); teilFertig?.(i + 1); await tick();
   }
   if (neu.length) (zAktuell() || z).setMeldung(null);
   if (aufgeteilt && inListe(pfad)) { (zAktuell() || z).entfernen([pfad], "Der getrennte Stapel wurde"); await tick(); }
   if (aufgeteilt && neu.length) briefeMerken(pfad, neu.map((x) => x.pfad));
+  if (uebersprungen.length && !neu.length) { // schon gespeichert: zählt, nichts Neues
+    teilFertig?.(teile.length);
+    if (stand && letzter && !stand.erledigt.includes(pfad)) { stand = { ...stand, erledigt: [...stand.erledigt, pfad] }; melden(); }
+    return uebersprungen;
+  }
   const ids = neu.length ? neu.map((x) => x.pfad) : [pfad];
   teile.forEach((t, i) => { if (t.pruefen?.length) gruende[ids[i] ?? ids[0]] = t.pruefen; }); gruendeSchreiben();
   // 0.4.44: erledigt je Datei sofort sichern (nicht erst nach dem Schub) – nach einem Neustart fehlt nichts, die Nummer bleibt
-  if (stand) { stand = { ...stand, pfade: [...stand.pfade, ...ids], erledigt: stand.erledigt.includes(pfad) ? stand.erledigt : [...stand.erledigt, pfad] }; melden(); }
+  if (stand) { stand = { ...stand, pfade: [...stand.pfade, ...ids], erledigt: stand.erledigt.includes(pfad) || !letzter ? stand.erledigt : [...stand.erledigt, pfad] }; melden(); }
   return ids;
 }
 let neuStarten = false;
@@ -249,8 +271,10 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
   melden();
   const jetztZ = () => zAktuell() || z;
   const inListe = (p: string) => jetztZ().dateien.some((d) => d.pfad === p);
-  const schonGetrennt = (name: string) => jetztZ().dateien.some((d) => d.pfad.startsWith(`${TEIL_ORDNER}/${basis(name)} – Brief`));
-  const dazuLegen = async (neu: QuellDatei[]) => { if (!neu.length) return; await jetztZ().einlesenAus({ ...q!, dateien: async () => neu }, true, { direkt: true }); await tick(); jetztZ().setMeldung(null); }; // die eine Zeile sagt den Stand, keine Meldung je Stapel
+  // 2.28.131: nur ein GANZ gespeicherter Stapel gilt als getrennt; ein teilweise gespeicherter wird fortgesetzt (die fehlenden Briefe)
+  // (übergebene/entfernte Briefe zählen für „ganz“ mit, „schon getrennt“ heißt es aber nur, solange Briefe in der Liste stehen – sonst „schon erledigt“ wie bisher)
+  const schonGetrennt = (d: QuellDatei) => { const vor = `${TEIL_ORDNER}/${basis(d.name)} – Brief`; const da = jetztZ().dateien.some((x) => x.pfad.startsWith(vor)); return teilAlt() ? da : da && briefeGespeichert(d.pfad, d.name, jetztZ().dateien).ganz; };
+  const dazuLegen = async (neu: QuellDatei[]) => { if (!neu.length) return; await jetztZ().einlesenAus({ ...q!, dateien: async () => neu }, true, { direkt: true, still: true }); await tick(); jetztZ().setMeldung(null); }; // die eine Zeile sagt den Stand, keine Meldung je Stapel
   let angehalten = false, pause: NachtStand["pause"];
   const wachLauf = wachGeteilt(); await wachLauf?.start(`${rahmen()?.name || "Datei-Organizer"} verarbeitet`); // EIN Wachhalten für den ganzen Lauf (über alle Schübe)
   try {
@@ -266,9 +290,9 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
       erledigt.add(d.pfad); stand = { ...stand!, erledigt: [...stand!.erledigt, d.pfad], pfade: [...stand!.pfade, d.pfad] };
       if (zuGrossJetzt.has(d.pfad)) jetztZ().setMeldung({ text: `„${d.name}“: zweimal ohne Fortschritt – einzeln prüfen („Stapel prüfen“).`, art: "halt" });
     }
-    const rest = pdfs.filter((d) => !erledigt.has(d.pfad) && !schonGetrennt(d.name));
+    const rest = pdfs.filter((d) => !erledigt.has(d.pfad) && !schonGetrennt(d));
     // 0.4.44: was schon getrennt in der Liste steht, wird übersprungen – und gesagt; die nächste Nummer ist die feste der Datei
-    const schonDaListe = pdfs.filter((d) => !erledigt.has(d.pfad) && schonGetrennt(d.name)), schonDa = schonDaListe.length;
+    const schonDaListe = pdfs.filter((d) => !erledigt.has(d.pfad) && schonGetrennt(d)), schonDa = schonDaListe.length;
     if (schonDa) stand = { ...stand!, schonGetrennt: [...new Set([...(stand!.schonGetrennt || []), ...schonDaListe.map((d) => d.pfad)])] };
     if (rest.length) { stand = { ...stand!, text: `PDF ${pdfs.indexOf(rest[0]) + 1} von ${pdfs.length} wird geöffnet …${schonDa ? ` · ${schonDa} schon gespeichert – übersprungen` : ""}` }; melden(); }
     // Paket 122 (HS4 16.12.): EIN Motorlauf über den ganzen Ordner – keine Schübe mehr (zwischen den Schüben war der Dienst aus, die Leiste
@@ -395,7 +419,7 @@ export async function bilderAlsPdf(z: AppZustand): Promise<void> {
     }
     // Erst das Bild weg, dann die PDFs dazu – je mit frischem Zustand (sonst überschreibt ein alter Stand die neuen Einträge).
     if (alt.length) { (zAktuell() || z).entfernen(alt, alt.length === 1 ? "Das Bild wurde als PDF übernommen und" : `${alt.length} Bilder wurden als PDF übernommen und`); await tick(); }
-    if (neu.length) { await (zAktuell() || z).einlesenAus({ art: "auswahl", name: stand!.quelleName, dateien: async () => neu }, true, { direkt: true }); await tick(); }
+    if (neu.length) { await (zAktuell() || z).einlesenAus({ art: "auswahl", name: stand!.quelleName, dateien: async () => neu }, true, { direkt: true, still: true }); await tick(); }
     stand = { ...stand!, bilder: [], pfade: [...stand!.pfade, ...neu.map((x) => x.pfad)] }; melden();
     (zAktuell() || z).setMeldung({ text: `${neu.length} ${neu.length === 1 ? "Bild" : "Bilder"} als PDF übernommen${fehlt.length ? ` · nicht möglich: ${fehlt.join(", ")}` : ""}. „Zurück“ auf der Seite Sortieren holt die Bilder wieder.`, art: fehlt.length ? "halt" : undefined });
   } finally { bildLauf = false; }

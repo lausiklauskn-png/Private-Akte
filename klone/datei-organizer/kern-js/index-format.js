@@ -6,7 +6,7 @@ const INDEX_FORMAT = "datei-organizer-index";
 const INDEX_FASSUNG = 1;
 const INDEX_DATEI = "organizer-index.json";
 const TEXT_MAX = 2e4;
-const sicherheit = (v) => !v ? void 0 : v.quelle === "du" || v.quelle === "ki" ? "von dir" : v.quelle === "gelernt" ? "gelernt" : v.sicher ? "sicher" : "bitte pr\xFCfen";
+const sicherheit = (v) => !v ? void 0 : /^bitte prüfen/.test(v.grund || "") ? "bitte pr\xFCfen" : v.quelle === "du" || v.quelle === "ki" ? "von dir" : v.quelle === "gelernt" ? "gelernt" : v.sicher ? "sicher" : "bitte pr\xFCfen";
 function kurzfassung(d) {
   const f = d.felder;
   if (d.auffaellig) return `Gesperrt: ${d.auffaellig}.`;
@@ -64,6 +64,7 @@ function steckbrief(d, heute, mitText = true) {
     ...d.betraege?.length ? { betraege: betraegeIndex(d) } : {},
     ...d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {},
     ...d.richtung ? { richtung: d.richtung } : {},
+    ...d.zeitraum ? { zeitraum: { von: d.zeitraum.von, bis: d.zeitraum.bis } } : {},
     ...d.fahrzeug ? { fahrzeug: d.fahrzeug } : {},
     dringlichkeit: dringlichkeit(f.frist?.wert, heute),
     nummern: f.nummern || [],

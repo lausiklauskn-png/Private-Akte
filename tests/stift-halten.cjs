@@ -29,7 +29,8 @@ const GEGEN = process.env.GEGEN || '';
   await p.waitForFunction(sel => !document.querySelector(sel) && /Eingeordnet/.test(document.getElementById('toast')?.textContent || ''), f, { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(1500);
   const notiz = await p.evaluate(async i => (await window.PrivateAkteTresor.liste()).find(d => d.id === i)?.notes || '', id);
-  soll(/Art: Probe-Bescheinigung/.test(notiz), `gespeichert wird, was eingetippt war (${JSON.stringify(notiz.slice(0, 60))})`);
+  // seit 0.9.54 schreibt der Stift die Art wie die Familienakte als „Dokumentart:“ (dokumenteFelderSetzen des Klons)
+  soll(/(Dokument)?[Aa]rt: Probe-Bescheinigung/.test(notiz), `gespeichert wird, was eingetippt war (${JSON.stringify(notiz.slice(0, 60))})`);
   soll(!fehler.length, 'keine Seitenfehler: ' + fehler.join(' | '));
   await b.close();
   console.log(`${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);

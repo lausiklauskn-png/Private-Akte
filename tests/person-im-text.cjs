@@ -70,6 +70,12 @@ const GEGEN = process.env.GEGEN || '';
   const z = felder && felder['Zeugnis-Probe.txt'], g = felder && felder['Gehalt-Probe.txt'];
   soll(!!z && z.wert === 'Mila Sandmoor' && z.sicher === true, `Organizer: Zeugnis an Ilva über Mila → Person = Mila Sandmoor, sicher (Haushalt der Akte) (${JSON.stringify(z)})`);
   soll(!!g && /Tore Sandmoor/.test(g.wert || '') && g.sicher === true, `Organizer: Gehaltsabrechnung an Tore → Person = Tore Sandmoor, sicher, keine Rückfrage (${JSON.stringify(g)})`);
+  // FA 2.28.131 (#443, PA 0.9.54): personenStand im Rahmen; ändert sich eine Person in der Akte, hört der Organizer „do-rahmen-personen“
+  const st0 = await f.evaluate(() => { window.__dp = 0; window.addEventListener('do-rahmen-personen', () => window.__dp++); return typeof window.DO_RAHMEN.personenStand === 'function' ? window.DO_RAHMEN.personenStand() : null; });
+  await p.evaluate(async id => { await window.PrivateAkteTresor.akten.kontaktSpeichern(id, { street:'Mühlenweg 5', postalCode:'24103', city:'Kiel' }); }, ids.bo);
+  await f.waitForFunction(() => window.__dp > 0, null, { timeout:8000 }).catch(() => {});
+  const st1 = await f.evaluate(() => ({ st: window.DO_RAHMEN.personenStand ? window.DO_RAHMEN.personenStand() : null, n: window.__dp }));
+  soll(!!st0 && !!st1.st && st1.st !== st0 && st1.n > 0 && !/Mühlenweg|24103/.test(st1.st), `DO_RAHMEN.personenStand ändert sich, Ereignis „do-rahmen-personen“ (${st1.n}×), ohne Angaben`);
   if (process.env.PA_FOTOS) {
     const fs = require('fs'), ordner = 'docs/vorschau/person-im-text'; fs.mkdirSync(ordner, { recursive:true });
     await f.locator('[data-auge]').first().click().catch(() => {}); await p.waitForTimeout(500);

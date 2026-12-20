@@ -9,14 +9,84 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
-**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); **0.4.45 ist veröffentlicht – nur Android** (19.12., Code 85, von main f2fa959, Release `v0.4.45`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`; Windows bewusst ausgelassen, kommt mit 0.4.46) – nicht erneut ausgeben; nächste 0.4.46 (Code 86).
+**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); **0.4.45 ist veröffentlicht – nur Android** (19.12., Code 85, von main f2fa959, Release `v0.4.45`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`; Windows bewusst ausgelassen) – nicht erneut ausgeben; **0.4.46 ist veröffentlicht** (19.12., Code 86, von main b71ac8a, Android, Windows (Release `v0.4.46`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.46.json`) – nicht erneut ausgeben; nächste 0.4.47 (Code 87).
 
 **„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
 
-## 0.4.46 (Code 86, Vorrat v67; HS5/Klaus 19.12.2026, Sammel mit FA 2.28.130) – nicht veröffentlicht, Ausgabe durch HS5
+## 0.4.47 Griff der Seitenleiste greifbar (HS5/Klaus 20.12.2026, wie FA #444 `useNahGross`, Zweig `claude/do-131-griff`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- `src/griff.ts` (Muster FA #444 @ 09a8856 `app/fliegend.tsx`, `useNahGross`/`useFangzone` wörtlich): Maus/Stift ≈ 40 px → `data-nah`, Finger → `data-fasst`
+  (sichtbar 27 × 114 statt 18 × 76 über Breite/Höhe, nie `scale`, nach dem Loslassen klein); **Fangzone** ≥ 44 px (wächst mit der Schrift) nur, wo darunter nichts
+  Bedienbares liegt – keine unsichtbare Fläche, ein Knopf daneben bleibt tippbar; `useSenkrecht`: Griff senkrecht lösbar (ab 6 px, ein Tipp öffnet wie bisher),
+  dockt < 24 px am Platz ab Werk an, bleibt ganz im Fenster, Lage `do-seitenleiste-lage-v1`; `touch-action: none`. Schalter `__griffNahAlt`, `__fangzoneAlt`.
+  Probe `tests/griff-probe.mjs` (14, CDP-Finger + Maus), Gegenprobe gegen 3a7c86b ROT (6); gegen den ersten Stand von #203 (51ff557, unsichtbare Fläche) ebenfalls ROT.
+
+## 2.28.131 / 0.4.47 Briefe speichern schnell (HS5/Klaus 20.12.2026, Gerätefund FA 2.28.130 + DO 0.4.46: „speichert 6 → 17 von 36“ in 3,5 h, „Rest ≈“ stand; Zweig `claude/do-131-speichern`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Ursache:** viele Scanner legen EIN Ressourcen-Verzeichnis mit allen Seitenbildern an; `copyPages` nahm in jeden Teil alle Bilder mit (35 Teile eines 70-Seiten-Scans 1.470 MB
+  statt 42 MB) – Brücke, `_Organizer-Arbeit` und Einlesen schleppten den ganzen Stapel je Brief.
+- **Paket @ FA main 0878e41 (FA #445 gemergt):** `ressourcenSchlank` (`stapel-werkzeug/kern/index.ts`, nur die genutzten XObjects je Seite, Original unverändert), Restzeit mit der Speicherphase
+  (`msBrief`, `briefeJeDatei`; Speichern ist keine Lesezeit). Laufender Stand bleibt. Schalter `__ressourcenSchlankAus`, `__restOhneSpeichernAlt`.
+- Probe `scripts/run-stapel-speichern-tests.mjs` (14, byte-gleich mit FA, im Bau), Gegenprobe ROT (10). Messung `tests/_speichern-messung.mjs` (kein CI-Schritt; 72 Seiten, 36 Briefe,
+  gemeinsame Bilder, Ordner der App nachgestellt): vorher 4.711 ms je Brief und 1.512 MB in den Arbeitsordner, jetzt 230 ms und 22 MB.
+- **Teil fortsetzen (`src/nachtlauf.tsx`):** bis 0.4.46 galt ein Stapel nach einem Neustart mitten im Speichern als erledigt (DO-Stand nach dem ERSTEN Brief, `schonGetrennt` bei
+  einem Brief in der Liste) – die übrigen Briefe fehlten still. Jetzt erledigt erst mit dem letzten Brief (`uebergebenEinzeln` k/n), „schon getrennt“ nur, wenn alle „Brief k von n“
+  da sind (`briefeGespeichert`; Merker `do-stapel-briefe-v1` ergänzt statt ersetzt), schon gespeicherte Briefe werden beim Fortsetzen nicht noch einmal angelegt. Schalter
+  `__teilFortsetzenAlt`. Probe `tests/teil-fortsetzen-probe.mjs` (7, der 4. Brief hängt, neu geladen), Gegenprobe gegen 3a7c86b ROT (nur 3 von 5, 3× zurückgelesen).
+- **Kein zweites Lesen je Brief (Klaus' Foto: „0 von 1 Dateien gelesen“ je gespeichertem Brief):** das war `einlesenAus` des Organizers – jeder Teil wurde aus dem
+  Arbeitsordner über die Brücke zurückgelesen, dann SHA-256, Prüfkern, PDF-Kennung (Text kam schon aus dem Lauf, keine zweite Texterkennung). Jetzt nimmt das Einlesen die Bytes
+  aus dem Speicher (`alsQuellDatei`, einmalig; Schalter `__teilZurueckLesenAlt`), Lieferungen des Laufs sind `still` (keine zweite Fortschrittszeile, keine Hinweis-Meldung; Fehler bleiben).
+- **Ältere Stände (Messung, 72 Seiten/36 Briefe):** 0.4.44 (da998f5) 4.464 ms je Brief, 0.4.46 (b71ac8a) 4.492 ms, je 1.512 MB – gleich langsam; vor 0.4.43 (3231e03, 8ae6aaa) mit der
+  Messung nicht vergleichbar (anderer Ablauf). Das Kopieren aller Bilder steckt seit jeher in `stapelZerlegen`; mit 0.4.43 kam Schreiben + Zurücklesen über die Brücke je Brief dazu.
+
+## 2.28.131 / 0.4.47 Titel wandert mit, Sammel-Bearbeiten (HS5/Klaus 20.12.2026, Zweig `claude/do-131-titel`, baut auf #201) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Kern `lib/titelmuster.ts` (Meister hier, die FA zieht byte-gleich nach – Akte-Bibliothek, FA-125):** `titelMusterLernen(titel, daten)` zerlegt einen umbenannten Titel in feste und
+  wechselnde Teile (Art, Absender, Person, Datum in 12 Schreibweisen – auch „MM JJJJ“, weil „/“ im Dateinamen zu Leerzeichen wird –, Zeitraum); null ohne wechselnden Teil.
+  `titelAusMuster(muster, daten)` (null, wenn eine Angabe fehlt), `gleicheGruppe` (gleiche Art + gleicher Absender oder gemeinsame starke Kennung/Konto).
+- **App:** nach dem Umbenennen (Stift „Name“) Karte „Auch n weitere so benennen?“ (`[data-titel-angebot]`, Vorschau alt → neu, `src/titel-angebot.tsx`), danach „✓ n benannt · Rückgängig“;
+  selbst Umbenanntes (`Datei.titelVonHand`) wird nie überschrieben. **Sammel-Bearbeiten** (`src/sammel.tsx`): in „Bitte prüfen“ mit ≥ 2 Haken „Gemeinsam ändern (n)“ → Absender, Person,
+  Bereich, Art oder Titelmuster für alle, Vorschau alt → neu, wie der Stift (Verlauf, Lernen, Quelle „du“), danach „Rückgängig“ (Dateien, Verlauf, Gelerntes von vorher).
+- Proben `scripts/run-titelmuster-tests.mjs` (9, im Bau; Datum auch aus Anfang/Ende des Zeitraums), Gegenprobe gegen 3a7c86b ROT (8); `tests/titel-sammel-probe.mjs` (7, App), Gegenprobe ROT.
+
+## 2.28.131 / 0.4.47 Personen der Akte → neu einordnen (HS5/Klaus 20.12.2026, Zweig `claude/do-131-personen`, baut auf #200) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Anlass:** ~250 Briefe sind sortiert/teils übergeben, danach trägt Klaus in der Akte Personen nach (Name, Anschrift, Konto, SV-/Personalnummer …).
+- **Personen geändert:** `DO_RAHMEN.personenStand?()` (Kennwort/Hash der Personen, FA baut die Brücke) + Ereignis `do-rahmen-personen` am Fenster (auch beim Fokus geprüft, Merker
+  `do-personen-stand-v1`): Haushalt neu lesen, die Liste neu einordnen wie beim Kernwechsel (`neuEinordnenLauf` in `src/app.tsx`, EIN Lauf, ein laufender wird abgelöst), Meldung
+  „Personen in der Akte geändert – n Dateien werden neu eingeordnet …“. Offene/automatische Felder kommen neu (Person aus der Akte geht jetzt auch vor „Familie X“).
+- **Widerspruch nie still (Kern `neuEinordnen`):** bestätigte oder per Stift gesetzte Person bleibt im Wert; ordnet die Akte über eine Nummer (`personImText` Treffer „nummer“) sicher eine
+  andere Person zu → „bitte prüfen: die Akte ordnet „X“ zu (nummer) – gespeichert „Y““, Bestätigung des Felds weg, Haken verfällt (`hakenFp` zählt „bitte prüfen“ mit), Index
+  `sicherheit` = „bitte prüfen“ (auch bei Quelle „du“). Schalter `__personKonfliktAlt`.
+- **Zahlendreher (`lib/vorbild.ts`, `zahlendreher`):** Kennung, die nur in einer Ziffer oder zwei benachbarten vertauschten von der eines bestätigten Dokuments abweicht (≥ 6 Zeichen,
+  ≥ 5 Ziffern), und die Person ist eine andere/offen → „bitte prüfen: Personalnummer …1032 fast wie …1023 bei „…“ (Ole Probe) – Zahlendreher?“. Rohwerte nur im Speicher. Schalter `__zahlendreherAlt`.
+- **Von Hand:** Knopf „Neu einordnen“ in der Siebe-Karte (`[data-neu-einordnen]`, mit Haken in „Bitte prüfen“ nur die gewählten), derselbe Lauf (`z.neuEinordnenHand`).
+- Proben `scripts/run-personen-neu-tests.mjs` (12, im Bau), Gegenprobe gegen 3a7c86b ROT (7); `tests/personen-neu-probe.mjs` (9, App), Gegenprobe ROT (7).
+
+## 2.28.131 / 0.4.47 Kontoauszüge (HS5/Klaus 20.12.2026, Gerätefund: Kontoinhaber als Absender, Zweig `claude/do-131-kontoauszug`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Absender = Bank (Kern, FA/PA ziehen nach):** `lib/konto.ts` (neu; Konto-Kennung, IBAN-Berichtigung, Kontoinhaber aus `lib/vorbild.ts` hierher gezogen, dort re-exportiert):
+  `bankImKontoauszug` – Bank im Kopf (Zeilen vor der ersten Buchung), sonst im Fuß, sonst eindeutige BLZ der eigenen IBAN; Gegenkonten in Buchungszeilen nie; „Sparkasse X Kontoauszug 1/2026“
+  → „Sparkasse X“; Kassen, die keine Bank sind (Geschäfts-/Kranken-/Stadtkasse …), nie. Im 4. Sieb (`lib/siebe.ts`): Kontoinhaber („Kontoinhaber:“, Anschriftfeld, „Herrn/Frau …“, dein Name)
+  nie Absender (`istKontoinhaber`); ohne Bank bleibt er offen („… ist der Kontoinhaber“), eine Buchungszeile ebenso; das Vorbild desselben Kontos füllt ihn danach. **Person** = Kontoinhaber
+  („Kontoinhaber:“ geht vor bloßer Anrede „Frau X“/„Familie X“). Neu einordnen ersetzt einen bestätigten Kontoinhaber-Absender. `KERN_STAND` 2.28.131. Schalter `__kontoauszugAlt`.
+- **Vorzeichen (`lib/vorzeichen.ts`, ganzer Betrags-Leser):** vor-/nachgestelltes Minus („59,90-“), „S/H“, „Soll/Haben“, „DR/CR“ am Betrag, Spalte unter einer Kopfzeile „Soll | Haben“
+  (nur `betraegeLesen`); `felder.betrag` mit „-“, `centAus` liest das Minus. Schalter `__vorzeichenAlt`. Dazu Betrag vierstellig ohne Tausenderpunkt („2940,95“ – vorher „940,95“) und
+  kein Jahr davor („2026 550,00“ – vorher „026.550,00“) in `betraegeLesen` und `erkenneBetrag`.
+- **Kopfzahlen:** beim Kontoauszug nur die Rollen `saldo-alt`, `saldo-neu`, `gutschriften`, `belastungen` (neu in `BETRAG_ROLLEN`), keine Einzelbuchungen; Hauptbetrag = neuer Saldo;
+  gedruckter Zeitraum → `Datei.zeitraum` (Index `zeitraum: { von, bis }`, `zeitraumImKontoauszug`, kein Raten aus Buchungen).
+- **Messung** (72 Kontoauszüge mit Soll): Absender sicher richtig 64 → 67, sicher falsch 3 → 1, offen 5 → 4; Person sicher richtig 0 → 4 (Soll meist „Vorname Nachname“, Anschriftfeld
+  „Frau X“). Prüfstapel 7632: Betrag 266 Werte anders (63 nur Vorzeichen wie gedruckt, 65 Jahr/Ziffer davor weg, 13 vierstellig ganz, übrige neuer Saldo bzw. statt Jahr-Betrag-Gemisch).
+- **Wer überschrieb den Bank-Absender (HS5-Präzisierung):** die alte Regel „erste Zeile mit Anschrift darunter“ nahm den Kontoinhaber oben im Anschriftblock sicher als Absender,
+  der Vorbild-Abgleich gab ihn (auch einen per KI bestätigten) an alle Auszüge desselben Kontos weiter, der KI-Auftrag erlaubte „bei einer Person ihr Platzhalter“. Jetzt: Inhaber-Absender
+  ist kein Vorbild und wird nicht übernommen (`absenderFuerKontoauszug` in `lib/konto.ts`, genutzt in `lib/vorbild.ts` und `planUebernehmen`), KI-Auftrag „beim Kontoauszug die Bank,
+  nie der Kontoinhaber“.
+- Probe `scripts/run-kontoauszug-tests.mjs` (28, im Bau), Gegenprobe gegen 3a7c86b ROT (24); `run-betraege-tests` erwartet die Retoure „-10,00“ jetzt negativ.
+
+## 0.4.46 (Code 86, Vorrat v67; HS5/Klaus 19.12.2026, Sammel mit FA 2.28.130) – **veröffentlicht 19.12.** Android und Windows (Läufe 50538442000/50539037692, Release `v0.4.46`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.46.json`), nicht erneut ausgeben; nächste 0.4.47 (Code 87)
 
 - Fassung 0.4.46 in allen Versionsdateien (`package.json`, `package-lock.json`, `android/app/build.gradle` Code 86, `windows/` package/Cargo (nur `datei-organizer-pro`, nicht `chrono`)/tauri.conf,
   `src/public/version.json`, `FASSUNG` in `src/app.tsx`), Vorrat `datei-organizer-v67`. Inhalt gegenüber 0.4.45 (f2fa959, nur Android ausgegeben): #196 Lesetempo (Hybrid, „Rest ≈“,

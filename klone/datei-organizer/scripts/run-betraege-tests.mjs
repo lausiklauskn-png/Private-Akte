@@ -22,7 +22,7 @@ const g = mk("gehalt.pdf", ABR), rg = rollen(g);
 soll(`Gehalt: Auszahlung 1.799,85 (Haupt), Brutto 2.556,46, Netto 1.692,54, Verpflegung 107,31 – keine Jahreswerte, keine DM (${JSON.stringify(rg)})`, rg.auszahlung === 179985 && rg.brutto === 255646 && rg.netto === 169254 && rg.verpflegung === 10731);
 soll(`Gehalt: betrag = Hauptbetrag (${g.felder.betrag?.wert})`, g.felder.betrag?.wert === "1.799,85 €");
 const r = mk("rechnung.pdf", "Muster Versand GmbH\nRechnung Nr. 4711\nDatum: 03.11.2026\nNettobetrag 100,00 €\nMwSt 19 % 19,00 €\nRetoure Artikel 3 -10,00 €\nRechnungsbetrag 109,00 €"), rr = rollen(r);
-soll(`Rechnung: Zu zahlen 109,00 (Haupt), Netto, MwSt, Retoure (${JSON.stringify(rr)}; betrag ${r.felder.betrag?.wert})`, rr["zu-zahlen"] === 10900 && rr.netto === 10000 && rr.mwst === 1900 && rr.retoure === 1000 && r.felder.betrag?.wert === "109,00 €");
+soll(`Rechnung: Zu zahlen 109,00 (Haupt), Netto, MwSt, Retoure (${JSON.stringify(rr)}; betrag ${r.felder.betrag?.wert})`, rr["zu-zahlen"] === 10900 && rr.netto === 10000 && rr.mwst === 1900 && rr.retoure === -1000 && r.felder.betrag?.wert === "109,00 €"); // 2.28.131: „-10,00“ ist gedruckt negativ
 const b = mk("bescheid.pdf", "Finanzamt Beispielstadt\nBescheid für 2024 über Einkommensteuer\nDatum: 02.05.2025\nfestgesetzt 3.200,00 €\nab: bereits gezahlt 3.650,00 €\nErstattung 450,00 €");
 soll(`Bescheid: Erstattung 450,00 (${JSON.stringify(rollen(b))}; betrag ${b.felder.betrag?.wert})`, rollen(b).erstattung === 45000);
 const k = mk("konto.pdf", "Musterbank eG\nKontoauszug Nr. 3/2026\n12.03. 12.03. Auszahlung Geldautomat 200,00\n15.03. 15.03. Gutschrift Erstattung 45,00\nNeuer Saldo 1.234,56 €");

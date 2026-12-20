@@ -41,6 +41,22 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Akte sortiert selbst (20.12.2026, Bausitzung „PA-Organizer“ der HS5: FA #444/#445 1:1 übernehmen) – Zweig `claude/pa-0954`, Fassung 0.9.54 (Code 144, Ansage HS5), nicht ausgegeben
+
+- Klone: `familienakte` @ `fad4686` (FA #443 Personen für den Organizer, #444 Akte sortiert selbst, #445 Briefe speichern schlank), `datei-organizer` @ `ccfd0ff` (DO 0.4.47 + „Briefe speichern schnell“).
+- **Logik ganz im Klon** (`lib/akte-vorbild.ts`, `app/person-kandidaten.ts`, `lib/nummer-pruefung.ts`, `dokumenteFelderSetzen`/`-Zurueck`/`vorbildUnterlagen`/`dokumenteTitelSetzen` aus `app/local-vault.ts`);
+  Klebstoff `T().vorbild` in `src/tresor.ts`, Oberfläche im PA-Design in `app.js` (keine React-Teile der FA). Absender doppelt geführt (Verknüpfung „Absender“ + Notiz): `absenderBezugSetzen` hält die Verknüpfung mit.
+- **Stift:** Titel, Absender, Art, Person, Bereich; ändert sich etwas, zeigt EINE Zeile `[data-vorbild-zeile]` „Auch n weitere … ändern?“ (Alle ändern / Einzeln mit Alle-Haken / ×), danach „✓ n geändert · Rückgängig“;
+  Titel → „Auch n weitere so benennen?“. Von Hand Gesetztes wird nie mitgeändert. Der Stift schreibt die Art jetzt als „Dokumentart:“ (wie FA; `notizAngabe(d,'Art')` liest beides).
+- **Auswählen** in „Deine Unterlagen“ (`[data-echt-auswahl]`): Alle-Haken mit Zwischenstand, 20 · 30 · 50, „Angaben ändern“ (Vorschau alt → neu, von Hand) und „Neu einordnen (n)“ (Kern + Vorbild + Person im Text, Marke „Vorbild“), Rückgängig.
+- **Steckbrief:** nach dem Speichern „n Unterlagen könnten zu NAME gehören – prüfen?“ (Person dazu, bisherige bleibt); Zahlendreher-Warnung `[data-zahlendreher]` ohne die Nummer.
+- **KI:** „Mit großer KI sortieren“ setzt die Vorbild-Zeile vor den Text (`vorbild.kiText`), dieselbe Maske verdeckt sie.
+- **#443 Personen:** `T().rahmen.personenStand` (Prüfwert, keine Angabe), Ereignis `privateakte:personen-geaendert` (aus `rahmenMerken`; Kontakt/Steckbrief speichern frischt auf) → Brücke `DO_RAHMEN.personenStand` + `do-rahmen-personen`;
+  erneute Übergabe aus dem Organizer gibt die genannte Person an `dokumentAusOrganizerAktualisieren` (nur Organizer-/KI-Zuordnungen fallen weg; Schalter `__organizerPersonPaAlt`).
+- **Griffe:** Fangzone ≥ 44 px am Griff der Seitenleiste nur über nicht Bedienbarem (Schalter `__fangzoneAlt`), größer bei Maus-Nähe/Berühren (`__griffNahAlt`), ✦-Ring über `::after`, Platz am Seitenende (`#main::after`).
+- Proben neu `akte-vorbild-0954` 23 (GEGEN=1 `__vorbildAlt` → 4 rot), `griffe-0954` 6 (GEGEN=1/2 je rot); `person-im-text` 15 (+personenStand), `stift-halten`/`akte-0926` an „Dokumentart:“ angepasst; Kern über den Klon
+  `run-akte-vorbild-tests` 11, `run-personen-131-tests` 8, `run-stapel-speichern-tests` 14. Fotos `docs/vorschau/akte-vorbild-0954/`, `docs/vorschau/griffe-0954/` (Griff nur unter 1000 px, darum kein 1280-Foto). Am Gerät ungeprüft.
+
 ## Lesetempo und Vorbild-Abgleich (19.12.2026, Bausitzung „PA-Organizer“ der HS5) – PR #245, Fassung 0.9.53 (Code 143), **veröffentlicht 19.12.2026** Android und Windows (Läufe 50545985373, 50545987049, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.53.md`, nicht erneut ausgeben; nächste 0.9.54 – Code 144
 
 - Klone: `datei-organizer` @ `b71ac8a` (DO 0.4.46: Lesetempo Hybrid + „Rest ≈“, Abgleich mit bestätigten Dokumenten `lib/vorbild.ts`, Bank aus der BLZ), `familienakte` @ `ae8ca65` (FA 2.28.130, Merge von #440: Organizer-Klon und Sortier-Kern mit Lesetempo, Vorbild, BLZ).

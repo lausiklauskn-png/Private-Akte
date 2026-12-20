@@ -10,6 +10,9 @@ import { ausstellerIch, ichImAnschriftfeld, ichJetzt, istEigenerName, nameNah as
 import { betraegeLesen, hauptRolle, centText, centAus, rolleAnzeige } from "./betraege.js";
 import { absenderAusGelerntem, lernregelAnwenden } from "./lernen.js";
 import { artMitModell, bereichMitModell } from "./wortmodell.js";
+import { BANKWORT, BUCHUNG, bankImKontoauszug, istKontoinhaber, kontoinhaber, zeitraumImKontoauszug } from "./konto.js";
+const kontoauszugAlt = () => !!globalThis.__kontoauszugAlt;
+import { istKontoinhaber as istKontoinhaber2 } from "./konto.js";
 const STUFEN = [
   { nr: 0, name: "Eingang", kurz: "alles in einem Ordner" },
   { nr: 1, name: "Art", kurz: "Dateikopf, Doppelte" },
@@ -124,6 +127,17 @@ ${voll}`));
         d.richtung = "aus";
       }
     }
+    {
+      const a = d.felder.absender;
+      if (/kontoauszug/i.test(d.felder.schriftstueck?.wert || "") && !d.email?.von && !textOhne(d) && a?.quelle !== "du" && a?.quelle !== "ki" && !kontoauszugAlt()) {
+        const bank = bankImKontoauszug(voll), inhaber = a && a.wert !== "unbekannt" && istKontoinhaber(a.wert, voll);
+        const istBank = !!a && a.wert !== "unbekannt" && !inhaber && BANKWORT.test(a.wert) && a.sicher;
+        if (bank && (!istBank || a.wert !== bank.name && a.wert.toLowerCase().startsWith(bank.name.toLowerCase()))) setze(d, "absender", { wert: bank.name, sicher: true, grund: bank.grund, quelle: "regel" });
+        else if (!bank && inhaber) setze(d, "absender", { wert: "unbekannt", sicher: false, grund: `\u201E${a.wert}\u201C ist der Kontoinhaber, nicht der Absender`, quelle: "regel" });
+        else if (!bank && a && BUCHUNG.test(a.wert)) setze(d, "absender", { wert: "unbekannt", sicher: false, grund: `\u201E${a.wert.slice(0, 40)}\u201C ist eine Buchungszeile, nicht der Absender`, quelle: "regel" });
+        if (d.richtung === "aus") d.richtung = void 0;
+      }
+    }
     absenderAusGelerntem(d, regeln);
     for (const r of regeln) lernregelAnwenden(d, r);
   }
@@ -147,11 +161,20 @@ ${voll}`));
           }
         }
       }
-      if ((!bz.sicher || /^(?:herrn?|frau)\s/i.test(bz.wert) && !hz?.sicher) && !globalThis.__personAktenAlt) {
+      if ((!bz.sicher || /^(?:herrn?|frau|familie)\s/i.test(bz.wert) && !hz?.sicher) && !globalThis.__personAktenAlt) {
         const pt = personAbgleich(voll);
         if (pt && (pt.sicher || !bz.sicher)) bz = { wert: pt.name, sicher: pt.sicher, grund: `aus der Akte: ${pt.treffer.join(", ") || "Treffer"}`, quelle: "regel" };
       }
+      if (/kontoauszug/i.test(d.felder.schriftstueck?.wert || "") && !kontoauszugAlt() && (!bz.sicher || bz.wert === "unbekannt" || /^(?:herrn?|frau|familie)\s/i.test(bz.wert))) {
+        const ki = kontoinhaber(voll);
+        if (ki) bz = { wert: ki, sicher: true, grund: "Kontoinhaber im Kopf des Kontoauszugs", quelle: "regel" };
+      }
       setze(d, "betrifft", bz);
+      if (/kontoauszug/i.test(d.felder.schriftstueck?.wert || "") && !kontoauszugAlt()) {
+        const zr = zeitraumImKontoauszug(voll);
+        if (zr) d.zeitraum = zr;
+        else delete d.zeitraum;
+      }
       const kz = kennzeichenImText(voll, { streng: true })[0];
       if (kz) d.fahrzeug = kz;
       const fr = erkenneFrist(voll, d.felder.datum?.wert, d.felder.datum?.sicher !== false);
@@ -165,7 +188,7 @@ ${voll}`));
         else if (g.auszahlung) setze(d, "betrag", { wert: `${g.auszahlung} \u20AC`, sicher: true, grund: "Auszahlungsbetrag der Gehaltsabrechnung", quelle: "regel" });
       }
       {
-        const liste = betraegeLesen(voll), gehalt = !!g || istGehaltsabrechnung(voll);
+        const liste = betraegeLesen(voll, d.felder.schriftstueck?.wert), gehalt = !!g || istGehaltsabrechnung(voll);
         const ausz = lohn ? centAus(lohn.wert) : g?.auszahlung ? centAus(g.auszahlung) : null;
         if (ausz) {
           const ohne = liste.filter((b2) => b2.rolle !== "auszahlung");
@@ -174,7 +197,8 @@ ${voll}`));
         }
         const haupt = hauptRolle(d.felder.schriftstueck?.wert, liste, gehalt), hb = liste.find((b2) => b2.rolle === haupt);
         d.betraege = liste;
-        if (hb && hb.sicher && !d.felder.betrag?.sicher && centAus(d.felder.betrag?.wert) !== hb.cent) setze(d, "betrag", { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(hb.rolle)}: ${hb.grund || ""}`.trim(), quelle: "regel" });
+        const kontoHaupt = haupt === "saldo-neu" && d.felder.betrag?.quelle !== "du" && d.felder.betrag?.quelle !== "ki";
+        if (hb && hb.sicher && (!d.felder.betrag?.sicher || kontoHaupt) && centAus(d.felder.betrag?.wert) !== hb.cent) setze(d, "betrag", { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(hb.rolle)}: ${hb.grund || ""}`.trim(), quelle: "regel" });
       }
     }
     for (const r of regeln) lernregelAnwenden(d, r);
@@ -220,7 +244,7 @@ const KERN_FELDER = ["schriftstueck", "kategorie"];
 const unsicherKern = (d) => offeneFelder(d).some((f) => f === "schriftstueck" || f === "kategorie");
 const offeneNebenfelder = (d) => offeneFelder(d).filter((f) => f !== "schriftstueck" && f !== "kategorie");
 const vonHandGeaendert = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
-const KERN_STAND = "2.28.129";
+const KERN_STAND = "2.28.131";
 function neuEinordnen(d, regeln = []) {
   if (gesperrt(d) || d.stufe < 2) return d;
   const frisch = siebe({ ...d, felder: {}, bestaetigt: {}, gehalt: void 0, fahrzeug: void 0, stufe: 1 }, d.stufe, regeln);
@@ -231,7 +255,7 @@ function neuEinordnen(d, regeln = []) {
   const gehalt = istGehaltsabrechnung(text);
   const falsch = (k, a, n) => {
     if (!n || n.wert === a.wert) return false;
-    if (k === "absender") return istEigenerName(a.wert, text);
+    if (k === "absender") return istEigenerName(a.wert, text) || /kontoauszug/i.test(frisch.felder.schriftstueck?.wert || "") && !kontoauszugAlt() && istKontoinhaber(a.wert, text);
     if (k === "datum") {
       const [j, m, t] = a.wert.split("-"), roh = `${t}\\.${m}\\.(?:${j}|${j.slice(2)})`;
       if (new RegExp(`(?:eintritt|austritt|geburt\\w*|geb\\.|geboren)[^\\n]{0,20}?${roh}`, "i").test(text)) return true;
@@ -256,9 +280,26 @@ function neuEinordnen(d, regeln = []) {
     }
     if (w) felder[k] = w;
   }
+  let bestaetigtNeu = d.bestaetigt;
+  {
+    const p = felder.betrifft;
+    if (p?.wert && p.wert !== "unbekannt" && (vonHand(p) || bestaetigt("betrifft", p)) && !globalThis.__personKonfliktAlt) {
+      const pt = personAbgleich(text), gl = (a, b) => {
+        const x = a.toLowerCase().replace(/[^a-zäöüß]/g, ""), y = b.toLowerCase().replace(/[^a-zäöüß]/g, "");
+        return !!x && !!y && (x.includes(y) || y.includes(x));
+      };
+      if (pt?.sicher && pt.treffer.some((t) => /nummer/i.test(t)) && !gl(pt.name, p.wert) && !/^bitte prüfen/.test(p.grund || "")) {
+        felder.betrifft = { ...p, sicher: false, grund: `bitte pr\xFCfen: die Akte ordnet \u201E${pt.name}\u201C zu (${pt.treffer.join(", ")}) \u2013 gespeichert \u201E${p.wert}\u201C` };
+        if (bestaetigtNeu?.betrifft) {
+          bestaetigtNeu = { ...bestaetigtNeu };
+          delete bestaetigtNeu.betrifft;
+        }
+      }
+    }
+  }
   const eigen = (d.betraege || []).filter((b) => b.quelle !== "regel");
   const betraege = [...eigen, ...(frisch.betraege || []).filter((b) => !eigen.some((e) => e.rolle === b.rolle))];
-  return { ...d, felder, gehalt: frisch.gehalt ?? d.gehalt, fahrzeug: frisch.fahrzeug ?? d.fahrzeug, richtung: frisch.richtung ?? d.richtung, ...betraege.length ? { betraege } : {}, ...geaendert.length ? { neuEingeordnet: geaendert } : {} };
+  return { ...d, felder, ...bestaetigtNeu !== d.bestaetigt ? { bestaetigt: bestaetigtNeu } : {}, gehalt: frisch.gehalt ?? d.gehalt, fahrzeug: frisch.fahrzeug ?? d.fahrzeug, richtung: frisch.richtung ?? d.richtung, ...betraege.length ? { betraege } : {}, ...geaendert.length ? { neuEingeordnet: geaendert } : {} };
 }
 export {
   KERN_FELDER,
@@ -270,6 +311,7 @@ export {
   gesperrt,
   haushaltSetzen,
   ichSetzen,
+  istKontoinhaber2 as istKontoinhaber,
   istUnsicher,
   neuEinordnen,
   offeneFelder,
