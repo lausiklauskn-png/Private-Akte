@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Unten frei, FA 2.28.133 (21.12.2026, Bausitzung „PA-Organizer“ der HS5; Gerätefund Klaus in der FA: Tablet quer, Navigationsleiste eingeblendet – „APK wird geladen …“ und Leisten unten lagen darunter) – Zweig `claude/pa-0956-unten-frei`, Fassung 0.9.56 (Code 146, Ansage HS5), nicht ausgegeben
+## Unten frei, FA 2.28.133 (21.12.2026, Bausitzung „PA-Organizer“ der HS5; Gerätefund Klaus in der FA: Tablet quer, Navigationsleiste eingeblendet – „APK wird geladen …“ und Leisten unten lagen darunter) – PR #251, Fassung 0.9.56 (Code 146), **veröffentlicht 21.12.2026** Android und Windows (Läufe 50787418827, 50787422632, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.56.md`, nicht erneut ausgeben; nächste 0.9.57 – Code 147
 
 - Klon `familienakte` @ `71398e0` (FA 2.28.133, #451 „unten frei“; Kalender und Stapel im Rahmen bringen die FA-Regeln mit ihren Stilen mit).
 - **Hülle Android (`MainActivity` der Akte, nach `super.onCreate`):** `untenFreiAnbinden` – Listener an der WebView (eigener Umgang mit den Insets bleibt über
