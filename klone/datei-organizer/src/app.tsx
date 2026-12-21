@@ -311,11 +311,14 @@ function useOrganizer() {
     // HS4/Klaus 17.12. (0.4.44 im Rahmen: eine PDF über „Einzelne Dateien“ ersetzte 415 sortierte Dateien): steht schon etwas in der Liste,
     // kommt Neues immer DAZU. Derselbe Ordner noch einmal (z. B. „Zuletzt“) ergänzt ebenso; ein ANDERER Ordner ersetzt nur nach Rückfrage
     // (Abbrechen = dazu), und vorher wird der Stand gesichert (organizer-index.json im Ordner bzw. im Gerätespeicher).
+    // 0.4.50 (HS5/Klaus 21.12.: „eine PDF importiert, alle anderen waren weg“): JEDER Einstieg legt dazu, sobald die Liste nicht leer ist –
+    // auch ein anderer Ordner (vorher Rückfrage „OK = ersetzen“). Ersetzen gibt es nur noch über „Neu beginnen“/„Leeren“ (leeren zuerst).
+    // Schalter `__ersetzenAlt` nur für die Gegenprobe.
     if (!dazu && dateienRef.current.length) {
       const anderer = q.art !== "auswahl" && q.name !== ordnerRef.current;
       const n = dateienRef.current.length;
-      if (anderer && window.confirm(`„${q.name}“ statt der ${n} Dateien in der Liste öffnen?\n\nOK = ersetzen (der jetzige Stand mit Bestätigtem und Korrekturen wird vorher gesichert und kommt zurück, wenn du „${ordnerRef.current || "den Ordner"}“ wieder öffnest).\nAbbrechen = zu den ${n} Dateien hinzufügen.`)) {
-        zeigeMeldung({ text: `Sichere den Stand von „${ordnerRef.current}“ …` }); zeigeFortschritt({ phase: "suchen", fertig: 0, gesamt: 0, name: q.name }); // sofort sichtbar, nie still
+      if ((window as unknown as { __ersetzenAlt?: boolean }).__ersetzenAlt && anderer && window.confirm(`„${q.name}“ statt der ${n} Dateien in der Liste öffnen?`)) {
+        zeigeMeldung({ text: `Sichere den Stand von „${ordnerRef.current}“ …` }); zeigeFortschritt({ phase: "suchen", fertig: 0, gesamt: 0, name: q.name });
         await standSichernRef.current("vor dem Ersetzen");
       } else dazu = true;
     }
@@ -325,6 +328,18 @@ function useOrganizer() {
     let liste: QuellDatei[];
     try { liste = await q.dateien(); } catch (e) { zeigeFortschritt(null); zeigeMeldung({ text: `Ordner „${q.name}“ nicht lesbar: ${(e as Error).message}. Die Anzeige ist unverändert.`, art: "fehler" }); return; }
     if (!liste.length) { zeigeFortschritt(null); zeigeMeldung({ text: `In „${q.name}“ liegen keine lesbaren Dateien. Die Anzeige ist unverändert.`, art: "halt" }); return; }
+    // 0.4.50: eine einzeln gewählte/geteilte/gescannte Datei mit demselben Namen wie ein Eintrag der Liste überschreibt ihn nicht (vorher ersetzte sie ihn
+    // samt Text, Stapel-Stand und Gerätekopie) – sie bekommt einen eigenen Pfad „Name (2).pdf“; ist der Inhalt gleich, bleibt nur der alte Eintrag.
+    const umbenannt = new Map<string, string>(); // neuer Pfad → vorhandener Pfad
+    if (dazu && q.art === "auswahl" && !(window as unknown as { __ersetzenAlt?: boolean }).__ersetzenAlt) {
+      const belegt = new Set(dateienRef.current.map((d) => d.pfad.split(" › ")[0].toLocaleLowerCase("de")));
+      liste = liste.map((qd) => {
+        if (!belegt.has(qd.pfad.toLocaleLowerCase("de"))) { belegt.add(qd.pfad.toLocaleLowerCase("de")); return qd; }
+        const punkt = qd.pfad.lastIndexOf("."), schnitt = punkt > qd.pfad.lastIndexOf("/") ? punkt : qd.pfad.length;
+        let i = 2, n = ""; do { n = `${qd.pfad.slice(0, schnitt)} (${i++})${qd.pfad.slice(schnitt)}`; } while (belegt.has(n.toLocaleLowerCase("de")));
+        belegt.add(n.toLocaleLowerCase("de")); umbenannt.set(n, qd.pfad); return { ...qd, pfad: n };
+      });
+    }
     // Stapeltrennung als Schritt ③ (0.4.42): ist eine PDF dabei, kommt erst das Stapel-Werkzeug; es ruft danach mit `direkt` wieder
     // hierher. Nicht beim erfundenen Testordner (Vorführung, kein Eingang).
     // 2.28.121 (HS2 C12): ein Ordner, den die App wieder öffnen kann, mit PDFs → erst nur gewählt; vorn steht „▶ Alles automatisch verarbeiten“,
@@ -443,8 +458,16 @@ function useOrganizer() {
       // überschrieb sonst eine spätere die frühere, und Briefe fielen aus der Liste (16 von 271 in der Speicher-Probe).
       const jetzt0 = dateienRef.current;
       // HS4/Klaus 17.12.: dieselbe Datei (gleicher Pfad, gleicher Inhalt) noch einmal geliefert und schon von dir bearbeitet → die bearbeitete bleibt
-      const bearbeitet = new Map(jetzt0.filter((d) => d.haken || Object.values(d.bestaetigt || {}).some(Boolean)).map((d) => [d.pfad, d]));
+      // 0.4.50: gleicher Pfad und gleicher Inhalt → der vorhandene Eintrag bleibt immer (Text, Lese-/Stapel-Stand, Felder), nicht nur bearbeitete
+      const alt = (window as unknown as { __ersetzenAlt?: boolean }).__ersetzenAlt;
+      const bearbeitet = new Map(jetzt0.filter((d) => !alt || d.haken || Object.values(d.bestaetigt || {}).some(Boolean)).map((d) => [d.pfad, d]));
       frisch = frisch.map((d) => { const a = bearbeitet.get(d.pfad); return a && (a.sha256 ? a.sha256 === d.sha256 : a.groesse === d.groesse) ? a : d; });
+      // umbenannte Doppel: gleicher Inhalt wie der vorhandene Eintrag → nur der alte bleibt (die neue Kopie geht wieder weg)
+      if (umbenannt.size) {
+        const nachPfad = new Map(jetzt0.map((d) => [d.pfad, d])), doppelt: string[] = [];
+        frisch = frisch.filter((d) => { const v = umbenannt.get(d.pfad); const a = v ? nachPfad.get(v) : undefined; if (a && a.sha256 && a.sha256 === d.sha256) { doppelt.push(d.pfad); return false; } return true; });
+        if (doppelt.length) void kopienVergessen(doppelt);
+      }
       let alle = markieren([...jetzt0.filter((d) => !pfade.has(d.pfad)).map((d) => ({ ...d, doppeltVon: undefined })), ...frisch]);
       if (stufe >= 4) alle = absenderVereinheitlichen(alle);
       stapel.current = [];
@@ -485,10 +508,13 @@ function useOrganizer() {
     const auff = fertig.filter((d) => d.auffaellig).length, dopp = fertig.filter((d) => d.doppeltVon).length;
     { const anh = fertig.filter((d) => d.pfad.includes(" › ")).length; // eine Zahl überall: Dateien im Ordner, Mail-Anhänge eigens (HS2 15.12.)
     setMeldung({ text: `${fertig.length - anh} Dateien im Eingang${anh ? ` (+${anh} ${anh === 1 ? "Anhang" : "Anhänge"} aus Mails)` : ""} · Sieb 1 fertig: ${auff} auffällig, ${dopp} doppelt${ausIndex ? ` · ${ausIndex} aus dem gespeicherten Index wiedererkannt` : ""}${weiter}.`, art: auff ? "halt" : undefined }); }
-    // Kopien, die zu keiner Datei der neuen Liste gehören, gehen weg (wartende Stapel sind geschützt).
-    void kopienPfade().then((alle) => kopienVergessen(alle.filter((k) => !kopienSchutz.has(k) && !fertig.some((d) => d.pfad === k || d.pfad.startsWith(`${k} › `)))));
-    // ebenso Briefe im Arbeitsordner, die zur alten Liste gehörten (2.28.121)
-    { const halten = new Set(fertig.map((d) => d.pfad.split(" › ")[0])); const weg = arbeitPfade().filter((p) => !halten.has(p)); if (weg.length) void arbeitRaeumen(weg, (e) => arbeitOeffnenRef.current(e)); }
+    // 0.4.50: hier wird nichts mehr weggeräumt – die Liste war leer (Ersetzen gibt es nur über „Neu beginnen“/„Leeren“, die selbst freigeben).
+    // Eine leere Liste kann auch heißen „noch nicht geladen“ bzw. Arbeitsordner nicht erreichbar: dann löschte das Aufräumen Gerätekopien und
+    // Briefe, die zum gemerkten Stand gehören (HS5 21.12.). Der alte Weg nur für die Gegenprobe.
+    if ((window as unknown as { __ersetzenAlt?: boolean }).__ersetzenAlt) {
+      void kopienPfade().then((alle) => kopienVergessen(alle.filter((k) => !kopienSchutz.has(k) && !fertig.some((d) => d.pfad === k || d.pfad.startsWith(`${k} › `)))));
+      const halten = new Set(fertig.map((d) => d.pfad.split(" › ")[0])); const weg = arbeitPfade().filter((p) => !halten.has(p)); if (weg.length) void arbeitRaeumen(weg, (e) => arbeitOeffnenRef.current(e));
+    }
   }, [dateien, stufe, regeln, ordnerName, leistung, laufHolen, laufMerken, laufWeg]);
 
   // Geteilt an die App (Android) bzw. „Öffnen mit“ (Windows): Kopien kommen zum Bestand dazu, wie beim Hineinziehen.
@@ -570,7 +596,8 @@ function useOrganizer() {
   }, [arbeitOeffnen]);
   // Beim Start einmal: verwaiste Kopien (z. B. nach einem abgebrochenen Hintergrundlauf) und liegengebliebene Briefe im Arbeitsordner.
   const aufgeraeumt = useRef(false);
-  useEffect(() => { if (!geladen || aufgeraeumt.current) return; aufgeraeumt.current = true; void speicherAufraeumen(dateienRef.current, angefangen).catch(() => {}); }, [geladen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 0.4.50: nie mit leerer Liste oder nicht erreichbarem Arbeitsordner – dann ist der gemerkte Stand nicht geladen, und das Aufräumen löschte alles.
+  useEffect(() => { if (!geladen || aufgeraeumt.current) return; aufgeraeumt.current = true; if (arbeitFehlt || !dateienRef.current.length) return; void speicherAufraeumen(dateienRef.current, angefangen).catch(() => {}); }, [geladen]); // eslint-disable-line react-hooks/exhaustive-deps
   /** „Freigeben“ an der Zeile „In der App gemerkt“ (HS2 A4). pruefen = nur zählen, was dabei aus der Liste müsste (lag nur als Kopie hier). */
   const speicherFreigeben = useCallback(async (pruefen: boolean): Promise<{ bytes: number; verlieren: string[] }> => {
     const kopien = new Set(await kopienPfade()), vorher = (await kopienStand()).bytes;

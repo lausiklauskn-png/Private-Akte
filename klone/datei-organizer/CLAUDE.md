@@ -24,6 +24,15 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   „An Private Brain Pro“; Ziel-Zeile (eigenständig, mit Tresor): dritte Wahl „Private Brain Pro (über Pro-Tresor)“; im Rahmen mit drei Zielen der Hülle Haken nebeneinander,
   Knopf „An die Familienakte und Private Brain Pro übergeben“. **Hülle:** `DoTresorPlugin.senden` lässt „private-brain“ zu. **Windows:** hat keinen Pro-Tresor-Weg (kein DoTresor in der Engine) –
   dort gibt es das Ziel nicht, wie bei den zwei Akten.
+- **Nie mehr Daten verlieren beim Hinzufügen (HS5/Klaus 21.12., Gerätefund: „eine PDF importiert, alle anderen waren weg“; `src/app.tsx` `einlesenAus`):**
+  jeder Einstieg legt DAZU, sobald die Liste nicht leer ist – auch ein anderer Ordner (bis 0.4.49 Rückfrage „OK = ersetzen“; Testordner, Ordner am PC, Ordner auf dem Gerät, „Zuletzt“).
+  Ersetzt wird nur noch über „Neu beginnen“/„Leeren“. Gleicher Name, anderer Inhalt (einzeln gewählt, gezogen, geteilt, Scan) → eigener Pfad „Name (2).ext“ statt den Eintrag samt Text,
+  Stapel-Stand und Gerätekopie zu überschreiben; gleicher Pfad und gleicher Inhalt → der vorhandene Eintrag bleibt immer (vorher nur bearbeitete). Kein Aufräumen von Gerätekopien und
+  Arbeitsordner-Briefen beim Laden in eine leere Liste und beim Start mit leerer Liste oder nicht erreichbarem Arbeitsordner (dann ist der gemerkte Stand nicht geladen). Schalter `__ersetzenAlt`.
+  Einstiege (alle über `einlesenAus`): Fläche (Tipp: Ordner am PC/Gerät bzw. Dateiwahl; Hineinziehen – so auch FA/PA „Im Organizer ansehen“), Einzelne Dateien, Ordner hochladen, Testordner,
+  „Zuletzt“, Foto/Scan, Teilen an die App/„Öffnen mit“, Finden (Fläche, Dateiwahl), Stapel-Fenster (Trennung stimmt, Hintergrund), automatischer Lauf, Weitermachen, „Selbst prüfen“/„Nur einlesen“.
+  Probe `tests/dazu-probe.mjs` (25: Ausgangslage getrennter Stapel + Scan + Brief mit Gerätekopien, sieben Einstiege, Fälle a–e inkl. Update von 0.4.49), Gegenprobe gegen 76fe197 ROT (11),
+  Selbst-Gegenprobe (gemerkter Stand gelöscht) ROT; `ersetzen-probe` auf „keine Rückfrage, dazu“ umgestellt (8).
 - Probe `tests/private-brain-probe.mjs` (13), Gegenprobe gegen 0.4.49 76fe197 ROT (8); `ui-probe` erwartet drei Tresor-Knöpfe. Fotos `docs/vorschau/0.4.50/private-brain-*`. Am Gerät ungeprüft.
 
 ## 0.4.49 (Code 89, Vorrat v70; HS5 21.12.2026, Sammel mit FA 2.28.133) – **veröffentlicht 21.12.** Android und Windows (Läufe 50807265377/50808677626, Release `v0.4.49`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.49.json`), nicht erneut ausgeben; nächste 0.4.50 (Code 90)

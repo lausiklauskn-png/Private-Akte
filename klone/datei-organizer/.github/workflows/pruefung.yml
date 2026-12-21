@@ -487,6 +487,13 @@ jobs:
           git fetch -q --depth 1 origin e2f5b54a2be70089b76e40f2bb54b63a3b76a6f0 || true
           mkdir -p "$RUNNER_TEMP/alt-paket-126" && git archive e2f5b54a2be70089b76e40f2bb54b63a3b76a6f0 stapel-werkzeug | tar -x -C "$RUNNER_TEMP/alt-paket-126"
           if node scripts/run-trennstellen-tests.mjs --wurzel "$RUNNER_TEMP/alt-paket-126"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.50 – jeder Einstieg legt dazu, Liste übersteht a–e (Gegenprobe alter Organizer 76fe197 und Selbst-Gegenprobe müssen ROT sein)
+        run: |
+          git fetch -q --depth 1 origin 76fe197f66acf759a8496513f7f43abaaaf5213c || true
+          mkdir -p "$RUNNER_TEMP/alt-dazu" && git archive 76fe197f66acf759a8496513f7f43abaaaf5213c app testdaten | tar -x -C "$RUNNER_TEMP/alt-dazu"
+          node tests/dazu-probe.mjs --alt "$RUNNER_TEMP/alt-dazu"
+          if node tests/dazu-probe.mjs --app "$RUNNER_TEMP/alt-dazu"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          if node tests/dazu-probe.mjs --sabotage --alt "$RUNNER_TEMP/alt-dazu"; then echo "Selbst-Gegenprobe NICHT rot"; exit 1; else echo "Selbst-Gegenprobe rot wie erwartet"; fi
       - name: 0.4.50 – drittes Ziel „Private Brain Pro“ (Pro-Tresor, Fach eingang-private-brain; Rahmen mit drei Zielen)
         run: node tests/private-brain-probe.mjs
       - name: 0.4.50 – Gegenprobe gegen 76fe197 (0.4.49) muss ROT sein

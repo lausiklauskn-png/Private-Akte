@@ -1,8 +1,8 @@
 // Probe „Liste nie still ersetzt“ (HS4/Klaus 17.12.2026: 0.4.44 im Rahmen der FA – eine PDF über „Einzelne Dateien“ ersetzte 415 sortierte Dateien).
 // Nur erfundene Dateien.
 //  A  „Einzelne Dateien“ zu einer sortierten Liste: Liste bleibt und wächst, Haken bleiben, keine Rückfrage
-//  B  anderer Ordner: Rückfrage; Abbrechen = hinzufügen
-//  C  OK = ersetzen, der Stand vorher gesichert (Gerätespeicher)
+//  B  anderer Ordner: 0.4.50 (HS5/Klaus 21.12.) keine Rückfrage mehr, er kommt immer dazu
+//  C  ersetzt wird nur über „Neu beginnen“ (leert zuerst); danach lädt ein Ordner normal
 //  D  „Neu beginnen“ sichert; derselbe Ordner wieder → Bestätigtes wiedererkannt
 //  E  Ordnerwahl vor dem Laden des gemerkten Stands wartet und ergänzt (HS5 17.12.)
 //   node tests/ersetzen-probe.mjs                        → grün
@@ -54,11 +54,11 @@ try {
     soll(`Liste bleibt und wächst (${v?.n} → ${n?.n})`, v?.n === 12 && n?.n === 13);
     soll(`Haken bleiben (${v?.haken} → ${n?.haken})`, v?.haken === 3 && n?.haken === 3);
     soll(`keine Rückfrage beim Hinzufügen (${dialoge.length})`, dialoge.length === 0);
-    console.log("B: anderer Ordner (Testordner) – Rückfrage, Abbrechen = dazu");
-    antwort = false; await p.locator("[data-testordner]").click().catch(() => {}); await fertig(p);
+    console.log("B: anderer Ordner (Testordner) – 0.4.50: keine Rückfrage, kommt dazu (auch wer „OK“ tippen würde)");
+    antwort = true; await p.locator("[data-testordner]").click().catch(() => {}); await fertig(p);
     const b = await stand(p);
-    soll(`Rückfrage gezeigt und Abbrechen fügt hinzu (${dialoge.length} Rückfrage, ${b?.n} Dateien, ${b?.haken} Haken)`, dialoge.length === 1 && /statt der 13 Dateien/.test(dialoge[0] || "") && b?.n === 117 && b?.haken === 3);
-    console.log("C: OK = ersetzen, vorher gesichert");
+    soll(`ohne Rückfrage hinzugefügt (${dialoge.length} Rückfrage, ${b?.n} Dateien, ${b?.haken} Haken)`, dialoge.length === 0 && b?.n === 117 && b?.haken === 3);
+    console.log("C: ersetzt nur über „Neu beginnen“, vorher gesichert");
     antwort = true; dialoge = [];
     // gleiche Rückfrage über einen frischen Stand: erst auf 13 zurück (neue Seite), dann Testordner mit OK
     await k.close(); }
@@ -68,11 +68,13 @@ try {
     await p.locator("[data-dateien-eingabe]").setInputFiles(Array.from({ length: 12 }, (_, i) => brief(i + 1))); await fertig(p);
     await sieben(p); await haken(p, 3);
     await p.evaluate(() => { location.hash = "ordner"; }); await p.waitForTimeout(300);
+    await p.locator("[data-neu-beginnen]").click({ force: true }).catch(() => {}); await p.waitForTimeout(800);
+    const s = await sicherung(p, "Ausgewählte Dateien");
+    soll(`„Neu beginnen“ hat den Stand vorher gesichert (${s} Dateien in der Sicherung)`, s === 12);
+    await p.evaluate(() => { location.hash = "ordner"; }); await p.waitForTimeout(300);
     dialoge = []; await p.locator("[data-testordner]").click().catch(() => {}); await fertig(p);
     const c = await stand(p);
-    soll(`nach OK ersetzt (${c?.n} Dateien, „${c?.ordner}“)`, dialoge.length === 1 && c?.n === 104);
-    const s = await sicherung(p, "Ausgewählte Dateien");
-    soll(`Stand vorher gesichert (${s} Dateien in der Sicherung)`, s === 12);
+    soll(`nach „Neu beginnen“ lädt der Ordner allein (${c?.n} Dateien, „${c?.ordner}“), keine Rückfrage`, dialoge.length === 0 && c?.n === 104);
     console.log("D: „Neu beginnen“ sichert, derselbe Ordner bringt die Haken zurück");
     await sieben(p); await haken(p, 4);
     const d0 = await stand(p);

@@ -47,7 +47,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - `app.js`: `PrivateAkteRahmen.ziele` dritter Eintrag `{ id:'private-brain', name:'Private Brain Pro', art:'app', ueber:'pro-tresor' }`, `zielBereit('private-brain')` (Grund `PB_NICHT_BEREIT`), Nachricht mit `ziel:'private-brain'` → `T().organizer.anFamilienakte(…, ziel)` und `anFaSenden(…, ziel)`;
   Zeile „An Private Brain Pro übergeben · k von n“. `src/tresor.ts` `anFamilienakte` mit `ziel` (nur der Wortlaut „an Private Brain Pro … es holt“). Brücke `rahmen/organizer-bruecke.js` reicht `ziel:"private-brain"` und `art` durch.
   `PaTresorPlugin.senden` erlaubt jetzt auch `private-brain` (das Fach kennt das Tresor-Paket des Klons schon).
-- Klone: `datei-organizer` @ `71363cf` (DO 0.4.50 #217, Zweig), `familienakte` @ `8d39e8e` (FA 2.28.134 #454, Zweig) – nach dem Merge dort auf den main-Stand nachziehen (Squash ändert die Kennung).
+- **Jeder Einstieg legt dazu (HS5/Klaus 21.12., Datenverlust):** kommt mit dem Klon (DO `einlesenAus`: kein Ersetzen über einen anderen Ordner, gleicher Name → „Name (2)“, kein Aufräumen bei leerer Liste).
+  Probe `tests/organizer-dazu-0957.cjs` 4 (Ausgangslage getrennter Stapel + Scan + Brief in `PrivateAkteOrganizer1`, Hineinziehen, gleicher Name, Rahmen zu und auf; GEGEN=1 → 2 rot). Läuft wie die übrigen `tests/*.cjs` nicht in der CI.
+- Klone: `datei-organizer` @ `71cd116` (DO 0.4.50 #217, Zweig), `familienakte` @ `dd07feb` (FA 2.28.134 #454, Zweig) – nach dem Merge dort auf den main-Stand nachziehen (Squash ändert die Kennung).
 - Proben: `organizer-125` 23 (+4: Ziele mit Private Brain Pro, gesperrt mit Grund, Datei + Index ins Fach, Antwort; Gegenprobe gegen main ca64f0d 5 rot), `probe.cjs` 658/0, `test-native` 76, `npm test` grün.
   Fotos `docs/vorschau/private-brain-0957/organizer-ziel-{360,1280}.png`. Am Gerät ungeprüft.
 
