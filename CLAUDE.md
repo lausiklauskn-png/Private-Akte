@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Erneute Übergabe ohne Doppelte, FA 2.28.132 / DO 0.4.48 (20./21.12.2026, Bausitzung „PA-Organizer“ der HS5) – Zweig `claude/pa-0955`, Fassung 0.9.55 (Code 145, Ansage HS5), nicht ausgegeben
+## Erneute Übergabe ohne Doppelte, FA 2.28.132 / DO 0.4.48 (20./21.12.2026, Bausitzung „PA-Organizer“ der HS5) – PR #249, Fassung 0.9.55 (Code 145), **veröffentlicht 21.12.2026** Android und Windows (Läufe 50698885901, 50698887868, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.55.md`, nicht erneut ausgeben; nächste 0.9.56 – Code 146
 
 - Klone: `familienakte` @ `75a19fe` (FA 2.28.132 mit #448 erneute Organizer-Übergabe über Herkunft/Text, #449 Sortier-Kern lohnreihe/neu-auswerten), `datei-organizer` @ `ece7a3b`
   (DO 0.4.48: halber Stapel nach Neustart fortsetzen, Herkunft je getrenntem Brief im Index, Absender-Schnitt/Titel nie nur Datum, Gehaltsabrechnungen, Vorschau 60 s, Lesen-Zeile, „Neu auswerten“).
