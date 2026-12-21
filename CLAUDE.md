@@ -41,6 +41,21 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Unten frei, FA 2.28.133 (21.12.2026, Bausitzung „PA-Organizer“ der HS5; Gerätefund Klaus in der FA: Tablet quer, Navigationsleiste eingeblendet – „APK wird geladen …“ und Leisten unten lagen darunter) – Zweig `claude/pa-0956-unten-frei`, Fassung 0.9.56 (Code 146, Ansage HS5), nicht ausgegeben
+
+- Klon `familienakte` @ `71398e0` (FA 2.28.133, #451 „unten frei“; Kalender und Stapel im Rahmen bringen die FA-Regeln mit ihren Stilen mit).
+- **Hülle Android (`MainActivity` der Akte, nach `super.onCreate`):** `untenFreiAnbinden` – Listener an der WebView (eigener Umgang mit den Insets bleibt über
+  `ViewCompat.onApplyWindowInsets`; der Listener von SystemBars am DecorView wird nicht ersetzt) und Layout-Listener; `untenFreiMessen`: sichtbare Navigationsleiste
+  aus den rohen Insets des Fensters minus Abstand der WebView-Unterkante zum Fensterrand (= schon gehaltener Rand), in CSS-px → CSS-Variable **`--unten-frei`**
+  (0 = Variable weg), dazu `pa_unten_frei` im Speicher der Seite (`app.js` setzt sie beim Start – nach einem Neuladen gilt sie gleich); auch bei `onResume`.
+- **Regel für Neues:** alles, was unten fixiert ist, rechnet `calc(<Abstand> + var(--unten-frei))` (ab Werk `env(safe-area-inset-bottom)`). Umgestellt (`app.css` Ende, `copilot.css` Ende):
+  Meldung `.toast`, `.kopie-meldung`, `.stapelleiste`, Vorbild-Zeile `.vbz`, `.pa-denkt.fest`, `.leiste`, Fenster (`.fenster` Polster, mittig mit Abstand), ⋯-Menü (Höhe),
+  `.seitenleiste.unten`, Rahmen der Tools (`.rahmenfenster` Polster, `.stapelrahmen` Höhe – schützt die Klone im Rahmen), Seitenende `#main::after`, ✦ `.cp-stern`, Co-Pilot `.cp`
+  (normal/voll); `copilot.js` `untenFrei()` (Messkästchen) für `lage()` und das Ziehen des ✦. Das Update-Fähnchen der Akte steht oben (nicht betroffen).
+- Proben: neu `unten-frei-0956` 12 (360×740 und 1280×800, simulierte Leiste 48 px: Meldung, Stapel-Leiste, ✦, Co-Pilot, offenes Fenster ≥ 8 px darüber; Gegenprobe im Lauf und GEGEN=1
+  Hülle gibt nichts weiter → 6 rot), `test-native` 76 (+3, mit Gegenprobe). Fotos `docs/vorschau/unten-frei-0956/`. **Grenzen:** am Gerät ungeprüft, Java nur in der CI gebaut;
+  die Klone im Rahmen (Organizer, Workflow PDF, Private Brain) rechnen die Leiste nicht selbst ein – der Rahmen endet über ihr.
+
 ## Erneute Übergabe ohne Doppelte, FA 2.28.132 / DO 0.4.48 (20./21.12.2026, Bausitzung „PA-Organizer“ der HS5) – PR #249, Fassung 0.9.55 (Code 145), **veröffentlicht 21.12.2026** Android und Windows (Läufe 50698885901, 50698887868, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.55.md`, nicht erneut ausgeben; nächste 0.9.56 – Code 146
 
 - Klone: `familienakte` @ `75a19fe` (FA 2.28.132 mit #448 erneute Organizer-Übergabe über Herkunft/Text, #449 Sortier-Kern lohnreihe/neu-auswerten), `datei-organizer` @ `ece7a3b`

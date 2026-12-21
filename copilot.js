@@ -190,6 +190,12 @@
     const teile = [...document.body.children].filter(e => !['cp', 'cp-stern', 'glocke', 'toast', 'tipp'].includes(e.id) && !['SCRIPT', 'IFRAME', 'STYLE'].includes(e.tagName));
     return { name:o.toolName, text:teile.map(e => e.innerText || '').join('\n').trim() }; }
   /* Platz: klein und normal lassen sich verschieben; mindestens 72 px bleiben im Bild. Breit (ab 900 px) gilt auch das gezogene Maß. */
+  // 0.9.56 Unten frei (wie FA 2.28.133): eine eingeblendete Android-Navigationsleiste (`--unten-frei`) zählt nicht zum Bild.
+  function untenFrei(){
+    let m = document.querySelector('.cp-unten-mass');
+    if (!m) { m = document.createElement('div'); m.className = 'cp-unten-mass'; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); }
+    return m.getBoundingClientRect().height || 0;
+  }
   function lage(){
     const o = $('cp'); if (!o) return;
     if (Z.groesse === 'voll') { o.style.transform = ''; o.style.width = ''; o.style.height = ''; return; }
@@ -199,7 +205,7 @@
     const r = o.getBoundingClientRect();
     // Klaus 02.12.2026 (Bild am geteilten Bildschirm: Eingabe mit Mikrofon unten abgeschnitten): seitlich darf es beiseitegeschoben werden,
     // nach unten nicht – die Eingabezeile bleibt immer ganz im Bild (oben ebenso der Kopf zum Greifen).
-    const x = Math.min(Math.max(Z.x, 72 - r.right), innerWidth - 72 - r.left), y = Math.min(Math.max(Z.y, 4 - r.top), innerHeight - 4 - r.bottom);
+    const x = Math.min(Math.max(Z.x, 72 - r.right), innerWidth - 72 - r.left), y = Math.min(Math.max(Z.y, 4 - r.top), innerHeight - 4 - untenFrei() - r.bottom);
     o.style.transform = `translate(${x}px,${y}px)`;
   }
   function bauen(){
@@ -249,7 +255,7 @@
       let zug = null; const ort = lies(KNOPF); if (ort && Number.isFinite(ort.x) && Number.isFinite(ort.y)) b.style.transform = `translate(${ort.x}px,${ort.y}px)`;
       b.addEventListener('pointerdown', ev => { const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(b.style.transform); zug = { sx:ev.clientX, sy:ev.clientY, x:m ? +m[1] : 0, y:m ? +m[2] : 0, weit:false }; try { b.setPointerCapture(ev.pointerId); } catch { /* ohne Fang */ } });
       b.addEventListener('pointermove', ev => { if (!zug) return; const dx = ev.clientX - zug.sx, dy = ev.clientY - zug.sy; if (!zug.weit && Math.hypot(dx, dy) < 8) return; zug.weit = true; b.style.transform = 'translate(0,0)'; const r = b.getBoundingClientRect();
-        const x = Math.min(Math.max(zug.x + dx, 4 - r.left), innerWidth - 4 - r.right), y = Math.min(Math.max(zug.y + dy, 4 - r.top), innerHeight - 4 - r.bottom); b.style.transform = `translate(${x}px,${y}px)`; });
+        const x = Math.min(Math.max(zug.x + dx, 4 - r.left), innerWidth - 4 - r.right), y = Math.min(Math.max(zug.y + dy, 4 - r.top), innerHeight - 4 - untenFrei() - r.bottom); b.style.transform = `translate(${x}px,${y}px)`; });
       const los = () => { if (!zug) return; const weit = zug.weit; zug = null; if (weit) { const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(b.style.transform); if (m) schreib(KNOPF, { x:+m[1], y:+m[2] }); b.dataset.gezogen = String(Date.now()); } };
       b.addEventListener('pointerup', los); b.addEventListener('pointercancel', los);
       b.addEventListener('click', () => { if (Date.now() - (+b.dataset.gezogen || 0) < 400) return; auf(); });
