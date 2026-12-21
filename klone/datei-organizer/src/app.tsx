@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { neuAuswertenAnwenden, type NeuFeld } from "../lib/neu-auswerten.ts";
 import { drucken, druckZiel, druckZielHoeren } from "./drucken.ts";
 import { Archive, ChevronDown, ChevronUp, FolderOpen, FolderTree, HelpCircle, History, ListChecks, Download, Map as KarteSymbol, Printer, RefreshCw, Search, Settings, Telescope } from "lucide-react";
 import type { Datei, FeldName, Korrektur, Lernregel } from "../lib/typen.ts";
@@ -54,13 +55,14 @@ import { kopieHolen, kopienLeeren, kopienPfade, kopienSchreiber, kopienSchutz, k
 import { arbeitEintrag, arbeitLesen, arbeitPfade, arbeitRaeumen, type ArbeitEintrag } from "./arbeit-ablage.ts";
 import { pause } from "./pause.ts";
 import { gesiebt, hakenBereinigen, hakenFp, hakenGilt, istFertig, mitHaken, offenFuerKi, zuBestaetigen } from "./ziel.tsx";
+import { lohnReihePruefen } from "../lib/lohnreihe.ts";
 import { VORBILD_GRUND, kennungenVon, kennungHash, vorbildAbgleich, type VorbildSpeicher } from "../lib/vorbild.ts";
 import { absenderFuerKontoauszug } from "../lib/konto.ts";
 import { gleicheGruppe, titelAusMuster, titelMusterLernen, type TitelDaten, type TitelMuster } from "../lib/titelmuster.ts";
 const VORBILD_KEY = "do-vorbilder-v1";
 import { briefDatum, namensVorschlag } from "./namens-vorschlag.ts";
 
-export const FASSUNG = "0.4.46";
+export const FASSUNG = "0.4.48";
 // Ladeanzeige: „suchen“ = Ordner wird durchgesehen (Zahl noch unbekannt), „lesen“ = Datei für Datei, „stand“ = gemerkter Stand beim Start.
 export type Fortschritt = { phase: "stand" | "suchen" | "lesen" | "uebergeben" | "neu"; fertig: number; gesamt: number; name?: string; haelt?: boolean };
 // Mail-Anhänge für die Familienakte: „Mail.eml › Anhang.pdf“ ↔ „Mail.eml/Anhang.pdf“ (die Akte liest den Namen nach dem letzten „/“).
@@ -197,7 +199,9 @@ function useOrganizer() {
     let speicher: VorbildSpeicher = {}; try { speicher = JSON.parse(localStorage.getItem(VORBILD_KEY) || "{}") || {}; } catch { /* neu */ }
     const r = vorbildAbgleich(dateien, { speicher, bestaetigt: (d, f) => hakenGilt(d) || (!!d.felder[f]?.wert && (!!d.bestaetigt?.[f] || d.felder[f]!.quelle === "du" || d.felder[f]!.quelle === "ki")) });
     try { localStorage.setItem(VORBILD_KEY, JSON.stringify(r.speicher)); } catch { /* nur für diese Sitzung */ }
-    if (r.geaendert) { sv.von = r.dateien; dateienRef.current = r.dateien; setDateien(r.dateien); }
+    // 0.4.48: Auszahlung, die über die Abrechnungen eines Arbeitgebers wie eine Jahressumme wächst → unsicher (lib/lohnreihe.ts)
+    const lr = lohnReihePruefen(r.dateien);
+    if (r.geaendert || lr.geaendert) { sv.von = lr.dateien; dateienRef.current = lr.dateien; setDateien(lr.dateien); }
   }, [dateien, geladen]);
   // 2.28.125 (HS5/Klaus 18.12.: Briefe aus dem Nachtlauf behielten nach dem Update die alten Werte): nach einem Wechsel der Sieb-Regeln (KERN_STAND)
   // einmal alles neu einordnen, was nicht von dir bzw. der KI stammt – im Hintergrund, EINE Laufzeile; Bestätigtes und gültige Haken bleiben.
@@ -381,6 +385,7 @@ function useOrganizer() {
         const bek = qd.text?.trim() ? qd.text : "";
         if (bek) teile = teile.map((t, k) => (k === 0 && !t.auffaellig && !(t.volltext || "").trim() ? { ...t, volltext: bek, kopfText: bek.slice(0, 1500), textQuelle: "ocr" as const, textGrund: undefined } : t));
         if (qd.vorgabe) teile = teile.map((t) => mitVorgabe(t, qd.vorgabe!));
+        if (qd.herkunft) teile = teile.map((t, k) => (k === 0 ? { ...t, herkunft: qd.herkunft } : t)); // 0.4.48: Quelldatei + Seiten eines getrennten Briefs
         originale.current.set(qd.pfad, qd);
         // C: mit Arbeitsordner bleibt im Speicher nur der Anfang langer Texte; der ganze Text kommt in den Arbeitsordner.
         if (ar) teile = teile.map((t) => { const s = schlank(t); if (s.lang) blockTexte[t.pfad] = s.lang; return s.d; });
@@ -1125,6 +1130,28 @@ function useOrganizer() {
     setRegeln(st.regeln); if (st.korrekturen) setVerlauf((v) => v.slice(0, Math.max(0, v.length - st.korrekturen)));
     setSammelStand(null);
   }, [sammelStand]);
+  // 0.4.48 (HS5/Klaus 20.12.): „Neu auswerten“ – die heutigen Regeln auf den gespeicherten Text, je Feld gewählt (lib/neu-auswerten.ts); Rückgängig stellt die Dateien wieder her
+  const [neuAusStand, setNeuAusStand] = useState<{ vorher: Datei[]; felder: number; n: number } | null>(null);
+  const neuAuswerten = useCallback((wahl: Record<string, NeuFeld[]>): number => {
+    const neu = new Map<string, Datei>(), vorher: Datei[] = []; let felder = 0;
+    for (const d of dateienRef.current) {
+      const fs = wahl[d.pfad]; if (!fs?.length) continue;
+      let n = neuAuswertenAnwenden(d, fs, regelnRef.current); if (n === d) continue;
+      felder += n.neuEingeordnet?.length || 0;
+      if (!d.titelVonHand && / · /.test(d.name)) { const nv = namensVorschlag(n, n.vorgang); if (nv) n = { ...n, name: nv + (/\.[a-z0-9]{2,5}$/i.exec(d.name)?.[0] || "") }; }
+      neu.set(d.pfad, n); vorher.push(d);
+    }
+    if (!neu.size) { setMeldung({ text: "Nichts übernommen – kein Feld gewählt." }); return 0; }
+    const alle = dateienRef.current.map((d) => neu.get(d.pfad) || d); dateienRef.current = alle; setDateien(alle);
+    zaehlen("neu.auswerten", neu.size);
+    setNeuAusStand({ vorher, felder, n: neu.size });
+    return neu.size;
+  }, []);
+  const neuAuswertenZurueck = useCallback(() => {
+    const st = neuAusStand; if (!st) return;
+    const alt = new Map(st.vorher.map((d) => [d.pfad, d]));
+    const alle = dateienRef.current.map((d) => alt.get(d.pfad) || d); dateienRef.current = alle; setDateien(alle); setNeuAusStand(null);
+  }, [neuAusStand]);
   /** Angebot „Auch n weitere so benennen?“ annehmen; Rückgängig stellt die alten Namen wieder her. */
   const titelAngebotAnnehmen = useCallback(() => {
     const a = titelAngebot; if (!a) return;
@@ -1196,7 +1223,7 @@ function useOrganizer() {
     speicherEinspielen(s.speicher);
     return { neuDateien: zus.neuDateien, schonDa: zus.schonDa, neuVerlauf: zus.neuVerlauf };
   }, [dateien, verlauf, stufe, markieren]);
-  return { quelleWieder, speicherFreigeben, kopienTakt, alleBestaetigen, hakenSetzen, angefangenUebernehmen, gewaehlt, gewaehltWeg: () => setGewaehlt(null), angefangenHolen: laufHolen, angefangenWeg: async () => { await laufWeg(); setAngefangen(null); }, textNeuErkennen, textSetzen, textBerichtigen, nochmalGenau, umbenennen, betragSetzen, uebergabeFehler, unterwegs, geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, warumNicht, neuBeginnen, neuEinordnenHand, titelAngebot, titelAngebotAnnehmen, titelAngebotZurueck, titelAngebotWeg: () => setTitelAngebot(null), sammelAendern, sammelZurueck, sammelStand, sammelWeg: () => setSammelStand(null), leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
+  return { quelleWieder, speicherFreigeben, kopienTakt, alleBestaetigen, hakenSetzen, angefangenUebernehmen, gewaehlt, gewaehltWeg: () => setGewaehlt(null), angefangenHolen: laufHolen, angefangenWeg: async () => { await laufWeg(); setAngefangen(null); }, textNeuErkennen, textSetzen, textBerichtigen, nochmalGenau, umbenennen, betragSetzen, uebergabeFehler, unterwegs, geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, warumNicht, neuBeginnen, neuEinordnenHand, titelAngebot, titelAngebotAnnehmen, titelAngebotZurueck, titelAngebotWeg: () => setTitelAngebot(null), sammelAendern, sammelZurueck, sammelStand, sammelWeg: () => setSammelStand(null), neuAuswerten, neuAuswertenZurueck, neuAusStand, neuAusWeg: () => setNeuAusStand(null), leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
 }
 
 async function einlesenTeile(bytes: Uint8Array, pfad: string) {

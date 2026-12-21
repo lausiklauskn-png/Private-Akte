@@ -79,7 +79,8 @@ function freierPfad(name: string, belegt: Set<string>, ordner = TEIL_ORDNER) {
 }
 /** Ein Teil als Quelldatei, Text aus dem Werkzeug. 2.28.121 (HS2 A2): in den Arbeitsordner neben der Quelle („_Organizer-Arbeit“), gelesen wird
  *  von dort, wenn nötig (nichts bleibt im Arbeitsspeicher); nur wo der Ordner nicht beschreibbar ist, als Kopie im Gerätespeicher. */
-export async function alsQuellDatei(t: StapelTeil, belegt: Set<string>, ordner = TEIL_ORDNER, ziel: Quelle | null | undefined = zJetzt?.quelle): Promise<QuellDatei> {
+const herkunftAlt = () => !!(globalThis as { __herkunftAlt?: boolean }).__herkunftAlt;
+export async function alsQuellDatei(t: StapelTeil, belegt: Set<string>, ordner = TEIL_ORDNER, ziel: Quelle | null | undefined = zJetzt?.quelle, quelle?: { datei: string; groesse?: number }): Promise<QuellDatei> {
   const bytes = new Uint8Array(await t.datei.arrayBuffer());
   const pfad = freierPfad(t.datei.name, belegt, ordner);
   // 2.28.124: ein getrennter Brief hat kein eigenes Änderungsdatum (lastModified wäre der Moment des Trennens = „heute“ – die Siebe nahmen es als Datum)
@@ -89,7 +90,9 @@ export async function alsQuellDatei(t: StapelTeil, belegt: Set<string>, ordner =
   // Titel/Datum von der Trennlinie, Kopfzeile (Paket 122) als Vorgang – nur was da ist
   const kz = t.kopfzeile?.replace(/\s+/g, " ").trim().slice(0, 120);
   const vg = { ...(t.titel?.trim() ? { titel: t.titel.trim() } : {}), ...(t.datum && /^\d{4}-\d{2}-\d{2}$/.test(t.datum) ? { datum: t.datum } : {}), ...(kz ? { kopfzeile: kz } : {}) };
-  const vorgabe = Object.keys(vg).length ? { vorgabe: vg } : {};
+  const vorgabe = { ...(Object.keys(vg).length ? { vorgabe: vg } : {}),
+    // 0.4.48: Herkunft des getrennten Briefs (Quelldatei + Seiten, 1-basiert) – nur bei echten Teilen, nicht beim ganzen Original
+    ...(quelle && ordner === TEIL_ORDNER && t.seiten?.length && !herkunftAlt() ? { herkunft: { datei: quelle.datei, ...(quelle.groesse ? { groesse: quelle.groesse } : {}), seiten: t.seiten.map((x) => x + 1) } } : {}) };
   // 2.28.131 (Klaus' Foto: „0 von 1 Dateien gelesen“ je gespeichertem Brief): das Einlesen gleich danach nimmt die Bytes, die schon im Speicher sind –
   // nicht noch einmal über die Brücke aus dem Arbeitsordner (einmalig; danach, z. B. für die Vorschau, wieder vom Ordner)
   if (imOrdner && ziel) { const q = ziel; let frisch: Uint8Array | null = (globalThis as { __teilZurueckLesenAlt?: boolean }).__teilZurueckLesenAlt ? null : bytes;
@@ -124,7 +127,7 @@ export async function stapelZuBriefen(file: File, name: string, pfad: string, be
   if (ganz) { const text = teilText(analyse, seitenJe[0]); neu.push({ pfad, name, geaendert: file.lastModified || Date.now(), groesse: file.size, lesen: async () => new Uint8Array(await file.arrayBuffer()), ...(text.trim() ? { text } : {}) }); }
   else {
     const dateien = await d.stapelTeilen(file, analyse, teile, (nr, anz) => teilName(name, nr, anz));
-    for (const [x, datei] of dateien.entries()) neu.push(await alsQuellDatei({ datei, text: teilText(analyse, seitenJe[x] || []), seiten: seitenJe[x] || [] }, belegt));
+    for (const [x, datei] of dateien.entries()) neu.push(await alsQuellDatei({ datei, text: teilText(analyse, seitenJe[x] || []), seiten: seitenJe[x] || [] }, belegt, TEIL_ORDNER, zJetzt?.quelle, { datei: name, groesse: file.size }));
   }
   void d.stapelVergessen(file);
   return { neu, ganz };
@@ -193,7 +196,7 @@ function StapelFensterOffen({ a }: { a: Auftrag }) {
       if (inListe) return { neu: [], pfad, ersetzt: false, schonDa: true };
       return { neu: [await alsQuellDatei(teile[0], belegt, "", zielQ)], pfad, ersetzt: false, schonDa: false }; // im Fenster gewählte PDF
     }
-    const neu: QuellDatei[] = []; for (const t of teile) neu.push(await alsQuellDatei(t, belegt, TEIL_ORDNER, zielQ));
+    const neu: QuellDatei[] = []; for (const t of teile) neu.push(await alsQuellDatei(t, belegt, TEIL_ORDNER, zielQ, { datei: q.name, groesse: qd?.groesse ?? q.file?.size }));
     return { neu, pfad, ersetzt: true, schonDa: false };
   };
   const uebergeben = async (q: StapelQuelle, teile: StapelTeil[], aufgeteilt: boolean): Promise<string[]> => {

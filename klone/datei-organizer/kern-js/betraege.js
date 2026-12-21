@@ -1,6 +1,6 @@
 // Erzeugt aus Datei-Organizer lib/betraege.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { vorzeichen, sollHabenSpalten, spalte } from "./vorzeichen.js";
-const BETRAG_ROLLEN = ["auszahlung", "zu-zahlen", "erstattung", "nachzahlung", "offen", "brutto", "netto", "verpflegung", "retoure", "mwst", "gebuehr", "beitrag", "sonstiges", "saldo-alt", "saldo-neu", "gutschriften", "belastungen"];
+const BETRAG_ROLLEN = ["auszahlung", "zu-zahlen", "erstattung", "nachzahlung", "offen", "brutto", "netto", "verpflegung", "retoure", "mwst", "gebuehr", "beitrag", "sonstiges", "saldo-alt", "saldo-neu", "gutschriften", "belastungen", "lohnsteuer", "soli", "kirchensteuer", "sv-an"];
 const ROLLE_ANZEIGE = {
   auszahlung: "Auszahlung",
   "zu-zahlen": "Zu zahlen",
@@ -18,7 +18,11 @@ const ROLLE_ANZEIGE = {
   "saldo-alt": "Alter Saldo",
   "saldo-neu": "Neuer Saldo",
   gutschriften: "Summe Gutschriften",
-  belastungen: "Summe Belastungen"
+  belastungen: "Summe Belastungen",
+  lohnsteuer: "Lohnsteuer",
+  soli: "Solidarit\xE4tszuschlag",
+  kirchensteuer: "Kirchensteuer",
+  "sv-an": "SV-Anteil Arbeitnehmer"
 };
 const rolleAnzeige = (r) => ROLLE_ANZEIGE[r] || r;
 function rolleAus(v) {

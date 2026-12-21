@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.47",
+  "datum": "2026-12-20",
+  "freigabe": "Klaus 20.12.2026 über die Hauptsitzung HS5 (Sammel mit FA 2.28.131); Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.46 (b71ac8a): #200 Kontoauszüge (Bank als Absender, nie der Kontoinhaber; Vorzeichen; Kopfzahlen, Zeitraum), #201 Personen der Akte geändert → Liste neu einordnen (Widerspruch und Zahlendreher „bitte prüfen“), #202 Titel wandert mit (Titelmuster) und Sammel-Bearbeiten, #203 Griff der Seitenleiste greifbar (nah/gefasst größer, Fangzone, senkrecht lösbar), #204 Briefe speichern schnell (Paket @ FA 0878e41: nur die Seitenbilder des Teils, Restzeit mit Speicherphase), Teil fortsetzen nach Neustart, kein zweites Lesen je Brief. KERN_STAND 2.28.131. Fassung in den Quellen 0.4.47 (Code 87, Vorrat v68, #205).",
+  "commit": "cd852553fcec9d606db84cba026d60aab0d1c0bb",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.47",
+  "android": {
+    "lauf": 50644209194,
+    "datei": "Datei-Organizer-Pro-0.4.47.apk",
+    "code": 87,
+    "bytes": 88152492,
+    "sha256": "3ce50e4e0edda8c583fe4c16a053aa44d2582dff8a8256082b02bb31ba1d600e",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.47.apk"
+  },
+  "windows": {
+    "lauf": 50645025651,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.47-x64-setup.exe",
+    "bytes": 102380291,
+    "sha256": "fd8c4db6c394a589e44d54975d376217d2fecca292a30d87001bd355724b9a96",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.47-x64-setup.exe",
+    "github_release": "auch an v0.4.47"
+  },
+  "basic": "über Pages (main cd85255)",
+  "nachgeprueft": "Release v0.4.47 per GitHub-API nachgesehen: Ziel cd85255; Läufe 50644209194 (Android) und 50645025651 (Windows) success auf cd85255 (je Versuch 1); Asset-Größen und GitHub-Digests wie oben; APK-Beleg (.apk.json) nennt Code 87, Commit cd85255 und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download und SHA-256 laut HS5 ok, Server aus der Sitzung nicht geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.48 (Code 88)."
+}

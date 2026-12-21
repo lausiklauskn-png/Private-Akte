@@ -65,8 +65,11 @@ const datumText = (d: Datei, iso?: string) => { const g = d.felder.datum?.grund 
 const gehaltTitel = (d: Datei) => (d.gehalt || /^Abrechnungsmonat /.test(d.felder.datum?.grund || "") ? "Gehaltsabrechnung" : "");
 export function namensVorschlag(d: Datei, vorgang?: string): string {
   const roh = lohnsteuerTitel(d) || gehaltTitel(d) || vornSauber(ohneZeitraum((vorgang || "").replace(/[/\\:*?"<>|]/g, " ").replace(/\s+/g, " ").trim()), d.felder.absender?.wert, d) || d.felder.schriftstueck?.wert || "";
-  const vorn = roh.slice(0, 60);
-  return [vorn, absenderTeil(d, d.felder.absender?.wert), datumText(d, briefDatum(d))].filter(Boolean).join(" · ");
+  const vorn = (/^(unbekannt|unklar)$/i.test(roh.trim()) ? "" : roh).slice(0, 60), abs = absenderTeil(d, d.felder.absender?.wert);
+  const abs2 = abs && abs !== "unbekannt" ? abs : "";
+  // 0.4.48 (HS5 20.12., Klaus' Bild: ein Titel bestand nur aus dem Datum): ohne Art und Absender steht „Unterlage“ davor – nie nur ein Datum
+  const kopf = vorn || abs2 || ((globalThis as { __titelNurDatumAlt?: boolean }).__titelNurDatumAlt ? "" : "Unterlage");
+  return [kopf === abs2 ? "" : kopf, abs2, datumText(d, briefDatum(d))].filter(Boolean).join(" · ");
 }
 /** 2.28.125 (HS5 08:30): dein Name steht im Titel nur bei ausgehenden Briefen (`richtung: "aus"`) – dann „<dein Name> an <Empfänger>“. */
 function absenderTeil(d: Datei, absender?: string): string {

@@ -41,6 +41,18 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Erneute Übergabe ohne Doppelte, FA 2.28.132 / DO 0.4.48 (20./21.12.2026, Bausitzung „PA-Organizer“ der HS5) – Zweig `claude/pa-0955`, Fassung 0.9.55 (Code 145, Ansage HS5), nicht ausgegeben
+
+- Klone: `familienakte` @ `75a19fe` (FA 2.28.132 mit #448 erneute Organizer-Übergabe über Herkunft/Text, #449 Sortier-Kern lohnreihe/neu-auswerten), `datei-organizer` @ `ece7a3b`
+  (DO 0.4.48: halber Stapel nach Neustart fortsetzen, Herkunft je getrenntem Brief im Index, Absender-Schnitt/Titel nie nur Datum, Gehaltsabrechnungen, Vorschau 60 s, Lesen-Zeile, „Neu auswerten“).
+  Keine neuen `DO_RAHMEN`-Haken (DO `src/rahmen.ts` unverändert) – was im Organizer neu ist, kommt mit dem Klon.
+- **Übergabe-Erkennung wie FA #448 (`src/tresor.ts` `organizer.uebernehmen`):** `OrdnerStueck.herkunft` aus `fertig.herkunft` des Klons (Quelldatei, Größe, Seiten); `dokumentAusOrganizerAktualisieren`
+  bekommt `{ herkunft, text, vergeben }` → `organizerGegenstueck` des Klons (1 Prüfsumme, 2 Name+Größe, 3 Herkunft, 4 Brief desselben Stapels mit sehr ähnlichem Text; jede Unterlage höchstens einmal je Übergabe).
+  Treffer aktualisiert die Angaben, von Hand Geändertes bleibt, die Datei bleibt die vorhandene; neue Ablage speichert `organizerHerkunft`. Schalter des Klons `__organizerHerkunftAlt`.
+- **Meldung** nach „Ordner in die Akte legen“ (`app.js`): „✓ n von m in der Privaten Akte abgelegt. k schon in der Akte – Angaben aktualisiert.“ (Wortlaut wie `schonInAkteText` der FA).
+- Proben neu `organizer-herkunft-0955` 9 (alte Übergabe ohne Herkunft → neu getrennt mit Brief mehr vorn → 3 aktualisiert, 1 neu, Titel von Hand bleibt; noch einmal über die Herkunft; Lohn April ≠ März;
+  GEGEN=1 → 5 rot, Doppelte); Kern über den Klon `run-organizer-herkunft-tests` 13. Fotos `docs/vorschau/organizer-herkunft-0955/schon-in-der-akte-{360,1280}.png`. Am Gerät ungeprüft.
+
 ## Akte sortiert selbst (20.12.2026, Bausitzung „PA-Organizer“ der HS5: FA #444/#445 1:1 übernehmen) – PR #247, Fassung 0.9.54 (Code 144), **veröffentlicht 20.12.2026** Android und Windows (Läufe 50640665454, 50640667348, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.54.md`, nicht erneut ausgeben; nächste 0.9.55 – Code 145
 
 - Klone: `familienakte` @ `fad4686` (FA #443 Personen für den Organizer, #444 Akte sortiert selbst, #445 Briefe speichern schlank), `datei-organizer` @ `ccfd0ff` (DO 0.4.47 + „Briefe speichern schnell“).

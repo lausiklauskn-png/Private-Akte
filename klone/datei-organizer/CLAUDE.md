@@ -9,12 +9,85 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
-**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); **0.4.45 ist veröffentlicht – nur Android** (19.12., Code 85, von main f2fa959, Release `v0.4.45`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`; Windows bewusst ausgelassen) – nicht erneut ausgeben; **0.4.46 ist veröffentlicht** (19.12., Code 86, von main b71ac8a, Android, Windows (Release `v0.4.46`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.46.json`) – nicht erneut ausgeben; nächste 0.4.47 (Code 87).
+**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); **0.4.45 ist veröffentlicht – nur Android** (19.12., Code 85, von main f2fa959, Release `v0.4.45`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`; Windows bewusst ausgelassen) – nicht erneut ausgeben; **0.4.46 ist veröffentlicht** (19.12., Code 86, von main b71ac8a, Android, Windows (Release `v0.4.46`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.46.json`) – nicht erneut ausgeben; **0.4.47 ist veröffentlicht** (20.12., Code 87, von main cd85255, Android, Windows (Release `v0.4.47`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.47.json`) – nicht erneut ausgeben; nächste 0.4.48 (Code 88).
 
 **„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
+
+## 0.4.48 (Code 88, Vorrat v69; HS5/Klaus 20.12.2026, Sammel mit FA 2.28.132) – nicht veröffentlicht, Ausgabe durch HS5
+
+- Fassung 0.4.48 in allen Versionsdateien (`package.json`, `package-lock.json`, `android/app/build.gradle` Code 88, `windows/` package/Cargo/Cargo.lock (nur `datei-organizer-pro`)/tauri.conf,
+  `src/public/version.json`, `FASSUNG` in `src/app.tsx`), Vorrat `datei-organizer-v69`. Inhalt gegenüber 0.4.47 (cd85255): #207 halber Stapel, #208 Herkunft/Absender-Schnitt/Titel,
+  #209 Lesen-Zeile, #210 Gehalt 2004/Lexware/Vorschau 60 s, #211 Neu auswerten/Nummern/Gehalt ohne Netto-Block. `KERN_STAND` 2.28.132. „Was ist neu“ (Hilfe) um sieben Zeilen ergänzt.
+
+## 0.4.48 Gehaltsabrechnungen 2004, Vorschau 60 s (HS5/Klaus 20.12.2026, Gerätefunde; Zweig `claude/do-gehalt-2004`, baut auf #208) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Tabellenkopf nie Absender (Kern `istTabellenkopf` in `lib/erkennen.ts`):** „SV-Tage KV RV AV PV St-Tage SV-AG Anteil“ war Arbeitgeber („Arbeitgeber auf der Gehaltsabrechnung
+  (Betriebsstätte)“) – „Betriebsstätte“ am Zeilenende nahm die nächste Zeile (`\s*` über den Zeilenumbruch). Jetzt nur in derselben Zeile, und eine Zeile aus ≥ 3 Wörtern, davon ≥ ¾ Kürzel
+  (bis 4 Großbuchstaben, „SV-Tage“) oder Spaltenwörter, ohne Rechtsform („SV-AG“ zählt nicht), ist nie Absender (`absenderSauber` → offen). Schalter `__tabellenkopfAlt`.
+- **Auszahlung aus der Monatsspalte (`betragLohn`):** steht über der Tabelle ein Spaltenkopf „Jahr/kumuliert/Jahressumme/lfd. Jahr/bis lfd. Monat“ (Zeile ohne Ziffern), zählt die Monatsspalte
+  (Reihenfolge Monat/Jahr aus dem Kopf), auch für die Netto-Probe; vorher nahm er die rechte (Jahres-)Spalte bzw. nur die erste Zahl nach „Auszahlung“. Schalter `__lohnJahrAlt`.
+- **Plausibilität über die Monate (`lib/lohnreihe.ts`, neu, Kern):** wächst die Auszahlung eines Arbeitgebers in ≥ 3 Abrechnungen wie eine Summe (je Monat Abstand ≥ 20 % des ersten Werts dazu,
+  am Ende ≥ 1,5-fach), wird der Betrag unsicher („Auszahlung steigt Monat für Monat wie eine Jahressumme – bitte prüfen“); von dir/KI Gesetztes bleibt. Läuft nach dem Vorbild-Abgleich
+  (`src/app.tsx`). Schalter `__lohnReiheAlt`. Probe `scripts/run-gehalt-2004-tests.mjs` (15, im Bau), Gegenprobe gegen cd85255 ROT (4, darunter genau der Gerätefund).
+  Prüfstapel (29 Ordner, 4484 Stücke) gegen #208: alle fünf Felder unverändert; Betrag auf 5250 Texten unverändert.
+- **Lexware-Aufbau (HS5 18:03/18:07, Klaus' Bilder, erfundener Nachbau):** Auszahlung im Block „Aufgelaufene Jahreswerte“ bzw. größer als das Gesamt-Brutto des Monats (kleinster
+  Gesamt-Brutto-Wert) ist nie der Betrag; bleiben zwei, gilt die kleinere (`betragLohn`, Schalter `__jahrblockAlt`). Person „Herr zus“: der Name im Anschriftfeld beginnt groß und ist
+  kein Kürzel (`istNamensWort`, Schalter `__nameKleinAlt`). Negativer Hauptbetrag einer Gehaltsabrechnung (Dezember „-800,00“ aus den Netto-Abzügen) bleibt unsicher. **Rollen wie BookLedgerPro**
+  (`lohnbuchung.js`): `lohnsteuer`, `soli`, `kirchensteuer`, `sv-an` neu in `BETRAG_ROLLEN` (dazu `brutto`, `netto`, `auszahlung`), aus `gehaltLesen`; Gegenprüfung Netto ≈ Brutto − Steuern −
+  SV-Anteil (± 1 €) → sonst Brutto/Netto „bitte prüfen“; Hauptbetrag bleibt die Monats-Auszahlung (Schalter `__lohnRollenAlt`). Jahreswerte als eigene Rollen (`jahr*`) nicht gebaut.
+  Probe `run-gehalt-2004` jetzt 23 (Gegenprobe gegen cd85255 ROT 8: genau 11.781,89 € und „Herr zus“). Prüfstapel gegen #208: Person +1 richtig, sonst gleich; Betrag auf 5250 Texten gleich.
+- **Vorschau wartet 60 s (`src/seiten.tsx`):** statt 20 s, während des Wartens „Vorschau wird gezeichnet … 22 s“ (`[data-vorschau-sekunden]`), „Erneut versuchen“ bleibt. Schalter
+  `__vorschau20Alt`. Probe `tests/vorschau-frist-probe.mjs` (5, Original kommt nach 24 s), Gegenprobe gegen cd85255 ROT (3).
+
+## 0.4.48 Neu auswerten, Nummern nie Feldwort, Gehalt ohne Netto-Block (HS5/Klaus 20.12.2026, Zweig `claude/do-neu-auswerten`, baut auf #210) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **„Neu auswerten (n)“** (Klaus: nach dem Update stehen noch Werte aus dem alten Lesen): Briefe markieren (Liste „Briefe“ auf der Ordner-Seite, auch fertig bestätigte;
+  ebenso in „Bitte prüfen“) → Knopf neben „Mit KI bearbeiten“ (`[data-ordner-neu-auswerten]`/`[data-neu-auswerten]`) → Karte mit alt → neu je Feld und Haken (`src/neu-auswerten.tsx`);
+  heutige Regeln auf den gespeicherten Text, keine neue Texterkennung (Kern `lib/neu-auswerten.ts`: `neuAuswertenVorschau`, `neuAuswertenAnwenden`). Felder „von dir“ ab Werk ohne Haken (wählbar),
+  sonst an; übernommen werden nur angehakte Felder, sie verlieren ihre Bestätigung (wieder prüfen), unveränderte bleiben bestätigt; danach „Rückgängig“. Das automatische „Neu einordnen“
+  (#201, Knopf in der Siebe-Karte) bleibt wie es war.
+- **Nummer nie ein Feldwort** (Gerätefund „Nummern: Personalnummer: Geburtsdatum“ aus dem Tabellenkopf): ein Nummernwert braucht eine Ziffer (Aktenzeichen: Ziffer oder „/“); steht das Feldwort im
+  Tabellenkopf, gilt der Wert derselben Spalte darunter (`nummerWert` in `lib/erkennen.ts`, Schalter `__nummerFeldwortAlt`). Prüfstapel: 86 Satzreste weg („angeben“, „Nachricht“, „IBAN“), 0 echte verloren.
+- **Gehaltsabrechnung ohne Netto-Block** (Gerätefund Aug 2012 mit 9.000,00 €): `betragLohn` nimmt dann die unterste Auszahlung/Überweisung/Netto-Zeile – nie mit Jahreswerten, nie über dem
+  Monats-Brutto, nie ein Abzug „-40,00“, IBAN-Ziffern (auch OCR „DEOO“) nie im Betrag; sicher nur ≤ Monats-Brutto. Ohne solche Zeile bleibt der Betrag unsicher. Nicht für Rechnungen,
+  Bescheinigungen, Bescheide, Kontoauszüge. Schalter `__ohneNettoAlt`. Gate: Brutto-/Bezüge-Wort und ein Lohnwort (Lohnsteuer, KV/RV …, Steuerklasse). Ohne Brutto zum Vergleich ist nur eine eindeutige Auszahlung/Zahlbetrag-Zeile sicher.
+  Prüfstapel gegen #210 (Siebe, 5250 Texte): 23 Gehaltsabrechnungen Brutto → Auszahlung (Stichprobe richtig), keine sicher → unsicher, keine Nicht-Gehaltsunterlage geändert; Absender, Person, Frist unverändert.
+- Proben `scripts/run-neu-auswerten-tests.mjs` (25, im Bau), Gegenprobe gegen cd85255 ROT (8); `tests/neu-auswerten-probe.mjs` (13, App), Gegenprobe ROT. Fotos `docs/vorschau/0.4.48/neu-auswerten-*`.
+
+## 0.4.48 Herkunft je Brief, Absender-Schnitt, Titel nie nur Datum (HS5 20.12.2026, Klaus: ~60 Unterlagen aus einer früheren Übergabe desselben Scan-Ordners; Zweig `claude/do-herkunft`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Anlass:** neu getrennte Briefe haben (ressourcenSchlank, andere Trennung) andere Bytes – die Akte erkannte eine erneute Übergabe nur an Prüfsumme oder Name+Größe, es entstanden Doppelte.
+- **Herkunft (Kern `lib/typen.ts` `Herkunft`, Index `herkunft: { datei, groesse?, seiten }`, Seiten 1-basiert):** jeder getrennte Brief trägt Quelldatei, deren Größe und seine Seiten
+  (`alsQuellDatei(…, quelle)` in `src/stapel-fenster.tsx`, aus Lauf und Stapel-Fenster; `einlesenAus` übernimmt sie in die `Datei`); ganze Dateien haben keine. Die Akte (FA-PR) erkennt daran
+  denselben Brief und aktualisiert die vorhandene Unterlage. Schalter `__herkunftAlt`. Probe `tests/herkunft-probe.mjs` (5, Lauf + Neuladen + Übergabe), Gegenprobe gegen cd85255 ROT (2).
+- **Absender-Schnitt (`absenderSchnitt` in `lib/erkennen.ts`, über `absenderSauber`):** an „*“ („Firma GmbH*Straße 6*PLZ Ort“), vor einer Feldnummer („ 5. Einbehaltener …“) und vor einem
+  Formularwort hinter der Rechtsform. Schalter `__absenderSchnittAlt`. **Titel nie nur ein Datum** (`namensVorschlag`): ohne Art und Absender „Unterlage · Datum“ (`__titelNurDatumAlt`).
+  `KERN_STAND` 2.28.132. Probe `scripts/run-absender-schnitt-tests.mjs` (14, im Bau), Gegenprobe gegen cd85255 ROT (7). Prüfstapel (29 Ordner, 4484 Stücke) gegen cd85255: Absender nur neu richtig 1,
+  nur alt richtig 0; Bereich, Art, Person, Frist unverändert.
+## 0.4.48 Lesen-Zeile deutlich (HS5/Klaus 20.12.2026: „▶ Lesen: Schnell · PDF mit Text: vorhandenen nutzen“ schwer zu erkennen, am Handy noch schwerer; Zweig `claude/do-lese-zeile`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- `LeseWahlZeile` (`src/seiten.tsx`, `.lese-wahl` in `src/styles.css`): Gewicht 600 in Textfarbe statt grau, 13 px, eigener Pfeil 14 px (dreht beim Öffnen), die Lesart („Schnell“/„Genau“) als Wort
+  hervorgehoben (Türkis auf hellem Grund), Handy kurz „PDF-Text: nutzen“ (`KurzWort`), eine Zeile ≤ 32 px; bleibt im Lauf sichtbar. Gilt auch im Klon (FA/PA).
+- Probe `tests/lese-zeile-probe.mjs` (8, 360/1280, im Lauf), Gegenprobe gegen cd85255 ROT (7). Fotos `docs/vorschau/0.4.48/lese-zeile-{360,1280}.png`.
+## 0.4.48 Halber Stapel nach dem Update (HS5 20.12.2026, Gerätefund: Klaus installierte FA 2.28.131, während 2.28.130 bei „Briefe speichern 28 von 36“ stand; Zweig `claude/do-halbe-stapel`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Ursache:** bis 0.4.46 kam ein Stapel schon nach dem ERSTEN gespeicherten Brief in die Erledigt-Liste des Laufs (`do-nachtlauf-v1` `erledigt`); 0.4.47 setzte diesen
+  Stand fort und ließ den Stapel aus – die übrigen Briefe fehlten still (#204 half nur für Stände, die 0.4.47 selbst geschrieben hat).
+- **Jetzt (`src/nachtlauf.tsx`):** beim Start/Fortsetzen wird ein halber Stapel (Briefe dieses Stapels gespeichert, aber nicht alle „Brief k von n“, `briefeGespeichert`) aus der
+  Erledigt-Liste genommen; der Motor liest ihn nur, wenn er ihn nicht selbst als erledigt kennt (er merkt erst nach dem letzten Brief – ganz getrennte, später übergebene Stapel
+  werden darum nicht neu angelegt), angelegt werden nur die fehlenden Briefe. Schalter `__halbeStapelAlt`.
+- Probe `tests/halber-stapel-probe.mjs` (6: die ALTE Fassung b71ac8a = 0.4.46 trennt, der 4. Brief hängt, dann Update auf die neue Fassung im selben Speicher → 5 von 5, kein „_2“),
+  Gegenprobe gegen 0.4.47 cd85255 ROT (3 von 5).
+
+## 0.4.47 (Code 87, Vorrat v68; HS5/Klaus 20.12.2026, Sammel mit FA 2.28.131) – **veröffentlicht 20.12.** Android und Windows (Läufe 50644209194/50645025651, Release `v0.4.47`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.47.json`), nicht erneut ausgeben; nächste 0.4.48 (Code 88)
+
+- Fassung 0.4.47 in allen Versionsdateien (`package.json`, `package-lock.json`, `android/app/build.gradle` Code 87, `windows/` package/Cargo/Cargo.lock (nur `datei-organizer-pro`)/tauri.conf,
+  `src/public/version.json`, `FASSUNG` in `src/app.tsx`), Vorrat `datei-organizer-v68`. Inhalt gegenüber 0.4.46 (b71ac8a): #200 Kontoauszüge, #201 Personen der Akte → neu einordnen,
+  #202 Titel wandert mit / Sammel-Bearbeiten, #203 Griff der Seitenleiste, #204 Briefe speichern schnell (Paket @ FA 0878e41) und Teil fortsetzen. `KERN_STAND` 2.28.131 (seit #200).
+  „Was ist neu“ (Hilfe) um sechs Zeilen ergänzt.
 
 ## 0.4.47 Griff der Seitenleiste greifbar (HS5/Klaus 20.12.2026, wie FA #444 `useNahGross`, Zweig `claude/do-131-griff`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
 
