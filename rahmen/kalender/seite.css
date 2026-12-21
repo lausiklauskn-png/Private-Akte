@@ -68,3 +68,9 @@ body.mk-voll-an .pa-kaesten .pa-kasten{margin:0}
 /* Liste so hoch wie der freie Platz bis zu den Kästen (gemessen: --mk-liste-rest auto), nie kleiner als 240 px (Klaus' Bild: kaum drei Einträge). */
 .pa-kalender .mein-kalender{--mk-liste-rest:auto;--mk-liste-min:240px}
 @media (min-width:1100px){ .pa-kalender .mein-kalender{--mk-liste-min:130px} }
+
+/* 0.9.57: Platz am Seitenende kommt mit FA 2.28.131 (#444) für den ✦-Knopf der Familienakte (main.site-main::after 4.5rem, scroll-padding-bottom).
+   Im Kalender-Rahmen der Akte gibt es keinen ✦ (der Co-Pilot sitzt in der Hülle) – der Platz machte die Seite 72 px höher als den Bildschirm
+   (Probe kalender-breit „alles auf einem Bildschirm“ 1126 > 1050). Hier ohne diesen Platz; über einer Navigationsleiste hält die Hülle den Rahmen frei. */
+main.site-main::after{content:none}
+html{scroll-padding-bottom:0}
