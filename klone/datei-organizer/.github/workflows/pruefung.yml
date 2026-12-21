@@ -140,6 +140,13 @@ jobs:
       - name: 0.4.48 Vorschau – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
         run: |
           if node tests/vorschau-frist-probe.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.49 Unten frei (simulierte Systemleiste 48 px – Fuß, Stapel-Fenster, Griff, ⓘ-Fenster darüber)
+        run: node tests/unten-frei-probe.mjs
+      - name: 0.4.49 Unten frei – Gegenprobe gegen 0.4.48 (ece7a3b) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin ece7a3b2f44b6f400b055038365a11cfbc986ac4 || true
+          mkdir -p "$RUNNER_TEMP/alt-048u" && git archive ece7a3b2f44b6f400b055038365a11cfbc986ac4 app lib src | tar -x -C "$RUNNER_TEMP/alt-048u"
+          if node tests/unten-frei-probe.mjs --wurzel "$RUNNER_TEMP/alt-048u"; then echo "Gegenprobe Unten frei NICHT rot"; exit 1; else echo "Gegenprobe Unten frei rot wie erwartet"; fi
       - name: 0.4.48 Lesen-Zeile deutlich (kräftig, Textfarbe, Pfeil, Lesart hervorgehoben, sichtbar im Lauf)
         run: node tests/lese-zeile-probe.mjs
       - name: 0.4.48 Lesen-Zeile – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
@@ -480,6 +487,13 @@ jobs:
           git fetch -q --depth 1 origin e2f5b54a2be70089b76e40f2bb54b63a3b76a6f0 || true
           mkdir -p "$RUNNER_TEMP/alt-paket-126" && git archive e2f5b54a2be70089b76e40f2bb54b63a3b76a6f0 stapel-werkzeug | tar -x -C "$RUNNER_TEMP/alt-paket-126"
           if node scripts/run-trennstellen-tests.mjs --wurzel "$RUNNER_TEMP/alt-paket-126"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.50 – drittes Ziel „Private Brain Pro“ (Pro-Tresor, Fach eingang-private-brain; Rahmen mit drei Zielen)
+        run: node tests/private-brain-probe.mjs
+      - name: 0.4.50 – Gegenprobe gegen 76fe197 (0.4.49) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 76fe197f66acf759a8496513f7f43abaaaf5213c || true
+          mkdir -p "$RUNNER_TEMP/alt-76fe" && git archive 76fe197f66acf759a8496513f7f43abaaaf5213c app testdaten android/app/src/main/java | tar -x -C "$RUNNER_TEMP/alt-76fe"
+          if node tests/private-brain-probe.mjs --wurzel "$RUNNER_TEMP/alt-76fe"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 2.28.125 Punkt 5 – Zielwahl (DO_RAHMEN.ziele, zielBereit, je Ziel ein uebergeben)
         run: node tests/ziele-probe.mjs
       - name: 2.28.125 Punkt 5 – Gegenprobe gegen 552580c muss ROT sein

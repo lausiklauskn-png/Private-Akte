@@ -171,14 +171,14 @@ public final class PaTresorPlugin extends Plugin {
         });
     }
     /** Steuermappe an BookLedgerPro (08.12.2026, Abgleich Familienakte Bausitzung D): eine Datei in das Übergabefach „Eingang-BookLedgerPro“.
-     *  Runde 2.28.125: dazu das Organizer-Ziel „Familienakte“ (Fach „Eingang-Familienakte“, Spiegelbild zu FA #423). Nur diese zwei Ziele; Vertrag und Prüfsumme setzt der Tresor-Kern des Klons (Quelle = diese App). Gleiche Kennung und gleicher Inhalt = dieselbe Übergabe. */
+     *  Runde 2.28.125: dazu das Organizer-Ziel „Familienakte“ (Fach „Eingang-Familienakte“, Spiegelbild zu FA #423). 0.9.57: dazu „Private Brain Pro“ (Fach „Eingang-Private-Brain“). Nur diese drei Ziele; Vertrag und Prüfsumme setzt der Tresor-Kern des Klons (Quelle = diese App). Gleiche Kennung und gleicher Inhalt = dieselbe Übergabe. */
     @PluginMethod public void senden(PluginCall call) {
         String ziel = call.getString("ziel", ""), id = call.getString("transferId"), dok = call.getString("documentId"), bezug = call.getString("bezug"),
             name = call.getString("name"), mime = call.getString("mime", "application/octet-stream"), data = call.getString("data");
         worker.execute(() -> {
             try {
                 if (offen == null) throw new IOException("PA_TRESOR_GESPERRT");
-                if (!Fach.BOOKLEDGER_APP.equals(ziel) && !Fach.FAMILIENAKTE_APP.equals(ziel)) throw new IOException("PA_TRESOR_ZIEL_NICHT_ERLAUBT");
+                if (!Fach.BOOKLEDGER_APP.equals(ziel) && !Fach.FAMILIENAKTE_APP.equals(ziel) && !Fach.PRIVATE_BRAIN_APP.equals(ziel)) throw new IOException("PA_TRESOR_ZIEL_NICHT_ERLAUBT");
                 if (data == null || data.length() > 28_000_000) throw new IOException("TRESOR_UEBERGABE_ZU_GROSS");
                 byte[] bytes = Base64.decode(data, Base64.DEFAULT);
                 de.familyprojekt.tresor.Eintrag e = new Uebergaben(offen).senden(ziel, id, dok, bezug, name, mime, new java.io.ByteArrayInputStream(bytes));

@@ -9,14 +9,41 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
-**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); **0.4.45 ist veröffentlicht – nur Android** (19.12., Code 85, von main f2fa959, Release `v0.4.45`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`; Windows bewusst ausgelassen) – nicht erneut ausgeben; **0.4.46 ist veröffentlicht** (19.12., Code 86, von main b71ac8a, Android, Windows (Release `v0.4.46`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.46.json`) – nicht erneut ausgeben; **0.4.47 ist veröffentlicht** (20.12., Code 87, von main cd85255, Android, Windows (Release `v0.4.47`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.47.json`) – nicht erneut ausgeben; nächste 0.4.48 (Code 88).
+**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); **0.4.45 ist veröffentlicht – nur Android** (19.12., Code 85, von main f2fa959, Release `v0.4.45`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`; Windows bewusst ausgelassen) – nicht erneut ausgeben; **0.4.46 ist veröffentlicht** (19.12., Code 86, von main b71ac8a, Android, Windows (Release `v0.4.46`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.46.json`) – nicht erneut ausgeben; **0.4.47 ist veröffentlicht** (20.12., Code 87, von main cd85255, Android, Windows (Release `v0.4.47`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.47.json`) – nicht erneut ausgeben; **0.4.48 ist veröffentlicht** (20.12., Code 88, von main ece7a3b, Android, Windows (Release `v0.4.48`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.48.json`) – nicht erneut ausgeben; **0.4.49 ist veröffentlicht** (21.12., Code 89, von main 5957698, Android, Windows (Release `v0.4.49`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.49.json`) – nicht erneut ausgeben; nächste 0.4.50 (Code 90) – gesetzt auf Zweig `claude/do-private-brain` (drittes Ziel Private Brain Pro).
 
 **„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
 
-## 0.4.48 (Code 88, Vorrat v69; HS5/Klaus 20.12.2026, Sammel mit FA 2.28.132) – nicht veröffentlicht, Ausgabe durch HS5
+## 0.4.50 Drittes Ziel „Private Brain Pro“ (HS5 21.12.2026, Zweig `claude/do-private-brain`; Fassung 0.4.50, Code 90, Vorrat v71) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Format (von der PB-Sitzung festgelegt):** Fach `eingang-private-brain` (Tresor-Kanon, `Fach.java` hat es schon), Vertrag `familienakte-uebergabe/1`, quelle „datei-organizer“,
+  ziel „private-brain“; je Datei eine Übergabe, zuletzt `organizer-index.json` mit genau diesen Dateien (wie FA → `eingang-private-akte`). Die Quittung liest PB („im-eingang“).
+- **App (`src/pro-tresor.ts`):** `TresorZiel` + „private-brain“ („Private Brain Pro“), `TRESOR_ZIEL_LISTE`, `mitArtikel` (App-Name ohne „die“). Karte „An die Akte übergeben“: dritter Knopf
+  „An Private Brain Pro“; Ziel-Zeile (eigenständig, mit Tresor): dritte Wahl „Private Brain Pro (über Pro-Tresor)“; im Rahmen mit drei Zielen der Hülle Haken nebeneinander,
+  Knopf „An die Familienakte und Private Brain Pro übergeben“. **Hülle:** `DoTresorPlugin.senden` lässt „private-brain“ zu. **Windows:** hat keinen Pro-Tresor-Weg (kein DoTresor in der Engine) –
+  dort gibt es das Ziel nicht, wie bei den zwei Akten.
+- Probe `tests/private-brain-probe.mjs` (13), Gegenprobe gegen 0.4.49 76fe197 ROT (8); `ui-probe` erwartet drei Tresor-Knöpfe. Fotos `docs/vorschau/0.4.50/private-brain-*`. Am Gerät ungeprüft.
+
+## 0.4.49 (Code 89, Vorrat v70; HS5 21.12.2026, Sammel mit FA 2.28.133) – **veröffentlicht 21.12.** Android und Windows (Läufe 50807265377/50808677626, Release `v0.4.49`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.49.json`), nicht erneut ausgeben; nächste 0.4.50 (Code 90)
+
+- Fassung 0.4.49 in allen Versionsdateien (`package.json`, `package-lock.json`, `android/app/build.gradle` Code 89, `windows/` package/Cargo/Cargo.lock (nur `datei-organizer-pro`)/tauri.conf,
+  `src/public/version.json`, `FASSUNG` in `src/app.tsx`), Vorrat `datei-organizer-v70`. Inhalt gegenüber 0.4.48 (ece7a3b): #214 Unten frei. `KERN_STAND` unverändert (2.28.132).
+  „Was ist neu“ (Hilfe) um eine Zeile ergänzt. Der FA-Klon wird nicht nachgezogen (FA 2.28.133 hat „unten frei“ selbst).
+
+## 0.4.49 Unten frei (HS5 21.12.2026, wie Familienakte 2.28.133 #451 – Gerätefund Klaus: Tablet quer, Android-Navigationsleiste eingeblendet, Leisten unten lagen darunter; Zweig `claude/do-unten-frei`) – nicht veröffentlicht, Merge erst nach HS5-„ok“
+
+- **Hülle (`MainActivity`):** eigener Hörer an der WebView (den der Fensterwurzel hält Capacitors SystemBars), misst die sichtbare Navigationsleiste minus das schon gehaltene
+  Polster der Fensterwurzel und setzt sie als CSS-Variable **`--unten-frei`** (CSS-px; 0 = Variable weg), auch nach jedem `onPageFinished`; die Ränder gehen unverändert an die WebView.
+- **Seite:** ab Werk `--unten-frei: env(safe-area-inset-bottom, 0px)`; was unten am Rand steht, steht mindestens 8 px darüber: Fuß, Fenster (`.modal-backdrop`, Backup-Frage),
+  Stapel-Fenster samt Knopfleiste (Höhe und Polster, Override in `src/styles.css`, das Paket bleibt byte-gleich), Griff der Seitenleiste (`src/griff.ts`, Grenze beim Zeichnen –
+  geht die Leiste wieder, steht er am gemerkten Platz), ⓘ-Fenster (`src/ui.tsx`). Messen in `src/unten-frei.ts` (`untenFrei`, `beiUntenFrei`). **Regel für Neues:** unten
+  fixiert = `calc(<Abstand> + var(--unten-frei))`. Kein ✦ und keine Toasts unten im eigenständigen Organizer (Update-Meldung steht oben).
+- Proben `tests/unten-frei-probe.mjs` (12, 360×740 und 1280×800, simulierte Systemleiste 48 px; ohne Leiste unverändert), Gegenprobe gegen 0.4.48 ece7a3b ROT (4);
+  `test-native` +2 (mit Gegenprobe, 112). Fotos `docs/vorschau/0.4.49/unten-frei-{,seite-}{360,1280}.png`. **Grenzen:** am Gerät ungeprüft, Java nur in der CI gebaut.
+
+## 0.4.48 (Code 88, Vorrat v69; HS5/Klaus 20.12.2026, Sammel mit FA 2.28.132) – **veröffentlicht 20.12.** Android und Windows (Läufe 50691361725/50692117265, Release `v0.4.48`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.48.json`), nicht erneut ausgeben; nächste 0.4.49 (Code 89)
 
 - Fassung 0.4.48 in allen Versionsdateien (`package.json`, `package-lock.json`, `android/app/build.gradle` Code 88, `windows/` package/Cargo/Cargo.lock (nur `datei-organizer-pro`)/tauri.conf,
   `src/public/version.json`, `FASSUNG` in `src/app.tsx`), Vorrat `datei-organizer-v69`. Inhalt gegenüber 0.4.47 (cd85255): #207 halber Stapel, #208 Herkunft/Absender-Schnitt/Titel,

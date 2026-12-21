@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronRight, Folder, Info as KreisI, MoreHorizontal, X } from "lucide-react";
 import type { BaumKnoten } from "../lib/sichten.ts";
 import { Aktiv } from "../stapel-werkzeug/aktiv.tsx";
+import { untenFrei } from "./unten-frei.ts";
 
 /** 2.28.124 (Klaus' Dauerregel „Knopf antwortet sofort“): erst das Zeichen (laufende Punkte am Knopf), dann rechnen – eine Handlung, die den Browser
  *  blockiert (Sieben, viele Haken), zeigt so vorher sichtbar, dass sie läuft. `__tippVerzoegerung` (ms) verlängert sie nur für Proben. */
@@ -84,10 +85,11 @@ export function Info({ titel, punkte, mehr, label }: { titel: string; punkte?: s
     const setzen = () => {
       const k = knopf.current?.getBoundingClientRect(), f = fenster.current;
       if (!k || !f) return;
-      const breite = Math.min(480, window.innerWidth - 24), hoehe = Math.min(f.scrollHeight, window.innerHeight * 0.7);
+      const sicht = window.innerHeight - untenFrei(); // 0.4.49 Unten frei: das Fenster endet über der Systemleiste
+      const breite = Math.min(480, window.innerWidth - 24), hoehe = Math.min(f.scrollHeight, sicht * 0.7);
       const links = Math.max(12, Math.min(k.right - breite, window.innerWidth - 12 - breite));
-      const top = window.innerHeight - k.bottom >= hoehe + 20 ? k.bottom + 8 : Math.max(12, k.top - 8 - hoehe);
-      setLage({ top, left: links, width: breite, maxHeight: "70vh", visibility: "visible" });
+      const top = sicht - k.bottom >= hoehe + 20 ? k.bottom + 8 : Math.max(12, k.top - 8 - hoehe);
+      setLage({ top, left: links, width: breite, maxHeight: `${Math.round(sicht * 0.7)}px`, visibility: "visible" });
     };
     setzen();
     window.addEventListener("scroll", setzen, true); window.addEventListener("resize", setzen);

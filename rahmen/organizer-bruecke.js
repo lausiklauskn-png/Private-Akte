@@ -58,8 +58,9 @@
         return new Promise(function (fertig) {
           var timer = setTimeout(function () { offen.delete(id); fertig({ ok: false, text: "Die Private Akte hat nicht geantwortet. Bitte noch einmal versuchen." }); }, 120000);
           offen.set(id, { fertig: fertig, timer: timer });
-          // Runde 2.28.125: paket.ziel = "familienakte" → über den Pro-Tresor an die Familienakte; fehlt es, gilt die Private Akte
-          melde({ typ: "pa-organizer-uebergabe", id: id, ordner: paket.ordner, index: paket.index, dateien: paket.dateien, fehlen: paket.fehlen, ziel: paket.ziel === "familienakte" ? "familienakte" : undefined });
+          // Runde 2.28.125: paket.ziel = "familienakte" → über den Pro-Tresor an die Familienakte; 0.9.57: „private-brain“ → an Private Brain Pro;
+          //    fehlt es, gilt die Private Akte
+          melde({ typ: "pa-organizer-uebergabe", id: id, ordner: paket.ordner, index: paket.index, dateien: paket.dateien, fehlen: paket.fehlen, ziel: paket.ziel === "familienakte" || paket.ziel === "private-brain" ? paket.ziel : undefined });
         });
       }
     };
@@ -105,7 +106,7 @@
     // Ziele (Runde 2.28.125, Spiegelbild zu fa-organizer-bruecke.js / FA #423): „Familienakte“ geht über den gemeinsamen Pro-Tresor ins Fach
     //    eingang-familienakte; zielBereit(id) → Promise<{ ok, grund? }> sagt vor dem Übergeben, ob das gerade geht (Tresor offen).
     if (!alt("__zieleAlt") && akte() && Array.isArray(akte().ziele) && typeof akte().zielBereit === "function") {
-      W.DO_RAHMEN.ziele = akte().ziele.map(function (z) { return { id: String(z.id), name: String(z.name || z.id), art: "akte", ueber: z.ueber ? String(z.ueber) : undefined }; });
+      W.DO_RAHMEN.ziele = akte().ziele.map(function (z) { return { id: String(z.id), name: String(z.name || z.id), art: z.art === "app" ? "app" : "akte", ueber: z.ueber ? String(z.ueber) : undefined }; });
       W.DO_RAHMEN.zielBereit = function (id) { return Promise.resolve(akte().zielBereit(String(id))).then(function (r) { return { ok: !!(r && r.ok), grund: r && r.grund ? String(r.grund) : undefined }; }, function () { return { ok: false, grund: "Die Akte konnte das Ziel nicht prüfen." }; }); };
     }
     // „PDF mit Text“ (Runde 2.28.124, wie fa-organizer-bruecke.js): vorhandene Textschicht nutzen (true) / immer selbst lesen (false) – dieselbe

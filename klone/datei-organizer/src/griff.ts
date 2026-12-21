@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { untenFrei, beiUntenFrei } from "./unten-frei.ts";
 
 /**
  * 0.4.47 Griffe greifbar (HS5/Klaus 20.12.2026; Muster FA #444 @ 09a8856 `app/fliegend.tsx`, `useNahGross`/`useFangzone` dort wörtlich übernommen):
@@ -63,14 +64,18 @@ export function useFangzone<T extends HTMLElement>(ref: { current: T | null }, s
 }
 
 const WEG = 6, ANDOCKEN = 24;
-function begrenzt(y: number) { const h = typeof window === "undefined" ? 800 : window.innerHeight; const max = Math.max(0, h / 2 - 64); return Math.round(Math.max(-max, Math.min(max, y))); }
+// 0.4.49 Unten frei: nach unten nur bis über die Systemleiste (`--unten-frei`), nach oben wie bisher.
+function begrenzt(y: number) { const h = typeof window === "undefined" ? 800 : window.innerHeight; const max = Math.max(0, h / 2 - 64), unten = Math.max(0, max - untenFrei()); return Math.round(Math.max(-max, Math.min(unten, y))); }
 export function useSenkrecht(key: string, aus = false) {
   const alt = Boolean((globalThis as { __griffNahAlt?: boolean }).__griffNahAlt);
   const [y, setY] = useState(() => { if (alt) return 0; try { return begrenzt(Number(localStorage.getItem(key)) || 0); } catch { return 0; } });
-  const yRef = useRef(y); yRef.current = y;
+  // 0.4.49 Unten frei: die Grenze gilt beim Zeichnen – kommt die Systemleiste und geht wieder, steht der Griff wieder am gemerkten Platz
+  const [, neuZeichnen] = useState(0);
+  const sichtbar = alt ? y : begrenzt(y);
+  const yRef = useRef(sichtbar); yRef.current = sichtbar;
   const zug = useRef<{ start: number; y0: number; gezogen: boolean; id: number; tipp?: () => void } | null>(null);
   const eben = useRef(false);
-  useEffect(() => { const neu = () => setY((v) => begrenzt(v)); window.addEventListener("resize", neu); return () => window.removeEventListener("resize", neu); }, []);
+  useEffect(() => beiUntenFrei(() => neuZeichnen((n) => n + 1)), []);
   const merken = (v: number) => { try { if (v) localStorage.setItem(key, String(v)); else localStorage.removeItem(key); } catch { /* gilt bis zum Neuladen */ } };
   const starten = (e: PointerEvent | RPointerEvent<HTMLElement>, el: HTMLElement, tipp?: () => void) => {
     if (alt || aus) return;
@@ -96,5 +101,5 @@ export function useSenkrecht(key: string, aus = false) {
     },
     onPointerUp: ende, onPointerCancel: ende,
   };
-  return { y, griff, starten, warTipp: () => !eben.current };
+  return { y: sichtbar, griff, starten, warTipp: () => !eben.current };
 }
