@@ -49,6 +49,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `PaTresorPlugin.senden` erlaubt jetzt auch `private-brain` (das Fach kennt das Tresor-Paket des Klons schon).
 - **Jeder Einstieg legt dazu (HS5/Klaus 21.12., Datenverlust):** kommt mit dem Klon (DO `einlesenAus`: kein Ersetzen über einen anderen Ordner, gleicher Name → „Name (2)“, kein Aufräumen bei leerer Liste).
   Probe `tests/organizer-dazu-0957.cjs` 4 (Ausgangslage getrennter Stapel + Scan + Brief in `PrivateAkteOrganizer1`, Hineinziehen, gleicher Name, Rahmen zu und auf; GEGEN=1 → 2 rot). Läuft wie die übrigen `tests/*.cjs` nicht in der CI.
+- **Workflow PDF 1.2.5 (HS5 21.12., Datenverlust):** Klon `workflow-pdf` @ `82efe68` (Kern ändert Datensätze in einem Schritt, `DB.aendern`; „Seite anhängen“ und Hintergrundprüfung verlieren nichts mehr). Die Brücke
+  `rahmen/wfpdf-bruecke.js` benennt nur die Datenbank um und reicht die Ablage unverändert durch – keine Änderung nötig. Probe `tests/wfpdf-aendern-0957.cjs` 5, `GEGEN=1` ohne `aendern` 1 rot.
 - Klone: `datei-organizer` @ `71cd116` (DO 0.4.50 #217, Zweig), `familienakte` @ `dd07feb` (FA 2.28.134 #454, Zweig) – nach dem Merge dort auf den main-Stand nachziehen (Squash ändert die Kennung).
 - Proben: `organizer-125` 23 (+4: Ziele mit Private Brain Pro, gesperrt mit Grund, Datei + Index ins Fach, Antwort; Gegenprobe gegen main ca64f0d 5 rot), `probe.cjs` 658/0, `test-native` 76, `npm test` grün.
   Fotos `docs/vorschau/private-brain-0957/organizer-ziel-{360,1280}.png`. Am Gerät ungeprüft.
