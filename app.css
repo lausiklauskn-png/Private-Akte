@@ -894,3 +894,22 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .vbz-kurz{display:none}
 @media(max-width:600px){.vbz .vbz-satz small{display:none}.vbz .vbz-satz{flex:1 1 100%}.vbz-lang{display:none}.vbz-kurz{display:inline}}
 .ekopf{flex-wrap:wrap}#echt-sort{min-width:120px}
+
+/* 0.9.56 Unten frei (wie Familienakte 2.28.133 #451; Gerätefund Klaus: Tablet quer, Android-Navigationsleiste eingeblendet – Leisten und Meldungen
+   unten lagen darunter). `--unten-frei` = Höhe der Systemleiste, die gerade ÜBER der Seite liegt: ab Werk `env(safe-area-inset-bottom)`, in der
+   Android-Hülle setzt MainActivity sie aus den WindowInsets. Alles, was unten fixiert ist, steht mindestens 8 px darüber. Probe `unten-frei-0956`. */
+:root{--unten-frei:env(safe-area-inset-bottom,0px)}
+.toast{bottom:calc(92px + var(--unten-frei))}
+.kopie-meldung{bottom:calc(140px + var(--unten-frei))}
+.stapelleiste{bottom:calc(12px + var(--unten-frei))}
+.vbz{bottom:calc(12px + var(--unten-frei))}
+.pa-denkt.fest{bottom:calc(76px + var(--unten-frei))}
+.leiste{bottom:calc(84px + var(--unten-frei))}
+@media(min-width:1000px){.leiste{bottom:calc(16px + var(--unten-frei))}}
+.fenster{padding-bottom:calc(18px + var(--unten-frei))}
+@media(min-width:640px){.schleier{padding-bottom:var(--unten-frei)}.fenster{max-height:calc(92svh - var(--unten-frei))}}
+.menue>div{max-height:calc(100svh - 70px - var(--unten-frei))}
+.seitenleiste.unten{padding-bottom:var(--unten-frei)}
+.rahmenfenster{padding-bottom:var(--unten-frei)}
+.stapelrahmen{height:calc(100% - var(--unten-frei))}
+#main::after{height:calc(4.5rem + var(--unten-frei))}

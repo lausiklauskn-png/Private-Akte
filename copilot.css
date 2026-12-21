@@ -127,3 +127,10 @@ body:has(form[data-form=ordner]) .cp-stern{display:none}
 
 .cp-form .passwort-zeigen{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
 .cp-form .passwort-zeigen input{width:18px;height:18px;margin:0}
+/* 0.9.56 Unten frei (wie FA 2.28.133): ✦ und Fenster stehen über einer eingeblendeten Android-Navigationsleiste (`--unten-frei`, app.css). */
+.cp-stern{bottom:calc(78px + var(--unten-frei,0px))}
+@media(min-width:1000px){.cp-stern{bottom:calc(18px + var(--unten-frei,0px))}}
+.cp{bottom:calc(8px + var(--unten-frei,0px));max-height:calc(100svh - 16px - env(safe-area-inset-top,0px) - var(--unten-frei,0px))}
+.cp.voll{padding-bottom:var(--unten-frei,0px)}
+@media(min-width:900px){.cp{bottom:calc(18px + var(--unten-frei,0px));max-height:calc(100svh - 36px - var(--unten-frei,0px))}}
+.cp-unten-mass{position:fixed;left:0;bottom:0;width:0;height:var(--unten-frei,0px);visibility:hidden;pointer-events:none}
