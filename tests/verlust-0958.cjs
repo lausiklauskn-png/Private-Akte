@@ -14,6 +14,9 @@ const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log
   const bereit = () => p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   await p.goto(BASIS); await bereit();
   const T = (f, a) => p.evaluate(f, a);
+  // Jeder Teil für sich: bricht einer ab (Gegenprobe), zählt er rot und der nächste läuft auf frisch geladener Seite weiter.
+  const teil = async (name, tun) => { try { await tun(); } catch (e) { soll(`${name}: läuft durch`, false, String(e.message).split('\n')[0]); await p.goto(BASIS); await bereit(); } };
+  p.setDefaultTimeout(8000);
   const toast = t => p.waitForFunction(x => new RegExp(x).test(document.getElementById('toast')?.textContent || ''), t, { timeout: 15000 }).catch(() => {});
 
   // ---- A: Stift schreibt je Angabe – was inzwischen ein anderer Weg gesetzt hat, bleibt
@@ -37,6 +40,7 @@ const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log
   const weg = await T(async id => (await PrivateAkteTresor.akten.lesen()).bezug[id], a.id);
   soll('Stift: Haken heraus und Absender leeren lösen genau das', weg.akten.join() === a.haus && weg.personen.join() === a.paula && !weg.absender.length, JSON.stringify(weg));
 
+  await teil('B', async () => {
   // ---- B: „Akte für alle“ beim Übernehmen aus dem Organizer löst nichts
   const vb = await T(async a => { const t = PrivateAkteTresor; const d = await t.ablegen(new File(['Erfundene Rechnung B'], 'B.txt', { type: 'text/plain' }), { bereich: 'Sonstiges', datum: null, titel: 'Rechnung B', notiz: null, text: '' });
     await t.akten.zuordnen(d.id, { akten: [a.haus], personen: [a.paula], absender: 'Muster GmbH' }); await echtLaden();
@@ -46,7 +50,8 @@ const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log
   const nachB = await T(async id => { const l = await PrivateAkteTresor.akten.lesen(), z = l.bezug[id]; return { akten: z.akten.map(x => l.akten.find(y => y.id === x).titel).sort().join(), personen: z.personen.length, absender: z.absender.join() }; }, vb.id);
   soll('„Akte für alle“ kommt dazu, vorhandene Akte bleibt', nachB.akten === 'Haus,Sammelakte', nachB.akten);
   soll('„Akte für alle“ löst weder Person noch Absender', nachB.personen === 1 && nachB.absender === 'Muster GmbH', JSON.stringify(nachB));
-
+  });
+  await teil('C', async () => {
   // ---- C: Steckbrief – Getipptes übersteht das Neuzeichnen, geschrieben wird je Angabe
   await T(async a => { await PrivateAkteTresor.akten.kontaktSpeichern(a.paula, { phone: '0000 111' }); await PrivateAkteTresor.akten.steckbriefSpeichern(a.paula, { ausweise: [], eintraege: [{ id: 'e1', name: 'Schuhgröße', wert: '38' }] }); stb.daten = {}; s.ansicht = 'akten'; s.bereich = 'p:' + a.paula; klapp.stb = 1; zeigen(); }, a);
   await p.click(`#steckbrief [data-a=stb-stift]`); await p.waitForSelector('.stbform');
@@ -65,7 +70,8 @@ const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log
   await p.click('.stbform button[type=submit]'); await p.waitForFunction(() => !document.querySelector('.stbform'), null, { timeout: 15000 });
   const c3 = await T(async id => (await PrivateAkteTresor.akten.steckbrief(id)).steckbrief.eintraege.map(x => x.name + '=' + x.wert).join(), a.paula);
   soll('Steckbrief: eine Zeile löschen trifft nur diese, Getipptes daneben bleibt', c3 === 'Blutgruppe=erfunden,Kleidergröße=L', c3);
-
+  });
+  await teil('D', async () => {
   // ---- D: Portemonnaie und Suche
   await T(() => { s.bereich = null; fStadt('geld'); }); await p.waitForSelector('[data-form=posten]');
   await p.fill('[data-form=posten] [name=w]', 'Geburtstag'); await p.fill('[data-form=posten] [name=b]', '12,50');
@@ -75,11 +81,15 @@ const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log
   await T(() => A['pm-bon-weg']()); await p.click('[data-form=posten] button[value=aus]'); await toast('Abgezogen'); await p.waitForFunction(() => (pm.liste || []).length === 1);
   const d2 = await T(() => { const f = document.querySelector('[data-form=posten]'); return [f.w.value + '|' + f.b.value, pm.liste[0].cent, pm.liste[0].wofuer]; });
   soll('Portemonnaie: nach dem Eintragen ist das Feld leer, der Posten stimmt', d2[0] === '|' && Math.abs(d2[1]) === 1250 && d2[2] === 'Geburtstag', JSON.stringify(d2));
-  await T(() => { zu(); A.geh({ dataset: { zu: 'start' } }); }); await p.fill('main form[data-form=suche] [name=q]', 'Rechn'); await T(() => echtLaden());
+  await T(() => { pm.konten = [{ id: 'k', bank: 'Musterbank', name: 'Giro', iban: '', anfangCent: 0, verfahren: 'pdf' }]; pm.konto = 'k'; pm.fach = 'bank'; pm.lesen = { art: 'pdf', datei: { name: 'auszug.pdf' }, gelesen: {}, zeilen: [{ an: true, zweck: 'Mlete', betragCent: 50000, richtung: 'ausgabe', buchung: '2026-12-01' }] }; stadtNeu(); });
+  await p.fill('[data-pm-text="0"]', 'Miete'); await T(() => A['pm-monat']({ dataset: { n: '-1' } }));
+  soll('Portemonnaie: Berichtigung am PDF-Auszug bleibt beim Blättern', await p.inputValue('[data-pm-text="0"]') === 'Miete');
+  await T(() => { pm.lesen = null; pm.konten = null; pm.fach = 'bargeld'; zu(); A.geh({ dataset: { zu: 'start' } }); }); await p.fill('main form[data-form=suche] [name=q]', 'Rechn'); await T(() => echtLaden());
   soll('Suche: Getipptes bleibt, wenn die Liste spät lädt', await p.inputValue('main form[data-form=suche] [name=q]') === 'Rechn');
   await T(() => A.geh({ dataset: { zu: 'start' } }));
   soll('Suche: wer weggeht, findet das Feld leer', await p.inputValue('main form[data-form=suche] [name=q]') === '');
-
+  });
+  await teil('E', async () => {
   // ---- E: Rahmen schließen, während der Klon schreibt
   const auf = async () => { await T(() => A.stadt({ dataset: { id: 'pdf' } })); await p.waitForFunction(() => { const w = document.querySelector('#rahmen')?.contentWindow; return w && w.__wfpdf && w.WFP && w.WFP.DB && w.document.readyState === 'complete' && w.location.pathname.includes('~rahmen'); }, null, { timeout: 30000 }); return (await p.$('#rahmen')).contentFrame(); };
   let f = await auf(); await f.evaluate(() => WFP.DB.put('docs', { id: 'probe', name: 'vorher', pages: [], fields: [] }));
@@ -89,7 +99,8 @@ const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log
   soll('Rahmen: was der Klon beim Schließen gerade schreibt, ist beim nächsten Öffnen da (4×)', !verloren, `${verloren} von 4 verloren`);
   await T(() => rahmenZu()); await p.waitForFunction(() => !document.querySelector('[data-rahmen-alt]'), null, { timeout: 5000 });
   soll('Rahmen: danach ist der alte abgeräumt, ein Ort bleibt', await T(() => document.querySelectorAll('#rahmenort').length === 1 && ![...document.querySelectorAll('iframe')].some(x => /workflow-pdf/.test(x.src))));
-
+  });
+  await teil('F', async () => {
   // ---- F: Angefangenes nach einem Ende der App
   await T(id => { s.ansicht = 'akten'; s.bereich = null; echt.sb = null; echt.stift = null; zeigen(); A['echt-stift']({ dataset: { id }, closest: () => null }); }, a.id); await p.waitForSelector(stift);
   await p.fill(`${stift} [name=titel]`, 'Halb getippter Titel'); await p.reload(); await bereit(); await p.waitForTimeout(500);
@@ -98,6 +109,7 @@ const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log
   if (z) { await p.click('[data-a=angefangen-weiter]'); await p.waitForSelector(`.fenster ${stift}`); soll('Angefangenes: „Weiter“ zeigt genau das Getippte', await p.inputValue(`.fenster ${stift} [name=titel]`) === 'Halb getippter Titel');
     await p.click(`.fenster ${stift} button[type=submit]`); await p.waitForFunction(() => !document.querySelector('.fenster'), null, { timeout: 15000 });
     soll('Angefangenes: nach „Übernehmen“ gespeichert und weggeräumt', await T(async id => (await PrivateAkteTresor.liste()).find(d => d.id === id).titel, a.id) === 'Halb getippter Titel' && await T(() => !localStorage.getItem('pa_angefangen_v1'))); }
+  });
   soll('keine Seitenfehler', !fehler.length, fehler.join(' | '));
   await b.close(); console.log(`Verlust-Schutz: ${gruen} grün · ${rot.length} ROT`); process.exit(rot.length ? 1 : 0);
 })().catch(e => { console.log('🔴 Abbruch –', e.message); console.log(`${gruen} grün · ${rot.length + 1} ROT`); process.exit(1); });

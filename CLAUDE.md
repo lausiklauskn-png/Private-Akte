@@ -46,7 +46,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Grundsatz (Klaus über HS5):** übernommen werden Bedienung und Verhalten, nicht das Aussehen. Die Private Akte ist nicht die Familienakte (eigene Namen, eigenes Design).
   Demo-Modus hier vorerst nicht (Umfang Portemonnaie ungeklärt).
 - **Stufe 1, Schutz vor Verlust.** Geprüft, was zutrifft: die Akte sammelt nicht (jede Änderung geht gleich ins Register) – der Tresor-Notstand von WPP hat hier kein Gegenstück.
-  Gefunden und behoben wurden fünf andere Verlustwege, jeder vorher nachgestellt (`tests/verlust-0958.cjs` 22; GEGEN=1 = Stand 0.9.57 → rot):
+  Gefunden und behoben wurden fünf andere Verlustwege, jeder vorher nachgestellt (`tests/verlust-0958.cjs` 23; GEGEN=1 = Stand 0.9.57 → jeder Weg einzeln rot):
   1. **Schreiben je Angabe:** Stift und Steckbrief schrieben das ganze Formular zurück und drehten um, was inzwischen ein anderer Weg gesetzt hatte. Jetzt gilt nur, was vom Stand beim Öffnen
      abweicht (`defaultValue`/`defaultChecked`, `zuordnenDiff`); `T().akten.zuordnenAendern(id, {aktenDazu, aktenWeg, personenDazu, personenWeg, absender?, absenderWennLeer?})` und
      `T().akten.steckbriefAendern(id, start, neu)` lesen den jetzigen Stand unter der Sperre. **Neues nie mehr über `akten.zuordnen` (setzt alles)**, außer wenn wirklich alles gesetzt werden soll.
