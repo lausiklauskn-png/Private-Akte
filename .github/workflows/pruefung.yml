@@ -49,6 +49,8 @@ jobs:
         run: node tests/pdf-rein-0960.cjs
       - name: Bereinigte Briefe, fremde Originale, Sicherung Byte für Byte
         run: node tests/bereinigt-0960.cjs
+      - name: Original Byte für Byte auf jedem Weg nach draußen
+        run: node tests/original-gleich-0962.cjs
       - name: Maske – fremde Platzhalter
         run: node tests/maske-platzhalter.cjs
       - name: Maske – Co-Pilot dicht
@@ -63,12 +65,13 @@ jobs:
         run: node tests/verlust-0958.cjs
       # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn.
       - name: Alte Stände für die Gegenproben holen
-        run: git fetch --no-tags --depth=1 --filter=blob:none origin 2c5911245ebfb668aee9510031dccc17911832ab e217b35567caaeac42ecaa36bbd5c4d8ff4efcbc
+        run: git fetch --no-tags --depth=1 --filter=blob:none origin 2c5911245ebfb668aee9510031dccc17911832ab e217b35567caaeac42ecaa36bbd5c4d8ff4efcbc b0a67619f3aa69382ae797c69b58c89359ff847f
       - name: Gegenproben
         run: |
           s=0
           node tests/gegenprobe.mjs pdf-rein-0960 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs bereinigt-0960 1 2 || s=1
+          node tests/gegenprobe.mjs original-gleich-0962 1 || s=1
           node tests/gegenprobe.mjs maske-platzhalter 1 || s=1
           node tests/gegenprobe.mjs maske-dicht 1 || s=1
           node tests/gegenprobe.mjs ki-schnitt-0960 1 3 4 5 6 7 || s=1

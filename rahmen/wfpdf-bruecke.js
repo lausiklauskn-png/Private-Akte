@@ -126,9 +126,12 @@
     var zeichen = function (b) { var h = 2166136261, n = b.length, s = Math.max(1, Math.floor(n / 4096)); for (var i = 0; i < n; i += s) h = Math.imul(h ^ b[i], 16777619); return n + ":" + h; };
     DB.getFile = async function (id) {
       var b = await kern.call(DB, id); if (!b || !b.length || b[0] !== 37) return b; var z = zeichen(b); if (sauber.get(id) === z) return b;
-      try { var d = await DB.get("docs", id), unser = !!(d && (d.teilVon || d.stapelVon || d.wppZusammen)), r = await rein.bytes(b instanceof Uint8Array ? b : new Uint8Array(b), W.PDFLib, { gepackt: unser, seiten: d && d.pages && d.pages.length });
+      try { var d = await DB.get("docs", id), teil = !!(d && (d.teilVon || d.stapelVon || d.wppZusammen)), neu = teil || !!(d && d.wppOcr);
+        // so eingelesen und nie geändert: das Original geht Byte für Byte hinaus, solange nichts Entferntes darin steckt (wie native-pdf-rein.js)
+        var nie = !W.__unberuehrtAlt && !!d && !neu && !d.pdfRest && Math.abs(Date.parse(d.updatedAt) - Date.parse(d.createdAt)) < 2000;
+        var r = await rein.bytes(b instanceof Uint8Array ? b : new Uint8Array(b), W.PDFLib, { unberuehrt: nie, geaendert: neu, herausgenommen: teil, seiten: d && d.pages && d.pages.length });
         if (!r.geaendert) sauber.set(id, z); return r.bytes;
-      } catch (e) { if (rein.beiFehler) rein.beiFehler(e); return b; }
+      } catch (e) { if (rein.melden) rein.melden("unlesbar", { fehler: e }); return b; }
     };
   });
   var abgeben = function (fs, quelle) {

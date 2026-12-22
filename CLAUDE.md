@@ -45,11 +45,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
-- **⛔ Nicht zusammenführen, nicht ausgeben, bis die freigegebene Fassung (Ansage HS5: Fassung 6, mit Workflow PDF Pro 1.0.32; 1, 2 und 4 abgelehnt) von `pro-pdf-rein.js` eingesetzt ist** (HS5 22.12.): im Zweig liegt Fassung 2 @ `562b166`, von HS-WPP nicht
-  freigegeben – bei einer PDF mit kleinem Syntaxfehler kann schon das Speichern eingebettete Schriften löschen, bei toten Links geht die Vorlese-Struktur verloren.
+- **Freigegeben und eingesetzt: Fassung 7** @ Workflow PDF Pro `3596e9a` (HS5 22.12., Prüfsumme `e0e5edb6…`; eigener Pin `abweichend` in `vendor/dokument/HERKUNFT.json`, `tools/dokument-bausteine.mjs --nur …`). Die übrigen
+  Bausteine bleiben @ `562b166`, bis Workflow PDF Pro 1.0.32 auf main ist (dann `pro-markieren.js`). Beschreibung dort `docs/PDF-REIN.md`. Bekannte Reste: Fehlalarm bei nachträglich unterschriebenen PDFs; Bilder in
+  gemeinsamen Verzeichnissen ergeben nur eine Warnung.
+- **⛔ Regel: jeder Aufruf von `WFPPdfRein.bytes` sagt, was die Akte über die Datei weiß** (`ausgabeArt(id)` in `src/dokument.ts`): `unberuehrt` für alles, was seit dem Einlesen nie geändert wurde, sonst würden Originale
+  umgeschrieben; Fassungen `geaendert`, Zusammengeführtes auch `herausgenommen`. In Workflow PDF im Rahmen rechnet das die Brücke (`updatedAt`/`createdAt`, wie `native-pdf-rein.js`). Gewarnt wird nur bei `verdacht`.
+  Probe `tests/original-gleich-0962.cjs` 10 (sieben Wege nach draußen; GEGEN=1 → 2 rot).
 - **Baustein `vendor/dokument/pro-pdf-rein.js`** (byte-gleich aus Workflow PDF Pro, Pin wie die übrigen): legt sich um `PDFDocument.save` und lässt Unerreichbares und Verweise auf entfallene Seiten weg.
-  Hauptfenster: `pdfLib()` in `src/steuer.ts` lädt ihn immer mit (fehlt er, gibt es kein pdf-lib). **Rahmen: `rahmen/pdf-rein.js`** nimmt `window.PDFLib` entgegen und legt den Baustein darum, sobald ein Klon
-  pdf-lib lädt (Stapel prüfen, Workflow PDF, Datei-Organizer; Private Brain über `web-paket.mjs --android`) – kein Klon geändert. **Regel: jede neue Seite mit eigenem pdf-lib lädt beide Skripte davor.**
+  Hauptfenster: `pdfLib()` in `src/steuer.ts` lädt ihn immer mit (fehlt er, gibt es kein pdf-lib). Er hängt sich seit Fassung 7 selbst um pdf-lib. **Rahmen: `rahmen/pdf-rein.js`** meldet der Akte nur noch, wenn beim
+  Speichern etwas zurückbleibt (Stapel prüfen, Workflow PDF, Datei-Organizer; Private Brain über `web-paket.mjs --android`) – kein Klon geändert. **Regel: jede neue Seite mit eigenem pdf-lib lädt beide Skripte davor.**
 - **Schon Gespeichertes wird nie umgeschrieben (HS5), gereinigt wird beim Hinausgeben.** **Regel: jeder Weg nach draußen nimmt `T().dateiHinaus(id)`** (`hinaus` in `src/dokument.ts`), nie `T().datei(id)` –
   Teilen, Öffnen, Herunterladen, Mail-Anlage, Steuermappe/BookLedger, „Mit Workflow PDF bearbeiten“, Familienbüro. Ohne Entferntes, unterschrieben oder verschlüsselt: Byte für Byte. Workflow PDF im Rahmen
   liest alte Teile/Briefe/Zusammengeführtes sauber (`DB.getFile` in `rahmen/wfpdf-bruecke.js`). Das Backup sichert die Ablage, wie sie ist.
@@ -57,7 +61,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Brief, der schon in der Akte liegt (`schonUrsprung`, gemerkt in `pa_bereinigt_von_v1`), und aktualisiert ihn. **Beim Einlesen** (Ordner, Organizer, Pro-Tresor) werden nur PDFs bereinigt, die eine
   unserer Apps geschrieben hat (`eigenesReinigen`: Producer/Creator); fremde Originale bleiben Byte für Byte. Sicherung und Einlesen lassen alle Bytes unverändert (kein Weitergeben). Probe `tests/bereinigt-0960.cjs` 15 (GEGEN=1 → 2 rot, GEGEN=2 → 3 rot).
 - Scheitert das Aufräumen, wird trotzdem gespeichert und die Akte warnt (`pdfRest`, `#pdf-rest`, `pa-pdf-rest`); konnte beim Hinausgeben nicht gereinigt werden, kurzer Hinweis (`pa-pdf-hinweis`, `grund`).
-- Probe `tests/pdf-rein-0960.cjs` 92 (GEGEN=1 Baustein aus, 2 ohne Weiche der Rahmen, 3 Warnung verschwiegen, 4 Hinausgeben ohne Reinigen, 5 nur Verwaistes → je rot), `test-native` + 1. Fotos
+- Probe `tests/pdf-rein-0960.cjs` 92 (Schalter in `tests/rein-schalter.cjs`; GEGEN=1 Baustein aus, 2 ohne Meldung aus den Rahmen, 3 Warnung verschwiegen, 4 Hinausgeben ohne Reinigen, 5 nur Verwaistes → je rot), `test-native` + 1. Fotos
   `docs/vorschau/pdf-rein-0960/`. Private Brain nur auf die Reihenfolge der Skripte geprüft; am Gerät ungeprüft.
 - **Seitentext der Dokumentansicht gehört zu SEINEM Dokument** (`stuecke`/`ebeneVon` in `dokument.js`): Lesefehler oder Wechsel mitten im Lesen lehnen ab, nie leer, nie fremder Text (Vorarbeit für
   `pro-markieren.js` Fassung 7: verlorene Striche; kommt mit der Freigabe von HS5, samt Option `notstand`). Probe `dokument-0958` 42 (GEGEN=5 → rot).

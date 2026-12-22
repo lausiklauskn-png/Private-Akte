@@ -2,18 +2,18 @@
 //   A Ursprung liegt schon in der Akte → aktualisiert, keine Doppelte, Ablage unverändert   B zweimal anders bereinigt → keine Doppelte   C anderer Brief → neu
 //   D selbst gelesen: PDF aus unseren Apps wird ohne Entferntes abgelegt, noch einmal → keine Doppelte   E fremdes Original bleibt Byte für Byte
 // GEGEN=1 Feld wird nicht beachtet → A, B rot · GEGEN=2 beim Einlesen wird nicht bereinigt → D rot. Alle Dokumente erfunden. Server wie sonst (BASIS).
-const { chromium } = require('playwright'); const zlib = require('zlib');
+const { chromium } = require('playwright'), { schalter } = require('./rein-schalter.cjs'); const zlib = require('zlib');
 const BASIS = process.env.BASIS || 'http://127.0.0.1:8765/', GEGEN = process.env.GEGEN || '';
 let gruen = 0; const rot = []; const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok || !mehr ? '' : ` – ${mehr}`}`); };
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ viewport:{ width:1280, height:800 }, serviceWorkers:'block' }), p = await ctx.newPage(), fehler = []; p.setDefaultTimeout(20000); p.on('pageerror', e => fehler.push(e.message));
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
-  await p.goto(BASIS); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
+  await ctx.addInitScript(schalter); await p.goto(BASIS); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
   await p.evaluate(async gegen => { const T = PrivateAkteTresor, L = await T.dokument.pdfLib(); if (gegen === '2') { const R = WFPPdfRein; R.bytes = async b => ({ bytes:b, geaendert:false }); }
     window.sha = async u => [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(x => x.toString(16).padStart(2, '0')).join('');
     // Ein Brief mit entfernter Seite (ENTFERNTESEITE), geschrieben wie vor 0.9.60; wort macht ihn einmalig
     window.brief = async (wort, programm) => { const d = await L.PDFDocument.create(), f = await d.embedFont('Helvetica'); for (const t of [wort + ' Blatt eins', 'ENTFERNTESEITE']) d.addPage([595, 842]).drawText(t, { x:60, y:700, size:16, font:f }); d.setProducer(programm); d.setCreator(programm);
-      const e = await L.PDFDocument.load(await d.save(), { updateMetadata:false }); e.removePage(1); const alt = window.__reinAlt; window.__reinAlt = { aus:true }; try { return await e.save({ useObjectStreams:false }); } finally { window.__reinAlt = alt; } };
+      const e = await L.PDFDocument.load(await d.save(), { updateMetadata:false }); e.removePage(1); __rein('aus'); try { return await e.save({ useObjectStreams:false }); } finally { __rein(null); } };
     window.sauber = async (u, zusatz) => { const d = await L.PDFDocument.load(u, { updateMetadata:false }); if (zusatz) d.setSubject(zusatz); return d.save({ useObjectStreams:false }); };
     window.geben_ = async liste => { const dateien = liste.map(x => ({ pfad:x.name, datei:new File([x.bytes], x.name, { type:'application/pdf' }), text:x.text || 'Erfundener Brief ' + x.name }));
       const index = JSON.stringify({ format:'datei-organizer-index', fassung:1, erstellt:'2026-12-22T08:00:00.000Z', app:'Datei-Organizer', hinweis:'', lernregeln:[], verlauf:[], dateien:liste.map((x, i) => ({ pfad:x.name, name:x.name, groesse:dateien[i].datei.size, pruefstand:'frei', gesiebt_bis:'Inhalt', dringlichkeit:'keine', nummern:[], gruende:{}, kurzfassung:'', paperless:{ tags:[] }, kategorie:'Versicherungen', schriftstueck:'Brief', absender:'Muster Versicherung AG', sicherheit:{ kategorie:'von dir' }, ...(x.von && gegen !== '1' ? { bereinigtVon:x.von } : {}) })) });

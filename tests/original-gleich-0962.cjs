@@ -1,0 +1,41 @@
+// Probe 0.9.62 „Original byte-gleich“ (Pflicht 3 zum Baustein pro-pdf-rein.js, HS5 22.12.2026): Eine Datei, die seit dem Einlesen nie geändert wurde, geht auf
+// jedem Weg Byte für Byte hinaus – auch wenn eine unserer Apps sie geschrieben hat und harmlose, unbenutzte Objekte darin liegen. Steckt wirklich eine
+// entfernte Seite darin, geht eine bereinigte Kopie hinaus; das Gespeicherte bleibt in jedem Fall, wie es ist. Alle Dokumente erfunden.
+//   Wege: Teilen, Öffnen, Teilen und Herunterladen aus der Dokumentansicht, Steuermappe, Mail-Anlage (dateiHinaus), „Mit Workflow PDF bearbeiten“, Lesen in Workflow PDF
+// GEGEN=1 die Akte sagt dem Baustein nicht, dass die Datei unberührt ist (__unberuehrtAlt) → rot (nur das wirklich fremde Original bleibt auch dann gleich).   Server wie sonst (BASIS)
+const { chromium } = require('playwright'), { schalter } = require('./rein-schalter.cjs');
+const BASIS = process.env.BASIS || 'http://127.0.0.1:8765/', GEGEN = process.env.GEGEN || '';
+let gruen = 0; const rot = []; const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok || !mehr ? '' : ` – ${mehr}`}`); };
+(async () => {
+  const b = await chromium.launch(), ctx = await b.newContext({ viewport:{ width:1280, height:800 }, serviceWorkers:'block', acceptDownloads:true }), p = await ctx.newPage(), fehler = []; p.setDefaultTimeout(20000); p.on('pageerror', e => fehler.push(e.message));
+  await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort()); await ctx.addInitScript(schalter); if (GEGEN === '1') await ctx.addInitScript(() => { window.__unberuehrtAlt = true; });
+  await p.goto(BASIS); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
+  await p.evaluate(async () => { const T = PrivateAkteTresor, L = await T.dokument.pdfLib();
+    window.sha = async u => [...new Uint8Array(await crypto.subtle.digest('SHA-256', u instanceof Blob ? await u.arrayBuffer() : u))].map(x => x.toString(16).padStart(2, '0')).join('');
+    // art: 'eigen' = aus unserer App mit einem harmlosen losen Objekt · 'gepackt' = dasselbe mit Objektströmen · 'fremd' · 'seite' = entfernte Seite steckt noch darin
+    window.bauen = async art => { const d = await L.PDFDocument.create(), f = await d.embedFont('Helvetica'); for (const t of ['Blatt eins ' + art, 'Blatt zwei']) d.addPage([595, 842]).drawText(t, { x:60, y:700, size:16, font:f }); d.setSubject('Probe ' + Math.random()); const wer = art === 'fremd' ? 'Scanner einer anderen Firma' : 'Familienakte'; d.setProducer(wer); d.setCreator(wer);
+      const e = await L.PDFDocument.load(await d.save(), { updateMetadata:false }); e.context.register(e.context.obj({ Art:'loses Objekt', Zahl:42 })); if (art === 'seite') e.removePage(1); __rein('aus'); try { const x = await e.save({ useObjectStreams:art === 'gepackt' }); if (art === 'fremd') x.set([0xe2, 0xe3, 0xcf, 0xd3], 10); /* Kopf wie bei anderen Programmen */ return x; } finally { __rein(null); } };
+    window.legen = async (art, mehr = {}) => { const x = await bauen(art), d = await T.ablegen(new File([x], `Original ${art}.pdf`, { type:'application/pdf' }), { bereich:'Sonstiges', datum:'2026-11-20', titel:`Original ${art}`, notiz:null, text:'x', ...mehr }); await echtLaden(); return { id:d.id, sha:await sha(x) }; };
+    window.__raus = null; navigator.canShare = () => true; navigator.share = async d => { window.__raus = d.files[0]; };
+    const c = URL.createObjectURL; URL.createObjectURL = f => { if (f instanceof File) window.__raus = f; return c.call(URL, f); }; HTMLAnchorElement.prototype.click = function(){}; window.open = () => null; });
+  const raus = () => p.waitForFunction(() => window.__raus).then(() => p.evaluate(async () => { const f = window.__raus; window.__raus = null; return sha(f); }));
+  for (const [art, wort] of [['eigen', 'aus einer unserer Apps'], ['gepackt', 'aus einer unserer Apps, gepackt'], ['fremd', 'aus einem fremden Programm']]) {
+    const { id, sha } = await p.evaluate(a => legen(a), art), aus = {}, probe = async (n, f) => { await f(); aus[n] = await raus(); };
+    await probe('Teilen', () => p.evaluate(id => A['echt-teilen']({ dataset:{ id } }), id)); await probe('Öffnen', () => p.evaluate(id => { A['echt-oeffnen']({ dataset:{ id } }); }, id));
+    aus['Mail-Anlage'] = await p.evaluate(async id => window.sha(await PrivateAkteTresor.dateiHinaus(id)), id);
+    aus['Steuermappe'] = await p.evaluate(async ([id, sha]) => { const S = PrivateAkteTresor.steuer; await S.setzen(id, { stand:'ja', jahr:2025, kategorie:'arbeit', cent:4990 }); const m = S.mappe(await S.dokumente(), 2025), z = new Uint8Array(await (await S.zip(m, [])).datei.arrayBuffer()), o = new Uint8Array(await (await PrivateAkteTresor.datei(id)).arrayBuffer());
+      for (let i = 0; i + o.length <= z.length; i++) if (z[i] === 37 && z[i + 1] === 80) { let k = 0; while (k < o.length && z[i + k] === o[k]) k++; if (k === o.length) return sha; } return 'nicht gefunden'; }, [id, sha]); // die Belege liegen ungepackt im ZIP
+    await p.evaluate(id => fLeser(id), id); await p.waitForFunction(() => PADok.stand.seiten === 2); await p.click('[data-wz=ausgabe]'); await probe('Dokumentansicht, Teilen', () => p.click('[data-a=dok-teilen]')); await probe('Dokumentansicht, Herunterladen', () => p.click('[data-a=dok-herunter]')); await p.evaluate(() => PADok.zu()); await p.waitForFunction(() => !PADok.offen);
+    // Workflow PDF im Rahmen: Übergabe aus der Akte, dort gelesen über DB.getFile (jeder Weg nach draußen)
+    await p.evaluate(id => A['echt-wfpdf']({ dataset:{ id } }), id); let f; for (let i = 0; i < 150 && !(f = p.frames().find(x => x.url().includes('/workflow-pdf/') && x !== p.mainFrame())); i++) await p.waitForTimeout(100);
+    aus['Workflow PDF'] = await (async () => { await f.waitForFunction(() => window.WFP && WFP.DB); return f.evaluate(async n => { let d; for (let i = 0; i < 100 && !(d = (await WFP.DB.all('docs')).find(x => x.name.includes(n))); i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 400)); const u = new Uint8Array(await crypto.subtle.digest('SHA-256', await WFP.DB.getFile(d.id))); return [...u].map(x => x.toString(16).padStart(2, '0')).join(''); }, `Original ${art}`); })();
+    await p.evaluate(() => A['rahmen-zu']({ dataset:{} })); await p.waitForTimeout(300);
+    const anders = Object.entries(aus).filter(([, x]) => x !== sha).map(([n]) => n); soll(`Original ${wort}, nie geändert: auf ${Object.keys(aus).length} Wegen Byte für Byte`, !anders.length, `verändert: ${anders.join(', ')}`);
+    soll(`Original ${wort}: das Gespeicherte bleibt, wie es war`, sha === await p.evaluate(async id => window.sha(await PrivateAkteTresor.datei(id)), id)); }
+  { const { id, sha } = await p.evaluate(() => legen('seite')), r = await p.evaluate(async id => { const f = await PrivateAkteTresor.dateiHinaus(id), t = new TextDecoder('latin1').decode(await f.arrayBuffer()); return { sha:await window.sha(f), liegt:await window.sha(await PrivateAkteTresor.datei(id)), seiten:(t.match(/\/Type \/Page\b(?!s)/g) || []).length }; }, id);
+    soll('Steckt eine entfernte Seite darin, geht auch ein nie geändertes Dokument bereinigt hinaus', r.sha !== sha && r.seiten === 1, JSON.stringify(r)); soll('… und das Gespeicherte bleibt, wie es war', r.liegt === sha); }
+  { // eigene Fassung: hat die Akte selbst geschrieben, wird also nicht als Original behandelt
+    const r = await p.evaluate(async () => { const id = (await PrivateAkteTresor.liste())[0].id, x = await bauen('eigen'), neu = await PrivateAkteTresor.dokument.zusammen(x, [id], 'Zusammen'); await echtLaden(); const nid = typeof neu === 'string' ? neu : neu.id, t = new TextDecoder('latin1').decode(await (await PrivateAkteTresor.dateiHinaus(nid)).arrayBuffer()); return t.includes('loses Objekt'); });
+    soll('Zusammengeführtes und Fassungen gelten nicht als Original: Loses fällt weg', !r); }
+  soll('keine Fehler', !fehler.length, fehler.join(' | ')); await b.close(); console.log(`\nOriginal byte-gleich: ${gruen} grün · ${rot.length} ROT`); process.exit(rot.length ? 1 : 0);
+})().catch(e => { console.error('🔴 abgebrochen:', e.message); process.exit(1); });
