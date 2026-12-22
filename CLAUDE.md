@@ -61,6 +61,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   durch `src/fremd-frage.ts` ersetzt – sonst hinge der Co-Pilot. Enter, Esc, Zurück = Nein; ein Ja gilt für genau diesen Text, bis die App zu ist. Gezeigt wird der verdeckte Text, die fremden Zeilen markiert. Bei „offen“ keine Frage. **Grenze:** „KI beim Schreiben“ in Private Brain fragt nicht.
   Probe `tests/fremdsprache-0964.cjs` 36 (GEGEN=1 → rot), Fotos `docs/vorschau/fremdsprache-0964/`. Beide im Job `datenschutz`.
 - `rahmenHaushalt`: „lädt noch“ (`null`) entscheidet jetzt die Hülle selbst, `haushaltFuerRahmen` liefert seit FA 2.28.138 nie `null`.
+- **Mikrofon blieb nach frühem Stopp an (Fund Workflow PDF Pro über HS5, auch in 0.9.63; nur Whisper „Auf dem Gerät“):** der gepinnte Sprachkern tut bei einem Stopp nichts, solange kein Ton läuft. Schutz in der Hülle: `aufnehmenSicher` und `_vorbei` in `sprache.js`; **Aufnahmen nur über `aufnehmenSicher`.** Eigener Fund:
+  im Co-Piloten startete ein zweiter Tipp während der Erlaubnis-Abfrage neu, statt zu beenden (`startet` in `copilot.js`, wie `sprech.startet`). Fällt weg, wenn Mein-Rezeptbuch den Kern behebt. Datei-Organizer und Private Brain im Rahmen haben ihren eigenen Kern und den Fehler bis zu ihrem Nachzug.
+  Probe `tests/mikro-stopp-0964.cjs` 24 (GEGEN=1 → rot), im Job `datenschutz`.
 - Probe `tests/text-lesen-0964.cjs` 32 (GEGEN=1 → 6 rot, 2 → 1 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
 
 ## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Fassung 0.9.63 (Code 153, PR #264), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51165213422, 51166581487, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.63.md`, nicht erneut ausgeben; nächste 0.9.64 – Code 154
