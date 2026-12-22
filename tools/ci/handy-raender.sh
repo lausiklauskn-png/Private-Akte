@@ -5,10 +5,12 @@ set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 app=de.familyprojekt.privateakte.debug; raus=work/raender; fehler=0
 einbauen(){ local v; for v in 1 2 3 4; do timeout 240 adb install -r -t -d "$1" && return 0; sleep 12; done; return 1; }
-adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton
+# Ausschließend: neben der Wischleiste eingeschaltet, meldet Android 12L deren Höhe (42 px) und zeichnet trotzdem drei Tasten (126 px) – im Bild lagen sie auf der Seite, die Messung sah nichts.
+adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
 adb shell settings put global enable_freeform_support 1; adb shell settings put global force_resizable_activities 1; adb reboot; sleep 5; timeout 180 adb wait-for-device
 until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 15; adb shell input keyevent 82   # der Schalter für freie Fenster gilt erst nach einem Neustart
 einbauen "$raus/test.apk" || exit 1
+adb shell cmd overlay list | grep -i navbar
 for stand in alt neu; do
   einbauen "$raus/$stand.apk" || exit 1
   adb logcat -c; adb shell run-as "$app" rm -rf files/raender

@@ -87,6 +87,10 @@ public final class HandyRaenderTest {
         try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
             s.onActivity(a -> app = a); warte("document.querySelector('#echt')?document.querySelector('#echt').dataset.bereit==='1':false", 120);
             Log.i(MARKE, "Stand " + arg.getString("stand") + " · API " + Build.VERSION.SDK_INT + " · WebView " + js("(navigator.userAgent.match(/Chrome\\/([\\d.]+)/)||[])[1]"));
+            // Die Probe gilt nur mit echten drei Tasten: 48 dp hoch, die Wischleiste hat höchstens 24
+            AtomicReference<Integer> hoehe = new AtomicReference<>(0);
+            instr.runOnMainSync(() -> { WindowInsetsCompat i = ViewCompat.getRootWindowInsets(app.getWindow().getDecorView()); if (i != null) hoehe.set(Math.round(i.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom / app.getResources().getDisplayMetrics().density)); });
+            assertTrue("Drei-Tasten-Leiste nicht eingeschaltet, gemeldete Höhe " + hoehe.get() + " dp", hoehe.get() >= 40);
             messen("1 hochkant");
             geraet.setOrientationLeft(); messen("2 quer links"); geraet.setOrientationRight(); messen("3 quer rechts"); geraet.setOrientationNatural(); Thread.sleep(1500); geraet.unfreezeRotation();
             int b = geraet.getDisplayWidth(), h = geraet.getDisplayHeight();
