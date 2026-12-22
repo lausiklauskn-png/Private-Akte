@@ -11,8 +11,10 @@ if (!name || !datei) { console.error('🔴 Aufruf: node tests/gegenprobe.mjs <pr
 let falsch = 0;
 for (const n of nummern.length ? nummern : ['']) {
   const r = spawnSync(process.execPath, [datei], { env: { ...process.env, GEGEN: n }, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 600000 }), text = `${r.stdout}\n${r.stderr}`, wer = `${name}${n ? ` GEGEN=${n}` : ''}`;
-  const abbruch = r.status !== 1 && r.status !== 0 ? `Code ${r.status ?? r.signal}` : (/^.*abgebrochen.*$/m.exec(text) || /^\s+at .+:\d+:\d+\)?$/m.exec(text) || [])[0], rote = text.split('\n').filter((z) => /^\s*(🔴|✗|- SOLL|ROT|SOLL|- )/.test(z));
-  if (r.status === 1 && !abbruch && rote.length) console.log(`🟢 ${wer}: Fehler bemerkt (${rote.length} rot), z. B. „${rote[0].trim().slice(0, 140)}“`);
-  else { falsch++; console.log(`🔴 ${wer}: ${abbruch ? `abgebrochen statt rot – ${abbruch.trim()}` : 'blieb grün – die Probe merkt den Fehler nicht'}`); console.log(text.split('\n').slice(-25).join('\n')); }
+  const abbruch = r.status !== 1 && r.status !== 0 ? `Code ${r.status ?? r.signal}` : (/^.*abgebrochen.*$/m.exec(text) || /^\s+at .+:\d+:\d+\)?$/m.exec(text) || /net::ERR_CONNECTION_\w+/.exec(text) || [])[0], rote = text.split('\n').filter((z) => /^\s*(🔴|✗|- SOLL|ROT|SOLL|- )/.test(z));
+  // ein Teil, der nur abstürzt („… läuft durch“), hat nichts gefunden (22.12.2026: ein nicht erreichbarer Server galt als „Fehler bemerkt“)
+  const gefunden = rote.filter((z) => !/läuft durch/.test(z));
+  if (r.status === 1 && !abbruch && gefunden.length) console.log(`🟢 ${wer}: Fehler bemerkt (${rote.length} rot), z. B. „${gefunden[0].trim().slice(0, 140)}“`);
+  else { falsch++; console.log(`🔴 ${wer}: ${abbruch ? `abgebrochen statt rot – ${abbruch.trim()}`   : rote.length ? 'nur Abstürze, kein gefundener Fehler' : 'blieb grün – die Probe merkt den Fehler nicht'}`); console.log(text.split('\n').slice(-25).join('\n')); }
 }
 process.exit(falsch ? 1 : 0);
