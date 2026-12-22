@@ -49,6 +49,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   „Anhalten“ wirkt nach der laufenden Seite, nichts Halbes. Ersetzt wird nur durch längeren Text, außer man hakt „Vorhandenen Text ersetzen“ an. Die Datei bleibt Byte für Byte. Läuft nur, solange die Akte offen ist (kein Android-Dienst).
 - **Sprache von Hand** (Deutsch, Englisch, Russisch; Pakete liegen im Klon). Beim Ablegen immer Deutsch. Die Erkennung der Schrift je Seite baut Workflow PDF Pro und kommt von dort – hier nicht doppelt bauen.
 - **Grenze (Kern der FA, gemeldet):** die Wortsuche findet kyrillische Wörter nicht.
+- **Klon `datei-organizer` @ `cce30a9`** (0.4.54, #237: eigene Dokumentansicht, PDFs ohne Reste, Maske). **Bearbeitete Fassung mit Original:** Index-Feld `fassungVon` = SHA-256 des Originals; das Original geht auch unbestätigt mit
+  (Angaben, die ihm fehlen, von der Fassung), beide werden mit „Fassung von“ verknüpft (`fassungVerknuepfen` in `src/tresor.ts`), Originale zuerst. Eine Fassung wird nie über Herkunft oder ähnlichen Text einem vorhandenen Dokument
+  zugeordnet, sonst ginge sie verloren. Gilt auch auf dem Weg an Familienakte und Private Brain. Neue Datenbank des Organizers im Rahmen: `PrivateAkteDateiOrganizerStriche1` („Akte leeren“ nimmt sie mit). Probe `tests/organizer-fassung-0964.cjs` 8 (GEGEN=1 → 5 rot).
+- Beide Proben laufen im Job `datenschutz`.
 - Probe `tests/text-lesen-0964.cjs` 32 (GEGEN=1 → 6 rot, 2 → 1 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
 
 ## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.63 (Code 153), nicht ausgegeben
@@ -120,7 +124,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Zeitprobe (0.9.63, Hinweis HS-WPP: im Familienbüro stand die App bei 25 Strichen 5,9 s):** `tests/striche-0963.cjs` 10 misst Kopieren, Sortieren, Co-Pilot, Stapel und Wächter mit 25, 50 und 7000 Strichen in
   23 Arten, auch Trennlinien („Rechnung ----- Ende“, bis 200): je unter 0,1 s, 7000 höchstens rund 1,5 s (GEGEN=1 ohne `langeWoerter`: 25 Striche rund 2 s, 50 hängen → rot). Im Job `datenschutz`.
   Nicht durch die Hülle geschützt sind die Masken in den Rahmen: Private Brain (`008a3d7`) 40 Striche 9,5 s, Organizer (`b547ab3`) 25-mal „Ab-“ 14 s – beides kommt mit den nächsten Klon-Ständen.
-- Probe `tests/strassen-0962.cjs` 20 (31 Straßen in drei Sätzen, dazu 39 Formen in elf Umgebungen, nach den Proben von Datei-Organizer #234 und Familienakte #471; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 39 (neu GEGEN=8 Großbuchstaben, 10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
+- Probe `tests/strassen-0962.cjs` 19 (31 Straßen in drei Sätzen, dazu 39 Formen in elf Umgebungen, nach den Proben von Datei-Organizer #234 und Familienakte #471; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 39 (neu GEGEN=8 Großbuchstaben, 10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
   erfundenen Prüftexten des Datei-Organizers findet sie 54 Straßen, die die FA-Maske übergeht, fast alle echt. „Zahlungs-Weg 3“, „VIP-Platz 3“ bleiben lesbar.
 - Was in PR #264 liegt (PDF, Kalender, Handy-Ränder, KI-Richter), wird 0.9.63.
 

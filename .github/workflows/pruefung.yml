@@ -71,6 +71,10 @@ jobs:
         run: node tests/verlust-0958.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
+      - name: Text lesen – jede Seite, Datei unverändert
+        run: node tests/text-lesen-0964.cjs
+      - name: Bearbeitete Fassung aus dem Organizer kommt mit ihrem Original
+        run: node tests/organizer-fassung-0964.cjs
       # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn.
       - name: Alte Stände für die Gegenproben holen
         run: git fetch --no-tags --depth=1 --filter=blob:none origin 2c5911245ebfb668aee9510031dccc17911832ab e217b35567caaeac42ecaa36bbd5c4d8ff4efcbc b0a67619f3aa69382ae797c69b58c89359ff847f
@@ -90,4 +94,6 @@ jobs:
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           node tests/gegenprobe.mjs verlust-0958 1 || s=1
+          node tests/gegenprobe.mjs text-lesen-0964 1 2 || s=1
+          node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
           exit $s
