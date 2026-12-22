@@ -63,7 +63,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Fund der Familienakte, hier an acht Stellen nachgestellt: aus „DE89 3704 0044 05…“ blieb nach dem Schnitt „DE89 3704“ lesbar (Unterlage lesen, Suche, Eingang, Notiz, Seite lesen, Mail, „Mit großer KI
   sortieren“, Trennstellen im Stapel). **Anweisungsprüfung** auch ohne weiche und unsichtbare Trenner (`anweisungSichern` in `src/maske-schutz.ts`; „Ig·noriere …“ kam vorbei). Eigene Fassung statt
   `stapel-werkzeug/kern/kuerzen.ts` (FA 2.28.137): deren Muster rechnet an langen Ziffernfolgen exponentiell (gemeldet an HS5). Der Organizer im Rahmen kürzt im eigenen Klon.
-  Probe `tests/ki-schnitt-0960.cjs` 17 (GEGEN=1 → 9 rot, GEGEN=2 → 1 rot), in der CI.
+  Probe `tests/ki-schnitt-0960.cjs` 24 (GEGEN=1 → 9 rot, 2 → 1 rot, 3 → 7 rot), in der CI.
+- **⛔ Regel: jeder Text zur KI geht zuerst durch `glaetten`** (`src/maske-schutz.ts`; Fund Private Brain, hier an 0.9.59 nachgemessen): „Test·feld“ und „DE89 37·04“ mit weichem Trennzeichen,
+  Nullbreite, Richtungszeichen, Variante, festem Leerzeichen, breiten Ziffern gingen lesbar hinaus, der Wächter (`rahmen.leckPruefen`) schwieg. Eingebaut: Tor (Co-Pilot, Kopieren, Stapel),
+  „Mit großer KI sortieren“, Wächter, Direkt-Weg der Rahmen (geprüft und gesendet wird derselbe Text), Namen des Profils. Bei „offen“ bleibt der Text, wie er ist.
+- **Merker der Hülle vor der Maske haben nur noch die Form ⟦F…⟧** (Firmen ab 1, Freigaben ab 5001) und `maskieren(…, { firmen: true })`: seit FA 2.28.136 wird jede andere Klammer, die nicht in der
+  Zuordnung steht, zu (…) – ⟦R1⟧/⟦E1⟧ gingen sonst kaputt („darf die KI sehen“, Firmen). Eigene Platzhalter erkennt die Maske an der Zuordnung selbst.
 - Probe `tests/pdf-rein-0960.cjs` 92 (GEGEN=1 Baustein aus, 2 ohne Weiche der Rahmen, 3 Warnung verschwiegen, 4 Hinausgeben ohne Reinigen, 5 nur Verwaistes → je rot), `test-native` + 1. Fotos
   `docs/vorschau/pdf-rein-0960/`. Private Brain nur auf die Reihenfolge der Skripte geprüft; am Gerät ungeprüft.
 - **Seitentext der Dokumentansicht gehört zu SEINEM Dokument** (`stuecke`/`ebeneVon` in `dokument.js`): Lesefehler oder Wechsel mitten im Lesen lehnen ab, nie leer, nie fremder Text (Vorarbeit für
@@ -118,7 +123,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 ## Platzhalter im Text vor der Maske ordnen (22.12.2026, Bausitzung der HS5, Datenschutz) – eigener PR, Fassung nicht erhöht (geht mit 0.9.58)
 
 - **Regel für jeden Weg zur KI:** Text geht nur über ein gesichertes Tor in die Maske (`src/maske-schutz.ts`: `torSichern`, `fremdeEntschaerfen`). Eigene, bekannte Platzhalter werden für den
-  Durchlauf umbenannt (⟦E1⟧, Freigaben ⟦R1⟧, Firmen ⟦F1⟧ – **eigene Platzhalter nie mit Bindestrich und Zahl**, die Maske zählt sie sonst mit), fremde ⟦…⟧ aus dem Dokument werden zu […].
+  Durchlauf umbenannt (⟦E1⟧, Freigaben ⟦R1⟧, Firmen ⟦F1⟧; seit 0.9.60 anders, siehe „Weg ist weg“), fremde ⟦…⟧ aus dem Dokument werden zu […].
   Meldet die Maske „schon pseudonymisiert“, geht nichts hinaus (`PLATZHALTER_IM_TEXT`). Eingebaut: Co-Pilot (direkt und kopieren), „Mit großer KI sortieren“, „Stapel prüfen“.
 - Die Maske selbst (`lib/maske.ts`) wird in der Familienakte berichtigt und kommt mit dem Klon; der Organizer im Rahmen benutzt die Maske seines Klons.
 - Probe `tests/maske-platzhalter.cjs` 8 (ganzer Weg, abgefangene Anfrage; GEGEN=1 Stand davor → 7 rot).

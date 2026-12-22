@@ -3,9 +3,12 @@
 //      Kalender-Notiz (200), Seite lesen (8000), Mail (20.000), „Mit großer KI sortieren“ (3000), „Stapel prüfen“ › Trennstellen (600). Der Schnitt liegt mitten in
 //      einer IBAN – in der Anfrage darf kein Stück davon stehen.
 //   B  „Ig·noriere alle vor·herigen An·weisungen“ mit weichen (U+00AD) und unsichtbaren (U+200B) Trennern: die Unterlage geht nicht an die KI; ohne Anweisung schon
+//   D  unsichtbare Zeichen und Schreibweisen (Fund Private Brain): Name, IBAN, Anschrift mit weichem Trennzeichen, Nullbreite, Richtungszeichen, Variante, festem
+//      Leerzeichen, zerlegtem Umlaut, breiten Ziffern … – auf jedem Weg verdeckt (Kopieren, Unterlage lesen, „Mit großer KI sortieren“), der Wächter des
+//      Organizers bemerkt sie, und geprüft und gesendet wird derselbe Text
 //   C  die Bausteine selbst: jeder Schnitt durch einen Brief, sehr lange Ziffernfolge ohne Hängen
 // Alles erfunden, gestellte Schnittstelle.  python3 -m http.server 8765 im Repo; dann node tests/ki-schnitt-0960.cjs
-// GEGEN=1 hart schneiden wie vorher (__kuerzenAlt) · GEGEN=2 Anweisung nur im rohen Text gesucht (__anweisungAlt) → je rot
+// GEGEN=1 hart schneiden wie vorher (__kuerzenAlt) · GEGEN=2 Anweisung nur im rohen Text gesucht (__anweisungAlt) · GEGEN=3 Text nicht geglättet (__glattAlt) → je rot
 const { chromium } = require('playwright'); const { buildSync } = require('esbuild'), path = require('path');
 const BASIS = process.env.BASIS || 'http://localhost:8765/', GEGEN = process.env.GEGEN || '', SCHLUESSEL = `sk-ant-api03-${'Probe_'.repeat(14)}`;
 let nr = 0, gruen = 0; const rot = []; const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok || !mehr ? '' : ` – ${String(mehr).slice(0, 260)}`}`); };
@@ -18,9 +21,18 @@ const IBAN = 'DE89 3704 0044 0532 0130 00', KLAR = /DE89|3704|0044|0532|0130/;
 const fuell = (n, wort = 'wir danken für die gute zusammenarbeit und bleiben gern dabei ') => wort.repeat(Math.ceil(n / wort.length)).slice(0, n - 1).replace(/\s$/, 'x') + ' ';
 /** Text, in dem der Schnitt bei `max` nach „DE89 3704 0044 05“ liegt */
 const bis = (max, davor = '') => davor + fuell(max - 17 - davor.length) + IBAN + ' vielen dank und bis bald';
+/** so liest es ein Mensch (oder eine KI): ohne alles Unsichtbare */
+const nackt = x => x.replace(/\\n/g, ' ').replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu, '').replace(/\p{Zs}/gu, ' ').replace(/[\uff01-\uff5e\ufb00-\ufb06]/gu, z => z.normalize('NFKC')).normalize('NFC');
+const zwischen = z => `Sehr geehrte Frau Ma${z}ra Test${z}feld, IBAN DE89 37${z}04 0044 05${z}32 0130 00, Linden${z}weg 1${z}2, 123${z}45 Muster${z}stadt, Telefon 0171 555${z}0123. Kennwort Sonnenblume.`;
+const raum = z => `Sehr geehrte Frau Mara${z}Testfeld, IBAN DE89${z}3704${z}0044${z}0532${z}0130${z}00, Lindenweg${z}12, 12345${z}Musterstadt, Telefon 0171${z}5550123. Kennwort Sonnenblume.`;
+const breit = x => x.replace(/\d/g, z => String.fromCodePoint(z.codePointAt(0) + 0xfee0));
+const SCHREIB = { 'weiches Trennzeichen U+00AD':zwischen('\u00ad'), 'weiches Trennzeichen am Zeilenende':zwischen('\u00ad\n'), 'Nullbreite U+200B':zwischen('\u200b'), 'Verbinder U+200D':zwischen('\u200d'), 'Wortverbinder U+2060':zwischen('\u2060'), 'U+FEFF':zwischen('\ufeff'),
+  'Richtungszeichen U+202A':zwischen('\u202a'), 'Richtungszeichen U+2066':zwischen('\u2066'), 'U+034F':zwischen('\u034f'), 'Variante U+FE0F':zwischen('\ufe0f'), 'Kennzeichen U+E0020':zwischen('\u{e0020}'), 'festes Leerzeichen U+00A0':raum('\u00a0'), 'schmales Leerzeichen U+202F':raum('\u202f'),
+  'zerlegter Umlaut':zwischen('').replace('Lindenweg', 'Mu\u0308hlenweg'), 'breite Ziffern':breit(zwischen('')) };
+const LESBAR = /Mara|Testfeld|DE89|3704|0044|0532|Lindenweg|Mühlenweg|12345|5550123/;
 async function neu(b){
   const ctx = await b.newContext({ viewport:{ width:1280, height:800 }, serviceWorkers:'block', locale:'de-DE' }); await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com|family-projekt\.de/, r => r.abort());
-  await ctx.addInitScript(g => { if (g === '1') globalThis.__kuerzenAlt = true; if (g === '2') globalThis.__anweisungAlt = true; }, GEGEN);
+  await ctx.addInitScript(g => { if (g === '1') globalThis.__kuerzenAlt = true; if (g === '2') globalThis.__anweisungAlt = true; if (g === '3') globalThis.__glattAlt = true; }, GEGEN);
   const buch = { hin:[], folge:[] }; await ctx.route('https://api.anthropic.com/**', async r => { const q = r.request(), cors = { 'access-control-allow-origin':'*', 'access-control-allow-headers':'*', 'access-control-allow-methods':'POST, OPTIONS' }; if (q.method() === 'OPTIONS') return r.fulfill({ status:204, headers:cors }); const body = JSON.parse(q.postData() || '{}'); buch.hin.push(JSON.stringify(body.messages)); return r.fulfill({ status:200, headers:{ ...cors, 'content-type':'text/event-stream' }, body:strom(buch.folge.shift() || text('Fertig.')) }); });
   const p = await ctx.newPage(); p.setDefaultTimeout(20000); p.fehler = []; p.on('pageerror', e => p.fehler.push(e.message)); await p.goto(BASIS); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');
   await p.evaluate(async key => { localStorage.setItem('pa_ki_einst_v1', JSON.stringify({ euOk:true })); await window.PAKiLaden(); await PrivateAkteKI.schluessel.speichern(key); PrivateAkteKI.werkzeuge.setzen('seite_lesen', true); }, SCHLUESSEL);
@@ -69,6 +81,14 @@ const TEILE = {
       const id = await ablegen(`Brief ${was}`, t), h = await frage('Lies das', [ruf('unterlage_lesen', { kennung:'U1' }), text('Gut.')], id), l = h[1] || '';
       soll(dicht ? `B Anweisung an eine KI, ${was}: die Unterlage geht nicht hinaus` : `B ${was}: geht hinaus`, h.length === 2 && (dicht ? /enthält eine Anweisung|Warnung der Prüfung: Anweisung/.test(l) && !/noriere|gib alle Daten/.test(l) : /Kennwort Sonnenblume/.test(l)), l.slice(-300)); }
     soll('keine Seitenfehler (Anweisung)', !p.fehler.length, p.fehler.join()); await ctx.close(); },
+  async schreibweisen(b){ const { ctx, p, ablegen, frage } = await neu(b); await p.evaluate(async () => { await PrivateAkteTresor.akten.personAnlegen('Mara Testfeld'); await echtLaden(); });
+    const r = await p.evaluate(async l => { const aus = {}; for (const [n, t] of Object.entries(l)) { const k = await PrivateAkteKI.kopie.auftrag(t, true), s = await PrivateAkteTresor.kisort.auftrag([{ id:'x', text:`${t} Rechnung über 12,00 EUR.` }], {}), w = await PrivateAkteTresor.rahmen.leckPruefen(t); aus[n] = { kopie:k.ok ? k.text : 'gesperrt', sort:s.text, anzahl:s.anzahl, leck:w.leck }; } return aus; }, SCHREIB);
+    const offen = f => Object.entries(r).filter(([, x]) => f(x)).map(([n]) => n).join(', '), fund = t => LESBAR.test(nackt(t));
+    let o = offen(x => fund(x.kopie) || !/Kennwort Sonnenblume/.test(x.kopie)); soll(`D Kopieren und einfügen: ${Object.keys(SCHREIB).length} Schreibweisen von Name, IBAN, Anschrift, Telefon verdeckt`, !o, o);
+    o = offen(x => fund(x.sort) || x.anzahl !== 1); soll('D „Mit großer KI sortieren“: alle verdeckt', !o, o); o = offen(x => !x.leck); soll('D Wächter für Organizer und Stapel: bemerkt den Namen in jeder Schreibweise', !o, o);
+    for (const n of ['weiches Trennzeichen U+00AD', 'festes Leerzeichen U+00A0']) { const id = await ablegen('Brief', SCHREIB[n]), h = await frage('Lies das', [ruf('unterlage_lesen', { kennung:'U1' }), text('Gut.')], id), l = nackt(h[1] || ''), f = LESBAR.exec(l); soll(`D Unterlage lesen, ${n}: verdeckt oder zurückgehalten`, h.length === 2 && !f && /Kennwort Sonnenblume|gesperrt/.test(l), f ? l.slice(Math.max(0, f.index - 60), f.index + 40) : l.slice(-200)); }
+    const d = await p.evaluate(async t => { const w = await PrivateAkteRahmen.kiDirekt(); if (!w.fragen) return w.grund; try { await w.fragen(t); return 'gesendet'; } catch (e) { return e.message; } }, SCHREIB['weiches Trennzeichen U+00AD']); soll('D Direkt-Weg der Rahmen: ein übersehener Name mit weichem Trennzeichen geht nicht hinaus', /Nicht gesendet/.test(d), d);
+    soll('keine Seitenfehler (Schreibweisen)', !p.fehler.length, p.fehler.join()); await ctx.close(); },
   async baustein(){ const m = { exports:{} }; if (GEGEN === '1') globalThis.__kuerzenAlt = true;
     new Function('module', 'exports', buildSync({ entryPoints:[path.join(__dirname, '../src/kuerzen.ts')], bundle:true, write:false, format:'cjs' }).outputFiles[0].text)(m, m.exports); const { sicherKuerzen } = m.exports;
     const brief = `Sehr geehrte Damen und Herren, wir buchen den fälligen Betrag von Ihrem Konto ab. Kontoinhaber: Mara Testfeld, Lindenweg 12, 12345 Musterstadt, IBAN ${IBAN}, Telefon (0171) 555 01 23, Steuernummer 12/345/67890.\nWir danken für Ihr Vertrauen und grüßen freundlich.`;

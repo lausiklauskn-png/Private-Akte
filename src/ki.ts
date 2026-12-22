@@ -8,7 +8,7 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
-import { anweisungSichern, fremdeEntschaerfen, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { anweisungSichern, fremdeEntschaerfen, glaetten, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { endeSichern, schnitteSichern, sicherKuerzen } from "./kuerzen.ts";
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
@@ -166,11 +166,11 @@ function profilBauen(l: Lage, mitFrei = true): MaskeProfil {
   const frei = mitFrei ? freiLesen() : [];
   const stellen = [...new Set([...l.ak.absender, ...l.records.filter((r) => r.recordType === "organisation" && r.status !== "archiviert").map((r) => String((r.data as { name?: string }).name || "").trim())])].filter((s) => s.length >= 3);
   const bereichWoerter = l.bereiche.flatMap((b) => [b, ...b.split(/\s*[&,/]\s*|\s+und\s+/)]).map((x) => x.trim()).filter((x) => x.length >= 3);
-  return {
+  return profilGlaetten({
     personen: l.ak.personen.map((p) => p.name.trim()).filter((n) => n.length >= 3 && !frei.some((f) => gleich(f, n))),
     stellen,
     nieVerdecken: [...new Set([...bereichWoerter, ...l.ak.akten.map((a) => a.titel.trim()).filter((t) => t.length >= 3), ...frei])],
-  };
+  });
 }
 /** Das Tor der Privaten Akte: dieselbe Maske, dieselbe Rückweg-Prüfung und derselbe Firmen-Schutz wie `claudeTor` der Familienakte
  *  (klone/familienakte/lib/claude-tor.ts) – mit einem Unterschied (Klaus 01.12.2026, Brief F1): zwei großgeschriebene Wörter gelten
@@ -224,9 +224,9 @@ function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen =
       const einmal = (namen: string[]) => {
         const profilHier: MaskeProfil = namen.length ? { ...basis, personen: [...basis.personen, ...namen] } : basis;
         const personWoerter = new Set(profilHier.personen.flatMap((n) => n.toLocaleLowerCase("de").split(/\s+/)).filter((w) => w.length >= 3));
-        const e = maskieren(p, geschuetzt, profilHier, map);
+        const e = maskieren(p, geschuetzt, profilHier, map, { firmen: true });
         const lesbar = e.unsicher.filter((u) => !u.toLocaleLowerCase("de").split(/\s+/).some((w) => personWoerter.has(w)));
-        return lesbar.length ? maskieren(p, geschuetzt, { ...profilHier, nieVerdecken: [...(profilHier.nieVerdecken || []), ...lesbar] }, map) : e;
+        return lesbar.length ? maskieren(p, geschuetzt, { ...profilHier, nieVerdecken: [...(profilHier.nieVerdecken || []), ...lesbar] }, map, { firmen: true }) : e;
       };
       let r = einmal(adressNamen);
       const gelernt = r.schonPseudonymisiert ? [] : lernen.paare(r.text); // blieb ein Name lesbar, den eine Unterlage verrät: noch einmal mit ihm
@@ -240,17 +240,18 @@ function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen =
 /** „darf Claude sehen“ gilt für genau die freigegebene Angabe, auch wenn die Maske einen Teil davon sonst verdecken würde (der
  *  Nachname der Familie gehört auch zu den anderen Personen): die freigegebene Angabe wird vor dem Verdecken beiseitegelegt und
  *  danach wieder eingesetzt. Wo derselbe Nachname allein oder bei einer anderen Person steht, bleibt er verdeckt. */
+const FREI_AB = 5000; // Firmen zählen ab 1
 function mitFreigabe(tor: Tor, frei: string[]): Tor {
   const liste = frei.map((f) => f.trim()).filter((f) => f.length >= 2).sort((a, b) => b.length - a.length);
   if (!liste.length) return tor;
   const re = new RegExp(`(?<![\\p{L}\\p{N}])(${liste.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")).join("|")})(?![\\p{L}\\p{N}])`, "giu");
   return { ...tor, verdecken(text, map) {
     const werte: string[] = [];
-    const r = tor.verdecken(text.replace(re, (m) => { werte.push(m); return `⟦R${werte.length}⟧`; }), map); // ohne Bindestrich: die Maske zählt eigene Platzhalter nicht mit
-    return { ...r, text: r.text.replace(/⟦R(\d+)⟧/g, (_, n) => werte[Number(n) - 1] ?? "") };
+    const r = tor.verdecken(text.replace(re, (m) => { werte.push(m); return `⟦F${FREI_AB + werte.length}⟧`; }), map); // Form der Firmen-Merker: die einzige, die die Maske stehen lässt
+    return { ...r, text: r.text.replace(/⟦F(\d{4})⟧/g, (m, n) => werte[Number(n) - FREI_AB - 1] ?? m) };
   } };
 }
-const dokText = (d: Dok | null | undefined) => d ? [dokumentTitel(d), d.notes || "", String(d.textAuszug || "")].filter(Boolean).join("\n") : "";
+const dokText = (d: Dok | null | undefined) => d ? glaetten([dokumentTitel(d), d.notes || "", String(d.textAuszug || "")].filter(Boolean).join("\n")) : "";
 async function torBauen(l: Lage, mitFrei = true, offen: Dok | null = null): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei), { texte: l.dokumente.map(dokText), offen: dokText(offen) }), mitFrei ? freiLesen() : [])) : null; }
 
 const datumDe = (iso?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
@@ -736,7 +737,7 @@ const api = {
     if (!anbieterVon(e.anbieter).eu && !e.euOk) return { grund: "Der Anbieter ist noch nicht bestätigt (✦ › Einstellungen)." };
     const bote = claudeBote(s.wert);
     return { fragen: async (auftrag, signal) => {
-      const text = String(auftrag || "");
+      const text = glaetten(String(auftrag || "")); // geprüft und gesendet wird derselbe Text
       const l = await T().rahmen.leckPruefen(text); if (l.leck) throw new Error(l.grund || "Nicht gesendet: die Prüfung der Akte hat etwas gefunden.");
       const g = einstLesen().grenzen, tag = tagLesen();
       if (tag.eur >= g.jeTagEur) throw new Error(`Die Tagesgrenze für Claude ist erreicht (${eurText(tag.eur)} von ${eurText(g.jeTagEur)} heute). Morgen geht es weiter – oder die Grenze unter ✦ › Einstellungen anheben.`);

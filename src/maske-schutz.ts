@@ -1,36 +1,36 @@
-// Platzhalter im Text vor der Maske ordnen (22.12.2026). Die gemeinsame Maske (Klone, lib/maske.ts) verarbeitet einen Text nicht noch einmal, wenn er schon
-// nach verdecktem Text aussieht. Darum dürfen nur Platzhalter in den Text, die sie nicht mitzählt: eigene, bekannte werden für den Durchlauf umbenannt
-// (Form ⟦E1⟧, ohne Bindestrich – wie die Firmen ⟦F1⟧) und danach wieder eingesetzt; alles andere in ⟦…⟧ stammt aus dem Dokument und wird zu […].
-// Sieht der Text danach immer noch verdeckt aus, geht nichts hinaus (leck).
-import { istPseudonymisiert } from "../klone/familienakte/lib/maske.ts";
+// Text für die Maske vorbereiten (22.12.2026): Unsichtbares heraus, fremde Platzhalter entschärfen, auf Anweisungen prüfen. Seit Familienakte 2.28.136 lässt die Maske
+// nur noch Platzhalter aus der mitgegebenen Zuordnung und Merker der Form ⟦F1⟧ stehen; die Maske des Datei-Organizers („Mit großer KI sortieren“) kennt das noch
+// nicht und überspringt einen Text, der schon verdeckt aussieht – dafür `fremdeEntschaerfen` ohne Zuordnung und `PLATZHALTER_IM_TEXT`.
+import { fremdeEntschaerfen as fremdeImKlon } from "../klone/familienakte/lib/maske.ts";
 
 type Verdeckt = { text: string; map: Record<string, string>; leck: string | null };
 /** Grund, wenn ein Text sich nicht einordnen lässt – steht an der Stelle der Angabe, die sich nicht verdecken ließ. */
 export const PLATZHALTER_IM_TEXT = "Platzhalter ⟦…⟧ im Text";
 const aus = () => Boolean((globalThis as { __maskeSchutzAlt?: boolean }).__maskeSchutzAlt); // nur Gegenprobe
 
+/** Unsichtbares und Schreibweisen, an denen Maske und Prüfungen vorbeisehen (22.12.2026, Fund Private Brain, hier nachgemessen): „Test·feld“ mit weichem
+ *  Trennzeichen und „DE89 37·04“ gingen lesbar hinaus, ohne Meldung. Jeder Text wird darum zuerst geglättet; verdeckt, geprüft und gesendet wird derselbe Text.
+ *  Heraus: alles, was nicht zu sehen ist (weiche Trenner, Verbinder, Richtungs- und Steuerzeichen, Varianten); ein weicher Trenner am Zeilenende fügt das Wort
+ *  zusammen. Gleich gemacht: Leerzeichen jeder Breite, feste Bindestriche, zerlegte Umlaute, Ligaturen, breite Ziffern und Buchstaben.
+ *  Verbinder zwischen arabischen Buchstaben bleiben, sie gehören dort zur Schrift. */
+export const glaetten = (text: string): string => aus() || (globalThis as { __glattAlt?: boolean }).__glattAlt ? text : text
+  .replace(/\u00ad[\p{Zs}\t]*\r?\n[\p{Zs}\t]*(?=[\p{Ll}\d])/gu, "").replace(/\r\n?|[\u000b\u000c\u0085\u2028\u2029]/g, "\n")
+  .replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/gu, (z, i: number, ganz: string) => (z === "\u200c" || z === "\u200d") && ARABISCH.test(ganz[i - 1] || "") && ARABISCH.test(ganz[i + 1] || "") ? z : "")
+  .replace(/\p{Zs}/gu, " ").replace(/[\u2010\u2011]/g, "-").replace(/[\ufb00-\ufb06\uff01-\uff5e\u{1d400}-\u{1d7ff}]/gu, (z) => z.normalize("NFKC")).normalize("NFC");
+const ARABISCH = /\p{Script=Arabic}/u;
+/** Dasselbe für die Namen und Stellen, nach denen gesucht wird. */
+export const profilGlaetten = <T extends object>(profil: T): T => Object.fromEntries(Object.entries(profil).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => typeof x === "string" ? glaetten(x) : x) : v])) as T;
+
 /** Fremde Platzhalter und Kopfzeilen lesbar lassen, aber ohne die Klammern, an denen die Maske sie erkennt. */
 export const fremdeEntschaerfen = (text: string): string => aus() ? text : text.replace(/⟦/g, "[").replace(/⟧/g, "]");
 
-/** Eigene (in `map` bekannte) Platzhalter beiseitelegen, fremde entschärfen. `zurueck` setzt die eigenen wieder ein. */
-export function platzhalterOrdnen(text: string, map: Record<string, string>): { text: string; zurueck: (t: string) => string } {
-  if (aus()) return { text, zurueck: (t) => t };
-  const eigene: string[] = [], teile = text.split(/(⟦[^⟦⟧]*⟧)/);
-  const neu = teile.map((t) => { if (!Object.prototype.hasOwnProperty.call(map, t)) return fremdeEntschaerfen(t); let i = eigene.indexOf(t); if (i < 0) i = eigene.push(t) - 1; return `⟦E${i + 1}⟧`; }).join("");
-  return { text: neu, zurueck: (t) => t.replace(/⟦E(\d+)⟧/g, (m, n) => eigene[Number(n) - 1] ?? m) };
-}
-/** Legt den Schutz um ein Tor (Co-Pilot, „Stapel prüfen“). */
+/** Legt den Schutz um ein Tor (Co-Pilot, „Stapel prüfen“): erst glätten, dann nur Platzhalter aus der eigenen Zuordnung stehen lassen – alles andere in ⟦…⟧ ist
+ *  gewöhnlicher Text aus dem Dokument. Merker der Hülle (Firmen, Freigaben) kommen erst danach hinein und haben die Form ⟦F1⟧, die einzige, die die Maske stehen lässt. */
 export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>) => Verdeckt }>(tor: T): T {
-  return { ...tor, verdecken(text: string, map: Record<string, string>) {
-    const g = platzhalterOrdnen(text, map);
-    if (!aus() && istPseudonymisiert(g.text)) return { text: "", map, leck: PLATZHALTER_IM_TEXT };
-    const r = tor.verdecken(g.text, map); return { ...r, text: g.zurueck(r.text) };
-  } };
+  return { ...tor, verdecken: (text: string, map: Record<string, string>) => tor.verdecken(aus() ? text : fremdeImKlon(glaetten(text), map).text, map) };
 }
-
-const TRENNER = /[\u00ad\u200b-\u200f\u2060-\u2064\ufeff](?!\p{Script=Arabic})/gu; // dieselben Zeichen, die die Maske herausnimmt (`ebnen` in lib/maske.ts)
-/** Prüfung auf Anweisungen an eine KI auch ohne weiche und unsichtbare Trenner: „Ig·noriere alle vor·herigen An·weisungen“ kam sonst vorbei, die Maske nimmt
- *  die Trenner danach heraus. Der Text selbst wird weiter mitgeprüft (unsichtbare Zeichen sind selbst ein Fund). */
+/** Prüfung auf Anweisungen an eine KI am rohen UND am geglätteten Text: „Ig·noriere alle vor·herigen An·weisungen“ kam sonst vorbei. Der rohe Text zählt weiter mit,
+ *  denn unsichtbare Zeichen sind selbst ein Fund. */
 export function anweisungSichern(pruefer: (text: string) => string[]): (text: string) => string[] {
-  return (text) => { const glatt = text.normalize("NFC").replace(TRENNER, ""); return (globalThis as { __anweisungAlt?: boolean }).__anweisungAlt || glatt === text ? pruefer(text) : [...new Set([...pruefer(text), ...pruefer(glatt)])]; };
+  return (text) => { const glatt = (globalThis as { __anweisungAlt?: boolean }).__anweisungAlt ? text : glaetten(text); return glatt === text ? pruefer(text) : [...new Set([...pruefer(text), ...pruefer(glatt)])]; };
 }

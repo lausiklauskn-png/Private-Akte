@@ -63,7 +63,7 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
-import { fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { glaetten, fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 import { dokumentBauen, fassungenLesen, DOK_DB, hinaus as hinausGeben, eigenesReinigen } from "./dokument.ts";
 
@@ -1345,11 +1345,11 @@ const kisort = {
   async auftrag(stuecke: Array<{ id: string; text: string; absender?: string }>, o: { rueckfragen?: boolean; verdecken?: string[] } = {}) {
     const p = await modul25(); if (!p) throw new Error("Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.");
     // je Unterlage die ersten 3000 Zeichen (Klaus 30.11.); gekürzt wird hier, vor der Maske, nie mitten in einer Nummer oder einem Namen
-    const mitRoh = stuecke.map((x) => ({ ...x, text: sicherKuerzen(x.text, KI_ZEICHEN) })).filter((x) => x.text.trim().length > 20);
+    const mitRoh = stuecke.map((x) => ({ ...x, absender: x.absender && glaetten(x.absender), text: sicherKuerzen(glaetten(x.text), KI_ZEICHEN) })).filter((x) => x.text.trim().length > 20);
     // 0.9.54 (wie FA 2.28.131 #444): Vorbilder aus den übrigen (bestätigten) Unterlagen gehen VOR den Text – und damit durch dieselbe Maske
     // (Person als Name, nie als Kennung). Fehlt die Akte, geht der Text ohne Vorbild.
     const vt = await vorbild.kiText(mitRoh.map((x) => ({ id: x.id, text: x.text }))).catch(() => null);
-    const mit = mitRoh.map((x, i) => ({ ...x, text: vt?.[i]?.text ?? x.text }));
+    const mit = mitRoh.map((x, i) => ({ ...x, text: glaetten(vt?.[i]?.text ?? x.text) }));
     const alleFirmen = firmenBleiben(mit.map((x) => x.absender));
     const docVon: Record<string, string> = {};
     mit.forEach((x, i) => { docVon[kiKennung(i)] = x.id; });
