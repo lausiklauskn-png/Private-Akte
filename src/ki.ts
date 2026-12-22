@@ -23,6 +23,8 @@ import { firmenSchuetzen } from "../klone/familienakte/lib/sortierkern/ki-sortie
 import { rueckwegPruefen } from "../klone/familienakte/lib/pseudokern/rueckweg.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { claudeBote } from "../klone/familienakte/app/claude-bote.ts";
+import { FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
+import { fremdFrage } from "./fremd-frage.ts";
 import { Kennungen, MailMerker, akteSuchen, dokumentTitel, gesundheitVerdecken, gesundheitVerdeckenSetzen, istGesundheit, mailAdresse, mailGesundheit, mailStueck, mailTreffer, pruefSperre, GESUNDHEIT_GRUND, type AkteDokument, type MailZeile } from "../klone/familienakte/lib/claude-akte.ts";
 import { mailFehler, mailGeraet, mailTextHolen, mailZeilenHolen } from "../klone/familienakte/app/claude-mail.ts";
 import { memoryData } from "../klone/familienakte/lib/family-memory.ts";
@@ -623,7 +625,7 @@ function gespraech() {
         const tag = tagLesen();
         let id = "";
         const r: Ergebnis = await auftragFahren({
-          bote: claudeBote(s.wert) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage, bilder: w.bilder || [],
+          bote: claudeBote(s.wert, { offen: modus === "offen" }) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage, bilder: w.bilder || [],
           ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungPruefer(await pruefliste()),
           zuschnitt: { werkzeuge: werkzeugeAn(e.werkzeuge) }, // F12: nur Angehaktes geht an die KI
           grenzeAuftragEur: e.grenzen.jeAuftragEur, tagRestEur: Math.max(0, e.grenzen.jeTagEur - tag.eur),
@@ -690,6 +692,7 @@ const kopie = {
     if (!tor) return { ok: false, grund: "Die Maske ließ sich nicht laden. So wird nichts kopiert." };
     const v = tor.verdecken(klar, {});
     if (v.leck) return { ok: false, grund: `„${v.leck}“ ließ sich nicht verdecken. So wird nichts kopiert.` };
+    if (!await fremdFrage(v.text)) return { ok: false, grund: FREMD_NEIN };
     kopieMap = v.map; kopieGesendet = v.text;
     const kopf = Object.keys(v.map).length ? "Hinweis: Namen und Nummern sind durch Platzhalter wie ⟦NAME-1⟧ ersetzt. Schreibe sie genau so wieder hin und erfinde keine neuen.\n\n" : "";
     return { ok: true, text: kopf + v.text, wer: Object.entries(v.map) };
@@ -715,6 +718,7 @@ const api = {
       for (const [i, x] of l.entries()) { const v = tor.verdecken(x.text, m); if (v.leck) return { ok: false, grund: `„${v.leck}“ ließ sich nicht verdecken. So geht nichts hinaus.` }; m = v.map;
         const b = x.bilder ? ` (Bild ${Array.from({ length: x.bilder }, () => ++bild).join(", ")})` : "";
         zeilen.push(`${i + 1}. [${x.ort} · Fassung ${x.fassung || "?"} · ${new Date(x.zeit).toLocaleDateString("de-DE")}]${b}\n   ${v.text.replace(/\n/g, "\n   ")}`); }
+      if (!await fremdFrage(zeilen.join("\n"))) return { ok: false, grund: FREMD_NEIN };
       return { ok: true, text: [`Repo Private-Akte. Verbesserungen aus der App (Co-Pilot „Mit KI arbeiten“, ${l.length} Stück). Angaben zu Personen sind verdeckt (⟦…⟧).`,
         bild ? `Die Bilder (${bild}) gebe ich dir getrennt.` : "", "", ...zeilen, "",
         "Bitte: je Punkt prüfen, Vorschau zeigen, nach meinem Ja bauen; Proben mit erfundenen Daten; nichts ausgeben ohne mein Wort."].filter((z, i) => z || i > 1).join("\n") };

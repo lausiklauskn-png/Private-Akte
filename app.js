@@ -1700,8 +1700,8 @@ Object.assign(A, {
      $('ki-wer').hidden = !r.wer.length; $('ki-wer-zahl').textContent = r.wer.length ? `(${r.wer.length})` : ''; $('ki-wer-liste').innerHTML = r.wer.map(([t, w]) => `<li><code>${esc(t)}</code> = ${esc(w)}</li>`).join(''); $('ki-info').textContent = `${rest ? `Teil: ${st.length} von ${alle.length} · ` : ''}${r.anzahl} pseudonymisiert${r.liste.length ? ` · ${r.liste.length} nicht an die KI gegangen (Liste unten)` : ''}${r.ohneText ? ` · ${r.ohneText} ohne lesbaren Text` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; e.disabled = false; }
    catch (err) { $('ki-info').textContent = fehlerText(err); e.disabled = false; } },
  'ki-auch-verdecken': () => { try { kiVerdecken = [...new Set([...kiVerdecken, ...JSON.parse($('ki-zurueck').dataset.werte || '[]')])]; } catch { /* Liste fehlt */ } document.querySelector('[data-a=ki-auftrag]')?.click(); },
- 'ki-ziel': async e => { let ok = true; try { await navigator.clipboard.writeText(kiText); } catch { ok = false; } $('ki-info').textContent = ok ? 'Auftrag kopiert – bei der KI einfügen und senden, dann die Antwort hier einfügen.' : 'Kopieren ging nicht – „Als Datei“ nehmen.'; if (e.dataset.url) window.open(e.dataset.url, '_blank', 'noopener,noreferrer'); },
- 'ki-datei': () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kiText], { type: 'text/markdown;charset=utf-8' })); a.download = 'Sortieren-Private-Akte.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); },
+ 'ki-ziel': async e => { if (!await window.PAFremdFrage(kiText)) { $('ki-info').textContent = T().fremd.nein; return; } let ok = true; try { await navigator.clipboard.writeText(kiText); } catch { ok = false; } $('ki-info').textContent = ok ? 'Auftrag kopiert – bei der KI einfügen und senden, dann die Antwort hier einfügen.' : 'Kopieren ging nicht – „Als Datei“ nehmen.'; if (e.dataset.url) window.open(e.dataset.url, '_blank', 'noopener,noreferrer'); },
+ 'ki-datei': async () => { if (!await window.PAFremdFrage(kiText)) { $('ki-info').textContent = T().fremd.nein; return; } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kiText], { type: 'text/markdown;charset=utf-8' })); a.download = 'Sortieren-Private-Akte.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); },
  'ki-lesen': () => { const r = T().kisort.lesen($('ki-antwort').value || ''); for (const v of r.vorschlaege) if (v.docId) kiv.set(v.docId, v); kivMerken();
    $('ki-meldungen').innerHTML = r.meldungen.slice(0, 12).map(m => `<li>${esc(m)}</li>`).join('');
    const fehlt = T().kisort.fehlend().length;
@@ -2559,8 +2559,31 @@ A['echt-wfpdf'] = async e => {
 /* Haken für den Datei-Organizer im Rahmen (2.28.123, wie window.FamilienakteRahmen der Familienakte; Brücke rahmen/organizer-bruecke.js):
    Leck-Prüfung, „Person = du“ und Gesundheit aus tresor.js (src/rahmen-akte.ts), „Direkt mit Claude“ aus ki.js (erst bei Bedarf geladen). */
 const kiFuerRahmen = async () => { if (!window.PrivateAkteKI) { if (!window.PAKiLaden) throw new Error('Der Co-Pilot ist nicht geladen.'); await window.PAKiLaden(); } return window.PrivateAkteKI; };
+/* Text in einer anderen Sprache geht nur nach einem ausdrücklichen Ja an eine KI (0.9.64, HS5 22.12.2026): die Maske verdeckt darin nicht sicher. EIN Fenster für alle Wege, auch aus den
+   Rahmen (src/fremd-frage.ts): Co-Pilot, Kopieren, „Mit großer KI sortieren“, Stapel prüfen, Datei-Organizer. Gezeigt wird genau der verdeckte Text; Enter, Esc und Zurück heißen Nein. */
+const fremd = { reihe: Promise.resolve(), antwort: null };
+function fremdZu(ja){ const n = $('fremdfrage'), a = fremd.antwort; if (!n || !a) return; fremd.antwort = null; n.remove(); a(ja === true); }
+/* Die fremden Zeilen sind markiert, das Feld steht gleich an der ersten – davor kommt sonst nur die feste Anleitung des Auftrags. */
+function fremdText(text){ const z = text.split('\n').map(t => ({t, m:T().fremd.offen(t)}));
+  if (!z.some(x => x.m)) { let a = 0, b = z.length; while (a < b) { const m = (a + b) >> 1; if (T().fremd.offen(z.slice(0, m + 1).map(x => x.t).join('\n'))) b = m; else a = m + 1; } if (z[a]) z[a].m = true; }
+  const ab = Math.max(0, z.findIndex(x => x.m)); let n = 0; const teil = z.filter((x, i) => i < ab || (n += x.t.length) < 20000);
+  return teil.map(x => x.m ? `<mark>${esc(x.t)}</mark>` : esc(x.t)).join('\n') + (teil.length < z.length ? ' …' : ''); }
+function fremdFenster(text){ return new Promise(ok => {
+  const [titel, satz] = T().fremd.frage.split('\n\n'), vor = document.activeElement, n = document.createElement('div');
+  fremd.antwort = ja => { try { if (vor && vor.isConnected) vor.focus({preventScroll:true}); } catch { /* war im Rahmen */ } ok(ja); };
+  n.id = 'fremdfrage'; n.className = 'schleier'; n.innerHTML = `<div class="fenster" role="alertdialog" aria-modal="true" aria-labelledby="ff-titel" aria-describedby="ff-satz"><div class="fkopf"><h2 id="ff-titel">${esc(titel)}</h2></div>
+    <p id="ff-satz">${esc(satz)}</p><b class="ff-was">Das ginge hinaus:</b><pre tabindex="0">${fremdText(text)}</pre>
+    <div class="reihe"><button class="knopf" type="button" data-ff="nein">Nicht weitergeben</button><button class="knopf hell" type="button" data-ff="ja">Trotzdem weitergeben</button></div></div>`;
+  n.addEventListener('click', ev => { ev.stopPropagation(); const k = ev.target.closest('[data-ff]'); if (k) fremdZu(k.dataset.ff === 'ja'); else if (ev.target === n) fremdZu(false); });
+  n.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); fremdZu(false); }
+    if (ev.key === 'Tab') { const l = [...n.querySelectorAll('pre,button')], i = l.indexOf(document.activeElement); ev.preventDefault(); l[(i + (ev.shiftKey ? -1 : 1) + l.length) % l.length].focus(); } });
+  document.body.appendChild(n); n.querySelector('[data-ff=nein]').focus({preventScroll:true});
+  const feld = n.querySelector('pre'), marke = feld.querySelector('mark'); if (marke) feld.scrollTop = Math.max(0, marke.offsetTop - feld.offsetTop - 10); }); }
+window.PAFremdFrage = text => { const t = String(text || ''), lauf = fremd.reihe.then(async () => { if (!T()) return false; if (!T().fremd.offen(t)) return true; if (!await fremdFenster(t)) return false; T().fremd.erlauben(t); return true; });
+  fremd.reihe = lauf.catch(() => {}); return lauf; };
 window.PrivateAkteRahmen = {
-  leckPruefen: text => T().rahmen.leckPruefen(String(text || '')),
+  // Der Organizer ruft diese Prüfung vor dem Kopieren und vor dem Senden: hier gehört auch die Frage nach der Sprache hin (wie Familienakte 2.28.138)
+  leckPruefen: async text => { const t = String(text || ''), l = await T().rahmen.leckPruefen(t); return l.leck || await window.PAFremdFrage(t) ? l : { leck: true, grund: T().fremd.nein, kennungen: [] }; },
   kiDirekt: async () => { try { return await (await kiFuerRahmen()).rahmenDirekt(); } catch (e) { return { grund: fehlerText(e) }; } },
   ich: () => T().rahmen.ich(),
   ichImText: text => T().rahmen.ichImText(String(text || '')),
@@ -2790,7 +2813,7 @@ A['leiste-zurueck'] = () => history.back();
 document.addEventListener('click', ev => { if (Date.now() - (leiste.fangAuf || 0) < 600) return; /* der Tipp in der Fangzone hat gerade geöffnet */ if (leiste.auf && !ev.target.closest('.seitenleiste-griff')) { leiste.auf = false; seitenleisteZeigen(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.auf) { leiste.auf = false; seitenleisteZeigen(); } });
 seitenleisteZeigen();
-const zurTiefe = () => ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
+const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
 function zurAbgleich(){
   if (!zur.wache) return; const t = zurTiefe();
   if (t > zur.tiefe) { for (; zur.tiefe < t; zur.tiefe++) history.pushState({pa:zur.tiefe + 1}, ''); }
@@ -2810,7 +2833,8 @@ addEventListener('popstate', () => {
     zur.zuletzt = Date.now(); history.pushState({pa:0}, ''); toast('Du bist am Anfang. Noch einmal zurück verlässt die App.'); return;
   }
   zur.tiefe--;
-  if ($('vollbild')) vollbildZu();
+  if ($('fremdfrage')) fremdZu(false);
+  else if ($('vollbild')) vollbildZu();
   else if ($('fensterort').innerHTML) { if (s.ausEinst) fEinst(); else zu(); }
   else if ($('menueort').innerHTML) menueZu();
   else if (window.PADok && PADok.offen) PADok.zu().then(zu => { if (!zu) zurAbgleich(); });

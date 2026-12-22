@@ -952,3 +952,6 @@ body{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
 #leseleiste{width:max-content}#leseleiste .knopf{flex:none}
 #leseleiste.fertig span{white-space:normal}
 .felder label.lesewahl{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px}.felder label.lesewahl .haken{flex:none;width:20px;margin:0}
+/* Rückfrage bei Text in einer anderen Sprache (0.9.64): über allem, auch über dem Co-Piloten (10050) */
+#fremdfrage{z-index:10060}#fremdfrage p{margin:0 0 10px;line-height:1.45}#fremdfrage .ff-was{font-size:13px}#fremdfrage pre{margin:4px 0 14px;max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 inherit;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#fremdfrage .reihe{flex-wrap:wrap}#fremdfrage mark{background:#ffe9a8;color:inherit;border-radius:4px;padding:1px 2px}

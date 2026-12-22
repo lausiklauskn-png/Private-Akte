@@ -65,6 +65,8 @@ jobs:
         run: node tests/telefon-0963.cjs
       - name: Namen hinter einer Beschriftung („Absender:“, „Name:“ mitten im Satz)
         run: node tests/felder-0964.cjs
+      - name: Text in einer anderen Sprache geht nur nach Rückfrage an eine KI
+        run: node tests/fremdsprache-0964.cjs
       - name: Organizer im Rahmen – Personen der Akte in der KI-Maske
         run: node tests/organizer-maske-0961.cjs
       - name: KI-Richter im Mycel-Netz bleibt aus
@@ -93,6 +95,7 @@ jobs:
           node tests/gegenprobe.mjs striche-0963 1 || s=1
           node tests/gegenprobe.mjs telefon-0963 1 2 3 || s=1
           node tests/gegenprobe.mjs felder-0964 1 || s=1
+          node tests/gegenprobe.mjs fremdsprache-0964 1 || s=1
           node tests/gegenprobe.mjs striche-nachtrag-0963 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1

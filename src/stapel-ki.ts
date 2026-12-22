@@ -7,6 +7,8 @@
 import type { MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import type { StapelKi } from "../klone/familienakte/stapel-werkzeug/anschluss.ts";
 import { ganzeAngaben, glaetten, kurzeWerte, mitDoppelnamen, torSichern } from "./maske-schutz.ts";
+import { FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
+import { fremdFrage } from "./fremd-frage.ts";
 import { claudeTor } from "../klone/familienakte/lib/claude-tor.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { gesundheitAufteilen, gesundheitVerdecktLesen } from "../klone/familienakte/lib/gesundheit-ki.ts";
@@ -50,6 +52,7 @@ export function akteKi(profil: MaskeProfil): StapelKi {
     tor: () => { const p = (window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym; return p ? torSichern(ganzVerdeckt(p, profil)) : null; },
     torFehlt: "Die Maske der Akte ist nicht geladen – bitte die App neu laden. Ohne Pseudonymisierung geht nichts an eine KI.",
     direkt: claudeDirekt,
+    darfHinaus: async (auftrag) => await fremdFrage(auftrag) ? null : FREMD_NEIN, // Text in einer anderen Sprache: erst fragen, auch vor dem Kopieren
     arten: ["Rechnung", "Bescheid", "Vertrag", "Mahnung", "Kündigung", "Abrechnung", "Befund", "Versicherungsschein", "Kontoauszug", "Brief"],
     lernen: { lesen: stapelLernenLesen, schreiben: stapelLernenSchreiben },
     lernpaare: { lesen: stapelLernpaareLesen, schreiben: stapelLernpaareSchreiben },
