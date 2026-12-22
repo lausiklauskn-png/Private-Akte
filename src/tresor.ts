@@ -1,5 +1,6 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
+import { namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
 import { sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
 import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
@@ -64,7 +65,7 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
-import { ganzeAngaben, glaetten, fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { ganzeAngaben, gefundeneTeile, glaetten, fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 import { dokumentBauen, fassungenLesen, DOK_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
 
@@ -1360,7 +1361,9 @@ const kisort = {
     // Gerätetest 0.4.28: „Bulex Rechtsanwalt“, „Rechtsanwalt“ hielten Dateien zurück; `echteLecks` aus dem Klon). Zurück bleibt nur,
     // was danach noch durchscheint – mit Angabe.
     // Die Maske des Organizers kennt die Akte nicht: „Brief an Jörg Müller“ ohne Anrede blieb lesbar (22.12.2026). Darum geht mit, wer und was in der Akte steht.
-    await akten.lesen(); const namen = rahmenBekannt(), bekannt = [...ganzeAngaben(mit.map((x) => x.text).join("\n"), namen), ...namen];
+    await akten.lesen(); const namen = rahmenBekannt(), alles = mit.map((x) => x.text).join("\n");
+    // Volle Namen ohne Anrede zuerst: sonst nähme die Maske aus „Mara Testfeld“ nur den Vornamen, wenn in der Akte eine andere Mara steht
+    const bekannt = [...ganzeAngaben(alles, namen), ...((globalThis as { __teileAlt?: boolean }).__teileAlt ? [] : namenOhneAnrede(alles)), ...namen];
     const bau = (weitere: string[]) => {
       const verdecken = [...new Set([...bekannt, ...weitere])];
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
@@ -1372,6 +1375,8 @@ const kisort = {
       return { map: m.map, stuecke: stuecke2 };
     };
     let verdecken = [...new Set(o.verdecken || [])], b = bau(verdecken);
+    const teile = gefundeneTeile(b.map).filter((w) => b.stuecke.some((x) => x.fassung.includes(w))); // „Lüdtke“ allein, nachdem „Mara Müller-Lüdtke“ dastand
+    if (teile.length) { verdecken = [...new Set([...verdecken, ...teile])]; b = bau(verdecken); }
     for (let runde = 0; runde < 3; runde++) {
       const neu = [...new Set(b.stuecke.map((x) => x.leck).filter((x): x is string => !!x && x !== PLATZHALTER_IM_TEXT && !verdecken.includes(x)))];
       if (!neu.length) break;

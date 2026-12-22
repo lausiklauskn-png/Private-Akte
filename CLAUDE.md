@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.61 (Code 151), nicht ausgegeben
+## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.62 (Code 152), nicht ausgegeben
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
@@ -71,8 +71,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Wieder herausnehmen, wenn Sage-Protokol es an der Quelle behebt. Workflow PDF lädt das Netz im Rahmen nicht. Probe `tests/ki-richter-aus-0961.cjs` 11 (GEGEN=1 → 4 rot), im Job `datenschutz`.
 - **CI:** `pdf-rein-0960` und `bereinigt-0960` samt Gegenproben laufen im Job `datenschutz` mit.
 
-## Maske: Rückweg zeichengenau, Tabellen, Personen im Organizer (22.12.2026, HS5, Datenschutz) – mit 0.9.61
+## Maske: Rückweg zeichengenau, Tabellen, Personen im Organizer (22.12.2026, HS5, Datenschutz) – Fassung 0.9.61 (Code 151), PR #267 auf main, Ausgabe durch HS5; nächste 0.9.62 – Code 152
 
+- Vorgezogen aus PR #264 (HS5 22.12.), weil „Mit großer KI sortieren“ in 0.9.60 Tabellen und manche Nummern lesbar ließ; PDF-Teile, Handy-Ränder, KI-Richter und Kalender kommen mit 0.9.62.
 - Klone `familienakte` @ `e86aa65` (2.28.136, #469: Maske ebnet Schreibweisen selbst und nur für die Erkennung, Namen ohne Anrede mit gebräuchlichem Vornamen, Tabellen mit Kopfzeile, `kuerzen.ts`, Bilder im
   Stapel-Werkzeug, Register beim Ersetzen nie leer), `datei-organizer` @ `4a32b20` (0.4.52, #230: Personen der Akte über `DO_RAHMEN.haushalt`, Tabellen).
 - **Hinaus geht der Text mit seinen eigenen Zeichen** (`fuerDieMaske` in `src/maske-schutz.ts`): besondere Leerzeichen und Striche bleiben, der Rückweg ergibt sie Byte für Byte. Geglättet wird nur noch, wenn die
@@ -80,9 +81,17 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **`src/kuerzen.ts` gibt es nicht mehr:** Kürzen kommt aus `klone/familienakte/stapel-werkzeug/kern/kuerzen.ts` (Regel „nie `.slice` vor der Maske“ gilt weiter). Auch `anweisungSichern`/`schnitteSichern` macht der Klon selbst.
 - **„Mit großer KI sortieren“ nimmt jetzt denselben Einstieg wie der Organizer** (`auftragMaskierenBreit`): vorher blieben Tabellen, IBAN mit doppelten Leerzeichen und Versichertennummern lesbar. Dafür werden auch
   große Wortpaare verdeckt, die keine Namen sind (Rückweg stellt sie her). Der Co-Pilot bleibt bei der engen Maske (F1).
-- Wächter (`leckPruefen`): Sonderstriche zählen als Lücke, sonst fiele „Testfeld‑Probewald“ (U+2011) nicht mehr auf.
-- Vergleich gegen 0.9.60 (82 eigene Sätze, 680 Texte; Co-Pilot, Sortieren, Stapel): nichts neu lesbar. Proben `ki-schnitt-0960` 32 (GEGEN 1, 3, 4, 5, 6 Rückweg, 7 Tabellen → rot), neu `organizer-maske-0961` 3
+- **Doppelname allein** (`gefundeneTeile`; Messung des DO, HS5 22.12.): nach „Frau Mara Müller-Lüdtke“ blieb „Lüdtke zahlt morgen“ lesbar. Findet die Maske einen Doppelnamen, rechnet die Hülle noch einmal mit seinen Teilen
+  (Co-Pilot, Sortieren, Stapel); gewöhnliche Wörter („Winter“) nicht. Beim Sortieren gehen volle Namen ohne Anrede mit, sonst blieb von „Mara Kiefer“ der Nachname, wenn in der Akte eine andere Mara steht.
+- **Nur ein unsichtbares Zeichen zwischen zwei Namen** („Mara<U+200B>Testfeld“; auch in 0.9.60 lesbar): `grenzenZeigen` (Teil von `glaetten`) setzt dort ein Leerzeichen, bei weichem Trennzeichen zwischen zwei Nachnamen
+  einen Bindestrich; „Winter<U+00AD>reifen“ und „Ma<U+00AD>ra“ bleiben ein Wort. GROSSBUCHSTABEN nur mit gebräuchlichem Vornamen links. **Regel (Fund der FA): unsichtbare Zeichen immer in EINER Zeichenklasse
+  `[…]+`, nie als Auswahl `(a|b)+`** – die läuft sich bei langen Ketten fest (Probe bis 150 000 Zeichen).
+- Wächter (`leckPruefen`): Sonderstriche zählen als Lücke, sonst fiele „Testfeld‑Probewald“ (U+2011) nicht mehr auf; er bemerkt auch zusammengeklebte Namen („MaraTestfeld“).
+- **Offen:** der Organizer im Rahmen rechnet beides mit seiner eigenen Maske (Klon); kommt mit DO #231 bzw. dem FA-PR. Bei „Direkt mit Claude“ hält der Wächter Namen der Akte auf, beim Kopieren nicht.
+- Vergleich gegen 0.9.60 (82 eigene Sätze, 680 Texte; Co-Pilot, Sortieren, Stapel): nichts neu lesbar. Proben `ki-schnitt-0960` 38 (GEGEN 1, 3, 4, 5, 6 Rückweg, 7 Tabellen, 8 Doppelnamen, 9 unsichtbares Zeichen, 10 Auswahl statt Zeichenklasse → rot), neu `organizer-maske-0961` 3
   (ganzer Weg im echten Organizer; GEGEN=1 → rot), beide im Job `datenschutz`.
+- **Haushalt für den Organizer:** `rahmen.haushalt()` ist nur noch `null`, solange die Akte lädt (der Organizer 0.4.52 hält dann an); ohne Personen `{ name: "", personen: [] }`. Probe `person-im-text` 16.
+- **Rest in 0.9.60 behoben:** `anfangSichern` ließ Ziffern einer IBAN stehen, wenn ein Ausschnitt genau an deren Leerzeichen begann (Fund der FA).
 
 ## Handy-Ränder, ein Weg für alle Pro-Apps (22.12.2026, HS5; gemessen von HS-WPP unter Android 12) – mit 0.9.62, vorbereitet
 
@@ -93,7 +102,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Endgültig mit dem Stand von Workflow PDF Pro 1.0.32 auf main (dann Pin nachziehen). Probe `tests/fenster-raender-0962.cjs` 42 (hochkant, quer, Tablet, freies Fenster; gestelltes Modell aus den Dateien der Hülle, kein Gerät;
   GEGEN=1 Hülle 0.9.61 → 8 rot, 2 ohne FensterRaender → 8 rot, 3 alter gemerkter Wert → 6 rot), `test-native` + 4. Java nur in der CI gebaut, am Gerät ungeprüft.
 
-## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.61
+## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.62
 
 - Hoch und am Tablet quer war schon alles frei (0.9.56). **Quer am Handy** steht die Android-Leiste rechts oder links und liegt über der Seite (Ziel-SDK 36): ⋯, „Finden“, Startseite,
   Kopf und Leiste der Dokumentansicht, „‹ Akte“ im Rahmen lagen darunter. **Regel für Neues (Vorgabe für alle Apps):** nur `--sicher-oben/-unten/-links/-rechts` (app.css ganz oben; das Größere aus
@@ -102,8 +111,6 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Probe `tests/tasten-leiste-0961.cjs` 158 (sieben Lagen: Tasten hoch/quer rechts/quer links, Tablet, Wischgesten, Klapphandy samt Aufklappen, nur Capacitor-Werte; dazu Workflow PDF im Rahmen, letzte Listenzeile,
   offene Tastatur am Co-Piloten; GEGEN=1 → 39 rot), Fotos `docs/vorschau/tasten-leiste-0961/`. Am Gerät ungeprüft.
 - **Rahmen:** die Brücken von Workflow PDF und Organizer setzen `<html data-sicher="aussen">`; der Kern von Workflow PDF (frühestens 1.2.9; dann auf doppelten Abstand messen) setzt damit seine eigenen Ränder auf 0, sonst rückte er doppelt ein.
-- **Haushalt für den Organizer:** `rahmen.haushalt()` ist nur noch `null`, solange die Akte lädt (der Organizer hält dann an); ohne Personen `{ name: "", personen: [] }`. Probe `person-im-text` 16.
-- **Rest in 0.9.60 behoben:** `anfangSichern` ließ Ziffern einer IBAN stehen, wenn ein Ausschnitt genau an deren Leerzeichen begann (Fund der FA). Probe `ki-schnitt-0960` 30.
 
 ## KI-Maske dichter (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-maske`, Fassung 0.9.60 (Code 150), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51069704934, 51069708658, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.60.md`, nicht erneut ausgeben; nächste 0.9.61 – Code 151
 

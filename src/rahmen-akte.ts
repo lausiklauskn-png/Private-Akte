@@ -67,7 +67,10 @@ export function leckPruefen(text: string): LeckErgebnis {
   // FA 2.28.123 (#416): Prüfung und Wortlaut unverändert aus dem Klon – Grund ohne Namen, `kennungen` = die Teile (D07, T3) mit Leck
   // Geglättet und noch einmal mit Leerzeichen statt Sonderstrich: seit FA 2.28.136 ebnet die Prüfung selbst, „Testfeld‑Probewald“ (U+2011) zählte dann als ein Wort
   const roh = String(text || ""), l = leckVorDemSenden(glaetten(roh), profil);
-  return l.leck ? l : leckVorDemSenden(roh.replace(/[\u2010-\u2015\u2212\ufe63\uff0d]/g, " "), profil);
+  if (l.leck) return l;
+  // … und zusammengeklebte Namen („MaraTestfeld“, dazwischen stand nur ein unsichtbares Zeichen) auseinander: die Maske im Organizer nimmt solche Zeichen heraus
+  const einzeln = glaetten(roh.replace(/(?<=\p{Ll})\u00ad(?=\p{Lu})/gu, " ").replace(/[\u2010-\u2015\u2212\ufe63\uff0d]/g, " "));
+  return leckVorDemSenden((globalThis as { __grenzenAlt?: boolean }).__grenzenAlt ? einzeln : einzeln.replace(/(?<=\p{Ll})(?=\p{Lu}\p{Ll})/gu, " "), profil);
 }
 
 const ICH = "familienakte-ich-v1";

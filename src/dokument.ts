@@ -57,7 +57,7 @@ export async function ausgabeArt(id: string): Promise<AusgabeArt> {
   const { relations } = await readLocalVaultData(await browserVault()), arten = new Set((relations as Rel[]).filter((r) => r.fromType === "document" && r.fromId === id && r.toType === "document").map((r) => r.relationType));
   return arten.has(ZUSAMMEN_AUS) ? { geaendert: true, herausgenommen: true } : arten.has(FASSUNG_VON) ? { geaendert: true } : { unberuehrt: true };
 }
-/** „Weg ist weg“ (0.9.61): eine Datei, die die Akte verlässt – Teilen, Öffnen, Herunterladen, Mail-Anlage, Steuermappe, Workflow PDF. Trägt eine PDF noch
+/** „Weg ist weg“ (0.9.62): eine Datei, die die Akte verlässt – Teilen, Öffnen, Herunterladen, Mail-Anlage, Steuermappe, Workflow PDF. Trägt eine PDF noch
  *  Entferntes in sich (vor 0.9.60 gespeichert), geht eine gereinigte Kopie hinaus; das Gespeicherte bleibt unverändert (HS5 22.12.2026). Was nichts
  *  Entferntes enthält, unterschrieben oder verschlüsselt ist, geht Byte für Byte hinaus. Scheitert das Prüfen, warnt die Akte. */
 export async function hinaus(f: File, art: AusgabeArt = { unberuehrt: true }): Promise<File> {

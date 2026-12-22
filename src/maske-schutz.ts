@@ -1,7 +1,8 @@
 // Text für die Maske vorbereiten (22.12.2026): Schreibweisen prüfen, fremde Platzhalter entschärfen, auf Anweisungen prüfen. Seit Familienakte 2.28.136 lässt die Maske
 // nur noch Platzhalter aus der mitgegebenen Zuordnung und Merker der Form ⟦F1⟧ stehen; die Maske des Datei-Organizers („Mit großer KI sortieren“) kennt das noch
 // nicht und überspringt einen Text, der schon verdeckt aussieht – dafür `fremdeEntschaerfen` ohne Zuordnung und `PLATZHALTER_IM_TEXT`.
-import { ebnen, fremdeEntschaerfen as fremdeImKlon } from "../klone/familienakte/lib/maske.ts";
+import { ebnen, fremdeEntschaerfen as fremdeImKlon, namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
+import { istStopp } from "../klone/familienakte/lib/namensmuster.ts";
 
 type Verdeckt = { text: string; map: Record<string, string>; leck: string | null };
 /** Grund, wenn ein Text sich nicht einordnen lässt – steht an der Stelle der Angabe, die sich nicht verdecken ließ. */
@@ -13,17 +14,31 @@ const aus = () => Boolean((globalThis as { __maskeSchutzAlt?: boolean }).__maske
  *  Heraus: alles, was nicht zu sehen ist (weiche Trenner, Verbinder, Richtungs- und Steuerzeichen, Varianten); ein weicher Trenner am Zeilenende fügt das Wort
  *  zusammen. Gleich gemacht: Leerzeichen jeder Breite, feste Bindestriche, Striche zwischen Ziffern („0171–5550123“), zerlegte Umlaute, Ligaturen, breite Ziffern und Buchstaben.
  *  Verbinder zwischen arabischen Buchstaben bleiben, sie gehören dort zur Schrift. */
-export const glaetten = (text: string): string => aus() || (globalThis as { __glattAlt?: boolean }).__glattAlt ? text : text
+export const glaetten = (text: string): string => aus() || (globalThis as { __glattAlt?: boolean }).__glattAlt ? text : grenzenZeigen(text)
   .replace(/\u00ad[\p{Zs}\t]*\r?\n[\p{Zs}\t]*(?=[\p{Ll}\d])/gu, "").replace(/\r\n?|[\u000b\u000c\u0085\u2028\u2029]/g, "\n")
   .replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/gu, (z, i: number, ganz: string) => (z === "\u200c" || z === "\u200d") && ARABISCH.test(ganz[i - 1] || "") && ARABISCH.test(ganz[i + 1] || "") ? z : "")
   .replace(/\p{Zs}/gu, " ").replace(/[\u2010-\u2012\u2212\ufe63\uff0d]|(?<=\d ?)[\u2013-\u2015\ufe58](?= ?\d)/gu, "-").replace(/[\ufb00-\ufb06\uff01-\uff5e\u{1d400}-\u{1d7ff}]/gu, (z) => z.normalize("NFKC")).normalize("NFC");
 const ARABISCH = /\p{Script=Arabic}/u;
+/** Steht zwischen zwei Wörtern NUR ein unsichtbares Zeichen („Mara\u200bTestfeld“, „Testfeld\u00adProbewald“, „IBAN\u200bDE89“), klebten sie beim Herausnehmen zusammen, und keine
+ *  Regel erkannte den Namen mehr (HS5 22.12.2026). Dort kommt ein Leerzeichen hin: klein → groß, klein → Ziffer, Ziffer → Wort, vor einer IBAN; in GROSSBUCHSTABEN nur, wenn
+ *  links ein Vorname steht. „Winter\u00adreifen“, „Ma\u00adra“ und „DE89 37\u00ad04“ bleiben ein Wort. */
+const UNSICHTBAR = "[\\p{Default_Ignorable_Code_Point}\\p{Cf}]+", GRENZE = new RegExp(`(?<=\\p{Ll})${UNSICHTBAR}(?=[\\p{Lu}\\d])|(?<=\\d)${UNSICHTBAR}(?=\\p{Lu}\\p{Ll})|(?<=\\p{L})${UNSICHTBAR}(?=[A-Z]{2}\\d{2}(?!\\d))`, "gu");
+/** Weiches Trennzeichen zwischen zwei Namen ohne Vornamen links („Testfeld\u00adProbewald“): dort ist es der Bindestrich eines Doppelnamens. */
+const WEICH = /(?<![\p{L}\p{N}])(\p{Lu}\p{Ll}{2,})\u00ad(\p{Lu}\p{Ll}{2,})(?![\p{L}\p{N}])/gu;
+const GROSS = new RegExp(`(?<![\\p{L}\\p{N}])(\\p{Lu}{3,})${UNSICHTBAR}(\\p{Lu}{3,})(?![\\p{L}\\p{N}])`, "gu"), titel = (w: string) => w[0] + w.slice(1).toLocaleLowerCase("de");
+export const grenzenZeigen = (text: string): string => (globalThis as { __grenzenAlt?: boolean }).__grenzenAlt ? text
+  : text.replace(WEICH, (z, a: string, b: string) => namenOhneAnrede(`${a} ${b}`).length ? `${a} ${b}` : `${a}-${b}`).replace(GRENZE, " ").replace(GROSS, (z, a: string, b: string) => namenOhneAnrede(`${titel(a)} ${titel(b)}`).length ? `${a} ${b}` : z);
 /** Seit Familienakte 2.28.136 (e86aa65) glättet die Maske selbst, nur für die Erkennung: der übrige Text und die Zuordnung behalten ihre Zeichen, der Rückweg ergibt
  *  Byte für Byte den Ausgangstext. Sieht sie dabei weniger als die Hülle (Gedankenstrich U+2014 zwischen Ziffern …), bekommt sie weiter den geglätteten Text. */
-export const fuerDieMaske = (text: string): string => { const g = glaetten(text); return g === text || (!(globalThis as { __originalAus?: boolean }).__originalAus && ebnen(g) === ebnen(text)) ? text : g; };
+export const fuerDieMaske = (text: string): string => { const t = grenzenZeigen(text), g = glaetten(text); return g === t || (!(globalThis as { __originalAus?: boolean }).__originalAus && ebnen(g) === ebnen(t)) ? t : g; };
 /** Zu „Mara Müller-Lüdtke“ auch „Müller“ und „Lüdtke“: die Maske verdeckt Teile eines Namens nur an Leerzeichen, ein halber Doppelname allein blieb stehen. */
 export const mitDoppelnamen = (personen: string[]): string[] => (globalThis as { __bekanntAlt?: boolean }).__bekanntAlt ? personen
   : [...new Set([...personen, ...personen.flatMap((n) => [...n.matchAll(/(?<![\p{L}-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}-])/gu)].flatMap((m) => /\d/.test(n) ? [] : m[0].split("-"))).filter((x) => x.length >= 3)])];
+/** Teile der Doppelnamen, die die Maske in diesem Auftrag selbst gefunden hat („Frau Mara Müller-Lüdtke“): steht danach nur „Lüdtke zahlt morgen“, blieb das lesbar
+ *  (Messung des Datei-Organizers an 2.28.136, HS5 22.12.2026). Gewöhnliche Wörter („Winter“) nicht. */
+export const gefundeneTeile = (map: Record<string, string>): string[] => (globalThis as { __teileAlt?: boolean }).__teileAlt ? []
+  : [...new Set(Object.entries(map).filter(([k, w]) => /^⟦(?:NAME|PERSON|ICH|FAMILIE|KONTAKT)-\d+⟧$/.test(k) && w.includes("-")).flatMap(([, w]) => mitDoppelnamen([glaetten(w).replace(/[\u2013\u2014]/g, "-")]).slice(1)))].filter((w) => !istStopp(w) && !ALLTAG.test(w));
+const ALLTAG = /^(?:winter|sommer|herbst|frühling|morgen|abend|sonntag|montag|samstag|freitag|kaiser|könig|klein|groß|lang|kurz|alt|neu)$/i;
 /** Doppelnamen im Text, von denen die Maske sonst nur den bekannten Teil ersetzt („⟦NAME-1⟧-Krautwald“). Sie gehen ganz als „verdecken“ mit. */
 export function ganzeAngaben(text: string, personen: string[]): string[] {
   if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return []; // Schalter: Gegenprobe
