@@ -18,7 +18,7 @@ import { auftragFahren, type Ausfuehrer, type Bote, type Ergebnis, type Modus, t
 import { WERKZEUGE, type WerkzeugName } from "../lib/claudekern/werkzeuge.ts";
 import { GRENZEN_VORGABE, MODELL_VORGABE, type Grenzen, type ModellId } from "../lib/claudekern/kosten.ts";
 import { auf, istPaket, schluesselForm, zu } from "../lib/claudekern/schluessel.ts";
-import { breitVerdecken, moeglicheNamen } from "../lib/maske-breit.ts";
+import { torSichern, breitVerdecken, moeglicheNamen, verrateneNamen, bekannteNamen, namenGross } from "../lib/maske-breit.ts";
 import { anweisungPruefer, claudeTor, type Pruefliste } from "../lib/claudetor/claude-tor.ts";
 import type { MaskeProfil } from "../lib/maske/maske.ts";
 import type { Pseudonymisierer } from "../lib/maske/ki-auftrag.ts";
@@ -161,7 +161,7 @@ export function organizerAusfuehrer(zugang: () => OrganizerZugang, k: Kennungen)
       const text = [
         `Dateien: ${da.length} (zu prüfen: ${pruef.kinder.find((c) => c.titel === "Bitte prüfen")?.anzahl || 0}, doppelt: ${da.filter((d) => d.doppeltVon).length}, gesperrt: ${da.filter((d) => d.auffaellig).length})`,
         `Nach Bereich: ${ordnung.kinder.map((c) => `${c.titel} ${c.anzahl}`).join(" · ") || "–"}`,
-        `Nächste Fristen: ${fristen.map((d) => `${k.kennung(d.pfad)} ${d.name} bis ${wert(d, "frist")}`).join(" · ") || "keine"}`,
+        `Fristen (nächste zuerst): ${fristen.map((d) => `${k.kennung(d.pfad)} ${d.name} bis ${wert(d, "frist")}`).join(" · ") || "keine"}`,
         `Bereiche zum Einordnen: ${z.bereiche.join(" · ")}`,
       ].join("\n");
       return { stuecke: [{ kennung: "UEBERSICHT", art: "uebersicht", titel: "Überblick über die Dateien", text }], gesperrt: [] };
@@ -216,14 +216,30 @@ export function organizerProfil(dateien: Datei[]): MaskeProfil {
 }
 /** Tor des Organizers: enge Maske der Familienakte (claudeTor, gepinnt) und die breite Ergänzung (lib/maske-breit.ts) – was die Maske
  *  nur „möglich“ nennt, wird danach als ganzes Wortpaar verdeckt (der Organizer hat kein Profil wie die Akte). */
-export const organizerTor = (p: Pseudonymisierer, dateien: Datei[]): Tor => {
-  const profil = organizerProfil(dateien), basis = claudeTor(p, profil);
-  return { ...basis, verdecken(text, map) {
+export const organizerTor = (p: Pseudonymisierer, dateien: Datei[], personen: readonly string[] = []): Tor => {
+  const grund = organizerProfil(dateien), profil = personen.length ? { ...grund, personen: [...new Set([...personen, ...grund.personen])] } : grund, basis = claudeTor(p, profil);
+  return { ...basis, verdecken: torSichern((text, map) => {
     const r = basis.verdecken(text, map);
     const b = breitVerdecken(r.text, moeglicheNamen(p, [text], { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...profil.stellen] }), r.map);
     return { ...r, text: b.text, map: b.map };
-  } };
+  }) };
 };
+/** 0.4.51 (HS5 22.12.2026): Namen, die erst ein Dokument verrät („Frau Finkenstedt“ im Text), gelten auch in der Frage („Zahlt Finkenstedt?“) und im Dateinamen
+ *  („Vertrag Finkenstedt.pdf“ in der Trefferliste, die den Text nicht mitschickt). Das Tor lernt sie dazu, bevor etwas hinausgeht. */
+function torMitDokumenten(p: Pseudonymisierer, dateien: Datei[]): { tor: Tor; frage: (text: string) => string; datei: (d: Datei) => void } {
+  const grund = organizerTor(p, dateien), personen = new Set<string>(), gesehen = new Set<string>(); let tor = grund;
+  const text = (d: Datei) => `${d.volltext || d.kopfText || ""}\n${d.name}`;
+  const dazu = (namen: string[]) => { const n = personen.size; for (const x of namen) personen.add(x); if (personen.size > n) tor = organizerTor(p, dateien, [...personen].sort((a, b) => b.length - a.length)); };
+  return {
+    // schon vergebene Platzhalter zuerst: Frage und Dokument nennen dieselbe Person gleich
+    tor: { ...grund, verdecken: (t, map) => tor.verdecken(bekannteNamen(t, map).text, map) },
+    frage: (t) => { const n = verrateneNamen(t, (function* () { for (const d of dateien) yield text(d); })(), grund.verdecken); dazu(n); return namenGross(t, n); },
+    datei: (d) => { if (gesehen.has(d.pfad)) return; gesehen.add(d.pfad); dazu(verrateneNamen(d.pfad.replace(/[_\d./\\]+/g, " "), [text(d)], grund.verdecken)); },
+  };
+}
+/** Steht im Verlauf eine Nachricht, die ohne Maske hinausging? (Marke des Kerns in der Lage jeder Frage) */
+export const verlaufWarOffen = (verlauf: readonly Nachricht[]): boolean => verlauf.some((m) => m.role === "user" && /<lage>[^<]*Was die App dir zeigt: offen \(Klartext\)<\/lage>/.test(typeof m.content === "string" ? m.content : m.content.map((b) => (b.type === "text" ? b.text : "")).join("\n")));
+export const OFFEN_VERLAUF_HINWEIS = "Das Gespräch davor ging offen hinaus. Mit Maske beginnt es neu – die früheren Nachrichten gehen nicht noch einmal mit.";
 /** Nur für „offen“ (ohne Maske, von der Person je Auftrag gewählt). */
 export const OFFEN_TOR: Tor = { verdecken: (text, map) => ({ text, map, leck: null }), zurueck: (text) => ({ text, offen: [] }), pruefen: () => [] };
 export { anweisungPruefer };
@@ -240,16 +256,26 @@ export type OrganizerAuftrag = {
 /** Fährt eine Frage über den Kern. Vorschläge im Ergebnis sind nur Karten – ausgeführt wird nichts. */
 export async function organizerFragen(o: OrganizerAuftrag): Promise<Ergebnis> {
   const modus = o.modus || "maske", grenzen = o.grenzen || GRENZEN_VORGABE, z = o.zugang();
-  const tor = modus === "offen" ? OFFEN_TOR : o.p ? organizerTor(o.p, z.dateien) : null;
+  const dok = modus === "maske" && o.p ? torMitDokumenten(o.p, z.dateien) : null, tor = modus === "offen" ? OFFEN_TOR : dok?.tor || null;
+  const frage = dok ? dok.frage(o.frage) : o.frage;
+  // Wechsel „offen“ → „Maske“: der alte Verlauf steht im Klartext und ginge mit jeder Anfrage noch einmal hinaus
+  const neuBeginnen = modus === "maske" && verlaufWarOffen(o.verlauf || []), lesen = organizerAusfuehrer(o.zugang, o.kennungen);
+  const sicher = <E,>(f: (e: E, l: { modus: Modus; signal?: AbortSignal }) => Promise<WerkzeugErgebnis>) => async (e: E, l: { modus: Modus; signal?: AbortSignal }): Promise<WerkzeugErgebnis> => {
+    let r: WerkzeugErgebnis;
+    try { r = await f(e, l); } catch { throw new Error("Nachsehen in den Dateien ging nicht."); } // die eigentliche Meldung kann echte Angaben enthalten
+    if (dok) { const da = o.zugang().dateien, ks = new Set(r.stuecke.flatMap((s) => [s.kennung, ...(s.art === "uebersicht" ? s.text.match(/\bU\d+\b/g) || [] : [])])); for (const k of ks) { const pfad = o.kennungen.pfad(k), d = pfad && da.find((x) => x.pfad === pfad); if (d) dok.datei(d); } }
+    return r;
+  };
   // Ohne Maske-Baustein geht im Modus „maske“ nichts hinaus: ein Tor, das jede Angabe als Leck meldet.
   const zu: Tor = tor || { verdecken: (text, map) => ({ text, map, leck: "Baustein zum Unkenntlichmachen fehlt" }), zurueck: (text) => ({ text, offen: [] }), pruefen: () => [] };
-  return auftragFahren({
-    bote: o.bote, modell: o.modell || MODELL_VORGABE, modus, verlauf: o.verlauf || [], map: o.map || {}, frage: o.frage,
-    lage: `Heute: ${z.heute} · Datei-Organizer, ${z.dateien.length} Dateien`, ausfuehrer: organizerAusfuehrer(o.zugang, o.kennungen), tor: zu,
+  const erg = await auftragFahren({
+    bote: o.bote, modell: o.modell || MODELL_VORGABE, modus, verlauf: neuBeginnen ? [] : o.verlauf || [], map: o.map || {}, frage,
+    lage: `Heute: ${z.heute} · Datei-Organizer, ${z.dateien.length} Dateien`, ausfuehrer: { ...lesen, suchen: sicher(lesen.suchen), unterlage_lesen: sicher(lesen.unterlage_lesen), uebersicht: sicher(lesen.uebersicht) }, tor: zu,
     anweisung: anweisungPruefer(o.pruefliste), grenzeAuftragEur: grenzen.jeAuftragEur, tagRestEur: o.tagRestEur ?? grenzen.jeTagEur, weiter: o.weiter,
     vorschlagPruefen: organizerVorschlagPruefen(o.zugang, o.kennungen), vorschlagZahl: o.vorschlagZahl, zuschnitt: organizerZuschnitt(o.wahl),
     signal: o.signal, jetzt: o.jetzt,
   });
+  return neuBeginnen ? { ...erg, hinweise: [OFFEN_VERLAUF_HINWEIS, ...erg.hinweise] } : erg;
 }
 
 // ── Schlüssel: Basic nur Sitzung, Pro verschlüsselt auf dem Gerät ────────────────────────────────────────────────────

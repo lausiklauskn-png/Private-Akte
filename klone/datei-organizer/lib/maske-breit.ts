@@ -7,10 +7,26 @@
 // Darum verdeckt der Organizer nach der Maske alles „Mögliche“ – so wie die Maske bis 0.4.40: das ganze Wortpaar wird ein Platzhalter
 // ⟦NAME-n⟧ (kein Namensteil einzeln, kein Nachname allein – sonst würde „Beispielstadt“ verdeckt, nur weil „Lea Beispiel“ vorkommt).
 // Was irgendwo mit Rechtsform steht („Stadtwerke Nordheim“ neben „Stadtwerke Nordheim GmbH“) und was bleiben soll, bleibt lesbar.
-import { maskieren, type MaskeProfil } from "./maske/maske.ts";
+import { istPseudonymisiert, maskieren, type MaskeProfil } from "./maske/maske.ts";
 import { istStopp } from "./maske/namensmuster.ts";
 import type { Pseudonymisierer } from "./maske/ki-auftrag.ts";
 import { auftragMaskieren, type Korrektur, type Stueck } from "./pseudo/auftrag.ts";
+
+// 0.4.51 (HS5 22.12.2026, Datenschutz): `maskieren` gibt einen Text UNVERÄNDERT und ohne Leck zurück, wenn er schon pseudonymisiert aussieht (Kopfzeile
+// ⟦PSEUDONYMISIERT…⟧ oder mindestens drei ⟦WORT-n⟧). Steht so etwas in einem fremden Dokument oder in einer getippten Antwort, gingen Namen und IBAN im
+// Klartext an die KI. Darum werden die Klammern vor der Maske entschärft: aus ⟦NAME-1⟧ wird [NAME-1]. Nur ⟦F3⟧ (firmenSchuetzen, reine Nummer) bleibt.
+// `bekannt`: Platzhalter unserer eigenen Zuordnung (Antworten an die KI, Co-Pilot) – sie kommen danach wieder, der übrige Text wird normal verdeckt.
+export const SCHON_PSEUDO = "Text sieht schon pseudonymisiert aus";
+export function fremdeEntschaerfen(text: string, bekannt: Record<string, string> = {}): { text: string; zurueck: (t: string) => string } {
+  const eigene: string[] = [];
+  const aus = text.replace(/⟦([^⟦⟧]*)⟧|[⟦⟧]/g, (m, innen?: string) => {
+    if (innen === undefined) return m === "⟦" ? "[" : "]";
+    if (/^F\d+$/.test(innen)) return m;
+    if (Object.hasOwn(bekannt, m)) { let i = eigene.indexOf(m); if (i < 0) i = eigene.push(m) - 1; return `⟦P${i + 1}⟧`; }
+    return `[${innen}]`;
+  });
+  return { text: aus, zurueck: (t) => (eigene.length ? t.replace(/⟦P(\d+)⟧/g, (m, n) => eigene[+n - 1] ?? m) : t) };
+}
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // 0.4.45 (Klaus 17.12.2026, Lohnsteuerbescheinigung): Formular- und Fachwörter sind keine Namen. „Einbehaltene Lohnsteuer“, „Steuerklasse Faktor“,
@@ -203,7 +219,14 @@ export function aktenzeichenVerdecken(text: string, map: Record<string, string>)
   return { text: aus + text.slice(pos), map: ganz, neu };
 }
 
-export function auftragMaskierenBreit(p: Pseudonymisierer, stuecke: Stueck[], korr: Korrektur, vorher: Record<string, string> = {}): { stuecke: Stueck[]; map: Record<string, string> } {
+export function auftragMaskierenBreit(p: Pseudonymisierer, stuecke: Stueck[], korr: Korrektur, vorher: Record<string, string> = {}, o: { /** Text mit unseren eigenen Platzhaltern (Antworten an die KI) */ eigene?: boolean } = {}): { stuecke: Stueck[]; map: Record<string, string> } {
+  const klar = stuecke.map((s) => fremdeEntschaerfen(s.text || "", o.eigene ? vorher : {})), roh = stuecke;
+  const m = maskierenBreit(p, stuecke.map((s, i) => ({ ...s, text: klar[i].text })), korr, vorher);
+  // Sicherheitsnetz: hielte die Maske den Text trotzdem für schon pseudonymisiert, geht er nicht hinaus
+  return { map: m.map, stuecke: m.stuecke.map((s, i) => ({ ...s, text: roh[i].text, fassung: klar[i].zurueck(s.fassung), leck: s.schon ? SCHON_PSEUDO : s.leck })) };
+}
+/** Maske der Familienakte und breite Ergänzung für Texte ohne fremde Platzhalter. */
+function maskierenBreit(p: Pseudonymisierer, stuecke: Stueck[], korr: Korrektur, vorher: Record<string, string>): { stuecke: Stueck[]; map: Record<string, string> } {
   const r0 = auftragMaskieren(p, stuecke, korr, vorher);
   let m0 = r0.map;
   const r = { map: m0, stuecke: r0.stuecke.map((s) => { if (!s.fassung) return s; const v = steuerIdVerdecken(s.fassung, m0); m0 = v.map; const az = aktenzeichenVerdecken(v.text, m0); m0 = az.map; const iv = immerVerdecken(az.text, korr.verdecken, korr.bleibt, m0); m0 = iv.map; return v.neu || az.neu || iv.neu ? { ...s, fassung: iv.text, funde: s.funde + v.neu + az.neu + iv.neu, leck: leckNoch(iv.text, s.leck) } : s; }) };
@@ -243,4 +266,75 @@ export function auftragMaskierenBreit(p: Pseudonymisierer, stuecke: Stueck[], ko
     return { ...s, fassung: text, funde: s.funde + neu };
   });
   return { stuecke: fertig, map };
+}
+
+/** Dasselbe Netz für ein Tor (Co-Pilot): Text entschärfen, verdecken lassen, eigene Platzhalter zurücksetzen. */
+export function torSichern<E extends { text: string; map: Record<string, string>; leck: string | null }>(verdecken: (text: string, map: Record<string, string>) => E): (text: string, map: Record<string, string>) => E {
+  return (text, map) => { const k = fremdeEntschaerfen(text, map), r = verdecken(k.text, map); return { ...r, text: k.zurueck(r.text), leck: istPseudonymisiert(k.text) ? SCHON_PSEUDO : r.leck }; };
+}
+
+// 0.4.51 (HS5 22.12.2026, Datenschutz): ein Name ohne Anrede („Zahlt Finkenstedt mehr?“, „Vertrag Finkenstedt.pdf“) sieht für die Maske wie ein gewöhnliches
+// Wort aus – das Dokument („Frau Finkenstedt“) oder die Zuordnung des Auftrags verrät ihn aber. Beides wird hier ausgewertet.
+const WORT = /\p{L}[\p{L}'’-]*\p{L}/gu, ANREDE_WORT = /^(herrn?|frau|familie|fam|dr|prof|eheleute|sehr|geehrte[rn]?|liebe[rn]?|hallo|von|van|an|für)$/i;
+const namensWort = (w: string) => w.length >= 3 && !ANREDE_WORT.test(w) && !istStopp(w) && !istStopp(w.toLowerCase()) && !istFachWort(w[0].toUpperCase() + w.slice(1));
+const NAMENS_TOKEN = /^⟦(?:NAME|PERSON)-\d+⟧$/;
+const imWort = (w: string, flags: string) => new RegExp(`(?<![\\p{L}\\p{N}])${esc(w).replace(/\s+/g, "\\s+")}(?=(?:s|es|['’]s?)?(?![\\p{L}\\p{N}]))`, flags);
+
+/** Welche Wörter aus `text` (Frage, Dateiname) in `quellen` (Dokumenttexte) als Name stehen: die Namen, so wie das Dokument sie nennt. */
+export function verrateneNamen(text: string, quellen: Iterable<string>, verdecken: (text: string, map: Record<string, string>) => { map: Record<string, string> }): string[] {
+  const offen = new Set([...new Set((text.replace(/⟦[^⟧]*⟧/g, " ").match(WORT) || []).flatMap((w) => [w, ...w.split("-")]))].filter(namensWort).map((w) => w.replace(/['’]s?$/, "").toLowerCase()));
+  // Genitiv in der Frage („Finkenstedts Miete“)
+  for (const w of [...offen]) if (w.length >= 5 && w.endsWith("s")) offen.add(w.slice(0, -1));
+  const versuche = new Map<string, number>(), aus = new Set<string>();
+  for (const q of quellen) {
+    if (!offen.size) break;
+    const klein = q.toLowerCase();
+    for (const w of [...offen]) {
+      if (!klein.includes(w)) continue;
+      for (const m of q.matchAll(imWort(w, "giu"))) {
+        const n = versuche.get(w) || 0; if (n >= 60) { offen.delete(w); break; }
+        if (/^\p{Ll}/u.test(m[0])) continue;
+        versuche.set(w, n + 1);
+        const a = m.index!, werte = Object.values(verdecken(q.slice(Math.max(0, a - 60), a + w.length + 40), {}).map).filter((v) => typeof v === "string" && imWort(w, "iu").test(v) && v.length <= 60 && !/\d/.test(v));
+        if (werte.length) { for (const v of werte) aus.add(v.replace(/\s+/g, " ").trim()); aus.add(m[0]); offen.delete(w); break; }
+      }
+    }
+  }
+  return [...aus];
+}
+
+/** Kleingeschriebene Namen in einer Frage („und gerlinde?“) so schreiben, wie das Dokument sie nennt – die Maske liest kleine Wörter nicht als Namen. */
+export const namenGross = (text: string, namen: readonly string[]): string => namen.reduce((t, n) => (n.length < 4 || KLEIN_WORT.has(n.toLowerCase()) || !namensWort(n) || /\s/.test(n) ? t : t.replace(imWort(n, "giu"), (m) => (/^\p{Ll}/u.test(m) ? n : m))), text);
+
+/** Setzt in `text` die Namen ein, die `map` schon kennt – auch einzeln („Finkenstedt“ für „Gerlinde Finkenstedt“), damit die KI denselben Platzhalter
+ *  sieht. `rest`: Namensteile, die nicht eindeutig sind oder zu jemand anderem gehören („Ole Finkenstedt“) – sie bekommen einen eigenen Platzhalter. */
+export function bekannteNamen(text: string, map: Record<string, string>): { text: string; rest: string[] } {
+  const namen = Object.entries(map).filter(([k, v]) => NAMENS_TOKEN.test(k) && typeof v === "string" && v.trim().length >= 3).sort((a, b) => b[1].length - a[1].length);
+  let t = text; const teile = new Map<string, Set<string>>(), rest = new Set<string>();
+  const gross = (m: string, w: string) => /^\p{Lu}/u.test(m) || kleinErlaubt(w);
+  /** Steht direkt daneben ein weiteres Namenswort („Ole Finkenstedt“)? Dann ist es ein anderer oder längerer Name. */
+  const paar = (m: string, a: number, ganz: string): string | null => {
+    const vor = /(\p{Lu}[\p{L}-]+)[ \t]+$/u.exec(ganz.slice(0, a))?.[1], nach = /^[ \t]+(\p{Lu}[\p{L}-]+)/u.exec(ganz.slice(a + m.length))?.[1];
+    return vor && namensWort(vor) ? `${vor} ${m}` : nach && namensWort(nach) ? `${m} ${nach}` : null;
+  };
+  for (const [k, v] of namen) {
+    t = t.replace(imWort(v.trim(), "giu"), (m, ...x) => { if (!gross(m, v.trim())) return m; const zu = /\s/.test(v.trim()) ? null : paar(m, x[0] as number, x[1] as string); if (zu) { rest.add(zu); rest.add(m); return m; } return k; });
+    if (/\s/.test(v.trim())) for (const w of v.match(WORT) || []) if (namensWort(w)) teile.set(w.toLowerCase(), (teile.get(w.toLowerCase()) || new Set()).add(k));
+  }
+  for (const [w, ks] of teile) t = t.replace(imWort(w, "giu"), (m, ...x) => {
+    if (!gross(m, w)) return m;
+    const zu = paar(m, x[0] as number, x[1] as string); if (zu) { rest.add(zu); rest.add(m); return m; }
+    if (ks.size === 1) return [...ks][0];
+    rest.add(m); return m;
+  });
+  return { text: t, rest: [...rest].sort((a, b) => b.length - a.length) };
+}
+
+/** Getippter Text an die KI (eigener Auftrag, Antworten): dieselbe Zuordnung wie der Auftrag. `leck`: so geht er nicht hinaus. */
+export function getipptVerdecken(p: Pseudonymisierer, text: string, map: Record<string, string>, korr: Korrektur = { verdecken: [], bleibt: [] }): { text: string; map: Record<string, string>; leck: string | null } {
+  if (!text.trim()) return { text: "", map, leck: null };
+  const b = bekannteNamen(text, map), frei = b.rest.filter((r) => !korr.bleibt.some((x) => x.trim().toLowerCase() === r.toLowerCase()));
+  const m = auftragMaskierenBreit(p, [{ kennung: "A01", pfad: "getippt", art: "text", text: b.text, fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck], { ...korr, verdecken: [...korr.verdecken, ...frei] }, map, { eigene: true });
+  const s = m.stuecke[0];
+  return { text: (s?.fassung || "").replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, ""), map: m.map, leck: s?.fassung ? s.leck : "Der Text" };
 }

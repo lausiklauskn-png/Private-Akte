@@ -52,6 +52,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Bekannte Grenzen:** (1) Verweist eine behaltene Seite auf eine entfallene (Link), bleibt diese erreichbar und steht weiter in der Datei – Seite entfernen, Zusammenführen, Stapel prüfen; kommt mit Fassung 2
   des Bausteins, dann `GRENZE = false` in der Probe. (2) Fassungen, die 0.9.59 schon gespeichert hat, werden nicht nachträglich geändert (öffnen, etwas ändern, speichern = saubere neue Fassung; die alte
   bleibt daneben). Offene Entwürfe aus 0.9.59 werden beim Speichern sauber (`eigenerName`).
+- **Klon `datei-organizer` @ `a7eaa13`** (0.4.51, Datenschutz: Dateiname, offener Verlauf, Name ohne Anrede, eigener Auftrag, fremde Platzhalter). Klon `familienakte` unverändert – deren Maske (#461)
+  war noch nicht auf `main`; sie folgt mit der nächsten Fassung.
 - Probe `tests/pdf-rein-0960.cjs` 59 (13× bekannte Grenze gelb; GEGEN=1 Baustein aus → 15 rot, GEGEN=2 Weiche der Rahmen fehlt → 12 rot, GEGEN=3 Warnung verschwiegen → 1 rot), `test-native` + 1. Fotos
   `docs/vorschau/pdf-rein-0960/`. Private Brain nur auf die Reihenfolge der Skripte geprüft; am Gerät ungeprüft.
 
