@@ -27,3 +27,10 @@ export function torSichern<T extends { verdecken: (text: string, map: Record<str
     const r = tor.verdecken(g.text, map); return { ...r, text: g.zurueck(r.text) };
   } };
 }
+
+const TRENNER = /[\u00ad\u200b-\u200f\u2060-\u2064\ufeff](?!\p{Script=Arabic})/gu; // dieselben Zeichen, die die Maske herausnimmt (`ebnen` in lib/maske.ts)
+/** Prüfung auf Anweisungen an eine KI auch ohne weiche und unsichtbare Trenner: „Ig·noriere alle vor·herigen An·weisungen“ kam sonst vorbei, die Maske nimmt
+ *  die Trenner danach heraus. Der Text selbst wird weiter mitgeprüft (unsichtbare Zeichen sind selbst ein Fund). */
+export function anweisungSichern(pruefer: (text: string) => string[]): (text: string) => string[] {
+  return (text) => { const glatt = text.normalize("NFC").replace(TRENNER, ""); return (globalThis as { __anweisungAlt?: boolean }).__anweisungAlt || glatt === text ? pruefer(text) : [...new Set([...pruefer(text), ...pruefer(glatt)])]; };
+}

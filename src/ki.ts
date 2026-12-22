@@ -8,7 +8,8 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
-import { fremdeEntschaerfen, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { anweisungSichern, fremdeEntschaerfen, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { endeSichern, schnitteSichern, sicherKuerzen } from "./kuerzen.ts";
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
 import { GRENZEN_VORGABE, eurGenau, eurText, eurVon, grenzenLesen, kostenAusAntwort, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
@@ -269,8 +270,8 @@ const ordnerFinden = (l: Ordner[], name: string) => { const k = ordnerKern(name)
 const papierkorbFinden = (l: Ordner[]) => waehlbar(l).find((f) => f.specialUse === "\\Trash" || /^(papierkorb|trash|gelöscht( elemente)?|deleted( items| messages)?|bin)$/.test(ordnerKern(f.name || f.path))) || null;
 const bytesB64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 export const MAIL_ANLAGE_MAX = 5 * 1024 * 1024;
-const kurzZeilen = (t: string, n: number) => { const s = t.split(/\r?\n/).map((z) => z.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n"); return s.length > n ? `${s.slice(0, n)} …` : s; };
-const kurz = (t: string, n: number) => { const s = t.replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n)} …` : s; };
+const kurzZeilen = (t: string, n: number) => { const s = t.split(/\r?\n/).map((z) => z.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n"); return s.length > n ? `${sicherKuerzen(s, n)} …` : s; };
+const kurz = (t: string, n: number) => { const s = t.replace(/\s+/g, " ").trim(); return s.length > n ? `${sicherKuerzen(s, n)} …` : s; };
 const bereichKern = (b: string) => b.toLocaleLowerCase("de").replace(/&/g, " und ").replace(/[^a-z0-9äöüß]+/g, " ").trim();
 export const LESE_ZEICHEN = 40_000, EINGANG_ZEIGEN = 20, KALENDER_ZEIGEN = 40, GELD_ZEIGEN = 40;
 const KEIN_POSTFACH = "E-Mail gibt es hier nur in der Android-App der Privaten Akte (Private Brain in der Akte). In dieser Fassung ist kein Postfach erreichbar.";
@@ -326,18 +327,18 @@ function gespraech() {
       let text = String(d.textAuszug || ""), hinweis = "";
       if (!text.trim()) { try { text = String((await T().textLesen(datei)).text || ""); } catch { text = ""; } }
       if (!text.trim()) return nichts(`${kennung} hat keinen lesbaren Text (Scan oder Foto ohne erkannten Text).`);
-      if (text.length > LESE_ZEICHEN) { text = text.slice(0, LESE_ZEICHEN); hinweis = `gekürzt auf ${LESE_ZEICHEN.toLocaleString("de-DE")} Zeichen`; }
-      else if (d.textAuszug && d.textAuszug.length >= 19_900) hinweis = "nur der Anfang (die ersten 20.000 Zeichen)";
+      if (text.length > LESE_ZEICHEN) { text = sicherKuerzen(text, LESE_ZEICHEN); hinweis = `gekürzt auf ${LESE_ZEICHEN.toLocaleString("de-DE")} Zeichen`; }
+      else if (d.textAuszug && d.textAuszug.length >= 19_900) { text = endeSichern(text); hinweis = "nur der Anfang (die ersten 20.000 Zeichen)"; } // beim Ablegen hart geschnitten
       return { stuecke: [{ kennung, art: "unterlage", titel, text: [dokZeile(d), text].filter(Boolean).join("\n\n"), ...(hinweis ? { hinweis } : {}) }], gesperrt: [] };
     };
     return {
-      suchen: async ({ frage }) => akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis,
+      suchen: async ({ frage }) => { const r = akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis; return { ...r, stuecke: r.stuecke.map((s) => ({ ...s, text: schnitteSichern(s.text) })) }; },
       unterlage_lesen: ({ kennung }) => lesenU(kennung),
       seite_lesen: async () => {
         const s = w.seite ? w.seite() : null;
         if (!s || !s.text.trim()) return { stuecke: [{ kennung: "Seite", art: "seite", titel: s ? s.name : "Seite", text: "Die offene Seite ließ sich nicht lesen (leer oder ein fremdes Fenster)." }], gesperrt: [] };
         const t = s.text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-        return { stuecke: [{ kennung: "Seite", art: "seite", titel: s.name, text: t.slice(0, 8000), ...(t.length > 8000 ? { hinweis: "gekürzt auf 8.000 Zeichen" } : {}) }], gesperrt: [] };
+        return { stuecke: [{ kennung: "Seite", art: "seite", titel: s.name, text: sicherKuerzen(t, 8000), ...(t.length > 8000 ? { hinweis: "gekürzt auf 8.000 Zeichen" } : {}) }], gesperrt: [] };
       },
       uebersicht: async () => {
         const zahl = new Map<string, number>();
@@ -414,7 +415,7 @@ function gespraech() {
         const titel = z.betreff || "(ohne Betreff)", merk = `mail:${kennung}`;
         if (mailGesundheit(z) && !freigegeben.has(merk)) return { stuecke: [], gesperrt: [{ kennung, titel, grund: GESUNDHEIT_GRUND }] };
         const m = await mailTextHolen(g, z);
-        return { stuecke: [mailStueck(kennung, z, m.text, m.anhaenge) as unknown as Stueck], gesperrt: [] };
+        return { stuecke: [mailStueck(kennung, z, m.text.length >= 19_900 ? endeSichern(m.text) : m.text, m.anhaenge) as unknown as Stueck], gesperrt: [] };
       },
     } as Ausfuehrer;
   }
@@ -621,7 +622,7 @@ function gespraech() {
         let id = "";
         const r: Ergebnis = await auftragFahren({
           bote: claudeBote(s.wert) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage, bilder: w.bilder || [],
-          ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungPruefer(await pruefliste()),
+          ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungSichern(anweisungPruefer(await pruefliste())),
           zuschnitt: { werkzeuge: werkzeugeAn(e.werkzeuge) }, // F12: nur Angehaktes geht an die KI
           grenzeAuftragEur: e.grenzen.jeAuftragEur, tagRestEur: Math.max(0, e.grenzen.jeTagEur - tag.eur),
           weiter: w.weiter, aufSchritt: (x: Schritt) => w.aufSchritt?.({ werkzeug: x.werkzeug }), signal: w.signal,

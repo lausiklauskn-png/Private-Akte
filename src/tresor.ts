@@ -1,5 +1,6 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
+import { sicherKuerzen } from "./kuerzen.ts";
 import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
 import { steuer } from "./steuer.ts";
@@ -1338,11 +1339,13 @@ const modul25 = (): Promise<Pseudonymisierer | null> => {
   if (w.SbkimPseudonym) return Promise.resolve(w.SbkimPseudonym);
   return new Promise((ok) => { const s = document.createElement("script"); s.src = "./klone/datei-organizer/app/vendor/maske/25_pseudonym.js"; s.onload = () => ok(w.SbkimPseudonym || null); s.onerror = () => ok(null); document.head.appendChild(s); });
 };
+const KI_ZEICHEN = 3000;
 const kisort = {
   /** Auftrag aus den gewählten Unterlagen (nur mit gelesenem Text). */
   async auftrag(stuecke: Array<{ id: string; text: string; absender?: string }>, o: { rueckfragen?: boolean; verdecken?: string[] } = {}) {
     const p = await modul25(); if (!p) throw new Error("Das Pseudonymisieren ließ sich nicht laden – es geht nichts hinaus.");
-    const mitRoh = stuecke.filter((x) => x.text.trim().length > 20);
+    // je Unterlage die ersten 3000 Zeichen (Klaus 30.11.); gekürzt wird hier, vor der Maske, nie mitten in einer Nummer oder einem Namen
+    const mitRoh = stuecke.map((x) => ({ ...x, text: sicherKuerzen(x.text, KI_ZEICHEN) })).filter((x) => x.text.trim().length > 20);
     // 0.9.54 (wie FA 2.28.131 #444): Vorbilder aus den übrigen (bestätigten) Unterlagen gehen VOR den Text – und damit durch dieselbe Maske
     // (Person als Name, nie als Kennung). Fehlt die Akte, geht der Text ohne Vorbild.
     const vt = await vorbild.kiText(mitRoh.map((x) => ({ id: x.id, text: x.text }))).catch(() => null);

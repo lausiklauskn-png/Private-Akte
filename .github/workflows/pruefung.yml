@@ -53,6 +53,8 @@ jobs:
         run: node tests/maske-platzhalter.cjs
       - name: Maske – Co-Pilot dicht
         run: node tests/maske-dicht.cjs
+      - name: Text für die KI – gekürzt ohne halbe Nummer, Anweisungen mit weichen Trennzeichen
+        run: node tests/ki-schnitt-0960.cjs
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs
       # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn.
@@ -65,5 +67,6 @@ jobs:
           node tests/gegenprobe.mjs bereinigt-0960 1 2 || s=1
           node tests/gegenprobe.mjs maske-platzhalter 1 || s=1
           node tests/gegenprobe.mjs maske-dicht 1 || s=1
+          node tests/gegenprobe.mjs ki-schnitt-0960 1 2 || s=1
           node tests/gegenprobe.mjs verlust-0958 1 || s=1
           exit $s
