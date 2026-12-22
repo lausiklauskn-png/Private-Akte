@@ -27,7 +27,7 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
         // Kalender senden keinen COEP-Kopf). Darum hier vor dem Laden der Seite aus: Whisper rechnet in der Akte auf einem Kern.
         getSharedPreferences("modellablage", MODE_PRIVATE).edit().putBoolean("isolation", false).commit();
         super.onCreate(state);
-        // Handy-Ränder (0.9.62, ein Weg für alle Pro-Apps): Android hält die Seite neben Statusleiste, Tasten, Fensterleiste und Tastatur; Capacitors
+        // Handy-Ränder (0.9.63, ein Weg für alle Pro-Apps): Android hält die Seite neben Statusleiste, Tasten, Fensterleiste und Tastatur; Capacitors
         // eigener Abstand ist aus (capacitor.config.json) und das Paket verlangt kein viewport-fit=cover (tools/native/web-paket.mjs).
         de.familyprojekt.fenster.FensterRaender.anInhalt(this);
     }

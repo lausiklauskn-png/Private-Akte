@@ -1,6 +1,6 @@
 name: Handy-Ränder im Emulator
 
-# 0.9.62: liegt die Seite hochkant, quer und im freien Fenster neben Statusleiste, Tasten und Fensterleiste? Android 12L (die Fensterleiste steckt im Fenster der App) und
+# 0.9.63: liegt die Seite hochkant, quer und im freien Fenster neben Statusleiste, Tasten und Fensterleiste? Android 12L (die Fensterleiste steckt im Fenster der App) und
 # Android 16. Zuerst der alte Stand (Hülle von 0.9.61) als Gegenprobe, dann der neue. Keine Veröffentlichung, kein echtes Gerät.
 on:
   pull_request:

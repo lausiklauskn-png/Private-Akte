@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.62', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.63', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -2361,7 +2361,7 @@ const kalKastenKnoepfe = () => [['notizen', 'notiz', 'Notizen'], ['tagebuch', 'b
   `<button class="geist kalkasten${kalKaesten[k] ? ' an' : ''}" data-a="kal-kasten" data-k="${k}" aria-label="${t}" title="${t}" aria-pressed="${!!kalKaesten[k]}">${ic(i)}</button>`).join('');
 /* In der Pro-App gibt es kein ../ neben der Akte: dort die veröffentlichte Adresse (Android/Windows öffnen sie im Browser bzw. der installierten App). */
 const FAMILIENBUERO = window.PA_PRO ? 'https://lausiklauskn-png.github.io/Familienbuero-Pro/' : '../Familienbuero-Pro/';
-/* KI-Richter im Mycel-Netz aus (0.9.62, Befund HS-WPP 22.12.2026): Mycel-Fenster, Pinnwand und Such-Tool von Private Brain können Frage und Treffer-Titel im Klartext
+/* KI-Richter im Mycel-Netz aus (0.9.63, Befund HS-WPP 22.12.2026): Mycel-Fenster, Pinnwand und Such-Tool von Private Brain können Frage und Treffer-Titel im Klartext
    an einen KI-Anbieter schicken (ab Werk aus, eigener Schlüssel). In der Akte ist das ausgeblendet und gesperrt, bis Sage-Protokol es an der Quelle behebt.
    Die Hülle greift von außen in den Rahmen derselben Adresse – die Klone bleiben gleich, auch Fenster im Rahmen (Werkzeuge von Private Brain) sind dabei.
    Die Suche nach Bedeutung bleibt. */
@@ -2462,7 +2462,7 @@ A['vbz-zurueck'] = async () => { const f = vbz.fertig; if (!f || vbz.laeuft) ret
   try { await T().vorbild.zurueck(f.rueck); vbz.fertig = null; toast('Wie vorher.'); await echtLaden(); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); } finally { vbz.laeuft = false; vorbildZeigen(); } };
 document.addEventListener('change', ev => { const a = ev.target.closest && ev.target.closest('[data-vbz-alle]'); if (!a) return; a.closest('form').querySelectorAll('input[name=v]').forEach(i => { i.checked = a.checked; }); });
 document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'vbz-einzeln') return; ev.preventDefault(); vbzUebernehmen([...f.querySelectorAll('input[name=v]:checked')].map(i => i.value)); });
-/* „Weg ist weg“ (0.9.62): konnte eine PDF beim Speichern nicht aufgeräumt werden, ist sie trotzdem gespeichert – und die Akte sagt es. Kommt aus dem
+/* „Weg ist weg“ (0.9.63): konnte eine PDF beim Speichern nicht aufgeräumt werden, ist sie trotzdem gespeichert – und die Akte sagt es. Kommt aus dem
    Hauptfenster (src/steuer.ts pdfLib) oder aus einem Rahmen (rahmen/pdf-rein.js). Bleibt stehen, bis sie weggetippt wird. */
 function pdfRest(){ if ($('pdf-rest')) return; const m = document.createElement('div'); m.id = 'pdf-rest'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert');
   m.innerHTML = `<span>In der gespeicherten PDF kann noch stehen, was du entfernt hast. Bitte nicht weitergeben.</span><button class="rund" data-a="pdf-rest-zu" aria-label="Meldung ausblenden">${ic('zu')}</button>`; document.body.append(m); }

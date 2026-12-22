@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.62 (Code 152), nicht ausgegeben
+## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.63 (Code 153), nicht ausgegeben
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
@@ -71,10 +71,23 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Seit Sage-Protokol `3dd85dd` geht der Richter dort nur noch mit Maske hinaus und lässt sich mit `SAGE_KI_RICHTER_AUS` abschalten: die Hülle setzt die Marke zusätzlich, ihre eigene Sperre bleibt (HS5). Eigener Klon
   `sage-protokol` @ `3dd85dd` (`04_match.js`); die Module 17 und 23 stecken nur in den Klonen Private Brain, Workflow PDF und Familienakte und kommen von dort. Workflow PDF lädt das Netz im Rahmen nicht. Probe `tests/ki-richter-aus-0961.cjs` 11 (GEGEN=1 → 4 rot), im Job `datenschutz`.
 - **CI:** `pdf-rein-0960` und `bereinigt-0960` samt Gegenproben laufen im Job `datenschutz` mit.
+## Straßen in der KI-Maske (22.12.2026, Datenschutz, eigener Fund, an HS5 und FA gemeldet) – Fassung 0.9.62 (Code 152), nicht ausgegeben
+
+- **Leck, auch in 0.9.60/0.9.61:** Straßen mit groß geschriebenem oder allein stehendem Straßenwort blieben mitten im Satz lesbar („Karl-Marx-Straße 5“, „Alte Straße 5“, „Karl von Ossietzky Straße 5“, „Platz der Republik 1“, „Lerchenstieg 14“, auch über einen Zeilenumbruch), außer mit
+  „PLZ Ort“ oder „Anschrift:“ daneben. Ursache: `STRASSE_RE` in `lib/maske.ts` kennt das Straßenwort nur klein am letzten Wort. Beim Sortieren blieben dazu „Am Alten Markt 7“, Versichertennummer in Gruppen und Kartennummer stehen.
+- **Behoben in der Hülle, bis die Quelle es kann:** `strassenFunde`/`strassenVerdecken` vor der Maske (Co-Pilot, Kopieren, Stapel); beim Sortieren danach `resteVerdecken` mit eigenen Funden und denen der FA-Maske (`maskeFunde`) und `strassenRest`
+  („⟦PERSON-1⟧ Straße 5“). Der Name einer erkannten Straße gilt auch ohne Hausnummer. Straßen nie als
+  „verdecken“ mitgeben: die Maske zerlegt sie in Wörter („Alten“). **Der Organizer im Rahmen rechnet mit seiner eigenen Maske und hat die Lücke bis zum Nachzug.**
+- **Unsichtbare Buchstaben** (U+3164, U+115F, U+1160, U+FFA0; unsichtbar und zugleich Buchstabe): 10 000 davon hielten 0.9.61 rund 5 s an, 50 000 über eine Minute (kein Leck). Regel: ein Muster setzt nie mitten in einer Kette neu an,
+  unsichtbare Zeichen stehen immer in EINER Zeichenklasse `[…]+`, nie als Auswahl `(a|b)+`. Bleibt langsam: Ketten sichtbarer Akzente (50 000 Zeichen rund 10 s, Umwandlung des Browsers).
+- **Lange Bindestrich-Wörter** („Ab-Ab-…“, Fund des DO): ab 26 Teilen hing das Straßenmuster; `langeWoerter` setzt nach zwölf Teilen einen Zeilenwechsel (nur dann ist der Rückweg nicht zeichengenau). Weg, wenn FA 2.28.138 nachgezogen ist.
+- Probe `tests/strassen-0962.cjs` 19 (31 Straßen in drei Sätzen, dazu 35 Formen in neun Umgebungen, nach den Proben von Datei-Organizer #234 und Familienakte #471; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 38 (neu GEGEN=10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
+  erfundenen Prüftexten des Datei-Organizers findet sie 54 Straßen, die die FA-Maske übergeht, fast alle echt. „Zahlungs-Weg 3“, „VIP-Platz 3“ bleiben lesbar.
+- Was in PR #264 liegt (PDF, Kalender, Handy-Ränder, KI-Richter), wird 0.9.63.
 
 ## Maske: Rückweg zeichengenau, Tabellen, Personen im Organizer (22.12.2026, HS5, Datenschutz) – Fassung 0.9.61 (Code 151, PR #267), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51100099330, 51101334929, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.61.md`, nicht erneut ausgeben; nächste 0.9.62 – Code 152
 
-- Vorgezogen aus PR #264 (HS5 22.12.), weil „Mit großer KI sortieren“ in 0.9.60 Tabellen und manche Nummern lesbar ließ; PDF-Teile, Handy-Ränder, KI-Richter und Kalender kommen mit 0.9.62.
+- Vorgezogen aus PR #264 (HS5 22.12.), weil „Mit großer KI sortieren“ in 0.9.60 Tabellen und manche Nummern lesbar ließ; PDF-Teile, Handy-Ränder, KI-Richter und Kalender kommen mit 0.9.63.
 - Klone `familienakte` @ `e86aa65` (2.28.136, #469: Maske ebnet Schreibweisen selbst und nur für die Erkennung, Namen ohne Anrede mit gebräuchlichem Vornamen, Tabellen mit Kopfzeile, `kuerzen.ts`, Bilder im
   Stapel-Werkzeug, Register beim Ersetzen nie leer), `datei-organizer` @ `4a32b20` (0.4.52, #230: Personen der Akte über `DO_RAHMEN.haushalt`, Tabellen).
 - **Hinaus geht der Text mit seinen eigenen Zeichen** (`fuerDieMaske` in `src/maske-schutz.ts`): besondere Leerzeichen und Striche bleiben, der Rückweg ergibt sie Byte für Byte. Geglättet wird nur noch, wenn die
@@ -96,23 +109,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Haushalt für den Organizer:** `rahmen.haushalt()` ist nur noch `null`, solange die Akte lädt (der Organizer 0.4.52 hält dann an); ohne Personen `{ name: "", personen: [] }`. Probe `person-im-text` 16.
 - **Rest in 0.9.60 behoben:** `anfangSichern` ließ Ziffern einer IBAN stehen, wenn ein Ausschnitt genau an deren Leerzeichen begann (Fund der FA).
 
-## Straßen in der KI-Maske (22.12.2026, Datenschutz, eigener Fund, an HS5 und FA gemeldet) – mit 0.9.62
-
-- **Leck, auch in 0.9.60/0.9.61:** Straßen mit groß geschriebenem oder allein stehendem Straßenwort blieben mitten im Satz lesbar („Karl-Marx-Straße 5“, „Alte Straße 5“, „Platz der Republik 1“, „Lerchenstieg 14“), außer mit
-  „PLZ Ort“ oder „Anschrift:“ daneben. Ursache: `STRASSE_RE` in `lib/maske.ts` kennt das Straßenwort nur klein am letzten Wort. Beim Sortieren blieben dazu „Am Alten Markt 7“, Versichertennummer in Gruppen und Kartennummer stehen.
-- **Behoben in der Hülle, bis die Quelle es kann:** `strassenFunde`/`strassenVerdecken` vor der Maske (Co-Pilot, Kopieren, Stapel); beim Sortieren danach `resteVerdecken` mit eigenen Funden und denen der FA-Maske (`maskeFunde`). Straßen nie als
-  „verdecken“ mitgeben: die Maske zerlegt sie in Wörter („Alten“). **Der Organizer im Rahmen rechnet mit seiner eigenen Maske und hat die Lücke bis zum Nachzug.**
-- **Lange Bindestrich-Wörter** („Ab-Ab-…“, Fund des DO): ab 26 Teilen hing das Straßenmuster; `langeWoerter` setzt nach zwölf Teilen einen Zeilenwechsel (nur dann ist der Rückweg nicht zeichengenau). Weg, wenn FA 2.28.138 nachgezogen ist.
-- Probe `tests/strassen-0962.cjs` 11 (GEGEN=1 → 4 rot, 2 → hängt, rot), im Job `datenschutz`. Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar.
-
-## Kalender: Abgehaktes kommt nicht wieder (22.12.2026, Gerätefund Klaus über HS5) – mit 0.9.62
+## Kalender: Abgehaktes kommt nicht wieder (22.12.2026, Gerätefund Klaus über HS5) – mit 0.9.63
 
 - **Ursache:** Im Gerätekalender tragen alle Folgen einer Serie dieselbe Kennung; die ganze Serie hing an einem Datensatz, der bei jedem Holen auf eine andere Folge sprang und wieder offen war. Google: ein geänderter Titel ersetzte den
   ganzen Termin (Ort und Beschreibung weg). Behoben in der Familienakte (#470), hier nur nachgezogen: Klon `familienakte` @ `ebd549e` (Maskenstand 2.28.137 folgt mit #471). Hülle unverändert.
 - Probe `tests/kalender-serie-0962.cjs` 24 (echter Kalender der Akte, gestellter Google- und Gerätekalender: Serie, abhaken, mehrmals holen, Neustart, neu verbinden, Titel ändern; GEGEN=1 → 6 rot, 2 → 1 rot), ersetzt
   `tools/nachstellen/kalender-holen.cjs`. Der Umbau alter Bestände ist nur im Klon geprüft (`kalender-serie-137`). Am Gerät ungeprüft.
 
-## Handy-Ränder, ein Weg für alle Pro-Apps (22.12.2026, HS5; gemessen von HS-WPP unter Android 12) – mit 0.9.62, vorbereitet
+## Handy-Ränder, ein Weg für alle Pro-Apps (22.12.2026, HS5; gemessen von HS-WPP unter Android 12) – mit 0.9.63
 
 - **In der Android-App hält Android die Seite frei:** `FensterRaender.java` (byte-gleich aus Workflow PDF Pro @ `69f31f3`, Pin `android/fenster-raender.herkunft.json`, nur über `node tools/fenster-raender.mjs --quelle … --stand …`,
   `--pruefen` in `npm test` und CI) setzt den Abstand am Inhalt, nie am ganzen Fenster: ohne ihn lag die Fensterleiste eines freien Fensters bis 78 px auf dem Kopf. Dazu `SystemBars.insetsHandling: "disable"`, eine Zeile
@@ -125,12 +129,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Probe `tests/fenster-raender-0962.cjs` 42 (hochkant, quer, Tablet, freies Fenster; gestelltes Modell aus den Dateien der Hülle, kein Gerät;
   GEGEN=1 Hülle 0.9.61 → 8 rot, 2 ohne FensterRaender → 8 rot, 3 alter gemerkter Wert → 6 rot), `test-native` + 4. Java nur in der CI gebaut, am Gerät ungeprüft.
 
-## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.62
+## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.63
 
 - Hoch und am Tablet quer war schon alles frei (0.9.56). **Quer am Handy** steht die Android-Leiste rechts oder links und liegt über der Seite (Ziel-SDK 36): ⋯, „Finden“, Startseite,
   Kopf und Leiste der Dokumentansicht, „‹ Akte“ im Rahmen lagen darunter. **Regel für Neues (Vorgabe für alle Apps):** nur `--sicher-oben/-unten/-links/-rechts` (app.css ganz oben; das Größere aus
   `env(safe-area-inset-…)` und `--safe-area-inset-…` von Capacitor), nie `env()` direkt, nie doppelt abziehen (`--kopfh` enthält oben schon). `--unten-frei` (0.9.56) heißt jetzt `--sicher-unten`
-  (MainActivity setzt es seit 0.9.62 nicht mehr, siehe „Handy-Ränder“). Oben (Statusleiste) mitgeprüft: ⋯-Menü, Fenster, Vollbild und Seitenspalte berichtigt.
+  (MainActivity setzt es seit 0.9.63 nicht mehr, siehe „Handy-Ränder“). Oben (Statusleiste) mitgeprüft: ⋯-Menü, Fenster, Vollbild und Seitenspalte berichtigt.
 - Probe `tests/tasten-leiste-0961.cjs` 158 (sieben Lagen: Tasten hoch/quer rechts/quer links, Tablet, Wischgesten, Klapphandy samt Aufklappen, nur Capacitor-Werte; dazu Workflow PDF im Rahmen, letzte Listenzeile,
   offene Tastatur am Co-Piloten; GEGEN=1 → 39 rot), Fotos `docs/vorschau/tasten-leiste-0961/`. Am Gerät ungeprüft.
 - **Rahmen:** die Brücken von Workflow PDF und Organizer setzen `<html data-sicher="aussen">`; der Kern von Workflow PDF (frühestens 1.2.9; dann auf doppelten Abstand messen) setzt damit seine eigenen Ränder auf 0, sonst rückte er doppelt ein.

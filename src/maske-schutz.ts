@@ -68,16 +68,25 @@ export function mailsVerdecken(text: string, map: Record<string, string>, bleibt
 /** Straßen, die die Maske der Familienakte (Stand 2.28.137) mitten im Satz stehen ließ (Fund hier 22.12.2026, auch in 0.9.60/0.9.61): „Karl-Marx-Straße 5“, „Alte Straße 5“,
  *  „Platz der Republik 1“, „Lerchenstieg 14“. Sie kannte das Straßenwort nur klein am Ende des letzten Worts. Nur mit Hausnummer; Zahlen mit Einheit („Weg 5 km“) nicht. Fällt weg, wenn
  *  der Klon es kann. Jedes Muster setzt nur an einem Wortanfang an, mit fester Höchstzahl an Teilen. */
-const S_ZAHL = "[ \\t]{0,2}[1-9]\\d{0,2}(?:[ \\t]?[a-zA-Z](?![\\p{L}\\p{N}.]))?(?:[ \\t]?[-–/][ \\t]?[1-9]\\d{0,2}[a-zA-Z]?)?(?![\\p{L}\\p{N}]|[.,:]\\d|[ \\t]*(?:%|€|Euro|EUR|Uhr|Stück|km|m|Meter|Minuten|Stunden|Tage|Wochen|Monate|Jahre)(?![\\p{L}]))";
+const S_ZAHL = "[ \\t]{0,2}[1-9]\\d{0,2}(?:[ \\t]?[a-ln-zA-LN-Z](?![\\p{L}\\p{N}.]))?(?:[ \\t]?[-–/][ \\t]?[1-9]\\d{0,2}[a-zA-Z]?)?(?![\\p{L}\\p{N}]|[.,:]\\d|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|km|m|Meter|Minuten|Stunden|Tage|Wochen|Monate|Jahre)(?![\\p{L}]))";
 const S_WORT = "(?:[Ss]tra(?:ß|ss)e|[Ss]tr\\.?|[Ww]eg|[Aa]llee|[Pp]latz|[Gg]asse|[Rr]ing|[Dd]amm|[Uu]fer|[Cc]haussee|[Ss]tieg|[Ss]teig|[Pp]fad|[Hh]of|[Mm]arkt|[Bb]erg|[Ff]eld|[Gg]arten|[Pp]ark|[Pp]romenade|[Bb]rücke|[Gg]raben|[Ww]all|[Tt]wiete|[Rr]edder|[Kk]amp|[Ss]tiege|[Ss]iedlung)";
-const S_ANFANG = "(?<![\\p{L}\\p{N}-])";
+const S_ALLEIN = "(?:Stra(?:ß|ss)e|Str\\.?|Weg|Allee|Platz|Gasse|Ring|Damm|Ufer|Chaussee|Promenade|Wall|Graben|Stieg|Steig|Pfad|Twiete)"; // steht für sich: „Alte Straße“, „Neuer Wall“
+const S_ANFANG = "(?<![\\p{L}\\p{N}-])", S_TRENN = "-(?:[ \\t]{0,3}\\r?\\n[ \\t]{0,3})?"; // auch „Karl-Marx-⏎Straße 5“
+/** Wörter, die vor „Platz 3“ oder „Weg 5“ stehen, ohne dass es eine Straße ist */
+const S_KEIN_NAME = "(?!(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einen|Einem|Einer|Kein|Keine|Auf|In|Im|Am|An|Um|Zu|Zum|Zur|Von|Vom|Bei|Beim|Mit|Für|Und|Oder|Nach|Dies(?:e[rsmn]?)?|Jede[rsmn]?|Ihre?|Unsere?|Meine?|Deine?|Seine?|Welche[rs]?|Erste[rs]?|Zweite[rs]?|Dritte[rs]?|Letzte[rs]?|Nächste[rs]?|Tabelle|Reihe|Seite|Spalte|Zeile|Anlage|Abschnitt|Punkt|Anschrift|Adresse|Stra(?:ß|ss)e)[ ])";
+/** Am Wort hängende Endungen, die die Maske der Familienakte nicht kennt (Prüftexte des Datei-Organizers), und gewöhnliche Wörter, die so enden */
+const S_ENDE = "(?:stieg|steig|pfad|hof|promenade|twiete|redder|kamp|stiege|siedlung|markt|graben|wall|winkel|berg|brücke|wiese|wiesen)";
+const S_KEINE = "(?!(?:(?:An|Ab|Auf|Aus|Ein|Um|Zu|Über|Wieder)stieg|\\p{L}{2,15}(?:an|ab|auf|aus|ein|um)stieg|(?:Bahn|Bürger|Geh)steig|(?:Bahn|Fried|Innen|Bau|Hinter|Gerichts|Schul|Pausen|Betriebs|Bauern|Reiter|Wert(?:stoff)?|Recycling)hof|(?:Super|Bau|Arbeits|Aktien|Floh|Wochen|Weihnachts|Getränke|Verbraucher|Fach|Elektro|Garten|Finanz|Kapital|Wohnungs|Immobilien|Jahr|Bio|Drogerie)markt|(?:Erd|Schutz)wall|(?:Lehr|Datei|Such)pfad|(?:Blick|Neigungs|Kurs)winkel|(?:Zahn|Kronen|Reste)brücke)(?!\\p{L}))";
 const STRASSEN = new RegExp([
-  `${S_ANFANG}\\p{L}[\\p{L}.'’]{0,30}-(?:[\\p{L}.'’]{1,30}-){0,8}${S_WORT}${S_ZAHL}`, // Karl-Marx-Straße 5, St.-Johannes-Str. 4
-  `${S_ANFANG}(?:(?:Am|An der|An den|Auf dem|Auf der|Im|In der|Zum|Zur)[ ])?(?!(?:Tabelle|Reihe|Seite|Spalte|Zeile|Anlage|Diese|Unser|Unsere|Meine|Deine|Seine|Ihre|Jede|Jeder|Dieser|Nächste|Nächster)[ ])\\p{Lu}[\\p{Ll}]{2,20}e[rnms]?[ ](?:Stra(?:ß|ss)e|Str\\.?|Weg|Allee|Platz|Gasse|Ring|Damm|Ufer|Chaussee|Markt|Hof|Berg)${S_ZAHL}`, // Alte Straße 5
+  `${S_ANFANG}(?!(?:\\p{L}{0,20}(?:ungs|eits|ions|täts|dienst|schul|rechts|rufs)|VIP|X|Kfz|KFZ|Pkw|PKW|Lkw|LKW|SB)-${S_WORT}[ \\t]?\\d)\\p{L}[\\p{L}.'’]{0,30}${S_TRENN}(?:[\\p{L}.'’]{1,30}${S_TRENN}){0,8}${S_WORT}${S_ZAHL}`, // Karl-Marx-Straße 5, St.-Johannes-Str. 4 – nicht „Zahlungs-Weg 3“
+  `${S_ANFANG}${S_KEIN_NAME}\\p{Lu}[\\p{L}.'’-]{1,30}(?:[ ](?:von|van|vom|zu|zum|zur|de|der|den|dem|\\p{Lu}[\\p{L}.'’-]{1,30})){0,3}[ ]${S_ALLEIN}${S_ZAHL}`, // Alte Straße 5, Karl von Ossietzky Straße 5
+  `${S_ANFANG}(?:(?:Am|An der|An den|Auf dem|Auf der|Im|In der|Zum|Zur)[ ])?${S_KEIN_NAME}\\p{Lu}\\p{Ll}{2,20}e[rnms]?[ ](?:Markt|Hof|Berg|Feld|Garten|Kamp|Park|Brücke)${S_ZAHL}`, // Am Alten Markt 7, Rotes Feld 3
   `${S_ANFANG}(?:Stra(?:ß|ss)e|Str\\.|Platz|Allee|Weg|Ring|Ufer|Gasse|Brücke|Promenade)[ ](?:der|des|dem|den|am|an der|im|in der|zum|zur|von|vom)[ ](?:\\d{1,2}\\.[ ])?\\p{Lu}[\\p{L}-]{1,30}(?:[ ]\\p{Lu}[\\p{L}-]{1,30}){0,2}${S_ZAHL}`, // Straße des 17. Juni 5
-  `${S_ANFANG}(?!(?:An|Ab|Auf|Aus|Ein|Um)stieg|(?:Bahn|Bürger)steig|(?:Bahn|Fried|Innen|Bau|Hinter|Gerichts|Schul|Wert(?:stoff)?|Recycling)hof)\\p{Lu}\\p{Ll}{2,20}(?:stieg|steig|pfad|hof|promenade|twiete|redder|kamp|stiege|siedlung)${S_ZAHL}`, // Lerchenstieg 14
+  `${S_ANFANG}${S_KEINE}(?:\\p{Lu}\\p{Ll}{2,20}${S_ENDE}|\\p{Lu}{3,20}${S_ENDE.toUpperCase()})${S_ZAHL}`, // Lerchenstieg 14, Kornmarkt 7, MÜHLGRABEN 12
 ].join("|"), "gu");
-export const strassenFunde = (text: string): string[] => (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? [] : [...new Set((text.match(STRASSEN) || []).map((x) => x.trim()))];
+/** Die Straßen im Text, dazu ihr Name ohne Nummer („… Die Karl-Marx-Straße ist gesperrt“): wer als Anschrift dasteht, bleibt es auch ohne Hausnummer. */
+export const strassenFunde = (text: string): string[] => (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? []
+  : [...new Set((text.match(STRASSEN) || []).flatMap((x) => { const s = x.trim(); return [s, s.replace(/[ \t]*[1-9]\d{0,2}(?:[ \t]?[a-zA-Z])?(?:[ \t]?[-–/][ \t]?\d{1,3}[a-zA-Z]?)?$/, "")]; }))].filter((x) => x.length > 5);
 /** Angaben, die eine Maske stehen ließ, durch ihren Platzhalter ersetzen (wie die Mail-Adressen). `bleibt`: Freigegebenes. */
 export function resteVerdecken(text: string, map: Record<string, string>, bleibt: string[], funde: Array<{ type: string; value: string }>): { text: string; map: Record<string, string> } {
   const frei = bleibt.map((x) => x.trim().toLowerCase()).filter(Boolean), neu = { ...map }; let t = text;
@@ -85,6 +94,13 @@ export function resteVerdecken(text: string, map: Record<string, string>, bleibt
     let k = Object.keys(neu).find((x) => neu[x] === s); if (!k) { let n = 1; while (`⟦${type}-${n}⟧` in neu) n++; k = `⟦${type}-${n}⟧`; neu[k] = s; }
     t = t.split(s).join(k); }
   return { text: t, map: neu };
+}
+/** Hat eine Maske den vorderen Teil einer Straße schon als Namen genommen („⟦PERSON-1⟧ Straße 5“, „Karl-Marx-⏎⟦ADRESSE-1⟧“), bekommt auch der Rest einen Platzhalter. */
+const STRASSEN_REST = new RegExp(`(?<=⟧[ -])${S_ALLEIN}${S_ZAHL}|${S_ANFANG}\\p{L}[\\p{L}.'’-]{1,60}-(?=\\s{0,3}⟦ADRESSE-\\d+⟧)`, "gu");
+export function strassenRest(text: string, map: Record<string, string>): { text: string; map: Record<string, string> } {
+  if ((globalThis as { __strassenAlt?: boolean }).__strassenAlt) return { text, map };
+  const neu = { ...map }; let n = 1;
+  return { text: text.replace(STRASSEN_REST, (s) => { let k = Object.keys(neu).find((x) => neu[x] === s); if (!k) { while (`⟦ADRESSE-${n}⟧` in neu) n++; k = `⟦ADRESSE-${n}⟧`; neu[k] = s; } return k; }), map: neu };
 }
 export const strassenVerdecken = (text: string, map: Record<string, string>, bleibt: string[] = []) => resteVerdecken(text, map, bleibt, strassenFunde(text).map((value) => ({ type: "ADRESSE", value })));
 /** Dasselbe für die Namen und Stellen, nach denen gesucht wird. */

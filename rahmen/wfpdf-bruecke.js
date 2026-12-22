@@ -119,7 +119,7 @@
       })().catch(function (err) { sag(err.message); melde({ typ: "pa-wfpdf-geoeffnet", id: d.id, ok: false }); });
     }
   });
-  // „Weg ist weg“ (0.9.62): Teile, getrennte Briefe und Zusammengeführtes, die vor 0.9.60 hier entstanden, tragen noch unsichtbare Seiten in sich. Jeder Weg
+  // „Weg ist weg“ (0.9.63): Teile, getrennte Briefe und Zusammengeführtes, die vor 0.9.60 hier entstanden, tragen noch unsichtbare Seiten in sich. Jeder Weg
   // nach draußen liest über DB.getFile und bekommt eine gereinigte Kopie; das Gespeicherte bleibt (HS5 22.12.2026). Neues schreibt rahmen/pdf-rein.js sauber.
   document.addEventListener("DOMContentLoaded", function () {
     var DB = W.WFP && W.WFP.DB, rein = W.WFPPdfRein; if (!DB || !rein || !DB.getFile || DB.__paRein) return; DB.__paRein = true; var kern = DB.getFile, sauber = new Map(); // nur „nichts zu tun“ wird gemerkt, nie ein Inhalt

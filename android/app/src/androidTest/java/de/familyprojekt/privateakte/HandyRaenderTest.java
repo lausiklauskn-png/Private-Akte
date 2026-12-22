@@ -26,7 +26,7 @@ import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 
 /**
- * Handy-Ränder im Emulator (0.9.62, Muster NativeFreiesFensterTest aus Workflow PDF Pro): hochkant, quer und im freien Fenster liegt die Seite neben
+ * Handy-Ränder im Emulator (0.9.63, Muster NativeFreiesFensterTest aus Workflow PDF Pro): hochkant, quer und im freien Fenster liegt die Seite neben
  * Statusleiste, Tasten und Fensterleiste, ohne Lücke und ohne doppelten Rand. Lauf: tools/ci/handy-raender.sh (Schalter für freie Fenster und
  * Neustart des Emulators dort). Kein echtes Gerät, kein Samsung DeX.
  */

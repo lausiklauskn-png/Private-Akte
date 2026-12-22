@@ -41,7 +41,7 @@ export const DIKTAT_RAHMEN = ['rahmen/kalender/index.html'];
 /** Was die App-Seite von Private Brain Pro an der Wurzel erwartet (Java: getAssets() „public/…“; Seite: „/models/“, „/vendor/pdfjs/“). */
 export const BRAIN_WURZEL = ['semantic-model.json', 'meaning-models.json', 'caption-model.json', 'translation-models.json', 'models', 'vendor/pdfjs'];
 
-/** Android (0.9.62): keine Seite im Paket verlangt viewport-fit=cover – die Ränder hält FensterRaender.java, env(safe-area-inset-…) ist 0. Nur im
+/** Android (0.9.63): keine Seite im Paket verlangt viewport-fit=cover – die Ränder hält FensterRaender.java, env(safe-area-inset-…) ist 0. Nur im
  *  Paket; Web-App (Browser mit Aussparung) und Klone im Repo behalten es. */
 export const ohneCover = (html) => html.replace(/(<meta\b[^>]*\bname="viewport"[^>]*?),\s*viewport-fit=cover/gi, '$1');
 export function coverHeraus(ordner) {

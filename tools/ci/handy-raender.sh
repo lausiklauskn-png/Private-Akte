@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Handy-Ränder im Emulator (0.9.62; Muster run-freies-fenster.sh aus Workflow PDF Pro): alter Stand als Gegenprobe (muss Mängel zeigen), dann der neue (muss frei sein).
+# Handy-Ränder im Emulator (0.9.63; Muster run-freies-fenster.sh aus Workflow PDF Pro): alter Stand als Gegenprobe (muss Mängel zeigen), dann der neue (muss frei sein).
 # Aufruf aus dem Emulator-Schritt der CI; die APKs liegen in work/raender/. Werte und Bilder stehen im Protokoll und in work/raender/.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
