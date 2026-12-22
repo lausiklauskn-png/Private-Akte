@@ -57,6 +57,8 @@ jobs:
         run: node tests/maske-dicht.cjs
       - name: Text für die KI – gekürzt ohne halbe Nummer, Anweisungen mit weichen Trennzeichen
         run: node tests/ki-schnitt-0960.cjs
+      - name: Straßen und lange Wörter in der KI-Maske
+        run: node tests/strassen-0962.cjs
       - name: Organizer im Rahmen – Personen der Akte in der KI-Maske
         run: node tests/organizer-maske-0961.cjs
       - name: KI-Richter im Mycel-Netz bleibt aus
@@ -75,6 +77,7 @@ jobs:
           node tests/gegenprobe.mjs maske-platzhalter 1 || s=1
           node tests/gegenprobe.mjs maske-dicht 1 || s=1
           node tests/gegenprobe.mjs ki-schnitt-0960 1 3 4 5 6 7 8 9 10 11 || s=1
+          node tests/gegenprobe.mjs strassen-0962 1 2 || s=1
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           node tests/gegenprobe.mjs verlust-0958 1 || s=1

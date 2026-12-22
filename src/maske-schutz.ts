@@ -27,8 +27,14 @@ const EINS = "[\\p{Default_Ignorable_Code_Point}\\p{Cf}]", UNSICHTBAR = `${EINS}
 /** Weiches Trennzeichen zwischen zwei Namen ohne Vornamen links („Testfeld\u00adProbewald“): dort ist es der Bindestrich eines Doppelnamens. */
 const WEICH = /(?<![\p{L}\p{N}])(\p{Lu}\p{Ll}{2,})\u00ad(\p{Lu}\p{Ll}{2,})(?![\p{L}\p{N}])/gu;
 const GROSS = new RegExp(`(?<![\\p{L}\\p{N}])(\\p{Lu}{3,})${UNSICHTBAR}(\\p{Lu}{3,})(?![\\p{L}\\p{N}])`, "gu"), titel = (w: string) => w[0] + w.slice(1).toLocaleLowerCase("de");
-export const grenzenZeigen = (text: string): string => (globalThis as { __grenzenAlt?: boolean }).__grenzenAlt ? text
-  : text.replace(WEICH, (z, a: string, b: string) => namenOhneAnrede(`${a} ${b}`).length ? `${a} ${b}` : `${a}-${b}`).replace(GRENZE, " ").replace(GROSS, (z, a: string, b: string) => namenOhneAnrede(`${titel(a)} ${titel(b)}`).length ? `${a} ${b}` : z);
+export const grenzenZeigen = (text: string): string => langeWoerter((globalThis as { __grenzenAlt?: boolean }).__grenzenAlt ? text
+  : text.replace(WEICH, (z, a: string, b: string) => namenOhneAnrede(`${a} ${b}`).length ? `${a} ${b}` : `${a}-${b}`).replace(GRENZE, " ").replace(GROSS, (z, a: string, b: string) => namenOhneAnrede(`${titel(a)} ${titel(b)}`).length ? `${a} ${b}` : z));
+/** „Ab-Ab-Ab-…“: im Straßenmuster der Maske (Familienakte, behoben dort mit 2.28.138; Fund des Datei-Organizers, HS5 22.12.2026) verdoppelt jeder groß beginnende Teil die Rechenzeit,
+ *  26 Teile hielten die App an. Nach zwölf Teilen kommt darum ein Zeilenwechsel – so lange Namen, Straßen oder Kennungen gibt es nicht. */
+function langeWoerter(text: string): string {
+  if ((globalThis as { __langeWoerterAlt?: boolean }).__langeWoerterAlt) return text;
+  return text.replace(/[\p{L}\p{M}\d.'\-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/gu, (wort) => { let n = 0; return wort.length < 26 ? wort : wort.replace(/[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/g, (strich, ort: number) => ++n >= 12 && /^\p{Lu}/u.test(wort.slice(ort + strich.length, ort + strich.length + 2)) ? (n = 0, strich + "\n") : strich); });
+}
 /** Seit Familienakte 2.28.136 (e86aa65) glättet die Maske selbst, nur für die Erkennung: der übrige Text und die Zuordnung behalten ihre Zeichen, der Rückweg ergibt
  *  Byte für Byte den Ausgangstext. Sieht sie dabei weniger als die Hülle (Gedankenstrich U+2014 zwischen Ziffern …), bekommt sie weiter den geglätteten Text. */
 export const fuerDieMaske = (text: string): string => { const t = grenzenZeigen(text), g = glaetten(text); return g === t || (!(globalThis as { __originalAus?: boolean }).__originalAus && ebnen(g) === ebnen(t)) ? t : g; };
@@ -59,6 +65,28 @@ export function mailsVerdecken(text: string, map: Record<string, string>, bleibt
   const t = text.replace(/[\p{L}\d._%+@-]+/gu, (z) => /@[\p{L}\d-]+\.[\p{L}\d.-]*\p{L}{2}/u.test(z) ? z.replace(/[\p{L}\d][\p{L}\d._%+-]*@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/gu, adresse) : z);
   return { text: t, map: neu };
 }
+/** Straßen, die die Maske der Familienakte (Stand 2.28.137) mitten im Satz stehen ließ (Fund hier 22.12.2026, auch in 0.9.60/0.9.61): „Karl-Marx-Straße 5“, „Alte Straße 5“,
+ *  „Platz der Republik 1“, „Lerchenstieg 14“. Sie kannte das Straßenwort nur klein am Ende des letzten Worts. Nur mit Hausnummer; Zahlen mit Einheit („Weg 5 km“) nicht. Fällt weg, wenn
+ *  der Klon es kann. Jedes Muster setzt nur an einem Wortanfang an, mit fester Höchstzahl an Teilen. */
+const S_ZAHL = "[ \\t]{0,2}[1-9]\\d{0,2}(?:[ \\t]?[a-zA-Z](?![\\p{L}\\p{N}.]))?(?:[ \\t]?[-–/][ \\t]?[1-9]\\d{0,2}[a-zA-Z]?)?(?![\\p{L}\\p{N}]|[.,:]\\d|[ \\t]*(?:%|€|Euro|EUR|Uhr|Stück|km|m|Meter|Minuten|Stunden|Tage|Wochen|Monate|Jahre)(?![\\p{L}]))";
+const S_WORT = "(?:[Ss]tra(?:ß|ss)e|[Ss]tr\\.?|[Ww]eg|[Aa]llee|[Pp]latz|[Gg]asse|[Rr]ing|[Dd]amm|[Uu]fer|[Cc]haussee|[Ss]tieg|[Ss]teig|[Pp]fad|[Hh]of|[Mm]arkt|[Bb]erg|[Ff]eld|[Gg]arten|[Pp]ark|[Pp]romenade|[Bb]rücke|[Gg]raben|[Ww]all|[Tt]wiete|[Rr]edder|[Kk]amp|[Ss]tiege|[Ss]iedlung)";
+const S_ANFANG = "(?<![\\p{L}\\p{N}-])";
+const STRASSEN = new RegExp([
+  `${S_ANFANG}\\p{L}[\\p{L}.'’]{0,30}-(?:[\\p{L}.'’]{1,30}-){0,8}${S_WORT}${S_ZAHL}`, // Karl-Marx-Straße 5, St.-Johannes-Str. 4
+  `${S_ANFANG}(?:(?:Am|An der|An den|Auf dem|Auf der|Im|In der|Zum|Zur)[ ])?(?!(?:Tabelle|Reihe|Seite|Spalte|Zeile|Anlage|Diese|Unser|Unsere|Meine|Deine|Seine|Ihre|Jede|Jeder|Dieser|Nächste|Nächster)[ ])\\p{Lu}[\\p{Ll}]{2,20}e[rnms]?[ ](?:Stra(?:ß|ss)e|Str\\.?|Weg|Allee|Platz|Gasse|Ring|Damm|Ufer|Chaussee|Markt|Hof|Berg)${S_ZAHL}`, // Alte Straße 5
+  `${S_ANFANG}(?:Stra(?:ß|ss)e|Str\\.|Platz|Allee|Weg|Ring|Ufer|Gasse|Brücke|Promenade)[ ](?:der|des|dem|den|am|an der|im|in der|zum|zur|von|vom)[ ](?:\\d{1,2}\\.[ ])?\\p{Lu}[\\p{L}-]{1,30}(?:[ ]\\p{Lu}[\\p{L}-]{1,30}){0,2}${S_ZAHL}`, // Straße des 17. Juni 5
+  `${S_ANFANG}(?!(?:An|Ab|Auf|Aus|Ein|Um)stieg|(?:Bahn|Bürger)steig|(?:Bahn|Fried|Innen|Bau|Hinter|Gerichts|Schul|Wert(?:stoff)?|Recycling)hof)\\p{Lu}\\p{Ll}{2,20}(?:stieg|steig|pfad|hof|promenade|twiete|redder|kamp|stiege|siedlung)${S_ZAHL}`, // Lerchenstieg 14
+].join("|"), "gu");
+export const strassenFunde = (text: string): string[] => (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? [] : [...new Set((text.match(STRASSEN) || []).map((x) => x.trim()))];
+/** Angaben, die eine Maske stehen ließ, durch ihren Platzhalter ersetzen (wie die Mail-Adressen). `bleibt`: Freigegebenes. */
+export function resteVerdecken(text: string, map: Record<string, string>, bleibt: string[], funde: Array<{ type: string; value: string }>): { text: string; map: Record<string, string> } {
+  const frei = bleibt.map((x) => x.trim().toLowerCase()).filter(Boolean), neu = { ...map }; let t = text;
+  for (const { type, value: s } of [...funde].sort((a, b) => b.value.length - a.value.length)) { if (!t.includes(s) || frei.some((f) => f.includes(s.toLowerCase()))) continue;
+    let k = Object.keys(neu).find((x) => neu[x] === s); if (!k) { let n = 1; while (`⟦${type}-${n}⟧` in neu) n++; k = `⟦${type}-${n}⟧`; neu[k] = s; }
+    t = t.split(s).join(k); }
+  return { text: t, map: neu };
+}
+export const strassenVerdecken = (text: string, map: Record<string, string>, bleibt: string[] = []) => resteVerdecken(text, map, bleibt, strassenFunde(text).map((value) => ({ type: "ADRESSE", value })));
 /** Dasselbe für die Namen und Stellen, nach denen gesucht wird. */
 export const profilGlaetten = <T extends object>(profil: T): T => Object.fromEntries(Object.entries(profil).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => typeof x === "string" ? glaetten(x) : x) : v])) as T;
 
@@ -72,7 +100,7 @@ export function torSichern<T extends { verdecken: (text: string, map: Record<str
     if (aus()) return tor.verdecken(text, map);
     // Fremde Platzhalter müssen vor den Merkern der Hülle weg; `fremdeImKlon` ebnet den ganzen Text, darum nur, wenn welche dastehen
     const t = /[⟦⟧]|\[\[/.test(glaetten(text)) ? fremdeImKlon(glaetten(text), map).text : fuerDieMaske(text);
-    const g = mailsVerdecken(t, map, frei), r = tor.verdecken(g.text, g.map);
+    const v = mailsVerdecken(t, map, frei), g = strassenVerdecken(v.text, v.map, frei), r = tor.verdecken(g.text, g.map);
     return r.leck ? { ...r, map } : r;
   } };
 }

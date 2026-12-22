@@ -95,6 +95,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Haushalt für den Organizer:** `rahmen.haushalt()` ist nur noch `null`, solange die Akte lädt (der Organizer 0.4.52 hält dann an); ohne Personen `{ name: "", personen: [] }`. Probe `person-im-text` 16.
 - **Rest in 0.9.60 behoben:** `anfangSichern` ließ Ziffern einer IBAN stehen, wenn ein Ausschnitt genau an deren Leerzeichen begann (Fund der FA).
 
+## Straßen in der KI-Maske (22.12.2026, Datenschutz, eigener Fund, an HS5 und FA gemeldet) – mit 0.9.62
+
+- **Leck, auch in 0.9.60/0.9.61:** Straßen mit groß geschriebenem oder allein stehendem Straßenwort blieben mitten im Satz lesbar („Karl-Marx-Straße 5“, „Alte Straße 5“, „Platz der Republik 1“, „Lerchenstieg 14“), außer mit
+  „PLZ Ort“ oder „Anschrift:“ daneben. Ursache: `STRASSE_RE` in `lib/maske.ts` kennt das Straßenwort nur klein am letzten Wort. Beim Sortieren blieben dazu „Am Alten Markt 7“, Versichertennummer in Gruppen und Kartennummer stehen.
+- **Behoben in der Hülle, bis die Quelle es kann:** `strassenFunde`/`strassenVerdecken` vor der Maske (Co-Pilot, Kopieren, Stapel); beim Sortieren danach `resteVerdecken` mit eigenen Funden und denen der FA-Maske (`maskeFunde`). Straßen nie als
+  „verdecken“ mitgeben: die Maske zerlegt sie in Wörter („Alten“). **Der Organizer im Rahmen rechnet mit seiner eigenen Maske und hat die Lücke bis zum Nachzug.**
+- **Lange Bindestrich-Wörter** („Ab-Ab-…“, Fund des DO): ab 26 Teilen hing das Straßenmuster; `langeWoerter` setzt nach zwölf Teilen einen Zeilenwechsel (nur dann ist der Rückweg nicht zeichengenau). Weg, wenn FA 2.28.138 nachgezogen ist.
+- Probe `tests/strassen-0962.cjs` 11 (GEGEN=1 → 4 rot, 2 → hängt, rot), im Job `datenschutz`. Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar.
+
 ## Kalender: Abgehaktes kommt nicht wieder (22.12.2026, Gerätefund Klaus über HS5) – mit 0.9.62
 
 - **Ursache:** Im Gerätekalender tragen alle Folgen einer Serie dieselbe Kennung; die ganze Serie hing an einem Datensatz, der bei jedem Holen auf eine andere Folge sprang und wieder offen war. Google: ein geänderter Titel ersetzte den
