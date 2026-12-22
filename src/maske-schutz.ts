@@ -102,9 +102,36 @@ export function strassenRest(text: string, map: Record<string, string>): { text:
   const neu = { ...map }; let n = 1;
   return { text: text.replace(STRASSEN_REST, (s) => { let k = Object.keys(neu).find((x) => neu[x] === s); if (!k) { while (`⟦ADRESSE-${n}⟧` in neu) n++; k = `⟦ADRESSE-${n}⟧`; neu[k] = s; } return k; }), map: neu };
 }
-export const strassenVerdecken = (text: string, map: Record<string, string>, bleibt: string[] = []) => resteVerdecken(text, map, bleibt, strassenFunde(text).map((value) => ({ type: "ADRESSE", value })));
+export const strassenVerdecken = (text: string, map: Record<string, string>, bleibt: string[] = []) => resteVerdecken(text, map, bleibt, rohFunde(text, strassenFunde).map((value) => ({ type: "ADRESSE", value })));
+/** Rufnummern ohne „Tel.“ davor, die die Masken stehen ließen (Fund HS-WPP über HS5 22.12.2026, hier an 0.9.62 nachgemessen): „+49 (0) 4321 987654“, „0049 (0) 171 …“, „+49 (4321) …“,
+ *  „04321 / 98 76 54“, „(0 43 21) 98 76 54“. Je Ziffer ein Schritt mit fester Höchstzahl. „00…“ und „0…/“ nie hinter einer Ziffer: „DE89 3704 0044 0532 …“ ist eine IBAN. */
+const T_TRENN = "(?:[ \\t\\u00a0]?(?:[-–/][ \\t\\u00a0]?)?)", T_ENDE = "(?<![ \\t\\u00a0]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)", T_FREI = "(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,-]{1,2})", T_KLAMMER = "\\(\\d(?:[ ]?\\d){0,6}\\)";
+const TELEFONE = new RegExp([
+  `(?:(?<![\\p{L}\\p{N}+])\\(?\\+[1-9]\\d{0,2}|${T_FREI}\\(?00(?:[34]\\d|[2-9]\\d{1,2}(?=[ \\t\\u00a0(/-])))\\)?${T_TRENN}(?:${T_KLAMMER}${T_TRENN})?\\d(?:${T_TRENN}\\d){4,13}${T_ENDE}`, // +49 (0) 4321 987654, 0049 4321 …, (+49) 4321 …
+  `(?<![\\p{L}\\p{N}])\\(0(?:[ ]?\\d){1,6}\\)${T_TRENN}\\d(?:${T_TRENN}\\d){2,11}${T_ENDE}`, // (04321) 987654, (0 43 21) 98 76 54
+  `${T_FREI}0(?:[ ]?\\d){2,6}[ ]?/[ ]?\\d(?:[ \\t\\u00a0]?(?:[-–][ \\t\\u00a0]?)?\\d){3,11}${T_ENDE}(?!/\\d)`, // 04321 / 98 76 54
+  `${T_FREI}(?:0[1-9]\\d{1,3}\\.\\d{4,}|0[1-9]\\d{1,3}(?:\\.\\d{2,}){2,4}|\\+[1-9]\\d{0,2}(?:\\.\\d{2,}){2,5})(?![\\p{L}\\p{N}]|[.,:]\\d)`, // 04321.987654, +49.4321.987654
+].join("|"), "gu");
+/** Beträge und Messwerte („+12 000 000 Euro“) und Aktenzeichen mit Jahr („0123/2026“) sind keine Rufnummern. */
+const T_KEINE = /^[ \t\u00a0]*(?:€|%|(?:Euro|EUR|kWh|km|kg|m³|m²|Stück)(?!\p{L}))/u;
+export const telefonFunde = (text: string): string[] => (globalThis as { __telefonAlt?: boolean }).__telefonAlt ? []
+  : [...new Set([...text.matchAll(TELEFONE)].filter((m) => { const z = m[0].replace(/\D/g, "").length; return z >= 7 && z <= 17 && !/\/(?:19|20)\d\d$/.test(m[0]) && !T_KEINE.test(text.slice(m.index + m[0].length, m.index + m[0].length + 12)); }).map((m) => m[0]))];
+/** Die Hülle sucht im geglätteten Text und verdeckt die Stellen im Text mit seinen eigenen Zeichen: „Alte\u202fStraße\u20095“, „+49\u202f(0)…“, „987\u00ad654“ standen sonst da (0.9.63). */
+const R_ZEICHEN = (c: string): string => c === " " ? "\\s" : c === "-" ? "[-\\u2010-\\u2015\\u2212\\ufe58\\ufe63\\uff0d]" : /\d/.test(c) ? `[${c}${String.fromCharCode(0xff10 + Number(c))}]` : c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+export function rohFunde(text: string, suchen: (t: string) => string[]): string[] {
+  const g = glaetten(text), l = suchen(g); if (g === text || (globalThis as { __rohAlt?: boolean }).__rohAlt) return g === text ? l : suchen(text);
+  return [...new Set(l.flatMap((w) => text.match(new RegExp([...w].map(R_ZEICHEN).join(`${EINS}*`), "gu")) || []))];
+}
+export const telefonVerdecken = (text: string, map: Record<string, string>, bleibt: string[] = []) => resteVerdecken(text, map, bleibt, rohFunde(text, telefonFunde).map((value) => ({ type: "TELEFON", value })));
 /** Dasselbe für die Namen und Stellen, nach denen gesucht wird. */
-export const profilGlaetten = <T extends object>(profil: T): T => Object.fromEntries(Object.entries(profil).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => typeof x === "string" ? glaetten(x) : x) : v])) as T;
+export const profilGlaetten = <T extends object>(profil: T): T => Object.fromEntries(Object.entries(profil).map(([k, v]) => [k, Array.isArray(v) ? kurzeWerte(v.map((x) => typeof x === "string" ? glaetten(x) : x), k === "personen") : v])) as T;
+/** Aus einem sehr langen gespeicherten Wert (ab rund 30 000 Zeichen) baut die Maske einen Suchausdruck, den der Browser ablehnt – mit dem Wert in der Fehlermeldung (Fund HS-WPP, HS5
+ *  22.12.2026). Was zu verdecken ist, geht darum in Stücken zu je höchstens 200 Zeichen hinein; was lesbar bleiben dürfte, fällt weg und wird dann eher verdeckt. */
+export const kurzeWerte = <T>(werte: T[], verdecken: boolean): T[] => (globalThis as { __langeWerteAlt?: boolean }).__langeWerteAlt ? werte
+  : werte.flatMap((w) => typeof w !== "string" || w.length <= 500 ? [w] : verdecken ? (w.match(/\S(?:.{0,198}\S)?(?=\s|$)|\S{1,200}/gsu) || []).filter((x) => x.length >= 3) as T[] : []);
+/** Scheitert die Maske, geht nichts hinaus, und ihr eigener Fehlertext bleibt drin: er kann die Angabe enthalten, die zu verdecken war. Nie anzeigen, nie protokollieren. */
+export const MASKE_FEHLER = "Die Maske konnte den Text nicht prüfen – es geht nichts hinaus.";
+export function ohneMaskenFehler<R>(tun: () => R): R { try { return tun(); } catch (e) { if ((globalThis as { __maskenFehlerAlt?: boolean }).__maskenFehlerAlt) throw e; throw new Error(MASKE_FEHLER); } }
 
 /** Fremde Platzhalter und Kopfzeilen lesbar lassen, aber ohne die Klammern, an denen die Maske sie erkennt. */
 export const fremdeEntschaerfen = (text: string): string => aus() ? text : text.replace(/⟦/g, "[").replace(/⟧/g, "]");
@@ -112,11 +139,16 @@ export const fremdeEntschaerfen = (text: string): string => aus() ? text : text.
 /** Legt den Schutz um ein Tor (Co-Pilot, „Stapel prüfen“): erst die Schreibweise (`fuerDieMaske`), dann nur Platzhalter aus der eigenen Zuordnung stehen lassen – alles andere in ⟦…⟧ ist
  *  gewöhnlicher Text aus dem Dokument. Merker der Hülle (Firmen, Freigaben) kommen erst danach hinein und haben die Form ⟦F1⟧, die einzige, die die Maske stehen lässt. */
 export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>) => Verdeckt }>(tor: T, frei: string[] = []): T {
-  return { ...tor, verdecken(text: string, map: Record<string, string>) {
+  // auch der Rückweg und die Prüfungen der Maske: ihr Fehlertext bleibt drin
+  const sicher = Object.fromEntries(Object.entries(tor).map(([k, f]) => [k, typeof f === "function" ? (...a: unknown[]) => ohneMaskenFehler(() => (f as (...x: unknown[]) => unknown).apply(tor, a)) : f])) as T;
+  return { ...sicher, verdecken: (text: string, map: Record<string, string>) => ohneMaskenFehler(() => {
     if (aus()) return tor.verdecken(text, map);
     // Fremde Platzhalter müssen vor den Merkern der Hülle weg; `fremdeImKlon` ebnet den ganzen Text, darum nur, wenn welche dastehen
     const t = /[⟦⟧]|\[\[/.test(glaetten(text)) ? fremdeImKlon(glaetten(text), map).text : fuerDieMaske(text);
-    const v = mailsVerdecken(t, map, frei), g = strassenVerdecken(v.text, v.map, frei), r = tor.verdecken(g.text, g.map);
+    const eigene = (roh: string) => { const v = mailsVerdecken(roh, map, frei), n = telefonVerdecken(v.text, v.map, frei); return strassenVerdecken(n.text, n.map, frei); };
+    let g = eigene(t); const glatt = glaetten(g.text), offen = glatt === g.text || (globalThis as { __rohAlt?: boolean }).__rohAlt ? [] : [...telefonFunde(glatt), ...strassenFunde(glatt)].filter((x) => !frei.some((f) => f.trim().toLowerCase().includes(x.toLowerCase())));
+    if (offen.length) g = eigene(glaetten(t)); // eine Schreibweise, die sich nicht zurückführen lässt: dann geht der geglättete Text
+    const r = tor.verdecken(g.text, g.map);
     return r.leck ? { ...r, map } : r;
-  } };
+  }) };
 }

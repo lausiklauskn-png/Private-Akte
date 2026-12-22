@@ -71,6 +71,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Seit Sage-Protokol `3dd85dd` geht der Richter dort nur noch mit Maske hinaus und lässt sich mit `SAGE_KI_RICHTER_AUS` abschalten: die Hülle setzt die Marke zusätzlich, ihre eigene Sperre bleibt (HS5). Eigener Klon
   `sage-protokol` @ `3dd85dd` (`04_match.js`); die Module 17 und 23 stecken nur in den Klonen Private Brain, Workflow PDF und Familienakte und kommen von dort. Workflow PDF lädt das Netz im Rahmen nicht. Probe `tests/ki-richter-aus-0961.cjs` 11 (GEGEN=1 → 4 rot), im Job `datenschutz`.
 - **CI:** `pdf-rein-0960` und `bereinigt-0960` samt Gegenproben laufen im Job `datenschutz` mit.
+## Rufnummern, Sonder-Leerzeichen, Fehlertext der Maske (22.12.2026, Datenschutz, Fund HS-WPP über HS5) – mit 0.9.63
+
+- **Leck, auch in 0.9.62:** Rufnummern ohne „Tel.“ davor blieben lesbar („+49 (0) 4321 987654“, „0049 (0) 171 …“, „+49 (4321) …“, „04321 / 98 76 54“, „(0 43 21) …“, 14 von 30 Schreibweisen; beim Sortieren 9). Dazu eigener Fund:
+  Straßen (0.9.62) und Rufnummern mit Sonder-Leerzeichen, unsichtbaren Zeichen oder breiten Ziffern („Alte\u202fStraße\u20095“).
+- **Behoben in der Hülle** (`src/maske-schutz.ts`): `telefonFunde`/`telefonVerdecken` vor der Maske, beim Sortieren als Merker ⟦F8001⟧. `rohFunde` sucht im geglätteten Text und verdeckt die Stellen im Text mit seinen eigenen Zeichen;
+  geht das nicht, geht der geglättete Text hinaus. „00…“ und „0…/“ nie hinter einer Ziffer (IBAN „DE89 3704 0044 0532 …“). Fällt weg, wenn die Quelle (FA) es kann.
+- **⛔ Regel: Fehlertexte der Maske nie anzeigen, nie protokollieren** (`ohneMaskenFehler`, `MASKE_FEHLER`): aus einem sehr langen gespeicherten Wert (hier gemessen ab rund 40 000 Zeichen) wird ein Suchausdruck, den der Browser ablehnt, mit dem Wert
+  in der Meldung. Lange Werte gehen in Stücken hinein (`kurzeWerte`). In der Akte sind Namen auf 120, Steckbrief-Angaben auf 200 Zeichen begrenzt; betroffen war der Weg „Stapel prüfen“ mit eingelesenen Beständen.
+- Probe `tests/telefon-0963.cjs` 14 (GEGEN=1 → 7 rot, 2 → rot, 3 → 2 rot), im Job `datenschutz`. Gegen 0.9.62 verglichen (680 Texte, 82 Sätze): nichts neu lesbar. **Der Organizer und Private Brain im Rahmen rechnen mit ihrer eigenen Maske** und haben die Lücke bis zum Nachzug.
+
 ## Straßen in der KI-Maske (22.12.2026, Datenschutz, eigener Fund, an HS5 und FA gemeldet) – Fassung 0.9.62 (Code 152), nicht ausgegeben
 
 - **Leck, auch in 0.9.60/0.9.61:** Straßen mit groß geschriebenem oder allein stehendem Straßenwort blieben mitten im Satz lesbar („Karl-Marx-Straße 5“, „Alte Straße 5“, „Karl von Ossietzky Straße 5“, „Platz der Republik 1“, „Lerchenstieg 14“, auch über einen Zeilenumbruch), außer mit
