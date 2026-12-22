@@ -45,7 +45,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
-- **⛔ Nicht zusammenführen, nicht ausgeben, bis die freigegebene Fassung (frühestens 4) von `pro-pdf-rein.js` eingesetzt ist** (HS5 22.12.): im Zweig liegt Fassung 2 @ `562b166`, von HS-WPP nicht
+- **⛔ Nicht zusammenführen, nicht ausgeben, bis die freigegebene Fassung (frühestens 5; 1, 2 und 4 abgelehnt) von `pro-pdf-rein.js` eingesetzt ist** (HS5 22.12.): im Zweig liegt Fassung 2 @ `562b166`, von HS-WPP nicht
   freigegeben – bei einer PDF mit kleinem Syntaxfehler kann schon das Speichern eingebettete Schriften löschen, bei toten Links geht die Vorlese-Struktur verloren.
 - **Baustein `vendor/dokument/pro-pdf-rein.js`** (byte-gleich aus Workflow PDF Pro, Pin wie die übrigen): legt sich um `PDFDocument.save` und lässt Unerreichbares und Verweise auf entfallene Seiten weg.
   Hauptfenster: `pdfLib()` in `src/steuer.ts` lädt ihn immer mit (fehlt er, gibt es kein pdf-lib). **Rahmen: `rahmen/pdf-rein.js`** nimmt `window.PDFLib` entgegen und legt den Baustein darum, sobald ein Klon
@@ -55,11 +55,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   liest alte Teile/Briefe/Zusammengeführtes sauber (`DB.getFile` in `rahmen/wfpdf-bruecke.js`). Das Backup sichert die Ablage, wie sie ist.
 - **Vom Organizer (HS5 22.12., wie Familienakte):** er gibt künftig bereinigte Kopien weiter; Index-Feld `bereinigtVon` = sha256 des ursprünglichen Briefs. `organizer.uebernehmen` erkennt darüber den
   Brief, der schon in der Akte liegt (`schonUrsprung`, gemerkt in `pa_bereinigt_von_v1`), und aktualisiert ihn. **Beim Einlesen** (Ordner, Organizer, Pro-Tresor) werden nur PDFs bereinigt, die eine
-  unserer Apps geschrieben hat (`eigenesReinigen`: Producer/Creator); fremde Originale bleiben Byte für Byte. Probe `tests/bereinigt-0960.cjs` 13 (GEGEN=1 → 2 rot, GEGEN=2 → 3 rot).
+  unserer Apps geschrieben hat (`eigenesReinigen`: Producer/Creator); fremde Originale bleiben Byte für Byte. Sicherung und Einlesen lassen alle Bytes unverändert (kein Weitergeben). Probe `tests/bereinigt-0960.cjs` 15 (GEGEN=1 → 2 rot, GEGEN=2 → 3 rot).
 - Scheitert das Aufräumen, wird trotzdem gespeichert und die Akte warnt (`pdfRest`, `#pdf-rest`, `pa-pdf-rest`); konnte beim Hinausgeben nicht gereinigt werden, kurzer Hinweis (`pa-pdf-hinweis`, `grund`).
 - **Klon `datei-organizer` @ `a7eaa13`** (0.4.51, Datenschutz: Dateiname, offener Verlauf, Name ohne Anrede, eigener Auftrag, fremde Platzhalter). Klon `familienakte` unverändert – deren Maske (#461)
   war noch nicht auf `main`; sie folgt mit der nächsten Fassung.
-- Probe `tests/pdf-rein-0960.cjs` 89 (GEGEN=1 Baustein aus, 2 ohne Weiche der Rahmen, 3 Warnung verschwiegen, 4 Hinausgeben ohne Reinigen, 5 nur Verwaistes → je rot), `test-native` + 1. Fotos
+- Probe `tests/pdf-rein-0960.cjs` 92 (GEGEN=1 Baustein aus, 2 ohne Weiche der Rahmen, 3 Warnung verschwiegen, 4 Hinausgeben ohne Reinigen, 5 nur Verwaistes → je rot), `test-native` + 1. Fotos
   `docs/vorschau/pdf-rein-0960/`. Private Brain nur auf die Reihenfolge der Skripte geprüft; am Gerät ungeprüft.
 - **`tests/probe.cjs` und `kalender-tag-stift.cjs` enden bei Fehlern jetzt mit Code 1** (vorher immer 0 – ein Fehler am Handy blieb darum in 0.9.59 unbemerkt: die Erwartung „Einrichten zuerst“ im
   ⋯-Fenster war seit „Einstellungen“ veraltet, die App selbst stimmt).
