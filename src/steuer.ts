@@ -42,7 +42,7 @@ async function belegeLesen(mappe: SteuerMappe) {
   const h = await browserVault(); const belege: Beleg[] = []; const fehlend: string[] = [];
   for (const [i, b] of mappe.belege.entries()) {
     try {
-      const ablage = await readLocalDocumentFile(h, b.dokument.id), roh = await hinaus(ablage, b.dokument.id);
+      const ablage = await readLocalDocumentFile(h, b.dokument.id), roh = await hinaus(ablage);
       const file = new File([roh], b.dokument.name, { type: b.dokument.mime || roh.type });
       const k = kategorieVon(b.merkmal.kategorie)!;
       belege.push({ name: belegName(b, i + 1), ordner: `${String(ORDNER(k.id)).padStart(2, "0")}_${k.wort.replace(/&/g, "und").replace(/[^\p{L}\p{N} ]+/gu, "").trim().replace(/\s+/g, "_")}`,

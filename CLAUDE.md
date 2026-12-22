@@ -52,8 +52,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   pdf-lib lädt (Stapel prüfen, Workflow PDF, Datei-Organizer; Private Brain über `web-paket.mjs --android`) – kein Klon geändert. **Regel: jede neue Seite mit eigenem pdf-lib lädt beide Skripte davor.**
 - **Schon Gespeichertes wird nie umgeschrieben (HS5), gereinigt wird beim Hinausgeben.** **Regel: jeder Weg nach draußen nimmt `T().dateiHinaus(id)`** (`hinaus` in `src/dokument.ts`), nie `T().datei(id)` –
   Teilen, Öffnen, Herunterladen, Mail-Anlage, Steuermappe/BookLedger, „Mit Workflow PDF bearbeiten“, Familienbüro. Ohne Entferntes, unterschrieben oder verschlüsselt: Byte für Byte. Workflow PDF im Rahmen
-  liest alte Teile/Briefe/Zusammengeführtes sauber (`DB.getFile` in `rahmen/wfpdf-bruecke.js`). Das Backup sichert die Ablage, wie sie ist. Nicht gereinigt: was der Organizer im Rahmen an die Familienakte/
-  Private Brain weitergibt (seine Dateien, eigene Prüfsummen im Index).
+  liest alte Teile/Briefe/Zusammengeführtes sauber (`DB.getFile` in `rahmen/wfpdf-bruecke.js`). Das Backup sichert die Ablage, wie sie ist.
+- **Vom Organizer (HS5 22.12., wie Familienakte):** er gibt künftig bereinigte Kopien weiter; Index-Feld `bereinigtVon` = sha256 des ursprünglichen Briefs. `organizer.uebernehmen` erkennt darüber den
+  Brief, der schon in der Akte liegt (`schonUrsprung`, gemerkt in `pa_bereinigt_von_v1`), und aktualisiert ihn. **Beim Einlesen** (Ordner, Organizer, Pro-Tresor) werden nur PDFs bereinigt, die eine
+  unserer Apps geschrieben hat (`eigenesReinigen`: Producer/Creator); fremde Originale bleiben Byte für Byte. Probe `tests/bereinigt-0960.cjs` 13 (GEGEN=1 → 2 rot, GEGEN=2 → 3 rot).
 - Scheitert das Aufräumen, wird trotzdem gespeichert und die Akte warnt (`pdfRest`, `#pdf-rest`, `pa-pdf-rest`); konnte beim Hinausgeben nicht gereinigt werden, kurzer Hinweis (`pa-pdf-hinweis`, `grund`).
 - **Klon `datei-organizer` @ `a7eaa13`** (0.4.51, Datenschutz: Dateiname, offener Verlauf, Name ohne Anrede, eigener Auftrag, fremde Platzhalter). Klon `familienakte` unverändert – deren Maske (#461)
   war noch nicht auf `main`; sie folgt mit der nächsten Fassung.

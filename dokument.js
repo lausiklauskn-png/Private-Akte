@@ -268,7 +268,7 @@
     return D.zuLaeuft;
   }
   const datei = () => { const d = (echt.liste || []).find(x => x.id === D.id) || { originalName:'Unterlage.pdf' }; return new File([D.bytes], d.originalName.replace(/\.[^.]+$/, '') + '.pdf', { type:'application/pdf' }); };
-  const hinaus = () => T().dokument.hinaus(datei(), D.id); // „weg ist weg“: auch eine alte Fassung geht ohne Entferntes hinaus
+  const hinaus = () => T().dokument.hinaus(datei()); // „weg ist weg“: auch eine alte Fassung geht ohne Entferntes hinaus
   function lupe(an){ const k = q('.dok-kopf'), b = q('[data-dok-lupe]'); k.classList.toggle('such-auf', an); if (b) b.setAttribute('aria-expanded', String(an)); if (an) q('.lesersuche input').focus(); lage(); }
   const versuch = f => async (e, ev) => { try { await f(e, ev); } catch (err) { if (!(err && err.name === 'AbortError')) melden(fehlerText(err)); } };
   Object.assign(A, {
