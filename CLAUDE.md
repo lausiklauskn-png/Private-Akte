@@ -68,6 +68,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Die Maske selbst (`lib/maske.ts`) wird in der Familienakte berichtigt und kommt mit dem Klon; der Organizer im Rahmen benutzt die Maske seines Klons.
 - Probe `tests/maske-platzhalter.cjs` 8 (ganzer Weg, abgefangene Anfrage; GEGEN=1 Stand davor → 7 rot).
 
+
+## Maske des Co-Piloten dicht (22.12.2026, Bausitzung der HS5, Datenschutz; vier Punkte von Workflow PDF Pro) – eigener PR, geht mit 0.9.58
+
+- **Namen, die erst eine Unterlage verrät** (`namenLernen` in `src/ki.ts`): steht in Frage, Titel oder Treffer ein Name ohne Anrede, schlägt die Maske auf dem Gerät nach – in der offenen Unterlage
+  (auch der Nachname allein) und für jedes lesbar gebliebene Paar großer Wörter in allen Unterlagen („Frau Mara Testfeld“ im Brief → „Mara Testfeld“ in der Frage verdeckt). Gilt für jeden Weg über
+  `torBauen`, auch „Kopieren und einfügen“. Grenze: ein Name ohne Anrede, den keine Unterlage als Namen zeigt, bleibt lesbar (F1).
+- **Weniger freigegeben = neu begonnen:** „offen“ → Maske, eine Freigabe zurückgenommen oder Gesundheit wieder verdeckt → der alte Verlauf geht nicht mehr mit (`recht`), das Fenster sagt es.
+- **Kein Fehlertext an die KI** (kann Dateinamen und Titel nennen): „Das ging nicht.“ / „Datei nicht erreichbar“. Ablehnungs- und Sperrgründe laufen durch die Maske (`satz` in `src/kikern/lauf.ts`).
+- Probe `tests/maske-dicht.cjs` 21 (GEGEN=1 → 10 rot). Nur an der gestellten Schnittstelle geprüft.
+
 ## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), **veröffentlicht 22.12.2026** Android und Windows (Läufe 50950961796, 50950965120, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.57.md`, nicht erneut ausgeben; nächste 0.9.58 – Code 148
 
 - Format von der PB-Sitzung: Fach `eingang-private-brain`, Vertrag `familienakte-uebergabe/1`, quelle „private-akte“, ziel „private-brain“; je Datei eine Übergabe, zuletzt `organizer-index.json` mit genau diesen Dateien – derselbe Weg wie „Familienakte“.
