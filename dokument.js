@@ -36,7 +36,7 @@
   /* ---------- Markieren: Baustein anschließen (einmal; er fragt je Schritt nach der Kennung des offenen Dokuments) ---------- */
   function markerBinden(){
     marker = window.WFPMarkieren.binden({ seitenWurzel:'#dokseiten', seitenElemente:() => D.offen ? Q('.dok-seite') : [], seitenInfo:() => D.info, bytes:() => D.bytes, pdf:() => D.pdf, kennung:() => D.offen && !D.zuGeht ? D.sitzung : null,
-      stuecke:i => stuecke(i), meldung:(t, rueck) => { melden(t, rueck); gleichPruefen(); }, neuZeichnen:() => alleNeu(), zuSeite:(i, y) => zuSeite(i + 1, y),
+      stuecke:(i, k) => stuecke(i, k), meldung:(t, rueck) => { melden(t, rueck); gleichPruefen(); }, neuZeichnen:() => alleNeu(), zuSeite:(i, y) => zuSeite(i + 1, y),
       speichern:async (bytes, was, ausgang) => { if (D.sperre || ausgang !== D.bytes) throw new Error('Der Stand hat sich geändert.'); await standSetzen(bytes, {}); },
       geschlossen:{ lesen:async () => null, schreiben:async () => {} } });
   }
@@ -85,17 +85,21 @@
   }
   /* ---------- Text einer Seite: Textebene, sonst Texterkennung auf dem Gerät (je Seite einmal; zieht beim Ordnen mit) ---------- */
   const texte = new Map();
-  async function textebene(i){
-    const k = D.keys[i]; if (texte.has(k)) return texte.get(k);
-    const s = await D.pdf.getPage(i + 1), v = s.getViewport({ scale:1 }), inhalt = await s.getTextContent(), l = [];
+  /* Seite, Schlüssel und PDF gehören zusammen und werden vorher festgehalten: wechselt das Dokument mitten im Lesen, kommt ein Fehler – nie der Text
+     eines anderen Dokuments, nie „kein Text“ (Markieren ab Fassung 7 liest dann noch einmal). */
+  function textebene(i){ const k = D.keys[i], pdf = D.pdf; return texte.has(k) ? Promise.resolve(texte.get(k)) : ebeneVon(pdf, i, k); }
+  async function ebeneVon(pdf, i, k){
+    if (!pdf || k == null) throw new Error('Die Seite ist gerade nicht lesbar.');
+    const s = await pdf.getPage(i + 1), v = s.getViewport({ scale:1 }), inhalt = await s.getTextContent(), l = [];
     for (const it of inhalt.items) { if (!it.str || !it.str.trim()) continue; const m = window.pdfjsLib.Util.transform(v.transform, it.transform), h = Math.hypot(m[2], m[3]); l.push([it.str, m[4] / v.width * 100, (m[5] - h) / v.height * 100, it.width / v.width * 100, h * 1.15 / v.height * 100]); }
     if (l.reduce((a, x) => a + x[0].trim().length, 0) < 4) return null; texte.set(k, l); return l;
   }
   const laeuft = new Map();
-  async function stuecke(i){
-    const t = await textebene(i); if (t) return t; const k = D.keys[i]; if (laeuft.has(k)) return laeuft.get(k);
+  async function stuecke(i, sitzung){
+    const pdf = D.pdf, k = D.keys[i]; if (sitzung !== undefined && sitzung !== D.sitzung) throw new Error('Es ist inzwischen ein anderes Dokument offen.');
+    const t = await textebene(i); if (t) return t; if (laeuft.has(k)) return laeuft.get(k);
     const p = (async () => { stand(`Text wird gelesen · Seite ${i + 1}`); try {
-      const s = await D.pdf.getPage(i + 1), g = s.getViewport({ scale:1 }), v = s.getViewport({ scale:Math.min(1800 / g.width, 2600 / g.height) }), c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      const s = await pdf.getPage(i + 1), g = s.getViewport({ scale:1 }), v = s.getViewport({ scale:Math.min(1800 / g.width, 2600 / g.height) }), c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
       await s.render({ canvasContext:x, viewport:v, annotationMode:0 }).promise; const w = await T().dokument.woerter(c); texte.set(k, w); if (!w.length) melden('Auf dieser Seite ist kein Text zu erkennen.'); return w; } finally { stand(''); laeuft.delete(k); } })();
     laeuft.set(k, p); return p;
   }
@@ -291,5 +295,6 @@
   document.addEventListener('submit', ev => { if (ev.target.dataset.form !== 'leser' || !D.offen) return; ev.preventDefault(); const t = ev.target.q.value.trim(), neu = t ? lesWoerter(t) : []; if (neu.join() === D.woerter.join() && D.fund.length) return fundGehen(D.fundNr + 1); D.woerter = neu; sucheRechnen(true); });
   document.addEventListener('change', ev => { if (!D.offen) return; const t = ev.target; if (t.dataset.dokKat) marker.filter(t.dataset.dokKat, t.checked); if (t.id === 'dok-seite') { const n = parseInt(t.value, 10); t.blur(); if (n) zuSeite(n); else ortZeigen(); } });
   document.addEventListener('keydown', ev => { if (!D.offen || ev.key !== 'Escape' || ev.defaultPrevented || $('fensterort').innerHTML || $('menueort').innerHTML || $('vollbild') || document.querySelector('#pmBlatt')) return; ev.preventDefault(); if (D.filter) A['dok-filter'](); else if (D.raster) A['dok-raster'](); else if (D.wz) werkzeug(D.wz); else if (q('.dok-kopf').classList.contains('such-auf')) lupe(false); else zu2(); });
-  window.PADok = { auf, zu:zu2, speichern, get offen(){ return D.offen; }, get stand(){ return { id:D.id, seiten:D.info.length, geaendert:D.geaendert, seite:D.seite, zoom:D.zoom, marken:marker ? marker.marken.length : 0 }; }, bytes:() => D.bytes, ruhe:async () => { await marker.ruhe(); await (D.ordnen || Promise.resolve()).catch(() => {}); await entwurfKette; } };
+  window.PADok = { auf, _stuecke:(i, k) => stuecke(i, k), _pdf:() => D.pdf, _sitzung:() => D.sitzung, // nur für Proben
+    zu:zu2, speichern, get offen(){ return D.offen; }, get stand(){ return { id:D.id, seiten:D.info.length, geaendert:D.geaendert, seite:D.seite, zoom:D.zoom, marken:marker ? marker.marken.length : 0 }; }, bytes:() => D.bytes, ruhe:async () => { await marker.ruhe(); await (D.ordnen || Promise.resolve()).catch(() => {}); await entwurfKette; } };
 })();
