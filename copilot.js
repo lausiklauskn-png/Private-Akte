@@ -350,6 +350,7 @@
   }
 
   // ── Mikrofon: die Weiche aus sprache.js (Google oder Whisper auf dem Gerät), wie am Suchfeld ──────────────────────────────────
+  let startet = false;
   function mikroAus(){ if (Z.mikro && sitzung) { try { sitzung.stop(); } catch { /* schon aus */ } } Z.mikro = false; const k = $('cp-mikro'); if (k) k.classList.remove('an'); }
   function mikro(k){
     if (Z.mikro && window.PASprache && window.PASprache.hoert && window.PASprache.hoert()) { window.PASprache.stopp(); return; }
@@ -357,11 +358,11 @@
     if (!T() || !T().diktat.moeglich()) { toast('Auf diesem Gerät gibt es hier kein Mikrofon. Unter „Spracherkennung“ lässt sich „Auf dem Gerät“ wählen.'); return; }
     if (window.PASprache) window.PASprache.anker(k);
     const feld = $('cp-feld'), vor = feld.value ? feld.value.replace(/\s*$/, ' ') : '';
-    if (!sitzung) sitzung = T().diktat.sitzung({ text:t => { const f = $('cp-feld'); f.value = (f.dataset.vor || '') + t; }, zustand:an => { Z.mikro = an; const b = $('cp-mikro'); if (b) b.classList.toggle('an', an); }, hinweis:(t, fehler) => { if (fehler) toast(t); } });
+    if (!sitzung) sitzung = T().diktat.sitzung({ text:t => { const f = $('cp-feld'); f.value = (f.dataset.vor || '') + t; }, zustand:an => { if (startet) return; /* der Start ruft im Diktat zuerst stop(): das hieße „aus“, und ein zweiter Tipp finge neu an, statt zu beenden */ Z.mikro = an; const b = $('cp-mikro'); if (b) b.classList.toggle('an', an); }, hinweis:(t, fehler) => { if (fehler) toast(t); } });
     feld.dataset.vor = vor; Z.mikro = true; k.classList.add('an');
     // Klaus 02.12.2026 (Gerätetest: im Co-Piloten hörte das Mikrofon nie zu): start() ohne Text warf im Diktat der Familienakte bei
     // value.trim() – der Knopf leuchtete auf, sonst geschah nichts. Den Anfang fügt oben `vor` an, darum leer und ohne Anhängen.
-    try { sitzung.start('', false); } catch (err) { mikroAus(); toast('Das Mikrofon ließ sich nicht starten.'); }
+    startet = true; try { sitzung.start('', false); } catch (err) { mikroAus(); toast('Das Mikrofon ließ sich nicht starten.'); } finally { startet = false; if (!sitzung.active) mikroAus(); }
   }
 
   // ── Klicks, Wahlen, Formulare ─────────────────────────────────────────────────────────────────────────────────────────────────

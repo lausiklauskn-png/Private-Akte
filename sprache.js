@@ -119,6 +119,19 @@
   /* Zeitgrenze fürs Erkennen (nicht fürs Laden – der erste Download darf dauern). Für Proben über pa_sr_grenze_ms kürzer. */
   const ERKENNT_GRENZE = () => { try { const n = +localStorage.getItem('pa_sr_grenze_ms'); if (n > 0) return n; } catch { /* Speicher */ } return 120000; };
 
+  /* Aufnahme mit sicherem Ende (22.12.2026, Fund Workflow PDF Pro über HS5): der gepinnte Sprachkern verschluckt einen Stopp, der kommt, bevor das Mikrofon offen ist – es ging danach
+     auf und blieb an. Stopp vor dem Öffnen beendet darum sofort (leerer Ton = nichts gehört), und ein Mikrofon, das dann noch aufgeht, geht im selben Augenblick wieder zu.
+     Fällt weg, wenn der Sprachkern es selbst kann. */
+  function aufnehmenSicher(o = {}) {
+    if (window.__aufnahmeAlt) return K.SE.aufnehmen(o);   /* Schalter: Gegenprobe */
+    const medien = navigator.mediaDevices; let zu = false, offen = false, leer;
+    const vorher = new Promise((gut) => { leer = () => gut({ audio: new Float32Array(0), rate: 16000, sek: 0 }); });
+    const kern = K.SE.aufnehmen({ ...o, medien: medien && { getUserMedia: async (c) => { const strom = await medien.getUserMedia(c);
+      if (zu) { strom.getTracks().forEach((t) => t.stop()); throw new DOMException('beendet', 'AbortError'); } offen = true; return strom; } } });
+    kern.fertig.catch(() => {});   /* nach einem frühen Stopp wartet niemand mehr darauf */
+    return { fertig: Promise.race([kern.fertig, vorher]), stopp: () => { zu = true; if (offen) kern.stopp(); else leer(); } };
+  }
+
   /* ---------- Weiche ---------- */
   let anker = null, laufend = null;
   class Weiche {
@@ -141,10 +154,12 @@
       if (!this._i) this._i = new Original();
       this._an(this._i); this._i.start();
     }
-    start() { this._aus = false; if (this._android && android()) void this._androidLos(); else if (this._geraet && geraet(this.lang)) void this._whisper(); else this._original(); }
+    start() { this._aus = false; this._nr = (this._nr || 0) + 1; this._wartet = (this._android && android()) || (this._geraet && geraet(this.lang)); if (this._android && android()) void this._androidLos(); else if (this._geraet && geraet(this.lang)) void this._whisper(); else this._original(); }
     async _androidLos() {
+      const nr = this._nr, zu = () => nr !== this._nr;   /* inzwischen gestoppt oder neu gestartet */
       let mik = 0;
-      try { mik = await androidMikro(); } catch (f) { this._mikroWeg(f); return; }
+      try { mik = await androidMikro(); } catch (f) { if (zu()) return; this._wartet = false; this._mikroWeg(f); return; }
+      if (zu()) return; this._wartet = false;
       if (this._aus) { if (this.onend) this.onend(); return; }
       /* Teile kommen als Ergebnisse wie bei der Erkennung des Browsers: fertige Abschnitte isFinal, der laufende Abschnitt nicht – so
          steht schon Gesprochenes im Feld, auch wenn ein zweiter Tipp das Zuhören beendet. Ist die Erkennung hier nicht da, hört das
@@ -163,15 +178,17 @@
       if (this.onstart) this.onstart({});
     }
     async _whisper() {
+      const nr = this._nr, zu = () => nr !== this._nr;
       const { SE, MA } = K, a = anker || (document.activeElement !== document.body ? document.activeElement : null); anker = null;
-      if (!(await MA.mikroErlaubnis({ wo: 'diktat', schluessel: WEITER, vorher: SE.freigeben }))) { if (this.onerror) this.onerror({ error: 'not-allowed' }); if (this.onend) this.onend(); return; }
-      if (this._aus) return;
+      if (!(await MA.mikroErlaubnis({ wo: 'diktat', schluessel: WEITER, vorher: SE.freigeben }))) { if (zu()) return; this._wartet = false; if (this.onerror) this.onerror({ error: 'not-allowed' }); if (this.onend) this.onend(); return; }
+      if (this._aus || zu()) return;
       /* Gewähltes Mikrofon (P8): in der Android-App leitet AndroidDiktat den Ton für die Dauer der Aufnahme dorthin. */
       const PD = mikroDa() && window.PBAndroidDiktat && window.PBAndroidDiktat.androidDiktat();
       let mik = 0;
-      if (PD && PD.mikrofonSetzen) { try { mik = await androidMikro(); } catch (f) { this._mikroWeg(f); return; }
+      if (PD && PD.mikrofonSetzen) { try { mik = await androidMikro(); } catch (f) { if (zu()) return; this._wartet = false; this._mikroWeg(f); return; }
         if (mik) await Promise.resolve(PD.mikrofonSetzen({ id: mik })).catch(() => { mik = 0; }); }
       const loesen = () => { if (mik) { mik = 0; Promise.resolve(PD.mikrofonLoesen()).catch(() => {}); } };
+      if (zu()) { loesen(); return; } this._wartet = false;   /* inzwischen gestoppt: das Mikrofon geht nicht mehr auf */
       /* Klaus 02.12.2026 (Tablet, 0.9.21): „Modell erkennt …“ zählte bis 485 s weiter – die Rechnung des Kerns kehrte nicht zurück.
          Der Kern lässt sich beim Erkennen nicht anhalten; nach ERKENNT_GRENZE löst sich die Hülle von ihm (späte Antworten zählen
          nicht mehr), die Anzeige geht weg, und das System hört zu (fail-soft wie bei einem Fehler). */
@@ -181,7 +198,7 @@
           if (Original) { this._original(); return; } if (this.onerror) this.onerror({ error: 'geraet' }); }
         else if (rueckfall && !this._aus) { melde('Auf dem Gerät hat es nicht geklappt – ' + SYSTEM + ' hört zu.'); this._original(); return; }
         if (this.onend) this.onend(); };
-      const Klasse = SE.geraetErkennung({ stufe: E.stufe, beiPhase: (p) => { if (los) return; denkt(a, PHASE[p] || '');
+      const Klasse = SE.geraetErkennung({ stufe: E.stufe, aufnahme: aufnehmenSicher, beiPhase: (p) => { if (los) return; denkt(a, PHASE[p] || '');
         if (p === 'erkennt') { clearTimeout(grenze); grenze = setTimeout(() => { if (this._w) this._w.abort(); ende(true); }, ERKENNT_GRENZE()); } } });
       const w = new Klasse(); this._w = w; laufend = this; w.lang = this.lang;
       w.onstart = (e) => !los && this.onstart && this.onstart(e);
@@ -193,8 +210,10 @@
     /* Gewähltes Mikrofon nicht verbunden: das Diktat endet wie ohne Mikrofon (keine Schleife), die eigene Meldung kommt danach, damit sie
        stehen bleibt (das Diktat zeigt sonst „Kein Mikrofon verfügbar“). */
     _mikroWeg(f) { if (this.onerror) this.onerror({ error: 'audio-capture' }); if (this.onend) this.onend(); setTimeout(() => mikroFehlt(f), 0); }
-    stop() { if (this._h) this._h.stopp(); else if (this._w) this._w.stop(); else if (this._i) this._i.stop(); }
-    abort() { this._aus = true; if (this._h) this._h.stopp(); else if (this._w) this._w.abort(); else if (this._i && this._i.abort) this._i.abort(); }
+    /* Stopp, während die Erlaubnis abgefragt oder das Mikrofon gesucht wird: gleich zu Ende, nichts geht mehr auf. */
+    _vorbei(fehler) { this._nr++; this._wartet = false; if (fehler && this.onerror) this.onerror({ error: fehler }); if (this.onend) this.onend(); }
+    stop() { if (this._wartet && !window.__aufnahmeAlt) this._vorbei('no-speech'); else if (this._h) this._h.stopp(); else if (this._w) this._w.stop(); else if (this._i) this._i.stop(); }
+    abort() { this._aus = true; if (this._wartet && !window.__aufnahmeAlt) this._vorbei(''); else if (this._h) this._h.stopp(); else if (this._w) this._w.abort(); else if (this._i && this._i.abort) this._i.abort(); }
   }
   function weicheSetzen() {
     if (window.SpeechRecognition === Weiche) return;
@@ -305,7 +324,7 @@
     const stufen = FOLGE.filter((y) => da[y]); if (!stufen.length) return;
     if (!(await MA.mikroErlaubnis({ wo: 'testfeld', schluessel: WEITER, vorher: SE.freigeben }))) { melde('Ohne Mikrofon-Erlaubnis geht es nicht.'); return; }
     T.laeuft = 'whisper-hoert'; T.offen = true; zeichne();
-    T.aufn = SE.aufnehmen({ maxSek: 60, stilleEnde: Infinity });   /* hört bis „Fertig“ */
+    T.aufn = aufnehmenSicher({ maxSek: 60, stilleEnde: Infinity });   /* hört bis „Fertig“ */
     let ton; try { ton = await T.aufn.fertig; } catch (e) { T.aufn = null; T.laeuft = ''; zeichne(); melde(String((e && e.message) || e)); return; }
     T.aufn = null; T.laeuft = 'rechnet'; zeichne();
     for (const x of stufen) {
