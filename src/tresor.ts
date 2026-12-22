@@ -56,7 +56,7 @@ import { dokumenteFelderSetzen, dokumenteFelderZurueck, vorbildUnterlagen, dokum
 import { vorbildPlan, planSatz, titelPlan, titelSatz, titelFuerAuswahl, neuEinordnenPlan, vorbildZeilen, mitVorbild, NEU_EINGEORDNET, VON_KI, FELD_WORT, type AkteFeld, type AkteUnterlage, type VorbildPlan } from "../klone/familienakte/lib/akte-vorbild.ts";
 import { personKandidaten } from "../klone/familienakte/app/person-kandidaten.ts";
 import { zahlendreherWarnung } from "../klone/familienakte/lib/nummer-pruefung.ts";
-import { leckPruefen, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenHaushalt, rahmenMerken, rahmenPersonImText, rahmenPersonenStand } from "./rahmen-akte.ts";
+import { leckPruefen, rahmenBekannt, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenHaushalt, rahmenMerken, rahmenPersonImText, rahmenPersonenStand } from "./rahmen-akte.ts";
 import { familyDocumentSearchText } from "../klone/familienakte/lib/family-search-text.ts";
 import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/app/browser-modelle.ts";
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
@@ -1340,7 +1340,10 @@ const kisort = {
     // lesbaren Firmen („Testfeld Bau GmbH“ zu „Mara Testfeld“). Firmen, Stellen und Berufe selbst sind kein Leck (Klaus 29.11.,
     // Gerätetest 0.4.28: „Bulex Rechtsanwalt“, „Rechtsanwalt“ hielten Dateien zurück; `echteLecks` aus dem Klon). Zurück bleibt nur,
     // was danach noch durchscheint – mit Angabe.
-    const bau = (verdecken: string[]) => {
+    // Die Maske des Organizers kennt die Akte nicht: „Brief an Jörg Müller“ ohne Anrede blieb lesbar (22.12.2026). Darum geht mit, wer und was in der Akte steht.
+    await akten.lesen(); const bekannt = rahmenBekannt();
+    const bau = (weitere: string[]) => {
+      const verdecken = [...new Set([...bekannt, ...weitere])];
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
       const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(fremdeEntschaerfen(x.text)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
       const m = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });

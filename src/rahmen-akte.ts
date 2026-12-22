@@ -56,6 +56,9 @@ let stand = "";
 /** FA 2.28.131: Prüfwert der Personen für den Organizer (`DO_RAHMEN.personenStand`) – keine Angabe, nur der Prüfwert. */
 export const rahmenPersonenStand = (): string => (globalThis as { __personenStandAlt?: boolean }).__personenStandAlt ? "" : (stand || personenStand(abgleich));
 
+/** Namen, Anschriften, Telefon, E-Mail und Vertragsnummern der Akte für „Mit großer KI sortieren“ – nur auf dem Gerät, zum Verdecken. */
+export const rahmenBekannt = (): string[] => (globalThis as { __bekanntAlt?: boolean }).__bekanntAlt ? [] : [...profil.personen]; // Schalter: Gegenprobe
+
 /** HS4 3c: Text, der den Organizer Richtung KI verlässt, gegen das Profil der Akte prüfen. Nie den Fund zurückgeben.
  *  Leeres Profil (Akte nicht geladen, keine Personen) zählt als Leck – ungeprüft geht nichts hinaus. */
 export function leckPruefen(text: string): LeckErgebnis {
