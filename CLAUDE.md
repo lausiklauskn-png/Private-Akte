@@ -68,6 +68,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
     `--pruefen` in `npm test` und CI. Der Markier-Baustein schreibt „Workflow PDF Pro“ als Verfasser; beim Speichern wird daraus „Private Akte“ (Wunsch an die Quelle: Name als Angabe).
     Farben am Wort und Notizzettel kommen mit Workflow PDF Pro 1.0.31.
   - Probe `tests/dokument-0958.cjs` 40 (3 Teile zugleich; GEGEN=1…4 je rot), Fotos `docs/vorschau/dokument-0958/`. Am Gerät ungeprüft (Spreizen, Ziehen mit dem Finger, echte Scans).
+- **Stufe 3, Einstellungen als eine Liste** (`fEinst`, `einstZeilen` in `app.js`; ⋯ › „Einstellungen“): je Zeile 36 px Symbol · Titel · Zustand (rot „…?“ = offener Schritt, der sein muss,
+  grün „… ✓“ = erledigt, grau = Wahl). Kein zweiter Ort für eine Einstellung: ein Tipp öffnet das vorhandene Fenster, „‹ Einstellungen“, Zurück und Esc führen zur Liste (`s.ausEinst`, gilt bis `zu()`).
+  Farbe je Programm (`pa_farben_v1`) und Tooltips (`pa_tipps_aus_v1`) bleiben jetzt über den Neustart. Der ✦ ist über der Liste aus.
+  - **Fehler aus 0.9.56 behoben:** `farbeAkte()` setzte `style.cssText` und löschte damit `--unten-frei` – nach jedem Start und Farbwechsel lag Fixiertes wieder unter der Navigationsleiste.
+    Am `<html>` nie `cssText` setzen, immer `setProperty`.
+  - Probe `tests/einstellungen-0958.cjs` 36 (GEGEN=1 → 12 rot), Fotos `docs/vorschau/einstellungen-0958/`. Am Gerät ungeprüft.
 - **configChanges** um fontScale, fontWeightAdjustment, layoutDirection, colorMode, touchscreen ergänzt; die Schriftgröße zieht `onConfigurationChanged` nach (`setTextZoom`). `test-native` 79. Am Gerät ungeprüft.
 - Proben: Fassung wird gelesen statt eingetragen (`probe.cjs`, `copilot.cjs`); `NUR=handy|pc` teilt `probe.cjs`. `rahmen.cjs` war auf main rot (Zeile „Sortieren“ am Handy über der Kante) – behoben, 36.
 

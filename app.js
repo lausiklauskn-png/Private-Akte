@@ -45,6 +45,7 @@ const P = {
  drucker:'<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
  karte:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/>',
  schild:'<path d="M12 2 4 5v6c0 5 3.400 9.300 8 11 4.600-1.700 8-6 8-11V5Z"/><path d="m8.500 12 2.500 2.500 4.500-5"/>',
+ regler:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',
  mehr:'<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>',
  maske:'<path d="M3 6c3 0 5-1 9-1s6 1 9 1c0 7-3 12-9 12S3 13 3 6Z"/><path d="M7 10h3m4 0h3"/>',
  mikro:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
@@ -67,10 +68,13 @@ const FARBEN = {
 };
 const WAHL = [['auto','Wie die Kachel'],['blau','Wasserblau'],['gruen','Wassergrün'],['gelb','Helles Gelb'],['koralle','Koralle'],['kraeftig','Kräftig']];
 const KACHEL = {akte:'see',buero:'blau',geld:'gelb',sort:'gruen',mail:'koralle',kal:'flieder',pdf:'koralle'};
-const farbwahl = {};                                   // je Programm gemerkt (nur für diese Sitzung)
+const FARBMERK = 'pa_farben_v1', TIPPMERK = 'pa_tipps_aus_v1';
+const farbwahl = {};                                   // je Programm gemerkt, seit 0.9.58 auch über den Neustart (vorher nur für die Sitzung)
+try { const m = JSON.parse(localStorage.getItem(FARBMERK) || '{}'); for (const [k, v] of Object.entries(m || {})) if (Object.hasOwn(KACHEL, k) && WAHL.some(w => w[0] === v)) farbwahl[k] = v; } catch { /* ohne Speicher gilt die Farbe ab Werk */ }
 const farbe = ort => FARBEN[(farbwahl[ort] && farbwahl[ort] !== 'auto') ? farbwahl[ort] : KACHEL[ort]];
 const farbStil = ort => { const f = farbe(ort); return `--k1:${f.k[0]};--k2:${f.k[1]};--k3:${f.k[2]};--schrift:${f.schrift};--akz:${f.akz};--fl:${f.fl}`; };
-function farbeAkte(){ document.documentElement.style.cssText = farbStil('akte'); document.querySelector('meta[name=theme-color]').content = farbe('akte').k[1]; }
+/* Einzeln setzen, nie cssText: der löschte --unten-frei mit (Fund 22.12.2026), nach Start und Farbwechsel lag Fixiertes wieder unter der Navigationsleiste. */
+function farbeAkte(){ for (const x of farbStil('akte').split(';')) { const i = x.indexOf(':'); if (i > 0) document.documentElement.style.setProperty(x.slice(0, i), x.slice(i + 1)); } document.querySelector('meta[name=theme-color]').content = farbe('akte').k[1]; }
 
 /* ---------- Beispieldaten (alles erfunden) ---------- */
 const BEREICHE = [
@@ -134,7 +138,7 @@ const mails = [
  {von:'Autowerkstatt Beispiel',betreff:'Kostenvoranschlag',anlage:'Kostenvoranschlag.pdf',vorschlag:'kauf',vorgang:'Auto'}
 ];
 const geld = { start:600, posten:[{t:'Monatsgeld November',b:600,w:'Haushalt'},{t:'Wochenmarkt',b:-18.50,w:'Lebensmittel'}], bonNr:0, docId:null, gegeben:false, vor:'' };
-const s = { tipps:true, ansicht:'start', bereich:null, frage:'', wahl:new Set(), reisen:0, offen:null, teil:'start', scan:false, zuDoc:null };
+const s = { tipps: (() => { try { return localStorage.getItem(TIPPMERK) !== '1'; } catch { return true; } })(), ansicht:'start', bereich:null, frage:'', wahl:new Set(), reisen:0, offen:null, teil:'start', scan:false, zuDoc:null };
 const sprech = { sitzung:null, an:false, startet:false };
 /* Bedeutungssuche: geladen = Modell liegt geprüft auf dem Gerät; frage = ob die Zeile „Ja/Nein“ nach diesem „Finden“ zu sehen ist. */
 const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:'', sucht:false, treffer:[], zu:'' };
@@ -610,8 +614,8 @@ function vBaum(){
 }
 
 /* ---------- Fenster ---------- */
-function fenster(html, klasse='', stil=''){ $('fensterort').innerHTML = `<div class="schleier" data-a="zu-aussen"><div class="fenster ${klasse}" ${stil?`style="${stil}"`:''} role="dialog" aria-modal="true">${html}</div></div>`; }
-function zu(){ $('fensterort').innerHTML = ''; s.offen = null; }
+function fenster(html, klasse='', stil=''){ $('fensterort').innerHTML = `<div class="schleier" data-a="zu-aussen"><div class="fenster ${klasse}" ${stil?`style="${stil}"`:''} role="dialog" aria-modal="true">${s.ausEinst ? `<button class="einst-zur" data-a="einst">${ic('zurueck')} Einstellungen</button>` : ''}${html}</div></div>`; }
+function zu(){ $('fensterort').innerHTML = ''; s.offen = null; s.ausEinst = false; }
 function menueZu(){ $('menueort').innerHTML = ''; }
 const fk = (t, u='', extra='') => `<div class="fkopf"><h2>${t}${u?`<small>${u}</small>`:''}</h2>${extra}<button class="rund" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>`;
 function fDoc(id){
@@ -863,7 +867,7 @@ function fMehr(){
   menue(`<div class="lm-kopf"><span>Alle Knöpfe</span><button class="geist lm-zu" data-a="lm-zu" aria-label="Schließen">${ic('zu')}</button></div>
    ${ueber.length ? `<div class="lm-raster lm-ueber" data-zieh-gruppe="lm">${ueber.map(kachel).join('')}</div>` : ''}
    <div class="lm-raster" data-zieh-gruppe="lm">${rest.map(kachel).join('')}</div>
-   <div class="lm-unten"><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
+   <div class="lm-unten"><button data-a="einst" data-ort="akte">${ic('regler')} Einstellungen</button><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
   lmPassen();
 }
 /* Wörter der Kacheln nie mitten im Wort umbrechen (Klaus' Regel „Texte nie über den Rand“; Abgleich Familienakte 2.28.107 `akPassen`):
@@ -984,7 +988,7 @@ const A = {
  sprache: () => { menueZu(); if (!window.PASprache) { toast('Die Spracherkennung ist noch nicht geladen.'); return; } fenster(fk('Spracherkennung') + '<div id="pa-sr"></div>', 'sprache'); window.PASprache.zeichneIn($('pa-sr')); },
  wo: (e, ev) => { ev.preventDefault(); document.getElementById('wo-liegt-was').scrollIntoView({behavior:'smooth'}); },
  farbe: e => fFarbe(e.dataset.ort || 'akte'),
- 'farbe-wahl': e => { const wo = e.dataset.ort; farbwahl[wo] = e.dataset.farbe; menueZu(); if (wo === 'akte') farbeAkte(); else fStadt(wo); },
+ 'farbe-wahl': e => { const wo = e.dataset.ort; farbwahl[wo] = e.dataset.farbe; merkSchreiben(FARBMERK, farbwahl); menueZu(); if (wo === 'akte') farbeAkte(); else fStadt(wo); },
  drucken: () => { menueZu(); fDrucken(); },
  doppelte: () => { menueZu(); fDoppelte(); },
  steuer: () => { menueZu(); fSteuer(); },
@@ -1011,7 +1015,7 @@ const A = {
    <div class="logos"><figure><img src="./bilder/logo-basic-rund.png" alt="Zeichen der Basic-Fassung auf Weiß">Basic<br>diese Web-App</figure><figure><img src="./bilder/logo-pro-rund.png" alt="Zeichen der Pro-Fassung mit buntem Rand">Pro<br>bunter Rand</figure></div>
    <label class="schalter"><input type="checkbox" data-tippwahl ${s.tipps?'checked':''}> Tooltips an den Knöpfen anzeigen</label>
    <p style="font-size:13.5px"><a href="./rechtliches.html">Impressum, Datenschutz, Haftungsausschluss, Lizenz &amp; Copyright</a></p>
-   <p class="hinweis">Vorschau ${FASSUNG}. Alles ist ein Beispiel, nichts wird gespeichert.</p>`); },
+   <p class="hinweis">Fassung ${FASSUNG}</p>`); },
  sicherung: async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(); },
  viele: () => { menueZu(); fRahmen('organizer'); },
  wfpdf: () => { menueZu(); fRahmen('wfpdf'); },
@@ -1088,7 +1092,7 @@ const A = {
  teilen: () => toast('Hier öffnet sich das Teilen-Fenster des Geräts (Beispiel).')
 };
 document.addEventListener('click', ev => { const e = ev.target.closest('[data-a]'); if (e && A[e.dataset.a]) A[e.dataset.a](e, ev); });
-document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('strong[data-a="heim"]')) return A.heim(); if (ev.key === 'Escape') { if ($('menueort').innerHTML) menueZu(); else zu(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('strong[data-a="heim"]')) return A.heim(); if (ev.key === 'Escape') { if ($('menueort').innerHTML) menueZu(); else if (s.ausEinst) fEinst(); else zu(); } });
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.dataset.wahl) { const i = +t.dataset.wahl; t.checked ? s.wahl.add(i) : s.wahl.delete(i); zeigen(); }
@@ -1937,6 +1941,49 @@ function einrichtenLeiste(){
   if (!zeig.length) return '<div id="einrichten"></div>';
   return `<div id="einrichten"><div class="einr" role="group" aria-label="Einrichten">${zeig.map(x => `<button class="einr-k" data-a="einr-tipp" data-id="${x.id}" data-ziel="${x.a}" data-stand="${x.st}" ${x.st === 'grau' && !(m.weg || {})[x.id] ? 'disabled' : ''}>${x.st === 'gruen' ? '✓ ' : ''}${x.t}</button>`).join('')}</div></div>`;
 }
+/* ---------- Einstellungen als eine Liste mit Zustand (0.9.58, Übernahme aus Workflow PDF Pro) ----------
+   Je Zeile Symbol · Titel · Zustand: rot „…?“ = offener Schritt, der sein muss; grün „… ✓“ = erledigt; grau = Wahl oder Angabe, nie grün für
+   Offenes. Ein Tipp öffnet, was es schon gibt (kein zweiter Ort für dieselbe Einstellung); „‹ Einstellungen“, Zurück und Esc führen zur Liste. */
+function einstZeilen(){
+  const l = [], z = (id, icon, t, art, st, aus) => l.push({id, icon, t, art, st, aus}), t = T();
+  const am = sichAmpel(), kann = !!(t && t.sicherung && t.sicherung.ordnerWaehlbar()), letzt = letzterExport();
+  if (sich.kopie) z('sicherung', 'schild', 'Tresor & Sicherung', am.stufe === 'rot' ? 'rot' : am.stufe === 'gut' ? 'gruen' : 'grau', am.stufe === 'rot' ? 'Sicherung?' : am.stufe === 'gut' ? 'gesichert ✓' : 'wartet');
+  else z('sicherung', 'schild', 'Tresor & Sicherung', kann && backupNoetig() && (echt.liste || []).length ? 'rot' : letzt && !backupNoetig() ? 'gruen' : 'grau', kann && backupNoetig() && (echt.liste || []).length ? 'Sicherung?' : letzt && !backupNoetig() ? 'gesichert ✓' : kann ? 'nichts zu sichern' : 'geht hier nicht');
+  if (paTresor()) { const st = (tz.zustand || {}).status; z('protresor', 'ordner', 'Pro-Tresor', st === 'offen' ? 'gruen' : 'rot', st === 'offen' ? 'verbunden ✓' : st === 'gesperrt' ? 'gesperrt?' : st === 'nicht_erreichbar' ? 'nicht erreichbar?' : 'verbinden?'); }
+  const n = AK().personen.length; z('personen', 'person', 'Personen', n ? 'gruen' : 'grau', n ? `${n} ${n === 1 ? 'Person' : 'Personen'} ✓` : 'keine');
+  z('copilot', 'ki', 'Co-Pilot ✦', 'grau', kiSchluesselDa() ? 'Direkt' : 'Kopieren');
+  z('sprache', 'mikro', 'Spracherkennung', 'grau', spracheDa() ? (window.PASprache ? window.PASprache.beschreibung() : 'an') : 'geht hier nicht');
+  if (t && t.bedeutung.moeglich() && bed.geladen !== null) z('bedeutung', 'lupe', 'Suche nach Bedeutung', bed.geladen ? 'gruen' : 'grau', bed.phase ? 'lädt …' : bed.geladen ? 'an ✓' : 'aus');
+  z('farbe', 'palette', 'Farbe der Akte', 'grau', (WAHL.find(w => w[0] === (farbwahl.akte || 'auto')) || WAHL[0])[1]);
+  z('leiste', 'mehr', 'Knöpfe der Leiste', 'grau', leisteEigen() ? 'eigene' : 'ab Werk');
+  z('tipps', 'notiz', 'Tooltips an den Knöpfen', 'grau', s.tipps ? 'an' : 'aus', s.tipps);
+  z('fassung', 'pfeil', nativUpdates() ? 'Updates' : 'Fassung', upd.neu ? 'rot' : 'grau', upd.neu ? `${upd.neu} da?` : FASSUNG);
+  z('hilfe', 'buch', 'Hilfe', 'grau', '');
+  z('recht', 'karte', 'Impressum & Datenschutz', 'grau', '');
+  return l;
+}
+const einstListe = () => einstZeilen().map(x => `<button class="ez" data-a="einst-auf" data-id="${x.id}" ${x.aus === undefined ? '' : `role="switch" aria-checked="${!!x.aus}"`}>${ic(x.icon)}<span class="ez-t">${esc(x.t)}</span><span class="ez-z" data-stand="${x.art}">${esc(x.st)}</span>${x.aus === undefined ? ic('weiter') : ''}</button>`).join('');
+function einstNeu(){ const o = $('einst-liste'); if (!o) return; const h = einstListe(); if (o.innerHTML === h) return; const f = document.activeElement && document.activeElement.closest('.ez'), id = f && f.dataset.id; o.innerHTML = h; if (id) { const b = o.querySelector(`[data-id="${id}"]`); if (b) b.focus({preventScroll:true}); } }
+function fEinst(){
+  s.ausEinst = false; menueZu(); fenster(`${fk('Einstellungen')}<div class="einst-liste" id="einst-liste">${einstListe()}</div>`, 'einst');
+  Promise.all([kopieLaden(), tresorZustand(), bed.phase ? null : bedPruefen()]).then(einstNeu, einstNeu);
+}
+function einstBedZeigen(){ einstNeu(); const o = $('einst-bed'); if (!o) return;
+  o.innerHTML = bed.phase || bed.fehler ? bedZeile() : bed.geladen ? '<p class="hinweis">Eingerichtet. „Finden“ findet auch, was nur dem Sinn nach passt.</p>'
+    : `<div class="reihe"><button class="knopf gruen" data-a="bed-ja">Sprachmodell laden</button>${infoI('„Finden“ findet dann auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).')}</div>`; }
+const EINST_ZIEL = {
+  sicherung: () => A.export(), protresor: () => A['einr-tresor'](), sprache: () => A.sprache(), hilfe: () => A.hilfe(),
+  bedeutung: () => { fenster(`${fk('Suche nach Bedeutung')}<div id="einst-bed"></div>`); einstBedZeigen(); },
+};
+Object.assign(A, {
+ einst: () => fEinst(),
+ 'einst-auf': async (e) => { const id = e.dataset.id;
+   if (id === 'tipps') { s.tipps = !s.tipps; merkSchreiben(TIPPMERK, s.tipps ? 0 : 1); einstNeu(); return; }
+   if (EINST_ZIEL[id]) { s.ausEinst = true; await EINST_ZIEL[id](); return; }
+   zu();
+   if (id === 'personen') A.geh({dataset:{zu:'akten'}}); else if (id === 'copilot') A['einr-ki'](); else if (id === 'farbe') fFarbe('akte'); else if (id === 'leiste') fMehr();
+   else if (id === 'fassung') A['neu-laden'](); else if (id === 'recht') location.href = './rechtliches.html'; },
+});
 function einrNeu(){ const e = $('einrichten'); if (!e || s.ansicht !== 'start' || s.frage) return; const h = einrichtenLeiste(); if (h !== e.outerHTML) e.outerHTML = h; }
 /* Der Co-Pilot ist kein Fenster: ob ein Schlüssel dazugekommen ist, sieht die Leiste alle paar Sekunden nach (nur solange sie rote Knöpfe trägt). */
 setInterval(() => { if (document.querySelector('#einrichten .einr-k[data-stand=rot]')) einrNeu(); }, 3000);
@@ -2206,7 +2253,7 @@ document.addEventListener('input', ev => { if (ev.target.matches('textarea.feld'
 document.addEventListener('input', ev => { if (ev.target.id === 'ki-fragen') { const p = $('ki-fragen-klar'); if (p) p.textContent = T().kisort.klar(ev.target.value); } });
 document.addEventListener('pointerdown', tippWeg);
 addEventListener('scroll', tippWeg, true);
-document.addEventListener('change', ev => { if (ev.target.matches('[data-tippwahl]')) { s.tipps = ev.target.checked; toast(s.tipps ? 'Tooltips sind an.' : 'Tooltips sind aus.'); } });
+document.addEventListener('change', ev => { if (ev.target.matches('[data-tippwahl]')) { s.tipps = ev.target.checked; merkSchreiben(TIPPMERK, s.tipps ? 0 : 1); toast(s.tipps ? 'Tooltips sind an.' : 'Tooltips sind aus.'); } });
 
 /* ---------- Suchfeld: X löscht die Eingabe, Mikrofon spricht sie ein (Diktat der Familienakte über tresor.js) ---------- */
 const suchFeld = () => document.querySelector('.suche input[name=q]');
@@ -2262,7 +2309,7 @@ function bedZeile(){
   if (!bed.frage) return '';
   return `<div class="bedzeile" id="bed-frage"><span><b>Auch nach Bedeutung suchen?</b> Dann findet „Finden“ auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).</span><button class="knopf klein" data-a="bed-ja">Ja</button><button class="knopf hell klein" data-a="bed-nein">Nein</button></div>`;
 }
-function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); const t = $('trefferort'); if (t && s.frage) t.innerHTML = treffer(); }
+function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); einstBedZeigen(); const t = $('trefferort'); if (t && s.frage) t.innerHTML = treffer(); }
 async function bedPruefen(){ try { if (T() && T().bedeutung.moeglich()) bed.geladen = (await T().bedeutung.zustand()).geladen; } catch (e) { bed.geladen = null; } bedZeigen(); }
 async function bedSuchen(){
   const frage = s.frage; if (!frage || !bed.geladen || !T() || echt.liste === null) return;
@@ -2703,7 +2750,7 @@ addEventListener('popstate', () => {
   }
   zur.tiefe--;
   if ($('vollbild')) vollbildZu();
-  else if ($('fensterort').innerHTML) zu();
+  else if ($('fensterort').innerHTML) { if (s.ausEinst) fEinst(); else zu(); }
   else if ($('menueort').innerHTML) menueZu();
   else if (window.PADok && PADok.offen) PADok.zu().then(zu => { if (!zu) zurAbgleich(); });
   else if ($('rahmenort').innerHTML) rahmenZu();

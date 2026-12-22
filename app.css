@@ -914,3 +914,17 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .angefangen span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 0.9.58 (Probe rahmen.cjs, auf main rot seit dem breiteren „Sortieren“ von 0.9.54): schmal bricht die Zeile um, statt links über die Kante zu ragen */
 @media(max-width:699px){.ekopf .sortzeile{flex:1 1 auto}}
+/* Einstellungen als eine Liste (0.9.58): Zeile 36 px, Zustand rechts, keine Kästen. */
+.einst-liste{display:flex;flex-direction:column}
+.ez{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:4px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.ez:last-child{border-bottom:0}
+.ez:hover{background:color-mix(in srgb,var(--akz) 7%,transparent)}
+.ez>.icon{width:18px;height:18px;flex:none;color:var(--akz)}
+.ez>.icon:last-child{width:14px;height:14px;color:var(--muted)}
+.ez-t{flex:0 0 auto;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ez-z{flex:0 1 auto;margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
+.ez-z[data-stand=rot]{color:#b3261e;font-weight:600}
+.ez-z[data-stand=gruen]{color:#1f7a4d}
+.ez[role=switch] .ez-z{margin-right:24px}
+.einst-zur{display:inline-flex;align-items:center;gap:4px;min-height:28px;margin:0 0 4px -4px;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--akz);font:inherit;font-size:13px;cursor:pointer}
+.einst-zur .icon{width:14px;height:14px}
