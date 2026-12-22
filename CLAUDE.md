@@ -86,9 +86,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Nur ein unsichtbares Zeichen zwischen zwei Namen** („Mara<U+200B>Testfeld“; auch in 0.9.60 lesbar): `grenzenZeigen` (Teil von `glaetten`) setzt dort ein Leerzeichen, bei weichem Trennzeichen zwischen zwei Nachnamen
   einen Bindestrich; „Winter<U+00AD>reifen“ und „Ma<U+00AD>ra“ bleiben ein Wort. GROSSBUCHSTABEN nur mit gebräuchlichem Vornamen links. **Regel (Fund der FA): unsichtbare Zeichen immer in EINER Zeichenklasse
   `[…]+`, nie als Auswahl `(a|b)+`** – die läuft sich bei langen Ketten fest (Probe bis 150 000 Zeichen).
+  **Und nie mitten in einer Kette neu ansetzen** (0.9.62): U+3164, U+115F, U+1160, U+FFA0 sind unsichtbar UND Buchstabe; an 10 000 davon rechnete 0.9.61 rund 5 s, an 50 000 über eine Minute (kein Leck, nur ein Hänger;
+  Trennregel und Mail-Erkennung). U+034F und U+FE0F waren nicht betroffen. Bleibt langsam: Ketten sichtbarer Akzente (50 000 Zeichen rund 10 s, Umwandlung des Browsers).
 - Wächter (`leckPruefen`): Sonderstriche zählen als Lücke, sonst fiele „Testfeld‑Probewald“ (U+2011) nicht mehr auf; er bemerkt auch zusammengeklebte Namen („MaraTestfeld“).
 - **Offen:** der Organizer im Rahmen rechnet beides mit seiner eigenen Maske (Klon); kommt mit DO #231 bzw. dem FA-PR. Bei „Direkt mit Claude“ hält der Wächter Namen der Akte auf, beim Kopieren nicht.
-- Vergleich gegen 0.9.60 (82 eigene Sätze, 680 Texte; Co-Pilot, Sortieren, Stapel): nichts neu lesbar. Proben `ki-schnitt-0960` 38 (GEGEN 1, 3, 4, 5, 6 Rückweg, 7 Tabellen, 8 Doppelnamen, 9 unsichtbares Zeichen, 10 Auswahl statt Zeichenklasse → rot), neu `organizer-maske-0961` 3
+- Vergleich gegen 0.9.60 (82 eigene Sätze, 680 Texte; Co-Pilot, Sortieren, Stapel): nichts neu lesbar. Proben `ki-schnitt-0960` 38 (GEGEN 1, 3, 4, 5, 6 Rückweg, 7 Tabellen, 8 Doppelnamen, 9 unsichtbares Zeichen, 10 Auswahl statt Zeichenklasse, 11 Ansatz mitten in der Kette → rot), neu `organizer-maske-0961` 3
   (ganzer Weg im echten Organizer; GEGEN=1 → rot), beide im Job `datenschutz`.
 - **Haushalt für den Organizer:** `rahmen.haushalt()` ist nur noch `null`, solange die Akte lädt (der Organizer 0.4.52 hält dann an); ohne Personen `{ name: "", personen: [] }`. Probe `person-im-text` 16.
 - **Rest in 0.9.60 behoben:** `anfangSichern` ließ Ziffern einer IBAN stehen, wenn ein Ausschnitt genau an deren Leerzeichen begann (Fund der FA).

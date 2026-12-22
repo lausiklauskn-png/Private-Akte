@@ -22,7 +22,8 @@ const ARABISCH = /\p{Script=Arabic}/u;
 /** Steht zwischen zwei Wörtern NUR ein unsichtbares Zeichen („Mara\u200bTestfeld“, „Testfeld\u00adProbewald“, „IBAN\u200bDE89“), klebten sie beim Herausnehmen zusammen, und keine
  *  Regel erkannte den Namen mehr (HS5 22.12.2026). Dort kommt ein Leerzeichen hin: klein → groß, klein → Ziffer, Ziffer → Wort, vor einer IBAN; in GROSSBUCHSTABEN nur, wenn
  *  links ein Vorname steht. „Winter\u00adreifen“, „Ma\u00adra“ und „DE89 37\u00ad04“ bleiben ein Wort. */
-const UNSICHTBAR = "[\\p{Default_Ignorable_Code_Point}\\p{Cf}]+", GRENZE = new RegExp(`(?<=\\p{Ll})${UNSICHTBAR}(?=[\\p{Lu}\\d])|(?<=\\d)${UNSICHTBAR}(?=\\p{Lu}\\p{Ll})|(?<=\\p{L})${UNSICHTBAR}(?=[A-Z]{2}\\d{2}(?!\\d))`, "gu");
+// Eine Kette wird nur an ihrem Anfang probiert: U+3164, U+115F u. a. sind unsichtbar UND Buchstabe, sonst begänne die Suche an jeder Stelle neu (10 000 Zeichen: 5 s, 0.9.61).
+const EINS = "[\\p{Default_Ignorable_Code_Point}\\p{Cf}]", UNSICHTBAR = `${EINS}+`, GRENZE = new RegExp(`(?<=\\p{Ll})${UNSICHTBAR}(?=[\\p{Lu}\\d])|(?<=\\d)${UNSICHTBAR}(?=\\p{Lu}\\p{Ll})|(?<!${EINS}|\\s)${UNSICHTBAR}(?=[A-Z]{2}\\d{2}(?!\\d))`, "gu");
 /** Weiches Trennzeichen zwischen zwei Namen ohne Vornamen links („Testfeld\u00adProbewald“): dort ist es der Bindestrich eines Doppelnamens. */
 const WEICH = /(?<![\p{L}\p{N}])(\p{Lu}\p{Ll}{2,})\u00ad(\p{Lu}\p{Ll}{2,})(?![\p{L}\p{N}])/gu;
 const GROSS = new RegExp(`(?<![\\p{L}\\p{N}])(\\p{Lu}{3,})${UNSICHTBAR}(\\p{Lu}{3,})(?![\\p{L}\\p{N}])`, "gu"), titel = (w: string) => w[0] + w.slice(1).toLocaleLowerCase("de");
@@ -49,11 +50,13 @@ export function ganzeAngaben(text: string, personen: string[]): string[] {
 export function mailsVerdecken(text: string, map: Record<string, string>, bleibt: string[] = []): { text: string; map: Record<string, string> } {
   if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return { text, map };
   const neu = { ...map }, frei = new Set(bleibt.map((x) => x.trim().toLowerCase()));
-  const t = text.replace(/[\p{L}\d][\p{L}\d._%+-]*@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/gu, (m) => {
+  const adresse = (m: string) => {
     if (frei.has(m.toLowerCase())) return m;
     let k = Object.keys(neu).find((x) => neu[x].toLowerCase() === m.toLowerCase()); if (k) return k;
     let n = 1; while (`⟦MAIL-${n}⟧` in neu) n++; k = `⟦MAIL-${n}⟧`; neu[k] = m; return k;
-  });
+  };
+  // Erst die Stücke heraus, in denen eine Adresse stehen kann: über den ganzen Text gesucht, begänne das Muster in einer langen Buchstabenkette an jeder Stelle neu
+  const t = text.replace(/[\p{L}\d._%+@-]+/gu, (z) => /@[\p{L}\d-]+\.[\p{L}\d.-]*\p{L}{2}/u.test(z) ? z.replace(/[\p{L}\d][\p{L}\d._%+-]*@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/gu, adresse) : z);
   return { text: t, map: neu };
 }
 /** Dasselbe für die Namen und Stellen, nach denen gesucht wird. */
