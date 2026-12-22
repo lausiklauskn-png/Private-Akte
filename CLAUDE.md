@@ -57,6 +57,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   4. **Rahmen schließen:** ein Datensatz, den Workflow PDF oder der Organizer beim Tipp auf „‹ Akte“ gerade schreibt, war weg. `rahmenAbraeumen` lässt den Rahmen unsichtbar stehen, bis
      `paFertig` seiner Brücke meldet (höchstens 2 s); derselbe Klon lädt erst danach neu.
   5. **Angefangenes** (`pa_angefangen_v1`): beendet Android die App, wird Getipptes aus Stift/Steckbrief beim nächsten Start angeboten („Angefangen: … · Weiter · ×“), nie still übernommen.
+- **Kern Workflow PDF 1.2.6** (Klon `workflow-pdf` @ `39dc2de`, HS5 22.12.): lange Arbeit (Stapel, Prüfung, Übersetzung) schreibt über `WFP.dokSetzen` nur ihre eigenen Angaben, Gelöschtes kommt
+  nicht zurück; läuft unverändert über die Brücke. **Weitertippen beim Drehen und im geteilten Bildschirm:** der Kern zeichnet die Seiten bei neuer Breite neu, das Eingabefeld verschwand und der Rest
+  ging verloren („Mara Te“ statt „Mara Testfeld“). `rahmen/wfpdf-bruecke.js` gibt dem Nachfolger desselben Felds Fokus und Schreibstelle zurück (Muster aus Workflow PDF Pro `bfded5a`; Schalter
+  `__paOhneWache`). Probe `wfpdf-aendern-0957` 8 (GEGEN=1 → 3 rot).
 - **configChanges** um fontScale, fontWeightAdjustment, layoutDirection, colorMode, touchscreen ergänzt; die Schriftgröße zieht `onConfigurationChanged` nach (`setTextZoom`). `test-native` 79. Am Gerät ungeprüft.
 - Proben: Fassung wird gelesen statt eingetragen (`probe.cjs`, `copilot.cjs`); `NUR=handy|pc` teilt `probe.cjs`. `rahmen.cjs` war auf main rot (Zeile „Sortieren“ am Handy über der Kante) – behoben, 36.
 
