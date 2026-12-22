@@ -99,4 +99,4 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
 /* 0.9.61 Seitlich frei: Rand statt Innenabstand, weil Leiste, Raster und Meldung an der Innenkante des Rands hängen (`--sicher-links`/`--sicher-rechts`, app.css). */
 .dok{border:0 solid var(--bg);border-left-width:var(--sicher-links,0px);border-right-width:var(--sicher-rechts,0px)}
 /* Niedriger Bildschirm (Handy quer): die Leiste passt immer ins Bild und rollt in sich. */
-.dok-leiste:not([data-zu="1"]){max-height:calc(100svh - 54px - var(--sicher-oben,0px) - var(--sicher-unten,0px));overflow-y:auto;scrollbar-width:none}
+.dok-leiste:not([data-zu="1"]){max-height:calc(100vh - 54px - var(--sicher-oben,0px) - var(--sicher-unten,0px));max-height:calc(100svh - 54px - var(--sicher-oben,0px) - var(--sicher-unten,0px));overflow-y:auto;scrollbar-width:none}

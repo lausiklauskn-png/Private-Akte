@@ -92,10 +92,17 @@ public final class HandyRaenderTest {
             instr.runOnMainSync(() -> { WindowInsetsCompat i = ViewCompat.getRootWindowInsets(app.getWindow().getDecorView()); if (i != null) hoehe.set(Math.round(i.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom / app.getResources().getDisplayMetrics().density)); });
             assertTrue("Drei-Tasten-Leiste nicht eingeschaltet, gemeldete Höhe " + hoehe.get() + " dp", hoehe.get() >= 40);
             messen("1 hochkant");
-            geraet.setOrientationLeft(); messen("2 quer links"); geraet.setOrientationRight(); messen("3 quer rechts"); geraet.setOrientationNatural(); Thread.sleep(1500); geraet.unfreezeRotation();
+            geraet.setOrientationLeft(); messen("2 quer links"); geraet.setOrientationRight(); messen("3 quer rechts"); geraet.setOrientationNatural(); geraet.waitForIdle();
+            // Erst wenn das Zurückdrehen fertig ist: mitten in der Drehung überging Android 16 den Wechsel ins freie Fenster (22.12.2026)
+            for (int i = 0; i < 40 && (geraet.getDisplayWidth() > geraet.getDisplayHeight() || app.getResources().getConfiguration().orientation != android.content.res.Configuration.ORIENTATION_PORTRAIT); i++) Thread.sleep(250);
+            Thread.sleep(1500);
             int b = geraet.getDisplayWidth(), h = geraet.getDisplayHeight();
-            sh("am start -n " + app.getPackageName() + "/" + MainActivity.class.getName() + " --windowingMode 5"); Thread.sleep(2500); groesse(60, 200, b * 3 / 4, h * 2 / 3); Thread.sleep(1500);
+            for (int versuch = 1; versuch <= 4 && !app.isInMultiWindowMode(); versuch++) {
+                String antwort = sh("am start -n " + app.getPackageName() + "/" + MainActivity.class.getName() + " --windowingMode 5"); for (int i = 0; i < 20 && !app.isInMultiWindowMode(); i++) Thread.sleep(250);
+                Log.i(MARKE, "Freies Fenster, Versuch " + versuch + ": " + (app.isInMultiWindowMode() ? "ja" : "nein") + " · " + antwort.replaceAll("\\s+", " "));
+            }
             if (!app.isInMultiWindowMode()) fail("Freies Fenster nicht verfügbar");
+            groesse(60, 200, b * 3 / 4, h * 2 / 3); Thread.sleep(1500);
             messen("4 freies Fenster"); groesse(40, 160, b - 40, h - 300); messen("5 freies Fenster gross"); js("location.reload();true"); Thread.sleep(2500);
             warte("document.querySelector('#echt')?document.querySelector('#echt').dataset.bereit==='1':false", 90); messen("6 freies Fenster neu geladen");
         }
