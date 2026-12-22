@@ -51,8 +51,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Unsichtbare Buchstaben** (U+3164, U+115F, U+1160, U+FFA0; unsichtbar und zugleich Buchstabe): 10 000 davon hielten 0.9.61 rund 5 s an, 50 000 über eine Minute (kein Leck). Regel: ein Muster setzt nie mitten in einer Kette neu an,
   unsichtbare Zeichen stehen immer in EINER Zeichenklasse `[…]+`, nie als Auswahl `(a|b)+`. Bleibt langsam: Ketten sichtbarer Akzente (50 000 Zeichen rund 10 s, Umwandlung des Browsers).
 - **Lange Bindestrich-Wörter** („Ab-Ab-…“, Fund des DO): ab 26 Teilen hing das Straßenmuster; `langeWoerter` setzt nach zwölf Teilen einen Zeilenwechsel (nur dann ist der Rückweg nicht zeichengenau). Weg, wenn FA 2.28.138 nachgezogen ist.
-- Probe `tests/strassen-0962.cjs` 19 (31 Straßen in drei Sätzen, dazu 30 Formen in neun Umgebungen nach der Probe des Datei-Organizers #234; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 38 (neu GEGEN=10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
-  erfundenen Prüftexten des Datei-Organizers findet sie 54 Straßen, die die FA-Maske übergeht, davon höchstens drei keine Straßen.
+- Probe `tests/strassen-0962.cjs` 19 (31 Straßen in drei Sätzen, dazu 35 Formen in neun Umgebungen, nach den Proben von Datei-Organizer #234 und Familienakte #471; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 38 (neu GEGEN=10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
+  erfundenen Prüftexten des Datei-Organizers findet sie 54 Straßen, die die FA-Maske übergeht, fast alle echt. „Zahlungs-Weg 3“, „VIP-Platz 3“ bleiben lesbar.
 - Was in PR #264 liegt (PDF, Kalender, Handy-Ränder, KI-Richter), wird 0.9.63.
 
 ## Maske: Rückweg zeichengenau, Tabellen, Personen im Organizer (22.12.2026, HS5, Datenschutz) – Fassung 0.9.61 (Code 151, PR #267), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51100099330, 51101334929, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.61.md`, nicht erneut ausgeben; nächste 0.9.62 – Code 152
