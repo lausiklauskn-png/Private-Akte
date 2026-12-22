@@ -81,6 +81,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Unsichtbare Buchstaben** (U+3164, U+115F, U+1160, U+FFA0; unsichtbar und zugleich Buchstabe): 10 000 davon hielten 0.9.61 rund 5 s an, 50 000 über eine Minute (kein Leck). Regel: ein Muster setzt nie mitten in einer Kette neu an,
   unsichtbare Zeichen stehen immer in EINER Zeichenklasse `[…]+`, nie als Auswahl `(a|b)+`. Bleibt langsam: Ketten sichtbarer Akzente (50 000 Zeichen rund 10 s, Umwandlung des Browsers).
 - **Lange Bindestrich-Wörter** („Ab-Ab-…“, Fund des DO): ab 26 Teilen hing das Straßenmuster; `langeWoerter` setzt nach zwölf Teilen einen Zeilenwechsel (nur dann ist der Rückweg nicht zeichengenau). Weg, wenn FA 2.28.138 nachgezogen ist.
+- **Zeitprobe (0.9.63, Hinweis HS-WPP: im Familienbüro stand die App bei 25 Strichen 5,9 s):** `tests/striche-0963.cjs` 10 misst Kopieren, Sortieren, Co-Pilot, Stapel und Wächter mit 25, 50 und 7000 Strichen in
+  zehn Arten: 25 und 50 je unter 0,1 s, 7000 höchstens rund 1,4 s (GEGEN=1 ohne `langeWoerter`: 25 Striche rund 2 s, 50 hängen → rot). Im Job `datenschutz`.
 - Probe `tests/strassen-0962.cjs` 19 (31 Straßen in drei Sätzen, dazu 35 Formen in neun Umgebungen, nach den Proben von Datei-Organizer #234 und Familienakte #471; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 38 (neu GEGEN=10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
   erfundenen Prüftexten des Datei-Organizers findet sie 54 Straßen, die die FA-Maske übergeht, fast alle echt. „Zahlungs-Weg 3“, „VIP-Platz 3“ bleiben lesbar.
 - Was in PR #264 liegt (PDF, Kalender, Handy-Ränder, KI-Richter), wird 0.9.63.
@@ -124,7 +126,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Heraus:** `untenFreiAnbinden/Messen/Senden` und `pa_unten_frei` (0.9.56); ein gemerkter alter Wert wird nicht mehr gelesen, sonst stünde alles doppelt eingerückt. `--sicher-*` bleibt nur Schutz für Browser und Rahmen (in der App 0).
 - **Freigegeben (HS5 22.12.; HS-WPP im Emulator: API 31, 32, 36, WebView 124/133/145).** Die Rechenprobe `FensterRaenderTest.java` kommt mit demselben Pin mit und läuft in `android.yml`. Eigener Lauf „Handy-Ränder im
   Emulator“ (`handy-raender.yml`, `tools/ci/handy-raender.sh`, `HandyRaenderTest`): Android 12L und 16, hochkant, quer, freies Fenster; zuerst die Hülle von 0.9.61 als Gegenprobe. Kein echtes Gerät, kein Samsung DeX.
-  **Gemessen 22.12. (Lauf 51113082487):** neu in allen Lagen frei; alte Hülle auf 12L im freien Fenster 110 px verschoben, erster Knopf 89 px verdeckt. **Falle:** Drei-Tasten-Leiste nur mit `enable-exclusive` einschalten, sonst meldet
+  **Gemessen 22.12. (Läufe 51113082487, 51119004277):** 12L und 16 neu in allen Lagen frei, auch im freien Fenster; alte Hülle auf 12L im freien Fenster 110 px verschoben, erster Knopf 89 px verdeckt. **Falle:** Drei-Tasten-Leiste nur mit `enable-exclusive` einschalten, sonst meldet
   12L die Höhe der Wischleiste und zeichnet trotzdem Tasten – Messwerte immer mit dem Bild vergleichen.
 - Probe `tests/fenster-raender-0962.cjs` 42 (hochkant, quer, Tablet, freies Fenster; gestelltes Modell aus den Dateien der Hülle, kein Gerät;
   GEGEN=1 Hülle 0.9.61 → 8 rot, 2 ohne FensterRaender → 8 rot, 3 alter gemerkter Wert → 6 rot), `test-native` + 4. Java nur in der CI gebaut, am Gerät ungeprüft.
