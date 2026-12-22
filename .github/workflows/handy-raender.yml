@@ -47,14 +47,14 @@ jobs:
           DATEIEN="android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java android/app/src/main/res/values/styles.xml capacitor.config.json tools/native/web-paket.mjs app.js"
           git checkout $ALT -- $DATEIEN
           npm run sync:android
-          (cd android && bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug)
+          (cd android && bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 :app:assembleDebug)
           cp android/app/build/outputs/apk/debug/app-debug.apk work/raender/alt.apk
           git checkout HEAD -- $DATEIEN
       - name: Neuer Stand
         run: |
           set -euo pipefail
           npm run sync:android
-          (cd android && bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug assembleDebugAndroidTest)
+          (cd android && bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest)
           cp android/app/build/outputs/apk/debug/app-debug.apk work/raender/neu.apk
           cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk work/raender/test.apk
           ! cmp -s work/raender/alt.apk work/raender/neu.apk
