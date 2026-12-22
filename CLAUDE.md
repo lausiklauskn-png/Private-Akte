@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.63 (Code 153), nicht ausgegeben
+## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Fassung 0.9.63 (Code 153, PR #264), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51165213422, 51166581487, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.63.md`, nicht erneut ausgeben; nächste 0.9.64 – Code 154
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
@@ -260,7 +260,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 Verlust-Schutz Stufe 1 (#256) und dichte KI-Maske (#257, #261). Android und Windows veröffentlicht (Läufe 51034532509, 51034536119, ausgelöst von HS5),
 Nachweis `docs/VEROEFFENTLICHUNG-0.9.58.md`. Nicht erneut ausgeben. Danach 0.9.59 (Code 149) veröffentlicht (Nachweis
 `docs/VEROEFFENTLICHUNG-0.9.59.md`). Dann 0.9.60 und 0.9.61 (Nachweise
-`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`, `docs/VEROEFFENTLICHUNG-0.9.62.md`); nächste 0.9.63 – Code 153.
+`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`, `docs/VEROEFFENTLICHUNG-0.9.62.md`, `docs/VEROEFFENTLICHUNG-0.9.63.md`); nächste 0.9.64 – Code 154.
 
 ## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), **veröffentlicht 22.12.2026** Android und Windows (Läufe 50950961796, 50950965120, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.57.md`, nicht erneut ausgeben; nächste 0.9.58 – Code 148
 
