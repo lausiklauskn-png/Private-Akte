@@ -62,6 +62,7 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
+import { fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 
 // Abgleich mit der Familienakte 2.28.107 (Fund 9 „Register zwischenzeitlich geändert“): jeder Schreibweg der Hülle liest das Register,
@@ -1337,15 +1338,15 @@ const kisort = {
     // was danach noch durchscheint – mit Angabe.
     const bau = (verdecken: string[]) => {
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
-      const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(x.text), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
+      const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(fremdeEntschaerfen(x.text)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
       const m = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });
       const teile = mitNamensTeilen(m.map);
-      const stuecke2 = m.stuecke.map((x) => { const fassung = fs.zurueck(x.fassung); return { kennung: x.kennung, fassung, leck: x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
+      const stuecke2 = m.stuecke.map((x) => { const fassung = fs.zurueck(x.fassung); return { kennung: x.kennung, fassung, leck: x.schon ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
       return { map: m.map, stuecke: stuecke2 };
     };
     let verdecken = [...new Set(o.verdecken || [])], b = bau(verdecken);
     for (let runde = 0; runde < 3; runde++) {
-      const neu = [...new Set(b.stuecke.map((x) => x.leck).filter((x): x is string => !!x && !verdecken.includes(x)))];
+      const neu = [...new Set(b.stuecke.map((x) => x.leck).filter((x): x is string => !!x && x !== PLATZHALTER_IM_TEXT && !verdecken.includes(x)))];
       if (!neu.length) break;
       verdecken = [...verdecken, ...neu]; b = bau(verdecken);
     }
