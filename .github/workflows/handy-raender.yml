@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: handy-raender-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false   # ein neuer Push bricht eine laufende Messung nicht ab
 
 jobs:
   emulator:

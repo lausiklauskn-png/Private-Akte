@@ -95,6 +95,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Haushalt für den Organizer:** `rahmen.haushalt()` ist nur noch `null`, solange die Akte lädt (der Organizer 0.4.52 hält dann an); ohne Personen `{ name: "", personen: [] }`. Probe `person-im-text` 16.
 - **Rest in 0.9.60 behoben:** `anfangSichern` ließ Ziffern einer IBAN stehen, wenn ein Ausschnitt genau an deren Leerzeichen begann (Fund der FA).
 
+## Kalender: Abgehaktes kommt nicht wieder (22.12.2026, Gerätefund Klaus über HS5) – mit 0.9.62
+
+- **Ursache:** Im Gerätekalender tragen alle Folgen einer Serie dieselbe Kennung; die ganze Serie hing an einem Datensatz, der bei jedem Holen auf eine andere Folge sprang und wieder offen war. Google: ein geänderter Titel ersetzte den
+  ganzen Termin (Ort und Beschreibung weg). Behoben in der Familienakte (#470), hier nur nachgezogen: Klon `familienakte` @ `ebd549e` (Maskenstand 2.28.137 folgt mit #471). Hülle unverändert.
+- Probe `tests/kalender-serie-0962.cjs` 24 (echter Kalender der Akte, gestellter Google- und Gerätekalender: Serie, abhaken, mehrmals holen, Neustart, neu verbinden, Titel ändern; GEGEN=1 → 6 rot, 2 → 1 rot), ersetzt
+  `tools/nachstellen/kalender-holen.cjs`. Der Umbau alter Bestände ist nur im Klon geprüft (`kalender-serie-137`). Am Gerät ungeprüft.
+
 ## Handy-Ränder, ein Weg für alle Pro-Apps (22.12.2026, HS5; gemessen von HS-WPP unter Android 12) – mit 0.9.62, vorbereitet
 
 - **In der Android-App hält Android die Seite frei:** `FensterRaender.java` (byte-gleich aus Workflow PDF Pro @ `69f31f3`, Pin `android/fenster-raender.herkunft.json`, nur über `node tools/fenster-raender.mjs --quelle … --stand …`,
