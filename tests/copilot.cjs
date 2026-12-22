@@ -139,7 +139,7 @@ const alles = body => JSON.stringify(body.messages);
       return { bereich:d.category, akte:b.akten.map(id => ak.akten.find(a => a.id === id)?.titel), person:b.personen.map(id => ak.personen.find(x => x.id === id)?.name), werbung:l.some(x => x.titel === 'Rabattwoche Möbelhaus') }; });
     soll(st.bereich === 'Haus & Wohnung' && st.akte.includes('Wohnung') && st.person.includes('Anna Beispiel'), name + ' Einordnen: Bereich, Akte und Person gesetzt (' + JSON.stringify(st) + ')');
     soll(st.werbung === false, name + ' „Aus der Akte nehmen“ hat die Werbung herausgenommen');
-    await p.locator('#cp .cp-karte [data-c=zurueck]').last().click(); await p.waitForFunction(async () => (await window.PrivateAkteTresor.liste()).some(x => x.titel === 'Rabattwoche Möbelhaus'));
+    await p.locator('#cp .cp-karte [data-c=zurueck]').last().click(); await p.evaluate(async () => { for (let i = 0; i < 80; i++) { if ((await window.PrivateAkteTresor.liste()).some(x => x.titel === 'Rabattwoche Möbelhaus')) return; await new Promise(r => setTimeout(r, 250)); } throw new Error('„Rabattwoche Möbelhaus“ kam nicht zurück'); });
     soll(true, name + ' … und „Rückgängig“ holt sie zurück');
     // ── Mail: in der Web-App kein Postfach; Löschen gibt es nicht ────────────────────────────────────────────────────────────
     const v4 = buch.anfragen.length;

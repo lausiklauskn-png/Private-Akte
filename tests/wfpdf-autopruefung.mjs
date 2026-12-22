@@ -49,7 +49,8 @@ try {
   const offen = await w.waitForFunction(() => window.__wfpdf && __wfpdf.S && __wfpdf.S.doc && __wfpdf.S.doc.name === "Autopruefung-Probe", null, { timeout: 60000 }).then(() => true, () => false);
   soll(offen, "die Unterlage ist im Editor von Workflow PDF offen");
   // warten, bis die Prüfung am Dokument steht (Texterkennung und Prüfung laufen in derselben Kette nacheinander)
-  const geprueft = await w.waitForFunction(async () => { const d = await WFP.DB.get("docs", __wfpdf.S.doc.id); return !!(d && d.pruefung); }, null, { timeout: 90000, polling: 250 }).then(() => true, () => false);
+  // (selbst nachfragen: waitForFunction mit async gilt in dieser Fassung von Playwright sofort als erfüllt)
+  let geprueft = false; for (let i = 0; i < 360 && !geprueft; i++) { geprueft = await w.evaluate(async () => { const d = await WFP.DB.get("docs", __wfpdf.S.doc.id); return !!(d && d.pruefung); }); if (!geprueft) await p.waitForTimeout(250); }
   await p.waitForTimeout(3000);   // ein zweiter Anstoß hätte hier Zeit gehabt
   if (GEGEN === "1") await w.evaluate(async () => { const d = await WFP.DB.get("docs", __wfpdf.S.doc.id); await WFP.Eingang.pruefen(d.name + ".pdf", await WFP.DB.getFile(d.id)); });
   const stand1 = await w.evaluate(async () => { const d = await WFP.DB.get("docs", __wfpdf.S.doc.id); return { zahl: window.__pz, stand: d && d.pruefung && d.pruefung.stand, docs: (await WFP.DB.all("docs")).length }; });
