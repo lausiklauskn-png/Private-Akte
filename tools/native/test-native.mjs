@@ -74,7 +74,13 @@ soll('MainActivity: sichtbare Navigationsleiste → CSS --sicher-unten (WindowIn
   soll('MainActivity: Schriftgröße des Geräts wird nachgezogen (setTextZoom)', /onConfigurationChanged\(Configuration neu\) \{\s*super\.onConfigurationChanged\(neu\);[^}]*setTextZoom\(Math\.round\(100 \* neu\.fontScale\)\)/.test(main));
 }
 soll('MainActivity: Gegenprobe – ohne Anbinden erkannt', !untenFrei(main.replace('untenFreiAnbinden();\n', '')));
-soll('Seite: app.js übernimmt pa_unten_frei beim Start, app.css rechnet --sicher-unten ein', lies('app.js').includes("localStorage.getItem('pa_unten_frei')") && lies('app.css').includes(':root{--sicher-unten:env(safe-area-inset-bottom,0px)}'));
+// 0.9.61: alle vier Ränder, je das Größere aus env() und dem Wert, den Capacitor setzt; sonst nirgends env() direkt (Drei-Tasten-Leiste quer).
+const raender = (css) => { const w = (css.match(/:root\{(--sicher-oben:[^}]*)\}/) || [])[1] || '';
+  return [['oben', 'top'], ['unten', 'bottom'], ['links', 'left'], ['rechts', 'right']].every(([n, e]) => w.split(';').includes(`--sicher-${n}:max(env(safe-area-inset-${e},0px),var(--safe-area-inset-${e},0px))`))
+    && (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/env\(safe-area-inset/g) || []).length === 4; };
+soll('Seite: app.js übernimmt pa_unten_frei beim Start und setzt --sicher-unten', /localStorage\.getItem\('pa_unten_frei'\)[^\n]*setProperty\('--sicher-unten'/.test(lies('app.js')));
+soll('Seite: app.css kennt alle vier Ränder (--sicher-…), env() steht nur dort', raender(lies('app.css')));
+soll('Seite: Gegenprobe – ohne den Wert von Capacitor und mit env() daneben erkannt', !raender(lies('app.css').replace('var(--safe-area-inset-left,0px)', '0px')) && !raender(lies('app.css') + '.x{bottom:env(safe-area-inset-bottom)}'));
 for (const kl of angemeldet.filter((k) => !EIGENE.includes(k))) {
   const datei = liste.find(({ p }) => p.endsWith(kl.replace(/\./g, '/') + '.java'));
   soll(`${kl.split('.').pop()} kommt aus dem Klon ${datei?.k || '?'}`, !!datei);
