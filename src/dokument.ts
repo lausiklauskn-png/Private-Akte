@@ -46,7 +46,7 @@ async function eigenerName(bytes: Uint8Array): Promise<Uint8Array> {
   if (n) return doc.save({ useObjectStreams: false });
   return (await (window as any).WFPPdfRein.bytes(bytes, L, { gepackt: true })).bytes; // Entwurf aus 0.9.59: entfernte Seiten stecken noch darin
 }
-/** „Weg ist weg“ (0.9.60): eine Datei, die die Akte verlässt – Teilen, Öffnen, Herunterladen, Mail-Anlage, Steuermappe, Workflow PDF. Trägt eine PDF noch
+/** „Weg ist weg“ (0.9.61): eine Datei, die die Akte verlässt – Teilen, Öffnen, Herunterladen, Mail-Anlage, Steuermappe, Workflow PDF. Trägt eine PDF noch
  *  Entferntes in sich (vor 0.9.60 gespeichert), geht eine gereinigte Kopie hinaus; das Gespeicherte bleibt unverändert (HS5 22.12.2026). Was nichts
  *  Entferntes enthält, unterschrieben oder verschlüsselt ist, geht Byte für Byte hinaus. Scheitert das Prüfen, warnt die Akte. */
 export async function hinaus(f: File): Promise<File> {

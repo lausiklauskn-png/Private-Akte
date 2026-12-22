@@ -9,7 +9,7 @@
 //      bevor die Brücke läuft – ohne <base> von der alten Adresse (404). Eines allein reicht nicht (beides in der Probe gesehen).
 //      Damit <base> vor und nach dem Umstellen auf denselben Ordner zeigt, liegt die Seite spiegelbildlich zum Klon:
 //      rahmen/<Pfad im Klon>/index.html ↔ klone/<Pfad im Klon>/~rahmen.
-//      Danach pro-pdf-rein.js und rahmen/pdf-rein.js (0.9.60): PDFs aus dem Klon tragen nichts Entferntes mehr in sich.
+//      Danach pro-pdf-rein.js und rahmen/pdf-rein.js (0.9.61): PDFs aus dem Klon tragen nichts Entferntes mehr in sich.
 //   3. der Farbdatei der Privaten Akte als letztem Stylesheet,
 //   4. Workflow PDF: ohne eigene Service-Worker-Anmeldung und ohne Mycel-Knoten (wie in der Familienakte).
 // `--pruefen` vergleicht die eingecheckten Seiten mit einem frischen Bau (läuft in `npm run bau:pruefen`).

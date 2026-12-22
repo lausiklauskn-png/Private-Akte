@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.60', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.61', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 // 0.9.56 Unten frei: die Android-Hülle merkt sich die Höhe einer eingeblendeten Navigationsleiste – nach einem Neuladen gilt sie gleich.
 try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--unten-frei', u + 'px'); } catch (e) { /* ohne Speicher */ }
 const $ = id => document.getElementById(id);
@@ -2449,7 +2449,7 @@ A['vbz-zurueck'] = async () => { const f = vbz.fertig; if (!f || vbz.laeuft) ret
   try { await T().vorbild.zurueck(f.rueck); vbz.fertig = null; toast('Wie vorher.'); await echtLaden(); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); } finally { vbz.laeuft = false; vorbildZeigen(); } };
 document.addEventListener('change', ev => { const a = ev.target.closest && ev.target.closest('[data-vbz-alle]'); if (!a) return; a.closest('form').querySelectorAll('input[name=v]').forEach(i => { i.checked = a.checked; }); });
 document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'vbz-einzeln') return; ev.preventDefault(); vbzUebernehmen([...f.querySelectorAll('input[name=v]:checked')].map(i => i.value)); });
-/* „Weg ist weg“ (0.9.60): konnte eine PDF beim Speichern nicht aufgeräumt werden, ist sie trotzdem gespeichert – und die Akte sagt es. Kommt aus dem
+/* „Weg ist weg“ (0.9.61): konnte eine PDF beim Speichern nicht aufgeräumt werden, ist sie trotzdem gespeichert – und die Akte sagt es. Kommt aus dem
    Hauptfenster (src/steuer.ts pdfLib) oder aus einem Rahmen (rahmen/pdf-rein.js). Bleibt stehen, bis sie weggetippt wird. */
 function pdfRest(){ if ($('pdf-rest')) return; const m = document.createElement('div'); m.id = 'pdf-rest'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert');
   m.innerHTML = `<span>In der gespeicherten PDF kann noch stehen, was du entfernt hast. Bitte nicht weitergeben.</span><button class="rund" data-a="pdf-rest-zu" aria-label="Meldung ausblenden">${ic('zu')}</button>`; document.body.append(m); }

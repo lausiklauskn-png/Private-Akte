@@ -10,7 +10,7 @@
 import { profilAusAkte, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import { leckVorDemSenden } from "../klone/familienakte/app/claude-direkt.ts";
 import { haushaltFuerRahmen, ichFuerRahmen, ichImText, personenStand, personImText, type HaushaltFuerRahmen, type HaushaltQuelle, type IchFuerRahmen, type IchImText, type IchPerson, type PersonAbgleich, type PersonTreffer } from "../klone/familienakte/lib/ich-abgleich.ts";
-import { glaetten, profilGlaetten } from "./maske-schutz.ts";
+import { glaetten, mitDoppelnamen, profilGlaetten } from "./maske-schutz.ts";
 import { steckbriefLesen } from "../klone/familienakte/lib/person-steckbrief.ts";
 import { gesundheitVerdecken } from "../klone/familienakte/lib/claude-akte.ts";
 import { workspaceStorage } from "../klone/familienakte/lib/demo-workspace.ts";
@@ -56,13 +56,18 @@ let stand = "";
 /** FA 2.28.131: Prüfwert der Personen für den Organizer (`DO_RAHMEN.personenStand`) – keine Angabe, nur der Prüfwert. */
 export const rahmenPersonenStand = (): string => (globalThis as { __personenStandAlt?: boolean }).__personenStandAlt ? "" : (stand || personenStand(abgleich));
 
+/** Namen, Anschriften, Telefon, E-Mail und Vertragsnummern der Akte für „Mit großer KI sortieren“ – nur auf dem Gerät, zum Verdecken. */
+export const rahmenBekannt = (): string[] => (globalThis as { __bekanntAlt?: boolean }).__bekanntAlt ? [] : mitDoppelnamen(profil.personen); // Schalter: Gegenprobe
+
 /** HS4 3c: Text, der den Organizer Richtung KI verlässt, gegen das Profil der Akte prüfen. Nie den Fund zurückgeben.
  *  Leeres Profil (Akte nicht geladen, keine Personen) zählt als Leck – ungeprüft geht nichts hinaus. */
 export function leckPruefen(text: string): LeckErgebnis {
   if ((globalThis as { __leckPruefenAlt?: boolean }).__leckPruefenAlt) return { leck: false, grund: "", kennungen: [] }; // nur Gegenprobe: alter Stand ohne Prüfung
   if (!geladen || !profil.personen.length) return { leck: true, grund: "Profil leer – nicht geprüft", kennungen: [] };
   // FA 2.28.123 (#416): Prüfung und Wortlaut unverändert aus dem Klon – Grund ohne Namen, `kennungen` = die Teile (D07, T3) mit Leck
-  return leckVorDemSenden(glaetten(String(text || "")), profil);
+  // Roh und geglättet: im geglätteten Text zählt „Testfeld-Probewald“ als ein Wort, im rohen mit U+2011 fällt „Testfeld“ auf
+  const roh = String(text || ""), l = leckVorDemSenden(glaetten(roh), profil);
+  return l.leck ? l : leckVorDemSenden(roh, profil);
 }
 
 const ICH = "familienakte-ich-v1";

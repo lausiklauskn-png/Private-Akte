@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.60 (Code 150), nicht ausgegeben
+## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.61 (Code 151), nicht ausgegeben
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
@@ -57,28 +57,39 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Brief, der schon in der Akte liegt (`schonUrsprung`, gemerkt in `pa_bereinigt_von_v1`), und aktualisiert ihn. **Beim Einlesen** (Ordner, Organizer, Pro-Tresor) werden nur PDFs bereinigt, die eine
   unserer Apps geschrieben hat (`eigenesReinigen`: Producer/Creator); fremde Originale bleiben Byte für Byte. Sicherung und Einlesen lassen alle Bytes unverändert (kein Weitergeben). Probe `tests/bereinigt-0960.cjs` 15 (GEGEN=1 → 2 rot, GEGEN=2 → 3 rot).
 - Scheitert das Aufräumen, wird trotzdem gespeichert und die Akte warnt (`pdfRest`, `#pdf-rest`, `pa-pdf-rest`); konnte beim Hinausgeben nicht gereinigt werden, kurzer Hinweis (`pa-pdf-hinweis`, `grund`).
-- **Klon `datei-organizer` @ `a7eaa13`** (0.4.51, Datenschutz: Dateiname, offener Verlauf, Name ohne Anrede, eigener Auftrag, fremde Platzhalter). Klon `familienakte` @ `ca42808`
-  (2.28.136 auf main, #461/#462: Maske auf allen KI-Wegen ganz angewendet, Schreibweisen von Nummern, Anschriftblock ohne „Herr/Frau“).
-- **⛔ Regel: Text, der danach verdeckt wird, nie mit `.slice` kürzen, nur über `src/kuerzen.ts`** (`sicherKuerzen`; `endeSichern`/`anfangSichern`/`schnitteSichern` für schon hart Geschnittenes).
-  Fund der Familienakte, hier an acht Stellen nachgestellt: aus „DE89 3704 0044 05…“ blieb nach dem Schnitt „DE89 3704“ lesbar (Unterlage lesen, Suche, Eingang, Notiz, Seite lesen, Mail, „Mit großer KI
-  sortieren“, Trennstellen im Stapel). **Anweisungsprüfung** auch ohne weiche und unsichtbare Trenner (`anweisungSichern` in `src/maske-schutz.ts`; „Ig·noriere …“ kam vorbei). Eigene Fassung statt
-  `stapel-werkzeug/kern/kuerzen.ts` (FA 2.28.137): deren Muster rechnet an langen Ziffernfolgen exponentiell (gemeldet an HS5). Der Organizer im Rahmen kürzt im eigenen Klon.
-  Probe `tests/ki-schnitt-0960.cjs` 24 (GEGEN=1 → 9 rot, 2 → 1 rot, 3 → 7 rot), in der CI.
-- **⛔ Regel: jeder Text zur KI geht zuerst durch `glaetten`** (`src/maske-schutz.ts`; Fund Private Brain, hier an 0.9.59 nachgemessen): „Test·feld“ und „DE89 37·04“ mit weichem Trennzeichen,
-  Nullbreite, Richtungszeichen, Variante, festem Leerzeichen, breiten Ziffern gingen lesbar hinaus, der Wächter (`rahmen.leckPruefen`) schwieg. Eingebaut: Tor (Co-Pilot, Kopieren, Stapel),
-  „Mit großer KI sortieren“, Wächter, Direkt-Weg der Rahmen (geprüft und gesendet wird derselbe Text), Namen des Profils. Bei „offen“ bleibt der Text, wie er ist.
-- **Merker der Hülle vor der Maske haben nur noch die Form ⟦F…⟧** (Firmen ab 1, Freigaben ab 5001) und `maskieren(…, { firmen: true })`: seit FA 2.28.136 wird jede andere Klammer, die nicht in der
-  Zuordnung steht, zu (…) – ⟦R1⟧/⟦E1⟧ gingen sonst kaputt („darf die KI sehen“, Firmen). Eigene Platzhalter erkennt die Maske an der Zuordnung selbst.
 - Probe `tests/pdf-rein-0960.cjs` 92 (GEGEN=1 Baustein aus, 2 ohne Weiche der Rahmen, 3 Warnung verschwiegen, 4 Hinausgeben ohne Reinigen, 5 nur Verwaistes → je rot), `test-native` + 1. Fotos
   `docs/vorschau/pdf-rein-0960/`. Private Brain nur auf die Reihenfolge der Skripte geprüft; am Gerät ungeprüft.
 - **Seitentext der Dokumentansicht gehört zu SEINEM Dokument** (`stuecke`/`ebeneVon` in `dokument.js`): Lesefehler oder Wechsel mitten im Lesen lehnen ab, nie leer, nie fremder Text (Vorarbeit für
   `pro-markieren.js` Fassung 7: verlorene Striche; kommt mit der Freigabe von HS5, samt Option `notstand`). Probe `dokument-0958` 42 (GEGEN=5 → rot).
-- **configChanges vollständig** (18 Einträge wie Workflow PDF Pro, dort `docs/ANDROID-GERAETE.md`): die meisten seit 0.9.58, neu `grammaticalGender|mcc|mnc`; `test-native` prüft alle 18. Später: Lesestelle beim
-  Klappen, Falz, `windowSoftInputMode="adjustResize"`/Tastatur im Querformat, Probe im Emulator.
-- **CI (HS5 22.12.):** Job `datenschutz` in `pruefung.yml` läuft am gebauten Web-Paket: pdf-rein, bereinigt, beide Masken-Proben, Verlust, dazu ihre Gegenproben über `tests/gegenprobe.mjs <probe> <Nummern>`
+- Später: Lesestelle beim Klappen, Falz, `windowSoftInputMode="adjustResize"`/Tastatur im Querformat, Probe im Emulator.
+- **CI:** `pdf-rein-0960` und `bereinigt-0960` samt Gegenproben laufen im Job `datenschutz` mit.
+
+## KI-Maske dichter (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-maske`, Fassung 0.9.60 (Code 150), auf `main` (#265), Ausgabe durch HS5
+
+- Vorgezogen aus PR #264 (HS5 22.12.), weil die Lücken in 0.9.59 offen sind; die PDF-Teile von #264 („Weg ist weg“) kommen mit 0.9.61.
+- Klone `familienakte` @ `ca42808` (2.28.136 auf main, #461/#462: Maske auf allen KI-Wegen ganz angewendet, Schreibweisen von Nummern, Anschriftblock ohne „Herr/Frau“), `datei-organizer` @ `a7eaa13`
+  (0.4.51: Dateiname, offener Verlauf, Name ohne Anrede, eigener Auftrag, fremde Platzhalter).
+- **⛔ Regel: Text, der danach verdeckt wird, nie mit `.slice` kürzen, nur über `src/kuerzen.ts`** (`sicherKuerzen`; `endeSichern`/`anfangSichern`/`schnitteSichern` für schon hart Geschnittenes).
+  Fund der Familienakte, hier an acht Stellen nachgestellt: aus „DE89 3704 0044 05…“ blieb nach dem Schnitt „DE89 3704“ lesbar (Unterlage lesen, Suche, Eingang, Notiz, Seite lesen, Mail, „Mit großer KI
+  sortieren“, Trennstellen im Stapel). **Anweisungsprüfung** auch ohne weiche und unsichtbare Trenner (`anweisungSichern` in `src/maske-schutz.ts`; „Ig·noriere …“ kam vorbei). Eigene Fassung statt
+  `stapel-werkzeug/kern/kuerzen.ts` (FA 2.28.137): deren Muster rechnet an langen Ziffernfolgen exponentiell (gemeldet an HS5). Der Organizer im Rahmen kürzt im eigenen Klon.
+  Probe `tests/ki-schnitt-0960.cjs` 29 (GEGEN=1 → 9 rot, 2 → 1 rot, 3 → 7 rot, 4 → 3 rot, 5 → 2 rot), in der CI.
+- **⛔ Regel: jeder Text zur KI geht zuerst durch `glaetten`** (`src/maske-schutz.ts`; Fund Private Brain, hier an 0.9.59 nachgemessen): „Test·feld“ und „DE89 37·04“ mit weichem Trennzeichen,
+  Nullbreite, Richtungszeichen, Variante, festem Leerzeichen, breiten Ziffern gingen lesbar hinaus, der Wächter (`rahmen.leckPruefen`) schwieg. Eingebaut: Tor (Co-Pilot, Kopieren, Stapel),
+  „Mit großer KI sortieren“, Wächter, Direkt-Weg der Rahmen (geprüft und gesendet wird derselbe Text), Namen des Profils. Bei „offen“ bleibt der Text, wie er ist.
+  Auch alle Leerzeichen (U+2007, U+2009 …), U+2010–2012, U+2212, U+FE63, U+FF0D und Gedankenstriche zwischen Ziffern („0171 – 5550123“); im Satz bleibt der Gedankenstrich. Der Wächter prüft roh **und** geglättet. E-Mail-Adressen (`mailsVerdecken`) und Doppelnamen mit einem Namen der Akte
+  (`ganzeAngaben`) werden ganz verdeckt, vorher blieb „⟦NAME-1⟧@example.test“ und „-Probewald“ stehen.
+- **Regel bei jedem Nachzug einer Maske:** gegen die ausgegebene Fassung vergleichen, was neu lesbar wäre (hier 82 eigene Sätze und 584 Texte aus den Selbsttests, Co-Pilot und Sortieren: nur „In der Anlage 3“ und
+  „Im Mai 12“, beides gewollt). Ein grüner Satz Proben zeigt das nicht.
+- **„Mit großer KI sortieren“ kennt jetzt die Personen der Akte** (`rahmenBekannt`: Namen, Anschriften, Telefon, E-Mail, Vertragsnummern): „Brief an Jörg Müller“ ohne Anrede ging lesbar hinaus.
+  Halbe Doppelnamen der Akte („Lüdtke“ aus „Müller-Lüdtke“) verdeckt `mitDoppelnamen`. **Offen (Maske, gemeldet an HS5):** Tabellen mit Kopfzeile „Name · Vorname · Geburtsdatum“ bleiben ohne Anrede lesbar.
+- **Merker der Hülle vor der Maske haben nur noch die Form ⟦F…⟧** (Firmen ab 1, Freigaben ab 5001) und `maskieren(…, { firmen: true })`: seit FA 2.28.136 wird jede andere Klammer, die nicht in der
+  Zuordnung steht, zu (…) – ⟦R1⟧/⟦E1⟧ gingen sonst kaputt („darf die KI sehen“, Firmen). Eigene Platzhalter erkennt die Maske an der Zuordnung selbst.
+- **CI (HS5 22.12.):** Job `datenschutz` in `pruefung.yml` läuft am gebauten Web-Paket: `ki-schnitt-0960`, beide Masken-Proben, Verlust, dazu ihre Gegenproben über `tests/gegenprobe.mjs <probe> <Nummern>`
   (startet mit GEGEN=n, erwartet Rot; Abbruch oder Grün = Fehler). **Regel: Code 1 heißt in jeder Probe „etwas ist rot“, nie umgekehrt.** Die übrigen Oberflächenproben folgen nach 0.9.60 als eigener Job.
 - **`tests/probe.cjs` und `kalender-tag-stift.cjs` enden bei Fehlern jetzt mit Code 1** (vorher immer 0 – ein Fehler am Handy blieb darum in 0.9.59 unbemerkt: die Erwartung „Einrichten zuerst“ im
   ⋯-Fenster war seit „Einstellungen“ veraltet, die App selbst stimmt).
+- **configChanges vollständig** (18 Einträge wie Workflow PDF Pro): neu `grammaticalGender|mcc|mnc`; `test-native` prüft alle 18. Am Gerät ungeprüft.
 
 ## Übernahme aus Workflow PDF Pro (22.12.2026, Bausitzung der HS5; Liste `Workflow-PDF-Pro/docs/UEBERNAHME-ANDERE-APPS.md`) – Fassung 0.9.58 (Code 148), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51034532509, 51034536119, ausgelöst von HS5; Stufe 1 und Maske), nicht erneut ausgeben; Stufen 2 und 3 und Kern 1.2.6: Fassung 0.9.59 (Code 149), **veröffentlicht 22.12.2026** (Läufe 51038673217, 51038677304), Nachweis `docs/VEROEFFENTLICHUNG-0.9.59.md`, nicht erneut ausgeben; nächste 0.9.60 – Code 150
 
@@ -100,7 +111,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   nicht zurück; läuft unverändert über die Brücke. **Weitertippen beim Drehen und im geteilten Bildschirm:** der Kern zeichnet die Seiten bei neuer Breite neu, das Eingabefeld verschwand und der Rest
   ging verloren („Mara Te“ statt „Mara Testfeld“). `rahmen/wfpdf-bruecke.js` gibt dem Nachfolger desselben Felds Fokus und Schreibstelle zurück (Muster aus Workflow PDF Pro `bfded5a`; Schalter
   `__paOhneWache`). Probe `wfpdf-aendern-0957` 8 (GEGEN=1 → 3 rot).
-- **Stufe 2, Dokumentansicht – Fassung 0.9.59 (Code 149), veröffentlicht 22.12.2026** (Läufe 51038673217, 51038677304; `dokument.js`, `dokument.css`, `src/dokument.ts` → `T().dokument`; ersetzt das Lese-Fenster von 0.4.7, `fLeser(id, seite, frage)` öffnet sie; auch Fotos):
+- **Stufe 2, Dokumentansicht – Fassung 0.9.59 (Code 149), nicht ausgegeben** (`dokument.js`, `dokument.css`, `src/dokument.ts` → `T().dokument`; ersetzt das Lese-Fenster von 0.4.7, `fLeser(id, seite, frage)` öffnet sie; auch Fotos):
   schmaler Kopf (Zoom, Seite, Suche mit ▲▼), schwebende Leiste (rechts/links/unten, einklappbar, `pa_dok_leiste_v1` je Breite, nie über dem Text), Markieren in 5 Farben, Unterstreichen, Radieren,
   Text kopieren, Notiz am Rand, Filter, Seiten ziehen/drehen/entfernen, Zusammenführen. Auf Scans erkennt die Akte den Text beim ersten Strich (`woerterLesen`).
   - **Das Original bleibt Byte für Byte.** Speichern oder Schließen legt „Titel (Fassung n)“ daneben: gleiche Personen, Akten, Absender, Bereich, Datum, Verknüpfung document → document „Fassung von“
@@ -123,7 +134,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 ## Platzhalter im Text vor der Maske ordnen (22.12.2026, Bausitzung der HS5, Datenschutz) – eigener PR, Fassung nicht erhöht (geht mit 0.9.58)
 
 - **Regel für jeden Weg zur KI:** Text geht nur über ein gesichertes Tor in die Maske (`src/maske-schutz.ts`: `torSichern`, `fremdeEntschaerfen`). Eigene, bekannte Platzhalter werden für den
-  Durchlauf umbenannt (⟦E1⟧, Freigaben ⟦R1⟧, Firmen ⟦F1⟧; seit 0.9.60 anders, siehe „Weg ist weg“), fremde ⟦…⟧ aus dem Dokument werden zu […].
+  Durchlauf umbenannt (⟦E1⟧, Freigaben ⟦R1⟧, Firmen ⟦F1⟧; seit 0.9.60 anders, siehe „KI-Maske dichter“), fremde ⟦…⟧ aus dem Dokument werden zu […].
   Meldet die Maske „schon pseudonymisiert“, geht nichts hinaus (`PLATZHALTER_IM_TEXT`). Eingebaut: Co-Pilot (direkt und kopieren), „Mit großer KI sortieren“, „Stapel prüfen“.
 - Die Maske selbst (`lib/maske.ts`) wird in der Familienakte berichtigt und kommt mit dem Klon; der Organizer im Rahmen benutzt die Maske seines Klons.
 - Probe `tests/maske-platzhalter.cjs` 8 (ganzer Weg, abgefangene Anfrage; GEGEN=1 Stand davor → 7 rot).

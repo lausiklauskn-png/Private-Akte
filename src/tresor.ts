@@ -56,14 +56,14 @@ import { dokumenteFelderSetzen, dokumenteFelderZurueck, vorbildUnterlagen, dokum
 import { vorbildPlan, planSatz, titelPlan, titelSatz, titelFuerAuswahl, neuEinordnenPlan, vorbildZeilen, mitVorbild, NEU_EINGEORDNET, VON_KI, FELD_WORT, type AkteFeld, type AkteUnterlage, type VorbildPlan } from "../klone/familienakte/lib/akte-vorbild.ts";
 import { personKandidaten } from "../klone/familienakte/app/person-kandidaten.ts";
 import { zahlendreherWarnung } from "../klone/familienakte/lib/nummer-pruefung.ts";
-import { leckPruefen, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenHaushalt, rahmenMerken, rahmenPersonImText, rahmenPersonenStand } from "./rahmen-akte.ts";
+import { leckPruefen, rahmenBekannt, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenHaushalt, rahmenMerken, rahmenPersonImText, rahmenPersonenStand } from "./rahmen-akte.ts";
 import { familyDocumentSearchText } from "../klone/familienakte/lib/family-search-text.ts";
 import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/app/browser-modelle.ts";
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
-import { glaetten, fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { ganzeAngaben, mailsVerdecken, glaetten, fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 import { dokumentBauen, fassungenLesen, DOK_DB, hinaus as hinausGeben, eigenesReinigen } from "./dokument.ts";
 
@@ -1358,12 +1358,19 @@ const kisort = {
     // lesbaren Firmen („Testfeld Bau GmbH“ zu „Mara Testfeld“). Firmen, Stellen und Berufe selbst sind kein Leck (Klaus 29.11.,
     // Gerätetest 0.4.28: „Bulex Rechtsanwalt“, „Rechtsanwalt“ hielten Dateien zurück; `echteLecks` aus dem Klon). Zurück bleibt nur,
     // was danach noch durchscheint – mit Angabe.
-    const bau = (verdecken: string[]) => {
+    // Die Maske des Organizers kennt die Akte nicht: „Brief an Jörg Müller“ ohne Anrede blieb lesbar (22.12.2026). Darum geht mit, wer und was in der Akte steht.
+    await akten.lesen(); const namen = rahmenBekannt(), bekannt = [...ganzeAngaben(mit.map((x) => x.text).join("\n"), namen), ...namen];
+    const bau = (weitere: string[]) => {
+      const verdecken = [...new Set([...bekannt, ...weitere])];
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
-      const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(fremdeEntschaerfen(x.text)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
+      let mails: Record<string, string> = {}; // E-Mail-Adressen ganz; Merker ⟦F8001⟧, weil diese Maske einen Text mit mehreren ⟦NAME-1⟧ für fertig hält
+      const ohneMails = (t: string) => { const g = mailsVerdecken(t, mails); mails = g.map; return g.text.replace(/⟦MAIL-(\d+)⟧/g, (_, n) => `⟦F${8000 + Number(n)}⟧`); };
+      const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(ohneMails(fremdeEntschaerfen(x.text))), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
       const m = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });
+      const ab = Math.max(0, ...Object.keys(m.map).map((k) => Number(/^⟦MAIL-(\d+)⟧$/.exec(k)?.[1] || 0))), mitMails = (t: string) => t.replace(/⟦F(8\d{3})⟧/g, (z, n) => `⟦MAIL-${Number(n) - 8000}⟧` in mails ? `⟦MAIL-${ab + Number(n) - 8000}⟧` : z);
+      for (const [k, w] of Object.entries(mails)) m.map[`⟦MAIL-${ab + Number(/\d+/.exec(k)![0])}⟧`] = w;
       const teile = mitNamensTeilen(m.map);
-      const stuecke2 = m.stuecke.map((x) => { const fassung = fs.zurueck(x.fassung); return { kennung: x.kennung, fassung, leck: x.schon ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
+      const stuecke2 = m.stuecke.map((x) => { const fassung = fs.zurueck(mitMails(x.fassung)); return { kennung: x.kennung, fassung, leck: x.schon ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
       return { map: m.map, stuecke: stuecke2 };
     };
     let verdecken = [...new Set(o.verdecken || [])], b = bau(verdecken);

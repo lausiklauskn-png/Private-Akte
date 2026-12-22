@@ -144,5 +144,5 @@ Spalte „Für die Familienakte“: was dort zu prüfen wäre. Das sind Hinweise
   (`akten.zuordnenAendern`, `steckbriefAendern`). Für die Familienakte zu prüfen: dreht „Speichern“ in Steckbrief/Zuordnung dort um, was inzwischen ein zweites Fenster gesetzt hat?
   Dokumentansicht: anders als in Workflow PDF Pro wird nicht das Dokument selbst geändert, sondern eine verknüpfte Fassung daneben gelegt; ein Entwurf liegt bis dahin im Gerätespeicher.
 
-- **22.12.2026 (0.9.60):** Entferntes stand weiter in gespeicherten PDFs (pdf-lib schreibt Unerreichbares mit). Hier über den Baustein `pro-pdf-rein.js` aus Workflow PDF Pro gelöst; in den
+- **22.12.2026 (0.9.61):** Entferntes stand weiter in gespeicherten PDFs (pdf-lib schreibt Unerreichbares mit). Hier über den Baustein `pro-pdf-rein.js` aus Workflow PDF Pro gelöst; in den
   Rahmen hängt ihn `rahmen/pdf-rein.js` von außen an, die Klone bleiben gleich. Die Familienakte hat dieselben Wege (`stapel-werkzeug`, Workflow PDF im Rahmen) und braucht ihn auch.

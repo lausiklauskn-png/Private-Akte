@@ -6,7 +6,7 @@
 // Gegenprobe: globalThis.__stapelKiAlt = true → Direkt-Weg wie im Klon ohne Akte (kein Schlüssel der Akte, also Kopier-Weg mit Grund).
 import type { MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import type { StapelKi } from "../klone/familienakte/stapel-werkzeug/anschluss.ts";
-import { torSichern } from "./maske-schutz.ts";
+import { ganzeAngaben, torSichern } from "./maske-schutz.ts";
 import { endeSichern } from "./kuerzen.ts";
 import { TRENN_ZEICHEN } from "../klone/familienakte/stapel-werkzeug/kern/trennstellen.ts";
 import { claudeTor } from "../klone/familienakte/lib/claude-tor.ts";
@@ -43,10 +43,19 @@ function geschnittenes<T extends { verdecken: (text: string, map: Record<string,
   return { ...tor, verdecken: (text: string, map: Record<string, string>) => tor.verdecken(SCHNITTE.includes(text.length) ? endeSichern(text) : text, map) };
 }
 
+/** Das Tor des Klons, dazu E-Mail-Adressen und Doppelnamen ganz statt nur im bekannten Teil. */
+function ganzVerdeckt(p: Pseudonymisierer, profil: MaskeProfil) {
+  const tor = claudeTor(p, profil);
+  return { ...tor, verdecken(text: string, map: Record<string, string>) {
+    const ganz = ganzeAngaben(text, profil.personen);
+    return ganz.length ? claudeTor(p, { ...profil, personen: [...ganz, ...profil.personen] }).verdecken(text, map) : tor.verdecken(text, map);
+  } };
+}
+
 /** Wie `akteKi` der Familienakte – nur mit dem Direkt-Weg der Akte. */
 export function akteKi(profil: MaskeProfil): StapelKi {
   return {
-    tor: () => { const p = (window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym; return p ? geschnittenes(torSichern(claudeTor(p, profil))) : null; },
+    tor: () => { const p = (window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym; return p ? geschnittenes(torSichern(ganzVerdeckt(p, profil))) : null; },
     torFehlt: "Die Maske der Akte ist nicht geladen – bitte die App neu laden. Ohne Pseudonymisierung geht nichts an eine KI.",
     direkt: claudeDirekt,
     arten: ["Rechnung", "Bescheid", "Vertrag", "Mahnung", "Kündigung", "Abrechnung", "Befund", "Versicherungsschein", "Kontoauszug", "Brief"],
