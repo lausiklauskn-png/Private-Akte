@@ -99,7 +99,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `--pruefen` in `npm test` und CI) setzt den Abstand am Inhalt, nie am ganzen Fenster: ohne ihn lag die Fensterleiste eines freien Fensters bis 78 px auf dem Kopf. Dazu `SystemBars.insetsHandling: "disable"`, eine Zeile
   nach `super.onCreate`, kein `viewport-fit=cover` im Android-Paket (`coverHeraus` in `web-paket.mjs`; Web-App und Klone im Repo behalten es), heller Streifen hinter den Leisten (`leisten_grund` = `--bg`).
 - **Heraus:** `untenFreiAnbinden/Messen/Senden` und `pa_unten_frei` (0.9.56); ein gemerkter alter Wert wird nicht mehr gelesen, sonst stünde alles doppelt eingerückt. `--sicher-*` bleibt nur Schutz für Browser und Rahmen (in der App 0).
-- Endgültig mit dem Stand von Workflow PDF Pro 1.0.32 auf main (dann Pin nachziehen). Probe `tests/fenster-raender-0962.cjs` 42 (hochkant, quer, Tablet, freies Fenster; gestelltes Modell aus den Dateien der Hülle, kein Gerät;
+- **Freigegeben (HS5 22.12.; HS-WPP im Emulator: API 31, 32, 36, WebView 124/133/145).** Die Rechenprobe `FensterRaenderTest.java` kommt mit demselben Pin mit und läuft in `android.yml`. Eigener Lauf „Handy-Ränder im
+  Emulator“ (`handy-raender.yml`, `tools/ci/handy-raender.sh`, `HandyRaenderTest`): Android 12L und 16, hochkant, quer, freies Fenster; zuerst die Hülle von 0.9.61 als Gegenprobe. Kein echtes Gerät, kein Samsung DeX.
+- Probe `tests/fenster-raender-0962.cjs` 42 (hochkant, quer, Tablet, freies Fenster; gestelltes Modell aus den Dateien der Hülle, kein Gerät;
   GEGEN=1 Hülle 0.9.61 → 8 rot, 2 ohne FensterRaender → 8 rot, 3 alter gemerkter Wert → 6 rot), `test-native` + 4. Java nur in der CI gebaut, am Gerät ungeprüft.
 
 ## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.62

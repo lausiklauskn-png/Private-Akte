@@ -44,7 +44,7 @@ jobs:
         run: node tools/native/test-native.mjs
       - name: Bauen
         working-directory: android
-        run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleDebug   # Maven Central drosselt (HTTP 429): Wiederholung nur dann
+        run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 testDebugUnitTest assembleDebug   # Maven Central drosselt (HTTP 429): Wiederholung nur dann
       - name: APK benennen
         run: |
           set -euo pipefail
