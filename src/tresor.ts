@@ -65,9 +65,9 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
-import { ganzeAngaben, gefundeneTeile, glaetten, fremdeEntschaerfen, resteVerdecken, strassenFunde, strassenRest, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { ganzeAngaben, glaetten, fremdeEntschaerfen, keineStrassen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenFunde, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
-import { dokumentBauen, fassungenLesen, DOK_DB } from "./dokument.ts";
+import { dokumentBauen, fassungenLesen, DOK_DB, STRICHE_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
 
 // Abgleich mit der Familienakte 2.28.107 (Fund 9 „Register zwischenzeitlich geändert“): jeder Schreibweg der Hülle liest das Register,
 // ändert es und schreibt es zurück (akteFuerAbgleich → akteNachAbgleichSchreiben). Schreibt dazwischen ein anderer Teil (Kalender, Glocke,
@@ -152,6 +152,8 @@ const tresor = {
   seitenText: (id: string) => seitenVon(id),
   inhaltsWoerter: (frage: string) => teilWoerter(frage),
   async datei(id: string) { return readLocalDocumentFile(await browserVault(), id); },
+  /** Dieselbe Datei, wenn sie die Akte verlässt: ohne Entferntes (src/dokument.ts hinaus). Neue Wege nach draußen nehmen immer diese, nie datei(). */
+  async dateiHinaus(id: string) { return hinausGeben(await readLocalDocumentFile(await browserVault(), id), await ausgabeArt(id)); },
   async herausnehmen(id: string) { return dokumenteAussortieren(await browserVault(), [id]); },
   /** Bereich einer Unterlage ändern (0.7.6, Stift an der Zeile): der Schritt des Klons, mit Eintrag im Protokoll. */
   /** Neue oder andere Art der Unterlage (0.9.26, Verteilung Punkt 4: „neue Dokumentenart beim Prüfen wird nicht angelegt“): die Art steht wie
@@ -179,7 +181,7 @@ const tresor = {
     const offen = alle.filter((d) => !d.aussortiert).map((d) => d.id);
     if (offen.length) await dokumenteAussortieren(tresor, offen);
     const r = alle.length ? await dokumenteEndgueltigLoeschen(tresor, alle.map((d) => d.id)) : { geloescht: 0, dateiBlieb: [] as string[], fehler: [] as string[] };
-    for (const db of ["PrivateAkteSuche1", "PrivateAkteText1", DOK_DB]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
+    for (const db of ["PrivateAkteSuche1", "PrivateAkteText1", DOK_DB, STRICHE_DB]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
     return { geloescht: r.geloescht, blieb: r.dateiBlieb.length, fehler: r.fehler };
   },
 };
@@ -410,13 +412,23 @@ const sicherung = {
 // die Akte nicht noch einmal lesen muss. Nur Dateien direkt im Ordner. Ohne Index ist es ein einfacher Stapel ohne Einordnung.
 // FA 2.28.122 (DO 0.4.44): `bestaetigt` = im Organizer fertig (Bereich von dir bestätigt, nichts „bitte prüfen“, nicht gesperrt/doppelt) – nur das geht
 // in die Akte; `offen` nennt sonst den ersten fehlenden Punkt (Wortlaut des Klons). Ohne Index gilt alles als bestätigt (einfacher Stapel).
-type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[] };
+type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[]; bereinigtVon?: string };
 /** FA 2.28.131 (#443): Namen aus dem Organizer → Kennungen vorhandener Personen; Quellen, deren frühere Zuordnung ersetzt werden darf. */
 async function organizerPersonen(namen: string[]) {
   const { records } = await readLocalVaultData(await browserVault());
   const pers = records.filter((r) => r.recordType === "person" && lebt(r)), name = (r: (typeof pers)[number]) => stammLesen(r).name;
   const ids = namen.map((n) => pers.find((r) => name(r).trim().toLocaleLowerCase("de") === n.trim().toLocaleLowerCase("de"))?.id).filter((x): x is string => !!x);
   return { ids, quellen: ["Datei-Organizer", "große KI"], namen: Object.fromEntries(pers.map((r) => [r.id, name(r) || r.id])) };
+}
+const SHA256 = /^[0-9a-f]{64}$/i;
+/** Ursprung bereinigter Unterlagen (Kennung → Prüfsumme des ursprünglichen Briefs): derselbe Brief wird auch dann erkannt, wenn er später anders bereinigt kommt. */
+const BEREINIGT_MERKER = "pa_bereinigt_von_v1";
+const bereinigtLesen = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(BEREINIGT_MERKER) || "{}") || {}; } catch { return {}; } };
+function bereinigtMerken(id: string, sha: string | undefined) { if (!sha) return; const m = bereinigtLesen(); if (m[id] === sha) return; m[id] = sha; try { localStorage.setItem(BEREINIGT_MERKER, JSON.stringify(m)); } catch { /* dann über Herkunft und Text */ } }
+/** Liegt der ursprüngliche Brief (oder eine andere bereinigte Kopie davon) schon in der Akte? */
+async function schonUrsprung(quellen: Array<string | null | undefined>, vergeben?: ReadonlySet<string>) {
+  const q = new Set(quellen.filter((x): x is string => !!x)); if (!q.size) return null; const m = bereinigtLesen();
+  return (await listLocalDocuments(await browserVault())).find((d) => !d.aussortiert && !vergeben?.has(d.id) && (q.has(String((d as { checksum?: string | null }).checksum || "")) || q.has(m[d.id]))) || null;
 }
 let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStueck[] } | null = null;
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", txt: "text/plain", eml: "message/rfc822" };
@@ -428,7 +440,7 @@ const mitTyp = (f: File) => f.type ? f : new File([f], f.name, { type: MIME[(f.n
 let organizerSelbstGelesen = 0;
 function organizerStapel(ordner: string, indexText: string | null, liste: Array<{ name: string; size: number }>, hole: (name: string) => Promise<File>) {
   const u = indexText ? organizerUebernahme(indexText, liste, [...FAMILY_CATEGORIES]) : null;
-  const roh = new Map<string, { datum?: unknown; text?: unknown }>();
+  const roh = new Map<string, { datum?: unknown; text?: unknown; bereinigtVon?: unknown }>();
   if (u?.ok && indexText) for (const e of (JSON.parse(indexText) as { dateien: Array<{ pfad?: unknown; groesse?: unknown; datum?: unknown; text?: unknown }> }).dateien)
     if (e && typeof e.pfad === "string" && typeof e.groesse === "number") roh.set(organizerSchluessel({ name: e.pfad, size: e.groesse }), e);
   const fest = new Set(FAMILY_CATEGORIES.map((b) => b.toLocaleLowerCase("de")));
@@ -442,7 +454,9 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
       // Text: wie die Übernahme des Klons ihn liest; trägt die Datei keine Einordnung (dann kein Vorschlag), derselbe Text über organizerText des Klons
       hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: v?.text || organizerText(r?.text),
       zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "",
-      bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege), betrifft: (v?.fertig?.betrifft || []).map(String), ...(v?.fertig?.herkunft ? { herkunft: v.fertig.herkunft } : {}) };
+      bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege), betrifft: (v?.fertig?.betrifft || []).map(String), ...(v?.fertig?.herkunft ? { herkunft: v.fertig.herkunft } : {}),
+      // 0.9.60 (HS5): der Organizer gibt eine bereinigte Kopie weiter – `bereinigtVon` ist die Prüfsumme des ursprünglichen Briefs
+      ...(SHA256.test(String(r?.bereinigtVon || "")) ? { bereinigtVon: String(r!.bereinigtVon).toLowerCase() } : {}) };
   });
   organizerOrdner = { hole, stuecke };
   return { ordner, index: !!u?.ok, grund: indexText ? u?.grund || "" : "", stuecke: stuecke.map(({ text, ...s }) => ({ ...s, text: text.length > 0 })) };
@@ -483,7 +497,7 @@ const aehnlich = {
     if (!organizerOrdner) return {};
     const liste = (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert) as AktenDok[], k = await aktenKennungen(liste), aus: Record<string, Aehnlich> = {};
     for (const s of organizerOrdner.stuecke) {
-      if (s.doppelt || s.zuGross) continue;
+      if (s.doppelt || s.zuGross || (s.bereinigtVon && await schonUrsprung([s.bereinigtVon]))) continue;
       try { const f = await organizerOrdner.hole(s.name), sum = await fileChecksum(f).catch(() => null);
         if (sum && liste.some((d) => d.checksum === sum)) continue; // schon da – das sagt die Übernahme
         const a = aehnlichIn(liste, k, { name: s.name.split("∕").pop() || s.name, checksum: sum, kennung: /\.pdf$/i.test(s.name) ? await kennungVonDatei(f) : "", datum: s.datum });
@@ -556,7 +570,9 @@ const organizer = {
       // 3c (FA 122): nur im Organizer Bestätigtes geht in die Akte – auch wenn ein Aufruf es trotzdem nennt.
       if (!s.bestaetigt) { aus.fehler.push(`${s.name.replace(/∕/g, "/")}: ${s.offen}`); continue; }
       try {
-        const datei = await organizerOrdner.hole(s.name);
+        const roh = await organizerOrdner.hole(s.name), datei = await eigenesReinigen(roh);
+        // Ursprung für die Doppel-Erkennung: vom Organizer genannt, sonst die Prüfsumme vor dem eigenen Bereinigen
+        const ursprung = s.bereinigtVon || (datei !== roh ? await fileChecksum(roh).catch(() => null) || undefined : undefined);
         let text = s.text; if (!text && (istBild(datei) || istPdf(datei))) { organizerSelbstGelesen++; try { text = (await textLesen(datei)).text; } catch { text = ""; } }
         const notiz = `Aus dem Datei-Organizer – ${[s.art ? `Art: ${s.art}` : "", `Pfad: ${s.name.replace(/∕/g, "/")}`, s.hinweis].filter(Boolean).join(" · ")}`.slice(0, 1000);
         try {
@@ -566,11 +582,13 @@ const organizer = {
           const pers = await organizerPersonen(s.betrifft);
           // FA 2.28.132 (#448): derselbe Brief auch mit anderen Bytes (neu getrennt) – Herkunft (Quelldatei + Seiten), sonst Brief desselben Stapels
           // mit sehr ähnlichem Text; jede vorhandene Unterlage höchstens einmal je Übergabe (`zugeordnet`). Erkennung ganz im Klon (organizerGegenstueck).
-          const da = await dokumentAusOrganizerAktualisieren(await browserVault(), datei, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege },
+          // Liegt der ursprüngliche Brief schon da, erkennt ihn der Klon an dessen eigener Datei (gleiche Prüfsumme); die Ablage bleibt, wie sie ist.
+          const vorher = await schonUrsprung([ursprung], zugeordnet), abgleich = vorher ? await readLocalDocumentFile(await browserVault(), vorher.id) : datei;
+          const da = await dokumentAusOrganizerAktualisieren(await browserVault(), abgleich, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege },
             (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, { herkunft: s.herkunft, text: text || "", vergeben: zugeordnet });
-          if (da) { zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
+          if (da) { bereinigtMerken(da.document.id, ursprung); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
           const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: s.titel || null, textAuszug: text || null, betraege: s.betraege, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) });
-          aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id);
+          bereinigtMerken(neu.id, ursprung); aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id);
         } catch (e) {
           const m = e instanceof Error ? e.message : String(e); if (!/Dublette|schon abgelegt/.test(m)) throw e;
           aus.schonDa++;
@@ -1334,7 +1352,7 @@ const kisort = {
     // (Person als Name, nie als Kennung). Fehlt die Akte, geht der Text ohne Vorbild.
     const vt = await vorbild.kiText(mitRoh.map((x) => ({ id: x.id, text: x.text }))).catch(() => null);
     const mit = mitRoh.map((x, i) => ({ ...x, text: glaetten(vt?.[i]?.text ?? x.text) }));
-    const alleFirmen = firmenBleiben(mit.map((x) => x.absender));
+    const alleFirmen = kurzeWerte(firmenBleiben(mit.map((x) => x.absender)), false);
     const docVon: Record<string, string> = {};
     mit.forEach((x, i) => { docVon[kiKennung(i)] = x.id; });
     // Klaus 29.11.2026 (wie Datei-Organizer #105): was die Prüfung nach dem Verdecken noch findet, wird gleich mit verdeckt und neu
@@ -1347,21 +1365,21 @@ const kisort = {
     // Volle Namen ohne Anrede zuerst: sonst nähme die Maske aus „Mara Testfeld“ nur den Vornamen, wenn in der Akte eine andere Mara steht
     // Was der Maske des Organizers entgeht („Karl-Marx-Straße 5“, „Am Alten Markt 7“ mitten im Satz, Versicherten- und Kartennummer, Handynummer am Stück): die Hülle und die Maske der Familienakte finden es
     const reste = (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? [] : [...strassenFunde(alles).map((value) => ({ type: "ADRESSE", value })), ...maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|TELEFON|IBAN|STEUERID)$/.test(f.type))];
-    const bekannt = [...ganzeAngaben(alles, namen), ...((globalThis as { __teileAlt?: boolean }).__teileAlt ? [] : namenOhneAnrede(alles)), ...namen];
-    const bau = (weitere: string[]) => {
+    const bekannt = [...ganzeAngaben(alles, namen), ...namenOhneAnrede(alles), ...namen];
+    // Rufnummern bekommen vor der Maske einen Merker (⟦F…⟧ lässt sie stehen): sonst nähme sie aus „+49 (0) 4321 - 987654“ nur den vorderen Teil (0.9.63)
+    const rufe = telefonFunde(alles).sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
+    const bau = (weitere: string[]) => ohneMaskenFehler(() => {
       const verdecken = [...new Set([...bekannt, ...weitere])];
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
-      const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(fremdeEntschaerfen(x.text)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
+      const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: rufe.reduce((t, w, j) => t.split(w).join(rufMerker(j)), fs.schuetzen(fremdeEntschaerfen(x.text))), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
       // Seit 0.9.61 derselbe Einstieg wie im Organizer selbst: enge Maske und breite Ergänzung (Tabellen mit Kopfzeile, ganze Mail-Adressen, Nummern mit mehreren Leerzeichen, Ärzte)
-      const m = ((globalThis as { __tabelleAlt?: boolean }).__tabelleAlt ? auftragMaskieren : auftragMaskierenBreit)(p, roh, { verdecken, bleibt: firmen }); // Schalter: Gegenprobe
+      const m = ((globalThis as { __tabelleAlt?: boolean }).__tabelleAlt ? auftragMaskieren : auftragMaskierenBreit)(p, roh, { verdecken, bleibt: [...firmen, ...keineStrassen(alles)] }); // Schalter: Gegenprobe
       const teile = mitNamensTeilen(m.map);
       let map = m.map; // Was stehen blieb, bekommt hier seinen Platzhalter; als „verdecken“ mitgegeben zerlegte die Maske sie in Wörter („Alten“)
-      const stuecke2 = m.stuecke.map((x) => { const w = resteVerdecken(x.fassung, map, firmen, reste), v = strassenRest(w.text, w.map), fassung = fs.zurueck(v.text); map = v.map; return { kennung: x.kennung, fassung, leck: x.schon || x.leck === SCHON_PSEUDO ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
+      const stuecke2 = m.stuecke.map((x) => { const o0 = rufe.reduce((t, w, j) => t.split(rufMerker(j)).join(w), x.fassung), w = resteVerdecken(o0, map, firmen, [...rufe.map((value) => ({ type: "TELEFON", value })), ...reste]), v = strassenRest(w.text, w.map), fassung = fs.zurueck(v.text); map = v.map; return { kennung: x.kennung, fassung, leck: x.schon || x.leck === SCHON_PSEUDO ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
       return { map, stuecke: stuecke2 };
-    };
+    });
     let verdecken = [...new Set(o.verdecken || [])], b = bau(verdecken);
-    const teile = gefundeneTeile(b.map).filter((w) => b.stuecke.some((x) => x.fassung.includes(w))); // „Lüdtke“ allein, nachdem „Mara Müller-Lüdtke“ dastand
-    if (teile.length) { verdecken = [...new Set([...verdecken, ...teile])]; b = bau(verdecken); }
     for (let runde = 0; runde < 3; runde++) {
       const neu = [...new Set(b.stuecke.map((x) => x.leck).filter((x): x is string => !!x && x !== PLATZHALTER_IM_TEXT && !verdecken.includes(x)))];
       if (!neu.length) break;

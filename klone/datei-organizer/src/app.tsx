@@ -66,7 +66,7 @@ import { gleicheGruppe, titelAusMuster, titelMusterLernen, type TitelDaten, type
 const VORBILD_KEY = "do-vorbilder-v1";
 import { briefDatum, namensVorschlag } from "./namens-vorschlag.ts";
 
-export const FASSUNG = "0.4.51";
+export const FASSUNG = "0.4.53";
 // Ladeanzeige: „suchen“ = Ordner wird durchgesehen (Zahl noch unbekannt), „lesen“ = Datei für Datei, „stand“ = gemerkter Stand beim Start.
 export type Fortschritt = { phase: "stand" | "suchen" | "lesen" | "uebergeben" | "neu"; fertig: number; gesamt: number; name?: string; haelt?: boolean };
 // Mail-Anhänge für die Familienakte: „Mail.eml › Anhang.pdf“ ↔ „Mail.eml/Anhang.pdf“ (die Akte liest den Namen nach dem letzten „/“).

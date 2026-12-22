@@ -1408,6 +1408,11 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>Datenschutz: Straßen wie „Karl-Marx-Straße 5“, „Alte Straße 12“ oder „Platz der Einheit 2“ sind für die KI jetzt auch mitten im Satz verdeckt.</li>
+        <li>Datenschutz: Namen, Telefonnummern und IBAN sind für die KI auch dann verdeckt, wenn sie besondere Leerzeichen oder Striche enthalten (Word, PDF), in einer Tabelle stehen oder wenn die Akte die Person kennt.</li>
+        <li>Änderungen im Arbeitsordner gehen auch dann nicht verloren, wenn die App mitten im Speichern beendet wird; beim nächsten Öffnen sind sie wieder da. Angefangene Eingaben bleiben beim Seitenwechsel stehen.</li>
+        <li>Getrennte Briefe: Bilder und Stempel, die manche Programme in PDFs verschachteln, gehen beim Trennen nicht mehr verloren.</li>
+        <li>Android: Änderst du Schriftgröße, Sprache oder klappst das Gerät auf, startet die App nicht mehr neu.</li>
         <li>Datenschutz: Was an eine KI geht, ist jetzt auch dann verdeckt, wenn ein Dokument schon fremde Platzhalter enthält – und auch dein eigener Auftragstext im Pseudonymisierer.</li>
         <li>Neue Dateien kommen immer zu dem dazu, was schon in der Liste steht – über jeden Weg, auch ein anderer Ordner. Eine Datei mit gleichem Namen überschreibt nichts mehr. Neu anfangen geht nur über „Neu beginnen“.</li>
         <li>Drittes Ziel „Private Brain Pro“: in der Android-App gehen Dateien und Sortierung über den Pro-Tresor auch an Private Brain Pro.</li>

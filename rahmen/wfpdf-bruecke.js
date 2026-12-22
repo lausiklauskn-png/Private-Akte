@@ -10,6 +10,8 @@
 (function () {
   "use strict";
   var W = window, eingebettet = W.parent !== W;
+  // Die Akte rückt den Rahmen selbst von den Android-Leisten weg (app.css .rahmenfenster); damit setzt der Klon seine Ränder (--sicher-*) auf 0 (Absprache HS-WPP 22.12.2026, frühestens Kern 1.2.9)
+  document.documentElement.dataset.sicher = "aussen";
   // Adresse auf den Ordner des Klons umstellen (ohne neu zu laden): der Klon sucht seine Dateien neben seiner Adresse. „~rahmen“
   // gibt es dort nicht – ein Neuladen landet also nie auf der ungepatchten Startseite des Klons; die Akte lädt dann den Rahmen neu.
   try { if (/\/rahmen\//.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/\/rahmen\/(.*?)(index\.html)?$/, "/klone/$1~rahmen") + location.search + location.hash); } catch (e) { /* dann fehlen dem Klon Dateien */ }
@@ -116,6 +118,21 @@
         melde({ typ: "pa-wfpdf-geoeffnet", id: d.id, ok: !!(neu && neu.length) });
       })().catch(function (err) { sag(err.message); melde({ typ: "pa-wfpdf-geoeffnet", id: d.id, ok: false }); });
     }
+  });
+  // „Weg ist weg“ (0.9.63): Teile, getrennte Briefe und Zusammengeführtes, die vor 0.9.60 hier entstanden, tragen noch unsichtbare Seiten in sich. Jeder Weg
+  // nach draußen liest über DB.getFile und bekommt eine gereinigte Kopie; das Gespeicherte bleibt (HS5 22.12.2026). Neues schreibt rahmen/pdf-rein.js sauber.
+  document.addEventListener("DOMContentLoaded", function () {
+    var DB = W.WFP && W.WFP.DB, rein = W.WFPPdfRein; if (!DB || !rein || !DB.getFile || DB.__paRein) return; DB.__paRein = true; var kern = DB.getFile, sauber = new Map(); // nur „nichts zu tun“ wird gemerkt, nie ein Inhalt
+    var zeichen = function (b) { var h = 2166136261, n = b.length, s = Math.max(1, Math.floor(n / 4096)); for (var i = 0; i < n; i += s) h = Math.imul(h ^ b[i], 16777619); return n + ":" + h; };
+    DB.getFile = async function (id) {
+      var b = await kern.call(DB, id); if (!b || !b.length || b[0] !== 37) return b; var z = zeichen(b); if (sauber.get(id) === z) return b;
+      try { var d = await DB.get("docs", id), teil = !!(d && (d.teilVon || d.stapelVon || d.wppZusammen)), neu = teil || !!(d && d.wppOcr);
+        // so eingelesen und nie geändert: das Original geht Byte für Byte hinaus, solange nichts Entferntes darin steckt (wie native-pdf-rein.js)
+        var nie = !W.__unberuehrtAlt && !!d && !neu && !d.pdfRest && Math.abs(Date.parse(d.updatedAt) - Date.parse(d.createdAt)) < 2000;
+        var r = await rein.bytes(b instanceof Uint8Array ? b : new Uint8Array(b), W.PDFLib, { unberuehrt: nie, geaendert: neu, herausgenommen: teil, seiten: d && d.pages && d.pages.length });
+        if (!r.geaendert) sauber.set(id, z); return r.bytes;
+      } catch (e) { if (rein.melden) rein.melden("unlesbar", { fehler: e }); return b; }
+    };
   });
   var abgeben = function (fs, quelle) {
     for (var i = 0; i < fs.length; i++) if (!istDatei(fs[i])) return Promise.reject(new Error("Keine Datei zum Ablegen."));

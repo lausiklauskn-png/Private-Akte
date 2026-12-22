@@ -29,6 +29,8 @@ export const NAME = 'Private Akte Pro';
 /** Seiten, die in der App im Rahmen der Akte laufen und Plugins rufen. */
 export const RAHMEN_SEITEN = ['klone/privat-brain-pro/index.html', 'rahmen/datei-organizer/app/index.html', 'rahmen/workflow-pdf/index.html', 'rahmen/kalender/index.html', 'rahmen/stapel/index.html'];
 export const RAHMEN_ZEILE = '<script src="/rahmen/capacitor-rahmen.js"></script>';
+/* Private Brain ist die einzige Seite im Rahmen, die nicht über rahmen/ läuft: „weg ist weg“ (rahmen/pdf-rein.js) kommt hier dazu, vor ihrem pdf-lib. */
+export const REIN_ZEILEN = '<script src="/vendor/dokument/pro-pdf-rein.js"></script>\n<script src="/rahmen/pdf-rein.js"></script>';
 /** Diktat in der App (Klaus 24.11.2026, Galaxy Z Fold 7: Mikrofon „nicht erkannt“): die WebView hat keine eigene Spracherkennung.
  *  Der Klebstoff der Familienakte (unverändert aus dem Klon) setzt dafür Androids Sprachfenster (Plugin ProSpeech aus Private Brain
  *  Pro, schon angemeldet) an die Stelle von webkitSpeechRecognition – wie in Familienakte und Private Brain Pro. Die App nimmt nichts
@@ -38,6 +40,17 @@ export const DIKTAT = 'klone/familienakte/public/native/familienakte-android.js'
 export const DIKTAT_RAHMEN = ['rahmen/kalender/index.html'];
 /** Was die App-Seite von Private Brain Pro an der Wurzel erwartet (Java: getAssets() „public/…“; Seite: „/models/“, „/vendor/pdfjs/“). */
 export const BRAIN_WURZEL = ['semantic-model.json', 'meaning-models.json', 'caption-model.json', 'translation-models.json', 'models', 'vendor/pdfjs'];
+
+/** Android (0.9.63): keine Seite im Paket verlangt viewport-fit=cover – die Ränder hält FensterRaender.java, env(safe-area-inset-…) ist 0. Nur im
+ *  Paket; Web-App (Browser mit Aussparung) und Klone im Repo behalten es. */
+export const ohneCover = (html) => html.replace(/(<meta\b[^>]*\bname="viewport"[^>]*?),\s*viewport-fit=cover/gi, '$1');
+export function coverHeraus(ordner) {
+  let n = 0;
+  for (const e of readdirSync(ordner, { withFileTypes: true })) { const p = join(ordner, e.name);
+    if (e.isDirectory()) n += coverHeraus(p);
+    else if (e.name.endsWith('.html')) { const h = readFileSync(p, 'latin1'), neu = ohneCover(h); if (neu !== h) { writeFileSync(p, neu, 'latin1'); n++; } /* latin1: alle übrigen Bytes bleiben */ } }
+  return n;
+}
 
 export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = null } = {}) {
   rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true });
@@ -59,9 +72,10 @@ export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = nul
     for (const seite of RAHMEN_SEITEN) {
       const datei = join(ziel, seite), h = readFileSync(datei, 'utf8');
       if (h.split('<head>').length !== 2) throw new Error(seite + ': <head> nicht genau einmal');
-      writeFileSync(datei, h.replace('<head>', '<head>\n' + RAHMEN_ZEILE + (DIKTAT_RAHMEN.includes(seite) ? `\n<script src="/${DIKTAT}"></script>` : '')));
+      writeFileSync(datei, h.replace('<head>', '<head>\n' + RAHMEN_ZEILE + (DIKTAT_RAHMEN.includes(seite) ? `\n<script src="/${DIKTAT}"></script>` : '') + (seite.startsWith('klone/') ? '\n' + REIN_ZEILEN : '')));
     }
   }
+  if (android && !coverHeraus(ziel)) throw new Error('viewport-fit=cover: nichts gefunden – Schreibweise geändert?');
   // Pro-Zeichen: Kopf, Favicon, Symbole der Seite. Nur die Hülle wird angepasst, nie ein Klon.
   let html = readFileSync(join(ziel, 'index.html'), 'utf8');
   const vorher = html;

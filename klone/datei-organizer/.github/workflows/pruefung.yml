@@ -498,6 +498,10 @@ jobs:
       - name: 2.28.131 Paket – Briefe speichern (nur die Seitenbilder des Teils, Restzeit mit Speicherphase), Gegenprobe muss ROT sein
         run: |
           if node scripts/run-stapel-speichern-tests.mjs --gegenprobe; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 2.28.136 Paket – ein sichtbares Bild fällt beim Trennen nie weg, Gegenprobe muss ROT sein
+        run: |
+          rc=0; node scripts/run-stapel-bild-tests.mjs --gegenprobe > "$RUNNER_TEMP/bild.txt" || rc=$?; cat "$RUNNER_TEMP/bild.txt"
+          if [ "$rc" != 1 ] || ! grep -q "Bild bleibt beim Trennen: .* rot" "$RUNNER_TEMP/bild.txt"; then echo "Gegenprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 2.28.127 Paket @ FA 181dc20 – Gegenprobe Trennstellen gegen e2f5b54 muss ROT sein
         run: |
           git fetch -q --depth 1 origin e2f5b54a2be70089b76e40f2bb54b63a3b76a6f0 || true
@@ -528,6 +532,10 @@ jobs:
           if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/unsichtbar.txt"; then echo "Gegenprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
           rc=0; node scripts/run-maske-tabelle-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/tabelle.txt" || rc=$?; cat "$RUNNER_TEMP/tabelle.txt"
           if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/tabelle.txt"; then echo "Gegenprobe Tabelle NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Tabelle rot wie erwartet"; fi
+          rc=0; node scripts/run-ki-kuerzen-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/kuerzen.txt" || rc=$?; cat "$RUNNER_TEMP/kuerzen.txt"
+          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/kuerzen.txt"; then echo "Gegenprobe Kürzen NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Kürzen rot wie erwartet"; fi
+          rc=0; node scripts/run-maske-strassen-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/strassen.txt" || rc=$?; cat "$RUNNER_TEMP/strassen.txt"
+          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/strassen.txt"; then echo "Gegenprobe Straßen NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Straßen rot wie erwartet"; fi
       - name: 0.4.51 – Datenschutz, fremde Platzhalter in Dokumenten (abgefangene Anfrage; Gegenprobe 0.4.50 9a79408 muss ROT sein)
         run: |
           node tests/ki-fremd-probe.mjs

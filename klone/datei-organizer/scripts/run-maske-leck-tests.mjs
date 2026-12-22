@@ -32,8 +32,10 @@ const BRIEFE = [
   "Rechnung der Stadtwerke Nordheim GmbH\nAn: Ilva Sandmoor, Birkenweg 3, 24103 Beispielstadt\nBetrag 88,10 € fällig am 15.01.2027.",
   "Stadtwerke Nordheim · Werkstraße 1\nFamilie Ilka Wendhaus\nAm Mühlenweg 3b\nIhr Abschlag ändert sich.",
   "Schirmchen Versicherung GmbH\nGespräch mit Tore Wiek am 03.11.2026 wegen des Schadens. Rückruf 0170 1234567.",
+  // 0.4.52: die Maske der Akte @ e86aa65 fängt die fünf Briefe oben allein – hier zählt die Ergänzung des Organizers
+  "Hausliste\nName;Vorname;Telefon\nBrinkholm;Jula;223344\n\nSehr geehrte Frau Jula Brinkholm-Quendel,\nQuendel zahlt morgen, Rückruf (0171) 2345678.",
 ];
-const GEHEIM = ["Mara", "Testfeld", "Ole Brink", "Brink", "Lindenweg 12", "KD-2024-118833", "Ilva", "Sandmoor", "Birkenweg 3", "Ilka", "Wendhaus", "Mühlenweg 3b", "Tore Wiek", "0170 1234567"];
+const GEHEIM = ["Mara", "Testfeld", "Ole Brink", "Brink", "Lindenweg 12", "KD-2024-118833", "Ilva", "Sandmoor", "Birkenweg 3", "Ilka", "Wendhaus", "Mühlenweg 3b", "Tore Wiek", "0170 1234567", "Brinkholm", "Jula", "223344", "Quendel", "2345678"];
 const LESBAR = ["Stadtwerke Nordheim GmbH", "Schirmchen Versicherung GmbH", "412,50 €", "31.12.2026", "88,10 €", "15.01.2027", "Nutzungsvereinbarung", "Abschlag"];
 const noch = (t) => GEHEIM.filter((g) => new RegExp(`(?<![\\p{L}\\p{N}])${g.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(t));
 

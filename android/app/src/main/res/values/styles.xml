@@ -13,6 +13,11 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Handy-Ränder (0.9.63): die Seite endet neben Statusleiste und Tasten (FensterRaender). Der Streifen dahinter trägt den Grund der Seite;
+             die Akte hat kein dunkles Aussehen, darum hell auch bei dunklem Android (Symbole dunkel: SystemBars, style LIGHT). -->
+        <item name="android:windowBackground">@color/leisten_grund</item>
+        <item name="android:statusBarColor">@color/leisten_grund</item>
+        <item name="android:navigationBarColor">@color/leisten_grund</item>
     </style>
 
 

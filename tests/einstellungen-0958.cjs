@@ -41,9 +41,8 @@ const alt = d => execFileSync('git', ['show', `${ALT}:${d}`], { cwd: WURZEL, max
       await zeile('farbe').click(); await p.click('[data-a=farbe-wahl][data-farbe=koralle]'); const farbe = () => p.evaluate(() => document.documentElement.style.getPropertyValue('--akz').trim()), f1 = await farbe();
       await laden(); await auf(); soll(await stand('tipps') === 'aus|grau', `${name}: Tooltips bleiben aus nach dem Neustart`, await stand('tipps'));
       soll(await stand('farbe') === 'Koralle|grau' && await farbe() === f1 && f1 === '#c2562b', `${name}: Farbe bleibt nach dem Neustart`, `${await stand('farbe')} ${f1} ${await farbe()}`); });
-    await teil('Platz über der Navigationsleiste', async () => { await p.evaluate(() => { zu(); localStorage.setItem('pa_unten_frei', '48'); }); await laden(); const frei = () => p.evaluate(() => document.documentElement.style.getPropertyValue('--unten-frei'));
-      soll(await frei() === '48px', `${name}: Platz über der Navigationsleiste gilt gleich nach dem Start`, await frei());
-      await p.evaluate(() => fFarbe('akte')); await p.click('[data-a=farbe-wahl][data-farbe=gruen]'); soll(await frei() === '48px', `${name}: … und bleibt nach einem Farbwechsel`, await frei()); });
+    await teil('Platz über der Navigationsleiste', async () => { await p.evaluate(() => { zu(); document.documentElement.style.setProperty('--sicher-unten', '48px'); }); const frei = () => p.evaluate(() => document.documentElement.style.getPropertyValue('--sicher-unten'));
+      await p.evaluate(() => fFarbe('akte')); await p.click('[data-a=farbe-wahl][data-farbe=gruen]'); soll(await frei() === '48px', `${name}: Platz über der Navigationsleiste bleibt nach einem Farbwechsel`, await frei()); });
     soll(!fehler.length, `${name}: keine Seitenfehler`, fehler.join(' | ')); await ctx.close();
   }));
   await b.close(); console.log(`Einstellungen: ${gruen} grün · ${rot} ROT`); process.exit(rot ? 1 : 0);

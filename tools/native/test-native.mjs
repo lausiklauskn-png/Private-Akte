@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Probe der Pro-Akte ohne Android und Windows: Web-Paket, Kennung, Fassung, Rechte, Gerätezugriffe aus den Klonen, Start im Browser.
 //   node tools/native/test-native.mjs
-import { existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
-import { bauen, WURZEL, NAME, BRAIN_WURZEL, RAHMEN_SEITEN } from './web-paket.mjs';
+import { bauen, WURZEL, NAME, BRAIN_WURZEL, RAHMEN_SEITEN, coverHeraus, ohneCover } from './web-paket.mjs';
 import { QUELLEN } from './klon-quellen.mjs';
 
 let gruen = 0, rot = 0;
@@ -63,19 +63,40 @@ const liste = Object.entries(QUELLEN.android.dateien).flatMap(([k, d]) => d.map(
 // Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor kommt aus dem Klon.
 const EIGENE = ['PaTresorPlugin'];
 soll('Eigene Plugins der Hülle nur die benannten', angemeldet.filter((kl) => !kl.includes('.')).every((kl) => EIGENE.includes(kl)) && EIGENE.every((n) => existsSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n + '.java')));
-// 0.9.56 Unten frei (wie FA 2.28.133): eine sichtbare Navigationsleiste über der Seite kommt als --unten-frei an die Seite (rohe Insets gegen die
-// Unterkante der WebView, eigener Umgang der WebView mit den Insets bleibt, Wert auch im Speicher der Seite für ein Neuladen).
-const untenFrei = (q) => /isVisible\(WindowInsetsCompat\.Type\.navigationBars\(\)\)/.test(q) && q.includes('getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())')
-  && q.includes("'--unten-frei'") && q.includes('ViewCompat.onApplyWindowInsets(v, insets)') && q.includes("'pa_unten_frei'") && /super\.onCreate\(state\);\s*untenFreiAnbinden\(\);/.test(q);
-soll('MainActivity: sichtbare Navigationsleiste → CSS --unten-frei (WindowInsets, Speicher der Seite)', untenFrei(main));
+// 0.9.63 Handy-Ränder, ein Weg für alle Pro-Apps: FensterRaender.java (byte-gleich, Pin) hält die Seite am Inhalt des Fensters neben Statusleiste, Tasten,
+// Fensterleiste und Tastatur; Capacitors eigener Abstand ist aus, das Paket verlangt kein cover, die Akte misst nichts mehr selbst.
+{ const fr = lies('android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java'), sb = cap.plugins?.SystemBars || {}, stile = lies('android/app/src/main/res/values/styles.xml'), farben = lies('android/app/src/main/res/values/colors.xml');
+  const einWeg = (m, k, app) => /super\.onCreate\(state\);(\s*\/\/[^\n]*)*\s*de\.familyprojekt\.fenster\.FensterRaender\.anInhalt\(this\);/.test(m) && k.insetsHandling === 'disable' && !k.hidden && !/WindowInsets|--sicher-|pa_unten_frei/.test(m) && !app.includes('pa_unten_frei');
+  soll('Handy-Ränder: FensterRaender nach super.onCreate, Capacitors Abstand aus, keine eigene Messung mehr', einWeg(main, sb, lies('app.js')));
+  soll('Handy-Ränder: Gegenproben – ohne die Zeile, mit Capacitors Abstand, mit altem gemerktem Wert erkannt', !einWeg(main.replace('FensterRaender.anInhalt(this);', ''), sb, '') && !einWeg(main, { ...sb, insetsHandling: 'css' }, '') && !einWeg(main, sb, "localStorage.getItem('pa_unten_frei')"));
+  soll('Handy-Ränder: Abstand am Inhalt, nie am ganzen Fenster (Fensterleiste), genullt weitergereicht', /inhalt\.setPadding\(a\.left, a\.top, a\.right, a\.bottom\)/.test(fr) && !/(fenster|v)\.setPadding/.test(fr) && fr.includes('setInsets(LEISTEN, Insets.NONE)'));
+  const thema = (/<style name="AppTheme\.NoActionBar"[\s\S]*?<\/style>/.exec(stile) || [''])[0], grund = (/--bg:(#[0-9a-f]{6})/i.exec(lies('app.css')) || [])[1];
+  soll('Handy-Ränder: Streifen hinter den Leisten hell wie der Grund der Seite, Symbole dunkel', ['windowBackground', 'statusBarColor', 'navigationBarColor'].every((n) => thema.includes(`<item name="android:${n}">@color/leisten_grund</item>`)) && (/name="leisten_grund">(#[0-9A-Fa-f]{6})</.exec(farben) || [])[1]?.toLowerCase() === grund?.toLowerCase() && sb.style === 'LIGHT');
+  soll('Android-Ressourcen: kein „--“ in XML-Kommentaren (der Bau bräche ab)', [stile, farben].every((x) => (x.match(/<!--[\s\S]*?-->/g) || []).every((k) => !k.slice(4, -3).includes('--'))));
+  const sysbars = join(WURZEL, 'node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/plugin/SystemBars.java');
+  if (existsSync(sysbars)) soll('Capacitor: „disable“ schaltet den eigenen Abstand ganz ab (am installierten Paket)', /private void initWindowInsetsListener\(\) \{\s*if \(INSETS_HANDLING_DISABLE\.equals\(insetsHandling\)\) \{\s*return;/.test(readFileSync(sysbars, 'utf8')));
+  const t = mkdtempSync(join(tmpdir(), 'pa-cover-')), mitCover = (o) => readdirSync(o, { recursive: true }).filter((n) => String(n).endsWith('.html') && /viewport-fit/.test(readFileSync(join(o, String(n)), 'latin1')));
+  cpSync(join(www, 'index.html'), join(t, 'index.html')); cpSync(join(www, 'rahmen'), join(t, 'rahmen'), { recursive: true }); const vor = mitCover(t).length, n = coverHeraus(t);
+  soll('Android-Paket: kein viewport-fit=cover mehr, sonst alles gleich; Web-App behält es', vor >= 5 && n === vor && !mitCover(t).length && /content="width=device-width, initial-scale=1"/.test(readFileSync(join(t, 'index.html'), 'utf8')) && ohneCover('<p>viewport-fit=cover</p>') === '<p>viewport-fit=cover</p>' && /viewport-fit=cover/.test(lies('index.html')), `${vor}/${n}`);
+  rmSync(t, { recursive: true, force: true }); }
+{ // 0.9.63 (Fund des Familienbüros): ältere WebViews (vor 108) übergehen eine Angabe mit svh und eine ganze Regel mit „width<=900px“
+  const ohneErsatz = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([a-z-]+):([^;{}]*\dsvh[^;{}]*)/g)].filter((m) => !css.includes(`${m[1]}:${m[2].replace(/(\d)svh/g, '$1vh')};${m[1]}:${m[2]}`)).map((m) => m[0]);
+  const f = ['app.css', 'dokument.css', 'copilot.css'].flatMap((d) => ohneErsatz(lies(d)));
+  soll('Ältere WebViews: vor jeder Höhe in svh steht dieselbe in vh', !f.length, f.join(' | ')); soll('Ältere WebViews: Gegenprobe – svh ohne Ersatz erkannt', ohneErsatz('.x{max-height:92svh}').length === 1);
+  const neu = ['app.css', 'dokument.css', 'copilot.css', 'rahmen/kalender/kalender.css', 'rahmen/stapel/stapel.css'].filter((d) => /@media[^{]*(?:width|height)\s*[<>]/.test(lies(d))); soll('Ältere WebViews: keine Bereichs-Schreibweise in @media (width<=…)', !neu.length, neu.join()); }
+soll('Gradle: Googles Spiegel steht in jedem Unterprojekt vor Maven Central (429 in der CI)', /gradle\.beforeProject \{[^}]*buildscript\.repositories\.google\(\)[^}]*maven-central\.storage-download\.googleapis\.com/.test(lies('android/settings.gradle')));
 { // 0.9.58: kein Neuaufbau der Seite mitten in der Eingabe; die Schriftgröße zieht die Hülle selbst nach
   const keinNeuaufbau = (m) => { const c = ((m.match(/android:configChanges="([^"]*)"/) || [])[1] || '').split('|'); return ['orientation', 'screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'uiMode', 'fontScale', 'fontWeightAdjustment', 'locale', 'layoutDirection', 'colorMode', 'touchscreen', 'keyboard', 'keyboardHidden', 'navigation', 'grammaticalGender', 'mcc', 'mnc'].filter((x) => !c.includes(x)); };
   soll('Manifest: Schrift, Sprache, Klappen, Monitor, Maus, Tastatur, SIM bauen die Seite nicht neu auf (configChanges, 18 Einträge wie Workflow PDF Pro)', !keinNeuaufbau(manifest).length, keinNeuaufbau(manifest).join());
   soll('Manifest: Gegenprobe – ohne fontScale erkannt', keinNeuaufbau(manifest.replace('|fontScale', '')).join() === 'fontScale');
   soll('MainActivity: Schriftgröße des Geräts wird nachgezogen (setTextZoom)', /onConfigurationChanged\(Configuration neu\) \{\s*super\.onConfigurationChanged\(neu\);[^}]*setTextZoom\(Math\.round\(100 \* neu\.fontScale\)\)/.test(main));
 }
-soll('MainActivity: Gegenprobe – ohne Anbinden erkannt', !untenFrei(main.replace('untenFreiAnbinden();\n', '')));
-soll('Seite: app.js übernimmt pa_unten_frei beim Start, app.css rechnet --unten-frei ein', lies('app.js').includes("localStorage.getItem('pa_unten_frei')") && lies('app.css').includes(':root{--unten-frei:env(safe-area-inset-bottom,0px)}'));
+// Schutz für Browser und Rahmen (in der Android-App sind alle 0): alle vier Ränder, je das Größere aus env() und --safe-area-inset-…; sonst nirgends env() direkt (Drei-Tasten-Leiste quer).
+const raender = (css) => { const w = (css.match(/:root\{(--sicher-oben:[^}]*)\}/) || [])[1] || '';
+  return [['oben', 'top'], ['unten', 'bottom'], ['links', 'left'], ['rechts', 'right']].every(([n, e]) => w.split(';').includes(`--sicher-${n}:max(env(safe-area-inset-${e},0px),var(--safe-area-inset-${e},0px))`))
+    && (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/env\(safe-area-inset/g) || []).length === 4; };
+soll('Seite: app.css kennt alle vier Ränder (--sicher-…), env() steht nur dort', raender(lies('app.css')));
+soll('Seite: Gegenprobe – ohne den Wert von Capacitor und mit env() daneben erkannt', !raender(lies('app.css').replace('var(--safe-area-inset-left,0px)', '0px')) && !raender(lies('app.css') + '.x{bottom:env(safe-area-inset-bottom)}'));
 for (const kl of angemeldet.filter((k) => !EIGENE.includes(k))) {
   const datei = liste.find(({ p }) => p.endsWith(kl.replace(/\./g, '/') + '.java'));
   soll(`${kl.split('.').pop()} kommt aus dem Klon ${datei?.k || '?'}`, !!datei);
@@ -248,6 +269,8 @@ console.log('Android: Private Brain Pro als App-Seite (Mail nativ)');
     soll('App-Seite mit der nativen Mail (native-mail.js) statt der Web-Seite', pi.includes('<script src="native-mail.js"></script>') && existsSync(join(a, 'klone/privat-brain-pro/native-mail.js')) && !existsSync(join(a, 'klone/privat-brain-pro/sw.js')));
     soll('Kalender im Rahmen: Diktat über Androids Sprachfenster nach der Brücke', readFileSync(join(a, 'rahmen/kalender/index.html'), 'utf8').includes('<script src="/rahmen/capacitor-rahmen.js"></script>\n<script src="/klone/familienakte/public/native/familienakte-android.js"></script>') && existsSync(join(a, 'klone/familienakte/public/native/familienakte-android.js')));
     soll('jede Seite im Rahmen nimmt als erstes Skript die Brücke des Hauptfensters',RAHMEN_SEITEN.every((p) => /<head>\s*<script src="\/rahmen\/capacitor-rahmen\.js"><\/script>/.test(readFileSync(join(a, p), 'utf8'))) && existsSync(join(a, 'rahmen/capacitor-rahmen.js')));
+    soll('„Weg ist weg“ (0.9.63): jede Seite im Rahmen mit eigenem pdf-lib lädt Baustein und Weiche davor, auch Private Brain', RAHMEN_SEITEN.filter((p) => !p.includes('kalender')).every((p) => { const h = readFileSync(join(a, p), 'utf8'), b = h.search(/<script src="[^"]*vendor\/dokument\/pro-pdf-rein\.js/), w = h.search(/<script src="[^"]*rahmen\/pdf-rein\.js/), l = h.search(/<script[^>]*src="[^"]*pdf-lib(\.min)?\.js/); return b > 0 && w > b && (l < 0 || l > w); }) && existsSync(join(a, 'vendor/dokument/pro-pdf-rein.js')) && existsSync(join(a, 'rahmen/pdf-rein.js')));
+    soll('Handy-Ränder: keine Seite im Android-Paket verlangt viewport-fit=cover', !readdirSync(a, { recursive: true }).some((n) => String(n).endsWith('.html') && /<meta\b[^>]*viewport-fit\s*=\s*cover/i.test(readFileSync(join(a, String(n)), 'latin1'))));
     soll('an der Wurzel, was Java und Seite dort erwarten', BRAIN_WURZEL.every((t) => existsSync(join(a, t))), BRAIN_WURZEL.filter((t) => !existsSync(join(a, t))).join());
     soll('Hülle der Akte unverändert im Paket', ['app.js', 'tresor.js', 'rahmen/kalender/kalender.js'].every((p) => readFileSync(join(a, p)).equals(readFileSync(join(WURZEL, p)))));
     // Wie Capacitor 8 am Gerät: im Rahmen gibt es eine eigene Brücke, die nie antwortet; nur das Hauptfenster antwortet.

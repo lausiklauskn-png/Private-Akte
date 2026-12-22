@@ -8,7 +8,7 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
-import { fremdeEntschaerfen, ganzeAngaben, gefundeneTeile, glaetten, mitDoppelnamen, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { fremdeEntschaerfen, ganzeAngaben, glaetten, mitDoppelnamen, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { endeSichern, sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
@@ -232,8 +232,6 @@ function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen =
       let r = einmal(adressNamen);
       const gelernt = r.schonPseudonymisiert ? [] : lernen.paare(glaetten(r.text)); // blieb ein Name lesbar, den eine Unterlage verrät: noch einmal mit ihm
       if (gelernt.length) r = einmal([...adressNamen, ...gelernt]);
-      const teile = r.schonPseudonymisiert ? [] : gefundeneTeile(r.map).filter((w) => glaetten(r.text).includes(w)); // „Lüdtke“ allein, nachdem „Mara Müller-Lüdtke“ dastand
-      if (teile.length) r = einmal([...adressNamen, ...gelernt, ...teile]);
       return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.schonPseudonymisiert ? PLATZHALTER_IM_TEXT : r.leck }; // nicht verarbeitet = nicht hinaus
     },
     zurueck(text, map) { const r = zurueckfuehren(p, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
@@ -525,7 +523,7 @@ function gespraech() {
             if (!werkzeugAn("mail_senden_vorschlagen", einstLesen().werkzeuge)) throw new Error("„E-Mail senden“ ist unter Einstellungen › Werkzeuge ausgeschaltet.");
             if (!konto) { const ks = (await g.accounts?.())?.items || []; konto = ks[0]?.id || ""; }
             if (!konto) throw new Error(KEIN_KONTO);
-            const attachments = anl ? [await (async () => { const f = await T().datei(anl.id); return { name: anl.originalName || f.name, type: f.type || "application/octet-stream", data: bytesB64(new Uint8Array(await f.arrayBuffer())) }; })()] : [];
+            const attachments = anl ? [await (async () => { const f = await T().dateiHinaus(anl.id); return { name: anl.originalName || f.name, type: f.type || "application/octet-stream", data: bytesB64(new Uint8Array(await f.arrayBuffer())) }; })()] : [];
             let r: { status?: string } | undefined;
             try { r = await g.send!({ account: konto, draft: { submission: crypto.randomUUID(), to: an, cc: "", bcc: "", subject: v.betreff, text: v.text, attachments } }); }
             catch (e) { const code = String((e as { code?: string })?.code || ""); if (code === "SEND_UNCERTAIN" || code === "SENT_COPY_UNCONFIRMED") return { rueck: null, text: "Ob sie angekommen ist, ist unklar – bitte im Postfach unter „Gesendet“ nachsehen. Nicht noch einmal gesendet." }; throw new Error(mailFehler(e)); }

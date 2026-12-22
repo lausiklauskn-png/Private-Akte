@@ -4,6 +4,7 @@
 //  - Quelle `private-akte` und Posten-Kennungen `pa-…` statt `fa-…` (dieselben Dokument-Nummern gibt es in beiden Akten),
 //  - Speichern über „Speichern unter“ der Hülle, Übergabe über `PaTresor.senden` (nur ins Fach Eingang-BookLedgerPro),
 //  - die Mappen-PDF fügt die PDF-Belege mit pdf-lib aus dem Klon von Workflow PDF zusammen.
+import { ausgabeArt, hinaus } from "./dokument.ts";
 import { listLocalDocuments, readLocalDocumentFile, dokumentSteuerSetzen, browserVault, type LocalDocument } from "../klone/familienakte/app/local-vault.ts";
 import { STEUER_KATEGORIEN, SITUATION_START, eur, kategorieTipp, kategorieVon, mappeBauen, merkmalLesen, situationChips, situationLesen, steuerJahre, steuerVorschlag,
   belegName, postenId, steuerCsv, steuermappeJson, uebersichtText,
@@ -41,20 +42,28 @@ async function belegeLesen(mappe: SteuerMappe) {
   const h = await browserVault(); const belege: Beleg[] = []; const fehlend: string[] = [];
   for (const [i, b] of mappe.belege.entries()) {
     try {
-      const roh = await readLocalDocumentFile(h, b.dokument.id);
+      const ablage = await readLocalDocumentFile(h, b.dokument.id), roh = await hinaus(ablage, await ausgabeArt(b.dokument.id));
       const file = new File([roh], b.dokument.name, { type: b.dokument.mime || roh.type });
       const k = kategorieVon(b.merkmal.kategorie)!;
       belege.push({ name: belegName(b, i + 1), ordner: `${String(ORDNER(k.id)).padStart(2, "0")}_${k.wort.replace(/&/g, "und").replace(/[^\p{L}\p{N} ]+/gu, "").trim().replace(/\s+/g, "_")}`,
-        file, dokumentId: b.dokument.id, sha256: b.dokument.sha256 || await hex(file) });
+        file, dokumentId: b.dokument.id, sha256: (roh === ablage && b.dokument.sha256) || await hex(file) });
     } catch { fehlend.push(b.dokument.titel); }
   }
   return { belege, fehlend };
 }
-/** pdf-lib aus dem Klon von Workflow PDF (unverändert), erst wenn gebraucht. */
+/** pdf-lib aus dem Klon von Workflow PDF (unverändert), erst wenn gebraucht – immer zusammen mit dem Baustein pro-pdf-rein.js, der beim Speichern
+ *  weglässt, was entfernt wurde (0.9.60). Fehlt er, gibt es auch kein pdf-lib: lieber nicht bearbeiten als Entferntes unbemerkt weitergeben. */
+let pdfLibLaeuft: Promise<any> | null = null;
 export function pdfLib(): Promise<{ PDFDocument: { create: () => Promise<any>; load: (b: Uint8Array, o?: unknown) => Promise<any> } } | null> {
-  const w = window as unknown as { PDFLib?: any }; if (w.PDFLib) return Promise.resolve(w.PDFLib);
-  return new Promise((fertig) => { const s = document.createElement("script"); s.src = new URL("klone/workflow-pdf/vendor/pdf-lib.min.js", document.baseURI).href;
-    s.onload = () => fertig(w.PDFLib || null); s.onerror = () => fertig(null); document.head.appendChild(s); });
+  const w = window as unknown as { PDFLib?: any; WFPPdfRein?: any };
+  const skript = (pfad: string) => new Promise<void>((ja, nein) => { const s = document.createElement("script"); s.src = new URL(pfad, document.baseURI).href;
+    s.onload = () => ja(); s.onerror = () => nein(new Error(pfad)); document.head.appendChild(s); });
+  if (!pdfLibLaeuft) pdfLibLaeuft = (async () => {
+    if (!w.PDFLib) await skript("klone/workflow-pdf/vendor/pdf-lib.min.js"); if (!w.WFPPdfRein) await skript("vendor/dokument/pro-pdf-rein.js");
+    w.WFPPdfRein.melden = (grund: string) => window.dispatchEvent(new CustomEvent("pa-pdf-rest", { detail: grund }));
+    return w.WFPPdfRein.speichernUmhuellen(w.PDFLib) ? w.PDFLib : null;
+  })().catch(() => null).then((L) => { if (!L) pdfLibLaeuft = null; return L; });
+  return pdfLibLaeuft;
 }
 async function mappePdf(mappe: SteuerMappe, situation: SteuerSituation, personen: SteuerPerson[], belege: Beleg[]) {
   const uebersicht = textAlsPdf(uebersichtText(mappe, situation, personen).replace("mit der Familienakte", "mit der Privaten Akte"), `Steuermappe ${mappe.jahr}`);

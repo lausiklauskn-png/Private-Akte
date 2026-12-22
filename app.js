@@ -1,9 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.62', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
-// 0.9.56 Unten frei: die Android-Hülle merkt sich die Höhe einer eingeblendeten Navigationsleiste – nach einem Neuladen gilt sie gleich.
-try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--unten-frei', u + 'px'); } catch (e) { /* ohne Speicher */ }
+const FASSUNG = '0.9.63', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -73,7 +71,7 @@ const farbwahl = {};                                   // je Programm gemerkt, s
 try { const m = JSON.parse(localStorage.getItem(FARBMERK) || '{}'); for (const [k, v] of Object.entries(m || {})) if (Object.hasOwn(KACHEL, k) && WAHL.some(w => w[0] === v)) farbwahl[k] = v; } catch { /* ohne Speicher gilt die Farbe ab Werk */ }
 const farbe = ort => FARBEN[(farbwahl[ort] && farbwahl[ort] !== 'auto') ? farbwahl[ort] : KACHEL[ort]];
 const farbStil = ort => { const f = farbe(ort); return `--k1:${f.k[0]};--k2:${f.k[1]};--k3:${f.k[2]};--schrift:${f.schrift};--akz:${f.akz};--fl:${f.fl}`; };
-/* Einzeln setzen, nie cssText: der löschte --unten-frei mit (Fund 22.12.2026), nach Start und Farbwechsel lag Fixiertes wieder unter der Navigationsleiste. */
+/* Einzeln setzen, nie cssText: der löschte --sicher-unten mit (Fund 22.12.2026), nach Start und Farbwechsel lag Fixiertes wieder unter der Navigationsleiste. */
 function farbeAkte(){ for (const x of farbStil('akte').split(';')) { const i = x.indexOf(':'); if (i > 0) document.documentElement.style.setProperty(x.slice(0, i), x.slice(i + 1)); } document.querySelector('meta[name=theme-color]').content = farbe('akte').k[1]; }
 
 /* ---------- Beispieldaten (alles erfunden) ---------- */
@@ -1139,6 +1137,7 @@ async function echtLaden(){
   vor.heu.clear();
   await termineLaden();
   navZeigen(); if (s.ansicht !== 'baum' && !sprech.an) mainZeigen();
+  if (window.PADok && !fehler) PADok.nachtragen(); /* Striche, die ein Abbruch der App liegen ließ (0.9.63) */
   aehnlichRechnen();
 }
 /* Fundstelle am Treffer (Klaus 17.11.): der Satz, in dem es gefunden wurde, mit der Seite. */
@@ -1706,12 +1705,12 @@ Object.assign(A, {
  'aehnlich-loeschen': e => A['echt-muell'](e),
  'echt-muell': e => { const d = (echt.liste || []).find(x => x.id === e.dataset.id); if (d && confirm(`„${echtTitel(d)}“ aus der Akte nehmen?`)) A['echt-raus'](e); },
  'echt-teilen': async e => {
-   try { const f = await T().datei(e.dataset.id); if (await nativUebergeben(f, true)) return;
+   try { const f = await T().dateiHinaus(e.dataset.id); if (await nativUebergeben(f, true)) return;
      if (navigator.canShare && navigator.canShare({files:[f]})) { await navigator.share({files:[f], title:f.name}); return; }
      await geben(f, f.name);
    } catch (err) { if (err && err.name !== 'AbortError') toast(fehlerText(err)); } },
  'echt-oeffnen': async e => {
-   try { const f = await T().datei(e.dataset.id); if (await nativUebergeben(f, false)) return; if (nativSpeichern()) { await geben(f, f.name); return; } const url = URL.createObjectURL(f), a = document.createElement('a');
+   try { const f = await T().dateiHinaus(e.dataset.id); if (await nativUebergeben(f, false)) return; if (nativSpeichern()) { await geben(f, f.name); return; } const url = URL.createObjectURL(f), a = document.createElement('a');
      a.href = url; a.target = '_blank'; a.rel = 'noopener'; if (!/^(application\/pdf|image\/|text\/plain)/.test(f.type)) a.download = f.name;
      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
    } catch (err) { toast(fehlerText(err)); } },
@@ -2019,6 +2018,7 @@ Object.assign(A, {
    await kopieLaden(); fSicherung();
    if (r) toast(r.lauf && r.lauf.zweit.ok ? `Sicherung jetzt auf „${r.name}“ – mit deinem bisherigen Passwort.` : `Speicher „${r.name}“ gewählt. ${(r.lauf && r.lauf.zweit.grund) || ''}`); },
  'kopie-meldung-zu': () => kopieMeldung(null),
+ 'pdf-rest-zu': () => { const m = $('pdf-rest'); if (m) m.remove(); },
  'sich-beheben': async () => { kopieMeldung(null); menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(true); },
  /* P11 unter Windows (Klaus 02.12.): beim Schließen des Fensters fragen, wenn ein Backup fällig ist und kein Auto-Backup läuft. Die Hülle
     hält das Fenster beim ersten Schließen an und meldet es (PaFenster: schliessenAngefragt); „Nein, schließen“ gibt es frei. */
@@ -2362,8 +2362,22 @@ const kalKastenKnoepfe = () => [['notizen', 'notiz', 'Notizen'], ['tagebuch', 'b
   `<button class="geist kalkasten${kalKaesten[k] ? ' an' : ''}" data-a="kal-kasten" data-k="${k}" aria-label="${t}" title="${t}" aria-pressed="${!!kalKaesten[k]}">${ic(i)}</button>`).join('');
 /* In der Pro-App gibt es kein ../ neben der Akte: dort die veröffentlichte Adresse (Android/Windows öffnen sie im Browser bzw. der installierten App). */
 const FAMILIENBUERO = window.PA_PRO ? 'https://lausiklauskn-png.github.io/Familienbuero-Pro/' : '../Familienbuero-Pro/';
+/* KI-Richter im Mycel-Netz aus (0.9.63, Befund HS-WPP 22.12.2026): Mycel-Fenster, Pinnwand und Such-Tool von Private Brain können Frage und Treffer-Titel im Klartext
+   an einen KI-Anbieter schicken (ab Werk aus, eigener Schlüssel). In der Akte ist das ausgeblendet und gesperrt, bis Sage-Protokol es an der Quelle behebt.
+   Die Hülle greift von außen in den Rahmen derselben Adresse – die Klone bleiben gleich, auch Fenster im Rahmen (Werkzeuge von Private Brain) sind dabei.
+   Die Suche nach Bedeutung bleibt. */
+window.SAGE_KI_RICHTER_AUS = true;
+const RICHTER_ORTE = '.pbpin-judgectl,.judge-ctl,.sbkim-sw-richterrow,label[for="sbkim-sw-richter"],label[for="sbkim-sw-view-ki"]', RICHTER_WORT = /^\s*(?:🧠|⚖️)\s*(?:KI-Richter|AI judge)/;
+function richterAus(w){ let d; try { d = w.document; if (!d || !d.documentElement || d.__paRichterAus) return; d.__paRichterAus = true; w.SAGE_KI_RICHTER_AUS = true; } catch { return; } // fremde Adresse; die Marke kennt Sage-Protokol selbst seit 3dd85dd
+  const nein = () => Promise.reject(new w.Error('Der KI-Richter ist in der Privaten Akte aus.')), zu = m => { if (!m || m.__paRichterAus) return m;
+    try { const neu = Object.create(m); Object.defineProperties(neu, { __paRichterAus:{ value:true }, hybridMatch:{ value:nein, enumerable:true }, queryLocalJudged:{ value:nein, enumerable:true } }); return neu; } catch { return m; } };
+  let match = zu(w.SbkimMatch); try { Object.defineProperty(w, 'SbkimMatch', { configurable:true, enumerable:true, get:() => match, set:v => { match = zu(v); } }); } catch { w.SbkimMatch = match; }
+  const holen = w.fetch; w.fetch = function (u, o) { if (o && typeof o.body === 'string' && /ABSICHT der Frage erfüllt/.test(o.body)) return nein(); return holen.apply(this, arguments); }; // Pinnwand: eigener Weg ohne Modul 04
+  const weg = e => { if (e && e.style) e.style.setProperty('display', 'none', 'important'); }, sehen = () => { d.querySelectorAll(RICHTER_ORTE).forEach(weg); d.querySelectorAll('button').forEach(b => { if (RICHTER_WORT.test(b.textContent)) weg(b.parentElement && b.parentElement.querySelector('select,input[type=password]') ? b.parentElement : b); });
+    d.querySelectorAll('iframe').forEach(f => { if (f.__paRichter) return; f.__paRichter = true; const hin = () => { try { richterAus(f.contentWindow); } catch { /* fremd */ } }; f.addEventListener('load', hin); hin(); }); };
+  let dran = false; new w.MutationObserver(() => { if (dran) return; dran = true; w.setTimeout(() => { dran = false; sehen(); }, 60); }).observe(d.documentElement, { childList:true, subtree:true }); sehen(); }
 function fRahmen(was, frage = '', dateien = null){
-  const r = RAHMEN[was]; zu(); rahmen.was = was; rahmen.wartet = dateien;
+  const r = RAHMEN[was]; zu(); rahmen.was = was; if (was === 'kalender' && $('kalender-frage')) $('kalender-frage').remove(); rahmen.wartet = dateien;
   $('rahmenort').innerHTML = `<div class="rahmenfenster" style="${r.stil}" role="dialog" aria-modal="true" aria-label="${r.name}">
    <div class="fkopf"><h2>${r.name}<small>${r.unter}</small></h2><span class="rahmenmeldung" id="rahmen-meldung" role="status" aria-live="polite"></span>${was === 'kalender' ? kalKastenKnoepfe() : ''}${glockeKnopf()}<button class="knopf hell klein" data-a="rahmen-zu">‹ Akte</button></div>
    <iframe id="rahmen" title="${r.name}" allow="camera; microphone; clipboard-write; web-share; fullscreen"></iframe></div>`;
@@ -2371,6 +2385,7 @@ function fRahmen(was, frage = '', dateien = null){
   /* Lädt im Rahmen je die ungepatchte Startseite des Klons (Neuladen, Link „zurück zur App“), kommt gleich wieder die Seite mit Brücke. */
   const f = $('rahmen');
   if (rahmenAlt && !r.url) { const alt = rahmenAlt; alt.then(() => { if ($('rahmen') === f) f.src = adresse; }); } // der alte schreibt noch: erst danach laden, sonst sieht der neue den Stand davor
+  f.addEventListener('load', () => richterAus(f.contentWindow));
   if (r.url) { f.src = r.url + (frage.startsWith('#') ? frage : ''); return; } // #mail: Private Brain gleich im Postfach (P16b)
   f.addEventListener('load', () => { try { const w = f.contentWindow; if (!w.document.documentElement.dataset.paEingebettet && /(~rahmen|\/|\/index\.html)$/.test(w.location.pathname)) f.src = `./rahmen/${r.seite}?v=${FASSUNG}`; } catch { /* fremde Seite: bleibt */ } });
   if (!rahmenAlt) f.src = adresse;
@@ -2396,13 +2411,18 @@ function rahmenZu(){ if (window.PASprache) window.PASprache.isolationAus(); rahm
    Die Glocke ist dieselbe Seite noch einmal, unsichtbar, nur mit der App-Glocke des Klons: sie läutet, solange die Akte offen ist;
    zu sehen ist sie nie – die Akte zeigt das Glockensymbol und das Glockenfeld. */
 function glockeStarten(){ if ($('glocke') || !T()) return; const f = document.createElement('iframe'); f.id = 'glocke'; f.title = 'Erinnerung'; f.hidden = true; f.src = `./rahmen/kalender/index.html?v=${FASSUNG}&nur=glocke`; document.body.appendChild(f); }
+/* Beim Holen im Hintergrund sind Termine hier und im Kalender geändert: die Meldung bleibt stehen und führt zur Frage (0.9.63). */
+function kalenderFrage(t){ let m = $('kalender-frage'); if (!m) { m = document.createElement('div'); m.id = 'kalender-frage'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert'); document.body.append(m); }
+  m.innerHTML = `<span>${esc(t)}</span><button class="knopf gruen" data-a="kalender-entscheiden">Jetzt entscheiden</button><button class="rund" data-a="kalender-frage-zu" aria-label="Meldung ausblenden">${ic('zu')}</button>`; }
+A['kalender-frage-zu'] = () => { const m = $('kalender-frage'); if (m) m.remove(); };
+A['kalender-entscheiden'] = () => { A['kalender-frage-zu'](); menueZu(); fRahmen('kalender', 'fragen=1'); };
 addEventListener('message', async ev => {
   if (ev.origin !== location.origin) return; const d = ev.data || {}, k = $('rahmen'), g = $('glocke');
   const ausKalender = k && rahmen.was === 'kalender' && ev.source === k.contentWindow, ausGlocke = g && ev.source === g.contentWindow;
   if (!ausKalender && !ausGlocke) return;
   if (d.typ === 'pa-kaesten' && ausKalender) { Object.assign(kalKaesten, d.offen || {}); document.querySelectorAll('.kalkasten').forEach(b => { const an = !!kalKaesten[b.dataset.k]; b.classList.toggle('an', an); b.setAttribute('aria-pressed', String(an)); }); }
   if (d.typ === 'pa-kalender-meldung' && ausKalender) rahmenMelden(String(d.text || ''), d.gut !== false);
-  if (d.typ === 'pa-kalender-meldung' && ausGlocke && !(k && rahmen.was === 'kalender')) toast(String(d.text || '')); /* Abgleich FA #9: die Glocke holt, wenn der Kalender zu ist */
+  if (d.typ === 'pa-kalender-meldung' && ausGlocke && !(k && rahmen.was === 'kalender')) d.fragen ? kalenderFrage(String(d.text || '')) : toast(String(d.text || '')); /* Abgleich FA #9: die Glocke holt, wenn der Kalender zu ist */
   if (d.typ === 'pa-kalender-geaendert') { const vorher = JSON.stringify(echt.termine); await termineLaden(); if (ausKalender && g) g.contentWindow.location.reload(); /* neu zeichnen nur, wenn sich wirklich etwas geändert hat – sonst klappt zu, was gerade aufgeklappt wurde */ if (ausGlocke && vorher !== JSON.stringify(echt.termine) && s.ansicht === 'start' && !$('rahmenort').innerHTML && !$('fensterort').innerHTML && !s.frage && !sprech.an) mainZeigen(); }
   if (d.typ === 'pa-glocke' && ausGlocke) { glocke.laeutet = !!d.an; glockeNeu(); } /* läutet es, wackelt nur die Glocke; der Rahmen der Glocke bleibt unsichtbar (Ton und Meldung des Geräts kommen von dort) */
   /* Seitenleiste der Familienakte im Kalender: Zurück und Startseite schließen den Kalender, „Seite wählen“ zeigt den Baum, Hilfe die Hilfe der Akte. */
@@ -2448,6 +2468,15 @@ A['vbz-zurueck'] = async () => { const f = vbz.fertig; if (!f || vbz.laeuft) ret
   try { await T().vorbild.zurueck(f.rueck); vbz.fertig = null; toast('Wie vorher.'); await echtLaden(); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); } finally { vbz.laeuft = false; vorbildZeigen(); } };
 document.addEventListener('change', ev => { const a = ev.target.closest && ev.target.closest('[data-vbz-alle]'); if (!a) return; a.closest('form').querySelectorAll('input[name=v]').forEach(i => { i.checked = a.checked; }); });
 document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'vbz-einzeln') return; ev.preventDefault(); vbzUebernehmen([...f.querySelectorAll('input[name=v]:checked')].map(i => i.value)); });
+/* „Weg ist weg“ (0.9.63): konnte eine PDF beim Speichern nicht aufgeräumt werden, ist sie trotzdem gespeichert – und die Akte sagt es. Kommt aus dem
+   Hauptfenster (src/steuer.ts pdfLib) oder aus einem Rahmen (rahmen/pdf-rein.js). Bleibt stehen, bis sie weggetippt wird. */
+function pdfRest(){ if ($('pdf-rest')) return; const m = document.createElement('div'); m.id = 'pdf-rest'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert');
+  m.innerHTML = `<span>In der gespeicherten PDF kann noch stehen, was du entfernt hast. Bitte nicht weitergeben.</span><button class="rund" data-a="pdf-rest-zu" aria-label="Meldung ausblenden">${ic('zu')}</button>`; document.body.append(m); }
+addEventListener('pa-pdf-rest', pdfRest);
+const PDF_GRUND = { unterschrieben:'Unterschriebene PDF: unverändert weitergegeben, sonst wäre die Unterschrift ungültig.', verschluesselt:'Geschützte PDF: unverändert weitergegeben, nicht auf Entferntes geprüft.',
+  gemeinsam:'Diese PDF konnte nicht vollständig bereinigt werden – Entferntes kann noch darin stehen.', angehaengt:'Diese PDF konnte nicht bereinigt werden – frühere Stände können noch darin stehen.' };
+addEventListener('pa-pdf-hinweis', ev => toast(PDF_GRUND[ev.detail] || 'Diese PDF konnte nicht vollständig bereinigt werden – Entferntes kann noch darin stehen.'));
+addEventListener('message', ev => { if (ev.origin === location.origin && ev.data && ev.data.typ === 'pa-pdf-rest') pdfRest(); });
 /* ---------- Stapel prüfen (0.9.44, Klaus 09.12.2026: „genau derselbe Ablauf wie in der Familienakte“) ----------
    Das Werkzeug der Familienakte läuft unverändert in einem eigenen Rahmen (rahmen/stapel, Gestell src/stapel-seite.tsx). Der Rahmen bleibt
    unsichtbar stehen, solange im Hintergrund gelesen wird (Lesen, Texterkennung, Trennen, Vorschläge); am Ende „n Briefe bereit zum Prüfen“
@@ -2489,7 +2518,7 @@ function herkunftMerken(id, rueckweg){ const i = rueckweg.indexOf('#pb-mail='); 
 const mailWeg = id => herkunftLesen()[id] || T().mailHerkunft.anker((echt.liste || []).find(x => x.id === id)) || '';
 A['echt-mail'] = e => { const h = mailWeg(e.dataset.id); if (h) fRahmen('brain', h); };
 A['echt-wfpdf'] = async e => {
-  try { const d = (echt.liste || []).find(x => x.id === e.dataset.id), datei = await T().datei(e.dataset.id); fRahmen('wfpdf', '', [new File([datei], (d && d.originalName) || datei.name, {type:datei.type, lastModified:datei.lastModified})]); }
+  try { const d = (echt.liste || []).find(x => x.id === e.dataset.id), datei = await T().dateiHinaus(e.dataset.id); fRahmen('wfpdf', '', [new File([datei], (d && d.originalName) || datei.name, {type:datei.type, lastModified:datei.lastModified})]); }
   catch (err) { toast(fehlerText(err)); }
 };
 /* Übergabe aus dem eigenständigen Datei-Organizer (0.7.4, Organizer 0.4.19, Klaus 18.11.): er öffnet `?empfang=organizer` im selben

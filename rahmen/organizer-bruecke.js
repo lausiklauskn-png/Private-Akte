@@ -8,6 +8,8 @@
    3. Übergabe: window.DO_RAHMEN (Stelle im Organizer: src/rahmen.ts) gibt Index und Originale als Nachricht an die Akte. */
 (function () {
   "use strict";
+  // Die Akte rückt den Rahmen selbst von den Android-Leisten weg (app.css .rahmenfenster); damit setzt der Klon seine Ränder (--sicher-*) auf 0 (Absprache HS-WPP 22.12.2026)
+  document.documentElement.dataset.sicher = "aussen";
   var W = window, eingebettet = W.parent !== W;
   // Adresse auf den Ordner des Klons umstellen (ohne neu zu laden): der Klon sucht seine Dateien neben seiner Adresse. „~rahmen“
   // gibt es dort nicht – ein Neuladen landet also nie auf der ungepatchten Startseite des Klons; die Akte lädt dann den Rahmen neu.

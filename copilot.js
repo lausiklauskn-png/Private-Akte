@@ -190,7 +190,7 @@
     const teile = [...document.body.children].filter(e => !['cp', 'cp-stern', 'glocke', 'toast', 'tipp'].includes(e.id) && !['SCRIPT', 'IFRAME', 'STYLE'].includes(e.tagName));
     return { name:o.toolName, text:teile.map(e => e.innerText || '').join('\n').trim() }; }
   /* Platz: klein und normal lassen sich verschieben; mindestens 72 px bleiben im Bild. Breit (ab 900 px) gilt auch das gezogene Maß. */
-  // 0.9.56 Unten frei (wie FA 2.28.133): eine eingeblendete Android-Navigationsleiste (`--unten-frei`) zählt nicht zum Bild.
+  // 0.9.56 Unten frei (wie FA 2.28.133): eine eingeblendete Android-Navigationsleiste (`--sicher-unten`) zählt nicht zum Bild.
   function untenFrei(){
     let m = document.querySelector('.cp-unten-mass');
     if (!m) { m = document.createElement('div'); m.className = 'cp-unten-mass'; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); }
@@ -301,7 +301,7 @@
   /* Anlage zum Entwurf (F8): als hätte die Person die Datei gewählt – das Postfach prüft sie wie jede Anlage. */
   async function anlageSetzen(id){ for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 300));
       try { const d = $('rahmen').contentDocument, wahl = d && d.querySelector('.mail-reader input[type="file"]'); if (!wahl) continue;
-        const doc = (echt.liste || []).find(x => x.id === id), f = await T().datei(id), dt = new DataTransfer();
+        const doc = (echt.liste || []).find(x => x.id === id), f = await T().dateiHinaus(id), dt = new DataTransfer();
         dt.items.add(new File([f], ((doc && doc.originalName) || f.name).replace(/[\\/:*?"<>|]/g, '_').slice(0, 120), { type:f.type || 'application/octet-stream' }));
         wahl.files = dt.files; wahl.dispatchEvent(new Event('change', { bubbles:true })); return true; } catch { /* weiter versuchen */ } }
     toast('Die Anlage bitte im Schreibfenster selbst anhängen.'); return false; }
@@ -313,7 +313,7 @@
     return n; }
   /* Springen: der Co-Pilot öffnet nur – das Fenster bleibt mit Platz und Gespräch. */
   async function springen(sp){
-    const z = sp.ziel, datei = async () => { const d = (echt.liste || []).find(x => x.id === sp.docId), f = await T().datei(sp.docId); return new File([f], (d && d.originalName) || f.name, { type:f.type, lastModified:f.lastModified }); };
+    const z = sp.ziel, datei = async () => { const d = (echt.liste || []).find(x => x.id === sp.docId), f = await T().dateiHinaus(sp.docId); return new File([f], (d && d.originalName) || f.name, { type:f.type, lastModified:f.lastModified }); };
     const frei = () => { $('fensterort').innerHTML = ''; s.offen = null; menueZu(); if ($('vollbild')) vollbildZu(); };
     if (z === 'workflow_pdf') { frei(); if (sp.docId) fRahmen('wfpdf', '', [await datei()]); else fRahmen('wfpdf'); }
     else if (z === 'scannen') { frei(); fRahmen('wfpdf', 'scan=1&von=PrivateAkte'); }

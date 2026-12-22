@@ -1,7 +1,7 @@
 'use strict';
 /* Dokumentansicht der Privaten Akte (0.9.59). Bedienung nach Workflow PDF Pro 1.0.30, Aussehen der Akte: schmaler Kopf, schwebende Werkzeugleiste,
    Markieren · Radieren · Notiz · Filter, Seiten ordnen, Zusammenführen. Ersetzt das frühere Lese-Fenster („Lesen und darin suchen“).
-   Bausteine byte-gleich mit Pin unter vendor/dokument/ (WFPMarkieren, WFPZusammen, WFPZiehen) – nie von Hand ändern (tools/dokument-bausteine.mjs).
+   Bausteine byte-gleich mit Pin unter vendor/dokument/ (WFPMarkieren, WFPZusammen, WFPZiehen, WFPPdfRein) – nie von Hand ändern (tools/dokument-bausteine.mjs).
    Grundsatz: das Original in der Akte bleibt, wie es ist. Jede Änderung liegt sofort als Entwurf im eigenen Speicher (T().dokument.entwurf) und wird
    beim Speichern oder Schließen eine neue, verknüpfte Fassung (src/dokument.ts). Klassisches Skript nach app.js. */
 (() => {
@@ -36,10 +36,48 @@
   /* ---------- Markieren: Baustein anschließen (einmal; er fragt je Schritt nach der Kennung des offenen Dokuments) ---------- */
   function markerBinden(){
     marker = window.WFPMarkieren.binden({ seitenWurzel:'#dokseiten', seitenElemente:() => D.offen ? Q('.dok-seite') : [], seitenInfo:() => D.info, bytes:() => D.bytes, pdf:() => D.pdf, kennung:() => D.offen && !D.zuGeht ? D.sitzung : null,
-      stuecke:i => stuecke(i), meldung:(t, rueck) => { melden(t, rueck); gleichPruefen(); }, neuZeichnen:() => alleNeu(), zuSeite:(i, y) => zuSeite(i + 1, y),
+      stuecke:(i, k) => stuecke(i, k), meldung:(t, rueck) => { melden(t, rueck); gleichPruefen(); }, neuZeichnen:() => alleNeu(), zuSeite:(i, y) => zuSeite(i + 1, y),
       speichern:async (bytes, was, ausgang) => { if (D.sperre || ausgang !== D.bytes) throw new Error('Der Stand hat sich geändert.'); await standSetzen(bytes, {}); },
-      geschlossen:{ lesen:async () => null, schreiben:async () => {} } });
+      geschlossen:{ lesen:geschlossenLesen, schreiben:geschlossenSchreiben, folge:nacheinander },
+      notstand:{ merken:e => T().dokument.striche.merken({ ...e, k:idVon(e.k) }), druck:(nr, d) => T().dokument.striche.druck(nr, d), weg:nrn => T().dokument.striche.weg(nrn), lesen:() => T().dokument.striche.lesen() },
+      geblieben:l => gebliebenZeigen(l) });
   }
+  /* ---------- Ein Strich gehört zu seinem Dokument, auch wenn es schon zu ist (0.9.63) ----------
+     Der Baustein kennt Dokumente nach der Sitzung (je Öffnen eine) oder, beim Nachtragen, nach der Unterlage. Was zu einem geschlossenen gehört, geht in dessen Entwurf –
+     nie in das offene und nie in die Datei der Akte. Ist die Unterlage inzwischen wieder offen, geht es über deren Stand. */
+  const gehoert = new Map(), idVon = k => gehoert.get(k) || k, hier = id => D.offen && D.bytes && D.id === id, warten = ms => new Promise(r => setTimeout(r, ms));
+  const fotos = new Map(); /* ein Foto wird bei jedem Lesen ein neues PDF; für den Vergleich muss es dasselbe bleiben */
+  async function geschlossenLesen(k){
+    while (D.oeffnet) await warten(30); const id = idVon(k); if (hier(id)) return { bytes:D.bytes, seiten:D.info };
+    let bytes = fotos.get(id); const e = await T().dokument.stand(id); if (!e) return null; if (!bytes || await T().dokument.entwurf.lesen(id)) bytes = e.bytes; if (!/\.pdf$/i.test(((echt.liste || []).find(x => x.id === id) || {}).originalName || '.pdf')) fotos.set(id, bytes);
+    const pdf = await pdfOeffnen(bytes); try { return { bytes, seiten:await infoLesen(pdf) }; } finally { pdf.destroy(); }
+  }
+  async function geschlossenSchreiben(k, bytes){
+    const id = idVon(k); if (hier(id)) { if (D.sperre) throw new Error('Der Stand hat sich geändert.'); await standSetzen(bytes, {}); setTimeout(() => marker.neu(), 0); return; }
+    const e = await T().dokument.entwurf.lesen(id); await T().dokument.entwurf.schreiben({ id, bytes, seitenNeu:!!(e && e.seitenNeu), zeit:new Date().toISOString() }); entwuerfeNeu();
+  }
+  let folge = Promise.resolve(), folgeLaeuft = 0; /* eigene Kette: in ihr wird auch der Entwurf geschrieben */
+  function nacheinander(k, tun){ const r = folge.then(async () => { while (D.oeffnet) await warten(30); folgeLaeuft++; try { return await tun(); } finally { folgeLaeuft--; } }); folge = r.catch(() => {}); return r; }
+  let entwuerfeZeit = 0; const entwuerfeNeu = () => { clearTimeout(entwuerfeZeit); entwuerfeZeit = setTimeout(async () => { try { dokEntwuerfe = await T().dokument.entwurf.alle(); if (s.ansicht === 'start' && !D.offen && !s.frage && !sprech.an && !$('rahmenort').innerHTML && !$('fensterort').innerHTML) mainZeigen(); } catch { /* beim nächsten Laden */ } }, 150); };
+  /* Beim Start: was ein Abbruch der App liegen ließ. Läuft einmal, vor dem ersten Öffnen. */
+  let nachtrag = null;
+  function nachtragen(){
+    if (!nachtrag) nachtrag = (async () => { const st = T() && T().dokument && T().dokument.striche; if (!st || !(await st.lesen()).length) return;
+      await laden(); const r = await st.allein(() => marker.nachtragen()); if (r.eingetragen) toast(`${r.eingetragen} ${r.eingetragen === 1 ? 'Markierung' : 'Markierungen'} nachgetragen.`); if (r.abgelehnt.length) gebliebenZeigen(r.abgelehnt); })().catch(e => { console.warn('Striche nachtragen', e); });
+    return nachtrag;
+  }
+  /* Was sich nicht eintragen ließ, bleibt gemerkt und steht hier, bis es eingetragen oder verworfen ist. */
+  const rest = new Map(); let restFrage = false;
+  function gebliebenZeigen(l){ for (const x of l || []) rest.set(x.nr, x); restFrage = false; restMalen(); }
+  function restMalen(){
+    let m = $('striche-rest'); if (!rest.size) { if (m) m.remove(); return; } if (!m) { m = document.createElement('div'); m.id = 'striche-rest'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert'); document.body.append(m); }
+    const l = [...rest.values()], je = new Map(); for (const x of l) { const id = idVon(x.k), o = je.get(id) || { seiten:new Set(), zahl:0, grund:x.grund }; o.zahl++; for (const n of x.seiten || []) o.seiten.add(n + 1); je.set(id, o); }
+    m.innerHTML = `<span>${[...je].map(([id, o]) => { const d = (echt.liste || []).find(x => x.id === id), n = [...o.seiten].sort((a, b) => a - b); return `<b>${esc(d ? echtTitel(d) : 'Unterlage')}</b>${n.length ? `, Seite ${n.join(', ')}` : ''}: ${o.zahl === 1 ? 'eine Markierung' : `${o.zahl} Markierungen`} nicht eingetragen. ${esc(o.grund || '')}`; }).join('<br>')}</span>
+      ${l.some(x => x.passt !== false) ? '<button type="button" class="knopf gruen klein" data-a="striche-nochmal">Noch einmal versuchen</button>' : ''}<button type="button" class="knopf hell klein" data-a="striche-verwerfen">${restFrage ? 'Wirklich verwerfen?' : 'Verwerfen'}</button>`;
+  }
+  A['striche-nochmal'] = async e => { const nrn = [...rest.keys()]; e.disabled = true; e.setAttribute('data-arbeitet', ''); try { const r = await marker.nochmal(nrn); for (const n of nrn) rest.delete(n); if (r.eingetragen) toast(`${r.eingetragen} ${r.eingetragen === 1 ? 'Markierung' : 'Markierungen'} nachgetragen.`); gebliebenZeigen(r.abgelehnt); if (D.offen) await marker.neu(); } catch (err) { toast(fehlerText(err)); restMalen(); } };
+  A['striche-verwerfen'] = async () => { if (!restFrage) { restFrage = true; return restMalen(); } const nrn = [...rest.keys()]; await marker.verwerfen(nrn); for (const n of nrn) rest.delete(n); restFrage = false; restMalen(); };
+  for (const [ziel, n] of [[document, 'visibilitychange'], [window, 'pagehide']]) ziel.addEventListener(n, () => { if (marker && D.offen && (n === 'pagehide' || document.hidden)) marker.sichern().catch(() => {}); }); /* offener Notiztext wird ein Schritt */
   function melden(t, rueck, wort = 'Rückgängig'){ const o = $('dok-meldung'); if (!o) return; clearTimeout(meldZeit); if (!t) { o.hidden = true; return; } o.innerHTML = `<span>${esc(t)}</span>${rueck ? `<button type="button" data-rueckgaengig>${wort}</button>` : ''}`; o.hidden = false; $('dok').classList.toggle('meld-oben', D.filter || !!(D.zf && D.zf.auf)); /* nie über den Knöpfen von Filter und Container */
     if (rueck) o.querySelector('button').onclick = () => { o.hidden = true; Promise.resolve(rueck()).catch(e => melden(fehlerText(e))); }; meldZeit = setTimeout(() => { o.hidden = true; }, rueck ? 7000 : 4500); }
 
@@ -85,19 +123,30 @@
   }
   /* ---------- Text einer Seite: Textebene, sonst Texterkennung auf dem Gerät (je Seite einmal; zieht beim Ordnen mit) ---------- */
   const texte = new Map();
-  async function textebene(i){
-    const k = D.keys[i]; if (texte.has(k)) return texte.get(k);
-    const s = await D.pdf.getPage(i + 1), v = s.getViewport({ scale:1 }), inhalt = await s.getTextContent(), l = [];
+  /* Seite, Schlüssel und PDF gehören zusammen und werden vorher festgehalten: wechselt das Dokument mitten im Lesen, kommt ein Fehler – nie der Text
+     eines anderen Dokuments, nie „kein Text“ (Markieren ab Fassung 7 liest dann noch einmal). */
+  function textebene(i){ const k = D.keys[i], pdf = D.pdf; return texte.has(k) ? Promise.resolve(texte.get(k)) : ebeneVon(pdf, i, k); }
+  async function ebeneVon(pdf, i, k, ohneMerken){
+    if (!pdf || k == null) throw new Error('Die Seite ist gerade nicht lesbar.');
+    const s = await pdf.getPage(i + 1), v = s.getViewport({ scale:1 }), inhalt = await s.getTextContent(), l = [];
     for (const it of inhalt.items) { if (!it.str || !it.str.trim()) continue; const m = window.pdfjsLib.Util.transform(v.transform, it.transform), h = Math.hypot(m[2], m[3]); l.push([it.str, m[4] / v.width * 100, (m[5] - h) / v.height * 100, it.width / v.width * 100, h * 1.15 / v.height * 100]); }
-    if (l.reduce((a, x) => a + x[0].trim().length, 0) < 4) return null; texte.set(k, l); return l;
+    if (l.reduce((a, x) => a + x[0].trim().length, 0) < 4) return null; if (!ohneMerken) texte.set(k, l); return l;
   }
   const laeuft = new Map();
-  async function stuecke(i){
-    const t = await textebene(i); if (t) return t; const k = D.keys[i]; if (laeuft.has(k)) return laeuft.get(k);
-    const p = (async () => { stand(`Text wird gelesen · Seite ${i + 1}`); try {
-      const s = await D.pdf.getPage(i + 1), g = s.getViewport({ scale:1 }), v = s.getViewport({ scale:Math.min(1800 / g.width, 2600 / g.height) }), c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-      await s.render({ canvasContext:x, viewport:v, annotationMode:0 }).promise; const w = await T().dokument.woerter(c); texte.set(k, w); if (!w.length) melden('Auf dieser Seite ist kein Text zu erkennen.'); return w; } finally { stand(''); laeuft.delete(k); } })();
+  async function stuecke(i, sitzung){
+    if (sitzung !== undefined && sitzung !== D.sitzung) return fremdeStuecke(i, sitzung);
+    const pdf = D.pdf, k = D.keys[i], t = await textebene(i); if (t) return t; if (laeuft.has(k)) return laeuft.get(k);
+    const p = (async () => { stand(`Text wird gelesen · Seite ${i + 1}`); try { const w = await erkennen(pdf, i); texte.set(k, w); if (!w.length) melden('Auf dieser Seite ist kein Text zu erkennen.'); return w; } finally { stand(''); laeuft.delete(k); } })();
     laeuft.set(k, p); return p;
+  }
+  /* Ein Strich, dessen Dokument schon zu ist: der Text kommt aus SEINEM Stand, nie aus dem offenen. */
+  async function fremdeStuecke(i, sitzung){
+    const q = await geschlossenLesen(sitzung); if (!q || !q.seiten[i]) throw new Error('Es ist inzwischen ein anderes Dokument offen.');
+    const pdf = await pdfOeffnen(q.bytes); try { return await ebeneVon(pdf, i, `${sitzung}#${i}`, true) || await erkennen(pdf, i); } finally { pdf.destroy(); }
+  }
+  async function erkennen(pdf, i){
+      const s = await pdf.getPage(i + 1), g = s.getViewport({ scale:1 }), v = s.getViewport({ scale:Math.min(1800 / g.width, 2600 / g.height) }), c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await s.render({ canvasContext:x, viewport:v, annotationMode:0 }).promise; return T().dokument.woerter(c);
   }
   function stand(t){ const o = q('.dok-stand'); if (o) { o.textContent = t; o.hidden = !t; if (t) o.setAttribute('data-arbeitet', ''); else o.removeAttribute('data-arbeitet'); } }
 
@@ -156,7 +205,7 @@
   function lage(){
     const o = $('dok-leiste'), d = $('dok'), f = q('.dok-flaeche'), z = $('dok-zf'); if (!o || d.hidden) return; const p = ort(), m = q('.dok-mitte').getBoundingClientRect(), unter = $('dok-unter');
     o.style.top = o.style.left = o.style.right = o.style.bottom = ''; const u = parseFloat(getComputedStyle(d).paddingBottom) || 0;
-    if (p.seite === 'u') { o.style.left = Math.max(6, (innerWidth - o.offsetWidth) / 2) + 'px'; o.style.bottom = u + 6 + 'px'; } else { const hoch = innerHeight - u - m.top - 12; o.style.top = m.top + 6 + Math.max(0, hoch - o.offsetHeight) * Math.min(1, Math.max(0, p.y)) + 'px'; o.style[p.seite === 'l' ? 'left' : 'right'] = p.zu ? '0' : '6px'; }
+    if (p.seite === 'u') { o.style.left = Math.max(6, (d.clientWidth - o.offsetWidth) / 2) + 'px'; o.style.bottom = u + 6 + 'px'; } else { const hoch = innerHeight - u - m.top - 12; o.style.top = m.top + 6 + Math.max(0, hoch - o.offsetHeight) * Math.min(1, Math.max(0, p.y)) + 'px'; o.style[p.seite === 'l' ? 'left' : 'right'] = p.zu ? '0' : '6px'; }
     const lb = p.zu ? 0 : o.offsetWidth + 6, lh = p.seite === 'u' ? o.offsetHeight + 6 : 0; unter.style.bottom = u + 6 + lh + 'px';
     const uh = unter.hidden ? 0 : unter.offsetHeight + 6, zf = !z.hidden, zfUnten = zf && KLEIN(); z.dataset.klasse = KLEIN() ? 'schmal' : 'breit';
     const neu = [p.seite === 'r' ? lb : 0, p.seite === 'l' ? lb : 0, lh + uh].join(); d.style.setProperty('--dok-r', (p.seite === 'r' ? lb : 0) + 'px'); d.style.setProperty('--dok-l', (p.seite === 'l' ? lb : 0) + 'px'); d.style.setProperty('--dok-u', (lh + uh) + 'px'); q('.dok-mitte').classList.toggle('zf-unten', zfUnten);
@@ -239,9 +288,9 @@
   /* ---------- Öffnen, Speichern, Schließen ---------- */
   async function auf(id, seite, frage){
     const d = (echt.liste || []).find(x => x.id === id); if (!d) return; if (!/\.(pdf|png|jpe?g|webp)$/i.test(d.originalName)) { toast('Lesen geht hier nur bei PDFs und Bildern.'); return; }
-    if (D.offen && !(await zu2())) return; if (D.oeffnet) return; D.oeffnet = true;
+    if (D.offen && !(await zu2())) return; await nachtragen(); while (folgeLaeuft) await folge; if (D.oeffnet) return; D.oeffnet = true;
     try {
-      await laden(); zu(); const sitz = `${id}|${Date.now()}`; Object.assign(D, { offen:true, zuGeht:false, id, sitzung:sitz, bytes:null, pdf:null, info:[], keys:[], zoom:1, seite:Math.max(1, +seite || 1), geaendert:false, seitenNeu:false, wz:null, modus:null, filter:false, raster:false, fund:[], fundNr:-1, woerter:[], ohneText:false, zf:zfLeer(), lage:'' }); D.stand++;
+      await laden(); zu(); const sitz = `${id}|${Date.now()}`; gehoert.set(sitz, id); Object.assign(D, { offen:true, zuGeht:false, id, sitzung:sitz, bytes:null, pdf:null, info:[], keys:[], zoom:1, seite:Math.max(1, +seite || 1), geaendert:false, seitenNeu:false, wz:null, modus:null, filter:false, raster:false, fund:[], fundNr:-1, woerter:[], ohneText:false, zf:zfLeer(), lage:'' }); D.stand++;
       const o = $('dok'); o.hidden = false; o.setAttribute('aria-label', echtTitel(d)); document.body.classList.add('dok-auf'); kopf(); $('dokseiten').innerHTML = '<p class="leer">Die Unterlage wird geöffnet …</p>'; q('.dok-minis').innerHTML = ''; $('dok-raster').hidden = $('dok-filter').hidden = $('dok-unter').hidden = $('dok-zf').hidden = true; melden(''); marker.modus(null); leisteZeigen(); q('.dok-flaeche').focus({ preventScroll:true });
       const [r, ent] = await Promise.all([T().dokument.laden(id), T().dokument.entwurf.lesen(id).catch(() => null)]); if (D.sitzung !== sitz) return; if (!r) throw new Error('Lesen geht hier nur bei PDFs und Bildern.');
       D.bytes = ent ? ent.bytes : r.bytes; D.geaendert = !!ent; D.seitenNeu = !!(ent && ent.seitenNeu); const pdf = await pdfOeffnen(D.bytes), info = await infoLesen(pdf); if (D.sitzung !== sitz) { pdf.destroy(); return; }
@@ -254,8 +303,9 @@
   async function verwerfen(){ await marker.ruhe(); const id = D.id, s = D.seite; await entwurfKette; await T().dokument.entwurf.weg(id); D.geaendert = false; await auf(id, s); melden('Änderungen verworfen – wie in der Akte.'); }
   let speichert = null;
   function speichern(){ if (speichert) return speichert; speichert = (async () => {
-    await marker.ruhe(); await (D.ordnen || Promise.resolve()).catch(() => {}); await gleichPruefen(); if (!D.geaendert) return null; const k = $('dok-speichern'), vorId = D.id, bytes = D.bytes; if (k) { k.disabled = true; k.setAttribute('data-arbeitet', ''); }
+    await marker.sichern(); await (D.ordnen || Promise.resolve()).catch(() => {}); await gleichPruefen(); if (!D.geaendert) return null; const k = $('dok-speichern'), vorId = D.id, bytes = D.bytes; if (k) { k.disabled = true; k.setAttribute('data-arbeitet', ''); }
     try { const r = await T().dokument.fassung(vorId, bytes, { seitenNeu:D.seitenNeu }); await entwurfKette;
+      gehoert.set(D.sitzung, r.id); T().dokument.striche.umziehen(vorId, r.id).catch(() => {}); /* spätere Striche gehören zur neuen Fassung */
       if (D.bytes === bytes) { await T().dokument.entwurf.weg(vorId); D.geaendert = false; D.seitenNeu = false; D.id = r.id; D.anfang = abdruck(); } else { D.id = r.id; await entwurfSichern(); await T().dokument.entwurf.weg(vorId); } // während des Speicherns weitergemalt: gehört zur neuen Fassung
       await echtLaden(); const t = $('dok-titel'), d = (echt.liste || []).find(x => x.id === D.id); if (t && d) { t.textContent = echtTitel(d); t.title = echtTitel(d); } zustand(); return r; }
     finally { if (k) { k.disabled = false; k.removeAttribute('data-arbeitet'); } } })().finally(() => { speichert = null; }); return speichert; }
@@ -268,6 +318,7 @@
     return D.zuLaeuft;
   }
   const datei = () => { const d = (echt.liste || []).find(x => x.id === D.id) || { originalName:'Unterlage.pdf' }; return new File([D.bytes], d.originalName.replace(/\.[^.]+$/, '') + '.pdf', { type:'application/pdf' }); };
+  const hinaus = () => T().dokument.hinaus(datei(), D.id, !!D.geaendert); // „weg ist weg“: auch eine alte Fassung geht ohne Entferntes hinaus
   function lupe(an){ const k = q('.dok-kopf'), b = q('[data-dok-lupe]'); k.classList.toggle('such-auf', an); if (b) b.setAttribute('aria-expanded', String(an)); if (an) q('.lesersuche input').focus(); lage(); }
   const versuch = f => async (e, ev) => { try { await f(e, ev); } catch (err) { if (!(err && err.name === 'AbortError')) melden(fehlerText(err)); } };
   Object.assign(A, {
@@ -284,11 +335,12 @@
     'dok-raster':() => { D.raster = false; rasterZeigen(); leisteZeigen(); }, 'dok-geh':e => { if (Date.now() - (D.gezogen || 0) < 300) return; if (D.raster) { D.raster = false; rasterZeigen(); leisteZeigen(); } zuSeite(+e.dataset.n); },
     'dok-dreh':e => ordnen(ganz().map((p, i) => i === +e.dataset.n ? { ...p, dreh:90 } : p), `Seite ${+e.dataset.n + 1} gedreht.`), 'dok-weg':e => { if (D.info.length > 1) ordnen(ganz().filter((_, i) => i !== +e.dataset.n), `Seite ${+e.dataset.n + 1} entfernt.`); },
     'dok-zfdazu':e => zfDazu([eintrag(+e.dataset.n)], null), 'dok-quelle':versuch(async e => { const id = e.dataset.id; zu(); await quelleDazu(id); }),
-    'dok-teilen':versuch(async () => { await marker.ruhe(); const f = datei(); if (await nativUebergeben(f, true)) return; if (navigator.canShare && navigator.canShare({ files:[f] })) { await navigator.share({ files:[f], title:f.name }); return; } await geben(f, f.name); }),
-    'dok-herunter':versuch(async () => { await marker.ruhe(); const f = datei(); await geben(f, f.name); }), 'dok-verwerfen':versuch(() => verwerfen()),
+    'dok-teilen':versuch(async () => { await marker.sichern(); const f = await hinaus(); if (await nativUebergeben(f, true)) return; if (navigator.canShare && navigator.canShare({ files:[f] })) { await navigator.share({ files:[f], title:f.name }); return; } await geben(f, f.name); }),
+    'dok-herunter':versuch(async () => { await marker.sichern(); const f = await hinaus(); await geben(f, f.name); }), 'dok-verwerfen':versuch(() => verwerfen()),
   });
   document.addEventListener('submit', ev => { if (ev.target.dataset.form !== 'leser' || !D.offen) return; ev.preventDefault(); const t = ev.target.q.value.trim(), neu = t ? lesWoerter(t) : []; if (neu.join() === D.woerter.join() && D.fund.length) return fundGehen(D.fundNr + 1); D.woerter = neu; sucheRechnen(true); });
   document.addEventListener('change', ev => { if (!D.offen) return; const t = ev.target; if (t.dataset.dokKat) marker.filter(t.dataset.dokKat, t.checked); if (t.id === 'dok-seite') { const n = parseInt(t.value, 10); t.blur(); if (n) zuSeite(n); else ortZeigen(); } });
   document.addEventListener('keydown', ev => { if (!D.offen || ev.key !== 'Escape' || ev.defaultPrevented || $('fensterort').innerHTML || $('menueort').innerHTML || $('vollbild') || document.querySelector('#pmBlatt')) return; ev.preventDefault(); if (D.filter) A['dok-filter'](); else if (D.raster) A['dok-raster'](); else if (D.wz) werkzeug(D.wz); else if (q('.dok-kopf').classList.contains('such-auf')) lupe(false); else zu2(); });
-  window.PADok = { auf, zu:zu2, speichern, get offen(){ return D.offen; }, get stand(){ return { id:D.id, seiten:D.info.length, geaendert:D.geaendert, seite:D.seite, zoom:D.zoom, marken:marker ? marker.marken.length : 0 }; }, bytes:() => D.bytes, ruhe:async () => { await marker.ruhe(); await (D.ordnen || Promise.resolve()).catch(() => {}); await entwurfKette; } };
+  window.PADok = { auf, nachtragen, _stuecke:(i, k) => stuecke(i, k), _pdf:() => D.pdf, _sitzung:() => D.sitzung, _leisteOrt:s => { ortMerken({ ...ort(), seite:s, zu:false }); leisteZeigen(); }, // nur für Proben
+    zu:zu2, speichern, get offen(){ return D.offen; }, get stand(){ return { id:D.id, seiten:D.info.length, geaendert:D.geaendert, seite:D.seite, zoom:D.zoom, marken:marker ? marker.marken.length : 0 }; }, bytes:() => D.bytes, ruhe:async () => { await marker.ruhe(); await (D.ordnen || Promise.resolve()).catch(() => {}); await entwurfKette; } };
 })();
