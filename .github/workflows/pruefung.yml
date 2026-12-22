@@ -63,7 +63,7 @@ jobs:
           s=0
           node tests/gegenprobe.mjs maske-platzhalter 1 || s=1
           node tests/gegenprobe.mjs maske-dicht 1 || s=1
-          node tests/gegenprobe.mjs ki-schnitt-0960 1 3 4 5 6 7 || s=1
+          node tests/gegenprobe.mjs ki-schnitt-0960 1 3 4 5 6 7 8 9 || s=1
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
           node tests/gegenprobe.mjs verlust-0958 1 || s=1
           exit $s
