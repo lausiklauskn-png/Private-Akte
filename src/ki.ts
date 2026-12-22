@@ -8,7 +8,8 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
-import { fremdeEntschaerfen, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { anweisungSichern, fremdeEntschaerfen, ganzeAngaben, glaetten, mitDoppelnamen, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { endeSichern, schnitteSichern, sicherKuerzen } from "./kuerzen.ts";
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
 import { GRENZEN_VORGABE, eurGenau, eurText, eurVon, grenzenLesen, kostenAusAntwort, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
@@ -165,11 +166,11 @@ function profilBauen(l: Lage, mitFrei = true): MaskeProfil {
   const frei = mitFrei ? freiLesen() : [];
   const stellen = [...new Set([...l.ak.absender, ...l.records.filter((r) => r.recordType === "organisation" && r.status !== "archiviert").map((r) => String((r.data as { name?: string }).name || "").trim())])].filter((s) => s.length >= 3);
   const bereichWoerter = l.bereiche.flatMap((b) => [b, ...b.split(/\s*[&,/]\s*|\s+und\s+/)]).map((x) => x.trim()).filter((x) => x.length >= 3);
-  return {
-    personen: l.ak.personen.map((p) => p.name.trim()).filter((n) => n.length >= 3 && !frei.some((f) => gleich(f, n))),
+  return profilGlaetten({
+    personen: mitDoppelnamen(l.ak.personen.map((p) => p.name.trim()).filter((n) => n.length >= 3 && !frei.some((f) => gleich(f, n)))),
     stellen,
     nieVerdecken: [...new Set([...bereichWoerter, ...l.ak.akten.map((a) => a.titel.trim()).filter((t) => t.length >= 3), ...frei])],
-  };
+  });
 }
 /** Das Tor der Privaten Akte: dieselbe Maske, dieselbe Rückweg-Prüfung und derselbe Firmen-Schutz wie `claudeTor` der Familienakte
  *  (klone/familienakte/lib/claude-tor.ts) – mit einem Unterschied (Klaus 01.12.2026, Brief F1): zwei großgeschriebene Wörter gelten
@@ -219,13 +220,13 @@ function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen =
     verdecken(text, map) {
       const geschuetzt = fs.schuetzen(text);
       // Empfängerzeile (Brief Familienakte 01.12., Fund 2): „An Mara Testfeld, Lindenweg 12“ – der Name gilt als Name, auch wenn die Akte ihn nicht kennt.
-      const adressNamen = [...empfaengerNamen(geschuetzt, firmen), ...lernen.offene(geschuetzt)];
+      const adressNamen = [...ganzeAngaben(geschuetzt, basis.personen), ...empfaengerNamen(geschuetzt, firmen), ...lernen.offene(geschuetzt)];
       const einmal = (namen: string[]) => {
         const profilHier: MaskeProfil = namen.length ? { ...basis, personen: [...basis.personen, ...namen] } : basis;
         const personWoerter = new Set(profilHier.personen.flatMap((n) => n.toLocaleLowerCase("de").split(/\s+/)).filter((w) => w.length >= 3));
-        const e = maskieren(p, geschuetzt, profilHier, map);
+        const e = maskieren(p, geschuetzt, profilHier, map, { firmen: true });
         const lesbar = e.unsicher.filter((u) => !u.toLocaleLowerCase("de").split(/\s+/).some((w) => personWoerter.has(w)));
-        return lesbar.length ? maskieren(p, geschuetzt, { ...profilHier, nieVerdecken: [...(profilHier.nieVerdecken || []), ...lesbar] }, map) : e;
+        return lesbar.length ? maskieren(p, geschuetzt, { ...profilHier, nieVerdecken: [...(profilHier.nieVerdecken || []), ...lesbar] }, map, { firmen: true }) : e;
       };
       let r = einmal(adressNamen);
       const gelernt = r.schonPseudonymisiert ? [] : lernen.paare(r.text); // blieb ein Name lesbar, den eine Unterlage verrät: noch einmal mit ihm
@@ -239,18 +240,19 @@ function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen =
 /** „darf Claude sehen“ gilt für genau die freigegebene Angabe, auch wenn die Maske einen Teil davon sonst verdecken würde (der
  *  Nachname der Familie gehört auch zu den anderen Personen): die freigegebene Angabe wird vor dem Verdecken beiseitegelegt und
  *  danach wieder eingesetzt. Wo derselbe Nachname allein oder bei einer anderen Person steht, bleibt er verdeckt. */
+const FREI_AB = 5000; // Firmen zählen ab 1
 function mitFreigabe(tor: Tor, frei: string[]): Tor {
   const liste = frei.map((f) => f.trim()).filter((f) => f.length >= 2).sort((a, b) => b.length - a.length);
   if (!liste.length) return tor;
   const re = new RegExp(`(?<![\\p{L}\\p{N}])(${liste.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")).join("|")})(?![\\p{L}\\p{N}])`, "giu");
   return { ...tor, verdecken(text, map) {
     const werte: string[] = [];
-    const r = tor.verdecken(text.replace(re, (m) => { werte.push(m); return `⟦R${werte.length}⟧`; }), map); // ohne Bindestrich: die Maske zählt eigene Platzhalter nicht mit
-    return { ...r, text: r.text.replace(/⟦R(\d+)⟧/g, (_, n) => werte[Number(n) - 1] ?? "") };
+    const r = tor.verdecken(text.replace(re, (m) => { werte.push(m); return `⟦F${FREI_AB + werte.length}⟧`; }), map); // Form der Firmen-Merker: die einzige, die die Maske stehen lässt
+    return { ...r, text: r.text.replace(/⟦F(\d{4})⟧/g, (m, n) => werte[Number(n) - FREI_AB - 1] ?? m) };
   } };
 }
-const dokText = (d: Dok | null | undefined) => d ? [dokumentTitel(d), d.notes || "", String(d.textAuszug || "")].filter(Boolean).join("\n") : "";
-async function torBauen(l: Lage, mitFrei = true, offen: Dok | null = null): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei), { texte: l.dokumente.map(dokText), offen: dokText(offen) }), mitFrei ? freiLesen() : [])) : null; }
+const dokText = (d: Dok | null | undefined) => d ? glaetten([dokumentTitel(d), d.notes || "", String(d.textAuszug || "")].filter(Boolean).join("\n")) : "";
+async function torBauen(l: Lage, mitFrei = true, offen: Dok | null = null): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei), { texte: l.dokumente.map(dokText), offen: dokText(offen) }), mitFrei ? freiLesen() : []), mitFrei ? freiLesen() : []) : null; }
 
 const datumDe = (iso?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
 const wochentag = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? "" : ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][d.getDay()]; };
@@ -269,8 +271,8 @@ const ordnerFinden = (l: Ordner[], name: string) => { const k = ordnerKern(name)
 const papierkorbFinden = (l: Ordner[]) => waehlbar(l).find((f) => f.specialUse === "\\Trash" || /^(papierkorb|trash|gelöscht( elemente)?|deleted( items| messages)?|bin)$/.test(ordnerKern(f.name || f.path))) || null;
 const bytesB64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 export const MAIL_ANLAGE_MAX = 5 * 1024 * 1024;
-const kurzZeilen = (t: string, n: number) => { const s = t.split(/\r?\n/).map((z) => z.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n"); return s.length > n ? `${s.slice(0, n)} …` : s; };
-const kurz = (t: string, n: number) => { const s = t.replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n)} …` : s; };
+const kurzZeilen = (t: string, n: number) => { const s = t.split(/\r?\n/).map((z) => z.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n"); return s.length > n ? `${sicherKuerzen(s, n)} …` : s; };
+const kurz = (t: string, n: number) => { const s = t.replace(/\s+/g, " ").trim(); return s.length > n ? `${sicherKuerzen(s, n)} …` : s; };
 const bereichKern = (b: string) => b.toLocaleLowerCase("de").replace(/&/g, " und ").replace(/[^a-z0-9äöüß]+/g, " ").trim();
 export const LESE_ZEICHEN = 40_000, EINGANG_ZEIGEN = 20, KALENDER_ZEIGEN = 40, GELD_ZEIGEN = 40;
 const KEIN_POSTFACH = "E-Mail gibt es hier nur in der Android-App der Privaten Akte (Private Brain in der Akte). In dieser Fassung ist kein Postfach erreichbar.";
@@ -326,18 +328,18 @@ function gespraech() {
       let text = String(d.textAuszug || ""), hinweis = "";
       if (!text.trim()) { try { text = String((await T().textLesen(datei)).text || ""); } catch { text = ""; } }
       if (!text.trim()) return nichts(`${kennung} hat keinen lesbaren Text (Scan oder Foto ohne erkannten Text).`);
-      if (text.length > LESE_ZEICHEN) { text = text.slice(0, LESE_ZEICHEN); hinweis = `gekürzt auf ${LESE_ZEICHEN.toLocaleString("de-DE")} Zeichen`; }
-      else if (d.textAuszug && d.textAuszug.length >= 19_900) hinweis = "nur der Anfang (die ersten 20.000 Zeichen)";
+      if (text.length > LESE_ZEICHEN) { text = sicherKuerzen(text, LESE_ZEICHEN); hinweis = `gekürzt auf ${LESE_ZEICHEN.toLocaleString("de-DE")} Zeichen`; }
+      else if (d.textAuszug && d.textAuszug.length >= 19_900) { text = endeSichern(text); hinweis = "nur der Anfang (die ersten 20.000 Zeichen)"; } // beim Ablegen hart geschnitten
       return { stuecke: [{ kennung, art: "unterlage", titel, text: [dokZeile(d), text].filter(Boolean).join("\n\n"), ...(hinweis ? { hinweis } : {}) }], gesperrt: [] };
     };
     return {
-      suchen: async ({ frage }) => akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis,
+      suchen: async ({ frage }) => { const r = akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis; return { ...r, stuecke: r.stuecke.map((s) => ({ ...s, text: schnitteSichern(s.text) })) }; },
       unterlage_lesen: ({ kennung }) => lesenU(kennung),
       seite_lesen: async () => {
         const s = w.seite ? w.seite() : null;
         if (!s || !s.text.trim()) return { stuecke: [{ kennung: "Seite", art: "seite", titel: s ? s.name : "Seite", text: "Die offene Seite ließ sich nicht lesen (leer oder ein fremdes Fenster)." }], gesperrt: [] };
         const t = s.text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-        return { stuecke: [{ kennung: "Seite", art: "seite", titel: s.name, text: t.slice(0, 8000), ...(t.length > 8000 ? { hinweis: "gekürzt auf 8.000 Zeichen" } : {}) }], gesperrt: [] };
+        return { stuecke: [{ kennung: "Seite", art: "seite", titel: s.name, text: sicherKuerzen(t, 8000), ...(t.length > 8000 ? { hinweis: "gekürzt auf 8.000 Zeichen" } : {}) }], gesperrt: [] };
       },
       uebersicht: async () => {
         const zahl = new Map<string, number>();
@@ -414,7 +416,7 @@ function gespraech() {
         const titel = z.betreff || "(ohne Betreff)", merk = `mail:${kennung}`;
         if (mailGesundheit(z) && !freigegeben.has(merk)) return { stuecke: [], gesperrt: [{ kennung, titel, grund: GESUNDHEIT_GRUND }] };
         const m = await mailTextHolen(g, z);
-        return { stuecke: [mailStueck(kennung, z, m.text, m.anhaenge) as unknown as Stueck], gesperrt: [] };
+        return { stuecke: [mailStueck(kennung, z, m.text.length >= 19_900 ? endeSichern(m.text) : m.text, m.anhaenge) as unknown as Stueck], gesperrt: [] };
       },
     } as Ausfuehrer;
   }
@@ -621,7 +623,7 @@ function gespraech() {
         let id = "";
         const r: Ergebnis = await auftragFahren({
           bote: claudeBote(s.wert) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage, bilder: w.bilder || [],
-          ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungPruefer(await pruefliste()),
+          ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungSichern(anweisungPruefer(await pruefliste())),
           zuschnitt: { werkzeuge: werkzeugeAn(e.werkzeuge) }, // F12: nur Angehaktes geht an die KI
           grenzeAuftragEur: e.grenzen.jeAuftragEur, tagRestEur: Math.max(0, e.grenzen.jeTagEur - tag.eur),
           weiter: w.weiter, aufSchritt: (x: Schritt) => w.aufSchritt?.({ werkzeug: x.werkzeug }), signal: w.signal,
@@ -735,7 +737,7 @@ const api = {
     if (!anbieterVon(e.anbieter).eu && !e.euOk) return { grund: "Der Anbieter ist noch nicht bestätigt (✦ › Einstellungen)." };
     const bote = claudeBote(s.wert);
     return { fragen: async (auftrag, signal) => {
-      const text = String(auftrag || "");
+      const text = glaetten(String(auftrag || "")); // geprüft und gesendet wird derselbe Text
       const l = await T().rahmen.leckPruefen(text); if (l.leck) throw new Error(l.grund || "Nicht gesendet: die Prüfung der Akte hat etwas gefunden.");
       const g = einstLesen().grenzen, tag = tagLesen();
       if (tag.eur >= g.jeTagEur) throw new Error(`Die Tagesgrenze für Claude ist erreicht (${eurText(tag.eur)} von ${eurText(g.jeTagEur)} heute). Morgen geht es weiter – oder die Grenze unter ✦ › Einstellungen anheben.`);

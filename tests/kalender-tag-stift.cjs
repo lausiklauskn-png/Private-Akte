@@ -28,5 +28,5 @@ const { chromium } = require('playwright');
     const v = await p.locator('.modal-backdrop').last().locator('input').first().inputValue().catch(()=>'?'); if (v !== ti) { falsch++; console.log(`  Zeitraum: Stift an ${ti} → ${v}`); }
     await p.locator('.modal-backdrop').last().locator('button', {hasText:/Abbrechen|Schließen/}).first().click().catch(()=>{}); await p.waitForTimeout(300); }
   console.log(`Zeitraum: ${n} Einträge, Stift falsch: ${falsch}`);
-  console.log('Fehler:', f); await b.close();
-})();
+  console.log('Fehler:', f); await b.close(); process.exit(!n || falsch || f.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

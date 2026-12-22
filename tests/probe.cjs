@@ -168,7 +168,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
     await klick('#echt [data-a=echt-auf]'); soll((await text()).includes('in der Akte auf diesem Gerät'), 'Fenster der echten Unterlage'); await breit('echt offen'); await klick('[data-a=echt-raus]');
     await p.waitForFunction(() => !document.querySelector('#echt [data-a=echt-auf]')); soll((await text()).includes('Noch nichts hineingelegt'), 'herausgenommen: Liste wieder leer');
     if (name==='handy') { soll(await p.locator('[data-a=mehr]').isVisible(), 'Mehr-Knopf'); soll(!(await p.locator('.kopfknoepfe [data-a=drucken]').isVisible()), 'Drucken hinter Mehr');
-      await klick('[data-a=mehr]'); await p.screenshot({path:`p/${name}-2-mehr.png`}); soll((await p.locator('.leistenmenue .lm-k').count())===await p.evaluate(() => WERK.length + MEHR.length) && (await p.locator('.leistenmenue .lm-k[data-a=ki]').innerText()).includes('Mit KI arbeiten') && (await p.locator('.leistenmenue .lm-unten button').first().innerText()).includes('Einrichten'),'⋯ zeigt alle Knöpfe als Kacheln (mit „Mit KI arbeiten“), unten „Einrichten“ (0.9.26)'); await p.keyboard.press('Escape'); }
+      await klick('[data-a=mehr]'); await p.screenshot({path:`p/${name}-2-mehr.png`}); soll((await p.locator('.leistenmenue .lm-k').count())===await p.evaluate(() => WERK.length + MEHR.length) && (await p.locator('.leistenmenue .lm-k[data-a=ki]').innerText()).includes('Mit KI arbeiten') && (await p.locator('.leistenmenue .lm-unten button').allInnerTexts()).map(t => t.trim()).slice(0, 2).join() === 'Einstellungen,Einrichten','⋯ zeigt alle Knöpfe als Kacheln (mit „Mit KI arbeiten“), unten „Einstellungen“ und „Einrichten“ (0.9.26, 0.9.59)'); await p.keyboard.press('Escape'); }
     else soll(await p.locator('.kopfknoepfe [data-a=drucken]').isVisible(), 'Drucken sichtbar am PC');
     soll(name === 'handy' ? (await p.locator('.werk').first().innerText()).trim()==='' : (await p.locator('.werk').first().innerText()).trim()==='Portemonnaie', name === 'handy' ? 'Werkzeugknöpfe am Handy ohne Beschriftung' : 'Werkzeugknöpfe am PC mit Wort darunter (0.9.26)'); soll(await p.evaluate(() => { const r = document.querySelector('.werk .werk-kreis').getBoundingClientRect(); return Math.abs(r.width-r.height) < 1; }), 'Werkzeugknöpfe rund');
     await p.hover('.werk[data-a=kalender]'); await p.waitForTimeout(600); soll(await p.locator('#tipp').isVisible() && (await p.locator('#tipp').innerText()).includes('Kalender'), 'Tooltip ohne Klick'); await p.screenshot({path:`p/${name}-1b-tipp.png`}); await p.mouse.move(5, 400); soll(!(await p.locator('#tipp').isVisible()), 'Tooltip geht wieder weg');
@@ -838,5 +838,5 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
     await p.close();
   }
   console.log(n+' Prüfungen, '+fehler.length+' Fehler'); fehler.forEach(f => console.log(' - '+f));
-  await b.close();
-})();
+  await b.close(); process.exit(fehler.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

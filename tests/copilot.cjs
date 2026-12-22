@@ -1,7 +1,7 @@
 // Probe des Co-Piloten „Mit KI arbeiten“ im echten Browser, Handy- und PC-Breite. Erfundene Unterlagen, erfundener Schlüssel;
 // die Schnittstelle von Anthropic ist gestellt (jede Anfrage wird abgefangen und beantwortet, es geht kein echter Aufruf hinaus).
 // Vorher im Repo-Ordner: python3 -m http.server 8765 ; dann: node tests/copilot.cjs   (Bilder: BILDER=<Ordner>)
-// Gegenprobe: GEGEN=1 erwartet, dass ein von Hand eingebauter Fehler mindestens eine Zeile rot macht (Rückgabewert dann 0).
+// Code 1 = etwas ist rot, immer. Gegenprobe mit einem von Hand eingebauten Fehler: node tests/gegenprobe.mjs copilot (erwartet Rot, meldet dann grün).
 const { chromium } = require('playwright');
 const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '..', 'app.js'), 'utf8').match(/FASSUNG = '([^']+)'/)[1]; // die Fassung der App, nicht von Hand
 const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`)(12 - new Date().getUTCHours()); process.env.TZ = ZONE;
@@ -285,7 +285,6 @@ const alles = body => JSON.stringify(body.messages);
     await ctx.close();
   }
   await b.close();
-  const gegen = !!process.env.GEGEN;
   console.log(fehler.length ? `ROT (${fehler.length} von ${n}):\n` + fehler.join('\n') : `${n} grün`);
-  process.exit(gegen ? (fehler.length ? 0 : 1) : fehler.length ? 1 : 0);
+  process.exit(fehler.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
