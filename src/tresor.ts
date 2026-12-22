@@ -64,7 +64,7 @@ import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.S
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
 import { fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
-import { dokumentBauen, fassungenLesen, DOK_DB } from "./dokument.ts";
+import { dokumentBauen, fassungenLesen, DOK_DB, hinaus as hinausGeben } from "./dokument.ts";
 
 // Abgleich mit der Familienakte 2.28.107 (Fund 9 „Register zwischenzeitlich geändert“): jeder Schreibweg der Hülle liest das Register,
 // ändert es und schreibt es zurück (akteFuerAbgleich → akteNachAbgleichSchreiben). Schreibt dazwischen ein anderer Teil (Kalender, Glocke,
@@ -149,6 +149,8 @@ const tresor = {
   seitenText: (id: string) => seitenVon(id),
   inhaltsWoerter: (frage: string) => teilWoerter(frage),
   async datei(id: string) { return readLocalDocumentFile(await browserVault(), id); },
+  /** Dieselbe Datei, wenn sie die Akte verlässt: ohne Entferntes (src/dokument.ts hinaus). Neue Wege nach draußen nehmen immer diese, nie datei(). */
+  async dateiHinaus(id: string) { return hinausGeben(await readLocalDocumentFile(await browserVault(), id), id); },
   async herausnehmen(id: string) { return dokumenteAussortieren(await browserVault(), [id]); },
   /** Bereich einer Unterlage ändern (0.7.6, Stift an der Zeile): der Schritt des Klons, mit Eintrag im Protokoll. */
   /** Neue oder andere Art der Unterlage (0.9.26, Verteilung Punkt 4: „neue Dokumentenart beim Prüfen wird nicht angelegt“): die Art steht wie

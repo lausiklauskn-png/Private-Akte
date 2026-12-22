@@ -45,17 +45,22 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
-- **Baustein `vendor/dokument/pro-pdf-rein.js`** (Fassung 1, byte-gleich aus Workflow PDF Pro @ `b492375`, Pin wie die übrigen): legt sich um `PDFDocument.save` und lässt Unerreichbares weg.
+- **⛔ Nicht zusammenführen, nicht ausgeben, bis die freigegebene Fassung (frühestens 4) von `pro-pdf-rein.js` eingesetzt ist** (HS5 22.12.): im Zweig liegt Fassung 2 @ `562b166`, von HS-WPP nicht
+  freigegeben – bei einer PDF mit kleinem Syntaxfehler kann schon das Speichern eingebettete Schriften löschen, bei toten Links geht die Vorlese-Struktur verloren.
+- **Baustein `vendor/dokument/pro-pdf-rein.js`** (byte-gleich aus Workflow PDF Pro, Pin wie die übrigen): legt sich um `PDFDocument.save` und lässt Unerreichbares und Verweise auf entfallene Seiten weg.
   Hauptfenster: `pdfLib()` in `src/steuer.ts` lädt ihn immer mit (fehlt er, gibt es kein pdf-lib). **Rahmen: `rahmen/pdf-rein.js`** nimmt `window.PDFLib` entgegen und legt den Baustein darum, sobald ein Klon
   pdf-lib lädt (Stapel prüfen, Workflow PDF, Datei-Organizer; Private Brain über `web-paket.mjs --android`) – kein Klon geändert. **Regel: jede neue Seite mit eigenem pdf-lib lädt beide Skripte davor.**
-- Scheitert das Aufräumen, wird trotzdem gespeichert und die Akte warnt (`pdfRest`, `#pdf-rest`, Ereignis/Nachricht `pa-pdf-rest`), bis die Meldung weggetippt wird.
-- **Bekannte Grenzen:** (1) Verweist eine behaltene Seite auf eine entfallene (Link), bleibt diese erreichbar und steht weiter in der Datei – Seite entfernen, Zusammenführen, Stapel prüfen; kommt mit Fassung 2
-  des Bausteins, dann `GRENZE = false` in der Probe. (2) Fassungen, die 0.9.59 schon gespeichert hat, werden nicht nachträglich geändert (öffnen, etwas ändern, speichern = saubere neue Fassung; die alte
-  bleibt daneben). Offene Entwürfe aus 0.9.59 werden beim Speichern sauber (`eigenerName`).
+- **Schon Gespeichertes wird nie umgeschrieben (HS5), gereinigt wird beim Hinausgeben.** **Regel: jeder Weg nach draußen nimmt `T().dateiHinaus(id)`** (`hinaus` in `src/dokument.ts`), nie `T().datei(id)` –
+  Teilen, Öffnen, Herunterladen, Mail-Anlage, Steuermappe/BookLedger, „Mit Workflow PDF bearbeiten“, Familienbüro. Ohne Entferntes, unterschrieben oder verschlüsselt: Byte für Byte. Workflow PDF im Rahmen
+  liest alte Teile/Briefe/Zusammengeführtes sauber (`DB.getFile` in `rahmen/wfpdf-bruecke.js`). Das Backup sichert die Ablage, wie sie ist. Nicht gereinigt: was der Organizer im Rahmen an die Familienakte/
+  Private Brain weitergibt (seine Dateien, eigene Prüfsummen im Index).
+- Scheitert das Aufräumen, wird trotzdem gespeichert und die Akte warnt (`pdfRest`, `#pdf-rest`, `pa-pdf-rest`); konnte beim Hinausgeben nicht gereinigt werden, kurzer Hinweis (`pa-pdf-hinweis`, `grund`).
 - **Klon `datei-organizer` @ `a7eaa13`** (0.4.51, Datenschutz: Dateiname, offener Verlauf, Name ohne Anrede, eigener Auftrag, fremde Platzhalter). Klon `familienakte` unverändert – deren Maske (#461)
   war noch nicht auf `main`; sie folgt mit der nächsten Fassung.
-- Probe `tests/pdf-rein-0960.cjs` 59 (13× bekannte Grenze gelb; GEGEN=1 Baustein aus → 15 rot, GEGEN=2 Weiche der Rahmen fehlt → 12 rot, GEGEN=3 Warnung verschwiegen → 1 rot), `test-native` + 1. Fotos
+- Probe `tests/pdf-rein-0960.cjs` 89 (GEGEN=1 Baustein aus, 2 ohne Weiche der Rahmen, 3 Warnung verschwiegen, 4 Hinausgeben ohne Reinigen, 5 nur Verwaistes → je rot), `test-native` + 1. Fotos
   `docs/vorschau/pdf-rein-0960/`. Private Brain nur auf die Reihenfolge der Skripte geprüft; am Gerät ungeprüft.
+- **`tests/probe.cjs` und `kalender-tag-stift.cjs` enden bei Fehlern jetzt mit Code 1** (vorher immer 0 – ein Fehler am Handy blieb darum in 0.9.59 unbemerkt: die Erwartung „Einrichten zuerst“ im
+  ⋯-Fenster war seit „Einstellungen“ veraltet, die App selbst stimmt).
 
 ## Übernahme aus Workflow PDF Pro (22.12.2026, Bausitzung der HS5; Liste `Workflow-PDF-Pro/docs/UEBERNAHME-ANDERE-APPS.md`) – Fassung 0.9.58 (Code 148), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51034532509, 51034536119, ausgelöst von HS5; Stufe 1 und Maske), nicht erneut ausgeben; Stufen 2 und 3 und Kern 1.2.6: Fassung 0.9.59 (Code 149), **veröffentlicht 22.12.2026** (Läufe 51038673217, 51038677304), Nachweis `docs/VEROEFFENTLICHUNG-0.9.59.md`, nicht erneut ausgeben; nächste 0.9.60 – Code 150
 

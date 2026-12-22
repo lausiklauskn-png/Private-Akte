@@ -4,6 +4,7 @@
 //  - Quelle `private-akte` und Posten-Kennungen `pa-…` statt `fa-…` (dieselben Dokument-Nummern gibt es in beiden Akten),
 //  - Speichern über „Speichern unter“ der Hülle, Übergabe über `PaTresor.senden` (nur ins Fach Eingang-BookLedgerPro),
 //  - die Mappen-PDF fügt die PDF-Belege mit pdf-lib aus dem Klon von Workflow PDF zusammen.
+import { hinaus } from "./dokument.ts";
 import { listLocalDocuments, readLocalDocumentFile, dokumentSteuerSetzen, browserVault, type LocalDocument } from "../klone/familienakte/app/local-vault.ts";
 import { STEUER_KATEGORIEN, SITUATION_START, eur, kategorieTipp, kategorieVon, mappeBauen, merkmalLesen, situationChips, situationLesen, steuerJahre, steuerVorschlag,
   belegName, postenId, steuerCsv, steuermappeJson, uebersichtText,
@@ -41,11 +42,11 @@ async function belegeLesen(mappe: SteuerMappe) {
   const h = await browserVault(); const belege: Beleg[] = []; const fehlend: string[] = [];
   for (const [i, b] of mappe.belege.entries()) {
     try {
-      const roh = await readLocalDocumentFile(h, b.dokument.id);
+      const ablage = await readLocalDocumentFile(h, b.dokument.id), roh = await hinaus(ablage, b.dokument.id);
       const file = new File([roh], b.dokument.name, { type: b.dokument.mime || roh.type });
       const k = kategorieVon(b.merkmal.kategorie)!;
       belege.push({ name: belegName(b, i + 1), ordner: `${String(ORDNER(k.id)).padStart(2, "0")}_${k.wort.replace(/&/g, "und").replace(/[^\p{L}\p{N} ]+/gu, "").trim().replace(/\s+/g, "_")}`,
-        file, dokumentId: b.dokument.id, sha256: b.dokument.sha256 || await hex(file) });
+        file, dokumentId: b.dokument.id, sha256: (roh === ablage && b.dokument.sha256) || await hex(file) });
     } catch { fehlend.push(b.dokument.titel); }
   }
   return { belege, fehlend };

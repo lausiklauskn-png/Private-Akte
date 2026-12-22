@@ -46,6 +46,21 @@ async function eigenerName(bytes: Uint8Array): Promise<Uint8Array> {
   if (n) return doc.save({ useObjectStreams: false });
   return (await (window as any).WFPPdfRein.bytes(bytes, L, { gepackt: true })).bytes; // Entwurf aus 0.9.59: entfernte Seiten stecken noch darin
 }
+/** „Weg ist weg“ (0.9.60): eine Datei, die die Akte verlässt – Teilen, Öffnen, Herunterladen, Mail-Anlage, Steuermappe, Workflow PDF. Trägt eine PDF noch
+ *  Entferntes in sich (vor 0.9.60 gespeichert), geht eine gereinigte Kopie hinaus; das Gespeicherte bleibt unverändert (HS5 22.12.2026). Was nichts
+ *  Entferntes enthält, unterschrieben oder verschlüsselt ist, geht Byte für Byte hinaus. Scheitert das Prüfen, warnt die Akte. */
+export async function hinaus(f: File, id: string): Promise<File> {
+  if (!istPdf(f)) return f;
+  try {
+    const L = await pdfLib(); if (!L) throw new Error("pdf-lib fehlt");
+    const { relations, documents } = await readLocalVaultData(await browserVault()), d = (documents as Dok[]).find((x) => x.id === id) as (Dok & { organizerHerkunft?: unknown }) | undefined;
+    // Selbst geschriebene PDFs können gepackt sein – denen sieht man Reste nicht an, darum genau nachsehen
+    const eigen = (relations as Rel[]).some((r) => r.fromId === id && (r.relationType === FASSUNG_VON || r.relationType === ZUSAMMEN_AUS)) || !!d?.organizerHerkunft || /Workflow PDF|Stapel prüfen/.test(d?.notes || "");
+    const r = await (window as any).WFPPdfRein.bytes(new Uint8Array(await f.arrayBuffer()), L, { gepackt: eigen });
+    if (r.grund) window.dispatchEvent(new CustomEvent("pa-pdf-hinweis", { detail: r.grund })); // nicht zu reinigen: kurzer Hinweis (Baustein ab Fassung 4)
+    return r.geaendert ? new File([r.bytes as BlobPart], f.name, { type: f.type, lastModified: f.lastModified }) : f;
+  } catch (e) { console.error("PDF aufräumen", e); window.dispatchEvent(new CustomEvent("pa-pdf-rest")); return f; }
+}
 /* Entwurf: jede Änderung liegt sofort im eigenen Speicher der App, bis sie als Fassung in der Akte steht – auch wenn Android die App beendet. */
 export const DOK_DB = "PrivateAkteDokument1";
 export type Entwurf = { id: string; bytes: Uint8Array; seitenNeu: boolean; zeit: string };
@@ -63,7 +78,7 @@ export function dokumentBauen({ sperre, kurz, bearbeitet }: Hilfe) {
     bearbeitet([neu.id]); return neu.id as string;
   }
   return {
-    pdfjs: () => loadPdfJs(), pdfLib: () => pdfLib(), woerter: (c: HTMLCanvasElement) => woerterLesen(c),
+    pdfjs: () => loadPdfJs(), pdfLib: () => pdfLib(), hinaus: (f: File, id: string) => hinaus(f, id), woerter: (c: HTMLCanvasElement) => woerterLesen(c),
     /** Bytes zum Anzeigen und Bearbeiten; ein Foto wird dafür zu einem einseitigen PDF. null = weder PDF noch Bild. */
     async laden(id: string): Promise<{ bytes: Uint8Array; vonBild: boolean } | null> {
       const f = await readLocalDocumentFile(await browserVault(), id);

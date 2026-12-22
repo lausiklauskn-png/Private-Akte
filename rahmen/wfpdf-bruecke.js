@@ -117,6 +117,18 @@
       })().catch(function (err) { sag(err.message); melde({ typ: "pa-wfpdf-geoeffnet", id: d.id, ok: false }); });
     }
   });
+  // „Weg ist weg“ (0.9.60): Teile, getrennte Briefe und Zusammengeführtes, die vor 0.9.60 hier entstanden, tragen noch unsichtbare Seiten in sich. Jeder Weg
+  // nach draußen liest über DB.getFile und bekommt eine gereinigte Kopie; das Gespeicherte bleibt (HS5 22.12.2026). Neues schreibt rahmen/pdf-rein.js sauber.
+  document.addEventListener("DOMContentLoaded", function () {
+    var DB = W.WFP && W.WFP.DB, rein = W.WFPPdfRein; if (!DB || !rein || !DB.getFile || DB.__paRein) return; DB.__paRein = true; var kern = DB.getFile, sauber = new Map(); // nur „nichts zu tun“ wird gemerkt, nie ein Inhalt
+    var zeichen = function (b) { var h = 2166136261, n = b.length, s = Math.max(1, Math.floor(n / 4096)); for (var i = 0; i < n; i += s) h = Math.imul(h ^ b[i], 16777619); return n + ":" + h; };
+    DB.getFile = async function (id) {
+      var b = await kern.call(DB, id); if (!b || !b.length || b[0] !== 37) return b; var z = zeichen(b); if (sauber.get(id) === z) return b;
+      try { var d = await DB.get("docs", id), unser = !!(d && (d.teilVon || d.stapelVon || d.wppZusammen)), r = await rein.bytes(b instanceof Uint8Array ? b : new Uint8Array(b), W.PDFLib, { gepackt: unser, seiten: d && d.pages && d.pages.length });
+        if (!r.geaendert) sauber.set(id, z); return r.bytes;
+      } catch (e) { if (rein.beiFehler) rein.beiFehler(e); return b; }
+    };
+  });
   var abgeben = function (fs, quelle) {
     for (var i = 0; i < fs.length; i++) if (!istDatei(fs[i])) return Promise.reject(new Error("Keine Datei zum Ablegen."));
     var id = (W.crypto && W.crypto.randomUUID) ? W.crypto.randomUUID() : String(Date.now()) + Math.random();

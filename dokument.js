@@ -268,6 +268,7 @@
     return D.zuLaeuft;
   }
   const datei = () => { const d = (echt.liste || []).find(x => x.id === D.id) || { originalName:'Unterlage.pdf' }; return new File([D.bytes], d.originalName.replace(/\.[^.]+$/, '') + '.pdf', { type:'application/pdf' }); };
+  const hinaus = () => T().dokument.hinaus(datei(), D.id); // „weg ist weg“: auch eine alte Fassung geht ohne Entferntes hinaus
   function lupe(an){ const k = q('.dok-kopf'), b = q('[data-dok-lupe]'); k.classList.toggle('such-auf', an); if (b) b.setAttribute('aria-expanded', String(an)); if (an) q('.lesersuche input').focus(); lage(); }
   const versuch = f => async (e, ev) => { try { await f(e, ev); } catch (err) { if (!(err && err.name === 'AbortError')) melden(fehlerText(err)); } };
   Object.assign(A, {
@@ -284,8 +285,8 @@
     'dok-raster':() => { D.raster = false; rasterZeigen(); leisteZeigen(); }, 'dok-geh':e => { if (Date.now() - (D.gezogen || 0) < 300) return; if (D.raster) { D.raster = false; rasterZeigen(); leisteZeigen(); } zuSeite(+e.dataset.n); },
     'dok-dreh':e => ordnen(ganz().map((p, i) => i === +e.dataset.n ? { ...p, dreh:90 } : p), `Seite ${+e.dataset.n + 1} gedreht.`), 'dok-weg':e => { if (D.info.length > 1) ordnen(ganz().filter((_, i) => i !== +e.dataset.n), `Seite ${+e.dataset.n + 1} entfernt.`); },
     'dok-zfdazu':e => zfDazu([eintrag(+e.dataset.n)], null), 'dok-quelle':versuch(async e => { const id = e.dataset.id; zu(); await quelleDazu(id); }),
-    'dok-teilen':versuch(async () => { await marker.ruhe(); const f = datei(); if (await nativUebergeben(f, true)) return; if (navigator.canShare && navigator.canShare({ files:[f] })) { await navigator.share({ files:[f], title:f.name }); return; } await geben(f, f.name); }),
-    'dok-herunter':versuch(async () => { await marker.ruhe(); const f = datei(); await geben(f, f.name); }), 'dok-verwerfen':versuch(() => verwerfen()),
+    'dok-teilen':versuch(async () => { await marker.ruhe(); const f = await hinaus(); if (await nativUebergeben(f, true)) return; if (navigator.canShare && navigator.canShare({ files:[f] })) { await navigator.share({ files:[f], title:f.name }); return; } await geben(f, f.name); }),
+    'dok-herunter':versuch(async () => { await marker.ruhe(); const f = await hinaus(); await geben(f, f.name); }), 'dok-verwerfen':versuch(() => verwerfen()),
   });
   document.addEventListener('submit', ev => { if (ev.target.dataset.form !== 'leser' || !D.offen) return; ev.preventDefault(); const t = ev.target.q.value.trim(), neu = t ? lesWoerter(t) : []; if (neu.join() === D.woerter.join() && D.fund.length) return fundGehen(D.fundNr + 1); D.woerter = neu; sucheRechnen(true); });
   document.addEventListener('change', ev => { if (!D.offen) return; const t = ev.target; if (t.dataset.dokKat) marker.filter(t.dataset.dokKat, t.checked); if (t.id === 'dok-seite') { const n = parseInt(t.value, 10); t.blur(); if (n) zuSeite(n); else ortZeigen(); } });

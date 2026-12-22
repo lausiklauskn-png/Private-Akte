@@ -1706,12 +1706,12 @@ Object.assign(A, {
  'aehnlich-loeschen': e => A['echt-muell'](e),
  'echt-muell': e => { const d = (echt.liste || []).find(x => x.id === e.dataset.id); if (d && confirm(`„${echtTitel(d)}“ aus der Akte nehmen?`)) A['echt-raus'](e); },
  'echt-teilen': async e => {
-   try { const f = await T().datei(e.dataset.id); if (await nativUebergeben(f, true)) return;
+   try { const f = await T().dateiHinaus(e.dataset.id); if (await nativUebergeben(f, true)) return;
      if (navigator.canShare && navigator.canShare({files:[f]})) { await navigator.share({files:[f], title:f.name}); return; }
      await geben(f, f.name);
    } catch (err) { if (err && err.name !== 'AbortError') toast(fehlerText(err)); } },
  'echt-oeffnen': async e => {
-   try { const f = await T().datei(e.dataset.id); if (await nativUebergeben(f, false)) return; if (nativSpeichern()) { await geben(f, f.name); return; } const url = URL.createObjectURL(f), a = document.createElement('a');
+   try { const f = await T().dateiHinaus(e.dataset.id); if (await nativUebergeben(f, false)) return; if (nativSpeichern()) { await geben(f, f.name); return; } const url = URL.createObjectURL(f), a = document.createElement('a');
      a.href = url; a.target = '_blank'; a.rel = 'noopener'; if (!/^(application\/pdf|image\/|text\/plain)/.test(f.type)) a.download = f.name;
      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
    } catch (err) { toast(fehlerText(err)); } },
@@ -2454,6 +2454,8 @@ document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.f
 function pdfRest(){ if ($('pdf-rest')) return; const m = document.createElement('div'); m.id = 'pdf-rest'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert');
   m.innerHTML = `<span>In der gespeicherten PDF kann noch stehen, was du entfernt hast. Bitte nicht weitergeben.</span><button class="rund" data-a="pdf-rest-zu" aria-label="Meldung ausblenden">${ic('zu')}</button>`; document.body.append(m); }
 addEventListener('pa-pdf-rest', pdfRest);
+const PDF_GRUND = { unterschrieben:'Unterschriebene PDF: unverändert weitergegeben, sonst wäre die Unterschrift ungültig.', verschluesselt:'Geschützte PDF: unverändert weitergegeben, nicht auf Entferntes geprüft.' };
+addEventListener('pa-pdf-hinweis', ev => toast(PDF_GRUND[ev.detail] || 'Diese PDF ließ sich nicht auf Entferntes prüfen – unverändert weitergegeben.'));
 addEventListener('message', ev => { if (ev.origin === location.origin && ev.data && ev.data.typ === 'pa-pdf-rest') pdfRest(); });
 /* ---------- Stapel prüfen (0.9.44, Klaus 09.12.2026: „genau derselbe Ablauf wie in der Familienakte“) ----------
    Das Werkzeug der Familienakte läuft unverändert in einem eigenen Rahmen (rahmen/stapel, Gestell src/stapel-seite.tsx). Der Rahmen bleibt
@@ -2496,7 +2498,7 @@ function herkunftMerken(id, rueckweg){ const i = rueckweg.indexOf('#pb-mail='); 
 const mailWeg = id => herkunftLesen()[id] || T().mailHerkunft.anker((echt.liste || []).find(x => x.id === id)) || '';
 A['echt-mail'] = e => { const h = mailWeg(e.dataset.id); if (h) fRahmen('brain', h); };
 A['echt-wfpdf'] = async e => {
-  try { const d = (echt.liste || []).find(x => x.id === e.dataset.id), datei = await T().datei(e.dataset.id); fRahmen('wfpdf', '', [new File([datei], (d && d.originalName) || datei.name, {type:datei.type, lastModified:datei.lastModified})]); }
+  try { const d = (echt.liste || []).find(x => x.id === e.dataset.id), datei = await T().dateiHinaus(e.dataset.id); fRahmen('wfpdf', '', [new File([datei], (d && d.originalName) || datei.name, {type:datei.type, lastModified:datei.lastModified})]); }
   catch (err) { toast(fehlerText(err)); }
 };
 /* Übergabe aus dem eigenständigen Datei-Organizer (0.7.4, Organizer 0.4.19, Klaus 18.11.): er öffnet `?empfang=organizer` im selben

@@ -520,7 +520,7 @@ function gespraech() {
             if (!werkzeugAn("mail_senden_vorschlagen", einstLesen().werkzeuge)) throw new Error("„E-Mail senden“ ist unter Einstellungen › Werkzeuge ausgeschaltet.");
             if (!konto) { const ks = (await g.accounts?.())?.items || []; konto = ks[0]?.id || ""; }
             if (!konto) throw new Error(KEIN_KONTO);
-            const attachments = anl ? [await (async () => { const f = await T().datei(anl.id); return { name: anl.originalName || f.name, type: f.type || "application/octet-stream", data: bytesB64(new Uint8Array(await f.arrayBuffer())) }; })()] : [];
+            const attachments = anl ? [await (async () => { const f = await T().dateiHinaus(anl.id); return { name: anl.originalName || f.name, type: f.type || "application/octet-stream", data: bytesB64(new Uint8Array(await f.arrayBuffer())) }; })()] : [];
             let r: { status?: string } | undefined;
             try { r = await g.send!({ account: konto, draft: { submission: crypto.randomUUID(), to: an, cc: "", bcc: "", subject: v.betreff, text: v.text, attachments } }); }
             catch (e) { const code = String((e as { code?: string })?.code || ""); if (code === "SEND_UNCERTAIN" || code === "SENT_COPY_UNCONFIRMED") return { rueck: null, text: "Ob sie angekommen ist, ist unklar – bitte im Postfach unter „Gesendet“ nachsehen. Nicht noch einmal gesendet." }; throw new Error(mailFehler(e)); }
