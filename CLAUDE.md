@@ -53,6 +53,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (Angaben, die ihm fehlen, von der Fassung), beide werden mit „Fassung von“ verknüpft (`fassungVerknuepfen` in `src/tresor.ts`), Originale zuerst. Eine Fassung wird nie über Herkunft oder ähnlichen Text einem vorhandenen Dokument
   zugeordnet, sonst ginge sie verloren. Gilt auch auf dem Weg an Familienakte und Private Brain. Neue Datenbank des Organizers im Rahmen: `PrivateAkteDateiOrganizerStriche1` („Akte leeren“ nimmt sie mit). Probe `tests/organizer-fassung-0964.cjs` 8 (GEGEN=1 → 5 rot).
 - Beide Proben laufen im Job `datenschutz`.
+- **Name hinter einer Beschriftung (Datenschutz, Hinweis Familienbüro über HS5, auch in 0.9.63 lesbar):** die Maske kennt „Name:“ nur am Zeilenanfang. „Bitte prüfen. Name: Jorin Mooskamp“, „- Name: …“, „Name:“ + nächste Zeile, „Absender:“, „Von:“,
+  „Mitarbeiter:“ … blieben im Co-Piloten, beim Kopieren und im Stapel lesbar, klein Geschriebenes auch beim Sortieren. Behoben in der Hülle (`feldNamen` in `src/maske-schutz.ts`, geht über `ganzeAngaben` mit); ob dahinter ein Name steht, entscheidet `feldWerte` des Klons, Firmen
+  bleiben lesbar. Fällt weg, wenn die Quelle (FA) es kann. **Grenzen:** seltener Vorname ohne Beschriftung („Betreff: Kündigung Jorin Mooskamp“, F1); „Alt“ als halber Doppelname. **Die Masken im Rahmen (Organizer, Private Brain) haben die Regel nicht.** Probe `tests/felder-0964.cjs` 11
+  (31 Beschriftungen, 1686 Texte; GEGEN=1 → 7 rot), im Job `datenschutz`.
 - Probe `tests/text-lesen-0964.cjs` 32 (GEGEN=1 → 6 rot, 2 → 1 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
 
 ## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Fassung 0.9.63 (Code 153, PR #264), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51165213422, 51166581487, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.63.md`, nicht erneut ausgeben; nächste 0.9.64 – Code 154
