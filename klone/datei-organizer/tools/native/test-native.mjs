@@ -81,6 +81,11 @@ for (const m of ['gemerkt', 'wiederOeffnen', 'vergessen'])
   soll('Ordner-Plugin merkt dauerhaft: ' + m + ' (Aufruf in src/quellen.ts)', ordner.includes('public void ' + m + '(PluginCall call)') && new RegExp('\\.' + m + '\\??\\.?\\(').test(await lies('src/quellen.ts')));
 soll('dauerhafte Ordnerfreigabe (takePersistableUriPermission, höchstens 5)', ordner.includes('takePersistableUriPermission') && ordner.includes('FLAG_GRANT_PERSISTABLE_URI_PERMISSION') && ordner.includes('releasePersistableUriPermission'));
 const eing = await lies(JAVA + 'DoEingangPlugin.java'), dat = await lies(JAVA + 'DoDateienPlugin.java');
+// 0.4.49 Unten frei (wie Familienakte 2.28.133): sichtbare Navigationsleiste über der Seite → CSS --unten-frei (WindowInsets, nach jedem Seitenladen)
+const untenFrei = (q) => /isVisible\(WindowInsetsCompat\.Type\.navigationBars\(\)\)/.test(q) && q.includes('getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())')
+  && q.includes("'--unten-frei'") && /onPageFinished[^\n]*untenFreiSenden\(\)/.test(q) && q.includes('untenFreiBeobachten(bridge.getWebView())') && q.includes('return ViewCompat.onApplyWindowInsets(v, insets)');
+soll('MainActivity: sichtbare Navigationsleiste → CSS --unten-frei (WindowInsets, nach jedem Seitenladen, Ränder bleiben bei der WebView)', untenFrei(main));
+soll('MainActivity: Gegenprobe – ohne Weitergabe an die Seite erkannt', !untenFrei(main.replace('untenFreiBeobachten(bridge.getWebView());', '')));
 soll('MainActivity meldet Eingang (Teilen/Öffnen mit) und Speichern unter an', main.includes('registerPlugin(DoEingangPlugin.class)') && main.includes('registerPlugin(DoDateienPlugin.class)'));
 soll('Eingang-Plugin „DoEingang“ mit abholen/lesen wie src/quellen.ts', eing.includes('@CapacitorPlugin(name = "DoEingang")') && ['abholen', 'lesen'].every((m) => eing.includes('public void ' + m + '(PluginCall call)')) && (await lies('src/quellen.ts')).includes('DoEingang'));
 soll('Speichern-Plugin „DoDateien“ mit speichern (Zwischenspeicher vor dem Dialog)', dat.includes('@CapacitorPlugin(name = "DoDateien")') && dat.includes('public void speichern(PluginCall call)') && dat.includes('ACTION_CREATE_DOCUMENT') && dat.includes('getCacheDir()'));

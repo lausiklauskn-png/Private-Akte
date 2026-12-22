@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.56', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.57', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 // 0.9.56 Unten frei: die Android-Hülle merkt sich die Höhe einer eingeblendeten Navigationsleiste – nach einem Neuladen gilt sie gleich.
 try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--unten-frei', u + 'px'); } catch (e) { /* ohne Speicher */ }
 const $ = id => document.getElementById(id);
@@ -2446,21 +2446,26 @@ window.PrivateAkteRahmen = {
   // Runde 2.28.124: „PDF mit Text“ – dieselbe Wahl wie „Stapel prüfen“ der Akte; hoeren meldet Änderungen beider Seiten.
   textNutzen: { lesen: () => T().rahmen.textNutzen.lesen(), waehlen: an => T().rahmen.textNutzen.waehlen(an === true), hoeren: f => T().rahmen.textNutzen.hoeren(f) },
   // Runde 2.28.125 (Spiegelbild zu FA #423): zweites Ziel „Familienakte“ über den gemeinsamen Pro-Tresor (Fach eingang-familienakte).
-  ziele: [{ id:'private-akte', name:'Private Akte', art:'akte' }, { id:'familienakte', name:'Familienakte', art:'akte', ueber:'pro-tresor' }],
+  // 0.9.57 (HS5 21.12.2026): drittes Ziel „Private Brain Pro“ – derselbe Weg, Fach eingang-private-brain (ziel „private-brain“).
+  ziele: [{ id:'private-akte', name:'Private Akte', art:'akte' }, { id:'familienakte', name:'Familienakte', art:'akte', ueber:'pro-tresor' },
+    { id:'private-brain', name:'Private Brain Pro', art:'app', ueber:'pro-tresor' }],
   zielBereit: async id => {
-    if (id !== 'familienakte') return { ok:true };
+    if (id !== 'familienakte' && id !== 'private-brain') return { ok:true };
     const t = paTresor(); let z = null; try { z = t ? await t.zustand() : null; } catch { /* nicht erreichbar */ }
-    return z && z.status === 'offen' ? { ok:true } : { ok:false, grund:FA_NICHT_BEREIT };
+    return z && z.status === 'offen' ? { ok:true } : { ok:false, grund:id === 'private-brain' ? PB_NICHT_BEREIT : FA_NICHT_BEREIT };
   },
 };
 const FA_NICHT_BEREIT = 'Für die Familienakte den gemeinsamen Pro-Tresor in der Android- oder Windows-App verbinden und entsperren – dann noch einmal übergeben.';
+const PB_NICHT_BEREIT = 'Für Private Brain Pro den gemeinsamen Pro-Tresor in der Android- oder Windows-App verbinden und entsperren – dann noch einmal übergeben.';
+/* Tresor-Ziele aus dem Organizer: Fach, Wortlaut der Zeile. */
+const TRESOR_ZIELE = { familienakte:{ an:'An die Familienakte', grund:() => FA_NICHT_BEREIT }, 'private-brain':{ an:'An Private Brain Pro', grund:() => PB_NICHT_BEREIT } };
 /* Ein Stück in den Tresor für die Familienakte (Vertrag des Klons, Kennung aus der Prüfsumme wie bei der Steuermappe). */
-async function anFaSenden(datei, dokumentId, bezug){
-  const t = paTresor(); if (!t) throw new Error(FA_NICHT_BEREIT);
+async function anFaSenden(datei, dokumentId, bezug, ziel = 'familienakte'){
+  const t = paTresor(); if (!t) throw new Error(ziel === 'private-brain' ? PB_NICHT_BEREIT : FA_NICHT_BEREIT);
   if (datei.size > 20 * 1024 * 1024) throw new Error(`${datei.name}: über 20 MB.`);
   const u = new Uint8Array(await datei.arrayBuffer()), sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(b => b.toString(16).padStart(2, '0')).join('');
   let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode(...u.subarray(i, i + 0x8000));
-  const r = await t.senden({ ziel:'familienakte', transferId:`pa-${sha.slice(0, 40)}`, documentId:dokumentId, bezug, name:datei.name, mime:datei.type || 'application/octet-stream', data:btoa(b) });
+  const r = await t.senden({ ziel, transferId:`pa-${sha.slice(0, 40)}`, documentId:dokumentId, bezug, name:datei.name, mime:datei.type || 'application/octet-stream', data:btoa(b) });
   if (!r || r.sha256 !== sha || r.size !== datei.size) throw new Error('Der Tresor hat die Weitergabe nicht passend bestätigt.');
 }
 const empfang = { an:new URLSearchParams(location.search).get('empfang') === 'organizer' && !!window.opener, uhr:0 };
@@ -2472,14 +2477,15 @@ addEventListener('message', async ev => {
   if (ausOpener) clearInterval(empfang.uhr);
   const d = ev.data || {}, antwort = m => { try { ev.source.postMessage(m, location.origin); } catch { /* Fenster ist schon zu */ } };
   if (d.typ === 'pa-wfpdf-bereit' && rahmen.wartet) { const dateien = rahmen.wartet; rahmen.wartet = null; antwort({typ:'pa-wfpdf-oeffnen', id:'akte', dateien}); return; }
-  if (d.typ === 'pa-organizer-uebergabe' && d.ziel === 'familienakte' && ausRahmen) {
+  if (d.typ === 'pa-organizer-uebergabe' && (d.ziel === 'familienakte' || d.ziel === 'private-brain') && ausRahmen) {
+    const tz = TRESOR_ZIELE[d.ziel];
     try {
       if (typeof d.index !== 'string' || !Array.isArray(d.dateien) || !d.dateien.length) throw new Error('Die Übergabe ist leer.');
-      const b = await window.PrivateAkteRahmen.zielBereit('familienakte');
+      const b = await window.PrivateAkteRahmen.zielBereit(d.ziel);
       if (!b.ok) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:b.grund, je:d.dateien.map(x => ({ pfad:x.pfad, name:String(x.pfad).split('/').pop(), stand:'fehler', text:b.grund }))}); return; }
-      // EINE Zeile „An die Familienakte übergeben · k von n“ in der Leiste des Rahmens, am Ende das Ergebnis
+      // EINE Zeile „An die Familienakte übergeben · k von n“ (bzw. „An Private Brain Pro …“) in der Leiste des Rahmens, am Ende das Ergebnis
       const zeile = t => { const o = $('rahmen-meldung'); if (o) { o.textContent = t; o.className = 'rahmenmeldung an'; } };
-      const r = await T().organizer.anFamilienakte(String(d.id || Date.now()), d.index, d.dateien, anFaSenden, (k, n) => zeile(`An die Familienakte übergeben · ${k} von ${n}`));
+      const r = await T().organizer.anFamilienakte(String(d.id || Date.now()), d.index, d.dateien, (f, dok, bez) => anFaSenden(f, dok, bez, d.ziel), (k, n) => zeile(`${tz.an} übergeben · ${k} von ${n}`), d.ziel);
       antwort({typ:'pa-organizer-angenommen', id:d.id, ok:r.ok, text:r.text, je:r.je});
       rahmenMelden(r.text.replace(/^✓ /, ''), r.ok);
     } catch (err) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:fehlerText(err)}); toast(fehlerText(err)); }

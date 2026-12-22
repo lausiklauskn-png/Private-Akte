@@ -27,9 +27,11 @@ async function mit<T>(modus: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRe
 }
 export async function laden(): Promise<Gespeichert | null> { try { return (await mit("readonly", (s) => s.get("zustand"))) as Gespeichert || null; } catch { return null; } }
 export async function speichern(z: Gespeichert) { try { await mit("readwrite", (s) => s.put(z, "zustand")); } catch { /* ohne Speicher: nur für diese Sitzung */ } }
-export async function loeschen() { try { await mit("readwrite", (s) => s.delete("zustand")); await mit("readwrite", (s) => s.delete("ordner")); } catch { /* egal */ } await laufLoeschen(); }
-export async function ordnerMerken(h: unknown) { try { await mit("readwrite", (s) => s.put(h, "ordner")); } catch { /* manche Browser speichern Ordner nicht */ } }
-export async function ordnerHolen(): Promise<unknown> { try { return await mit("readonly", (s) => s.get("ordner")); } catch { return null; } }
+export async function loeschen() { try { await mit("readwrite", (s) => s.delete("zustand")); await mit("readwrite", (s) => s.delete("ordner")); await mit("readwrite", (s) => s.delete(IDBKeyRange.bound(ordnerNamen, ordnerNamen + "\uffff"))); } catch { /* egal */ } await laufLoeschen(); }
+// 0.4.50: in der Liste können Dateien aus mehreren Ordnern stehen – je Ordnername ein Handle („ordner:<Name>“), „ordner“ bleibt der zuletzt gewählte.
+const ordnerNamen = "ordner:";
+export async function ordnerMerken(h: unknown) { try { await mit("readwrite", (s) => s.put(h, "ordner")); const n = (h as { name?: unknown })?.name; if (typeof n === "string" && n) await mit("readwrite", (s) => s.put(h, ordnerNamen + n)); } catch { /* manche Browser speichern Ordner nicht */ } }
+export async function ordnerHolen(name?: string): Promise<unknown> { try { return (name ? await mit("readonly", (s) => s.get(ordnerNamen + name)) : null) || await mit("readonly", (s) => s.get("ordner")); } catch { return null; } }
 // Angefangenes Einlesen (große Mengen in Blöcken, src/lauf.ts): nach jedem Block gemerkt, nach dem Ende gelöscht.
 // Seit Block 1 (14.11.2026) in Teilen: je Block nur der neue Teil (src/lauf.ts, LaufSchreiber); alter Stand unter „lauf“ wird weiter gelesen.
 const idbAblage: LaufAblage = { schreiben: async (n, w) => { await mit("readwrite", (s) => s.put(w, n)); }, lesen: (n) => mit("readonly", (s) => s.get(n)) };

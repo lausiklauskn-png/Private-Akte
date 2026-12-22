@@ -21,7 +21,7 @@ import { testordnerDa, ausAuswahl, nativGemerkt, nativPlattform, nativVergessen,
 import { FASSUNG, heute, Ladebalken, type AppZustand, type FindenZiel, type SeitenId } from "./app.tsx";
 import { SammelBearbeiten, SammelErgebnis } from "./sammel.tsx";
 import { rahmen, aktePartner, AKTE_ADRESSE } from "./rahmen.ts";
-import { tresorPlugin, tresorStand, tresorVerbinden, tresorZiel, TRESOR_ZIELE, type TresorZustand } from "./pro-tresor.ts";
+import { tresorPlugin, tresorStand, tresorVerbinden, tresorZiel, TRESOR_ZIELE, TRESOR_ZIEL_LISTE, mitArtikel, type TresorZustand } from "./pro-tresor.ts";
 import { druckZielSetzen, druckZielWeg } from "./drucken.ts";
 import { kiKnopfText, KiSortierenKarte, kiNurSetzen, kiWahlSetzen } from "./ki-sortieren.tsx";
 import { lernberichtBauen, lernzaehlerZuruecksetzen, zaehlen } from "./lernbericht.ts";
@@ -118,6 +118,7 @@ function KopienStand({ z }: { z: AppZustand }) {
     setFrei(true);
     try {
       const v = await z.speicherFreigeben(true);
+      if (!v.bytes) return; // nichts frei zu geben bzw. abgelehnt (die Meldung sagt warum)
       const frage = v.verlieren.length ? `${mbKopie(v.bytes)} freigeben? ${v.verlieren.length} ${v.verlieren.length === 1 ? "Datei lag" : "Dateien lagen"} nur hier und ${v.verlieren.length === 1 ? "kommt" : "kommen"} dabei aus der Liste. Die Originale bleiben, wo sie waren.`
         : `${mbKopie(v.bytes)} freigeben? Alles in der Liste bleibt lesbar (aus dem gewählten Ordner).`;
       if (confirm(frage)) await z.speicherFreigeben(false);
@@ -1246,7 +1247,7 @@ export function AkteSeite({ z, gehe }: P) {
       <TresorVerbindung neuLesen={z.fortschritt?.phase || ""}/>
       <label className="titel-zeile" style={{ marginTop: 10 }}><input type="checkbox" checked={mitText} onChange={(e) => setMitText(e.target.checked)} data-mit-text/>Erkannten Text mitgeben</label>
       <div className="button-row" style={{ marginTop: 12 }}>
-        {(["familienakte", "private-akte"] as const).map((ziel) => <button key={ziel} type="button" className="button primary" disabled={!z.dateien.some((d) => !gesperrt(d)) || z.fortschritt?.phase === "uebergeben"} onClick={() => void z.uebergeben(mitText, tresorZiel(ziel))} data-uebergeben-tresor={ziel}><Share2 size={18}/>An die {TRESOR_ZIELE[ziel]}</button>)}
+        {TRESOR_ZIEL_LISTE.map((ziel) => <button key={ziel} type="button" className="button primary" disabled={!z.dateien.some((d) => !gesperrt(d)) || z.fortschritt?.phase === "uebergeben"} onClick={() => void z.uebergeben(mitText, tresorZiel(ziel))} data-uebergeben-tresor={ziel}><Share2 size={18}/>An {mitArtikel(TRESOR_ZIELE[ziel])}</button>)}
       </div>
       {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt}/>}
       <Meldung z={z} gehe={gehe}/>
@@ -1400,6 +1401,9 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>Neue Dateien kommen immer zu dem dazu, was schon in der Liste steht – über jeden Weg, auch ein anderer Ordner. Eine Datei mit gleichem Namen überschreibt nichts mehr. Neu anfangen geht nur über „Neu beginnen“.</li>
+        <li>Drittes Ziel „Private Brain Pro“: in der Android-App gehen Dateien und Sortierung über den Pro-Tresor auch an Private Brain Pro.</li>
+        <li>Am Tablet und Handy mit eingeblendeter Navigationsleiste liegen Knöpfe, Fenster und Leisten unten nicht mehr darunter.</li>
         <li>„Neu auswerten“: markierte Briefe – auch schon bestätigte – mit den heutigen Regeln neu auswerten; du siehst je Feld alt → neu und wählst, was übernommen wird. Felder, die du selbst gesetzt hast, sind nicht angehakt.</li>
         <li>Gehaltsabrechnungen: der Betrag ist die Monats-Auszahlung – nie die Jahres-/kumulierte Spalte, nie Aufgelaufenes, auch ohne Netto-Abzüge-Block nie Brutto oder ein Jahreswert. Wächst die Auszahlung Monat für Monat wie eine Summe, steht sie unter „bitte prüfen“.</li>
         <li>Ein Tabellenkopf („SV-Tage KV RV …“) ist nie Absender, ein Feldwort („Geburtsdatum“) nie eine Nummer – bei einem Tabellenkopf gilt der Wert darunter.</li>

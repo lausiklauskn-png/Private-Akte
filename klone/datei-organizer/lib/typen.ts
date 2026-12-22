@@ -52,6 +52,9 @@ export type Datei = {
   /** 0.4.48 (HS5 20.12.): getrennter Brief – aus welcher Datei und welchen Seiten (1-basiert) er stammt. Geht als Index-Feld `herkunft` an die Akte:
    *  eine erneute Übergabe desselben Briefs (andere Bytes nach neuem Trennen) aktualisiert dort die vorhandene Unterlage statt einer zweiten. */
   herkunft?: Herkunft;
+  /** 0.4.50 (HS5 21.12.): Ordner, aus dem die Datei kam, und ihr Pfad darin – in der Liste können mehrere Ordner stehen, und eine geänderte Datei heißt
+   *  dort „Name (2)“. Nur zum Wieder-Öffnen des Originals, geht nicht in den Index. */
+  quelle?: { art: string; name: string; merkId?: string; pfad: string };
   /** 0.4.44 (FA 2.28.122): Vorgang, zu dem der Brief gehört (aus dem KI-Plan), ≤ 120 Zeichen – geht als Index-Feld `vorgang` an die Akte,
    *  die einen offenen Vorgang gleichen Namens nutzt oder EINEN anlegt. Der Kern sortiert nicht danach. */
   vorgang?: string;

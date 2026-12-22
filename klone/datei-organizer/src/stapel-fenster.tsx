@@ -144,6 +144,7 @@ async function sofortInDieListe(pfad: string, neu: QuellDatei[], ersetzt: boolea
 /** Beim Start: PDFs, die beim letzten Mal noch auf den Hintergrund-Lauf warteten, kommen ungetrennt in die Liste. */
 export async function stapelOffenNachholen(z: AppZustand): Promise<void> {
   zJetzt = z;
+  if (z.arbeitFehlt) return; // 0.4.50: ohne geladene Liste nichts abholen – die Wartenden bleiben gemerkt
   const offen = wartetLesen(); if (!offen.length || job?.laeuft) return;
   wartetSchreiben([]);
   const neu: QuellDatei[] = [];

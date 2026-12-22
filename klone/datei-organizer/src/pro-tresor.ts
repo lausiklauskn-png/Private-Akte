@@ -1,10 +1,14 @@
-// Direkter Weg an Familienakte Pro und Private Akte Pro über den gemeinsamen Pro-Tresor (Klaus 30.11.2026): jede freie Datei und die
+// Direkter Weg an Familienakte Pro, Private Akte Pro und Private Brain Pro über den gemeinsamen Pro-Tresor (Klaus 30.11.2026): jede freie Datei und die
 // Sortierung (organizer-index.json) gehen als Übergabe in das Eingangsfach der Akte. Die Akte holt sie von selbst ab; was hier bestätigt
 // ist, legt sie gleich ab. Nur in der Android-App (Plugin DoTresor); sonst gibt es den Weg nicht.
 import type { Rahmen, RahmenPaket } from "./rahmen.ts";
 
-export type TresorZiel = "familienakte" | "private-akte";
-export const TRESOR_ZIELE: Record<TresorZiel, string> = { familienakte: "Familienakte", "private-akte": "Private Akte" };
+// 0.4.50 (HS5 21.12.2026): drittes Ziel „Private Brain Pro“ – Fach `eingang-private-brain`, Vertrag familienakte-uebergabe/1, ziel „private-brain“.
+export type TresorZiel = "familienakte" | "private-akte" | "private-brain";
+export const TRESOR_ZIELE: Record<TresorZiel, string> = { familienakte: "Familienakte", "private-akte": "Private Akte", "private-brain": "Private Brain Pro" };
+export const TRESOR_ZIEL_LISTE = Object.keys(TRESOR_ZIELE) as TresorZiel[];
+/** „die Familienakte“, aber „Private Brain Pro“ (ein App-Name ohne Artikel). */
+export const mitArtikel = (name: string) => (/^Private Brain/.test(name) ? name : `die ${name}`);
 export type TresorZustand = { status: "getrennt" | "gesperrt" | "offen" | "nicht_erreichbar"; ort?: string; code?: string };
 type TresorPlugin = {
   zustand(): Promise<TresorZustand>; verbinden(): Promise<TresorZustand>; entsperren(): Promise<TresorZustand>;
@@ -89,7 +93,7 @@ export function tresorZiel(ziel: TresorZiel): Rahmen {
       }
       await t.senden({ ziel, id: kennung(`do-index-${await hash(index)}`), dokumentId: "organizer:index", name: "organizer-index.json", mime: "application/json", data: await base64(new Blob([index])) });
       const rest = [zuGross.length ? `${zuGross.length} zu groß für den Tresor (über 20 MB): ${zuGross.slice(0, 3).join(", ")}` : "", p.fehlen.length ? `${p.fehlen.length} nicht mehr erreichbar` : ""].filter(Boolean).join("; ");
-      return { ok: gesendet > 0, text: `${gesendet} Dateien und die Sortierung liegen im Pro-Tresor für die ${TRESOR_ZIELE[ziel]}. Sie holt sie beim nächsten Öffnen von selbst ab.${rest ? ` ${rest}.` : ""}` };
+      return { ok: gesendet > 0, text: `${gesendet} Dateien und die Sortierung liegen im Pro-Tresor für ${mitArtikel(TRESOR_ZIELE[ziel])}. ${ziel === "private-brain" ? "Es holt" : "Sie holt"} sie beim nächsten Öffnen von selbst ab.${rest ? ` ${rest}.` : ""}` };
     },
   };
 }

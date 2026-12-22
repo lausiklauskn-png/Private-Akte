@@ -604,10 +604,12 @@ const organizer = {
   /** Runde 2.28.125 (Spiegelbild zu FA #423): Organizer-Ziel „Familienakte“ über den gemeinsamen Pro-Tresor. Nur im Organizer Bestätigtes
    *  (dieselbe Regel 3c wie beim Ablegen hier) geht Datei für Datei ins Fach eingang-familienakte, zuletzt der Index mit genau diesen Dateien
    *  (gleicher Bezug, Bausteine `organizer-ziel` des Klons). Nichts kommt in den Eingang der Privaten Akte. `senden` legt eine Datei in den Tresor. */
+  // 0.9.57 (HS5 21.12.2026): dasselbe für das dritte Ziel „Private Brain Pro“ (Fach eingang-private-brain) – `ziel` ändert nur den Wortlaut.
   async anFamilienakte(uebergabe: string, indexText: string, dateien: Array<{ pfad: string; datei: File; text?: string }>,
-    senden: (datei: File, dokumentId: string, bezug: string) => Promise<void>, stand?: (k: number, n: number) => void) {
+    senden: (datei: File, dokumentId: string, bezug: string) => Promise<void>, stand?: (k: number, n: number) => void, ziel: "familienakte" | "private-brain" = "familienakte") {
+    const an = ziel === "private-brain" ? "an Private Brain Pro" : "an die Familienakte", holt = ziel === "private-brain" ? "es holt" : "sie holt";
     const vorher = organizerOrdner;
-    const st = this.ausStapel("Familienakte", indexText, dateien), ordnerJetzt = organizerOrdner!;
+    const st = this.ausStapel(ziel === "private-brain" ? "Private Brain Pro" : "Familienakte", indexText, dateien), ordnerJetzt = organizerOrdner!;
     organizerOrdner = vorher; // die Auswahl der Akte bleibt, wie sie war
     const bezug = bezugFuer(uebergabe), je: Array<{ pfad: string; name: string; stand: "abgelegt" | "unbestaetigt" | "fehler"; text: string }> = [];
     const zuSenden = ordnerJetzt.stuecke.filter((x) => x.bestaetigt && !x.zuGross && !x.doppelt);
@@ -617,17 +619,17 @@ const organizer = {
       stand?.(i, zuSenden.length);
       const pfad = x.name.replace(/∕/g, "/"), name = pfad.split("/").pop() || pfad;
       try {
-        const datei = await ordnerJetzt.hole(x.name); if (!datei.size) throw new Error("Eine leere Datei geht nicht an die Familienakte.");
+        const datei = await ordnerJetzt.hole(x.name); if (!datei.size) throw new Error(`Eine leere Datei geht nicht ${an}.`);
         const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await datei.arrayBuffer()))].map((b) => b.toString(16).padStart(2, "0")).join("");
         await senden(datei, dokumentIdFuer(hex), bezug); gesendet.push(pfad);
-        je.push({ pfad, name, stand: "abgelegt", text: "An die Familienakte übergeben (Pro-Tresor) – sie holt die Datei beim nächsten Öffnen ab." });
+        je.push({ pfad, name, stand: "abgelegt", text: `${an[0].toUpperCase()}${an.slice(1)} übergeben (Pro-Tresor) – ${holt} die Datei beim nächsten Öffnen ab.` });
       } catch (e) { je.push({ pfad, name, stand: "fehler", text: e instanceof Error ? e.message : String(e) }); }
     }
     const index = gesendet.length && st.index ? indexFuer(indexText, gesendet) : null;
     if (index) await senden(new File([index], INDEX_NAME, { type: "application/json" }), INDEX_DOKUMENT(uebergabe), bezug).catch(() => undefined); // ohne Index: Dateien ohne Vorschlag
     stand?.(zuSenden.length, zuSenden.length);
     const unbestaetigt = je.filter((j) => j.stand === "unbestaetigt").length, fehler = je.filter((j) => j.stand === "fehler").length;
-    const teile = [`${gesendet.length === zuSenden.length && gesendet.length ? "✓ " : ""}${gesendet.length} von ${zuSenden.length} an die Familienakte übergeben (Pro-Tresor) – sie holt die Dateien beim nächsten Öffnen ab.`];
+    const teile = [`${gesendet.length === zuSenden.length && gesendet.length ? "✓ " : ""}${gesendet.length} von ${zuSenden.length} ${an} übergeben (Pro-Tresor) – ${holt} die Dateien beim nächsten Öffnen ab.`];
     if (fehler) teile.push(`${fehler} nicht übergeben – Grund an der Zeile.`);
     if (unbestaetigt) teile.push(`${unbestaetigt} ${unbestaetigt === 1 ? "bleibt" : "bleiben"} im Organizer, bis du sie bestätigst.`);
     return { ok: gesendet.length > 0 && !fehler, text: teile.join(" "), je, gesendet: gesendet.length };

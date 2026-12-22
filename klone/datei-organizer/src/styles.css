@@ -829,3 +829,19 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 .neu-aus-feld { min-width: 4.5rem; color: var(--muted, #5b6676); }
 .neu-aus-alt { text-decoration: line-through; color: var(--muted, #5b6676); overflow-wrap: anywhere; }
 .neu-aus-neu { overflow-wrap: anywhere; }
+
+/* 0.4.49 Unten frei (HS5 21.12.2026, wie Familienakte 2.28.133 #451 – Gerätefund Klaus: Tablet quer, Android-Navigationsleiste eingeblendet, Leisten
+   unten lagen darunter). `--unten-frei` = Höhe der Systemleiste, die gerade ÜBER der Seite liegt: ab Werk `env(safe-area-inset-bottom)`, in der
+   Android-Hülle setzt MainActivity sie aus den WindowInsets. Alles, was unten am Rand steht, steht mindestens 8 px darüber (`min(…, f) + f`: ohne Leiste
+   unverändert). Der Griff der Seitenleiste und das ⓘ-Fenster rechnen sie in `src/griff.ts` bzw. `src/ui.tsx` mit. Probe `tests/unten-frei-probe.mjs`. */
+:root { --unten-frei: env(safe-area-inset-bottom, 0px); }
+:root .site-footer { padding-bottom: calc(10px + var(--unten-frei)); }
+:root .modal-backdrop { padding-bottom: calc(18px + var(--unten-frei)); }
+:root .frage-hinter { padding-bottom: calc(16px + var(--unten-frei)); }
+:root .modal-backdrop:has(> .stapel-pruefen) { padding-bottom: calc(12px + var(--unten-frei)); }
+:root .stapel-pruefen { max-height: calc(100dvh - 24px - var(--unten-frei)); }
+@media (max-width: 480px) {
+  :root .modal-backdrop:has(> .stapel-pruefen) { padding-bottom: calc(4px + min(4px, var(--unten-frei)) + var(--unten-frei)); }
+  :root .stapel-pruefen { max-height: calc(100dvh - 8px - min(4px, var(--unten-frei)) - var(--unten-frei)); }
+  :root .stapel-pruefen[data-stapel-pruefen="Trennen"] { height: calc(100dvh - 8px - min(4px, var(--unten-frei)) - var(--unten-frei)); }
+}

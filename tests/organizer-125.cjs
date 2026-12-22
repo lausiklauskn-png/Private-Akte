@@ -5,6 +5,7 @@
 //   C Beträge mit Rolle: Hauptbetrag „Auszahlung 1.799,85 €“, weitere in „Beträge“.
 //   D Ziel „Familienakte“: DO_RAHMEN.ziele/zielBereit; uebergeben({…, ziel:"familienakte"}) legt Bestätigtes + Index ins Fach eingang-familienakte,
 //     Unbestätigtes bleibt („unbestaetigt“), nichts kommt in die Private Akte; ohne offenen Tresor ein Grund.
+//   E (0.9.57, HS5 21.12.2026) drittes Ziel „Private Brain Pro“: dasselbe mit ziel "private-brain" ins Fach eingang-private-brain.
 // GEGEN=1: alte Stände (__zieleAlt, __organizerAktualisierenAlt) → rot. GEGEN=2: app.js nimmt den Index der Familienakte nicht → rot.
 // Vorher: python3 -m http.server 8765 im Repo-Ordner; dann node tests/organizer-125.cjs
 const { chromium } = require('playwright');
@@ -90,7 +91,7 @@ const GEGEN = process.env.GEGEN || '';
   const z = await f.evaluate(async () => { const R = window.DO_RAHMEN; if (!R.ziele || !R.zielBereit) return null;
     const ids = R.ziele.map(x => x.id + (x.ueber ? '/' + x.ueber : '')); const pa = await R.zielBereit('private-akte'); const fa = await R.zielBereit('familienakte');
     parent.__tresor.offen = false; const zu = await R.zielBereit('familienakte'); parent.__tresor.offen = true; return { ids, pa, fa, zu }; });
-  soll(!!z && z.ids.join() === 'private-akte,familienakte/pro-tresor', `DO_RAHMEN.ziele: Private Akte und Familienakte über den Pro-Tresor (${z && z.ids.join(', ')})`);
+  soll(!!z && z.ids.join() === 'private-akte,familienakte/pro-tresor,private-brain/pro-tresor', `DO_RAHMEN.ziele: Private Akte, Familienakte und Private Brain Pro über den Pro-Tresor (${z && z.ids.join(', ')})`);
   soll(!!z && z.pa.ok && z.fa.ok && !z.zu.ok && /Pro-Tresor/.test(z.zu.grund || ''), `zielBereit: offen → ok, gesperrt → Grund („${z && z.zu.grund}“)`);
   // Zielwahl-Oberfläche des Organizers (DO #186): zugeklappt eine Zeile, aufgeklappt ein Haken je Ziel; Familienakte gesperrt mit Grund, solange der Tresor zu ist
   await p.evaluate(() => { window.__tresor.offen = false; });
@@ -100,7 +101,7 @@ const GEGEN = process.env.GEGEN || '';
   await f.waitForSelector('[data-ziel-grund="familienakte"]', { timeout:8000 }).catch(() => {});
   const wahl = await f.evaluate(() => ({ haken: [...document.querySelectorAll('[data-ziel-haken]')].map(e => e.getAttribute('data-ziel-haken')), grund: document.querySelector('[data-ziel-grund="familienakte"]')?.textContent || '' }));
   await p.evaluate(() => { window.__tresor.offen = true; });
-  soll(wahl.haken.join() === 'private-akte,familienakte' && /Pro-Tresor/.test(wahl.grund), `Zielwahl im Organizer: Haken für beide Ziele, Familienakte mit Grund gesperrt (${JSON.stringify(wahl)})`);
+  soll(wahl.haken.join() === 'private-akte,familienakte,private-brain' && /Pro-Tresor/.test(wahl.grund), `Zielwahl im Organizer: Haken für alle drei Ziele, Familienakte mit Grund gesperrt (${JSON.stringify(wahl)})`);
   const unbest = { ...strom, name:'Offen-Probe.txt', inhalt:'Erfundener unsicherer Brief' };
   const r = await f.evaluate(async ([a, c, idx]) => {
     const R = window.DO_RAHMEN; parent.__tresor.gesendet = [];
@@ -114,6 +115,19 @@ const GEGEN = process.env.GEGEN || '';
   soll(gesendet[1] && gesendet[1].name === 'organizer-index.json' && JSON.stringify(gesendet[1].idx) === '["Neu-Probe.txt"]', `der Index trägt nur die übergebene Datei (${JSON.stringify(gesendet[1] && gesendet[1].idx)})`);
   soll(je.some(x => x.name === 'Neu-Probe.txt' && x.stand === 'abgelegt') && je.some(x => x.name === 'Offen-Probe.txt' && x.stand === 'unbestaetigt'), `Antwort je Datei: abgelegt / unbestaetigt (${JSON.stringify(je.map(x => [x.name, x.stand]))})`);
   soll((await doks()).length === vorher, 'nichts kommt in die Private Akte');
+
+  // ── E: drittes Ziel „Private Brain Pro“ (0.9.57) ──
+  const pbZu = await f.evaluate(async () => { parent.__tresor.offen = false; const r = await window.DO_RAHMEN.zielBereit('private-brain'); parent.__tresor.offen = true; return r; });
+  soll(!pbZu.ok && /Private Brain Pro/.test(pbZu.grund || '') && /Pro-Tresor/.test(pbZu.grund || ''), `zielBereit("private-brain") gesperrt → Grund („${pbZu.grund}“)`);
+  const r2 = await f.evaluate(async ([a, idx]) => {
+    parent.__tresor.gesendet = [];
+    return window.DO_RAHMEN.uebergeben({ ordner:'Probe', index:idx, dateien:[{ pfad:a.name, datei:new File([a.inhalt], a.name, { type:'text/plain' }) }], fehlen:[], ziel:'private-brain' });
+  }, [{ name:'PB-Probe.txt', inhalt:'Erfundene Notiz für Private Brain' }, index([{ ...strom, name:'PB-Probe.txt', inhalt:'Erfundene Notiz für Private Brain' }], heute)]);
+  const g2 = await p.evaluate(() => window.__tresor.gesendet.map(g => ({ ziel:g.ziel, name:g.name, bezug:g.bezug, idx: g.name === 'organizer-index.json' ? JSON.parse(g.inhalt).dateien.map(e => e.pfad) : null })));
+  soll(g2.length === 2 && g2.every(g => g.ziel === 'private-brain' && g.bezug === g2[0].bezug) && g2[0].name === 'PB-Probe.txt' && g2[1].name === 'organizer-index.json' && JSON.stringify(g2[1].idx) === '["PB-Probe.txt"]',
+    `ins Fach von Private Brain Pro: die Datei, dann der Index mit genau ihr (${JSON.stringify(g2.map(g => [g.ziel, g.name]))})`);
+  soll(!!r2 && r2.ok && /an Private Brain Pro übergeben/.test(r2.text || '') && (r2.je || []).some(x => x.name === 'PB-Probe.txt' && x.stand === 'abgelegt'), `Antwort „… an Private Brain Pro übergeben“ (${r2 && r2.text})`);
+  soll((await doks()).length === vorher, 'auch hier kommt nichts in die Private Akte');
   soll(!fehler.length, 'keine Seitenfehler: ' + fehler.join(' | '));
   await b.close();
   console.log(`${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);

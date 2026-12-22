@@ -41,6 +41,20 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), nicht ausgegeben, Merge erst nach HS5-„ok“; nächste 0.9.58 – Code 148
+
+- Format von der PB-Sitzung: Fach `eingang-private-brain`, Vertrag `familienakte-uebergabe/1`, quelle „private-akte“, ziel „private-brain“; je Datei eine Übergabe, zuletzt `organizer-index.json` mit genau diesen Dateien – derselbe Weg wie „Familienakte“.
+- `app.js`: `PrivateAkteRahmen.ziele` dritter Eintrag `{ id:'private-brain', name:'Private Brain Pro', art:'app', ueber:'pro-tresor' }`, `zielBereit('private-brain')` (Grund `PB_NICHT_BEREIT`), Nachricht mit `ziel:'private-brain'` → `T().organizer.anFamilienakte(…, ziel)` und `anFaSenden(…, ziel)`;
+  Zeile „An Private Brain Pro übergeben · k von n“. `src/tresor.ts` `anFamilienakte` mit `ziel` (nur der Wortlaut „an Private Brain Pro … es holt“). Brücke `rahmen/organizer-bruecke.js` reicht `ziel:"private-brain"` und `art` durch.
+  `PaTresorPlugin.senden` erlaubt jetzt auch `private-brain` (das Fach kennt das Tresor-Paket des Klons schon).
+- **Jeder Einstieg legt dazu (HS5/Klaus 21.12., Datenverlust):** kommt mit dem Klon (DO `einlesenAus`: kein Ersetzen über einen anderen Ordner, gleicher Name → „Name (2)“, kein Aufräumen bei leerer Liste).
+  Probe `tests/organizer-dazu-0957.cjs` 4 (Ausgangslage getrennter Stapel + Scan + Brief in `PrivateAkteOrganizer1`, Hineinziehen, gleicher Name, Rahmen zu und auf; GEGEN=1 → 2 rot). Läuft wie die übrigen `tests/*.cjs` nicht in der CI.
+- **Workflow PDF 1.2.5 (HS5 21.12., Datenverlust):** Klon `workflow-pdf` @ `82efe68` (Kern ändert Datensätze in einem Schritt, `DB.aendern`; „Seite anhängen“ und Hintergrundprüfung verlieren nichts mehr). Die Brücke
+  `rahmen/wfpdf-bruecke.js` benennt nur die Datenbank um und reicht die Ablage unverändert durch – keine Änderung nötig. Probe `tests/wfpdf-aendern-0957.cjs` 5, `GEGEN=1` ohne `aendern` 1 rot.
+- Klone: `datei-organizer` @ `a556682` (DO 0.4.50 #217, main), `familienakte` @ `8310ccd` (FA 2.28.134 #454, main), `workflow-pdf` @ `82efe68` (1.2.5).
+- Proben: `organizer-125` 23 (+4: Ziele mit Private Brain Pro, gesperrt mit Grund, Datei + Index ins Fach, Antwort; Gegenprobe gegen main ca64f0d 5 rot), `probe.cjs` 658/0, `test-native` 76, `npm test` grün.
+  Fotos `docs/vorschau/private-brain-0957/organizer-ziel-{360,1280}.png`. Am Gerät ungeprüft.
+
 ## Unten frei, FA 2.28.133 (21.12.2026, Bausitzung „PA-Organizer“ der HS5; Gerätefund Klaus in der FA: Tablet quer, Navigationsleiste eingeblendet – „APK wird geladen …“ und Leisten unten lagen darunter) – PR #251, Fassung 0.9.56 (Code 146), **veröffentlicht 21.12.2026** Android und Windows (Läufe 50787418827, 50787422632, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.56.md`, nicht erneut ausgeben; nächste 0.9.57 – Code 147
 
 - Klon `familienakte` @ `71398e0` (FA 2.28.133, #451 „unten frei“; Kalender und Stapel im Rahmen bringen die FA-Regeln mit ihren Stilen mit).

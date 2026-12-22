@@ -83,11 +83,22 @@ async function platzWaehlen(): Promise<{ a: Arbeitsordner; token: string } | nul
   return { a: { id, name: r.name || "Laufwerk", pfad: a.pfad, ort: a.ort || "frei", ...(r.datentraeger ? { datentraeger: r.datentraeger } : {}) }, token: r.token };
 }
 /** „Wo arbeitest du?“ – Speicher wählen → Arbeitsplatz im Pro-Tresor (bzw. „Family_Projekt_de“) anlegen oder den vorhandenen nehmen. */
-export async function arbeitWaehlen(): Promise<Arbeitsordner | null> {
+export async function arbeitWaehlen(): Promise<{ a: Arbeitsordner; st: Awaited<ReturnType<ArbeitSpeicher["laden"]>> } | null> {
   const w = await platzWaehlen(); if (!w) return null;
-  arbeitMerken(w.a); verbindung = { id: w.a.id, token: w.token };
-  return w.a;
+  const vorher = verbindung; verbindung = { id: w.a.id, token: w.token };
+  // 0.4.50: erst lesen, dann umstellen. Lässt sich der dort liegende Stand nicht lesen, bleibt alles, wie es ist (vorher wurde er überschrieben).
+  let st; try { st = await new ArbeitSpeicher(w.a).laden(); } catch (e) { verbindung = vorher; throw e; }
+  arbeitMerken(w.a);
+  return { a: w.a, st };
 }
+// 0.4.50: Arbeitsordner, dessen Liste beim Start nicht zu lesen war. Solange er offen ist, räumt nichts Gerätekopien oder Briefe weg –
+// auch nicht, wenn inzwischen ein anderer Arbeitsordner gewählt wurde. Erledigt, sobald er wieder gelesen ist, oder mit „Leeren“.
+const GETRENNT = "do-arbeit-getrennt";
+const kennung = (a: Arbeitsordner) => `${a.id}|${a.pfad || ARBEIT}`;
+export const arbeitGetrennt = (): string => { try { return JSON.parse(localStorage.getItem(GETRENNT) || "null")?.name || ""; } catch { return ""; } };
+export function arbeitGetrenntMerken(a: Arbeitsordner) { try { if (!arbeitGetrennt()) localStorage.setItem(GETRENNT, JSON.stringify({ k: kennung(a), name: arbeitAnzeige(a) })); } catch { /* ohne Speicher nichts zu merken */ } }
+/** `a` = wieder gelesen (nur dieser ist erledigt); ohne `a` = „Leeren“. */
+export function arbeitGetrenntWeg(a?: Arbeitsordner) { try { if (!a || JSON.parse(localStorage.getItem(GETRENNT) || "null")?.k === kennung(a)) localStorage.removeItem(GETRENNT); } catch { /* nichts gemerkt */ } }
 
 /**
  * „In den Tresor umziehen“ (Plan „Ein Arbeitsplatz“, Schritt 2): Speicher wählen, alles aus dem alten Arbeitsordner an den neuen Platz

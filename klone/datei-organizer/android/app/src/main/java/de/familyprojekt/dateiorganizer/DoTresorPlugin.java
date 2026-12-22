@@ -143,10 +143,10 @@ public final class DoTresorPlugin extends Plugin {
         });
     }
 
-    /** Eine Datei als Übergabe in das Eingangsfach von „familienakte“ oder „private-akte“ (höchstens 20 MiB). Wiederholbar über die Kennung. */
+    /** Eine Datei als Übergabe in das Eingangsfach von „familienakte“, „private-akte“ oder „private-brain“ (0.4.50; höchstens 20 MiB). Wiederholbar über die Kennung. */
     @PluginMethod public void senden(PluginCall call) {
         String ziel = call.getString("ziel", ""), id = call.getString("id"), dok = call.getString("dokumentId"), name = call.getString("name"), mime = call.getString("mime", "application/octet-stream"), data = call.getString("data");
-        if (!Fach.FAMILIENAKTE_APP.equals(ziel) && !Fach.PRIVATE_AKTE_APP.equals(ziel)) { call.reject("Unbekanntes Ziel", "DO_TRESOR_ZIEL"); return; }
+        if (!Fach.FAMILIENAKTE_APP.equals(ziel) && !Fach.PRIVATE_AKTE_APP.equals(ziel) && !Fach.PRIVATE_BRAIN_APP.equals(ziel)) { call.reject("Unbekanntes Ziel", "DO_TRESOR_ZIEL"); return; }
         worker.execute(() -> {
             try {
                 if (offen == null) throw new IOException("DO_TRESOR_GESPERRT");

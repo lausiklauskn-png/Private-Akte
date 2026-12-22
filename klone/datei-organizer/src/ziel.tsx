@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Share2 } from "lucide-react";
 import { rahmen, aktePartner, mehrfachZiel, AKTE_ADRESSE, type Rahmen, type RahmenZielEintrag } from "./rahmen.ts";
 import { KurzWort } from "./ui.tsx";
-import { tresorPlugin, tresorZiel } from "./pro-tresor.ts";
+import { mitArtikel, tresorPlugin, tresorZiel } from "./pro-tresor.ts";
 import { nativPlattform } from "./quellen.ts";
 import { gesperrt, offeneFelder } from "../lib/siebe.ts";
 import type { Datei } from "../lib/typen.ts";
@@ -25,12 +25,13 @@ const mehrText = (ids: string[]) => ids.map((i) => rahmenZiele().find((z) => z.i
 export function ziele(): Ziel[] {
   const r = rahmen();
   if (r && rahmenZiele().length) { const ids = mehrGewaehlt(), namen = ids.map((i) => rahmenZiele().find((z) => z.id === i)?.name || i);
-    return [{ id: "rahmen-ziele", text: mehrText(ids), knopf: `An ${namen.length === 1 ? `die ${namen[0]}` : namen.map((n) => `die ${n}`).join(" und ")} übergeben`, weg: () => mehrfachZiel(r, ids) }]; }
+    return [{ id: "rahmen-ziele", text: mehrText(ids), knopf: `An ${namen.map(mitArtikel).join(" und ")} übergeben`, weg: () => mehrfachZiel(r, ids) }]; }
   if (r) return [{ id: "rahmen", text: r.ziel?.name || r.name, knopf: `An die ${r.name} übergeben`, weg: () => r }];
   const l: Ziel[] = [];
   if (tresorPlugin()) {
     l.push({ id: "tresor-familienakte", text: "Familienakte (über Pro-Tresor)", knopf: "An die Familienakte übergeben", weg: () => tresorZiel("familienakte") });
     l.push({ id: "tresor-private-akte", text: "Private Akte (über Pro-Tresor)", knopf: "An die Private Akte übergeben", weg: () => tresorZiel("private-akte") });
+    l.push({ id: "tresor-private-brain", text: "Private Brain Pro (über Pro-Tresor)", knopf: "An Private Brain Pro übergeben", weg: () => tresorZiel("private-brain") });
   } else if (nativPlattform() && nativPlattform() !== "web") {
     l.push({ id: "index-familienakte", text: "Familienakte (Sortierung im Ordner)", knopf: "Sortierung für die Familienakte speichern", weg: () => "index" });
   } else {

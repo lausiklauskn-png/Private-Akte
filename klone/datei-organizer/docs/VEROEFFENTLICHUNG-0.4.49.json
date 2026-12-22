@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.49",
+  "datum": "2026-12-21",
+  "freigabe": "Klaus über die Hauptsitzung HS5 (21.12.2026, Sammel mit FA 2.28.133); Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.48 (ece7a3b): #214 Unten frei – die Android-Hülle gibt die eingeblendete Navigationsleiste als --unten-frei an die Seite; Fuß, Fenster, Stapel-Fenster mit Knopfleiste, Griff der Seitenleiste und ⓘ-Fenster stehen darüber. KERN_STAND unverändert 2.28.132. Fassung in den Quellen 0.4.49 (Code 89, Vorrat v70, #215).",
+  "commit": "5957698924f1620b02e66866a4a239fca6bcb456",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.49",
+  "android": {
+    "lauf": 50807265377,
+    "datei": "Datei-Organizer-Pro-0.4.49.apk",
+    "code": 89,
+    "bytes": 88160684,
+    "sha256": "62b51f791aacf6288cc3d17932fde60417c714500ae8829305e06c184fcdf9a4",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.49.apk"
+  },
+  "windows": {
+    "lauf": 50808677626,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.49-x64-setup.exe",
+    "bytes": 102389960,
+    "sha256": "044b041b6517b110bd347077e274857f279a7f4ac729b8f2caef7b871dfebfc6",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.49-x64-setup.exe",
+    "github_release": "auch an v0.4.49"
+  },
+  "basic": "über Pages (main 5957698)",
+  "nachgeprueft": "Release v0.4.49 per GitHub-API nachgesehen: Ziel 5957698; Läufe 50807265377 (Android) und 50808677626 (Windows) success auf 5957698 (je Versuch 1); Asset-Größen und GitHub-Digests wie oben; APK-Beleg (.apk.json) nennt Code 89, Commit 5957698 und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download und SHA-256 laut HS5 ok, Server aus der Sitzung nicht geprüft. Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.50 (Code 90)."
+}
