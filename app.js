@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.59', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.60', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 // 0.9.56 Unten frei: die Android-Hülle merkt sich die Höhe einer eingeblendeten Navigationsleiste – nach einem Neuladen gilt sie gleich.
 try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--unten-frei', u + 'px'); } catch (e) { /* ohne Speicher */ }
 const $ = id => document.getElementById(id);
@@ -1663,7 +1663,7 @@ Object.assign(A, {
  'ki-auftrag': async e => { e.disabled = true; const ids = [...document.querySelectorAll('[data-kiwahl]:checked')].map(x => x.dataset.kiwahl);
    // Klaus 30.11. (Tablet stürzte ab 33 Dateien ab): höchstens 20 je Auftrag, je Unterlage die ersten 3000 Zeichen; der Rest kommt mit dem nächsten Auftrag.
    const alle = (echt.liste || []).filter(d => ids.includes(d.id)), rest = Math.max(0, alle.length - 20);
-   const st = alle.slice(0, 20).map(d => ({ id: d.id, text: (d.textAuszug || '').slice(0, 3000), absender: echtAbsender(d) || undefined }));
+   const st = alle.slice(0, 20).map(d => ({ id: d.id, text: d.textAuszug || '', absender: echtAbsender(d) || undefined }));
    const rf = !!$('ki-rueckfragen')?.checked; try { localStorage.setItem('pa_ki_rueckfragen', rf ? 'an' : 'aus'); } catch { /* nur jetzt */ }
    try { const r = await T().kisort.auftrag(st, { rueckfragen: rf, verdecken: kiVerdecken }); kiText = r.text; kiVerdecken = r.verdeckt; kiListe(r.liste); $('ki-weiter').hidden = false; $('ki-sieht').value = r.text;
      $('ki-wer').hidden = !r.wer.length; $('ki-wer-zahl').textContent = r.wer.length ? `(${r.wer.length})` : ''; $('ki-wer-liste').innerHTML = r.wer.map(([t, w]) => `<li><code>${esc(t)}</code> = ${esc(w)}</li>`).join(''); $('ki-info').textContent = `${rest ? `Teil: ${st.length} von ${alle.length} · ` : ''}${r.anzahl} pseudonymisiert${r.liste.length ? ` · ${r.liste.length} nicht an die KI gegangen (Liste unten)` : ''}${r.ohneText ? ` · ${r.ohneText} ohne lesbaren Text` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; e.disabled = false; }

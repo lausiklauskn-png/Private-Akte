@@ -12,7 +12,7 @@ import { gesperrt, offeneFelder } from "../lib/siebe.ts";
 import { KATEGORIEN } from "../lib/kategorien.ts";
 import { lehrModell, type LehrModell } from "../lib/lehrmodell.ts";
 import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag, type Lehrfall } from "../lib/ki-sortieren.ts";
-import { auftragMaskierenBreit } from "../lib/maske-breit.ts";
+import { auftragMaskierenBreit, getipptVerdecken } from "../lib/maske-breit.ts";
 import { antwortenZurueck, kennung as kennungAus, type Stueck } from "../lib/pseudo/auftrag.ts";
 import { rueckwegPruefen } from "../lib/pseudo/rueckweg.ts";
 import { herunterladen, nativSpeichern } from "./quellen.ts";
@@ -761,10 +761,8 @@ function Rueckfragen({ z, auftrag, fragen, setFragen, melden }: { z: AppZustand;
     const roh = eintraege.filter((e) => (antworten[e.id] || "").trim()).map((e) => `${e.kennungen.join(", ") || "Allgemein"}: ${antworten[e.id].trim()}`).join("\n");
     if (!roh) return;
     // Antworten können echte Namen enthalten: dieselbe Maske wie der Auftrag, mit denselben Platzhaltern
-    const m = auftragMaskierenBreit(auftrag.p, [{ kennung: "A01", pfad: "antwort", art: "text", text: roh, fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck], { verdecken: [], bleibt: [] }, auftrag.map);
-    const st = m.stuecke[0];
-    if (!st?.fassung || st.leck) { melden(`Antworten nicht kopiert: darin steht noch eine echte Angabe${st?.leck ? ` („${st.leck}“)` : ""} – bitte umformulieren.`, true); return; }
-    const t = st.fassung.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "");
+    const { text: t, leck } = getipptVerdecken(auftrag.p, roh, auftrag.map);
+    if (!t || leck) { melden(`Antworten nicht kopiert: darin steht noch eine echte Angabe${leck ? ` („${leck}“)` : ""} – bitte umformulieren.`, true); return; }
     const lk = await rahmenLeck(t); if (lk) { melden(`Antworten nicht kopiert: ${lk}`, true); return; } // Prüf-Sitzung 17.12. (3b)
     const ok = await kopieren(t);
     melden(ok ? `Antworten kopiert (${eintraege.filter((e) => antworten[e.id]?.trim()).length}) – bei der KI einfügen und senden.` : t, !ok);

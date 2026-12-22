@@ -10,6 +10,7 @@
 import { profilAusAkte, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import { leckVorDemSenden } from "../klone/familienakte/app/claude-direkt.ts";
 import { haushaltFuerRahmen, ichFuerRahmen, ichImText, personenStand, personImText, type HaushaltFuerRahmen, type HaushaltQuelle, type IchFuerRahmen, type IchImText, type IchPerson, type PersonAbgleich, type PersonTreffer } from "../klone/familienakte/lib/ich-abgleich.ts";
+import { glaetten, profilGlaetten } from "./maske-schutz.ts";
 import { steckbriefLesen } from "../klone/familienakte/lib/person-steckbrief.ts";
 import { gesundheitVerdecken } from "../klone/familienakte/lib/claude-akte.ts";
 import { workspaceStorage } from "../klone/familienakte/lib/demo-workspace.ts";
@@ -30,7 +31,7 @@ const s = (d: Record<string, unknown>, k: string) => (typeof d[k] === "string" ?
 /** Aus dem Register der Akte: Profil für die Leck-Prüfung (profilAusAkte des Klons) und die Personen für „Person = du“. Nur im Speicher. */
 export function rahmenMerken(records: ReadonlyArray<Satz>) {
   const lebend = records.filter((r) => r.status !== "archiviert");
-  profil = profilAusAkte(lebend as Array<{ type?: string; recordType?: string; data?: Record<string, unknown> }>);
+  profil = profilGlaetten(profilAusAkte(lebend as Array<{ type?: string; recordType?: string; data?: Record<string, unknown> }>));
   personen = new Map(lebend.filter((r) => (r.type || r.recordType) === "person" && r.id).map((r) => {
     const d = r.data || {};
     return [r.id as string, { name: s(d, "displayName"), strasse: s(d, "street") || undefined, plz: s(d, "postalCode") || undefined, ort: s(d, "city") || undefined }];
@@ -61,7 +62,7 @@ export function leckPruefen(text: string): LeckErgebnis {
   if ((globalThis as { __leckPruefenAlt?: boolean }).__leckPruefenAlt) return { leck: false, grund: "", kennungen: [] }; // nur Gegenprobe: alter Stand ohne Prüfung
   if (!geladen || !profil.personen.length) return { leck: true, grund: "Profil leer – nicht geprüft", kennungen: [] };
   // FA 2.28.123 (#416): Prüfung und Wortlaut unverändert aus dem Klon – Grund ohne Namen, `kennungen` = die Teile (D07, T3) mit Leck
-  return leckVorDemSenden(String(text || ""), profil);
+  return leckVorDemSenden(glaetten(String(text || "")), profil);
 }
 
 const ICH = "familienakte-ich-v1";

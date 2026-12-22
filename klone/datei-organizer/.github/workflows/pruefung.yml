@@ -402,6 +402,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/alt-378f" && git archive 378f4d51015730a4bad08742daa5cd7a616fa290 lib src | tar -x -C "$RUNNER_TEMP/alt-378f"
           if node scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-378f"; then echo "Gegenprobe Gesundheit NICHT rot"; exit 1; else echo "Gegenprobe Gesundheit rot wie erwartet"; fi
           if node scripts/run-maske-immer-tests.mjs --wurzel "$RUNNER_TEMP/alt-378f"; then echo "Gegenprobe Maske NICHT rot"; exit 1; else echo "Gegenprobe Maske rot wie erwartet"; fi
+          if node scripts/run-ki-wege-tests.mjs --wurzel "$RUNNER_TEMP/alt-fremd"; then echo "Gegenprobe KI-Wege NICHT rot"; exit 1; else echo "Gegenprobe KI-Wege rot wie erwartet"; fi
       - name: Runde 6 (D1 Tierpraxis als Arbeitgeber, Erwerbsminderung/BU immer, „immer verdecken“ nur Genitiv) – Gegenprobe gegen 7ee5e8b muss ROT sein
         run: |
           git fetch -q --depth 1 origin 7ee5e8b7fa2bb03761b41c2b81394d2e8c179971 || true
@@ -513,6 +514,13 @@ jobs:
         run: |
           node tests/dazu-wege-probe.mjs
           if node tests/dazu-wege-probe.mjs --app "$RUNNER_TEMP/alt-dazu"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.51 – Datenschutz, fremde Platzhalter in Dokumenten (abgefangene Anfrage; Gegenprobe 0.4.50 9a79408 muss ROT sein)
+        run: |
+          node tests/ki-fremd-probe.mjs
+          git fetch -q --depth 1 origin 9a794080444bc8c789418b10c395d622c5c0cedc || true
+          mkdir -p "$RUNNER_TEMP/alt-fremd" && git archive 9a794080444bc8c789418b10c395d622c5c0cedc app lib src testdaten package.json | tar -x -C "$RUNNER_TEMP/alt-fremd" && ln -sfn "$PWD/node_modules" "$RUNNER_TEMP/alt-fremd/node_modules"
+          if node tests/ki-fremd-probe.mjs --wurzel "$RUNNER_TEMP/alt-fremd"; then echo "Gegenprobe App NICHT rot"; exit 1; else echo "Gegenprobe App rot wie erwartet"; fi
+          if node scripts/run-maske-fremd-tests.mjs --wurzel "$RUNNER_TEMP/alt-fremd"; then echo "Gegenprobe Maske NICHT rot"; exit 1; else echo "Gegenprobe Maske rot wie erwartet"; fi
       - name: 0.4.50 – drittes Ziel „Private Brain Pro“ (Pro-Tresor, Fach eingang-private-brain; Rahmen mit drei Zielen)
         run: node tests/private-brain-probe.mjs
       - name: 0.4.50 – Gegenprobe gegen 76fe197 (0.4.49) muss ROT sein

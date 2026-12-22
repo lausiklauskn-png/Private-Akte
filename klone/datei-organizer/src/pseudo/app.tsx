@@ -1,10 +1,10 @@
 // Pseudonymisierer (Klaus 14.11.2026): Ordner oder Dateien rein → pseudonymisierte Fassung für jede KI (Ordner, eine Datei,
 // Kopieren, ZIP) → Antwort der KI zurück → echte Angaben wieder drin. Bilder: schwarze Flächen frei setzen, Original bleibt.
 // Maske byte-gleich aus der Familienakte (lib/maske/, Pin). Gestaltung wie Familienakte/Datei-Organizer. Kein Netz.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArchiveRestore, Copy, Download, Eye, FileDown, FileText, FolderOpen, KeyRound, Pencil, RotateCcw, Trash2, Upload, Undo2, VenetianMask, X } from "lucide-react";
 import { Info, Ablaufbild, FesterBaum } from "../ui.tsx";
-import { auftragMaskierenBreit } from "../../lib/maske-breit.ts";
+import { auftragMaskierenBreit, getipptVerdecken } from "../../lib/maske-breit.ts";
 import { kiDateien, allesInEinerDatei, antwortenZurueck, stellenImBild, kennzeichenImBild, kennung as kennungAus, artName, korrekturAusText, auftragAusText, STILE, ZIELE, ORDNER, type Stueck, type AuftragWahl, type Wort, type Zurueck } from "../../lib/pseudo/auftrag.ts";
 import { rueckwegPruefen, type Punkt } from "../../lib/pseudo/rueckweg.ts";
 import { ausPixeln, type Flaeche } from "../../lib/pseudo/flaechen.ts";
@@ -125,7 +125,7 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
     await merken(fertig, r.map, neu);
   }
 
-  async function merken(st = stuecke, m = map, liste = eintraege, w = wahl) {
+  async function merken(st = stuecke, m = getippt.map, liste = eintraege, w = wahl) {
     const originalNamen = Object.fromEntries(liste.map((e) => [e.kennung, e.g.stueck.pfad]));
     await speicher.speichern({ id: auftragId, name, erstellt: Date.now(), geaendert: Date.now(), wahl: { ...w, auftragId }, korrektur: korrekturAusText(verdecken, bleibt), stuecke: st.map(speicher.zumSpeichern), originalNamen, ordner: ablage || undefined }, m).catch(() => setMeldung({ text: "Konnte den Auftrag nicht auf dem Gerät merken (privates Fenster?). Zurückführen geht dann nur in dieser Sitzung.", art: "halt" }));
     for (const e of liste) if (e.g.bild) await speicher.bildMerken(auftragId, e.kennung, e.g.bild).catch(() => {});
@@ -180,11 +180,15 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
   const darfBleiben = (wert: string) => { const b = bleibt ? `${bleibt}\n${wert}` : wert; setBleibt(b); void rechnen(eintraege, verdecken, b); };
   const immerVerdecken = (wert: string) => { const v = verdecken ? `${verdecken}\n${wert}` : wert; setVerdecken(v); void rechnen(eintraege, v, bleibt); };
 
-  const wahlMitId: AuftragWahl = { ...wahl, auftragId };
+  // 0.4.51 (HS5 22.12.2026, Datenschutz): der „Eigene Auftrag“ geht mit hinaus – verdeckt wie die Dateien, mit denselben Platzhaltern (vorher im Klartext)
+  const getippt = useMemo(() => (p && wahl.frei.trim() ? getipptVerdecken(p, wahl.frei, map, korrekturAusText(verdecken, bleibt)) : { text: "", map, leck: null }), [p, wahl.frei, map, verdecken, bleibt]);
+  // auch der Dateiname geht beim Hochladen mit
+  const kiName = useMemo(() => { const n = p ? getipptVerdecken(p, name, map, korrekturAusText(verdecken, bleibt)) : { text: "", leck: "" }; return n.text && !n.leck ? n.text.trim() : `Auftrag ${auftragId}`; }, [p, name, map, verdecken, bleibt, auftragId]);
+  const wahlMitId: AuftragWahl = { ...wahl, frei: getippt.text, auftragId };
   const offen = stuecke.filter((s) => !s.weglassen && (s.fassung || s.bild));
   const lecks = offen.filter((s) => s.leck);
   const bilderAus = async () => Promise.all(offen.filter((s) => s.bild).map(async (s) => ({ name: `${s.kennung}.png`, blob: await abgedeckt(eintraege.find((e) => e.kennung === s.kennung)!.g.bild!, s.bild!.flaechen) })));
-  const gesperrt = () => { if (lecks.length) { setMeldung({ text: `Halt: In ${lecks.map((s) => s.kennung).join(", ")} steht noch ein verdeckter Wert im Klartext. Bitte ansehen und korrigieren.`, art: "halt" }); return true; } if (!offen.length) { setMeldung({ text: "Noch nichts zum Ausgeben.", art: "halt" }); return true; } return false; };
+  const gesperrt = () => { if (getippt.leck) { setMeldung({ text: `Halt: Im eigenen Auftrag steht noch eine echte Angabe („${getippt.leck}“). Bitte umformulieren.`, art: "halt" }); return true; } if (lecks.length) { setMeldung({ text: `Halt: In ${lecks.map((s) => s.kennung).join(", ")} steht noch ein verdeckter Wert im Klartext. Bitte ansehen und korrigieren.`, art: "halt" }); return true; } if (!offen.length) { setMeldung({ text: "Noch nichts zum Ausgeben.", art: "halt" }); return true; } return false; };
 
   async function inOrdner() {
     if (gesperrt()) return;
@@ -198,13 +202,13 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
       for (const d of kiDateien(wahlMitId, stuecke)) await datei(o.ki, d.name, d.text);
       for (const b of await bilderAus()) await datei(o.ki, b.name, b.blob);
       setAblage(o.auftrag);
-      await speicher.speichern({ ...(await speicher.laden(auftragId).catch(() => null))?.auftrag ?? { id: auftragId, name, erstellt: Date.now(), geaendert: Date.now(), wahl: wahlMitId, korrektur: korrekturAusText(verdecken, bleibt), stuecke: [], originalNamen: {} }, ordner: o.auftrag }, map).catch(() => {});
+      await speicher.speichern({ ...(await speicher.laden(auftragId).catch(() => null))?.auftrag ?? { id: auftragId, name, erstellt: Date.now(), geaendert: Date.now(), wahl: wahlMitId, korrektur: korrekturAusText(verdecken, bleibt), stuecke: [], originalNamen: {} }, ordner: o.auftrag }, getippt.map).catch(() => {});
       setMeldung({ text: `Gespeichert in „${h.name}/${name}“: Originale in ${ORDNER.originale}, für die KI in ${ORDNER.ki}. Antworten der KI später in ${ORDNER.antworten} legen.`, art: "gut" });
     } catch (err) { setMeldung({ text: `Konnte nicht schreiben: ${(err as Error).message}`, art: "halt" }); }
     setLaeuft("");
   }
-  async function eineDatei() { if (gesperrt()) return; await merken(); await herunterladen(`${name} – fuer die KI.md`, allesInEinerDatei(wahlMitId, stuecke), "text/markdown;charset=utf-8"); const b = await bilderAus(); for (const x of b) await herunterladen(x.name, x.blob); setMeldung({ text: `Datei für die KI gespeichert${b.length ? ` (dazu ${b.length} abgedeckte ${b.length === 1 ? "Bild" : "Bilder"})` : ""}.`, art: "gut" }); }
-  async function alsZip() { if (gesperrt()) return; await merken(); const b = await bilderAus(); const z = zipBauen([...kiDateien(wahlMitId, stuecke).map((d) => ({ name: `${ORDNER.ki}/${d.name}`, daten: d.text })), ...(await Promise.all(b.map(async (x) => ({ name: `${ORDNER.ki}/${x.name}`, daten: new Uint8Array(await x.blob.arrayBuffer()) }))))]); await herunterladen(`${name} – fuer die KI.zip`, new Blob([z as BlobPart], { type: "application/zip" })); }
+  async function eineDatei() { if (gesperrt()) return; await merken(); await herunterladen(`${kiName} – fuer die KI.md`, allesInEinerDatei(wahlMitId, stuecke), "text/markdown;charset=utf-8"); const b = await bilderAus(); for (const x of b) await herunterladen(x.name, x.blob); setMeldung({ text: `Datei für die KI gespeichert${b.length ? ` (dazu ${b.length} abgedeckte ${b.length === 1 ? "Bild" : "Bilder"})` : ""}.`, art: "gut" }); }
+  async function alsZip() { if (gesperrt()) return; await merken(); const b = await bilderAus(); const z = zipBauen([...kiDateien(wahlMitId, stuecke).map((d) => ({ name: `${ORDNER.ki}/${d.name}`, daten: d.text })), ...(await Promise.all(b.map(async (x) => ({ name: `${ORDNER.ki}/${x.name}`, daten: new Uint8Array(await x.blob.arrayBuffer()) }))))]); await herunterladen(`${kiName} – fuer die KI.zip`, new Blob([z as BlobPart], { type: "application/zip" })); }
   async function allesKopieren() { if (gesperrt()) return; const ok = await kopieren(allesInEinerDatei(wahlMitId, stuecke)); await merken(); setMeldung(ok ? { text: `Kopiert – in ChatGPT, Claude oder eine andere KI einfügen.${offen.some((s) => s.bild) ? " Bilder bitte als Datei dazulegen („Eine Datei“ lädt sie mit herunter)." : ""}`, art: "gut" } : { text: "Kopieren ging nicht – bitte „Eine Datei für die KI“ nehmen.", art: "halt" }); }
 
   const anzeige = ansehen ? stuecke.find((s) => s.kennung === ansehen) : null;

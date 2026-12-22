@@ -7,6 +7,8 @@
 import type { MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import type { StapelKi } from "../klone/familienakte/stapel-werkzeug/anschluss.ts";
 import { torSichern } from "./maske-schutz.ts";
+import { endeSichern } from "./kuerzen.ts";
+import { TRENN_ZEICHEN } from "../klone/familienakte/stapel-werkzeug/kern/trennstellen.ts";
 import { claudeTor } from "../klone/familienakte/lib/claude-tor.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { gesundheitAufteilen, gesundheitVerdecktLesen } from "../klone/familienakte/lib/gesundheit-ki.ts";
@@ -34,10 +36,17 @@ export const claudeDirekt: StapelKi["direkt"] = async () => {
   catch (e) { return { grund: `Direkt mit Claude ist gerade nicht bereit: ${e instanceof Error && e.message ? e.message : "unbekannter Fehler"}. Bitte den Kopier-Weg nehmen.` }; }
 };
 
+/** Das Werkzeug des Klons schneidet Seiten (600) und Briefe (6000 Zeichen) hart ab, bevor es verdeckt. Ein Text von genau dieser Länge ist so ein Schnitt:
+ *  eine halbe Nummer am Ende fällt weg. Schneidet der Klon selbst sicher (FA 2.28.137), trifft das nicht mehr zu. */
+const SCHNITTE = [TRENN_ZEICHEN, 6000];
+function geschnittenes<T extends { verdecken: (text: string, map: Record<string, string>) => unknown }>(tor: T): T {
+  return { ...tor, verdecken: (text: string, map: Record<string, string>) => tor.verdecken(SCHNITTE.includes(text.length) ? endeSichern(text) : text, map) };
+}
+
 /** Wie `akteKi` der Familienakte – nur mit dem Direkt-Weg der Akte. */
 export function akteKi(profil: MaskeProfil): StapelKi {
   return {
-    tor: () => { const p = (window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym; return p ? torSichern(claudeTor(p, profil)) : null; },
+    tor: () => { const p = (window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym; return p ? geschnittenes(torSichern(claudeTor(p, profil))) : null; },
     torFehlt: "Die Maske der Akte ist nicht geladen – bitte die App neu laden. Ohne Pseudonymisierung geht nichts an eine KI.",
     direkt: claudeDirekt,
     arten: ["Rechnung", "Bescheid", "Vertrag", "Mahnung", "Kündigung", "Abrechnung", "Befund", "Versicherungsschein", "Kontoauszug", "Brief"],

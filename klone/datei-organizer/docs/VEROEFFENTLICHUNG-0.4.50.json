@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.50",
+  "datum": "2026-12-22",
+  "freigabe": "Klaus über die Hauptsitzung HS5; Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.49 (5957698): #217 drittes Ziel „Private Brain Pro“ über den Pro-Tresor (Fach eingang-private-brain, Vertrag familienakte-uebergabe/1); jeder Einstieg legt dazu, nie mehr Liste, Stapel-Stand oder Gerätekopien verlieren; ein Eintrag wird nie ersetzt, ein fehlender Arbeitsordner verliert nichts. KERN_STAND unverändert 2.28.132. Fassung in den Quellen 0.4.50 (Code 90, Vorrat v71).",
+  "commit": "a556682acd1233d0d53f17b5f3b6615eaac62e44",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.50",
+  "android": {
+    "lauf": 50939897708,
+    "datei": "Datei-Organizer-Pro-0.4.50.apk",
+    "code": 90,
+    "bytes": 88164780,
+    "sha256": "570413c7a04864e8ce8cf4ad67c65d2952a799348e7df464838bc5e1c5ab2814",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.50.apk"
+  },
+  "windows": {
+    "lauf": 50941121555,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.50-x64-setup.exe",
+    "bytes": 102392817,
+    "sha256": "78c4d637602932b10920d2ddabc66a78b3168f7d4769af23a15777b117b0ce8f",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.50-x64-setup.exe",
+    "github_release": "auch an v0.4.50"
+  },
+  "basic": "über Pages (main a556682)",
+  "nachgeprueft": "Release v0.4.50 per GitHub-API nachgesehen; Läufe 50939897708 (Android) und 50941121555 (Windows) success auf a556682 (je Versuch 1); Asset-Größen und GitHub-Digests wie oben; APK-Beleg (.apk.json) nennt Code 90, Commit a556682 und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download und SHA-256 laut HS5 ok. Update-Server: im Windows-Lauf zeigt aktuell-windows.json 0.4.50 (102392817 B), der Schritt „Von außen prüfen, was die App sieht“ ist success; von der Sitzung selbst nicht abgerufen (Netzsperre). Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.51 (Code 91)."
+}
