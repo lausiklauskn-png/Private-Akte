@@ -1,6 +1,6 @@
 /* Dokumentansicht (dokument.js, 0.9.59) – Aussehen der Akte: Kopf in den Farben der gewählten Palette, milchige Leisten, runde Knöpfe.
-   Maße: Knopf 28, Hauptknopf 32, Zeile 36, nie unter 24. Unten rechnet alles --unten-frei mit. */
-.dok{position:fixed;inset:0;z-index:19;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding-bottom:var(--unten-frei,env(safe-area-inset-bottom,0px));--dok-r:0px;--dok-l:0px;--dok-u:0px}
+   Maße: Knopf 28, Hauptknopf 32, Zeile 36, nie unter 24. Unten rechnet alles --sicher-unten mit. */
+.dok{position:fixed;inset:0;z-index:19;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding-bottom:var(--sicher-unten,0px);--dok-r:0px;--dok-l:0px;--dok-u:0px}
 .dok[hidden],.dok [hidden]{display:none!important}
 body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
 .dok .icon{width:17px;height:17px}
@@ -9,7 +9,7 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
 .dok-wort{height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.75);color:var(--navy);font-size:12.5px;font-weight:600;white-space:nowrap}
 .dok-haupt.knopf{min-height:32px;height:32px;padding:0 14px;font-size:13px;flex:none}
 
-.dok-kopf{display:flex;align-items:center;gap:8px;min-height:42px;padding:calc(5px + env(safe-area-inset-top,0px)) 10px 5px;color:var(--schrift);background:linear-gradient(90deg,var(--k1),var(--k2) 55%,var(--k3));border-bottom:1px solid var(--line);flex:none}
+.dok-kopf{display:flex;align-items:center;gap:8px;min-height:42px;padding:calc(5px + var(--sicher-oben,0px)) 10px 5px;color:var(--schrift);background:linear-gradient(90deg,var(--k1),var(--k2) 55%,var(--k3));border-bottom:1px solid var(--line);flex:none}
 .dok-name{flex:1 1 120px;min-width:0;line-height:1.2}
 .dok-name b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dok-name small{display:block;font-size:11.5px;color:var(--ink);opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -38,7 +38,7 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
 .dok-bild{display:grid;place-items:center;width:100%;background:#fff;border:1px solid var(--line);border-radius:5px;overflow:hidden;min-height:60px}
 .dok-bild img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}.dok-bild img:not([src]){visibility:hidden;height:70px}
 .dok-mini small,.dok-karte small{font-size:11px;color:var(--muted)}
-.dok-raster{position:absolute;inset:calc(42px + env(safe-area-inset-top,0px)) var(--dok-r) 0 var(--dok-l);z-index:3;overflow:auto;background:var(--bg);padding:8px 12px calc(14px + var(--unten-frei,0px))}
+.dok-raster{position:absolute;inset:calc(42px + var(--sicher-oben,0px)) var(--dok-r) 0 var(--dok-l);z-index:3;overflow:auto;background:var(--bg);padding:8px 12px calc(14px + var(--sicher-unten,0px))}
 .dok-gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
 .dok-karte{background:var(--paper);border:1px solid var(--line);padding:6px}.dok-kk{display:flex;gap:6px}
 .dok-karte .dok-bild{border:0}
@@ -68,8 +68,8 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
 .dok-fzeile{display:flex;align-items:center;gap:5px;height:36px;font-size:13px}.dok-fzeile label{flex:1;display:flex;align-items:center;gap:7px;min-width:0;height:36px}
 .dok-fzeile i{width:16px;height:16px;border-radius:4px;background:var(--f);flex:none}.dok-fzeile i.u{height:3px;background:var(--navy)}.dok-fzeile i.n{border:1px solid #555b66}
 .dok-filter .rot-text,.dok .dk28[data-a=dok-weg],.dok .dk28[data-a=dok-katweg]{color:var(--red)}
-.dok-meldung{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--dok-u) + var(--unten-frei,0px));display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:7px 14px;border-radius:14px;background:var(--ink);color:#fff;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-.dok.meld-oben .dok-meldung{bottom:auto;top:calc(50px + env(safe-area-inset-top,0px))}
+.dok-meldung{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--dok-u) + var(--sicher-unten,0px));display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:7px 14px;border-radius:14px;background:var(--ink);color:#fff;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.dok.meld-oben .dok-meldung{bottom:auto;top:calc(50px + var(--sicher-oben,0px))}
 .dok-meldung button{min-height:24px;padding:2px 10px;border:1px solid rgba(255,255,255,.6);border-radius:12px;color:#fff;font-weight:600;white-space:nowrap}
 .pm-blatt{font-family:inherit!important;z-index:45!important}
 
@@ -96,5 +96,7 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
  .dok-raster{padding:6px 8px 12px}.dok-gitter{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 }
 @media print{.dok{position:static}.dok-kopf,.dok-minis,.dok-leiste,.dok-unter,.dok-filter,.dok-meldung{display:none!important}}
-/* 0.9.61 Seitlich frei: Rand statt Innenabstand, weil Leiste, Raster und Meldung an der Innenkante des Rands hängen (`--links-frei`/`--rechts-frei`, app.css). */
-.dok{border:0 solid var(--bg);border-left-width:var(--links-frei,0px);border-right-width:var(--rechts-frei,0px)}
+/* 0.9.61 Seitlich frei: Rand statt Innenabstand, weil Leiste, Raster und Meldung an der Innenkante des Rands hängen (`--sicher-links`/`--sicher-rechts`, app.css). */
+.dok{border:0 solid var(--bg);border-left-width:var(--sicher-links,0px);border-right-width:var(--sicher-rechts,0px)}
+/* Niedriger Bildschirm (Handy quer): die Leiste passt immer ins Bild und rollt in sich. */
+.dok-leiste:not([data-zu="1"]){max-height:calc(100svh - 54px - var(--sicher-oben,0px) - var(--sicher-unten,0px));overflow-y:auto;scrollbar-width:none}

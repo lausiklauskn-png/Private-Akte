@@ -1,3 +1,6 @@
+/* Handy-Ränder (0.9.61, Vorgabe für alle Apps, HS5 22.12.2026): EIN Wert je Seite, überall nur diese Namen, nie env() direkt und nie doppelt abziehen. env() kennt die neue
+   WebView (viewport-fit=cover), --safe-area-inset-… setzt Capacitor. `--sicher-unten` überschreibt in der App MainActivity mit der gemessenen Navigationsleiste. */
+:root{--sicher-oben:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));--sicher-unten:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));--sicher-links:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px));--sicher-rechts:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px))}
 /* Private Akte – Vorschau. Farben und Knöpfe nach dem Familienbüro (start.html, farbpalette.ts). */
 :root{--navy:#0b3154;--navy2:#164f7d;--ink:#14273a;--muted:#5d6c7c;--teal:#087f7a;--tealsoft:#e8f6f3;--blue:#edf4fa;--line:rgba(11,49,84,.12);--paper:#fff;--bg:#f3f6fb;--amber:#956117;--ambersoft:#fdf3e0;--red:#a43030;--redsoft:#fbecec;
  --k1:#a8dde0;--k2:#c8ebec;--k3:#e0f3f0;--schrift:#0b3154;--akz:#0b6f7a;--fl:#e2f1f1;
@@ -13,7 +16,7 @@ h1,h2,h3,p{margin:0}
 a{color:var(--akz)}
 .icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 :focus-visible{outline:2px solid var(--akz);outline-offset:2px}
-.app{position:relative;z-index:1;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+.app{position:relative;z-index:1;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;padding-bottom:calc(66px + var(--sicher-unten,0px))}
 
 /* Kopf: Milchglas mit Wasserfarbe */
 .kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 14px;position:sticky;top:0;z-index:5;color:var(--schrift);
@@ -40,7 +43,7 @@ a{color:var(--akz)}
 .werk:hover{transform:translateY(-1px)}
 
 /* Navigation: Handy unten, breit links */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;padding:6px 6px calc(6px + var(--sicher-unten,0px))}
 .nav button{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:12px;font-size:11.5px;color:var(--muted);position:relative}
 .nav button[aria-current=page]{color:var(--akz);background:var(--fl);font-weight:600}
 .zahl{position:absolute;top:2px;right:calc(50% - 22px);background:var(--amber);color:#fff;border-radius:9px;font-size:10px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px;font-weight:700}
@@ -103,7 +106,7 @@ main{padding:16px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
 .m-arbeit{background:var(--ambersoft);color:var(--amber)}.m-ok{background:var(--tealsoft);color:var(--teal)}.m-grau{background:var(--blue);color:var(--muted)}.m-rot{background:var(--redsoft);color:var(--red)}
 .m-ki{background:var(--tealsoft);color:var(--teal);margin-left:4px}
 .haken{width:20px;height:20px;accent-color:var(--akz);flex:none}
-.leiste{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));margin-top:12px;background:var(--navy);color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0b315433}
+.leiste{position:sticky;bottom:calc(84px + var(--sicher-unten,0px));margin-top:12px;background:var(--navy);color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0b315433}
 @media(min-width:1000px){.leiste{bottom:16px}}
 .leiste .knopf{background:#fff;color:var(--navy);margin-left:auto;box-shadow:none}
 .leer{padding:22px;text-align:center;color:var(--muted)}
@@ -116,7 +119,7 @@ main{padding:16px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
 
 /* Fenster */
 .schleier{position:fixed;inset:0;background:#0b315466;z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.fenster{background:#f8fafd;width:100%;max-width:560px;max-height:92svh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));color:var(--ink)}
+.fenster{background:#f8fafd;width:100%;max-width:560px;max-height:92svh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + var(--sicher-unten,0px));color:var(--ink)}
 @media(min-width:640px){.schleier{align-items:center}.fenster{border-radius:22px}}
 .fenster.ast{max-width:780px;padding-top:0}
 .fkopf{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px}
@@ -133,7 +136,7 @@ main{padding:16px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
 .reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .schritte{display:flex;gap:6px;margin:10px 0;font-size:12px}
 .schritte span{flex:1;text-align:center;padding:6px 4px;border-radius:99px;background:var(--fl);color:var(--akz);font-weight:600}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:13.5px;z-index:60;max-width:calc(100vw - 32px);text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sicher-unten,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:13.5px;z-index:60;max-width:calc(100vw - 32px);text-align:center}
 .toast:empty{display:none}
 .geld{font-size:34px;font-weight:700;color:var(--akz);line-height:1.1}
 .plus{color:var(--teal);font-weight:600;white-space:nowrap}.minus{color:var(--red);font-weight:600;white-space:nowrap}
@@ -278,7 +281,7 @@ textarea.feld{min-height:58px;max-height:60vh;field-sizing:content}
 /* Klone im Rahmen (0.5.0): Datei-Organizer und Workflow PDF füllen den Schirm, oben eine flache Leiste mit dem Rückweg. */
 #rahmenort:empty{display:none}
 .rahmenfenster{position:fixed;inset:0;z-index:19;display:flex;flex-direction:column;background:#f8fafd;color:var(--ink)}
-.rahmenfenster .fkopf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;color:var(--schrift);background:linear-gradient(90deg,var(--k1),var(--k2) 55%,var(--k3));border-bottom:1px solid var(--line)}
+.rahmenfenster .fkopf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:calc(6px + var(--sicher-oben,0px)) 12px 6px;color:var(--schrift);background:linear-gradient(90deg,var(--k1),var(--k2) 55%,var(--k3));border-bottom:1px solid var(--line)}
 .rahmenfenster .fkopf h2{margin:0;font-size:15px;color:var(--schrift);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
 .rahmenfenster .fkopf h2 small{font-weight:400;font-size:12px;opacity:.8}
 .rahmenfenster iframe{flex:1;width:100%;border:0;background:#fff;min-height:0}
@@ -298,7 +301,7 @@ details.klapp[open]>summary{margin-bottom:8px}
 .toast{z-index:40}
 .sortzeile{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);padding:6px 10px}.sortzeile select{width:auto}
 /* Die App-Glocke (unsichtbarer Rahmen mit der Glocke der Familienakte): sichtbar nur, solange sie läutet. */
-#glocke{position:fixed;left:50%;top:calc(46px + env(safe-area-inset-top));transform:translateX(-50%);width:min(600px,100vw);height:54px;border:0;background:transparent;z-index:40;color-scheme:normal}
+#glocke{position:fixed;left:50%;top:calc(46px + var(--sicher-oben,0px));transform:translateX(-50%);width:min(600px,100vw);height:54px;border:0;background:transparent;z-index:40;color-scheme:normal}
 #glocke[hidden]{display:none}
 /* Bestätigung in der Leiste des Rahmens: eine flache Zeile, seitlich zu schieben (Klaus 18.11.: am Handy zählt die Höhe – kein dickes Feld über drei Zeilen). */
 .rahmenmeldung{white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:500;line-height:1.5}
@@ -335,7 +338,7 @@ details.klapp[open]>summary{margin-bottom:8px}
 .menue .gtun button+button{border-left:1px solid var(--line);border-radius:0 12px 12px 0}
 /* Seitenleiste am Handy: Griff am rechten Rand, Maße wie in der Familienakte (dort globals.css, .seitenleiste). Nur schmal. */
 /* Der Griff sitzt unterhalb der Mitte: manche Handys haben oben rechts ihre eigene Seitenleiste (Samsung), die soll nicht mit dieser zusammenfallen. */
-.seitenleiste{position:fixed;top:64%;right:0;transform:translateY(-50%);z-index:45;padding-right:var(--rechts-frei,0px)}
+.seitenleiste{position:fixed;top:64%;right:0;transform:translateY(-50%);z-index:45;padding-right:var(--sicher-rechts,0px)}
 .seitenleiste-griff{display:grid;place-items:center;width:18px;height:76px;padding:0;border:1px solid var(--navy2);border-right:0;border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--navy) 72%,transparent);box-shadow:-2px 3px 10px rgba(11,49,84,.18)}
 .seitenleiste-griff span{width:4px;height:32px;border-radius:4px;background:rgba(255,255,255,.85)}
 .seitenleiste-griff:hover,.seitenleiste-griff:focus-visible{background:var(--navy)}
@@ -377,7 +380,7 @@ body:has(#rahmenort:not(:empty)) .seitenleiste,body:has(#fensterort:not(:empty))
 .vorliste .marke2{display:none}
 
 .seitenleiste-griff{touch-action:none}
-.seitenleiste.links{right:auto;left:0;padding-right:0;padding-left:var(--links-frei,0px)}
+.seitenleiste.links{right:auto;left:0;padding-right:0;padding-left:var(--sicher-links,0px)}
 .seitenleiste.links .seitenleiste-griff{border:1px solid var(--navy2);border-left:0;border-radius:0 12px 12px 0;box-shadow:2px 3px 10px rgba(11,49,84,.18)}
 .seitenleiste.links .seitenleiste-knoepfe{border:1px solid var(--line);border-left:0;border-radius:0 14px 14px 0;box-shadow:6px 8px 26px rgba(11,49,84,.22)}
 /* beim Ziehen: rund, mit vier Pfeilen */
@@ -385,7 +388,7 @@ body:has(#rahmenort:not(:empty)) .seitenleiste,body:has(#fensterort:not(:empty))
 .seitenleiste.zieht .seitenleiste-griff span{width:22px;height:22px;border-radius:0;background:none;position:relative}
 .seitenleiste.zieht .seitenleiste-griff span::before{content:"✥";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;line-height:1}
 /* unten angedockt: Griff quer am unteren Rand, die Knöpfe klappen nach oben auf (zweispaltig), die untere Leiste der Akte tritt zurück */
-.seitenleiste.unten{top:auto;bottom:0;right:auto;transform:translateX(-50%);padding:0 0 env(safe-area-inset-bottom,0px)}
+.seitenleiste.unten{top:auto;bottom:0;right:auto;transform:translateX(-50%);padding:0 0 var(--sicher-unten,0px)}
 .seitenleiste.unten .seitenleiste-griff{width:76px;height:18px;border:1px solid var(--navy2);border-bottom:0;border-radius:12px 12px 0 0;box-shadow:0 -2px 10px rgba(11,49,84,.18)}
 .seitenleiste.unten .seitenleiste-griff span{width:32px;height:4px}
 .seitenleiste.unten .seitenleiste-knoepfe{grid-template-columns:1fr 1fr;width:min(360px,100vw);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;box-shadow:0 -8px 26px rgba(11,49,84,.22);max-height:80vh}
@@ -518,10 +521,10 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .fassung.pwa-neu{margin-left:4px;padding:2px 7px;font-size:13px;line-height:1}.fassung.pwa-neu[hidden]{display:none}
 /* Klaus 27.11.2026 (Bild am DeX-Monitor, auch Handy): Kopf und Seitenleiste lagen unter der Fensterleiste des Systems.
    Oben gilt jetzt der Abstand, den Android meldet (safe-area-inset-top). */
-.kopf{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.kopf{padding-top:calc(8px + var(--sicher-oben,0px))}
 @media(min-width:1000px){
- .kopf{padding-top:calc(10px + env(safe-area-inset-top,0px))}
- .nav{top:calc(61px + env(safe-area-inset-top,0px));height:calc(100vh - 61px - env(safe-area-inset-top,0px))}
+ .kopf{padding-top:calc(10px + var(--sicher-oben,0px))}
+ .nav{top:calc(61px + var(--sicher-oben,0px));height:calc(100vh - 61px - var(--sicher-oben,0px))}
 }
 /* Mit großer KI sortieren (28.11.2026): Vorschlag gelb an der Zeile, „prüfen“ kräftiger */
 .kileiste,.kisort .knopfreihe{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
@@ -588,7 +591,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .pa-sr .pa-sr-karte p{margin:2px 0;overflow-wrap:anywhere}
 .pa-sr .pa-sr-zahlen{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12.5px}
 .pa-denkt{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:6px;white-space:nowrap}
-.pa-denkt.fest{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin:0;box-shadow:var(--schatten)}
+.pa-denkt.fest{position:fixed;left:50%;bottom:calc(76px + var(--sicher-unten,0px));transform:translateX(-50%);z-index:30;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin:0;box-shadow:var(--schatten)}
 .pa-denkt-punkte{display:inline-block;position:relative;width:16px;height:16px;animation:pa-denkt-dreh 1s linear infinite}
 .pa-denkt-punkte i{position:absolute;width:4px;height:4px;border-radius:50%;background:currentColor}
 .pa-denkt-punkte i:nth-child(1){left:6px;top:0}.pa-denkt-punkte i:nth-child(2){left:0;top:10px}.pa-denkt-punkte i:nth-child(3){left:12px;top:10px}
@@ -736,7 +739,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
  .werk .werk-wort{display:block;font-size:10.5px;line-height:1.15;font-weight:600;white-space:nowrap;color:var(--navy);letter-spacing:-.1px}
 }
 @media (min-width:1000px){
- .nav{top:calc(var(--kopfh,61px) + env(safe-area-inset-top,0px));height:calc(100vh - var(--kopfh,61px) - env(safe-area-inset-top,0px))}
+ .nav{top:var(--kopfh,calc(61px + var(--sicher-oben,0px)));height:calc(100vh - var(--kopfh,calc(61px + var(--sicher-oben,0px))))}
 }
 /* Griff unter der Leiste (nur Handy): nach unten wischen rollt das Menü aus. Liegt mittig – weit weg vom Griff der Seitenleiste (rechts). */
 .leistengriff{display:none}
@@ -813,7 +816,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .pa-info[open]{display:block;margin:4px 0 0}
 .pa-info p{color:var(--muted);font-size:13px;margin:4px 0;white-space:normal}
 /* Auto-Backup ging nicht (0.9.36, Familienakte 2.28.101): eine Meldung mit „Ordner neu wählen“, bleibt stehen bis weggetippt */
-.kopie-meldung{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:61;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--paper);color:var(--ink);border:1px solid var(--red);border-radius:14px;padding:8px 10px;font-size:13.5px;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.kopie-meldung{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + var(--sicher-unten,0px));z-index:61;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--paper);color:var(--ink);border:1px solid var(--red);border-radius:14px;padding:8px 10px;font-size:13.5px;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .kopie-meldung .rund{width:30px;height:30px}
 #pdf-rest{width:max-content}#pdf-rest span{flex:1 1 200px}
 
@@ -844,7 +847,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 
 /* Stapel prüfen (0.9.44): Rahmen über allem (durchsichtig, das Fenster kommt aus der Familienakte); Leiste mit dem Stand im Hintergrund */
 .stapelrahmen{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent}
-.stapelleiste{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:35;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);padding:6px 8px 6px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.stapelleiste{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sicher-unten,0px));z-index:35;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);padding:6px 8px 6px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .stapelleiste span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Feste Regel „Knopf antwortet sofort“ (Runde 2.28.124, wie FA #419; Baustein knopf-antwort.ts des FA-Klons, angebunden in tresor.js):
@@ -861,7 +864,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 @media (prefers-reduced-motion: reduce) { :is(button, a.icon-button, [role="button"])[data-arbeitet]::after { animation-duration: 2.4s; } }
 
 /* Vorbild-Zeile (2.28.131, FA #444): eine Zeile unten, links vom ✦; „Einzeln ansehen“ klappt die Liste darunter auf (rollt in sich). */
-.vbz{position:fixed;left:12px;right:76px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:36;max-width:760px;margin:0 auto;padding:8px 8px 8px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.22);max-height:60vh;overflow:auto}
+.vbz{position:fixed;left:12px;right:76px;bottom:calc(12px + var(--sicher-unten,0px));z-index:36;max-width:760px;margin:0 auto;padding:8px 8px 8px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.22);max-height:60vh;overflow:auto}
 .vbz-kopf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .vbz-satz{flex:1 1 220px;min-width:0}
 .vbz-satz small{opacity:.8}
@@ -892,23 +895,22 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .ekopf{flex-wrap:wrap}#echt-sort{min-width:120px}
 
 /* 0.9.56 Unten frei (wie Familienakte 2.28.133 #451; Gerätefund Klaus: Tablet quer, Android-Navigationsleiste eingeblendet – Leisten und Meldungen
-   unten lagen darunter). `--unten-frei` = Höhe der Systemleiste, die gerade ÜBER der Seite liegt: ab Werk `env(safe-area-inset-bottom)`, in der
+   unten lagen darunter). `--sicher-unten` = Höhe der Systemleiste, die gerade ÜBER der Seite liegt: ab Werk `env(safe-area-inset-bottom)`, in der
    Android-Hülle setzt MainActivity sie aus den WindowInsets. Alles, was unten fixiert ist, steht mindestens 8 px darüber. Probe `unten-frei-0956`. */
-:root{--unten-frei:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))}
-.toast{bottom:calc(92px + var(--unten-frei))}
-.kopie-meldung{bottom:calc(140px + var(--unten-frei))}
-.stapelleiste{bottom:calc(12px + var(--unten-frei))}
-.vbz{bottom:calc(12px + var(--unten-frei))}
-.pa-denkt.fest{bottom:calc(76px + var(--unten-frei))}
-.leiste{bottom:calc(84px + var(--unten-frei))}
-@media(min-width:1000px){.leiste{bottom:calc(16px + var(--unten-frei))}}
-.fenster{padding-bottom:calc(18px + var(--unten-frei))}
-@media(min-width:640px){.schleier{padding-bottom:var(--unten-frei)}.fenster{max-height:calc(92svh - var(--unten-frei))}}
-.menue>div{max-height:calc(100svh - 70px - var(--unten-frei))}
-.seitenleiste.unten{padding-bottom:var(--unten-frei)}
-.rahmenfenster{padding-bottom:var(--unten-frei)}
-.stapelrahmen{height:calc(100% - var(--unten-frei))}
-#main::after{height:calc(4.5rem + var(--unten-frei))}
+.toast{bottom:calc(92px + var(--sicher-unten))}
+.kopie-meldung{bottom:calc(140px + var(--sicher-unten))}
+.stapelleiste{bottom:calc(12px + var(--sicher-unten))}
+.vbz{bottom:calc(12px + var(--sicher-unten))}
+.pa-denkt.fest{bottom:calc(76px + var(--sicher-unten))}
+.leiste{bottom:calc(84px + var(--sicher-unten))}
+@media(min-width:1000px){.leiste{bottom:calc(16px + var(--sicher-unten))}}
+.fenster{padding-bottom:calc(18px + var(--sicher-unten))}
+@media(min-width:640px){.schleier{padding-bottom:var(--sicher-unten)}.fenster{max-height:calc(92svh - var(--sicher-unten))}}
+.menue>div{max-height:calc(100svh - 70px - var(--sicher-unten))}
+.seitenleiste.unten{padding-bottom:var(--sicher-unten)}
+.rahmenfenster{padding-bottom:var(--sicher-unten)}
+.stapelrahmen{height:calc(100% - var(--sicher-unten))}
+#main::after{height:calc(4.5rem + var(--sicher-unten))}
 /* 0.9.58 Angefangene Eingabe: eine schmale Zeile über der Startseite */
 .angefangen{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 6px 3px 12px;margin:0 0 8px;font-size:13px}
 .angefangen .knopf.klein,.angefangen .rund.klein{min-height:28px;height:28px;flex:none}.angefangen .rund.klein{width:28px}
@@ -931,13 +933,17 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .einst-zur .icon{width:14px;height:14px}
 
 /* 0.9.61 Seitlich frei (Fund von Klaus' Handy an Workflow PDF Pro): quer am Handy steht die Drei-Tasten-Leiste rechts oder links und liegt ab Ziel-SDK 36 über der
-   Seite. EIN gemeinsamer Wert je Seite: `--unten-frei` (oben, 0.9.56), `--rechts-frei`, `--links-frei` = env(safe-area-inset-…) oder, wo die WebView ihn nicht
+   Seite. EIN gemeinsamer Wert je Seite: `--sicher-unten` (oben, 0.9.56), `--sicher-rechts`, `--sicher-links` = env(safe-area-inset-…) oder, wo die WebView ihn nicht
    kennt, `--safe-area-inset-…` von Capacitor; Seite, Fenster, Menü, Rahmen und Dokumentansicht rücken davor weg. Probe `tasten-leiste-0961`. */
-:root{--rechts-frei:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px));--links-frei:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px))}
-body{padding-left:var(--links-frei);padding-right:var(--rechts-frei)}
-.schleier{padding-left:var(--links-frei);padding-right:var(--rechts-frei)}
-.menue>div,.menue.leistenmenue>div{right:calc(10px + var(--rechts-frei));max-width:calc(100vw - 20px - var(--rechts-frei) - var(--links-frei))}
-.rahmenfenster,.vollbild{padding-left:var(--links-frei);padding-right:var(--rechts-frei)}
-.stapelrahmen{left:var(--links-frei);width:calc(100% - var(--links-frei) - var(--rechts-frei))}
-.vbz{left:calc(12px + var(--links-frei));right:calc(76px + var(--rechts-frei))}
-.nav{padding-left:max(12px,var(--links-frei))}
+body{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
+.schleier{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
+.menue>div,.menue.leistenmenue>div{right:calc(10px + var(--sicher-rechts));max-width:calc(100vw - 20px - var(--sicher-rechts) - var(--sicher-links))}
+.rahmenfenster,.vollbild{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
+.stapelrahmen{left:var(--sicher-links);width:calc(100% - var(--sicher-links) - var(--sicher-rechts))}
+.vbz{left:calc(12px + var(--sicher-links));right:calc(76px + var(--sicher-rechts))}
+.nav{padding-left:max(12px,var(--sicher-links))}
+/* Statusleiste oben (neue WebView): Fenster und Menü enden darunter, die Meldung über der Vollbild-Vorschau auch. */
+.schleier{padding-top:var(--sicher-oben)}.fenster{max-height:calc(92svh - var(--sicher-oben) - var(--sicher-unten))}
+.menue>div{top:calc(56px + var(--sicher-oben));max-height:calc(100svh - 70px - var(--sicher-oben) - var(--sicher-unten))}
+.menue.leistenmenue>div{top:6px;max-height:calc(100svh - var(--kopfh,56px) - 14px - var(--sicher-unten))}
+.vollbild{padding-top:var(--sicher-oben)}.vollbild .vbzu{top:calc(10px + var(--sicher-oben));right:calc(10px + var(--sicher-rechts))}

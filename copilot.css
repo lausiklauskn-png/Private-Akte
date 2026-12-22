@@ -1,9 +1,9 @@
 /* Private Akte – Co-Pilot „Mit KI arbeiten“ (0.9.21, Vorschau docs/vorschau/copilot-vorschau.html, Klaus 01.12.2026: „Ja, so bauen“).
    Ein ✦-Knopf und ein Fenster für die ganze App. Beide hängen direkt am <body> und liegen über allem: über jedem Rahmen (19),
    Fenster (20), Menü (50), der Seitenleiste (45), dem Vollbild einer Unterlage (9000) und dem Zieh-Geist (9999). */
-.cp-stern{position:fixed;z-index:10040;right:calc(14px + var(--rechts-frei,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:24px;line-height:1;touch-action:none;
+.cp-stern{position:fixed;z-index:10040;right:calc(14px + var(--sicher-rechts,0px));bottom:calc(78px + var(--sicher-unten,0px));width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:24px;line-height:1;touch-action:none;
   background:radial-gradient(circle at 32% 28%,#2f8f9a,#0b3154 72%);box-shadow:0 8px 22px rgba(11,49,84,.4),inset 0 1px 0 rgba(255,255,255,.35);border:0;cursor:pointer}
-@media(min-width:1000px){.cp-stern{bottom:calc(18px + env(safe-area-inset-bottom,0px));right:calc(18px + var(--rechts-frei,0px))}}
+@media(min-width:1000px){.cp-stern{bottom:calc(18px + var(--sicher-unten,0px));right:calc(18px + var(--sicher-rechts,0px))}}
 .cp-stern[hidden]{display:none}
 /* „Stapel prüfen“ (Familienakte 2.28.122): das Fenster füllt den Bildschirm; unten rechts stehen „Anhalten“ und der Hauptknopf „Fertig“/„Ablegen“ –
    genau unter dem ✦. Der Co-Pilot bedient dieses Werkzeug nicht (es hat seinen eigenen KI-Weg), darum ist der ✦ weg, solange der Rahmen offen ist. */
@@ -12,10 +12,10 @@ body:has(> #stapelrahmen:not([hidden])) .cp-stern{display:none}
 body:has(form[data-form=ordner]) .cp-stern{display:none}
 .cp{--navy:#0b3154;--ink:#14273a;--muted:#5d6c7c;--line:rgba(11,49,84,.14);--cpa:#0b6f7a;
   position:fixed;z-index:10050;display:flex;flex-direction:column;background:#f8fafd;color:var(--ink);border:1px solid rgba(11,49,84,.22);border-radius:18px;box-shadow:0 18px 48px rgba(11,49,84,.34),0 2px 8px rgba(11,49,84,.2);overflow:hidden;font-size:15px;line-height:1.4;
-  left:calc(8px + var(--links-frei,0px));right:calc(8px + var(--rechts-frei,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));height:66svh;max-height:calc(100svh - 16px - env(safe-area-inset-top,0px))}
+  left:calc(8px + var(--sicher-links,0px));right:calc(8px + var(--sicher-rechts,0px));bottom:calc(8px + var(--sicher-unten,0px));height:66svh;max-height:calc(100svh - 16px - var(--sicher-oben,0px))}
 .cp[hidden],.cp [hidden]{display:none!important}
 .cp.klein{height:auto}
-.cp.voll{inset:0;height:auto;max-height:none;border-radius:0;border:0;transform:none!important;padding:env(safe-area-inset-top,0px) var(--rechts-frei,0px) env(safe-area-inset-bottom,0px) var(--links-frei,0px)}
+.cp.voll{inset:0;height:auto;max-height:none;border-radius:0;border:0;transform:none!important;padding:var(--sicher-oben,0px) var(--sicher-rechts,0px) var(--sicher-unten,0px) var(--sicher-links,0px)}
 @media(min-width:900px){
   .cp{left:auto;right:18px;bottom:18px;width:440px;height:610px;max-height:calc(100svh - 36px);min-width:320px;min-height:150px;max-width:calc(100vw - 36px)}
   .cp.normal{resize:both}
@@ -127,12 +127,12 @@ body:has(form[data-form=ordner]) .cp-stern{display:none}
 
 .cp-form .passwort-zeigen{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
 .cp-form .passwort-zeigen input{width:18px;height:18px;margin:0}
-/* 0.9.56 Unten frei (wie FA 2.28.133): ✦ und Fenster stehen über einer eingeblendeten Android-Navigationsleiste (`--unten-frei`, app.css). */
-.cp-stern{bottom:calc(78px + var(--unten-frei,0px))}
-@media(min-width:1000px){.cp-stern{bottom:calc(18px + var(--unten-frei,0px))}}
-.cp{bottom:calc(8px + var(--unten-frei,0px));max-height:calc(100svh - 16px - env(safe-area-inset-top,0px) - var(--unten-frei,0px))}
-.cp.voll{padding-bottom:var(--unten-frei,0px)}
-@media(min-width:900px){.cp{bottom:calc(18px + var(--unten-frei,0px));max-height:calc(100svh - 36px - var(--unten-frei,0px))}}
-.cp-unten-mass{position:fixed;left:0;bottom:0;width:0;height:var(--unten-frei,0px);visibility:hidden;pointer-events:none}
+/* 0.9.56 Unten frei (wie FA 2.28.133): ✦ und Fenster stehen über einer eingeblendeten Android-Navigationsleiste (`--sicher-unten`, app.css). */
+.cp-stern{bottom:calc(78px + var(--sicher-unten,0px))}
+@media(min-width:1000px){.cp-stern{bottom:calc(18px + var(--sicher-unten,0px))}}
+.cp{bottom:calc(8px + var(--sicher-unten,0px));max-height:calc(100svh - 16px - var(--sicher-oben,0px) - var(--sicher-unten,0px))}
+.cp.voll{padding-bottom:var(--sicher-unten,0px)}
+@media(min-width:900px){.cp{bottom:calc(18px + var(--sicher-unten,0px));max-height:calc(100svh - 36px - var(--sicher-unten,0px))}}
+.cp-unten-mass{position:fixed;left:0;bottom:0;width:0;height:var(--sicher-unten,0px);visibility:hidden;pointer-events:none}
 /* Einstellungen (0.9.59): der ✦ läge auf den unteren Zeilen; der Co-Pilot hat dort seine eigene Zeile. */
 body:has(.fenster.einst) .cp-stern{display:none!important}

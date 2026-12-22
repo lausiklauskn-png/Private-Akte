@@ -190,7 +190,7 @@
     const teile = [...document.body.children].filter(e => !['cp', 'cp-stern', 'glocke', 'toast', 'tipp'].includes(e.id) && !['SCRIPT', 'IFRAME', 'STYLE'].includes(e.tagName));
     return { name:o.toolName, text:teile.map(e => e.innerText || '').join('\n').trim() }; }
   /* Platz: klein und normal lassen sich verschieben; mindestens 72 px bleiben im Bild. Breit (ab 900 px) gilt auch das gezogene Maß. */
-  // 0.9.56 Unten frei (wie FA 2.28.133): eine eingeblendete Android-Navigationsleiste (`--unten-frei`) zählt nicht zum Bild.
+  // 0.9.56 Unten frei (wie FA 2.28.133): eine eingeblendete Android-Navigationsleiste (`--sicher-unten`) zählt nicht zum Bild.
   function untenFrei(){
     let m = document.querySelector('.cp-unten-mass');
     if (!m) { m = document.createElement('div'); m.className = 'cp-unten-mass'; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); }

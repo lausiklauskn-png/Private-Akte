@@ -62,11 +62,11 @@ const liste = Object.entries(QUELLEN.android.dateien).flatMap(([k, d]) => d.map(
 // Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor kommt aus dem Klon.
 const EIGENE = ['PaTresorPlugin'];
 soll('Eigene Plugins der Hülle nur die benannten', angemeldet.filter((kl) => !kl.includes('.')).every((kl) => EIGENE.includes(kl)) && EIGENE.every((n) => existsSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n + '.java')));
-// 0.9.56 Unten frei (wie FA 2.28.133): eine sichtbare Navigationsleiste über der Seite kommt als --unten-frei an die Seite (rohe Insets gegen die
+// 0.9.56 Unten frei (wie FA 2.28.133): eine sichtbare Navigationsleiste über der Seite kommt als --sicher-unten an die Seite (rohe Insets gegen die
 // Unterkante der WebView, eigener Umgang der WebView mit den Insets bleibt, Wert auch im Speicher der Seite für ein Neuladen).
 const untenFrei = (q) => /isVisible\(WindowInsetsCompat\.Type\.navigationBars\(\)\)/.test(q) && q.includes('getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())')
-  && q.includes("'--unten-frei'") && q.includes('ViewCompat.onApplyWindowInsets(v, insets)') && q.includes("'pa_unten_frei'") && /super\.onCreate\(state\);\s*untenFreiAnbinden\(\);/.test(q);
-soll('MainActivity: sichtbare Navigationsleiste → CSS --unten-frei (WindowInsets, Speicher der Seite)', untenFrei(main));
+  && q.includes("'--sicher-unten'") && q.includes('ViewCompat.onApplyWindowInsets(v, insets)') && q.includes("'pa_unten_frei'") && /super\.onCreate\(state\);\s*untenFreiAnbinden\(\);/.test(q);
+soll('MainActivity: sichtbare Navigationsleiste → CSS --sicher-unten (WindowInsets, Speicher der Seite)', untenFrei(main));
 { // 0.9.58: kein Neuaufbau der Seite mitten in der Eingabe; die Schriftgröße zieht die Hülle selbst nach
   const keinNeuaufbau = (m) => { const c = ((m.match(/android:configChanges="([^"]*)"/) || [])[1] || '').split('|'); return ['orientation', 'screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'uiMode', 'fontScale', 'fontWeightAdjustment', 'locale', 'layoutDirection', 'colorMode', 'touchscreen', 'keyboard', 'keyboardHidden', 'navigation', 'grammaticalGender', 'mcc', 'mnc'].filter((x) => !c.includes(x)); };
   soll('Manifest: Schrift, Sprache, Klappen, Monitor, Maus, Tastatur, SIM bauen die Seite nicht neu auf (configChanges, 18 Einträge wie Workflow PDF Pro)', !keinNeuaufbau(manifest).length, keinNeuaufbau(manifest).join());
@@ -74,7 +74,7 @@ soll('MainActivity: sichtbare Navigationsleiste → CSS --unten-frei (WindowInse
   soll('MainActivity: Schriftgröße des Geräts wird nachgezogen (setTextZoom)', /onConfigurationChanged\(Configuration neu\) \{\s*super\.onConfigurationChanged\(neu\);[^}]*setTextZoom\(Math\.round\(100 \* neu\.fontScale\)\)/.test(main));
 }
 soll('MainActivity: Gegenprobe – ohne Anbinden erkannt', !untenFrei(main.replace('untenFreiAnbinden();\n', '')));
-soll('Seite: app.js übernimmt pa_unten_frei beim Start, app.css rechnet --unten-frei ein', lies('app.js').includes("localStorage.getItem('pa_unten_frei')") && lies('app.css').includes(':root{--unten-frei:env(safe-area-inset-bottom,0px)}'));
+soll('Seite: app.js übernimmt pa_unten_frei beim Start, app.css rechnet --sicher-unten ein', lies('app.js').includes("localStorage.getItem('pa_unten_frei')") && lies('app.css').includes(':root{--sicher-unten:env(safe-area-inset-bottom,0px)}'));
 for (const kl of angemeldet.filter((k) => !EIGENE.includes(k))) {
   const datei = liste.find(({ p }) => p.endsWith(kl.replace(/\./g, '/') + '.java'));
   soll(`${kl.split('.').pop()} kommt aus dem Klon ${datei?.k || '?'}`, !!datei);

@@ -3,7 +3,7 @@
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
 const FASSUNG = '0.9.61', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 // 0.9.56 Unten frei: die Android-Hülle merkt sich die Höhe einer eingeblendeten Navigationsleiste – nach einem Neuladen gilt sie gleich.
-try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--unten-frei', u + 'px'); } catch (e) { /* ohne Speicher */ }
+try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--sicher-unten', u + 'px'); } catch (e) { /* ohne Speicher */ }
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -73,7 +73,7 @@ const farbwahl = {};                                   // je Programm gemerkt, s
 try { const m = JSON.parse(localStorage.getItem(FARBMERK) || '{}'); for (const [k, v] of Object.entries(m || {})) if (Object.hasOwn(KACHEL, k) && WAHL.some(w => w[0] === v)) farbwahl[k] = v; } catch { /* ohne Speicher gilt die Farbe ab Werk */ }
 const farbe = ort => FARBEN[(farbwahl[ort] && farbwahl[ort] !== 'auto') ? farbwahl[ort] : KACHEL[ort]];
 const farbStil = ort => { const f = farbe(ort); return `--k1:${f.k[0]};--k2:${f.k[1]};--k3:${f.k[2]};--schrift:${f.schrift};--akz:${f.akz};--fl:${f.fl}`; };
-/* Einzeln setzen, nie cssText: der löschte --unten-frei mit (Fund 22.12.2026), nach Start und Farbwechsel lag Fixiertes wieder unter der Navigationsleiste. */
+/* Einzeln setzen, nie cssText: der löschte --sicher-unten mit (Fund 22.12.2026), nach Start und Farbwechsel lag Fixiertes wieder unter der Navigationsleiste. */
 function farbeAkte(){ for (const x of farbStil('akte').split(';')) { const i = x.indexOf(':'); if (i > 0) document.documentElement.style.setProperty(x.slice(0, i), x.slice(i + 1)); } document.querySelector('meta[name=theme-color]').content = farbe('akte').k[1]; }
 
 /* ---------- Beispieldaten (alles erfunden) ---------- */

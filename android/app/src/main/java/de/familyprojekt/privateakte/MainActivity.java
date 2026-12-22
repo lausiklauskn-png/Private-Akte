@@ -36,7 +36,7 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
     /**
      * 0.9.56 Unten frei (wie Familienakte 2.28.133 #451; Gerätefund Klaus: Tablet quer, Navigationsleiste eingeblendet – Leisten und Meldungen
      * unten lagen darunter). Liegt eine sichtbare Navigationsleiste ÜBER der Seite, bekommt die Seite ihre Höhe abzüglich des Rands, den die
-     * Hülle (SystemBars von Capacitor) schon hält, als CSS-Variable `--unten-frei` in CSS-Pixeln; 0 = Variable weg (dann gilt env(…)).
+     * Hülle (SystemBars von Capacitor) schon hält, als CSS-Variable `--sicher-unten` in CSS-Pixeln; 0 = Variable weg (dann gilt env(…)).
      * Gemessen an den rohen Insets des Fensters gegen die Unterkante der WebView – der Listener von SystemBars am DecorView bleibt unberührt;
      * an der WebView selbst läuft der eigene Umgang mit den Insets weiter (ViewCompat.onApplyWindowInsets). Der Wert steht auch im Speicher
      * der Seite (`pa_unten_frei`), damit er nach einem Neuladen gleich gilt (app.js).
@@ -66,8 +66,8 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
     private void untenFreiSenden() {
         if (bridge == null || bridge.getWebView() == null || untenFreiPx < 0) return;
         String js = untenFreiPx > 0
-            ? "document.documentElement.style.setProperty('--unten-frei','" + untenFreiPx + "px');try{localStorage.setItem('pa_unten_frei','" + untenFreiPx + "')}catch(e){}"
-            : "document.documentElement.style.removeProperty('--unten-frei');try{localStorage.removeItem('pa_unten_frei')}catch(e){}";
+            ? "document.documentElement.style.setProperty('--sicher-unten','" + untenFreiPx + "px');try{localStorage.setItem('pa_unten_frei','" + untenFreiPx + "')}catch(e){}"
+            : "document.documentElement.style.removeProperty('--sicher-unten');try{localStorage.removeItem('pa_unten_frei')}catch(e){}";
         bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript(js, null));
     }
     @Override public void onResume() { super.onResume(); untenFreiSenden(); }

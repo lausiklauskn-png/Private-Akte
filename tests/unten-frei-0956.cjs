@@ -1,5 +1,5 @@
 // Probe „Unten frei“ (0.9.56, wie Familienakte 2.28.133 #451; Gerätefund Klaus: Tablet quer, Android-Navigationsleiste eingeblendet – Leisten und
-// Meldungen unten lagen darunter). Simulierte Systemleiste 48 px: die Hülle setzt `--unten-frei: 48px` (wie MainActivity aus den WindowInsets), eine
+// Meldungen unten lagen darunter). Simulierte Systemleiste 48 px: die Hülle setzt `--sicher-unten: 48px` (wie MainActivity aus den WindowInsets), eine
 // dunkle Fläche steht für die Leiste. Geprüft bei 360×740 und 1280×800: Meldung (Toast), Leiste „Stapel prüfen“, ✦, Fenster des Co-Piloten und ein
 // offenes Fenster der Akte liegen mindestens 8 px darüber; ohne Leiste unverändert; Gegenprobe im Lauf: Hülle gibt nichts weiter → Stapel-Leiste und
 // Co-Pilot verdeckt. GEGEN=1: die Hülle gibt den Wert nie weiter (alter Stand) → rot.
@@ -21,7 +21,7 @@ if (FOTOS) fs.mkdirSync(ORT, { recursive: true });
     await p.waitForSelector('#cp-stern', { state: 'attached', timeout: 15000 }).catch(() => {});
     const leiste = (px, frei = px) => p.evaluate(([px, frei]) => {
       document.getElementById('probe-systemleiste')?.remove();
-      if (frei) document.documentElement.style.setProperty('--unten-frei', `${frei}px`); else document.documentElement.style.removeProperty('--unten-frei');
+      if (frei) document.documentElement.style.setProperty('--sicher-unten', `${frei}px`); else document.documentElement.style.removeProperty('--sicher-unten');
       if (px) { const d = document.createElement('div'); d.id = 'probe-systemleiste'; d.textContent = 'Systemleiste (simuliert)';
         d.style.cssText = `position:fixed;left:0;right:0;bottom:0;height:${px}px;z-index:2147483647;background:rgba(0,0,0,.82);color:#fff;font:12px sans-serif;display:grid;place-items:center;pointer-events:none`; document.body.append(d); }
     }, [px, GEGEN === '1' ? 0 : frei]);
