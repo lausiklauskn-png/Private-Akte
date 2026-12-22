@@ -80,6 +80,7 @@ export const rahmenPersonImText = (text: string): PersonTreffer | null => {
   return r ? { id: r.id, name: r.name, treffer: [...r.treffer], sicher: r.sicher } : null;
 };
 /** FA 2.28.128 (HS5 19.12.): alle Personen der Akte als Haushalt (haushaltFuerRahmen des Klons) – keine Anschrift, Nummern, Geburtsdatum. */
-export const rahmenHaushalt = (): HaushaltFuerRahmen | null => haushaltFuerRahmen(haushaltQuelle);
+/** `null` heißt nur „die Akte lädt noch“ (der Organizer hält dann den KI-Auftrag an); ohne Personen kommt eine leere Liste (HS5 22.12.2026). */
+export const rahmenHaushalt = (): HaushaltFuerRahmen | null => haushaltFuerRahmen(haushaltQuelle) || (geladen ? { name: "", personen: [] } : null);
 /** Wahl „Gesundheit verdeckt / frei“ des ✦ – im Zweifel „verdeckt“. */
 export const rahmenGesundheit = (): "verdeckt" | "frei" => { try { return gesundheitVerdecken() ? "verdeckt" : "frei"; } catch { return "verdeckt"; } };

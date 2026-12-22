@@ -67,9 +67,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 ## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.61
 
 - Hoch und am Tablet quer war schon alles frei (`--unten-frei`, 0.9.56). **Quer am Handy** steht die Android-Leiste rechts oder links und liegt über der Seite (Ziel-SDK 36): ⋯, „Finden“, Startseite,
-  Kopf und Leiste der Dokumentansicht, „‹ Akte“ im Rahmen lagen darunter. **Regel für Neues:** was bis zum Rand reicht, rechnet `--links-frei`/`--rechts-frei` (app.css = `env(safe-area-inset-…)`) mit.
-- Probe `tests/tasten-leiste-0961.cjs` 71 (vier Lagen, echte `env()`-Werte über die Entwickler-Schnittstelle des Browsers; GEGEN=1 → 24 rot), Fotos `docs/vorschau/tasten-leiste-0961/`. Am Gerät ungeprüft;
-  ältere WebViews (vor 140) rückt Capacitor selbst ein.
+  Kopf und Leiste der Dokumentansicht, „‹ Akte“ im Rahmen lagen darunter. **Regel für Neues:** unten `--unten-frei`, seitlich `--links-frei`/`--rechts-frei` (app.css; das Größere aus `env(safe-area-inset-…)` und
+  `--safe-area-inset-…` von Capacitor), nie `env()` direkt.
+- Probe `tests/tasten-leiste-0961.cjs` 143 (sieben Lagen: Tasten hoch/quer rechts/quer links, Tablet, Wischgesten, Klapphandy samt Aufklappen, nur Capacitor-Werte; dazu Workflow PDF im Rahmen, letzte Listenzeile,
+  offene Tastatur am Co-Piloten; GEGEN=1 → 39 rot), Fotos `docs/vorschau/tasten-leiste-0961/`. Am Gerät ungeprüft.
+- **Haushalt für den Organizer:** `rahmen.haushalt()` ist nur noch `null`, solange die Akte lädt (der Organizer hält dann an); ohne Personen `{ name: "", personen: [] }`. Probe `person-im-text` 16.
+- **Rest in 0.9.60 behoben:** `anfangSichern` ließ Ziffern einer IBAN stehen, wenn ein Ausschnitt genau an deren Leerzeichen begann (Fund der FA). Probe `ki-schnitt-0960` 30.
 
 ## KI-Maske dichter (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-maske`, Fassung 0.9.60 (Code 150), auf `main` (#265), Ausgabe durch HS5
 

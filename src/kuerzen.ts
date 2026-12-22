@@ -24,7 +24,7 @@ export function endeSichern(text: string, mitten = true): string {
 /** Anfang eines Ausschnitts, der mitten im Text beginnt: das erste (halbe) Wort und eine fortgesetzte Nummer oder ein Name fallen weg (höchstens `hoechstens` Zeichen). */
 export function anfangSichern(text: string, hoechstens = 55): string {
   if (alt()) return text;
-  let s = text.replace(/^\S+\s*/, ""); const ende = text.length - hoechstens;
+  let s = /^\s/.test(text) ? text.trimStart() : text.replace(/^\S+\s*/, ""); /* beginnt der Ausschnitt mit einem Leerzeichen, ist das erste Wort ganz – die Nummer davor kann trotzdem angefangen haben */ const ende = text.length - hoechstens;
   for (;;) { const m = /^(\S+)\s*/.exec(s); if (!m || !offen(m[1]) || s.length - m[0].length < ende) return s; s = s.slice(m[0].length); if (/[.:;,]$/.test(m[1])) return s; }
 }
 /** Text auf höchstens `max` Zeichen kürzen, ohne eine halbe Angabe stehen zu lassen. */

@@ -103,11 +103,13 @@ const TEILE = {
     const d = await p.evaluate(async t => { const w = await PrivateAkteRahmen.kiDirekt(); if (!w.fragen) return w.grund; try { await w.fragen(t); return 'gesendet'; } catch (e) { return e.message; } }, SCHREIB['weiches Trennzeichen U+00AD']); soll('D Direkt-Weg der Rahmen: ein übersehener Name mit weichem Trennzeichen geht nicht hinaus', /Nicht gesendet/.test(d), d);
     soll('keine Seitenfehler (Schreibweisen)', !p.fehler.length, p.fehler.join()); await ctx.close(); },
   async baustein(){ const m = { exports:{} }; if (GEGEN === '1') globalThis.__kuerzenAlt = true;
-    new Function('module', 'exports', buildSync({ entryPoints:[path.join(__dirname, '../src/kuerzen.ts')], bundle:true, write:false, format:'cjs' }).outputFiles[0].text)(m, m.exports); const { sicherKuerzen } = m.exports;
+    new Function('module', 'exports', buildSync({ entryPoints:[path.join(__dirname, '../src/kuerzen.ts')], bundle:true, write:false, format:'cjs' }).outputFiles[0].text)(m, m.exports); const { sicherKuerzen, anfangSichern } = m.exports;
     const brief = `Sehr geehrte Damen und Herren, wir buchen den fälligen Betrag von Ihrem Konto ab. Kontoinhaber: Mara Testfeld, Lindenweg 12, 12345 Musterstadt, IBAN ${IBAN}, Telefon (0171) 555 01 23, Steuernummer 12/345/67890.\nWir danken für Ihr Vertrauen und grüßen freundlich.`;
     const ganz = [IBAN, 'Mara Testfeld', '(0171) 555 01 23', '12/345/67890'], stueck = [/DE89|3704|0044|0532|0130/, /Mara|Testf/, /0171|555/, /12\/3/], halb = [];
     for (let n = 20; n < brief.length; n++) { const k = sicherKuerzen(brief, n); stueck.forEach((s, i) => { if (s.test(k) && !k.includes(ganz[i])) halb.push(`${n}: ${k.slice(-30)}`); }); if (k.length > n) halb.push(`${n}: länger`); }
     soll('C jeder Schnitt durch einen Brief: keine halbe IBAN, kein halber Name, keine halbe Nummer', !halb.length, halb.slice(0, 3).join(' | '));
+    const vorn = []; for (let n = 1; n < IBAN.length; n++) { const k = anfangSichern(IBAN.slice(n) + ' und danach folgt der übrige text der unterlage'); if (/\d/.test(k)) vorn.push(`${n}: „${k.slice(0, 24)}“`); }
+    soll('C Ausschnitt beginnt an jeder Stelle einer IBAN, auch genau am Leerzeichen: kein Rest davon', !vorn.length, vorn.join(' | '));
     const t0 = Date.now(); sicherKuerzen(`${fuell(300)}${'9'.repeat(3000)}, bitte ${fuell(90)}`, 3390); sicherKuerzen('A'.repeat(200000), 100000); soll('C sehr lange Ziffernfolge: rechnet sofort', Date.now() - t0 < 500, `${Date.now() - t0} ms`);
     soll('C kurzer Text bleibt, wie er ist', sicherKuerzen(brief, 5000) === brief); },
 };

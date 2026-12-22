@@ -335,7 +335,7 @@ details.klapp[open]>summary{margin-bottom:8px}
 .menue .gtun button+button{border-left:1px solid var(--line);border-radius:0 12px 12px 0}
 /* Seitenleiste am Handy: Griff am rechten Rand, Maße wie in der Familienakte (dort globals.css, .seitenleiste). Nur schmal. */
 /* Der Griff sitzt unterhalb der Mitte: manche Handys haben oben rechts ihre eigene Seitenleiste (Samsung), die soll nicht mit dieser zusammenfallen. */
-.seitenleiste{position:fixed;top:64%;right:0;transform:translateY(-50%);z-index:45;padding-right:env(safe-area-inset-right,0px)}
+.seitenleiste{position:fixed;top:64%;right:0;transform:translateY(-50%);z-index:45;padding-right:var(--rechts-frei,0px)}
 .seitenleiste-griff{display:grid;place-items:center;width:18px;height:76px;padding:0;border:1px solid var(--navy2);border-right:0;border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--navy) 72%,transparent);box-shadow:-2px 3px 10px rgba(11,49,84,.18)}
 .seitenleiste-griff span{width:4px;height:32px;border-radius:4px;background:rgba(255,255,255,.85)}
 .seitenleiste-griff:hover,.seitenleiste-griff:focus-visible{background:var(--navy)}
@@ -377,7 +377,7 @@ body:has(#rahmenort:not(:empty)) .seitenleiste,body:has(#fensterort:not(:empty))
 .vorliste .marke2{display:none}
 
 .seitenleiste-griff{touch-action:none}
-.seitenleiste.links{right:auto;left:0;padding-right:0;padding-left:env(safe-area-inset-left,0px)}
+.seitenleiste.links{right:auto;left:0;padding-right:0;padding-left:var(--links-frei,0px)}
 .seitenleiste.links .seitenleiste-griff{border:1px solid var(--navy2);border-left:0;border-radius:0 12px 12px 0;box-shadow:2px 3px 10px rgba(11,49,84,.18)}
 .seitenleiste.links .seitenleiste-knoepfe{border:1px solid var(--line);border-left:0;border-radius:0 14px 14px 0;box-shadow:6px 8px 26px rgba(11,49,84,.22)}
 /* beim Ziehen: rund, mit vier Pfeilen */
@@ -894,7 +894,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 /* 0.9.56 Unten frei (wie Familienakte 2.28.133 #451; Gerätefund Klaus: Tablet quer, Android-Navigationsleiste eingeblendet – Leisten und Meldungen
    unten lagen darunter). `--unten-frei` = Höhe der Systemleiste, die gerade ÜBER der Seite liegt: ab Werk `env(safe-area-inset-bottom)`, in der
    Android-Hülle setzt MainActivity sie aus den WindowInsets. Alles, was unten fixiert ist, steht mindestens 8 px darüber. Probe `unten-frei-0956`. */
-:root{--unten-frei:env(safe-area-inset-bottom,0px)}
+:root{--unten-frei:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))}
 .toast{bottom:calc(92px + var(--unten-frei))}
 .kopie-meldung{bottom:calc(140px + var(--unten-frei))}
 .stapelleiste{bottom:calc(12px + var(--unten-frei))}
@@ -931,8 +931,9 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .einst-zur .icon{width:14px;height:14px}
 
 /* 0.9.61 Seitlich frei (Fund von Klaus' Handy an Workflow PDF Pro): quer am Handy steht die Drei-Tasten-Leiste rechts oder links und liegt ab Ziel-SDK 36 über der
-   Seite. `--rechts-frei`/`--links-frei` = env(safe-area-inset-…); Seite, Fenster, Menü, Rahmen und Dokumentansicht rücken davor weg. Probe `tasten-leiste-0961`. */
-:root{--rechts-frei:env(safe-area-inset-right,0px);--links-frei:env(safe-area-inset-left,0px)}
+   Seite. EIN gemeinsamer Wert je Seite: `--unten-frei` (oben, 0.9.56), `--rechts-frei`, `--links-frei` = env(safe-area-inset-…) oder, wo die WebView ihn nicht
+   kennt, `--safe-area-inset-…` von Capacitor; Seite, Fenster, Menü, Rahmen und Dokumentansicht rücken davor weg. Probe `tasten-leiste-0961`. */
+:root{--rechts-frei:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px));--links-frei:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px))}
 body{padding-left:var(--links-frei);padding-right:var(--rechts-frei)}
 .schleier{padding-left:var(--links-frei);padding-right:var(--rechts-frei)}
 .menue>div,.menue.leistenmenue>div{right:calc(10px + var(--rechts-frei));max-width:calc(100vw - 20px - var(--rechts-frei) - var(--links-frei))}
