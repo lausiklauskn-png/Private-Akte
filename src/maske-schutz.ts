@@ -62,34 +62,15 @@ export function mailsVerdecken(text: string, map: Record<string, string>, bleibt
   const t = text.replace(/[\p{L}\d._%+@-]+/gu, (z) => /@[\p{L}\d-]+\.[\p{L}\d.-]*\p{L}{2}/u.test(z) ? z.replace(/[\p{L}\d][\p{L}\d._%+-]*@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/gu, adresse) : z);
   return { text: t, map: neu };
 }
-/** Straßen, die die Maske der Familienakte (Stand 2.28.137) mitten im Satz stehen ließ (Fund hier 22.12.2026, auch in 0.9.60/0.9.61): „Karl-Marx-Straße 5“, „Alte Straße 5“,
- *  „Platz der Republik 1“, „Lerchenstieg 14“. Sie kannte das Straßenwort nur klein am Ende des letzten Worts. Nur mit Hausnummer; Zahlen mit Einheit („Weg 5 km“) nicht. Fällt weg, wenn
- *  der Klon es kann. Jedes Muster setzt nur an einem Wortanfang an, mit fester Höchstzahl an Teilen. */
 /** Hinter dem Komma ohne Leerzeichen steht keine Kommazahl, sondern die Wohnung oder die Postleitzahl: „Lindenweg 17,2. OG“, „Alte Straße 5,24103 Kiel“ (Familienakte 2.28.137 ließ die Straße dann stehen) */
 const S_WOHNUNG = "(?:\\d{1,2}[ \\t]?\\.?[ \\t]?(?:OG|UG|DG|EG|HH|VH|Whg|WE|Zi|[Oo]bergeschoss|[Gg]eschoss|[Dd]achgeschoss|[Ss]tock(?:werk)?|[Ee]tage|[Tt]reppen?|[Zz]immer|[Ww]ohnung|[Aa]ufgang|[Ee]ingang|[Ll]inks|[Rr]echts)(?!\\p{L})|\\d{5}[ \\t]+\\p{Lu})";
 const S_ZAHL = `[ \\t]{0,2}[1-9]\\d{0,2}(?:[ \\t]?[a-ln-zA-LN-Z](?![\\p{L}\\p{N}.]))?(?:[ \\t]?[-–/][ \\t]?[1-9]\\d{0,2}[a-zA-Z]?)?(?![\\p{L}\\p{N}]|[.,:](?!${S_WOHNUNG})\\d|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|km|m|Meter|Minuten|Stunden|Tage|Wochen|Monate|Jahre)(?![\\p{L}]))`;
 const S_WORT = "(?:[Ss]tra(?:ß|ss)e|[Ss]tr\\.?|[Ww]eg|[Aa]llee|[Pp]latz|[Gg]asse|[Rr]ing|[Dd]amm|[Uu]fer|[Cc]haussee|[Ss]tieg|[Ss]teig|[Pp]fad|[Hh]of|[Mm]arkt|[Bb]erg|[Ff]eld|[Gg]arten|[Pp]ark|[Pp]romenade|[Bb]rücke|[Gg]raben|[Ww]all|[Tt]wiete|[Rr]edder|[Kk]amp|[Ss]tiege|[Ss]iedlung)";
 const S_ALLEIN = "(?:Stra(?:ß|ss)e|Str\\.?|Weg|Allee|Platz|Gasse|Ring|Damm|Ufer|Chaussee|Promenade|Wall|Graben|Stieg|Steig|Pfad|Twiete)"; // steht für sich: „Alte Straße“, „Neuer Wall“
-const S_ANFANG = "(?<![\\p{L}\\p{N}-])", S_TRENN = "-(?:[ \\t]{0,3}\\r?\\n[ \\t]{0,3})?"; // auch „Karl-Marx-⏎Straße 5“
-/** Wörter, die vor „Platz 3“ oder „Weg 5“ stehen, ohne dass es eine Straße ist */
-const S_KEIN_NAME = "(?!(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einen|Einem|Einer|Kein|Keine|Auf|In|Im|Am|An|Um|Zu|Zum|Zur|Von|Vom|Bei|Beim|Mit|Für|Und|Oder|Nach|Dies(?:e[rsmn]?)?|Jede[rsmn]?|Ihre?|Unsere?|Meine?|Deine?|Seine?|Welche[rs]?|Erste[rs]?|Zweite[rs]?|Dritte[rs]?|Letzte[rs]?|Nächste[rs]?|Tabelle|Reihe|Seite|Spalte|Zeile|Anlage|Abschnitt|Punkt|Anschrift|Adresse|Stra(?:ß|ss)e)[ ])";
-/** Am Wort hängende Endungen, die die Maske der Familienakte nicht kennt (Prüftexte des Datei-Organizers), und gewöhnliche Wörter, die so enden */
-const S_ENDE = "(?:stieg|steig|pfad|hof|promenade|twiete|redder|kamp|stiege|siedlung|markt|graben|wall|winkel|berg|brücke|wiese|wiesen)";
-const S_KEINE = "(?!(?:(?:An|Ab|Auf|Aus|Ein|Um|Zu|Über|Wieder)stieg|\\p{L}{2,15}(?:an|ab|auf|aus|ein|um)stieg|(?:Bahn|Bürger|Geh)steig|(?:Bahn|Fried|Innen|Bau|Hinter|Gerichts|Schul|Pausen|Betriebs|Bauern|Reiter|Wert(?:stoff)?|Recycling)hof|(?:Super|Bau|Arbeits|Aktien|Floh|Wochen|Weihnachts|Getränke|Verbraucher|Fach|Elektro|Garten|Finanz|Kapital|Wohnungs|Immobilien|Jahr|Bio|Drogerie)markt|(?:Erd|Schutz)wall|(?:Lehr|Datei|Such)pfad|(?:Blick|Neigungs|Kurs)winkel|(?:Zahn|Kronen|Reste)brücke)(?!\\p{L}))";
+const S_ANFANG = "(?<![\\p{L}\\p{N}-])";
 /** Vor dem Bindestrich steht kein Name, sondern eine Art: „Zahlungs-Weg 3“, „VIP-Platz 3“ */
 const S_ZUSATZ = "(?:\\p{L}{0,20}(?:ungs|eits|ions|täts|dienst|schul|rechts|rufs)|VIP|X|Kfz|KFZ|Pkw|PKW|Lkw|LKW|SB)";
-const STRASSEN = new RegExp([
-  `${S_ANFANG}(?!${S_ZUSATZ}-${S_WORT}[ \\t]?\\d)\\p{L}[\\p{L}.'’]{0,30}${S_TRENN}(?:[\\p{L}.'’]{1,30}${S_TRENN}){0,8}${S_WORT}${S_ZAHL}`, // Karl-Marx-Straße 5, St.-Johannes-Str. 4 – nicht „Zahlungs-Weg 3“
-  `${S_ANFANG}${S_KEIN_NAME}\\p{Lu}[\\p{L}.'’-]{1,30}(?:[ ](?:von|van|vom|zu|zum|zur|de|der|den|dem|\\p{Lu}[\\p{L}.'’-]{1,30})){0,3}[ ]${S_ALLEIN}${S_ZAHL}`, // Alte Straße 5, Karl von Ossietzky Straße 5
-  `${S_ANFANG}(?:(?:Am|An der|An den|Auf dem|Auf der|Im|In der|Zum|Zur)[ ])?${S_KEIN_NAME}\\p{Lu}\\p{Ll}{2,20}e[rnms]?[ ](?:Markt|Hof|Berg|Feld|Garten|Kamp|Park|Brücke)${S_ZAHL}`, // Am Alten Markt 7, Rotes Feld 3
-  `${S_ANFANG}(?:Stra(?:ß|ss)e|Str\\.|Platz|Allee|Weg|Ring|Ufer|Gasse|Brücke|Promenade)[ ](?:der|des|dem|den|am|an der|im|in der|zum|zur|von|vom)[ ](?:\\d{1,2}\\.[ ])?\\p{Lu}[\\p{L}-]{1,30}(?:[ ]\\p{Lu}[\\p{L}-]{1,30}){0,2}${S_ZAHL}`, // Straße des 17. Juni 5
-  `${S_ANFANG}${S_KEINE}(?:\\p{Lu}\\p{Ll}{2,20}${S_ENDE}|\\p{Lu}{3,20}${S_ENDE.toUpperCase()})${S_ZAHL}`, // Lerchenstieg 14, Kornmarkt 7, MÜHLGRABEN 12
-  `${S_ANFANG}\\p{Lu}(?:\\p{Ll}{1,30}|\\p{Lu}{1,30})(?:[Ss][Tt][Rr](?:[Aa](?:ß|[Ss][Ss])[Ee])?\\.?|[Ww][Ee][Gg]|[Aa][Ll][Ll][Ee][Ee]|[Pp][Ll][Aa][Tt][Zz]|[Gg][Aa][Ss][Ss][Ee]|[Rr][Ii][Nn][Gg]|[Dd][Aa][Mm][Mm]|[Uu][Ff][Ee][Rr])[ \\t]{0,2}[1-9]\\d{0,2}[ \\t]?[a-zA-Z]?(?=[.,:]${S_WOHNUNG})`, // Lindenweg 17,2. OG
-].join("|"), "gu");
-/** Die Straßen im Text, dazu ihr Name ohne Nummer („… Die Karl-Marx-Straße ist gesperrt“): wer als Anschrift dasteht, bleibt es auch ohne Hausnummer. */
-export const strassenFunde = (text: string): string[] => (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? []
-  : [...new Set((text.match(STRASSEN) || []).flatMap((x) => { const s = x.trim(); return [s, s.replace(/[ \t]*[1-9]\d{0,2}(?:[ \t]?[a-zA-Z])?(?:[ \t]?[-–/][ \t]?\d{1,3}[a-zA-Z]?)?$/, "")]; }))].filter((x) => x.length > 5);
-/** Dieselben Wörter für die Maske des Organizers, die sie seit 0.4.53 als Straße nimmt: sie bleiben beim Sortieren lesbar. */
+/** Die Maske des Organizers nimmt sie seit 0.4.53 als Straße: sie bleiben beim Sortieren lesbar. */
 const S_ART = new RegExp(`${S_ANFANG}${S_ZUSATZ}-${S_WORT}[ \\t]?\\d{1,3}(?![\\p{L}\\p{N}])`, "gu");
 export const keineStrassen = (text: string): string[] => [...new Set((text.match(S_ART) || []).flatMap((x) => [x, x.replace(/[ \t]?\d+$/, "")]))];
 /** Angaben, die eine Maske stehen ließ, durch ihren Platzhalter ersetzen (wie die Mail-Adressen). `bleibt`: Freigegebenes. */
@@ -107,7 +88,6 @@ export function strassenRest(text: string, map: Record<string, string>): { text:
   const neu = { ...map }; let n = 1;
   return { text: text.replace(STRASSEN_REST, (s) => { let k = Object.keys(neu).find((x) => neu[x] === s); if (!k) { while (`⟦ADRESSE-${n}⟧` in neu) n++; k = `⟦ADRESSE-${n}⟧`; neu[k] = s; } return k; }), map: neu };
 }
-export const strassenVerdecken = (text: string, map: Record<string, string>, bleibt: string[] = []) => resteVerdecken(text, map, bleibt, rohFunde(text, strassenFunde).map((value) => ({ type: "ADRESSE", value })));
 /** Rufnummern ohne „Tel.“ davor, die die Masken stehen ließen (Fund HS-WPP über HS5 22.12.2026, hier an 0.9.62 nachgemessen): „+49 (0) 4321 987654“, „0049 (0) 171 …“, „+49 (4321) …“,
  *  „04321 / 98 76 54“, „(0 43 21) 98 76 54“. Je Ziffer ein Schritt mit fester Höchstzahl. „00…“ und „0…/“ nie hinter einer Ziffer: „DE89 3704 0044 0532 …“ ist eine IBAN. */
 const T_TRENN = "(?:[ \\t\\u00a0]?(?:[-–/][ \\t\\u00a0]?)?)", T_ENDE = "(?<![ \\t\\u00a0]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)", T_FREI = "(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,-]{1,2})", T_KLAMMER = "\\(\\d(?:[ ]?\\d){0,6}\\)";
@@ -119,8 +99,10 @@ const TELEFONE = new RegExp([
 ].join("|"), "gu");
 /** Beträge und Messwerte („+12 000 000 Euro“) und Aktenzeichen mit Jahr („0123/2026“) sind keine Rufnummern. */
 const T_KEINE = /^[ \t\u00a0]*(?:€|%|(?:Euro|EUR|kWh|km|kg|m³|m²|Stück)(?!\p{L}))/u;
+/** „0049 (0) 171 5550123 40 EUR“: die letzte Zahl gehört zum Betrag, die Rufnummer davor bleibt eine (0.9.64; bis 0.9.63 blieb sie dann ganz stehen). „+12 000 000 000 Euro“ ist keine. */
+const T_VOR_BETRAG = (n: string): string => { const v = n.replace(/[ \t\u00a0]\d{1,3}$/, ""); return v === n || /^\+?\d{1,3}(?:[ \u00a0]\d{3})+$/.test(v) ? "" : v; };
 export const telefonFunde = (text: string): string[] => (globalThis as { __telefonAlt?: boolean }).__telefonAlt ? []
-  : [...new Set([...text.matchAll(TELEFONE)].filter((m) => { const z = m[0].replace(/\D/g, "").length; return z >= 7 && z <= 17 && !/\/(?:19|20)\d\d$/.test(m[0]) && !T_KEINE.test(text.slice(m.index + m[0].length, m.index + m[0].length + 12)); }).map((m) => m[0]))];
+  : [...new Set([...text.matchAll(TELEFONE)].map((m) => T_KEINE.test(text.slice(m.index + m[0].length, m.index + m[0].length + 12)) ? T_VOR_BETRAG(m[0]) : m[0]).filter((n) => { const z = n.replace(/\D/g, "").length; return z >= 7 && z <= 17 && !/\/(?:19|20)\d\d$/.test(n); }))];
 /** Die Hülle sucht im geglätteten Text und verdeckt die Stellen im Text mit seinen eigenen Zeichen: „Alte\u202fStraße\u20095“, „+49\u202f(0)…“, „987\u00ad654“ standen sonst da (0.9.63). */
 const R_ZEICHEN = (c: string): string => c === " " ? "\\s" : c === "-" ? "[-\\u2010-\\u2015\\u2212\\ufe58\\ufe63\\uff0d]" : /\d/.test(c) ? `[${c}${String.fromCharCode(0xff10 + Number(c))}]` : c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 export function rohFunde(text: string, suchen: (t: string) => string[]): string[] {
@@ -150,8 +132,8 @@ export function torSichern<T extends { verdecken: (text: string, map: Record<str
     if (aus()) return tor.verdecken(text, map);
     // Fremde Platzhalter müssen vor den Merkern der Hülle weg; `fremdeImKlon` ebnet den ganzen Text, darum nur, wenn welche dastehen
     const t = /[⟦⟧]|\[\[/.test(glaetten(text)) ? fremdeImKlon(glaetten(text), map).text : fuerDieMaske(text);
-    const eigene = (roh: string) => { const v = mailsVerdecken(roh, map, frei), n = telefonVerdecken(v.text, v.map, frei); return strassenVerdecken(n.text, n.map, frei); };
-    let g = eigene(t); const glatt = glaetten(g.text), offen = glatt === g.text || (globalThis as { __rohAlt?: boolean }).__rohAlt ? [] : [...telefonFunde(glatt), ...strassenFunde(glatt)].filter((x) => !frei.some((f) => f.trim().toLowerCase().includes(x.toLowerCase())));
+    const eigene = (roh: string) => { const v = mailsVerdecken(roh, map, frei); return telefonVerdecken(v.text, v.map, frei); };
+    let g = eigene(t); const glatt = glaetten(g.text), offen = glatt === g.text || (globalThis as { __rohAlt?: boolean }).__rohAlt ? [] : telefonFunde(glatt).filter((x) => !frei.some((f) => f.trim().toLowerCase().includes(x.toLowerCase())));
     if (offen.length) g = eigene(glaetten(t)); // eine Schreibweise, die sich nicht zurückführen lässt: dann geht der geglättete Text
     const r = tor.verdecken(g.text, g.map);
     return r.leck ? { ...r, map } : r;

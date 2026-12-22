@@ -66,7 +66,7 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
-import { ganzeAngaben, glaetten, fremdeEntschaerfen, keineStrassen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenFunde, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { ganzeAngaben, glaetten, fremdeEntschaerfen, keineStrassen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 import { dokumentBauen, FASSUNG_VON, fassungenLesen, DOK_DB, STRICHE_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
 
@@ -1412,12 +1412,13 @@ const kisort = {
     // Die Maske des Organizers kennt die Akte nicht: „Brief an Jörg Müller“ ohne Anrede blieb lesbar (22.12.2026). Darum geht mit, wer und was in der Akte steht.
     await akten.lesen(); const namen = rahmenBekannt(), alles = mit.map((x) => x.text).join("\n");
     // Volle Namen ohne Anrede zuerst: sonst nähme die Maske aus „Mara Testfeld“ nur den Vornamen, wenn in der Akte eine andere Mara steht
-    // Was der Maske des Organizers entgeht („Karl-Marx-Straße 5“, „Am Alten Markt 7“ mitten im Satz, Versicherten- und Kartennummer, Handynummer am Stück): die Hülle und die Maske der Familienakte finden es
-    const reste = (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? [] : [...strassenFunde(alles).map((value) => ({ type: "ADRESSE", value })), ...maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|TELEFON|IBAN|STEUERID)$/.test(f.type))];
+    // Was der Maske des Organizers entgeht („Karl-Marx-Straße 5“, „Am Alten Markt 7“ mitten im Satz, Versicherten- und Kartennummer, Handynummer am Stück): die Maske der Familienakte findet es (seit 2.28.138 alles, vorher half die Hülle)
+    const nurAlt = (typ: string) => (globalThis as { __strassenAlt?: boolean }).__strassenAlt || typ === "TELEFON" && (globalThis as { __telefonAlt?: boolean }).__telefonAlt; // Schalter: Gegenproben
+    const reste = maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|TELEFON|IBAN|STEUERID)$/.test(f.type) && !nurAlt(f.type));
     const ausFeldern = (globalThis as { __feldNamenAlt?: boolean }).__feldNamenAlt ? [] : [...namenAusFeldern(alles), ...namenHinterAnrede(alles), ...[...feldWerte(alles), ...tabelleOhneTrenner(alles)].filter((x) => x.art === "NAME").map((x) => x.wert)]; // Schalter: Gegenprobe
     const bekannt = [...ganzeAngaben(alles, namen), ...ausFeldern, ...namenOhneAnrede(alles), ...namen];
     // Rufnummern bekommen vor der Maske einen Merker (⟦F…⟧ lässt sie stehen): sonst nähme sie aus „+49 (0) 4321 - 987654“ nur den vorderen Teil (0.9.63)
-    const rufe = telefonFunde(alles).sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
+    const rufe = [...new Set([...telefonFunde(alles), ...reste.filter((f) => f.type === "TELEFON").map((f) => f.value)])].sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
     const bau = (weitere: string[]) => ohneMaskenFehler(() => {
       const verdecken = [...new Set([...bekannt, ...weitere])];
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
