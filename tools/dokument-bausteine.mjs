@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ZIEL = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'vendor/dokument'), PIN = join(ZIEL, 'HERKUNFT.json');
-const DATEIEN = ['pro-markieren.js', 'pro-markieren.css', 'pro-zusammen.js', 'pro-zusammen.css', 'pro-ziehen.js'];
+const DATEIEN = ['pro-markieren.js', 'pro-markieren.css', 'pro-zusammen.js', 'pro-zusammen.css', 'pro-ziehen.js', 'pro-pdf-rein.js'];
 const sha = (d) => createHash('sha256').update(d).digest('hex'), args = process.argv.slice(2), wert = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 if (args.includes('--pruefen')) {
   const pin = JSON.parse(readFileSync(PIN, 'utf8')), fehler = [];

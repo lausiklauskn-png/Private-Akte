@@ -29,6 +29,8 @@ export const NAME = 'Private Akte Pro';
 /** Seiten, die in der App im Rahmen der Akte laufen und Plugins rufen. */
 export const RAHMEN_SEITEN = ['klone/privat-brain-pro/index.html', 'rahmen/datei-organizer/app/index.html', 'rahmen/workflow-pdf/index.html', 'rahmen/kalender/index.html', 'rahmen/stapel/index.html'];
 export const RAHMEN_ZEILE = '<script src="/rahmen/capacitor-rahmen.js"></script>';
+/* Private Brain ist die einzige Seite im Rahmen, die nicht über rahmen/ läuft: „weg ist weg“ (rahmen/pdf-rein.js) kommt hier dazu, vor ihrem pdf-lib. */
+export const REIN_ZEILEN = '<script src="/vendor/dokument/pro-pdf-rein.js"></script>\n<script src="/rahmen/pdf-rein.js"></script>';
 /** Diktat in der App (Klaus 24.11.2026, Galaxy Z Fold 7: Mikrofon „nicht erkannt“): die WebView hat keine eigene Spracherkennung.
  *  Der Klebstoff der Familienakte (unverändert aus dem Klon) setzt dafür Androids Sprachfenster (Plugin ProSpeech aus Private Brain
  *  Pro, schon angemeldet) an die Stelle von webkitSpeechRecognition – wie in Familienakte und Private Brain Pro. Die App nimmt nichts
@@ -59,7 +61,7 @@ export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = nul
     for (const seite of RAHMEN_SEITEN) {
       const datei = join(ziel, seite), h = readFileSync(datei, 'utf8');
       if (h.split('<head>').length !== 2) throw new Error(seite + ': <head> nicht genau einmal');
-      writeFileSync(datei, h.replace('<head>', '<head>\n' + RAHMEN_ZEILE + (DIKTAT_RAHMEN.includes(seite) ? `\n<script src="/${DIKTAT}"></script>` : '')));
+      writeFileSync(datei, h.replace('<head>', '<head>\n' + RAHMEN_ZEILE + (DIKTAT_RAHMEN.includes(seite) ? `\n<script src="/${DIKTAT}"></script>` : '') + (seite.startsWith('klone/') ? '\n' + REIN_ZEILEN : '')));
     }
   }
   // Pro-Zeichen: Kopf, Favicon, Symbole der Seite. Nur die Hülle wird angepasst, nie ein Klon.

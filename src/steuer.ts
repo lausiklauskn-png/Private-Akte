@@ -50,11 +50,19 @@ async function belegeLesen(mappe: SteuerMappe) {
   }
   return { belege, fehlend };
 }
-/** pdf-lib aus dem Klon von Workflow PDF (unverändert), erst wenn gebraucht. */
+/** pdf-lib aus dem Klon von Workflow PDF (unverändert), erst wenn gebraucht – immer zusammen mit dem Baustein pro-pdf-rein.js, der beim Speichern
+ *  weglässt, was entfernt wurde (0.9.60). Fehlt er, gibt es auch kein pdf-lib: lieber nicht bearbeiten als Entferntes unbemerkt weitergeben. */
+let pdfLibLaeuft: Promise<any> | null = null;
 export function pdfLib(): Promise<{ PDFDocument: { create: () => Promise<any>; load: (b: Uint8Array, o?: unknown) => Promise<any> } } | null> {
-  const w = window as unknown as { PDFLib?: any }; if (w.PDFLib) return Promise.resolve(w.PDFLib);
-  return new Promise((fertig) => { const s = document.createElement("script"); s.src = new URL("klone/workflow-pdf/vendor/pdf-lib.min.js", document.baseURI).href;
-    s.onload = () => fertig(w.PDFLib || null); s.onerror = () => fertig(null); document.head.appendChild(s); });
+  const w = window as unknown as { PDFLib?: any; WFPPdfRein?: any };
+  const skript = (pfad: string) => new Promise<void>((ja, nein) => { const s = document.createElement("script"); s.src = new URL(pfad, document.baseURI).href;
+    s.onload = () => ja(); s.onerror = () => nein(new Error(pfad)); document.head.appendChild(s); });
+  if (!pdfLibLaeuft) pdfLibLaeuft = (async () => {
+    if (!w.PDFLib) await skript("klone/workflow-pdf/vendor/pdf-lib.min.js"); if (!w.WFPPdfRein) await skript("vendor/dokument/pro-pdf-rein.js");
+    w.WFPPdfRein.beiFehler = () => window.dispatchEvent(new CustomEvent("pa-pdf-rest"));
+    return w.WFPPdfRein.speichernUmhuellen(w.PDFLib) ? w.PDFLib : null;
+  })().catch(() => null).then((L) => { if (!L) pdfLibLaeuft = null; return L; });
+  return pdfLibLaeuft;
 }
 async function mappePdf(mappe: SteuerMappe, situation: SteuerSituation, personen: SteuerPerson[], belege: Beleg[]) {
   const uebersicht = textAlsPdf(uebersichtText(mappe, situation, personen).replace("mit der Familienakte", "mit der Privaten Akte"), `Steuermappe ${mappe.jahr}`);

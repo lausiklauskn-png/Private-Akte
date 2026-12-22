@@ -43,7 +43,8 @@ async function eigenerName(bytes: Uint8Array): Promise<Uint8Array> {
   const doc = await L.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false }), N = (x: string) => L.PDFName.of(x); let n = 0;
   const wort = (d: any, k: string) => { try { return d.lookup(N(k))?.decodeText?.() || ""; } catch { return ""; } };
   for (const s of doc.getPages()) { const a = s.node.Annots(); if (!a) continue; for (let i = 0; i < a.size(); i++) { const d = a.lookup(i); if (d?.lookup && wort(d, "NM").startsWith("wpp-mark-") && wort(d, "T") === "Workflow PDF Pro") { d.set(N("T"), L.PDFString.of("Private Akte")); n++; } } }
-  return n ? doc.save({ useObjectStreams: false }) : bytes;
+  if (n) return doc.save({ useObjectStreams: false });
+  return (await (window as any).WFPPdfRein.bytes(bytes, L, { gepackt: true })).bytes; // Entwurf aus 0.9.59: entfernte Seiten stecken noch darin
 }
 /* Entwurf: jede Änderung liegt sofort im eigenen Speicher der App, bis sie als Fassung in der Akte steht – auch wenn Android die App beendet. */
 export const DOK_DB = "PrivateAkteDokument1";

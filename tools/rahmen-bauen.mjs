@@ -9,6 +9,7 @@
 //      bevor die Brücke läuft – ohne <base> von der alten Adresse (404). Eines allein reicht nicht (beides in der Probe gesehen).
 //      Damit <base> vor und nach dem Umstellen auf denselben Ordner zeigt, liegt die Seite spiegelbildlich zum Klon:
 //      rahmen/<Pfad im Klon>/index.html ↔ klone/<Pfad im Klon>/~rahmen.
+//      Danach pro-pdf-rein.js und rahmen/pdf-rein.js (0.9.60): PDFs aus dem Klon tragen nichts Entferntes mehr in sich.
 //   3. der Farbdatei der Privaten Akte als letztem Stylesheet,
 //   4. Workflow PDF: ohne eigene Service-Worker-Anmeldung und ohne Mycel-Knoten (wie in der Familienakte).
 // `--pruefen` vergleicht die eingecheckten Seiten mit einem frischen Bau (läuft in `npm run bau:pruefen`).
@@ -17,7 +18,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const wurzel = fileURLToPath(new URL("..", import.meta.url));
-const V = "3"; // bei jeder Änderung an Brücke oder Farbdatei erhöhen
+const V = "4"; // bei jeder Änderung an Brücke oder Farbdatei erhöhen
 const einmal = (s, was, womit, name) => { const teile = typeof was === "string" ? s.split(was) : s.split(was); if (teile.length !== 2) throw new Error(`${name}: Stelle nicht genau einmal gefunden – der Klon ist anders gebaut, nicht raten.`); return teile.join(womit); };
 
 const SEITEN = [
@@ -33,7 +34,7 @@ const SEITEN = [
 let rot = 0;
 for (const x of SEITEN) {
   let s = await readFile(wurzel + x.quelle, "utf8");
-  s = einmal(s, x.charset, `${x.charset}\n<!-- Private Akte: erzeugt von tools/rahmen-bauen.mjs aus ${x.quelle}. Nicht von Hand ändern. -->\n<script src="${x.hoch}${x.bruecke}?v=${V}"></script>\n<base href="${x.basis}">`, "<meta charset>");
+  s = einmal(s, x.charset, `${x.charset}\n<!-- Private Akte: erzeugt von tools/rahmen-bauen.mjs aus ${x.quelle}. Nicht von Hand ändern. -->\n<script src="${x.hoch}${x.bruecke}?v=${V}"></script>\n<base href="${x.basis}">\n<script src="${x.zurueck.replace("rahmen/", "")}vendor/dokument/pro-pdf-rein.js?v=${V}"></script>\n<script src="${x.zurueck}pdf-rein.js?v=${V}"></script>`, "<meta charset>");
   s = x.mehr(s);
   s = einmal(s, "</head>", `<link rel="stylesheet" href="${x.zurueck}${x.thema}?v=${V}">\n</head>`, "</head>");
   if (process.argv.includes("--pruefen")) {

@@ -41,6 +41,20 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.60 (Code 150), nicht ausgegeben
+
+- **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
+  neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
+- **Baustein `vendor/dokument/pro-pdf-rein.js`** (Fassung 1, byte-gleich aus Workflow PDF Pro @ `b492375`, Pin wie die übrigen): legt sich um `PDFDocument.save` und lässt Unerreichbares weg.
+  Hauptfenster: `pdfLib()` in `src/steuer.ts` lädt ihn immer mit (fehlt er, gibt es kein pdf-lib). **Rahmen: `rahmen/pdf-rein.js`** nimmt `window.PDFLib` entgegen und legt den Baustein darum, sobald ein Klon
+  pdf-lib lädt (Stapel prüfen, Workflow PDF, Datei-Organizer; Private Brain über `web-paket.mjs --android`) – kein Klon geändert. **Regel: jede neue Seite mit eigenem pdf-lib lädt beide Skripte davor.**
+- Scheitert das Aufräumen, wird trotzdem gespeichert und die Akte warnt (`pdfRest`, `#pdf-rest`, Ereignis/Nachricht `pa-pdf-rest`), bis die Meldung weggetippt wird.
+- **Bekannte Grenzen:** (1) Verweist eine behaltene Seite auf eine entfallene (Link), bleibt diese erreichbar und steht weiter in der Datei – Seite entfernen, Zusammenführen, Stapel prüfen; kommt mit Fassung 2
+  des Bausteins, dann `GRENZE = false` in der Probe. (2) Fassungen, die 0.9.59 schon gespeichert hat, werden nicht nachträglich geändert (öffnen, etwas ändern, speichern = saubere neue Fassung; die alte
+  bleibt daneben). Offene Entwürfe aus 0.9.59 werden beim Speichern sauber (`eigenerName`).
+- Probe `tests/pdf-rein-0960.cjs` 59 (13× bekannte Grenze gelb; GEGEN=1 Baustein aus → 15 rot, GEGEN=2 Weiche der Rahmen fehlt → 12 rot, GEGEN=3 Warnung verschwiegen → 1 rot), `test-native` + 1. Fotos
+  `docs/vorschau/pdf-rein-0960/`. Private Brain nur auf die Reihenfolge der Skripte geprüft; am Gerät ungeprüft.
+
 ## Übernahme aus Workflow PDF Pro (22.12.2026, Bausitzung der HS5; Liste `Workflow-PDF-Pro/docs/UEBERNAHME-ANDERE-APPS.md`) – Fassung 0.9.58 (Code 148), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51034532509, 51034536119, ausgelöst von HS5; Stufe 1 und Maske), nicht erneut ausgeben; Stufen 2 und 3 und Kern 1.2.6: Fassung 0.9.59 (Code 149), **veröffentlicht 22.12.2026** (Läufe 51038673217, 51038677304), Nachweis `docs/VEROEFFENTLICHUNG-0.9.59.md`, nicht erneut ausgeben; nächste 0.9.60 – Code 150
 
 - **Grundsatz (Klaus über HS5):** übernommen werden Bedienung und Verhalten, nicht das Aussehen. Die Private Akte ist nicht die Familienakte (eigene Namen, eigenes Design).
@@ -61,7 +75,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   nicht zurück; läuft unverändert über die Brücke. **Weitertippen beim Drehen und im geteilten Bildschirm:** der Kern zeichnet die Seiten bei neuer Breite neu, das Eingabefeld verschwand und der Rest
   ging verloren („Mara Te“ statt „Mara Testfeld“). `rahmen/wfpdf-bruecke.js` gibt dem Nachfolger desselben Felds Fokus und Schreibstelle zurück (Muster aus Workflow PDF Pro `bfded5a`; Schalter
   `__paOhneWache`). Probe `wfpdf-aendern-0957` 8 (GEGEN=1 → 3 rot).
-- **Stufe 2, Dokumentansicht – Fassung 0.9.59 (Code 149), nicht ausgegeben** (`dokument.js`, `dokument.css`, `src/dokument.ts` → `T().dokument`; ersetzt das Lese-Fenster von 0.4.7, `fLeser(id, seite, frage)` öffnet sie; auch Fotos):
+- **Stufe 2, Dokumentansicht – Fassung 0.9.59 (Code 149), veröffentlicht 22.12.2026** (Läufe 51038673217, 51038677304; `dokument.js`, `dokument.css`, `src/dokument.ts` → `T().dokument`; ersetzt das Lese-Fenster von 0.4.7, `fLeser(id, seite, frage)` öffnet sie; auch Fotos):
   schmaler Kopf (Zoom, Seite, Suche mit ▲▼), schwebende Leiste (rechts/links/unten, einklappbar, `pa_dok_leiste_v1` je Breite, nie über dem Text), Markieren in 5 Farben, Unterstreichen, Radieren,
   Text kopieren, Notiz am Rand, Filter, Seiten ziehen/drehen/entfernen, Zusammenführen. Auf Scans erkennt die Akte den Text beim ersten Strich (`woerterLesen`).
   - **Das Original bleibt Byte für Byte.** Speichern oder Schließen legt „Titel (Fassung n)“ daneben: gleiche Personen, Akten, Absender, Bereich, Datum, Verknüpfung document → document „Fassung von“

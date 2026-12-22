@@ -1,7 +1,7 @@
 'use strict';
 /* Dokumentansicht der Privaten Akte (0.9.59). Bedienung nach Workflow PDF Pro 1.0.30, Aussehen der Akte: schmaler Kopf, schwebende Werkzeugleiste,
    Markieren · Radieren · Notiz · Filter, Seiten ordnen, Zusammenführen. Ersetzt das frühere Lese-Fenster („Lesen und darin suchen“).
-   Bausteine byte-gleich mit Pin unter vendor/dokument/ (WFPMarkieren, WFPZusammen, WFPZiehen) – nie von Hand ändern (tools/dokument-bausteine.mjs).
+   Bausteine byte-gleich mit Pin unter vendor/dokument/ (WFPMarkieren, WFPZusammen, WFPZiehen, WFPPdfRein) – nie von Hand ändern (tools/dokument-bausteine.mjs).
    Grundsatz: das Original in der Akte bleibt, wie es ist. Jede Änderung liegt sofort als Entwurf im eigenen Speicher (T().dokument.entwurf) und wird
    beim Speichern oder Schließen eine neue, verknüpfte Fassung (src/dokument.ts). Klassisches Skript nach app.js. */
 (() => {
