@@ -70,8 +70,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Kopf und Leiste der Dokumentansicht, „‹ Akte“ im Rahmen lagen darunter. **Regel für Neues (Vorgabe für alle Apps):** nur `--sicher-oben/-unten/-links/-rechts` (app.css ganz oben; das Größere aus
   `env(safe-area-inset-…)` und `--safe-area-inset-…` von Capacitor), nie `env()` direkt, nie doppelt abziehen (`--kopfh` enthält oben schon). `--unten-frei` (0.9.56) heißt jetzt `--sicher-unten`,
   MainActivity setzt es weiter. Oben (Statusleiste) mitgeprüft: ⋯-Menü, Fenster, Vollbild und Seitenspalte berichtigt.
-- Probe `tests/tasten-leiste-0961.cjs` 151 (sieben Lagen: Tasten hoch/quer rechts/quer links, Tablet, Wischgesten, Klapphandy samt Aufklappen, nur Capacitor-Werte; dazu Workflow PDF im Rahmen, letzte Listenzeile,
+- Probe `tests/tasten-leiste-0961.cjs` 158 (sieben Lagen: Tasten hoch/quer rechts/quer links, Tablet, Wischgesten, Klapphandy samt Aufklappen, nur Capacitor-Werte; dazu Workflow PDF im Rahmen, letzte Listenzeile,
   offene Tastatur am Co-Piloten; GEGEN=1 → 39 rot), Fotos `docs/vorschau/tasten-leiste-0961/`. Am Gerät ungeprüft.
+- **Rahmen:** die Brücken von Workflow PDF und Organizer setzen `<html data-sicher="aussen">`; der Kern von Workflow PDF (ab 1.2.8) setzt damit seine eigenen Ränder auf 0, sonst rückte er doppelt ein.
 - **Haushalt für den Organizer:** `rahmen.haushalt()` ist nur noch `null`, solange die Akte lädt (der Organizer hält dann an); ohne Personen `{ name: "", personen: [] }`. Probe `person-im-text` 16.
 - **Rest in 0.9.60 behoben:** `anfangSichern` ließ Ziffern einer IBAN stehen, wenn ein Ausschnitt genau an deren Leerzeichen begann (Fund der FA). Probe `ki-schnitt-0960` 30.
 

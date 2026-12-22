@@ -10,6 +10,8 @@
 (function () {
   "use strict";
   var W = window, eingebettet = W.parent !== W;
+  // Die Akte rückt den Rahmen selbst von den Android-Leisten weg (app.css .rahmenfenster); damit setzt der Klon seine Ränder (--sicher-*) auf 0 (Absprache HS-WPP 22.12.2026, ab Kern 1.2.8)
+  document.documentElement.dataset.sicher = "aussen";
   // Adresse auf den Ordner des Klons umstellen (ohne neu zu laden): der Klon sucht seine Dateien neben seiner Adresse. „~rahmen“
   // gibt es dort nicht – ein Neuladen landet also nie auf der ungepatchten Startseite des Klons; die Akte lädt dann den Rahmen neu.
   try { if (/\/rahmen\//.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/\/rahmen\/(.*?)(index\.html)?$/, "/klone/$1~rahmen") + location.search + location.hash); } catch (e) { /* dann fehlen dem Klon Dateien */ }
