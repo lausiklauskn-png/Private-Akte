@@ -1,9 +1,9 @@
 /* Einstellungen als eine Liste mit Zustand (0.9.58): Zeilenhöhe, Zustände, Rückweg zur Liste, Tooltips und Farbe bleiben über den Neustart,
    der Farbwechsel lässt den Platz über der Navigationsleiste stehen. Alle Daten erfunden.
    python3 -m http.server 8765   (im Repo), dann: node tests/einstellungen-0958.cjs     BASIS=… anderer Port · PA_FOTOS=1 Fotos
-   GEGEN=1 …  → Hülle von vor dieser Fassung (app.js und app.css aus Commit 151d02fd) → ROT */
+   GEGEN=1 …  → Hülle von vor dieser Fassung (app.js und app.css aus Commit 942b8cad) → ROT */
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), path = require('path');
-const BASIS = process.env.BASIS || 'http://127.0.0.1:8765/', GEGEN = process.env.GEGEN === '1', ALT = '151d02fd', WURZEL = path.join(__dirname, '..');
+const BASIS = process.env.BASIS || 'http://127.0.0.1:8765/', GEGEN = process.env.GEGEN === '1', ALT = '942b8cad', WURZEL = path.join(__dirname, '..');
 let gruen = 0, rot = 0; const soll = (ok, n, m = '') => { ok ? gruen++ : rot++; console.log(`${ok ? '🟢' : '🔴 ROT:'} ${n}${ok || !m ? '' : ' – ' + m}`); };
 const alt = d => execFileSync('git', ['show', `${ALT}:${d}`], { cwd: WURZEL, maxBuffer: 3e7 }).toString();
 (async () => {
