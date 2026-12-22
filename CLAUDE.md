@@ -50,13 +50,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Fund der Familienakte, hier an acht Stellen nachgestellt: aus „DE89 3704 0044 05…“ blieb nach dem Schnitt „DE89 3704“ lesbar (Unterlage lesen, Suche, Eingang, Notiz, Seite lesen, Mail, „Mit großer KI
   sortieren“, Trennstellen im Stapel). **Anweisungsprüfung** auch ohne weiche und unsichtbare Trenner (`anweisungSichern` in `src/maske-schutz.ts`; „Ig·noriere …“ kam vorbei). Eigene Fassung statt
   `stapel-werkzeug/kern/kuerzen.ts` (FA 2.28.137): deren Muster rechnet an langen Ziffernfolgen exponentiell (gemeldet an HS5). Der Organizer im Rahmen kürzt im eigenen Klon.
-  Probe `tests/ki-schnitt-0960.cjs` 26 (GEGEN=1 → 9 rot, 2 → 1 rot, 3 → 7 rot, 4 → 1 rot), in der CI.
+  Probe `tests/ki-schnitt-0960.cjs` 27 (GEGEN=1 → 9 rot, 2 → 1 rot, 3 → 7 rot, 4 → 2 rot), in der CI.
 - **⛔ Regel: jeder Text zur KI geht zuerst durch `glaetten`** (`src/maske-schutz.ts`; Fund Private Brain, hier an 0.9.59 nachgemessen): „Test·feld“ und „DE89 37·04“ mit weichem Trennzeichen,
   Nullbreite, Richtungszeichen, Variante, festem Leerzeichen, breiten Ziffern gingen lesbar hinaus, der Wächter (`rahmen.leckPruefen`) schwieg. Eingebaut: Tor (Co-Pilot, Kopieren, Stapel),
   „Mit großer KI sortieren“, Wächter, Direkt-Weg der Rahmen (geprüft und gesendet wird derselbe Text), Namen des Profils. Bei „offen“ bleibt der Text, wie er ist.
   Auch alle Leerzeichen (U+2007, U+2009 …), U+2010–2012, U+2212, U+FE63, U+FF0D und Gedankenstriche zwischen Ziffern („0171 – 5550123“); im Satz bleibt der Gedankenstrich. Der Wächter prüft roh **und** geglättet. **Offen (Maske der Familienakte, auch mit gewöhnlichem
   Bindestrich, gemeldet an HS5):** von „Lena Testfeld-Probewald“ bleibt „-Probewald“ lesbar, wenn nur „Testfeld“ zur Akte gehört.
 - **„Mit großer KI sortieren“ kennt jetzt die Personen der Akte** (`rahmenBekannt`: Namen, Anschriften, Telefon, E-Mail, Vertragsnummern): „Brief an Jörg Müller“ ohne Anrede ging lesbar hinaus.
+  Halbe Doppelnamen der Akte („Lüdtke“ aus „Müller-Lüdtke“) verdeckt `mitDoppelnamen`. **Offen (Maske, gemeldet an HS5):** Tabellen mit Kopfzeile „Name · Vorname · Geburtsdatum“ bleiben ohne Anrede lesbar.
 - **Merker der Hülle vor der Maske haben nur noch die Form ⟦F…⟧** (Firmen ab 1, Freigaben ab 5001) und `maskieren(…, { firmen: true })`: seit FA 2.28.136 wird jede andere Klammer, die nicht in der
   Zuordnung steht, zu (…) – ⟦R1⟧/⟦E1⟧ gingen sonst kaputt („darf die KI sehen“, Firmen). Eigene Platzhalter erkennt die Maske an der Zuordnung selbst.
 - **CI (HS5 22.12.):** Job `datenschutz` in `pruefung.yml` läuft am gebauten Web-Paket: `ki-schnitt-0960`, beide Masken-Proben, Verlust, dazu ihre Gegenproben über `tests/gegenprobe.mjs <probe> <Nummern>`

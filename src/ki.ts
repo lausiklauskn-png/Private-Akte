@@ -8,7 +8,7 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
-import { anweisungSichern, fremdeEntschaerfen, glaetten, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { anweisungSichern, fremdeEntschaerfen, glaetten, mitDoppelnamen, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { endeSichern, schnitteSichern, sicherKuerzen } from "./kuerzen.ts";
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
@@ -167,7 +167,7 @@ function profilBauen(l: Lage, mitFrei = true): MaskeProfil {
   const stellen = [...new Set([...l.ak.absender, ...l.records.filter((r) => r.recordType === "organisation" && r.status !== "archiviert").map((r) => String((r.data as { name?: string }).name || "").trim())])].filter((s) => s.length >= 3);
   const bereichWoerter = l.bereiche.flatMap((b) => [b, ...b.split(/\s*[&,/]\s*|\s+und\s+/)]).map((x) => x.trim()).filter((x) => x.length >= 3);
   return profilGlaetten({
-    personen: l.ak.personen.map((p) => p.name.trim()).filter((n) => n.length >= 3 && !frei.some((f) => gleich(f, n))),
+    personen: mitDoppelnamen(l.ak.personen.map((p) => p.name.trim()).filter((n) => n.length >= 3 && !frei.some((f) => gleich(f, n)))),
     stellen,
     nieVerdecken: [...new Set([...bereichWoerter, ...l.ak.akten.map((a) => a.titel.trim()).filter((t) => t.length >= 3), ...frei])],
   });
