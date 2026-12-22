@@ -68,8 +68,8 @@ const untenFrei = (q) => /isVisible\(WindowInsetsCompat\.Type\.navigationBars\(\
   && q.includes("'--unten-frei'") && q.includes('ViewCompat.onApplyWindowInsets(v, insets)') && q.includes("'pa_unten_frei'") && /super\.onCreate\(state\);\s*untenFreiAnbinden\(\);/.test(q);
 soll('MainActivity: sichtbare Navigationsleiste → CSS --unten-frei (WindowInsets, Speicher der Seite)', untenFrei(main));
 { // 0.9.58: kein Neuaufbau der Seite mitten in der Eingabe; die Schriftgröße zieht die Hülle selbst nach
-  const keinNeuaufbau = (m) => { const c = ((m.match(/android:configChanges="([^"]*)"/) || [])[1] || '').split('|'); return ['orientation', 'screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'uiMode', 'fontScale', 'fontWeightAdjustment', 'layoutDirection', 'colorMode', 'touchscreen'].filter((x) => !c.includes(x)); };
-  soll('Manifest: Schrift, Klappen, Monitor, Maus bauen die Seite nicht neu auf (configChanges)', !keinNeuaufbau(manifest).length, keinNeuaufbau(manifest).join());
+  const keinNeuaufbau = (m) => { const c = ((m.match(/android:configChanges="([^"]*)"/) || [])[1] || '').split('|'); return ['orientation', 'screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'uiMode', 'fontScale', 'fontWeightAdjustment', 'locale', 'layoutDirection', 'colorMode', 'touchscreen', 'keyboard', 'keyboardHidden', 'navigation', 'grammaticalGender', 'mcc', 'mnc'].filter((x) => !c.includes(x)); };
+  soll('Manifest: Schrift, Sprache, Klappen, Monitor, Maus, Tastatur, SIM bauen die Seite nicht neu auf (configChanges, 18 Einträge wie Workflow PDF Pro)', !keinNeuaufbau(manifest).length, keinNeuaufbau(manifest).join());
   soll('Manifest: Gegenprobe – ohne fontScale erkannt', keinNeuaufbau(manifest.replace('|fontScale', '')).join() === 'fontScale');
   soll('MainActivity: Schriftgröße des Geräts wird nachgezogen (setTextZoom)', /onConfigurationChanged\(Configuration neu\) \{\s*super\.onConfigurationChanged\(neu\);[^}]*setTextZoom\(Math\.round\(100 \* neu\.fontScale\)\)/.test(main));
 }

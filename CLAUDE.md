@@ -63,6 +63,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   `docs/vorschau/pdf-rein-0960/`. Private Brain nur auf die Reihenfolge der Skripte geprüft; am Gerät ungeprüft.
 - **Seitentext der Dokumentansicht gehört zu SEINEM Dokument** (`stuecke`/`ebeneVon` in `dokument.js`): Lesefehler oder Wechsel mitten im Lesen lehnen ab, nie leer, nie fremder Text (Vorarbeit für
   `pro-markieren.js` Fassung 7: verlorene Striche; kommt mit der Freigabe von HS5, samt Option `notstand`). Probe `dokument-0958` 42 (GEGEN=5 → rot).
+- **configChanges vollständig** (18 Einträge wie Workflow PDF Pro, dort `docs/ANDROID-GERAETE.md`): die meisten seit 0.9.58, neu `grammaticalGender|mcc|mnc`; `test-native` prüft alle 18. Später: Lesestelle beim
+  Klappen, Falz, `windowSoftInputMode="adjustResize"`/Tastatur im Querformat, Probe im Emulator.
 - **CI (HS5 22.12.):** Job `datenschutz` in `pruefung.yml` läuft am gebauten Web-Paket: pdf-rein, bereinigt, beide Masken-Proben, Verlust, dazu ihre Gegenproben über `tests/gegenprobe.mjs <probe> <Nummern>`
   (startet mit GEGEN=n, erwartet Rot; Abbruch oder Grün = Fehler). **Regel: Code 1 heißt in jeder Probe „etwas ist rot“, nie umgekehrt.** Die übrigen Oberflächenproben folgen nach 0.9.60 als eigener Job.
 - **`tests/probe.cjs` und `kalender-tag-stift.cjs` enden bei Fehlern jetzt mit Code 1** (vorher immer 0 – ein Fehler am Handy blieb darum in 0.9.59 unbemerkt: die Erwartung „Einrichten zuerst“ im
