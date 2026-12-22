@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Straßen in der KI-Maske (22.12.2026, Datenschutz, eigener Fund, an HS5 und FA gemeldet) – Fassung 0.9.62 (Code 152), nicht ausgegeben
+## Straßen in der KI-Maske (22.12.2026, Datenschutz, eigener Fund, an HS5 und FA gemeldet) – Fassung 0.9.62 (Code 152, PR #269), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51119841803, 51125362600, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.62.md`, nicht erneut ausgeben; nächste 0.9.63 – Code 153
 
 - **Leck, auch in 0.9.60/0.9.61:** Straßen mit groß geschriebenem oder allein stehendem Straßenwort blieben mitten im Satz lesbar („Karl-Marx-Straße 5“, „Alte Straße 5“, „Karl von Ossietzky Straße 5“, „Platz der Republik 1“, „Lerchenstieg 14“, auch über einen Zeilenumbruch), außer mit
   „PLZ Ort“ oder „Anschrift:“ daneben. Ursache: `STRASSE_RE` in `lib/maske.ts` kennt das Straßenwort nur klein am letzten Wort. Beim Sortieren blieben dazu „Am Alten Markt 7“, Versichertennummer in Gruppen und Kartennummer stehen.
@@ -166,7 +166,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 Verlust-Schutz Stufe 1 (#256) und dichte KI-Maske (#257, #261). Android und Windows veröffentlicht (Läufe 51034532509, 51034536119, ausgelöst von HS5),
 Nachweis `docs/VEROEFFENTLICHUNG-0.9.58.md`. Nicht erneut ausgeben. Danach 0.9.59 (Code 149) veröffentlicht (Nachweis
 `docs/VEROEFFENTLICHUNG-0.9.59.md`). Dann 0.9.60 und 0.9.61 (Nachweise
-`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`); nächste 0.9.62 – Code 152.
+`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`, `docs/VEROEFFENTLICHUNG-0.9.62.md`); nächste 0.9.63 – Code 153.
 
 ## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), **veröffentlicht 22.12.2026** Android und Windows (Läufe 50950961796, 50950965120, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.57.md`, nicht erneut ausgeben; nächste 0.9.58 – Code 148
 
