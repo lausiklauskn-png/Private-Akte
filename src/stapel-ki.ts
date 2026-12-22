@@ -6,6 +6,7 @@
 // Gegenprobe: globalThis.__stapelKiAlt = true → Direkt-Weg wie im Klon ohne Akte (kein Schlüssel der Akte, also Kopier-Weg mit Grund).
 import type { MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import type { StapelKi } from "../klone/familienakte/stapel-werkzeug/anschluss.ts";
+import { torSichern } from "./maske-schutz.ts";
 import { claudeTor } from "../klone/familienakte/lib/claude-tor.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { gesundheitAufteilen, gesundheitVerdecktLesen } from "../klone/familienakte/lib/gesundheit-ki.ts";
@@ -36,7 +37,7 @@ export const claudeDirekt: StapelKi["direkt"] = async () => {
 /** Wie `akteKi` der Familienakte – nur mit dem Direkt-Weg der Akte. */
 export function akteKi(profil: MaskeProfil): StapelKi {
   return {
-    tor: () => { const p = (window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym; return p ? claudeTor(p, profil) : null; },
+    tor: () => { const p = (window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym; return p ? torSichern(claudeTor(p, profil)) : null; },
     torFehlt: "Die Maske der Akte ist nicht geladen – bitte die App neu laden. Ohne Pseudonymisierung geht nichts an eine KI.",
     direkt: claudeDirekt,
     arten: ["Rechnung", "Bescheid", "Vertrag", "Mahnung", "Kündigung", "Abrechnung", "Befund", "Versicherungsschein", "Kontoauszug", "Brief"],
