@@ -90,6 +90,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Regel: Fehlertexte der Maske nie anzeigen, nie protokollieren** (`ohneMaskenFehler`, `MASKE_FEHLER`): aus einem sehr langen gespeicherten Wert (hier gemessen ab rund 40 000 Zeichen) wird ein Suchausdruck, den der Browser ablehnt, mit dem Wert
   in der Meldung. Lange Werte gehen in Stücken hinein (`kurzeWerte`). In der Akte sind Namen auf 120, Steckbrief-Angaben auf 200 Zeichen begrenzt; betroffen war der Weg „Stapel prüfen“ mit eingelesenen Beständen.
 - Probe `tests/telefon-0963.cjs` 14 (GEGEN=1 → 7 rot, 2 → rot, 3 → 2 rot), im Job `datenschutz`. Gegen 0.9.62 verglichen (680 Texte, 82 Sätze): nichts neu lesbar. **Der Organizer und Private Brain im Rahmen rechnen mit ihrer eigenen Maske** und haben die Lücke bis zum Nachzug.
+- **Klon `familienakte` @ `dba6a8c`** (2.28.137, #471: Wortteile, Straßen, unsichtbare Zeichen, zweites Ändern im Kalender). Gegen 0.9.62 verglichen (840 Texte, 82 Sätze): neu lesbar nur Alltagswörter, Beträge („Parkplatz 20,00 EUR“) und
+  „Fliederweg 17,2 km“. **Zwei Lücken, in der Hülle geschlossen und gemeldet:** „Lindenweg 17,2. OG“ und „Lindenweg 5,3 Zimmer“ ohne Leerzeichen hinter dem Komma (die Quelle liest eine Kommazahl; `S_WOHNUNG`) und **„Frau Mara TESTFELD“**: Nachname in
+  GROSSBUCHSTABEN hinter dem Vornamen blieb auf allen drei Wegen lesbar, auch in 0.9.62 (`GROSSNAME` in `ganzeAngaben`). Der Organizer im Rahmen und Private Brain haben diese Lücke noch. `gefundeneTeile` ist weg, beide Masken können es selbst (384 Sätze mit und ohne: gleich);
+  Straßen, Rufnummern, `langeWoerter`, `grenzenZeigen`, `mitDoppelnamen` braucht die Hülle weiter (Gegenproben rot).
 - **Klon `datei-organizer` @ `b547ab3`** (0.4.53, HS5): Straßen, auch mit Sonder-Leerzeichen, halbe Doppelnamen und Namen mit unsichtbarem Zeichen sind im Rahmen verdeckt (`organizer-maske-0961` um diese Fälle erweitert). Er nimmt auch „VIP-Platz 3“ als Straße; beim Sortieren hält die Hülle das lesbar (`keineStrassen`). Offen dort: „04321 / 98 76 54“,
   und 40-mal „Ab-“ hält den Organizer an. Private Brain (`008a3d7`): Straßen im Satz und Rufnummern ohne „Tel.“ lesbar (Maske allein gemessen). Beides an HS5 gemeldet.
 
@@ -106,7 +110,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Zeitprobe (0.9.63, Hinweis HS-WPP: im Familienbüro stand die App bei 25 Strichen 5,9 s):** `tests/striche-0963.cjs` 10 misst Kopieren, Sortieren, Co-Pilot, Stapel und Wächter mit 25, 50 und 7000 Strichen in
   23 Arten, auch Trennlinien („Rechnung ----- Ende“, bis 200): je unter 0,1 s, 7000 höchstens rund 1,5 s (GEGEN=1 ohne `langeWoerter`: 25 Striche rund 2 s, 50 hängen → rot). Im Job `datenschutz`.
   Nicht durch die Hülle geschützt sind die Masken in den Rahmen: Private Brain (`008a3d7`) 40 Striche 9,5 s, Organizer (`b547ab3`) 25-mal „Ab-“ 14 s – beides kommt mit den nächsten Klon-Ständen.
-- Probe `tests/strassen-0962.cjs` 19 (31 Straßen in drei Sätzen, dazu 35 Formen in neun Umgebungen, nach den Proben von Datei-Organizer #234 und Familienakte #471; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 38 (neu GEGEN=10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
+- Probe `tests/strassen-0962.cjs` 20 (31 Straßen in drei Sätzen, dazu 39 Formen in elf Umgebungen, nach den Proben von Datei-Organizer #234 und Familienakte #471; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 39 (neu GEGEN=8 Großbuchstaben, 10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
   erfundenen Prüftexten des Datei-Organizers findet sie 54 Straßen, die die FA-Maske übergeht, fast alle echt. „Zahlungs-Weg 3“, „VIP-Platz 3“ bleiben lesbar.
 - Was in PR #264 liegt (PDF, Kalender, Handy-Ränder, KI-Richter), wird 0.9.63.
 
@@ -120,7 +124,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **`src/kuerzen.ts` gibt es nicht mehr:** Kürzen kommt aus `klone/familienakte/stapel-werkzeug/kern/kuerzen.ts` (Regel „nie `.slice` vor der Maske“ gilt weiter). Auch `anweisungSichern`/`schnitteSichern` macht der Klon selbst.
 - **„Mit großer KI sortieren“ nimmt jetzt denselben Einstieg wie der Organizer** (`auftragMaskierenBreit`): vorher blieben Tabellen, IBAN mit doppelten Leerzeichen und Versichertennummern lesbar. Dafür werden auch
   große Wortpaare verdeckt, die keine Namen sind (Rückweg stellt sie her). Der Co-Pilot bleibt bei der engen Maske (F1).
-- **Doppelname allein** (`gefundeneTeile`; Messung des DO, HS5 22.12.): nach „Frau Mara Müller-Lüdtke“ blieb „Lüdtke zahlt morgen“ lesbar. Findet die Maske einen Doppelnamen, rechnet die Hülle noch einmal mit seinen Teilen
+- **Doppelname allein** (`gefundeneTeile`, seit 0.9.63 in den Klonen; Messung des DO, HS5 22.12.): nach „Frau Mara Müller-Lüdtke“ blieb „Lüdtke zahlt morgen“ lesbar. Findet die Maske einen Doppelnamen, rechnet die Hülle noch einmal mit seinen Teilen
   (Co-Pilot, Sortieren, Stapel); gewöhnliche Wörter („Winter“) nicht. Beim Sortieren gehen volle Namen ohne Anrede mit, sonst blieb von „Mara Kiefer“ der Nachname, wenn in der Akte eine andere Mara steht.
 - **Nur ein unsichtbares Zeichen zwischen zwei Namen** („Mara<U+200B>Testfeld“; auch in 0.9.60 lesbar): `grenzenZeigen` (Teil von `glaetten`) setzt dort ein Leerzeichen, bei weichem Trennzeichen zwischen zwei Nachnamen
   einen Bindestrich; „Winter<U+00AD>reifen“ und „Ma<U+00AD>ra“ bleiben ein Wort. GROSSBUCHSTABEN nur mit gebräuchlichem Vornamen links. **Regel (Fund der FA): unsichtbare Zeichen immer in EINER Zeichenklasse
@@ -137,9 +141,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 ## Kalender: Abgehaktes kommt nicht wieder (22.12.2026, Gerätefund Klaus über HS5) – mit 0.9.63
 
 - **Ursache:** Im Gerätekalender tragen alle Folgen einer Serie dieselbe Kennung; die ganze Serie hing an einem Datensatz, der bei jedem Holen auf eine andere Folge sprang und wieder offen war. Google: ein geänderter Titel ersetzte den
-  ganzen Termin (Ort und Beschreibung weg). Behoben in der Familienakte (#470), hier nur nachgezogen: Klon `familienakte` @ `ebd549e` (Maskenstand 2.28.137 folgt mit #471). Hülle unverändert.
+  ganzen Termin (Ort und Beschreibung weg). Behoben in der Familienakte (#470), hier nur nachgezogen: Klon `familienakte` seit #471 @ `dba6a8c`.
 - **„Hier und im Kalender geändert“ (HS5 22.12., Fund Private Brain; in der PA nachgestellt):** holte der Kalender von selbst, stand nur der Satz da, der Knopf der Meldung fehlte. Jetzt „Jetzt entscheiden“ im Kalender und – wenn die
-  Glocke holt – in der Akte (`#kalender-frage`, öffnet den Kalender mit `?fragen=1`); die Meldung bleibt, bis entschieden ist. ⟳ ging schon. Neuer FA-Stand folgt: `ebd549e` fragt beim zweiten Ändern fälschlich (HS5).
+  Glocke holt – in der Akte (`#kalender-frage`, öffnet den Kalender mit `?fragen=1`); die Meldung bleibt, bis entschieden ist. ⟳ ging schon. Dass beim zweiten Ändern fälschlich gefragt wurde, behebt #471.
 - Probe `tests/kalender-serie-0962.cjs` 30 (echter Kalender der Akte, gestellter Google- und Gerätekalender: Serie, abhaken, mehrmals holen, Neustart, neu verbinden, Titel ändern; GEGEN=1 → 6 rot, 2 → 1 rot, 3 ohne Knopf → 4 rot), Fotos `docs/vorschau/kalender-frage-0963/`, ersetzt
   `tools/nachstellen/kalender-holen.cjs`. Der Umbau alter Bestände ist nur im Klon geprüft (`kalender-serie-137`). Am Gerät ungeprüft.
 

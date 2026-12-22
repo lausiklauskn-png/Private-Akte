@@ -6,7 +6,7 @@
 // Gegenprobe: globalThis.__stapelKiAlt = true → Direkt-Weg wie im Klon ohne Akte (kein Schlüssel der Akte, also Kopier-Weg mit Grund).
 import type { MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import type { StapelKi } from "../klone/familienakte/stapel-werkzeug/anschluss.ts";
-import { ganzeAngaben, gefundeneTeile, glaetten, kurzeWerte, mitDoppelnamen, torSichern } from "./maske-schutz.ts";
+import { ganzeAngaben, glaetten, kurzeWerte, mitDoppelnamen, torSichern } from "./maske-schutz.ts";
 import { claudeTor } from "../klone/familienakte/lib/claude-tor.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { gesundheitAufteilen, gesundheitVerdecktLesen } from "../klone/familienakte/lib/gesundheit-ki.ts";
@@ -39,9 +39,8 @@ function ganzVerdeckt(p: Pseudonymisierer, roh: MaskeProfil) {
   const profil: MaskeProfil = { ...roh, personen: kurzeWerte(roh.personen, true), stellen: kurzeWerte(roh.stellen, false), nieVerdecken: kurzeWerte(roh.nieVerdecken || [], false) };
   const personen = mitDoppelnamen(profil.personen), torMit = (weitere: string[]) => claudeTor(p, { ...profil, personen: [...weitere, ...personen] }), tor = torMit([]);
   return { ...tor, verdecken(text: string, map: Record<string, string>) {
-    const ganz = ganzeAngaben(glaetten(text), personen), r = (ganz.length ? torMit(ganz) : tor).verdecken(text, map);
-    const teile = gefundeneTeile(r.map).filter((w) => glaetten(r.text).includes(w)); // „Lüdtke“ allein, nachdem „Mara Müller-Lüdtke“ dastand
-    return teile.length ? torMit([...ganz, ...teile]).verdecken(text, map) : r;
+    const ganz = ganzeAngaben(glaetten(text), personen);
+    return (ganz.length ? torMit(ganz) : tor).verdecken(text, map);
   } };
 }
 

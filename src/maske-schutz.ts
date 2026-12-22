@@ -2,7 +2,6 @@
 // nur noch Platzhalter aus der mitgegebenen Zuordnung und Merker der Form ⟦F1⟧ stehen; die Maske des Datei-Organizers („Mit großer KI sortieren“) kennt das noch
 // nicht und überspringt einen Text, der schon verdeckt aussieht – dafür `fremdeEntschaerfen` ohne Zuordnung und `PLATZHALTER_IM_TEXT`.
 import { ebnen, fremdeEntschaerfen as fremdeImKlon, namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
-import { istStopp } from "../klone/familienakte/lib/namensmuster.ts";
 
 type Verdeckt = { text: string; map: Record<string, string>; leck: string | null };
 /** Grund, wenn ein Text sich nicht einordnen lässt – steht an der Stelle der Angabe, die sich nicht verdecken ließ. */
@@ -41,16 +40,14 @@ export const fuerDieMaske = (text: string): string => { const t = grenzenZeigen(
 /** Zu „Mara Müller-Lüdtke“ auch „Müller“ und „Lüdtke“: die Maske verdeckt Teile eines Namens nur an Leerzeichen, ein halber Doppelname allein blieb stehen. */
 export const mitDoppelnamen = (personen: string[]): string[] => (globalThis as { __bekanntAlt?: boolean }).__bekanntAlt ? personen
   : [...new Set([...personen, ...personen.flatMap((n) => [...n.matchAll(/(?<![\p{L}-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}-])/gu)].flatMap((m) => /\d/.test(n) ? [] : m[0].split("-"))).filter((x) => x.length >= 3)])];
-/** Teile der Doppelnamen, die die Maske in diesem Auftrag selbst gefunden hat („Frau Mara Müller-Lüdtke“): steht danach nur „Lüdtke zahlt morgen“, blieb das lesbar
- *  (Messung des Datei-Organizers an 2.28.136, HS5 22.12.2026). Gewöhnliche Wörter („Winter“) nicht. */
-export const gefundeneTeile = (map: Record<string, string>): string[] => (globalThis as { __teileAlt?: boolean }).__teileAlt ? []
-  : [...new Set(Object.entries(map).filter(([k, w]) => /^⟦(?:NAME|PERSON|ICH|FAMILIE|KONTAKT)-\d+⟧$/.test(k) && w.includes("-")).flatMap(([, w]) => mitDoppelnamen([glaetten(w).replace(/[\u2013\u2014]/g, "-")]).slice(1)))].filter((w) => !istStopp(w) && !ALLTAG.test(w));
-const ALLTAG = /^(?:winter|sommer|herbst|frühling|morgen|abend|sonntag|montag|samstag|freitag|kaiser|könig|klein|groß|lang|kurz|alt|neu)$/i;
+/** Nachname in GROSSBUCHSTABEN hinter Anrede und Vorname („Frau Mara TESTFELD“, „Herrn Jonas MÜLLER-LÜDTKE“): die Masken nahmen nur den Vornamen (Fund hier 22.12.2026, auch in 0.9.62) */
+const GROSSNAME = /(?<!\p{L})(?:Frau|Herrn?|Fr\.|Hr\.|FRAU|HERRN?)[ \t]{1,3}(?:(?:Dr|Prof|Dipl|Ing|med|jur|rer|nat|phil)\.[ -]?){0,4}(?:\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?[ \t]{1,3}|\p{Lu}\.[ \t]?|(?:von|van|zu|de|der|den)[ \t]){0,4}(\p{Lu}{3,30}(?:-\p{Lu}{2,30}){0,2})(?![\p{L}\d-])/gu;
 /** Doppelnamen im Text, von denen die Maske sonst nur den bekannten Teil ersetzt („⟦NAME-1⟧-Krautwald“). Sie gehen ganz als „verdecken“ mit. */
 export function ganzeAngaben(text: string, personen: string[]): string[] {
   if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return []; // Schalter: Gegenprobe
+  const gross = (globalThis as { __grossnameAlt?: boolean }).__grossnameAlt ? [] : [...text.matchAll(GROSSNAME)].flatMap((m) => [m[1], ...m[1].split("-").slice(m[1].includes("-") ? 0 : 1).filter((x) => x.length >= 3).map(titel)]); // Schalter: Gegenprobe
   const teile = new Set(personen.flatMap((n) => /[@\d]/.test(n) ? [] : n.toLocaleLowerCase("de").split(/[\s,-]+/)).filter((x) => x.length >= 3));
-  return [...new Set((text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x))))];
+  return [...new Set([...gross, ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
 }
 /** E-Mail-Adressen vor der Maske ganz durch ihren Platzhalter ersetzen: die Maske nahm zuerst den bekannten Namen darin („⟦NAME-1⟧@example.test“). `bleibt`: Freigegebenes. */
 export function mailsVerdecken(text: string, map: Record<string, string>, bleibt: string[] = []): { text: string; map: Record<string, string> } {
@@ -68,7 +65,9 @@ export function mailsVerdecken(text: string, map: Record<string, string>, bleibt
 /** Straßen, die die Maske der Familienakte (Stand 2.28.137) mitten im Satz stehen ließ (Fund hier 22.12.2026, auch in 0.9.60/0.9.61): „Karl-Marx-Straße 5“, „Alte Straße 5“,
  *  „Platz der Republik 1“, „Lerchenstieg 14“. Sie kannte das Straßenwort nur klein am Ende des letzten Worts. Nur mit Hausnummer; Zahlen mit Einheit („Weg 5 km“) nicht. Fällt weg, wenn
  *  der Klon es kann. Jedes Muster setzt nur an einem Wortanfang an, mit fester Höchstzahl an Teilen. */
-const S_ZAHL = "[ \\t]{0,2}[1-9]\\d{0,2}(?:[ \\t]?[a-ln-zA-LN-Z](?![\\p{L}\\p{N}.]))?(?:[ \\t]?[-–/][ \\t]?[1-9]\\d{0,2}[a-zA-Z]?)?(?![\\p{L}\\p{N}]|[.,:]\\d|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|km|m|Meter|Minuten|Stunden|Tage|Wochen|Monate|Jahre)(?![\\p{L}]))";
+/** Hinter dem Komma ohne Leerzeichen steht keine Kommazahl, sondern die Wohnung oder die Postleitzahl: „Lindenweg 17,2. OG“, „Alte Straße 5,24103 Kiel“ (Familienakte 2.28.137 ließ die Straße dann stehen) */
+const S_WOHNUNG = "(?:\\d{1,2}[ \\t]?\\.?[ \\t]?(?:OG|UG|DG|EG|HH|VH|Whg|WE|Zi|[Oo]bergeschoss|[Gg]eschoss|[Dd]achgeschoss|[Ss]tock(?:werk)?|[Ee]tage|[Tt]reppen?|[Zz]immer|[Ww]ohnung|[Aa]ufgang|[Ee]ingang|[Ll]inks|[Rr]echts)(?!\\p{L})|\\d{5}[ \\t]+\\p{Lu})";
+const S_ZAHL = `[ \\t]{0,2}[1-9]\\d{0,2}(?:[ \\t]?[a-ln-zA-LN-Z](?![\\p{L}\\p{N}.]))?(?:[ \\t]?[-–/][ \\t]?[1-9]\\d{0,2}[a-zA-Z]?)?(?![\\p{L}\\p{N}]|[.,:](?!${S_WOHNUNG})\\d|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|km|m|Meter|Minuten|Stunden|Tage|Wochen|Monate|Jahre)(?![\\p{L}]))`;
 const S_WORT = "(?:[Ss]tra(?:ß|ss)e|[Ss]tr\\.?|[Ww]eg|[Aa]llee|[Pp]latz|[Gg]asse|[Rr]ing|[Dd]amm|[Uu]fer|[Cc]haussee|[Ss]tieg|[Ss]teig|[Pp]fad|[Hh]of|[Mm]arkt|[Bb]erg|[Ff]eld|[Gg]arten|[Pp]ark|[Pp]romenade|[Bb]rücke|[Gg]raben|[Ww]all|[Tt]wiete|[Rr]edder|[Kk]amp|[Ss]tiege|[Ss]iedlung)";
 const S_ALLEIN = "(?:Stra(?:ß|ss)e|Str\\.?|Weg|Allee|Platz|Gasse|Ring|Damm|Ufer|Chaussee|Promenade|Wall|Graben|Stieg|Steig|Pfad|Twiete)"; // steht für sich: „Alte Straße“, „Neuer Wall“
 const S_ANFANG = "(?<![\\p{L}\\p{N}-])", S_TRENN = "-(?:[ \\t]{0,3}\\r?\\n[ \\t]{0,3})?"; // auch „Karl-Marx-⏎Straße 5“
@@ -85,6 +84,7 @@ const STRASSEN = new RegExp([
   `${S_ANFANG}(?:(?:Am|An der|An den|Auf dem|Auf der|Im|In der|Zum|Zur)[ ])?${S_KEIN_NAME}\\p{Lu}\\p{Ll}{2,20}e[rnms]?[ ](?:Markt|Hof|Berg|Feld|Garten|Kamp|Park|Brücke)${S_ZAHL}`, // Am Alten Markt 7, Rotes Feld 3
   `${S_ANFANG}(?:Stra(?:ß|ss)e|Str\\.|Platz|Allee|Weg|Ring|Ufer|Gasse|Brücke|Promenade)[ ](?:der|des|dem|den|am|an der|im|in der|zum|zur|von|vom)[ ](?:\\d{1,2}\\.[ ])?\\p{Lu}[\\p{L}-]{1,30}(?:[ ]\\p{Lu}[\\p{L}-]{1,30}){0,2}${S_ZAHL}`, // Straße des 17. Juni 5
   `${S_ANFANG}${S_KEINE}(?:\\p{Lu}\\p{Ll}{2,20}${S_ENDE}|\\p{Lu}{3,20}${S_ENDE.toUpperCase()})${S_ZAHL}`, // Lerchenstieg 14, Kornmarkt 7, MÜHLGRABEN 12
+  `${S_ANFANG}\\p{Lu}(?:\\p{Ll}{1,30}|\\p{Lu}{1,30})(?:[Ss][Tt][Rr](?:[Aa](?:ß|[Ss][Ss])[Ee])?\\.?|[Ww][Ee][Gg]|[Aa][Ll][Ll][Ee][Ee]|[Pp][Ll][Aa][Tt][Zz]|[Gg][Aa][Ss][Ss][Ee]|[Rr][Ii][Nn][Gg]|[Dd][Aa][Mm][Mm]|[Uu][Ff][Ee][Rr])[ \\t]{0,2}[1-9]\\d{0,2}[ \\t]?[a-zA-Z]?(?=[.,:]${S_WOHNUNG})`, // Lindenweg 17,2. OG
 ].join("|"), "gu");
 /** Die Straßen im Text, dazu ihr Name ohne Nummer („… Die Karl-Marx-Straße ist gesperrt“): wer als Anschrift dasteht, bleibt es auch ohne Hausnummer. */
 export const strassenFunde = (text: string): string[] => (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? []
