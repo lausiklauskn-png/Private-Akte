@@ -320,7 +320,7 @@ function faelligTeil(){
 /* P19b (Klaus 02.12.): die großen Blöcke der Startseite lange drücken und ziehen; gemerkt pa_start_reihe_v1. Kein „Zurücksetzen“ (Klaus). */
 const startReihe = () => { const r = merkLesen('pa_start_reihe_v1', []); const alle = ['ak', 'bereiche']; return [...r.filter(x => alle.includes(x)), ...alle.filter(x => !r.includes(x))]; };
 function vStart(){
-  return `${s.frage ? '' : angefangenZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
+  return `${s.frage ? '' : angefangenZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
   ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}${fuss()}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
@@ -1128,6 +1128,7 @@ async function echtLaden(){
   if (T() && T().titelBereinigen && !echt.titelGeprueft) { echt.titelGeprueft = true; try { const n = await T().titelBereinigen(); if (n) toast(`${n} Titel aus der Organizer-Übergabe bereinigt.`); } catch { /* beim nächsten Start wieder */ echt.titelGeprueft = false; } }
   if (!T()) fehler = 'Der Tresor ist in diesem Browser nicht geladen.';
   else { try { liste = await T().liste(); } catch (e) { fehler = fehlerText(e); } try { ak = await T().akten.lesen(); } catch { /* bleibt */ } }
+  if (T() && T().dokument) { try { dokEntwuerfe = await T().dokument.entwurf.alle(); } catch { dokEntwuerfe = []; } }
   let pmZahl = echt.pmZahl ?? null; if (T() && T().geld) { try { pmZahl = (await T().geld.posten()).length; } catch { /* bleibt */ } }
   if (lauf !== echtLauf) return;
   echt.liste = liste; echt.fehler = fehler; echt.ak = ak; echt.pmZahl = pmZahl;
@@ -1172,13 +1173,16 @@ function echtSteckbrief(d){
   const pdf = /\.pdf$/i.test(d.originalName), bild = /\.(png|jpe?g|webp)$/i.test(d.originalName), akten = echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean);
   const z = (dt, dd) => dd ? `<dt>${dt}</dt><dd>${dd}</dd>` : '';
   return `<section class="esteckbrief" data-steckbrief="${id}"><h4>${esc(echtTitel(d))}${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</h4>${satz ? `<p class="ekurz">${esc(satz)}</p>` : ''}
-   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(T().betraege ? (T().betraege.haupt(d) || betrag) : betrag))}${(() => { const alle = T().betraege ? T().betraege.alle(d) : []; return alle.length > 1 ? z('Beträge', esc(alle.slice(1).join(' · '))) : ''; })()}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
+   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${fassungZeile(d)}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(T().betraege ? (T().betraege.haupt(d) || betrag) : betrag))}${(() => { const alle = T().betraege ? T().betraege.alle(d) : []; return alle.length > 1 ? z('Beträge', esc(alle.slice(1).join(' · '))) : ''; })()}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
    <div class="reihe esbknoepfe">${pdf || bild ? `<button class="rund klein" data-a="echt-vorschau" data-id="${id}" aria-pressed="${echt.vor === d.id}" aria-label="Vorschau" data-tipp="Vorschau">${ic('auge')}</button>` : ''}<button class="knopf hell" data-a="echt-teilen" data-id="${id}">${ic('teilen')} Teilen</button><button class="rund klein" data-a="echt-stift" data-id="${id}" aria-label="Einordnen" data-tipp="Einordnen">${ic('stift')}</button><button class="knopf hell" data-a="echt-termin" data-id="${id}">${ic('kalender')} Termin dazu</button>
     <button class="knopf hell" data-a="sm-steuer" data-id="${id}" data-steuer="${d.steuer && d.steuer.stand === 'ja' ? d.steuer.jahr : ''}">${d.steuer && d.steuer.stand === 'ja' ? 'Steuermappe ' + d.steuer.jahr : 'Für die Steuer'}</button>
-    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
+    ${pdf || bild ? `<button class="knopf hell" data-a="leser" data-id="${id}">${pdf ? 'Lesen, suchen, markieren' : 'Ansehen, markieren'}</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
    ${echt.vor === d.id ? `<div class="evorschau-rahmen"><button class="rund klein evoll" data-a="echt-vollbild" data-id="${id}" aria-label="Vollbild" data-tipp="Vollbild">${ic('vollbild')}</button><div class="evorschau" id="evorschau"><p class="leer">Vorschau wird geladen …</p></div></div>` : ''}
    ${d.textAuszug ? `<details class="etext"><summary>Erkannter Text</summary><pre>${esc(T().lesbarerText(d.originalName || '', d.textAuszug))}</pre></details>` : ''}</section>`;
 }
+/* Fassungen (0.9.58): Original und bearbeitete Fassungen derselben Unterlage, ein Tipp öffnet sie. */
+function fassungZeile(d){ const f = (AK().fassungen || {})[d.id]; if (!f) return ''; const nr = id => { const x = (echt.liste || []).find(y => y.id === id); const m = x && String(x.titel || '').match(/\(Fassung (\d+)\)$/); return id === f.wurzel ? 'Original' : m ? 'Fassung ' + m[1] : 'Fassung'; };
+  return `<dt>Fassungen</dt><dd class="efassungen">${f.reihe.map(id => id === d.id ? `<b>${nr(id)}</b>` : `<button class="chip klein" data-a="leser" data-id="${esc(id)}">${nr(id)}</button>`).join(' ')}</dd>`; }
 /* Arten der Unterlagen (0.9.26, Verteilung Punkt 4): die üblichen und jede, die in der Akte schon vorkommt – eine neu eingetippte gilt danach auch. */
 const GRUNDARTEN = ['Rechnung', 'Brief', 'Bescheid', 'Vertrag', 'Befund', 'Rezept', 'Kontoauszug', 'Versicherungsschein', 'Quittung', 'Urkunde', 'Ausweis', 'Zeugnis', 'Mahnung', 'Angebot/Werbung', 'Foto', 'Unklar'];
 function echtArten(){ const da = new Map(GRUNDARTEN.map(a => [a.toLocaleLowerCase('de'), a])); for (const d of echt.liste || []) { const a = notizAngabe(d, 'Art'); if (a && !da.has(a.toLocaleLowerCase('de'))) da.set(a.toLocaleLowerCase('de'), a); } return [...da.values()].sort((x, y) => x.localeCompare(y, 'de')); }
@@ -1200,12 +1204,13 @@ async function vollbildAuf(id){
       const breit = Math.min(o.clientWidth - 16, 1400), punkt = Math.min(2, devicePixelRatio || 1);
       for (let n = 1; n <= Math.min(40, pdf.numPages); n++) { const seite = await pdf.getPage(n), grund = seite.getViewport({scale:1}), sicht = seite.getViewport({scale:breit / grund.width * punkt}), c = document.createElement('canvas');
         c.width = Math.round(sicht.width); c.height = Math.round(sicht.height); c.style.width = breit + 'px'; await seite.render({canvasContext:c.getContext('2d'), viewport:sicht}).promise; if (!$('vollbild')) return; o.append(c); }
-      if (pdf.numPages > 40) o.insertAdjacentHTML('beforeend', `<p class="leer">Seite 1–40 von ${pdf.numPages} · ganz über „Lesen und darin suchen“</p>`);
+      if (pdf.numPages > 40) o.insertAdjacentHTML('beforeend', `<p class="leer">Seite 1–40 von ${pdf.numPages} · ganz über „Lesen, suchen, markieren“</p>`);
     } else { const f = await T().datei(id), url = URL.createObjectURL(f); o.innerHTML = `<img alt="" src="${url}">`; setTimeout(() => URL.revokeObjectURL(url), 120000); }
   } catch (err) { if ($('vollbild')) o.innerHTML = `<p class="leer">${esc(fehlerText(err))}</p>`; }
 }
 function vollbildZu(){ const v = $('vollbild'); if (!v) return; v.remove(); try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* schon zu */ } }
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('vollbild')) vollbildZu(); });
+/* Nur das Vollbild schließen, das selbst ganz war: das Ende des vorigen kommt vom Browser verspätet und schloss sonst ein gleich danach geöffnetes. */
+document.addEventListener('fullscreenchange', () => { const v = $('vollbild'); if (!v) return; if (document.fullscreenElement) v.dataset.ganz = '1'; else if (v.dataset.ganz) vollbildZu(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('vollbild')) vollbildZu(); });
 /* Vorschau im Steckbrief (wie das Auge im Steckbrief des Organizers): bei PDFs die ersten drei Seiten, bei Fotos das Bild. */
 async function echtVorschau(id){
@@ -1214,7 +1219,7 @@ async function echtVorschau(id){
     if (/\.pdf$/i.test(d.originalName)) { const pdf = await T().pdf(id); if (!pdf || !$('evorschau')) return; const breit = Math.max(240, o.clientWidth - 8), punkt = Math.min(2, devicePixelRatio || 1); o.innerHTML = '';
       for (let n = 1; n <= Math.min(3, pdf.numPages); n++) { const seite = await pdf.getPage(n), grund = seite.getViewport({scale:1}), sicht = seite.getViewport({scale:breit / grund.width * punkt}), c = document.createElement('canvas');
         c.width = Math.round(sicht.width); c.height = Math.round(sicht.height); await seite.render({canvasContext:c.getContext('2d'), viewport:sicht}).promise; if (echt.vor !== id) return; o.append(c); }
-      if (pdf.numPages > 3) o.insertAdjacentHTML('beforeend', `<p class="leer">Seite 1–3 von ${pdf.numPages} · ganz über „Lesen und darin suchen“</p>`);
+      if (pdf.numPages > 3) o.insertAdjacentHTML('beforeend', `<p class="leer">Seite 1–3 von ${pdf.numPages} · ganz über „Lesen, suchen, markieren“</p>`);
     } else { const f = await T().datei(id), url = URL.createObjectURL(f); o.innerHTML = `<img alt="" src="${url}">`; setTimeout(() => URL.revokeObjectURL(url), 60000); }
   } catch (err) { if ($('evorschau')) $('evorschau').innerHTML = `<p class="leer">${esc(fehlerText(err))}</p>`; }
 }
@@ -1397,7 +1402,7 @@ function fEcht(id, seite){
    <dl class="angaben"><dt>Datei</dt><dd>${esc(d.originalName)} · ${echtGroesse(d.sizeBytes)}</dd>${d.documentDate ? `<dt>Datum</dt><dd>${echtDatum(d.documentDate)}</dd>` : ''}<dt>Abgelegt</dt><dd>${echtDatum(d.addedAt)}</dd><dt>Liegt</dt><dd>in der Akte auf diesem Gerät</dd>
     <dt>Betrifft</dt><dd>${esc(echtPersonen(d).join(', ') || 'alle')}</dd><dt>Akten</dt><dd>${esc(echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean).join(', ') || '–')}</dd>${echtAbsender(d) ? `<dt>Absender</dt><dd>${esc(echtAbsender(d))}</dd>` : ''}</dl>
    <div class="reihe"><button class="knopf hell" data-a="echt-zuordnen" data-id="${esc(d.id)}">${ic('akten')} Einordnen</button><button class="knopf hell" data-a="echt-termin" data-id="${esc(d.id)}">${ic('kalender')} Termin dazu</button></div>
-   ${/\.pdf$/i.test(d.originalName) ? `<button class="knopf voll" data-a="leser" data-id="${esc(d.id)}"${ab}>${seite ? 'Lesen ab Seite ' + esc(seite) : 'Lesen und darin suchen'}</button><div class="reihe"><button class="knopf hell" data-a="echt-oeffnen" data-id="${esc(d.id)}">Im Browser öffnen</button></div>` : `<button class="knopf voll" data-a="echt-oeffnen" data-id="${esc(d.id)}">Öffnen</button>`}
+   ${/\.pdf$/i.test(d.originalName) ? `<button class="knopf voll" data-a="leser" data-id="${esc(d.id)}"${ab}>${seite ? 'Lesen ab Seite ' + esc(seite) : 'Lesen, suchen, markieren'}</button><div class="reihe"><button class="knopf hell" data-a="echt-oeffnen" data-id="${esc(d.id)}">Im Browser öffnen</button></div>` : `<button class="knopf voll" data-a="echt-oeffnen" data-id="${esc(d.id)}">Öffnen</button>`}
    ${/\.(pdf|png|jpe?g|webp)$/i.test(d.originalName) ? `<div class="reihe"><button class="knopf hell" data-a="echt-wfpdf" data-id="${esc(d.id)}">${ic('pdf')} Mit Workflow PDF bearbeiten</button></div>` : ''}
    <div class="reihe"><button class="knopf hell" data-a="echt-raus" data-id="${esc(d.id)}">Aus der Akte nehmen</button></div>`);
 }
@@ -1636,62 +1641,10 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.` : ''}`);
   } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; }
 });
-/* ---------- Leser (Klaus 17.11.): das PDF in der Akte lesen, auf der Seite der Fundstelle, Wörter markiert, darin suchen ---------- */
-const les = { id:null, pdf:null, seite:1, seiten:0, woerter:[], text:null, fund:[], lauf:0, auftrag:null };
+/* ---------- Lesen, darin suchen, markieren (0.9.58): die Dokumentansicht (dokument.js) ersetzt das frühere Lese-Fenster (0.4.7) ---------- */
 const lesWoerter = q => (T().inhaltsWoerter(q).length ? T().inhaltsWoerter(q) : q.split(/\s+/).filter(Boolean)).map(w => w.toLowerCase());
-/* Fundseiten: Seiten, auf denen alle Wörter stehen; gibt es keine, die mit irgendeinem der Wörter. */
-function lesFundRechnen(){ const seiten = wie => les.text.map((s, i) => les.woerter[wie](w => s.includes(w)) ? i + 1 : 0).filter(Boolean); les.fund = les.text && les.woerter.length ? (seiten('every').length ? seiten('every') : seiten('some')) : []; }
-function lesLeiste(){
-  const o = $('leser-ort'); if (o) o.textContent = `Seite ${les.seite} von ${les.seiten}`;
-  const f = $('leser-fund'); if (f) f.textContent = !les.woerter.length ? '' : !les.text ? 'nur mit Textebene' : les.fund.length ? `auf ${les.fund.length} ${les.fund.length === 1 ? 'Seite' : 'Seiten'} gefunden${les.fund.includes(les.seite) ? ' · ' + (les.fund.indexOf(les.seite) + 1) + '. davon' : ''}` : 'nicht gefunden';
-  document.querySelectorAll('[data-a=leser-fund-vor],[data-a=leser-fund-zurueck]').forEach(k => k.disabled = !les.fund.length);
-}
-async function lesZeigen(){
-  const blatt = $('leser-blatt'); if (!blatt || !les.pdf) return; const lauf = ++les.lauf; lesLeiste();
-  try {
-    if (les.auftrag) { try { les.auftrag.cancel(); } catch (e) {} }
-    const seite = await les.pdf.getPage(les.seite); if (lauf !== les.lauf) return;
-    const breit = Math.max(280, blatt.clientWidth), grund = seite.getViewport({scale:1}), mass = breit / grund.width, punkt = Math.min(2, window.devicePixelRatio || 1);
-    const sicht = seite.getViewport({scale:mass * punkt}), c = document.createElement('canvas'); c.width = Math.round(sicht.width); c.height = Math.round(sicht.height); c.style.width = '100%';
-    les.auftrag = seite.render({canvasContext:c.getContext('2d'), viewport:sicht}); await les.auftrag.promise; if (lauf !== les.lauf) return;
-    // Marken: jedes Textstück der Seite, in dem ein Wort steht – der Teil des Stücks, den das Wort einnimmt (nach Zeichenzahl geschätzt)
-    const marken = [], inhalt = les.woerter.length ? await seite.getTextContent() : {items:[]};
-    for (const st of inhalt.items) { const str = (st.str || '').toLowerCase(); if (!str) continue;
-      for (const w of les.woerter) for (let i = str.indexOf(w); i >= 0; i = str.indexOf(w, i + w.length)) {
-        const m = window.pdfjsLib.Util.transform(sicht.transform, st.transform), hoch = Math.hypot(m[2], m[3]), lang = st.width * mass * punkt;
-        marken.push(`<i style="left:${(m[4] + lang * i / str.length) / c.width * 100}%;top:${(m[5] - hoch) / c.height * 100}%;width:${lang * w.length / str.length / c.width * 100}%;height:${hoch * 1.15 / c.height * 100}%"></i>`); } }
-    if (lauf !== les.lauf) return;
-    blatt.innerHTML = ''; blatt.append(c); blatt.insertAdjacentHTML('beforeend', `<div class="lesermarken" data-zahl="${marken.length}">${marken.join('')}</div>`);
-    const erste = blatt.querySelector('.lesermarken i'); if (erste) erste.scrollIntoView({block:'center'}); else blatt.scrollIntoView({block:'start'});
-  } catch (err) { if (lauf === les.lauf && !(err && err.name === 'RenderingCancelledException')) blatt.innerHTML = '<p class="leer">Die Seite lässt sich nicht anzeigen.</p>'; }
-}
-async function fLeser(id, seite, frage){
-  const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
-  Object.assign(les, {id, pdf:null, seite:Math.max(1, +seite || 1), seiten:0, woerter:frage ? lesWoerter(frage) : [], text:null, fund:[]});
-  fenster(`${fk(esc(echtTitel(d)), esc(d.category))}
-   <form class="suche lesersuche" data-form="leser">${ic('lupe')}<input name="q" value="${esc(frage || '')}" placeholder="Wort in dieser Unterlage suchen" aria-label="In dieser Unterlage suchen" autocomplete="off"><button class="knopf" type="submit">Suchen</button></form>
-   <div class="leserleiste"><button class="knopf hell" data-a="leser-zurueck" aria-label="Seite zurück">‹</button><span id="leser-ort">Seite …</span><button class="knopf hell" data-a="leser-vor" aria-label="Seite weiter">›</button>
-    <span class="luecke"></span><button class="knopf hell" data-a="leser-fund-zurueck" aria-label="Vorige Fundstelle" disabled>‹ Fund</button><button class="knopf hell" data-a="leser-fund-vor" aria-label="Nächste Fundstelle" disabled>Fund ›</button></div>
-   <p class="lesestand" id="leser-fund"></p>
-   <div class="leserblatt" id="leser-blatt"><p class="leer">Die Unterlage wird geöffnet …</p></div>`, 'leser');
-  try {
-    const pdf = await T().pdf(id); if (les.id !== id) return;
-    if (!pdf) { $('leser-blatt').innerHTML = '<p class="leer">Lesen geht hier nur bei PDFs.</p>'; return; }
-    les.pdf = pdf; les.seiten = pdf.numPages; les.seite = Math.min(les.seite, les.seiten);
-    try { const tx = await T().seitenText(id); les.text = tx && tx.some(s => s.length > 20) ? tx : null; } catch (e) { les.text = null; }
-    lesFundRechnen(); await lesZeigen();
-  } catch (err) { if ($('leser-blatt')) $('leser-blatt').innerHTML = `<p class="leer">${esc(fehlerText(err))}</p>`; }
-}
-const lesGeh = n => { if (!les.pdf) return; const z = Math.min(les.seiten, Math.max(1, n)); if (z !== les.seite) { les.seite = z; lesZeigen(); } };
-document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'leser') return; ev.preventDefault();
-  les.woerter = f.q.value.trim() ? lesWoerter(f.q.value.trim()) : []; lesFundRechnen();
-  if (les.fund.length && !les.fund.includes(les.seite)) les.seite = les.fund.find(n => n > les.seite) || les.fund[0]; lesZeigen(); });
-Object.assign(A, {
- leser: e => fLeser(e.dataset.id, e.dataset.seite, e.dataset.seite ? s.frage : ''),
- 'leser-vor': () => lesGeh(les.seite + 1), 'leser-zurueck': () => lesGeh(les.seite - 1),
- 'leser-fund-vor': () => { if (les.fund.length) lesGeh(les.fund.find(n => n > les.seite) || les.fund[0]); },
- 'leser-fund-zurueck': () => { if (les.fund.length) lesGeh([...les.fund].reverse().find(n => n < les.seite) || les.fund[les.fund.length - 1]); },
-});
+const fLeser = (id, seite, frage) => window.PADok ? window.PADok.auf(id, seite, frage) : Promise.resolve();
+Object.assign(A, { leser: e => fLeser(e.dataset.id, e.dataset.seite, e.dataset.seite ? s.frage : '') });
 Object.assign(A, {
  'echt-neu': () => { zu(); $('echt-datei').click(); },
  'echt-auf': e => { if (!e.closest('.ereihe')) return fEcht(e.dataset.id, e.dataset.seite); A['echt-auge'](e); },
@@ -2123,6 +2076,7 @@ const tippFertig = wo => { for (const f of (wo || document).querySelectorAll('fo
    beim nächsten Start angeboten: „Weiter“ oder „Verwerfen“. Nie still übernommen. Übernehmen, Abbrechen und „Akte leeren“ räumen es weg. */
 const ANGEF = 'pa_angefangen_v1'; let angefHier = false;
 const angefangenLesen = () => { const x = merkLesen(ANGEF, null); return x && x.id && (x.art === 'stift' || x.art === 'steckbrief') ? x : null; };
+let dokEntwuerfe = []; /* Bearbeitetes aus der Dokumentansicht, das noch keine Fassung ist (App wurde vorher beendet) */
 function angefangenWeg(){ angefHier = false; try { localStorage.removeItem(ANGEF); } catch { /* nichts gemerkt */ } const z = $('angefangen'); if (z) z.remove(); }
 function angefangenMerken(){
   let x = null; const f = document.querySelector('form[data-form=zuordnen][data-id]');
@@ -2132,6 +2086,7 @@ function angefangenMerken(){
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) angefangenMerken(); else if (angefHier) angefangenWeg(); /* noch da: das Formular steht ja offen */ });
 addEventListener('pagehide', angefangenMerken);
+function dokEntwurfZeile(){ const e = dokEntwuerfe.map(x => (echt.liste || []).find(d => d.id === x.id)).find(Boolean); return e && !(window.PADok && PADok.offen) ? `<div class="karte angefangen" id="angefangen-dok"><span>Noch nicht gespeichert: <b>${esc(echtTitel(e))}</b></span><button class="knopf gruen klein" data-a="leser" data-id="${esc(e.id)}">Weiter</button></div>` : ''; }
 function angefangenZeile(){ const x = angefHier ? null : angefangenLesen(); if (!x || !echt.liste) return '';
   const name = x.art === 'stift' ? (d => d && echtTitel(d))(echt.liste.find(d => d.id === x.id)) : personName(x.id); if (!name) return '';
   return `<div class="karte angefangen" id="angefangen" data-angefangen="${x.art}"><span>Angefangen: <b>${esc(name)}</b></span><button class="knopf gruen klein" data-a="angefangen-weiter">Weiter</button><button class="rund klein geist" data-a="angefangen-weg" aria-label="Verwerfen" data-tipp="Verwerfen">${ic('zu')}</button></div>`; }
@@ -2727,7 +2682,7 @@ A['leiste-zurueck'] = () => history.back();
 document.addEventListener('click', ev => { if (Date.now() - (leiste.fangAuf || 0) < 600) return; /* der Tipp in der Fangzone hat gerade geöffnet */ if (leiste.auf && !ev.target.closest('.seitenleiste-griff')) { leiste.auf = false; seitenleisteZeigen(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.auf) { leiste.auf = false; seitenleisteZeigen(); } });
 seitenleisteZeigen();
-const zurTiefe = () => ($('vollbild') ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
+const zurTiefe = () => ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
 function zurAbgleich(){
   if (!zur.wache) return; const t = zurTiefe();
   if (t > zur.tiefe) { for (; zur.tiefe < t; zur.tiefe++) history.pushState({pa:zur.tiefe + 1}, ''); }
@@ -2750,6 +2705,7 @@ addEventListener('popstate', () => {
   if ($('vollbild')) vollbildZu();
   else if ($('fensterort').innerHTML) zu();
   else if ($('menueort').innerHTML) menueZu();
+  else if (window.PADok && PADok.offen) PADok.zu().then(zu => { if (!zu) zurAbgleich(); });
   else if ($('rahmenort').innerHTML) rahmenZu();
   else if (s.frage) { sprechEnde(false); tippFertig($('main')); s.frage = ''; s.wahl.clear(); zeigen(); }
   else if (s.bereich) { s.bereich = null; zeigen(); }

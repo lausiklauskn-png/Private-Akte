@@ -57,6 +57,17 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   4. **Rahmen schließen:** ein Datensatz, den Workflow PDF oder der Organizer beim Tipp auf „‹ Akte“ gerade schreibt, war weg. `rahmenAbraeumen` lässt den Rahmen unsichtbar stehen, bis
      `paFertig` seiner Brücke meldet (höchstens 2 s); derselbe Klon lädt erst danach neu.
   5. **Angefangenes** (`pa_angefangen_v1`): beendet Android die App, wird Getipptes aus Stift/Steckbrief beim nächsten Start angeboten („Angefangen: … · Weiter · ×“), nie still übernommen.
+- **Stufe 2, Dokumentansicht** (`dokument.js`, `dokument.css`, `src/dokument.ts` → `T().dokument`; ersetzt das Lese-Fenster von 0.4.7, `fLeser(id, seite, frage)` öffnet sie; auch Fotos):
+  schmaler Kopf (Zoom, Seite, Suche mit ▲▼), schwebende Leiste (rechts/links/unten, einklappbar, `pa_dok_leiste_v1` je Breite, nie über dem Text), Markieren in 5 Farben, Unterstreichen, Radieren,
+  Text kopieren, Notiz am Rand, Filter, Seiten ziehen/drehen/entfernen, Zusammenführen. Auf Scans erkennt die Akte den Text beim ersten Strich (`woerterLesen`).
+  - **Das Original bleibt Byte für Byte.** Speichern oder Schließen legt „Titel (Fassung n)“ daneben: gleiche Personen, Akten, Absender, Bereich, Datum, Verknüpfung document → document „Fassung von“
+    (`akten.lesen().fassungen`, Zeile „Fassungen“ im Steckbrief); Zusammengeführtes trägt „Zusammengeführt aus“. Steuer-Merkmal geht nicht mit (sonst doppelt gezählt).
+  - Jede Änderung liegt **vor** ihrer Meldung als Entwurf in `PrivateAkteDokument1`; endet die App, nennt die Startseite „Noch nicht gespeichert: …“. Scheitert das Speichern, bleibt die Ansicht offen.
+    Alles zurückgenommen = keine leere Fassung (`gleichPruefen`).
+  - **Bausteine byte-gleich mit Pin** `vendor/dokument/` (pro-markieren, pro-zusammen, pro-ziehen aus Workflow PDF Pro @ `bfded5a`), nur über `node tools/dokument-bausteine.mjs --quelle …`,
+    `--pruefen` in `npm test` und CI. Der Markier-Baustein schreibt „Workflow PDF Pro“ als Verfasser; beim Speichern wird daraus „Private Akte“ (Wunsch an die Quelle: Name als Angabe).
+    Farben am Wort und Notizzettel kommen mit Workflow PDF Pro 1.0.31.
+  - Probe `tests/dokument-0958.cjs` 40 (3 Teile zugleich; GEGEN=1…4 je rot), Fotos `docs/vorschau/dokument-0958/`. Am Gerät ungeprüft (Spreizen, Ziehen mit dem Finger, echte Scans).
 - **configChanges** um fontScale, fontWeightAdjustment, layoutDirection, colorMode, touchscreen ergänzt; die Schriftgröße zieht `onConfigurationChanged` nach (`setTextZoom`). `test-native` 79. Am Gerät ungeprüft.
 - Proben: Fassung wird gelesen statt eingetragen (`probe.cjs`, `copilot.cjs`); `NUR=handy|pc` teilt `probe.cjs`. `rahmen.cjs` war auf main rot (Zeile „Sortieren“ am Handy über der Kante) – behoben, 36.
 

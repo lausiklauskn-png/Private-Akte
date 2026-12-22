@@ -51,7 +51,7 @@ async function belegeLesen(mappe: SteuerMappe) {
   return { belege, fehlend };
 }
 /** pdf-lib aus dem Klon von Workflow PDF (unverändert), erst wenn gebraucht. */
-function pdfLib(): Promise<{ PDFDocument: { create: () => Promise<any>; load: (b: Uint8Array, o?: unknown) => Promise<any> } } | null> {
+export function pdfLib(): Promise<{ PDFDocument: { create: () => Promise<any>; load: (b: Uint8Array, o?: unknown) => Promise<any> } } | null> {
   const w = window as unknown as { PDFLib?: any }; if (w.PDFLib) return Promise.resolve(w.PDFLib);
   return new Promise((fertig) => { const s = document.createElement("script"); s.src = new URL("klone/workflow-pdf/vendor/pdf-lib.min.js", document.baseURI).href;
     s.onload = () => fertig(w.PDFLib || null); s.onerror = () => fertig(null); document.head.appendChild(s); });
