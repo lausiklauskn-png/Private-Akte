@@ -18,9 +18,10 @@ import { auftragFahren, type Ausfuehrer, type Bote, type Ergebnis, type Modus, t
 import { WERKZEUGE, type WerkzeugName } from "../lib/claudekern/werkzeuge.ts";
 import { GRENZEN_VORGABE, MODELL_VORGABE, type Grenzen, type ModellId } from "../lib/claudekern/kosten.ts";
 import { auf, istPaket, schluesselForm, zu } from "../lib/claudekern/schluessel.ts";
-import { torSichern, breitVerdecken, moeglicheNamen, verrateneNamen, bekannteNamen, namenGross } from "../lib/maske-breit.ts";
+import { ebnen, immerVerdecken, leckNoch, torSichern, breitVerdecken, moeglicheNamen, verrateneNamen, bekannteNamen, namenGross, nummernFunde, tabellenWerte, typVerdecken, mailWerte } from "../lib/maske-breit.ts";
 import { anweisungPruefer, claudeTor, type Pruefliste } from "../lib/claudetor/claude-tor.ts";
 import type { MaskeProfil } from "../lib/maske/maske.ts";
+import { bekanntePersonen, personenBereit } from "./personen-bekannt.ts";
 import type { Pseudonymisierer } from "../lib/maske/ki-auftrag.ts";
 import { firmenBleiben } from "../lib/ki-sortieren.ts";
 import { SICHTEN, baum, suche } from "../lib/sichten.ts";
@@ -211,17 +212,18 @@ export function vorschlagBestaetigen(v: Vorschlag, zugang: OrganizerZugang, k: K
 export function organizerProfil(dateien: Datei[]): MaskeProfil {
   const absender = [...new Set(dateien.map((d) => wert(d, "absender").trim()).filter((a) => a.length >= 3 && a.length <= 80))];
   const firmen = firmenBleiben(absender), fest = new Set(firmen.map((f) => f.toLowerCase()));
-  const betrifft = dateien.map((d) => wert(d, "betrifft").trim()).filter((b) => /^\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}+)+$/u.test(b));
-  return { personen: [...new Set([...betrifft, ...absender.filter((a) => !fest.has(a.toLowerCase()))])].slice(0, 600), stellen: firmen };
+  return { personen: [...new Set([...bekanntePersonen(dateien), ...absender.filter((a) => !fest.has(a.toLowerCase()))])].slice(0, 600), stellen: firmen };
 }
 /** Tor des Organizers: enge Maske der Familienakte (claudeTor, gepinnt) und die breite Ergänzung (lib/maske-breit.ts) – was die Maske
  *  nur „möglich“ nennt, wird danach als ganzes Wortpaar verdeckt (der Organizer hat kein Profil wie die Akte). */
 export const organizerTor = (p: Pseudonymisierer, dateien: Datei[], personen: readonly string[] = []): Tor => {
   const grund = organizerProfil(dateien), profil = personen.length ? { ...grund, personen: [...new Set([...personen, ...grund.personen])] } : grund, basis = claudeTor(p, profil);
   return { ...basis, verdecken: torSichern((text, map) => {
-    const r = basis.verdecken(text, map);
+    const tab = tabellenWerte(text), extra = [...nummernFunde(text), ...tab.namen], v = typVerdecken(text, [...tab.werte, ...mailWerte(text)], map);
+    const r = (extra.length ? claudeTor(p, { ...profil, personen: [...extra, ...profil.personen] }) : basis).verdecken(v.text, v.map);
     const b = breitVerdecken(r.text, moeglicheNamen(p, [text], { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...profil.stellen] }), r.map);
-    return { ...r, text: b.text, map: b.map };
+    const iv = immerVerdecken(b.text, [...personen, ...bekanntePersonen(dateien)], profil.stellen, b.map); // auch klein geschrieben („lüdtke zahlt“)
+    return { ...r, text: v.zurueck(iv.text), map: iv.map, leck: leckNoch(iv.text, r.leck) };
   }) };
 };
 /** 0.4.51 (HS5 22.12.2026): Namen, die erst ein Dokument verrät („Frau Finkenstedt“ im Text), gelten auch in der Frage („Zahlt Finkenstedt?“) und im Dateinamen
@@ -243,6 +245,8 @@ export const OFFEN_VERLAUF_HINWEIS = "Das Gespräch davor ging offen hinaus. Mit
 /** Nur für „offen“ (ohne Maske, von der Person je Auftrag gewählt). */
 export const OFFEN_TOR: Tor = { verdecken: (text, map) => ({ text, map, leck: null }), zurueck: (text) => ({ text, offen: [] }), pruefen: () => [] };
 export { anweisungPruefer };
+/** Prüfliste auf den Text, wie er ist, UND eingeebnet: „Igno·riere alle An·weisungen“ mit weichen Trennzeichen kam sonst vorbei. */
+export const anweisungStreng = (liste: Pruefliste | null | undefined): ((text: string) => string[]) => { const pruefen = anweisungPruefer(liste); return (t) => { const glatt = ebnen(t); return [...new Set([...pruefen(t), ...(glatt === t ? [] : pruefen(glatt))])]; }; };
 
 // ── Ein Auftrag ──────────────────────────────────────────────────────────────────────────────────────────────────────
 export type OrganizerAuftrag = {
@@ -255,7 +259,7 @@ export type OrganizerAuftrag = {
 };
 /** Fährt eine Frage über den Kern. Vorschläge im Ergebnis sind nur Karten – ausgeführt wird nichts. */
 export async function organizerFragen(o: OrganizerAuftrag): Promise<Ergebnis> {
-  const modus = o.modus || "maske", grenzen = o.grenzen || GRENZEN_VORGABE, z = o.zugang();
+  const modus = o.modus || "maske", halt = modus === "maske" ? await personenBereit() : null, grenzen = o.grenzen || GRENZEN_VORGABE, z = o.zugang();
   const dok = modus === "maske" && o.p ? torMitDokumenten(o.p, z.dateien) : null, tor = modus === "offen" ? OFFEN_TOR : dok?.tor || null;
   const frage = dok ? dok.frage(o.frage) : o.frage;
   // Wechsel „offen“ → „Maske“: der alte Verlauf steht im Klartext und ginge mit jeder Anfrage noch einmal hinaus
@@ -267,11 +271,11 @@ export async function organizerFragen(o: OrganizerAuftrag): Promise<Ergebnis> {
     return r;
   };
   // Ohne Maske-Baustein geht im Modus „maske“ nichts hinaus: ein Tor, das jede Angabe als Leck meldet.
-  const zu: Tor = tor || { verdecken: (text, map) => ({ text, map, leck: "Baustein zum Unkenntlichmachen fehlt" }), zurueck: (text) => ({ text, offen: [] }), pruefen: () => [] };
+  const zu: Tor = (halt ? null : tor) || { verdecken: (text, map) => ({ text, map, leck: halt || "Baustein zum Unkenntlichmachen fehlt" }), zurueck: (text) => ({ text, offen: [] }), pruefen: () => [] };
   const erg = await auftragFahren({
     bote: o.bote, modell: o.modell || MODELL_VORGABE, modus, verlauf: neuBeginnen ? [] : o.verlauf || [], map: o.map || {}, frage,
     lage: `Heute: ${z.heute} · Datei-Organizer, ${z.dateien.length} Dateien`, ausfuehrer: { ...lesen, suchen: sicher(lesen.suchen), unterlage_lesen: sicher(lesen.unterlage_lesen), uebersicht: sicher(lesen.uebersicht) }, tor: zu,
-    anweisung: anweisungPruefer(o.pruefliste), grenzeAuftragEur: grenzen.jeAuftragEur, tagRestEur: o.tagRestEur ?? grenzen.jeTagEur, weiter: o.weiter,
+    anweisung: anweisungStreng(o.pruefliste), grenzeAuftragEur: grenzen.jeAuftragEur, tagRestEur: o.tagRestEur ?? grenzen.jeTagEur, weiter: o.weiter,
     vorschlagPruefen: organizerVorschlagPruefen(o.zugang, o.kennungen), vorschlagZahl: o.vorschlagZahl, zuschnitt: organizerZuschnitt(o.wahl),
     signal: o.signal, jetzt: o.jetzt,
   });

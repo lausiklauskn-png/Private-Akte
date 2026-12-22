@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.51",
+  "datum": "2026-12-22",
+  "freigabe": "Klaus über die Hauptsitzung HS5; Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.50 (a556682): #222 und #224 Datenschutz – die KI-Maske ist auf weiteren Wegen dicht (fremde Platzhalter in Dokumenten, Dateiname, Verlauf, Name ohne Anrede, eigener Auftrag). KERN_STAND unverändert 2.28.132. Fassung in den Quellen 0.4.51 (Code 91, Vorrat v72).",
+  "commit": "a7eaa1315e01efd0bd12f18c7f58a775faf9c876",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.51",
+  "android": {
+    "lauf": 51046720073,
+    "datei": "Datei-Organizer-Pro-0.4.51.apk",
+    "code": 91,
+    "bytes": 88164780,
+    "sha256": "2e7a4bb1af591c387d7bb153d1a4877b98b1b22458cb6d37a5c2aec84cc438ba",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.51.apk"
+  },
+  "windows": {
+    "lauf": 51048896913,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.51-x64-setup.exe",
+    "bytes": 102392347,
+    "sha256": "79045d2f9df622c1a0036c9d3cc19a3f0315171160ab0841a4b1ac536532a22c",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.51-x64-setup.exe",
+    "github_release": "auch an v0.4.51"
+  },
+  "basic": "über Pages (main a7eaa13)",
+  "nachgeprueft": "Release v0.4.51 per GitHub-API nachgesehen: Ziel a7eaa13; Läufe 51046720073 (Android) und 51048896913 (Windows) success auf a7eaa13 (je Versuch 1); Asset-Größen und GitHub-Digests wie oben; APK-Beleg (.apk.json) nennt Code 91, Commit a7eaa13 und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download und SHA-256 laut HS5 ok. Update-Server: die Läufe zeigen aktuell-android.json 0.4.51 (Code 91) und aktuell-windows.json 0.4.51, die Prüfschritte von außen sind success; Pages-Lauf 51045096170 success; von der Sitzung selbst nicht abgerufen (Netzsperre). Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.52 (Code 92)."
+}

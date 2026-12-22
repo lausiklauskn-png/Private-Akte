@@ -8,8 +8,8 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
-import { anweisungSichern, fremdeEntschaerfen, ganzeAngaben, glaetten, mitDoppelnamen, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
-import { endeSichern, schnitteSichern, sicherKuerzen } from "./kuerzen.ts";
+import { fremdeEntschaerfen, ganzeAngaben, glaetten, mitDoppelnamen, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { endeSichern, sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
 import { GRENZEN_VORGABE, eurGenau, eurText, eurVon, grenzenLesen, kostenAusAntwort, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
@@ -220,7 +220,8 @@ function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen =
     verdecken(text, map) {
       const geschuetzt = fs.schuetzen(text);
       // Empfängerzeile (Brief Familienakte 01.12., Fund 2): „An Mara Testfeld, Lindenweg 12“ – der Name gilt als Name, auch wenn die Akte ihn nicht kennt.
-      const adressNamen = [...ganzeAngaben(geschuetzt, basis.personen), ...empfaengerNamen(geschuetzt, firmen), ...lernen.offene(geschuetzt)];
+      const glatt = glaetten(geschuetzt); // Namen im geglätteten Text suchen; verdeckt wird der Text mit seinen eigenen Zeichen
+      const adressNamen = [...ganzeAngaben(glatt, basis.personen), ...empfaengerNamen(glatt, firmen), ...lernen.offene(glatt)];
       const einmal = (namen: string[]) => {
         const profilHier: MaskeProfil = namen.length ? { ...basis, personen: [...basis.personen, ...namen] } : basis;
         const personWoerter = new Set(profilHier.personen.flatMap((n) => n.toLocaleLowerCase("de").split(/\s+/)).filter((w) => w.length >= 3));
@@ -229,7 +230,7 @@ function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen =
         return lesbar.length ? maskieren(p, geschuetzt, { ...profilHier, nieVerdecken: [...(profilHier.nieVerdecken || []), ...lesbar] }, map, { firmen: true }) : e;
       };
       let r = einmal(adressNamen);
-      const gelernt = r.schonPseudonymisiert ? [] : lernen.paare(r.text); // blieb ein Name lesbar, den eine Unterlage verrät: noch einmal mit ihm
+      const gelernt = r.schonPseudonymisiert ? [] : lernen.paare(glaetten(r.text)); // blieb ein Name lesbar, den eine Unterlage verrät: noch einmal mit ihm
       if (gelernt.length) r = einmal([...adressNamen, ...gelernt]);
       return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.schonPseudonymisiert ? PLATZHALTER_IM_TEXT : r.leck }; // nicht verarbeitet = nicht hinaus
     },
@@ -333,7 +334,7 @@ function gespraech() {
       return { stuecke: [{ kennung, art: "unterlage", titel, text: [dokZeile(d), text].filter(Boolean).join("\n\n"), ...(hinweis ? { hinweis } : {}) }], gesperrt: [] };
     };
     return {
-      suchen: async ({ frage }) => { const r = akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis; return { ...r, stuecke: r.stuecke.map((s) => ({ ...s, text: schnitteSichern(s.text) })) }; },
+      suchen: async ({ frage }) => akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis,
       unterlage_lesen: ({ kennung }) => lesenU(kennung),
       seite_lesen: async () => {
         const s = w.seite ? w.seite() : null;
@@ -623,7 +624,7 @@ function gespraech() {
         let id = "";
         const r: Ergebnis = await auftragFahren({
           bote: claudeBote(s.wert) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage, bilder: w.bilder || [],
-          ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungSichern(anweisungPruefer(await pruefliste())),
+          ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungPruefer(await pruefliste()),
           zuschnitt: { werkzeuge: werkzeugeAn(e.werkzeuge) }, // F12: nur Angehaktes geht an die KI
           grenzeAuftragEur: e.grenzen.jeAuftragEur, tagRestEur: Math.max(0, e.grenzen.jeTagEur - tag.eur),
           weiter: w.weiter, aufSchritt: (x: Schritt) => w.aufSchritt?.({ werkzeug: x.werkzeug }), signal: w.signal,

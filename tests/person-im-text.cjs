@@ -17,7 +17,10 @@ const GEGEN = process.env.GEGEN || '';
   if (GEGEN === '1') await ctx.addInitScript(() => { if (window === window.top) window.__personImTextAlt = true; });
   if (GEGEN === '2') await ctx.addInitScript(() => { if (window === window.top) window.__haushaltAlt = true; });
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
+  // haushalt() null = Akte lädt noch (der Organizer hält den KI-Auftrag an), ohne Personen eine leere Liste (HS5 22.12.2026)
+  await p.addInitScript(() => { if (window !== window.top) return; let t; Object.defineProperty(window, 'PrivateAkteTresor', { configurable:true, get:() => t, set:v => { t = v; try { window.__haushaltAnfang = JSON.stringify(v.rahmen.haushalt()); } catch (e) { window.__haushaltAnfang = 'Fehler ' + e.message; } } }); });
   await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
+  const leer = await p.evaluate(() => ({ anfang:window.__haushaltAnfang, geladen:PrivateAkteRahmen.haushalt() }));
   const ids = await p.evaluate(async () => {
     const t = window.PrivateAkteTresor, ilva = await t.akten.personAnlegen('Ilva Sandmoor', 'Mutter'), tore = await t.akten.personAnlegen('Tore Sandmoor', 'Vater'), mila = await t.akten.personAnlegen('Mila Sandmoor', 'Tochter'), bo = await t.akten.personAnlegen('Bo Wiek');
     const an = { street:'Mühlenweg 3b', postalCode:'24103', city:'Kiel' };
@@ -52,6 +55,7 @@ const GEGEN = process.env.GEGEN || '';
   soll(!!r && r.fremd === null && r.leer === null, 'fremde Person und leerer Text → null');
   const h = await f.evaluate(() => typeof window.DO_RAHMEN.haushalt === 'function' ? window.DO_RAHMEN.haushalt() : 'fehlt');
   const an = h && h.personen ? Object.fromEntries(h.personen.map(x => [x.id, x])) : {};
+  soll(leer.anfang === 'null' && leer.geladen && leer.geladen.name === '' && Array.isArray(leer.geladen.personen) && !leer.geladen.personen.length, `haushalt(): null, solange die Akte lädt; geladen ohne Personen { name, personen: [] } (${JSON.stringify(leer)})`);
   soll(!!h && h.name === 'Sandmoor' && h.personen?.length === 4, `haushalt(): Name „Sandmoor“ (häufigster Nachname), alle 4 Personen (${JSON.stringify(h)})`);
   soll(an[ids.tore]?.anrede === 'Herr' && an[ids.ilva]?.anrede === 'Frau' && an[ids.mila]?.anrede === 'Kind' && an[ids.bo]?.anrede === '' && an[ids.mila]?.vorname === 'Mila' && an[ids.mila]?.name === 'Sandmoor', 'haushalt(): Anrede aus der Rolle (Vater → Herr, Mutter → Frau, Tochter → Kind, ohne Rolle leer), Vorname/Nachname');
   soll(!!h && h.personen?.every(x => Object.keys(x).sort().join() === 'anrede,id,name,vorname') && !/Mühlenweg|24103|L01X/.test(JSON.stringify(h)), 'haushalt(): nur id, vorname, name, anrede – keine Anschrift, keine Nummer');

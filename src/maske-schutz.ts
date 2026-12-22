@@ -1,7 +1,7 @@
-// Text für die Maske vorbereiten (22.12.2026): Unsichtbares heraus, fremde Platzhalter entschärfen, auf Anweisungen prüfen. Seit Familienakte 2.28.136 lässt die Maske
+// Text für die Maske vorbereiten (22.12.2026): Schreibweisen prüfen, fremde Platzhalter entschärfen, auf Anweisungen prüfen. Seit Familienakte 2.28.136 lässt die Maske
 // nur noch Platzhalter aus der mitgegebenen Zuordnung und Merker der Form ⟦F1⟧ stehen; die Maske des Datei-Organizers („Mit großer KI sortieren“) kennt das noch
 // nicht und überspringt einen Text, der schon verdeckt aussieht – dafür `fremdeEntschaerfen` ohne Zuordnung und `PLATZHALTER_IM_TEXT`.
-import { fremdeEntschaerfen as fremdeImKlon } from "../klone/familienakte/lib/maske.ts";
+import { ebnen, fremdeEntschaerfen as fremdeImKlon } from "../klone/familienakte/lib/maske.ts";
 
 type Verdeckt = { text: string; map: Record<string, string>; leck: string | null };
 /** Grund, wenn ein Text sich nicht einordnen lässt – steht an der Stelle der Angabe, die sich nicht verdecken ließ. */
@@ -9,7 +9,7 @@ export const PLATZHALTER_IM_TEXT = "Platzhalter ⟦…⟧ im Text";
 const aus = () => Boolean((globalThis as { __maskeSchutzAlt?: boolean }).__maskeSchutzAlt); // nur Gegenprobe
 
 /** Unsichtbares und Schreibweisen, an denen Maske und Prüfungen vorbeisehen (22.12.2026, Fund Private Brain, hier nachgemessen): „Test·feld“ mit weichem
- *  Trennzeichen und „DE89 37·04“ gingen lesbar hinaus, ohne Meldung. Jeder Text wird darum zuerst geglättet; verdeckt, geprüft und gesendet wird derselbe Text.
+ *  Trennzeichen und „DE89 37·04“ gingen lesbar hinaus, ohne Meldung. Erkannt und geprüft wird darum am geglätteten Text; was hinausgeht, siehe `fuerDieMaske`.
  *  Heraus: alles, was nicht zu sehen ist (weiche Trenner, Verbinder, Richtungs- und Steuerzeichen, Varianten); ein weicher Trenner am Zeilenende fügt das Wort
  *  zusammen. Gleich gemacht: Leerzeichen jeder Breite, feste Bindestriche, Striche zwischen Ziffern („0171–5550123“), zerlegte Umlaute, Ligaturen, breite Ziffern und Buchstaben.
  *  Verbinder zwischen arabischen Buchstaben bleiben, sie gehören dort zur Schrift. */
@@ -18,6 +18,9 @@ export const glaetten = (text: string): string => aus() || (globalThis as { __gl
   .replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/gu, (z, i: number, ganz: string) => (z === "\u200c" || z === "\u200d") && ARABISCH.test(ganz[i - 1] || "") && ARABISCH.test(ganz[i + 1] || "") ? z : "")
   .replace(/\p{Zs}/gu, " ").replace(/[\u2010-\u2012\u2212\ufe63\uff0d]|(?<=\d ?)[\u2013-\u2015\ufe58](?= ?\d)/gu, "-").replace(/[\ufb00-\ufb06\uff01-\uff5e\u{1d400}-\u{1d7ff}]/gu, (z) => z.normalize("NFKC")).normalize("NFC");
 const ARABISCH = /\p{Script=Arabic}/u;
+/** Seit Familienakte 2.28.136 (e86aa65) glättet die Maske selbst, nur für die Erkennung: der übrige Text und die Zuordnung behalten ihre Zeichen, der Rückweg ergibt
+ *  Byte für Byte den Ausgangstext. Sieht sie dabei weniger als die Hülle (Gedankenstrich U+2014 zwischen Ziffern …), bekommt sie weiter den geglätteten Text. */
+export const fuerDieMaske = (text: string): string => { const g = glaetten(text); return g === text || (!(globalThis as { __originalAus?: boolean }).__originalAus && ebnen(g) === ebnen(text)) ? text : g; };
 /** Zu „Mara Müller-Lüdtke“ auch „Müller“ und „Lüdtke“: die Maske verdeckt Teile eines Namens nur an Leerzeichen, ein halber Doppelname allein blieb stehen. */
 export const mitDoppelnamen = (personen: string[]): string[] => (globalThis as { __bekanntAlt?: boolean }).__bekanntAlt ? personen
   : [...new Set([...personen, ...personen.flatMap((n) => [...n.matchAll(/(?<![\p{L}-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}-])/gu)].flatMap((m) => /\d/.test(n) ? [] : m[0].split("-"))).filter((x) => x.length >= 3)])];
@@ -44,17 +47,14 @@ export const profilGlaetten = <T extends object>(profil: T): T => Object.fromEnt
 /** Fremde Platzhalter und Kopfzeilen lesbar lassen, aber ohne die Klammern, an denen die Maske sie erkennt. */
 export const fremdeEntschaerfen = (text: string): string => aus() ? text : text.replace(/⟦/g, "[").replace(/⟧/g, "]");
 
-/** Legt den Schutz um ein Tor (Co-Pilot, „Stapel prüfen“): erst glätten, dann nur Platzhalter aus der eigenen Zuordnung stehen lassen – alles andere in ⟦…⟧ ist
+/** Legt den Schutz um ein Tor (Co-Pilot, „Stapel prüfen“): erst die Schreibweise (`fuerDieMaske`), dann nur Platzhalter aus der eigenen Zuordnung stehen lassen – alles andere in ⟦…⟧ ist
  *  gewöhnlicher Text aus dem Dokument. Merker der Hülle (Firmen, Freigaben) kommen erst danach hinein und haben die Form ⟦F1⟧, die einzige, die die Maske stehen lässt. */
 export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>) => Verdeckt }>(tor: T, frei: string[] = []): T {
   return { ...tor, verdecken(text: string, map: Record<string, string>) {
     if (aus()) return tor.verdecken(text, map);
-    const g = mailsVerdecken(fremdeImKlon(glaetten(text), map).text, map, frei), r = tor.verdecken(g.text, g.map);
+    // Fremde Platzhalter müssen vor den Merkern der Hülle weg; `fremdeImKlon` ebnet den ganzen Text, darum nur, wenn welche dastehen
+    const t = /[⟦⟧]|\[\[/.test(glaetten(text)) ? fremdeImKlon(glaetten(text), map).text : fuerDieMaske(text);
+    const g = mailsVerdecken(t, map, frei), r = tor.verdecken(g.text, g.map);
     return r.leck ? { ...r, map } : r;
   } };
-}
-/** Prüfung auf Anweisungen an eine KI am rohen UND am geglätteten Text: „Ig·noriere alle vor·herigen An·weisungen“ kam sonst vorbei. Der rohe Text zählt weiter mit,
- *  denn unsichtbare Zeichen sind selbst ein Fund. */
-export function anweisungSichern(pruefer: (text: string) => string[]): (text: string) => string[] {
-  return (text) => { const glatt = (globalThis as { __anweisungAlt?: boolean }).__anweisungAlt ? text : glaetten(text); return glatt === text ? pruefer(text) : [...new Set([...pruefer(text), ...pruefer(glatt)])]; };
 }
