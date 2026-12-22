@@ -65,7 +65,7 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
-import { ganzeAngaben, gefundeneTeile, glaetten, fremdeEntschaerfen, resteVerdecken, strassenFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { ganzeAngaben, gefundeneTeile, glaetten, fremdeEntschaerfen, resteVerdecken, strassenFunde, strassenRest, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 import { dokumentBauen, fassungenLesen, DOK_DB } from "./dokument.ts";
 
@@ -1356,7 +1356,7 @@ const kisort = {
       const m = ((globalThis as { __tabelleAlt?: boolean }).__tabelleAlt ? auftragMaskieren : auftragMaskierenBreit)(p, roh, { verdecken, bleibt: firmen }); // Schalter: Gegenprobe
       const teile = mitNamensTeilen(m.map);
       let map = m.map; // Was stehen blieb, bekommt hier seinen Platzhalter; als „verdecken“ mitgegeben zerlegte die Maske sie in Wörter („Alten“)
-      const stuecke2 = m.stuecke.map((x) => { const v = resteVerdecken(x.fassung, map, firmen, reste), fassung = fs.zurueck(v.text); map = v.map; return { kennung: x.kennung, fassung, leck: x.schon || x.leck === SCHON_PSEUDO ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
+      const stuecke2 = m.stuecke.map((x) => { const w = resteVerdecken(x.fassung, map, firmen, reste), v = strassenRest(w.text, w.map), fassung = fs.zurueck(v.text); map = v.map; return { kennung: x.kennung, fassung, leck: x.schon || x.leck === SCHON_PSEUDO ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
       return { map, stuecke: stuecke2 };
     };
     let verdecken = [...new Set(o.verdecken || [])], b = bau(verdecken);
