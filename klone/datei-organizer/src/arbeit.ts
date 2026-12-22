@@ -1,5 +1,6 @@
 import type { Datei } from "../lib/typen.ts";
 import { LaufSchreiber, laufAusTeilen, type Lauf, type LaufAblage } from "./lauf.ts";
+import { Notstand, notstandEinspielen, type Eingespielt } from "./notstand.ts";
 import { nativerOrdner, nativGemerkt, nativPlattform } from "./quellen.ts";
 
 /**
@@ -83,22 +84,24 @@ async function platzWaehlen(): Promise<{ a: Arbeitsordner; token: string } | nul
   return { a: { id, name: r.name || "Laufwerk", pfad: a.pfad, ort: a.ort || "frei", ...(r.datentraeger ? { datentraeger: r.datentraeger } : {}) }, token: r.token };
 }
 /** „Wo arbeitest du?“ – Speicher wählen → Arbeitsplatz im Pro-Tresor (bzw. „Family_Projekt_de“) anlegen oder den vorhandenen nehmen. */
-export async function arbeitWaehlen(): Promise<{ a: Arbeitsordner; st: Awaited<ReturnType<ArbeitSpeicher["laden"]>> } | null> {
+export async function arbeitWaehlen(): Promise<{ a: Arbeitsordner; st: Awaited<ReturnType<ArbeitSpeicher["laden"]>>; speicher: ArbeitSpeicher } | null> {
   const w = await platzWaehlen(); if (!w) return null;
   const vorher = verbindung; verbindung = { id: w.a.id, token: w.token };
   // 0.4.50: erst lesen, dann umstellen. Lässt sich der dort liegende Stand nicht lesen, bleibt alles, wie es ist (vorher wurde er überschrieben).
-  let st; try { st = await new ArbeitSpeicher(w.a).laden(); } catch (e) { verbindung = vorher; throw e; }
+  const speicher = new ArbeitSpeicher(w.a);
+  let st; try { st = await speicher.laden(); } catch (e) { verbindung = vorher; throw e; }
   arbeitMerken(w.a);
-  return { a: w.a, st };
+  return { a: w.a, st, speicher };
 }
 // 0.4.50: Arbeitsordner, dessen Liste beim Start nicht zu lesen war. Solange er offen ist, räumt nichts Gerätekopien oder Briefe weg –
 // auch nicht, wenn inzwischen ein anderer Arbeitsordner gewählt wurde. Erledigt, sobald er wieder gelesen ist, oder mit „Leeren“.
 const GETRENNT = "do-arbeit-getrennt";
-const kennung = (a: Arbeitsordner) => `${a.id}|${a.pfad || ARBEIT}`;
+/** Speicher und Platz darin: nach „In den Tresor umziehen“ ist es dieselbe Karte, aber ein anderer Ordner. */
+export const arbeitKennung = (a: Arbeitsordner) => `${a.id}|${a.pfad || ARBEIT}`;
 export const arbeitGetrennt = (): string => { try { return JSON.parse(localStorage.getItem(GETRENNT) || "null")?.name || ""; } catch { return ""; } };
-export function arbeitGetrenntMerken(a: Arbeitsordner) { try { if (!arbeitGetrennt()) localStorage.setItem(GETRENNT, JSON.stringify({ k: kennung(a), name: arbeitAnzeige(a) })); } catch { /* ohne Speicher nichts zu merken */ } }
+export function arbeitGetrenntMerken(a: Arbeitsordner) { try { if (!arbeitGetrennt()) localStorage.setItem(GETRENNT, JSON.stringify({ k: arbeitKennung(a), name: arbeitAnzeige(a) })); } catch { /* ohne Speicher nichts zu merken */ } }
 /** `a` = wieder gelesen (nur dieser ist erledigt); ohne `a` = „Leeren“. */
-export function arbeitGetrenntWeg(a?: Arbeitsordner) { try { if (!a || JSON.parse(localStorage.getItem(GETRENNT) || "null")?.k === kennung(a)) localStorage.removeItem(GETRENNT); } catch { /* nichts gemerkt */ } }
+export function arbeitGetrenntWeg(a?: Arbeitsordner) { try { if (!a || JSON.parse(localStorage.getItem(GETRENNT) || "null")?.k === arbeitKennung(a)) localStorage.removeItem(GETRENNT); } catch { /* nichts gemerkt */ } }
 
 /**
  * „In den Tresor umziehen“ (Plan „Ein Arbeitsplatz“, Schritt 2): Speicher wählen, alles aus dem alten Arbeitsordner an den neuen Platz
@@ -124,6 +127,22 @@ export async function arbeitUmziehen(alt: Arbeitsordner): Promise<{ a: Arbeitsor
   }
   arbeitMerken(neu);
   return { a: neu, dateien: namen.length };
+}
+/**
+ * 0.4.52: bis 0.4.50 schrieb die App nach „In den Tresor umziehen“ auf derselben Karte bis zum Neustart weiter in den ALTEN Ordner. Liegt dort ein Stand,
+ * wird er hier gelesen (nur gelesen). null = es gibt keinen anderen Ordner auf dieser Karte.
+ */
+export async function alterOrdnerLesen(a: Arbeitsordner): Promise<{ a: Arbeitsordner; st: ArbeitStand & { dateien: Datei[] } } | null> {
+  for (const pfad of [ARBEIT, `${FAMILY}/${ARBEIT}`]) {
+    if (pfad === (a.pfad || ARBEIT)) continue;
+    try { const alt = { ...a, pfad }, st = await new ArbeitSpeicher(alt).vonDerKarte(); if (st) return { a: alt, st }; } catch { /* Ordner gibt es nicht oder er ist unvollständig */ }
+  }
+  return null;
+}
+/** Dateien mit langen Texten aus dem alten in den jetzigen Arbeitsordner kopieren (der alte bleibt). */
+export async function texteUebernehmen(von: Arbeitsordner, nach: Arbeitsordner, namen: string[]): Promise<void> {
+  const da = await inhalt(von), dort = await inhalt(nach);
+  for (const n of new Set(namen)) if (da.has(n) && !dort.has(n)) await bytesSchreiben(nach, n, await bytesLesen(von, n, da.get(n)!));
 }
 export function arbeitVergessen() { arbeitMerken(null); verbindung = null; }
 
@@ -186,6 +205,7 @@ const nr = (i: number) => String(i + 1).padStart(4, "0");
 export type ArbeitStand = { fassung: 1; ordnerName: string; quelle: string; stufe: number; verlauf: unknown[]; regeln: unknown[]; zeit: string; teile: number; anzahl: number;
   /** Pfad → Datei im Arbeitsordner mit dem ganzen Text (nur lange Dokumente, C). */
   langeTexte?: Record<string, string> };
+export type ArbeitBild = Omit<ArbeitStand, "teile" | "anzahl" | "fassung"> & { dateien: Datei[] };
 /** C: Text im Arbeitsspeicher kürzen; den ganzen Text eines langen Dokuments gibt diese Funktion zurück, damit er in den Arbeitsordner kommt. */
 export function schlank(d: Datei): { d: Datei; lang?: string } {
   if (!d.volltext || d.volltext.length <= TEXT_IM_SPEICHER) return { d };
@@ -194,22 +214,45 @@ export function schlank(d: Datei): { d: Datei; lang?: string } {
 /** Schreibt nur die Teile, die sich seit dem letzten Mal geändert haben (Vergleich über einen Fingerabdruck des Textes). */
 export class ArbeitSpeicher {
   private zuletzt = new Map<string, string>();
-  constructor(readonly a: Arbeitsordner) {}
+  private kette: Promise<unknown> = Promise.resolve();
+  private wartend: ArbeitBild | null = null;
+  /** Was noch nicht bestätigt auf der Karte steht, liegt sofort hier (src/notstand.ts). */
+  private readonly notstand: Notstand;
+  constructor(readonly a: Arbeitsordner) { this.notstand = new Notstand(arbeitKennung(a), TEIL); }
   private static abdruck(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return `${s.length}:${h >>> 0}`; }
   private async wennAnders(name: string, wert: unknown) {
     const text = JSON.stringify(wert), ab = ArbeitSpeicher.abdruck(text);
     if (this.zuletzt.get(name) === ab) return false;
+    this.zuletzt.delete(name); // bricht das Schreiben ab, ist unbekannt, was dort liegt
     await jsonSchreiben(this.a, name, wert); this.zuletzt.set(name, ab); return true;
   }
-  async speichern(z: Omit<ArbeitStand, "teile" | "anzahl" | "fassung"> & { dateien: Datei[] }): Promise<number> {
+  /** Änderung sofort im App-Speicher sichern, bevor sie auf die Karte geht. false = ging nicht, dann gleich `speichern`. */
+  vormerken(z: ArbeitBild): Promise<boolean> { return this.notstand.merken(z); }
+  /** Immer nur ein Schreiben zur Zeit, der neueste Stand zuletzt (bis 0.4.50 konnten sich zwei überholen – dann lag der ältere auf der Karte). */
+  speichern(z: ArbeitBild): Promise<number> {
+    this.wartend = z;
+    const lauf = this.kette.then(async () => { const x = this.wartend; this.wartend = null; return x ? this.schreiben(x) : 0; });
+    this.kette = lauf.catch(() => {});
+    return lauf;
+  }
+  private async schreiben(z: ArbeitBild): Promise<number> {
     let geschrieben = 0;
+    await this.notstand.beginnt(z);
     const teile = Math.ceil(z.dateien.length / TEIL);
     for (let i = 0; i < teile; i++) if (await this.wennAnders(`liste-${nr(i)}.json`, z.dateien.slice(i * TEIL, (i + 1) * TEIL))) geschrieben++;
     const { dateien, ...rest } = z;
     if (await this.wennAnders("stand.json", { ...rest, fassung: 1, teile, anzahl: dateien.length })) geschrieben++;
+    await this.notstand.fertig(z);
     return geschrieben;
   }
-  async laden(): Promise<(ArbeitStand & { dateien: Datei[] }) | null> {
+  /** Stand der Karte samt dem, was beim letzten Mal nicht mehr dorthin kam. */
+  async laden(): Promise<(ArbeitStand & { dateien: Datei[]; eingespielt?: Eingespielt }) | null> {
+    const st = await this.vonDerKarte(); this.notstand.gelesen(st);
+    const { st: neu, eingespielt } = notstandEinspielen(st, await this.notstand.lesen());
+    return eingespielt ? { ...neu, eingespielt } as ArbeitStand & { dateien: Datei[]; eingespielt: Eingespielt } : st;
+  }
+  /** Nur was auf der Karte steht (ohne Notstand). */
+  async vonDerKarte(): Promise<(ArbeitStand & { dateien: Datei[] }) | null> {
     const da = await inhalt(this.a);
     const st = da.has("stand.json") ? await jsonLesen<ArbeitStand>(this.a, "stand.json", da.get("stand.json")) : null;
     if (!st) return null;

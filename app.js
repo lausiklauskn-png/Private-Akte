@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.60', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.61', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 // 0.9.56 Unten frei: die Android-Hülle merkt sich die Höhe einer eingeblendeten Navigationsleiste – nach einem Neuladen gilt sie gleich.
 try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--unten-frei', u + 'px'); } catch (e) { /* ohne Speicher */ }
 const $ = id => document.getElementById(id);

@@ -32,7 +32,7 @@ import { Aktiv } from "../stapel-werkzeug/aktiv.tsx";
 import { bittePruefen, LAUF_GESPERRT, useLaufAktiv, useStartet, NachtlaufZeile, nachtMoeglich, nachtStarten, pruefGruende, uebrig, useNacht } from "./nachtlauf.tsx";
 const AUTO_ERKLAERT = "Einlesen, Trennen, Texterkennung, Benennen und Einordnen – ohne Rückfragen. Danach prüfst du hier und übergibst mit einem Klick an die Akte.";
 import { kopienStand, mb as mbKopie } from "./datei-speicher.ts";
-import { useFormular, useFormularId, formularSetzen } from "./formular.ts";
+import { entwurfHolen, entwurfMerken, useFormular, useFormularId, formularSetzen } from "./formular.ts";
 import { Abschluss, ZielZeile, gesiebt, hakenGilt, istFertig, offenFuerKi, istUnsicherFeld, zuBestaetigen, type AkteFeld } from "./ziel.tsx";
 import { absenderKurz, listenName, nameHinweis, namensVorschlag } from "./namens-vorschlag.ts";
 import { istEigenerName } from "../lib/ich.ts";
@@ -590,11 +590,16 @@ const ohneEndung = (n: string) => n.replace(/\.[a-z0-9]{2,5}$/i, "");
  *  danach zum nächsten Feld, das die Familienakte noch als unbestätigt sähe. Oben bleibt die Infozeile (Absender, Datum, Betrag) stehen. */
 export function FeldAendern({ z, d, fertig, start, nachher }: { z: AppZustand; d: Datei; fertig: () => void; start?: AkteFeld; nachher?: (feld: AkteFeld, wert: string) => void }) {
   const offen = zuBestaetigen(d);
-  const [feld, setFeld] = useState<AkteFeld>(start || offen[0] || "kategorie");
-  const [wert, setWert] = useState(wertVon(d, start || offen[0] || "kategorie"));
+  const eid = `feld:${d.pfad}`, alt = useRef(entwurfHolen<{ feld?: AkteFeld; wert?: string; name?: string }>(eid)).current;
+  const entwurf = (x: { feld?: AkteFeld; wert?: string; name?: string } | null) => entwurfMerken(eid, x && { ...entwurfHolen<object>(eid), ...x });
+  const [feld, setFeld] = useState<AkteFeld>(alt?.feld || start || offen[0] || "kategorie");
+  const [wert, setWertJetzt] = useState(alt?.wert ?? wertVon(d, alt?.feld || start || offen[0] || "kategorie"));
+  const setWert = (w: string) => { setWertJetzt(w); entwurf({ feld, wert: w }); };
   const vorschlag = namensVorschlag(d);
-  const [name, setName] = useState(() => vorschlag && ohneEndung(d.name) === ohneEndung(d.pfad.split("/").pop() || "") ? vorschlag : ohneEndung(d.name));
-  const waehle = (f: AkteFeld) => { setFeld(f); setWert(wertVon(d, f)); };
+  const [name, setNameJetzt] = useState(() => alt?.name ?? (vorschlag && ohneEndung(d.name) === ohneEndung(d.pfad.split("/").pop() || "") ? vorschlag : ohneEndung(d.name)));
+  const setName = (n: string) => { setNameJetzt(n); entwurf({ name: n }); };
+  const waehle = (f: AkteFeld) => { setFeld(f); setWertJetzt(wertVon(d, f)); entwurf({ feld: undefined, wert: undefined }); };
+  const zuEnde = () => { entwurf(null); fertig(); };
   const gleich = wert.trim() === wertVon(d, feld), nameNeu = !!name.trim() && name.trim() !== ohneEndung(d.name);
   const offenHier = offen.includes(feld);
   // Der Knopf sagt, was mit dem Feld geschieht (der vorgeschlagene Name geht beim selben Tipp mit): gleicher Wert = bestätigen.
@@ -604,6 +609,7 @@ export function FeldAendern({ z, d, fertig, start, nachher }: { z: AppZustand; d
     if (wert.trim()) { uebernimm(z, d.pfad, feld as FeldName, wert); nachher?.(feld, wert); }
     if (nameNeu) z.umbenennen(d.pfad, name);
     const rest = offen.filter((f) => f !== feld && wertVon(d, f));
+    entwurf(null);
     if (rest.length) waehle(rest[0]); else fertig();
   };
   const info = [d.felder.absender?.wert && d.felder.absender.wert !== "unbekannt" ? d.felder.absender.wert : "", d.felder.datum?.wert ? deutsch(d.felder.datum.wert) : "", betragMitRolle(d)].filter(Boolean).join(" · ");
@@ -622,7 +628,7 @@ export function FeldAendern({ z, d, fertig, start, nachher }: { z: AppZustand; d
     {feld === "betrag" ? <input value={wert} onChange={(e) => setWert(e.target.value)} aria-label="Betrag" placeholder="z. B. 12,50 €" data-wert/>
       : <WertWahl feld={feld as FeldName} wert={wert} setWert={setWert} namen={feld === "betrifft" ? personen(z) : undefined}/>}
     <button type="button" className="button klein primary" disabled={!wert.trim() && !nameNeu} onClick={los} data-uebernehmen data-name-ok>{knopf}</button>
-    <button type="button" className="button klein" onClick={fertig}>Abbrechen</button>
+    <button type="button" className="button klein" onClick={zuEnde}>Abbrechen</button>
     <ZeileMehr z={z} d={d}/>
   </div>;
 }
@@ -890,9 +896,10 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
   const [gross, setGross] = useState(false);
   // 0.4.45 Punkt 7 Teil 2: „Nochmal genau lesen“ (Seite i von n) und „Text bearbeiten“ (Entwurf im Feld)
   const [genau, setGenau] = useState<{ seite: number; n: number } | null>(null);
-  const [entwurf, setEntwurf] = useState<string | null>(null);
+  const [entwurf, setEntwurfJetzt] = useState<string | null>(() => entwurfHolen<string>(`text:${d.pfad}`) ?? null);
+  const setEntwurf = (t: string | null) => { setEntwurfJetzt(t); entwurfMerken(`text:${d.pfad}`, t); };
   const laeuft = useLaufAktiv();
-  useEffect(() => { setBild(null); setPdf(null); setGross(false); setEntwurf(null); }, [d.pfad]);
+  useEffect(() => { setBild(null); setPdf(null); setGross(false); setEntwurfJetzt(entwurfHolen<string>(`text:${d.pfad}`) ?? null); }, [d.pfad]);
   // Auge = Vorschau: Foto und PDF werden beim Öffnen gleich gezeigt (vorher erst nach einem zweiten Tipp auf „Ansehen“)
   useEffect(() => { if (!d.auffaellig && (d.art === "pdf" || d.art === "bild")) void oeffnen(true); }, [d.pfad]); // eslint-disable-line react-hooks/exhaustive-deps
   const schlecht = pruefGruende(d.pfad).filter((g) => SCHLECHT.test(g));

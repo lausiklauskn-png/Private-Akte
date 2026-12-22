@@ -41,12 +41,33 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Maske: Rückweg zeichengenau, Tabellen, Personen im Organizer (22.12.2026, HS5, Datenschutz) – Zweig `claude/pa-0961-maske`, Fassung 0.9.61 (Code 151), nicht ausgegeben
+
+- Vorgezogen aus PR #264 (HS5 22.12.), weil „Mit großer KI sortieren“ in 0.9.60 Tabellen und manche Nummern lesbar ließ; PDF-Teile, Handy-Ränder, KI-Richter und Kalender kommen mit 0.9.62.
+- Klone `familienakte` @ `e86aa65` (2.28.136, #469: Maske ebnet Schreibweisen selbst und nur für die Erkennung, Namen ohne Anrede mit gebräuchlichem Vornamen, Tabellen mit Kopfzeile, `kuerzen.ts`, Bilder im
+  Stapel-Werkzeug, Register beim Ersetzen nie leer), `datei-organizer` @ `4a32b20` (0.4.52, #230: Personen der Akte über `DO_RAHMEN.haushalt`, Tabellen).
+- **Hinaus geht der Text mit seinen eigenen Zeichen** (`fuerDieMaske` in `src/maske-schutz.ts`): besondere Leerzeichen und Striche bleiben, der Rückweg ergibt sie Byte für Byte. Geglättet wird nur noch, wenn die
+  Maske weniger sähe als die Hülle (U+2014 zwischen Ziffern) oder fremde ⟦…⟧ darin stehen. Weiche Trenner und zerlegte Umlaute kommen nicht zurück (sie sind nicht zu sehen).
+- **`src/kuerzen.ts` gibt es nicht mehr:** Kürzen kommt aus `klone/familienakte/stapel-werkzeug/kern/kuerzen.ts` (Regel „nie `.slice` vor der Maske“ gilt weiter). Auch `anweisungSichern`/`schnitteSichern` macht der Klon selbst.
+- **„Mit großer KI sortieren“ nimmt jetzt denselben Einstieg wie der Organizer** (`auftragMaskierenBreit`): vorher blieben Tabellen, IBAN mit doppelten Leerzeichen und Versichertennummern lesbar. Dafür werden auch
+  große Wortpaare verdeckt, die keine Namen sind (Rückweg stellt sie her). Der Co-Pilot bleibt bei der engen Maske (F1).
+- **Doppelname allein** (`gefundeneTeile`; Messung des DO, HS5 22.12.): nach „Frau Mara Müller-Lüdtke“ blieb „Lüdtke zahlt morgen“ lesbar. Findet die Maske einen Doppelnamen, rechnet die Hülle noch einmal mit seinen Teilen
+  (Co-Pilot, Sortieren, Stapel); gewöhnliche Wörter („Winter“) nicht. Beim Sortieren gehen volle Namen ohne Anrede mit, sonst blieb von „Mara Kiefer“ der Nachname, wenn in der Akte eine andere Mara steht.
+- **Nur ein unsichtbares Zeichen zwischen zwei Namen** („Mara<U+200B>Testfeld“; auch in 0.9.60 lesbar): `grenzenZeigen` (Teil von `glaetten`) setzt dort ein Leerzeichen, bei weichem Trennzeichen zwischen zwei Nachnamen
+  einen Bindestrich; „Winter<U+00AD>reifen“ und „Ma<U+00AD>ra“ bleiben ein Wort. GROSSBUCHSTABEN nur mit gebräuchlichem Vornamen links.
+- Wächter (`leckPruefen`): Sonderstriche zählen als Lücke, sonst fiele „Testfeld‑Probewald“ (U+2011) nicht mehr auf; er bemerkt auch zusammengeklebte Namen („MaraTestfeld“).
+- **Offen:** der Organizer im Rahmen rechnet beides mit seiner eigenen Maske (Klon); kommt mit DO #231 bzw. dem FA-PR. Bei „Direkt mit Claude“ hält der Wächter Namen der Akte auf, beim Kopieren nicht.
+- Vergleich gegen 0.9.60 (82 eigene Sätze, 680 Texte; Co-Pilot, Sortieren, Stapel): nichts neu lesbar. Proben `ki-schnitt-0960` 36 (GEGEN 1, 3, 4, 5, 6 Rückweg, 7 Tabellen, 8 Doppelnamen, 9 unsichtbares Zeichen → rot), neu `organizer-maske-0961` 3
+  (ganzer Weg im echten Organizer; GEGEN=1 → rot), beide im Job `datenschutz`.
+- **Haushalt für den Organizer:** `rahmen.haushalt()` ist nur noch `null`, solange die Akte lädt (der Organizer 0.4.52 hält dann an); ohne Personen `{ name: "", personen: [] }`. Probe `person-im-text` 16.
+- **Rest in 0.9.60 behoben:** `anfangSichern` ließ Ziffern einer IBAN stehen, wenn ein Ausschnitt genau an deren Leerzeichen begann (Fund der FA).
+
 ## KI-Maske dichter (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-maske`, Fassung 0.9.60 (Code 150), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51069704934, 51069708658, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.60.md`, nicht erneut ausgeben; nächste 0.9.61 – Code 151
 
 - Vorgezogen aus PR #264 (HS5 22.12.), weil die Lücken in 0.9.59 offen sind; die PDF-Teile von #264 („Weg ist weg“) kommen mit 0.9.61.
 - Klone `familienakte` @ `ca42808` (2.28.136 auf main, #461/#462: Maske auf allen KI-Wegen ganz angewendet, Schreibweisen von Nummern, Anschriftblock ohne „Herr/Frau“), `datei-organizer` @ `a7eaa13`
   (0.4.51: Dateiname, offener Verlauf, Name ohne Anrede, eigener Auftrag, fremde Platzhalter).
-- **⛔ Regel: Text, der danach verdeckt wird, nie mit `.slice` kürzen, nur über `src/kuerzen.ts`** (`sicherKuerzen`; `endeSichern`/`anfangSichern`/`schnitteSichern` für schon hart Geschnittenes).
+- **⛔ Regel: Text, der danach verdeckt wird, nie mit `.slice` kürzen, nur über `kuerzen.ts`** (seit 0.9.61 im Klon der Familienakte; `sicherKuerzen`; `endeSichern`/`anfangSichern` für schon hart Geschnittenes).
   Fund der Familienakte, hier an acht Stellen nachgestellt: aus „DE89 3704 0044 05…“ blieb nach dem Schnitt „DE89 3704“ lesbar (Unterlage lesen, Suche, Eingang, Notiz, Seite lesen, Mail, „Mit großer KI
   sortieren“, Trennstellen im Stapel). **Anweisungsprüfung** auch ohne weiche und unsichtbare Trenner (`anweisungSichern` in `src/maske-schutz.ts`; „Ig·noriere …“ kam vorbei). Eigene Fassung statt
   `stapel-werkzeug/kern/kuerzen.ts` (FA 2.28.137): deren Muster rechnet an langen Ziffernfolgen exponentiell (gemeldet an HS5). Der Organizer im Rahmen kürzt im eigenen Klon.

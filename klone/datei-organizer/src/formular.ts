@@ -18,3 +18,12 @@ export function useFormular(id: string): [boolean, (an: boolean) => void] {
 }
 /** Für Stellen mit wechselnder id (Finden): welche id ist offen? */
 export const useFormularId = () => useSyncExternalStore(abo, () => offen);
+
+/**
+ * 0.4.52 (Tipp-Brücke, HS5 22.12.2026): angefangene Eingaben je Datei. Rückt die Zeile während des Tippens in eine andere Liste (automatischer Lauf,
+ * Sieb, Neu einordnen) oder wechselst du die Seite, wird das Feld neu aufgebaut – was schon getippt war, war dann weg. Hier bleibt es bis zum
+ * Übernehmen oder Abbrechen (nur im Speicher der Sitzung) und steht beim nächsten Öffnen wieder da.
+ */
+const entwuerfe = new Map<string, unknown>();
+export const entwurfHolen = <T,>(id: string) => entwuerfe.get(id) as T | undefined;
+export function entwurfMerken(id: string, wert: unknown) { if (wert === undefined || wert === null) entwuerfe.delete(id); else entwuerfe.set(id, wert); }

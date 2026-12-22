@@ -514,6 +514,20 @@ jobs:
         run: |
           node tests/dazu-wege-probe.mjs
           if node tests/dazu-wege-probe.mjs --app "$RUNNER_TEMP/alt-dazu"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.52 – Schutz vor Verlust (Arbeitsordner, Speicher voll, angefangene Eingaben; Gegenprobe 0.4.50 9a79408, jeder Teil muss ROT sein)
+        run: |
+          node tests/verlust-probe.mjs
+          git fetch -q --depth 1 origin 9a794080444bc8c789418b10c395d622c5c0cedc || true
+          mkdir -p "$RUNNER_TEMP/alt-9a79" && git archive 9a794080444bc8c789418b10c395d622c5c0cedc app testdaten | tar -x -C "$RUNNER_TEMP/alt-9a79"
+          if node tests/verlust-probe.mjs --app "$RUNNER_TEMP/alt-9a79"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.52 – Datenschutz, unsichtbare Zeichen, besondere Leerzeichen, Tabellen und bekannte Personen (Gegenprobe 0.4.51 a7eaa13 muss ROT sein)
+        run: |
+          git fetch -q --depth 1 origin a7eaa1315e01efd0bd12f18c7f58a775faf9c876 || true
+          mkdir -p "$RUNNER_TEMP/alt-unsichtbar" && git archive a7eaa1315e01efd0bd12f18c7f58a775faf9c876 lib src package.json | tar -x -C "$RUNNER_TEMP/alt-unsichtbar" && ln -sfn "$PWD/node_modules" "$RUNNER_TEMP/alt-unsichtbar/node_modules"
+          rc=0; node scripts/run-maske-unsichtbar-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/unsichtbar.txt" || rc=$?; cat "$RUNNER_TEMP/unsichtbar.txt"
+          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/unsichtbar.txt"; then echo "Gegenprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          rc=0; node scripts/run-maske-tabelle-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/tabelle.txt" || rc=$?; cat "$RUNNER_TEMP/tabelle.txt"
+          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/tabelle.txt"; then echo "Gegenprobe Tabelle NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Tabelle rot wie erwartet"; fi
       - name: 0.4.51 – Datenschutz, fremde Platzhalter in Dokumenten (abgefangene Anfrage; Gegenprobe 0.4.50 9a79408 muss ROT sein)
         run: |
           node tests/ki-fremd-probe.mjs

@@ -1,6 +1,7 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
-import { sicherKuerzen } from "./kuerzen.ts";
+import { namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
+import { sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
 import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
 import { steuer } from "./steuer.ts";
@@ -32,6 +33,7 @@ import { backupOrdnerSetzen } from "../klone/familienakte/lib/backup-ordner.ts";
 import { FAMILY_CATEGORIES } from "../klone/familienakte/lib/family-categories.ts";
 import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag } from "../klone/datei-organizer/lib/ki-sortieren.ts";
 import { auftragMaskieren, antwortenZurueck, kennung as kiKennung, type Stueck } from "../klone/datei-organizer/lib/pseudo/auftrag.ts";
+import { auftragMaskierenBreit, SCHON_PSEUDO } from "../klone/datei-organizer/lib/maske-breit.ts";
 import { rueckwegPruefen } from "../klone/datei-organizer/lib/pseudo/rueckweg.ts";
 import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auftrag.ts";
 import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
@@ -63,7 +65,7 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
-import { ganzeAngaben, mailsVerdecken, glaetten, fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { ganzeAngaben, gefundeneTeile, glaetten, fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 import { dokumentBauen, fassungenLesen, DOK_DB } from "./dokument.ts";
 
@@ -1341,21 +1343,22 @@ const kisort = {
     // Gerätetest 0.4.28: „Bulex Rechtsanwalt“, „Rechtsanwalt“ hielten Dateien zurück; `echteLecks` aus dem Klon). Zurück bleibt nur,
     // was danach noch durchscheint – mit Angabe.
     // Die Maske des Organizers kennt die Akte nicht: „Brief an Jörg Müller“ ohne Anrede blieb lesbar (22.12.2026). Darum geht mit, wer und was in der Akte steht.
-    await akten.lesen(); const namen = rahmenBekannt(), bekannt = [...ganzeAngaben(mit.map((x) => x.text).join("\n"), namen), ...namen];
+    await akten.lesen(); const namen = rahmenBekannt(), alles = mit.map((x) => x.text).join("\n");
+    // Volle Namen ohne Anrede zuerst: sonst nähme die Maske aus „Mara Testfeld“ nur den Vornamen, wenn in der Akte eine andere Mara steht
+    const bekannt = [...ganzeAngaben(alles, namen), ...((globalThis as { __teileAlt?: boolean }).__teileAlt ? [] : namenOhneAnrede(alles)), ...namen];
     const bau = (weitere: string[]) => {
       const verdecken = [...new Set([...bekannt, ...weitere])];
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
-      let mails: Record<string, string> = {}; // E-Mail-Adressen ganz; Merker ⟦F8001⟧, weil diese Maske einen Text mit mehreren ⟦NAME-1⟧ für fertig hält
-      const ohneMails = (t: string) => { const g = mailsVerdecken(t, mails); mails = g.map; return g.text.replace(/⟦MAIL-(\d+)⟧/g, (_, n) => `⟦F${8000 + Number(n)}⟧`); };
-      const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(ohneMails(fremdeEntschaerfen(x.text))), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
-      const m = auftragMaskieren(p, roh, { verdecken, bleibt: firmen });
-      const ab = Math.max(0, ...Object.keys(m.map).map((k) => Number(/^⟦MAIL-(\d+)⟧$/.exec(k)?.[1] || 0))), mitMails = (t: string) => t.replace(/⟦F(8\d{3})⟧/g, (z, n) => `⟦MAIL-${Number(n) - 8000}⟧` in mails ? `⟦MAIL-${ab + Number(n) - 8000}⟧` : z);
-      for (const [k, w] of Object.entries(mails)) m.map[`⟦MAIL-${ab + Number(/\d+/.exec(k)![0])}⟧`] = w;
+      const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: fs.schuetzen(fremdeEntschaerfen(x.text)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
+      // Seit 0.9.61 derselbe Einstieg wie im Organizer selbst: enge Maske und breite Ergänzung (Tabellen mit Kopfzeile, ganze Mail-Adressen, Nummern mit mehreren Leerzeichen, Ärzte)
+      const m = ((globalThis as { __tabelleAlt?: boolean }).__tabelleAlt ? auftragMaskieren : auftragMaskierenBreit)(p, roh, { verdecken, bleibt: firmen }); // Schalter: Gegenprobe
       const teile = mitNamensTeilen(m.map);
-      const stuecke2 = m.stuecke.map((x) => { const fassung = fs.zurueck(mitMails(x.fassung)); return { kennung: x.kennung, fassung, leck: x.schon ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
+      const stuecke2 = m.stuecke.map((x) => { const fassung = fs.zurueck(x.fassung); return { kennung: x.kennung, fassung, leck: x.schon || x.leck === SCHON_PSEUDO ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
       return { map: m.map, stuecke: stuecke2 };
     };
     let verdecken = [...new Set(o.verdecken || [])], b = bau(verdecken);
+    const teile = gefundeneTeile(b.map).filter((w) => b.stuecke.some((x) => x.fassung.includes(w))); // „Lüdtke“ allein, nachdem „Mara Müller-Lüdtke“ dastand
+    if (teile.length) { verdecken = [...new Set([...verdecken, ...teile])]; b = bau(verdecken); }
     for (let runde = 0; runde < 3; runde++) {
       const neu = [...new Set(b.stuecke.map((x) => x.leck).filter((x): x is string => !!x && x !== PLATZHALTER_IM_TEXT && !verdecken.includes(x)))];
       if (!neu.length) break;
