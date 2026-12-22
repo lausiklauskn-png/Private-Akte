@@ -8,6 +8,7 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
+import { torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
 import { GRENZEN_VORGABE, eurGenau, eurText, eurVon, grenzenLesen, kostenAusAntwort, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
@@ -198,7 +199,7 @@ function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil): Tor {
       let r = maskieren(p, geschuetzt, profilHier, map);
       const lesbar = r.unsicher.filter((u) => !u.toLocaleLowerCase("de").split(/\s+/).some((w) => personWoerter.has(w)));
       if (lesbar.length) r = maskieren(p, geschuetzt, { ...profilHier, nieVerdecken: [...(profilHier.nieVerdecken || []), ...lesbar] }, map);
-      return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.leck };
+      return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.schonPseudonymisiert ? PLATZHALTER_IM_TEXT : r.leck }; // nicht verarbeitet = nicht hinaus
     },
     zurueck(text, map) { const r = zurueckfuehren(p, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
     pruefen: (antwort, klar, map, gesendet) => rueckwegPruefen(antwort, klar, map, gesendet).filter((x) => x.stufe !== "ok" && x.kennung !== "PLATZHALTER-UEBRIG" && x.kennung !== "PLATZHALTER-FEHLT").map((x) => x.satz),
@@ -213,11 +214,11 @@ function mitFreigabe(tor: Tor, frei: string[]): Tor {
   const re = new RegExp(`(?<![\\p{L}\\p{N}])(${liste.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")).join("|")})(?![\\p{L}\\p{N}])`, "giu");
   return { ...tor, verdecken(text, map) {
     const werte: string[] = [];
-    const r = tor.verdecken(text.replace(re, (m) => { werte.push(m); return `⟦FREI-${werte.length}⟧`; }), map);
-    return { ...r, text: r.text.replace(/⟦FREI-(\d+)⟧/g, (_, n) => werte[Number(n) - 1] ?? "") };
+    const r = tor.verdecken(text.replace(re, (m) => { werte.push(m); return `⟦R${werte.length}⟧`; }), map); // ohne Bindestrich: die Maske zählt eigene Platzhalter nicht mit
+    return { ...r, text: r.text.replace(/⟦R(\d+)⟧/g, (_, n) => werte[Number(n) - 1] ?? "") };
   } };
 }
-async function torBauen(l: Lage, mitFrei = true): Promise<Tor | null> { const p = await modul25(); return p ? mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei)), mitFrei ? freiLesen() : []) : null; }
+async function torBauen(l: Lage, mitFrei = true): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei)), mitFrei ? freiLesen() : [])) : null; }
 
 const datumDe = (iso?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
 const wochentag = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? "" : ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][d.getDay()]; };

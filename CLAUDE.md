@@ -64,6 +64,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **configChanges** um fontScale, fontWeightAdjustment, layoutDirection, colorMode, touchscreen ergänzt; die Schriftgröße zieht `onConfigurationChanged` nach (`setTextZoom`). `test-native` 79. Am Gerät ungeprüft.
 - Proben: Fassung wird gelesen statt eingetragen (`probe.cjs`, `copilot.cjs`); `NUR=handy|pc` teilt `probe.cjs`. `rahmen.cjs` war auf main rot (Zeile „Sortieren“ am Handy über der Kante) – behoben, 36.
 
+## Platzhalter im Text vor der Maske ordnen (22.12.2026, Bausitzung der HS5, Datenschutz) – eigener PR, Fassung nicht erhöht (geht mit 0.9.58)
+
+- **Regel für jeden Weg zur KI:** Text geht nur über ein gesichertes Tor in die Maske (`src/maske-schutz.ts`: `torSichern`, `fremdeEntschaerfen`). Eigene, bekannte Platzhalter werden für den
+  Durchlauf umbenannt (⟦E1⟧, Freigaben ⟦R1⟧, Firmen ⟦F1⟧ – **eigene Platzhalter nie mit Bindestrich und Zahl**, die Maske zählt sie sonst mit), fremde ⟦…⟧ aus dem Dokument werden zu […].
+  Meldet die Maske „schon pseudonymisiert“, geht nichts hinaus (`PLATZHALTER_IM_TEXT`). Eingebaut: Co-Pilot (direkt und kopieren), „Mit großer KI sortieren“, „Stapel prüfen“.
+- Die Maske selbst (`lib/maske.ts`) wird in der Familienakte berichtigt und kommt mit dem Klon; der Organizer im Rahmen benutzt die Maske seines Klons.
+- Probe `tests/maske-platzhalter.cjs` 8 (ganzer Weg, abgefangene Anfrage; GEGEN=1 Stand davor → 7 rot).
+
 ## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), **veröffentlicht 22.12.2026** Android und Windows (Läufe 50950961796, 50950965120, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.57.md`, nicht erneut ausgeben; nächste 0.9.58 – Code 148
 
 - Format von der PB-Sitzung: Fach `eingang-private-brain`, Vertrag `familienakte-uebergabe/1`, quelle „private-akte“, ziel „private-brain“; je Datei eine Übergabe, zuletzt `organizer-index.json` mit genau diesen Dateien – derselbe Weg wie „Familienakte“.
