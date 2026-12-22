@@ -1,5 +1,5 @@
-/* Handy-Ränder (0.9.61, Vorgabe für alle Apps, HS5 22.12.2026): EIN Wert je Seite, überall nur diese Namen, nie env() direkt und nie doppelt abziehen. env() kennt die neue
-   WebView (viewport-fit=cover), --safe-area-inset-… setzt Capacitor. `--sicher-unten` überschreibt in der App MainActivity mit der gemessenen Navigationsleiste. */
+/* Handy-Ränder (0.9.61, Vorgabe für alle Apps, HS5 22.12.2026): EIN Wert je Seite, überall nur diese Namen, nie env() direkt und nie doppelt abziehen. In der Android-App
+   sind sie seit 0.9.62 alle 0 (FensterRaender.java hält die Seite schon neben den Leisten); sie schützen die Web-App im Browser und die Rahmen. */
 :root{--sicher-oben:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));--sicher-unten:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));--sicher-links:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px));--sicher-rechts:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px))}
 /* Private Akte – Vorschau. Farben und Knöpfe nach dem Familienbüro (start.html, farbpalette.ts). */
 :root{--navy:#0b3154;--navy2:#164f7d;--ink:#14273a;--muted:#5d6c7c;--teal:#087f7a;--tealsoft:#e8f6f3;--blue:#edf4fa;--line:rgba(11,49,84,.12);--paper:#fff;--bg:#f3f6fb;--amber:#956117;--ambersoft:#fdf3e0;--red:#a43030;--redsoft:#fbecec;
@@ -895,8 +895,8 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .ekopf{flex-wrap:wrap}#echt-sort{min-width:120px}
 
 /* 0.9.56 Unten frei (wie Familienakte 2.28.133 #451; Gerätefund Klaus: Tablet quer, Android-Navigationsleiste eingeblendet – Leisten und Meldungen
-   unten lagen darunter). `--sicher-unten` = Höhe der Systemleiste, die gerade ÜBER der Seite liegt: ab Werk `env(safe-area-inset-bottom)`, in der
-   Android-Hülle setzt MainActivity sie aus den WindowInsets. Alles, was unten fixiert ist, steht mindestens 8 px darüber. Probe `unten-frei-0956`. */
+   unten lagen darunter). `--sicher-unten` = Höhe der Systemleiste, die gerade ÜBER der Seite liegt: `env(safe-area-inset-bottom)`, in der
+   Android-App 0 (dort endet die Seite schon darüber, 0.9.62). Alles, was unten fixiert ist, steht mindestens 8 px darüber. Probe `unten-frei-0956`. */
 .toast{bottom:calc(92px + var(--sicher-unten))}
 .kopie-meldung{bottom:calc(140px + var(--sicher-unten))}
 .stapelleiste{bottom:calc(12px + var(--sicher-unten))}

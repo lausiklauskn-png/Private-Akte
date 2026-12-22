@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Streifen hinter Statusleiste und Handy-Tasten: gleich dem Grund der Seite (app.css, Variable „bg“) -->
+    <color name="leisten_grund">#F3F6FB</color>
+</resources>

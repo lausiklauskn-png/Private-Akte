@@ -41,6 +41,17 @@ export const DIKTAT_RAHMEN = ['rahmen/kalender/index.html'];
 /** Was die App-Seite von Private Brain Pro an der Wurzel erwartet (Java: getAssets() „public/…“; Seite: „/models/“, „/vendor/pdfjs/“). */
 export const BRAIN_WURZEL = ['semantic-model.json', 'meaning-models.json', 'caption-model.json', 'translation-models.json', 'models', 'vendor/pdfjs'];
 
+/** Android (0.9.62): keine Seite im Paket verlangt viewport-fit=cover – die Ränder hält FensterRaender.java, env(safe-area-inset-…) ist 0. Nur im
+ *  Paket; Web-App (Browser mit Aussparung) und Klone im Repo behalten es. */
+export const ohneCover = (html) => html.replace(/(<meta\b[^>]*\bname="viewport"[^>]*?),\s*viewport-fit=cover/gi, '$1');
+export function coverHeraus(ordner) {
+  let n = 0;
+  for (const e of readdirSync(ordner, { withFileTypes: true })) { const p = join(ordner, e.name);
+    if (e.isDirectory()) n += coverHeraus(p);
+    else if (e.name.endsWith('.html')) { const h = readFileSync(p, 'latin1'), neu = ohneCover(h); if (neu !== h) { writeFileSync(p, neu, 'latin1'); n++; } /* latin1: alle übrigen Bytes bleiben */ } }
+  return n;
+}
+
 export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = null } = {}) {
   rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true });
   for (const t of OBEN) { if (!existsSync(join(WURZEL, t))) throw new Error('fehlt: ' + t); cpSync(join(WURZEL, t), join(ziel, t), { recursive: true }); }
@@ -64,6 +75,7 @@ export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = nul
       writeFileSync(datei, h.replace('<head>', '<head>\n' + RAHMEN_ZEILE + (DIKTAT_RAHMEN.includes(seite) ? `\n<script src="/${DIKTAT}"></script>` : '') + (seite.startsWith('klone/') ? '\n' + REIN_ZEILEN : '')));
     }
   }
+  if (android && !coverHeraus(ziel)) throw new Error('viewport-fit=cover: nichts gefunden – Schreibweise geändert?');
   // Pro-Zeichen: Kopf, Favicon, Symbole der Seite. Nur die Hülle wird angepasst, nie ein Klon.
   let html = readFileSync(join(ziel, 'index.html'), 'utf8');
   const vorher = html;

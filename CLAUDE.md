@@ -84,12 +84,21 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Vergleich gegen 0.9.60 (82 eigene Sätze, 680 Texte; Co-Pilot, Sortieren, Stapel): nichts neu lesbar. Proben `ki-schnitt-0960` 32 (GEGEN 1, 3, 4, 5, 6 Rückweg, 7 Tabellen → rot), neu `organizer-maske-0961` 3
   (ganzer Weg im echten Organizer; GEGEN=1 → rot), beide im Job `datenschutz`.
 
+## Handy-Ränder, ein Weg für alle Pro-Apps (22.12.2026, HS5; gemessen von HS-WPP unter Android 12) – mit 0.9.62, vorbereitet
+
+- **In der Android-App hält Android die Seite frei:** `FensterRaender.java` (byte-gleich aus Workflow PDF Pro @ `69f31f3`, Pin `android/fenster-raender.herkunft.json`, nur über `node tools/fenster-raender.mjs --quelle … --stand …`,
+  `--pruefen` in `npm test` und CI) setzt den Abstand am Inhalt, nie am ganzen Fenster: ohne ihn lag die Fensterleiste eines freien Fensters bis 78 px auf dem Kopf. Dazu `SystemBars.insetsHandling: "disable"`, eine Zeile
+  nach `super.onCreate`, kein `viewport-fit=cover` im Android-Paket (`coverHeraus` in `web-paket.mjs`; Web-App und Klone im Repo behalten es), heller Streifen hinter den Leisten (`leisten_grund` = `--bg`).
+- **Heraus:** `untenFreiAnbinden/Messen/Senden` und `pa_unten_frei` (0.9.56); ein gemerkter alter Wert wird nicht mehr gelesen, sonst stünde alles doppelt eingerückt. `--sicher-*` bleibt nur Schutz für Browser und Rahmen (in der App 0).
+- Endgültig mit dem Stand von Workflow PDF Pro 1.0.32 auf main (dann Pin nachziehen). Probe `tests/fenster-raender-0962.cjs` 42 (hochkant, quer, Tablet, freies Fenster; gestelltes Modell aus den Dateien der Hülle, kein Gerät;
+  GEGEN=1 Hülle 0.9.61 → 8 rot, 2 ohne FensterRaender → 8 rot, 3 alter gemerkter Wert → 6 rot), `test-native` + 4. Java nur in der CI gebaut, am Gerät ungeprüft.
+
 ## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.61
 
 - Hoch und am Tablet quer war schon alles frei (0.9.56). **Quer am Handy** steht die Android-Leiste rechts oder links und liegt über der Seite (Ziel-SDK 36): ⋯, „Finden“, Startseite,
   Kopf und Leiste der Dokumentansicht, „‹ Akte“ im Rahmen lagen darunter. **Regel für Neues (Vorgabe für alle Apps):** nur `--sicher-oben/-unten/-links/-rechts` (app.css ganz oben; das Größere aus
-  `env(safe-area-inset-…)` und `--safe-area-inset-…` von Capacitor), nie `env()` direkt, nie doppelt abziehen (`--kopfh` enthält oben schon). `--unten-frei` (0.9.56) heißt jetzt `--sicher-unten`,
-  MainActivity setzt es weiter. Oben (Statusleiste) mitgeprüft: ⋯-Menü, Fenster, Vollbild und Seitenspalte berichtigt.
+  `env(safe-area-inset-…)` und `--safe-area-inset-…` von Capacitor), nie `env()` direkt, nie doppelt abziehen (`--kopfh` enthält oben schon). `--unten-frei` (0.9.56) heißt jetzt `--sicher-unten`
+  (MainActivity setzt es seit 0.9.62 nicht mehr, siehe „Handy-Ränder“). Oben (Statusleiste) mitgeprüft: ⋯-Menü, Fenster, Vollbild und Seitenspalte berichtigt.
 - Probe `tests/tasten-leiste-0961.cjs` 158 (sieben Lagen: Tasten hoch/quer rechts/quer links, Tablet, Wischgesten, Klapphandy samt Aufklappen, nur Capacitor-Werte; dazu Workflow PDF im Rahmen, letzte Listenzeile,
   offene Tastatur am Co-Piloten; GEGEN=1 → 39 rot), Fotos `docs/vorschau/tasten-leiste-0961/`. Am Gerät ungeprüft.
 - **Rahmen:** die Brücken von Workflow PDF und Organizer setzen `<html data-sicher="aussen">`; der Kern von Workflow PDF (frühestens 1.2.9; dann auf doppelten Abstand messen) setzt damit seine eigenen Ränder auf 0, sonst rückte er doppelt ein.
