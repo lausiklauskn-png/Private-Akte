@@ -68,7 +68,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Später: Lesestelle beim Klappen, Falz, `windowSoftInputMode="adjustResize"`/Tastatur im Querformat, Probe im Emulator.
 - **KI-Richter im Mycel-Netz aus** (HS5 22.12., Befund HS-WPP: er schickt Frage und Treffer-Titel im Klartext an einen KI-Anbieter; ab Werk aus, eigener Schlüssel). In der PA nur über Private Brain im Rahmen
   erreichbar (Mycel-Fenster, Pinnwand, Such-Tool). `richterAus(w)` in `app.js` blendet die Schalter aus und sperrt den Aufruf, auch in Fenstern im Rahmen; die Klone bleiben gleich, die Suche nach Bedeutung bleibt.
-  Wieder herausnehmen, wenn Sage-Protokol es an der Quelle behebt. Workflow PDF lädt das Netz im Rahmen nicht. Probe `tests/ki-richter-aus-0961.cjs` 11 (GEGEN=1 → 4 rot), im Job `datenschutz`.
+  Seit Sage-Protokol `3dd85dd` geht der Richter dort nur noch mit Maske hinaus und lässt sich mit `SAGE_KI_RICHTER_AUS` abschalten: die Hülle setzt die Marke zusätzlich, ihre eigene Sperre bleibt (HS5). Eigener Klon
+  `sage-protokol` @ `3dd85dd` (`04_match.js`); die Module 17 und 23 stecken nur in den Klonen Private Brain, Workflow PDF und Familienakte und kommen von dort. Workflow PDF lädt das Netz im Rahmen nicht. Probe `tests/ki-richter-aus-0961.cjs` 11 (GEGEN=1 → 4 rot), im Job `datenschutz`.
 - **CI:** `pdf-rein-0960` und `bereinigt-0960` samt Gegenproben laufen im Job `datenschutz` mit.
 
 ## Maske: Rückweg zeichengenau, Tabellen, Personen im Organizer (22.12.2026, HS5, Datenschutz) – Fassung 0.9.61 (Code 151, PR #267), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51100099330, 51101334929, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.61.md`, nicht erneut ausgeben; nächste 0.9.62 – Code 152

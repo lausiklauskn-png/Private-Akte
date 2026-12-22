@@ -2365,8 +2365,9 @@ const FAMILIENBUERO = window.PA_PRO ? 'https://lausiklauskn-png.github.io/Famili
    an einen KI-Anbieter schicken (ab Werk aus, eigener Schlüssel). In der Akte ist das ausgeblendet und gesperrt, bis Sage-Protokol es an der Quelle behebt.
    Die Hülle greift von außen in den Rahmen derselben Adresse – die Klone bleiben gleich, auch Fenster im Rahmen (Werkzeuge von Private Brain) sind dabei.
    Die Suche nach Bedeutung bleibt. */
+window.SAGE_KI_RICHTER_AUS = true;
 const RICHTER_ORTE = '.pbpin-judgectl,.judge-ctl,.sbkim-sw-richterrow,label[for="sbkim-sw-richter"],label[for="sbkim-sw-view-ki"]', RICHTER_WORT = /^\s*(?:🧠|⚖️)\s*(?:KI-Richter|AI judge)/;
-function richterAus(w){ let d; try { d = w.document; if (!d || !d.documentElement || d.__paRichterAus) return; d.__paRichterAus = true; } catch { return; } // fremde Adresse
+function richterAus(w){ let d; try { d = w.document; if (!d || !d.documentElement || d.__paRichterAus) return; d.__paRichterAus = true; w.SAGE_KI_RICHTER_AUS = true; } catch { return; } // fremde Adresse; die Marke kennt Sage-Protokol selbst seit 3dd85dd
   const nein = () => Promise.reject(new w.Error('Der KI-Richter ist in der Privaten Akte aus.')), zu = m => { if (!m || m.__paRichterAus) return m;
     try { const neu = Object.create(m); Object.defineProperties(neu, { __paRichterAus:{ value:true }, hybridMatch:{ value:nein, enumerable:true }, queryLocalJudged:{ value:nein, enumerable:true } }); return neu; } catch { return m; } };
   let match = zu(w.SbkimMatch); try { Object.defineProperty(w, 'SbkimMatch', { configurable:true, enumerable:true, get:() => match, set:v => { match = zu(v); } }); } catch { w.SbkimMatch = match; }
