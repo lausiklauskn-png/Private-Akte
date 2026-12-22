@@ -7,8 +7,17 @@ app=de.familyprojekt.privateakte.debug; raus=work/raender; fehler=0
 einbauen(){ local v; for v in 1 2 3 4; do timeout 240 adb install -r -t -d "$1" && return 0; sleep 12; done; return 1; }
 # Ausschließend: neben der Wischleiste eingeschaltet, meldet Android 12L deren Höhe (42 px) und zeichnet trotzdem drei Tasten (126 px) – im Bild lagen sie auf der Seite, die Messung sah nichts.
 adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
-adb shell settings put global enable_freeform_support 1; adb shell settings put global force_resizable_activities 1; adb reboot; sleep 5; timeout 180 adb wait-for-device
-until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 15; adb shell input keyevent 82   # der Schalter für freie Fenster gilt erst nach einem Neustart
+# Der Schalter für freie Fenster gilt erst nach einem Neustart. Android schreibt Einstellungen verzögert auf die Platte: Wer sofort neu startet, verliert sie manchmal – dann gab es im
+# ganzen Lauf kein freies Fenster (22.12.2026, API 36, zwei von vier Läufen). Darum warten, nach dem Neustart nachsehen und notfalls wiederholen.
+for start in 1 2 3; do
+  adb shell settings put global enable_freeform_support 1; adb shell settings put global force_resizable_activities 1; sleep 12; adb shell sync
+  adb reboot; sleep 5; timeout 180 adb wait-for-device
+  until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 15
+  frei="$(adb shell settings get global enable_freeform_support | tr -d '\r')"; echo "Neustart $start: Schalter für freie Fenster = $frei, uptime $(adb shell cat /proc/uptime | cut -d' ' -f1)"
+  [ "$frei" = 1 ] && break
+done
+[ "$frei" = 1 ] || { echo "::error::Schalter für freie Fenster bleibt nach drei Neustarts nicht stehen"; exit 1; }
+adb shell input keyevent 82
 einbauen "$raus/test.apk" || exit 1
 adb shell cmd overlay list | grep -i navbar
 for stand in alt neu; do
