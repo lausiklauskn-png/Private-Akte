@@ -74,3 +74,5 @@ body.mk-voll-an .pa-kaesten .pa-kasten{margin:0}
    (Probe kalender-breit „alles auf einem Bildschirm“ 1126 > 1050). Hier ohne diesen Platz; über einer Navigationsleiste hält die Hülle den Rahmen frei. */
 main.site-main::after{content:none}
 html{scroll-padding-bottom:0}
+/* 0.9.61: Der Rahmen steht schon neben einer seitlichen Android-Leiste (app.css `--rechts-frei`); die Seitenleiste des Klons rückte sonst doppelt ein. */
+.seitenleiste{padding-left:0!important;padding-right:0!important}

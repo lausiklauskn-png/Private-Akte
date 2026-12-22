@@ -64,6 +64,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Später: Lesestelle beim Klappen, Falz, `windowSoftInputMode="adjustResize"`/Tastatur im Querformat, Probe im Emulator.
 - **CI:** `pdf-rein-0960` und `bereinigt-0960` samt Gegenproben laufen im Job `datenschutz` mit.
 
+## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.61
+
+- Hoch und am Tablet quer war schon alles frei (`--unten-frei`, 0.9.56). **Quer am Handy** steht die Android-Leiste rechts oder links und liegt über der Seite (Ziel-SDK 36): ⋯, „Finden“, Startseite,
+  Kopf und Leiste der Dokumentansicht, „‹ Akte“ im Rahmen lagen darunter. **Regel für Neues:** was bis zum Rand reicht, rechnet `--links-frei`/`--rechts-frei` (app.css = `env(safe-area-inset-…)`) mit.
+- Probe `tests/tasten-leiste-0961.cjs` 71 (vier Lagen, echte `env()`-Werte über die Entwickler-Schnittstelle des Browsers; GEGEN=1 → 24 rot), Fotos `docs/vorschau/tasten-leiste-0961/`. Am Gerät ungeprüft;
+  ältere WebViews (vor 140) rückt Capacitor selbst ein.
+
 ## KI-Maske dichter (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-maske`, Fassung 0.9.60 (Code 150), auf `main` (#265), Ausgabe durch HS5
 
 - Vorgezogen aus PR #264 (HS5 22.12.), weil die Lücken in 0.9.59 offen sind; die PDF-Teile von #264 („Weg ist weg“) kommen mit 0.9.61.

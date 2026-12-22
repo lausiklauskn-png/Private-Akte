@@ -929,3 +929,14 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .ez[role=switch] .ez-z{margin-right:24px}
 .einst-zur{display:inline-flex;align-items:center;gap:4px;min-height:28px;margin:0 0 4px -4px;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--akz);font:inherit;font-size:13px;cursor:pointer}
 .einst-zur .icon{width:14px;height:14px}
+
+/* 0.9.61 Seitlich frei (Fund von Klaus' Handy an Workflow PDF Pro): quer am Handy steht die Drei-Tasten-Leiste rechts oder links und liegt ab Ziel-SDK 36 über der
+   Seite. `--rechts-frei`/`--links-frei` = env(safe-area-inset-…); Seite, Fenster, Menü, Rahmen und Dokumentansicht rücken davor weg. Probe `tasten-leiste-0961`. */
+:root{--rechts-frei:env(safe-area-inset-right,0px);--links-frei:env(safe-area-inset-left,0px)}
+body{padding-left:var(--links-frei);padding-right:var(--rechts-frei)}
+.schleier{padding-left:var(--links-frei);padding-right:var(--rechts-frei)}
+.menue>div,.menue.leistenmenue>div{right:calc(10px + var(--rechts-frei));max-width:calc(100vw - 20px - var(--rechts-frei) - var(--links-frei))}
+.rahmenfenster,.vollbild{padding-left:var(--links-frei);padding-right:var(--rechts-frei)}
+.stapelrahmen{left:var(--links-frei);width:calc(100% - var(--links-frei) - var(--rechts-frei))}
+.vbz{left:calc(12px + var(--links-frei));right:calc(76px + var(--rechts-frei))}
+.nav{padding-left:max(12px,var(--links-frei))}

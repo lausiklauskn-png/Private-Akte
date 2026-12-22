@@ -96,3 +96,5 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
  .dok-raster{padding:6px 8px 12px}.dok-gitter{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 }
 @media print{.dok{position:static}.dok-kopf,.dok-minis,.dok-leiste,.dok-unter,.dok-filter,.dok-meldung{display:none!important}}
+/* 0.9.61 Seitlich frei: Rand statt Innenabstand, weil Leiste, Raster und Meldung an der Innenkante des Rands hängen (`--links-frei`/`--rechts-frei`, app.css). */
+.dok{border:0 solid var(--bg);border-left-width:var(--links-frei,0px);border-right-width:var(--rechts-frei,0px)}
