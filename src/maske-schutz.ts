@@ -11,12 +11,12 @@ const aus = () => Boolean((globalThis as { __maskeSchutzAlt?: boolean }).__maske
 /** Unsichtbares und Schreibweisen, an denen Maske und Prüfungen vorbeisehen (22.12.2026, Fund Private Brain, hier nachgemessen): „Test·feld“ mit weichem
  *  Trennzeichen und „DE89 37·04“ gingen lesbar hinaus, ohne Meldung. Jeder Text wird darum zuerst geglättet; verdeckt, geprüft und gesendet wird derselbe Text.
  *  Heraus: alles, was nicht zu sehen ist (weiche Trenner, Verbinder, Richtungs- und Steuerzeichen, Varianten); ein weicher Trenner am Zeilenende fügt das Wort
- *  zusammen. Gleich gemacht: Leerzeichen jeder Breite, feste Bindestriche, zerlegte Umlaute, Ligaturen, breite Ziffern und Buchstaben.
+ *  zusammen. Gleich gemacht: Leerzeichen jeder Breite, feste Bindestriche, Striche zwischen Ziffern („0171–5550123“), zerlegte Umlaute, Ligaturen, breite Ziffern und Buchstaben.
  *  Verbinder zwischen arabischen Buchstaben bleiben, sie gehören dort zur Schrift. */
 export const glaetten = (text: string): string => aus() || (globalThis as { __glattAlt?: boolean }).__glattAlt ? text : text
   .replace(/\u00ad[\p{Zs}\t]*\r?\n[\p{Zs}\t]*(?=[\p{Ll}\d])/gu, "").replace(/\r\n?|[\u000b\u000c\u0085\u2028\u2029]/g, "\n")
   .replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/gu, (z, i: number, ganz: string) => (z === "\u200c" || z === "\u200d") && ARABISCH.test(ganz[i - 1] || "") && ARABISCH.test(ganz[i + 1] || "") ? z : "")
-  .replace(/\p{Zs}/gu, " ").replace(/[\u2010\u2011]/g, "-").replace(/[\ufb00-\ufb06\uff01-\uff5e\u{1d400}-\u{1d7ff}]/gu, (z) => z.normalize("NFKC")).normalize("NFC");
+  .replace(/\p{Zs}/gu, " ").replace(/[\u2010\u2011]|(?<=\d)[\u2012-\u2015\u2212\ufe58\ufe63](?=\d)/gu, "-").replace(/[\ufb00-\ufb06\uff01-\uff5e\u{1d400}-\u{1d7ff}]/gu, (z) => z.normalize("NFKC")).normalize("NFC");
 const ARABISCH = /\p{Script=Arabic}/u;
 /** Dasselbe für die Namen und Stellen, nach denen gesucht wird. */
 export const profilGlaetten = <T extends object>(profil: T): T => Object.fromEntries(Object.entries(profil).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => typeof x === "string" ? glaetten(x) : x) : v])) as T;

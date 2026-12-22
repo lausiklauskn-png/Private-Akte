@@ -25,11 +25,13 @@ const bis = (max, davor = '') => davor + fuell(max - 17 - davor.length) + IBAN +
 const nackt = x => x.replace(/\\n/g, ' ').replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu, '').replace(/\p{Zs}/gu, ' ').replace(/[\uff01-\uff5e\ufb00-\ufb06]/gu, z => z.normalize('NFKC')).normalize('NFC');
 const zwischen = z => `Sehr geehrte Frau Ma${z}ra Test${z}feld, IBAN DE89 37${z}04 0044 05${z}32 0130 00, Linden${z}weg 1${z}2, 123${z}45 Muster${z}stadt, Telefon 0171 555${z}0123. Kennwort Sonnenblume.`;
 const raum = z => `Sehr geehrte Frau Mara${z}Testfeld, IBAN DE89${z}3704${z}0044${z}0532${z}0130${z}00, Lindenweg${z}12, 12345${z}Musterstadt, Telefon 0171${z}5550123. Kennwort Sonnenblume.`;
+const strich = z => `Sehr geehrte Frau Mara Testfeld, Telefon 0171${z}5550123, Fax 04321${z}98${z}76${z}54, Lindenweg 12${z}14. Kennwort Sonnenblume.`;
 const breit = x => x.replace(/\d/g, z => String.fromCodePoint(z.codePointAt(0) + 0xfee0));
 const SCHREIB = { 'weiches Trennzeichen U+00AD':zwischen('\u00ad'), 'weiches Trennzeichen am Zeilenende':zwischen('\u00ad\n'), 'Nullbreite U+200B':zwischen('\u200b'), 'Verbinder U+200D':zwischen('\u200d'), 'Wortverbinder U+2060':zwischen('\u2060'), 'U+FEFF':zwischen('\ufeff'),
-  'Richtungszeichen U+202A':zwischen('\u202a'), 'Richtungszeichen U+2066':zwischen('\u2066'), 'U+034F':zwischen('\u034f'), 'Variante U+FE0F':zwischen('\ufe0f'), 'Kennzeichen U+E0020':zwischen('\u{e0020}'), 'festes Leerzeichen U+00A0':raum('\u00a0'), 'schmales Leerzeichen U+202F':raum('\u202f'),
+  'Richtungszeichen U+202A':zwischen('\u202a'), 'Richtungszeichen U+2066':zwischen('\u2066'), 'U+034F':zwischen('\u034f'), 'Variante U+FE0F':zwischen('\ufe0f'), 'Kennzeichen U+E0020':zwischen('\u{e0020}'), 'festes Leerzeichen U+00A0':raum('\u00a0'), 'schmales Leerzeichen U+202F':raum('\u202f'), 'Leerzeichen U+2009':raum('\u2009'), 'Leerzeichen U+2007':raum('\u2007'),
+  'Bindestrich U+2010':strich('\u2010'), 'Bindestrich U+2011':strich('\u2011'), 'Gedankenstrich U+2013':strich('\u2013'), 'Minus U+2212':strich('\u2212'),
   'zerlegter Umlaut':zwischen('').replace('Lindenweg', 'Mu\u0308hlenweg'), 'breite Ziffern':breit(zwischen('')) };
-const LESBAR = /Mara|Testfeld|DE89|3704|0044|0532|Lindenweg|Mühlenweg|12345|5550123/;
+const LESBAR = /Mara|Testfeld|DE89|3704|0044|0532|Lindenweg|Mühlenweg|12345|5550123|04321|98.?76/;
 async function neu(b){
   const ctx = await b.newContext({ viewport:{ width:1280, height:800 }, serviceWorkers:'block', locale:'de-DE' }); await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com|family-projekt\.de/, r => r.abort());
   await ctx.addInitScript(g => { if (g === '1') globalThis.__kuerzenAlt = true; if (g === '2') globalThis.__anweisungAlt = true; if (g === '3') globalThis.__glattAlt = true; }, GEGEN);
@@ -86,6 +88,7 @@ const TEILE = {
     const offen = f => Object.entries(r).filter(([, x]) => f(x)).map(([n]) => n).join(', '), fund = t => LESBAR.test(nackt(t));
     let o = offen(x => fund(x.kopie) || !/Kennwort Sonnenblume/.test(x.kopie)); soll(`D Kopieren und einfügen: ${Object.keys(SCHREIB).length} Schreibweisen von Name, IBAN, Anschrift, Telefon verdeckt`, !o, o);
     o = offen(x => fund(x.sort) || x.anzahl !== 1); soll('D „Mit großer KI sortieren“: alle verdeckt', !o, o); o = offen(x => !x.leck); soll('D Wächter für Organizer und Stapel: bemerkt den Namen in jeder Schreibweise', !o, o);
+    { const n = await p.evaluate(async l => { const a = []; for (const t of l) if (!(await PrivateAkteTresor.rahmen.leckPruefen(t)).leck) a.push(t); return a; }, ['Brief an Testfeld\u2011Probewald', 'Brief an Testfeld\u2010Probewald', 'Brief an Testfeld\u2013Probewald']); soll('D Wächter: ein Name der Akte neben einem Sonderstrich fällt weiter auf', !n.length, n.join(' | ')); }
     for (const n of ['weiches Trennzeichen U+00AD', 'festes Leerzeichen U+00A0']) { const id = await ablegen('Brief', SCHREIB[n]), h = await frage('Lies das', [ruf('unterlage_lesen', { kennung:'U1' }), text('Gut.')], id), l = nackt(h[1] || ''), f = LESBAR.exec(l); soll(`D Unterlage lesen, ${n}: verdeckt oder zurückgehalten`, h.length === 2 && !f && /Kennwort Sonnenblume|gesperrt/.test(l), f ? l.slice(Math.max(0, f.index - 60), f.index + 40) : l.slice(-200)); }
     const d = await p.evaluate(async t => { const w = await PrivateAkteRahmen.kiDirekt(); if (!w.fragen) return w.grund; try { await w.fragen(t); return 'gesendet'; } catch (e) { return e.message; } }, SCHREIB['weiches Trennzeichen U+00AD']); soll('D Direkt-Weg der Rahmen: ein übersehener Name mit weichem Trennzeichen geht nicht hinaus', /Nicht gesendet/.test(d), d);
     soll('keine Seitenfehler (Schreibweisen)', !p.fehler.length, p.fehler.join()); await ctx.close(); },
