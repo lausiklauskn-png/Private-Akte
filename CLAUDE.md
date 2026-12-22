@@ -78,6 +78,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Kein Fehlertext an die KI** (kann Dateinamen und Titel nennen): „Das ging nicht.“ / „Datei nicht erreichbar“. Ablehnungs- und Sperrgründe laufen durch die Maske (`satz` in `src/kikern/lauf.ts`).
 - Probe `tests/maske-dicht.cjs` 21 (GEGEN=1 → 10 rot). Nur an der gestellten Schnittstelle geprüft.
 
+## Veröffentlichung 0.9.58 (Code 148), 22.12.2026
+
+Verlust-Schutz Stufe 1 (#256) und dichte KI-Maske (#257, #261). Android und Windows veröffentlicht (Läufe 51034532509, 51034536119, ausgelöst von HS5),
+Nachweis `docs/VEROEFFENTLICHUNG-0.9.58.md`. Nicht erneut ausgeben; nächste 0.9.59 – Code 149.
+
 ## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), **veröffentlicht 22.12.2026** Android und Windows (Läufe 50950961796, 50950965120, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.57.md`, nicht erneut ausgeben; nächste 0.9.58 – Code 148
 
 - Format von der PB-Sitzung: Fach `eingang-private-brain`, Vertrag `familienakte-uebergabe/1`, quelle „private-akte“, ziel „private-brain“; je Datei eine Übergabe, zuletzt `organizer-index.json` mit genau diesen Dateien – derselbe Weg wie „Familienakte“.
