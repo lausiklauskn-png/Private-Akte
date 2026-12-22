@@ -82,7 +82,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   unsichtbare Zeichen stehen immer in EINER Zeichenklasse `[…]+`, nie als Auswahl `(a|b)+`. Bleibt langsam: Ketten sichtbarer Akzente (50 000 Zeichen rund 10 s, Umwandlung des Browsers).
 - **Lange Bindestrich-Wörter** („Ab-Ab-…“, Fund des DO): ab 26 Teilen hing das Straßenmuster; `langeWoerter` setzt nach zwölf Teilen einen Zeilenwechsel (nur dann ist der Rückweg nicht zeichengenau). Weg, wenn FA 2.28.138 nachgezogen ist.
 - **Zeitprobe (0.9.63, Hinweis HS-WPP: im Familienbüro stand die App bei 25 Strichen 5,9 s):** `tests/striche-0963.cjs` 10 misst Kopieren, Sortieren, Co-Pilot, Stapel und Wächter mit 25, 50 und 7000 Strichen in
-  zehn Arten: 25 und 50 je unter 0,1 s, 7000 höchstens rund 1,4 s (GEGEN=1 ohne `langeWoerter`: 25 Striche rund 2 s, 50 hängen → rot). Im Job `datenschutz`.
+  23 Arten, auch Trennlinien („Rechnung ----- Ende“, bis 200): je unter 0,1 s, 7000 höchstens rund 1,5 s (GEGEN=1 ohne `langeWoerter`: 25 Striche rund 2 s, 50 hängen → rot). Im Job `datenschutz`.
+  Nicht durch die Hülle geschützt sind die Masken in den Rahmen: Private Brain (`008a3d7`) 40 Striche 9,5 s, Organizer (`4a32b20`) 25-mal „Ab-“ 14 s – beides kommt mit den nächsten Klon-Ständen.
 - Probe `tests/strassen-0962.cjs` 19 (31 Straßen in drei Sätzen, dazu 35 Formen in neun Umgebungen, nach den Proben von Datei-Organizer #234 und Familienakte #471; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 38 (neu GEGEN=10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
   erfundenen Prüftexten des Datei-Organizers findet sie 54 Straßen, die die FA-Maske übergeht, fast alle echt. „Zahlungs-Weg 3“, „VIP-Platz 3“ bleiben lesbar.
 - Was in PR #264 liegt (PDF, Kalender, Handy-Ränder, KI-Richter), wird 0.9.63.
@@ -115,7 +116,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Ursache:** Im Gerätekalender tragen alle Folgen einer Serie dieselbe Kennung; die ganze Serie hing an einem Datensatz, der bei jedem Holen auf eine andere Folge sprang und wieder offen war. Google: ein geänderter Titel ersetzte den
   ganzen Termin (Ort und Beschreibung weg). Behoben in der Familienakte (#470), hier nur nachgezogen: Klon `familienakte` @ `ebd549e` (Maskenstand 2.28.137 folgt mit #471). Hülle unverändert.
-- Probe `tests/kalender-serie-0962.cjs` 24 (echter Kalender der Akte, gestellter Google- und Gerätekalender: Serie, abhaken, mehrmals holen, Neustart, neu verbinden, Titel ändern; GEGEN=1 → 6 rot, 2 → 1 rot), ersetzt
+- **„Hier und im Kalender geändert“ (HS5 22.12., Fund Private Brain; in der PA nachgestellt):** holte der Kalender von selbst, stand nur der Satz da, der Knopf der Meldung fehlte. Jetzt „Jetzt entscheiden“ im Kalender und – wenn die
+  Glocke holt – in der Akte (`#kalender-frage`, öffnet den Kalender mit `?fragen=1`); die Meldung bleibt, bis entschieden ist. ⟳ ging schon. Neuer FA-Stand folgt: `ebd549e` fragt beim zweiten Ändern fälschlich (HS5).
+- Probe `tests/kalender-serie-0962.cjs` 30 (echter Kalender der Akte, gestellter Google- und Gerätekalender: Serie, abhaken, mehrmals holen, Neustart, neu verbinden, Titel ändern; GEGEN=1 → 6 rot, 2 → 1 rot, 3 ohne Knopf → 4 rot), Fotos `docs/vorschau/kalender-frage-0963/`, ersetzt
   `tools/nachstellen/kalender-holen.cjs`. Der Umbau alter Bestände ist nur im Klon geprüft (`kalender-serie-137`). Am Gerät ungeprüft.
 
 ## Handy-Ränder, ein Weg für alle Pro-Apps (22.12.2026, HS5; gemessen von HS-WPP unter Android 12) – mit 0.9.63

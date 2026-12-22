@@ -2,12 +2,12 @@
 // der Notiz-Knopf mit seinem Fenster, „Notiz bearbeiten“, Löschen, die App-Glocke. Hier steht nur das Gestell: Tresor öffnen,
 // Register lesen, die Ansichten hinstellen. Die Seite läuft im Rahmen der Akte (rahmen/kalender/index.html), damit die Stile der
 // Familienakte gelten, ohne die der Hülle zu berühren. Gespeichert wird im selben Tresor wie die Unterlagen.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserVault, readLocalVaultData, updateLocalScheduleStatus } from "../klone/familienakte/app/local-vault.ts";
 import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
 import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich, kalenderJetzt, KalenderFragenHost } from "../klone/familienakte/app/kalender-karte.tsx";
-import { aktualisiererSetzen } from "../klone/familienakte/app/start-aktualisieren.tsx";
+import { aktualisieren, aktualisiererSetzen } from "../klone/familienakte/app/start-aktualisieren.tsx";
 import { exklusiv } from "../klone/familienakte/app/kalender-einlesen.ts";
 import { anmeldeRueckkehr } from "../klone/familienakte/app/kalender-anbieter.ts";
 import { KALENDER_OEFFNEN } from "../klone/familienakte/app/erinnern-teil.tsx";
@@ -105,7 +105,7 @@ const naechstesBild = (f: () => void) => window.requestAnimationFrame(() => wind
 function Seite() {
   const [stand, setStand] = useState<Stand>({ handle: null, records: [], relations: [] });
   const [fehler, setFehler] = useState("");
-  const [meldung, setMeldung] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [meldung, setMeldung] = useState<{ kind: "success" | "error" | "info"; text: string; knopf?: { text: string; ereignis: string } } | null>(null);
   const [auf, setAuf] = useState<string | null>(null);
   const [aendern, setAendern] = useState<string | null>(null);
   const [kaesten, setKaesten] = useState(kaestenLesen);
@@ -145,8 +145,11 @@ function Seite() {
     });
     return () => aktualisiererSetzen(null);
   }, [stand.handle, laden]);
+  // ?fragen=1: die Glocke hat Unterschiede gefunden, der Tipp auf „Jetzt entscheiden“ führt hierher; gefragt wird, sobald dieses Fenster abgleicht.
+  const gefragt = useRef(false);
+  useEffect(() => { if (!fuehrer || !stand.handle || NUR_GLOCKE || gefragt.current || !frage.get("fragen")) return; gefragt.current = true; void aktualisieren(true); }, [fuehrer, stand.handle]);
   useEffect(() => { const hin = () => kastenSetzen("verbinden", true); window.addEventListener(KALENDER_OEFFNEN, hin); return () => window.removeEventListener(KALENDER_OEFFNEN, hin); }, [kastenSetzen]);
-  useEffect(() => { if (!meldung) return; anAkte({ typ: "pa-kalender-meldung", gut: meldung.kind === "success", text: meldung.text }); const t = window.setTimeout(() => setMeldung(null), 8000); return () => window.clearTimeout(t); }, [meldung]);
+  useEffect(() => { if (!meldung) return; anAkte({ typ: "pa-kalender-meldung", gut: meldung.kind !== "error", text: meldung.text, fragen: Boolean(meldung.knopf) }); if (meldung.knopf) return; const t = window.setTimeout(() => setMeldung(null), 8000); return () => window.clearTimeout(t); }, [meldung]);
   // Einstieg aus der Hülle: ?tag=JJJJ-MM-TT&id=… zeigt den Tag (und den Eintrag), ?notiz=1 öffnet gleich das Notiz-Fenster.
   useEffect(() => {
     if (!stand.handle || NUR_GLOCKE) return;
@@ -200,7 +203,9 @@ function Seite() {
     <main className="site-main">
     {fehler && <p className="form-error" role="alert">{fehler}</p>}
     <KalenderAnmeldeHinweis vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>
-    {meldung && <p className={meldung.kind === "success" ? "erledigt-meldung" : "form-error"} role="status" data-pa-meldung>{meldung.text}</p>}
+    {meldung && <p className={meldung.kind === "error" ? "form-error" : "erledigt-meldung"} role="status" data-pa-meldung>{meldung.text}
+      {/* „hier und im Kalender geändert“ (HS5 22.12.2026, Fund der PB): die Meldung des Klons bringt ihren Knopf mit; ohne ihn blieb das automatische Holen stumm stehen. */}
+      {meldung.knopf && <button type="button" className="button primary" data-pa-meldung-knopf onClick={() => { const e = meldung.knopf!.ereignis; setMeldung(null); window.dispatchEvent(new Event(e)); }}>{meldung.knopf.text}</button>}</p>}
     <MeinKalender vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>
     {/* Kästen in einer Hülle: am breiten Bildschirm nebeneinander, im Vollbild als Leiste unten (seite.css, Klaus 03.12.) */}
     <div className="pa-kaesten" data-pa-kaesten>

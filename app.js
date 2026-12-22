@@ -2376,7 +2376,7 @@ function richterAus(w){ let d; try { d = w.document; if (!d || !d.documentElemen
     d.querySelectorAll('iframe').forEach(f => { if (f.__paRichter) return; f.__paRichter = true; const hin = () => { try { richterAus(f.contentWindow); } catch { /* fremd */ } }; f.addEventListener('load', hin); hin(); }); };
   let dran = false; new w.MutationObserver(() => { if (dran) return; dran = true; w.setTimeout(() => { dran = false; sehen(); }, 60); }).observe(d.documentElement, { childList:true, subtree:true }); sehen(); }
 function fRahmen(was, frage = '', dateien = null){
-  const r = RAHMEN[was]; zu(); rahmen.was = was; rahmen.wartet = dateien;
+  const r = RAHMEN[was]; zu(); rahmen.was = was; if (was === 'kalender' && $('kalender-frage')) $('kalender-frage').remove(); rahmen.wartet = dateien;
   $('rahmenort').innerHTML = `<div class="rahmenfenster" style="${r.stil}" role="dialog" aria-modal="true" aria-label="${r.name}">
    <div class="fkopf"><h2>${r.name}<small>${r.unter}</small></h2><span class="rahmenmeldung" id="rahmen-meldung" role="status" aria-live="polite"></span>${was === 'kalender' ? kalKastenKnoepfe() : ''}${glockeKnopf()}<button class="knopf hell klein" data-a="rahmen-zu">‹ Akte</button></div>
    <iframe id="rahmen" title="${r.name}" allow="camera; microphone; clipboard-write; web-share; fullscreen"></iframe></div>`;
@@ -2410,13 +2410,18 @@ function rahmenZu(){ if (window.PASprache) window.PASprache.isolationAus(); rahm
    Die Glocke ist dieselbe Seite noch einmal, unsichtbar, nur mit der App-Glocke des Klons: sie läutet, solange die Akte offen ist;
    zu sehen ist sie nie – die Akte zeigt das Glockensymbol und das Glockenfeld. */
 function glockeStarten(){ if ($('glocke') || !T()) return; const f = document.createElement('iframe'); f.id = 'glocke'; f.title = 'Erinnerung'; f.hidden = true; f.src = `./rahmen/kalender/index.html?v=${FASSUNG}&nur=glocke`; document.body.appendChild(f); }
+/* Beim Holen im Hintergrund sind Termine hier und im Kalender geändert: die Meldung bleibt stehen und führt zur Frage (0.9.63). */
+function kalenderFrage(t){ let m = $('kalender-frage'); if (!m) { m = document.createElement('div'); m.id = 'kalender-frage'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert'); document.body.append(m); }
+  m.innerHTML = `<span>${esc(t)}</span><button class="knopf gruen" data-a="kalender-entscheiden">Jetzt entscheiden</button><button class="rund" data-a="kalender-frage-zu" aria-label="Meldung ausblenden">${ic('zu')}</button>`; }
+A['kalender-frage-zu'] = () => { const m = $('kalender-frage'); if (m) m.remove(); };
+A['kalender-entscheiden'] = () => { A['kalender-frage-zu'](); menueZu(); fRahmen('kalender', 'fragen=1'); };
 addEventListener('message', async ev => {
   if (ev.origin !== location.origin) return; const d = ev.data || {}, k = $('rahmen'), g = $('glocke');
   const ausKalender = k && rahmen.was === 'kalender' && ev.source === k.contentWindow, ausGlocke = g && ev.source === g.contentWindow;
   if (!ausKalender && !ausGlocke) return;
   if (d.typ === 'pa-kaesten' && ausKalender) { Object.assign(kalKaesten, d.offen || {}); document.querySelectorAll('.kalkasten').forEach(b => { const an = !!kalKaesten[b.dataset.k]; b.classList.toggle('an', an); b.setAttribute('aria-pressed', String(an)); }); }
   if (d.typ === 'pa-kalender-meldung' && ausKalender) rahmenMelden(String(d.text || ''), d.gut !== false);
-  if (d.typ === 'pa-kalender-meldung' && ausGlocke && !(k && rahmen.was === 'kalender')) toast(String(d.text || '')); /* Abgleich FA #9: die Glocke holt, wenn der Kalender zu ist */
+  if (d.typ === 'pa-kalender-meldung' && ausGlocke && !(k && rahmen.was === 'kalender')) d.fragen ? kalenderFrage(String(d.text || '')) : toast(String(d.text || '')); /* Abgleich FA #9: die Glocke holt, wenn der Kalender zu ist */
   if (d.typ === 'pa-kalender-geaendert') { const vorher = JSON.stringify(echt.termine); await termineLaden(); if (ausKalender && g) g.contentWindow.location.reload(); /* neu zeichnen nur, wenn sich wirklich etwas geändert hat – sonst klappt zu, was gerade aufgeklappt wurde */ if (ausGlocke && vorher !== JSON.stringify(echt.termine) && s.ansicht === 'start' && !$('rahmenort').innerHTML && !$('fensterort').innerHTML && !s.frage && !sprech.an) mainZeigen(); }
   if (d.typ === 'pa-glocke' && ausGlocke) { glocke.laeutet = !!d.an; glockeNeu(); } /* läutet es, wackelt nur die Glocke; der Rahmen der Glocke bleibt unsichtbar (Ton und Meldung des Geräts kommen von dort) */
   /* Seitenleiste der Familienakte im Kalender: Zurück und Startseite schließen den Kalender, „Seite wählen“ zeigt den Baum, Hilfe die Hilfe der Akte. */
