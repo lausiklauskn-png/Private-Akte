@@ -1,4 +1,4 @@
-// Dokumentansicht der Privaten Akte (0.9.58, Bedienung nach Workflow PDF Pro): was die Ansicht (dokument.js) vom Tresor braucht.
+// Dokumentansicht der Privaten Akte (0.9.59, Bedienung nach Workflow PDF Pro): was die Ansicht (dokument.js) vom Tresor braucht.
 // Grundsatz (Klaus 22.12.2026): das Original bleibt Byte für Byte, wie es ist. Markierungen, Notizen, gedrehte oder umsortierte Seiten ergeben eine
 // neue Unterlage – „Titel (Fassung 2)“ – mit denselben Personen, Akten, Bereich, Datum und der Verknüpfung „Fassung von“ zur Vorlage.
 // Gespeichert wird über den unveränderten Kern des Klons (saveLocalDocument, createLocalFamilyRelation).

@@ -1,4 +1,4 @@
-/* Dokumentansicht (dokument.js, 0.9.58) – Aussehen der Akte: Kopf in den Farben der gewählten Palette, milchige Leisten, runde Knöpfe.
+/* Dokumentansicht (dokument.js, 0.9.59) – Aussehen der Akte: Kopf in den Farben der gewählten Palette, milchige Leisten, runde Knöpfe.
    Maße: Knopf 28, Hauptknopf 32, Zeile 36, nie unter 24. Unten rechnet alles --unten-frei mit. */
 .dok{position:fixed;inset:0;z-index:19;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding-bottom:var(--unten-frei,env(safe-area-inset-bottom,0px));--dok-r:0px;--dok-l:0px;--dok-u:0px}
 .dok[hidden],.dok [hidden]{display:none!important}
