@@ -91,7 +91,9 @@ export function strassenRest(text: string, map: Record<string, string>): { text:
 }
 /** Rufnummern ohne „Tel.“ davor, die die Masken stehen ließen (Fund HS-WPP über HS5 22.12.2026, hier an 0.9.62 nachgemessen): „+49 (0) 4321 987654“, „0049 (0) 171 …“, „+49 (4321) …“,
  *  „04321 / 98 76 54“, „(0 43 21) 98 76 54“. Je Ziffer ein Schritt mit fester Höchstzahl. „00…“ und „0…/“ nie hinter einer Ziffer: „DE89 3704 0044 0532 …“ ist eine IBAN. */
-const T_TRENN = "(?:[ \\t\\u00a0]?(?:[-–/][ \\t\\u00a0]?)?)", T_ENDE = "(?<![ \\t\\u00a0]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)", T_FREI = "(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,-]{1,2})", T_KLAMMER = "\\(\\d(?:[ ]?\\d){0,6}\\)";
+/** Davor darf eine kurze Zahl für sich, eine Uhrzeit oder ein Datum stehen („am 03.01.2027 04321 / 98 76 54“, „Nr. 5 0049 (0) 171 …“, 0.9.64; bis 0.9.63 blieben solche Nummern lesbar). */
+const T_VOR = "(?:(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{1,2}|(?<![\\p{L}\\p{N}])\\d{1,2}[:.]\\d{2}|(?<![\\p{L}\\p{N}])\\d{1,2}\\.[ ]?\\d{1,2}\\.[ ]?(?:\\d{4}|\\d{2})|(?<!\\d)\\d{4}-\\d{2}-\\d{2}|\\d,)[ \\t\\u00a0]{1,2}";
+const T_TRENN = "(?:[ \\t\\u00a0]?(?:[-–/][ \\t\\u00a0]?)?)", T_ENDE = "(?<![ \\t\\u00a0]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)", T_FREI = `(?<![\\p{L}\\p{N}])(?:(?<!\\d[ \\t\\u00a0./,-]{1,2})|(?<=${T_VOR}))`, T_KLAMMER = "\\(\\d(?:[ ]?\\d){0,6}\\)";
 const TELEFONE = new RegExp([
   `(?:(?<![\\p{L}\\p{N}+])\\(?\\+[1-9]\\d{0,2}|${T_FREI}\\(?00(?:[34]\\d|[2-9]\\d{1,2}(?=[ \\t\\u00a0(/-])))\\)?${T_TRENN}(?:${T_KLAMMER}${T_TRENN})?\\d(?:${T_TRENN}\\d){4,13}${T_ENDE}`, // +49 (0) 4321 987654, 0049 4321 …, (+49) 4321 …
   `(?<![\\p{L}\\p{N}])\\(0(?:[ ]?\\d){1,6}\\)${T_TRENN}\\d(?:${T_TRENN}\\d){2,11}${T_ENDE}`, // (04321) 987654, (0 43 21) 98 76 54
