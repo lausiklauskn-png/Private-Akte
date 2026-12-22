@@ -139,3 +139,7 @@ Spalte „Für die Familienakte“: was dort zu prüfen wäre. Das sind Hinweise
   „Sonstiges“, ohne Einordnung) / „Verwerfen“ (erkannte Fristen weg) / „Weiter prüfen“. Ablegen setzt Bereich, Titel, Datum und „Absender: …“ in der Notiz
   (die Akte liest den Absender aus der Notiz); erkannte Fristen werden mit der Unterlage verknüpft. Fund für die Familienakte: „Abbrechen“ im Masse-Lauf
   wirkt erst vor der nächsten Seite – bei einseitigen PDFs läuft das nächste PDF schon, ehe es greift (zweiter Tipp nötig).
+
+- **22.12.2026 (0.9.58):** Schreiben je Angabe: der Kern des Klons hat dafür keinen Schritt (Zuordnen und Steckbrief setzen immer den ganzen Stand) – hier in der Hülle gelöst
+  (`akten.zuordnenAendern`, `steckbriefAendern`). Für die Familienakte zu prüfen: dreht „Speichern“ in Steckbrief/Zuordnung dort um, was inzwischen ein zweites Fenster gesetzt hat?
+  Dokumentansicht: anders als in Workflow PDF Pro wird nicht das Dokument selbst geändert, sondern eine verknüpfte Fassung daneben gelegt; ein Entwurf liegt bis dahin im Gerätespeicher.

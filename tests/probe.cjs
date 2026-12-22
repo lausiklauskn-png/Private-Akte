@@ -12,7 +12,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
   for (const [name, w, h] of [['handy',390,800],['pc',1280,800]].filter(x => !process.env.NUR || x[0] === process.env.NUR)) {
     const p = await b.newPage({ viewport:{width:w,height:h}, timezoneId: ZONE });
     p.on('console', m => { if (m.type()==='error' && !/net::ERR_FAILED/.test(m.text()) && !/^Estimating resolution as \d+$/.test(m.text())) fehler.push(name+' console: '+m.text()); }); // ERR_FAILED: die Probe sperrt die Modell-Quellen mit Absicht; „Estimating resolution as …“ = Auskunft von Tesseract (stderr), seit Workflow PDF 1.2.1 Scans beim Öffnen liest – wie in den Proben von Workflow PDF (tests/scan.mjs)
-    p.on('pageerror', e => fehler.push(name+' fehler: '+e.message));
+    p.on('pageerror', e => fehler.push(name+' fehler: '+e.message+' '+String(e.stack || '').split('\n').slice(0, 6).join(' < ')));
     p.on('response', r => { if (r.status() === 404) fehler.push(name+' 404: '+r.url()); });
     await p.addInitScript(() => { localStorage.setItem('pa_klapp', JSON.stringify({echt:1, faellig:1, zuletzt:1})); });
     await p.addInitScript(name => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('probe-ziel-'+name, {create:true}); }, name);
@@ -121,8 +121,8 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
       const d = await t.ablegen(new File([pdf], 'Leseheft.pdf', {type:'application/pdf'}), {bereich:'Sonstiges', datum:null, titel:null, notiz:null}); await echtLaden();
       await fLeser(d.id, 1, ''); const f = document.querySelector('.lesersuche'); f.q.value = 'Schmierseife'; f.requestSubmit();
       for (let i = 0; i < 60 && !(document.querySelector('.lesermarken i') && document.getElementById('leser-ort').textContent.startsWith('Seite 2')); i++) await new Promise(r => setTimeout(r, 100));
-      const aus = { ort:document.getElementById('leser-ort').textContent, fund:document.getElementById('leser-fund').textContent, marken:+(document.querySelector('.lesermarken') || {dataset:{zahl:0}}).dataset.zahl };
-      zu(); await t.herausnehmen(d.id); await echtLaden(); return aus;
+      const aus = { ort:document.getElementById('leser-ort').textContent, fund:document.getElementById('leser-fund').textContent, marken:[...document.querySelectorAll('.lesermarken')].reduce((n, m) => n + +m.dataset.zahl, 0) /* alle Seiten zusammen: genau eine Stelle */ };
+      await PADok.zu(); await t.herausnehmen(d.id); await echtLaden(); return aus;
     });
     soll(leserProbe.ort === 'Seite 2 von 2' && leserProbe.marken === 1 && /auf 1 Seite gefunden/.test(leserProbe.fund), 'Leser: Suche springt zur Seite mit dem Wort und markiert es (' + JSON.stringify(leserProbe) + ')');
     soll(sinnProbe.pdf && !sinnProbe.pdfFremd, 'PDF wird gelesen: Wörter aus dem Inhalt finden die Unterlage (' + JSON.stringify(sinnProbe) + ')');
@@ -831,7 +831,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
         const aus = { leser:!!document.querySelector('.lesersuche'), knopf:(document.querySelector('#fensterort [data-a="leser"]') || {}).textContent || '' };
         const k = document.querySelector('#fensterort [data-a="leser"]'); if (k) k.click();
         for (let i = 0; i < 60 && !((document.getElementById('leser-ort') || {}).textContent || '').startsWith('Seite 2'); i++) await new Promise(r => setTimeout(r, 100));
-        aus.danach = (document.getElementById('leser-ort') || {}).textContent || ''; kasten.remove(); zu(); await t.herausnehmen(d.id); await echtLaden(); return aus;
+        aus.danach = (document.getElementById('leser-ort') || {}).textContent || ''; kasten.remove(); await PADok.zu(); await t.herausnehmen(d.id); await echtLaden(); return aus;
       });
       soll(!z.leser && z.knopf === 'Lesen ab Seite 2' && /^Seite 2/.test(z.danach), name + ': Treffer mit Fundseite: erst das Fenster, „Lesen ab Seite 2“ öffnet den Leser auf der Fundseite (' + JSON.stringify(z) + ')');
     }

@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.58', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.59', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 // 0.9.56 Unten frei: die Android-Hülle merkt sich die Höhe einer eingeblendeten Navigationsleiste – nach einem Neuladen gilt sie gleich.
 try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--unten-frei', u + 'px'); } catch (e) { /* ohne Speicher */ }
 const $ = id => document.getElementById(id);
@@ -45,6 +45,7 @@ const P = {
  drucker:'<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
  karte:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/>',
  schild:'<path d="M12 2 4 5v6c0 5 3.400 9.300 8 11 4.600-1.700 8-6 8-11V5Z"/><path d="m8.500 12 2.500 2.500 4.500-5"/>',
+ regler:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',
  mehr:'<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>',
  maske:'<path d="M3 6c3 0 5-1 9-1s6 1 9 1c0 7-3 12-9 12S3 13 3 6Z"/><path d="M7 10h3m4 0h3"/>',
  mikro:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
@@ -67,10 +68,13 @@ const FARBEN = {
 };
 const WAHL = [['auto','Wie die Kachel'],['blau','Wasserblau'],['gruen','Wassergrün'],['gelb','Helles Gelb'],['koralle','Koralle'],['kraeftig','Kräftig']];
 const KACHEL = {akte:'see',buero:'blau',geld:'gelb',sort:'gruen',mail:'koralle',kal:'flieder',pdf:'koralle'};
-const farbwahl = {};                                   // je Programm gemerkt (nur für diese Sitzung)
+const FARBMERK = 'pa_farben_v1', TIPPMERK = 'pa_tipps_aus_v1';
+const farbwahl = {};                                   // je Programm gemerkt, seit 0.9.59 auch über den Neustart (vorher nur für die Sitzung)
+try { const m = JSON.parse(localStorage.getItem(FARBMERK) || '{}'); for (const [k, v] of Object.entries(m || {})) if (Object.hasOwn(KACHEL, k) && WAHL.some(w => w[0] === v)) farbwahl[k] = v; } catch { /* ohne Speicher gilt die Farbe ab Werk */ }
 const farbe = ort => FARBEN[(farbwahl[ort] && farbwahl[ort] !== 'auto') ? farbwahl[ort] : KACHEL[ort]];
 const farbStil = ort => { const f = farbe(ort); return `--k1:${f.k[0]};--k2:${f.k[1]};--k3:${f.k[2]};--schrift:${f.schrift};--akz:${f.akz};--fl:${f.fl}`; };
-function farbeAkte(){ document.documentElement.style.cssText = farbStil('akte'); document.querySelector('meta[name=theme-color]').content = farbe('akte').k[1]; }
+/* Einzeln setzen, nie cssText: der löschte --unten-frei mit (Fund 22.12.2026), nach Start und Farbwechsel lag Fixiertes wieder unter der Navigationsleiste. */
+function farbeAkte(){ for (const x of farbStil('akte').split(';')) { const i = x.indexOf(':'); if (i > 0) document.documentElement.style.setProperty(x.slice(0, i), x.slice(i + 1)); } document.querySelector('meta[name=theme-color]').content = farbe('akte').k[1]; }
 
 /* ---------- Beispieldaten (alles erfunden) ---------- */
 const BEREICHE = [
@@ -134,7 +138,7 @@ const mails = [
  {von:'Autowerkstatt Beispiel',betreff:'Kostenvoranschlag',anlage:'Kostenvoranschlag.pdf',vorschlag:'kauf',vorgang:'Auto'}
 ];
 const geld = { start:600, posten:[{t:'Monatsgeld November',b:600,w:'Haushalt'},{t:'Wochenmarkt',b:-18.50,w:'Lebensmittel'}], bonNr:0, docId:null, gegeben:false, vor:'' };
-const s = { tipps:true, ansicht:'start', bereich:null, frage:'', wahl:new Set(), reisen:0, offen:null, teil:'start', scan:false, zuDoc:null };
+const s = { tipps: (() => { try { return localStorage.getItem(TIPPMERK) !== '1'; } catch { return true; } })(), ansicht:'start', bereich:null, frage:'', wahl:new Set(), reisen:0, offen:null, teil:'start', scan:false, zuDoc:null };
 const sprech = { sitzung:null, an:false, startet:false };
 /* Bedeutungssuche: geladen = Modell liegt geprüft auf dem Gerät; frage = ob die Zeile „Ja/Nein“ nach diesem „Finden“ zu sehen ist. */
 const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:'', sucht:false, treffer:[], zu:'' };
@@ -320,7 +324,7 @@ function faelligTeil(){
 /* P19b (Klaus 02.12.): die großen Blöcke der Startseite lange drücken und ziehen; gemerkt pa_start_reihe_v1. Kein „Zurücksetzen“ (Klaus). */
 const startReihe = () => { const r = merkLesen('pa_start_reihe_v1', []); const alle = ['ak', 'bereiche']; return [...r.filter(x => alle.includes(x)), ...alle.filter(x => !r.includes(x))]; };
 function vStart(){
-  return `${s.frage ? '' : angefangenZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
+  return `${s.frage ? '' : angefangenZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
   ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}${fuss()}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
@@ -610,8 +614,8 @@ function vBaum(){
 }
 
 /* ---------- Fenster ---------- */
-function fenster(html, klasse='', stil=''){ $('fensterort').innerHTML = `<div class="schleier" data-a="zu-aussen"><div class="fenster ${klasse}" ${stil?`style="${stil}"`:''} role="dialog" aria-modal="true">${html}</div></div>`; }
-function zu(){ $('fensterort').innerHTML = ''; s.offen = null; }
+function fenster(html, klasse='', stil=''){ $('fensterort').innerHTML = `<div class="schleier" data-a="zu-aussen"><div class="fenster ${klasse}" ${stil?`style="${stil}"`:''} role="dialog" aria-modal="true">${s.ausEinst ? `<button class="einst-zur" data-a="einst">${ic('zurueck')} Einstellungen</button>` : ''}${html}</div></div>`; }
+function zu(){ $('fensterort').innerHTML = ''; s.offen = null; s.ausEinst = false; }
 function menueZu(){ $('menueort').innerHTML = ''; }
 const fk = (t, u='', extra='') => `<div class="fkopf"><h2>${t}${u?`<small>${u}</small>`:''}</h2>${extra}<button class="rund" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>`;
 function fDoc(id){
@@ -863,7 +867,7 @@ function fMehr(){
   menue(`<div class="lm-kopf"><span>Alle Knöpfe</span><button class="geist lm-zu" data-a="lm-zu" aria-label="Schließen">${ic('zu')}</button></div>
    ${ueber.length ? `<div class="lm-raster lm-ueber" data-zieh-gruppe="lm">${ueber.map(kachel).join('')}</div>` : ''}
    <div class="lm-raster" data-zieh-gruppe="lm">${rest.map(kachel).join('')}</div>
-   <div class="lm-unten"><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
+   <div class="lm-unten"><button data-a="einst" data-ort="akte">${ic('regler')} Einstellungen</button><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
   lmPassen();
 }
 /* Wörter der Kacheln nie mitten im Wort umbrechen (Klaus' Regel „Texte nie über den Rand“; Abgleich Familienakte 2.28.107 `akPassen`):
@@ -984,7 +988,7 @@ const A = {
  sprache: () => { menueZu(); if (!window.PASprache) { toast('Die Spracherkennung ist noch nicht geladen.'); return; } fenster(fk('Spracherkennung') + '<div id="pa-sr"></div>', 'sprache'); window.PASprache.zeichneIn($('pa-sr')); },
  wo: (e, ev) => { ev.preventDefault(); document.getElementById('wo-liegt-was').scrollIntoView({behavior:'smooth'}); },
  farbe: e => fFarbe(e.dataset.ort || 'akte'),
- 'farbe-wahl': e => { const wo = e.dataset.ort; farbwahl[wo] = e.dataset.farbe; menueZu(); if (wo === 'akte') farbeAkte(); else fStadt(wo); },
+ 'farbe-wahl': e => { const wo = e.dataset.ort; farbwahl[wo] = e.dataset.farbe; merkSchreiben(FARBMERK, farbwahl); menueZu(); if (wo === 'akte') farbeAkte(); else fStadt(wo); },
  drucken: () => { menueZu(); fDrucken(); },
  doppelte: () => { menueZu(); fDoppelte(); },
  steuer: () => { menueZu(); fSteuer(); },
@@ -1011,7 +1015,7 @@ const A = {
    <div class="logos"><figure><img src="./bilder/logo-basic-rund.png" alt="Zeichen der Basic-Fassung auf Weiß">Basic<br>diese Web-App</figure><figure><img src="./bilder/logo-pro-rund.png" alt="Zeichen der Pro-Fassung mit buntem Rand">Pro<br>bunter Rand</figure></div>
    <label class="schalter"><input type="checkbox" data-tippwahl ${s.tipps?'checked':''}> Tooltips an den Knöpfen anzeigen</label>
    <p style="font-size:13.5px"><a href="./rechtliches.html">Impressum, Datenschutz, Haftungsausschluss, Lizenz &amp; Copyright</a></p>
-   <p class="hinweis">Vorschau ${FASSUNG}. Alles ist ein Beispiel, nichts wird gespeichert.</p>`); },
+   <p class="hinweis">Fassung ${FASSUNG}</p>`); },
  sicherung: async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(); },
  viele: () => { menueZu(); fRahmen('organizer'); },
  wfpdf: () => { menueZu(); fRahmen('wfpdf'); },
@@ -1088,7 +1092,7 @@ const A = {
  teilen: () => toast('Hier öffnet sich das Teilen-Fenster des Geräts (Beispiel).')
 };
 document.addEventListener('click', ev => { const e = ev.target.closest('[data-a]'); if (e && A[e.dataset.a]) A[e.dataset.a](e, ev); });
-document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('strong[data-a="heim"]')) return A.heim(); if (ev.key === 'Escape') { if ($('menueort').innerHTML) menueZu(); else zu(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('strong[data-a="heim"]')) return A.heim(); if (ev.key === 'Escape') { if ($('menueort').innerHTML) menueZu(); else if (s.ausEinst) fEinst(); else zu(); } });
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.dataset.wahl) { const i = +t.dataset.wahl; t.checked ? s.wahl.add(i) : s.wahl.delete(i); zeigen(); }
@@ -1128,6 +1132,7 @@ async function echtLaden(){
   if (T() && T().titelBereinigen && !echt.titelGeprueft) { echt.titelGeprueft = true; try { const n = await T().titelBereinigen(); if (n) toast(`${n} Titel aus der Organizer-Übergabe bereinigt.`); } catch { /* beim nächsten Start wieder */ echt.titelGeprueft = false; } }
   if (!T()) fehler = 'Der Tresor ist in diesem Browser nicht geladen.';
   else { try { liste = await T().liste(); } catch (e) { fehler = fehlerText(e); } try { ak = await T().akten.lesen(); } catch { /* bleibt */ } }
+  if (T() && T().dokument) { try { dokEntwuerfe = await T().dokument.entwurf.alle(); } catch { dokEntwuerfe = []; } }
   let pmZahl = echt.pmZahl ?? null; if (T() && T().geld) { try { pmZahl = (await T().geld.posten()).length; } catch { /* bleibt */ } }
   if (lauf !== echtLauf) return;
   echt.liste = liste; echt.fehler = fehler; echt.ak = ak; echt.pmZahl = pmZahl;
@@ -1172,13 +1177,16 @@ function echtSteckbrief(d){
   const pdf = /\.pdf$/i.test(d.originalName), bild = /\.(png|jpe?g|webp)$/i.test(d.originalName), akten = echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean);
   const z = (dt, dd) => dd ? `<dt>${dt}</dt><dd>${dd}</dd>` : '';
   return `<section class="esteckbrief" data-steckbrief="${id}"><h4>${esc(echtTitel(d))}${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</h4>${satz ? `<p class="ekurz">${esc(satz)}</p>` : ''}
-   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(T().betraege ? (T().betraege.haupt(d) || betrag) : betrag))}${(() => { const alle = T().betraege ? T().betraege.alle(d) : []; return alle.length > 1 ? z('Beträge', esc(alle.slice(1).join(' · '))) : ''; })()}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
+   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${fassungZeile(d)}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(T().betraege ? (T().betraege.haupt(d) || betrag) : betrag))}${(() => { const alle = T().betraege ? T().betraege.alle(d) : []; return alle.length > 1 ? z('Beträge', esc(alle.slice(1).join(' · '))) : ''; })()}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
    <div class="reihe esbknoepfe">${pdf || bild ? `<button class="rund klein" data-a="echt-vorschau" data-id="${id}" aria-pressed="${echt.vor === d.id}" aria-label="Vorschau" data-tipp="Vorschau">${ic('auge')}</button>` : ''}<button class="knopf hell" data-a="echt-teilen" data-id="${id}">${ic('teilen')} Teilen</button><button class="rund klein" data-a="echt-stift" data-id="${id}" aria-label="Einordnen" data-tipp="Einordnen">${ic('stift')}</button><button class="knopf hell" data-a="echt-termin" data-id="${id}">${ic('kalender')} Termin dazu</button>
     <button class="knopf hell" data-a="sm-steuer" data-id="${id}" data-steuer="${d.steuer && d.steuer.stand === 'ja' ? d.steuer.jahr : ''}">${d.steuer && d.steuer.stand === 'ja' ? 'Steuermappe ' + d.steuer.jahr : 'Für die Steuer'}</button>
-    ${pdf ? `<button class="knopf hell" data-a="leser" data-id="${id}">Lesen und darin suchen</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
+    ${pdf || bild ? `<button class="knopf hell" data-a="leser" data-id="${id}">${pdf ? 'Lesen, suchen, markieren' : 'Ansehen, markieren'}</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
    ${echt.vor === d.id ? `<div class="evorschau-rahmen"><button class="rund klein evoll" data-a="echt-vollbild" data-id="${id}" aria-label="Vollbild" data-tipp="Vollbild">${ic('vollbild')}</button><div class="evorschau" id="evorschau"><p class="leer">Vorschau wird geladen …</p></div></div>` : ''}
    ${d.textAuszug ? `<details class="etext"><summary>Erkannter Text</summary><pre>${esc(T().lesbarerText(d.originalName || '', d.textAuszug))}</pre></details>` : ''}</section>`;
 }
+/* Fassungen (0.9.59): Original und bearbeitete Fassungen derselben Unterlage, ein Tipp öffnet sie. */
+function fassungZeile(d){ const f = (AK().fassungen || {})[d.id]; if (!f) return ''; const nr = id => { const x = (echt.liste || []).find(y => y.id === id); const m = x && String(x.titel || '').match(/\(Fassung (\d+)\)$/); return id === f.wurzel ? 'Original' : m ? 'Fassung ' + m[1] : 'Fassung'; };
+  return `<dt>Fassungen</dt><dd class="efassungen">${f.reihe.map(id => id === d.id ? `<b>${nr(id)}</b>` : `<button class="chip klein" data-a="leser" data-id="${esc(id)}">${nr(id)}</button>`).join(' ')}</dd>`; }
 /* Arten der Unterlagen (0.9.26, Verteilung Punkt 4): die üblichen und jede, die in der Akte schon vorkommt – eine neu eingetippte gilt danach auch. */
 const GRUNDARTEN = ['Rechnung', 'Brief', 'Bescheid', 'Vertrag', 'Befund', 'Rezept', 'Kontoauszug', 'Versicherungsschein', 'Quittung', 'Urkunde', 'Ausweis', 'Zeugnis', 'Mahnung', 'Angebot/Werbung', 'Foto', 'Unklar'];
 function echtArten(){ const da = new Map(GRUNDARTEN.map(a => [a.toLocaleLowerCase('de'), a])); for (const d of echt.liste || []) { const a = notizAngabe(d, 'Art'); if (a && !da.has(a.toLocaleLowerCase('de'))) da.set(a.toLocaleLowerCase('de'), a); } return [...da.values()].sort((x, y) => x.localeCompare(y, 'de')); }
@@ -1200,12 +1208,13 @@ async function vollbildAuf(id){
       const breit = Math.min(o.clientWidth - 16, 1400), punkt = Math.min(2, devicePixelRatio || 1);
       for (let n = 1; n <= Math.min(40, pdf.numPages); n++) { const seite = await pdf.getPage(n), grund = seite.getViewport({scale:1}), sicht = seite.getViewport({scale:breit / grund.width * punkt}), c = document.createElement('canvas');
         c.width = Math.round(sicht.width); c.height = Math.round(sicht.height); c.style.width = breit + 'px'; await seite.render({canvasContext:c.getContext('2d'), viewport:sicht}).promise; if (!$('vollbild')) return; o.append(c); }
-      if (pdf.numPages > 40) o.insertAdjacentHTML('beforeend', `<p class="leer">Seite 1–40 von ${pdf.numPages} · ganz über „Lesen und darin suchen“</p>`);
+      if (pdf.numPages > 40) o.insertAdjacentHTML('beforeend', `<p class="leer">Seite 1–40 von ${pdf.numPages} · ganz über „Lesen, suchen, markieren“</p>`);
     } else { const f = await T().datei(id), url = URL.createObjectURL(f); o.innerHTML = `<img alt="" src="${url}">`; setTimeout(() => URL.revokeObjectURL(url), 120000); }
   } catch (err) { if ($('vollbild')) o.innerHTML = `<p class="leer">${esc(fehlerText(err))}</p>`; }
 }
 function vollbildZu(){ const v = $('vollbild'); if (!v) return; v.remove(); try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* schon zu */ } }
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('vollbild')) vollbildZu(); });
+/* Nur das Vollbild schließen, das selbst ganz war: das Ende des vorigen kommt vom Browser verspätet und schloss sonst ein gleich danach geöffnetes. */
+document.addEventListener('fullscreenchange', () => { const v = $('vollbild'); if (!v) return; if (document.fullscreenElement) v.dataset.ganz = '1'; else if (v.dataset.ganz) vollbildZu(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('vollbild')) vollbildZu(); });
 /* Vorschau im Steckbrief (wie das Auge im Steckbrief des Organizers): bei PDFs die ersten drei Seiten, bei Fotos das Bild. */
 async function echtVorschau(id){
@@ -1214,7 +1223,7 @@ async function echtVorschau(id){
     if (/\.pdf$/i.test(d.originalName)) { const pdf = await T().pdf(id); if (!pdf || !$('evorschau')) return; const breit = Math.max(240, o.clientWidth - 8), punkt = Math.min(2, devicePixelRatio || 1); o.innerHTML = '';
       for (let n = 1; n <= Math.min(3, pdf.numPages); n++) { const seite = await pdf.getPage(n), grund = seite.getViewport({scale:1}), sicht = seite.getViewport({scale:breit / grund.width * punkt}), c = document.createElement('canvas');
         c.width = Math.round(sicht.width); c.height = Math.round(sicht.height); await seite.render({canvasContext:c.getContext('2d'), viewport:sicht}).promise; if (echt.vor !== id) return; o.append(c); }
-      if (pdf.numPages > 3) o.insertAdjacentHTML('beforeend', `<p class="leer">Seite 1–3 von ${pdf.numPages} · ganz über „Lesen und darin suchen“</p>`);
+      if (pdf.numPages > 3) o.insertAdjacentHTML('beforeend', `<p class="leer">Seite 1–3 von ${pdf.numPages} · ganz über „Lesen, suchen, markieren“</p>`);
     } else { const f = await T().datei(id), url = URL.createObjectURL(f); o.innerHTML = `<img alt="" src="${url}">`; setTimeout(() => URL.revokeObjectURL(url), 60000); }
   } catch (err) { if ($('evorschau')) $('evorschau').innerHTML = `<p class="leer">${esc(fehlerText(err))}</p>`; }
 }
@@ -1397,7 +1406,7 @@ function fEcht(id, seite){
    <dl class="angaben"><dt>Datei</dt><dd>${esc(d.originalName)} · ${echtGroesse(d.sizeBytes)}</dd>${d.documentDate ? `<dt>Datum</dt><dd>${echtDatum(d.documentDate)}</dd>` : ''}<dt>Abgelegt</dt><dd>${echtDatum(d.addedAt)}</dd><dt>Liegt</dt><dd>in der Akte auf diesem Gerät</dd>
     <dt>Betrifft</dt><dd>${esc(echtPersonen(d).join(', ') || 'alle')}</dd><dt>Akten</dt><dd>${esc(echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean).join(', ') || '–')}</dd>${echtAbsender(d) ? `<dt>Absender</dt><dd>${esc(echtAbsender(d))}</dd>` : ''}</dl>
    <div class="reihe"><button class="knopf hell" data-a="echt-zuordnen" data-id="${esc(d.id)}">${ic('akten')} Einordnen</button><button class="knopf hell" data-a="echt-termin" data-id="${esc(d.id)}">${ic('kalender')} Termin dazu</button></div>
-   ${/\.pdf$/i.test(d.originalName) ? `<button class="knopf voll" data-a="leser" data-id="${esc(d.id)}"${ab}>${seite ? 'Lesen ab Seite ' + esc(seite) : 'Lesen und darin suchen'}</button><div class="reihe"><button class="knopf hell" data-a="echt-oeffnen" data-id="${esc(d.id)}">Im Browser öffnen</button></div>` : `<button class="knopf voll" data-a="echt-oeffnen" data-id="${esc(d.id)}">Öffnen</button>`}
+   ${/\.pdf$/i.test(d.originalName) ? `<button class="knopf voll" data-a="leser" data-id="${esc(d.id)}"${ab}>${seite ? 'Lesen ab Seite ' + esc(seite) : 'Lesen, suchen, markieren'}</button><div class="reihe"><button class="knopf hell" data-a="echt-oeffnen" data-id="${esc(d.id)}">Im Browser öffnen</button></div>` : `<button class="knopf voll" data-a="echt-oeffnen" data-id="${esc(d.id)}">Öffnen</button>`}
    ${/\.(pdf|png|jpe?g|webp)$/i.test(d.originalName) ? `<div class="reihe"><button class="knopf hell" data-a="echt-wfpdf" data-id="${esc(d.id)}">${ic('pdf')} Mit Workflow PDF bearbeiten</button></div>` : ''}
    <div class="reihe"><button class="knopf hell" data-a="echt-raus" data-id="${esc(d.id)}">Aus der Akte nehmen</button></div>`);
 }
@@ -1636,62 +1645,10 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.` : ''}`);
   } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; }
 });
-/* ---------- Leser (Klaus 17.11.): das PDF in der Akte lesen, auf der Seite der Fundstelle, Wörter markiert, darin suchen ---------- */
-const les = { id:null, pdf:null, seite:1, seiten:0, woerter:[], text:null, fund:[], lauf:0, auftrag:null };
+/* ---------- Lesen, darin suchen, markieren (0.9.59): die Dokumentansicht (dokument.js) ersetzt das frühere Lese-Fenster (0.4.7) ---------- */
 const lesWoerter = q => (T().inhaltsWoerter(q).length ? T().inhaltsWoerter(q) : q.split(/\s+/).filter(Boolean)).map(w => w.toLowerCase());
-/* Fundseiten: Seiten, auf denen alle Wörter stehen; gibt es keine, die mit irgendeinem der Wörter. */
-function lesFundRechnen(){ const seiten = wie => les.text.map((s, i) => les.woerter[wie](w => s.includes(w)) ? i + 1 : 0).filter(Boolean); les.fund = les.text && les.woerter.length ? (seiten('every').length ? seiten('every') : seiten('some')) : []; }
-function lesLeiste(){
-  const o = $('leser-ort'); if (o) o.textContent = `Seite ${les.seite} von ${les.seiten}`;
-  const f = $('leser-fund'); if (f) f.textContent = !les.woerter.length ? '' : !les.text ? 'nur mit Textebene' : les.fund.length ? `auf ${les.fund.length} ${les.fund.length === 1 ? 'Seite' : 'Seiten'} gefunden${les.fund.includes(les.seite) ? ' · ' + (les.fund.indexOf(les.seite) + 1) + '. davon' : ''}` : 'nicht gefunden';
-  document.querySelectorAll('[data-a=leser-fund-vor],[data-a=leser-fund-zurueck]').forEach(k => k.disabled = !les.fund.length);
-}
-async function lesZeigen(){
-  const blatt = $('leser-blatt'); if (!blatt || !les.pdf) return; const lauf = ++les.lauf; lesLeiste();
-  try {
-    if (les.auftrag) { try { les.auftrag.cancel(); } catch (e) {} }
-    const seite = await les.pdf.getPage(les.seite); if (lauf !== les.lauf) return;
-    const breit = Math.max(280, blatt.clientWidth), grund = seite.getViewport({scale:1}), mass = breit / grund.width, punkt = Math.min(2, window.devicePixelRatio || 1);
-    const sicht = seite.getViewport({scale:mass * punkt}), c = document.createElement('canvas'); c.width = Math.round(sicht.width); c.height = Math.round(sicht.height); c.style.width = '100%';
-    les.auftrag = seite.render({canvasContext:c.getContext('2d'), viewport:sicht}); await les.auftrag.promise; if (lauf !== les.lauf) return;
-    // Marken: jedes Textstück der Seite, in dem ein Wort steht – der Teil des Stücks, den das Wort einnimmt (nach Zeichenzahl geschätzt)
-    const marken = [], inhalt = les.woerter.length ? await seite.getTextContent() : {items:[]};
-    for (const st of inhalt.items) { const str = (st.str || '').toLowerCase(); if (!str) continue;
-      for (const w of les.woerter) for (let i = str.indexOf(w); i >= 0; i = str.indexOf(w, i + w.length)) {
-        const m = window.pdfjsLib.Util.transform(sicht.transform, st.transform), hoch = Math.hypot(m[2], m[3]), lang = st.width * mass * punkt;
-        marken.push(`<i style="left:${(m[4] + lang * i / str.length) / c.width * 100}%;top:${(m[5] - hoch) / c.height * 100}%;width:${lang * w.length / str.length / c.width * 100}%;height:${hoch * 1.15 / c.height * 100}%"></i>`); } }
-    if (lauf !== les.lauf) return;
-    blatt.innerHTML = ''; blatt.append(c); blatt.insertAdjacentHTML('beforeend', `<div class="lesermarken" data-zahl="${marken.length}">${marken.join('')}</div>`);
-    const erste = blatt.querySelector('.lesermarken i'); if (erste) erste.scrollIntoView({block:'center'}); else blatt.scrollIntoView({block:'start'});
-  } catch (err) { if (lauf === les.lauf && !(err && err.name === 'RenderingCancelledException')) blatt.innerHTML = '<p class="leer">Die Seite lässt sich nicht anzeigen.</p>'; }
-}
-async function fLeser(id, seite, frage){
-  const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
-  Object.assign(les, {id, pdf:null, seite:Math.max(1, +seite || 1), seiten:0, woerter:frage ? lesWoerter(frage) : [], text:null, fund:[]});
-  fenster(`${fk(esc(echtTitel(d)), esc(d.category))}
-   <form class="suche lesersuche" data-form="leser">${ic('lupe')}<input name="q" value="${esc(frage || '')}" placeholder="Wort in dieser Unterlage suchen" aria-label="In dieser Unterlage suchen" autocomplete="off"><button class="knopf" type="submit">Suchen</button></form>
-   <div class="leserleiste"><button class="knopf hell" data-a="leser-zurueck" aria-label="Seite zurück">‹</button><span id="leser-ort">Seite …</span><button class="knopf hell" data-a="leser-vor" aria-label="Seite weiter">›</button>
-    <span class="luecke"></span><button class="knopf hell" data-a="leser-fund-zurueck" aria-label="Vorige Fundstelle" disabled>‹ Fund</button><button class="knopf hell" data-a="leser-fund-vor" aria-label="Nächste Fundstelle" disabled>Fund ›</button></div>
-   <p class="lesestand" id="leser-fund"></p>
-   <div class="leserblatt" id="leser-blatt"><p class="leer">Die Unterlage wird geöffnet …</p></div>`, 'leser');
-  try {
-    const pdf = await T().pdf(id); if (les.id !== id) return;
-    if (!pdf) { $('leser-blatt').innerHTML = '<p class="leer">Lesen geht hier nur bei PDFs.</p>'; return; }
-    les.pdf = pdf; les.seiten = pdf.numPages; les.seite = Math.min(les.seite, les.seiten);
-    try { const tx = await T().seitenText(id); les.text = tx && tx.some(s => s.length > 20) ? tx : null; } catch (e) { les.text = null; }
-    lesFundRechnen(); await lesZeigen();
-  } catch (err) { if ($('leser-blatt')) $('leser-blatt').innerHTML = `<p class="leer">${esc(fehlerText(err))}</p>`; }
-}
-const lesGeh = n => { if (!les.pdf) return; const z = Math.min(les.seiten, Math.max(1, n)); if (z !== les.seite) { les.seite = z; lesZeigen(); } };
-document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'leser') return; ev.preventDefault();
-  les.woerter = f.q.value.trim() ? lesWoerter(f.q.value.trim()) : []; lesFundRechnen();
-  if (les.fund.length && !les.fund.includes(les.seite)) les.seite = les.fund.find(n => n > les.seite) || les.fund[0]; lesZeigen(); });
-Object.assign(A, {
- leser: e => fLeser(e.dataset.id, e.dataset.seite, e.dataset.seite ? s.frage : ''),
- 'leser-vor': () => lesGeh(les.seite + 1), 'leser-zurueck': () => lesGeh(les.seite - 1),
- 'leser-fund-vor': () => { if (les.fund.length) lesGeh(les.fund.find(n => n > les.seite) || les.fund[0]); },
- 'leser-fund-zurueck': () => { if (les.fund.length) lesGeh([...les.fund].reverse().find(n => n < les.seite) || les.fund[les.fund.length - 1]); },
-});
+const fLeser = (id, seite, frage) => window.PADok ? window.PADok.auf(id, seite, frage) : Promise.resolve();
+Object.assign(A, { leser: e => fLeser(e.dataset.id, e.dataset.seite, e.dataset.seite ? s.frage : '') });
 Object.assign(A, {
  'echt-neu': () => { zu(); $('echt-datei').click(); },
  'echt-auf': e => { if (!e.closest('.ereihe')) return fEcht(e.dataset.id, e.dataset.seite); A['echt-auge'](e); },
@@ -1984,6 +1941,49 @@ function einrichtenLeiste(){
   if (!zeig.length) return '<div id="einrichten"></div>';
   return `<div id="einrichten"><div class="einr" role="group" aria-label="Einrichten">${zeig.map(x => `<button class="einr-k" data-a="einr-tipp" data-id="${x.id}" data-ziel="${x.a}" data-stand="${x.st}" ${x.st === 'grau' && !(m.weg || {})[x.id] ? 'disabled' : ''}>${x.st === 'gruen' ? '✓ ' : ''}${x.t}</button>`).join('')}</div></div>`;
 }
+/* ---------- Einstellungen als eine Liste mit Zustand (0.9.59, Übernahme aus Workflow PDF Pro) ----------
+   Je Zeile Symbol · Titel · Zustand: rot „…?“ = offener Schritt, der sein muss; grün „… ✓“ = erledigt; grau = Wahl oder Angabe, nie grün für
+   Offenes. Ein Tipp öffnet, was es schon gibt (kein zweiter Ort für dieselbe Einstellung); „‹ Einstellungen“, Zurück und Esc führen zur Liste. */
+function einstZeilen(){
+  const l = [], z = (id, icon, t, art, st, aus) => l.push({id, icon, t, art, st, aus}), t = T();
+  const am = sichAmpel(), kann = !!(t && t.sicherung && t.sicherung.ordnerWaehlbar()), letzt = letzterExport();
+  if (sich.kopie) z('sicherung', 'schild', 'Tresor & Sicherung', am.stufe === 'rot' ? 'rot' : am.stufe === 'gut' ? 'gruen' : 'grau', am.stufe === 'rot' ? 'Sicherung?' : am.stufe === 'gut' ? 'gesichert ✓' : 'wartet');
+  else z('sicherung', 'schild', 'Tresor & Sicherung', kann && backupNoetig() && (echt.liste || []).length ? 'rot' : letzt && !backupNoetig() ? 'gruen' : 'grau', kann && backupNoetig() && (echt.liste || []).length ? 'Sicherung?' : letzt && !backupNoetig() ? 'gesichert ✓' : kann ? 'nichts zu sichern' : 'geht hier nicht');
+  if (paTresor()) { const st = (tz.zustand || {}).status; z('protresor', 'ordner', 'Pro-Tresor', st === 'offen' ? 'gruen' : 'rot', st === 'offen' ? 'verbunden ✓' : st === 'gesperrt' ? 'gesperrt?' : st === 'nicht_erreichbar' ? 'nicht erreichbar?' : 'verbinden?'); }
+  const n = AK().personen.length; z('personen', 'person', 'Personen', n ? 'gruen' : 'grau', n ? `${n} ${n === 1 ? 'Person' : 'Personen'} ✓` : 'keine');
+  z('copilot', 'ki', 'Co-Pilot ✦', 'grau', kiSchluesselDa() ? 'Direkt' : 'Kopieren');
+  z('sprache', 'mikro', 'Spracherkennung', 'grau', spracheDa() ? (window.PASprache ? window.PASprache.beschreibung() : 'an') : 'geht hier nicht');
+  if (t && t.bedeutung.moeglich() && bed.geladen !== null) z('bedeutung', 'lupe', 'Suche nach Bedeutung', bed.geladen ? 'gruen' : 'grau', bed.phase ? 'lädt …' : bed.geladen ? 'an ✓' : 'aus');
+  z('farbe', 'palette', 'Farbe der Akte', 'grau', (WAHL.find(w => w[0] === (farbwahl.akte || 'auto')) || WAHL[0])[1]);
+  z('leiste', 'mehr', 'Knöpfe der Leiste', 'grau', leisteEigen() ? 'eigene' : 'ab Werk');
+  z('tipps', 'notiz', 'Tooltips an den Knöpfen', 'grau', s.tipps ? 'an' : 'aus', s.tipps);
+  z('fassung', 'pfeil', nativUpdates() ? 'Updates' : 'Fassung', upd.neu ? 'rot' : 'grau', upd.neu ? `${upd.neu} da?` : FASSUNG);
+  z('hilfe', 'buch', 'Hilfe', 'grau', '');
+  z('recht', 'karte', 'Impressum & Datenschutz', 'grau', '');
+  return l;
+}
+const einstListe = () => einstZeilen().map(x => `<button class="ez" data-a="einst-auf" data-id="${x.id}" ${x.aus === undefined ? '' : `role="switch" aria-checked="${!!x.aus}"`}>${ic(x.icon)}<span class="ez-t">${esc(x.t)}</span><span class="ez-z" data-stand="${x.art}">${esc(x.st)}</span>${x.aus === undefined ? ic('weiter') : ''}</button>`).join('');
+function einstNeu(){ const o = $('einst-liste'); if (!o) return; const h = einstListe(); if (o.innerHTML === h) return; const f = document.activeElement && document.activeElement.closest('.ez'), id = f && f.dataset.id; o.innerHTML = h; if (id) { const b = o.querySelector(`[data-id="${id}"]`); if (b) b.focus({preventScroll:true}); } }
+function fEinst(){
+  s.ausEinst = false; menueZu(); fenster(`${fk('Einstellungen')}<div class="einst-liste" id="einst-liste">${einstListe()}</div>`, 'einst');
+  Promise.all([kopieLaden(), tresorZustand(), bed.phase ? null : bedPruefen()]).then(einstNeu, einstNeu);
+}
+function einstBedZeigen(){ einstNeu(); const o = $('einst-bed'); if (!o) return;
+  o.innerHTML = bed.phase || bed.fehler ? bedZeile() : bed.geladen ? '<p class="hinweis">Eingerichtet. „Finden“ findet auch, was nur dem Sinn nach passt.</p>'
+    : `<div class="reihe"><button class="knopf gruen" data-a="bed-ja">Sprachmodell laden</button>${infoI('„Finden“ findet dann auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).')}</div>`; }
+const EINST_ZIEL = {
+  sicherung: () => A.export(), protresor: () => A['einr-tresor'](), sprache: () => A.sprache(), hilfe: () => A.hilfe(),
+  bedeutung: () => { fenster(`${fk('Suche nach Bedeutung')}<div id="einst-bed"></div>`); einstBedZeigen(); },
+};
+Object.assign(A, {
+ einst: () => fEinst(),
+ 'einst-auf': async (e) => { const id = e.dataset.id;
+   if (id === 'tipps') { s.tipps = !s.tipps; merkSchreiben(TIPPMERK, s.tipps ? 0 : 1); einstNeu(); return; }
+   if (EINST_ZIEL[id]) { s.ausEinst = true; await EINST_ZIEL[id](); return; }
+   zu();
+   if (id === 'personen') A.geh({dataset:{zu:'akten'}}); else if (id === 'copilot') A['einr-ki'](); else if (id === 'farbe') fFarbe('akte'); else if (id === 'leiste') fMehr();
+   else if (id === 'fassung') A['neu-laden'](); else if (id === 'recht') location.href = './rechtliches.html'; },
+});
 function einrNeu(){ const e = $('einrichten'); if (!e || s.ansicht !== 'start' || s.frage) return; const h = einrichtenLeiste(); if (h !== e.outerHTML) e.outerHTML = h; }
 /* Der Co-Pilot ist kein Fenster: ob ein Schlüssel dazugekommen ist, sieht die Leiste alle paar Sekunden nach (nur solange sie rote Knöpfe trägt). */
 setInterval(() => { if (document.querySelector('#einrichten .einr-k[data-stand=rot]')) einrNeu(); }, 3000);
@@ -2123,6 +2123,7 @@ const tippFertig = wo => { for (const f of (wo || document).querySelectorAll('fo
    beim nächsten Start angeboten: „Weiter“ oder „Verwerfen“. Nie still übernommen. Übernehmen, Abbrechen und „Akte leeren“ räumen es weg. */
 const ANGEF = 'pa_angefangen_v1'; let angefHier = false;
 const angefangenLesen = () => { const x = merkLesen(ANGEF, null); return x && x.id && (x.art === 'stift' || x.art === 'steckbrief') ? x : null; };
+let dokEntwuerfe = []; /* Bearbeitetes aus der Dokumentansicht, das noch keine Fassung ist (App wurde vorher beendet) */
 function angefangenWeg(){ angefHier = false; try { localStorage.removeItem(ANGEF); } catch { /* nichts gemerkt */ } const z = $('angefangen'); if (z) z.remove(); }
 function angefangenMerken(){
   let x = null; const f = document.querySelector('form[data-form=zuordnen][data-id]');
@@ -2132,6 +2133,7 @@ function angefangenMerken(){
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) angefangenMerken(); else if (angefHier) angefangenWeg(); /* noch da: das Formular steht ja offen */ });
 addEventListener('pagehide', angefangenMerken);
+function dokEntwurfZeile(){ const e = dokEntwuerfe.map(x => (echt.liste || []).find(d => d.id === x.id)).find(Boolean); return e && !(window.PADok && PADok.offen) ? `<div class="karte angefangen" id="angefangen-dok"><span>Noch nicht gespeichert: <b>${esc(echtTitel(e))}</b></span><button class="knopf gruen klein" data-a="leser" data-id="${esc(e.id)}">Weiter</button></div>` : ''; }
 function angefangenZeile(){ const x = angefHier ? null : angefangenLesen(); if (!x || !echt.liste) return '';
   const name = x.art === 'stift' ? (d => d && echtTitel(d))(echt.liste.find(d => d.id === x.id)) : personName(x.id); if (!name) return '';
   return `<div class="karte angefangen" id="angefangen" data-angefangen="${x.art}"><span>Angefangen: <b>${esc(name)}</b></span><button class="knopf gruen klein" data-a="angefangen-weiter">Weiter</button><button class="rund klein geist" data-a="angefangen-weg" aria-label="Verwerfen" data-tipp="Verwerfen">${ic('zu')}</button></div>`; }
@@ -2251,7 +2253,7 @@ document.addEventListener('input', ev => { if (ev.target.matches('textarea.feld'
 document.addEventListener('input', ev => { if (ev.target.id === 'ki-fragen') { const p = $('ki-fragen-klar'); if (p) p.textContent = T().kisort.klar(ev.target.value); } });
 document.addEventListener('pointerdown', tippWeg);
 addEventListener('scroll', tippWeg, true);
-document.addEventListener('change', ev => { if (ev.target.matches('[data-tippwahl]')) { s.tipps = ev.target.checked; toast(s.tipps ? 'Tooltips sind an.' : 'Tooltips sind aus.'); } });
+document.addEventListener('change', ev => { if (ev.target.matches('[data-tippwahl]')) { s.tipps = ev.target.checked; merkSchreiben(TIPPMERK, s.tipps ? 0 : 1); toast(s.tipps ? 'Tooltips sind an.' : 'Tooltips sind aus.'); } });
 
 /* ---------- Suchfeld: X löscht die Eingabe, Mikrofon spricht sie ein (Diktat der Familienakte über tresor.js) ---------- */
 const suchFeld = () => document.querySelector('.suche input[name=q]');
@@ -2307,7 +2309,7 @@ function bedZeile(){
   if (!bed.frage) return '';
   return `<div class="bedzeile" id="bed-frage"><span><b>Auch nach Bedeutung suchen?</b> Dann findet „Finden“ auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).</span><button class="knopf klein" data-a="bed-ja">Ja</button><button class="knopf hell klein" data-a="bed-nein">Nein</button></div>`;
 }
-function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); const t = $('trefferort'); if (t && s.frage) t.innerHTML = treffer(); }
+function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); einstBedZeigen(); const t = $('trefferort'); if (t && s.frage) t.innerHTML = treffer(); }
 async function bedPruefen(){ try { if (T() && T().bedeutung.moeglich()) bed.geladen = (await T().bedeutung.zustand()).geladen; } catch (e) { bed.geladen = null; } bedZeigen(); }
 async function bedSuchen(){
   const frage = s.frage; if (!frage || !bed.geladen || !T() || echt.liste === null) return;
@@ -2727,7 +2729,7 @@ A['leiste-zurueck'] = () => history.back();
 document.addEventListener('click', ev => { if (Date.now() - (leiste.fangAuf || 0) < 600) return; /* der Tipp in der Fangzone hat gerade geöffnet */ if (leiste.auf && !ev.target.closest('.seitenleiste-griff')) { leiste.auf = false; seitenleisteZeigen(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.auf) { leiste.auf = false; seitenleisteZeigen(); } });
 seitenleisteZeigen();
-const zurTiefe = () => ($('vollbild') ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
+const zurTiefe = () => ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
 function zurAbgleich(){
   if (!zur.wache) return; const t = zurTiefe();
   if (t > zur.tiefe) { for (; zur.tiefe < t; zur.tiefe++) history.pushState({pa:zur.tiefe + 1}, ''); }
@@ -2748,8 +2750,9 @@ addEventListener('popstate', () => {
   }
   zur.tiefe--;
   if ($('vollbild')) vollbildZu();
-  else if ($('fensterort').innerHTML) zu();
+  else if ($('fensterort').innerHTML) { if (s.ausEinst) fEinst(); else zu(); }
   else if ($('menueort').innerHTML) menueZu();
+  else if (window.PADok && PADok.offen) PADok.zu().then(zu => { if (!zu) zurAbgleich(); });
   else if ($('rahmenort').innerHTML) rahmenZu();
   else if (s.frage) { sprechEnde(false); tippFertig($('main')); s.frage = ''; s.wahl.clear(); zeigen(); }
   else if (s.bereich) { s.bereich = null; zeigen(); }

@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Übernahme aus Workflow PDF Pro (22.12.2026, Bausitzung der HS5; Liste `Workflow-PDF-Pro/docs/UEBERNAHME-ANDERE-APPS.md`) – Fassung 0.9.58 (Code 148), nicht ausgegeben (Veröffentlichung macht HS5)
+## Übernahme aus Workflow PDF Pro (22.12.2026, Bausitzung der HS5; Liste `Workflow-PDF-Pro/docs/UEBERNAHME-ANDERE-APPS.md`) – Fassung 0.9.58 (Code 148), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51034532509, 51034536119, ausgelöst von HS5; Stufe 1 und Maske), nicht erneut ausgeben; Stufen 2 und 3 und Kern 1.2.6 kommen mit 0.9.59 – Code 149
 
 - **Grundsatz (Klaus über HS5):** übernommen werden Bedienung und Verhalten, nicht das Aussehen. Die Private Akte ist nicht die Familienakte (eigene Namen, eigenes Design).
   Demo-Modus hier vorerst nicht (Umfang Portemonnaie ungeklärt).
@@ -57,6 +57,27 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   4. **Rahmen schließen:** ein Datensatz, den Workflow PDF oder der Organizer beim Tipp auf „‹ Akte“ gerade schreibt, war weg. `rahmenAbraeumen` lässt den Rahmen unsichtbar stehen, bis
      `paFertig` seiner Brücke meldet (höchstens 2 s); derselbe Klon lädt erst danach neu.
   5. **Angefangenes** (`pa_angefangen_v1`): beendet Android die App, wird Getipptes aus Stift/Steckbrief beim nächsten Start angeboten („Angefangen: … · Weiter · ×“), nie still übernommen.
+- **Kern Workflow PDF 1.2.6** (Klon `workflow-pdf` @ `39dc2de`, HS5 22.12.): lange Arbeit (Stapel, Prüfung, Übersetzung) schreibt über `WFP.dokSetzen` nur ihre eigenen Angaben, Gelöschtes kommt
+  nicht zurück; läuft unverändert über die Brücke. **Weitertippen beim Drehen und im geteilten Bildschirm:** der Kern zeichnet die Seiten bei neuer Breite neu, das Eingabefeld verschwand und der Rest
+  ging verloren („Mara Te“ statt „Mara Testfeld“). `rahmen/wfpdf-bruecke.js` gibt dem Nachfolger desselben Felds Fokus und Schreibstelle zurück (Muster aus Workflow PDF Pro `bfded5a`; Schalter
+  `__paOhneWache`). Probe `wfpdf-aendern-0957` 8 (GEGEN=1 → 3 rot).
+- **Stufe 2, Dokumentansicht – Fassung 0.9.59 (Code 149), nicht ausgegeben** (`dokument.js`, `dokument.css`, `src/dokument.ts` → `T().dokument`; ersetzt das Lese-Fenster von 0.4.7, `fLeser(id, seite, frage)` öffnet sie; auch Fotos):
+  schmaler Kopf (Zoom, Seite, Suche mit ▲▼), schwebende Leiste (rechts/links/unten, einklappbar, `pa_dok_leiste_v1` je Breite, nie über dem Text), Markieren in 5 Farben, Unterstreichen, Radieren,
+  Text kopieren, Notiz am Rand, Filter, Seiten ziehen/drehen/entfernen, Zusammenführen. Auf Scans erkennt die Akte den Text beim ersten Strich (`woerterLesen`).
+  - **Das Original bleibt Byte für Byte.** Speichern oder Schließen legt „Titel (Fassung n)“ daneben: gleiche Personen, Akten, Absender, Bereich, Datum, Verknüpfung document → document „Fassung von“
+    (`akten.lesen().fassungen`, Zeile „Fassungen“ im Steckbrief); Zusammengeführtes trägt „Zusammengeführt aus“. Steuer-Merkmal geht nicht mit (sonst doppelt gezählt).
+  - Jede Änderung liegt **vor** ihrer Meldung als Entwurf in `PrivateAkteDokument1`; endet die App, nennt die Startseite „Noch nicht gespeichert: …“. Scheitert das Speichern, bleibt die Ansicht offen.
+    Alles zurückgenommen = keine leere Fassung (`gleichPruefen`).
+  - **Bausteine byte-gleich mit Pin** `vendor/dokument/` (pro-markieren, pro-zusammen, pro-ziehen aus Workflow PDF Pro @ `bfded5a`), nur über `node tools/dokument-bausteine.mjs --quelle …`,
+    `--pruefen` in `npm test` und CI. Der Markier-Baustein schreibt „Workflow PDF Pro“ als Verfasser; beim Speichern wird daraus „Private Akte“ (Wunsch an die Quelle: Name als Angabe).
+    Farben am Wort und Notizzettel kommen mit Workflow PDF Pro 1.0.31.
+  - Probe `tests/dokument-0958.cjs` 40 (3 Teile zugleich; GEGEN=1…4 je rot), Fotos `docs/vorschau/dokument-0958/`. Am Gerät ungeprüft (Spreizen, Ziehen mit dem Finger, echte Scans).
+- **Stufe 3, Einstellungen als eine Liste** (`fEinst`, `einstZeilen` in `app.js`; ⋯ › „Einstellungen“): je Zeile 36 px Symbol · Titel · Zustand (rot „…?“ = offener Schritt, der sein muss,
+  grün „… ✓“ = erledigt, grau = Wahl). Kein zweiter Ort für eine Einstellung: ein Tipp öffnet das vorhandene Fenster, „‹ Einstellungen“, Zurück und Esc führen zur Liste (`s.ausEinst`, gilt bis `zu()`).
+  Farbe je Programm (`pa_farben_v1`) und Tooltips (`pa_tipps_aus_v1`) bleiben jetzt über den Neustart. Der ✦ ist über der Liste aus.
+  - **Fehler aus 0.9.56 behoben:** `farbeAkte()` setzte `style.cssText` und löschte damit `--unten-frei` – nach jedem Start und Farbwechsel lag Fixiertes wieder unter der Navigationsleiste.
+    Am `<html>` nie `cssText` setzen, immer `setProperty`.
+  - Probe `tests/einstellungen-0958.cjs` 36 (GEGEN=1 → 12 rot), Fotos `docs/vorschau/einstellungen-0958/`. Am Gerät ungeprüft.
 - **configChanges** um fontScale, fontWeightAdjustment, layoutDirection, colorMode, touchscreen ergänzt; die Schriftgröße zieht `onConfigurationChanged` nach (`setTextZoom`). `test-native` 79. Am Gerät ungeprüft.
 - Proben: Fassung wird gelesen statt eingetragen (`probe.cjs`, `copilot.cjs`); `NUR=handy|pc` teilt `probe.cjs`. `rahmen.cjs` war auf main rot (Zeile „Sortieren“ am Handy über der Kante) – behoben, 36.
 
