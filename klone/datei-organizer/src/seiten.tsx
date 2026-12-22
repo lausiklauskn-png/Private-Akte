@@ -118,6 +118,7 @@ function KopienStand({ z }: { z: AppZustand }) {
     setFrei(true);
     try {
       const v = await z.speicherFreigeben(true);
+      if (!v.bytes) return; // nichts frei zu geben bzw. abgelehnt (die Meldung sagt warum)
       const frage = v.verlieren.length ? `${mbKopie(v.bytes)} freigeben? ${v.verlieren.length} ${v.verlieren.length === 1 ? "Datei lag" : "Dateien lagen"} nur hier und ${v.verlieren.length === 1 ? "kommt" : "kommen"} dabei aus der Liste. Die Originale bleiben, wo sie waren.`
         : `${mbKopie(v.bytes)} freigeben? Alles in der Liste bleibt lesbar (aus dem gewählten Ordner).`;
       if (confirm(frage)) await z.speicherFreigeben(false);

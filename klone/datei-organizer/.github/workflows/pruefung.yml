@@ -333,6 +333,21 @@ jobs:
           git fetch -q --depth 1 origin d6e8d0b02c1f62e9881b8df6843e269c9c11d2f7 || true
           mkdir -p "$RUNNER_TEMP/alt-d6e" && git archive d6e8d0b02c1f62e9881b8df6843e269c9c11d2f7 app testdaten | tar -x -C "$RUNNER_TEMP/alt-d6e"
           if node tests/ki-kennungen-probe.mjs --wurzel "$RUNNER_TEMP/alt-d6e"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+
+  # Dritter Teil (22.12.2026): der zweite Teil stand bei 73–75 Minuten und wurde an seiner Zeitgrenze abgebrochen. Halbiert, keine Probe fällt weg.
+  pruefung-3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Browser
+        # 0.4.48: die Microsoft-Paketquelle des Runners (packages.microsoft.com) antwortet zeitweise 403 – apt-get des Playwright-Installers brach dann ab („Failed to install browsers“); sie wird für Chromium nicht gebraucht
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Ausschlussverfahren – Regel und Übersicht im Auftrag (HS4 17.12.)
         run: node tests/ki-ausschluss-probe.mjs
       - name: Ausschluss – Gegenprobe gegen cbc145f (ohne Regel/Übersicht) muss ROT sein
@@ -494,6 +509,10 @@ jobs:
           node tests/dazu-probe.mjs --alt "$RUNNER_TEMP/alt-dazu"
           if node tests/dazu-probe.mjs --app "$RUNNER_TEMP/alt-dazu"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
           if node tests/dazu-probe.mjs --sabotage --alt "$RUNNER_TEMP/alt-dazu"; then echo "Selbst-Gegenprobe NICHT rot"; exit 1; else echo "Selbst-Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.50 – Stapel-Fenster, Ordner der App/am PC, Teilen, fehlender Arbeitsordner (Gegenprobe 76fe197, jeder Teil muss ROT sein)
+        run: |
+          node tests/dazu-wege-probe.mjs
+          if node tests/dazu-wege-probe.mjs --app "$RUNNER_TEMP/alt-dazu"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 0.4.50 – drittes Ziel „Private Brain Pro“ (Pro-Tresor, Fach eingang-private-brain; Rahmen mit drei Zielen)
         run: node tests/private-brain-probe.mjs
       - name: 0.4.50 – Gegenprobe gegen 76fe197 (0.4.49) muss ROT sein
@@ -554,6 +573,7 @@ jobs:
           git fetch -q --depth 1 origin 41ca34014e766c392c1e151704f978613b4cb9ee
           mkdir -p "$RUNNER_TEMP/alt" && git archive 41ca34014e766c392c1e151704f978613b4cb9ee app testdaten | tar -x -C "$RUNNER_TEMP/alt"
           node tests/knoepfe-probe.mjs --wurzel "$RUNNER_TEMP/alt" --gegenprobe
+
   speicher:
     # 2.28.121 (HS2 Block A): eigener Lauf, weil 94 Stapel ≈ 600 MB einige Minuten brauchen
     runs-on: ubuntu-latest

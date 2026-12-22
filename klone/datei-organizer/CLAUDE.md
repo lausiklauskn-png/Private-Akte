@@ -33,6 +33,13 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   „Zuletzt“, Foto/Scan, Teilen an die App/„Öffnen mit“, Finden (Fläche, Dateiwahl), Stapel-Fenster (Trennung stimmt, Hintergrund), automatischer Lauf, Weitermachen, „Selbst prüfen“/„Nur einlesen“.
   Probe `tests/dazu-probe.mjs` (25: Ausgangslage getrennter Stapel + Scan + Brief mit Gerätekopien, sieben Einstiege, Fälle a–e inkl. Update von 0.4.49), Gegenprobe gegen 76fe197 ROT (11),
   Selbst-Gegenprobe (gemerkter Stand gelöscht) ROT; `ersetzen-probe` auf „keine Rückfrage, dazu“ umgestellt (8).
+- **Nachtrag HS5 21.12. 22:27 („erst proben, dann mergen“): ein Eintrag wird beim Einlesen NIE ersetzt** (`src/dazu.ts` `dazuLegen`, gilt für jeden Einstieg): gleicher Inhalt → der alte bleibt
+  (fehlender Text wird ergänzt), geändert → „Name (2)“ dazu, gerade nicht lesbar → der alte bleibt. Jede Datei aus einem Ordner merkt ihren Ordner (`Datei.quelle`, ein Ordner-Handle je Name);
+  `original()` gibt nur heraus, was zur Prüfsumme des Eintrags passt (sonst „fehlt“ mit Grund – nie ein vertauschtes Dokument an die Akte).
+  **Arbeitsordner nicht erreichbar:** Hinzufügen wird mit Grund abgelehnt, Geteiltes wartet, nichts wird aufgeräumt; der Merker `do-arbeit-getrennt` hält Kopien und Briefe auch, wenn inzwischen
+  ein anderer Arbeitsordner gewählt ist (auch „Freigeben“/„Verwerfen“; „Leeren“ hebt ihn auf). **Arbeitsordner wählen überschreibt nie:** liegt dort eine Liste, werden beide zusammengelegt
+  (vorher überschrieb die hiesige die dortige); ist sie nicht lesbar, wird nicht umgestellt. „Finden“ hat die Ablage nur bei leerer Liste.
+  Probe `tests/dazu-wege-probe.mjs` (23; Teile S Stapel-Fenster, O Ordner der App/Zuletzt/zweiter Ordner/Teilen/Übergabe, P Ordner am PC, A Arbeitsordner fehlt), Gegenprobe gegen 76fe197 ROT (17, jeder Teil).
 - Probe `tests/private-brain-probe.mjs` (13), Gegenprobe gegen 0.4.49 76fe197 ROT (8); `ui-probe` erwartet drei Tresor-Knöpfe. Fotos `docs/vorschau/0.4.50/private-brain-*`. Am Gerät ungeprüft.
 
 ## 0.4.49 (Code 89, Vorrat v70; HS5 21.12.2026, Sammel mit FA 2.28.133) – **veröffentlicht 21.12.** Android und Windows (Läufe 50807265377/50808677626, Release `v0.4.49`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.49.json`), nicht erneut ausgeben; nächste 0.4.50 (Code 90)

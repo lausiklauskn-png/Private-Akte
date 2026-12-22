@@ -227,6 +227,7 @@ export function nachtMoeglich(z: AppZustand): boolean {
 /** Nachtlauf starten bzw. fortsetzen. Kein erneutes Ordnerwählen, wo die App die Quelle still wieder öffnen kann. */
 export async function nachtStarten(z: AppZustand, vorgabe?: Quelle): Promise<void> {
   if (stand?.laeuft || startet) return; // nie zwei Läufe (HS2 C11)
+  if (z.arbeitFehlt) { z.setMeldung({ text: "Automatisch geht gerade nicht: Der Arbeitsordner mit deiner Liste ist nicht erreichbar, die Briefe würden nicht gespeichert.", art: "fehler" }); return; } // 0.4.50
   startet = true; melden();
   const gew = !vorgabe ? z.gewaehlt?.q : undefined; // gewählt, noch nicht gelesen (HS2 C12)
   try { await nachtStartenInnen(z, vorgabe || gew); } finally { startet = false; if (gew) z.gewaehltWeg(); melden(); } // Sperren sofort wieder frei
@@ -391,7 +392,7 @@ function hangZaehlen() {
 const nachtNeu = () => { if (!stand?.laeuft) return; neuStarten = true; stand = { ...stand, haltWunsch: true }; melden(); motorObj?.sofortAnhalten(); };
 /** Beim Start der App: ein Lauf, der beim Schließen noch lief (nicht angehalten), macht von selbst weiter. */
 export function NachtlaufWeiter({ z }: { z: AppZustand }) {
-  useEffect(() => { if (stand?.unterbrochen && !stand.laeuft) { stand = { ...stand, unterbrochen: false }; void nachtStarten(z); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (stand?.unterbrochen && !stand.laeuft && !z.arbeitFehlt) { stand = { ...stand, unterbrochen: false }; void nachtStarten(z); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Häppchen (HS2 A2): nach dem Prüfen und Übergeben (die Kopien sind wieder unter der Hälfte) geht es von selbst weiter.
   useEffect(() => {
     if (stand?.pause !== "haeppchen" || stand.laeuft || stand.fertig) return;
