@@ -57,7 +57,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   4. **Rahmen schließen:** ein Datensatz, den Workflow PDF oder der Organizer beim Tipp auf „‹ Akte“ gerade schreibt, war weg. `rahmenAbraeumen` lässt den Rahmen unsichtbar stehen, bis
      `paFertig` seiner Brücke meldet (höchstens 2 s); derselbe Klon lädt erst danach neu.
   5. **Angefangenes** (`pa_angefangen_v1`): beendet Android die App, wird Getipptes aus Stift/Steckbrief beim nächsten Start angeboten („Angefangen: … · Weiter · ×“), nie still übernommen.
-- **Stufe 2, Dokumentansicht** (`dokument.js`, `dokument.css`, `src/dokument.ts` → `T().dokument`; ersetzt das Lese-Fenster von 0.4.7, `fLeser(id, seite, frage)` öffnet sie; auch Fotos):
+- **Kern Workflow PDF 1.2.6** (Klon `workflow-pdf` @ `39dc2de`, HS5 22.12.): lange Arbeit (Stapel, Prüfung, Übersetzung) schreibt über `WFP.dokSetzen` nur ihre eigenen Angaben, Gelöschtes kommt
+  nicht zurück; läuft unverändert über die Brücke. **Weitertippen beim Drehen und im geteilten Bildschirm:** der Kern zeichnet die Seiten bei neuer Breite neu, das Eingabefeld verschwand und der Rest
+  ging verloren („Mara Te“ statt „Mara Testfeld“). `rahmen/wfpdf-bruecke.js` gibt dem Nachfolger desselben Felds Fokus und Schreibstelle zurück (Muster aus Workflow PDF Pro `bfded5a`; Schalter
+  `__paOhneWache`). Probe `wfpdf-aendern-0957` 8 (GEGEN=1 → 3 rot).
+- **Stufe 2, Dokumentansicht – Fassung 0.9.59 (Code 149), nicht ausgegeben** (`dokument.js`, `dokument.css`, `src/dokument.ts` → `T().dokument`; ersetzt das Lese-Fenster von 0.4.7, `fLeser(id, seite, frage)` öffnet sie; auch Fotos):
   schmaler Kopf (Zoom, Seite, Suche mit ▲▼), schwebende Leiste (rechts/links/unten, einklappbar, `pa_dok_leiste_v1` je Breite, nie über dem Text), Markieren in 5 Farben, Unterstreichen, Radieren,
   Text kopieren, Notiz am Rand, Filter, Seiten ziehen/drehen/entfernen, Zusammenführen. Auf Scans erkennt die Akte den Text beim ersten Strich (`woerterLesen`).
   - **Das Original bleibt Byte für Byte.** Speichern oder Schließen legt „Titel (Fassung n)“ daneben: gleiche Personen, Akten, Absender, Bereich, Datum, Verknüpfung document → document „Fassung von“

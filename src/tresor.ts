@@ -1594,7 +1594,7 @@ const vorbild = {
 const alles = { ...tresor, vorbild, rahmen, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 // Nur für die Probe schreiben-sperre (Teil C): dieselbe Wiederholung, die jeder Schreibweg nimmt – mit gestelltem Vorgang prüfbar.
 Object.assign(alles, { _registerErneut: registerErneut });
-Object.assign(alles, { dokument: dokumentBauen({ sperre, kurz, bearbeitet: bearbeitetMerken }) }); // Dokumentansicht (0.9.58, src/dokument.ts)
+Object.assign(alles, { dokument: dokumentBauen({ sperre, kurz, bearbeitet: bearbeitetMerken }) }); // Dokumentansicht (0.9.59, src/dokument.ts)
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
 // Feste Regel „Knopf antwortet sofort“ (Runde 2.28.124, Baustein des FA-Klons): Eindrücken ab pointerdown, Punkte am arbeitenden Knopf (CSS in app.css).

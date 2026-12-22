@@ -914,7 +914,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .angefangen span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 0.9.58 (Probe rahmen.cjs, auf main rot seit dem breiteren „Sortieren“ von 0.9.54): schmal bricht die Zeile um, statt links über die Kante zu ragen */
 @media(max-width:699px){.ekopf .sortzeile{flex:1 1 auto}}
-/* Einstellungen als eine Liste (0.9.58): Zeile 36 px, Zustand rechts, keine Kästen. */
+/* Einstellungen als eine Liste (0.9.59): Zeile 36 px, Zustand rechts, keine Kästen. */
 .einst-liste{display:flex;flex-direction:column}
 .ez{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:4px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .ez:last-child{border-bottom:0}

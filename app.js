@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.58', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.59', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 // 0.9.56 Unten frei: die Android-Hülle merkt sich die Höhe einer eingeblendeten Navigationsleiste – nach einem Neuladen gilt sie gleich.
 try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--unten-frei', u + 'px'); } catch (e) { /* ohne Speicher */ }
 const $ = id => document.getElementById(id);
@@ -69,7 +69,7 @@ const FARBEN = {
 const WAHL = [['auto','Wie die Kachel'],['blau','Wasserblau'],['gruen','Wassergrün'],['gelb','Helles Gelb'],['koralle','Koralle'],['kraeftig','Kräftig']];
 const KACHEL = {akte:'see',buero:'blau',geld:'gelb',sort:'gruen',mail:'koralle',kal:'flieder',pdf:'koralle'};
 const FARBMERK = 'pa_farben_v1', TIPPMERK = 'pa_tipps_aus_v1';
-const farbwahl = {};                                   // je Programm gemerkt, seit 0.9.58 auch über den Neustart (vorher nur für die Sitzung)
+const farbwahl = {};                                   // je Programm gemerkt, seit 0.9.59 auch über den Neustart (vorher nur für die Sitzung)
 try { const m = JSON.parse(localStorage.getItem(FARBMERK) || '{}'); for (const [k, v] of Object.entries(m || {})) if (Object.hasOwn(KACHEL, k) && WAHL.some(w => w[0] === v)) farbwahl[k] = v; } catch { /* ohne Speicher gilt die Farbe ab Werk */ }
 const farbe = ort => FARBEN[(farbwahl[ort] && farbwahl[ort] !== 'auto') ? farbwahl[ort] : KACHEL[ort]];
 const farbStil = ort => { const f = farbe(ort); return `--k1:${f.k[0]};--k2:${f.k[1]};--k3:${f.k[2]};--schrift:${f.schrift};--akz:${f.akz};--fl:${f.fl}`; };
@@ -1184,7 +1184,7 @@ function echtSteckbrief(d){
    ${echt.vor === d.id ? `<div class="evorschau-rahmen"><button class="rund klein evoll" data-a="echt-vollbild" data-id="${id}" aria-label="Vollbild" data-tipp="Vollbild">${ic('vollbild')}</button><div class="evorschau" id="evorschau"><p class="leer">Vorschau wird geladen …</p></div></div>` : ''}
    ${d.textAuszug ? `<details class="etext"><summary>Erkannter Text</summary><pre>${esc(T().lesbarerText(d.originalName || '', d.textAuszug))}</pre></details>` : ''}</section>`;
 }
-/* Fassungen (0.9.58): Original und bearbeitete Fassungen derselben Unterlage, ein Tipp öffnet sie. */
+/* Fassungen (0.9.59): Original und bearbeitete Fassungen derselben Unterlage, ein Tipp öffnet sie. */
 function fassungZeile(d){ const f = (AK().fassungen || {})[d.id]; if (!f) return ''; const nr = id => { const x = (echt.liste || []).find(y => y.id === id); const m = x && String(x.titel || '').match(/\(Fassung (\d+)\)$/); return id === f.wurzel ? 'Original' : m ? 'Fassung ' + m[1] : 'Fassung'; };
   return `<dt>Fassungen</dt><dd class="efassungen">${f.reihe.map(id => id === d.id ? `<b>${nr(id)}</b>` : `<button class="chip klein" data-a="leser" data-id="${esc(id)}">${nr(id)}</button>`).join(' ')}</dd>`; }
 /* Arten der Unterlagen (0.9.26, Verteilung Punkt 4): die üblichen und jede, die in der Akte schon vorkommt – eine neu eingetippte gilt danach auch. */
@@ -1645,7 +1645,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.` : ''}`);
   } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; }
 });
-/* ---------- Lesen, darin suchen, markieren (0.9.58): die Dokumentansicht (dokument.js) ersetzt das frühere Lese-Fenster (0.4.7) ---------- */
+/* ---------- Lesen, darin suchen, markieren (0.9.59): die Dokumentansicht (dokument.js) ersetzt das frühere Lese-Fenster (0.4.7) ---------- */
 const lesWoerter = q => (T().inhaltsWoerter(q).length ? T().inhaltsWoerter(q) : q.split(/\s+/).filter(Boolean)).map(w => w.toLowerCase());
 const fLeser = (id, seite, frage) => window.PADok ? window.PADok.auf(id, seite, frage) : Promise.resolve();
 Object.assign(A, { leser: e => fLeser(e.dataset.id, e.dataset.seite, e.dataset.seite ? s.frage : '') });
@@ -1941,7 +1941,7 @@ function einrichtenLeiste(){
   if (!zeig.length) return '<div id="einrichten"></div>';
   return `<div id="einrichten"><div class="einr" role="group" aria-label="Einrichten">${zeig.map(x => `<button class="einr-k" data-a="einr-tipp" data-id="${x.id}" data-ziel="${x.a}" data-stand="${x.st}" ${x.st === 'grau' && !(m.weg || {})[x.id] ? 'disabled' : ''}>${x.st === 'gruen' ? '✓ ' : ''}${x.t}</button>`).join('')}</div></div>`;
 }
-/* ---------- Einstellungen als eine Liste mit Zustand (0.9.58, Übernahme aus Workflow PDF Pro) ----------
+/* ---------- Einstellungen als eine Liste mit Zustand (0.9.59, Übernahme aus Workflow PDF Pro) ----------
    Je Zeile Symbol · Titel · Zustand: rot „…?“ = offener Schritt, der sein muss; grün „… ✓“ = erledigt; grau = Wahl oder Angabe, nie grün für
    Offenes. Ein Tipp öffnet, was es schon gibt (kein zweiter Ort für dieselbe Einstellung); „‹ Einstellungen“, Zurück und Esc führen zur Liste. */
 function einstZeilen(){
