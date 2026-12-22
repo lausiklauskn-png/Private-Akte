@@ -77,8 +77,10 @@ const S_KEIN_NAME = "(?!(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einen|Einem|Einer|Ke
 /** Am Wort hängende Endungen, die die Maske der Familienakte nicht kennt (Prüftexte des Datei-Organizers), und gewöhnliche Wörter, die so enden */
 const S_ENDE = "(?:stieg|steig|pfad|hof|promenade|twiete|redder|kamp|stiege|siedlung|markt|graben|wall|winkel|berg|brücke|wiese|wiesen)";
 const S_KEINE = "(?!(?:(?:An|Ab|Auf|Aus|Ein|Um|Zu|Über|Wieder)stieg|\\p{L}{2,15}(?:an|ab|auf|aus|ein|um)stieg|(?:Bahn|Bürger|Geh)steig|(?:Bahn|Fried|Innen|Bau|Hinter|Gerichts|Schul|Pausen|Betriebs|Bauern|Reiter|Wert(?:stoff)?|Recycling)hof|(?:Super|Bau|Arbeits|Aktien|Floh|Wochen|Weihnachts|Getränke|Verbraucher|Fach|Elektro|Garten|Finanz|Kapital|Wohnungs|Immobilien|Jahr|Bio|Drogerie)markt|(?:Erd|Schutz)wall|(?:Lehr|Datei|Such)pfad|(?:Blick|Neigungs|Kurs)winkel|(?:Zahn|Kronen|Reste)brücke)(?!\\p{L}))";
+/** Vor dem Bindestrich steht kein Name, sondern eine Art: „Zahlungs-Weg 3“, „VIP-Platz 3“ */
+const S_ZUSATZ = "(?:\\p{L}{0,20}(?:ungs|eits|ions|täts|dienst|schul|rechts|rufs)|VIP|X|Kfz|KFZ|Pkw|PKW|Lkw|LKW|SB)";
 const STRASSEN = new RegExp([
-  `${S_ANFANG}(?!(?:\\p{L}{0,20}(?:ungs|eits|ions|täts|dienst|schul|rechts|rufs)|VIP|X|Kfz|KFZ|Pkw|PKW|Lkw|LKW|SB)-${S_WORT}[ \\t]?\\d)\\p{L}[\\p{L}.'’]{0,30}${S_TRENN}(?:[\\p{L}.'’]{1,30}${S_TRENN}){0,8}${S_WORT}${S_ZAHL}`, // Karl-Marx-Straße 5, St.-Johannes-Str. 4 – nicht „Zahlungs-Weg 3“
+  `${S_ANFANG}(?!${S_ZUSATZ}-${S_WORT}[ \\t]?\\d)\\p{L}[\\p{L}.'’]{0,30}${S_TRENN}(?:[\\p{L}.'’]{1,30}${S_TRENN}){0,8}${S_WORT}${S_ZAHL}`, // Karl-Marx-Straße 5, St.-Johannes-Str. 4 – nicht „Zahlungs-Weg 3“
   `${S_ANFANG}${S_KEIN_NAME}\\p{Lu}[\\p{L}.'’-]{1,30}(?:[ ](?:von|van|vom|zu|zum|zur|de|der|den|dem|\\p{Lu}[\\p{L}.'’-]{1,30})){0,3}[ ]${S_ALLEIN}${S_ZAHL}`, // Alte Straße 5, Karl von Ossietzky Straße 5
   `${S_ANFANG}(?:(?:Am|An der|An den|Auf dem|Auf der|Im|In der|Zum|Zur)[ ])?${S_KEIN_NAME}\\p{Lu}\\p{Ll}{2,20}e[rnms]?[ ](?:Markt|Hof|Berg|Feld|Garten|Kamp|Park|Brücke)${S_ZAHL}`, // Am Alten Markt 7, Rotes Feld 3
   `${S_ANFANG}(?:Stra(?:ß|ss)e|Str\\.|Platz|Allee|Weg|Ring|Ufer|Gasse|Brücke|Promenade)[ ](?:der|des|dem|den|am|an der|im|in der|zum|zur|von|vom)[ ](?:\\d{1,2}\\.[ ])?\\p{Lu}[\\p{L}-]{1,30}(?:[ ]\\p{Lu}[\\p{L}-]{1,30}){0,2}${S_ZAHL}`, // Straße des 17. Juni 5
@@ -87,6 +89,9 @@ const STRASSEN = new RegExp([
 /** Die Straßen im Text, dazu ihr Name ohne Nummer („… Die Karl-Marx-Straße ist gesperrt“): wer als Anschrift dasteht, bleibt es auch ohne Hausnummer. */
 export const strassenFunde = (text: string): string[] => (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? []
   : [...new Set((text.match(STRASSEN) || []).flatMap((x) => { const s = x.trim(); return [s, s.replace(/[ \t]*[1-9]\d{0,2}(?:[ \t]?[a-zA-Z])?(?:[ \t]?[-–/][ \t]?\d{1,3}[a-zA-Z]?)?$/, "")]; }))].filter((x) => x.length > 5);
+/** Dieselben Wörter für die Maske des Organizers, die sie seit 0.4.53 als Straße nimmt: sie bleiben beim Sortieren lesbar. */
+const S_ART = new RegExp(`${S_ANFANG}${S_ZUSATZ}-${S_WORT}[ \\t]?\\d{1,3}(?![\\p{L}\\p{N}])`, "gu");
+export const keineStrassen = (text: string): string[] => [...new Set((text.match(S_ART) || []).flatMap((x) => [x, x.replace(/[ \t]?\d+$/, "")]))];
 /** Angaben, die eine Maske stehen ließ, durch ihren Platzhalter ersetzen (wie die Mail-Adressen). `bleibt`: Freigegebenes. */
 export function resteVerdecken(text: string, map: Record<string, string>, bleibt: string[], funde: Array<{ type: string; value: string }>): { text: string; map: Record<string, string> } {
   const frei = bleibt.map((x) => x.trim().toLowerCase()).filter(Boolean), neu = { ...map }; let t = text;

@@ -65,7 +65,7 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
-import { ganzeAngaben, gefundeneTeile, glaetten, fremdeEntschaerfen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenFunde, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { ganzeAngaben, gefundeneTeile, glaetten, fremdeEntschaerfen, keineStrassen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenFunde, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 import { dokumentBauen, fassungenLesen, DOK_DB, STRICHE_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
 
@@ -1373,7 +1373,7 @@ const kisort = {
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
       const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: rufe.reduce((t, w, j) => t.split(w).join(rufMerker(j)), fs.schuetzen(fremdeEntschaerfen(x.text))), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
       // Seit 0.9.61 derselbe Einstieg wie im Organizer selbst: enge Maske und breite Ergänzung (Tabellen mit Kopfzeile, ganze Mail-Adressen, Nummern mit mehreren Leerzeichen, Ärzte)
-      const m = ((globalThis as { __tabelleAlt?: boolean }).__tabelleAlt ? auftragMaskieren : auftragMaskierenBreit)(p, roh, { verdecken, bleibt: firmen }); // Schalter: Gegenprobe
+      const m = ((globalThis as { __tabelleAlt?: boolean }).__tabelleAlt ? auftragMaskieren : auftragMaskierenBreit)(p, roh, { verdecken, bleibt: [...firmen, ...keineStrassen(alles)] }); // Schalter: Gegenprobe
       const teile = mitNamensTeilen(m.map);
       let map = m.map; // Was stehen blieb, bekommt hier seinen Platzhalter; als „verdecken“ mitgegeben zerlegte die Maske sie in Wörter („Alten“)
       const stuecke2 = m.stuecke.map((x) => { const o0 = rufe.reduce((t, w, j) => t.split(rufMerker(j)).join(w), x.fassung), w = resteVerdecken(o0, map, firmen, [...rufe.map((value) => ({ type: "TELEFON", value })), ...reste]), v = strassenRest(w.text, w.map), fassung = fs.zurueck(v.text); map = v.map; return { kennung: x.kennung, fassung, leck: x.schon || x.leck === SCHON_PSEUDO ? PLATZHALTER_IM_TEXT : x.text.trim() ? echteLecks(fassung, teile, firmen)[0] ?? null : null }; });
