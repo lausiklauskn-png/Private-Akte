@@ -55,6 +55,18 @@
       SWC.getRegistration = function () { return Promise.resolve(undefined); };
     }
   } catch (e) { /* still */ }
+  // 0.9.58: die Akte ruft das beim Schließen des Rahmens. Eingabe abschließen (blur → change), den Klon sichern lassen wie beim Verlassen der
+  // Seite, dann warten, bis alles Angefangene in der Datenbank steht: ein Schreibvorgang über alle Fächer kommt erst dran, wenn die davor fertig sind.
+  W.paFertig = async function () {
+    try { var akt = document.activeElement; if (akt && akt.blur) akt.blur(); } catch (e) { /* still */ }
+    try { W.dispatchEvent(new Event("pagehide")); } catch (e) { /* still */ }
+    await new Promise(function (r) { setTimeout(r, 50); });
+    await new Promise(function (ja) {
+      var auf = W.indexedDB.open("WorkflohPDF1"); auf.onerror = ja;
+      auf.onupgradeneeded = function () { auf.transaction.abort(); }; // gab es noch nicht: nichts anlegen
+      auf.onsuccess = function () { var db = auf.result, n = Array.from(db.objectStoreNames); if (!n.length) { db.close(); return ja(); } var t = db.transaction(n, "readwrite"); t.oncomplete = t.onabort = t.onerror = function () { db.close(); ja(); }; };
+    });
+  };
   var html = document.documentElement;
   html.setAttribute("data-pa-eingebettet", eingebettet ? "1" : "0");
   try { var q0 = new URLSearchParams(location.search); ["a", "b"].forEach(function (n) { var w = q0.get(n); if (w && /^#[0-9a-f]{6}$/i.test(w)) html.style.setProperty("--pa-" + n, w); }); } catch (e) { /* Farben ab Werk */ }

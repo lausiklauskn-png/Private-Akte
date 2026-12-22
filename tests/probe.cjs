@@ -4,10 +4,12 @@ const { chromium } = require('playwright');
 // Zeitfest (29.11.): Termine „heute + Uhrzeit“ rutschten kurz vor Mitternacht über 0 Uhr. Probe und Browser laufen deshalb in einer
 // Zeitzone, in der es gerade gegen Mittag ist (Etc/GMT-N = UTC+N). Muss vor dem ersten Date stehen.
 const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`)(12 - new Date().getUTCHours()); process.env.TZ = ZONE;
+const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../android/app/build.gradle'), 'utf8').match(/versionName "([^"]+)"/)[1]; // gleich mit der Android-Fassung
+// NUR=handy oder NUR=pc: nur eine Breite (beide zugleich starten = halbe Zeit); ohne NUR laufen beide.
 (async () => {
   const b = await chromium.launch(); const fehler = []; let n = 0;
   const soll = (ok, was) => { n++; if (!ok) fehler.push('SOLL: ' + was); };
-  for (const [name, w, h] of [['handy',390,800],['pc',1280,800]]) {
+  for (const [name, w, h] of [['handy',390,800],['pc',1280,800]].filter(x => !process.env.NUR || x[0] === process.env.NUR)) {
     const p = await b.newPage({ viewport:{width:w,height:h}, timezoneId: ZONE });
     p.on('console', m => { if (m.type()==='error' && !/net::ERR_FAILED/.test(m.text()) && !/^Estimating resolution as \d+$/.test(m.text())) fehler.push(name+' console: '+m.text()); }); // ERR_FAILED: die Probe sperrt die Modell-Quellen mit Absicht; „Estimating resolution as …“ = Auskunft von Tesseract (stderr), seit Workflow PDF 1.2.1 Scans beim Öffnen liest – wie in den Proben von Workflow PDF (tests/scan.mjs)
     p.on('pageerror', e => fehler.push(name+' fehler: '+e.message));
@@ -23,7 +25,7 @@ const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`
     const text = async () => await p.evaluate(() => document.body.innerText);
     await breit('start'); await p.screenshot({path:`p/${name}-1-start.png`});
     soll((await p.locator('.werk').count())===5, 'fünf Werkzeugknöpfe'); soll((await p.locator('#echt [data-a=echt-neu]').count())===0, 'kein zweiter Knopf „Datei hineinlegen“'); soll((await p.locator('[data-a=sicherung].rund').count())===0, 'kein Schild-Knopf'); soll((await p.locator('.ablegen, [data-a=landkarte]').count())===0, 'kein Ablegen, keine Landkarte'); soll((await p.locator('.nav [data-a=geh]').count())===4, 'vier Bereiche');
-    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === '0.9.57', 'Name mit Variante, darunter die Fassung');
+    soll((await p.locator('.kopf .name strong').innerText()).replace(/\s+/g, ' ').trim() === 'Private Akte Basic' && (await p.locator('#fassung').innerText()).trim() === FASSUNG, 'Name mit Variante, darunter die Fassung');
     soll(await p.evaluate(() => { const n = document.querySelector('.kopf .name strong').getBoundingClientRect(), f = document.getElementById('fassung').getBoundingClientRect(); return f.width > 20 && f.top >= n.bottom - 2 && f.right <= innerWidth; }), 'Fassung ganz zu sehen, unter dem Namen');
     soll(await p.locator('#pwa-neu').isVisible(), 'Knopf „Neue Fassung laden“ in der Web-App sichtbar');
     // Abgleich Familienakte 2.28.107: ⟳ heißt nur noch „Aktualisieren“ (Kalender) – die neue Fassung trägt die Wolke, nicht ⟳.

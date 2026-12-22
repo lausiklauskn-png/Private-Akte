@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.57', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.58', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 // 0.9.56 Unten frei: die Android-Hülle merkt sich die Höhe einer eingeblendeten Navigationsleiste – nach einem Neuladen gilt sie gleich.
 try { const u = +localStorage.getItem('pa_unten_frei'); if (u > 0) document.documentElement.style.setProperty('--unten-frei', u + 'px'); } catch (e) { /* ohne Speicher */ }
 const $ = id => document.getElementById(id);
@@ -320,7 +320,7 @@ function faelligTeil(){
 /* P19b (Klaus 02.12.): die großen Blöcke der Startseite lange drücken und ziehen; gemerkt pa_start_reihe_v1. Kein „Zurücksetzen“ (Klaus). */
 const startReihe = () => { const r = merkLesen('pa_start_reihe_v1', []); const alle = ['ak', 'bereiche']; return [...r.filter(x => alle.includes(x)), ...alle.filter(x => !r.includes(x))]; };
 function vStart(){
-  return `${s.frage ? '' : einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
+  return `${s.frage ? '' : angefangenZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
   ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}${fuss()}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
@@ -457,7 +457,7 @@ function vAkten(){
 /* Steckbrief der Person (0.9.4, Familienakte 2.28.75): Kontakt, Ausweise & Nummern (Nummer verdeckt, gültig bis, Foto), weitere Einträge.
    Rechts über den Unterlagen der Person, einklappbar (pa_klapp.stb, ab Werk zu), Zahl daneben. Lesen und Speichern über T().akten –
    gespeichert wird nur über den Kern des Klons (updateLocalPersonContact, updateLocalPersonSteckbrief). */
-const stb = { daten:{}, laedt:{}, bearb:null, entwurf:null, offen:new Set() };
+const stb = { daten:{}, laedt:{}, bearb:null, entwurf:null, start:null, offen:new Set() };
 async function stbLaden(id){ stb.laedt[id] = 1; try { stb.daten[id] = await T().akten.steckbrief(id) || {kontakt:{}, steckbrief:{ausweise:[], eintraege:[]}}; } catch (err) { toast(fehlerText(err)); } stb.laedt[id] = 0; if (s.ansicht === 'akten') mainZeigen(); }
 const stbZahl = x => Object.values(x.kontakt).filter(Boolean).length + x.steckbrief.ausweise.length + x.steckbrief.eintraege.length;
 const datumDe = t => /^\d{4}-\d{2}-\d{2}$/.test(t || '') ? tagText(t) : '';
@@ -469,8 +469,8 @@ function steckbriefTeil(p){
   if (bearb) {
     const e = stb.entwurf, arten = [...ak.steckbriefArten];
     const kf = ak.kontaktFelder.map(f => `<label>${esc(ak.kontaktBeschriftung[f])}<input class="feld" name="k_${f}" value="${esc(e.kontakt[f] || '')}" autocomplete="off"></label>`).join('');
-    const aw = e.ausweise.map((w, i) => `<div class="stbzeile" data-i="${i}"><select class="feld" name="a_art">${[...(w.art && !arten.includes(w.art) ? [w.art] : []), ...arten].map(o => `<option${o === w.art ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select><input class="feld" name="a_nr" value="${esc(w.nummer)}" placeholder="Nummer" autocomplete="off" spellcheck="false"><input class="feld" type="date" name="a_bis" value="${esc(w.gueltigBis)}" aria-label="gültig bis"><button class="rund klein" type="button" data-a="stb-foto" data-i="${i}" aria-label="Foto" data-tipp="Foto">${ic('kamera')}${(w.dokumentIds || []).length ? `<b>${w.dokumentIds.length}</b>` : ''}</button><button class="rund klein" type="button" data-a="stb-weg" data-art="a" data-i="${i}" aria-label="Entfernen">${ic('muell')}</button></div>`).join('');
-    const ew = e.eintraege.map((w, i) => `<div class="stbzeile" data-i="${i}"><input class="feld" name="e_name" value="${esc(w.name)}" placeholder="Name" autocomplete="off"><input class="feld" name="e_wert" value="${esc(w.wert)}" placeholder="Wert" autocomplete="off"><button class="rund klein" type="button" data-a="stb-weg" data-art="e" data-i="${i}" aria-label="Entfernen">${ic('muell')}</button></div>`).join('');
+    const aw = e.ausweise.map((w, i) => `<div class="stbzeile" data-i="${i}" data-eid="${esc(w.id)}"><select class="feld" name="a_art">${[...(w.art && !arten.includes(w.art) ? [w.art] : []), ...arten].map(o => `<option${o === w.art ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select><input class="feld" name="a_nr" value="${esc(w.nummer)}" placeholder="Nummer" autocomplete="off" spellcheck="false"><input class="feld" type="date" name="a_bis" value="${esc(w.gueltigBis)}" aria-label="gültig bis"><button class="rund klein" type="button" data-a="stb-foto" data-i="${i}" aria-label="Foto" data-tipp="Foto">${ic('kamera')}${(w.dokumentIds || []).length ? `<b>${w.dokumentIds.length}</b>` : ''}</button><button class="rund klein" type="button" data-a="stb-weg" data-art="a" data-i="${i}" aria-label="Entfernen">${ic('muell')}</button></div>`).join('');
+    const ew = e.eintraege.map((w, i) => `<div class="stbzeile" data-i="${i}" data-eid="${esc(w.id)}"><input class="feld" name="e_name" value="${esc(w.name)}" placeholder="Name" autocomplete="off"><input class="feld" name="e_wert" value="${esc(w.wert)}" placeholder="Wert" autocomplete="off"><button class="rund klein" type="button" data-a="stb-weg" data-art="e" data-i="${i}" aria-label="Entfernen">${ic('muell')}</button></div>`).join('');
     innen = `<form class="stbform" data-form="steckbrief" data-id="${esc(p.id)}"><h4>Kontakt</h4><div class="felder stbkontakt">${kf}</div>
       <h4>Ausweise &amp; Nummern</h4><div id="stb-ausweise">${aw}</div><button class="chip" type="button" data-a="stb-plus" data-art="a">${ic('plus')} Ausweis</button>
       <h4>Weitere Einträge</h4><div id="stb-eintraege">${ew}</div><button class="chip" type="button" data-a="stb-plus" data-art="e">${ic('plus')} Eintrag</button>
@@ -485,14 +485,14 @@ function steckbriefTeil(p){
   }
   return `<details class="stb" id="steckbrief" data-klapp="stb" ${klapp.stb || bearb ? 'open' : ''}><summary><b>Steckbrief</b><b class="stbzahl">${stbZahl(x)}</b>${ic('weiter')}</summary><div class="stbinnen">${innen}</div></details>`;
 }
-function stbAusForm(){ const f = document.querySelector('form.stbform'), e = stb.entwurf; if (!f || !e) return;
+function stbAusForm(){ const f = document.querySelector('form.stbform'), e = stb.entwurf; if (!f || !e || f.dataset.id !== stb.bearb) return;
   for (const k of T().akten.kontaktFelder) e.kontakt[k] = f.elements['k_' + k].value;
-  f.querySelectorAll('#stb-ausweise .stbzeile').forEach(z => { const w = e.ausweise[+z.dataset.i]; w.art = z.querySelector('[name=a_art]').value; w.nummer = z.querySelector('[name=a_nr]').value; w.gueltigBis = z.querySelector('[name=a_bis]').value; });
-  f.querySelectorAll('#stb-eintraege .stbzeile').forEach(z => { const w = e.eintraege[+z.dataset.i]; w.name = z.querySelector('[name=e_name]').value; w.wert = z.querySelector('[name=e_wert]').value; }); }
+  f.querySelectorAll('#stb-ausweise .stbzeile').forEach(z => { const w = e.ausweise.find(x => x.id === z.dataset.eid); if (!w) return; w.art = z.querySelector('[name=a_art]').value; w.nummer = z.querySelector('[name=a_nr]').value; w.gueltigBis = z.querySelector('[name=a_bis]').value; });
+  f.querySelectorAll('#stb-eintraege .stbzeile').forEach(z => { const w = e.eintraege.find(x => x.id === z.dataset.eid); if (!w) return; w.name = z.querySelector('[name=e_name]').value; w.wert = z.querySelector('[name=e_wert]').value; }); }
 const stbNeuId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
 document.addEventListener('submit', async ev => { const f = ev.target; if (f.dataset.form !== 'steckbrief') return; ev.preventDefault(); stbAusForm();
   const id = f.dataset.id, e = stb.entwurf, knopf = f.querySelector('[type=submit]'); knopf.disabled = true;
-  try { await T().akten.kontaktSpeichern(id, e.kontakt); await T().akten.steckbriefSpeichern(id, {ausweise:e.ausweise, eintraege:e.eintraege}); stb.bearb = null; stb.entwurf = null; await stbLaden(id); toast('Steckbrief gespeichert.'); kandidatenZeigen(id); }
+  try { await T().akten.steckbriefAendern(id, stb.start, e); stb.bearb = null; stb.entwurf = null; angefangenWeg(); await stbLaden(id); toast('Steckbrief gespeichert.'); kandidatenZeigen(id); }
   catch (err) { knopf.disabled = false; toast(fehlerText(err)); } });
 /* 0.9.54 (wie FA 2.28.131): nach dem Speichern des Steckbriefs – „n Unterlagen könnten zu NAME gehören – prüfen?“ (Kern des Klons,
    Person im Text über alle Textauszüge, noch nicht verknüpfte). „Alle zuordnen“ fügt die Person hinzu, die bisherige bleibt; Rückgängig. */
@@ -527,7 +527,7 @@ const kivZeile = d => { const v = kiv.get(d.id); if (!v) return ''; const id = e
 async function kiUebernehmen(d, v){
   const b = echtBezug(d), ps = v.personen.map(n => (AK().personen.find(p => gleichName(p.name, n)) || {}).id).filter(Boolean);
   if (v.bereich && v.bereich !== d.category) await T().bereichSetzen(d.id, v.bereich);
-  if (ps.length || (v.absender && !b.absender.length)) await T().akten.zuordnen(d.id, { akten: b.akten, personen: [...new Set([...b.personen, ...ps])], absender: b.absender[0] || v.absender || null });
+  if (ps.length || (v.absender && !b.absender.length)) await T().akten.zuordnenAendern(d.id, { personenDazu: ps, absenderWennLeer: v.absender || null });
   T().kisort.lernen(v, v.bereich); kiv.delete(d.id);
 }
 /* Übernommen = fertig eingeordnet (Klaus 29.11.): keine gelbe Zeile mehr, raus aus dem Eingang, an der Zeile „von KI“. */
@@ -667,7 +667,7 @@ function fStadt(wid, ids=[], teilId){
   fenster(fk(esc(w.name), `Tool in der Privaten Akte · ${esc(w.tut)}`, `<button class="rund farbknopf" data-a="farbe" data-ort="${wid}" aria-label="Farbpalette für ${esc(w.name)}" title="Farbpalette"></button>`) + astnav + `<div id="astinhalt">${inhalt}</div>`, 'ast', farbStil(wid));
   navZeigen(); mainZeigen();
 }
-const stadtNeu = () => { if (s.offen) fStadt(s.offen); };
+const stadtNeu = () => { if (!s.offen) return; const m = tippMerken($('fensterort')); fStadt(s.offen); tippSetzen($('fensterort'), m); };
 function buero(){
   const t = s.teil, da = id => docs.filter(d => d.bei === 'buero' && d.teil === id);
   const leiste = `<div class="astnav teil" aria-label="Programme im Familienbüro"><button data-a="teil" data-teil="start" ${t==='start'?'aria-current="true"':''}>Übersicht</button>${TEILE.map(x => `<button data-a="teil" data-teil="${x.id}" ${t===x.id?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>`;
@@ -746,9 +746,9 @@ function pmLesenAnsicht(k){
   return `<div class="karte pm-lesen" data-pm-lesen="${l.art}" style="margin:8px 0"><b>${esc(l.datei.name)}</b> <span class="marke2 m-grau">${l.art === 'pdf' ? 'PDF' : l.art === 'tabelle' ? 'Tabelle' : esc(l.gelesen.format || '')}</span>
     ${diff ? `<p class="rot" data-pm-saldo="falsch">Saldo geht nicht auf: ${g.euro(Math.abs(diff.differenzCent))} Unterschied.</p>` : p && p.saldoEndeCent != null ? `<p class="lesestand" data-pm-saldo="ok">Saldo stimmt: ${g.euro(p.saldoEndeCent)}</p>` : ''}
     <div class="liste pm-vorschlag">${l.zeilen.map((x, i) => `<label class="zeile ${x.unsicher ? 'pm-unsicher' : ''}"><input type="checkbox" class="haken" data-pm-zeile="${i}" ${x.an ? 'checked' : ''}><span class="mitte">${l.art === 'pdf'
-      ? `<input class="feld" data-pm-text="${i}" value="${esc(x.zweck || x.gegen || '')}" aria-label="Text"><small>${tagText(x.buchung || x.valuta)}</small>`
+      ? `<input class="feld" data-pm-text="${i}" value="${esc(x.textNeu ?? (x.zweck || x.gegen || ''))}" aria-label="Text"><small>${tagText(x.buchung || x.valuta)}</small>`
       : `<strong>${esc((x.zweck || x.gegen || '').slice(0, 80))}</strong><small>${tagText(x.buchung || x.valuta)}${x.gegen && x.zweck ? ' · ' + esc(x.gegen.slice(0, 40)) : ''}</small>`}</span>${l.art === 'pdf'
-      ? `<input class="feld pm-betrag" data-pm-betrag="${i}" inputmode="decimal" value="${x.richtung === 'einnahme' ? '' : '-'}${esc(g.euro(x.betragCent).replace(' €', ''))}" aria-label="Betrag">`
+      ? `<input class="feld pm-betrag" data-pm-betrag="${i}" inputmode="decimal" value="${esc(x.betragNeu ?? (x.richtung === 'einnahme' ? '' : '-') + g.euro(x.betragCent).replace(' €', ''))}" aria-label="Betrag">`
       : `<span class="${x.richtung === 'einnahme' ? 'plus' : 'minus'}">${x.richtung === 'einnahme' ? '+' : '−'} ${g.euro(x.betragCent)}</span>`}</label>`).join('')}</div>
     <div class="reihe" style="margin:0"><button class="knopf pm-knopf" style="flex:1" data-a="pm-uebernehmen" ${an ? '' : 'disabled'}>Übernehmen (${an})</button><button class="knopf hell" data-a="pm-lesen-zu">Abbrechen</button></div></div>`;
 }
@@ -788,21 +788,21 @@ async function pmPosten(f, art){
   const g = T().geld, cent = g.cent(f.b.value);
   if (!(cent > 0)) return toast('Bitte einen Betrag eintragen.');
   try { await g.eintragen({titel:f.t.value.trim() || (art === 'ein' ? 'Einnahme' : 'Ausgabe'), cent, rein:art === 'ein', wofuer:f.w.value.trim(), am:f.am.value || new Date().toISOString().slice(0, 10), bon:pm.bon, bonText:pm.bonText, vomKonto:!!f.vk?.checked});
-    const mitBon = !!pm.bon; pm.bon = null; pm.bonText = ''; pm.vorschlag = null; pm.monat = (f.am.value || pm.monat).slice(0, 7); await pmLaden(); if (mitBon) echtLaden();
+    f.dataset.fertig = '1'; const mitBon = !!pm.bon; pm.bon = null; pm.bonText = ''; pm.vorschlag = null; pm.monat = (f.am.value || pm.monat).slice(0, 7); await pmLaden(); if (mitBon) echtLaden();
     toast(`${art === 'ein' ? 'Eingetragen' : 'Abgezogen'}: ${g.euro(cent)}.${mitBon ? ' Der Bon liegt in der Akte.' : ''}`); } catch (e) { toast(fehlerText(e)); }
 }
 async function pmBankHand(f, art){
   const g = T().geld, cent = g.cent(f.b.value);
   if (!(cent > 0)) return toast('Bitte einen Betrag eintragen.');
   try { await T().bank.eintragen(pm.konto, { titel:f.t.value.trim() || (art === 'ein' ? 'Gutschrift' : 'Lastschrift'), cent, rein:art === 'ein', am:f.am.value || new Date().toISOString().slice(0, 10) });
-    pm.monat = (f.am.value || pm.monat).slice(0, 7); await pmLaden(); toast(`${art === 'ein' ? 'Eingetragen' : 'Abgezogen'}: ${g.euro(cent)}.`); } catch (e) { toast(fehlerText(e)); }
+    f.dataset.fertig = '1'; pm.monat = (f.am.value || pm.monat).slice(0, 7); await pmLaden(); toast(`${art === 'ein' ? 'Eingetragen' : 'Abgezogen'}: ${g.euro(cent)}.`); } catch (e) { toast(fehlerText(e)); }
 }
 async function pmKontoSpeichern(f){
   const g = T().geld, anfang = f.anfang.value.trim() ? g.cent(f.anfang.value.replace(/^\+/, '')) : 0;
   if (!Number.isInteger(anfang)) return toast('Anfangssaldo bitte als Betrag, z. B. 1.250,00 oder -80,00.');
   const e = { bank:f.bank.value, name:f.name.value, iban:f.iban.value, anfangCent:anfang, verfahren:f.verfahren.value };
   try { if (f.dataset.id) await T().bank.kontoAendern(f.dataset.id, e); else pm.konto = await T().bank.kontoAnlegen(e);
-    pm.kontoNeu = false; await pmLaden(); toast(f.dataset.id ? 'Konto gespeichert.' : 'Konto angelegt.'); } catch (err) { toast(fehlerText(err)); }
+    f.dataset.fertig = '1'; pm.kontoNeu = false; await pmLaden(); toast(f.dataset.id ? 'Konto gespeichert.' : 'Konto angelegt.'); } catch (err) { toast(fehlerText(err)); }
 }
 async function pmAuszugWahl(datei){
   const k = pm.konten.find(x => x.id === pm.konto); if (!k || !datei) return;
@@ -829,8 +829,12 @@ async function pmUebernehmen(){
 document.addEventListener('change', ev => { const t = ev.target;
   if (t.id === 'pm-auszug' && t.files[0]) pmAuszugWahl(t.files[0]);
   if (t.dataset.pmFeld && pm.lesen?.tabelle) { const e = pm.lesen.tabelle.einstellung; if (['datumsform', 'dezimal'].includes(t.dataset.pmFeld)) e[t.dataset.pmFeld] = t.value; else e.zuordnung[t.dataset.pmFeld] = +t.value; stadtNeu(); }
+  if ((t.dataset.pmText || t.dataset.pmBetrag) && pm.lesen?.zeilen) pmZeileMerken(t);
   if (t.dataset.pmZeile && pm.lesen?.zeilen) { pm.lesen.zeilen[+t.dataset.pmZeile].an = t.checked; const k = document.querySelector('[data-a="pm-uebernehmen"]'); if (k) { const n = pm.lesen.zeilen.filter(x => x.an).length; k.textContent = `Übernehmen (${n})`; k.disabled = !n; } }
 });
+/* Auszug aus einem PDF: was der Nutzer an einer Zeile berichtigt, steht gleich in pm.lesen (0.9.58) – sonst war es beim nächsten Zeichnen weg. */
+function pmZeileMerken(t){ const i = +(t.dataset.pmText ?? t.dataset.pmBetrag), x = pm.lesen.zeilen[i]; if (!x) return; if (t.dataset.pmText !== undefined) x.textNeu = t.value; else x.betragNeu = t.value; }
+document.addEventListener('input', ev => { const t = ev.target; if (t.dataset && (t.dataset.pmText || t.dataset.pmBetrag) && pm.lesen?.zeilen) pmZeileMerken(t); });
 document.addEventListener('change', async ev => { if (ev.target.id !== 'pm-bon' || !ev.target.files[0]) return; pm.bon = ev.target.files[0]; pm.vorschlag = null; pm.bonText = ''; pm.liest = true; stadtNeu();
   try { const r = await T().geld.bonLesen(pm.bon); pm.bonText = r.text || ''; pm.vorschlag = r.cent; } catch { /* dann ohne Vorschlag */ } pm.liest = false; stadtNeu(); });
 function sortierer(){
@@ -970,7 +974,7 @@ function zurAkteFilm(n){ s.reisen = n; zu(); s.ansicht = 'baum'; s.frage = ''; z
 
 /* ---------- Aktionen ---------- */
 const A = {
- geh: e => { s.ansicht = e.dataset.zu; s.bereich = null; s.frage = ''; s.wahl.clear(); zu(); menueZu(); zeigen(); scrollTo(0,0); },
+ geh: e => { stbAusForm(); tippFertig($('main')); s.ansicht = e.dataset.zu; s.bereich = null; s.frage = ''; s.wahl.clear(); zu(); menueZu(); zeigen(); scrollTo(0,0); },
  bereich: e => { s.ansicht = 'akten'; s.bereich = e.dataset.id || null; zeigen(); scrollTo(0,0); },
  frage: e => { s.frage = e.dataset.q; s.ansicht = 'start'; s.wahl.clear(); zeigen(); },
  doc: e => fDoc(e.dataset.id),
@@ -1062,7 +1066,7 @@ const A = {
  'pm-konto': e => { pm.konto = e.dataset.id; pm.lesen = null; stadtNeu(); },
  'pm-konto-neu': () => { pm.kontoNeu = true; pm.lesen = null; stadtNeu(); },
  'pm-konto-aendern': () => { pm.kontoNeu = 'aendern'; stadtNeu(); },
- 'pm-konto-zu': () => { pm.kontoNeu = false; stadtNeu(); },
+ 'pm-konto-zu': () => { tippFertig($('fensterort')); pm.kontoNeu = false; stadtNeu(); },
  'pm-konto-weg': async e => { const k = pm.konten.find(x => x.id === e.dataset.id); if (!k || !confirm(`„${k.bank} · ${k.name}“ herausnehmen? Umsätze und Kontoauszüge bleiben in der Akte.`)) return;
    try { await T().bank.kontoEntfernen(k.id); pm.konto = null; pm.kontoNeu = false; pm.lesen = null; await pmLaden(); toast('Konto herausgenommen.'); } catch (err) { toast(fehlerText(err)); } },
  'pm-lesen-zu': () => { pm.lesen = null; stadtNeu(); },
@@ -1094,7 +1098,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('submit', ev => {
   ev.preventDefault(); const f = ev.target, art = ev.submitter?.value;
-  if (f.dataset.form === 'suche') { if (sprech.sitzung) sprech.sitzung.stop(); sprech.an = false; s.frage = f.q.value.trim(); s.wahl.clear(); bed.frage = true; bed.fehler = ''; zeigen(); bedSuchen(); }
+  if (f.dataset.form === 'suche') { f.dataset.fertig = '1'; if (sprech.sitzung) sprech.sitzung.stop(); sprech.an = false; s.frage = f.q.value.trim(); s.wahl.clear(); bed.frage = true; bed.fehler = ''; zeigen(); bedSuchen(); }
   if (f.dataset.form === 'posten') { pmPosten(f, art); }
   if (f.dataset.form === 'bank-hand') { pmBankHand(f, art); }
   if (f.dataset.form === 'pm-konto') { pmKontoSpeichern(f); }
@@ -1404,8 +1408,8 @@ function fEcht(id, seite){
 function zuordnenFelder(d = null){
   const ak = AK(), b = d ? echtBezug(d) : {akten:[], personen:[]}, abs = d ? echtAbsender(d) : '';
   const notizP = d && !b.personen.length ? echtPersonen(d)[0] : '', vor = id => b.personen.includes(id) || (notizP && gleichName(notizP, personName(id)));
-  const haken = (name, id, t, an) => `<label class="wahlchip"><input type="checkbox" name="${name}" value="${esc(id)}" ${an ? 'checked' : ''}> ${esc(t)}</label>`;
-  return `<fieldset class="zuordnen"><legend>Wen betrifft es?</legend><div class="chips">${ak.personen.map(p => haken('zp', p.id, p.name, vor(p.id))).join('')}<input class="feld schmal" name="zp_neu" placeholder="${notizP && !ak.personen.some(p => gleichName(p.name, notizP)) ? esc('Vorschlag: ' + notizP) : ak.personen.length ? 'weitere Person' : 'Name, leer = alle'}" maxlength="120" autocomplete="off"></div></fieldset>
+  const haken = (name, id, t, an, ist = an) => `<label class="wahlchip"><input type="checkbox" name="${name}" value="${esc(id)}" ${an ? 'checked' : ''}${an && !ist ? ' data-vor="1"' : ''}> ${esc(t)}</label>`; /* data-vor: nur vorgeschlagen (Notiz), noch nicht verknüpft */
+  return `<fieldset class="zuordnen"><legend>Wen betrifft es?</legend><div class="chips">${ak.personen.map(p => haken('zp', p.id, p.name, vor(p.id), b.personen.includes(p.id))).join('')}<input class="feld schmal" name="zp_neu" placeholder="${notizP && !ak.personen.some(p => gleichName(p.name, notizP)) ? esc('Vorschlag: ' + notizP) : ak.personen.length ? 'weitere Person' : 'Name, leer = alle'}" maxlength="120" autocomplete="off"></div></fieldset>
    <fieldset class="zuordnen"><legend>Akte</legend><div class="chips">${ak.akten.map(a => haken('za', a.id, a.titel + (a.person ? ' · ' + personName(a.person) : ''), b.akten.includes(a.id))).join('')}<input class="feld schmal" name="za_neu" placeholder="neue Akte, darf leer bleiben" maxlength="120" autocomplete="off"></div></fieldset>
    <label>Absender <input class="feld" name="zabs" list="za-absender" value="${esc(abs)}" maxlength="120" autocomplete="off" placeholder="darf leer bleiben"></label><datalist id="za-absender">${ak.absender.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
 }
@@ -1417,7 +1421,17 @@ async function zuordnenLesen(f){
   const abs = f.zabs ? f.zabs.value : '';
   return {akten:[...new Set(akten)], personen:[...new Set(personen)], absender:abs.replace(/\s+/g, ' ').trim() || null};
 }
-async function zuordnenSpeichern(f, docId){ await T().akten.zuordnen(docId, await zuordnenLesen(f)); }
+async function zuordnenSpeichern(f, docId){ const soll = await zuordnenLesen(f); await T().akten.zuordnenAendern(docId, {aktenDazu:soll.akten, personenDazu:soll.personen, absenderWennLeer:soll.absender}); }
+/* Schreiben je Angabe (0.9.58, Muster Workflow PDF Pro: Schutz vor Verlust): das Formular merkt sich in den Vorgaben seiner Felder (defaultValue,
+   defaultChecked), was beim Öffnen dastand. Geschrieben wird nur, was davon abweicht – sonst drehte „Übernehmen“ zurück, was inzwischen ein anderer
+   Weg gesetzt hat (Vorbild-Abgleich, KI, Organizer, Kalender, zweites Fenster). */
+const eins = t => String(t || '').replace(/\s+/g, ' ').trim();
+const feldNeu = e => !!e && eins(e.value) !== eins(e.defaultValue);
+function zuordnenDiff(f, soll){
+  const alt = n => [...f.querySelectorAll(`input[name=${n}]`)].filter(i => i.defaultChecked && !i.dataset.vor).map(i => i.value), ap = alt('zp'), aa = alt('za');
+  return {aktenDazu:soll.akten.filter(x => !aa.includes(x)), aktenWeg:aa.filter(x => !soll.akten.includes(x)), personenDazu:soll.personen.filter(x => !ap.includes(x)), personenWeg:ap.filter(x => !soll.personen.includes(x)),
+    ...(feldNeu(f.zabs) ? {absender:soll.absender} : {absenderWennLeer:soll.absender})};
+}
 /* Stift an einer Unterlage (2.28.131, FA #444): Titel, Bereich, Art, Absender, Person. Was sich ändert, gilt als von Hand (Protokoll des Klons);
    danach fragt die Akte EINMAL je geändertem Feld, ob Unterlagen mit derselben starken Kennung mitgehen sollen (Vorbild-Abgleich des Kerns),
    und nach einem neuen Titel, ob dieselbe Gruppe so benannt werden soll (Titelmuster). Nie still. */
@@ -1425,21 +1439,18 @@ async function stiftSpeichern(f){
   const id = f.dataset.id, d = (echt.liste || []).find(x => x.id === id);
   if (!d || !T().vorbild) { await zuordnenSpeichern(f, id); return; }
   const V = T().vorbild, soll = await zuordnenLesen(f), hand = [];
-  const titelAlt = echtTitel(d), titelNeu = f.titel ? f.titel.value.replace(/\s+/g, ' ').trim() : '';
-  const absAlt = echtAbsender(d), absNeu = soll.absender || '';
-  const artAlt = notizAngabe(d, 'Art'), artNeu = f.art ? f.art.value.replace(/\s+/g, ' ').trim() : '';
-  const bNeu = f.bereich && f.bereich.value.trim() ? echtBereich(f.bereich.value) : '';
-  const pVor = echtBezug(d).personen, pNeu = soll.personen.length === 1 && !(pVor.length === 1 && pVor[0] === soll.personen[0]) ? soll.personen[0] : '';
-  if (absNeu && !gleichName(absNeu, absAlt)) hand.push({id, feld:'absender', wert:absNeu});
-  if (artNeu && artNeu.toLocaleLowerCase('de') !== artAlt.toLocaleLowerCase('de')) hand.push({id, feld:'art', wert:artNeu});
-  if (pNeu) hand.push({id, feld:'person', wert:pNeu});
-  if (hand.length) await V.setzen(hand);
-  if (bNeu && bNeu !== d.category) { await T().bereichSetzen(id, bNeu); hand.push({id, feld:'bereich', wert:bNeu}); }
-  await T().akten.zuordnen(id, soll);
-  if (titelNeu && titelNeu !== titelAlt) await V.titelSetzen([{id, titel:titelNeu}], 'Von Hand geändert');
+  const titelNeu = feldNeu(f.titel) ? eins(f.titel.value) : '', titelAlt = echtTitel(d), diff = zuordnenDiff(f, soll);
+  const absNeu = diff.absender || '', artNeu = feldNeu(f.art) ? eins(f.art.value) : '', bNeu = feldNeu(f.bereich) ? echtBereich(f.bereich.value) : '';
+  if (absNeu) hand.push({id, feld:'absender', wert:absNeu});
+  if (artNeu) hand.push({id, feld:'art', wert:artNeu});
+  if (diff.personenDazu.length && soll.personen.length === 1) hand.push({id, feld:'person', wert:soll.personen[0]});
+  if (hand.length) await V.setzen(hand, undefined, {personDazu:true}); // die anderen Personen regelt zuordnenDiff
+  if (bNeu) { await T().bereichSetzen(id, bNeu); hand.push({id, feld:'bereich', wert:bNeu}); }
+  await T().akten.zuordnenAendern(id, diff);
+  if (titelNeu) await V.titelSetzen([{id, titel:titelNeu}], 'Von Hand geändert');
   const plaene = [];
   for (const h of hand) { const p = await V.plan(h); if (p) plaene.push({plan:p, von:titelNeu || titelAlt}); }
-  if (titelNeu && titelNeu !== titelAlt) { const tp = await V.titelPlan(id, titelNeu); if (tp) plaene.push({plan:tp, von:titelNeu}); }
+  if (titelNeu) { const tp = await V.titelPlan(id, titelNeu); if (tp) plaene.push({plan:tp, von:titelNeu}); }
   vbz.plaene = plaene; vbz.fertig = null; vbz.einzeln = false; vorbildZeigen();
 }
 function fZuordnen(id){
@@ -1480,16 +1491,16 @@ document.addEventListener('submit', async ev => {
   const f = ev.target, art = f.dataset.form; if (!['zuordnen', 'person-neu', 'akte-neu', 'akte-fuellen', 'termin-echt', 'akte-stift'].includes(art)) return; ev.preventDefault();
   const knopf = f.querySelector('button[type=submit]'); if (knopf.disabled) return; knopf.disabled = true;
   try {
-    if (art === 'zuordnen') { await stiftSpeichern(f); if (echt.stift === f.dataset.id) { echt.stift = null; echt.sb = f.dataset.id; } if (!vbz.plaene.length) toast('Eingeordnet.'); /* sonst ist die Vorbild-Zeile die Antwort */ }
+    if (art === 'zuordnen') { await stiftSpeichern(f); f.dataset.fertig = '1'; angefangenWeg(); if (echt.stift === f.dataset.id) { echt.stift = null; echt.sb = f.dataset.id; } if (!vbz.plaene.length) toast('Eingeordnet.'); /* sonst ist die Vorbild-Zeile die Antwort */ }
     if (art === 'person-neu') { s.person = await T().akten.personAnlegen(f.name.value.trim(), f.rolle.value.trim()); toast('Person angelegt.'); }
     if (art === 'akte-stift') { const id = f.dataset.id;
-      if (f.rolle) await T().akten.umbenennen(id, f.name.value.trim(), f.rolle.value.trim());
-      else { await T().akten.umbenennen(id, f.name.value.trim()); await T().akten.akteGehoert(id, f.person.value || null); s.bereich = (f.person.value ? 'p:' + f.person.value : 'g') + '|a:' + id; }
+      if (f.rolle) { if (feldNeu(f.name) || feldNeu(f.rolle)) await T().akten.umbenennen(id, f.name.value.trim(), feldNeu(f.rolle) ? f.rolle.value.trim() : undefined); }
+      else { if (feldNeu(f.name)) await T().akten.umbenennen(id, f.name.value.trim()); if (![...f.person.options].find(o => o.selected)?.defaultSelected && !(f.person.value === '' && ![...f.person.options].some(o => o.defaultSelected))) await T().akten.akteGehoert(id, f.person.value || null); s.bereich = (f.person.value ? 'p:' + f.person.value : 'g') + '|a:' + id; }
       toast('Gespeichert.'); }
     if (art === 'akte-neu') { await T().akten.akteAnlegen(f.titel.value.trim(), f.person.value || null); toast('Akte angelegt.'); }
-    if (art === 'akte-fuellen') { const an = new Set([...f.querySelectorAll('input[name=d]:checked')].map(i => i.value)); let n = 0;
-      for (const d of echt.liste || []) { const b = echtBezug(d), drin = b.akten.includes(f.dataset.id); if (drin === an.has(d.id)) continue;
-        await T().akten.zuordnen(d.id, {akten: drin ? b.akten.filter(x => x !== f.dataset.id) : [...b.akten, f.dataset.id], personen:b.personen, absender:b.absender[0] || null}); n++; }
+    if (art === 'akte-fuellen') { const haken = [...f.querySelectorAll('input[name=d]')], an = new Set(haken.filter(i => i.checked).map(i => i.value)), war = new Set(haken.filter(i => i.defaultChecked).map(i => i.value)); let n = 0;
+      for (const d of echt.liste || []) { if (war.has(d.id) === an.has(d.id)) continue;
+        await T().akten.zuordnenAendern(d.id, an.has(d.id) ? {aktenDazu:[f.dataset.id]} : {aktenWeg:[f.dataset.id]}); n++; }
       toast(n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} geändert.` : 'Nichts geändert.'); }
     if (art === 'termin-echt') { await T().kalender.anlegen({titel:f.titel.value.trim(), tag:f.tag.value, zeit:f.zeit.value || null, art:f.art.value, docId:f.dataset.id}); const g = $('glocke'); if (g) g.contentWindow.location.reload(); toast('Im Kalender eingetragen.'); }
     zu(); await echtLaden();
@@ -1616,7 +1627,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     const r = await T().organizer.uebernehmen(auswahl, (fertig, gesamt) => zeile(`Aus dem Organizer übernehmen · ${Math.min(fertig + (fertig < gesamt ? 1 : 0), gesamt)} von ${gesamt}`));
     const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim();
     if (akteName && r.ids.length) { await echtLaden(); const da = AK().akten.find(a => gleichName(a.titel, akteName)), aid = da ? da.id : await T().akten.akteAnlegen(akteName, null);
-      for (const id of r.ids) await T().akten.zuordnen(id, {akten:[aid], personen:[], absender:null}); }
+      for (const id of r.ids) await T().akten.zuordnenAendern(id, {aktenDazu:[aid]}); } /* 0.9.58: nur dazu – vorher löste „Akte für alle“ die Akte des Vorgangs, Personen und Absender */
     // Pro-Tresor: quittiert wird, was jetzt entschieden ist. Im Organizer noch nicht Bestätigtes (3c) bleibt samt Sortierung im Fach und kommt
     // beim nächsten Holen wieder – sonst käme es ohne Einordnung zurück und gälte als einfacher Stapel.
     if (tresorEing.quittung.length) { const flach = n => String(n).replace(/[\\/]/g, '∕'), offen = new Set(ord.stuecke.filter(x => x.bestaetigt === false).map(x => x.name));
@@ -1685,7 +1696,7 @@ Object.assign(A, {
  'echt-neu': () => { zu(); $('echt-datei').click(); },
  'echt-auf': e => { if (!e.closest('.ereihe')) return fEcht(e.dataset.id, e.dataset.seite); A['echt-auge'](e); },
  'echt-auge': e => { const id = e.dataset.id; echt.sb = echt.sb === id ? null : id; echt.vor = null; echt.stift = null; mainZeigen(); if (echt.sb) reiheInsBild(id); },
- 'echt-stift': e => { const id = e.dataset.id; echt.stift = echt.stift === id ? null : id; if (echt.stift) echt.sb = null; mainZeigen(); if (echt.stift) reiheInsBild(id); },
+ 'echt-stift': e => { const id = e.dataset.id; if (e.closest('form[data-form=zuordnen]')) { e.closest('form').dataset.fertig = '1'; angefangenWeg(); if (e.closest('.fenster')) return zu(); } echt.stift = echt.stift === id ? null : id; if (echt.stift) echt.sb = null; mainZeigen(); if (echt.stift) reiheInsBild(id); },
  'echt-vollbild': e => vollbildAuf(e.dataset.id),
  'vollbild-zu': () => vollbildZu(),
  'echt-vorschau': e => { const id = e.dataset.id; echt.vor = echt.vor === id ? null : id; mainZeigen(); if (echt.vor) echtVorschau(id); },
@@ -1722,9 +1733,9 @@ Object.assign(A, {
    try { await kiUebernehmen(d, v); await kiFertig([v]); kivMerken(); await echtLaden(); toast('Übernommen – fertig eingeordnet.'); } catch (err) { toast(fehlerText(err)); e.disabled = false; } },
  'ki-weg': e => { kiv.delete(e.dataset.id); kivMerken(); zeigen(); },
  'ki-akte': async e => { const d = (echt.liste || []).find(x => x.id === e.dataset.id), v = kiv.get(e.dataset.id); if (!d || !v?.akte) return; e.disabled = true;
-   try { const b = echtBezug(d), p = (AK().personen.find(x => v.personen.some(n => gleichName(n, x.name))) || {}).id || null;
+   try { const p = (AK().personen.find(x => v.personen.some(n => gleichName(n, x.name))) || {}).id || null;
      const akte = AK().akten.find(a => gleichName(a.titel, v.akte))?.id || await T().akten.akteAnlegen(v.akte, p);
-     await T().akten.zuordnen(d.id, { akten: [...new Set([...b.akten, akte])], personen: b.personen, absender: b.absender[0] || null });
+     await T().akten.zuordnenAendern(d.id, { aktenDazu: [akte] });
      await kiUebernehmen(d, v); await kiFertig([v]); kivMerken(); await echtLaden(); toast(`In der Akte „${v.akte}“.`); } catch (err) { toast(fehlerText(err)); e.disabled = false; } },
  'ord-beide': e => { (ord.beide ||= []).push(e.dataset.name); const z = document.querySelector(`[data-ord-aehnlich="${CSS.escape(e.dataset.name)}"]`); if (z) z.remove(); },
  'ord-weglassen': e => { const h = document.querySelector(`.ordzeile[data-ord="${CSS.escape(e.dataset.name)}"] input[name=d]`); if (h) { h.checked = false; h.dispatchEvent(new Event('change', {bubbles:true})); } const z = document.querySelector(`[data-ord-aehnlich="${CSS.escape(e.dataset.name)}"]`); if (z) z.remove(); },
@@ -2084,16 +2095,56 @@ document.addEventListener('submit', async ev => {
   }
 });
 /* Wird die Ansicht neu gezeichnet (Finden, Wechsel, Zurück), endet ein laufendes Diktat – sonst hört das Mikrofon unsichtbar weiter. */
+/* Tipp-Brücke (0.9.58, Muster `WPPCursorMerken` aus Workflow PDF Pro; vorher nur für den Stift, Runde 2.28.125): zeichnet die App neu, während
+   jemand tippt (spätes Laden, Bon gelesen, Monat gewechselt), bleiben eingetippte Werte, Haken, Fokus und Schreibmarke stehen. Übernommen wird nur,
+   was von der Vorgabe des Feldes abweicht – unberührte Felder zeigen den neuen Stand. Abgeschickte Formulare (data-fertig) kommen leer zurück. */
+const tippKey = f => `${f.dataset.form}|${f.dataset.id || ''}`;
+const tippFelder = f => [...f.elements].filter(e => e.name && !['submit', 'button', 'file'].includes(e.type));
+function tippMerken(wo){
+  const m = [], akt = document.activeElement; if (!wo) return m;
+  for (const f of wo.querySelectorAll('form[data-form]')) { if (f.dataset.fertig) continue; const zahl = {}, felder = [];
+    for (const e of tippFelder(f)) { const nr = zahl[e.name] = (zahl[e.name] ?? -1) + 1, hak = e.type === 'checkbox' || e.type === 'radio', wahl = e.tagName === 'SELECT';
+      const neu = f.dataset.form === 'steckbrief' ? false /* steht schon in stb.entwurf */ : hak ? e.checked !== e.defaultChecked : wahl ? [...e.options].some(o => o.selected !== o.defaultSelected) && e.selectedIndex !== Math.max(0, [...e.options].findIndex(o => o.defaultSelected)) : e.value !== e.defaultValue;
+      let marke = null; if (e === akt) { try { marke = [e.selectionStart, e.selectionEnd]; } catch { marke = [null, null]; } }
+      if (neu || marke) felder.push({n:e.name, nr, wert:e.value, hak, an:e.checked, neu, marke}); }
+    if (felder.length) m.push({k:tippKey(f), felder}); }
+  return m;
+}
+function tippSetzen(wo, m){
+  if (!wo) return; const formen = new Map([...wo.querySelectorAll('form[data-form]')].map(f => [tippKey(f), f]));
+  for (const {k, felder} of m) { const f = formen.get(k); if (!f) continue;
+    for (const x of felder) { const gleich = tippFelder(f).filter(e => e.name === x.n), e = x.hak ? gleich.find(y => y.value === x.wert) : gleich[x.nr]; if (!e) continue;
+      if (x.neu) { if (x.hak) e.checked = x.an; else e.value = x.wert; }
+      if (x.marke) { e.focus({preventScroll:true}); try { if (x.marke[0] !== null) e.setSelectionRange(x.marke[0], x.marke[1]); } catch { /* Feld ohne Schreibmarke */ } } } }
+}
+const tippFertig = wo => { for (const f of (wo || document).querySelectorAll('form[data-form]')) f.dataset.fertig = '1'; };
+/* Angefangenes bleibt (0.9.58, Muster Tresor-Notstand aus Workflow PDF Pro): Android beendet Apps im Hintergrund. Was im Stift einer Unterlage oder im
+   Steckbrief einer Person getippt, aber noch nicht übernommen ist, liegt beim Weglegen im eigenen Speicher der App (wie das Register selbst) und wird
+   beim nächsten Start angeboten: „Weiter“ oder „Verwerfen“. Nie still übernommen. Übernehmen, Abbrechen und „Akte leeren“ räumen es weg. */
+const ANGEF = 'pa_angefangen_v1'; let angefHier = false;
+const angefangenLesen = () => { const x = merkLesen(ANGEF, null); return x && x.id && (x.art === 'stift' || x.art === 'steckbrief') ? x : null; };
+function angefangenWeg(){ angefHier = false; try { localStorage.removeItem(ANGEF); } catch { /* nichts gemerkt */ } const z = $('angefangen'); if (z) z.remove(); }
+function angefangenMerken(){
+  let x = null; const f = document.querySelector('form[data-form=zuordnen][data-id]');
+  if (f && !f.dataset.fertig) { const felder = tippMerken(f.parentElement).filter(m => m.k === tippKey(f)).flatMap(m => m.felder).filter(e => e.neu); if (felder.length) x = {art:'stift', id:f.dataset.id, felder}; }
+  if (!x && stb.bearb && stb.entwurf) { stbAusForm(); if (JSON.stringify(stb.entwurf) !== JSON.stringify(stb.start)) x = {art:'steckbrief', id:stb.bearb, start:stb.start, entwurf:stb.entwurf}; }
+  if (x) { x.zeit = new Date().toISOString(); merkSchreiben(ANGEF, x); angefHier = true; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) angefangenMerken(); else if (angefHier) angefangenWeg(); /* noch da: das Formular steht ja offen */ });
+addEventListener('pagehide', angefangenMerken);
+function angefangenZeile(){ const x = angefHier ? null : angefangenLesen(); if (!x || !echt.liste) return '';
+  const name = x.art === 'stift' ? (d => d && echtTitel(d))(echt.liste.find(d => d.id === x.id)) : personName(x.id); if (!name) return '';
+  return `<div class="karte angefangen" id="angefangen" data-angefangen="${x.art}"><span>Angefangen: <b>${esc(name)}</b></span><button class="knopf gruen klein" data-a="angefangen-weiter">Weiter</button><button class="rund klein geist" data-a="angefangen-weg" aria-label="Verwerfen" data-tipp="Verwerfen">${ic('zu')}</button></div>`; }
+A['angefangen-weg'] = () => angefangenWeg();
+A['angefangen-weiter'] = () => { const x = angefangenLesen(); if (!x) return angefangenWeg();
+  if (x.art === 'stift') { const d = (echt.liste || []).find(y => y.id === x.id); if (!d) return angefangenWeg(); fenster(`${fk('Einordnen', esc(echtTitel(d)))}${echtStift(d)}`); tippSetzen($('fensterort'), [{k:'zuordnen|' + x.id, felder:x.felder}]); const z = $('angefangen'); if (z) z.remove(); return; }
+  stb.bearb = x.id; stb.start = x.start; stb.entwurf = x.entwurf; s.ansicht = 'akten'; s.bereich = 'p:' + x.id; const z = $('angefangen'); if (z) z.remove(); zeigen(); scrollTo(0, 0); };
 /* Neu zeichnen ohne Sprung: Rollstand der Listen in den Karten bleibt (Auge, Stift unter der Zeile). */
 function mainZeigen(){ if (sprech.an && sprech.sitzung) { sprech.sitzung.stop(); sprech.an = false; }
   const roll = [...document.querySelectorAll('main .eliste, main .ebaumkarte')].map(e => [e.id || e.className, e.scrollTop]);
-  // Runde 2.28.125 (Fund der Probe akte-0926): zeichnet die Liste im Hintergrund neu (spätes Laden), bleibt im offenen Stift, was schon eingetippt ist
-  const offen = [...document.querySelectorAll('main form[data-form=zuordnen][data-id]')].map(f => [f.dataset.id, [...f.elements].filter(e => e.name && e.type !== 'submit' && e.type !== 'button').map(e => [e.name, e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value, e.value])]);
-  const fokus = document.activeElement && document.activeElement.closest && document.activeElement.closest('main form[data-form=zuordnen]') ? [document.activeElement.closest('form').dataset.id, document.activeElement.name] : null;
+  stbAusForm(); const getippt = tippMerken($('main'));
   $('main').innerHTML = ({start:vStart, akten:vAkten, eingang:vEingang, baum:vBaum})[s.ansicht](); kachelRaster(); kartenHoehe();
-  for (const [id, felder] of offen) { const f = document.querySelector(`main form[data-form=zuordnen][data-id="${CSS.escape(id)}"]`); if (!f) continue;
-    for (const [n, w, wert] of felder) for (const e of f.querySelectorAll(`[name="${CSS.escape(n)}"]`)) { if (e.type === 'checkbox' || e.type === 'radio') { if (e.value === wert) e.checked = w; } else e.value = w; }
-    if (fokus && fokus[0] === id) f.querySelector(`[name="${CSS.escape(fokus[1])}"]`)?.focus(); }
+  tippSetzen($('main'), getippt);
   for (const [k, t] of roll) { const e = [...document.querySelectorAll('main .eliste, main .ebaumkarte')].find(x => (x.id || x.className) === k); if (e) e.scrollTop = t; }
   if (echt.vor && $('evorschau')) echtVorschau(echt.vor); }
 /* Höhe der zwei Karten (Klaus 18.11.): keine Karte höher als der Bildschirm, die rechte höchstens so hoch wie die linke (aber nie
@@ -2206,7 +2257,7 @@ document.addEventListener('change', ev => { if (ev.target.matches('[data-tippwah
 const suchFeld = () => document.querySelector('.suche input[name=q]');
 function sprechEnde(suchen){ if (sprech.sitzung) sprech.sitzung.stop(); sprech.an = false; const k = document.querySelector('[data-a=suche-mikro]'); if (k) k.classList.remove('an');
   const f = suchFeld(); if (suchen && f && f.value.trim()) { s.frage = f.value.trim(); s.wahl.clear(); zeigen(); } }
-A['suche-leer'] = () => { sprechEnde(false); s.frage = ''; s.wahl.clear(); zeigen(); const f = suchFeld(); if (f) f.focus(); };
+A['suche-leer'] = () => { sprechEnde(false); tippFertig($('main')); s.frage = ''; s.wahl.clear(); zeigen(); const f = suchFeld(); if (f) f.focus(); };
 A['suche-mikro'] = e => {
   /* Hört Whisper (sprache.js) noch zu, beendet ein zweiter Tipp nur das Zuhören – das Ergebnis kommt danach. */
   if (sprech.an && window.PASprache && window.PASprache.hoert()) { window.PASprache.stopp(); return; }
@@ -2314,18 +2365,30 @@ function fRahmen(was, frage = '', dateien = null){
   $('rahmenort').innerHTML = `<div class="rahmenfenster" style="${r.stil}" role="dialog" aria-modal="true" aria-label="${r.name}">
    <div class="fkopf"><h2>${r.name}<small>${r.unter}</small></h2><span class="rahmenmeldung" id="rahmen-meldung" role="status" aria-live="polite"></span>${was === 'kalender' ? kalKastenKnoepfe() : ''}${glockeKnopf()}<button class="knopf hell klein" data-a="rahmen-zu">‹ Akte</button></div>
    <iframe id="rahmen" title="${r.name}" allow="camera; microphone; clipboard-write; web-share; fullscreen"></iframe></div>`;
+  const adresse = `./rahmen/${r.seite}?v=${FASSUNG}${frage ? '&' + frage : ''}`;
   /* Lädt im Rahmen je die ungepatchte Startseite des Klons (Neuladen, Link „zurück zur App“), kommt gleich wieder die Seite mit Brücke. */
   const f = $('rahmen');
+  if (rahmenAlt && !r.url) { const alt = rahmenAlt; alt.then(() => { if ($('rahmen') === f) f.src = adresse; }); } // der alte schreibt noch: erst danach laden, sonst sieht der neue den Stand davor
   if (r.url) { f.src = r.url + (frage.startsWith('#') ? frage : ''); return; } // #mail: Private Brain gleich im Postfach (P16b)
-  const adresse = `./rahmen/${r.seite}?v=${FASSUNG}${frage ? '&' + frage : ''}`;
   f.addEventListener('load', () => { try { const w = f.contentWindow; if (!w.document.documentElement.dataset.paEingebettet && /(~rahmen|\/|\/index\.html)$/.test(w.location.pathname)) f.src = `./rahmen/${r.seite}?v=${FASSUNG}`; } catch { /* fremde Seite: bleibt */ } });
-  f.src = adresse;
+  if (!rahmenAlt) f.src = adresse;
 }
 /* Bestätigung in der Leiste des Rahmens (Klaus 18.11.: nach „PDF erstellen“ war nicht zu sehen, dass der Scan schon in der Akte liegt –
    die Meldung der Akte lag unter dem Rahmen, die im Klon wurde von dessen eigener überschrieben). Bleibt 12 s stehen. */
 let rahmenMeldZeit = 0;
 function rahmenMelden(t, gut = true){ const o = $('rahmen-meldung'); if (!o) return; o.textContent = (gut ? '✓ ' : '') + t; o.className = 'rahmenmeldung an' + (gut ? '' : ' schlecht'); clearTimeout(rahmenMeldZeit); rahmenMeldZeit = setTimeout(() => { o.textContent = ''; o.className = 'rahmenmeldung'; }, 12000); }
-function rahmenZu(){ if (window.PASprache) window.PASprache.isolationAus(); $('rahmenort').innerHTML = ''; rahmen.was = null; rahmen.wartet = null; echtLaden().then(() => { if (s.ansicht === 'start') mainZeigen(); }).catch(() => {}); }
+/* Rahmen schließen ohne Verlust (0.9.58, gemessen: ein Datensatz, den der Klon beim Tipp auf „‹ Akte“ gerade schreibt, war weg – das Entfernen des
+   Rahmens bricht seine Schreibvorgänge ab). Der Rahmen verschwindet sofort, bleibt aber unsichtbar stehen, bis der Klon fertig geschrieben hat
+   (paFertig in seiner Brücke: Eingabe abschließen, sichern, Schreibvorgang der Datenbank abwarten), höchstens 2 s. Der Ort wird dafür nur
+   umbenannt, nicht verschoben – ein verschobener Rahmen lädt neu. */
+let rahmenAlt = null;
+function rahmenAbraeumen(){
+  const ort = $('rahmenort'), f = $('rahmen'); let fertig = null; try { fertig = f && f.contentWindow.paFertig; } catch { /* fremde Seite */ }
+  if (!fertig) { ort.innerHTML = ''; return; }
+  const neu = ort.cloneNode(false); ort.removeAttribute('id'); f.removeAttribute('id'); const m = ort.querySelector('#rahmen-meldung'); if (m) m.removeAttribute('id'); ort.hidden = true; ort.setAttribute('aria-hidden', 'true'); ort.dataset.rahmenAlt = '1'; ort.style.display = 'none'; ort.after(neu);
+  const lauf = Promise.race([Promise.resolve().then(() => fertig()), new Promise(r => setTimeout(r, 2000))]).catch(() => {}).then(() => { ort.remove(); if (rahmenAlt === lauf) rahmenAlt = null; }); rahmenAlt = lauf;
+}
+function rahmenZu(){ if (window.PASprache) window.PASprache.isolationAus(); rahmenAbraeumen(); rahmen.was = null; rahmen.wartet = null; echtLaden().then(() => { if (s.ansicht === 'start') mainZeigen(); }).catch(() => {}); }
 /* Kalender und Notizen (0.6.0): die Ansicht der Familienakte läuft im Rahmen (rahmen/kalender). Sie meldet, was gespeichert wurde
    (steht dann in der Leiste des Rahmens), und dass sich etwas geändert hat (dann stimmen „Fällig“, der Baum und die Glocke wieder).
    Die Glocke ist dieselbe Seite noch einmal, unsichtbar, nur mit der App-Glocke des Klons: sie läutet, solange die Akte offen ist;
@@ -2579,8 +2642,8 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
   if (!f.akte.checked && !f.kalender.checked && !f.wfpdf.checked && !f.organizer.checked) { toast('Nichts gewählt.'); return; }
   const knopf = f.querySelector('button[type=submit]'); knopf.disabled = true; knopf.textContent = 'Wird geleert …';
   try {
-    $('rahmenort').innerHTML = ''; rahmen.was = null; const teile = [];
-    if (f.akte.checked) { const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
+    rahmenAbraeumen(); if (rahmenAlt) await rahmenAlt; rahmen.was = null; const teile = [];
+    if (f.akte.checked) { angefangenWeg(); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
     if (f.kalender.checked) { const n = await T().kalender.leeren(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); const g = $('glocke'); if (g) g.contentWindow.location.reload(); }
     if (f.wfpdf.checked) { await dbWeg('PrivateAkteWFPDF1'); for (const k of Object.keys(localStorage)) if (k.startsWith('pa_wfpdf_')) localStorage.removeItem(k); teile.push('Workflow PDF geleert'); }
     if (f.organizer.checked) { const g = await organizerListeLeeren(); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
@@ -2688,7 +2751,7 @@ addEventListener('popstate', () => {
   else if ($('fensterort').innerHTML) zu();
   else if ($('menueort').innerHTML) menueZu();
   else if ($('rahmenort').innerHTML) rahmenZu();
-  else if (s.frage) { sprechEnde(false); s.frage = ''; s.wahl.clear(); zeigen(); }
+  else if (s.frage) { sprechEnde(false); tippFertig($('main')); s.frage = ''; s.wahl.clear(); zeigen(); }
   else if (s.bereich) { s.bereich = null; zeigen(); }
   else { s.ansicht = 'start'; zeigen(); scrollTo(0,0); }
 });
@@ -2699,7 +2762,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) mail
 document.addEventListener('visibilitychange', () => { if (document.hidden || s.offen || $('fensterort').innerHTML || Date.now() - (tresorEing.zuletzt || 0) < 60000) return; tresorEingangHolen(false); });
 /* Steckbrief der Person: Knöpfe (0.9.4) */
 Object.assign(A, {
-  'stb-stift': e => { const id = e.dataset.id; if (stb.bearb === id) { stb.bearb = null; stb.entwurf = null; } else { const x = stb.daten[id]; stb.bearb = id; stb.entwurf = JSON.parse(JSON.stringify({kontakt:x.kontakt, ausweise:x.steckbrief.ausweise, eintraege:x.steckbrief.eintraege})); } mainZeigen(); },
+  'stb-stift': e => { const id = e.dataset.id; if (stb.bearb === id) { stb.bearb = null; stb.entwurf = null; angefangenWeg(); } else { const x = stb.daten[id], stand = () => JSON.parse(JSON.stringify({kontakt:x.kontakt, ausweise:x.steckbrief.ausweise, eintraege:x.steckbrief.eintraege})); stb.bearb = id; stb.start = stand(); stb.entwurf = stand(); } mainZeigen(); },
   'stb-plus': e => { stbAusForm(); if (e.dataset.art === 'a') stb.entwurf.ausweise.push({id:stbNeuId(), art:T().akten.steckbriefArten[0], nummer:'', gueltigBis:''}); else stb.entwurf.eintraege.push({id:stbNeuId(), name:'', wert:''}); mainZeigen(); },
   'stb-weg': e => { stbAusForm(); (e.dataset.art === 'a' ? stb.entwurf.ausweise : stb.entwurf.eintraege).splice(+e.dataset.i, 1); mainZeigen(); },
   'stb-foto': e => { stbAusForm(); const i = +e.dataset.i, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf';
@@ -2740,7 +2803,7 @@ Object.assign(A, {
     const teile = k.dataset.id.split('|'), a = (teile.find(x => x.startsWith('a:')) || '').slice(2), p = a ? null : teile[0].slice(2), b = echtBezug(d);
     const name = a ? (akteVon(a) || {}).titel : (AK().personen.find(x => x.id === p) || {}).name;
     if (a ? b.akten.includes(a) : b.personen.includes(p)) { toast(`Liegt schon bei „${name}“.`); return; }
-    try { await T().akten.zuordnen(d.id, {akten: a ? [...b.akten, a] : b.akten, personen: p ? [...b.personen, p] : b.personen, absender: b.absender[0] || null});
+    try { await T().akten.zuordnenAendern(d.id, a ? {aktenDazu:[a]} : {personenDazu:[p]});
       await echtLaden(); toast(`In „${name}“ gelegt.`); } catch (err) { toast(fehlerText(err)); }
   };
   document.addEventListener('click', ev => { if (schluck) { schluck = false; ev.stopPropagation(); ev.preventDefault(); } }, true);

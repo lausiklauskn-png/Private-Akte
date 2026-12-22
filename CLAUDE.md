@@ -41,6 +41,25 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Übernahme aus Workflow PDF Pro (22.12.2026, Bausitzung der HS5; Liste `Workflow-PDF-Pro/docs/UEBERNAHME-ANDERE-APPS.md`) – Fassung 0.9.58 (Code 148), nicht ausgegeben (Veröffentlichung macht HS5)
+
+- **Grundsatz (Klaus über HS5):** übernommen werden Bedienung und Verhalten, nicht das Aussehen. Die Private Akte ist nicht die Familienakte (eigene Namen, eigenes Design).
+  Demo-Modus hier vorerst nicht (Umfang Portemonnaie ungeklärt).
+- **Stufe 1, Schutz vor Verlust.** Geprüft, was zutrifft: die Akte sammelt nicht (jede Änderung geht gleich ins Register) – der Tresor-Notstand von WPP hat hier kein Gegenstück.
+  Gefunden und behoben wurden fünf andere Verlustwege, jeder vorher nachgestellt (`tests/verlust-0958.cjs` 22; GEGEN=1 = Stand 0.9.57 → rot):
+  1. **Schreiben je Angabe:** Stift und Steckbrief schrieben das ganze Formular zurück und drehten um, was inzwischen ein anderer Weg gesetzt hatte. Jetzt gilt nur, was vom Stand beim Öffnen
+     abweicht (`defaultValue`/`defaultChecked`, `zuordnenDiff`); `T().akten.zuordnenAendern(id, {aktenDazu, aktenWeg, personenDazu, personenWeg, absender?, absenderWennLeer?})` und
+     `T().akten.steckbriefAendern(id, start, neu)` lesen den jetzigen Stand unter der Sperre. **Neues nie mehr über `akten.zuordnen` (setzt alles)**, außer wenn wirklich alles gesetzt werden soll.
+     Auch KI-Karten (Rückgängig nimmt nur das Eigene zurück), Ziehen auf Person/Akte, „Unterlagen hineinlegen“.
+  2. **„Akte für alle“** bei der Übernahme aus dem Organizer löste vorhandene Akten (Vorgang), Personen und Absender. Jetzt nur dazu.
+  3. **Tipp-Brücke** (`tippMerken`/`tippSetzen`): zeichnet die App neu, bleiben eingetippte Werte, Haken, Fokus und Schreibmarke – in jedem Formular der Seite und im Portemonnaie
+     (vorher weg: Steckbrief, „Wofür?“/Betrag beim Bon, Berichtigungen am PDF-Auszug, Suche beim späten Laden). Abgeschickte Formulare tragen `data-fertig`.
+  4. **Rahmen schließen:** ein Datensatz, den Workflow PDF oder der Organizer beim Tipp auf „‹ Akte“ gerade schreibt, war weg. `rahmenAbraeumen` lässt den Rahmen unsichtbar stehen, bis
+     `paFertig` seiner Brücke meldet (höchstens 2 s); derselbe Klon lädt erst danach neu.
+  5. **Angefangenes** (`pa_angefangen_v1`): beendet Android die App, wird Getipptes aus Stift/Steckbrief beim nächsten Start angeboten („Angefangen: … · Weiter · ×“), nie still übernommen.
+- **configChanges** um fontScale, fontWeightAdjustment, layoutDirection, colorMode, touchscreen ergänzt; die Schriftgröße zieht `onConfigurationChanged` nach (`setTextZoom`). `test-native` 79. Am Gerät ungeprüft.
+- Proben: Fassung wird gelesen statt eingetragen (`probe.cjs`, `copilot.cjs`); `NUR=handy|pc` teilt `probe.cjs`. `rahmen.cjs` war auf main rot (Zeile „Sortieren“ am Handy über der Kante) – behoben, 36.
+
 ## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), **veröffentlicht 22.12.2026** Android und Windows (Läufe 50950961796, 50950965120, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.57.md`, nicht erneut ausgeben; nächste 0.9.58 – Code 148
 
 - Format von der PB-Sitzung: Fach `eingang-private-brain`, Vertrag `familienakte-uebergabe/1`, quelle „private-akte“, ziel „private-brain“; je Datei eine Übergabe, zuletzt `organizer-index.json` mit genau diesen Dateien – derselbe Weg wie „Familienakte“.
