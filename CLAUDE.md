@@ -41,6 +41,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## „Text lesen“ (22.12.2026, Wunsch von Klaus über HS-WPP) – Zweig `claude/pa-0964-text-lesen`, Fassung 0.9.64 (Code 154), nicht ausgegeben
+
+- **Gemischte PDFs:** `textLesen` (`src/text-lesen.ts`) entscheidet je Seite: unter 20 Zeichen Textebene (unter 120, wenn ein Bild darauf liegt) wird die Seite erkannt, weiße Seiten nicht; eine kurze Textzeile derselben Seite (Stempel) bleibt dabei.
+  Lässt sich eine Seite nicht erkennen, behalten die übrigen ihren Text (`offen`). Vorher galt die Textebene für das ganze PDF, die Scan-Seiten fehlten.
+- **„Text lesen (n)“** bei „Auswählen“ und „Text lesen“/„Text neu lesen“ im Steckbrief (`fTextLesen`, Leiste `#leseleiste`): `T().textNachlesen` liest eine nach der anderen, jede steht sofort (Kern `dokumentVolltextSetzen` des Klons: voller Text und Auszug);
+  „Anhalten“ wirkt nach der laufenden Seite, nichts Halbes. Ersetzt wird nur durch längeren Text, außer man hakt „Vorhandenen Text ersetzen“ an. Die Datei bleibt Byte für Byte. Läuft nur, solange die Akte offen ist (kein Android-Dienst).
+- **Sprache von Hand** (Deutsch, Englisch, Russisch; Pakete liegen im Klon). Beim Ablegen immer Deutsch. Die Erkennung der Schrift je Seite baut Workflow PDF Pro und kommt von dort – hier nicht doppelt bauen.
+- **Grenze (Kern der FA, gemeldet):** die Wortsuche findet kyrillische Wörter nicht.
+- Probe `tests/text-lesen-0964.cjs` 32 (GEGEN=1 → 6 rot, 2 → 1 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
+
 ## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Zweig `claude/pa-0960-pdf-rein`, Fassung 0.9.63 (Code 153), nicht ausgegeben
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der

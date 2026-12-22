@@ -947,3 +947,8 @@ body{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
 .menue>div{top:calc(56px + var(--sicher-oben));max-height:calc(100vh - 70px - var(--sicher-oben) - var(--sicher-unten));max-height:calc(100svh - 70px - var(--sicher-oben) - var(--sicher-unten))}
 .menue.leistenmenue>div{top:6px;max-height:calc(100vh - var(--kopfh,56px) - 14px - var(--sicher-unten));max-height:calc(100svh - var(--kopfh,56px) - 14px - var(--sicher-unten))}
 .vollbild{padding-top:var(--sicher-oben)}.vollbild .vbzu{top:calc(10px + var(--sicher-oben));right:calc(10px + var(--sicher-rechts))}
+/* „Text lesen (n)“ (0.9.64): dieselbe Leiste wie „Stapel prüfen“; stehen beide da, liegt sie darüber */
+#stapelleiste~#leseleiste,#leseleiste:has(~#stapelleiste){bottom:calc(60px + var(--sicher-unten))}
+#leseleiste{width:max-content}#leseleiste .knopf{flex:none}
+#leseleiste.fertig span{white-space:normal}
+.felder label.lesewahl{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px}.felder label.lesewahl .haken{flex:none;width:20px;margin:0}

@@ -1,5 +1,5 @@
 // Text einer Datei beim Ablegen lesen (Klaus 17.11.: Fotos von Belegen sollen über ihren Inhalt gefunden werden, ohne Umweg über
-// Workflow PDF). PDF: erst die Textebene; fehlt sie (Scan), die Seiten als Bild (höchstens 60). Foto: Texterkennung. Alles auf dem Gerät.
+// Workflow PDF). PDF: je Seite die Textebene, eine Seite ohne Text (Scan) als Bild (höchstens 60; seit 0.9.64 auch, wenn andere Seiten Text haben). Foto: Texterkennung. Alles auf dem Gerät.
 // Die Texterkennung ist Tesseract aus dem Klon der Familienakte (klone/familienakte/public/apps/workflow-pdf/vendor/tesseract,
 // unverändert, deutsches Sprachpaket) mit denselben Einstellungen wie dort (app/wfpdf-kern.ts); dessen Lader selbst hängt an den
 // Pfaden der Familienakte und kann hier nicht benutzt werden.
@@ -7,26 +7,31 @@ import { loadPdfJs } from "./pdf-ersatz.ts";
 
 type TessWort = { text?: string; confidence?: number; bbox: { x0: number; y0: number; x1: number; y1: number } };
 type TessBloecke = Array<{ paragraphs?: Array<{ lines?: Array<{ words?: TessWort[] }> }> }>;
-type TessWorker = { recognize: (bild: HTMLCanvasElement, wie?: object, aus?: object) => Promise<{ data: { text?: string; blocks?: TessBloecke | null } }> };
+type TessWorker = { recognize: (bild: HTMLCanvasElement, wie?: object, aus?: object) => Promise<{ data: { text?: string; blocks?: TessBloecke | null } }>; terminate?: () => Promise<unknown> };
 type Fenster = Window & { Tesseract?: { createWorker: (sprache: string, oem: number, opt: Record<string, unknown>) => Promise<TessWorker> } };
-let ocr: Promise<TessWorker> | null = null;
-function ocrWorker() {
-  if (!ocr) {
-    const t = new URL("klone/familienakte/public/apps/workflow-pdf/vendor/tesseract/", document.baseURI).href;
-    ocr = new Promise<void>((ja, nein) => { const s = document.createElement("script"); s.src = `${t}tesseract.min.js`; s.onload = () => ja(); s.onerror = () => nein(new Error("OCR_FEHLT")); document.head.appendChild(s); })
-      .then(() => (window as Fenster).Tesseract!.createWorker("deu", 1, { workerPath: `${t}worker.min.js`, corePath: t, langPath: `${t}lang`, gzip: false, cacheMethod: "none" }));
-    ocr.catch(() => { ocr = null; });
-  }
-  return ocr;
+/** Sprache der Texterkennung, von Hand gewählt („Text lesen“). Beim Ablegen bleibt es Deutsch. Die Sprachpakete liegen alle im Klon, nichts wird geladen. */
+export const LESE_SPRACHEN = { deu: "Deutsch", eng: "Englisch", rus: "Russisch" } as const;
+export type LeseSprache = keyof typeof LESE_SPRACHEN;
+let ocr: { sprache: LeseSprache; worker: Promise<TessWorker> } | null = null, tess: Promise<void> | null = null;
+function ocrWorker(sprache: LeseSprache = "deu") {
+  if (ocr?.sprache === sprache) return ocr.worker;
+  const t = new URL("klone/familienakte/public/apps/workflow-pdf/vendor/tesseract/", document.baseURI).href, vorher = ocr;
+  tess ||= new Promise<void>((ja, nein) => { const s = document.createElement("script"); s.src = `${t}tesseract.min.js`; s.onload = () => ja(); s.onerror = () => { tess = null; nein(new Error("OCR_FEHLT")); }; document.head.appendChild(s); });
+  const worker = tess.then(() => (window as Fenster).Tesseract!.createWorker(sprache, 1, { workerPath: `${t}worker.min.js`, corePath: t, langPath: `${t}lang`, gzip: false, cacheMethod: "none" }));
+  const meiner = ocr = { sprache, worker }; worker.catch(() => { if (ocr === meiner) ocr = null; });
+  // Der Worker der vorigen Sprache endet erst, wenn seine laufende Seite fertig ist (Tesseract arbeitet Aufträge der Reihe nach ab)
+  if (vorher) void vorher.worker.then((w) => w.recognize(leer()).then(() => w.terminate?.())).catch(() => undefined);
+  return worker;
 }
+const leer = () => { const c = document.createElement("canvas"); c.width = c.height = 32; return c; };
 const sauber = (text: string) => text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 // Die Texterkennung darf die Suche nie aufhalten: nach 90 Sekunden je Bild gilt sie als gescheitert (Klaus 17.11.: am Tablet stand
 // die Suche minutenlang; ob es die Texterkennung war, ist nicht gesichert).
 const OCR_GRENZE_MS = 90000;
-async function erkennen(c: HTMLCanvasElement) {
+async function erkennen(c: HTMLCanvasElement, sprache: LeseSprache = "deu") {
   let uhr = 0;
   try {
-    const r = await Promise.race([ocrWorker().then((w) => w.recognize(c)), new Promise<never>((_, nein) => { uhr = window.setTimeout(() => nein(new Error("OCR_ZU_LANGE")), OCR_GRENZE_MS); })]);
+    const r = await Promise.race([ocrWorker(sprache).then((w) => w.recognize(c)), new Promise<never>((_, nein) => { uhr = window.setTimeout(() => nein(new Error("OCR_ZU_LANGE")), OCR_GRENZE_MS); })]);
     return sauber(r.data.text || "");
   } catch (fehler) { ocr = null; throw fehler; } finally { window.clearTimeout(uhr); c.width = c.height = 0; }
 }
@@ -49,29 +54,59 @@ async function bildLeinwand(datei: File) {
   const c = document.createElement("canvas"); c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
   c.getContext("2d")!.drawImage(bild, 0, 0, c.width, c.height); bild.close(); return c;
 }
-type Seite = { getTextContent: () => Promise<{ items: Array<{ str?: string }> }>; getViewport: (o: { scale: number }) => { width: number; height: number };
+type Seite = { getOperatorList: () => Promise<{ fnArray: number[] }>; getTextContent: () => Promise<{ items: Array<{ str?: string }> }>; getViewport: (o: { scale: number }) => { width: number; height: number };
   render: (o: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void> } };
 type Pdf = { numPages: number; getPage: (n: number) => Promise<Seite>; destroy: () => Promise<void> };
 export const istBild = (datei: File) => /^image\/(png|jpeg|webp)$/.test(datei.type) || /\.(png|jpe?g|webp)$/i.test(datei.name);
 export const istPdf = (datei: File) => datei.type === "application/pdf" || /\.pdf$/i.test(datei.name);
-/** Gelesener Text und woher er kommt: „textebene“ (PDF mit Text), „erkannt“ (Texterkennung), „“ (nichts gelesen). */
-export async function textLesen(datei: File): Promise<{ text: string; art: "textebene" | "erkannt" | "" }> {
-  if (istBild(datei)) { lage = `Texterkennung: ${datei.name}`; const text = await erkennen(await bildLeinwand(datei)); return { text, art: text ? "erkannt" : "" }; }
-  if (!istPdf(datei)) return { text: "", art: "" };
+/** Eine Seite gilt als „ohne Text“ unter 20 Zeichen; unter 120, wenn ein Bild darauf liegt (Scan mit Stempel wie „Gescannt mit …“ oder Seitenzahl). */
+const SEITE_LEER = 20, SEITE_KNAPP = 120, BILD_OPS = [83, 84, 85, 86, 87, 88, 89]; // pdf.js OPS: paintImageMaskXObject … paintImageMaskXObjectRepeat
+async function brauchtErkennung(seite: Seite, text: string) {
+  const n = text.replace(/\s/g, "").length;
+  if (n < SEITE_LEER) return true;
+  if (n >= SEITE_KNAPP) return false;
+  try { return (await seite.getOperatorList()).fnArray.some((f) => BILD_OPS.includes(f)); } catch { return false; }
+}
+/** Weiße Seite: nichts zu erkennen (spart je Leerseite einige Sekunden). */
+function istLeer(c: HTMLCanvasElement) {
+  const k = document.createElement("canvas"); k.width = Math.min(300, c.width); k.height = Math.max(1, Math.round(c.height * k.width / c.width));
+  const x = k.getContext("2d", { willReadFrequently: true })!; x.drawImage(c, 0, 0, k.width, k.height); const d = x.getImageData(0, 0, k.width, k.height).data; k.width = k.height = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 20 && d[i] + d[i + 1] + d[i + 2] < 690) return false;
+  return true;
+}
+export type Gelesen = { text: string; art: "textebene" | "erkannt" | "gemischt" | ""; /** Seiten, die sich nicht lesen ließen */ offen: number };
+/** `sprache` nur für die Texterkennung; `signal` hält zwischen zwei Seiten an (dann Fehler „LESEN_ANGEHALTEN“, nichts Halbes); `schritt` meldet die Seite. */
+export type LeseWahl = { sprache?: LeseSprache; signal?: AbortSignal; schritt?: (seite: number, von: number) => void };
+/** Gelesener Text und woher er kommt: „textebene“ (PDF mit Text), „erkannt“ (Texterkennung), „gemischt“ (beides, je Seite), „“ (nichts gelesen). */
+export async function textLesen(datei: File, wahl: LeseWahl = {}): Promise<Gelesen> {
+  const halt = () => { if (wahl.signal?.aborted) throw new Error("LESEN_ANGEHALTEN"); };
+  if (istBild(datei)) { lage = `Texterkennung: ${datei.name}`; wahl.schritt?.(1, 1); const text = await erkennen(await bildLeinwand(datei), wahl.sprache); halt(); return { text, art: text ? "erkannt" : "", offen: 0 }; }
+  if (!istPdf(datei)) return { text: "", art: "", offen: 0 };
   const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf;
   try {
-    const teile: string[] = [];
-    for (let n = 1; n <= Math.min(pdf.numPages, TEXT_SEITEN); n++) teile.push((await (await pdf.getPage(n)).getTextContent()).items.map((i) => i.str || "").join(" "));
-    const ebene = sauber(teile.join("\n"));
-    if (ebene.length >= 20) return { text: ebene, art: "textebene" };
-    const erkannt: string[] = [];
-    for (let n = 1; n <= Math.min(pdf.numPages, OCR_SEITEN); n++) {
-      lage = `Texterkennung: ${datei.name}, Seite ${n} von ${Math.min(pdf.numPages, OCR_SEITEN)}`;
-      const seite = await pdf.getPage(n), grund = seite.getViewport({ scale: 1 }), viewport = seite.getViewport({ scale: KANTE / Math.max(grund.width, grund.height) });
+    const von = Math.min(pdf.numPages, TEXT_SEITEN), ebene: string[] = [], erkannt: string[] = [];
+    for (let n = 1; n <= von; n++) { halt(); ebene.push(sauber((await (await pdf.getPage(n)).getTextContent()).items.map((i) => i.str || "").join(" "))); }
+    const alt = (globalThis as { __leseGanzAlt?: boolean }).__leseGanzAlt; // Gegenprobe: bis 0.9.63 galt die Textebene für das ganze PDF
+    let gelesen = 0, offen = 0, fehler: unknown = null;
+    for (let n = 1; n <= Math.min(von, OCR_SEITEN); n++) {
+      halt(); if (alt && ebene.join("\n").length >= SEITE_LEER) break;
+      const seite = await pdf.getPage(n); if (!await brauchtErkennung(seite, ebene[n - 1])) continue;
+      lage = `Texterkennung: ${datei.name}, Seite ${n} von ${von}`; wahl.schritt?.(n, von);
+      const grund = seite.getViewport({ scale: 1 }), viewport = seite.getViewport({ scale: KANTE / Math.max(grund.width, grund.height) });
       const c = document.createElement("canvas"); c.width = Math.round(viewport.width); c.height = Math.round(viewport.height);
-      await seite.render({ canvasContext: c.getContext("2d")!, viewport }).promise; erkannt.push(await erkennen(c));
+      await seite.render({ canvasContext: c.getContext("2d")!, viewport }).promise;
+      if (istLeer(c)) { c.width = c.height = 0; continue; }
+      // Eine Seite, die sich nicht erkennen lässt, nimmt den übrigen den Text nicht weg
+      try { const text = await erkennen(c, wahl.sprache); if (text) { erkannt[n - 1] = text; gelesen++; } }
+      catch (f) { offen++; fehler = f; if (/OCR_FEHLT/.test(String(f))) { offen = 0; for (let k = n; k <= von; k++) if (ebene[k - 1].length < SEITE_LEER) offen++; break; } }
     }
-    const text = sauber(erkannt.join("\n\n")); return { text, art: text ? "erkannt" : "" };
+    halt();
+    const kern = (x: string) => x.toLocaleLowerCase("de").replace(/[^\p{L}\p{N}]/gu, "");
+    // Erkanntes und die kurze Textzeile derselben Seite (Stempel, Seitenzahl) gehören beide dazu – die Zeile nur, wenn sie nicht schon miterkannt ist
+    const seiten = ebene.map((e, i) => !erkannt[i] ? e : !e || kern(erkannt[i]).includes(kern(e)) ? erkannt[i] : `${erkannt[i]}\n${e}`), text = sauber(seiten.filter(Boolean).join(gelesen ? "\n\n" : "\n"));
+    if (!text && fehler) throw fehler;
+    const ausEbene = ebene.some((e, i) => e.length >= SEITE_LEER && !erkannt[i]);
+    return { text, art: !text ? "" : gelesen ? ausEbene ? "gemischt" : "erkannt" : "textebene", offen };
   } finally { await pdf.destroy(); }
 }
 /** Text der Textebene je Seite (höchstens 60 Seiten), für das Finden der Seite einer Fundstelle. */
@@ -84,6 +119,11 @@ export async function pdfSeitenText(datei: File) {
 // Schlüssel Name und Größe der Datei), damit die Suche nicht bei jedem Start neu liest.
 function merkDb() { return new Promise<IDBDatabase>((ja, nein) => { const r = indexedDB.open("PrivateAkteText1", 1); r.onupgradeneeded = () => r.result.createObjectStore("text"); r.onsuccess = () => ja(r.result); r.onerror = () => nein(r.error); }); }
 const gescheitert = new Set<string>();   // in dieser Sitzung nicht noch einmal versuchen
+/** Neu Gelesenes gilt auch hier, sonst fände die Bedeutungssuche weiter den alten Text. */
+export async function textMerken(datei: File, text: string) {
+  const key = `${datei.name}:${datei.size}`; gescheitert.delete(key); const db = await merkDb();
+  try { await new Promise<void>((ja, nein) => { const t = db.transaction("text", "readwrite"); t.objectStore("text").put(text, key); t.oncomplete = () => ja(); t.onerror = () => nein(t.error); }); } finally { db.close(); }
+}
 export async function textGemerkt(datei: File) {
   const key = `${datei.name}:${datei.size}`; if (gescheitert.has(key)) return "";
   const db = await merkDb();

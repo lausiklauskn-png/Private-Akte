@@ -5,7 +5,7 @@ import { sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerze
 import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
 import { steuer } from "./steuer.ts";
-import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument, readLocalDocumentFile, dokumenteAussortieren, dokumenteEndgueltigLoeschen, dokumenteBereichSetzen, LIMITS,
+import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument, readLocalDocumentFile, dokumenteAussortieren, dokumenteEndgueltigLoeschen, dokumenteBereichSetzen, dokumentVolltextSetzen, LIMITS,
   getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, istProTresorOrdner, backupLaeuftMerken, backupAbgebrochen, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
 import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich, akteNachAbgleichSchreiben } from "../klone/familienakte/app/local-vault.ts";
@@ -38,7 +38,7 @@ import { rueckwegPruefen } from "../klone/datei-organizer/lib/pseudo/rueckweg.ts
 import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auftrag.ts";
 import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
-import { textLesen, textGemerkt, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText } from "./text-lesen.ts";
+import { textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
 import { sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
 import { zweiterOrtLesen, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, type ZweiterOrt } from "../klone/familienakte/app/zweiter-ort.ts";
@@ -144,6 +144,29 @@ const tresor = {
   /** Liest den Text einer Datei vor dem Ablegen: Textebene des PDF, sonst Texterkennung (Fotos, Scans). Auf dem Gerät. */
   textLesen: (datei: File) => textLesen(datei),
   textLesbar: (datei: File) => istBild(datei) || istPdf(datei),
+  /** „Text lesen (n)“ (0.9.64): Unterlagen, die schon in der Akte liegen, eine nach der anderen lesen und den Text ergänzen – die Datei selbst bleibt Byte für Byte.
+   *  Jede Unterlage steht gleich nach dem Lesen; `signal` hält nach der laufenden Seite an, das Gelesene bleibt. Hat eine schon Text, zählt der neue nur, wenn er länger
+   *  ist (`neu`: ausdrücklich noch einmal, z. B. in einer anderen Sprache – dann ersetzt er ihn). Gibt je Ausgang die Kennungen zurück. */
+  async textNachlesen(ids: string[], wahl: { sprache?: LeseSprache; neu?: boolean; signal?: AbortSignal; schritt?: (lage: { nr: number; von: number; titel: string; seite: number; seiten: number }) => void } = {}) {
+    const aus = { gelesen: [] as string[], gleich: [] as string[], ohne: [] as string[], teilweise: [] as string[], fehler: [] as string[], angehalten: false };
+    for (let i = 0; i < ids.length; i++) {
+      if (wahl.signal?.aborted) { aus.angehalten = true; break; }
+      const id = ids[i];
+      try {
+        const h = await browserVault(), d = (await listLocalDocuments(h)).find((x) => x.id === id); if (!d || d.aussortiert) continue;
+        const titel = d.titel || d.originalName, melden = (seite: number, seiten: number) => wahl.schritt?.({ nr: i + 1, von: ids.length, titel, seite, seiten }); melden(0, 0);
+        const datei = await readLocalDocumentFile(h, id), r = await textLesen(datei, { sprache: wahl.sprache, signal: wahl.signal, schritt: melden });
+        if (!r.text.trim()) { aus.ohne.push(id); continue; }
+        const alt = (d.textAuszug || "").trim(), neu = r.text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+        if (alt && !wahl.neu && Math.max(alt.length, d.volltext?.zeichen || 0) >= neu.length) { aus.gleich.push(id); continue; }
+        // „genau“ ersetzt im Kern immer – ob ersetzt werden soll, ist eine Zeile darüber entschieden
+        if (!await sperre(() => kurz(async () => dokumentVolltextSetzen(await browserVault(), id, r.text, "genau")))) { aus.gleich.push(id); continue; }
+        await textMerken(datei, r.text).catch(() => undefined); (r.offen ? aus.teilweise : aus.gelesen).push(id);
+      } catch (fehler) { if (/LESEN_ANGEHALTEN/.test(String(fehler))) { aus.angehalten = true; break; } aus.fehler.push(id); }
+    }
+    return aus;
+  },
+  leseSprachen: LESE_SPRACHEN,
   /** Für den Leser: das geöffnete PDF (pdf.js des Klons) und der Text je Seite (klein geschrieben; null = kein PDF). */
   async pdf(id: string) {
     const datei = await readLocalDocumentFile(await browserVault(), id); if (!istPdf(datei)) return null;
