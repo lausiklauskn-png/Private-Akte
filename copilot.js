@@ -273,7 +273,7 @@
     try { await laden(); } catch (err) { toast(fehlerText(err)); return; }
     if (!G) G = KI().gespraech();
     mikroAus();
-    if (Z.weg === 'kopie') { const r = await KI().kopie.auftrag(text, KI().modus.lesen() === 'maske'); Z.tafel = null;
+    if (Z.weg === 'kopie') { const r = await KI().kopie.auftrag(text, KI().modus.lesen() === 'maske', Z.ohneOffen ? null : offen().docId); Z.tafel = null;
       if (!r.ok) Z.kopie = { meld:r.grund }; else { Z.kopie = { text:r.text, meld:'' }; feld.value = ''; }
       if (Z.groesse === 'klein') Z.groesse = 'normal'; zeichnen(); return; }
     Z.schluessel = await KI().schluessel.stand();
