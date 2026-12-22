@@ -29,7 +29,8 @@ const strich = z => `Sehr geehrte Frau Mara Testfeld, Telefon 0171${z}5550123, F
 const breit = x => x.replace(/\d/g, z => String.fromCodePoint(z.codePointAt(0) + 0xfee0));
 const SCHREIB = { 'weiches Trennzeichen U+00AD':zwischen('\u00ad'), 'weiches Trennzeichen am Zeilenende':zwischen('\u00ad\n'), 'Nullbreite U+200B':zwischen('\u200b'), 'Verbinder U+200D':zwischen('\u200d'), 'Wortverbinder U+2060':zwischen('\u2060'), 'U+FEFF':zwischen('\ufeff'),
   'Richtungszeichen U+202A':zwischen('\u202a'), 'Richtungszeichen U+2066':zwischen('\u2066'), 'U+034F':zwischen('\u034f'), 'Variante U+FE0F':zwischen('\ufe0f'), 'Kennzeichen U+E0020':zwischen('\u{e0020}'), 'festes Leerzeichen U+00A0':raum('\u00a0'), 'schmales Leerzeichen U+202F':raum('\u202f'), 'Leerzeichen U+2009':raum('\u2009'), 'Leerzeichen U+2007':raum('\u2007'),
-  'Bindestrich U+2010':strich('\u2010'), 'Bindestrich U+2011':strich('\u2011'), 'Gedankenstrich U+2013':strich('\u2013'), 'Minus U+2212':strich('\u2212'),
+  'Bindestrich U+2010':strich('\u2010'), 'Bindestrich U+2011':strich('\u2011'), 'Gedankenstrich U+2013':strich('\u2013'), 'Minus U+2212':strich('\u2212'), 'Ziffernstrich U+2012':strich('\u2012'), 'kleiner Strich U+FE63':strich('\ufe63'), 'breiter Strich U+FF0D':strich('\uff0d'),
+  ...Object.fromEntries(['\u2013', '\u2212', '\u2012', '\ufe63', '\uff0d'].map(z => [`U+${z.charCodeAt(0).toString(16).toUpperCase()} mit Leerzeichen`, `Sehr geehrte Frau Mara Testfeld, Telefon 0171 ${z} 5550123. Kennwort Sonnenblume.`])),
   'zerlegter Umlaut':zwischen('').replace('Lindenweg', 'Mu\u0308hlenweg'), 'breite Ziffern':breit(zwischen('')) };
 const LESBAR = /Mara|Testfeld|DE89|3704|0044|0532|Lindenweg|Mühlenweg|12345|5550123|04321|98.?76/;
 async function neu(b){

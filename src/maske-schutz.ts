@@ -16,7 +16,7 @@ const aus = () => Boolean((globalThis as { __maskeSchutzAlt?: boolean }).__maske
 export const glaetten = (text: string): string => aus() || (globalThis as { __glattAlt?: boolean }).__glattAlt ? text : text
   .replace(/\u00ad[\p{Zs}\t]*\r?\n[\p{Zs}\t]*(?=[\p{Ll}\d])/gu, "").replace(/\r\n?|[\u000b\u000c\u0085\u2028\u2029]/g, "\n")
   .replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f]/gu, (z, i: number, ganz: string) => (z === "\u200c" || z === "\u200d") && ARABISCH.test(ganz[i - 1] || "") && ARABISCH.test(ganz[i + 1] || "") ? z : "")
-  .replace(/\p{Zs}/gu, " ").replace(/[\u2010\u2011]|(?<=\d)[\u2012-\u2015\u2212\ufe58\ufe63](?=\d)/gu, "-").replace(/[\ufb00-\ufb06\uff01-\uff5e\u{1d400}-\u{1d7ff}]/gu, (z) => z.normalize("NFKC")).normalize("NFC");
+  .replace(/\p{Zs}/gu, " ").replace(/[\u2010-\u2012\u2212\ufe63\uff0d]|(?<=\d ?)[\u2013-\u2015\ufe58](?= ?\d)/gu, "-").replace(/[\ufb00-\ufb06\uff01-\uff5e\u{1d400}-\u{1d7ff}]/gu, (z) => z.normalize("NFKC")).normalize("NFC");
 const ARABISCH = /\p{Script=Arabic}/u;
 /** Dasselbe für die Namen und Stellen, nach denen gesucht wird. */
 export const profilGlaetten = <T extends object>(profil: T): T => Object.fromEntries(Object.entries(profil).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => typeof x === "string" ? glaetten(x) : x) : v])) as T;

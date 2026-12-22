@@ -54,7 +54,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Regel: jeder Text zur KI geht zuerst durch `glaetten`** (`src/maske-schutz.ts`; Fund Private Brain, hier an 0.9.59 nachgemessen): „Test·feld“ und „DE89 37·04“ mit weichem Trennzeichen,
   Nullbreite, Richtungszeichen, Variante, festem Leerzeichen, breiten Ziffern gingen lesbar hinaus, der Wächter (`rahmen.leckPruefen`) schwieg. Eingebaut: Tor (Co-Pilot, Kopieren, Stapel),
   „Mit großer KI sortieren“, Wächter, Direkt-Weg der Rahmen (geprüft und gesendet wird derselbe Text), Namen des Profils. Bei „offen“ bleibt der Text, wie er ist.
-  Auch alle Leerzeichen (U+2007, U+2009 …), U+2010/U+2011 und Striche zwischen Ziffern („0171–5550123“). Der Wächter prüft roh **und** geglättet. **Offen (Maske der Familienakte, auch mit gewöhnlichem
+  Auch alle Leerzeichen (U+2007, U+2009 …), U+2010–2012, U+2212, U+FE63, U+FF0D und Gedankenstriche zwischen Ziffern („0171 – 5550123“); im Satz bleibt der Gedankenstrich. Der Wächter prüft roh **und** geglättet. **Offen (Maske der Familienakte, auch mit gewöhnlichem
   Bindestrich, gemeldet an HS5):** von „Lena Testfeld-Probewald“ bleibt „-Probewald“ lesbar, wenn nur „Testfeld“ zur Akte gehört.
 - **Merker der Hülle vor der Maske haben nur noch die Form ⟦F…⟧** (Firmen ab 1, Freigaben ab 5001) und `maskieren(…, { firmen: true })`: seit FA 2.28.136 wird jede andere Klammer, die nicht in der
   Zuordnung steht, zu (…) – ⟦R1⟧/⟦E1⟧ gingen sonst kaputt („darf die KI sehen“, Firmen). Eigene Platzhalter erkennt die Maske an der Zuordnung selbst.
