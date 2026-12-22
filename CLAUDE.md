@@ -45,7 +45,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
-- **⛔ Nicht zusammenführen, nicht ausgeben, bis die freigegebene Fassung (frühestens 5; 1, 2 und 4 abgelehnt) von `pro-pdf-rein.js` eingesetzt ist** (HS5 22.12.): im Zweig liegt Fassung 2 @ `562b166`, von HS-WPP nicht
+- **⛔ Nicht zusammenführen, nicht ausgeben, bis die freigegebene Fassung (Ansage HS5: Fassung 6, mit Workflow PDF Pro 1.0.32; 1, 2 und 4 abgelehnt) von `pro-pdf-rein.js` eingesetzt ist** (HS5 22.12.): im Zweig liegt Fassung 2 @ `562b166`, von HS-WPP nicht
   freigegeben – bei einer PDF mit kleinem Syntaxfehler kann schon das Speichern eingebettete Schriften löschen, bei toten Links geht die Vorlese-Struktur verloren.
 - **Baustein `vendor/dokument/pro-pdf-rein.js`** (byte-gleich aus Workflow PDF Pro, Pin wie die übrigen): legt sich um `PDFDocument.save` und lässt Unerreichbares und Verweise auf entfallene Seiten weg.
   Hauptfenster: `pdfLib()` in `src/steuer.ts` lädt ihn immer mit (fehlt er, gibt es kein pdf-lib). **Rahmen: `rahmen/pdf-rein.js`** nimmt `window.PDFLib` entgegen und legt den Baustein darum, sobald ein Klon
@@ -67,6 +67,19 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Wieder herausnehmen, wenn Sage-Protokol es an der Quelle behebt. Workflow PDF lädt das Netz im Rahmen nicht. Probe `tests/ki-richter-aus-0961.cjs` 11 (GEGEN=1 → 4 rot), im Job `datenschutz`.
 - **CI:** `pdf-rein-0960` und `bereinigt-0960` samt Gegenproben laufen im Job `datenschutz` mit.
 
+## Maske: Rückweg zeichengenau, Tabellen, Personen im Organizer (22.12.2026, HS5, Datenschutz) – mit 0.9.61
+
+- Klone `familienakte` @ `e86aa65` (2.28.136, #469: Maske ebnet Schreibweisen selbst und nur für die Erkennung, Namen ohne Anrede mit gebräuchlichem Vornamen, Tabellen mit Kopfzeile, `kuerzen.ts`, Bilder im
+  Stapel-Werkzeug, Register beim Ersetzen nie leer), `datei-organizer` @ `4a32b20` (0.4.52, #230: Personen der Akte über `DO_RAHMEN.haushalt`, Tabellen).
+- **Hinaus geht der Text mit seinen eigenen Zeichen** (`fuerDieMaske` in `src/maske-schutz.ts`): besondere Leerzeichen und Striche bleiben, der Rückweg ergibt sie Byte für Byte. Geglättet wird nur noch, wenn die
+  Maske weniger sähe als die Hülle (U+2014 zwischen Ziffern) oder fremde ⟦…⟧ darin stehen. Weiche Trenner und zerlegte Umlaute kommen nicht zurück (sie sind nicht zu sehen).
+- **`src/kuerzen.ts` gibt es nicht mehr:** Kürzen kommt aus `klone/familienakte/stapel-werkzeug/kern/kuerzen.ts` (Regel „nie `.slice` vor der Maske“ gilt weiter). Auch `anweisungSichern`/`schnitteSichern` macht der Klon selbst.
+- **„Mit großer KI sortieren“ nimmt jetzt denselben Einstieg wie der Organizer** (`auftragMaskierenBreit`): vorher blieben Tabellen, IBAN mit doppelten Leerzeichen und Versichertennummern lesbar. Dafür werden auch
+  große Wortpaare verdeckt, die keine Namen sind (Rückweg stellt sie her). Der Co-Pilot bleibt bei der engen Maske (F1).
+- Wächter (`leckPruefen`): Sonderstriche zählen als Lücke, sonst fiele „Testfeld‑Probewald“ (U+2011) nicht mehr auf.
+- Vergleich gegen 0.9.60 (82 eigene Sätze, 680 Texte; Co-Pilot, Sortieren, Stapel): nichts neu lesbar. Proben `ki-schnitt-0960` 32 (GEGEN 1, 3, 4, 5, 6 Rückweg, 7 Tabellen → rot), neu `organizer-maske-0961` 3
+  (ganzer Weg im echten Organizer; GEGEN=1 → rot), beide im Job `datenschutz`.
+
 ## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.61
 
 - Hoch und am Tablet quer war schon alles frei (0.9.56). **Quer am Handy** steht die Android-Leiste rechts oder links und liegt über der Seite (Ziel-SDK 36): ⋯, „Finden“, Startseite,
@@ -84,7 +97,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Vorgezogen aus PR #264 (HS5 22.12.), weil die Lücken in 0.9.59 offen sind; die PDF-Teile von #264 („Weg ist weg“) kommen mit 0.9.61.
 - Klone `familienakte` @ `ca42808` (2.28.136 auf main, #461/#462: Maske auf allen KI-Wegen ganz angewendet, Schreibweisen von Nummern, Anschriftblock ohne „Herr/Frau“), `datei-organizer` @ `a7eaa13`
   (0.4.51: Dateiname, offener Verlauf, Name ohne Anrede, eigener Auftrag, fremde Platzhalter).
-- **⛔ Regel: Text, der danach verdeckt wird, nie mit `.slice` kürzen, nur über `src/kuerzen.ts`** (`sicherKuerzen`; `endeSichern`/`anfangSichern`/`schnitteSichern` für schon hart Geschnittenes).
+- **⛔ Regel: Text, der danach verdeckt wird, nie mit `.slice` kürzen, nur über `kuerzen.ts`** (seit 0.9.61 im Klon der Familienakte; `sicherKuerzen`; `endeSichern`/`anfangSichern` für schon hart Geschnittenes).
   Fund der Familienakte, hier an acht Stellen nachgestellt: aus „DE89 3704 0044 05…“ blieb nach dem Schnitt „DE89 3704“ lesbar (Unterlage lesen, Suche, Eingang, Notiz, Seite lesen, Mail, „Mit großer KI
   sortieren“, Trennstellen im Stapel). **Anweisungsprüfung** auch ohne weiche und unsichtbare Trenner (`anweisungSichern` in `src/maske-schutz.ts`; „Ig·noriere …“ kam vorbei). Eigene Fassung statt
   `stapel-werkzeug/kern/kuerzen.ts` (FA 2.28.137): deren Muster rechnet an langen Ziffernfolgen exponentiell (gemeldet an HS5). Der Organizer im Rahmen kürzt im eigenen Klon.

@@ -51,10 +51,19 @@ for (const q of ["Was will die Verwaltung von Holzapfel?", "Ist Drosselmann pün
 }
 { const a = await fragen("Ist Drosselmann pünktlich?", [[ruf("suchen", { frage: "Kündigung" })]]), t = /Ist (⟦[A-Z]+-\d+⟧) pünktlich/.exec(a.alles)?.[1]; soll("4 Frage und Dokument nennen dieselbe Person mit demselben Platzhalter", !!t && a.alles.includes(`Kündigung_${t}_2026`));
   const b = await fragen("Welche Rechnung zur Miete im Januar?"); soll("4 Gewöhnliche Wörter der Frage bleiben lesbar", b.alles.includes("Welche Rechnung zur Miete im Januar?")); }
+{ // Dokumenttext: Telefon mit Klammern, IBAN mit Lesefehler (22.12.)
+  for (const [was, x, l] of [["Telefon mit Klammern", "Rückruf unter (0171) 9876543 möglich.", ["0171", "9876543"]], ["Telefon mit Land und Klammern", "Rückruf unter +49 (0)171 9876543 möglich.", ["171", "9876543"]], ["IBAN mit Lesefehler", "Bitte auf DE03 1203 0000 0000 2020 51 zahlen.", ["DE03", "1203", "2020"]], ["IBAN mit Lesefehler ohne Lücken", "Bitte auf DE03120300000000202051 zahlen.", ["DE03", "2020"]]]) {
+    const a = M.auftragMaskierenBreit(p, [{ kennung: "D01", art: "text", text: x }], { verdecken: [], bleibt: [] }).stuecke[0], c = O.organizerTor(p, []).verdecken(x, {});
+    soll(`Dokument, ${was}: ganz verdeckt (Auftrag und Co-Pilot)`, !a.leck && !l.some((y) => a.fassung.includes(y)) && (!!c.leck || !l.some((y) => c.text.includes(y))), `${a.fassung.split("\n").pop()} | ${c.text}`); }
+  for (const x of ["Bitte auf DE02 1203 0000 0000 2020 51 zahlen.", "IBAN DE02120300000000202051"]) { const f = M.auftragMaskierenBreit(p, [{ kennung: "D01", art: "text", text: x }], { verdecken: [], bleibt: [] }).stuecke[0].fassung; soll(`Dokument, richtige IBAN bleibt als IBAN erkennbar: ${x.slice(0, 14)}…`, f.includes("⟦IBAN-1⟧") && !/DE02|2020/.test(f), f); }
+  const satz = "Rechnung RE-2026-0012 vom 03.12.2026 (0,5 % Skonto) über 1.203,00 €, Artikel AB12 (05) 12 Stück."; const t = M.auftragMaskierenBreit(p, [{ kennung: "D01", art: "text", text: satz }], { verdecken: [], bleibt: [] }).stuecke[0].fassung;
+  soll("Dokument: Beträge, Daten und Mengen bleiben lesbar", ["03.12.2026", "0,5 % Skonto", "1.203,00 €", "(05) 12 Stück"].every((y) => t.includes(y)), t);
+}
 { // Getippter Text (eigener Auftrag, Antworten)
   const map = { "⟦NAME-1⟧": "Gerlinde Finkenstedt" }, g = M.getipptVerdecken ? (t) => M.getipptVerdecken(p, t, map) : (t) => ({ text: t, leck: null });
   const a = g("Bitte Finkenstedt um Ratenzahlung, IBAN DE02 1203 0000 0000 2020 51"); soll("Getippt: derselbe Platzhalter wie im Dokument, IBAN verdeckt", a.text.includes("⟦NAME-1⟧") && !NAMEN.test(a.text) && !a.text.includes("DE02"), a.text);
   const b = g("Das ist Ole Finkenstedt, nicht gerlinde"); soll("Getippt: anderer Vorname wird nicht derselben Person zugeordnet und bleibt nicht lesbar", !NAMEN.test(b.text) && !/Ole/.test(b.text), b.text);
+  for (const [was, x, l] of [["IBAN mit Tippfehler", "auf DE03 1203 0000 0000 2020 51", ["DE03", "1203", "2020"]], ["Telefon mit Klammern", "ruf (0171) 9876543 an", ["0171", "9876543"]]]) { const t = g(x).text; soll(`Getippt: ${was} ganz verdeckt (22.12.)`, !l.some((y) => t.includes(y)), t); }
   soll("Getippt: gewöhnlicher Satz unverändert", g("Bitte um Ratenzahlung in drei Raten").text === "Bitte um Ratenzahlung in drei Raten");
 }
 console.log(`KI-Wege: ${gruen} grün · ${rot} ROT`); process.exit(rot ? 1 : 0);

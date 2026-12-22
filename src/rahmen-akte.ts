@@ -65,9 +65,9 @@ export function leckPruefen(text: string): LeckErgebnis {
   if ((globalThis as { __leckPruefenAlt?: boolean }).__leckPruefenAlt) return { leck: false, grund: "", kennungen: [] }; // nur Gegenprobe: alter Stand ohne Prüfung
   if (!geladen || !profil.personen.length) return { leck: true, grund: "Profil leer – nicht geprüft", kennungen: [] };
   // FA 2.28.123 (#416): Prüfung und Wortlaut unverändert aus dem Klon – Grund ohne Namen, `kennungen` = die Teile (D07, T3) mit Leck
-  // Roh und geglättet: im geglätteten Text zählt „Testfeld-Probewald“ als ein Wort, im rohen mit U+2011 fällt „Testfeld“ auf
+  // Geglättet und noch einmal mit Leerzeichen statt Sonderstrich: seit FA 2.28.136 ebnet die Prüfung selbst, „Testfeld‑Probewald“ (U+2011) zählte dann als ein Wort
   const roh = String(text || ""), l = leckVorDemSenden(glaetten(roh), profil);
-  return l.leck ? l : leckVorDemSenden(roh, profil);
+  return l.leck ? l : leckVorDemSenden(roh.replace(/[\u2010-\u2015\u2212\ufe63\uff0d]/g, " "), profil);
 }
 
 const ICH = "familienakte-ich-v1";

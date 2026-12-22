@@ -16,12 +16,12 @@ const BRIEF = "Sehr geehrte Frau Mara Testfeld,\nbitte überweisen Sie auf IBAN 
 const DATEIEN = [["Vertrag Testfeld.txt", `⟦NAME-1⟧ und ⟦NAME-2⟧ in ⟦ORT-3⟧\n${BRIEF}`], ["b.txt", `⟦PSEUDONYMISIERT v1⟧\n${BRIEF}`]].map(([name, t]) => ({ name, mimeType: "text/plain", buffer: Buffer.from(t) }));
 const noch = (t) => GEHEIM.filter((g) => t.includes(g));
 const browser = await chromium.launch();
-async function seite(direkt) {
+async function seite(direkt, dateien = DATEIEN) {
   const k = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await k.addInitScript((d) => { window.__raus = []; try { localStorage.setItem("do-ki-rueckfragen", "aus"); } catch { /* */ }
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__raus.push(t); } } }); window.open = () => null;
-    if (d) window.DO_RAHMEN = { name: "Familienakte", uebergeben: async () => ({ ok: true }), kiDirekt: async () => ({ fragen: async (t) => { window.__raus.push(t); return ""; } }) }; }, direkt);
-  const p = await k.newPage(); p.setDefaultTimeout(8000); p.on("dialog", (d) => void d.accept()); await p.goto(`http://127.0.0.1:${server.address().port}/app/#ordner`); await p.locator("[data-dateien-eingabe]").setInputFiles(DATEIEN);
+    if (d) window.DO_RAHMEN = { name: "Familienakte", uebergeben: async () => ({ ok: true }), haushalt: () => (window.__akteZu ? null : { name: "Müller", personen: [{ id: "p1", vorname: "Jörg", name: "Müller", anrede: "Herr" }, { id: "p2", vorname: "Mara", name: "Kranz-Lüdtke", anrede: "Frau" }] }), kiDirekt: async () => ({ fragen: async (t) => { window.__raus.push(t); return ""; } }) }; }, direkt);
+  const p = await k.newPage(); p.setDefaultTimeout(8000); p.on("dialog", (d) => void d.accept()); if (dateien !== DATEIEN) await p.addInitScript(() => { window.__akteZu = true; }); await p.goto(`http://127.0.0.1:${server.address().port}/app/#ordner`); await p.locator("[data-dateien-eingabe]").setInputFiles(dateien);
   await p.waitForFunction(() => !document.querySelector("[data-ladeanzeige]") && /2 Dateien|2 im Eingang/.test(document.body.innerText)); await p.evaluate(() => { location.hash = "sortieren"; }); await p.waitForTimeout(600); return { k, p };
 }
 try {
@@ -30,6 +30,13 @@ try {
     if (!direkt) { await p.waitForTimeout(1200); for (const s of ["[data-ki-claude]", "[data-ki-kopieren]", "[data-ki-ziel]"]) if (!(await p.evaluate(() => window.__raus.length)) && await p.locator(s).count()) { await p.locator(s).first().click(); await p.waitForTimeout(800); } }
     await p.waitForFunction(() => window.__raus.length > 0).catch(() => {}); const raus = (await p.evaluate(() => window.__raus)).join("\n");
     soll(`${name}: beide Briefe gehen hinaus (${raus.length} Zeichen)`, /=== D01 ===/.test(raus) && /=== D02 ===/.test(raus)); soll(`${name}: kein Name, keine IBAN, keine Nummer im Klartext`, raus.length > 0 && !noch(raus).length, noch(raus).join(", ")); await k.close();
+  }
+  { // 0.4.52: Personen der Akte (Rahmen) ohne Anrede, Tabelle mit Kopfzeile
+    const { k, p } = await seite(true, [["notiz.txt", "Notiz: jörg müller zahlt die Rechnung. Müller war gestern da, danach kam Jörg. Lüdtke bringt den Schlüssel."], ["liste.txt", "Hausliste\nName;Vorname;Geburtsdatum\nBrinkholm;Ole;04.05.1978"]].map(([name, t]) => ({ name, mimeType: "text/plain", buffer: Buffer.from(t) }))); await p.locator("[data-ki-handlung]").first().click(); await p.waitForFunction(() => /Die Akte lädt noch – bitte gleich noch einmal/.test(document.body.innerText)).catch(() => {});
+    soll("Akte noch nicht geladen: der Auftrag hält an und sagt es, nichts geht hinaus", await p.evaluate(() => window.__raus.length === 0 && /Die Akte lädt noch – bitte gleich noch einmal/.test(document.body.innerText)));
+    await p.evaluate(() => { window.__akteZu = false; }); await p.locator("[data-ki-handlung]").first().click();
+    await p.waitForFunction(() => window.__raus.length > 0).catch(() => {}); const raus = (await p.evaluate(() => window.__raus)).join("\n"), da = /jörg|müller|lüdtke|Brinkholm|04\.05\.1978/i.exec(raus)?.[0];
+    soll("Personen der Akte ohne Anrede (Akte erst nach dem Start geladen), Teil eines Doppelnamens und Tabelle mit Kopfzeile: nichts im Klartext", /=== D02 ===/.test(raus) && !da, da || "nicht beide gesendet"); await k.close();
   }
   { // Pseudonymisierer: der getippte „Eigene Auftrag“ geht mit hinaus (bis 0.4.50 im Klartext)
     const k = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }); await k.addInitScript(() => { window.__raus = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__raus.push(t); } } }); });
