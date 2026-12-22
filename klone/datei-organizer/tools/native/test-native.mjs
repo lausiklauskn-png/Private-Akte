@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, extname } from 'node:path';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { prepareWeb, absolutePfade, istLaufzeit, root } from './prepare-web.mjs';
+import { prepareWeb, ohneCover, absolutePfade, istLaufzeit, root } from './prepare-web.mjs';
 import { createHash } from 'node:crypto';
 
 let gruen = 0, rot = 0;
@@ -31,8 +31,8 @@ soll('Beleg nennt jede Datei mit Prüfsumme', beleg.dateien.length > 5 && beleg.
   const app = (await readdir(join(root, 'app'), { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).length;
   let gleich = true;
   const web = beleg.dateien.filter((d) => !d.pfad.startsWith('testdaten/'));
-  for (const d of web) if (!(await readFile(join(root, 'app', d.pfad))).equals(await readFile(join(www, d.pfad)))) gleich = false;
-  soll('Paket = app/ ohne sw.js, byte-gleich', gleich && web.length === app - 1, web.length + ' / ' + app);
+  for (const d of web) { const q = await readFile(join(root, 'app', d.pfad)); if (!(d.pfad.endsWith('.html') ? Buffer.from(ohneCover(q.toString('utf8'))) : q).equals(await readFile(join(www, d.pfad)))) gleich = false; }
+  soll('Paket = app/ ohne sw.js, byte-gleich (HTML nur ohne viewport-fit=cover)', gleich && web.length === app - 1, web.length + ' / ' + app);
   const liste = JSON.parse(await readFile(join(root, 'testdaten/dateien.json'), 'utf8'));
   soll('Testordner im Paket (dateien.json und alle genannten Dateien)', liste.every((p) => existsSync(join(www, 'testdaten', p))) && existsSync(join(www, 'testdaten/dateien.json')), liste.length + ' Dateien');
 }
@@ -81,11 +81,27 @@ for (const m of ['gemerkt', 'wiederOeffnen', 'vergessen'])
   soll('Ordner-Plugin merkt dauerhaft: ' + m + ' (Aufruf in src/quellen.ts)', ordner.includes('public void ' + m + '(PluginCall call)') && new RegExp('\\.' + m + '\\??\\.?\\(').test(await lies('src/quellen.ts')));
 soll('dauerhafte Ordnerfreigabe (takePersistableUriPermission, höchstens 5)', ordner.includes('takePersistableUriPermission') && ordner.includes('FLAG_GRANT_PERSISTABLE_URI_PERMISSION') && ordner.includes('releasePersistableUriPermission'));
 const eing = await lies(JAVA + 'DoEingangPlugin.java'), dat = await lies(JAVA + 'DoDateienPlugin.java');
-// 0.4.49 Unten frei (wie Familienakte 2.28.133): sichtbare Navigationsleiste über der Seite → CSS --unten-frei (WindowInsets, nach jedem Seitenladen)
-const untenFrei = (q) => /isVisible\(WindowInsetsCompat\.Type\.navigationBars\(\)\)/.test(q) && q.includes('getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())')
-  && q.includes("'--unten-frei'") && /onPageFinished[^\n]*untenFreiSenden\(\)/.test(q) && q.includes('untenFreiBeobachten(bridge.getWebView())') && q.includes('return ViewCompat.onApplyWindowInsets(v, insets)');
-soll('MainActivity: sichtbare Navigationsleiste → CSS --unten-frei (WindowInsets, nach jedem Seitenladen, Ränder bleiben bei der WebView)', untenFrei(main));
-soll('MainActivity: Gegenprobe – ohne Weitergabe an die Seite erkannt', !untenFrei(main.replace('untenFreiBeobachten(bridge.getWebView());', '')));
+// 0.4.54 Maven-Spiegel: :capacitor-android hat ein eigenes buildscript mit mavenCentral() – der Spiegel muss vor jedem Projekt an erster Stelle stehen (HTTP 429 in der CI)
+{
+  const settings = await lies('android/settings.gradle'), eigen = await lies('node_modules/@capacitor/android/capacitor/build.gradle');
+  const vorn = (q) => /gradle\.beforeProject \{ projekt ->[\s\S]*projekt\.buildscript\.repositories, projekt\.repositories[\s\S]*quellen\.addFirst\(spiegel\)/.test(q) && q.includes('https://maven-central.storage-download.googleapis.com/maven2/');
+  soll('Maven: Googles Spiegel steht in jedem Projekt vorn, auch im eigenen buildscript von :capacitor-android (mit Gegenprobe)', /buildscript\s*\{[\s\S]*?mavenCentral\(\)/.test(eigen) && vorn(settings) && !vorn(settings.replace('projekt.buildscript.repositories, ', '')));
+}
+// 0.4.54 Handy-Ränder (HS5 22.12.2026, von Workflow PDF Pro gemessen): EIN Weg hält die Ränder – FensterRaender am Inhalt (byte-gleich gepinnt). Capacitors eigener
+// Abstand ist aus, im Paket verlangt keine Seite cover, der eigene ältere Weg (--unten-frei aus der Hülle) ist weg. Die Lage selbst prüft nur ein Gerät oder Emulator.
+{
+  const raender = await lies('android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java');
+  const system = await lies('node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/plugin/SystemBars.java');
+  const seiten = []; for (const d of beleg.dateien) if (d.pfad.endsWith('.html') && !d.pfad.startsWith('testdaten/')) seiten.push([d.pfad, await readFile(join(www, d.pfad), 'utf8')]);
+  const einWeg = ({ java = main, konfig = cap, html = seiten } = {}) => /super\.onCreate\(state\);\s*de\.familyprojekt\.fenster\.FensterRaender\.anInhalt\(this\);/.test(java) && !/unten-frei|setOnApplyWindowInsetsListener/.test(java)
+    && konfig.plugins?.SystemBars?.insetsHandling === 'disable' && html.every(([, t]) => !/<meta[^>]+name="viewport"[^>]+viewport-fit=cover/.test(t));
+  soll('Handy-Ränder: FensterRaender gleich nach super.onCreate, Capacitors Abstand aus, kein cover im Paket, kein zweiter Weg', einWeg() && seiten.length > 3);
+  soll('Handy-Ränder: „disable“ schaltet Capacitors Abstand wirklich ab (Quelle im installierten Paket)', /initWindowInsetsListener\(\)\s*\{\s*if \(INSETS_HANDLING_DISABLE\.equals\(insetsHandling\)\)\s*\{\s*return;/.test(system));
+  soll('Handy-Ränder: Abstand am Inhalt, nie am ganzen Fenster', raender.includes('inhalt.setPadding(a.left, a.top, a.right, a.bottom)') && !/fenster\.setPadding/.test(raender));
+  const quelle = await lies('app/index.html');
+  soll('Handy-Ränder: Gegenproben – fehlende Zeile, Capacitors Abstand an, cover im Paket und der alte Weg werden erkannt', !einWeg({ java: main.replace(/^.*FensterRaender\.anInhalt.*$/m, '') }) && !einWeg({ konfig: { plugins: {} } })
+    && /viewport-fit=cover/.test(quelle) && !einWeg({ html: [['index.html', quelle]] }) && !einWeg({ java: main + "'--unten-frei'" }));
+}
 soll('MainActivity meldet Eingang (Teilen/Öffnen mit) und Speichern unter an', main.includes('registerPlugin(DoEingangPlugin.class)') && main.includes('registerPlugin(DoDateienPlugin.class)'));
 soll('Eingang-Plugin „DoEingang“ mit abholen/lesen wie src/quellen.ts', eing.includes('@CapacitorPlugin(name = "DoEingang")') && ['abholen', 'lesen'].every((m) => eing.includes('public void ' + m + '(PluginCall call)')) && (await lies('src/quellen.ts')).includes('DoEingang'));
 soll('Speichern-Plugin „DoDateien“ mit speichern (Zwischenspeicher vor dem Dialog)', dat.includes('@CapacitorPlugin(name = "DoDateien")') && dat.includes('public void speichern(PluginCall call)') && dat.includes('ACTION_CREATE_DOCUMENT') && dat.includes('getCacheDir()'));

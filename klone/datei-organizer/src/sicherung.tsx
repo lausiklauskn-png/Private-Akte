@@ -5,6 +5,7 @@
  * App, Ordner im Browser), die Karte „Backup“ auf der Seite „Einstellungen“, die Leiste oben auf der Startseite und die Frage beim Schließen
  * (Android: Zurück am Anfang). Nur ohne Rahmen – im Organizer der Privaten Akte hat die Hülle ihren eigenen Streifen.
  */
+import { einstOeffnenUm } from "./einstellungen-liste.tsx";
 import { useEffect, useRef, useState } from "react";
 import { Check, DatabaseBackup, Download, FolderOpen, KeyRound, Upload, X } from "lucide-react";
 import {
@@ -41,6 +42,8 @@ const heuteNichtSetzen = () => { try { sessionStorage.setItem(NEIN, "1"); } catc
 export const sicherungDa = () => !rahmen();
 export const autoMoeglich = () => !!nativerOrdner() || ordnerWahlMoeglich();
 export const backupJetztNoetig = (m = merkerLesen()) => backupNoetig(m.letzte, geaendertLesen());
+/** Zustand für die Liste der Einstellungen: rot „…?“ solange offen, sonst grün mit Zeitpunkt. */
+export const backupStand = (): { text: string; art: "offen" | "gut" } => { const m = merkerLesen(); return !m.zugang ? { text: "einrichten?", art: "offen" } : backupJetztNoetig(m) ? { text: "Backup machen?", art: "offen" } : { text: `${zeitText(m.letzte)} ✓`, art: "gut" }; };
 const zeitText = (iso: string | null | undefined) => { if (!iso) return "noch nie"; const t = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return t <= 0 ? "heute" : t === 1 ? "gestern" : `vor ${t} Tagen`; };
 
 /** Den Stand für ein Backup einsammeln: Liste, Felder, Verlauf, Gelerntes und die Merker des Geräts (eigene Kategorien, Lehrfälle …). */
@@ -209,7 +212,7 @@ function useMerker() {
     return () => { window.removeEventListener(SICHERUNG_NEU, h); window.removeEventListener("focus", h); window.clearInterval(t); }; }, []);
   return merkerLesen();
 }
-export const springen = (gehe: (s: SeitenId) => void, seite: SeitenId, ziel: string) => { gehe(seite); window.setTimeout(() => document.querySelector(ziel)?.scrollIntoView({ block: "start", behavior: "smooth" }), 120); };
+export const springen = (gehe: (s: SeitenId) => void, seite: SeitenId, ziel: string) => { gehe(seite); window.setTimeout(() => { const el = document.querySelector(ziel); einstOeffnenUm(el); window.requestAnimationFrame(() => el?.scrollIntoView({ block: "start", behavior: "smooth" })); }, 120); };
 
 export function EinrichtenLeiste({ z, gehe }: { z: AppZustand; gehe: (s: SeitenId) => void }) {
   const m = useMerker();

@@ -62,6 +62,7 @@ oder „Wird abgelegt …“ ersetzt dann den Grund, „Noch offen: …“ steht
 | Stapel-Fenster (`stapel-werkzeug/`) | Maße des Pakets | byte-gleich aus der Familienakte, dort gepflegt |
 | Discovery (`discovery.html`) | eigene Seite | Film- und 3D-Ansicht, nicht Teil der Bedienung |
 | „Alles automatisch verarbeiten“ / „Automatisch weitermachen“ (`[data-nachtlauf-starten]`, Ordner) | bis 50 % statt 33 % bei 360 px | Name von HS2/Klaus 15.12.; der eine Hauptknopf der Seite, schmal gekürzt auf „Automatisch (n)“ |
+| Liste der Einstellungen (`.einst-liste`, 0.4.52) | als Ganzes höher als 40 % | eine Liste von Zeilen (je 36 px), keine Karte; jeder aufgeklappte Abschnitt bleibt ≤ 40 % und wird einzeln gemessen |
 
 ## Proben
 

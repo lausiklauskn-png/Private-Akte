@@ -140,6 +140,13 @@ jobs:
       - name: 0.4.48 Vorschau – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
         run: |
           if node tests/vorschau-frist-probe.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.54 – Handy-Ränder an allen vier Seiten (Gegenprobe 0.4.51 a7eaa13 muss ROT sein)
+        run: |
+          node tests/raender-probe.mjs
+          git fetch -q --depth 1 origin a7eaa1315e01efd0bd12f18c7f58a775faf9c876 || true
+          mkdir -p "$RUNNER_TEMP/alt-raender" && git archive a7eaa1315e01efd0bd12f18c7f58a775faf9c876 app testdaten | tar -x -C "$RUNNER_TEMP/alt-raender"
+          rc=0; node tests/raender-probe.mjs --wurzel "$RUNNER_TEMP/alt-raender" > "$RUNNER_TEMP/raender.txt" || rc=$?; cat "$RUNNER_TEMP/raender.txt"
+          if [ "$rc" != 1 ] || ! grep -q "Stapel-Fenster frei – oben" "$RUNNER_TEMP/raender.txt"; then echo "Gegenprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 0.4.49 Unten frei (simulierte Systemleiste 48 px – Fuß, Stapel-Fenster, Griff, ⓘ-Fenster darüber)
         run: node tests/unten-frei-probe.mjs
       - name: 0.4.49 Unten frei – Gegenprobe gegen 0.4.48 (ece7a3b) muss ROT sein
@@ -524,6 +531,29 @@ jobs:
           git fetch -q --depth 1 origin 9a794080444bc8c789418b10c395d622c5c0cedc || true
           mkdir -p "$RUNNER_TEMP/alt-9a79" && git archive 9a794080444bc8c789418b10c395d622c5c0cedc app testdaten | tar -x -C "$RUNNER_TEMP/alt-9a79"
           if node tests/verlust-probe.mjs --app "$RUNNER_TEMP/alt-9a79"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.54 – Dokumentansicht (Markieren, Notizen, Seiten, Zusammenführen; Original bleibt)
+        run: node tests/dokument-probe.mjs
+      - name: 0.4.54 – Gegenprobe Dokumentansicht gegen 0.4.50 9a79408 und Selbst-Gegenprobe müssen ROT sein
+        run: |
+          git fetch -q --depth 1 origin 9a794080444bc8c789418b10c395d622c5c0cedc || true
+          mkdir -p "$RUNNER_TEMP/alt-dok" && git archive 9a794080444bc8c789418b10c395d622c5c0cedc app testdaten | tar -x -C "$RUNNER_TEMP/alt-dok"
+          if node tests/dokument-probe.mjs --app "$RUNNER_TEMP/alt-dok"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          if node tests/dokument-probe.mjs --sabotage; then echo "Selbst-Gegenprobe NICHT rot"; exit 1; else echo "Selbst-Gegenprobe rot wie erwartet"; fi
+          if node tests/dokument-probe.mjs --ohne-notstand > "$RUNNER_TEMP/striche.txt"; then cat "$RUNNER_TEMP/striche.txt"; echo "Gegenprobe Striche NICHT rot"; exit 1; fi; cat "$RUNNER_TEMP/striche.txt"
+          grep -q "ROT: nach dem Neustart steht er in der Fassung" "$RUNNER_TEMP/striche.txt" || { echo "Gegenprobe Striche aus einem anderen Grund rot"; exit 1; }; echo "Gegenprobe rot wie erwartet"
+      - name: 0.4.54 – Einstellungen als eine Liste mit Zustand (Gegenprobe 0.4.50 9a79408 muss ROT sein)
+        run: |
+          node tests/einstellungen-probe.mjs
+          git fetch -q --depth 1 origin 9a794080444bc8c789418b10c395d622c5c0cedc || true
+          mkdir -p "$RUNNER_TEMP/alt-einst" && git archive 9a794080444bc8c789418b10c395d622c5c0cedc app | tar -x -C "$RUNNER_TEMP/alt-einst"
+          if node tests/einstellungen-probe.mjs --app "$RUNNER_TEMP/alt-einst"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.54 – Datenschutz, weggelassene Seiten stecken nicht mehr in der Datei (sechs Wege, alte Briefe beim Weitergeben; Gegenprobe ohne Baustein muss überall ROT sein)
+        run: |
+          node tests/pdf-rein-probe.mjs
+          rc=0; node tests/pdf-rein-probe.mjs --ohne-rein || rc=$?
+          if [ "$rc" != 3 ]; then echo "Gegenprobe NICHT überall rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          rc=0; node tests/pdf-rein-probe.mjs --umgeschrieben || rc=$?
+          if [ "$rc" != 4 ]; then echo "Gegenprobe „Original byte-gleich“ NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 0.4.52 – Datenschutz, unsichtbare Zeichen, besondere Leerzeichen, Tabellen und bekannte Personen (Gegenprobe 0.4.51 a7eaa13 muss ROT sein)
         run: |
           git fetch -q --depth 1 origin a7eaa1315e01efd0bd12f18c7f58a775faf9c876 || true
@@ -536,6 +566,16 @@ jobs:
           if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/kuerzen.txt"; then echo "Gegenprobe Kürzen NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Kürzen rot wie erwartet"; fi
           rc=0; node scripts/run-maske-strassen-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/strassen.txt" || rc=$?; cat "$RUNNER_TEMP/strassen.txt"
           if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/strassen.txt"; then echo "Gegenprobe Straßen NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Straßen rot wie erwartet"; fi
+          git fetch -q --depth 1 origin b547ab3cf51808a135b876efa1d45ab283d02b1d || true
+          mkdir -p "$RUNNER_TEMP/alt-053" && git archive b547ab3cf51808a135b876efa1d45ab283d02b1d lib src stapel-werkzeug package.json | tar -x -C "$RUNNER_TEMP/alt-053" && ln -sfn "$PWD/node_modules" "$RUNNER_TEMP/alt-053/node_modules"
+          rc=0; node scripts/run-maske-strassen-tests.mjs --wurzel "$RUNNER_TEMP/alt-053" > "$RUNNER_TEMP/platz.txt" || rc=$?; cat "$RUNNER_TEMP/platz.txt"
+          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/platz.txt"; then echo "Gegenprobe zu viel verdeckt NICHT rot ($rc)"; exit 1; else echo "Gegenprobe zu viel verdeckt rot wie erwartet"; fi
+          rc=0; node scripts/run-lohn-kopf-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/lohnkopf.txt" || rc=$?; cat "$RUNNER_TEMP/lohnkopf.txt"
+          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/lohnkopf.txt"; then echo "Gegenprobe Lohn-Tabellenkopf NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Lohn-Tabellenkopf rot wie erwartet"; fi
+          rc=0; node scripts/run-maske-tempo-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/tempo.txt" || rc=$?; cat "$RUNNER_TEMP/tempo.txt"
+          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/tempo.txt"; then echo "Gegenprobe Zeitprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Zeitprobe rot wie erwartet"; fi
+          rc=0; node scripts/run-maske-telefon-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/telefon.txt" || rc=$?; cat "$RUNNER_TEMP/telefon.txt"
+          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/telefon.txt"; then echo "Gegenprobe Telefon NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Telefon rot wie erwartet"; fi
       - name: 0.4.51 – Datenschutz, fremde Platzhalter in Dokumenten (abgefangene Anfrage; Gegenprobe 0.4.50 9a79408 muss ROT sein)
         run: |
           node tests/ki-fremd-probe.mjs

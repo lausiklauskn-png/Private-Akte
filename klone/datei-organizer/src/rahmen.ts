@@ -11,7 +11,8 @@ export type RahmenPaket = { ordner: string; index: string;
   ziel?: string;
   /** kennung = SHA-256 der Datei, sonst der Pfad; steht auch im Index je Eintrag */
   /** `text`: erkannter Text der Datei (0.4.44, FA 122), höchstens 20.000 Zeichen (TEXT_MAX) – freiwillig, ältere Hüllen übergehen ihn. */
-  dateien: Array<{ kennung: string; pfad: string; datei: File; text?: string }>;
+  /** `original` (0.4.52): unverändertes Original einer mitgegebenen Fassung (Index-Feld `fassungVon` = seine SHA-256) – geht mit, auch wenn es selbst nicht bestätigt ist. */
+  dateien: Array<{ kennung: string; pfad: string; datei: File; text?: string; original?: boolean }>;
   /** Kennungen der Dateien, die nicht mehr lesbar waren */
   fehlen: string[];
   /** Abschluss (E5): nur Fertiges (alle Felder sicher oder bestätigt, nicht gesperrt, nicht doppelt) */

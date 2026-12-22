@@ -67,7 +67,7 @@ import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.S
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
 import { ganzeAngaben, glaetten, fremdeEntschaerfen, keineStrassen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenFunde, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
-import { dokumentBauen, fassungenLesen, DOK_DB, STRICHE_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
+import { dokumentBauen, FASSUNG_VON, fassungenLesen, DOK_DB, STRICHE_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
 
 // Abgleich mit der Familienakte 2.28.107 (Fund 9 „Register zwischenzeitlich geändert“): jeder Schreibweg der Hülle liest das Register,
 // ändert es und schreibt es zurück (akteFuerAbgleich → akteNachAbgleichSchreiben). Schreibt dazwischen ein anderer Teil (Kalender, Glocke,
@@ -435,7 +435,7 @@ const sicherung = {
 // die Akte nicht noch einmal lesen muss. Nur Dateien direkt im Ordner. Ohne Index ist es ein einfacher Stapel ohne Einordnung.
 // FA 2.28.122 (DO 0.4.44): `bestaetigt` = im Organizer fertig (Bereich von dir bestätigt, nichts „bitte prüfen“, nicht gesperrt/doppelt) – nur das geht
 // in die Akte; `offen` nennt sonst den ersten fehlenden Punkt (Wortlaut des Klons). Ohne Index gilt alles als bestätigt (einfacher Stapel).
-type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[]; bereinigtVon?: string };
+type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[]; bereinigtVon?: string; sha?: string; fassungVon?: string; originalZu?: string };
 /** FA 2.28.131 (#443): Namen aus dem Organizer → Kennungen vorhandener Personen; Quellen, deren frühere Zuordnung ersetzt werden darf. */
 async function organizerPersonen(namen: string[]) {
   const { records } = await readLocalVaultData(await browserVault());
@@ -453,6 +453,19 @@ async function schonUrsprung(quellen: Array<string | null | undefined>, vergeben
   const q = new Set(quellen.filter((x): x is string => !!x)); if (!q.size) return null; const m = bereinigtLesen();
   return (await listLocalDocuments(await browserVault())).find((d) => !d.aussortiert && !vergeben?.has(d.id) && (q.has(String((d as { checksum?: string | null }).checksum || "")) || q.has(m[d.id]))) || null;
 }
+/** Bearbeitete Fassung aus dem Organizer → ihr Original: dieselbe Verknüpfung wie bei Fassungen aus der Dokumentansicht. */
+type Verkn = { fromType: string; fromId: string; toType: string; toId: string; relationType: string };
+async function fassungVerknuepfen(id: string, originalId: string) {
+  if (id === originalId) return; const h = await browserVault(), da = (await readLocalVaultData(h)).relations as Verkn[];
+  if (da.some((r) => r.fromType === "document" && r.fromId === id && r.toType === "document" && r.toId === originalId && r.relationType === FASSUNG_VON)) return;
+  await kurz(() => createLocalFamilyRelation(h, { fromType: "document", fromId: id, toType: "document", toId: originalId, relationType: FASSUNG_VON, source: "Datei-Organizer", notes: null }));
+}
+/** Trägt die Fassung denselben Titel wie ihr Original, bekommt sie die Nummer dazu („… (Fassung 2)“). */
+async function fassungsTitel(titel: string, original: { id: string; titel?: string | null; originalName: string }) {
+  const o = (original.titel || original.originalName).trim(), t = (titel || o).trim(); if (t !== o) return t;
+  const n = ((await readLocalVaultData(await browserVault())).relations as Verkn[]).filter((r) => r.toType === "document" && r.toId === original.id && r.relationType === FASSUNG_VON).length;
+  return `${t.replace(/\.pdf$/i, "")} (Fassung ${n + 2})`;
+}
 let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStueck[] } | null = null;
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", txt: "text/plain", eml: "message/rfc822" };
 /** Der Organizer übergibt Dateien ohne Typ; der Tresor und das Lesen erkennen ihn dann an der Endung. */
@@ -463,7 +476,7 @@ const mitTyp = (f: File) => f.type ? f : new File([f], f.name, { type: MIME[(f.n
 let organizerSelbstGelesen = 0;
 function organizerStapel(ordner: string, indexText: string | null, liste: Array<{ name: string; size: number }>, hole: (name: string) => Promise<File>) {
   const u = indexText ? organizerUebernahme(indexText, liste, [...FAMILY_CATEGORIES]) : null;
-  const roh = new Map<string, { datum?: unknown; text?: unknown; bereinigtVon?: unknown }>();
+  const roh = new Map<string, { datum?: unknown; text?: unknown; bereinigtVon?: unknown; sha256?: unknown; fassungVon?: unknown }>(), sha = (x: unknown) => SHA256.test(String(x || "")) ? String(x).toLowerCase() : "";
   if (u?.ok && indexText) for (const e of (JSON.parse(indexText) as { dateien: Array<{ pfad?: unknown; groesse?: unknown; datum?: unknown; text?: unknown }> }).dateien)
     if (e && typeof e.pfad === "string" && typeof e.groesse === "number") roh.set(organizerSchluessel({ name: e.pfad, size: e.groesse }), e);
   const fest = new Set(FAMILY_CATEGORIES.map((b) => b.toLocaleLowerCase("de")));
@@ -479,8 +492,15 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
       zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "",
       bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege), betrifft: (v?.fertig?.betrifft || []).map(String), ...(v?.fertig?.herkunft ? { herkunft: v.fertig.herkunft } : {}),
       // 0.9.60 (HS5): der Organizer gibt eine bereinigte Kopie weiter – `bereinigtVon` ist die Prüfsumme des ursprünglichen Briefs
-      ...(SHA256.test(String(r?.bereinigtVon || "")) ? { bereinigtVon: String(r!.bereinigtVon).toLowerCase() } : {}) };
+      ...(sha(r?.bereinigtVon) ? { bereinigtVon: sha(r?.bereinigtVon) } : {}), ...(sha(r?.sha256) ? { sha: sha(r?.sha256) } : {}),
+      // 0.9.64 (Datei-Organizer 0.4.54): bearbeitete Fassung – `fassungVon` ist die Prüfsumme des unveränderten Originals
+      ...(sha(r?.fassungVon) && !(globalThis as { __fassungVonAlt?: boolean }).__fassungVonAlt ? { fassungVon: sha(r?.fassungVon) } : {}) };
   });
+  // Das Original einer bestätigten Fassung geht mit, auch wenn es selbst nicht bestätigt ist (HS5 22.12.2026); was ihm fehlt, steht an der Fassung.
+  for (const f of stuecke) if (f.fassungVon && f.bestaetigt) for (const o of stuecke) if (o !== f && !o.fassungVon && [o.sha, o.bereinigtVon].includes(f.fassungVon)) {
+    o.originalZu = f.name; if (o.bestaetigt) continue;
+    Object.assign(o, { bestaetigt: true, offen: "", bereich: o.bereich || f.bereich, neuerBereich: o.bereich ? o.neuerBereich : f.neuerBereich, art: o.art || f.art, datum: o.datum || f.datum, titel: o.titel || f.titel, vorgang: o.vorgang || f.vorgang, betrifft: o.betrifft.length ? o.betrifft : f.betrifft });
+  }
   organizerOrdner = { hole, stuecke };
   return { ordner, index: !!u?.ok, grund: indexText ? u?.grund || "" : "", stuecke: stuecke.map(({ text, ...s }) => ({ ...s, text: text.length > 0 })) };
 }
@@ -587,7 +607,9 @@ const organizer = {
     // die Prüfsumme der Datei; geschrieben wird einmal am Ende über den Weg des Abgleichs (mit Stand-Prüfung).
     const nachtragen = new Map<string, { bereich: string; datum: string | null; notiz: string }>();
     let vorhanden: Array<{ id: string; checksum?: string | null; originalName: string; sizeBytes: number }> | null = null;
-    for (const [i, w] of auswahl.entries()) {
+    // Originale vor ihren Fassungen: die Fassung wird mit dem Original verknüpft
+    const stueck = (name: string) => organizerOrdner!.stuecke.find((x) => x.name === name), reihe = [...auswahl].sort((a, b) => Number(!!stueck(a.name)?.fassungVon) - Number(!!stueck(b.name)?.fassungVon));
+    for (const [i, w] of reihe.entries()) {
       fortschritt?.(i, auswahl.length, w.name);
       const s = organizerOrdner.stuecke.find((x) => x.name === w.name); if (!s) continue;
       // 3c (FA 122): nur im Organizer Bestätigtes geht in die Akte – auch wenn ein Aufruf es trotzdem nennt.
@@ -606,12 +628,15 @@ const organizer = {
           // FA 2.28.132 (#448): derselbe Brief auch mit anderen Bytes (neu getrennt) – Herkunft (Quelldatei + Seiten), sonst Brief desselben Stapels
           // mit sehr ähnlichem Text; jede vorhandene Unterlage höchstens einmal je Übergabe (`zugeordnet`). Erkennung ganz im Klon (organizerGegenstueck).
           // Liegt der ursprüngliche Brief schon da, erkennt ihn der Klon an dessen eigener Datei (gleiche Prüfsumme); die Ablage bleibt, wie sie ist.
-          const vorher = await schonUrsprung([ursprung], zugeordnet), abgleich = vorher ? await readLocalDocumentFile(await browserVault(), vorher.id) : datei;
+          // Eine bearbeitete Fassung (0.9.64) ist nie das Original: Herkunft und ähnlicher Text zählen dann nicht, sonst ersetzten seine Angaben die des Originals und die Fassung ginge verloren
+          const original = s.fassungVon ? await schonUrsprung([s.fassungVon]) : null, vergeben = original ? new Set([...zugeordnet, original.id]) : zugeordnet;
+          const vorher = await schonUrsprung([ursprung], vergeben), abgleich = vorher ? await readLocalDocumentFile(await browserVault(), vorher.id) : datei;
           const da = await dokumentAusOrganizerAktualisieren(await browserVault(), abgleich, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege },
-            (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, { herkunft: s.herkunft, text: text || "", vergeben: zugeordnet });
-          if (da) { bereinigtMerken(da.document.id, ursprung); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
-          const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: s.titel || null, textAuszug: text || null, betraege: s.betraege, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) });
-          bereinigtMerken(neu.id, ursprung); aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id);
+            (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, s.fassungVon ? { vergeben } : { herkunft: s.herkunft, text: text || "", vergeben });
+          if (da) { bereinigtMerken(da.document.id, ursprung); if (original) await fassungVerknuepfen(da.document.id, original.id); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
+          const titel = original ? await fassungsTitel(s.titel, original) : s.titel;
+          const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: titel || null, textAuszug: text || null, betraege: s.betraege, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) });
+          bereinigtMerken(neu.id, ursprung); if (original) await fassungVerknuepfen(neu.id, original.id); aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id);
         } catch (e) {
           const m = e instanceof Error ? e.message : String(e); if (!/Dublette|schon abgelegt/.test(m)) throw e;
           aus.schonDa++;

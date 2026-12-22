@@ -38,6 +38,9 @@ const messen = (p) => p.evaluate(() => {
 });
 const zuGross = (l, MASS, TOL) => l.filter((k) => k.h > (MASS[k.art] ?? 999) + TOL);
 const SEITEN = ["ordner", "sortieren", "finden", "verlauf", "akte", "einstellungen"];
+/** 0.4.52: Einstellungen sind eine Liste – jeden Abschnitt aufklappen und einzeln messen, damit nichts Zugeklapptes ungemessen bleibt. */
+const jeAbschnitt = async (p, s, f) => { const ids = s === "einstellungen" ? await p.locator("[data-einst-knopf]").evaluateAll((l) => l.map((x) => x.dataset.einstKnopf)) : []; if (!ids.length) return f();
+  const aus = []; for (const id of ids) { const k = p.locator(`[data-einst-knopf="${id}"]`); if ((await k.getAttribute("aria-expanded")) !== "true") await k.click(); await p.waitForTimeout(120); aus.push(...await f()); } return aus; };
 const browser = await chromium.launch();
 try {
   for (const [w, h] of [[360, 740], [1280, 800]]) {
@@ -53,14 +56,14 @@ try {
     await p.locator("[data-stapel-ohne-trennen]").click({ timeout: 5000 }).catch(() => {});
     await p.waitForFunction(() => !document.querySelector("[data-ladeanzeige]"), null, { timeout: 120000 }); await p.waitForTimeout(500);
     const alle = [];
-    for (const s of SEITEN) { await p.evaluate((s) => { location.hash = s; }, s); await p.waitForTimeout(400); alle.push(...(await messen(p)).map((k) => ({ ...k, s }))); }
+    for (const s of SEITEN) { await p.evaluate((s) => { location.hash = s; }, s); await p.waitForTimeout(400); alle.push(...(await jeAbschnitt(p, s, () => messen(p))).map((k) => ({ ...k, s }))); }
     const kn = alle.filter((k) => k.art === "knopf" || k.art === "haupt"), haupt = alle.filter((k) => k.art === "haupt");
     const ueber = kn.filter((k) => k.ueber || k.rechts), mehrzeilig = kn.filter((k) => k.zeilen > 1 && k.h > MASS[k.art] + TOL);
     for (const art of ["knopf", "haupt", "feld", "suche", "chip", "zeile", "innen", "breit", "polster", "abstand"]) {
       const l = alle.filter((k) => k.art === art), zu = zuGross(l, MASS, TOL);
       soll(art === "breit" ? `${w}: kein Knopf über die volle Breite` : `${w}: ${art} – ${l.length} gemessen, keins über ${MASS[art]} px`, zu.length === 0 && (art !== "knopf" || l.length > 20), zu.slice(0, 4).map((k) => `${k.s}: „${k.t}“ ${Math.round(k.h)} px`).join(" | "));
     }
-    soll(`${w}: höchstens ein Hauptknopf je Seite`, SEITEN.every((s) => haupt.filter((k) => k.s === s).length <= 1));
+    soll(`${w}: höchstens ein Hauptknopf je Seite`, SEITEN.every((s) => new Set(haupt.filter((k) => k.s === s).map((k) => k.t)).size <= 1));
     // Selbst-Gegenprobe: ein 40-px-Knopf muss auffallen
     const fett = await p.evaluate(() => { const b = document.createElement("button"); b.className = "button"; b.textContent = "Fett"; b.style.cssText = "height:40px;min-height:40px"; document.querySelector("main").prepend(b); return true; });
     const mitFett = (await messen(p)).map((k) => ({ ...k, s: "probe" })); await p.evaluate(() => document.querySelector("main > .button")?.remove());
@@ -71,7 +74,7 @@ try {
     if (w === 360) { // große Schrift (130 %): alles wächst mit, nichts abgeschnitten, kein Überlauf
       await p.evaluate(() => { document.documentElement.style.fontSize = "130%"; });
       const gross = [];
-      for (const s of SEITEN) { await p.evaluate((s) => { location.hash = s; }, s); await p.waitForTimeout(300); gross.push(...(await messen(p)).filter((k) => k.art === "knopf" || k.art === "haupt").map((k) => ({ ...k, s }))); }
+      for (const s of SEITEN) { await p.evaluate((s) => { location.hash = s; }, s); await p.waitForTimeout(300); gross.push(...(await jeAbschnitt(p, s, () => messen(p))).filter((k) => k.art === "knopf" || k.art === "haupt").map((k) => ({ ...k, s }))); }
       const knopfH = gross.filter((k) => k.art === "knopf").map((k) => k.h), ueb = gross.filter((k) => k.ueber || k.rechts);
       const quer = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
       soll(`360 bei 130 % Schrift: Knöpfe wachsen mit (${Math.round(Math.max(...knopfH))} px ≈ 36), nichts abgeschnitten, kein Überlauf`, Math.abs(Math.max(...knopfH) - 36.4) <= 1.5 && ueb.length === 0 && quer, ueb.slice(0, 4).map((k) => `${k.s}: „${k.t}“`).join(" | "));
@@ -82,7 +85,7 @@ try {
     if (w === 360) { // HS2 14.12.: Einstellungen und Hilfe – jede Karte höchstens 40 % der Handyhöhe
       for (const s of ["einstellungen", "hilfe"]) {
         await p.evaluate((s) => { location.hash = s; }, s); await p.waitForTimeout(500);
-        const k = await p.evaluate(() => [...document.querySelectorAll("main section.card")].map((e) => ({ h: e.getBoundingClientRect().height, t: (e.querySelector("h2,h3,h4")?.textContent || "").trim().slice(0, 30) })).filter((x) => x.h > 0));
+        const k = await jeAbschnitt(p, s, () => p.evaluate(() => [...document.querySelectorAll("main section.card")].map((e) => ({ h: e.getBoundingClientRect().height, t: (e.querySelector("h2,h3,h4")?.textContent || "").trim().slice(0, 30) })).filter((x) => x.h > 0)));
         const hoch = k.filter((x) => x.h > 0.4 * h);
         soll(`360×740: ${s} – ${k.length} Karten, jede ≤ 40 % (${Math.round(0.4 * h)} px)`, k.length >= 2 && hoch.length === 0, hoch.map((x) => `„${x.t}“ ${Math.round(x.h)} px`).join(" | "));
       }

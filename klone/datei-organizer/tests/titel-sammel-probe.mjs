@@ -7,6 +7,7 @@ import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { kernStand } from "./_kern-stand.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const WURZEL = process.argv.includes("--wurzel") ? process.argv[process.argv.indexOf("--wurzel") + 1] : fileURLToPath(new URL("..", import.meta.url));
 const G = process.argv.includes("--wurzel");
@@ -29,7 +30,7 @@ const namen = async (p) => ((await idb(p, "get"))?.dateien || []).map((d) => d.n
 const browser = await chromium.launch();
 try {
   const k = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  await k.addInitScript(() => { try { localStorage.setItem("do-liste-offen-v1", JSON.stringify({ pruefen: true, fertig: true, arbeit: true })); localStorage.setItem("do-kern-stand-v1", "2.28.132"); } catch { /* */ } });
+  await k.addInitScript((kernStand) => { try { localStorage.setItem("do-liste-offen-v1", JSON.stringify({ pruefen: true, fertig: true, arbeit: true })); localStorage.setItem("do-kern-stand-v1", kernStand); } catch { /* */ } }, kernStand(WURZEL));
   const p = await k.newPage(); p.setDefaultTimeout(G ? 5000 : 15000); p.on("dialog", (d) => void d.accept());
   await p.goto(basis + "#sortieren"); await p.waitForTimeout(800);
   await idb(p, "put", { dateien, stufe: 5, verlauf: [], regeln: [], ordnerName: "Bank", quelle: "auswahl" });

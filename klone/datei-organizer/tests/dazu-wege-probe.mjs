@@ -39,7 +39,7 @@ async function bis(p, f, ms = FRIST) { let st; for (const ab = Date.now(); Date.
 // Doppelt/ähnlich sind Marken im Vergleich zur ganzen Liste und dürfen sich ändern; alles andere am Eintrag nicht.
 const kern = (d) => { const { doppeltVon, aehnlich, ...r } = d; void doppeltVon; void aehnlich; return JSON.stringify(r); };
 const verloren = (vor, nach) => vor.dateien.flatMap((a) => { const d = nach.dateien.find((x) => x.pfad === a.pfad); return !d ? [`${a.pfad} weg`] : kern(d) !== kern(a) ? [`${a.pfad} verändert`] : vor.kopien[a.pfad] && vor.kopien[a.pfad] !== nach.kopien[a.pfad] ? [`${a.pfad} Kopie ${nach.kopien[a.pfad] ? "anders" : "weg"}`] : []; });
-const start = () => { try { localStorage.setItem("do-liste-offen-v1", JSON.stringify({ ordner: true, pruefen: true, fertig: true, arbeit: true })); } catch { /* */ } };
+const start = () => { try { localStorage.setItem("do-liste-offen-v1", JSON.stringify({ ordner: true, pruefen: true, fertig: true, arbeit: true })); if (localStorage.getItem("do-einst-offen-v1") === null) localStorage.setItem("do-einst-offen-v1", "arbeit"); } catch { /* */ } };
 async function seite(k, soll) { const p = await k.newPage(); p.setDefaultTimeout(FRIST); p.on("dialog", (d) => void d.accept()); p.on("pageerror", (e) => soll(`Fehler in der Seite: ${String(e).slice(0, 160)}`, false)); return p; }
 
 // ---------- S Stapel-Fenster ----------

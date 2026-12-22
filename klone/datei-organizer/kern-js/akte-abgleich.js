@@ -20,14 +20,15 @@ function listeLesen(roh) {
     if (!e || typeof e !== "object") continue;
     const sha = text(e.sha256)?.toLowerCase();
     if (!sha || !HEX64.test(sha)) continue;
-    const dat = text(e.datum);
+    const dat = text(e.datum), bv = text(e.bereinigtVon)?.toLowerCase();
     eintraege.push({
       sha256: sha,
       pdfKennung: text(e.pdfKennung)?.replace(/\s+/g, "").toLowerCase() || null,
       absender: text(e.absender),
       datum: dat && /^\d{4}-\d{2}-\d{2}$/.test(dat) ? dat : null,
       titel: text(e.titel),
-      groesse: typeof e.groesse === "number" && e.groesse >= 0 ? e.groesse : null
+      groesse: typeof e.groesse === "number" && e.groesse >= 0 ? e.groesse : null,
+      ...bv && HEX64.test(bv) ? { bereinigtVon: bv } : {}
     });
   }
   return { ok: true, liste: { app: text(r.app) || "familienakte", stand: text(r.stand) || "", eintraege } };
@@ -53,9 +54,10 @@ function titelAehnlich(a, b) {
 const titelVon = (d) => [namensStamm(d.name), d.innen?.titel, d.email?.betreff].filter((t) => !!t && t.trim().length >= 3);
 const anzeige = (e) => e.titel || [e.absender, e.datum].filter(Boolean).join(", ") || "einer Datei";
 const behaltenSchluessel = (d) => `${d.pfad}|${d.sha256 || ""}`;
-function akteAbgleichen(dateien, liste, behalten = /* @__PURE__ */ new Set()) {
+function akteAbgleichen(dateien, liste, behalten = /* @__PURE__ */ new Set(), sauber = /* @__PURE__ */ new Map()) {
   if (!liste || !liste.eintraege.length) return dateien.map((d) => d.inAkte ? { ...d, inAkte: void 0 } : d);
   const nachSha = new Map(liste.eintraege.map((e) => [e.sha256, e]));
+  const nachVorher = new Map(liste.eintraege.flatMap((e) => e.bereinigtVon ? [[e.bereinigtVon, e]] : []));
   const kennZahl = /* @__PURE__ */ new Map();
   for (const e of liste.eintraege) if (e.pdfKennung) kennZahl.set(e.pdfKennung, (kennZahl.get(e.pdfKennung) || 0) + 1);
   const nachKennung = /* @__PURE__ */ new Map();
@@ -70,9 +72,10 @@ function akteAbgleichen(dateien, liste, behalten = /* @__PURE__ */ new Set()) {
   return dateien.map((d) => {
     let marke;
     const sha = d.sha256?.toLowerCase();
-    const gleich = sha ? nachSha.get(sha) : void 0;
+    const gleich = sha ? nachSha.get(sha) : void 0, kopie = sha && !gleich ? nachVorher.get(sha) || nachSha.get(sauber.get(sha) || "") : void 0;
     if (d.auffaellig) marke = void 0;
     else if (gleich) marke = { art: "gleich", titel: anzeige(gleich), grund: `gleicher Inhalt wie \u201E${anzeige(gleich)}\u201C in der Familienakte (Byte f\xFCr Byte)` };
+    else if (kopie) marke = { art: "gleich", titel: anzeige(kopie), grund: `liegt als bereinigte Kopie \u201E${anzeige(kopie)}\u201C schon in der Familienakte` };
     else if (!behalten.has(behaltenSchluessel(d))) {
       const k = d.innen?.pdfKennung?.herkunft?.toLowerCase();
       const ueberKennung = k ? nachKennung.get(k) : void 0;

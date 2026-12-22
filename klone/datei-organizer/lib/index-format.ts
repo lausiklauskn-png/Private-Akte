@@ -33,6 +33,10 @@ export type Steckbrief = {
   zeitraum?: { von: string; bis: string };
   /** 0.4.48: getrennter Brief – Quelldatei, deren Größe und Seiten (1-basiert); die Akte erkennt daran eine erneute Übergabe. */
   herkunft?: { datei: string; groesse?: number; seiten: number[] };
+  /** 0.4.54: bearbeitete Fassung (Markierungen, Notizen, Seiten) – SHA-256 des unveränderten Originals. */
+  fassungVon?: string;
+  /** 0.4.54: bereinigte Kopie – SHA-256 des gespeicherten Briefs; `sha256` und `groesse` gelten für die Kopie. */
+  bereinigtVon?: string;
   nummern: Array<{ art: string; wert: string }>;
   sicherheit: Record<string, "sicher" | "bitte prüfen" | "von dir" | "gelernt">;
   gruende: Record<string, string>;
@@ -91,6 +95,8 @@ export function steckbrief(d: Datei, heute: string, mitText = true): Steckbrief 
     betrifft: f.betrifft?.wert, frist: f.frist?.wert, betrag: f.betrag?.wert, ...(d.betraege?.length ? { betraege: betraegeIndex(d) } : {}), ...(d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {}), ...(d.richtung ? { richtung: d.richtung } : {}), ...(d.zeitraum ? { zeitraum: { von: d.zeitraum.von, bis: d.zeitraum.bis } } : {}), ...(d.fahrzeug ? { fahrzeug: d.fahrzeug } : {}),
     dringlichkeit: dringlichkeit(f.frist?.wert, heute),
     ...(d.herkunft?.seiten?.length ? { herkunft: { datei: d.herkunft.datei, ...(d.herkunft.groesse ? { groesse: d.herkunft.groesse } : {}), seiten: [...d.herkunft.seiten] } } : {}),
+    ...(d.fassungVonSha ? { fassungVon: d.fassungVonSha } : {}),
+    ...(d.bereinigtVon ? { bereinigtVon: d.bereinigtVon } : {}),
     nummern: f.nummern || [],
     sicherheit: {}, gruende: {},
     foto: d.bild, email: d.email,

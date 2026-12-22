@@ -270,7 +270,7 @@ const offeneNebenfelder = (d) => offeneFelder(d).filter((f) => f !== "schriftstu
 const vonHandGeaendert = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
 const lohnRollenAlt = () => !!globalThis.__lohnRollenAlt;
 const tabellenkopfAltS = () => !!globalThis.__tabellenkopfAlt;
-const KERN_STAND = "2.28.132";
+const KERN_STAND = "2.28.138";
 function neuEinordnen(d, regeln = []) {
   if (gesperrt(d) || d.stufe < 2) return d;
   const frisch = siebe({ ...d, felder: {}, bestaetigt: {}, gehalt: void 0, fahrzeug: void 0, stufe: 1 }, d.stufe, regeln);
@@ -280,8 +280,10 @@ function neuEinordnen(d, regeln = []) {
   const bestaetigt = (k, w) => !!(d.bestaetigt?.[k] || w && (w.quelle === "du" || w.quelle === "ki"));
   const gehalt = istGehaltsabrechnung(text);
   const falsch = (k, a, n) => {
+    if (k === "absender" && !n && istTabellenkopf(a.wert)) return true;
+    if (k === "datum" && /^\d{4}-/.test(a.wert) && text.trim() && !new RegExp(`(?<!\\d)${a.wert.slice(0, 4)}(?!\\d)|[./-]\\s?${a.wert.slice(2, 4)}(?!\\d)`).test(text)) return n?.wert !== a.wert;
     if (!n || n.wert === a.wert) return false;
-    if (k === "absender") return istEigenerName(a.wert, text) || /kontoauszug/i.test(frisch.felder.schriftstueck?.wert || "") && !kontoauszugAlt() && istKontoinhaber(a.wert, text);
+    if (k === "absender") return istTabellenkopf(a.wert) || istEigenerName(a.wert, text) || /kontoauszug/i.test(frisch.felder.schriftstueck?.wert || "") && !kontoauszugAlt() && istKontoinhaber(a.wert, text);
     if (k === "datum") {
       const [j, m, t] = a.wert.split("-"), roh = `${t}\\.${m}\\.(?:${j}|${j.slice(2)})`;
       if (new RegExp(`(?:eintritt|austritt|geburt\\w*|geb\\.|geboren)[^\\n]{0,20}?${roh}`, "i").test(text)) return true;
@@ -299,7 +301,13 @@ function neuEinordnen(d, regeln = []) {
     let w = n;
     if (a && vonHand(a)) w = a;
     else if (a && bestaetigt(k, a)) {
-      if (falsch(k, a, n)) {
+      if (k === "datum" && !n && falsch(k, a, n)) {
+        w = void 0;
+        geaendert.push({ feld: k, von: a.wert, zu: "\u2013" });
+      } else if (falsch(k, a, n) && (!n || n.wert === "unbekannt")) {
+        w = { wert: "unbekannt", sicher: false, quelle: "regel", grund: `bisher \u201E${a.wert}\u201C \u2013 das ist ein Tabellenkopf bzw. nicht der Absender, bitte pr\xFCfen` };
+        geaendert.push({ feld: k, von: a.wert, zu: "unbekannt" });
+      } else if (falsch(k, a, n)) {
         w = { ...n, sicher: true, grund: `${n.grund} (neu eingeordnet, vorher \u201E${a.wert}\u201C)` };
         geaendert.push({ feld: k, von: a.wert, zu: n.wert });
       } else w = a;
