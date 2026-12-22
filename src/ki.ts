@@ -8,7 +8,7 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
-import { torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { fremdeEntschaerfen, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
 import { GRENZEN_VORGABE, eurGenau, eurText, eurVon, grenzenLesen, kostenAusAntwort, tagVon, tagesStandLesen, tagesStandPlus, type Grenzen, type ModellId } from "./kikern/kosten.ts";
@@ -186,19 +186,50 @@ export function empfaengerNamen(text: string, stellen: string[] = []): string[] 
   return [...new Set(aus)];
 }
 const ohneMarke = (t: string) => t.replace(/^⟦PSEUDONYMISIERT[^⟧]*⟧\n?/, "");
-function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil): Tor {
+/** Namen, die erst eine Unterlage der Akte verrät (22.12.2026): steht in Frage, Titel oder Treffer ein Name ohne Anrede, den die Akte nicht als Person kennt,
+ *  sagt oft der Text einer Unterlage, dass es einer ist („Frau Mara Testfeld“). `offen` = die gerade offene Unterlage: ihre Namen gelten auch einzeln
+ *  (Nachname allein). Sonst werden nur Paare großgeschriebener Wörter nachgeschlagen, die lesbar geblieben sind. Alles nur auf dem Gerät. */
+type Quellen = { texte: string[]; offen: string };
+const NAME_PAAR = /(?<![\p{L}\p{N}⟦-])(?=(\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?)[ \t]+(\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?)(?![\p{L}\p{N}⟧]))/gu, PAARE_MAX = 80, STELLEN_MAX = 12;
+const wortTeile = (t: string) => t.toLocaleLowerCase("de").split(/[\s,-]+/).filter(Boolean);
+const reText = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function namenLernen(p: Pseudonymisierer, basis: MaskeProfil, q: Quellen) {
+  const aus = (text: string) => { const r = maskieren(p, fremdeEntschaerfen(text), basis, {}); return [...new Set([...empfaengerNamen(text, basis.stellen), ...Object.entries(r.map).filter(([k]) => /^⟦(?:NAME|PERSON)-\d+⟧$/.test(k)).map(([, w]) => w.trim())])].filter((w) => w.length >= 3); };
+  let offen: string[] | null = null; const bekannt = new Map<string, string[]>();
+  return {
+    /** Namen der offenen Unterlage, von denen ein Wort in `text` steht. */
+    offene(text: string): string[] { if (!q.offen.trim()) return []; offen ||= aus(q.offen); const da = new Set(text.match(/[\p{L}\p{N}]+/gu) || []); return offen.filter((n) => n.split(/[\s,-]+/).some((w) => w.length >= 3 && da.has(w))); },
+    /** Namen zu den Wortpaaren, die im verdeckten `text` lesbar geblieben sind. */
+    paare(text: string): string[] {
+      const paare = [...new Set([...text.matchAll(NAME_PAAR)].map((m) => `${m[1]} ${m[2]}`))].slice(0, PAARE_MAX), neu = paare.filter((x) => !bekannt.has(x));
+      if (neu.length) { for (const x of neu) bekannt.set(x, []); const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${neu.map((x) => x.split(" ").map(reText).join("\\s+")).join("|")})(?![\\p{L}\\p{N}])`, "gu"), zahl = new Map<string, number>();
+        for (const d of q.texte) for (const m of d.matchAll(re)) { const x = m[0].replace(/\s+/g, " "), n = zahl.get(x) || 0; if (n >= STELLEN_MAX || bekannt.get(x)?.length) continue; zahl.set(x, n + 1);
+          const von = d.lastIndexOf("\n", Math.max(0, m.index - 300)) + 1, ende = d.indexOf("\n", m.index + m[0].length + 200), w = wortTeile(x);
+          const treffer = aus(d.slice(Math.max(von, m.index - 1500), ende < 0 ? m.index + 1500 : Math.min(ende, m.index + 1500))).filter((n2) => { const k = wortTeile(n2); return k.every((y) => w.includes(y)) || w.every((y) => k.includes(y)); });
+          if (treffer.length) bekannt.set(x, treffer.some((n2) => wortTeile(n2).length > 1) ? treffer : [x]); } }
+      return [...new Set(paare.flatMap((x) => bekannt.get(x) || []))];
+    },
+  };
+}
+function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen = { texte: [], offen: "" }): Tor {
   const firmen = [...new Set(profil.stellen)], fs = firmenSchuetzen(firmen);
   const basis: MaskeProfil = { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
+  const lernen = namenLernen(p, basis, quellen);
   return {
     verdecken(text, map) {
       const geschuetzt = fs.schuetzen(text);
       // Empfängerzeile (Brief Familienakte 01.12., Fund 2): „An Mara Testfeld, Lindenweg 12“ – der Name gilt als Name, auch wenn die Akte ihn nicht kennt.
-      const adressNamen = empfaengerNamen(geschuetzt, firmen);
-      const profilHier: MaskeProfil = adressNamen.length ? { ...basis, personen: [...basis.personen, ...adressNamen] } : basis;
-      const personWoerter = new Set(profilHier.personen.flatMap((n) => n.toLocaleLowerCase("de").split(/\s+/)).filter((w) => w.length >= 3));
-      let r = maskieren(p, geschuetzt, profilHier, map);
-      const lesbar = r.unsicher.filter((u) => !u.toLocaleLowerCase("de").split(/\s+/).some((w) => personWoerter.has(w)));
-      if (lesbar.length) r = maskieren(p, geschuetzt, { ...profilHier, nieVerdecken: [...(profilHier.nieVerdecken || []), ...lesbar] }, map);
+      const adressNamen = [...empfaengerNamen(geschuetzt, firmen), ...lernen.offene(geschuetzt)];
+      const einmal = (namen: string[]) => {
+        const profilHier: MaskeProfil = namen.length ? { ...basis, personen: [...basis.personen, ...namen] } : basis;
+        const personWoerter = new Set(profilHier.personen.flatMap((n) => n.toLocaleLowerCase("de").split(/\s+/)).filter((w) => w.length >= 3));
+        const e = maskieren(p, geschuetzt, profilHier, map);
+        const lesbar = e.unsicher.filter((u) => !u.toLocaleLowerCase("de").split(/\s+/).some((w) => personWoerter.has(w)));
+        return lesbar.length ? maskieren(p, geschuetzt, { ...profilHier, nieVerdecken: [...(profilHier.nieVerdecken || []), ...lesbar] }, map) : e;
+      };
+      let r = einmal(adressNamen);
+      const gelernt = r.schonPseudonymisiert ? [] : lernen.paare(r.text); // blieb ein Name lesbar, den eine Unterlage verrät: noch einmal mit ihm
+      if (gelernt.length) r = einmal([...adressNamen, ...gelernt]);
       return { text: fs.zurueck(ohneMarke(r.text)), map: r.map, leck: r.schonPseudonymisiert ? PLATZHALTER_IM_TEXT : r.leck }; // nicht verarbeitet = nicht hinaus
     },
     zurueck(text, map) { const r = zurueckfuehren(p, text, map); return { text: ohneMarke(r.text), offen: r.offen }; },
@@ -218,7 +249,8 @@ function mitFreigabe(tor: Tor, frei: string[]): Tor {
     return { ...r, text: r.text.replace(/⟦R(\d+)⟧/g, (_, n) => werte[Number(n) - 1] ?? "") };
   } };
 }
-async function torBauen(l: Lage, mitFrei = true): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei)), mitFrei ? freiLesen() : [])) : null; }
+const dokText = (d: Dok | null | undefined) => d ? [dokumentTitel(d), d.notes || "", String(d.textAuszug || "")].filter(Boolean).join("\n") : "";
+async function torBauen(l: Lage, mitFrei = true, offen: Dok | null = null): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei), { texte: l.dokumente.map(dokText), offen: dokText(offen) }), mitFrei ? freiLesen() : [])) : null; }
 
 const datumDe = (iso?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
 const wochentag = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? "" : ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][d.getDay()]; };
@@ -266,6 +298,7 @@ const ZIEL_NAME: Record<string, string> = { workflow_pdf: "Workflow PDF", scanne
 
 function gespraech() {
   const k = { unterlagen: new Kennungen("U"), mail: new MailMerker(), termine: new Map<string, Termin>() };
+  let recht = { offen: false, frei: [] as string[], ges: false }; // unter welchen Freigaben der Verlauf entstand
   let verlauf: Nachricht[] = [], map: Record<string, string> = {}, vorschlagZahl = 0, laeuft = false, ortJetzt = "", bilderJetzt = 0;
   const bereit = new Map<string, Bereit>(), protokoll: ProtokollZeile[] = [];
   const freigegeben = new Set<string>();
@@ -286,7 +319,7 @@ function gespraech() {
       // Plan 02.12. P13 (wie Familienakte 2.28.94): keine Rückfrage je Auftrag – der Schalter „Gesundheit verdeckt / frei“ entscheidet.
       if (istGesundheit(d) && !freigegeben.has(d.id)) return sperre(GESUNDHEIT_GRUND);
       let datei: File;
-      try { datei = await T().datei(d.id); } catch (e) { return sperre(`Datei nicht erreichbar (${e instanceof Error ? e.message : String(e)})`); }
+      try { datei = await T().datei(d.id); } catch { return sperre("Datei nicht erreichbar"); } // ohne Fehlertext: der kann den Dateinamen nennen
       const nichtSauber = pruefSperre(await dateiPruefen(datei.name || d.originalName, datei));
       if (nichtSauber) return sperre(nichtSauber);
       // Der beim Ablegen gelesene Text (höchstens 20.000 Zeichen); fehlt er, liest die Akte jetzt (Textebene oder Texterkennung).
@@ -569,10 +602,12 @@ function gespraech() {
       if (!anbieterVon(e.anbieter).eu && !e.euOk) return fehler("Der Anbieter ist noch nicht bestätigt (Einstellungen).");
       laeuft = true;
       try {
-        const l = await lageLesen(), tor = await torBauen(l);
+        const l = await lageLesen(), offenDoc = w.offen.docId ? l.dokumente.find((d) => d.id === w.offen.docId) || null : null, tor = await torBauen(l, true, offenDoc);
         if (!tor) return fehler("Die Maske ließ sich nicht laden. So geht nichts hinaus.");
         freigegeben.clear();
-        const offenDoc = w.offen.docId ? l.dokumente.find((d) => d.id === w.offen.docId) : null;
+        // Was unter weiteren Freigaben ins Gespräch kam, geht nach dem Zurücknehmen nicht noch einmal mit: „offen“ → Maske, Freigabe weg, Gesundheit wieder verdeckt.
+        const frei = freiLesen(), gesFrei = !gesundheitVerdecken(), enger = verlauf.length > 0 && modus === "maske" && (recht.offen || recht.frei.some((x) => !frei.some((f) => gleich(f, x)))) || verlauf.length > 0 && recht.ges && !gesFrei;
+        if (enger) { verlauf = []; recht = { offen: false, frei: [], ges: false }; }
         let offenText = "";
         if (offenDoc && !istGesundheit(offenDoc)) {
           // Titel und Bereich der offenen Unterlage: mit Maske nur verdeckt – und gar nicht, wenn danach noch etwas im Klartext stünde.
@@ -592,6 +627,7 @@ function gespraech() {
           weiter: w.weiter, aufSchritt: (x: Schritt) => w.aufSchritt?.({ werkzeug: x.werkzeug }), signal: w.signal,
           vorschlagPruefen: vorschlagPruefen(l, () => id), vorschlagZahl, id: (id = `K${Date.now().toString(36).toUpperCase()}`),
         });
+        if (r.ende === "fertig") recht = { offen: recht.offen || modus === "offen", frei: [...new Set([...recht.frei, ...frei])], ges: recht.ges || gesFrei };
         verlauf = r.verlauf; map = r.map; vorschlagZahl += r.vorschlaege.length;
         // Karten nur für Vorschläge, die im Ergebnis stehen (ein abgebrochener Auftrag hinterlässt keine).
         const nummern = new Set(r.vorschlaege.map((v) => v.nr));
@@ -600,7 +636,7 @@ function gespraech() {
         protokoll.unshift({ id, zeit: Date.now(), frage, modus, modell: e.modell, ende: r.ende, eur: r.protokoll.eur, geaendert: [], schritte: r.protokoll.schritte.map((x) => ({ werkzeug: x.werkzeug, eingabe: x.eingabe, hinaus: x.hinaus })) });
         if (protokoll.length > 30) protokoll.length = 30;
         const sp = spur(r.protokoll.schritte);
-        return { ende: r.ende, antwort: r.antwort, meldung: r.meldung, hinweise: r.hinweise, gelesen: [...sp.gelesen, ...sp.mails, ...(sp.eingang ? [`Eingang (${sp.eingang})`] : []), ...(sp.kalender ? ["Kalender"] : []), ...(sp.geld ? ["Portemonnaie"] : [])], gesperrt: sp.gesperrt,
+        return { ende: r.ende, antwort: r.antwort, meldung: r.meldung, hinweise: enger ? ["Neu begonnen: Der frühere Teil des Gesprächs geht nicht mehr mit, weil du weniger freigegeben hast.", ...r.hinweise] : r.hinweise, gelesen: [...sp.gelesen, ...sp.mails, ...(sp.eingang ? [`Eingang (${sp.eingang})`] : []), ...(sp.kalender ? ["Kalender"] : []), ...(sp.geld ? ["Portemonnaie"] : [])], gesperrt: sp.gesperrt,
           karten: r.vorschlaege.map((v) => bereit.get(v.nr)?.karte).filter((x): x is Karte => Boolean(x)), eur: r.protokoll.eur, eurText: eurGenau(r.protokoll.eur), tagText: eurGenau(tagLesen().eur) };
       } catch (err) { return fehler(err instanceof Error ? err.message : String(err)); }
       finally { laeuft = false; }
@@ -643,11 +679,11 @@ async function profil() {
 // ── „Kopieren und einfügen“: für jede KI, ohne Netz. Derselbe Weg durch die Maske; Antwort zurück mit Rückweg-Prüfung. ─────────────
 let kopieMap: Record<string, string> = {}, kopieGesendet = "";
 const kopie = {
-  async auftrag(text: string, mitMaske: boolean): Promise<{ ok: true; text: string; wer: Array<[string, string]> } | { ok: false; grund: string }> {
+  async auftrag(text: string, mitMaske: boolean, docId: string | null = null): Promise<{ ok: true; text: string; wer: Array<[string, string]> } | { ok: false; grund: string }> {
     const klar = text.trim();
     if (!klar) return { ok: false, grund: "Der Auftrag ist leer." };
     if (!mitMaske) { kopieMap = {}; kopieGesendet = klar; return { ok: true, text: klar, wer: [] }; }
-    const tor = await torBauen(await lageLesen(), false);
+    const l = await lageLesen(), tor = await torBauen(l, false, docId ? l.dokumente.find((d) => d.id === docId) || null : null);
     if (!tor) return { ok: false, grund: "Die Maske ließ sich nicht laden. So wird nichts kopiert." };
     const v = tor.verdecken(klar, {});
     if (v.leck) return { ok: false, grund: `„${v.leck}“ ließ sich nicht verdecken. So wird nichts kopiert.` };

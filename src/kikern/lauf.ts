@@ -276,6 +276,9 @@ export async function auftragFahren(o: AuftragEingang): Promise<Ergebnis> {
       verlauf: ende === "fertig" ? verlauf : start, map: ende === "fertig" ? map : { ...o.map }, vorschlaege: ende === "fertig" ? vorschlaege : [], protokoll, kosten };
   };
 
+  /** Kurze Sätze der App (Grund, „nichts gefunden“): fest gedacht, gehen mit Maske trotzdem nur verdeckt hinaus – sonst der allgemeine Satz. */
+  const satz = (t: string, sonst: string): string => { if (o.modus !== "maske" || !t) return t; const v = o.tor.verdecken(t, map); if (v.leck) return sonst; map = v.map; return v.text; };
+
   // Die Frage des Nutzers: mit Maske verdeckt, und nur wenn danach nichts mehr im Klartext steht.
   let frageHinaus = o.frage.trim();
   if (!frageHinaus) return schluss("fehler", { meldung: "Die Frage ist leer." });
@@ -348,7 +351,7 @@ export async function auftragFahren(o: AuftragEingang): Promise<Ergebnis> {
           // Was aus der Akte stammt, geht mit Maske nur verdeckt hinaus – und gar nicht, wenn danach noch etwas im Klartext steht.
           let mehr = urteil.daten || "";
           if (mehr && o.modus === "maske") { const g = o.tor.verdecken(mehr, map); if (g.leck) mehr = ""; else { mehr = g.text; map = g.map; } }
-          melde(`Nicht möglich: ${daten(urteil.grund).slice(0, 300)}${mehr ? ` ${daten(mehr).slice(0, 1200)}` : ""}`, vorschlagKurz(v)); continue;
+          melde(`Nicht möglich: ${daten(satz(urteil.grund, "Die App nimmt diesen Vorschlag so nicht an.")).slice(0, 300)}${mehr ? ` ${daten(mehr).slice(0, 1200)}` : ""}`, vorschlagKurz(v)); continue;
         }
         // Die App darf ergänzen (Empfänger einer Antwort), aber weder Nummer noch Art ändern.
         if (urteil.vorschlag && urteil.vorschlag.nr === v.nr && urteil.vorschlag.art === v.art) v = urteil.vorschlag;
@@ -364,7 +367,7 @@ export async function auftragFahren(o: AuftragEingang): Promise<Ergebnis> {
         : name === "kalender_nachsehen" ? `${(eingabe as Eingabe["kalender_nachsehen"]).ab || "heute"} · ${(eingabe as Eingabe["kalender_nachsehen"]).tage} Tage` : name === "geld_nachsehen" ? (eingabe as Eingabe["geld_nachsehen"]).monat || "dieser Monat" : "";
       let r: WerkzeugErgebnis;
       try { r = await (o.ausfuehrer[name] as (e: unknown, l: { modus: Modus; signal?: AbortSignal }) => Promise<WerkzeugErgebnis>)(eingabe, { modus: o.modus, signal: o.signal }); }
-      catch (e) { fehler(`Das ging nicht: ${daten(e instanceof Error ? e.message : String(e)).slice(0, 300)}`); schritt({ werkzeug: name, eingabe: eingabeText, gelesen: [], gesperrt: [], hinausZeichen: 0, hinaus: "" }); continue; }
+      catch { fehler("Das ging nicht."); schritt( /* ohne Fehlertext: der kann Angaben nennen */ { werkzeug: name, eingabe: eingabeText, gelesen: [], gesperrt: [], hinausZeichen: 0, hinaus: "" }); continue; }
 
       const gesperrt = [...r.gesperrt], teile: string[] = [], gelesen: Schritt["gelesen"] = [];
       for (const s of r.stuecke) {
@@ -381,8 +384,8 @@ export async function auftragFahren(o: AuftragEingang): Promise<Ergebnis> {
         gelesen.push({ kennung: s.kennung, art: s.art, titel: s.titel });
       }
       // Über Gesperrtes erfährt die KI nur Kennung und Grund, nie Titel oder Inhalt.
-      for (const g of gesperrt) teile.push(`<gesperrt quelle="${attr(g.kennung)}">${daten(g.grund)}</gesperrt>`);
-      const hinaus = teile.join("\n") || r.leer || "Nichts gefunden.";
+      for (const g of gesperrt) teile.push(`<gesperrt quelle="${attr(g.kennung)}">${daten(satz(g.grund, "gesperrt"))}</gesperrt>`);
+      const hinaus = teile.join("\n") || satz(r.leer || "", "Nichts gefunden.") || "Nichts gefunden.";
       ergebnisse.push({ type: "tool_result", tool_use_id: ruf.id, content: hinaus });
       schritt({ werkzeug: name, eingabe: eingabeText, gelesen, gesperrt, hinausZeichen: hinaus.length, hinaus });
     }
