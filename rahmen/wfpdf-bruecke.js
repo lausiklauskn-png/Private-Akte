@@ -57,28 +57,7 @@
       SWC.getRegistration = function () { return Promise.resolve(undefined); };
     }
   } catch (e) { /* still */ }
-  // 0.9.58 Weitertippen beim Drehen und im geteilten Bildschirm (Muster „Wache“ aus Workflow PDF Pro bfded5a, native-ocr.js): der Kern zeichnet die Seiten
-  // bei neuer Breite in einem Zug neu, das Eingabefeld verschwindet und die nächsten Tasten gingen ins Leere. Der Nachfolger desselben Felds bekommt
-  // Fokus und Schreibstelle, noch bevor die nächste Taste ankommt. Der getippte Wert steht schon im Datensatz des Kerns.
-  (function () {
-    var zuletzt = null, dok = function () { var s = W.__wfpdf && W.__wfpdf.S; return s && s.doc ? s.doc.id : null; };
-    var istFeld = function (el) { return !!el && !!el.closest && !!el.closest("#seiten .feld") && "value" in el; };
-    document.addEventListener("focusin", function (e) { zuletzt = istFeld(e.target) ? { el: e.target, fid: e.target.closest(".feld").dataset.id, id: dok() } : null; }, true);
-    document.addEventListener("focusout", function (e) { setTimeout(function () { if (zuletzt && zuletzt.el === e.target && e.target.isConnected && document.activeElement !== e.target) zuletzt = null; }, 0); }, true);
-    var stellen = function () {
-      var box = document.getElementById("seiten"); if (!box) return;
-      new MutationObserver(function () {
-        var z = zuletzt; if (!z || z.el.isConnected || W.__paOhneWache) return;
-        if (dok() !== z.id || (document.activeElement && document.activeElement !== document.body)) { zuletzt = null; return; }
-        var neu = Array.from(document.querySelectorAll("#seiten .feld")).filter(function (f) { return f.dataset.id === z.fid; }).map(function (f) { return f.querySelector("input,textarea"); })[0];
-        if (!neu) { zuletzt = null; return; }
-        var st = null; try { st = z.el.selectionStart == null ? null : [z.el.selectionStart, z.el.selectionEnd]; } catch (e) { /* Feld ohne Schreibstelle */ }
-        if (neu.value !== z.el.value) { neu.value = z.el.value; neu.dispatchEvent(new Event("input", { bubbles: true })); }
-        neu.focus({ preventScroll: true }); if (st) try { neu.setSelectionRange(st[0], st[1]); } catch (e) { /* still */ }
-      }).observe(box, { childList: true, subtree: true });
-    };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", stellen); else stellen();
-  })();
+  // Weitertippen beim Drehen und im geteilten Bildschirm macht der Kern seit 1.2.8 selbst (vorher hier, 0.9.58–0.9.63).
   // 0.9.58: die Akte ruft das beim Schließen des Rahmens. Eingabe abschließen (blur → change), den Klon sichern lassen wie beim Verlassen der
   // Seite, dann warten, bis alles Angefangene in der Datenbank steht: ein Schreibvorgang über alle Fächer kommt erst dran, wenn die davor fertig sind.
   W.paFertig = async function () {
