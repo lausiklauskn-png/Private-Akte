@@ -3,6 +3,7 @@
 // Vorher im Repo-Ordner: python3 -m http.server 8765 ; dann: node tests/copilot.cjs   (Bilder: BILDER=<Ordner>)
 // Gegenprobe: GEGEN=1 erwartet, dass ein von Hand eingebauter Fehler mindestens eine Zeile rot macht (Rückgabewert dann 0).
 const { chromium } = require('playwright');
+const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '..', 'app.js'), 'utf8').match(/FASSUNG = '([^']+)'/)[1]; // die Fassung der App, nicht von Hand
 const ZONE = (o => o === 0 ? 'UTC' : `Etc/GMT${o > 0 ? '-' : '+'}${Math.abs(o)}`)(12 - new Date().getUTCHours()); process.env.TZ = ZONE;
 const SCHLUESSEL = `sk-ant-api03-${'Probe_'.repeat(14)}`; // erfunden, hat nur die Form
 const BILDER = process.env.BILDER || '';
@@ -209,7 +210,7 @@ const alles = body => JSON.stringify(body.messages);
     soll(await p.evaluate(() => window.PrivateAkteKI.verbesserungen.liste().length) === 0, name + ' vor dem Tipp steht nichts in der Liste');
     await vk.locator('[data-c=ja]').click(); await p.waitForFunction(() => window.PrivateAkteKI.verbesserungen.liste().length === 1);
     const gem = await p.evaluate(() => window.PrivateAkteKI.verbesserungen.liste()[0]);
-    soll(gem.ort && gem.fassung === '0.9.57' && gem.bilder === 2, name + ' gemerkt mit Ort, Fassung und Zahl der Bilder');
+    soll(gem.ort && gem.fassung === FASSUNG && gem.bilder === 2, name + ' gemerkt mit Ort, Fassung und Zahl der Bilder');
     await klick('#cp [data-c=t-einst]'); await klick('#cp [data-c=t-verb]'); await p.waitForSelector('#cp [data-tafel=verb]');
     soll(/Verbesserung · Veränderung · Änderung · App ändern/.test(await p.locator('#cp [data-tafel=verb]').innerText()), name + ' die Liste nennt, worauf der Co-Pilot reagiert');
     await klick('#cp [data-c=vb-buendeln]'); await p.waitForSelector('#cp .cp-vb');

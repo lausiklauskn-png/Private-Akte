@@ -1,5 +1,6 @@
 package de.familyprojekt.privateakte;
 
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 import androidx.core.view.ViewCompat;
@@ -70,4 +71,14 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
         bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript(js, null));
     }
     @Override public void onResume() { super.onResume(); untenFreiSenden(); }
+
+    /**
+     * 0.9.58 Kein Neuaufbau mitten in der Eingabe: ändern sich Schriftgröße, Schriftstärke, Leserichtung, Farbraum oder Zeigegerät (z. B. beim
+     * Klappen, am DeX-Monitor, mit Maus), baut Android die Seite nicht mehr neu auf (configChanges im Manifest) – Getipptes bleibt stehen. Die
+     * Schriftgröße des Geräts nimmt die WebView nur beim Erzeugen; darum wird sie hier nachgezogen (derselbe Wert wie dort).
+     */
+    @Override public void onConfigurationChanged(Configuration neu) {
+        super.onConfigurationChanged(neu);
+        if (bridge != null && bridge.getWebView() != null && neu.fontScale > 0) bridge.getWebView().getSettings().setTextZoom(Math.round(100 * neu.fontScale));
+    }
 }

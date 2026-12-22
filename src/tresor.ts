@@ -887,14 +887,29 @@ const akten = {
   }); },
   /** Setzt die Bezüge einer Unterlage genau so: Akten (mehrere), Personen (mehrere), Absender (Name oder leer). */
   zuordnen(docId: string, soll: { akten: string[]; personen: string[]; absender: string | null }) { return sperre(() => akten.zuordnenJetzt(docId, soll)); },
-  async zuordnenJetzt(docId: string, soll: { akten: string[]; personen: string[]; absender: string | null }) {
+  /** Schreiben je Angabe (0.9.58, Muster Workflow PDF Pro): nur was dazukommt oder wegfällt. Der jetzige Stand wird unter der Sperre gelesen –
+   *  was inzwischen ein anderer Weg gesetzt hat (Vorbild, KI, Organizer, zweites Fenster), bleibt. `absender`: Name oder null (weg), nicht
+   *  genannt = bleibt; `absenderWennLeer` gilt nur, wenn noch keiner verknüpft ist. Gibt den Stand davor zurück. */
+  zuordnenAendern(docId: string, w: { aktenDazu?: string[]; aktenWeg?: string[]; personenDazu?: string[]; personenWeg?: string[]; absender?: string | null; absenderWennLeer?: string | null }) { return sperre(async () => {
+    const { records, relations } = await readLocalVaultData(await browserVault());
+    const da = relations.filter((x) => x.fromType === "document" && x.fromId === docId), lebend = new Set(records.filter(lebt).map((x) => x.id));
+    const typ = (t: string) => da.filter((x) => x.toType === t && lebend.has(x.toId)).map((x) => x.toId), archiv = da.map((x) => x.toId).filter((x) => !lebend.has(x)); // Verknüpfungen zu Archiviertem bleiben, wie sie sind
+    const neu = (ist: string[], dazu: string[] = [], weg: string[] = []) => [...new Set([...ist, ...dazu])].filter((x) => !weg.includes(x) || dazu.includes(x));
+    const org = da.find((x) => x.toType === "organisation" && x.relationType === "Absender"), r = org && records.find((x) => x.id === org.toId && lebt(x)), jetzt = r ? stammLesen(r).name : null;
+    const vorher = { akten: typ("case"), personen: typ("person"), absender: jetzt };
+    const soll = { akten: neu(vorher.akten, w.aktenDazu, w.aktenWeg), personen: neu(vorher.personen, w.personenDazu, w.personenWeg), absender: w.absender !== undefined ? w.absender : jetzt || w.absenderWennLeer || null };
+    const gleich = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+    if (!gleich(soll.akten, vorher.akten) || !gleich(soll.personen, vorher.personen) || (soll.absender || null) !== jetzt) await akten.zuordnenJetzt(docId, soll, archiv);
+    return { vorher, soll };
+  }); },
+  async zuordnenJetzt(docId: string, soll: { akten: string[]; personen: string[]; absender: string | null }, behalten: string[] = []) {
     bearbeitetMerken([docId]);
     const h = await browserVault(), { records, relations } = await readLocalVaultData(h);
     let absenderId: string | null = null;
     const name = (soll.absender || "").replace(/\s+/g, " ").trim().slice(0, 120);
     if (name) absenderId = records.find((r) => r.recordType === "organisation" && lebt(r) && gleicherName(stammLesen(r).name, name))?.id
       || (await kurz(() => saveLocalStammRecord(h, { recordType: "organisation", angaben: { name, art: "Absender", notiz: "" } }))).id;
-    const weg = relations.filter((x) => x.fromType === "document" && x.fromId === docId && (
+    const weg = relations.filter((x) => x.fromType === "document" && x.fromId === docId && !behalten.includes(x.toId) && (
       (x.toType === "case" && !soll.akten.includes(x.toId)) || (x.toType === "person" && !soll.personen.includes(x.toId)) || (x.toType === "organisation" && x.relationType === "Absender" && x.toId !== absenderId)));
     if (weg.length) {
       await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), aus = new Set(weg.map((x) => x.id));
@@ -954,6 +969,23 @@ Object.assign(akten, {
 });
 // Umbenennen, Zuordnen der Akte, Zusammenlegen, Entfernen: ebenfalls nacheinander (siehe `sperre`).
 for (const k of ["umbenennen", "akteGehoert", "zusammenlegen", "entfernen"] as const) { const f = (akten as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[k]; (akten as unknown as Record<string, unknown>)[k] = (...a: unknown[]) => sperre(() => f.apply(akten, a)); }
+type SteckbriefForm = { kontakt: PersonKontakt; ausweise: Steckbrief["ausweise"]; eintraege: Steckbrief["eintraege"] };
+/** Drei Stände einer Liste zusammenführen: gelöscht ist, was im Formular weg ist; geändert je Feld nur, was sich gegenüber `start` unterscheidet;
+ *  was inzwischen anderswo dazukam, bleibt; Neues aus dem Formular kommt hinten an. Fehlt eine Kennung im Speicher (alte Einträge bekommen beim
+ *  Lesen jedes Mal eine neue), gilt gleicher Inhalt. */
+function listeAbgleichen<E extends { id: string }>(ist: E[], start: E[], neu: E[]): E[] {
+  const inhalt = (x: E) => JSON.stringify({ ...x, id: "" }), roh = (x: E) => x as unknown as Record<string, unknown>, frei = new Set(ist), paar = new Map<E, E>();
+  for (const s of start) { const j = ist.find((x) => frei.has(x) && x.id === s.id) || ist.find((x) => frei.has(x) && !start.some((y) => y.id === x.id) && inhalt(x) === inhalt(s)); if (j) { frei.delete(j); paar.set(s, j); } }
+  const aus = new Map<E, E | null>(ist.map((x) => [x, x])), hinten: E[] = [];
+  for (const s of start) { const n = neu.find((x) => x.id === s.id), j = paar.get(s);
+    if (!n) { if (j) aus.set(j, null); continue; }
+    const anders = Object.keys({ ...s, ...n }).filter((k) => k !== "id" && JSON.stringify(roh(n)[k] ?? "") !== JSON.stringify(roh(s)[k] ?? ""));
+    if (!anders.length) continue;
+    if (j) aus.set(j, { ...j, ...Object.fromEntries(anders.map((k) => [k, roh(n)[k]])) } as E); else hinten.push(n); // anderswo gelöscht, hier geändert: das Getippte bleibt
+  }
+  for (const n of neu) if (!start.some((s) => s.id === n.id)) hinten.push(n);
+  return [...[...aus.values()].filter((x): x is E => !!x), ...hinten];
+}
 // Steckbrief einer Person (0.9.4, Familienakte 2.28.75): Kontakt, Ausweise & Nummern, weitere Einträge. Lesen aus den Daten der Person,
 // Speichern nur über den Kern des Klons (updateLocalPersonContact, updateLocalPersonSteckbrief – prüfen, säubern, Protokoll ohne Nummern).
 // Foto eines Ausweises = Unterlage bei der Person (wie in der Familienakte: „Familie & persönliche Dokumente“, Verknüpfung „betrifft“).
@@ -969,6 +1001,21 @@ Object.assign(akten, {
   },
   async kontaktSpeichern(id: string, kontakt: PersonKontakt) { await sperre(async () => { const h = await browserVault(); await kurz(() => updateLocalPersonContact(h, id, kontakt)); }); await personenAuffrischen(); },
   async steckbriefSpeichern(id: string, sb: Steckbrief) { await sperre(async () => { const h = await browserVault(); await kurz(() => updateLocalPersonSteckbrief(h, id, sb)); }); await personenAuffrischen(); },
+  /** Schreiben je Angabe (0.9.58): `start` = Stand beim Öffnen des Formulars, `neu` = was jetzt darin steht. Geschrieben wird nur, was der Nutzer
+   *  geändert hat, auf den jetzigen Stand; je Ausweis/Eintrag über seine Kennung. */
+  async steckbriefAendern(id: string, start: SteckbriefForm, neu: SteckbriefForm) {
+    await sperre(async () => {
+      const h = await browserVault(), { records } = await readLocalVaultData(h), r = records.find((x) => x.id === id && x.recordType === "person");
+      if (!r) throw new Error("Die Person wurde nicht gefunden.");
+      const d = (r.data || {}) as Record<string, unknown>, kontakt: Record<string, string> = {}, sb = steckbriefLesen(d); let kNeu = false;
+      const k0 = (start.kontakt || {}) as Record<string, string>, k1 = (neu.kontakt || {}) as Record<string, string>;
+      for (const k of KONTAKT_FELDER) { kontakt[k] = d[k] ? String(d[k]) : ""; if ((k1[k] || "") !== (k0[k] || "") && (k1[k] || "") !== kontakt[k]) { kontakt[k] = k1[k] || ""; kNeu = true; } }
+      const soll = { ausweise: listeAbgleichen(sb.ausweise, start.ausweise, neu.ausweise), eintraege: listeAbgleichen(sb.eintraege, start.eintraege, neu.eintraege) };
+      if (JSON.stringify(soll) !== JSON.stringify(sb)) await kurz(() => updateLocalPersonSteckbrief(h, id, soll));
+      if (kNeu) await kurz(() => updateLocalPersonContact(h, id, kontakt as PersonKontakt));
+    });
+    await personenAuffrischen();
+  },
   async ausweisFoto(id: string, name: string, art: string, file: File) {
     const doc = await saveLocalDocument(await browserVault(), file, { category: "Familie & persönliche Dokumente", documentDate: null, notes: null, titel: `${art || "Ausweis"} – ${name}`, allowDuplicate: true, assignmentLinks: [{ toType: "person", toId: id, relationType: "betrifft" }] });
     return doc.id as string;

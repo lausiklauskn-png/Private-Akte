@@ -44,7 +44,7 @@ type TresorApi = {
   bereichSetzen: (id: string, bereich: string) => Promise<unknown>;
   herausnehmen: (id: string) => Promise<unknown>;
   kalender: { termine: () => Promise<{ termine: Termin[]; notizen: number }> };
-  akten: { lesen: () => Promise<AktenStand>; zuordnen: (id: string, soll: { akten: string[]; personen: string[]; absender: string | null }) => Promise<void>; akteAnlegen: (titel: string, person: string | null) => Promise<string> };
+  akten: { lesen: () => Promise<AktenStand>; zuordnenAendern: (id: string, w: { aktenDazu?: string[]; aktenWeg?: string[]; personenDazu?: string[]; personenWeg?: string[]; absender?: string | null; absenderWennLeer?: string | null }) => Promise<{ vorher: { akten: string[]; personen: string[]; absender: string | null } }>; akteAnlegen: (titel: string, person: string | null) => Promise<string> };
   geld: { posten: () => Promise<Posten[]>; euro: (cent: number) => string; eintragen: (e: { titel: string; cent: number; rein: boolean; wofuer: string; am: string }) => Promise<{ id: string }>; entfernen: (id: string) => Promise<void> };
   bank: { konten: () => Promise<Konto[]>; umsaetze: () => Promise<Umsatz[]> };
   rahmen: { leckPruefen: (text: string) => Promise<{ leck: boolean; grund: string; kennungen: string[] }> };
@@ -431,13 +431,13 @@ function gespraech() {
       return { ok: true };
     };
     const zuordnung = async (docId: string, soll: { person: string; akte: string; absender: string }) => {
-      const b = l.ak.bezug[docId] || { akten: [], personen: [], absender: [] };
       const p = soll.person ? person(soll.person) : null;
       let a = soll.akte ? akte(soll.akte)?.id || null : null;
       if (soll.akte && !a) a = await T().akten.akteAnlegen(soll.akte, p ? p.id : null);
       if (!p && !a && !soll.absender) return null;
-      await T().akten.zuordnen(docId, { akten: a ? [...new Set([...b.akten, a])] : b.akten, personen: p ? [...new Set([...b.personen, p.id])] : b.personen, absender: soll.absender || b.absender[0] || null });
-      return async () => { await T().akten.zuordnen(docId, { akten: b.akten, personen: b.personen, absender: b.absender[0] || null }); };
+      // je Angabe (0.9.58): „Rückgängig“ nimmt nur zurück, was diese Karte gesetzt hat
+      const { vorher } = await T().akten.zuordnenAendern(docId, { aktenDazu: a ? [a] : [], personenDazu: p ? [p.id] : [], ...(soll.absender ? { absender: soll.absender } : {}) });
+      return async () => { await T().akten.zuordnenAendern(docId, { aktenWeg: a && !vorher.akten.includes(a) ? [a] : [], personenWeg: p && !vorher.personen.includes(p.id) ? [p.id] : [], ...(soll.absender ? { absender: vorher.absender } : {}) }); };
     };
     return async (v: Vorschlag): Promise<VorschlagUrteil> => {
       if (v.art === "verbesserung") { const ort = ortJetzt || "Private Akte", bilder = bilderJetzt;

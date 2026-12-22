@@ -913,3 +913,9 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .rahmenfenster{padding-bottom:var(--unten-frei)}
 .stapelrahmen{height:calc(100% - var(--unten-frei))}
 #main::after{height:calc(4.5rem + var(--unten-frei))}
+/* 0.9.58 Angefangene Eingabe: eine schmale Zeile über der Startseite */
+.angefangen{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 6px 3px 12px;margin:0 0 8px;font-size:13px}
+.angefangen .knopf.klein,.angefangen .rund.klein{min-height:28px;height:28px;flex:none}.angefangen .rund.klein{width:28px}
+.angefangen span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 0.9.58 (Probe rahmen.cjs, auf main rot seit dem breiteren „Sortieren“ von 0.9.54): schmal bricht die Zeile um, statt links über die Kante zu ragen */
+@media(max-width:699px){.ekopf .sortzeile{flex:1 1 auto}}
