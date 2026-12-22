@@ -2363,6 +2363,19 @@ const kalKastenKnoepfe = () => [['notizen', 'notiz', 'Notizen'], ['tagebuch', 'b
   `<button class="geist kalkasten${kalKaesten[k] ? ' an' : ''}" data-a="kal-kasten" data-k="${k}" aria-label="${t}" title="${t}" aria-pressed="${!!kalKaesten[k]}">${ic(i)}</button>`).join('');
 /* In der Pro-App gibt es kein ../ neben der Akte: dort die veröffentlichte Adresse (Android/Windows öffnen sie im Browser bzw. der installierten App). */
 const FAMILIENBUERO = window.PA_PRO ? 'https://lausiklauskn-png.github.io/Familienbuero-Pro/' : '../Familienbuero-Pro/';
+/* KI-Richter im Mycel-Netz aus (0.9.61, Befund HS-WPP 22.12.2026): Mycel-Fenster, Pinnwand und Such-Tool von Private Brain können Frage und Treffer-Titel im Klartext
+   an einen KI-Anbieter schicken (ab Werk aus, eigener Schlüssel). In der Akte ist das ausgeblendet und gesperrt, bis Sage-Protokol es an der Quelle behebt.
+   Die Hülle greift von außen in den Rahmen derselben Adresse – die Klone bleiben gleich, auch Fenster im Rahmen (Werkzeuge von Private Brain) sind dabei.
+   Die Suche nach Bedeutung bleibt. */
+const RICHTER_ORTE = '.pbpin-judgectl,.judge-ctl,.sbkim-sw-richterrow,label[for="sbkim-sw-richter"],label[for="sbkim-sw-view-ki"]', RICHTER_WORT = /^\s*(?:🧠|⚖️)\s*(?:KI-Richter|AI judge)/;
+function richterAus(w){ let d; try { d = w.document; if (!d || !d.documentElement || d.__paRichterAus) return; d.__paRichterAus = true; } catch { return; } // fremde Adresse
+  const nein = () => Promise.reject(new w.Error('Der KI-Richter ist in der Privaten Akte aus.')), zu = m => { if (!m || m.__paRichterAus) return m;
+    try { const neu = Object.create(m); Object.defineProperties(neu, { __paRichterAus:{ value:true }, hybridMatch:{ value:nein, enumerable:true }, queryLocalJudged:{ value:nein, enumerable:true } }); return neu; } catch { return m; } };
+  let match = zu(w.SbkimMatch); try { Object.defineProperty(w, 'SbkimMatch', { configurable:true, enumerable:true, get:() => match, set:v => { match = zu(v); } }); } catch { w.SbkimMatch = match; }
+  const holen = w.fetch; w.fetch = function (u, o) { if (o && typeof o.body === 'string' && /ABSICHT der Frage erfüllt/.test(o.body)) return nein(); return holen.apply(this, arguments); }; // Pinnwand: eigener Weg ohne Modul 04
+  const weg = e => { if (e && e.style) e.style.setProperty('display', 'none', 'important'); }, sehen = () => { d.querySelectorAll(RICHTER_ORTE).forEach(weg); d.querySelectorAll('button').forEach(b => { if (RICHTER_WORT.test(b.textContent)) weg(b.parentElement && b.parentElement.querySelector('select,input[type=password]') ? b.parentElement : b); });
+    d.querySelectorAll('iframe').forEach(f => { if (f.__paRichter) return; f.__paRichter = true; const hin = () => { try { richterAus(f.contentWindow); } catch { /* fremd */ } }; f.addEventListener('load', hin); hin(); }); };
+  let dran = false; new w.MutationObserver(() => { if (dran) return; dran = true; w.setTimeout(() => { dran = false; sehen(); }, 60); }).observe(d.documentElement, { childList:true, subtree:true }); sehen(); }
 function fRahmen(was, frage = '', dateien = null){
   const r = RAHMEN[was]; zu(); rahmen.was = was; rahmen.wartet = dateien;
   $('rahmenort').innerHTML = `<div class="rahmenfenster" style="${r.stil}" role="dialog" aria-modal="true" aria-label="${r.name}">
@@ -2372,6 +2385,7 @@ function fRahmen(was, frage = '', dateien = null){
   /* Lädt im Rahmen je die ungepatchte Startseite des Klons (Neuladen, Link „zurück zur App“), kommt gleich wieder die Seite mit Brücke. */
   const f = $('rahmen');
   if (rahmenAlt && !r.url) { const alt = rahmenAlt; alt.then(() => { if ($('rahmen') === f) f.src = adresse; }); } // der alte schreibt noch: erst danach laden, sonst sieht der neue den Stand davor
+  f.addEventListener('load', () => richterAus(f.contentWindow));
   if (r.url) { f.src = r.url + (frage.startsWith('#') ? frage : ''); return; } // #mail: Private Brain gleich im Postfach (P16b)
   f.addEventListener('load', () => { try { const w = f.contentWindow; if (!w.document.documentElement.dataset.paEingebettet && /(~rahmen|\/|\/index\.html)$/.test(w.location.pathname)) f.src = `./rahmen/${r.seite}?v=${FASSUNG}`; } catch { /* fremde Seite: bleibt */ } });
   if (!rahmenAlt) f.src = adresse;

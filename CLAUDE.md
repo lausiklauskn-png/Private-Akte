@@ -62,6 +62,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Seitentext der Dokumentansicht gehört zu SEINEM Dokument** (`stuecke`/`ebeneVon` in `dokument.js`): Lesefehler oder Wechsel mitten im Lesen lehnen ab, nie leer, nie fremder Text (Vorarbeit für
   `pro-markieren.js` Fassung 7: verlorene Striche; kommt mit der Freigabe von HS5, samt Option `notstand`). Probe `dokument-0958` 42 (GEGEN=5 → rot).
 - Später: Lesestelle beim Klappen, Falz, `windowSoftInputMode="adjustResize"`/Tastatur im Querformat, Probe im Emulator.
+- **KI-Richter im Mycel-Netz aus** (HS5 22.12., Befund HS-WPP: er schickt Frage und Treffer-Titel im Klartext an einen KI-Anbieter; ab Werk aus, eigener Schlüssel). In der PA nur über Private Brain im Rahmen
+  erreichbar (Mycel-Fenster, Pinnwand, Such-Tool). `richterAus(w)` in `app.js` blendet die Schalter aus und sperrt den Aufruf, auch in Fenstern im Rahmen; die Klone bleiben gleich, die Suche nach Bedeutung bleibt.
+  Wieder herausnehmen, wenn Sage-Protokol es an der Quelle behebt. Workflow PDF lädt das Netz im Rahmen nicht. Probe `tests/ki-richter-aus-0961.cjs` 11 (GEGEN=1 → 4 rot), im Job `datenschutz`.
 - **CI:** `pdf-rein-0960` und `bereinigt-0960` samt Gegenproben laufen im Job `datenschutz` mit.
 
 ## Drei-Tasten-Leiste quer am Handy (22.12.2026, HS5 nach Klaus' Fund an Workflow PDF Pro) – mit 0.9.61
