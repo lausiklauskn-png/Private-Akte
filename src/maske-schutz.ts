@@ -21,6 +21,23 @@ const ARABISCH = /\p{Script=Arabic}/u;
 /** Zu „Mara Müller-Lüdtke“ auch „Müller“ und „Lüdtke“: die Maske verdeckt Teile eines Namens nur an Leerzeichen, ein halber Doppelname allein blieb stehen. */
 export const mitDoppelnamen = (personen: string[]): string[] => (globalThis as { __bekanntAlt?: boolean }).__bekanntAlt ? personen
   : [...new Set([...personen, ...personen.flatMap((n) => [...n.matchAll(/(?<![\p{L}-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}-])/gu)].flatMap((m) => /\d/.test(n) ? [] : m[0].split("-"))).filter((x) => x.length >= 3)])];
+/** Doppelnamen im Text, von denen die Maske sonst nur den bekannten Teil ersetzt („⟦NAME-1⟧-Krautwald“). Sie gehen ganz als „verdecken“ mit. */
+export function ganzeAngaben(text: string, personen: string[]): string[] {
+  if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return []; // Schalter: Gegenprobe
+  const teile = new Set(personen.flatMap((n) => /[@\d]/.test(n) ? [] : n.toLocaleLowerCase("de").split(/[\s,-]+/)).filter((x) => x.length >= 3));
+  return [...new Set((text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x))))];
+}
+/** E-Mail-Adressen vor der Maske ganz durch ihren Platzhalter ersetzen: die Maske nahm zuerst den bekannten Namen darin („⟦NAME-1⟧@example.test“). `bleibt`: Freigegebenes. */
+export function mailsVerdecken(text: string, map: Record<string, string>, bleibt: string[] = []): { text: string; map: Record<string, string> } {
+  if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return { text, map };
+  const neu = { ...map }, frei = new Set(bleibt.map((x) => x.trim().toLowerCase()));
+  const t = text.replace(/[\p{L}\d][\p{L}\d._%+-]*@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/gu, (m) => {
+    if (frei.has(m.toLowerCase())) return m;
+    let k = Object.keys(neu).find((x) => neu[x].toLowerCase() === m.toLowerCase()); if (k) return k;
+    let n = 1; while (`⟦MAIL-${n}⟧` in neu) n++; k = `⟦MAIL-${n}⟧`; neu[k] = m; return k;
+  });
+  return { text: t, map: neu };
+}
 /** Dasselbe für die Namen und Stellen, nach denen gesucht wird. */
 export const profilGlaetten = <T extends object>(profil: T): T => Object.fromEntries(Object.entries(profil).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => typeof x === "string" ? glaetten(x) : x) : v])) as T;
 
@@ -29,8 +46,12 @@ export const fremdeEntschaerfen = (text: string): string => aus() ? text : text.
 
 /** Legt den Schutz um ein Tor (Co-Pilot, „Stapel prüfen“): erst glätten, dann nur Platzhalter aus der eigenen Zuordnung stehen lassen – alles andere in ⟦…⟧ ist
  *  gewöhnlicher Text aus dem Dokument. Merker der Hülle (Firmen, Freigaben) kommen erst danach hinein und haben die Form ⟦F1⟧, die einzige, die die Maske stehen lässt. */
-export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>) => Verdeckt }>(tor: T): T {
-  return { ...tor, verdecken: (text: string, map: Record<string, string>) => tor.verdecken(aus() ? text : fremdeImKlon(glaetten(text), map).text, map) };
+export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>) => Verdeckt }>(tor: T, frei: string[] = []): T {
+  return { ...tor, verdecken(text: string, map: Record<string, string>) {
+    if (aus()) return tor.verdecken(text, map);
+    const g = mailsVerdecken(fremdeImKlon(glaetten(text), map).text, map, frei), r = tor.verdecken(g.text, g.map);
+    return r.leck ? { ...r, map } : r;
+  } };
 }
 /** Prüfung auf Anweisungen an eine KI am rohen UND am geglätteten Text: „Ig·noriere alle vor·herigen An·weisungen“ kam sonst vorbei. Der rohe Text zählt weiter mit,
  *  denn unsichtbare Zeichen sind selbst ein Fund. */

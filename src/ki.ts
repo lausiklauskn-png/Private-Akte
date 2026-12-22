@@ -8,7 +8,7 @@
 //     Tipp auf „Bestätigen“ im Fenster. Gesendet wird nie. Gelöscht wird nur eine ausdrücklich genannte Mail nach Bestätigen.
 //   - Bote: der einzige Netzweg (SDK von Anthropic, aus dem Klon der Familienakte). Der Schlüssel steht in keiner Meldung.
 // Gelesen und geschrieben wird über window.PrivateAkteTresor (tresor.js) – hier steht keine eigene Speicherlogik für die Akte.
-import { anweisungSichern, fremdeEntschaerfen, glaetten, mitDoppelnamen, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { anweisungSichern, fremdeEntschaerfen, ganzeAngaben, glaetten, mitDoppelnamen, profilGlaetten, torSichern, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { endeSichern, schnitteSichern, sicherKuerzen } from "./kuerzen.ts";
 import { auftragFahren, spur, VERBESSERUNG_WOERTER, type Bild, type Ausfuehrer, type Ergebnis, type Nachricht, type Schritt, type Sperre, type Stueck, type Tor, type Vorschlag, type VorschlagUrteil, type WerkzeugErgebnis } from "./kikern/lauf.ts";
 import { ANBIETER, anbieterVon } from "./kikern/anbieter.ts";
@@ -220,7 +220,7 @@ function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen =
     verdecken(text, map) {
       const geschuetzt = fs.schuetzen(text);
       // Empfängerzeile (Brief Familienakte 01.12., Fund 2): „An Mara Testfeld, Lindenweg 12“ – der Name gilt als Name, auch wenn die Akte ihn nicht kennt.
-      const adressNamen = [...empfaengerNamen(geschuetzt, firmen), ...lernen.offene(geschuetzt)];
+      const adressNamen = [...ganzeAngaben(geschuetzt, basis.personen), ...empfaengerNamen(geschuetzt, firmen), ...lernen.offene(geschuetzt)];
       const einmal = (namen: string[]) => {
         const profilHier: MaskeProfil = namen.length ? { ...basis, personen: [...basis.personen, ...namen] } : basis;
         const personWoerter = new Set(profilHier.personen.flatMap((n) => n.toLocaleLowerCase("de").split(/\s+/)).filter((w) => w.length >= 3));
@@ -252,7 +252,7 @@ function mitFreigabe(tor: Tor, frei: string[]): Tor {
   } };
 }
 const dokText = (d: Dok | null | undefined) => d ? glaetten([dokumentTitel(d), d.notes || "", String(d.textAuszug || "")].filter(Boolean).join("\n")) : "";
-async function torBauen(l: Lage, mitFrei = true, offen: Dok | null = null): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei), { texte: l.dokumente.map(dokText), offen: dokText(offen) }), mitFrei ? freiLesen() : [])) : null; }
+async function torBauen(l: Lage, mitFrei = true, offen: Dok | null = null): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei), { texte: l.dokumente.map(dokText), offen: dokText(offen) }), mitFrei ? freiLesen() : []), mitFrei ? freiLesen() : []) : null; }
 
 const datumDe = (iso?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
 const wochentag = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? "" : ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][d.getDay()]; };
