@@ -119,6 +119,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Heraus:** `untenFreiAnbinden/Messen/Senden` und `pa_unten_frei` (0.9.56); ein gemerkter alter Wert wird nicht mehr gelesen, sonst stünde alles doppelt eingerückt. `--sicher-*` bleibt nur Schutz für Browser und Rahmen (in der App 0).
 - **Freigegeben (HS5 22.12.; HS-WPP im Emulator: API 31, 32, 36, WebView 124/133/145).** Die Rechenprobe `FensterRaenderTest.java` kommt mit demselben Pin mit und läuft in `android.yml`. Eigener Lauf „Handy-Ränder im
   Emulator“ (`handy-raender.yml`, `tools/ci/handy-raender.sh`, `HandyRaenderTest`): Android 12L und 16, hochkant, quer, freies Fenster; zuerst die Hülle von 0.9.61 als Gegenprobe. Kein echtes Gerät, kein Samsung DeX.
+  **Gemessen 22.12. (Lauf 51113082487):** neu in allen Lagen frei; alte Hülle auf 12L im freien Fenster 110 px verschoben, erster Knopf 89 px verdeckt. **Falle:** Drei-Tasten-Leiste nur mit `enable-exclusive` einschalten, sonst meldet
+  12L die Höhe der Wischleiste und zeichnet trotzdem Tasten – Messwerte immer mit dem Bild vergleichen.
 - Probe `tests/fenster-raender-0962.cjs` 42 (hochkant, quer, Tablet, freies Fenster; gestelltes Modell aus den Dateien der Hülle, kein Gerät;
   GEGEN=1 Hülle 0.9.61 → 8 rot, 2 ohne FensterRaender → 8 rot, 3 alter gemerkter Wert → 6 rot), `test-native` + 4. Java nur in der CI gebaut, am Gerät ungeprüft.
 
