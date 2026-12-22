@@ -29,10 +29,11 @@ const GROSS = new RegExp(`(?<![\\p{L}\\p{N}])(\\p{Lu}{3,})${UNSICHTBAR}(\\p{Lu}{
 export const grenzenZeigen = (text: string): string => langeWoerter((globalThis as { __grenzenAlt?: boolean }).__grenzenAlt ? text
   : text.replace(WEICH, (z, a: string, b: string) => namenOhneAnrede(`${a} ${b}`).length ? `${a} ${b}` : `${a}-${b}`).replace(GRENZE, " ").replace(GROSS, (z, a: string, b: string) => namenOhneAnrede(`${titel(a)} ${titel(b)}`).length ? `${a} ${b}` : z));
 /** „Ab-Ab-Ab-…“: im Straßenmuster der Maske (Familienakte, behoben dort mit 2.28.138; Fund des Datei-Organizers, HS5 22.12.2026) verdoppelt jeder groß beginnende Teil die Rechenzeit,
- *  26 Teile hielten die App an. Nach zwölf Teilen kommt darum ein Zeilenwechsel – so lange Namen, Straßen oder Kennungen gibt es nicht. */
+ *  26 Teile hielten die App an. Nach zwölf Teilen kommt darum ein Zeilenwechsel – so lange Namen, Straßen oder Kennungen gibt es nicht.
+ *  Ebenso nach 1000 Buchstaben am Stück: dasselbe Muster setzt an jedem Buchstaben neu an (50 000 Buchstaben: 6 s, Fund hier 22.12.2026, auch in 2.28.138). */
 function langeWoerter(text: string): string {
   if ((globalThis as { __langeWoerterAlt?: boolean }).__langeWoerterAlt) return text;
-  return text.replace(/[\p{L}\p{M}\d.'\-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/gu, (wort) => { let n = 0; return wort.length < 26 ? wort : wort.replace(/[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/g, (strich, ort: number) => ++n >= 12 && /^\p{Lu}/u.test(wort.slice(ort + strich.length, ort + strich.length + 2)) ? (n = 0, strich + "\n") : strich); });
+  return text.replace(/\p{Script=Latin}{1000}(?=\p{Script=Latin})/gu, "$&\n").replace(/[\p{L}\p{M}\d.'\-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/gu, (wort) => { let n = 0; return wort.length < 26 ? wort : wort.replace(/[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/g, (strich, ort: number) => ++n >= 12 && /^\p{Lu}/u.test(wort.slice(ort + strich.length, ort + strich.length + 2)) ? (n = 0, strich + "\n") : strich); });
 }
 /** Seit Familienakte 2.28.136 (e86aa65) glättet die Maske selbst, nur für die Erkennung: der übrige Text und die Zuordnung behalten ihre Zeichen, der Rückweg ergibt
  *  Byte für Byte den Ausgangstext. Sieht sie dabei weniger als die Hülle (Gedankenstrich U+2014 zwischen Ziffern …), bekommt sie weiter den geglätteten Text. */
