@@ -61,6 +61,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   war noch nicht auf `main`; sie folgt mit der nächsten Fassung.
 - Probe `tests/pdf-rein-0960.cjs` 92 (GEGEN=1 Baustein aus, 2 ohne Weiche der Rahmen, 3 Warnung verschwiegen, 4 Hinausgeben ohne Reinigen, 5 nur Verwaistes → je rot), `test-native` + 1. Fotos
   `docs/vorschau/pdf-rein-0960/`. Private Brain nur auf die Reihenfolge der Skripte geprüft; am Gerät ungeprüft.
+- **CI (HS5 22.12.):** Job `datenschutz` in `pruefung.yml` läuft am gebauten Web-Paket: pdf-rein, bereinigt, beide Masken-Proben, Verlust, dazu ihre Gegenproben über `tests/gegenprobe.mjs <probe> <Nummern>`
+  (startet mit GEGEN=n, erwartet Rot; Abbruch oder Grün = Fehler). **Regel: Code 1 heißt in jeder Probe „etwas ist rot“, nie umgekehrt.** Die übrigen Oberflächenproben folgen nach 0.9.60 als eigener Job.
 - **`tests/probe.cjs` und `kalender-tag-stift.cjs` enden bei Fehlern jetzt mit Code 1** (vorher immer 0 – ein Fehler am Handy blieb darum in 0.9.59 unbemerkt: die Erwartung „Einrichten zuerst“ im
   ⋯-Fenster war seit „Einstellungen“ veraltet, die App selbst stimmt).
 
