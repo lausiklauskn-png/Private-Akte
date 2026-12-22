@@ -69,6 +69,8 @@ jobs:
         run: node tests/ki-richter-aus-0961.cjs
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs
+      - name: Kein Strich geht verloren
+        run: node tests/striche-nachtrag-0963.cjs
       # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn.
       - name: Alte Stände für die Gegenproben holen
         run: git fetch --no-tags --depth=1 --filter=blob:none origin 2c5911245ebfb668aee9510031dccc17911832ab e217b35567caaeac42ecaa36bbd5c4d8ff4efcbc b0a67619f3aa69382ae797c69b58c89359ff847f
@@ -84,6 +86,7 @@ jobs:
           node tests/gegenprobe.mjs strassen-0962 1 2 || s=1
           node tests/gegenprobe.mjs striche-0963 1 || s=1
           node tests/gegenprobe.mjs telefon-0963 1 2 3 || s=1
+          node tests/gegenprobe.mjs striche-nachtrag-0963 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           node tests/gegenprobe.mjs verlust-0958 1 || s=1

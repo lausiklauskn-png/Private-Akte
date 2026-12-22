@@ -20,6 +20,12 @@ const KOPF = ["Name", "Vorname", "Geburtsdatum"], ZEILEN = [["Testfeld", "Mara",
 const tab = (t, k = KOPF, z = ZEILEN) => [k, ...z].map((x) => x.join(t)).join("\n");
 const zurueck = (t, map) => Object.entries(map).reduce((a, [k, v]) => a.split(k).join(v), t).replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "");
 for (const [weg, f] of Object.entries(WEGE)) {
+  { // Hinweis PB (22.12.): Teile eines Doppelnamens gelten einzeln, Teile eines Gebiets nicht; das Profil geht immer vor
+    const da = [["Verkehrsverbund Rhein-Main\nFahrplan am Main und am Rhein.", "am Main und am Rhein"], ["Rhein-Main-Verkehrsverbund\nAm Main.", "Am Main."], ["Bezirk Tempelhof-Schöneberg\nIn Schöneberg.", "In Schöneberg."], ["Regionalbahn Rhein-Neckar\nAm Neckar.", "Am Neckar."], ["Allianz Kfz-Haftpflicht Vertrag\nDie Haftpflicht läuft.", "Die Haftpflicht läuft"]].filter(([t, b]) => !f(t).text.includes(b)).map(([t]) => t);
+    soll(`${weg}, Gebiet oder Fachwort mit Bindestrich: die Teile bleiben lesbar`, !da.length, da.join(" / "));
+    const zu = [["Sehr geehrte Frau Müller-Lüdtke,\nLüdtke zahlt, Müller auch."], ["Roland Müller-Lüdtke\nLüdtke zahlt, Müller auch."], ["Vermieter: Müller-Lüdtke\nLüdtke zahlt, Müller auch."], ["Bezirk Müller-Lüdtke\nLüdtke zahlt, Müller auch.", ["Mara Müller-Lüdtke", "Müller-Lüdtke"]]].filter(([t, v]) => /Müller|Lüdtke/.test(f(t, v).text)).map(([t]) => t);
+    soll(`${weg}, Doppelname mit Anrede, Vorname, Rolle oder aus dem Profil: beide Teile verdeckt`, !zu.length, zu.join(" / "));
+    const w = f("Winter zahlt morgen.", ["Ole Winter"]); soll(`${weg}, Name aus dem Profil, der auch ein gewöhnliches Wort ist: das Profil geht vor`, !/Winter/.test(w.text), w.text); }
   for (const [n, t] of [["Tabulator", "\t"], ["ein Leerzeichen", " "], ["mehrere Leerzeichen", "    "], ["Semikolon", ";"], ["Strich", " | "], ["Komma", ","]]) {
     const roh = `Unterlagen 2026\n\n${tab(t)}\n\nMiete 880,00 €`, r = f(roh);
     soll(`${weg}, Tabelle mit ${n}: nichts lesbar, der Rest bleibt, der Rückweg stimmt`, !noch(r.text).length && !r.leck && /Miete 880,00 €/.test(r.text) && /Geburtsdatum/.test(r.text) && zurueck(r.text, r.map) === roh, r.text.replace(/\n/g, "⏎"));
@@ -30,6 +36,7 @@ for (const [weg, f] of Object.entries(WEGE)) {
   { const t = "Name\tMenge\tPreis\nSchrauben\t12\t4,80 €\nWinkel\t3\t9,10 €\n\nStadtwerke Beispielhausen GmbH, Name und Vorname bitte angeben.\nIm Winter gilt Tarif B."; const r = f(t); soll(`${weg}, Warentabelle und gewöhnlicher Satz bleiben lesbar`, r.text.includes(t), r.text); }
   { const r = f("jörg müller zahlt. Müller war da, Jörg auch.", ["Jörg Müller"]); soll(`${weg}, bekannte Person ohne Anrede: nichts lesbar`, !/müller|jörg/i.test(r.text), r.text); }
   { const r = f("Mara Müller-Lüdtke kommt. Mara ruft an, Lüdtke auch.", ["Mara Müller-Lüdtke"]); soll(`${weg}, bekannter Doppelname: kein Teil lesbar`, !/Mara|Müller|Lüdtke/.test(r.text), r.text); }
+  { const r = f("Sehr geehrte Frau Mara Müller-Lüdtke,\nLüdtke zahlt morgen, Müller auch."); soll(`${weg}, Doppelname aus dem Brief selbst, danach nur ein Teil: verdeckt`, !/Mara|Müller|Lüdtke/.test(r.text) && !r.leck, r.text); }
   { const r = f("Mara Müller-Lüdtke kommt."); soll(`${weg}, Doppelname ohne Profil: kein Teil lesbar`, !/Mara|Müller|Lüdtke/.test(r.text), r.text); }
   { const r = f("Sehr geehrte Frau Mara Testfeld, IBAN DE89 3704 0044 0532 0130 00\na@b.test c@d.test e@f.test g@h.test"); soll(`${weg}, vier Mail-Adressen im Brief: Name und IBAN trotzdem verdeckt`, !/Testfeld|DE89|@/.test(r.text) && !r.leck, r.text); }
   { const r = f("Bitte an mara@example.test schreiben.", ["Mara Testfeld"]); soll(`${weg}, Mail-Adresse einer bekannten Person: ganz verdeckt`, /an ⟦MAIL-1⟧ schreiben/.test(r.text), r.text); }

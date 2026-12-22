@@ -89,6 +89,21 @@ async function tx<T>(art: IDBTransactionMode, tun: (s: IDBObjectStore) => IDBReq
   const d = await db(); try { return await new Promise<T>((ja, nein) => { const t = d.transaction("entwurf", art), r = tun(t.objectStore("entwurf")); t.oncomplete = () => ja(r.result); t.onerror = t.onabort = () => nein(t.error); }); } finally { d.close(); }
 }
 
+/* Striche in Arbeit (0.9.63, Markier-Baustein 4.1): jeder angenommene Schritt liegt hier, bis er im Entwurf steht. Bricht die App mittendrin ab, trägt sie ihn beim
+   nächsten Start nach. Gespeichert wird nur Lage, Art, Farbe und ein selbst geschriebener Notiztext, kein Seitentext. `fenster`: Einträge eines Fensters, das noch
+   läuft (Web-Sperre), gehören ihm und werden nicht angefasst. */
+export const STRICHE_DB = "PrivateAkteStriche1";
+export type Strich = { nr?: number; k: string; op: unknown; wo: number[]; seiten: unknown[]; druck?: unknown; fenster: string };
+const FENSTER = globalThis.crypto?.randomUUID?.() || String(Math.random()), SPERRE = "pa-striche-";
+let strichDb: Promise<IDBDatabase> | null = null;
+function striche<T>(art: IDBTransactionMode, tun: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T> {
+  strichDb ||= new Promise<IDBDatabase>((ja, nein) => { const r = indexedDB.open(STRICHE_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("striche", { keyPath: "nr", autoIncrement: true }); r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); strichDb = null; }; ja(r.result); }; r.onerror = () => { strichDb = null; nein(r.error); }; });
+  return strichDb.then((d) => new Promise<T>((ja, nein) => { const t = d.transaction("striche", art), r = tun(t.objectStore("striche")); t.oncomplete = () => ja((r ? r.result : undefined) as T); t.onerror = t.onabort = () => nein(t.error); }));
+}
+let gesperrt = false;
+function fensterSperren() { const l = globalThis.navigator?.locks; if (gesperrt || !l) return; gesperrt = true; void l.request(SPERRE + FENSTER, () => new Promise(() => { /* bis das Fenster zu ist */ })).catch(() => { gesperrt = false; }); }
+async function fremdeFenster(): Promise<Set<string>> { try { return new Set(((await navigator.locks.query()).held || []).map((x) => String(x.name)).filter((n) => n.startsWith(SPERRE)).map((n) => n.slice(SPERRE.length))); } catch { return new Set(); } }
+
 export function dokumentBauen({ sperre, kurz, bearbeitet }: Hilfe) {
   async function ablegen(quellen: string[], datei: File, a: { titel: string; notiz: string; datum: string | null; bereich: string; text: string; betraege?: never; art: string }) {
     const h = await browserVault(), { relations } = await readLocalVaultData(h), links = new Map<string, { toType: never; toId: string; relationType: string }>();
@@ -122,6 +137,25 @@ export function dokumentBauen({ sperre, kurz, bearbeitet }: Hilfe) {
       const datei = new File([await eigenerName(bytes, true) as BlobPart], `${t.replace(/[\\/:*?"<>|]+/g, "_")}.pdf`, { type: "application/pdf" }); let text = ""; try { text = (await textLesen(datei)).text; } catch { /* ohne Text */ }
       return ablegen([...new Set(quellen)].filter((q) => docs.some((x) => x.id === q)), datei, { titel: t, notiz: "", datum: d?.documentDate || null, bereich: d?.category || "Sonstiges", text, art: ZUSAMMEN_AUS });
     }); },
+    /** Was in der Akte liegt (Entwurf vor Datei), auch wenn es nicht offen ist; null = die Unterlage gibt es nicht mehr. Ein Lesefehler bleibt ein Fehler. */
+    async stand(id: string): Promise<{ bytes: Uint8Array; seitenNeu: boolean } | null> {
+      const e = await tx<Entwurf | undefined>("readonly", (s) => s.get(id)), d = ((await listLocalDocuments(await browserVault())) as Array<Dok & { aussortiert?: boolean }>).find((x) => x.id === id);
+      if (!d || d.aussortiert) return null; if (e) return { bytes: e.bytes, seitenNeu: e.seitenNeu };
+      const f = await readLocalDocumentFile(await browserVault(), id); if (!istPdf(f) && !istBild(f)) return null;
+      return { bytes: istPdf(f) ? new Uint8Array(await f.arrayBuffer()) : await bildAlsPdf(f), seitenNeu: false };
+    },
+    striche: {
+      merken: (e: Omit<Strich, "nr" | "fenster">) => { fensterSperren(); return striche<IDBValidKey>("readwrite", (s) => s.add({ ...e, fenster: FENSTER })) as Promise<number>; },
+      druck: (nr: number, druck: unknown) => striche("readwrite", (s) => { const r = s.get(nr); r.onsuccess = () => { if (r.result) s.put({ ...r.result, druck }); }; }),
+      weg: (nrn: number[]) => striche("readwrite", (s) => { for (const n of nrn) s.delete(n); }),
+      /** Übrig gebliebenes früherer Fenster. */
+      lesen: async (): Promise<Strich[]> => { const n = await indexedDB.databases?.(); if (n && !n.some((x) => x.name === STRICHE_DB)) return []; const alle = (await striche<Strich[]>("readonly", (s) => s.getAll())).filter((e) => e.fenster !== FENSTER);
+        for (let i = 0; ; i++) { const da = await fremdeFenster(), l = alle.filter((e) => !da.has(e.fenster)); if (l.length === alle.length || i >= 4) return l; await new Promise((r) => setTimeout(r, 300)); } }, // nach einem Neuladen gibt der Browser die Sperre des alten Fensters etwas später frei
+      /** Das Dokument heißt nach dem Speichern anders: die neue Fassung. */
+      umziehen: (von: string, nach: string) => striche("readwrite", (s) => { const r = s.openCursor(); r.onsuccess = () => { const c = r.result; if (!c) return; if (c.value.k === von && c.value.fenster === FENSTER) c.update({ ...c.value, k: nach }); c.continue(); }; }),
+      /** Nur ein Fenster trägt nach. */
+      allein: <T>(tun: () => Promise<T>): Promise<T> => globalThis.navigator?.locks ? navigator.locks.request("pa-striche-nachtragen", tun) as Promise<T> : tun(),
+    },
     entwurf: {
       lesen: (id: string) => tx<Entwurf | undefined>("readonly", (s) => s.get(id)),
       schreiben: (e: Entwurf) => tx("readwrite", (s) => s.put(e)),

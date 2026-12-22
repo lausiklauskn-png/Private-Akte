@@ -5,7 +5,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const BASIS = process.env.BASIS || 'http://127.0.0.1:8765/', GEGEN = process.env.GEGEN || '', WURZEL = path.join(__dirname, '..'), FOTOS = process.env.PA_FOTOS && path.join(WURZEL, 'docs/vorschau/dokument-0958');
 const GEGENPROBEN = { 1:['try { await entwurfSichern(); }', 'try { }'], 2:["|| abdruck() !== D.anfang) return false;", "|| true) return false;"], 3:["(p.seite === 'r' ? lb : 0) + 'px'); d.style", "0 + 'px'); d.style"], 4:["if (v) s.node.set(n, v);", ";"],
-  5:["throw new Error('Es ist inzwischen ein anderes Dokument offen.');", ';'] };
+  5:['if (sitzung !== undefined && sitzung !== D.sitzung) return fremdeStuecke(i, sitzung);', ''] };
 let gruen = 0; const rot = []; const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok || !mehr ? '' : ` – ${mehr}`}`); };
 if (FOTOS) fs.mkdirSync(FOTOS, { recursive:true });
 async function seite(b, w, h, mehr = {}){
@@ -100,7 +100,7 @@ const TEILE = {
       await fLeser(a); await wart(); const alt = PADok._sitzung(), pdf = PADok._pdf(), echt = pdf.getPage.bind(pdf); let los; const halt = new Promise(r => { los = r; }); pdf.getPage = async n => { await halt; return echt(n); };
       const mitten = erg(PADok._stuecke(1, alt)); await PADok.zu(); await fLeser(b); await wart(); los(); const eins = await mitten, zwei = await erg(PADok._stuecke(0, alt)), neu = await erg(PADok._stuecke(0, PADok._sitzung()));
       const p2 = PADok._pdf(), g2 = p2.getPage; p2.getPage = async () => { throw new Error('gestellt'); }; const kaputt = await erg(PADok._stuecke(1, PADok._sitzung())); p2.getPage = g2; const danach = await erg(PADok._stuecke(1, PADok._sitzung())); await PADok.zu(); return { eins, zwei, neu, kaputt, danach }; }, [await p.anlegen('Alpha', 2), await p.anlegen('Bravo', 2)]);
-    soll('Dokument gewechselt, während der Seitentext kommt: abgelehnt, nie der Text des anderen', w.eins === 'abgelehnt' && w.zwei === 'abgelehnt' && /Bravo/.test(w.neu), JSON.stringify(w)); soll('Lesefehler lehnt ab und gilt nicht als „kein Text“; danach kommt der Text', w.kaputt === 'abgelehnt' && /Bravo/.test(w.danach), JSON.stringify(w));
+    soll('Dokument gewechselt, während der Seitentext kommt: abgelehnt oder der eigene Text, nie der des anderen', w.eins === 'abgelehnt' && /Alpha Blatt 1/.test(w.zwei) && !/Bravo/.test(w.zwei) && /Bravo/.test(w.neu), JSON.stringify(w)); soll('Lesefehler lehnt ab und gilt nicht als „kein Text“; danach kommt der Text', w.kaputt === 'abgelehnt' && /Bravo/.test(w.danach), JSON.stringify(w));
     await p.auf(foto); soll('Foto öffnet sich in derselben Ansicht, ohne Änderung entsteht nichts', await p.evaluate(() => PADok.stand.seiten === 1)); const n = (await p.liste()).length; await p.evaluate(() => PADok.zu()); soll('Foto nur angesehen: keine Fassung', (await p.liste()).length === n);
     if (FOTOS) { const g2 = await seite(b, 2000, 1125), i2 = await g2.anlegen('Bescheid', 3); await g2.auf(i2); await g2.click('[data-wz=markieren]'); await g2.strich(0.163); await ruhe(g2); await g2.foto('2-markiert'); }
     soll('Teil 3 ohne Seitenfehler', !p.fehler.length, p.fehler.join(' | '));

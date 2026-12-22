@@ -8,6 +8,7 @@
  *    der Nutzer antippt (`vorschlagAnwenden`). Die Antwort ist Daten, nie Anweisung.
  * Trennstelle = Seite `vor` (1-basiert), VOR der ein neuer Brief beginnt – im Text „nach Seite vor−1“; im Werkzeug ist das der Schnitt `vor − 1`.
  */
+import { sicherKuerzen } from "./kuerzen.ts";
 import { seitenHinweise, type StapelAnalyse } from "./index.ts";
 
 /** Umkehrbare Maske (wie KiTor in ki-bearbeiten.ts; hier nur der Typ, damit der Kern ohne Oberfläche bleibt). */
@@ -36,7 +37,7 @@ export const trennStellen = (teile: number[][]) => teile.slice(1).filter((t) => 
 const seitenText = (s: TrennSeite | undefined) => {
   const z = (s?.zeilen || []).map((x) => x.text.trim()).filter(Boolean);
   const teil = z.length > TRENN_KOPF + TRENN_FUSS ? [...z.slice(0, TRENN_KOPF), "…", ...z.slice(-TRENN_FUSS)] : z;
-  return teil.join("\n").slice(0, TRENN_ZEICHEN);
+  return sicherKuerzen(teil.join("\n"), TRENN_ZEICHEN);
 };
 
 /** Welche Seiten gehen hinaus: bis TRENN_GANZ_BIS alle, darüber nur die Umgebung jeder Trennstelle, schlecht gelesener Seiten und `extra` (0-basiert). */
@@ -52,6 +53,11 @@ export function trennSeitenWahl(seiten: readonly TrennSeite[], teile: number[][]
 /** Auftrag bauen. `zurueck` = Seiten (1-basiert), die hier bleiben (Leck nach dem Verdecken); `alleZurueck` = nichts darf hinaus. */
 export function trennAuftrag(tor: TrennTor, seiten: readonly TrennSeite[], teile: number[][], o: { start?: Record<string, string>; extra?: readonly number[] } = {}):
   { auftrag: string; map: Record<string, string>; gesendet: number[]; zurueck: number[]; alleZurueck: boolean } {
+  return trennAuftragMit(tor, seiten, teile, o, false);
+}
+/** Zweiter Gang mit der vollen Zuordnung (2.28.136): was eine spätere Seite als Namen zeigt, gilt auch für die früheren. */
+function trennAuftragMit(tor: TrennTor, seiten: readonly TrennSeite[], teile: number[][], o: { start?: Record<string, string>; extra?: readonly number[] }, zweiter: boolean):
+  { auftrag: string; map: Record<string, string>; gesendet: number[]; zurueck: number[]; alleZurueck: boolean } {
   let map = { ...(o.start || {}) }; const zurueck: number[] = [], gesendet: number[] = [], bloecke: string[] = [];
   const wahl = trennSeitenWahl(seiten, teile, o.extra);
   for (const x of wahl) {
@@ -59,6 +65,7 @@ export function trennAuftrag(tor: TrennTor, seiten: readonly TrennSeite[], teile
     if (v.leck) { zurueck.push(x + 1); bloecke.push(`### Seite ${x + 1}\n(zurückgehalten)`); continue; }
     map = v.map; gesendet.push(x + 1); bloecke.push(`### Seite ${x + 1}\n${v.text || "(leer)"}`);
   }
+  if (!zweiter && gesendet.length > 1 && Object.keys(map).length > Object.keys(o.start || {}).length) return trennAuftragMit(tor, seiten, teile, { ...o, start: map }, true);
   const stellen = trennStellen(teile);
   const auftrag = [
     "Ein gescannter Stapel wurde in Briefe getrennt. Prüfe jede Trennstelle. Namen, Anschriften und Nummern sind durch Platzhalter wie ⟦NAME-1⟧ ersetzt – übernimm sie unverändert, erfinde keine.",

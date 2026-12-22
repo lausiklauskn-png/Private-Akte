@@ -1,9 +1,9 @@
 {
  "quelle": "Meine-Familienakte (lib/maske.ts, lib/ki-auftrag.ts, lib/namensmuster.ts, public/native/25_pseudonym.js)",
- "commit": "9cafff98033536390f601ae01a57148561ab2319",
- "gezogen": "2026-12-17",
+ "commit": "e86aa65dbe5fddcea1b64da6bc10481d5e3ae8a9",
+ "gezogen": "2026-12-22",
  "dateien": {
-  "lib/maske/maske.ts": "69a2e8d9d61c6b18c6c07b93409768782b0267f76b04a759cd6d3860056898ff",
+  "lib/maske/maske.ts": "1d4637a9089a7cadb849a790a6410fa7d1f8cece320a0ef281ed4d6c20cd3323",
   "lib/maske/ki-auftrag.ts": "c08f031d36d571f4a31eb8cbe1ba68b91111c8c8d1b9818299cbf9e4ddaa21ae",
   "lib/maske/namensmuster.ts": "44cb72d14bf96dc525af48c75d2d3d7fa35c16bc7a6a8925a2c5661e61175502",
   "src/public/vendor/maske/25_pseudonym.js": "8c3092babee80b8fce2c6607cc4c8ced4bbef4addf31a5f0f3de6ba5c92c2ad7"

@@ -67,7 +67,7 @@ import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.S
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
 import { ganzeAngaben, gefundeneTeile, glaetten, fremdeEntschaerfen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenFunde, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
-import { dokumentBauen, fassungenLesen, DOK_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
+import { dokumentBauen, fassungenLesen, DOK_DB, STRICHE_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
 
 // Abgleich mit der Familienakte 2.28.107 (Fund 9 „Register zwischenzeitlich geändert“): jeder Schreibweg der Hülle liest das Register,
 // ändert es und schreibt es zurück (akteFuerAbgleich → akteNachAbgleichSchreiben). Schreibt dazwischen ein anderer Teil (Kalender, Glocke,
@@ -181,7 +181,7 @@ const tresor = {
     const offen = alle.filter((d) => !d.aussortiert).map((d) => d.id);
     if (offen.length) await dokumenteAussortieren(tresor, offen);
     const r = alle.length ? await dokumenteEndgueltigLoeschen(tresor, alle.map((d) => d.id)) : { geloescht: 0, dateiBlieb: [] as string[], fehler: [] as string[] };
-    for (const db of ["PrivateAkteSuche1", "PrivateAkteText1", DOK_DB]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
+    for (const db of ["PrivateAkteSuche1", "PrivateAkteText1", DOK_DB, STRICHE_DB]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
     return { geloescht: r.geloescht, blieb: r.dateiBlieb.length, fehler: r.fehler };
   },
 };

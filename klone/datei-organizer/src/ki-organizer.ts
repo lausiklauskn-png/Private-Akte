@@ -18,7 +18,7 @@ import { auftragFahren, type Ausfuehrer, type Bote, type Ergebnis, type Modus, t
 import { WERKZEUGE, type WerkzeugName } from "../lib/claudekern/werkzeuge.ts";
 import { GRENZEN_VORGABE, MODELL_VORGABE, type Grenzen, type ModellId } from "../lib/claudekern/kosten.ts";
 import { auf, istPaket, schluesselForm, zu } from "../lib/claudekern/schluessel.ts";
-import { ebnen, immerVerdecken, leckNoch, torSichern, breitVerdecken, moeglicheNamen, verrateneNamen, bekannteNamen, namenGross, nummernFunde, tabellenWerte, typVerdecken, mailWerte } from "../lib/maske-breit.ts";
+import { ebnen, immerVerdecken, leckNoch, torSichern, breitVerdecken, moeglicheNamen, verrateneNamen, bekannteNamen, namenGross, nummernFunde, tabellenWerte, typVerdecken, mailWerte, strassenWerte, markenAufloesen, mitMarken, ohneMarken, doppelnamenTeile } from "../lib/maske-breit.ts";
 import { anweisungPruefer, claudeTor, type Pruefliste } from "../lib/claudetor/claude-tor.ts";
 import type { MaskeProfil } from "../lib/maske/maske.ts";
 import { bekanntePersonen, personenBereit } from "./personen-bekannt.ts";
@@ -28,6 +28,7 @@ import { SICHTEN, baum, suche } from "../lib/sichten.ts";
 import { FOTOS, KATEGORIEN } from "../lib/kategorien.ts";
 import type { Datei, FeldName } from "../lib/typen.ts";
 import { rahmen } from "./rahmen.ts";
+import { fuerKiKuerzen } from "./ki-kuerzen.ts";
 
 // ── Rahmen ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Im Rahmen der Privaten Akte (DO_RAHMEN) ist der Co-Pilot ausgeblendet – die Hülle hat ihren eigenen. */
@@ -152,7 +153,8 @@ export function organizerAusfuehrer(zugang: () => OrganizerZugang, k: Kennungen)
         d.email?.betreff && `E-Mail-Betreff: ${d.email.betreff}`, d.doppeltVon && "Doppelt (gleicher Inhalt wie eine andere Datei)",
       ].filter(Boolean).join("\n");
       let text = d.volltext || d.kopfText || "", hinweis = d.textQuelle === "ocr" ? "per Texterkennung gelesen, kann Lesefehler enthalten" : "";
-      if (text.length > LESE_ZEICHEN) { text = text.slice(0, LESE_ZEICHEN); hinweis = [hinweis, `gekürzt auf ${LESE_ZEICHEN.toLocaleString("de-DE")} Zeichen`].filter(Boolean).join("; "); }
+      const lang = text.length; text = fuerKiKuerzen(text, LESE_ZEICHEN);
+      if (lang > LESE_ZEICHEN) { hinweis = [hinweis, `gekürzt auf ${LESE_ZEICHEN.toLocaleString("de-DE")} Zeichen`].filter(Boolean).join("; "); }
       return { stuecke: [{ kennung, art: "unterlage", titel: d.name, text: `${steckbrief}\n\nErkannter Text:\n${text.trim() || "(kein lesbarer Text)"}`, ...(hinweis ? { hinweis } : {}) }], gesperrt: [] };
     },
     uebersicht: async () => {
@@ -219,11 +221,11 @@ export function organizerProfil(dateien: Datei[]): MaskeProfil {
 export const organizerTor = (p: Pseudonymisierer, dateien: Datei[], personen: readonly string[] = []): Tor => {
   const grund = organizerProfil(dateien), profil = personen.length ? { ...grund, personen: [...new Set([...personen, ...grund.personen])] } : grund, basis = claudeTor(p, profil);
   return { ...basis, verdecken: torSichern((text, map) => {
-    const tab = tabellenWerte(text), extra = [...nummernFunde(text), ...tab.namen], v = typVerdecken(text, [...tab.werte, ...mailWerte(text)], map);
-    const r = (extra.length ? claudeTor(p, { ...profil, personen: [...extra, ...profil.personen] }) : basis).verdecken(v.text, v.map);
+    const tab = tabellenWerte(text), extra = [...nummernFunde(text), ...tab.namen], marken: string[] = [], v = typVerdecken(text, [...tab.werte, ...mailWerte(text), ...strassenWerte(text)], map, marken);
+    const r = (extra.length ? claudeTor(p, { ...profil, personen: [...extra, ...profil.personen] }) : basis).verdecken(v.text, mitMarken(v.text, v.map));
     const b = breitVerdecken(r.text, moeglicheNamen(p, [text], { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...profil.stellen] }), r.map);
-    const iv = immerVerdecken(b.text, [...personen, ...bekanntePersonen(dateien)], profil.stellen, b.map); // auch klein geschrieben („lüdtke zahlt“)
-    return { ...r, text: v.zurueck(iv.text), map: iv.map, leck: leckNoch(iv.text, r.leck) };
+    const iv = immerVerdecken(b.text, [...personen, ...bekanntePersonen(dateien), ...doppelnamenTeile(b.map, [text], profil.personen)], profil.stellen, b.map); // auch klein geschrieben („lüdtke zahlt“)
+    return { ...r, text: v.zurueck(iv.text), map: markenAufloesen(ohneMarken(iv.map), marken), leck: leckNoch(iv.text, r.leck) };
   }) };
 };
 /** 0.4.51 (HS5 22.12.2026): Namen, die erst ein Dokument verrät („Frau Finkenstedt“ im Text), gelten auch in der Frage („Zahlt Finkenstedt?“) und im Dateinamen

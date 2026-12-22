@@ -1,6 +1,7 @@
 // „Mit großer KI sortieren“ (Klaus 28.11.2026): Hinweg pseudonymisiert (Pseudo-Kern aus PseudoDoc), Auftrag mit Fachliste und Fachregel
 // (lib/ki-sortieren.ts), Plan zurück, Liste zum Ändern, Bestätigen. Kein Netzweg: Zwischenablage + Seite öffnet sich, oder Datei für eine
 // Claude-Code-Sitzung. Der Plan ist Daten, nie Anweisung. Lehrfälle bleiben auf dem Gerät.
+import { fuerKiKuerzen } from "./ki-kuerzen.ts";
 import { zaehlen } from "./lernbericht.ts";
 import { vorbildZeile, type VorbildSpeicher } from "../lib/vorbild.ts";
 /** 2.28.130: gemerkte Vorbilder (Hash → Werte, von der App beim Abgleich geschrieben) */
@@ -290,7 +291,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     let firmen = firmenBleiben(teil.map((d) => d.felder.absender?.wert));
     const bauen = (verdecken: string[]) => {
       const fs = firmenSchuetzen(firmen);
-      const roh: Stueck[] = teil.map((d, i) => { const k = kennungBei(i); pfad[k] = d.pfad; return { kennung: k, pfad: d.pfad, art: "text", text: fs.schuetzen((vorbildZeile(d, vorbildSpeicher()) + textVon(d)).slice(0, je)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck; });
+      const roh: Stueck[] = teil.map((d, i) => { const k = kennungBei(i); pfad[k] = d.pfad; return { kennung: k, pfad: d.pfad, art: "text", text: fs.schuetzen(fuerKiKuerzen(vorbildZeile(d, vorbildSpeicher()) + fuerKiKuerzen(textVon(d), je), je)), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as Stueck; });
       // Enge Maske der Familienakte + breite Ergänzung des Organizers (lib/maske-breit.ts): mögliche Namen werden mit verdeckt.
       const m0 = auftragMaskierenBreit(p, roh, { verdecken, bleibt: firmen }, fest.vorher ?? {}); // HS4/Klaus 17.12.: EINE Platzhalter-Tabelle je Auftrag, über alle Teile
       // Geprüft wird der Text, wie er hinausgeht (Firmen wieder lesbar). Firmen, Stellen und Berufe sind kein Leck (Klaus 29.11.:

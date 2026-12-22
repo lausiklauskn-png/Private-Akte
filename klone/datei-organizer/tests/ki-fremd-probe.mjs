@@ -38,6 +38,13 @@ try {
     await p.waitForFunction(() => window.__raus.length > 0).catch(() => {}); const raus = (await p.evaluate(() => window.__raus)).join("\n"), da = /jörg|müller|lüdtke|Brinkholm|04\.05\.1978/i.exec(raus)?.[0];
     soll("Personen der Akte ohne Anrede (Akte erst nach dem Start geladen), Teil eines Doppelnamens und Tabelle mit Kopfzeile: nichts im Klartext", /=== D02 ===/.test(raus) && !da, da || "nicht beide gesendet"); await k.close();
   }
+  { // 0.4.52: ein langer Brief wird gekürzt – der Schnitt (3000 Zeichen je Brief) liegt mitten in der IBAN bzw. in der Mail-Adresse
+    const lang = "Der Betrag wird am Ende des Monats abgebucht und steht so auch im letzten Schreiben. ".repeat(40), bis = (n, t) => `Rechnung\n${lang}`.slice(0, 3000 - n) + t + `\n${lang}`;
+    const { k, p } = await seite(true, [["lang1.txt", bis(16, " DE89 3704 0044 0532 0130 00 Danke.")], ["lang2.txt", bis(18, " jorin.distelkamp@beispiel.example Danke.")]].map(([name, t]) => ({ name, mimeType: "text/plain", buffer: Buffer.from(t) })));
+    await p.evaluate(() => { window.__akteZu = false; }); await p.locator("[data-ki-handlung]").first().click();
+    await p.waitForFunction(() => window.__raus.length > 0).catch(() => {}); const raus = (await p.evaluate(() => window.__raus)).join("\n"), da = /DE89|3704|jorin|distelk/i.exec(raus)?.[0];
+    soll("Gekürzter Brief: kein halber Rest einer IBAN oder Mail-Adresse im Klartext", /=== D02 ===/.test(raus) && /abgebucht/.test(raus) && !da, da || "nicht beide gesendet"); await k.close();
+  }
   { // Pseudonymisierer: der getippte „Eigene Auftrag“ geht mit hinaus (bis 0.4.50 im Klartext)
     const k = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }); await k.addInitScript(() => { window.__raus = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__raus.push(t); } } }); });
     const p = await k.newPage(); p.setDefaultTimeout(8000); await p.goto(`http://127.0.0.1:${server.address().port}/app/pseudonymisierer.html`); await p.locator("[data-datei-eingabe]").setInputFiles([{ name: "Brief.txt", mimeType: "text/plain", buffer: Buffer.from(BRIEF) }]); await p.waitForSelector("[data-stueck=D01]");

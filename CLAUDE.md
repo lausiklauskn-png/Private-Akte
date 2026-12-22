@@ -45,8 +45,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
-- **Freigegeben und eingesetzt: Fassung 7** @ Workflow PDF Pro `3596e9a` (HS5 22.12., Prüfsumme `e0e5edb6…`; eigener Pin `abweichend` in `vendor/dokument/HERKUNFT.json`, `tools/dokument-bausteine.mjs --nur …`). Die übrigen
-  Bausteine bleiben @ `562b166`, bis Workflow PDF Pro 1.0.32 auf main ist (dann `pro-markieren.js`). Beschreibung dort `docs/PDF-REIN.md`. Bekannte Reste: Fehlalarm bei nachträglich unterschriebenen PDFs; Bilder in
+- **Freigegeben und eingesetzt: Fassung 7** @ Workflow PDF Pro `6f9e518` (main, 1.0.32; HS5 22.12., Prüfsumme `e0e5edb6…`), wie die übrigen Bausteine in `vendor/dokument/`. Beschreibung dort `docs/PDF-REIN.md`. Bekannte Reste: Fehlalarm bei nachträglich unterschriebenen PDFs; Bilder in
   gemeinsamen Verzeichnissen ergeben nur eine Warnung.
 - **⛔ Regel: jeder Aufruf von `WFPPdfRein.bytes` sagt, was die Akte über die Datei weiß** (`ausgabeArt(id)` in `src/dokument.ts`): `unberuehrt` für alles, was seit dem Einlesen nie geändert wurde, sonst würden Originale
   umgeschrieben; Fassungen `geaendert`, Zusammengeführtes auch `herausgenommen`. In Workflow PDF im Rahmen rechnet das die Brücke (`updatedAt`/`createdAt`, wie `native-pdf-rein.js`). Gewarnt wird nur bei `verdacht`.
@@ -71,6 +70,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Seit Sage-Protokol `3dd85dd` geht der Richter dort nur noch mit Maske hinaus und lässt sich mit `SAGE_KI_RICHTER_AUS` abschalten: die Hülle setzt die Marke zusätzlich, ihre eigene Sperre bleibt (HS5). Eigener Klon
   `sage-protokol` @ `3dd85dd` (`04_match.js`); die Module 17 und 23 stecken nur in den Klonen Private Brain, Workflow PDF und Familienakte und kommen von dort. Workflow PDF lädt das Netz im Rahmen nicht. Probe `tests/ki-richter-aus-0961.cjs` 11 (GEGEN=1 → 4 rot), im Job `datenschutz`.
 - **CI:** `pdf-rein-0960` und `bereinigt-0960` samt Gegenproben laufen im Job `datenschutz` mit.
+## Kein Strich geht verloren (22.12.2026, HS5; Markier-Baustein 4.1 aus Workflow PDF Pro 1.0.32) – mit 0.9.63
+
+- **Bausteine** `vendor/dokument/` alle @ Workflow PDF Pro `6f9e518` (main, 1.0.32), ebenso der Pin von `FensterRaender.java` (Datei unverändert). Die volle Fassung des Markier-Bausteins (Farben am Wort, Notizzettel) kommt mit 1.0.33.
+- **Notstand:** jeder angenommene Strich liegt sofort in `PrivateAkteStriche1` (`T().dokument.striche`; nur Lage, Art, Farbe, eigener Notiztext, kein Seitentext), bis er im Entwurf steht. Endet die App mittendrin, trägt sie ihn beim nächsten
+  Start nach („1 Markierung nachgetragen.“, `PADok.nachtragen`, aus `echtLaden`), auch wenn der Seitentext noch lud. Was nicht geht, steht mit Dokument, Seite und Grund da (`#striche-rest`, „Noch einmal versuchen“/„Verwerfen“), bis entschieden ist.
+- **Ein Strich gehört zu seiner Unterlage** (`gehoert`: Sitzung → Kennung; nach dem Speichern die neue Fassung). Ist sie zu, geht er in deren Entwurf, nie in das offene Dokument und nie in die Datei der Akte; Schreiben in geschlossene läuft über eine eigene
+  Kette (`nacheinander`), Öffnen wartet darauf. Der Seitentext kommt dann aus dem Stand dieser Unterlage (`fremdeStuecke`). Einträge eines Fensters, das noch offen ist, rührt ein zweites nicht an (Web-Sperre je Fenster).
+- `native-dokument.js` von Workflow PDF Pro (Datenbank `WPPStricheNotstand1`) lädt die Akte nicht. „Akte leeren“ nimmt `PrivateAkteStriche1` mit. Name als Angabe (`programm:`) gibt es in 4.1 noch nicht; „Private Akte“ setzt weiter `eigenerName`.
+- Probe `tests/striche-nachtrag-0963.cjs` 24 (GEGEN=1 ohne Notstand → 19 rot, 2 geschlossene nicht erreichbar → 13, 3 ohne Meldung → 6), im Job `datenschutz`; `dokument-0958` 42. Fotos `docs/vorschau/striche-0963/`. Am Gerät ungeprüft.
+
 ## Rufnummern, Sonder-Leerzeichen, Fehlertext der Maske (22.12.2026, Datenschutz, Fund HS-WPP über HS5) – mit 0.9.63
 
 - **Leck, auch in 0.9.62:** Rufnummern ohne „Tel.“ davor blieben lesbar („+49 (0) 4321 987654“, „0049 (0) 171 …“, „+49 (4321) …“, „04321 / 98 76 54“, „(0 43 21) …“, 14 von 30 Schreibweisen; beim Sortieren 9). Dazu eigener Fund:
@@ -80,6 +89,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Regel: Fehlertexte der Maske nie anzeigen, nie protokollieren** (`ohneMaskenFehler`, `MASKE_FEHLER`): aus einem sehr langen gespeicherten Wert (hier gemessen ab rund 40 000 Zeichen) wird ein Suchausdruck, den der Browser ablehnt, mit dem Wert
   in der Meldung. Lange Werte gehen in Stücken hinein (`kurzeWerte`). In der Akte sind Namen auf 120, Steckbrief-Angaben auf 200 Zeichen begrenzt; betroffen war der Weg „Stapel prüfen“ mit eingelesenen Beständen.
 - Probe `tests/telefon-0963.cjs` 14 (GEGEN=1 → 7 rot, 2 → rot, 3 → 2 rot), im Job `datenschutz`. Gegen 0.9.62 verglichen (680 Texte, 82 Sätze): nichts neu lesbar. **Der Organizer und Private Brain im Rahmen rechnen mit ihrer eigenen Maske** und haben die Lücke bis zum Nachzug.
+- **Klon `datei-organizer` @ `b547ab3`** (0.4.53, HS5): Straßen, auch mit Sonder-Leerzeichen, halbe Doppelnamen und Namen mit unsichtbarem Zeichen sind im Rahmen verdeckt (`organizer-maske-0961` um diese Fälle erweitert). Offen dort: „04321 / 98 76 54“,
+  und 40-mal „Ab-“ hält den Organizer an. Private Brain (`008a3d7`): Straßen im Satz und Rufnummern ohne „Tel.“ lesbar (Maske allein gemessen). Beides an HS5 gemeldet.
 
 ## Straßen in der KI-Maske (22.12.2026, Datenschutz, eigener Fund, an HS5 und FA gemeldet) – Fassung 0.9.62 (Code 152), nicht ausgegeben
 
@@ -93,7 +104,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Lange Bindestrich-Wörter** („Ab-Ab-…“, Fund des DO): ab 26 Teilen hing das Straßenmuster; `langeWoerter` setzt nach zwölf Teilen einen Zeilenwechsel (nur dann ist der Rückweg nicht zeichengenau). Weg, wenn FA 2.28.138 nachgezogen ist.
 - **Zeitprobe (0.9.63, Hinweis HS-WPP: im Familienbüro stand die App bei 25 Strichen 5,9 s):** `tests/striche-0963.cjs` 10 misst Kopieren, Sortieren, Co-Pilot, Stapel und Wächter mit 25, 50 und 7000 Strichen in
   23 Arten, auch Trennlinien („Rechnung ----- Ende“, bis 200): je unter 0,1 s, 7000 höchstens rund 1,5 s (GEGEN=1 ohne `langeWoerter`: 25 Striche rund 2 s, 50 hängen → rot). Im Job `datenschutz`.
-  Nicht durch die Hülle geschützt sind die Masken in den Rahmen: Private Brain (`008a3d7`) 40 Striche 9,5 s, Organizer (`4a32b20`) 25-mal „Ab-“ 14 s – beides kommt mit den nächsten Klon-Ständen.
+  Nicht durch die Hülle geschützt sind die Masken in den Rahmen: Private Brain (`008a3d7`) 40 Striche 9,5 s, Organizer (`b547ab3`) 25-mal „Ab-“ 14 s – beides kommt mit den nächsten Klon-Ständen.
 - Probe `tests/strassen-0962.cjs` 19 (31 Straßen in drei Sätzen, dazu 35 Formen in neun Umgebungen, nach den Proben von Datei-Organizer #234 und Familienakte #471; GEGEN=1 → rot, 2 → hängt, rot), im Job `datenschutz`; `ki-schnitt-0960` 38 (neu GEGEN=10, 11). Gegen 0.9.61 verglichen (680 Texte und 82 Sätze): nichts neu lesbar. In 5230
   erfundenen Prüftexten des Datei-Organizers findet sie 54 Straßen, die die FA-Maske übergeht, fast alle echt. „Zahlungs-Weg 3“, „VIP-Platz 3“ bleiben lesbar.
 - Was in PR #264 liegt (PDF, Kalender, Handy-Ränder, KI-Richter), wird 0.9.63.
@@ -133,7 +144,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Handy-Ränder, ein Weg für alle Pro-Apps (22.12.2026, HS5; gemessen von HS-WPP unter Android 12) – mit 0.9.63
 
-- **In der Android-App hält Android die Seite frei:** `FensterRaender.java` (byte-gleich aus Workflow PDF Pro @ `69f31f3`, Pin `android/fenster-raender.herkunft.json`, nur über `node tools/fenster-raender.mjs --quelle … --stand …`,
+- **In der Android-App hält Android die Seite frei:** `FensterRaender.java` (byte-gleich aus Workflow PDF Pro @ `6f9e518`, Pin `android/fenster-raender.herkunft.json`, nur über `node tools/fenster-raender.mjs --quelle … --stand …`,
   `--pruefen` in `npm test` und CI) setzt den Abstand am Inhalt, nie am ganzen Fenster: ohne ihn lag die Fensterleiste eines freien Fensters bis 78 px auf dem Kopf. Dazu `SystemBars.insetsHandling: "disable"`, eine Zeile
   nach `super.onCreate`, kein `viewport-fit=cover` im Android-Paket (`coverHeraus` in `web-paket.mjs`; Web-App und Klone im Repo behalten es), heller Streifen hinter den Leisten (`leisten_grund` = `--bg`).
 - **Heraus:** `untenFreiAnbinden/Messen/Senden` und `pa_unten_frei` (0.9.56); ein gemerkter alter Wert wird nicht mehr gelesen, sonst stünde alles doppelt eingerückt. `--sicher-*` bleibt nur Schutz für Browser und Rahmen (in der App 0).
