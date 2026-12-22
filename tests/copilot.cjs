@@ -281,7 +281,7 @@ const alles = body => JSON.stringify(body.messages);
     soll(!(await p.locator('#cp-stern').isVisible()), name + ' „✦-Knopf zeigen“ aus: der Knopf ist weg');
     await p.evaluate(() => A.ki()); await p.waitForSelector('#cp:not([hidden])'); soll(true, name + ' über das Menü „Mit KI arbeiten“ kommt das Fenster trotzdem');
     soll(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' nichts läuft quer');
-    } catch (e) { n++; fehler.push('SOLL: ' + name + ' gestolpert – ' + (String(e && e.message || e).split('\n')[0] + ' ' + (String(e && e.message || '').split('\n').find(l => /waiting for/.test(l)) || '').trim()).slice(0, 220)); }
+    } catch (e) { n++; try { console.log(name + ' Gespräch beim Stolpern: ' + await p.evaluate(() => JSON.stringify([(document.getElementById('cp-gespraech') || {}).innerText || '', (document.getElementById('cp-feld') || {}).value || '']).slice(-900))); } catch { /* Seite schon zu */ } fehler.push('SOLL: ' + name + ' gestolpert – ' + (String(e && e.message || e).split('\n')[0] + ' ' + (String(e && e.message || '').split('\n').find(l => /waiting for/.test(l)) || '').trim()).slice(0, 220)); }
     await ctx.close();
   }
   await b.close();

@@ -1,0 +1,12 @@
+{
+ "repo": "lausiklauskn-png/Workflow-PDF-Pro",
+ "commit": "bfded5a7a54859f1b7655bb9307e4de179ba9b67",
+ "ordner": "native",
+ "dateien": {
+  "pro-markieren.js": "8458fb01252015f4c293db1279f7125bd368f1eb5356c175c56000d9ad530235",
+  "pro-markieren.css": "9b42e92c748f2a9b4678149b8c969b1889279bb908a699b40a7af86751422820",
+  "pro-zusammen.js": "82cce920bc260f0be661542092f09771c2804626a65ca84f786c5b0f6587534f",
+  "pro-zusammen.css": "e527dd4e83924a6bbb3bea8813c093f99940251fff7a895b9c6dc553399ebcb8",
+  "pro-ziehen.js": "2f66bdf34bd39fed8b0aff16ba570c968ef2a015f7dec961a810301062cb21ea"
+ }
+}

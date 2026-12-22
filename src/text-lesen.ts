@@ -5,7 +5,9 @@
 // Pfaden der Familienakte und kann hier nicht benutzt werden.
 import { loadPdfJs } from "./pdf-ersatz.ts";
 
-type TessWorker = { recognize: (bild: HTMLCanvasElement) => Promise<{ data: { text?: string } }> };
+type TessWort = { text?: string; confidence?: number; bbox: { x0: number; y0: number; x1: number; y1: number } };
+type TessBloecke = Array<{ paragraphs?: Array<{ lines?: Array<{ words?: TessWort[] }> }> }>;
+type TessWorker = { recognize: (bild: HTMLCanvasElement, wie?: object, aus?: object) => Promise<{ data: { text?: string; blocks?: TessBloecke | null } }> };
 type Fenster = Window & { Tesseract?: { createWorker: (sprache: string, oem: number, opt: Record<string, unknown>) => Promise<TessWorker> } };
 let ocr: Promise<TessWorker> | null = null;
 function ocrWorker() {
@@ -27,6 +29,15 @@ async function erkennen(c: HTMLCanvasElement) {
     const r = await Promise.race([ocrWorker().then((w) => w.recognize(c)), new Promise<never>((_, nein) => { uhr = window.setTimeout(() => nein(new Error("OCR_ZU_LANGE")), OCR_GRENZE_MS); })]);
     return sauber(r.data.text || "");
   } catch (fehler) { ocr = null; throw fehler; } finally { window.clearTimeout(uhr); c.width = c.height = 0; }
+}
+/** Wörter mit Lage in Prozent der Seite [Text, x, y, Breite, Höhe] – zum Markieren auf Scans (Form wie der Seitentext von Workflow PDF). */
+export async function woerterLesen(c: HTMLCanvasElement): Promise<Array<[string, number, number, number, number]>> {
+  const r = await (await ocrWorker()).recognize(c, {}, { blocks: true, text: false }), aus: Array<[string, number, number, number, number]> = [], b = c.width, h = c.height;
+  for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) for (const w of li.words || []) {
+    const t = String(w.text || "").trim(); if (!t || (w.confidence != null && w.confidence < 30) || !/[\p{L}\p{N}]/u.test(t)) continue;
+    aus.push([t, w.bbox.x0 / b * 100, w.bbox.y0 / h * 100, (w.bbox.x1 - w.bbox.x0) / b * 100, (w.bbox.y1 - w.bbox.y0) / h * 100]);
+  }
+  c.width = c.height = 0; return aus;
 }
 const KANTE = 2400, OCR_SEITEN = 60, TEXT_SEITEN = 60;
 // Was gerade geschieht, für die Anzeige (die Texterkennung braucht je Seite einige Sekunden).

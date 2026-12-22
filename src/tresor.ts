@@ -64,6 +64,7 @@ import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.S
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
 import { fremdeEntschaerfen, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
+import { dokumentBauen, fassungenLesen, DOK_DB } from "./dokument.ts";
 
 // Abgleich mit der Familienakte 2.28.107 (Fund 9 „Register zwischenzeitlich geändert“): jeder Schreibweg der Hülle liest das Register,
 // ändert es und schreibt es zurück (akteFuerAbgleich → akteNachAbgleichSchreiben). Schreibt dazwischen ein anderer Teil (Kalender, Glocke,
@@ -175,7 +176,7 @@ const tresor = {
     const offen = alle.filter((d) => !d.aussortiert).map((d) => d.id);
     if (offen.length) await dokumenteAussortieren(tresor, offen);
     const r = alle.length ? await dokumenteEndgueltigLoeschen(tresor, alle.map((d) => d.id)) : { geloescht: 0, dateiBlieb: [] as string[], fehler: [] as string[] };
-    for (const db of ["PrivateAkteSuche1", "PrivateAkteText1"]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
+    for (const db of ["PrivateAkteSuche1", "PrivateAkteText1", DOK_DB]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
     return { geloescht: r.geloescht, blieb: r.dateiBlieb.length, fehler: r.fehler };
   },
 };
@@ -863,7 +864,7 @@ const gleicherName = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toL
 async function personenAuffrischen() { try { rahmenMerken((await readLocalVaultData(await browserVault())).records as never); } catch { /* nur ein Hinweis */ } }
 const akten = {
   async lesen() {
-    const { records, relations } = await readLocalVaultData(await browserVault());
+    const { records, relations, documents } = await readLocalVaultData(await browserVault());
     rahmenMerken(records as never); // Profil der Leck-Prüfung und „Person = du“ für den Organizer im Rahmen (src/rahmen-akte.ts)
     const personen = records.filter((r) => r.recordType === "person" && lebt(r)).map((r) => ({ id: r.id, name: stammLesen(r).name, rolle: stammLesen(r).art }));
     const faelle = records.filter((r) => r.recordType === "case" && lebt(r)).map((r) => ({ id: r.id, titel: stammLesen(r).name, person: relations.find((x) => x.fromType === "case" && x.fromId === r.id && x.toType === "person")?.toId || null }));
@@ -877,7 +878,7 @@ const akten = {
       else if (x.toType === "person" && ids.has(x.toId)) b.personen.push(x.toId);
       else if (x.toType === "organisation" && x.relationType === "Absender" && orgs.has(x.toId)) b.absender.push(orgs.get(x.toId)!);
     }
-    return { personen, akten: faelle, bezug, absender: [...new Set(orgs.values())], beispiel: records.some((r) => r.source === "Beispielfamilie" && lebt(r)) };
+    return { personen, akten: faelle, bezug, fassungen: fassungenLesen(relations, documents.filter((d) => !d.aussortiert)), absender: [...new Set(orgs.values())], beispiel: records.some((r) => r.source === "Beispielfamilie" && lebt(r)) };
   },
   personAnlegen(name: string, rolle = "") { return sperre(async () => { const h = await browserVault(); return (await kurz(() => saveLocalStammRecord(h, { recordType: "person", angaben: { name, art: rolle, notiz: "" } }))).id; }); },
   akteAnlegen(titel: string, person: string | null) { return sperre(async () => {
@@ -1593,6 +1594,7 @@ const vorbild = {
 const alles = { ...tresor, vorbild, rahmen, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 // Nur für die Probe schreiben-sperre (Teil C): dieselbe Wiederholung, die jeder Schreibweg nimmt – mit gestelltem Vorgang prüfbar.
 Object.assign(alles, { _registerErneut: registerErneut });
+Object.assign(alles, { dokument: dokumentBauen({ sperre, kurz, bearbeitet: bearbeitetMerken }) }); // Dokumentansicht (0.9.59, src/dokument.ts)
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
 // Feste Regel „Knopf antwortet sofort“ (Runde 2.28.124, Baustein des FA-Klons): Eindrücken ab pointerdown, Punkte am arbeitenden Knopf (CSS in app.css).
