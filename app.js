@@ -2813,7 +2813,7 @@ A['leiste-zurueck'] = () => history.back();
 document.addEventListener('click', ev => { if (Date.now() - (leiste.fangAuf || 0) < 600) return; /* der Tipp in der Fangzone hat gerade geöffnet */ if (leiste.auf && !ev.target.closest('.seitenleiste-griff')) { leiste.auf = false; seitenleisteZeigen(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.auf) { leiste.auf = false; seitenleisteZeigen(); } });
 seitenleisteZeigen();
-const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
+const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + ($('dok-frage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
 function zurAbgleich(){
   if (!zur.wache) return; const t = zurTiefe();
   if (t > zur.tiefe) { for (; zur.tiefe < t; zur.tiefe++) history.pushState({pa:zur.tiefe + 1}, ''); }
@@ -2834,6 +2834,7 @@ addEventListener('popstate', () => {
   }
   zur.tiefe--;
   if ($('fremdfrage')) fremdZu(false);
+  else if ($('dok-frage')) PADok.frageZu();
   else if ($('vollbild')) vollbildZu();
   else if ($('fensterort').innerHTML) { if (s.ausEinst) fEinst(); else zu(); }
   else if ($('menueort').innerHTML) menueZu();

@@ -71,6 +71,18 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   „Android“ fragt beim ersten Mal die Erlaubnis ab, das Plugin kennt den Stopp dann nicht und hörte danach zu (`androidSicher`; aus dem Java des Klons gelesen, mit gestelltem Plugin geprüft). **Android-Hören nur über `androidSicher`.** Probe `tests/mikro-stopp-0964.cjs` 33 (GEGEN=1 → rot), im Job `datenschutz`.
 - Probe `tests/text-lesen-0964.cjs` 32 (GEGEN=1 → 6 rot, 2 → 1 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
 
+## „Text ändern“ und voller Markier-Baustein (23.12.2026, HS5; aus Workflow PDF Pro 1.0.33) – mit 0.9.64
+
+- **Werkzeug „Text“ in der Dokumentansicht** (`dokument-text.js`, `window.PADokText`): Zeile antippen, schreiben, ✓/Enter; ×/Esc verwirft, leer löscht die Zeile. Auch auf Scans (Zeilen aus der Texterkennung). Gerechnet wird im Baustein `vendor/textkern/` (byte-gleich mit Pin in
+  `vendor/dokument/HERKUNFT.json`, nur über `tools/dokument-bausteine.mjs`, `--nur textkern`; 7 MB, vor allem Schriften, OFL, erst beim Gebrauch geladen): der alte Text kommt aus der Datei heraus, nicht unter eine Fläche. Geht es nicht einzeln, fragt die App und baut nur diese Seite als Bild neu auf.
+- **Das Original bleibt**, es entsteht wie beim Markieren eine neue Fassung; jede Änderung liegt sofort als Entwurf. Eine geänderte Seite bekommt in `D.keys` einen **neuen Schlüssel** (`textSetzen`): daran hängen Seitentext, Seitenbild, Container und „alles zurückgenommen“. Eine offene Zeile gilt beim
+  Speichern, Schließen, Teilen und Werkzeugwechsel als übernommen (`textFertig`). Fragen stehen in `#dok-frage`, Zurück beantwortet nur die Frage. „Bild bleibt“ gibt es nur, wenn die PDF selbst eine Textschicht hat.
+- **Scan mit wenig echtem Text** (Stempel, eine geänderte Zeile): `knapp` in `dokument.js` liest dann die ganze Seite (Grenze wie `brauchtErkennung`), sonst wäre nach dem Wiederöffnen nur die geänderte Zeile da. **Ein Wort aus zwei Schriftstücken** („N“ + „achzahlung“) bleibt für Suche und Register ein Wort (`direktDahinter` in `src/text-lesen.ts`).
+- **Markier-Baustein in voller Fassung** (Farben am Wort, Notizzettel, schiefe Scans): ohne Umbau, neu `programm: 'Private Akte'` und `wahlGeaendert`.
+- **⚠️ Pin vorläufig:** pro-markieren und textkern @ Workflow PDF Pro `7fb99d4` (nicht zusammengeführt); vor der Freigabe alles auf den main-Stand 1.0.33 ziehen (`node tools/dokument-bausteine.mjs --quelle … --stand <sha>`).
+- **Grenzen:** nach einer Änderung am Scan ist der unveränderte Anfang derselben Zeile nicht mehr antippbar (Baustein, gemeldet); Zeile für Zeile, kein Umbruch; Getipptes, das noch nicht übernommen ist, geht verloren, wenn Android die App beendet; Beträge und Frist im Steckbrief ziehen nicht mit. Am Gerät ungeprüft.
+- Probe `tests/text-aendern-0964.cjs` 29 (GEGEN=1…4 je rot; Muster `tests/muster-text/` erfunden, aus Workflow PDF Pro), Fotos `docs/vorschau/text-aendern-0964/`, im Job `datenschutz`. **`waitForFunction` wartet nicht auf ein Versprechen** (Hinweis WPP): in Proben selbst abfragen.
+
 ## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Fassung 0.9.63 (Code 153, PR #264), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51165213422, 51166581487, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.63.md`, nicht erneut ausgeben; nächste 0.9.64 – Code 154
 
 - **Befund (gemessen an 0.9.59, erfundene Dokumente):** pdf-lib schreibt beim Speichern auch, was niemand mehr benutzt. Nach „Seite entfernen“ steckten Text und Bilder der Seite weiter in der

@@ -4,7 +4,7 @@
 // Gespeichert wird über den unveränderten Kern des Klons (saveLocalDocument, createLocalFamilyRelation).
 import { browserVault, createLocalFamilyRelation, listLocalDocuments, readLocalDocumentFile, readLocalVaultData, saveLocalDocument } from "../klone/familienakte/app/local-vault.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
-import { istBild, istPdf, textLesen, woerterLesen } from "./text-lesen.ts";
+import { direktDahinter, istBild, istPdf, textLesen, woerterLesen } from "./text-lesen.ts";
 import { pdfLib } from "./steuer.ts";
 
 type Hilfe = { sperre: <T>(v: () => Promise<T>) => Promise<T>; kurz: <T>(v: () => Promise<T>) => Promise<T>; bearbeitet: (ids: string[]) => void };
@@ -113,7 +113,7 @@ export function dokumentBauen({ sperre, kurz, bearbeitet }: Hilfe) {
     bearbeitet([neu.id]); return neu.id as string;
   }
   return {
-    pdfjs: () => loadPdfJs(), pdfLib: () => pdfLib(), hinaus: async (f: File, id: string, geaendert: boolean) => hinaus(f, geaendert ? { geaendert } : await ausgabeArt(id)), woerter: (c: HTMLCanvasElement) => woerterLesen(c),
+    direktDahinter, pdfjs: () => loadPdfJs(), pdfLib: () => pdfLib(), hinaus: async (f: File, id: string, geaendert: boolean) => hinaus(f, geaendert ? { geaendert } : await ausgabeArt(id)), woerter: (c: HTMLCanvasElement) => woerterLesen(c),
     /** Bytes zum Anzeigen und Bearbeiten; ein Foto wird dafür zu einem einseitigen PDF. null = weder PDF noch Bild. */
     async laden(id: string): Promise<{ bytes: Uint8Array; vonBild: boolean } | null> {
       const f = await readLocalDocumentFile(await browserVault(), id);

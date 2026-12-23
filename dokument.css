@@ -73,6 +73,21 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
 .dok-meldung button{min-height:24px;padding:2px 10px;border:1px solid rgba(255,255,255,.6);border-radius:12px;color:#fff;font-weight:600;white-space:nowrap}
 .pm-blatt{font-family:inherit!important;z-index:45!important}
 
+/* Text ändern (dokument-text.js, 0.9.64) */
+.dok-hin{font-size:12.5px;color:var(--ink);padding:0 4px}.dok-unter .dok-wort{height:28px}
+.dok-zeilen{position:absolute;inset:0;z-index:7;cursor:text}
+.dok-zeile{position:absolute;transform-origin:0 0;box-sizing:content-box;margin:-2px;padding:1px;min-width:0;min-height:0;border:1px solid color-mix(in srgb,var(--akz) 42%,transparent);border-radius:3px;background:color-mix(in srgb,var(--akz) 6%,transparent);cursor:text;touch-action:manipulation}
+.dok-zeile::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,24px);transform:translateY(-50%)}
+.dok-zeile:hover,.dok-zeile:focus-visible{border-color:var(--akz);background:color-mix(in srgb,var(--akz) 14%,transparent);outline:0;box-shadow:0 0 0 1px var(--akz)}
+.dok-zeile.auf{visibility:hidden}.dok-zeilen.schreibt .dok-zeile{border-color:color-mix(in srgb,var(--akz) 18%,transparent);background:none}
+.dok-schreib{position:absolute;transform-origin:0 0;z-index:2;box-sizing:border-box;outline:1.5px solid var(--akz);outline-offset:2px;border-radius:1px;line-height:1.1;white-space:pre;font-kerning:none}
+.dok-schreib>span{display:block;white-space:pre;min-width:1ch;padding-right:2px}.dok-schreib:has(.dok-tippfeld)>span{visibility:hidden}
+.dok-schreib .dok-tippfeld{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;font:inherit;line-height:inherit;color:inherit;letter-spacing:0;font-kerning:none;outline:0;box-shadow:none}
+.dok-pille{position:fixed;z-index:7;display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:17px;background:#fff;box-shadow:0 6px 18px rgba(11,49,84,.22)}
+.dok-pille.gross{width:min(26rem,calc(100vw - 90px));flex-wrap:wrap;border-radius:12px}.dok-pille .dok-u{width:auto;padding:0 9px}
+.dok-pille.gross .dok-tippfeld{flex:1 1 calc(100% - 72px);min-width:0;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:#fff;color:var(--ink)}
+.dok-pille .dk28.ja{background:var(--akz);border-color:var(--akz);color:#fff}.dok-pille.rechnet .dk28,.dok-pille.rechnet .dok-u{pointer-events:none}
+
 /* Zusammenführen: rechts neben dem Dokument, am Handy ein Unterteil */
 #dok-zf{flex:0 0 290px;margin:8px calc(var(--dok-r) + 8px) calc(8px + var(--dok-u)) 0;font-family:inherit;z-index:2;--navy-2:var(--navy2);--blue-soft:var(--fl)}
 .dok-mitte:has(#dok-zf:not([hidden])):not(.zf-unten) .dok-flaeche{padding-right:8px}
@@ -93,9 +108,10 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
  .dok-kopf .suche{display:none;order:9;flex:1 1 100%}.dok-kopf.such-auf .suche{display:flex}
  .dok-leiste{width:66px}.dok-wz{height:40px;font-size:10.5px}.dok-wz[aria-pressed=true]{font-weight:400}
  .dok-unter{gap:5px;padding:5px 6px}.dok-u{width:28px;padding:0;justify-content:center}.dok-u span{display:none}
+ .dok-hin:has(+.dok-u){display:none}
  .dok-raster{padding:6px 8px 12px}.dok-gitter{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 }
-@media print{.dok{position:static}.dok-kopf,.dok-minis,.dok-leiste,.dok-unter,.dok-filter,.dok-meldung{display:none!important}}
+@media print{.dok{position:static}.dok-zeilen,.dok-pille,.dok-kopf,.dok-minis,.dok-leiste,.dok-unter,.dok-filter,.dok-meldung{display:none!important}}
 /* 0.9.61 Seitlich frei: Rand statt Innenabstand, weil Leiste, Raster und Meldung an der Innenkante des Rands hängen (`--sicher-links`/`--sicher-rechts`, app.css). */
 .dok{border:0 solid var(--bg);border-left-width:var(--sicher-links,0px);border-right-width:var(--sicher-rechts,0px)}
 /* Niedriger Bildschirm (Handy quer): die Leiste passt immer ins Bild und rollt in sich. */
