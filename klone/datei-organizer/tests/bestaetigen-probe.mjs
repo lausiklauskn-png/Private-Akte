@@ -126,7 +126,7 @@ try {
   console.log("0.4.44: ein Haken verfällt, sobald sich danach ein Feld ändert (Siebe, KI, Stift)");
   { await p.locator("[data-bestaetigen-alle]").click().catch(() => {}); await p.waitForTimeout(300); // alle zurück
     if (await p.locator("[data-sicher-haken]:checked").count()) { await p.locator("[data-bestaetigen-alle]").click().catch(() => {}); await p.waitForTimeout(300); }
-    const zw = p.locator("[data-sicher]").last(), pf = await zw.getAttribute("data-sicher");
+    const zw = p.locator("[data-sicher]").last(), pf = await zw.getAttribute("data-sicher").catch(() => null);
     await zw.locator("[data-sicher-haken]").check().catch(() => {}); await p.waitForTimeout(800);
     const vorher = await zw.locator("[data-sicher-haken]").isChecked().catch(() => false);
     await standAendern(p, `if (d.pfad === ${JSON.stringify(pf)}) return { ...d, felder: { ...d.felder, absender: { wert: "Erfundene Kasse Neustadt", sicher: true, grund: "Sieb", quelle: "regel" } } };`);

@@ -32,6 +32,8 @@ public final class DoDateienPlugin extends Plugin {
     private final PluginWorker worker = new PluginWorker("dateien");
     private File offen() { return new File(new File(getContext().getCacheDir(), "speichern"), "offen.bin"); }
 
+    @Override public void load() { worker.execute(() -> NativeUtil.zwischenkopienRaeumen(getContext().getCacheDir(), System.currentTimeMillis())); }
+
     @PluginMethod public void speichern(PluginCall call) {
         String data = call.getString("data");
         byte[] bytes;

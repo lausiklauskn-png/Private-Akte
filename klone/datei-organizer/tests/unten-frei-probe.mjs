@@ -38,9 +38,10 @@ try {
     }, [px, frei]);
     // Abstand zum unteren Fensterrand (positiv = darüber)
     const unten = (sel) => p.locator(sel).first().evaluate((e) => Math.round(innerHeight - e.getBoundingClientRect().bottom)).catch(() => null);
-    const fussEnde = async () => { await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(150);
-      return p.evaluate(() => { const f = document.querySelector(".site-footer"); if (!f) return null; const kinder = [...f.querySelectorAll("a,button,span")].filter((x) => x.getBoundingClientRect().height);
-        const b = Math.max(...kinder.map((x) => x.getBoundingClientRect().bottom)); return Math.round(innerHeight - b); }); };
+    // Seit 0.4.56 gibt es keine Fußzeile: es zählt das Letzte auf einer langen Seite (Füller mit Knopf am Ende), im alten Stand der Fuß
+    const fussEnde = async () => { await p.evaluate(() => { const m = document.querySelector(".site-main"); if (!document.querySelector(".site-footer") && m) { const d = document.createElement("div"); d.id = "probe-lang"; d.innerHTML = '<div style="height:2000px"></div><button style="display:block">Ende</button>'; m.append(d); } scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); }); await p.waitForTimeout(150);
+      return p.evaluate(() => { const f = document.querySelector(".site-footer") || document.getElementById("probe-lang"); if (!f) return null; const kinder = [...f.querySelectorAll("a,button,span")].filter((x) => x.getBoundingClientRect().height);
+        const b = Math.max(...kinder.map((x) => x.getBoundingClientRect().bottom)), r = Math.round(innerHeight - b); document.getElementById("probe-lang")?.remove(); return r; }); };
     // Stapel-Fenster im Aufbau des Pakets (Knopfleiste klebt unten im Fenster), mit langem Inhalt
     const stapel = (an) => p.evaluate((an) => { document.getElementById("probe-stapel")?.remove(); if (!an) return;
       const d = document.createElement("div"); d.id = "probe-stapel"; d.className = "modal-backdrop";
@@ -54,7 +55,7 @@ try {
 
     await leiste(LEISTE); await p.waitForTimeout(250);
     const fuss = await fussEnde();
-    soll(`${w}×${h}: Systemleiste ${LEISTE} px → Fuß am Seitenende ≥ 8 px darüber (${fuss} px; ohne Leiste ${fussOhne})`, fuss !== null && fuss >= LEISTE + 8);
+    soll(`${w}×${h}: Systemleiste ${LEISTE} px → Seitenende ≥ 8 px darüber (${fuss} px; ohne Leiste ${fussOhne})`, fuss !== null && fuss >= LEISTE + 8);
     if (w < 1000) { const g = await griff();
       soll(`${w}×${h}: Griff der Seitenleiste ganz unten bleibt ≥ 8 px über der Leiste (${g} px; ohne Leiste ${griffOhne})`, g !== null && g >= LEISTE + 8); }
     if (!G) await p.screenshot({ path: `${FOTO}unten-frei-seite-${w}.png` });

@@ -19,6 +19,10 @@ const HUELLE = [
   "tools/ci/gradle-mit-wiederholung.sh",
   "android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java", // 0.4.54: Leisten, Handy-Tasten, Fensterleiste, Tastatur – ein Weg für alle Pro-Apps
   "android/app/src/test/java/de/familyprojekt/fenster/FensterRaenderTest.java",
+  "android/app/src/main/java/de/familyprojekt/fenster/TastaturHilfe.java", // 0.4.56: Tastatur nach dem Antippen eines Felds ohne Verbindung → einmal neu verlangen
+  "android/app/src/test/java/de/familyprojekt/fenster/TastaturHilfeTest.java",
+  "android/app/src/main/java/de/familyprojekt/fenster/TastenStreifen.java", // 0.4.56: Android 15 mit dunklem System – Streifen hinter den drei Tasten dunkel
+  "android/app/src/test/java/de/familyprojekt/fenster/TastenStreifenTest.java",
 ];
 // Ziel im Organizer → Pfad in Workflow PDF Pro
 const GRUPPEN = {

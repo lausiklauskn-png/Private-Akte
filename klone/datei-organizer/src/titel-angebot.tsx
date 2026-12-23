@@ -14,12 +14,18 @@ export function TitelAngebotKarte({ z }: { z: AppZustand }) {
     ✓ {a.erledigt.size} {a.erledigt.size === 1 ? "Brief" : "Briefe"} nach „{a.vorlage}“ benannt.{" "}
     <button type="button" className="text-link" onClick={z.titelAngebotZurueck} data-titel-rueckgaengig>Rückgängig</button>{" "}
     <button type="button" className="text-link" onClick={z.titelAngebotWeg}>Schließen</button></p>;
+  // 0.4.57 (HS5 23.12.): was dazugehört, aber seinen Namen behält, steht mit Grund da – nie still ausgelassen
+  const kurz = (l: string[]) => `${l.slice(0, 3).join(", ")}${l.length > 3 ? ` und ${l.length - 3} weitere` : ""}`;
+  const bleibt = <>{!!a.ohneAngabe?.length && <p className="status-zeile" data-titel-ohne-angabe>Datum oder andere Angabe fehlt, Name bleibt: {kurz(a.ohneAngabe)}</p>}
+    {!!a.doppelt?.length && <p className="status-zeile" data-titel-doppelt>Bekämen denselben Namen, darum bleibt er: {kurz(a.doppelt)}. Bitte das Datum prüfen.</p>}</>;
+  if (!n) return <section className="card" data-titel-angebot>{bleibt}<div className="button-row"><button type="button" className="button" onClick={z.titelAngebotWeg} data-titel-angebot-nein>Schließen</button></div></section>;
   return <section className="card" data-titel-angebot>
     <p style={{ margin: 0 }}><strong>Auch {n} {n === 1 ? "weiteren Brief" : "weitere"} so benennen?</strong> <span className="leise">Muster: {musterText(a.muster)}</span></p>
     <ul className="leise" style={{ margin: "6px 0", paddingLeft: 18 }} data-titel-vorschau>
       {a.liste.slice(0, 5).map((x) => <li key={x.pfad}>{x.alt} → <strong>{x.neu}</strong></li>)}
       {n > 5 && <li>… und {n - 5} weitere</li>}
     </ul>
+    {bleibt}
     <div className="button-row">
       <button type="button" className="button" onClick={z.titelAngebotAnnehmen} data-titel-angebot-ja>{n === 1 ? "1 umbenennen" : `${n} umbenennen`}</button>
       <button type="button" className="button" onClick={z.titelAngebotWeg} data-titel-angebot-nein>Nein</button>

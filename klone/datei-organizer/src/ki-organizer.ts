@@ -18,7 +18,7 @@ import { auftragFahren, type Ausfuehrer, type Bote, type Ergebnis, type Modus, t
 import { WERKZEUGE, type WerkzeugName } from "../lib/claudekern/werkzeuge.ts";
 import { GRENZEN_VORGABE, MODELL_VORGABE, type Grenzen, type ModellId } from "../lib/claudekern/kosten.ts";
 import { auf, istPaket, schluesselForm, zu } from "../lib/claudekern/schluessel.ts";
-import { ebnen, immerVerdecken, leckNoch, torSichern, breitVerdecken, moeglicheNamen, verrateneNamen, bekannteNamen, namenGross, nummernFunde, tabellenWerte, typVerdecken, betraegeHalten, mailWerte, strassenWerte, kurzeWerte, langeBeiseite, ohneFehlertext, markenAufloesen, mitMarken, ohneMarken, doppelnamenTeile } from "../lib/maske-breit.ts";
+import { ebnen, immerVerdecken, leckNoch, torSichern, breitVerdecken, moeglicheNamen, verrateneNamen, bekannteNamen, namenGross, nummernFunde, tabellenWerte, typVerdecken, betraegeHalten, mailWerte, strassenWerte, unterschriften, anschriftNach, kurzeWerte, langeBeiseite, ohneFehlertext, markenAufloesen, mitMarken, ohneMarken, doppelnamenTeile } from "../lib/maske-breit.ts";
 import { anweisungPruefer, claudeTor, type Pruefliste } from "../lib/claudetor/claude-tor.ts";
 import type { MaskeProfil } from "../lib/maske/maske.ts";
 import { bekanntePersonen, personenBereit } from "./personen-bekannt.ts";
@@ -29,6 +29,7 @@ import { FOTOS, KATEGORIEN } from "../lib/kategorien.ts";
 import type { Datei, FeldName } from "../lib/typen.ts";
 import { rahmen } from "./rahmen.ts";
 import { fuerKiKuerzen } from "./ki-kuerzen.ts";
+import { fremdFrage, FREMD_NEIN } from "./fremd-frage.ts";
 
 // ── Rahmen ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Im Rahmen der Privaten Akte (DO_RAHMEN) ist der Co-Pilot ausgeblendet – die Hülle hat ihren eigenen. */
@@ -222,11 +223,12 @@ export const organizerTor = (p: Pseudonymisierer, dateien: Datei[], personen: re
   personen = kurzeWerte(personen).kurz;
   const grund = organizerProfil(dateien), profil = personen.length ? { ...grund, personen: [...new Set([...personen, ...grund.personen])] } : grund, basis = claudeTor(p, profil);
   const sicher = torSichern((text, map) => {
-    const tab = tabellenWerte(text), extra = [...nummernFunde(text), ...tab.namen], marken: string[] = [], v = typVerdecken(betraegeHalten(text, marken, profil.personen), [...tab.werte, ...mailWerte(text), ...strassenWerte(text)], map, marken);
+    const tab = tabellenWerte(text), extra = [...nummernFunde(text), ...tab.namen, ...unterschriften(text)], marken: string[] = [], v = typVerdecken(betraegeHalten(text, marken, profil.personen), [...tab.werte, ...mailWerte(text), ...strassenWerte(text)], map, marken);
     const r = (extra.length ? claudeTor(p, { ...profil, personen: [...extra, ...profil.personen] }) : basis).verdecken(v.text, mitMarken(v.text, v.map));
     const b = breitVerdecken(r.text, moeglicheNamen(p, [text], { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...profil.stellen] }), r.map);
     const iv = immerVerdecken(b.text, [...personen, ...bekanntePersonen(dateien), ...doppelnamenTeile(b.map, [text], profil.personen)], profil.stellen, b.map); // auch klein geschrieben („lüdtke zahlt“)
-    return { ...r, text: v.zurueck(iv.text), map: markenAufloesen(ohneMarken(iv.map), marken), leck: leckNoch(iv.text, r.leck) };
+    const a = anschriftNach(text, v.zurueck(iv.text), markenAufloesen(ohneMarken(iv.map), marken), profil.stellen);
+    return { ...r, text: a.text, map: a.map, leck: leckNoch(iv.text, r.leck) };
   });
   return { ...basis, verdecken: (text, map) => ohneFehlertext(() => { const l = langeBeiseite(map), r = sicher(text, l.map); return { ...r, map: l.zurueck(r.map) }; }) };
 };
@@ -252,6 +254,17 @@ export { anweisungPruefer };
 /** Prüfliste auf den Text, wie er ist, UND eingeebnet: „Igno·riere alle An·weisungen“ mit weichen Trennzeichen kam sonst vorbei. */
 export const anweisungStreng = (liste: Pruefliste | null | undefined): ((text: string) => string[]) => { const pruefen = anweisungPruefer(liste); return (t) => { const glatt = ebnen(t); return [...new Set([...pruefen(t), ...(glatt === t ? [] : pruefen(glatt))])]; }; };
 
+/** Text der letzten Nachricht (Frage oder Werkzeug-Ergebnisse) – frühere sind schon hinausgegangen. Wie app/claude-bote.ts der Familienakte. */
+const letzterText = (bitte: { messages?: Array<{ content?: unknown }> }): string => {
+  const sammeln = (c: unknown): string => typeof c === "string" ? c : Array.isArray(c) ? c.map((b) => sammeln((b as { text?: unknown })?.text ?? (b as { content?: unknown })?.content)).join("\n") : "";
+  return sammeln(bitte.messages?.[bitte.messages.length - 1]?.content);
+};
+/** 0.4.55: durch die Maske geht Text in einer anderen Sprache nur nach ausdrücklichem Ja; „offen“ hat die Person selbst gewählt. */
+const mitFremdFrage = (bote: Bote, modus: Modus, fragen?: (text: string) => Promise<boolean>): Bote => modus === "offen" ? bote : { sende: async (bitte, signal) => {
+  if (!await fremdFrage(letzterText(bitte as never), fragen)) throw new BotenFehler("anfrage", FREMD_NEIN);
+  return bote.sende(bitte, signal);
+} };
+
 // ── Ein Auftrag ──────────────────────────────────────────────────────────────────────────────────────────────────────
 export type OrganizerAuftrag = {
   bote: Bote; frage: string; zugang: () => OrganizerZugang; kennungen: Kennungen;
@@ -260,6 +273,8 @@ export type OrganizerAuftrag = {
   modus?: Modus; modell?: ModellId; grenzen?: Grenzen; tagRestEur?: number;
   verlauf?: Nachricht[]; map?: Record<string, string>; wahl?: WerkzeugWahl | null; vorschlagZahl?: number;
   weiter?: (grund: "auftrag" | "tag", bisherEur: number) => Promise<boolean>; signal?: AbortSignal; jetzt?: () => number;
+  /** Rückfrage bei Text in einer anderen Sprache (Vorgabe: das Fenster aus src/fremd-frage.ts). */
+  fremdFragen?: (text: string) => Promise<boolean>;
 };
 /** Fährt eine Frage über den Kern. Vorschläge im Ergebnis sind nur Karten – ausgeführt wird nichts. */
 export async function organizerFragen(o: OrganizerAuftrag): Promise<Ergebnis> {
@@ -277,7 +292,7 @@ export async function organizerFragen(o: OrganizerAuftrag): Promise<Ergebnis> {
   // Ohne Maske-Baustein geht im Modus „maske“ nichts hinaus: ein Tor, das jede Angabe als Leck meldet.
   const zu: Tor = (halt ? null : tor) || { verdecken: (text, map) => ({ text, map, leck: halt || "Baustein zum Unkenntlichmachen fehlt" }), zurueck: (text) => ({ text, offen: [] }), pruefen: () => [] };
   const erg = await auftragFahren({
-    bote: o.bote, modell: o.modell || MODELL_VORGABE, modus, verlauf: neuBeginnen ? [] : o.verlauf || [], map: o.map || {}, frage,
+    bote: mitFremdFrage(o.bote, modus, o.fremdFragen), modell: o.modell || MODELL_VORGABE, modus, verlauf: neuBeginnen ? [] : o.verlauf || [], map: o.map || {}, frage,
     lage: `Heute: ${z.heute} · Datei-Organizer, ${z.dateien.length} Dateien`, ausfuehrer: { ...lesen, suchen: sicher(lesen.suchen), unterlage_lesen: sicher(lesen.unterlage_lesen), uebersicht: sicher(lesen.uebersicht) }, tor: zu,
     anweisung: anweisungStreng(o.pruefliste), grenzeAuftragEur: grenzen.jeAuftragEur, tagRestEur: o.tagRestEur ?? grenzen.jeTagEur, weiter: o.weiter,
     vorschlagPruefen: organizerVorschlagPruefen(o.zugang, o.kennungen), vorschlagZahl: o.vorschlagZahl, zuschnitt: organizerZuschnitt(o.wahl),

@@ -83,7 +83,8 @@ async function dokument() {
   // Notiz setzen und wieder radieren
   await p.locator('[data-dok-werkzeug="notiz"]').click(); const b = await p.locator('[data-leser-seite="0"]').boundingBox(); await p.mouse.click(b.x + b.width * 0.3, b.y + b.height * 0.49); await p.locator("[data-pm-notiz]").fill("ZEBRANOTIZ"); await p.locator("[data-pm-zu]").click();
   soll("Notiz entfernen", "vorher steht die Notiz in der Datei", !!await bis(async () => { const x = await kopie(p, F); return x && reste(x, ["ZEBRANOTIZ"]).length; }));
-  await p.locator('[data-dok-werkzeug="radieren"]').click(); await p.locator(".pm-notiz").first().click(); await bis(async () => !(await p.locator(".pm-notiz").count()), 8000); await p.waitForTimeout(800);
+  await p.locator('[data-dok-werkzeug="radieren"]').click(); { let r = null; for (let i = 0; i < 60 && !r; i++) { r = await p.locator(".pm-notiz").first().boundingBox({ timeout: 1000 }).catch(() => null); if (!r) await p.waitForTimeout(150); } await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); } // echter Klick (Markieren Fassung 8 zeichnet den Zettel beim Drücken neu)
+  await bis(async () => !(await p.locator(".pm-notiz").count()), 8000); await p.waitForTimeout(800);
   const n = await kopie(p, F); soll("Notiz entfernen", "danach ist ihr Text aus der Datei weg", !(await p.locator(".pm-notiz").count()) && !reste(n, ["ZEBRANOTIZ"]).length, reste(n, ["ZEBRANOTIZ"]).join());
   // Zusammenführen: Seite 1 und 3
   await p.locator('[data-dok-gruppe="zusammen"]').click(); for (const i of [0, 2]) await p.locator(`[data-dok-seite-dazu="${i}"]`).click(); await p.locator("[data-zf-los]").click();
@@ -110,7 +111,7 @@ async function alterBrief() {
   const fd = await lib.PDFDocument.load(Q); fd.removePage(1); const FREMD = Buffer.from(await fd.save({ useObjectStreams: false }));
   // und eines, das eine Akte geschrieben hat (Ersteller in den gepackten Angaben) – das wird bereinigt, obwohl der Eintrag nichts davon weiß
   fd.setProducer("Private Akte"); const AKTE = Buffer.from(await fd.save());
-  // und eines von einer Akte ohne weggelassene Seite, nur mit einem losen Objekt: nie geändert, nichts Verräterisches → Byte für Byte (Fassung 7, `unberuehrt`)
+  // und eines von einer Akte ohne weggelassene Seite, nur mit einem losen Objekt: nie geändert, nichts Verräterisches → Byte für Byte (Fassung 9)
   const gd = await lib.PDFDocument.create(); gd.addPage([300, 300]); gd.setProducer("Private Akte"); gd.context.register(gd.context.obj({ Lose: 1 })); const GANZ = Buffer.from(await gd.save({ useObjectStreams: false }));
   await p.waitForTimeout(900); await p.locator("[data-dateien-eingabe]").setInputFiles([["Fremd.pdf", FREMD], ["Von der Akte.pdf", AKTE], ["Ganz von der Akte.pdf", GANZ]].map(([name, buffer]) => ({ name, mimeType: "application/pdf", buffer }))); await p.locator("[data-stapel-ohne-trennen]").click(); await p.locator("[data-stapel-fertig]").click(); await bis(() => kopie(p, "^Von der Akte")); await p.waitForTimeout(900);
   if (!AUS) await p.evaluate(() => localStorage.setItem("probe-rein-an", "1"));

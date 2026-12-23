@@ -111,6 +111,37 @@ soll("Tierpraxis: Epilepsie, kein Notdienst", istGesundheit(d("Tierarztpraxis am
 soll("Veterinäramt: Depression, dienstunfähig", istGesundheit(d("Veterinäramt Beispielkreis\nPersonalangelegenheit\nNach Ihrer Depression wurden Sie für dienstunfähig erklärt.")));
 soll("Rentenauskunft (Erwerbsminderung) geht", !istGesundheit(d("Deutsche Rentenversicherung Beispiel\nRentenauskunft\nRente wegen voller Erwerbsminderung: 1.012,00 EUR monatlich (Stand 2026)")));
 
+console.log("\n0.4.57 (HS5/Klaus 23.12.): Klauseln in Kredit- und Ratenschutzverträgen sind keine Gesundheitsunterlage");
+{ const K = "Musterbank Beispielstadt AG\nKreditvertrag Nr. 4711\nDarlehensnehmer: Frau Mara Testfeld\nVertrag vom 03.03.2026\nNettodarlehensbetrag 5.000,00 EUR, Sollzins 6,90 %\n\n", v = (t) => istGesundheit(d(K + t, "Vertrag", "Finanzen & Konten"));
+  for (const [n, t] of [["Ratenschutz bei Arbeitsunfähigkeit", "Ratenschutzversicherung für den Todesfall, bei Arbeitsunfähigkeit und Arbeitslosigkeit."], ["kein Schutz bei bestehender Krankheit", "Kein Schutz besteht bei einer Krankheit, die bei Beginn bekannt war."],
+    ["Schwangerschaft, Mutterschutz", "Ausgeschlossen sind Leistungen bei Schwangerschaft und während des Mutterschutzes."], ["Berufsunfähigkeit", "Endet das Arbeitsverhältnis wegen Berufsunfähigkeit, ruht die Leistung."], ["Sie-Klausel", "Sofern Sie an einer Erkrankung\nbehandelt werden, besteht kein Versicherungsschutz."],
+    ["ärztlicher Nachweis", "Die Arbeitsunfähigkeit ist durch eine ärztliche Bescheinigung nachzuweisen."], ["Aufzählung ernstlicher Erkrankungen", "Ernstliche Erkrankungen sind insbesondere Krebs, Diabetes, Epilepsie und Schlaganfall."], ["Zahlungsverkehr", "Bei Behinderung des Zahlungsverkehrs verlängert sich die Frist."]])
+    soll(`Kreditvertrag, ${n}: geht`, !v(t));
+  for (const [n, t] of [["Anrede und Erkrankung", "Frau Testfeld ist nach längerer Erkrankung im Rückstand."], ["genannte Krankheit", "Die Rate wird wegen einer Depression gestundet."], ["versicherte Person mit Epilepsie", "Versicherte Person: Mara Testfeld, Vorerkrankung Epilepsie. Kein Versicherungsschutz."],
+    ["wegen Ihrer Erkrankung", "Wegen Ihrer Erkrankung stunden wir drei Raten."], ["arbeitsunfähig seit", "Die Kreditnehmerin ist arbeitsunfähig seit 03.03.2026."], ["Gesundheitsfragen", "Gesundheitsfragen: Bestand in den letzten 12 Monaten eine Erkrankung? nein"], ["angekreuzt", "Bestehende Erkrankung ☒"], ["Berufsunfähigkeit anerkannt", "Wir erkennen die Berufsunfähigkeit an und stellen die Raten frei."], ["ICD", "Nachweis liegt bei: ICD-10 F32.1"],
+    ["drei Krankheiten einer Person", "Kein Versicherungsschutz für Ihre Vorerkrankungen Krebs, Diabetes und Epilepsie."]])
+    soll(`Kreditvertrag, ${n}: bleibt zurück`, v(t));
+  soll("einzelne Vertragsseite ohne Überschrift: geht", !istGesundheit(d("Seite 4\nVersäumte Raten können die Aufnahme eines Kredits erschweren.\nKein Schutz bei Krankheit oder Schwangerschaft.", "Vertrag", "Finanzen & Konten")));
+  soll("Brief: Krankheit als Grund für offene Raten bleibt zurück", istGesundheit(d("Mara Testfeld\nKreditvertrag Nr. 4711\nWegen längerer Krankheit kann ich die Raten nicht zahlen.", "Brief")));
+  for (const [n, t, a, hier] of [ // Fälle der Familienakte (FA 2.28.140, dieselbe Regel in beiden Apps)
+    ["reine Versicherungsbedingungen", "Beispiel Versicherung AG\nAllgemeine Versicherungsbedingungen für die Ratenschutzversicherung\n§ 3 Kein Versicherungsschutz besteht bei Berufsunfähigkeit, Krankheit oder Schwangerschaft, die bei Beginn bekannt war.\n§ 4 Die Arbeitsunfähigkeit ist ärztlich nachzuweisen.", "Vertrag", false],
+    ["BU-Antrag mit beantworteten Gesundheitsfragen", "Beispiel Leben AG\nAntrag auf Berufsunfähigkeitsversicherung\nVersicherungsbedingungen erhalten\nGesundheitsfragen\nWaren Sie in den letzten 5 Jahren in Behandlung? Ja\nErkrankung: Rücken", "Antrag", true],
+    ["Leistungsbescheid zur Arbeitsunfähigkeit aus dem Ratenschutz", "Beispiel Versicherung AG\nRatenschutzversicherung Nr. 4711\nSehr geehrte Frau Testfeld,\nfür Ihre Arbeitsunfähigkeit ab 03.03.2026 zahlen wir 210,00 EUR monatlich.", "Bescheid", true],
+    ["Ablehnung wegen Vorerkrankung", "Beispiel Versicherung AG\nRatenschutzversicherung\nIhren Antrag müssen wir ablehnen. Grund: bestehende Erkrankung.", "Brief", true],
+    ["Kreditvertrag mit angehängtem Attest", "Musterbank\nKreditvertrag Nr. 1\n\nAnlage\nÄrztliches Attest\nPatientin Mara Testfeld ist nicht belastbar.", "Vertrag", true],
+    ["Brief „Bei Ihnen besteht eine Erkrankung“", "Musterbank\nKreditvertrag\nBei Ihnen besteht eine Erkrankung, daher Stundung.", "Brief", true],
+    ["Name ohne Anrede neben einem Klauselwort", "Musterbank\nKreditvertrag Nr. 1\nVersicherte Person: Jorin Mooskamp, Vorerkrankung Rücken, Versicherung ab Mai.", "Vertrag", true],
+    ["Feld mit Wert „Vorerkrankung: Rücken“", "Musterbank\nKreditvertrag Nr. 1\nVersicherung ab Mai, Vorerkrankung: Rücken", "Vertrag", true],
+    ["Feld mit Klausel „Krankheit: Leistung nach 42 Tagen“", "Musterbank\nKreditvertrag Nr. 1\nKrankheit: Leistung nach 42 Tagen", "Vertrag", false],
+    ["„Der Darlehensnehmer ist wegen Krankheit arbeitslos“", "Musterbank\nKreditvertrag Nr. 1\nDer Darlehensnehmer ist wegen Krankheit arbeitslos, der Schutz ruht.", "Vertrag", true],
+    ["„Sofern der Darlehensnehmer krank ist“ als Regel", "Musterbank\nKreditvertrag Nr. 1\nSofern der Darlehensnehmer wegen Krankheit arbeitslos ist, ruht der Schutz.", "Vertrag", false],
+    ["„Es besteht derzeit eine Erkrankung“", "Musterbank\nKreditvertrag Nr. 1\nEs besteht derzeit eine Erkrankung, daher kein Versicherungsschutz.", "Vertrag", true],
+    ["Name und Zustand ohne Klausel", "Musterbank\nKreditvertrag\nMara Testfeld: Schwangerschaft, Stundung bis Mai.", "Brief", true]])
+    soll(`${n}: ${hier ? "bleibt zurück" : "geht"}`, istGesundheit(d(t, a, "Finanzen & Konten")) === hier);
+  { const lang = `Musterbank\nKreditvertrag Nr. 1\n${"Leistung bei Krankheit und Schutz im Todesfall ".repeat(5600)}`, t0 = performance.now(), r = istGesundheit(d(lang, "Vertrag", "Finanzen & Konten")), ms = performance.now() - t0; soll(`langer Vertrag ohne Satzzeichen (${lang.length} Zeichen) unter 3 s (${Math.round(ms)} ms)`, !r && ms < 3000); }
+  soll("Leistungsantrag zur Ratenschutzversicherung bleibt zurück", istGesundheit(d("Beispiel Versicherung AG\nLeistungsantrag Ratenschutzversicherung\nGrund: Krankheit", "Brief")));
+  soll("Kreditvertrag im Bereich Gesundheit bleibt zurück", istGesundheit(d(K, "Vertrag", "Gesundheit & Pflege"))); }
+
 console.log(`\nGesundheitsriegel: ${gruen} grün, ${rot} rot`);
 if (G) { console.log(rot >= 3 ? "Gegenprobe: ROT wie erwartet" : "Gegenprobe NICHT rot"); process.exit(rot >= 3 ? 1 : 0); }
 process.exit(rot ? 1 : 0);

@@ -24,6 +24,8 @@ export async function stricheOffen(): Promise<StrichEintrag[]> {
 export const stricheNotstand = (wozu: (k: string) => { von: string; ziel: string | null } | null, kennungFuer: (e: StrichEintrag) => string) => ({
   merken: (e: { k: string }) => { const d = wozu(e.k); if (!d) return Promise.resolve(null); return tx<number>("readwrite", (s, aus) => { const r = s.add({ ...e, von: d.von, ziel: d.ziel, sitzung }); r.onsuccess = () => aus(r.result as number); }); },
   druck: (nr: number, druck: unknown) => tx<void>("readwrite", (s) => { const r = s.get(nr); r.onsuccess = () => { if (r.result) s.put({ ...r.result, druck }); }; }),
+  /** Notiz-Entwurf: derselbe Eintrag, neuer Text. Ist er schon weg (gespeichert), entsteht er nicht noch einmal. */
+  ersetzen: (nr: number, neu: { op: unknown }) => tx<void>("readwrite", (s) => { const r = s.get(nr); r.onsuccess = () => { if (r.result) s.put({ ...r.result, op: neu.op }); }; }),
   weg: (nr: number[]) => tx<void>("readwrite", (s) => { for (const n of nr) s.delete(n); }),
   lesen: async () => (await stricheOffen()).map((e) => ({ ...e, k: kennungFuer(e) })),
 });

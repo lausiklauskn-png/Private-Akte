@@ -72,4 +72,16 @@ final class NativeUtil {
     static boolean eigeneAdresse(String scheme, String host) {
         return "https".equals(scheme) && "lausiklauskn-png.github.io".equals(host);
     }
+
+    /** Zwischenkopie von „Speichern unter …“: nach einem Absturz blieb sie als lesbare Datei im Zwischenspeicher liegen (HS5 23.12.2026, Fund Workflow PDF Pro).
+     *  Geräumt wird beim Start, was älter als ein Tag ist (oder weit in der Zukunft, verstellte Uhr) – jünger bleibt, ein offener Dialog braucht sie noch. */
+    static int zwischenkopienRaeumen(java.io.File cache, long jetzt) {
+        int n = 0;
+        java.io.File[] alle = cache == null ? null : new java.io.File(cache, "speichern").listFiles();
+        if (alle != null) for (java.io.File f : alle) {
+            long t = f.lastModified(), tag = 24L * 3600_000L;
+            if (f.isFile() && (t < jetzt - tag || t > jetzt + tag) && f.delete()) n++;
+        }
+        return n;
+    }
 }

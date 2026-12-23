@@ -60,11 +60,14 @@ try {
   soll("Liste kommt zur Ruhe (nach 2 s unverändert)", JSON.stringify(st2?.dateien) === JSON.stringify(L));
   await p.reload(); await p.waitForTimeout(2500); const st3 = await idb(p, "get");
   soll(`nach dem Neustart unverändert, Hinweis genau einmal (${(st3?.dateien?.[2]?.felder?.betrifft?.grund.match(/nicht übernommen/g) || []).length})`, JSON.stringify(st3?.dateien) === JSON.stringify(L));
-  // zwei verschiedene bestätigte Absender zur selben Personalnummer → keiner gilt (nie raten)
-  const neu = st3.dateien.map((d) => d.pfad.endsWith("_02.pdf") ? { ...d, felder: { ...d.felder, absender: W("Probhandel Lohnbüro", true, "von dir korrigiert (vorher „Probhandel KG“)", "du") } } : d);
-  await idb(p, "put", { ...st3, dateien: neu }); await p.evaluate(() => localStorage.removeItem("do-vorbilder-v1")); await p.reload(); await p.waitForTimeout(3000);
-  const st4 = await idb(p, "get"); const r4 = (st4?.dateien || []).slice(3);
-  soll(`zwei verschiedene Vorbilder: Absender nicht mehr sicher, Person/Bereich bleiben (${r4[0]?.felder?.absender?.grund})`, r4.length === 9 && r4.every((d) => !d.felder.absender?.sicher && /sagen Verschiedenes/.test(d.felder.absender?.grund || "") && vb(d, "betrifft") && vb(d, "kategorie")));
+  // 0.4.57 (Klaus 23.12.): dein Stift geht vor bloß Bestätigtem – sagt der Februar (Stift) etwas anderes als der Januar (Haken), folgen die übrigen dem Stift
+  const setzen = async (januar) => { const neu = st3.dateien.map((d) => d.pfad.endsWith("_02.pdf") ? { ...d, felder: { ...d.felder, absender: W("Probhandel Lohnbüro", true, "von dir korrigiert (vorher „Probhandel KG“)", "du") } } : januar && d.pfad.endsWith("_01.pdf") ? { ...d, felder: { ...d.felder, absender: W("Probhandel KG", true, "von dir korrigiert (vorher „Probhandel“)", "du") } } : d);
+    await idb(p, "put", { ...st3, dateien: neu }); await p.evaluate(() => localStorage.removeItem("do-vorbilder-v1")); await p.reload(); await p.waitForTimeout(3000); return ((await idb(p, "get"))?.dateien || []); };
+  const l5 = await setzen(false), r5 = l5.slice(3);
+  soll(`Stift gegen bloß Bestätigtes: die übrigen folgen dem Stift, der Januar bleibt (${r5[0]?.felder?.absender?.wert} · ${r5[0]?.felder?.absender?.grund})`, r5.length === 9 && r5.every((d) => d.felder.absender?.wert === "Probhandel Lohnbüro" && /abrechnung_02\.pdf/.test(d.felder.absender?.grund || "")) && l5[0].felder.absender.wert === "Probhandel KG");
+  // zwei verschiedene Korrekturen von Hand zur selben Personalnummer → keine gilt (nie raten)
+  const r4 = (await setzen(true)).slice(3);
+  soll(`zwei verschiedene Vorbilder von Hand: Absender nicht mehr sicher, Person/Bereich bleiben (${r4[0]?.felder?.absender?.grund})`, r4.length === 9 && r4.every((d) => !d.felder.absender?.sicher && /sagen Verschiedenes/.test(d.felder.absender?.grund || "") && vb(d, "betrifft") && vb(d, "kategorie")));
   await k.close();
 } catch (e) { rot++; console.log(`  ✗ ROT: Abbruch – ${e.stack || e}`); }
 finally { await browser.close(); server.close(); }

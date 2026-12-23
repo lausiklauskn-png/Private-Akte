@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArchiveRestore, Copy, Download, Eye, FileDown, FileText, FolderOpen, KeyRound, Pencil, RotateCcw, Trash2, Upload, Undo2, VenetianMask, X } from "lucide-react";
 import { Info, Ablaufbild, FesterBaum } from "../ui.tsx";
+import { fremdFrage, FREMD_NEIN } from "../fremd-frage.ts";
 import { auftragMaskierenBreit, eigenerAuftrag, getipptVerdecken } from "../../lib/maske-breit.ts";
 import { kiDateien, allesInEinerDatei, antwortenZurueck, stellenImBild, kennzeichenImBild, kennung as kennungAus, artName, korrekturAusText, auftragAusText, STILE, ZIELE, ORDNER, type Stueck, type AuftragWahl, type Wort, type Zurueck } from "../../lib/pseudo/auftrag.ts";
 import { rueckwegPruefen, type Punkt } from "../../lib/pseudo/rueckweg.ts";
@@ -193,8 +194,11 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
   const bilderAus = async () => Promise.all(offen.filter((s) => s.bild).map(async (s) => ({ name: `${s.kennung}.png`, blob: await abgedeckt(eintraege.find((e) => e.kennung === s.kennung)!.g.bild!, s.bild!.flaechen) })));
   const gesperrt = () => { if (getippt.leck) { setMeldung({ text: `Halt: Im eigenen Auftrag steht noch eine echte Angabe („${getippt.leck}“). Bitte umformulieren.`, art: "halt" }); return true; } if (lecks.length) { setMeldung({ text: `Halt: In ${lecks.map((s) => s.kennung).join(", ")} steht noch ein verdeckter Wert im Klartext. Bitte ansehen und korrigieren.`, art: "halt" }); return true; } if (!offen.length) { setMeldung({ text: "Noch nichts zum Ausgeben.", art: "halt" }); return true; } return false; };
 
+  /** 0.4.55: Text in einer anderen Sprache geht nur nach ausdrücklichem Ja hinaus. */
+  const darfHinaus = async (text = allesInEinerDatei(wahlMitId, stuecke)) => { const ja = await fremdFrage(text); if (!ja) setMeldung({ text: FREMD_NEIN, art: "halt" }); return ja; };
+
   async function inOrdner() {
-    if (gesperrt()) return;
+    if (gesperrt() || !await darfHinaus()) return;
     let h = ort;
     if (!h) { h = await ortWaehlen().catch(() => null); if (!h) return; setOrt(h); }
     if (!(await erlaubt(h))) { setMeldung({ text: "Der Ordner darf nicht beschrieben werden.", art: "halt" }); return; }
@@ -210,9 +214,9 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
     } catch (err) { setMeldung({ text: `Konnte nicht schreiben: ${(err as Error).message}`, art: "halt" }); }
     setLaeuft("");
   }
-  async function eineDatei() { if (gesperrt()) return; await merken(); await herunterladen(`${kiName} – fuer die KI.md`, allesInEinerDatei(wahlMitId, stuecke), "text/markdown;charset=utf-8"); const b = await bilderAus(); for (const x of b) await herunterladen(x.name, x.blob); setMeldung({ text: `Datei für die KI gespeichert${b.length ? ` (dazu ${b.length} abgedeckte ${b.length === 1 ? "Bild" : "Bilder"})` : ""}.`, art: "gut" }); }
-  async function alsZip() { if (gesperrt()) return; await merken(); const b = await bilderAus(); const z = zipBauen([...kiDateien(wahlMitId, stuecke).map((d) => ({ name: `${ORDNER.ki}/${d.name}`, daten: d.text })), ...(await Promise.all(b.map(async (x) => ({ name: `${ORDNER.ki}/${x.name}`, daten: new Uint8Array(await x.blob.arrayBuffer()) }))))]); await herunterladen(`${kiName} – fuer die KI.zip`, new Blob([z as BlobPart], { type: "application/zip" })); }
-  async function allesKopieren() { if (gesperrt()) return; const ok = await kopieren(allesInEinerDatei(wahlMitId, stuecke)); await merken(); setMeldung(ok ? { text: `Kopiert – in ChatGPT, Claude oder eine andere KI einfügen.${offen.some((s) => s.bild) ? " Bilder bitte als Datei dazulegen („Eine Datei“ lädt sie mit herunter)." : ""}`, art: "gut" } : { text: "Kopieren ging nicht – bitte „Eine Datei für die KI“ nehmen.", art: "halt" }); }
+  async function eineDatei() { if (gesperrt() || !await darfHinaus()) return; await merken(); await herunterladen(`${kiName} – fuer die KI.md`, allesInEinerDatei(wahlMitId, stuecke), "text/markdown;charset=utf-8"); const b = await bilderAus(); for (const x of b) await herunterladen(x.name, x.blob); setMeldung({ text: `Datei für die KI gespeichert${b.length ? ` (dazu ${b.length} abgedeckte ${b.length === 1 ? "Bild" : "Bilder"})` : ""}.`, art: "gut" }); }
+  async function alsZip() { if (gesperrt() || !await darfHinaus()) return; await merken(); const b = await bilderAus(); const z = zipBauen([...kiDateien(wahlMitId, stuecke).map((d) => ({ name: `${ORDNER.ki}/${d.name}`, daten: d.text })), ...(await Promise.all(b.map(async (x) => ({ name: `${ORDNER.ki}/${x.name}`, daten: new Uint8Array(await x.blob.arrayBuffer()) }))))]); await herunterladen(`${kiName} – fuer die KI.zip`, new Blob([z as BlobPart], { type: "application/zip" })); }
+  async function allesKopieren() { if (gesperrt() || !await darfHinaus()) return; const ok = await kopieren(allesInEinerDatei(wahlMitId, stuecke)); await merken(); setMeldung(ok ? { text: `Kopiert – in ChatGPT, Claude oder eine andere KI einfügen.${offen.some((s) => s.bild) ? " Bilder bitte als Datei dazulegen („Eine Datei“ lädt sie mit herunter)." : ""}`, art: "gut" } : { text: "Kopieren ging nicht – bitte „Eine Datei für die KI“ nehmen.", art: "halt" }); }
 
   const anzeige = ansehen ? stuecke.find((s) => s.kennung === ansehen) : null;
   const deck = abdecken ? stuecke.find((s) => s.kennung === abdecken) : null;
@@ -334,7 +338,7 @@ function Ansicht({ s, e, map, url, darfBleiben, verdecken, meldung, abdecken }: 
       {s.fassung ? <>
         <pre className="pseudo-text" data-fassung>{markiert(s.fassung, map, setTok)}</pre>
         {tok && <p className="meldung" data-platzhalter-info>{tok} steht für „{map[tok]}“ · <button type="button" className="text-link" onClick={() => { darfBleiben(map[tok]); setTok(null); }}>darf bleiben</button></p>}
-        <div className="button-row"><button type="button" className="button klein" onClick={async () => meldung((await kopieren(s.fassung)) ? "Kopiert." : "Kopieren ging nicht.")}><Doppelblatt/> Kopieren</button><span className="leise">Tipp auf einen Platzhalter zeigt, wofür er steht.</span></div>
+        <div className="button-row"><button type="button" className="button klein" onClick={async () => meldung(!await fremdFrage(s.fassung) ? FREMD_NEIN : (await kopieren(s.fassung)) ? "Kopiert." : "Kopieren ging nicht.")}><Doppelblatt/> Kopieren</button><span className="leise">Tipp auf einen Platzhalter zeigt, wofür er steht.</span></div>
       </> : !s.bild && <p className="leise">Kein Text lesbar – diese Datei geht nicht an die KI.</p>}
     </> : <>
       {url && <figure className="pseudo-bild"><img src={url} alt="Original" data-original-bild/></figure>}

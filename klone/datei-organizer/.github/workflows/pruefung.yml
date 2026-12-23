@@ -15,6 +15,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Gegenproben-Werkzeug (ein Absturz zählt nicht als rot) – Selbsttest
+        run: node tools/ci/gegenprobe.mjs --selbsttest
       - name: Kern, Typen, Bau
         run: npm run build
       - name: app/ ist der gebaute Stand
@@ -42,7 +44,7 @@ jobs:
       - name: „Genau“ fällt aus – „Schnell“ liest weiter, keine Seite wartet noch einmal
         run: node tests/genau-ausfall-probe.mjs
       - name: „Genau“ fällt aus – Gegenprobe (muss rot werden)
-        run: if node tests/genau-ausfall-probe.mjs --gegenprobe; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+        run: node tools/ci/gegenprobe.mjs tests/genau-ausfall-probe.mjs --gegenprobe
       - name: Sortieren-Zeile kompakt und Finden ohne Rücksprung (A3, A4)
         run: node tests/zeile-probe.mjs
       - name: Sortieren-Zeile/Finden – Gegenprobe gegen main 79f3e8a (muss rot werden)
@@ -81,69 +83,69 @@ jobs:
         run: |
           git fetch -q --depth 1 origin 68aa7335632636137ce59d681726a26fd1a9906a
           mkdir -p "$RUNNER_TEMP/alt-68" && git archive 68aa7335632636137ce59d681726a26fd1a9906a app testdaten | tar -x -C "$RUNNER_TEMP/alt-68"
-          if node tests/ziel-probe.mjs --wurzel "$RUNNER_TEMP/alt-68"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ziel-probe.mjs --wurzel "$RUNNER_TEMP/alt-68"
       - name: 2.28.130 Lesetempo im Rahmen (Genau der Hülle nur für schlecht gelesene Seiten, Lesezeit im Lernbericht)
         run: node tests/lesetempo-probe.mjs
       - name: Lesetempo – Gegenprobe gegen 0.4.45 (f2fa959) muss ROT sein
         run: |
           git fetch -q --depth 1 origin f2fa959a4955c2b757e60fde2c3b90f300277888
           mkdir -p "$RUNNER_TEMP/alt-tempo" && git archive f2fa959a4955c2b757e60fde2c3b90f300277888 app testdaten | tar -x -C "$RUNNER_TEMP/alt-tempo"
-          if node tests/lesetempo-probe.mjs --wurzel "$RUNNER_TEMP/alt-tempo"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/lesetempo-probe.mjs --wurzel "$RUNNER_TEMP/alt-tempo"
       - name: 0.4.47 Griff der Seitenleiste greifbar (Fangzone, nah/gefasst größer, lösbar, andocken)
         run: node tests/griff-probe.mjs
       - name: Griff – Gegenprobe gegen 3a7c86b muss ROT sein
         run: |
           git fetch -q --depth 1 origin 3a7c86b6e83a9a5fe2566671d67748221ffd6a52
           mkdir -p "$RUNNER_TEMP/alt-griff" && git archive 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 app testdaten | tar -x -C "$RUNNER_TEMP/alt-griff"
-          if node tests/griff-probe.mjs --wurzel "$RUNNER_TEMP/alt-griff"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/griff-probe.mjs --wurzel "$RUNNER_TEMP/alt-griff"
       - name: Vorbild-Abgleich in der App (2.28.130)
         run: node tests/vorbild-probe.mjs
       - name: Vorbild-Abgleich in der App – Gegenprobe gegen 0.4.45 (f2fa959) muss ROT sein
         run: |
-          if node tests/vorbild-probe.mjs --wurzel "$RUNNER_TEMP/alt-tempo"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/vorbild-probe.mjs --wurzel "$RUNNER_TEMP/alt-tempo"
       - name: Titel wandert mit + Sammel-Bearbeiten (2.28.131)
         run: node tests/titel-sammel-probe.mjs
       - name: Titel wandert mit + Sammel-Bearbeiten – Gegenprobe gegen 3a7c86b muss ROT sein
         run: |
           git fetch -q --depth 1 origin 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 || true
           mkdir -p "$RUNNER_TEMP/alt-131t" && git archive 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 app testdaten | tar -x -C "$RUNNER_TEMP/alt-131t"
-          if node tests/titel-sammel-probe.mjs --wurzel "$RUNNER_TEMP/alt-131t"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/titel-sammel-probe.mjs --wurzel "$RUNNER_TEMP/alt-131t"
       - name: Personen der Akte geändert → neu einordnen (2.28.131)
         run: node tests/personen-neu-probe.mjs
       - name: Personen neu einordnen – Gegenprobe gegen 3a7c86b muss ROT sein
         run: |
           git fetch -q --depth 1 origin 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 || true
           mkdir -p "$RUNNER_TEMP/alt-131p" && git archive 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 app testdaten | tar -x -C "$RUNNER_TEMP/alt-131p"
-          if node tests/personen-neu-probe.mjs --wurzel "$RUNNER_TEMP/alt-131p"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/personen-neu-probe.mjs --wurzel "$RUNNER_TEMP/alt-131p"
       - name: 2.28.131 Teil fortsetzen (Neustart mitten im Speichern – fehlende Briefe kommen, keiner doppelt)
         run: node tests/teil-fortsetzen-probe.mjs
       - name: 2.28.131 Teil fortsetzen – Gegenprobe gegen 3a7c86b muss ROT sein
         run: |
           git fetch -q --depth 1 origin 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 || true
           mkdir -p "$RUNNER_TEMP/alt-131f" && git archive 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 app testdaten | tar -x -C "$RUNNER_TEMP/alt-131f"
-          if node tests/teil-fortsetzen-probe.mjs --wurzel "$RUNNER_TEMP/alt-131f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/teil-fortsetzen-probe.mjs --wurzel "$RUNNER_TEMP/alt-131f"
       - name: 0.4.48 Herkunft je Brief im Index (Quelldatei, Größe, Seiten – auch nach Neuladen)
         run: node tests/herkunft-probe.mjs
       - name: 0.4.48 Herkunft und Absender-Schnitt – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
         run: |
           git fetch -q --depth 1 origin cd852553fcec9d606db84cba026d60aab0d1c0bb || true
           mkdir -p "$RUNNER_TEMP/alt-047k" && git archive cd852553fcec9d606db84cba026d60aab0d1c0bb app lib src | tar -x -C "$RUNNER_TEMP/alt-047k"
-          if node tests/herkunft-probe.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe Herkunft NICHT rot"; exit 1; else echo "Gegenprobe Herkunft rot wie erwartet"; fi
-          if node scripts/run-absender-schnitt-tests.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe Absender NICHT rot"; exit 1; else echo "Gegenprobe Absender rot wie erwartet"; fi
-          if node scripts/run-gehalt-2004-tests.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe Gehalt 2004 NICHT rot"; exit 1; else echo "Gegenprobe Gehalt 2004 rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/herkunft-probe.mjs --wurzel "$RUNNER_TEMP/alt-047k"
+          node tools/ci/gegenprobe.mjs scripts/run-absender-schnitt-tests.mjs --wurzel "$RUNNER_TEMP/alt-047k"
+          node tools/ci/gegenprobe.mjs scripts/run-gehalt-2004-tests.mjs --wurzel "$RUNNER_TEMP/alt-047k"
       - name: 0.4.48 Neu auswerten (Vorschau alt → neu je Feld, „von dir“ ohne Haken, Rückgängig)
         run: node tests/neu-auswerten-probe.mjs
       - name: 0.4.48 Neu auswerten, Nummern, Gehalt ohne Netto-Block – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
         run: |
           git fetch -q --depth 1 origin cd852553fcec9d606db84cba026d60aab0d1c0bb || true
           mkdir -p "$RUNNER_TEMP/alt-047n" && git archive cd852553fcec9d606db84cba026d60aab0d1c0bb app lib src | tar -x -C "$RUNNER_TEMP/alt-047n"
-          if node tests/neu-auswerten-probe.mjs --wurzel "$RUNNER_TEMP/alt-047n"; then echo "Gegenprobe Neu auswerten NICHT rot"; exit 1; else echo "Gegenprobe Neu auswerten rot wie erwartet"; fi
-          if node scripts/run-neu-auswerten-tests.mjs --wurzel "$RUNNER_TEMP/alt-047n"; then echo "Gegenprobe Kern NICHT rot"; exit 1; else echo "Gegenprobe Kern rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/neu-auswerten-probe.mjs --wurzel "$RUNNER_TEMP/alt-047n"
+          node tools/ci/gegenprobe.mjs scripts/run-neu-auswerten-tests.mjs --wurzel "$RUNNER_TEMP/alt-047n"
       - name: 0.4.48 Vorschau wartet 60 s (Sekunden beim Warten, „Erneut versuchen“ bleibt)
         run: node tests/vorschau-frist-probe.mjs
       - name: 0.4.48 Vorschau – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
         run: |
-          if node tests/vorschau-frist-probe.mjs --wurzel "$RUNNER_TEMP/alt-047k"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/vorschau-frist-probe.mjs --wurzel "$RUNNER_TEMP/alt-047k"
       - name: 0.4.54 – Handy-Ränder an allen vier Seiten (Gegenprobe 0.4.51 a7eaa13 muss ROT sein)
         run: |
           node tests/raender-probe.mjs
@@ -157,14 +159,14 @@ jobs:
         run: |
           git fetch -q --depth 1 origin ece7a3b2f44b6f400b055038365a11cfbc986ac4 || true
           mkdir -p "$RUNNER_TEMP/alt-048u" && git archive ece7a3b2f44b6f400b055038365a11cfbc986ac4 app lib src | tar -x -C "$RUNNER_TEMP/alt-048u"
-          if node tests/unten-frei-probe.mjs --wurzel "$RUNNER_TEMP/alt-048u"; then echo "Gegenprobe Unten frei NICHT rot"; exit 1; else echo "Gegenprobe Unten frei rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/unten-frei-probe.mjs --wurzel "$RUNNER_TEMP/alt-048u"
       - name: 0.4.48 Lesen-Zeile deutlich (kräftig, Textfarbe, Pfeil, Lesart hervorgehoben, sichtbar im Lauf)
         run: node tests/lese-zeile-probe.mjs
       - name: 0.4.48 Lesen-Zeile – Gegenprobe gegen 0.4.47 (cd85255) muss ROT sein
         run: |
           git fetch -q --depth 1 origin cd852553fcec9d606db84cba026d60aab0d1c0bb || true
           mkdir -p "$RUNNER_TEMP/alt-047l" && git archive cd852553fcec9d606db84cba026d60aab0d1c0bb app | tar -x -C "$RUNNER_TEMP/alt-047l"
-          if node tests/lese-zeile-probe.mjs --wurzel "$RUNNER_TEMP/alt-047l"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/lese-zeile-probe.mjs --wurzel "$RUNNER_TEMP/alt-047l"
       - name: 0.4.48 Halber Stapel nach dem Update (0.4.46 unterbrochen → neue Fassung holt die fehlenden Briefe)
         run: |
           git fetch -q --depth 1 origin b71ac8ab2a6f044ba45dccc94e82484ec51d4d5b || true
@@ -174,7 +176,7 @@ jobs:
         run: |
           git fetch -q --depth 1 origin cd852553fcec9d606db84cba026d60aab0d1c0bb || true
           mkdir -p "$RUNNER_TEMP/alt-047h" && git archive cd852553fcec9d606db84cba026d60aab0d1c0bb app | tar -x -C "$RUNNER_TEMP/alt-047h"
-          if node tests/halber-stapel-probe.mjs --wurzel "$RUNNER_TEMP/alt-047h" --alt "$RUNNER_TEMP/alt-046h"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/halber-stapel-probe.mjs --wurzel "$RUNNER_TEMP/alt-047h" --alt "$RUNNER_TEMP/alt-046h"
 
 
   # Zweiter Teil der Oberflächen-Proben, parallel zum ersten (17.12.2026: ein Job lief über 45 Minuten und wurde abgebrochen – auch auf main).
@@ -202,105 +204,105 @@ jobs:
         run: |
           git fetch -q --depth 1 origin 6f4547639eb30a8ae54dbc6bf6efdacfe31a032c
           mkdir -p "$RUNNER_TEMP/alt-6f" && git archive 6f4547639eb30a8ae54dbc6bf6efdacfe31a032c app testdaten | tar -x -C "$RUNNER_TEMP/alt-6f"
-          if node tests/nachtlauf-probe.mjs --wurzel "$RUNNER_TEMP/alt-6f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/nachtlauf-probe.mjs --wurzel "$RUNNER_TEMP/alt-6f"
       - name: Start/Weitermachen (0.4.44 Punkt 2 – sofort „Startet …“, ein Weg, Halt-Wunsch übersteht Neustart)
         run: node tests/start-probe.mjs
       - name: Start/Weitermachen – Gegenprobe gegen a6f540f (vor Punkt 2) muss ROT sein
         run: |
           git fetch -q --depth 1 origin a6f540fa0a4510d56d98d0a36cd9481209114cfe || true
           mkdir -p "$RUNNER_TEMP/alt-a6f" && git archive a6f540fa0a4510d56d98d0a36cd9481209114cfe app testdaten | tar -x -C "$RUNNER_TEMP/alt-a6f"
-          if node tests/start-probe.mjs --wurzel "$RUNNER_TEMP/alt-a6f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/start-probe.mjs --wurzel "$RUNNER_TEMP/alt-a6f"
       - name: Start/Weitermachen – Gegenprobe gegen 858b62c (vor Punkt 3, Nummer fiel nach Neustart zurück) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 858b62c98dec3619da78b8529cc5193429e308c1 || true
           mkdir -p "$RUNNER_TEMP/alt-858" && git archive 858b62c98dec3619da78b8529cc5193429e308c1 app testdaten | tar -x -C "$RUNNER_TEMP/alt-858"
-          if node tests/start-probe.mjs --wurzel "$RUNNER_TEMP/alt-858"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/start-probe.mjs --wurzel "$RUNNER_TEMP/alt-858"
       - name: Listen (0.4.44 Punkt 6 – Kasten scrollt innen, kein „Alle n zeigen“, im Lauf schlank)
         run: node tests/listen-probe.mjs
       - name: Listen – Gegenprobe gegen 1adc907 (vor Punkt 6) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 1adc90708c373a7196ed34d56207ec8157e5ad81 || true
           mkdir -p "$RUNNER_TEMP/alt-1ad" && git archive 1adc90708c373a7196ed34d56207ec8157e5ad81 app testdaten | tar -x -C "$RUNNER_TEMP/alt-1ad"
-          if node tests/listen-probe.mjs --wurzel "$RUNNER_TEMP/alt-1ad"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/listen-probe.mjs --wurzel "$RUNNER_TEMP/alt-1ad"
       - name: Bestätigen-Probe (2.28.121 B – fertig = Regel der Familienakte, gegen die echte FA-Funktion)
         run: node tests/bestaetigen-probe.mjs
       - name: Bestätigen-Probe – Gegenprobe gegen 31ac475 (vor Block B) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 31ac4758ee48aaa65ee0530bf31accb821e1b9de || git fetch -q --depth 1 origin claude/121-speicher
           mkdir -p "$RUNNER_TEMP/alt-31" && git archive 31ac4758ee48aaa65ee0530bf31accb821e1b9de app testdaten | tar -x -C "$RUNNER_TEMP/alt-31"
-          if node tests/bestaetigen-probe.mjs --wurzel "$RUNNER_TEMP/alt-31"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/bestaetigen-probe.mjs --wurzel "$RUNNER_TEMP/alt-31"
       - name: Bestätigen-Probe – Gegenprobe gegen a27d956 (0.4.43, alte Haken an Ungesiebtem gingen später ungesehen in die Akte) muss ROT sein
         run: |
           git fetch -q --depth 1 origin a27d9561306eacb269e6f7ce8eabc25dc920718b
           mkdir -p "$RUNNER_TEMP/alt-a27" && git archive a27d9561306eacb269e6f7ce8eabc25dc920718b app testdaten | tar -x -C "$RUNNER_TEMP/alt-a27"
-          if node tests/bestaetigen-probe.mjs --wurzel "$RUNNER_TEMP/alt-a27"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/bestaetigen-probe.mjs --wurzel "$RUNNER_TEMP/alt-a27"
       - name: Bestätigen-Probe – Gegenprobe gegen eb07e2c (vor Punkt 7 – zwei Formulare, Auswahlliste) muss ROT sein
         run: |
           git fetch -q --depth 1 origin eb07e2c68b0e1d847847ff2c662e8f01b7e90730 || true
           mkdir -p "$RUNNER_TEMP/alt-eb0" && git archive eb07e2c68b0e1d847847ff2c662e8f01b7e90730 app testdaten | tar -x -C "$RUNNER_TEMP/alt-eb0"
-          if node tests/bestaetigen-probe.mjs --wurzel "$RUNNER_TEMP/alt-eb0"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/bestaetigen-probe.mjs --wurzel "$RUNNER_TEMP/alt-eb0"
       - name: Wach und große Dateien (0.4.44 Punkt 4/5 – EIN Wachhalten im Rahmen, „Diese Datei überspringen“, zweimal gehangen → übersprungen)
         run: node tests/wach-probe.mjs
       - name: Wach und große Dateien – Gegenprobe gegen ec85a68 (vor Punkt 4/5) muss ROT sein
         run: |
           git fetch -q --depth 1 origin ec85a68226d90f89dfead52345b88f5a518f86e3 || true
           mkdir -p "$RUNNER_TEMP/alt-ec8" && git archive ec85a68226d90f89dfead52345b88f5a518f86e3 app testdaten | tar -x -C "$RUNNER_TEMP/alt-ec8"
-          if node tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-ec8"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-ec8"
       - name: Wach – Gegenprobe gegen 6fcf35c (Knopf nannte eine andere Datei als die Laufzeile) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 6fcf35ce6d05c3598f921d7193c951c50250733a || true
           mkdir -p "$RUNNER_TEMP/alt-6fc" && git archive 6fcf35ce6d05c3598f921d7193c951c50250733a app testdaten | tar -x -C "$RUNNER_TEMP/alt-6fc"
-          if node tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fc"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fc"
       - name: Wach – Gegenprobe gegen 7331ddb (Grenze an neuer Seite statt Herzschlag, alter Wortlaut) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 7331ddb42c5d36ce292e5250ba9160463a21f4ae || true
           mkdir -p "$RUNNER_TEMP/alt-733" && git archive 7331ddb42c5d36ce292e5250ba9160463a21f4ae app testdaten | tar -x -C "$RUNNER_TEMP/alt-733"
-          if node tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-733"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-733"
       - name: Wach – Gegenprobe gegen d390b52 (Schübe statt eines Motorlaufs, keine Phase) muss ROT sein
         run: |
           git fetch -q --depth 1 origin d390b526324482867ec0bb16fc2f1f84c93b83c1 || true
           mkdir -p "$RUNNER_TEMP/alt-d39" && git archive d390b526324482867ec0bb16fc2f1f84c93b83c1 app testdaten | tar -x -C "$RUNNER_TEMP/alt-d39"
-          if node tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-d39"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/wach-probe.mjs --wurzel "$RUNNER_TEMP/alt-d39"
       - name: Listenname (0.4.44 Punkt 9 – „Art · Absender · Datum“ statt „Brief k von n“)
         run: node tests/listenname-probe.mjs
       - name: Listenname – Gegenprobe gegen 47f3e37 (vor Punkt 9) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 47f3e374b6fd2c0a6b6b8a53877bfd502e0b1d2c || true
           mkdir -p "$RUNNER_TEMP/alt-47f" && git archive 47f3e374b6fd2c0a6b6b8a53877bfd502e0b1d2c app testdaten | tar -x -C "$RUNNER_TEMP/alt-47f"
-          if node tests/listenname-probe.mjs --wurzel "$RUNNER_TEMP/alt-47f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/listenname-probe.mjs --wurzel "$RUNNER_TEMP/alt-47f"
       - name: Vorgang und Text je Datei (0.4.44, FA 122 – Index-Feld vorgang ≤ 120, dateien[].text)
         run: node tests/vorgang-probe.mjs
       - name: Vorgang – Gegenprobe gegen 6fcf35c (vor vorgang/text) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 6fcf35ce6d05c3598f921d7193c951c50250733a || true
           mkdir -p "$RUNNER_TEMP/alt-6fv" && git archive 6fcf35ce6d05c3598f921d7193c951c50250733a app testdaten | tar -x -C "$RUNNER_TEMP/alt-6fv"
-          if node tests/vorgang-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fv"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/vorgang-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fv"
       - name: Gruppe je Absender (0.4.44 Punkt 9 – Kopfzeile mit Haken je Absender in „Fertig sortiert“)
         run: node tests/gruppe-probe.mjs
       - name: Gruppe – Gegenprobe gegen 6fcf35c (vor der Gruppe) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 6fcf35ce6d05c3598f921d7193c951c50250733a || true
           mkdir -p "$RUNNER_TEMP/alt-6fg" && git archive 6fcf35ce6d05c3598f921d7193c951c50250733a app testdaten | tar -x -C "$RUNNER_TEMP/alt-6fg"
-          if node tests/gruppe-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fg"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/gruppe-probe.mjs --wurzel "$RUNNER_TEMP/alt-6fg"
       - name: Gruppe – Gegenprobe gegen 8722993 (ohne Gruppe nach Vorgang/Kopfzeile) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 8722993f4d5adac97d3c0453b1aa22e9b3eb6aa7 || true
           mkdir -p "$RUNNER_TEMP/alt-872" && git archive 8722993f4d5adac97d3c0453b1aa22e9b3eb6aa7 app testdaten | tar -x -C "$RUNNER_TEMP/alt-872"
-          if node tests/gruppe-probe.mjs --wurzel "$RUNNER_TEMP/alt-872"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/gruppe-probe.mjs --wurzel "$RUNNER_TEMP/alt-872"
       - name: Erste Bildschirmseite (0.4.45 – grüne Zusammenfassung, Listen 8 Zeilen / Alle zeigen, KI-Karte sichtbar, Finden; 275 Dateien)
         run: node tests/erste-seite-probe.mjs
       - name: Erste Bildschirmseite – Gegenprobe gegen 1902268 (0.4.44) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 1902268e575b380b9952d317042285ddfe317916 || true
           mkdir -p "$RUNNER_TEMP/alt-19e" && git archive 1902268e575b380b9952d317042285ddfe317916 app testdaten | tar -x -C "$RUNNER_TEMP/alt-19e"
-          if node tests/erste-seite-probe.mjs --wurzel "$RUNNER_TEMP/alt-19e"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/erste-seite-probe.mjs --wurzel "$RUNNER_TEMP/alt-19e"
       - name: Nochmal genau lesen und Text bearbeiten (0.4.45 Punkt 7 Teil 2 – Genau-Lesen, Lernpaare, Hintergrund liest nicht doppelt)
         run: node tests/genau-lesen-probe.mjs
       - name: Genau lesen – Gegenprobe gegen 1902268 (0.4.44, vor Punkt 7 Teil 2) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 1902268e575b380b9952d317042285ddfe317916 || true
           mkdir -p "$RUNNER_TEMP/alt-190" && git archive 1902268e575b380b9952d317042285ddfe317916 app testdaten | tar -x -C "$RUNNER_TEMP/alt-190"
-          if node tests/genau-lesen-probe.mjs --wurzel "$RUNNER_TEMP/alt-190"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/genau-lesen-probe.mjs --wurzel "$RUNNER_TEMP/alt-190"
       - name: Ordnerwahl mit Unterordnern (2 PDFs + Unterordner 1 PDF = 3)
         run: node tests/ordnerwahl-probe.mjs
       - name: Ordnerwahl – Gegenprobe gegen main 0a7afa9 (muss rot werden)
@@ -315,35 +317,35 @@ jobs:
         run: |
           git fetch -q --depth 1 origin 1902268e575b380b9952d317042285ddfe317916 || true
           mkdir -p "$RUNNER_TEMP/alt-19k" && git archive 1902268e575b380b9952d317042285ddfe317916 app testdaten | tar -x -C "$RUNNER_TEMP/alt-19k"
-          if node tests/ki-teile-probe.mjs --wurzel "$RUNNER_TEMP/alt-19k"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-teile-probe.mjs --wurzel "$RUNNER_TEMP/alt-19k"
       - name: Direkt mit Claude – nie still (2.28.124 – Teile zu 12, abgeschnitten, Leck, 429/500, leer, Neuladen)
         run: node tests/ki-direkt-probe.mjs
       - name: Direkt mit Claude – Gegenprobe gegen 25f730e (main vor 124) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 25f730e44c4c7fbdabe68a0b602d526b92907431 || true
           mkdir -p "$RUNNER_TEMP/alt-25k" && git archive 25f730e44c4c7fbdabe68a0b602d526b92907431 app testdaten | tar -x -C "$RUNNER_TEMP/alt-25k"
-          if node tests/ki-direkt-probe.mjs --wurzel "$RUNNER_TEMP/alt-25k"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-direkt-probe.mjs --wurzel "$RUNNER_TEMP/alt-25k"
       - name: Unsicher nur bei Art/Bereich, Kennzeichen → Auto, Auge mit Rückmeldung (0.4.45, HS4/Klaus 17.12.)
         run: node tests/unsicher-probe.mjs
       - name: Unsicher/Auge – Gegenprobe gegen db834e7 (0.4.45 vor A/B) muss ROT sein
         run: |
           git fetch -q --depth 1 origin db834e7682a99856973f50b1849245e17258f779 || true
           mkdir -p "$RUNNER_TEMP/alt-db8" && git archive db834e7682a99856973f50b1849245e17258f779 app testdaten | tar -x -C "$RUNNER_TEMP/alt-db8"
-          if node tests/unsicher-probe.mjs --wurzel "$RUNNER_TEMP/alt-db8"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/unsicher-probe.mjs --wurzel "$RUNNER_TEMP/alt-db8"
       - name: Frischer Auftrag – nie einen alten Auftrag kopieren (HS4/Klaus 17.12.)
         run: node tests/ki-frisch-probe.mjs
       - name: Frischer Auftrag – Gegenprobe gegen db834e7 (alte Auswahl-Kennung) muss ROT sein
         run: |
           git fetch -q --depth 1 origin db834e7682a99856973f50b1849245e17258f779 || true
           mkdir -p "$RUNNER_TEMP/alt-db8f" && git archive db834e7682a99856973f50b1849245e17258f779 app testdaten | tar -x -C "$RUNNER_TEMP/alt-db8f"
-          if node tests/ki-frisch-probe.mjs --wurzel "$RUNNER_TEMP/alt-db8f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-frisch-probe.mjs --wurzel "$RUNNER_TEMP/alt-db8f"
       - name: Kennungen und Rückfragen je Datei (HS4/Klaus 17.12.)
         run: node tests/ki-kennungen-probe.mjs
       - name: Kennungen – Gegenprobe gegen d6e8d0b (ohne Zuordnungsliste) muss ROT sein
         run: |
           git fetch -q --depth 1 origin d6e8d0b02c1f62e9881b8df6843e269c9c11d2f7 || true
           mkdir -p "$RUNNER_TEMP/alt-d6e" && git archive d6e8d0b02c1f62e9881b8df6843e269c9c11d2f7 app testdaten | tar -x -C "$RUNNER_TEMP/alt-d6e"
-          if node tests/ki-kennungen-probe.mjs --wurzel "$RUNNER_TEMP/alt-d6e"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-kennungen-probe.mjs --wurzel "$RUNNER_TEMP/alt-d6e"
 
   # Dritter Teil (22.12.2026): der zweite Teil stand bei 73–75 Minuten und wurde an seiner Zeitgrenze abgebrochen. Halbiert, keine Probe fällt weg.
   pruefung-3:
@@ -365,28 +367,28 @@ jobs:
         run: |
           git fetch -q --depth 1 origin cbc145f7b58de6c6998289e0fcc9b9a47ee34784 || true
           mkdir -p "$RUNNER_TEMP/alt-cbc" && git archive cbc145f7b58de6c6998289e0fcc9b9a47ee34784 app testdaten | tar -x -C "$RUNNER_TEMP/alt-cbc"
-          if node tests/ki-ausschluss-probe.mjs --wurzel "$RUNNER_TEMP/alt-cbc"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-ausschluss-probe.mjs --wurzel "$RUNNER_TEMP/alt-cbc"
       - name: KI-Funde der Prüf-Sitzung (Leck der Akte, Nachfordern, alter Auftrag, Bestätigtes bleibt)
         run: node tests/ki-funde-probe.mjs
       - name: KI-Funde – Gegenprobe gegen 27f4e1e muss ROT sein
         run: |
           git fetch -q --depth 1 origin 27f4e1e75b7d4829926e2b49f1861ba25bebc156 || true
           mkdir -p "$RUNNER_TEMP/alt-27f" && git archive 27f4e1e75b7d4829926e2b49f1861ba25bebc156 app testdaten | tar -x -C "$RUNNER_TEMP/alt-27f"
-          if node tests/ki-funde-probe.mjs --wurzel "$RUNNER_TEMP/alt-27f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-funde-probe.mjs --wurzel "$RUNNER_TEMP/alt-27f"
       - name: Nachtrag HS4 (Auftrag nie aufbewahren, Gesundheit, Zahlenzeile)
         run: node tests/ki-nachtrag-probe.mjs
       - name: Nachtrag – Gegenprobe gegen a5705cd muss ROT sein
         run: |
           git fetch -q --depth 1 origin a5705cd19d7ae78230b293d0b3f6746283169118 || true
           mkdir -p "$RUNNER_TEMP/alt-a57" && git archive a5705cd19d7ae78230b293d0b3f6746283169118 app testdaten | tar -x -C "$RUNNER_TEMP/alt-a57"
-          if node tests/ki-nachtrag-probe.mjs --wurzel "$RUNNER_TEMP/alt-a57"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-nachtrag-probe.mjs --wurzel "$RUNNER_TEMP/alt-a57"
       - name: Knopf nennt Teile, Gesundheit ab Werk nicht an die KI (HS4/Klaus 17.12. 06:40)
         run: node tests/ki-gesund-probe.mjs
       - name: Knopf/Gesundheit – Gegenprobe gegen db834e7 muss ROT sein
         run: |
           git fetch -q --depth 1 origin db834e7682a99856973f50b1849245e17258f779 || true
           mkdir -p "$RUNNER_TEMP/alt-db8g" && git archive db834e7682a99856973f50b1849245e17258f779 app testdaten | tar -x -C "$RUNNER_TEMP/alt-db8g"
-          if node tests/ki-gesund-probe.mjs --wurzel "$RUNNER_TEMP/alt-db8g"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-gesund-probe.mjs --wurzel "$RUNNER_TEMP/alt-db8g"
       - name: Maske Fachwörter – Gegenprobe gegen 1902268 (verdeckte „Lohnsteuer“, „Steuerklasse“ als Namen) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 1902268e575b380b9952d317042285ddfe317916 || true
@@ -396,161 +398,166 @@ jobs:
         run: |
           git fetch -q --depth 1 origin cbc145f7b58de6c6998289e0fcc9b9a47ee34784 || true
           mkdir -p "$RUNNER_TEMP/alt-cbcm" && git archive cbc145f7b58de6c6998289e0fcc9b9a47ee34784 lib src/public/vendor/maske | tar -x -C "$RUNNER_TEMP/alt-cbcm"
-          if node scripts/run-maske-funde-tests.mjs --wurzel "$RUNNER_TEMP/alt-cbcm"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-maske-funde-tests.mjs --wurzel "$RUNNER_TEMP/alt-cbcm"
       - name: Maske D5 „immer verdecken“ + „(Az. …)“ in Klammern (HS4 Runde 4) – Gegenprobe gegen 1e78bfe (gepinnte Maske und Maske df5ce89) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 1e78bfebfe35488a3f290fb75655976f19f45d13 || true
           mkdir -p "$RUNNER_TEMP/alt-1e78" && git archive 1e78bfebfe35488a3f290fb75655976f19f45d13 lib src/public/vendor/maske | tar -x -C "$RUNNER_TEMP/alt-1e78"
-          if node scripts/run-maske-immer-tests.mjs --wurzel "$RUNNER_TEMP/alt-1e78"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-maske-immer-tests.mjs --wurzel "$RUNNER_TEMP/alt-1e78"
       - name: Gesundheitsriegel 123 (ohne Arzt mit Krankheit/Behinderung zurück, „Befund“ allein nicht) – Gegenprobe gegen d8a3edf muss ROT sein
         run: |
           git fetch -q --depth 1 origin d8a3edf28058b913657e92d9f165ece70941bdb7 || true
           mkdir -p "$RUNNER_TEMP/alt-d8a3" && git archive d8a3edf28058b913657e92d9f165ece70941bdb7 src | tar -x -C "$RUNNER_TEMP/alt-d8a3"
-          if node scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-d8a3"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-d8a3"
       - name: Runde 5 (H4 Tier nur als Absender, D5 Schreibung und Leck) – Gegenprobe gegen 378f4d5 muss ROT sein
         run: |
           git fetch -q --depth 1 origin 378f4d51015730a4bad08742daa5cd7a616fa290 || true
           mkdir -p "$RUNNER_TEMP/alt-378f" && git archive 378f4d51015730a4bad08742daa5cd7a616fa290 lib src | tar -x -C "$RUNNER_TEMP/alt-378f"
-          if node scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-378f"; then echo "Gegenprobe Gesundheit NICHT rot"; exit 1; else echo "Gegenprobe Gesundheit rot wie erwartet"; fi
-          if node scripts/run-maske-immer-tests.mjs --wurzel "$RUNNER_TEMP/alt-378f"; then echo "Gegenprobe Maske NICHT rot"; exit 1; else echo "Gegenprobe Maske rot wie erwartet"; fi
-          if node scripts/run-ki-wege-tests.mjs --wurzel "$RUNNER_TEMP/alt-fremd"; then echo "Gegenprobe KI-Wege NICHT rot"; exit 1; else echo "Gegenprobe KI-Wege rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-378f"
+          node tools/ci/gegenprobe.mjs scripts/run-maske-immer-tests.mjs --wurzel "$RUNNER_TEMP/alt-378f"
       - name: Runde 6 (D1 Tierpraxis als Arbeitgeber, Erwerbsminderung/BU immer, „immer verdecken“ nur Genitiv) – Gegenprobe gegen 7ee5e8b muss ROT sein
         run: |
           git fetch -q --depth 1 origin 7ee5e8b7fa2bb03761b41c2b81394d2e8c179971 || true
           mkdir -p "$RUNNER_TEMP/alt-7ee5" && git archive 7ee5e8b7fa2bb03761b41c2b81394d2e8c179971 lib src | tar -x -C "$RUNNER_TEMP/alt-7ee5"
-          if node scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-7ee5"; then echo "Gegenprobe Gesundheit NICHT rot"; exit 1; else echo "Gegenprobe Gesundheit rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-7ee5"
           # Maske: „nur Genitiv“ aus Runde 6 ist mit Runde 7 (E1) zurückgenommen – die Masken-Gegenprobe dazu entfällt (siehe Runde 7 gegen e21415e)
       - name: Gesundheit D3 (Fachrichtung im Kopf), D1 (Riegel vor Tier), ganzer Bereich (Kassen, Apotheke, Pflege) – Gegenprobe gegen 9b98531 muss ROT sein
         run: |
           git fetch -q --depth 1 origin 9b98531b10bffac35e6aec10dac75ec75f939861 || true
           mkdir -p "$RUNNER_TEMP/alt-9b98" && git archive 9b98531b10bffac35e6aec10dac75ec75f939861 lib src | tar -x -C "$RUNNER_TEMP/alt-9b98"
-          if node scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-9b98"; then echo "Gegenprobe Gesundheit NICHT rot"; exit 1; else echo "Gegenprobe Gesundheit rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-9b98"
       - name: Liste nie still ersetzt (Einzelne Dateien ergänzt, anderer Ordner nur nach Rückfrage, Sicherung vor Ersetzen/Neu beginnen)
         run: node tests/ersetzen-probe.mjs
       - name: Liste nie still ersetzt – Gegenprobe gegen d3fc9c7 muss ROT sein
         run: |
           git fetch -q --depth 1 origin d3fc9c77648aba46d1d3c8cc83d9e3f1bb41df16 || true
           mkdir -p "$RUNNER_TEMP/alt-d3fc" && git archive d3fc9c77648aba46d1d3c8cc83d9e3f1bb41df16 app testdaten | tar -x -C "$RUNNER_TEMP/alt-d3fc"
-          if node tests/ersetzen-probe.mjs --wurzel "$RUNNER_TEMP/alt-d3fc"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ersetzen-probe.mjs --wurzel "$RUNNER_TEMP/alt-d3fc"
       - name: 2.28.125 Neu einordnen nach Kern-Wechsel, eigener Name nie Absender (Klaus' Gehaltsabrechnung)
         run: node tests/neu-einordnen-probe.mjs
       - name: 2.28.125 Neu einordnen – Gegenprobe gegen d8fada2 muss ROT sein (App und Kern)
         run: |
           git fetch -q --depth 1 origin d8fada2804c461ba2354b15f65a93123c441c3f6 || true
           mkdir -p "$RUNNER_TEMP/alt-d8fa" && git archive d8fada2804c461ba2354b15f65a93123c441c3f6 app testdaten lib src | tar -x -C "$RUNNER_TEMP/alt-d8fa"
-          if node tests/neu-einordnen-probe.mjs --wurzel "$RUNNER_TEMP/alt-d8fa"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
-          if node scripts/run-neu-einordnen-tests.mjs --wurzel "$RUNNER_TEMP/alt-d8fa"; then echo "Gegenprobe Kern NICHT rot"; exit 1; else echo "Gegenprobe Kern rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/neu-einordnen-probe.mjs --wurzel "$RUNNER_TEMP/alt-d8fa"
+          node tools/ci/gegenprobe.mjs scripts/run-neu-einordnen-tests.mjs --wurzel "$RUNNER_TEMP/alt-d8fa"
       - name: 2.28.125 Beträge mit Rolle (Steckbrief, Stift)
         run: node tests/betraege-probe.mjs
       - name: 2.28.125 Beträge mit Rolle – Gegenprobe gegen 7711a3e muss ROT sein (Oberfläche und Kern)
         run: |
           git fetch -q --depth 1 origin 7711a3e5932fe734896972a0a905ca2daf4d88ce || true
           mkdir -p "$RUNNER_TEMP/alt-7711" && git archive 7711a3e5932fe734896972a0a905ca2daf4d88ce app testdaten lib src | tar -x -C "$RUNNER_TEMP/alt-7711"
-          if node tests/betraege-probe.mjs --wurzel "$RUNNER_TEMP/alt-7711"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
-          if node scripts/run-betraege-tests.mjs --wurzel "$RUNNER_TEMP/alt-7711"; then echo "Gegenprobe Kern NICHT rot"; exit 1; else echo "Gegenprobe Kern rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/betraege-probe.mjs --wurzel "$RUNNER_TEMP/alt-7711"
+          node tools/ci/gegenprobe.mjs scripts/run-betraege-tests.mjs --wurzel "$RUNNER_TEMP/alt-7711"
       - name: 2.28.125 Punkt 3 – „Mit KI bearbeiten“ auch für fertige Briefe, „Alles übernehmen“ außer „von dir“
         run: node tests/ki-fertig-probe.mjs
       - name: 2.28.125 Punkt 3 – Gegenprobe gegen 44bcdc3 muss ROT sein
         run: |
           git fetch -q --depth 1 origin 44bcdc30da8f93fe4ac613e3f7392a77be5759a2 || true
           mkdir -p "$RUNNER_TEMP/alt-44bc" && git archive 44bcdc30da8f93fe4ac613e3f7392a77be5759a2 app testdaten | tar -x -C "$RUNNER_TEMP/alt-44bc"
-          if node tests/ki-fertig-probe.mjs --wurzel "$RUNNER_TEMP/alt-44bc"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-fertig-probe.mjs --wurzel "$RUNNER_TEMP/alt-44bc"
       - name: 2.28.126 Paket @ FA 785cdbc – Gegenprobe kopfVorgabe gegen 39100e8 muss ROT sein
         run: |
           git fetch -q --depth 1 origin 39100e8e66080c9b18962e5d1d0228bd75612aca || true
           mkdir -p "$RUNNER_TEMP/alt-paket" && git archive 39100e8e66080c9b18962e5d1d0228bd75612aca stapel-werkzeug | tar -x -C "$RUNNER_TEMP/alt-paket"
-          if node scripts/run-kopf-vorgabe-tests.mjs --wurzel "$RUNNER_TEMP/alt-paket"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-kopf-vorgabe-tests.mjs --wurzel "$RUNNER_TEMP/alt-paket"
       - name: 2.28.128 Person/Absender ohne Rückfrage – Gegenprobe gegen da998f5 muss ROT sein
         run: |
           git fetch -q --depth 1 origin da998f591b0321949ef6d73e7ab057ea3f2b45ce || true
           mkdir -p "$RUNNER_TEMP/alt-128" && git archive da998f591b0321949ef6d73e7ab057ea3f2b45ce lib | tar -x -C "$RUNNER_TEMP/alt-128"
-          if node scripts/run-person-absender-tests.mjs --wurzel "$RUNNER_TEMP/alt-128"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-person-absender-tests.mjs --wurzel "$RUNNER_TEMP/alt-128"
       - name: 2.28.129 Werkstattrechnung – Gegenprobe gegen a3c56f3 muss ROT sein
         run: |
           git fetch -q --depth 1 origin a3c56f3f569fc938309ffb210166fa73e46f4105 || true
           mkdir -p "$RUNNER_TEMP/alt-129" && git archive a3c56f3f569fc938309ffb210166fa73e46f4105 lib | tar -x -C "$RUNNER_TEMP/alt-129"
-          if node scripts/run-werkstatt-tests.mjs --wurzel "$RUNNER_TEMP/alt-129"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-werkstatt-tests.mjs --wurzel "$RUNNER_TEMP/alt-129"
       - name: 2.28.129 Werkstatt-Bereich – Gegenprobe gegen a8b91dd muss ROT sein
         run: |
           git fetch -q --depth 1 origin a8b91dd2123a69acebcc9ea544028d2b00a340ca || true
           mkdir -p "$RUNNER_TEMP/alt-129b" && git archive a8b91dd2123a69acebcc9ea544028d2b00a340ca lib | tar -x -C "$RUNNER_TEMP/alt-129b"
-          if node scripts/run-werkstatt-tests.mjs --wurzel "$RUNNER_TEMP/alt-129b"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-werkstatt-tests.mjs --wurzel "$RUNNER_TEMP/alt-129b"
       - name: 2.28.129 Paket – Werkstattrechnungen trennen, Gegenprobe ohne Rechnungsnummer muss ROT sein
         run: |
-          if node scripts/run-stapel-rechnung-tests.mjs --gegenprobe; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-stapel-rechnung-tests.mjs --gegenprobe
       - name: 2.28.131 Titelmuster (Kern) – Gegenprobe gegen 3a7c86b muss ROT sein
         run: |
           git fetch -q --depth 1 origin 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 || true
           mkdir -p "$RUNNER_TEMP/alt-131tm" && git archive 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 lib | tar -x -C "$RUNNER_TEMP/alt-131tm"
-          if node scripts/run-titelmuster-tests.mjs --wurzel "$RUNNER_TEMP/alt-131tm"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-titelmuster-tests.mjs --wurzel "$RUNNER_TEMP/alt-131tm"
       - name: 2.28.131 Personen neu einordnen (Kern) – Gegenprobe gegen 3a7c86b muss ROT sein
         run: |
           git fetch -q --depth 1 origin 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 || true
           mkdir -p "$RUNNER_TEMP/alt-131k" && git archive 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 lib | tar -x -C "$RUNNER_TEMP/alt-131k"
-          if node scripts/run-personen-neu-tests.mjs --wurzel "$RUNNER_TEMP/alt-131k"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-personen-neu-tests.mjs --wurzel "$RUNNER_TEMP/alt-131k"
       - name: 2.28.131 Kontoauszug (Bank als Absender, Kontoinhaber als Person, Vorzeichen, Kopfzahlen) – Gegenprobe gegen 3a7c86b muss ROT sein
         run: |
           git fetch -q --depth 1 origin 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 || true
           mkdir -p "$RUNNER_TEMP/alt-131" && git archive 3a7c86b6e83a9a5fe2566671d67748221ffd6a52 lib | tar -x -C "$RUNNER_TEMP/alt-131"
-          if node scripts/run-kontoauszug-tests.mjs --wurzel "$RUNNER_TEMP/alt-131"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-kontoauszug-tests.mjs --wurzel "$RUNNER_TEMP/alt-131"
       - name: 2.28.130 Bank aus der Bankleitzahl – Gegenprobe gegen 41af684 (Abgleich ohne BLZ) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 41af684ebabc4b809ffeaf1889d1201843643b7c || true
           mkdir -p "$RUNNER_TEMP/alt-blz" && git archive 41af684ebabc4b809ffeaf1889d1201843643b7c lib | tar -x -C "$RUNNER_TEMP/alt-blz"
-          if node scripts/run-vorbild-tests.mjs --wurzel "$RUNNER_TEMP/alt-blz"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-vorbild-tests.mjs --wurzel "$RUNNER_TEMP/alt-blz"
       - name: 2.28.130 Vorbild-Abgleich (Kern) – Gegenprobe gegen 0.4.45 (f2fa959) muss ROT sein
         run: |
           git fetch -q --depth 1 origin f2fa959a4955c2b757e60fde2c3b90f300277888 || true
           mkdir -p "$RUNNER_TEMP/alt-vorbild" && git archive f2fa959a4955c2b757e60fde2c3b90f300277888 lib | tar -x -C "$RUNNER_TEMP/alt-vorbild"
-          if node scripts/run-vorbild-tests.mjs --wurzel "$RUNNER_TEMP/alt-vorbild"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-vorbild-tests.mjs --wurzel "$RUNNER_TEMP/alt-vorbild"
       - name: 2.28.130 Paket – Lesetempo (Hybrid, Restzeit), Gegenprobe „jede Seite Genau“ muss ROT sein
         run: |
-          if node scripts/run-stapel-tempo-tests.mjs --gegenprobe; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-stapel-tempo-tests.mjs --gegenprobe
       - name: 2.28.131 Paket – Briefe speichern (nur die Seitenbilder des Teils, Restzeit mit Speicherphase), Gegenprobe muss ROT sein
         run: |
-          if node scripts/run-stapel-speichern-tests.mjs --gegenprobe; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-stapel-speichern-tests.mjs --gegenprobe
       - name: 2.28.136 Paket – ein sichtbares Bild fällt beim Trennen nie weg, Gegenprobe muss ROT sein
         run: |
           rc=0; node scripts/run-stapel-bild-tests.mjs --gegenprobe > "$RUNNER_TEMP/bild.txt" || rc=$?; cat "$RUNNER_TEMP/bild.txt"
           if [ "$rc" != 1 ] || ! grep -q "Bild bleibt beim Trennen: .* rot" "$RUNNER_TEMP/bild.txt"; then echo "Gegenprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.55 – Brief trägt nur seine eigenen Seiten, Gegenprobe (altes Trennen) muss ROT sein
+        run: |
+          rc=0; node scripts/run-stapel-seiten-tests.mjs --gegenprobe > "$RUNNER_TEMP/seiten.txt" || rc=$?; cat "$RUNNER_TEMP/seiten.txt"
+          if [ "$rc" != 1 ] || ! grep -q "Briefe nur mit eigenen Seiten: .* rot" "$RUNNER_TEMP/seiten.txt"; then echo "Gegenprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 2.28.127 Paket @ FA 181dc20 – Gegenprobe Trennstellen gegen e2f5b54 muss ROT sein
         run: |
           git fetch -q --depth 1 origin e2f5b54a2be70089b76e40f2bb54b63a3b76a6f0 || true
           mkdir -p "$RUNNER_TEMP/alt-paket-126" && git archive e2f5b54a2be70089b76e40f2bb54b63a3b76a6f0 stapel-werkzeug | tar -x -C "$RUNNER_TEMP/alt-paket-126"
-          if node scripts/run-trennstellen-tests.mjs --wurzel "$RUNNER_TEMP/alt-paket-126"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-trennstellen-tests.mjs --wurzel "$RUNNER_TEMP/alt-paket-126"
       - name: 0.4.50 – jeder Einstieg legt dazu, Liste übersteht a–e (Gegenprobe alter Organizer 76fe197 und Selbst-Gegenprobe müssen ROT sein)
         run: |
           git fetch -q --depth 1 origin 76fe197f66acf759a8496513f7f43abaaaf5213c || true
           mkdir -p "$RUNNER_TEMP/alt-dazu" && git archive 76fe197f66acf759a8496513f7f43abaaaf5213c app testdaten | tar -x -C "$RUNNER_TEMP/alt-dazu"
           node tests/dazu-probe.mjs --alt "$RUNNER_TEMP/alt-dazu"
-          if node tests/dazu-probe.mjs --app "$RUNNER_TEMP/alt-dazu"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
-          if node tests/dazu-probe.mjs --sabotage --alt "$RUNNER_TEMP/alt-dazu"; then echo "Selbst-Gegenprobe NICHT rot"; exit 1; else echo "Selbst-Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/dazu-probe.mjs --app "$RUNNER_TEMP/alt-dazu"
+          node tools/ci/gegenprobe.mjs tests/dazu-probe.mjs --sabotage --alt "$RUNNER_TEMP/alt-dazu"
       - name: 0.4.50 – Stapel-Fenster, Ordner der App/am PC, Teilen, fehlender Arbeitsordner (Gegenprobe 76fe197, jeder Teil muss ROT sein)
         run: |
           node tests/dazu-wege-probe.mjs
-          if node tests/dazu-wege-probe.mjs --app "$RUNNER_TEMP/alt-dazu"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/dazu-wege-probe.mjs --app "$RUNNER_TEMP/alt-dazu"
       - name: 0.4.52 – Schutz vor Verlust (Arbeitsordner, Speicher voll, angefangene Eingaben; Gegenprobe 0.4.50 9a79408, jeder Teil muss ROT sein)
         run: |
           node tests/verlust-probe.mjs
           git fetch -q --depth 1 origin 9a794080444bc8c789418b10c395d622c5c0cedc || true
           mkdir -p "$RUNNER_TEMP/alt-9a79" && git archive 9a794080444bc8c789418b10c395d622c5c0cedc app testdaten | tar -x -C "$RUNNER_TEMP/alt-9a79"
-          if node tests/verlust-probe.mjs --app "$RUNNER_TEMP/alt-9a79"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/verlust-probe.mjs --app "$RUNNER_TEMP/alt-9a79"
       - name: 0.4.54 – Dokumentansicht (Markieren, Notizen, Seiten, Zusammenführen; Original bleibt)
         run: node tests/dokument-probe.mjs
       - name: 0.4.54 – Gegenprobe Dokumentansicht gegen 0.4.50 9a79408 und Selbst-Gegenprobe müssen ROT sein
         run: |
           git fetch -q --depth 1 origin 9a794080444bc8c789418b10c395d622c5c0cedc || true
           mkdir -p "$RUNNER_TEMP/alt-dok" && git archive 9a794080444bc8c789418b10c395d622c5c0cedc app testdaten | tar -x -C "$RUNNER_TEMP/alt-dok"
-          if node tests/dokument-probe.mjs --app "$RUNNER_TEMP/alt-dok"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
-          if node tests/dokument-probe.mjs --sabotage; then echo "Selbst-Gegenprobe NICHT rot"; exit 1; else echo "Selbst-Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/dokument-probe.mjs --app "$RUNNER_TEMP/alt-dok"
+          node tools/ci/gegenprobe.mjs tests/dokument-probe.mjs --sabotage
           if node tests/dokument-probe.mjs --ohne-notstand > "$RUNNER_TEMP/striche.txt"; then cat "$RUNNER_TEMP/striche.txt"; echo "Gegenprobe Striche NICHT rot"; exit 1; fi; cat "$RUNNER_TEMP/striche.txt"
           grep -q "ROT: nach dem Neustart steht er in der Fassung" "$RUNNER_TEMP/striche.txt" || { echo "Gegenprobe Striche aus einem anderen Grund rot"; exit 1; }; echo "Gegenprobe rot wie erwartet"
+          set -o pipefail; node tools/ci/gegenprobe.mjs tests/dokument-probe.mjs --ohne-entwurf | tee "$RUNNER_TEMP/entwurf.txt"
+          grep -q "ROT: nach dem harten Ende steht der angefangene Notiztext" "$RUNNER_TEMP/entwurf.txt" || { echo "Gegenprobe Notiz-Entwurf aus einem anderen Grund rot"; exit 1; }; echo "Gegenprobe rot wie erwartet"
       - name: 0.4.54 – Einstellungen als eine Liste mit Zustand (Gegenprobe 0.4.50 9a79408 muss ROT sein)
         run: |
           node tests/einstellungen-probe.mjs
           git fetch -q --depth 1 origin 9a794080444bc8c789418b10c395d622c5c0cedc || true
           mkdir -p "$RUNNER_TEMP/alt-einst" && git archive 9a794080444bc8c789418b10c395d622c5c0cedc app | tar -x -C "$RUNNER_TEMP/alt-einst"
-          if node tests/einstellungen-probe.mjs --app "$RUNNER_TEMP/alt-einst"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/einstellungen-probe.mjs --app "$RUNNER_TEMP/alt-einst"
       - name: 0.4.54 – Datenschutz, weggelassene Seiten stecken nicht mehr in der Datei (sechs Wege, alte Briefe beim Weitergeben; Gegenprobe ohne Baustein muss überall ROT sein)
         run: |
           node tests/pdf-rein-probe.mjs
@@ -558,81 +565,99 @@ jobs:
           if [ "$rc" != 3 ]; then echo "Gegenprobe NICHT überall rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
           rc=0; node tests/pdf-rein-probe.mjs --umgeschrieben || rc=$?
           if [ "$rc" != 4 ]; then echo "Gegenprobe „Original byte-gleich“ NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+      - name: 0.4.57 – Vertragsklauseln sind keine Gesundheitsunterlage, dieselbe Datei geht nicht immer wieder an Claude, Hinweis beim Fortsetzen (Gegenprobe 0.4.56 ce85ed1 muss ROT sein)
+        run: |
+          node tests/ki-schleife-probe.mjs
+          git fetch -q --depth 1 origin ce85ed12b9013e40d16b7e48a8b62edc26f90ef7 || true
+          mkdir -p "$RUNNER_TEMP/alt-0456" && git archive ce85ed12b9013e40d16b7e48a8b62edc26f90ef7 app lib src testdaten package.json | tar -x -C "$RUNNER_TEMP/alt-0456"
+          node tools/ci/gegenprobe.mjs tests/ki-schleife-probe.mjs --wurzel "$RUNNER_TEMP/alt-0456"
+          node tools/ci/gegenprobe.mjs scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-0456"
+          node tools/ci/gegenprobe.mjs scripts/run-fortsetzen-tests.mjs --gegenprobe
+          node tests/vorbild-angebot-probe.mjs
+          node tools/ci/gegenprobe.mjs tests/vorbild-angebot-probe.mjs --wurzel "$RUNNER_TEMP/alt-0456"
+          node tools/ci/gegenprobe.mjs scripts/run-vorbild-wandern-tests.mjs --wurzel "$RUNNER_TEMP/alt-0456"
+      - name: 0.4.56 – Rechtstexte in den Einstellungen, Direkt mit Claude übersteht den Seitenwechsel, Straße bei schon bekanntem Ort (Gegenprobe 0.4.55 59fd747 muss ROT sein)
+        run: |
+          node tests/recht-probe.mjs
+          git fetch -q --depth 1 origin 59fd74708e034a354da81c404f68e467b090aab3 || true
+          mkdir -p "$RUNNER_TEMP/alt-0455" && git archive 59fd74708e034a354da81c404f68e467b090aab3 app lib src stapel-werkzeug testdaten package.json | tar -x -C "$RUNNER_TEMP/alt-0455" && ln -sfn "$PWD/node_modules" "$RUNNER_TEMP/alt-0455/node_modules"
+          node tools/ci/gegenprobe.mjs tests/recht-probe.mjs --app "$RUNNER_TEMP/alt-0455"
+          node tools/ci/gegenprobe.mjs tests/ki-direkt-probe.mjs --wurzel "$RUNNER_TEMP/alt-0455"
+          node tools/ci/gegenprobe.mjs scripts/run-ki-wege-tests.mjs --wurzel "$RUNNER_TEMP/alt-0455"
+      - name: 0.4.55 – Datenschutz, Text in einer anderen Sprache geht nur nach Ja an eine KI (Gegenprobe ohne Erkennung muss ROT sein)
+        run: |
+          node tests/fremdsprache-probe.mjs
+          rc=0; node tests/fremdsprache-probe.mjs --gegenprobe > "$RUNNER_TEMP/fremdsprache.txt" || rc=$?; cat "$RUNNER_TEMP/fremdsprache.txt"
+          if [ "$rc" != 1 ] || ! grep -q "Text in einer anderen Sprache: .* ROT (Gegenprobe)$" "$RUNNER_TEMP/fremdsprache.txt"; then echo "Gegenprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: 0.4.52 – Datenschutz, unsichtbare Zeichen, besondere Leerzeichen, Tabellen und bekannte Personen (Gegenprobe 0.4.51 a7eaa13 muss ROT sein)
         run: |
           git fetch -q --depth 1 origin a7eaa1315e01efd0bd12f18c7f58a775faf9c876 || true
           mkdir -p "$RUNNER_TEMP/alt-unsichtbar" && git archive a7eaa1315e01efd0bd12f18c7f58a775faf9c876 lib src package.json | tar -x -C "$RUNNER_TEMP/alt-unsichtbar" && ln -sfn "$PWD/node_modules" "$RUNNER_TEMP/alt-unsichtbar/node_modules"
-          rc=0; node scripts/run-maske-unsichtbar-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/unsichtbar.txt" || rc=$?; cat "$RUNNER_TEMP/unsichtbar.txt"
-          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/unsichtbar.txt"; then echo "Gegenprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
-          rc=0; node scripts/run-maske-tabelle-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/tabelle.txt" || rc=$?; cat "$RUNNER_TEMP/tabelle.txt"
-          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/tabelle.txt"; then echo "Gegenprobe Tabelle NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Tabelle rot wie erwartet"; fi
-          rc=0; node scripts/run-ki-kuerzen-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/kuerzen.txt" || rc=$?; cat "$RUNNER_TEMP/kuerzen.txt"
-          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/kuerzen.txt"; then echo "Gegenprobe Kürzen NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Kürzen rot wie erwartet"; fi
-          rc=0; node scripts/run-maske-strassen-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/strassen.txt" || rc=$?; cat "$RUNNER_TEMP/strassen.txt"
-          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/strassen.txt"; then echo "Gegenprobe Straßen NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Straßen rot wie erwartet"; fi
+          set -o pipefail; node tools/ci/gegenprobe.mjs scripts/run-maske-unsichtbar-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" | tee "$RUNNER_TEMP/unsichtbar.txt"
+          grep -q "🔴 getarnte KI-Anweisung" "$RUNNER_TEMP/unsichtbar.txt" || { echo "Gegenprobe: die eigene Schicht gegen getarnte Anweisungen war nicht rot"; exit 1; }
+          node tools/ci/gegenprobe.mjs scripts/run-maske-tabelle-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar"
+          node tools/ci/gegenprobe.mjs scripts/run-ki-kuerzen-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar"
+          node tools/ci/gegenprobe.mjs scripts/run-maske-strassen-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar"
           git fetch -q --depth 1 origin b547ab3cf51808a135b876efa1d45ab283d02b1d || true
           mkdir -p "$RUNNER_TEMP/alt-053" && git archive b547ab3cf51808a135b876efa1d45ab283d02b1d lib src stapel-werkzeug package.json | tar -x -C "$RUNNER_TEMP/alt-053" && ln -sfn "$PWD/node_modules" "$RUNNER_TEMP/alt-053/node_modules"
-          rc=0; node scripts/run-maske-strassen-tests.mjs --wurzel "$RUNNER_TEMP/alt-053" > "$RUNNER_TEMP/platz.txt" || rc=$?; cat "$RUNNER_TEMP/platz.txt"
-          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/platz.txt"; then echo "Gegenprobe zu viel verdeckt NICHT rot ($rc)"; exit 1; else echo "Gegenprobe zu viel verdeckt rot wie erwartet"; fi
-          rc=0; node scripts/run-lohn-kopf-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/lohnkopf.txt" || rc=$?; cat "$RUNNER_TEMP/lohnkopf.txt"
-          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/lohnkopf.txt"; then echo "Gegenprobe Lohn-Tabellenkopf NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Lohn-Tabellenkopf rot wie erwartet"; fi
-          rc=0; node scripts/run-maske-tempo-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/tempo.txt" || rc=$?; cat "$RUNNER_TEMP/tempo.txt"
-          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/tempo.txt"; then echo "Gegenprobe Zeitprobe NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Zeitprobe rot wie erwartet"; fi
-          rc=0; node scripts/run-maske-telefon-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar" > "$RUNNER_TEMP/telefon.txt" || rc=$?; cat "$RUNNER_TEMP/telefon.txt"
-          if [ "$rc" != 1 ] || ! grep -q "ROT$" "$RUNNER_TEMP/telefon.txt"; then echo "Gegenprobe Telefon NICHT rot ($rc)"; exit 1; else echo "Gegenprobe Telefon rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-maske-strassen-tests.mjs --wurzel "$RUNNER_TEMP/alt-053"
+          node tools/ci/gegenprobe.mjs scripts/run-lohn-kopf-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar"
+          node tools/ci/gegenprobe.mjs scripts/run-maske-tempo-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar"
+          node tools/ci/gegenprobe.mjs scripts/run-maske-telefon-tests.mjs --wurzel "$RUNNER_TEMP/alt-unsichtbar"
       - name: 0.4.51 – Datenschutz, fremde Platzhalter in Dokumenten (abgefangene Anfrage; Gegenprobe 0.4.50 9a79408 muss ROT sein)
         run: |
           node tests/ki-fremd-probe.mjs
           git fetch -q --depth 1 origin 9a794080444bc8c789418b10c395d622c5c0cedc || true
           mkdir -p "$RUNNER_TEMP/alt-fremd" && git archive 9a794080444bc8c789418b10c395d622c5c0cedc app lib src testdaten package.json | tar -x -C "$RUNNER_TEMP/alt-fremd" && ln -sfn "$PWD/node_modules" "$RUNNER_TEMP/alt-fremd/node_modules"
-          if node tests/ki-fremd-probe.mjs --wurzel "$RUNNER_TEMP/alt-fremd"; then echo "Gegenprobe App NICHT rot"; exit 1; else echo "Gegenprobe App rot wie erwartet"; fi
-          if node scripts/run-maske-fremd-tests.mjs --wurzel "$RUNNER_TEMP/alt-fremd"; then echo "Gegenprobe Maske NICHT rot"; exit 1; else echo "Gegenprobe Maske rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ki-fremd-probe.mjs --wurzel "$RUNNER_TEMP/alt-fremd"
+          node tools/ci/gegenprobe.mjs scripts/run-maske-fremd-tests.mjs --wurzel "$RUNNER_TEMP/alt-fremd"
+          node tools/ci/gegenprobe.mjs scripts/run-ki-wege-tests.mjs --wurzel "$RUNNER_TEMP/alt-fremd"
       - name: 0.4.50 – drittes Ziel „Private Brain Pro“ (Pro-Tresor, Fach eingang-private-brain; Rahmen mit drei Zielen)
         run: node tests/private-brain-probe.mjs
       - name: 0.4.50 – Gegenprobe gegen 76fe197 (0.4.49) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 76fe197f66acf759a8496513f7f43abaaaf5213c || true
           mkdir -p "$RUNNER_TEMP/alt-76fe" && git archive 76fe197f66acf759a8496513f7f43abaaaf5213c app testdaten android/app/src/main/java | tar -x -C "$RUNNER_TEMP/alt-76fe"
-          if node tests/private-brain-probe.mjs --wurzel "$RUNNER_TEMP/alt-76fe"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/private-brain-probe.mjs --wurzel "$RUNNER_TEMP/alt-76fe"
       - name: 2.28.125 Punkt 5 – Zielwahl (DO_RAHMEN.ziele, zielBereit, je Ziel ein uebergeben)
         run: node tests/ziele-probe.mjs
       - name: 2.28.125 Punkt 5 – Gegenprobe gegen 552580c muss ROT sein
         run: |
           git fetch -q --depth 1 origin 552580c1bac7960290e9e92dcad27d9589389b99 || true
           mkdir -p "$RUNNER_TEMP/alt-5525" && git archive 552580c1bac7960290e9e92dcad27d9589389b99 app testdaten | tar -x -C "$RUNNER_TEMP/alt-5525"
-          if node tests/ziele-probe.mjs --wurzel "$RUNNER_TEMP/alt-5525"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/ziele-probe.mjs --wurzel "$RUNNER_TEMP/alt-5525"
       - name: Runde 7 (E1 Beugung wie 7ee5e8b, Riegel vor der Tier-Ausnahme, Rentenauskunft) – Gegenprobe gegen e21415e muss ROT sein
         run: |
           git fetch -q --depth 1 origin e21415ea1a99bd289133c9d97a6225b46570888c || true
           mkdir -p "$RUNNER_TEMP/alt-e214" && git archive e21415ea1a99bd289133c9d97a6225b46570888c lib src | tar -x -C "$RUNNER_TEMP/alt-e214"
-          if node scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-e214"; then echo "Gegenprobe Gesundheit NICHT rot"; exit 1; else echo "Gegenprobe Gesundheit rot wie erwartet"; fi
-          if node scripts/run-maske-immer-tests.mjs --wurzel "$RUNNER_TEMP/alt-e214"; then echo "Gegenprobe Maske NICHT rot"; exit 1; else echo "Gegenprobe Maske rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-gesund-tests.mjs --wurzel "$RUNNER_TEMP/alt-e214"
+          node tools/ci/gegenprobe.mjs scripts/run-maske-immer-tests.mjs --wurzel "$RUNNER_TEMP/alt-e214"
       - name: Kern Kennzeichen ≠ Aktenzeichen ≠ Person (Klaus' Werkstattrechnung) – Gegenprobe gegen 225138f muss ROT sein
         run: |
           git fetch -q --depth 1 origin 225138fd625411161ed275b6bc657e57d335fdf4 || true
           mkdir -p "$RUNNER_TEMP/alt-2251" && git archive 225138fd625411161ed275b6bc657e57d335fdf4 lib | tar -x -C "$RUNNER_TEMP/alt-2251"
-          if node scripts/run-kern-kennzeichen-tests.mjs --wurzel "$RUNNER_TEMP/alt-2251"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-kern-kennzeichen-tests.mjs --wurzel "$RUNNER_TEMP/alt-2251"
       - name: Nach Runde 6 (Mit KI einordnen verdrahtet, Text nicht gelesen/Jetzt lesen, Vorschau nie still, Plan-Zeile 360, Stift-Formular im Bild)
         run: node tests/nachrunde6-probe.mjs
       - name: Nach Runde 6 – Gegenprobe gegen 225138f muss ROT sein
         run: |
           git fetch -q --depth 1 origin 225138fd625411161ed275b6bc657e57d335fdf4 || true
           mkdir -p "$RUNNER_TEMP/alt-2251a" && git archive 225138fd625411161ed275b6bc657e57d335fdf4 app testdaten | tar -x -C "$RUNNER_TEMP/alt-2251a"
-          if node tests/nachrunde6-probe.mjs --wurzel "$RUNNER_TEMP/alt-2251a"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/nachrunde6-probe.mjs --wurzel "$RUNNER_TEMP/alt-2251a"
       - name: Kern Funde 11–15 (Kennzeichen, zweistellige Jahre, Lohnsteuer, Gehalt/Person/Absender) – Gegenprobe gegen 27f4e1e muss ROT sein
         run: |
           git fetch -q --depth 1 origin 27f4e1e75b7d4829926e2b49f1861ba25bebc156 || true
           mkdir -p "$RUNNER_TEMP/alt-27fk" && git archive 27f4e1e75b7d4829926e2b49f1861ba25bebc156 lib | tar -x -C "$RUNNER_TEMP/alt-27fk"
-          if node scripts/run-kern-funde-tests.mjs --wurzel "$RUNNER_TEMP/alt-27fk"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-kern-funde-tests.mjs --wurzel "$RUNNER_TEMP/alt-27fk"
       - name: Betrag bei Gehaltsabrechnungen = Auszahlung unter den Nettoabzügen (2.28.124) – Gegenprobe gegen 25f730e muss ROT sein
         run: |
           git fetch -q --depth 1 origin 25f730e44c4c7fbdabe68a0b602d526b92907431 || true
           mkdir -p "$RUNNER_TEMP/alt-25b" && git archive 25f730e44c4c7fbdabe68a0b602d526b92907431 lib | tar -x -C "$RUNNER_TEMP/alt-25b"
-          if node scripts/run-betrag-lohn-tests.mjs --wurzel "$RUNNER_TEMP/alt-25b"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-betrag-lohn-tests.mjs --wurzel "$RUNNER_TEMP/alt-25b"
       - name: Titel ohne Kennung, Beschriftung, eigenen Namen, Ereignis mit Datum (2.28.124) – Gegenprobe gegen 25f730e muss ROT sein
         run: |
           mkdir -p "$RUNNER_TEMP/alt-25t" && git archive 25f730e44c4c7fbdabe68a0b602d526b92907431 src lib | tar -x -C "$RUNNER_TEMP/alt-25t"
-          if node scripts/run-titel-tests.mjs --wurzel "$RUNNER_TEMP/alt-25t"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs scripts/run-titel-tests.mjs --wurzel "$RUNNER_TEMP/alt-25t"
       - name: Release-Stand-Probe (Zahl der Dateien für die APK-Probe, 360 px)
         run: python3 tools/native/verify-signed-install.py --selbsttest && node tests/release-stand-probe.mjs
       - name: Release-Stand-Gegenprobe (app/ aus main 3cede34 muss rot sein)
@@ -668,7 +693,7 @@ jobs:
         run: |
           git fetch -q --depth 1 origin 3231e030ed1cce4d3ae634db6596302ebb7996d6
           mkdir -p "$RUNNER_TEMP/alt-32" && git archive 3231e030ed1cce4d3ae634db6596302ebb7996d6 app testdaten | tar -x -C "$RUNNER_TEMP/alt-32"
-          if node tests/speicher-probe.mjs --wurzel "$RUNNER_TEMP/alt-32"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/speicher-probe.mjs --wurzel "$RUNNER_TEMP/alt-32"
       - name: Weitermachen nach dem Update (2.28.121 C10 – Stand aus 3231e03, neue Fassung macht weiter, nichts doppelt gelesen)
         run: |
           git fetch -q --depth 1 origin 3231e030ed1cce4d3ae634db6596302ebb7996d6
@@ -678,11 +703,11 @@ jobs:
         run: |
           git fetch -q --depth 1 origin e77d554fd84f7a72bdf77bb64327507ba3008b53
           mkdir -p "$RUNNER_TEMP/alt-00" && git archive e77d554fd84f7a72bdf77bb64327507ba3008b53 app testdaten | tar -x -C "$RUNNER_TEMP/alt-00"
-          if node tests/weiter-update-probe.mjs --alt "$RUNNER_TEMP/alt-32w" --wurzel "$RUNNER_TEMP/alt-00"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/weiter-update-probe.mjs --alt "$RUNNER_TEMP/alt-32w" --wurzel "$RUNNER_TEMP/alt-00"
       - name: 2.28.124 (Nachtlauf über „Scans“ – Vorschau aus dem Arbeitsordner, große Scans, kein ungetrennter Stapel, Zahlen, Lesen-Wahl, KI-Fortschritt, Leeren)
         run: node tests/do124-probe.mjs
       - name: 2.28.124 – Gegenprobe gegen 25f730e (main vor 124) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 25f730e44c4c7fbdabe68a0b602d526b92907431 || true
           mkdir -p "$RUNNER_TEMP/alt-25f" && git archive 25f730e44c4c7fbdabe68a0b602d526b92907431 app testdaten | tar -x -C "$RUNNER_TEMP/alt-25f"
-          if node tests/do124-probe.mjs --wurzel "$RUNNER_TEMP/alt-25f"; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
+          node tools/ci/gegenprobe.mjs tests/do124-probe.mjs --wurzel "$RUNNER_TEMP/alt-25f"

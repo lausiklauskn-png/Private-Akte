@@ -8,9 +8,12 @@ const RECHTSFORM = /\b(gmbh|mbh|ag|kg|ohg|gbr|ug|e\.?\s?v\.?|se|co\.?|& co\.?|kg
 /** Absender kurz: ohne Rechtsform, höchstens zwei Wörter und 24 Zeichen. */
 export function absenderKurz(a?: string): string {
   if (!a || a === "unbekannt") return "";
-  // 2.28.124 (HS5): eine Kennung („09081168N031“) oder eine Überschrift („Meldung zur Sozialversicherung“) ist kein Absender – nie zu „Meldung zur“ kappen
+  // 2.28.124 (HS5): eine Kennung („99010190X999“) oder eine Überschrift („Meldung zur Sozialversicherung“) ist kein Absender – nie zu „Meldung zur“ kappen
   if (ISTKENNUNG(a) || /^(meldung|bescheinigung|abrechnung|mitteilung|bescheid|nachweis)\s+(zur|zum|der|über|für|des)\b/i.test(a.trim())) return "";
   // 2.28.124 (HS5/FA: „B&R …“ wurde „B R“): „&“ bleibt im Namen; ein freistehendes „&“ zählt nicht als Wort („Müller & Söhne“ = zwei Wörter)
+  // 0.4.57 (Klaus' Titel „Beschäftigung · Arbeitgeber (Betriebsnr. · 01.01.2007“): ohne Namen steht die Betriebsnummer ganz da, sonst fällt eine angefangene Klammer weg
+  const bn = /^arbeitgeber\b[^\d]{0,20}betriebs[ -]{0,2}(?:nr\.?|nummer)[^\d]{0,4}(\d{8})/i.exec(a.trim()); if (bn) return `Arbeitgeber ${bn[1]}`;
+  a = a.replace(/\s*\([^)]*(?:\)|$)/g, " ").trim() || a;
   const toks = a.replace(RECHTSFORM, " ").replace(/,+/g, " ").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   const aus: string[] = []; let woerter = 0;
   for (const t of toks) { if (t === "&") { if (woerter && woerter < 2) aus.push(t); continue; } if (woerter >= 2) break; aus.push(t); woerter++; }
@@ -27,7 +30,7 @@ const datumKurz = (iso?: string) => iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${i
 // Feldnamen ohne Wert („Pers.-Nr.“) raus; Lohnsteuerbescheinigung/-karte heißt „Lohnsteuerbescheinigung 2024 · Arbeitgeber · Datum“.
 // 2.28.124 (HS5, Klaus' Bibliothek): auch Feldbeschriftungen wie „Name Vorname“, „Anschrift“, „Geburtsdatum“ sind nie ein Titelteil
 const NUR_FELDNAME = /^(pers\.?\s*-?\s*nr\.?|personal-?nr\.?|personalnummer|kd\.?\s*-?\s*nr\.?|kunden-?nr\.?|kundennummer|nr\.?|az\.?|aktenzeichen|vertrags-?nr\.?|steuer-?nr\.?|id-?nr\.?|(?:name|nachname|vorname|familienname)(?:[\s,/]+(?:name|nachname|vorname|familienname))*|anschrift|adresse|straße|strasse|wohnort|plz\s*(?:\/\s*)?ort|geburtsdatum|geb\.?\s*datum|versicherungs-?nr\.?|versicherungsnummer|sv-?nummer|rv-?nummer)\s*:?$/i;
-/** Kennung/Nummer statt Wort („09081168N031“): mindestens 4 Ziffern, kein Leerzeichen */
+/** Kennung/Nummer statt Wort („99010190X999“): mindestens 4 Ziffern, kein Leerzeichen */
 // 2.28.125 (Klaus' Foto: „Steuerrückstände · 47 172 00107 · Finanzamt …“): auch Ziffergruppen mit Leerzeichen/Schrägstrich („47 172 00107“, „47/172/00107“) sind eine Kennung
 const ISTKENNUNG = (t: string) => (!/\s/.test(t.trim()) && (t.match(/\d/g) || []).length >= 4) || /^[\d\s/.\-]+$/.test(t.trim()) && (t.match(/\d/g) || []).length >= 6;
 /** Ein Ereignis mit Datum („Anmeldung 29.01.1996“) gehört nicht nach vorn – das Datum steht hinten. */

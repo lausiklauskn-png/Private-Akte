@@ -38,6 +38,7 @@ body.dok-offen { overflow: hidden; }
 .dok-hinweis { position: absolute; z-index: 13; left: 50%; bottom: 3rem; transform: translateX(-50%); display: flex; align-items: center; gap: .75rem; max-width: calc(100% - 1rem); margin: 0; padding: .375rem .75rem; border-radius: 10px; background: var(--navy); color: #fff; font-size: .8125rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
 .dok-hinweis button { flex: none; height: 1.5rem; padding: 0 .25rem; border: 0; background: none; color: #fff; font-weight: 600; text-decoration: underline; }
 body.dok-offen .pm-blatt { z-index: 95; font-family: inherit; }
+body.dok-offen .pm-hinweis { z-index: 96; font-family: inherit; } /* Notiztext beim Zeigen – sonst läge er unter dem Dokument */
 /* Seiten-Raster */
 .dok-raster { flex: 1 1 auto; min-height: 0; overflow: auto; padding: .5rem; }
 .dok-raster-kopf { display: flex; gap: .75rem; margin: 0 0 .5rem; font-size: .8125rem; }

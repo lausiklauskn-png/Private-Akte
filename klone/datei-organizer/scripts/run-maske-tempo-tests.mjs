@@ -31,8 +31,9 @@ if (!isMainThread) {
     for (const n of [25, 50, 200, 1000]) { const r = await messen(weg, `Frau Mara Testfeld, Fliederweg 17. ${bau(n)}`); if (!r || r.fehler) { schlecht.push(`${n}: ${r?.fehler || `hängt (über ${FRIST} ms)`}`); break; } if (/Testfeld|Fliederweg/.test(r.aus) && weg !== "Kürzen") schlecht.push(`${n}: Name lesbar`); if (weg !== "Kürzen" && !/Rechnung/.test(r.aus)) schlecht.push(`${n}: Text fehlt`); }
     soll(`${weg}, ${name}: 25, 50, 200, 1000 je unter ${FRIST / 1000} s`, !schlecht.length, schlecht.join(", "));
   }
-  // 0.4.55 (Fund der PA): Buchstaben am Stück. Das eigene Glätten bleibt linear; die gepinnte Maske selbst (maske.ts, zwei Muster) wird mit dem Stand der FA schneller.
-  for (const [name, teil] of [["klein", "a"], ["GROSS", "A"], ["„AbAb…“", "Ab"]]) { const r = await messen("Glätten", teil.repeat(100_000 / teil.length)); soll(`Glätten, 100 000 Buchstaben am Stück, ${name}: unter 1 s`, !!r && !r.fehler && r.ms < 1000, r ? r.fehler || `${r.ms} ms` : `hängt (über ${FRIST} ms)`); }
+  // 0.4.55 (Fund der PA): Buchstaben am Stück rechneten quadratisch (50 000 Zeichen rund 26 s) – zwei Muster der Maske (behoben in FA 2.28.139), eines im eigenen Glätten.
+  for (const [name, teil] of [["klein", "a"], ["Groß am Anfang", "a", "A"], ["GROSS", "A"], ["„AbAb…“", "Ab"]].map(([n, t, v = ""]) => [n, (l) => v + t.repeat(l / t.length)])) for (const [weg, l] of [["Glätten", 100_000], ["Auftrag", 50_000], ["Getippt", 50_000], ["Co-Pilot", 50_000]]) {
+    const r = await messen(weg, `Frau Mara Testfeld, Fliederweg 17. ${teil(l)} Ende`); soll(`${weg}, ${l} Buchstaben am Stück, ${name}: unter 2 s`, !!r && !r.fehler && r.ms < 2000, r ? r.fehler || `${r.ms} ms` : `hängt (über ${FRIST} ms)`); }
   if (f) await f.terminate();
   console.log(`\nZeitprobe: ${gruen} grün, ${rot} rot → ${rot ? "ROT" : "GRÜN"}`); process.exit(rot ? 1 : 0);
 }

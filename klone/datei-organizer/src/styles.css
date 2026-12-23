@@ -61,7 +61,7 @@ a { color: var(--teal); }
 @media (max-width: 760px) { .main-navigation { justify-content: flex-start; } .main-navigation button { padding: 0 11px; font-size: .78rem; } .site-brand small { display: none; } }
 
 /* Seite */
-.site-main { width: min(1240px, 100%); margin: 0 auto; padding: 18px max(16px, var(--sicher-rechts)) 40px max(16px, var(--sicher-links)); min-height: calc(100vh - 230px); }
+.site-main { width: min(1240px, 100%); margin: 0 auto; padding: 18px max(16px, var(--sicher-rechts)) calc(24px + var(--unten-frei)) max(16px, var(--sicher-links)); min-height: calc(100vh - 230px); }
 .page-title { display: flex; align-items: center; gap: 14px; padding: 5px 2px 12px; }
 .page-title > .page-title-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: white; background: var(--navy); flex: 0 0 auto; }
 .page-title h1 { margin: 0; color: var(--navy); font-size: clamp(1.4rem,2.5vw,1.9rem); text-wrap: balance; }
@@ -215,10 +215,6 @@ a { color: var(--teal); }
 .verlauf-liste li span { min-width: 0; overflow-wrap: anywhere; }
 
 /* Fuß */
-.site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; width: min(1240px, 100%); margin: 0 auto; padding: 10px max(16px, var(--sicher-rechts)) calc(10px + var(--sicher-unten)) max(16px, var(--sicher-links)); border-top: 1px solid var(--line); color: var(--muted); background: transparent; font-size: .75rem; }
-.site-footer nav { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.site-footer a, .site-footer button { border: 0; padding: 2px 0; color: var(--muted); background: transparent; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
-.site-footer a:hover, .site-footer button:hover { color: var(--navy); text-decoration: underline; }
 .link-knopf { border: 0; padding: 0; background: transparent; color: var(--navy); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media (max-width: 480px) { .site-brand strong { font-size: .95rem; } .site-brand small { display: none; } }
@@ -747,7 +743,7 @@ strong.mit-mitte > .name-link { display: block; text-align: left; min-width: 0; 
 
 /* 0.4.44 Punkt 9: Gruppe je Absender in „Fertig sortiert“ – schmale Kopfzeile (≤ 28 px), Haken bestätigt die Gruppe */
 .absender-gruppe + .absender-gruppe, .absender-gruppe + .pruef-zeile { margin-top: .25rem; }
-.gruppe-kopf { display: flex; align-items: center; min-height: 0; padding: .125rem .25rem; font-size: .8125rem; font-weight: 600; color: var(--navy); }
+.gruppe-kopf { display: flex; align-items: center; justify-content: space-between; gap: .375rem; min-height: 0; padding: .125rem .25rem; font-size: .8125rem; font-weight: 600; color: var(--navy); }
 .gruppe-kopf .alle-wahl { gap: .375rem; }
 /* 0.4.45: Wahl „Direkt mit Claude | Kopieren“ – Auswahlreihe, die aktive Wahl hervorgehoben (kein Kasten) */
 .weg-wahl { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0 0 .5rem; }
@@ -846,8 +842,7 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 .modal-backdrop:has(> .stapel-pruefen), .modal-backdrop.stapel-ansicht-hinten { --fenster-oben: 12px; --fenster-seite: 12px; }
 @media (max-width: 480px) { .modal-backdrop:has(> .stapel-pruefen) { --fenster-oben: 4px; --fenster-seite: 4px; } }
 :root .modal-backdrop.modal-backdrop { padding-top: calc(var(--fenster-oben, 18px) + var(--sicher-oben)); padding-left: max(var(--fenster-seite, 10px), var(--sicher-links)); padding-right: max(var(--fenster-seite, 10px), var(--sicher-rechts)); }
-:root .site-footer { padding-bottom: calc(10px + var(--unten-frei)); }
-:root .modal-backdrop { padding-bottom: calc(18px + var(--unten-frei)); }
+:root :root .modal-backdrop { padding-bottom: calc(18px + var(--unten-frei)); }
 :root .frage-hinter { padding-bottom: calc(16px + var(--unten-frei)); }
 :root .modal-backdrop:has(> .stapel-pruefen) { padding-bottom: calc(12px + var(--unten-frei)); }
 :root .stapel-pruefen { max-height: calc(var(--fensterhoehe) - 24px - var(--unten-frei) - var(--sicher-oben)); }
@@ -873,3 +868,25 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 /* Der Name steht schon in der Zeile: Überschrift nur für Vorleser, ⓘ rechts oben */
 .einst-inhalt :is([data-einst-texterkennung], [data-einst-tresor], [data-einst-gesundheit], [data-backup]) > .card-heading:first-child { position: absolute; top: .375rem; right: .75rem; margin: 0; }
 .einst-inhalt :is([data-einst-texterkennung], [data-einst-tresor], [data-einst-gesundheit], [data-backup]) > .card-heading:first-child :is(h2, h3) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+/* 0.4.55 Rückfrage bei Text in einer anderen Sprache (src/fremd-frage.ts), im obersten Rang des Browsers */
+.fremd-frage { width: min(29rem, calc(100vw - 20px - var(--sicher-links) - var(--sicher-rechts))); max-height: calc(var(--fensterhoehe, 100vh) - 36px - var(--sicher-oben) - var(--sicher-unten)); overflow: auto; margin: auto; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 0 18px 60px rgba(9,38,63,.35); }
+.fremd-frage::backdrop { background: rgba(9,38,63,.45); }
+.fremd-frage h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.fremd-frage p { margin: 0 0 8px; }
+.fremd-frage details { margin: 0 0 10px; }
+.fremd-frage pre { max-height: 30vh; overflow: auto; margin: 6px 0 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
+.fremd-frage .button.danger { color: white; background: var(--red); border-color: var(--red); }
+
+/* Rechtstexte in den Einstellungen (0.4.56) */
+.rechtstext { font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.rechtstext h3 { margin: 12px 0 2px; font-size: .9rem; }
+.rechtstext p, .rechtstext ul { margin: 4px 0; }
+.rechtstext ul { padding-left: 18px; }
+.rechtstext h2 { margin: 16px 0 4px; font-size: 1rem; }
+.recht-sprung { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.recht-sprung button { min-height: 28px; padding: 0; }
+/* 0.4.57: „Auch bei n weiteren übernehmen?“ (src/vorbild-angebot.tsx) */
+.vorbild-zeile{display:flex;align-items:center;gap:8px;min-height:2.25rem;min-width:0}
+.vorbild-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
+.vorbild-zeile .leise{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 12rem}

@@ -1,12 +1,15 @@
 // Erzeugt aus Datei-Organizer lib/vorbild.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { bankAusBlz, blzSchreibweise } from "./blz.js";
-import { istTabellenkopf } from "./erkennen.js";
+import { erkenneNummern, istTabellenkopf } from "./erkennen.js";
+import { istGehaltsabrechnung } from "./gehalt.js";
 import { absenderFuerKontoauszug, kontoKennung, kontoinhaber } from "./konto.js";
 const VORBILD_FELDER = ["absender", "betrifft", "kategorie", "schriftstueck"];
 const VORBILD_GRUND = "wie best\xE4tigtes Dokument";
 const WEITER = {
   Konto: ["absender", "betrifft", "kategorie", "schriftstueck"],
   Personalnummer: ["absender", "betrifft", "kategorie", "schriftstueck"],
+  // 0.4.57: die Betriebsnummer nennt den Arbeitgeber, steht aber auch in Briefen der Krankenkasse und bei jedem Kollegen → von selbst nur der Bereich, den Rest fragt die Karte (`gleicheFuerFeld`)
+  Betriebsnummer: ["kategorie"],
   Kundennummer: ["absender", "betrifft", "kategorie"],
   Vertragsnummer: ["absender", "betrifft", "kategorie"],
   // Messung Prüfstapel 19.12.: Einladung und Beitragsrechnung desselben Vereins gehören in verschiedene Bereiche
@@ -22,6 +25,7 @@ const WEITER = {
 const WORT = {
   Konto: "Konto",
   Personalnummer: "Personalnummer",
+  Betriebsnummer: "Betriebsnummer",
   Kundennummer: "Kundennummer",
   Vertragsnummer: "Vertrags-/Versicherungsnummer",
   Mitgliedsnummer: "Mitgliedsnummer",
@@ -32,10 +36,26 @@ const WORT = {
 };
 const norm = (s) => s.toUpperCase().replace(/[\s.\-/]/g, "");
 import { ibanGueltig, ibanBerichtigen, kontoKennung as kontoKennung2, kontoinhaber as kontoinhaber2 } from "./konto.js";
+const AUS_TEXT = /* @__PURE__ */ new WeakMap();
+function ausText(d) {
+  let v = AUS_TEXT.get(d);
+  if (v) return v;
+  const t = d.volltext || d.kopfText || "";
+  v = /pers|mitarbeiter|betriebs/i.test(t) ? erkenneNummern(t).filter((n) => n.art === "Personalnummer" || n.art === "Betriebsnummer") : [];
+  AUS_TEXT.set(d, v);
+  return v;
+}
+function kennungGilt(k, arbeitgeber, d) {
+  if (k.art !== "Personalnummer" || k.wert.length >= 6 || !arbeitgeber) return true;
+  const glatt = (s) => s.toLocaleLowerCase("de").replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss");
+  const wort = glatt(arbeitgeber).split(/[^a-z0-9]+/).filter((w) => w.length >= 3).sort((a, b) => b.length - a.length)[0];
+  return !wort || glatt(d.volltext || d.kopfText || "").includes(wort);
+}
 function kennungenVon(d) {
   const aus = [];
-  const kz = (d.felder.nummern || []).filter((n) => n.art === "Kennzeichen").length;
-  for (const n of d.felder.nummern || []) if (WEITER[n.art] && n.art !== "Konto") {
+  const nummern = [...d.felder.nummern || []], kz = nummern.filter((n) => n.art === "Kennzeichen").length;
+  nummern.push(...ausText(d).filter((n) => !nummern.some((x) => x.art === n.art)));
+  for (const n of nummern) if (WEITER[n.art] && n.art !== "Konto") {
     const w = norm(n.wert);
     if (w.length < 3 || !/\d/.test(w) || /^(.)\1+$/.test(w) || n.art === "Kennzeichen" && kz !== 1) continue;
     aus.push({ art: n.art, wert: w });
@@ -66,7 +86,7 @@ const blzAlt = () => !!globalThis.__blzAlt;
 const istVorbildWert = (w) => !!w && (w.grund || "").startsWith(VORBILD_GRUND);
 const leerWert = (v) => !v || istTabellenkopf(v) || /^(?:unbekannt|unklar|keine?|ohne|n\/a|-+|—|\?+)$/i.test(v.trim());
 function vorbilderSammeln(dateien, o = {}) {
-  var _a, _b;
+  var _a, _b, _c;
   const best = o.bestaetigt || bestaetigtVorgabe, jetzt = o.jetzt ?? Date.now();
   const neu = {};
   for (const d of dateien) {
@@ -77,11 +97,15 @@ function vorbilderSammeln(dateien, o = {}) {
         if (f === "absender" && absenderFuerKontoauszug(w.wert, d.volltext || d.kopfText || "", d.felder.schriftstueck?.wert) !== void 0) continue;
         const ja = best(d, f), kopf = !ja && k.art === "Konto" && w.sicher && w.quelle === "regel";
         if (!ja && !kopf) continue;
-        const h = kennungHash(k), e = neu[h] || (neu[h] = { felder: {}, kopf: {}, von: d.name, art: k.art });
+        const h = kennungHash(k), e = neu[h] || (neu[h] = { hand: {}, felder: {}, kopf: {}, von: d.name, art: k.art });
         if (ja) {
           if (!e.felder[f]?.size) e.von = d.name;
           ((_a = e.felder)[f] || (_a[f] = /* @__PURE__ */ new Set())).add(w.wert);
-        } else ((_b = e.kopf)[f] || (_b[f] = /* @__PURE__ */ new Set())).add(w.wert);
+          if (vonHand(w)) {
+            if (!e.hand[f] && e.felder[f].size > 1) e.von = d.name;
+            ((_b = e.hand)[f] || (_b[f] = /* @__PURE__ */ new Set())).add(w.wert);
+          }
+        } else ((_c = e.kopf)[f] || (_c[f] = /* @__PURE__ */ new Set())).add(w.wert);
       }
     }
   }
@@ -89,7 +113,7 @@ function vorbilderSammeln(dateien, o = {}) {
   for (const [h, e] of Object.entries(neu)) {
     const felder = {}, streit = [];
     for (const f of VORBILD_FELDER) {
-      const v = e.felder[f]?.size ? e.felder[f] : e.kopf[f];
+      const v = e.hand[f]?.size ? e.hand[f] : e.felder[f]?.size ? e.felder[f] : e.kopf[f];
       if (v && v.size === 1) felder[f] = [...v][0];
       else if (e.felder[f] && e.felder[f].size > 1) streit.push(f);
     }
@@ -138,7 +162,7 @@ function vorbildAbgleich(dateien, o = {}) {
     };
     for (const k of kennungenVon(d)) {
       const e2 = speicher[kennungHash(k)];
-      if (!e2) continue;
+      if (!e2 || !kennungGilt(k, e2.felder.absender, d)) continue;
       for (const f of WEITER[k.art]) {
         const v = e2.felder[f], w = (neu || d).felder[f];
         if (!v && e2.streit?.includes(f) && istVorbildWert(w) && w.sicher && darf(f)) {
@@ -189,6 +213,27 @@ function vorbildAbgleich(dateien, o = {}) {
   });
   return { dateien: aus, geaendert, speicher };
 }
+function gleicheFuerFeld(d, f, von, dateien, bestaetigt = bestaetigtVorgabe) {
+  const zu = d.felder[f]?.wert;
+  if (!zu || leerWert(zu)) return [];
+  const klein = (s) => (s || "").toLocaleLowerCase("de").replace(/\s+/g, " ").trim(), lohn = (x) => istGehaltsabrechnung(x.volltext || x.kopfText || "");
+  const eigene = kennungenVon(d).filter((k) => k.art === "Betriebsnummer" || WEITER[k.art].includes(f)), selbst = eigene.filter((k) => WEITER[k.art].includes(f)), ag = f === "absender" ? von : d.felder.absender?.wert, meinLohn = lohn(d);
+  return dateien.flatMap((x) => {
+    const w = x.felder[f];
+    if (x.pfad === d.pfad || w?.wert === zu || vonHand(w)) return [];
+    if (!bestaetigt(x, f) && !/bitte prüfen/.test(w?.grund || "") && (!w?.wert || !w.sicher || istVorbildWert(w)) && selbst.length) {
+      if (kennungenVon(x).some((k2) => selbst.some((e) => e.art === k2.art && e.wert === k2.wert))) return [];
+    }
+    const k = kennungenVon(x).find((n) => eigene.some((e) => e.art === n.art && e.wert === n.wert) && kennungGilt(n, f === "absender" ? zu : ag, x));
+    if (k && !(k.art === "Betriebsnummer" && f === "betrifft" && verschiedeneNummer(d, x))) return [{ pfad: x.pfad, alt: w?.wert || "", grund: `gleiche ${WORT[k.art] || k.art} ${kurzWert(k)}` }];
+    if (meinLohn && f !== "schriftstueck" && klein(ag) && klein(x.felder.absender?.wert) === klein(ag) && lohn(x) && !(f === "betrifft" && verschiedeneNummer(d, x))) return [{ pfad: x.pfad, alt: w?.wert || "", grund: "gleicher Arbeitgeber" }];
+    return [];
+  });
+}
+const verschiedeneNummer = (a, b) => {
+  const n = (d) => kennungenVon(d).find((k) => k.art === "Personalnummer")?.wert, x = n(a), y = n(b);
+  return !!x && !!y && x !== y;
+};
 function zahlendreher(a, b) {
   a = norm(a);
   b = norm(b);
@@ -212,13 +257,14 @@ function vorbilderFuer(d, speicher) {
   const aus = [];
   for (const k of kennungenVon(d)) {
     const e = speicher[kennungHash(k)];
-    if (e) aus.push({ kennung: `gleiche ${WORT[k.art] || k.art}`, felder: e.felder });
+    if (e && kennungGilt(k, e.felder.absender, d)) aus.push({ kennung: `gleiche ${WORT[k.art] || k.art}`, felder: e.felder });
   }
   return aus;
 }
 export {
   VORBILD_FELDER,
   VORBILD_GRUND,
+  gleicheFuerFeld,
   ibanBerichtigen,
   ibanGueltig,
   kennungHash,

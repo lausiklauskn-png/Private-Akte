@@ -9,7 +9,7 @@ import { SCHRIFTSTUECKE } from "../lib/erkennen.ts";
 const FELDER = [["absender", "Absender"], ["betrifft", "Person"], ["kategorie", "Bereich"], ["schriftstueck", "Art"], ["titel", "Titel (Muster)"]] as const;
 type Feld = typeof FELDER[number][0];
 
-export function SammelBearbeiten({ z, pfade, fertig }: { z: AppZustand; pfade: string[]; fertig: () => void }) {
+export function SammelBearbeiten({ z, pfade, fertig, hakenBleibt }: { z: AppZustand; pfade: string[]; fertig: () => void; hakenBleibt?: boolean }) {
   const [feld, setFeld] = useState<Feld>("absender"), [wert, setWert] = useState("");
   const dateien = useMemo(() => z.dateien.filter((d) => pfade.includes(d.pfad)), [z.dateien, pfade]);
   const vorschau = useMemo(() => {
@@ -33,7 +33,7 @@ export function SammelBearbeiten({ z, pfade, fertig }: { z: AppZustand; pfade: s
       {vorschau.length > 5 && <li>… und {vorschau.length - 5} weitere</li>}
     </ul>}
     <div className="button-row">
-      <button type="button" className="button" disabled={!nimmt} onClick={() => { z.sammelAendern(pfade, feld, wert); fertig(); }} data-sammel-uebernehmen>Übernehmen ({nimmt})</button>
+      <button type="button" className="button" disabled={!nimmt} onClick={() => { z.sammelAendern(pfade, feld, wert, { hakenBleibt }); fertig(); }} data-sammel-uebernehmen>Übernehmen ({nimmt})</button>
       <button type="button" className="button" onClick={fertig} data-sammel-abbrechen>Abbrechen</button>
     </div>
   </section>;

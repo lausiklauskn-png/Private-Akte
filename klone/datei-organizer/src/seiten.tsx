@@ -2,7 +2,7 @@ import { innenKurz } from "../lib/innen.ts";
 import { NeuAuswerten, NeuAuswertenErgebnis } from "./neu-auswerten.tsx";
 import { ausZiehen } from "./quellen.ts";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Archive, Camera, Play, RefreshCw, Sparkles, Check, Circle, Download, File, FileImage, FileText, FolderOpen, FolderTree, Highlighter, HelpCircle, History, ListChecks, Mail, Lock, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, ChevronRight, Mic, ScanLine } from "lucide-react";
+import { Archive, Camera, Play, RefreshCw, Sparkles, Check, Circle, Download, File, FileImage, FileText, FolderOpen, FolderTree, Highlighter, HelpCircle, History, Scale, ListChecks, Mail, Lock, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, ChevronRight, Mic, ScanLine } from "lucide-react";
 import { diktatWeg } from "./diktat";
 import { SpracherkennungGruppe } from "./spracherkennung.tsx";
 import { srErkennung, srHier, srWeiter } from "./sr-zustand.ts";
@@ -26,6 +26,7 @@ import { tresorPlugin, tresorStand, tresorVerbinden, tresorZiel, TRESOR_ZIELE, T
 import { druckZielSetzen, druckZielWeg } from "./drucken.ts";
 import { kiKnopfText, KiSortierenKarte, kiNurSetzen, kiWahlSetzen } from "./ki-sortieren.tsx";
 import { lernberichtBauen, lernzaehlerZuruecksetzen, zaehlen } from "./lernbericht.ts";
+import { Rechtstexte } from "./rechtstexte.tsx";
 import { EinstListe, einstOeffnen, type Abschnitt, type EinstStand } from "./einstellungen-liste.tsx";
 import { BackupKarte, backupStand, sicherungDa } from "./sicherung.tsx";
 import { stapelPruefenOeffnen, stapelNeu } from "./stapel-fenster.tsx";
@@ -359,6 +360,9 @@ export function OrdnerSeite({ z, gehe }: P) {
 }
 
 // ---------------- Sortieren ----------------
+/** 0.4.57: „Gemeinsam ändern (n)“ für die angehakten unter „Fertig sortiert“ */
+const SammelKnopf = ({ n, tun, data }: { n: number; tun: () => void; data: string }) => (n < 2 ? null
+  : <button type="button" className="button klein symbol-handy" onClick={tun} title="Ein Feld oder das Titelmuster für alle angehakten Dateien auf einmal ändern – mit Vorschau und Rückgängig" aria-label={`Gemeinsam ändern (${n})`} data-sammel-fertig={data}><Pencil size={15}/><span className="knopf-wort">Gemeinsam ändern ({n})</span></button>);
 /** 0.4.44 Punkt 9 (HS4/Klaus 16.12.): „Fertig sortiert“ je Absender – Briefe desselben Absenders stehen zusammen unter einer schmalen Kopfzeile mit
  *  eigenem Haken (alles von der Pensionskasse auf einmal bestätigen). Absender mit nur einem Brief stehen danach ohne Kopfzeile; gibt es keine Gruppe
  *  mit mindestens zwei Briefen, bleibt die Liste flach. Reihenfolge der Gruppen nach dem Alphabet, darin wie bisher. */
@@ -789,6 +793,9 @@ export function SortierenSeite({ z, gehe }: P) {
   const gewaehlt = useMemo(() => offen.filter((d) => wahl.has(d.pfad)).map((d) => d.pfad), [offen, wahl]);
   const [neuAusP, setNeuAusP] = useState<string[] | null>(null);
   const [sammelOffen, setSammelOffen] = useState(false);
+  // 0.4.57 (HS5/Klaus 23.12.): „Gemeinsam ändern“ auch unter „Fertig sortiert“ – je Gruppe („g:Name“) oder für alle bestätigten („alle“)
+  const [sammelFertig, setSammelFertig] = useState<string | null>(null);
+  useEffect(() => { z.auswahlMerken(gewaehlt); return () => z.auswahlMerken([]); }, [gewaehlt]); // eslint-disable-line react-hooks/exhaustive-deps
   const zuNehmen = gewaehlt.length ? gewaehlt : offen.map((d) => d.pfad);
   const alleNehmen = () => {
     const n = zuNehmen.length;
@@ -847,10 +854,13 @@ export function SortierenSeite({ z, gehe }: P) {
       {sicher.length === 0 ? <p className="leise">Noch nichts.</p>
         : <><div className="listen-leiste" data-bestaetigen-leiste>
             <AlleHaken gesamt={sicher.length} gewaehlt={fertigZahl} setzen={(an) => z.hakenSetzen(sicher.map((d) => d.pfad), an)} data="data-bestaetigen-alle" text={`Bestätigen (${sicher.length})`}/>
+            <SammelKnopf n={sicher.filter(istFertig).length} tun={() => setSammelFertig(sammelFertig === "alle" ? null : "alle")} data="alle"/>
           </div>
+          {sammelFertig === "alle" && <SammelBearbeiten z={z} pfade={sicher.filter(istFertig).map((d) => d.pfad)} hakenBleibt fertig={() => setSammelFertig(null)}/>}
           <div className="liste-kasten" data-liste-kasten="fertig">{gruppenNachAbsender(sicherSichtbar).map((g) => g.name
             ? <div key={`g:${g.name}`} className="absender-gruppe" data-absender-gruppe={g.name}>
-                <div className="gruppe-kopf"><AlleHaken gesamt={g.dateien.length} gewaehlt={g.dateien.filter(istFertig).length} setzen={(an) => z.hakenSetzen(g.dateien.map((d) => d.pfad), an)} data="data-gruppe-haken" text={`${g.name} (${g.dateien.length})`}/></div>
+                <div className="gruppe-kopf"><AlleHaken gesamt={g.dateien.length} gewaehlt={g.dateien.filter(istFertig).length} setzen={(an) => z.hakenSetzen(g.dateien.map((d) => d.pfad), an)} data="data-gruppe-haken" text={`${g.name} (${g.dateien.length})`}/><SammelKnopf n={g.dateien.filter(istFertig).length} tun={() => setSammelFertig(sammelFertig === g.name ? null : g.name)} data={g.name}/></div>
+                {sammelFertig === g.name && <SammelBearbeiten z={z} pfade={g.dateien.filter(istFertig).map((d) => d.pfad)} hakenBleibt fertig={() => setSammelFertig(null)}/>}
                 {g.dateien.map((d) => <SicherZeile key={d.pfad} z={z} d={d}/>)}</div>
             : g.dateien.map((d) => <SicherZeile key={d.pfad} z={z} d={d}/>))}</div>
           <MehrZeigen id="fertig" n={sicher.length} offen={fOffen} setOffen={setFOffen}/></>}
@@ -1388,6 +1398,7 @@ export function EinstellungenSeite({ z, gehe }: P) {
     ...(srDa ? [{ id: "sprache", titel: "Spracherkennung", symbol: <Mic/>, stand: (): EinstStand => ({ text: { google: "Google", android: "Android", geraet: "Auf dem Gerät" }[srErkennung()] }), inhalt: <div data-sr-karte-einst><SpracherkennungGruppe setMeldung={z.setMeldung} testOffen={srWeiter?.wo === "testfeld"}/></div> }] : []),
     ...(!rahmen()?.gesundheitZurKi ? [{ id: "ki", titel: "Große KI", symbol: <Sparkles/>, stand: (): EinstStand => { let frei = false; try { frei = localStorage.getItem("do-ki-gesundheit") === "frei"; } catch { /* ab Werk */ } return { text: frei ? "Gesundheit geht mit" : "ohne Gesundheit" }; }, inhalt: <section className="card" data-einst-gesundheit><GesundKiKarte/></section> }] : []),
     { id: "lernbericht", titel: "Lernbericht", symbol: <History/>, inhalt: <LernberichtKarte z={z}/> },
+    { id: "recht", titel: "Impressum & Recht", symbol: <Scale/>, inhalt: <Rechtstexte/> },
   ];
   // Beim ersten Mal offen: was noch fehlt, sonst nichts. Nach einem Neustart für die Mikrofon-Erlaubnis geht es bei der Spracherkennung weiter.
   const erst = useRef(srWeiter?.wo === "testfeld" ? "sprache" : arbeitMoeglich() && (!z.arbeit || z.arbeitFehlt) ? "arbeit" : sicherungDa() && backupStand().art === "offen" ? "backup" : "").current;
@@ -1432,6 +1443,13 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>Berichtigst du Person, Absender, Bereich oder Art mit dem Stift, fragt der Organizer, ob es auch für andere gilt: gleiche Personalnummer, gleiches Konto oder mit angehakt. „Gemeinsam ändern“ gibt es jetzt auch unter „Fertig sortiert“. Danach geht „Rückgängig“.</li>
+        <li>„Mit KI bearbeiten“: Kredit- und Versicherungsverträge gelten nicht mehr als Gesundheitsunterlage, nur weil in den Klauseln „Krankheit“ oder „Berufsunfähigkeit“ steht. Was etwas über eine Person sagt, bleibt weiter zurück.</li>
+        <li>„An Claude senden“: Dieselbe Datei geht nicht mehr immer wieder hinaus. Bleibt sie offen, steht da, warum – dann hilft der Stift.</li>
+        <li>Datenschutz: Steht Text in einer anderen Sprache darin, fragt der Organizer, bevor etwas an eine KI geht – Namen und Anschriften werden dort nicht sicher verdeckt. Bei „Nicht weitergeben“ bleiben nur diese Briefe zurück.</li>
+        <li>Datenschutz: Namen und Nummern in Dateinamen, zwei Namen nebeneinander und Rufnummern am Satzende sind für die KI jetzt auch verdeckt.</li>
+        <li>„Direkt mit Claude“: Wechselst du während des Sortierens die Seite, läuft es weiter und die Vorschläge bleiben da.</li>
+        <li>Impressum, Datenschutz, Haftung und Lizenz stehen jetzt in den Einstellungen. Der Datenschutz nennt jede Verbindung ins Internet.</li>
         <li>Texterkennung „Genau“: hängt unter Windows nicht mehr. Fällt sie doch einmal aus, liest „Schnell“ die Seite und macht bis zum Neustart weiter.</li>
         <li>Spracheingabe: Ein Stopp gilt jetzt immer sofort – das Mikrofon bleibt nicht mehr an, wenn du tippst, bevor es richtig offen ist.</li>
         <li>Datenschutz: Hinter einer Straße sind für die KI jetzt auch Postleitzahl und Ort ganz verdeckt, auch „Bad …“ oder „… am …“.</li>

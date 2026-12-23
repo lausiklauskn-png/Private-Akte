@@ -63,6 +63,7 @@ oder „Wird abgelegt …“ ersetzt dann den Grund, „Noch offen: …“ steht
 | Discovery (`discovery.html`) | eigene Seite | Film- und 3D-Ansicht, nicht Teil der Bedienung |
 | „Alles automatisch verarbeiten“ / „Automatisch weitermachen“ (`[data-nachtlauf-starten]`, Ordner) | bis 50 % statt 33 % bei 360 px | Name von HS2/Klaus 15.12.; der eine Hauptknopf der Seite, schmal gekürzt auf „Automatisch (n)“ |
 | Liste der Einstellungen (`.einst-liste`, 0.4.52) | als Ganzes höher als 40 % | eine Liste von Zeilen (je 36 px), keine Karte; jeder aufgeklappte Abschnitt bleibt ≤ 40 % und wird einzeln gemessen |
+| Rechtstexte (`[data-rechtstexte]`, Einstellungen, 0.4.56) | Karte höher als 40 % | Impressum, Datenschutz, Haftung, Lizenz müssen vollständig und mit höchstens zwei Tipps lesbar sein; dafür entfällt die Fußzeile auf jeder Seite |
 
 ## Proben
 
