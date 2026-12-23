@@ -41,7 +41,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## „Text lesen“ (22.12.2026, Wunsch von Klaus über HS-WPP) – Zweig `claude/pa-0964-text-lesen`, Fassung 0.9.64 (Code 154), nicht ausgegeben
+## Rufnummern in jeder Umgebung (23.12.2026, Datenschutz, eigener Fund, ergänzt von FB, HS-WPP, PB) – Zweig `claude/pa-0965-rufnummern`, Fassung 0.9.65 (Code 155), nicht ausgegeben
+
+- **Leck, auch in 0.9.63 und 0.9.64:** am Satzende hinter Komma, Strich, Zahl, Datum („Anna, 0171 9876543. Danke.“, „- 04321 987654.“) und ohne Leerzeichen („Handy-0171 …“, „melden,0431 …“, „Nr. 4711,04321 …“, „03.01.2027/0171 …“, „Fax04321 …“) blieb die
+  Nummer im Co-Piloten, beim Kopieren und im Stapel lesbar, oft auch beim Sortieren. Die Regel der Maske für das Satzende schließt Komma, Strich und Ziffer davor aus (Schutz der IBAN-Gruppen).
+- **Behoben in der Hülle** (`src/maske-schutz.ts`): `SATZENDE`, und `T_GESTALT` erkennt eine geklebte Nummer an ihrer eigenen Gestalt (Handynummer, Vorwahl mit abgesetztem Rest, 00 mit Land). Nach „Ziffer + Leerzeichen“ gilt das nicht, nach „RE-“/„KD-“ nicht. Unangetastet bleiben IBAN, Karte, Datum, Betrag.
+  Zwei Nummern mit „/“ dazwischen werden beide ganz verdeckt. Fällt weg, wenn die Quelle (FA) es kann. **Die Masken im Rahmen (Organizer, Private Brain) haben die Regeln nicht**; beim Nachzug von Private Brain müssen `telefonStellen`, `restNummern` und `rufNummern` aus dessen `index.html` mitkommen, mit Probe (Hinweis PB).
+- **Grenze:** eine Festnetznummer ganz ohne Trennung direkt hinter Ziffer und Zeichen („Nr. 4711-0432198765“) bleibt lesbar, sie ist von einer Belegnummer nicht zu unterscheiden.
+- Probe `tests/telefon-0963.cjs` 20 (1265 Texte am Satzende, 1232 geklebte, alle drei Wege; GEGEN=4 ohne diese Regeln → 2 rot).
+
+## „Text lesen“ (22.12.2026, Wunsch von Klaus über HS-WPP) – Zweig `claude/pa-0964-text-lesen`, Fassung 0.9.64 (Code 154, PR #271), **veröffentlicht 23.12.2026** Android und Windows (Läufe 51242081043, 51243862186, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.64.md`, nicht erneut ausgeben
 
 - **Gemischte PDFs:** `textLesen` (`src/text-lesen.ts`) entscheidet je Seite: unter 20 Zeichen Textebene (unter 120, wenn ein Bild darauf liegt) wird die Seite erkannt, weiße Seiten nicht; eine kurze Textzeile derselben Seite (Stempel) bleibt dabei.
   Lässt sich eine Seite nicht erkennen, behalten die übrigen ihren Text (`offen`). Vorher galt die Textebene für das ganze PDF, die Scan-Seiten fehlten.
@@ -304,7 +313,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 Verlust-Schutz Stufe 1 (#256) und dichte KI-Maske (#257, #261). Android und Windows veröffentlicht (Läufe 51034532509, 51034536119, ausgelöst von HS5),
 Nachweis `docs/VEROEFFENTLICHUNG-0.9.58.md`. Nicht erneut ausgeben. Danach 0.9.59 (Code 149) veröffentlicht (Nachweis
 `docs/VEROEFFENTLICHUNG-0.9.59.md`). Dann 0.9.60 und 0.9.61 (Nachweise
-`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`, `docs/VEROEFFENTLICHUNG-0.9.62.md`, `docs/VEROEFFENTLICHUNG-0.9.63.md`); nächste 0.9.64 – Code 154.
+`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`, `docs/VEROEFFENTLICHUNG-0.9.62.md`, `docs/VEROEFFENTLICHUNG-0.9.63.md`, `docs/VEROEFFENTLICHUNG-0.9.64.md`); nächste 0.9.65 – Code 155.
 
 ## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), **veröffentlicht 22.12.2026** Android und Windows (Läufe 50950961796, 50950965120, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.57.md`, nicht erneut ausgeben; nächste 0.9.58 – Code 148
 
