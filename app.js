@@ -2434,6 +2434,10 @@ function kiNurMitMaske(w){ let d; try { d = w.document; if (!d || !d.documentEle
 function kiWache(f){ let uhr = 0, alt = null; const los = () => { clearInterval(uhr); const ende = Date.now() + 120000; uhr = setInterval(() => { if (!f.isConnected || Date.now() > ende) return clearInterval(uhr); nach(); }, 10); };
   const nach = () => { try { const w = f.contentWindow; kiNurMitMaske(w); const z = w.__paKiZu; if (!z || z === alt) return; if (!z.gehoert) { z.gehoert = true; w.addEventListener('pagehide', () => { alt = z; los(); }); } if (w.document.readyState === 'complete') clearInterval(uhr); } catch { clearInterval(uhr); } };
   f.addEventListener('load', nach); los(); }
+/* Windows bis 0.9.65: die Quellseite von Private Brain meldete im Paket ihren eigenen Service Worker an, der zuerst aus seinem Vorrat antwortet – nach dem Update käme die alte Seite
+   (mit der alten Pinnwand) wieder. In der App vor dem Öffnen abmelden, nur diesen einen. Im Browser gehört er der eigenen App, dort nie. Höchstens 1,5 s. */
+let brainVorrat = null;
+function brainVorratWeg(){ return brainVorrat || (brainVorrat = Promise.race([(async () => { try { for (const r of await navigator.serviceWorker.getRegistrations()) if (/\/klone\/privat-brain-pro\/$/.test(new URL(r.scope).pathname)) await r.unregister(); for (const k of await caches.keys()) if (k.startsWith('private-brain-')) await caches.delete(k); } catch { /* ohne Service Worker nichts zu tun */ } })(), new Promise(o => setTimeout(o, 1500))])); }
 function fRahmen(was, frage = '', dateien = null){
   const r = RAHMEN[was]; zu(); rahmen.was = was; if (was === 'kalender' && $('kalender-frage')) $('kalender-frage').remove(); rahmen.wartet = dateien;
   $('rahmenort').innerHTML = `<div class="rahmenfenster" style="${r.stil}" role="dialog" aria-modal="true" aria-label="${r.name}">
@@ -2445,7 +2449,7 @@ function fRahmen(was, frage = '', dateien = null){
   if (rahmenAlt && !r.url) { const alt = rahmenAlt; alt.then(() => { if ($('rahmen') === f) f.src = adresse; }); } // der alte schreibt noch: erst danach laden, sonst sieht der neue den Stand davor
   f.addEventListener('load', () => richterAus(f.contentWindow));
   if (was === 'brain') kiWache(f);
-  if (r.url) { f.src = r.url + (frage.startsWith('#') ? frage : ''); return; } // #mail: Private Brain gleich im Postfach (P16b)
+  if (r.url) { const hin = () => { if ($('rahmen') === f) f.src = r.url + (frage.startsWith('#') ? frage : ''); }; if (window.PA_PRO && was === 'brain') brainVorratWeg().then(hin); else hin(); return; } // #mail: Private Brain gleich im Postfach (P16b)
   f.addEventListener('load', () => { try { const w = f.contentWindow; if (!w.document.documentElement.dataset.paEingebettet && /(~rahmen|\/|\/index\.html)$/.test(w.location.pathname)) f.src = `./rahmen/${r.seite}?v=${FASSUNG}`; } catch { /* fremde Seite: bleibt */ } });
   if (!rahmenAlt) f.src = adresse;
 }

@@ -77,6 +77,8 @@ jobs:
         run: node tests/ki-richter-aus-0961.cjs
       - name: Private Brain im Rahmen – KI nur mit Maske
         run: node tests/brain-ki-maske-0966.cjs
+      - name: Windows-Paket – kein Zettel an fremde Relais
+        run: node tests/windows-pinnwand-0966.cjs
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs
       - name: Kein Strich geht verloren
@@ -133,6 +135,7 @@ jobs:
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           node tests/gegenprobe.mjs brain-ki-maske-0966 1 || s=1
+          node tests/gegenprobe.mjs windows-pinnwand-0966 1 2 || s=1
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'

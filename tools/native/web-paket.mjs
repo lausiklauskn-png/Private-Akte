@@ -52,6 +52,17 @@ export function coverHeraus(ordner) {
   return n;
 }
 
+/** Windows nimmt die Quellseite von Private Brain. Deren Bau (prepare-web) nimmt zwei Dinge heraus, die Quellseite trägt sie noch – hier genauso (0.9.66, HS5 23.12.2026):
+ *  die alte schwebende Pinnwand (schickte jeden Zettel auch an vier fremde Relais) und den Service Worker (hielte nach einem Update die alte Seite fest).
+ *  Nur im Paket; der Klon bleibt gleich. Ändert Private Brain die Stellen, bricht der Bau ab, statt still die alte Seite mitzunehmen. */
+export const BRAIN_ALT = ['<script type="module" src="modules/pinnwand-widget.js"></script>', 'if("serviceWorker" in navigator){ try{ await navigator.serviceWorker.register("sw.js"); }catch{} }'];
+export const BRAIN_ALT_DATEIEN = ['modules/pinnwand-widget.js', 'apps', 'sw.js'];
+export function brainQuellseite(ort) {
+  const datei = join(ort, 'index.html'); let h = readFileSync(datei, 'utf8');
+  for (const s of BRAIN_ALT) { if (h.split(s).length !== 2) throw new Error('Private Brain, Quellseite: nicht genau einmal: ' + s.slice(0, 70)); h = h.replace(s, ''); }
+  writeFileSync(datei, h); for (const d of BRAIN_ALT_DATEIEN) { if (!existsSync(join(ort, d))) throw new Error('Private Brain, Quellseite: fehlt ' + d); rmSync(join(ort, d), { recursive: true }); }
+}
+
 export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = null } = {}) {
   rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true });
   for (const t of OBEN) { if (!existsSync(join(WURZEL, t))) throw new Error('fehlt: ' + t); cpSync(join(WURZEL, t), join(ziel, t), { recursive: true }); }
@@ -75,6 +86,7 @@ export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = nul
       writeFileSync(datei, h.replace('<head>', '<head>\n' + RAHMEN_ZEILE + (DIKTAT_RAHMEN.includes(seite) ? `\n<script src="/${DIKTAT}"></script>` : '') + (seite.startsWith('klone/') ? '\n' + REIN_ZEILEN : '')));
     }
   }
+  if (!android) brainQuellseite(join(ziel, 'klone/privat-brain-pro'));
   if (android && !coverHeraus(ziel)) throw new Error('viewport-fit=cover: nichts gefunden – Schreibweise geändert?');
   // Pro-Zeichen: Kopf, Favicon, Symbole der Seite. Nur die Hülle wird angepasst, nie ein Klon.
   let html = readFileSync(join(ziel, 'index.html'), 'utf8');
