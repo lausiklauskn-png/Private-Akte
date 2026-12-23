@@ -76,7 +76,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   „Android“ fragt beim ersten Mal die Erlaubnis ab, das Plugin kennt den Stopp dann nicht und hörte danach zu (`androidSicher`; aus dem Java des Klons gelesen, mit gestelltem Plugin geprüft). **Android-Hören nur über `androidSicher`.** Probe `tests/mikro-stopp-0964.cjs` 33 (GEGEN=1 → rot), im Job `datenschutz`.
 - **Frist der eigenen Texterkennung** (`mitFrist` in `src/text-lesen.ts`): 90 s je Seite, danach wird die Arbeitskraft beendet und die nächste Seite bekommt eine neue. Bis dahin lief sie im Hintergrund weiter, und beim Markieren auf Scans gab es gar keine Frist („Text wird gelesen“ blieb stehen). Die Hülle kennt nur „Schnell“ (Tesseract);
   „Genau“ (PaddleOCR, 120 s je Seite) läuft nur in den Klonen, die Hülle setzt ihnen keine Frist.
-- Probe `tests/text-lesen-0964.cjs` 39 (GEGEN=1 → 6 rot, 2 → 1 rot, 3 → 1 rot, 4 ohne Schrift je Seite → 2 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
+- Probe `tests/text-lesen-0964.cjs` 40 (GEGEN=1 → 6 rot, 2 → 1 rot, 3 → 1 rot, 4 ohne Schrift je Seite → 2 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
 
 ## „Mit KI übersetzen“ nur mit Maske (23.12.2026, Datenschutz; Klaus 22.12. im Kern: „natürlich mit Maske“) – mit 0.9.64
 
@@ -86,8 +86,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Beschriftung etwas über eine Person, geht der ganze Wert als ⟦FELD-n⟧. Andere Sprache: eine Frage je Dokument. Lädt die Maske nicht oder bleibt etwas lesbar, geht nichts hinaus; der Satz nennt nie die Stelle.
 - **Ohne Brücke kein Start:** eine Zeile in der erzeugten Startseite (`MASKE_PFLICHT` in `tools/rahmen-bauen.mjs`) hält den Klon an, wenn `WFP.kiMaske` fehlt, und setzt `kiMaskePflicht` (versteht der Kern ab 1.2.15). `pro-copilot-maske.mjs` aus Workflow PDF Pro benutzt die Akte nicht (dort
   Rückweg-Fehler bei Namen mit Titel, HS5 23.12.); der eigene Rückweg ist an Titeln und gleichen Nachnamen geprüft.
-- **Grenze:** „Mit KI erkennen“ schickt Seiten als Bild, unverdeckt; der Kern fragt seit 1.2.14 bei jedem Auftrag. Ein Name ohne Anrede, den weder die Akte noch das Dokument als Namen zeigt, bleibt lesbar (F1).
-- Probe `tests/uebersetzen-maske-0964.cjs` 24 (ganzer Weg im Rahmen, gestellter Anbieter; GEGEN=1 ohne Anschluss, 2 ohne Dokument → rot), im Job `datenschutz`, Fotos `docs/vorschau/uebersetzen-maske-0964/`.
+- **Nichts unverdeckt (HS5 23.12.):** „Mit Chrome übersetzen“ (Text an Google), „Mit KI erkennen“ und ChatGPT im Scanner (Bild der Seite) gibt es im Rahmen nicht; Knöpfe aus in `rahmen/wfpdf-thema.css`, der Versand selbst gesperrt in `rahmen/wfpdf-bruecke.js` (`fetch` mit Bild an fremde
+  Adressen, `open` zu ChatGPT). Der Klon bleibt gleich. „Ohne Internet erkennen“ und der Übersetzer auf dem Gerät bleiben. **Bei jedem Nachzug des Kerns prüfen, ob ein neuer Weg nach draußen dazugekommen ist.** Hilfetexte des Kerns nennen die Wege weiter.
+- **Grenze:** Ein Name ohne Anrede, den weder die Akte noch das Dokument als Namen zeigt, bleibt lesbar (F1).
+- Probe `tests/uebersetzen-maske-0964.cjs` 36 (ganzer Weg im Rahmen, gestellter Anbieter; GEGEN=1 ohne Anschluss, 2 ohne Dokument, 3 Wege wie im Klon → rot), im Job `datenschutz`, Fotos `docs/vorschau/uebersetzen-maske-0964/`.
 
 ## „Text ändern“ und voller Markier-Baustein (23.12.2026, HS5; aus Workflow PDF Pro 1.0.33) – mit 0.9.64
 

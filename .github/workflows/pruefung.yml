@@ -112,6 +112,6 @@ jobs:
           node tests/gegenprobe.mjs verlust-0958 1 || s=1
           node tests/gegenprobe.mjs text-lesen-0964 1 2 3 4 || s=1
           node tests/gegenprobe.mjs text-aendern-0964 1 2 3 4 5 6 || s=1
-          node tests/gegenprobe.mjs uebersetzen-maske-0964 1 2 || s=1
+          node tests/gegenprobe.mjs uebersetzen-maske-0964 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
           exit $s

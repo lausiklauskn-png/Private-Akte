@@ -69,6 +69,16 @@
       return r.uebersetzenMaske(texte, Object.assign({}, info, { dokText: text }));
     } };
   }
+  // Seitenbilder gehen nicht hinaus (0.9.64, HS5 23.12.2026): ein Bild lässt sich nicht verdecken. Die Knöpfe blendet wfpdf-thema.css aus; hier steht die Sperre selbst.
+  var BILD_NEIN = "In der Privaten Akte geht keine Seite als Bild an eine KI.";
+  try {
+    var holen = W.fetch; W.fetch = function (was, wie) {
+      try { var ziel = new URL(typeof was === "string" ? was : was.url || String(was), location.href), inhalt = wie && wie.body;
+        if (ziel.origin !== location.origin && typeof inhalt === "string" && /"type"\s*:\s*"image(_url)?"/.test(inhalt)) return Promise.reject(new Error(BILD_NEIN)); } catch (e) { /* keine Adresse: wie gewohnt */ }
+      return holen.apply(this, arguments);
+    };
+    var auf = W.open; W.open = function (adr) { if (/(^|\.)(chatgpt|openai)\.com$/i.test((function () { try { return new URL(String(adr || ""), location.href).hostname; } catch (e) { return ""; } })())) { sag(BILD_NEIN); return null; } return auf.apply(this, arguments); };
+  } catch (e) { /* ohne Sperre bleiben die Knöpfe trotzdem weg */ }
   // Weitertippen beim Drehen und im geteilten Bildschirm macht der Kern seit 1.2.8 selbst (vorher hier, 0.9.58–0.9.63).
   // 0.9.58: die Akte ruft das beim Schließen des Rahmens. Eingabe abschließen (blur → change), den Klon sichern lassen wie beim Verlassen der
   // Seite, dann warten, bis alles Angefangene in der Datenbank steht: ein Schreibvorgang über alle Fächer kommt erst dran, wenn die davor fertig sind.
