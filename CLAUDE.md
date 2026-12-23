@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Fassung 0.9.66 (Code 156), Zweig `claude/pa-0964-fremdsprache`, PR #273 – nicht ausgegeben (HS5 23.12.2026: nicht mehr auf Familienakte #474 warten)
+## Fassung 0.9.66 (Code 156), PR #273 – **veröffentlicht 23.12.2026** Android und Windows (Läufe 51299222677, 51300262396, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.66.md`, nicht erneut ausgeben; nächste 0.9.67 – Code 157
 
 - **Drin:** „Text ändern“, Markieren in voller Fassung, Kyrillisch von selbst, pro-pdf-rein 9 (Bausteine @ Workflow PDF Pro `66e0cf5`, main); Rückfrage bei fremder Sprache und zwei Personen nebeneinander (Klon `familienakte` @ `6fd61814`, main, 2.28.138; was nur mit #474 kommt, folgt in 0.9.67); Klon `datei-organizer` @ `59fd747`
   (0.4.55, main: Lesekern, Mikrofon, Maske). Beschrieben unten bei „Text lesen“ und „Text ändern“, dort steht zum Teil noch 0.9.64: mit 0.9.64 kam nur, was in `docs/VEROEFFENTLICHUNG-0.9.64.md` steht.
@@ -58,6 +58,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Dabei behoben: in den Einstellungen tat der Eintrag nichts (seit 0.9.59; `zu()` geht im Verlauf zurück und bricht den Seitenwechsel ab – **nie `zu()` vor `location.href`**). `#main::after` 7,25 rem, sonst läge der letzte Knopf unter dem ✦. Probe `tests/recht-0966.cjs` 32 (GEGEN=1 → 6 rot, 2 → 6), im Job `datenschutz`, Fotos `docs/vorschau/recht-0966/`.
 - **Hülle zur Familienakte 2.28.138** (fällt mit 2.28.139 weg, dann nachmessen): `dateiNamen` läuft wieder auf allen Wegen, und Buchstabenketten ab 1000 Zeichen bekommen vorher einen Platzhalter (`langeKetten`; die Maske rechnete daran bis 10 s).
 - **Offen für 0.9.67 (HS5):** Klartext-Kopien geteilter Dateien im App-Cache beim Start aufräumen (WPP ab 1.0.34); „Im Netz antworten“ in Private Brain bei gesperrter Ablage; Text zu Mails in der Trefferliste.
+  **„Direkt mit Claude“ im Organizer im Rahmen** verliert die Vorschläge beim Seitenwechsel und beim Schließen des Rahmens (am Code gelesen: `useStand` in `src/ki-sortieren.tsx` des Klons legt den Stand erst im setState-Updater ab, der nach dem Abbau nicht mehr läuft). Kommt aus dem DO; beim Nachzug das Schließen des Rahmens mit prüfen. Der Co-Pilot der Akte ist nicht betroffen.
 - **Doppeltipp zählt nach der Zeit des Fingers** (`e.timeStamp` in `dokument.js`), nicht nach der Verarbeitung: auf einem beschäftigten Gerät wurden zwei schnelle Tipps sonst nicht erkannt (CI 23.12.2026).
 - **Doppelt verdeckt (Prüfauftrag HS-WPP):** nicht betroffen; beim Übersetzen läuft schon Verdecktes ein zweites Mal durch die Maske, der Rückweg stimmt (in `gespraech-0966`, GEGEN=4).
 - **⛔ Regel (Lehre von HS-WPP): einen neuen Stand der Maske im ganzen Gespräch vergleichen, nicht nur Satz für Satz.** Unterlage offen, mehrere Nachrichten, Suche, Verlauf, zweite Unterlage. Der Vergleich gegen 0.9.65 (167 Gespräche, je rund 1000 Anfragen) zeigte: nichts Persönliches neu lesbar,
@@ -371,7 +372,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 Verlust-Schutz Stufe 1 (#256) und dichte KI-Maske (#257, #261). Android und Windows veröffentlicht (Läufe 51034532509, 51034536119, ausgelöst von HS5),
 Nachweis `docs/VEROEFFENTLICHUNG-0.9.58.md`. Nicht erneut ausgeben. Danach 0.9.59 (Code 149) veröffentlicht (Nachweis
 `docs/VEROEFFENTLICHUNG-0.9.59.md`). Dann 0.9.60 und 0.9.61 (Nachweise
-`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`, `docs/VEROEFFENTLICHUNG-0.9.62.md`, `docs/VEROEFFENTLICHUNG-0.9.63.md`, `docs/VEROEFFENTLICHUNG-0.9.64.md`, `docs/VEROEFFENTLICHUNG-0.9.65.md`); nächste 0.9.66 – Code 156.
+`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`, `docs/VEROEFFENTLICHUNG-0.9.62.md`, `docs/VEROEFFENTLICHUNG-0.9.63.md`, `docs/VEROEFFENTLICHUNG-0.9.64.md`, `docs/VEROEFFENTLICHUNG-0.9.65.md`, `docs/VEROEFFENTLICHUNG-0.9.66.md`); nächste 0.9.67 – Code 157.
 
 ## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), **veröffentlicht 22.12.2026** Android und Windows (Läufe 50950961796, 50950965120, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.57.md`, nicht erneut ausgeben; nächste 0.9.58 – Code 148
 
