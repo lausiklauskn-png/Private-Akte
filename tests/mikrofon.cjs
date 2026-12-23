@@ -35,7 +35,7 @@ const fs = require('fs'), path = require('path');
     await ctx.addInitScript(stellen);
     const p = await ctx.newPage(); const fehler = [];
     p.on('pageerror', (e) => fehler.push(e.message));
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('.suche');
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.suche');
     await p.waitForFunction(() => !!window.PBMicrophone && !!window.PBAndroidDiktat, null, { timeout: 5000 }).catch(() => {});
     soll(await p.evaluate(() => !!window.PBMicrophone), name + ': native-microphone.js aus dem Paket von Private Brain Pro geladen');
 
@@ -73,7 +73,7 @@ const fs = require('fs'), path = require('path');
   // Ohne Android-App (Browser): keine Mikrofon-Zeile, nichts geladen
   { const ctx = await b.newContext(); const p = await ctx.newPage();
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|api\.anthropic\.com/, (r) => r.abort());
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('.suche');
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.suche');
     await p.evaluate(() => A.sprache()); await p.waitForSelector('#pa-sr [data-sr=weg]', { timeout: 15000 }).catch(() => {});
     soll(!(await p.$('#pa-sr #pb-input-language-settings')) && !(await p.evaluate(() => !!window.PBMicrophone)), 'browser: keine Mikrofon-Zeile (Browser folgt seiner eigenen Wahl)');
     await ctx.close(); }

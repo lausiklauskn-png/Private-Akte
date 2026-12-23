@@ -41,7 +41,7 @@ const alles = body => JSON.stringify(body.messages);
       const a = buch.folge.length ? buch.folge.shift() : antwort([text('ohne Drehbuch')]);
       return route.fulfill({ status:200, headers:{ ...cors, 'content-type':'text/event-stream' }, body:strom(typeof a === 'function' ? a(body) : a) });
     });
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('.werk');
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.werk');
     await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');
     const klick = async sel => { await p.locator(sel).first().click(); };
     const bild = async t => { if (BILDER) await p.screenshot({ path:`${BILDER}/${name}-${t}.png` }); };

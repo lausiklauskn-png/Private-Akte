@@ -15,7 +15,7 @@ const GEGEN = process.env.GEGEN || '';
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
   const meldungen = []; await p.exposeFunction('__meldung', (t) => meldungen.push(t));
   await p.addInitScript(() => { const alt = window.parent; Object.defineProperty(window, 'parent', { get: () => ({ postMessage: (m) => { if (m && m.typ === 'pa-kalender-meldung') window.__meldung(m.text); } }) }); void alt; });
-  await p.goto('http://localhost:8765/rahmen/kalender/index.html'); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]');
+  await p.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rahmen/kalender/index.html')); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]');
   const k = p.locator('[data-aktualisieren]').first();
   soll(await k.count() === 1, '⟳ am Kalender ist da');
   if (await k.count()) { await k.click(); await p.waitForTimeout(800); }

@@ -5,6 +5,10 @@
   --teal: #087f7a; --teal-soft: #e8f6f5; --blue-soft: #edf5fb; --green: #167249; --green-soft: #eaf7f0;
   --amber: #8a5b08; --amber-soft: #fff4dc; --red: #8f252b; --red-soft: #f8e5e6; --shadow: 0 9px 30px rgba(16, 52, 83, .08);
   --baum: #8fb3c4; color-scheme: light;
+  /* 0.4.54 Handy-Ränder (wie Workflow PDF Pro): NUR hier festgelegt, überall sonst nur diese vier. In der Android-App hält die Hülle (FensterRaender) den Inhalt
+     frei, dort sind sie 0; sie schützen Browser (installierte Web-App) und Rahmen. */
+  --sicher-oben: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); --sicher-unten: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --sicher-links: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)); --sicher-rechts: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -17,8 +21,8 @@ a { color: var(--teal); }
 :focus-visible { outline: 3px solid rgba(8,127,122,.35); outline-offset: 2px; }
 
 /* Kopf */
-.site-header { position: sticky; top: 0; z-index: 60; background: white; box-shadow: 0 2px 16px rgba(9,38,63,.12); }
-.masthead { min-height: 70px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: center; gap: 14px; }
+.site-header { position: sticky; top: 0; z-index: 60; padding-top: var(--sicher-oben); background: white; box-shadow: 0 2px 16px rgba(9,38,63,.12); }
+.masthead { min-height: 70px; padding: 10px max(16px, var(--sicher-rechts)) 10px max(16px, var(--sicher-links)); display: flex; align-items: center; gap: 14px; }
 .site-brand { display: flex; align-items: center; gap: 11px; border: 0; padding: 0; text-align: left; color: var(--ink); background: transparent; min-width: 0; }
 .brand-symbol { width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 9px; color: white; background: linear-gradient(145deg,var(--navy),var(--navy-2)); }
 .site-brand strong, .site-brand small { display: block; }
@@ -50,14 +54,14 @@ a { color: var(--teal); }
   .header-actions.offen { display: flex; position: absolute; right: 12px; top: calc(100% - 6px); z-index: 70; gap: 8px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(9,38,63,.2); }
   .ordner-pill { display: none; }
 }
-.main-navigation { display: flex; justify-content: center; gap: 2px; padding: 0 12px; color: white; background: var(--navy); overflow-x: auto; scrollbar-width: none; }
+.main-navigation { display: flex; justify-content: center; gap: 2px; padding: 0 max(12px, var(--sicher-rechts)) 0 max(12px, var(--sicher-links)); color: white; background: var(--navy); overflow-x: auto; scrollbar-width: none; }
 .main-navigation button { flex: 0 0 auto; height: 47px; display: flex; align-items: center; gap: 6px; border: 0; border-bottom: 4px solid transparent; padding: 0 14px; color: #fff; background: transparent; font-size: .84rem; letter-spacing: .045em; text-transform: uppercase; }
 .main-navigation button:hover, .main-navigation button.active { background: rgba(255,255,255,.09); border-bottom-color: #54b8d2; }
 .main-navigation .zahl { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #c58a1d; color: #fff; font-size: .7rem; font-weight: 900; letter-spacing: 0; }
 @media (max-width: 760px) { .main-navigation { justify-content: flex-start; } .main-navigation button { padding: 0 11px; font-size: .78rem; } .site-brand small { display: none; } }
 
 /* Seite */
-.site-main { width: min(1240px, 100%); margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); min-height: calc(100vh - 230px); }
+.site-main { width: min(1240px, 100%); margin: 0 auto; padding: 18px max(16px, var(--sicher-rechts)) 40px max(16px, var(--sicher-links)); min-height: calc(100vh - 230px); }
 .page-title { display: flex; align-items: center; gap: 14px; padding: 5px 2px 12px; }
 .page-title > .page-title-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: white; background: var(--navy); flex: 0 0 auto; }
 .page-title h1 { margin: 0; color: var(--navy); font-size: clamp(1.4rem,2.5vw,1.9rem); text-wrap: balance; }
@@ -211,7 +215,7 @@ a { color: var(--teal); }
 .verlauf-liste li span { min-width: 0; overflow-wrap: anywhere; }
 
 /* Fuß */
-.site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; width: min(1240px, 100%); margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); color: var(--muted); background: transparent; font-size: .75rem; }
+.site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; width: min(1240px, 100%); margin: 0 auto; padding: 10px max(16px, var(--sicher-rechts)) calc(10px + var(--sicher-unten)) max(16px, var(--sicher-links)); border-top: 1px solid var(--line); color: var(--muted); background: transparent; font-size: .75rem; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .site-footer a, .site-footer button { border: 0; padding: 2px 0; color: var(--muted); background: transparent; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 .site-footer a:hover, .site-footer button:hover { color: var(--navy); text-decoration: underline; }
@@ -250,7 +254,7 @@ a { color: var(--teal); }
 .dash-fluss .pf { color: var(--muted); } .dash-fluss .fa { font-weight: 600; } .dash-fluss .n { text-align: right; font-variant-numeric: tabular-nums; }
 /* Datei-Organizer Pro (App): Fassung als Knopf (lädt ein Update direkt), kurze Meldung unter dem Kopf. */
 .fassung-knopf { border: 1px solid var(--line, #c8d6e0); border-radius: 999px; padding: 6px 10px; color: inherit; background: transparent; font-size: .74rem; font-weight: 800; white-space: nowrap; }
-.update-meldung { position: fixed; z-index: 60; left: 50%; top: 84px; transform: translateX(-50%); max-width: min(92vw, 520px); padding: 10px 14px; border-radius: 8px; color: #fff; background: var(--navy, #0b3154); box-shadow: 0 6px 20px rgba(0,0,0,.2); font-size: .86rem; }
+.update-meldung { position: fixed; z-index: 60; left: 50%; top: calc(84px + var(--sicher-oben)); transform: translateX(-50%); max-width: min(92vw, 520px); padding: 10px 14px; border-radius: 8px; color: #fff; background: var(--navy, #0b3154); box-shadow: 0 6px 20px rgba(0,0,0,.2); font-size: .86rem; }
 /* Doppelte: je Paar zwei Dateien nebeneinander, Haken = behalten (Klaus 15.11.2026) */
 .doppelt-paar { border-top: 1px solid var(--line, #c8d6e0); padding: 10px 0; }
 .doppelt-paar:first-of-type { border-top: 0; }
@@ -344,7 +348,7 @@ a { color: var(--teal); }
 .verlauf-eintrag { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; cursor: pointer; }
 
 /* Seitenleiste in der schmalen Ansicht (Maße wie in der Familienakte): Griff am rechten Rand, mittig, fest. */
-.seitenleiste { position: fixed; top: 50%; right: 0; transform: translateY(-50%); z-index: 65; padding-right: env(safe-area-inset-right, 0px); }
+.seitenleiste { position: fixed; top: 50%; right: 0; transform: translateY(-50%); z-index: 65; padding-right: var(--sicher-rechts); }
 .seitenleiste-griff { display: grid; place-items: center; width: 18px; height: 76px; padding: 0; border: 1px solid var(--navy-2); border-right: 0; border-radius: 12px 0 0 12px; background: color-mix(in srgb, var(--navy) 72%, transparent); cursor: pointer; box-shadow: -2px 3px 10px rgba(11, 49, 84, .18); }
 .seitenleiste-griff span { width: 4px; height: 32px; border-radius: 4px; background: rgba(255, 255, 255, .85); }
 .seitenleiste-griff:hover, .seitenleiste-griff:focus-visible { background: var(--navy); }
@@ -384,7 +388,7 @@ a { color: var(--teal); }
 .im-rahmen .nav-zu-knopf:hover { background: rgba(255,255,255,.16); }
 .app-shell.nav-zu .site-header { box-shadow: none; background: transparent; }
 .app-shell.nav-zu .site-header > :not(.ladeanzeige) { display: none !important; }
-.nav-auf { position: fixed; top: 4px; right: 8px; z-index: 65; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: 50%; color: var(--navy); background: transparent; cursor: pointer; }
+.nav-auf { position: fixed; top: calc(4px + var(--sicher-oben)); right: calc(8px + var(--sicher-rechts)); z-index: 65; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: 50%; color: var(--navy); background: transparent; cursor: pointer; }
 .nav-auf:hover, .nav-auf:focus-visible { border-color: var(--line); background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(9,38,63,.15); }
 /* Verlauf in einer Zeile, Stichprobe einklappbar (0.4.17, Klaus 18.11.2026) */
 .verlauf-zeile { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; }
@@ -462,7 +466,7 @@ a { color: var(--teal); }
 .auto-backup { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .auto-backup h4 { margin: 0 0 6px; }
 /* Frage beim Schließen (Android: Zurück am Anfang) */
-.frage-hinter { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(11,49,84,.45); }
+.frage-hinter { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: calc(16px + var(--sicher-oben)) calc(16px + var(--sicher-rechts)) 16px calc(16px + var(--sicher-links)); background: rgba(11,49,84,.45); }
 .frage-kasten { max-width: 460px; width: 100%; }
 
 /* Kasten „Texterkennung“ (Lesekern, 0.4.39) */
@@ -831,17 +835,41 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 .neu-aus-neu { overflow-wrap: anywhere; }
 
 /* 0.4.49 Unten frei (HS5 21.12.2026, wie Familienakte 2.28.133 #451 – Gerätefund Klaus: Tablet quer, Android-Navigationsleiste eingeblendet, Leisten
-   unten lagen darunter). `--unten-frei` = Höhe der Systemleiste, die gerade ÜBER der Seite liegt: ab Werk `env(safe-area-inset-bottom)`, in der
-   Android-Hülle setzt MainActivity sie aus den WindowInsets. Alles, was unten am Rand steht, steht mindestens 8 px darüber (`min(…, f) + f`: ohne Leiste
+   unten lagen darunter). `--unten-frei` = Höhe der Systemleiste, die gerade ÜBER der Seite liegt = `--sicher-unten`
+   (0.4.54: die Android-Hülle hält den Rand selbst frei, FensterRaender; bis dahin setzte MainActivity den Wert). Alles, was unten am Rand steht, steht mindestens 8 px darüber (`min(…, f) + f`: ohne Leiste
    unverändert). Der Griff der Seitenleiste und das ⓘ-Fenster rechnen sie in `src/griff.ts` bzw. `src/ui.tsx` mit. Probe `tests/unten-frei-probe.mjs`. */
-:root { --unten-frei: env(safe-area-inset-bottom, 0px); }
+:root { --unten-frei: var(--sicher-unten); }
+/* 0.4.54: ältere WebViews (Android 12 ab Werk) kennen `dvh` nicht und übergehen die ganze Angabe – dann gilt `vh`. `100dvh` steht nur hier. */
+:root { --fensterhoehe: 100vh; }
+@supports (height: 100dvh) { :root { --fensterhoehe: 100dvh; } }
+/* Fenster: auch oben und seitlich frei (quer liegen die Handy-Tasten rechts) */
+.modal-backdrop:has(> .stapel-pruefen), .modal-backdrop.stapel-ansicht-hinten { --fenster-oben: 12px; --fenster-seite: 12px; }
+@media (max-width: 480px) { .modal-backdrop:has(> .stapel-pruefen) { --fenster-oben: 4px; --fenster-seite: 4px; } }
+:root .modal-backdrop.modal-backdrop { padding-top: calc(var(--fenster-oben, 18px) + var(--sicher-oben)); padding-left: max(var(--fenster-seite, 10px), var(--sicher-links)); padding-right: max(var(--fenster-seite, 10px), var(--sicher-rechts)); }
 :root .site-footer { padding-bottom: calc(10px + var(--unten-frei)); }
 :root .modal-backdrop { padding-bottom: calc(18px + var(--unten-frei)); }
 :root .frage-hinter { padding-bottom: calc(16px + var(--unten-frei)); }
 :root .modal-backdrop:has(> .stapel-pruefen) { padding-bottom: calc(12px + var(--unten-frei)); }
-:root .stapel-pruefen { max-height: calc(100dvh - 24px - var(--unten-frei)); }
+:root .stapel-pruefen { max-height: calc(var(--fensterhoehe) - 24px - var(--unten-frei) - var(--sicher-oben)); }
 @media (max-width: 480px) {
   :root .modal-backdrop:has(> .stapel-pruefen) { padding-bottom: calc(4px + min(4px, var(--unten-frei)) + var(--unten-frei)); }
-  :root .stapel-pruefen { max-height: calc(100dvh - 8px - min(4px, var(--unten-frei)) - var(--unten-frei)); }
-  :root .stapel-pruefen[data-stapel-pruefen="Trennen"] { height: calc(100dvh - 8px - min(4px, var(--unten-frei)) - var(--unten-frei)); }
+  :root .stapel-pruefen { max-height: calc(var(--fensterhoehe) - 8px - min(4px, var(--unten-frei)) - var(--unten-frei) - var(--sicher-oben)); }
+  :root .stapel-pruefen[data-stapel-pruefen="Trennen"] { height: calc(var(--fensterhoehe) - 8px - min(4px, var(--unten-frei)) - var(--unten-frei) - var(--sicher-oben)); }
 }
+
+/* 0.4.54 Einstellungen als eine Liste (src/einstellungen-liste.tsx): Zeile 36 px, keine Karten in der Karte */
+.einst-liste { margin-top: var(--karte-abstand); border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); min-width: 0; }
+.einst-abschnitt + .einst-abschnitt { border-top: 1px solid var(--line); }
+.einst-zeile { display: flex; align-items: center; gap: .625rem; width: 100%; height: 2.25rem; padding: 0 .75rem; border: 0; border-radius: 8px; background: none; color: var(--ink); text-align: left; font-size: .9375rem; }
+.einst-zeile:hover, .einst-zeile[aria-expanded="true"] { background: var(--blue-soft); }
+.einst-zeile > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.einst-zeile strong { flex: 1 0 auto; font-weight: 600; }
+.einst-stand { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; color: var(--muted); }
+.einst-stand.offen { color: var(--red); font-weight: 600; } .einst-stand.gut { color: var(--green); font-weight: 600; }
+.einst-inhalt { position: relative; padding: .5rem .75rem .75rem; }
+.einst-inhalt[hidden] { display: none; }
+.einst-inhalt .card, .einst-inhalt .einstellungen, .einst-inhalt .sr-gruppe.card, .einst-inhalt .backup-karte { margin-top: 0; padding: 0; border: 0; box-shadow: none; border-radius: 0; }
+.einst-inhalt .backup-karte.auto-backup { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+/* Der Name steht schon in der Zeile: Überschrift nur für Vorleser, ⓘ rechts oben */
+.einst-inhalt :is([data-einst-texterkennung], [data-einst-tresor], [data-einst-gesundheit], [data-backup]) > .card-heading:first-child { position: absolute; top: .375rem; right: .75rem; margin: 0; }
+.einst-inhalt :is([data-einst-texterkennung], [data-einst-tresor], [data-einst-gesundheit], [data-backup]) > .card-heading:first-child :is(h2, h3) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }

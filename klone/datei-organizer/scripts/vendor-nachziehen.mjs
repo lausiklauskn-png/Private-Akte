@@ -33,6 +33,15 @@ if (process.argv.includes("--pruefen")) {
   console.log(`vendor: ${Object.keys(pins.dateien).length} Dateien entsprechen ihrem Pin`);
   process.exit(0);
 }
+// Nur den Prüfkern direkt aus dem Auslieferungsprüfer (Meister) ziehen, liest per `git show` am Commit (0.4.54, HS5 22.12.2026):
+//   node scripts/vendor-nachziehen.mjs --pruefkern <Auslieferung-Pruefer> --commit <sha>
+if (process.argv.includes("--pruefkern")) {
+  const wert = (n) => process.argv[process.argv.indexOf(n) + 1], klon = resolve(wert("--pruefkern")), commit = execFileSync("git", ["-C", klon, "rev-parse", wert("--commit")], { encoding: "utf8" }).trim();
+  const pins = JSON.parse(readFileSync(PIN, "utf8"));
+  for (const n of ["pruefer-formate.js", "pruefer-anhang.js", "pruefer-mail.js"]) { const b = execFileSync("git", ["-C", klon, "show", `${commit}:assets/${n}`], { maxBuffer: 8 << 20 }); writeFileSync(join(ZIEL, "pruefkern", n), b); pins.dateien[`pruefkern/${n}`] = createHash("sha256").update(b).digest("hex"); }
+  pins.pruefkern = { quelle: "lausiklauskn-png/Auslieferung-Pruefer (assets/)", commit, gezogen: new Date().toISOString().slice(0, 10) };
+  writeFileSync(PIN, JSON.stringify(pins, null, 1) + "\n"); console.log(`Prüfkern übernommen @ ${commit}`); process.exit(0);
+}
 const FA = resolve(process.env.FAMILIENAKTE || join(WURZEL, "../Meine-Familienakte"));
 const QUELLE = join(FA, "public/apps/workflow-pdf");
 const quellPins = JSON.parse(readFileSync(join(FA, "public/apps/HERKUNFT.json"), "utf8"));

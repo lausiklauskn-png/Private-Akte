@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path');
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|api\.anthropic\.com/, r => r.abort());
     await ctx.addInitScript(g => { try { localStorage.setItem('pa_ki_fenster_v1', JSON.stringify({ groesse: g, weg: 'direkt', x: 0, y: 400 })); } catch {} }, gross);
     const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('.suche');
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.suche');
     await p.evaluate(() => A.ki()); await p.waitForSelector('#cp-feld'); await p.waitForTimeout(300);
     const unten = () => p.evaluate(() => { const o = document.getElementById('cp').getBoundingClientRect(), f = document.getElementById('cp-feld').getBoundingClientRect(), m = document.getElementById('cp-mikro').getBoundingClientRect();
       return { fenster: o.bottom <= innerHeight + 0.5 && o.top >= -0.5, feld: f.bottom <= innerHeight + 0.5 && m.bottom <= innerHeight + 0.5, wert: Math.round(o.bottom) + '/' + innerHeight }; });

@@ -56,6 +56,7 @@ try {
   const zaehler = await p.evaluate(() => localStorage.getItem("do-lernzaehler-v1"));
   const ctx2 = await browser.newContext({ viewport: { width: 1100, height: 850 } });
   await ctx2.addInitScript((z) => { try { if (!sessionStorage.getItem("gesetzt")) { localStorage.setItem("do-lernzaehler-v1", z); sessionStorage.setItem("gesetzt", "1"); } } catch { /* */ } }, zaehler);
+  await ctx2.addInitScript(() => { try { if (localStorage.getItem("do-einst-offen-v1") === null) localStorage.setItem("do-einst-offen-v1", "lernbericht"); } catch { /* */ } }); // 0.4.52: Abschnitt der Einstellungsliste offen
   const p2 = await ctx2.newPage(); p2.on("pageerror", (e) => f.push(String(e)));
   await p2.goto(basis + "#einstellungen"); await p2.waitForSelector("[data-lernbericht-erstellen]", { timeout: 20000 }).catch(() => {});
   await p2.locator("[data-lernbericht-erstellen]").click().catch(() => {});

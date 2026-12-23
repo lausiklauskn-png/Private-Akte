@@ -13,7 +13,7 @@ const GEGEN = process.env.GEGEN || '';
     await ctx.route('**/rahmen/kalender/kalender.js*', r => r.fulfill({ contentType: 'text/javascript', body: alt })); }
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/rahmen/kalender/index.html'); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]');
+  await p.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rahmen/kalender/index.html')); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]');
   const fenster = p.locator('[data-notiz-fenster]');
   const art = async () => (await fenster.count()) ? await fenster.locator('[data-notiz-art]').getAttribute('data-notiz-art').catch(() => null) : null;
   const zu = async () => { if (await fenster.count()) { await p.locator('[data-notiz-fertig]').click(); await fenster.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); } };
@@ -22,7 +22,7 @@ const GEGEN = process.env.GEGEN || '';
   // 1) Drei Einstiege, ein Fenster, die passende Art vorgewählt
   // Glocke ist seit 0.9.35 nicht mehr im Kasten „Notizen“ (Klaus 04.12.); die Erinnerung öffnet ?notiz=1 (Leiste der Akte).
   soll((await p.locator('[data-pa-notizen] [data-notiz-knopf]').count()) === 0, 'keine Glocke im Kopf der Notizen (nur das Blatt)');
-  await p.goto('http://localhost:8765/rahmen/kalender/index.html?notiz=1'); await fenster.waitFor({ timeout: 8000 }).catch(() => {});
+  await p.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rahmen/kalender/index.html?notiz=1')); await fenster.waitFor({ timeout: 8000 }).catch(() => {});
   soll(await art() === 'erinnerung', '?notiz=1 (Glocke der Akte) öffnet das Fenster als „Erinnerung“');
   soll((await p.locator('[data-notiz-art-wahl="erinnerung"][aria-checked=true]').count()) === 1, 'Chip „Erinnerung“ ist gewählt'); await zu();
   soll(await auf('[data-pa-notizen] [data-pa-eingabe=notiz]') === 'notiz', 'Blatt (Kopf der Notizen) öffnet das Fenster als „Notiz“'); await zu();

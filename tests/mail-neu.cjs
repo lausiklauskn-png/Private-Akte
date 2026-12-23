@@ -22,7 +22,7 @@ const fs = require('fs'), path = require('path');
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|api\.anthropic\.com/, (r) => r.abort());
     await ctx.addInitScript(stellen, offline);
     const p = await ctx.newPage(); const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('#aktenschrank[data-bereit="1"]', { timeout: 20000 });
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('#aktenschrank[data-bereit="1"]', { timeout: 20000 });
     await p.waitForTimeout(5500);
     const zahl = await p.evaluate(() => (document.querySelector('.ak-z[data-k=mail] em') || {}).textContent || '');
     if (!offline) { soll(zahl === '5 neu', `${name}: Kachel E-Mails zeigt „5 neu“ (nur Posteingang, beide Postfächer) – ${JSON.stringify(zahl)}`);
@@ -33,7 +33,7 @@ const fs = require('fs'), path = require('path');
     await ctx.close();
   }
   { const ctx = await b.newContext(); const p = await ctx.newPage();
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('#aktenschrank[data-bereit="1"]', { timeout: 20000 }); await p.waitForTimeout(4500);
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('#aktenschrank[data-bereit="1"]', { timeout: 20000 }); await p.waitForTimeout(4500);
     soll(await p.evaluate(() => (document.querySelector('.ak-z[data-k=mail] em') || {}).textContent || '') === '', 'browser: keine Zahl ohne App');
     await ctx.close(); }
   await b.close();

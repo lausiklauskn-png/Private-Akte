@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: +process.env.W || 1280, height: 900 } })).newPage();
   const f=[]; p.on('pageerror', e => f.push(e.message));
-  await p.goto('http://localhost:8765/rahmen/kalender/index.html'); await p.waitForSelector('[data-mk-neu]');
+  await p.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rahmen/kalender/index.html')); await p.waitForSelector('[data-mk-neu]');
   const d = new Date(), t = n => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(n).padStart(2,'0')}`;
   const plan = [[5,'A5'],[7,'B7'],[14,'C14'],[14,'D14'],[17,'E17'],[17,'F17'],[17,'G17'],[18,'H18'],[18,'I18'],[25,'J25']];
   for (const [n, ti] of plan) { await p.locator(`[data-mk-tag="${t(n)}"]`).first().click(); await p.locator('[data-mk-neu]').click(); await p.locator('[data-mk-titel]').fill(ti); await p.locator('[data-mk-speichern]').click(); await p.locator('[data-mk-formular]').waitFor({ state: 'detached' }); }

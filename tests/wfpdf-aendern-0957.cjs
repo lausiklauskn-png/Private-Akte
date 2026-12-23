@@ -35,7 +35,7 @@ const soll = (n, ok, mehr = "") => { ok ? gruen++ : rot++; console.log(`${ok ? "
   soll("dokSetzen: die eigene Angabe steht, eine Änderung von zwischendurch bleibt", s.z.stapelGeprueft === "ja" && s.z.name === "Inzwischen umbenannt", JSON.stringify(s.z));
   soll("dokSetzen legt ein gelöschtes Dokument nicht wieder an", s.weg === null && !s.da, JSON.stringify(s.weg));
   // Weitertippen, während sich die Breite ändert (Drehen, geteilter Bildschirm)
-  await f.evaluate(async (gegen) => { if (gegen) window.__paOhneWache = true; const bl = await (await fetch("./beispiele/Beispiel-Amtsformular-Bewohnerparkausweis.pdf")).blob(), n = await __wfpdf.importDateien([new File([bl], "Form.pdf", { type: "application/pdf" })], undefined, { still: true });
+  await f.evaluate(async () => { const bl = await (await fetch("./beispiele/Beispiel-Amtsformular-Bewohnerparkausweis.pdf")).blob(), n = await __wfpdf.importDateien([new File([bl], "Form.pdf", { type: "application/pdf" })], undefined, { still: true });
     await WFP.dbAendern(WFP.DB, "docs", n[0].id, (d) => { d.fields = [{ id: "probe1", page: 0, x: 10, y: 10, w: 40, h: 3, type: "text", label: "Name", value: "", geprueft: true }]; }); await __wfpdf.oeffneDok(n[0].id); window.__probeDok = n[0].id; }, GEGEN);
   await p.waitForTimeout(1200); const feld = f.locator('#seiten .feld[data-id="probe1"] input, #seiten .feld[data-id="probe1"] textarea').first(); await feld.click(); await p.keyboard.type("Mara Te");
   await p.evaluate(() => { document.querySelector("iframe").style.width = "620px"; }); await p.waitForTimeout(700); await p.keyboard.type("stfeld"); await p.waitForTimeout(600);

@@ -600,7 +600,7 @@ const B_RANG = [
 const LOHN_ART = /\b(gehalts|lohn|entgelt|verdienst|bezüge|bezuege)\s*-?\s*(abrechnung|mitteilung|nachweis)|bezügemitteilung|brutto\s*[-/]?\s*netto\s*-?\s*(abrechnung|bezüge|bezuege)|abrechnung\s+der\s+brutto/i;
 const NETTO_ABZUG = /(summe\s+)?netto\s*-?\s*(be-?\s*\/\s*)?abz(ü|ue)ge|abz(ü|ue)ge\s+vom\s+netto|sonstige\s+abz(ü|ue)ge/i;
 const NETTO_SUMME = /summe\s+netto\s*-?\s*(be-?\s*\/\s*)?abz(ü|ue)ge/i;
-const AUSZAHLUNG = /(?<![\p{L}])(auszahlung(sbetrag)?|auszuzahlen(der\s+betrag)?|überweisung(sbetrag)?|ueberweisung(sbetrag)?|zahlbetrag)(?![\p{L}])/iu;
+const AUSZAHLUNG = /(?<![\p{L}])(ausz\.(?=\s*(?:betrag)?[^\p{L}]*\d)|ausza[hn][l1i]ungs?(?=\s*-?\s*(?:betrag)?[^\p{L}]*\d)|auszahlung(sbetrag)?|auszuzahlen(der\s+betrag)?|überweisung(sbetrag)?|ueberweisung(sbetrag)?|zahlbetrag)(?![\p{L}])/iu;
 const jahrAlt = () => !!globalThis.__lohnJahrAlt;
 const JAHR_SPALTE = /(?<![\p{L}])(jahres(?:summe|wert|werte|betrag|betr(?:ä|ae)ge)|kumuliert|kumul\.|lfd\.?\s*jahr|bis\s+(?:lfd\.?\s*)?monat|seit\s+jahresbeginn|jahr)(?![\p{L}])/iu;
 const MONAT_SPALTE = /(?<![\p{L}])(lfd\.?\s*monat|abrechnungsmonat|monat|aktuell|betrag)(?![\p{L}])/iu;
@@ -648,7 +648,21 @@ function betragLohn(text) {
   const bruttoMonat = Math.min(...zeilen.filter((z) => /gesamt\s*-?\s*brutto/i.test(z)).flatMap((z) => betraege(z).map(bCent)).filter((c) => c > 0));
   const gut = kandidaten.filter((k) => k.cent > 0 && !JAHR_ZEILE.test(k.zeile) && !(Number.isFinite(bruttoMonat) && k.cent > bruttoMonat + 100));
   if (gut.length) return gut.reduce((a, b) => b.cent < a.cent ? b : a).w;
+  if (!kandidaten.length && !ohneNettoAlt()) return ohneAuszahlungswort(zeilen, abzugIdx, betraege, spalte);
   return kandidaten.length ? { ...kandidaten[0].w, sicher: false, grund: "Auszahlung gr\xF6\xDFer als das Gesamt-Brutto des Monats bzw. ein Jahreswert \u2013 bitte pr\xFCfen" } : void 0;
+}
+function ohneAuszahlungswort(zeilen, abzugIdx, betraege, spalte) {
+  if (zeilen.slice(abzugIdx + 12).some((z) => AUSZAHLUNG.test(z) && betraege(z).length)) return void 0;
+  const nur = (z) => {
+    const b = z ? betraege(z) : [];
+    return b.length ? bCent(b[spalte(b.length)] ?? b[0]) : 0;
+  };
+  const netto = nur(zeilen.slice(0, abzugIdx).reverse().find((z) => /(?<![\p{L}])netto\s*-?\s*(bezug|bezüge|verdienst|betrag|entgelt|lohn|gehalt)?(?![\p{L}])/iu.test(z) && !NETTO_ABZUG.test(z) && !JAHR_ZEILE.test(z) && betraege(z).length)), abz = nur(zeilen[abzugIdx]);
+  if (netto && abz) for (const ziel of [netto - abz, netto + abz]) for (const z of zeilen.slice(abzugIdx, abzugIdx + 12)) {
+    const b = betraege(z).find((x) => bCent(x) === ziel);
+    if (b && !JAHR_ZEILE.test(z)) return w(`${b.replace(/\s/g, ".")} \u20AC`, true, "Netto-Verdienst und Netto-Be-/Abz\xFCge ergeben genau diesen Betrag darunter");
+  }
+  return w("", false, "Gehaltsabrechnung ohne lesbare Auszahlung \u2013 Brutto, Abz\xFCge und Jahreswerte sind nie der Betrag, bitte pr\xFCfen");
 }
 const ohneNettoAlt = () => !!globalThis.__ohneNettoAlt;
 function lohnOhneNettoBlock(zeilen, betraege) {
@@ -731,9 +745,11 @@ const tabellenkopfAlt = () => !!globalThis.__tabellenkopfAlt;
 const KOPF_WORT = /^(brutto|netto|steuerklasse|stkl\.?|anteil|anteile|tage|summe|betrag|beträge|lohnart|bezeichnung|menge|faktor|satz|abzüge|abzug|bezüge|monat|jahr|kumuliert|gesamt|arbeitgeber|arbeitnehmer|ag|an|kv|rv|av|pv|uv|sv|lst|kist|soli|solz|st|kirchensteuer|lohnsteuer|einheit|stunden|std\.?|zuschlag|zulage|freibetrag|kinder|kinderfreibetrag|konfession|gruppe|schlüssel|pgr|bgr)$/i;
 function istTabellenkopf(s) {
   if (tabellenkopfAlt()) return false;
-  const w2 = s.replace(/[|·:;,/]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  const w2 = s.replace(/[|·:;,/]+/g, " ").replace(/\s+[-–]\s+(?=\p{L})/gu, "-").trim().split(/\s+/).filter(Boolean);
+  const SPALTE = /^(?:[S5]V|St)-(?:Tage?|Tg|AG|AN)(?:-Anteile?)?\.?$/i, ZWEIG = /^(?:KV|RV|AV|PV|UV)$/;
+  if (w2.length && w2.every((x) => SPALTE.test(x) || ZWEIG.test(x) || /^(?:Anteile?|Tage|Tg\.?)$/i.test(x)) && (w2.length > 1 || SPALTE.test(w2[0]))) return true;
   if (w2.length < 3 || /(?<![-\p{L}])(?:GmbH|mbH|AG|KG|OHG|UG|SE|GbR|KGaA)(?![-\p{L}])|e\.\s?[VK]\./u.test(s)) return false;
-  const kurz = (x) => /^[A-ZÄÖÜ]{1,4}(?:-[A-Za-zÄÖÜäöüß]{1,8})?\.?$/.test(x) || /^[A-ZÄÖÜ][a-zäöü]?-[A-ZÄÖÜ][a-zäöüß]{1,8}$/.test(x) || KOPF_WORT.test(x.replace(/\.$/, ""));
+  const kurz = (x) => /^[A-ZÄÖÜ]{1,4}(?:-[A-Za-zÄÖÜäöüß]{1,8}){0,2}\.?$/.test(x) || /^[A-ZÄÖÜ][a-zäöü]?-[A-ZÄÖÜ][a-zäöüß]{1,8}$/.test(x) || KOPF_WORT.test(x.replace(/\.$/, ""));
   return w2.filter(kurz).length >= Math.ceil(w2.length * 0.75);
 }
 function absenderSauber(s) {

@@ -19,7 +19,7 @@ const GEGEN = process.env.GEGEN || '', NUR_HUELLE = !!process.env.NUR_HUELLE;
   }
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  const URL = 'http://localhost:8765/rahmen/kalender/index.html';
+  const URL = ((process.env.BASIS || 'http://localhost:8765/') + 'rahmen/kalender/index.html');
   await p.goto(URL); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]');
 
   // B1: im Kopf der Notizen nur das Blatt

@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.53",
+  "datum": "2026-12-22",
+  "freigabe": "Klaus über die Hauptsitzung HS5; Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.52 (b4d86d65): nur #234, Straßen mit eigenem Straßenwort („Karl-Marx-Straße 5“, „Alte Straße 12“) werden vor der KI verdeckt. KERN_STAND unverändert 2.28.132. Fassung in den Quellen 0.4.53 (Code 93, Vorrat v74).",
+  "commit": "b547ab3cf51808a135b876efa1d45ab283d02b1d",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.53",
+  "android": {
+    "lauf": 51128290741,
+    "datei": "Datei-Organizer-Pro-0.4.53.apk",
+    "code": 93,
+    "bytes": 88185260,
+    "sha256": "5b3fe160a21ec677ea8925d46855da49754d5d46a2ca35793edc53cb0fa27308",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.53.apk"
+  },
+  "windows": {
+    "lauf": 51131204309,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.53-x64-setup.exe",
+    "bytes": 102409761,
+    "sha256": "4d8cbf60cc3d260d9ab575f56fb63143de64490291b410d86c3096150edbcd4a",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.53-x64-setup.exe",
+    "github_release": "auch an v0.4.53"
+  },
+  "basic": "über Pages (main b547ab3c)",
+  "nachgeprueft": "Release v0.4.53 per GitHub-API nachgesehen: Läufe 51128290741 (Android) und 51131204309 (Windows) success auf b547ab3c (je Versuch 1); Asset-Größen und GitHub-Digests wie oben, .sha256 und SHA256SUMS-windows gleich; APK-Beleg (.apk.json) nennt Code 93, Commit b547ab3c und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download und SHA-256 laut HS5 ok. Update-Server: die Prüfschritte von außen sind in beiden Läufen success; Pages-Lauf 51126895875 success; von der Sitzung selbst nicht abgerufen (Netzsperre). Am Gerät ungeprüft. Bekannter Fehler dieser Fassung: getrennte Briefe können über Links fremde Seiten unsichtbar enthalten (behoben mit 0.4.54). Nicht erneut ausgeben; nächste 0.4.54 (Code 94)."
+}

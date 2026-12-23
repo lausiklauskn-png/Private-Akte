@@ -17,7 +17,7 @@ const lies = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     await ctx.route('**/rahmen/kalender-thema.css*', r => r.fulfill({ contentType: 'text/css', body: thema })); }
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/rahmen/kalender/index.html'); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]');
+  await p.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rahmen/kalender/index.html')); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]');
   // zwölf Termine in diesem Monat, damit die Liste rollen muss
   const heute = new Date(); const tage = [];
   for (let i = 0; i < 12; i++) { const d = new Date(heute.getFullYear(), heute.getMonth(), 1 + (i * 2) % 27); tage.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); }

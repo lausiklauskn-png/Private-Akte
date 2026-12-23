@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.52",
+  "datum": "2026-12-22",
+  "freigabe": "Klaus über die Hauptsitzung HS5; Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.51 (a7eaa13): #219 Schutz vor Verlust, #226 und #230 Datenschutz (geschützte Leerzeichen, unsichtbare Zeichen, Tabellen, bekannte Personen), #228 kein Neustart bei Umstellungen, #231 sicheres Kürzen vor der KI, Bilder beim Trennen, Doppelnamen. KERN_STAND unverändert 2.28.132. Fassung in den Quellen 0.4.52 (Code 92, Vorrat v73).",
+  "commit": "b4d86d65f12c027a1a00a7b4c049a04d3381bb0f",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.52",
+  "android": {
+    "lauf": 51116101853,
+    "datei": "Datei-Organizer-Pro-0.4.52.apk",
+    "code": 92,
+    "bytes": 88181164,
+    "sha256": "f795e1f9453f127d907acd59d2e8b80585c47135b8dde1cd87d42e4cd78f3248",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.52.apk"
+  },
+  "windows": {
+    "lauf": 51119379261,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.52-x64-setup.exe",
+    "bytes": 102408818,
+    "sha256": "087735a6d67e4dac8940d3e8b360c3bd8f9b7a9a09e798888653fc513412817b",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.52-x64-setup.exe",
+    "github_release": "auch an v0.4.52"
+  },
+  "basic": "über Pages (main b4d86d65)",
+  "nachgeprueft": "Release v0.4.52 per GitHub-API nachgesehen: Ziel b4d86d65; Läufe 51116101853 (Android) und 51119379261 (Windows) success auf b4d86d65 (je Versuch 1); Asset-Größen und GitHub-Digests wie oben; APK-Beleg (.apk.json) nennt Code 92, Commit b4d86d65 und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download und SHA-256 laut HS5 ok. Update-Server: die Läufe zeigen aktuell-android.json 0.4.52 (Code 92) und aktuell-windows.json 0.4.52, die Prüfschritte von außen sind success; Pages-Lauf 51115141755 success; von der Sitzung selbst nicht abgerufen (Netzsperre). Am Gerät ungeprüft. Nicht erneut ausgeben; nächste 0.4.53 (Code 93)."
+}

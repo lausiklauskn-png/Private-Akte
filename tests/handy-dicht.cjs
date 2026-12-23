@@ -13,7 +13,7 @@ const GEGEN = process.env.GEGEN || '';
     if (GEGEN) await ctx.route('**/app.css*', r => r.fulfill({ contentType: 'text/css', body: css }));
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
     const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-    await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
     await p.evaluate(async () => { const t = window.PrivateAkteTresor; for (let i = 1; i <= 16; i++) await t.ablegen(new File(['Dichtprobe ' + i], `Mietvertrag-Probe-Nachtrag-${i}.pdf`, { type: 'application/pdf' }), { bereich: 'Sonstiges', datum: '2026-01-1' + (i % 9), titel: null, notiz: null, text: '' }); await echtLaden(); s.ansicht = 'eingang'; mainZeigen(); });
     await p.waitForSelector('#eingang-liste .ereihe');
     const m = await p.evaluate(() => { const z = [...document.querySelectorAll('#eingang-liste .ezeilemit')]; const r0 = z[0].getBoundingClientRect(), st = getComputedStyle(z[0].querySelector('.zeile strong'));

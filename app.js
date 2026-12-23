@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.63', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.64', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1181,7 +1181,7 @@ function echtSteckbrief(d){
     <button class="knopf hell" data-a="sm-steuer" data-id="${id}" data-steuer="${d.steuer && d.steuer.stand === 'ja' ? d.steuer.jahr : ''}">${d.steuer && d.steuer.stand === 'ja' ? 'Steuermappe ' + d.steuer.jahr : 'Für die Steuer'}</button>
     ${pdf || bild ? `<button class="knopf hell" data-a="leser" data-id="${id}">${pdf ? 'Lesen, suchen, markieren' : 'Ansehen, markieren'}</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
    ${echt.vor === d.id ? `<div class="evorschau-rahmen"><button class="rund klein evoll" data-a="echt-vollbild" data-id="${id}" aria-label="Vollbild" data-tipp="Vollbild">${ic('vollbild')}</button><div class="evorschau" id="evorschau"><p class="leer">Vorschau wird geladen …</p></div></div>` : ''}
-   ${d.textAuszug ? `<details class="etext"><summary>Erkannter Text</summary><pre>${esc(T().lesbarerText(d.originalName || '', d.textAuszug))}</pre></details>` : ''}</section>`;
+   ${d.textAuszug ? `<details class="etext"><summary>Erkannter Text</summary><pre>${esc(T().lesbarerText(d.originalName || '', d.textAuszug))}</pre></details>` : ''}${lesbar(d) ? `<button class="knopf hell klein" data-a="text-lesen" data-id="${esc(d.id)}" data-text-lesen>${d.textAuszug ? 'Text neu lesen' : 'Text lesen'}</button>` : ''}</section>`;
 }
 /* Fassungen (0.9.59): Original und bearbeitete Fassungen derselben Unterlage, ein Tipp öffnet sie. */
 function fassungZeile(d){ const f = (AK().fassungen || {})[d.id]; if (!f) return ''; const nr = id => { const x = (echt.liste || []).find(y => y.id === id); const m = x && String(x.titel || '').match(/\(Fassung (\d+)\)$/); return id === f.wurzel ? 'Original' : m ? 'Fassung ' + m[1] : 'Fassung'; };
@@ -1339,8 +1339,40 @@ function wahlLeiste(alle){
     ${AUSWAHL_STUFEN.filter(k => k < ges).map(k => `<button class="knopf hell klein" data-a="echt-wahl-erste" data-n="${k}">${k}</button>`).join('')}
     <small data-echt-wahl-zahl>${n} gewählt</small>
     <button class="knopf hell klein" data-a="echt-angaben" data-echt-angaben ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Angaben ändern</button>
-    <button class="knopf gruen klein" data-a="echt-neu-einordnen" data-echt-neu ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Neu einordnen (${n})</button></div>`;
+    <button class="knopf gruen klein" data-a="echt-neu-einordnen" data-echt-neu ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Neu einordnen (${n})</button>
+    <button class="knopf hell klein" data-a="text-lesen" data-echt-lesen ${n && !lesen.laeuft ? '' : `aria-disabled="true" data-tipp="${lesen.laeuft ? 'Es wird gerade gelesen' : 'Erst Unterlagen anhaken'}"`}>Text lesen (${n})</button></div>`;
 }
+/* ---------- „Text lesen (n)“ (0.9.64): Text für Unterlagen, die schon in der Akte liegen ----------
+   Läuft weiter, während man in der Akte arbeitet; die Leiste unten zeigt, wo es steht, und hält an. Die Datei selbst bleibt unverändert. */
+const lesen = {laeuft:false, halt:null, text:'', fertig:''};
+const lesbar = d => /^application\/pdf|^image\/(png|jpe?g|webp)/.test(d.mimeType || '') || /\.(pdf|png|jpe?g|webp)$/i.test(d.originalName || '');
+function fTextLesen(ids){
+  const l = ids.map(id => (echt.liste || []).find(d => d.id === id)).filter(d => d && lesbar(d)), ohne = l.filter(d => !(d.textAuszug || '').trim()).length, mit = l.length - ohne;
+  if (!l.length) return toast('Lesen geht nur bei PDF und Foto.'); if (lesen.laeuft) return toast('Es wird gerade gelesen.');
+  fenster(`${fk('Text lesen', l.length === 1 ? echtTitel(l[0]) : `${l.length} Unterlagen`)}<form class="felder" data-form="text-lesen" data-ids="${esc(l.map(d => d.id).join(' '))}">
+   <label>Sprache <select class="feld" name="sprache">${Object.entries(T().leseSprachen).map(([k, w]) => `<option value="${k}">${esc(w)}</option>`).join('')}</select></label>
+   ${mit ? `<label class="lesewahl"><input type="checkbox" class="haken" name="neu" ${ohne ? '' : 'checked'}> ${l.length === 1 ? 'Vorhandenen Text ersetzen' : `Vorhandenen Text ersetzen (${mit})`}</label>` : ''}
+   <button class="knopf gruen voll" type="submit" data-lesen-los>Lesen</button></form>`);
+}
+A['text-lesen'] = e => { const ids = e.dataset.id ? [e.dataset.id] : wahlIds(); if (!ids.length) { toast('Erst Unterlagen anhaken.'); return; } fTextLesen(ids); };
+A['lesen-halt'] = () => { if (lesen.halt) lesen.halt.abort(); lesen.text = 'Wird angehalten …'; leseLeiste(); };
+A['lesen-weg'] = () => { lesen.fertig = ''; leseLeiste(); };
+function leseLeiste(){
+  let l = $('leseleiste'); const t = lesen.laeuft ? lesen.text : lesen.fertig;
+  if (!t) { if (l) l.remove(); return; }
+  if (!l) { l = document.createElement('div'); l.id = 'leseleiste'; l.className = 'stapelleiste'; l.setAttribute('role', 'status'); l.innerHTML = '<span></span><button class="knopf hell klein"></button>'; document.body.appendChild(l); }
+  l.firstChild.textContent = t; l.classList.toggle('fertig', !lesen.laeuft); const k = l.lastChild, w = lesen.laeuft ? 'Anhalten' : 'Schließen'; if (k.textContent !== w) { k.textContent = w; k.dataset.a = lesen.laeuft ? 'lesen-halt' : 'lesen-weg'; }
+}
+document.addEventListener('submit', async ev => {
+  const f = ev.target; if (f.dataset.form !== 'text-lesen') return; ev.preventDefault(); if (lesen.laeuft) return;
+  const ids = f.dataset.ids.split(' '), sprache = f.sprache.value, neu = !!(f.neu && f.neu.checked); f.dataset.fertig = '1'; zu();
+  lesen.laeuft = true; lesen.halt = new AbortController(); lesen.fertig = ''; lesen.text = `Text lesen · 1 von ${ids.length}`; leseLeiste(); mainZeigen(); let r = null;
+  try { r = await T().textNachlesen(ids, {sprache, neu, signal:lesen.halt.signal, schritt:s => { if (lesen.halt.signal.aborted) return; lesen.text = `Text lesen · ${s.nr} von ${s.von} · ${s.titel}${s.seiten > 1 && s.seite ? ` · Seite ${s.seite} von ${s.seiten}` : ''}`; leseLeiste(); }}); }
+  catch { /* unten gemeldet */ }
+  const n = r ? r.gelesen.length + r.teilweise.length : 0; lesen.laeuft = false; lesen.halt = null;
+  lesen.fertig = !r ? 'Das Lesen ging nicht. Bitte noch einmal versuchen.' : [`${r.angehalten ? 'Angehalten' : '✓ Fertig'} · Text bei ${n} von ${ids.length} gelesen`, r.gleich.length && `${r.gleich.length} ${r.gleich.length === 1 ? 'hatte' : 'hatten'} schon Text`, r.teilweise.length && `${r.teilweise.length} nur zum Teil`, r.ohne.length && `${r.ohne.length} ohne lesbaren Text`, r.fehler.length && `${r.fehler.length} nicht lesbar`].filter(Boolean).join(' · ');
+  leseLeiste(); await echtLaden().catch(() => {}); if (s.ansicht === 'start') mainZeigen();
+});
 const wahlReihe = d => `<div class="ewahl-zeile"><input type="checkbox" class="haken" data-echt-wahl value="${esc(d.id)}" ${echt.wahl.has(d.id) ? 'checked' : ''} aria-label="${esc(echtTitel(d))} wählen">${echtReihe(d)}</div>`;
 const wahlListe = () => echtSortiert((echt.liste || []).filter(echtImKnoten));
 A['echt-wahl'] = () => { echt.wahl = echt.wahl ? null : new Set(); if (echt.wahl && klapp.eliste === 0) klapp.eliste = 1; mainZeigen(); };
@@ -1566,7 +1598,7 @@ function fOrdner(){
     const stand = offen ? `<b class="ord-offen" data-ord-offen title="${esc(x.offen)} – im Organizer bestätigen"><span class="ord-frage" aria-hidden="true">?</span> ${esc(ordKurz(x.offen))}</b> · `
       : ord.index ? '<b class="ord-ok" data-ord-ok title="Im Organizer bestätigt" aria-label="bestätigt">✓</b> ' : '';
     return `<label class="ordzeile" data-ord="${esc(x.name)}"><input type="checkbox" class="haken" name="d" value="${esc(x.name)}" ${an(x) ? 'checked' : ''} ${x.zuGross || offen ? 'disabled' : ''} aria-label="${esc(x.name)} übernehmen">
-    <span class="mitte"><strong title="${esc(x.name.replace(/∕/g, '/'))}">${esc(x.name.replace(/∕/g, '/'))}</strong><small class="ord-unter">${stand}${[x.art, x.datum ? echtDatum(x.datum) : '', echtGroesse(x.groesse)].filter(Boolean).map(esc).join(' · ')}</small>${x.warnung ? `<small class="warn">${esc(x.warnung)}</small>` : ''}${x.zuGross ? `<small><b class="warn" data-zu-gross>Zu groß für den Tresor (höchstens ${echtGroesse(T().hoechstBytes)})</b> <button type="button" class="knopf hell klein rot" data-a="ord-loeschen" data-name="${esc(x.name)}">Löschen</button></small>` : ''}${ordAehnlich(x) ? `<small>${ordAehnlich(x)}</small>` : ''}</span>
+    <span class="mitte"><strong title="${esc(x.name.replace(/∕/g, '/'))}">${esc(x.name.replace(/∕/g, '/'))}</strong><small class="ord-unter">${stand}${[x.art, x.datum ? echtDatum(x.datum) : '', echtGroesse(x.groesse)].filter(Boolean).map(esc).join(' · ')}</small>${x.originalZu ? '<small data-ord-original>Original der bearbeiteten Fassung</small>' : x.fassungVon ? '<small data-ord-fassung>Bearbeitete Fassung</small>' : ''}${x.warnung ? `<small class="warn">${esc(x.warnung)}</small>` : ''}${x.zuGross ? `<small><b class="warn" data-zu-gross>Zu groß für den Tresor (höchstens ${echtGroesse(T().hoechstBytes)})</b> <button type="button" class="knopf hell klein rot" data-a="ord-loeschen" data-name="${esc(x.name)}">Löschen</button></small>` : ''}${ordAehnlich(x) ? `<small>${ordAehnlich(x)}</small>` : ''}</span>
     ${mehr ? `<span class="ord-mehr" data-ord-mehr="${esc(mehr)}">${infoI(mehr)}</span>` : ''}<select class="feld schmal" name="b" data-name="${esc(x.name)}" aria-label="Bereich für ${esc(x.name)}">${[...new Set([x.bereich || 'Sonstiges', ...wahl].filter(Boolean))].map(b => `<option ${b === (x.bereich || 'Sonstiges') ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>`; };
   const frei = holen.filter(x => !x.zuGross && x.bestaetigt !== false).length;
   const erkl = ord.index ? 'Die Einordnung kommt aus dem Datei-Organizer. Du kannst den Bereich je Datei ändern oder Dateien abwählen. In die Akte geht nur, was im Organizer bestätigt ist; Fotos, Werbung und Unklares sind ab Werk nicht angehakt.'
@@ -2530,6 +2562,8 @@ const kiFuerRahmen = async () => { if (!window.PrivateAkteKI) { if (!window.PAKi
 window.PrivateAkteRahmen = {
   leckPruefen: text => T().rahmen.leckPruefen(String(text || '')),
   kiDirekt: async () => { try { return await (await kiFuerRahmen()).rahmenDirekt(); } catch (e) { return { grund: fehlerText(e) }; } },
+  // „Mit KI übersetzen“ in Workflow PDF (0.9.64): nur Verdecktes geht hinaus; lädt die Maske nicht, geht nichts hinaus
+  uebersetzenMaske: async (texte, info) => { try { return await (await kiFuerRahmen()).uebersetzen.verdecken(texte, info); } catch { const s = 'Die Maske ließ sich nicht laden. Es geht nichts hinaus.'; return { texte: [], sperre: s, zurueck: async () => { throw new Error(s); } }; } },
   ich: () => T().rahmen.ich(),
   ichImText: text => T().rahmen.ichImText(String(text || '')),
   // FA 2.28.128: Person der Akte im Text – nur Kennung, Name, Trefferarten, sicher (Anschrift/Nummern bleiben im Hauptfenster)
@@ -2677,7 +2711,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     if (f.akte.checked) { angefangenWeg(); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
     if (f.kalender.checked) { const n = await T().kalender.leeren(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); const g = $('glocke'); if (g) g.contentWindow.location.reload(); }
     if (f.wfpdf.checked) { await dbWeg('PrivateAkteWFPDF1'); for (const k of Object.keys(localStorage)) if (k.startsWith('pa_wfpdf_')) localStorage.removeItem(k); teile.push('Workflow PDF geleert'); }
-    if (f.organizer.checked) { const g = await organizerListeLeeren(); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
+    if (f.organizer.checked) { const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
     zu(); s.frage = ''; await echtLaden(); zeigen(); toast(teile.join(' · ') + '.');
   } catch (err) { knopf.disabled = false; knopf.textContent = 'Endgültig leeren'; toast(fehlerText(err)); }
 });

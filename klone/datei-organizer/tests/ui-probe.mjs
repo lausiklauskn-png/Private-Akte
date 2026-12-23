@@ -781,6 +781,7 @@ try {
     };
     const neueSeite = async (opt) => {
       const c = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+      await c.addInitScript(() => { try { if (localStorage.getItem("do-einst-offen-v1") === null) localStorage.setItem("do-einst-offen-v1", "arbeit"); } catch { /* */ } }); // 0.4.52: Abschnitt der Einstellungsliste offen
       await c.addInitScript(stellen, opt); const pg = await c.newPage(); const f = []; pg.on("pageerror", (e) => f.push(String(e)));
       await pg.goto(basis + "#ordner"); await pg.waitForSelector("[data-nativ-ordner]", { timeout: 8000 }).catch(() => {}); return { c, pg, f };
     };

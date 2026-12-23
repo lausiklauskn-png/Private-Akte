@@ -18,7 +18,7 @@ import { auftragFahren, type Ausfuehrer, type Bote, type Ergebnis, type Modus, t
 import { WERKZEUGE, type WerkzeugName } from "../lib/claudekern/werkzeuge.ts";
 import { GRENZEN_VORGABE, MODELL_VORGABE, type Grenzen, type ModellId } from "../lib/claudekern/kosten.ts";
 import { auf, istPaket, schluesselForm, zu } from "../lib/claudekern/schluessel.ts";
-import { ebnen, immerVerdecken, leckNoch, torSichern, breitVerdecken, moeglicheNamen, verrateneNamen, bekannteNamen, namenGross, nummernFunde, tabellenWerte, typVerdecken, mailWerte, strassenWerte, markenAufloesen, mitMarken, ohneMarken, doppelnamenTeile } from "../lib/maske-breit.ts";
+import { ebnen, immerVerdecken, leckNoch, torSichern, breitVerdecken, moeglicheNamen, verrateneNamen, bekannteNamen, namenGross, nummernFunde, tabellenWerte, typVerdecken, betraegeHalten, mailWerte, strassenWerte, kurzeWerte, langeBeiseite, ohneFehlertext, markenAufloesen, mitMarken, ohneMarken, doppelnamenTeile } from "../lib/maske-breit.ts";
 import { anweisungPruefer, claudeTor, type Pruefliste } from "../lib/claudetor/claude-tor.ts";
 import type { MaskeProfil } from "../lib/maske/maske.ts";
 import { bekanntePersonen, personenBereit } from "./personen-bekannt.ts";
@@ -219,14 +219,16 @@ export function organizerProfil(dateien: Datei[]): MaskeProfil {
 /** Tor des Organizers: enge Maske der Familienakte (claudeTor, gepinnt) und die breite Ergänzung (lib/maske-breit.ts) – was die Maske
  *  nur „möglich“ nennt, wird danach als ganzes Wortpaar verdeckt (der Organizer hat kein Profil wie die Akte). */
 export const organizerTor = (p: Pseudonymisierer, dateien: Datei[], personen: readonly string[] = []): Tor => {
+  personen = kurzeWerte(personen).kurz;
   const grund = organizerProfil(dateien), profil = personen.length ? { ...grund, personen: [...new Set([...personen, ...grund.personen])] } : grund, basis = claudeTor(p, profil);
-  return { ...basis, verdecken: torSichern((text, map) => {
-    const tab = tabellenWerte(text), extra = [...nummernFunde(text), ...tab.namen], marken: string[] = [], v = typVerdecken(text, [...tab.werte, ...mailWerte(text), ...strassenWerte(text)], map, marken);
+  const sicher = torSichern((text, map) => {
+    const tab = tabellenWerte(text), extra = [...nummernFunde(text), ...tab.namen], marken: string[] = [], v = typVerdecken(betraegeHalten(text, marken), [...tab.werte, ...mailWerte(text), ...strassenWerte(text)], map, marken);
     const r = (extra.length ? claudeTor(p, { ...profil, personen: [...extra, ...profil.personen] }) : basis).verdecken(v.text, mitMarken(v.text, v.map));
     const b = breitVerdecken(r.text, moeglicheNamen(p, [text], { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...profil.stellen] }), r.map);
     const iv = immerVerdecken(b.text, [...personen, ...bekanntePersonen(dateien), ...doppelnamenTeile(b.map, [text], profil.personen)], profil.stellen, b.map); // auch klein geschrieben („lüdtke zahlt“)
     return { ...r, text: v.zurueck(iv.text), map: markenAufloesen(ohneMarken(iv.map), marken), leck: leckNoch(iv.text, r.leck) };
-  }) };
+  });
+  return { ...basis, verdecken: (text, map) => ohneFehlertext(() => { const l = langeBeiseite(map), r = sicher(text, l.map); return { ...r, map: l.zurueck(r.map) }; }) };
 };
 /** 0.4.51 (HS5 22.12.2026): Namen, die erst ein Dokument verrät („Frau Finkenstedt“ im Text), gelten auch in der Frage („Zahlt Finkenstedt?“) und im Dateinamen
  *  („Vertrag Finkenstedt.pdf“ in der Trefferliste, die den Text nicht mitschickt). Das Tor lernt sie dazu, bevor etwas hinausgeht. */

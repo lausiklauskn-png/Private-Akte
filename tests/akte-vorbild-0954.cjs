@@ -12,7 +12,7 @@ const foto = async (pg, name) => { if (!FOTOS) return; for (const [w, h] of [[36
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   if (GEGEN === '1') await ctx.addInitScript(() => { globalThis.__vorbildAlt = true; });
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   const ids = await p.evaluate(async iban => {
     const t = window.PrivateAkteTresor, ids = [];
     for (let i = 1; i <= 12; i++) { const d = await t.ablegen(new File([`Auszug ${i}`], `Kontoauszug-${i}.txt`, { type: 'text/plain' }), { bereich: 'Finanzen & Konten', datum: `2025-${String(i).padStart(2, '0')}-28`, titel: `Kontoauszug ${i}/2025`, notiz: 'Absender: Falsche Bank eG · Art: Kontoauszug', text: `Kontoauszug Nr. ${i}\nIBAN: ${iban}\nKontoinhaber: Erika Probe\n03.02. Gutschrift Muster GmbH 100,00\n` }); ids.push(d.id || d); }
@@ -59,7 +59,7 @@ const foto = async (pg, name) => { if (!FOTOS) return; for (const [w, h] of [[36
     const c2 = await b.newContext({ viewport: { width: 1280, height: 900 } }); await c2.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
     if (GEGEN === '1') await c2.addInitScript(() => { globalThis.__vorbildAlt = true; });
     const q = await c2.newPage(); q.on('pageerror', e => fehler.push(e.message));
-    await q.goto('http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+    await q.goto(process.env.BASIS || 'http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
     const ids2 = await q.evaluate(async iban => { const t = window.PrivateAkteTresor, ids = [];
       for (let i = 1; i <= 6; i++) { const d = await t.ablegen(new File([`A ${i}`], `Auszug-${i}.txt`, { type: 'text/plain' }), { bereich: 'Finanzen & Konten', datum: `2025-0${i}-28`, titel: `Auszug ${i}`, notiz: 'Art: Kontoauszug', text: `Kontoauszug Nr. ${i}\nIBAN: ${iban}\nKontoinhaber: Erika Probe\n03.02. Gutschrift Muster GmbH 100,00\n` }); ids.push(d.id || d); }
       await t.vorbild.setzen([{ id: ids[0], feld: 'absender', wert: 'Muster Sparkasse' }]);
@@ -105,7 +105,7 @@ const foto = async (pg, name) => { if (!FOTOS) return; for (const [w, h] of [[36
     const c3 = await b.newContext({ viewport: { width: 1280, height: 900 } }); await c3.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
     if (GEGEN === '1') await c3.addInitScript(() => { globalThis.__vorbildAlt = true; });
     const q = await c3.newPage(); q.on('pageerror', e => fehler.push(e.message));
-    await q.goto('http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+    await q.goto(process.env.BASIS || 'http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
     const pid = await q.evaluate(async () => { const t = window.PrivateAkteTresor, pid = await t.akten.personAnlegen('Erika Probe', 'ich');
       for (const [i, txt] of [[1, 'Muster Versicherung AG\nFrau Erika Probe\nAmselgasse 7\n24999 Probstadt\nBeitragsrechnung 2025'], [2, 'Stadtwerke Probstadt\nErika Probe\nAmselgasse 7, 24999 Probstadt\nJahresabrechnung Strom'], [3, 'Muster Verlag\nHerrn Bo Wiek\nTannenring 2\n24111 Anderort\nRechnung']])
         await t.ablegen(new File([`B ${i}`], `Brief-${i}.txt`, { type: 'text/plain' }), { bereich: 'Sonstiges', datum: null, titel: `Brief ${i}`, notiz: null, text: txt });

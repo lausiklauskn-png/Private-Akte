@@ -1,5 +1,6 @@
 // Erzeugt aus Datei-Organizer lib/vorbild.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { bankAusBlz, blzSchreibweise } from "./blz.js";
+import { istTabellenkopf } from "./erkennen.js";
 import { absenderFuerKontoauszug, kontoKennung, kontoinhaber } from "./konto.js";
 const VORBILD_FELDER = ["absender", "betrifft", "kategorie", "schriftstueck"];
 const VORBILD_GRUND = "wie best\xE4tigtes Dokument";
@@ -63,7 +64,7 @@ const vonHand = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geän
 const bestaetigtVorgabe = (d, f) => !!d.felder[f]?.wert && (!!d.bestaetigt?.[f] || d.felder[f].quelle === "du" || d.felder[f].quelle === "ki");
 const blzAlt = () => !!globalThis.__blzAlt;
 const istVorbildWert = (w) => !!w && (w.grund || "").startsWith(VORBILD_GRUND);
-const leerWert = (v) => !v || /^(?:unbekannt|unklar|keine?|ohne|n\/a|-+|—|\?+)$/i.test(v.trim());
+const leerWert = (v) => !v || istTabellenkopf(v) || /^(?:unbekannt|unklar|keine?|ohne|n\/a|-+|—|\?+)$/i.test(v.trim());
 function vorbilderSammeln(dateien, o = {}) {
   var _a, _b;
   const best = o.bestaetigt || bestaetigtVorgabe, jetzt = o.jetzt ?? Date.now();

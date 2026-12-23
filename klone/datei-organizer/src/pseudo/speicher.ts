@@ -6,12 +6,14 @@ import type { Stueck, AuftragWahl, Korrektur } from "../../lib/pseudo/auftrag.ts
 
 /** Was offen gespeichert wird: nur Kennung, Art, pseudonymisierte Fassung, Flächen. Pfad, unsichere Wörter und Leckwert
  *  enthalten Klartext und gehören nicht hierher (die Probe liest die gespeicherten Bytes). */
+/** Auf dem Gerät: der eigene Auftrag, wie getippt. An die KI geht nur, was `freiVerdecken` zurückgibt (nie aus dem Speicher). */
+export type GetippteWahl = Omit<AuftragWahl, "frei"> & { frei: string };
 export type GespeichertesStueck = Pick<Stueck, "kennung" | "art" | "fassung" | "funde" | "schon" | "bild" | "weglassen">;
 export const zumSpeichern = (s: Stueck): GespeichertesStueck => ({ kennung: s.kennung, art: s.art, fassung: s.fassung, funde: s.funde, schon: s.schon, bild: s.bild, weglassen: s.weglassen });
 
 export type Auftrag = {
   id: string; name: string; erstellt: number; geaendert: number;
-  wahl: AuftragWahl; korrektur: Korrektur;
+  wahl: GetippteWahl; korrektur: Korrektur;
   stuecke: GespeichertesStueck[];         // ohne Klartext, ohne echte Dateinamen
   originalNamen: Record<string, string>;  // Kennung → echter Dateiname (bleibt auf dem Gerät, verschlüsselt mit der Zuordnung)
   zuordnung?: { iv: string; daten: string };

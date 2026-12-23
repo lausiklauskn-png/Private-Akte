@@ -1,7 +1,7 @@
 // Text für die Maske vorbereiten (22.12.2026): Schreibweisen prüfen, fremde Platzhalter entschärfen, auf Anweisungen prüfen. Seit Familienakte 2.28.136 lässt die Maske
 // nur noch Platzhalter aus der mitgegebenen Zuordnung und Merker der Form ⟦F1⟧ stehen; die Maske des Datei-Organizers („Mit großer KI sortieren“) kennt das noch
 // nicht und überspringt einen Text, der schon verdeckt aussieht – dafür `fremdeEntschaerfen` ohne Zuordnung und `PLATZHALTER_IM_TEXT`.
-import { ebnen, fremdeEntschaerfen as fremdeImKlon, namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
+import { ebnen, feldWerte, fremdeEntschaerfen as fremdeImKlon, istFormwort, namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
 
 type Verdeckt = { text: string; map: Record<string, string>; leck: string | null };
 /** Grund, wenn ein Text sich nicht einordnen lässt – steht an der Stelle der Angabe, die sich nicht verdecken ließ. */
@@ -42,12 +42,54 @@ export const mitDoppelnamen = (personen: string[]): string[] => (globalThis as {
   : [...new Set([...personen, ...personen.flatMap((n) => [...n.matchAll(/(?<![\p{L}-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}-])/gu)].flatMap((m) => /\d/.test(n) ? [] : m[0].split("-"))).filter((x) => x.length >= 3)])];
 /** Nachname in GROSSBUCHSTABEN hinter Anrede und Vorname („Frau Mara TESTFELD“, „Herrn Jonas MÜLLER-LÜDTKE“): die Masken nahmen nur den Vornamen (Fund hier 22.12.2026, auch in 0.9.62) */
 const GROSSNAME = /(?<!\p{L})(?:Frau|Herrn?|Fr\.|Hr\.|FRAU|HERRN?)[ \t]{1,3}(?:(?:Dr|Prof|Dipl|Ing|med|jur|rer|nat|phil)\.[ -]?){0,4}(?:\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?[ \t]{1,3}|\p{Lu}\.[ \t]?|(?:von|van|zu|de|der|den)[ \t]){0,4}(\p{Lu}{3,30}(?:-\p{Lu}{2,30}){0,2})(?![\p{L}\d-])/gu;
+/** Name hinter einer Beschriftung mit Doppelpunkt, egal wo sie steht (Fund Familienbüro über HS5 22.12.2026, auch in 0.9.63): die Maske kennt „Name:“ nur am Zeilenanfang, darum blieb
+ *  „Bitte prüfen. Name: Jorin Mooskamp“, „- Name: …“, „Absender: …“ lesbar. Was dahinter steht, beurteilt die Regel des Klons (`feldWerte`: Firmen, Beschriftungen, „wie oben“ sind keine Namen);
+ *  hinter Feldern, in denen auch eine Firma stehen kann, gelten nur zwei bis vier Wörter und die strengere Regel ohne Doppelpunkt. Klein Geschriebenes nur hinter „Name:“. */
+const FELD_NAME = "(?:(?:Vor|Nach|Zu|Familien|Geburts|Ruf)-?(?:,| und| u\\.|/| /) ?)?(?:Vor|Nach|Zu|Familien|Geburts|Ruf|Mädchen)?name(?:[ ](?:des|der|meines|meiner|Ihres|Ihrer)[ ](?:Kind(?:e?s)?|Patient(?:en|in)|Mieters?|Mieterin|Kund(?:en|in)|Versicherten|Vaters?|Mutter|Sohne?s|Tochter|Schülers?|Schülerin|Ehe(?:partner(?:s|in)?|manne?s|frau)|Antragstellers?|Antragstellerin|Kontoinhabers?|Kontoinhaberin|Person|Verstorbenen|Halters?|Halterin|Fahrers?|Fahrerin))?";
+const FELD_PERSON = "(?:versicherte |betreute |verstorbene |zuständige )?Person|Absender(?:in)?|Empfänger(?:in)?|Von|An|Mitarbeiter(?:in)?|Bearbeiter(?:in)?|Sachbearbeiter(?:in)?|Ansprechpartner(?:in)?|Unterschrift|Unterzeichner(?:in)?|Gezeichnet|Zahler(?:in)?|Zahlungspflichtige[r]?|Fahrer(?:in)?|(?:Fahrzeug)?Halter(?:in)?|Schüler(?:in)?|Kind|Vater|Mutter|Sohn|Tochter|Ehemann|Ehefrau|Ehepartner(?:in)?|Patient(?:in)?|Kund(?:e|in)|Mieter(?:in)?|Vermieter(?:in)?|Käufer(?:in)?|Verkäufer(?:in)?|Eigentümer(?:in)?|Versicherte[r]?|Versicherungsnehmer(?:in)?|Kontoinhaber(?:in)?|Karteninhaber(?:in)?|Antragsteller(?:in)?|Arbeitnehmer(?:in)?|Auftraggeber(?:in)?|Teilnehmer(?:in)?|Mitglied|Zeug(?:e|in)|Erb(?:e|in)|Betreuer(?:in)?|Lehrer(?:in)?|(?:Haus|Zahn)?(?:arzt|ärztin)|Kontakt|Besteller(?:in)?|Reisende[r]?|Gast";
+const FELD_RE = new RegExp(`(?<![\\p{L}\\p{N}-])(?:(${FELD_NAME})|${FELD_PERSON})[ \\t]{0,4}:[ \\t]{0,20}(?:\\n[ \\t]{0,20})?(?=\\p{L})`, "giu");
+const F_WORT = "(?:(?:\\p{Lu}|Dr|Prof|Dipl|Ing)\\.|\\p{Lu}[\\p{L}'’]*(?:-\\p{Lu}[\\p{L}'’]*)*)", F_ZUSATZ = "(?:(?:von|van|vom|zu|zur|de|der|den|dem|del|la|al|el|bin)[ \\t]+){0,3}", F_ENDE = "(?![\\p{L}\\p{N}@-]|[ \\t]*:)";
+const F_WERT = new RegExp(`^(?:${F_WORT},[ \\t]?${F_WORT}|${F_WORT}(?:[ \\t]+${F_ZUSATZ}${F_WORT}){0,3})${F_ENDE}`, "u"), F_KLEIN = /^\p{Ll}[\p{Ll}'’-]{2,}(?:[ \t]+\p{Ll}[\p{Ll}'’-]{2,}){1,2}(?=[ \t]*(?:$|[\n,;.()|]))/u;
+/** Einrichtungen und Gruppen, die der Klon nicht als Firma kennt („Absender: Kita Sonnenschein“, „An: Alle Mieter“) */
+const F_STELLE = /^(?:Kita|Kindergarten|Kindertagesstätte|Hort|\p{L}*[Ss]chule|Gymnasium|Universität|Praxis|Klinik(?:um)?|Hotel|Restaurant|Verein|Team|Alle|Allen|Firma|Fa\.|Familie|Agentur|Studio|(?:\p{L}+-)?Service)(?!\p{L})/u;
+const F_KEIN_NAME = /(?<!\p{L})(?:siehe|oben|unten|wie|nicht|kein|keine|noch|bitte|bekannt|unbekannt|angeben|eintragen|ausfüllen|fehlt|leer|offen|ist|war|wird|wurde|steht|und|oder|der|die|das|den|dem|des|ein|eine|einen|mein|meine|dein|deine|ihr|ihre|sein|seine|auf|aus|bei|für|mit|nach|von|vom|vor|zum|zur|gleich|gleiche|gleicher|auch|nur|sehr|hier|dort|anlage|seite|laut|gemäß|lesbar|unleserlich|anonym|entfällt|geändert|ändern|falsch|richtig|geschrieben|vorhanden)(?!\p{L})/iu;
+export function feldNamen(text: string): string[] {
+  if ((globalThis as { __feldNamenAlt?: boolean }).__feldNamenAlt) return []; // Schalter: Gegenprobe
+  const out = new Set<string>(), gilt = (feld: string, wert: string) => feldWerte(feld + wert).some((x) => x.art === "NAME" && x.wert === wert);
+  const streng = (w: string) => !F_STELLE.test(w) && gilt("Name: ", w) && gilt("Arbeitnehmer ", w.replace(/(?:[ ](?:von|van|vom|zu|zur|de|der|den|dem|del|la|al|el|bin)(?=[ ])|[ ]\p{Lu}\.(?=[ ]))/gu, "").split(" ").slice(0, 3).join(" "));
+  for (const m of text.matchAll(FELD_RE)) {
+    const rest = text.slice(m.index + m[0].length, m.index + m[0].length + 140), w = F_WERT.exec(rest)?.[0].replace(/[ \t]+/g, " ");
+    if (w) { const teile = w.split(" "); if (!m[1] && /[ ](?:GmbH|gGmbH|mbH|AG|KG|KGaA|UG|SE|OHG|GbR|PartG)(?!\p{L})/u.test(w)) continue; // „Von: Jorin Mooskamp Rechnung …“: was hinten nicht zum Namen gehört, fällt Wort für Wort weg
+      for (let n = teile.length; n >= (m[1] ? 1 : 2); n--) { const x = teile.slice(0, n).join(" "); if (/^\p{Lu}\.[ ]/u.test(x) || m[1] && n === teile.length ? gilt("Name: ", x) : streng(x)) { out.add(x); break; } } }
+    else if (m[1]) { const k = F_KLEIN.exec(rest)?.[0].replace(/[ \t]+/g, " "); if (k && !F_KEIN_NAME.test(k)) out.add(k); }
+  }
+  if (out.size) for (const x of feldWerte(text)) out.delete(x.wert); // sieht der Klon das Feld selbst, bleibt es bei seinem Ergebnis
+  return [...out];
+}
+/** Dateinamen: „Brief_Frau_Mara_Testfeld.docx“, „Testfeld-Mara.pdf“, „Tel_04321_987654.pdf“. An Unterstrichen erkennt die Maske keine Wörter, Namen und Rufnummern blieben lesbar
+ *  (Hinweis FB über HS5, hier nachgestellt 23.12.2026, auch in 0.9.63). Fällt weg, wenn die Masken der Familienakte (2.28.139) und des Datei-Organizers es selbst können. Gesucht wird im Namen mit Leerzeichen, verdeckt werden die Stellen, wie sie dastehen. */
+const DATEI_ENDE = /\.(?:pdf|docx?|odt|rtf|txt|xlsx?|ods|csv|pptx?|jpe?g|png|webp|tiff?|heic|eml|msg|html?|zip)$/i, DATEI_ANREDE = /(?<!\p{L})(?:frau|herrn?|fr|hr|familie|fam|eheleute|dr|prof)[ ]+((?:\p{L}[\p{L}'-]+[ ]?){1,3})/giu;
+export function dateiNamen(text: string): string[] {
+  if ((globalThis as { __dateiNamenAlt?: boolean }).__dateiNamenAlt) return []; // Schalter: Gegenprobe
+  const aus = new Set<string>();
+  for (const roh of text.match(/[\p{L}\p{N}\p{M}_.()+-]+/gu) || []) {
+    const wort = roh.replace(/[.()+-]+$/, ""), stamm = wort.replace(DATEI_ENDE, ""); if (wort.length > 300 || (stamm === wort ? !/[\p{L}\p{N}]_+[\p{L}\p{N}]/u.test(wort) : !/[_-]/.test(stamm))) continue;
+    const teile = stamm.split(/[_]/.test(stamm) ? /[_.()+]+/ : /-+/).filter(Boolean), kein = (x: string) => istFormwort(x) || DATEI_WORT.test(x), satz = teile.map((w) => /^\p{Ll}/u.test(w) ? w[0].toLocaleUpperCase("de") + w.slice(1) : w).join(" "), w = satz.split(" "), funde = new Set<string>(namenOhneAnrede(satz).map((n) => { const l = n.split(" "); while (l.length > 2 && kein(l[l.length - 1])) l.pop(); return l.join(" "); }));
+    for (let i = 0; i + 1 < w.length; i++) if (!kein(w[i]) && !kein(w[i + 1]) && ![...funde].some((n) => n.includes(w[i])) && namenOhneAnrede(`${w[i + 1]} ${w[i]}`).some((n) => n.includes(w[i]) && n.includes(w[i + 1]))) funde.add(`${w[i]} ${w[i + 1]}`); // Nachname zuerst
+    for (const m of satz.matchAll(DATEI_ANREDE)) { const l = m[1].trim().split(" "), ende = l.findIndex(kein); const n = (ende < 0 ? l : l.slice(0, ende)).join(" "); if (n.length > 2) funde.add(n); }
+    for (const n of [...telefonFunde(satz), ...[...satz.matchAll(/(?<!\p{L})(?:tel(?:efon)?|mobil|handy|fax)[ ]+(\d[\d ]{5,16}\d)/giu)].map((m) => m[1])]) funde.add(n);
+    for (const n of funde) { const m = new RegExp(n.split(" ").map((x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("[ _.()+-]+"), "iu").exec(wort); if (m) { aus.add(m[0]); if (/\p{L}/u.test(n) && text.includes(n)) aus.add(n); } }
+  }
+  return [...aus];
+}
+/** Was in Dateinamen hinter einem Namen steht und keiner ist. */
+const DATEI_WORT = /^(?:\p{L}*(?:vertrag|rechnung|bescheid|schreiben|antrag|auszug|zeugnis|nachweis)|brief|k\u00fcndigung|kopie|scan|original|entwurf|fassung|seite|anlage|januar|februar|m\u00e4rz|april|mai|juni|juli|august|september|oktober|november|dezember|neu|alt|final|unterschrieben)$/iu;
 /** Doppelnamen im Text, von denen die Maske sonst nur den bekannten Teil ersetzt („⟦NAME-1⟧-Krautwald“). Sie gehen ganz als „verdecken“ mit. */
 export function ganzeAngaben(text: string, personen: string[]): string[] {
   if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return []; // Schalter: Gegenprobe
   const gross = (globalThis as { __grossnameAlt?: boolean }).__grossnameAlt ? [] : [...text.matchAll(GROSSNAME)].flatMap((m) => [m[1], ...m[1].split("-").slice(m[1].includes("-") ? 0 : 1).filter((x) => x.length >= 3).map(titel)]); // Schalter: Gegenprobe
-  const teile = new Set(personen.flatMap((n) => /[@\d]/.test(n) ? [] : n.toLocaleLowerCase("de").split(/[\s,-]+/)).filter((x) => x.length >= 3));
-  return [...new Set([...gross, ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
+  const feld = feldNamen(text), teile = new Set([...personen, ...feld].flatMap((n) => /[@\d]/.test(n) ? [] : n.toLocaleLowerCase("de").split(/[\s,-]+/)).filter((x) => x.length >= 3));
+  return [...new Set([...gross, ...feld, ...dateiNamen(text), ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
 }
 /** E-Mail-Adressen vor der Maske ganz durch ihren Platzhalter ersetzen: die Maske nahm zuerst den bekannten Namen darin („⟦NAME-1⟧@example.test“). `bleibt`: Freigegebenes. */
 export function mailsVerdecken(text: string, map: Record<string, string>, bleibt: string[] = []): { text: string; map: Record<string, string> } {
@@ -110,7 +152,9 @@ export function strassenRest(text: string, map: Record<string, string>): { text:
 export const strassenVerdecken = (text: string, map: Record<string, string>, bleibt: string[] = []) => resteVerdecken(text, map, bleibt, rohFunde(text, strassenFunde).map((value) => ({ type: "ADRESSE", value })));
 /** Rufnummern ohne „Tel.“ davor, die die Masken stehen ließen (Fund HS-WPP über HS5 22.12.2026, hier an 0.9.62 nachgemessen): „+49 (0) 4321 987654“, „0049 (0) 171 …“, „+49 (4321) …“,
  *  „04321 / 98 76 54“, „(0 43 21) 98 76 54“. Je Ziffer ein Schritt mit fester Höchstzahl. „00…“ und „0…/“ nie hinter einer Ziffer: „DE89 3704 0044 0532 …“ ist eine IBAN. */
-const T_TRENN = "(?:[ \\t\\u00a0]?(?:[-–/][ \\t\\u00a0]?)?)", T_ENDE = "(?<![ \\t\\u00a0]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)", T_FREI = "(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,-]{1,2})", T_KLAMMER = "\\(\\d(?:[ ]?\\d){0,6}\\)";
+/** Davor darf eine kurze Zahl für sich, eine Uhrzeit oder ein Datum stehen („am 03.01.2027 04321 / 98 76 54“, „Nr. 5 0049 (0) 171 …“, 0.9.64; bis 0.9.63 blieben solche Nummern lesbar). */
+const T_VOR = "(?:(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{1,2}|(?<![\\p{L}\\p{N}])\\d{1,2}[:.]\\d{2}|(?<![\\p{L}\\p{N}])\\d{1,2}\\.[ ]?\\d{1,2}\\.[ ]?(?:\\d{4}|\\d{2})|(?<!\\d)\\d{4}-\\d{2}-\\d{2}|\\d,)[ \\t\\u00a0]{1,2}";
+const T_TRENN = "(?:[ \\t\\u00a0]?(?:[-–/][ \\t\\u00a0]?)?)", T_ENDE = "(?<![ \\t\\u00a0]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)", T_FREI = `(?<![\\p{L}\\p{N}])(?:(?<!\\d[ \\t\\u00a0./,-]{1,2})|(?<=${T_VOR}))`, T_KLAMMER = "\\(\\d(?:[ ]?\\d){0,6}\\)";
 const TELEFONE = new RegExp([
   `(?:(?<![\\p{L}\\p{N}+])\\(?\\+[1-9]\\d{0,2}|${T_FREI}\\(?00(?:[34]\\d|[2-9]\\d{1,2}(?=[ \\t\\u00a0(/-])))\\)?${T_TRENN}(?:${T_KLAMMER}${T_TRENN})?\\d(?:${T_TRENN}\\d){4,13}${T_ENDE}`, // +49 (0) 4321 987654, 0049 4321 …, (+49) 4321 …
   `(?<![\\p{L}\\p{N}])\\(0(?:[ ]?\\d){1,6}\\)${T_TRENN}\\d(?:${T_TRENN}\\d){2,11}${T_ENDE}`, // (04321) 987654, (0 43 21) 98 76 54
@@ -119,8 +163,10 @@ const TELEFONE = new RegExp([
 ].join("|"), "gu");
 /** Beträge und Messwerte („+12 000 000 Euro“) und Aktenzeichen mit Jahr („0123/2026“) sind keine Rufnummern. */
 const T_KEINE = /^[ \t\u00a0]*(?:€|%|(?:Euro|EUR|kWh|km|kg|m³|m²|Stück)(?!\p{L}))/u;
+/** „0049 (0) 171 5550123 40 EUR“: die letzte Zahl gehört zum Betrag, die Rufnummer davor bleibt eine (0.9.64; bis 0.9.63 blieb sie dann ganz stehen). „+12 000 000 000 Euro“ ist keine. Beginnt sie mit 0 oder hat sie Klammer oder Schrägstrich, ist sie auch ohne Zahl davor kein Betrag („(04321) 987654 €“). */
+const T_VOR_BETRAG = (n: string): string => { const v = n.replace(/[ \t\u00a0]\d{1,3}$/, ""); return v === n ? (/^\(?(?:0\d|\+[1-9]\d{0,2}\)?[ \u00a0-]?\()|\//.test(n) ? n : "") : /^\+?\d{1,3}(?:[ \u00a0]\d{3})+$/.test(v) ? "" : v; };
 export const telefonFunde = (text: string): string[] => (globalThis as { __telefonAlt?: boolean }).__telefonAlt ? []
-  : [...new Set([...text.matchAll(TELEFONE)].filter((m) => { const z = m[0].replace(/\D/g, "").length; return z >= 7 && z <= 17 && !/\/(?:19|20)\d\d$/.test(m[0]) && !T_KEINE.test(text.slice(m.index + m[0].length, m.index + m[0].length + 12)); }).map((m) => m[0]))];
+  : [...new Set([...text.matchAll(TELEFONE)].map((m) => T_KEINE.test(text.slice(m.index + m[0].length, m.index + m[0].length + 12)) ? T_VOR_BETRAG(m[0]) : m[0]).filter((n) => { const z = n.replace(/\D/g, "").length; return z >= 7 && z <= 17 && !/\/(?:19|20)\d\d$/.test(n); }))];
 /** Die Hülle sucht im geglätteten Text und verdeckt die Stellen im Text mit seinen eigenen Zeichen: „Alte\u202fStraße\u20095“, „+49\u202f(0)…“, „987\u00ad654“ standen sonst da (0.9.63). */
 const R_ZEICHEN = (c: string): string => c === " " ? "\\s" : c === "-" ? "[-\\u2010-\\u2015\\u2212\\ufe58\\ufe63\\uff0d]" : /\d/.test(c) ? `[${c}${String.fromCharCode(0xff10 + Number(c))}]` : c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 export function rohFunde(text: string, suchen: (t: string) => string[]): string[] {

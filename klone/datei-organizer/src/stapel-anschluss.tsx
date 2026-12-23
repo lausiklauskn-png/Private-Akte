@@ -2,6 +2,8 @@
 // Hier – und nur hier – steht, was den Organizer ausmacht: Namen (stapel-namen.ts), Speicher, Trennblatt, pdf.js, pdf-lib,
 // Texterkennung (im Rahmen die der Hülle, R9), Android-Dienst, Ordnerwahl, „Später weitermachen“. Modus „organizer“: nach dem Trennen
 // gehen die Teile in die Liste des Organizers; eingeordnet wird unter „Sortieren“.
+import "./wpp/pro-pdf-rein.js";
+import { pdfWarnen } from "./pdf-warnung.tsx";
 import { stapelDienste, type Wachhalten } from "../stapel-werkzeug/dienste";
 import { lernpaareLesen } from "./text-neu.ts";
 import type { StapelAnschluss, StapelHintergrund, StapelOrdner, StapelQuelle, StapelTeil } from "../stapel-werkzeug/anschluss";
@@ -23,12 +25,21 @@ import { mitGenau } from "./lesekern.ts";
 import { STAPEL_PROGRAMM, STAPEL_SEITEN_DB, STAPEL_SPEICHER, STAPEL_STAND_DB, STAPEL_TEXTE } from "./stapel-namen.ts";
 
 let pdfLib: Promise<PdfLib> | null = null;
+/** Alles, was die App über pdf-lib speichert (Briefe trennen, zusammenführen, Seiten und Notizen entfernen), schreibt ohne Reste: weggelassene Seiten,
+ *  die noch über Links, Lesezeichen oder Felder erreichbar waren, stecken nicht mehr in der Datei (Baustein src/wpp/pro-pdf-rein.js aus Workflow PDF Pro).
+ *  Scheitert das Aufräumen, wird trotzdem gespeichert – dann sagt es die App (src/pdf-warnung.tsx). */
+function ohneReste(l: PdfLib): PdfLib {
+  const rein = (window as unknown as { WFPPdfRein: { melden: ((grund: string, info: unknown) => void) | null; speichernUmhuellen: (l: unknown) => boolean } }).WFPPdfRein;
+  rein.melden = (grund, info) => { console.warn("PDF aufräumen", grund, (info as { fehler?: unknown } | undefined)?.fehler); pdfWarnen(); };
+  if (!rein.speichernUmhuellen(l)) throw new Error("pdf-lib nicht geladen");
+  return l;
+}
 /** pdf-lib (byte-gleich aus der Familienakte, src/public/vendor/pdf-lib/) erst beim ersten Gebrauch laden. */
 export function pdfLibLaden(): Promise<PdfLib> {
   if (!pdfLib) pdfLib = new Promise<PdfLib>((ok, nein) => {
-    const w = window as unknown as { PDFLib?: PdfLib }; if (w.PDFLib) { ok(w.PDFLib); return; }
+    const w = window as unknown as { PDFLib?: PdfLib }; if (w.PDFLib) { ok(ohneReste(w.PDFLib)); return; }
     const s = document.createElement("script"); s.src = new URL("vendor/pdf-lib/pdf-lib.min.js", document.baseURI).href;
-    s.onload = () => (w.PDFLib ? ok(w.PDFLib) : nein(new Error("pdf-lib nicht geladen"))); s.onerror = () => { pdfLib = null; nein(new Error("pdf-lib nicht geladen")); };
+    s.onload = () => (w.PDFLib ? ok(ohneReste(w.PDFLib)) : nein(new Error("pdf-lib nicht geladen"))); s.onerror = () => { pdfLib = null; nein(new Error("pdf-lib nicht geladen")); };
     document.head.appendChild(s);
   });
   return pdfLib;

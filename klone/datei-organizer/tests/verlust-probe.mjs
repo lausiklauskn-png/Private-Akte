@@ -52,7 +52,7 @@ const ANBINDEN = () => { const r = (op) => (a) => window.__ff(op, a || {});
 async function umgebung(g, soll) {
   const k = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   if (g) { await k.exposeBinding("__ff", (_q, op, a) => g.rufen(op, a)); await k.addInitScript(ANBINDEN); }
-  await k.addInitScript(() => { try { localStorage.setItem("do-liste-offen-v1", JSON.stringify({ ordner: true, pruefen: true, fertig: true, arbeit: true })); } catch { /* */ } });
+  await k.addInitScript(() => { try { localStorage.setItem("do-liste-offen-v1", JSON.stringify({ ordner: true, pruefen: true, fertig: true, arbeit: true })); if (localStorage.getItem("do-einst-offen-v1") === null) localStorage.setItem("do-einst-offen-v1", "arbeit"); } catch { /* */ } });
   const auf = async (hash) => { const p = await k.newPage(); p.setDefaultTimeout(9000); p.on("dialog", (d) => void d.accept()); p.on("pageerror", (e) => soll(`Fehler in der Seite: ${String(e).slice(0, 160)}`, false)); await p.goto(basis + hash); return p; };
   return { k, auf };
 }

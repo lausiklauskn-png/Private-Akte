@@ -52,6 +52,7 @@ try {
   await ctx.grantPermissions(["microphone"]);
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co/, (r) => r.abort());   /* kein Modell aus dem Netz */
   await ctx.addInitScript(ERKENNUNG);
+  await ctx.addInitScript(() => { try { if (localStorage.getItem("do-einst-offen-v1") === null) localStorage.setItem("do-einst-offen-v1", "sprache"); } catch { /* */ } }); // 0.4.52: Abschnitt der Einstellungsliste offen
   const page = await ctx.newPage(); const fehler = []; page.on("pageerror", (e) => fehler.push(String(e)));
   await page.goto(basis + "#finden");
 
@@ -145,6 +146,7 @@ try {
     };
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: { AndroidDiktat: P } };
   });
+  await actx.addInitScript(() => { try { if (localStorage.getItem("do-einst-offen-v1") === null) localStorage.setItem("do-einst-offen-v1", "sprache"); } catch { /* */ } }); // 0.4.52: Abschnitt der Einstellungsliste offen
   const ap = await actx.newPage(); const afehler = []; ap.on("pageerror", (e) => afehler.push(String(e)));
   await ap.goto(basis + "#einstellungen"); await ap.waitForSelector("[data-spracherkennung]", { timeout: 15000 });
   await ap.waitForFunction(() => document.querySelectorAll("[data-sr-mikrofon] option").length > 1, null, { timeout: 5000 }).catch(() => {});
@@ -152,7 +154,7 @@ try {
   soll("Mikrofon-Liste vom Plugin (Bluetooth)", /Bluetooth: Funkgerät/.test(await ap.locator("[data-sr-mikrofon]").innerText()));
   await ap.locator("[data-sr-mikrofon] select").selectOption("android:7");
   await ap.goto(basis + "#ordner"); await ap.locator("[data-testordner]").click();
-  await ap.waitForFunction(() => /\d+ (Dateien|sortiert)/.test(document.body.innerText) && !document.querySelector("[data-ladebalken]"), null, { timeout: 60000 }).catch(() => {});
+  await ap.waitForFunction(() => /\d+ (Dateien|sortiert)/.test(document.body.innerText) && !document.querySelector("[data-ladeanzeige]"), null, { timeout: 60000 }).catch(() => {});
   await ap.evaluate(() => { location.hash = "finden"; }); await ap.waitForSelector("[data-diktat]", { timeout: 10000 });
   await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(800);
   const zwischen = await ap.locator("[data-suche]").inputValue();

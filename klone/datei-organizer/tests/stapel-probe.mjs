@@ -83,6 +83,7 @@ const SOLL = ["Stadtwerke Beispielstadt GmbH", "Kundennummer 4711 0815", "Rechnu
 const browser = await chromium.launch();
 try {
   const kontext = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  await kontext.addInitScript(() => { try { if (localStorage.getItem("do-einst-offen-v1") === null) localStorage.setItem("do-einst-offen-v1", "text"); } catch { /* */ } }); // 0.4.52: Abschnitt der Einstellungsliste offen
   const page = await kontext.newPage();
   const fehler = [];
   page.on("pageerror", (e) => fehler.push(String(e)));

@@ -28,7 +28,7 @@ window.senden = (m) => parent.postMessage(m, location.origin);
     if (!js.includes(a)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, '');
     await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   await p.evaluate(() => { window.Capacitor = { isNativePlatform: () => true, Plugins: { PaTresor: { orte: async () => ({ orte: ['content://tresor/eins', 'content://backup/zwei', 'kein-ort'] }), zustand: async () => ({ status: 'getrennt' }), eingang: async () => ({ items: [] }) } } }; fRahmen('brain'); });
   const f = () => p.frames().find(x => /Privat-Brain-Pro/.test(x.url()));
   await p.waitForFunction(() => !!document.querySelector('#rahmen'));
@@ -82,7 +82,7 @@ window.senden = (m) => parent.postMessage(m, location.origin);
   // Mit dem echten Klon (Private Brain Pro 1.0.71, assets/akte.js): die Seite im Rahmen der App bekommt akte-hallo und kennt Name und Bereiche.
   { const c2 = await b.newContext({ viewport: { width: 1200, height: 860 } }); await c2.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
     await c2.addInitScript(() => { if (window === window.top) window.PA_PRO = true; });
-    const q = await c2.newPage(); await q.goto('http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+    const q = await c2.newPage(); await q.goto(process.env.BASIS || 'http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
     await q.evaluate(() => fRahmen('brain')); let fr = null; for (let i = 0; i < 60 && !fr; i++) { fr = q.frames().find(x => /klone\/privat-brain-pro\/index\.html/.test(x.url())); await q.waitForTimeout(100); }
     const echtKlon = fr ? await fr.waitForFunction(() => document.documentElement.dataset.pbAkte === 'private-akte' && window.PBAkte, null, { timeout: 15000 }).then(() => fr.evaluate(() => ({ name: window.PBAkte.name(), n: window.PBAkte.bereiche().length, imRahmen: window.PBAkte.imRahmen() }))).catch(e => ({ fehler: String(e).slice(0, 120) })) : { fehler: 'kein Rahmen' };
     soll(echtKlon.name === 'Private Akte' && echtKlon.n > 5 && echtKlon.imRahmen, `echter Klon im Rahmen: Private Brain heißt die Akte „Private Akte“ und kennt ihre Bereiche (${JSON.stringify(echtKlon)})`);

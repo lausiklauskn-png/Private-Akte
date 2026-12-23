@@ -34,7 +34,7 @@ function strom(msg){
     const [t, stop] = buch.naechste.shift() || ['{"plan":[]}', 'end_turn'];
     return route.fulfill({ status:200, headers:{ ...cors, 'content-type':'text/event-stream' }, body:strom(antwort(t, stop)) });
   });
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
   await p.evaluate(async () => { const t = window.PrivateAkteTresor, ilva = await t.akten.personAnlegen('Ilva Sandmoor'); localStorage.setItem('familienakte-ich-v1', ilva); await echtLaden(); });
   await p.evaluate(() => fRahmen('organizer'));
   let f = null;

@@ -1,9 +1,9 @@
 {
  "quelle": "PseudoDoc (lib/pseudo/)",
- "commit": "adc1565",
- "gezogen": "2026-11-28",
+ "commit": "f4bcd84",
+ "gezogen": "2026-12-22",
  "dateien": {
-  "lib/pseudo/auftrag.ts": "717a317e96c20beee9b25a2c7c404c7013ace31d485a07a1fee16d143499db43",
+  "lib/pseudo/auftrag.ts": "8ea6f9ef7a82da7ada628c877dc6500844555910c4e135daeb087f16f9bd6095",
   "lib/pseudo/flaechen.ts": "f0632e100975796c0b3ba5bcaccd88c4a4540b4b25aafa8e60098444621f5e34",
   "lib/pseudo/pakete.ts": "2b675ee1b0fd63c49623715368c19e5d1a0ba2b452b975a9c8d1c7d2ae3b0436",
   "lib/pseudo/rueckweg.ts": "43712eb5032e43e88217c1351beb406154c46616db68f3283c7238e753d5a415",

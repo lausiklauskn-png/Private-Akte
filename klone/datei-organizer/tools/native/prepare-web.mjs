@@ -25,6 +25,9 @@ export function absolutePfade(html) {
   return [...html.matchAll(/\s(?:src|href)="(\/[^"]*)"/g)].map((m) => m[1]);
 }
 
+/** 0.4.54 Handy-Ränder: im Paket verlangt keine Seite `viewport-fit=cover` – die Hülle (FensterRaender) hält den Inhalt frei, die Seite rückt nicht ein zweites Mal ein. */
+export function ohneCover(html) { return html.replace(/(<meta\s+name="viewport"\s+content="[^"]*?)\s*,\s*viewport-fit=cover(?=[",])/g, '$1'); }
+
 async function alleDateien(ordner, basis = ordner) {
   const aus = [];
   for (const e of await readdir(ordner, { withFileTypes: true })) {
@@ -48,9 +51,9 @@ export async function prepareWeb({ wurzel = root } = {}) {
   }
   await rm(aus, { recursive: true, force: true });
   await mkdir(aus, { recursive: true });
-  const beleg = { quelle: 'Datei-Organizer', app: 'Datei-Organizer Pro', abweichungen: ['sw.js nicht im App-Paket (kein Offline-Vorrat in der App)'], dateien: [] };
+  const beleg = { quelle: 'Datei-Organizer', app: 'Datei-Organizer Pro', abweichungen: ['sw.js nicht im App-Paket (kein Offline-Vorrat in der App)', 'HTML-Seiten ohne viewport-fit=cover (die Hülle hält die Ränder)'], dateien: [] };
   for (const p of auswahl) {
-    const b = await readFile(join(quelle, p));
+    const roh = await readFile(join(quelle, p)), b = p.endsWith('.html') ? Buffer.from(ohneCover(roh.toString('utf8'))) : roh;
     await mkdir(dirname(join(aus, p)), { recursive: true });
     await writeFile(join(aus, p), b);
     beleg.dateien.push({ pfad: p, sha256: sha256(b) });

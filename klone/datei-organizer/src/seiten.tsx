@@ -2,10 +2,10 @@ import { innenKurz } from "../lib/innen.ts";
 import { NeuAuswerten, NeuAuswertenErgebnis } from "./neu-auswerten.tsx";
 import { ausZiehen } from "./quellen.ts";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Archive, Camera, Play, RefreshCw, Sparkles, Check, Circle, Download, File, FileImage, FileText, FolderOpen, FolderTree, HelpCircle, History, ListChecks, Mail, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, ChevronRight, Mic, ScanLine } from "lucide-react";
+import { Archive, Camera, Play, RefreshCw, Sparkles, Check, Circle, Download, File, FileImage, FileText, FolderOpen, FolderTree, Highlighter, HelpCircle, History, ListChecks, Mail, Lock, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, ChevronRight, Mic, ScanLine } from "lucide-react";
 import { diktatWeg } from "./diktat";
 import { SpracherkennungGruppe } from "./spracherkennung.tsx";
-import { srHier, srWeiter } from "./sr-zustand.ts";
+import { srErkennung, srHier, srWeiter } from "./sr-zustand.ts";
 import type { Datei, FeldName } from "../lib/typen.ts";
 import { STUFEN, offeneFelder, offeneNebenfelder, gesperrt, istUnsicher, unsicherKern } from "../lib/siebe.ts";
 import { ALLE_BEHALTEN } from "../lib/einlesen.ts";
@@ -21,17 +21,20 @@ import { testordnerDa, ausAuswahl, nativGemerkt, nativPlattform, nativVergessen,
 import { FASSUNG, heute, Ladebalken, type AppZustand, type FindenZiel, type SeitenId } from "./app.tsx";
 import { SammelBearbeiten, SammelErgebnis } from "./sammel.tsx";
 import { rahmen, aktePartner, AKTE_ADRESSE } from "./rahmen.ts";
+import { fuerDraussen } from "./weitergeben.ts";
 import { tresorPlugin, tresorStand, tresorVerbinden, tresorZiel, TRESOR_ZIELE, TRESOR_ZIEL_LISTE, mitArtikel, type TresorZustand } from "./pro-tresor.ts";
 import { druckZielSetzen, druckZielWeg } from "./drucken.ts";
 import { kiKnopfText, KiSortierenKarte, kiNurSetzen, kiWahlSetzen } from "./ki-sortieren.tsx";
 import { lernberichtBauen, lernzaehlerZuruecksetzen, zaehlen } from "./lernbericht.ts";
-import { BackupKarte, sicherungDa } from "./sicherung.tsx";
+import { EinstListe, einstOeffnen, type Abschnitt, type EinstStand } from "./einstellungen-liste.tsx";
+import { BackupKarte, backupStand, sicherungDa } from "./sicherung.tsx";
 import { stapelPruefenOeffnen, stapelNeu } from "./stapel-fenster.tsx";
 import { SCHLECHT } from "./text-neu.ts";
 import { Aktiv } from "../stapel-werkzeug/aktiv.tsx";
 import { bittePruefen, LAUF_GESPERRT, useLaufAktiv, useStartet, NachtlaufZeile, nachtMoeglich, nachtStarten, pruefGruende, uebrig, useNacht } from "./nachtlauf.tsx";
 const AUTO_ERKLAERT = "Einlesen, Trennen, Texterkennung, Benennen und Einordnen – ohne Rückfragen. Danach prüfst du hier und übergibst mit einem Klick an die Akte.";
 import { kopienStand, mb as mbKopie } from "./datei-speicher.ts";
+import { dokumentOeffnen } from "./dokument.tsx";
 import { entwurfHolen, entwurfMerken, useFormular, useFormularId, formularSetzen } from "./formular.ts";
 import { Abschluss, ZielZeile, gesiebt, hakenGilt, istFertig, offenFuerKi, istUnsicherFeld, zuBestaetigen, type AkteFeld } from "./ziel.tsx";
 import { absenderKurz, listenName, nameHinweis, namensVorschlag } from "./namens-vorschlag.ts";
@@ -266,7 +269,7 @@ export function OrdnerSeite({ z, gehe }: P) {
           "Die Originale bleiben, wo sie sind. Der Organizer liest nur.",
           `„Alles automatisch verarbeiten“: ${AUTO_ERKLAERT}`,
         ]}/></div>
-      {z.arbeit && !z.arbeitFehlt && <p className="leise" data-arbeit-zeile>Arbeitsordner: {arbeitAnzeige(z.arbeit)} · <button type="button" className="text-link" onClick={() => gehe("einstellungen")}>ändern</button></p>}
+      {z.arbeit && !z.arbeitFehlt && <p className="leise" data-arbeit-zeile>Arbeitsordner: {arbeitAnzeige(z.arbeit)} · <button type="button" className="text-link" onClick={() => { einstOeffnen("arbeit"); gehe("einstellungen"); }}>ändern</button></p>}
       <button type="button" className={`ablage-feld ablage ${ziehtDrueber ? "drueber" : ""}`} data-ablage disabled={laeuft} aria-disabled={sperre || undefined} title={sperrGrund} {...(nativ ? { "data-nativ-ordner": "" } : pc ? { "data-pc-ordner": "" } : {})}
         onClick={() => { if (nativ) void los(async () => { const q = await nativWaehlen(); if (q) await z.einlesenAus(q); }); else if (handy) void los(async () => { const r = await ordnerInhaltWaehlen(); if (r) await z.einlesenAus(ausAuswahl(r.dateien, r.name)); }); else if (pc) void los(async () => { const q = await ordnerWaehlen(); if (q) await z.einlesenAus(q); }); else dateiWahl.current?.click(); }}
         onDragOver={(e) => { e.preventDefault(); setZiehtDrueber(true); }} onDragLeave={() => setZiehtDrueber(false)}
@@ -957,7 +960,7 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
     if (anzeigen && d.art === "pdf") setPdf("laedt");
     const b = await z.original(d.pfad);
     if (!b) { if (pdf === "laedt" || anzeigen) setPdf(null); throw new Error(z.warumNicht(d.pfad)); } // 2.28.124: Grund in der Karte, nie still
-    const url = URL.createObjectURL(d.art === "bild" ? new Blob([b], { type: "image/jpeg" }) : d.art === "pdf" ? new Blob([b], { type: "application/pdf" }) : b);
+    const url = URL.createObjectURL(d.art === "bild" ? new Blob([b], { type: "image/jpeg" }) : d.art === "pdf" ? new Blob([anzeigen ? b : await fuerDraussen(d, b)], { type: "application/pdf" }) : b);
     if (anzeigen && d.art === "bild") { setBild(url); return; }
     if (anzeigen && d.art === "pdf") {
       // Vorschau des Originals in der App (Klaus 16.11.) – ein neues Fenster geht am Handy oft nicht auf.
@@ -971,7 +974,7 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
   const teilen = async () => {
     const b = await z.original(d.pfad);
     if (!b) { z.setMeldung({ text: z.warumNicht(d.pfad), art: "halt" }); return; }
-    const datei = new globalThis.File([b], d.name);
+    const datei = new globalThis.File([await fuerDraussen(d, b)], d.name);
     const nav = navigator as Navigator & { canShare?: (x: { files: File[] }) => boolean };
     try { if (nav.canShare?.({ files: [datei] })) { await nav.share({ files: [datei], title: d.name }); return; } } catch (e) { if ((e as Error).name === "AbortError") return; }
     const url = URL.createObjectURL(datei), a = document.createElement("a"); a.href = url; a.download = d.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -980,6 +983,7 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
     <div className="titel-zeile"><DateiSymbol d={d}/><h2 style={{ overflowWrap: "anywhere" }}>{d.name}</h2><Zustand d={d}/></div>
     <p className="leise">{kurzfassung(d)}</p>
     <dl>
+      {d.fassungVon && <><dt>Fassung von</dt><dd data-fassung-von>{z.dateien.find((x) => x.pfad === d.fassungVon)?.name || d.fassungVon} <span className="leise">(Original unverändert)</span></dd></>}
       <dt>Liegt in</dt><dd className="pfad-zeile" title={d.pfad}>{d.pfad}</dd>
       <dt>Datei</dt><dd>{d.artText || "–"} · {Math.max(1, Math.round(d.groesse / 1024))} KB</dd>
       {d.auffaellig && <><dt>Gesperrt</dt><dd className="grund" style={{ color: "var(--red)" }}>{d.auffaellig}</dd></>}
@@ -995,6 +999,7 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
     </dl>
     <div className="button-row" style={{ marginTop: 12 }}>
       {!d.auffaellig && <button type="button" className="button klein" aria-label="Ansehen" title="Ansehen" aria-pressed={holt || !!pdf || !!bild} onClick={() => oeffnen(true)} data-original><Eye size={15}/></button>}
+      {!d.auffaellig && d.art === "pdf" && <button type="button" className="button klein symbol-handy" aria-label="Lesen und markieren" title="Groß lesen, markieren, Notizen, Seiten ordnen, zusammenführen – das Original bleibt unverändert" onClick={() => dokumentOeffnen(d.pfad)} data-dokument-oeffnen><Highlighter size={15}/><span className="knopf-wort">Lesen und markieren</span></button>}
       {!d.auffaellig && <button type="button" className="button klein symbol-handy" aria-label="Teilen" title="Teilen" onClick={teilen} data-teilen><Share2 size={15}/><span className="knopf-wort">Teilen</span></button>}
       {bearbeiten && <button type="button" className="button klein" aria-label="Bearbeiten" title="Bearbeiten – öffnet das Formular an der Zeile" onClick={bearbeiten} data-steckbrief-bearbeiten><Pencil size={15}/></button>}
       <button type="button" className="button klein" onClick={() => { if (confirm(`„${d.name}“ aus dem Organizer nehmen? Das Original bleibt unverändert.`)) z.entfernen([d.pfad]); }} aria-label="Entfernen" title="Aus dem Organizer nehmen (Original bleibt)" data-entfernen><Trash2 size={15}/></button>
@@ -1016,7 +1021,7 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
     {vorschauFehler && !holt && !(pdf && pdf !== "laedt") && !bild && <p className="status-zeile" role="alert" data-vorschau-fehler><span className="grund text-fehlt">{vorschauFehler}</span> <button type="button" className="text-link" onClick={() => void oeffnen(true)} data-vorschau-nochmal>Erneut versuchen</button></p>}
     {pdf && pdf !== "laedt" && <div data-pdf-vorschau>
       {pdf.bilder.map((u, i) => <img key={u} src={u} alt={`${d.name}, Seite ${i + 1}`} className={`vorschau-bild ${gross ? "gross" : ""}`} onClick={() => setGross(!gross)} title={gross ? "Tippen: kleiner" : "Tippen: größer"}/>)}
-      <p className="leise">{pdf.seiten > pdf.bilder.length ? `Seite 1–${pdf.bilder.length} von ${pdf.seiten}. ` : ""}<button type="button" className="text-link" onClick={() => oeffnen(false)} data-pdf-ganz>Ganze PDF öffnen</button></p>
+      <p className="leise">{pdf.seiten > pdf.bilder.length ? `Seite 1–${pdf.bilder.length} von ${pdf.seiten}. ` : ""}<button type="button" className="text-link" onClick={() => dokumentOeffnen(d.pfad)} data-pdf-ganz>Ganze PDF öffnen</button></p>
     </div>}
     {bild && <img src={bild} alt={`Foto ${d.name}`} className={`vorschau-bild ${gross ? "gross" : ""}`} onClick={() => setGross(!gross)} title={gross ? "Tippen: kleiner" : "Tippen: größer"}/>}
     {d.volltext && <details style={{ marginTop: 10 }} open={entwurf !== null || undefined} data-erkannter-text><summary className="leise">Erkannter Text</summary>
@@ -1358,25 +1363,36 @@ export function EinstellungenSeite({ z, gehe }: P) {
   const srDa = useMemo(() => srHier(), []);
   const tresor = !rahmen() && !!tresorPlugin();
   const [laeuft, setLaeuft] = useState(false);
+  const [tz, setTz] = useState<TresorZustand | null>(null);
+  useEffect(() => { if (!tresor) return; let weg = false; const h = () => void tresorStand().then((x) => { if (!weg) setTz(x); }); h(); const t = setInterval(h, 3000); return () => { weg = true; clearInterval(t); }; }, [tresor]);
   const los = async (f: () => Promise<unknown>) => { setLaeuft(true); try { await f(); } catch (e) { z.setMeldung({ text: (e as Error).message, art: "fehler" }); } finally { setLaeuft(false); } };
+  // 0.4.52: EINE Liste mit Zustand je Zeile statt vieler Karten untereinander (src/einstellungen-liste.tsx)
+  const liste: Abschnitt[] = [
+    ...(arbeitMoeglich() ? [{ id: "arbeit", titel: "Arbeitsplatz", symbol: <FolderTree/>, inhalt: <div data-einst-arbeit><ArbeitKarte z={z} laeuft={laeuft} los={los}/></div>,
+      stand: (): EinstStand => z.arbeitFehlt ? { text: "nicht erreichbar?", art: "offen" } : !z.arbeit ? { text: "App-Speicher" } : !amArbeitsplatz(z.arbeit) ? { text: "umziehen?", art: "offen" } : { text: `${z.arbeit.name} ✓`, art: "gut" } }] : []),
+    ...(sicherungDa() ? [{ id: "backup", titel: "Backup", symbol: <Archive/>, inhalt: <div data-einst-backup><BackupKarte z={z}/></div>, stand: backupStand }] : []),
+    ...(tresor ? [{ id: "tresor", titel: "Pro-Tresor", symbol: <Lock/>, stand: (): EinstStand | null => !tz ? null : tz.status === "offen" ? { text: "verbunden ✓", art: "gut" } : tz.status === "gesperrt" ? { text: "gesperrt" } : tz.status === "nicht_erreichbar" ? { text: "nicht erreichbar?", art: "offen" } : { text: "nicht verbunden" },
+      inhalt: <section className="card" data-einst-tresor>
+        <div className="card-heading"><h3>Pro-Tresor</h3><Info titel="Pro-Tresor" punkte={[
+          "Der gemeinsame Tresor aller Pro-Apps. Über ihn gehen Dateien und Sortierung an die Familienakte und die Private Akte.",
+          "Verbinden ist nur einmal nötig. Liegt der Tresor jetzt woanders (verschoben, neue Karte): „Anderen Ort wählen“ – derselbe Tresor, dasselbe Passwort.",
+          "Der Organizer legt nie einen Tresor an und schreibt nur in die Übergabefächer.",
+        ]}/></div>
+        <TresorVerbindung neuLesen=""/>
+      </section> }] : []),
+    // R9: im Rahmen mit Texterkennung der Hülle wählt die Hülle Genau/Schnell – der Abschnitt entfällt hier.
+    ...(!rahmen()?.ocr ? [{ id: "text", titel: "Texterkennung", symbol: <FileText/>, stand: (): EinstStand => ({ text: leserWahl() === "genau" ? "Genau" : "Schnell" }), inhalt: <section className="card" data-einst-texterkennung><TexterkennungKarte/></section> }] : []),
+    ...(srDa ? [{ id: "sprache", titel: "Spracherkennung", symbol: <Mic/>, stand: (): EinstStand => ({ text: { google: "Google", android: "Android", geraet: "Auf dem Gerät" }[srErkennung()] }), inhalt: <div data-sr-karte-einst><SpracherkennungGruppe setMeldung={z.setMeldung} testOffen={srWeiter?.wo === "testfeld"}/></div> }] : []),
+    ...(!rahmen()?.gesundheitZurKi ? [{ id: "ki", titel: "Große KI", symbol: <Sparkles/>, stand: (): EinstStand => { let frei = false; try { frei = localStorage.getItem("do-ki-gesundheit") === "frei"; } catch { /* ab Werk */ } return { text: frei ? "Gesundheit geht mit" : "ohne Gesundheit" }; }, inhalt: <section className="card" data-einst-gesundheit><GesundKiKarte/></section> }] : []),
+    { id: "lernbericht", titel: "Lernbericht", symbol: <History/>, inhalt: <LernberichtKarte z={z}/> },
+  ];
+  // Beim ersten Mal offen: was noch fehlt, sonst nichts. Nach einem Neustart für die Mikrofon-Erlaubnis geht es bei der Spracherkennung weiter.
+  const erst = useRef(srWeiter?.wo === "testfeld" ? "sprache" : arbeitMoeglich() && (!z.arbeit || z.arbeitFehlt) ? "arbeit" : sicherungDa() && backupStand().art === "offen" ? "backup" : "").current;
+  useEffect(() => { if (srWeiter?.wo === "testfeld") einstOeffnen("sprache"); }, []);
   return <>
     <Seitentitel symbol={<Settings size={24}/>} titel="Einstellungen"/>
     <Meldung z={z} gehe={gehe}/>
-    {sicherungDa() && <div data-einst-backup><BackupKarte z={z}/></div>}
-    <LernberichtKarte z={z}/>
-    {/* R9: im Rahmen mit Texterkennung der Hülle wählt die Hülle Genau/Schnell – die Karte entfällt hier. */}
-    {!rahmen()?.ocr && <section className="card" data-einst-texterkennung><TexterkennungKarte/></section>}
-    {!rahmen()?.gesundheitZurKi && <section className="card" data-einst-gesundheit><GesundKiKarte/></section>}
-    {srDa && <div data-sr-karte-einst><SpracherkennungGruppe setMeldung={z.setMeldung} testOffen={srWeiter?.wo === "testfeld"}/></div>}
-    {tresor && <section className="card" data-einst-tresor>
-      <div className="card-heading"><h3>Pro-Tresor</h3><Info titel="Pro-Tresor" punkte={[
-        "Der gemeinsame Tresor aller Pro-Apps. Über ihn gehen Dateien und Sortierung an die Familienakte und die Private Akte.",
-        "Verbinden ist nur einmal nötig. Liegt der Tresor jetzt woanders (verschoben, neue Karte): „Anderen Ort wählen“ – derselbe Tresor, dasselbe Passwort.",
-        "Der Organizer legt nie einen Tresor an und schreibt nur in die Übergabefächer.",
-      ]}/></div>
-      <TresorVerbindung neuLesen=""/>
-    </section>}
-    {arbeitMoeglich() && <section className="card" data-einst-arbeit><ArbeitKarte z={z} laeuft={laeuft} los={los}/></section>}
+    <EinstListe abschnitte={liste} vorgabe={erst}/>
   </>;
 }
 
@@ -1408,6 +1424,10 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>PDFs groß lesen: im Steckbrief „Lesen und markieren“ – suchen, in fünf Farben markieren, unterstreichen, Notizen am Rand, Text kopieren, Seiten drehen, ziehen, entfernen und mit anderen PDFs zusammenführen. Dein Original bleibt unverändert, Änderungen liegen in „… – bearbeitet“.</li>
+        <li>Einstellungen sind eine Liste: je Zeile siehst du gleich den Zustand, ein Tipp klappt auf.</li>
+        <li>Gehaltsabrechnungen: Der Tabellenkopf („SV-Tage KV RV …“) wird nicht mehr zum Absender, und der Betrag ist die Auszahlung – oder bleibt offen, nie das Brutto.</li>
+        <li>Android: Kopf, Knöpfe und Fenster liegen auch quer und im freien Fenster nicht mehr unter den Leisten des Geräts.</li>
         <li>Datenschutz: Straßen wie „Karl-Marx-Straße 5“, „Alte Straße 12“ oder „Platz der Einheit 2“ sind für die KI jetzt auch mitten im Satz verdeckt.</li>
         <li>Datenschutz: Namen, Telefonnummern und IBAN sind für die KI auch dann verdeckt, wenn sie besondere Leerzeichen oder Striche enthalten (Word, PDF), in einer Tabelle stehen oder wenn die Akte die Person kennt.</li>
         <li>Änderungen im Arbeitsordner gehen auch dann nicht verloren, wenn die App mitten im Speichern beendet wird; beim nächsten Öffnen sind sie wieder da. Angefangene Eingaben bleiben beim Seitenwechsel stehen.</li>

@@ -18,7 +18,7 @@ const GEGEN = process.env.GEGEN || '';
   if (GEGEN === '2') { const h = fs.readFileSync(path.join(__dirname, '..', 'rahmen/kalender/index.html'), 'utf8').replace(/<script>\n\(function\(\)\{ if \(window\.PBNetwork\)[\s\S]*?<\/script>\n/, '');
     await ctx.route('**/rahmen/kalender/index.html*', r => r.fulfill({ contentType: 'text/html', body: h })); }
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
 
   // A1: Speicher nur nicht eingesteckt → ruhiger Hinweis auf der Karte, keine rote Meldung, Pille nicht rot
   const stell = (letzte, zweit, gelungen) => p.evaluate(async ([letzte, zweit, gelungen]) => { const k = window.PrivateAkteTresor.kopie; k.kann = () => true;
@@ -71,7 +71,7 @@ const GEGEN = process.env.GEGEN || '';
 
   // B: Kalender verbinden
   const k = await ctx.newPage(); k.on('pageerror', e => fehler.push('Kalender: ' + e.message));
-  await k.goto('http://localhost:8765/rahmen/kalender/index.html'); await k.waitForSelector('[data-pa-kasten-knopf=verbinden]', { timeout: 20000 }); await k.locator('[data-pa-kasten-knopf=verbinden]').click(); await k.locator('[data-kalender-aufklapper]').first().click();
+  await k.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rahmen/kalender/index.html')); await k.waitForSelector('[data-pa-kasten-knopf=verbinden]', { timeout: 20000 }); await k.locator('[data-pa-kasten-knopf=verbinden]').click(); await k.locator('[data-kalender-aufklapper]').first().click();
   await k.waitForSelector('[data-kalender-karte] option[data-anbieter]', { timeout: 20000, state: 'attached' });
   const opt = await k.evaluate(() => [...document.querySelectorAll('[data-kalender-karte] option[data-anbieter]')].map(o => ({ a: o.dataset.anbieter, t: o.textContent, aus: o.disabled })));
   const g = opt.find(o => o.a === 'google'), ms = opt.find(o => o.a === 'microsoft');

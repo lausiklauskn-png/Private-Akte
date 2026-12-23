@@ -20,7 +20,7 @@ const GEGEN = process.env.GEGEN || '';
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message)); p.on('dialog', d => d.accept());
   const bereit = () => p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
-  await p.goto('http://localhost:8765/'); await bereit();
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await bereit();
   // Speicher im Browser stellen: probe-<name> unter dem OPFS-Stamm; die Ordnerwahl gibt der Reihe nach __wahlen zurück.
   const stellen = (namen) => p.evaluate(async namen => { const w = await navigator.storage.getDirectory();
     window.__wahlen = []; for (const n of namen) window.__wahlen.push(await w.getDirectoryHandle(n, { create: true })); window.__gewaehlt = 0;

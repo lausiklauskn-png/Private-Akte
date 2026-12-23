@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArchiveRestore, Copy, Download, Eye, FileDown, FileText, FolderOpen, KeyRound, Pencil, RotateCcw, Trash2, Upload, Undo2, VenetianMask, X } from "lucide-react";
 import { Info, Ablaufbild, FesterBaum } from "../ui.tsx";
-import { auftragMaskierenBreit, getipptVerdecken } from "../../lib/maske-breit.ts";
+import { auftragMaskierenBreit, eigenerAuftrag, getipptVerdecken } from "../../lib/maske-breit.ts";
 import { kiDateien, allesInEinerDatei, antwortenZurueck, stellenImBild, kennzeichenImBild, kennung as kennungAus, artName, korrekturAusText, auftragAusText, STILE, ZIELE, ORDNER, type Stueck, type AuftragWahl, type Wort, type Zurueck } from "../../lib/pseudo/auftrag.ts";
 import { rueckwegPruefen, type Punkt } from "../../lib/pseudo/rueckweg.ts";
 import { ausPixeln, type Flaeche } from "../../lib/pseudo/flaechen.ts";
@@ -80,7 +80,7 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
   const [map, setMap] = useState<Record<string, string>>({});
   const [verdecken, setVerdecken] = useState("");
   const [bleibt, setBleibt] = useState("");
-  const [wahl, setWahl] = useState<AuftragWahl>({ ziel: "antwort", stile: ["formell"], frei: "" });
+  const [wahl, setWahl] = useState<speicher.GetippteWahl>({ ziel: "antwort", stile: ["formell"], frei: "" });
   const [auftragId, setAuftragId] = useState(neueId);
   const [name, setName] = useState(stdName);
   const [meldung, setMeldung] = useState<{ text: string; art?: "halt" | "gut" } | null>(null);
@@ -96,6 +96,9 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
   const p = modul25();
 
   const bildUrl = (k: string, b?: Blob) => { if (!b) return ""; if (!urls.current.has(k)) urls.current.set(k, URL.createObjectURL(b)); return urls.current.get(k)!; };
+
+  /** Der eigene Auftrag mit der Zuordnung `m`: `frei` geht an die KI, `map` (mit seinen Platzhaltern) wird für den Rückweg gemerkt. */
+  const freiFuer = (text: string, m: Record<string, string>, v = verdecken, b = bleibt) => eigenerAuftrag(p, text, m, korrekturAusText(v, b));
 
   /** Alles neu rechnen: Texte maskieren, Vorschläge für Bilder, Auftrag speichern. */
   async function rechnen(liste: Eintrag[], v = verdecken, b = bleibt) {
@@ -122,7 +125,7 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
       return s;
     });
     setEintraege(neu); setStuecke(fertig); setMap(r.map);
-    await merken(fertig, r.map, neu);
+    await merken(fertig, freiFuer(wahl.frei, r.map, v, b).map, neu);
   }
 
   async function merken(st = stuecke, m = getippt.map, liste = eintraege, w = wahl) {
@@ -181,10 +184,10 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
   const immerVerdecken = (wert: string) => { const v = verdecken ? `${verdecken}\n${wert}` : wert; setVerdecken(v); void rechnen(eintraege, v, bleibt); };
 
   // 0.4.51 (HS5 22.12.2026, Datenschutz): der „Eigene Auftrag“ geht mit hinaus – verdeckt wie die Dateien, mit denselben Platzhaltern (vorher im Klartext)
-  const getippt = useMemo(() => (p && wahl.frei.trim() ? getipptVerdecken(p, wahl.frei, map, korrekturAusText(verdecken, bleibt)) : { text: "", map, leck: null }), [p, wahl.frei, map, verdecken, bleibt]);
+  const getippt = useMemo(() => freiFuer(wahl.frei, map), [p, wahl.frei, map, verdecken, bleibt]);
   // auch der Dateiname geht beim Hochladen mit
   const kiName = useMemo(() => { const n = p ? getipptVerdecken(p, name, map, korrekturAusText(verdecken, bleibt)) : { text: "", leck: "" }; return n.text && !n.leck ? n.text.trim() : `Auftrag ${auftragId}`; }, [p, name, map, verdecken, bleibt, auftragId]);
-  const wahlMitId: AuftragWahl = { ...wahl, frei: getippt.text, auftragId };
+  const wahlMitId: AuftragWahl = { ...wahl, frei: getippt.frei, auftragId };
   const offen = stuecke.filter((s) => !s.weglassen && (s.fassung || s.bild));
   const lecks = offen.filter((s) => s.leck);
   const bilderAus = async () => Promise.all(offen.filter((s) => s.bild).map(async (s) => ({ name: `${s.kennung}.png`, blob: await abgedeckt(eintraege.find((e) => e.kennung === s.kennung)!.g.bild!, s.bild!.flaechen) })));
@@ -202,7 +205,7 @@ function PseudoSeite({ zumRueckweg }: { zumRueckweg: (id: string) => void }) {
       for (const d of kiDateien(wahlMitId, stuecke)) await datei(o.ki, d.name, d.text);
       for (const b of await bilderAus()) await datei(o.ki, b.name, b.blob);
       setAblage(o.auftrag);
-      await speicher.speichern({ ...(await speicher.laden(auftragId).catch(() => null))?.auftrag ?? { id: auftragId, name, erstellt: Date.now(), geaendert: Date.now(), wahl: wahlMitId, korrektur: korrekturAusText(verdecken, bleibt), stuecke: [], originalNamen: {} }, ordner: o.auftrag }, getippt.map).catch(() => {});
+      await speicher.speichern({ ...(await speicher.laden(auftragId).catch(() => null))?.auftrag ?? { id: auftragId, name, erstellt: Date.now(), geaendert: Date.now(), wahl: { ...wahl, auftragId }, korrektur: korrekturAusText(verdecken, bleibt), stuecke: [], originalNamen: {} }, ordner: o.auftrag }, getippt.map).catch(() => {});
       setMeldung({ text: `Gespeichert in „${h.name}/${name}“: Originale in ${ORDNER.originale}, für die KI in ${ORDNER.ki}. Antworten der KI später in ${ORDNER.antworten} legen.`, art: "gut" });
     } catch (err) { setMeldung({ text: `Konnte nicht schreiben: ${(err as Error).message}`, art: "halt" }); }
     setLaeuft("");

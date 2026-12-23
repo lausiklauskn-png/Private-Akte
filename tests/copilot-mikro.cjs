@@ -19,7 +19,7 @@ const fs = require('fs'), path = require('path');
       G.prototype.oneShot = true; window.SpeechRecognition = G; window.webkitSpeechRecognition = G;
     });
     const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('.suche');
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.suche');
     await p.evaluate(() => A.ki()); await p.waitForSelector('#cp-mikro', { timeout: 15000 });
     await p.fill('#cp-feld', 'Bitte');
     await p.click('#cp-mikro');

@@ -47,6 +47,14 @@ ok("anderes Datum → keine Marke", !m.get("Eingang/Beitragsrechnung Kfz anderes
 ok("anderer Titel → keine Marke", !m.get("Eingang/Brief.pdf"));
 ok("unsicheres Datum (nur Änderungsdatum) → keine Marke", !m.get("Eingang/Beitragsrechnung Kfz unsicher.pdf"));
 ok("gesperrte Datei bleibt unberührt", !m.get("Eingang/gesperrt.exe"));
+{ // 0.4.52: die Akte trägt die Prüfsumme der bereinigten Kopie
+  const brief = [datei("Stapel/Brief.pdf", { sha256: hex("1") })], q = (e, s) => akteAbgleichen(brief, { ...L, eintraege: [{ sha256: hex("2"), pdfKennung: null, absender: null, datum: null, titel: "Bescheid", groesse: 1, ...e }] }, new Set(), s)[0].inAkte;
+  ok("bereinigte Kopie liegt in der Akte → „schon in der Akte“", q({}, new Map([[hex("1"), hex("2")]]))?.art === "gleich" && /bereinigte Kopie/.test(q({}, new Map([[hex("1"), hex("2")]]))?.grund || ""));
+  ok("Liste nennt bereinigtVon → „schon in der Akte“, auch ohne eigene Rechnung", q({ bereinigtVon: hex("1") })?.art === "gleich");
+  ok("andere bereinigte Kopie oder nichts zu bereinigen → keine Marke", !q({}, new Map([[hex("1"), hex("3")]])) && !q({}, new Map([[hex("1"), ""]])));
+  const mit = listeLesen(JSON.stringify({ ...liste, eintraege: [{ sha256: hex("2"), bereinigtVon: hex("A") }, { sha256: hex("3"), bereinigtVon: "kaputt" }] }));
+  ok("bereinigtVon aus der Liste gelesen (klein), Ungültiges übergangen", mit.ok && mit.liste.eintraege[0].bereinigtVon === hex("a") && !("bereinigtVon" in mit.liste.eintraege[1]));
+}
 ok("fremde Datei → keine Marke", !m.get("Eingang/fremd.pdf"));
 ok("„schon in der Akte“ und ähnlich gehen nicht mit", haeltAkteZurueck({ inAkte: m.get("Eingang/gleich.pdf") }) && haeltAkteZurueck({ inAkte: m.get("Eingang/fassung.pdf") }) && !haeltAkteZurueck({}));
 const beh = new Set([behaltenSchluessel(dateien[2])]);

@@ -30,7 +30,7 @@ const GEGEN = process.env.GEGEN || '';
     try { localStorage.setItem('familienakte-kalender-v1', JSON.stringify({ anbieter: 'geraet', kalenderId: 'k1', kalenderName: 'Probe', erinnerungen: [], einlesen: { an: true, kalender: [{ id: 'k1', name: 'Probe' }], staende: {} } })); } catch {}
   });
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   const zahl = () => p.evaluate(async () => (await window.PrivateAkteTresor.kalender.termine()).termine.filter(t => /Zahnarzt Probe/.test(t.titel || t.title || '')).length);
   // (1) nur die Glocke läuft
   await p.waitForFunction(() => window.__lauf.lesen >= 1, null, { timeout: 15000 }).catch(() => {});

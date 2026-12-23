@@ -1,3 +1,15 @@
+// Googles Spiegel von Maven Central steht in JEDEM Projekt an erster Stelle, auch in dessen eigenem buildscript (HS5/Familienakte 22.12.2026):
+// :capacitor-android bringt ein eigenes buildscript mit mavenCentral() mit, dort griffen die Spiegel aus build.gradle nicht und die CI bekam HTTP 429.
+// node_modules bleibt unberührt; was der Spiegel nicht hat, kommt weiter aus den Quellen dahinter.
+def zentralSpiegel = "https://maven-central.storage-download.googleapis.com/maven2/"
+gradle.beforeProject { projekt ->
+    [projekt.buildscript.repositories, projekt.repositories].each { quellen ->
+        def spiegel = quellen.maven { name = "ZentralSpiegel"; url = zentralSpiegel }
+        quellen.remove(spiegel)
+        quellen.addFirst(spiegel)
+    }
+}
+
 include ':app'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')

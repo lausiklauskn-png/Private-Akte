@@ -17,7 +17,8 @@ let gruen = 0, rot = 0;
 const soll = (name, bed, mehr = "") => { if (bed) { gruen++; console.log(`  ✓ ${name}`); } else { rot++; console.log(`  ✗ ROT: ${name}${mehr ? ` – ${mehr}` : ""}`); } };
 const browser = await chromium.launch();
 try {
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 800 } }); const p = await ctx.newPage();
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 800 } }); await ctx.addInitScript(() => { try { if (localStorage.getItem("do-einst-offen-v1") === null) localStorage.setItem("do-einst-offen-v1", "lernbericht"); } catch { /* */ } }); // 0.4.52: Abschnitt der Einstellungsliste offen
+  const p = await ctx.newPage();
   const f = []; p.on("pageerror", (e) => f.push(String(e))); p.on("dialog", (d) => d.accept());
   await p.goto(basis + "#ordner"); await p.locator("[data-testordner]").click();
   await p.waitForFunction(() => !document.querySelector("[data-ladeanzeige]"), null, { timeout: 120000 }); await p.waitForTimeout(600);

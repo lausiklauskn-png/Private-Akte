@@ -13,7 +13,7 @@ const GEGEN = process.env.GEGEN || '';
   if (GEGEN) await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js }));
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   const m = await p.evaluate(async () => { const t = window.PrivateAkteTresor;
     const leg = (name, bereich) => t.ablegen(new File(['Probe ' + name], name, { type: 'text/plain' }), { bereich, datum: null, titel: null, notiz: null });
     await leg('Mietvertrag-Probe-Bereich.txt', 'Haus & Wohnung'); await leg('Probe-ohne-Platz.txt', 'Sonstiges'); await leg('Arztbrief-Probe.txt', 'Gesundheit');

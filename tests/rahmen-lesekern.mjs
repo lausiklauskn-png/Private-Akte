@@ -35,7 +35,7 @@ if (GEGEN === "1") await ctx.route("**/klone/workflow-pdf/index.html*", async (r
 if (GEGEN === "1") await ctx.route("**/rahmen/workflow-pdf/index.html*", async (r) => { const res = await r.fetch(); const h = await res.text(); const a = '<script defer src="assets/lesekern-anschluss.js?v=1"></script>'; r.fulfill({ response: res, body: h.includes(a) ? h.replace(a, a + "\n" + a.replace("?v=1", "?v=1&nochmal")) : h }); });
 const p = await ctx.newPage(); p.setDefaultTimeout(90000);
 const fehler = []; p.on("pageerror", (e) => fehler.push("Akte: " + e.message));
-await p.goto("http://localhost:8765/"); await p.waitForFunction(() => document.querySelector("#echt")?.dataset.bereit === "1", null, { timeout: 60000 });
+await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector("#echt")?.dataset.bereit === "1", null, { timeout: 60000 });
 
 /** Misst im Fenster f: Skripte des Lesekerns, Zähler, und ob ein zugewiesenes Tesseract genau einmal umhüllt wird. */
 const messen = (f) => f.evaluate(async () => {

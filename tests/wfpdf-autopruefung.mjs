@@ -30,7 +30,7 @@ await ctx.addInitScript(ZAEHLER);
 await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, (r) => r.abort());
 const p = await ctx.newPage(); p.setDefaultTimeout(90000);
 const fehler = []; p.on("pageerror", (e) => fehler.push("Akte: " + e.message));
-await p.goto("http://localhost:8765/"); await p.waitForFunction(() => document.querySelector("#echt")?.dataset.bereit === "1", null, { timeout: 60000 });
+await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector("#echt")?.dataset.bereit === "1", null, { timeout: 60000 });
 
 try {
   // Eine Unterlage mit Textschicht (3 Seiten, erfundener Inhalt) in die Akte legen

@@ -16,7 +16,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
     p.on('response', r => { if (r.status() === 404) fehler.push(name+' 404: '+r.url()); });
     await p.addInitScript(() => { localStorage.setItem('pa_klapp', JSON.stringify({echt:1, faellig:1, zuletzt:1})); });
     await p.addInitScript(name => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('probe-ziel-'+name, {create:true}); }, name);
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('.werk');
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.werk');
     const breit = async wo => soll(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name+' quer scrollbar bei '+wo);
     const klick = async sel => { await p.locator(sel).first().click(); };
     /* Am Handy gibt es die untere Leiste nicht mehr (0.6.5): dort führt die Seitenleiste; „.nav [data-zu=x]“ geht über sie. */
@@ -132,9 +132,9 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
 
     // Zurück: schließt erst das Fenster, dann die Ansicht; die Seite bleibt dieselbe
     await geh('baum'); soll(!/Tippe ein Schild an|So ist die App gedacht|Die Zahlen sind/.test(await text()), 'Baum ohne Hinweistexte'); await klick('.werk[data-a=kalender]'); await p.waitForSelector('#rahmen'); await p.goBack(); await p.waitForFunction(() => !document.querySelector('#rahmen')); soll((await p.locator('.baumbild').count())===1, 'Zurück schließt das Fenster, der Baum bleibt');
-    await p.goBack(); await p.waitForSelector('#echt'); soll(p.url()==='http://localhost:8765/' && (await p.locator('.baumbild').count())===0, 'Zurück geht vom Baum zum Start');
-    await p.goBack(); await p.waitForFunction(() => document.getElementById('toast').textContent.includes('Du bist am Anfang')); soll(p.url()==='http://localhost:8765/' && (await p.locator('.werk').count())===5, 'Zurück am Anfang: die App bleibt offen und sagt es');
-    await geh('akten'); await geh('start'); await p.goBack(); await p.waitForTimeout(300); soll((await p.locator('.werk').count())===5 && p.url()==='http://localhost:8765/', 'von Hand zurück zum Start: kein toter Schritt im Verlauf');
+    await p.goBack(); await p.waitForSelector('#echt'); soll(p.url()===(process.env.BASIS || 'http://localhost:8765/') && (await p.locator('.baumbild').count())===0, 'Zurück geht vom Baum zum Start');
+    await p.goBack(); await p.waitForFunction(() => document.getElementById('toast').textContent.includes('Du bist am Anfang')); soll(p.url()===(process.env.BASIS || 'http://localhost:8765/') && (await p.locator('.werk').count())===5, 'Zurück am Anfang: die App bleibt offen und sagt es');
+    await geh('akten'); await geh('start'); await p.goBack(); await p.waitForTimeout(300); soll((await p.locator('.werk').count())===5 && p.url()===(process.env.BASIS || 'http://localhost:8765/'), 'von Hand zurück zum Start: kein toter Schritt im Verlauf');
     // Mikrofon (gestellt): läuft das Diktat und man drückt „Finden“, endet es
     await p.evaluate(() => { window.__stopps = 0; sprech.sitzung = { stop(){ window.__stopps++; }, start(){}, active:true }; sprech.an = true; });
     await p.fill('.suche input','Probe'); await p.keyboard.press('Enter'); soll(await p.evaluate(() => window.__stopps >= 1 && sprech.an === false), 'Finden beendet ein laufendes Diktat'); await p.evaluate(() => { sprech.sitzung = null; }); await klick('[data-a=suche-leer]');
@@ -481,7 +481,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
       soll(r1[0] === sortProbe[1] && r2[0] === sortProbe[0] && r3[0] === sortProbe[1], 'Deine Unterlagen: zuletzt abgelegt oben, nach Größe und Name umstellbar (' + JSON.stringify([r1, r2, r3].map(r => r.map(i => sortProbe.indexOf(i)))) + ')');
       await p.evaluate(async ids => { for (const i of ids) await window.PrivateAkteTresor.herausnehmen(i); await echtLaden(); mainZeigen(); }, sortProbe); }
     // Startseite: Abschnitte sind ab Werk eingeklappt, ein Tipp klappt auf und wird gemerkt; Bereiche in einer Zeile
-    { const q = await b.newPage({ viewport:{width:w,height:h} }); await q.goto('http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');
+    { const q = await b.newPage({ viewport:{width:w,height:h} }); await q.goto(process.env.BASIS || 'http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');
       const zu = await q.evaluate(() => [...document.querySelectorAll('details.klapp')].map(d => d.open)); await q.locator('#aktenschrank [data-a=ak][data-k=unt]').click(); await q.waitForFunction(() => /"echt":1/.test(localStorage.getItem('pa_klapp') || '')); await q.reload(); await q.waitForSelector('#echt');
       const nach = await q.evaluate(() => ({ echt:document.querySelector('#echt').open, faellig:document.querySelector('[data-klapp=faellig]').open }));
       soll(zu.length === 2 && zu.every(x => !x) && nach.echt && !nach.faellig, 'Aktenschrank (Plan 02.12. P4): Termine und Unterlagen ab Werk zu, Tipp auf die Kachel klappt auf und wird gemerkt (' + JSON.stringify([zu, nach]) + ')');
@@ -772,7 +772,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
       await klick('#bereiche [data-a=echt-bereich][data-k="Auto & Mobilität"]'); soll(await p.evaluate(() => echt.knoten === 'Auto & Mobilität' && echtSort() === 'bereich' && echt.auf.has('Auto & Mobilität') && /Auto & Mobilität/.test(document.querySelector('#echt h3.egewaehlt')?.innerText || '')), 'Bereich antippen (Schnellauswahl) öffnet den Ordner im Baum, rechts seine Unterlagen');
       await p.evaluate(() => { localStorage.setItem('pa_sort', 'neu'); echt.knoten = null; mainZeigen(); }); }
     // Empfang aus dem eigenständigen Datei-Organizer (0.7.4): ein Fenster derselben Adresse öffnet ?empfang=organizer und schickt das Paket
-    if (name === 'pc') { const ec = await b.newContext({viewport:{width:w, height:h}, timezoneId: ZONE}); const q = await ec.newPage(); await q.goto('http://localhost:8765/rechtliches.html');
+    if (name === 'pc') { const ec = await b.newContext({viewport:{width:w, height:h}, timezoneId: ZONE}); const q = await ec.newPage(); await q.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rechtliches.html'));
       const [akte] = await Promise.all([ec.waitForEvent('page'), q.evaluate(() => { window.__antwort = null; addEventListener('message', e => { if (e.data.typ === 'pa-empfang-bereit' && !window.__gesendet) { window.__gesendet = 1; e.source.postMessage({typ:'pa-organizer-uebergabe', id:'x1', ordner:'Eingang', index:JSON.stringify({format:'datei-organizer-index', dateien:[]}), dateien:[{pfad:'Brief-Probe.txt', datei:new File(['Erfundener Brief'], 'Brief-Probe.txt', {type:'text/plain'})}], fehlen:[]}, location.origin); } if (e.data.typ === 'pa-organizer-angenommen') window.__antwort = e.data; }); window.open('/?empfang=organizer', 'private-akte'); })]);
       await akte.waitForSelector('.fenster form[data-form=ordner]', {timeout:30000}).catch(() => {});
       const antw = await q.waitForFunction(() => window.__antwort, null, {timeout:30000}).then(h => h.jsonValue()).catch(() => null);
@@ -819,9 +819,9 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
       soll(/Hier arbeitest du/.test(t1) && /Hierhin wird gesichert/.test(t1) && /Mehr Möglichkeiten/.test(t1) && !/Pro-Tresor/.test(t1) && /Pro-Tresor/.test(t2) && /in der App auf diesem Gerät/.test(t2) && /noch nicht verbunden/.test(t2) && /verbunden · SD-Karte\/Family_Projekt_de/.test(t3),
         'Tresor & Sicherung: eine Karte (zwei Orte, Mehr Möglichkeiten), in der App mit Pro-Tresor zum Verbinden (' + JSON.stringify({t3}) + ')'); }
     soll((await p.locator('.fuss a').count())===4,'Fuß-Links');
-    await p.goto('http://localhost:8765/rechtliches.html'); soll((await text()).includes('Impressum'),'rechtliches'); await breit('rechtliches');
+    await p.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rechtliches.html')); soll((await text()).includes('Impressum'),'rechtliches'); await breit('rechtliches');
     { // Klaus 02.12.2026 (Tablet, 0.9.21): Treffer mit Fundseite („dem Sinn nach“) öffnet zuerst das Fenster, nicht gleich den Leser
-      await p.goto('http://localhost:8765/'); await p.waitForSelector('.werk'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');
+      await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.werk'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');
       const z = await p.evaluate(async () => {
         const t = window.PrivateAkteTresor, seite = (n, wort) => `BT /F1 14 Tf 20 100 Td (${wort}) Tj ET`;
         const pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 6 0 R]/Count 2>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 60>>stream\nBT /F1 14 Tf 20 100 Td (Erste Seite ohne das gesuchte Wort) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n6 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 7 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n7 0 obj<</Length 60>>stream\nBT /F1 14 Tf 20 100 Td (Hier steht Schmierseife im Text) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF';

@@ -34,7 +34,7 @@ export function geraetErkennung(o) { if (!window.__haengt) return geraetErkennun
     });
     const p = await ctx.newPage(); const fehler = [];
     p.on('pageerror', (e) => fehler.push(e.message));
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('.werk');
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.werk');
     // Zwei große Dateien der Stufe Klein in den Vorrat legen (stufeDa prüft nur, ob sie da sind).
     await p.evaluate(async () => { const c = await caches.open('transformers-cache');
       for (const d of ['onnx/encoder_model_int8.onnx', 'onnx/decoder_model_merged_int8.onnx']) await c.put(`https://huggingface.co/onnx-community/whisper-base/resolve/x/${d}`, new Response('x')); });
