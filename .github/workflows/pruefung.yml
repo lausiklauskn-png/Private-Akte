@@ -103,7 +103,7 @@ jobs:
           node tests/gegenprobe.mjs striche-0963 1 || s=1
           node tests/gegenprobe.mjs telefon-0963 1 2 3 || s=1
           node tests/gegenprobe.mjs felder-0964 1 || s=1
-          node tests/gegenprobe.mjs dateinamen-0964 1 || s=1
+          node tests/gegenprobe.mjs dateinamen-0964 1 2 || s=1
           node tests/gegenprobe.mjs fremdsprache-0964 1 || s=1
           node tests/gegenprobe.mjs mikro-stopp-0964 1 || s=1
           node tests/gegenprobe.mjs striche-nachtrag-0963 1 2 3 || s=1

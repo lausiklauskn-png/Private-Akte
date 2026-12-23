@@ -1,7 +1,7 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
 import { fremdErlauben, fremdOffen, FREMD_FRAGE, FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
-import { maskeFunde, feldWerte, namenAusFeldern, namenHinterAnrede, namenOhneAnrede, tabelleOhneTrenner } from "../klone/familienakte/lib/maske.ts";
+import { maskeFunde, feldWerte, namenAusFeldern, namenHinterAnrede, namenNebeneinander, namenOhneAnrede, tabelleOhneTrenner } from "../klone/familienakte/lib/maske.ts";
 import { sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
 import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
@@ -1416,7 +1416,8 @@ const kisort = {
     const nurAlt = (typ: string) => (globalThis as { __strassenAlt?: boolean }).__strassenAlt || typ === "TELEFON" && (globalThis as { __telefonAlt?: boolean }).__telefonAlt; // Schalter: Gegenproben
     const reste = maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|TELEFON|IBAN|STEUERID)$/.test(f.type) && !nurAlt(f.type));
     const ausFeldern = (globalThis as { __feldNamenAlt?: boolean }).__feldNamenAlt ? [] : [...namenAusFeldern(alles), ...namenHinterAnrede(alles), ...[...feldWerte(alles), ...tabelleOhneTrenner(alles)].filter((x) => x.art === "NAME").map((x) => x.wert)]; // Schalter: Gegenprobe
-    const bekannt = [...ganzeAngaben(alles, namen), ...dateiNamen(alles), ...ausFeldern, ...namenOhneAnrede(alles), ...namen];
+    // „Mara Testfeld        Tilda Osterloh“ (zwei Unterschriften in einer Zeile): die Maske des Organizers nahm nur die erste Person ganz (0.9.64, Suche aus FA 2.28.139)
+    const bekannt = [...ganzeAngaben(alles, namen), ...((globalThis as { __nebenAlt?: boolean }).__nebenAlt ? [] : namenNebeneinander(alles)), ...dateiNamen(alles), ...ausFeldern, ...namenOhneAnrede(alles), ...namen];
     // Rufnummern bekommen vor der Maske einen Merker (⟦F…⟧ lässt sie stehen): sonst nähme sie aus „+49 (0) 4321 - 987654“ nur den vorderen Teil (0.9.63)
     const rufe = [...new Set([...telefonFunde(alles), ...reste.filter((f) => f.type === "TELEFON").map((f) => f.value)])].sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
     const bau = (weitere: string[]) => ohneMaskenFehler(() => {
