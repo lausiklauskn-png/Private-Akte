@@ -1410,7 +1410,7 @@ const kisort = {
     // Gerätetest 0.4.28: „Bulex Rechtsanwalt“, „Rechtsanwalt“ hielten Dateien zurück; `echteLecks` aus dem Klon). Zurück bleibt nur,
     // was danach noch durchscheint – mit Angabe.
     // Die Maske des Organizers kennt die Akte nicht: „Brief an Jörg Müller“ ohne Anrede blieb lesbar (22.12.2026). Darum geht mit, wer und was in der Akte steht.
-    await akten.lesen(); const namen = rahmenBekannt(), alles = mit.map((x) => x.text).join("\n");
+    await akten.lesen(); const namen = rahmenBekannt(), alles = mit.map((x) => x.text).join("\n").replace(/\p{L}{1000,}/gu, " "); // nur zum Suchen: an endlosen Buchstabenketten rechnet die Maske sonst Sekunden (wie `langeKetten`)
     // Volle Namen ohne Anrede zuerst: sonst nähme die Maske aus „Mara Testfeld“ nur den Vornamen, wenn in der Akte eine andere Mara steht
     // Was der Maske des Organizers entgeht („Karl-Marx-Straße 5“, „Am Alten Markt 7“ mitten im Satz, Versicherten- und Kartennummer, Handynummer am Stück): die Maske der Familienakte findet es (seit 2.28.138 alles, vorher half die Hülle)
     const nurAlt = (typ: string) => (globalThis as { __strassenAlt?: boolean }).__strassenAlt || typ === "TELEFON" && (globalThis as { __telefonAlt?: boolean }).__telefonAlt; // Schalter: Gegenproben

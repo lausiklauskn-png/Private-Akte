@@ -1,5 +1,5 @@
 import { erledigtGewinnt, erledigtTreffer, merkerPflegen, type ErledigtMerker } from "../lib/kalender-erledigt.ts";
-import { FASSUNG_VERKNUEPFT, ORGANIZER_AKTUALISIERT, organizerAktualisierenAlt, organizerAktualisierung, organizerGegenstueck, organizerHerkunftAlt, personAktualisierung, type AktualisierungsNeu, type OrganizerHerkunft } from "../lib/organizer-aktualisieren.ts";
+import { ORGANIZER_AKTUALISIERT, organizerAktualisierenAlt, organizerAktualisierung, organizerGegenstueck, organizerHerkunftAlt, personAktualisierung, type AktualisierungsNeu, type OrganizerHerkunft } from "../lib/organizer-aktualisieren.ts";
 import { entwuerfeMitloeschen } from "./wfpdf-entwurf.ts";
 import { pdfHerkunft } from "./pdf-herkunft.ts";
 import { pdfStandMerken } from "./pdf-rein.ts";
@@ -3363,14 +3363,13 @@ export async function dokumenteTitelBereinigen(handle: FileSystemDirectoryHandle
  *  Rückgabe: null = kein vorhandenes Dokument (dann wird normal abgelegt). */
 export async function dokumentAusOrganizerAktualisieren(handle: FileSystemDirectoryHandle, file: File, neu: AktualisierungsNeu, personen?: { ids: string[]; quellen: string[]; namen?: Record<string, string> },
   // 2.28.132: Herkunft (Quelldatei + Seiten) und Text des Briefs – erkennen denselben Brief auch mit anderen Bytes; `vergeben` = in dieser Übergabe schon zugeordnet
-  wieder?: { bereinigtVon?: string; fassungVon?: string; /** nur finden, nichts ändern (Original einer Fassung) */ nurFinden?: boolean; herkunft?: OrganizerHerkunft; text?: string; vergeben?: ReadonlySet<string> }): Promise<{ document: LocalDocument; aenderungen: string[]; wie: string } | null> {
+  wieder?: { bereinigtVon?: string; herkunft?: OrganizerHerkunft; text?: string; vergeben?: ReadonlySet<string> }): Promise<{ document: LocalDocument; aenderungen: string[]; wie: string } | null> {
   return kurzErneut(async () => {
     if (organizerAktualisierenAlt()) return null;
     if (!(await requestVaultPermission(handle))) throw new Error("Der lokale Ordner wurde nicht freigegeben.");
     const index = await readIndex(handle); const checksum = await fileChecksum(file);
-    const treffer = organizerGegenstueck(index.documents, { checksum, name: file.name, size: file.size, bereinigtVon: wieder?.bereinigtVon, fassungVon: wieder?.fassungVon, herkunft: wieder?.herkunft, text: wieder?.text }, wieder?.vergeben);
+    const treffer = organizerGegenstueck(index.documents, { checksum, name: file.name, size: file.size, bereinigtVon: wieder?.bereinigtVon, herkunft: wieder?.herkunft, text: wieder?.text }, wieder?.vergeben);
     if (!treffer) return null;
-    if (wieder?.nurFinden) return { document: treffer.doc, aenderungen: [], wie: treffer.wie };
     const document = treffer.doc;
     const protokoll = index.auditLog.filter((e) => e.recordId === document.id);
     const vonHand = { titel: protokoll.some((e) => e.action === "Titel geändert"), bereich: protokoll.some((e) => e.action === "Bereich geändert"), datum: protokoll.some((e) => e.action === "Datum geändert") };
@@ -3432,12 +3431,9 @@ export async function dokumentGenauSetzen(handle: FileSystemDirectoryHandle, id:
     const document = index.documents.find((d) => d.id === id); if (!document) return false;
     const r = (z?: number) => Math.round((z ?? 0) * 10) / 10;
     const s = seiten.map((zeilen) => zeilen ? zeilen.filter((z) => z.text.trim()).slice(0, 120).map((z) => [z.text.trim().slice(0, 300), r(z.x), r(z.y), r(z.w), r(z.h)] as [string, number, number, number, number]) : null);
-    // 2.28.139: der ganze Text als eigene Datei – vorher blieb nur der Auszug (20 000 Zeichen), lange Unterlagen waren hinten nicht durchsuchbar
-    const ganz = text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim(), t = ganz.replace(/\s*\f\s*/g, "\n\n").slice(0, TEXTAUSZUG_MAX);
+    const t = text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, TEXTAUSZUG_MAX);
     if (t) document.textAuszug = t;
-    if (ganz && !(globalThis as { __textLesenAlt?: boolean }).__textLesenAlt && (volltextNoetig(ganz, TEXTAUSZUG_MAX) || document.volltext)) document.volltext = await volltextAblegen(handle, index, document, volltextBauen(id, ganz, "genau", am));
-    if (s.some(Boolean)) document.genau = { am, s };
-    document.updatedAt = am;
+    document.genau = { am, s }; document.updatedAt = am;
     index.auditLog.unshift({ id: crypto.randomUUID(), at: am, action: "Genau gelesen", recordId: document.id, details: `„${document.titel || document.originalName}“: ${s.filter(Boolean).length} Seite(n) im Hintergrund genau gelesen; Original unverändert.` });
     await writeIndex(handle, index);
     return true;
@@ -3580,7 +3576,7 @@ export async function linkLocalDocuments(handle: FileSystemDirectoryHandle, from
     const createdAt = new Date().toISOString();
     const relation: FamilyRelation = { id: crypto.randomUUID(), fromType: "document", fromId: fromDocumentId, toType: "document", toId: toDocumentId, relationType, createdAt, source: "Bestätigte Eingang 2.28.0", notes: null };
     index.relations.push(relation);
-    index.auditLog.unshift({ id: crypto.randomUUID(), at: createdAt, action: relationType === FASSUNG_VERKNUEPFT ? "Original und Fassung verknüpft" : "E-Mail und Anlage verknüpft", recordId: fromDocumentId, details: `${fromDocumentId} wurde als ${relationType} mit ${toDocumentId} verbunden. Beide Dokumentdatensätze bleiben eigenständig.` });
+    index.auditLog.unshift({ id: crypto.randomUUID(), at: createdAt, action: "E-Mail und Anlage verknüpft", recordId: fromDocumentId, details: `${fromDocumentId} wurde als ${relationType} mit ${toDocumentId} verbunden. Beide Dokumentdatensätze bleiben eigenständig.` });
     await writeIndex(handle, index);
     return relation;
   });

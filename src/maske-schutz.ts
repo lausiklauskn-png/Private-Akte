@@ -37,7 +37,7 @@ export const mitDoppelnamen = (personen: string[]): string[] => (globalThis as {
 /** Nachname in GROSSBUCHSTABEN hinter Anrede und Vorname („Frau Mara TESTFELD“, „Herrn Jonas MÜLLER-LÜDTKE“): die Masken nahmen nur den Vornamen (Fund hier 22.12.2026, auch in 0.9.62) */
 const GROSSNAME = /(?<!\p{L})(?:Frau|Herrn?|Fr\.|Hr\.|FRAU|HERRN?)[ \t]{1,3}(?:(?:Dr|Prof|Dipl|Ing|med|jur|rer|nat|phil)\.[ -]?){0,4}(?:\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?[ \t]{1,3}|\p{Lu}\.[ \t]?|(?:von|van|zu|de|der|den)[ \t]){0,4}(\p{Lu}{3,30}(?:-\p{Lu}{2,30}){0,2})(?![\p{L}\d-])/gu;
 /** Dateinamen: „Brief_Frau_Mara_Testfeld.docx“, „Testfeld-Mara.pdf“, „Tel_04321_987654.pdf“. An Unterstrichen erkennt die Maske keine Wörter, Namen und Rufnummern blieben lesbar
- *  (Hinweis FB über HS5, hier nachgestellt 23.12.2026, auch in 0.9.63). Die Maske der Familienakte kann es seit 2.28.139 selbst; gebraucht wird es nur noch beim Sortieren (Maske des Datei-Organizers). Gesucht wird im Namen mit Leerzeichen, verdeckt werden die Stellen, wie sie dastehen. */
+ *  (Hinweis FB über HS5, hier nachgestellt 23.12.2026, auch in 0.9.63). Die Maske der Familienakte kann es ab 2.28.139 selbst (dann hier nur noch beim Sortieren); bis dahin auf allen Wegen, über `ganzeAngaben`. Gesucht wird im Namen mit Leerzeichen, verdeckt werden die Stellen, wie sie dastehen. */
 const DATEI_ENDE = /\.(?:pdf|docx?|odt|rtf|txt|xlsx?|ods|csv|pptx?|jpe?g|png|webp|tiff?|heic|eml|msg|html?|zip)$/i, DATEI_ANREDE = /(?<!\p{L})(?:frau|herrn?|fr|hr|familie|fam|eheleute|dr|prof)[ ]+((?:\p{L}[\p{L}'-]+[ ]?){1,3})/giu;
 export function dateiNamen(text: string): string[] {
   if ((globalThis as { __dateiNamenAlt?: boolean }).__dateiNamenAlt) return []; // Schalter: Gegenprobe
@@ -59,7 +59,7 @@ export function ganzeAngaben(text: string, personen: string[]): string[] {
   if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return []; // Schalter: Gegenprobe
   const gross = (globalThis as { __grossnameAlt?: boolean }).__grossnameAlt ? [] : [...text.matchAll(GROSSNAME)].flatMap((m) => [m[1], ...m[1].split("-").slice(m[1].includes("-") ? 0 : 1).filter((x) => x.length >= 3).map(titel)]); // Schalter: Gegenprobe
   const teile = new Set(personen.flatMap((n) => /[@\d]/.test(n) ? [] : n.toLocaleLowerCase("de").split(/[\s,-]+/)).filter((x) => x.length >= 3));
-  return [...new Set([...gross, ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
+  return [...new Set([...gross, ...dateiNamen(text), ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
 }
 /** E-Mail-Adressen vor der Maske ganz durch ihren Platzhalter ersetzen: die Maske nahm zuerst den bekannten Namen darin („⟦NAME-1⟧@example.test“). `bleibt`: Freigegebenes. */
 export function mailsVerdecken(text: string, map: Record<string, string>, bleibt: string[] = []): { text: string; map: Record<string, string> } {
@@ -153,7 +153,7 @@ export const fremdeEntschaerfen = (text: string): string => aus() ? text : text.
 /** Ein Ausschnitt weiß weniger als seine Unterlage (0.9.66, gemessen im echten Gespräch, auch in 0.9.65): im Suchtreffer steht alles in einer Zeile, die Kopfzeile einer Tabelle, „Frau“ oder „geb.“ fehlt –
  *  Namen und Geburtstage gingen lesbar hinaus, die im ganzen Dokument verdeckt sind. Was die Maske in der ganzen Unterlage (`kontext`) findet, wird darum auch im Ausschnitt verdeckt, Namen auch einzeln. */
 type Funde = Array<{ type: string; value: string }>;
-const TEILNAME = /^\p{Lu}[\p{L}'’-]{2,}$/u, reWort = (s: string) => s.trim().split(/\s+/).map((x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("\\s+");
+const TEILNAME = /^\p{Lu}[\p{L}'’\u2010-\u2015-]{2,}$/u, reWort = (s: string) => s.trim().split(/\s+/).map((x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/[\u2010-\u2015-]/g, "[\\u2010-\\u2015-]")).join("\\s+"); // „Hinrichs‑Böttcher“ mit festem Bindestrich ist derselbe Name
 function funktVerdecken(text: string, map: Record<string, string>, funde: Funde, frei: string[]): { text: string; map: Record<string, string> } {
   const f = frei.map((x) => x.trim().toLowerCase()).filter(Boolean), neu = { ...map }; let t = text;
   for (const { type, value } of [...funde].sort((a, b) => b.value.length - a.value.length)) { const v = value.trim(); if (v.length < 3 || f.some((x) => x.includes(v.toLowerCase()))) continue;
@@ -179,6 +179,8 @@ export function nachnamenRest(text: string, map: Record<string, string>): { text
   return { text: t, map: neu };
 }
 
+/** Buchstabenketten ohne Leerzeichen ab 1000 Zeichen (eingebettete Daten): die Maske der Familienakte 2.28.138 rechnet daran viele Sekunden. Sie bekommen vorher einen Platzhalter, der Rückweg stellt sie her. */
+export const langeKetten = (text: string): Funde => (globalThis as { __kettenAlt?: boolean }).__kettenAlt ? [] : [...new Set(text.match(/\p{L}{1000,}/gu) || [])].map((value) => ({ type: "KETTE", value }));
 /** Legt den Schutz um ein Tor (Co-Pilot, „Stapel prüfen“): erst die Schreibweise (`fuerDieMaske`), dann nur Platzhalter aus der eigenen Zuordnung stehen lassen – alles andere in ⟦…⟧ ist
  *  gewöhnlicher Text aus dem Dokument. Merker der Hülle (Firmen, Freigaben) kommen erst danach hinein und haben die Form ⟦F1⟧, die einzige, die die Maske stehen lässt. */
 export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>, kontext?: string) => Verdeckt }>(tor: T, frei: string[] = []): T {
@@ -190,7 +192,7 @@ export function torSichern<T extends { verdecken: (text: string, map: Record<str
     if (aus()) return tor.verdecken(text, map);
     // Fremde Platzhalter müssen vor den Merkern der Hülle weg; `fremdeImKlon` ebnet den ganzen Text, darum nur, wenn welche dastehen
     const t = /[⟦⟧]|\[\[/.test(glaetten(text)) ? fremdeImKlon(glaetten(text), map).text : fuerDieMaske(text);
-    const eigene = (roh: string) => { const v = mailsVerdecken(roh, map, frei); const w = telefonVerdecken(v.text, v.map, frei), funde = [...tabellenPunkte(w.text), ...(kontext && !(globalThis as { __kontextAlt?: boolean }).__kontextAlt ? ausKontext(kontext) : [])]; return funde.length ? funktVerdecken(w.text, w.map, funde, frei) : w; };
+    const eigene = (roh: string) => { const l = resteVerdecken(roh, map, [], langeKetten(roh)), v = mailsVerdecken(l.text, l.map, frei); const w = telefonVerdecken(v.text, v.map, frei), funde = [...tabellenPunkte(w.text), ...(kontext && !(globalThis as { __kontextAlt?: boolean }).__kontextAlt ? ausKontext(kontext) : [])]; return funde.length ? funktVerdecken(w.text, w.map, funde, frei) : w; };
     let g = eigene(t); const glatt = glaetten(g.text), offen = glatt === g.text || (globalThis as { __rohAlt?: boolean }).__rohAlt ? [] : telefonFunde(glatt).filter((x) => !frei.some((f) => f.trim().toLowerCase().includes(x.toLowerCase())));
     if (offen.length) g = eigene(glaetten(t)); // eine Schreibweise, die sich nicht zurückführen lässt: dann geht der geglättete Text
     const r = tor.verdecken(g.text, g.map);

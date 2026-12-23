@@ -58,6 +58,7 @@ nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem;margin:.6em 0 0}
 </ul>
 <p>Aus Workflow PDF in der Privaten Akte geht keine Seite als Bild an eine KI und kein Text an die Seitenübersetzung von Chrome.</p>
 <h3>7. Speicherdauer und Rechte</h3>
+<p>Nachrichten und Karten, die der Nutzer im Mycel oder an der Pinnwand abschickt, liegen auf dem Vermittlungsserver relay.family-projekt.de. Vorgesehen ist eine Löschung nach höchstens 7 Tagen. Wie lange andere Server sie aufbewahren, bestimmen deren Betreiber.</p>
 <p>Was im Browser liegt, kann der Nutzer jederzeit über die Browserdaten löschen. Es bestehen die gesetzlichen Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit sowie ein Beschwerderecht bei einer Aufsichtsbehörde, zum Beispiel beim Hamburgischen Beauftragten für Datenschutz und Informationsfreiheit.</p>
 <h3>8. Rechtsgrundlagen</h3>
 <p>Die App setzt keine Cookies zu Werbe- oder Analysezwecken und verfolgt niemanden. Die Auslieferung der App beruht auf Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse, die App technisch bereitzustellen). Das Ablegen der App-Dateien auf dem Gerät ist für die Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Verbindungen, die der Nutzer selbst auslöst (Abschnitt 6), beruhen auf Art. 6 Abs. 1 lit. b DSGVO. Die Suche nach neuen Fassungen und das Laden der Suche von Private Brain beruhen auf Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren, funktionierenden App).</p>
@@ -80,7 +81,17 @@ nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem;margin:.6em 0 0}
 <p>© 2026 Family-Projekt, Klaus Nitzsche. Alle Rechte vorbehalten.</p>
 <p>Name, Logo, Texte, Bilder, Filme und Programmcode der Privaten Akte sind urheberrechtlich geschützt. Die App darf kostenlos für eigene Zwecke genutzt werden. Kopieren, Verändern, Weitergeben oder Veröffentlichen der App oder ihrer Teile ist nur mit schriftlicher Erlaubnis gestattet. Dass der Quelltext öffentlich einsehbar ist, ändert daran nichts.</p>
 <p>Das Baumbild und die Filmausschnitte stammen aus der Discovery-Seite des Datei-Organizers von Family-Projekt und wurden mit einem KI-Bildwerkzeug erzeugt.</p>
-<p>Fremde Bestandteile: derzeit keine. Kommen Bausteine anderer Urheber dazu, stehen sie hier mit ihrer Lizenz.</p>
+<p><strong>Fremde Bestandteile.</strong> Die App enthält Bausteine anderer Urheber. Sie stehen unter ihren eigenen Lizenzen:</p>
+<ul>
+<li><b>PDF:</b> PDF.js (Mozilla, Apache-2.0), pdf-lib (Andrew Dillon, MIT), fontkit (Devon Govett, MIT), qrcode-generator (Kazuhiko Arase, MIT)</li>
+<li><b>Texterkennung und Scannen:</b> Tesseract.js, Tesseract OCR und die Sprachdaten Deutsch, Englisch, Russisch (Apache-2.0), PaddleOCR-Modelle PP-OCRv4 und PP-OCRv5 (Apache-2.0), ONNX Runtime Web (Microsoft, MIT), Scanic und scanic-ml (MIT)</li>
+<li><b>Schriften:</b> Noto Sans, Noto Sans Arabic, Liberation, Carlito, Lato, Open Sans, Prata (SIL Open Font License 1.1)</li>
+<li><b>Oberfläche:</b> React (Meta, MIT), Lucide (ISC), Tailwind CSS (MIT), three.js (MIT)</li>
+<li><b>KI, Suche und Netz:</b> Anthropic-SDK (Anthropic, Apache-2.0), noble-secp256k1 (Paul Miller, MIT); in der Android-App das Suchmodell multilingual-e5-small</li>
+<li><b>Android-App:</b> Capacitor (MIT), AndroidX (Apache-2.0), Eclipse/Jakarta Mail für Android (EPL-2.0 oder GPL-2.0 mit Classpath-Ausnahme), EdDSA-Java (CC0 1.0), Google Play-Dienste für die Anmeldung (Bedingungen von Google)</li>
+<li><b>Windows-App:</b> Tauri und seine Erweiterungen (MIT oder Apache-2.0), ureq, base64, getrandom, serde_json (MIT oder Apache-2.0), JSON-java (gemeinfrei), Java-Laufzeit Eclipse Temurin (GPL-2.0 mit Classpath-Ausnahme)</li>
+</ul>
+<p>Erst bei Bedarf nachgeladen werden Transformers.js und Modelle für Suche, Spracherkennung, Bildbeschreibung und Übersetzung. Für sie gelten die Lizenzen ihrer Anbieter.</p>
 </main>
 </body>
 </html>

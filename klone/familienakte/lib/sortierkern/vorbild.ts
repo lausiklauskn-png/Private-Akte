@@ -16,7 +16,6 @@
  *  · Gemerkt wird je Kennung nur ein Hash (nie die Nummer selbst) mit den Feldwerten – für Dokumente, die später kommen.
  */
 import { bankAusBlz, blzSchreibweise } from "./blz.ts";
-import { istTabellenkopf } from "./erkennen.ts";
 import { absenderFuerKontoauszug, kontoKennung, kontoinhaber } from "./konto.ts";
 import type { Datei, Wert } from "./typen.ts";
 
@@ -85,8 +84,7 @@ const bestaetigtVorgabe = (d: Datei, f: VorbildFeld) => !!d.felder[f]?.wert && (
 const blzAlt = () => !!(globalThis as { __blzAlt?: boolean }).__blzAlt; // nur Gegenproben
 const istVorbildWert = (w?: Wert) => !!w && (w.grund || "").startsWith(VORBILD_GRUND);
 /** „unbekannt“, „—“, „?“ u. ä. sind keine Werte, die ein Vorbild weitergibt. */
-/** 0.4.54: ein Tabellenkopf („SV-Tage KV RV …“), den jemand einmal bestätigt hat, ist auch keiner. */
-const leerWert = (v?: string) => !v || istTabellenkopf(v) || /^(?:unbekannt|unklar|keine?|ohne|n\/a|-+|—|\?+)$/i.test(v.trim());
+const leerWert = (v?: string) => !v || /^(?:unbekannt|unklar|keine?|ohne|n\/a|-+|—|\?+)$/i.test(v.trim());
 
 /** Vorbilder aus der Liste (bestätigte Felder je starker Kennung) und dem Speicher. Gibt es zu einer Kennung verschiedene bestätigte Werte, gilt keiner. */
 export function vorbilderSammeln(dateien: Datei[], o: VorbildOptionen = {}): VorbildSpeicher {
