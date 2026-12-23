@@ -85,7 +85,8 @@ const NUMMER_REGELN = [
   { art: "Steuernummer", muster: /(?:steuer(?:-?nr\.?|nummer))\s*[:.]?\s*(\d{2,3}\/\d{3}\/\d{4,5})/i },
   { art: "Mitgliedsnummer", muster: /(?:mitglieds(?:-?nr\.?|nummer))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{2,20})/i },
   { art: "Auftragsnummer", muster: /(?:auftrags(?:-?nr\.?|nummer)|bestell(?:-?nr\.?|nummer)|order(?:-?nr\.?| number))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{2,24})/i },
-  { art: "Personalnummer", muster: /(?:personal(?:-?nr\.?|nummer))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{1,15})/i },
+  // 0.4.57: „Pers.-Nr.“ (übliche Schreibung auf Gehaltsabrechnungen), „PersNr“, „Mitarbeiter-Nr.“ – ohne sie griff der Abgleich mit bestätigten Abrechnungen nicht
+  { art: "Personalnummer", muster: /(?<![A-Za-zÄÖÜäöüß])(?:personal[ -]{0,2}(?:nr\.?|nummer)|pers\.?[ -]{0,2}(?:nr\.?|nummer)|mitarbeiter[ -]{0,2}(?:nr\.?|nummer))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/]{1,15})/i },
   { art: "Z\xE4hlernummer", muster: /(?:zähler(?:-?nr\.?|nummer))\s*[:.]?\s*([A-Z0-9][A-Z0-9\-/ ]{3,20}[A-Z0-9])/i },
   { art: "Sendungsnummer", muster: /(?:sendungs(?:-?nr\.?|nummer)|tracking)\s*[:.]?\s*([A-Z0-9]{8,30})/i }
 ];
@@ -111,6 +112,13 @@ function nummerWert(t, r) {
   }
   return null;
 }
+function betriebsnummer(t) {
+  for (const m of t.matchAll(/(?<![A-Za-zÄÖÜäöüß])betriebs[ -]{0,2}(?:nr\.?|nummer)((?:[^\S\n]|[:.()/]|des|der|arbeitgebers?|firma){0,8}\n?[^\S\n]*)(\d{8})(?!\d)/gi)) {
+    const davor = t.slice(Math.max(0, (m.index ?? 0) - 45), m.index).split("\n").pop() || "";
+    if (!/kasse|einzugsstelle|versicherungsträger/i.test(davor)) return m[2];
+  }
+  return null;
+}
 function erkenneNummern(t) {
   const aus = [];
   const gesehen = /* @__PURE__ */ new Set();
@@ -130,6 +138,8 @@ function erkenneNummern(t) {
     const w2 = nummerWert(t, r);
     if (w2) neu(r.art, w2);
   }
+  const bn = betriebsnummer(t);
+  if (bn) neu("Betriebsnummer", bn);
   const iban = t.match(/\b([A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?)\b/);
   if (iban) {
     const roh = iban[1].replace(/\s/g, "");
@@ -771,6 +781,7 @@ export {
   absenderSchnitt,
   anschriftText,
   betragLohn,
+  betriebsnummer,
   datumeImText,
   dringlichkeit,
   englischesFeld,

@@ -270,7 +270,7 @@ const offeneNebenfelder = (d) => offeneFelder(d).filter((f) => f !== "schriftstu
 const vonHandGeaendert = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
 const lohnRollenAlt = () => !!globalThis.__lohnRollenAlt;
 const tabellenkopfAltS = () => !!globalThis.__tabellenkopfAlt;
-const KERN_STAND = "2.28.138";
+const KERN_STAND = "2.28.140";
 function neuEinordnen(d, regeln = []) {
   if (gesperrt(d) || d.stufe < 2) return d;
   const frisch = siebe({ ...d, felder: {}, bestaetigt: {}, gehalt: void 0, fahrzeug: void 0, stufe: 1 }, d.stufe, regeln);

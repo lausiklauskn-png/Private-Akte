@@ -132,6 +132,7 @@ const elemente = () => [...(aktuell?.wurzel()?.querySelectorAll<HTMLElement>("[d
 async function markerHolen(): Promise<Marker> {
   await pdfLibLaden();
   return marker ??= bausteine.WFPMarkieren.binden({
+    programm: "Datei-Organizer", // steht als Verfasser an Markierungen und Notizen
     seitenElemente: elemente, seitenWurzel: "[data-dokument] .pl-band", kennung: () => aktuell?.s.k ?? null, seitenInfo: () => aktuell!.s.seiten, bytes: () => aktuell!.s.bytes,
     // Lesen muss bei einem Fehler werfen: der Baustein versucht es dann noch einmal, statt „kein Text“ zu melden
     stuecke: async (i: number, k?: string) => { if (aktuell && (!k || k === aktuell.s.k)) return aktuell.stuecke(i); const s = k ? sitzungen.get(k) : undefined; if (!s?.pdf) throw new Error("Das Dokument ist nicht mehr offen."); const st = await textDerSeite(s.pdf, i); return st.length ? st : seiteErkennen(s.pdf, i); },

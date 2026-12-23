@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.56",
+  "datum": "2026-12-23",
+  "freigabe": "Klaus über die Hauptsitzung HS5; Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.55 (59fd7470): PR #244. Datenschutz: Rückfrage bei Text in anderer Sprache, Namen und Nummern in Dateinamen, zwei Namen nebeneinander, Rufnummer am Satzende; „Direkt mit Claude“ übersteht den Seitenwechsel; Rechtstexte in den Einstellungen; Android: Tastatur-Hilfe, Tastenstreifen, Zwischenkopien; Markieren Fassung 8. Pins FA 130cd3d8, WPP eb9b8157. Fassung in den Quellen 0.4.56 (Code 96, Vorrat v77).",
+  "commit": "ce85ed12b9013e40d16b7e48a8b62edc26f90ef7",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.56",
+  "android": {
+    "lauf": 51341086279,
+    "datei": "Datei-Organizer-Pro-0.4.56.apk",
+    "code": 96,
+    "bytes": 88279468,
+    "sha256": "0ca3cc8a1c1c7024b068c01b545ae98a5fe22370b24314022cc873cbcefb066c",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.56.apk"
+  },
+  "windows": {
+    "lauf": 51341287266,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.56-x64-setup.exe",
+    "bytes": 102495200,
+    "sha256": "c8a39aaf6bd6eb100b5d6464fc848ea39f45c9324b43e5e9e1491f4a35e5d072",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.56-x64-setup.exe",
+    "github_release": "auch an v0.4.56"
+  },
+  "basic": "über Pages (main ce85ed12)",
+  "nachgeprueft": "Release v0.4.56 per GitHub-API nachgesehen: Läufe 51341086279 (Android, Versuch 1) und 51341287266 (Windows, Versuch 2 – der erste startete, bevor es das Release gab) success auf ce85ed12; Asset-Größen und GitHub-Digests wie oben. Anonymer Download laut HS5 geprüft, der Update-Server von der Sitzung selbst nicht abgerufen (Netz gesperrt). Am Gerät nicht geprüft. Nicht erneut ausgeben; nächste 0.4.57 (Code 97)."
+}

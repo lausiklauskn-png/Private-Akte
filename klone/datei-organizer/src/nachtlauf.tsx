@@ -5,6 +5,7 @@
 // schon erledigte Stapel werden übersprungen. Der Motor (seit 2.28.120: stapel-werkzeug/nachtlauf.ts – hält nie an, Fehlerzeilen, SHA-256-Erledigtes,
 // nachts „Genau“, wach halten) und die Punkte (stapel-werkzeug/aktiv.tsx) kommen byte-gleich aus der Familienakte; hier nur der Anschluss:
 // welche Dateien (alle PDFs in EINEM Motorlauf, Datei erst bei Bedarf geholt), wohin die Teile gehen (Liste des Organizers), Gründe für „bitte prüfen“ (StapelTeil.pruefen).
+import { fortHinweis } from "./fortsetzen.ts";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 import { Info } from "./ui.tsx";
@@ -128,8 +129,8 @@ function motor(): Nachtlauf {
     const nr = Math.min(stand.stapel, nummerNach.get(m.aktuell.name) ?? schub.basis + Math.max(1, m.nr));
     // Neuansetzen derselben Datei: die gemerkten Seiten kommen sofort – sagen, dass es dort weitergeht
     if (m.aktuell.seiten && !ersteSeite.has(m.aktuell.name)) ersteSeite.set(m.aktuell.name, m.aktuell.seite);
-    const fort = (ersteSeite.get(m.aktuell.name) || 0) > 1 ? ` · setzt bei Seite ${ersteSeite.get(m.aktuell.name)} fort` : "";
-    stand = { ...stand, bewegt: m.bewegt, aktuellPfad: pfadJetzt || stand.aktuellPfad, text: stand.haltWunsch ? "Hält nach der aktuellen Datei an …" : laufText({ pdf: nr, pdfs: stand.stapel, seite: m.aktuell.seite, seiten: m.aktuell.seiten, speichern: m.aktuell.speichern, name: m.aktuell.name, zusatz: [fort.replace(/^ · /, ""), m.restMs ? `Rest ≈ ${restText(m.restMs)}` : ""].filter(Boolean).join(" · ") || undefined }) }; // 2.28.130: geschätzte Restzeit
+    const fort = fortHinweis(ersteSeite.get(m.aktuell.name), m.aktuell.seite, m.aktuell.speichern);
+    stand = { ...stand, bewegt: m.bewegt, aktuellPfad: pfadJetzt || stand.aktuellPfad, text: stand.haltWunsch ? "Hält nach der aktuellen Datei an …" : laufText({ pdf: nr, pdfs: stand.stapel, seite: m.aktuell.seite, seiten: m.aktuell.seiten, speichern: m.aktuell.speichern, name: m.aktuell.name, zusatz: [fort, m.restMs ? `Rest ≈ ${restText(m.restMs)}` : ""].filter(Boolean).join(" · ") || undefined }) }; // 2.28.130: geschätzte Restzeit
     melden(); rahmenVorgang("do-nachtlauf", { text: `Automatisch · ${stand.text}`, wert: nr, max: stand.stapel });
   });
   return motorObj;

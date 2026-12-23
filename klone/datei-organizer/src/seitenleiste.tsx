@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Scale, X } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useFangzone, useNahGross, useSenkrecht } from "./griff";
 
@@ -7,8 +7,8 @@ import { useFangzone, useNahGross, useSenkrecht } from "./griff";
  * ein schmaler Griff am rechten Rand, mittig, fest. Ein Tipp öffnet Knöpfe mit Symbol und Wort – nach oben, nach unten, zurück
  * und die Seiten der App. Nach jedem Tipp klappt sie zu; Tipp daneben oder Esc schließt. Am breiten Monitor nicht zu sehen (CSS).
  */
-export function Seitenleiste<S extends string>({ seite, seiten, gehe, zurueck, fassung }: {
-  seite: string; seiten: Array<{ id: S; name: string; symbol: ComponentType<{ size?: number }> }>; gehe: (s: S) => void; zurueck?: () => void; fassung: string;
+export function Seitenleiste<S extends string>({ seite, seiten, gehe, zurueck, recht, fassung }: {
+  seite: string; seiten: Array<{ id: S; name: string; symbol: ComponentType<{ size?: number }> }>; gehe: (s: S) => void; zurueck?: () => void; recht: () => void; fassung: string;
 }) {
   const [offen, setOffen] = useState(false);
   const ort = useRef<HTMLElement>(null);
@@ -35,6 +35,7 @@ export function Seitenleiste<S extends string>({ seite, seiten, gehe, zurueck, f
           {zurueck && <button type="button" role="menuitem" data-leiste="zurueck" onClick={tun(zurueck)}><ArrowLeft size={20}/><span>Zurück</span></button>}
           <hr/>
           {seiten.map((s) => <button key={s.id} type="button" role="menuitem" data-leiste={s.id} aria-current={seite === s.id ? "page" : undefined} onClick={tun(() => gehe(s.id))}><s.symbol size={20}/><span>{s.name}</span></button>)}
+          <button type="button" role="menuitem" data-leiste="recht" onClick={tun(recht)}><Scale size={20}/><span>Impressum & Recht</span></button>
           <span className="seitenleiste-fassung" data-leiste-fassung>V {fassung}</span>
         </div>
       : <button type="button" ref={griffRef} className="seitenleiste-griff" {...lage.griff} onClick={() => { if (lage.warTipp()) setOffen(true); }} aria-label="Seitenleiste öffnen: nach oben, nach unten, zurück, Seiten" title="Seitenleiste" data-leiste-griff><span aria-hidden="true"/></button>}

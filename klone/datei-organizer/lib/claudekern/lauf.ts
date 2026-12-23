@@ -34,7 +34,9 @@ export type Tor = {
 };
 
 /** Ein Stück Inhalt aus der Akte, im Klartext, wie die App es gelesen und geprüft hat. */
-export type Stueck = { kennung: string; art: "unterlage" | "treffer" | "eintrag" | "uebersicht" | "post" | "mail"; titel: string; text: string; hinweis?: string };
+export type Stueck = { kennung: string; art: "unterlage" | "treffer" | "eintrag" | "uebersicht" | "post" | "mail"; titel: string; text: string; hinweis?: string;
+  /** Der ganze Text, aus dem `text` ein Ausschnitt ist – nur für die Maske auf diesem Gerät: im Ausschnitt fehlen Tabellenkopf, „Frau“ und „geb.“. Geht nie hinaus. */
+  kontext?: string };
 /** Etwas, das nicht hinausgeht. `titel` bleibt auf dem Gerät; Claude erfährt nur Kennung und Grund. */
 export type Sperre = { kennung: string; titel: string; grund: string };
 export type WerkzeugErgebnis = { stuecke: Stueck[]; gesperrt: Sperre[]; leer?: string };
@@ -99,7 +101,9 @@ export const bildGueltig = (b: unknown): b is Bild => Boolean(b) && typeof b ===
 
 /** Was die Person gerade vor sich hat (Unterlage in der Vorschau, im Ausfüllen, in Workflow PDF; die offene Mail). Claude erfährt
  *  Titel, Art und was die App dazu nennt – durch Prüfliste und Maske wie jedes Stück. `gesperrt`: nur der Grund geht hinaus. */
-export type Offen = { kennung: string; art: "unterlage" | "mail"; titel: string; mehr?: string; gesperrt?: string };
+export type Offen = { kennung: string; art: "unterlage" | "mail"; titel: string; mehr?: string; gesperrt?: string;
+  /** Text der offenen Unterlage, nur für die Maske auf diesem Gerät: Namen und Anschriften daraus sind schon in der ersten Frage verdeckt. Geht nie hinaus. */
+  vorwissen?: string };
 
 export type Ende = "fertig" | "grenze" | "abgebrochen" | "abgelehnt" | "runden" | "fehler" | "leck";
 export type ProtokollEintrag = {
@@ -220,6 +224,8 @@ export type AuftragEingang = {
   zuschnitt?: Zuschnitt;
 };
 
+/** Kürzen, ohne mitten in einem Platzhalter ⟦…⟧ zu enden. */
+const ganzePlatzhalter = (t: string, max: number) => { if (t.length <= max) return t; const s = t.slice(0, max), auf = s.lastIndexOf("⟦"); return auf > s.lastIndexOf("⟧") ? s.slice(0, auf).trimEnd() : s; };
 const OFFEN_WORT = "offen (Klartext)";
 /** Stand in diesem Verlauf schon einmal Klartext („offen“)? Der Kopf jeder Frage sagt es – gilt also auch für gespeicherte Gespräche. */
 export function verlaufHatKlartext(verlauf: readonly Nachricht[]): boolean {
@@ -296,10 +302,30 @@ export async function auftragFahren(o: AuftragEingang): Promise<Ergebnis> {
     map = g.map; return g.text;
   };
 
+  /** Was die Maske in `wissen` (der ganzen Unterlage) findet, gilt auch für `text`, einen Teil davon oder eine Frage dazu. In die Zuordnung kommt nur, was in `text` wirklich steht.
+   *  Fund Private Akte 23.12.2026: Suchtreffer gingen mit Namen und Geburtstagen hinaus, die in der ganzen Unterlage verdeckt sind. Schalter `__vorwissenAlt` = alter Stand. */
+  const gelernt = new Map<string, Record<string, string>>();
+  const lernen = (text: string, wissen?: string) => {
+    if (alt || o.modus !== "maske" || !wissen || (globalThis as { __vorwissenAlt?: boolean }).__vorwissenAlt) return;
+    const teil = wissen.slice(0, 40000), funde = gelernt.get(teil) || o.tor.verdecken(teil, {}).map; gelernt.set(teil, funde);
+    // eigene Nummern: die Platzhalter aus `wissen` bekommen hier freie Kennungen, schon bekannte Angaben behalten ihre
+    const vor = { ...map }, da = new Set(Object.values(map)), zahl: Record<string, number> = {};
+    for (const t of Object.keys(map)) { const m = /^⟦(.+)-(\d+)⟧$/.exec(t); if (m) zahl[m[1]] = Math.max(zahl[m[1]] || 0, Number(m[2])); }
+    for (const [t, w] of Object.entries(funde)) { const art = /^⟦(.+)-\d+⟧$/.exec(t)?.[1]; if (!art || da.has(w)) continue; da.add(w); vor[`⟦${art}-${zahl[art] = (zahl[art] || 0) + 1}⟧`] = w; }
+    // Der Ausschnitt beginnt oder endet mitten in einer Angabe („… de Barg 16b“ aus „Op de Barg 16b“): auch der Rest am Rand ist verdeckt
+    for (const [t, w] of Object.entries(vor)) { const teile = w.split(/(?<=\s)/), art = /^⟦(.+)-\d+⟧$/.exec(t)?.[1]; if (teile.length < 2 || !art || w.length > 200) continue;
+      for (let i = 1; i < teile.length; i++) for (const [rest, rand] of [[teile.slice(i).join(""), "… §"], [teile.slice(0, i).join("").trimEnd(), "§…"], [teile.slice(0, i).join("").trimEnd(), "§ …"]]) {
+        if (rest.length < 4 || da.has(rest) || !text.includes(rand.replace("§", rest))) continue; da.add(rest); vor[`⟦${art}-${zahl[art] = (zahl[art] || 0) + 1}⟧`] = rest; } }
+    const g = o.tor.verdecken(text, vor);
+    if (!g.leck) map = { ...map, ...Object.fromEntries(Object.entries(g.map).filter(([t]) => g.text.includes(t))) };
+  };
   // Die Frage des Nutzers: mit Maske verdeckt, und nur wenn danach nichts mehr im Klartext steht.
   let frageHinaus = o.frage.trim();
   if (!frageHinaus) return schluss("fehler", { meldung: "Die Frage ist leer." });
   if (o.modus === "maske") {
+    // 2.28.139 (Vergleich auf dem echten Weg): „Was will Zora Kruthoff hier?“ ging lesbar hinaus, solange die offene Unterlage noch nicht gelesen war. Von ihren Angaben bleibt in der
+    // Zuordnung nur, was in der Frage steht. Schalter `__vorwissenAlt` = alter Stand.
+    lernen(frageHinaus, o.offen?.vorwissen);
     const v = o.tor.verdecken(frageHinaus, map);
     if (v.leck) return schluss("leck", { meldung: `„${v.leck}“ ließ sich in der Frage nicht verdecken. So geht nichts hinaus.` });
     frageHinaus = v.text; map = v.map;
@@ -414,7 +440,7 @@ export async function auftragFahren(o: AuftragEingang): Promise<Ergebnis> {
           // Was aus der Akte stammt, geht mit Maske nur verdeckt hinaus – und gar nicht, wenn danach noch etwas im Klartext steht.
           let mehr = urteil.daten || "";
           if (mehr && o.modus === "maske") { const g = o.tor.verdecken(mehr, map); if (g.leck) mehr = ""; else { mehr = g.text; map = g.map; } }
-          melde(`Nicht möglich: ${daten(satz(urteil.grund, "Die App nimmt diesen Vorschlag so nicht an.")).slice(0, 300)}${mehr ? ` ${daten(mehr).slice(0, 1200)}` : ""}`, vorschlagKurz(v)); continue;
+          melde(`Nicht möglich: ${daten(satz(urteil.grund, "Die App nimmt diesen Vorschlag so nicht an.")).slice(0, 300)}${mehr ? ` ${ganzePlatzhalter(daten(mehr), 1200)}` : ""}`, vorschlagKurz(v)); continue;
         }
         // Die App darf ergänzen (Empfänger einer Antwort), aber weder Nummer noch Art ändern – und aus einem Entwurf kein Senden machen.
         if (urteil.vorschlag && urteil.vorschlag.nr === v.nr && urteil.vorschlag.art === v.art && !(v.art === "mail" && urteil.vorschlag.art === "mail" && urteil.vorschlag.senden !== v.senden)
@@ -439,6 +465,7 @@ export async function auftragFahren(o: AuftragEingang): Promise<Ergebnis> {
         if (funde.length) { gesperrt.push({ kennung: s.kennung, titel: s.titel, grund: funde.includes("UNGEPRUEFT") ? "konnte nicht auf Anweisungen an eine KI geprüft werden" : "enthält eine Anweisung an eine KI" }); continue; }
         let hinaus = klar;
         if (o.modus === "maske") {
+          lernen(klar, s.kontext);
           const v = o.tor.verdecken(klar, map);
           if (v.leck) { gesperrt.push({ kennung: s.kennung, titel: s.titel, grund: "ließ sich nicht sicher verdecken" }); continue; }
           hinaus = v.text; map = v.map;

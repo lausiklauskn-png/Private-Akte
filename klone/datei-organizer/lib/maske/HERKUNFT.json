@@ -1,11 +1,12 @@
 {
- "quelle": "Meine-Familienakte (lib/maske.ts, lib/ki-auftrag.ts, lib/namensmuster.ts, public/native/25_pseudonym.js)",
- "commit": "dba6a8cd0fbe3034e92c9f9e9f652a783cbfd393",
- "gezogen": "2026-12-22",
+ "quelle": "Meine-Familienakte (lib/maske.ts, lib/ki-auftrag.ts, lib/namensmuster.ts, lib/fremdsprache.ts, public/native/25_pseudonym.js)",
+ "commit": "130cd3d8e49fd268eaadb036a7f92c113f97d296",
+ "gezogen": "2026-12-23",
  "dateien": {
-  "lib/maske/maske.ts": "94a9b77fa10b2b9c89bfd1df5f45961e82d9ddd47e8758fc0b4b30e4ec5c1bd4",
-  "lib/maske/ki-auftrag.ts": "bdf4dab43791816b929a151c440845e6c0a9890cf76e0d90a896d859655a500b",
-  "lib/maske/namensmuster.ts": "44cb72d14bf96dc525af48c75d2d3d7fa35c16bc7a6a8925a2c5661e61175502",
+  "lib/maske/maske.ts": "e27fe90e386959aaa843ea66235c620c4f7ea8e433ef150fb36b7f36253f8d46",
+  "lib/maske/ki-auftrag.ts": "451687e54dabb1a82a2e8eb5328571bb9dd490317244b8db37b3b42e9757462c",
+  "lib/maske/namensmuster.ts": "5c7e41e9542e890f85c0d36b750bb5d0a43013359a9a926daf9fc27b5ea67479",
+  "lib/maske/fremdsprache.ts": "cc8dfd33934441399b50cab802f2ae74c6d4c9f0cee6821078a418d6b7e4bede",
   "src/public/vendor/maske/25_pseudonym.js": "8c3092babee80b8fce2c6607cc4c8ced4bbef4addf31a5f0f3de6ba5c92c2ad7"
  }
 }

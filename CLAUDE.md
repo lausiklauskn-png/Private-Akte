@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Klon-Nachzug ohne neue Fassung (23.12.2026, HS5) – nach 0.9.66, geht mit 0.9.67 in APK und Windows
+
+- **Grund:** beide Quellen haben Prüftexte bereinigt, hier nur nachgezogen. **Regel: Prüftexte und Kommentare nur mit erfundenen Angaben.** Fällt anderes auf: an HS5 melden, nie ausschreiben.
+- Klon `datei-organizer` @ `74e4aeb` (0.4.57: Verträge sind keine Gesundheitsunterlage, „An Claude senden“ ohne Endlosschleife, Seitenwechsel bei „Direkt mit Claude“), Klon `familienakte` @ `311d2d1` (2.28.140, mit
+  2.28.139: Maske für Listen und Suchtreffer). Datei-Organizer 0.4.58 (Werkzeugleiste in „Fertig sortiert“) kommt mit 0.9.67. `dateiNamen` und `langeKetten` der Hülle bleiben, bis sie nachgemessen sind.
+- Probe `probe.cjs`, Hilfe-Seite: sie bekommt einen erfundenen offenen Punkt dazu; vorher war sie nach jeder Ausgabe rot, weil dann alles abgehakt ist.
+- „Geschenkbox und Sicherung“ erst wieder nach Freigabe durch HS5 laufen lassen.
+
 ## Fassung 0.9.66 (Code 156), PR #273 – **veröffentlicht 23.12.2026** Android und Windows (Läufe 51299222677, 51300262396, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.66.md`, nicht erneut ausgeben; nächste 0.9.67 – Code 157
 
 - **Drin:** „Text ändern“, Markieren in voller Fassung, Kyrillisch von selbst, pro-pdf-rein 9 (Bausteine @ Workflow PDF Pro `66e0cf5`, main); Rückfrage bei fremder Sprache und zwei Personen nebeneinander (Klon `familienakte` @ `6fd61814`, main, 2.28.138; was nur mit #474 kommt, folgt in 0.9.67); Klon `datei-organizer` @ `59fd747`

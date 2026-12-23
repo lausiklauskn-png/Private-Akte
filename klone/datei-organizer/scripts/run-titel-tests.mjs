@@ -1,5 +1,5 @@
 // Titel (namensVorschlag) – Funde aus Klaus' Bibliothek (2.28.124, HS5), nur erfundene Muster.
-//  1 Kennung („09081168N031“) nie als Titelteil/Absender, Überschrift „Meldung zur Sozialversicherung“ nie zu „Meldung zur“ gekappt
+//  1 Kennung („99010190X999“) nie als Titelteil/Absender, Überschrift „Meldung zur Sozialversicherung“ nie zu „Meldung zur“ gekappt
 //  2 Feldbeschriftung („Name Vorname“) nie im Titel
 //  5 Formular-Datum in Kästchen („24 | 02 | 97“) im Datumsfeld und im Listennamen
 //  3 eigener Name/Empfänger (auch „Nit zsche“ mit Lesefehler) und Ereignis mit Datum („Anmeldung 29.01.1996“) nie im Titel
@@ -16,10 +16,10 @@ const F = (wert, sicher = true) => ({ wert, sicher, grund: "", quelle: "ki" });
 const datei = (felder, text = "") => ({ pfad: "x.pdf", name: "x.pdf", stufe: 5, felder, volltext: text, kopfText: text.slice(0, 1500) });
 
 // 1
-const t1 = namensVorschlag(datei({ schriftstueck: F("Bescheinigung"), absender: F("Meldung zur Sozialversicherung"), datum: F("1996-01-29") }), "09081168N031");
-soll(`1: keine Kennung, kein „Meldung zur“ („${t1}“)`, !/09081168N031/.test(t1) && !/Meldung zur(?! Sozial)/.test(t1) && t1.length > 0);
-const t1b = namensVorschlag(datei({ schriftstueck: F("Bescheinigung"), absender: F("09081168N031"), datum: F("1996-01-29") }), "Meldung zur Sozialversicherung");
-soll(`1: Kennung als Absender fällt weg, die Art bleibt ganz („${t1b}“)`, /^Meldung zur Sozialversicherung/.test(t1b) && !/09081168N031/.test(t1b));
+const t1 = namensVorschlag(datei({ schriftstueck: F("Bescheinigung"), absender: F("Meldung zur Sozialversicherung"), datum: F("1996-01-29") }), "99010190X999");
+soll(`1: keine Kennung, kein „Meldung zur“ („${t1}“)`, !/99010190X999/.test(t1) && !/Meldung zur(?! Sozial)/.test(t1) && t1.length > 0);
+const t1b = namensVorschlag(datei({ schriftstueck: F("Bescheinigung"), absender: F("99010190X999"), datum: F("1996-01-29") }), "Meldung zur Sozialversicherung");
+soll(`1: Kennung als Absender fällt weg, die Art bleibt ganz („${t1b}“)`, /^Meldung zur Sozialversicherung/.test(t1b) && !/99010190X999/.test(t1b));
 // 2
 const t2 = namensVorschlag(datei({ schriftstueck: F("Vertrag"), absender: F("Muster Transport GmbH"), datum: F("1999-08-16") }), "Arbeitsverhältnis · Muster Transport GmbH · Name Vorname");
 soll(`2: Feldbeschriftung „Name Vorname“ nicht im Titel („${t2}“)`, /^Arbeitsverhältnis · Muster Transport · 16\.08\.1999$/.test(t2));

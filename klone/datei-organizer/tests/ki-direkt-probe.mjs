@@ -6,6 +6,7 @@
 //  F  Fehler 429/500 der Hülle → bleibende Zeile mit Grund und nächstem Schritt
 //  E  leere bzw. ungültige Antwort → „Keine Vorschläge von Claude …“
 //  N  Neuladen mitten im Lauf (Antwort kommt nie) → nach dem Laden „wurde unterbrochen … noch einmal tippen“
+//  S  Seitenwechsel mitten im Lauf → Stand und Vorschläge bleiben
 //   node tests/ki-direkt-probe.mjs                         → grün
 //   node tests/ki-direkt-probe.mjs --wurzel <alter Stand>  → Gegenprobe: muss ROT werden
 import { createServer } from "node:http";
@@ -199,6 +200,15 @@ try {
     const t0 = Date.now(); await p.locator("[data-ki-direkt]").first().click().catch(() => {});
     const c = await p.waitForSelector("[data-ki-bau] .stapel-aktiv, [data-ki-direkt-lauf] .stapel-aktiv", { timeout: 150 }).then(() => true, () => false);
     soll(`„Direkt mit Claude“: Punkte binnen 150 ms (${Date.now() - t0} ms)`, c);
+    await k.close(); }
+  console.log("S: Seitenwechsel mitten im Lauf (0.4.56) – die Briefe gingen hinaus, die Vorschläge gingen verloren");
+  { const { k, p } = await seite("langsam");
+    await p.locator("[data-ki-direkt]").first().click().catch(() => {}); await p.waitForFunction(() => window.__fragen.length >= 1, null, { timeout: 20000 }).catch(() => {});
+    await p.evaluate(() => { location.hash = "finden"; }); await p.waitForTimeout(1500); await p.evaluate(() => { location.hash = "sortieren"; }); await p.waitForTimeout(500);
+    soll("S: zurück auf der Seite steht der laufende Stand mit „Anhalten“, kein „unterbrochen“, kein zweiter Start möglich", (await p.locator("[data-ki-direkt-lauf]").count()) === 1 && (await p.locator("[data-ki-direkt-anhalten]").count()) === 1 && !/unterbrochen/.test(await info(p)));
+    await p.evaluate(() => { location.hash = "ordner"; }); await p.waitForFunction(() => window.__fragen.length >= 3, null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(6000); // fertig, während eine andere Seite offen ist
+    await p.evaluate(() => { location.hash = "sortieren"; }); await p.waitForTimeout(700); const t = await info(p), zeilen = await p.locator("[data-ki-zeile]").count(), fr = await p.evaluate(() => window.__fragen.length);
+    soll(`S: alle 27 Vorschläge da (${zeilen}), jeder Teil einmal gesendet (${fr}), Schlusszeile („${t.trim().slice(0, 70)}“)`, zeilen === 27 && fr === 3 && /27 Vorschläge aus 3 Aufträgen/.test(t));
     await k.close(); }
   console.log("Gut: alles kommt an");
   { const { k, p } = await seite("gut");

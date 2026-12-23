@@ -82,10 +82,10 @@ try {
     }
     soll(`${w}: Text in einer Zeile, nichts abgeschnitten oder über den Rand`, ueber.length === 0 && mehrzeilig.length === 0, [...ueber, ...mehrzeilig].slice(0, 5).map((k) => `${k.s}: „${k.t}“ ${Math.round(k.h)}`).join(" | "));
     soll(`${w}: Seite ohne Querscrollen`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    if (w === 360) { // HS2 14.12.: Einstellungen und Hilfe – jede Karte höchstens 40 % der Handyhöhe
+    if (w === 360) { // HS2 14.12.: Einstellungen und Hilfe – jede Karte höchstens 40 % der Handyhöhe (Rechtstexte: Ausnahme in docs/KNOPFMASS.md)
       for (const s of ["einstellungen", "hilfe"]) {
         await p.evaluate((s) => { location.hash = s; }, s); await p.waitForTimeout(500);
-        const k = await jeAbschnitt(p, s, () => p.evaluate(() => [...document.querySelectorAll("main section.card")].map((e) => ({ h: e.getBoundingClientRect().height, t: (e.querySelector("h2,h3,h4")?.textContent || "").trim().slice(0, 30) })).filter((x) => x.h > 0)));
+        const k = await jeAbschnitt(p, s, () => p.evaluate(() => [...document.querySelectorAll("main section.card:not([data-rechtstexte])")].map((e) => ({ h: e.getBoundingClientRect().height, t: (e.querySelector("h2,h3,h4")?.textContent || "").trim().slice(0, 30) })).filter((x) => x.h > 0)));
         const hoch = k.filter((x) => x.h > 0.4 * h);
         soll(`360×740: ${s} – ${k.length} Karten, jede ≤ 40 % (${Math.round(0.4 * h)} px)`, k.length >= 2 && hoch.length === 0, hoch.map((x) => `„${x.t}“ ${Math.round(x.h)} px`).join(" | "));
       }

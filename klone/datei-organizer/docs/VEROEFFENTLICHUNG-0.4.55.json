@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.55",
+  "datum": "2026-12-23",
+  "freigabe": "Klaus über die Hauptsitzung HS5; Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.54 (cce30a94): Sammel-PR #241 (enthält #240). Texterkennung „Genau“ mit Lesekern Fassung 3 aus Workflow PDF main d5f6c62, bei Ausfall liest „Schnell“ bis zum Neustart; Zeitgrenze für Fotos; Mikrofon hört nach einem frühen Stopp sicher auf; Maske @ FA dba6a8cd (Postleitzahl und Ort hinter der Straße, angeklebtes Stockwerk). Stapel-Paket und pro-pdf-rein wie 0.4.54. KERN_STAND unverändert. Fassung in den Quellen 0.4.55 (Code 95, Vorrat v76).",
+  "commit": "59fd74708e034a354da81c404f68e467b090aab3",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.55",
+  "android": {
+    "lauf": 51246739373,
+    "datei": "Datei-Organizer-Pro-0.4.55.apk",
+    "code": 95,
+    "bytes": 88238508,
+    "sha256": "c06991fc2db2a7f9d0aa8b16b610bf72126b9041d16d719843b955e5196e338b",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.55.apk"
+  },
+  "windows": {
+    "lauf": 51246742660,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.55-x64-setup.exe",
+    "bytes": 102461182,
+    "sha256": "f6acf93a2391ac9fa65e277e5814c1e2346ab20a894cb79a6d4d3edecbb93628",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.55-x64-setup.exe",
+    "github_release": "auch an v0.4.55"
+  },
+  "basic": "über Pages (main 59fd7470)",
+  "nachgeprueft": "Release v0.4.55 per GitHub-API nachgesehen: Läufe 51246739373 (Android) und 51246742660 (Windows) success auf 59fd7470 (je Versuch 1); Asset-Größen und GitHub-Digests wie oben, .sha256 und SHA256SUMS-windows gleich; APK-Beleg (.apk.json) nennt Code 95, Commit 59fd7470 und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download beider Dateien laut HS5 nachgerechnet. Update-Server: die Prüfschritte von außen sind in beiden Läufen success; Pages-Lauf 51246081546 success; von der Sitzung selbst nicht abgerufen. Ob „Genau“ unter Windows nicht mehr hängt, ist an keinem Gerät geprüft. Bekannte Lücken der KI-Maske in dieser Fassung (0.4.56): Text in anderen Sprachen, Namen und Nummern in Dateinamen, der zweite von zwei Namen nebeneinander, Rufnummer am Satzende direkt hinter einem Komma. Nicht erneut ausgeben; nächste 0.4.56 (Code 96)."
+}

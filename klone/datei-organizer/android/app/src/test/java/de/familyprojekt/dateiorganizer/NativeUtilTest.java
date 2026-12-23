@@ -49,4 +49,15 @@ public class NativeUtilTest {
         assertFalse(NativeUtil.eigeneAdresse("http", "lausiklauskn-png.github.io"));
         assertFalse(NativeUtil.eigeneAdresse("https", "example.com"));
     }
+    @Test public void alteZwischenkopienWegJungeBleiben() throws Exception {
+        java.io.File cache = java.nio.file.Files.createTempDirectory("do-cache").toFile(), dir = new java.io.File(cache, "speichern");
+        assertTrue(dir.mkdir());
+        java.io.File alt = new java.io.File(dir, "offen.bin"), jung = new java.io.File(dir, "jung.bin"), fremd = new java.io.File(cache, "fremd.bin");
+        long jetzt = System.currentTimeMillis(), tag = 24L * 3600_000L;
+        for (java.io.File f : new java.io.File[] { alt, jung, fremd }) assertTrue(f.createNewFile());
+        assertTrue(alt.setLastModified(jetzt - tag - 60_000L)); assertTrue(jung.setLastModified(jetzt - tag + 60_000L)); assertTrue(fremd.setLastModified(jetzt - 9 * tag));
+        assertEquals(1, NativeUtil.zwischenkopienRaeumen(cache, jetzt));
+        assertFalse(alt.exists()); assertTrue(jung.exists()); assertTrue(fremd.exists());
+        assertEquals(0, NativeUtil.zwischenkopienRaeumen(new java.io.File(cache, "fehlt"), jetzt));
+    }
 }

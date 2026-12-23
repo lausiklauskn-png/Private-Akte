@@ -30,8 +30,48 @@ const UNTERBRINGUNG = /unterbringung[^\n]{0,80}(beschluss|gericht|psychiatr|gesc
 const MENSCH = /(schwerbehind|wiedereingliederung|eingliederungsmanagement|\bbem\b|krebserkrank|\bkrebs|arbeitsunfähigkeit|\bpatient(?:in)?\b|arztbrief|\battest|durchgangsarzt|\bd-arzt|gesundheitsamt|\bicd\b|unfallversicherung|berufsgenossenschaft|krankenkasse|hautarzt|zahnarzt|hausarzt|facharzt|krankenhaus|(?<!tier)klinikum|(?<!tier)arztpraxis|krankengeld|betriebsarzt|betriebsärzt|arbeitsmedizin|(?<!tier)ärztlich|mitarbeiter(?:in)?\b|arbeitnehmer|beschäftigte|schwangerschaft|beschäftigungsverbot|mutterschutz|arbeitsunfähig|arbeitsunfall|unfallanzeige|pflegegrad|schwerbehindert|erwerbsminderung|erwerbsgemindert|berufsunfähig)/i;
 const TIER = /tierarzt|tiermedizin|tierärzt|tierklinik|tierpraxis|tierheilprakt|veterinär|\bmed\.\s*vet\b|\bdr\.\s*vet\b|kleintierpraxis|pferdeklinik|pferdepraxis|pferdetierarzt/i;
 
-export const istGesundheit = (d: Datei) => { const kopf = (d.kopfText || d.volltext || "").slice(0, 800);
-  const voll = d.volltext || kopf, vertrag = /\barbeitsvertrag|\banstellungsvertrag/i.test(kopf);
+// 0.4.57 (HS5/Klaus 23.12.2026: 20 Kreditverträge galten als Gesundheit): Klauseln in Verträgen („kein Schutz bei Krankheit“, Ratenschutzversicherung) sagen nichts über
+// eine Person. Nur in solchen Verträgen und nur satzweise: der Satz zählt nicht, wenn er eine Regel ist UND keine Tatsache nennt. Im Zweifel bleibt der Brief zurück.
+const KREDIT = /(kreditvertrag|darlehens?vertrag|verbraucherdarlehen|ratenkredit|nettodarlehensbetrag|darlehensnehmer|kreditnehmer|sollzins|ratenschutz|restschuldversicherung|restkreditversicherung|kreditlebensversicherung|versicherungsbedingungen)/i;
+const VERTRAG_GESUND = /(betreuungsvertrag|pflegevertrag|heimvertrag|behandlungsvertrag|krankenversicherung|krankentagegeld|krankenzusatz|zahnzusatz|gesundheitsfrage|gesundheitserklärung|gesundheitsprüfung|gesundheitszustand|gesundheitsangaben)/i;
+const LEISTUNGSBRIEF = /(leistungsantrag|leistungsmitteilung|leistungsprüfung|leistungsabrechnung|schaden(?:s)?(?:meldung|anzeige|nummer)|versicherungsfall vom|krankmeldung|attest|(?:ihr|ihre|ihren) (?:antrag auf leistung|meldung|leistungsfall|versicherungsfall))/i;
+/** Allgemeine Wörter, die als Aufzählung im Vertrag stehen; eine genannte Krankheit (Depression, Krebs …) gehört nicht dazu. */
+const KLAUSELWORT = /(?<![\p{L}])(?:(?:vor)?(?:krankheit|erkrankung)(?:en|s)?|schwangerschaft(?:en)?|mutterschutz(?:es|frist|fristen)?|berufsunfähig(?:keit)?|erwerbsminderung|arbeitsunfähig(?:keit)?|krankengeld|arbeitsunfall|ärztlich\p{L}*|behinderung(?:en)?)(?![\p{L}])/giu;
+/** Ausschluss-Aufzählung („… insbesondere Krebs, HIV, Diabetes“): erst ab drei genannten Krankheiten im selben Satz */
+const AUSSCHLUSS = /(ausgeschlossen|ausschluss|ausschlüsse|kein(?:e|en)? (?:anspruch|leistung|schutz|versicherungsschutz)|nicht versichert|insbesondere|\bz\.\s?b\.|ernstlich|ernsthaft)/i;
+const BEDINGT = /(\bwenn\b|\bfalls\b|\bsofern\b|\bsoweit\b|im falle|im fall|im sinne|\bbei\b)/i;
+/** Eine Tatsache über jemanden: Name mit Anrede in derselben Zeile, Beginn, Anerkennung, „wegen Ihrer …“, angekreuzt */
+const TATSACHE = /(diagnos|bei ihnen\b|\bgrund:|\bablehn|\blehnen wir|\b(?:länger|schwer|chronisch|akut|langwierig)\p{L}* \p{L}*(?:krank|erkrank|behinder)|\bicd\b|arbeitsunfähig erkrankt|\b(?:derzeit|zurzeit|zur zeit|aktuell|momentan)\b|\bseit (?:dem )?\d|\b(?:vom|ab(?: dem)?) \d{1,2}\.|\b(?:wegen|aufgrund|auf grund|infolge) (?:ihr|sein|mein|dein|der|einer)\p{L}* (?:\p{L}+ )?\p{L}*(?:krank|unfähig|behinder|schwanger|minderung)|\bleide[tn]?\b|\banerkannt|\berkennen\b|bewillig|\bich (?:bin|war|habe|hatte)\b|\bmeine[rnms]? \p{L}*(?:krank|erkrank|unfähig|behinder|schwanger|minderung)|☒|☑|\[x\]|:\s*ja\b)/iu;
+const TATSACHE_SIE = /(\bda sie\b|\bsie (?:sind|waren|haben|hatten)\b|\b(?:darlehensnehmer|kreditnehmer|versicherungsnehmer|versicherte|kunde|kundin)\p{L}*(?: person)? (?:ist|war|hat|hatte)\b|\bihre[rnms]?\s+(?:\p{L}+\s+)?\p{L}*(?:krankheit|erkrankung|behinderung|schwangerschaft|unfähig|minderung))/iu;
+/** Woran eine Klausel zu erkennen ist – ohne so ein Wort im selben Satz zählt das Gesundheitswort (im Zweifel bleibt der Brief hier) */
+const KLAUSEL = /(\bwenn\b|\bfalls\b|\bsofern\b|\bsoweit\b|im falle|im fall|versicher|leistung|anspruch|\bschutz|todesfall|\btod\b|arbeitslos|ausgeschlossen|ausschluss|ausschlüsse|nachzuweisen|nachweis|karenzzeit|wartezeit|bedingung|risik|prämie|zahlungsverkehr|\bz\.\s?b\.|insbesondere|\bruht\b)/i;
+/** Name in derselben Zeile: „Frau X“ oder „Versicherte Person: Vorname Nachname“ (Fund der FA 23.12.) */
+const ZEILE_PERSON = /(?<![\p{L}])(?:Herrn?|Frau)\s+\p{Lu}|(?:[Pp]erson|[Nn]ehmer(?:in)?|[Nn]ame|Kund(?:e|in)|Versicherte[rn]?)\s*:\s*\p{Lu}\p{L}+[ ,]+\p{Lu}/u;
+/** „Vorerkrankung: Rücken“ – Feld mit einem Wert, der selbst keine Klausel ist */
+const feldWert = (rest: string) => { const m = /^[ \t]*:[ \t]*(\S[^\n]*)/.exec(rest); return !!m && !KLAUSEL.test(m[1]); };
+const tatsache = (t: string, zeile: string) => TATSACHE.test(t) || (TATSACHE_SIE.test(t) && !BEDINGT.test(t)) || ZEILE_PERSON.test(zeile);
+/** Der Text ohne Vertragsklauseln; unverändert, wenn es kein solcher Vertrag ist. */
+export function ohneKlauseln(d: Datei, text: string): string {
+  const voll = d.volltext || text;
+  const kredit = KREDIT.test(voll) || (/^(?:kredit|darlehens)?vertrag/i.test(d.felder.schriftstueck?.wert || "") && /\b(?:kredit|darlehen)/i.test(voll)); // einzelne Vertragsseite ohne Überschrift
+  const vertragArt = /vertrag/i.test(d.felder.schriftstueck?.wert || ""), titel = voll.split("\n").map((z) => z.trim()).filter(Boolean).slice(0, 8).join("\n");
+  if (!vertragArt && (/sehr geehrte/i.test(voll) || !KREDIT.test(titel))) return text; // ein Brief an jemanden ist kein Vertragstext
+  if (!kredit || VERTRAG_GESUND.test(voll) || LEISTUNGSBRIEF.test(voll.slice(0, 800))) return text;
+  return text.split(/(?<=[.;!?])\s+(?=[\p{Lu}\d(•–-])|\n\s*\n/u).map((satz) => {
+    // höchstens 600 Zeichen Umgebung: ein Vertrag ohne Satzzeichen ist ein einziger „Satz“ (260 000 Zeichen dauerten 7 s)
+    const nahe = (von: number, bis: number) => { const vor = satz.slice(Math.max(0, von - 600), von), nach = satz.slice(bis, bis + 600), mitte = satz.slice(von, bis);
+      return tatsache(vor.slice(-90) + mitte + nach.slice(0, 60), vor.slice(vor.lastIndexOf("\n") + 1) + mitte + (nach.includes("\n") ? nach.slice(0, nach.indexOf("\n")) : nach)) || feldWert(nach); };
+    const genannt = new Set([...satz.matchAll(new RegExp(ZUSTAND.source, "giu"))].map((m) => m[0].toLowerCase()));
+    if (genannt.size >= 3 && AUSSCHLUSS.test(satz) && !nahe(0, satz.length)) return "";
+    return satz.replace(KLAUSELWORT, (w, ...r) => { const p = r.find((x) => typeof x === "number") as number; return !KLAUSEL.test(satz.slice(Math.max(0, p - 600), p) + satz.slice(p + w.length, p + w.length + 600)) || nahe(p, p + w.length) ? w : " "; });
+  }).join("\n");
+}
+
+/** Brief zu Kredit/Ratenschutz, der über die Person spricht („für Ihre Arbeitsunfähigkeit ab 03.03. zahlen wir …“) */
+const leistungsfall = (d: Datei) => { const t = d.volltext || d.kopfText || ""; return KREDIT.test(t) && !/vertrag/i.test(d.felder.schriftstueck?.wert || "") && /\bihre[rnms]?\s+(?:\p{L}+\s+)?(?:arbeitsunfähig|krankschreib)/iu.test(t) && /(sehr geehrte|zahlen wir|leisten wir|erhalten sie)/i.test(t); };
+
+export const istGesundheit = (d: Datei) => { const kopf = ohneKlauseln(d, (d.kopfText || d.volltext || "").slice(0, 800));
+  const voll = ohneKlauseln(d, d.volltext || kopf), vertrag = /\barbeitsvertrag|\banstellungsvertrag/i.test(kopf);
   const zusammenhang = GESUND_ZUSAMMENHANG.test(voll);
   const diagnose = /\bdiagnose/i.test(voll) && zusammenhang;
   // HS4 17.12. (Runde 4): Betreuungsbeschluss/Betreuungsgericht immer Gesundheit (auch ohne „Diagnose“)
@@ -49,4 +89,4 @@ export const istGesundheit = (d: Datei) => { const kopf = (d.kopfText || d.vollt
   const fach = FACH_KOPF.test(kopf) && !vertrag;
   const erwerb = ERWERB.test(voll) && !ERWERB_NICHT.test(voll);
   const zustand = (ZUSTAND.test(voll) && !vertrag) || erwerb || UNTERBRINGUNG.test(voll); // Klauseln im Arbeitsvertrag (Zusatzurlaub, BEM) zählen nicht
-  return d.felder.kategorie?.wert === "Gesundheit & Pflege" || GESUND_ART.test(d.felder.schriftstueck?.wert || "") || befundArt || (GESUND_KOPF.test(kopf) && !(vertrag && !/ärztlich|attest/i.test(kopf))) || ICD.test(voll) || diagnose || betreuung || au || zustand || kasse || fach; };
+  return d.felder.kategorie?.wert === "Gesundheit & Pflege" || GESUND_ART.test(d.felder.schriftstueck?.wert || "") || befundArt || (GESUND_KOPF.test(kopf) && !(vertrag && !/ärztlich|attest/i.test(kopf))) || ICD.test(voll) || diagnose || betreuung || au || zustand || kasse || fach || leistungsfall(d); };

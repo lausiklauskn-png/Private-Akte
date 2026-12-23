@@ -19,7 +19,7 @@ try {
   for (const [breite, hoehe] of [[1280, 800], [360, 740]]) {
     const k = await browser.newContext({ viewport: { width: breite, height: hoehe }, deviceScaleFactor: FOTOS ? 2 : 1 }); await k.addInitScript(HUELLE); const p = await k.newPage(); p.setDefaultTimeout(8000); p.on("pageerror", (e) => soll(`Fehler: ${String(e).slice(0, 120)}`, false));
     await p.goto(basis + "#einstellungen"); await p.waitForSelector("[data-einst-texterkennung]", { state: "attached" }); await p.waitForTimeout(500); const w = `${breite}×${hoehe}: `;
-    const namen = await p.locator("[data-einst-knopf]").evaluateAll((l) => l.map((x) => x.dataset.einstKnopf)); soll(`${w}eine Liste, sieben Abschnitte (${namen.join(", ")})`, namen.length === 7);
+    const namen = await p.locator("[data-einst-knopf]").evaluateAll((l) => l.map((x) => x.dataset.einstKnopf)); soll(`${w}eine Liste, acht Abschnitte (${namen.join(", ")})`, namen.length === 8);
     soll(`${w}offen ist nur, was fehlt: Arbeitsplatz`, (await p.locator('[data-einst-knopf][aria-expanded="true"]').count()) === 1 && await p.locator("[data-arbeit-waehlen]").isVisible());
     const hoch = await p.locator("[data-einst-knopf]").evaluateAll((l) => l.map((x) => x.getBoundingClientRect().height)); soll(`${w}jede Zeile 36 px, ganze Liste ohne Scrollen`, hoch.every((h) => Math.abs(h - 36) < 1) && await p.evaluate((h) => [...document.querySelectorAll("[data-einst-knopf]")].at(-1).getBoundingClientRect().bottom <= h, hoehe) && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (FOTOS) await p.screenshot({ path: `${FOTOS}/einstellungen-${breite}x${hoehe}.png` });

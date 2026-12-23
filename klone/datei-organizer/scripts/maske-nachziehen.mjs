@@ -16,6 +16,7 @@ const DATEIEN = {
   "lib/maske.ts": "lib/maske/maske.ts",
   "lib/ki-auftrag.ts": "lib/maske/ki-auftrag.ts",
   "lib/namensmuster.ts": "lib/maske/namensmuster.ts",
+  "lib/fremdsprache.ts": "lib/maske/fremdsprache.ts", // 0.4.55: Text in einer anderen Sprache erkennen (Rückfrage: src/fremd-frage.ts)
   "public/native/25_pseudonym.js": "src/public/vendor/maske/25_pseudonym.js",
 };
 const sha = (b) => createHash("sha256").update(b).digest("hex");
@@ -43,5 +44,5 @@ for (const [von, nach] of Object.entries(DATEIEN)) {
   writeFileSync(ziel, b);
   dateien[nach] = sha(b);
 }
-writeFileSync(PIN, JSON.stringify({ quelle: "Meine-Familienakte (lib/maske.ts, lib/ki-auftrag.ts, lib/namensmuster.ts, public/native/25_pseudonym.js)", commit, gezogen: new Date().toISOString().slice(0, 10), dateien }, null, 1) + "\n");
+writeFileSync(PIN, JSON.stringify({ quelle: "Meine-Familienakte (lib/maske.ts, lib/ki-auftrag.ts, lib/namensmuster.ts, lib/fremdsprache.ts, public/native/25_pseudonym.js)", commit, gezogen: new Date().toISOString().slice(0, 10), dateien }, null, 1) + "\n");
 console.log(`maske: ${Object.keys(dateien).length} Dateien übernommen (Familienakte @ ${commit})`);

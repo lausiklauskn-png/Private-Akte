@@ -102,6 +102,18 @@ const eing = await lies(JAVA + 'DoEingangPlugin.java'), dat = await lies(JAVA + 
   soll('Handy-Ränder: Gegenproben – fehlende Zeile, Capacitors Abstand an, cover im Paket und der alte Weg werden erkannt', !einWeg({ java: main.replace(/^.*FensterRaender\.anInhalt.*$/m, '') }) && !einWeg({ konfig: { plugins: {} } })
     && /viewport-fit=cover/.test(quelle) && !einWeg({ html: [['index.html', quelle]] }) && !einWeg({ java: main + "'--unten-frei'" }));
 }
+// 0.4.56 Tastatur (HS5 23.12.2026, von Workflow PDF Pro im Emulator gemessen): TastaturHilfe (byte-gleich gepinnt) sieht jede Berührung und hängt an der WebView
+{
+  const beide = (j) => /boolean dispatchTouchEvent\([\w.]*MotionEvent e\) \{ if \(tastaturHilfe != null\) tastaturHilfe\.beruehrt\(e\); return super\.dispatchTouchEvent\(e\); \}/.test(j)
+    && /super\.onCreate\(state\);[\s\S]*if \(bridge == null\) return;[\s\S]*tastaturHilfe = new de\.familyprojekt\.fenster\.TastaturHilfe\(this, bridge\.getWebView\(\)\);/.test(j);
+  soll('Tastatur: TastaturHilfe an beiden Stellen angeschlossen (mit Gegenproben)', beide(main) && !beide(main.replace(/^.*tastaturHilfe = new.*$/m, '')) && !beide(main.replace('tastaturHilfe.beruehrt(e);', '')));
+}
+{
+  const streifen = (j) => /FensterRaender\.anInhalt\(this\);[^\n]*\n\s*de\.familyprojekt\.fenster\.TastenStreifen\.anwenden\(this\);/.test(j) && /super\.onConfigurationChanged\(neu\);[^\n]*\n\s*de\.familyprojekt\.fenster\.TastenStreifen\.anwenden\(this\);\s*\}/.test(j);
+  soll('Tastenleiste: TastenStreifen nach FensterRaender und am Ende von onConfigurationChanged (mit Gegenproben)', streifen(main) && !streifen(main.replace(/^.*TastenStreifen\.anwenden\(this\); \/\/.*$/m, '')) && !streifen(main.replace(/(super\.onConfigurationChanged\(neu\);[^\n]*\n)[^\n]*\n/, '$1')));
+  const passt = (x) => /<activity[^>]*android:windowSoftInputMode="adjustResize"[^>]*android:name="\.MainActivity"|<activity[^>]*android:name="\.MainActivity"[^>]*android:windowSoftInputMode="adjustResize"/.test(x);
+  soll('Manifest: das Fenster wird mit der Tastatur kleiner (adjustResize, mit Gegenprobe)', passt(manifest) && !passt(manifest.replace('adjustResize', 'adjustPan')));
+}
 soll('MainActivity meldet Eingang (Teilen/Öffnen mit) und Speichern unter an', main.includes('registerPlugin(DoEingangPlugin.class)') && main.includes('registerPlugin(DoDateienPlugin.class)'));
 soll('Eingang-Plugin „DoEingang“ mit abholen/lesen wie src/quellen.ts', eing.includes('@CapacitorPlugin(name = "DoEingang")') && ['abholen', 'lesen'].every((m) => eing.includes('public void ' + m + '(PluginCall call)')) && (await lies('src/quellen.ts')).includes('DoEingang'));
 soll('Speichern-Plugin „DoDateien“ mit speichern (Zwischenspeicher vor dem Dialog)', dat.includes('@CapacitorPlugin(name = "DoDateien")') && dat.includes('public void speichern(PluginCall call)') && dat.includes('ACTION_CREATE_DOCUMENT') && dat.includes('getCacheDir()'));
@@ -244,6 +256,12 @@ console.log('Fingerabdruck-Liste der Familienakte (Plan Private Akte 03.12.2026,
     soll('DoTresor: Ordner im Tresor und mehrere Tresore mit eigenem Code', t.includes('"DO_TRESOR_UNTERORDNER"') && t.includes('"DO_TRESOR_MEHRERE"') && t.includes('Hauptordner.suchen(ablage(uri, ""), ordnerName(')); }
   soll('DoTresor liest nur „fingerabdruecke-familienakte.json“ im Fach familienakte, von der Familienakte geschrieben', t.includes('LISTE = "fingerabdruecke-familienakte.json"') && m.includes('offen.verzeichnis(Fach.FAMILIENAKTE.slug)') && m.includes('LISTE.equals(e.name)') && m.includes('Fach.FAMILIENAKTE_APP.equals(e.schreiber)'));
   soll('Lesen der Liste schreibt nichts, öffnet keinen Dialog und hat eine Grenze', !/ablegen|senden|dialog\(|verzeichnisSchreiben|markeSetzen/.test(m) && m.includes('LISTE_MAX') && m.includes('offen == null'));
+}
+{ // 0.4.56 (HS5 23.12.2026): lesbare Zwischenkopien bleiben nach einem Absturz nicht liegen
+  const d = await lies(JAVA + 'DoDateienPlugin.java'), u = await lies(JAVA + 'NativeUtil.java'), offen = [];
+  for (const n of (await import('node:fs')).readdirSync(new URL('../../' + JAVA, import.meta.url)).filter((x) => x.endsWith('.java'))) for (const m of (await lies(JAVA + n)).matchAll(/get(?:External)?CacheDir\(\), ?"([^"]+)"/g)) offen.push(m[1]);
+  soll('Zwischenkopien von „Speichern unter“ älter als ein Tag werden beim Start geräumt', /load\(\) \{ worker\.execute\(\(\) -> NativeUtil\.zwischenkopienRaeumen\(getContext\(\)\.getCacheDir\(\)/.test(d) && u.includes('"speichern"'));
+  soll('kein weiterer Ort für lesbare Kopien im Zwischenspeicher (nur „speichern“ und „update“)', offen.length === 2 && offen.every((x) => ['speichern', 'update'].includes(x)), offen.join(', '));
 }
 console.log(`Native: ${gruen} grün · ${rot} ROT`);
 process.exit(rot ? 1 : 0);
