@@ -2586,6 +2586,8 @@ window.PrivateAkteRahmen = {
   fremdFragt: true, // die Akte fragt bei anderer Sprache selbst (leckPruefen), der Organizer nicht noch einmal
   leckPruefen: async text => { const t = String(text || ''), l = await T().rahmen.leckPruefen(t); return l.leck || await window.PAFremdFrage(t) ? l : { leck: true, grund: T().fremd.nein, kennungen: [] }; },
   kiDirekt: async () => { try { return await (await kiFuerRahmen()).rahmenDirekt(); } catch (e) { return { grund: fehlerText(e) }; } },
+  // „Mit KI übersetzen“ in Workflow PDF (0.9.64): nur Verdecktes geht hinaus; lädt die Maske nicht, geht nichts hinaus
+  uebersetzenMaske: async (texte, info) => { try { return await (await kiFuerRahmen()).uebersetzen.verdecken(texte, info); } catch { const s = 'Die Maske ließ sich nicht laden. Es geht nichts hinaus.'; return { texte: [], sperre: s, zurueck: async () => { throw new Error(s); } }; } },
   ich: () => T().rahmen.ich(),
   ichImText: text => T().rahmen.ichImText(String(text || '')),
   // FA 2.28.128: Person der Akte im Text – nur Kennung, Name, Trefferarten, sicher (Anschrift/Nummern bleiben im Hauptfenster)

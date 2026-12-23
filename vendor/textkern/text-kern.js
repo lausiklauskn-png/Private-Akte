@@ -210,7 +210,7 @@
     return A.kanten.some((k) => { const a = [k[0] * s.ux + k[1] * s.uy, -k[0] * s.uy + k[1] * s.ux], b = [k[2] * s.ux + k[3] * s.uy, -k[2] * s.uy + k[3] * s.ux]; return Math.abs(a[0] - b[0]) < 1 && a[0] > ende - 0.5 && a[0] < g.p + 0.5 && Math.min(a[1], b[1]) < g.q + g.hoehe * 0.2 && Math.max(a[1], b[1]) > g.q + g.hoehe * 0.4; });
   }
   function zeilen(A, opt = {}) {
-    const alle = []; for (const l of A.laeufe) for (const g of l.glyphen) if ((opt.auchUnsichtbar || sichtbar(g))) alle.push(g);
+    const alle = []; for (const l of A.laeufe) for (const g of l.glyphen) if (opt.nurUnsichtbar ? !sichtbar(g) : opt.auchUnsichtbar || sichtbar(g)) alle.push(g);
     const stab = []; // Läufe gleicher Richtung und Grundlinie
     for (const g of alle) {
       const hoehe = Math.hypot(g.trm[2], g.trm[3]) || 1, lx = Math.hypot(g.trm[0], g.trm[1]) || 1, ux = g.trm[0] / lx, uy = g.trm[1] / lx;
@@ -340,13 +340,16 @@
     // unveränderter Anfang bleibt, wie er ist (nur linksbündig – sonst wandert der ganze Text)
     let v = 0, t = ''; if (gr.lage === 'links' && !opt.ganz) while (v < alt.length && neu.startsWith(t + alt[v].u)) { t += alt[v].u; v++; }
     while (v > 0 && !alt[v - 1].g) { v--; t = t.slice(0, -alt[v].u.length); }
+    // opt.stil: von Hand gewählte Schrift für das Neue; bei gleichem Text für die ganze Zeile
+    const nurStil = !!opt.stil && neu === alt.map((c) => c.u).join(''); if (nurStil) { v = 0; t = ''; }
     if (v === alt.length && t === neu) return { gleich: true };
-    let nh = 0, th = ''; while (nh < alt.length - v && (neu.slice(t.length)).endsWith(alt[alt.length - 1 - nh].u + th)) { th = alt[alt.length - 1 - nh].u + th; nh++; }
+    let nh = 0, th = ''; while (!nurStil && nh < alt.length - v && (neu.slice(t.length)).endsWith(alt[alt.length - 1 - nh].u + th)) { th = alt[alt.length - 1 - nh].u + th; nh++; }
+    if (opt.stil && !nurStil) { while (v > 0 && alt[v - 1].u.trim()) { v--; t = t.slice(0, -alt[v].u.length); } while (nh > 0 && alt[alt.length - nh].u.trim()) { th = th.slice(alt[alt.length - nh].u.length); nh--; } } // ganze Wörter umstellen, nicht halbe
     const mitte = neu.slice(t.length, neu.length - th.length), weg = alt.slice(v).filter((c) => c.g).map((c) => c.g), gl = alt.filter((c) => c.g).map((c) => c.g);
     // Stil je neuem Zeichen: der Rest trägt seinen eigenen, die Mitte den des ersetzten (sonst des vorigen) Zeichens
     const stilG = (i) => { for (let k = i; k < alt.length; k++) if (alt[k].g) return alt[k].g; for (let k = Math.min(i, alt.length) - 1; k >= 0; k--) if (alt[k].g) return alt[k].g; };
-    const mg = alt.length - nh > v ? stilG(v) : (v > 0 ? stilG(v - 1) : stilG(0)); const folge = []; for (const u of mitte) folge.push([u, mg]); for (let k = alt.length - nh; k < alt.length; k++) for (const u of alt[k].u) folge.push([u, alt[k].g || stilG(k)]);
-    const abschnitte = []; for (const [u, g] of folge) { const l = g.lauf.z, key = [l.fontName, l.font.name, g.hoehe.toFixed(2), l.farbe.fuell, l.tr, l.ts].join('|'), a = abschnitte[abschnitte.length - 1]; if (a && (a.key === key || u === ' ')) a.text += u; else abschnitte.push({ key, g, text: u }); }
+    const mg = alt.length - nh > v ? stilG(v) : (v > 0 ? stilG(v - 1) : stilG(0)); const folge = []; for (const u of mitte) folge.push([u, mg, !!opt.stil]); for (let k = alt.length - nh; k < alt.length; k++) for (const u of alt[k].u) folge.push([u, alt[k].g || stilG(k)]);
+    const abschnitte = []; for (const [u, g, st] of folge) { const l = g.lauf.z, key = [!!st, l.fontName, l.font.name, g.hoehe.toFixed(2), l.farbe.fuell, l.tr, l.ts].join('|'), a = abschnitte[abschnitte.length - 1]; if (a && (a.key === key || u === ' ')) a.text += u; else abschnitte.push({ key, g, text: u, eigen: !!st }); }
     const basis = weg[0] || gl[gl.length - 1], bz = basis.lauf.z; let tm0 = basis.tm; if (!weg.length) tm0 = mal([1, 0, 0, 1, basis.adv, 0], basis.tm);
     // Wortabstand der Zeile (Blocksatz), in Schrifthöhen
     const luecken = []; for (let k = 1; k < gl.length; k++) { const a = gl[k - 1], b = gl[k]; if (!String(a.u).trim() && k > 1) luecken.push((b.p - gl[k - 2].p2) / b.hoehe); else if (String(b.u).trim() && b.p - a.p2 > b.hoehe * 0.17) luecken.push((b.p - a.p2) / b.hoehe); }
@@ -356,13 +359,13 @@
     const E = basis.lauf.e; const neueSchriften = [];
     for (const a of abschnitte) {
       const z = a.g.lauf.z, f = z.font, verh = a.g.hoehe / basis.hoehe; a.tfs = bz.tfs * verh; a.th = (Math.hypot(a.g.trm[0], a.g.trm[1]) / a.g.hoehe) * (basis.hoehe / Math.hypot(basis.trm[0], basis.trm[1])) * bz.th; if (!isFinite(a.th) || !a.th) a.th = bz.th;
-      const da = a.g.lauf.e === E && !f.nurAlt && [...a.text].every((u) => u === ' ' || f.gesehen.has(u)) && a.text.trim();
+      const da = !a.eigen && a.g.lauf.e === E && !f.nurAlt && [...a.text].every((u) => u === ' ' || f.gesehen.has(u)) && a.text.trim();
       if (da) { a.name = z.fontName; a.tc = z.tc * verh; a.code = (u) => f.gesehen.get(u); a.w = (u) => f.breite(f.gesehen.get(u)); a.hat = (u) => f.gesehen.has(u); a.n = f.mehr ? 4 : 2; info.schrift.push(f.name); }
       else {
-        const stil = { familie: f.familie, fett: f.fett, kursiv: f.kursiv }, F = ttfLesen(await schriftBytes(stil)), fehlt = [...a.text].filter((u) => u !== ' ' && !F.gid(u.codePointAt(0)));
+        const stil = Object.assign({ familie: f.familie, fett: f.fett, kursiv: f.kursiv }, a.eigen ? opt.stil : null), gleichBreit = stil.familie === f.familie && !!stil.fett === !!f.fett, F = ttfLesen(await schriftBytes(stil)), fehlt = [...a.text].filter((u) => u !== ' ' && !F.gid(u.codePointAt(0)));
         if (fehlt.length) throw Object.assign(new Error('Zeichen fehlt in der Schrift: ' + [...new Set(fehlt)].join(' ')), { zeichen: [...new Set(fehlt)] });
         // Breite angleichen: so breit, wie der alte Text derselben Schrift gegenüber der Ersatzschrift lief
-        let ist = 0, soll = 0; for (const g of gl) if (g.lauf.z.font === f && g.u && g.u.trim() && [...g.u].every((u) => F.gid(u.codePointAt(0)))) { ist += (g.p2 - g.p) / g.hoehe / (a.th / bz.th || 1); for (const u of g.u) soll += F.breite(F.gid(u.codePointAt(0))); }
+        let ist = 0, soll = 0; for (const g of gl) if (gleichBreit && g.lauf.z.font === f && g.u && g.u.trim() && [...g.u].every((u) => F.gid(u.codePointAt(0)))) { ist += (g.p2 - g.p) / g.hoehe / (a.th / bz.th || 1); for (const u of g.u) soll += F.breite(F.gid(u.codePointAt(0))); }
         const k = ist && soll ? Math.min(1.18, Math.max(0.82, ist / soll)) : 1; if (Math.abs(k - 1) > 0.01) a.th *= k;
         a.tc = 0; a.F = F; a.stil = stil; a.code = (u) => F.gid(u.codePointAt(0)); a.w = (u) => F.breite(F.gid(u.codePointAt(0))); a.hat = (u) => !!F.gid(u.codePointAt(0)); a.n = 4; info.schrift.push(F.ps); info.ersatz = true; neueSchriften.push(a);
       }
@@ -399,11 +402,14 @@
     if (alteTeile.length >= 2) strukturSaeubern(dok, zeile.text);
     aufraeumen(dok); info.alt = zeile.text; info.neu = neu; info.p0 = p0; info.breite = W0; return info;
   }
+  /* Von diesem Baustein eingesetzter Text (Schriftname in der Seite) */
+  const eigen = (l) => /^WPPT\d+$/.test(String(l.z.fontName || l.fontName || ''));
   /** Weg für Scans: unsichtbaren Text im Bereich p1–p2 der Zeile entfernen, Bilder tauschen (Map Bild → neues Objekt) und den neuen Text
-   *  sichtbar darüber schreiben. satz: { text, x, y, ux, uy, groesse, th, farbe:[r,g,b], stil } */
+   *  sichtbar darüber schreiben. satz: { text, x, y, ux, uy, groesse, th, farbe:[r,g,b], stil }. zeile.eigenWeg [p1, p2]: dort auch früher eingesetzten Text herausnehmen */
   async function aufScan(A, zeile, bilder, satz, schriftBytes) {
-    const dok = A.dok, ctx = dok.context, plan = planNeu(A), entf = new Set();
-    for (const l of A.laeufe) for (const g of l.glyphen) { if (sichtbar(g)) continue; const mx = (g.x + g.x2) / 2, my = (g.y + g.y2) / 2, hx = g.trm[2] * 0.3, hy = g.trm[3] * 0.3, p = (mx + hx) * zeile.ux + (my + hy) * zeile.uy, q = -(mx + hx) * zeile.uy + (my + hy) * zeile.ux; if (p > zeile.p1 - 0.5 && p < zeile.p2 + 0.5 && q > zeile.q - zeile.hoehe * 0.3 && q < zeile.q + zeile.hoehe * 1.0) entf.add(g); }
+    const dok = A.dok, ctx = dok.context, plan = planNeu(A), entf = new Set(), ew = zeile.eigenWeg;
+    for (const l of A.laeufe) for (const g of l.glyphen) { if (sichtbar(g)) { // beim letzten Mal eingesetzte Wörter derselben Zeile, die jetzt geändert werden
+        if (!ew || !eigen(l)) continue; const x = (g.x + g.x2) / 2, y = (g.y + g.y2) / 2, p = x * zeile.ux + y * zeile.uy, q = -x * zeile.uy + y * zeile.ux; if (p > ew[0] && p < ew[1] && Math.abs(q - zeile.q) < zeile.hoehe * 0.3) entf.add(g); continue; } const mx = (g.x + g.x2) / 2, my = (g.y + g.y2) / 2, hx = g.trm[2] * 0.3, hy = g.trm[3] * 0.3, p = (mx + hx) * zeile.ux + (my + hy) * zeile.uy, q = -(mx + hx) * zeile.uy + (my + hy) * zeile.ux; if (p > zeile.p1 - 0.5 && p < zeile.p2 + 0.5 && q > zeile.q - zeile.hoehe * 0.3 && q < zeile.q + zeile.hoehe * 1.0) entf.add(g); }
     herausnehmen(plan, entf);
     const S = A.ebenen[0]; let zusatz = '';
     if (satz.text) { const F = ttfLesen(await schriftBytes(satz.stil)), fehlt = [...satz.text].filter((u) => u !== ' ' && !F.gid(u.codePointAt(0))); if (fehlt.length) throw Object.assign(new Error('Zeichen fehlt in der Schrift: ' + [...new Set(fehlt)].join(' ')), { zeichen: [...new Set(fehlt)] });
@@ -446,5 +452,5 @@
     while (offen.length) { const o = offen.pop(); if (!o) continue; if (o instanceof P.PDFRef) { if (da.has(o)) continue; da.add(o); offen.push(ctx.lookup(o)); } else if (o instanceof P.PDFDict) o.entries().forEach((e) => offen.push(e[1])); else if (o instanceof P.PDFArray) for (let i = 0; i < o.size(); i++) offen.push(o.get(i)); else if (o instanceof P.PDFStream) offen.push(o.dict); }
     let n = 0; for (const [ref] of ctx.enumerateIndirectObjects()) if (!da.has(ref)) { ctx.delete(ref); n++; } return n;
   }
-  W.WFPTextKern = { FASSUNG: 1, zerlegen, seiteLesen, zeilen, aendern, aufScan, alsBild, grenzen, aufraeumen, ttfLesen, ttfTeil, schriftEinbetten, unsicher, zuLang, nebenstellen, familieAus, mal, punkt };
+  W.WFPTextKern = { FASSUNG: 1, zerlegen, seiteLesen, zeilen, eigen, aendern, aufScan, alsBild, grenzen, aufraeumen, ttfLesen, ttfTeil, schriftEinbetten, unsicher, zuLang, nebenstellen, familieAus, mal, punkt };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -57,6 +57,17 @@
       SWC.getRegistration = function () { return Promise.resolve(undefined); };
     }
   } catch (e) { /* still */ }
+  // „Mit KI übersetzen“ nur mit der Maske der Akte (0.9.64; Kern ab 1.2.14 fragt WFP.kiMaske). Der Kern legt sein WFP an, wenn noch keins da ist – hier steht es schon.
+  // Dazu der gelesene Text des ganzen Dokuments: ein Name steht oft nur auf einer Seite mit „Frau“ davor.
+  if (eingebettet && !W.__ohneKiMaske) {
+    var WF = W.WFP = W.WFP || {}, zu = "Die Maske ließ sich nicht laden. Es geht nichts hinaus.";
+    WF.kiMaske = { verdecken: async function (texte, info) {
+      var r = null; try { r = W.parent.PrivateAkteRahmen; } catch (e) { /* fremder Rahmen */ }
+      if (!r || !r.uebersetzenMaske) return { texte: [], sperre: zu, zurueck: async function () { throw new Error(zu); } };
+      var text = ""; try { var t = info && info.dok && await W.WFP.DB.get("texte", info.dok); text = ((t && t.seiten) || []).map(function (s) { var y = null; return s.map(function (w) { var neu = y !== null && Math.abs(w[2] - y) > (w[4] || 1) * 0.6; y = w[2]; return (neu ? "\n" : " ") + w[0]; }).join(""); }).join("\n"); } catch (e) { /* noch nicht gelesen: die Seiten kommen einzeln */ }
+      return r.uebersetzenMaske(texte, Object.assign({}, info, { dokText: text }));
+    } };
+  }
   // Weitertippen beim Drehen und im geteilten Bildschirm macht der Kern seit 1.2.8 selbst (vorher hier, 0.9.58–0.9.63).
   // 0.9.58: die Akte ruft das beim Schließen des Rahmens. Eingabe abschließen (blur → change), den Klon sichern lassen wie beim Verlassen der
   // Seite, dann warten, bis alles Angefangene in der Datenbank steht: ein Schreibvorgang über alle Fächer kommt erst dran, wenn die davor fertig sind.
@@ -106,9 +117,7 @@
     DB.getFile = async function (id) {
       var b = await kern.call(DB, id); if (!b || !b.length || b[0] !== 37) return b; var z = zeichen(b); if (sauber.get(id) === z) return b;
       try { var d = await DB.get("docs", id), teil = !!(d && (d.teilVon || d.stapelVon || d.wppZusammen)), neu = teil || !!(d && d.wppOcr);
-        // so eingelesen und nie geändert: das Original geht Byte für Byte hinaus, solange nichts Entferntes darin steckt (wie native-pdf-rein.js)
-        var nie = !W.__unberuehrtAlt && !!d && !neu && !d.pdfRest && Math.abs(Date.parse(d.updatedAt) - Date.parse(d.createdAt)) < 2000;
-        var r = await rein.bytes(b instanceof Uint8Array ? b : new Uint8Array(b), W.PDFLib, { unberuehrt: nie, geaendert: neu, herausgenommen: teil, seiten: d && d.pages && d.pages.length });
+        var r = await rein.bytes(b instanceof Uint8Array ? b : new Uint8Array(b), W.PDFLib, { geaendert: neu, herausgenommen: teil, seiten: d && d.pages && d.pages.length });
         if (!r.geaendert) sauber.set(id, z); return r.bytes;
       } catch (e) { if (rein.melden) rein.melden("unlesbar", { fehler: e }); return b; }
     };

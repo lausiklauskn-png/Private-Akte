@@ -48,19 +48,18 @@ async function eigenerName(bytes: Uint8Array, herausgenommen = false): Promise<U
   if (r.grund && r.verdacht) window.dispatchEvent(new CustomEvent("pa-pdf-rest", { detail: r.grund }));
   return r.bytes;
 }
-/** Was die Akte über eine Datei weiß, bevor sie hinausgeht: Fassungen und Zusammengeführtes hat sie selbst geschrieben. Alles andere liegt so da, wie es
- *  eingelesen wurde (`unberuehrt`) – daran wird nur etwas geändert, wenn wirklich eine entfernte Seite, Notiz oder ein alter Feldwert darin steckt, sonst
- *  geht das Original Byte für Byte hinaus (Pflicht aus docs/PDF-REIN.md, Workflow PDF Pro). */
-export type AusgabeArt = { unberuehrt?: boolean; geaendert?: boolean; herausgenommen?: boolean };
+/** Was die Akte über eine Datei weiß, bevor sie hinausgeht: Fassungen und Zusammengeführtes hat sie selbst geschrieben. Alles andere liegt so da, wie es eingelesen wurde –
+ *  daran ändert der Baustein (seit Fassung 9 von sich aus) nur etwas, wenn wirklich eine entfernte Seite, Notiz oder ein alter Feldwert darin steckt, sonst geht das Original
+ *  Byte für Byte hinaus (Pflicht aus docs/PDF-REIN.md, Workflow PDF Pro). */
+export type AusgabeArt = { geaendert?: boolean; herausgenommen?: boolean };
 export async function ausgabeArt(id: string): Promise<AusgabeArt> {
-  if ((globalThis as { __unberuehrtAlt?: boolean }).__unberuehrtAlt) return {}; // Schalter: Gegenprobe
   const { relations } = await readLocalVaultData(await browserVault()), arten = new Set((relations as Rel[]).filter((r) => r.fromType === "document" && r.fromId === id && r.toType === "document").map((r) => r.relationType));
-  return arten.has(ZUSAMMEN_AUS) ? { geaendert: true, herausgenommen: true } : arten.has(FASSUNG_VON) ? { geaendert: true } : { unberuehrt: true };
+  return arten.has(ZUSAMMEN_AUS) ? { geaendert: true, herausgenommen: true } : arten.has(FASSUNG_VON) ? { geaendert: true } : {};
 }
 /** „Weg ist weg“ (0.9.63): eine Datei, die die Akte verlässt – Teilen, Öffnen, Herunterladen, Mail-Anlage, Steuermappe, Workflow PDF. Trägt eine PDF noch
  *  Entferntes in sich (vor 0.9.60 gespeichert), geht eine gereinigte Kopie hinaus; das Gespeicherte bleibt unverändert (HS5 22.12.2026). Was nichts
  *  Entferntes enthält, unterschrieben oder verschlüsselt ist, geht Byte für Byte hinaus. Scheitert das Prüfen, warnt die Akte. */
-export async function hinaus(f: File, art: AusgabeArt = { unberuehrt: true }): Promise<File> {
+export async function hinaus(f: File, art: AusgabeArt = {}): Promise<File> {
   if (!istPdf(f)) return f;
   try {
     const L = await pdfLib(); if (!L) throw new Error("pdf-lib fehlt");
@@ -77,7 +76,7 @@ export async function eigenesReinigen(f: File): Promise<File> {
   try {
     const L = await pdfLib(); if (!L) return f; const b = new Uint8Array(await f.arrayBuffer()), doc = await L.PDFDocument.load(b, { ignoreEncryption: true, updateMetadata: false });
     if (![doc.getProducer(), doc.getCreator()].some((x: unknown) => UNSERE_APPS.test(String(x || "")))) return f;
-    const r = await (window as any).WFPPdfRein.bytes(b, L, { unberuehrt: true });
+    const r = await (window as any).WFPPdfRein.bytes(b, L);
     return r.geaendert ? new File([r.bytes as BlobPart], f.name, { type: f.type, lastModified: f.lastModified }) : f;
   } catch { return f; }
 }

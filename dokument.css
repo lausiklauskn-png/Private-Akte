@@ -86,6 +86,8 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
 .dok-pille{position:fixed;z-index:7;display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:17px;background:#fff;box-shadow:0 6px 18px rgba(11,49,84,.22)}
 .dok-pille.gross{width:min(26rem,calc(100vw - 90px));flex-wrap:wrap;border-radius:12px}.dok-pille .dok-u{width:auto;padding:0 9px}
 .dok-pille.gross .dok-tippfeld{flex:1 1 calc(100% - 72px);min-width:0;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:#fff;color:var(--ink)}
+.dok-pille .dok-aa{font-size:13px}.dok-pille .dok-aa.fett{font-weight:700}.dok-pille .dok-aa.kursiv{font-style:italic}.dok-pille .dok-aa[aria-pressed=true]{background:var(--fl);border-color:var(--akz)}.dok-aareihe{display:flex;gap:4px}.dok-aareihe[hidden]{display:none}.dok-pille.gross .dok-aareihe{flex:1 0 100%}
+.dok.direkt .dok-zeile{visibility:hidden}.dok.direkt .dok-zeilen{pointer-events:none}.dok.direkt .dok-schreib{pointer-events:auto}
 .dok-pille .dk28.ja{background:var(--akz);border-color:var(--akz);color:#fff}.dok-pille.rechnet .dk28,.dok-pille.rechnet .dok-u{pointer-events:none}
 
 /* Zusammenführen: rechts neben dem Dokument, am Handy ein Unterteil */

@@ -8,16 +8,28 @@ import { loadPdfJs } from "./pdf-ersatz.ts";
 type TessWort = { text?: string; confidence?: number; bbox: { x0: number; y0: number; x1: number; y1: number } };
 type TessBloecke = Array<{ paragraphs?: Array<{ lines?: Array<{ words?: TessWort[] }> }> }>;
 type TessWorker = { recognize: (bild: HTMLCanvasElement, wie?: object, aus?: object) => Promise<{ data: { text?: string; blocks?: TessBloecke | null } }>; terminate?: () => Promise<unknown> };
-type Fenster = Window & { Tesseract?: { createWorker: (sprache: string, oem: number, opt: Record<string, unknown>) => Promise<TessWorker> } };
+/** Schrift je Seite (0.9.64): Baustein `vendor/dokument/native-ocr-schrift.js`, byte-gleich aus Workflow PDF Pro. Gelesen wird mit Deutsch; traut Tesseract seinen Zeilen nicht, versucht der
+ *  Baustein einen Streifen mit Russisch und Deutsch und liest bei sicherem Kyrillisch die ganze Seite so. Deutsche und englische Seiten kosten nichts zusätzlich. */
+type Schrift = { umhuellen: (w: TessWorker, erzeugen: (sprachen: string, beiFehler: (e: unknown) => void) => Promise<TessWorker>) => TessWorker };
+type Fenster = Window & { WPPOcrSchrift?: Schrift; Tesseract?: { createWorker: (sprache: string, oem: number, opt: Record<string, unknown>) => Promise<TessWorker> } };
 /** Sprache der Texterkennung, von Hand gewählt („Text lesen“). Beim Ablegen bleibt es Deutsch. Die Sprachpakete liegen alle im Klon, nichts wird geladen. */
 export const LESE_SPRACHEN = { deu: "Deutsch", eng: "Englisch", rus: "Russisch" } as const;
 export type LeseSprache = keyof typeof LESE_SPRACHEN;
 let ocr: { sprache: LeseSprache; worker: Promise<TessWorker> } | null = null, tess: Promise<void> | null = null;
+const skript = (src: string) => new Promise<void>((ja, nein) => { const s = document.createElement("script"); s.src = src; s.onload = () => ja(); s.onerror = () => nein(new Error("SKRIPT_FEHLT")); document.head.appendChild(s); });
+const uhren = new WeakMap<HTMLCanvasElement, { an: () => void; aus: () => void }>();
 function ocrWorker(sprache: LeseSprache = "deu") {
   if (ocr?.sprache === sprache) return ocr.worker;
   const t = new URL("klone/familienakte/public/apps/workflow-pdf/vendor/tesseract/", document.baseURI).href, vorher = ocr;
-  tess ||= new Promise<void>((ja, nein) => { const s = document.createElement("script"); s.src = `${t}tesseract.min.js`; s.onload = () => ja(); s.onerror = () => { tess = null; nein(new Error("OCR_FEHLT")); }; document.head.appendChild(s); });
-  const worker = tess.then(() => (window as Fenster).Tesseract!.createWorker(sprache, 1, { workerPath: `${t}worker.min.js`, corePath: t, langPath: `${t}lang`, gzip: false, cacheMethod: "none" }));
+  tess ||= skript(`${t}tesseract.min.js`).catch(() => { tess = null; throw new Error("OCR_FEHLT"); });
+  const machen = (sprachen: string, beiFehler?: (e: unknown) => void) => (window as Fenster).Tesseract!.createWorker(sprachen, 1, { workerPath: `${t}worker.min.js`, corePath: t, langPath: `${t}lang`, gzip: false, cacheMethod: "none", ...(beiFehler ? { errorHandler: beiFehler } : {}) });
+  const worker = tess.then(async () => {
+    const w = await machen(sprache); if (sprache !== "deu") return w; // von Hand gewählt: genau diese Sprache
+    const f = window as Fenster; if (!f.WPPOcrSchrift) await skript(new URL("vendor/dokument/native-ocr-schrift.js", document.baseURI).href).catch(() => undefined); if (!f.WPPOcrSchrift) return w;
+    // Unsere Grenze gilt für die Lesung mit Deutsch; der zweite Versuch hat seine eigenen Fristen im Baustein und scheitert still
+    const lesen = w.recognize.bind(w); w.recognize = async (c, wie, aus) => { const r = await lesen(c, wie, aus); uhren.get(c)?.aus(); return r; };
+    return f.WPPOcrSchrift.umhuellen(w, async (sprachen, beiFehler) => { const z = await machen(sprachen, beiFehler), les = z.recognize.bind(z); z.recognize = async (c, wie, aus) => { const u = uhren.get(c); u?.aus(); try { return await les(c, wie, aus); } finally { u?.an(); } }; return z; });
+  });
   const meiner = ocr = { sprache, worker }; worker.catch(() => { if (ocr === meiner) ocr = null; });
   // Der Worker der vorigen Sprache endet erst, wenn seine laufende Seite fertig ist (Tesseract arbeitet Aufträge der Reihe nach ab)
   if (vorher) void vorher.worker.then((w) => w.recognize(leer()).then(() => w.terminate?.())).catch(() => undefined);
@@ -31,9 +43,10 @@ const OCR_GRENZE_MS = 90000;
 /** Eine Seite lesen, höchstens OCR_GRENZE_MS. Danach wird die Arbeitskraft beendet (sonst rechnete sie im Hintergrund weiter und hielte jede weitere Seite auf);
  *  die nächste Seite bekommt eine neue. Gilt für das Ablegen, „Text lesen“ und das Markieren auf Scans (dort gab es bis 0.9.63 keine Grenze). */
 async function mitFrist(c: HTMLCanvasElement, sprache: LeseSprache, wie?: object, aus?: object) {
-  const meiner = ocrWorker(sprache); let uhr = 0; const frist = (globalThis as { __ocrGrenze?: number }).__ocrGrenze || OCR_GRENZE_MS; // Schalter: Probe
-  try { return await Promise.race([meiner.then((w) => w.recognize(c, wie, aus)), new Promise<never>((_, nein) => { uhr = window.setTimeout(() => nein(new Error("OCR_ZU_LANGE")), frist); })]); }
-  catch (fehler) { if (ocr?.worker === meiner) ocr = null; void meiner.then((w) => w.terminate?.()).catch(() => undefined); throw fehler; } finally { window.clearTimeout(uhr); }
+  const meiner = ocrWorker(sprache); let uhr = 0, vorbei = false; const frist = (globalThis as { __ocrGrenze?: number }).__ocrGrenze || OCR_GRENZE_MS; // Schalter: Probe
+  try { return await Promise.race([meiner.then((w) => w.recognize(c, wie, aus)), new Promise<never>((_, nein) => {
+    const u = { aus: () => window.clearTimeout(uhr), an: () => { u.aus(); if (!vorbei) uhr = window.setTimeout(() => nein(new Error("OCR_ZU_LANGE")), frist); } }; uhren.set(c, u); u.an(); })]); }
+  catch (fehler) { if (ocr?.worker === meiner) ocr = null; void meiner.then((w) => w.terminate?.()).catch(() => undefined); throw fehler; } finally { vorbei = true; window.clearTimeout(uhr); uhren.delete(c); }
 }
 async function erkennen(c: HTMLCanvasElement, sprache: LeseSprache = "deu") {
   try { return sauber((await mitFrist(c, sprache)).data.text || ""); } finally { c.width = c.height = 0; }

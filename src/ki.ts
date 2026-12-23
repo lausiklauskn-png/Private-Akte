@@ -23,8 +23,9 @@ import { firmenSchuetzen } from "../klone/familienakte/lib/sortierkern/ki-sortie
 import { rueckwegPruefen } from "../klone/familienakte/lib/pseudokern/rueckweg.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { claudeBote } from "../klone/familienakte/app/claude-bote.ts";
-import { FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
+import { fremdOffen, FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
 import { fremdFrage } from "./fremd-frage.ts";
+import { maskeFuerUebersetzung } from "./uebersetzen-maske.ts";
 import { Kennungen, MailMerker, akteSuchen, dokumentTitel, gesundheitVerdecken, gesundheitVerdeckenSetzen, istGesundheit, mailAdresse, mailGesundheit, mailStueck, mailTreffer, pruefSperre, GESUNDHEIT_GRUND, type AkteDokument, type MailZeile } from "../klone/familienakte/lib/claude-akte.ts";
 import { mailFehler, mailGeraet, mailTextHolen, mailZeilenHolen } from "../klone/familienakte/app/claude-mail.ts";
 import { memoryData } from "../klone/familienakte/lib/family-memory.ts";
@@ -256,6 +257,12 @@ function mitFreigabe(tor: Tor, frei: string[]): Tor {
 }
 const dokText = (d: Dok | null | undefined) => d ? glaetten([dokumentTitel(d), d.notes || "", String(d.textAuszug || "")].filter(Boolean).join("\n")) : "";
 async function torBauen(l: Lage, mitFrei = true, offen: Dok | null = null): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei), { texte: l.dokumente.map(dokText), offen: dokText(offen) }), mitFrei ? freiLesen() : []), mitFrei ? freiLesen() : []) : null; }
+
+/** „Mit KI übersetzen“ (Workflow PDF im Rahmen): immer mit Maske, ohne „darf die KI sehen“ – der Anbieter ist dort frei gewählt. Das Dokument ist die Quelle für Namen ohne Anrede. */
+const uebersetzen = maskeFuerUebersetzung({
+  async tor(text) { const l = await lageLesen(), p = await modul25(); return p ? torSichern(torDerAkte(p, profilBauen(l, false), { texte: l.dokumente.map(dokText), offen: glaetten(text) })) : null; },
+  fremd: fremdFrage, istFremd: (t) => fremdOffen(t),
+});
 
 const datumDe = (iso?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
 const wochentag = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? "" : ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][d.getDay()]; };
@@ -731,7 +738,7 @@ const api = {
   modus: { lesen: modusLesen, schreiben: (m: "maske" | "offen") => { schreiben(MODUS, m === "offen" ? "offen" : "maske"); } },
   schluessel, tag: () => tagLesen(), euro: (eur: number) => eurGenau(eur), euroGrenze: (eur: number) => eurText(eur),
   frei: { lesen: freiLesen, setzen: freiSetzen },
-  profil, gespraech, kopie, zielName: ZIEL_NAME,
+  profil, gespraech, kopie, uebersetzen, zielName: ZIEL_NAME,
   /** 2.28.123 (wie Familienakte app/akte-ki.ts claudeDirekt, Vorschlag DO #177): „Direkt mit Claude“ für den Datei-Organizer im Rahmen.
    *  Derselbe Schlüssel, Anbieter und dieselben Grenzen wie im ✦ (Tagesgrenze vor jeder Anfrage, Kosten danach gebucht). Der Organizer gibt nur
    *  pseudonymisierten Text hinein; VOR dem Senden prüft die Akte trotzdem selbst gegen ihr Profil (leckPruefen) – steht etwas lesbar da, oder

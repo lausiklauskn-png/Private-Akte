@@ -1,24 +1,21 @@
 {
  "repo": "lausiklauskn-png/Workflow-PDF-Pro",
- "commit": "6f9e518186d209ffda58ad41698882066d5462f0",
+ "commit": "e09ac6cd4ca786fd0d6e3fbb116780a43989d740",
  "ordner": "native",
- "abweichend": {
-  "pro-markieren.js": "7fb99d4d7d27d8156133d7bcd9c7b572ef789064",
-  "pro-markieren.css": "7fb99d4d7d27d8156133d7bcd9c7b572ef789064"
- },
  "dateien": {
-  "pro-markieren.js": "c1dd752e39957a6ff87850df3f0077775f7bf3209a8e0fd1f9a79af130f0e24d",
+  "pro-markieren.js": "e980b6ee3c6c69e1d024bdb0ca14753958bd71d77749d7215f6e4287989b65fe",
   "pro-markieren.css": "840f6a387e3946b5e486e2d417b93b0af920452939dd15b498a396eee4dd8b77",
   "pro-zusammen.js": "82cce920bc260f0be661542092f09771c2804626a65ca84f786c5b0f6587534f",
   "pro-zusammen.css": "e527dd4e83924a6bbb3bea8813c093f99940251fff7a895b9c6dc553399ebcb8",
   "pro-ziehen.js": "2f66bdf34bd39fed8b0aff16ba570c968ef2a015f7dec961a810301062cb21ea",
-  "pro-pdf-rein.js": "e0e5edb6ad901759e575774cf828536c64844cb422e80cbc98b3ae779856fb59"
+  "pro-pdf-rein.js": "e0ad3d257e825dfdfd39a5a0584f6a906fc232a2ce53c5d117acdd98636bc828",
+  "native-ocr-schrift.js": "b4b4d6f90a864abdc8186ed53ac832b2ee1627a03aafdef3e6234966917179b4"
  },
  "textkern": {
-  "commit": "7fb99d4d7d27d8156133d7bcd9c7b572ef789064",
+  "commit": "e09ac6cd4ca786fd0d6e3fbb116780a43989d740",
   "dateien": {
-   "HERKUNFT.json": "8c15fccdb98de06c2229806c71ed88735a1291f65a9b7ff31cab3da988def732",
-   "SCHNITTSTELLE.md": "ed84da9178f55dff5cf416f6e85f52b05acdc8f62581310067665d5434807241",
+   "HERKUNFT.json": "3a0fa336edc818e41374274fb96e1856c7bf6e8265b0455eae10121f1109205a",
+   "SCHNITTSTELLE.md": "ff7406a4aba0ddb8afb2eb6b02130cdd4869c3ecbf62a91a3ed87f4bccfad0d5",
    "schriften/Carlito-Bold.ttf": "bb5d20f79b82599ec72983597437373a80f2d2085fa91fc144fd74e876a594db",
    "schriften/Carlito-BoldItalic.ttf": "b32928186c119599e03ca6a1ffc680fdcb7fac95772f4b95d989cf6cd3861517",
    "schriften/Carlito-Italic.ttf": "0b019225e58d702bfedcbd35c21696769f8ee115cb6343f84c2f240312450d1c",
@@ -37,9 +34,9 @@
    "schriften/LiberationSerif-Regular.ttf": "705903ae1382f0150f115d6f10a30f5b2f3d6ade649c474afe6366c39174fb65",
    "schriften/OFL-Carlito.txt": "207ec1cf5426235729d4a5b869377e41b6aacf17abd181480096a1a05ef80b65",
    "schriften/OFL-Liberation.txt": "f32df582a2aab128c07b2f7e36e7b928dc5f6bd82657b905c04f91459f9e5cf9",
-   "text-aendern.js": "ee036ab274082c8a7b46332001f91332a2dcba0a0a0077ad90cef1dd11b1e7c9",
-   "text-bild.js": "45f08713146da2bbd64378c97e8969a9321e716f612af58d9b2a8e16507ca0c6",
-   "text-kern.js": "caa53c3fab7b7fcbd8b93bc5bd1f9ddc55a192737221e7005ecc622ee9038f57",
+   "text-aendern.js": "97584bf17e9332f89373ae1025dd1b5d73802afdba4fcdd83c9bb1dcb1c7aa32",
+   "text-bild.js": "02724392699e34540599ce73cdddf85d1ab0a6e8cc51c76e2d5749c4be76cce5",
+   "text-kern.js": "4e64477f85f14cc0dc0d8fb0baeb13a38df5bd5df94a26402824f99ab60c7427",
    "text-umgebung.js": "1f743fea8d593c4320ff745a5d6d374cc986300de3daa2e076f934fb98327008"
   }
  }
