@@ -273,7 +273,8 @@ function navZeigen(){
   document.body.classList.toggle('nav-zu', navZu());
   $('nav').innerHTML = `<button class="navklapp" data-a="nav-klapp" aria-label="${navZu() ? 'Leiste aufklappen' : 'Leiste einklappen'}" data-tipp="${navZu() ? 'Aufklappen' : 'Einklappen'}">${ic(navZu() ? 'weiter' : 'zurueck')}</button>` + NAV.map(([id,t]) => `<button data-a="geh" data-zu="${id}" ${s.ansicht===id?'aria-current="page"':''}>${ic(id)}<span>${t}</span>${id==='eingang'&&einordnenZahl()?`<span class="zahl">${einordnenZahl()}</span>`:''}</button>`).join('');
 }
-const fuss = () => `<footer class="fuss"><span>© 2026 Family-Projekt</span><a href="./rechtliches.html#impressum">Impressum</a><a href="./rechtliches.html#datenschutz">Datenschutz</a><a href="./rechtliches.html#haftung">Haftungsausschluss</a><a href="./rechtliches.html#lizenz">Lizenz</a></footer>`;
+/* Keine Fußzeile (Klaus 23.12.2026: „in den Einstellungen, da es sich nicht um eine Internetseite handelt … es geht um Platz“): Impressum, Datenschutz, Haftung und Lizenz stehen in
+   rechtliches.html, erreichbar unter ⋯ (zwei Tipps), in den Einstellungen und in der Hilfe. */
 
 /* ---------- Ansichten ---------- */
 function sucheFeld(){
@@ -323,7 +324,7 @@ function faelligTeil(){
 const startReihe = () => { const r = merkLesen('pa_start_reihe_v1', []); const alle = ['ak', 'bereiche']; return [...r.filter(x => alle.includes(x)), ...alle.filter(x => !r.includes(x))]; };
 function vStart(){
   return `${s.frage ? '' : angefangenZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
-  ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}${fuss()}`;
+  ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
    Dieselben fünf Dinge wie „Wo liegt was? › 2 · Der Tresor“ (der Baum bleibt der Hintereingang). Reihenfolge nach Klaus: Termine, E-Mails,
@@ -454,7 +455,7 @@ function vAkten(){
     <section class="ekarte elistekarte"><h3 class="egewaehlt apfad">${pfad.map(esc).join(' <span>›</span> ')}<b>${liste.length}</b></h3>
      ${p && !a && teile[1] !== 'ohne' ? steckbriefTeil(p) : ''}
      ${a ? `<div class="reihe" style="margin:0 12px 6px"><button class="knopf hell klein" data-a="akte-fuellen" data-id="${esc(a)}">${ic('plus')} Unterlagen hineinlegen</button></div>` : ''}
-     <div id="akte-liste" class="eliste">${liste.length ? liste.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (liste.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Noch keine Unterlage.</p>'}</div></section></div>${fuss()}`;
+     <div id="akte-liste" class="eliste">${liste.length ? liste.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (liste.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Noch keine Unterlage.</p>'}</div></section></div>`;
 }
 /* Steckbrief der Person (0.9.4, Familienakte 2.28.75): Kontakt, Ausweise & Nummern (Nummer verdeckt, gültig bis, Foto), weitere Einträge.
    Rechts über den Unterlagen der Person, einklappbar (pa_klapp.stb, ab Werk zu), Zahl daneben. Lesen und Speichern über T().akten –
@@ -566,7 +567,7 @@ const kiRueck = () => { try { return localStorage.getItem('pa_ki_rueckfragen') !
 function vEingang(){
   const n = echtSortiert(offenEinordnen()), kn = kivOffen(), sicher = kn.filter(d => kivAn(kiv.get(d.id))).length;
   return `<h1 class="titel mitki">Eingang <span class="zahlklein">${n.length}</span><span class="kileiste">${kn.length ? `<button class="knopf" data-a="ki-alles" ${sicher ? '' : 'disabled'} data-tipp="Angehakte Vorschläge der KI übernehmen – danach fertig eingeordnet">Alles übernehmen (${sicher})</button>` : ''}${kiNachKnopf()}<button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'} data-tipp="Pseudonymisiert an eine große KI, zurück kommen Vorschläge">Große KI</button><button class="knopf" data-a="stapel" ${T() ? '' : 'disabled'} data-stapel-knopf data-tipp="Viele Seiten auf einmal: trennen, lesen, einordnen – du bestätigst">Stapel prüfen</button></span></h1>
-  <div class="abschnitt" id="eingang-liste"><div class="liste">${n.length ? n.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (n.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Alles eingeordnet.</p>'}</div></div>${fuss()}`;
+  <div class="abschnitt" id="eingang-liste"><div class="liste">${n.length ? n.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (n.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Alles eingeordnet.</p>'}</div></div>`;
 }
 /* Der Baum (Bild und Film aus der Discovery-Seite des Datei-Organizers) */
 function blaetter(id){ return id==='mail' ? 0 : id==='geld' ? (pm.liste || []).length : id==='sort' ? organizer.length : id==='kal' ? (echt.termine || []).length : docs.filter(d => d.bei===id).length; }
@@ -608,7 +609,7 @@ function vBaum(){
    <button class="schild akte" style="left:37%;top:58%" data-a="geh" data-zu="start"><b>${NAME}</b><small>die Akte · ${(echt.liste || []).length} Unterlagen</small></button>
    ${STAEDTE.map(schild).join('')}
    <button class="schild aussen" style="left:0;top:93%" data-a="hinaus-info"><b>→ BookLedgerPro</b><small>Weg nach außen</small></button>${film}</div></div>
-  ${woLiegtWas()}${fuss()}`;
+  ${woLiegtWas()}`;
 }
 
 /* ---------- Fenster ---------- */
@@ -865,7 +866,7 @@ function fMehr(){
   menue(`<div class="lm-kopf"><span>Alle Knöpfe</span><button class="geist lm-zu" data-a="lm-zu" aria-label="Schließen">${ic('zu')}</button></div>
    ${ueber.length ? `<div class="lm-raster lm-ueber" data-zieh-gruppe="lm">${ueber.map(kachel).join('')}</div>` : ''}
    <div class="lm-raster" data-zieh-gruppe="lm">${rest.map(kachel).join('')}</div>
-   <div class="lm-unten"><button data-a="einst" data-ort="akte">${ic('regler')} Einstellungen</button><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
+   <div class="lm-unten"><button data-a="einst" data-ort="akte">${ic('regler')} Einstellungen</button><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button><button data-a="recht">${ic('karte')} Impressum & Datenschutz</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
   lmPassen();
 }
 /* Wörter der Kacheln nie mitten im Wort umbrechen (Klaus' Regel „Texte nie über den Rand“; Abgleich Familienakte 2.28.107 `akPassen`):
@@ -1990,7 +1991,7 @@ function einstZeilen(){
   z('tipps', 'notiz', 'Tooltips an den Knöpfen', 'grau', s.tipps ? 'an' : 'aus', s.tipps);
   z('fassung', 'pfeil', nativUpdates() ? 'Updates' : 'Fassung', upd.neu ? 'rot' : 'grau', upd.neu ? `${upd.neu} da?` : FASSUNG);
   z('hilfe', 'buch', 'Hilfe', 'grau', '');
-  z('recht', 'karte', 'Impressum & Datenschutz', 'grau', '');
+  z('recht', 'karte', 'Impressum, Datenschutz, Haftung', 'grau', '');
   return l;
 }
 const einstListe = () => einstZeilen().map(x => `<button class="ez" data-a="einst-auf" data-id="${x.id}" ${x.aus === undefined ? '' : `role="switch" aria-checked="${!!x.aus}"`}>${ic(x.icon)}<span class="ez-t">${esc(x.t)}</span><span class="ez-z" data-stand="${x.art}">${esc(x.st)}</span>${x.aus === undefined ? ic('weiter') : ''}</button>`).join('');
@@ -2010,10 +2011,12 @@ Object.assign(A, {
  einst: () => fEinst(),
  'einst-auf': async (e) => { const id = e.dataset.id;
    if (id === 'tipps') { s.tipps = !s.tipps; merkSchreiben(TIPPMERK, s.tipps ? 0 : 1); einstNeu(); return; }
+   if (id === 'recht') return A.recht(); // vor zu(): das geht im Verlauf einen Schritt zurück und bräche den Seitenwechsel ab (so bis 0.9.65: der Tipp tat nichts)
    if (EINST_ZIEL[id]) { s.ausEinst = true; await EINST_ZIEL[id](); return; }
    zu();
    if (id === 'personen') A.geh({dataset:{zu:'akten'}}); else if (id === 'copilot') A['einr-ki'](); else if (id === 'farbe') fFarbe('akte'); else if (id === 'leiste') fMehr();
-   else if (id === 'fassung') A['neu-laden'](); else if (id === 'recht') location.href = './rechtliches.html'; },
+   else if (id === 'fassung') A['neu-laden'](); },
+ recht: () => { location.href = './rechtliches.html'; },
 });
 function einrNeu(){ const e = $('einrichten'); if (!e || s.ansicht !== 'start' || s.frage) return; const h = einrichtenLeiste(); if (h !== e.outerHTML) e.outerHTML = h; }
 /* Der Co-Pilot ist kein Fenster: ob ein Schlüssel dazugekommen ist, sieht die Leiste alle paar Sekunden nach (nur solange sie rote Knöpfe trägt). */
@@ -2200,7 +2203,7 @@ function kartenHoehe(){
     if (listeZu && baumZu) { ex.classList.add('beidezu'); continue; } ex.classList.remove('beidezu');
     if (nebeneinander) {
       const oben = ex.getBoundingClientRect().top + scrollY, huelle = ex.closest('#echt') || ex;
-      let darunter = 0; for (let n = huelle.nextElementSibling; n && !n.matches('footer, .fuss'); n = n.nextElementSibling) { const m = getComputedStyle(n); darunter += n.offsetHeight + parseFloat(m.marginTop) + parseFloat(m.marginBottom); }
+      let darunter = 0; for (let n = huelle.nextElementSibling; n && !n.matches('footer'); n = n.nextElementSibling) { const m = getComputedStyle(n); darunter += n.offsetHeight + parseFloat(m.marginTop) + parseFloat(m.marginBottom); }
       const h = Math.max(300, Math.floor(innerHeight - oben - darunter - 18)) + 'px'; l.style.height = r.style.height = h;
     } else { l.style.maxHeight = Math.max(200, Math.floor(innerHeight * 0.5)) + 'px'; r.style.maxHeight = Math.max(320, innerHeight - 70) + 'px'; }
     zurueck();
