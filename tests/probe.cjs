@@ -818,7 +818,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
       await p.evaluate(() => { zu(); delete window.Capacitor; });
       soll(/Hier arbeitest du/.test(t1) && /Hierhin wird gesichert/.test(t1) && /Mehr Möglichkeiten/.test(t1) && !/Pro-Tresor/.test(t1) && /Pro-Tresor/.test(t2) && /in der App auf diesem Gerät/.test(t2) && /noch nicht verbunden/.test(t2) && /verbunden · SD-Karte\/Family_Projekt_de/.test(t3),
         'Tresor & Sicherung: eine Karte (zwei Orte, Mehr Möglichkeiten), in der App mit Pro-Tresor zum Verbinden (' + JSON.stringify({t3}) + ')'); }
-    soll((await p.locator('.fuss a').count())===4,'Fuß-Links');
+    soll((await p.locator('.fuss, footer').count())===0,'keine Fußzeile (Klaus 23.12.2026; Impressum unter ⋯ und in den Einstellungen)');
     await p.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rechtliches.html')); soll((await text()).includes('Impressum'),'rechtliches'); await breit('rechtliches');
     { // Klaus 02.12.2026 (Tablet, 0.9.21): Treffer mit Fundseite („dem Sinn nach“) öffnet zuerst das Fenster, nicht gleich den Leser
       await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.werk'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1');

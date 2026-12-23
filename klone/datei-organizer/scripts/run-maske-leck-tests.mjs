@@ -34,8 +34,10 @@ const BRIEFE = [
   "Schirmchen Versicherung GmbH\nGespräch mit Tore Wiek am 03.11.2026 wegen des Schadens. Rückruf 0170 1234567.",
   // 0.4.52: die Maske der Akte @ e86aa65 fängt die fünf Briefe oben allein – hier zählt die Ergänzung des Organizers
   "Hausliste\nName;Vorname;Telefon\nBrinkholm;Jula;223344\n\nSehr geehrte Frau Jula Brinkholm-Quendel,\nQuendel zahlt morgen, Rückruf (0171) 2345678.",
+  // 0.4.55: ab Maske @ FA dba6a8cd verdeckt sie auch Brief 6 allein. Namen ohne Anrede mitten im Satz meldet sie mit Absicht nur als „möglich“ – die verdeckt die Ergänzung.
+  "Den Schlüssel hat Runa Torfstich abgeholt. Laut Runa Torfstich ist alles erledigt.\nDas Büro liegt am Rathaus-Platz 5 seit Mai.",
 ];
-const GEHEIM = ["Mara", "Testfeld", "Ole Brink", "Brink", "Lindenweg 12", "KD-2024-118833", "Ilva", "Sandmoor", "Birkenweg 3", "Ilka", "Wendhaus", "Mühlenweg 3b", "Tore Wiek", "0170 1234567", "Brinkholm", "Jula", "223344", "Quendel", "2345678"];
+const GEHEIM = ["Mara", "Testfeld", "Ole Brink", "Brink", "Lindenweg 12", "KD-2024-118833", "Ilva", "Sandmoor", "Birkenweg 3", "Ilka", "Wendhaus", "Mühlenweg 3b", "Tore Wiek", "0170 1234567", "Brinkholm", "Jula", "223344", "Quendel", "2345678", "Runa", "Torfstich", "Rathaus-Platz 5"];
 const LESBAR = ["Stadtwerke Nordheim GmbH", "Schirmchen Versicherung GmbH", "412,50 €", "31.12.2026", "88,10 €", "15.01.2027", "Nutzungsvereinbarung", "Abschlag"];
 const noch = (t) => GEHEIM.filter((g) => new RegExp(`(?<![\\p{L}\\p{N}])${g.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(t));
 

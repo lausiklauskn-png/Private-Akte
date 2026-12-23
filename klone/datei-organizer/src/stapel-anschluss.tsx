@@ -21,7 +21,7 @@ import { rahmen } from "./rahmen.ts";
 import { ordnerGemerkt, ordnerInhaltWaehlen, ordnerWieder } from "./ordner-wahl.ts";
 import { lesartJetzt, textNutzenJetzt } from "./lese-wahl.ts";
 import { lesezeitMerken } from "./lernbericht.ts";
-import { mitGenau } from "./lesekern.ts";
+import { genauAusfall, mitGenau } from "./lesekern.ts";
 import { STAPEL_PROGRAMM, STAPEL_SEITEN_DB, STAPEL_SPEICHER, STAPEL_STAND_DB, STAPEL_TEXTE } from "./stapel-namen.ts";
 
 let pdfLib: Promise<PdfLib> | null = null;
@@ -90,7 +90,7 @@ export const stapelDiensteDo = stapelDienste({
   // 2.28.130 (Tempo): im Rahmen die Genau-Erkennung der Hülle (DO_RAHMEN.ocrGenau); ohne sie entscheidet weiter die Akte (null)
   ocrGenau: async (c) => {
     if (lesartJetzt() === "genau") return null;
-    const r = rahmen(); if (r?.ocr && !r.ocrGenau) return null;
+    const r = rahmen(); if (r?.ocr && !r.ocrGenau) return null; if (!r?.ocrGenau && genauAusfall()) return null; // „Genau“ ist ausgefallen: nicht noch einmal warten
     herzschlag(); const t0 = performance.now(); const z = r?.ocrGenau ? await r.ocrGenau(c) : await mitGenau(() => ocrZeilen(c)); herzschlag();
     lesezeitMerken("genau", performance.now() - t0);
     return z.map((x) => ({ text: x.text, y: x.y, x: x.x, w: x.w, h: x.h, ...(x.unsicher ? { unsicher: x.unsicher } : {}) }));

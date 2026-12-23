@@ -7,14 +7,14 @@ import type { Tor } from "./kikern/lauf.ts";
 export type FeldInfo = { label?: string; typ?: string; teil?: "label" | "wert" };
 export type MaskeInfo = { zweck?: "seite" | "gegenprobe" | "eintraege"; dok?: string | null; von?: string; nach?: string; felder?: FeldInfo[]; /** Text des ganzen Dokuments, von der Brücke */ dokText?: string };
 export type MaskeErgebnis = { texte: string[]; sperre: string; zurueck: (antworten: string[]) => Promise<string[]> };
-type Umgebung = { /** Tor der Akte; `text` = das Dokument, dessen Namen gelten */ tor: (text: string) => Promise<Tor | null> };
-type Gelernt = { text: string; /** Tor zu diesem Text, höchstens TOR_MS alt: je Seite neu zu lernen, hielte ein langes Dokument auf */ tor?: { fuer: string; seit: number; tor: Tor }; map: Record<string, string>; geprueft: boolean };
+type Umgebung = { /** Tor der Akte; `text` = das Dokument, dessen Namen gelten */ tor: (text: string) => Promise<Tor | null>; /** true = darf hinaus (deutsch oder bestätigt) */ fremd: (verdeckt: string) => Promise<boolean>; istFremd: (verdeckt: string) => boolean };
+type Gelernt = { text: string; /** Tor zu diesem Text, höchstens TOR_MS alt: je Seite neu zu lernen, hielte ein langes Dokument auf */ tor?: { fuer: string; seit: number; tor: Tor }; map: Record<string, string>; erlaubt: boolean; geprueft: boolean };
 
 const SATZ = {
   maske: "Die Maske ließ sich nicht laden. Es geht nichts hinaus.",
   leck: "Eine Angabe ließ sich nicht sicher verdecken. Es geht nichts hinaus.",
   felder: "Die Einträge ließen sich nicht zuordnen. Es geht nichts hinaus.",
-  fremd: "Der Text ist nicht deutsch, darin verdeckt die Maske Namen und Nummern nicht sicher.",
+  fremd: "Nicht weitergegeben – der Text ist in einer anderen Sprache.",
   antwort: "Die Antwort enthält unbekannte Platzhalter.",
 };
 const MARKE = /⟦[^⟦⟧\n]*⟧/g, TEXT_MAX = 200_000, DOKS_MAX = 20, TOR_MS = 120_000, NAME = /^⟦(?:NAME|PERSON)-/;
@@ -25,16 +25,9 @@ const PERSOENLICH = /name|geb(?:oren|urt)|\bgeb\b|anschrift|adresse|stra(?:ß|ss
 /** Darf ein gefundener Wert auch an anderen Stellen verdeckt werden? Kurzes und einzelne gewöhnliche Wörter nicht (Namen erkennt das Tor selbst wieder). */
 const ueberall = (k: string, w: string) => w.trim().length >= 4 && (/\d/.test(w) || /\S\s+\S/.test(w.trim()) || (/@/.test(w) && !NAME.test(k)));
 
-/** Grob und im Zweifel streng: überwiegend andere Schrift, oder die kleinen Wörter einer anderen Sprache statt der deutschen. Nur bis zur Rückfrage der Familienakte (lib/fremdsprache.ts). */
-const DE = /^(?:der|die|das|und|ist|nicht|mit|für|auf|von|den|dem|ein|eine|einen|zu|im|am|bei|bitte|sie|wir|ihre?n?|vom|zum|zur|oder|auch|wird|werden|sind|haben|bis|nach|über|sehr|geehrte[rn]?|damen|herren)$/, ANDERE = /^(?:the|of|to|you|your|for|please|we|are|this|with|dear|le|les|et|vous|votre|pour|est|une|du|el|los|las|y|su|por|con|il|per|di|che|non|na|nie|się|do|jest|pan[ia]?|ve|bir|için|het|een|van|niet|voor|och|att|som)$/;
-export function nichtDeutsch(text: string): boolean {
-  const buchst = text.match(/\p{L}/gu)?.length || 0, latein = text.match(/\p{Script=Latin}/gu)?.length || 0; if (buchst - latein > 5 && (buchst - latein) / buchst > 0.15) return true;
-  const w = (text.toLocaleLowerCase("de").match(/\p{L}+/gu) || []), de = w.filter((x) => DE.test(x)).length, an = w.filter((x) => ANDERE.test(x)).length;
-  return (an >= 2 && an > de) || (w.length >= 25 && de === 0);
-}
 export function maskeFuerUebersetzung(u: Umgebung) {
   const doks = new Map<string, Gelernt>();
-  const stand = (dok: string | null | undefined): Gelernt => { const g = (dok && doks.get(dok)) || { text: "", map: {}, geprueft: false }; if (dok) { doks.delete(dok); doks.set(dok, g); while (doks.size > DOKS_MAX) doks.delete(doks.keys().next().value as string); } return g; };
+  const stand = (dok: string | null | undefined): Gelernt => { const g = (dok && doks.get(dok)) || { text: "", map: {}, erlaubt: false, geprueft: false }; if (dok) { doks.delete(dok); doks.set(dok, g); while (doks.size > DOKS_MAX) doks.delete(doks.keys().next().value as string); } return g; };
   /** Schon Gefundenes gleich durch seinen Platzhalter ersetzen, die längsten zuerst. */
   const bekannt = (t: string, map: Record<string, string>) => { for (const [k, w] of Object.entries(map).filter(([k, w]) => ueberall(k, w)).sort((a, b) => b[1].length - a[1].length)) t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${reText(w)}(?![\\p{L}\\p{N}])`, "giu"), () => k); return t; };
   async function verdecken(texte: string[], info: MaskeInfo = {}): Promise<MaskeErgebnis> {
@@ -62,8 +55,11 @@ export function maskeFuerUebersetzung(u: Umgebung) {
       }
       // 3. Steht etwas Gefundenes noch lesbar da, geht nichts hinaus
       const rest = aus.join("\n").replace(MARKE, "⟦⟧"); if (aus.length !== ein.length || bekannt(rest, g.map) !== rest) return zu("leck");
-      // Andere Sprache: bis die Akte danach fragen kann (kommt mit der Familienakte 2.28.138, 0.9.65), geht nichts hinaus. Die Gegenprobe ist immer übersetzt; ihre Namen kamen eben erst aus den Platzhaltern zurück.
-      if (!(info.zweck === "gegenprobe" && g.geprueft) && ((info.zweck !== "gegenprobe" && !!info.von && info.von !== "de") || nichtDeutsch(ein.join("\n")))) return zu("fremd");
+      // Andere Sprache: fragen, je Dokument einmal, mit allem, was davon hinausginge. Die Gegenprobe ist immer übersetzt; ihre Namen kamen eben erst aus den Platzhaltern zurück.
+      const hin = aus.join("\n"); if (!g.erlaubt && !(info.zweck === "gegenprobe" && g.geprueft) && u.istFremd(hin)) {
+        let zeigen = hin; if (info.dokText) { const w = tor.verdecken(bekannt(info.dokText, g.map), g.map); if (!w.leck && u.istFremd(w.text)) zeigen = w.text; }
+        if (!await u.fremd(zeigen)) return zu("fremd"); if (info.dok) g.erlaubt = true;
+      }
       g.geprueft = true; const map = { ...g.map };
       return { texte: aus, sperre: "", zurueck: async (antworten) => Array.from(antworten, (a) => {
         const werte: string[] = [], t = String(a ?? "").replace(MARKE, (m) => Object.hasOwn(fest, m) ? `\uE020${werte.push(fest[m]) - 1}\uE021` : m), r = tor.zurueck(t, map);

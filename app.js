@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.65', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.66', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -273,7 +273,8 @@ function navZeigen(){
   document.body.classList.toggle('nav-zu', navZu());
   $('nav').innerHTML = `<button class="navklapp" data-a="nav-klapp" aria-label="${navZu() ? 'Leiste aufklappen' : 'Leiste einklappen'}" data-tipp="${navZu() ? 'Aufklappen' : 'Einklappen'}">${ic(navZu() ? 'weiter' : 'zurueck')}</button>` + NAV.map(([id,t]) => `<button data-a="geh" data-zu="${id}" ${s.ansicht===id?'aria-current="page"':''}>${ic(id)}<span>${t}</span>${id==='eingang'&&einordnenZahl()?`<span class="zahl">${einordnenZahl()}</span>`:''}</button>`).join('');
 }
-const fuss = () => `<footer class="fuss"><span>© 2026 Family-Projekt</span><a href="./rechtliches.html#impressum">Impressum</a><a href="./rechtliches.html#datenschutz">Datenschutz</a><a href="./rechtliches.html#haftung">Haftungsausschluss</a><a href="./rechtliches.html#lizenz">Lizenz</a></footer>`;
+/* Keine Fußzeile (Klaus 23.12.2026: „in den Einstellungen, da es sich nicht um eine Internetseite handelt … es geht um Platz“): Impressum, Datenschutz, Haftung und Lizenz stehen in
+   rechtliches.html, erreichbar unter ⋯ (zwei Tipps), in den Einstellungen und in der Hilfe. */
 
 /* ---------- Ansichten ---------- */
 function sucheFeld(){
@@ -323,7 +324,7 @@ function faelligTeil(){
 const startReihe = () => { const r = merkLesen('pa_start_reihe_v1', []); const alle = ['ak', 'bereiche']; return [...r.filter(x => alle.includes(x)), ...alle.filter(x => !r.includes(x))]; };
 function vStart(){
   return `${s.frage ? '' : angefangenZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
-  ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}${fuss()}`;
+  ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
    Dieselben fünf Dinge wie „Wo liegt was? › 2 · Der Tresor“ (der Baum bleibt der Hintereingang). Reihenfolge nach Klaus: Termine, E-Mails,
@@ -454,7 +455,7 @@ function vAkten(){
     <section class="ekarte elistekarte"><h3 class="egewaehlt apfad">${pfad.map(esc).join(' <span>›</span> ')}<b>${liste.length}</b></h3>
      ${p && !a && teile[1] !== 'ohne' ? steckbriefTeil(p) : ''}
      ${a ? `<div class="reihe" style="margin:0 12px 6px"><button class="knopf hell klein" data-a="akte-fuellen" data-id="${esc(a)}">${ic('plus')} Unterlagen hineinlegen</button></div>` : ''}
-     <div id="akte-liste" class="eliste">${liste.length ? liste.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (liste.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Noch keine Unterlage.</p>'}</div></section></div>${fuss()}`;
+     <div id="akte-liste" class="eliste">${liste.length ? liste.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (liste.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Noch keine Unterlage.</p>'}</div></section></div>`;
 }
 /* Steckbrief der Person (0.9.4, Familienakte 2.28.75): Kontakt, Ausweise & Nummern (Nummer verdeckt, gültig bis, Foto), weitere Einträge.
    Rechts über den Unterlagen der Person, einklappbar (pa_klapp.stb, ab Werk zu), Zahl daneben. Lesen und Speichern über T().akten –
@@ -566,7 +567,7 @@ const kiRueck = () => { try { return localStorage.getItem('pa_ki_rueckfragen') !
 function vEingang(){
   const n = echtSortiert(offenEinordnen()), kn = kivOffen(), sicher = kn.filter(d => kivAn(kiv.get(d.id))).length;
   return `<h1 class="titel mitki">Eingang <span class="zahlklein">${n.length}</span><span class="kileiste">${kn.length ? `<button class="knopf" data-a="ki-alles" ${sicher ? '' : 'disabled'} data-tipp="Angehakte Vorschläge der KI übernehmen – danach fertig eingeordnet">Alles übernehmen (${sicher})</button>` : ''}${kiNachKnopf()}<button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'} data-tipp="Pseudonymisiert an eine große KI, zurück kommen Vorschläge">Große KI</button><button class="knopf" data-a="stapel" ${T() ? '' : 'disabled'} data-stapel-knopf data-tipp="Viele Seiten auf einmal: trennen, lesen, einordnen – du bestätigst">Stapel prüfen</button></span></h1>
-  <div class="abschnitt" id="eingang-liste"><div class="liste">${n.length ? n.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (n.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Alles eingeordnet.</p>'}</div></div>${fuss()}`;
+  <div class="abschnitt" id="eingang-liste"><div class="liste">${n.length ? n.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (n.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Alles eingeordnet.</p>'}</div></div>`;
 }
 /* Der Baum (Bild und Film aus der Discovery-Seite des Datei-Organizers) */
 function blaetter(id){ return id==='mail' ? 0 : id==='geld' ? (pm.liste || []).length : id==='sort' ? organizer.length : id==='kal' ? (echt.termine || []).length : docs.filter(d => d.bei===id).length; }
@@ -608,7 +609,7 @@ function vBaum(){
    <button class="schild akte" style="left:37%;top:58%" data-a="geh" data-zu="start"><b>${NAME}</b><small>die Akte · ${(echt.liste || []).length} Unterlagen</small></button>
    ${STAEDTE.map(schild).join('')}
    <button class="schild aussen" style="left:0;top:93%" data-a="hinaus-info"><b>→ BookLedgerPro</b><small>Weg nach außen</small></button>${film}</div></div>
-  ${woLiegtWas()}${fuss()}`;
+  ${woLiegtWas()}`;
 }
 
 /* ---------- Fenster ---------- */
@@ -865,7 +866,7 @@ function fMehr(){
   menue(`<div class="lm-kopf"><span>Alle Knöpfe</span><button class="geist lm-zu" data-a="lm-zu" aria-label="Schließen">${ic('zu')}</button></div>
    ${ueber.length ? `<div class="lm-raster lm-ueber" data-zieh-gruppe="lm">${ueber.map(kachel).join('')}</div>` : ''}
    <div class="lm-raster" data-zieh-gruppe="lm">${rest.map(kachel).join('')}</div>
-   <div class="lm-unten"><button data-a="einst" data-ort="akte">${ic('regler')} Einstellungen</button><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
+   <div class="lm-unten"><button data-a="einst" data-ort="akte">${ic('regler')} Einstellungen</button><button data-a="einrichten" data-ort="akte">${ic('haken')} Einrichten</button><button data-a="recht">${ic('karte')} Impressum & Datenschutz</button>${leisteEigen() ? `<button data-a="kopfleiste-reset">${ic('zurueck')} Leiste zurücksetzen</button>` : ''}</div>`, 'leistenmenue');
   lmPassen();
 }
 /* Wörter der Kacheln nie mitten im Wort umbrechen (Klaus' Regel „Texte nie über den Rand“; Abgleich Familienakte 2.28.107 `akPassen`):
@@ -1700,8 +1701,8 @@ Object.assign(A, {
      $('ki-wer').hidden = !r.wer.length; $('ki-wer-zahl').textContent = r.wer.length ? `(${r.wer.length})` : ''; $('ki-wer-liste').innerHTML = r.wer.map(([t, w]) => `<li><code>${esc(t)}</code> = ${esc(w)}</li>`).join(''); $('ki-info').textContent = `${rest ? `Teil: ${st.length} von ${alle.length} · ` : ''}${r.anzahl} pseudonymisiert${r.liste.length ? ` · ${r.liste.length} nicht an die KI gegangen (Liste unten)` : ''}${r.ohneText ? ` · ${r.ohneText} ohne lesbaren Text` : ''}. Namen, Anschriften und Nummern sind Platzhalter, Firmen bleiben lesbar.`; e.disabled = false; }
    catch (err) { $('ki-info').textContent = fehlerText(err); e.disabled = false; } },
  'ki-auch-verdecken': () => { try { kiVerdecken = [...new Set([...kiVerdecken, ...JSON.parse($('ki-zurueck').dataset.werte || '[]')])]; } catch { /* Liste fehlt */ } document.querySelector('[data-a=ki-auftrag]')?.click(); },
- 'ki-ziel': async e => { let ok = true; try { await navigator.clipboard.writeText(kiText); } catch { ok = false; } $('ki-info').textContent = ok ? 'Auftrag kopiert – bei der KI einfügen und senden, dann die Antwort hier einfügen.' : 'Kopieren ging nicht – „Als Datei“ nehmen.'; if (e.dataset.url) window.open(e.dataset.url, '_blank', 'noopener,noreferrer'); },
- 'ki-datei': () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kiText], { type: 'text/markdown;charset=utf-8' })); a.download = 'Sortieren-Private-Akte.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); },
+ 'ki-ziel': async e => { if (!await window.PAFremdFrage(kiText)) { $('ki-info').textContent = T().fremd.nein; return; } let ok = true; try { await navigator.clipboard.writeText(kiText); } catch { ok = false; } $('ki-info').textContent = ok ? 'Auftrag kopiert – bei der KI einfügen und senden, dann die Antwort hier einfügen.' : 'Kopieren ging nicht – „Als Datei“ nehmen.'; if (e.dataset.url) window.open(e.dataset.url, '_blank', 'noopener,noreferrer'); },
+ 'ki-datei': async () => { if (!await window.PAFremdFrage(kiText)) { $('ki-info').textContent = T().fremd.nein; return; } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kiText], { type: 'text/markdown;charset=utf-8' })); a.download = 'Sortieren-Private-Akte.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); },
  'ki-lesen': () => { const r = T().kisort.lesen($('ki-antwort').value || ''); for (const v of r.vorschlaege) if (v.docId) kiv.set(v.docId, v); kivMerken();
    $('ki-meldungen').innerHTML = r.meldungen.slice(0, 12).map(m => `<li>${esc(m)}</li>`).join('');
    const fehlt = T().kisort.fehlend().length;
@@ -1990,7 +1991,7 @@ function einstZeilen(){
   z('tipps', 'notiz', 'Tooltips an den Knöpfen', 'grau', s.tipps ? 'an' : 'aus', s.tipps);
   z('fassung', 'pfeil', nativUpdates() ? 'Updates' : 'Fassung', upd.neu ? 'rot' : 'grau', upd.neu ? `${upd.neu} da?` : FASSUNG);
   z('hilfe', 'buch', 'Hilfe', 'grau', '');
-  z('recht', 'karte', 'Impressum & Datenschutz', 'grau', '');
+  z('recht', 'karte', 'Impressum, Datenschutz, Haftung', 'grau', '');
   return l;
 }
 const einstListe = () => einstZeilen().map(x => `<button class="ez" data-a="einst-auf" data-id="${x.id}" ${x.aus === undefined ? '' : `role="switch" aria-checked="${!!x.aus}"`}>${ic(x.icon)}<span class="ez-t">${esc(x.t)}</span><span class="ez-z" data-stand="${x.art}">${esc(x.st)}</span>${x.aus === undefined ? ic('weiter') : ''}</button>`).join('');
@@ -2010,10 +2011,12 @@ Object.assign(A, {
  einst: () => fEinst(),
  'einst-auf': async (e) => { const id = e.dataset.id;
    if (id === 'tipps') { s.tipps = !s.tipps; merkSchreiben(TIPPMERK, s.tipps ? 0 : 1); einstNeu(); return; }
+   if (id === 'recht') return A.recht(); // vor zu(): das geht im Verlauf einen Schritt zurück und bräche den Seitenwechsel ab (so bis 0.9.65: der Tipp tat nichts)
    if (EINST_ZIEL[id]) { s.ausEinst = true; await EINST_ZIEL[id](); return; }
    zu();
    if (id === 'personen') A.geh({dataset:{zu:'akten'}}); else if (id === 'copilot') A['einr-ki'](); else if (id === 'farbe') fFarbe('akte'); else if (id === 'leiste') fMehr();
-   else if (id === 'fassung') A['neu-laden'](); else if (id === 'recht') location.href = './rechtliches.html'; },
+   else if (id === 'fassung') A['neu-laden'](); },
+ recht: () => { location.href = './rechtliches.html'; },
 });
 function einrNeu(){ const e = $('einrichten'); if (!e || s.ansicht !== 'start' || s.frage) return; const h = einrichtenLeiste(); if (h !== e.outerHTML) e.outerHTML = h; }
 /* Der Co-Pilot ist kein Fenster: ob ein Schlüssel dazugekommen ist, sieht die Leiste alle paar Sekunden nach (nur solange sie rote Knöpfe trägt). */
@@ -2200,7 +2203,7 @@ function kartenHoehe(){
     if (listeZu && baumZu) { ex.classList.add('beidezu'); continue; } ex.classList.remove('beidezu');
     if (nebeneinander) {
       const oben = ex.getBoundingClientRect().top + scrollY, huelle = ex.closest('#echt') || ex;
-      let darunter = 0; for (let n = huelle.nextElementSibling; n && !n.matches('footer, .fuss'); n = n.nextElementSibling) { const m = getComputedStyle(n); darunter += n.offsetHeight + parseFloat(m.marginTop) + parseFloat(m.marginBottom); }
+      let darunter = 0; for (let n = huelle.nextElementSibling; n && !n.matches('footer'); n = n.nextElementSibling) { const m = getComputedStyle(n); darunter += n.offsetHeight + parseFloat(m.marginTop) + parseFloat(m.marginBottom); }
       const h = Math.max(300, Math.floor(innerHeight - oben - darunter - 18)) + 'px'; l.style.height = r.style.height = h;
     } else { l.style.maxHeight = Math.max(200, Math.floor(innerHeight * 0.5)) + 'px'; r.style.maxHeight = Math.max(320, innerHeight - 70) + 'px'; }
     zurueck();
@@ -2408,6 +2411,37 @@ function richterAus(w){ let d; try { d = w.document; if (!d || !d.documentElemen
   const weg = e => { if (e && e.style) e.style.setProperty('display', 'none', 'important'); }, sehen = () => { d.querySelectorAll(RICHTER_ORTE).forEach(weg); d.querySelectorAll('button').forEach(b => { if (RICHTER_WORT.test(b.textContent)) weg(b.parentElement && b.parentElement.querySelector('select,input[type=password]') ? b.parentElement : b); });
     d.querySelectorAll('iframe').forEach(f => { if (f.__paRichter) return; f.__paRichter = true; const hin = () => { try { richterAus(f.contentWindow); } catch { /* fremd */ } }; f.addEventListener('load', hin); hin(); }); };
   let dran = false; new w.MutationObserver(() => { if (dran) return; dran = true; w.setTimeout(() => { dran = false; sehen(); }, 60); }).observe(d.documentElement, { childList:true, subtree:true }); sehen(); }
+/* Private Brain im Rahmen: KI nur mit Maske (0.9.66, HS5 23.12.2026). Mit eigenem Schlüssel gingen Dateitext („KI zu …“) und Bilder (Texterkennung über Mistral und Google Vision,
+   Bildbeschreibung) unverdeckt hinaus. Hier zu; offen bleiben nur die Mail-Wege, die vorher verdecken. Gesperrt ist der Versand selbst: Texte an Mistral gehen nur, wenn der Aufruf aus einem
+   der Mail-Skripte kommt – ein neuer Weg im Klon ist damit von selbst zu. Der Klon bleibt gleich; ohne Cloud nimmt er, was auf dem Gerät da ist. */
+const KI_ZU = 'In der Privaten Akte gesperrt: Der Inhalt ginge unverdeckt an die KI.', KI_MAIL_WEGE = /\/(?:mail-workspace|native-mail-ai|native-mail-translation)\.js/;
+function kiNurMitMaske(w){ let d; try { d = w.document; if (!d || !d.documentElement || !/^https?:$/.test(w.location.protocol)) return; } catch { return; } // fremde oder leere Seite
+  if (!w.__paKiZu) { w.__paKiZu = { mail:false }; const holen = w.fetch;
+    w.fetch = function (u, o) { let ziel = ''; try { ziel = new w.URL(String((u && u.url) || u), d.baseURI).href; } catch { /* der Browser meldet es */ }
+      const bild = /^https:\/\/([a-z0-9-]*vision\.googleapis\.com|api\.mistral\.ai\/v1\/ocr)/i.test(ziel) || (/^https:\/\/api\.mistral\.ai\//i.test(ziel) && (typeof (o && o.body) !== 'string' || /"image_url"/.test(o.body)));
+      if (bild || (/^https:\/\/api\.mistral\.ai\//i.test(ziel) && !w.__paKiZu.mail)) return Promise.reject(new w.Error(KI_ZU));
+      return holen.apply(this, arguments); };
+    new w.MutationObserver(() => { if (!w.__paKiZu.dran) { w.__paKiZu.dran = true; w.setTimeout(() => { w.__paKiZu.dran = false; kiNurMitMaske(w); }, 60); } }).observe(d.documentElement, { childList:true, subtree:true }); }
+  const setzen = (n, f) => { const alt = w[n]; if (typeof alt !== 'function' || alt.__paKiZu) return; const neu = f(alt); neu.__paKiZu = true; w[n] = neu; };
+  setzen('mistralChat', alt => function () { if (!KI_MAIL_WEGE.test(new w.Error().stack || '')) return Promise.reject(new w.Error(KI_ZU)); w.__paKiZu.mail = true; try { return alt.apply(this, arguments); } finally { w.__paKiZu.mail = false; } });
+  for (const n of ['mistralOcr', 'mistralOcrPdf', 'googleVisionEU', 'mistralDescribe']) setzen(n, () => () => Promise.reject(new w.Error(KI_ZU)));
+  setzen('euCaptionOn', () => () => false); // sonst startete das Modell auf dem Gerät nicht
+  const satz = (nach, id, text) => { if (!nach || d.getElementById(id)) return; const e = d.createElement('p'); e.id = id; e.className = 'hint'; e.setAttribute('role', 'note'); e.textContent = text; nach.after(e); };
+  setzen('openKiModal', alt => function () { const r = alt.apply(this, arguments); for (const i of ['kiQ', 'kiSum', 'kiAsk']) { const e = d.getElementById(i); if (e) e.disabled = true; }
+    const zeile = d.getElementById('kiQ')?.previousElementSibling; if (zeile) { zeile.id = 'pa-ki-grund'; zeile.textContent = `${KI_ZU} Fragen zu Unterlagen beantwortet der Co-Pilot der Akte, dort werden Namen und Nummern vorher verdeckt.`; } return r; });
+  const wahl = d.getElementById('aiProvider'), eu = d.getElementById('capEU');
+  if (wahl) { const g = wahl.querySelector('option[value="google"]'); if (g) g.disabled = true; satz(wahl.closest('label') || wahl, 'pa-ki-ocr-grund', 'In der Privaten Akte gilt der Schlüssel nur für Mails (Schreiben und Übersetzen, vorher verdeckt). Texterkennung über Mistral und Google ist gesperrt: Bilder lassen sich nicht verdecken.'); }
+  if (eu) { eu.disabled = true; satz(eu.closest('.switch') || eu, 'pa-ki-bild-grund', 'In der Privaten Akte gesperrt: Bilder lassen sich nicht verdecken. Die Beschreibung auf dem Gerät bleibt.'); }
+  d.querySelectorAll('iframe').forEach(f => { if (f.__paKiZu) return; f.__paKiZu = true; const hin = () => kiNurMitMaske(f.contentWindow); f.addEventListener('load', hin); hin(); }); }
+/* So früh wie möglich, nicht erst bei „load“: Private Brain beschreibt vorgemerkte Fotos schon beim Start. Nach jedem Neuladen im Rahmen von vorn (die alte Seite zählt nicht). */
+function kiWache(f){ let uhr = 0, alt = null; const los = () => { clearInterval(uhr); const ende = Date.now() + 120000; uhr = setInterval(() => { if (!f.isConnected || Date.now() > ende) return clearInterval(uhr); nach(); }, 10); };
+  const nach = () => { try { const w = f.contentWindow; kiNurMitMaske(w); const z = w.__paKiZu; if (!z || z === alt) return; if (!z.gehoert) { z.gehoert = true; w.addEventListener('pagehide', () => { alt = z; los(); }); } if (w.document.readyState === 'complete') clearInterval(uhr); } catch { clearInterval(uhr); } };
+  f.addEventListener('load', nach); los(); }
+/* Windows bis 0.9.65: die Quellseite von Private Brain meldete im Paket ihren eigenen Service Worker an, der zuerst aus seinem Vorrat antwortet – nach dem Update käme die alte Seite
+   (mit der alten Pinnwand) wieder. In der App gleich beim Start abmelden, nur diesen einen; ist das beim Öffnen noch nicht fertig, wartet der Rahmen höchstens 1,5 s. Im Browser gehört er der eigenen App, dort nie. */
+let brainVorrat = null, brainVorratFertig = false;
+function brainVorratWeg(){ return brainVorrat || (brainVorrat = Promise.race([(async () => { try { for (const r of await navigator.serviceWorker.getRegistrations()) if (/\/klone\/privat-brain-pro\/$/.test(new URL(r.scope).pathname)) await r.unregister(); for (const k of await caches.keys()) if (k.startsWith('private-brain-')) await caches.delete(k); } catch { /* ohne Service Worker nichts zu tun */ } })(), new Promise(o => setTimeout(o, 1500))]).then(() => { brainVorratFertig = true; })); }
+if (window.PA_PRO && !window.__paVorratAlt) brainVorratWeg();
 function fRahmen(was, frage = '', dateien = null){
   const r = RAHMEN[was]; zu(); rahmen.was = was; if (was === 'kalender' && $('kalender-frage')) $('kalender-frage').remove(); rahmen.wartet = dateien;
   $('rahmenort').innerHTML = `<div class="rahmenfenster" style="${r.stil}" role="dialog" aria-modal="true" aria-label="${r.name}">
@@ -2418,7 +2452,8 @@ function fRahmen(was, frage = '', dateien = null){
   const f = $('rahmen');
   if (rahmenAlt && !r.url) { const alt = rahmenAlt; alt.then(() => { if ($('rahmen') === f) f.src = adresse; }); } // der alte schreibt noch: erst danach laden, sonst sieht der neue den Stand davor
   f.addEventListener('load', () => richterAus(f.contentWindow));
-  if (r.url) { f.src = r.url + (frage.startsWith('#') ? frage : ''); return; } // #mail: Private Brain gleich im Postfach (P16b)
+  if (was === 'brain') kiWache(f);
+  if (r.url) { const hin = () => { if ($('rahmen') === f) f.src = r.url + (frage.startsWith('#') ? frage : ''); }; if (window.PA_PRO && was === 'brain' && !brainVorratFertig && !window.__paVorratAlt) brainVorratWeg().then(hin); else hin(); return; } // #mail: Private Brain gleich im Postfach (P16b)
   f.addEventListener('load', () => { try { const w = f.contentWindow; if (!w.document.documentElement.dataset.paEingebettet && /(~rahmen|\/|\/index\.html)$/.test(w.location.pathname)) f.src = `./rahmen/${r.seite}?v=${FASSUNG}`; } catch { /* fremde Seite: bleibt */ } });
   if (!rahmenAlt) f.src = adresse;
 }
@@ -2559,8 +2594,32 @@ A['echt-wfpdf'] = async e => {
 /* Haken für den Datei-Organizer im Rahmen (2.28.123, wie window.FamilienakteRahmen der Familienakte; Brücke rahmen/organizer-bruecke.js):
    Leck-Prüfung, „Person = du“ und Gesundheit aus tresor.js (src/rahmen-akte.ts), „Direkt mit Claude“ aus ki.js (erst bei Bedarf geladen). */
 const kiFuerRahmen = async () => { if (!window.PrivateAkteKI) { if (!window.PAKiLaden) throw new Error('Der Co-Pilot ist nicht geladen.'); await window.PAKiLaden(); } return window.PrivateAkteKI; };
+/* Text in einer anderen Sprache geht nur nach einem ausdrücklichen Ja an eine KI (0.9.64, HS5 22.12.2026): die Maske verdeckt darin nicht sicher. EIN Fenster für alle Wege, auch aus den
+   Rahmen (src/fremd-frage.ts): Co-Pilot, Kopieren, „Mit großer KI sortieren“, Stapel prüfen, Datei-Organizer. Gezeigt wird genau der verdeckte Text; Enter, Esc und Zurück heißen Nein. */
+const fremd = { reihe: Promise.resolve(), antwort: null };
+function fremdZu(ja){ const n = $('fremdfrage'), a = fremd.antwort; if (!n || !a) return; fremd.antwort = null; n.remove(); a(ja === true); }
+/* Die fremden Zeilen sind markiert, das Feld steht gleich an der ersten – davor kommt sonst nur die feste Anleitung des Auftrags. */
+function fremdText(text){ const z = text.split('\n').map(t => ({t, m:T().fremd.offen(t)}));
+  if (!z.some(x => x.m)) { let a = 0, b = z.length; while (a < b) { const m = (a + b) >> 1; if (T().fremd.offen(z.slice(0, m + 1).map(x => x.t).join('\n'))) b = m; else a = m + 1; } if (z[a]) z[a].m = true; }
+  const ab = Math.max(0, z.findIndex(x => x.m)); let n = 0; const teil = z.filter((x, i) => i < ab || (n += x.t.length) < 20000);
+  return teil.map(x => x.m ? `<mark>${esc(x.t)}</mark>` : esc(x.t)).join('\n') + (teil.length < z.length ? ' …' : ''); }
+function fremdFenster(text){ return new Promise(ok => {
+  const [titel, satz] = T().fremd.frage.split('\n\n'), vor = document.activeElement, n = document.createElement('div');
+  fremd.antwort = ja => { try { if (vor && vor.isConnected) vor.focus({preventScroll:true}); } catch { /* war im Rahmen */ } ok(ja); };
+  n.id = 'fremdfrage'; n.className = 'schleier'; n.innerHTML = `<div class="fenster" role="alertdialog" aria-modal="true" aria-labelledby="ff-titel" aria-describedby="ff-satz"><div class="fkopf"><h2 id="ff-titel">${esc(titel)}</h2></div>
+    <p id="ff-satz">${esc(satz)}</p><b class="ff-was">Das ginge hinaus:</b><pre tabindex="0">${fremdText(text)}</pre>
+    <div class="reihe"><button class="knopf" type="button" data-ff="nein">Nicht weitergeben</button><button class="knopf hell" type="button" data-ff="ja">Trotzdem weitergeben</button></div></div>`;
+  n.addEventListener('click', ev => { ev.stopPropagation(); const k = ev.target.closest('[data-ff]'); if (k) fremdZu(k.dataset.ff === 'ja'); else if (ev.target === n) fremdZu(false); });
+  n.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); fremdZu(false); }
+    if (ev.key === 'Tab') { const l = [...n.querySelectorAll('pre,button')], i = l.indexOf(document.activeElement); ev.preventDefault(); l[(i + (ev.shiftKey ? -1 : 1) + l.length) % l.length].focus(); } });
+  document.body.appendChild(n); n.querySelector('[data-ff=nein]').focus({preventScroll:true});
+  const feld = n.querySelector('pre'), marke = feld.querySelector('mark'); if (marke) feld.scrollTop = Math.max(0, marke.offsetTop - feld.offsetTop - 10); }); }
+window.PAFremdFrage = text => { const t = String(text || ''), lauf = fremd.reihe.then(async () => { if (!T()) return false; if (!T().fremd.offen(t)) return true; if (!await fremdFenster(t)) return false; T().fremd.erlauben(t); return true; });
+  fremd.reihe = lauf.catch(() => {}); return lauf; };
 window.PrivateAkteRahmen = {
-  leckPruefen: text => T().rahmen.leckPruefen(String(text || '')),
+  // Der Organizer ruft diese Prüfung vor dem Kopieren und vor dem Senden: hier gehört auch die Frage nach der Sprache hin (wie Familienakte 2.28.138)
+  fremdFragt: true, // die Akte fragt bei anderer Sprache selbst (leckPruefen), der Organizer nicht noch einmal
+  leckPruefen: async text => { const t = String(text || ''), l = await T().rahmen.leckPruefen(t); return l.leck || await window.PAFremdFrage(t) ? l : { leck: true, grund: T().fremd.nein, kennungen: [] }; },
   kiDirekt: async () => { try { return await (await kiFuerRahmen()).rahmenDirekt(); } catch (e) { return { grund: fehlerText(e) }; } },
   // „Mit KI übersetzen“ in Workflow PDF (0.9.64): nur Verdecktes geht hinaus; lädt die Maske nicht, geht nichts hinaus
   uebersetzenMaske: async (texte, info) => { try { return await (await kiFuerRahmen()).uebersetzen.verdecken(texte, info); } catch { const s = 'Die Maske ließ sich nicht laden. Es geht nichts hinaus.'; return { texte: [], sperre: s, zurueck: async () => { throw new Error(s); } }; } },
@@ -2792,7 +2851,7 @@ A['leiste-zurueck'] = () => history.back();
 document.addEventListener('click', ev => { if (Date.now() - (leiste.fangAuf || 0) < 600) return; /* der Tipp in der Fangzone hat gerade geöffnet */ if (leiste.auf && !ev.target.closest('.seitenleiste-griff')) { leiste.auf = false; seitenleisteZeigen(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.auf) { leiste.auf = false; seitenleisteZeigen(); } });
 seitenleisteZeigen();
-const zurTiefe = () => ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
+const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + ($('dok-frage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
 function zurAbgleich(){
   if (!zur.wache) return; const t = zurTiefe();
   if (t > zur.tiefe) { for (; zur.tiefe < t; zur.tiefe++) history.pushState({pa:zur.tiefe + 1}, ''); }
@@ -2812,7 +2871,9 @@ addEventListener('popstate', () => {
     zur.zuletzt = Date.now(); history.pushState({pa:0}, ''); toast('Du bist am Anfang. Noch einmal zurück verlässt die App.'); return;
   }
   zur.tiefe--;
-  if ($('vollbild')) vollbildZu();
+  if ($('fremdfrage')) fremdZu(false);
+  else if ($('dok-frage')) PADok.frageZu();
+  else if ($('vollbild')) vollbildZu();
   else if ($('fensterort').innerHTML) { if (s.ausEinst) fEinst(); else zu(); }
   else if ($('menueort').innerHTML) menueZu();
   else if (window.PADok && PADok.offen) PADok.zu().then(zu => { if (!zu) zurAbgleich(); });

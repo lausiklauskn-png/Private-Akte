@@ -1,6 +1,7 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
-import { maskeFunde, namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
+import { fremdErlauben, fremdOffen, FREMD_FRAGE, FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
+import { maskeFunde, feldWerte, namenAusFeldern, namenHinterAnrede, namenNebeneinander, namenOhneAnrede, tabelleOhneTrenner } from "../klone/familienakte/lib/maske.ts";
 import { sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
 import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
@@ -65,7 +66,7 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
-import { ganzeAngaben, glaetten, fremdeEntschaerfen, keineStrassen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenFunde, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
+import { dateiNamen, ganzeAngaben, glaetten, fremdeEntschaerfen, keineStrassen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 import { dokumentBauen, FASSUNG_VON, fassungenLesen, DOK_DB, STRICHE_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
 
@@ -1409,13 +1410,18 @@ const kisort = {
     // Gerätetest 0.4.28: „Bulex Rechtsanwalt“, „Rechtsanwalt“ hielten Dateien zurück; `echteLecks` aus dem Klon). Zurück bleibt nur,
     // was danach noch durchscheint – mit Angabe.
     // Die Maske des Organizers kennt die Akte nicht: „Brief an Jörg Müller“ ohne Anrede blieb lesbar (22.12.2026). Darum geht mit, wer und was in der Akte steht.
-    await akten.lesen(); const namen = rahmenBekannt(), alles = mit.map((x) => x.text).join("\n");
+    await akten.lesen(); const namen = rahmenBekannt(), alles = mit.map((x) => x.text).join("\n").replace(/\p{L}{1000,}/gu, " "); // nur zum Suchen: an endlosen Buchstabenketten rechnet die Maske sonst Sekunden (wie `langeKetten`)
     // Volle Namen ohne Anrede zuerst: sonst nähme die Maske aus „Mara Testfeld“ nur den Vornamen, wenn in der Akte eine andere Mara steht
-    // Was der Maske des Organizers entgeht („Karl-Marx-Straße 5“, „Am Alten Markt 7“ mitten im Satz, Versicherten- und Kartennummer, Handynummer am Stück): die Hülle und die Maske der Familienakte finden es
-    const reste = (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? [] : [...strassenFunde(alles).map((value) => ({ type: "ADRESSE", value })), ...maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|TELEFON|IBAN|STEUERID)$/.test(f.type))];
-    const bekannt = [...ganzeAngaben(alles, namen), ...namenOhneAnrede(alles), ...namen];
+    // Was der Maske des Organizers entgeht („Karl-Marx-Straße 5“, „Am Alten Markt 7“ mitten im Satz, Versicherten- und Kartennummer, Handynummer am Stück): die Maske der Familienakte findet es (seit 2.28.138 alles, vorher half die Hülle)
+    const nurAlt = (typ: string) => (globalThis as { __strassenAlt?: boolean }).__strassenAlt || typ === "TELEFON" && (globalThis as { __telefonAlt?: boolean }).__telefonAlt; // Schalter: Gegenproben
+    // Rufnummern der Hülle gehen vor, die Maske der Familienakte sucht im Rest: in „04321 555111 / 0171 9876543“ hielt sie „04321 555111 / 0171“ für eine Nummer, „9876543“ blieb stehen (0.9.66)
+    const eigeneRufe = telefonFunde(alles), ohneRufe = [...eigeneRufe].sort((a, b) => b.length - a.length).reduce((t, w) => t.split(w).join("⟦F8000⟧"), alles);
+    const reste = [...maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|IBAN|STEUERID)$/.test(f.type)), ...maskeFunde(ohneRufe).filter((f) => f.type === "TELEFON" && !f.value.includes("⟦"))].filter((f) => !nurAlt(f.type));
+    const ausFeldern = (globalThis as { __feldNamenAlt?: boolean }).__feldNamenAlt ? [] : [...namenAusFeldern(alles), ...namenHinterAnrede(alles), ...[...feldWerte(alles), ...tabelleOhneTrenner(alles)].filter((x) => x.art === "NAME").map((x) => x.wert)]; // Schalter: Gegenprobe
+    // „Mara Testfeld        Tilda Osterloh“ (zwei Unterschriften in einer Zeile): die Maske des Organizers nahm nur die erste Person ganz (0.9.64, Suche aus FA 2.28.139)
+    const bekannt = [...ganzeAngaben(alles, namen), ...((globalThis as { __nebenAlt?: boolean }).__nebenAlt ? [] : namenNebeneinander(alles)), ...dateiNamen(alles), ...ausFeldern, ...namenOhneAnrede(alles), ...namen];
     // Rufnummern bekommen vor der Maske einen Merker (⟦F…⟧ lässt sie stehen): sonst nähme sie aus „+49 (0) 4321 - 987654“ nur den vorderen Teil (0.9.63)
-    const rufe = [...new Set([...telefonFunde(alles), ...((globalThis as { __telefonAlt?: boolean }).__telefonAlt ? [] : reste.filter((f) => f.type === "TELEFON").map((f) => f.value))])].sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
+    const rufe = [...new Set([...eigeneRufe, ...reste.filter((f) => f.type === "TELEFON").map((f) => f.value)])].sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
     const bau = (weitere: string[]) => ohneMaskenFehler(() => {
       const verdecken = [...new Set([...bekannt, ...weitere])];
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
@@ -1563,6 +1569,8 @@ const mailHerkunft = {
   anker(d: { mailHerkunft?: unknown } | null | undefined) { const m = d && d.mailHerkunft ? mailHerkunftLesen({ art: "mail", ...(d.mailHerkunft as object) }) : null; return m && (m.messageId || (m.konto && m.ordner && m.uid)) ? rueckwegAnker(m) : null; },
 };
 // Haken für den Datei-Organizer im Rahmen (2.28.123, wie FamilienakteRahmen): die Hülle reicht sie als window.PrivateAkteRahmen weiter.
+/** Text in einer anderen Sprache (lib/fremdsprache.ts des Klons): erkennen, einmal erlauben, die festen Sätze. Gefragt wird in app.js (`PAFremdFrage`). */
+const fremd = { offen: fremdOffen, erlauben: fremdErlauben, frage: FREMD_FRAGE, nein: FREMD_NEIN };
 const rahmen = {
   /** Leck-Prüfung vor dem Senden: liest das Register frisch (kein veraltetes Profil), nie den Fund zurück. */
   async leckPruefen(text: string) { try { rahmenMerken((await readLocalVaultData(await browserVault())).records as never); } catch { rahmenMerken([]); /* Akte zu: leeres Profil = Leck */ } return leckPruefen(text); },
@@ -1673,7 +1681,7 @@ const vorbild = {
   },
   VON_KI,
 };
-const alles = { ...tresor, vorbild, rahmen, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+const alles = { ...tresor, vorbild, rahmen, fremd, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 // Nur für die Probe schreiben-sperre (Teil C): dieselbe Wiederholung, die jeder Schreibweg nimmt – mit gestelltem Vorgang prüfbar.
 Object.assign(alles, { _registerErneut: registerErneut });
 Object.assign(alles, { dokument: dokumentBauen({ sperre, kurz, bearbeitet: bearbeitetMerken }) }); // Dokumentansicht (0.9.59, src/dokument.ts)

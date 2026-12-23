@@ -42,7 +42,7 @@ import { istEigenerName } from "../lib/ich.ts";
 import { centAus, centText, hauptRolle, rolleAnzeige } from "../lib/betraege.ts";
 import { ordnerInhaltWaehlen } from "./ordner-wahl.ts";
 import { leseWahlAbo, lesartJetzt, lesartSetzen, textNutzenJetzt, textNutzenSetzen } from "./lese-wahl.ts";
-import { LESEKERN_LIZENZ, leserWaehlen, leserWahl, vorgabe as leserVorgabe, type LeserWahl } from "./lesekern.ts";
+import { genauAusfall, genauAusfallAbo, LESEKERN_LIZENZ, leserWaehlen, leserWahl, vorgabe as leserVorgabe, type LeserWahl } from "./lesekern.ts";
 import { fotoAufbereiten, scanDatei, scanFreigeben, scanSpeichern, type ScanSeite } from "./scan.ts";
 import { amArbeitsplatz, ARBEIT, arbeitAnzeige, arbeitFrei, arbeitMoeglich, FAMILY, leistungText, mbText, TEXT_IM_SPEICHER } from "./arbeit.ts";
 
@@ -509,16 +509,18 @@ function OrdnerListe({ z, gehe, nurPruefen, setNurPruefen }: P & { nurPruefen: b
  *  der Akte (dieselbe wie FA › Einstellungen), sonst die eigene. Auswahlreihen mit hervorgehobener aktiver Wahl (Knopf-Regel: bleibt so). */
 export function LeseWahlZeile() {
   const lesart = useSyncExternalStore(leseWahlAbo, lesartJetzt), nutzen = useSyncExternalStore(leseWahlAbo, textNutzenJetzt);
+  const ausfall = useSyncExternalStore(genauAusfallAbo, genauAusfall);
   const chip = (an: boolean, text: string, titel: string, tun: () => void, attr: Record<string, string>) =>
     <button type="button" role="radio" aria-checked={an} className={`chip-knopf${an ? " gewaehlt" : ""}`} title={titel} onClick={tun} {...attr}>{text}</button>;
   // eine Zeile (Klaus' erste Bildschirmseite: der Listenkopf muss bei 360 × 740 ohne Scrollen sichtbar bleiben); Tipp öffnet die beiden Auswahlreihen
   return <details className="lese-wahl" data-lese-wahl>
     {/* 0.4.48 (HS5/Klaus 20.12.: „schwer zu erkennen, am Handy noch schwerer“): kräftig in Textfarbe, deutlicher Pfeil, die Lesart als Wort hervorgehoben */}
-    <summary data-lese-zusammen><span className="lese-pfeil" aria-hidden="true">▶</span>Lesen: <strong className="lese-wort" data-lese-wort>{lesart === "genau" ? "Genau" : "Schnell"}</strong> · <KurzWort lang={`PDF mit Text: ${nutzen ? "vorhandenen nutzen" : "immer selbst lesen"}`} kurz={`PDF-Text: ${nutzen ? "nutzen" : "selbst lesen"}`}/></summary>
+    <summary data-lese-zusammen><span className="lese-pfeil" aria-hidden="true">▶</span>Lesen: <strong className="lese-wort" data-lese-wort>{lesart === "genau" && !ausfall ? "Genau" : "Schnell"}</strong> · <KurzWort lang={`PDF mit Text: ${nutzen ? "vorhandenen nutzen" : "immer selbst lesen"}`} kurz={`PDF-Text: ${nutzen ? "nutzen" : "selbst lesen"}`}/></summary>
     <div className="lese-wahl-reihen">
     <div className="weg-wahl" role="radiogroup" aria-label="Texterkennung" data-lese-lesart={lesart}><span className="leise">Lesen:</span>
       {chip(lesart === "genau", "Genau", "Weniger Lesefehler, braucht länger – der automatische Lauf liest immer „Genau“", () => lesartSetzen("genau"), { "data-lese-genau": "" })}
       {chip(lesart === "schnell", "Schnell", "Schneller, mehr Lesefehler", () => lesartSetzen("schnell"), { "data-lese-schnell": "" })}</div>
+    {ausfall && lesart === "genau" && <GenauAusfall grund={ausfall}/>}
     <div className="weg-wahl" role="radiogroup" aria-label="PDF mit Text" data-lese-text={nutzen ? "nutzen" : "selbst"}><span className="leise">PDF mit Text:</span>
       {chip(nutzen, "Vorhandenen nutzen", "Text, der schon in der PDF steht, wird genommen, wenn er taugt – sonst liest die App selbst", () => textNutzenSetzen(true), { "data-lese-nutzen": "" })}
       {chip(!nutzen, "Immer selbst lesen", "Die App liest jede Seite selbst, auch wenn die PDF schon Text hat", () => textNutzenSetzen(false), { "data-lese-selbst": "" })}</div>
@@ -1360,6 +1362,7 @@ function LernberichtKarte({ z }: { z: AppZustand }) {
 }
 
 export function EinstellungenSeite({ z, gehe }: P) {
+  useSyncExternalStore(genauAusfallAbo, genauAusfall); // Zustand der Zeile „Texterkennung“ nachziehen
   const srDa = useMemo(() => srHier(), []);
   const tresor = !rahmen() && !!tresorPlugin();
   const [laeuft, setLaeuft] = useState(false);
@@ -1381,7 +1384,7 @@ export function EinstellungenSeite({ z, gehe }: P) {
         <TresorVerbindung neuLesen=""/>
       </section> }] : []),
     // R9: im Rahmen mit Texterkennung der Hülle wählt die Hülle Genau/Schnell – der Abschnitt entfällt hier.
-    ...(!rahmen()?.ocr ? [{ id: "text", titel: "Texterkennung", symbol: <FileText/>, stand: (): EinstStand => ({ text: leserWahl() === "genau" ? "Genau" : "Schnell" }), inhalt: <section className="card" data-einst-texterkennung><TexterkennungKarte/></section> }] : []),
+    ...(!rahmen()?.ocr ? [{ id: "text", titel: "Texterkennung", symbol: <FileText/>, stand: (): EinstStand => ({ text: leserWahl() !== "genau" ? "Schnell" : genauAusfall() ? "Schnell (Genau ging nicht)" : "Genau" }), inhalt: <section className="card" data-einst-texterkennung><TexterkennungKarte/></section> }] : []),
     ...(srDa ? [{ id: "sprache", titel: "Spracherkennung", symbol: <Mic/>, stand: (): EinstStand => ({ text: { google: "Google", android: "Android", geraet: "Auf dem Gerät" }[srErkennung()] }), inhalt: <div data-sr-karte-einst><SpracherkennungGruppe setMeldung={z.setMeldung} testOffen={srWeiter?.wo === "testfeld"}/></div> }] : []),
     ...(!rahmen()?.gesundheitZurKi ? [{ id: "ki", titel: "Große KI", symbol: <Sparkles/>, stand: (): EinstStand => { let frei = false; try { frei = localStorage.getItem("do-ki-gesundheit") === "frei"; } catch { /* ab Werk */ } return { text: frei ? "Gesundheit geht mit" : "ohne Gesundheit" }; }, inhalt: <section className="card" data-einst-gesundheit><GesundKiKarte/></section> }] : []),
     { id: "lernbericht", titel: "Lernbericht", symbol: <History/>, inhalt: <LernberichtKarte z={z}/> },
@@ -1402,19 +1405,24 @@ function GesundKiKarte() {
   return <><div className="card-heading"><h2>Große KI</h2><Info titel="Gesundheitsunterlagen" punkte={["Befunde, Arztbriefe, Rezepte, Verordnungen, Krankschreibungen gehen ab Werk nicht an die große KI.", "Ist der Haken an, gehen sie pseudonymisiert mit – wie alle anderen Unterlagen.", "Für einen einzelnen Auftrag geht es auch an der KI-Karte („Diese n jetzt mitsenden“)."]}/></div>
     <label className="alle-wahl"><input type="checkbox" checked={frei} onChange={(e) => { setFrei(e.target.checked); try { localStorage.setItem("do-ki-gesundheit", e.target.checked ? "frei" : "verdeckt"); } catch { /* nur diese Sitzung */ } }} data-einst-gesundheit-frei/>Gesundheitsunterlagen mitschicken (pseudonymisiert)</label></>;
 }
+/** 0.4.55: „Genau“ ist in dieser Sitzung ausgefallen – sagen, was jetzt gilt und was hilft. */
+function GenauAusfall({ grund }: { grund: string }) {
+  return <p className="leise klein" role="status" data-genau-ausfall>„Genau“ ging nicht ({grund}). Bis zum Neustart der App liest „Schnell“.</p>;
+}
 /** Kasten „Texterkennung“ (wie native/native-lesekern.js in Workflow PDF Pro): Genau (PaddleOCR) oder Schnell (Tesseract). Erklärung hinter ⓘ. */
 function TexterkennungKarte() {
   const [w, setW] = useState<LeserWahl>(() => leserWahl());
-  const ab = leserVorgabe();
+  const ab = leserVorgabe(), ausfall = useSyncExternalStore(genauAusfallAbo, genauAusfall);
   const opt: Array<[LeserWahl, string]> = [["genau", "Genau (PaddleOCR)"], ["schnell", "Schnell (Tesseract)"]];
   return <>
     <div className="card-heading"><h3>Texterkennung</h3><Info titel="Texterkennung" punkte={[
       "Wie die App Text in Scans und Fotos liest, auf diesem Gerät, ohne Netz. Vorher werden die Seiten geputzt (Farbmuster weg, Papier ausgeglichen, gerade gezogen); dein gespeichertes Bild bleibt unverändert.",
       "Genau (PaddleOCR): deutlich weniger Lesefehler, braucht etwas länger und mehr Speicher. Schnell (Tesseract): der bisherige Leser.",
-      "Klappt PaddleOCR einmal nicht, liest Tesseract dieselbe Seite.",
+      "Klappt PaddleOCR einmal nicht, liest Tesseract dieselbe Seite. Fällt es ganz aus, liest „Schnell“ bis zum Neustart der App.",
     ]}/></div>
     <div className="ocr-wahl" role="radiogroup" aria-label="Texterkennung">{opt.map(([k, t]) =>
       <label key={k}><input type="radio" name="do-ocr" value={k} checked={w === k} onChange={() => { leserWaehlen(k); setW(k); }} data-ocr-wahl={k}/> {t}{k === ab && <em className="leise"> · ab Werk</em>}</label>)}</div>
+    {ausfall && w === "genau" && <GenauAusfall grund={ausfall}/>}
     <p className="leise klein" data-ocr-lizenz>{LESEKERN_LIZENZ}</p>
   </>;
 }
@@ -1424,6 +1432,9 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>Texterkennung „Genau“: hängt unter Windows nicht mehr. Fällt sie doch einmal aus, liest „Schnell“ die Seite und macht bis zum Neustart weiter.</li>
+        <li>Spracheingabe: Ein Stopp gilt jetzt immer sofort – das Mikrofon bleibt nicht mehr an, wenn du tippst, bevor es richtig offen ist.</li>
+        <li>Datenschutz: Hinter einer Straße sind für die KI jetzt auch Postleitzahl und Ort ganz verdeckt, auch „Bad …“ oder „… am …“.</li>
         <li>PDFs groß lesen: im Steckbrief „Lesen und markieren“ – suchen, in fünf Farben markieren, unterstreichen, Notizen am Rand, Text kopieren, Seiten drehen, ziehen, entfernen und mit anderen PDFs zusammenführen. Dein Original bleibt unverändert, Änderungen liegen in „… – bearbeitet“.</li>
         <li>Einstellungen sind eine Liste: je Zeile siehst du gleich den Zustand, ein Tipp klappt auf.</li>
         <li>Gehaltsabrechnungen: Der Tabellenkopf („SV-Tage KV RV …“) wird nicht mehr zum Absender, und der Betrag ist die Auszahlung – oder bleibt offen, nie das Brutto.</li>

@@ -2,6 +2,8 @@
 // Der GANZE Ordner native/lesekern/ (seite-putzen.js, paddle-leser.js, modelle/, onnxruntime/, HERKUNFT.json) kommt unverändert nach
 // src/public/vendor/lesekern/. Nie in der Kopie ändern – Verbesserungen nur in Workflow PDF Pro, dann hier nachziehen.
 //   node tools/lesekern-nachziehen.mjs [../Workflow-PDF-Pro] [--commit <sha>]   → kopiert (per git show am Commit) und schreibt den Pin
+//   node tools/lesekern-nachziehen.mjs ../workflow-pdf --basic --commit <sha>     → derselbe Ordner aus Workflow PDF (Basic, dort assets/lesekern/), wenn er dort
+//                                                                                    schon auf main liegt; die Prüfung ist dieselbe
 //   node tools/lesekern-nachziehen.mjs --pruefen                                  → prüft jede Datei gegen den Pin UND gegen die
 //                                                                                    HERKUNFT.json der Quelle (läuft im Bau und in der CI)
 import { execFileSync } from "node:child_process";
@@ -13,9 +15,9 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ZIEL = path.join(root, "src/public/vendor/lesekern");
 const PIN = path.join(root, "src/public/vendor/lesekern-herkunft.json");
-const QUELLPFAD = "native/lesekern";
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const args = process.argv.slice(2);
+const [QUELLREPO, QUELLNAME, QUELLPFAD] = args.includes("--basic") ? ["lausiklauskn-png/Workflow-PDF", "Workflow PDF", "assets/lesekern"] : ["lausiklauskn-png/Workflow-PDF-Pro", "Workflow PDF Pro", "native/lesekern"];
 
 function alleDateien(ordner, rel = "") {
   const out = [];
@@ -62,7 +64,7 @@ for (const p of liste) {
   dateien[r] = { sha256: sha(b), bytes: b.length };
 }
 writeFileSync(PIN, JSON.stringify({
-  _: "Lesekern byte-gleich aus Workflow PDF Pro (ganzer Ordner native/lesekern/). Nur über node tools/lesekern-nachziehen.mjs; geprüft im Bau (--pruefen).",
-  quelle: "lausiklauskn-png/Workflow-PDF-Pro", pfad: `${QUELLPFAD}/`, commit: voll, gezogen: new Date().toISOString().slice(0, 10), dateien,
+  _: `Lesekern byte-gleich aus ${QUELLNAME} (ganzer Ordner ${QUELLPFAD}/). Nur über node tools/lesekern-nachziehen.mjs; geprüft im Bau (--pruefen).`,
+  quelle: QUELLREPO, pfad: `${QUELLPFAD}/`, commit: voll, gezogen: new Date().toISOString().slice(0, 10), dateien,
 }, null, 2) + "\n");
 console.log(`${liste.length} Dateien übernommen @ ${voll}`);

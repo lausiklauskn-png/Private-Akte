@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <!-- Private Akte: erzeugt von tools/rahmen-bauen.mjs aus klone/workflow-pdf/index.html. Nicht von Hand ändern. -->
-<script src="../wfpdf-bruecke.js?v=11"></script>
+<script src="../wfpdf-bruecke.js?v=12"></script>
 <script>(window.WFP=window.WFP||{}).kiMaskePflicht=true;if(!WFP.kiMaske){window.stop();document.documentElement.setAttribute("data-pa-eingebettet","0");document.documentElement.innerHTML='<body data-pa-ohne-bruecke style="font:15px system-ui,sans-serif;padding:24px;color:#15283a">Workflow PDF ist nicht vollständig geladen. Bitte schließen und noch einmal öffnen.</body>';}</script>
 <base href="../../klone/workflow-pdf/">
-<script src="../../vendor/dokument/pro-pdf-rein.js?v=11"></script>
-<script src="../../rahmen/pdf-rein.js?v=11"></script>
+<script src="../../vendor/dokument/pro-pdf-rein.js?v=12"></script>
+<script src="../../rahmen/pdf-rein.js?v=12"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Workfloh PDF — Formulare einlesen, Felder setzen, als PDF ausgeben</title>
 <meta name="description" content="Workflow PDF: PDFs oder fotografierte Papierformulare einlesen, Formularfelder per KI erkennen lassen oder selbst setzen und als festes oder ausfüllbares PDF ausgeben. Offline, ohne Konto.">
 <meta name="theme-color" content="#E0231B">
 <!-- Versionsnummer (Klaus 2026-10-22): EINE Quelle für Fuß und Einstellungen. data-cache = CACHE_VERSION in sw.js;
      wer den Cache erhöht, erhöht auch die Version (tests/version.mjs, gleich mit package.json). -->
-<meta name="wfp-version" content="1.2.14" data-cache="workfloh-pdf-v131">
+<meta name="wfp-version" content="1.2.16" data-cache="workfloh-pdf-v133">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Workfloh PDF">
@@ -33,7 +33,7 @@
      gewählt hat, sieht die Seite erst nach der Übersetzung (sprache.js nimmt die Marke weg) — kein deutsches Aufblitzen. -->
 <script>try{var l=JSON.parse(localStorage.getItem('wfpdf_sprache_v1')||'{}').lang;if(l&&l!=='de'){var h=document.documentElement;h.setAttribute('data-ue-wartet','');if(l==='ar')h.dir='rtl';setTimeout(function(){h.removeAttribute('data-ue-wartet')},4000)}}catch(e){}</script>
 <style>html[data-ue-wartet] body{visibility:hidden}</style>
-<link rel="stylesheet" href="../../rahmen/wfpdf-thema.css?v=11">
+<link rel="stylesheet" href="../../rahmen/wfpdf-thema.css?v=12">
 </head>
 <body>
 <header class="kopf">
@@ -163,38 +163,38 @@
 <script defer src="assets/suche.js?v=3"></script>
 <script defer src="assets/bedeutung.js?v=2"></script>
 <script defer src="assets/zip.js?v=1"></script>
-<script defer src="assets/erkennung.js?v=6"></script>
+<script defer src="assets/erkennung.js?v=7"></script>
 <script defer src="assets/blatt.js?v=1"></script>
 <script defer src="assets/scan-bild.js?v=7"></script>
 <script defer src="assets/lesekern/seite-putzen.js?v=3"></script>
 <script defer src="assets/lesekern/paddle-leser.js?v=3"></script>
 <script defer src="assets/lesekern-anschluss.js?v=1"></script>
-<script defer src="assets/scanner.js?v=14"></script>
+<script defer src="assets/scanner.js?v=15"></script>
 <script defer src="assets/export.js?v=9"></script>
 <script defer src="assets/seitenbild.js?v=1"></script>
 <script defer src="assets/html-export.js?v=4"></script>
-<script defer src="assets/uebersetzung.js?v=15"></script>
+<script defer src="assets/uebersetzung.js?v=16"></script>
 <!-- Strichgrafiken (Pro-Umbau 5) VOR sprache.js: ihr Beobachter läuft vor dem der Übersetzung -->
 <script defer src="assets/strich.js?v=1"></script>
-<script defer src="assets/sprache-texte.js?v=63"></script>
+<script defer src="assets/sprache-texte.js?v=65"></script>
 <script defer src="assets/sprache.js?v=4"></script>
 <script defer src="assets/sprechen.js?v=3"></script>
 <script defer src="assets/briefkopf.js?v=2"></script>
 <script defer src="assets/briefkopf-ansicht.js?v=2"></script>
-<script defer src="assets/bildbeschreibung.js?v=4"></script>
-<script defer src="assets/schieber.js?v=1"></script>
+<script defer src="assets/bildbeschreibung.js?v=5"></script>
+<script defer src="assets/schieber.js?v=2"></script>
 <script defer src="assets/eingang.js?v=9"></script>
 <script defer src="assets/reinigung.js?v=1"></script>
 <script defer src="assets/schluesseltresor.js?v=1"></script>
 <script defer src="assets/sicherung.js?v=4"></script>
 <script defer src="assets/netz.js?v=1"></script>
 <script defer src="assets/stapel.js?v=4"></script>
-<script defer src="assets/app.js?v=92"></script>
+<script defer src="assets/app.js?v=94"></script>
 <!-- pdf-lib erst NACH app.js: die App wird nur zum Ausgeben gebraucht (kein Aufruf beim Start), so steht die Bibliothek früher da -->
 <script defer src="vendor/pdf-lib.min.js"></script>
 <!-- PDFs ohne Reste (1.2.9): Baustein aus Workflow-PDF-Pro, byte-gleich, und sein Anschluss — direkt nach pdf-lib, vor jedem Speichern -->
 <!-- Private Akte: pro-pdf-rein.js steht oben, eine Fassung je Seite -->
-<script defer src="assets/pdf-rein-anschluss.js?v=2"></script>
+<script defer src="assets/pdf-rein-anschluss.js?v=3"></script>
 <!-- SBKIM-Knoten (2026-10-13): Lampen, Siegel, Mycel-Blase. Die Module lädt sbkim-init.js erst nach dem Laden in einer Leerlauf-Pause; beim Laden geht nichts ins Netz. -->
 <!-- Private Akte: kein Mycel-Knoten im Klon -->
 </body>

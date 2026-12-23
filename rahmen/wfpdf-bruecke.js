@@ -62,6 +62,8 @@
   // Ohne Brücke startet der Kern gar nicht erst (Zeile in rahmen/workflow-pdf/index.html, tools/rahmen-bauen.mjs) – sonst ginge der Text im Klartext hinaus.
   {
     var WF = W.WFP = W.WFP || {}, zu = "Die Maske ließ sich nicht laden. Es geht nichts hinaus.";
+    // Wege, auf denen etwas unverdeckt hinausginge, gibt es in der Akte nicht (Kern ab 1.2.15 lässt sie überall weg, auch in Hilfe und Meldungen). Die Sperre darunter bleibt als zweite Sicherung.
+    WF.wegeAus = ["chrome", "kiErkennen", "chatgpt"];
     WF.kiMaske = { verdecken: async function (texte, info) {
       var r = null; try { r = W.parent.PrivateAkteRahmen; } catch (e) { /* fremder Rahmen */ }
       if (!r || !r.uebersetzenMaske) return { texte: [], sperre: zu, zurueck: async function () { throw new Error(zu); } };
@@ -69,7 +71,7 @@
       return r.uebersetzenMaske(texte, Object.assign({}, info, { dokText: text }));
     } };
   }
-  // Seitenbilder gehen nicht hinaus (0.9.64, HS5 23.12.2026): ein Bild lässt sich nicht verdecken. Die Knöpfe blendet wfpdf-thema.css aus; hier steht die Sperre selbst.
+  // Seitenbilder gehen nicht hinaus (0.9.64, HS5 23.12.2026): ein Bild lässt sich nicht verdecken. Die Knöpfe nimmt der Kern weg (WFP.wegeAus); hier steht die Sperre selbst.
   var BILD_NEIN = "In der Privaten Akte geht keine Seite als Bild an eine KI.";
   try {
     var holen = W.fetch; W.fetch = function (was, wie) {
@@ -97,6 +99,8 @@
   try { var q0 = new URLSearchParams(location.search); ["a", "b"].forEach(function (n) { var w = q0.get(n); if (w && /^#[0-9a-f]{6}$/i.test(w)) html.style.setProperty("--pa-" + n, w); }); } catch (e) { /* Farben ab Werk */ }
   function melde(d) { try { W.parent.postMessage(d, location.origin); } catch (e) { /* still */ } }
   var sag = function (t) { try { W.__wfpdf.dlg.toast(t); } catch (e) { /* ohne Meldung */ } };
+  // „Impressum & Datenschutz“ des Kerns ist eine eigene Seite und kennt WFP.wegeAus nicht: in der Akte die erzeugte Fassung daneben (tools/rahmen-bauen.mjs)
+  W.addEventListener("click", function (e) { var l = e.target && e.target.closest && e.target.closest('a[href="impressum.html"]'); if (l) l.href = new URL("../../rahmen/workflow-pdf/impressum.html", document.baseURI).href; }, true);
   if (!eingebettet) return;
   W.addEventListener("load", function () { melde({ typ: "pa-wfpdf-bereit" }); });
   var istDatei = function (f) { return f && typeof f.name === "string" && typeof f.size === "number"; };
@@ -128,9 +132,7 @@
     DB.getFile = async function (id) {
       var b = await kern.call(DB, id); if (!b || !b.length || b[0] !== 37) return b; var z = zeichen(b); if (sauber.get(id) === z) return b;
       try { var d = await DB.get("docs", id), teil = !!(d && (d.teilVon || d.stapelVon || d.wppZusammen)), neu = teil || !!(d && d.wppOcr);
-        // so eingelesen und nie geändert: das Original geht Byte für Byte hinaus, solange nichts Entferntes darin steckt (wie native-pdf-rein.js)
-        var nie = !W.__unberuehrtAlt && !!d && !neu && !d.pdfRest && Math.abs(Date.parse(d.updatedAt) - Date.parse(d.createdAt)) < 2000;
-        var r = await rein.bytes(b instanceof Uint8Array ? b : new Uint8Array(b), W.PDFLib, { unberuehrt: nie, geaendert: neu, herausgenommen: teil, seiten: d && d.pages && d.pages.length });
+        var r = await rein.bytes(b instanceof Uint8Array ? b : new Uint8Array(b), W.PDFLib, { geaendert: neu, herausgenommen: teil, seiten: d && d.pages && d.pages.length });
         if (!r.geaendert) sauber.set(id, z); return r.bytes;
       } catch (e) { if (rein.melden) rein.melden("unlesbar", { fehler: e }); return b; }
     };

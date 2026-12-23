@@ -114,8 +114,6 @@ main{padding:16px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
 .karte{background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:16px;padding:14px}
 .zweier{display:grid;gap:8px}
 @media(min-width:640px){.zweier{grid-template-columns:1fr 1fr}}
-.fuss{margin-top:26px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:12px;color:var(--muted)}
-.fuss a{color:var(--muted)}
 
 /* Fenster */
 .schleier{position:fixed;inset:0;background:#0b315466;z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -889,7 +887,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .cp-stern::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid transparent;transition:border-color .12s,inset .12s;pointer-events:none}
 .cp-stern:hover::after,.cp-stern:focus-visible::after{inset:-9px;border-color:rgba(124,58,237,.45)}
 /* Platz am Seitenende: der letzte Knopf liegt nie unter dem ✦ */
-#main::after{content:"";display:block;height:4.5rem}
+#main::after{content:"";display:block;height:7.25rem}
 .vbz-kurz{display:none}
 @media(max-width:600px){.vbz .vbz-satz small{display:none}.vbz .vbz-satz{flex:1 1 100%}.vbz-lang{display:none}.vbz-kurz{display:inline}}
 .ekopf{flex-wrap:wrap}#echt-sort{min-width:120px}
@@ -910,7 +908,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .seitenleiste.unten{padding-bottom:var(--sicher-unten)}
 .rahmenfenster{padding-bottom:var(--sicher-unten)}
 .stapelrahmen{height:calc(100% - var(--sicher-unten))}
-#main::after{height:calc(4.5rem + var(--sicher-unten))}
+#main::after{height:calc(7.25rem + var(--sicher-unten))}
 /* 0.9.58 Angefangene Eingabe: eine schmale Zeile über der Startseite */
 .angefangen{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 6px 3px 12px;margin:0 0 8px;font-size:13px}
 .angefangen .knopf.klein,.angefangen .rund.klein{min-height:28px;height:28px;flex:none}.angefangen .rund.klein{width:28px}
@@ -952,3 +950,6 @@ body{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
 #leseleiste{width:max-content}#leseleiste .knopf{flex:none}
 #leseleiste.fertig span{white-space:normal}
 .felder label.lesewahl{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px}.felder label.lesewahl .haken{flex:none;width:20px;margin:0}
+/* Rückfrage bei Text in einer anderen Sprache (0.9.64): über allem, auch über dem Co-Piloten (10050) */
+#fremdfrage{z-index:10060}#fremdfrage p{margin:0 0 10px;line-height:1.45}#fremdfrage .ff-was{font-size:13px}#fremdfrage pre{margin:4px 0 14px;max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 inherit;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#fremdfrage .reihe{flex-wrap:wrap}#fremdfrage mark{background:#ffe9a8;color:inherit;border-radius:4px;padding:1px 2px}

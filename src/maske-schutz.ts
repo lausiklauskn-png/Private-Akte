@@ -1,7 +1,7 @@
 // Text für die Maske vorbereiten (22.12.2026): Schreibweisen prüfen, fremde Platzhalter entschärfen, auf Anweisungen prüfen. Seit Familienakte 2.28.136 lässt die Maske
 // nur noch Platzhalter aus der mitgegebenen Zuordnung und Merker der Form ⟦F1⟧ stehen; die Maske des Datei-Organizers („Mit großer KI sortieren“) kennt das noch
 // nicht und überspringt einen Text, der schon verdeckt aussieht – dafür `fremdeEntschaerfen` ohne Zuordnung und `PLATZHALTER_IM_TEXT`.
-import { ebnen, feldWerte, fremdeEntschaerfen as fremdeImKlon, istFormwort, namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
+import { ebnen, fremdeEntschaerfen as fremdeImKlon, istFeldwort, istFormwort, namenOhneAnrede, tabellenWerte } from "../klone/familienakte/lib/maske.ts";
 
 type Verdeckt = { text: string; map: Record<string, string>; leck: string | null };
 /** Grund, wenn ein Text sich nicht einordnen lässt – steht an der Stelle der Angabe, die sich nicht verdecken ließ. */
@@ -26,14 +26,8 @@ const EINS = "[\\p{Default_Ignorable_Code_Point}\\p{Cf}]", UNSICHTBAR = `${EINS}
 /** Weiches Trennzeichen zwischen zwei Namen ohne Vornamen links („Testfeld\u00adProbewald“): dort ist es der Bindestrich eines Doppelnamens. */
 const WEICH = /(?<![\p{L}\p{N}])(\p{Lu}\p{Ll}{2,})\u00ad(\p{Lu}\p{Ll}{2,})(?![\p{L}\p{N}])/gu;
 const GROSS = new RegExp(`(?<![\\p{L}\\p{N}])(\\p{Lu}{3,})${UNSICHTBAR}(\\p{Lu}{3,})(?![\\p{L}\\p{N}])`, "gu"), titel = (w: string) => w[0] + w.slice(1).toLocaleLowerCase("de");
-export const grenzenZeigen = (text: string): string => langeWoerter((globalThis as { __grenzenAlt?: boolean }).__grenzenAlt ? text
-  : text.replace(WEICH, (z, a: string, b: string) => namenOhneAnrede(`${a} ${b}`).length ? `${a} ${b}` : `${a}-${b}`).replace(GRENZE, " ").replace(GROSS, (z, a: string, b: string) => namenOhneAnrede(`${titel(a)} ${titel(b)}`).length ? `${a} ${b}` : z));
-/** „Ab-Ab-Ab-…“: im Straßenmuster der Maske (Familienakte, behoben dort mit 2.28.138; Fund des Datei-Organizers, HS5 22.12.2026) verdoppelt jeder groß beginnende Teil die Rechenzeit,
- *  26 Teile hielten die App an. Nach zwölf Teilen kommt darum ein Zeilenwechsel – so lange Namen, Straßen oder Kennungen gibt es nicht. */
-function langeWoerter(text: string): string {
-  if ((globalThis as { __langeWoerterAlt?: boolean }).__langeWoerterAlt) return text;
-  return text.replace(/[\p{L}\p{M}\d.'\-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/gu, (wort) => { let n = 0; return wort.length < 26 ? wort : wort.replace(/[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/g, (strich, ort: number) => ++n >= 12 && /^\p{Lu}/u.test(wort.slice(ort + strich.length, ort + strich.length + 2)) ? (n = 0, strich + "\n") : strich); });
-}
+export const grenzenZeigen = (text: string): string => (globalThis as { __grenzenAlt?: boolean }).__grenzenAlt ? text
+  : text.replace(WEICH, (z, a: string, b: string) => namenOhneAnrede(`${a} ${b}`).length ? `${a} ${b}` : `${a}-${b}`).replace(GRENZE, " ").replace(GROSS, (z, a: string, b: string) => namenOhneAnrede(`${titel(a)} ${titel(b)}`).length ? `${a} ${b}` : z);
 /** Seit Familienakte 2.28.136 (e86aa65) glättet die Maske selbst, nur für die Erkennung: der übrige Text und die Zuordnung behalten ihre Zeichen, der Rückweg ergibt
  *  Byte für Byte den Ausgangstext. Sieht sie dabei weniger als die Hülle (Gedankenstrich U+2014 zwischen Ziffern …), bekommt sie weiter den geglätteten Text. */
 export const fuerDieMaske = (text: string): string => { const t = grenzenZeigen(text), g = glaetten(text); return g === t || (!(globalThis as { __originalAus?: boolean }).__originalAus && ebnen(g) === ebnen(t)) ? t : g; };
@@ -42,32 +36,8 @@ export const mitDoppelnamen = (personen: string[]): string[] => (globalThis as {
   : [...new Set([...personen, ...personen.flatMap((n) => [...n.matchAll(/(?<![\p{L}-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}-])/gu)].flatMap((m) => /\d/.test(n) ? [] : m[0].split("-"))).filter((x) => x.length >= 3)])];
 /** Nachname in GROSSBUCHSTABEN hinter Anrede und Vorname („Frau Mara TESTFELD“, „Herrn Jonas MÜLLER-LÜDTKE“): die Masken nahmen nur den Vornamen (Fund hier 22.12.2026, auch in 0.9.62) */
 const GROSSNAME = /(?<!\p{L})(?:Frau|Herrn?|Fr\.|Hr\.|FRAU|HERRN?)[ \t]{1,3}(?:(?:Dr|Prof|Dipl|Ing|med|jur|rer|nat|phil)\.[ -]?){0,4}(?:\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?[ \t]{1,3}|\p{Lu}\.[ \t]?|(?:von|van|zu|de|der|den)[ \t]){0,4}(\p{Lu}{3,30}(?:-\p{Lu}{2,30}){0,2})(?![\p{L}\d-])/gu;
-/** Name hinter einer Beschriftung mit Doppelpunkt, egal wo sie steht (Fund Familienbüro über HS5 22.12.2026, auch in 0.9.63): die Maske kennt „Name:“ nur am Zeilenanfang, darum blieb
- *  „Bitte prüfen. Name: Jorin Mooskamp“, „- Name: …“, „Absender: …“ lesbar. Was dahinter steht, beurteilt die Regel des Klons (`feldWerte`: Firmen, Beschriftungen, „wie oben“ sind keine Namen);
- *  hinter Feldern, in denen auch eine Firma stehen kann, gelten nur zwei bis vier Wörter und die strengere Regel ohne Doppelpunkt. Klein Geschriebenes nur hinter „Name:“. */
-const FELD_NAME = "(?:(?:Vor|Nach|Zu|Familien|Geburts|Ruf)-?(?:,| und| u\\.|/| /) ?)?(?:Vor|Nach|Zu|Familien|Geburts|Ruf|Mädchen)?name(?:[ ](?:des|der|meines|meiner|Ihres|Ihrer)[ ](?:Kind(?:e?s)?|Patient(?:en|in)|Mieters?|Mieterin|Kund(?:en|in)|Versicherten|Vaters?|Mutter|Sohne?s|Tochter|Schülers?|Schülerin|Ehe(?:partner(?:s|in)?|manne?s|frau)|Antragstellers?|Antragstellerin|Kontoinhabers?|Kontoinhaberin|Person|Verstorbenen|Halters?|Halterin|Fahrers?|Fahrerin))?";
-const FELD_PERSON = "(?:versicherte |betreute |verstorbene |zuständige )?Person|Absender(?:in)?|Empfänger(?:in)?|Von|An|Mitarbeiter(?:in)?|Bearbeiter(?:in)?|Sachbearbeiter(?:in)?|Ansprechpartner(?:in)?|Unterschrift|Unterzeichner(?:in)?|Gezeichnet|Zahler(?:in)?|Zahlungspflichtige[r]?|Fahrer(?:in)?|(?:Fahrzeug)?Halter(?:in)?|Schüler(?:in)?|Kind|Vater|Mutter|Sohn|Tochter|Ehemann|Ehefrau|Ehepartner(?:in)?|Patient(?:in)?|Kund(?:e|in)|Mieter(?:in)?|Vermieter(?:in)?|Käufer(?:in)?|Verkäufer(?:in)?|Eigentümer(?:in)?|Versicherte[r]?|Versicherungsnehmer(?:in)?|Kontoinhaber(?:in)?|Karteninhaber(?:in)?|Antragsteller(?:in)?|Arbeitnehmer(?:in)?|Auftraggeber(?:in)?|Teilnehmer(?:in)?|Mitglied|Zeug(?:e|in)|Erb(?:e|in)|Betreuer(?:in)?|Lehrer(?:in)?|(?:Haus|Zahn)?(?:arzt|ärztin)|Kontakt|Besteller(?:in)?|Reisende[r]?|Gast";
-const FELD_RE = new RegExp(`(?<![\\p{L}\\p{N}-])(?:(${FELD_NAME})|${FELD_PERSON})[ \\t]{0,4}:[ \\t]{0,20}(?:\\n[ \\t]{0,20})?(?=\\p{L})`, "giu");
-const F_WORT = "(?:(?:\\p{Lu}|Dr|Prof|Dipl|Ing)\\.|\\p{Lu}[\\p{L}'’]*(?:-\\p{Lu}[\\p{L}'’]*)*)", F_ZUSATZ = "(?:(?:von|van|vom|zu|zur|de|der|den|dem|del|la|al|el|bin)[ \\t]+){0,3}", F_ENDE = "(?![\\p{L}\\p{N}@-]|[ \\t]*:)";
-const F_WERT = new RegExp(`^(?:${F_WORT},[ \\t]?${F_WORT}|${F_WORT}(?:[ \\t]+${F_ZUSATZ}${F_WORT}){0,3})${F_ENDE}`, "u"), F_KLEIN = /^\p{Ll}[\p{Ll}'’-]{2,}(?:[ \t]+\p{Ll}[\p{Ll}'’-]{2,}){1,2}(?=[ \t]*(?:$|[\n,;.()|]))/u;
-/** Einrichtungen und Gruppen, die der Klon nicht als Firma kennt („Absender: Kita Sonnenschein“, „An: Alle Mieter“) */
-const F_STELLE = /^(?:Kita|Kindergarten|Kindertagesstätte|Hort|\p{L}*[Ss]chule|Gymnasium|Universität|Praxis|Klinik(?:um)?|Hotel|Restaurant|Verein|Team|Alle|Allen|Firma|Fa\.|Familie|Agentur|Studio|(?:\p{L}+-)?Service)(?!\p{L})/u;
-const F_KEIN_NAME = /(?<!\p{L})(?:siehe|oben|unten|wie|nicht|kein|keine|noch|bitte|bekannt|unbekannt|angeben|eintragen|ausfüllen|fehlt|leer|offen|ist|war|wird|wurde|steht|und|oder|der|die|das|den|dem|des|ein|eine|einen|mein|meine|dein|deine|ihr|ihre|sein|seine|auf|aus|bei|für|mit|nach|von|vom|vor|zum|zur|gleich|gleiche|gleicher|auch|nur|sehr|hier|dort|anlage|seite|laut|gemäß|lesbar|unleserlich|anonym|entfällt|geändert|ändern|falsch|richtig|geschrieben|vorhanden)(?!\p{L})/iu;
-export function feldNamen(text: string): string[] {
-  if ((globalThis as { __feldNamenAlt?: boolean }).__feldNamenAlt) return []; // Schalter: Gegenprobe
-  const out = new Set<string>(), gilt = (feld: string, wert: string) => feldWerte(feld + wert).some((x) => x.art === "NAME" && x.wert === wert);
-  const streng = (w: string) => !F_STELLE.test(w) && gilt("Name: ", w) && gilt("Arbeitnehmer ", w.replace(/(?:[ ](?:von|van|vom|zu|zur|de|der|den|dem|del|la|al|el|bin)(?=[ ])|[ ]\p{Lu}\.(?=[ ]))/gu, "").split(" ").slice(0, 3).join(" "));
-  for (const m of text.matchAll(FELD_RE)) {
-    const rest = text.slice(m.index + m[0].length, m.index + m[0].length + 140), w = F_WERT.exec(rest)?.[0].replace(/[ \t]+/g, " ");
-    if (w) { const teile = w.split(" "); if (!m[1] && /[ ](?:GmbH|gGmbH|mbH|AG|KG|KGaA|UG|SE|OHG|GbR|PartG)(?!\p{L})/u.test(w)) continue; // „Von: Jorin Mooskamp Rechnung …“: was hinten nicht zum Namen gehört, fällt Wort für Wort weg
-      for (let n = teile.length; n >= (m[1] ? 1 : 2); n--) { const x = teile.slice(0, n).join(" "); if (/^\p{Lu}\.[ ]/u.test(x) || m[1] && n === teile.length ? gilt("Name: ", x) : streng(x)) { out.add(x); break; } } }
-    else if (m[1]) { const k = F_KLEIN.exec(rest)?.[0].replace(/[ \t]+/g, " "); if (k && !F_KEIN_NAME.test(k)) out.add(k); }
-  }
-  if (out.size) for (const x of feldWerte(text)) out.delete(x.wert); // sieht der Klon das Feld selbst, bleibt es bei seinem Ergebnis
-  return [...out];
-}
 /** Dateinamen: „Brief_Frau_Mara_Testfeld.docx“, „Testfeld-Mara.pdf“, „Tel_04321_987654.pdf“. An Unterstrichen erkennt die Maske keine Wörter, Namen und Rufnummern blieben lesbar
- *  (Hinweis FB über HS5, hier nachgestellt 23.12.2026, auch in 0.9.63). Fällt weg, wenn die Masken der Familienakte (2.28.139) und des Datei-Organizers es selbst können. Gesucht wird im Namen mit Leerzeichen, verdeckt werden die Stellen, wie sie dastehen. */
+ *  (Hinweis FB über HS5, hier nachgestellt 23.12.2026, auch in 0.9.63). Die Maske der Familienakte kann es ab 2.28.139 selbst (dann hier nur noch beim Sortieren); bis dahin auf allen Wegen, über `ganzeAngaben`. Gesucht wird im Namen mit Leerzeichen, verdeckt werden die Stellen, wie sie dastehen. */
 const DATEI_ENDE = /\.(?:pdf|docx?|odt|rtf|txt|xlsx?|ods|csv|pptx?|jpe?g|png|webp|tiff?|heic|eml|msg|html?|zip)$/i, DATEI_ANREDE = /(?<!\p{L})(?:frau|herrn?|fr|hr|familie|fam|eheleute|dr|prof)[ ]+((?:\p{L}[\p{L}'-]+[ ]?){1,3})/giu;
 export function dateiNamen(text: string): string[] {
   if ((globalThis as { __dateiNamenAlt?: boolean }).__dateiNamenAlt) return []; // Schalter: Gegenprobe
@@ -88,8 +58,8 @@ const DATEI_WORT = /^(?:\p{L}*(?:vertrag|rechnung|bescheid|schreiben|antrag|ausz
 export function ganzeAngaben(text: string, personen: string[]): string[] {
   if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return []; // Schalter: Gegenprobe
   const gross = (globalThis as { __grossnameAlt?: boolean }).__grossnameAlt ? [] : [...text.matchAll(GROSSNAME)].flatMap((m) => [m[1], ...m[1].split("-").slice(m[1].includes("-") ? 0 : 1).filter((x) => x.length >= 3).map(titel)]); // Schalter: Gegenprobe
-  const feld = feldNamen(text), teile = new Set([...personen, ...feld].flatMap((n) => /[@\d]/.test(n) ? [] : n.toLocaleLowerCase("de").split(/[\s,-]+/)).filter((x) => x.length >= 3));
-  return [...new Set([...gross, ...feld, ...dateiNamen(text), ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
+  const teile = new Set(personen.flatMap((n) => /[@\d]/.test(n) ? [] : n.toLocaleLowerCase("de").split(/[\s,-]+/)).filter((x) => x.length >= 3));
+  return [...new Set([...gross, ...dateiNamen(text), ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
 }
 /** E-Mail-Adressen vor der Maske ganz durch ihren Platzhalter ersetzen: die Maske nahm zuerst den bekannten Namen darin („⟦NAME-1⟧@example.test“). `bleibt`: Freigegebenes. */
 export function mailsVerdecken(text: string, map: Record<string, string>, bleibt: string[] = []): { text: string; map: Record<string, string> } {
@@ -104,34 +74,15 @@ export function mailsVerdecken(text: string, map: Record<string, string>, bleibt
   const t = text.replace(/[\p{L}\d._%+@-]+/gu, (z) => /@[\p{L}\d-]+\.[\p{L}\d.-]*\p{L}{2}/u.test(z) ? z.replace(/[\p{L}\d][\p{L}\d._%+-]*@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/gu, adresse) : z);
   return { text: t, map: neu };
 }
-/** Straßen, die die Maske der Familienakte (Stand 2.28.137) mitten im Satz stehen ließ (Fund hier 22.12.2026, auch in 0.9.60/0.9.61): „Karl-Marx-Straße 5“, „Alte Straße 5“,
- *  „Platz der Republik 1“, „Lerchenstieg 14“. Sie kannte das Straßenwort nur klein am Ende des letzten Worts. Nur mit Hausnummer; Zahlen mit Einheit („Weg 5 km“) nicht. Fällt weg, wenn
- *  der Klon es kann. Jedes Muster setzt nur an einem Wortanfang an, mit fester Höchstzahl an Teilen. */
 /** Hinter dem Komma ohne Leerzeichen steht keine Kommazahl, sondern die Wohnung oder die Postleitzahl: „Lindenweg 17,2. OG“, „Alte Straße 5,24103 Kiel“ (Familienakte 2.28.137 ließ die Straße dann stehen) */
 const S_WOHNUNG = "(?:\\d{1,2}[ \\t]?\\.?[ \\t]?(?:OG|UG|DG|EG|HH|VH|Whg|WE|Zi|[Oo]bergeschoss|[Gg]eschoss|[Dd]achgeschoss|[Ss]tock(?:werk)?|[Ee]tage|[Tt]reppen?|[Zz]immer|[Ww]ohnung|[Aa]ufgang|[Ee]ingang|[Ll]inks|[Rr]echts)(?!\\p{L})|\\d{5}[ \\t]+\\p{Lu})";
 const S_ZAHL = `[ \\t]{0,2}[1-9]\\d{0,2}(?:[ \\t]?[a-ln-zA-LN-Z](?![\\p{L}\\p{N}.]))?(?:[ \\t]?[-–/][ \\t]?[1-9]\\d{0,2}[a-zA-Z]?)?(?![\\p{L}\\p{N}]|[.,:](?!${S_WOHNUNG})\\d|[ \\t]*(?:%|€|Euro|EUR|Uhr|Prozent|Stück|km|m|Meter|Minuten|Stunden|Tage|Wochen|Monate|Jahre)(?![\\p{L}]))`;
 const S_WORT = "(?:[Ss]tra(?:ß|ss)e|[Ss]tr\\.?|[Ww]eg|[Aa]llee|[Pp]latz|[Gg]asse|[Rr]ing|[Dd]amm|[Uu]fer|[Cc]haussee|[Ss]tieg|[Ss]teig|[Pp]fad|[Hh]of|[Mm]arkt|[Bb]erg|[Ff]eld|[Gg]arten|[Pp]ark|[Pp]romenade|[Bb]rücke|[Gg]raben|[Ww]all|[Tt]wiete|[Rr]edder|[Kk]amp|[Ss]tiege|[Ss]iedlung)";
 const S_ALLEIN = "(?:Stra(?:ß|ss)e|Str\\.?|Weg|Allee|Platz|Gasse|Ring|Damm|Ufer|Chaussee|Promenade|Wall|Graben|Stieg|Steig|Pfad|Twiete)"; // steht für sich: „Alte Straße“, „Neuer Wall“
-const S_ANFANG = "(?<![\\p{L}\\p{N}-])", S_TRENN = "-(?:[ \\t]{0,3}\\r?\\n[ \\t]{0,3})?"; // auch „Karl-Marx-⏎Straße 5“
-/** Wörter, die vor „Platz 3“ oder „Weg 5“ stehen, ohne dass es eine Straße ist */
-const S_KEIN_NAME = "(?!(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einen|Einem|Einer|Kein|Keine|Auf|In|Im|Am|An|Um|Zu|Zum|Zur|Von|Vom|Bei|Beim|Mit|Für|Und|Oder|Nach|Dies(?:e[rsmn]?)?|Jede[rsmn]?|Ihre?|Unsere?|Meine?|Deine?|Seine?|Welche[rs]?|Erste[rs]?|Zweite[rs]?|Dritte[rs]?|Letzte[rs]?|Nächste[rs]?|Tabelle|Reihe|Seite|Spalte|Zeile|Anlage|Abschnitt|Punkt|Anschrift|Adresse|Stra(?:ß|ss)e)[ ])";
-/** Am Wort hängende Endungen, die die Maske der Familienakte nicht kennt (Prüftexte des Datei-Organizers), und gewöhnliche Wörter, die so enden */
-const S_ENDE = "(?:stieg|steig|pfad|hof|promenade|twiete|redder|kamp|stiege|siedlung|markt|graben|wall|winkel|berg|brücke|wiese|wiesen)";
-const S_KEINE = "(?!(?:(?:An|Ab|Auf|Aus|Ein|Um|Zu|Über|Wieder)stieg|\\p{L}{2,15}(?:an|ab|auf|aus|ein|um)stieg|(?:Bahn|Bürger|Geh)steig|(?:Bahn|Fried|Innen|Bau|Hinter|Gerichts|Schul|Pausen|Betriebs|Bauern|Reiter|Wert(?:stoff)?|Recycling)hof|(?:Super|Bau|Arbeits|Aktien|Floh|Wochen|Weihnachts|Getränke|Verbraucher|Fach|Elektro|Garten|Finanz|Kapital|Wohnungs|Immobilien|Jahr|Bio|Drogerie)markt|(?:Erd|Schutz)wall|(?:Lehr|Datei|Such)pfad|(?:Blick|Neigungs|Kurs)winkel|(?:Zahn|Kronen|Reste)brücke)(?!\\p{L}))";
+const S_ANFANG = "(?<![\\p{L}\\p{N}-])";
 /** Vor dem Bindestrich steht kein Name, sondern eine Art: „Zahlungs-Weg 3“, „VIP-Platz 3“ */
 const S_ZUSATZ = "(?:\\p{L}{0,20}(?:ungs|eits|ions|täts|dienst|schul|rechts|rufs)|VIP|X|Kfz|KFZ|Pkw|PKW|Lkw|LKW|SB)";
-const STRASSEN = new RegExp([
-  `${S_ANFANG}(?!${S_ZUSATZ}-${S_WORT}[ \\t]?\\d)\\p{L}[\\p{L}.'’]{0,30}${S_TRENN}(?:[\\p{L}.'’]{1,30}${S_TRENN}){0,8}${S_WORT}${S_ZAHL}`, // Karl-Marx-Straße 5, St.-Johannes-Str. 4 – nicht „Zahlungs-Weg 3“
-  `${S_ANFANG}${S_KEIN_NAME}\\p{Lu}[\\p{L}.'’-]{1,30}(?:[ ](?:von|van|vom|zu|zum|zur|de|der|den|dem|\\p{Lu}[\\p{L}.'’-]{1,30})){0,3}[ ]${S_ALLEIN}${S_ZAHL}`, // Alte Straße 5, Karl von Ossietzky Straße 5
-  `${S_ANFANG}(?:(?:Am|An der|An den|Auf dem|Auf der|Im|In der|Zum|Zur)[ ])?${S_KEIN_NAME}\\p{Lu}\\p{Ll}{2,20}e[rnms]?[ ](?:Markt|Hof|Berg|Feld|Garten|Kamp|Park|Brücke)${S_ZAHL}`, // Am Alten Markt 7, Rotes Feld 3
-  `${S_ANFANG}(?:Stra(?:ß|ss)e|Str\\.|Platz|Allee|Weg|Ring|Ufer|Gasse|Brücke|Promenade)[ ](?:der|des|dem|den|am|an der|im|in der|zum|zur|von|vom)[ ](?:\\d{1,2}\\.[ ])?\\p{Lu}[\\p{L}-]{1,30}(?:[ ]\\p{Lu}[\\p{L}-]{1,30}){0,2}${S_ZAHL}`, // Straße des 17. Juni 5
-  `${S_ANFANG}${S_KEINE}(?:\\p{Lu}\\p{Ll}{2,20}${S_ENDE}|\\p{Lu}{3,20}${S_ENDE.toUpperCase()})${S_ZAHL}`, // Lerchenstieg 14, Kornmarkt 7, MÜHLGRABEN 12
-  `${S_ANFANG}\\p{Lu}(?:\\p{Ll}{1,30}|\\p{Lu}{1,30})(?:[Ss][Tt][Rr](?:[Aa](?:ß|[Ss][Ss])[Ee])?\\.?|[Ww][Ee][Gg]|[Aa][Ll][Ll][Ee][Ee]|[Pp][Ll][Aa][Tt][Zz]|[Gg][Aa][Ss][Ss][Ee]|[Rr][Ii][Nn][Gg]|[Dd][Aa][Mm][Mm]|[Uu][Ff][Ee][Rr])[ \\t]{0,2}[1-9]\\d{0,2}[ \\t]?[a-zA-Z]?(?=[.,:]${S_WOHNUNG})`, // Lindenweg 17,2. OG
-].join("|"), "gu");
-/** Die Straßen im Text, dazu ihr Name ohne Nummer („… Die Karl-Marx-Straße ist gesperrt“): wer als Anschrift dasteht, bleibt es auch ohne Hausnummer. */
-export const strassenFunde = (text: string): string[] => (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? []
-  : [...new Set((text.match(STRASSEN) || []).flatMap((x) => { const s = x.trim(); return [s, s.replace(/[ \t]*[1-9]\d{0,2}(?:[ \t]?[a-zA-Z])?(?:[ \t]?[-–/][ \t]?\d{1,3}[a-zA-Z]?)?$/, "")]; }))].filter((x) => x.length > 5);
-/** Dieselben Wörter für die Maske des Organizers, die sie seit 0.4.53 als Straße nimmt: sie bleiben beim Sortieren lesbar. */
+/** Die Maske des Organizers nimmt sie seit 0.4.53 als Straße: sie bleiben beim Sortieren lesbar. */
 const S_ART = new RegExp(`${S_ANFANG}${S_ZUSATZ}-${S_WORT}[ \\t]?\\d{1,3}(?![\\p{L}\\p{N}])`, "gu");
 export const keineStrassen = (text: string): string[] => [...new Set((text.match(S_ART) || []).flatMap((x) => [x, x.replace(/[ \t]?\d+$/, "")]))];
 /** Angaben, die eine Maske stehen ließ, durch ihren Platzhalter ersetzen (wie die Mail-Adressen). `bleibt`: Freigegebenes. */
@@ -149,20 +100,20 @@ export function strassenRest(text: string, map: Record<string, string>): { text:
   const neu = { ...map }; let n = 1;
   return { text: text.replace(STRASSEN_REST, (s) => { let k = Object.keys(neu).find((x) => neu[x] === s); if (!k) { while (`⟦ADRESSE-${n}⟧` in neu) n++; k = `⟦ADRESSE-${n}⟧`; neu[k] = s; } return k; }), map: neu };
 }
-export const strassenVerdecken = (text: string, map: Record<string, string>, bleibt: string[] = []) => resteVerdecken(text, map, bleibt, rohFunde(text, strassenFunde).map((value) => ({ type: "ADRESSE", value })));
 /** Rufnummern ohne „Tel.“ davor, die die Masken stehen ließen (Fund HS-WPP über HS5 22.12.2026, hier an 0.9.62 nachgemessen): „+49 (0) 4321 987654“, „0049 (0) 171 …“, „+49 (4321) …“,
  *  „04321 / 98 76 54“, „(0 43 21) 98 76 54“. Je Ziffer ein Schritt mit fester Höchstzahl. „00…“ und „0…/“ nie hinter einer Ziffer: „DE89 3704 0044 0532 …“ ist eine IBAN. */
 /** Davor darf eine kurze Zahl für sich, eine Uhrzeit oder ein Datum stehen („am 03.01.2027 04321 / 98 76 54“, „Nr. 5 0049 (0) 171 …“, 0.9.64; bis 0.9.63 blieben solche Nummern lesbar). */
 const T_VOR = "(?:(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{1,2}\\.?|(?<![\\p{L}\\p{N}])\\d{1,2}[:.]\\d{2}|(?<![\\p{L}\\p{N}])\\d{1,2}\\.[ ]?\\d{1,2}\\.[ ]?(?:\\d{4}|\\d{2})|(?<!\\d)\\d{4}[-/]\\d{2}(?:[-/]\\d{2})?|(?<!\\d)\\d{2}-\\d{2}-\\d{4}|\\d,)[ \\t\\u00a0]{1,2}";
 const T_TRENN = "(?:[ \\t\\u00a0]?(?:[-–/][ \\t\\u00a0]?)?)", T_ENDE = "(?<![ \\t\\u00a0]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)", T_FREI = `(?<![\\p{L}\\p{N}])(?:(?<!\\d[ \\t\\u00a0./,-]{1,2})|(?<=${T_VOR}))`, T_KLAMMER = "\\(\\d(?:[ ]?\\d){0,6}\\)";
+const T_ALLEIN = "(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{3,5}", T_AUCH = `(?:${T_FREI}|(?<=${T_ALLEIN}\\.?[ \\t\\u00a0]{1,2}))`; // auch hinter einer einzelnen Zahl mit drei bis fünf Ziffern: „3. Januar 2027 04321 / 98 76 54“ (Fund Workflow PDF Pro, 0.9.66)
 const TELEFONE = new RegExp([
-  `(?:(?<![\\p{N}+])\\(?\\+[1-9]\\d{0,2}|${T_FREI}\\(?00(?:[34]\\d|[2-9]\\d{1,2}(?=[ \\t\\u00a0(/-])))\\)?${T_TRENN}(?:${T_KLAMMER}${T_TRENN})?\\d(?:(?!(?<=\\d{5})[ ]?/[ ]?0[ ]?\\d)${T_TRENN}\\d){4,13}${T_ENDE}`, // hinter „+49 4321 555111/0171 …“ beginnt eine zweite Nummer. +49 (0) 4321 987654, 0049 4321 …, (+49) 4321 …
+  `(?:(?<![\\p{N}+])\\(?\\+[1-9]\\d{0,2}|${T_AUCH}\\(?00(?:[34]\\d|[2-9]\\d{1,2}(?=[ \\t\\u00a0(/-])))\\)?${T_TRENN}(?:${T_KLAMMER}${T_TRENN})?\\d(?:(?!(?<=\\d{5})[ ]?/[ ]?0[ ]?\\d)${T_TRENN}\\d){4,13}${T_ENDE}`, // hinter „+49 4321 555111/0171 …“ beginnt eine zweite Nummer. +49 (0) 4321 987654, 0049 4321 …, (+49) 4321 …
   `(?<!\\p{N})\\(0(?:[ ]?\\d){1,6}\\)${T_TRENN}\\d(?:${T_TRENN}\\d){2,11}${T_ENDE}`, // (04321) 987654, (0 43 21) 98 76 54
-  `${T_FREI}0(?:[ ]?\\d){2,6}[ ]?/[ ]?\\d(?:[ \\t\\u00a0]?(?:[-–][ \\t\\u00a0]?)?\\d){3,11}${T_ENDE}(?!/\\d)`, // 04321 / 98 76 54
-  `${T_FREI}(?:0[1-9]\\d{1,3}\\.\\d{4,}|0[1-9]\\d{1,3}(?:\\.\\d{2,}){2,4}|\\+[1-9]\\d{0,2}(?:\\.\\d{2,}){2,5})(?![\\p{L}\\p{N}]|[.,:]\\d)`, // 04321.987654, +49.4321.987654
+  `${T_AUCH}0(?:[ ]?\\d){2,6}[ ]?/[ ]?\\d(?:[ \\t\\u00a0]?(?:[-–][ \\t\\u00a0]?)?\\d){3,11}${T_ENDE}(?!/\\d)`, // 04321 / 98 76 54
+  `${T_AUCH}(?:0[1-9]\\d{1,3}\\.\\d{4,}|0[1-9]\\d{1,3}(?:\\.\\d{2,}){2,4}|\\+[1-9]\\d{0,2}(?:\\.\\d{2,}){2,5})(?![\\p{L}\\p{N}]|[.,:]\\d)`, // 04321.987654, +49.4321.987654
 ].join("|"), "gu");
 /** Am Satzende übersah die Maske eine Rufnummer ohne Stichwort hinter Komma, Strich oder Ziffer („Anna, 0171 9876543. Danke.“, „- 04321 987654.“; auch in 0.9.64 lesbar). Mindestens neun Ziffern wie dort. */
-const T_ALLEIN = "(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{3,5}", T_PUNKT = "(?=[.!?…]{1,4}(?!\\d))";
+const T_PUNKT = "(?=[.!?…]{1,4}(?!\\d))";
 /** Klebt die Nummer ohne Leerzeichen an etwas („melden,0431 2345678“, „Handy-0171 …“, „Nr. 4711,04321 …“, „03.01.2027/0171 …“, „Fax04321 …“), zählt ihre eigene Gestalt: Handynummer, Vorwahl mit
  *  abgesetztem Rest oder 00 mit Land. Nach „Ziffer + Leerzeichen“ nicht (Gruppen von IBAN und Karte), nach „RE-“, „KD-“ nicht. (Funde Familienbüro, HS-WPP und Private Brain über HS5 23.12.2026) */
 const T_WORT = "[Tt][Ee][Ll](?:[Ee][Ff][Oo][Nn])?|[Ff][Aa][Xx]|[Mm][Oo][Bb][Ii][Ll]|[Hh][Aa][Nn][Dd][Yy]|[Rr][Uu][Ff]";
@@ -199,19 +150,54 @@ export function ohneMaskenFehler<R>(tun: () => R): R { try { return tun(); } cat
 /** Fremde Platzhalter und Kopfzeilen lesbar lassen, aber ohne die Klammern, an denen die Maske sie erkennt. */
 export const fremdeEntschaerfen = (text: string): string => aus() ? text : text.replace(/⟦/g, "[").replace(/⟧/g, "]");
 
+/** Ein Ausschnitt weiß weniger als seine Unterlage (0.9.66, gemessen im echten Gespräch, auch in 0.9.65): im Suchtreffer steht alles in einer Zeile, die Kopfzeile einer Tabelle, „Frau“ oder „geb.“ fehlt –
+ *  Namen und Geburtstage gingen lesbar hinaus, die im ganzen Dokument verdeckt sind. Was die Maske in der ganzen Unterlage (`kontext`) findet, wird darum auch im Ausschnitt verdeckt, Namen auch einzeln. */
+type Funde = Array<{ type: string; value: string }>;
+const TEILNAME = /^\p{Lu}[\p{L}'’\u2010-\u2015-]{2,}$/u, reWort = (s: string) => s.trim().split(/\s+/).map((x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/[\u2010-\u2015-]/g, "[\\u2010-\\u2015-]")).join("\\s+"); // „Hinrichs‑Böttcher“ mit festem Bindestrich ist derselbe Name
+function funktVerdecken(text: string, map: Record<string, string>, funde: Funde, frei: string[]): { text: string; map: Record<string, string> } {
+  const f = frei.map((x) => x.trim().toLowerCase()).filter(Boolean), neu = { ...map }; let t = text;
+  for (const { type, value } of [...funde].sort((a, b) => b.value.length - a.value.length)) { const v = value.trim(); if (v.length < 3 || f.some((x) => x.includes(v.toLowerCase()))) continue;
+    const re = new RegExp(`(?<![\\p{L}\\p{N}⟦-])${reWort(v)}(?![\\p{L}\\p{N}⟧]|-\\d)`, "gu"); let k = "";
+    t = t.replace(re, (m) => { k ||= Object.keys(neu).find((x) => neu[x] === m) || ""; if (!k || neu[k] !== m) { let n = 1; while (`⟦${type}-${n}⟧` in neu) n++; k = `⟦${type}-${n}⟧`; neu[k] = m; } return k; }); }
+  return { text: t, map: neu };
+}
+const ausMap = (map: Record<string, string>): Funde => Object.entries(map).flatMap(([k, v]) => { const type = /^⟦(\p{Lu}+)-\d+⟧$/u.exec(k)?.[1]; if (!type || /⟦/.test(v)) return [];
+  return [{ type, value: v }, ...(type === "NAME" || type === "PERSON" ? v.split(/[\s,]+/).filter((x) => x !== v && TEILNAME.test(x) && !istFormwort(x)).map((value) => ({ type: "NAME", value })) : [])]; });
+/** Tabelle mit Kopfzeile, deren Spalten „ · “, „ • “, „ – “ oder „ / “ trennt: die Maske kennt nur Tabulator, | ; , und Leerzeichen. */
+export const tabellenPunkte = (text: string): Funde => (globalThis as { __tabPunktAlt?: boolean }).__tabPunktAlt || !/[ \t][·•∙–—/][ \t]/.test(text) ? []
+  : tabellenWerte(text.replace(/\|/g, " ").replace(/[ \t]+[·•∙–—/][ \t]+/g, " | ")).map((x) => ({ type: x.art, value: x.wert }));
+/** Bleibt hinter einem verdeckten Vornamen der Nachname stehen („⟦NAME-1⟧ von der Heide“, „⟦PERSON-1⟧ Yıldız“), bekommt auch er einen Platzhalter. */
+const NACHNAME_REST = /(⟦(?:NAME|PERSON)-\d+⟧)([ \t]+)((?:(?:von|van|vom|de|den|der|dem|zu|zur|zum|ten|ter|del|di|da|la|le|el|al|bin|ben|und)[ \t]+){0,3})(\p{Lu}[\p{L}'’]+(?:-\p{Lu}[\p{L}'’]+)*)(?![\p{L}\p{N}⟧])/gu;
+const KEIN_NACHNAME = /^(?:(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|sonnabend|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember|\p{L}*(?:vertrag|rechnung|termin|bescheid|kasse|bank|versicherung|verwaltung|amt|praxis|schule|verein|straße|platz|weg|namen?|datum|ort|nummer|adresse|anschrift|telefon|partner(?:in)?|betreff)|geb|tel|nr|plz|iban|gmbh|ag|kg|ohg|uhr|euro?|sie|ihr|ihre|ihnen)$/iu;
+export function nachnamenRest(text: string, map: Record<string, string>): { text: string; map: Record<string, string> } {
+  if ((globalThis as { __nachnameAlt?: boolean }).__nachnameAlt) return { text, map };
+  const neu = { ...map };
+  const t = text.replace(NACHNAME_REST, (alles, k: string, l: string, von: string, nach: string, ort: number) => { const teile = (neu[k] || "").trim().split(/\s+/), letzter = teile[teile.length - 1]; if (!TEILNAME.test(letzter) || /\bund\b/.test(von) || KEIN_NACHNAME.test(nach) || istFormwort(nach) || istFeldwort(nach)) return alles;
+    // „Herr Mooskamp von der Telekom“, „Frau Testfeld Bescheid geben“: dort steht schon der Nachname. Bei mehreren Wörtern muss das letzte ein Vorname sein.
+    if (!(teile.length === 1 && !/(?:Frau|Herrn?|Fr\.|Hr\.|Familie)\s+$/.test(text.slice(Math.max(0, ort - 10), ort))) && !(von && namenOhneAnrede(`${letzter} Mooskamp`).length)) return alles;
+    const wert = von + nach; let p = Object.keys(neu).find((x) => neu[x] === wert); if (!p) { let n = 1; while (`⟦NAME-${n}⟧` in neu) n++; p = `⟦NAME-${n}⟧`; neu[p] = wert; } return k + l + p; });
+  return { text: t, map: neu };
+}
+
+/** Buchstabenketten ohne Leerzeichen ab 1000 Zeichen (eingebettete Daten): die Maske der Familienakte 2.28.138 rechnet daran viele Sekunden. Sie bekommen vorher einen Platzhalter, der Rückweg stellt sie her. */
+export const langeKetten = (text: string): Funde => (globalThis as { __kettenAlt?: boolean }).__kettenAlt ? [] : [...new Set(text.match(/\p{L}{1000,}/gu) || [])].map((value) => ({ type: "KETTE", value }));
 /** Legt den Schutz um ein Tor (Co-Pilot, „Stapel prüfen“): erst die Schreibweise (`fuerDieMaske`), dann nur Platzhalter aus der eigenen Zuordnung stehen lassen – alles andere in ⟦…⟧ ist
  *  gewöhnlicher Text aus dem Dokument. Merker der Hülle (Firmen, Freigaben) kommen erst danach hinein und haben die Form ⟦F1⟧, die einzige, die die Maske stehen lässt. */
-export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>) => Verdeckt }>(tor: T, frei: string[] = []): T {
+export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>, kontext?: string) => Verdeckt }>(tor: T, frei: string[] = []): T {
+  const gelesen = new Map<string, Funde>(); // je Unterlage einmal
+  const ausKontext = (k: string): Funde => { let f = gelesen.get(k); if (!f) { const g = tabellenPunkte(glaetten(k)), v = sicher.verdecken(k, {}); f = [...g, ...ausMap(v.leck ? {} : v.map)]; gelesen.set(k, f); } return f; };
   // auch der Rückweg und die Prüfungen der Maske: ihr Fehlertext bleibt drin
   const sicher = Object.fromEntries(Object.entries(tor).map(([k, f]) => [k, typeof f === "function" ? (...a: unknown[]) => ohneMaskenFehler(() => (f as (...x: unknown[]) => unknown).apply(tor, a)) : f])) as T;
-  return { ...sicher, verdecken: (text: string, map: Record<string, string>) => ohneMaskenFehler(() => {
+  sicher.verdecken = (text: string, map: Record<string, string>, kontext?: string) => ohneMaskenFehler(() => {
     if (aus()) return tor.verdecken(text, map);
     // Fremde Platzhalter müssen vor den Merkern der Hülle weg; `fremdeImKlon` ebnet den ganzen Text, darum nur, wenn welche dastehen
     const t = /[⟦⟧]|\[\[/.test(glaetten(text)) ? fremdeImKlon(glaetten(text), map).text : fuerDieMaske(text);
-    const eigene = (roh: string) => { const v = mailsVerdecken(roh, map, frei), n = telefonVerdecken(v.text, v.map, frei); return strassenVerdecken(n.text, n.map, frei); };
-    let g = eigene(t); const glatt = glaetten(g.text), offen = glatt === g.text || (globalThis as { __rohAlt?: boolean }).__rohAlt ? [] : [...telefonFunde(glatt), ...strassenFunde(glatt)].filter((x) => !frei.some((f) => f.trim().toLowerCase().includes(x.toLowerCase())));
+    const eigene = (roh: string) => { const l = resteVerdecken(roh, map, [], langeKetten(roh)), v = mailsVerdecken(l.text, l.map, frei); const w = telefonVerdecken(v.text, v.map, frei), funde = [...tabellenPunkte(w.text), ...(kontext && !(globalThis as { __kontextAlt?: boolean }).__kontextAlt ? [...ausKontext(kontext), ...ausKontext(text)] : [])]; // auch, was der Ausschnitt allein hergibt: nie weniger als ohne Kontext
+      return funde.length ? funktVerdecken(w.text, w.map, funde, frei) : w; };
+    let g = eigene(t); const glatt = glaetten(g.text), offen = glatt === g.text || (globalThis as { __rohAlt?: boolean }).__rohAlt ? [] : telefonFunde(glatt).filter((x) => !frei.some((f) => f.trim().toLowerCase().includes(x.toLowerCase())));
     if (offen.length) g = eigene(glaetten(t)); // eine Schreibweise, die sich nicht zurückführen lässt: dann geht der geglättete Text
     const r = tor.verdecken(g.text, g.map);
-    return r.leck ? { ...r, map } : r;
-  }) };
+    return r.leck ? { ...r, map } : { ...r, ...nachnamenRest(r.text, r.map) };
+  });
+  return sicher;
 }

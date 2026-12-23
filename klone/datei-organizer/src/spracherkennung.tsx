@@ -13,7 +13,8 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Download, Mic, Settings, Trash2, X } from "lucide-react";
 import { Info } from "./ui.tsx";
 import { STUFEN_FOLGE, stufenName, ladeGroesse, mb, speicherUrteil, urteilText, probesatz, trefferquote, stufeLaden, stufeLoeschen, erkenne,
-  rechenStand, aufnehmen, freigebenImHintergrund, geladeneStufe, freigeben, type Stufe, ABLAGE } from "../lib/sprachkern/spracherkennung.mjs";
+  rechenStand, freigebenImHintergrund, geladeneStufe, freigeben, type Stufe, ABLAGE } from "../lib/sprachkern/spracherkennung.mjs";
+import { aufnehmenSicher } from "./aufnahme-sicher.ts";
 import { paket, holen, umziehen, entfernen, eintragen, andereApps, hfUrl, mikroErlaubnis, WHISPER_ORDNER, BEDEUTUNG_ORDNER } from "../lib/sprachkern/modellablage.mjs";
 import { sr, srAbo, srStand, srWahl, srWahlSetzen, srIrgendeine, srAndroidMoeglich, srAndroidWaehlen, srErkennung, APP_ABLAGE_NAME, WEITER_SCHLUESSEL, denkt } from "./sr-zustand.ts";
 import { mikrofonSichern, mikrofonVorschalten, mikrofonWahl, mikrofone, type Mikrofon } from "../lib/sprache/mikrofon.ts";
@@ -185,7 +186,7 @@ function Testfeld({ melde }: { melde: (t: string, art?: "halt" | "fehler") => vo
     if (!satz.trim()) { melde("Bitte zuerst einen Satz eintragen.", "halt"); return; }
     if (!(await mikroErlaubnis({ wo: "testfeld", schluessel: WEITER_SCHLUESSEL, vorher: freigeben }))) { melde("Ohne Mikrofon-Erlaubnis geht es nicht.", "halt"); return; }
     setLaeuft("hoert");
-    const a = aufnehmen({ maxSek: 60, stilleEnde: Infinity });   /* hört bis „Fertig“ */
+    const a = aufnehmenSicher({ maxSek: 60, stilleEnde: Infinity });   /* hört bis „Fertig“ */
     stopp.current = a.stopp;
     let ton: { audio: Float32Array };
     try { ton = await a.fertig; } catch (e) { stopp.current = null; setLaeuft(""); melde(`Kein Mikrofon: ${(e as Error)?.message || e}`, "fehler"); return; }

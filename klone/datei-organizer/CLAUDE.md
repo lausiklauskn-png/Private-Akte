@@ -9,14 +9,53 @@ oder Altbestand kommen in **einen** Ordner; der Organizer sortiert sie Klick fü
 Nummern → Absender → Inhalt) und zeigt sie als Baum nach vielen Gesichtspunkten. Zuerst für die Familienakte gemacht: der Ordner
 wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). Plan und alle Entscheidungen: `docs/PLAN.md`.
 
-**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); **0.4.45 ist veröffentlicht – nur Android** (19.12., Code 85, von main f2fa959, Release `v0.4.45`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`; Windows bewusst ausgelassen) – nicht erneut ausgeben; **0.4.46 ist veröffentlicht** (19.12., Code 86, von main b71ac8a, Android, Windows (Release `v0.4.46`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.46.json`) – nicht erneut ausgeben; **0.4.47 ist veröffentlicht** (20.12., Code 87, von main cd85255, Android, Windows (Release `v0.4.47`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.47.json`) – nicht erneut ausgeben; **0.4.48 ist veröffentlicht** (20.12., Code 88, von main ece7a3b, Android, Windows (Release `v0.4.48`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.48.json`) – nicht erneut ausgeben; **0.4.49 ist veröffentlicht** (21.12., Code 89, von main 5957698, Android, Windows (Release `v0.4.49`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.49.json`) – nicht erneut ausgeben; **0.4.50 ist veröffentlicht** (22.12., Code 90, von main a556682, Android, Windows (Release `v0.4.50`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.50.json`) – nicht erneut ausgeben; **0.4.51 ist veröffentlicht** (22.12., Code 91, von main a7eaa13, Android, Windows (Release `v0.4.51`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.51.json`) – nicht erneut ausgeben; **0.4.52 ist veröffentlicht** (22.12., Code 92, von main b4d86d65, Android, Windows (Release `v0.4.52`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.52.json`) – nicht erneut ausgeben; **0.4.53 ist veröffentlicht** (22.12., Code 93, von main b547ab3c, Android, Windows (Release `v0.4.53`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.53.json`) – nicht erneut ausgeben; nächste 0.4.54 (Code 94).
+**Nächste Sitzung (Klaus 30.11.): [Sammlung](docs/BRIEF_SITZUNG_2026-12-01_SAMMLUNG.md).** 0.4.38 ist veröffentlicht (07.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.38.json`); 0.4.39 ist veröffentlicht (09.12., Nachweis `docs/VEROEFFENTLICHUNG-0.4.39.json`); **0.4.41 ist veröffentlicht** (10.12., Code 81, Vorrat v62, Nachweis `docs/VEROEFFENTLICHUNG-0.4.41.json`, enthält 0.4.40, das nie einzeln ausgegeben wurde); 0.4.42 kam nur mit der FA (2.28.119/2.28.120); **0.4.44 ist veröffentlicht** (19.12., Code 84, von main da998f5, Android, Windows (Release `v0.4.44`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.44.json`, enthält 0.4.43 und alle Stände bis 2.28.127 – nicht erneut ausgeben); **0.4.45 ist veröffentlicht – nur Android** (19.12., Code 85, von main f2fa959, Release `v0.4.45`, Nachweis `docs/VEROEFFENTLICHUNG-0.4.45.json`; Windows bewusst ausgelassen) – nicht erneut ausgeben; **0.4.46 ist veröffentlicht** (19.12., Code 86, von main b71ac8a, Android, Windows (Release `v0.4.46`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.46.json`) – nicht erneut ausgeben; **0.4.47 ist veröffentlicht** (20.12., Code 87, von main cd85255, Android, Windows (Release `v0.4.47`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.47.json`) – nicht erneut ausgeben; **0.4.48 ist veröffentlicht** (20.12., Code 88, von main ece7a3b, Android, Windows (Release `v0.4.48`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.48.json`) – nicht erneut ausgeben; **0.4.49 ist veröffentlicht** (21.12., Code 89, von main 5957698, Android, Windows (Release `v0.4.49`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.49.json`) – nicht erneut ausgeben; **0.4.50 ist veröffentlicht** (22.12., Code 90, von main a556682, Android, Windows (Release `v0.4.50`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.50.json`) – nicht erneut ausgeben; **0.4.51 ist veröffentlicht** (22.12., Code 91, von main a7eaa13, Android, Windows (Release `v0.4.51`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.51.json`) – nicht erneut ausgeben; **0.4.52 ist veröffentlicht** (22.12., Code 92, von main b4d86d65, Android, Windows (Release `v0.4.52`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.52.json`) – nicht erneut ausgeben; **0.4.53 ist veröffentlicht** (22.12., Code 93, von main b547ab3c, Android, Windows (Release `v0.4.53`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.53.json`) – nicht erneut ausgeben; **0.4.54 ist veröffentlicht** (22.12., Code 94, von main cce30a94, Android, Windows (Release `v0.4.54`) und Basic, Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`) – nicht erneut ausgeben; nächste 0.4.55 (Code 95).
 
 **„Mit großer KI sortieren“ (Bauplan S0a–S4, [Brief](docs/BRIEF_SITZUNG_2026-11-29_SORTIEREN-MIT-GROSSER-KI.md)): gebaut, auf `main`.** Nächste Sitzung: siehe unten.
 
 **Codex ist raus (Klaus 28.11.2026):** keine Codex-Prüfungen, Codex-Kommentare an PRs nicht abwarten, der Briefkasten
 `docs/fremdpruefung/` ruht. Ersetzt die Codex-Regeln weiter unten. **Nachtauftrag (Klaus 28.11. abends, Veröffentlichen freigegeben):** `docs/BRIEF_NACHT_2026-11-28_AUSGABE.md`. **Bauplan dazu (Klaus 28.11. abends: weiterbauen, keine weiteren Tests):** `docs/BRIEF_SITZUNG_2026-11-29_PRO-AUSGABE-KI-SORTIEREN.md` (Familienakte/Private Akte gleichziehen, Pro-Fassungen bauen, ein Lauf mit echten Daten). Nachlernen aus Lehrfällen später: `docs/BRIEF_SITZUNG_NACH-GERAETETEST_LEHRFAELLE.md`.
 
-## 0.4.54 Sehr lange Bindestrich-Wörter halten die Maske nicht an (HS5 22.12.2026, eigener Fund, Zweig `claude/do-ketten`) – nicht veröffentlicht, Merge macht HS5
+## 0.4.55 (Code 95, Vorrat v76; HS5 22.12.2026, Sammel-PR #241, enthält #240) – nicht veröffentlicht, Merge macht HS5
+
+- Fassung 0.4.55 in allen Versionsdateien (`package.json`, `package-lock.json`, `android/app/build.gradle`, `windows/` package/package-lock/Cargo/Cargo.lock (nur `datei-organizer-pro`)/tauri.conf, `src/public/version.json`,
+  `FASSUNG` in `src/app.tsx`), Vorrat `datei-organizer-v76`. Inhalt gegenüber 0.4.54 (cce30a94): dieser Abschnitt und die zwei folgenden. **Pins nur auf Commits, die auf einem main liegen (HS5 23.12.).**
+- **Auf 0.4.56 verschoben (HS5 23.12.; braucht FA #474 auf main), fertig auf Zweig `claude/do-vorarbeit-139`:** Rückfrage bei Text in einer anderen Sprache, Namen und Nummern in Dateinamen, zwei Personen nebeneinander,
+  Zurückgehaltenes nach Pfad statt Kennung, Stapel-Paket mit `kern/eigene-seiten.ts`. `stapel-werkzeug/` steht darum wieder auf dem Pin aus 0.4.54 (FA e86aa65); das Trennen räumt `pro-pdf-rein.js` beim Speichern auf
+  (`pdf-rein-probe` 40, `--ohne-rein` ROT). Diese Lücken sind in 0.4.55 so offen wie in 0.4.54.
+- **`pro-pdf-rein.js` bleibt Fassung 7** (WPP main 6f9e518), die 9 lag am 23.12. auf keinem main; sie kennt `unberuehrt` nicht mehr (beim Nachziehen aus `src/weitergeben.ts` nehmen), die Gegenprobe `--umgeschrieben` gilt für beide.
+- **Texterkennung „Genau“:** Lesekern Fassung 3 @ Workflow PDF (Basic) main d5f6c62 (`node tools/lesekern-nachziehen.mjs <Klon> --basic --commit <sha>`; behebt laut WPP das Hängen unter Windows, dazu Winkel und Höhe je Zeile). Fällt „Genau“ trotzdem aus
+  (Zeit abgelaufen, Worker-Fehler, zwei Fehler hintereinander), liest „Schnell“ bis zum Neustart (`genauAusfall` in `src/lesekern.ts`, Hinweis `[data-genau-ausfall]`), die Wahl bleibt gespeichert.
+  Behoben (auch veröffentlicht): die Uhr der App (60 s je Foto) brach ab, bevor „Schnell“ einspringen konnte – die Datei blieb ohne Text (`genauZuschlag`).
+  Probe `tests/genau-ausfall-probe.mjs` (10, Hängen gestellt), `--gegenprobe` ROT. Im Rahmen mit Texterkennung der Akte entscheidet die Akte. Unter Windows hier nicht geprüft.
+- **Lecktest:** ab Maske @ FA dba6a8cd verdeckt die enge Maske alle sechs Briefe allein, die Gegenprobe `--ohne-breit` blieb grün. Neuer Brief 7 (Name ohne Anrede mitten im Satz – die FA meldet ihn mit Absicht nur als „möglich“): 18 grün, `--ohne-breit` ROT.
+
+## 0.4.55 Mikrofon blieb nach frühem Stopp an (HS5 22.12.2026, Fund von Workflow PDF Pro, Zweig `claude/do-maske-138`) – nicht veröffentlicht, Merge macht HS5
+
+- **Fehler (seit 0.4.32, nur „Auf dem Gerät“/Whisper):** ein Stopp, bevor das Mikrofon offen war, ging verloren – das Mikrofon blieb an, die Aufnahme wurde nie fertig. Schutz in der Hülle (`src/aufnahme-sicher.ts`),
+  der gepinnte Sprachkern bleibt unverändert; fällt weg, sobald Mein Rezeptbuch die Quelle behoben hat. **Regel:** aufnehmen nur über `aufnehmenSicher`.
+- **Drei weitere Fälle (Fund von Private Brain):** (1) scheitert der Kern NACH dem Öffnen, schließt die Hülle das Mikrofon; (2) „Android“ und Whisper mit gewähltem Mikrofon: ein Stopp,
+  während das Plugin noch startet oder umleitet, beendet sofort, was danach noch aufgeht, wird beendet (`androidWeg`, `whisperWeg` in `src/diktat.ts`; `lib/sprache/` unverändert);
+  (3) Browser mit fest gewähltem Mikrofon: war schon durch `aufnehmenSicher` abgedeckt, jetzt mit eigener Probe.
+- Probe `tests/sr-probe.mjs` (42), Gegenprobe gegen den Stand vor den drei Fällen ROT (6), gegen den Stand ohne Schutz (#240) auch Fall 3 ROT. Am Gerät ungeprüft.
+
+## 0.4.55 Maske @ FA dba6a8cd: Straßen in der Maske selbst (HS5 22.12.2026, Zweig `claude/do-maske-138`, baut auf #240) – nicht veröffentlicht, Merge macht HS5
+
+- `lib/maske/` nachgezogen (FA #471). Der DO-Schutz `strassenWerte` bleibt: „Rathaus-Platz 5“, „Karl von Ossietzky Straße 5“, „Fliederweg 12,14“ sind in der Maske der FA noch lesbar (gemeldet).
+- **Neu verdeckt:** Postleitzahl und ganzer Ort hinter einer Straße („37999 Bad Hellingen“, „60311 Frankfurt am Main“; `PLZ_ORT`), Hausnummer mit angeklebter Postleitzahl. **Regel:** den Ort nur direkt hinter der
+  Marke der Straße ersetzen – überall ersetzt, verlor die Maske den Halt für andere Straßen („Salzgassc 14 · 21335 …“). „Pausen-Hof 2“ und „darf bleiben“ liegen als Klartext-Marke beiseite (`haltenKlar`); „immer verdecken“ geht vor.
+- **Gebiete (eigener Fund 23.12.):** diese Maske hielt „Bezirk Tempelhof-Schöneberg“ für eine Person und verdeckte danach auch „In Schöneberg“ (kein Leck, zu viel). `GEBIET_NAME` legt es beiseite, nur wenn der Doppelname überall
+  hinter Bezirk, Kreis, Region … steht und keine bekannte Person ist. Entfällt mit der Maske aus FA #474. `run-maske-tabelle-tests` 78.
+- **Buchstaben am Stück (Fund der PA, kein Leck, nur Rechenzeit; auch in veröffentlichten Fassungen):** 20 000 Zeichen rund 4 s, 50 000 über 15 s – im Organizer nur im Pseudonymisierer erreichbar („Mit großer KI sortieren“ kürzt vorher).
+  Eigenes Muster in `ebnen` behoben (nur am Wortanfang beginnen; Zeitprobe 51, Gegenprobe ROT 2); zwei Muster der gepinnten Maske (`maske.ts:923`, `:1234`) kommen mit der FA.
+- Proben `run-maske-strassen-tests`, Gegenprobe gegen den Stand von #240 ROT. 7549 Prüftexte: rund 300 geändert, kein neues Leck; Beträge und Firmenwörter jetzt öfter lesbar. **Grenze:** Schul- und Ortsnamen im Satz ohne
+  Anschrift („Gymnasium Kaiserdeich“) bleiben teils lesbar.
+
+## 0.4.54: bekannte Lücken der KI-Maske (HS5 22.12.2026), zu mit 0.4.55 (Fremdsprachen: 0.4.56)
+
+- Lesbar bleiben ein Nachname in GROSS („Frau Mara TESTFELD“), eine Straße mit angeklebtem Stockwerk („Karl-Marx-Straße 5,3. Stock“) und laut HS5 Angaben in Fremdsprachen. In 0.4.55 je Fall eine Probe.
+
+## 0.4.54 Sehr lange Bindestrich-Wörter halten die Maske nicht an (HS5 22.12.2026, eigener Fund, Zweig `claude/do-ketten`) – **veröffentlicht 22.12.** (Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`), nicht erneut ausgeben
 
 - **Fehler (auch in 0.4.51 und 0.4.52, kein Leck):** im Straßenmuster der gepinnten Maske (`maskeFunde`) verdoppelt jeder groß beginnende Teil von „Ab-Ab-Ab-…“ die Rechenzeit: 24 Teile 4 s, 50 Teile
   hängen die App auf. `ebnen` setzt darum nach zwölf Teilen einen Zeilenwechsel; gewöhnliche Namen bleiben. Die Ursache gehört in die Maske der FA (gemeldet), dann fällt der Schutz hier weg.
@@ -24,7 +63,7 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - **Zeitprobe** `scripts/run-maske-tempo-tests.mjs` (48, im Bau): Striche, Bindestrich-Wörter, Punkte, Unterstriche mit 25 bis 1000 Teilen auf Auftrag, Getipptem, Co-Pilot und Kürzen je unter 3 s; ein Hänger wird
   abgebrochen und ist ROT. Gegenprobe gegen a7eaa13 ROT (9). Gewöhnliche Strichzeilen („-----“, Fund der PB) hielten den Organizer nie an.
 
-## 0.4.54 Tabellenkopf der Sozialversicherung, Auszahlung, Scan-Tag (HS5/Klaus' Bildschirm 22.12.2026, Zweig `claude/do-gehalt-kopf`) – nicht veröffentlicht, Merge macht HS5
+## 0.4.54 Tabellenkopf der Sozialversicherung, Auszahlung, Scan-Tag (HS5/Klaus' Bildschirm 22.12.2026, Zweig `claude/do-gehalt-kopf`) – **veröffentlicht 22.12.** (Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`), nicht erneut ausgeben
 
 - **Absender:** „SV-Tage KV RV AV PV St-Tage SV-AG Anteil“ war seit 0.4.48 gesperrt, andere Schreibweisen („SV-AG-Anteil“, „SV - Tage“, „SV-Tg.“, „AV PV“) nicht; auch Gelerntes, Vorbilder und früher Bestätigtes
   gaben ihn weiter. Jetzt `istTabellenkopf` für alle, nie gelernt, nie Vorbild, Lernregeln darauf fallen weg, Neu-Einordnen ersetzt ihn (`KERN_STAND` 2.28.138, läuft einmal nach dem Update).
@@ -34,7 +73,7 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - Probe `scripts/run-lohn-kopf-tests.mjs` (44, im Bau), Gegenprobe gegen a7eaa13 ROT (16). 7549 Prüftexte: kein Wert geändert. **Kern – die FA zieht nach**; das Paket `stapel-werkzeug/kern/benennen.ts` nimmt den
   Tabellenkopf noch als Gegenpartei (an die FA gemeldet).
 
-## 0.4.54 (Code 94, Vorrat v75) Handy-Ränder: ein Weg für alle Pro-Apps (HS5 22.12.2026, gemessen von Workflow PDF Pro, Zweig `claude/do-raender`) – nicht veröffentlicht, Merge macht HS5
+## 0.4.54 (Code 94, Vorrat v75) Handy-Ränder: ein Weg für alle Pro-Apps (HS5 22.12.2026, gemessen von Workflow PDF Pro, Zweig `claude/do-raender`) – **veröffentlicht 22.12.** (Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`), nicht erneut ausgeben
 
 - **Android:** `FensterRaender.java` (+ JVM-Probe) byte-gleich aus WPP (`tools/wpp-nachziehen.mjs`, Pin @ 69f31f3, von HS5 freigegeben 22.12.), eine Zeile nach
   `super.onCreate`, `"SystemBars": { "insetsHandling": "disable" }`; im Paket keine Seite mit `viewport-fit=cover` (`ohneCover` in `tools/native/prepare-web.mjs`, einzige Abweichung von `app/`).
@@ -49,7 +88,7 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   freies Fenster frei (alt wie neu); quer fand das Messskript die Oberfläche nicht (alt wie neu) – auf den Bildern ist nichts verdeckt, nur angesehen. Bilder `docs/vorschau/0.4.54/emulator-*`. Am Gerät ungeprüft.
   **Grenzen:** am Gerät ungeprüft (Emulator siehe oben); die Dokumentansicht (#220) kommt dort dazu; Discovery fordert kein cover, dort hält der Browser den Rand.
 
-## 0.4.54 Dokumentansicht (HS5 22.12.2026, Bedienung aus Workflow PDF Pro bfded5a, Zweig `claude/do-dokumentansicht`, baut auf dem Verlustschutz) – nicht veröffentlicht, Merge macht HS5
+## 0.4.54 Dokumentansicht (HS5 22.12.2026, Bedienung aus Workflow PDF Pro bfded5a, Zweig `claude/do-dokumentansicht`, baut auf dem Verlustschutz) – **veröffentlicht 22.12.** (Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`), nicht erneut ausgeben
 
 - **Öffnen:** Steckbrief einer PDF → „Lesen und markieren“ (`[data-dokument-oeffnen]`) oder „Ganze PDF öffnen“; ganze Fläche (`src/dokument.tsx`, `.css`, Rechnen in `src/dokument-pdf.ts`),
   Zurück-Taste/Esc schließt nur das Dokument. Leser ist der gemeinsame `PdfLeser` (byte-gleich, Meister Familienakte) – die Werkzeuge liegen DARÜBER, das Paket bleibt unberührt.
@@ -79,14 +118,14 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - Probe `tests/dokument-probe.mjs` (42, `--fotos`), Gegenprobe gegen 0.4.50 9a79408 ROT, Selbst-Gegenprobe `--sabotage` ROT. Fotos `docs/vorschau/0.4.54/dokument-*`. **Grenzen:** am Gerät
   ungeprüft; endet ein Zug weit rechts neben der Zeile, markiert der Baustein nur das erste Wort (an HS-WPP gemeldet); Urheber der Anmerkung heißt „Workflow PDF Pro“ (steht fest im Baustein).
 
-## 0.4.54 Einstellungen als eine Liste (HS5 22.12.2026, Zweig `claude/do-einstellungen-liste`, baut auf der Dokumentansicht) – nicht veröffentlicht, Merge macht HS5
+## 0.4.54 Einstellungen als eine Liste (HS5 22.12.2026, Zweig `claude/do-einstellungen-liste`, baut auf der Dokumentansicht) – **veröffentlicht 22.12.** (Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`), nicht erneut ausgeben
 
 - **Eine Liste statt vieler Karten** (`src/einstellungen-liste.tsx`, `EinstListe`): je Abschnitt eine Zeile 36 px mit Symbol, Name und Zustand rechts (rot „…?“ = offen, grün ✓, grau = Wahl). Ein Tipp
   klappt auf, nur einer offen (`do-einst-offen-v1`; beim ersten Mal, was fehlt). Zugeklapptes bleibt aufgebaut, halb Getipptes geht nicht verloren. Sprünge („Erste Schritte“, „Arbeitsordner wählen ›“)
   öffnen den Abschnitt (`einstOeffnen`, `einstOeffnenUm`). **Neuer Abschnitt** = Eintrag in `EinstellungenSeite` (`src/seiten.tsx`), keine eigene Karte.
 - Proben: `tests/einstellungen-probe.mjs` (18, 360/1280), Gegenprobe gegen 0.4.50 9a79408 ROT. `knopfmass-probe` misst jetzt jeden Abschnitt einzeln aufgeklappt; übrige Proben öffnen ihren Abschnitt vorher.
 
-## 0.4.54 Zu viel verdeckt: „VIP-Platz 3“, „Parkplatz 20,00 EUR“ (HS5 22.12.2026, Fund der PA) – nicht veröffentlicht, Merge macht HS5
+## 0.4.54 Zu viel verdeckt: „VIP-Platz 3“, „Parkplatz 20,00 EUR“ (HS5 22.12.2026, Fund der PA) – **veröffentlicht 22.12.** (Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`), nicht erneut ausgeben
 
 - **Kein Leck, aber der Betrag fehlte der KI** (0.4.53 und älter). Jetzt: ein einziger Teil vor dem Strich, der keine Straße benennt („Zahlungs-“, „Arbeits-“, „Schul-“, „VIP-“ vor -Platz/-Hof/-Weg), bleibt lesbar
   (`keinStrassenname`, wie FA @ 90a31940); „ABC-Straße 5“ und „Schul-Hof 3, 24103 Kiel“ bleiben verdeckt. Beträge hinter „…platz“, „…weg“ liegen während der Maske als Marke beiseite (`betraegeHalten`), weil die
@@ -94,12 +133,12 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - Probe `run-maske-strassen-tests` 138, Gegenprobe gegen 0.4.53 b547ab3 ROT (3). 7549 Prüftexte: 2 geändert, beide Beträge jetzt lesbar. **Grenze:** „Parkplatz 3“ ohne Betrag bleibt verdeckt (gepinnte Maske);
   Postleitzahl und Ort hinter einer Straße mit eigenem Straßenwort können lesbar bleiben („⟦ADRESSE-1⟧, 24103 Kiel seit Mai“).
 
-## 0.4.54 Prüfkern direkt vom Meister (HS5 22.12.2026) – nicht veröffentlicht, Merge macht HS5
+## 0.4.54 Prüfkern direkt vom Meister (HS5 22.12.2026) – **veröffentlicht 22.12.** (Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`), nicht erneut ausgeben
 
 - `pruefkern/pruefer-anhang.js` byte-gleich aus Auslieferung-Pruefer @ 1c48d1c (kein Fehlalarm bei senkrechter Randnummer); nachziehen jetzt mit `node scripts/vendor-nachziehen.mjs --pruefkern <Klon> --commit <sha>`.
   Im Organizer liest dieser Teil nur Office-Dateien; PDFs prüft `pruefer-formate.js` (unverändert) – der behobene Fehlalarm trat hier nicht auf.
 
-## 0.4.54 Telefon mit Landesvorwahl und Klammern, sehr lange Werte (HS5 22.12.2026, Fund HS-WPP, Zweig `claude/do-maske-telefon`, baut auf #225) – nicht veröffentlicht, Merge macht HS5
+## 0.4.54 Telefon mit Landesvorwahl und Klammern, sehr lange Werte (HS5 22.12.2026, Fund HS-WPP, Zweig `claude/do-maske-telefon`, baut auf #225) – **veröffentlicht 22.12.** (Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`), nicht erneut ausgeben
 
 - **Lücke (auch in 0.4.53):** „0049 (0) 171 …“, „+49 (4321) …“, „(+49) 4321 …“ und „04321 / 98 76 54“, „(0 43 21) …“ und „04321.987654“ ohne „Tel.“ davor blieben ganz oder teilweise lesbar. Jetzt in `nummernFunde`; nie mitten in einer längeren
   Nummer beginnen (IBAN, Steuernummer), sonst bliebe deren Anfang stehen.
@@ -107,7 +146,7 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
   `ohneFehlertext` weitergeben, nie ihren Text anzeigen oder protokollieren.
 - Probe `scripts/run-maske-telefon-tests.mjs` (52, im Bau, auch mit Sonder-Leerzeichen, unsichtbaren Zeichen, breiten Ziffern), Gegenprobe gegen a7eaa13 ROT (39). 7640 Prüftexte: 69 neue Treffer, darunter einige Sendungs- und Belegnummern (unschädlich). **Grenze:** Tabulatoren innerhalb einer Nummer.
 
-## 0.4.54 Eigener Auftrag über `freiVerdecken` (HS5 22.12.2026, Zweig `claude/do-pseudo-pin`, baut auf #223) – nicht veröffentlicht, Merge macht HS5
+## 0.4.54 Eigener Auftrag über `freiVerdecken` (HS5 22.12.2026, Zweig `claude/do-pseudo-pin`, baut auf #223) – **veröffentlicht 22.12.** (Nachweis `docs/VEROEFFENTLICHUNG-0.4.54.json`), nicht erneut ausgeben
 
 - **Pin `lib/pseudo/` @ PseudoDoc f4bcd84:** `auftragText` nimmt den freien Text nur noch als Objekt aus `freiVerdecken` an (Zeichenkette, Kopie oder Gespeichertes → Abbruch).
   Anschluss `eigenerAuftrag` (`lib/maske-breit.ts`): glätten → bekannte Namen → breite Maske (mit den Nummern-Mustern aus PseudoDoc, `getippteNummern`) → `freiVerdecken` nur als letzter Schritt; `map` wird mit gemerkt, auch wenn danach Dateien dazukommen. Im Speicher des Geräts

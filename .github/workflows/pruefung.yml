@@ -44,6 +44,7 @@ jobs:
           npm run bau:pruefen
           node tools/native/web-paket.mjs "$RUNNER_TEMP/www"
           nohup python3 -m http.server 8765 --directory "$RUNNER_TEMP/www" > "$RUNNER_TEMP/server.txt" 2>&1 &
+          nohup python3 -m http.server 8766 > "$RUNNER_TEMP/server-quelle.txt" 2>&1 & # die Quellseiten der Klone, mit allen Tools
           for i in $(seq 30); do curl -fsSo /dev/null "$BASIS" && exit 0; sleep 1; done; echo "::error::Server antwortet nicht"; exit 1
       - name: PDF ohne Reste (Seite entfernen, Zusammenführen, Stapel, Workflow PDF, Hinausgeben)
         run: node tests/pdf-rein-0960.cjs
@@ -67,18 +68,30 @@ jobs:
         run: node tests/felder-0964.cjs
       - name: Namen und Rufnummern in Dateinamen („Brief_Frau_Mara_Testfeld.docx“)
         run: node tests/dateinamen-0964.cjs
+      - name: Text in einer anderen Sprache geht nur nach Rückfrage an eine KI
+        run: node tests/fremdsprache-0964.cjs
       - name: Mikrofon geht nach einem frühen Stopp nicht mehr auf
         run: node tests/mikro-stopp-0964.cjs
+      - name: Co-Pilot – ganzes Gespräch mit offener Unterlage, Suche und Verlauf
+        run: node tests/gespraech-0966.cjs
       - name: Organizer im Rahmen – Personen der Akte in der KI-Maske
         run: node tests/organizer-maske-0961.cjs
+      - name: Impressum und Datenschutz mit zwei Tipps, keine Fußzeile
+        run: node tests/recht-0966.cjs
       - name: KI-Richter im Mycel-Netz bleibt aus
-        run: node tests/ki-richter-aus-0961.cjs
+        run: node tests/ki-richter-aus-0961.cjs && BASIS=http://127.0.0.1:8766/ node tests/ki-richter-aus-0961.cjs
+      - name: Private Brain im Rahmen – KI nur mit Maske
+        run: node tests/brain-ki-maske-0966.cjs
+      - name: Windows-Paket – kein Zettel an fremde Relais
+        run: node tests/windows-pinnwand-0966.cjs
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
       - name: Text lesen – jede Seite, Datei unverändert
         run: node tests/text-lesen-0964.cjs
+      - name: Text ändern – der alte Text kommt aus der Datei heraus, das Original bleibt
+        run: node tests/text-aendern-0964.cjs
       - name: Mit KI übersetzen – hinaus geht nur Verdecktes
         run: node tests/uebersetzen-maske-0964.cjs
       - name: Bearbeitete Fassung aus dem Organizer kommt mit ihrem Original
@@ -108,6 +121,7 @@ jobs:
           npm run bau:pruefen
           node tools/native/web-paket.mjs "$RUNNER_TEMP/www"
           nohup python3 -m http.server 8765 --directory "$RUNNER_TEMP/www" > "$RUNNER_TEMP/server.txt" 2>&1 &
+          nohup python3 -m http.server 8766 > "$RUNNER_TEMP/server-quelle.txt" 2>&1 & # die Quellseiten der Klone, mit allen Tools
           for i in $(seq 30); do curl -fsSo /dev/null "$BASIS" && exit 0; sleep 1; done; echo "::error::Server antwortet nicht"; exit 1
       - name: Alte Stände für die Gegenproben holen
         run: git fetch --no-tags --depth=1 --filter=blob:none origin 2c5911245ebfb668aee9510031dccc17911832ab e217b35567caaeac42ecaa36bbd5c4d8ff4efcbc b0a67619f3aa69382ae797c69b58c89359ff847f
@@ -117,14 +131,20 @@ jobs:
           s=0
           node tests/gegenprobe.mjs maske-platzhalter 1 || s=1
           node tests/gegenprobe.mjs maske-dicht 1 || s=1
-          node tests/gegenprobe.mjs ki-schnitt-0960 1 3 4 5 6 7 8 9 10 11 || s=1
-          node tests/gegenprobe.mjs strassen-0962 1 2 || s=1
+          node tests/gegenprobe.mjs ki-schnitt-0960 1 2 3 4 5 6 7 8 9 10 11 || s=1
+          node tests/gegenprobe.mjs strassen-0962 1 || s=1
           node tests/gegenprobe.mjs striche-0963 1 || s=1
           node tests/gegenprobe.mjs telefon-0963 1 2 3 4 || s=1
           node tests/gegenprobe.mjs felder-0964 1 || s=1
-          node tests/gegenprobe.mjs dateinamen-0964 1 || s=1
+          node tests/gegenprobe.mjs dateinamen-0964 1 2 || s=1
+          node tests/gegenprobe.mjs fremdsprache-0964 1 || s=1
+          node tests/gegenprobe.mjs gespraech-0966 1 2 3 4 || s=1
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
+          node tests/gegenprobe.mjs recht-0966 1 2 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
+          BASIS=http://127.0.0.1:8766/ node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
+          node tests/gegenprobe.mjs brain-ki-maske-0966 1 || s=1
+          node tests/gegenprobe.mjs windows-pinnwand-0966 1 2 || s=1
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'
@@ -136,7 +156,8 @@ jobs:
           node tests/gegenprobe.mjs mikro-stopp-0964 1 || s=1
           node tests/gegenprobe.mjs striche-nachtrag-0963 1 2 3 || s=1
           node tests/gegenprobe.mjs verlust-0958 1 || s=1
-          node tests/gegenprobe.mjs text-lesen-0964 1 2 3 || s=1
+          node tests/gegenprobe.mjs text-lesen-0964 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs text-aendern-0964 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs uebersetzen-maske-0964 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
           exit $s

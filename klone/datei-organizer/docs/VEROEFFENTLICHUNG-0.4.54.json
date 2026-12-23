@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.54",
+  "datum": "2026-12-22",
+  "freigabe": "Klaus über die Hauptsitzung HS5; Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.53 (b547ab3c): #232 Handy-Ränder und Sammel-PR #237 (Dokumentansicht, getrennte PDFs ohne fremde Reste, Einstellungen als eine Liste, Index-Feld fassungVon, Tabellenkopf der Sozialversicherung und Auszahlung, lange Bindestrich-Wörter, Telefon mit Landesvorwahl, Beträge hinter „…platz“ lesbar, Prüfkern vom Meister). KERN_STAND 2.28.138 (die App ordnet nach dem Update einmal neu ein). Fassung in den Quellen 0.4.54 (Code 94, Vorrat v75).",
+  "commit": "cce30a94b7e66fc5c02035a1ebc0b432c4dcc941",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.54",
+  "android": {
+    "lauf": 51161827915,
+    "datei": "Datei-Organizer-Pro-0.4.54.apk",
+    "code": 94,
+    "bytes": 88234412,
+    "sha256": "485431ea3b91cc54a8d9077f3c2c7ea0f7262749ab6b7735db74d21d6ed688e8",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.54.apk"
+  },
+  "windows": {
+    "lauf": 51163871715,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.54-x64-setup.exe",
+    "bytes": 102454061,
+    "sha256": "f367d2445fc135438f23fd9d2bcadf15e91a149f24b1fdf8cff85be15629dd3e",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.54-x64-setup.exe",
+    "github_release": "auch an v0.4.54"
+  },
+  "basic": "über Pages (main cce30a94)",
+  "nachgeprueft": "Release v0.4.54 per GitHub-API nachgesehen: Läufe 51161827915 (Android) und 51163871715 (Windows) success auf cce30a94 (je Versuch 1); Asset-Größen und GitHub-Digests wie oben, .sha256 und SHA256SUMS-windows gleich; APK-Beleg (.apk.json) nennt Code 94, Commit cce30a94 und das bekannte Zertifikat 594e44df…365d; .apk.installation.json wie oben. Anonymer Download laut HS5 geprüft. Update-Server: die Prüfschritte von außen sind in beiden Läufen success; Pages-Lauf 51160658439 success; von der Sitzung selbst nicht abgerufen (Netzsperre). Am Gerät ungeprüft. Bekannte Lücken der KI-Maske in dieser Fassung (behoben werden sollen sie mit 0.4.55): ein Nachname in GROSSBUCHSTABEN („Frau Mara TESTFELD“) und eine Straße mit angeklebtem Stockwerk („Karl-Marx-Straße 5,3. Stock“) bleiben lesbar; Angaben in Fremdsprachen laut HS5 ebenso. Nicht erneut ausgeben; nächste 0.4.55 (Code 95)."
+}

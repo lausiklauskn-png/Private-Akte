@@ -23,6 +23,8 @@ import { firmenSchuetzen } from "../klone/familienakte/lib/sortierkern/ki-sortie
 import { rueckwegPruefen } from "../klone/familienakte/lib/pseudokern/rueckweg.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { claudeBote } from "../klone/familienakte/app/claude-bote.ts";
+import { fremdOffen, FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
+import { fremdFrage } from "./fremd-frage.ts";
 import { maskeFuerUebersetzung } from "./uebersetzen-maske.ts";
 import { Kennungen, MailMerker, akteSuchen, dokumentTitel, gesundheitVerdecken, gesundheitVerdeckenSetzen, istGesundheit, mailAdresse, mailGesundheit, mailStueck, mailTreffer, pruefSperre, GESUNDHEIT_GRUND, type AkteDokument, type MailZeile } from "../klone/familienakte/lib/claude-akte.ts";
 import { mailFehler, mailGeraet, mailTextHolen, mailZeilenHolen } from "../klone/familienakte/app/claude-mail.ts";
@@ -257,7 +259,10 @@ const dokText = (d: Dok | null | undefined) => d ? glaetten([dokumentTitel(d), d
 async function torBauen(l: Lage, mitFrei = true, offen: Dok | null = null): Promise<Tor | null> { const p = await modul25(); return p ? torSichern(mitFreigabe(torDerAkte(p, profilBauen(l, mitFrei), { texte: l.dokumente.map(dokText), offen: dokText(offen) }), mitFrei ? freiLesen() : []), mitFrei ? freiLesen() : []) : null; }
 
 /** „Mit KI übersetzen“ (Workflow PDF im Rahmen): immer mit Maske, ohne „darf die KI sehen“ – der Anbieter ist dort frei gewählt. Das Dokument ist die Quelle für Namen ohne Anrede. */
-const uebersetzen = maskeFuerUebersetzung({ async tor(text) { const l = await lageLesen(), p = await modul25(); return p ? torSichern(torDerAkte(p, profilBauen(l, false), { texte: l.dokumente.map(dokText), offen: glaetten(text) })) : null; } });
+const uebersetzen = maskeFuerUebersetzung({
+  async tor(text) { const l = await lageLesen(), p = await modul25(); return p ? torSichern(torDerAkte(p, profilBauen(l, false), { texte: l.dokumente.map(dokText), offen: glaetten(text) })) : null; },
+  fremd: fremdFrage, istFremd: (t) => fremdOffen(t),
+});
 
 const datumDe = (iso?: string | null) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
 const wochentag = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? "" : ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][d.getDay()]; };
@@ -338,7 +343,8 @@ function gespraech() {
       return { stuecke: [{ kennung, art: "unterlage", titel, text: [dokZeile(d), text].filter(Boolean).join("\n\n"), ...(hinweis ? { hinweis } : {}) }], gesperrt: [] };
     };
     return {
-      suchen: async ({ frage }) => akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis,
+      // Der Ausschnitt ist eine Zeile ohne Zusammenhang: die Maske bekommt die ganze Unterlage dazu (0.9.66)
+      suchen: async ({ frage }) => { const e = akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis; return { ...e, stuecke: e.stuecke.map((s) => { const d = finde(s.kennung); return d ? { ...s, kontext: dokText(d) } : s; }) }; },
       unterlage_lesen: ({ kennung }) => lesenU(kennung),
       seite_lesen: async () => {
         const s = w.seite ? w.seite() : null;
@@ -370,7 +376,7 @@ function gespraech() {
         for (const d of wartend.slice(0, EINGANG_ZEIGEN)) {
           const kennung = k.unterlagen.fuer(d.id);
           if (istGesundheit(d)) { gesperrt.push({ kennung, titel: dokumentTitel(d), grund: GESUNDHEIT_GRUND }); continue; }
-          stuecke.push({ kennung, art: "eingang", titel: dokumentTitel(d), text: [dokZeile(d), d.notes ? `notiz: ${kurz(d.notes, 160)}` : "", d.textAuszug ? `auszug:\n${kurzZeilen(d.textAuszug, 300)}` : "text nicht gelesen"].filter(Boolean).join("\n") });
+          stuecke.push({ kennung, art: "eingang", titel: dokumentTitel(d), text: [dokZeile(d), d.notes ? `notiz: ${kurz(d.notes, 160)}` : "", d.textAuszug ? `auszug:\n${kurzZeilen(d.textAuszug, 300)}` : "text nicht gelesen"].filter(Boolean).join("\n"), kontext: dokText(d) });
         }
         if (wartend.length > EINGANG_ZEIGEN) stuecke[stuecke.length - 1] = { ...stuecke[stuecke.length - 1], hinweis: `${wartend.length - EINGANG_ZEIGEN} weitere sind nicht gezeigt.` };
         return { stuecke, gesperrt };
@@ -389,7 +395,7 @@ function gespraech() {
           notizen.length ? "notizen (die neuesten):" : "notizen: keine",
           ...notizen.map((r) => `- ${datumDe(r.createdAt)}: ${kurzZeilen(String((memoryData(r) as unknown as { originalText?: string })?.originalText || (r.data as { title?: string }).title || ""), 200).replace(/\n/g, " / ")}`),
         ].filter(Boolean).join("\n");
-        return { stuecke: [{ kennung: "Kalender", art: "kalender", titel: "Kalender", text }], gesperrt: [] };
+        return { stuecke: [{ kennung: "Kalender", art: "kalender", titel: "Kalender", text, kontext: notizen.map((r) => String((memoryData(r) as unknown as { originalText?: string })?.originalText || "")).join("\n\n") }], gesperrt: [] };
       },
       geld_nachsehen: async ({ monat }) => {
         const m = monat || tagVon(new Date()).slice(0, 7), euro = T().geld.euro;
@@ -627,7 +633,7 @@ function gespraech() {
         const tag = tagLesen();
         let id = "";
         const r: Ergebnis = await auftragFahren({
-          bote: claudeBote(s.wert) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage, bilder: w.bilder || [],
+          bote: claudeBote(s.wert, { offen: modus === "offen" }) as never, modell: e.modell as ModellId, modus, verlauf, map, frage, lage, bilder: w.bilder || [],
           ausfuehrer: ausfuehrerBauen(l, w), tor, anweisung: anweisungPruefer(await pruefliste()),
           zuschnitt: { werkzeuge: werkzeugeAn(e.werkzeuge) }, // F12: nur Angehaktes geht an die KI
           grenzeAuftragEur: e.grenzen.jeAuftragEur, tagRestEur: Math.max(0, e.grenzen.jeTagEur - tag.eur),
@@ -694,6 +700,7 @@ const kopie = {
     if (!tor) return { ok: false, grund: "Die Maske ließ sich nicht laden. So wird nichts kopiert." };
     const v = tor.verdecken(klar, {});
     if (v.leck) return { ok: false, grund: `„${v.leck}“ ließ sich nicht verdecken. So wird nichts kopiert.` };
+    if (!await fremdFrage(v.text)) return { ok: false, grund: FREMD_NEIN };
     kopieMap = v.map; kopieGesendet = v.text;
     const kopf = Object.keys(v.map).length ? "Hinweis: Namen und Nummern sind durch Platzhalter wie ⟦NAME-1⟧ ersetzt. Schreibe sie genau so wieder hin und erfinde keine neuen.\n\n" : "";
     return { ok: true, text: kopf + v.text, wer: Object.entries(v.map) };
@@ -719,6 +726,7 @@ const api = {
       for (const [i, x] of l.entries()) { const v = tor.verdecken(x.text, m); if (v.leck) return { ok: false, grund: `„${v.leck}“ ließ sich nicht verdecken. So geht nichts hinaus.` }; m = v.map;
         const b = x.bilder ? ` (Bild ${Array.from({ length: x.bilder }, () => ++bild).join(", ")})` : "";
         zeilen.push(`${i + 1}. [${x.ort} · Fassung ${x.fassung || "?"} · ${new Date(x.zeit).toLocaleDateString("de-DE")}]${b}\n   ${v.text.replace(/\n/g, "\n   ")}`); }
+      if (!await fremdFrage(zeilen.join("\n"))) return { ok: false, grund: FREMD_NEIN };
       return { ok: true, text: [`Repo Private-Akte. Verbesserungen aus der App (Co-Pilot „Mit KI arbeiten“, ${l.length} Stück). Angaben zu Personen sind verdeckt (⟦…⟧).`,
         bild ? `Die Bilder (${bild}) gebe ich dir getrennt.` : "", "", ...zeilen, "",
         "Bitte: je Punkt prüfen, Vorschau zeigen, nach meinem Ja bauen; Proben mit erfundenen Daten; nichts ausgeben ohne mein Wort."].filter((z, i) => z || i > 1).join("\n") };

@@ -121,6 +121,50 @@ try {
   soll("Laden scheitert → Rückfall: Google schreibt ins Suchfeld", (await page.locator("[data-suche]").inputValue()) === "Rechnung", await page.locator("[data-suche]").inputValue());
   await page.waitForFunction(() => !document.querySelector(".denkt"), null, { timeout: 5000 }).catch(() => {});
   soll("„Modell …“-Zeile ist danach weg, der Rückfall wurde angesagt", (await page.locator(".denkt").count()) === 0 && denkZeilen.some((t) => /Google hört zu/.test(t)));
+
+  // 0.4.55 (Fund von Workflow PDF Pro): Stopp, bevor das Mikrofon offen ist – es blieb an und die Aufnahme wurde nie fertig
+  console.log("Stopp vor dem Öffnen des Mikrofons");
+  const spaet = () => page.evaluate(() => { window.__spuren = []; const m = navigator.mediaDevices, echt = (window.__gum ||= m.getUserMedia.bind(m));
+    m.getUserMedia = async (c) => { await new Promise((ok) => setTimeout(ok, 1500)); const s = await echt(c); window.__spuren.push(...s.getTracks()); return s; }; });
+  const zu = () => page.evaluate(() => ({ n: window.__spuren.length, an: window.__spuren.filter((t) => t.readyState === "live").length }));
+  await spaet();
+  await page.locator("[data-diktat]").click(); await page.waitForTimeout(400);
+  await page.locator("[data-diktat]").click(); await page.waitForTimeout(600);
+  soll("Diktat: früher Stopp beendet das Zuhören sofort", (await page.locator('[data-diktat][aria-pressed="true"]').count()) === 0);
+  await page.waitForTimeout(2500); const d1 = await zu();
+  soll("Diktat: das spät geöffnete Mikrofon ist wieder zu", d1.an === 0, JSON.stringify(d1));
+  await page.evaluate(() => { location.hash = "einstellungen"; }); await page.waitForSelector("[data-spracherkennung]"); 
+  if (!(await page.locator('[data-sr-los-weg="geraet"]').count())) await page.locator("[data-sr-test-knopf]").click();
+  await spaet();
+  await page.locator('[data-sr-los-weg="geraet"]').click(); await page.waitForSelector("[data-sr-fertig]"); await page.waitForTimeout(400);
+  await page.locator("[data-sr-fertig]").click(); await page.waitForTimeout(600);
+  soll("Testfeld: „Fertig“ vor dem Öffnen beendet die Aufnahme", (await page.locator("[data-sr-fertig]").count()) === 0);
+  await page.waitForTimeout(2500); const d2 = await zu();
+  soll("Testfeld: das spät geöffnete Mikrofon ist wieder zu", d2.n > 0 && d2.an === 0, JSON.stringify(d2));
+
+  // 0.4.55 (Funde von Private Brain): Kern scheitert NACH dem Öffnen; fest gewähltes Mikrofon und Stopp, während der Browser öffnet
+  console.log("Kern scheitert nach dem Öffnen, fest gewähltes Mikrofon");
+  await page.evaluate(() => { window.__spuren = []; const m = navigator.mediaDevices, echt = window.__gum; m.getUserMedia = async (c) => { const s = await echt(c); window.__spuren.push(...s.getTracks()); return s; };
+    window.__csp = AudioContext.prototype.createScriptProcessor; AudioContext.prototype.createScriptProcessor = () => { throw new Error("gestellt: kein Tonkanal"); }; });
+  await page.locator('[data-sr-los-weg="geraet"]').click(); await page.waitForTimeout(1500); const e1 = await zu();
+  soll("Testfeld: Kern scheitert nach dem Öffnen – Mikrofon wieder zu", e1.n > 0 && e1.an === 0 && (await page.locator("[data-sr-fertig]").count()) === 0, JSON.stringify(e1));
+  await page.evaluate(() => { AudioContext.prototype.createScriptProcessor = window.__csp; });
+  for (const [name, fest] of [["das gewählte ist da", true], ["das gewählte ist weg (zweiter Versuch mit dem des Geräts)", false]]) {
+    const f = await ctx.newPage(); f.on("pageerror", (e) => fehler.push(String(e)));
+    /* unter der Weiche der App: jede Anfrage an das echte Mikrofon dauert 1 s */
+    await f.addInitScript(() => { window.__spuren = []; window.__anfragen = []; const m = navigator.mediaDevices, echt = m.getUserMedia.bind(m);
+      m.getUserMedia = async (c) => { window.__anfragen.push(c?.audio?.deviceId?.exact || ""); await new Promise((ok) => setTimeout(ok, 1000)); const s = await echt(c); window.__spuren.push(...s.getTracks()); return s; }; });
+    await f.goto(basis + "#einstellungen");
+    const id = await f.evaluate(async (da) => { const g = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && !/^(default|communications|)$/.test(d.deviceId)); const id = da ? g[0]?.deviceId || "" : "gibt-es-nicht"; localStorage.setItem("fb-mikrofon", id); return id; }, fest);
+    await f.evaluate(() => { location.hash = "finden"; });   /* ohne Neuladen: der Probe-Browser vergibt je Laden neue Kennungen */ await f.waitForSelector("[data-diktat]", { timeout: 20000 });
+    await f.locator("[data-diktat]").click(); await f.waitForTimeout(fest ? 400 : 1300);
+    await f.locator("[data-diktat]").click(); await f.waitForTimeout(300);
+    const aus = (await f.locator('[data-diktat][aria-pressed="true"]').count()) === 0;
+    await f.waitForTimeout(2500);
+    const m = await f.evaluate(() => ({ anfragen: window.__anfragen, n: window.__spuren.length, an: window.__spuren.filter((t) => t.readyState === "live").length }));
+    soll(`Fest gewähltes Mikrofon, ${name}: Stopp beim Öffnen beendet, Mikrofon zu`, !!id && m.anfragen[0] === id && m.anfragen.length === (fest ? 1 : 2) && aus && m.n > 0 && m.an === 0, JSON.stringify({ aus, ...m, id }));
+    await f.evaluate(() => localStorage.removeItem("fb-mikrofon")); await f.close();
+  }
   soll("keine Fehler in der Seite", !fehler.length, fehler.slice(0, 2).join(" | "));
 
   console.log("Im Rahmen einer anderen App: keine Gruppe");
@@ -133,15 +177,19 @@ try {
   console.log("Android-App: Erkennung „Android“ ohne Fenster (Plugin AndroidDiktat gestellt)");
   const actx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
   await actx.addInitScript(() => {
-    window.__ad = { starts: [], stops: 0 }; const hoerer = {};
+    window.__ad = { starts: [], stops: 0, an: false, geleitet: false }; const hoerer = {};
     const P = {
       verfuegbar: async () => ({ da: true }),
       mikrofone: async () => ({ mikrofone: [{ id: 7, art: "bluetooth", name: "Funkgerät" }], waehlbar: true }),
       start: async (o) => { window.__ad.starts.push(o); if (window.__adFehlt) throw Object.assign(new Error("x"), { code: "DIKTAT_UNAVAILABLE" });
+        if (window.__adWarten) await new Promise((ok) => setTimeout(ok, window.__adWarten)); window.__ad.an = true;
         const t = (d) => (hoerer.teil || []).forEach((f) => f(d));
         setTimeout(() => t({ text: "Rech", fertig: false }), 100); setTimeout(() => t({ text: "Rechnung", fertig: true }), 200);
         setTimeout(() => t({ text: "Strom", fertig: false }), 400); setTimeout(() => t({ text: "Stromanbieter", fertig: true }), 500); setTimeout(() => t({ text: "halb", fertig: false }), 600); return {}; },
-      stop: async () => { window.__ad.stops++; setTimeout(() => (hoerer.ende || []).forEach((f) => f({})), 50); return {}; },
+      stop: async () => { window.__ad.stops++; if (!window.__ad.an) return {};   /* wie AndroidDiktatPlugin.java: ohne laufende Sitzung kommt kein „ende“ */
+        window.__ad.an = false; setTimeout(() => (hoerer.ende || []).forEach((f) => f({})), 50); return {}; },
+      mikrofonSetzen: async () => { await new Promise((ok) => setTimeout(ok, 1000)); window.__ad.geleitet = true; return { ok: true }; },
+      mikrofonLoesen: async () => { window.__ad.geleitet = false; return {}; },
       addListener: (e, f) => { (hoerer[e] = hoerer[e] || []).push(f); return { remove: () => { hoerer[e] = hoerer[e].filter((x) => x !== f); } }; },
     };
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: { AndroidDiktat: P } };
@@ -162,9 +210,24 @@ try {
   soll("das gewählte Mikrofon (Bluetooth) geht an das Plugin, Sprache de-DE", (await ap.evaluate(() => window.__ad.starts[0])).mikrofon === 7 && (await ap.evaluate(() => window.__ad.starts[0])).language === "de-DE");
   await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(300);
   soll("zweiter Tipp beendet (stop), Knopf wieder aus", (await ap.evaluate(() => window.__ad.stops)) === 1 && (await ap.locator('[data-diktat][aria-pressed="true"]').count()) === 0);
+  // 0.4.55 (Fund von Private Brain): Stopp, während das Plugin das gewählte Mikrofon noch öffnet
+  await ap.evaluate(() => { window.__adWarten = 1000; }); await ap.locator("[data-suche]").fill("");
+  await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(300); await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(200);
+  soll("„Android“: Stopp vor dem Öffnen beendet das Zuhören sofort", (await ap.locator('[data-diktat][aria-pressed="true"]').count()) === 0);
+  await ap.waitForTimeout(1800);
+  soll("„Android“: das spät geöffnete Mikrofon ist wieder zu, nichts im Feld", !(await ap.evaluate(() => window.__ad.an)) && (await ap.locator("[data-suche]").inputValue()) === "");
+  await ap.evaluate(() => { window.__adWarten = 0; });
+  await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(700); await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(300);
+  soll("„Android“: das nächste Diktat danach geht wie gewohnt", (await ap.locator("[data-suche]").inputValue()) === "Rechnung Stromanbieter" && !(await ap.evaluate(() => window.__ad.an)));
   await ap.evaluate(() => { window.__adFehlt = true; }); await ap.locator("[data-suche]").fill("");
   await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(400);
   soll("kein Erkennungsdienst: Meldung statt stillem Sprachfenster", /keinen Erkennungsdienst/.test(await ap.locator(".denkt").innerText().catch(() => "")));
+  await ap.waitForTimeout(300); await ap.evaluate(STUFE_DA);
+  await ap.evaluate(() => { location.hash = "einstellungen"; }); await ap.reload(); await ap.waitForFunction(() => { const k = document.querySelector('[data-sr-weg="geraet"]'); return k && !k.disabled; }, null, { timeout: 15000 });
+  await ap.locator('[data-sr-weg="geraet"]').click(); await ap.evaluate(() => { location.hash = "finden"; }); await ap.waitForSelector("[data-diktat]");
+  await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(300); await ap.locator("[data-diktat]").click(); await ap.waitForTimeout(200);
+  const sofort = (await ap.locator('[data-diktat][aria-pressed="true"]').count()) === 0; await ap.waitForTimeout(1300);
+  soll("„Auf dem Gerät“ mit gewähltem Mikrofon: Stopp während der Wahl beendet sofort, die Umleitung ist wieder gelöst", sofort && !(await ap.evaluate(() => window.__ad.geleitet)), String(sofort));
   soll("Android-App: keine Fehler in der Seite", !afehler.length, afehler.slice(0, 2).join(" | "));
 } finally { await browser.close(); server.close(); }
 console.log(`Spracherkennung: ${gruen} grün · ${rot} ROT`);

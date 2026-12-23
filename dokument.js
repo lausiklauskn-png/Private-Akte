@@ -7,7 +7,7 @@
 (() => {
   const KLEIN = () => innerWidth <= 700, BREIT_MAX = 1000, ZMIN = 0.25, ZMAX = 3, FARBE = { Gelb:'#ffe066', 'Grün':'#8ce99a', Blau:'#74c0fc', Rosa:'#f783ac', Orange:'#ffa94d' };
   const D = { offen:false, id:null, sitzung:null, bytes:null, pdf:null, info:[], keys:[], zoom:1, seite:1, geaendert:false, seitenNeu:false, stand:0, wz:null, filter:false, raster:false, ordnen:null, fund:[], fundNr:-1, woerter:[], sperre:false };
-  const P2 = { marker:'<path d="m9 15-4 4H3l3-5 9-10 5 5-10 9Z"/><path d="m13 6 5 5"/>', seiten:'<rect x="4" y="3" width="11" height="14" rx="1.5"/><path d="M8 21h10a2 2 0 0 0 2-2V8"/>', zusammen:'<path d="M4 4h7v7H4zM13 13h7v7h-7z"/><path d="M15 4h5v5M9 20H4v-5"/>',
+  const P2 = { rueck:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', text:'<path d="M4 7V4h11v3M9.5 4v14M7 18h5"/><path d="M19 8v12M17 8h4M17 20h4"/>', marker:'<path d="m9 15-4 4H3l3-5 9-10 5 5-10 9Z"/><path d="m13 6 5 5"/>', seiten:'<rect x="4" y="3" width="11" height="14" rx="1.5"/><path d="M8 21h10a2 2 0 0 0 2-2V8"/>', zusammen:'<path d="M4 4h7v7H4zM13 13h7v7h-7z"/><path d="M15 4h5v5M9 20H4v-5"/>',
     unter:'<path d="M7 4v7a5 5 0 0 0 10 0V4M5 21h14"/>', radier:'<path d="m4 15 9-10 7 6-8 9H8Z"/><path d="M12 20h8M9 10l7 6"/>', kopie:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>', filter:'<path d="M3 5h18l-7 8v6l-4 2v-8Z"/>',
     dreh:'<path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 4v7h-7"/>', ausgabe:'<path d="M12 15V4m-4 4 4-4 4 4"/><path d="M5 12v7h14v-7"/>', ab:'<path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/>', griff:'<circle cx="8" cy="9" r="1"/><circle cx="12" cy="9" r="1"/><circle cx="16" cy="9" r="1"/><circle cx="8" cy="14" r="1"/><circle cx="12" cy="14" r="1"/><circle cx="16" cy="14" r="1"/>' };
   const ik = n => P2[n] ? `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${P2[n]}</svg>` : ic(n), q = s => document.querySelector('#dok ' + s), Q = s => [...document.querySelectorAll('#dok ' + s)];
@@ -36,7 +36,7 @@
   /* ---------- Markieren: Baustein anschließen (einmal; er fragt je Schritt nach der Kennung des offenen Dokuments) ---------- */
   function markerBinden(){
     marker = window.WFPMarkieren.binden({ seitenWurzel:'#dokseiten', seitenElemente:() => D.offen ? Q('.dok-seite') : [], seitenInfo:() => D.info, bytes:() => D.bytes, pdf:() => D.pdf, kennung:() => D.offen && !D.zuGeht ? D.sitzung : null,
-      stuecke:(i, k) => stuecke(i, k), meldung:(t, rueck) => { melden(t, rueck); gleichPruefen(); }, neuZeichnen:() => alleNeu(), zuSeite:(i, y) => zuSeite(i + 1, y),
+      stuecke:(i, k) => stuecke(i, k), meldung:(t, rueck) => { melden(t, rueck); gleichPruefen(); }, neuZeichnen:() => alleNeu(), zuSeite:(i, y) => zuSeite(i + 1, y), programm:'Private Akte', wahlGeaendert:() => { if (D.wz === 'markieren') unterZeigen(); },
       speichern:async (bytes, was, ausgang) => { if (D.sperre || ausgang !== D.bytes) throw new Error('Der Stand hat sich geändert.'); await standSetzen(bytes, {}); },
       geschlossen:{ lesen:geschlossenLesen, schreiben:geschlossenSchreiben, folge:nacheinander },
       notstand:{ merken:e => T().dokument.striche.merken({ ...e, k:idVon(e.k) }), druck:(nr, d) => T().dokument.striche.druck(nr, d), weg:nrn => T().dokument.striche.weg(nrn), lesen:() => T().dokument.striche.lesen() },
@@ -89,10 +89,10 @@
   async function standSetzen(bytes, o){
     const pdf = await pdfOeffnen(bytes), info = o.seiten ? await infoLesen(pdf) : D.info, alt = D.pdf;
     const davor = { bytes:D.bytes, geaendert:D.geaendert, seitenNeu:D.seitenNeu };
-    D.bytes = bytes; D.geaendert = true; if (o.seiten) D.seitenNeu = true;
+    D.bytes = bytes; D.geaendert = true; if (o.seiten || o.text) D.seitenNeu = true; /* die Fassung liest ihren Text dann neu */
     try { await entwurfSichern(); } catch (e) { Object.assign(D, davor); pdf.destroy(); throw e; }
     D.pdf = pdf; D.info = info; D.stand++; if (o.keys) D.keys = o.keys;
-    if (o.seiten) { seitenBauen(); if (D.woerter.length) await sucheRechnen(false); } else alleNeu();
+    if (o.seiten) { seitenBauen(); if (D.woerter.length) await sucheRechnen(false); } else { alleNeu(); if (o.text) { minisBauen(); if (D.woerter.length) await sucheRechnen(false); } }
     zustand(); setTimeout(() => { try { alt && alt.destroy(); } catch { /* schon weg */ } }, 1500);
   }
 
@@ -107,7 +107,7 @@
     const box = $('dokseiten'), b = seitenBreit(), roll = q('.dok-flaeche').scrollTop; if (beob) beob.disconnect();
     beob = new IntersectionObserver(l => { for (const e of l) { e.target.dataset.nah = e.isIntersecting ? '1' : ''; if (e.isIntersecting) zeichnen(+e.target.dataset.i); else if (e.target._c) { e.target._c.width = e.target._c.height = 0; e.target._c.dataset.stand = ''; } } }, { root:q('.dok-flaeche'), rootMargin:'900px 0px' });
     box.innerHTML = D.info.map((s, i) => `<div class="dok-seite" data-i="${i}" style="width:${b}px;height:${Math.round(b * s.h / s.w)}px"><canvas></canvas><div class="lesermarken" data-zahl="0"></div></div>`).join('');
-    Q('.dok-seite').forEach(e => { e._c = e.querySelector('canvas'); beob.observe(e); }); D.seite = Math.min(D.seite, D.info.length); fundeZeichnen(); minisBauen(); griffeZeigen(); q('.dok-flaeche').scrollTop = roll; ortZeigen();
+    Q('.dok-seite').forEach(e => { e._c = e.querySelector('canvas'); beob.observe(e); }); D.seite = Math.min(D.seite, D.info.length); fundeZeichnen(); minisBauen(); griffeZeigen(); q('.dok-flaeche').scrollTop = roll; ortZeigen(); if (textWz) textWz.neu();
   }
   function neuMessen(){ const f = q('.dok-flaeche'), h = f.scrollHeight - f.clientHeight, anteil = h > 0 ? f.scrollTop / f.scrollHeight : 0, b = seitenBreit(); Q('.dok-seite').forEach((e, i) => { const s = D.info[i]; if (!s) return; e.style.width = b + 'px'; e.style.height = Math.round(b * s.h / s.w) + 'px'; }); f.scrollTop = anteil * f.scrollHeight; alleNeu(); ortZeigen(); }
   function alleNeu(){ Q('.dok-seite').forEach(e => { if (e.dataset.nah) zeichnen(+e.dataset.i); }); minisNeu(); }
@@ -128,15 +128,17 @@
   function textebene(i){ const k = D.keys[i], pdf = D.pdf; return texte.has(k) ? Promise.resolve(texte.get(k)) : ebeneVon(pdf, i, k); }
   async function ebeneVon(pdf, i, k, ohneMerken){
     if (!pdf || k == null) throw new Error('Die Seite ist gerade nicht lesbar.');
-    const s = await pdf.getPage(i + 1), v = s.getViewport({ scale:1 }), inhalt = await s.getTextContent(), l = [];
-    for (const it of inhalt.items) { if (!it.str || !it.str.trim()) continue; const m = window.pdfjsLib.Util.transform(v.transform, it.transform), h = Math.hypot(m[2], m[3]); l.push([it.str, m[4] / v.width * 100, (m[5] - h) / v.height * 100, it.width / v.width * 100, h * 1.15 / v.height * 100]); }
+    const s = await pdf.getPage(i + 1), v = s.getViewport({ scale:1 }), inhalt = await s.getTextContent(), l = []; let vor = null;
+    for (const it of inhalt.items) { if (!it.str || !it.str.trim()) { if (it.str) vor = null; continue; } if (vor && T().dokument.direktDahinter(vor, it)) { const e = l[l.length - 1]; e[0] += it.str; e[3] += it.width / v.width * 100; vor = it; continue; } vor = it; /* ein Wort in zwei Schriften bleibt ein Wort */ const m = window.pdfjsLib.Util.transform(v.transform, it.transform), h = Math.hypot(m[2], m[3]); l.push([it.str, m[4] / v.width * 100, (m[5] - h) / v.height * 100, it.width / v.width * 100, h * 1.15 / v.height * 100]); }
     if (l.reduce((a, x) => a + x[0].trim().length, 0) < 4) return null; if (!ohneMerken) texte.set(k, l); return l;
   }
-  const laeuft = new Map();
+  const laeuft = new Map(), gelesen = new Set(); /* gelesen: Seiten, deren Text aus der Texterkennung stammt */
+  /* Wenig Text und ein Bild auf der Seite: ein Scan mit Stempel oder mit einer geänderten Zeile – dann wird die ganze Seite gelesen (Grenze wie beim Ablegen, src/text-lesen.ts). */
+  async function knapp(pdf, i, t){ if (t.reduce((a, x) => a + x[0].replace(/\s/g, '').length, 0) >= 120) return false; try { return (await (await pdf.getPage(i + 1)).getOperatorList()).fnArray.some(f => f >= 83 && f <= 89); } catch { return false; } }
   async function stuecke(i, sitzung){
     if (sitzung !== undefined && sitzung !== D.sitzung) return fremdeStuecke(i, sitzung);
-    const pdf = D.pdf, k = D.keys[i], t = await textebene(i); if (t) return t; if (laeuft.has(k)) return laeuft.get(k);
-    const p = (async () => { stand(`Text wird gelesen · Seite ${i + 1}`); try { const w = await erkennen(pdf, i); texte.set(k, w); if (!w.length) melden('Auf dieser Seite ist kein Text zu erkennen.'); return w; } finally { stand(''); laeuft.delete(k); } })();
+    const pdf = D.pdf, k = D.keys[i], t = await textebene(i); if (t && (gelesen.has(k) || !await knapp(pdf, i, t))) return t; if (laeuft.has(k)) return laeuft.get(k);
+    const p = (async () => { stand(`Text wird gelesen · Seite ${i + 1}`); try { let w; try { w = await erkennen(pdf, i); } catch (e) { if (!t) { if (D.keys.includes(k)) melden('Die Seite ließ sich gerade nicht lesen. Bitte noch einmal versuchen.'); throw e; } w = []; } if (!w.length && t) w = t; else gelesen.add(k); texte.set(k, w); if (!w.length) melden('Auf dieser Seite ist kein Text zu erkennen.'); return w; } finally { stand(''); laeuft.delete(k); } })();
     laeuft.set(k, p); return p;
   }
   /* Ein Strich, dessen Dokument schon zu ist: der Text kommt aus SEINEM Stand, nie aus dem offenen. */
@@ -164,13 +166,15 @@
   function ortMessen(){ const f = q('.dok-flaeche'), r = f.getBoundingClientRect(), mitte = r.top + r.height * 0.35; let n = 1; for (const e of Q('.dok-seite')) { if (e.getBoundingClientRect().top <= mitte) n = +e.dataset.i + 1; else break; } if (n !== D.seite) { D.seite = n; ortZeigen(); const m = Q('.dok-mini')[n - 1]; if (m) { const w = q('.dok-minis'), a = m.offsetTop, b = a + m.offsetHeight; if (a < w.scrollTop) w.scrollTop = a - 8; else if (b > w.scrollTop + w.clientHeight) w.scrollTop = b - w.clientHeight + 8; } } }
   function zuSeite(n, yProzent){ const e = Q('.dok-seite')[Math.min(D.info.length, Math.max(1, n)) - 1], f = q('.dok-flaeche'); if (!e) return; D.seite = +e.dataset.i + 1; f.scrollTop = e.offsetTop - 6 + (yProzent ? Math.max(0, e.offsetHeight * yProzent / 100 - f.clientHeight / 3) : 0); ortZeigen(); zeichnen(+e.dataset.i); }
   function zoomen(z){ z = Math.min(ZMAX, Math.max(ZMIN, Math.round(z * 100) / 100)); if (z === D.zoom) return; D.zoom = z; neuMessen(); }
+  /* Doppeltipp: auf einer Zeile Text öffnet er sie zum Ändern, daneben zoomt er. */
+  const doppelt = e => { textWz.doppelt(e.clientX, e.clientY).then(text => { if (!text) zoomen(D.zoom === 1 ? 2 : 1); }); };
   function fingerZoom(f){
     const finger = new Map(); let sp = null, tipp = 0; const weit = () => { const [a, b] = [...finger.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     f.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; finger.set(e.pointerId, { x:e.clientX, y:e.clientY }); if (finger.size === 2) sp = { d:weit(), z:D.zoom, f:1 };
-      else if (!e.target.closest('button') && !(marker && marker.aktiv)) { if (Date.now() - tipp < 320) { zoomen(D.zoom === 1 ? 2 : 1); tipp = 0; } else tipp = Date.now(); } });
+      else if (!e.target.closest('button') && !(marker && marker.aktiv)) { if (tipp && e.timeStamp - tipp < 320) { doppelt(e); tipp = 0; } else tipp = e.timeStamp; } }); // Zeit des Fingers, nicht der Verarbeitung: ein beschäftigtes Gerät nahm sonst zwei schnelle Tipps nicht als Doppeltipp
     f.addEventListener('pointermove', e => { if (!finger.has(e.pointerId)) return; const v = finger.get(e.pointerId); if (Math.hypot(e.clientX - v.x, e.clientY - v.y) > 8) tipp = 0; finger.set(e.pointerId, { x:e.clientX, y:e.clientY }); if (sp && finger.size === 2 && sp.d > 0) { sp.f = Math.min(ZMAX, Math.max(ZMIN, sp.z * weit() / sp.d)) / sp.z; const s = $('dokseiten'); s.style.transform = `scale(${sp.f})`; s.style.transformOrigin = '50% 0'; } });
     const ende = e => { finger.delete(e.pointerId); if (sp && finger.size < 2) { const z = sp.z * sp.f; sp = null; $('dokseiten').style.transform = ''; zoomen(z); } }; f.addEventListener('pointerup', ende); f.addEventListener('pointercancel', ende);
-    f.addEventListener('dblclick', e => { if (!e.target.closest('button') && !(marker && marker.aktiv)) zoomen(D.zoom === 1 ? 2 : 1); });
+    f.addEventListener('dblclick', e => { if (!e.target.closest('button, .dok-schreib') && !(marker && marker.aktiv)) doppelt(e); });
     f.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); zoomen(D.zoom * (e.deltaY < 0 ? 1.1 : 0.9)); }, { passive:false });
   }
 
@@ -191,8 +195,8 @@
   function fundGehen(n){ if (!D.fund.length) return; D.fundNr = (n + D.fund.length) % D.fund.length; const f = D.fund[D.fundNr]; fundeZeichnen(); zuSeite(f.i + 1, f.y); }
 
   /* ---------- Schwebende Werkzeugleiste: rechts, links oder unten verankert, einklappbar; je Gerätebreite gemerkt ---------- */
-  const LEISTE = 'pa_dok_leiste_v1', WZ = [['markieren', 'marker', 'Markieren'], ['seiten', 'seiten', 'Seiten'], ['zusammen', 'zusammen', 'Verbinden'], ['ausgabe', 'ausgabe', 'Ausgabe'], ['bearbeiten', 'pdf', 'Ausfüllen'], ['ki', 'ki', 'KI ✦']];
-  const NAME = { zusammen:'Zusammenführen', bearbeiten:'Mit Workflow PDF ausfüllen und bearbeiten', ki:'Mit KI arbeiten' };
+  const LEISTE = 'pa_dok_leiste_v1', WZ = [['markieren', 'marker', 'Markieren'], ['text', 'text', 'Text'], ['seiten', 'seiten', 'Seiten'], ['zusammen', 'zusammen', 'Verbinden'], ['ausgabe', 'ausgabe', 'Ausgabe'], ['bearbeiten', 'pdf', 'Ausfüllen'], ['ki', 'ki', 'KI ✦']];
+  const NAME = { text:'Text ändern', zusammen:'Zusammenführen', bearbeiten:'Mit Workflow PDF ausfüllen und bearbeiten', ki:'Mit KI arbeiten' };
   const klasse = () => KLEIN() ? 'klein' : 'breit', ort = () => ({ seite:'r', y:0.12, zu:false, ...(merkLesen(LEISTE, {})[klasse()] || {}) }), ortMerken = o => merkSchreiben(LEISTE, { ...merkLesen(LEISTE, {}), [klasse()]:o });
   function leisteZeigen(){
     const o = $('dok-leiste'), p = ort(); o.dataset.seite = p.seite; o.dataset.zu = p.zu ? '1' : '';
@@ -221,12 +225,13 @@
   }
 
   /* ---------- Werkzeugzeile unten ---------- */
-  function werkzeug(id){ D.wz = D.wz === id ? null : id; D.filter = false; $('dok-filter').hidden = true; marker.modus(D.wz === 'markieren' ? 'markieren' : null); D.modus = D.wz === 'markieren' ? 'markieren' : null; unterZeigen(); leisteZeigen(); }
+  function werkzeug(id){ if (D.wz === 'text') textWz.aus(); D.wz = D.wz === id ? null : id; D.filter = false; $('dok-filter').hidden = true; marker.modus(D.wz === 'markieren' ? 'markieren' : null); D.modus = D.wz === 'markieren' ? 'markieren' : null; unterZeigen(); leisteZeigen(); }
   function unterZeigen(){
     const o = $('dok-unter'), k = (a, i, t, an, mehr = '') => `<button type="button" class="dok-u" data-a="${a}" ${an == null ? '' : `aria-pressed="${an}"`} aria-label="${t}" title="${t}" ${mehr}>${ik(i)}<span>${t}</span></button>`;
     if (D.wz === 'markieren') o.innerHTML = `${Object.entries(FARBE).map(([n, c]) => `<button type="button" class="dok-farbe" data-a="dok-farbe" data-f="${n}" style="--f:${c}" aria-label="${n}" title="${n}" aria-pressed="${marker.farbe() === n}"></button>`).join('')}<i class="dok-strich"></i>${k('dok-unterstreichen', 'unter', 'Unterstreichen', marker.unterstreichen())}${k('dok-modus', 'radier', 'Radieren', D.modus === 'radieren', 'data-m="radieren"')}${k('dok-modus', 'kopie', 'Text kopieren', D.modus === 'kopieren', 'data-m="kopieren"')}${k('dok-modus', 'notiz', 'Notiz', D.modus === 'notiz', 'data-m="notiz"')}${k('dok-filter', 'filter', 'Filter', D.filter)}`;
     else if (D.wz === 'ausgabe') o.innerHTML = `${k('dok-teilen', 'teilen', 'Teilen')}${k('dok-herunter', 'ab', 'Speichern unter')}${D.geaendert ? k('dok-verwerfen', 'muell', 'Änderungen verwerfen') : ''}`;
-    o.hidden = !(D.wz === 'markieren' || D.wz === 'ausgabe'); lage();
+    else if (D.wz === 'text') o.innerHTML = `<span class="dok-hin">${esc(textWz.hinweis)}</span>${textWz.kannZurueck ? k('dok-text-zurueck', 'rueck', 'Rückgängig') : ''}<button type="button" class="dok-wort" data-a="dok-text-fertig">Fertig</button>`;
+    o.hidden = !(D.wz === 'markieren' || D.wz === 'ausgabe' || D.wz === 'text'); lage();
   }
   function filterZeigen(){
     const o = $('dok-filter'), z = marker.zaehlen(), weg = marker.verborgen(), n = Object.values(z).reduce((a, b) => a + b, 0); o.hidden = !D.filter; if (!D.filter) return;
@@ -249,6 +254,16 @@
       } finally { D.sperre = false; $('dok').removeAttribute('aria-busy'); } };
     D.ordnen = (D.ordnen || Promise.resolve()).catch(() => {}).then(tun); D.ordnen.catch(e => melden(fehlerText(e))); return D.ordnen;
   }
+  /* ---------- Text ändern (dokument-text.js): eine Seite hat einen neuen Inhalt. Sie bekommt einen neuen Schlüssel – daran hängen Text, Seitenbild und „alles zurückgenommen“ ---------- */
+  const inKette = tun => { const r = (D.ordnen || Promise.resolve()).catch(() => {}).then(tun); D.ordnen = r.catch(() => {}); return r; };
+  function textSetzen(i, von, neu, woerter){ return inKette(async () => {
+    await marker.ruhe(); if (!D.offen || D.bytes !== von) throw new Error('Der Stand hat sich geändert. Bitte die Zeile noch einmal antippen.'); D.sperre = true;
+    const alt = D.keys, a = alt[i], k = 's' + (++nr), tausch = (x, y) => { for (const e of D.zf.liste) if (e.key === x) e.key = y; };
+    try { if (woerter) { texte.set(k, woerter); gelesen.add(k); } await standSetzen(neu, { text:true, keys:alt.map((x, j) => j === i ? k : x) }); tausch(a, k); await marker.neu(); } finally { D.sperre = false; }
+    const nach = D.bytes; return { nach, zurueck:() => inKette(async () => { await marker.ruhe(); if (D.bytes !== nach) throw new Error('Danach wurde schon weiter geändert – nichts zurückgenommen.'); D.sperre = true; try { await standSetzen(von, { text:true, keys:alt }); tausch(k, a); await marker.neu(); await gleichPruefen(); } finally { D.sperre = false; } }) };
+  }); }
+  const textWz = window.PADokText({ D, q, Q, melden, unterZeigen:() => { if (D.wz === 'text') unterZeigen(); }, setzen:textSetzen, seite:async i => { const k = D.keys[i], w = await stuecke(i, D.sitzung); return { woerter:w, gelesen:gelesen.has(k) }; } });
+  const textFertig = async () => { if (!await textWz.fertig()) throw new Error('Eine geänderte Zeile ist noch nicht übernommen.'); };
   let nr = 0; const ganz = () => D.info.map((_, i) => ({ von:i }));
   function verschieben(key, vorKey){ const l = D.keys.map((k, i) => ({ k, von:i })), e = l.find(x => x.k === key); if (!e || key === vorKey) return; const o = l.filter(x => x !== e), i = vorKey ? o.findIndex(x => x.k === vorKey) : -1, neu = i < 0 ? [...o, e] : [...o.slice(0, i), e, ...o.slice(i)]; if (neu.every((x, j) => x.von === j)) return; ordnen(neu.map(x => ({ von:x.von })), `Seite ${e.von + 1} verschoben.`); }
   const minis = new Map(); let miniBeob = null;
@@ -300,10 +315,10 @@
     } catch (e) { if ($('dokseiten')) $('dokseiten').innerHTML = `<p class="leer">${esc(fehlerText(e))}</p>`; else toast(fehlerText(e)); if (!D.bytes) D.geaendert = false; } finally { D.oeffnet = false; }
   }
   const wechseln = async id => { if (!(echt.liste || []).some(x => x.id === id)) await echtLaden(); await auf(id); };
-  async function verwerfen(){ await marker.ruhe(); const id = D.id, s = D.seite; await entwurfKette; await T().dokument.entwurf.weg(id); D.geaendert = false; await auf(id, s); melden('Änderungen verworfen – wie in der Akte.'); }
+  async function verwerfen(){ textWz.leeren(); await marker.ruhe(); const id = D.id, s = D.seite; await entwurfKette; await T().dokument.entwurf.weg(id); D.geaendert = false; await auf(id, s); melden('Änderungen verworfen – wie in der Akte.'); }
   let speichert = null;
   function speichern(){ if (speichert) return speichert; speichert = (async () => {
-    await marker.sichern(); await (D.ordnen || Promise.resolve()).catch(() => {}); await gleichPruefen(); if (!D.geaendert) return null; const k = $('dok-speichern'), vorId = D.id, bytes = D.bytes; if (k) { k.disabled = true; k.setAttribute('data-arbeitet', ''); }
+    await textFertig(); await marker.sichern(); await (D.ordnen || Promise.resolve()).catch(() => {}); await gleichPruefen(); if (!D.geaendert) return null; const k = $('dok-speichern'), vorId = D.id, bytes = D.bytes; if (k) { k.disabled = true; k.setAttribute('data-arbeitet', ''); }
     try { const r = await T().dokument.fassung(vorId, bytes, { seitenNeu:D.seitenNeu }); await entwurfKette;
       gehoert.set(D.sitzung, r.id); T().dokument.striche.umziehen(vorId, r.id).catch(() => {}); /* spätere Striche gehören zur neuen Fassung */
       if (D.bytes === bytes) { await T().dokument.entwurf.weg(vorId); D.geaendert = false; D.seitenNeu = false; D.id = r.id; D.anfang = abdruck(); } else { D.id = r.id; await entwurfSichern(); await T().dokument.entwurf.weg(vorId); } // während des Speicherns weitergemalt: gehört zur neuen Fassung
@@ -313,7 +328,7 @@
   async function zu2(){
     if (!D.offen) return true; if (D.zuLaeuft) return D.zuLaeuft;
     D.zuLaeuft = (async () => { let r = null; if (D.bytes) { try { marker.modus(null); r = await speichern(); } catch (e) { melden(`Nicht gespeichert: ${fehlerText(e)}`); return false; } }
-      D.zuGeht = true; D.offen = false; D.sitzung = null; lauf++; $('dok').hidden = true; document.body.classList.remove('dok-auf'); q('.dok-kopf').innerHTML = ''; $('dokseiten').innerHTML = ''; q('.dok-minis').innerHTML = ''; $('dok-raster').innerHTML = ''; $('dok-zf').innerHTML = ''; $('dok-unter').hidden = $('dok-filter').hidden = true; melden(''); if (beob) beob.disconnect(); if (miniBeob) miniBeob.disconnect(); texte.clear(); minis.clear(); const p = D.pdf; D.pdf = D.bytes = null; D.info = []; D.zf = zfLeer(); if (p) p.destroy();
+      D.zuGeht = true; D.offen = false; D.sitzung = null; lauf++; $('dok').hidden = true; document.body.classList.remove('dok-auf'); q('.dok-kopf').innerHTML = ''; $('dokseiten').innerHTML = ''; q('.dok-minis').innerHTML = ''; $('dok-raster').innerHTML = ''; $('dok-zf').innerHTML = ''; $('dok-unter').hidden = $('dok-filter').hidden = true; melden(''); if (beob) beob.disconnect(); if (miniBeob) miniBeob.disconnect(); textWz.leeren(); texte.clear(); gelesen.clear(); minis.clear(); const p = D.pdf; D.pdf = D.bytes = null; D.info = []; D.zf = zfLeer(); if (p) p.destroy();
       document.documentElement.dataset.pmFilter = ''; for (const k of marker.verborgen()) marker.filter(k, true); if (r) toast(`Gespeichert als Fassung ${r.nr}. Das Original ist unverändert.`); return true; })().finally(() => { D.zuLaeuft = null; });
     return D.zuLaeuft;
   }
@@ -326,7 +341,8 @@
     'leser-fund-vor':() => fundGehen(D.fundNr + 1), 'leser-fund-zurueck':() => fundGehen(D.fundNr - 1),
     'dok-speichern':versuch(async () => { const r = await speichern(); if (r) melden(`Gespeichert als Fassung ${r.nr}. Das Original ist unverändert.`); }),
     'dok-leiste-zu':() => { if (Date.now() - (D.geradeGezogen || 0) < 400) return; const p = ort(); if (p.zu) return; ortMerken({ ...p, zu:true }); leisteZeigen(); },
-    'dok-wz':versuch(async e => { const w = e.dataset.wz; if (!D.bytes) return; if (w === 'markieren' || w === 'ausgabe') { D.raster = false; rasterZeigen(); return werkzeug(w); }
+    'dok-text-zurueck':versuch(() => textWz.zurueck()), 'dok-text-fertig':versuch(async () => { await textFertig(); if (D.wz === 'text') werkzeug('text'); }),
+    'dok-wz':versuch(async e => { const w = e.dataset.wz; if (!D.bytes) return; if (D.wz === 'text' || textWz.offen) await textFertig(); if (w === 'text') { D.raster = false; rasterZeigen(); const sitz = D.sitzung; if (D.wz !== 'text') { e.setAttribute('data-arbeitet', ''); try { await textWz.ein(); } finally { e.removeAttribute('data-arbeitet'); } if (D.sitzung !== sitz) return textWz.aus(); } return werkzeug('text'); } if (w === 'markieren' || w === 'ausgabe') { D.raster = false; rasterZeigen(); return werkzeug(w); }
       if (w === 'seiten') { D.raster = !D.raster; if (D.wz) werkzeug(D.wz); rasterZeigen(); leisteZeigen(); } if (w === 'zusammen') { D.raster = false; rasterZeigen(); if (D.wz) werkzeug(D.wz); D.zf.auf = !D.zf.auf; zfZeigen(); leisteZeigen(); }
       if (w === 'bearbeiten') { if (D.geaendert) await speichern(); const id = D.id; if (await zu2()) A['echt-wfpdf']({ dataset:{ id } }); } if (w === 'ki' && A.ki) A.ki(); }),
     'dok-farbe':e => { marker.farbe(e.dataset.f); D.modus = 'markieren'; marker.modus('markieren'); unterZeigen(); }, 'dok-unterstreichen':() => { marker.unterstreichen(!marker.unterstreichen()); D.modus = 'markieren'; marker.modus('markieren'); unterZeigen(); },
@@ -335,12 +351,12 @@
     'dok-raster':() => { D.raster = false; rasterZeigen(); leisteZeigen(); }, 'dok-geh':e => { if (Date.now() - (D.gezogen || 0) < 300) return; if (D.raster) { D.raster = false; rasterZeigen(); leisteZeigen(); } zuSeite(+e.dataset.n); },
     'dok-dreh':e => ordnen(ganz().map((p, i) => i === +e.dataset.n ? { ...p, dreh:90 } : p), `Seite ${+e.dataset.n + 1} gedreht.`), 'dok-weg':e => { if (D.info.length > 1) ordnen(ganz().filter((_, i) => i !== +e.dataset.n), `Seite ${+e.dataset.n + 1} entfernt.`); },
     'dok-zfdazu':e => zfDazu([eintrag(+e.dataset.n)], null), 'dok-quelle':versuch(async e => { const id = e.dataset.id; zu(); await quelleDazu(id); }),
-    'dok-teilen':versuch(async () => { await marker.sichern(); const f = await hinaus(); if (await nativUebergeben(f, true)) return; if (navigator.canShare && navigator.canShare({ files:[f] })) { await navigator.share({ files:[f], title:f.name }); return; } await geben(f, f.name); }),
-    'dok-herunter':versuch(async () => { await marker.sichern(); const f = await hinaus(); await geben(f, f.name); }), 'dok-verwerfen':versuch(() => verwerfen()),
+    'dok-teilen':versuch(async () => { await textFertig(); await marker.sichern(); const f = await hinaus(); if (await nativUebergeben(f, true)) return; if (navigator.canShare && navigator.canShare({ files:[f] })) { await navigator.share({ files:[f], title:f.name }); return; } await geben(f, f.name); }),
+    'dok-herunter':versuch(async () => { await textFertig(); await marker.sichern(); const f = await hinaus(); await geben(f, f.name); }), 'dok-verwerfen':versuch(() => verwerfen()),
   });
   document.addEventListener('submit', ev => { if (ev.target.dataset.form !== 'leser' || !D.offen) return; ev.preventDefault(); const t = ev.target.q.value.trim(), neu = t ? lesWoerter(t) : []; if (neu.join() === D.woerter.join() && D.fund.length) return fundGehen(D.fundNr + 1); D.woerter = neu; sucheRechnen(true); });
   document.addEventListener('change', ev => { if (!D.offen) return; const t = ev.target; if (t.dataset.dokKat) marker.filter(t.dataset.dokKat, t.checked); if (t.id === 'dok-seite') { const n = parseInt(t.value, 10); t.blur(); if (n) zuSeite(n); else ortZeigen(); } });
-  document.addEventListener('keydown', ev => { if (!D.offen || ev.key !== 'Escape' || ev.defaultPrevented || $('fensterort').innerHTML || $('menueort').innerHTML || $('vollbild') || document.querySelector('#pmBlatt')) return; ev.preventDefault(); if (D.filter) A['dok-filter'](); else if (D.raster) A['dok-raster'](); else if (D.wz) werkzeug(D.wz); else if (q('.dok-kopf').classList.contains('such-auf')) lupe(false); else zu2(); });
-  window.PADok = { auf, nachtragen, _stuecke:(i, k) => stuecke(i, k), _pdf:() => D.pdf, _sitzung:() => D.sitzung, _leisteOrt:s => { ortMerken({ ...ort(), seite:s, zu:false }); leisteZeigen(); }, // nur für Proben
+  document.addEventListener('keydown', ev => { if (!D.offen || ev.key !== 'Escape' || ev.defaultPrevented || $('fensterort').innerHTML || $('menueort').innerHTML || $('vollbild') || document.querySelector('#pmBlatt')) return; ev.preventDefault(); if (D.filter) A['dok-filter'](); else if (D.raster) A['dok-raster'](); else if (textWz.offen && D.wz !== 'text') textFertig().catch(e => melden(fehlerText(e))); else if (D.wz === 'text') textFertig().then(() => { if (D.wz === 'text') werkzeug('text'); }).catch(e => melden(fehlerText(e))); else if (D.wz) werkzeug(D.wz); else if (q('.dok-kopf').classList.contains('such-auf')) lupe(false); else zu2(); });
+  window.PADok = { auf, nachtragen, frageZu:() => textWz.frageZu(false), _stuecke:(i, k) => stuecke(i, k), _pdf:() => D.pdf, _sitzung:() => D.sitzung, _leisteOrt:s => { ortMerken({ ...ort(), seite:s, zu:false }); leisteZeigen(); }, // nur für Proben
     zu:zu2, speichern, get offen(){ return D.offen; }, get stand(){ return { id:D.id, seiten:D.info.length, geaendert:D.geaendert, seite:D.seite, zoom:D.zoom, marken:marker ? marker.marken.length : 0 }; }, bytes:() => D.bytes, ruhe:async () => { await marker.ruhe(); await (D.ordnen || Promise.resolve()).catch(() => {}); await entwurfKette; } };
 })();

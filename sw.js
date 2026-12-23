@@ -1,11 +1,11 @@
 'use strict';
 /* Offline-Vorrat der Privaten Akte. Bei jeder neuen Fassung VERSION erhöhen. */
-const VERSION = '0.9.65';
+const VERSION = '0.9.66';
 const PREFIX = 'private-akte-';
 const CACHE = PREFIX + VERSION;
 const ROOT = new URL('./', self.location.href);
 const DATEIEN = [
-  './', 'index.html', 'app.css', 'app.js', 'tresor.js', 'sprache.js', 'dokument.css', 'dokument.js', 'vendor/dokument/pro-markieren.js', 'vendor/dokument/pro-markieren.css', 'vendor/dokument/pro-zusammen.js', 'vendor/dokument/pro-zusammen.css', 'vendor/dokument/pro-ziehen.js', 'vendor/dokument/pro-pdf-rein.js', 'rahmen/pdf-rein.js', 'klone/workflow-pdf/vendor/pdf-lib.min.js', 'copilot.css', 'copilot.js', 'ki.js', 'vendor/sprachkern/sprache.mjs', 'vendor/sprachkern/spracherkennung.mjs', 'vendor/sprachkern/modellablage.mjs', 'rahmen/datei-organizer/app/index.html', 'rahmen/organizer-bruecke.js', 'rahmen/organizer-thema.css', 'rahmen/workflow-pdf/index.html', 'rahmen/wfpdf-bruecke.js', 'rahmen/wfpdf-thema.css', 'rahmen/kalender/index.html', 'rahmen/kalender/kalender.js', 'rahmen/kalender/kalender.css', 'rahmen/kalender/seite.css', 'rahmen/stapel/index.html', 'rahmen/stapel/stapel.js', 'rahmen/stapel/stapel.css', 'rahmen/stapel/seite.css', 'rahmen/kalender-thema.css', 'native/familienakte-meaning-worker.js', 'klone/familienakte/public/vendor/pdfjs/pdf.min.js', 'klone/familienakte/public/vendor/pdfjs/pdf.worker.min.js', 'rechtliches.html', 'was-kann.html', 'manifest.webmanifest', 'favicon.ico',
+  './', 'index.html', 'app.css', 'app.js', 'tresor.js', 'sprache.js', 'dokument.css', 'dokument.js', 'dokument-text.js', 'vendor/dokument/pro-markieren.js', 'vendor/dokument/pro-markieren.css', 'vendor/dokument/pro-zusammen.js', 'vendor/dokument/pro-zusammen.css', 'vendor/dokument/pro-ziehen.js', 'vendor/dokument/pro-pdf-rein.js', 'rahmen/pdf-rein.js', 'klone/workflow-pdf/vendor/pdf-lib.min.js', 'copilot.css', 'copilot.js', 'ki.js', 'vendor/sprachkern/sprache.mjs', 'vendor/sprachkern/spracherkennung.mjs', 'vendor/sprachkern/modellablage.mjs', 'rahmen/datei-organizer/app/index.html', 'rahmen/organizer-bruecke.js', 'rahmen/organizer-thema.css', 'rahmen/workflow-pdf/index.html', 'rahmen/wfpdf-bruecke.js', 'rahmen/wfpdf-thema.css', 'rahmen/kalender/index.html', 'rahmen/kalender/kalender.js', 'rahmen/kalender/kalender.css', 'rahmen/kalender/seite.css', 'rahmen/stapel/index.html', 'rahmen/stapel/stapel.js', 'rahmen/stapel/stapel.css', 'rahmen/stapel/seite.css', 'rahmen/kalender-thema.css', 'native/familienakte-meaning-worker.js', 'klone/familienakte/public/vendor/pdfjs/pdf.min.js', 'klone/familienakte/public/vendor/pdfjs/pdf.worker.min.js', 'rechtliches.html', 'was-kann.html', 'manifest.webmanifest', 'favicon.ico',
   'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'bilder/baum.jpg', 'bilder/zur-akte.mp4', 'bilder/logo-basic-rund.png', 'bilder/logo-pro-rund.png'
 ].map(pfad => new URL(pfad, ROOT).href);
@@ -44,7 +44,7 @@ self.addEventListener('fetch', event => {
       const frisch = await fetch(request.mode === 'navigate' ? request.url : request, {cache:'no-cache'});
       /* Die Texterkennung (rund 5,5 MB) kommt beim ersten Gebrauch in den Vorrat, nicht schon beim Installieren. */
       /* Die Klone im Rahmen (Datei-Organizer, Workflow PDF) kommen ebenso beim Gebrauch in den Vorrat; ihre Filme nicht (zu groß). */
-      if (frisch.ok && frisch.status === 200 && (DATEIEN.includes(key) || key.includes('/vendor/tesseract/') || (KLONE.some(k => key.includes(k)) && !/\.(mp4|webm)$/.test(key)))) cache.put(key, frisch.clone());
+      if (frisch.ok && frisch.status === 200 && (DATEIEN.includes(key) || key.includes('/vendor/tesseract/') || key.includes('/vendor/textkern/') || (KLONE.some(k => key.includes(k)) && !/\.(mp4|webm)$/.test(key)))) cache.put(key, frisch.clone());
       return frisch;
     } catch (fehler) {
       const da = await cache.match(key);

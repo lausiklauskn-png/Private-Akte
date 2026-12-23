@@ -2,13 +2,13 @@
 // jedem Weg Byte für Byte hinaus – auch wenn eine unserer Apps sie geschrieben hat und harmlose, unbenutzte Objekte darin liegen. Steckt wirklich eine
 // entfernte Seite darin, geht eine bereinigte Kopie hinaus; das Gespeicherte bleibt in jedem Fall, wie es ist. Alle Dokumente erfunden.
 //   Wege: Teilen, Öffnen, Teilen und Herunterladen aus der Dokumentansicht, Steuermappe, Mail-Anlage (dateiHinaus), „Mit Workflow PDF bearbeiten“, Lesen in Workflow PDF
-// GEGEN=1 die Akte sagt dem Baustein nicht, dass die Datei unberührt ist (__unberuehrtAlt) → rot (nur das wirklich fremde Original bleibt auch dann gleich).   Server wie sonst (BASIS)
+// GEGEN=1 der Baustein schreibt jede Datei neu, ohne zu fragen, ob etwas zurückblieb (bis Fassung 8 musste die Akte dazu `unberuehrt` sagen) → rot.   Server wie sonst (BASIS)
 const { chromium } = require('playwright'), { schalter } = require('./rein-schalter.cjs');
 const BASIS = process.env.BASIS || 'http://127.0.0.1:8765/', GEGEN = process.env.GEGEN || '';
 let gruen = 0; const rot = []; const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok || !mehr ? '' : ` – ${mehr}`}`); };
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ viewport:{ width:1280, height:800 }, serviceWorkers:'block', acceptDownloads:true }), p = await ctx.newPage(), fehler = []; p.setDefaultTimeout(20000); p.on('pageerror', e => fehler.push(e.message));
-  await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort()); await ctx.addInitScript(schalter); if (GEGEN === '1') await ctx.addInitScript(() => { window.__unberuehrtAlt = true; });
+  await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort()); await ctx.addInitScript(schalter); if (GEGEN === '1') { const js = require('fs').readFileSync(require('path').join(__dirname, '../vendor/dokument/pro-pdf-rein.js'), 'utf8') + '\nWFPPdfRein.bytes = async (b, L) => ({ bytes:await (await (L || PDFLib).PDFDocument.load(b, { ignoreEncryption:true, updateMetadata:false })).save(), geaendert:true, grund:"", verdacht:false });'; await ctx.route('**/pro-pdf-rein.js*', r => r.fulfill({ contentType:'text/javascript', body:js })); }
   await p.goto(BASIS); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
   await p.evaluate(async () => { const T = PrivateAkteTresor, L = await T.dokument.pdfLib();
     window.sha = async u => [...new Uint8Array(await crypto.subtle.digest('SHA-256', u instanceof Blob ? await u.arrayBuffer() : u))].map(x => x.toString(16).padStart(2, '0')).join('');

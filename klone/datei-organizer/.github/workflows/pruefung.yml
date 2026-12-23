@@ -39,6 +39,10 @@ jobs:
         run: node tests/stapel-probe.mjs
       - name: Stapel prüfen – Gegenprobe (muss rot werden)
         run: node tests/stapel-probe.mjs --gegenprobe
+      - name: „Genau“ fällt aus – „Schnell“ liest weiter, keine Seite wartet noch einmal
+        run: node tests/genau-ausfall-probe.mjs
+      - name: „Genau“ fällt aus – Gegenprobe (muss rot werden)
+        run: if node tests/genau-ausfall-probe.mjs --gegenprobe; then echo "Gegenprobe NICHT rot"; exit 1; else echo "Gegenprobe rot wie erwartet"; fi
       - name: Sortieren-Zeile kompakt und Finden ohne Rücksprung (A3, A4)
         run: node tests/zeile-probe.mjs
       - name: Sortieren-Zeile/Finden – Gegenprobe gegen main 79f3e8a (muss rot werden)

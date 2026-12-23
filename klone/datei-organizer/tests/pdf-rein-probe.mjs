@@ -3,7 +3,7 @@
 // Stapel-Fenster, Seite entfernen, Zusammenführen im Dokument, Notiz entfernen; dazu
 // ein alter belasteter Brief: gespeichert unverändert, weitergegeben (Akte, Teilen) sauber. Gesucht wird in den BYTES, auch in entpackten Strömen. Nur erfundene Daten.
 //   node tests/pdf-rein-probe.mjs [--fotos]        → grün
-//   node tests/pdf-rein-probe.mjs --umgeschrieben  → Gegenprobe: `unberuehrt` fehlt, nie geänderte PDFs würden umgeschrieben; exit 4 nur, wenn genau das ROT ist
+//   node tests/pdf-rein-probe.mjs --umgeschrieben  → Gegenprobe: nie geänderte PDFs einer unserer Apps werden neu geschrieben; exit 4 nur, wenn genau das ROT ist
 //   node tests/pdf-rein-probe.mjs --ohne-rein      → Gegenprobe: Baustein aus; exit 3 nur, wenn alle sechs Wege ROT sind (ein Absturz gilt nicht)
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -61,7 +61,7 @@ async function seite(ohne = false) {
   await p.goto(basis + "#ordner"); await p.waitForSelector("[data-ablage]"); await p.locator("[data-dateien-eingabe]").setInputFiles([{ name: "Q.pdf", mimeType: "application/pdf", buffer: Q }]); return { k, p };
 }
 /** Baustein aus (nur Probe): einer mit höherer Fassung steht schon da und tut nichts, der echte hängt sich dann nicht ein. */
-const OHNE = () => { if (localStorage.getItem("probe-rein-an")) return; window.WFPPdfRein = { FASSUNG: 99, speichernUmhuellen: (l) => { if (window.__ohneLoeschen) l.PDFContext.prototype.delete = () => false; return true; }, einhaengen() {}, bytes: async (b) => ({ bytes: b, geaendert: false, grund: "", verdacht: false }) }; };
+const OHNE = () => { if (localStorage.getItem("probe-rein-an")) return; window.__fremdeSeitenAlt = true; /* seit Paket @ a13bfed räumt auch das Trennen selbst auf */ window.WFPPdfRein = { FASSUNG: 99, speichernUmhuellen: (l) => { if (window.__ohneLoeschen) l.PDFContext.prototype.delete = () => false; return true; }, einhaengen() {}, bytes: async (b) => ({ bytes: b, geaendert: false, grund: "", verdacht: false }) }; };
 const seiten = async (b) => (await lib.PDFDocument.load(b)).getPageCount();
 async function stapel() {
   const { k, p } = await seite(); await p.locator("[data-stapel-weiter]").click(); await p.waitForSelector("[data-stapel-briefe]");
@@ -118,7 +118,8 @@ async function alterBrief() {
     window.DO_RAHMEN = { name: "Private Akte", uebergeben: async (pk) => { window.__paket = { index: pk.index, dateien: await Promise.all(pk.dateien.map(async (d) => ({ kennung: d.kennung, pfad: d.pfad, b: await b64(d.datei) }))) }; return { ok: true }; } };
     navigator.canShare = () => true; navigator.share = async (d) => { window.__geteilt = await b64(d.files[0]); }; });
   await p.reload(); await p.waitForTimeout(1500);
-  await p.evaluate(() => { location.hash = "akte"; }); if (UMGESCHRIEBEN) await p.evaluate(() => { const R = window.WFPPdfRein, f = R.bytes; R.bytes = (b, l, o) => f(b, l, { ...o, unberuehrt: false }); });
+  await p.evaluate(() => { location.hash = "akte"; }); if (UMGESCHRIEBEN) await p.evaluate(() => { const R = window.WFPPdfRein, f = R.bytes; R.bytes = async (b, l, o) => { const r = await f(b, l, o); // nie Geändertes trotzdem neu schreiben – unabhängig davon, ob der Baustein `unberuehrt` kennt (ab Fassung 9 nicht mehr)
+    if (r.geaendert || o.geaendert || o.herausgenommen) return r; const d = await l.PDFDocument.load(b, { updateMetadata: false }); return { ...r, geaendert: true, bytes: await d.save() }; }; });
   await p.locator("[data-uebergeben]").first().click(); await p.waitForFunction(() => window.__paket);
   const pk = await p.evaluate(() => window.__paket), von = (m) => pk.dateien.find((d) => m.test(d.pfad)), b1 = von(/Brief 1 von 3/), roh = b1 && Buffer.from(b1.b, "base64"), e = JSON.parse(pk.index).dateien.find((x) => x.pfad === b1?.pfad), sha = roh && createHash("sha256").update(roh).digest("hex");
   soll(W, `Übergabe an die Akte: sauber, noch eine Seite (${pk.dateien.length} Dateien)`, !!roh && !reste(roh).length && (await seiten(roh)) === 1, roh ? reste(roh).join(", ") : "fehlt"); { const n = roh ? await seitenObjekte(roh) : 0; soll(W, `Übergabe: genau 1 Seitenobjekt in der Datei (${n})`, n === 1); }

@@ -42,6 +42,23 @@ const vomPruefkern = () => { try { return /pruefer-anhang\.js/.test(String(new E
 /** 2.28.124 (F): solange > 0, liest der Lesekern mit „Genau“ (eine schlecht gelesene Seite im automatischen Lauf einmal nachlesen). */
 let genauEinmal = 0;
 export async function mitGenau<T>(f: () => Promise<T>): Promise<T> { genauEinmal++; try { return await f(); } finally { genauEinmal--; } }
+/** 0.4.55 (Hinweis Workflow PDF Pro/BLP 23.12.): fällt „Genau“ aus (Zeit abgelaufen, Worker-Fehler, zwei Fehler hintereinander), liest „Schnell“ bis zum
+ *  Neustart – sonst wartet jede Seite wieder 120 s. Die gewählte Lesart bleibt gespeichert. `__genauAusfallAlt` (Probe) schaltet das ab. */
+const probe = globalThis as { __genauAusfallAlt?: boolean; __paddleFrist?: number };
+let genauFehler = 0, ausfall = "";
+const ausfallHoerer = new Set<() => void>();
+export const genauAusfall = () => ausfall;
+export const genauAusfallAbo = (f: () => void) => { ausfallHoerer.add(f); return () => { ausfallHoerer.delete(f); }; };
+function genauGescheitert(grund: string) {
+  genauFehler++;
+  if (ausfall || probe.__genauAusfallAlt || !(genauFehler >= 2 || /Zeit abgelaufen|Worker/i.test(grund))) return;
+  ausfall = /Zeit abgelaufen/i.test(grund) ? "zu langsam oder hängen geblieben" : "nicht gestartet";
+  ausfallHoerer.forEach((f) => f());
+}
+const paddleFrist = () => probe.__paddleFrist || 120000;
+const genauDran = () => !ausfall && (genauEinmal > 0 || leserWahl() === "genau");
+/** So viel länger darf eine Seite brauchen, solange „Genau“ sie zuerst versucht: sonst bricht die Uhr der App ab, bevor „Schnell“ einspringen kann. */
+export const genauZuschlag = () => (genauDran() && !probe.__genauAusfallAlt ? paddleFrist() + 5000 : 0);
 let bereit: Promise<void> | null = null;
 /** Lädt seite-putzen.js und paddle-leser.js und bindet sie an – einmal je Seite, immer vor tesseract.min.js. Scheitert das Laden,
  *  liest Tesseract wie bisher (die App bleibt bedienbar). */
@@ -54,14 +71,14 @@ export function lesekernAnbinden(skript: (rel: string) => Promise<void>): Promis
     lesekernStand.fassung = K.FASSUNG;
     K.fensterAnbinden(window, {
       an: putzenAn,
-      leser: () => (genauEinmal > 0 || leserWahl() === "genau" ? "paddle" : "tesseract"),
+      leser: () => (genauDran() ? "paddle" : "tesseract"), paddleFrist: paddleFrist(),
       paddle: () => welt.WFPPaddleLeser || null,
       auslassen: () => { const j = vomPruefkern(); if (j) lesekernStand.ausgelassen++; return j; },
       melde: (m: { leser?: string; ersatz?: string }) => {
         lesekernStand.geputzt++; lesekernStand.letzte = m;
         if (typeof (m as { ms?: number }).ms === "number") lesezeitMerken("putzen", (m as { ms: number }).ms); // 2.28.130: Putzen je Seite für den Lernbericht
-        if (m.leser === "paddle") lesekernStand.paddle++;
-        if (m.ersatz) { lesekernStand.ersatz++; lesekernStand.ersatzGrund = m.ersatz; }
+        if (m.leser === "paddle") { lesekernStand.paddle++; genauFehler = 0; }
+        if (m.ersatz) { lesekernStand.ersatz++; lesekernStand.ersatzGrund = m.ersatz; genauGescheitert(m.ersatz); }
       },
     });
   })();
