@@ -54,6 +54,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Datenschutzerklärung der Akte berichtigt** (`rechtliches.html`, HS5): sie behauptete noch, es gebe keine Verbindung zu KI, Kalender oder Postfach. Abschnitt 6 nennt jetzt jede Verbindung. **Klaus soll sie lesen** (Rechtstext); nicht aufgenommen: das Mycel-Netz in Private Brain, dort nachsehen.
   **Regel: neue Verbindung nach draußen = Zeile in Abschnitt 6.**
 - **Beim Sortieren gehen die Rufnummern der Hülle vor:** die Maske der Familienakte hält „04321 555111 / 0171“ für eine Nummer und ließe den Rest der zweiten stehen (an FA gemeldet).
+- **Private Brain im Rahmen und das Internet (nachgesehen 23.12.2026 am Klon `008a3d7`):** Mycel und Pinnwand verbinden sich erst nach einem Tipp (45 s offen: keine Verbindung). Dann gehen Karte, Gerätename, Fragen und Nachrichten hinaus, bei „Antworten: an“ die Namen passender Dateien und Mails;
+  im öffentlichen Raum unverschlüsselt, das Relais `relay.family-projekt.de` gehört dem Betreiber. Das Suchmodell lädt beim Öffnen von selbst. **Mit eigenem KI-Schlüssel gehen Dateitext („KI zu …“) und Seitenbilder (Mistral, Google Vision) ohne Maske hinaus** (`mistralChat`, `mistralOcr`, `googleVisionEU`,
+  `mistralDescribe` in dessen `index.html`); nur die Mail-Wege haben die Maske. An HS5 gemeldet, Entscheidung offen. So steht es jetzt in `rechtliches.html` (Abschnitt 6); wird der Weg gesperrt, dort mitändern.
 
 ## Rufnummern in jeder Umgebung (23.12.2026, Datenschutz, eigener Fund, ergänzt von FB, HS-WPP, PB) – Zweig `claude/pa-0965-rufnummern`, Fassung 0.9.65 (Code 155, PR #274), **veröffentlicht 23.12.2026** Android und Windows (Läufe 51252984091, 51254513555, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.65.md`, nicht erneut ausgeben
 
