@@ -44,6 +44,7 @@ jobs:
           npm run bau:pruefen
           node tools/native/web-paket.mjs "$RUNNER_TEMP/www"
           nohup python3 -m http.server 8765 --directory "$RUNNER_TEMP/www" > "$RUNNER_TEMP/server.txt" 2>&1 &
+          nohup python3 -m http.server 8766 > "$RUNNER_TEMP/server-quelle.txt" 2>&1 & # die Quellseiten der Klone, mit allen Tools
           for i in $(seq 30); do curl -fsSo /dev/null "$BASIS" && exit 0; sleep 1; done; echo "::error::Server antwortet nicht"; exit 1
       - name: PDF ohne Reste (Seite entfernen, Zusammenführen, Stapel, Workflow PDF, Hinausgeben)
         run: node tests/pdf-rein-0960.cjs
@@ -74,7 +75,7 @@ jobs:
       - name: Organizer im Rahmen – Personen der Akte in der KI-Maske
         run: node tests/organizer-maske-0961.cjs
       - name: KI-Richter im Mycel-Netz bleibt aus
-        run: node tests/ki-richter-aus-0961.cjs
+        run: node tests/ki-richter-aus-0961.cjs && BASIS=http://127.0.0.1:8766/ node tests/ki-richter-aus-0961.cjs
       - name: Private Brain im Rahmen – KI nur mit Maske
         run: node tests/brain-ki-maske-0966.cjs
       - name: Windows-Paket – kein Zettel an fremde Relais
@@ -116,6 +117,7 @@ jobs:
           npm run bau:pruefen
           node tools/native/web-paket.mjs "$RUNNER_TEMP/www"
           nohup python3 -m http.server 8765 --directory "$RUNNER_TEMP/www" > "$RUNNER_TEMP/server.txt" 2>&1 &
+          nohup python3 -m http.server 8766 > "$RUNNER_TEMP/server-quelle.txt" 2>&1 & # die Quellseiten der Klone, mit allen Tools
           for i in $(seq 30); do curl -fsSo /dev/null "$BASIS" && exit 0; sleep 1; done; echo "::error::Server antwortet nicht"; exit 1
       - name: Alte Stände für die Gegenproben holen
         run: git fetch --no-tags --depth=1 --filter=blob:none origin 2c5911245ebfb668aee9510031dccc17911832ab e217b35567caaeac42ecaa36bbd5c4d8ff4efcbc b0a67619f3aa69382ae797c69b58c89359ff847f
@@ -134,6 +136,7 @@ jobs:
           node tests/gegenprobe.mjs fremdsprache-0964 1 || s=1
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
+          BASIS=http://127.0.0.1:8766/ node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           node tests/gegenprobe.mjs brain-ki-maske-0966 1 || s=1
           node tests/gegenprobe.mjs windows-pinnwand-0966 1 2 || s=1
           exit $s
