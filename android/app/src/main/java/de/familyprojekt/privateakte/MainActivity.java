@@ -13,6 +13,8 @@ import android.os.Bundle;
  *  Links (fremde Adressen an den Browser), Zurück (die Seite der Akte geht über ihre Geschichte zurück, am Anfang in den Hintergrund)
  *  und den Neuaufbau nach einem Absturz der WebView. Hier kommen nur die Plugins der Akte dazu – vor dem Aufbau der Brücke. */
 public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity {
+    private de.familyprojekt.fenster.TastaturHilfe tastaturHilfe;
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { if (tastaturHilfe != null) tastaturHilfe.beruehrt(e); return super.dispatchTouchEvent(e); }
     @Override public void onCreate(Bundle state) {
         registerPlugin(de.familyprojekt.familienakte.FamilienakteOrdnerPlugin.class);
         registerPlugin(de.familyprojekt.dateiorganizer.DoEingangPlugin.class);
@@ -30,6 +32,8 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
         // Handy-Ränder (0.9.63, ein Weg für alle Pro-Apps): Android hält die Seite neben Statusleiste, Tasten, Fensterleiste und Tastatur; Capacitors
         // eigener Abstand ist aus (capacitor.config.json) und das Paket verlangt kein viewport-fit=cover (tools/native/web-paket.mjs).
         de.familyprojekt.fenster.FensterRaender.anInhalt(this);
+        // Tastatur-Hilfe (0.9.66): geht die Bildschirmtastatur nach dem Antippen eines Textfelds nicht auf, verlangt die App die Verbindung einmal neu
+        if (bridge != null && bridge.getWebView() != null) tastaturHilfe = new de.familyprojekt.fenster.TastaturHilfe(this, bridge.getWebView());
     }
 
     /**

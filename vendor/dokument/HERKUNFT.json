@@ -1,9 +1,9 @@
 {
  "repo": "lausiklauskn-png/Workflow-PDF-Pro",
- "commit": "e09ac6cd4ca786fd0d6e3fbb116780a43989d740",
+ "commit": "66e0cf547a20c545f599ba32dbffb6077f1a5ff4",
  "ordner": "native",
  "dateien": {
-  "pro-markieren.js": "e980b6ee3c6c69e1d024bdb0ca14753958bd71d77749d7215f6e4287989b65fe",
+  "pro-markieren.js": "955d5fb8bf4361840f98dae818197deb3180bc9dfffb9abee281767493b0c425",
   "pro-markieren.css": "840f6a387e3946b5e486e2d417b93b0af920452939dd15b498a396eee4dd8b77",
   "pro-zusammen.js": "82cce920bc260f0be661542092f09771c2804626a65ca84f786c5b0f6587534f",
   "pro-zusammen.css": "e527dd4e83924a6bbb3bea8813c093f99940251fff7a895b9c6dc553399ebcb8",
@@ -12,7 +12,7 @@
   "native-ocr-schrift.js": "b4b4d6f90a864abdc8186ed53ac832b2ee1627a03aafdef3e6234966917179b4"
  },
  "textkern": {
-  "commit": "e09ac6cd4ca786fd0d6e3fbb116780a43989d740",
+  "commit": "66e0cf547a20c545f599ba32dbffb6077f1a5ff4",
   "dateien": {
    "HERKUNFT.json": "3a0fa336edc818e41374274fb96e1856c7bf6e8265b0455eae10121f1109205a",
    "SCHNITTSTELLE.md": "ff7406a4aba0ddb8afb2eb6b02130cdd4869c3ecbf62a91a3ed87f4bccfad0d5",
