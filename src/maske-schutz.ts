@@ -192,7 +192,8 @@ export function torSichern<T extends { verdecken: (text: string, map: Record<str
     if (aus()) return tor.verdecken(text, map);
     // Fremde Platzhalter müssen vor den Merkern der Hülle weg; `fremdeImKlon` ebnet den ganzen Text, darum nur, wenn welche dastehen
     const t = /[⟦⟧]|\[\[/.test(glaetten(text)) ? fremdeImKlon(glaetten(text), map).text : fuerDieMaske(text);
-    const eigene = (roh: string) => { const l = resteVerdecken(roh, map, [], langeKetten(roh)), v = mailsVerdecken(l.text, l.map, frei); const w = telefonVerdecken(v.text, v.map, frei), funde = [...tabellenPunkte(w.text), ...(kontext && !(globalThis as { __kontextAlt?: boolean }).__kontextAlt ? ausKontext(kontext) : [])]; return funde.length ? funktVerdecken(w.text, w.map, funde, frei) : w; };
+    const eigene = (roh: string) => { const l = resteVerdecken(roh, map, [], langeKetten(roh)), v = mailsVerdecken(l.text, l.map, frei); const w = telefonVerdecken(v.text, v.map, frei), funde = [...tabellenPunkte(w.text), ...(kontext && !(globalThis as { __kontextAlt?: boolean }).__kontextAlt ? [...ausKontext(kontext), ...ausKontext(text)] : [])]; // auch, was der Ausschnitt allein hergibt: nie weniger als ohne Kontext
+      return funde.length ? funktVerdecken(w.text, w.map, funde, frei) : w; };
     let g = eigene(t); const glatt = glaetten(g.text), offen = glatt === g.text || (globalThis as { __rohAlt?: boolean }).__rohAlt ? [] : telefonFunde(glatt).filter((x) => !frei.some((f) => f.trim().toLowerCase().includes(x.toLowerCase())));
     if (offen.length) g = eigene(glaetten(t)); // eine Schreibweise, die sich nicht zurückführen lässt: dann geht der geglättete Text
     const r = tor.verdecken(g.text, g.map);
