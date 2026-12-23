@@ -46,6 +46,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Grund:** beide Quellen haben Prüftexte bereinigt, hier nur nachgezogen. **Regel: Prüftexte und Kommentare nur mit erfundenen Angaben.** Fällt anderes auf: an HS5 melden, nie ausschreiben.
 - Klon `datei-organizer` @ `74e4aeb` (0.4.57: Verträge sind keine Gesundheitsunterlage, „An Claude senden“ ohne Endlosschleife, Seitenwechsel bei „Direkt mit Claude“), Klon `familienakte` @ `311d2d1` (2.28.140, mit
   2.28.139: Maske für Listen und Suchtreffer). Datei-Organizer 0.4.58 (Werkzeugleiste in „Fertig sortiert“) kommt mit 0.9.67. `dateiNamen` und `langeKetten` der Hülle bleiben, bis sie nachgemessen sind.
+- Beschriftungen („Name: …“) und zwei Personen nebeneinander verdeckt die Maske der Quellen jetzt auch selbst; die Regeln der Hülle bleiben als zweites Netz. Die Gegenproben `felder-0964` 1 und `dateinamen-0964` 2 schalten darum beide ab
+  (`__maske16Aus`, `__zweiNamenAlt`), sonst blieben sie grün.
 - Probe `probe.cjs`, Hilfe-Seite: sie bekommt einen erfundenen offenen Punkt dazu; vorher war sie nach jeder Ausgabe rot, weil dann alles abgehakt ist.
 - „Geschenkbox und Sicherung“ erst wieder nach Freigabe durch HS5 laufen lassen.
 
