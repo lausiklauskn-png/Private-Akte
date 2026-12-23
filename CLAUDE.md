@@ -45,8 +45,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Leck, auch in 0.9.63 und 0.9.64:** „Anna, 0171 9876543. Danke.“, „- 04321 987654.“, „1. 0171 …“, „am 03.01.2027 0171 9876543.“ blieben im Co-Piloten, beim Kopieren und im Stapel lesbar, in Anführungszeichen oder Klammer auch beim Sortieren. Die Regel der Maske für das Satzende schließt Komma, Strich
   und Ziffer davor aus (Schutz der IBAN-Gruppen).
-- **Behoben in der Hülle** (`SATZENDE` in `src/maske-schutz.ts`, `T_VOR` nimmt jetzt auch „1.“, „2027/01/03“, „03-01-2027“, „2027-01“). Fällt weg, wenn die Quelle (FA) es kann. **Die Masken im Rahmen (Organizer, Private Brain) haben die Regel nicht.**
-- Probe `tests/telefon-0963.cjs` 18 (600 Texte am Satzende auf allen drei Wegen; GEGEN=4 ohne die Regel → rot).
+- **Behoben in der Hülle** (`SATZENDE` in `src/maske-schutz.ts`, `T_VOR` nimmt jetzt auch „1.“, „2027/01/03“, „03-01-2027“, „2027-01“; dazu „Raum 312 0171 …“, „3. Januar 2027 0171 …“, „…“ am Ende, „-0171 …“, „Büro/0171 …“). „RE-0123 456789.“ bleibt lesbar. Fällt weg, wenn die Quelle (FA) es kann. **Die Masken im Rahmen (Organizer, Private Brain) haben die Regel nicht.**
+- Probe `tests/telefon-0963.cjs` 18 (1265 Texte auf allen drei Wegen, auch mit Doppelpunkt und Strichpunkt; GEGEN=4 ohne die Regel → rot).
 
 ## „Text lesen“ (22.12.2026, Wunsch von Klaus über HS-WPP) – Zweig `claude/pa-0964-text-lesen`, Fassung 0.9.64 (Code 154), nicht ausgegeben
 

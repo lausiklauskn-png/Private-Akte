@@ -162,7 +162,12 @@ const TELEFONE = new RegExp([
   `${T_FREI}(?:0[1-9]\\d{1,3}\\.\\d{4,}|0[1-9]\\d{1,3}(?:\\.\\d{2,}){2,4}|\\+[1-9]\\d{0,2}(?:\\.\\d{2,}){2,5})(?![\\p{L}\\p{N}]|[.,:]\\d)`, // 04321.987654, +49.4321.987654
 ].join("|"), "gu");
 /** Am Satzende übersah die Maske eine Rufnummer ohne Stichwort hinter Komma, Strich oder Ziffer („Anna, 0171 9876543. Danke.“, „- 04321 987654.“; auch in 0.9.64 lesbar). Mindestens neun Ziffern wie dort. */
-const SATZENDE = new RegExp(`(?:${T_FREI}|(?<=\\d[ ]?/[ ]))0[1-9](?:${T_TRENN}\\d){7,13}(?=[.!?…](?:[\\s"“”»)]|$))`, "gu");
+const T_ALLEIN = "(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{3,5}", T_PUNKT = "(?=[.!?…]{1,4}(?!\\d))";
+const SATZENDE = new RegExp([
+  `(?:${T_FREI}|(?<=\\d[ ]?/[ ]))(?<!\\p{Lu}[-–])0[1-9](?:${T_TRENN}\\d){7,13}${T_PUNKT}`, // „RE-0123 456789.“ ist eine Rechnungsnummer
+  `(?<=${T_ALLEIN}\\.?[ \\t\\u00a0]{1,2})(?:00[1-9]\\d{0,2}[ /-]?[1-9]|0[1-9])\\d{0,4}[ ]?[-/]?[ ]?\\d{5,9}${T_PUNKT}`, // „Raum 312 0171 9876543.“, „3. Januar 2027 04321 987654.“; Vierergruppen (Karte, IBAN) nicht
+  `(?<=(?:^|\\s)[-–/]|\\p{Ll}{2}/)0[1-9](?:${T_TRENN}\\d){7,13}${T_ENDE}`, // „-0171 9876543“, „Büro/0171 9876543“, auch mitten im Satz
+].join("|"), "gu");
 /** Beträge und Messwerte („+12 000 000 Euro“) und Aktenzeichen mit Jahr („0123/2026“) sind keine Rufnummern. */
 const T_KEINE = /^[ \t\u00a0]*(?:€|%|(?:Euro|EUR|kWh|km|kg|m³|m²|Stück)(?!\p{L}))/u;
 /** „0049 (0) 171 5550123 40 EUR“: die letzte Zahl gehört zum Betrag, die Rufnummer davor bleibt eine (0.9.64; bis 0.9.63 blieb sie dann ganz stehen). „+12 000 000 000 Euro“ ist keine. Beginnt sie mit 0 oder hat sie Klammer oder Schrägstrich, ist sie auch ohne Zahl davor kein Betrag („(04321) 987654 €“). */
