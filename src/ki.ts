@@ -343,7 +343,8 @@ function gespraech() {
       return { stuecke: [{ kennung, art: "unterlage", titel, text: [dokZeile(d), text].filter(Boolean).join("\n\n"), ...(hinweis ? { hinweis } : {}) }], gesperrt: [] };
     };
     return {
-      suchen: async ({ frage }) => akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis,
+      // Der Ausschnitt ist eine Zeile ohne Zusammenhang: die Maske bekommt die ganze Unterlage dazu (0.9.66)
+      suchen: async ({ frage }) => { const e = akteSuchen(frage, l.dokumente, l.records, k.unterlagen) as unknown as WerkzeugErgebnis; return { ...e, stuecke: e.stuecke.map((s) => { const d = finde(s.kennung); return d ? { ...s, kontext: dokText(d) } : s; }) }; },
       unterlage_lesen: ({ kennung }) => lesenU(kennung),
       seite_lesen: async () => {
         const s = w.seite ? w.seite() : null;
@@ -375,7 +376,7 @@ function gespraech() {
         for (const d of wartend.slice(0, EINGANG_ZEIGEN)) {
           const kennung = k.unterlagen.fuer(d.id);
           if (istGesundheit(d)) { gesperrt.push({ kennung, titel: dokumentTitel(d), grund: GESUNDHEIT_GRUND }); continue; }
-          stuecke.push({ kennung, art: "eingang", titel: dokumentTitel(d), text: [dokZeile(d), d.notes ? `notiz: ${kurz(d.notes, 160)}` : "", d.textAuszug ? `auszug:\n${kurzZeilen(d.textAuszug, 300)}` : "text nicht gelesen"].filter(Boolean).join("\n") });
+          stuecke.push({ kennung, art: "eingang", titel: dokumentTitel(d), text: [dokZeile(d), d.notes ? `notiz: ${kurz(d.notes, 160)}` : "", d.textAuszug ? `auszug:\n${kurzZeilen(d.textAuszug, 300)}` : "text nicht gelesen"].filter(Boolean).join("\n"), kontext: dokText(d) });
         }
         if (wartend.length > EINGANG_ZEIGEN) stuecke[stuecke.length - 1] = { ...stuecke[stuecke.length - 1], hinweis: `${wartend.length - EINGANG_ZEIGEN} weitere sind nicht gezeigt.` };
         return { stuecke, gesperrt };
@@ -394,7 +395,7 @@ function gespraech() {
           notizen.length ? "notizen (die neuesten):" : "notizen: keine",
           ...notizen.map((r) => `- ${datumDe(r.createdAt)}: ${kurzZeilen(String((memoryData(r) as unknown as { originalText?: string })?.originalText || (r.data as { title?: string }).title || ""), 200).replace(/\n/g, " / ")}`),
         ].filter(Boolean).join("\n");
-        return { stuecke: [{ kennung: "Kalender", art: "kalender", titel: "Kalender", text }], gesperrt: [] };
+        return { stuecke: [{ kennung: "Kalender", art: "kalender", titel: "Kalender", text, kontext: notizen.map((r) => String((memoryData(r) as unknown as { originalText?: string })?.originalText || "")).join("\n\n") }], gesperrt: [] };
       },
       geld_nachsehen: async ({ monat }) => {
         const m = monat || tagVon(new Date()).slice(0, 7), euro = T().geld.euro;

@@ -1,7 +1,7 @@
 // Text für die Maske vorbereiten (22.12.2026): Schreibweisen prüfen, fremde Platzhalter entschärfen, auf Anweisungen prüfen. Seit Familienakte 2.28.136 lässt die Maske
 // nur noch Platzhalter aus der mitgegebenen Zuordnung und Merker der Form ⟦F1⟧ stehen; die Maske des Datei-Organizers („Mit großer KI sortieren“) kennt das noch
 // nicht und überspringt einen Text, der schon verdeckt aussieht – dafür `fremdeEntschaerfen` ohne Zuordnung und `PLATZHALTER_IM_TEXT`.
-import { ebnen, fremdeEntschaerfen as fremdeImKlon, istFormwort, namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
+import { ebnen, fremdeEntschaerfen as fremdeImKlon, istFeldwort, istFormwort, namenOhneAnrede, tabellenWerte } from "../klone/familienakte/lib/maske.ts";
 
 type Verdeckt = { text: string; map: Record<string, string>; leck: string | null };
 /** Grund, wenn ein Text sich nicht einordnen lässt – steht an der Stelle der Angabe, die sich nicht verdecken ließ. */
@@ -150,19 +150,51 @@ export function ohneMaskenFehler<R>(tun: () => R): R { try { return tun(); } cat
 /** Fremde Platzhalter und Kopfzeilen lesbar lassen, aber ohne die Klammern, an denen die Maske sie erkennt. */
 export const fremdeEntschaerfen = (text: string): string => aus() ? text : text.replace(/⟦/g, "[").replace(/⟧/g, "]");
 
+/** Ein Ausschnitt weiß weniger als seine Unterlage (0.9.66, gemessen im echten Gespräch, auch in 0.9.65): im Suchtreffer steht alles in einer Zeile, die Kopfzeile einer Tabelle, „Frau“ oder „geb.“ fehlt –
+ *  Namen und Geburtstage gingen lesbar hinaus, die im ganzen Dokument verdeckt sind. Was die Maske in der ganzen Unterlage (`kontext`) findet, wird darum auch im Ausschnitt verdeckt, Namen auch einzeln. */
+type Funde = Array<{ type: string; value: string }>;
+const TEILNAME = /^\p{Lu}[\p{L}'’-]{2,}$/u, reWort = (s: string) => s.trim().split(/\s+/).map((x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("\\s+");
+function funktVerdecken(text: string, map: Record<string, string>, funde: Funde, frei: string[]): { text: string; map: Record<string, string> } {
+  const f = frei.map((x) => x.trim().toLowerCase()).filter(Boolean), neu = { ...map }; let t = text;
+  for (const { type, value } of [...funde].sort((a, b) => b.value.length - a.value.length)) { const v = value.trim(); if (v.length < 3 || f.some((x) => x.includes(v.toLowerCase()))) continue;
+    const re = new RegExp(`(?<![\\p{L}\\p{N}⟦-])${reWort(v)}(?![\\p{L}\\p{N}⟧]|-\\d)`, "gu"); let k = "";
+    t = t.replace(re, (m) => { k ||= Object.keys(neu).find((x) => neu[x] === m) || ""; if (!k || neu[k] !== m) { let n = 1; while (`⟦${type}-${n}⟧` in neu) n++; k = `⟦${type}-${n}⟧`; neu[k] = m; } return k; }); }
+  return { text: t, map: neu };
+}
+const ausMap = (map: Record<string, string>): Funde => Object.entries(map).flatMap(([k, v]) => { const type = /^⟦(\p{Lu}+)-\d+⟧$/u.exec(k)?.[1]; if (!type || /⟦/.test(v)) return [];
+  return [{ type, value: v }, ...(type === "NAME" || type === "PERSON" ? v.split(/[\s,]+/).filter((x) => x !== v && TEILNAME.test(x) && !istFormwort(x)).map((value) => ({ type: "NAME", value })) : [])]; });
+/** Tabelle mit Kopfzeile, deren Spalten „ · “, „ • “, „ – “ oder „ / “ trennt: die Maske kennt nur Tabulator, | ; , und Leerzeichen. */
+export const tabellenPunkte = (text: string): Funde => (globalThis as { __tabPunktAlt?: boolean }).__tabPunktAlt || !/[ \t][·•∙–—/][ \t]/.test(text) ? []
+  : tabellenWerte(text.replace(/\|/g, " ").replace(/[ \t]+[·•∙–—/][ \t]+/g, " | ")).map((x) => ({ type: x.art, value: x.wert }));
+/** Bleibt hinter einem verdeckten Vornamen der Nachname stehen („⟦NAME-1⟧ von der Heide“, „⟦PERSON-1⟧ Yıldız“), bekommt auch er einen Platzhalter. */
+const NACHNAME_REST = /(⟦(?:NAME|PERSON)-\d+⟧)([ \t]+)((?:(?:von|van|vom|de|den|der|dem|zu|zur|zum|ten|ter|del|di|da|la|le|el|al|bin|ben|und)[ \t]+){0,3})(\p{Lu}[\p{L}'’]+(?:-\p{Lu}[\p{L}'’]+)*)(?![\p{L}\p{N}⟧])/gu;
+const KEIN_NACHNAME = /^(?:(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|sonnabend|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember|\p{L}*(?:vertrag|rechnung|termin|bescheid|kasse|bank|versicherung|verwaltung|amt|praxis|schule|verein|straße|platz|weg|namen?|datum|ort|nummer|adresse|anschrift|telefon|partner(?:in)?|betreff)|geb|tel|nr|plz|iban|gmbh|ag|kg|ohg|uhr|euro?|sie|ihr|ihre|ihnen)$/iu;
+export function nachnamenRest(text: string, map: Record<string, string>): { text: string; map: Record<string, string> } {
+  if ((globalThis as { __nachnameAlt?: boolean }).__nachnameAlt) return { text, map };
+  const neu = { ...map };
+  const t = text.replace(NACHNAME_REST, (alles, k: string, l: string, von: string, nach: string, ort: number) => { const teile = (neu[k] || "").trim().split(/\s+/), letzter = teile[teile.length - 1]; if (!TEILNAME.test(letzter) || /\bund\b/.test(von) || KEIN_NACHNAME.test(nach) || istFormwort(nach) || istFeldwort(nach)) return alles;
+    // „Herr Mooskamp von der Telekom“, „Frau Testfeld Bescheid geben“: dort steht schon der Nachname. Bei mehreren Wörtern muss das letzte ein Vorname sein.
+    if (!(teile.length === 1 && !/(?:Frau|Herrn?|Fr\.|Hr\.|Familie)\s+$/.test(text.slice(Math.max(0, ort - 10), ort))) && !(von && namenOhneAnrede(`${letzter} Mooskamp`).length)) return alles;
+    const wert = von + nach; let p = Object.keys(neu).find((x) => neu[x] === wert); if (!p) { let n = 1; while (`⟦NAME-${n}⟧` in neu) n++; p = `⟦NAME-${n}⟧`; neu[p] = wert; } return k + l + p; });
+  return { text: t, map: neu };
+}
+
 /** Legt den Schutz um ein Tor (Co-Pilot, „Stapel prüfen“): erst die Schreibweise (`fuerDieMaske`), dann nur Platzhalter aus der eigenen Zuordnung stehen lassen – alles andere in ⟦…⟧ ist
  *  gewöhnlicher Text aus dem Dokument. Merker der Hülle (Firmen, Freigaben) kommen erst danach hinein und haben die Form ⟦F1⟧, die einzige, die die Maske stehen lässt. */
-export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>) => Verdeckt }>(tor: T, frei: string[] = []): T {
+export function torSichern<T extends { verdecken: (text: string, map: Record<string, string>, kontext?: string) => Verdeckt }>(tor: T, frei: string[] = []): T {
+  const gelesen = new Map<string, Funde>(); // je Unterlage einmal
+  const ausKontext = (k: string): Funde => { let f = gelesen.get(k); if (!f) { const g = tabellenPunkte(glaetten(k)), v = sicher.verdecken(k, {}); f = [...g, ...ausMap(v.leck ? {} : v.map)]; gelesen.set(k, f); } return f; };
   // auch der Rückweg und die Prüfungen der Maske: ihr Fehlertext bleibt drin
   const sicher = Object.fromEntries(Object.entries(tor).map(([k, f]) => [k, typeof f === "function" ? (...a: unknown[]) => ohneMaskenFehler(() => (f as (...x: unknown[]) => unknown).apply(tor, a)) : f])) as T;
-  return { ...sicher, verdecken: (text: string, map: Record<string, string>) => ohneMaskenFehler(() => {
+  sicher.verdecken = (text: string, map: Record<string, string>, kontext?: string) => ohneMaskenFehler(() => {
     if (aus()) return tor.verdecken(text, map);
     // Fremde Platzhalter müssen vor den Merkern der Hülle weg; `fremdeImKlon` ebnet den ganzen Text, darum nur, wenn welche dastehen
     const t = /[⟦⟧]|\[\[/.test(glaetten(text)) ? fremdeImKlon(glaetten(text), map).text : fuerDieMaske(text);
-    const eigene = (roh: string) => { const v = mailsVerdecken(roh, map, frei); return telefonVerdecken(v.text, v.map, frei); };
+    const eigene = (roh: string) => { const v = mailsVerdecken(roh, map, frei); const w = telefonVerdecken(v.text, v.map, frei), funde = [...tabellenPunkte(w.text), ...(kontext && !(globalThis as { __kontextAlt?: boolean }).__kontextAlt ? ausKontext(kontext) : [])]; return funde.length ? funktVerdecken(w.text, w.map, funde, frei) : w; };
     let g = eigene(t); const glatt = glaetten(g.text), offen = glatt === g.text || (globalThis as { __rohAlt?: boolean }).__rohAlt ? [] : telefonFunde(glatt).filter((x) => !frei.some((f) => f.trim().toLowerCase().includes(x.toLowerCase())));
     if (offen.length) g = eigene(glaetten(t)); // eine Schreibweise, die sich nicht zurückführen lässt: dann geht der geglättete Text
     const r = tor.verdecken(g.text, g.map);
-    return r.leck ? { ...r, map } : r;
-  }) };
+    return r.leck ? { ...r, map } : { ...r, ...nachnamenRest(r.text, r.map) };
+  });
+  return sicher;
 }

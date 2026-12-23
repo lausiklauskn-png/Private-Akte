@@ -72,6 +72,8 @@ jobs:
         run: node tests/fremdsprache-0964.cjs
       - name: Mikrofon geht nach einem frühen Stopp nicht mehr auf
         run: node tests/mikro-stopp-0964.cjs
+      - name: Co-Pilot – ganzes Gespräch mit offener Unterlage, Suche und Verlauf
+        run: node tests/gespraech-0966.cjs
       - name: Organizer im Rahmen – Personen der Akte in der KI-Maske
         run: node tests/organizer-maske-0961.cjs
       - name: KI-Richter im Mycel-Netz bleibt aus
@@ -134,6 +136,7 @@ jobs:
           node tests/gegenprobe.mjs felder-0964 1 || s=1
           node tests/gegenprobe.mjs dateinamen-0964 1 2 || s=1
           node tests/gegenprobe.mjs fremdsprache-0964 1 || s=1
+          node tests/gegenprobe.mjs gespraech-0966 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           BASIS=http://127.0.0.1:8766/ node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1

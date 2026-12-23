@@ -26,14 +26,15 @@ export type Bote = { sende: (bitte: Bitte, signal?: AbortSignal) => Promise<Antw
 
 /** Die Maske der App. `verdecken` schreibt die Zuordnung fort; `leck` nennt, was danach noch im Klartext stünde. */
 export type Tor = {
-  verdecken: (text: string, map: Record<string, string>) => { text: string; map: Record<string, string>; leck: string | null };
+  /** `kontext`: der ganze Text, aus dem `text` ein Ausschnitt ist – was darin verdeckt wird, wird es auch im Ausschnitt. Er selbst geht nie hinaus. */
+  verdecken: (text: string, map: Record<string, string>, kontext?: string) => { text: string; map: Record<string, string>; leck: string | null };
   zurueck: (text: string, map: Record<string, string>) => { text: string; offen: string[] };
   /** Hinweise der Rückweg-Prüfung (erfundene Platzhalter, neue Namen …), schon als Sätze. */
   pruefen: (antwort: string, klar: string, map: Record<string, string>, gesendet: string) => string[];
 };
 
 /** Ein Stück Inhalt aus der Akte, im Klartext, wie die App es gelesen und geprüft hat. */
-export type Stueck = { kennung: string; art: "unterlage" | "treffer" | "eintrag" | "uebersicht" | "eingang" | "kalender" | "geld" | "mail"; titel: string; text: string; hinweis?: string };
+export type Stueck = { kennung: string; art: "unterlage" | "treffer" | "eintrag" | "uebersicht" | "eingang" | "kalender" | "geld" | "mail"; titel: string; text: string; hinweis?: string; /** ganzer Text zu einem Ausschnitt, nur für die Maske, geht nie hinaus */ kontext?: string };
 /** Etwas, das nicht hinausgeht. `titel` bleibt auf dem Gerät; die KI erfährt nur Kennung und Grund. */
 export type Sperre = { kennung: string; titel: string; grund: string };
 export type WerkzeugErgebnis = { stuecke: Stueck[]; gesperrt: Sperre[]; leer?: string };
@@ -376,7 +377,7 @@ export async function auftragFahren(o: AuftragEingang): Promise<Ergebnis> {
         if (funde.length) { gesperrt.push({ kennung: s.kennung, titel: s.titel, grund: funde.includes("UNGEPRUEFT") ? "konnte nicht auf Anweisungen an eine KI geprüft werden" : "enthält eine Anweisung an eine KI" }); continue; }
         let hinaus = klar;
         if (o.modus === "maske") {
-          const v = o.tor.verdecken(klar, map);
+          const v = o.tor.verdecken(klar, map, s.kontext);
           if (v.leck) { gesperrt.push({ kennung: s.kennung, titel: s.titel, grund: "ließ sich nicht sicher verdecken" }); continue; }
           hinaus = v.text; map = v.map;
         }
