@@ -59,7 +59,8 @@
   } catch (e) { /* still */ }
   // „Mit KI übersetzen“ nur mit der Maske der Akte (0.9.64; Kern ab 1.2.14 fragt WFP.kiMaske). Der Kern legt sein WFP an, wenn noch keins da ist – hier steht es schon.
   // Dazu der gelesene Text des ganzen Dokuments: ein Name steht oft nur auf einer Seite mit „Frau“ davor.
-  if (eingebettet && !W.__ohneKiMaske) {
+  // Ohne Brücke startet der Kern gar nicht erst (Zeile in rahmen/workflow-pdf/index.html, tools/rahmen-bauen.mjs) – sonst ginge der Text im Klartext hinaus.
+  {
     var WF = W.WFP = W.WFP || {}, zu = "Die Maske ließ sich nicht laden. Es geht nichts hinaus.";
     WF.kiMaske = { verdecken: async function (texte, info) {
       var r = null; try { r = W.parent.PrivateAkteRahmen; } catch (e) { /* fremder Rahmen */ }

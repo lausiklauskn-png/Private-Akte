@@ -84,8 +84,10 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Hauptfenster (`PrivateAkteRahmen.uebersetzenMaske` → `src/uebersetzen-maske.ts`, Tor des Co-Piloten). Es gilt nie „darf die KI sehen“: der Anbieter ist dort frei gewählt.
 - **Zwei Durchgänge:** erst Seite und Dokument im Zusammenhang, dann jeder Absatz mit dem Gefundenen – so bleibt „Mooskamp zahlt am Montag“ auf Seite 2 verdeckt, wenn „Herr Jorin Mooskamp“ auf Seite 1 steht, auch im übersetzten Text der Gegenprobe. Einträge aus Formularen: sagt die
   Beschriftung etwas über eine Person, geht der ganze Wert als ⟦FELD-n⟧. Andere Sprache: eine Frage je Dokument. Lädt die Maske nicht oder bleibt etwas lesbar, geht nichts hinaus; der Satz nennt nie die Stelle.
+- **Ohne Brücke kein Start:** eine Zeile in der erzeugten Startseite (`MASKE_PFLICHT` in `tools/rahmen-bauen.mjs`) hält den Klon an, wenn `WFP.kiMaske` fehlt, und setzt `kiMaskePflicht` (versteht der Kern ab 1.2.15). `pro-copilot-maske.mjs` aus Workflow PDF Pro benutzt die Akte nicht (dort
+  Rückweg-Fehler bei Namen mit Titel, HS5 23.12.); der eigene Rückweg ist an Titeln und gleichen Nachnamen geprüft.
 - **Grenze:** „Mit KI erkennen“ schickt Seiten als Bild, unverdeckt; der Kern fragt seit 1.2.14 bei jedem Auftrag. Ein Name ohne Anrede, den weder die Akte noch das Dokument als Namen zeigt, bleibt lesbar (F1).
-- Probe `tests/uebersetzen-maske-0964.cjs` 22 (ganzer Weg im Rahmen, gestellter Anbieter; GEGEN=1 ohne Anschluss, 2 ohne Dokument → rot), im Job `datenschutz`, Fotos `docs/vorschau/uebersetzen-maske-0964/`.
+- Probe `tests/uebersetzen-maske-0964.cjs` 24 (ganzer Weg im Rahmen, gestellter Anbieter; GEGEN=1 ohne Anschluss, 2 ohne Dokument → rot), im Job `datenschutz`, Fotos `docs/vorschau/uebersetzen-maske-0964/`.
 
 ## „Text ändern“ und voller Markier-Baustein (23.12.2026, HS5; aus Workflow PDF Pro 1.0.33) – mit 0.9.64
 
