@@ -84,6 +84,7 @@
     var akte = function () { try { return W.parent.PrivateAkteRahmen || null; } catch (e) { return null; } };
     var alt = function (n) { try { return !!W.parent[n]; } catch (e) { return false; } };
     // Leck-Prüfung vor dem Senden: {leck, grund, kennung, kennungen} (FA #416) – nie der Fund selbst; leeres Profil = Leck („Profil leer – nicht geprüft“).
+    if (akte() && akte().fremdFragt === true) W.DO_RAHMEN.fremdFragt = true; // 0.9.64, wie Familienakte 2.28.139
     if (!alt("__leckPruefenHakenAlt") && akte() && typeof akte().leckPruefen === "function") W.DO_RAHMEN.leckPruefen = function (text) {
       return Promise.resolve(akte().leckPruefen(String(text || ""))).then(function (r) {
         return { leck: !(r && r.leck === false), grund: String((r && r.grund) || ""), kennung: r && r.kennung ? String(r.kennung) : undefined, kennungen: r && Array.isArray(r.kennungen) ? r.kennungen.map(String) : [] };

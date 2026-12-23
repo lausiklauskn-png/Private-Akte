@@ -2583,6 +2583,7 @@ window.PAFremdFrage = text => { const t = String(text || ''), lauf = fremd.reihe
   fremd.reihe = lauf.catch(() => {}); return lauf; };
 window.PrivateAkteRahmen = {
   // Der Organizer ruft diese Prüfung vor dem Kopieren und vor dem Senden: hier gehört auch die Frage nach der Sprache hin (wie Familienakte 2.28.138)
+  fremdFragt: true, // die Akte fragt bei anderer Sprache selbst (leckPruefen), der Organizer nicht noch einmal
   leckPruefen: async text => { const t = String(text || ''), l = await T().rahmen.leckPruefen(t); return l.leck || await window.PAFremdFrage(t) ? l : { leck: true, grund: T().fremd.nein, kennungen: [] }; },
   kiDirekt: async () => { try { return await (await kiFuerRahmen()).rahmenDirekt(); } catch (e) { return { grund: fehlerText(e) }; } },
   ich: () => T().rahmen.ich(),

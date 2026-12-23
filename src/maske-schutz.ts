@@ -29,11 +29,10 @@ const GROSS = new RegExp(`(?<![\\p{L}\\p{N}])(\\p{Lu}{3,})${UNSICHTBAR}(\\p{Lu}{
 export const grenzenZeigen = (text: string): string => langeWoerter((globalThis as { __grenzenAlt?: boolean }).__grenzenAlt ? text
   : text.replace(WEICH, (z, a: string, b: string) => namenOhneAnrede(`${a} ${b}`).length ? `${a} ${b}` : `${a}-${b}`).replace(GRENZE, " ").replace(GROSS, (z, a: string, b: string) => namenOhneAnrede(`${titel(a)} ${titel(b)}`).length ? `${a} ${b}` : z));
 /** „Ab-Ab-Ab-…“: im Straßenmuster der Maske (Familienakte, behoben dort mit 2.28.138; Fund des Datei-Organizers, HS5 22.12.2026) verdoppelt jeder groß beginnende Teil die Rechenzeit,
- *  26 Teile hielten die App an. Nach zwölf Teilen kommt darum ein Zeilenwechsel – so lange Namen, Straßen oder Kennungen gibt es nicht.
- *  Ebenso nach 1000 Buchstaben am Stück: dasselbe Muster setzt an jedem Buchstaben neu an (50 000 Buchstaben: 6 s, Fund hier 22.12.2026, auch in 2.28.138). */
+ *  26 Teile hielten die App an. Nach zwölf Teilen kommt darum ein Zeilenwechsel – so lange Namen, Straßen oder Kennungen gibt es nicht. */
 function langeWoerter(text: string): string {
   if ((globalThis as { __langeWoerterAlt?: boolean }).__langeWoerterAlt) return text;
-  return text.replace(/\p{Script=Latin}{1000}(?=\p{Script=Latin})/gu, "$&\n").replace(/[\p{L}\p{M}\d.'\-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/gu, (wort) => { let n = 0; return wort.length < 26 ? wort : wort.replace(/[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/g, (strich, ort: number) => ++n >= 12 && /^\p{Lu}/u.test(wort.slice(ort + strich.length, ort + strich.length + 2)) ? (n = 0, strich + "\n") : strich); });
+  return text.replace(/[\p{L}\p{M}\d.'\-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/gu, (wort) => { let n = 0; return wort.length < 26 ? wort : wort.replace(/[-\u2010-\u2015\u2212\ufe58\ufe63\uff0d]+/g, (strich, ort: number) => ++n >= 12 && /^\p{Lu}/u.test(wort.slice(ort + strich.length, ort + strich.length + 2)) ? (n = 0, strich + "\n") : strich); });
 }
 /** Seit Familienakte 2.28.136 (e86aa65) glättet die Maske selbst, nur für die Erkennung: der übrige Text und die Zuordnung behalten ihre Zeichen, der Rückweg ergibt
  *  Byte für Byte den Ausgangstext. Sieht sie dabei weniger als die Hülle (Gedankenstrich U+2014 zwischen Ziffern …), bekommt sie weiter den geglätteten Text. */
@@ -44,7 +43,7 @@ export const mitDoppelnamen = (personen: string[]): string[] => (globalThis as {
 /** Nachname in GROSSBUCHSTABEN hinter Anrede und Vorname („Frau Mara TESTFELD“, „Herrn Jonas MÜLLER-LÜDTKE“): die Masken nahmen nur den Vornamen (Fund hier 22.12.2026, auch in 0.9.62) */
 const GROSSNAME = /(?<!\p{L})(?:Frau|Herrn?|Fr\.|Hr\.|FRAU|HERRN?)[ \t]{1,3}(?:(?:Dr|Prof|Dipl|Ing|med|jur|rer|nat|phil)\.[ -]?){0,4}(?:\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?[ \t]{1,3}|\p{Lu}\.[ \t]?|(?:von|van|zu|de|der|den)[ \t]){0,4}(\p{Lu}{3,30}(?:-\p{Lu}{2,30}){0,2})(?![\p{L}\d-])/gu;
 /** Dateinamen: „Brief_Frau_Mara_Testfeld.docx“, „Testfeld-Mara.pdf“, „Tel_04321_987654.pdf“. An Unterstrichen erkennt die Maske keine Wörter, Namen und Rufnummern blieben lesbar
- *  (Hinweis FB über HS5, hier nachgestellt 23.12.2026, auch in 0.9.63). Gesucht wird im Namen mit Leerzeichen, verdeckt werden die Stellen, wie sie dastehen. */
+ *  (Hinweis FB über HS5, hier nachgestellt 23.12.2026, auch in 0.9.63). Die Maske der Familienakte kann es seit 2.28.139 selbst; gebraucht wird es nur noch beim Sortieren (Maske des Datei-Organizers). Gesucht wird im Namen mit Leerzeichen, verdeckt werden die Stellen, wie sie dastehen. */
 const DATEI_ENDE = /\.(?:pdf|docx?|odt|rtf|txt|xlsx?|ods|csv|pptx?|jpe?g|png|webp|tiff?|heic|eml|msg|html?|zip)$/i, DATEI_ANREDE = /(?<!\p{L})(?:frau|herrn?|fr|hr|familie|fam|eheleute|dr|prof)[ ]+((?:\p{L}[\p{L}'-]+[ ]?){1,3})/giu;
 export function dateiNamen(text: string): string[] {
   if ((globalThis as { __dateiNamenAlt?: boolean }).__dateiNamenAlt) return []; // Schalter: Gegenprobe
@@ -66,7 +65,7 @@ export function ganzeAngaben(text: string, personen: string[]): string[] {
   if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return []; // Schalter: Gegenprobe
   const gross = (globalThis as { __grossnameAlt?: boolean }).__grossnameAlt ? [] : [...text.matchAll(GROSSNAME)].flatMap((m) => [m[1], ...m[1].split("-").slice(m[1].includes("-") ? 0 : 1).filter((x) => x.length >= 3).map(titel)]); // Schalter: Gegenprobe
   const teile = new Set(personen.flatMap((n) => /[@\d]/.test(n) ? [] : n.toLocaleLowerCase("de").split(/[\s,-]+/)).filter((x) => x.length >= 3));
-  return [...new Set([...gross, ...dateiNamen(text), ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
+  return [...new Set([...gross, ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
 }
 /** E-Mail-Adressen vor der Maske ganz durch ihren Platzhalter ersetzen: die Maske nahm zuerst den bekannten Namen darin („⟦NAME-1⟧@example.test“). `bleibt`: Freigegebenes. */
 export function mailsVerdecken(text: string, map: Record<string, string>, bleibt: string[] = []): { text: string; map: Record<string, string> } {
