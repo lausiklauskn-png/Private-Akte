@@ -15,7 +15,7 @@ const GEGEN = process.env.GEGEN || '';
   if (GEGEN) await ctx.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: tjs }));
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   const r = await p.evaluate(async () => {
     const t = window.PrivateAkteTresor;
     const da = await t.akten.akteAnlegen('Kfz-Versicherung 2026', null);

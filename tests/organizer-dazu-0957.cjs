@@ -21,7 +21,7 @@ const IDB = `const idb = (db, store, modus, f) => new Promise((ok, nein) => { co
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com|family-projekt\.de/, r => r.abort());
   await ctx.addInitScript(g => { try { localStorage.setItem('do-liste-offen-v1', JSON.stringify({ ordner:true, pruefen:true, fertig:true, arbeit:true })); } catch {} if (g) window.__ersetzenAlt = true; }, GEGEN);
   const p = await ctx.newPage(); p.on('dialog', d => void d.accept());
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
   await p.evaluate(`(async () => { ${IDB} const alte = ${JSON.stringify(ALTE)};
     await idb("PrivateAkteOrganizer1", "kv", "readwrite", (s) => s.put({ fassung: 1, ordnerName: "Ausgewählte Dateien", quelle: "auswahl", stufe: 5, dateien: alte, verlauf: [], regeln: [], zeit: new Date().toISOString() }, "zustand"));
     for (const d of alte) await idb("PrivateAkteDateiOrganizerDateien1", "dateien", "readwrite", (s) => s.put({ blob: new Blob([d.volltext]), groesse: d.volltext.length, zeit: Date.now() }, d.pfad)); })()`);

@@ -17,7 +17,7 @@ process.on('exit', () => last.forEach(k => k.kill()));
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
   if (GEGEN === '1') await p.addInitScript(() => { globalThis.__paSchreibenAlt = true; });
   if (GEGEN === '2') await p.addInitScript(() => { globalThis.__paErneutAlt = true; });
-  await p.goto('http://localhost:8765/'); await bereit(p);
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await bereit(p);
 
   // A: neun kurze Änderungen gleichzeitig in einer Seite
   const a = await p.evaluate(async () => { const t = window.PrivateAkteTresor, ids = [];
@@ -37,7 +37,7 @@ process.on('exit', () => last.forEach(k => k.kill()));
 
   // B: ein zweites Fenster schreibt ohne Sperre dazwischen (wie Kalender/Glocke); die Hülle wiederholt ihren Schritt
   const p2 = await ctx.newPage(); await p2.addInitScript(() => { globalThis.__paSchreibenAlt = true; });
-  await p2.goto('http://localhost:8765/'); await bereit(p2);
+  await p2.goto(process.env.BASIS || 'http://localhost:8765/'); await bereit(p2);
   const andere = p2.evaluate(async ids => { const t = window.PrivateAkteTresor; let n = 0; const bis = Date.now() + 4000;
     while (Date.now() < bis) { for (const id of ids) { await t.artSetzen(id, 'Fenster-' + (n++ % 7)).catch(() => {}); } } return n; }, a.ids);
   const b2 = await p.evaluate(async ({ ids }) => { const t = window.PrivateAkteTresor, err = []; const pid2 = await t.akten.personAnlegen('Max Probe').catch(e => { err.push(e.message); return null; });

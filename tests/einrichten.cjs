@@ -21,7 +21,7 @@ const fs = require('fs'), path = require('path');
     });
     const p = await ctx.newPage(); const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
     const knoepfe = () => p.$$eval('#einrichten .einr-k', l => l.map(e => [e.dataset.id, e.dataset.stand]));
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('#einrichten .einr-k', { timeout: 15000 }).catch(() => {});
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('#einrichten .einr-k', { timeout: 15000 }).catch(() => {});
     let k = Object.fromEntries(await knoepfe());
     soll(k.backup === 'rot', `${name}: Backup rot ohne Backup (${k.backup})`);
     soll(k.kopie === 'rot', `${name}: Kopie rot ohne Kopie (${k.kopie})`);

@@ -28,7 +28,7 @@ const fs = require('fs'), path = require('path');
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|api\.anthropic\.com/, (r) => r.abort());
     const p = await ctx.newPage(); const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
     try {
-    await p.goto('http://localhost:8765/'); await p.waitForSelector('#werkleiste .werk');
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('#werkleiste .werk');
     await p.evaluate(() => { window.print = () => { window.__druck = (window.__druck || 0) + 1; }; });
     const reihe = () => p.evaluate(() => [...document.querySelectorAll('#werkleiste .werk')].filter(e => !e.hidden).map(e => e.dataset.a));
     const mitte = async (sel) => { const a = await p.locator(sel).first().boundingBox(); return { x: a.x + a.width / 2, y: a.y + a.height / 2, l: a.x, t: a.y, b: a.y + a.height }; };
@@ -152,7 +152,7 @@ const fs = require('fs'), path = require('path');
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     await ctx.route('**/app.css*', (r) => r.fulfill({ contentType: 'text/css', body: css }));
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|api\.anthropic\.com/, (r) => r.abort());
-    const p = await ctx.newPage(); await p.goto('http://localhost:8765/'); await p.waitForSelector('#werkleiste .werk'); await p.waitForTimeout(300);
+    const p = await ctx.newPage(); await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('#werkleiste .werk'); await p.waitForTimeout(300);
     for (const voll of [false, true]) {
       if (voll) { await p.evaluate(() => { localStorage.setItem('pa_leiste_v1', JSON.stringify({ reihe: ['bon-start', 'scan', 'viele', 'notiz', 'kalender', 'ki', 'import', 'export', 'drucken', 'farbe', 'sprache', 'hilfe'] })); kopfZeigen(); }); await p.waitForTimeout(300); }
       const r = await p.evaluate(() => { const k = [...document.querySelectorAll('#werkleiste .werk')].filter(e => !e.hidden), rr = k.map(e => e.getBoundingClientRect()), l = document.getElementById('werkleiste').getBoundingClientRect();

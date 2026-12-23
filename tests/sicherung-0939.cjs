@@ -28,7 +28,7 @@ const ersetze = (t, a, b) => { if (!t.includes(a)) throw new Error('Gegenprobe g
   await ctx.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: tr }));
   await ctx.route('**/app.css*', r => r.fulfill({ contentType: 'text/css', body: css }));
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   // Ordnerwahl gestellt: Ordner im Dateispeicher des Browsers, der Reihe nach
   await p.evaluate(async () => { const wurzel = await navigator.storage.getDirectory(); window.__wahl = [];
     window.__ordner = async n => wurzel.getDirectoryHandle(n, { create: true });

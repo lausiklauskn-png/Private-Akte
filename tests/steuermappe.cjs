@@ -13,7 +13,7 @@ const GEGEN = process.env.GEGEN || '';
     js = js.replace(a, '.replace(/^nie-/,"pa-")'); await ctx.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   const ids = await p.evaluate(async () => { const t = window.PrivateAkteTresor;
     const leg = async (name, text, datum) => { const r = await t.ablegen(new File([text], name, { type: 'text/plain' }), { bereich: 'Finanzen & Konten', datum, titel: null, notiz: null, text }); return r.id || (r.document && r.document.id); };
     return { spende: await leg('Zuwendungsbestaetigung-Verein.txt', 'Zuwendungsbestätigung des Vereins Beispiel e. V. über eine Geldzuwendung von 50,00 EUR am 14.03.2025.', '2025-03-14'),

@@ -19,7 +19,7 @@ const GEGEN = process.env.GEGEN || '';
   if (GEGEN === '1') await ctx.addInitScript(() => { if (window === window.top) Object.assign(window, { __zieleAlt:true, __organizerAktualisierenAlt:true }); });
   if (GEGEN === '2') { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const a = "(v.quelle === 'datei-organizer' || v.quelle === 'familienakte')"; if (!js.includes(a)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, "v.quelle === 'datei-organizer'"); await ctx.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:js })); }
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
 
   // Gestellter Pro-Tresor: Eingang = Liste mit Vertrag, lesen = Base64, quittieren/senden werden gebucht
   await p.evaluate(() => {

@@ -11,7 +11,7 @@ const GEGEN = process.env.GEGEN || '', FOTOS = process.env.PA_FOTOS === '1';
   const seite = async (w, h, touch) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
     await c.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
     await c.addInitScript(g => { if (g === '1') globalThis.__fangzoneAlt = true; if (g === '2') globalThis.__griffNahAlt = true; }, GEGEN);
-    const p = await c.newPage(); p.on('pageerror', e => fehler.push(e.message)); await p.goto('http://localhost:8765/');
+    const p = await c.newPage(); p.on('pageerror', e => fehler.push(e.message)); await p.goto(process.env.BASIS || 'http://localhost:8765/');
     await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 }); await p.waitForSelector('.seitenleiste-griff'); return { c, p }; };
   // Finger, 360×740
   { const { c, p } = await seite(360, 740, true);

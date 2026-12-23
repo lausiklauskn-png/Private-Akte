@@ -12,7 +12,7 @@ const GEGEN = process.env.GEGEN || '';
   if (GEGEN) { let js = fs.readFileSync(path.join(__dirname, '..', 'tresor.js'), 'utf8'); const a = /(\w+)\.length>1&&\(\w+\(\1,`s:\$\{\w+\}`,!0,"gleicher Inhalt"\),/; if (!a.test(js)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, '$1.length>1&&('); await ctx.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   await p.evaluate(async () => { const t = window.PrivateAkteTresor;
     const leg = (name, inhalt) => t.ablegen(new File([inhalt], name, { type: 'text/plain' }), { bereich: 'Sonstiges', datum: null, titel: null, notiz: null, bewusst: true });
     await leg('Rechnung-Doppelt.txt', 'gleicher Inhalt A'); await new Promise(r => setTimeout(r, 20)); await leg('Kopie-von-Rechnung.txt', 'gleicher Inhalt A');

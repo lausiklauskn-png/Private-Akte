@@ -33,7 +33,7 @@ const fs = require('fs'), path = require('path');
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|api\.anthropic\.com/, (r) => r.abort());
   await ctx.addInitScript(stellen);
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForSelector('.suche');
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.suche');
   await p.waitForFunction(() => !!window.PBAndroidDiktat && window.SpeechRecognition !== window.webkitSpeechRecognition || window.PASprache, null, { timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(500);
   const zaehler = () => p.evaluate(() => ({ a: window.__android, g: window.__google }));

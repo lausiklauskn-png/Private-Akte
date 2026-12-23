@@ -19,7 +19,7 @@ const GEGEN = process.env.GEGEN || '';
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
   // haushalt() null = Akte lädt noch (der Organizer hält den KI-Auftrag an), ohne Personen eine leere Liste (HS5 22.12.2026)
   await p.addInitScript(() => { if (window !== window.top) return; let t; Object.defineProperty(window, 'PrivateAkteTresor', { configurable:true, get:() => t, set:v => { t = v; try { window.__haushaltAnfang = JSON.stringify(v.rahmen.haushalt()); } catch (e) { window.__haushaltAnfang = 'Fehler ' + e.message; } } }); });
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
   const leer = await p.evaluate(() => ({ anfang:window.__haushaltAnfang, geladen:PrivateAkteRahmen.haushalt() }));
   const ids = await p.evaluate(async () => {
     const t = window.PrivateAkteTresor, ilva = await t.akten.personAnlegen('Ilva Sandmoor', 'Mutter'), tore = await t.akten.personAnlegen('Tore Sandmoor', 'Vater'), mila = await t.akten.personAnlegen('Mila Sandmoor', 'Tochter'), bo = await t.akten.personAnlegen('Bo Wiek');

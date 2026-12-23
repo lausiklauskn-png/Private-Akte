@@ -14,7 +14,7 @@ const GEGEN = process.env.GEGEN || '', FOTOS = process.env.PA_FOTOS === '1';
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   if (GEGEN === '1') await ctx.addInitScript(() => { globalThis.__organizerHerkunftAlt = true; });
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   await p.evaluate(() => {
     const MONAT = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni'];
     window.__lohn = (m, lesart) => { const t = `Muster Lohnbau GmbH · Hafenstraße 6 · 12345 Beispielstadt\nHerrn\nOle Probe\nLindenweg 4\n12345 Beispielstadt\n`
