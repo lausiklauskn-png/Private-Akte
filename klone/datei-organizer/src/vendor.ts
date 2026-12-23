@@ -1,7 +1,7 @@
 import { seitenWoerter, unsicherMarkieren, zeichenBerichtigen } from "../stapel-werkzeug/kern/unsicher.ts";
 import type { BildLeser, KernLeser } from "../lib/einlesen.ts";
 import type { DateiArt } from "../lib/typen.ts";
-import { lesekernAnbinden } from "./lesekern.ts";
+import { genauZuschlag, lesekernAnbinden } from "./lesekern.ts";
 
 /**
  * Bausteine aus src/public/vendor/ (byte-gleich mit Pin, scripts/vendor-nachziehen.mjs): der Prüfkern des Auslieferungsprüfers und die
@@ -77,7 +77,7 @@ async function mitArbeiter<T>(f: (w: TessWorker) => Promise<T>, frist = 60000): 
   const i = await platzHolen();
   try {
     const w = await (arbeiter[i] || arbeiterNeu(i));
-    const uhr = new Promise<never>((_, nein) => setTimeout(() => nein(new Error("Texterkennung dauerte zu lange")), frist));
+    const uhr = new Promise<never>((_, nein) => setTimeout(() => nein(new Error("Texterkennung dauerte zu lange")), frist + genauZuschlag()));
     return await Promise.race([f(w), uhr]);
   } finally { platzZurueck(i); }
 }

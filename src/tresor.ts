@@ -1414,12 +1414,14 @@ const kisort = {
     // Volle Namen ohne Anrede zuerst: sonst nähme die Maske aus „Mara Testfeld“ nur den Vornamen, wenn in der Akte eine andere Mara steht
     // Was der Maske des Organizers entgeht („Karl-Marx-Straße 5“, „Am Alten Markt 7“ mitten im Satz, Versicherten- und Kartennummer, Handynummer am Stück): die Maske der Familienakte findet es (seit 2.28.138 alles, vorher half die Hülle)
     const nurAlt = (typ: string) => (globalThis as { __strassenAlt?: boolean }).__strassenAlt || typ === "TELEFON" && (globalThis as { __telefonAlt?: boolean }).__telefonAlt; // Schalter: Gegenproben
-    const reste = maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|TELEFON|IBAN|STEUERID)$/.test(f.type) && !nurAlt(f.type));
+    // Rufnummern der Hülle gehen vor, die Maske der Familienakte sucht im Rest: in „04321 555111 / 0171 9876543“ hielt sie „04321 555111 / 0171“ für eine Nummer, „9876543“ blieb stehen (0.9.66)
+    const eigeneRufe = telefonFunde(alles), ohneRufe = [...eigeneRufe].sort((a, b) => b.length - a.length).reduce((t, w) => t.split(w).join("⟦F8000⟧"), alles);
+    const reste = [...maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|IBAN|STEUERID)$/.test(f.type)), ...maskeFunde(ohneRufe).filter((f) => f.type === "TELEFON" && !f.value.includes("⟦"))].filter((f) => !nurAlt(f.type));
     const ausFeldern = (globalThis as { __feldNamenAlt?: boolean }).__feldNamenAlt ? [] : [...namenAusFeldern(alles), ...namenHinterAnrede(alles), ...[...feldWerte(alles), ...tabelleOhneTrenner(alles)].filter((x) => x.art === "NAME").map((x) => x.wert)]; // Schalter: Gegenprobe
     // „Mara Testfeld        Tilda Osterloh“ (zwei Unterschriften in einer Zeile): die Maske des Organizers nahm nur die erste Person ganz (0.9.64, Suche aus FA 2.28.139)
     const bekannt = [...ganzeAngaben(alles, namen), ...((globalThis as { __nebenAlt?: boolean }).__nebenAlt ? [] : namenNebeneinander(alles)), ...dateiNamen(alles), ...ausFeldern, ...namenOhneAnrede(alles), ...namen];
     // Rufnummern bekommen vor der Maske einen Merker (⟦F…⟧ lässt sie stehen): sonst nähme sie aus „+49 (0) 4321 - 987654“ nur den vorderen Teil (0.9.63)
-    const rufe = [...new Set([...telefonFunde(alles), ...reste.filter((f) => f.type === "TELEFON").map((f) => f.value)])].sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
+    const rufe = [...new Set([...eigeneRufe, ...reste.filter((f) => f.type === "TELEFON").map((f) => f.value)])].sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
     const bau = (weitere: string[]) => ohneMaskenFehler(() => {
       const verdecken = [...new Set([...bekannt, ...weitere])];
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);

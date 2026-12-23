@@ -222,7 +222,7 @@ export const organizerTor = (p: Pseudonymisierer, dateien: Datei[], personen: re
   personen = kurzeWerte(personen).kurz;
   const grund = organizerProfil(dateien), profil = personen.length ? { ...grund, personen: [...new Set([...personen, ...grund.personen])] } : grund, basis = claudeTor(p, profil);
   const sicher = torSichern((text, map) => {
-    const tab = tabellenWerte(text), extra = [...nummernFunde(text), ...tab.namen], marken: string[] = [], v = typVerdecken(betraegeHalten(text, marken), [...tab.werte, ...mailWerte(text), ...strassenWerte(text)], map, marken);
+    const tab = tabellenWerte(text), extra = [...nummernFunde(text), ...tab.namen], marken: string[] = [], v = typVerdecken(betraegeHalten(text, marken, profil.personen), [...tab.werte, ...mailWerte(text), ...strassenWerte(text)], map, marken);
     const r = (extra.length ? claudeTor(p, { ...profil, personen: [...extra, ...profil.personen] }) : basis).verdecken(v.text, mitMarken(v.text, v.map));
     const b = breitVerdecken(r.text, moeglicheNamen(p, [text], { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...profil.stellen] }), r.map);
     const iv = immerVerdecken(b.text, [...personen, ...bekanntePersonen(dateien), ...doppelnamenTeile(b.map, [text], profil.personen)], profil.stellen, b.map); // auch klein geschrieben („lüdtke zahlt“)

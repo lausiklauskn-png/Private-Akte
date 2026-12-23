@@ -14,7 +14,7 @@ if (!isMainThread) {
   const p = w.SbkimPseudonym || globalThis.SbkimPseudonym;
   const WEGE = {
     Auftrag: (t) => B.auftragMaskierenBreit(p, [{ kennung: "D", pfad: "D", art: "text", text: t, fassung: "", funde: 0, unsicher: [], leck: null, schon: false }], { verdecken: [], bleibt: [] }).stuecke[0].fassung,
-    Getippt: (t) => B.getipptVerdecken(p, t, {}).text, "Co-Pilot": (t) => O.organizerTor(p, []).verdecken(t, {}).text, Kürzen: (t) => (Ku ? Ku.fuerKiKuerzen(`${t} ${"kurz ".repeat(400)}`, 1200) : t),
+    Getippt: (t) => B.getipptVerdecken(p, t, {}).text, "Co-Pilot": (t) => O.organizerTor(p, []).verdecken(t, {}).text, Glätten: (t) => B.ebnen(t), Kürzen: (t) => (Ku ? Ku.fuerKiKuerzen(`${t} ${"kurz ".repeat(400)}`, 1200) : t),
   };
   WEGE.Auftrag("Frau Mara Testfeld, Fliederweg 17"); parentPort.postMessage({ bereit: true });
   parentPort.on("message", ({ weg, text }) => { const a = performance.now(), aus = WEGE[weg](text); parentPort.postMessage({ ms: Math.round(performance.now() - a), aus }); });
@@ -31,6 +31,8 @@ if (!isMainThread) {
     for (const n of [25, 50, 200, 1000]) { const r = await messen(weg, `Frau Mara Testfeld, Fliederweg 17. ${bau(n)}`); if (!r || r.fehler) { schlecht.push(`${n}: ${r?.fehler || `hängt (über ${FRIST} ms)`}`); break; } if (/Testfeld|Fliederweg/.test(r.aus) && weg !== "Kürzen") schlecht.push(`${n}: Name lesbar`); if (weg !== "Kürzen" && !/Rechnung/.test(r.aus)) schlecht.push(`${n}: Text fehlt`); }
     soll(`${weg}, ${name}: 25, 50, 200, 1000 je unter ${FRIST / 1000} s`, !schlecht.length, schlecht.join(", "));
   }
+  // 0.4.55 (Fund der PA): Buchstaben am Stück. Das eigene Glätten bleibt linear; die gepinnte Maske selbst (maske.ts, zwei Muster) wird mit dem Stand der FA schneller.
+  for (const [name, teil] of [["klein", "a"], ["GROSS", "A"], ["„AbAb…“", "Ab"]]) { const r = await messen("Glätten", teil.repeat(100_000 / teil.length)); soll(`Glätten, 100 000 Buchstaben am Stück, ${name}: unter 1 s`, !!r && !r.fehler && r.ms < 1000, r ? r.fehler || `${r.ms} ms` : `hängt (über ${FRIST} ms)`); }
   if (f) await f.terminate();
   console.log(`\nZeitprobe: ${gruen} grün, ${rot} rot → ${rot ? "ROT" : "GRÜN"}`); process.exit(rot ? 1 : 0);
 }

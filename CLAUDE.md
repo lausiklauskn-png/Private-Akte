@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Fassung 0.9.66 (Code 156), Zweig `claude/pa-0964-fremdsprache`, PR #273 – nicht ausgegeben (HS5: erst, wenn Familienakte #474 auf main ist)
+
+- **Drin:** „Text ändern“, Markieren in voller Fassung, Kyrillisch von selbst, pro-pdf-rein 9 (Bausteine @ Workflow PDF Pro `66e0cf5`, main); Rückfrage bei fremder Sprache und zwei Personen nebeneinander (Klon `familienakte` @ `6d5e1b8`, ⚠️ vorläufig, #474); Klon `datei-organizer` @ `59fd747`
+  (0.4.55, main: Lesekern, Mikrofon, Maske). Beschrieben unten bei „Text lesen“ und „Text ändern“, dort steht zum Teil noch 0.9.64: mit 0.9.64 kam nur, was in `docs/VEROEFFENTLICHUNG-0.9.64.md` steht.
+- **Tastatur-Hilfe (Android):** `TastaturHilfe.java` samt Test byte-gleich aus Workflow PDF Pro (Pin und Werkzeug wie `FensterRaender.java`: `tools/fenster-raender.mjs`), zwei Stellen in der `MainActivity`. Bleibt die Tastatur nach dem Antippen eines Textfelds zu, verlangt die App die Verbindung einmal neu.
+  **Grenze:** sie sieht nur das Hauptfenster (`elementFromPoint` liefert über einem Rahmen den Rahmen), in Organizer, Workflow PDF, Kalender und Private Brain hilft sie nicht (an HS5 gemeldet). `test-native` 92; Java nur in der CI gebaut, am Gerät ungeprüft.
+- **Beim Sortieren gehen die Rufnummern der Hülle vor:** die Maske der Familienakte hält „04321 555111 / 0171“ für eine Nummer und ließe den Rest der zweiten stehen (an FA gemeldet).
+
 ## Rufnummern in jeder Umgebung (23.12.2026, Datenschutz, eigener Fund, ergänzt von FB, HS-WPP, PB) – Zweig `claude/pa-0965-rufnummern`, Fassung 0.9.65 (Code 155), nicht ausgegeben
 
 - **Leck, auch in 0.9.63 und 0.9.64:** am Satzende hinter Komma, Strich, Zahl, Datum („Anna, 0171 9876543. Danke.“, „- 04321 987654.“) und ohne Leerzeichen („Handy-0171 …“, „melden,0431 …“, „Nr. 4711,04321 …“, „03.01.2027/0171 …“, „Fax04321 …“) blieb die
@@ -56,7 +64,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Lässt sich eine Seite nicht erkennen, behalten die übrigen ihren Text (`offen`). Vorher galt die Textebene für das ganze PDF, die Scan-Seiten fehlten.
 - **„Text lesen (n)“** bei „Auswählen“ und „Text lesen“/„Text neu lesen“ im Steckbrief (`fTextLesen`, Leiste `#leseleiste`): `T().textNachlesen` liest eine nach der anderen, jede steht sofort (Kern `dokumentVolltextSetzen` des Klons: voller Text und Auszug);
   „Anhalten“ wirkt nach der laufenden Seite, nichts Halbes. Ersetzt wird nur durch längeren Text, außer man hakt „Vorhandenen Text ersetzen“ an. Die Datei bleibt Byte für Byte. Läuft nur, solange die Akte offen ist (kein Android-Dienst).
-- **Sprache von Hand** (Deutsch, Englisch, Russisch; Pakete liegen im Klon). **Kyrillisch erkennt die Akte je Seite selbst** (Baustein `vendor/dokument/native-ocr-schrift.js`, byte-gleich aus Workflow PDF Pro, dort `docs/OCR-SCHRIFT.md`), wenn Deutsch gilt: beim Ablegen, „Text lesen“, Markieren und „Text ändern“ auf Scans;
+- **Sprache von Hand** (Deutsch, Englisch, Russisch; Pakete liegen im Klon). **Kyrillisch erkennt die Akte je Seite selbst (0.9.66)** (Baustein `vendor/dokument/native-ocr-schrift.js`, byte-gleich aus Workflow PDF Pro, dort `docs/OCR-SCHRIFT.md`), wenn Deutsch gilt: beim Ablegen, „Text lesen“, Markieren und „Text ändern“ auf Scans;
   deutsche und englische Seiten bekommen keinen zweiten Versuch. Unsere 90-s-Grenze gilt für die Lesung mit Deutsch, der zweite Versuch hat eigene Fristen im Baustein (`uhren` in `src/text-lesen.ts`). Organizer, Workflow PDF und „Stapel prüfen“ im Rahmen lesen mit ihrem eigenen Lesekern.
 - **Grenze (Kern der FA, gemeldet):** die Wortsuche findet kyrillische Wörter nicht.
 - **Klon `datei-organizer` @ `cce30a9`** (0.4.54, #237: eigene Dokumentansicht, PDFs ohne Reste, Maske). **Bearbeitete Fassung mit Original:** Index-Feld `fassungVon` = SHA-256 des Originals; das Original geht auch unbestätigt mit
@@ -80,7 +88,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - `rahmenHaushalt`: „lädt noch“ (`null`) entscheidet jetzt die Hülle selbst, `haushaltFuerRahmen` liefert seit FA 2.28.138 nie `null`.
 - **Je Seite genau ein Aufräumer** (Befund K1 über HS5, 23.12.2026): `tools/rahmen-bauen.mjs` nimmt das eigene `pro-pdf-rein.js` des Kerns aus der erzeugten Startseite (der Klon bleibt gleich), es gilt `vendor/dokument/`. `rahmen/pdf-rein.js` hängt die Meldung an die Akte auch an eine neuere Fassung, die ein Klon mitbringt.
   In der Akte kam die Warnung schon vorher an (unsere Fassung lädt zuerst). **`vendor/dokument/pro-pdf-rein.js` darf nie älter sein als die Fassung im Kern.** Probe `pdf-rein-0960` 98 mit echter Warnung (GEGEN=6 → 2 rot).
-- **Klon `workflow-pdf` @ `a3e05b3`** (Kern 1.2.14, ⚠️ vorläufig, noch nicht auf main; dazu gegenüber 1.2.13: Speicher bei großen Dokumenten, ⟳ räumt nur eigene Vorräte, Maske fürs Übersetzen; seit 1.2.13: PDFs ohne Reste, schiefe Scans, Lesekern 3, Handy-Ränder, KI-Richter nur mit Maske). `data-sicher="aussen"` setzt die Ränder des Kerns im Rahmen auf 0 (gemessen, nichts doppelt). Das Weitertippen beim Drehen kann der Kern selbst, die Wache in `rahmen/wfpdf-bruecke.js` ist weg.
+- **Klon `workflow-pdf` @ `d5f6c62`** (Kern 1.2.14, main; dazu gegenüber 1.2.13: Speicher bei großen Dokumenten, ⟳ räumt nur eigene Vorräte, Maske fürs Übersetzen; seit 1.2.13: PDFs ohne Reste, schiefe Scans, Lesekern 3, Handy-Ränder, KI-Richter nur mit Maske). `data-sicher="aussen"` setzt die Ränder des Kerns im Rahmen auf 0 (gemessen, nichts doppelt). Das Weitertippen beim Drehen kann der Kern selbst, die Wache in `rahmen/wfpdf-bruecke.js` ist weg.
 - **Mikrofon blieb nach frühem Stopp an (Fund Workflow PDF Pro über HS5, auch in 0.9.63; nur Whisper „Auf dem Gerät“):** der gepinnte Sprachkern tut bei einem Stopp nichts, solange kein Ton läuft. Schutz in der Hülle: `aufnehmenSicher` und `_vorbei` in `sprache.js`; **Aufnahmen nur über `aufnehmenSicher`.** Eigener Fund:
   im Co-Piloten startete ein zweiter Tipp während der Erlaubnis-Abfrage neu, statt zu beenden (`startet` in `copilot.js`, wie `sprech.startet`). Fällt weg, wenn Mein-Rezeptbuch den Kern behebt. Datei-Organizer und Private Brain im Rahmen haben ihren eigenen Kern und den Fehler bis zu ihrem Nachzug.
   Dazu (Private Brain über HS5): scheitert der Kern nach dem Öffnen, geht das Mikrofon zu; „Android“ mit gewähltem Mikrofon: Stopp während `mikrofone()` gilt. Fest gewähltes Mikrofon im Browser gibt es in der Hülle nicht. Eigene Funde: Testfeld hörte nach dem Schließen des Fensters weiter (`testWache`);
@@ -102,7 +110,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Grenze:** Ein Name ohne Anrede, den weder die Akte noch das Dokument als Namen zeigt, bleibt lesbar (F1).
 - Probe `tests/uebersetzen-maske-0964.cjs` 36 (ganzer Weg im Rahmen, gestellter Anbieter; GEGEN=1 ohne Anschluss, 2 ohne Dokument, 3 Wege wie im Klon → rot), im Job `datenschutz`, Fotos `docs/vorschau/uebersetzen-maske-0964/`.
 
-## „Text ändern“ und voller Markier-Baustein (23.12.2026, HS5; aus Workflow PDF Pro 1.0.33) – mit 0.9.64
+## „Text ändern“ und voller Markier-Baustein (23.12.2026, HS5; aus Workflow PDF Pro 1.0.33) – mit 0.9.66
 
 - **Werkzeug „Text“ in der Dokumentansicht** (`dokument-text.js`, `window.PADokText`): Zeile antippen, schreiben, ✓/Enter; ×/Esc verwirft, leer löscht die Zeile. Auch auf Scans (Zeilen aus der Texterkennung). Gerechnet wird im Baustein `vendor/textkern/` (byte-gleich mit Pin in
   `vendor/dokument/HERKUNFT.json`, nur über `tools/dokument-bausteine.mjs`, `--nur textkern`; 7 MB, vor allem Schriften, OFL, erst beim Gebrauch geladen): der alte Text kommt aus der Datei heraus, nicht unter eine Fläche. Geht es nicht einzeln, fragt die App und baut nur diese Seite als Bild neu auf.
@@ -113,7 +121,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Schrift von Hand („Aa“):** gewählt ist, was der Baustein erkennt (am Scan erst beim Öffnen der Zeile, `schriftErkennen`); vier Schriften, fett, kursiv. Die Wahl gilt für die geänderten Wörter, bei gleichem Text für die ganze Zeile; zurückgestellt ist keine Änderung.
 - **Doppeltipp beim Lesen** (`doppelt`, wie Workflow PDF Pro 1.0.33): auf einer Zeile öffnet er sie sofort mit der Schreibmarke an der Stelle, ein Tipp daneben übernimmt, Esc und × verwerfen; neben der Schrift zoomt er wie bisher. Ein ungelesener Scan wird vorher gelesen, aber nur, wenn an der Stelle
   etwas Dunkles steht (`dunkel`). In einem anderen Werkzeug bleibt der Doppeltipp beim Zoom.
-- **⚠️ Pin vorläufig:** alle Bausteine und textkern @ Workflow PDF Pro `e09ac6c` (Zweig `claude/wpp-1.0.31`, nicht zusammengeführt); vor der Freigabe auf den main-Stand 1.0.33 ziehen (`node tools/dokument-bausteine.mjs --quelle … --stand <sha>`).
+- **Pin:** alle Bausteine und textkern @ Workflow PDF Pro `66e0cf5` (main, 1.0.33).
 - **Grenzen:** Zeile für Zeile, kein Umbruch; Getipptes, das noch nicht übernommen ist, geht verloren, wenn Android die App beendet; Beträge und Frist im Steckbrief ziehen nicht mit; ob die Bildschirmtastatur nach dem Doppeltipp von selbst aufgeht, ist ungeprüft. Am Gerät ungeprüft.
 - Probe `tests/text-aendern-0964.cjs` 46 (GEGEN=1…6 je rot; Muster `tests/muster-text/` erfunden, aus Workflow PDF Pro), Fotos `docs/vorschau/text-aendern-0964/`, im Job `datenschutz`. **`waitForFunction` wartet nicht auf ein Versprechen** (Hinweis WPP): in Proben selbst abfragen. **Alle Proben nehmen `BASIS`** (vorher hatten 46 die Adresse fest eingebaut und prüften den Server auf 8765, gleich welcher Stand gemeint war).
 
@@ -123,7 +131,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   neuen Datei, ebenso der Text ausradierter Notizen; bei Workflow PDF der alte Feldinhalt eines eingelesenen Formulars (festes und ausfüllbares PDF, leere Vorlage).
 - **Freigegeben und eingesetzt: Fassung 7** @ Workflow PDF Pro `6f9e518` (main, 1.0.32; HS5 22.12., Prüfsumme `e0e5edb6…`), wie die übrigen Bausteine in `vendor/dokument/`. Beschreibung dort `docs/PDF-REIN.md`. Bekannte Reste: Fehlalarm bei nachträglich unterschriebenen PDFs; Bilder in
   gemeinsamen Verzeichnissen ergeben nur eine Warnung.
-- **Ab 0.9.64 Fassung 9:** `unberuehrt` gibt es nicht mehr, der Baustein lässt Originale von sich aus Byte für Byte, solange nichts Inhaltliches zurückblieb (unbenutzte Schrift und leere Stücke zählen nicht). `geaendert`/`herausgenommen` bleiben Pflicht.
+- **Ab 0.9.66 Fassung 9:** `unberuehrt` gibt es nicht mehr, der Baustein lässt Originale von sich aus Byte für Byte, solange nichts Inhaltliches zurückblieb (unbenutzte Schrift und leere Stücke zählen nicht). `geaendert`/`herausgenommen` bleiben Pflicht.
 - **⛔ Regel (Fassung 7, 0.9.63): jeder Aufruf von `WFPPdfRein.bytes` sagt, was die Akte über die Datei weiß** (`ausgabeArt(id)` in `src/dokument.ts`): `unberuehrt` für alles, was seit dem Einlesen nie geändert wurde, sonst würden Originale
   umgeschrieben; Fassungen `geaendert`, Zusammengeführtes auch `herausgenommen`. In Workflow PDF im Rahmen rechnet das die Brücke (`updatedAt`/`createdAt`, wie `native-pdf-rein.js`). Gewarnt wird nur bei `verdacht`.
   Probe `tests/original-gleich-0962.cjs` 10 (sieben Wege nach draußen; GEGEN=1 → 2 rot).

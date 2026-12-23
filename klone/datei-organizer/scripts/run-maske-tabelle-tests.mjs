@@ -25,6 +25,8 @@ for (const [weg, f] of Object.entries(WEGE)) {
     soll(`${weg}, Gebiet oder Fachwort mit Bindestrich: die Teile bleiben lesbar`, !da.length, da.join(" / "));
     const zu = [["Sehr geehrte Frau Müller-Lüdtke,\nLüdtke zahlt, Müller auch."], ["Roland Müller-Lüdtke\nLüdtke zahlt, Müller auch."], ["Vermieter: Müller-Lüdtke\nLüdtke zahlt, Müller auch."], ["Bezirk Müller-Lüdtke\nLüdtke zahlt, Müller auch.", ["Mara Müller-Lüdtke", "Müller-Lüdtke"]]].filter(([t, v]) => /Müller|Lüdtke/.test(f(t, v).text)).map(([t]) => t);
     soll(`${weg}, Doppelname mit Anrede, Vorname, Rolle oder aus dem Profil: beide Teile verdeckt`, !zu.length, zu.join(" / "));
+    const auch = [["Bezirk Müller-Lüdtke\nFrau Mara Müller-Lüdtke zahlt, Lüdtke auch."], ["Bezirk Müller-Lüdtke\nMüller-Lüdtke zahlt."], ["Kreis Rhein-Lüdtke\nHerr Lüdtke kommt."]].filter(([t]) => /Müller|(?<!Rhein-)Lüdtke/.test(f(t).text)).map(([t]) => t);
+    soll(`${weg}, Gebiet und eine Person heißen gleich: die Person bleibt verdeckt`, !auch.length, auch.join(" / "));
     const w = f("Winter zahlt morgen.", ["Ole Winter"]); soll(`${weg}, Name aus dem Profil, der auch ein gewöhnliches Wort ist: das Profil geht vor`, !/Winter/.test(w.text), w.text); }
   for (const [n, t] of [["Tabulator", "\t"], ["ein Leerzeichen", " "], ["mehrere Leerzeichen", "    "], ["Semikolon", ";"], ["Strich", " | "], ["Komma", ","]]) {
     const roh = `Unterlagen 2026\n\n${tab(t)}\n\nMiete 880,00 €`, r = f(roh);

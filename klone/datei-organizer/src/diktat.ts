@@ -14,6 +14,7 @@
  * Sie ersetzt dann Weg 2 (auch als Rückfall für Whisper). Kein stiller Rückfall auf das Sprachfenster: fehlt der Dienst, steht es da.
  */
 import { geraetErkennung, freigeben, stufenName } from "../lib/sprachkern/spracherkennung.mjs";
+import { aufnehmenSicher } from "./aufnahme-sicher.ts";
 import { mikroErlaubnis } from "../lib/sprachkern/modellablage.mjs";
 import { denkt, srAndroidAktiv, srGeraetStufe, srHier, srIrgendeine, WEITER_SCHLUESSEL } from "./sr-zustand.ts";
 import { androidDiktat, androidHoeren, androidMoeglich } from "../lib/sprache/android-diktat.ts";
@@ -78,20 +79,27 @@ const ANDROID_FEHLER: Record<string, string> = {
   network: "Die Erkennung braucht gerade Netz.",
   "language-not-supported": "Diese Sprache kennt die Erkennung des Geräts nicht.",
 };
+let androidLauf = 0, whisperLauf = 0;
 /** „Android“: hört, bis die Rückgabe gerufen wird; nur fertige Abschnitte kommen ins Feld, Abschnitte werden aneinandergehängt. */
 export function androidWeg(w: Window = window, anker = "[data-suchfeld]"): Diktat | null {
   if (!androidMoeglich(w)) return null;
   return (sprache, beiText, beiEnde) => {
-    const teile: string[] = [];
+    /* 0.4.55 (Fund von Private Brain): ein Stopp, bevor das Plugin wirklich hört (Erlaubnis, Mikrofon wird gewählt), ging verloren. Jetzt endet das
+     * Zuhören sofort, und was danach noch startet, wird gleich beendet – außer inzwischen läuft schon das nächste Diktat (dort räumt das Plugin selbst). */
+    const P = androidDiktat(w)!, lauf = ++androidLauf, teile: string[] = [];
+    let fertig = false, offen = false, zu = false;
+    const ende = () => { if (!fertig) { fertig = true; beiEnde(); } };
+    const start: typeof P.start = async (o) => { const r = await P.start(o); offen = true; if (zu && lauf === androidLauf) void Promise.resolve(P.stop()).catch(() => {}); return r; };
+    const huelle = { Capacitor: { isNativePlatform: () => true, Plugins: { AndroidDiktat: { start, stop: () => P.stop(), addListener: P.addListener.bind(P) } } } } as unknown as Window;
     const g = androidHoeren(sprache, {
-      beiText: (t) => { teile.push(t); beiText(teile.join(" ")); },
+      beiText: (t) => { if (fertig) return; teile.push(t); beiText(teile.join(" ")); },
       beiEnde: (f) => {
-        const text = f ? ANDROID_FEHLER[f] : "";
+        const text = f && !fertig ? ANDROID_FEHLER[f] : "";
         if (text) { denkt(anker, text); setTimeout(() => denkt(anker, ""), 5000); }
-        beiEnde();
+        ende();
       },
-    }, w, androidMikrofon());
-    return () => g.stopp();
+    }, huelle, androidMikrofon());
+    return () => { if (offen) g.stopp(); else { zu = true; ende(); } };
   };
 }
 
@@ -99,8 +107,9 @@ export function androidWeg(w: Window = window, anker = "[data-suchfeld]"): Dikta
  *  Scheitert das Laden oder Rechnen, hört `ersatz` (der gewohnte Weg) noch einmal zu. */
 export function whisperWeg(stufe: Parameters<typeof stufenName>[0], anker: string, ersatz: Diktat | null): Diktat {
   return (sprache, beiText, beiEnde) => {
+    const lauf = ++whisperLauf;
     let fertig = false, stopp: () => void = () => {}, abbruch = false, gestartet = false, geleitet = false;
-    const loesen = () => { if (geleitet) { geleitet = false; void Promise.resolve(androidDiktat(window)?.mikrofonLoesen?.()).catch(() => {}); } };
+    const loesen = () => { if (geleitet) { geleitet = false; if (lauf === whisperLauf) void Promise.resolve(androidDiktat(window)?.mikrofonLoesen?.()).catch(() => {}); } };
     const ende = () => { if (!fertig) { fertig = true; loesen(); denkt(anker, ""); beiEnde(); } };
     void (async () => {
       if (!(await mikroErlaubnis({ wo: "finden", schluessel: WEITER_SCHLUESSEL, vorher: freigeben }))) { ende(); return; }
@@ -108,7 +117,8 @@ export function whisperWeg(stufe: Parameters<typeof stufenName>[0], anker: strin
       mikrofonVorschalten(window);   /* gewähltes Mikrofon (Browser-Kennung) vor getUserMedia; der Sprachkern bleibt unverändert */
       const P = androidDiktat(window), mik = androidMikrofon();
       if (P?.mikrofonSetzen && mik > 0) { try { await P.mikrofonSetzen({ id: mik }); geleitet = true; } catch { /* dann das des Geräts */ } }
-      const K = geraetErkennung({ stufe, beiPhase: (p) => denkt(anker, p === "laedt" ? "Modell lädt …" : p === "erkennt" ? "Modell erkennt …" : "") });
+      if (abbruch) { loesen(); return; }   /* zweiter Tipp, während das Mikrofon gewählt wurde */
+      const K = geraetErkennung({ stufe, aufnahme: aufnehmenSicher, beiPhase: (p) => denkt(anker, p === "laedt" ? "Modell lädt …" : p === "erkennt" ? "Modell erkennt …" : "") });
       let r: InstanceType<typeof K>;
       try { r = new K(); } catch { ende(); return; }
       let gescheitert = false;
@@ -128,7 +138,7 @@ export function whisperWeg(stufe: Parameters<typeof stufenName>[0], anker: strin
       try { r.start(); } catch { ende(); }
     })();
     /* Ein zweiter Tipp heißt „fertig gesprochen“: die Aufnahme endet, Whisper erkennt. Abgebrochen wird nur, solange noch nichts läuft. */
-    return () => { if (!gestartet) abbruch = true; stopp(); };
+    return () => { if (!gestartet) { abbruch = true; ende(); return; } stopp(); };
   };
 }
 

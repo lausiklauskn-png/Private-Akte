@@ -124,7 +124,7 @@ try {
   const cer = (t) => lev(norm(SOLL.join(" ")), norm(t)) / norm(SOLL.join(" ")).length;
   const stand = await page.evaluate(() => window.__lesekern);
   soll(`Putzen wirkt: Zeichenfehler mit Lesekern (PSM 3, geputzt) ${(cer(mit) * 100).toFixed(1)} % < ohne (PSM 6, ungeputzt) ${(cer(ohne) * 100).toFixed(1)} %`, cer(mit) < cer(ohne), JSON.stringify(mit.slice(0, 120)));
-  soll("Lesekern hat geputzt (Fassung 2, mindestens eine Seite)", stand?.fassung === 2 && stand.geputzt >= 1, JSON.stringify(stand));
+  soll("Lesekern hat geputzt (Fassung 3, mindestens eine Seite)", stand?.fassung === 3 && stand.geputzt >= 1, JSON.stringify(stand));
 
   const oeffnen = async () => { await page.locator("[data-nav=ordner]").click(); await page.locator("[data-stapel-oeffnen]").click(); await page.waitForSelector("[data-stapel-pruefen=Wählen]"); };
   const schliessen = async () => { if (await page.locator("[data-stapel-schliessen]").count()) await page.locator("[data-stapel-schliessen]").click(); };
