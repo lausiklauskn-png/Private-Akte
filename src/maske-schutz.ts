@@ -153,7 +153,7 @@ export const strassenVerdecken = (text: string, map: Record<string, string>, ble
 /** Rufnummern ohne „Tel.“ davor, die die Masken stehen ließen (Fund HS-WPP über HS5 22.12.2026, hier an 0.9.62 nachgemessen): „+49 (0) 4321 987654“, „0049 (0) 171 …“, „+49 (4321) …“,
  *  „04321 / 98 76 54“, „(0 43 21) 98 76 54“. Je Ziffer ein Schritt mit fester Höchstzahl. „00…“ und „0…/“ nie hinter einer Ziffer: „DE89 3704 0044 0532 …“ ist eine IBAN. */
 /** Davor darf eine kurze Zahl für sich, eine Uhrzeit oder ein Datum stehen („am 03.01.2027 04321 / 98 76 54“, „Nr. 5 0049 (0) 171 …“, 0.9.64; bis 0.9.63 blieben solche Nummern lesbar). */
-const T_VOR = "(?:(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{1,2}|(?<![\\p{L}\\p{N}])\\d{1,2}[:.]\\d{2}|(?<![\\p{L}\\p{N}])\\d{1,2}\\.[ ]?\\d{1,2}\\.[ ]?(?:\\d{4}|\\d{2})|(?<!\\d)\\d{4}-\\d{2}-\\d{2}|\\d,)[ \\t\\u00a0]{1,2}";
+const T_VOR = "(?:(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{1,2}\\.?|(?<![\\p{L}\\p{N}])\\d{1,2}[:.]\\d{2}|(?<![\\p{L}\\p{N}])\\d{1,2}\\.[ ]?\\d{1,2}\\.[ ]?(?:\\d{4}|\\d{2})|(?<!\\d)\\d{4}[-/]\\d{2}(?:[-/]\\d{2})?|(?<!\\d)\\d{2}-\\d{2}-\\d{4}|\\d,)[ \\t\\u00a0]{1,2}";
 const T_TRENN = "(?:[ \\t\\u00a0]?(?:[-–/][ \\t\\u00a0]?)?)", T_ENDE = "(?<![ \\t\\u00a0]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)", T_FREI = `(?<![\\p{L}\\p{N}])(?:(?<!\\d[ \\t\\u00a0./,-]{1,2})|(?<=${T_VOR}))`, T_KLAMMER = "\\(\\d(?:[ ]?\\d){0,6}\\)";
 const TELEFONE = new RegExp([
   `(?:(?<![\\p{L}\\p{N}+])\\(?\\+[1-9]\\d{0,2}|${T_FREI}\\(?00(?:[34]\\d|[2-9]\\d{1,2}(?=[ \\t\\u00a0(/-])))\\)?${T_TRENN}(?:${T_KLAMMER}${T_TRENN})?\\d(?:${T_TRENN}\\d){4,13}${T_ENDE}`, // +49 (0) 4321 987654, 0049 4321 …, (+49) 4321 …
@@ -161,12 +161,14 @@ const TELEFONE = new RegExp([
   `${T_FREI}0(?:[ ]?\\d){2,6}[ ]?/[ ]?\\d(?:[ \\t\\u00a0]?(?:[-–][ \\t\\u00a0]?)?\\d){3,11}${T_ENDE}(?!/\\d)`, // 04321 / 98 76 54
   `${T_FREI}(?:0[1-9]\\d{1,3}\\.\\d{4,}|0[1-9]\\d{1,3}(?:\\.\\d{2,}){2,4}|\\+[1-9]\\d{0,2}(?:\\.\\d{2,}){2,5})(?![\\p{L}\\p{N}]|[.,:]\\d)`, // 04321.987654, +49.4321.987654
 ].join("|"), "gu");
+/** Am Satzende übersah die Maske eine Rufnummer ohne Stichwort hinter Komma, Strich oder Ziffer („Anna, 0171 9876543. Danke.“, „- 04321 987654.“; auch in 0.9.64 lesbar). Mindestens neun Ziffern wie dort. */
+const SATZENDE = new RegExp(`(?:${T_FREI}|(?<=\\d[ ]?/[ ]))0[1-9](?:${T_TRENN}\\d){7,13}(?=[.!?…](?:[\\s"“”»)]|$))`, "gu");
 /** Beträge und Messwerte („+12 000 000 Euro“) und Aktenzeichen mit Jahr („0123/2026“) sind keine Rufnummern. */
 const T_KEINE = /^[ \t\u00a0]*(?:€|%|(?:Euro|EUR|kWh|km|kg|m³|m²|Stück)(?!\p{L}))/u;
 /** „0049 (0) 171 5550123 40 EUR“: die letzte Zahl gehört zum Betrag, die Rufnummer davor bleibt eine (0.9.64; bis 0.9.63 blieb sie dann ganz stehen). „+12 000 000 000 Euro“ ist keine. Beginnt sie mit 0 oder hat sie Klammer oder Schrägstrich, ist sie auch ohne Zahl davor kein Betrag („(04321) 987654 €“). */
 const T_VOR_BETRAG = (n: string): string => { const v = n.replace(/[ \t\u00a0]\d{1,3}$/, ""); return v === n ? (/^\(?(?:0\d|\+[1-9]\d{0,2}\)?[ \u00a0-]?\()|\//.test(n) ? n : "") : /^\+?\d{1,3}(?:[ \u00a0]\d{3})+$/.test(v) ? "" : v; };
 export const telefonFunde = (text: string): string[] => (globalThis as { __telefonAlt?: boolean }).__telefonAlt ? []
-  : [...new Set([...text.matchAll(TELEFONE)].map((m) => T_KEINE.test(text.slice(m.index + m[0].length, m.index + m[0].length + 12)) ? T_VOR_BETRAG(m[0]) : m[0]).filter((n) => { const z = n.replace(/\D/g, "").length; return z >= 7 && z <= 17 && !/\/(?:19|20)\d\d$/.test(n); }))];
+  : [...new Set([...text.matchAll(TELEFONE), ...((globalThis as { __satzendeAlt?: boolean }).__satzendeAlt ? [] : text.matchAll(SATZENDE))].map((m) => T_KEINE.test(text.slice(m.index + m[0].length, m.index + m[0].length + 12)) ? T_VOR_BETRAG(m[0]) : m[0]).filter((n) => { const z = n.replace(/\D/g, "").length; return z >= 7 && z <= 17 && !/\/(?:19|20)\d\d$/.test(n); }))];
 /** Die Hülle sucht im geglätteten Text und verdeckt die Stellen im Text mit seinen eigenen Zeichen: „Alte\u202fStraße\u20095“, „+49\u202f(0)…“, „987\u00ad654“ standen sonst da (0.9.63). */
 const R_ZEICHEN = (c: string): string => c === " " ? "\\s" : c === "-" ? "[-\\u2010-\\u2015\\u2212\\ufe58\\ufe63\\uff0d]" : /\d/.test(c) ? `[${c}${String.fromCharCode(0xff10 + Number(c))}]` : c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 export function rohFunde(text: string, suchen: (t: string) => string[]): string[] {

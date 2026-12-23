@@ -41,6 +41,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Rufnummer am Satzende (23.12.2026, Datenschutz, eigener Fund, an HS5 und FA gemeldet) – Zweig `claude/pa-0965-rufnummern`, Fassung 0.9.65 (Code 155), nicht ausgegeben
+
+- **Leck, auch in 0.9.63 und 0.9.64:** „Anna, 0171 9876543. Danke.“, „- 04321 987654.“, „1. 0171 …“, „am 03.01.2027 0171 9876543.“ blieben im Co-Piloten, beim Kopieren und im Stapel lesbar, in Anführungszeichen oder Klammer auch beim Sortieren. Die Regel der Maske für das Satzende schließt Komma, Strich
+  und Ziffer davor aus (Schutz der IBAN-Gruppen).
+- **Behoben in der Hülle** (`SATZENDE` in `src/maske-schutz.ts`, `T_VOR` nimmt jetzt auch „1.“, „2027/01/03“, „03-01-2027“, „2027-01“). Fällt weg, wenn die Quelle (FA) es kann. **Die Masken im Rahmen (Organizer, Private Brain) haben die Regel nicht.**
+- Probe `tests/telefon-0963.cjs` 18 (600 Texte am Satzende auf allen drei Wegen; GEGEN=4 ohne die Regel → rot).
+
 ## „Text lesen“ (22.12.2026, Wunsch von Klaus über HS-WPP) – Zweig `claude/pa-0964-text-lesen`, Fassung 0.9.64 (Code 154), nicht ausgegeben
 
 - **Gemischte PDFs:** `textLesen` (`src/text-lesen.ts`) entscheidet je Seite: unter 20 Zeichen Textebene (unter 120, wenn ein Bild darauf liegt) wird die Seite erkannt, weiße Seiten nicht; eine kurze Textzeile derselben Seite (Stempel) bleibt dabei.
