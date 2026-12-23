@@ -5,5 +5,5 @@ exports.schalter = () => { window.__rein = art => { const P = window.PDFLib.PDFD
   R.bytes = art === 'alt' ? async b => ({ bytes:b, geaendert:false, grund:'', verdacht:false }) : m.bytes; if (!art) { P.save = m.save; return; }
   const f = async function(){ if (art === 'wirft' && R.melden) R.melden('rest', { fehler:new Error('gestellt') }); return kern.apply(this, arguments); }; f.__wfpRein = 99; f.__kern = kern; P.save = f; }; };
 // Baustein, der nichts tut (Stand 0.9.59) bzw. nur beim Hinausgeben nichts tut
-exports.STUMM = "window.WFPPdfRein = { FASSUNG:99, melden:null, beiFehler:null, speichernUmhuellen:() => true, bytes:async b => ({ bytes:b, geaendert:false, grund:'', verdacht:false }) };";
+exports.STUMM = "window.WFPPdfRein = { FASSUNG:99, melden:null, beiFehler:null, speichernUmhuellen:() => true, istSauber:() => true, grundVon:() => '', bytes:async b => ({ bytes:b, geaendert:false, grund:'', verdacht:false }) };";
 exports.NUR_SPEICHERN = "\nWFPPdfRein.bytes = async b => ({ bytes:b, geaendert:false, grund:'', verdacht:false });";
