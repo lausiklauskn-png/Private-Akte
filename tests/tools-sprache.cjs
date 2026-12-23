@@ -33,7 +33,7 @@ const fs = require('fs'), path = require('path');
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|api\.anthropic\.com/, (r) => r.abort());
   await ctx.addInitScript(stellen);
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForSelector('.suche');
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForSelector('.suche');
   await p.waitForFunction(() => !!window.PBAndroidDiktat && window.SpeechRecognition !== window.webkitSpeechRecognition || window.PASprache, null, { timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(500);
   const zaehler = () => p.evaluate(() => ({ a: window.__android, g: window.__google }));
@@ -45,7 +45,7 @@ const fs = require('fs'), path = require('path');
   // Workflow PDF im Rahmen: Suche der Bibliothek
   await zuruecksetzen(); await p.evaluate(() => fRahmen('wfpdf')); const wf = p.frameLocator('#rahmen');
   let wert = '';
-  try { await wf.locator('#bibMic').waitFor({ timeout: 40000 }); await wf.locator('#bibMic').click({ force: true });
+  try { await wf.locator('#bibMic').waitFor({ timeout: 40000 }); await p.waitForFunction(() => { const r = document.getElementById('rahmen'); return r.contentDocument?.readyState === 'complete' && r.contentWindow.__wfpdf; }, null, { timeout: 40000 }); /* der Knopf steht schon im HTML, bevor das Programm darauf hört */ await wf.locator('#bibMic').click({ force: true });
     await p.waitForFunction(() => document.getElementById('rahmen').contentDocument?.getElementById('bibSuche')?.value, null, { timeout: 6000 });
     wert = await wf.locator('#bibSuche').inputValue(); } catch (e) { wert = 'Fehler: ' + String(e.message).split('\n')[0]; }
   { const fz = await (await p.$('#rahmen')).contentFrame().then(f => f.evaluate(() => ({ a: window.__android, g: window.__google }))).catch(() => ({ a: 0, g: 0 })); const z0 = await zaehler(); const z = { a: z0.a + fz.a, g: z0.g + fz.g, oben: z0, rahmen: fz }; soll(/Rechnung Zahnarzt/.test(wert) && z.a >= 1 && z.g === 0, `Workflow PDF im Rahmen: Android hört (${JSON.stringify(wert)} ${JSON.stringify(z)})`); }

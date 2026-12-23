@@ -28,16 +28,19 @@ const sauber = (text: string) => text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g,
 // Die Texterkennung darf die Suche nie aufhalten: nach 90 Sekunden je Bild gilt sie als gescheitert (Klaus 17.11.: am Tablet stand
 // die Suche minutenlang; ob es die Texterkennung war, ist nicht gesichert).
 const OCR_GRENZE_MS = 90000;
+/** Eine Seite lesen, höchstens OCR_GRENZE_MS. Danach wird die Arbeitskraft beendet (sonst rechnete sie im Hintergrund weiter und hielte jede weitere Seite auf);
+ *  die nächste Seite bekommt eine neue. Gilt für das Ablegen, „Text lesen“ und das Markieren auf Scans (dort gab es bis 0.9.63 keine Grenze). */
+async function mitFrist(c: HTMLCanvasElement, sprache: LeseSprache, wie?: object, aus?: object) {
+  const meiner = ocrWorker(sprache); let uhr = 0; const frist = (globalThis as { __ocrGrenze?: number }).__ocrGrenze || OCR_GRENZE_MS; // Schalter: Probe
+  try { return await Promise.race([meiner.then((w) => w.recognize(c, wie, aus)), new Promise<never>((_, nein) => { uhr = window.setTimeout(() => nein(new Error("OCR_ZU_LANGE")), frist); })]); }
+  catch (fehler) { if (ocr?.worker === meiner) ocr = null; void meiner.then((w) => w.terminate?.()).catch(() => undefined); throw fehler; } finally { window.clearTimeout(uhr); }
+}
 async function erkennen(c: HTMLCanvasElement, sprache: LeseSprache = "deu") {
-  let uhr = 0;
-  try {
-    const r = await Promise.race([ocrWorker(sprache).then((w) => w.recognize(c)), new Promise<never>((_, nein) => { uhr = window.setTimeout(() => nein(new Error("OCR_ZU_LANGE")), OCR_GRENZE_MS); })]);
-    return sauber(r.data.text || "");
-  } catch (fehler) { ocr = null; throw fehler; } finally { window.clearTimeout(uhr); c.width = c.height = 0; }
+  try { return sauber((await mitFrist(c, sprache)).data.text || ""); } finally { c.width = c.height = 0; }
 }
 /** Wörter mit Lage in Prozent der Seite [Text, x, y, Breite, Höhe] – zum Markieren auf Scans (Form wie der Seitentext von Workflow PDF). */
 export async function woerterLesen(c: HTMLCanvasElement): Promise<Array<[string, number, number, number, number]>> {
-  const r = await (await ocrWorker()).recognize(c, {}, { blocks: true, text: false }), aus: Array<[string, number, number, number, number]> = [], b = c.width, h = c.height;
+  const r = await mitFrist(c, "deu", {}, { blocks: true, text: false }), aus: Array<[string, number, number, number, number]> = [], b = c.width, h = c.height;
   for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) for (const w of li.words || []) {
     const t = String(w.text || "").trim(); if (!t || (w.confidence != null && w.confidence < 30) || !/[\p{L}\p{N}]/u.test(t)) continue;
     aus.push([t, w.bbox.x0 / b * 100, w.bbox.y0 / h * 100, (w.bbox.x1 - w.bbox.x0) / b * 100, (w.bbox.y1 - w.bbox.y0) / h * 100]);
@@ -54,7 +57,20 @@ async function bildLeinwand(datei: File) {
   const c = document.createElement("canvas"); c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
   c.getContext("2d")!.drawImage(bild, 0, 0, c.width, c.height); bild.close(); return c;
 }
-type Seite = { getOperatorList: () => Promise<{ fnArray: number[] }>; getTextContent: () => Promise<{ items: Array<{ str?: string }> }>; getViewport: (o: { scale: number }) => { width: number; height: number };
+type Stueck = { str?: string; transform?: number[]; width?: number };
+/** Text einer Seite: Stücke mit Leerzeichen verbinden – außer eines beginnt genau dort, wo das vorige endet. Dann ist es dasselbe Wort in zwei Schriften
+ *  („N“ + „achzahlung“ nach „Text ändern“, fette Anfänge, Initialen), und die Suche fände es sonst nicht (0.9.64). */
+function zeileFuegen(items: Stueck[]): string {
+  let aus = "", v: Stueck | null = null;
+  for (const i of items) { const t = i.str || ""; if (!t) continue; aus += (v && direktDahinter(v, i) ? "" : aus ? " " : "") + t; v = i; }
+  return aus;
+}
+export function direktDahinter(v: Stueck, i: Stueck): boolean {
+  const a = v.transform, b = i.transform; if (!a || !b || !v.width || /\s$/.test(v.str || "") || /^\s/.test(i.str || "")) return false;
+  const h = Math.hypot(a[2], a[3]) || 1, l = Math.hypot(a[0], a[1]) || 1, ux = a[0] / l, uy = a[1] / l, dx = b[4] - a[4], dy = b[5] - a[5], weg = dx * ux + dy * uy - v.width;
+  return Math.abs(dy * ux - dx * uy) < h * 0.1 && Math.abs(weg) < h * 0.12 && Math.abs(a[1] * b[0] - a[0] * b[1]) < 0.01 * l * (Math.hypot(b[0], b[1]) || 1);
+}
+type Seite = { getOperatorList: () => Promise<{ fnArray: number[] }>; getTextContent: () => Promise<{ items: Stueck[] }>; getViewport: (o: { scale: number }) => { width: number; height: number };
   render: (o: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void> } };
 type Pdf = { numPages: number; getPage: (n: number) => Promise<Seite>; destroy: () => Promise<void> };
 export const istBild = (datei: File) => /^image\/(png|jpeg|webp)$/.test(datei.type) || /\.(png|jpe?g|webp)$/i.test(datei.name);
@@ -85,7 +101,7 @@ export async function textLesen(datei: File, wahl: LeseWahl = {}): Promise<Geles
   const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf;
   try {
     const von = Math.min(pdf.numPages, TEXT_SEITEN), ebene: string[] = [], erkannt: string[] = [];
-    for (let n = 1; n <= von; n++) { halt(); ebene.push(sauber((await (await pdf.getPage(n)).getTextContent()).items.map((i) => i.str || "").join(" "))); }
+    for (let n = 1; n <= von; n++) { halt(); ebene.push(sauber(zeileFuegen((await (await pdf.getPage(n)).getTextContent()).items))); }
     const alt = (globalThis as { __leseGanzAlt?: boolean }).__leseGanzAlt; // Gegenprobe: bis 0.9.63 galt die Textebene für das ganze PDF
     let gelesen = 0, offen = 0, fehler: unknown = null;
     for (let n = 1; n <= Math.min(von, OCR_SEITEN); n++) {
@@ -112,7 +128,7 @@ export async function textLesen(datei: File, wahl: LeseWahl = {}): Promise<Geles
 /** Text der Textebene je Seite (höchstens 60 Seiten), für das Finden der Seite einer Fundstelle. */
 export async function pdfSeitenText(datei: File) {
   const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf;
-  try { const aus: string[] = []; for (let n = 1; n <= Math.min(pdf.numPages, TEXT_SEITEN); n++) aus.push((await (await pdf.getPage(n)).getTextContent()).items.map((i) => i.str || "").join(" ")); return aus; }
+  try { const aus: string[] = []; for (let n = 1; n <= Math.min(pdf.numPages, TEXT_SEITEN); n++) aus.push(zeileFuegen((await (await pdf.getPage(n)).getTextContent()).items)); return aus; }
   finally { await pdf.destroy(); }
 }
 // Für schon abgelegte Fotos und Scans ohne gespeicherten Text: einmal erkennen und im Browser merken (eigene kleine Datenbank,

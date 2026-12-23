@@ -1415,7 +1415,7 @@ const kisort = {
     const reste = (globalThis as { __strassenAlt?: boolean }).__strassenAlt ? [] : [...strassenFunde(alles).map((value) => ({ type: "ADRESSE", value })), ...maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|TELEFON|IBAN|STEUERID)$/.test(f.type))];
     const bekannt = [...ganzeAngaben(alles, namen), ...namenOhneAnrede(alles), ...namen];
     // Rufnummern bekommen vor der Maske einen Merker (⟦F…⟧ lässt sie stehen): sonst nähme sie aus „+49 (0) 4321 - 987654“ nur den vorderen Teil (0.9.63)
-    const rufe = telefonFunde(alles).sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
+    const rufe = [...new Set([...telefonFunde(alles), ...((globalThis as { __telefonAlt?: boolean }).__telefonAlt ? [] : reste.filter((f) => f.type === "TELEFON").map((f) => f.value))])].sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
     const bau = (weitere: string[]) => ohneMaskenFehler(() => {
       const verdecken = [...new Set([...bekannt, ...weitere])];
       const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);

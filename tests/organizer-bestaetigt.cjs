@@ -18,7 +18,7 @@ const GEGEN = process.env.GEGEN || '';
   if (GEGEN) await ctx.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: tjs }));
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const q = await ctx.newPage(); const fehler = []; q.on('pageerror', e => fehler.push(e.message));
-  await q.goto('http://localhost:8765/rechtliches.html');
+  await q.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rechtliches.html'));
   const [p] = await Promise.all([ctx.waitForEvent('page'), q.evaluate(() => {
     const datei = n => new File([`Erfundener Brief ${n}`], n, { type: 'text/plain' });
     const d = [datei('A-bestaetigt-Probe.txt'), datei('B-vorschlag-Probe.txt'), datei('C-betrag-offen-Probe.txt')];

@@ -63,7 +63,7 @@ const p = await ctx.newPage(); p.setDefaultTimeout(120000);
 const fehler = []; p.on("pageerror", (e) => fehler.push(e.message));
 p.on("frameattached", () => undefined);
 ctx.on("page", () => undefined);
-await p.goto("http://localhost:8765/"); await p.waitForFunction(() => document.querySelector("#echt")?.dataset.bereit === "1", null, { timeout: 60000 });
+await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector("#echt")?.dataset.bereit === "1", null, { timeout: 60000 });
 const unterlagen = () => p.evaluate(async () => (await window.PrivateAkteTresor.liste()).filter((d) => !d.aussortiert));
 const termine = () => p.evaluate(async () => (await window.PrivateAkteTresor.kalender.termine()).termine.length);
 const fr = () => p.frame({ url: /rahmen\/stapel\/index\.html/ });

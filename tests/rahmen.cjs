@@ -81,7 +81,7 @@ const messen = (page) => page.evaluate(() => {
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
   await p.setViewportSize({ width: 1000, height: 800 });
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   await p.evaluate(async () => { const t = window.PrivateAkteTresor;
     const leg = (name, bereich, titel) => t.ablegen(new File(['Probe ' + name], name, { type: 'text/plain' }), { bereich, datum: '2026-03-14', titel, notiz: 'Absender: Hausverwaltung Beispiel mit langem Namen GmbH · Art: Nebenkostenabrechnung' });
     await leg('Nebenkostenabrechnung_2025_Hausverwaltung_Beispiel_Wohnung_Erdgeschoss_links.txt', 'Haus & Wohnung', 'Nebenkostenabrechnung 2025 Hausverwaltung Beispiel Wohnung Erdgeschoss links');

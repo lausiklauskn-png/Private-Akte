@@ -11,7 +11,7 @@ const GEGEN = process.env.GEGEN || '';
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   if (GEGEN === '1') { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const a = "for (const [id, felder] of offen) {"; if (!js.includes(a)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, "for (const [id, felder] of []) {"); await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   const id = await p.evaluate(async () => { const t = window.PrivateAkteTresor; const d = await t.ablegen(new File(['Erfundener Brief'], 'Stift-Probe.txt', { type: 'text/plain' }), { bereich: 'Sonstiges', datum: null, titel: null, notiz: null, text: '' }); await echtLaden(); s.ansicht = 'eingang'; mainZeigen(); return d.id || d; });
   await p.waitForSelector(`[data-reihe="${id}"] [data-a=echt-stift]`);
   await p.click(`[data-reihe="${id}"] [data-a=echt-stift]`);

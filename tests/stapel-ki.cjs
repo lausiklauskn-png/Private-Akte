@@ -55,7 +55,7 @@ const urteil = (auftrag) => {
       return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: strom(antwort(urteil(String(body.messages[0].content)))) });
     });
     const p = await ctx.newPage(); p.setDefaultTimeout(60000); const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
-    await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 60000 });
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 60000 });
     await p.evaluate(async ({ key }) => {
       localStorage.setItem('pa_ki_einst_v1', JSON.stringify({ euOk: true })); await window.PAKiLaden(); await window.PrivateAkteKI.schluessel.speichern(key);
       await window.PrivateAkteTresor.akten.personAnlegen('Erika Probe');

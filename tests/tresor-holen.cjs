@@ -14,7 +14,7 @@ const GEGEN = process.env.GEGEN || '';
   if (GEGEN) await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js }));
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+  await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   await p.evaluate(() => { window.__n = 0; window.__los = null;
     window.Capacitor = { isNativePlatform: () => true, Plugins: { PaTresor: { zustand: async () => ({ status: 'offen' }),
       eingang: async () => { window.__n++; if (window.__halt) await new Promise(r => { window.__los = r; }); return { items: [] }; } } } };

@@ -22,7 +22,7 @@ const ZEUGE_100 = 'Restbetrag Wiedehopfstrasse bis 15.03.2027';
     if (GEGEN) await ctx.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: tjs }));
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
     const q = await ctx.newPage(); const fehler = []; q.on('pageerror', e => fehler.push(e.message));
-    await q.goto('http://localhost:8765/rechtliches.html');
+    await q.goto(((process.env.BASIS || 'http://localhost:8765/') + 'rechtliches.html'));
     // Der Organizer öffnet die Akte (wie Datei-Organizer 0.4.19 in der Web-App) und schickt sein Paket, sobald die Akte „bereit“ sagt.
     const [p] = await Promise.all([ctx.waitForEvent('page'), q.evaluate(async ({ fall, ZEUGE, ZEUGE_100 }) => {
       const s = document.createElement('script'); s.src = '/klone/workflow-pdf/vendor/pdf-lib.min.js'; await new Promise((ok, nein) => { s.onload = ok; s.onerror = nein; document.head.appendChild(s); });

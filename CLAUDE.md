@@ -61,7 +61,29 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   im Co-Piloten startete ein zweiter Tipp während der Erlaubnis-Abfrage neu, statt zu beenden (`startet` in `copilot.js`, wie `sprech.startet`). Fällt weg, wenn Mein-Rezeptbuch den Kern behebt. Datei-Organizer und Private Brain im Rahmen haben ihren eigenen Kern und den Fehler bis zu ihrem Nachzug.
   Dazu (Private Brain über HS5): scheitert der Kern nach dem Öffnen, geht das Mikrofon zu; „Android“ mit gewähltem Mikrofon: Stopp während `mikrofone()` gilt. Fest gewähltes Mikrofon im Browser gibt es in der Hülle nicht. Eigene Funde: Testfeld hörte nach dem Schließen des Fensters weiter (`testWache`);
   „Android“ fragt beim ersten Mal die Erlaubnis ab, das Plugin kennt den Stopp dann nicht und hörte danach zu (`androidSicher`; aus dem Java des Klons gelesen, mit gestelltem Plugin geprüft). **Android-Hören nur über `androidSicher`.** Probe `tests/mikro-stopp-0964.cjs` 33 (GEGEN=1 → rot), im Job `datenschutz`.
-- Probe `tests/text-lesen-0964.cjs` 32 (GEGEN=1 → 6 rot, 2 → 1 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
+- **Rufnummern (eigener Fund, auch in 0.9.63 lesbar):** „am 03.01.2027 04321 / 98 76 54“, „2027-01-03 0049 …“, „Nr. 5 0049 (0) 171 …“ und „0049 (0) 171 5550123 40 EUR“ blieben stehen; behoben in der Hülle (`T_VOR`, `T_VOR_BETRAG`). Probe `telefon-0963` 16.
+- **Dateinamen (Hinweis FB über HS5, 23.12.2026, auch in 0.9.63 lesbar):** „Brief_Frau_Mara_Testfeld.docx“, „Testfeld_Mara_Rechnung.pdf“, „Tel_04321_987654.pdf“ – an Unterstrichen erkennt die Maske keine Wörter. Behoben in der Hülle auf allen Wegen (`dateiNamen` in `src/maske-schutz.ts`, geht über `ganzeAngaben` mit): es
+  sucht im Namen mit Leerzeichen und verdeckt die Stelle, wie sie dasteht. **Grenze (F1):** seltener Vorname ohne Anrede („Vertrag_Jorin_Mooskamp.pdf“). Die Masken im Rahmen (Organizer, Private Brain) haben die Regel nicht. Probe `tests/dateinamen-0964.cjs` 7 (GEGEN=1 → 3 rot), im Job `datenschutz`.
+- **Klon `workflow-pdf` @ `d5f6c62`** (Kern 1.2.14, main: PDFs ohne Reste, schiefe Scans, Lesekern 3, Handy-Ränder, Speicher bei großen Dokumenten, ⟳ räumt nur eigene Vorräte). Das Weitertippen beim Drehen kann der Kern selbst, die Wache in `rahmen/wfpdf-bruecke.js` ist weg.
+- **Je Seite genau ein Aufräumer** (Befund K1 über HS5, 23.12.2026): `tools/rahmen-bauen.mjs` nimmt das eigene `pro-pdf-rein.js` des Kerns aus der erzeugten Startseite (der Klon bleibt gleich), es gilt `vendor/dokument/`. `rahmen/pdf-rein.js` hängt die Meldung an die Akte auch an eine neuere Fassung, die ein Klon mitbringt.
+  In der Akte kam die Warnung schon vorher an (unsere Fassung lädt zuerst). **`vendor/dokument/pro-pdf-rein.js` darf nie älter sein als die Fassung im Kern.** Probe `pdf-rein-0960` 98 mit echter Warnung (GEGEN=6 → 2 rot).
+- **Frist der eigenen Texterkennung** (`mitFrist` in `src/text-lesen.ts`): 90 s je Seite, danach wird die Arbeitskraft beendet und die nächste Seite bekommt eine neue. Bis dahin lief sie im Hintergrund weiter, und beim Markieren auf Scans gab es gar keine Frist („Text wird gelesen“ blieb stehen). Die Hülle kennt nur „Schnell“ (Tesseract);
+  „Genau“ (PaddleOCR, 120 s je Seite) läuft nur in den Klonen, die Hülle setzt ihnen keine Frist.
+- **⛔ Nicht in 0.9.64, liegt fertig auf PR #273** (kommt, sobald die Quellen auf main sind; HS5: keine Pins auf Zweigstände): „Text ändern“, Markieren in voller Fassung, Kyrillisch von selbst, pro-pdf-rein 9 (Workflow PDF Pro 1.0.33); Rückfrage bei fremder Sprache, zwei Personen nebeneinander (Familienakte 2.28.139).
+- Probe `tests/text-lesen-0964.cjs` 35 (GEGEN=1 → 6 rot, 2 → 1 rot, 3 ohne Frist → 1 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
+
+## „Mit KI übersetzen“ nur mit Maske (23.12.2026, Datenschutz; Klaus 22.12. im Kern: „natürlich mit Maske“) – mit 0.9.64
+
+- **Vorher** ging der Text aus Workflow PDF im Rahmen beim Übersetzen im Klartext an den dort gewählten Anbieter (nach einer Frage je Anbieter). Der Kern hat ab 1.2.14 die Schnittstelle `WFP.kiMaske`; die Brücke `rahmen/wfpdf-bruecke.js` schließt sie an, gerechnet wird im
+  Hauptfenster (`PrivateAkteRahmen.uebersetzenMaske` → `src/uebersetzen-maske.ts`, Tor des Co-Piloten). Es gilt nie „darf die KI sehen“: der Anbieter ist dort frei gewählt.
+- **Zwei Durchgänge:** erst Seite und Dokument im Zusammenhang, dann jeder Absatz mit dem Gefundenen – so bleibt „Mooskamp zahlt am Montag“ auf Seite 2 verdeckt, wenn „Herr Jorin Mooskamp“ auf Seite 1 steht, auch im übersetzten Text der Gegenprobe. Einträge aus Formularen: sagt die
+  Beschriftung etwas über eine Person, geht der ganze Wert als ⟦FELD-n⟧. Andere Sprache: gesperrt (`nichtDeutsch`, grob), bis die Rückfrage der Familienakte da ist (0.9.65). Lädt die Maske nicht oder bleibt etwas lesbar, geht nichts hinaus; der Satz nennt nie die Stelle.
+- **Ohne Brücke kein Start:** eine Zeile in der erzeugten Startseite (`MASKE_PFLICHT` in `tools/rahmen-bauen.mjs`) hält den Klon an, wenn `WFP.kiMaske` fehlt, und setzt `kiMaskePflicht` (versteht der Kern ab 1.2.15). `pro-copilot-maske.mjs` aus Workflow PDF Pro benutzt die Akte nicht (dort
+  Rückweg-Fehler bei Namen mit Titel, HS5 23.12.); der eigene Rückweg ist an Titeln und gleichen Nachnamen geprüft.
+- **Nichts unverdeckt (HS5 23.12.):** „Mit Chrome übersetzen“ (Text an Google), „Mit KI erkennen“ und ChatGPT im Scanner (Bild der Seite) gibt es im Rahmen nicht; Knöpfe aus in `rahmen/wfpdf-thema.css`, der Versand selbst gesperrt in `rahmen/wfpdf-bruecke.js` (`fetch` mit Bild an fremde
+  Adressen, `open` zu ChatGPT). Der Klon bleibt gleich. „Ohne Internet erkennen“ und der Übersetzer auf dem Gerät bleiben. **Bei jedem Nachzug des Kerns prüfen, ob ein neuer Weg nach draußen dazugekommen ist.** Hilfetexte des Kerns nennen die Wege weiter.
+- **Grenze:** Ein Name ohne Anrede, den weder die Akte noch das Dokument als Namen zeigt, bleibt lesbar (F1).
+- Probe `tests/uebersetzen-maske-0964.cjs` 36 (ganzer Weg im Rahmen, gestellter Anbieter; GEGEN=1 ohne Anschluss, 2 ohne Dokument, 3 Wege wie im Klon → rot), im Job `datenschutz`, Fotos `docs/vorschau/uebersetzen-maske-0964/`.
 
 ## „Weg ist weg“ in PDFs (22.12.2026, Bausitzung der HS5, Datenschutz) – Fassung 0.9.63 (Code 153, PR #264), **veröffentlicht 22.12.2026** Android und Windows (Läufe 51165213422, 51166581487, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.63.md`, nicht erneut ausgeben; nächste 0.9.64 – Code 154
 
@@ -214,7 +236,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Merker der Hülle vor der Maske haben nur noch die Form ⟦F…⟧** (Firmen ab 1, Freigaben ab 5001) und `maskieren(…, { firmen: true })`: seit FA 2.28.136 wird jede andere Klammer, die nicht in der
   Zuordnung steht, zu (…) – ⟦R1⟧/⟦E1⟧ gingen sonst kaputt („darf die KI sehen“, Firmen). Eigene Platzhalter erkennt die Maske an der Zuordnung selbst.
 - **CI (HS5 22.12.):** Job `datenschutz` in `pruefung.yml` läuft am gebauten Web-Paket: `ki-schnitt-0960`, beide Masken-Proben, Verlust, dazu ihre Gegenproben über `tests/gegenprobe.mjs <probe> <Nummern>`
-  (startet mit GEGEN=n, erwartet Rot; Abbruch oder Grün = Fehler). **Regel: Code 1 heißt in jeder Probe „etwas ist rot“, nie umgekehrt.** Die übrigen Oberflächenproben folgen nach 0.9.60 als eigener Job.
+  (startet mit GEGEN=n, erwartet Rot; Abbruch oder Grün = Fehler). Seit 0.9.64 laufen die Gegenproben als eigener Job `gegenproben` in zwei Teilen (masken, dokumente) gleichzeitig: mit den Proben zusammen passten sie nicht mehr in die 25 Minuten. **Alle Proben nehmen `BASIS`** (vorher hatten 46 die Adresse fest eingebaut). **Regel: Code 1 heißt in jeder Probe „etwas ist rot“, nie umgekehrt.** Die übrigen Oberflächenproben folgen nach 0.9.60 als eigener Job.
 - **`tests/probe.cjs` und `kalender-tag-stift.cjs` enden bei Fehlern jetzt mit Code 1** (vorher immer 0 – ein Fehler am Handy blieb darum in 0.9.59 unbemerkt: die Erwartung „Einrichten zuerst“ im
   ⋯-Fenster war seit „Einstellungen“ veraltet, die App selbst stimmt).
 - **configChanges vollständig** (18 Einträge wie Workflow PDF Pro): neu `grammaticalGender|mcc|mnc`; `test-native` prüft alle 18. Am Gerät ungeprüft.
@@ -238,7 +260,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Kern Workflow PDF 1.2.6** (Klon `workflow-pdf` @ `39dc2de`, HS5 22.12.): lange Arbeit (Stapel, Prüfung, Übersetzung) schreibt über `WFP.dokSetzen` nur ihre eigenen Angaben, Gelöschtes kommt
   nicht zurück; läuft unverändert über die Brücke. **Weitertippen beim Drehen und im geteilten Bildschirm:** der Kern zeichnet die Seiten bei neuer Breite neu, das Eingabefeld verschwand und der Rest
   ging verloren („Mara Te“ statt „Mara Testfeld“). `rahmen/wfpdf-bruecke.js` gibt dem Nachfolger desselben Felds Fokus und Schreibstelle zurück (Muster aus Workflow PDF Pro `bfded5a`; Schalter
-  `__paOhneWache`). Probe `wfpdf-aendern-0957` 8 (GEGEN=1 → 3 rot).
+  `__paOhneWache`; seit 0.9.64 macht das der Kern). Probe `wfpdf-aendern-0957` 8 (GEGEN=1 → 3 rot).
 - **Stufe 2, Dokumentansicht – Fassung 0.9.59 (Code 149), nicht ausgegeben** (`dokument.js`, `dokument.css`, `src/dokument.ts` → `T().dokument`; ersetzt das Lese-Fenster von 0.4.7, `fLeser(id, seite, frage)` öffnet sie; auch Fotos):
   schmaler Kopf (Zoom, Seite, Suche mit ▲▼), schwebende Leiste (rechts/links/unten, einklappbar, `pa_dok_leiste_v1` je Breite, nie über dem Text), Markieren in 5 Farben, Unterstreichen, Radieren,
   Text kopieren, Notiz am Rand, Filter, Seiten ziehen/drehen/entfernen, Zusammenführen. Auf Scans erkennt die Akte den Text beim ersten Strich (`woerterLesen`).

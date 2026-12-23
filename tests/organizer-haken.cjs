@@ -37,7 +37,7 @@ function strom(msg){
       const body = JSON.parse(req.postData() || '{}'); buch.anfragen.push(JSON.stringify(body.messages));
       return route.fulfill({ status:200, headers:{ ...cors, 'content-type':'text/event-stream' }, body:strom(antwort('{"plan":[]}')) });
     });
-    await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
     if (mitPerson) await p.evaluate(async () => {
       const t = window.PrivateAkteTresor, ilva = await t.akten.personAnlegen('Ilva Sandmoor'); await t.akten.personAnlegen('Tore Wiek');
       await t.akten.kontaktSpeichern(ilva, { street:'Mühlenweg 3b', postalCode:'24103', city:'Kiel', email:'ilva@beispiel.invalid' });

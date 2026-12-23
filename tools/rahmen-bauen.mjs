@@ -18,15 +18,19 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const wurzel = fileURLToPath(new URL("..", import.meta.url));
-const V = "5"; // bei jeder Änderung an Brücke oder Farbdatei erhöhen
+const V = "11"; // bei jeder Änderung an Brücke oder Farbdatei erhöhen
 const einmal = (s, was, womit, name) => { const teile = typeof was === "string" ? s.split(was) : s.split(was); if (teile.length !== 2) throw new Error(`${name}: Stelle nicht genau einmal gefunden – der Klon ist anders gebaut, nicht raten.`); return teile.join(womit); };
 
+// „Mit KI übersetzen“ nie ohne Maske (0.9.64, HS5): fehlt die Brücke, setzt niemand WFP.kiMaske. Dann bleibt der Klon stehen, statt ohne sie zu starten. `kiMaskePflicht` versteht der Kern ab 1.2.15.
+const MASKE_PFLICHT = `<script>(window.WFP=window.WFP||{}).kiMaskePflicht=true;if(!WFP.kiMaske){window.stop();document.documentElement.setAttribute("data-pa-eingebettet","0");document.documentElement.innerHTML='<body data-pa-ohne-bruecke style="font:15px system-ui,sans-serif;padding:24px;color:#15283a">Workflow PDF ist nicht vollständig geladen. Bitte schließen und noch einmal öffnen.</body>';}</script>`;
 const SEITEN = [
   { ziel: "rahmen/datei-organizer/app/index.html", hoch: "../../", basis: "../../../klone/datei-organizer/app/", quelle: "klone/datei-organizer/app/index.html", zurueck: "../../../rahmen/", bruecke: "organizer-bruecke.js", thema: "organizer-thema.css", charset: '<meta charset="utf-8" />',
     mehr: (s) => s },
-  { ziel: "rahmen/workflow-pdf/index.html", hoch: "../", basis: "../../klone/workflow-pdf/", quelle: "klone/workflow-pdf/index.html", zurueck: "../../rahmen/", bruecke: "wfpdf-bruecke.js", thema: "wfpdf-thema.css", charset: '<meta charset="utf-8">',
+  { ziel: "rahmen/workflow-pdf/index.html", hoch: "../", basis: "../../klone/workflow-pdf/", quelle: "klone/workflow-pdf/index.html", zurueck: "../../rahmen/", bruecke: "wfpdf-bruecke.js", danach: MASKE_PFLICHT, thema: "wfpdf-thema.css", charset: '<meta charset="utf-8">',
     mehr: (s) => {
       s = einmal(s, /<script>if\('serviceWorker' in navigator&&location\.protocol==='https:'\)navigator\.serviceWorker\.register\('sw\.js'\)\.catch\(function\(\)\{\}\);<\/script>/, "<!-- Private Akte: kein eigener Service Worker im Klon -->", "Service-Worker-Anmeldung");
+      // Der Kern bringt seinen eigenen Aufräumer mit; zwei Fassungen auf einer Seite kennen die Meldungen der anderen nicht (Befund K1 über HS5, 23.12.2026). Es gilt die der Akte, sie ist nie älter.
+      s = einmal(s, /<script defer src="assets\/pro-pdf-rein\.js\?v=\d+"><\/script>/, "<!-- Private Akte: pro-pdf-rein.js steht oben, eine Fassung je Seite -->", "pro-pdf-rein.js");
       return einmal(s, /<script defer src="assets\/sbkim-init\.js\?v=\d+"><\/script>/, "<!-- Private Akte: kein Mycel-Knoten im Klon -->", "sbkim-init.js");
     } },
 ];
@@ -34,7 +38,7 @@ const SEITEN = [
 let rot = 0;
 for (const x of SEITEN) {
   let s = await readFile(wurzel + x.quelle, "utf8");
-  s = einmal(s, x.charset, `${x.charset}\n<!-- Private Akte: erzeugt von tools/rahmen-bauen.mjs aus ${x.quelle}. Nicht von Hand ändern. -->\n<script src="${x.hoch}${x.bruecke}?v=${V}"></script>\n<base href="${x.basis}">\n<script src="${x.zurueck.replace("rahmen/", "")}vendor/dokument/pro-pdf-rein.js?v=${V}"></script>\n<script src="${x.zurueck}pdf-rein.js?v=${V}"></script>`, "<meta charset>");
+  s = einmal(s, x.charset, `${x.charset}\n<!-- Private Akte: erzeugt von tools/rahmen-bauen.mjs aus ${x.quelle}. Nicht von Hand ändern. -->\n<script src="${x.hoch}${x.bruecke}?v=${V}"></script>\n${x.danach ? `${x.danach}\n` : ""}<base href="${x.basis}">\n<script src="${x.zurueck.replace("rahmen/", "")}vendor/dokument/pro-pdf-rein.js?v=${V}"></script>\n<script src="${x.zurueck}pdf-rein.js?v=${V}"></script>`, "<meta charset>");
   s = x.mehr(s);
   s = einmal(s, "</head>", `<link rel="stylesheet" href="${x.zurueck}${x.thema}?v=${V}">\n</head>`, "</head>");
   if (process.argv.includes("--pruefen")) {

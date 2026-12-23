@@ -24,7 +24,7 @@ const pdf = (id, wort) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 
     if (GEGEN) { await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: app })); await ctx.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: tresor })); }
     await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
     const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message)); p.on('dialog', d => d.accept());
-    await p.goto('http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
+    await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
 
     // 1) Passwort anzeigen
     for (const [fn, sel] of [['fExport', 'export'], ['fKopie', 'kopie']]) {
