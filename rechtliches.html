@@ -24,7 +24,7 @@ nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem;margin:.6em 0 0}
 <ul>
 <li>Deine Akte bleibt bei dir: auf deinem Gerät. Family-Projekt bekommt keine Inhalte.</li>
 <li>Kein Konto, keine Werbung, keine Auswertung deines Verhaltens.</li>
-<li>Die App ist im Aufbau. Was sie heute zeigt, sind erfundene Beispiele; kommt eine Funktion dazu, wird diese Seite vorher ergänzt.</li>
+<li>Ins Internet geht etwas nur, wenn du es selbst einschaltest oder auslöst. Was das ist, steht in Abschnitt 6.</li>
 </ul>
 
 <h2 id="impressum">Impressum</h2>
@@ -34,25 +34,33 @@ nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem;margin:.6em 0 0}
 <p>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: Klaus Nitzsche (Adresse wie oben)</p>
 
 <h2 id="datenschutz">Datenschutzerklärung</h2>
-<p>Diese Erklärung gilt für die Private Akte als Web-App.</p>
+<p>Diese Erklärung gilt für die Private Akte als Web-App und als App für Android und Windows.</p>
 <h3>1. Verantwortlicher</h3>
 <p>Family-Projekt, Inhaber Klaus Nitzsche, Anschrift wie oben, E-Mail <a href="mailto:info@family-projekt.de">info@family-projekt.de</a>.</p>
 <h3>2. Bereitstellung der App</h3>
 <p>Die Web-App wird über GitHub Pages ausgeliefert (GitHub Inc., USA). Beim Aufruf werden technische Daten (z. B. IP-Adresse, Browserangaben) an GitHub übertragen, damit die Dateien der App ausgeliefert werden können. Dabei handelt es sich um eine Übermittlung in ein Drittland. Der Betreiber selbst führt keine Zugriffsstatistik.</p>
 <h3>3. Verarbeitung auf dem Gerät</h3>
-<p>Die App arbeitet im Browser auf dem Gerät des Nutzers. Sie zeigt erfundene Beispieldaten; Eingaben an diesen Beispielen werden nicht dauerhaft gespeichert und sind nach dem Schließen oder Neuladen weg. Dateien, die der Nutzer unter „Deine Unterlagen“ hineinlegt, werden mit Titel, Bereich und Datum im Speicher dieses Browsers auf dem Gerät abgelegt (unverschlüsselt) und bleiben dort, bis der Nutzer sie aus der Akte nimmt oder die Daten dieser Seite im Browser löscht; der Browser kann diesen Speicher bei Platzmangel selbst leeren. Mit „Tresor exportieren“ schreibt die App auf Wunsch des Nutzers eine mit seinem Passwort verschlüsselte Kopie in einen von ihm gewählten Ordner (Gerät, Speicherkarte, Stick); mit „Tresor importieren“ liest sie eine solche Kopie wieder ein. Passwort und Notfallschlüssel werden nicht gespeichert und nicht übertragen. Damit die App auch ohne Netz startet, legt der Browser die Dateien der App in seinem Vorrat ab. Eine Speicherung auf Servern des Betreibers findet nicht statt. Der Betreiber erhält keine Inhalte.</p>
+<p>Die App arbeitet auf dem Gerät des Nutzers. Unterlagen, die der Nutzer hineinlegt, und seine Angaben dazu (z. B. Titel, Bereich, Datum, Personen, Termine, Notizen, erkannter Text) werden im Speicher des Browsers oder der App auf dem Gerät abgelegt (unverschlüsselt) und bleiben dort, bis der Nutzer sie aus der Akte nimmt oder die Daten dieser Seite im Browser löscht; der Browser kann diesen Speicher bei Platzmangel selbst leeren. Mit einem Backup schreibt die App auf Wunsch des Nutzers eine mit seinem Passwort verschlüsselte Kopie in einen von ihm gewählten Ordner (Gerät, Speicherkarte, Stick); eine solche Kopie liest sie auch wieder ein. Läuft die Sicherung von selbst, merkt sich die App dafür einen Schlüssel auf dem Gerät. Passwort und Notfallschlüssel werden nicht übertragen. Damit die App auch ohne Netz startet, legt der Browser die Dateien der App in seinem Vorrat ab. Eine Speicherung auf Servern des Betreibers findet nicht statt. Der Betreiber erhält keine Inhalte.</p>
 <h3>4. Werkzeuge in der App</h3>
-<p>Die Werkzeuge (z. B. Portemonnaie, Datei-Organizer, PDF, E-Mail, Kalender, Notizen) sind Teil derselben App. Übergaben zwischen Werkzeug und Akte finden auf dem Gerät statt, nicht über einen Server. Im heutigen Stand sind die Werkzeuge Beispielansichten.</p>
+<p>Die Werkzeuge (z. B. Portemonnaie, Datei-Organizer, PDF, E-Mail, Kalender, Notizen) sind Teil derselben App. Übergaben zwischen Werkzeug und Akte finden auf dem Gerät statt, nicht über einen Server. Das Familienbüro ist eine eigene App mit eigener Erklärung.</p>
 <h3>5. Kamera, Mikrofon, Dateien</h3>
-<p>Kamera, Mikrofon und Dateien des Geräts verwendet die App nur, wenn der Nutzer die jeweilige Funktion selbst auslöst und der Browser die Erlaubnis erteilt. Nutzt der Nutzer die Spracheingabe des Browsers oder der Tastatur, kann die Sprache je nach Browser bei dessen Anbieter verarbeitet werden.</p>
+<p>Kamera, Mikrofon und Dateien des Geräts verwendet die App nur, wenn der Nutzer die jeweilige Funktion selbst auslöst und der Browser die Erlaubnis erteilt. Nutzt der Nutzer die Spracheingabe des Browsers, von Android oder der Tastatur, kann die Sprache bei deren Anbieter (z. B. Google) verarbeitet werden. Mit der Wahl „Auf dem Gerät“ bleibt sie auf dem Gerät.</p>
 <h3>6. Internet</h3>
-<p>Über das Laden der App hinaus ruft die App im heutigen Stand nichts aus dem Internet ab und sendet nichts. Es gibt keine Verbindung zu einer KI, einem Kalender-Konto oder einem Postfach.</p>
+<p>Über das Laden der App hinaus gibt es diese Verbindungen, die ersten vier nur, wenn der Nutzer sie selbst einrichtet oder auslöst:</p>
+<ul>
+<li><b>KI mit eigenem Schlüssel:</b> Fragen und Texte aus Unterlagen gehen an Anthropic PBC (USA), beim Übersetzen in Workflow PDF an den dort gewählten Anbieter (Mistral AI, EU · Anthropic PBC, USA · OpenAI, USA). Namen, Anschriften, Nummern und ähnliche Angaben ersetzt die App vorher auf dem Gerät durch Platzhalter. Diese Maske ist eine Hilfe, keine Garantie: einzelne Angaben können lesbar bleiben, vor allem in Texten in einer anderen Sprache. Unverdeckt geht hinaus, was der Nutzer im Co-Piloten ausdrücklich „offen“ stellt oder freigibt, und jedes Bild, das er dort selbst anhängt. Wer „Kopieren und einfügen“ nutzt, gibt den Text selbst an einen Dienst seiner Wahl. Es gelten die Bedingungen des jeweiligen Anbieters; bei Anbietern in den USA ist es eine Übermittlung in ein Drittland. Der Schlüssel bleibt auf dem Gerät und geht nur an den Anbieter.</li>
+<li><b>Kalender:</b> Verbindet der Nutzer Google- oder Microsoft-Kalender, werden Termine mit diesem Konto abgeglichen.</li>
+<li><b>E-Mail (Android):</b> Richtet der Nutzer ein Postfach ein, verbindet sich die App direkt mit dessen Anbieter. Die Mails laufen nicht über den Betreiber.</li>
+<li><b>Modelle für das Gerät:</b> Für die Suche nach Bedeutung und die Spracherkennung auf dem Gerät lädt die App einmalig Programmteile und Modelle, vom Server des Betreibers (family-projekt.de) oder von jsDelivr, unpkg und Hugging Face. Dabei werden technische Daten wie die IP-Adresse übertragen. Unterlagen und Aufnahmen gehen dabei nicht hinaus.</li>
+<li><b>Updates (Android):</b> Die App fragt bei family-projekt.de nach, ob es eine neue Fassung gibt. Dabei werden technische Daten wie die IP-Adresse übertragen, keine Inhalte.</li>
+</ul>
+<p>Aus Workflow PDF in der Privaten Akte geht keine Seite als Bild an eine KI und kein Text an die Seitenübersetzung von Chrome.</p>
 <h3>7. Speicherdauer und Rechte</h3>
 <p>Was im Browser liegt, kann der Nutzer jederzeit über die Browserdaten löschen. Es bestehen die gesetzlichen Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit sowie ein Beschwerderecht bei einer Aufsichtsbehörde, zum Beispiel beim Hamburgischen Beauftragten für Datenschutz und Informationsfreiheit.</p>
 <h3>8. Rechtsgrundlagen</h3>
-<p>Die App setzt keine Cookies zu Werbe- oder Analysezwecken und verfolgt niemanden. Die Auslieferung der App beruht auf Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse, die App technisch bereitzustellen). Das Ablegen der App-Dateien auf dem Gerät ist für die Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
+<p>Die App setzt keine Cookies zu Werbe- oder Analysezwecken und verfolgt niemanden. Die Auslieferung der App beruht auf Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse, die App technisch bereitzustellen). Das Ablegen der App-Dateien auf dem Gerät ist für die Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Verbindungen, die der Nutzer selbst auslöst (Abschnitt 6), beruhen auf Art. 6 Abs. 1 lit. b DSGVO.</p>
 <h3>9. Änderungen</h3>
-<p>Diese Erklärung wird angepasst, bevor sich die App technisch ändert – insbesondere, wenn sie Unterlagen dauerhaft speichert, einen Tresor oder eine Sicherung anbietet oder Helfer, Kalender, Postfach oder eine KI anschließt. <small>Stand: 17.11.2026.</small></p>
+<p>Diese Erklärung wird angepasst, wenn sich die App technisch ändert. Stand: 23.12.2026.</p>
 
 <h2 id="haftung">Haftungsausschluss</h2>
 <ul>

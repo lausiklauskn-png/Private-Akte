@@ -18,7 +18,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const wurzel = fileURLToPath(new URL("..", import.meta.url));
-const V = "11"; // bei jeder Änderung an Brücke oder Farbdatei erhöhen
+const V = "12"; // bei jeder Änderung an Brücke oder Farbdatei erhöhen
 const einmal = (s, was, womit, name) => { const teile = typeof was === "string" ? s.split(was) : s.split(was); if (teile.length !== 2) throw new Error(`${name}: Stelle nicht genau einmal gefunden – der Klon ist anders gebaut, nicht raten.`); return teile.join(womit); };
 
 // „Mit KI übersetzen“ nie ohne Maske (0.9.64, HS5): fehlt die Brücke, setzt niemand WFP.kiMaske. Dann bleibt der Klon stehen, statt ohne sie zu starten. `kiMaskePflicht` versteht der Kern ab 1.2.15.
@@ -36,14 +36,24 @@ const SEITEN = [
 ];
 
 let rot = 0;
+const schreiben = async (ziel, s) => {
+  if (process.argv.includes("--pruefen")) {
+    const alt = await readFile(wurzel + ziel, "utf8").catch(() => "");
+    if (alt !== s) { console.error(`🔴 ${ziel} passt nicht zum Klon. Bitte \`npm run bau\` und einchecken.`); rot++; } else console.log(`🟢 ${ziel} ist der frische Bau.`);
+  } else { await mkdir(dirname(wurzel + ziel), { recursive: true }); await writeFile(wurzel + ziel, s); console.log(`${ziel} geschrieben`); }
+};
 for (const x of SEITEN) {
   let s = await readFile(wurzel + x.quelle, "utf8");
   s = einmal(s, x.charset, `${x.charset}\n<!-- Private Akte: erzeugt von tools/rahmen-bauen.mjs aus ${x.quelle}. Nicht von Hand ändern. -->\n<script src="${x.hoch}${x.bruecke}?v=${V}"></script>\n${x.danach ? `${x.danach}\n` : ""}<base href="${x.basis}">\n<script src="${x.zurueck.replace("rahmen/", "")}vendor/dokument/pro-pdf-rein.js?v=${V}"></script>\n<script src="${x.zurueck}pdf-rein.js?v=${V}"></script>`, "<meta charset>");
   s = x.mehr(s);
   s = einmal(s, "</head>", `<link rel="stylesheet" href="${x.zurueck}${x.thema}?v=${V}">\n</head>`, "</head>");
-  if (process.argv.includes("--pruefen")) {
-    const alt = await readFile(wurzel + x.ziel, "utf8").catch(() => "");
-    if (alt !== s) { console.error(`🔴 ${x.ziel} passt nicht zum Klon. Bitte \`npm run bau\` und einchecken.`); rot++; } else console.log(`🟢 ${x.ziel} ist der frische Bau.`);
-  } else { await mkdir(dirname(wurzel + x.ziel), { recursive: true }); await writeFile(wurzel + x.ziel, s); console.log(`${x.ziel} geschrieben`); }
+  await schreiben(x.ziel, s);
+}
+// „Impressum & Datenschutz“ von Workflow PDF: eine Seite ohne Brücke. Hier dieselbe Seite mit den Wegen, die es in der Akte gibt (WFP.wegeAus wie in rahmen/wfpdf-bruecke.js), ohne den Weg zurück in die eigene App.
+{
+  let s = await readFile(wurzel + "klone/workflow-pdf/impressum.html", "utf8"); const n = "impressum.html";
+  s = einmal(s, '<meta charset="utf-8">', `<meta charset="utf-8">\n<!-- Private Akte: erzeugt von tools/rahmen-bauen.mjs aus klone/workflow-pdf/impressum.html. Nicht von Hand ändern. -->\n<base href="../../klone/workflow-pdf/">\n<script>window.WFP={wegeAus:["chrome","kiErkennen","chatgpt"]}</script>`, n);
+  s = einmal(s, /<p><a href="\.\/">← zurück zu [^<]*<\/a><\/p>/, "<!-- Private Akte: kein Weg in die eigene App -->", n);
+  await schreiben("rahmen/workflow-pdf/impressum.html", s);
 }
 process.exit(rot ? 1 : 0);

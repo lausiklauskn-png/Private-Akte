@@ -2,9 +2,7 @@
    Letztes Stylesheet in rahmen/workflow-pdf.html; der Klon ist byte-gleich. Das Rot wird das Rot des Tools in der Akte.
    Ausgeblendet wie in der Familienakte: Mycel-Leiste, Installieren, ⟳ (die Fassung kommt mit der Privaten Akte), „Im Netz antworten“. */
 :root{ --rot:var(--pa-a,#d2475b); --rot-d:var(--pa-b,#9b1f38); --rot-h:#fbe9ec; --grund:#f8fafd; }
-/* 0.9.64 (HS5 23.12.2026): in der Akte geht nichts unverdeckt hinaus. „Mit Chrome übersetzen“ gibt den Text an Google, „Mit KI erkennen“ und ChatGPT im Scanner geben das Bild der Seite weiter –
-   ein Bild lässt sich nicht verdecken. Den Versand selbst hält rahmen/wfpdf-bruecke.js an. „Ohne Internet erkennen“, der Übersetzer auf dem Gerät und „Mit KI“ (verdeckt) bleiben. */
-.dlg [data-weg="chrome"],.dlg [data-tabreihe],.dlg [data-ki],[data-bildki],[data-bildholen],[data-bildnach],.scan-knoepfe:has([data-bildki]),.scan-knoepfe:has([data-bildki])+.hinweis{display:none!important}
+/* Wege, auf denen etwas unverdeckt hinausginge (Chrome, Seitenbild an eine KI, ChatGPT), nimmt seit 0.9.66 der Kern selbst weg (WFP.wegeAus in rahmen/wfpdf-bruecke.js). */
 .netzleiste,#btnInstall,#stInstall,#btnNeu,[data-netz-antworten]{display:none!important}
 /* 0.7.0 (Klaus' Test 18.11.: nach dem Scan leuchtete „PDF ausgeben“ – das führt weg von der Akte, der Scan liegt dort schon):
    in der Akte trägt der Knopf die Farben eines gewöhnlichen Knopfs statt des vollen Rots. Nur Farben, Lage und Größe bleiben. */
