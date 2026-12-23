@@ -2408,6 +2408,32 @@ function richterAus(w){ let d; try { d = w.document; if (!d || !d.documentElemen
   const weg = e => { if (e && e.style) e.style.setProperty('display', 'none', 'important'); }, sehen = () => { d.querySelectorAll(RICHTER_ORTE).forEach(weg); d.querySelectorAll('button').forEach(b => { if (RICHTER_WORT.test(b.textContent)) weg(b.parentElement && b.parentElement.querySelector('select,input[type=password]') ? b.parentElement : b); });
     d.querySelectorAll('iframe').forEach(f => { if (f.__paRichter) return; f.__paRichter = true; const hin = () => { try { richterAus(f.contentWindow); } catch { /* fremd */ } }; f.addEventListener('load', hin); hin(); }); };
   let dran = false; new w.MutationObserver(() => { if (dran) return; dran = true; w.setTimeout(() => { dran = false; sehen(); }, 60); }).observe(d.documentElement, { childList:true, subtree:true }); sehen(); }
+/* Private Brain im Rahmen: KI nur mit Maske (0.9.66, HS5 23.12.2026). Mit eigenem Schlüssel gingen Dateitext („KI zu …“) und Bilder (Texterkennung über Mistral und Google Vision,
+   Bildbeschreibung) unverdeckt hinaus. Hier zu; offen bleiben nur die Mail-Wege, die vorher verdecken. Gesperrt ist der Versand selbst: Texte an Mistral gehen nur, wenn der Aufruf aus einem
+   der Mail-Skripte kommt – ein neuer Weg im Klon ist damit von selbst zu. Der Klon bleibt gleich; ohne Cloud nimmt er, was auf dem Gerät da ist. */
+const KI_ZU = 'In der Privaten Akte gesperrt: Der Inhalt ginge unverdeckt an die KI.', KI_MAIL_WEGE = /\/(?:mail-workspace|native-mail-ai|native-mail-translation)\.js/;
+function kiNurMitMaske(w){ let d; try { d = w.document; if (!d || !d.documentElement || !/^https?:$/.test(w.location.protocol)) return; } catch { return; } // fremde oder leere Seite
+  if (!w.__paKiZu) { w.__paKiZu = { mail:false }; const holen = w.fetch;
+    w.fetch = function (u, o) { let ziel = ''; try { ziel = new w.URL(String((u && u.url) || u), d.baseURI).href; } catch { /* der Browser meldet es */ }
+      const bild = /^https:\/\/([a-z0-9-]*vision\.googleapis\.com|api\.mistral\.ai\/v1\/ocr)/i.test(ziel) || (/^https:\/\/api\.mistral\.ai\//i.test(ziel) && (typeof (o && o.body) !== 'string' || /"image_url"/.test(o.body)));
+      if (bild || (/^https:\/\/api\.mistral\.ai\//i.test(ziel) && !w.__paKiZu.mail)) return Promise.reject(new w.Error(KI_ZU));
+      return holen.apply(this, arguments); };
+    new w.MutationObserver(() => { if (!w.__paKiZu.dran) { w.__paKiZu.dran = true; w.setTimeout(() => { w.__paKiZu.dran = false; kiNurMitMaske(w); }, 60); } }).observe(d.documentElement, { childList:true, subtree:true }); }
+  const setzen = (n, f) => { const alt = w[n]; if (typeof alt !== 'function' || alt.__paKiZu) return; const neu = f(alt); neu.__paKiZu = true; w[n] = neu; };
+  setzen('mistralChat', alt => function () { if (!KI_MAIL_WEGE.test(new w.Error().stack || '')) return Promise.reject(new w.Error(KI_ZU)); w.__paKiZu.mail = true; try { return alt.apply(this, arguments); } finally { w.__paKiZu.mail = false; } });
+  for (const n of ['mistralOcr', 'mistralOcrPdf', 'googleVisionEU', 'mistralDescribe']) setzen(n, () => () => Promise.reject(new w.Error(KI_ZU)));
+  setzen('euCaptionOn', () => () => false); // sonst startete das Modell auf dem Gerät nicht
+  const satz = (nach, id, text) => { if (!nach || d.getElementById(id)) return; const e = d.createElement('p'); e.id = id; e.className = 'hint'; e.setAttribute('role', 'note'); e.textContent = text; nach.after(e); };
+  setzen('openKiModal', alt => function () { const r = alt.apply(this, arguments); for (const i of ['kiQ', 'kiSum', 'kiAsk']) { const e = d.getElementById(i); if (e) e.disabled = true; }
+    const zeile = d.getElementById('kiQ')?.previousElementSibling; if (zeile) { zeile.id = 'pa-ki-grund'; zeile.textContent = `${KI_ZU} Fragen zu Unterlagen beantwortet der Co-Pilot der Akte, dort werden Namen und Nummern vorher verdeckt.`; } return r; });
+  const wahl = d.getElementById('aiProvider'), eu = d.getElementById('capEU');
+  if (wahl) { const g = wahl.querySelector('option[value="google"]'); if (g) g.disabled = true; satz(wahl.closest('label') || wahl, 'pa-ki-ocr-grund', 'In der Privaten Akte gilt der Schlüssel nur für Mails (Schreiben und Übersetzen, vorher verdeckt). Texterkennung über Mistral und Google ist gesperrt: Bilder lassen sich nicht verdecken.'); }
+  if (eu) { eu.disabled = true; satz(eu.closest('.switch') || eu, 'pa-ki-bild-grund', 'In der Privaten Akte gesperrt: Bilder lassen sich nicht verdecken. Die Beschreibung auf dem Gerät bleibt.'); }
+  d.querySelectorAll('iframe').forEach(f => { if (f.__paKiZu) return; f.__paKiZu = true; const hin = () => kiNurMitMaske(f.contentWindow); f.addEventListener('load', hin); hin(); }); }
+/* So früh wie möglich, nicht erst bei „load“: Private Brain beschreibt vorgemerkte Fotos schon beim Start. Nach jedem Neuladen im Rahmen von vorn (die alte Seite zählt nicht). */
+function kiWache(f){ let uhr = 0, alt = null; const los = () => { clearInterval(uhr); const ende = Date.now() + 120000; uhr = setInterval(() => { if (!f.isConnected || Date.now() > ende) return clearInterval(uhr); nach(); }, 10); };
+  const nach = () => { try { const w = f.contentWindow; kiNurMitMaske(w); const z = w.__paKiZu; if (!z || z === alt) return; if (!z.gehoert) { z.gehoert = true; w.addEventListener('pagehide', () => { alt = z; los(); }); } if (w.document.readyState === 'complete') clearInterval(uhr); } catch { clearInterval(uhr); } };
+  f.addEventListener('load', nach); los(); }
 function fRahmen(was, frage = '', dateien = null){
   const r = RAHMEN[was]; zu(); rahmen.was = was; if (was === 'kalender' && $('kalender-frage')) $('kalender-frage').remove(); rahmen.wartet = dateien;
   $('rahmenort').innerHTML = `<div class="rahmenfenster" style="${r.stil}" role="dialog" aria-modal="true" aria-label="${r.name}">
@@ -2418,6 +2444,7 @@ function fRahmen(was, frage = '', dateien = null){
   const f = $('rahmen');
   if (rahmenAlt && !r.url) { const alt = rahmenAlt; alt.then(() => { if ($('rahmen') === f) f.src = adresse; }); } // der alte schreibt noch: erst danach laden, sonst sieht der neue den Stand davor
   f.addEventListener('load', () => richterAus(f.contentWindow));
+  if (was === 'brain') kiWache(f);
   if (r.url) { f.src = r.url + (frage.startsWith('#') ? frage : ''); return; } // #mail: Private Brain gleich im Postfach (P16b)
   f.addEventListener('load', () => { try { const w = f.contentWindow; if (!w.document.documentElement.dataset.paEingebettet && /(~rahmen|\/|\/index\.html)$/.test(w.location.pathname)) f.src = `./rahmen/${r.seite}?v=${FASSUNG}`; } catch { /* fremde Seite: bleibt */ } });
   if (!rahmenAlt) f.src = adresse;
