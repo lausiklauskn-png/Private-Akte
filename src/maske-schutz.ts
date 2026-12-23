@@ -111,14 +111,15 @@ export function strassenRest(text: string, map: Record<string, string>): { text:
 /** Davor darf eine kurze Zahl für sich, eine Uhrzeit oder ein Datum stehen („am 03.01.2027 04321 / 98 76 54“, „Nr. 5 0049 (0) 171 …“, 0.9.64; bis 0.9.63 blieben solche Nummern lesbar). */
 const T_VOR = "(?:(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{1,2}\\.?|(?<![\\p{L}\\p{N}])\\d{1,2}[:.]\\d{2}|(?<![\\p{L}\\p{N}])\\d{1,2}\\.[ ]?\\d{1,2}\\.[ ]?(?:\\d{4}|\\d{2})|(?<!\\d)\\d{4}[-/]\\d{2}(?:[-/]\\d{2})?|(?<!\\d)\\d{2}-\\d{2}-\\d{4}|\\d,)[ \\t\\u00a0]{1,2}";
 const T_TRENN = "(?:[ \\t\\u00a0]?(?:[-–/][ \\t\\u00a0]?)?)", T_ENDE = "(?<![ \\t\\u00a0]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)", T_FREI = `(?<![\\p{L}\\p{N}])(?:(?<!\\d[ \\t\\u00a0./,-]{1,2})|(?<=${T_VOR}))`, T_KLAMMER = "\\(\\d(?:[ ]?\\d){0,6}\\)";
+const T_ALLEIN = "(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{3,5}", T_AUCH = `(?:${T_FREI}|(?<=${T_ALLEIN}\\.?[ \\t\\u00a0]{1,2}))`; // auch hinter einer einzelnen Zahl mit drei bis fünf Ziffern: „3. Januar 2027 04321 / 98 76 54“ (Fund Workflow PDF Pro, 0.9.66)
 const TELEFONE = new RegExp([
-  `(?:(?<![\\p{N}+])\\(?\\+[1-9]\\d{0,2}|${T_FREI}\\(?00(?:[34]\\d|[2-9]\\d{1,2}(?=[ \\t\\u00a0(/-])))\\)?${T_TRENN}(?:${T_KLAMMER}${T_TRENN})?\\d(?:(?!(?<=\\d{5})[ ]?/[ ]?0[ ]?\\d)${T_TRENN}\\d){4,13}${T_ENDE}`, // hinter „+49 4321 555111/0171 …“ beginnt eine zweite Nummer. +49 (0) 4321 987654, 0049 4321 …, (+49) 4321 …
+  `(?:(?<![\\p{N}+])\\(?\\+[1-9]\\d{0,2}|${T_AUCH}\\(?00(?:[34]\\d|[2-9]\\d{1,2}(?=[ \\t\\u00a0(/-])))\\)?${T_TRENN}(?:${T_KLAMMER}${T_TRENN})?\\d(?:(?!(?<=\\d{5})[ ]?/[ ]?0[ ]?\\d)${T_TRENN}\\d){4,13}${T_ENDE}`, // hinter „+49 4321 555111/0171 …“ beginnt eine zweite Nummer. +49 (0) 4321 987654, 0049 4321 …, (+49) 4321 …
   `(?<!\\p{N})\\(0(?:[ ]?\\d){1,6}\\)${T_TRENN}\\d(?:${T_TRENN}\\d){2,11}${T_ENDE}`, // (04321) 987654, (0 43 21) 98 76 54
-  `${T_FREI}0(?:[ ]?\\d){2,6}[ ]?/[ ]?\\d(?:[ \\t\\u00a0]?(?:[-–][ \\t\\u00a0]?)?\\d){3,11}${T_ENDE}(?!/\\d)`, // 04321 / 98 76 54
-  `${T_FREI}(?:0[1-9]\\d{1,3}\\.\\d{4,}|0[1-9]\\d{1,3}(?:\\.\\d{2,}){2,4}|\\+[1-9]\\d{0,2}(?:\\.\\d{2,}){2,5})(?![\\p{L}\\p{N}]|[.,:]\\d)`, // 04321.987654, +49.4321.987654
+  `${T_AUCH}0(?:[ ]?\\d){2,6}[ ]?/[ ]?\\d(?:[ \\t\\u00a0]?(?:[-–][ \\t\\u00a0]?)?\\d){3,11}${T_ENDE}(?!/\\d)`, // 04321 / 98 76 54
+  `${T_AUCH}(?:0[1-9]\\d{1,3}\\.\\d{4,}|0[1-9]\\d{1,3}(?:\\.\\d{2,}){2,4}|\\+[1-9]\\d{0,2}(?:\\.\\d{2,}){2,5})(?![\\p{L}\\p{N}]|[.,:]\\d)`, // 04321.987654, +49.4321.987654
 ].join("|"), "gu");
 /** Am Satzende übersah die Maske eine Rufnummer ohne Stichwort hinter Komma, Strich oder Ziffer („Anna, 0171 9876543. Danke.“, „- 04321 987654.“; auch in 0.9.64 lesbar). Mindestens neun Ziffern wie dort. */
-const T_ALLEIN = "(?<![\\p{L}\\p{N}]|\\d[ \\t\\u00a0./,:-]{1,2})\\d{3,5}", T_PUNKT = "(?=[.!?…]{1,4}(?!\\d))";
+const T_PUNKT = "(?=[.!?…]{1,4}(?!\\d))";
 /** Klebt die Nummer ohne Leerzeichen an etwas („melden,0431 2345678“, „Handy-0171 …“, „Nr. 4711,04321 …“, „03.01.2027/0171 …“, „Fax04321 …“), zählt ihre eigene Gestalt: Handynummer, Vorwahl mit
  *  abgesetztem Rest oder 00 mit Land. Nach „Ziffer + Leerzeichen“ nicht (Gruppen von IBAN und Karte), nach „RE-“, „KD-“ nicht. (Funde Familienbüro, HS-WPP und Private Brain über HS5 23.12.2026) */
 const T_WORT = "[Tt][Ee][Ll](?:[Ee][Ff][Oo][Nn])?|[Ff][Aa][Xx]|[Mm][Oo][Bb][Ii][Ll]|[Hh][Aa][Nn][Dd][Yy]|[Rr][Uu][Ff]";

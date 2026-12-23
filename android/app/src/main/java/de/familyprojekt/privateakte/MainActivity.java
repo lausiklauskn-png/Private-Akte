@@ -32,6 +32,7 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
         // Handy-Ränder (0.9.63, ein Weg für alle Pro-Apps): Android hält die Seite neben Statusleiste, Tasten, Fensterleiste und Tastatur; Capacitors
         // eigener Abstand ist aus (capacitor.config.json) und das Paket verlangt kein viewport-fit=cover (tools/native/web-paket.mjs).
         de.familyprojekt.fenster.FensterRaender.anInhalt(this);
+        de.familyprojekt.fenster.TastenStreifen.anwenden(this);   // Android 15 mit dunklem System: die drei Tasten wären sonst kaum zu sehen (0.9.66)
         // Tastatur-Hilfe (0.9.66): geht die Bildschirmtastatur nach dem Antippen eines Textfelds nicht auf, verlangt die App die Verbindung einmal neu
         if (bridge != null && bridge.getWebView() != null) tastaturHilfe = new de.familyprojekt.fenster.TastaturHilfe(this, bridge.getWebView());
     }
@@ -44,5 +45,6 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
     @Override public void onConfigurationChanged(Configuration neu) {
         super.onConfigurationChanged(neu);
         if (bridge != null && bridge.getWebView() != null && neu.fontScale > 0) bridge.getWebView().getSettings().setTextZoom(Math.round(100 * neu.fontScale));
+        de.familyprojekt.fenster.TastenStreifen.anwenden(this);   // zuletzt: Capacitor setzt den Stil der Leisten hier neu
     }
 }
