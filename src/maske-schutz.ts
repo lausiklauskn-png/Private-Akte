@@ -1,7 +1,7 @@
 // Text für die Maske vorbereiten (22.12.2026): Schreibweisen prüfen, fremde Platzhalter entschärfen, auf Anweisungen prüfen. Seit Familienakte 2.28.136 lässt die Maske
 // nur noch Platzhalter aus der mitgegebenen Zuordnung und Merker der Form ⟦F1⟧ stehen; die Maske des Datei-Organizers („Mit großer KI sortieren“) kennt das noch
 // nicht und überspringt einen Text, der schon verdeckt aussieht – dafür `fremdeEntschaerfen` ohne Zuordnung und `PLATZHALTER_IM_TEXT`.
-import { ebnen, fremdeEntschaerfen as fremdeImKlon, namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
+import { ebnen, fremdeEntschaerfen as fremdeImKlon, istFormwort, namenOhneAnrede } from "../klone/familienakte/lib/maske.ts";
 
 type Verdeckt = { text: string; map: Record<string, string>; leck: string | null };
 /** Grund, wenn ein Text sich nicht einordnen lässt – steht an der Stelle der Angabe, die sich nicht verdecken ließ. */
@@ -43,12 +43,30 @@ export const mitDoppelnamen = (personen: string[]): string[] => (globalThis as {
   : [...new Set([...personen, ...personen.flatMap((n) => [...n.matchAll(/(?<![\p{L}-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}-])/gu)].flatMap((m) => /\d/.test(n) ? [] : m[0].split("-"))).filter((x) => x.length >= 3)])];
 /** Nachname in GROSSBUCHSTABEN hinter Anrede und Vorname („Frau Mara TESTFELD“, „Herrn Jonas MÜLLER-LÜDTKE“): die Masken nahmen nur den Vornamen (Fund hier 22.12.2026, auch in 0.9.62) */
 const GROSSNAME = /(?<!\p{L})(?:Frau|Herrn?|Fr\.|Hr\.|FRAU|HERRN?)[ \t]{1,3}(?:(?:Dr|Prof|Dipl|Ing|med|jur|rer|nat|phil)\.[ -]?){0,4}(?:\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?[ \t]{1,3}|\p{Lu}\.[ \t]?|(?:von|van|zu|de|der|den)[ \t]){0,4}(\p{Lu}{3,30}(?:-\p{Lu}{2,30}){0,2})(?![\p{L}\d-])/gu;
+/** Dateinamen: „Brief_Frau_Mara_Testfeld.docx“, „Testfeld-Mara.pdf“, „Tel_04321_987654.pdf“. An Unterstrichen erkennt die Maske keine Wörter, Namen und Rufnummern blieben lesbar
+ *  (Hinweis FB über HS5, hier nachgestellt 23.12.2026, auch in 0.9.63). Gesucht wird im Namen mit Leerzeichen, verdeckt werden die Stellen, wie sie dastehen. */
+const DATEI_ENDE = /\.(?:pdf|docx?|odt|rtf|txt|xlsx?|ods|csv|pptx?|jpe?g|png|webp|tiff?|heic|eml|msg|html?|zip)$/i, DATEI_ANREDE = /(?<!\p{L})(?:frau|herrn?|fr|hr|familie|fam|eheleute|dr|prof)[ ]+((?:\p{L}[\p{L}'-]+[ ]?){1,3})/giu;
+export function dateiNamen(text: string): string[] {
+  if ((globalThis as { __dateiNamenAlt?: boolean }).__dateiNamenAlt) return []; // Schalter: Gegenprobe
+  const aus = new Set<string>();
+  for (const roh of text.match(/[\p{L}\p{N}\p{M}_.()+-]+/gu) || []) {
+    const wort = roh.replace(/[.()+-]+$/, ""), stamm = wort.replace(DATEI_ENDE, ""); if (wort.length > 300 || (stamm === wort ? !/[\p{L}\p{N}]_+[\p{L}\p{N}]/u.test(wort) : !/[_-]/.test(stamm))) continue;
+    const teile = stamm.split(/[_]/.test(stamm) ? /[_.()+]+/ : /-+/).filter(Boolean), kein = (x: string) => istFormwort(x) || DATEI_WORT.test(x), satz = teile.map((w) => /^\p{Ll}/u.test(w) ? w[0].toLocaleUpperCase("de") + w.slice(1) : w).join(" "), w = satz.split(" "), funde = new Set<string>(namenOhneAnrede(satz).map((n) => { const l = n.split(" "); while (l.length > 2 && kein(l[l.length - 1])) l.pop(); return l.join(" "); }));
+    for (let i = 0; i + 1 < w.length; i++) if (!kein(w[i]) && !kein(w[i + 1]) && ![...funde].some((n) => n.includes(w[i])) && namenOhneAnrede(`${w[i + 1]} ${w[i]}`).some((n) => n.includes(w[i]) && n.includes(w[i + 1]))) funde.add(`${w[i]} ${w[i + 1]}`); // Nachname zuerst
+    for (const m of satz.matchAll(DATEI_ANREDE)) { const l = m[1].trim().split(" "), ende = l.findIndex(kein); const n = (ende < 0 ? l : l.slice(0, ende)).join(" "); if (n.length > 2) funde.add(n); }
+    for (const n of [...telefonFunde(satz), ...[...satz.matchAll(/(?<!\p{L})(?:tel(?:efon)?|mobil|handy|fax)[ ]+(\d[\d ]{5,16}\d)/giu)].map((m) => m[1])]) funde.add(n);
+    for (const n of funde) { const m = new RegExp(n.split(" ").map((x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("[ _.()+-]+"), "iu").exec(wort); if (m) { aus.add(m[0]); if (/\p{L}/u.test(n) && text.includes(n)) aus.add(n); } }
+  }
+  return [...aus];
+}
+/** Was in Dateinamen hinter einem Namen steht und keiner ist. */
+const DATEI_WORT = /^(?:\p{L}*(?:vertrag|rechnung|bescheid|schreiben|antrag|auszug|zeugnis|nachweis)|brief|k\u00fcndigung|kopie|scan|original|entwurf|fassung|seite|anlage|januar|februar|m\u00e4rz|april|mai|juni|juli|august|september|oktober|november|dezember|neu|alt|final|unterschrieben)$/iu;
 /** Doppelnamen im Text, von denen die Maske sonst nur den bekannten Teil ersetzt („⟦NAME-1⟧-Krautwald“). Sie gehen ganz als „verdecken“ mit. */
 export function ganzeAngaben(text: string, personen: string[]): string[] {
   if ((globalThis as { __ganzAlt?: boolean }).__ganzAlt) return []; // Schalter: Gegenprobe
   const gross = (globalThis as { __grossnameAlt?: boolean }).__grossnameAlt ? [] : [...text.matchAll(GROSSNAME)].flatMap((m) => [m[1], ...m[1].split("-").slice(m[1].includes("-") ? 0 : 1).filter((x) => x.length >= 3).map(titel)]); // Schalter: Gegenprobe
   const teile = new Set(personen.flatMap((n) => /[@\d]/.test(n) ? [] : n.toLocaleLowerCase("de").split(/[\s,-]+/)).filter((x) => x.length >= 3));
-  return [...new Set([...gross, ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
+  return [...new Set([...gross, ...dateiNamen(text), ...(text.match(/(?<![\p{L}\d@.-])\p{Lu}[\p{L}']*(?:-\p{Lu}[\p{L}']*)+(?![\p{L}\d@])/gu) || []).filter((w) => w.toLocaleLowerCase("de").split("-").some((x) => teile.has(x)))])];
 }
 /** E-Mail-Adressen vor der Maske ganz durch ihren Platzhalter ersetzen: die Maske nahm zuerst den bekannten Namen darin („⟦NAME-1⟧@example.test“). `bleibt`: Freigegebenes. */
 export function mailsVerdecken(text: string, map: Record<string, string>, bleibt: string[] = []): { text: string; map: Record<string, string> } {

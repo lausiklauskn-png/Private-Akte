@@ -65,6 +65,8 @@ jobs:
         run: node tests/telefon-0963.cjs
       - name: Namen hinter einer Beschriftung („Absender:“, „Name:“ mitten im Satz)
         run: node tests/felder-0964.cjs
+      - name: Namen und Rufnummern in Dateinamen („Brief_Frau_Mara_Testfeld.docx“)
+        run: node tests/dateinamen-0964.cjs
       - name: Text in einer anderen Sprache geht nur nach Rückfrage an eine KI
         run: node tests/fremdsprache-0964.cjs
       - name: Mikrofon geht nach einem frühen Stopp nicht mehr auf
@@ -99,6 +101,7 @@ jobs:
           node tests/gegenprobe.mjs striche-0963 1 || s=1
           node tests/gegenprobe.mjs telefon-0963 1 2 3 || s=1
           node tests/gegenprobe.mjs felder-0964 1 || s=1
+          node tests/gegenprobe.mjs dateinamen-0964 1 || s=1
           node tests/gegenprobe.mjs fremdsprache-0964 1 || s=1
           node tests/gegenprobe.mjs mikro-stopp-0964 1 || s=1
           node tests/gegenprobe.mjs striche-nachtrag-0963 1 2 3 || s=1
