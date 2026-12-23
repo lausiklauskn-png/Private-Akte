@@ -261,7 +261,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Merker der Hülle vor der Maske haben nur noch die Form ⟦F…⟧** (Firmen ab 1, Freigaben ab 5001) und `maskieren(…, { firmen: true })`: seit FA 2.28.136 wird jede andere Klammer, die nicht in der
   Zuordnung steht, zu (…) – ⟦R1⟧/⟦E1⟧ gingen sonst kaputt („darf die KI sehen“, Firmen). Eigene Platzhalter erkennt die Maske an der Zuordnung selbst.
 - **CI (HS5 22.12.):** Job `datenschutz` in `pruefung.yml` läuft am gebauten Web-Paket: `ki-schnitt-0960`, beide Masken-Proben, Verlust, dazu ihre Gegenproben über `tests/gegenprobe.mjs <probe> <Nummern>`
-  (startet mit GEGEN=n, erwartet Rot; Abbruch oder Grün = Fehler). **Regel: Code 1 heißt in jeder Probe „etwas ist rot“, nie umgekehrt.** Die übrigen Oberflächenproben folgen nach 0.9.60 als eigener Job.
+  (startet mit GEGEN=n, erwartet Rot; Abbruch oder Grün = Fehler). Seit 0.9.64 laufen die Gegenproben als eigener Job `gegenproben` in zwei Teilen (masken, dokumente) gleichzeitig: mit den Proben zusammen passten sie nicht mehr in die 25 Minuten. **Regel: Code 1 heißt in jeder Probe „etwas ist rot“, nie umgekehrt.** Die übrigen Oberflächenproben folgen nach 0.9.60 als eigener Job.
 - **`tests/probe.cjs` und `kalender-tag-stift.cjs` enden bei Fehlern jetzt mit Code 1** (vorher immer 0 – ein Fehler am Handy blieb darum in 0.9.59 unbemerkt: die Erwartung „Einrichten zuerst“ im
   ⋯-Fenster war seit „Einstellungen“ veraltet, die App selbst stimmt).
 - **configChanges vollständig** (18 Einträge wie Workflow PDF Pro): neu `grammaticalGender|mcc|mnc`; `test-native` prüft alle 18. Am Gerät ungeprüft.
