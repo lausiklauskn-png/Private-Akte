@@ -52,7 +52,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Rufnummern hinter einer einzelnen Zahl** („3. Januar 2027 04321 / 98 76 54“, Fund Workflow PDF Pro, auch in 0.9.65 nicht erkannt): `T_AUCH` in `src/maske-schutz.ts`. „Version 0123.45678“ wird mit verdeckt (Punkt-Schreibweise wie „04321.987654“), der Rückweg stellt es her. Probe `telefon-0963` 21.
 - **Beim Sortieren gehen die Rufnummern der Hülle vor:** die Maske der Familienakte hält „04321 555111 / 0171“ für eine Nummer und ließe den Rest der zweiten stehen (an FA gemeldet).
 
-## Rufnummern in jeder Umgebung (23.12.2026, Datenschutz, eigener Fund, ergänzt von FB, HS-WPP, PB) – Zweig `claude/pa-0965-rufnummern`, Fassung 0.9.65 (Code 155), nicht ausgegeben
+## Rufnummern in jeder Umgebung (23.12.2026, Datenschutz, eigener Fund, ergänzt von FB, HS-WPP, PB) – Zweig `claude/pa-0965-rufnummern`, Fassung 0.9.65 (Code 155, PR #274), **veröffentlicht 23.12.2026** Android und Windows (Läufe 51252984091, 51254513555, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.65.md`, nicht erneut ausgeben
 
 - **Leck, auch in 0.9.63 und 0.9.64:** am Satzende hinter Komma, Strich, Zahl, Datum („Anna, 0171 9876543. Danke.“, „- 04321 987654.“) und ohne Leerzeichen („Handy-0171 …“, „melden,0431 …“, „Nr. 4711,04321 …“, „03.01.2027/0171 …“, „Fax04321 …“) blieb die
   Nummer im Co-Piloten, beim Kopieren und im Stapel lesbar, oft auch beim Sortieren. Die Regel der Maske für das Satzende schließt Komma, Strich und Ziffer davor aus (Schutz der IBAN-Gruppen).
@@ -349,7 +349,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 Verlust-Schutz Stufe 1 (#256) und dichte KI-Maske (#257, #261). Android und Windows veröffentlicht (Läufe 51034532509, 51034536119, ausgelöst von HS5),
 Nachweis `docs/VEROEFFENTLICHUNG-0.9.58.md`. Nicht erneut ausgeben. Danach 0.9.59 (Code 149) veröffentlicht (Nachweis
 `docs/VEROEFFENTLICHUNG-0.9.59.md`). Dann 0.9.60 und 0.9.61 (Nachweise
-`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`, `docs/VEROEFFENTLICHUNG-0.9.62.md`, `docs/VEROEFFENTLICHUNG-0.9.63.md`, `docs/VEROEFFENTLICHUNG-0.9.64.md`); nächste 0.9.65 – Code 155.
+`docs/VEROEFFENTLICHUNG-0.9.60.md`, `docs/VEROEFFENTLICHUNG-0.9.61.md`, `docs/VEROEFFENTLICHUNG-0.9.62.md`, `docs/VEROEFFENTLICHUNG-0.9.63.md`, `docs/VEROEFFENTLICHUNG-0.9.64.md`, `docs/VEROEFFENTLICHUNG-0.9.65.md`); nächste 0.9.66 – Code 156.
 
 ## Drittes Organizer-Ziel „Private Brain Pro“ (21.12.2026, Bausitzung der HS5) – Zweig `claude/pa-0957-private-brain`, Fassung 0.9.57 (Code 147), **veröffentlicht 22.12.2026** Android und Windows (Läufe 50950961796, 50950965120, ausgelöst von HS5), Nachweis `docs/VEROEFFENTLICHUNG-0.9.57.md`, nicht erneut ausgeben; nächste 0.9.58 – Code 148
 
