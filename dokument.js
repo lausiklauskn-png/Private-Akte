@@ -171,7 +171,7 @@
   function fingerZoom(f){
     const finger = new Map(); let sp = null, tipp = 0; const weit = () => { const [a, b] = [...finger.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     f.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; finger.set(e.pointerId, { x:e.clientX, y:e.clientY }); if (finger.size === 2) sp = { d:weit(), z:D.zoom, f:1 };
-      else if (!e.target.closest('button') && !(marker && marker.aktiv)) { if (Date.now() - tipp < 320) { doppelt(e); tipp = 0; } else tipp = Date.now(); } });
+      else if (!e.target.closest('button') && !(marker && marker.aktiv)) { if (tipp && e.timeStamp - tipp < 320) { doppelt(e); tipp = 0; } else tipp = e.timeStamp; } }); // Zeit des Fingers, nicht der Verarbeitung: ein beschäftigtes Gerät nahm sonst zwei schnelle Tipps nicht als Doppeltipp
     f.addEventListener('pointermove', e => { if (!finger.has(e.pointerId)) return; const v = finger.get(e.pointerId); if (Math.hypot(e.clientX - v.x, e.clientY - v.y) > 8) tipp = 0; finger.set(e.pointerId, { x:e.clientX, y:e.clientY }); if (sp && finger.size === 2 && sp.d > 0) { sp.f = Math.min(ZMAX, Math.max(ZMIN, sp.z * weit() / sp.d)) / sp.z; const s = $('dokseiten'); s.style.transform = `scale(${sp.f})`; s.style.transformOrigin = '50% 0'; } });
     const ende = e => { finger.delete(e.pointerId); if (sp && finger.size < 2) { const z = sp.z * sp.f; sp = null; $('dokseiten').style.transform = ''; zoomen(z); } }; f.addEventListener('pointerup', ende); f.addEventListener('pointercancel', ende);
     f.addEventListener('dblclick', e => { if (!e.target.closest('button, .dok-schreib') && !(marker && marker.aktiv)) doppelt(e); });
