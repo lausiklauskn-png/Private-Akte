@@ -89,7 +89,7 @@ jobs:
       - name: Gegenproben
         run: |
           s=0
-          node tests/gegenprobe.mjs pdf-rein-0960 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs pdf-rein-0960 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs bereinigt-0960 1 2 || s=1
           node tests/gegenprobe.mjs original-gleich-0962 1 || s=1
           node tests/gegenprobe.mjs maske-platzhalter 1 || s=1

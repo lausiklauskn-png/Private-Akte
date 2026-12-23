@@ -18,7 +18,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const wurzel = fileURLToPath(new URL("..", import.meta.url));
-const V = "5"; // bei jeder Änderung an Brücke oder Farbdatei erhöhen
+const V = "6"; // bei jeder Änderung an Brücke oder Farbdatei erhöhen
 const einmal = (s, was, womit, name) => { const teile = typeof was === "string" ? s.split(was) : s.split(was); if (teile.length !== 2) throw new Error(`${name}: Stelle nicht genau einmal gefunden – der Klon ist anders gebaut, nicht raten.`); return teile.join(womit); };
 
 const SEITEN = [
@@ -27,6 +27,8 @@ const SEITEN = [
   { ziel: "rahmen/workflow-pdf/index.html", hoch: "../", basis: "../../klone/workflow-pdf/", quelle: "klone/workflow-pdf/index.html", zurueck: "../../rahmen/", bruecke: "wfpdf-bruecke.js", thema: "wfpdf-thema.css", charset: '<meta charset="utf-8">',
     mehr: (s) => {
       s = einmal(s, /<script>if\('serviceWorker' in navigator&&location\.protocol==='https:'\)navigator\.serviceWorker\.register\('sw\.js'\)\.catch\(function\(\)\{\}\);<\/script>/, "<!-- Private Akte: kein eigener Service Worker im Klon -->", "Service-Worker-Anmeldung");
+      // Der Kern bringt seinen eigenen Aufräumer mit; zwei Fassungen auf einer Seite kennen die Meldungen der anderen nicht (Befund K1 über HS5, 23.12.2026). Es gilt die der Akte, sie ist nie älter.
+      s = einmal(s, /<script defer src="assets\/pro-pdf-rein\.js\?v=\d+"><\/script>/, "<!-- Private Akte: pro-pdf-rein.js steht oben, eine Fassung je Seite -->", "pro-pdf-rein.js");
       return einmal(s, /<script defer src="assets\/sbkim-init\.js\?v=\d+"><\/script>/, "<!-- Private Akte: kein Mycel-Knoten im Klon -->", "sbkim-init.js");
     } },
 ];
