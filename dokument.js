@@ -138,7 +138,7 @@
   async function stuecke(i, sitzung){
     if (sitzung !== undefined && sitzung !== D.sitzung) return fremdeStuecke(i, sitzung);
     const pdf = D.pdf, k = D.keys[i], t = await textebene(i); if (t && (gelesen.has(k) || !await knapp(pdf, i, t))) return t; if (laeuft.has(k)) return laeuft.get(k);
-    const p = (async () => { stand(`Text wird gelesen · Seite ${i + 1}`); try { let w; try { w = await erkennen(pdf, i); } catch (e) { if (!t) throw e; w = []; } if (!w.length && t) w = t; else gelesen.add(k); texte.set(k, w); if (!w.length) melden('Auf dieser Seite ist kein Text zu erkennen.'); return w; } finally { stand(''); laeuft.delete(k); } })();
+    const p = (async () => { stand(`Text wird gelesen · Seite ${i + 1}`); try { let w; try { w = await erkennen(pdf, i); } catch (e) { if (!t) { if (D.keys.includes(k)) melden('Die Seite ließ sich gerade nicht lesen. Bitte noch einmal versuchen.'); throw e; } w = []; } if (!w.length && t) w = t; else gelesen.add(k); texte.set(k, w); if (!w.length) melden('Auf dieser Seite ist kein Text zu erkennen.'); return w; } finally { stand(''); laeuft.delete(k); } })();
     laeuft.set(k, p); return p;
   }
   /* Ein Strich, dessen Dokument schon zu ist: der Text kommt aus SEINEM Stand, nie aus dem offenen. */

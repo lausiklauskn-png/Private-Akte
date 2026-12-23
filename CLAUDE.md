@@ -69,7 +69,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   im Co-Piloten startete ein zweiter Tipp während der Erlaubnis-Abfrage neu, statt zu beenden (`startet` in `copilot.js`, wie `sprech.startet`). Fällt weg, wenn Mein-Rezeptbuch den Kern behebt. Datei-Organizer und Private Brain im Rahmen haben ihren eigenen Kern und den Fehler bis zu ihrem Nachzug.
   Dazu (Private Brain über HS5): scheitert der Kern nach dem Öffnen, geht das Mikrofon zu; „Android“ mit gewähltem Mikrofon: Stopp während `mikrofone()` gilt. Fest gewähltes Mikrofon im Browser gibt es in der Hülle nicht. Eigene Funde: Testfeld hörte nach dem Schließen des Fensters weiter (`testWache`);
   „Android“ fragt beim ersten Mal die Erlaubnis ab, das Plugin kennt den Stopp dann nicht und hörte danach zu (`androidSicher`; aus dem Java des Klons gelesen, mit gestelltem Plugin geprüft). **Android-Hören nur über `androidSicher`.** Probe `tests/mikro-stopp-0964.cjs` 33 (GEGEN=1 → rot), im Job `datenschutz`.
-- Probe `tests/text-lesen-0964.cjs` 32 (GEGEN=1 → 6 rot, 2 → 1 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
+- **Frist der eigenen Texterkennung** (`mitFrist` in `src/text-lesen.ts`): 90 s je Seite, danach wird die Arbeitskraft beendet und die nächste Seite bekommt eine neue. Bis dahin lief sie im Hintergrund weiter, und beim Markieren auf Scans gab es gar keine Frist („Text wird gelesen“ blieb stehen). Die Hülle kennt nur „Schnell“ (Tesseract);
+  „Genau“ (PaddleOCR, 120 s je Seite) läuft nur in den Klonen, die Hülle setzt ihnen keine Frist.
+- Probe `tests/text-lesen-0964.cjs` 35 (GEGEN=1 → 6 rot, 2 → 1 rot, 3 → 1 rot), Fotos `docs/vorschau/text-lesen-0964/`. Am Gerät ungeprüft (Dauer am Tablet).
 
 ## „Text ändern“ und voller Markier-Baustein (23.12.2026, HS5; aus Workflow PDF Pro 1.0.33) – mit 0.9.64
 

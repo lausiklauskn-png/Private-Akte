@@ -28,16 +28,19 @@ const sauber = (text: string) => text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g,
 // Die Texterkennung darf die Suche nie aufhalten: nach 90 Sekunden je Bild gilt sie als gescheitert (Klaus 17.11.: am Tablet stand
 // die Suche minutenlang; ob es die Texterkennung war, ist nicht gesichert).
 const OCR_GRENZE_MS = 90000;
+/** Eine Seite lesen, höchstens OCR_GRENZE_MS. Danach wird die Arbeitskraft beendet (sonst rechnete sie im Hintergrund weiter und hielte jede weitere Seite auf);
+ *  die nächste Seite bekommt eine neue. Gilt für das Ablegen, „Text lesen“ und das Markieren auf Scans (dort gab es bis 0.9.63 keine Grenze). */
+async function mitFrist(c: HTMLCanvasElement, sprache: LeseSprache, wie?: object, aus?: object) {
+  const meiner = ocrWorker(sprache); let uhr = 0; const frist = (globalThis as { __ocrGrenze?: number }).__ocrGrenze || OCR_GRENZE_MS; // Schalter: Probe
+  try { return await Promise.race([meiner.then((w) => w.recognize(c, wie, aus)), new Promise<never>((_, nein) => { uhr = window.setTimeout(() => nein(new Error("OCR_ZU_LANGE")), frist); })]); }
+  catch (fehler) { if (ocr?.worker === meiner) ocr = null; void meiner.then((w) => w.terminate?.()).catch(() => undefined); throw fehler; } finally { window.clearTimeout(uhr); }
+}
 async function erkennen(c: HTMLCanvasElement, sprache: LeseSprache = "deu") {
-  let uhr = 0;
-  try {
-    const r = await Promise.race([ocrWorker(sprache).then((w) => w.recognize(c)), new Promise<never>((_, nein) => { uhr = window.setTimeout(() => nein(new Error("OCR_ZU_LANGE")), OCR_GRENZE_MS); })]);
-    return sauber(r.data.text || "");
-  } catch (fehler) { ocr = null; throw fehler; } finally { window.clearTimeout(uhr); c.width = c.height = 0; }
+  try { return sauber((await mitFrist(c, sprache)).data.text || ""); } finally { c.width = c.height = 0; }
 }
 /** Wörter mit Lage in Prozent der Seite [Text, x, y, Breite, Höhe] – zum Markieren auf Scans (Form wie der Seitentext von Workflow PDF). */
 export async function woerterLesen(c: HTMLCanvasElement): Promise<Array<[string, number, number, number, number]>> {
-  const r = await (await ocrWorker()).recognize(c, {}, { blocks: true, text: false }), aus: Array<[string, number, number, number, number]> = [], b = c.width, h = c.height;
+  const r = await mitFrist(c, "deu", {}, { blocks: true, text: false }), aus: Array<[string, number, number, number, number]> = [], b = c.width, h = c.height;
   for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) for (const w of li.words || []) {
     const t = String(w.text || "").trim(); if (!t || (w.confidence != null && w.confidence < 30) || !/[\p{L}\p{N}]/u.test(t)) continue;
     aus.push([t, w.bbox.x0 / b * 100, w.bbox.y0 / h * 100, (w.bbox.x1 - w.bbox.x0) / b * 100, (w.bbox.y1 - w.bbox.y0) / h * 100]);
