@@ -969,3 +969,6 @@ html.pa-arbeitet,html.pa-arbeitet *{cursor:progress!important}
 .pa-arbeitet-zeichen{position:fixed;left:50%;bottom:calc(16px + var(--sicher-unten,0px));transform:translateX(-50%);z-index:10070;display:none;align-items:center;gap:8px;padding:6px 14px 6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:13px;box-shadow:0 4px 16px rgba(11,27,61,.18);pointer-events:none;white-space:nowrap}
 .pa-arbeitet-zeichen.an{display:flex}.pa-arbeitet-zeichen i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--navy);animation:pa-arbeitet-dreh .8s linear infinite;will-change:transform}
 @keyframes pa-arbeitet-dreh{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.pa-arbeitet-zeichen i{animation-duration:2.4s}}
+
+/* Pro-Tresor, was da liegt (0.9.69) */
+.tresor-lage .zeile{flex-wrap:wrap;cursor:default}.tresor-lage .mitte{flex:1 1 190px}.tresor-lage strong,.tresor-lage small{white-space:normal}.tresor-lage .warn{color:var(--red)}

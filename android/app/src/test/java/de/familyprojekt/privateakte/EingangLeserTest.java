@@ -78,4 +78,43 @@ public class EingangLeserTest {
             assertArrayEquals(inhalt(0), l.lesen((String) m.get("entryId"))); l.quittieren((String) m.get("entryId"), summe(m)); assertTrue(new Uebergaben(pa).offen().isEmpty());
         }
     }
+
+    // ---- 0.9.69: nichts fehlt mehr still. Die Familienakte schreibt wie 2.28.142 (UUID je Datei, `organizer:<Prüfsumme>`, Bezug `organizer-<Übergabe>`, zuletzt die Sortierung).
+    private static void uebergeben(File ort, String app, String lauf, int n) throws IOException {
+        try (TresorOrdner t = TresorOrdner.oeffnen(new DateiAblage(ort), app, PW)) { Uebergaben u = new Uebergaben(t);
+            for (int i = 0; i < n; i++) u.senden(Fach.PRIVATE_AKTE_APP, java.util.UUID.nameUUIDFromBytes((app + lauf + i).getBytes()).toString(), "organizer:" + String.format("%032x", i), "organizer-" + lauf, "Müller & Söhne – Nr. " + i + ".pdf", "application/pdf", new ByteArrayInputStream(inhalt(i)));
+            u.senden(Fach.PRIVATE_AKTE_APP, java.util.UUID.nameUUIDFromBytes((app + lauf + "x").getBytes()).toString(), "organizer-index:" + lauf, "organizer-" + lauf, "organizer-index.json", "application/json", new ByteArrayInputStream("{}".getBytes())); }
+    }
+    private interface Schritt { void mit(EingangLeser l) throws Exception; }
+    private static void akte(File ort, Schritt s) throws Exception { EingangAblage a = new EingangAblage(new DateiAblage(ort)); try (TresorOrdner pa = TresorOrdner.oeffnen(a, Fach.PRIVATE_AKTE_APP, PW)) { s.mit(new EingangLeser(pa, a)); } }
+    private static File leer() throws IOException { File ort = Files.createTempDirectory("tresor").toFile(); TresorOrdner.anlegen(new DateiAblage(ort), Fach.FAMILIENAKTE_APP, PW).close(); return ort; }
+    private static long marken(File ort) throws IOException { Path m = ort.toPath().resolve("Tresorordner/marken/private-akte"); if (!Files.exists(m)) return 0; try (Stream<Path> s = Files.list(m)) { return s.count(); } }
+
+    @Test public void schonUebernommenWirdGenanntUndKommtAufWunschNochEinmal() throws Exception {
+        File ort = leer(); uebergeben(ort, Fach.FAMILIENAKTE_APP, "eins", 9); long vorher = System.currentTimeMillis();
+        akte(ort, l -> { EingangLeser.Lage a = l.lage(null); assertEquals(10, a.offen.size()); for (Map<String, Object> m : a.offen) assertEquals(null, m.get("fehler")); assertTrue(a.uebernommen.isEmpty());
+            for (Map<String, Object> m : a.offen) l.quittieren((String) m.get("entryId"), summe(m)); });
+        uebergeben(ort, Fach.FAMILIENAKTE_APP, "eins", 9); // dieselbe Übergabe noch einmal: die Familienakte meldet „abgelegt“, im Fach ändert sich nichts
+        akte(ort, l -> { EingangLeser.Lage a = l.lage(null); assertTrue(a.offen.isEmpty()); assertEquals(1, a.uebernommen.size());
+            Map<String, Object> g = a.uebernommen.get(0); assertEquals(9, g.get("n")); assertEquals("familienakte", g.get("quelle")); assertEquals("organizer-eins", g.get("bezug")); assertTrue((Long) g.get("am") >= vorher);
+            EingangLeser.Lage b = l.lage("organizer-eins"); assertEquals(10, b.offen.size()); assertTrue(b.uebernommen.isEmpty()); long m0 = marken(ort);
+            for (Map<String, Object> m : b.offen) l.lesen((String) m.get("entryId")); l.quittieren((String) b.offen.get(0).get("entryId"), summe(b.offen.get(0)));
+            assertEquals("keine Marke dazu, keine weg", m0, marken(ort)); assertTrue(l.lage(null).offen.isEmpty()); });
+        uebergeben(ort, Fach.FAMILIENAKTE_APP, "zwei", 2); akte(ort, l -> { EingangLeser.Lage a = l.lage("organizer-gibtesnicht"); assertEquals(3, a.offen.size()); assertEquals(1, a.uebernommen.size()); });
+    }
+    @Test public void einBeschaedigtesVerzeichnisHaeltDieUebrigenNichtAuf() throws Exception {
+        File ort = leer(); uebergeben(ort, Fach.FAMILIENAKTE_APP, "eins", 3); uebergeben(ort, Fach.DATEI_ORGANIZER_APP, "zwei", 2);
+        Path neu; try (Stream<Path> s = Files.list(ort.toPath().resolve("Tresorordner/verzeichnis/eingang-private-akte/familienakte"))) { neu = s.sorted(java.util.Comparator.reverseOrder()).findFirst().get(); }
+        byte[] gut = Files.readAllBytes(neu); Files.write(neu, java.util.Arrays.copyOf(gut, gut.length / 2));
+        akte(ort, l -> { try { l.offen(); fail("der alte Weg bricht ganz ab"); } catch (IOException e) { /* so war es bis 0.9.68 */ }
+            EingangLeser.Lage a = l.lage(null); assertEquals(3, a.offen.size()); assertEquals(1, a.beschaedigt.size()); assertEquals("familienakte", a.beschaedigt.get(0).get("quelle")); assertTrue(String.valueOf(a.beschaedigt.get(0).get("grund")).startsWith("TRESOR_"));
+            assertArrayEquals(inhalt(0), l.lesen((String) a.offen.get(0).get("entryId"))); });
+        Files.write(neu, gut); akte(ort, l -> { EingangLeser.Lage a = l.lage(null); assertEquals(7, a.offen.size()); assertTrue(a.beschaedigt.isEmpty()); });
+    }
+    @Test public void istDerTresorWegIstDasEinFehlerUndNichtLeer() throws Exception {
+        File ort = leer(); uebergeben(ort, Fach.FAMILIENAKTE_APP, "eins", 1); boolean[] weg = {false};
+        Ablage echt = new DateiAblage(ort), a0 = (Ablage) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Ablage.class}, (p, m, a) -> { if (weg[0]) throw new IOException("TRESOR_ORDNER_NICHT_ERREICHBAR"); try { return m.invoke(echt, a); } catch (java.lang.reflect.InvocationTargetException e) { throw e.getCause(); } });
+        EingangAblage a = new EingangAblage(a0); try (TresorOrdner pa = TresorOrdner.oeffnen(a, Fach.PRIVATE_AKTE_APP, PW)) { EingangLeser l = new EingangLeser(pa, a); assertEquals(2, l.lage(null).offen.size()); weg[0] = true;
+            try { l.lage(null); fail("Tresor weg, aber kein Fehler"); } catch (IOException e) { assertEquals("TRESOR_ORDNER_NICHT_ERREICHBAR", e.getMessage()); } }
+    }
 }

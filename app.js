@@ -1600,6 +1600,7 @@ function fOrdner(){
     <label class="ordakte">Akte für alle <input class="feld schmal" name="akte" list="ord-akten" maxlength="120" placeholder="darf leer bleiben" autocomplete="off"></label><datalist id="ord-akten">${AK().akten.map(a => `<option value="${esc(a.titel)}">`).join('')}</datalist>
     <div class="ord-akten" data-ord-akten hidden><span></span> · <button type="button" class="ord-link" data-a="ord-akten" aria-expanded="false">Ansehen</button><div data-ord-aktenliste hidden></div></div>
     <div class="liste ordliste">${holen.map(zeile).join('')}</div>
+    ${tresorEing.fuer === ord.stuecke && tresorEing.stoerung ? `<p class="ord-weg" data-ord-unlesbar><b>${esc(tresorEing.stoerung)}</b> · bleibt im Pro-Tresor</p>` : ''}
     <p class="ord-weg" data-ord-weg hidden><b></b> · <span></span></p><p class="lesestand" id="ord-stand"></p>
     <div class="reihe"><button class="knopf gruen" type="submit" data-ord-legen>${ordLegenText(angehakt)}</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>`
    : '<p class="leer">In diesem Ordner liegt nichts zum Übernehmen.</p>'}`, 'leser');
@@ -1611,17 +1612,32 @@ function fOrdner(){
 const paTresor = () => { const c = window.Capacitor; return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.PaTresor || null; };
 const tresorEing = { laeuft: false, da: null, index: [], fuer: null }, TRESOR_HAPPEN = 25; // da: Name → Übergaben, fuer: das Fenster dazu (ein Ordner von anderswo quittiert nichts im Tresor)
 const ausB64 = (b64, name, typ) => { const s = atob(b64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new File([b], name, { type: typ || '' }); };
-async function tresorEingangHolen(fragen){
+/* Was im Pro-Tresor liegt, ehrlich gesagt (0.9.69; am Tablet stand „Im Pro-Tresor liegt nichts“, die Familienakte hatte 557 Dateien übergeben, 24.12.2026): mit welchem Tresor die Akte verbunden ist, was sie schon
+   übernommen hat (die Marken liegen im Tresor und bleiben auch nach „Akte leeren“ oder neuer Installation) und was sie nicht lesen kann. „Noch einmal holen“ übergeht nur die eigenen Marken; Bekanntes erkennt das Ablegen
+   an der Prüfsumme und legt es nicht doppelt ab. */
+const TRESOR_APPS = { familienakte:'der Familienakte', 'datei-organizer':'dem Datei-Organizer', 'workflow-pdf-pro':'Workflow PDF Pro', 'private-brain':'Private Brain Pro', bookledgerpro:'BookLedgerPro' }, tresorApp = q => TRESOR_APPS[q] || String(q || 'einer anderen App');
+const tresorGrund = c => { c = String(c || ''); return /ZU_GROSS/.test(c) ? 'größer als 20 MB' : /BESCHAEDIGT|PRUEFSUMME|JSON/.test(c) ? 'beschädigt oder nicht fertig geschrieben' : /VERTRAG|KENNUNG|EINTRAG/.test(c) ? 'unbekanntes Format' : /NICHT_ERREICHBAR|FREIGABE|FEHLT/.test(c) ? 'der Speicher ist nicht erreichbar' : /GESPERRT/.test(c) ? 'der Tresor ist gesperrt' : 'unbekannter Grund'; };
+const tresorUnlesbar = l => { const je = new Map(), aus = []; for (const e of l.unlesbar) { const g = tresorGrund(e.fehler); je.set(g, (je.get(g) || 0) + 1); } for (const [g, n] of je) aus.push(`${n} ${n === 1 ? 'Übergabe' : 'Übergaben'} nicht lesbar: ${g}`); for (const b of l.beschaedigt) aus.push(`Übergaben aus ${tresorApp(b.quelle)} nicht lesbar: ${tresorGrund(b.grund)}`); return aus; };
+function fTresorLage(l){ tresorEing.lage = l; const am = t => t ? ` am ${datum(new Date(t))}, ${new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'})} Uhr` : '', z = (was, unter, mehr = '', k = '') => `<div class="zeile ${k}"><span class="mitte"><strong>${was}</strong>${unter ? `<small>${unter}</small>` : ''}</span>${mehr}</div>`;
+  fenster(`${fk('Pro-Tresor')}<div class="liste tresor-lage" data-tresor-lage>
+   ${z(l.fehler ? `<b class="warn">Nicht lesbar</b>` : 'Nichts Neues für die Private Akte', l.fehler ? esc(l.fehler) : '')}
+   ${z('Verbunden mit', `<span data-tresor-ort>${esc(l.ort || 'unbekannt')}</span>`, `${infoI('Fehlt etwas? Dann prüfe in der anderen App, ob dort derselbe Pro-Tresor steht. Liegen zwei auf dem Gerät, landet die Übergabe im anderen.')}<button class="knopf hell klein" data-a="pro-verbinden">Anderen wählen</button>`)}
+   ${l.uebernommen.map((u, i) => z(`${u.n} ${u.n === 1 ? 'Datei' : 'Dateien'} schon übernommen`, `aus ${esc(tresorApp(u.quelle))}${am(u.am)}`, `<button class="knopf hell klein" data-a="tresor-nochmal" data-k="${i}">Noch einmal holen</button>`, 'tl-schon')).join('')}
+   ${tresorUnlesbar(l).map(t => z(`<b class="warn" data-tresor-unlesbar>${esc(t)}</b>`, 'Bleibt im Pro-Tresor, nichts wird gelöscht.')).join('')}</div>`); }
+A['tresor-nochmal'] = e => { const u = tresorEing.lage && tresorEing.lage.uebernommen[+e.dataset.k]; if (!u) return; zu(); return tresorEingangHolen(true, u); };
+async function tresorEingangHolen(fragen, nochmal){
   const t = paTresor(); if (!t || echt.liste === null) return;
   // Abgleich Familienakte 2.28.107 (Fund 7): ein Tipp während eines Laufs bekommt eine Antwort statt Stille.
   if (tresorEing.laeuft || ord.laeuft) { if (fragen) toast('Holt gerade aus dem Pro-Tresor …'); return; }
-  tresorEing.laeuft = true; tresorEing.zuletzt = Date.now();
+  tresorEing.laeuft = true; tresorEing.zuletzt = Date.now(); let z = null;
   try {
-    let z = await t.zustand();
+    z = await t.zustand();
     if (fragen && z.status === 'getrennt') z = await t.verbinden(); else if (fragen && z.status === 'gesperrt') z = await t.entsperren();
     if (z.status !== 'offen') { if (fragen) toast('Der Pro-Tresor ist nicht erreichbar.'); return; }
-    const items = ((await t.eingang()).items || []).filter(e => e.vertrag && !e.fehler);
-    if (!items.length) { if (fragen) toast('Im Pro-Tresor liegt nichts für die Private Akte.'); return; }
+    const los = fragen ? arbeitet('Sieht im Pro-Tresor nach …') : () => {}; let roh; try { roh = await t.eingang(nochmal ? {nochmal:nochmal.bezug} : {}); } finally { los(); }
+    const alle = roh.items || [], lesbar = e => e.vertrag && !e.fehler, lage = {ort:roh.ort || z.ort || '', uebernommen:roh.uebernommen || [], beschaedigt:roh.beschaedigt || [], unlesbar:alle.filter(e => !lesbar(e))}, items = alle.filter(e => lesbar(e) && (!nochmal || (e.vertrag.bezug || '') === nochmal.bezug && e.vertrag.quelle === nochmal.quelle));
+    tresorEing.stoerung = tresorUnlesbar(lage).join(' · ');
+    if (!items.length) { if (fragen) fTresorLage(lage); return; }
     // Runde 2.28.125: den Index (organizer-index.json) schicken der Datei-Organizer Pro und die Familienakte (Organizer-Ziel „Private Akte“, FA #423).
     // Dateien mit gleichem Bezug gehören zu einem Index; liegt ein Index da, wird nur seine Übergabe geholt – alles andere kommt beim nächsten Mal.
     const istIndex = v => (v.quelle === 'datei-organizer' || v.quelle === 'familienakte') && v.name === 'organizer-index.json';
@@ -1639,7 +1655,8 @@ async function tresorEingangHolen(fragen){
     Object.assign(ord, T().organizer.ausTresor(idx && idx.vertrag.quelle === 'familienakte' ? 'Familienakte (Pro-Tresor)' : 'Datei-Organizer (Pro-Tresor)', index,
       [...da.values()].map(([e]) => ({ pfad:e.vertrag.name, groesse:e.vertrag.groesse, sha256:e.vertrag.sha256 })), n => hol(da.get(flach(n))[0])));
     tresorEing.fuer = ord.stuecke; fOrdner();
-  } catch (err) { if (fragen) toast(fehlerText(err)); } finally { tresorEing.laeuft = false; }
+  } catch (err) { const g = err && err.code ? tresorGrund(err.code) : ''; if (g && !/ABGEBROCHEN/.test(err.code)) tresorEing.stoerung = `Eingang nicht lesbar: ${g}`;
+    if (fragen) { if (g && z && z.status === 'offen') fTresorLage({ort:z.ort || '', uebernommen:[], beschaedigt:[], unlesbar:[], fehler:g}); else toast(fehlerText(err)); } } finally { tresorEing.laeuft = false; }
 }
 /* Marke „übernommen“ im Pro-Tresor, nur für die genannten Dateien (in der Akte abgelegt oder bewusst nicht gewählt). Was nicht genannt ist, bleibt im Tresor und kommt wieder –
    die Sortierung darum zuletzt, wenn von ihrer Übergabe nichts mehr offen ist. Liegen zwei verschiedene Dateien gleichen Namens da, gilt die Marke der geholten; die andere kommt beim nächsten Mal. */
@@ -1852,7 +1869,7 @@ function proTeil(){
     : z.status === 'nicht_erreichbar' ? [`<b class="warn">nicht erreichbar</b> · ${ort} (SD-Karte drin?)`, `<button class="knopf hell" data-a="pro-verbinden">Neu verbinden</button>`]
     : ['noch nicht verbunden', `<button class="knopf gruen" data-a="pro-verbinden">Verbinden</button>`];
   return `<h3 class="tr-h">Pro-Tresor <small>Briefkasten der anderen Pro-Apps</small></h3><div class="liste"><div class="zeile" id="pro-tresor"><span class="art">${ic('ordner')}</span><span class="mitte"><strong>${stand}</strong><small style="white-space:normal">Datei-Organizer Pro und andere legen hier ab, die Akte holt es in den Eingang. Die Akte selbst liegt nicht dort.</small></span></div></div>
-   <div class="reihe">${knopf}</div>`;
+   ${tresorEing.stoerung && z.status === 'offen' ? `<p class="ord-weg" data-pro-stoerung><b>${esc(tresorEing.stoerung)}</b></p>` : ''}<div class="reihe">${knopf}</div>`;
 }
 /* ⓘ (i im Kreis, Ein Arbeitsplatz 04.12.2026): Erklärungen nur hinter diesem Zeichen, kein Kasten im Kasten. */
 const infoI = (t, wo) => `<details class="pa-info" data-info${wo ? `="${wo}"` : ''}><summary aria-label="Erklärung">ⓘ</summary><p>${esc(t)}</p></details>`;

@@ -40,7 +40,8 @@ public final class PaTresorPlugin extends Plugin {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TresorOrdner offen;
     private EingangLeser eingang; // merkt das Inhaltsverzeichnis zwischen Auflisten, Lesen und Quittieren (0.9.68)
-    private EingangLeser leser() throws IOException { if (offen == null) throw new IOException("PA_TRESOR_GESPERRT"); if (eingang == null) eingang = new EingangLeser(offen); return eingang; }
+    private EingangLeser leser() throws IOException { if (offen == null) throw new IOException("PA_TRESOR_GESPERRT"); if (eingang == null) eingang = new EingangLeser(offen, sicht); return eingang; }
+    private EingangAblage sicht; // 0.9.69: die Ablage des offenen Tresors, mit der sich Übernommenes und Beschädigtes zeigen lässt
     private SharedPreferences prefs() { return getContext().getSharedPreferences("private-akte-pro-tresor", 0); }
 
     private String ortName(String uri) {
@@ -89,6 +90,7 @@ public final class PaTresorPlugin extends Plugin {
             try {
                 // Den gemeinsamen Tresor am Inhalt finden (der Ordner selbst oder ein Ordner darin); nie einen neuen anlegen.
                 Hauptordner.Ergebnis e = Hauptordner.suchen(ablage(uri, ""), "");
+                if (Hauptordner.MEHRERE.equals(e.art)) { call.reject("Hier liegen mehrere Pro-Tresore: " + String.join(", ", e.kandidaten) + ". Bitte den richtigen Ordner direkt wählen.", "PA_TRESOR_MEHRERE"); return; }
                 if (!e.gefunden()) throw new IOException("PA_TRESOR_KEINER_GEFUNDEN");
                 dialog(call, uri, e.pfad);
             } catch (Exception e) { call.reject("Hier liegt kein Pro-Tresor.", code(e)); }
@@ -132,10 +134,11 @@ public final class PaTresorPlugin extends Plugin {
                     worker.execute(() -> {
                         try {
                             Ablage a = ablage(uri, pfad);
-                            TresorOrdner t = TresorOrdner.oeffnen(a, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
+                            EingangAblage s = new EingangAblage(a);
+                            TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
                             String ort = ortName(uri) + (pfad.isEmpty() ? "" : "/" + pfad);
                             if (!prefs().edit().putString("uri", uri).putString("pfad", pfad).putString("id", TresorOrdner.kennung(a)).putString("ort", ort).commit()) { t.close(); throw new IOException("PA_TRESOR_ORT_NICHT_GESPEICHERT"); }
-                            schliessen(); offen = t; orteMelden(alleOrte());
+                            schliessen(); offen = t; sicht = s; orteMelden(alleOrte());
                             call.resolve(new JSObject().put("status", "offen").put("ort", ort));
                         } catch (Exception e) { call.reject("Nicht entsperrt.", code(e)); }
                         finally { Arrays.fill(geheim, '\0'); }
@@ -144,16 +147,17 @@ public final class PaTresorPlugin extends Plugin {
         });
     }
 
-    /** Offene Übergaben im eigenen Eingangsfach (eingang-private-akte): Kennung und geprüfter Vertrag, nie der Inhalt. */
+    /** Offene Übergaben im eigenen Eingangsfach (eingang-private-akte): Kennung und geprüfter Vertrag, nie der Inhalt. 0.9.69: dazu, was schon übernommen ist (je Übergabe) und welches Verzeichnis
+     *  sich nicht lesen lässt; `nochmal` = Bezug einer schon übernommenen Übergabe, die noch einmal mitkommen soll. */
     @PluginMethod public void eingang(PluginCall call) {
         worker.execute(() -> {
             try {
-                com.getcapacitor.JSArray liste = new com.getcapacitor.JSArray();
-                for (java.util.Map<String, Object> m : leser().offen()) liste.put(new org.json.JSONObject(m));
-                call.resolve(new JSObject().put("items", liste));
+                EingangLeser.Lage l = leser().lage(call.getString("nochmal"));
+                call.resolve(new JSObject().put("items", liste(l.offen)).put("uebernommen", liste(l.uebernommen)).put("beschaedigt", liste(l.beschaedigt)).put("ort", prefs().getString("ort", "")));
             } catch (Exception e) { call.reject("Eingang nicht lesbar.", code(e)); }
         });
     }
+    private static com.getcapacitor.JSArray liste(java.util.List<java.util.Map<String, Object>> l) { com.getcapacitor.JSArray a = new com.getcapacitor.JSArray(); for (java.util.Map<String, Object> m : l) a.put(new org.json.JSONObject(m)); return a; }
     @PluginMethod public void lesen(PluginCall call) {
         String id = call.getString("entryId");
         worker.execute(() -> {
@@ -187,5 +191,5 @@ public final class PaTresorPlugin extends Plugin {
         });
     }
     @PluginMethod public void sperren(PluginCall call) { worker.execute(() -> { schliessen(); call.resolve(); }); }
-    private void schliessen() { eingang = null; if (offen != null) { try { offen.close(); } catch (Exception ignored) { } offen = null; } }
+    private void schliessen() { eingang = null; if (offen != null) { try { offen.close(); } catch (Exception ignored) { } offen = null; } sicht = null; }
 }

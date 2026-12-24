@@ -69,6 +69,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Fristen (geprüft):** die Übergabe legt nichts in den Kalender, die Frist steht nur in der Notiz. **„Stapel prüfen“ hat das Problem:** ohne Briefdatum und ohne Jahr („bis zum 15. März“) ergänzt der Klon das kommende Jahr („erkannt“, unbestätigt). Kommt berichtigt mit Familienakte 2.28.143, hier nicht doppelt bauen.
 - Probe `tests/organizer-akten-0969.cjs` 18 (GEGEN=1 wie 0.9.68, 2 ohne Schlussmeldung, 3 Fristen und eigene Namen wie 0.9.68 → rot; gegen 0.9.68 selbst: 7 rot), `organizer-vorgang` 9, in der CI (Gegenproben im neuen Teil `uebergabe`). Fotos `docs/vorschau/akten-0969/`. Am Gerät ungeprüft.
 
+## Was liegt im Pro-Tresor? (24.12.2026, HS-WPP; am Tablet 0.9.68: „Im Pro-Tresor liegt nichts“, die Familienakte meldete 557 Übergaben) – mit 0.9.69
+
+- **Nachgestellt mit dem echten Tresor-Paket (kein Gerät):** das Format der FA 2.28.142 ist in Ordnung, alle 557 kommen an. „Nichts“ stand auch da, wenn (1) die Akte mit einem anderen Tresor verbunden ist, (2) die Übergabe schon
+  abgehakt ist – die Marken liegen **im Tresor**, nicht in der App, und bleiben nach „Akte leeren“ und Neuinstallation; dieselbe Übergabe noch einmal zu schicken ändert nichts (FA meldet „abgelegt“), eine neue kommt an –,
+  (3) Einträge unlesbar sind (still weggefiltert). Ein beschädigtes Verzeichnis eines Schreibers brach alles ab. Welche Ursache am Tablet vorlag, ist offen.
+- **Gebaut:** `EingangLeser.lage(nochmal)` nennt Offenes, schon Übernommenes (je Übergabe Zahl, Quelle, Tag) und beschädigte Verzeichnisse; `EingangAblage` blendet dafür nur beim Lesen die eigenen Marken bzw. andere Schreiber aus (das
+  Tresor-Paket bleibt gleich). Fenster `fTresorLage`: Ort, „Anderen wählen“, „Noch einmal holen“, Unlesbares mit Grund in Worten (`tresorGrund`, nie der Code). Beim Start kein Fenster, der Satz steht unter „Tresor & Sicherung“.
+  **Regel: nichts still wegfiltern; Anzeigen und „Noch einmal holen“ setzen und löschen keine Marke.** Liegen mehrere Tresore im gewählten Speicher, nennt die Akte sie.
+- Proben `tests/tresor-lage-0969.cjs` 17 (GEGEN=1 → 9 rot, 2 → 2 rot), `EingangLeserTest` 6 (3 neu, läuft in `android.yml`), Fotos `docs/vorschau/tresor-lage-0969/`. Am Gerät ungeprüft.
+
 ## Tempo bei 600 Unterlagen, Arbeitszeichen (24.12.2026, HS-WPP; Klaus: „die Fehler gleich bei Privatakte beheben“) – mit 0.9.69
 
 - **Gemessen** (600 erfundene Unterlagen, Rechenleistung sechsfach gedrosselt, vorher → nachher; Block = so lange nimmt die Seite keinen Tipp an): Ansicht „Akten“ 3,4 s → 0,1 s; Tipp auf eine Person 7 bis 9,6 s → 0,2 s; Suchfeld je Buchstabe 1,1 bis 1,6 s → 0 bis 0,2 s; Laden 2,4 s → 0,55 s;
