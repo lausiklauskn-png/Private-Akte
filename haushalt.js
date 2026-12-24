@@ -27,7 +27,7 @@ const hbLauf = t => { hb.lauf = t; const e = document.querySelector('#hb-lauf');
 const hbZahlWort = (n, eins, viele) => n === 1 ? `1 ${eins}` : `${n} ${viele}`;
 async function hbBons(nur){
   if (!T() || !H || !T().haushalt || hb.prueft) return null; hb.prueft = true; let r = null;
-  try { r = await H().bonsPruefen(nur, hbLauf); const alt = JSON.stringify(hb.fragen); hb.fragen = r.fragen; hb.frageNr = 0; hbLauf('');
+  try { const gemeldet = await hbMeldungen(); if (gemeldet && s.offen === 'geld') await pmLaden(false); r = await H().bonsPruefen(nur, hbLauf); if (gemeldet && s.offen === 'geld' && !r.gezaehlt.length) { hb.meldung = { text:gemeldet.text, knoepfe:gemeldet.neu.length ? [hbRueck(gemeldet.neu.map(x => x.id))] : [] }; stadtNeu(); } else if (gemeldet) toast(gemeldet.text); const alt = JSON.stringify(hb.fragen); hb.fragen = r.fragen; hb.frageNr = 0; hbLauf('');
     if (r.gezaehlt.length) { const n = r.gezaehlt, t = n.length === 1 ? `Bon gezählt: ${n[0].titel}, ${hbEuro(-n[0].cent)}.` : `${n.length} Bons gezählt, zusammen ${hbEuro(-n.reduce((a, x) => a + x.cent, 0))}.`;
       if (s.offen === 'geld') { await pmLaden(false); hb.meldung = { text:t, knoepfe:[hbRueck(n.map(x => x.id))] }; } else toast(t); }
     if (s.offen === 'geld') { if (r.gezaehlt.length || JSON.stringify(hb.fragen) !== alt) stadtNeu(); } else { const e = document.querySelector('.ak-z[data-k=geld] em'); if (e && hb.fragen.length) e.textContent = hb.fragen.length === 1 ? '1 Frage' : hb.fragen.length + ' Fragen'; }
@@ -35,6 +35,28 @@ async function hbBons(nur){
   } catch { /* beim nächsten Öffnen wieder */ } finally { hb.prueft = false; hbLauf(''); }
   return r;
 }
+/* ---------- Kartenzahlungen aus den Mitteilungen der Bank-App (nur Android; Plugin PaBank) ---------- */
+const hbBank = () => { const c = window.Capacitor; return c?.isNativePlatform?.() && c.Plugins?.PaBank || null; };
+const hbBankKonto = () => { let k = ''; try { k = localStorage.getItem('pa_bank_meldung_konto') || ''; } catch { /* dann das erste */ } const l = hb.l?.konten || pm.konten || []; return l.some(x => x.id === k) ? k : l.length === 1 ? l[0].id : k; };
+/* Holen, in einem Schreiben aufnehmen, erst danach quittieren: bricht etwas ab, liegt die Meldung noch da und kommt wieder. Zweimal zählt sie nie (Kennung an der Buchung). */
+async function hbMeldungen(){
+  const P = hbBank(); if (!P) return null; const st = await P.stand().catch(() => null); hb.bank = st; if (!st?.paket) return null;
+  const { meldungen } = await P.holen(); if (!meldungen.length) return null; if (!hb.l) await hbLaden(); const konto = hbBankKonto(), e = konto ? await H().meldungenAufnehmen(meldungen, konto) : null; if (!e) return null;
+  await P.quittieren({ ids:meldungen.map(m => m.id) }); hb.bankUnklar = (hb.bankUnklar || 0) + e.unklar; const n = e.neu; if (!n.length && !e.angehaengt) return null;
+  return { neu:n, text:[n.length === 1 ? `Mit Karte bezahlt: ${n[0].titel}, ${hbEuro(-n[0].cent)}.` : n.length ? `${n.length} Kartenzahlungen, zusammen ${hbEuro(-n.reduce((a, x) => a + x.cent, 0))}.` : '', e.angehaengt ? `${hbZahlWort(e.angehaengt, 'Zahlung', 'Zahlungen')} gehört zu einer Buchung, die schon da war.`.replace('Zahlungen gehört', 'Zahlungen gehören').replace('einer Buchung, die schon da war', e.angehaengt > 1 ? 'Buchungen, die schon da waren' : 'einer Buchung, die schon da war') : ''].filter(Boolean).join(' ') };
+}
+const HB_BANK_INFO = 'Android zeigt jeder App, die Mitteilungen lesen darf, alle Mitteilungen. Die Akte prüft zuerst, von welcher App eine Mitteilung kommt, und wirft alles andere ungelesen weg. Aufgehoben werden nur Kartenzahlungen mit Betrag, verschlüsselt auf diesem Gerät. Codes und TANs nie. Die Akte zahlt nichts und meldet sich nicht bei der Bank an.';
+function hbBankKarte(){
+  const st = hb.bank; if (!hbBank() || !st) return ''; const kopf = `<b>Kartenzahlungen sofort sehen</b>${infoI(HB_BANK_INFO)}`;
+  if (hb.bankApps) { const w = (hb.bankSuche || '').toLocaleLowerCase('de'), l = hb.bankApps.filter(x => !w || x.name.toLocaleLowerCase('de').includes(w)); return `<div class="karte hb-karte" id="hb-bank">${kopf}<p style="margin:4px 0">Welche App meldet deine Kartenzahlungen?</p>${hb.l.konten.length > 1 ? `<label class="felder">Zu welchem Konto?<select class="feld" id="hb-bank-konto">${hb.l.konten.map(k => `<option value="${esc(k.id)}" ${k.id === hbBankKonto() ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>` : ''}<input class="feld" id="hb-bank-suche" type="search" placeholder="Name der App" aria-label="App suchen" value="${esc(hb.bankSuche || '')}" autocomplete="off"><div class="liste hb-apps">${l.slice(0, 60).map(x => `<button class="zeile" data-a="hb-bank-app" data-p="${esc(x.paket)}" data-n="${esc(x.name)}"><span class="mitte">${esc(x.name)}</span></button>`).join('') || '<p class="leer">Keine App gefunden.</p>'}</div><button class="knopf hell klein" data-a="hb-bank-zu">Abbrechen</button></div>`; }
+  if (!st.paket) return `<div class="karte hb-karte" id="hb-bank">${kopf}<button class="knopf pm-knopf voll" style="margin-top:8px" data-a="hb-bank-an">Einschalten</button></div>`;
+  return `<div class="karte hb-karte" id="hb-bank">${kopf}<p style="margin:4px 0" data-hb-bank="${st.erlaubt ? 'an' : 'fehlt'}">${st.erlaubt ? `An, gelesen wird nur „${esc(st.name)}“.` : `Gewählt: „${esc(st.name)}“. Jetzt noch in Android erlauben.`}${hb.bankUnklar ? ` ${hbZahlWort(hb.bankUnklar, 'Mitteilung war', 'Mitteilungen waren')} keine lesbare Zahlung.` : ''}</p>
+    ${!st.erlaubt && st.eingeschraenkt ? infoI('Sagt Android „Eingeschränkte Einstellung“: lange auf das Symbol der Privaten Akte drücken, App-Info, oben rechts die drei Punkte, „Eingeschränkte Einstellungen zulassen“. Danach hier noch einmal auf „In Android erlauben“.', 'bank') : ''}
+    <div class="reihe" style="margin:8px 0 0">${st.erlaubt ? '' : '<button class="knopf pm-knopf" style="flex:1" data-a="hb-bank-android">In Android erlauben</button>'}<button class="knopf hell" data-a="hb-bank-aus">Ausschalten</button></div></div>`;
+}
+const hbBankNeu = async () => { hb.bank = await hbBank()?.stand().catch(() => null) || null; if (s.offen === 'geld') stadtNeu(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden || !hbBank()) return; if (hb.bankApps === undefined && s.offen === 'geld' && hb.tab === 'konto') void hbBankNeu(); if (hb.bank?.paket) void hbBons(); });
+
 /* Bons, die 0.9.69 schon gezählt hat: ihre Artikel im Hintergrund nachlesen, in kleinen Schritten. */
 async function hbArtikelNach(){
   try { for (let i = 0; i < 40 && await H().artikelNachtragen(); i++) await new Promise(ja => setTimeout(ja, 400));
@@ -60,7 +82,7 @@ function hbAnsicht(){
     ${b.rest.map(r => `<p class="hb-rest" data-hb-rest="${esc(r.wo)}">Nicht zugeordnet (${esc(r.name)}): ${hbVor(r.cent)}</p>`).join('')}${hb.form?.startsWith('stand:') ? hbStandForm(hb.form.slice(6), b) : ''}</div>
    <p class="hb-lauf" id="hb-lauf" role="status" ${hb.lauf ? '' : 'hidden'}>${hb.lauf ? esc(hb.lauf) + ' …' : ''}</p>${hbMeldung()}${!hb.l.buch.start ? hbStartKarte(true) : ''}${hbFrage()}
    <div class="reiter pm-faecher" role="tablist">${[['uebersicht', 'Übersicht'], ['buchungen', 'Buchungen'], ['einkaeufe', 'Einkäufe'], ['konto', 'Konto']].map(([t, n]) => `<button class="chip ${hb.tab === t ? 'an' : ''}" role="tab" aria-selected="${hb.tab === t}" data-a="pm-fach" data-f="${t}">${n}</button>`).join('')}</div>
-   ${hb.tab === 'buchungen' ? hbBuchungen(b) : hb.tab === 'einkaeufe' ? hbEinkaeufe() : hb.tab === 'konto' ? pmBank() + hbWeg() : hbUebersicht(b)}`;
+   ${hb.tab === 'buchungen' ? hbBuchungen(b) : hb.tab === 'einkaeufe' ? hbEinkaeufe() : hb.tab === 'konto' ? pmBank() + hbBankKarte() + hbWeg() : hbUebersicht(b)}`;
 }
 const hbMeldung = () => hb.meldung ? `<div class="hb-meldung" id="hb-meldung" role="status"><span>${esc(hb.meldung.text)}</span>${hb.meldung.knoepfe.map((k, i) => `<button class="knopf hell klein" data-a="hb-m" data-i="${i}">${esc(k.wort)}</button>`).join('')}<button class="rund klein geist" data-a="hb-m-zu" aria-label="Meldung schließen">${ic('zu')}</button></div>` : '';
 function hbStartKarte(spaeter){
@@ -173,6 +195,11 @@ Object.assign(A, {
   'hb-artikel': e => { tippFertig($('fensterort')); hb.artikel = hb.artikel === e.dataset.k ? null : e.dataset.k || null; stadtNeu(); $('fensterort').querySelector('[data-form=hb-artikel] .feld')?.focus({preventScroll:true}); },
   'hb-artikel-weg': e => { const b = hb.l.echte.find(x => x.id === e.dataset.id), alt = b?.artikel; if (!alt) return; const f = e.closest('form'); if (f) f.dataset.fertig = '1'; hb.artikel = null; hbTun(() => H().artikelSetzen(b.id, alt.filter((_, i) => i !== +e.dataset.nr)), 'Artikel weg. Der Betrag bleibt.', [{ wort:'Rückgängig', tun:() => hbTun(() => H().artikelSetzen(b.id, alt), 'Wieder da.') }]); },
   'hb-ware': e => { tippFertig($('fensterort')); hb.ware = hb.ware === e.dataset.k ? null : e.dataset.k; stadtNeu(); },
+  'hb-bank-an': async () => { try { hb.bankApps = (await hbBank().apps()).apps; hb.bankSuche = ''; stadtNeu(); $('fensterort').querySelector('#hb-bank')?.scrollIntoView({block:'start'}); } catch { toast('Die Liste der Apps war nicht zu bekommen.'); } },
+  'hb-bank-zu': () => { hb.bankApps = undefined; stadtNeu(); },
+  'hb-bank-app': async e => { const konto = document.querySelector('#hb-bank-konto')?.value || hb.l.konten[0]?.id || ''; try { localStorage.setItem('pa_bank_meldung_konto', konto); } catch { /* dann gilt das einzige Konto */ } try { await hbBank().einschalten({ paket:e.dataset.p, name:e.dataset.n }); hb.bankApps = undefined; await hbBankNeu(); if (!hb.bank?.erlaubt) await hbBank().einstellungen(); } catch { toast('Das ließ sich nicht einschalten.'); } },
+  'hb-bank-android': () => hbBank().einstellungen().catch(() => toast('Bitte in Android unter „Benachrichtigungszugriff“ die Private Akte einschalten.')),
+  'hb-bank-aus': async () => { await hbBank().ausschalten().catch(() => {}); hb.bankUnklar = 0; await hbBankNeu(); toast('Aus. Wartende Mitteilungen sind gelöscht, deine Buchungen bleiben.'); },
   'hb-sort': () => { hb.sort = hb.sort === 'name' ? 'betrag' : 'name'; stadtNeu(); },
   'hb-zum-kauf': e => { pm.monat = e.dataset.am.slice(0, 7); hb.tab = 'buchungen'; hb.offen = e.dataset.id; stadtNeu(); $('fensterort').querySelector(`.hb-buchung[data-id="${CSS.escape(e.dataset.id)}"]`)?.scrollIntoView({block:'center'}); },
   'hb-waren-tabelle': () => geben(new Blob(['\ufeff' + H().warenCsv(hb.l, pm.monat)], {type:'text/csv'}), `einkaeufe-${pm.monat}.csv`).catch(err => toast(fehlerText(err))),
@@ -218,7 +245,7 @@ const hbSchonDrin = (id, wo, am, cent) => { const r = H().blick(hb.l, am.slice(0
   return r ? [{ wort:'War im Stand schon drin', tun:() => hbTun(() => H().schonImStand(id), 'Zugeordnet. Der Stand bleibt, wie er war.') }] : []; };
 const hbBonWeg = () => { hb.bon = null; hb.bonText = ''; hb.bonLesung = null; };
 /* Bon aus dem Portemonnaie: ist alles klar, wird sofort gezählt (Klaus: „schon beim Einscannen“). Sonst steht das Gelesene zum Prüfen im Formular. */
-document.addEventListener('input', ev => { if (ev.target.id !== 'hb-suche') return; hb.such = ev.target.value; hb.ware = null; const e = document.querySelector('#hb-waren'); if (e) e.innerHTML = hbWarenListe(); });
+document.addEventListener('input', ev => { if (ev.target.id === 'hb-bank-suche') { hb.bankSuche = ev.target.value; const o = document.querySelector('#hb-bank .hb-apps'), t = document.createElement('div'); t.innerHTML = hbBankKarte(); if (o) o.replaceWith(t.querySelector('.hb-apps')); return; } if (ev.target.id !== 'hb-suche') return; hb.such = ev.target.value; hb.ware = null; const e = document.querySelector('#hb-waren'); if (e) e.innerHTML = hbWarenListe(); });
 document.addEventListener('change', async ev => { const t = ev.target;
   if (t.name === 't' && t.closest?.('[data-form=hb-regel]')) { const m = t.closest('form').querySelector('.hb-nur-selten'); if (m) m.hidden = t.value === '1'; return; }
   if ((t.id !== 'pm-bon' && t.id !== 'pm-bon-datei') || !t.files[0]) return;

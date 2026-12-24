@@ -22,7 +22,7 @@ jobs:
       - name: KI-Kern (src/kikern) – ohne Browser, ohne Netz, erfundene Daten
         run: node tests/kikern.mjs
       - name: Haushaltsbuch rechnet richtig (Stände, Doppeltes, Regelmäßiges, Bons), samt Gegenproben
-        run: node tests/haushalt-rechnen.mjs && node tests/gegenprobe.mjs haushalt-rechnen 1 2 3 4 && node tests/einkauf-rechnen.mjs && node tests/gegenprobe.mjs einkauf-rechnen 1 2 3
+        run: node tests/haushalt-rechnen.mjs && node tests/gegenprobe.mjs haushalt-rechnen 1 2 3 4 && node tests/einkauf-rechnen.mjs && node tests/gegenprobe.mjs einkauf-rechnen 1 2 3 4
       - name: Sprach-Kern gegen seinen Pin (vendor/sprachkern, byte-gleich aus Mein-Rezeptbuch)
         run: node tools/sprachkern-nachziehen.mjs --pruefen
   # Datenschutz und Verlust am gebauten Stand (HS5 22.12.2026): was in die APK und den Windows-Installer geht, nicht nur der Quellstand. Proben mit
@@ -89,7 +89,7 @@ jobs:
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
-        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs
+        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bankmeldung-0970.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
       - name: Text lesen – jede Seite, Datei unverändert
@@ -174,6 +174,7 @@ jobs:
           NUR=handy node tests/gegenprobe.mjs haushalt-0969 1 2 3 || s=1
           node tests/gegenprobe.mjs haushalt-faelle-0969 1 || s=1 # beide: keine Maske, aber hier ist Zeit: „Dokumente“ braucht schon 20 von 25 Minuten
           node tests/gegenprobe.mjs einkauf-0970 1 2 3 || s=1
+          node tests/gegenprobe.mjs bankmeldung-0970 1 2 || s=1
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'

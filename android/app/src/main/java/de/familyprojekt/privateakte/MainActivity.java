@@ -22,6 +22,7 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
         registerPlugin(de.familyprojekt.dateiorganizer.DoUpdatesPlugin.class);
         registerPlugin(de.familyprojekt.familienakte.FamilienakteKalenderPlugin.class);
         registerPlugin(PaTresorPlugin.class);
+        registerPlugin(PaBankPlugin.class);
         // Stapel prüfen (0.9.44): Dauer-Meldung, damit das Lesen großer Stapel bei ausgeschaltetem Bildschirm weiterläuft.
         registerPlugin(de.familyprojekt.familienakte.FamilienakteArbeitPlugin.class);
         // Whisper auf mehreren Kernen bräuchte COOP/COEP auf der Hauptseite (ModellAblage.isolation, von Private Brain im Rahmen bei der

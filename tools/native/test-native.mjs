@@ -61,8 +61,15 @@ const main = lies('android/app/src/main/java/de/familyprojekt/privateakte/MainAc
 const angemeldet = [...main.matchAll(/registerPlugin\(([\w.]+)\.class\)/g)].map((m) => m[1]);
 const liste = Object.entries(QUELLEN.android.dateien).flatMap(([k, d]) => d.map((p) => ({ k, p })));
 // Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor kommt aus dem Klon.
-const EIGENE = ['PaTresorPlugin'];
+const EIGENE = ['PaTresorPlugin', 'PaBankPlugin'];
 soll('Eigene Plugins der Hülle nur die benannten', angemeldet.filter((kl) => !kl.includes('.')).every((kl) => EIGENE.includes(kl)) && EIGENE.every((n) => existsSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n + '.java')));
+{ // 0.9.70 Kartenzahlungen aus den Mitteilungen EINER Bank-App: ab Werk aus, fremde Apps ungelesen verworfen, kein Protokoll, kein Netz
+  const dienst = lies('android/app/src/main/java/de/familyprojekt/privateakte/BankMeldungDienst.java'), alle = ['BankMeldungDienst', 'BankAblage', 'BankMeldungen', 'PaBankPlugin'].map((n) => lies(`android/app/src/main/java/de/familyprojekt/privateakte/${n}.java`)).join('\n'), m = lies('android/app/src/main/AndroidManifest.xml');
+  const aus = (x) => /<service android:name="\.BankMeldungDienst" android:enabled="false" android:exported="true"[^>]*android:permission="android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE"/.test(x), zuerst = (x) => { const k = x.slice(x.indexOf('onNotificationPosted'), x.indexOf('onListenerConnected')); return /!paket\.equals\(s\.getPackageName\(\)\)\) return;/.test(k) && !/getNotification\(\)|extras/.test(k); };
+  soll('Bank-Mitteilungen: Dienst ab Werk abgeschaltet, nur Android darf ihn binden', aus(m) && !aus(m.replace('android:enabled="false" android:exported="true"', 'android:exported="true"')));
+  soll('Bank-Mitteilungen: die App wird geprüft, bevor der Inhalt gelesen wird', zuerst(dienst) && !zuerst(dienst.replace('|| !paket.equals(s.getPackageName())', '')));
+  soll('Bank-Mitteilungen: kein Protokoll, kein Netz, keine Mitteilung wird gelöscht oder beantwortet', !/\bLog\.|System\.out|java\.net|HttpURL|cancelNotification|snooze|PendingIntent|RemoteInput/.test(alle));
+  soll('Android: nicht alle installierten Apps abfragbar', !m.includes('QUERY_ALL_PACKAGES')); }
 // 0.9.63 Handy-Ränder, ein Weg für alle Pro-Apps: FensterRaender.java (byte-gleich, Pin) hält die Seite am Inhalt des Fensters neben Statusleiste, Tasten,
 // Fensterleiste und Tastatur; Capacitors eigener Abstand ist aus, das Paket verlangt kein cover, die Akte misst nichts mehr selbst.
 { const fr = lies('android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java'), sb = cap.plugins?.SystemBars || {}, stile = lies('android/app/src/main/res/values/styles.xml'), farben = lies('android/app/src/main/res/values/colors.xml');

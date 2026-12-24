@@ -13,6 +13,7 @@ import { fachFuer, ladenSchluessel } from "./haushalt/regeln.ts";
 import { bonAuswerten, bonKlar, bonVerdacht, stapelVerdacht, type Bon } from "./haushalt/bon.ts";
 import { artikelLesen, artikelRest, artikelSchluessel, stueckpreis, waren, type Artikel } from "./haushalt/artikel.ts";
 import { blaetterTeilen, type Blatt } from "./haushalt/blatt.ts";
+import { meldungLesen, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
 
 type Satz = { id: string; recordType: string; status: string; createdAt: string; updatedAt: string; source?: string | null; data: Record<string, unknown> };
@@ -48,7 +49,7 @@ function buchAus(records: Satz[]): Buch {
 }
 const buchDaten = (b: Buch) => ({ title: "Haushaltsbuch", haushaltsbuch: true, faecher: b.faecher, gelernt: b.gelernt, regelmaessig: b.regelmaessig, weg: b.weg, anker: b.anker, start: b.start, gesehen: b.gesehen, offen: b.offen, namen: b.namen });
 /** Buchung mit dem, was auf dem Bon stand. `teil`/`seite`: der wievielte Bon in einem Stapel. */
-export type Einkauf = Buchung & { artikel?: Artikel[]; seite?: number; teil?: number };
+export type Einkauf = Buchung & { artikel?: Artikel[]; seite?: number; teil?: number; /** von der Bank-App gemeldet */ meldung?: boolean };
 const teilVon = (k: string) => { const i = k.lastIndexOf("#"); return i < 0 ? { dok: k, teil: undefined } : { dok: k.slice(0, i), teil: Number(k.slice(i + 1)) || undefined }; };
 const alsArtikel = (l: unknown): Artikel[] => (Array.isArray(l) ? l : []).slice(0, 200).map((x) => ({ n: text(x?.n, 80) || "Ohne Namen", a: Number(x?.a) > 0 ? Math.round(Number(x.a) * 1000) / 1000 : 1, c: Math.round(Number(x?.c)) || 0, ...(Number(x?.m) > 0 ? { m: Number(x.m), e: text(x.e, 10) } : {}), ...(x?.x ? { x: 1 as const } : {}) }));
 function buchungenAus(records: Satz[], relations: Bezug[], konten: ReadonlySet<string>): Einkauf[] {
@@ -59,7 +60,7 @@ function buchungenAus(records: Satz[], relations: Bezug[], konten: ReadonlySet<s
     return { id: r.id, wo: bank ? String(d.konto) : BAR, am: String(d.am || r.createdAt.slice(0, 10)), cent: (d.richtung === "rein" ? 1 : -1) * (Number(d.amountCents) || 0), titel: String(d.title || ""), gegen: String(d.gegen || ""),
       angelegt: String(d.eingang || r.createdAt), stand: ((d.stand as Stand) || (r.source === "Kontoauszug" ? "bestaetigt" : "")) as Stand, umbuchung: bank ? !!d.zurKasse : !!d.vomKonto, fach: (d.fach as string) || undefined, wofuer: String(d.wofuer || ""),
       bon: beleg.get(r.id) || null, auszug: auszug.get(r.id) || null, gebucht: (d.gebucht as string) || undefined, regel: (d.regel as string) || undefined, vielleicht: (d.vielleicht as string) || undefined,
-      ...(Array.isArray(d.artikel) ? { artikel: d.artikel as Artikel[] } : {}), ...(d.seite ? { seite: Number(d.seite) } : {}), ...(d.teil ? { teil: Number(d.teil) } : {}) };
+      ...(Array.isArray(d.artikel) ? { artikel: d.artikel as Artikel[] } : {}), ...(d.meldung ? { meldung: true } : {}), ...(d.seite ? { seite: Number(d.seite) } : {}), ...(d.teil ? { teil: Number(d.teil) } : {}) };
   }).sort((a, b) => a.am.localeCompare(b.am) || a.angelegt.localeCompare(b.angelegt));
 }
 export const fachVon = (buch: Buch) => (b: Buchung) => b.fach || fachFuer(`${b.gegen} ${b.titel} ${b.wofuer || ""}`, buch.gelernt);
@@ -120,6 +121,9 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     const { dok, teil } = teilVon(schl); buch.gesehen[schl] = "ja"; const merk = buch.offen[schl]; delete buch.offen[schl]; const artikel = e.artikel || merk?.artikel || [], seite = e.seite || merk?.seite;
     const da = akte.relations.filter((r) => r.toId === dok && r.fromType === "payment").map((r) => akte.records.find((x) => x.id === r.fromId && lebt(x))).find((x) => x && (x.data.teil || undefined) === teil); if (da) return { id: da.id, angehaengt: true };
     const dazu = (r: Satz) => { if (artikel.length) r.data.artikel = alsArtikel(artikel); if (teil) r.data.teil = teil; if (seite && seite > 1) r.data.seite = seite; verknuepfen(r.id, dok, "Beleg"); };
+    // Die Bank-App hat die Zahlung schon gemeldet: gleicher Betrag am selben Tag reicht, der Laden heißt dort oft anders als auf dem Bon
+    if (e.wo !== BAR && e.cent < 0) { const m = zurMeldung({ cent: -e.cent, laden: e.titel, tag: e.am }, buchungen().filter((b) => b.wo === e.wo && b.meldung && !b.bon && b.cent < 0).map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` })));
+      if (m.id) { const r = satz(m.id); if (e.fach) r.data.fach = e.fach; if (r.data.title === r.data.gegen && e.titel && e.titel !== "Einkauf") r.data.title = text(e.titel); dazu(r); return { id: r.id, angehaengt: true }; } }
     // Bar: von Hand Eingetragenes höchstens zwei Tage daneben; Karte: der Auszug bucht oft später
     const p = abgleichen([{ am: e.am, cent: e.cent, titel: e.titel, gegen: "" }], buchungen().filter((b) => b.wo === e.wo && !b.bon && !b.umbuchung && (e.wo !== BAR || Math.abs(tageZwischen(b.am, e.am)) <= 2)).map((b) => ({ ...b, am: b.am > e.am && Date.parse(b.am) - Date.parse(e.am) <= 10 * 86400000 ? e.am : b.am })));
     if (p[0]?.sicher) { const r = satz(p[0].buchung); if (e.fach) r.data.fach = e.fach; dazu(r); return { id: r.id, angehaengt: true }; }
@@ -131,6 +135,9 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     for (const f of funde) { const schl = f.teil ? `${f.dok}#${f.teil}` : f.dok, b = f.bon, titel = b.laden || "Einkauf"; if (buch.gesehen[schl] || buch.offen[schl]) continue;
       if (b.tag && buch.start && b.tag < buch.start.am) { buch.gesehen[schl] = "alt"; alt++; continue; }
       const bekannt = b.cent !== null && h.buchungen().some((x) => x.bon && Math.abs(x.cent) === b.cent && (!b.tag || x.am === b.tag));
+      // Die Bank-App hat genau diesen Betrag an dem Tag gemeldet: damit sind Zahlart, Konto und Summe geklärt
+      if (b.cent !== null && b.tag && !b.rueckgabe && (!b.zahlart || b.zahlart === "karte") && !bekannt) { const da = h.buchungen().filter((x) => x.meldung && !x.bon && x.cent < 0), m = zurMeldung({ cent: b.cent, laden: titel, tag: b.tag }, da.map((x) => ({ id: x.id, am: x.am, cent: x.cent, name: `${x.titel} ${x.gegen}` }))), y = da.find((x) => x.id === m.id);
+        if (y) { gezaehlt.push({ id: zaehlen(h, schl, { cent: -b.cent, wo: y.wo, titel, am: b.tag, artikel: f.artikel, seite: f.seite }).id, titel, cent: -b.cent }); continue; } }
       if (bonKlar(b) && !bekannt && (b.zahlart === "bar" || konto)) { const cent = -b.cent!; gezaehlt.push({ id: zaehlen(h, schl, { cent, wo: b.zahlart === "bar" ? BAR : konto!, titel, am: b.tag!, artikel: f.artikel, seite: f.seite }).id, titel, cent }); continue; }
       buch.offen[schl] = { bon: b, titel, grund: grundVon(b, bekannt, konten.length), artikel: f.artikel, seite: f.seite, ...(f.teil ? { teil: f.teil } : {}) };
     }
@@ -300,6 +307,20 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       for (const b of n.echte) if (b.vielleicht) { const a = n.alle.find((y) => y.id === b.vielleicht); if (a) fragen.push({ art: "doppelt", id: b.id, andere: a.id, titel: b.gegen || b.titel, anderer: a.titel, cent: b.cent, am: a.am }); }
       for (const [k, x] of Object.entries(n.buch.offen)) if (!n.buch.gesehen[k] && da.has(teilVon(k).dok)) fragen.push({ art: "bon", id: k, titel: x.titel, bon: x.bon, grund: x.grund, seite: x.seite, ...(x.teil ? { teil: x.teil } : {}) });
       return { gezaehlt, alt, fragen };
+    },
+    // ---------- Meldungen der Bank-App ----------
+    /** Gemeldete Kartenzahlungen, alle in einem Schreiben. Jede zählt einmal: zuerst beantwortet sie die Frage zu einem Bon („Wie bezahlt?“), dann hängt sie sich an die Buchung, die schon dasteht,
+     *  sonst wird sie eine vorgemerkte Ausgabe. `null`: noch kein Anfang oder kein Konto – die Meldungen bleiben dann beim Gerät liegen. */
+    async meldungenAufnehmen(l: Roh[], konto: string): Promise<{ neu: Array<{ id: string; titel: string; cent: number }>; angehaengt: number; unklar: number } | null> {
+      const x = await H.lesen(); if (!x.buch.start || !x.konten.some((k) => k.id === konto)) return null; const aus = { neu: [] as Array<{ id: string; titel: string; cent: number }>, angehaengt: 0, unklar: 0 }; if (!l.length) return aus;
+      return schreiben("Kartenzahlungen gemeldet", (h) => { const { akte, buch, neu, satz, buchungen } = h, da = new Set(akte.records.map((r) => String(r.data.meldung || "")).filter(Boolean)); // auch herausgenommene: sie kommen nicht wieder
+        for (const m of [...l].sort((a, b) => a.zeit - b.zeit)) { if (da.has(m.id)) continue; const z = meldungLesen(m); if (!z) { aus.unklar++; continue; } if (z.tag < buch.start!.am) continue; da.add(m.id); const laden = z.laden || "Kartenzahlung";
+          const frage = Object.entries(buch.offen).filter(([k, f]) => !buch.gesehen[k] && f.bon.cent === z.cent && !f.bon.rueckgabe && (f.bon.zahlart === "" || f.bon.zahlart === "karte") && (!f.bon.tag || Math.abs(tageZwischen(f.bon.tag, z.tag)) <= 1));
+          if (frage.length === 1) { const [k, f] = frage[0], r = zaehlen(h, k, { cent: -z.cent, wo: konto, titel: f.titel, am: f.bon.tag || z.tag }); satz(r.id).data.meldung = m.id; aus.angehaengt++; continue; }
+          const p = zurMeldung(z, buchungen().filter((b) => b.wo === konto && b.cent < 0 && !b.meldung && !b.umbuchung).map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` })));
+          if (p.id) { satz(p.id).data.meldung = m.id; aus.angehaengt++; continue; }
+          const e = { wo: konto, cent: -z.cent, titel: laden, gegen: laden, am: z.tag, stand: "vorgemerkt" as const }, r = neu("payment", { ...zahlung({ ...e, regel: regelZu(h, e) }), meldung: m.id, eingang: new Date(m.zeit).toISOString(), ...(p.offen ? { vielleicht: p.offen } : {}) }, "Portemonnaie"); aus.neu.push({ id: r.id, titel: laden, cent: -z.cent }); }
+        return aus; });
     },
     // ---------- Was habe ich gekauft ----------
     /** Artikel für schon gezählte Bons nachlesen (Bestand aus 0.9.69), höchstens `n` auf einmal. Gibt zurück, wie viele noch fehlen. */

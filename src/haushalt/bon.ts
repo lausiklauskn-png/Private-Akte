@@ -45,7 +45,7 @@ function ladenVon(zeilen: string[]): string {
   for (const roh of zeilen.slice(0, 6)) {
     const z = roh.replace(/[^\p{L}\p{N}&.,'’ -]/gu, " ").replace(/\s+/g, " ").trim();
     if ((z.match(/\p{L}/gu) || []).length < 3 || /^\d/.test(z)) continue;
-    if (/stra(?:ß|ss)e|str\.|\bplatz\b|\bweg\b|\d{5}|tel\.?|telefon|www\.|\bust\b|steuer|kassenbon|quittung|beleg|rechnung|datum|herzlich|willkommen|öffnungszeit/i.test(z)) continue;
+    if (/stra(?:ß|ss)e|str\.|(?:platz|weg|allee|gasse)\s*\d|^bon\b|\bkasse\s*\d|\bbon-?\s?nr|\d{5}|tel\.?|telefon|www\.|\bust\b|steuer|kassenbon|quittung|beleg|rechnung|datum|herzlich|willkommen|öffnungszeit/i.test(z)) continue;
     if (betraege(z).length) continue;
     const t = z.replace(/[.,' -]+$/, "").slice(0, 60);
     return t === t.toLocaleUpperCase("de") ? t.toLocaleLowerCase("de").replace(/(^|[\s&-])(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase("de")) : t;

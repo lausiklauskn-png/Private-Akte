@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Kartenzahlungen aus den Mitteilungen der Bank-App (24.12.2026, HS-GELD; Klaus: „nur Abbuchungen, damit ich sofort sehen kann, ob meine Karte benutzt wurde“) – Zweig `claude/pa-bankmeldungen`, für 0.9.70, nicht ausgegeben
+
+- **Nur Android, ab Werk aus.** `BankMeldungDienst` (Manifest `enabled="false"`), `BankAblage` (verschlüsselt, Schlüssel im Schlüsselspeicher, kein Backup), `BankMeldungen` (ohne Android prüfbar), Plugin `PaBank`. Portemonnaie › Konto › „Kartenzahlungen sofort sehen“: App wählen, dann in Android erlauben.
+  **⛔ Regel: der Paketname wird vor jedem Blick in den Inhalt geprüft; kein Protokoll, kein Netz, keine Mitteilung wird gelöscht oder beantwortet.** TANs, Codes, Freigaben werden nie aufgehoben. `test-native` prüft das.
+- **Zählt einmal:** Die Mitteilung beantwortet die offene Frage zu einem Bon, hängt sich an eine vorhandene Buchung oder wird „vorgemerkt“; ein späterer Bon oder Auszug hängt sich an. Name egal, wenn Betrag und Tag eindeutig sind (`zurMeldung`), sonst Frage. **Regel: quittiert wird erst nach dem Schreiben;** die Kennung bleibt an der Buchung (`meldung`), auch Herausgenommenes kommt nicht wieder.
+- **Grenzen:** fremde Währung, Abheben und zwei Beträge in einer Mitteilung werden nicht gebucht (bringt der Auszug). Handy und Tablet zählen noch getrennt (Briefkasten fehlt): bis dahin nur auf EINEM Gerät einschalten. Java nur in der CI gebaut, Wortlaut der echten Bank und Gerät ungeprüft. Neue Zeile in der Datenschutzerklärung, Klaus noch zeigen.
+- Proben `tests/bankmeldung-0970.cjs` 32 (gestelltes Plugin; GEGEN=1, 2 → rot), `einkauf-rechnen` GEGEN=4, `BankMeldungenTest.java` 4, Fotos `docs/vorschau/bankmeldung-0970/`.
+
 ## Was habe ich gekauft (24.12.2026, HS-GELD; Klaus: „sodass ich am Ende eine Liste habe von den Dingen, die ich eingekauft habe … als Serienscan, also als Stapel“) – Zweig `claude/pa-haushaltsbuch-2`, für 0.9.70, **Fassung noch nicht erhöht**, nicht ausgegeben
 
 - **Artikel** liest der Bon-Leser aus Mein-Rezeptbuch (Klon `rezeptbuch` @ `ebf8b2a`, nur `bon.mjs`, `kosten.mjs`, `LICENSE`; Verbesserungen dort), `src/haushalt/artikel.ts` rechnet in Cent und hält sie gegen die Endsumme. **Regel: der Rest steht als „Nicht gelesen“ da, nie erfunden; Artikel berichtigen ändert nie den Betrag der Buchung.**

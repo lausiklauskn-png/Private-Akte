@@ -1,10 +1,10 @@
 // Haushaltsbuch, „Was habe ich gekauft“ (0.9.70), Rechenteil: Artikel vom Bon, mehrere Bons auf einem Blatt oder im Stapel, Prüfcode. Ohne Browser, ohne Netz.
 // Alle Läden, Artikel und Beträge sind erfunden. Code 1 = etwas ist rot.
-//   GEGEN=1  ein Stapel ist ein Bon (bis 0.9.69)     GEGEN=2  Artikel ohne Vergleich mit der Endsumme     GEGEN=3  Prüfcode wird nicht gelesen
+//   GEGEN=1  ein Stapel ist ein Bon (bis 0.9.69)     GEGEN=2  Artikel ohne Vergleich mit der Endsumme     GEGEN=3  Prüfcode wird nicht gelesen     GEGEN=4  jede Mitteilung mit Betrag ist eine Zahlung
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 const GEGEN = process.env.GEGEN || '', w = fileURLToPath(new URL('..', import.meta.url));
-const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
+const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/meldung.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
 const H = { ...(await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))) };
 let gruen = 0; const rot = [];
 const soll = (ok, was) => { if (ok) gruen++; else { rot.push(was); console.log('🔴', was); } };
@@ -12,6 +12,7 @@ const gleich = (a, b, was) => soll(JSON.stringify(a) === JSON.stringify(b), `${w
 if (GEGEN === '1') H.blaetterTeilen = bl => [{ text: bl.flatMap(b => H.zeilenAus(b.worte).map(z => z.w.map(x => x.t).join(' '))).join('\n'), seite: 1 }];
 if (GEGEN === '2') H.artikelRest = () => 0;
 if (GEGEN === '3') H.codeLesen = () => null;
+if (GEGEN === '4') H.meldungLesen = m => { const b = /(\d+),(\d\d)/.exec(m.text); return b && { cent: +b[1] * 100 + +b[2], laden: '', tag: '2026-12-24' }; };
 
 // ---------- erfundene Bons ----------
 const eu = c => (c / 100).toFixed(2).replace('.', ',');
@@ -65,5 +66,12 @@ gleich(H.codeLesen(code('5.13:Bar')), { cent: 513, zahlart: 'bar', tag: '2026-12
 gleich(H.codeLesen(code('5.13:Unbar:EUR'))?.zahlart, 'karte', 'Prüfcode: Karte'); gleich([H.codeLesen(code('5.13:Bar:CHF')), H.codeLesen('https://example.test/'), H.codeLesen('BCD;002;1;SCT;;;;'), H.codeLesen(code('x'))], [null, null, null, null], 'fremde Codes zählen nicht');
 { const b = H.bonAuswerten('MARKT MUSTER\nSUMME ?,??\nTSE Signatur 12\nKasse 1', heute), c = H.codeLesen(code('5.13:Bar')); soll(c && H.bonKlar(H.bonMitCode(b, c, heute)), 'unlesbare Summe: der Prüfcode macht den Bon klar');
   const a = H.bonAuswerten(text(B), heute); soll(c && !H.bonKlar(H.bonMitCode(a, c, heute)), 'Bon und Code nennen verschiedene Beträge: Frage'); }
+
+// ---------- Mitteilungen der Bank-App ----------
+{ const zeit = new Date(2026, 11, 24, 18, 30).getTime(), M = (text, titel = 'Kartenzahlung autorisiert') => { const r = H.meldungLesen({ id: 'x', titel, text, zeit }); return r && [r.cent, r.laden, r.tag]; };
+  for (const [t, s, k] of [['12,34 EUR, MARKT BEISP, Musterstadt, 24.12.2026, 18:29', [1234, 'MARKT BEISP', '2026-12-24']], ['1.234,56 EUR, H&M 123, Musterstadt, 23.12.2026', [123456, 'H&M 123', '2026-12-23']], ['Sie haben 7,99 € bei Bäckerei Muster bezahlt.', [799, 'Bäckerei Muster', '2026-12-24'], 'Bank'], ['Zahlung über 45.00 EUR an TANKE MUSTER am 24.12. autorisiert', [4500, 'TANKE MUSTER', '2026-12-24'], 'Kreditkarte'], ['€ 3,20 KIOSK MUSTER · 18:20', [320, 'KIOSK MUSTER', '2026-12-24']], ['5,00 EUR, dm, Musterstadt, 24.12.26', [500, 'dm', '2026-12-24']], ['EUR 8,50 Parkhaus Mitte 24.12.2026', [850, 'Parkhaus Mitte', '2026-12-24']], ['9,10 EUR', [910, '', '2026-12-24']]]) gleich(M(t, k), s, `Mitteilung „${t}“`);
+  for (const [t, k] of [['12,34 EUR, MARKT', 'Kartenzahlung abgelehnt'], ['Ihre TAN 123456 für 12,34 EUR Kartenzahlung', 'TAN'], ['12,34 USD, SHOP'], ['12,34 EUR (13,50 EUR), SHOP'], ['Jetzt 50,00 EUR sichern mit Visa', 'Neuigkeiten'], ['1.200,00 EUR Gehalt', 'Geldeingang'], ['Storno Kartenzahlung 12,34 EUR'], ['Bargeldauszahlung 50,00 EUR mit Karte', 'Konto']]) gleich(M(t, k), null, `keine Zahlung: „${k || ''} ${t}“`);
+  const k = (id, am, cent, name) => ({ id, am, cent, name }), z = { cent: 1234, laden: 'MARKT BEISP', tag: '2026-12-24' }; gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Supermarkt am Platz')]), { id: 'a', offen: null }, 'ein Einkauf mit dem Betrag: der ist es, auch mit anderem Namen'); gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Kiosk'), k('b', '2026-12-24', -1234, 'Markt Beispiel')]).id, 'b', 'zwei: der Name entscheidet');
+  gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Kiosk'), k('b', '2026-12-23', -1234, 'Imbiss')]), { id: null, offen: 'a' }, 'zwei ohne passenden Namen: Frage'); gleich(H.zurMeldung(z, [k('a', '2026-12-20', -1234, 'Markt Beispiel')]).id, null, 'vier Tage daneben ist ein anderer Einkauf'); }
 
 console.log(`${rot.length ? '🔴' : '🟢'} einkauf-rechnen: ${gruen} grün, ${rot.length} rot`); process.exit(rot.length ? 1 : 0);
