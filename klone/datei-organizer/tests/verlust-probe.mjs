@@ -56,7 +56,7 @@ async function umgebung(g, soll) {
   const auf = async (hash) => { const p = await k.newPage(); p.setDefaultTimeout(9000); p.on("dialog", (d) => void d.accept()); p.on("pageerror", (e) => soll(`Fehler in der Seite: ${String(e).slice(0, 160)}`, false)); await p.goto(basis + hash); return p; };
   return { k, auf };
 }
-const dazu = async (p, ...namen) => { await p.evaluate(() => { location.hash = "ordner"; }); await p.locator("[data-dateien-eingabe]").setInputFiles(namen.map((n) => ({ name: `${n}.txt`, mimeType: "text/plain", buffer: Buffer.from(`Erfundene Notiz ${n}`) }))); await p.locator("text=" + `${namen.at(-1)}.txt`).first().waitFor(); };
+const dazu = async (p, ...namen) => { await p.evaluate(() => { location.hash = "ordner"; }); await p.locator("[data-dateien-eingabe]").setInputFiles(namen.map((n) => ({ name: `${n}.txt`, mimeType: "text/plain", buffer: Buffer.from(`Erfundene Notiz ${n}`) }))); await p.locator("[data-ordner-name]", { hasText: namen.at(-1) }).first().waitFor(); };
 async function mitKarte(p, g) { await p.locator("[data-arbeit-waehlen]").first().click(); await p.waitForSelector("[data-arbeit-pfad]"); await dazu(p, "eins", "zwei"); return bis(() => g.liste().length === 2); }
 
 async function teilA() {

@@ -45,7 +45,7 @@ await teil("Mit großer KI sortieren, Kopieren", async () => {
   if (FOTOS) await p.screenshot({ path: join(BILD, "fremdsprache-1280x800.png") });
   await p.keyboard.press("Enter"); await p.waitForFunction(() => window.__raus.length > 0); const a = await raus(p);
   soll("Nein: nur der englische Brief bleibt zurück, der deutsche geht", /Abschlag/.test(a) && !/Meadow|please pay/.test(a), a.length);
-  soll("… und steht mit Grund in der Liste „Nicht an die KI gegangen“", /letter\.txt[\s\S]*anderen Sprache/.test(await p.evaluate(() => document.body.innerText)));
+  soll("… und steht mit Grund in der Liste „Nicht an die KI gegangen“", /letter(?:\.txt)?[\s\S]*anderen Sprache/.test(await p.evaluate(() => document.body.innerText)));
   // verworfen und neu erstellt: die Dateien stehen jetzt in anderer Folge – ein anderer Brief mit derselben Nummer darf nicht still fehlen, und das Nein ist nicht für immer
   await p.locator("[data-ki-verwerfen]").click(); await p.evaluate(() => { window.__raus = []; }); await p.locator("[data-ki-handlung]").first().click(); await p.locator("[data-ki-ziel]").first().waitFor(); await p.locator("[data-ki-ziel]").first().click(); const wieder = await da(p);
   await p.locator("[data-fremd-ja]").click(); await p.waitForFunction(() => window.__raus.length > 0); const b = await raus(p); soll("Nach „Verwerfen“ wird neu gefragt, Ja nimmt beide mit", wieder === 1 && /Abschlag/.test(b) && /please pay/.test(b)); await k.close();

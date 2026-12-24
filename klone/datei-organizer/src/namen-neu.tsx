@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { AppZustand } from "./app.tsx";
 import { ungenau } from "../lib/ungenau.ts";
 import { AlleHaken } from "./ui.tsx";
+import { ohneEndung } from "./namens-vorschlag.ts";
 import { namenVorschau } from "./namen-ziehen.ts";
 
 const ZU = 8, SCHRITT = 200;
@@ -21,7 +22,7 @@ export function NamenNeu({ z, pfade, fertig, angebot }: { z: AppZustand; pfade: 
     {!v.zeilen.length ? <p className="leise" style={{ margin: "4px 0" }}>Nichts zu ändern.</p> : <>
       {v.zeilen.length > 1 && <AlleHaken gesamt={v.zeilen.length} gewaehlt={an.length} setzen={(x) => setAus(x ? new Set() : new Set(v.zeilen.map((y) => y.pfad)))} data="data-namen-alle"/>}
       <ul className="vorbild-liste" data-namen-liste>{v.zeilen.slice(0, max).map((x) => <li key={x.pfad}><label className="namen-zeile"><input type="checkbox" checked={!aus.has(x.pfad)} onChange={(e) => setAus((s) => { const n = new Set(s); if (e.target.checked) n.delete(x.pfad); else n.add(x.pfad); return n; })} data-namen-wahl={x.pfad}/>
-        <span><span className="leise">{x.alt}{x.vonHand ? " (von dir)" : ""} →</span> <b>{x.neu}</b>{x.fehlt.length > 0 && <span className="leise" data-namen-fehlt> · {x.fehlt.join(" · ")}</span>}</span></label></li>)}</ul>
+        <span><span className="leise">{ohneEndung(x.alt)}{x.vonHand ? " (von dir)" : ""} →</span> <b>{ohneEndung(x.neu)}</b>{x.fehlt.length > 0 && <span className="leise" data-namen-fehlt> · {x.fehlt.join(" · ")}</span>}</span></label></li>)}</ul>
       {v.zeilen.length > max && <button type="button" className="text-link" onClick={() => setMax(max === ZU ? SCHRITT : max + SCHRITT)} data-namen-mehr>{Math.min(v.zeilen.length - max, max === ZU ? SCHRITT - ZU : SCHRITT)} weitere zeigen ▾</button>}</>}
     <div className="button-row" style={{ marginTop: 6 }}>
       {v.zeilen.length > 0 && <button type="button" className="button klein primary" disabled={!an.length} onClick={() => { z.namenSetzen(new Map(an.map((x) => [x.pfad, x.neu]))); fertig(); }} data-namen-ja>{an.length === 1 ? "Name ändern" : `${an.length} Namen ändern`}</button>}

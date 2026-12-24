@@ -143,11 +143,15 @@ const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:''
 
 /* ---------- Helfer ---------- */
 let toastZeit;
-/* Arbeitszeichen (0.9.69): dauert etwas länger als 0,3 s, wird der Mauszeiger zum Rechenrad und unten steht ein kleines drehendes Zeichen mit Text. Aufruf: const fertig = arbeitet('Speichert …'); … fertig();
+/* Arbeitszeichen (0.9.69): dauert etwas länger als 0,3 s, wird der Mauszeiger zum Rechenrad dreht sich ein Ring ums Logo und auf der Versionszeile steht ein kurzes Wort. Aufruf: const fertig = arbeitet('Speichert …'); … fertig();
    Das Zeichen dreht sich über eine reine Verschiebe-Animation weiter, auch wenn die Seite gerade rechnet. Beim Start steht es schon in index.html. */
-const arbeit = { offen:new Map(), nr:0 };
-function arbeitZeigen(){ const o = $('pa-arbeitet'), l = [...arbeit.offen.values()].filter(x => x.an); if (!o) return; const an = l.length > 0; if (an) o.querySelector('span').textContent = l[l.length - 1].text; o.classList.toggle('an', an); document.documentElement.classList.toggle('pa-arbeitet', an); }
-function arbeitet(text, ab = 300){ const nr = ++arbeit.nr, x = { text, an:!ab || $('pa-arbeitet')?.classList.contains('an') }; arbeit.offen.set(nr, x); if (x.an) arbeitZeigen(); else x.uhr = setTimeout(() => { x.an = true; arbeitZeigen(); }, ab); return () => { clearTimeout(x.uhr); if (arbeit.offen.delete(nr)) arbeitZeigen(); }; }
+/* Wie in der Familienakte 2.28.143: viele kurze Arbeiten hintereinander gelten als eine (NACHLAUF) – jedes An und Aus lässt den Browser die ganze Seite neu rechnen –, und neben der
+   Zeile „k von n“ beim Übernehmen schweigt das Zeichen: nie zwei Anzeigen für denselben Vorgang. */
+const arbeit = { offen:new Map(), nr:0, aus:0 }, NACHLAUF = 240;
+function arbeitZeigen(){ const o = $('pa-arbeitet'); if (!o) return; const l = ord.laeuft ? [] : [...arbeit.offen.values()].filter(x => x.an), an = l.length > 0, t = o.querySelector('span'); clearTimeout(arbeit.aus);
+  if (!an) { if (o.classList.contains('an')) arbeit.aus = setTimeout(() => { o.classList.remove('an'); document.documentElement.classList.remove('pa-arbeitet'); }, NACHLAUF); return; }
+  const w = l[l.length - 1].text; if (t.textContent !== w) t.textContent = w; if (!o.classList.contains('an')) o.classList.add('an'); const h = document.documentElement; if (!h.classList.contains('pa-arbeitet')) h.classList.add('pa-arbeitet'); }
+function arbeitet(text, ab = 300){ const nr = ++arbeit.nr, x = { text, an:!ab || $('pa-arbeitet')?.classList.contains('an') }; arbeit.offen.set(nr, x); if (x.an) arbeitZeigen(); else x.uhr = setTimeout(() => { x.an = true; arbeitZeigen(); }, ab); return () => { clearTimeout(x.uhr); if (arbeit.offen.delete(nr) && x.an) arbeitZeigen(); }; }
 function toast(t){ $('toast').textContent = t; clearTimeout(toastZeit); toastZeit = setTimeout(() => $('toast').textContent = '', 5200); }
 const ort = d => `${bereich(d.bereich).name} / ${d.vorgang}`;
 const SYN = {auf:'',aus:'',mit:'',von:'',vom:'',bei:'',nach:'',den:'',dem:'',des:'',einer:'',einem:'',oder:'',wann:'',welche:'',gibt:'',ist:'',sind:'',habe:'',hat:'',finde:'',was:'',wie:'',wo:'',und:'',für:'',fürs:'',ein:'',eine:'',einen:'',dokumente:'',unterlagen:'',alles:'',zur:'',zum:'',der:'',die:'',das:'',meine:'',mein:'',ich:'',brauche:'',nebenkostenabrechnung:'nebenkosten',gesundheitsunterlagen:'gesundheit',arzt:'gesundheit',wohnung:'wohnen',miete:'miet',auto:'auto',steuern:'steuer',notizen:'notiz'};
@@ -1106,6 +1110,7 @@ async function echtLaden1(){
   if (stand) { if (stand.termine) { echt.termine = stand.termine.termine; echt.notizen = stand.termine.notizen; } echt.naechstes = stand.naechstes || echt.naechstes || []; echt.gleich = stand.gleich || null; akFelderNeu(); glockeNeu(); } else await termineLaden();
   navZeigen(); if (s.ansicht !== 'baum' && !sprech.an) mainZeigen();
   if (window.PADok && !fehler) PADok.nachtragen(); /* Striche, die ein Abbruch der App liegen ließ (0.9.63) */
+  if (T() && liste.length) setTimeout(() => { if (lauf === echtLauf) T().sucheVorbereiten(liste, () => lauf !== echtLauf); }, 1200); /* damit auch das erste „Finden“ gleich antwortet */
   aehnlichRechnen(); if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
 }
 /* Fundstelle am Treffer (Klaus 17.11.): der Satz, in dem es gefunden wurde, mit der Seite. */
@@ -1225,7 +1230,8 @@ const echtBezug = d => AK().bezug[d.id] || {akten:[], personen:[], absender:[]};
 const personName = id => (AK().personen.find(p => p.id === id) || {}).name || '';
 const akteVon = id => AK().akten.find(a => a.id === id);
 const nameKern = a => String(a).replace(/\s+/g, ' ').trim().toLocaleLowerCase('de'), gleichName = (a, b) => nameKern(a) === nameKern(b);
-const echtPersonen = d => { const b = echtBezug(d).personen.map(personName).filter(Boolean); if (b.length) return b; const n = notizAngabe(d, 'Person'); return n ? [n] : []; };
+const personenGenannt = jeStand(() => new Map());
+const echtPersonen = d => { const b = echtBezug(d).personen.map(personName).filter(Boolean); if (b.length) return b; const n = notizAngabe(d, 'Person'); if (!n) return []; const m = personenGenannt(); if (!m.has(n)) m.set(n, T().akten.personGenannt(n, AK().personen)); return [m.get(n)]; }; // „Max Mustermann“ aus der Notiz steht bei „Max Peter Mustermann“ (0.9.69)
 /* Absender, die nur Reste einer HTML-Datei sind („doctype html>“ – so las der Organizer vor 0.4.24 HTML-Dateien), nicht zeigen (Klaus 21.11.). */
 const keinMarkup = v => v && !/doctype|[<>]/i.test(v) ? v : '';
 const echtAbsender = d => keinMarkup(echtBezug(d).absender[0]) || keinMarkup(notizAngabe(d, 'Absender'));
@@ -1438,10 +1444,19 @@ function zuordnenFelder(d = null){
    <fieldset class="zuordnen"><legend>Akte</legend><div class="chips">${ak.akten.map(a => haken('za', a.id, a.titel + (a.person ? ' · ' + personName(a.person) : ''), b.akten.includes(a.id))).join('')}<input class="feld schmal" name="za_neu" placeholder="neue Akte, darf leer bleiben" maxlength="120" autocomplete="off"></div></fieldset>
    <label>Absender <input class="feld" name="zabs" list="za-absender" value="${esc(abs)}" maxlength="120" autocomplete="off" placeholder="darf leer bleiben"></label><datalist id="za-absender">${ak.absender.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
 }
+/* Eine neue Person nur, wenn es sie noch nicht gibt (0.9.69): passt der Name zu genau einer („Max Mustermann“ / „Max Peter Mustermann“), ist sie es; ist es nicht eindeutig, wird gefragt. null = neu anlegen. */
+async function personKlaeren(name, f){
+  const g = await T().akten.personGleich(name); if (g.art === 'neu') return null;
+  if (g.art === 'gleich') { const n = personName(g.id); if (!gleichName(n, name)) toast(`„${name}“ ist „${n}“, die es schon gibt.`); return g.id; }
+  return new Promise(ok => { const b = document.createElement('div'); b.className = 'frage-box'; b.dataset.personFrage = '1'; b.setAttribute('role', 'alertdialog');
+    b.innerHTML = `<p>Ist „${esc(name)}“ eine dieser Personen?</p><div class="reihe">${g.ids.map(id => `<button type="button" class="knopf hell" data-p="${esc(id)}">${esc(personName(id))}</button>`).join('')}<button type="button" class="knopf hell" data-p="">Neue Person</button></div>`;
+    f.appendChild(b); b.scrollIntoView({block:'nearest'}); document.documentElement.classList.add('pa-fragt');
+    b.addEventListener('click', ev => { const k = ev.target.closest('[data-p]'); if (!k) return; ev.stopPropagation(); b.remove(); document.documentElement.classList.remove('pa-fragt'); ok(k.dataset.p || null); }); });
+}
 async function zuordnenLesen(f){
   const ak = AK(), personen = [...f.querySelectorAll('input[name=zp]:checked')].map(i => i.value), akten = [...f.querySelectorAll('input[name=za]:checked')].map(i => i.value);
   const pNeu = (f.zp_neu && f.zp_neu.value || '').replace(/\s+/g, ' ').trim(), aNeu = (f.za_neu && f.za_neu.value || '').replace(/\s+/g, ' ').trim();
-  if (pNeu) { const da = ak.personen.find(p => gleichName(p.name, pNeu)); personen.push(da ? da.id : await T().akten.personAnlegen(pNeu)); }
+  if (pNeu) personen.push(await personKlaeren(pNeu, f) || await T().akten.personAnlegen(pNeu));
   if (aNeu) { const da = ak.akten.find(a => gleichName(a.titel, aNeu)); akten.push(da ? da.id : await T().akten.akteAnlegen(aNeu, personen[0] || null)); }
   const abs = f.zabs ? f.zabs.value : '';
   return {akten:[...new Set(akten)], personen:[...new Set(personen)], absender:abs.replace(/\s+/g, ' ').trim() || null};
@@ -1519,7 +1534,7 @@ document.addEventListener('submit', async ev => {
   const fertig = arbeitet('Speichert …'); let danach = null;
   try {
     if (art === 'zuordnen') { danach = await stiftSpeichern(f); f.dataset.fertig = '1'; angefangenWeg(); if (echt.stift === f.dataset.id) { echt.stift = null; echt.sb = f.dataset.id; } if (!danach) toast('Eingeordnet.'); }
-    if (art === 'person-neu') { s.person = await T().akten.personAnlegen(f.name.value.trim(), f.rolle.value.trim()); toast('Person angelegt.'); }
+    if (art === 'person-neu') { const da = await personKlaeren(f.name.value.trim(), f); s.person = da || await T().akten.personAnlegen(f.name.value.trim(), f.rolle.value.trim()); if (!da) toast('Person angelegt.'); }
     if (art === 'akte-stift') { const id = f.dataset.id;
       if (f.rolle) { if (feldNeu(f.name) || feldNeu(f.rolle)) await T().akten.umbenennen(id, f.name.value.trim(), feldNeu(f.rolle) ? f.rolle.value.trim() : undefined); }
       else { if (feldNeu(f.name)) await T().akten.umbenennen(id, f.name.value.trim()); if (![...f.person.options].find(o => o.selected)?.defaultSelected && !(f.person.value === '' && ![...f.person.options].some(o => o.defaultSelected))) await T().akten.akteGehoert(id, f.person.value || null); s.bereich = (f.person.value ? 'p:' + f.person.value : 'g') + '|a:' + id; }

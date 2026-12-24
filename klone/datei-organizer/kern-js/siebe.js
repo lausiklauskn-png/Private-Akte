@@ -1,7 +1,7 @@
 // Erzeugt aus Datei-Organizer lib/siebe.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { arbeitgeberZeile, istGehaltsabrechnung, gehaltLesen, istLohnsteuerBeleg, istMeldebescheinigung, lohnWoerter, meldeAbsender, rechnungIstLohn } from "./gehalt.js";
 import { personZuordnen } from "./personen.js";
-import { istArbeitsagentur, absenderAusGruss, anschriftText, ruecksendeZeile, absenderAusRuecksende, absenderBestaetigt, absenderSauber, istTabellenkopf, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
+import { istArbeitsagentur, absenderAusGruss, anschriftText, ruecksendeZeile, absenderAusRuecksende, absenderBestaetigt, absenderSauber, istRolle, nieAbsender, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
 import { FOTOS, UNKLAR } from "./kategorien.js";
 import { absenderName } from "./eml.js";
 import { absenderWaehlen } from "./absenderwahl.js";
@@ -10,7 +10,7 @@ import { ausstellerIch, ichImAnschriftfeld, ichJetzt, istEigenerName, nameNah as
 import { betraegeLesen, hauptRolle, centText, centAus, rolleAnzeige } from "./betraege.js";
 import { absenderAusGelerntem, lernregelAnwenden } from "./lernen.js";
 import { artMitModell, bereichMitModell } from "./wortmodell.js";
-import { BANKWORT, BUCHUNG, bankImKontoauszug, istKontoinhaber, kontoinhaber } from "./konto.js";
+import { nieFrist, BANKWORT, BUCHUNG, bankImKontoauszug, istKontoinhaber, kontoinhaber } from "./konto.js";
 import { kontoErgaenzen } from "./namen.js";
 const kontoauszugAlt = () => !!globalThis.__kontoauszugAlt;
 import { istKontoinhaber as istKontoinhaber2 } from "./konto.js";
@@ -84,17 +84,17 @@ ${voll}`));
     if (d.email?.von) setze(d, "absender", { wert: absenderName(d.email.von), sicher: true, grund: "Absender der E-Mail", quelle: "regel" });
     else if (!textOhne(d)) {
       const kopfW = erkenneAbsender(kopf), gruss = absenderAusGruss(voll), regel = kopfW || gruss;
-      const ohneKopf = (x) => x && !istTabellenkopf(x) ? x : null;
+      const ohneKopf = (x) => x && !nieAbsender(x) ? x : null;
       const betrieb = !regel?.sicher && istGehaltsabrechnung(voll) ? ohneKopf((tabellenkopfAltS() ? /betriebsst(?:ä|ae)tte\s*:?\s*(.{3,70}?)(?=\s{2,}|\s*[,;·|]|$)/im : /betriebsst(?:ä|ae)tte[ \t]*:?[ \t]*(\S.{2,69}?)(?=\s{2,}|\s*[,;·|]|$)/im).exec(voll)?.[1]?.trim()) || ohneKopf(arbeitgeberZeile(voll)) : null;
       const ag = istLohnsteuerBeleg(voll) ? arbeitgeberZeile(voll) : istMeldebescheinigung(voll) ? meldeAbsender(voll) : betrieb;
-      setze(d, "absender", ag ? { wert: ag, sicher: true, grund: istLohnsteuerBeleg(voll) ? "Arbeitgeber auf der Lohnsteuerbescheinigung" : istMeldebescheinigung(voll) ? "Arbeitgeber/Krankenkasse auf der Meldebescheinigung" : "Arbeitgeber auf der Gehaltsabrechnung (Betriebsst\xE4tte)", quelle: "regel" } : (regel?.sicher ? regel : absenderWaehlen(voll, { kopf: kopfW, gruss })) || regel || { wert: "unbekannt", sicher: false, grund: "kein Absender im Kopf gefunden", quelle: "regel" });
+      setze(d, "absender", ag ? { wert: ag, sicher: true, grund: istLohnsteuerBeleg(voll) ? "Arbeitgeber auf der Lohnsteuerbescheinigung" : istMeldebescheinigung(voll) ? "Arbeitgeber/Krankenkasse auf der Meldebescheinigung" : "Arbeitgeber auf der Gehaltsabrechnung (Betriebsst\xE4tte)", quelle: "regel" } : (regel?.sicher ? regel : ((x) => x && x.wert !== "unbekannt" && nieAbsender(x.wert) ? void 0 : x)(absenderWaehlen(voll, { kopf: kopfW, gruss }))) || regel || { wert: "unbekannt", sicher: false, grund: "kein Absender im Kopf gefunden", quelle: "regel" });
     } else if (d.art === "bild") setze(d, "absender", { wert: d.bild?.modell ? `eigenes Foto (${d.bild.modell})` : "eigenes Foto", sicher: true, grund: "Foto ohne Text", quelle: "regel" });
     else setze(d, "absender", { wert: "unbekannt", sicher: false, grund: "kein lesbarer Text (Scan ohne Textebene?)", quelle: "regel" });
     {
       const a = d.felder.absender;
       if (a && a.wert !== "unbekannt" && !d.email?.von) {
         const sauber = absenderSauber(a.wert);
-        if (sauber !== a.wert) setze(d, "absender", sauber === "unbekannt" ? { wert: "unbekannt", sicher: false, grund: `\u201E${a.wert}\u201C ist eine \xDCberschrift, kein Absender`, quelle: "regel" } : { ...a, wert: sauber });
+        if (sauber !== a.wert) setze(d, "absender", sauber === "unbekannt" ? { wert: "unbekannt", sicher: false, grund: `\u201E${a.wert}\u201C ist eine \xDCberschrift oder ein Spruch, kein Absender`, quelle: "regel" } : { ...a, wert: sauber });
       }
     }
     {
@@ -183,7 +183,7 @@ ${voll}`));
       const kz = kennzeichenImText(voll, { streng: true })[0];
       if (kz) d.fahrzeug = kz;
       const fr = erkenneFrist(voll, d.felder.datum?.wert, d.felder.datum?.sicher !== false);
-      setze(d, "frist", fr?.sicher ? fr : fristWaehlen(voll, fr, d.felder.datum));
+      if (!nieFrist(d.felder.schriftstueck?.wert, voll)) setze(d, "frist", fr?.sicher ? fr : fristWaehlen(voll, fr, d.felder.datum));
       setze(d, "betrag", erkenneBetrag(voll));
       const g = gehaltLesen(voll);
       const lohn0 = betragLohn(voll), lohn = lohn0?.wert ? lohn0 : void 0, ohneAuszahlung = lohn0 && !lohn0.wert ? lohn0.grund : "";
@@ -274,7 +274,7 @@ const offeneNebenfelder = (d) => offeneFelder(d).filter((f) => f !== "schriftstu
 const vonHandGeaendert = (w) => !!w && w.quelle === "du" && /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(w.grund || "");
 const lohnRollenAlt = () => !!globalThis.__lohnRollenAlt;
 const tabellenkopfAltS = () => !!globalThis.__tabellenkopfAlt;
-const KERN_STAND = "2.28.142";
+const KERN_STAND = "2.28.143";
 function neuEinordnen(d, regeln = []) {
   if (gesperrt(d) || d.stufe < 2) return d;
   const frisch = siebe({ ...d, felder: {}, bestaetigt: {}, gehalt: void 0, fahrzeug: void 0, stufe: 1 }, d.stufe, regeln);
@@ -284,10 +284,12 @@ function neuEinordnen(d, regeln = []) {
   const bestaetigt = (k, w) => !!(d.bestaetigt?.[k] || w && (w.quelle === "du" || w.quelle === "ki"));
   const gehalt = istGehaltsabrechnung(text);
   const falsch = (k, a, n) => {
-    if (k === "absender" && !n && istTabellenkopf(a.wert)) return true;
+    if (k === "absender" && !n && nieAbsender(a.wert)) return true;
+    if (k === "frist" && nieFrist((alt.schriftstueck && (vonHand(alt.schriftstueck) || bestaetigt("schriftstueck", alt.schriftstueck)) ? alt : neu).schriftstueck?.wert, text)) return true;
+    if (k === "betrifft" && istRolle(a.wert)) return n?.wert !== a.wert;
     if (k === "datum" && /^\d{4}-/.test(a.wert) && text.trim() && !new RegExp(`(?<!\\d)${a.wert.slice(0, 4)}(?!\\d)|[./-]\\s?${a.wert.slice(2, 4)}(?!\\d)`).test(text)) return n?.wert !== a.wert;
     if (!n || n.wert === a.wert) return false;
-    if (k === "absender") return istTabellenkopf(a.wert) || istEigenerName(a.wert, text) || /kontoauszug/i.test(frisch.felder.schriftstueck?.wert || "") && !kontoauszugAlt() && istKontoinhaber(a.wert, text);
+    if (k === "absender") return nieAbsender(a.wert) || istEigenerName(a.wert, text) || /kontoauszug/i.test(frisch.felder.schriftstueck?.wert || "") && !kontoauszugAlt() && istKontoinhaber(a.wert, text);
     if (k === "datum") {
       const [j, m, t] = a.wert.split("-"), roh = `${t}\\.${m}\\.(?:${j}|${j.slice(2)})`;
       if (new RegExp(`(?:eintritt|austritt|geburt\\w*|geb\\.|geboren)[^\\n]{0,20}?${roh}`, "i").test(text)) return true;
@@ -305,11 +307,11 @@ function neuEinordnen(d, regeln = []) {
     let w = n;
     if (a && vonHand(a)) w = a;
     else if (a && bestaetigt(k, a)) {
-      if (k === "datum" && !n && falsch(k, a, n)) {
+      if ((k === "datum" || k === "frist") && (!n || k === "frist") && falsch(k, a, n)) {
         w = void 0;
         geaendert.push({ feld: k, von: a.wert, zu: "\u2013" });
       } else if (falsch(k, a, n) && (!n || n.wert === "unbekannt")) {
-        w = { wert: "unbekannt", sicher: false, quelle: "regel", grund: `bisher \u201E${a.wert}\u201C \u2013 das ist ein Tabellenkopf bzw. nicht der Absender, bitte pr\xFCfen` };
+        w = { wert: "unbekannt", sicher: false, quelle: "regel", grund: `bisher \u201E${a.wert}\u201C \u2013 das ist ${k === "betrifft" ? "keine Person" : "nicht der Absender"}, bitte pr\xFCfen` };
         geaendert.push({ feld: k, von: a.wert, zu: "unbekannt" });
       } else if (falsch(k, a, n)) {
         w = { ...n, sicher: true, grund: `${n.grund} (neu eingeordnet, vorher \u201E${a.wert}\u201C)` };
@@ -337,7 +339,7 @@ function neuEinordnen(d, regeln = []) {
   }
   const eigen = (d.betraege || []).filter((b) => b.quelle !== "regel");
   const betraege = [...eigen, ...(frisch.betraege || []).filter((b) => !eigen.some((e) => e.rolle === b.rolle))];
-  return { ...d, felder, ...bestaetigtNeu !== d.bestaetigt ? { bestaetigt: bestaetigtNeu } : {}, gehalt: frisch.gehalt ?? d.gehalt, fahrzeug: frisch.fahrzeug ?? d.fahrzeug, richtung: frisch.richtung ?? d.richtung, ...betraege.length ? { betraege } : {}, ...geaendert.length ? { neuEingeordnet: geaendert } : {} };
+  return kontoErgaenzen({ ...d, felder, ...bestaetigtNeu !== d.bestaetigt ? { bestaetigt: bestaetigtNeu } : {}, gehalt: frisch.gehalt ?? d.gehalt, fahrzeug: frisch.fahrzeug ?? d.fahrzeug, richtung: frisch.richtung ?? d.richtung, ...betraege.length ? { betraege } : {}, ...geaendert.length ? { neuEingeordnet: geaendert } : {} });
 }
 export {
   KERN_FELDER,

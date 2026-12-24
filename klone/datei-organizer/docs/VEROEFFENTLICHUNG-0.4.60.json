@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.60",
+  "datum": "2026-12-24",
+  "freigabe": "Klaus laut HS-WPP („Ja, behebe den Fehler.“, 24.12.); gemergt und Läufe gestartet von HS-WPP; Android und Windows",
+  "inhalt": "Gegenüber 0.4.59 (7c64dc49): PR #250 (dazu #249, nur Nachweis und Testkorrektur). Übergabe vieler Briefe ohne Auflisten je Brief („0 von 557 vorbereitet“), nur Ausgewähltes bzw. alles Fertige, Stand je Ziel (eine Datei verlässt die Liste erst, wenn alle gewählten Ziele sie haben), „Abbrechen“ und worauf gewartet wird, Archivnummern zählen nach der Übergabe weiter, Dateien über 20 MB bleiben mit Grund in der Liste. KERN_STAND unverändert (2.28.142). Fassung in den Quellen 0.4.60 (Code 100, Vorrat v81).",
+  "commit": "e748366d774f913567c245def30988f374aef2d6",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.60",
+  "android": {
+    "lauf": 51591127759,
+    "datei": "Datei-Organizer-Pro-0.4.60.apk",
+    "code": 100,
+    "bytes": 88295852,
+    "sha256": "2af3f42604bcf81f4dbadeb97ec6becac2cf6f6b1b4600bf881316ae9bdaf9c4",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.60.apk"
+  },
+  "windows": {
+    "lauf": 51592657026,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.60-x64-setup.exe",
+    "bytes": 102502877,
+    "sha256": "f82d12be1c47545d79461b8b26cb9b692691ac9154e24774cedb1bc867edbbf9",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.60-x64-setup.exe",
+    "github_release": "auch an v0.4.60"
+  },
+  "basic": "über Pages (main e748366d)",
+  "nachgeprueft": "Release v0.4.60 per GitHub-API nachgesehen: Läufe 51591127759 (Android) und 51592657026 (Windows) success auf e748366d; Tag auf demselben Commit; Asset-Größen und GitHub-Digests wie oben; Zertifikat und Installationsprobe aus den Begleitdateien am Release; Pages-Lauf auf e748366d success. Ohne Anmeldung geladen und Prüfsummen verglichen laut HS-WPP; der Update-Server (family-projekt.de) wurde von dieser Sitzung nicht abgerufen. Am Gerät nicht geprüft. Nicht erneut ausgeben; nächste 0.4.61 (Code 101)."
+}

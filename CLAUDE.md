@@ -81,6 +81,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Nie eine Frist (Klaus' Regel 24.12.2026):** Kontoauszug, Girokonto, Rechnungsabschluss, Depotauszug, Gehaltsabrechnung – auch wenn der Index eine nennt, außer selbst eingetragen (Grund „von dir korrigiert/geändert/gesetzt“; der Haken „bestätigt“ zählt nicht). `nieFrist`/`fristPruefen` in `src/tresor.ts`, auch beim KI-Plan im Eingang. Eine Kündigung zum Girokonto behält ihre Frist.
 - **Fristen (geprüft):** die Übergabe legt nichts in den Kalender, die Frist steht nur in der Notiz. **„Stapel prüfen“ hat das Problem:** ohne Briefdatum und ohne Jahr („bis zum 15. März“) ergänzt der Klon das kommende Jahr („erkannt“, unbestätigt). Kommt berichtigt mit Familienakte 2.28.143, hier nicht doppelt bauen.
 - Probe `tests/organizer-akten-0969.cjs` 18 (GEGEN=1 wie 0.9.68, 2 ohne Schlussmeldung, 3 Fristen und eigene Namen wie 0.9.68 → rot; gegen 0.9.68 selbst: 7 rot), `organizer-vorgang` 9, in der CI (Gegenproben im neuen Teil `uebergabe`). Fotos `docs/vorschau/akten-0969/`. Am Gerät ungeprüft.
+- **Klon `datei-organizer` @ `207ffbd`** (0.4.61, main, #252): `vorgang` geht nur noch mit Herkunft hinaus (Index-Feld `vorgangVon` „ki“ oder „du“), Kontoauszug und Gehaltsabrechnung ohne Frist; die Web-Fassung wartet auf „pa-organizer-wartet“ und liest den Stand je Datei.
 
 ## Was liegt im Pro-Tresor? (24.12.2026, HS-WPP; am Tablet 0.9.68: „Im Pro-Tresor liegt nichts“, die Familienakte meldete 557 Übergaben) – mit 0.9.69
 
@@ -100,24 +101,30 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Termine: vorbei statt überfällig (24.12.2026, HS-WPP; am Tablet lauter „Frist · überfällig · 17.12.2026“, auch nach dem Abhaken) – mit 0.9.69
 
-- **Nachgestellt, Ursachen im Kern der Familienakte (gemeldet für 2.28.143, nicht im Klon geändert):** jeder geholte Kalendertermin wird als offene Frist angelegt, auch vergangene (30 Tage zurück); derselbe Termin aus zwei Kalendern
+- **Nachgestellt, Ursachen im Kern der Familienakte (dort behoben mit 2.28.143):** jeder geholte Kalendertermin wird als offene Frist angelegt, auch vergangene (30 Tage zurück); derselbe Termin aus zwei Kalendern
   zweimal; Mehrtägiges gilt nach dem ersten Tag als überfällig. Ein fertig gespeicherter Haken blieb in jedem Versuch stehen; verloren ging er nur, wenn die App mitten im Schreiben endete.
-- **Hülle (`src/termine.ts`):** `ausKalender` (Quelle „Kalender: …“ und `kalenderQuelle`, gilt auch für Vorhandenes) → Art „Termin“, nach dem letzten Tag `vorbei`: nicht in „Als Nächstes“, Kachel, Glocke. **Regel: überfällig werden nur Fristen
-  und Aufgaben.** Doppelte stehen einmal da und werden zusammen abgehakt. `pa_haken_v1` merkt den Haken vor dem Schreiben, der nächste Start trägt ihn nach. Beim Einspielen gewinnt erledigt gegen offen (`erledigtWahl`), außer hier wurde selbst wieder geöffnet.
-- Drei oder mehr überfällige Fristen am selben Tag ohne Brief und ohne Kalender: einmal die Frage auf der Startseite („Ansehen“, „Alle: keine Frist“ mit Rückgängig), nie still. In „Mein Kalender“ selbst steht bis zum Nachzug noch „überfällig“.
+- **Hülle (`src/termine.ts`):** was geholt und was vorbei ist, sagt der Kern (`geholterTermin`, `terminVorbei`, `letzterTag`; gilt auch für Vorhandenes) → Art „Termin“, nach dem letzten Tag `vorbei`: nicht in „Als Nächstes“, Kachel, Glocke. **Regel: überfällig werden nur Fristen
+  und Aufgaben.** Doppelte stehen einmal da, der Kern hakt sie zusammen ab. `pa_haken_v1` merkt den Haken vor dem Schreiben, der nächste Start trägt ihn nach. Beim Einspielen gewinnt erledigt gegen offen (`erledigtWahl`), außer hier wurde selbst wieder geöffnet.
+- Drei oder mehr überfällige Fristen am selben Tag ohne Brief und ohne Kalender: einmal die Frage auf der Startseite („Ansehen“, „Alle: keine Frist“ mit Rückgängig), nie still. Haken aus „Mein Kalender“ trägt der Kern nach (`fristSammlerAnbinden` in `src/kalender-seite.tsx`).
 - Nach dem Abhaken im Glockenfeld „✓ erledigt, n weitere“, damit Nachrückendes nicht wie Wiederkommen aussieht.
-- Probe `tests/termine-0969.cjs` 25 (GEGEN=1 → 12 rot), `kalender-serie-0962` 32 (Google und Gerätekalender), Fotos `docs/vorschau/termine-0969/`. Am Gerät ungeprüft.
+- **Klon `familienakte` @ `f28efe3`** (2.28.143, #482).
+- Probe `tests/termine-0969.cjs` 26 (GEGEN=1 → 13 rot), `kalender-serie-0962` 32 (Google und Gerätekalender), Fotos `docs/vorschau/termine-0969/`. Am Gerät ungeprüft.
+
+## Eine Person, nicht zwei (24.12.2026, HS-WPP) – mit 0.9.69
+
+- `gleichePerson` des Kerns (FA 2.28.143, `lib/ich-abgleich.ts`): passt ein Name zu genau einer Person, ist sie es („Mustermann, Max“, „M. Mustermann“, Umlaute); zwei Treffer, anderer zweiter Vorname oder sen./jun. → `personKlaeren` fragt, nie still zusammenlegen.
+  Gilt beim Einordnen, bei „+ Person“ und beim erneuten Übergeben. In der Liste steht ein Name aus der Notiz bei der passenden Person (`personenGenannt`), verknüpft wird dabei nichts. Probe `tests/person-gleich-0969.cjs` 10 (GEGEN=1 → 9 rot).
 
 ## Tempo bei 600 Unterlagen, Arbeitszeichen (24.12.2026, HS-WPP; Klaus: „die Fehler gleich bei Privatakte beheben“) – mit 0.9.69
 
-- **Gemessen** (600 erfundene Unterlagen, Rechenleistung sechsfach gedrosselt, vorher → nachher; Block = so lange nimmt die Seite keinen Tipp an): Ansicht „Akten“ 3,4 s → 0,1 s; Tipp auf eine Person 7 bis 9,6 s → 0,2 s; Suchfeld je Buchstabe 1,1 bis 1,6 s → 0 bis 0,2 s; Laden 2,4 s → 0,55 s;
-  Speichern (Titel, Person, Absender) 8,3 s → 5,9 s; Bedeutungssuche mit gestelltem Rechner über 280 s → 7,5 s beim ersten Mal, 0,8 s je weitere Frage. Sie startet nie von selbst.
+- **Gemessen** (600 erfundene Unterlagen, Rechenleistung sechsfach gedrosselt, vorher → nachher; Block = so lange nimmt die Seite keinen Tipp an): Ansicht „Akten“ 3,4 s → 0,1 s; Tipp auf eine Person 7 bis 9,6 s → 0,2 s; Suchfeld je Buchstabe 1,1 bis 1,6 s → 0 bis 0,2 s; Laden 2,4 s → 0,1 s;
+  „Finden“ 1,1 bis 1,6 s → 0,15 s (die Suchtexte macht `sucheVorbereiten` nach dem Laden nebenbei fertig); Start 5,2 s → 2,4 s; Speichern (Titel, Person, Absender) 8,3 s → 4,5 s, dabei höchstens 0,2 s am Stück; Bedeutungssuche mit gestelltem Rechner über 280 s → 7,5 s beim ersten Mal, 0,8 s je weitere Frage. Sie startet nie von selbst.
 - **⛔ Regel: was je Unterlage UND je Person/Akte/Zeile gebraucht wird, einmal je Stand rechnen** (`jeStand` in `app.js`; `zuordnung`, `bereicheMerker`). Kein `echt.liste.find/filter` in einer Schleife über Unterlagen, kein `new RegExp` und kein `toLocaleDateString` je Zeile. Trefferlisten zeigen 60, der Rest auf Tipp.
 - **Regel: das Register je Vorgang nur einmal lesen.** `T().alles()` liefert Liste, Zuordnung, Termine, „Als Nächstes“ und Posten aus einem Lesen; neue Wege nehmen `daten` als Angabe entgegen. Vorhandene Verknüpfungen nicht noch einmal bestätigen: jede schreibt das ganze Register.
 - **Bedeutungssuche** (`korpusBauenJetzt`): Gelesenes und Gerechnetes bleibt je Unterlage, nach einer Änderung kommt nur diese neu; ein Auszug unter 19 500 Zeichen ist der ganze Text, die Datei bleibt zu; nie zwei Läufe zugleich; Seitenzahlen kommen nach (`bedeutung.seiten`). `readMeaningCorpus` des Klons las je Datei das ganze Register.
-- **Arbeitszeichen** (`arbeitet(text)` in `app.js`, `#pa-arbeitet`): ab 0,3 s Rechenrad und drehendes Zeichen mit Text, beim Start schon in `index.html`. Jeder Aufruf braucht sein Ende im `finally`.
-- **Im Kern der Familienakte offen (gemeldet, nicht hier umgehen):** `AUFBEREITET` in `family-search.ts` merkt 400 Texte, bei mehr Unterlagen wird bei jeder Suche alles neu aufbereitet („Finden“ 1,1 s Block); das Register wird je Lesen mehrfach zerlegt (der Rest beim Speichern). Die Wortzählung von Sage hält bei 1800 Abschnitten rund 0,5 s an.
-- Probe `tests/tempo-0969.cjs` 12 (GEGEN=1 Zuordnung wie 0.9.68, 2 ohne Zeichen, 3 einzelnes Lesen → rot), in der CI. Am Gerät ungemessen.
+- **Arbeitszeichen** (`arbeitet(text)` in `app.js`, `#pa-arbeitet`): ab 0,3 s Rechenrad, Ring ums Logo und kurzes Wort auf der Versionszeile (Aussehen der Familienakte), beim Start schon in `index.html`. Jeder Aufruf braucht sein Ende im `finally`. Viele kurze Arbeiten gelten als eine (`NACHLAUF`), neben „k von n“ beim Übernehmen schweigt es (Fund der FA: das An und Aus bremste).
+- **Der Rest beim Speichern** ist das sichere Schreiben und Zurücklesen des Registers im Kern; nicht umgehen. Die Wortzählung von Sage hält bei 1800 Abschnitten rund 0,5 s an.
+- Probe `tests/tempo-0969.cjs` 14 (GEGEN=1 Zuordnung wie 0.9.68, 2 ohne Zeichen, 3 einzelnes Lesen → rot), in der CI. Am Gerät ungemessen.
 
 ## Viele Übergaben aus dem Pro-Tresor (24.12.2026, HS-WPP; am Tablet stand die Übergabe bei „0 von 557“) – Fassung 0.9.68 (Code 158, PR #279), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51599131899, 51599993726, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.68.md`, nicht erneut ausgeben; nächste 0.9.69 – Code 159
 

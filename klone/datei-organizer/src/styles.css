@@ -100,6 +100,14 @@ a { color: var(--teal); }
 .ladeanzeige.oben .fortschritt { margin-top: 0; height: 6px; }
 .ladeanzeige.oben .leise { font-size: .76rem; }
 .ladeanzeige [data-anhalten] { margin-top: 8px; }
+/* 0.4.61: was die Ziele noch ablegen – je Ziel eine kurze Zeile mit Balken, breit nebeneinander, am Handy untereinander */
+.ladeanzeige.ablage { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.ablage-ziel { flex: 1 1 15rem; min-width: 0; }
+.ablage-text { display: flex; align-items: center; gap: .375rem; font-size: .8125rem; line-height: 1.4; color: var(--navy); white-space: nowrap; overflow: hidden; }
+.ablage-text > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ladeanzeige.oben .ablage-ziel .fortschritt { height: 4px; }
+.ablage-ok { color: #176548; }
+.ladeanzeige.ablage .ablage-still { flex: 1 1 100%; justify-content: flex-start; margin: 0; }
 .weiter-kasten { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); background: var(--amber-soft); border-radius: 8px; }
 .weiter-kasten p { margin: 0 0 8px; }
 
@@ -689,10 +697,11 @@ html.im-rahmen main { padding-bottom: 4rem; }
 .punkte { gap: 4px; margin-top: .3rem; }
 .punkte i { width: 6px; height: 6px; background: var(--teal); }
 .nacht-zeile .info-knopf { flex: none; }
-.nacht-zeile[data-nachtlauf="fertig"] { flex-wrap: nowrap; }
+.nacht-zeile > .info { flex: none; } /* 0.4.61: die Regel für den Text der Zeile drückte das ⓘ auf 0 px, das × lag darüber */
+.nacht-zeile[data-nachtlauf="fertig"] { flex-wrap: nowrap; align-items: center; }
 .nacht-zeile[data-nachtlauf="fertig"] > [data-nacht-ergebnis] { flex: 1 1 auto; min-width: 0; }
 .nacht-zeile[data-nachtlauf="fertig"] .status-weg { margin-left: 0; }
-.nacht-zeile[data-nachtlauf="fertig"] .status-weg { flex: none; margin-left: .5rem; position: relative; z-index: 1; }
+.nacht-zeile[data-nachtlauf="fertig"] .status-weg { flex: none; margin-left: .25rem; display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; }
 .nacht-zeile > .stapel-aktiv-zeile { flex: none; display: inline-flex; align-items: center; gap: .375rem; margin-top: .3rem; }
 
 
