@@ -25,7 +25,7 @@ const GEGEN = process.env.GEGEN || '';
   await p.evaluate(() => {
     window.__tresor = { items:[], daten:{}, quittiert:[], gesendet:[], offen:true };
     const b64 = s => btoa(unescape(encodeURIComponent(s)));
-    window.__legen = (eintraege) => { for (const e of eintraege) { const id = 'E' + (window.__tresor.items.length + 1); window.__tresor.items.push({ entryId:id, vertrag:{ name:e.name, mime:e.mime || 'text/plain', quelle:e.quelle, bezug:e.bezug, sha256:'s' + id } }); window.__tresor.daten[id] = b64(e.inhalt); } };
+    window.__legen = (eintraege) => { for (const e of eintraege) { const id = 'E' + (window.__tresor.items.length + 1); window.__tresor.items.push({ entryId:id, vertrag:{ name:e.name, mime:e.mime || 'text/plain', quelle:e.quelle, bezug:e.bezug, groesse:new TextEncoder().encode(e.inhalt).length, sha256:'s' + id } }); /* die Größe nennt der echte Vertrag immer (Uebergaben.vertrag) */ window.__tresor.daten[id] = b64(e.inhalt); } };
     window.Capacitor = { isNativePlatform: () => true, Plugins: { PaTresor: {
       zustand: async () => ({ status: window.__tresor.offen ? 'offen' : 'gesperrt' }),
       eingang: async () => ({ items: window.__tresor.items.filter(e => !window.__tresor.quittiert.includes(e.entryId)) }),
