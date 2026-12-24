@@ -106,6 +106,8 @@ jobs:
         run: node tests/tresor-viele-0968.cjs
       - name: Was liegt im Pro-Tresor – Ort, schon Übernommenes und Unlesbares stehen da
         run: node tests/tresor-lage-0969.cjs
+      - name: Termine – Abgehaktes kommt nicht wieder, Vergangenes ist vorbei
+        run: node tests/termine-0969.cjs
       - name: Antwort an den Organizer erst nach dem Ablegen
         run: node tests/organizer-antwort-0968.cjs
       - name: Übergabe zwischen den Akten – Sortierung geht mit, gleicher Name ist kein Beweis
@@ -196,7 +198,8 @@ jobs:
           s=0
           node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
           node tests/gegenprobe.mjs tresor-viele-0968 1 2 3 || s=1
-          node tests/gegenprobe.mjs tresor-lage-0969 1 2 || s=1
+          node tests/gegenprobe.mjs tresor-lage-0969 1 2 3 || s=1
+          node tests/gegenprobe.mjs termine-0969 1 || s=1
           node tests/gegenprobe.mjs organizer-antwort-0968 1 2 || s=1
           node tests/gegenprobe.mjs organizer-125 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-vorgang 1 || s=1

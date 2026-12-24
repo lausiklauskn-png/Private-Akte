@@ -40,9 +40,11 @@ final class EingangLeser {
      *  (Schreiber, dessen Verzeichnis sich nicht lesen lässt). `nochmal` = Bezug einer Übergabe, deren Dateien trotz eigener Marke mitkommen. Liest nur: keine Marke entsteht oder verschwindet. */
     static final class Lage {
         final List<Map<String, Object>> offen = new ArrayList<>(), uebernommen = new ArrayList<>(), beschaedigt = new ArrayList<>();
+        /** false = in diesem Tresor gibt es das Eingangsfach nicht: noch keine App hat etwas für die Akte abgelegt. */
+        boolean fachDa = true;
     }
     Lage lage(String nochmal) throws IOException {
-        Lage aus = new Lage(); Set<String> marken = tresor.marken(fach.slug); List<Eintrag> eintraege = new ArrayList<>(); List<Map<String, Object>> alle = new ArrayList<>();
+        Lage aus = new Lage(); aus.fachDa = tresor.fachBekannt(fach.slug); Set<String> marken = tresor.marken(fach.slug); List<Eintrag> eintraege = new ArrayList<>(); List<Map<String, Object>> alle = new ArrayList<>();
         try {
             sicht.ohneMarken = true;
             try { alle.addAll(new Uebergaben(tresor).offen()); eintraege.addAll(tresor.verzeichnis(fach.slug)); }
