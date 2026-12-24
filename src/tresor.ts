@@ -25,6 +25,7 @@ import { xlsxZeilen } from "../klone/bookledger/src/domain/xlsxZeilen.js";
 import { htmlText, istHtml } from "../klone/datei-organizer/lib/htmltext.ts";
 import { pdfKennung } from "../klone/datei-organizer/lib/pdfkennung.ts";
 import { istTermin, kalenderFelder } from "../klone/familienakte/lib/kalender.ts";
+import { ausKalender, erledigtWahl, FERTIG, gleicherTag, gleicheTermine, hakenMerken, hakenOffen, hakenWeg, heuteTag, ohneDoppelte, TAG, terminTage, vorbei } from "./termine.ts";
 import { buildFamilyCockpit } from "../klone/familienakte/lib/family-cockpit.ts";
 import { memoryData, buildMemoryAnalysis } from "../klone/familienakte/lib/family-memory.ts";
 import { createLocalMemoryBundle, dokumenteZurueckholen } from "../klone/familienakte/app/local-vault.ts";
@@ -129,7 +130,7 @@ const tresor = {
   /** Alles für die Startseite aus EINEM Lesen des Registers (0.9.69): vorher las jedes Laden es sechsmal, bei 600 Unterlagen spürbar. Was sich nicht rechnen lässt, fehlt (die Akte behält dann den alten Stand). */
   async alles() {
     const d = await readLocalVaultData(await browserVault()), oder = async <T>(f: () => Promise<T>) => { try { return await f(); } catch { return undefined; } };
-    return { liste: d.documents.filter((x) => !x.aussortiert).sort((a, b) => b.addedAt.localeCompare(a.addedAt)), akten: await oder(() => akten.lesen(d)), posten: await oder(async () => (await geld.posten(d)).length), termine: await oder(() => kalender.termine(d)), naechstes: await oder(() => (kalender as unknown as { alsNaechstes: (n: number, d: Stand) => Promise<unknown[]> }).alsNaechstes(3, d)) };
+    return { liste: d.documents.filter((x) => !x.aussortiert).sort((a, b) => b.addedAt.localeCompare(a.addedAt)), akten: await oder(() => akten.lesen(d)), posten: await oder(async () => (await geld.posten(d)).length), termine: await oder(() => kalender.termine(d)), naechstes: await oder(() => (kalender as unknown as { alsNaechstes: (n: number, d: Stand) => Promise<unknown[]> }).alsNaechstes(3, d)), gleich: await oder(() => kalender.gleicherTag(d)) };
   },
   /** Runde 2.28.124 (wie FA #420): einmalige Titel-Reparatur der Übergaben aus dem Organizer – je Akte einmal (Merker im Gerät), nur der Titel,
    *  Personen der Akte sind nie Titelteil; von Hand geänderte Titel bleiben (dokumenteTitelBereinigen des Klons). Gibt die Zahl zurück. */
@@ -296,13 +297,13 @@ let importProbe: { zusammen?: { konflikte: ProbeKonflikt[] } } | null = null;
 /** Einträge des Kalenders im Register (Typen wie im Klon: `reminders` in family-cockpit). */
 export const KALENDER_TYPEN = ["task", "deadline", "reminder"];
 /** Wahl je Unterschied beim Einlesen: Kalender-Einträge mit gleicher Kennung → die jüngere Änderung (Vorschlag des Abgleichs);
- *  alles andere bleibt „hier“ (Einlesen ergänzt nur). */
-export function kalenderWahl(probe: { zusammen?: { konflikte: ProbeKonflikt[] } } | null): Record<string, "hier" | "dort"> {
+ *  0.9.69: erledigt gewinnt gegen offen (`erledigtWahl`); alles andere bleibt „hier“ (Einlesen ergänzt nur). */
+export function kalenderWahl(probe: { zusammen?: { konflikte: ProbeKonflikt[] } } | null, geoeffnet: Map<string, string> = new Map()): Record<string, "hier" | "dort"> {
   const w: Record<string, "hier" | "dort"> = {};
   for (const k of probe?.zusammen?.konflikte || []) {
     if (k.bereich !== "records") continue;
     const typ = String(k.hier?.recordType ?? k.dort?.recordType ?? "");
-    if (KALENDER_TYPEN.includes(typ) && String(k.dort?.recordType ?? "") === typ && k.vorschlag === "dort") w[k.schluessel] = "dort";
+    if (KALENDER_TYPEN.includes(typ) && String(k.dort?.recordType ?? "") === typ && erledigtWahl(k.hier, k.dort, k.vorschlag, geoeffnet.get(String(k.hier?.id || ""))) === "dort") w[k.schluessel] = "dort";
   }
   return w;
 }
@@ -435,7 +436,7 @@ const sicherung = {
     if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
     // Kalender (Ein Arbeitsplatz, 04.12.2026): Termine, Fristen und Erinnerungen tragen eine beim Anlegen vergebene Kennung. Gleiche
     // Kennung = derselbe Eintrag (Abgleich des Klons); unterscheidet er sich, zählt die jüngere Änderung. Alles andere bleibt wie hier.
-    const r = await sicherungEinlesen(importOrdner, await browserVault(), kalenderWahl(importProbe), revision, zugang, fortschritt);
+    const r = await sicherungEinlesen(importOrdner, await browserVault(), kalenderWahl(importProbe, geoeffnetAm((await readLocalVaultData(await browserVault())).auditLog)), revision, zugang, fortschritt);
     return { ...r, gelernt: await gelerntesEinlesen(importOrdner, zugang) };
   },
   /** Was hier gelernt ist (Zahlen für die Anzeige). */
@@ -524,7 +525,7 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
     return { name: f.name, groesse: f.size, bereich, neuerBereich: !!bereich && !fest.has(bereich.toLocaleLowerCase("de")), art: v?.vorschlag.dokumentart || "", datum: d,
       // Text: wie die Übernahme des Klons ihn liest; trägt die Datei keine Einordnung (dann kein Vorschlag), derselbe Text über organizerText des Klons
       hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: v?.text || organizerText(r?.text),
-      zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "", ...(r?.sicherheit?.vorgang === "von dir" ? { vorgangVonDir: true } : {}),
+      zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "", ...((r as { vorgangVon?: string } | undefined)?.vorgangVon === "du" || (r?.sicherheit?.vorgang === "von dir" && (r as { vorgangVon?: string }).vorgangVon !== "ki") ? { vorgangVonDir: true } : {}),
       bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege), betrifft: (v?.fertig?.betrifft || []).map(String), ...(v?.fertig?.herkunft ? { herkunft: v.fertig.herkunft } : {}),
       // 0.9.60 (HS5): der Organizer gibt eine bereinigte Kopie weiter – `bereinigtVon` ist die Prüfsumme des ursprünglichen Briefs
       ...(sha(r?.bereinigtVon) ? { bereinigtVon: sha(r?.bereinigtVon) } : {}), ...(sha(r?.sha256) ? { sha: sha(r?.sha256) } : {}),
@@ -993,12 +994,16 @@ const bedeutung = {
 // Kalender und Notizen: die Ansicht ist die der Familienakte (src/kalender-seite.tsx, im Rahmen). Die Hülle braucht hier nur, was
 // offen ist – für „Fällig“ auf der Startseite und die Zahl am Baum. Dieselbe Auswahl wie „Mein Kalender“ im Klon: offene Aufgaben
 // und Fristen mit Tag, dazu freie Erinnerungen.
-const NICHT_OFFEN = ["erledigt", "zurückgestellt", "archiviert"], TAG = /^\d{4}-\d{2}-\d{2}/;
+const NICHT_OFFEN = FERTIG;
+const tagDe = (t: string) => `${t.slice(8, 10)}.${t.slice(5, 7)}.${t.slice(0, 4)}`;
+/** Wann ein Eintrag zuletzt von Hand wieder geöffnet wurde (Protokoll des Registers). */
+const geoeffnetAm = (log: Array<{ at: string; action: string; recordId?: string | null; details?: string }>) => { const m = new Map<string, string>(); for (const e of log || []) if (e.action === "Status geändert" && e.recordId && /: (erledigt|zurückgestellt|archiviert) → offen/.test(String(e.details)) && e.at > (m.get(e.recordId) || "")) m.set(e.recordId, e.at); return m; };
 const kalender = {
-  async termine(daten?: Stand) {
+  /** 0.9.69: ein vorbeier Termin aus dem Kalender ist nicht mehr dabei (`vergangene` = doch, für „was war letzte Woche?“), derselbe aus zwei Kalendern steht einmal da; `bis` = letzter Tag, wenn er länger geht. */
+  async termine(daten?: Stand, vergangene = false) {
     const { records } = daten || await readLocalVaultData(await browserVault());
-    const offen = records.filter((r) => !NICHT_OFFEN.includes(r.status));
-    const fest = offen.filter((r) => istTermin(r) && TAG.test(String((r.data as { dueAt?: string }).dueAt || ""))).map((r) => ({ id: r.id, titel: String((r.data as { title: string }).title), tag: String((r.data as { dueAt: string }).dueAt).slice(0, 10), zeit: kalenderFelder(r).dueTime || "", art: r.recordType === "deadline" ? "Frist" : "Aufgabe" }));
+    const offen = ohneDoppelte(records.filter((r) => !NICHT_OFFEN.includes(r.status) && (vergangene || !vorbei(r))));
+    const fest = offen.filter((r) => istTermin(r) && TAG.test(String((r.data as { dueAt?: string }).dueAt || ""))).map((r) => ({ id: r.id, titel: String((r.data as { title: string }).title), tag: String((r.data as { dueAt: string }).dueAt).slice(0, 10), zeit: kalenderFelder(r).dueTime || "", art: ausKalender(r) ? "Termin" : r.recordType === "deadline" ? "Frist" : "Aufgabe", ...(terminTage(r).bis > terminTage(r).von ? { bis: terminTage(r).bis } : {}) }));
     const frei = offen.filter((r) => r.recordType === "reminder" && TAG.test(String((r.data as { remindAt?: string }).remindAt || ""))).map((r) => { const am = String((r.data as { remindAt: string }).remindAt); return { id: r.id, titel: String((r.data as { title: string }).title), tag: am.slice(0, 10), zeit: am.slice(11, 16), art: "Erinnerung" }; });
     return { termine: [...fest, ...frei].sort((a, b) => `${a.tag}${a.zeit || "99"}`.localeCompare(`${b.tag}${b.zeit || "99"}`)), notizen: records.filter((r) => memoryData(r) && r.status !== "archiviert").length };
   },
@@ -1006,7 +1011,7 @@ const kalender = {
    *  Klons – überfällig zuerst, dann heute, bald), nur Termine, Fristen und Erinnerungen, höchstens drei. Der Titel ist der echte (in der Akte
    *  wird nichts verdeckt, Klaus 30.11.); `tag` öffnet den Kalender an diesem Tag. */
   async alsNaechstes(max = 3, daten?: Stand) {
-    const { records, relations } = daten || await readLocalVaultData(await browserVault());
+    const { records: alle, relations } = daten || await readLocalVaultData(await browserVault()), records = ohneDoppelte(alle.filter((r) => !vorbei(r))), heute = heuteTag();
     const c = buildFamilyCockpit({ records, relations, documents: [], versions: [], now: new Date() });
     const art = ["task", "deadline", "reminder"], gesehen = new Set<string>(), aus: { id: string; titel: string; detail: string; marke: string; tag: string; um: string }[] = [];
     for (const p of c.priorities) {
@@ -1014,13 +1019,27 @@ const kalender = {
       const r = records.find((x) => x.id === p.sourceId); if (!r || NICHT_OFFEN.includes(r.status)) continue;
       const d = r.data as { title?: string; dueAt?: string; remindAt?: string }, tag = String(d.dueAt || d.remindAt || "").slice(0, 10);
       const zeit = d.dueAt ? String(kalenderFelder(r).dueTime || "") : String(d.remindAt || "").slice(11, 16);
-      gesehen.add(p.sourceId); aus.push({ id: r.id, titel: String(d.title || p.title), detail: p.sensitive ? String(p.detail).replace(/^Geschützt[^·]*·\s*/, "") : p.detail, marke: p.urgency, tag, um: `${tag || "9999"}${zeit || "99"}` });
+      gesehen.add(p.sourceId);
+      if (ausKalender(r)) { const { bis } = terminTage(r), da = tag <= heute; aus.push({ id: r.id, titel: String(d.title || p.title), detail: `Termin · ${tag < heute ? `läuft bis ${tagDe(bis)}` : tagDe(tag)}${zeit && tag >= heute ? ` · ${zeit} Uhr` : ""}`, marke: da ? "today" : "termin", tag, um: `${da ? heute : tag}${zeit || "99"}` }); continue; }
+      aus.push({ id: r.id, titel: String(d.title || p.title), detail: p.sensitive ? String(p.detail).replace(/^Geschützt[^·]*·\s*/, "") : p.detail, marke: p.urgency, tag, um: `${tag || "9999"}${zeit || "99"}` });
     }
     // Der Reihe nach (Klaus 03.12.2026: „der 8.12. vor dem 4.12. … die Reihenfolge stimmt nicht“): nach Tag und Uhrzeit, Überfälliges liegt damit vorn.
     return aus.sort((x, y) => x.um.localeCompare(y.um)).slice(0, max).map(({ um: _um, ...rest }) => rest);
   },
   /** Abhaken im Glockenfeld der Hülle: derselbe Schritt wie ✓ in „Mein Kalender“. */
-  async erledigen(id: string) { await updateLocalScheduleStatus(await browserVault(), id, "erledigt"); },
+  async erledigen(id: string) {
+    hakenMerken([id]); const h = await browserVault(), ids = gleicheTermine((await readLocalVaultData(h)).records, id); if (ids.length > 1) { hakenWeg([id]); hakenMerken(ids); }
+    for (const x of ids) await updateLocalScheduleStatus(h, x, "erledigt"); hakenWeg(ids);
+  },
+  /** Beim Start: Haken, die ein Ende der App mitten im Schreiben liegen ließ. Was danach selbst wieder geöffnet wurde, bleibt offen. */
+  async hakenNachtragen() {
+    const l = hakenOffen(); if (!l.length) return 0; const h = await browserVault(), { records, auditLog } = await readLocalVaultData(h); let n = 0;
+    for (const x of l) { for (const id of x.ids) { const r = records.find((y) => y.id === id); if (!r || NICHT_OFFEN.includes(r.status) || (geoeffnetAm(auditLog).get(id) || "") > x.am) continue; await updateLocalScheduleStatus(h, id, "erledigt"); n++; } hakenWeg(x.ids); }
+    return n;
+  },
+  /** Mehrere Fristen mit demselben Tag, die nicht aus einem Brief stammen: einmal fragen, nie still ändern. */
+  async gleicherTag(daten?: Stand) { const { records, relations } = daten || await readLocalVaultData(await browserVault()); return gleicherTag(records, relations); },
+  async statusSetzen(ids: string[], status: "offen" | "erledigt") { hakenWeg(ids); const h = await browserVault(); for (const id of ids) await updateLocalScheduleStatus(h, id, status); },
   /** Akte leeren: alle Termine, Fristen, Erinnerungen und Notizen löschen (Löschen des Klons), danach seinen Papierkorb leeren. */
   async leeren() {
     const handle = await browserVault(), { records } = await readLocalVaultData(handle); let n = 0;
@@ -1554,7 +1573,7 @@ const ki = {
     return r.schedule.id as string;
   },
   async terminWeg(id: string) { await deleteLocalScheduleRecord(await browserVault(), id); },
-  async erledigt(id: string, an: boolean) { await updateLocalScheduleStatus(await browserVault(), id, an ? "erledigt" : "offen"); },
+  async erledigt(id: string, an: boolean) { if (an) return (kalender as unknown as { erledigen: (id: string) => Promise<void> }).erledigen(id); hakenWeg([id]); await updateLocalScheduleStatus(await browserVault(), id, "offen"); },
   async notiz(text: string) {
     const h = await browserVault(), d = await readLocalVaultData(h);
     const r = await createLocalMemoryBundle(h, { source: KI_QUELLE, originalText: text, captureType: "text", analysis: buildMemoryAnalysis({ originalText: text, captureType: "text", records: d.records, relations: d.relations }), mediaFiles: [], selectedReferences: [] });

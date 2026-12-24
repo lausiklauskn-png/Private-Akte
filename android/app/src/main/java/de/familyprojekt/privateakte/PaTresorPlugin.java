@@ -40,6 +40,12 @@ public final class PaTresorPlugin extends Plugin {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TresorOrdner offen;
     private EingangLeser eingang; // merkt das Inhaltsverzeichnis zwischen Auflisten, Lesen und Quittieren (0.9.68)
+    /** Der Eingang, um den es geht: der verbundene Tresor oder – mit `einmal` – der andere, der nur für dieses eine Holen offen ist. */
+    private EingangLeser leser(PluginCall call) throws IOException {
+        if (!Boolean.TRUE.equals(call.getBoolean("einmal", false))) return leser();
+        if (einmal == null) throw new IOException("PA_TRESOR_GESPERRT"); return einmalLeser;
+    }
+    private TresorOrdner einmal; private EingangLeser einmalLeser; // 0.9.69: „Einmal aus einem anderen Tresor holen“ – nie gemerkt, weder Ort noch Passwort noch Freigabe
     private EingangLeser leser() throws IOException { if (offen == null) throw new IOException("PA_TRESOR_GESPERRT"); if (eingang == null) eingang = new EingangLeser(offen, sicht); return eingang; }
     private EingangAblage sicht; // 0.9.69: die Ablage des offenen Tresors, mit der sich Übernommenes und Beschädigtes zeigen lässt
     private SharedPreferences prefs() { return getContext().getSharedPreferences("private-akte-pro-tresor", 0); }
@@ -47,9 +53,16 @@ public final class PaTresorPlugin extends Plugin {
     private String ortName(String uri) {
         try {
             String tree = DocumentsContract.getTreeDocumentId(Uri.parse(uri));
-            if (tree.contains(":")) { String[] t = tree.split(":", 2); return ("primary".equals(t[0]) ? "Gerät" : "SD/USB") + "/" + t[1]; }
+            if (tree.contains(":")) { String[] t = tree.split(":", 2); return traeger(t[0]) + "/" + t[1]; }
         } catch (Exception ignored) { }
         return "gewählter Ordner";
+    }
+    /** Name des Datenträgers, wie Android ihn nennt („SanDisk SD-Karte“): „SD/USB“ allein unterschied zwei Karten nicht. */
+    private String traeger(String kennung) {
+        if ("primary".equals(kennung)) return "Gerät";
+        try { for (android.os.storage.StorageVolume v : getContext().getSystemService(android.os.storage.StorageManager.class).getStorageVolumes())
+            if (kennung.equalsIgnoreCase(v.getUuid())) { String n = v.getDescription(getContext()); if (n != null && !n.trim().isEmpty()) return n.trim(); } } catch (Exception e) { /* dann die alte Angabe */ }
+        return "SD/USB";
     }
     private Ablage ablage(String uri, String pfad) throws IOException {
         if (uri == null || uri.isEmpty()) throw new IOException("PA_TRESOR_NICHT_VERBUNDEN");
@@ -66,7 +79,7 @@ public final class PaTresorPlugin extends Plugin {
         worker.execute(() -> {
             String uri = prefs().getString("uri", "");
             if (uri.isEmpty()) { call.resolve(new JSObject().put("status", "getrennt")); return; }
-            JSObject r = new JSObject().put("ort", prefs().getString("ort", ""));
+            String wo = prefs().getString("pfad", ""); JSObject r = new JSObject().put("ort", ortName(uri) + (wo.isEmpty() ? "" : "/" + wo)).put("kennung", prefs().getString("id", ""));
             try {
                 Ablage a = ablage(uri, prefs().getString("pfad", ""));
                 if (!prefs().getString("id", "").equals(TresorOrdner.kennung(a))) throw new IOException("PA_TRESOR_FREMDE_KENNUNG");
@@ -118,29 +131,69 @@ public final class PaTresorPlugin extends Plugin {
     }
     @Override public void load() { super.load(); worker.execute(() -> orteMelden(alleOrte())); }
 
+    /** Einmal aus einem anderen Tresor holen (24.12.2026: die Familienakte hatte 557 Briefe in einen zweiten Tresor auf derselben SD-Karte gelegt). Die feste Verbindung bleibt unberührt: es wird nichts gemerkt,
+     *  keine dauerhafte Freigabe genommen und keine zurückgegeben; gelesen und quittiert wird nur, bis `einmalSchliessen` kommt oder die App endet. */
+    @PluginMethod public void einmalOeffnen(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        Uri anfang = anfang(); if (anfang != null) i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, anfang);
+        startActivityForResult(call, i, "einmalGewaehlt");
+    }
+    /** Die Ordnerauswahl beginnt auf dem Datenträger des eigenen Tresors; kennt Android ihn nicht mehr, beginnt sie wie sonst. */
+    private Uri anfang() {
+        try { Uri u = Uri.parse(prefs().getString("uri", "")); String tree = DocumentsContract.getTreeDocumentId(u); int p = tree.indexOf(':');
+            return p > 0 ? DocumentsContract.buildDocumentUri(u.getAuthority(), tree.substring(0, p + 1)) : null; } catch (Exception e) { return null; }
+    }
+    @ActivityCallback private void einmalGewaehlt(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) { call.reject("Abgebrochen", "PA_TRESOR_ABGEBROCHEN"); return; }
+        Uri baum = data.getData();
+        worker.execute(() -> {
+            try {
+                String gewaehlt = ortName(baum.toString()), letzter = gewaehlt.substring(gewaehlt.lastIndexOf('/') + 1);
+                AndererTresor f = AndererTresor.finden(new SafAblage(getContext().getContentResolver(), baum), letzter, prefs().getString("id", ""));
+                if (!f.grund.isEmpty()) { call.reject("Kein anderer Tresor", "PA_ANDERER_" + f.grund, new JSObject().put("ordner", letzter).put("namen", new com.getcapacitor.JSArray(f.namen))); return; }
+                String ort = gewaehlt + (f.pfad.isEmpty() ? "" : "/" + f.pfad);
+                passwort(call, "Passwort für " + ort, geheim -> {
+                    EingangAblage s = new EingangAblage(f.ablage); TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
+                    einmalZu(); einmal = t; einmalLeser = new EingangLeser(t, s);
+                    call.resolve(new JSObject().put("status", "offen").put("ort", ort).put("kennung", f.kennung));
+                });
+            } catch (Exception e) { call.reject("Der Ordner ließ sich nicht lesen.", code(e)); }
+        });
+    }
+    @PluginMethod public void einmalSchliessen(PluginCall call) { worker.execute(() -> { einmalZu(); call.resolve(); }); }
+    private void einmalZu() { einmalLeser = null; if (einmal != null) { try { einmal.close(); } catch (Exception ignored) { } einmal = null; } }
+
     @PluginMethod public void entsperren(PluginCall call) { dialog(call, prefs().getString("uri", ""), prefs().getString("pfad", "")); }
 
     private void dialog(PluginCall call, String uri, String pfad) {
+        passwort(call, "Pro-Tresor entsperren", geheim -> {
+            Ablage a = ablage(uri, pfad);
+            EingangAblage s = new EingangAblage(a);
+            TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
+            String ort = ortName(uri) + (pfad.isEmpty() ? "" : "/" + pfad);
+            if (!prefs().edit().putString("uri", uri).putString("pfad", pfad).putString("id", TresorOrdner.kennung(a)).putString("ort", ort).commit()) { t.close(); throw new IOException("PA_TRESOR_ORT_NICHT_GESPEICHERT"); }
+            schliessen(); offen = t; orteMelden(alleOrte()); sicht = s;
+            call.resolve(new JSObject().put("status", "offen").put("ort", ort));
+        });
+    }
+    private interface MitPasswort { void tun(char[] geheim) throws Exception; }
+    /** Passwort nur im Android-Dialog; nach dem Öffnen wird es überschrieben. */
+    private void passwort(PluginCall call, String titel, MitPasswort danach) {
         getActivity().runOnUiThread(() -> {
             EditText feld = new EditText(getContext());
             feld.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
             feld.setSaveEnabled(false);
-            new AlertDialog.Builder(getActivity()).setTitle("Pro-Tresor entsperren").setView(feld)
+            new AlertDialog.Builder(getActivity()).setTitle(titel).setView(feld)
                 .setNegativeButton("Abbrechen", (d, w) -> { feld.setText(""); call.reject("Abgebrochen", "PA_TRESOR_ABGEBROCHEN"); })
                 .setOnCancelListener(d -> { feld.setText(""); call.reject("Abgebrochen", "PA_TRESOR_ABGEBROCHEN"); })
                 .setPositiveButton("Entsperren", (d, w) -> {
                     char[] geheim = new char[feld.length()];
                     feld.getText().getChars(0, feld.length(), geheim, 0); feld.setText("");
                     worker.execute(() -> {
-                        try {
-                            Ablage a = ablage(uri, pfad);
-                            EingangAblage s = new EingangAblage(a);
-                            TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
-                            String ort = ortName(uri) + (pfad.isEmpty() ? "" : "/" + pfad);
-                            if (!prefs().edit().putString("uri", uri).putString("pfad", pfad).putString("id", TresorOrdner.kennung(a)).putString("ort", ort).commit()) { t.close(); throw new IOException("PA_TRESOR_ORT_NICHT_GESPEICHERT"); }
-                            schliessen(); offen = t; sicht = s; orteMelden(alleOrte());
-                            call.resolve(new JSObject().put("status", "offen").put("ort", ort));
-                        } catch (Exception e) { call.reject("Nicht entsperrt.", code(e)); }
+                        try { danach.tun(geheim); }
+                        catch (Exception e) { call.reject("Nicht entsperrt.", code(e)); }
                         finally { Arrays.fill(geheim, '\0'); }
                     });
                 }).show();
@@ -152,8 +205,8 @@ public final class PaTresorPlugin extends Plugin {
     @PluginMethod public void eingang(PluginCall call) {
         worker.execute(() -> {
             try {
-                EingangLeser.Lage l = leser().lage(call.getString("nochmal"));
-                call.resolve(new JSObject().put("items", liste(l.offen)).put("uebernommen", liste(l.uebernommen)).put("beschaedigt", liste(l.beschaedigt)).put("ort", prefs().getString("ort", "")));
+                EingangLeser.Lage l = leser(call).lage(call.getString("nochmal"));
+                call.resolve(new JSObject().put("items", liste(l.offen)).put("uebernommen", liste(l.uebernommen)).put("beschaedigt", liste(l.beschaedigt)).put("fachDa", l.fachDa));
             } catch (Exception e) { call.reject("Eingang nicht lesbar.", code(e)); }
         });
     }
@@ -162,7 +215,7 @@ public final class PaTresorPlugin extends Plugin {
         String id = call.getString("entryId");
         worker.execute(() -> {
             try {
-                call.resolve(new JSObject().put("data", Base64.encodeToString(leser().lesen(id), Base64.NO_WRAP)));
+                call.resolve(new JSObject().put("data", Base64.encodeToString(leser(call).lesen(id), Base64.NO_WRAP)));
             } catch (Exception e) { call.reject("Übergabe nicht lesbar.", code(e)); }
         });
     }
@@ -170,7 +223,7 @@ public final class PaTresorPlugin extends Plugin {
     @PluginMethod public void quittieren(PluginCall call) {
         String id = call.getString("entryId"), summe = call.getString("sha256");
         worker.execute(() -> {
-            try { leser().quittieren(id, summe); call.resolve(); }
+            try { leser(call).quittieren(id, summe); call.resolve(); }
             catch (Exception e) { call.reject("Nicht quittiert.", code(e)); }
         });
     }
@@ -190,6 +243,6 @@ public final class PaTresorPlugin extends Plugin {
             } catch (Exception e) { call.reject("Nicht weitergegeben.", code(e)); }
         });
     }
-    @PluginMethod public void sperren(PluginCall call) { worker.execute(() -> { schliessen(); call.resolve(); }); }
+    @PluginMethod public void sperren(PluginCall call) { worker.execute(() -> { einmalZu(); schliessen(); call.resolve(); }); }
     private void schliessen() { eingang = null; if (offen != null) { try { offen.close(); } catch (Exception ignored) { } offen = null; } sicht = null; }
 }
