@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.57",
+  "datum": "2026-12-23",
+  "freigabe": "Klaus über die Hauptsitzung HS5; Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.56 (ce85ed12): PR #245. Vertragsklauseln sind keine Gesundheitsunterlage; dieselbe Datei geht nicht immer wieder an Claude; Korrekturen wandern auf Rückfrage zu gleichen und angehakten Dokumenten; „Gemeinsam ändern“ unter „Fertig sortiert“; Umbenennen meldet fehlende Angaben und gleiche Namen. KERN_STAND 2.28.140. Fassung in den Quellen 0.4.57 (Code 97, Vorrat v78).",
+  "commit": "74e4aeb56d7c396ca53d812133c3f8f418a3498b",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.57",
+  "android": {
+    "lauf": 51363915902,
+    "datei": "Datei-Organizer-Pro-0.4.57.apk",
+    "code": 97,
+    "bytes": 88283564,
+    "sha256": "979b7d088dc5b403d288ca9310f22330b6c100d14b725bd8f1437716d0b01394",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.57.apk"
+  },
+  "windows": {
+    "lauf": 51365686827,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.57-x64-setup.exe",
+    "bytes": 102497778,
+    "sha256": "ce5887e028f80d2059e67a5817592c13f36a8a130deada69d7df41a5aa6360ca",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.57-x64-setup.exe",
+    "github_release": "auch an v0.4.57"
+  },
+  "basic": "über Pages (main 74e4aeb5)",
+  "nachgeprueft": "Release v0.4.57 per GitHub-API nachgesehen: Läufe 51363915902 (Android) und 51365686827 (Windows), je Versuch 1, success auf 74e4aeb5; Tag auf demselben Commit; Asset-Größen und GitHub-Digests wie oben. Anonymer Download laut HS5 geprüft, der Update-Server von der Sitzung selbst nicht abgerufen. Am Gerät nicht geprüft. Nicht erneut ausgeben; nächste 0.4.58 (Code 98)."
+}

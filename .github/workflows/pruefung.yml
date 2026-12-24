@@ -96,6 +96,10 @@ jobs:
         run: node tests/uebersetzen-maske-0964.cjs
       - name: Bearbeitete Fassung aus dem Organizer kommt mit ihrem Original
         run: node tests/organizer-fassung-0964.cjs
+      - name: Titel nach dem Schema – von Hand Benanntes bleibt, Rückgängig, Teilen unter dem Titel
+        run: node tests/titel-schema-0967.cjs
+      - name: Zwei Rollen als Überschrift – Namen und Nummern darunter verdeckt
+        run: node tests/rollen-0967.cjs
   # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn nicht. Eigene Aufträge, gleichzeitig:
   # zusammen mit den Proben passten sie nicht mehr in 25 Minuten (23.12.2026). Die Masken in zwei Teilen: zusammen brauchten sie 17 bis 18 Minuten, mit langsamem Einrichten zu viel.
   gegenproben:
@@ -144,6 +148,7 @@ jobs:
           node tests/gegenprobe.mjs telefon-0963 1 2 3 4 || s=1
           node tests/gegenprobe.mjs felder-0964 1 || s=1
           node tests/gegenprobe.mjs dateinamen-0964 1 2 || s=1
+          node tests/gegenprobe.mjs rollen-0967 1 || s=1
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
           node tests/gegenprobe.mjs recht-0966 1 2 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
@@ -165,4 +170,5 @@ jobs:
           node tests/gegenprobe.mjs text-aendern-0964 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs uebersetzen-maske-0964 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
+          node tests/gegenprobe.mjs titel-schema-0967 1 2 || s=1
           exit $s

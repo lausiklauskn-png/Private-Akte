@@ -66,6 +66,8 @@ function steckbrief(d, heute, mitText = true) {
     ...d.richtung ? { richtung: d.richtung } : {},
     ...d.zeitraum ? { zeitraum: { von: d.zeitraum.von, bis: d.zeitraum.bis } } : {},
     ...d.fahrzeug ? { fahrzeug: d.fahrzeug } : {},
+    ...d.konto ? { konto: d.konto.wert } : {},
+    titelVonHand: !!d.titelVonHand,
     dringlichkeit: dringlichkeit(f.frist?.wert, heute),
     ...d.herkunft?.seiten?.length ? { herkunft: { datei: d.herkunft.datei, ...d.herkunft.groesse ? { groesse: d.herkunft.groesse } : {}, seiten: [...d.herkunft.seiten] } } : {},
     ...d.fassungVonSha ? { fassungVon: d.fassungVonSha } : {},

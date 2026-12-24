@@ -10,7 +10,7 @@ const vorbildSpeicher = (): VorbildSpeicher => { try { return JSON.parse(localSt
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Bot, Check, Copy, Download, Sparkles, X } from "lucide-react";
 import type { Datei } from "../lib/typen.ts";
-import { gesperrt, offeneFelder } from "../lib/siebe.ts";
+import { gesperrt, offeneFelder, vonHandGeaendert } from "../lib/siebe.ts";
 import { KATEGORIEN } from "../lib/kategorien.ts";
 import { lehrModell, type LehrModell } from "../lib/lehrmodell.ts";
 import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag, type Lehrfall } from "../lib/ki-sortieren.ts";
@@ -73,7 +73,8 @@ export function lehrfaelleZahl(): number { try { return (JSON.parse(localStorage
 
 type Auftrag = { id: string; text: string; map: Record<string, string>; pfad: Record<string, string>; fassung: Record<string, string>; p: Pseudonymisierer; /** Auswahl beim Bauen (HS4 17.12.: nie einen alten Auftrag kopieren) */ auswahl?: string; /** Kennung je Datei beim Bauen (Prüf-Sitzung Punkt 5) */ ident?: Record<string, string>; /** Zahl der Teile beim Bauen (Antwort ohne Auftragsnummer bei mehreren Teilen abweisen) */ teile?: number };
 type Uebersicht = Array<{ kennung: string; datum?: string; art?: string; absender?: string }>;
-type Zeile = PlanEintrag & { pfad: string; name: string; kern?: string; begruendungEcht: string; absenderEcht?: string; betrifftEcht?: string; vorgangEcht?: string; wahl: string; an: boolean; auge?: boolean; stift?: boolean };
+type Zeile = PlanEintrag & { pfad: string; name: string; kern?: string; begruendungEcht: string; absenderEcht?: string; betrifftEcht?: string; vorgangEcht?: string; wahl: string; an: boolean; auge?: boolean; stift?: boolean; /** 0.4.58: was von dir ist und die KI anders sieht – alt → neu mit Haken */ wider?: Array<{ feld: Umstritten; alt: string; neu: string; an: boolean }> };
+type Umstritten = "kategorie" | "schriftstueck" | "absender" | "betrifft";
 
 const textVon = (d: Datei) => d.volltext || d.kopfText || "";
 // Klaus 30.11. (Tablet stürzte ab 33 Dateien beim Pseudonymisieren ab): zum Sortieren reicht der Anfang jeder Datei, und ein Auftrag
@@ -145,6 +146,14 @@ function versuchMerken(l: Datei[]) { const v = versuche(); for (const d of l) { 
 const FELD_WORT: Record<string, string> = { schriftstueck: "Art", kategorie: "Bereich", absender: "Absender", betrifft: "Person", datum: "Datum", frist: "Frist" };
 /** Die KI widerspricht einem von dir bestätigten Dokument mit derselben Nummer – das kann sie nicht selbst entscheiden, noch einmal fragen hilft nie. */
 const kiWiderspruch = (d: Datei) => (offeneFelder(d) as Array<keyof Datei["felder"]>).some((f) => /die KI sagt „/.test((d.felder[f] as { grund?: string } | undefined)?.grund || ""));
+/** 0.4.58 (HS5/Klaus 23.12.): bestätigte oder mit dem Stift gesetzte Werte überschreibt die KI nie still. Vom Stift: ohne Haken, nur bestätigt: mit Haken. */
+function widerVon(d: Datei, neu: Partial<Record<Umstritten, string | undefined>>): NonNullable<Zeile["wider"]> {
+  return (Object.entries(neu) as Array<[Umstritten, string | undefined]>).flatMap(([feld, w]) => { const a = d.felder[feld];
+    if (!w || !a?.wert || a.quelle !== "du" || a.wert.trim().toLocaleLowerCase("de") === w.trim().toLocaleLowerCase("de") || gleicherName(feld, a.wert, w)) return [];
+    return [{ feld, alt: a.wert, neu: w, an: !vonHandGeaendert(a) }]; });
+}
+/** 0.4.58: Bereich, Absender und Person stehen schon von dir fest (Stift oder wandernde Korrektur) – für die KI ist hier nichts mehr offen */
+const vonDirFest = (d: Datei) => (["kategorie", "absender", "betrifft"] as const).every((f) => { const w = d.felder[f]; return !!w?.wert && (vonHandGeaendert(w) || (w.sicher && (w.grund || "").startsWith("wie bestätigtes Dokument"))); });
 /** Derselbe Name in anderer Schreibung? Absender: gleich bis auf die Rechtsform. Person: gleich bis auf die Anrede oder den fehlenden Vornamen. */
 export function gleicherName(feld: string, a: string, b: string): boolean {
   if (feld !== "absender" && feld !== "betrifft") return false;
@@ -491,7 +500,8 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
       const zur = (t?: string) => (t ? antwortenZurueck(auftrag.p, [{ name: "b", text: t }], auftrag.map)[0].text.replace(/^⟦PSEUDONYMISIERT v1⟧\s*/, "").trim() : "");
       // Klaus 28.11.: die große KI übernimmt das Sortieren; nur was sie selbst „niedrig“ nennt, bleibt ab Werk zur Prüfung.
       return [{ ...e, pfad: d.pfad, name: d.name, kern: d.felder.kategorie?.wert, begruendungEcht: zur(e.begruendung), absenderEcht: zur(e.absender) || undefined,
-        betrifftEcht: e.betrifft?.length ? zur(e.betrifft.join(", ")) : undefined, vorgangEcht: zur(e.vorgang) || undefined, wahl: e.fach, an: e.sicher !== "niedrig" }];
+        betrifftEcht: e.betrifft?.length ? zur(e.betrifft.join(", ")) : undefined, vorgangEcht: zur(e.vorgang) || undefined, wahl: e.fach, an: e.sicher !== "niedrig",
+        wider: widerVon(d, { kategorie: e.fach, schriftstueck: e.artKern, absender: zur(e.absender) || undefined, betrifft: e.betrifft?.length ? zur(e.betrifft.join(", ")) : undefined }) }];
     });
     neu.sort((a, b) => (a.vorgangEcht || "\uffff").localeCompare(b.vorgangEcht || "\uffff") || a.kennung.localeCompare(b.kennung));
     return { neu, meldungen: [...r.meldungen, ...rw.map((x) => x.satz), ...(schonFertig ? [`${schonFertig} ${schonFertig === 1 ? "Datei ist" : "Dateien sind"} inzwischen fertig sortiert oder bestätigt – ohne Plan-Zeile.`] : [])], schonFertig };
@@ -552,13 +562,13 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
     // Grenze der Akte (max_tokens), eine abgeschnittene Antwort trifft nur wenige Briefe
     // 2.28.124 (Klaus: „27, 50 oder 1500 Briefe“): was schon einen Vorschlag hat, bleibt stehen und geht nicht noch einmal hinaus („weiter“)
     const schon = new Set(zeilen.map((x) => x.pfad));
-    const neuDran = teilAlle.filter((d) => !schon.has(d.pfad)), oft = neuDran.filter((d) => kiWiderspruch(d) || versucheVon(d) >= KI_VERSUCHE_MAX);
+    const neuDran = teilAlle.filter((d) => !schon.has(d.pfad)), oft = neuDran.filter((d) => vonDirFest(d) || kiWiderspruch(d) || versucheVon(d) >= KI_VERSUCHE_MAX);
     let bleibt = "";
     if (oft.length) {
-      const liste3 = oft.slice(0, 3).map((d) => `${listenName(d)}: ${warumOffen(d) || "schon fertig sortiert"}`).join("; ") + (oft.length > 3 ? ` und ${oft.length - 3} weitere` : "");
+      const liste3 = oft.slice(0, 3).map((d) => `${listenName(d)}: ${vonDirFest(d) ? "von dir festgelegt" : warumOffen(d) || "schon fertig sortiert"}`).join("; ") + (oft.length > 3 ? ` und ${oft.length - 3} weitere` : "");
       const eine = oft.length === 1;
-      bleibt = `${eine ? "Nicht noch einmal gesendet" : `${oft.length} Dateien nicht noch einmal gesendet`} – ${liste3}. Claude hat ${eine ? "sie" : "diese"} schon beantwortet; bitte mit dem Stift von Hand festlegen.`;
-      if (!confirm(`${eine ? "Diese Datei hat" : `${oft.length} Dateien hat`} Claude schon beantwortet, offen ist: ${liste3}.\n\nTrotzdem noch einmal senden? Jeder Versuch kostet. „Abbrechen“ sendet ${neuDran.length > oft.length ? "nur die übrigen" : "nichts"}.`)) {
+      bleibt = `${eine ? "Nicht noch einmal gesendet" : `${oft.length} Dateien nicht noch einmal gesendet`} – ${liste3}. Schon beantwortet oder von dir festgelegt; Änderungen bitte mit dem Stift von Hand.`;
+      if (!confirm(`${eine ? "Diese Datei ist" : `${oft.length} Dateien sind`} schon beantwortet oder von dir festgelegt: ${liste3}.\n\nTrotzdem noch einmal senden? Jeder Versuch kostet. „Abbrechen“ sendet ${neuDran.length > oft.length ? "nur die übrigen" : "nichts"}.`)) {
         for (const d of oft) schon.add(d.pfad);
         if (neuDran.length === oft.length) { direktEnde({ text: bleibt, halt: true }); return; }
       } else bleibt = "";
@@ -644,7 +654,8 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
   function bestaetigen() {
     const gewaehlt = zeilen.filter((x) => x.an);
     if (!gewaehlt.length) return;
-    const n = z.planUebernehmen(gewaehlt.map((x) => ({ pfad: x.pfad, kategorie: x.wahl, frist: x.fristen[0]?.datum, schriftstueck: x.artKern, absender: x.absenderEcht, betrifft: x.betrifftEcht, betraege: x.betraege, vorgang: x.vorgangEcht })));
+    const n = z.planUebernehmen(gewaehlt.map((x) => ({ pfad: x.pfad, kategorie: x.wahl, frist: x.fristen[0]?.datum, schriftstueck: x.artKern, absender: x.absenderEcht, betrifft: x.betrifftEcht, betraege: x.betraege, vorgang: x.vorgangEcht,
+      behalten: (x.wider || []).filter((w) => !w.an && !(w.feld === "kategorie" && x.wahl !== x.fach)).map((w) => w.feld), erlaubt: (x.wider || []).filter((w) => w.an || (w.feld === "kategorie" && x.wahl !== x.fach)).map((w) => w.feld) })));
     if (n && auftrag) lehrfaelleMerken(gewaehlt.map((x) => lehrfall(x, x.wahl, auftrag.fassung[x.kennung] || "", x.kern)));
     const rest = zeilen.filter((x) => !x.an);
     setZeilen(rest);
@@ -782,6 +793,8 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
         {/* HS4 17.12. (Fotos 360 px): schmal steht der Grund als eigene zweite Unterzeile über die ganze Breite (höchstens 2 Zeilen), voller Text im Hinweis */}
         {x.begruendungEcht && <span className="leise ki-grund-zeile" title={x.begruendungEcht} data-ki-grund>{x.begruendungEcht}</span>}
       </div>
+      {/* 0.4.58: von dir Gesetztes nie still – alt → neu mit Haken, unter der Zeile */}
+      {!!x.wider?.length && <div className="ki-wider" data-ki-wider={x.kennung}>{x.wider.map((w, wi) => { const neu = w.feld === "kategorie" ? x.wahl : w.neu; return neu === w.alt ? null : <label key={w.feld}><input type="checkbox" checked={w.an} onChange={(e) => setze(x.kennung, { wider: x.wider!.map((y, yi) => (yi === wi ? { ...y, an: e.target.checked } : y)) })} data-ki-wider-feld={w.feld}/><span className="leise">{FELD_WORT[w.feld]} von dir: {w.alt} → <b>{neu}</b></span></label>; })}</div>}
       {fid === `ki:${x.kennung}` && datei(x.pfad) && <div data-ki-stift><FeldAendern z={z} d={datei(x.pfad)!} fertig={() => formularSetzen(`ki:${x.kennung}`, false)}/></div>}
       {x.auge && datei(x.pfad) && <div data-ki-auge><Steckbrief z={z} d={datei(x.pfad)!} bearbeiten={() => { setze(x.kennung, { auge: false }); formularSetzen(`ki:${x.kennung}`, true); }}/></div>}
       </div>)}

@@ -30,6 +30,15 @@ def vergleichen(vorher, nachher):
     if vorher < 1: raise RuntimeError('Testordner leer eingelesen (%r Dateien)' % vorher)
     if nachher != vorher: raise RuntimeError('Nach dem Überinstallieren anderer Stand: %s statt %s Dateien' % (nachher, vorher))
 
+def ruhig(holen, versuche=20, pause=.5):
+    """Erst tippen, wenn der Knopf zweimal nacheinander an derselben Stelle steht (0.4.58: die Startseite rückte beim ersten Start nach, der Tipp ging auf die Ablage und öffnete die Ordnerwahl)."""
+    vor = holen()
+    for _ in range(versuche):
+        time.sleep(pause); jetzt = holen()
+        if jetzt['bounds'] == vor['bounds']: return jetzt
+        vor = jetzt
+    raise RuntimeError('Der Knopf kommt nicht zur Ruhe: ' + vor['bounds'])
+
 def selbsttest():
     gut = [('Jetzt: Testordner (erfunden) · 104 Dateien', 104), ('Testordner (erfunden) · 104', 104), ('Ordner: Testordner (erfunden)', None),
            ('104 Dateien im Eingang · Sieb 1 fertig: 3 auffällig, 2 doppelt.', None), ('Jetzt: Testordner (erfunden) · 7 Dateien', 7)]
@@ -40,6 +49,10 @@ def selbsttest():
         try: vergleichen(v, n)
         except RuntimeError: rot += 1
     assert rot == 5, 'Gegenprobe: falsche Zahl muss rot sein (%d von 5 rot)' % rot
+    lagen = iter(['[0,10][9,20]', '[0,90][9,99]', '[0,90][9,99]']); assert ruhig(lambda: {'bounds': next(lagen)}, pause=0)['bounds'] == '[0,90][9,99]', 'getippt wird erst an der ruhigen Stelle'
+    zaehler = iter(range(99))
+    try: ruhig(lambda: {'bounds': str(next(zaehler))}, 5, 0); raise AssertionError('Gegenprobe: ein wandernder Knopf muss rot sein')
+    except RuntimeError: pass
     print('Selbsttest grün: %d Texte, Gegenprobe 5/5 rot' % len(gut))
 
 if __name__ == '__main__' and sys.argv[1:] == ['--selbsttest']:
@@ -104,8 +117,7 @@ adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')  # nur im W
 try:
     adb('install', apk); launch()
     wait_node(lambda a: NAME in texte(a), 180)
-    knopf = wait_node(lambda a: TESTORDNER in texte(a), 60)
-    tap(knopf)
+    tap(ruhig(lambda: wait_node(lambda a: TESTORDNER in texte(a), 60)))
     vorher = zahl(texte(stand()))
     time.sleep(3)  # die App merkt den Stand nach kurzer Ruhe (IndexedDB)
     adb('shell', 'am', 'force-stop', package)

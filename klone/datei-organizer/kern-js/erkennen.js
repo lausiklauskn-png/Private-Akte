@@ -762,10 +762,15 @@ function istTabellenkopf(s) {
   const kurz = (x) => /^[A-ZÄÖÜ]{1,4}(?:-[A-Za-zÄÖÜäöüß]{1,8}){0,2}\.?$/.test(x) || /^[A-ZÄÖÜ][a-zäöü]?-[A-ZÄÖÜ][a-zäöüß]{1,8}$/.test(x) || KOPF_WORT.test(x.replace(/\.$/, ""));
   return w2.filter(kurz).length >= Math.ceil(w2.length * 0.75);
 }
+function istArbeitsagentur(kopf) {
+  const z = kopf.split("\n").map((x) => x.trim()).filter(Boolean);
+  return !/ärztlicher dienst/i.test(z.slice(0, 12).join(" ")) && z.slice(0, 3).some((x, i) => /^(?:[^\s]{1,3}\s+){0,2}(?:Bundesagentur für Arbeit|Agentur für Arbeit|Jobcenter)(?!\p{L})/iu.test(x) && !/^(?:an|zu)\s/i.test(x) && !/^an(?: (?:die|das))?:?$/i.test(z[i - 1] || ""));
+}
 function absenderSauber(s) {
   if (istTabellenkopf(s)) return "unbekannt";
   if (/^(ausdruck der\s+)?(elektronischen?\s+)?lohn\s*steuer\s*-?\s*(karte|bescheinigung)\b/i.test(s.trim())) return "unbekannt";
   if (!absenderSchnittAlt()) s = absenderSchnitt(s);
+  s = s.replace(/^\s*(?!(?:an|zu|im|am|in)\s)(?:[^\s]{1,2}\s+){1,2}(?=(?:Bundesagentur für Arbeit|Agentur für Arbeit|Jobcenter|Familienkasse|Deutsche Rentenversicherung|Finanzamt)(?![\p{L}]))/iu, "");
   const t = s.replace(/(?<![\p{L}\d-])TAN(?:-Nr\.?)?\s*:?\s*\d{4,}(?![\p{L}\d-])/gu, " ").replace(/(?<=\s)\d{6,}(?![\p{L}\d-])/gu, " ").replace(/\s{2,}/g, " ").replace(/[\s,;:·|–-]+$/, "").trim();
   return t.length >= 3 ? t : s;
 }
@@ -794,6 +799,7 @@ export {
   erkenneNummern,
   erkenneSchriftstueck,
   isoDatum,
+  istArbeitsagentur,
   istNamensWort,
   istTabellenkopf,
   jahrVoll,

@@ -1,8 +1,10 @@
 {
   "quelle": "Meine-Familienakte",
-  "commit": "56216e68e95d09890cd80bda1dabc37e2c8a6d41",
+  "commit": "43771fea1fdf1fa1539eacb5bd7fabbb52f74410",
   "dateien": {
-    "tests/fa/organizer-uebernahme.ts": "66b501ad6128ce7bda3c816d7cd99d83a2b26f0081b5f3db5bf761aa559271e4",
-    "tests/fa/organizer-rahmen.ts": "36319bbe98aec2cc98f6fffdaacbc2d35439586c84ec044b1a8b3e5b2cb02720"
+    "tests/fa/organizer-uebernahme.ts": "68b3d1d58ed4d124db17339a02b5aea25ce37eae73a1a3e7c0e9e6a72e4e5832",
+    "tests/fa/organizer-rahmen.ts": "e7078234ef8dd733326bac6739316ed10c433c55992b7b4d3265940737522ef2",
+    "tests/fa/organizer-aktualisieren.ts": "f2edc196dd699e5539577f5f98d3bc4e2fa1840416bd10af5fe096533bcf4042",
+    "tests/fa/betraege.ts": "c68cd8072322b051dd172079334940a0573e87ccf647ba53c00185e6d0ba141e"
   }
 }
