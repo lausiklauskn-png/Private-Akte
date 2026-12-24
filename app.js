@@ -1686,10 +1686,11 @@ A['ordner-import'] = async () => {
   try { const r = await T().organizer.waehlen(); Object.assign(ord, r); fOrdner(); }
   catch (err) { if (!(err && err.name === 'AbortError')) toast(fehlerText(err)); }
 };
-/* Nach dem Ablegen (0.9.69): wo liegen sie? Bleibt stehen, bis man hinspringt oder schließt; ein Tipp auf den Bereich öffnet ihn unter „Deine Unterlagen“. */
+/* Nach dem Ablegen (0.9.69): wo liegen sie? Bleibt stehen, bis man hinspringt, schließt oder anderswo weitermacht; ein Tipp auf den Bereich öffnet ihn unter „Deine Unterlagen“. */
 function ordFertig(r){ const alt = $('ord-fertig'); if (alt) alt.remove(); const ids = new Set(r.ids), je = new Map(); for (const d of echt.liste || []) if (ids.has(d.id)) { const b = kanonBereich(d.category); je.set(b, (je.get(b) || 0) + 1); } if (!je.size) return;
   const m = document.createElement('div'); m.id = 'ord-fertig'; m.className = 'kopie-meldung'; m.setAttribute('role', 'status'); const n = [...je.values()].reduce((a, x) => a + x, 0);
   m.innerHTML = `<b>${n} ${n === 1 ? 'Datei liegt' : 'Dateien liegen'} in</b><span class="ordf-wo">${[...je].sort((a, b) => b[1] - a[1]).map(([b, z]) => `<button class="knopf hell klein" data-a="ord-wo" data-k="${esc(b)}">${esc(b)} <small>${z}</small></button>`).join('')}</span><button class="rund" data-a="ord-wo-zu" aria-label="Ausblenden">${ic('zu')}</button>`; document.body.append(m); }
+document.addEventListener('click', ev => { if (!ev.target.closest('#ord-fertig')) A['ord-wo-zu'](); }); // wer anderswo weitermacht, braucht sie nicht mehr
 A['ord-wo-zu'] = () => { const m = $('ord-fertig'); if (m) m.remove(); };
 A['ord-wo'] = e => { A['ord-wo-zu'](); zu(); if ($('rahmenort').innerHTML) rahmenZu(); s.frage = ''; s.bereich = null; s.ansicht = 'start'; zeigen(); A['echt-bereich'](e); };
 /* Antwort an den Datei-Organizer (0.9.68, sein Stand 0.4.60): er nimmt aus seiner Liste, was die Akte als „abgelegt“ meldet – samt eigener Kopie und getrenntem Brief. Darum antwortet die Akte

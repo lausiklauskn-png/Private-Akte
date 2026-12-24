@@ -442,7 +442,7 @@ const sicherung = {
 // die Akte nicht noch einmal lesen muss. Nur Dateien direkt im Ordner. Ohne Index ist es ein einfacher Stapel ohne Einordnung.
 // FA 2.28.122 (DO 0.4.44): `bestaetigt` = im Organizer fertig (Bereich von dir bestätigt, nichts „bitte prüfen“, nicht gesperrt/doppelt) – nur das geht
 // in die Akte; `offen` nennt sonst den ersten fehlenden Punkt (Wortlaut des Klons). Ohne Index gilt alles als bestätigt (einfacher Stapel).
-type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[]; bereinigtVon?: string; sha?: string; fassungVon?: string; originalZu?: string; /** Prüfsumme aus dem Vertrag des Pro-Tresors (die Datei selbst wird erst beim Ablegen geholt) */ summe?: string };
+type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; /** der Nutzer hat ihn selbst vergeben */ vorgangVonDir?: boolean; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[]; bereinigtVon?: string; sha?: string; fassungVon?: string; originalZu?: string; /** Prüfsumme aus dem Vertrag des Pro-Tresors (die Datei selbst wird erst beim Ablegen geholt) */ summe?: string };
 /** FA 2.28.131 (#443): Namen aus dem Organizer → Kennungen vorhandener Personen; Quellen, deren frühere Zuordnung ersetzt werden darf. */
 async function organizerPersonen(namen: string[]) {
   const { records } = await readLocalVaultData(await browserVault());
@@ -485,17 +485,27 @@ let organizerSelbstGelesen = 0;
 const flach = (p: string) => p.replace(/[\\/]/g, "∕");
 /** Name einer Akte zum Vergleichen: Groß/klein und Leerzeichen egal (wie `offenerVorgangNamens` des Klons). */
 const akteKern = (t: string) => t.toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
+/** Klaus' Regel (24.12.2026): Kontoauszug, Girokonto, Rechnungsabschluss, Depotauszug und Gehaltsabrechnung haben nie eine Frist, auch wenn der Organizer eine nennt – außer der Nutzer hat sie selbst
+ *  eingetragen (Grund „von dir korrigiert/geändert/gesetzt“; der Haken „bestätigt“ allein zählt nicht). „Girokonto“ nur, wo die Art nichts verlangt: eine Kündigung oder Mahnung zum Girokonto behält ihre Frist. */
+const NIE_FRIST = /^\s*(?:konto-?auszug|rechnungs-?abschluss|depot-?auszug|(?:gehalts|lohn|entgelt|verdienst|bezüge)-?(?:abrechnung|mitteilung|nachweis))/i;
+const VERLANGT = /^(?:Mahnung|Kündigung|Aufforderung|Bescheid|Vertrag|Rechnung|Termin)$/;
+function nieFrist(art: string, name: string, grundArt = "") { return NIE_FRIST.test(art) || NIE_FRIST.test(name) || /^Gehaltsabrechnung erkannt/.test(grundArt) || (/girokonto/i.test(name) && !VERLANGT.test(art)); }
+function fristPruefen(e: Record<string, unknown>) {
+  const g = (e.gruende && typeof e.gruende === "object" ? e.gruende : {}) as Record<string, unknown>;
+  if (!e.frist || /^von dir (?:korrigiert|geändert|beim Trennen|gesetzt)/.test(String(g.frist || "")) || !nieFrist(String(e.schriftstueck || ""), String(e.name || ""), String(g.schriftstueck || ""))) return;
+  delete e.frist; const si = e.sicherheit as Record<string, unknown> | undefined; if (si && typeof si === "object") delete si.frist;
+}
 function flacherIndex(indexText: string): string | null {
   const text = indexText.length <= ORGANIZER_INDEX_MAX ? indexText : null; if (!text) return text;
   try {
     const j = JSON.parse(text) as { dateien?: Array<Record<string, unknown>> }; if (!Array.isArray(j.dateien)) return text;
-    for (const e of j.dateien) if (e && typeof e === "object") { if (typeof e.pfad === "string") e.pfad = flach(e.pfad); if (typeof e.doppeltVon === "string") e.doppeltVon = flach(e.doppeltVon); }
+    for (const e of j.dateien) if (e && typeof e === "object") { if (typeof e.pfad === "string") e.pfad = flach(e.pfad); if (typeof e.doppeltVon === "string") e.doppeltVon = flach(e.doppeltVon); fristPruefen(e); }
     return JSON.stringify(j);
   } catch { return text; /* unlesbar: die Übernahme sagt es */ }
 }
 function organizerStapel(ordner: string, indexText: string | null, liste: Array<{ name: string; size: number }>, hole: (name: string) => Promise<File>) {
   const u = indexText ? organizerUebernahme(indexText, liste, [...FAMILY_CATEGORIES]) : null;
-  const roh = new Map<string, { datum?: unknown; text?: unknown; bereinigtVon?: unknown; sha256?: unknown; fassungVon?: unknown }>(), sha = (x: unknown) => SHA256.test(String(x || "")) ? String(x).toLowerCase() : "";
+  const roh = new Map<string, { datum?: unknown; text?: unknown; bereinigtVon?: unknown; sha256?: unknown; fassungVon?: unknown; sicherheit?: { vorgang?: unknown } }>(), sha = (x: unknown) => SHA256.test(String(x || "")) ? String(x).toLowerCase() : "";
   if (u?.ok && indexText) for (const e of (JSON.parse(indexText) as { dateien: Array<{ pfad?: unknown; groesse?: unknown; datum?: unknown; text?: unknown }> }).dateien)
     if (e && typeof e.pfad === "string" && typeof e.groesse === "number") roh.set(organizerSchluessel({ name: e.pfad, size: e.groesse }), e);
   const fest = new Set(FAMILY_CATEGORIES.map((b) => b.toLocaleLowerCase("de")));
@@ -508,7 +518,7 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
     return { name: f.name, groesse: f.size, bereich, neuerBereich: !!bereich && !fest.has(bereich.toLocaleLowerCase("de")), art: v?.vorschlag.dokumentart || "", datum: d,
       // Text: wie die Übernahme des Klons ihn liest; trägt die Datei keine Einordnung (dann kein Vorschlag), derselbe Text über organizerText des Klons
       hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: v?.text || organizerText(r?.text),
-      zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "",
+      zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "", ...(r?.sicherheit?.vorgang === "von dir" ? { vorgangVonDir: true } : {}),
       bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege), betrifft: (v?.fertig?.betrifft || []).map(String), ...(v?.fertig?.herkunft ? { herkunft: v.fertig.herkunft } : {}),
       // 0.9.60 (HS5): der Organizer gibt eine bereinigte Kopie weiter – `bereinigtVon` ist die Prüfsumme des ursprünglichen Briefs
       ...(sha(r?.bereinigtVon) ? { bereinigtVon: sha(r?.bereinigtVon) } : {}), ...(sha(r?.sha256) ? { sha: sha(r?.sha256) } : {}),
@@ -619,12 +629,12 @@ const organizer = {
   async offeneAkten(): Promise<Set<string>> { const { records } = await readLocalVaultData(await browserVault());
     return new Set(records.filter((r) => r.recordType === "case").map((r) => String((r.data as { title?: string }).title || "")).filter((t) => offenerVorgangNamens(records, t)).map(akteKern)); },
   /** Welche Akten entstünden neu (0.9.69, Gerätetest 24.12.2026: der Organizer nennt bei fast jedem Brief dessen Überschrift als `vorgang` – aus 557 Briefen wären rund 150 Akten geworden)?
-   *  Nur wenn mindestens zwei Briefe der Übergabe den Namen tragen und der jüngste höchstens zwölf Monate alt ist. Alle übrigen Namen stehen in der Notiz (`nurNotiz`), dort findet sie die Suche. */
+   *  Nur wenn der Nutzer den Namen selbst vergeben hat (Index `sicherheit.vorgang` = „von dir“, ab Organizer 0.4.61) oder mindestens zwei Briefe der Übergabe ihn tragen und der jüngste höchstens zwölf Monate alt ist. Alle übrigen Namen stehen in der Notiz (`nurNotiz`), dort findet sie die Suche. */
   aktenPlan(namen: string[], offen: ReadonlySet<string>): { neu: Array<{ name: string; n: number; juengster: string }>; nurNotiz: number } {
-    const dran = new Set(namen), je = new Map<string, { name: string; n: number; juengster: string }>();
+    const dran = new Set(namen), je = new Map<string, { name: string; n: number; juengster: string; vonDir?: boolean }>();
     for (const s of organizerOrdner?.stuecke || []) { if (!s.vorgang || !s.bestaetigt || s.originalZu || !dran.has(s.name)) continue; const k = akteKern(s.vorgang); if (offen.has(k)) continue;
-      const x = je.get(k) || { name: s.vorgang.replace(/\s+/g, " ").trim(), n: 0, juengster: "" }; x.n++; if ((s.datum || "") > x.juengster) x.juengster = s.datum || ""; je.set(k, x); }
-    const g = new Date(); g.setFullYear(g.getFullYear() - 1); const grenze = g.toISOString().slice(0, 10), alle = [...je.values()], neu = alle.filter((x) => (globalThis as { __akteJeNameAlt?: boolean }).__akteJeNameAlt || (x.n >= 2 && x.juengster >= grenze));
+      const x = je.get(k) || { name: s.vorgang.replace(/\s+/g, " ").trim(), n: 0, juengster: "" }; x.n++; if (s.vorgangVonDir) x.vonDir = true; if ((s.datum || "") > x.juengster) x.juengster = s.datum || ""; je.set(k, x); }
+    const g = new Date(); g.setFullYear(g.getFullYear() - 1); const grenze = g.toISOString().slice(0, 10), alle = [...je.values()], neu = alle.filter((x) => (globalThis as { __akteJeNameAlt?: boolean }).__akteJeNameAlt || x.vonDir || (x.n >= 2 && x.juengster >= grenze));
     return { neu: neu.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "de")), nurNotiz: alle.length - neu.length };
   },
   /** Nur für Proben: wie oft die Akte beim Übernehmen selbst gelesen hat (mit Text aus dem Organizer: 0). */
@@ -1531,7 +1541,7 @@ const kisort = {
     let n = 0;
     for (const d of (akte as unknown as { documents: Array<{ id: string; notes: string | null; updatedAt?: string }> }).documents) {
       const x = von.get(d.id); if (!x) continue;
-      const zeile = [x.art && `Art: ${x.art}`, x.betrag && `Betrag: ${x.betrag} €`, x.frist && `Frist: ${tag(x.frist)}`, "Eingeordnet: von KI"].filter(Boolean).join(" · ");
+      const zeile = [x.art && `Art: ${x.art}`, x.betrag && `Betrag: ${x.betrag} €`, x.frist && !nieFrist(x.art || "", "") && `Frist: ${tag(x.frist)}`, "Eingeordnet: von KI"].filter(Boolean).join(" · ");
       const alt = String(d.notes || "").split("\n").filter((z) => !/Eingeordnet: von KI/.test(z)).join("\n").trim();
       d.notes = [zeile, alt].filter(Boolean).join("\n").slice(0, 2000); d.updatedAt = am; n++;
     }

@@ -2,7 +2,8 @@
 // 557 erfundene Briefe mit 150 verschiedenen Überschriften im Fenster „Ordner in die Akte legen“:
 //   1 Überschrift = vorhandene offene Akte · 4 Überschriften mit mehreren jungen Briefen · 45 mit mehreren alten (2015–2019) · 100 mit einem jungen Brief
 // Erwartet: nur die vier sind als neu genannt, eine abgewählte entsteht nicht, die übrigen Namen stehen in der Notiz und sind zu finden; keine Frist im Kalender; danach steht da, wo die Dateien liegen.
-// GEGEN=1: jede Überschrift wird eine Akte (Stand 0.9.68) → rot. GEGEN=2: ohne Schlussmeldung → rot. ANZAHL=… kürzt den Lauf (mindestens 320).
+// Danach eine kleine Übergabe: Kontoauszug und Gehaltsabrechnung nie mit Frist (auch mit Haken „bestätigt“), selbst eingetragene und die einer Kündigung bleiben; ein selbst vergebener Name wird auch bei einem alten Brief eine Akte.
+// GEGEN=1: jede Überschrift wird eine Akte (Stand 0.9.68) → rot. GEGEN=2: ohne Schlussmeldung → rot. GEGEN=3: Fristen und selbst vergebene Namen wie in 0.9.68 → rot. ANZAHL=… kürzt den Lauf (mindestens 320).
 // Vorher: python3 -m http.server 8765 im Repo-Ordner; dann node tests/organizer-akten-0969.cjs
 const { chromium } = require('playwright');
 const GEGEN = process.env.GEGEN || '', N = Math.max(320, +(process.env.ANZAHL || 557)), FOTO = process.env.FOTO || '';
@@ -13,6 +14,8 @@ const GEGEN = process.env.GEGEN || '', N = Math.max(320, +(process.env.ANZAHL ||
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com|family-projekt\.de/, r => r.abort());
   if (GEGEN === '1') await ctx.addInitScript(() => { window.__akteJeNameAlt = true; });
   if (GEGEN === '2') await ctx.addInitScript(() => addEventListener('load', () => { window.ordFertig = () => {}; }));
+  if (GEGEN === '3') { let js = require('fs').readFileSync(require('path').join(__dirname, '..', 'tresor.js'), 'utf8'); for (const a of ['delete e.frist', '.vonDir||']) { const m = a === 'delete e.frist' ? /delete [A-Za-z_$][\w$]*\.frist;/ : /\|\|[A-Za-z_$][\w$]*\.vonDir(?=\|\|)/; if (!m.test(js)) throw new Error('Gegenprobe greift nicht: ' + a); js = js.replace(m, ''); }
+    await ctx.route(/\/tresor\.js(\?|$)/, r => r.fulfill({ contentType:'text/javascript', body:js })); }
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
   await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
   await p.evaluate(async N => {
@@ -54,8 +57,20 @@ const GEGEN = process.env.GEGEN || '', N = Math.max(320, +(process.env.ANZAHL ||
   soll(wo.length === 3 && wo[0] === `Finanzen & Konten ${N - 23}`, `danach steht da, wo sie liegen (${wo.join(' · ')})`);
   if (FOTO) for (const [w, h] of [[1280, 800], [360, 740]]) { await p.setViewportSize({ width:w, height:h }); await p.screenshot({ path:`${FOTO}/danach-${w}.png` }); }
   await p.setViewportSize({ width:360, height:740 }); soll(await p.evaluate(() => { const m = document.getElementById('ord-fertig'); if (!m) return false; const q = m.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.height < 100 && document.getElementById('toast').getBoundingClientRect().bottom <= q.top; }), 'Handybreite: die Meldung ist flach, ganz im Bild und liegt nicht auf dem kurzen Hinweis'); await p.setViewportSize({ width:1280, height:800 });
+  soll(await p.evaluate(() => { const m = document.getElementById('ord-fertig'); if (!m) return false; fenster('<p>Probe</p>'); const weg = getComputedStyle(m).display === 'none' && !!document.querySelector('.fenster'); zu(); return weg && getComputedStyle(m).display !== 'none'; }), 'ein offenes Fenster geht vor: die Meldung tritt zurück und ist danach wieder da');
+  soll(await p.evaluate(() => { const m = document.getElementById('ord-fertig'); if (!m) return false; document.querySelector('#main').click(); const weg = !document.getElementById('ord-fertig'); document.body.append(m); return weg; }), 'wer anderswo tippt, ist die Meldung los');
   await p.locator('#ord-fertig [data-k="Versicherungen"]').click({ timeout:3000 }).catch(() => {});
   soll(await p.evaluate(() => echt.knoten === 'Versicherungen' && !document.getElementById('ord-fertig') && /Versicherungen/.test(document.querySelector('#echt h3.egewaehlt')?.innerText || '')), 'ein Tipp springt in den Bereich');
+  const k = await p.evaluate(async () => { const t = window.PrivateAkteTresor, frist = '2027-03-15', b = (name, schriftstueck, gruende = {}, mehr = {}) => ({ name:name + '.txt', schriftstueck, gruende, ...mehr });
+    const l = [b('Kontoauszug · Beispielbank · 03-2019', 'Kontoauszug'), b('Gehaltsabrechnung · Muster Werk AG · März 2019', 'Abrechnung', { schriftstueck:'Gehaltsabrechnung erkannt (Brutto, Netto, Abzüge)' }), b('Girokonto Übersicht 2019', 'Brief'), b('Depotauszug · Beispielbank', 'Brief'),
+      b('Kontoauszug · mit eigener Frist', 'Kontoauszug', { frist:'von dir korrigiert' }), b('Kündigung Girokonto Probe', 'Kündigung', {}, { vorgang:'Bankwechsel Probe', selbst:true }), b('Schreiben Probe', 'Brief', {}, { vorgang:'Einzelner alter Name Probe' })];
+    const d = l.map((x, i) => ({ ...x, f:new File([`Erfundenes Stück ${i}`], x.name, { type:'text/plain' }) }));
+    const index = JSON.stringify({ format:'datei-organizer-index', fassung:1, erstellt:new Date().toISOString(), app:'Datei-Organizer', hinweis:'', lernregeln:[], verlauf:[], dateien:d.map(x => ({ pfad:x.name, name:x.name, groesse:x.f.size, pruefstand:'frei', gesiebt_bis:'Inhalt', dringlichkeit:'keine', nummern:[],
+      gruende:{ frist:'„zahlbar bis“ im Text', ...x.gruende }, kurzfassung:'', paperless:{ tags:[] }, kategorie:'Finanzen & Konten', schriftstueck:x.schriftstueck, datum:'2019-03-01', frist, ...(x.vorgang ? { vorgang:x.vorgang } : {}), sicherheit:{ kategorie:'von dir', frist:'von dir', schriftstueck:'von dir', ...(x.selbst ? { vorgang:'von dir' } : {}) } })) });
+    const st = t.organizer.ausStapel('Probe', index, d.map(x => ({ pfad:x.name, datei:x.f, text:'Erfundener Text' }))); const r = await t.organizer.uebernehmen(st.stuecke.map(x => ({ name:x.name, bereich:'Finanzen & Konten' })));
+    const docs = await t.liste(); return { r:[r.abgelegt, r.fehler.join()], mit:d.filter(x => /Frist: /.test(docs.find(y => y.originalName === x.name)?.notes || '')).map(x => x.name.replace('.txt', '')).sort(), akten:(await t.akten.lesen()).akten.map(x => x.titel), termine:(await t.kalender.termine()).termine.length }; });
+  soll(k.r[0] === 7 && k.mit.join('|') === 'Kontoauszug · mit eigener Frist|Kündigung Girokonto Probe|Schreiben Probe', `Kontoauszug, Girokonto, Depotauszug, Gehaltsabrechnung ohne Frist; selbst eingetragene, Kündigung und gewöhnlicher Brief mit (${k.mit.join(' | ')}${k.r[1]})`);
+  soll(k.akten.includes('Bankwechsel Probe') && !k.akten.includes('Einzelner alter Name Probe') && k.termine === 0, 'selbst vergebener Name wird eine Akte, auch bei einem alten Brief; ein erkannter nicht');
   soll(!fehler.length, 'keine Seitenfehler: ' + fehler.join(' | '));
   await b.close();
   console.log(`${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);
