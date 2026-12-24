@@ -1582,6 +1582,8 @@ function ordKurz(t){ const s = String(t || ''); const f = /Felde?r? (.+?): bitte
 const ordLegenText = n => `${n} ${n === 1 ? 'Datei' : 'Dateien'} in die Akte legen`;
 function ordLegenZaehlen(f){ if (!f) return; const n = f.querySelectorAll('input[name=d]:checked').length, frei = f.querySelectorAll('input[name=d]:not(:disabled)').length;
   const k = f.querySelector('[data-ord-legen]'); if (k) k.textContent = ordLegenText(n); const z = f.querySelector('[data-ord-zahl]'); if (z) z.textContent = `${n} angehakt`;
+  const w = f.querySelector('[data-ord-weg]'), weg = tresorEing.fuer && tresorEing.fuer === ord.stuecke ? [...f.querySelectorAll('.ordzeile')].filter(x => { const h = x.querySelector('input[name=d]'); return h && !h.checked && !x.querySelector('[data-ord-offen]'); }).length : 0;
+  if (w) { w.hidden = !weg || !n; w.querySelector('b').textContent = `${weg} nicht angehakt`; w.querySelector('span').textContent = weg === 1 ? 'Diese Datei kommt nach dem Ablegen nicht wieder.' : 'Diese Dateien kommen nach dem Ablegen nicht wieder.'; }
   const a = f.querySelector('[data-ord-alle]'); if (a) { a.checked = frei > 0 && n === frei; a.indeterminate = n > 0 && n < frei; } }
 document.addEventListener('change', ev => { const f = ev.target.closest && ev.target.closest('form[data-form=ordner]'); if (!f) return;
   if (ev.target.matches('[data-ord-alle]')) f.querySelectorAll('input[name=d]:not(:disabled)').forEach(i => { i.checked = ev.target.checked; });
@@ -1619,16 +1621,16 @@ function fOrdner(){
       <span data-ord-zahl>${angehakt} angehakt</span>${offenN ? ` · <b class="ord-offen" data-ord-offen-zahl title="Im Organizer bestätigen, dann neu übergeben">${offenN} im Organizer noch nicht bestätigt</b>` : ''}${doppelt ? ` · ${doppelt} doppelt` : ''}${infoI(erkl + (doppelt ? ` ${doppelt} doppelte ${doppelt === 1 ? 'Datei bleibt' : 'Dateien bleiben'} im Ordner.` : ''))}</div>
     <label class="ordakte">Akte für alle <input class="feld schmal" name="akte" list="ord-akten" maxlength="120" placeholder="darf leer bleiben" autocomplete="off"></label><datalist id="ord-akten">${AK().akten.map(a => `<option value="${esc(a.titel)}">`).join('')}</datalist>
     <div class="liste ordliste">${holen.map(zeile).join('')}</div>
-    <p class="lesestand" id="ord-stand"></p>
+    <p class="ord-weg" data-ord-weg hidden><b></b> · <span></span></p><p class="lesestand" id="ord-stand"></p>
     <div class="reihe"><button class="knopf gruen" type="submit" data-ord-legen>${ordLegenText(angehakt)}</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>`
    : '<p class="leer">In diesem Ordner liegt nichts zum Übernehmen.</p>'}`, 'leser');
   ordLegenZaehlen(document.querySelector('form[data-form=ordner]'));
 }
 /* ---------- Pro-Tresor (Klaus 30.11.2026): Datei-Organizer Pro legt Dateien und Sortierung in „Eingang-Private-Akte“. Die Akte holt sie
    von selbst, sobald der Tresor offen ist, und zeigt sie im Fenster „Ordner in die Akte legen“ (wie die Übergabe aus dem Rahmen).
-   Quittiert wird erst nach dem Ablegen; nicht Gewähltes gilt damit als entschieden und kommt nicht wieder. Nur in der Android-App. */
+   Quittiert wird erst nach dem Ablegen, in Häppchen; nicht Gewähltes gilt damit als entschieden und kommt nicht wieder – das Fenster sagt vorher, wie viele es sind. Nur in der Android-App. */
 const paTresor = () => { const c = window.Capacitor; return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.PaTresor || null; };
-const tresorEing = { laeuft: false, quittung: [] };
+const tresorEing = { laeuft: false, da: null, index: [], fuer: null }, TRESOR_HAPPEN = 25; // da: Name → Übergaben, fuer: das Fenster dazu (ein Ordner von anderswo quittiert nichts im Tresor)
 const ausB64 = (b64, name, typ) => { const s = atob(b64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new File([b], name, { type: typ || '' }); };
 async function tresorEingangHolen(fragen){
   const t = paTresor(); if (!t || echt.liste === null) return;
@@ -1646,20 +1648,29 @@ async function tresorEingangHolen(fragen){
     const istIndex = v => (v.quelle === 'datei-organizer' || v.quelle === 'familienakte') && v.name === 'organizer-index.json';
     const idx = items.find(e => istIndex(e.vertrag)), bezug = idx ? (idx.vertrag.bezug || '') : null;
     const dran = idx ? items.filter(e => (e.vertrag.bezug || '') === bezug) : items;
-    let index = null; const dateien = [];
+    // 0.9.68 (557 Übergaben am Tablet, 24.12.2026): geholt wird jetzt nur die Sortierung. Name, Größe und Prüfsumme stehen im Vertrag, jede Datei kommt erst beim Ablegen einzeln (nie alle zugleich im Speicher).
+    const hol = async e => ausB64((await t.lesen({entryId:e.entryId})).data, e.vertrag.name, e.vertrag.mime), flach = n => String(n).replace(/[\\/]/g, '∕');
+    let index = ''; const da = new Map(), idxE = [];
     for (const e of dran) {
-      const v = e.vertrag, datei = ausB64((await t.lesen({entryId:e.entryId})).data, v.name, v.mime);
-      if (istIndex(v)) { const txt = await datei.text(); try { if (JSON.parse(txt).format === 'datei-organizer-index') index = { text:txt }; } catch { /* keine Sortierung */ } }
-      else dateien.push({ pfad:v.name, datei });
+      if (istIndex(e.vertrag)) { const txt = await (await hol(e)).text(); idxE.push(e); try { if (JSON.parse(txt).format === 'datei-organizer-index') index = txt; } catch { /* keine Sortierung */ } }
+      else { const n = flach(e.vertrag.name), l = da.get(n); if (l) l.push(e); else da.set(n, [e]); }
     }
-    tresorEing.quittung = dran.map(e => ({ entryId:e.entryId, sha256:e.vertrag.sha256, name:e.vertrag.name }));
-    if (!dateien.length) { await tresorQuittieren(); return; }
-    Object.assign(ord, T().organizer.ausStapel(idx && idx.vertrag.quelle === 'familienakte' ? 'Familienakte (Pro-Tresor)' : 'Datei-Organizer (Pro-Tresor)', index ? index.text : '', dateien)); fOrdner();
+    Object.assign(tresorEing, { da, index:idxE, fuer:null });
+    if (!da.size) { await tresorQuittieren([]); return; }
+    Object.assign(ord, T().organizer.ausTresor(idx && idx.vertrag.quelle === 'familienakte' ? 'Familienakte (Pro-Tresor)' : 'Datei-Organizer (Pro-Tresor)', index,
+      [...da.values()].map(([e]) => ({ pfad:e.vertrag.name, groesse:e.vertrag.groesse, sha256:e.vertrag.sha256 })), n => hol(da.get(flach(n))[0])));
+    tresorEing.fuer = ord.stuecke; fOrdner();
   } catch (err) { if (fragen) toast(fehlerText(err)); } finally { tresorEing.laeuft = false; }
 }
-async function tresorQuittieren(){
-  const t = paTresor(), q = tresorEing.quittung; tresorEing.quittung = []; if (!t) return;
-  for (const e of q) { try { await t.quittieren({entryId:e.entryId, sha256:e.sha256}); } catch { /* bleibt im Tresor und kommt beim nächsten Mal wieder */ } }
+/* Marke „übernommen“ im Pro-Tresor, nur für die genannten Dateien (in der Akte abgelegt oder bewusst nicht gewählt). Was nicht genannt ist, bleibt im Tresor und kommt wieder –
+   die Sortierung darum zuletzt, wenn von ihrer Übergabe nichts mehr offen ist. Liegen zwei verschiedene Dateien gleichen Namens da, gilt die Marke der geholten; die andere kommt beim nächsten Mal. */
+async function tresorQuittieren(namen, alleGleichen, stand){
+  const t = paTresor(), { da, index } = tresorEing; if (!t || !da) return;
+  const marke = async e => { try { await t.quittieren({entryId:e.entryId, sha256:e.vertrag.sha256}); return true; } catch { return false; /* bleibt im Tresor und kommt beim nächsten Mal wieder */ } };
+  for (const [i, n] of namen.entries()) { const l = da.get(n); if (!l) continue; if (stand) stand(i + 1, namen.length); const rest = [];
+    for (const e of l) if (!(alleGleichen || e.vertrag.sha256 === l[0].vertrag.sha256) || !await marke(e)) rest.push(e);
+    if (rest.length) da.set(n, rest); else da.delete(n); }
+  if (!da.size) { for (const e of index) await marke(e); tresorEing.index = []; }
 }
 A['tresor-holen'] = () => { zu(); return tresorEingangHolen(true); };
 A['ordner-import'] = async () => {
@@ -1675,16 +1686,21 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     // Runde 2.28.124 (wie FA #419): die Annahme ist EINE benannte Zeile „Aus dem Organizer übernehmen · k von n“ (Punkte sofort am Knopf).
     const zeile = t => { const o = $('ord-stand'); if (o) o.textContent = t; };
     zeile(`Aus dem Organizer übernehmen · 0 von ${auswahl.length}`);
-    const r = await T().organizer.uebernehmen(auswahl, (fertig, gesamt) => zeile(`Aus dem Organizer übernehmen · ${Math.min(fertig + (fertig < gesamt ? 1 : 0), gesamt)} von ${gesamt}`));
+    // Aus dem Pro-Tresor in Häppchen (0.9.68): jedes liegt fertig in der Akte (samt „Akte für alle“), bevor seine Marken gesetzt werden. Endet die App mittendrin, kommt genau der Rest beim nächsten Mal wieder.
+    const tr = !!tresorEing.fuer && tresorEing.fuer === ord.stuecke, n = auswahl.length, happen = tr ? TRESOR_HAPPEN : n, reihe = T().organizer.reihe(auswahl), lauf = {zugeordnet:new Set()};
+    const r = {abgelegt:0, schonDa:0, aktualisiert:0, fehler:[], nicht:[], ids:[], akten:[], aktenNeu:0}; let aid = null, halt = false;
     const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim();
-    if (akteName && r.ids.length) { await echtLaden(); const da = AK().akten.find(a => gleichName(a.titel, akteName)), aid = da ? da.id : await T().akten.akteAnlegen(akteName, null);
-      for (const id of r.ids) await T().akten.zuordnenAendern(id, {aktenDazu:[aid]}); } /* 0.9.58: nur dazu – vorher löste „Akte für alle“ die Akte des Vorgangs, Personen und Absender */
-    // Pro-Tresor: quittiert wird, was jetzt entschieden ist. Im Organizer noch nicht Bestätigtes (3c) bleibt samt Sortierung im Fach und kommt
-    // beim nächsten Holen wieder – sonst käme es ohne Einordnung zurück und gälte als einfacher Stapel.
-    if (tresorEing.quittung.length) { const flach = n => String(n).replace(/[\\/]/g, '∕'), offen = new Set(ord.stuecke.filter(x => x.bestaetigt === false).map(x => x.name));
-      if (offen.size) tresorEing.quittung = tresorEing.quittung.filter(e => e.name !== 'organizer-index.json' && !offen.has(flach(e.name))); }
-    zu(); await echtLaden(); if (tresorEing.quittung.length) await tresorQuittieren();
-    toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.` : ''}`);
+    for (let i = 0; i < n && !halt; i += happen) { const teil = reihe.slice(i, i + happen);
+      const x = await T().organizer.uebernehmen(teil, fertig => zeile(`Aus dem Organizer übernehmen · ${Math.min(i + fertig + 1, i + teil.length)} von ${n}`), lauf);
+      for (const k of Object.keys(r)) if (Array.isArray(r[k])) r[k].push(...(x[k] || []).filter(y => k !== 'akten' || !r.akten.includes(y))); else r[k] += x[k] || 0;
+      if (akteName && x.ids.length) { if (!aid) { await echtLaden(); const da = AK().akten.find(a => gleichName(a.titel, akteName)); aid = da ? da.id : await T().akten.akteAnlegen(akteName, null); }
+        for (const id of x.ids) await T().akten.zuordnenAendern(id, {aktenDazu:[aid]}); } /* 0.9.58: nur dazu – vorher löste „Akte für alle“ die Akte des Vorgangs, Personen und Absender */
+      if (tr) { await tresorQuittieren(teil.map(y => y.name).filter(y => !x.nicht.includes(y))); halt = x.nicht.length === teil.length && i + happen < n; } } // ging gar nichts (Tresor gesperrt, SD-Karte weg): anhalten, der Rest bleibt im Tresor
+    // Nicht Angehaktes ist damit entschieden. Im Organizer noch nicht Bestätigtes (3c) und Gescheitertes bleibt samt Sortierung im Fach und kommt beim nächsten Holen wieder.
+    if (tr && !halt) { const gewaehlt = new Set(auswahl.map(x => x.name)), offen = new Set(ord.stuecke.filter(x => x.bestaetigt === false).map(x => x.name));
+      await tresorQuittieren([...tresorEing.da.keys()].filter(x => !gewaehlt.has(x) && !offen.has(x)), true, (k, von) => zeile(`Nicht Angehaktes im Pro-Tresor abhaken · ${k} von ${von}`)); }
+    zu(); await echtLaden();
+    toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.${tr ? ` ${n - r.abgelegt - r.schonDa} ${n - r.abgelegt - r.schonDa === 1 ? 'bleibt' : 'bleiben'} im Pro-Tresor und ${n - r.abgelegt - r.schonDa === 1 ? 'kommt' : 'kommen'} wieder.` : ''}` : ''}`);
   } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; }
 });
 /* ---------- Lesen, darin suchen, markieren (0.9.59): die Dokumentansicht (dokument.js) ersetzt das frühere Lese-Fenster (0.4.7) ---------- */
@@ -1738,10 +1754,9 @@ Object.assign(A, {
      await kiUebernehmen(d, v); await kiFertig([v]); kivMerken(); await echtLaden(); toast(`In der Akte „${v.akte}“.`); } catch (err) { toast(fehlerText(err)); e.disabled = false; } },
  'ord-beide': e => { (ord.beide ||= []).push(e.dataset.name); const z = document.querySelector(`[data-ord-aehnlich="${CSS.escape(e.dataset.name)}"]`); if (z) z.remove(); },
  'ord-weglassen': e => { const h = document.querySelector(`.ordzeile[data-ord="${CSS.escape(e.dataset.name)}"] input[name=d]`); if (h) { h.checked = false; h.dispatchEvent(new Event('change', {bubbles:true})); } const z = document.querySelector(`[data-ord-aehnlich="${CSS.escape(e.dataset.name)}"]`); if (z) z.remove(); },
- 'ord-loeschen': async e => { const name = e.dataset.name; ord.stuecke = ord.stuecke.filter(x => x.name !== name); ord.aehnlichFuer = ord.stuecke;
+ 'ord-loeschen': async e => { const name = e.dataset.name; const tr = !!tresorEing.fuer && tresorEing.fuer === ord.stuecke; ord.stuecke = ord.stuecke.filter(x => x.name !== name); ord.aehnlichFuer = ord.stuecke; if (tr) tresorEing.fuer = ord.stuecke;
    const z = document.querySelector(`.ordzeile[data-ord="${CSS.escape(name)}"]`); if (z) z.remove();
-   const t = paTresor(), q = (tresorEing.quittung || []).find(x => x.name && x.name.replace(/[\\/]/g, '∕') === name);
-   if (t && q) { tresorEing.quittung = tresorEing.quittung.filter(x => x !== q); try { await t.quittieren({entryId:q.entryId, sha256:q.sha256}); } catch { /* bleibt im Tresor */ } }
+   if (tr) { await tresorQuittieren([name], true); ordLegenZaehlen(document.querySelector('form[data-form=ordner]')); }
    toast(`„${name.replace(/∕/g, '/')}“ gelöscht – kommt nicht in die Akte.`); },
  'aehnlich-auge': e => vollbildAuf(e.dataset.id),
  'aehnlich-beide': e => { const l = beideLesen(); if (!l.includes(e.dataset.id)) l.push(e.dataset.id); try { localStorage.setItem(BEIDE, JSON.stringify(l.slice(-2000))); } catch { /* gilt bis zum Neuladen */ } const id = e.dataset.id; document.querySelectorAll('.eaehnlich[data-aehnlich]').forEach(z => { if (z.dataset.aehnlich === id || ((echt.aehnlich || {})[z.dataset.aehnlich] || {}).id === id) z.remove(); }); toast('Beide bleiben in der Akte.'); },

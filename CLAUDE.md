@@ -41,6 +41,18 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Viele Übergaben aus dem Pro-Tresor (24.12.2026, HS-WPP; am Tablet stand die Übergabe bei „0 von 557“) – Zweig `claude/pa-0968-uebergabe`, für 0.9.68 (Code 158), nicht ausgegeben
+
+- **Holen:** gelesen wird vorher nur noch die Sortierung; Name, Größe und Prüfsumme stehen im Vertrag (`organizer.ausTresor`), jede Datei kommt erst beim Ablegen einzeln. Vorher lagen alle zugleich im Speicher.
+- **Ablegen in Häppchen zu 25** (`TRESOR_HAPPEN`): jedes liegt fertig samt Akte in der Akte, bevor seine Marken gesetzt werden; die Sortierung bekommt ihre Marke zuletzt. Endet die App mittendrin, kommt genau der Rest wieder.
+- **Drei Verlustwege behoben (alle auch in 0.9.67):** Gescheitertes bekam die Marke „übernommen“ (jetzt `nicht` aus `uebernehmen`); Fenster zugemacht und dann einen anderen Ordner abgelegt hakte die Übergabe im Tresor ab (`tresorEing.fuer`);
+  von zwei verschiedenen Dateien gleichen Namens ging eine verloren. **Regel: eine Marke bekommt nur, was in der Akte liegt oder bewusst nicht gewählt ist.** Dazu: ein ähnlicher Brief derselben Übergabe ersetzt nie einen gerade abgelegten (`lauf.zugeordnet`).
+- **Nicht Angehaktes** kommt weiter nicht wieder, das Fenster sagt vorher, wie viele es sind (`[data-ord-weg]`).
+- **`EingangLeser.java`** (Hülle, das Tresor-Paket bleibt gleich): das Inhaltsverzeichnis wird einmal gelesen statt bei jeder Datei zweimal. Mit dem Tresor-Code gezählt (557 Dateien): Ordnerabfragen je Datei 33 → 12, geöffnete Tresordateien 4 → 1, dieselben Prüfungen.
+  `senden` an Familienakte und Private Brain schreibt das Verzeichnis weiter je Datei neu.
+- Gemessen im Browser: 557 Dateien zu 300 KB in gut zwei Minuten, rund 0,2 s je Datei. **Am Gerät ungemessen.**
+- Proben `tests/tresor-viele-0968.cjs` 11 (GEGEN=1, 2, 3 → rot; `ANZAHL=557`), `EingangLeserTest.java` 3, Fotos `docs/vorschau/tresor-viele-0968/`.
+
 ## Titel nach dem Schema, zwei Rollen verdeckt (23./24.12.2026, HS5 und HS-WPP; Klaus: „auch bei bereits sortierten soll der Dateiname angepasst werden … dasselbe dann für die Privatakte“) – Fassung 0.9.67 (Code 157, PR #277), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51477107343, 51478031257, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.67.md`, nicht erneut ausgeben; nächste 0.9.68 – Code 158
 
 - **EIN Namensschema**, `lib/namen.ts` des Datei-Organizers (byte-gleich im Klon der Familienakte `lib/sortierkern/namen.ts`): „Art · Absender · TT.MM.JJJJ“, Kontoauszug mit Konto-Ende und Zeitraum, Gehaltsabrechnung mit Person und Monat.
