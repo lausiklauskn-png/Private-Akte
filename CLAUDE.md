@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Titel nach dem Schema, zwei Rollen verdeckt (23./24.12.2026, HS5 und HS-WPP; Klaus: „auch bei bereits sortierten soll der Dateiname angepasst werden … dasselbe dann für die Privatakte“) – Zweig `claude/pa-0967-titel`, Fassung 0.9.67 (Code 157), nicht ausgegeben
+## Titel nach dem Schema, zwei Rollen verdeckt (23./24.12.2026, HS5 und HS-WPP; Klaus: „auch bei bereits sortierten soll der Dateiname angepasst werden … dasselbe dann für die Privatakte“) – Fassung 0.9.67 (Code 157, PR #277), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51477107343, 51478031257, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.67.md`, nicht erneut ausgeben; nächste 0.9.68 – Code 158
 
 - **EIN Namensschema**, `lib/namen.ts` des Datei-Organizers (byte-gleich im Klon der Familienakte `lib/sortierkern/namen.ts`): „Art · Absender · TT.MM.JJJJ“, Kontoauszug mit Konto-Ende und Zeitraum, Gehaltsabrechnung mit Person und Monat.
   Die Akte baut nichts nach, alles kommt aus dem Klon der Familienakte (`schema-name.ts`, `titel-schema.ts`). **Übergabe:** Index-Feld `titelVonHand` = true → Name bleibt genau; false → nach dem Schema; fehlt es → wie bisher.
@@ -57,7 +57,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Grund:** beide Quellen haben Prüftexte bereinigt, hier nur nachgezogen. **Regel: Prüftexte und Kommentare nur mit erfundenen Angaben.** Fällt anderes auf: an HS5 melden, nie ausschreiben.
 - Klon `datei-organizer` @ `74e4aeb` (0.4.57: Verträge sind keine Gesundheitsunterlage, „An Claude senden“ ohne Endlosschleife, Seitenwechsel bei „Direkt mit Claude“), Klon `familienakte` @ `311d2d1` (2.28.140, mit
-  2.28.139: Maske für Listen und Suchtreffer). Datei-Organizer 0.4.58 (Werkzeugleiste in „Fertig sortiert“) kommt mit 0.9.67. `dateiNamen` und `langeKetten` der Hülle bleiben, bis sie nachgemessen sind.
+  2.28.139: Maske für Listen und Suchtreffer). `dateiNamen` und `langeKetten` der Hülle bleiben, bis sie nachgemessen sind.
 - Beschriftungen („Name: …“), zwei Personen nebeneinander und beim Sortieren alle Straßen verdeckt die Maske der Quellen jetzt auch selbst; die Regeln der Hülle bleiben als zweites Netz. Die Gegenproben `felder-0964` 1, `dateinamen-0964` 2 und
   `strassen-0962` 1 schalten darum beide ab (`__maske16Aus`, `__zweiNamenAlt`, `__maske11Aus`), sonst blieben sie grün. **Regel: der Schalter muss genau den geprüften Fall wieder lesbar machen**, nicht irgendetwas anderes. CI: `gegenproben` in drei Teilen.
 - Probe `probe.cjs`, Hilfe-Seite: sie bekommt einen erfundenen offenen Punkt dazu; vorher war sie nach jeder Ausgabe rot, weil dann alles abgehakt ist.
