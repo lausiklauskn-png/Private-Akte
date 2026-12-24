@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Viele Übergaben aus dem Pro-Tresor (24.12.2026, HS-WPP; am Tablet stand die Übergabe bei „0 von 557“) – Zweig `claude/pa-0968-uebergabe` (PR #279), Fassung 0.9.68 (Code 158), nicht ausgegeben
+## Viele Übergaben aus dem Pro-Tresor (24.12.2026, HS-WPP; am Tablet stand die Übergabe bei „0 von 557“) – Fassung 0.9.68 (Code 158, PR #279), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51599131899, 51599993726, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.68.md`, nicht erneut ausgeben; nächste 0.9.69 – Code 159
 
 - **Holen:** gelesen wird vorher nur noch die Sortierung; Name, Größe und Prüfsumme stehen im Vertrag (`organizer.ausTresor`), jede Datei kommt erst beim Ablegen einzeln. Vorher lagen alle zugleich im Speicher.
 - **Ablegen in Häppchen zu 25** (`TRESOR_HAPPEN`): jedes liegt fertig samt Akte in der Akte, bevor seine Marken gesetzt werden; die Sortierung bekommt ihre Marke zuletzt. Endet die App mittendrin, kommt genau der Rest wieder.
@@ -55,11 +55,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Weitergeben an Familienakte und Private Brain** (`anFamilienakte`): `indexFuer` der Familienakte 2.28.142 nimmt Einträge (`eintragFuer`: Name, Größe, Prüfsumme der gesendeten Bytes), die Pfade stehen flach darin (Dateien aus Unterordnern verloren ihre Angaben). Geht die Sortierung nicht mit, gilt keine Datei als übergeben;
   der nächste Versuch nimmt denselben Bezug (`pa_organizer_bezug_v1:<Ziel>`). Kennung im Tresor aus Inhalt, Name und Übergabe: vorher wies er dieselbe Datei mit geänderten Angaben als Konflikt ab.
 - **Gleicher Name und gleiche Größe ist kein Beweis** (`andereDatei`, FA 2.28.142): eine andere Datei galt als „schon in der Akte“ und fehlte dann.
-- **Klone** `datei-organizer` @ `e748366` (0.4.60) und `familienakte` @ `c1d6c9a` (2.28.142, Stand von Familienakte #480, vor der Ausgabe wird der Inhalt mit main verglichen; neue Klasse `SafOrdner` in `klon-quellen.mjs`). **Bei jedem Nachzug der Familienakte prüfen, ob sich Aufrufe geändert haben** – der Bau prüft keine Typen.
+- **Klone** `datei-organizer` @ `e748366` (0.4.60) und `familienakte` @ `c1d6c9a` (2.28.142, Endstand von Familienakte #480, Inhalt gleich deren main `f5ad0a6`; neue Klasse `SafOrdner` in `klon-quellen.mjs`). **Bei jedem Nachzug der Familienakte prüfen, ob sich Aufrufe geändert haben** – der Bau prüft keine Typen.
 - Gemessen im Browser: 557 Dateien zu 300 KB in gut zwei Minuten, rund 0,2 s je Datei. **Am Gerät ungemessen.**
 - Proben `tests/tresor-viele-0968.cjs` 11 (GEGEN=1, 2, 3 → rot; `ANZAHL=557`), `organizer-antwort-0968.cjs` 9 (echter Organizer im Rahmen; GEGEN=1, 2 → rot), `organizer-125` 28 (GEGEN=3 → rot), alle im Job `datenschutz`; `EingangLeserTest.java` 3, Fotos `docs/vorschau/tresor-viele-0968/`.
 
-## Titel nach dem Schema, zwei Rollen verdeckt (23./24.12.2026, HS5 und HS-WPP; Klaus: „auch bei bereits sortierten soll der Dateiname angepasst werden … dasselbe dann für die Privatakte“) – Fassung 0.9.67 (Code 157, PR #277), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51477107343, 51478031257, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.67.md`, nicht erneut ausgeben; nächste 0.9.68 – Code 158
+## Titel nach dem Schema, zwei Rollen verdeckt (23./24.12.2026, HS5 und HS-WPP; Klaus: „auch bei bereits sortierten soll der Dateiname angepasst werden … dasselbe dann für die Privatakte“) – Fassung 0.9.67 (Code 157, PR #277), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51477107343, 51478031257, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.67.md`, nicht erneut ausgeben
 
 - **EIN Namensschema**, `lib/namen.ts` des Datei-Organizers (byte-gleich im Klon der Familienakte `lib/sortierkern/namen.ts`): „Art · Absender · TT.MM.JJJJ“, Kontoauszug mit Konto-Ende und Zeitraum, Gehaltsabrechnung mit Person und Monat.
   Die Akte baut nichts nach, alles kommt aus dem Klon der Familienakte (`schema-name.ts`, `titel-schema.ts`). **Übergabe:** Index-Feld `titelVonHand` = true → Name bleibt genau; false → nach dem Schema; fehlt es → wie bisher.
