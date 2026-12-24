@@ -1677,6 +1677,18 @@ A['ordner-import'] = async () => {
   try { const r = await T().organizer.waehlen(); Object.assign(ord, r); fOrdner(); }
   catch (err) { if (!(err && err.name === 'AbortError')) toast(fehlerText(err)); }
 };
+/* Antwort an den Datei-Organizer (0.9.68, sein Stand 0.4.60): er nimmt aus seiner Liste, was die Akte als „abgelegt“ meldet – samt eigener Kopie und getrenntem Brief. Darum antwortet die Akte
+   erst, wenn das Fenster zu ist, und je Datei: abgelegt, nicht angehakt oder gescheitert. Bis 0.9.67 kam „angenommen“ schon beim Öffnen des Fensters. */
+const ordAntwort = { offen:null };
+function ordAntworten(){
+  const o = ordAntwort.offen; if (!o || ord.laeuft || document.querySelector('form[data-form=ordner]')) return; ordAntwort.offen = null;
+  const lage = new Map(o.stuecke.map(x => [x.name, x])), je = o.dateien.map(x => { const n = String(x.pfad).replace(/\//g, '∕'), t = lage.get(n), da = o.da.has(n);
+    return { pfad:x.pfad, name:String(x.pfad).split('/').pop(), stand:da ? 'abgelegt' : t && t.bestaetigt === false ? 'unbestaetigt' : 'fehler',
+      text:da ? '' : o.nicht.has(n) ? 'ließ sich nicht ablegen' : !t ? 'nicht angekommen' : t.bestaetigt === false ? t.offen : t.doppelt ? 'liegt doppelt im Stapel' : t.zuGross ? 'zu groß' : o.gelegt ? 'nicht angehakt' : 'abgebrochen' }; });
+  const n = je.filter(x => x.stand === 'abgelegt').length, alle = n === je.length;
+  o.senden(!!n && (alle || !o.nurGanz), `${n} von ${je.length} in der Privaten Akte abgelegt.${alle ? '' : ' Die übrigen bleiben im Organizer.'}`, je);
+}
+new MutationObserver(ordAntworten).observe($('fensterort'), {childList:true});
 document.addEventListener('submit', async ev => { const f = ev.target; if (f.dataset.form !== 'ordner') return; ev.preventDefault();
   if (ord.laeuft) return; const an = new Set([...f.querySelectorAll('input[name=d]:checked')].map(i => i.value));
   const auswahl = [...f.querySelectorAll('select[name=b]')].filter(sel => an.has(sel.dataset.name)).map(sel => ({name:sel.dataset.name, bereich:echtBereich(sel.value)}));
@@ -1692,6 +1704,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim();
     for (let i = 0; i < n && !halt; i += happen) { const teil = reihe.slice(i, i + happen);
       const x = await T().organizer.uebernehmen(teil, fertig => zeile(`Aus dem Organizer übernehmen · ${Math.min(i + fertig + 1, i + teil.length)} von ${n}`), lauf);
+      const oa = ordAntwort.offen; if (oa) { oa.gelegt = true; for (const y of teil) (x.nicht.includes(y.name) ? oa.nicht : oa.da).add(y.name); }
       for (const k of Object.keys(r)) if (Array.isArray(r[k])) r[k].push(...(x[k] || []).filter(y => k !== 'akten' || !r.akten.includes(y))); else r[k] += x[k] || 0;
       if (akteName && x.ids.length) { if (!aid) { await echtLaden(); const da = AK().akten.find(a => gleichName(a.titel, akteName)); aid = da ? da.id : await T().akten.akteAnlegen(akteName, null); }
         for (const id of x.ids) await T().akten.zuordnenAendern(id, {aktenDazu:[aid]}); } /* 0.9.58: nur dazu – vorher löste „Akte für alle“ die Akte des Vorgangs, Personen und Absender */
@@ -1701,7 +1714,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
       await tresorQuittieren([...tresorEing.da.keys()].filter(x => !gewaehlt.has(x) && !offen.has(x)), true, (k, von) => zeile(`Nicht Angehaktes im Pro-Tresor abhaken · ${k} von ${von}`)); }
     zu(); await echtLaden();
     toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.${tr ? ` ${n - r.abgelegt - r.schonDa} ${n - r.abgelegt - r.schonDa === 1 ? 'bleibt' : 'bleiben'} im Pro-Tresor und ${n - r.abgelegt - r.schonDa === 1 ? 'kommt' : 'kommen'} wieder.` : ''}` : ''}`);
-  } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; }
+  } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; ordAntworten(); }
 });
 /* ---------- Lesen, darin suchen, markieren (0.9.59): die Dokumentansicht (dokument.js) ersetzt das frühere Lese-Fenster (0.4.7) ---------- */
 const lesWoerter = q => (T().inhaltsWoerter(q).length ? T().inhaltsWoerter(q) : q.split(/\s+/).filter(Boolean)).map(w => w.toLowerCase());
@@ -2677,7 +2690,9 @@ async function anFaSenden(datei, dokumentId, bezug, ziel = 'familienakte'){
   if (datei.size > 20 * 1024 * 1024) throw new Error(`${datei.name}: über 20 MB.`);
   const u = new Uint8Array(await datei.arrayBuffer()), sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(b => b.toString(16).padStart(2, '0')).join('');
   let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode(...u.subarray(i, i + 0x8000));
-  const r = await t.senden({ ziel, transferId:`pa-${sha.slice(0, 40)}`, documentId:dokumentId, bezug, name:datei.name, mime:datei.type || 'application/octet-stream', data:btoa(b) });
+  // Kennung aus Inhalt, Name und Übergabe (0.9.68): dieselbe Übergabe noch einmal erkennt der Tresor wieder, eine neue mit geänderten Angaben weist er nicht mehr als Konflikt ab
+  const kenn = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode([sha, datei.name, dokumentId, bezug].join('|'))))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+  const r = await t.senden({ ziel, transferId:`pa-${kenn}`, documentId:dokumentId, bezug, name:datei.name, mime:datei.type || 'application/octet-stream', data:btoa(b) });
   if (!r || r.sha256 !== sha || r.size !== datei.size) throw new Error('Der Tresor hat die Weitergabe nicht passend bestätigt.');
 }
 const empfang = { an:new URLSearchParams(location.search).get('empfang') === 'organizer' && !!window.opener, uhr:0 };
@@ -2693,6 +2708,7 @@ addEventListener('message', async ev => {
     const tz = TRESOR_ZIELE[d.ziel];
     try {
       if (typeof d.index !== 'string' || !Array.isArray(d.dateien) || !d.dateien.length) throw new Error('Die Übergabe ist leer.');
+      antwort({typ:'pa-organizer-wartet', id:d.id}); // viele Dateien brauchen im Pro-Tresor länger als die Frist der Brücke
       const b = await window.PrivateAkteRahmen.zielBereit(d.ziel);
       if (!b.ok) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:b.grund, je:d.dateien.map(x => ({ pfad:x.pfad, name:String(x.pfad).split('/').pop(), stand:'fehler', text:b.grund }))}); return; }
       // EINE Zeile „An die Familienakte übergeben · k von n“ (bzw. „An Private Brain Pro …“) in der Leiste des Rahmens, am Ende das Ergebnis
@@ -2706,8 +2722,11 @@ addEventListener('message', async ev => {
   if (d.typ === 'pa-organizer-uebergabe') {
     try {
       if (typeof d.index !== 'string' || !Array.isArray(d.dateien) || !d.dateien.length) throw new Error('Die Übergabe ist leer.');
+      if (ord.laeuft) throw new Error('Die Private Akte legt gerade noch ab. Bitte gleich noch einmal übergeben.');
+      if (ordAntwort.offen) { zu(); ordAntworten(); }
       const r = T().organizer.ausStapel(String(d.ordner || 'Datei-Organizer'), d.index, d.dateien);
-      Object.assign(ord, r); antwort({typ:'pa-organizer-angenommen', id:d.id, ok:true, text:`${r.stuecke.length} ${r.stuecke.length === 1 ? 'Datei liegt' : 'Dateien liegen'} zur Auswahl in der Privaten Akte bereit.`});
+      Object.assign(ord, r); antwort({typ:'pa-organizer-wartet', id:d.id}); // die Brücke wartet dann ohne Frist auf die Antwort
+      ordAntwort.offen = { stuecke:r.stuecke, dateien:d.dateien, da:new Set(), nicht:new Set(), gelegt:false, nurGanz:ausOpener, senden:(ok, text, je) => antwort({typ:'pa-organizer-angenommen', id:d.id, ok, text, je}) };
       fOrdner();
     } catch (err) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:fehlerText(err)}); toast(fehlerText(err)); }
     return;
