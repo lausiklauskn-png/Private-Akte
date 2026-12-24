@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Haushaltsbuch im Portemonnaie, Runde 1 (24.12.2026, HS-GELD; Klaus: „ganz einfach, aber perfekt … komplettes Haushaltsbuch im Portemonnaie“) – Zweig `claude/pa-haushaltsbuch-1`, Fassung 0.9.69 (Code 159), nicht ausgegeben
+## Haushaltsbuch im Portemonnaie, Runde 1 (24.12.2026, HS-GELD; Klaus: „ganz einfach, aber perfekt … komplettes Haushaltsbuch im Portemonnaie“) – Zweig `claude/pa-haushaltsbuch-1`, Fassung 0.9.69 (Code 159), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51682795417, 51683449921, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.69.md`, nicht erneut ausgeben; nächste 0.9.70 – Code 160
 
 - **Plan** mit allen sieben Runden und Klaus' Entscheidungen: `docs/PLAN_2026-12-24_HAUSHALTSBUCH.md`. **⛔ Nie Klaus' Bank, Beträge oder Belege in Repo, Proben oder Nachrichten; die App löst nie eine Zahlung aus.**
 - **Aufteilung:** `src/haushalt/{rechnen,regeln,bon}.ts` rechnet nur (keine App-Namen, kommt später in die Familienakte), `src/haushalt.ts` speichert (`T().haushalt`), `haushalt.js`/`haushalt.css` zeigen an; Konten und Auszug bleiben in `app.js` (`pmBank`).
@@ -59,7 +59,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Grenzen:** Artikel, Stapel und mehrere Bons je Seite kommen in Runde 4, Bankmeldungen und zweites Gerät in Runde 2 (bis dahin führt ein Backup das `object` zweier Geräte nicht zusammen). Bargeld an der Kasse: die App fragt, die Abhebung muss von Hand dazu. Texterkennung nur an erfundenen Bons geprüft, am Gerät ungeprüft.
 - Proben `tests/haushalt-rechnen.mjs` (GEGEN=1…4 → rot, im Job `klone`), `tests/haushalt-0969.cjs` 104 (GEGEN=1…3 → rot) und `tests/haushalt-faelle-0969.cjs` 25 (GEGEN=1 → rot, gestellte Uhr), beide im Job `datenschutz`; `probe.cjs` und `verlust-0958` auf die neue Oberfläche umgestellt, Fotos `docs/vorschau/haushalt-0969/`.
 
-## Übergabe: nicht aus jeder Überschrift eine Akte (24.12.2026, HS-WPP; Gerätetest Klaus in der Familienakte: 147 neue Vorgänge) – Zweig `claude/pa-0969-akten` (PR #282, enthält #281), Fassung 0.9.69 (Code 159), nicht ausgegeben
+## Übergabe: nicht aus jeder Überschrift eine Akte (24.12.2026, HS-WPP; Gerätetest Klaus in der Familienakte: 147 neue Vorgänge) – Zweig `claude/pa-0969-akten` (PR #282, enthält #281), Fassung 0.9.69 (Code 159), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51682795417, 51683449921, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.69.md`, nicht erneut ausgeben; nächste 0.9.70 – Code 160
 
 - **Ursache:** der Organizer (0.4.60 und älter) nennt bei fast jedem Brief dessen Überschrift als `vorgang`; die Akte legte je Namen eine Akte an (nachgestellt an 0.9.68: 557 Briefe, 150 Überschriften → 150 Akten). Solche Übergaben liegen schon im Pro-Tresor, darum fängt es der Empfänger ab.
 - **Regel (`aktenPlan` in `src/tresor.ts`):** offene Akte gleichen Namens wie bisher, auch für alte Briefe. Eine **neue** nur, wenn mindestens zwei Briefe der Übergabe den Namen tragen und der jüngste höchstens zwölf Monate alt ist (Original und Fassung zählen einmal). Sonst steht der Name nur in der
@@ -94,7 +94,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   und Aufgaben.** Doppelte stehen einmal da, der Kern hakt sie zusammen ab. `pa_haken_v1` merkt den Haken vor dem Schreiben, der nächste Start trägt ihn nach. Beim Einspielen gewinnt erledigt gegen offen (`erledigtWahl`), außer hier wurde selbst wieder geöffnet.
 - Drei oder mehr überfällige Fristen am selben Tag ohne Brief und ohne Kalender: einmal die Frage auf der Startseite („Ansehen“, „Alle: keine Frist“ mit Rückgängig), nie still. Haken aus „Mein Kalender“ trägt der Kern nach (`fristSammlerAnbinden` in `src/kalender-seite.tsx`).
 - Nach dem Abhaken im Glockenfeld „✓ erledigt, n weitere“, damit Nachrückendes nicht wie Wiederkommen aussieht.
-- **Klon `familienakte` @ `f28efe3`** (2.28.143, #482).
+- **Klon `familienakte` @ `53deae6`** (2.28.143, main, #482; ausgegeben mit dem gleichen Inhalt `f28efe3`).
 - Probe `tests/termine-0969.cjs` 26 (GEGEN=1 → 13 rot), `kalender-serie-0962` 32 (Google und Gerätekalender), Fotos `docs/vorschau/termine-0969/`. Am Gerät ungeprüft.
 
 ## Eine Person, nicht zwei (24.12.2026, HS-WPP) – mit 0.9.69
