@@ -134,7 +134,14 @@ public final class PaTresorPlugin extends Plugin {
     /** Einmal aus einem anderen Tresor holen (24.12.2026: die Familienakte hatte 557 Briefe in einen zweiten Tresor auf derselben SD-Karte gelegt). Die feste Verbindung bleibt unberührt: es wird nichts gemerkt,
      *  keine dauerhafte Freigabe genommen und keine zurückgegeben; gelesen und quittiert wird nur, bis `einmalSchliessen` kommt oder die App endet. */
     @PluginMethod public void einmalOeffnen(PluginCall call) {
-        startActivityForResult(call, new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION), "einmalGewaehlt");
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        Uri anfang = anfang(); if (anfang != null) i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, anfang);
+        startActivityForResult(call, i, "einmalGewaehlt");
+    }
+    /** Die Ordnerauswahl beginnt auf dem Datenträger des eigenen Tresors; kennt Android ihn nicht mehr, beginnt sie wie sonst. */
+    private Uri anfang() {
+        try { Uri u = Uri.parse(prefs().getString("uri", "")); String tree = DocumentsContract.getTreeDocumentId(u); int p = tree.indexOf(':');
+            return p > 0 ? DocumentsContract.buildDocumentUri(u.getAuthority(), tree.substring(0, p + 1)) : null; } catch (Exception e) { return null; }
     }
     @ActivityCallback private void einmalGewaehlt(PluginCall call, ActivityResult result) {
         if (call == null) return;
@@ -143,19 +150,16 @@ public final class PaTresorPlugin extends Plugin {
         Uri baum = data.getData();
         worker.execute(() -> {
             try {
-                Ablage gewaehlt = new SafAblage(getContext().getContentResolver(), baum);
-                Hauptordner.Ergebnis e = Hauptordner.suchen(gewaehlt, "");
-                if (Hauptordner.MEHRERE.equals(e.art)) { call.reject("Hier liegen mehrere Pro-Tresore: " + String.join(", ", e.kandidaten) + ". Bitte den richtigen Ordner direkt wählen.", "PA_TRESOR_MEHRERE"); return; }
-                if (!e.gefunden()) { call.reject("Hier liegt kein Pro-Tresor.", "PA_TRESOR_KEINER_GEFUNDEN"); return; }
-                Ablage a = e.pfad.isEmpty() ? gewaehlt : new UnterAblage(gewaehlt, e.pfad);
-                String id = TresorOrdner.kennung(a), ort = ortName(baum.toString()) + (e.pfad.isEmpty() ? "" : "/" + e.pfad);
-                if (id.equals(prefs().getString("id", ""))) { call.reject("Das ist der Tresor, mit dem die Akte schon verbunden ist.", "PA_TRESOR_DERSELBE"); return; }
-                passwort(call, "Anderer Tresor: " + ort, geheim -> {
-                    EingangAblage s = new EingangAblage(a); TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
+                String gewaehlt = ortName(baum.toString()), letzter = gewaehlt.substring(gewaehlt.lastIndexOf('/') + 1);
+                AndererTresor f = AndererTresor.finden(new SafAblage(getContext().getContentResolver(), baum), letzter, prefs().getString("id", ""));
+                if (!f.grund.isEmpty()) { call.reject("Kein anderer Tresor", "PA_ANDERER_" + f.grund, new JSObject().put("ordner", letzter).put("namen", new com.getcapacitor.JSArray(f.namen))); return; }
+                String ort = gewaehlt + (f.pfad.isEmpty() ? "" : "/" + f.pfad);
+                passwort(call, "Passwort für " + ort, geheim -> {
+                    EingangAblage s = new EingangAblage(f.ablage); TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
                     einmalZu(); einmal = t; einmalLeser = new EingangLeser(t, s);
-                    call.resolve(new JSObject().put("status", "offen").put("ort", ort).put("kennung", id));
+                    call.resolve(new JSObject().put("status", "offen").put("ort", ort).put("kennung", f.kennung));
                 });
-            } catch (Exception e) { call.reject("Der Tresor ließ sich nicht öffnen.", code(e)); }
+            } catch (Exception e) { call.reject("Der Ordner ließ sich nicht lesen.", code(e)); }
         });
     }
     @PluginMethod public void einmalSchliessen(PluginCall call) { worker.execute(() -> { einmalZu(); call.resolve(); }); }

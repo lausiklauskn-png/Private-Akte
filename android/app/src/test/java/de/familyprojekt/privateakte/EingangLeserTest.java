@@ -136,4 +136,18 @@ public class EingangLeserTest {
             assertEquals("der verbundene Tresor ist unverändert", vorher, abdruck(fest));
         }
     }
+
+    /** „Wähle den Ordner, in dem deine Familienakte liegt“: der Ordner selbst, der darüber, ein falscher, einer im Tresor, der schon verbundene. */
+    @Test public void derAndereTresorWirdAmInhaltGefunden() throws Exception {
+        File karte = Files.createTempDirectory("karte").toFile(), fest = new File(karte, "Family_Projekt_de"), fa = new File(karte, "Meine Familienakte"), bilder = new File(karte, "Bilder"); assertTrue(fest.mkdir() && fa.mkdir() && bilder.mkdir());
+        TresorOrdner.anlegen(new DateiAblage(fest), Fach.PRIVATE_BRAIN_APP, PW).close(); String verbunden = TresorOrdner.kennung(new DateiAblage(fest)); assertEquals("DERSELBE", AndererTresor.finden(new DateiAblage(karte), "", verbunden).grund);
+        TresorOrdner.anlegen(new DateiAblage(fa), Fach.FAMILIENAKTE_APP, PW).close(); uebergeben(fa, Fach.FAMILIENAKTE_APP, "eins", 2);
+        AndererTresor selbst = AndererTresor.finden(new DateiAblage(fa), "Meine Familienakte", verbunden), darueber = AndererTresor.finden(new DateiAblage(karte), "", verbunden);
+        assertEquals("", selbst.grund); assertEquals("", selbst.pfad); assertEquals("", darueber.grund); assertEquals("Meine Familienakte", darueber.pfad); assertEquals(selbst.kennung, darueber.kennung);
+        assertEquals("DERSELBE", AndererTresor.finden(new DateiAblage(fest), "Family_Projekt_de", verbunden).grund); assertEquals("KEINER", AndererTresor.finden(new DateiAblage(bilder), "Bilder", verbunden).grund);
+        assertEquals("DARIN", AndererTresor.finden(new DateiAblage(new File(fa, "Eingang-Private-Akte")), "Eingang-Private-Akte", verbunden).grund); assertEquals("DARIN", AndererTresor.finden(new DateiAblage(new File(fa, "Tresorordner")), "Tresorordner", verbunden).grund);
+        // ein dritter ohne Übergabe stört nicht; liegt auch dort etwas, wird gefragt
+        File dritter = new File(karte, "Alt"); assertTrue(dritter.mkdir()); TresorOrdner.anlegen(new DateiAblage(dritter), Fach.FAMILIENAKTE_APP, PW).close(); assertEquals("Meine Familienakte", AndererTresor.finden(new DateiAblage(karte), "", verbunden).pfad);
+        uebergeben(dritter, Fach.FAMILIENAKTE_APP, "zwei", 1); AndererTresor viele = AndererTresor.finden(new DateiAblage(karte), "", verbunden); assertEquals("MEHRERE", viele.grund); assertEquals(java.util.Arrays.asList("Alt", "Meine Familienakte"), viele.namen);
+    }
 }

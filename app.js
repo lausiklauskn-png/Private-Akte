@@ -584,7 +584,7 @@ const kiRueck = () => { try { return localStorage.getItem('pa_ki_rueckfragen') !
 function vEingang(){
   const n = echtSortiert(offenEinordnen()), kn = kivOffen(), sicher = kn.filter(d => kivAn(kiv.get(d.id))).length;
   return `<h1 class="titel mitki">Eingang <span class="zahlklein">${n.length}</span><span class="kileiste">${kn.length ? `<button class="knopf" data-a="ki-alles" ${sicher ? '' : 'disabled'} data-tipp="Angehakte Vorschläge der KI übernehmen – danach fertig eingeordnet">Alles übernehmen (${sicher})</button>` : ''}${kiNachKnopf()}<button class="knopf" data-a="ki-sort" ${n.length ? '' : 'disabled'} data-tipp="Pseudonymisiert an eine große KI, zurück kommen Vorschläge">Große KI</button><button class="knopf" data-a="stapel" ${T() ? '' : 'disabled'} data-stapel-knopf data-tipp="Viele Seiten auf einmal: trennen, lesen, einordnen – du bestätigst">Stapel prüfen</button></span></h1>
-  <div class="abschnitt" id="eingang-liste"><div class="liste">${n.length ? n.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (n.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Alles eingeordnet.</p>'}</div></div>`;
+  ${briefeHolenTeil()}<div class="abschnitt" id="eingang-liste"><div class="liste">${n.length ? n.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (n.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Alles eingeordnet.</p>'}</div></div>`;
 }
 /* Der Baum (Bild und Film aus der Discovery-Seite des Datei-Organizers) */
 function blaetter(id){ return id==='mail' ? 0 : id==='geld' ? (pm.liste || []).length : id==='sort' ? organizer.length : id==='kal' ? (echt.termine || []).length : docs.filter(d => d.bei===id).length; }
@@ -993,7 +993,7 @@ const A = {
  notiz: () => { menueZu(); fRahmen('kalender', 'notiz=1'); },
  glocke: () => { if (document.querySelector('.glockenfeld')) return menueZu(); glockenFeld(); },
  'glocke-auf': e => { glocke.auf = glocke.auf === e.dataset.id ? null : e.dataset.id; glockenFeld(); },
- 'glocke-erledigt': async e => { try { await T().kalender.erledigen(e.dataset.id); await termineLaden(); const g = $('glocke'); if (g) g.contentWindow.location.reload(); const k = $('rahmen'); if (k && rahmen.was === 'kalender') k.contentWindow.location.reload(); glockenFeld(); if (s.ansicht === 'start' && !$('rahmenort').innerHTML) mainZeigen(); glockenFeld(); } catch (err) { toast(fehlerText(err)); } },
+ 'glocke-erledigt': async e => { try { await T().kalender.erledigen(e.dataset.id); await termineLaden(); { const n = (echt.termine || []).length; toast(n ? `✓ erledigt, ${n} ${n === 1 ? 'weiterer' : 'weitere'}` : '✓ erledigt'); } /* Nachrückendes soll nicht wie Wiederkommen aussehen (0.9.69) */ const g = $('glocke'); if (g) g.contentWindow.location.reload(); const k = $('rahmen'); if (k && rahmen.was === 'kalender') k.contentWindow.location.reload(); glockenFeld(); if (s.ansicht === 'start' && !$('rahmenort').innerHTML) mainZeigen(); glockenFeld(); } catch (err) { toast(fehlerText(err)); } },
  'kal-tag': e => { menueZu(); fRahmen('kalender', `tag=${encodeURIComponent(e.dataset.tag)}&id=${encodeURIComponent(e.dataset.id)}`); },
  kalender: () => { menueZu(); fRahmen('kalender'); },
  /* Kalender der Familienakte 2.28.96: „Alle offenen“ (meinKalenderOeffnen(…, true)) – Glockenfeld, „Alle … ansehen“, „Als Nächstes“. */
@@ -1636,8 +1636,15 @@ A['tresor-nochmal'] = e => { const u = tresorEing.lage && tresorEing.lage.uebern
 /* „Einmal aus einem anderen Tresor holen“ (0.9.69; die Familienakte hatte 557 Briefe in einen zweiten Tresor auf derselben Karte gelegt): Ordner wählen, sein Passwort, dann wie gewohnt ansehen und ablegen; abgehakt wird dort.
    Die feste Verbindung bleibt. Geschlossen wird der andere, sobald weder das Ablegen-Fenster noch die Übersicht offen ist – Ort, Passwort und Freigabe werden nicht gemerkt. */
 A['tresor-einmal'] = async () => { const t = paTresor(); if (!t || !t.einmalOeffnen) return; if (tresorEing.laeuft || ord.laeuft) return toast('Holt gerade aus dem Pro-Tresor …');
-  let x; try { x = await t.einmalOeffnen(); } catch (err) { if (!/ABGEBROCHEN/.test(err && err.code || '')) toast(/PASSWORT|SCHLUESSEL|FALSCH/.test(err && err.code || '') ? 'Das Passwort passt nicht zu diesem Tresor.' : fehlerText(err)); return; }
+  let x; try { x = await t.einmalOeffnen(); } catch (err) { const c = err && err.code || ''; if (!/ABGEBROCHEN/.test(c)) fEinmal(einmalGrund(c, err && err.data)); return; }
   tresorEing.einmal = x; tresorEing.halten = true; zu(); return tresorEingangHolen(true, null, true); };
+/* Falscher Ordner oder falsches Passwort: ruhig sagen, was fehlt, und noch einmal wählen lassen. */
+const EINMAL_SATZ = 'Wähle den Ordner, in dem deine Familienakte liegt.';
+const einmalGrund = (c, d) => { const o = d && d.ordner ? `„${d.ordner}“` : 'diesem Ordner'; return /PASSWORT|SCHLUESSEL|FALSCH/.test(c) ? 'Das Passwort passt nicht zu diesem Tresor.' : /_DARIN/.test(c) ? `${o} liegt schon im Tresor. Bitte den Ordner darüber wählen.` : /_KEINER/.test(c) ? `In ${o} liegt keine Familienakte.`
+  : /_DERSELBE/.test(c) ? `${d && d.ordner ? o : 'Das'} ist der Tresor, mit dem die Private Akte schon verbunden ist. Darin liegt nichts Neues.` : /_MEHRERE/.test(c) ? `Hier liegen mehrere: ${(d && d.namen || []).join(', ')}. Bitte den richtigen Ordner selbst wählen.` : 'Der Ordner ließ sich nicht lesen.'; };
+function fEinmal(grund){ fenster(`${fk('Briefe aus der Familienakte holen')}<div data-einmal><p class="ord-weg" data-einmal-grund><b>${esc(grund)}</b></p><p>${EINMAL_SATZ}</p><div class="reihe"><button class="knopf gruen" data-a="tresor-einmal">Noch einmal wählen</button><button class="knopf hell" data-a="zu">Abbrechen</button></div></div>`); }
+/* Im Eingang, sobald im eigenen Tresor nichts Neues liegt (Klaus über HS-WPP 24.12.2026: für andere muss es einfacher sein). */
+const briefeHolenTeil = () => { const t = paTresor(), st = (tz.zustand || {}).status; return t && t.einmalOeffnen && (tresorEing.leer || st === 'getrennt') ? `<div class="briefe-holen" data-briefe-holen><button class="knopf gruen" data-a="tresor-einmal">${ic('ordner')} Briefe aus der Familienakte holen</button><small>${EINMAL_SATZ}</small></div>` : ''; };
 function tresorEinmalZu(){ const t = paTresor(); if (!tresorEing.einmal || tresorEing.halten || tresorEing.laeuft || ord.laeuft || document.querySelector('form[data-form=ordner], [data-tresor-lage]')) return;
   if (tresorEing.da && tresorEing.daEinmal) Object.assign(tresorEing, {da:null, index:[], fuer:null}); tresorEing.einmal = null; tresorEing.daEinmal = false; if (t) t.einmalSchliessen().catch(() => {}); }
 new MutationObserver(tresorEinmalZu).observe($('fensterort'), {childList:true});
@@ -1653,6 +1660,7 @@ async function tresorEingangHolen(fragen, nochmal, einmal){
     const los = fragen ? arbeitet('Sieht im Pro-Tresor nach …') : () => {}; let roh; try { roh = await t.eingang({...mit, ...(nochmal ? {nochmal:nochmal.bezug} : {})}); } finally { los(); }
     const alle = roh.items || [], lesbar = e => e.vertrag && !e.fehler, lage = {ort:z.ort || '', kennung:z.kennung, einmal:!!einmal, fachDa:roh.fachDa, uebernommen:roh.uebernommen || [], beschaedigt:roh.beschaedigt || [], unlesbar:alle.filter(e => !lesbar(e))}, items = alle.filter(e => lesbar(e) && (!nochmal || (e.vertrag.bezug || '') === nochmal.bezug && e.vertrag.quelle === nochmal.quelle));
     tresorEing.stoerung = tresorUnlesbar(lage).join(' · '); if (!einmal) tresorEing.fachFehlt = roh.fachDa === false;
+    if (!einmal) { const leer = !items.length; if (leer !== !!tresorEing.leer) { tresorEing.leer = leer; if (s.ansicht === 'eingang' && !document.querySelector('#main form')) mainZeigen(); } }
     if (!items.length) { if (fragen) fTresorLage(lage); return; }
     // Runde 2.28.125: den Index (organizer-index.json) schicken der Datei-Organizer Pro und die Familienakte (Organizer-Ziel „Private Akte“, FA #423).
     // Dateien mit gleichem Bezug gehören zu einem Index; liegt ein Index da, wird nur seine Übergabe geholt – alles andere kommt beim nächsten Mal.
@@ -1668,7 +1676,7 @@ async function tresorEingangHolen(fragen, nochmal, einmal){
     }
     Object.assign(tresorEing, { da, index:idxE, fuer:null, daEinmal:!!einmal });
     if (!da.size) { await tresorQuittieren([]); return; }
-    Object.assign(ord, T().organizer.ausTresor(`${idx && idx.vertrag.quelle === 'familienakte' ? 'Familienakte' : 'Datei-Organizer'} (${einmal ? 'aus ' + (z.ort || 'einem anderen Tresor') : 'Pro-Tresor'})`, index,
+    Object.assign(ord, T().organizer.ausTresor(`${einmal ? `${da.size} ${da.size === 1 ? 'Brief' : 'Briefe'} gefunden · ` : ''}${idx && idx.vertrag.quelle === 'familienakte' ? 'Familienakte' : 'Datei-Organizer'} (${einmal ? 'aus ' + (z.ort || 'einem anderen Tresor') : 'Pro-Tresor'})`, index,
       [...da.values()].map(([e]) => ({ pfad:e.vertrag.name, groesse:e.vertrag.groesse, sha256:e.vertrag.sha256 })), n => hol(da.get(flach(n))[0])));
     tresorEing.fuer = ord.stuecke; fOrdner();
   } catch (err) { const g = err && err.code ? tresorGrund(err.code) : ''; if (g && !/ABGEBROCHEN/.test(err.code)) tresorEing.stoerung = `Eingang nicht lesbar: ${g}`;

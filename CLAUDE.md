@@ -81,7 +81,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Tresor hat noch keine App etwas für die Private Akte abgelegt“, mit Datenträgername und Kennung (acht Zeichen).
 - **„Einmal aus einem anderen Tresor holen …“** (`einmalOeffnen`/`einmalSchliessen` in `PaTresorPlugin`, `einmal:true` an `eingang`/`lesen`/`quittieren`): Ordner wählen, sein Passwort, ablegen, dort abhaken. **Regel: die feste Verbindung bleibt
   unberührt; Ort, Passwort und Freigabe werden nicht gemerkt, es wird keine dauerhafte Freigabe genommen und keine zurückgegeben.** Geschlossen wird, sobald weder Ablegen-Fenster noch Übersicht offen ist (`tresorEinmalZu`).
-- Proben `tests/tresor-lage-0969.cjs` 27 (GEGEN=1 → 12 rot, 2 → 2, 3 → 4; ANZAHL=557), `EingangLeserTest` 7 (4 neu, läuft in `android.yml`), Fotos `docs/vorschau/tresor-lage-0969/`. Am Gerät ungeprüft.
+- **Im Eingang** (Klaus über HS-WPP: für andere muss es einfacher sein): liegt im eigenen Tresor nichts Neues, steht dort „Briefe aus der Familienakte holen“ mit einem Satz. `AndererTresor.finden` erkennt den Tresor am Inhalt: der Ordner
+  selbst oder der darüber (eine Ebene; der verbundene zählt nicht, von mehreren gewinnt der mit dem Fach). Von einem Ordner IM Tresor gibt Android keinen Weg nach oben frei → der Satz sagt es, neu wählen. Die Auswahl beginnt auf dem Datenträger des eigenen Tresors.
+- Proben `tests/tresor-lage-0969.cjs` 30 (GEGEN=1 → 13 rot, 2 → 2, 3 → 4; ANZAHL=557), `EingangLeserTest` 8 (5 neu, läuft in `android.yml`), Fotos `docs/vorschau/tresor-lage-0969/`. Am Gerät ungeprüft.
 
 ## Termine: vorbei statt überfällig (24.12.2026, HS-WPP; am Tablet lauter „Frist · überfällig · 17.12.2026“, auch nach dem Abhaken) – mit 0.9.69
 
@@ -90,7 +92,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Hülle (`src/termine.ts`):** `ausKalender` (Quelle „Kalender: …“ und `kalenderQuelle`, gilt auch für Vorhandenes) → Art „Termin“, nach dem letzten Tag `vorbei`: nicht in „Als Nächstes“, Kachel, Glocke. **Regel: überfällig werden nur Fristen
   und Aufgaben.** Doppelte stehen einmal da und werden zusammen abgehakt. `pa_haken_v1` merkt den Haken vor dem Schreiben, der nächste Start trägt ihn nach. Beim Einspielen gewinnt erledigt gegen offen (`erledigtWahl`), außer hier wurde selbst wieder geöffnet.
 - Drei oder mehr überfällige Fristen am selben Tag ohne Brief und ohne Kalender: einmal die Frage auf der Startseite („Ansehen“, „Alle: keine Frist“ mit Rückgängig), nie still. In „Mein Kalender“ selbst steht bis zum Nachzug noch „überfällig“.
-- Probe `tests/termine-0969.cjs` 24 (GEGEN=1 → 12 rot), Fotos `docs/vorschau/termine-0969/`. Am Gerät ungeprüft.
+- Nach dem Abhaken im Glockenfeld „✓ erledigt, n weitere“, damit Nachrückendes nicht wie Wiederkommen aussieht.
+- Probe `tests/termine-0969.cjs` 25 (GEGEN=1 → 12 rot), `kalender-serie-0962` 32 (Google und Gerätekalender), Fotos `docs/vorschau/termine-0969/`. Am Gerät ungeprüft.
 
 ## Tempo bei 600 Unterlagen, Arbeitszeichen (24.12.2026, HS-WPP; Klaus: „die Fehler gleich bei Privatakte beheben“) – mit 0.9.69
 
