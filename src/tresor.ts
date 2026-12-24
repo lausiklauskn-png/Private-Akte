@@ -25,7 +25,7 @@ import { xlsxZeilen } from "../klone/bookledger/src/domain/xlsxZeilen.js";
 import { htmlText, istHtml } from "../klone/datei-organizer/lib/htmltext.ts";
 import { pdfKennung } from "../klone/datei-organizer/lib/pdfkennung.ts";
 import { istTermin, kalenderFelder } from "../klone/familienakte/lib/kalender.ts";
-import { ausKalender, erledigtWahl, FERTIG, gleicherTag, gleicheTermine, hakenMerken, hakenOffen, hakenWeg, heuteTag, ohneDoppelte, TAG, terminTage, vorbei } from "./termine.ts";
+import { ausKalender, erledigtWahl, FERTIG, gleicherTag, hakenMerken, hakenOffen, hakenWeg, heuteTag, ohneDoppelte, TAG, terminTage, vorbei } from "./termine.ts";
 import { buildFamilyCockpit } from "../klone/familienakte/lib/family-cockpit.ts";
 import { memoryData, buildMemoryAnalysis } from "../klone/familienakte/lib/family-memory.ts";
 import { createLocalMemoryBundle, dokumenteZurueckholen } from "../klone/familienakte/app/local-vault.ts";
@@ -38,7 +38,7 @@ import { auftragMaskierenBreit, SCHON_PSEUDO } from "../klone/datei-organizer/li
 import { rueckwegPruefen } from "../klone/datei-organizer/lib/pseudo/rueckweg.ts";
 import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auftrag.ts";
 import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
-import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
+import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, suchtexteErwartet, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
 import { pdfZeilen, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
 import { sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
@@ -66,6 +66,9 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { indexText } from "../klone/familienakte/app/private-meaning-corpus.ts";
+import { nebenbei } from "../klone/familienakte/lib/arbeit.ts";
+import { gleichePerson } from "../klone/familienakte/lib/ich-abgleich.ts";
+import type { FamilyRecordUnion } from "../klone/familienakte/lib/family-data-model.ts";
 import { dokumentVolltext, dokumentDateiOderNull, inventoryTextHint } from "../klone/familienakte/app/local-vault.ts";
 import { ausgabeName, schemaVorschlaege } from "../klone/familienakte/lib/titel-schema.ts";
 import { notizSetzen, type EinordnenVorschlag } from "../klone/familienakte/lib/akte-vorbild.ts";
@@ -129,7 +132,8 @@ const tresor = {
   async liste() { return (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert); },
   /** Alles für die Startseite aus EINEM Lesen des Registers (0.9.69): vorher las jedes Laden es sechsmal, bei 600 Unterlagen spürbar. Was sich nicht rechnen lässt, fehlt (die Akte behält dann den alten Stand). */
   async alles() {
-    const d = await readLocalVaultData(await browserVault()), oder = async <T>(f: () => Promise<T>) => { try { return await f(); } catch { return undefined; } };
+    const d = await readLocalVaultData(await browserVault()); suchtexteErwartet(d.documents.length); // so viele Suchtexte hält der Kern bereit, sonst rechnet „Finden“ sie jedes Mal neu
+    const oder = async <T>(f: () => Promise<T>) => { try { return await f(); } catch { return undefined; } };
     return { liste: d.documents.filter((x) => !x.aussortiert).sort((a, b) => b.addedAt.localeCompare(a.addedAt)), akten: await oder(() => akten.lesen(d)), posten: await oder(async () => (await geld.posten(d)).length), termine: await oder(() => kalender.termine(d)), naechstes: await oder(() => (kalender as unknown as { alsNaechstes: (n: number, d: Stand) => Promise<unknown[]> }).alsNaechstes(3, d)), gleich: await oder(() => kalender.gleicherTag(d)) };
   },
   /** Runde 2.28.124 (wie FA #420): einmalige Titel-Reparatur der Übergaben aus dem Organizer – je Akte einmal (Merker im Gerät), nur der Titel,
@@ -450,10 +454,12 @@ const sicherung = {
 // in die Akte; `offen` nennt sonst den ersten fehlenden Punkt (Wortlaut des Klons). Ohne Index gilt alles als bestätigt (einfacher Stapel).
 type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; /** der Nutzer hat ihn selbst vergeben */ vorgangVonDir?: boolean; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[]; bereinigtVon?: string; sha?: string; fassungVon?: string; originalZu?: string; /** Prüfsumme aus dem Vertrag des Pro-Tresors (die Datei selbst wird erst beim Ablegen geholt) */ summe?: string };
 /** FA 2.28.131 (#443): Namen aus dem Organizer → Kennungen vorhandener Personen; Quellen, deren frühere Zuordnung ersetzt werden darf. */
+const personenVergleich = (records: FamilyRecordUnion[]) => records.filter((r) => r.recordType === "person" && lebt(r)).map((r) => ({ id: r.id, name: stammLesen(r).name, geburt: String((r.data as { birthDate?: string }).birthDate || "") || null }));
 async function organizerPersonen(namen: string[]) {
   const { records } = await readLocalVaultData(await browserVault());
   const pers = records.filter((r) => r.recordType === "person" && lebt(r)), name = (r: (typeof pers)[number]) => stammLesen(r).name;
-  const ids = namen.map((n) => pers.find((r) => name(r).trim().toLocaleLowerCase("de") === n.trim().toLocaleLowerCase("de"))?.id).filter((x): x is string => !!x);
+  // „Max Mustermann“ und „Max Peter Mustermann“ sind eine Person, wenn es nur eine davon gibt (`gleichePerson` des Kerns, FA 2.28.143); im Zweifel bleibt es offen
+  const liste = personenVergleich(pers), ids = namen.flatMap((n) => { const g = gleichePerson(n, liste); return g.art === "gleich" ? [g.id] : []; });
   return { ids, quellen: ["Datei-Organizer", "große KI"], namen: Object.fromEntries(pers.map((r) => [r.id, name(r) || r.id])) };
 }
 const SHA256 = /^[0-9a-f]{64}$/i;
@@ -778,10 +784,13 @@ const betraege = { haupt: (d: { betraege?: unknown }) => { const h = hauptBetrag
 // Suche: die Wortsuche der Familienakte (Alltagswörter, Monate, Daten, UND), unverändert. Gibt die Kennungen der Treffer zurück,
 // beste zuerst. Gesucht wird in Titel, Dateiname, Bereich, Notiz und – falls gespeichert – im Textauszug.
 type Suchbar = { id: string; originalName: string; category?: string | null; documentDate?: string | null; notes?: string | null; titel?: string | null };
+const suchText = (d: Suchbar) => `${d.titel || ""} ${familyDocumentSearchText(d)}`;
+/** Macht die Suchtexte nebenbei fertig (0.9.69): sonst rechnete das erste „Finden“ sie alle auf einmal. Höchstens 8 ms am Stück, Pause nach jedem Tipp (`nebenbei` des Kerns); der Kern merkt sich das Ergebnis je Text. */
+const sucheVorbereiten = (liste: Suchbar[], abgebrochen: () => boolean) => { const d = interpretFamilySearchQuery("rechnung"); return nebenbei(liste, (x) => scoreFamilySearchText(suchText(x), d, []), abgebrochen); };
 function suchen(frage: string, liste: Suchbar[]) {
   const deutung = interpretFamilySearchQuery(frage);
   if (!hasFamilySearchContent(deutung)) return [] as string[];
-  return liste.map((d) => ({ id: d.id, punkte: scoreFamilySearchText(`${d.titel || ""} ${familyDocumentSearchText(d)}`, deutung, [d.documentDate]) }))
+  return liste.map((d) => ({ id: d.id, punkte: scoreFamilySearchText(suchText(d), deutung, [d.documentDate]) }))
     .filter((t) => t.punkte > 0).sort((a, b) => b.punkte - a.punkte).map((t) => t.id);
 }
 // Wörter für den Rückfall „nicht alle Wörter passen“ (Klaus 17.11., Bilder 0.4.0: „Dokumente für eine Auslandsreise“ zeigte alle
@@ -1028,8 +1037,7 @@ const kalender = {
   },
   /** Abhaken im Glockenfeld der Hülle: derselbe Schritt wie ✓ in „Mein Kalender“. */
   async erledigen(id: string) {
-    hakenMerken([id]); const h = await browserVault(), ids = gleicheTermine((await readLocalVaultData(h)).records, id); if (ids.length > 1) { hakenWeg([id]); hakenMerken(ids); }
-    for (const x of ids) await updateLocalScheduleStatus(h, x, "erledigt"); hakenWeg(ids);
+    hakenMerken([id]); await updateLocalScheduleStatus(await browserVault(), id, "erledigt"); hakenWeg([id]); // denselben Termin aus einem zweiten Kalender nimmt der Kern mit
   },
   /** Beim Start: Haken, die ein Ende der App mitten im Schreiben liegen ließ. Was danach selbst wieder geöffnet wurde, bleibt offen. */
   async hakenNachtragen() {
@@ -1077,6 +1085,10 @@ const akten = {
     }
     return { personen, akten: faelle, bezug, fassungen: fassungenLesen(relations, documents.filter((d) => !d.aussortiert)), absender: [...new Set(orgs.values())], beispiel: records.some((r) => r.source === "Beispielfamilie" && lebt(r)) };
   },
+  /** Gibt es diese Person schon? gleich = genau eine passt, fragen = mehrere oder etwas widerspricht (zweiter Vorname, sen./jun.), neu = keine. */
+  async personGleich(name: string) { return gleichePerson(name, personenVergleich((await readLocalVaultData(await browserVault())).records)); },
+  /** Dasselbe ohne Lesen, für die Anzeige: der Name der einen passenden Person, sonst der Name, wie er dasteht. */
+  personGenannt(name: string, personen: Array<{ id: string; name: string }>) { const g = gleichePerson(name, personen); return g.art === "gleich" ? personen.find((p) => p.id === g.id)!.name : name; },
   personAnlegen(name: string, rolle = "") { return sperre(async () => { const h = await browserVault(); return (await kurz(() => saveLocalStammRecord(h, { recordType: "person", angaben: { name, art: rolle, notiz: "" } }))).id; }); },
   akteAnlegen(titel: string, person: string | null) { return sperre(async () => {
     const h = await browserVault(), r = await kurz(() => saveLocalStammRecord(h, { recordType: "case", angaben: { name: titel, art: "Akte", notiz: "" } }));
@@ -1751,7 +1763,7 @@ const vorbild = {
   },
   VON_KI,
 };
-const alles = { ...tresor, vorbild, rahmen, fremd, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+const alles = { ...tresor, vorbild, rahmen, fremd, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, sucheVorbereiten, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 // Nur für die Probe schreiben-sperre (Teil C): dieselbe Wiederholung, die jeder Schreibweg nimmt – mit gestelltem Vorgang prüfbar.
 Object.assign(alles, { _registerErneut: registerErneut });
 Object.assign(alles, { dokument: dokumentBauen({ sperre, kurz, bearbeitet: bearbeitetMerken }) }); // Dokumentansicht (0.9.59, src/dokument.ts)

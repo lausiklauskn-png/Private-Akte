@@ -4,7 +4,8 @@
 // Familienakte gelten, ohne die der Hülle zu berühren. Gespeichert wird im selben Tresor wie die Unterlagen.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { browserVault, readLocalVaultData, updateLocalScheduleStatus } from "../klone/familienakte/app/local-vault.ts";
+import { browserVault, readLocalVaultData } from "../klone/familienakte/app/local-vault.ts";
+import { fristSammlerAnbinden, terminStandSetzen } from "../klone/familienakte/app/frist-sammler.ts";
 import { MeinKalender, AppGlocke, meinKalenderOeffnen, doppelteOeffnen } from "../klone/familienakte/app/mein-kalender.tsx";
 import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich, kalenderJetzt, KalenderFragenHost } from "../klone/familienakte/app/kalender-karte.tsx";
 import { aktualisieren, aktualisiererSetzen } from "../klone/familienakte/app/start-aktualisieren.tsx";
@@ -130,6 +131,8 @@ function Seite() {
   // darum gemessen statt fest: --pa-kaesten-h folgt der echten Höhe, seite.css nimmt sie als Abstand unten.
   useEffect(() => { const k = document.querySelector("[data-pa-kaesten]"); if (!k || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => document.body.style.setProperty("--pa-kaesten-h", `${Math.ceil(k.getBoundingClientRect().height)}px`)); ro.observe(k); return () => ro.disconnect(); });
+  // Haken, die ein Ende der App mitten im Schreiben liegen ließ, trägt der Kern beim Öffnen nach (FA 2.28.143).
+  useEffect(() => { if (stand.handle) void fristSammlerAnbinden(stand.handle, async () => { await laden(); }, () => undefined); }, [stand.handle, laden]);
   // Verbundener Kalender (Google, Microsoft, Gerätekalender, Datei): Abgleich und Anmeldung der Familienakte, unverändert.
   const fuehrer = useFuehrer(laden);
   useKalenderAutoAbgleich(fuehrer ? stand.handle : null, stand.records, stand.relations, laden, setMeldung);
@@ -170,7 +173,7 @@ function Seite() {
   const tagebuch = useMemo(() => alle.filter((r) => !mitErinnerung.has(r.id)), [alle, mitErinnerung]);
   const glocke = <AppGlocke records={stand.records} relations={stand.relations}
     onOeffnen={(z) => { const tag = new Date(z.beginn).toLocaleDateString("sv-SE"); if (NUR_GLOCKE) anAkte({ typ: "pa-kalender-oeffnen", tag, id: z.recordId }); else { meinKalenderOeffnen(tag, z.recordId); window.setTimeout(() => naechstesBild(() => listeZumZiel(z.recordId)), 60); } }}
-    onErledigt={async (z) => { if (stand.handle) { await updateLocalScheduleStatus(stand.handle, z.recordId, "erledigt"); await laden(); } }}/>;
+    onErledigt={async (z) => { if (stand.handle) { await terminStandSetzen(stand.handle, z.recordId, "erledigt"); await laden(); } }}/>;
   if (NUR_GLOCKE) return glocke;
   const bearbeitet = aendern ? stand.records.find((r) => r.id === aendern) || null : null;
   // Dieselbe Umgebung wie in der Familienakte (app-shell, site-main), damit ihre Stile

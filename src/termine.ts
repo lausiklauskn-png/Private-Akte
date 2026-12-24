@@ -1,24 +1,19 @@
 // Termine und Fristen in der Hülle (0.9.69, Gerätetest 24.12.2026: „Frist · überfällig · 17.12.2026“ an lauter vergangenen Kalenderterminen).
-// Ein TERMIN aus dem Kalender ist nach seinem letzten Tag vorbei; überfällig werden nur Fristen und Aufgaben. Der Kern der Familienakte legt jeden geholten Termin als Frist an –
-// erkannt wird er hier an seiner Herkunft, das gilt darum auch für schon vorhandene. Reine Rechnung; gelöscht oder umgeschrieben wird hier nichts.
+// Ein TERMIN aus dem Kalender ist nach seinem letzten Tag vorbei; überfällig werden nur Fristen und Aufgaben. Was geholt ist und wann es vorbei ist,
+// sagt der Kern (lib/kalender.ts); das gilt auch für schon vorhandene. Reine Rechnung; gelöscht oder umgeschrieben wird hier nichts.
 import type { FamilyRecordUnion, FamilyRelation } from "../klone/familienakte/lib/family-data-model.ts";
-import { istTermin, kalenderFelder } from "../klone/familienakte/lib/kalender.ts";
+import { geholterTermin, istTermin, letzterTag, terminVorbei } from "../klone/familienakte/lib/kalender.ts";
 import { recordSchluessel } from "../klone/familienakte/lib/kalender-doppelte.ts";
 
 export const FERTIG = ["erledigt", "zurückgestellt", "archiviert"], TAG = /^\d{4}-\d{2}-\d{2}/;
 const z = (n: number) => String(n).padStart(2, "0"), alt = () => !!(globalThis as { __termineAlt?: boolean }).__termineAlt;
 export const heuteTag = (d = new Date()) => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
-/** Aus einem verbundenen Kalender geholt. Eine Frist der Akte, die dort nur wiedererkannt wurde, bleibt eine Frist (ihre Quelle nennt den Kalender nicht). */
-export const ausKalender = (r: FamilyRecordUnion) => !alt() && r.recordType === "deadline" && !!kalenderFelder(r).kalenderQuelle && /^Kalender: /.test(String(r.source || ""));
-export const terminTage = (r: FamilyRecordUnion) => { const d = r.data as { dueAt?: string; bisTag?: string }, von = String(d.dueAt || "").slice(0, 10), bis = String(d.bisTag || "").slice(0, 10); return { von, bis: TAG.test(bis) && bis > von ? bis : von }; };
-export const vorbei = (r: FamilyRecordUnion, heute = heuteTag()) => ausKalender(r) && TAG.test(terminTage(r).bis) && terminTage(r).bis < heute;
+/** Aus einem verbundenen Kalender geholt (`geholterTermin` des Kerns, seit FA 2.28.143); eine eigene Frist, die dort nur wiedererkannt wurde, bleibt eine Frist. */
+export const ausKalender = (r: FamilyRecordUnion) => !alt() && geholterTermin(r);
+export const terminTage = (r: FamilyRecordUnion) => ({ von: String((r.data as { dueAt?: string }).dueAt || "").slice(0, 10), bis: letzterTag(r) });
+export const vorbei = (r: FamilyRecordUnion, heute = heuteTag()) => !alt() && terminVorbei(r, heute);
 export const offenerTermin = (r: FamilyRecordUnion) => istTermin(r) && !FERTIG.includes(r.status) && TAG.test(String((r.data as { dueAt?: string }).dueAt || ""));
-/** Derselbe Termin aus zwei Kalendern (Titel, Tag, Uhrzeit): die Kennungen, die zusammen abgehakt werden. */
-export function gleicheTermine(records: FamilyRecordUnion[], id: string): string[] {
-  const r = records.find((x) => x.id === id), s = r && !alt() && ausKalender(r) ? recordSchluessel(r) : null;
-  return s ? [id, ...records.filter((x) => x.id !== id && offenerTermin(x) && ausKalender(x) && recordSchluessel(x) === s).map((x) => x.id)] : [id];
-}
-/** Je Termin nur einmal anzeigen. */
+/** Derselbe Termin aus zwei Kalendern (Titel, Tag, Uhrzeit) steht einmal da; der Kern hakt beide zusammen ab. */
 export function ohneDoppelte<T extends FamilyRecordUnion>(records: T[]): T[] {
   const da = new Set<string>(); return records.filter((r) => { const s = !alt() && ausKalender(r) ? recordSchluessel(r) : null; if (!s) return true; if (da.has(s)) return false; da.add(s); return true; });
 }
