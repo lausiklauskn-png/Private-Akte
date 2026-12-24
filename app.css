@@ -963,3 +963,9 @@ body{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
 body:has(#fensterort:not(:empty)) #ord-fertig,body:has(#menueort:not(:empty)) #ord-fertig,body:has(#vollbild) #ord-fertig{display:none!important} /* liegt nie auf den Knöpfen eines Fensters */
 body:has(#ord-fertig) .toast{bottom:calc(214px + var(--sicher-unten));width:max-content;max-width:calc(100vw - 32px)} /* über der Meldung, nicht darunter */
 @media(max-width:639px){#ord-fertig{display:grid;grid-template-columns:minmax(0,1fr) auto;width:calc(100vw - 24px);bottom:calc(142px + var(--sicher-unten))}body:has(#ord-fertig) .toast{bottom:calc(244px + var(--sicher-unten))}#ord-fertig .ordf-wo{grid-column:1/-1;grid-row:2;padding-bottom:2px}}
+
+/* ---------- Arbeitszeichen (0.9.69) ---------- */
+html.pa-arbeitet,html.pa-arbeitet *{cursor:progress!important}
+.pa-arbeitet-zeichen{position:fixed;left:50%;bottom:calc(16px + var(--sicher-unten,0px));transform:translateX(-50%);z-index:10070;display:none;align-items:center;gap:8px;padding:6px 14px 6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:13px;box-shadow:0 4px 16px rgba(11,27,61,.18);pointer-events:none;white-space:nowrap}
+.pa-arbeitet-zeichen.an{display:flex}.pa-arbeitet-zeichen i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--navy);animation:pa-arbeitet-dreh .8s linear infinite;will-change:transform}
+@keyframes pa-arbeitet-dreh{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.pa-arbeitet-zeichen i{animation-duration:2.4s}}

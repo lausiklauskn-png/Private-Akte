@@ -5,7 +5,7 @@ const FASSUNG = '0.9.69', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
-const datum = d => d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+const datumForm = new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}), datum = d => { try { return datumForm.format(d); } catch { return 'Invalid Date'; } };
 const P = {
  vollbild:'<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
  steuer:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 17l6-6"/><circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="16.5" r="1"/>',
@@ -143,6 +143,11 @@ const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:''
 
 /* ---------- Helfer ---------- */
 let toastZeit;
+/* Arbeitszeichen (0.9.69): dauert etwas länger als 0,3 s, wird der Mauszeiger zum Rechenrad und unten steht ein kleines drehendes Zeichen mit Text. Aufruf: const fertig = arbeitet('Speichert …'); … fertig();
+   Das Zeichen dreht sich über eine reine Verschiebe-Animation weiter, auch wenn die Seite gerade rechnet. Beim Start steht es schon in index.html. */
+const arbeit = { offen:new Map(), nr:0 };
+function arbeitZeigen(){ const o = $('pa-arbeitet'), l = [...arbeit.offen.values()].filter(x => x.an); if (!o) return; const an = l.length > 0; if (an) o.querySelector('span').textContent = l[l.length - 1].text; o.classList.toggle('an', an); document.documentElement.classList.toggle('pa-arbeitet', an); }
+function arbeitet(text, ab = 300){ const nr = ++arbeit.nr, x = { text, an:!ab || $('pa-arbeitet')?.classList.contains('an') }; arbeit.offen.set(nr, x); if (x.an) arbeitZeigen(); else x.uhr = setTimeout(() => { x.an = true; arbeitZeigen(); }, ab); return () => { clearTimeout(x.uhr); if (arbeit.offen.delete(nr)) arbeitZeigen(); }; }
 function toast(t){ $('toast').textContent = t; clearTimeout(toastZeit); toastZeit = setTimeout(() => $('toast').textContent = '', 5200); }
 const ort = d => `${bereich(d.bereich).name} / ${d.vorgang}`;
 const SYN = {auf:'',aus:'',mit:'',von:'',vom:'',bei:'',nach:'',den:'',dem:'',des:'',einer:'',einem:'',oder:'',wann:'',welche:'',gibt:'',ist:'',sind:'',habe:'',hat:'',finde:'',was:'',wie:'',wo:'',und:'',für:'',fürs:'',ein:'',eine:'',einen:'',dokumente:'',unterlagen:'',alles:'',zur:'',zum:'',der:'',die:'',das:'',meine:'',mein:'',ich:'',brauche:'',nebenkostenabrechnung:'nebenkosten',gesundheitsunterlagen:'gesundheit',arzt:'gesundheit',wohnung:'wohnen',miete:'miet',auto:'auto',steuern:'steuer',notizen:'notiz'};
@@ -157,7 +162,10 @@ function suche(frage){
   const aus = teil.filter(t => t.n === best).map(t => t.d); aus.teil = true; return aus;
 }
 /* Echte Unterlagen: die Wortsuche des Klons verlangt alle Wörter. Findet sie nichts, wird Wort für Wort gesucht. */
-function echtSuche(frage){
+const suchStand = () => (echt.liste || []).map(d => `${d.id}:${d.updatedAt || d.addedAt || ''}:${(d.notes || '').length}:${d.category}:${d.titel || ''}`).join('|');
+const suchMerker = { frage:null, stand:null, r:null }; // je Frage und Stand der Unterlagen einmal: ein neues Laden ohne Änderung sucht nicht noch einmal
+function echtSuche(frage){ const stand = suchStand(); if (suchMerker.r && suchMerker.frage === frage && suchMerker.stand === stand) return suchMerker.r; const r = echtSuche1(frage); if (T() && echt.liste) Object.assign(suchMerker, { frage, stand, r }); return r; }
+function echtSuche1(frage){
   if (!T() || !echt.liste) return {ids:[], teil:false};
   const alle = T().suchen(frage, echt.liste); if (alle.length) return {ids:alle, teil:false};
   const w = T().teilWoerter(frage); if (w.length < 2) return {ids:[], teil:false};
@@ -280,18 +288,21 @@ function navZeigen(){
 function sucheFeld(){
   return `<form class="suche" data-form="suche">${ic('lupe')}<input name="q" value="${esc(s.frage)}" placeholder="Welche Unterlage brauchst du?" aria-label="Suchen" autocomplete="off"><button type="button" class="suchknopf" data-a="suche-leer" aria-label="Eingabe löschen" data-tipp="Eingabe löschen" ${s.frage ? '' : 'hidden'}>${ic('zu')}</button>${T() && T().diktat.moeglich() ? `<button type="button" class="suchknopf" data-a="suche-mikro" aria-label="Sprechen" data-tipp="Sprechen" data-tipp2="Sag, was du suchst. Noch einmal tippen beendet und sucht.">${ic('mikro')}</button>` : ''}<button class="knopf" type="submit">Finden</button></form><div id="suchvor" aria-live="polite"></div>`;
 }
+/* Gezeigt werden die ersten 60 Treffer, der Rest auf Tipp (0.9.69): 600 Zeilen auf einmal hielten das Tablet an. Die Zahl nennt weiter alle. */
+const trefferZeig = () => s.trefferFrage === s.frage ? s.trefferZeig : 60;
+const trefferMehr = () => { s.trefferZeig = trefferZeig() + 60; s.trefferFrage = s.frage; const o = $('trefferort'); if (o) o.innerHTML = treffer(); };
 function treffer(){
   // Klaus 02.12.2026: die erfundenen Beispiele der ersten Vorschau stehen nicht mehr unter den Treffern („Mappe öffnen“ und „Bearbeiten
   // mit“ öffneten dort nur das Tool, ohne Datei). Gezeigt werden nur echte Unterlagen.
-  const t = [], es = echtSuche(s.frage), ids = es.ids, e = ids.map(id => echt.liste.find(d => d.id === id)).filter(Boolean);
+  const t = [], es = echtSuche(s.frage), ids = es.ids, dok = new Map((echt.liste || []).map(d => [d.id, d])), hat = new Set(ids), e = ids.map(id => dok.get(id)).filter(Boolean);
   // Dem Sinn nach (eigener Abschnitt ganz unten, was die Wörter treffen steht oben): die Rangliste kommt verschmolzen aus Wörtern und
   // Bedeutung (Sage-Protokol). Gezeigt wird, was die Wortsuche oben nicht schon hat – mit der zentrierten Nähe: Fremdes liegt dort
   // um 0, darum zählt erst, was klar darüber liegt und mindestens halb so nah ist wie das Beste. Untere Grenze 0,2: am Tablet
   // (0.4.0, drei Unterlagen) kam Fremdes auf 0,11 und 0,16. Die zweite Grenze ist weiter geschätzt, die Zahl steht an der Zeile. Ist der Bestand für einen Mittelwert zu
   // klein, gibt es keine Nähe; dann die ersten drei der Rangliste, ohne Zahl.
   // Im Text gefunden: alle Inhaltswörter der Frage stehen im gelesenen Inhalt (auch im PDF) – das ist ein Wort-Treffer und steht oben.
-  const imText = bed.zu === s.frage && echt.liste ? bed.treffer.filter(h => h.imText && !ids.includes(h.id)).map(h => ({d:echt.liste.find(d => d.id === h.id), h})).filter(x => x.d) : [];
-  const rang = bed.zu === s.frage && echt.liste ? bed.treffer.filter(h => !ids.includes(h.id) && !h.imText) : [];
+  const imText = bed.zu === s.frage && echt.liste ? bed.treffer.filter(h => h.imText && !hat.has(h.id)).map(h => ({d:dok.get(h.id), h})).filter(x => x.d) : [];
+  const rang = bed.zu === s.frage && echt.liste ? bed.treffer.filter(h => !hat.has(h.id) && !h.imText) : [];
   const roh = rang.some(h => h.naehe !== null) ? (n => n.filter(h => h.naehe >= 0.2 && h.naehe >= n[0].naehe / 2).slice(0, 5))(rang.filter(h => h.naehe !== null).sort((a, b) => b.naehe - a.naehe)) : rang.slice(0, 3);
   const sinn = roh.map(h => ({d:echt.liste.find(d => d.id === h.id), h})).filter(x => x.d);
   // Was die Suche gelesen hat (Klaus 17.11.: nicht zu sehen, ob der Inhalt der PDFs gelesen wurde)
@@ -299,7 +310,7 @@ function treffer(){
   const stand = g ? `<p class="lesestand" id="lesestand">Inhalt gelesen bei ${g.unterlagen - g.ohneInhalt} von ${g.unterlagen} Unterlagen${g.ohneInhalt ? ' – bei den übrigen zählen nur Titel, Bereich und Notiz' : ''}.</p>` : '';
   if (!t.length && !e.length && !imText.length && !sinn.length) return `<div class="abschnitt"><div class="liste"><p class="leer">${bed.sucht ? 'Die Wörter finden nichts. Die Suche nach Bedeutung läuft noch …' + (bed.lage ? ' ' + esc(bed.lage) + '.' : '') : `Nichts gefunden zu „${esc(s.frage)}“. Versuch ein anderes Wort.`}</p></div></div>${stand}`;
   const b = new Set(t.map(d=>d.bereich)).size, teil = '<span>nicht alle Wörter passen</span>';
-  return `${e.length || imText.length ? `<div class="abschnitt" id="echt-treffer"><h2>Deine Unterlagen <span>${e.length + imText.length} Treffer</span>${es.teil && e.length ? teil : ''}</h2><div class="liste">${e.map(d => echtZeile(d)).join('')}${imText.map(x => echtZeile(x.d, 'im Text gefunden', x.h)).join('')}</div></div>` : ''}
+  return `${e.length || imText.length ? `<div class="abschnitt" id="echt-treffer"><h2>Deine Unterlagen <span>${e.length + imText.length} Treffer</span>${es.teil && e.length ? teil : ''}</h2><div class="liste">${e.slice(0, trefferZeig()).map(d => echtZeile(d)).join('')}${imText.slice(0, trefferZeig()).map(x => echtZeile(x.d, 'im Text gefunden', x.h)).join('')}${Math.max(e.length, imText.length) > trefferZeig() ? '<button class="zeile emehr" data-a="treffer-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>' : ''}</div></div>` : ''}
    ${t.length ? `<div class="abschnitt" id="beispiel-treffer"><h2>${t.length} ${t.length===1?'Beispiel':'Beispiele'} <span>aus ${b} ${b===1?'Bereich':'Bereichen'} · anhaken zum Sammeln</span>${t.teil ? teil : ''}</h2>
    <div class="liste">${t.map(d => docZeile(d,{haken:true})).join('')}</div>${s.wahl.size?`<div class="leiste"><span>${s.wahl.size} gesammelt</span><button class="knopf" data-a="mappe">Mappe öffnen ${ic('pfeil')}</button></div>`:''}</div>` : ''}
    ${sinn.length ? `<div class="abschnitt" id="sinn-treffer"><h2>Passt vielleicht dem Sinn nach <span>deine Unterlagen · die Zahl ist die Nähe zur Frage, 0 heißt fremd</span></h2><div class="liste">${sinn.map(x => echtZeile(x.d, x.h.naehe === null ? 'dem Sinn nach' : 'dem Sinn nach · ' + x.h.naehe.toFixed(2).replace('.', ','), x.h)).join('')}</div></div>` : ''}
@@ -435,7 +446,7 @@ function vAkten(){
   /* 0.7.3 (Klaus 18.11.): dieselbe Ansicht wie „Deine Unterlagen“ – links der Baum wie im Explorer (Alle Personen › Person › ihre Akten,
      dazu „Gemeinsam“ und „Ohne Akte“), rechts die Unterlagen mit dem Pfad darüber. `s.bereich` ist der gewählte Knoten. */
   const ak = AK(), l = echt.liste || [], k = s.bereich || '';
-  const ohneAkte = l.filter(d => !echtBezug(d).akten.length && !ak.personen.some(p => docsZuPerson(p).includes(d))), gemeinsam = ak.akten.filter(a => !a.person);
+  const mitPerson = new Set(ak.personen.flatMap(docsZuPerson)), ohneAkte = l.filter(d => !echtBezug(d).akten.length && !mitPerson.has(d)), gemeinsam = ak.akten.filter(a => !a.person);
   const knoten = [];
   for (const p of ak.personen) { const meine = ak.akten.filter(a => a.person === p.id), lose = docsZuPerson(p).filter(d => !echtBezug(d).akten.length);
     knoten.push({k:'p:' + p.id, t:p.name, n:new Set([...docsZuPerson(p).map(d => d.id), ...meine.flatMap(a => docsInAkte(a.id).map(d => d.id))]).size, kinder:[...meine.map(a => ({k:'p:' + p.id + '|a:' + a.id, t:a.titel, n:docsInAkte(a.id).length})), ...(lose.length ? [{k:'p:' + p.id + '|ohne', t:'ohne Akte', n:lose.length}] : [])]}); }
@@ -444,7 +455,7 @@ function vAkten(){
   // Was rechts steht und der Pfad dazu
   const teile = k.split('|'), p = teile[0].startsWith('p:') ? ak.personen.find(x => x.id === teile[0].slice(2)) : null, a = (teile.find(x => x.startsWith('a:')) || '').slice(2);
   const pfad = ['Alle Personen', p ? p.name : teile[0] === 'g' ? 'Gemeinsam' : teile[0] === 'ohne' ? 'Nicht zugeordnet' : null, a ? (akteVon(a) || {}).titel : teile[1] === 'ohne' ? 'noch in keiner Akte' : null].filter(Boolean);
-  const liste = echtSortiert(a ? docsInAkte(a) : k === 'ohne' ? ohneAkte : p && teile[1] === 'ohne' ? docsZuPerson(p).filter(d => !echtBezug(d).akten.length) : p ? l.filter(d => docsZuPerson(p).includes(d) || ak.akten.some(x => x.person === p.id && echtBezug(d).akten.includes(x.id))) : k === 'g' ? l.filter(d => gemeinsam.some(x => echtBezug(d).akten.includes(x.id))) : l);
+  const liste = echtSortiert(a ? docsInAkte(a) : k === 'ohne' ? ohneAkte : p && teile[1] === 'ohne' ? docsZuPerson(p).filter(d => !echtBezug(d).akten.length) : p ? (z => l.filter(d => z.has(d)))(new Set([...docsZuPerson(p), ...ak.akten.filter(x => x.person === p.id).flatMap(x => docsInAkte(x.id))])) : k === 'g' ? l.filter(d => gemeinsam.some(x => echtBezug(d).akten.includes(x.id))) : l);
   const ordner = `<svg class="icon eordner" viewBox="0 0 24 24" aria-hidden="true">${P.akten}</svg>`, personIc = `<svg class="icon eordner" viewBox="0 0 24 24" aria-hidden="true">${P.person}</svg>`;
   const auf = x => k === x.k || k.startsWith(x.k + '|');
   const zweig = x => `<li><button class="eknoten${k === x.k ? ' an' : ''}${auf(x) ? ' offen' : ''}" data-a="akte-auf" data-id="${esc(x.k)}" aria-expanded="${auf(x)}"><span class="epfeil${x.kinder.length ? '' : ' leer'}">${ic('weiter')}</span>${x.k.startsWith('p:') ? personIc : ordner}<span class="ename">${esc(x.t)}</span><b>${x.n}</b></button>${x.kinder.length && auf(x) ? `<ul>${x.kinder.map(c => `<li><button class="eknoten unter${k === c.k ? ' an' : ''}" data-a="akte-auf" data-id="${esc(c.k)}"><span class="epfeil leer"></span>${ordner}<span class="ename">${esc(c.t)}</span><b>${c.n}</b></button></li>`).join('')}</ul>` : ''}</li>`;
@@ -1048,7 +1059,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('submit', ev => {
   ev.preventDefault(); const f = ev.target, art = ev.submitter?.value;
-  if (f.dataset.form === 'suche') { f.dataset.fertig = '1'; if (sprech.sitzung) sprech.sitzung.stop(); sprech.an = false; s.frage = f.q.value.trim(); s.wahl.clear(); bed.frage = true; bed.fehler = ''; zeigen(); bedSuchen(); }
+  if (f.dataset.form === 'suche') { f.dataset.fertig = '1'; if (sprech.sitzung) sprech.sitzung.stop(); sprech.an = false; s.frage = f.q.value.trim(); s.wahl.clear(); bed.frage = true; bed.fehler = ''; if ((echt.liste || []).length < 150) { zeigen(); bedSuchen(); } else { const fertig = arbeitet('Sucht …', 0); requestAnimationFrame(() => setTimeout(() => { try { zeigen(); bedSuchen(); } finally { fertig(); } }, 0)); } } // bei vielen Unterlagen steht erst das Zeichen da, dann wird gerechnet
   if (f.dataset.form === 'pm-konto') { pmKontoSpeichern(f); }
 
 });
@@ -1063,25 +1074,29 @@ const echtDatum = iso => iso ? datum(new Date(iso.length === 10 ? iso + 'T12:00:
 const fehlerText = e => (e && e.message) || 'Das hat nicht geklappt.';
 /* Bereiche wie in der Familienakte: die festen, dazu eigene. Ein eigener Bereich ist ein frei eingetragener Name und entsteht mit der
    ersten Unterlage, die ihn trägt. Gleicher Name in anderer Schreibweise = der vorhandene Bereich, kein zweiter. */
-const echtBereiche = () => [...new Set([...T().bereiche, ...(echt.liste || []).map(d => d.category)])];
+/* Merker je Stand der Liste (0.9.69, 600 Unterlagen): gerechnet wird einmal je Laden, nicht je Zeile. `echt.liste` und `echt.ak` sind nach jedem Laden neue Objekte. */
+const jeStand = rechne => { let l, ak, r; return () => { if (!r || l !== echt.liste || ak !== echt.ak) { l = echt.liste; ak = echt.ak; r = rechne(); } return r; }; };
+const bereicheMerker = jeStand(() => { const alle = [...new Set([...T().bereiche, ...(echt.liste || []).map(d => d.category)])], kern = new Map(); for (const b of alle) { const k = bereichKern(b); if (!kern.has(k)) kern.set(k, b); } return { alle, kern, roh:new Map() }; });
+const echtBereiche = () => [...bereicheMerker().alle];
 const bereichKern = b => b.toLowerCase().replace(/&/g, ' und ').replace(/\s+/g, ' ').trim();
 function echtBereich(eingabe){ const b = eingabe.replace(/\s+/g, ' ').trim().slice(0, 60), k = bereichKern(b); return echtBereiche().find(x => bereichKern(x) === k) || b; }
 async function termineLaden(){ try { const k = await T().kalender.termine(); echt.termine = k.termine; echt.notizen = k.notizen; } catch { echt.termine = echt.termine || []; }
   try { echt.naechstes = await T().kalender.alsNaechstes(3); } catch { echt.naechstes = echt.naechstes || []; } akFelderNeu(); glockeNeu(); }
 /* Laufen zwei Ladevorgänge zugleich (Rahmen zu, Speichern), gilt nur der jüngste – sonst zeigt ein älterer einen überholten Stand. */
 let echtLauf = 0;
-async function echtLaden(){
+async function echtLaden(){ const fertig = arbeitet(echt.liste === null ? 'Öffnet die Akte …' : 'Aktualisiert …'); try { return await echtLaden1(); } finally { fertig(); } }
+async function echtLaden1(){
   const lauf = ++echtLauf; let liste = [], fehler = '', ak = echt.ak;
   // Runde 2.28.124: einmalige Titel-Reparatur der Organizer-Übergaben (je Akte einmal, Merker im Gerät)
   if (T() && T().titelBereinigen && !echt.titelGeprueft) { echt.titelGeprueft = true; try { const n = await T().titelBereinigen(); if (n) toast(`${n} Titel aus der Organizer-Übergabe bereinigt.`); } catch { /* beim nächsten Start wieder */ echt.titelGeprueft = false; } }
   if (!T()) fehler = 'Der Tresor ist in diesem Browser nicht geladen.';
-  else { try { liste = await T().liste(); } catch (e) { fehler = fehlerText(e); } try { ak = await T().akten.lesen(); } catch { /* bleibt */ } }
+  let stand = null; if (T()) { try { stand = await T().alles(); liste = stand.liste; ak = stand.akten || ak; } catch (e) { fehler = fehlerText(e); } }
   if (T() && T().dokument) { try { dokEntwuerfe = await T().dokument.entwurf.alle(); } catch { dokEntwuerfe = []; } }
-  let pmZahl = echt.pmZahl ?? null; if (T() && T().geld) { try { pmZahl = (await T().geld.posten()).length; } catch { /* bleibt */ } }
+  const pmZahl = stand?.posten ?? echt.pmZahl ?? null;
   if (lauf !== echtLauf) return;
   echt.liste = liste; echt.fehler = fehler; echt.ak = ak; echt.pmZahl = pmZahl;
   vor.heu.clear();
-  await termineLaden();
+  if (stand) { if (stand.termine) { echt.termine = stand.termine.termine; echt.notizen = stand.termine.notizen; } echt.naechstes = stand.naechstes || echt.naechstes || []; akFelderNeu(); glockeNeu(); } else await termineLaden();
   navZeigen(); if (s.ansicht !== 'baum' && !sprech.an) mainZeigen();
   if (window.PADok && !fehler) PADok.nachtragen(); /* Striche, die ein Abbruch der App liegen ließ (0.9.63) */
   aehnlichRechnen(); if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
@@ -1196,19 +1211,26 @@ const ECHT_SEITE = 30;
 /* Seit 0.7.0 zuerst aus dem Register (Person über „betrifft“, Absender als Organisation, von Hand gesetzt), sonst aus der Notiz. */
 /* 2.28.131 (FA #444): die Art steht als „Dokumentart:“ (Akte, KI, Vorbild-Abgleich) vor „Art:“ (Organizer). */
 const notizAngabe = (d, feld) => feld === 'Art' ? (notizAngabe1(d, 'Dokumentart') || notizAngabe1(d, 'Art')) : notizAngabe1(d, feld);
-const notizAngabe1 = (d, feld) => { const m = String(d.notes || '').match(new RegExp('(?:^|· |– )' + feld + ': ([^·\n]+)')); return m ? m[1].trim() : ''; };
+const NOTIZ_RE = new Map(), notizRe = feld => { let r = NOTIZ_RE.get(feld); if (!r) NOTIZ_RE.set(feld, r = new RegExp('(?:^|· |– )' + feld + ': ([^·\n]+)')); return r; };
+const notizAngabe1 = (d, feld) => { const m = String(d.notes || '').match(notizRe(feld)); return m ? m[1].trim() : ''; };
 const AK = () => echt.ak || {personen:[], akten:[], bezug:{}, absender:[]};
 const echtBezug = d => AK().bezug[d.id] || {akten:[], personen:[], absender:[]};
 const personName = id => (AK().personen.find(p => p.id === id) || {}).name || '';
 const akteVon = id => AK().akten.find(a => a.id === id);
-const gleichName = (a, b) => String(a).replace(/\s+/g, ' ').trim().toLocaleLowerCase('de') === String(b).replace(/\s+/g, ' ').trim().toLocaleLowerCase('de');
+const nameKern = a => String(a).replace(/\s+/g, ' ').trim().toLocaleLowerCase('de'), gleichName = (a, b) => nameKern(a) === nameKern(b);
 const echtPersonen = d => { const b = echtBezug(d).personen.map(personName).filter(Boolean); if (b.length) return b; const n = notizAngabe(d, 'Person'); return n ? [n] : []; };
 /* Absender, die nur Reste einer HTML-Datei sind („doctype html>“ – so las der Organizer vor 0.4.24 HTML-Dateien), nicht zeigen (Klaus 21.11.). */
 const keinMarkup = v => v && !/doctype|[<>]/i.test(v) ? v : '';
 const echtAbsender = d => keinMarkup(echtBezug(d).absender[0]) || keinMarkup(notizAngabe(d, 'Absender'));
 const echtAngabe = (d, feld) => (feld === 'Person' ? echtPersonen(d)[0] : echtAbsender(d)) || 'ohne Angabe';
-const docsInAkte = id => (echt.liste || []).filter(d => echtBezug(d).akten.includes(id));
-const docsZuPerson = p => (echt.liste || []).filter(d => echtBezug(d).personen.includes(p.id) || (!echtBezug(d).personen.length && echtPersonen(d).some(n => gleichName(n, p.name))));
+/* Welche Unterlage gehört wem (0.9.69): einmal je Stand für alle Personen und Akten. Bis 0.9.68 wurde es je Person und je Unterlage neu gerechnet; bei 600 Unterlagen stand die App nach einem Tipp auf eine Person mehrere Sekunden. */
+const zuordnung = jeStand(() => { const ak = AK(), akte = new Map(), person = new Map(), namen = new Map(), dazu = (m, k, d) => { const x = m.get(k); if (!x) m.set(k, [d]); else if (x[x.length - 1] !== d) x.push(d); };
+  for (const p of ak.personen) dazu(namen, nameKern(p.name), p.id);
+  for (const d of echt.liste || []) { const b = echtBezug(d); for (const a of b.akten) dazu(akte, a, d); for (const p of b.personen) dazu(person, p, d);
+    if (!b.personen.length) { const n = notizAngabe(d, 'Person'); if (n) for (const p of namen.get(nameKern(n)) || []) dazu(person, p, d); } }
+  return { akte, person }; });
+const docsInAkte = id => zuordnung().akte.get(id) || [];
+const docsZuPerson = p => zuordnung().person.get(p.id) || [];
 /* Klaus 30.11.: was der Datei-Organizer schon sortiert übergeben hat, ist eingeordnet und gehört nicht in den Eingang. */
 const vomOrganizer = d => /(^|\n)Aus dem Datei-Organizer – /.test(String(d.notes || ''));
 /* Eingeordnet = hat einen Bereich (außer „Sonstiges“), eine Person oder eine Akte (Klaus 03.12.2026: „sobald sie eingeordnet ist, soll sie da verschwinden“). */
@@ -1222,7 +1244,7 @@ const echtPfad = d => notizAngabe(d, 'Pfad') || d.originalName;
 /* Langer Pfad (Klaus 18.11.: „abgekürzt – Anfang, Punkt, Punkt, Punkt und Ende“): Anfang … Ende, der ganze Pfad steht im Hinweis. */
 const kurzPfad = (t, max = 38) => t.length <= max ? t : t.slice(0, Math.ceil(max * 0.4)) + '…' + t.slice(-Math.floor(max * 0.6));
 /* Ein Bereich, auch in anderer Schreibweise („Haus und Wohnung“ = „Haus & Wohnung“, Klaus' Bild 18.11.: zwei Ordner im Baum). */
-const kanonBereich = b => echtBereiche().find(x => bereichKern(x) === bereichKern(String(b || ''))) || b;
+const kanonBereich = b => { const m = bereicheMerker(); if (!m.roh.has(b)) m.roh.set(b, m.kern.get(bereichKern(String(b || ''))) || b); return m.roh.get(b); };
 const echtGruppe = d => { const w = echtSort(); return w === 'person' ? echtAngabe(d, 'Person') : w === 'absender' ? echtAngabe(d, 'Absender') : w === 'art' ? echtArt(d) : w === 'datum' ? (d.documentDate ? String(d.documentDate).slice(0, 4) : 'ohne Datum') : kanonBereich(d.category); };
 const echtUnter = d => { const w = echtSort(); return w === 'datum' ? (d.documentDate ? MONATE[+String(d.documentDate).slice(5, 7) - 1] || 'ohne Monat' : 'ohne Datum') : ['person', 'absender', 'art'].includes(w) ? kanonBereich(d.category) : notizAngabe(d, 'Art') || echtArt(d); };
 const WURZEL = {person:'Alle Personen', absender:'Alle Absender', art:'Alle Dateiarten', datum:'Alle Jahre'};
@@ -1444,10 +1466,11 @@ async function stiftSpeichern(f){
   if (bNeu) { await T().bereichSetzen(id, bNeu); hand.push({id, feld:'bereich', wert:bNeu}); }
   await T().akten.zuordnenAendern(id, diff);
   if (titelNeu) await V.titelSetzen([{id, titel:titelNeu}], 'Von Hand geändert');
-  const plaene = [];
+  /* Die Suche nach ähnlichen Unterlagen läuft erst, wenn die Änderung zu sehen ist (0.9.69). */
+  return async () => { const plaene = [];
   for (const h of hand) { const p = await V.plan(h); if (p) plaene.push({plan:p, von:titelNeu || titelAlt}); }
   if (titelNeu) { const tp = await V.titelPlan(id, titelNeu); if (tp) plaene.push({plan:tp, von:titelNeu}); }
-  vbz.plaene = plaene; vbz.fertig = null; vbz.einzeln = false; vorbildZeigen();
+  vbz.plaene = plaene; vbz.fertig = null; vbz.einzeln = false; vorbildZeigen(); if (!plaene.length) toast('Eingeordnet.'); /* sonst ist die Vorbild-Zeile die Antwort */ };
 }
 function fZuordnen(id){
   const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
@@ -1486,8 +1509,9 @@ function fTermin(id){
 document.addEventListener('submit', async ev => {
   const f = ev.target, art = f.dataset.form; if (!['zuordnen', 'person-neu', 'akte-neu', 'akte-fuellen', 'termin-echt', 'akte-stift'].includes(art)) return; ev.preventDefault();
   const knopf = f.querySelector('button[type=submit]'); if (knopf.disabled) return; knopf.disabled = true;
+  const fertig = arbeitet('Speichert …'); let danach = null;
   try {
-    if (art === 'zuordnen') { await stiftSpeichern(f); f.dataset.fertig = '1'; angefangenWeg(); if (echt.stift === f.dataset.id) { echt.stift = null; echt.sb = f.dataset.id; } if (!vbz.plaene.length) toast('Eingeordnet.'); /* sonst ist die Vorbild-Zeile die Antwort */ }
+    if (art === 'zuordnen') { danach = await stiftSpeichern(f); f.dataset.fertig = '1'; angefangenWeg(); if (echt.stift === f.dataset.id) { echt.stift = null; echt.sb = f.dataset.id; } if (!danach) toast('Eingeordnet.'); }
     if (art === 'person-neu') { s.person = await T().akten.personAnlegen(f.name.value.trim(), f.rolle.value.trim()); toast('Person angelegt.'); }
     if (art === 'akte-stift') { const id = f.dataset.id;
       if (f.rolle) { if (feldNeu(f.name) || feldNeu(f.rolle)) await T().akten.umbenennen(id, f.name.value.trim(), feldNeu(f.rolle) ? f.rolle.value.trim() : undefined); }
@@ -1499,9 +1523,10 @@ document.addEventListener('submit', async ev => {
         await T().akten.zuordnenAendern(d.id, an.has(d.id) ? {aktenDazu:[f.dataset.id]} : {aktenWeg:[f.dataset.id]}); n++; }
       toast(n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} geändert.` : 'Nichts geändert.'); }
     if (art === 'termin-echt') { await T().kalender.anlegen({titel:f.titel.value.trim(), tag:f.tag.value, zeit:f.zeit.value || null, art:f.art.value, docId:f.dataset.id}); const g = $('glocke'); if (g) g.contentWindow.location.reload(); toast('Im Kalender eingetragen.'); }
-    zu(); await echtLaden();
-  } catch (err) { knopf.disabled = false; toast(fehlerText(err)); }
+    zu(); await echtLaden(); if (danach) await danach();
+  } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { fertig(); }
 });
+A['treffer-mehr'] = trefferMehr;
 Object.assign(A, {
  'echt-zuordnen': e => fZuordnen(e.dataset.id), 'echt-termin': e => fTermin(e.dataset.id),
  'person-reiter': e => { s.person = e.dataset.id || null; mainZeigen(); }, 'person-neu': () => fPersonNeu(), 'akte-neu': () => fAkteNeu(), 'akte-stift': e => fAkteStift(e.dataset.id),
@@ -2323,7 +2348,7 @@ function suchVorschlaege(frage){
   const w = vorNorm(frage).trim().split(' ').filter(Boolean); if (w.join('').length < 2 || !echt.liste) return [];
   const treffer = [];
   for (const d of echt.liste) { const h = vorHeu(d); let p = 0; for (const x of w) { if (h.titel.includes(' ' + x)) p += 2; else if (h.rest.includes(' ' + x)) p += 1; else { p = -1; break; } } if (p > 0) treffer.push([p, d]); }
-  try { for (const id of T().suchen(frage, echt.liste)) if (!treffer.some(t => t[1].id === id)) { const d = echt.liste.find(x => x.id === id); if (d) treffer.push([0.5, d]); } } catch { /* die Vorschau kommt dann nur aus den Wortanfängen */ }
+  if (treffer.length < 6) try { const da = new Set(treffer.map(t => t[1].id)), dok = new Map(echt.liste.map(d => [d.id, d])); for (const id of T().suchen(frage, echt.liste)) if (!da.has(id) && dok.has(id)) treffer.push([0.5, dok.get(id)]); } catch { /* die Vorschau kommt dann nur aus den Wortanfängen */ }
   return treffer.sort((a, b) => b[0] - a[0] || String(b[1].addedAt || '').localeCompare(String(a[1].addedAt || ''))).slice(0, 6).map(t => t[1]);
 }
 function vorZeigen(){ const f = suchFeld(), o = $('suchvor'); if (!o) return; const t = f ? f.value.trim() : ''; const l = t && t !== s.frage ? suchVorschlaege(t) : []; o.innerHTML = l.length ? `<div class="liste vorliste">${l.map(d => echtZeile(d, '')).join('')}</div>` : ''; }
@@ -2350,10 +2375,11 @@ async function bedPruefen(){ try { if (T() && T().bedeutung.moeglich()) bed.gela
 async function bedSuchen(){
   const frage = s.frage; if (!frage || !bed.geladen || !T() || echt.liste === null) return;
   bed.sucht = true; bedZeigen();
-  const takt = setInterval(() => { const l = T().bedeutung.lage ? T().bedeutung.lage() : ''; if (l !== bed.lage) { bed.lage = l; bedZeigen(); } }, 700);
+  const takt = setInterval(() => { const l = T().bedeutung.lage ? T().bedeutung.lage() : ''; if (l !== bed.lage) { bed.lage = l; const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } }, 700); // nur die Zeile, nicht die ganze Trefferliste
   try { const h = await T().bedeutung.suchen(frage, bedStand()); bed.treffer = h; bed.zu = frage; }
   catch (e) { bed.treffer = []; bed.zu = ''; bed.fehler = 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
   finally { clearInterval(takt); bed.lage = ''; bed.sucht = false; if (s.frage === frage || !s.frage) bedZeigen(); }
+  const l = bed.treffer; if (bed.zu === frage && T().bedeutung.seiten && await T().bedeutung.seiten([...l.filter(h => h.imText), ...l.filter(h => !h.imText && h.naehe !== null).sort((a, b) => b.naehe - a.naehe)], () => bed.zu === frage && s.frage === frage) && bed.zu === frage) bedZeigen(); // die Seiten kommen nach
 }
 A['bed-nein'] = () => { bed.frage = false; bed.fehler = ''; bedZeigen(); };
 A['bed-stopp'] = async () => { try { await T().bedeutung.abbrechen(); } catch (e) {} };

@@ -64,7 +64,8 @@ import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/ap
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
-import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
+import { indexText } from "../klone/familienakte/app/private-meaning-corpus.ts";
+import { dokumentVolltext, dokumentDateiOderNull, inventoryTextHint } from "../klone/familienakte/app/local-vault.ts";
 import { ausgabeName, schemaVorschlaege } from "../klone/familienakte/lib/titel-schema.ts";
 import { notizSetzen, type EinordnenVorschlag } from "../klone/familienakte/lib/akte-vorbild.ts";
 import { dateiNamen, ganzeAngaben, glaetten, fremdeEntschaerfen, keineStrassen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
@@ -125,6 +126,11 @@ const tresor = {
   speicherArt: () => browserStorageKind(),
   /** Was in der Akte liegt; Herausgenommenes (im Klon „aussortiert“) wird nicht gezeigt. */
   async liste() { return (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert); },
+  /** Alles für die Startseite aus EINEM Lesen des Registers (0.9.69): vorher las jedes Laden es sechsmal, bei 600 Unterlagen spürbar. Was sich nicht rechnen lässt, fehlt (die Akte behält dann den alten Stand). */
+  async alles() {
+    const d = await readLocalVaultData(await browserVault()), oder = async <T>(f: () => Promise<T>) => { try { return await f(); } catch { return undefined; } };
+    return { liste: d.documents.filter((x) => !x.aussortiert).sort((a, b) => b.addedAt.localeCompare(a.addedAt)), akten: await oder(() => akten.lesen(d)), posten: await oder(async () => (await geld.posten(d)).length), termine: await oder(() => kalender.termine(d)), naechstes: await oder(() => (kalender as unknown as { alsNaechstes: (n: number, d: Stand) => Promise<unknown[]> }).alsNaechstes(3, d)) };
+  },
   /** Runde 2.28.124 (wie FA #420): einmalige Titel-Reparatur der Übergaben aus dem Organizer – je Akte einmal (Merker im Gerät), nur der Titel,
    *  Personen der Akte sind nie Titelteil; von Hand geänderte Titel bleiben (dokumenteTitelBereinigen des Klons). Gibt die Zahl zurück. */
   async titelBereinigen() {
@@ -480,6 +486,7 @@ const mitTyp = (f: File) => f.type ? f : new File([f], f.name, { type: MIME[(f.n
 // Familienakte (organizerText, indexMitTexten, organizerUebernahme → vorschlaege.text / fertig.vorgang) – keine eigene zweite Logik.
 /** Wie oft die Akte beim Übernehmen selbst lesen musste (Texterkennung/Textebene) – für Proben: mit Organizer-Text 0. */
 let organizerSelbstGelesen = 0;
+type Stand = Awaited<ReturnType<typeof readLocalVaultData>>;
 /** Pfade ohne Schrägstrich (∕ statt /), wie die Übernahme des Klons sie nimmt. */
 const flach = (p: string) => p.replace(/[\\/]/g, "∕");
 /** Name einer Akte zum Vergleichen: Groß/klein und Leerzeichen egal (wie `offenerVorgangNamens` des Klons). */
@@ -805,7 +812,7 @@ const STUFE = "klein" as const;
 const GESCHAETZT = 139_000_000;
 const MODELL = { id: MEANING_MODELS[STUFE].id, revision: MEANING_MODELS[STUFE].revision, dim: MEANING_MODELS[STUFE].dim };
 type Rechner = (text: string) => Promise<Float32Array>;
-type Abschnitt = { label: string; text: string; passageVec: Float32Array; id: string };
+type Abschnitt = { label: string; text: string; passageVec: Float32Array; id: string; norm?: string };
 type SageTreffer = { label: string; score: number; bm25: number; fused: number };
 const sage = () => (window as unknown as { SbkimMatch: { queryLocal: (text: string, k: number, o: { corpus: Abschnitt[]; hybrid: boolean }) => Promise<SageTreffer[]> } }).SbkimMatch;
 let eingehaengt = false, laufzeit: MeaningRuntime | null = null, ersatz: Rechner | null = null;
@@ -820,15 +827,19 @@ const rechnen: Rechner = (text) => ersatz ? ersatz(text) : (laufzeit ||= new Mea
 const VEKTOR_DB = "PrivateAkteSuche1";
 const vektorDb = () => new Promise<IDBDatabase>((ja, nein) => { const r = indexedDB.open(VEKTOR_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("vektoren"); r.onsuccess = () => ja(r.result); r.onerror = () => nein(r.error); });
 const fingerabdruck = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(MODELL.revision + "\n" + text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
-async function vektorZu(text: string): Promise<Float32Array> {
-  const key = await fingerabdruck(text), db = await vektorDb();
-  try {
-    const da = await new Promise<unknown>((ja, nein) => { const r = db.transaction("vektoren").objectStore("vektoren").get(key); r.onsuccess = () => ja(r.result); r.onerror = () => nein(r.error); });
-    if (da instanceof Float32Array && da.length === MODELL.dim) return da;
-    const neu = await rechnen("passage: " + text);
-    await new Promise<void>((ja, nein) => { const t = db.transaction("vektoren", "readwrite"); t.objectStore("vektoren").put(neu, key); t.oncomplete = () => ja(); t.onerror = () => nein(t.error); });
-    return neu;
-  } finally { db.close(); }
+/* Gerechnetes bleibt für die Sitzung im Speicher; aus der Datenbank kommt es in EINEM Zug für alle Abschnitte (0.9.69: bei 600 Unterlagen sonst tausende einzelne Zugriffe bei jeder Frage nach einer Änderung). */
+const vektoren = new Map<string, Float32Array>(), schluessel = new Map<string, string>();
+const schluesselVon = async (text: string) => { let k = schluessel.get(text); if (!k) schluessel.set(text, k = await fingerabdruck(text)); return k; };
+async function vektorenHolen(keys: string[], db: IDBDatabase) {
+  const offen = keys.filter((k) => !vektoren.has(k));
+  for (let i = 0; i < offen.length; i += 200) { const teil = offen.slice(i, i + 200); await new Promise<void>((ja, nein) => { const t = db.transaction("vektoren"), o = t.objectStore("vektoren");
+    for (const k of teil) { const r = o.get(k); r.onsuccess = () => { if (r.result instanceof Float32Array && r.result.length === MODELL.dim) vektoren.set(k, r.result); }; } t.oncomplete = () => ja(); t.onerror = () => nein(t.error); }); }
+}
+async function vektorZu(key: string, text: string, db: IDBDatabase): Promise<Float32Array> {
+  const da = vektoren.get(key); if (da) return da;
+  const neu = await rechnen("passage: " + text); vektoren.set(key, neu);
+  await new Promise<void>((ja, nein) => { const t = db.transaction("vektoren", "readwrite"); t.objectStore("vektoren").put(neu, key); t.oncomplete = () => ja(); t.onerror = () => nein(t.error); });
+  return neu;
 }
 const punkt = (a: Float32Array, b: Float32Array) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 /** Zentrierter Cosinus nach der Sage-Lehre: Mittelwert abziehen, dann Cosinus. */
@@ -836,18 +847,49 @@ function zentriert(a: Float32Array, b: Float32Array, mitte: Float32Array) {
   const wa = a.map((v, i) => v - mitte[i]), wb = b.map((v, i) => v - mitte[i]), n = Math.sqrt(punkt(wa, wa) * punkt(wb, wb));
   return n > 0 ? punkt(wa, wb) / n : 0;
 }
-/** Liest die Unterlagen, teilt sie in Abschnitte und rechnet, was noch nicht gerechnet ist. `stand` = Kennung der Liste. */
-async function korpusBauen(stand: string, fortschritt?: (fertig: number, gesamt: number) => void) {
+/** Die Seite nach je 40 ms Arbeit kurz freigeben, damit Tippen und Rollen gehen. */
+function luftMacher() { let seit = performance.now(); return async () => { if (performance.now() - seit > 40) { await new Promise((r) => setTimeout(r, 0)); seit = performance.now(); } }; }
+/** Text einer Unterlage für die Bedeutungssuche – dieselben Quellen und dieselbe Reihenfolge wie `readMeaningCorpus` des Klons: gespeicherter voller Text, sonst die Datei, sonst Auszug, sonst Texterkennung.
+ *  Anders ist nur (0.9.69): ein Auszug unter der Kürzungsgrenze IST der ganze Text, dann wird die Datei nicht geöffnet; und das Register wird nicht je Datei neu gelesen (600 Unterlagen dauerten so viele Minuten). */
+const AUSZUG_VOLL = 19_500;
+async function textFuerSuche(h: FileSystemDirectoryHandle, d: Stand["documents"][number]) {
+  const auszug = d.textAuszug || ""; if (auszug.trim() && auszug.length < AUSZUG_VOLL) return auszug;
+  const voll = await dokumentVolltext(h, d).catch(() => null); if (voll?.text.trim()) return voll.text;
+  const datei = await dokumentDateiOderNull(h, d).catch(() => null); if (!datei) return auszug;
+  let text = ""; try { text = istPdf(datei) ? (await pdfSeitenText(datei)).join("\n").slice(0, 300000) : (await inventoryTextHint(datei)).textHint; } catch { text = ""; }
+  if (!text.trim()) text = auszug;
+  if (!text.trim() && (istPdf(datei) || istBild(datei))) { try { text = (await textGemerkt(datei)).slice(0, 300000); } catch { text = ""; } }
+  return text;
+}
+/** Gelesenes je Unterlage, bis sie sich ändert – nach einer Änderung wird nur diese eine neu gelesen. */
+const gelesenes = new Map<string, { stand: string; texte: string[]; inhalt: boolean }>();
+let baut: Promise<unknown> | null = null;
+const dokVon = new Map<string, Stand["documents"][number]>();
+/** Liest die Unterlagen, teilt sie in Abschnitte und rechnet, was noch nicht gerechnet ist. `stand` = Kennung der Liste. Immer nur ein Lauf zur Zeit. */
+async function korpusBauen(stand: string, fortschritt?: (fertig: number, gesamt: number) => void): Promise<NonNullable<typeof korpus>> {
+  while (baut) await baut.catch(() => {}); if (korpus && korpus.stand === stand) return korpus;
+  const lauf = korpusBauenJetzt(stand, fortschritt); baut = lauf; try { return await lauf; } finally { baut = null; }
+}
+async function korpusBauenJetzt(stand: string, fortschritt?: (fertig: number, gesamt: number) => void) {
   leseLageSetzen("Unterlagen werden gelesen");
-  const gelesen = await readMeaningCorpus(await browserVault(), () => {}, { ocr: textGemerkt });
-  const teile: Array<{ id: string; text: string; n: number }> = [];
-  for (const d of gelesen.documents) if (d.id.startsWith("d:")) meaningSections(d.text).texts.forEach((text, n) => teile.push({ id: d.id.slice(2), text, n }));
-  const abschnitte: Abschnitt[] = [];
-  for (const t of teile) { abschnitte.push({ label: `${t.id}#${t.n}`, id: t.id, text: t.text, passageVec: await vektorZu(t.text) }); fortschritt?.(abschnitte.length, teile.length); leseLageSetzen(`Bedeutung wird gerechnet: Abschnitt ${abschnitte.length} von ${teile.length}`); }
+  const h = await browserVault(), docs = (await readLocalVaultData(h)).documents.filter((d) => !d.aussortiert), luft = luftMacher();
+  dokVon.clear(); for (const d of docs) dokVon.set(d.id, d);
+  const teile: Array<{ id: string; text: string; n: number; key: string }> = []; let ohneInhalt = 0;
+  for (const [i, d] of docs.entries()) {
+    const st = JSON.stringify([d.checksum, d.sizeBytes, d.titel, d.originalName, d.category, d.documentDate, d.notes, (d.textAuszug || "").length, d.volltext]); let g = gelesenes.get(d.id);
+    if (!g || g.stand !== st) { const t = await textFuerSuche(h, d); g = { stand: st, texte: meaningSections(indexText(d, t)).texts, inhalt: !!t.trim() }; gelesenes.set(d.id, g); leseLageSetzen(`Unterlagen werden gelesen: ${i + 1} von ${docs.length}`); }
+    if (!g.inhalt) ohneInhalt++;
+    for (const [n, text] of g.texte.entries()) teile.push({ id: d.id, text, n, key: await schluesselVon(text) });
+    await luft();
+  }
+  const abschnitte: Abschnitt[] = [], db = await vektorDb();
+  try { await vektorenHolen(teile.map((t) => t.key), db);
+    for (const t of teile) { const neu = !vektoren.has(t.key); abschnitte.push({ label: `${t.id}#${t.n}`, id: t.id, text: t.text, passageVec: await vektorZu(t.key, t.text, db) }); if (neu || abschnitte.length === teile.length) fortschritt?.(abschnitte.length, teile.length); if (neu) leseLageSetzen(`Bedeutung wird gerechnet: Abschnitt ${abschnitte.length} von ${teile.length}`); await luft(); }
+  } finally { db.close(); }
   let mitte: Float32Array | null = null;
   if (abschnitte.length >= 3) { mitte = new Float32Array(MODELL.dim); for (const a of abschnitte) for (let i = 0; i < mitte.length; i++) mitte[i] += a.passageVec[i] / abschnitte.length; }
   leseLageSetzen("");
-  korpus = { stand, abschnitte, mitte, unterlagen: gelesen.documents.filter((d) => d.id.startsWith("d:")).length, ohneInhalt: gelesen.metadataOnly };
+  korpus = { stand, abschnitte, mitte, unterlagen: docs.length, ohneInhalt };
   return korpus;
 }
 /** Ausschnitt um das erste Wort der Frage im Abschnitt (rund 180 Zeichen); steht keines darin, die Mitte des Abschnitts. */
@@ -878,7 +920,8 @@ const glatt = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " 
 function seitenVon(id: string) {
   let da = seiten.get(id);
   if (!da) { da = (async () => {
-    const datei = await readLocalDocumentFile(await browserVault(), id); if (!istPdf(datei)) return null;
+    const d = dokVon.get(id); if (d && !/\.pdf$/i.test(d.originalName) && d.mimeType !== "application/pdf") return null; // nur PDFs haben Seiten, die Datei bleibt zu
+    const h = await browserVault(), datei = (d && await dokumentDateiOderNull(h, d).catch(() => null)) || await readLocalDocumentFile(h, id); if (!istPdf(datei)) return null;
     return (await pdfSeitenText(datei)).map(glatt);
   })(); seiten.set(id, da); da.catch(() => seiten.delete(id)); }
   return da;
@@ -913,24 +956,31 @@ const bedeutung = {
     // imText: alle Inhaltswörter der Frage stehen in einem Abschnitt der Unterlage (auch im gelesenen PDF) – ein Wort-Treffer im Inhalt.
     const woerter = teilWoerter(text).map(normalizeFamilySearch).filter(Boolean);
     const rohWoerter = teilWoerter(text);
-    const steht = (abschnitt: string) => { const n = normalizeFamilySearch(abschnitt); return woerter.length > 0 && woerter.every((w) => n.includes(w)); };
+    const steht = (a: Abschnitt) => { if (!woerter.length) return false; const n = a.norm ??= normalizeFamilySearch(a.text); return woerter.every((w) => n.includes(w)); };
     // Fundstelle: der Abschnitt, in dem die Wörter stehen – sonst der dem Sinn nach nächste. Daraus ein Ausschnitt und die Seite.
     const je = new Map<string, { id: string; naehe: number | null; roh: number; wort: boolean; imText: boolean; ort: string; ortNaehe: number; stelle?: string; seite?: number | null }>();
+    const jeLabel = new Map(k.abschnitte.map((x) => [x.label, x])), luft = luftMacher();
     for (const t of rang) {
-      const a = k.abschnitte.find((x) => x.label === t.label); if (!a) continue;
+      const a = jeLabel.get(t.label); if (!a) continue; await luft();
       const naehe = frageVec && k.mitte ? zentriert(frageVec, a.passageVec, k.mitte) : null, da = je.get(a.id);
       // Rang der Fundstelle: Abschnitte mit allen Wörtern zuerst, darunter der, in dem sie am engsten stehen; sonst die Nähe.
-      const hier = steht(a.text), guete = hier ? 3 - Math.min(1, (engsteStelle(a.text, rohWoerter)?.spanne ?? 1600) / 1600) : naehe ?? -1;
+      const hier = steht(a), guete = hier ? 3 - Math.min(1, (engsteStelle(a.text, rohWoerter)?.spanne ?? 1600) / 1600) : naehe ?? -1;
       if (!da) je.set(a.id, { id: a.id, naehe, roh: t.score, wort: t.bm25 > 0, imText: hier, ort: a.text, ortNaehe: guete });
       else { if (guete > da.ortNaehe) { da.ort = a.text; da.ortNaehe = guete; }
         da.imText ||= hier; da.roh = Math.max(da.roh, t.score); da.wort ||= t.bm25 > 0; if (naehe !== null) da.naehe = Math.max(da.naehe ?? -1, naehe); }
     }
-    for (const e of je.values()) {
-      if (!e.imText && (e.naehe ?? -1) < 0.1) continue;
+    // Fundstelle und Seite nur für das, was die Akte zeigt: die ersten 60 Treffer im Text und die zehn nächsten dem Sinn nach (0.9.69) – die Seite braucht jedes Mal die ganze Datei.
+    const alle = [...je.values()], zeigen = new Set([...alle.filter((e) => e.imText).slice(0, 60), ...alle.filter((e) => !e.imText && (e.naehe ?? -1) >= 0.1).sort((a, b) => b.naehe! - a.naehe!).slice(0, 10)]);
+    for (const e of alle) {
+      if (!zeigen.has(e)) continue; await luft();
       e.stelle = ausschnitt(e.ort, rohWoerter);
-      try { e.seite = seiteFinden(await seitenVon(e.id), e.stelle); } catch { e.seite = null; }
     }
     return [...je.values()].map(({ ort, ortNaehe, ...rest }) => rest);
+  },
+  /** Seite der Fundstelle, erst wenn die Treffer schon dastehen (0.9.69): sie braucht jedes Mal die ganze Datei. Nur für die ersten, der Reihe nach; `weiter` = gilt die Frage noch? */
+  async seiten(treffer: Array<{ id: string; stelle?: string; seite?: number | null }>, weiter: () => boolean) {
+    let neu = false; for (const e of treffer.filter((x) => x.stelle && x.seite === undefined).slice(0, 24)) { if (!weiter()) return false; try { e.seite = seiteFinden(await seitenVon(e.id), e.stelle!); } catch { e.seite = null; } neu ||= !!e.seite; }
+    return neu;
   },
   /** Was zuletzt gelesen wurde: Zahl der Unterlagen, wie viele davon ohne lesbaren Inhalt (nur Titel, Bereich, Notiz), Abschnitte. */
   /** Was gerade geschieht, solange gelesen oder gerechnet wird (leer = nichts). */
@@ -945,8 +995,8 @@ const bedeutung = {
 // und Fristen mit Tag, dazu freie Erinnerungen.
 const NICHT_OFFEN = ["erledigt", "zurückgestellt", "archiviert"], TAG = /^\d{4}-\d{2}-\d{2}/;
 const kalender = {
-  async termine() {
-    const { records } = await readLocalVaultData(await browserVault());
+  async termine(daten?: Stand) {
+    const { records } = daten || await readLocalVaultData(await browserVault());
     const offen = records.filter((r) => !NICHT_OFFEN.includes(r.status));
     const fest = offen.filter((r) => istTermin(r) && TAG.test(String((r.data as { dueAt?: string }).dueAt || ""))).map((r) => ({ id: r.id, titel: String((r.data as { title: string }).title), tag: String((r.data as { dueAt: string }).dueAt).slice(0, 10), zeit: kalenderFelder(r).dueTime || "", art: r.recordType === "deadline" ? "Frist" : "Aufgabe" }));
     const frei = offen.filter((r) => r.recordType === "reminder" && TAG.test(String((r.data as { remindAt?: string }).remindAt || ""))).map((r) => { const am = String((r.data as { remindAt: string }).remindAt); return { id: r.id, titel: String((r.data as { title: string }).title), tag: am.slice(0, 10), zeit: am.slice(11, 16), art: "Erinnerung" }; });
@@ -955,8 +1005,8 @@ const kalender = {
   /** „Als Nächstes“ im Aktenschrank (0.9.26, Vorbereitung Punkt 1): dieselbe Rechnung wie in der Familienakte (`buildFamilyCockpit` des
    *  Klons – überfällig zuerst, dann heute, bald), nur Termine, Fristen und Erinnerungen, höchstens drei. Der Titel ist der echte (in der Akte
    *  wird nichts verdeckt, Klaus 30.11.); `tag` öffnet den Kalender an diesem Tag. */
-  async alsNaechstes(max = 3) {
-    const { records, relations } = await readLocalVaultData(await browserVault());
+  async alsNaechstes(max = 3, daten?: Stand) {
+    const { records, relations } = daten || await readLocalVaultData(await browserVault());
     const c = buildFamilyCockpit({ records, relations, documents: [], versions: [], now: new Date() });
     const art = ["task", "deadline", "reminder"], gesehen = new Set<string>(), aus: { id: string; titel: string; detail: string; marke: string; tag: string; um: string }[] = [];
     for (const p of c.priorities) {
@@ -991,8 +1041,8 @@ const gleicherName = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toL
 /** FA 2.28.131 (#443): nach dem Ändern einer Person das Gedächtnis des Rahmens neu füllen – ändert sich der Prüfwert, hört der Organizer davon. */
 async function personenAuffrischen() { try { rahmenMerken((await readLocalVaultData(await browserVault())).records as never); } catch { /* nur ein Hinweis */ } }
 const akten = {
-  async lesen() {
-    const { records, relations, documents } = await readLocalVaultData(await browserVault());
+  async lesen(daten?: Stand) {
+    const { records, relations, documents } = daten || await readLocalVaultData(await browserVault());
     rahmenMerken(records as never); // Profil der Leck-Prüfung und „Person = du“ für den Organizer im Rahmen (src/rahmen-akte.ts)
     const personen = records.filter((r) => r.recordType === "person" && lebt(r)).map((r) => ({ id: r.id, name: stammLesen(r).name, rolle: stammLesen(r).art }));
     const faelle = records.filter((r) => r.recordType === "case" && lebt(r)).map((r) => ({ id: r.id, titel: stammLesen(r).name, person: relations.find((x) => x.fromType === "case" && x.fromId === r.id && x.toType === "person")?.toId || null }));
@@ -1020,6 +1070,7 @@ const akten = {
    *  was inzwischen ein anderer Weg gesetzt hat (Vorbild, KI, Organizer, zweites Fenster), bleibt. `absender`: Name oder null (weg), nicht
    *  genannt = bleibt; `absenderWennLeer` gilt nur, wenn noch keiner verknüpft ist. Gibt den Stand davor zurück. */
   zuordnenAendern(docId: string, w: { aktenDazu?: string[]; aktenWeg?: string[]; personenDazu?: string[]; personenWeg?: string[]; absender?: string | null; absenderWennLeer?: string | null }) { return sperre(async () => {
+    if (![w.aktenDazu, w.aktenWeg, w.personenDazu, w.personenWeg].some((x) => x?.length) && w.absender === undefined && !w.absenderWennLeer) { const nichts = { akten: [] as string[], personen: [] as string[], absender: null as string | null }; return { vorher: nichts, soll: nichts }; } // nichts zu tun: das Register gar nicht erst lesen
     const { records, relations } = await readLocalVaultData(await browserVault());
     const da = relations.filter((x) => x.fromType === "document" && x.fromId === docId), lebend = new Set(records.filter(lebt).map((x) => x.id));
     const typ = (t: string) => da.filter((x) => x.toType === t && lebend.has(x.toId)).map((x) => x.toId), archiv = da.map((x) => x.toId).filter((x) => !lebend.has(x)); // Verknüpfungen zu Archiviertem bleiben, wie sie sind
@@ -1045,9 +1096,11 @@ const akten = {
       (akte as unknown as { relations: Array<{ id: string }> }).relations = (akte as unknown as { relations: Array<{ id: string }> }).relations.filter((x) => !aus.has(x.id));
       await akteNachAbgleichSchreiben(h, akte, revision, "Zusammenhang gelöst", `${docId}: ${weg.length} Verknüpfung${weg.length === 1 ? "" : "en"} in der Privaten Akte gelöst; Datensätze blieben erhalten.`); });
     }
-    for (const a of soll.akten) await kurz(() => confirmLocalContextLink(h, { sourceType: "document", sourceId: docId, caseId: a, reason: "Private Akte" }));
-    for (const p of soll.personen) await kurz(() => dokumenteZuordnen(h, [docId], { type: "person", id: p }));
-    if (absenderId) await kurz(() => createLocalFamilyRelation(h, { fromType: "document", fromId: docId, toType: "organisation", toId: absenderId!, relationType: "Absender", source: "Private Akte", notes: null }));
+    // 0.9.69: nur, was noch fehlt – jede Bestätigung einer vorhandenen Verknüpfung schrieb das ganze Register noch einmal
+    const hat = (typ: string, id: string, art: string) => relations.some((x) => x.fromType === "document" && x.fromId === docId && x.toType === typ && x.toId === id && x.relationType === art);
+    for (const a of soll.akten) if (!hat("case", a, "gehört zu")) await kurz(() => confirmLocalContextLink(h, { sourceType: "document", sourceId: docId, caseId: a, reason: "Private Akte" }));
+    for (const p of soll.personen) if (!hat("person", p, "betrifft")) await kurz(() => dokumenteZuordnen(h, [docId], { type: "person", id: p }));
+    if (absenderId && !hat("organisation", absenderId, "Absender")) await kurz(() => createLocalFamilyRelation(h, { fromType: "document", fromId: docId, toType: "organisation", toId: absenderId!, relationType: "Absender", source: "Private Akte", notes: null }));
   },
 };
 // Person/Akte umbenennen und entfernen (Gesamtplan 2.4, Klaus 01.12.): Umbenennen über den Kern des Klons (saveLocalStammRecord mit id:
@@ -1203,8 +1256,8 @@ const BON_BEREICH = "Einkäufe, Rechnungen & Garantien";
 const geld = {
   euro: (cent: number) => formatEuro(cent),
   cent: (eingabe: string) => parseEuroToCents(eingabe),
-  async posten(): Promise<Posten[]> {
-    const { records, relations } = await readLocalVaultData(await browserVault());
+  async posten(daten?: Stand): Promise<Posten[]> {
+    const { records, relations } = daten || await readLocalVaultData(await browserVault());
     return records.filter((r) => r.recordType === "payment" && lebt(r) && (r.data as { portemonnaie?: boolean }).portemonnaie).map((r) => {
       const d = r.data as { title?: string; amountCents?: number; richtung?: string; am?: string; wofuer?: string; vomKonto?: boolean };
       return { id: r.id, titel: d.title || "", cent: (d.richtung === "rein" ? 1 : -1) * (d.amountCents || 0), am: d.am || r.createdAt.slice(0, 10), wofuer: d.wofuer || "", vomKonto: !!d.vomKonto,

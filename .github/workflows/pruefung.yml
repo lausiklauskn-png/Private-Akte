@@ -110,6 +110,8 @@ jobs:
         run: node tests/organizer-125.cjs
       - name: Übergabe legt nicht aus jeder Überschrift eine Akte an (557 Briefe)
         run: node tests/organizer-vorgang.cjs && node tests/organizer-akten-0969.cjs
+      - name: 600 Unterlagen – die Akte bleibt bedienbar, längere Arbeit zeigt ein Zeichen
+        run: node tests/tempo-0969.cjs
       - name: Zwei Rollen als Überschrift – Namen und Nummern darunter verdeckt
         run: node tests/rollen-0967.cjs
   # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn nicht. Eigene Aufträge, gleichzeitig:
@@ -195,4 +197,5 @@ jobs:
           node tests/gegenprobe.mjs organizer-125 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-vorgang 1 || s=1
           ANZAHL=320 node tests/gegenprobe.mjs organizer-akten-0969 1 2 3 || s=1
+          node tests/gegenprobe.mjs tempo-0969 1 2 3 || s=1
           exit $s
