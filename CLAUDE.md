@@ -41,6 +41,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Übergabe: nicht aus jeder Überschrift eine Akte (24.12.2026, HS-WPP; Gerätetest Klaus in der Familienakte: 147 neue Vorgänge) – Zweig `claude/pa-0969-akten`, kommt mit 0.9.69, nicht ausgegeben
+
+- **Ursache:** der Organizer (0.4.60 und älter) nennt bei fast jedem Brief dessen Überschrift als `vorgang`; die Akte legte je Namen eine Akte an (nachgestellt an 0.9.68: 557 Briefe, 150 Überschriften → 150 Akten). Solche Übergaben liegen schon im Pro-Tresor, darum fängt es der Empfänger ab.
+- **Regel (`aktenPlan` in `src/tresor.ts`):** offene Akte gleichen Namens wie bisher, auch für alte Briefe. Eine **neue** nur, wenn mindestens zwei Briefe der Übergabe den Namen tragen und der jüngste höchstens zwölf Monate alt ist (Original und Fassung zählen einmal). Sonst steht der Name nur in der
+  Notiz („Vorgang: …“), die Suche findet ihn. Gerechnet wird für die ganze Übergabe, nicht je Häppchen. Selbst vergebene Namen: „Akte für alle“ gilt immer; der Index sagt nicht, woher ein `vorgang` stammt.
+- **Fenster:** „n Akten werden neu angelegt: … · Ansehen“, je Akte abwählbar (`[data-ord-akten]`). **Danach** `#ord-fertig`: „n Dateien liegen in …“, ein Tipp springt in den Bereich; steht, bis man springt oder schließt.
+- **Fristen (geprüft):** die Übergabe legt nichts in den Kalender, die Frist steht nur in der Notiz. **„Stapel prüfen“ hat das Problem:** ohne Briefdatum und ohne Jahr („bis zum 15. März“) ergänzt der Klon das kommende Jahr („erkannt“, unbestätigt). Kommt berichtigt mit Familienakte 2.28.143, hier nicht doppelt bauen.
+- Probe `tests/organizer-akten-0969.cjs` 14 (GEGEN=1 wie 0.9.68, 2 ohne Schlussmeldung → rot; gegen 0.9.68 selbst: 7 rot), `organizer-vorgang` 9, in der CI (Gegenproben im neuen Teil `uebergabe`). Fotos `docs/vorschau/akten-0969/`. Am Gerät ungeprüft.
+
 ## Viele Übergaben aus dem Pro-Tresor (24.12.2026, HS-WPP; am Tablet stand die Übergabe bei „0 von 557“) – Fassung 0.9.68 (Code 158, PR #279), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51599131899, 51599993726, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.68.md`, nicht erneut ausgeben; nächste 0.9.69 – Code 159
 
 - **Holen:** gelesen wird vorher nur noch die Sortierung; Name, Größe und Prüfsumme stehen im Vertrag (`organizer.ausTresor`), jede Datei kommt erst beim Ablegen einzeln. Vorher lagen alle zugleich im Speicher.

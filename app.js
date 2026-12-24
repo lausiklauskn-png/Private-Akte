@@ -1584,9 +1584,16 @@ function ordLegenZaehlen(f){ if (!f) return; const n = f.querySelectorAll('input
   const k = f.querySelector('[data-ord-legen]'); if (k) k.textContent = ordLegenText(n); const z = f.querySelector('[data-ord-zahl]'); if (z) z.textContent = `${n} angehakt`;
   const w = f.querySelector('[data-ord-weg]'), weg = tresorEing.fuer && tresorEing.fuer === ord.stuecke ? [...f.querySelectorAll('.ordzeile')].filter(x => { const h = x.querySelector('input[name=d]'); return h && !h.checked && !x.querySelector('[data-ord-offen]'); }).length : 0;
   if (w) { w.hidden = !weg || !n; w.querySelector('b').textContent = `${weg} nicht angehakt`; w.querySelector('span').textContent = weg === 1 ? 'Diese Datei kommt nach dem Ablegen nicht wieder.' : 'Diese Dateien kommen nach dem Ablegen nicht wieder.'; }
-  const a = f.querySelector('[data-ord-alle]'); if (a) { a.checked = frei > 0 && n === frei; a.indeterminate = n > 0 && n < frei; } }
+  const a = f.querySelector('[data-ord-alle]'); if (a) { a.checked = frei > 0 && n === frei; a.indeterminate = n > 0 && n < frei; } ordAktenZeigen(f); }
+/* Neue Akten vorher nennen (0.9.69): „n Akten werden neu angelegt: … · Ansehen“, je Akte abwählbar. Gerechnet wird für das Angehakte (`aktenPlan`); vorhandene Akten gleichen Namens werden wie bisher genommen. */
+const ordNeueAkten = f => { const t = T().organizer; return ord.offeneAkten ? t.aktenPlan([...f.querySelectorAll('input[name=d]:checked')].map(i => i.value), ord.offeneAkten).neu : []; };
+function ordAktenZeigen(f){ const o = f.querySelector('[data-ord-akten]'); if (!o) return; const neu = ordNeueAkten(f), an = neu.filter(x => !ord.aktenAus.has(x.name)); o.hidden = !neu.length; if (!neu.length) return;
+  o.querySelector('span').textContent = an.length ? `${an.length} ${an.length === 1 ? 'Akte wird' : 'Akten werden'} neu angelegt: ${an.slice(0, 3).map(x => x.name).join(' · ')}${an.length > 3 ? ' …' : ''}` : 'Keine neue Akte wird angelegt';
+  const l = o.querySelector('[data-ord-aktenliste]'); if (!l.hidden) l.innerHTML = neu.map(x => `<label><input type="checkbox" class="haken" data-ord-akte="${esc(x.name)}" ${ord.aktenAus.has(x.name) ? '' : 'checked'}><span class="mitte"><strong>${esc(x.name)}</strong><small>${x.n} Dateien · bis ${esc(echtDatum(x.juengster))}</small></span></label>`).join(''); }
+A['ord-akten'] = e => { const f = e.closest('form'), l = f.querySelector('[data-ord-aktenliste]'); l.hidden = !l.hidden; e.setAttribute('aria-expanded', String(!l.hidden)); e.textContent = l.hidden ? 'Ansehen' : 'Zuklappen'; ordAktenZeigen(f); };
 document.addEventListener('change', ev => { const f = ev.target.closest && ev.target.closest('form[data-form=ordner]'); if (!f) return;
   if (ev.target.matches('[data-ord-alle]')) f.querySelectorAll('input[name=d]:not(:disabled)').forEach(i => { i.checked = ev.target.checked; });
+  if (ev.target.matches('[data-ord-akte]')) { const n = ev.target.dataset.ordAkte; if (ev.target.checked) ord.aktenAus.delete(n); else ord.aktenAus.add(n); ordAktenZeigen(f); const neu = f.querySelector(`[data-ord-akte="${CSS.escape(n)}"]`); if (neu) neu.focus(); }
   if (ev.target.name === 'd' || ev.target.matches('[data-ord-alle]')) ordLegenZaehlen(f); });
 A['ord-alle'] = e => { const f = e.closest('form'); f.querySelectorAll('input[name=d]:not(:disabled)').forEach(i => { i.checked = true; }); ordLegenZaehlen(f); };
 /* Fenster „Ordner in die Akte legen“ (Organizer-Übergabe, Pro-Tresor, Ordner): „ähnlich wie … in der Akte“ an der Zeile (0.9.26, Punkt 12/12a) –
@@ -1599,7 +1606,8 @@ async function ordAehnlichRechnen(){ if (!T() || !T().aehnlich) return; const la
     for (const [name] of Object.entries(a)) { const z = document.querySelector(`.ordzeile[data-ord="${CSS.escape(name)}"] small`), x = ord.stuecke.find(y => y.name === name); if (z && x && !z.querySelector('[data-ord-aehnlich]')) z.insertAdjacentHTML('beforeend', ordAehnlich(x)); }
   } catch { /* ohne Hinweis */ } }
 function fOrdner(){
-  if (!ord.aehnlichFuer || ord.aehnlichFuer !== ord.stuecke) { ord.aehnlichFuer = ord.stuecke; ord.aehnlich = {}; ord.beide = []; setTimeout(ordAehnlichRechnen, 0); }
+  if (!ord.aehnlichFuer || ord.aehnlichFuer !== ord.stuecke) { ord.aehnlichFuer = ord.stuecke; ord.aehnlich = {}; ord.beide = []; ord.aktenAus = new Set(); ord.offeneAkten = null;
+    { const lauf = ord.stuecke; T().organizer.offeneAkten().then(x => { if (lauf !== ord.stuecke) return; ord.offeneAkten = x; const f = document.querySelector('form[data-form=ordner]'); if (f) ordAktenZeigen(f); }).catch(() => {}); } setTimeout(ordAehnlichRechnen, 0); }
   const holen = ord.stuecke.filter(x => !x.doppelt), doppelt = ord.stuecke.length - holen.length, wahl = echtBereiche();
   // Übergabe nimmt ab Werk nur Unterlagen mit (0.7.0, Klaus 18.11. zu D: ja): Fotos, Werbung, Unklares und Gesperrtes bleiben Dateien
   // und kommen nur auf ausdrücklichen Haken mit. Ohne Einordnung aus dem Organizer ist alles angehakt (wie bisher).
@@ -1620,6 +1628,7 @@ function fOrdner(){
    ${holen.length ? `<form data-form="ordner"><div class="ord-kopf" id="ord-wahl"><label class="ord-alle"><input type="checkbox" class="haken" data-ord-alle ${frei && angehakt === frei ? 'checked' : ''} ${frei ? '' : 'disabled'} aria-label="Alle freien Dateien anhaken"> Alle</label>
       <span data-ord-zahl>${angehakt} angehakt</span>${offenN ? ` · <b class="ord-offen" data-ord-offen-zahl title="Im Organizer bestätigen, dann neu übergeben">${offenN} im Organizer noch nicht bestätigt</b>` : ''}${doppelt ? ` · ${doppelt} doppelt` : ''}${infoI(erkl + (doppelt ? ` ${doppelt} doppelte ${doppelt === 1 ? 'Datei bleibt' : 'Dateien bleiben'} im Ordner.` : ''))}</div>
     <label class="ordakte">Akte für alle <input class="feld schmal" name="akte" list="ord-akten" maxlength="120" placeholder="darf leer bleiben" autocomplete="off"></label><datalist id="ord-akten">${AK().akten.map(a => `<option value="${esc(a.titel)}">`).join('')}</datalist>
+    <div class="ord-akten" data-ord-akten hidden><span></span> · <button type="button" class="ord-link" data-a="ord-akten" aria-expanded="false">Ansehen</button><div data-ord-aktenliste hidden></div></div>
     <div class="liste ordliste">${holen.map(zeile).join('')}</div>
     <p class="ord-weg" data-ord-weg hidden><b></b> · <span></span></p><p class="lesestand" id="ord-stand"></p>
     <div class="reihe"><button class="knopf gruen" type="submit" data-ord-legen>${ordLegenText(angehakt)}</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>`
@@ -1677,6 +1686,12 @@ A['ordner-import'] = async () => {
   try { const r = await T().organizer.waehlen(); Object.assign(ord, r); fOrdner(); }
   catch (err) { if (!(err && err.name === 'AbortError')) toast(fehlerText(err)); }
 };
+/* Nach dem Ablegen (0.9.69): wo liegen sie? Bleibt stehen, bis man hinspringt oder schließt; ein Tipp auf den Bereich öffnet ihn unter „Deine Unterlagen“. */
+function ordFertig(r){ const alt = $('ord-fertig'); if (alt) alt.remove(); const ids = new Set(r.ids), je = new Map(); for (const d of echt.liste || []) if (ids.has(d.id)) { const b = kanonBereich(d.category); je.set(b, (je.get(b) || 0) + 1); } if (!je.size) return;
+  const m = document.createElement('div'); m.id = 'ord-fertig'; m.className = 'kopie-meldung'; m.setAttribute('role', 'status'); const n = [...je.values()].reduce((a, x) => a + x, 0);
+  m.innerHTML = `<b>${n} ${n === 1 ? 'Datei liegt' : 'Dateien liegen'} in</b><span class="ordf-wo">${[...je].sort((a, b) => b[1] - a[1]).map(([b, z]) => `<button class="knopf hell klein" data-a="ord-wo" data-k="${esc(b)}">${esc(b)} <small>${z}</small></button>`).join('')}</span><button class="rund" data-a="ord-wo-zu" aria-label="Ausblenden">${ic('zu')}</button>`; document.body.append(m); }
+A['ord-wo-zu'] = () => { const m = $('ord-fertig'); if (m) m.remove(); };
+A['ord-wo'] = e => { A['ord-wo-zu'](); zu(); if ($('rahmenort').innerHTML) rahmenZu(); s.frage = ''; s.bereich = null; s.ansicht = 'start'; zeigen(); A['echt-bereich'](e); };
 /* Antwort an den Datei-Organizer (0.9.68, sein Stand 0.4.60): er nimmt aus seiner Liste, was die Akte als „abgelegt“ meldet – samt eigener Kopie und getrenntem Brief. Darum antwortet die Akte
    erst, wenn das Fenster zu ist, und je Datei: abgelegt, nicht angehakt oder gescheitert. Bis 0.9.67 kam „angenommen“ schon beim Öffnen des Fensters. */
 const ordAntwort = { offen:null };
@@ -1699,7 +1714,9 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     const zeile = t => { const o = $('ord-stand'); if (o) o.textContent = t; };
     zeile(`Aus dem Organizer übernehmen · 0 von ${auswahl.length}`);
     // Aus dem Pro-Tresor in Häppchen (0.9.68): jedes liegt fertig in der Akte (samt „Akte für alle“), bevor seine Marken gesetzt werden. Endet die App mittendrin, kommt genau der Rest beim nächsten Mal wieder.
-    const tr = !!tresorEing.fuer && tresorEing.fuer === ord.stuecke, n = auswahl.length, happen = tr ? TRESOR_HAPPEN : n, reihe = T().organizer.reihe(auswahl), lauf = {zugeordnet:new Set()};
+    const tr = !!tresorEing.fuer && tresorEing.fuer === ord.stuecke, n = auswahl.length, happen = tr ? TRESOR_HAPPEN : n, reihe = T().organizer.reihe(auswahl);
+    if (!ord.offeneAkten) ord.offeneAkten = await T().organizer.offeneAkten();
+    const lauf = {zugeordnet:new Set(), neueAkten:ordNeueAkten(f).map(x => x.name).filter(x => !ord.aktenAus.has(x))}; // für die ganze Übergabe, nicht je Häppchen
     const r = {abgelegt:0, schonDa:0, aktualisiert:0, fehler:[], nicht:[], ids:[], akten:[], aktenNeu:0}; let aid = null, halt = false;
     const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim();
     for (let i = 0; i < n && !halt; i += happen) { const teil = reihe.slice(i, i + happen);
@@ -1712,8 +1729,8 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     // Nicht Angehaktes ist damit entschieden. Im Organizer noch nicht Bestätigtes (3c) und Gescheitertes bleibt samt Sortierung im Fach und kommt beim nächsten Holen wieder.
     if (tr && !halt) { const gewaehlt = new Set(auswahl.map(x => x.name)), offen = new Set(ord.stuecke.filter(x => x.bestaetigt === false).map(x => x.name));
       await tresorQuittieren([...tresorEing.da.keys()].filter(x => !gewaehlt.has(x) && !offen.has(x)), true, (k, von) => zeile(`Nicht Angehaktes im Pro-Tresor abhaken · ${k} von ${von}`)); }
-    zu(); await echtLaden();
-    toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.akten && r.akten.length ? ` Akte${r.akten.length === 1 ? '' : 'n'}: ${r.akten.join(', ')}${r.aktenNeu ? ` (${r.aktenNeu} neu)` : ''}.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.${tr ? ` ${n - r.abgelegt - r.schonDa} ${n - r.abgelegt - r.schonDa === 1 ? 'bleibt' : 'bleiben'} im Pro-Tresor und ${n - r.abgelegt - r.schonDa === 1 ? 'kommt' : 'kommen'} wieder.` : ''}` : ''}`);
+    zu(); await echtLaden(); ordFertig(r);
+    toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.aktenNeu ? ` ${r.aktenNeu} ${r.aktenNeu === 1 ? 'Akte' : 'Akten'} neu angelegt.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.${tr ? ` ${n - r.abgelegt - r.schonDa} ${n - r.abgelegt - r.schonDa === 1 ? 'bleibt' : 'bleiben'} im Pro-Tresor und ${n - r.abgelegt - r.schonDa === 1 ? 'kommt' : 'kommen'} wieder.` : ''}` : ''}`);
   } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; ordAntworten(); }
 });
 /* ---------- Lesen, darin suchen, markieren (0.9.59): die Dokumentansicht (dokument.js) ersetzt das frühere Lese-Fenster (0.4.7) ---------- */

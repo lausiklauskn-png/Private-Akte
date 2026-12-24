@@ -483,6 +483,8 @@ const mitTyp = (f: File) => f.type ? f : new File([f], f.name, { type: MIME[(f.n
 let organizerSelbstGelesen = 0;
 /** Pfade ohne Schrägstrich (∕ statt /), wie die Übernahme des Klons sie nimmt. */
 const flach = (p: string) => p.replace(/[\\/]/g, "∕");
+/** Name einer Akte zum Vergleichen: Groß/klein und Leerzeichen egal (wie `offenerVorgangNamens` des Klons). */
+const akteKern = (t: string) => t.toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
 function flacherIndex(indexText: string): string | null {
   const text = indexText.length <= ORGANIZER_INDEX_MAX ? indexText : null; if (!text) return text;
   try {
@@ -613,18 +615,31 @@ const organizer = {
   },
   /** Reihenfolge beim Ablegen: Originale vor ihren bearbeiteten Fassungen (auch über mehrere Häppchen). */
   reihe(auswahl: Array<{ name: string; bereich: string }>) { const f = (n: string) => Number(!!organizerOrdner?.stuecke.find((x) => x.name === n)?.fassungVon); return [...auswahl].sort((a, b) => f(a.name) - f(b.name)); },
+  /** Namen der offenen Akten (0.9.69), verglichen wie `offenerVorgangNamens` des Klons. */
+  async offeneAkten(): Promise<Set<string>> { const { records } = await readLocalVaultData(await browserVault());
+    return new Set(records.filter((r) => r.recordType === "case").map((r) => String((r.data as { title?: string }).title || "")).filter((t) => offenerVorgangNamens(records, t)).map(akteKern)); },
+  /** Welche Akten entstünden neu (0.9.69, Gerätetest 24.12.2026: der Organizer nennt bei fast jedem Brief dessen Überschrift als `vorgang` – aus 557 Briefen wären rund 150 Akten geworden)?
+   *  Nur wenn mindestens zwei Briefe der Übergabe den Namen tragen und der jüngste höchstens zwölf Monate alt ist. Alle übrigen Namen stehen in der Notiz (`nurNotiz`), dort findet sie die Suche. */
+  aktenPlan(namen: string[], offen: ReadonlySet<string>): { neu: Array<{ name: string; n: number; juengster: string }>; nurNotiz: number } {
+    const dran = new Set(namen), je = new Map<string, { name: string; n: number; juengster: string }>();
+    for (const s of organizerOrdner?.stuecke || []) { if (!s.vorgang || !s.bestaetigt || s.originalZu || !dran.has(s.name)) continue; const k = akteKern(s.vorgang); if (offen.has(k)) continue;
+      const x = je.get(k) || { name: s.vorgang.replace(/\s+/g, " ").trim(), n: 0, juengster: "" }; x.n++; if ((s.datum || "") > x.juengster) x.juengster = s.datum || ""; je.set(k, x); }
+    const g = new Date(); g.setFullYear(g.getFullYear() - 1); const grenze = g.toISOString().slice(0, 10), alle = [...je.values()], neu = alle.filter((x) => (globalThis as { __akteJeNameAlt?: boolean }).__akteJeNameAlt || (x.n >= 2 && x.juengster >= grenze));
+    return { neu: neu.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "de")), nurNotiz: alle.length - neu.length };
+  },
   /** Nur für Proben: wie oft die Akte beim Übernehmen selbst gelesen hat (mit Text aus dem Organizer: 0). */
   selbstGelesen: () => organizerSelbstGelesen,
   /** Legt die genannten Dateien ab (Bereich je Datei wie übergeben). Fehlt der Text aus dem Organizer, liest die Akte selbst. `lauf` hält über mehrere Häppchen derselben Übergabe fest,
    *  welche Unterlagen schon vergeben sind; `nicht` nennt die Dateien, die nicht in der Akte liegen. */
-  async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void, lauf: { zugeordnet: Set<string> } = { zugeordnet: new Set() }) {
+  async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void, lauf: { zugeordnet: Set<string>; /** Namen, für die eine Akte entstehen darf; fehlt es, gilt `aktenPlan` für diese Auswahl */ neueAkten?: string[] } = { zugeordnet: new Set() }) {
     if (!organizerOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
     const aus = { abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], nicht: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
     const zugeordnet = lauf.zugeordnet;
     // 0.4.44 (FA 122, Vorbild FA #391): Index-`vorgang` → offene Akte gleichen Namens (Groß/klein und Leerzeichen egal; archivierte und
     // erledigte zählen nicht; bei zweien die älteste), sonst EINE neue – je Name nur einmal, auch über viele Dateien.
+    const neueAkten = new Set((lauf.neueAkten || this.aktenPlan(auswahl.map((w) => w.name), new Set()).neu.map((x) => x.name)).map(akteKern));
     const zuAkte = new Map<string, string[]>(), akteFuer = new Map<string, string>();
-    const merkeAkte = (vorgang: string, id: string) => { if (!vorgang) return; const k = vorgang.toLocaleLowerCase("de"); const l = zuAkte.get(k) || []; l.push(id); zuAkte.set(k, l); if (!akteFuer.has(k)) akteFuer.set(k, vorgang); };
+    const merkeAkte = (vorgang: string, id: string) => { if (!vorgang) return; const k = akteKern(vorgang); const l = zuAkte.get(k) || []; l.push(id); zuAkte.set(k, l); if (!akteFuer.has(k)) akteFuer.set(k, vorgang); };
     // Schon in der Akte (Klaus 18.11., Bilder vom Tablet: nach der fehlerhaften Übergabe vom Vormittag blieb alles unter „Familie &
     // persönliche Dokumente“, weil die zweite Übergabe die vorhandenen Dateien nur übersprang): der Organizer ist die Stelle, an der sortiert
     // wird – seine Einordnung (Bereich, Datum, Art, Pfad, Absender, Person) geht auch an die vorhandene Unterlage. Gefunden wird sie über
@@ -688,7 +703,7 @@ const organizer = {
         const name = akteFuer.get(k)!;
         try {
           let aid = offenerVorgangNamens(records, name)?.id;
-          if (!aid) { aid = await akten.akteAnlegen(name, null); aus.aktenNeu++; }
+          if (!aid) { if (!neueAkten.has(k)) continue; /* Name bleibt in der Notiz */ aid = await akten.akteAnlegen(name, null); aus.aktenNeu++; }
           for (const id of ids) await confirmLocalContextLink(h, { sourceType: "document", sourceId: id, caseId: aid, reason: "Datei-Organizer" });
           aus.akten.push(name);
         } catch (e) { aus.fehler.push(`Akte „${name}“: ${e instanceof Error ? e.message : String(e)}`); }
