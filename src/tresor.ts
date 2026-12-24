@@ -525,7 +525,7 @@ function organizerStapel(ordner: string, indexText: string | null, liste: Array<
     return { name: f.name, groesse: f.size, bereich, neuerBereich: !!bereich && !fest.has(bereich.toLocaleLowerCase("de")), art: v?.vorschlag.dokumentart || "", datum: d,
       // Text: wie die Übernahme des Klons ihn liest; trägt die Datei keine Einordnung (dann kein Vorschlag), derselbe Text über organizerText des Klons
       hinweis: v?.vorschlag.hinweis || "", warnung: v?.hinweis || "", doppelt: !!u?.doppelt.has(k), text: v?.text || organizerText(r?.text),
-      zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "", ...(r?.sicherheit?.vorgang === "von dir" ? { vorgangVonDir: true } : {}),
+      zuGross: f.size > LIMITS.documentBytes, vorgang: v?.fertig?.vorgang || "", ...((r as { vorgangVon?: string } | undefined)?.vorgangVon === "du" || (r?.sicherheit?.vorgang === "von dir" && (r as { vorgangVon?: string }).vorgangVon !== "ki") ? { vorgangVonDir: true } : {}),
       bestaetigt: !u?.ok || !!v?.fertig, offen: u?.ok && !v?.fertig ? v?.offen || "Im Organizer noch nicht eingeordnet" : "", titel: v?.fertig?.titel || "", betraege: betraegeLesen((v?.fertig as { betraege?: unknown } | undefined)?.betraege), betrifft: (v?.fertig?.betrifft || []).map(String), ...(v?.fertig?.herkunft ? { herkunft: v.fertig.herkunft } : {}),
       // 0.9.60 (HS5): der Organizer gibt eine bereinigte Kopie weiter – `bereinigtVon` ist die Prüfsumme des ursprünglichen Briefs
       ...(sha(r?.bereinigtVon) ? { bereinigtVon: sha(r?.bereinigtVon) } : {}), ...(sha(r?.sha256) ? { sha: sha(r?.sha256) } : {}),
