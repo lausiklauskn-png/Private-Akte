@@ -21,7 +21,8 @@ import { herunterladen, nativSpeichern } from "./quellen.ts";
 import { DateiAktionen, FeldAendern, Steckbrief } from "./seiten.tsx";
 import type { Pseudonymisierer } from "../lib/maske/ki-auftrag.ts";
 import { Info, KurzWort } from "./ui.tsx";
-import { listenName } from "./namens-vorschlag.ts";
+import { listenName as listenNameGanz, ohneEndung } from "./namens-vorschlag.ts";
+const listenName = (...a: Parameters<typeof listenNameGanz>) => ohneEndung(listenNameGanz(...a));
 import { Aktiv } from "../stapel-werkzeug/aktiv.tsx";
 import type { AppZustand } from "./app.tsx";
 import { formularSetzen, useFormularId } from "./formular.ts";
@@ -698,8 +699,8 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
       <span>{gesundZurueck} {gesundZurueck === 1 ? "Gesundheitsunterlage geht" : "Gesundheitsunterlagen gehen"} nicht mit · </span>
       <button type="button" className="text-link" onClick={() => { if (confirm(`${gesundZurueck === 1 ? "Diese Gesundheitsunterlage" : `Diese ${gesundZurueck} Gesundheitsunterlagen`} jetzt mitsenden? Gilt nur für diesen Auftrag (pseudonymisiert). Dauerhaft: ${gesundHaken ? "in der Akte (✦ › Gesundheit zur KI)" : "Einstellungen › Große KI"}.`)) { setGesundEinmal(true); if (auftrag) verwerfen(); } }} data-ki-gesundheit-frei>{`Diese ${gesundZurueck} jetzt mitsenden`}</button></p>}
     {!nur && zahlen.basis > 0 && <p className="status-zeile leise" data-ki-zahlen>{zahlenText}</p>}
-    {nur && <p className="status-zeile ki-nur" data-ki-nur={nurDatei?.pfad || nur.length}>{nurDatei ? <>Nur diese Datei: <b>{nurDatei.name}</b></> : <>{zahlenText}</>} {!mitFertigen && gewaehltMit.length > nurOffen.length && <button type="button" className="text-link" onClick={() => setAuchFertige(true)} data-ki-auch-fertige>Auch die {gewaehltMit.length - nurOffen.length} fertigen mitsenden</button>} <button type="button" className="text-link" onClick={() => kiNurSetzen(null)} data-ki-nur-weg>Alle offenen nehmen</button></p>}
-    {gewaehltOhne.length > 0 && <p className="status-zeile" data-ki-ohne-text={gewaehltOhne.length}>Ohne lesbaren Text: {gewaehltOhne.slice(0, 3).map((d) => d.name).join(", ")}{gewaehltOhne.length > 3 ? ` und ${gewaehltOhne.length - 3} weitere` : ""}
+    {nur && <p className="status-zeile ki-nur" data-ki-nur={nurDatei?.pfad || nur.length}>{nurDatei ? <>Nur diese Datei: <b>{ohneEndung(nurDatei.name)}</b></> : <>{zahlenText}</>} {!mitFertigen && gewaehltMit.length > nurOffen.length && <button type="button" className="text-link" onClick={() => setAuchFertige(true)} data-ki-auch-fertige>Auch die {gewaehltMit.length - nurOffen.length} fertigen mitsenden</button>} <button type="button" className="text-link" onClick={() => kiNurSetzen(null)} data-ki-nur-weg>Alle offenen nehmen</button></p>}
+    {gewaehltOhne.length > 0 && <p className="status-zeile" data-ki-ohne-text={gewaehltOhne.length}>Ohne lesbaren Text: {gewaehltOhne.slice(0, 3).map((d) => ohneEndung(d.name)).join(", ")}{gewaehltOhne.length > 3 ? ` und ${gewaehltOhne.length - 3} weitere` : ""}
       <button type="button" className="text-link" disabled={!!erkennen} onClick={() => void textErkennen()} data-ki-text-erkennen>{erkennen && <Aktiv/>}{erkennen ? `Liest genau … Datei ${erkennen.n + 1} von ${erkennen.gesamt}${erkennen.seiten ? ` · Seite ${erkennen.seite} von ${erkennen.seiten}` : ""}` : (info?.halt && /Kein Text gelesen/.test(info.text) ? "Erneut versuchen" : "Erst Text erkennen")}</button></p>}
     {erkennen && <progress value={erkennen.n} max={erkennen.gesamt} aria-label="Text wird erkannt" data-ki-erkennen-balken/>}
     <div className="card-heading"><h2><Sparkles size={18}/> Mit großer KI sortieren</h2>
@@ -766,7 +767,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
       <strong>Nicht an die KI gegangen ({zurueck.length})</strong> – darin stand nach dem Verdecken noch eine echte Angabe. Die Liste bleibt auf diesem Gerät.
       {/* 0.4.45 (Klaus 17.12.: „Antippen/Kopieren geht nicht“): Zeile antippen = ansehen (Steckbrief), Text markierbar, ganze Liste kopierbar */}
       <ul style={{ margin: "6px 0", paddingLeft: 18, userSelect: "text", WebkitUserSelect: "text" }} data-ki-zurueck-zeilen>{zurueck.map((zz, i) => <li key={i}>
-        {zz.pfad && datei(zz.pfad) ? <button type="button" className="text-link" aria-expanded={zurueckAuge === zz.pfad} onClick={() => setZurueckAuge(zurueckAuge === zz.pfad ? "" : zz.pfad!)} data-ki-zurueck-zeile={zz.pfad}>{zz.name}</button> : zz.name} – „{zz.wert}“
+        {zz.pfad && datei(zz.pfad) ? <button type="button" className="text-link" aria-expanded={zurueckAuge === zz.pfad} onClick={() => setZurueckAuge(zurueckAuge === zz.pfad ? "" : zz.pfad!)} data-ki-zurueck-zeile={zz.pfad}>{ohneEndung(zz.name)}</button> : ohneEndung(zz.name)} – „{zz.wert}“
         {zurueckAuge === zz.pfad && datei(zz.pfad) && <div data-ki-zurueck-auge><Steckbrief z={z} d={datei(zz.pfad)!}/></div>}</li>)}</ul>
       <button type="button" className="button klein" onClick={() => void kopieren(zurueck.map((zz) => `${zz.name} – „${zz.wert}“`).join("\n")).then((ok) => setInfo(ok ? { text: `Liste kopiert (${zurueck.length}). Sie bleibt auf diesem Gerät – nicht an die KI geben.` } : { text: "Kopieren ging nicht – den Text oben markieren.", halt: true }))} data-ki-zurueck-kopieren><Copy size={15}/>Liste kopieren</button>
       <button type="button" className="button klein" disabled={laeuft} onClick={() => { const neu = [...new Set([...verdeckenExtra, ...zurueck.map((z) => z.wert)])]; setVerdeckenExtra(neu); void erstellen(neu); }} data-ki-auch-verdecken>Diese Angaben auch verdecken und neu erstellen</button>
@@ -782,7 +783,7 @@ export function KiSortierenKarte({ z }: { z: AppZustand }) {
         <div className="datei-zeile" data-ki-zeile={x.kennung}>
         <input type="checkbox" checked={x.an} onChange={(e) => setze(x.kennung, { an: e.target.checked })} aria-label={`${x.name} übernehmen`}/>
         <div className="datei-haupt" style={{ minWidth: 0, flex: 1 }}>
-          <strong className="datei-name" title={x.pfad} data-ki-zeile-name>{(() => { const d = datei(x.pfad); return d ? listenName(d, { art: x.artKern || x.art, absender: x.absenderEcht }) : x.name; })()}</strong>
+          <strong className="datei-name" title={x.pfad} data-ki-zeile-name>{(() => { const d = datei(x.pfad); return d ? listenName(d, { art: x.artKern || x.art, absender: x.absenderEcht }) : ohneEndung(x.name); })()}</strong>
           <span className="leise" style={{ display: "block", fontSize: 12 }}>
             {[x.art, x.absenderEcht, x.betrifftEcht ? `für ${x.betrifftEcht}` : "", x.betrag ? `${x.betrag} € ${x.richtung === "rein" ? "rein" : x.richtung === "raus" ? "raus" : ""}`.trim() : ""].filter(Boolean).map((t) => `${t} · `).join("")}{x.kern && x.kern !== x.wahl ? `Kern: ${x.kern} · ` : ""}{x.fristen[0] ? `Frist ${x.fristen[0].datum.split("-").reverse().join(".")}${x.fristen[0].was ? ` (${x.fristen[0].was})` : ""} · ` : ""}{x.sicher}{x.begruendungEcht ? <span className="ki-grund-breit" title={x.begruendungEcht}> · {x.begruendungEcht}</span> : null}
           </span>
@@ -812,7 +813,7 @@ function KennungenListe({ z, auftrag }: { z: AppZustand; auftrag: Auftrag }) {
   return <details className="leise ki-kennungen" data-ki-kennungen>
     <summary>Kennungen ({liste.length}) – welche Datei ist D01 …?</summary>
     <ul className="kennungen-liste">{liste.map((kn) => { const d = nach.get(auftrag.pfad[kn]); return <li key={kn} data-ki-kennung={kn}>
-      <code>{kn}</code> = {d ? <button type="button" className="text-link fett" aria-pressed={auf === kn} title={d.name} onClick={() => setAuf(auf === kn ? null : kn)} data-ki-kennung-datei>{d.name}</button> : <span className="leise">nicht mehr in der Liste</span>}
+      <code>{kn}</code> = {d ? <button type="button" className="text-link fett" aria-pressed={auf === kn} title={d.name} onClick={() => setAuf(auf === kn ? null : kn)} data-ki-kennung-datei>{ohneEndung(d.name)}</button> : <span className="leise">nicht mehr in der Liste</span>}
       {d && auf === kn && <Steckbrief z={z} d={d}/>}
     </li>; })}</ul>
   </details>;
@@ -847,7 +848,7 @@ function Rueckfragen({ z, auftrag, fragen, setFragen, melden }: { z: AppZustand;
     <label className="feld">Fragen der KI hier einfügen – sie erscheinen mit den echten Angaben und ihrer Datei<textarea rows={3} value={fragen} onChange={(e) => setFragen(e.target.value)} data-ki-fragen/></label>
     {eintraege.length > 0 && <ul className="rueckfragen-liste" data-ki-fragen-klar>{eintraege.map((e) => <li key={e.id} data-ki-frage={e.kennungen.join(",") || "allgemein"}>
       <p style={{ whiteSpace: "pre-wrap", margin: "4px 0" }}>{e.text}</p>
-      {e.kennungen.map((kn) => { const d = nach.get(auftrag.pfad[kn]); return d ? <span key={kn} className="frage-datei"><code>{kn}</code> → <button type="button" className="text-link fett" aria-pressed={auf === `${e.id}:${kn}`} title={d.name} onClick={() => setAuf(auf === `${e.id}:${kn}` ? null : `${e.id}:${kn}`)} data-ki-frage-datei={kn}>{d.name}</button>
+      {e.kennungen.map((kn) => { const d = nach.get(auftrag.pfad[kn]); return d ? <span key={kn} className="frage-datei"><code>{kn}</code> → <button type="button" className="text-link fett" aria-pressed={auf === `${e.id}:${kn}`} title={d.name} onClick={() => setAuf(auf === `${e.id}:${kn}` ? null : `${e.id}:${kn}`)} data-ki-frage-datei={kn}>{ohneEndung(d.name)}</button>
         {auf === `${e.id}:${kn}` && <Steckbrief z={z} d={d}/>}</span> : null; })}
       <input className="feld-eingabe" value={antworten[e.id] || ""} onChange={(x) => setAntworten((a) => ({ ...a, [e.id]: x.target.value }))} placeholder="Deine Antwort …" aria-label={`Antwort zu ${e.kennungen.join(", ") || "der Frage"}`} data-ki-frage-antwort/>
     </li>)}</ul>}

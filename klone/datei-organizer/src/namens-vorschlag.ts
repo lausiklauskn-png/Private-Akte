@@ -7,6 +7,11 @@ export { absenderKurz, briefDatum } from "../lib/namen.ts";
 
 /** 2.28.124 (HS5, FA #412): Name und Namensteile des Handy-Besitzers aus der Akte (DO_RAHMEN.ich), wenn es sie gibt – nie als Absender im Namen. */
 function ichNamen(): string[] | undefined { try { const i = rahmen()?.ich?.(); return i?.name ? [i.name, ...(i.teile || [])] : undefined; } catch { return undefined; } }
+/** 0.4.61 (Klaus 24.12.: „.pdf“ stand mal im Titel, mal nicht): in der Oberfläche stehen Namen einheitlich ohne Endung. Nur bekannte Dokument-Endungen fallen weg –
+ *  „Rechnung.pdf.exe“ zeigt, was es ist, und „… Co. KG“ verliert nichts. Gespeichert und im Index bleibt der ganze Name; der Hinweis der Zeile nennt den Dateinamen. */
+const ENDUNG = /(?<=[^\s.])\.(?:pdf|jpe?g|png|heic|heif|webp|gif|bmp|tiff?|docx?|xlsx?|pptx?|odt|ods|odp|rtf|txt|csv|html?|eml|msg)$/i;
+export const ohneEndung = (name: string): string => name.replace(ENDUNG, "");
+export const mitDokumentEndung = (name: string): boolean => ENDUNG.test(name);
 /** Der Name aus den Feldern der Datei, ohne Endung (0.4.59: nie mehr aus dem Vorgang oder anderem Text). */
 export const namensVorschlag = (d: Datei): string => nameAusFeldern(d, ichNamen());
 

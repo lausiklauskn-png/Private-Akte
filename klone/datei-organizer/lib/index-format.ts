@@ -1,7 +1,8 @@
 import { hauptRolle } from "./betraege.ts";
 import type { Datei, Korrektur, Lernregel, Wert } from "./typen.ts";
 import { dringlichkeit } from "./erkennen.ts";
-import { STUFEN } from "./siebe.ts";
+import { STUFEN, vonHandGeaendert } from "./siebe.ts";
+import { nieFrist } from "./konto.ts";
 
 /**
  * organizer-index.json – liegt neben den Originalen im Ordner und ist für die Familienakte gemacht:
@@ -22,6 +23,8 @@ export type Steckbrief = {
   schriftstueck?: string; datum?: string; kategorie?: string; absender?: string; betrifft?: string;
   /** 0.4.44 (FA 2.28.122): Vorgang (≤ 120 Zeichen); die Akte nutzt einen offenen Vorgang gleichen Namens oder legt EINEN an. */
   vorgang?: string;
+  /** 0.4.61: „ki“ oder „du“ – steht immer neben `vorgang`; fehlt er, schrieb den Index ein Organizer bis 0.4.60 und es kann eine bloße Überschrift sein. */
+  vorgangVon?: "ki" | "du";
   /** 0.4.45: Kfz-Kennzeichen aus dem Text (Bezug Fahrzeug, nicht die Person). */
   fahrzeug?: string;
   frist?: string; betrag?: string; dringlichkeit: string;
@@ -88,7 +91,9 @@ export function abschnitte(d: Datei, text: string, max = 900): string[] {
   return aus.slice(0, 40).map((a) => `[${kopf}] ${a}`);
 }
 
-export function steckbrief(d: Datei, heute: string, mitText = true): Steckbrief {
+export function steckbrief(d0: Datei, heute: string, mitText = true): Steckbrief {
+  // 0.4.61 (Klaus): Kontoauszug, Rechnungsabschluss, Gehaltsabrechnung gehen nie mit Frist hinaus – außer du hast sie selbst eingetragen
+  const d = d0.felder.frist && !vonHandGeaendert(d0.felder.frist) && nieFrist(d0.felder.schriftstueck?.wert, d0.volltext || d0.kopfText || "") ? { ...d0, felder: { ...d0.felder, frist: undefined } } : d0;
   const f = d.felder;
   const s: Steckbrief = {
     pfad: d.pfad, name: d.name, groesse: d.groesse, sha256: d.sha256, art: d.artText, archivnummer: d.archivnummer,
@@ -96,7 +101,7 @@ export function steckbrief(d: Datei, heute: string, mitText = true): Steckbrief 
     auffaellig: d.auffaellig, doppeltVon: d.doppeltVon,
     gesiebt_bis: STUFEN[Math.min(d.stufe, 5)].name,
     schriftstueck: f.schriftstueck?.wert, datum: f.datum?.wert, kategorie: f.kategorie?.wert, absender: f.absender?.wert,
-    betrifft: f.betrifft?.wert, frist: f.frist?.wert, betrag: f.betrag?.wert, ...(d.betraege?.length ? { betraege: betraegeIndex(d) } : {}), ...(d.vorgang ? { vorgang: d.vorgang.slice(0, 120) } : {}), ...(d.richtung ? { richtung: d.richtung } : {}), ...(d.zeitraum ? { zeitraum: { von: d.zeitraum.von, bis: d.zeitraum.bis } } : {}), ...(d.fahrzeug ? { fahrzeug: d.fahrzeug } : {}),
+    betrifft: f.betrifft?.wert, frist: f.frist?.wert, betrag: f.betrag?.wert, ...(d.betraege?.length ? { betraege: betraegeIndex(d) } : {}), ...(d.vorgang && d.vorgangVon ? { vorgang: d.vorgang.slice(0, 120), vorgangVon: d.vorgangVon } : {}), ...(d.richtung ? { richtung: d.richtung } : {}), ...(d.zeitraum ? { zeitraum: { von: d.zeitraum.von, bis: d.zeitraum.bis } } : {}), ...(d.fahrzeug ? { fahrzeug: d.fahrzeug } : {}),
     ...(d.konto ? { konto: d.konto.wert } : {}), titelVonHand: !!d.titelVonHand,
     dringlichkeit: dringlichkeit(f.frist?.wert, heute),
     ...(d.herkunft?.seiten?.length ? { herkunft: { datei: d.herkunft.datei, ...(d.herkunft.groesse ? { groesse: d.herkunft.groesse } : {}), seiten: [...d.herkunft.seiten] } } : {}),
@@ -113,6 +118,7 @@ export function steckbrief(d: Datei, heute: string, mitText = true): Steckbrief 
     const si = sicherheit(v);
     if (v && si) { s.sicherheit[feld] = si; s.gruende[feld] = v.grund; }
   }
+  if (s.vorgang && d.vorgangVon === "du") s.sicherheit.vorgang = "von dir"; // für Akten, die wie bei den Feldern nach der Sicherheit gehen
   const text = d.volltext || d.kopfText;
   if (mitText && text) {
     s.text = text.slice(0, TEXT_MAX);

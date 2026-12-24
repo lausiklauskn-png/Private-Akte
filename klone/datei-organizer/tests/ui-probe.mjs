@@ -255,7 +255,7 @@ try {
     await page.evaluate(() => { window.__druck = null; window.print = () => { const b = document.querySelector("#druck-blatt"); window.__druck = { art: b?.getAttribute("data-druck-blatt"), bilder: [...(b?.querySelectorAll("img") || [])].filter((i) => i.naturalWidth > 50).length, klasse: document.body.classList.contains("druckt"), titel: document.title }; window.dispatchEvent(new Event("afterprint")); }; });
     await page.locator("[data-drucken]").click();
     await page.waitForFunction(() => window.__druck, null, { timeout: 30000 }).catch(() => {});
-    return { ...(await page.evaluate(() => window.__druck) || {}), rest: await page.locator("#druck-blatt").count(), name: await page.locator("[data-steckbrief] h2").first().innerText() };
+    return { ...(await page.evaluate(() => window.__druck) || {}), rest: await page.locator("#druck-blatt").count(), name: await page.locator("[data-steckbrief] h2").first().getAttribute("title") };
   };
   { const k = page.locator("[data-drucken]");
     soll("Drucken: mit offenem Foto ist der Knopf aktiv und nennt die Datei", await k.isEnabled() && (await k.getAttribute("title") || "").startsWith("Drucken: "), await k.getAttribute("title"));
@@ -951,7 +951,8 @@ try {
     const pk = await rp.evaluate(() => window.__paket);
     const frei = pk ? pk.index.dateien.filter((d) => d.pruefstand === "frei").length : -1;
     soll("Rahmen: Übergabe trägt Index und die freien Originale als Dateien", !!pk && pk.datei && pk.groesse > 0 && pk.index.format === "datei-organizer-index" && pk.n + pk.fehlen === frei && pk.n > 50, pk ? `n=${pk.n} frei=${frei} fehlen=${pk.fehlen}` : "kein Paket");
-    soll("Rahmen: Meldung nach der Übergabe", ((await rp.locator("[data-uebergabe] [data-meldung]").innerText().catch(() => "")) || "").includes("übergeben"));
+    // 0.4.61: die Hülle hat alles nur „angenommen“ – statt eines Satzes steht oben, wie viel davon schon liegt
+    { const t = ((await rp.locator("[data-ablage-stand]").innerText({ timeout: 3000 }).catch(() => "")) || "").replace(/\s+/g, " ").trim(); soll(`Rahmen: nach der Übergabe steht der Stand des Ablegens da („${t}“)`, t === `Private Akte 0 von ${pk?.n}`); }
     soll("Rahmen: kein eigener Service Worker", (await rp.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)) === 0);
     await rp.evaluate(() => { location.hash = "ordner"; }); await rp.waitForTimeout(300);
     soll("Rahmen: keine Leiste „Erste Schritte“, keine Backup-Frage (die Hülle hat ihren eigenen Streifen)", (await rp.locator("[data-einrichten], [data-einst-backup]").count()) === 0 && await rp.evaluate(() => typeof window.__doAmAnfang) === "undefined");

@@ -108,6 +108,8 @@ jobs:
         run: node tests/tresor-lage-0969.cjs
       - name: Termine – Abgehaktes kommt nicht wieder, Vergangenes ist vorbei
         run: node tests/termine-0969.cjs
+      - name: Eine Person, nicht zwei – im Zweifel wird gefragt
+        run: node tests/person-gleich-0969.cjs
       - name: Antwort an den Organizer erst nach dem Ablegen
         run: node tests/organizer-antwort-0968.cjs
       - name: Übergabe zwischen den Akten – Sortierung geht mit, gleicher Name ist kein Beweis
@@ -201,6 +203,7 @@ jobs:
           node tests/gegenprobe.mjs tresor-viele-0968 1 2 3 || s=1
           node tests/gegenprobe.mjs tresor-lage-0969 1 2 3 || s=1
           node tests/gegenprobe.mjs termine-0969 1 || s=1
+          node tests/gegenprobe.mjs person-gleich-0969 1 || s=1
           node tests/gegenprobe.mjs organizer-antwort-0968 1 2 || s=1
           node tests/gegenprobe.mjs organizer-125 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-vorgang 1 || s=1

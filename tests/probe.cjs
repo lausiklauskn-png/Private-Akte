@@ -556,7 +556,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
         const stellen = kl.slice(0, 2).map(w => { const i = teile.indexOf(w); return teile.slice(Math.max(0, i - 30), i + w.length + 30); });
         soll(ka.m25 && /=== D01 ===/.test(ka.text) && /Erst nachfragen/.test(ka.text) && ka.wer.length > 0 && kl.length === 0, 'Organizer im Rahmen: KI-Karte läuft, Modul 25 geladen, Auftrag ohne Klartext-Namen, „KI fragt erst nach“ ab Werk an (' + JSON.stringify({ m25:ka.m25, wer:ka.wer.length, klar:kl.slice(0, 3), stellen }) + ')');
         await org.locator('[data-ki-antwort]').fill('```json\n' + JSON.stringify({ plan:[{ kennung:'D01', bereich:'Motorrad', sicher:'hoch' }] }) + '\n```'); await org.locator('[data-ki-lesen]').click();
-        await org.locator('[data-ki-zeile="D01"]').waitFor({timeout:20000}); kiName = (await org.locator('[data-ki-zeile="D01"] .datei-name').innerText()).trim();
+        await org.locator('[data-ki-zeile="D01"]').waitFor({timeout:20000}); kiName = (await org.locator('[data-ki-zeile="D01"] .datei-name').getAttribute('title')).split('/').pop(); /* seit 0.4.61 steht der Name dort ohne Endung */
         await org.locator('[data-ki-bestaetigen]').click(); await p.waitForTimeout(1200);
         const lf = await of.evaluate(() => ({ pa:!!localStorage.getItem('pa_do-lehrfaelle'), roh:Object.keys(localStorage).includes('do-lehrfaelle') }));
         soll(kiName && lf.pa && !lf.roh, 'Organizer im Rahmen: „Alles übernehmen“, Lehrfälle im Speicher der Akte (' + JSON.stringify({ kiName, ...lf }) + ')'); }

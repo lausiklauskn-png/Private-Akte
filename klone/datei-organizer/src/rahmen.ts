@@ -186,23 +186,27 @@ export function antwortUnterwegs(a: RahmenAntwort): string[] {
  */
 export const AKTE_ADRESSE = "/Private-Akte/?empfang=organizer";
 export const AKTE_WARTEN_MS = () => (globalThis as { __doAkteWarteMs?: number }).__doAkteWarteMs || 120000;
-export function aktePartner(w: Window | null, o: { signal?: AbortSignal } = {}): Rahmen {
+export function aktePartner(w: Window | null, o: { signal?: AbortSignal; /** die Akte hat das Paket und meldet sich, wenn sie fertig ist */ wartet?: () => void } = {}): Rahmen {
   return {
     name: "Private Akte",
     uebergeben: (p) => new Promise((fertig) => {
       if (!w) { fertig({ ok: false, text: "Die Private Akte ließ sich nicht öffnen (Pop-ups erlaubt?)." }); return; }
       const id = Math.random().toString(36).slice(2); let gesendet = false;
-      const ende = (e: { ok: boolean; text?: string }) => { removeEventListener("message", hoer); clearTimeout(uhr); o.signal?.removeEventListener("abort", ab); fertig(e); };
+      const ende = (e: RahmenAntwort) => { removeEventListener("message", hoer); clearTimeout(uhr); clearInterval(zu); o.signal?.removeEventListener("abort", ab); fertig(e); };
       const ab = () => ende({ ok: false, text: "Übergabe abgebrochen – die Dateien bleiben im Organizer." });
       if (o.signal?.aborted) { fertig({ ok: false, text: "Übergabe abgebrochen – die Dateien bleiben im Organizer." }); return; }
       o.signal?.addEventListener("abort", ab);
       const hoer = (ev: MessageEvent) => {
         if (ev.origin !== location.origin || ev.source !== w) return;
-        const d = (ev.data || {}) as { typ?: string; id?: string; ok?: boolean; text?: string };
+        const d = (ev.data || {}) as { typ?: string; id?: string; ok?: boolean; text?: string; je?: unknown };
         if (d.typ === "pa-empfang-bereit" && !gesendet) { gesendet = true; w.postMessage({ typ: "pa-organizer-uebergabe", id, ordner: p.ordner, index: p.index, dateien: p.dateien, fehlen: p.fehlen }, location.origin); }
-        if (d.typ === "pa-organizer-angenommen" && d.id === id) ende({ ok: !!d.ok, text: d.text });
+        // 0.4.61 (Fund PA 24.12.): sie prüft und legt ab – das dauert so lange wie du brauchst; ab jetzt keine Frist, nur noch „Abbrechen“ oder ihr Fenster zu
+        if (d.typ === "pa-organizer-wartet" && d.id === id) { clearTimeout(uhr); o.wartet?.(); }
+        // Stand je Datei durchreichen; dieses Fenster meldet nichts nach, „angenommen“ heißt hier darum: sie hat es
+        if (d.typ === "pa-organizer-angenommen" && d.id === id) ende({ ok: !!d.ok, text: d.text, ...(Array.isArray(d.je) && d.je.length ? { je: (d.je as Array<{ stand?: string }>).map((x) => (x?.stand === "angenommen" ? { ...x, stand: "abgelegt" } : x)) as RahmenJe[] } : {}) });
       };
       const uhr = setTimeout(() => ende({ ok: false, text: "Die Private Akte hat nicht geantwortet – nochmal versuchen. Die Dateien bleiben im Organizer." }), AKTE_WARTEN_MS());
+      const zu = setInterval(() => { if (w.closed) ende({ ok: false, text: "Das Fenster der Privaten Akte ist zu – die Dateien bleiben im Organizer." }); }, 1000);
       addEventListener("message", hoer);
     }),
   };

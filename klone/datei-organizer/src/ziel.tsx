@@ -12,6 +12,7 @@ import { nativPlattform } from "./quellen.ts";
 import { gesperrt, offeneFelder } from "../lib/siebe.ts";
 import type { Datei } from "../lib/typen.ts";
 import { Ladebalken, type AppZustand } from "./app.tsx";
+import { ablageLaeuft } from "./ablage.ts";
 
 export type Ziel = { id: string; text: string; knopf: string; weg: () => Rahmen | "index" };
 /** 2.28.125 (FA #423): bietet die Hülle mehrere Ziele (`DO_RAHMEN.ziele`), wählt man sie mit Haken – gemerkt sind die ids und der bestätigte Stand. */
@@ -153,15 +154,15 @@ export function ZielZeile({ neu: aussen }: { neu?: () => void } = {}) {
 /** ⑤ Ein Abschluss-Knopf: Fertiges an das Ziel – keine Karte, eine Zeile mit kleinem Hinweis. Gesperrt nennt er den Grund. */
 export function Abschluss({ z, mitText = true, akte }: { z: AppZustand; mitText?: boolean; akte?: boolean }) {
   const [, setN] = useState(0);
-  const [warten, setWarten] = useState<{ seit: number; ab: AbortController } | { gesperrt: true } | null>(null);
+  const [warten, setWarten] = useState<{ seit: number; ab: AbortController; dort?: boolean } | { gesperrt: true } | null>(null);
   const [sek, setSek] = useState(0); const uhr = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   useEffect(() => { clearInterval(uhr.current); if (warten && "seit" in warten) { setSek(0); uhr.current = setInterval(() => setSek(Math.round((Date.now() - warten.seit) / 1000)), 1000); } return () => clearInterval(uhr.current); }, [warten]);
   const { ziel, bestaetigt } = zielJetzt();
   const { auswahl, geht, offen } = fuerUebergabe(z.dateien, z.wahl), fertig = geht.length;
-  const laeuft = z.fortschritt?.phase === "uebergeben";
-  const grund = !bestaetigt ? "Erst das Ziel bestätigen" : !fertig ? (auswahl ? "Von den ausgewählten ist noch keine bestätigt" : "Noch nichts fertig – erst sortieren") : laeuft ? "Wird übergeben …" : "";
+  const laeuft = z.fortschritt?.phase === "uebergeben", legtAb = ablageLaeuft(z.ablage); // 0.4.61: gesperrt, bis jede Datei an jedem Ziel gemeldet ist
+  const grund = legtAb ? "Wird noch abgelegt" : !bestaetigt ? "Erst das Ziel bestätigen" : !fertig ? (auswahl ? "Von den ausgewählten ist noch keine bestätigt" : "Noch nichts fertig – erst sortieren") : laeuft ? "Wird übergeben …" : "";
   const los = (e: { currentTarget: HTMLElement }) => {
-    if (!bestaetigt) { // Gesperrt, weil das Ziel fehlt: Fokus zur Ziel-Zeile, kurz hervorheben (Klaus 14.12.: „lange gesucht“)
+    if (!bestaetigt && !legtAb) { // Gesperrt, weil das Ziel fehlt: Fokus zur Ziel-Zeile, kurz hervorheben (Klaus 14.12.: „lange gesucht“)
       const zeile = e.currentTarget.closest("[data-abschluss]")?.querySelector<HTMLElement>("[data-ziel-zeile]");
       zeile?.querySelector<HTMLElement>("[data-ziel-bestaetigen]")?.focus();
       if (zeile) { zeile.classList.remove("hervor"); void zeile.offsetWidth; zeile.classList.add("hervor"); setTimeout(() => zeile.classList.remove("hervor"), 1600); }
@@ -172,7 +173,7 @@ export function Abschluss({ z, mitText = true, akte }: { z: AppZustand; mitText?
       const fenster = window.open(AKTE_ADRESSE, "private-akte");
       if (!fenster) { setWarten({ gesperrt: true }); return; }
       const ab = new AbortController(); setWarten({ seit: Date.now(), ab });
-      void z.uebergeben(mitText, aktePartner(fenster, { signal: ab.signal }), { nurFertig: true, signal: ab.signal }).finally(() => setWarten(null));
+      void z.uebergeben(mitText, aktePartner(fenster, { signal: ab.signal, wartet: () => setWarten((x) => (x && "seit" in x ? { ...x, dort: true } : x)) }), { nurFertig: true, signal: ab.signal }).finally(() => setWarten(null));
       return;
     }
     const w = ziel.weg();
@@ -185,9 +186,9 @@ export function Abschluss({ z, mitText = true, akte }: { z: AppZustand; mitText?
     <ZielZeile neu={() => setN((n) => n + 1)}/>
     <div className="abschluss-zeile">
       <button type="button" className="button primary haupt ohne-symbol-handy abschluss-knopf" aria-disabled={!!grund} disabled={laeuft || !!(warten && "seit" in warten)} onClick={los} aria-label={grund ? `${lang} – ${grund}` : lang} title={grund || lang} data-abschluss-knopf {...(akte ? { "data-uebergeben": "" } : {})} data-gesperrt={grund || undefined}><Share2 size={18}/><KurzWort lang={lang} kurz={<>Übergeben <span className="knopf-zahl">{fertig}</span></>}/></button>
-      {warten && "seit" in warten && <span className="status-zeile akte-warten" role="status" aria-live="polite" data-akte-warten>Private Akte wird geöffnet … ({sek} s) <button type="button" className="text-link" onClick={() => { warten.ab.abort(); setWarten(null); }} data-akte-abbrechen>Abbrechen</button></span>}
+      {warten && "seit" in warten && <span className="status-zeile akte-warten" role="status" aria-live="polite" data-akte-warten>{warten.dort ? "Weiter in der Privaten Akte: dort prüfen und ablegen." : `Private Akte wird geöffnet … (${sek} s)`} <button type="button" className="text-link" onClick={() => { warten.ab.abort(); setWarten(null); }} data-akte-abbrechen>Abbrechen</button></span>}
       {warten && "gesperrt" in warten && <span className="status-zeile zeile-fehler" role="alert" data-akte-gesperrt>Pop-up gesperrt: für diese Seite erlauben oder <a href={AKTE_ADRESSE} target="private-akte" onClick={() => setWarten(null)}>Private Akte öffnen</a>, dann noch einmal „Übergeben“.</span>}
-      <span className="status-zeile" data-abschluss-hinweis>{grund && grund !== "Wird übergeben …" ? `${grund}. ` : ""}{offen ? `${offen} ${auswahl ? "der ausgewählten " : ""}noch nicht fertig – ${offen === 1 ? "bleibt" : "bleiben"} hier` : auswahl ? "nur die ausgewählten" : "Alles fertig"}</span>
+      <span className="status-zeile" data-abschluss-hinweis>{grund && grund !== "Wird übergeben …" ? `${grund}. ` : ""}{legtAb ? "" : offen ? `${offen} ${auswahl ? "der ausgewählten " : ""}noch nicht fertig – ${offen === 1 ? "bleibt" : "bleiben"} hier` : auswahl ? "nur die ausgewählten" : "Alles fertig"}</span>
       {auswahl > 0 && !laeuft && <button type="button" className="text-link" onClick={() => z.wahlSetzen(null, new Set())} title="Alle Haken wegnehmen – dann geht wieder alles Fertige" data-auswahl-weg>Auswahl aufheben</button>}
     </div>
     {/* Im Rahmen zeigt die Hülle den Balken – Grund und „Abbrechen“ stehen darum hier; sonst steht er schon oben im Kopf */}

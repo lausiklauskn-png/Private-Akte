@@ -307,7 +307,7 @@ function erkenneAbsender(kopf) {
       continue;
     }
     const n = nameAusZeile(z);
-    if (n && namensartig(n) && !istTitel(n) && !KEIN_NAME.test(n) && !KEIN_ABSENDER(n)) {
+    if (n && namensartig(n) && !istTitel(n) && !KEIN_NAME.test(n) && !KEIN_ABSENDER(n) && !istWerbespruch(n)) {
       const firma = FIRMA.test(n);
       const spur = ADRESS_SPUR.test(z.slice(Math.min(z.length, n.length))) || zeilen.slice(i + 1, i + 4).some((x) => ADRESS_SPUR.test(x) && !EMPFAENGER_ZEILE.test(x));
       if (firma) return w(n, i === 0 || spur, i === 0 ? "Briefkopf oben" : "Briefkopf oben (nach der \xDCberschrift)");
@@ -327,7 +327,7 @@ function erkenneAbsender(kopf) {
   for (const roh of zeilen.slice(0, 6)) {
     if (ANREDE_ZEILE.test(roh)) break;
     const z = nameAusZeile(roh);
-    if (z && FIRMA.test(z) && z.length <= 70 && !EMPFAENGER_ZEILE.test(roh) && !istTitel(z) && namensartig(z) && !KEIN_ABSENDER(z)) return w(z, false, "Zeile mit Firmenmerkmal im Kopf");
+    if (z && FIRMA.test(z) && z.length <= 70 && !EMPFAENGER_ZEILE.test(roh) && !istTitel(z) && namensartig(z) && !KEIN_ABSENDER(z) && !istWerbespruch(z)) return w(z, false, "Zeile mit Firmenmerkmal im Kopf");
   }
   return void 0;
 }
@@ -490,18 +490,18 @@ const KEIN_NAMENSWORT = /^(zus|zzgl|inkl|ggf|bzw|und|oder|von|zu|im|am|an|der|di
 const istNamensWort = (x) => /^[A-ZÄÖÜ][A-Za-zÄÖÜäöüß]+(?:-[A-ZÄÖÜ][A-Za-zÄÖÜäöüß]+)?$/.test(x) && !KEIN_NAMENSWORT.test(x);
 function erkenneBetrifft(text) {
   const anrede = text.match(/sehr geehrte[r]?\s+(frau|herr)\s+((?:dr\.\s+)?[A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)?)/i);
-  if (anrede && (nameKleinAlt() || istNamensWort(anrede[2].replace(/^dr\.\s+/i, "").split(/\s+/)[0]))) return w(`${anrede[1][0].toUpperCase()}${anrede[1].slice(1).toLowerCase()} ${anrede[2]}`, true, `Anrede \u201E${anrede[0].trim()}\u201C`);
+  if (anrede && !istRolle(anrede[2]) && (nameKleinAlt() || istNamensWort(anrede[2].replace(/^dr\.\s+/i, "").split(/\s+/)[0]))) return w(`${anrede[1][0].toUpperCase()}${anrede[1].slice(1).toLowerCase()} ${anrede[2]}`, true, `Anrede \u201E${anrede[0].trim()}\u201C`);
   const anredeFamilie = text.match(/(?:sehr geehrte|liebe)\s+familie\s+([A-ZÄÖÜ][\wäöüß-]+)/i);
   if (anredeFamilie) return w(`Familie ${anredeFamilie[1]}`, true, `Anrede \u201E${anredeFamilie[0].trim()}\u201C`);
   const rolle = text.match(/(?:patient(?:in)?|schüler(?:in)?|kind|versicherte[r]?)\s*:\s*([A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)?)/i);
-  if (rolle) return w(rolle[1], true, `\u201E${rolle[0].trim()}\u201C`);
+  if (rolle && !istRolle(rolle[1])) return w(rolle[1], true, `\u201E${rolle[0].trim()}\u201C`);
   const feld = text.match(/^(herrn|frau)\s*\n?\s*([A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)+)/im);
   if (feld) {
     const zeilen = feld[2].split("\n").map((x) => x.trim()).filter(Boolean);
     const titel = /^((ober|regierungs|amts|justiz|studien|stadt|bau)?(rat|rätin)|dr\.?|prof\.?|rechtsanwalt|rechtsanwältin|notar|notarin|steuerberater|steuerberaterin|pfarrer|pfarrerin)$/i;
     const zeile = titel.test(zeilen[0] || "") && zeilen[1] ? zeilen[1] : zeilen[0] || "";
     const woerter = zeile.split(/\s+/), name = nameKleinAlt() ? woerter.slice(-1)[0] : [...woerter].reverse().find(istNamensWort);
-    if (name) return w(`${/herrn/i.test(feld[1]) ? "Herr" : "Frau"} ${name}`, true, "Anschriftfeld");
+    if (name && !istRolle(zeile)) return w(`${/herrn/i.test(feld[1]) ? "Herr" : "Frau"} ${name}`, true, "Anschriftfeld");
   }
   const familie = text.match(/^familie\s+([A-ZÄÖÜ][\wäöüß-]+)/im);
   if (familie) return w(`Familie ${familie[1]}`, true, "Anschriftfeld \u201EFamilie \u2026\u201C");
@@ -751,6 +751,22 @@ function absenderSchnitt(s) {
   }
   return t.replace(/[\s,;:·|*–-]+$/, "").trim();
 }
+const SPRUCH_NEBENSATZ = /,\s*(?:was|wo|wie|weil|damit|dass|wenn|denn)\s/i;
+const SPRUCH_FUERWORT = /(?<![\p{L}-])(?:uns|unser(?:e[mnrs]?)?|euch|wir|ich|ihnen|ihre[mnrs]|dich|dir|deine[mnrs]|sie)(?![\p{L}-])/iu;
+const SPRUCH_ANFANG = /^(?:einfach|immer|mehr|besser|ganz|gut|schnell(?:er)?|jetzt|näher|heute|morgen|so|hier|da|alles|zusammen|gemeinsam|willkommen|vielen|danke|herzlich(?:en)?|weil|damit|wenn|entdecken?|erleben?|genie(?:ß|ss)en?|mach(?:en|t)?)\s+(?:sie\s+)?/iu;
+const SPRUCH_MEHR = /^(?:mehr|alles)\s+\S+\s+(?:für|als|zum|zur|im|aus)(?!\p{L})/iu;
+const SPRUCH_ENDE = /\s(?:ver|be|ge|er|ent)\p{Ll}{3,}(?:t|en)$/u, KEIN_SPRUCH_ENDE = /(?:schaft|heit|keit|amt|markt|dienst|anstalt|rat|stift|gericht)$/;
+const SATZ_WORT = /(?<!\p{L})(?:informieren|möchten|können|finden|erhalten|haben|hat|ist|sind|wird|werden|wurden?|bitte|nicht|auch|noch|sowie|hiermit|anbei)(?!\p{L})/u;
+function istWerbespruch(wert) {
+  if (globalThis.__werbespruchAlt) return false;
+  const s = wert.replace(/\s+/g, " ").trim();
+  if (!/\s/.test(s) || RECHTSFORM_ENDE.test(s) || RECHTSFORM.test(s) || GEBIET.test(s)) return false;
+  return /\p{L}[!?]$/u.test(s) && s.split(" ").length >= 4 || // „Praxis Dr. Muster?“ ist ein Lesefehler
+  SPRUCH_NEBENSATZ.test(s) || SPRUCH_FUERWORT.test(s) || /^\p{Ll}/u.test(s.slice(SPRUCH_ANFANG.exec(s)?.[0].length ?? s.length)) || SPRUCH_MEHR.test(s) || SATZ_WORT.test(s) || SPRUCH_ENDE.test(s) && !KEIN_SPRUCH_ENDE.test(s);
+}
+const nieAbsender = (s) => istTabellenkopf(s) || istWerbespruch(s);
+const ROLLE_STATT_NAME = /(?<!\p{L})(?:\p{L}+-?)?(?:kund(?:e|en|in|innen))$|^(?:mitglied(?:er)?|nutzer(?:in)?|teilnehmer(?:in)?|abonnent(?:in)?|interessent(?:in)?|versicherte[nr]?|verbraucher(?:in)?|vertragspartner(?:in)?)$|-(?:mitglied|nutzer(?:in)?|leser(?:in)?|partner(?:in)?|mieter(?:in)?|teilnehmer(?:in)?|abonnent(?:in)?)$/iu;
+const istRolle = (name) => !globalThis.__werbespruchAlt && name.replace(/^(?:herrn?|frau|familie)\s+/i, "").trim().split(/\s+/).some((x) => ROLLE_STATT_NAME.test(x));
 const tabellenkopfAlt = () => !!globalThis.__tabellenkopfAlt;
 const KOPF_WORT = /^(brutto|netto|steuerklasse|stkl\.?|anteil|anteile|tage|summe|betrag|beträge|lohnart|bezeichnung|menge|faktor|satz|abzüge|abzug|bezüge|monat|jahr|kumuliert|gesamt|arbeitgeber|arbeitnehmer|ag|an|kv|rv|av|pv|uv|sv|lst|kist|soli|solz|st|kirchensteuer|lohnsteuer|einheit|stunden|std\.?|zuschlag|zulage|freibetrag|kinder|kinderfreibetrag|konfession|gruppe|schlüssel|pgr|bgr)$/i;
 function istTabellenkopf(s) {
@@ -767,7 +783,7 @@ function istArbeitsagentur(kopf) {
   return !/ärztlicher dienst/i.test(z.slice(0, 12).join(" ")) && z.slice(0, 3).some((x, i) => /^(?:[^\s]{1,3}\s+){0,2}(?:Bundesagentur für Arbeit|Agentur für Arbeit|Jobcenter)(?!\p{L})/iu.test(x) && !/^(?:an|zu)\s/i.test(x) && !/^an(?: (?:die|das))?:?$/i.test(z[i - 1] || ""));
 }
 function absenderSauber(s) {
-  if (istTabellenkopf(s)) return "unbekannt";
+  if (nieAbsender(s)) return "unbekannt";
   if (/^(ausdruck der\s+)?(elektronischen?\s+)?lohn\s*steuer\s*-?\s*(karte|bescheinigung)\b/i.test(s.trim())) return "unbekannt";
   if (!absenderSchnittAlt()) s = absenderSchnitt(s);
   s = s.replace(/^\s*(?!(?:an|zu|im|am|in)\s)(?:[^\s]{1,2}\s+){1,2}(?=(?:Bundesagentur für Arbeit|Agentur für Arbeit|Jobcenter|Familienkasse|Deutsche Rentenversicherung|Finanzamt)(?![\p{L}]))/iu, "");
@@ -801,12 +817,15 @@ export {
   isoDatum,
   istArbeitsagentur,
   istNamensWort,
+  istRolle,
   istTabellenkopf,
+  istWerbespruch,
   jahrVoll,
   kaestchenDatum,
   kennzeichenImText,
   nameAusZeile,
   nameInZeile,
+  nieAbsender,
   ocrRand,
   ruecksendeZeile
 };

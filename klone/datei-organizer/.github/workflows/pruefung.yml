@@ -576,6 +576,13 @@ jobs:
           node tests/vorbild-angebot-probe.mjs
           node tools/ci/gegenprobe.mjs tests/vorbild-angebot-probe.mjs --wurzel "$RUNNER_TEMP/alt-0456"
           node tools/ci/gegenprobe.mjs scripts/run-vorbild-wandern-tests.mjs --wurzel "$RUNNER_TEMP/alt-0456"
+      - name: 0.4.61 – Ablegen sichtbar, Fertiges nie noch einmal anbieten, Private Akte ohne Frist, Werbespruch nie Absender (Gegenprobe 0.4.60 e748366 muss ROT sein)
+        run: |
+          node tests/ablegen-probe.mjs
+          git fetch -q --depth 1 origin e748366d774f913567c245def30988f374aef2d6
+          mkdir -p "$RUNNER_TEMP/alt-0460" && git archive e748366d774f913567c245def30988f374aef2d6 app lib src stapel-werkzeug testdaten package.json | tar -x -C "$RUNNER_TEMP/alt-0460" && ln -sfn "$PWD/node_modules" "$RUNNER_TEMP/alt-0460/node_modules"
+          node tools/ci/gegenprobe.mjs tests/ablegen-probe.mjs --wurzel "$RUNNER_TEMP/alt-0460"
+          node tools/ci/gegenprobe.mjs scripts/run-spruch-tests.mjs --wurzel "$RUNNER_TEMP/alt-0460"
       - name: 0.4.60 – Übergabe ohne Auflisten je Brief, nur Ausgewähltes, Abbrechen, Archivnummern (Gegenprobe 0.4.59 7c64dc4 muss ROT sein)
         run: |
           node tests/uebergabe-probe.mjs
@@ -704,6 +711,8 @@ jobs:
         run: sudo rm -f /etc/apt/sources.list.d/*microsoft* && npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Speicher-Probe (94 Stapel ≈ 600 MB, Arbeitsordner, App-Speicher < 50 MB, Pausen, Freigeben)
         run: node tests/speicher-probe.mjs
+      - name: Speicher-Probe – Selbst-Gegenprobe (eine kaputte Datei) muss ROT sein
+        run: DO_SPEICHER_N=12 node tools/ci/gegenprobe.mjs tests/speicher-probe.mjs --kaputt
       - name: Speicher-Probe – Gegenprobe gegen 3231e03 (vor 2.28.121) muss ROT sein
         run: |
           git fetch -q --depth 1 origin 3231e030ed1cce4d3ae634db6596302ebb7996d6

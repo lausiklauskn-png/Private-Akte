@@ -2,6 +2,7 @@
 // nicht mehr sauber). Gegen die gebaute App, nur erfundene Dateien: Stapel aus den Testbriefen, je Seite mit Fülldaten auf ≈ 6,5 MB gebracht.
 // Der Ordner der App (FamilyFolders, wie die Familienakte ihn dem Organizer gibt) ist nachgestellt, Dateien und Arbeitsordner liegen in Node.
 //   node tests/speicher-probe.mjs                      → grün
+//   node tests/speicher-probe.mjs --kaputt             → Selbst-Gegenprobe: eine Datei ist keine PDF, „0 unlesbar“ muss ROT werden
 //   node tests/speicher-probe.mjs --wurzel <alter Stand> → Gegenprobe (3231e03): muss ROT werden
 import { createServer } from "node:http";
 import { readFile, stat, readdir } from "node:fs/promises";
@@ -37,6 +38,7 @@ async function stapel(i) {
 }
 const N = Number(process.env.DO_SPEICHER_N) || 94;
 const gross = new Map(); for (let i = 0; i < N; i++) gross.set(`Scan_${String(i + 1).padStart(3, "0")}.pdf`, await stapel(i));
+if (process.argv.includes("--kaputt")) gross.set("Scan_003.pdf", Buffer.from("%PDF-1.4 erfunden und kaputt"));
 const summe = [...gross.values()].reduce((n, b) => n + b.length, 0);
 console.log(`${N} erfundene Stapel, zusammen ${(summe / MB).toFixed(0)} MB (${briefe.length} Testbriefe als Vorlage)`);
 const klein = new Map([["Scan_000.pdf", Buffer.from(await (async () => { const d = await PDFDocument.create(); const [s] = await d.copyPages(briefe[0], [0]); d.addPage(s); return d.save(); })())]]);
@@ -136,8 +138,11 @@ try {
   const los2 = await p.locator("[data-nachtlauf-starten]:visible").first().click({ timeout: 3000 }).then(() => true, () => false);
   await p.waitForSelector('[data-nachtlauf="fertig"]', { timeout: los2 ? 1800000 : 1000 }).catch(() => {});
   const ergebnis = await zeile(p);
-  const briefeZahl = Number(ergebnis.match(/→ (\d+) Brief/)?.[1] || 0), unlesbar = Number(ergebnis.match(/(\d+) unlesbar/)?.[1] || -1);
-  soll(`Lauf vollständig: „${ergebnis.split("\n")[0].trim().slice(0, 70)}“ (≥ ${N} Briefe, 0 unlesbar)`, new RegExp(`${N} Dateien →`).test(ergebnis) && briefeZahl >= N && unlesbar === 0);
+  const briefeZahl = Number(ergebnis.match(/→ (\d+) Brief/)?.[1] || 0);
+  // seit 0.4.61 steht „unlesbar“ nur da, wenn es etwas gibt: die Zahl kommt darum aus dem gespeicherten Stand des Laufs, die Zeile muss dazu passen (fehlt der Stand, ist es rot)
+  const lauf = await p.evaluate(() => JSON.parse(localStorage.getItem("do-nachtlauf-v1") || "null")).catch(() => null);
+  const unlesbar = Array.isArray(lauf?.unlesbar) ? lauf.unlesbar.length : -1, inZeile = Number(ergebnis.match(/(\d+) unlesbar/)?.[1] || 0);
+  soll(`Lauf vollständig: „${ergebnis.split("\n")[0].trim().slice(0, 70)}“ (≥ ${N} Briefe, ${unlesbar} unlesbar im Stand, ${inZeile} in der Zeile, Stand über ${lauf?.gesamt} Dateien)`, new RegExp(`${N} Dateien →`).test(ergebnis) && briefeZahl >= N && lauf?.gesamt === N && unlesbar === 0 && inZeile === 0);
   const k1 = await kopien(p);
   soll(`App-Speicher nach dem Lauf < 50 MB (${(k1.bytes / MB).toFixed(1)} MB in ${k1.zahl} Kopien, Ordner ${(summe / MB).toFixed(0)} MB)`, k1.bytes < 50 * MB && k1.zahl >= 0);
   soll("Kein Original aus dem gewählten Ordner kopiert", !k1.schluessel.some((s) => gross.has(s) || klein.has(s)));
