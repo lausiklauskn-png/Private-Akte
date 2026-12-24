@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Viele Übergaben aus dem Pro-Tresor (24.12.2026, HS-WPP; am Tablet stand die Übergabe bei „0 von 557“) – Zweig `claude/pa-0968-uebergabe`, für 0.9.68 (Code 158), nicht ausgegeben
+## Viele Übergaben aus dem Pro-Tresor (24.12.2026, HS-WPP; am Tablet stand die Übergabe bei „0 von 557“) – Zweig `claude/pa-0968-uebergabe` (PR #279), Fassung 0.9.68 (Code 158), nicht ausgegeben
 
 - **Holen:** gelesen wird vorher nur noch die Sortierung; Name, Größe und Prüfsumme stehen im Vertrag (`organizer.ausTresor`), jede Datei kommt erst beim Ablegen einzeln. Vorher lagen alle zugleich im Speicher.
 - **Ablegen in Häppchen zu 25** (`TRESOR_HAPPEN`): jedes liegt fertig samt Akte in der Akte, bevor seine Marken gesetzt werden; die Sortierung bekommt ihre Marke zuletzt. Endet die App mittendrin, kommt genau der Rest wieder.
