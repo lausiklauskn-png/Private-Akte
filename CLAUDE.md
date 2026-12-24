@@ -41,6 +41,19 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Was habe ich gekauft (24.12.2026, HS-GELD; Klaus: „sodass ich am Ende eine Liste habe von den Dingen, die ich eingekauft habe … als Serienscan, also als Stapel“) – Zweig `claude/pa-haushaltsbuch-2`, für 0.9.70, **Fassung noch nicht erhöht**, nicht ausgegeben
+
+- **Artikel** liest der Bon-Leser aus Mein-Rezeptbuch (Klon `rezeptbuch` @ `ebf8b2a`, nur `bon.mjs`, `kosten.mjs`, `LICENSE`; Verbesserungen dort), `src/haushalt/artikel.ts` rechnet in Cent und hält sie gegen die Endsumme. **Regel: der Rest steht als „Nicht gelesen“ da, nie erfunden; Artikel berichtigen ändert nie den Betrag der Buchung.**
+  Sie liegen an der Buchung (`artikel`: n, a, c, m, e, x = Pfand/Tüte), eigene Namen im Datensatz „Haushaltsbuch“ (`namen`, bleiben bei „neu anfangen“). Bons aus 0.9.69 werden einmal nachgelesen (`artikelNachtragen`).
+- **Reiter „Einkäufe“:** Monatsliste je Ware, Suche über alle Monate, günstigster Einkauf, „So nennen“, Tabelle.
+- **Stapel und mehrere Bons auf einem Blatt** (`src/haushalt/blatt.ts`, nur aus der Lage der Wörter: `seitenWorte` in `src/text-lesen.ts`): getrennt wird nur, wo beide Teile für sich ein Bon mit eigener Endsumme sind; Kartenbeleg und zweite Seite eines langen Bons gehören dazu.
+  Vorher galt ein Stapel als ein Bon. Schlüssel je Bon „Unterlage#Nummer“, an der Buchung `teil` und `seite`.
+- **Offene Fragen sind gemerkt** (`offen` im Datensatz): ein Stapel wird nie zweimal gelesen. Alle Bons eines Durchgangs sind EIN Schreiben (`aufnehmen`).
+- **Prüfcode der Kasse** (QR „V0;…“, `src/haushalt/code.ts`, `vendor/jsqr` 1.4.0 Apache-2.0, erst beim Gebrauch geladen): nur wenn der Text nicht reicht und genau ein Code auf der Seite steht; gemerkt werden nur Betrag, Zahlart, Tag.
+- Im Portemonnaie lassen sich mehrere Dateien auf einmal wählen. Die Meldung klebt nicht mehr oben (am Handy lag sie halb unter dem Kopf).
+- **Grenzen:** höchstens 60 Seiten je Datei; ein Bon zählt als Ganzes in ein Fach; echte Bons, echter Scanner und Gerät ungeprüft, ebenso ob ein Prüfcode vom Thermopapier bei 200 bis 300 dpi lesbar ist. Einkaufsliste erst nach Runde 3.
+- Proben `tests/einkauf-rechnen.mjs` 32 (GEGEN=1…3 → rot, Job `klone`), `tests/einkauf-0970.cjs` 41 (GEGEN=1…3 → rot, Job `datenschutz`), Fotos `docs/vorschau/einkauf-0970/`. **Beim Erhöhen der Fassung noch:** Abschnitt „Neu in 0.9.70“ in `was-kann.html`.
+
 ## Haushaltsbuch im Portemonnaie, Runde 1 (24.12.2026, HS-GELD; Klaus: „ganz einfach, aber perfekt … komplettes Haushaltsbuch im Portemonnaie“) – Zweig `claude/pa-haushaltsbuch-1`, Fassung 0.9.69 (Code 159), nicht ausgegeben
 
 - **Plan** mit allen sieben Runden und Klaus' Entscheidungen: `docs/PLAN_2026-12-24_HAUSHALTSBUCH.md`. **⛔ Nie Klaus' Bank, Beträge oder Belege in Repo, Proben oder Nachrichten; die App löst nie eine Zahlung aus.**

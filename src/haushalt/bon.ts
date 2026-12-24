@@ -87,6 +87,10 @@ export function bonAuswerten(text: string, heute: string): Bon {
   if (c === 0) { c = null; summeSicher = false; grund = "Endsumme ist null"; }
   return { istBon, cent: c === null ? null : Math.abs(c), summeSicher, zahlart, laden, tag, rueckgabe, grund };
 }
+/** Wie viele Endsummen stehen da (Summenwort mit Betrag, auch zwei in einer Zeile, wenn Bons nebeneinander lagen)? */
+export const summenZahl = (t: string) => t.split("\n").filter((z) => !NIE.test(z)).reduce((n, z, _i, l) => n + (z.match(new RegExp(SUMME.source, "gi"))?.length && (betraege(z).length || betraege(l[_i + 1] || "").length) ? z.match(new RegExp(SUMME.source, "gi"))!.length : 0), 0);
+/** Lohnt es sich, nach mehreren Bons zu sehen? Zwei Summenwörter und mehr als ein Betrag dabei. */
+export const stapelVerdacht = (t: string) => { const w = t.match(new RegExp(SUMME.source, "gi")); return !!w && w.length >= 2 && BONZEICHEN.filter((m) => m.test(t)).length >= 2 && !/zahlbar bis|kontoauszug|mahnung|gehaltsabrechnung/i.test(t); };
 /** Könnte das ein Bon sein? Billige Vorprüfung am ganzen Text, bevor die Datei selbst gelesen wird. */
 export const bonVerdacht = (t: string) => SUMME.test(t) && !KEIN_BON.test(t) && t.length < 12000 && BONZEICHEN.filter((m) => m.test(t)).length >= 2;
 /** Darf ohne Nachfrage gezählt werden? Alles muss klar sein: Bon, Summe, Zahlart, Tag, keine Rückgabe. */

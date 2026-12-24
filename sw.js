@@ -44,7 +44,7 @@ self.addEventListener('fetch', event => {
       const frisch = await fetch(request.mode === 'navigate' ? request.url : request, {cache:'no-cache'});
       /* Die Texterkennung (rund 5,5 MB) kommt beim ersten Gebrauch in den Vorrat, nicht schon beim Installieren. */
       /* Die Klone im Rahmen (Datei-Organizer, Workflow PDF) kommen ebenso beim Gebrauch in den Vorrat; ihre Filme nicht (zu groß). */
-      if (frisch.ok && frisch.status === 200 && (DATEIEN.includes(key) || key.includes('/vendor/tesseract/') || key.includes('/vendor/textkern/') || (KLONE.some(k => key.includes(k)) && !/\.(mp4|webm)$/.test(key)))) cache.put(key, frisch.clone());
+      if (frisch.ok && frisch.status === 200 && (DATEIEN.includes(key) || key.includes('/vendor/tesseract/') || key.includes('/vendor/textkern/') || key.includes('/vendor/jsqr/') || (KLONE.some(k => key.includes(k)) && !/\.(mp4|webm)$/.test(key)))) cache.put(key, frisch.clone());
       return frisch;
     } catch (fehler) {
       const da = await cache.match(key);

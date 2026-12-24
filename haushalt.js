@@ -1,8 +1,8 @@
-/* Haushaltsbuch im Portemonnaie (0.9.69, Klaus 24.12.2026: „ganz einfach, aber perfekt“). Drei Ansichten: Übersicht (wofür), Buchungen, Konto.
+/* Haushaltsbuch im Portemonnaie (0.9.69, Klaus 24.12.2026: „ganz einfach, aber perfekt“). Vier Ansichten: Übersicht (wofür), Buchungen, Einkäufe (was, 0.9.70), Konto.
    Gerechnet und gespeichert wird in `T().haushalt` (src/haushalt.ts, Rechenteil src/haushalt/). Hier nur die Oberfläche; Kontoauszug und Konten
    bleiben in app.js (`pmBank`). Lädt nach app.js und benutzt dessen Bausteine (T, esc, ic, A, toast, stadtNeu, pm). */
-const hb = { l:null, tab:(() => { try { return ({buchungen:'buchungen', bank:'konto', konto:'konto'})[localStorage.getItem('pa_pm_fach')] || 'uebersicht'; } catch { return 'uebersicht'; } })(),
-  offen:null, fach:null, fachStift:null, form:null, meldung:null, fragen:[], ohneStart:false, prueft:false, bon:null, bonText:'', bonLesung:null, liest:false, frageNr:0 };
+const hb = { l:null, tab:(() => { try { return ({buchungen:'buchungen', einkaeufe:'einkaeufe', bank:'konto', konto:'konto'})[localStorage.getItem('pa_pm_fach')] || 'uebersicht'; } catch { return 'uebersicht'; } })(),
+  offen:null, fach:null, fachStift:null, form:null, meldung:null, fragen:[], ohneStart:false, prueft:false, bon:null, bonText:'', bonLesung:null, liest:false, frageNr:0, lauf:'', artikel:null, ware:null, such:'', sort:'betrag' };
 const H = () => T().haushalt;
 const hbEuro = c => H().euro(c), hbZahl = c => hbEuro(c).replace(/\s?€/, ''), hbVor = c => (c < 0 ? '− ' : '+ ') + hbEuro(Math.abs(c));
 const TAKT = [[1, 'monatlich'], [3, 'alle drei Monate'], [6, 'halbjährlich'], [12, 'jährlich']];
@@ -23,13 +23,31 @@ const hbInsBild = () => { const m = hb.meldung && document.querySelector('#hb-me
 const hbRueck = ids => ({ wort:'Rückgängig', tun:() => hbTun(() => H().entfernen(ids), 'Rückgängig gemacht.') });
 
 /* ---------- Bons, die auf irgendeinem Weg in die Akte kamen ---------- */
-async function hbBons(){
-  if (!T() || !H || !T().haushalt || hb.prueft) return; hb.prueft = true;
-  try { const r = await H().bonsPruefen(), alt = JSON.stringify(hb.fragen); hb.fragen = r.fragen; hb.frageNr = 0;
+const hbLauf = t => { hb.lauf = t; const e = document.querySelector('#hb-lauf'); if (e) { e.textContent = t ? t + ' …' : ''; e.hidden = !t; } };
+const hbZahlWort = (n, eins, viele) => n === 1 ? `1 ${eins}` : `${n} ${viele}`;
+async function hbBons(nur){
+  if (!T() || !H || !T().haushalt || hb.prueft) return null; hb.prueft = true; let r = null;
+  try { r = await H().bonsPruefen(nur, hbLauf); const alt = JSON.stringify(hb.fragen); hb.fragen = r.fragen; hb.frageNr = 0; hbLauf('');
     if (r.gezaehlt.length) { const n = r.gezaehlt, t = n.length === 1 ? `Bon gezählt: ${n[0].titel}, ${hbEuro(-n[0].cent)}.` : `${n.length} Bons gezählt, zusammen ${hbEuro(-n.reduce((a, x) => a + x.cent, 0))}.`;
-      if (s.offen === 'geld') { await pmLaden(false); hb.meldung = { text:t, knoepfe:n.length === 1 ? [hbRueck(n.map(x => x.id))] : [] }; } else toast(t); }
+      if (s.offen === 'geld') { await pmLaden(false); hb.meldung = { text:t, knoepfe:[hbRueck(n.map(x => x.id))] }; } else toast(t); }
     if (s.offen === 'geld') { if (r.gezaehlt.length || JSON.stringify(hb.fragen) !== alt) stadtNeu(); } else { const e = document.querySelector('.ak-z[data-k=geld] em'); if (e && hb.fragen.length) e.textContent = hb.fragen.length === 1 ? '1 Frage' : hb.fragen.length + ' Fragen'; }
-  } catch { /* beim nächsten Öffnen wieder */ } finally { hb.prueft = false; }
+    if (!hb.nachgetragen) { hb.nachgetragen = true; void hbArtikelNach(); }
+  } catch { /* beim nächsten Öffnen wieder */ } finally { hb.prueft = false; hbLauf(''); }
+  return r;
+}
+/* Bons, die 0.9.69 schon gezählt hat: ihre Artikel im Hintergrund nachlesen, in kleinen Schritten. */
+async function hbArtikelNach(){
+  try { for (let i = 0; i < 40 && await H().artikelNachtragen(); i++) await new Promise(ja => setTimeout(ja, 400));
+    if (s.offen === 'geld' && hb.tab === 'einkaeufe') { await hbLaden(); stadtNeu(); } } catch { /* beim nächsten Start weiter */ }
+}
+/* Mehrere Dateien oder ein Stapel in einer Datei: ablegen, dann denselben Weg wie jeder Bon in der Akte. */
+async function hbBonDateien(dateien, gelesen){
+  hb.bon = null; hb.liest = true; hb.meldung = null; stadtNeu(); const ids = []; let leer = 0;
+  try { for (const [i, f] of dateien.entries()) { if (dateien.length > 1) hbLauf(`Datei ${i + 1} von ${dateien.length}`); const r = gelesen && !i ? gelesen : await H().bonLesen(f).catch(() => null); if (!r?.text) leer++; ids.push(await H().bonAblegen(f, r?.text || '', r?.bon || {})); }
+    while (hb.prueft) await new Promise(ja => setTimeout(ja, 200)); const vor = hb.fragen.length, r = await hbBons(ids); hb.liest = false; if (!r) { stadtNeu(); return toast('Die Bons liegen in der Akte und werden beim nächsten Öffnen gelesen.'); }
+    const n = r.gezaehlt.length, fr = Math.max(0, r.fragen.length - vor), teile = [n ? `${hbZahlWort(n, 'Bon', 'Bons')} gezählt, zusammen ${hbEuro(-r.gezaehlt.reduce((a, x) => a + x.cent, 0))}` : '', fr ? `${hbZahlWort(fr, 'Frage', 'Fragen')} offen` : '', r.alt ? `${hbZahlWort(r.alt, 'Bon', 'Bons')} von vor dem Anfang nur abgelegt` : '', leer ? `${hbZahlWort(leer, 'Datei', 'Dateien')} ohne lesbaren Text, bitte von Hand eintragen` : ''].filter(Boolean);
+    hb.meldung = { text:teile.length ? teile.join(' · ') + '.' : 'Darin war kein Bon zu erkennen. Die Datei liegt in der Akte.', knoepfe:n ? [hbRueck(r.gezaehlt.map(x => x.id))] : [] }; await pmLaden(false); stadtNeu(); hbInsBild(); echtLaden();
+  } catch (e) { hb.liest = false; hbLauf(''); stadtNeu(); toast(fehlerText(e)); }
 }
 
 /* ---------- Ansicht ---------- */
@@ -40,9 +58,9 @@ function hbAnsicht(){
   return kopf + `<div class="karte hb-oben"><div class="hb-zahlen"><span>Eingenommen<b id="hb-ein">${hbEuro(b.ein)}</b></span><span>Ausgegeben<b id="hb-aus">${hbEuro(b.aus)}</b></span><span>Übrig<b id="hb-uebrig">${hbEuro(b.uebrig)}</b></span></div>
     <div class="hb-staende">${b.staende.map(x => `<button data-a="hb-stand" data-wo="${esc(x.id)}" aria-expanded="${hb.form === 'stand:' + x.id}"><span>${esc(x.name)}</span> <b ${x.id === 'bar' ? 'id="pm-rest"' : `data-hb-konto="${esc(x.id)}"`}>${hbEuro(x.cent)}</b>${x.geschaetzt ? ' <span class="marke2 m-arbeit">geschätzt</span>' : x.bestaetigtAm ? ` <small>Auszug vom ${hbTagKurz(x.bestaetigtAm)}</small>` : ''}${x.vorgemerkt ? ` <small>davon vorgemerkt ${hbEuro(Math.abs(x.vorgemerkt))}</small>` : ''}</button>`).join('')}</div>
     ${b.rest.map(r => `<p class="hb-rest" data-hb-rest="${esc(r.wo)}">Nicht zugeordnet (${esc(r.name)}): ${hbVor(r.cent)}</p>`).join('')}${hb.form?.startsWith('stand:') ? hbStandForm(hb.form.slice(6), b) : ''}</div>
-   ${hbMeldung()}${!hb.l.buch.start ? hbStartKarte(true) : ''}${hbFrage()}
-   <div class="reiter pm-faecher" role="tablist">${[['uebersicht', 'Übersicht'], ['buchungen', 'Buchungen'], ['konto', 'Konto']].map(([t, n]) => `<button class="chip ${hb.tab === t ? 'an' : ''}" role="tab" aria-selected="${hb.tab === t}" data-a="pm-fach" data-f="${t}">${n}</button>`).join('')}</div>
-   ${hb.tab === 'buchungen' ? hbBuchungen(b) : hb.tab === 'konto' ? pmBank() + hbWeg() : hbUebersicht(b)}`;
+   <p class="hb-lauf" id="hb-lauf" role="status" ${hb.lauf ? '' : 'hidden'}>${hb.lauf ? esc(hb.lauf) + ' …' : ''}</p>${hbMeldung()}${!hb.l.buch.start ? hbStartKarte(true) : ''}${hbFrage()}
+   <div class="reiter pm-faecher" role="tablist">${[['uebersicht', 'Übersicht'], ['buchungen', 'Buchungen'], ['einkaeufe', 'Einkäufe'], ['konto', 'Konto']].map(([t, n]) => `<button class="chip ${hb.tab === t ? 'an' : ''}" role="tab" aria-selected="${hb.tab === t}" data-a="pm-fach" data-f="${t}">${n}</button>`).join('')}</div>
+   ${hb.tab === 'buchungen' ? hbBuchungen(b) : hb.tab === 'einkaeufe' ? hbEinkaeufe() : hb.tab === 'konto' ? pmBank() + hbWeg() : hbUebersicht(b)}`;
 }
 const hbMeldung = () => hb.meldung ? `<div class="hb-meldung" id="hb-meldung" role="status"><span>${esc(hb.meldung.text)}</span>${hb.meldung.knoepfe.map((k, i) => `<button class="knopf hell klein" data-a="hb-m" data-i="${i}">${esc(k.wort)}</button>`).join('')}<button class="rund klein geist" data-a="hb-m-zu" aria-label="Meldung schließen">${ic('zu')}</button></div>` : '';
 function hbStartKarte(spaeter){
@@ -62,9 +80,9 @@ function hbFrage(){
   const n = hb.fragen.length; if (!n) return ''; const f = hb.fragen[Math.min(hb.frageNr, n - 1)], zahl = n > 1 ? `<small>Frage 1 von ${n}</small>` : '';
   if (f.art === 'doppelt') return `<div class="karte hb-frage" data-hb-frage="doppelt">${zahl}<b>Ist das derselbe Betrag?</b><p>„${esc(f.titel)}“ und „${esc(f.anderer)}“ vom ${tagText(f.am)}, je ${hbEuro(Math.abs(f.cent))}</p><div class="reihe"><button class="knopf pm-knopf" data-a="hb-doppelt" data-ja="1">Ja, nur einmal zählen</button><button class="knopf pm-knopf" data-a="hb-doppelt">Nein, das sind zwei</button></div></div>`;
   const b = f.bon, viele = hb.l.konten.length > 1;
-  return `<form class="karte felder hb-frage" data-form="hb-bon" data-id="${esc(f.id)}" data-hb-frage="bon">${zahl}<b>Bon: ${esc(f.titel)}</b><span>${esc(f.grund)}</span>
+  return `<form class="karte felder hb-frage" data-form="hb-bon" data-id="${esc(f.id)}" data-hb-frage="bon">${zahl}<b>Bon: ${esc(f.titel)}${f.teil ? ` <small>(${f.teil}. im Stapel, Seite ${f.seite})</small>` : ''}</b><span>${esc(f.grund)}</span>
     <div class="hb-zwei"><label>Betrag<input class="feld" name="b" inputmode="decimal" autocomplete="off" value="${b.cent ? esc(hbZahl(b.cent)) : ''}"></label><label>Tag<input class="feld" type="date" name="am" value="${esc(b.tag || hb.l.heute)}"></label></div>
-    <div class="reihe" style="margin:0"><button class="knopf pm-knopf" name="art" value="bar">Bar bezahlt</button>${hb.l.konten.map(k => `<button class="knopf pm-knopf" name="art" value="karte" data-wo="${esc(k.id)}">Mit Karte${viele ? `, ${esc(k.name)}` : ''}</button>`).join('')}${b.rueckgabe ? [{ id:'bar', name:'bar' }, ...hb.l.konten.map(k => ({ id:k.id, name:viele ? `auf ${k.name}` : 'auf das Konto' }))].map(k => `<button class="knopf pm-knopf" name="art" value="zurueck" data-wo="${esc(k.id)}">Geld zurück, ${esc(k.name)}</button>`).join('') : ''}<button class="knopf hell" name="art" value="nicht">Nicht zählen</button><button class="knopf hell" type="button" data-a="hb-ansehen" data-id="${esc(f.id)}">Bon ansehen</button></div></form>`;
+    <div class="reihe" style="margin:0"><button class="knopf pm-knopf" name="art" value="bar">Bar bezahlt</button>${hb.l.konten.map(k => `<button class="knopf pm-knopf" name="art" value="karte" data-wo="${esc(k.id)}">Mit Karte${viele ? `, ${esc(k.name)}` : ''}</button>`).join('')}${b.rueckgabe ? [{ id:'bar', name:'bar' }, ...hb.l.konten.map(k => ({ id:k.id, name:viele ? `auf ${k.name}` : 'auf das Konto' }))].map(k => `<button class="knopf pm-knopf" name="art" value="zurueck" data-wo="${esc(k.id)}">Geld zurück, ${esc(k.name)}</button>`).join('') : ''}<button class="knopf hell" name="art" value="nicht">Nicht zählen</button><button class="knopf hell" type="button" data-a="hb-ansehen" data-id="${esc(f.id.split('#')[0])}" data-seite="${f.seite > 1 ? f.seite : ''}">Bon ansehen</button></div></form>`;
 }
 
 /* ---------- Übersicht: Fächer, Regelmäßiges ---------- */
@@ -113,8 +131,30 @@ function hbAuf(b){
   const auszug = !!b.auszug || (b.stand === 'bestaetigt' && !b.erzeugt);
   return `<form class="felder hb-innen" data-form="hb-buchung" data-id="${esc(b.id)}"><div class="hb-zwei"><label>Wo oder was?<input class="feld" name="t" value="${esc(b.titel)}" maxlength="200" autocomplete="off"></label>${auszug ? '' : `<label>Betrag<input class="feld" name="b" inputmode="decimal" autocomplete="off" value="${esc(hbZahl(Math.abs(b.cent)))}"></label><label>Tag<input class="feld" type="date" name="am" value="${esc(b.am)}"></label>`}
     ${b.cent < 0 && !b.umbuchung ? `<label>Fach${hbFachWahl(H().fach(hb.l, b))}</label>` : ''}${auszug || b.erzeugt || b.umbuchung ? '' : `<label>Bezahlt mit${hbOrtWahl(b.wo)}</label>`}</div>
-    <div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit" style="flex:1">Speichern</button>${b.bon ? `<button class="knopf hell" type="button" data-a="hb-ansehen" data-id="${esc(b.bon)}">Bon ansehen</button>` : ''}${b.auszug ? `<button class="knopf hell" type="button" data-a="hb-ansehen" data-id="${esc(b.auszug)}">Auszug ansehen</button>` : ''}${b.erzeugt ? `<button class="knopf hell" type="button" data-a="hb-auslassen" data-r="${esc(b.regel)}">Diesmal nicht</button>` : `<button class="knopf hell" type="button" data-a="pm-weg" data-id="${esc(b.id)}">Herausnehmen</button>`}</div></form>`;
+    <div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit" style="flex:1">Speichern</button>${b.bon ? `<button class="knopf hell" type="button" data-a="hb-ansehen" data-id="${esc(b.bon)}" data-seite="${b.seite || ''}">Bon ansehen</button>` : ''}${b.auszug ? `<button class="knopf hell" type="button" data-a="hb-ansehen" data-id="${esc(b.auszug)}">Auszug ansehen</button>` : ''}${b.erzeugt ? `<button class="knopf hell" type="button" data-a="hb-auslassen" data-r="${esc(b.regel)}">Diesmal nicht</button>` : `<button class="knopf hell" type="button" data-a="pm-weg" data-id="${esc(b.id)}">Herausnehmen</button>`}</div></form>${hbArtikelListe(b)}`;
 }
+/* ---------- Was habe ich gekauft ---------- */
+const hbMenge = x => x.e === 'g' && x.m && x.a === 1 ? `${String(x.m).replace('.', ',')} g` : x.a === 1 ? '' : `${String(x.a).replace('.', ',')} ×`;
+function hbArtikelListe(b){
+  if (b.cent >= 0 || b.umbuchung || b.erzeugt || (!b.bon && !b.artikel?.length)) return ''; const l = b.artikel || [], rest = H().artikelRest(l, b.cent), form = (x, nr) => `<form class="felder hb-klein" data-form="hb-artikel" data-id="${esc(b.id)}" data-nr="${nr}"><div class="hb-drei"><label>Was?<input class="feld" name="n" maxlength="80" autocomplete="off" value="${esc(x?.n || '')}"></label><label>Anzahl<input class="feld" name="a" inputmode="decimal" autocomplete="off" value="${x ? String(x.a).replace('.', ',') : 1}"></label><label>Zusammen<input class="feld" name="b" inputmode="decimal" autocomplete="off" value="${x ? esc(hbZahl(x.c)) : rest > 0 ? esc(hbZahl(rest)) : ''}"></label></div>
+    <div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit" style="flex:1">Speichern</button>${x ? `<button class="knopf hell" type="button" data-a="hb-artikel-weg" data-id="${esc(b.id)}" data-nr="${nr}">Weg</button>` : ''}<button class="knopf hell" type="button" data-a="hb-artikel" data-k="">Abbrechen</button></div></form>`;
+  return `<div class="hb-innen hb-artikel"><b>Gekauft</b>${l.map((x, nr) => { const k = `${b.id}:${nr}`; return `<button class="hb-posten ${x.x ? 'neben' : ''}" data-a="hb-artikel" data-k="${esc(k)}" aria-expanded="${hb.artikel === k}"><span>${hbMenge(x) ? `<small>${hbMenge(x)}</small> ` : ''}${esc(x.n)}</span><span class="hb-cent">${hbEuro(x.c)}</span></button>${hb.artikel === k ? form(x, nr) : ''}`; }).join('')}
+    ${l.length && rest ? `<p class="hb-rest" data-hb-offen>${rest > 0 ? 'Nicht gelesen' : 'Zu viel gelesen'}: ${hbEuro(Math.abs(rest))}</p>` : ''}${hb.artikel === b.id + ':neu' ? form(null, 'neu') : `<button class="knopf hell klein" data-a="hb-artikel" data-k="${esc(b.id)}:neu">${ic('plus')} Artikel</button>`}</div>`;
+}
+function hbWarenListe(){
+  const w = H().waren(hb.l, hb.such.trim() ? null : pm.monat), wort = hb.such.toLocaleLowerCase('de').trim(), l = w.waren.filter(x => !wort || wort.split(/\s+/).every(t => x.name.toLocaleLowerCase('de').includes(t))).sort((a, b) => hb.sort === 'name' ? a.name.localeCompare(b.name, 'de') : b.c - a.c || a.name.localeCompare(b.name, 'de'));
+  const zahl = x => x.a > 1 ? `${String(Math.round(x.a * 100) / 100).replace('.', ',')} ×` : '1 ×';
+  return `${l.slice(0, 300).map(x => { const auf = hb.ware === x.k; return `<button class="zeile hb-buchung hb-ware" data-a="hb-ware" data-k="${esc(x.k)}" aria-expanded="${auf}"><span class="mitte"><strong>${esc(x.name)}</strong><small>${zahl(x)} · zuletzt ${hbTagKurz(x.kaeufe[0].am)} ${esc(x.kaeufe[0].laden)}</small></span><span class="hb-cent">${hbEuro(x.c)}</span></button>${auf ? hbWareAuf(x) : ''}`; }).join('') || `<p class="leer">${wort ? 'Nichts gefunden.' : 'Noch keine Artikel in diesem Monat.'}</p>`}
+    ${wort ? '' : `${w.neben ? `<p class="lesestand">Pfand, Tüten und Rabatte: ${hbEuro(w.neben)}</p>` : ''}${w.rest ? `<p class="lesestand" data-hb-offen>Auf Bons nicht gelesen: ${hbEuro(w.rest)}</p>` : ''}${w.ohne ? `<p class="lesestand">Ausgaben ohne Artikel: ${hbEuro(w.ohne)}</p>` : ''}`}`;
+}
+function hbWareAuf(x){
+  const alle = H().waren(hb.l, null).waren.find(w => w.k === x.k) || x, preise = alle.kaeufe.map(k => ({ ...k, p:H().stueckpreis(k) })), gleich = preise.filter(k => k.p && k.p.je === preise[0].p?.je), billig = gleich.length > 1 ? gleich.reduce((a, k) => k.p.cent < a.p.cent ? k : a) : null;
+  return `<div class="hb-innen">${billig && gleich.some(k => k.p.cent !== billig.p.cent) ? `<p class="lesestand" style="margin:0 0 4px">Am günstigsten: ${hbEuro(billig.p.cent)} je ${billig.p.je}, ${esc(billig.laden)}, ${tagText(billig.am)}</p>` : ''}
+    ${preise.slice(0, 30).map(k => `<button class="hb-posten" data-a="hb-zum-kauf" data-id="${esc(k.buchung)}" data-am="${k.am}"><span>${tagText(k.am)} · ${esc(k.laden)}${hbMenge(k) || k.p?.je === 'kg' ? ` <small>${hbMenge(k)}${k.p ? `, ${hbEuro(k.p.cent)} je ${k.p.je}` : ''}</small>` : ''}</span><span class="hb-cent">${hbEuro(k.c)}</span></button>`).join('')}
+    <form class="reihe" data-form="hb-ware" data-name="${esc(x.name)}" style="margin:6px 0 0"><input class="feld" name="n" maxlength="60" autocomplete="off" aria-label="So soll es in der Liste heißen" value="${esc(x.name)}" style="flex:1"><button class="knopf hell" type="submit">So nennen</button></form></div>`;
+}
+const hbEinkaeufe = () => `<div class="reihe hb-such"><input class="feld" id="hb-suche" type="search" placeholder="Was suchst du?" aria-label="In allen Einkäufen suchen" value="${esc(hb.such)}" autocomplete="off"><button class="chip" data-a="hb-sort" aria-label="Reihenfolge ändern">${hb.sort === 'name' ? 'A bis Z' : 'Nach Betrag'}</button></div>
+  <div class="liste" id="hb-waren">${hbWarenListe()}</div><button class="knopf hell klein" style="margin-top:12px" data-a="hb-waren-tabelle">Liste als Tabelle</button>`;
 const hbWeg = () => `<div class="karte" style="margin-top:12px"><b>Weg nach außen</b><p style="font-size:13px;color:var(--muted);margin:4px 0 10px">Der Monat geht als Datei an BookLedgerPro.${pm.gegeben[pm.monat] ? ` <span class="marke2 m-ok">${MONATE[+pm.monat.slice(5, 7) - 1]} übergeben</span>` : ''}</p>
   <div class="reihe" style="margin:0"><button class="knopf pm-knopf" style="flex:2" data-a="an-bookledger">${ic('hinaus')} An BookLedgerPro geben</button><button class="knopf pm-knopf" style="flex:1" data-a="pm-tabelle">Als Tabelle</button></div></div>
   <button class="knopf hell klein" style="margin-top:14px" data-a="hb-neu">Portemonnaie neu anfangen</button>`;
@@ -129,7 +169,13 @@ Object.assign(A, {
   'hb-fach': e => { hb.fach = hb.fach === e.dataset.id ? null : e.dataset.id; hb.fachStift = null; hb.offen = null; stadtNeu(); },
   'hb-fach-stift': e => { tippFertig($('fensterort')); hb.fachStift = hb.fachStift === e.dataset.id ? null : e.dataset.id || null; stadtNeu(); $('fensterort').querySelector('[data-form=hb-fach] .feld')?.focus({preventScroll:true}); },
   'hb-buchung': e => { tippFertig($('fensterort')); hb.offen = hb.offen === e.dataset.id ? null : e.dataset.id; stadtNeu(); },
-  'hb-ansehen': async e => { const id = e.dataset.id; if (!(echt.liste || []).some(d => d.id === id)) await echtLaden(); fEcht(id); },
+  'hb-ansehen': async e => { const id = e.dataset.id; if (!(echt.liste || []).some(d => d.id === id)) await echtLaden(); fEcht(id, +e.dataset.seite || undefined); },
+  'hb-artikel': e => { tippFertig($('fensterort')); hb.artikel = hb.artikel === e.dataset.k ? null : e.dataset.k || null; stadtNeu(); $('fensterort').querySelector('[data-form=hb-artikel] .feld')?.focus({preventScroll:true}); },
+  'hb-artikel-weg': e => { const b = hb.l.echte.find(x => x.id === e.dataset.id), alt = b?.artikel; if (!alt) return; const f = e.closest('form'); if (f) f.dataset.fertig = '1'; hb.artikel = null; hbTun(() => H().artikelSetzen(b.id, alt.filter((_, i) => i !== +e.dataset.nr)), 'Artikel weg. Der Betrag bleibt.', [{ wort:'Rückgängig', tun:() => hbTun(() => H().artikelSetzen(b.id, alt), 'Wieder da.') }]); },
+  'hb-ware': e => { tippFertig($('fensterort')); hb.ware = hb.ware === e.dataset.k ? null : e.dataset.k; stadtNeu(); },
+  'hb-sort': () => { hb.sort = hb.sort === 'name' ? 'betrag' : 'name'; stadtNeu(); },
+  'hb-zum-kauf': e => { pm.monat = e.dataset.am.slice(0, 7); hb.tab = 'buchungen'; hb.offen = e.dataset.id; stadtNeu(); $('fensterort').querySelector(`.hb-buchung[data-id="${CSS.escape(e.dataset.id)}"]`)?.scrollIntoView({block:'center'}); },
+  'hb-waren-tabelle': () => geben(new Blob(['\ufeff' + H().warenCsv(hb.l, pm.monat)], {type:'text/csv'}), `einkaeufe-${pm.monat}.csv`).catch(err => toast(fehlerText(err))),
   'hb-doppelt': e => { const f = hb.fragen[0]; if (!f) return; hb.fragen.shift(); hbTun(() => H().zusammen(f.id, f.andere, !!e.dataset.ja), e.dataset.ja ? 'Nur einmal gezählt.' : 'Es bleiben zwei Buchungen.'); },
   'hb-auslassen': e => { const r = e.dataset.r; hb.offen = null; hbTun(() => H().regelAuslassen(r), 'Diesmal ausgelassen.', [{ wort:'Rückgängig', tun:() => hbTun(() => H().regelAuslassen(r, false), 'Wieder da.') }]); },
   'hb-regel-weg': e => { const f = e.closest('form'); if (f) hbFormZu(f); hbTun(() => H().regelBeenden(e.dataset.id), 'Beendet. Was schon gerechnet ist, bleibt.'); },
@@ -149,6 +195,10 @@ document.addEventListener('submit', ev => { const f = ev.target, art = ev.submit
     return hbTun(() => H().bonZaehlen(id, { cent, wo, titel:q.titel, am:f.am.value }), r => r.angehaengt ? 'Der Bon hängt jetzt an der Buchung, die schon da war.' : `Gezählt: ${hbEuro(Math.abs(cent))}.`, r => r.angehaengt ? [] : [hbRueck([r.id])]); }
   if (form === 'hb-fach') { const g = betrag(f.g, true); if (g === undefined) return; const id = f.dataset.id || undefined, n = f.n.value, z = f.z?.value || undefined; if (!n.trim()) return toast('Bitte einen Namen eintragen.');
     return hbTun(async () => { const r = await H().fachSpeichern({ id, name:n, grenzeCent:g === null ? null : Math.abs(g), ziel:z }); f.dataset.fertig = '1'; hb.fachStift = null; if (z) hb.fach = z; return r; }, z ? `Zusammengelegt mit „${hbFachName(z)}“.` : 'Fach gespeichert.'); }
+  if (form === 'hb-ware') { const alt = f.dataset.name, neu = f.n.value.trim(); if (neu === alt) return; f.dataset.fertig = '1'; hb.ware = neu ? H().artikelSchluessel(neu) : null; return hbTun(() => H().wareNennen(alt, neu), neu ? `„${alt}“ heißt jetzt „${neu}“, auch auf späteren Bons.` : 'Heißt wieder wie auf dem Bon.', neu ? [{ wort:'Rückgängig', tun:() => hbTun(() => H().wareNennen(alt, ''), 'Heißt wieder wie auf dem Bon.') }] : []); }
+  if (form === 'hb-artikel') { const c = betrag(f.b); if (c === undefined) return; const n = f.n.value.trim(), a = Number(f.a.value.replace(',', '.')); if (!n) return toast('Bitte eintragen, was es war.'); if (!(a > 0)) return toast('Bitte eine Anzahl eintragen.'); const b = hb.l.echte.find(x => x.id === f.dataset.id); if (!b) return;
+    const l = [...(b.artikel || [])], alt = f.dataset.nr === 'neu' ? null : l[+f.dataset.nr], x = { ...(alt || {}), n, a, c }; if (alt) l[+f.dataset.nr] = x; else l.push(x); f.dataset.fertig = '1'; hb.artikel = null;
+    return hbTun(() => H().artikelSetzen(b.id, l), 'Gespeichert.', alt && H().artikelSchluessel(alt.n) !== H().artikelSchluessel(n) ? [{ wort:'Immer so nennen', tun:() => hbTun(() => H().wareNennen(alt.n, n), `„${alt.n}“ heißt künftig „${n}“.`) }] : []); }
   if (form === 'hb-regel') { const c = betrag(f.b); if (c === undefined) return; const e = { id:f.dataset.id || undefined, name:f.n.value, cent:(art === 'ein' ? 1 : -1) * Math.abs(c), takt:+f.t.value, tag:+f.d.value, monat:+f.m.value, fach:f.fach.value, wo:f.wo.value };
     return hbTun(async () => { const r = await H().regelSpeichern(e); hbFormZu(f); return r; }, `${e.name.trim()} ist eingetragen.`); }
   if (form === 'hb-buchung') { const b = hb.l.alle.find(x => x.id === f.dataset.id); if (!b) return; const c = f.b ? betrag(f.b) : undefined; if (f.b && c === undefined) return;
@@ -168,14 +218,15 @@ const hbSchonDrin = (id, wo, am, cent) => { const r = H().blick(hb.l, am.slice(0
   return r ? [{ wort:'War im Stand schon drin', tun:() => hbTun(() => H().schonImStand(id), 'Zugeordnet. Der Stand bleibt, wie er war.') }] : []; };
 const hbBonWeg = () => { hb.bon = null; hb.bonText = ''; hb.bonLesung = null; };
 /* Bon aus dem Portemonnaie: ist alles klar, wird sofort gezählt (Klaus: „schon beim Einscannen“). Sonst steht das Gelesene zum Prüfen im Formular. */
+document.addEventListener('input', ev => { if (ev.target.id !== 'hb-suche') return; hb.such = ev.target.value; hb.ware = null; const e = document.querySelector('#hb-waren'); if (e) e.innerHTML = hbWarenListe(); });
 document.addEventListener('change', async ev => { const t = ev.target;
   if (t.name === 't' && t.closest?.('[data-form=hb-regel]')) { const m = t.closest('form').querySelector('.hb-nur-selten'); if (m) m.hidden = t.value === '1'; return; }
   if ((t.id !== 'pm-bon' && t.id !== 'pm-bon-datei') || !t.files[0]) return;
-  const datei = t.files[0]; t.value = ''; /* dieselbe Datei darf noch einmal gewählt werden */ hb.bon = datei; hb.bonText = ''; hb.bonLesung = null; hb.liest = true; hb.meldung = null; stadtNeu();
-  let r = null; try { r = await H().bonLesen(datei); } catch { /* dann von Hand */ } hb.liest = false; if (hb.bon !== datei) return; hb.bonText = r?.text || ''; hb.bonLesung = r?.bon || null;
+  const alle = [...t.files], datei = alle[0]; if (alle.length > 1) { t.value = ''; return hbBonDateien(alle); } t.value = ''; /* dieselbe Datei darf noch einmal gewählt werden */ hb.bon = datei; hb.bonText = ''; hb.bonLesung = null; hb.liest = true; hb.meldung = null; stadtNeu();
+  let r = null; try { r = await H().bonLesen(datei); } catch { /* dann von Hand */ } hb.liest = false; if (hb.bon !== datei) return; if (r?.stapel) return hbBonDateien([datei], r); hb.bonText = r?.text || ''; hb.bonLesung = r?.bon || null;
   const b = r?.bon, konto = hb.l?.konten.length === 1 ? hb.l.konten[0].id : null, schon = b && hb.l.echte.some(x => x.bon && Math.abs(x.cent) === b.cent && x.am === b.tag);
   if (!b || !H().bonKlar(b) || schon || (b.zahlart === 'karte' && !konto)) { if (schon) hb.meldung = { text:'Diesen Betrag gab es an dem Tag schon einmal. Ist es ein neuer Bon?', knoepfe:[] }; return stadtNeu(); }
-  hbTun(async () => { const d = await H().bonAblegen(datei, r.text, b); const x = await H().bonZaehlen(d, { cent:-b.cent, wo:b.zahlart === 'bar' ? 'bar' : konto, titel:b.laden || 'Einkauf', am:b.tag }); hbBonWeg(); pm.monat = b.tag.slice(0, 7); echtLaden(); return x; },
+  hbTun(async () => { const d = await H().bonAblegen(datei, r.text, b); const x = await H().bonZaehlen(d, { cent:-b.cent, wo:b.zahlart === 'bar' ? 'bar' : konto, titel:b.laden || 'Einkauf', am:b.tag, artikel:r.artikel }); hbBonWeg(); pm.monat = b.tag.slice(0, 7); echtLaden(); return x; },
     x => x.angehaengt ? `Bon erkannt: ${hbEuro(b.cent)}. Er hängt an der Buchung, die schon da war.` : `Bon gezählt: ${b.laden || 'Einkauf'}, ${hbEuro(b.cent)}, ${b.zahlart === 'bar' ? 'bar' : 'mit Karte'}.`, x => x.angehaengt ? [] : [hbRueck([x.id])]);
 });
 /* Fächer verschieben: am Griff ziehen oder mit den Pfeiltasten. Gespeichert wird beim Loslassen. */
@@ -186,4 +237,4 @@ document.addEventListener('change', async ev => { const t = ev.target;
   document.addEventListener('pointerup', los); document.addEventListener('pointercancel', los);
   document.addEventListener('keydown', ev => { const g = ev.target.closest?.('.hb-griff'); if (!g || !['ArrowUp', 'ArrowDown'].includes(ev.key)) return; ev.preventDefault(); const e = g.closest('.hb-fach'), n = ev.key === 'ArrowUp' ? e.previousElementSibling : e.nextElementSibling; if (!n) return; ev.key === 'ArrowUp' ? n.before(e) : n.after(e); const id = e.dataset.fach; merken().then(() => document.querySelector(`.hb-fach[data-fach="${CSS.escape(id)}"] .hb-griff`)?.focus()); });
 })();
-if (echt.liste) hbBons(); /* die Akte war schneller geladen als dieses Skript */
+if (echt.liste) void hbBons(); /* die Akte war schneller geladen als dieses Skript */

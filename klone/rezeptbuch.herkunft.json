@@ -1,0 +1,22 @@
+{
+ "name": "rezeptbuch",
+ "quelle": "https://github.com/lausiklauskn-png/mein-rezeptbuch",
+ "commit": "ebf8b2a87ca5fd50c02bcfe54c4102ebbdd25859",
+ "standVom": "2026-12-23T08:07:03+00:00",
+ "auswahl": [
+  "kern/import/bon.mjs",
+  "kern/modell/kosten.mjs",
+  "LICENSE"
+ ],
+ "anzahl": 3,
+ "bytes": 42978,
+ "ordner": {
+  "(Dateien oben)": 1,
+  "kern/": 2
+ },
+ "dateien": {
+  "LICENSE": "a69fdc8873317c5e79170b1bb0139b2c7915352f500bdd409c8b28cc27c5fdb4",
+  "kern/import/bon.mjs": "f422b2373d78a22f58e82e42ee5a4c3b9bcf4c30d6b20176c873917ae7506cc3",
+  "kern/modell/kosten.mjs": "abe73da8e3280224c9e31caa60f00fcbf6bd641e5e7ff72f19d749b957de50b4"
+ }
+}
