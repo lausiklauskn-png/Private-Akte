@@ -73,11 +73,11 @@ ein Umzug zwischen zwei Speichern kann Unterlagen verlieren oder doppeln; eine G
 
 ## Noch offen bei Klaus (aus dem Brief)
 
-- **Bank: Openbank (Santander)** (Klaus 18.11.). Welches Format das Online-Banking ausgibt (CSV, CAMT, Excel, nur PDF), weiß Klaus
-  noch nicht – er sieht nach (Online-Banking › Umsätze › Herunterladen/Exportieren). In der Sitzung nichts Openbank-Eigenes gefunden.
-  Einschätzung, nicht geprüft: Openbank ist eine spanische Bank; ob sie **FinTS** anbietet, ist fraglich (FinTS ist ein Standard
+- **Bank** (Name steht nicht im Repo) (Klaus 18.11.). Welches Format das Online-Banking ausgibt (CSV, CAMT, Excel, nur PDF), weiß Klaus
+  noch nicht – er sieht nach (Online-Banking › Umsätze › Herunterladen/Exportieren). In der Sitzung nichts Bank-Eigenes gefunden.
+  Einschätzung, nicht geprüft: ob die Bank **FinTS** anbietet, ist fraglich (FinTS ist ein Standard
   der deutschen Kreditwirtschaft) – dann bliebe für BookLedgerPro nur PSD2 (Weg 3). Die nächste Sitzung baut CSV mit
-  Spaltenzuordnung und CAMT.053; kommt bei Openbank nur Excel heraus, auch .xlsx. Liefert sie nur PDF, gesondert besprechen.
+  Spaltenzuordnung und CAMT.053; kommt dort nur Excel heraus, auch .xlsx. Liefert sie nur PDF, gesondert besprechen.
 - **Mails je Abbuchung?** In welches Postfach? (Erst für Weg 4 nötig.)
 
 ## Nachgesehen in dieser Sitzung (Quellen: Bank- und Projektseiten, nicht fints.org selbst)
@@ -91,7 +91,7 @@ ein Umzug zwischen zwei Speichern kann Unterlagen verlieren oder doppeln; eine G
 ```
 Lies im Repo Private-Akte zuerst CLAUDE.md, dann docs/PLAN_2026-11-18_PORTEMONNAIE-BANK-BOOKLEDGER.md.
 Bau das Portemonnaie fertig, Teil „Bank“ (Private Akte 0.8.0):
-1. Kontoauszug einlesen: CAMT.053 (XML) und CSV (Spalten zuordnen, Zuordnung je Bank merken; Klaus hat Openbank –
+1. Kontoauszug einlesen: CAMT.053 (XML) und CSV (Spalten zuordnen, Zuordnung je Bank merken; bei Klaus
    sein Exportformat zuerst erfragen, ggf. auch .xlsx). Das Original wird Unterlage
    in der Akte (Bereich „Bank & Finanzen“ o. ä. aus den Bereichen des Klons), jede Buchung ein Posten im Fach „Bank“ im Register.
 1a. Bank und Verfahren von Hand einstellen (je Konto: Bank, Name, Verfahren, Spaltenzuordnung; änderbar, mehrere Konten).
