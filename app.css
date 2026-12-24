@@ -262,6 +262,7 @@ textarea.feld{min-height:58px;max-height:60vh;field-sizing:content}
 .ordzeile strong.ganz{white-space:normal;overflow-wrap:anywhere} /* neuer Titel: ganz zu lesen, er wird ja geprüft (0.9.67) */
 .ordzeile small{color:var(--muted);font-size:12px}
 .ordzeile .warn{color:var(--red);font-weight:600}
+.ord-weg{margin:8px 0 0;font-size:13px} .ord-weg b{color:var(--red)}
 /* Dauerregeln (HS4 17.12.): Name + EINE Unterzeile, Rest hinter ⓘ; „Alle“-Haken oben; am Handy die Bereichswahl unter der Zeile (nie abgeschnitten). */
 .ordzeile .mitte>small{display:block}
 .ordzeile .ord-unter{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

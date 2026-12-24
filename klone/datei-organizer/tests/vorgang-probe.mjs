@@ -3,6 +3,7 @@
 //  · jede übergebene Datei bringt ihren erkannten Text mit (`dateien[].text`), höchstens 20.000 Zeichen
 //   node tests/vorgang-probe.mjs                      → grün
 //   node tests/vorgang-probe.mjs --wurzel <alter Stand> → Gegenprobe (vor 0.4.44 vorgang/text): muss ROT werden
+import { fertigUndZurAkte } from "./_fertig.mjs";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
@@ -37,7 +38,7 @@ try {
     if (d.pfad.endsWith("Rechnung_2026-01.pdf")) return { ...d, vorgang: "Kfz-Schaden 2026" };
     if (d.pfad.endsWith("Rechnung_2026-03.pdf")) return { ...d, vorgang: ${JSON.stringify(LANG)} }; /* 205 Zeichen – der Index kürzt */
   `);
-  await p.evaluate(() => { location.hash = "akte"; }); await p.waitForTimeout(800);
+  await fertigUndZurAkte(p); await p.waitForTimeout(800);
   await p.locator("[data-uebergeben]").first().click().catch(() => {});
   await p.waitForFunction(() => window.__paket, null, { timeout: 60000 }).catch(() => {});
   const paket = await p.evaluate(() => window.__paket || null);

@@ -9,6 +9,7 @@
 //     ist er wieder da, steht die ganze Liste da und das Geteilte kommt dazu.
 //   node tests/dazu-wege-probe.mjs                      → grün
 //   node tests/dazu-wege-probe.mjs --app <alter Stand>  → Gegenprobe: jeder Teil muss ROT werden (exit 1)
+import { fertigUndZurAkte } from "./_fertig.mjs";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -128,7 +129,7 @@ async function teilO() {
   g.geteilt.push([["b.txt", "Geteilte Notiz, anderer Inhalt"]]); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); const e = await bis(p, (s) => s.dateien.length >= 6, G ? 4000 : FRIST);
   soll(`Teilen an die App mit gleichem Namen: kommt als „b (2).txt“ dazu, alles Alte unverändert (${e.dateien.length})`, e.dateien.length === 6 && !verloren(d, e).length && e.dateien.some((x) => x.pfad === "b (2).txt"), verloren(d, e).join(" · "));
   // Übergabe nach dem Neuladen: jede Datei mit IHREM Inhalt; das im Ordner überschriebene Original fehlt (benannt), statt vertauscht zu werden
-  await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => { location.hash = "akte"; }); await p.locator("[data-uebergeben]").first().click(); await p.waitForFunction(() => window.__paket, null, { timeout: FRIST }).catch(() => {});
+  await p.reload(); await p.waitForTimeout(1200); await fertigUndZurAkte(p); await p.locator("[data-uebergeben]").first().click(); await p.waitForFunction(() => window.__paket, null, { timeout: FRIST }).catch(() => {});
   const x = await p.evaluate(() => window.__paket) || { dateien: {}, fehlen: [] };
   const falsch = Object.entries(x.dateien).filter(([pf, t]) => { const v = e.dateien.find((q) => q.pfad === pf)?.volltext || ""; return v.replace(/\s+/g, " ").trim() !== t.replace(/\s+/g, " ").trim(); });
   soll(`Übergabe nach dem Neuladen: 5 Dateien aus zwei Ordnern und geteilt, jede mit ihrem Inhalt, keine vertauscht (${Object.keys(x.dateien).join(", ")})`, Object.keys(x.dateien).length === 5 && !falsch.length, `vertauscht: ${falsch.map(([n]) => n).join(", ")}`);

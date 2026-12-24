@@ -23,6 +23,7 @@ let gruen = 0, rot = 0; const roteNamen = [];
 const soll = (name, bed, mehr = "") => { if (bed) { gruen++; console.log(`  ✓ ${name}`); } else { rot++; roteNamen.push(name); console.log(`  ✗ ROT: ${name}${mehr ? ` – ${mehr}` : ""}`); } };
 
 const FOTOS = process.env.DO_FOTOS;
+let STAND = "abgelegt";
 async function foto(p, name, sel) {
   if (!FOTOS) return;
   for (const b of [360, 1280]) { await p.setViewportSize({ width: b, height: b === 360 ? 740 : 800 }); await p.waitForTimeout(400);
@@ -40,7 +41,7 @@ function familienakte(index, dateien) {
   const fertig = dateien.filter((d) => !plan.mehrdeutig.includes(d.name.toLocaleLowerCase("de")) && !!s?.vorschlaege.get(organizerSchluessel(d))?.fertig);
   uebergaben.push({ gesendet: dateien.length, fertig: fertig.length });
   if (process.env.DO_DEBUG) { const idx = JSON.parse(index); for (const d of dateien) if (!fertig.includes(d)) { const e = idx.dateien.find((x) => x.pfad === d.pfad); if (e?.sicherheit?.kategorie === "von dir") console.log("abgelehnt trotz von dir:", d.name, d.pfad, d.size, JSON.stringify(e.sicherheit), e.kategorie, e.pruefstand, e.doppeltVon, plan.mehrdeutig.includes(d.name.toLocaleLowerCase("de")), JSON.stringify(s?.vorschlaege.get(organizerSchluessel(d))?.vorschlag)); } }
-  const je = dateien.map((d) => fertig.includes(d) ? { pfad: d.pfad, name: d.name, stand: "abgelegt" } : { pfad: d.pfad, name: d.name, stand: "unbestaetigt", text: "Noch nicht von dir bestätigt – bleibt im Organizer." });
+  const je = dateien.map((d) => fertig.includes(d) ? { pfad: d.pfad, name: d.name, stand: STAND } : { pfad: d.pfad, name: d.name, stand: "unbestaetigt", text: "Noch nicht von dir bestätigt – bleibt im Organizer." });
   return { ok: fertig.length > 0, text: `${fertig.length} von ${dateien.length} angenommen.`, je };
 }
 
@@ -91,7 +92,7 @@ try {
   await p.evaluate(() => { location.hash = "akte"; }); await p.waitForTimeout(400);
   await p.locator("[data-uebergeben]").click().catch(() => {}); await p.waitForTimeout(1500);
   const u0 = uebergaben.at(-1);
-  soll(`Ohne Haken nimmt die Familienakte (echte Regel) nichts an (${u0?.fertig ?? "?"} von ${u0?.gesendet ?? "?"})`, !!u0 && u0.gesendet >= 10 && u0.fertig === 0);
+  soll(`Ohne Haken geht nichts an die Akte – der Knopf ist gesperrt mit Grund (0.4.60; vorher ging alles hin, und die echte Regel nahm nichts)`, !u0 && /Erst das Ziel bestätigen|Noch nichts fertig/.test(await p.locator("[data-uebergeben]").getAttribute("data-gesperrt") || ""), JSON.stringify(u0 || {}));
   await p.evaluate(() => { location.hash = "sortieren"; }); await p.waitForTimeout(500);
   await p.locator("[data-sicherliste] button:has-text('Alle'):has-text('zeigen')").click().catch(() => {}); await p.waitForTimeout(300);
   soll("Auch nach der Ablehnung durch die Akte: nichts Rotes in der Liste", await rotes() === 0);
@@ -102,7 +103,7 @@ try {
   const z1 = await stand();
   soll(`10 Haken gesetzt → „Fertig“ 10, oben ein Strich (teils) („${z1.oben}“)`, z1.fertig === 10 && z1.an === 10 && await p.locator("[data-bestaetigen-alle]").evaluate((e) => e.indeterminate).catch(() => false), JSON.stringify(z1));
   await p.locator("[data-ziel-bestaetigen]").first().click().catch(() => {});
-  await p.locator("[data-abschluss-knopf]").click().catch(() => {}); await p.waitForTimeout(1500);
+  await p.locator("[data-abschluss-knopf]").click().catch(() => {}); for (let i = 0, n = uebergaben.length; i < 60 && uebergaben.length === n; i++) await p.waitForTimeout(250); await p.waitForTimeout(800); // unter Last dauert die Vorbereitung länger als eine feste Frist
   const u1 = uebergaben.at(-1);
   soll(`Abschluss: genau die 10 gehen hinaus, die Familienakte nimmt alle 10 (${u1?.fertig ?? "?"} von ${u1?.gesendet ?? "?"})`, !!u1 && u1 !== u0 && u1.gesendet === 10 && u1.fertig === 10);
 
@@ -116,10 +117,10 @@ try {
   const z3 = await stand();
   soll(`Noch ein Tipp: alle zurück (${z3.an} gesetzt)`, z3.an === 0 && z3.fertig === 0, JSON.stringify(z3));
   await p.locator("[data-bestaetigen-alle]").click().catch(() => {}); await p.waitForTimeout(400);
-  const z4 = await stand();
+  const z4 = await stand(); STAND = "angenommen"; // 0.4.60: angenommen, noch nicht abgelegt – so bleiben die Briefe für die folgenden Teile in der Liste
   await p.evaluate(() => { location.hash = "akte"; }); await p.waitForTimeout(400);
-  await p.locator("[data-uebergeben]").click().catch(() => {}); await p.waitForTimeout(1500);
-  const u2 = uebergaben.at(-1);
+  await p.locator("[data-uebergeben]").click().catch(() => {}); for (let i = 0, n = uebergaben.length; i < 60 && uebergaben.length === n; i++) await p.waitForTimeout(250); await p.waitForTimeout(800); // unter Last dauert die Vorbereitung länger als eine feste Frist
+  const u2 = uebergaben.at(-1); STAND = "abgelegt";
   soll(`Alle per Haken bestätigt → die Familienakte nimmt jede mit Haken (${u2?.fertig ?? "?"} von ${z4.fertig} mit Haken; ${u2?.gesendet ?? "?"} gesendet samt „Bitte prüfen“)`, !!u2 && u2 !== u1 && z4.fertig > 0 && z4.an === z4.fertig && u2.fertig === z4.fertig);
   await p.evaluate(() => { location.hash = "sortieren"; }); await p.waitForTimeout(500);
 

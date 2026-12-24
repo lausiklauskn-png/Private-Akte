@@ -14,6 +14,7 @@ import { b64, unb64, schluesselExportieren, schluesselImportieren, textEntschlue
 import { aufraeumen, markeBauen, markeLesen, type Marke } from "./sicherung/zweiter-ort.ts";
 import { zeigen, type Schritt, type Stand } from "./sicherung/einrichten.ts";
 import type { Korrektur, Lernregel } from "./typen.ts";
+import { hoechsteLesen } from "./archivnummer.ts";
 
 export { backupNoetig, beimSchliessenFragen, BACKUP_TAGE } from "./sicherung/einrichten.ts";
 export { jetztFaellig, zustandSatz, fingerabdruck, AUTO_ABSTAND_MS, type Letzte } from "./sicherung/zweiter-ort.ts";
@@ -37,7 +38,7 @@ export type OrganizerStand = {
   speicher: Record<string, string>;
 };
 /** Diese Merker reisen im Backup mit. Nicht: Fenster-Merker, Schlüssel, der Backup-Zugang selbst. */
-export const SPEICHER_SCHLUESSEL = ["do-eigene-kategorien", "do-lehrfaelle", "datei-organizer-doppelt-wahl", "datei-organizer-akte-behalten"] as const;
+export const SPEICHER_SCHLUESSEL = ["do-eigene-kategorien", "do-lehrfaelle", "datei-organizer-doppelt-wahl", "datei-organizer-akte-behalten", "do-archivnummer-hoechste"] as const;
 
 export type SicherungsDatei = { format: typeof FORMAT; version: 1; appVersion: string; erstellt: string; marke: Marke | null; kopf: SicherungsKopf; daten: string };
 export type Zugang = { kopf: SicherungsKopf; schluessel: string };
@@ -136,6 +137,10 @@ export function speicherZusammen(hier: Record<string, string | null>, backup: Re
   for (const k of SPEICHER_SCHLUESSEL) {
     const a = hier[k] ?? null, b = backup[k] ?? null;
     if (b === null) { if (a !== null) aus[k] = a; continue; }
+    if (k === "do-archivnummer-hoechste") { // 0.4.60: je Jahr zählt die höhere Nummer – so wird nie eine zweimal vergeben
+      const x = hoechsteLesen(a), y = hoechsteLesen(b); for (const [j, n] of Object.entries(y)) if (!(x[j] >= n)) x[j] = n;
+      aus[k] = JSON.stringify(x); continue;
+    }
     if (k === "datei-organizer-doppelt-wahl") { let x: Record<string, string> = {}, y: Record<string, string> = {}; try { x = JSON.parse(a || "{}"); } catch { /* leer */ } try { y = JSON.parse(b); } catch { /* leer */ } aus[k] = JSON.stringify({ ...x, ...y }); continue; }
     aus[k] = JSON.stringify(vereinigt(liste(a), liste(b), k === "do-eigene-kategorien" ? 50 : 2000));
   }

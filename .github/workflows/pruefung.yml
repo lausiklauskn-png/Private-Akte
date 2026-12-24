@@ -98,6 +98,12 @@ jobs:
         run: node tests/organizer-fassung-0964.cjs
       - name: Titel nach dem Schema – von Hand Benanntes bleibt, Rückgängig, Teilen unter dem Titel
         run: node tests/titel-schema-0967.cjs
+      - name: Viele Übergaben aus dem Pro-Tresor – nichts geht verloren, auch bei Abbruch mittendrin
+        run: node tests/tresor-viele-0968.cjs
+      - name: Antwort an den Organizer erst nach dem Ablegen
+        run: node tests/organizer-antwort-0968.cjs
+      - name: Übergabe zwischen den Akten – Sortierung geht mit, gleicher Name ist kein Beweis
+        run: node tests/organizer-125.cjs
       - name: Zwei Rollen als Überschrift – Namen und Nummern darunter verdeckt
         run: node tests/rollen-0967.cjs
   # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn nicht. Eigene Aufträge, gleichzeitig:
@@ -171,4 +177,7 @@ jobs:
           node tests/gegenprobe.mjs uebersetzen-maske-0964 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
           node tests/gegenprobe.mjs titel-schema-0967 1 2 || s=1
+          node tests/gegenprobe.mjs tresor-viele-0968 1 2 3 || s=1
+          node tests/gegenprobe.mjs organizer-antwort-0968 1 2 || s=1
+          node tests/gegenprobe.mjs organizer-125 1 2 3 || s=1
           exit $s

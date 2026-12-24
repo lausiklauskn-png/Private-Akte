@@ -51,7 +51,7 @@ import { titelReparieren } from "../klone/familienakte/lib/titel-reparatur.ts";
 import { dokumentAusOrganizerAktualisieren } from "../klone/familienakte/app/local-vault.ts";
 import { type OrganizerHerkunft } from "../klone/familienakte/lib/organizer-aktualisieren.ts";
 import { betraegeLesen, hauptBetrag, betragText, type Betrag } from "../klone/familienakte/lib/betraege.ts";
-import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, indexFuer } from "../klone/familienakte/lib/organizer-ziel.ts";
+import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, eintragFuer, indexFuer } from "../klone/familienakte/lib/organizer-ziel.ts";
 import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
 import { STAPEL_TEXT_NUTZEN_EREIGNIS, stapelTextNutzen, stapelTextNutzenWaehlen } from "../klone/familienakte/app/stapel-namen.ts";
 import { knopfAntwortAnbinden } from "../klone/familienakte/app/knopf-antwort.ts";
@@ -442,7 +442,7 @@ const sicherung = {
 // die Akte nicht noch einmal lesen muss. Nur Dateien direkt im Ordner. Ohne Index ist es ein einfacher Stapel ohne Einordnung.
 // FA 2.28.122 (DO 0.4.44): `bestaetigt` = im Organizer fertig (Bereich von dir bestätigt, nichts „bitte prüfen“, nicht gesperrt/doppelt) – nur das geht
 // in die Akte; `offen` nennt sonst den ersten fehlenden Punkt (Wortlaut des Klons). Ohne Index gilt alles als bestätigt (einfacher Stapel).
-type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[]; bereinigtVon?: string; sha?: string; fassungVon?: string; originalZu?: string };
+type OrdnerStueck = { name: string; groesse: number; bereich: string; neuerBereich: boolean; art: string; datum: string | null; hinweis: string; warnung: string; doppelt: boolean; text: string; zuGross: boolean; vorgang: string; bestaetigt: boolean; offen: string; titel: string; betraege: Betrag[]; betrifft: string[]; bereinigtVon?: string; sha?: string; fassungVon?: string; originalZu?: string; /** Prüfsumme aus dem Vertrag des Pro-Tresors (die Datei selbst wird erst beim Ablegen geholt) */ summe?: string };
 /** FA 2.28.131 (#443): Namen aus dem Organizer → Kennungen vorhandener Personen; Quellen, deren frühere Zuordnung ersetzt werden darf. */
 async function organizerPersonen(namen: string[]) {
   const { records } = await readLocalVaultData(await browserVault());
@@ -473,7 +473,7 @@ async function fassungsTitel(titel: string, original: { id: string; titel?: stri
   const n = ((await readLocalVaultData(await browserVault())).relations as Verkn[]).filter((r) => r.toType === "document" && r.toId === original.id && r.relationType === FASSUNG_VON).length;
   return `${t.replace(/\.pdf$/i, "")} (Fassung ${n + 2})`;
 }
-let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStueck[] } | null = null;
+let organizerOrdner: { hole: (name: string) => Promise<File>; stuecke: OrdnerStueck[]; /** jede Datei kommt einzeln aus dem Pro-Tresor – nicht ohne Not alle holen */ einzeln?: boolean } | null = null;
 const MIME: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", txt: "text/plain", eml: "message/rfc822" };
 /** Der Organizer übergibt Dateien ohne Typ; der Tresor und das Lesen erkennen ihn dann an der Endung. */
 const mitTyp = (f: File) => f.type ? f : new File([f], f.name, { type: MIME[(f.name.split(".").pop() || "").toLowerCase()] || "", lastModified: f.lastModified });
@@ -481,6 +481,16 @@ const mitTyp = (f: File) => f.type ? f : new File([f], f.name, { type: MIME[(f.n
 // Familienakte (organizerText, indexMitTexten, organizerUebernahme → vorschlaege.text / fertig.vorgang) – keine eigene zweite Logik.
 /** Wie oft die Akte beim Übernehmen selbst lesen musste (Texterkennung/Textebene) – für Proben: mit Organizer-Text 0. */
 let organizerSelbstGelesen = 0;
+/** Pfade ohne Schrägstrich (∕ statt /), wie die Übernahme des Klons sie nimmt. */
+const flach = (p: string) => p.replace(/[\\/]/g, "∕");
+function flacherIndex(indexText: string): string | null {
+  const text = indexText.length <= ORGANIZER_INDEX_MAX ? indexText : null; if (!text) return text;
+  try {
+    const j = JSON.parse(text) as { dateien?: Array<Record<string, unknown>> }; if (!Array.isArray(j.dateien)) return text;
+    for (const e of j.dateien) if (e && typeof e === "object") { if (typeof e.pfad === "string") e.pfad = flach(e.pfad); if (typeof e.doppeltVon === "string") e.doppeltVon = flach(e.doppeltVon); }
+    return JSON.stringify(j);
+  } catch { return text; /* unlesbar: die Übernahme sagt es */ }
+}
 function organizerStapel(ordner: string, indexText: string | null, liste: Array<{ name: string; size: number }>, hole: (name: string) => Promise<File>) {
   const u = indexText ? organizerUebernahme(indexText, liste, [...FAMILY_CATEGORIES]) : null;
   const roh = new Map<string, { datum?: unknown; text?: unknown; bereinigtVon?: unknown; sha256?: unknown; fassungVon?: unknown }>(), sha = (x: unknown) => SHA256.test(String(x || "")) ? String(x).toLowerCase() : "";
@@ -550,9 +560,11 @@ const aehnlich = {
     const liste = (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert) as AktenDok[], k = await aktenKennungen(liste), aus: Record<string, Aehnlich> = {};
     for (const s of organizerOrdner.stuecke) {
       if (s.doppelt || s.zuGross || (s.bereinigtVon && await schonUrsprung([s.bereinigtVon]))) continue;
-      try { const f = await organizerOrdner.hole(s.name), sum = await fileChecksum(f).catch(() => null);
+      // Aus dem Pro-Tresor (0.9.68): die Prüfsumme steht im Vertrag; nur für den Hinweis „ähnlich wie …“ holt die Akte bei vielen Dateien nicht jede – dann zählen Name und Datum
+      const viele = !!organizerOrdner.einzeln && organizerOrdner.stuecke.length > 30;
+      try { const f = viele ? null : await organizerOrdner.hole(s.name), sum = f ? await fileChecksum(f).catch(() => null) : s.summe || null;
         if (sum && liste.some((d) => d.checksum === sum)) continue; // schon da – das sagt die Übernahme
-        const a = aehnlichIn(liste, k, { name: s.name.split("∕").pop() || s.name, checksum: sum, kennung: /\.pdf$/i.test(s.name) ? await kennungVonDatei(f) : "", datum: s.datum });
+        const a = aehnlichIn(liste, k, { name: s.name.split("∕").pop() || s.name, checksum: sum, kennung: f && /\.pdf$/i.test(s.name) ? await kennungVonDatei(f) : "", datum: s.datum });
         if (a) aus[s.name] = a; } catch { /* diese Datei bleibt ohne Hinweis */ }
     }
     return aus;
@@ -584,12 +596,7 @@ const organizer = {
     // Die Übernahme des Klons nimmt nur Dateien direkt im Ordner (Pfad ohne Schrägstrich). Bei der direkten Übergabe liegen die
     // Dateien aber vor – der Pfad wird darum für Index und Liste gleich „flach“ geschrieben (∕ statt /), dann greift die Einordnung
     // auch für Unterordner (0.5.1; in 0.5.0 kamen sie ohne Bereich an). Angezeigt wird wieder der echte Pfad.
-    const flach = (p: string) => p.replace(/[\\/]/g, "∕");
-    let text: string | null = indexText.length <= ORGANIZER_INDEX_MAX ? indexText : null;
-    if (text) try {
-      const j = JSON.parse(text) as { dateien?: Array<Record<string, unknown>> };
-      if (Array.isArray(j.dateien)) { for (const e of j.dateien) if (e && typeof e === "object") { if (typeof e.pfad === "string") e.pfad = flach(e.pfad); if (typeof e.doppeltVon === "string") e.doppeltVon = flach(e.doppeltVon); } text = JSON.stringify(j); }
-    } catch { /* unlesbar: die Übernahme sagt es */ }
+    let text = flacherIndex(indexText);
     const nach = new Map(dateien.filter((x) => x && typeof x.pfad === "string" && x.datei instanceof File).map((x) => [flach(x.pfad), mitTyp(x.datei)]));
     // 0.4.44 (FA 122): der Organizer schickt je Datei seinen gelesenen Text mit (DO_RAHMEN.uebergeben, auch ohne Haken „Erkannten Text
     // mitgeben“ im Index) – indexMitTexten des Klons legt ihn in den Index, wo der keinen trägt (Index-`text` geht vor); die Akte liest nicht neu.
@@ -599,13 +606,21 @@ const organizer = {
     if (text && texte.size) text = indexMitTexten(text, texte);
     return organizerStapel(ordner, text, [...nach].map(([pfad, f]) => ({ name: pfad, size: f.size })), async (name) => { const f = nach.get(name); if (!f) throw new Error("Datei fehlt in der Übergabe."); return f; });
   },
+  /** Übergabe aus dem Pro-Tresor (0.9.68; 557 Dateien am Tablet, 24.12.2026): Name, Größe und Prüfsumme kommen aus dem Vertrag, die Datei selbst erst, wenn sie abgelegt wird – nie alle zugleich im Speicher. */
+  ausTresor(ordner: string, indexText: string, liste: Array<{ pfad: string; groesse: number; sha256: string }>, hole: (pfad: string) => Promise<File>) {
+    const nach = new Map(liste.map((x) => [flach(x.pfad), x])), r = organizerStapel(ordner, flacherIndex(indexText), [...nach].map(([name, x]) => ({ name, size: x.groesse })), async (name) => { const x = nach.get(name); if (!x) throw new Error("Datei fehlt in der Übergabe."); return mitTyp(await hole(x.pfad)); });
+    organizerOrdner!.einzeln = true; for (const s of organizerOrdner!.stuecke) s.summe = nach.get(s.name)?.sha256 || ""; return r;
+  },
+  /** Reihenfolge beim Ablegen: Originale vor ihren bearbeiteten Fassungen (auch über mehrere Häppchen). */
+  reihe(auswahl: Array<{ name: string; bereich: string }>) { const f = (n: string) => Number(!!organizerOrdner?.stuecke.find((x) => x.name === n)?.fassungVon); return [...auswahl].sort((a, b) => f(a.name) - f(b.name)); },
   /** Nur für Proben: wie oft die Akte beim Übernehmen selbst gelesen hat (mit Text aus dem Organizer: 0). */
   selbstGelesen: () => organizerSelbstGelesen,
-  /** Legt die genannten Dateien ab (Bereich je Datei wie übergeben). Fehlt der Text aus dem Organizer, liest die Akte selbst. */
-  async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void) {
+  /** Legt die genannten Dateien ab (Bereich je Datei wie übergeben). Fehlt der Text aus dem Organizer, liest die Akte selbst. `lauf` hält über mehrere Häppchen derselben Übergabe fest,
+   *  welche Unterlagen schon vergeben sind; `nicht` nennt die Dateien, die nicht in der Akte liegen. */
+  async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void, lauf: { zugeordnet: Set<string> } = { zugeordnet: new Set() }) {
     if (!organizerOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
-    const aus = { abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
-    const zugeordnet = new Set<string>();
+    const aus = { abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], nicht: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
+    const zugeordnet = lauf.zugeordnet;
     // 0.4.44 (FA 122, Vorbild FA #391): Index-`vorgang` → offene Akte gleichen Namens (Groß/klein und Leerzeichen egal; archivierte und
     // erledigte zählen nicht; bei zweien die älteste), sonst EINE neue – je Name nur einmal, auch über viele Dateien.
     const zuAkte = new Map<string, string[]>(), akteFuer = new Map<string, string>();
@@ -615,14 +630,14 @@ const organizer = {
     // wird – seine Einordnung (Bereich, Datum, Art, Pfad, Absender, Person) geht auch an die vorhandene Unterlage. Gefunden wird sie über
     // die Prüfsumme der Datei; geschrieben wird einmal am Ende über den Weg des Abgleichs (mit Stand-Prüfung).
     const nachtragen = new Map<string, { bereich: string; datum: string | null; notiz: string }>();
-    let vorhanden: Array<{ id: string; checksum?: string | null; originalName: string; sizeBytes: number }> | null = null;
+    let vorhanden: Array<{ id: string; checksum?: string | null; original?: { checksum?: string | null } | null; bereinigtVon?: string | null; originalName: string; sizeBytes: number }> | null = null;
     // Originale vor ihren Fassungen: die Fassung wird mit dem Original verknüpft
     const stueck = (name: string) => organizerOrdner!.stuecke.find((x) => x.name === name), reihe = [...auswahl].sort((a, b) => Number(!!stueck(a.name)?.fassungVon) - Number(!!stueck(b.name)?.fassungVon));
     for (const [i, w] of reihe.entries()) {
       fortschritt?.(i, auswahl.length, w.name);
-      const s = organizerOrdner.stuecke.find((x) => x.name === w.name); if (!s) continue;
+      const s = organizerOrdner.stuecke.find((x) => x.name === w.name); if (!s) { aus.nicht.push(w.name); continue; }
       // 3c (FA 122): nur im Organizer Bestätigtes geht in die Akte – auch wenn ein Aufruf es trotzdem nennt.
-      if (!s.bestaetigt) { aus.fehler.push(`${s.name.replace(/∕/g, "/")}: ${s.offen}`); continue; }
+      if (!s.bestaetigt) { aus.nicht.push(s.name); aus.fehler.push(`${s.name.replace(/∕/g, "/")}: ${s.offen}`); continue; }
       try {
         const roh = await organizerOrdner.hole(s.name), datei = await eigenesReinigen(roh);
         // Ursprung für die Doppel-Erkennung: vom Organizer genannt, sonst die Prüfsumme vor dem eigenen Bereinigen
@@ -644,17 +659,18 @@ const organizer = {
             (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, s.fassungVon ? { vergeben } : { herkunft: s.herkunft, text: text || "", vergeben });
           if (da) { bereinigtMerken(da.document.id, ursprung); if (original) await fassungVerknuepfen(da.document.id, original.id); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
           const titel = original ? await fassungsTitel(s.titel, original) : s.titel;
-          const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: titel || null, textAuszug: text || null, betraege: s.betraege, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) });
-          bereinigtMerken(neu.id, ursprung); if (original) await fassungVerknuepfen(neu.id, original.id); aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id);
+          const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: titel || null, textAuszug: text || null, betraege: s.betraege, andereDatei: true, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) }); // andereDatei (FA 2.28.142): gleicher Name und gleiche Größe ist kein Beweis, nur gleicher Inhalt
+          bereinigtMerken(neu.id, ursprung); if (original) await fassungVerknuepfen(neu.id, original.id); zugeordnet.add(neu.id); aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id); // vergeben: ein ähnlicher Brief derselben Übergabe ersetzt sie nicht
         } catch (e) {
           const m = e instanceof Error ? e.message : String(e); if (!/Dublette|schon abgelegt/.test(m)) throw e;
-          aus.schonDa++;
           vorhanden ||= (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert);
           const summe = await fileChecksum(datei).catch(() => null);
-          const da = vorhanden.find((d) => summe && d.checksum === summe) || vorhanden.find((d) => d.originalName === datei.name && d.sizeBytes === datei.size);
+          const da = vorhanden.find((d) => summe && [d.checksum, d.original?.checksum, d.bereinigtVon].includes(summe)) || vorhanden.find((d) => !d.checksum && d.originalName === datei.name && d.sizeBytes === datei.size);
+          if (!da && !await schonUrsprung([summe || undefined, ursprung])) throw e; // nicht nachweisbar da: bleibt im Organizer bzw. im Tresor
+          aus.schonDa++;
           if (da) { nachtragen.set(da.id, { bereich: w.bereich || "Sonstiges", datum: s.datum, notiz }); aus.ids.push(da.id); merkeAkte(s.vorgang, da.id); }
         }
-      } catch (e) { aus.fehler.push(`${s.name}: ${e instanceof Error ? e.message : String(e)}`); }
+      } catch (e) { aus.nicht.push(s.name); aus.fehler.push(`${s.name}: ${e instanceof Error ? e.message : String(e)}`); }
     }
     if (nachtragen.size) {
       const h = await browserVault(), schonDa = aus.aktualisiert; await registerErneut(async () => { aus.aktualisiert = schonDa; const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
@@ -691,10 +707,13 @@ const organizer = {
     const vorher = organizerOrdner;
     const st = this.ausStapel(ziel === "private-brain" ? "Private Brain Pro" : "Familienakte", indexText, dateien), ordnerJetzt = organizerOrdner!;
     organizerOrdner = vorher; // die Auswahl der Akte bleibt, wie sie war
-    const bezug = bezugFuer(uebergabe), je: Array<{ pfad: string; name: string; stand: "abgelegt" | "unbestaetigt" | "fehler"; text: string }> = [];
+    // 0.9.68: bis die Sortierung im Fach liegt, behält das Ziel seinen Bezug. Bricht die Übergabe ab, erkennt der Tresor beim nächsten Mal dieselben Dateien wieder, und die Sortierung passt zu allen.
+    const merker = `pa_organizer_bezug_v1:${ziel}`; let bezug = ""; try { bezug = localStorage.getItem(merker) || ""; } catch { /* dann neu */ } if (!/^organizer-/.test(bezug)) bezug = bezugFuer(uebergabe);
+    try { localStorage.setItem(merker, bezug); } catch { /* gilt nur jetzt */ }
+    const je: Array<{ pfad: string; name: string; stand: "abgelegt" | "unbestaetigt" | "fehler"; text: string }> = [];
     const zuSenden = ordnerJetzt.stuecke.filter((x) => x.bestaetigt && !x.zuGross && !x.doppelt);
     for (const x of ordnerJetzt.stuecke) if (!zuSenden.includes(x)) je.push({ pfad: x.name.replace(/∕/g, "/"), name: x.name.split("∕").pop() || x.name, stand: x.bestaetigt ? "fehler" : "unbestaetigt", text: x.bestaetigt ? (x.zuGross ? "Zu groß für die Übergabe." : "Liegt doppelt im Organizer.") : x.offen });
-    const gesendet: string[] = [];
+    const gesendet: string[] = [], eintraege: Array<Record<string, unknown>> = [];
     for (const [i, x] of zuSenden.entries()) {
       stand?.(i, zuSenden.length);
       const pfad = x.name.replace(/∕/g, "/"), name = pfad.split("/").pop() || pfad;
@@ -702,17 +721,24 @@ const organizer = {
         const datei = await ordnerJetzt.hole(x.name); if (!datei.size) throw new Error(`Eine leere Datei geht nicht ${an}.`);
         const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await datei.arrayBuffer()))].map((b) => b.toString(16).padStart(2, "0")).join("");
         await senden(datei, dokumentIdFuer(hex), bezug); gesendet.push(pfad);
+        const e = st.index ? eintragFuer(indexText, { pfad, name: datei.name, groesse: datei.size, sha256: hex }) : null; if (e) eintraege.push({ ...e, pfad: datei.name }); // flach wie der Name im Fach: Pfade mit Ordner liest die Gegenseite nicht
         je.push({ pfad, name, stand: "abgelegt", text: `${an[0].toUpperCase()}${an.slice(1)} übergeben (Pro-Tresor) – ${holt} die Datei beim nächsten Öffnen ab.` });
       } catch (e) { je.push({ pfad, name, stand: "fehler", text: e instanceof Error ? e.message : String(e) }); }
     }
-    const index = gesendet.length && st.index ? indexFuer(indexText, gesendet) : null;
-    if (index) await senden(new File([index], INDEX_NAME, { type: "application/json" }), INDEX_DOKUMENT(uebergabe), bezug).catch(() => undefined); // ohne Index: Dateien ohne Vorschlag
+    // Die Sortierung zuletzt. Ging sie nicht mit, gilt keine Datei als übergeben: sie bleiben im Organizer, der nächste Versuch reicht sie nach.
+    let ohneSortierung = false;
+    if (eintraege.length) {
+      let index = indexFuer(indexText, eintraege)!;
+      if (new Blob([index]).size > 19 * 1024 * 1024) index = indexFuer(indexText, eintraege.map(({ text: _t, volltext: _v, ...rest }) => rest))!; // höchstens 20 MiB je Übergabe
+      try { await senden(new File([index], INDEX_NAME, { type: "application/json" }), INDEX_DOKUMENT(uebergabe), bezug); try { localStorage.removeItem(merker); } catch { /* nächste Übergabe mit demselben Bezug */ } }
+      catch { ohneSortierung = true; for (const j of je) if (j.stand === "abgelegt") Object.assign(j, { stand: "fehler", text: "Die Sortierung ging nicht mit – bitte noch einmal übergeben." }); }
+    }
     stand?.(zuSenden.length, zuSenden.length);
     const unbestaetigt = je.filter((j) => j.stand === "unbestaetigt").length, fehler = je.filter((j) => j.stand === "fehler").length;
-    const teile = [`${gesendet.length === zuSenden.length && gesendet.length ? "✓ " : ""}${gesendet.length} von ${zuSenden.length} ${an} übergeben (Pro-Tresor) – ${holt} die Dateien beim nächsten Öffnen ab.`];
+    const teile = [`${gesendet.length === zuSenden.length && gesendet.length && !ohneSortierung ? "✓ " : ""}${ohneSortierung ? 0 : gesendet.length} von ${zuSenden.length} ${an} übergeben (Pro-Tresor) – ${holt} die Dateien beim nächsten Öffnen ab.`];
     if (fehler) teile.push(`${fehler} nicht übergeben – Grund an der Zeile.`);
     if (unbestaetigt) teile.push(`${unbestaetigt} ${unbestaetigt === 1 ? "bleibt" : "bleiben"} im Organizer, bis du sie bestätigst.`);
-    return { ok: gesendet.length > 0 && !fehler, text: teile.join(" "), je, gesendet: gesendet.length };
+    return { ok: gesendet.length > 0 && !fehler, text: teile.join(" "), je, gesendet: ohneSortierung ? 0 : gesendet.length };
   },
 };
 /** Beträge mit Rolle am Dokument (Runde 2.28.125): Hauptbetrag „Auszahlung 1.799,85 €“ und alle als Text – Bausteine des Klons. */

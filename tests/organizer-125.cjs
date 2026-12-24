@@ -7,6 +7,7 @@
 //     Unbestätigtes bleibt („unbestaetigt“), nichts kommt in die Private Akte; ohne offenen Tresor ein Grund.
 //   E (0.9.57, HS5 21.12.2026) drittes Ziel „Private Brain Pro“: dasselbe mit ziel "private-brain" ins Fach eingang-private-brain.
 // GEGEN=1: alte Stände (__zieleAlt, __organizerAktualisierenAlt) → rot. GEGEN=2: app.js nimmt den Index der Familienakte nicht → rot.
+// GEGEN=3 (0.9.68): fehlende Sortierung verschwiegen, Pfad mit Ordner im Index, alte Kennung im Tresor, gleicher Name + gleiche Größe gilt als dieselbe Datei → F und G rot.
 // Vorher: python3 -m http.server 8765 im Repo-Ordner; dann node tests/organizer-125.cjs
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -17,6 +18,9 @@ const GEGEN = process.env.GEGEN || '';
   const ctx = await b.newContext({ viewport:{ width:1280, height:900 } });
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
   if (GEGEN === '1') await ctx.addInitScript(() => { if (window === window.top) Object.assign(window, { __zieleAlt:true, __organizerAktualisierenAlt:true }); });
+  if (GEGEN === '3') for (const [datei, l] of [['tresor.js', [['stand:"fehler",text:"Die Sortierung', 'stand:"abgelegt",text:"Die Sortierung'], ['andereDatei:!0', 'andereDatei:!1'], [/pfad:[A-Za-z_$][\w$]*\.name\}\)/, 'x:1})']]], ['app.js', [['transferId:`pa-${kenn}`', 'transferId:`pa-${sha.slice(0, 40)}`']]]]) {
+    let js = fs.readFileSync(path.join(__dirname, '..', datei), 'utf8'); for (const [a, n] of l) { const neu = js.replace(a, n); if (neu === js) throw new Error('Gegenprobe greift nicht: ' + a); js = neu; }
+    await ctx.route(new RegExp('/' + datei.replace('.', '\\.') + '(\\?|$)'), r => r.fulfill({ contentType:'text/javascript', body:js })); }
   if (GEGEN === '2') { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const a = "(v.quelle === 'datei-organizer' || v.quelle === 'familienakte')"; if (!js.includes(a)) throw new Error('Gegenprobe greift nicht'); js = js.replace(a, "v.quelle === 'datei-organizer'"); await ctx.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:js })); }
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
   await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:30000 });
@@ -25,7 +29,7 @@ const GEGEN = process.env.GEGEN || '';
   await p.evaluate(() => {
     window.__tresor = { items:[], daten:{}, quittiert:[], gesendet:[], offen:true };
     const b64 = s => btoa(unescape(encodeURIComponent(s)));
-    window.__legen = (eintraege) => { for (const e of eintraege) { const id = 'E' + (window.__tresor.items.length + 1); window.__tresor.items.push({ entryId:id, vertrag:{ name:e.name, mime:e.mime || 'text/plain', quelle:e.quelle, bezug:e.bezug, sha256:'s' + id } }); window.__tresor.daten[id] = b64(e.inhalt); } };
+    window.__legen = (eintraege) => { for (const e of eintraege) { const id = 'E' + (window.__tresor.items.length + 1); window.__tresor.items.push({ entryId:id, vertrag:{ name:e.name, mime:e.mime || 'text/plain', quelle:e.quelle, bezug:e.bezug, groesse:new TextEncoder().encode(e.inhalt).length, sha256:'s' + id } }); /* die Größe nennt der echte Vertrag immer (Uebergaben.vertrag) */ window.__tresor.daten[id] = b64(e.inhalt); } };
     window.Capacitor = { isNativePlatform: () => true, Plugins: { PaTresor: {
       zustand: async () => ({ status: window.__tresor.offen ? 'offen' : 'gesperrt' }),
       eingang: async () => ({ items: window.__tresor.items.filter(e => !window.__tresor.quittiert.includes(e.entryId)) }),
@@ -33,7 +37,7 @@ const GEGEN = process.env.GEGEN || '';
       quittieren: async ({ entryId }) => { window.__tresor.quittiert.push(entryId); },
       senden: async (o) => { const bin = atob(o.data); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
         const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(x => x.toString(16).padStart(2, '0')).join('');
-        window.__tresor.gesendet.push({ ziel:o.ziel, name:o.name, bezug:o.bezug, documentId:o.documentId, inhalt:new TextDecoder().decode(u) }); return { entryId:'S' + window.__tresor.gesendet.length, sha256:sha, size:u.length, stand:'weitergegeben' }; },
+        window.__tresor.gesendet.push({ ziel:o.ziel, name:o.name, bezug:o.bezug, documentId:o.documentId, transferId:o.transferId, inhalt:new TextDecoder().decode(u) }); return { entryId:'S' + window.__tresor.gesendet.length, sha256:sha, size:u.length, stand:'weitergegeben' }; },
     } } };
     tresorEing.zuletzt = Date.now();
   });
@@ -117,7 +121,7 @@ const GEGEN = process.env.GEGEN || '';
   soll((await doks()).length === vorher, 'nichts kommt in die Private Akte');
 
   // ── E: drittes Ziel „Private Brain Pro“ (0.9.57) ──
-  const pbZu = await f.evaluate(async () => { parent.__tresor.offen = false; const r = await window.DO_RAHMEN.zielBereit('private-brain'); parent.__tresor.offen = true; return r; });
+  const pbZu = await f.evaluate(async () => { if (!window.DO_RAHMEN.zielBereit) return { ok:true, grund:'kein Haken' }; parent.__tresor.offen = false; const r = await window.DO_RAHMEN.zielBereit('private-brain'); parent.__tresor.offen = true; return r; });
   soll(!pbZu.ok && /Private Brain Pro/.test(pbZu.grund || '') && /Pro-Tresor/.test(pbZu.grund || ''), `zielBereit("private-brain") gesperrt → Grund („${pbZu.grund}“)`);
   const r2 = await f.evaluate(async ([a, idx]) => {
     parent.__tresor.gesendet = [];
@@ -128,6 +132,28 @@ const GEGEN = process.env.GEGEN || '';
     `ins Fach von Private Brain Pro: die Datei, dann der Index mit genau ihr (${JSON.stringify(g2.map(g => [g.ziel, g.name]))})`);
   soll(!!r2 && r2.ok && /an Private Brain Pro übergeben/.test(r2.text || '') && (r2.je || []).some(x => x.name === 'PB-Probe.txt' && x.stand === 'abgelegt'), `Antwort „… an Private Brain Pro übergeben“ (${r2 && r2.text})`);
   soll((await doks()).length === vorher, 'auch hier kommt nichts in die Private Akte');
+
+  // ── F: Unterordner, Sortierung geht nicht mit, zweiter Versuch (0.9.68) ──
+  const ordnerDatei = { name:'Scan-07.txt', inhalt:'Erfundener Brief aus einem Unterordner' };
+  const senden = () => f.evaluate(async ([a, idx]) => { const j = JSON.parse(idx); j.dateien[0].pfad = 'Scans/' + a.name;
+    return window.DO_RAHMEN.uebergeben({ ordner:'Probe', index:JSON.stringify(j), dateien:[{ pfad:'Scans/' + a.name, datei:new File([a.inhalt], a.name, { type:'text/plain' }) }], fehlen:[], ziel:'familienakte' }); },
+    [ordnerDatei, index([{ ...strom, name:ordnerDatei.name, inhalt:ordnerDatei.inhalt }], heute)]);
+  await p.evaluate(() => { const T = window.Capacitor.Plugins.PaTresor; window.__tresor.gesendet = []; window.__sendenEcht = T.senden; T.senden = o => o.name === 'organizer-index.json' ? Promise.reject(new Error('Nicht weitergegeben.')) : window.__sendenEcht(o); });
+  const r3 = await senden();
+  soll(!!r3 && !r3.ok && (r3.je || []).length === 1 && r3.je[0].stand === 'fehler' && /Sortierung/.test(r3.je[0].text), `Sortierung kam nicht mit: keine Datei gilt als übergeben, sie bleibt im Organizer (${JSON.stringify(r3 && r3.je)})`);
+  await p.evaluate(() => { window.Capacitor.Plugins.PaTresor.senden = window.__sendenEcht; });
+  const r4 = await senden(), g4 = await p.evaluate(() => window.__tresor.gesendet.map(g => ({ name:g.name, bezug:g.bezug, id:g.transferId, idx: g.name === 'organizer-index.json' ? JSON.parse(g.inhalt).dateien[0] : null })));
+  soll(!!r4 && r4.ok && g4.length === 3 && g4.every(g => g.bezug === g4[0].bezug) && g4[0].id === g4[1].id, `zweiter Versuch: gleicher Bezug, der Tresor erkennt die Datei wieder (${JSON.stringify(g4.map(g => [g.name, g.bezug === g4[0].bezug]))})`);
+  soll(!!g4[2] && !!g4[2].idx && g4[2].idx.pfad === ordnerDatei.name && g4[2].idx.groesse === Buffer.byteLength(ordnerDatei.inhalt) && /^[0-9a-f]{64}$/.test(g4[2].idx.sha256 || '') && !!g4[2].idx.kategorie, `Datei aus einem Unterordner: die Angaben gehen flach mit Name, Größe und Prüfsumme mit (${JSON.stringify(g4[2] && g4[2].idx && [g4[2].idx.pfad, g4[2].idx.groesse])})`);
+  await senden(); const g5 = await p.evaluate(() => window.__tresor.gesendet.map(g => g.transferId));
+  soll(g5.length === 5 && g5[3] !== g5[0], 'danach dieselbe Datei als neue Übergabe: eigene Kennung, kein Konflikt im Tresor');
+
+  // ── G: zwei verschiedene Dateien mit gleichem Namen und gleicher Größe (0.9.68) ──
+  const zwei = await p.evaluate(async idx => { const t = window.PrivateAkteTresor.organizer, aus = [];
+    for (const [i, inhalt] of ['Erfundener Brief Alpha 1', 'Erfundenes Blatt Beta 22'].entries()) { const j = JSON.parse(idx), pfad = `Ordner${i}/Scan-gleich.txt`; j.dateien[0].pfad = pfad; j.dateien[0].groesse = inhalt.length;
+      const r = t.ausStapel('Probe', JSON.stringify(j), [{ pfad, datei:new File([inhalt], 'Scan-gleich.txt', { type:'text/plain' }), text:inhalt }]), x = await t.uebernehmen(r.stuecke.map(s => ({ name:s.name, bereich:'Haus & Wohnung' }))); aus.push([x.abgelegt, x.schonDa, x.nicht.length]); }
+    return { aus, n:(await window.PrivateAkteTresor.liste()).filter(d => d.originalName === 'Scan-gleich.txt').length }; }, index([{ ...strom, name:'Scan-gleich.txt', inhalt:'x' }], heute));
+  soll(zwei.n === 2 && zwei.aus.every(x => x[0] === 1), `gleicher Name, gleiche Größe, anderer Inhalt: beide liegen in der Akte (${JSON.stringify(zwei)})`);
   soll(!fehler.length, 'keine Seitenfehler: ' + fehler.join(' | '));
   await b.close();
   console.log(`${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);

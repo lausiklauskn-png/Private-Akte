@@ -576,6 +576,12 @@ jobs:
           node tests/vorbild-angebot-probe.mjs
           node tools/ci/gegenprobe.mjs tests/vorbild-angebot-probe.mjs --wurzel "$RUNNER_TEMP/alt-0456"
           node tools/ci/gegenprobe.mjs scripts/run-vorbild-wandern-tests.mjs --wurzel "$RUNNER_TEMP/alt-0456"
+      - name: 0.4.60 – Übergabe ohne Auflisten je Brief, nur Ausgewähltes, Abbrechen, Archivnummern (Gegenprobe 0.4.59 7c64dc4 muss ROT sein)
+        run: |
+          node tests/uebergabe-probe.mjs
+          git fetch -q --depth 1 origin 7c64dc49a6708442f5e114f898a54a63d6752853
+          mkdir -p "$RUNNER_TEMP/alt-0459" && git archive 7c64dc49a6708442f5e114f898a54a63d6752853 app lib src testdaten package.json | tar -x -C "$RUNNER_TEMP/alt-0459"
+          node tools/ci/gegenprobe.mjs tests/uebergabe-probe.mjs --wurzel "$RUNNER_TEMP/alt-0459"
       - name: 0.4.59 – Name nur aus den Feldern, jede Zeile erreichbar (Gegenprobe 0.4.56 ce85ed1 muss ROT sein)
         run: |
           node tests/namen-probe.mjs

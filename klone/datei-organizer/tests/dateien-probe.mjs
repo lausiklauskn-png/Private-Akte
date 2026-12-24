@@ -5,6 +5,7 @@
 // Stapel-Schritt lesbar, Übergabe an die Hülle vollständig (nichts „fehlt“); Belegung und Grenze stehen auf der Ordner-Seite.
 // Aufruf: node tests/dateien-probe.mjs [--wurzel <Ordner mit app/ und testdaten/>] [--gegenprobe]
 //   --gegenprobe: gegen app/ aus main 0a7afa9 – dort MUSS die Datei nach dem Neuladen fehlen (exit 0, wenn rot).
+import { fertigUndZurAkte } from "./_fertig.mjs";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize, resolve } from "node:path";
@@ -53,7 +54,7 @@ try {
     await p.locator("[data-stapel-schliessen]").click().catch(() => {}); await p.waitForTimeout(400);
   }
   // Übergabe an die Hülle: beide Dateien kommen an, nichts fehlt
-  await p.evaluate(() => { location.hash = "akte"; }); await p.waitForTimeout(600);
+  await fertigUndZurAkte(p); await p.waitForTimeout(600);
   await p.locator("[data-uebergeben]").first().click(); await p.waitForFunction(() => window.__paket, null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(300);
   const paket = await p.evaluate(() => window.__paket || null);
   soll(`Übergabe nach dem Neuladen: beide Dateien mit Inhalt, nichts „fehlt“ (${paket ? `${paket.namen.length} da, ${paket.fehlen.length} fehlen` : "kein Paket"})`, !!paket && paket.namen.length === 2 && paket.fehlen.length === 0 && paket.groessen.every((g) => g > 100));

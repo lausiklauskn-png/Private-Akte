@@ -18,9 +18,20 @@ export function offeneFuerNummer(dateien: Datei[]): { bereit: Datei[]; wartet: D
   return { bereit: ohne.filter(bereitFuerNummer), wartet: ohne.filter((d) => !bereitFuerNummer(d)) };
 }
 
-export function archivnummernVergeben(dateien: Datei[], jahr = new Date().getFullYear()): { dateien: Datei[]; neu: number } {
-  let hoechste = 0;
-  for (const d of dateien) { const m = d.archivnummer?.match(archivnummerMuster); if (m && Number(m[1]) === jahr) hoechste = Math.max(hoechste, Number(m[2])); }
+/** Höchste vergebene Nummer je Jahr (0.4.60): übergebene Dateien verlassen die Liste, ihre Nummern bleiben vergeben – sie stehen auf dem Papier. */
+export type HoechsteNummern = Record<string, number>;
+export function hoechsteNummern(dateien: Array<{ archivnummer?: string }>, bisher: HoechsteNummern = {}): HoechsteNummern {
+  const aus = { ...bisher };
+  for (const d of dateien) { const m = d.archivnummer?.match(archivnummerMuster); if (m && !(aus[m[1]] >= Number(m[2]))) aus[m[1]] = Number(m[2]); }
+  return aus;
+}
+/** Gemerktes lesen: nur Jahr → ganze Zahl, alles andere fällt weg. */
+export function hoechsteLesen(text: string | null | undefined): HoechsteNummern {
+  try { const o = JSON.parse(text || "{}"); return o && typeof o === "object" ? Object.fromEntries(Object.entries(o).filter(([j, n]) => /^\d{4}$/.test(j) && Number.isSafeInteger(n) && (n as number) > 0)) as HoechsteNummern : {}; } catch { return {}; }
+}
+
+export function archivnummernVergeben(dateien: Datei[], jahr = new Date().getFullYear(), bisher: HoechsteNummern = {}): { dateien: Datei[]; neu: number } {
+  let hoechste = hoechsteNummern(dateien, bisher)[jahr] || 0;
   const { bereit } = offeneFuerNummer(dateien);
   const reihenfolge = [...bereit].sort((a, b) =>
     (a.felder.datum?.wert || "9999").localeCompare(b.felder.datum?.wert || "9999") ||

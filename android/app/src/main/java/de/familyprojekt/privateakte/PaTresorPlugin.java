@@ -39,6 +39,8 @@ import java.util.concurrent.Executors;
 public final class PaTresorPlugin extends Plugin {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TresorOrdner offen;
+    private EingangLeser eingang; // merkt das Inhaltsverzeichnis zwischen Auflisten, Lesen und Quittieren (0.9.68)
+    private EingangLeser leser() throws IOException { if (offen == null) throw new IOException("PA_TRESOR_GESPERRT"); if (eingang == null) eingang = new EingangLeser(offen); return eingang; }
     private SharedPreferences prefs() { return getContext().getSharedPreferences("private-akte-pro-tresor", 0); }
 
     private String ortName(String uri) {
@@ -146,9 +148,8 @@ public final class PaTresorPlugin extends Plugin {
     @PluginMethod public void eingang(PluginCall call) {
         worker.execute(() -> {
             try {
-                if (offen == null) throw new IOException("PA_TRESOR_GESPERRT");
                 com.getcapacitor.JSArray liste = new com.getcapacitor.JSArray();
-                for (java.util.Map<String, Object> m : new Uebergaben(offen).offen()) liste.put(new org.json.JSONObject(m));
+                for (java.util.Map<String, Object> m : leser().offen()) liste.put(new org.json.JSONObject(m));
                 call.resolve(new JSObject().put("items", liste));
             } catch (Exception e) { call.reject("Eingang nicht lesbar.", code(e)); }
         });
@@ -157,8 +158,7 @@ public final class PaTresorPlugin extends Plugin {
         String id = call.getString("entryId");
         worker.execute(() -> {
             try {
-                if (offen == null) throw new IOException("PA_TRESOR_GESPERRT");
-                call.resolve(new JSObject().put("data", Base64.encodeToString(new Uebergaben(offen).lesen(id), Base64.NO_WRAP)));
+                call.resolve(new JSObject().put("data", Base64.encodeToString(leser().lesen(id), Base64.NO_WRAP)));
             } catch (Exception e) { call.reject("Übergabe nicht lesbar.", code(e)); }
         });
     }
@@ -166,7 +166,7 @@ public final class PaTresorPlugin extends Plugin {
     @PluginMethod public void quittieren(PluginCall call) {
         String id = call.getString("entryId"), summe = call.getString("sha256");
         worker.execute(() -> {
-            try { if (offen == null) throw new IOException("PA_TRESOR_GESPERRT"); new Uebergaben(offen).quittieren(id, summe); call.resolve(); }
+            try { leser().quittieren(id, summe); call.resolve(); }
             catch (Exception e) { call.reject("Nicht quittiert.", code(e)); }
         });
     }
@@ -187,5 +187,5 @@ public final class PaTresorPlugin extends Plugin {
         });
     }
     @PluginMethod public void sperren(PluginCall call) { worker.execute(() -> { schliessen(); call.resolve(); }); }
-    private void schliessen() { if (offen != null) { try { offen.close(); } catch (Exception ignored) { } offen = null; } }
+    private void schliessen() { eingang = null; if (offen != null) { try { offen.close(); } catch (Exception ignored) { } offen = null; } }
 }

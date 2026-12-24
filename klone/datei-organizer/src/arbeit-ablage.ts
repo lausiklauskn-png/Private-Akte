@@ -37,7 +37,7 @@ export const arbeitBytes = (): number => Object.values(karte).reduce((n, e) => n
 /** Lesen über die (wieder geöffnete) Quelle. */
 export async function arbeitLesen(q: Quelle, pfad: string): Promise<Uint8Array | null> {
   const e = karte[pfad]; if (!e || !q.arbeit || e.quelle !== q.name) return null;
-  try { return await q.arbeit.lesen(e.name); } catch { return null; }
+  try { return await q.arbeit.lesen(e.name, e.groesse); } catch { return null; }
 }
 /** Nach Übergabe/Leeren/Freigeben: die Dateien im Arbeitsordner entfernen. `oeffnen` liefert die Quelle zu einem Eintrag (wieder geöffnet).
  *  Kann die App dort nicht entfernen (ältere Hülle), bleiben die Dateien liegen und werden vergessen; scheitert es nur, bleibt der Eintrag

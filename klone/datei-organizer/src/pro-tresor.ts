@@ -40,14 +40,14 @@ const kennung = (t: string) => t.replace(/[^A-Za-z0-9_.-]/g, "-").slice(0, 120);
 async function hash(text: string) { const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))); return [...d].slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join(""); }
 
 /** Eindeutige Namen ohne Ordner (die Akte ordnet nach Name und Größe zu); die Sortierung wird passend umgeschrieben. */
-export function flachePaket(p: RahmenPaket): { dateien: Array<{ name: string; datei: File }>; index: string } {
+export function flachePaket(p: RahmenPaket): { dateien: Array<{ name: string; datei: File; pfad: string }>; index: string } {
   const belegt = new Set<string>(), name = new Map<string, string>();
   const dateien = p.dateien.map(({ pfad, datei }) => {
     const roh = pfad.split(/[\\/]/).pop() || datei.name, punkt = roh.lastIndexOf(".");
     let n = roh, i = 2;
     while (belegt.has(n.toLocaleLowerCase("de"))) n = punkt > 0 ? `${roh.slice(0, punkt)} (${i++})${roh.slice(punkt)}` : `${roh} (${i++})`;
     belegt.add(n.toLocaleLowerCase("de")); name.set(pfad, n);
-    return { name: n, datei };
+    return { name: n, datei, pfad };
   });
   const o = JSON.parse(p.index) as { dateien?: Array<Record<string, unknown>> };
   o.dateien = (o.dateien || []).flatMap((e) => (typeof e.pfad === "string" && name.has(e.pfad) ? [{ ...e, pfad: name.get(e.pfad), name: name.get(e.pfad) }] : []));
@@ -85,15 +85,15 @@ export function tresorZiel(ziel: TresorZiel): Rahmen {
       if (z.status !== "offen") return { ok: false, text: TRESOR_TEXTE[z.code || ""] || "Der Pro-Tresor ist nicht erreichbar. Bitte den Speicher prüfen und noch einmal versuchen." };
       const { dateien, index } = flachePaket(p);
       if (index.length > MAX_UEBERGABE) return { ok: false, text: "Die Sortierung ist zu groß. Bitte ohne „Erkannten Text mitgeben“ übergeben." };
-      let gesendet = 0; const zuGross: string[] = [];
-      for (const { name, datei } of dateien) {
-        if (datei.size > MAX_UEBERGABE) { zuGross.push(name); continue; }
+      let gesendet = 0; const zuGross: string[] = [], fehler: Array<{ pfad: string; text: string }> = [];
+      for (const { name, datei, pfad } of dateien) {
+        if (datei.size > MAX_UEBERGABE) { zuGross.push(name); fehler.push({ pfad, text: "zu groß für den Tresor (über 20 MB)" }); continue; } // 0.4.60: als Fehler je Datei – sonst verließe sie die Liste, ohne angekommen zu sein
         const id = kennung(`do-${await hash(`${name}|${datei.size}|${datei.lastModified}`)}`);
         await t.senden({ ziel, id, dokumentId: kennung(`organizer:${name}`), name, mime: datei.type || "application/octet-stream", data: await base64(datei) }); gesendet++;
       }
       await t.senden({ ziel, id: kennung(`do-index-${await hash(index)}`), dokumentId: "organizer:index", name: "organizer-index.json", mime: "application/json", data: await base64(new Blob([index])) });
       const rest = [zuGross.length ? `${zuGross.length} zu groß für den Tresor (über 20 MB): ${zuGross.slice(0, 3).join(", ")}` : "", p.fehlen.length ? `${p.fehlen.length} nicht mehr erreichbar` : ""].filter(Boolean).join("; ");
-      return { ok: gesendet > 0, text: `${gesendet} Dateien und die Sortierung liegen im Pro-Tresor für ${mitArtikel(TRESOR_ZIELE[ziel])}. ${ziel === "private-brain" ? "Es holt" : "Sie holt"} sie beim nächsten Öffnen von selbst ab.${rest ? ` ${rest}.` : ""}` };
+      return { ok: gesendet > 0, ...(fehler.length ? { fehler } : {}), text: `${gesendet} Dateien und die Sortierung liegen im Pro-Tresor für ${mitArtikel(TRESOR_ZIELE[ziel])}. ${ziel === "private-brain" ? "Es holt" : "Sie holt"} sie beim nächsten Öffnen von selbst ab.${rest ? ` ${rest}.` : ""}` };
     },
   };
 }

@@ -62,6 +62,7 @@
     W.addEventListener("message", function (e) {
       if (e.origin !== location.origin || e.source !== W.parent) return;
       var d = e.data || {}, p = offen.get(d.id);
+      if (d.typ === "pa-organizer-wartet" && p) { clearTimeout(p.timer); return; } // 0.9.68: die Akte hat das Paket und antwortet nach dem Ablegen
       if (d.typ !== "pa-organizer-angenommen" || !p) return;
       offen.delete(d.id); clearTimeout(p.timer); p.fertig({ ok: d.ok === true, text: typeof d.text === "string" ? d.text : undefined, je: Array.isArray(d.je) ? d.je : undefined });
     });
