@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.66', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.67', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1340,9 +1340,19 @@ function wahlLeiste(alle){
     ${AUSWAHL_STUFEN.filter(k => k < ges).map(k => `<button class="knopf hell klein" data-a="echt-wahl-erste" data-n="${k}">${k}</button>`).join('')}
     <small data-echt-wahl-zahl>${n} gewählt</small>
     <button class="knopf hell klein" data-a="echt-angaben" data-echt-angaben ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Angaben ändern</button>
-    <button class="knopf gruen klein" data-a="echt-neu-einordnen" data-echt-neu ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Neu einordnen (${n})</button>
+    <button class="knopf gruen klein" data-a="echt-neu-einordnen" data-echt-neu ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Neu einordnen (${n})</button>${schemaKnopf()}
     <button class="knopf hell klein" data-a="text-lesen" data-echt-lesen ${n && !lesen.laeuft ? '' : `aria-disabled="true" data-tipp="${lesen.laeuft ? 'Es wird gerade gelesen' : 'Erst Unterlagen anhaken'}"`}>Text lesen (${n})</button></div>`;
 }
+/* ---------- „Titel an das Schema anpassen (n)“ (0.9.67, wie Familienakte 2.28.141) ----------
+   Nur Unterlagen aus dem Datei-Organizer, deren Titel noch nicht „Art · Absender · Datum“ heißt. Nichts angehakt = alle, sonst die gewählten. Nie von selbst: Vorschau alt → neu, Haken, Rückgängig. */
+const SCHEMA_FENSTER = 'Titel an das Schema anpassen', schema = {fuer:null, liste:[]};
+const schemaWahl = () => { const ids = echt.wahl && echt.wahl.size ? new Set(wahlIds()) : null; return ids ? schema.liste.filter(v => ids.has(v.id)) : schema.liste; };
+function schemaKnopf(){
+  if (schema.fuer !== echt.liste && T() && T().vorbild && T().vorbild.schema) { const fuer = schema.fuer = echt.liste; schema.liste = [];
+    T().vorbild.schema().then(l => { if (schema.fuer === fuer) { schema.liste = l; if (l.length && echt.wahl) mainZeigen(); } }).catch(() => {}); }
+  const n = schemaWahl().length; return n ? `<button class="knopf hell klein" data-a="echt-schema" data-echt-schema>Titel anpassen (${n})</button>` : '';
+}
+A['echt-schema'] = () => fVorschau(SCHEMA_FENSTER, schemaWahl(), false);
 /* ---------- „Text lesen (n)“ (0.9.64): Text für Unterlagen, die schon in der Akte liegen ----------
    Läuft weiter, während man in der Akte arbeitet; die Leiste unten zeigt, wo es steht, und hält an. Die Datei selbst bleibt unverändert. */
 const lesen = {laeuft:false, halt:null, text:'', fertig:''};
@@ -1384,8 +1394,8 @@ const wahlIds = () => wahlListe().map(d => d.id).filter(id => echt.wahl && echt.
 /* Vorschau-Fenster (Neu einordnen und Angaben ändern): je Unterlage und Feld ein Haken, Marke „Vorbild“, Übernehmen, danach Rückgängig. */
 const vorschau = {liste:[], vonHand:false, titel:''};
 function fVorschau(titel, liste, vonHand){
-  vorschau.liste = liste; vorschau.vonHand = vonHand; vorschau.titel = titel; const V = T().vorbild;
-  const zeilen = liste.map((v, i) => `<label class="ordzeile" data-vorschau-zeile><input type="checkbox" class="haken" name="v" value="${i}" ${v.vorausgewaehlt ? 'checked' : ''}><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(V.feldWort(v.feld))}: ${esc(vbzWert(v.feld, v.alt) || '–')} → ${esc(vbzWert(v.feld, v.neu))}${/^Vorbild|wie bestätigt|gleiche/i.test(v.grund || '') ? ' <span class="marke" data-vorschau-vorbild>Vorbild</span>' : ''}<span class="grau"> · ${esc(v.grund || '')}</span></small></span></label>`).join('');
+  vorschau.liste = liste; vorschau.vonHand = vonHand; vorschau.titel = titel; const V = T().vorbild, sch = titel === SCHEMA_FENSTER;
+  const zeilen = liste.map((v, i) => `<label class="ordzeile" data-vorschau-zeile><input type="checkbox" class="haken" name="v" value="${i}" ${v.vorausgewaehlt ? 'checked' : ''}><span class="mitte">${sch ? `<small>${esc(v.alt)} →</small><strong class="ganz">${esc(v.neu)}</strong><small>` : `<strong>${esc(v.titel)}</strong><small>${esc(V.feldWort(v.feld))}: ${esc(vbzWert(v.feld, v.alt) || '–')} → ${esc(vbzWert(v.feld, v.neu))}`}${/^Vorbild|wie bestätigt|gleiche/i.test(v.grund || '') ? ' <span class="marke" data-vorschau-vorbild>Vorbild</span>' : ''}<span class="grau">${sch ? '' : ' · '}${esc(sch && v.vorausgewaehlt ? '' : v.grund || '')}</span></small></span></label>`).join('');
   fenster(`${fk(titel, liste.length ? `${liste.length} Vorschläge` : '')}${liste.length ? `<form data-form="vorschau"><div class="liste ordliste"><label class="ordzeile"><input type="checkbox" class="haken" data-vorschau-alle ${liste.every(v => v.vorausgewaehlt) ? 'checked' : ''}><span class="mitte"><strong>Alle</strong></span></label>${zeilen}</div>
     <div class="reihe"><button class="knopf gruen" type="submit" data-vorschau-ok>Übernehmen</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>` : '<p class="leer" data-vorschau-leer>Keine Vorschläge – die Unterlagen stehen schon so, oder es fehlt gelesener Text.</p>'}`, 'leser');
 }
@@ -1393,11 +1403,11 @@ document.addEventListener('change', ev => { const a = ev.target.closest && ev.ta
 document.addEventListener('submit', async ev => {
   const f = ev.target; if (f.dataset.form !== 'vorschau') return; ev.preventDefault();
   const k = f.querySelector('button[type=submit]'); if (k.disabled) return; k.disabled = true;
-  const wahl = [...f.querySelectorAll('input[name=v]:checked')].map(i => vorschau.liste[+i.value]).filter(Boolean);
+  const wahl = [...f.querySelectorAll('input[name=v]:checked')].map(i => vorschau.liste[+i.value]).filter(Boolean), sch = vorschau.titel === SCHEMA_FENSTER;
   try {
     if (!wahl.length) { toast('Nichts angehakt.'); return; }
-    const r = await T().vorbild.uebernehmen(wahl, vorschau.vonHand);
-    zu(); vbz.plaene = []; vbz.einzeln = false; vbz.fertig = {n:r.n, rueck:r.rueck, wort:vorschau.vonHand ? 'geändert' : 'neu eingeordnet'};
+    const r = await T().vorbild.uebernehmen(wahl, vorschau.vonHand, sch ? 'An das Schema angepasst' : undefined);
+    zu(); vbz.plaene = []; vbz.einzeln = false; vbz.fertig = {n:r.n, rueck:r.rueck, wort:sch ? 'angepasst' : vorschau.vonHand ? 'geändert' : 'neu eingeordnet'};
     echt.wahl = null; await echtLaden(); vorbildZeigen();
   } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); }
   finally { k.disabled = false; }

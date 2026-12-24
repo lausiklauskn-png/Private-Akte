@@ -73,7 +73,7 @@ try {
   soll(`alle ${N} neu eingeordnet (${(st?.dateien || []).filter((x) => x.felder?.datum?.wert === "2002-11-30").length})`, (st?.dateien || []).filter((x) => x.felder?.datum?.wert === "2002-11-30").length >= N);
   soll(`Lernregel auf den eigenen Namen weg, die andere bleibt (${(st?.regeln || []).map((r) => r.wenn.absender).join(", ")})`, !(st?.regeln || []).some((r) => /Erik/.test(r.wenn.absender)) && (st?.regeln || []).some((r) => /Muster/.test(r.wenn.absender)));
   const namen = (await p.locator("[data-ordner-name]").allInnerTexts()).slice(0, 3).join(" | ");
-  soll(`Listenname „Gehaltsabrechnung · Arbeitgeber · November 2002“, ohne eigenen Namen (${namen})`, /November 2002/.test(namen) && !/Erik|19\.08\.2002/.test(namen));
+  soll(`Listenname „Gehaltsabrechnung · Arbeitgeber · Person · November 2002“ (0.4.59), eigener Name nie als Absender (${namen})`, namen.split(" | ").every((n) => /^Gehaltsabrechnung · Muster Spedition · Erik Beispiel · November 2002/.test(n)) && !/19\.08\.2002/.test(namen));
   await p.evaluate(() => { location.hash = "sortieren"; }); await p.waitForTimeout(800);
   const koepfe = (await p.locator(".gruppe-kopf").allInnerTexts()).join(" | ");
   soll(`keine Gruppe unter dem eigenen Namen (${koepfe || "keine Gruppen"})`, !/Erik/.test(koepfe));

@@ -41,6 +41,18 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Titel nach dem Schema, zwei Rollen verdeckt (23./24.12.2026, HS5 und HS-WPP; Klaus: „auch bei bereits sortierten soll der Dateiname angepasst werden … dasselbe dann für die Privatakte“) – Zweig `claude/pa-0967-titel`, Fassung 0.9.67 (Code 157), nicht ausgegeben
+
+- **EIN Namensschema**, `lib/namen.ts` des Datei-Organizers (byte-gleich im Klon der Familienakte `lib/sortierkern/namen.ts`): „Art · Absender · TT.MM.JJJJ“, Kontoauszug mit Konto-Ende und Zeitraum, Gehaltsabrechnung mit Person und Monat.
+  Die Akte baut nichts nach, alles kommt aus dem Klon der Familienakte (`schema-name.ts`, `titel-schema.ts`). **Übergabe:** Index-Feld `titelVonHand` = true → Name bleibt genau; false → nach dem Schema; fehlt es → wie bisher.
+- **„Titel anpassen (n)“** in „Deine Unterlagen“ › „Auswählen“ (`schemaKnopf`, `T().vorbild.schema`, Fenster `fVorschau`): nur Unterlagen aus dem Organizer, nie von selbst; alt → neu, Haken, Rückgängig. Nichts angehakt = alle. Titel, die von Hand
+  sein könnten, sind nicht vorausgewählt. Der Absender zählt, wie die Akte ihn zeigt (Verknüpfung vor Notiz). Bereich, Personen, Dateiname und Datei bleiben.
+- **`T().dateiHinaus(id)` heißt jetzt wie der Titel** (`ausgabeName`: „ · “ wird „ - “, höchstens 120 Zeichen); wer den alten Dateinamen braucht (Bearbeiten in Workflow PDF), nimmt `originalName`. Eine Druck-Funktion für echte Unterlagen hat die Akte nicht.
+- **„ähnlich wie …“** vergleicht bei Schema-Titeln den Dateinamen (`vergleichsName`): zwei Rechnungen desselben Tages heißen zu Recht gleich.
+- **Maske:** Namen und Nummern unter zwei Rollen als Überschrift („Vermieterin Mieterin“, „Käufer Verkäufer“) – `rollenSpalten` aus dem Klon, beim Sortieren gibt die Hülle die Funde mit. **Die Masken im Rahmen (Organizer 0.4.59, Private Brain) haben die Regel nicht.**
+- Klone `datei-organizer` @ `7c64dc4` (0.4.59), `familienakte` @ `77ef4f5` (2.28.141); `workflow-pdf` bleibt bei 1.2.16, Private Brain Pro 1.0.78 (106 Dateien) kommt später.
+- Proben `tests/titel-schema-0967.cjs` 12 (GEGEN=1, 2 → rot), `tests/rollen-0967.cjs` 7 (GEGEN=1 → 4 rot), Fotos `docs/vorschau/titel-schema-0967/`. Am Gerät ungeprüft.
+
 ## Klon-Nachzug ohne neue Fassung (23.12.2026, HS5) – nach 0.9.66, geht mit 0.9.67 in APK und Windows
 
 - **Grund:** beide Quellen haben Prüftexte bereinigt, hier nur nachgezogen. **Regel: Prüftexte und Kommentare nur mit erfundenen Angaben.** Fällt anderes auf: an HS5 melden, nie ausschreiben.

@@ -759,7 +759,7 @@ strong.mit-mitte > .name-link { display: block; text-align: left; min-width: 0; 
 /* 0.4.45 (Klaus 17.12., wie FA #414): Schnellwahl 20 · 30 · 50; die Leiste über langen Listen klebt oben (Aktionen nie nur am Listenende) */
 .schnellwahl { display: inline-flex; align-items: center; gap: .125rem; white-space: nowrap; }
 .schnellwahl .chip-knopf { height: 1.375rem; min-height: 0; padding: 0 .5rem; font-size: .8125rem; }
-.listen-leiste { position: sticky; top: 0; z-index: 3; background: var(--card, #fff); }
+.listen-leiste { position: sticky; top: var(--kopf-hoehe, 0px); z-index: 3; background: var(--card, #fff); }
 /* 0.4.45: Kennungen und Rückfragen der KI-Karte */
 .kennungen-liste, .rueckfragen-liste { list-style: none; margin: .375rem 0; padding: 0; display: grid; gap: .25rem; }
 .kennungen-liste code, .rueckfragen-liste code { font-size: .8125rem; }
@@ -890,3 +890,19 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 .vorbild-zeile{display:flex;align-items:center;gap:8px;min-height:2.25rem;min-width:0}
 .vorbild-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
 .vorbild-zeile .leise{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 12rem}
+.ki-wider { margin: 0 0 6px 28px; } .ki-wider label { display: flex; align-items: center; gap: 6px; min-height: 1.5rem; font-size: .8125rem; font-weight: 400; margin: 0; } .ki-wider input { width: 1rem; height: 1rem; flex: none; margin: 0; }
+.fertig-teil{margin:8px 0 2px;font-weight:600}
+.fertig-leiste { justify-content: flex-start; } .fertig-leiste [data-fertig-ordnung] { max-width: 12rem; }
+/* 0.4.58 (HS5 23.12.): auch am Handy EINE Zeile – beim Auswählen nur Symbole, die Ordnung wählt man davor; bei großer Schrift darf sie umbrechen */
+@media (max-width: 600px) {
+  .fertig-leiste { gap: 4px; } .fertig-leiste .alle-wahl { gap: 4px; } .fertig-leiste .alle-zahl { font-size: .75rem; white-space: nowrap; }
+  .fertig-leiste .sicht-wahl { flex: 1 1 4rem; min-width: 0; }
+  .fertig-leiste .schnellwahl .leise { display: none; } .fertig-leiste .schnellwahl .chip-knopf { padding: 0 .1875rem; }
+  .fertig-leiste.waehlt .ohne-symbol-handy { width: var(--knopf-hoehe); min-width: var(--knopf-hoehe); padding: 0; font-size: 0; gap: 0; justify-content: center; }
+  .fertig-leiste.waehlt .ohne-symbol-handy > svg { display: block; } .fertig-leiste.waehlt .ohne-symbol-handy > :not(svg) { display: none; }
+}
+/* 0.4.58: schmal ragte die Begründung der KI unten aus der Zeile */
+@media (max-width: 600px) { .datei-zeile[data-ki-zeile] { max-height: none; } }
+/* 0.4.59: „Namen neu bilden“ – alt → neu darf umbrechen, der Haken bleibt oben */
+[data-namen-neu] .vorbild-liste { margin: 6px 0; padding: 0; list-style: none; } .namen-zeile { display: flex; align-items: flex-start; gap: 8px; min-height: 2.25rem; padding: 4px 0; font-size: .8125rem; font-weight: 400; } .namen-zeile > input { flex: none; margin-top: 2px; } .namen-zeile > span { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 601px) { .fertig-leiste .neu-auswerten-knopf { font-size: .8125rem; font-weight: 600; } }

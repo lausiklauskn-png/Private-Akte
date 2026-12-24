@@ -1,7 +1,7 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
 import { fremdErlauben, fremdOffen, FREMD_FRAGE, FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
-import { maskeFunde, feldWerte, namenAusFeldern, namenHinterAnrede, namenNebeneinander, namenOhneAnrede, tabelleOhneTrenner } from "../klone/familienakte/lib/maske.ts";
+import { maskeFunde, rollenSpalten, feldWerte, namenAusFeldern, namenHinterAnrede, namenNebeneinander, namenOhneAnrede, tabelleOhneTrenner } from "../klone/familienakte/lib/maske.ts";
 import { sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
 import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
@@ -66,6 +66,8 @@ import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klo
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
 import { readMeaningCorpus } from "../klone/familienakte/app/private-meaning-corpus.ts";
+import { ausgabeName, schemaVorschlaege } from "../klone/familienakte/lib/titel-schema.ts";
+import { notizSetzen, type EinordnenVorschlag } from "../klone/familienakte/lib/akte-vorbild.ts";
 import { dateiNamen, ganzeAngaben, glaetten, fremdeEntschaerfen, keineStrassen, kurzeWerte, ohneMaskenFehler, resteVerdecken, strassenRest, telefonFunde, PLATZHALTER_IM_TEXT } from "./maske-schutz.ts";
 import { createDictationSession, speechConstructor, microphoneBlockedReason } from "../klone/familienakte/lib/browser-dictation.ts";
 import { dokumentBauen, FASSUNG_VON, fassungenLesen, DOK_DB, STRICHE_DB, hinaus as hinausGeben, ausgabeArt, eigenesReinigen } from "./dokument.ts";
@@ -177,7 +179,11 @@ const tresor = {
   inhaltsWoerter: (frage: string) => teilWoerter(frage),
   async datei(id: string) { return readLocalDocumentFile(await browserVault(), id); },
   /** Dieselbe Datei, wenn sie die Akte verlässt: ohne Entferntes (src/dokument.ts hinaus). Neue Wege nach draußen nehmen immer diese, nie datei(). */
-  async dateiHinaus(id: string) { return hinausGeben(await readLocalDocumentFile(await browserVault(), id), await ausgabeArt(id)); },
+  /** Sie heißt dabei wie der Titel (0.9.67, `ausgabeName` des Klons; Gegenprobe `__ausgabeNameAlt`); Datei und Dateiname in der Akte bleiben. Wer den alten Namen braucht, nimmt `originalName`. */
+  async dateiHinaus(id: string) {
+    const h = await browserVault(), f = await hinausGeben(await readLocalDocumentFile(h, id), await ausgabeArt(id)), d = (await listLocalDocuments(h)).find((x) => x.id === id), name = d ? ausgabeName(d) : f.name;
+    return name === f.name ? f : new File([f], name, { type: f.type, lastModified: f.lastModified });
+  },
   async herausnehmen(id: string) { return dokumenteAussortieren(await browserVault(), [id]); },
   /** Bereich einer Unterlage ändern (0.7.6, Stift an der Zeile): der Schritt des Klons, mit Eintrag im Protokoll. */
   /** Neue oder andere Art der Unterlage (0.9.26, Verteilung Punkt 4: „neue Dokumentenart beim Prüfen wird nicht angelegt“): die Art steht wie
@@ -515,6 +521,8 @@ const kennungenLesen = () => { if (!kennungen) { try { kennungen = JSON.parse(lo
 const kennungenSchreiben = () => { try { localStorage.setItem(KENNUNG_MERKER, JSON.stringify(kennungen || {})); } catch { /* nur ein Vorrat */ } };
 async function kennungVonDatei(datei: Blob): Promise<string> { try { if (datei.size < 8) return ""; return pdfKennung(new Uint8Array(await datei.arrayBuffer()))?.herkunft || ""; } catch { return ""; } }
 const titelKern = (name: string) => name.replace(/\.[a-z0-9]{1,5}$/i, "").toLocaleLowerCase("de").replace(/[^a-z0-9äöüß]+/g, "");
+/** Titel nach dem Schema („Rechnung · Probewerk · 05.03.2024“) tragen zwei Rechnungen desselben Tages zu Recht gleich – verglichen wird dann der Dateiname (0.9.67). */
+const vergleichsName = (d: { titel?: string | null; originalName: string }) => d.titel && !/\s·\s/.test(d.titel) ? d.titel : d.originalName;
 type AktenDok = { id: string; originalName: string; titel?: string | null; checksum?: string | null; documentDate?: string | null; category?: string; sizeBytes: number };
 /** Kennungen aller Unterlagen der Akte (gemerkt; nur PDFs werden gelesen). */
 async function aktenKennungen(liste: AktenDok[]) {
@@ -531,7 +539,7 @@ function aehnlichIn(liste: AktenDok[], k: Record<string, string>, wer: { id?: st
   const t = titelKern(wer.name); if (!wer.datum || t.length < 4) return null;
   for (const d of liste) {
     if (d.id === wer.id || (wer.checksum && d.checksum === wer.checksum)) continue;
-    if (String(d.documentDate || "").slice(0, 10) === wer.datum.slice(0, 10) && titelKern(d.titel || d.originalName) === t) return { id: d.id, titel: d.titel || d.originalName, grund: "titel" };
+    if (String(d.documentDate || "").slice(0, 10) === wer.datum.slice(0, 10) && titelKern(vergleichsName(d)) === t) return { id: d.id, titel: d.titel || d.originalName, grund: "titel" };
   }
   return null;
 }
@@ -553,7 +561,7 @@ const aehnlich = {
   async akte(ids: string[]): Promise<Record<string, Aehnlich>> {
     const liste = (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert) as AktenDok[], k = await aktenKennungen(liste), aus: Record<string, Aehnlich> = {};
     for (const id of ids) { const d = liste.find((x) => x.id === id); if (!d) continue;
-      const a = aehnlichIn(liste, k, { id: d.id, name: d.titel || d.originalName, checksum: d.checksum || null, kennung: k[d.id] || "", datum: d.documentDate || null }); if (a) aus[id] = a; }
+      const a = aehnlichIn(liste, k, { id: d.id, name: vergleichsName(d), checksum: d.checksum || null, kennung: k[d.id] || "", datum: d.documentDate || null }); if (a) aus[id] = a; }
     return aus;
   },
   /** Nur für Proben: Kennung einer Datei. */
@@ -1419,7 +1427,9 @@ const kisort = {
     const reste = [...maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|IBAN|STEUERID)$/.test(f.type)), ...maskeFunde(ohneRufe).filter((f) => f.type === "TELEFON" && !f.value.includes("⟦"))].filter((f) => !nurAlt(f.type));
     const ausFeldern = (globalThis as { __feldNamenAlt?: boolean }).__feldNamenAlt ? [] : [...namenAusFeldern(alles), ...namenHinterAnrede(alles), ...[...feldWerte(alles), ...tabelleOhneTrenner(alles)].filter((x) => x.art === "NAME").map((x) => x.wert)]; // Schalter: Gegenprobe
     // „Mara Testfeld        Tilda Osterloh“ (zwei Unterschriften in einer Zeile): die Maske des Organizers nahm nur die erste Person ganz (0.9.64, Suche aus FA 2.28.139)
-    const bekannt = [...ganzeAngaben(alles, namen), ...((globalThis as { __nebenAlt?: boolean }).__nebenAlt ? [] : namenNebeneinander(alles)), ...dateiNamen(alles), ...ausFeldern, ...namenOhneAnrede(alles), ...namen];
+    // „Vermieterin Mieterin⏎Steuer-ID 12 345 678 901“, „Käufer Verkäufer⏎Berit Wolf“: die Maske des Organizers kennt zwei Rollen als Überschrift noch nicht (0.9.67, Suche aus FA 2.28.141; Gegenprobe `__rollenAlt`)
+    const rollen = rollenSpalten(alles); reste.push(...rollen.nummern.map((value) => ({ type: "NUMMER", value })));
+    const bekannt = [...ganzeAngaben(alles, namen), ...rollen.namen, ...((globalThis as { __nebenAlt?: boolean }).__nebenAlt ? [] : namenNebeneinander(alles)), ...dateiNamen(alles), ...ausFeldern, ...namenOhneAnrede(alles), ...namen];
     // Rufnummern bekommen vor der Maske einen Merker (⟦F…⟧ lässt sie stehen): sonst nähme sie aus „+49 (0) 4321 - 987654“ nur den vorderen Teil (0.9.63)
     const rufe = [...new Set([...eigeneRufe, ...reste.filter((f) => f.type === "TELEFON").map((f) => f.value)])].sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
     const bau = (weitere: string[]) => ohneMaskenFehler(() => {
@@ -1662,11 +1672,17 @@ const vorbild = {
       liste.push({ id: t.id, titel: t.titel, feld: "titel", alt: t.alt, neu: t.neu, grund: t.vonHand ? "Titel dort von Hand gesetzt" : "Titelmuster", vorausgewaehlt: !t.vonHand });
     return liste;
   },
-  /** Vorschläge übernehmen (Neu einordnen: Protokoll „Neu eingeordnet“; Angaben ändern: von Hand). */
-  async uebernehmen(liste: Array<{ id: string; feld: string; neu: string; alt: string | null; titel: string }>, vonHand: boolean) {
+  /** „Titel an das Schema anpassen (n)“ (0.9.67, Regeln im Klon `lib/titel-schema.ts`, gleich wie Familienakte 2.28.141): Vorschläge für schon aus dem Organizer Übergebenes, nur lesen.
+   *  Der Absender zählt wie die Akte ihn zeigt (Verknüpfung vor Notiz). */
+  async schema(): Promise<EinordnenVorschlag[]> {
+    const { documents, auditLog } = await readLocalVaultData(await browserVault()), je = new Map((await vorbild.unterlagen()).map((u) => [u.id, u])), name = await vorbild.personName();
+    return schemaVorschlaege(documents.map((d) => { const a = je.get(d.id)?.absender; return a ? { ...d, notes: notizSetzen(d.notes, "Absender", a) } : d; }), auditLog, (id) => { const p = je.get(id)?.person; return p ? name(p) : null; });
+  },
+  /** Vorschläge übernehmen (Neu einordnen: Protokoll „Neu eingeordnet“; Angaben ändern: von Hand; `quelle` = Grund am Titel). */
+  async uebernehmen(liste: Array<{ id: string; feld: string; neu: string; alt: string | null; titel: string }>, vonHand: boolean, quelle = "Titelmuster") {
     const felder = liste.filter((v) => v.feld !== "titel"), titel = liste.filter((v) => v.feld === "titel");
     const r = felder.length ? await vorbild.setzen(felder.map((v) => ({ id: v.id, feld: v.feld as AkteFeld, wert: v.neu })), vonHand ? undefined : { von: "Neu einordnen", grund: "Sortier-Kern bzw. Vorbild, bestätigt", aktion: NEU_EINGEORDNET }) : { n: 0, rueck: { felder: [], titel: [], abs: {} } as VbRueck };
-    const t = titel.length ? await vorbild.titelSetzen(titel.map((v) => ({ id: v.id, titel: v.neu })), vonHand ? "Von Hand geändert" : "Titelmuster") : 0;
+    const t = titel.length ? await vorbild.titelSetzen(titel.map((v) => ({ id: v.id, titel: v.neu })), vonHand ? "Von Hand geändert" : quelle) : 0;
     const n = new Set([...(r.n ? felder.map((v) => v.id) : []), ...(t ? titel.map((v) => v.id) : [])]).size;
     return { n, rueck: { ...r.rueck, titel: titel.map((v) => ({ id: v.id, titel: v.alt || v.titel })) } as VbRueck };
   },

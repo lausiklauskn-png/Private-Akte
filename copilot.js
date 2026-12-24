@@ -301,8 +301,8 @@
   /* Anlage zum Entwurf (F8): als hätte die Person die Datei gewählt – das Postfach prüft sie wie jede Anlage. */
   async function anlageSetzen(id){ for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 300));
       try { const d = $('rahmen').contentDocument, wahl = d && d.querySelector('.mail-reader input[type="file"]'); if (!wahl) continue;
-        const doc = (echt.liste || []).find(x => x.id === id), f = await T().dateiHinaus(id), dt = new DataTransfer();
-        dt.items.add(new File([f], ((doc && doc.originalName) || f.name).replace(/[\\/:*?"<>|]/g, '_').slice(0, 120), { type:f.type || 'application/octet-stream' }));
+        const f = await T().dateiHinaus(id), dt = new DataTransfer();
+        dt.items.add(new File([f], f.name.replace(/[\\/:*?"<>|]/g, '_').slice(0, 120), { type:f.type || 'application/octet-stream' }));
         wahl.files = dt.files; wahl.dispatchEvent(new Event('change', { bubbles:true })); return true; } catch { /* weiter versuchen */ } }
     toast('Die Anlage bitte im Schreibfenster selbst anhängen.'); return false; }
   function haken(d, mails){ let n = 0; const kontoJetzt = () => { const w = d.querySelector('select[aria-label="Mailkonto"]'); return w ? w.value : ''; };

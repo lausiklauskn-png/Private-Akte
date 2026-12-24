@@ -52,7 +52,7 @@ try {
   const haken = p.locator('[data-pruefliste] [data-pruef-wahl]');
   await haken.nth(0).click(); await haken.nth(1).click();
   const knopf = p.locator("[data-sammel-knopf]");
-  soll("Knopf „Gemeinsam ändern (2)“ bei zwei gewählten", (await knopf.count()) === 1 && /\(2\)/.test(await knopf.innerText().catch(() => "")));
+  soll("Knopf „Gewählte 2 ändern“ bei zwei gewählten", (await knopf.count()) === 1 && /Gewählte 2 ändern/.test(await knopf.innerText().catch(() => "")));
   if (await knopf.count()) {
     await knopf.click(); await p.locator("[data-sammel-feld]").selectOption("absender"); await p.locator("[data-sammel-wert]").fill("Santander Consumer Bank AG"); await p.waitForTimeout(300);
     const vs = await p.locator("[data-sammel-vorschau]").innerText().catch(() => "");

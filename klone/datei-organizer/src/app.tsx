@@ -70,9 +70,12 @@ import { absenderFuerKontoauszug } from "../lib/konto.ts";
 import { dazuLegen, freierPfad, hauptPfad } from "./dazu.ts";
 import { gleicheGruppe, titelAusMuster, titelMusterLernen, type TitelDaten, type TitelMuster } from "../lib/titelmuster.ts";
 const VORBILD_KEY = "do-vorbilder-v1";
-import { briefDatum, namensVorschlag } from "./namens-vorschlag.ts";
+import { AUTO_BRIEF, briefDatum, namensVorschlag } from "./namens-vorschlag.ts";
+import { eindeutigerName, kontoErgaenzen, namensEndung, namensFehlt, zeitraumLesen } from "../lib/namen.ts";
+import { namenNachziehen } from "./namen-ziehen.ts";
+import { NamenNeu } from "./namen-neu.tsx";
 
-export const FASSUNG = "0.4.57";
+export const FASSUNG = "0.4.59";
 // Ladeanzeige: „suchen“ = Ordner wird durchgesehen (Zahl noch unbekannt), „lesen“ = Datei für Datei, „stand“ = gemerkter Stand beim Start.
 export type Fortschritt = { phase: "stand" | "suchen" | "lesen" | "uebergeben" | "neu"; fertig: number; gesamt: number; name?: string; haelt?: boolean };
 // Mail-Anhänge für die Familienakte: „Mail.eml › Anhang.pdf“ ↔ „Mail.eml/Anhang.pdf“ (die Akte liest den Namen nach dem letzten „/“).
@@ -112,8 +115,11 @@ const mitAngehakt = (d: Datei, alle: Datei[], wahl: Set<string>): Datei[] => {
   const g = gruppenNachAbsender(alle.filter((x) => !gesperrt(x) && gesiebt(x))).find((y) => y.name && y.dateien.some((x) => x.pfad === d.pfad));
   return (g?.dateien || []).filter((x) => x.pfad !== d.pfad && hakenGilt(x));
 };
-export type TitelAngebot = { vorlage: string; muster: TitelMuster; liste: Array<{ pfad: string; alt: string; neu: string }>; /** 0.4.57: gehören dazu, bleiben aber: Angabe fehlt bzw. der Name käme doppelt vor */ ohneAngabe?: string[]; doppelt?: string[]; erledigt?: Map<string, string> };
+export type TitelAngebot = { vorlage: string; /** fehlt: Namen aus den Feldern (0.4.59) */ muster?: TitelMuster; liste: Array<{ pfad: string; alt: string; neu: string }>; /** 0.4.57: gehören dazu, bleiben aber: Angabe fehlt bzw. der Name käme doppelt vor */ ohneAngabe?: string[]; doppelt?: string[]; erledigt?: Map<string, string> };
 /** Neuer Name mit der Endung der Datei. */
+/** 0.4.59: Höhe des klebenden Kopfs als `--kopf-hoehe` – die Leiste über langen Listen klebt darunter statt dahinter. */
+let kopfWaechter: ResizeObserver | null = null;
+const kopfMessen = (el: HTMLElement | null) => { kopfWaechter?.disconnect(); if (!el || typeof ResizeObserver === "undefined") return; kopfWaechter = new ResizeObserver(() => document.documentElement.style.setProperty("--kopf-hoehe", `${Math.round(el.getBoundingClientRect().height)}px`)); kopfWaechter.observe(el); };
 export const mitEndung = (d: Datei, t: string) => { const endung = /\.[a-z0-9]{2,5}$/i.exec(d.name)?.[0] || ""; return endung && !t.toLowerCase().endsWith(endung.toLowerCase()) ? t + endung : t; };
 export const titelDaten = (d: Datei): TitelDaten => ({ art: d.felder.schriftstueck?.wert, absender: d.felder.absender?.wert, person: d.felder.betrifft?.wert, datum: d.felder.datum?.wert, zeitraum: d.zeitraum });
 export const heute = () => new Date().toISOString().slice(0, 10);
@@ -238,6 +244,16 @@ function useOrganizer() {
     const lr = lohnReihePruefen(r.dateien);
     if (r.geaendert || lr.geaendert) { sv.von = lr.dateien; dateienRef.current = lr.dateien; setDateien(lr.dateien); }
   }, [dateien, geladen]);
+  // 0.4.59 (HS5/Klaus 23.12.): der Name zieht nach, sobald sich ein Feld ändert, aus dem er entsteht; Namen von Hand bekommen nur ein Angebot.
+  // Hat der Vorbild-Abgleich darüber die Liste gerade ersetzt, wartet dieser Schritt auf die neue Liste (sonst ginge eine der beiden Änderungen verloren).
+  const namenVor = useRef<Datei[] | null>(null);
+  const [namenAngebot, setNamenAngebot] = useState<string[] | null>(null);
+  useEffect(() => { if (!geladen || (namenVor.current && dateienRef.current !== dateien)) return;
+    const vor = namenVor.current; namenVor.current = dateien; if (!vor?.length) return;
+    const r = namenNachziehen(vor, dateien);
+    if (r.angebot.length) setNamenAngebot(r.angebot);
+    if (r.dateien !== dateien) { namenVor.current = r.dateien; dateienRef.current = r.dateien; setDateien(r.dateien); }
+  }, [dateien, geladen]);
   // 2.28.125 (HS5/Klaus 18.12.: Briefe aus dem Nachtlauf behielten nach dem Update die alten Werte): nach einem Wechsel der Sieb-Regeln (KERN_STAND)
   // einmal alles neu einordnen, was nicht von dir bzw. der KI stammt – im Hintergrund, EINE Laufzeile; Bestätigtes und gültige Haken bleiben.
   // Lernregeln auf den eigenen Namen (fälschlich als Absender bestätigt) werden beim Start verworfen.
@@ -258,7 +274,6 @@ function useOrganizer() {
         try {
           const d0 = liste[i]; let n = lehrAnwenden(neuEinordnen(d0, r), lehrModellGeraet());
           // 2.28.125 (HS5 08:04): ein bestätigter Brief bleibt bestätigt – der Haken gilt für die neuen Werte; der Titel aus Teilen („… · …“) entsteht neu
-          if (n.neuEingeordnet?.length && / · /.test(d0.name)) { const nv = namensVorschlag(n, n.vorgang); if (nv) n = { ...n, name: nv + (/\.[a-z0-9]{2,5}$/i.exec(d0.name)?.[0] || "") }; }
           // 2.28.131: ein Widerspruch („bitte prüfen: …“) lässt den Haken verfallen
           const widerspruch = Object.values(n.felder).some((w) => !!w && !Array.isArray(w) && /^bitte prüfen/.test((w as { grund?: string }).grund || ""));
           if (d0.haken && hakenGilt(d0) && !widerspruch) n = { ...n, haken: true, hakenFp: hakenFp(n) };
@@ -808,7 +823,7 @@ function useOrganizer() {
     if (!d) return;
     const von = d.felder[feld]?.wert ?? "";
     const k: Korrektur = { zeit: new Date().toISOString(), pfad, feld, von, zu, bestaetigt: von === zu || undefined };
-    const neu = korrigiereDatei(d, feld, zu);
+    const neu = feld === "schriftstueck" ? kontoErgaenzen(korrigiereDatei(d, feld, zu)) : korrigiereDatei(d, feld, zu);
     const neueRegeln = lernen(regeln, neu, k);
     feldZaehlen(feld, von !== zu); if (neueRegeln.length > regeln.length) zaehlen("regel.gelernt"); if (istFertig(neu) && !istFertig(d)) zaehlen("dateien.sortiert");
     setRegeln(neueRegeln);
@@ -881,7 +896,7 @@ function useOrganizer() {
     return stueck;
   }, [dateien, regeln]);
 
-  const planUebernehmen = useCallback((liste: Array<{ pfad: string; kategorie: string; frist?: string; schriftstueck?: string; absender?: string; betrifft?: string; vorgang?: string; betraege?: Array<{ rolle: string; betrag: string }> }>) => { zaehlen("ki.plan-uebernommen"); zaehlen("ki.uebernommen", liste.length);
+  const planUebernehmen = useCallback((liste: Array<{ pfad: string; kategorie: string; frist?: string; schriftstueck?: string; absender?: string; betrifft?: string; vorgang?: string; betraege?: Array<{ rolle: string; betrag: string }>; /** 0.4.58: von dir Gesetztes – bleibt bzw. ausdrücklich angehakt */ behalten?: string[]; erlaubt?: string[] }>) => { zaehlen("ki.plan-uebernommen"); zaehlen("ki.uebernommen", liste.length);
     const nach = new Map(liste.map((x) => [x.pfad, x])), zeit = new Date().toISOString();
     const neuV: Korrektur[] = [];
     // 0.4.45 (Klaus' Frage 17.12.): vom neuesten Stand ausgehen – liefert der automatische Lauf gerade einen Brief, ginge sonst eine der beiden Änderungen verloren
@@ -894,6 +909,7 @@ function useOrganizer() {
       }
       basis = aehnlicheFinden(basis);
     }
+    const belegt = new Set(basis.filter((d) => !nach.has(d.pfad)).map((d) => d.name.toLocaleLowerCase("de"))); // 0.4.59: zwei Dokumente heißen nie gleich
     const alle = basis.map((d) => {
       const x = nach.get(d.pfad);
       if (!x) return d;
@@ -906,7 +922,8 @@ function useOrganizer() {
       const widerspruch: Array<[FeldName, string, string]> = [];
       const gleich = (a: string, b: string) => a.toLocaleLowerCase("de").replace(/\s+/g, " ").trim() === b.toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
       const nur = (f: FeldName, w?: string) => {
-        if (vonHandGeaendert(d.felder[f])) return undefined; // HS5 18.12.: nur von Hand Geändertes (Stift, Trennlinie) bleibt
+        if (x.behalten?.includes(f)) return undefined;
+        if (vonHandGeaendert(d.felder[f]) && !x.erlaubt?.includes(f)) return undefined; // HS5 18.12.: nur von Hand Geändertes (Stift, Trennlinie) bleibt
         const alt = d.felder[f];
         if (w && alt?.wert && (alt.grund || "").startsWith(VORBILD_GRUND) && !gleich(w, alt.wert) && gleicherName(f, w, alt.wert)) return undefined; // 0.4.57: „Probhandel“ ist „Probhandel KG“, „Herr Probemann“ ist „Erik Probemann“ – kein Widerspruch, der bestätigte Wert bleibt
         if (w && alt?.wert && (alt.grund || "").startsWith(VORBILD_GRUND) && !gleich(w, alt.wert)) { widerspruch.push([f, alt.wert, w]); return undefined; }
@@ -948,8 +965,10 @@ function useOrganizer() {
       if (x.betraege?.length) { const ki: Betrag[] = x.betraege.flatMap((b) => { const c = centAus(b.betrag), r = rolleAus(b.rolle); return c && r ? [{ rolle: r, cent: c, quelle: "ki" as const, sicher: true, grund: "aus dem Plan der KI" }] : []; });
         const du = (n.betraege || []).filter((b) => b.quelle === "du");
         n = { ...n, betraege: [...du, ...ki.filter((b) => !du.some((d0) => d0.rolle === b.rolle)), ...(n.betraege || []).filter((b: Betrag) => b.quelle === "regel" && !ki.some((k) => k.rolle === b.rolle) && !du.some((d0: Betrag) => d0.rolle === b.rolle))] }; }
-      const nv = namensVorschlag(n, x.vorgang);
-      if (nv) { const endung = /\.[a-z0-9]{2,5}$/i.exec(n.name)?.[0] || ""; n = { ...n, name: nv + endung }; }
+      // 0.4.59: der Name entsteht aus den Feldern, nie aus dem Vorgang der KI; ein Name von Hand bleibt
+      if (x.schriftstueck) n = kontoErgaenzen(n);
+      const nv = n.titelVonHand ? "" : namensVorschlag(n);
+      if (nv) n = { ...n, name: eindeutigerName(nv, namensEndung(n.name), belegt) };
       // 0.4.44 (FA 122): Vorgang aus dem KI-Plan geht als Index-Feld `vorgang` an die Akte (≤ 120 Zeichen)
       const vg = (x.vorgang || "").replace(/\s+/g, " ").trim().slice(0, 120); if (vg) n = { ...n, vorgang: vg };
       stueck++;
@@ -1264,36 +1283,39 @@ function useOrganizer() {
       return { ...d, betraege, felder: hb && (haupt === rolle) ? { ...d.felder, betrag: { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(rolle)}: von dir`, quelle: "du" as const } } : d.felder };
     }); dateienRef.current = n; return n; });
   }, []);
-  const umbenennen = useCallback((pfad: string, neu: string) => {
+  /** `ausFeldern` (0.4.59): der Name ist der Vorschlag aus den Feldern – er zieht weiter nach und gilt nicht als von Hand vergeben. */
+  const umbenennen = useCallback((pfad: string, neu: string, ausFeldern = false) => {
     const roh = neu.replace(/[/\\:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim(); if (!roh) return;
     // funktional: der Stift setzt gleich davor ein Feld (z.aendern) – das darf hier nicht überschrieben werden
-    setDateien((alt) => alt.map((d) => (d.pfad !== pfad ? d : { ...d, name: mitEndung(d, roh), titelVonHand: true })));
-    const alle = dateienRef.current.map((d) => (d.pfad !== pfad ? d : { ...d, name: mitEndung(d, roh), titelVonHand: true }));
+    const mit = (d: Datei): Datei => (d.pfad !== pfad ? d : { ...d, name: mitEndung(d, roh), titelVonHand: ausFeldern ? undefined : true });
+    setDateien((alt) => alt.map(mit));
+    const alle = dateienRef.current.map(mit);
     // 2.28.131 (HS5/Klaus 20.12.): Titel wandert mit – Muster aus dem neuen Titel (feste und wechselnde Teile), Angebot für dieselbe Gruppe
     const d = alle.find((x) => x.pfad === pfad); if (!d || (globalThis as { __titelmusterAlt?: boolean }).__titelmusterAlt) return;
-    const m = titelMusterLernen(roh, titelDaten(d)); if (!m) { setTitelAngebot(null); return; }
+    const m = ausFeldern ? null : titelMusterLernen(roh, titelDaten(d)); if (!m && !ausFeldern) { setTitelAngebot(null); return; }
     const ich = { ...titelDaten(d), kennungen: kennungenVon(d).map(kennungHash) };
-    const gruppe = alle.filter((x) => x.pfad !== pfad && !x.titelVonHand && x.stufe >= 2 && gleicheGruppe(ich, { ...titelDaten(x), kennungen: kennungenVon(x).map(kennungHash) }));
+    const gruppe = alle.filter((x) => x.pfad !== pfad && !x.titelVonHand && x.stufe >= 2 && !(ausFeldern && AUTO_BRIEF.test(x.name)) && gleicheGruppe(ich, { ...titelDaten(x), kennungen: kennungenVon(x).map(kennungHash) }));
     // 0.4.57 (HS5 23.12.): Datum, Zeitraum … kommen immer aus dem eigenen Brief. Fehlt etwas, bleibt der Name und die Karte sagt es; nie mehrere Briefe mit demselben Namen
-    const roheListe = gruppe.map((x) => { const t = titelAusMuster(m, { ...titelDaten(x), datum: briefDatum(x) }); return { pfad: x.pfad, alt: x.name, neu: t ? mitEndung(x, t) : "" }; });
+    const roheListe = gruppe.map((x) => { const t = m ? titelAusMuster(m, { ...titelDaten(x), datum: briefDatum(x) }) : namensFehlt(x).length ? "" : namensVorschlag(x); return { pfad: x.pfad, alt: x.name, neu: t ? mitEndung(x, t) : "" }; });
     const zahl = new Map<string, number>([[mitEndung(d, roh), 1]]); for (const x of roheListe) if (x.neu) zahl.set(x.neu, (zahl.get(x.neu) || 0) + 1);
     const ohneAngabe = roheListe.filter((x) => !x.neu).map((x) => x.alt), doppelt = roheListe.filter((x) => x.neu && zahl.get(x.neu)! > 1 && x.neu !== x.alt).map((x) => x.alt);
     const liste = roheListe.filter((x) => x.neu && x.neu !== x.alt && zahl.get(x.neu) === 1);
-    setTitelAngebot(liste.length || ohneAngabe.length || doppelt.length ? { vorlage: roh, muster: m, liste, ohneAngabe, doppelt } : null);
+    setTitelAngebot(liste.length || ohneAngabe.length || doppelt.length ? { vorlage: roh, muster: m || undefined, liste, ohneAngabe, doppelt } : null);
   }, []);
   // 2.28.131 (HS5/Klaus 20.12.): Sammel-Bearbeiten – ein Feld (oder das Titelmuster) für alle gewählten Dateien auf einmal, wie der Stift je Datei
   // (Verlauf, Lernen); „Rückgängig“ stellt die Dateien, den Verlauf und das Gelernte von vorher wieder her.
   const [sammelStand, setSammelStand] = useState<{ vorher: Datei[]; regeln: Lernregel[]; korrekturen: number; n: number; was: string } | null>(null);
-  const sammelAendern = useCallback((pfade: string[], feld: FeldName | "titel", wert: string, o: { hakenBleibt?: boolean } = {}): number => {
+  const sammelAendern = useCallback((pfade: string[], feld: FeldName | "titel" | "konto", wert: string, o: { hakenBleibt?: boolean } = {}): number => {
     const set = new Set(pfade), vorher = dateienRef.current.filter((d) => set.has(d.pfad)), w = wert.trim();
     if (!vorher.length || !w) return 0;
     let r = regeln; const ks: Korrektur[] = [], neu = new Map<string, Datei>(), zeit = new Date().toISOString();
     const m = feld === "titel" ? titelMusterLernen(w, titelDaten(vorher[0])) : null;
     for (const d of vorher) {
       if (feld === "titel") { const t = m ? titelAusMuster(m, titelDaten(d)) : w; if (t) neu.set(d.pfad, { ...d, name: mitEndung(d, t), titelVonHand: true }); continue; }
+      if (feld === "konto") { neu.set(d.pfad, { ...d, konto: { wert: w, sicher: true, grund: "von dir gesetzt", quelle: "du" } }); continue; }
       const von = d.felder[feld]?.wert ?? "";
       const k: Korrektur = { zeit, pfad: d.pfad, feld, von, zu: w, bestaetigt: von === w || undefined };
-      const n = korrigiereDatei(d, feld, w); r = lernen(r, n, k); ks.push(k); neu.set(d.pfad, o.hakenBleibt && hakenGilt(d) ? { ...n, haken: true, hakenFp: hakenFp(n) } : n);
+      const n = feld === "schriftstueck" ? kontoErgaenzen(korrigiereDatei(d, feld, w)) : korrigiereDatei(d, feld, w); r = lernen(r, n, k); ks.push(k); neu.set(d.pfad, o.hakenBleibt && hakenGilt(d) ? { ...n, haken: true, hakenFp: hakenFp(n) } : n);
     }
     const regelnVorher = regeln;
     setRegeln(r); if (ks.length) setVerlauf((v) => [...v, ...ks]);
@@ -1302,6 +1324,23 @@ function useOrganizer() {
     setSammelStand({ vorher: vorher.filter((d) => neu.has(d.pfad)), regeln: regelnVorher, korrekturen: ks.length, n: neu.size, was: feld === "titel" ? "Titel" : feld });
     return neu.size;
   }, [regeln]);
+  /** 0.4.59: Konto bzw. Zeitraum eines Kontoauszugs von Hand („03/2015“, „01.03.2015 – 31.03.2015“); false = nicht lesbar. */
+  const zusatzSetzen = useCallback((pfad: string, feld: "konto" | "zeitraum", wert: string): boolean => {
+    const w = wert.trim(), zr = feld === "zeitraum" ? zeitraumLesen(w) : null; if (!w || (feld === "zeitraum" && !zr)) return false;
+    setDateien((alt) => alt.map((d) => (d.pfad !== pfad ? d : feld === "konto" ? { ...d, konto: { wert: w, sicher: true, grund: "von dir gesetzt", quelle: "du" as const } } : { ...d, zeitraum: { ...zr!, grund: "von dir gesetzt", quelle: "du" as const } })));
+    return true;
+  }, []);
+  // 0.4.59: „Namen neu bilden“ – ändert nur Namen; Felder, Haken, Herkunft und Prüfsumme bleiben. Rückgängig stellt die alten Namen wieder her.
+  const [namenStand, setNamenStand] = useState<Map<string, { name: string; hand?: boolean }> | null>(null);
+  const namenSetzen = useCallback((neu: Map<string, string>) => {
+    const vorher = new Map<string, { name: string; hand?: boolean }>();
+    const alle = dateienRef.current.map((d) => { const n = neu.get(d.pfad); if (!n || n === d.name) return d; vorher.set(d.pfad, { name: d.name, hand: d.titelVonHand }); return { ...d, name: n, titelVonHand: undefined }; });
+    if (!vorher.size) return; dateienRef.current = alle; setDateien(alle); setNamenStand(vorher); zaehlen("namen.neu", vorher.size);
+  }, []);
+  const namenZurueck = useCallback(() => {
+    const v = namenStand; if (!v) return;
+    const alle = dateienRef.current.map((d) => { const a = v.get(d.pfad); return a ? { ...d, name: a.name, titelVonHand: a.hand } : d; }); dateienRef.current = alle; setDateien(alle); setNamenStand(null);
+  }, [namenStand]);
   const sammelZurueck = useCallback(() => {
     const st = sammelStand; if (!st) return;
     const alt = new Map(st.vorher.map((d) => [d.pfad, d]));
@@ -1317,7 +1356,6 @@ function useOrganizer() {
       const fs = wahl[d.pfad]; if (!fs?.length) continue;
       let n = neuAuswertenAnwenden(d, fs, regelnRef.current); if (n === d) continue;
       felder += n.neuEingeordnet?.length || 0;
-      if (!d.titelVonHand && / · /.test(d.name)) { const nv = namensVorschlag(n, n.vorgang); if (nv) n = { ...n, name: nv + (/\.[a-z0-9]{2,5}$/i.exec(d.name)?.[0] || "") }; }
       neu.set(d.pfad, n); vorher.push(d);
     }
     if (!neu.size) { setMeldung({ text: "Nichts übernommen – kein Feld gewählt." }); return 0; }
@@ -1413,7 +1451,7 @@ function useOrganizer() {
     speicherEinspielen(s.speicher);
     return { neuDateien: zus.neuDateien, schonDa: zus.schonDa, neuVerlauf: zus.neuVerlauf };
   }, [dateien, verlauf, stufe, markieren]);
-  return { vorbildAngebot, vorbildAngebotWeg: () => setVorbildAngebote((l) => l.slice(1)), auswahlMerken: (l: string[]) => { auswahlRef.current = new Set(l); }, alterOrdner, alterOrdnerFertig, speicherVoll, fassungAblegen, quelleWieder, speicherFreigeben, kopienTakt, alleBestaetigen, hakenSetzen, angefangenUebernehmen, gewaehlt, gewaehltWeg: () => setGewaehlt(null), angefangenHolen: laufHolen, angefangenWeg: async () => { await laufWeg(); setAngefangen(null); }, textNeuErkennen, textSetzen, textBerichtigen, nochmalGenau, umbenennen, betragSetzen, uebergabeFehler, unterwegs, geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, nochOffen: (pfade: string[]) => { const s = new Set(pfade); return dateienRef.current.filter((d) => s.has(d.pfad) && !gesperrt(d) && offenFuerKi(d)); }, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, warumNicht, neuBeginnen, neuEinordnenHand, titelAngebot, titelAngebotAnnehmen, titelAngebotZurueck, titelAngebotWeg: () => setTitelAngebot(null), sammelAendern, sammelZurueck, sammelStand, sammelWeg: () => setSammelStand(null), neuAuswerten, neuAuswertenZurueck, neuAusStand, neuAusWeg: () => setNeuAusStand(null), leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
+  return { namenAngebot, namenAngebotWeg: () => setNamenAngebot(null), zusatzSetzen, namenStand, namenSetzen, namenZurueck, namenWeg: () => setNamenStand(null), vorbildAngebot, vorbildAngebotWeg: () => setVorbildAngebote((l) => l.slice(1)), auswahlMerken: (l: string[]) => { auswahlRef.current = new Set(l); }, alterOrdner, alterOrdnerFertig, speicherVoll, fassungAblegen, quelleWieder, speicherFreigeben, kopienTakt, alleBestaetigen, hakenSetzen, angefangenUebernehmen, gewaehlt, gewaehltWeg: () => setGewaehlt(null), angefangenHolen: laufHolen, angefangenWeg: async () => { await laufWeg(); setAngefangen(null); }, textNeuErkennen, textSetzen, textBerichtigen, nochmalGenau, umbenennen, betragSetzen, uebergabeFehler, unterwegs, geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, nochOffen: (pfade: string[]) => { const s = new Set(pfade); return dateienRef.current.filter((d) => s.has(d.pfad) && !gesperrt(d) && offenFuerKi(d)); }, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, warumNicht, neuBeginnen, neuEinordnenHand, titelAngebot, titelAngebotAnnehmen, titelAngebotZurueck, titelAngebotWeg: () => setTitelAngebot(null), sammelAendern, sammelZurueck, sammelStand, sammelWeg: () => setSammelStand(null), neuAuswerten, neuAuswertenZurueck, neuAusStand, neuAusWeg: () => setNeuAusStand(null), leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
 }
 
 async function einlesenTeile(bytes: Uint8Array, pfad: string) {
@@ -1544,7 +1582,7 @@ export function App() {
   const setNavZu = (zu: boolean) => { setNavZuRoh(zu); setMehr(false); try { localStorage.setItem("do-nav-zu", zu ? "1" : "0"); } catch { /* gilt bis zum Neuladen */ } };
   return <div className={`app-shell${imRahmen ? " im-rahmen" : ""}${navZu ? " nav-zu" : ""}`} data-im-rahmen={imRahmen || undefined}>
     {navZu && <button type="button" className="nav-auf" aria-label="Leiste oben zeigen" title="Leiste oben zeigen" data-nav-auf onClick={() => setNavZu(false)}><ChevronDown size={18}/></button>}
-    <header className="site-header">
+    <header className="site-header" ref={kopfMessen}>
       <div className="masthead">
         <div className="marke" data-variante={APP_VARIANTE}>
         <button type="button" className="site-brand" onClick={() => gehe("ordner")} aria-label={`${APP_NAME} – zum Ordner`}>
@@ -1597,6 +1635,7 @@ export function App() {
       <StapelMeldung z={z} gehe={gehe}/>
       <TitelAngebotKarte z={z}/>
       <VorbildAngebotKarte z={z}/>
+      {z.namenAngebot && <NamenNeu key={z.namenAngebot.join("|")} z={z} pfade={z.namenAngebot} angebot fertig={z.namenAngebotWeg}/>}
       {seite !== "sortieren" && <SammelErgebnis z={z}/>}
       {seite === "ordner" && <OrdnerSeite {...props}/>}
       {seite === "sortieren" && <SortierenSeite {...props}/>}

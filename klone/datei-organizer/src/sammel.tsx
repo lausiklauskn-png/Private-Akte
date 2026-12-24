@@ -6,10 +6,10 @@ import { titelAusMuster, titelMusterLernen } from "../lib/titelmuster.ts";
 import { KATEGORIEN } from "../lib/kategorien.ts";
 import { SCHRIFTSTUECKE } from "../lib/erkennen.ts";
 
-const FELDER = [["absender", "Absender"], ["betrifft", "Person"], ["kategorie", "Bereich"], ["schriftstueck", "Art"], ["titel", "Titel (Muster)"]] as const;
+const FELDER = [["absender", "Absender"], ["betrifft", "Person"], ["kategorie", "Bereich"], ["schriftstueck", "Art"], ["konto", "Konto"], ["titel", "Titel (Muster)"]] as const;
 type Feld = typeof FELDER[number][0];
 
-export function SammelBearbeiten({ z, pfade, fertig, hakenBleibt }: { z: AppZustand; pfade: string[]; fertig: () => void; hakenBleibt?: boolean }) {
+export function SammelBearbeiten({ z, pfade, fertig, hakenBleibt, alle }: { z: AppZustand; pfade: string[]; fertig: () => void; hakenBleibt?: boolean; /** 0.4.59: gilt für die ganze Liste → vor dem Übernehmen fragen */ alle?: boolean }) {
   const [feld, setFeld] = useState<Feld>("absender"), [wert, setWert] = useState("");
   const dateien = useMemo(() => z.dateien.filter((d) => pfade.includes(d.pfad)), [z.dateien, pfade]);
   const vorschau = useMemo(() => {
@@ -17,7 +17,7 @@ export function SammelBearbeiten({ z, pfade, fertig, hakenBleibt }: { z: AppZust
     const m = feld === "titel" ? titelMusterLernen(w, titelDaten(dateien[0])) : null;
     return dateien.map((d) => feld === "titel"
       ? { pfad: d.pfad, alt: d.name, neu: (() => { const t = m ? titelAusMuster(m, titelDaten(d)) : w; return t ? mitEndung(d, t) : null; })() }
-      : { pfad: d.pfad, alt: d.felder[feld]?.wert || "–", neu: w });
+      : { pfad: d.pfad, alt: (feld === "konto" ? d.konto?.wert : d.felder[feld]?.wert) || "–", neu: w });
   }, [dateien, feld, wert]);
   const nimmt = vorschau.filter((x) => x.neu && x.neu !== x.alt).length;
   const liste = feld === "kategorie" ? KATEGORIEN : feld === "schriftstueck" ? SCHRIFTSTUECKE : [];
@@ -33,7 +33,7 @@ export function SammelBearbeiten({ z, pfade, fertig, hakenBleibt }: { z: AppZust
       {vorschau.length > 5 && <li>… und {vorschau.length - 5} weitere</li>}
     </ul>}
     <div className="button-row">
-      <button type="button" className="button" disabled={!nimmt} onClick={() => { z.sammelAendern(pfade, feld, wert, { hakenBleibt }); fertig(); }} data-sammel-uebernehmen>Übernehmen ({nimmt})</button>
+      <button type="button" className="button" disabled={!nimmt} onClick={() => { if (alle && !confirm(`Wirklich bei allen ${pfade.length}? ${FELDER.find(([k]) => k === feld)![1]} wird überall „${wert.trim()}“.`)) return; z.sammelAendern(pfade, feld, wert, { hakenBleibt }); fertig(); }} data-sammel-uebernehmen>Übernehmen ({nimmt})</button>
       <button type="button" className="button" onClick={fertig} data-sammel-abbrechen>Abbrechen</button>
     </div>
   </section>;

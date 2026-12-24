@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.58",
+  "datum": "2026-12-23",
+  "freigabe": "Klaus über die Hauptsitzung HS5; Läufe von HS5 gestartet; Android und Windows",
+  "inhalt": "Gegenüber 0.4.57 (74e4aeb5): PR #246. „Fertig sortiert“ mit Auswahl und Ordnung (unsicher, ungenau benannt, ohne Absender); die KI zeigt alt → neu, bevor sie etwas von dir ändert; nicht Übergebenes steht mit Grund vorn; Briefe der Bundesagentur ohne Logo-Rest und nicht unter Gesundheit. KERN_STAND 2.28.141. Fassung in den Quellen 0.4.58 (Code 98, Vorrat v79).",
+  "commit": "b7fa1cc7c69a03c6a0ef34cdad93129c7ecebc15",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.58",
+  "android": {
+    "lauf": 51379578551,
+    "datei": "Datei-Organizer-Pro-0.4.58.apk",
+    "code": 98,
+    "bytes": 88287660,
+    "sha256": "291f407e7c41a72b1d78223e847d2f8fe4301728ca62e87dbd8e9c24523dfb70",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.58.apk"
+  },
+  "windows": {
+    "lauf": 51388768743,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.58-x64-setup.exe",
+    "bytes": 102472829,
+    "sha256": "a00fb6bcf6285311f50523860d2c2173c63620f8feb02d29737dbcb95ed60533",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.58-x64-setup.exe",
+    "github_release": "auch an v0.4.58"
+  },
+  "basic": "über Pages (main b7fa1cc7)",
+  "nachgeprueft": "Release v0.4.58 per GitHub-API nachgesehen: Läufe 51379578551 (Android, Versuch 2 – der erste scheiterte an der Installationsprobe im Emulator) und 51388768743 (Windows) success auf b7fa1cc7; Tag auf demselben Commit; Asset-Größen und GitHub-Digests wie oben. Anonymer Download laut HS5 geprüft, der Update-Server von der Sitzung selbst nicht abgerufen. Am Gerät nicht geprüft. Nicht erneut ausgeben; nächste 0.4.59 (Code 99)."
+}
