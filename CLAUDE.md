@@ -77,7 +77,20 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Gebaut:** `EingangLeser.lage(nochmal)` nennt Offenes, schon Übernommenes (je Übergabe Zahl, Quelle, Tag) und beschädigte Verzeichnisse; `EingangAblage` blendet dafür nur beim Lesen die eigenen Marken bzw. andere Schreiber aus (das
   Tresor-Paket bleibt gleich). Fenster `fTresorLage`: Ort, „Anderen wählen“, „Noch einmal holen“, Unlesbares mit Grund in Worten (`tresorGrund`, nie der Code). Beim Start kein Fenster, der Satz steht unter „Tresor & Sicherung“.
   **Regel: nichts still wegfiltern; Anzeigen und „Noch einmal holen“ setzen und löschen keine Marke.** Liegen mehrere Tresore im gewählten Speicher, nennt die Akte sie.
-- Proben `tests/tresor-lage-0969.cjs` 17 (GEGEN=1 → 9 rot, 2 → 2 rot), `EingangLeserTest` 6 (3 neu, läuft in `android.yml`), Fotos `docs/vorschau/tresor-lage-0969/`. Am Gerät ungeprüft.
+- **Ursache am Tablet (HS-WPP 24.12.):** zwei Tresore auf derselben SD-Karte; die Familienakte schrieb in „Meine Familienakte“, alle anderen Apps benutzen `Family_Projekt_de` (bleibt der gemeinsame). Fehlt das Fach, sagt die Akte „In diesem
+  Tresor hat noch keine App etwas für die Private Akte abgelegt“, mit Datenträgername und Kennung (acht Zeichen).
+- **„Einmal aus einem anderen Tresor holen …“** (`einmalOeffnen`/`einmalSchliessen` in `PaTresorPlugin`, `einmal:true` an `eingang`/`lesen`/`quittieren`): Ordner wählen, sein Passwort, ablegen, dort abhaken. **Regel: die feste Verbindung bleibt
+  unberührt; Ort, Passwort und Freigabe werden nicht gemerkt, es wird keine dauerhafte Freigabe genommen und keine zurückgegeben.** Geschlossen wird, sobald weder Ablegen-Fenster noch Übersicht offen ist (`tresorEinmalZu`).
+- Proben `tests/tresor-lage-0969.cjs` 27 (GEGEN=1 → 12 rot, 2 → 2, 3 → 4; ANZAHL=557), `EingangLeserTest` 7 (4 neu, läuft in `android.yml`), Fotos `docs/vorschau/tresor-lage-0969/`. Am Gerät ungeprüft.
+
+## Termine: vorbei statt überfällig (24.12.2026, HS-WPP; am Tablet lauter „Frist · überfällig · 17.12.2026“, auch nach dem Abhaken) – mit 0.9.69
+
+- **Nachgestellt, Ursachen im Kern der Familienakte (gemeldet für 2.28.143, nicht im Klon geändert):** jeder geholte Kalendertermin wird als offene Frist angelegt, auch vergangene (30 Tage zurück); derselbe Termin aus zwei Kalendern
+  zweimal; Mehrtägiges gilt nach dem ersten Tag als überfällig. Ein fertig gespeicherter Haken blieb in jedem Versuch stehen; verloren ging er nur, wenn die App mitten im Schreiben endete.
+- **Hülle (`src/termine.ts`):** `ausKalender` (Quelle „Kalender: …“ und `kalenderQuelle`, gilt auch für Vorhandenes) → Art „Termin“, nach dem letzten Tag `vorbei`: nicht in „Als Nächstes“, Kachel, Glocke. **Regel: überfällig werden nur Fristen
+  und Aufgaben.** Doppelte stehen einmal da und werden zusammen abgehakt. `pa_haken_v1` merkt den Haken vor dem Schreiben, der nächste Start trägt ihn nach. Beim Einspielen gewinnt erledigt gegen offen (`erledigtWahl`), außer hier wurde selbst wieder geöffnet.
+- Drei oder mehr überfällige Fristen am selben Tag ohne Brief und ohne Kalender: einmal die Frage auf der Startseite („Ansehen“, „Alle: keine Frist“ mit Rückgängig), nie still. In „Mein Kalender“ selbst steht bis zum Nachzug noch „überfällig“.
+- Probe `tests/termine-0969.cjs` 24 (GEGEN=1 → 12 rot), Fotos `docs/vorschau/termine-0969/`. Am Gerät ungeprüft.
 
 ## Tempo bei 600 Unterlagen, Arbeitszeichen (24.12.2026, HS-WPP; Klaus: „die Fehler gleich bei Privatakte beheben“) – mit 0.9.69
 

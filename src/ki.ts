@@ -36,7 +36,7 @@ import type { FamilyRecordUnion } from "../klone/familienakte/lib/family-data-mo
 type Dok = AkteDokument & { id: string; aussortiert?: unknown };
 type Bezug = { akten: string[]; personen: string[]; absender: string[] };
 type AktenStand = { personen: Array<{ id: string; name: string; rolle?: string }>; akten: Array<{ id: string; titel: string; person: string | null }>; bezug: Record<string, Bezug>; absender: string[] };
-type Termin = { id: string; titel: string; tag: string; zeit: string; art: string };
+type Termin = { id: string; titel: string; tag: string; zeit: string; art: string; bis?: string };
 type Posten = { id: string; titel: string; cent: number; am: string; wofuer: string };
 type Konto = { id: string; bank: string; name: string };
 type Umsatz = { id: string; konto?: string; titel: string; cent: number; am: string };
@@ -383,8 +383,8 @@ function gespraech() {
       },
       kalender_nachsehen: async ({ ab, tage }) => {
         const von = ab || tagVon(new Date()), d0 = new Date(`${von}T00:00:00`); d0.setDate(d0.getDate() + tage);
-        const bis = tagVon(d0), alle = (await T().kalender.termine()).termine;
-        const im = alle.filter((t) => t.tag >= von && t.tag < bis), ueber = ab ? [] : alle.filter((t) => t.tag < von);
+        const bis = tagVon(d0), alle = (await T().kalender.termine(undefined, !!ab)).termine;
+        const laeuft = (t: Termin) => t.tag < von && t.art === "Termin" && (t.bis || t.tag) >= von, im = alle.filter((t) => (t.tag >= von || laeuft(t)) && t.tag < bis), ueber = ab ? [] : alle.filter((t) => t.tag < von && !laeuft(t));
         k.termine.clear();
         const zeile = (t: Termin, i: number) => { const kennung = `T${i + 1}`; k.termine.set(kennung, t); return `${kennung} · ${tagText(t.tag, t.zeit)} · ${t.art}: ${t.titel}`; };
         const liste = [...ueber, ...im].slice(0, KALENDER_ZEIGEN), notizen = l.records.filter((r) => r.status !== "archiviert" && memoryData(r)).slice(-5).reverse();

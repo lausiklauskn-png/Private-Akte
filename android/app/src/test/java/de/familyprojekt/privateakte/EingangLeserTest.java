@@ -117,4 +117,23 @@ public class EingangLeserTest {
         EingangAblage a = new EingangAblage(a0); try (TresorOrdner pa = TresorOrdner.oeffnen(a, Fach.PRIVATE_AKTE_APP, PW)) { EingangLeser l = new EingangLeser(pa, a); assertEquals(2, l.lage(null).offen.size()); weg[0] = true;
             try { l.lage(null); fail("Tresor weg, aber kein Fehler"); } catch (IOException e) { assertEquals("TRESOR_ORDNER_NICHT_ERREICHBAR", e.getMessage()); } }
     }
+    private static String abdruck(File ort) throws Exception { java.security.MessageDigest m = java.security.MessageDigest.getInstance("SHA-256"); try (Stream<Path> s = Files.walk(ort.toPath())) { for (Path p : (Iterable<Path>) s.sorted()::iterator) { m.update(ort.toPath().relativize(p).toString().getBytes()); if (Files.isRegularFile(p)) m.update(Files.readAllBytes(p)); } } return java.util.Base64.getEncoder().encodeToString(m.digest()); }
+
+    /** Zwei Tresore auf einem Datenträger (24.12.2026): der verbundene hat das Fach gar nicht, im anderen liegt die ganze Übergabe. Gleiches und verschiedenes Passwort, Abbruch mittendrin, zweites Mal holen. */
+    @Test public void einmalAusEinemAnderenTresor() throws Exception {
+        for (String anderes : new String[] {PW, "Ganz-anderes-2026!"}) {
+            File karte = Files.createTempDirectory("karte").toFile(), fest = new File(karte, "Family_Projekt_de"), zweiter = new File(karte, "Meine Familienakte"); assertTrue(fest.mkdir() && zweiter.mkdir());
+            TresorOrdner.anlegen(new DateiAblage(fest), Fach.PRIVATE_BRAIN_APP, PW).close();
+            try (TresorOrdner fa = TresorOrdner.anlegen(new DateiAblage(zweiter), Fach.FAMILIENAKTE_APP, anderes)) { Uebergaben u = new Uebergaben(fa); for (int i = 0; i < 30; i++) u.senden(Fach.PRIVATE_AKTE_APP, "t" + i, "organizer:" + i, "organizer-eins", "brief_" + i + ".pdf", "application/pdf", new ByteArrayInputStream(inhalt(i))); }
+            assertEquals(de.familyprojekt.tresor.Hauptordner.MEHRERE, de.familyprojekt.tresor.Hauptordner.suchen(new DateiAblage(karte), "").art);
+            akte(fest, l -> { EingangLeser.Lage a = l.lage(null); assertTrue(a.offen.isEmpty()); assertEquals("hier hat noch keine App etwas abgelegt", false, a.fachDa); });
+            String vorher = abdruck(fest);
+            if (!anderes.equals(PW)) try { TresorOrdner.oeffnen(new DateiAblage(zweiter), Fach.PRIVATE_AKTE_APP, PW).close(); fail("falsches Passwort angenommen"); } catch (IOException e) { /* erwartet */ }
+            for (int runde = 0; runde < 2; runde++) { // erste Runde endet nach zwölf Dateien
+                EingangAblage s = new EingangAblage(new DateiAblage(zweiter)); try (TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, anderes)) { EingangLeser l = new EingangLeser(t, s); EingangLeser.Lage a = l.lage(null);
+                    assertTrue(a.fachDa); assertEquals(runde == 0 ? 30 : 18, a.offen.size()); for (Map<String, Object> m : runde == 0 ? a.offen.subList(0, 12) : a.offen) { assertArrayEquals(inhalt(nr(m)), l.lesen((String) m.get("entryId"))); l.quittieren((String) m.get("entryId"), summe(m)); } } }
+            EingangAblage s = new EingangAblage(new DateiAblage(zweiter)); try (TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, anderes)) { EingangLeser.Lage a = new EingangLeser(t, s).lage(null); assertTrue(a.offen.isEmpty()); assertEquals(30, a.uebernommen.get(0).get("n")); }
+            assertEquals("der verbundene Tresor ist unverändert", vorher, abdruck(fest));
+        }
+    }
 }
