@@ -12,6 +12,7 @@ export type Buchung = {
   /** Geld wandert nur zwischen Konto und Bargeld – keine Ausgabe, keine Einnahme. */ umbuchung?: boolean;
   /** Fach von Hand oder vom Bon; fehlt es, entscheidet der Laden. */ fach?: string; wofuer?: string;
   bon?: string | null; auszug?: string | null;
+  /** Tag, an dem die Bank gebucht hat (`am` bleibt der Tag des Einkaufs). Er entscheidet, in welchem Auszug die Buchung steckt. */ gebucht?: string;
   /** Schlüssel „Kennung:JJJJ-MM“ der regelmäßigen Buchung, die diese hier ersetzt. */ regel?: string;
   /** erzeugt aus „Regelmäßig“, liegt nicht im Register */ erzeugt?: boolean;
   /** könnte dieselbe sein wie diese Buchung – der Nutzer entscheidet */ vielleicht?: string;
@@ -42,8 +43,9 @@ export const tagIm = (m: string, tag: number) => { const l = letzterTag(m); retu
 // ---------- Stand ----------
 const ankerFolge = (a: Anker[]) => [...a].sort((x, y) => x.am.localeCompare(y.am) || x.zeit.localeCompare(y.zeit));
 /** Kommt diese Buchung zu diesem Stand noch dazu? Am selben Tag zählt, was danach eingetragen wurde. Eine vorgemerkte Kartenzahlung fehlt im Auszug noch. */
-export function zaehltNach(b: Pick<Buchung, "am" | "angelegt" | "stand">, a: Anker): boolean {
-  if (b.am !== a.am) return b.am > a.am || (!!a.auszug && b.stand === "vorgemerkt" && b.am >= tagPlus(a.am, -10));
+export function zaehltNach(b: Pick<Buchung, "am" | "angelegt" | "stand" | "gebucht">, a: Anker): boolean {
+  const am = (a.auszug && b.gebucht) || b.am;
+  if (am !== a.am) return am > a.am || (!!a.auszug && b.stand === "vorgemerkt" && b.am >= tagPlus(a.am, -10));
   return b.angelegt > a.zeit || (!!a.auszug && b.stand === "vorgemerkt");
 }
 const summe = (l: Buchung[]) => l.reduce((s, b) => s + b.cent, 0);
@@ -94,6 +96,12 @@ export function erwartet(regeln: Regel[], echte: Buchung[], weg: ReadonlySet<str
 /** Anteil im Monat: Jährliches durch zwölf. */
 export const jeMonat = (r: Pick<Regel, "cent" | "takt">) => Math.round(r.cent / r.takt);
 
+/** Ab wann gilt eine geänderte Regel, damit jeder Monat genau einmal zählt? War sie diesen Monat schon dran (oder ist schon bezahlt), ab dem nächsten; sonst noch in diesem. */
+export function regelAb(alt: Regel, echte: Buchung[], weg: Iterable<string>, heute: string): string {
+  const jetzt = monatVon(heute), dran = [...faellig(alt, alt.ab, heute).map(monatVon), ...[...echte.map((b) => b.regel || ""), ...weg].filter((s) => s.startsWith(`${alt.id}:`)).map((s) => s.slice(-7))].filter((m) => m >= jetzt).sort().pop();
+  const ab = letzterTag(dran || monatPlus(jetzt, -1)); return ab > alt.ab ? ab : alt.ab;
+}
+
 // ---------- Fächer und Monat ----------
 /** Zusammengelegte Fächer führen auf ihr Ziel; Unbekanntes ist „Sonstiges“. */
 export function fachZiel(faecher: Fach[], id: string | undefined): string {
@@ -113,9 +121,10 @@ export function monatsBlick(alle: Buchung[], faecher: Fach[], monat: string, fac
 }
 
 // ---------- Abgleich mit dem Kontoauszug ----------
-export type Umsatz = { am: string; cent: number; titel: string; gegen: string };
-const FUELL = new Set("gmbh mbh ohg gbr und der die das von fuer für kartenzahlung karte girocard visa mastercard debit lastschrift basislastschrift sepa einkauf ausgabe einnahme gutschrift ueberweisung überweisung dauerauftrag markt filiale sagt danke de eu www com zahlung abschlag beitrag rechnung".split(" "));
-export const woerter = (t: string) => t.toLocaleLowerCase("de").normalize("NFC").split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !/^\d+$/.test(w) && !FUELL.has(w));
+export type Umsatz = { am: string; cent: number; titel: string; gegen: string; /** Bargeld vom Konto geholt */ umbuchung?: boolean };
+const FUELL = new Set("gmbh mbh ohg gbr und der die das von fuer für kartenzahlung karte girocard visa mastercard debit lastschrift basislastschrift sepa einkauf ausgabe einnahme gutschrift ueberweisung überweisung dauerauftrag markt filiale sagt danke de eu www com zahlung abschlag beitrag rechnung ag kg se co eg ev ug am im an in zu ab ga ec st nr ta vn bic iban ref".split(" "));
+export const woerter = (t: string) => t.toLocaleLowerCase("de").normalize("NFC").split(/[^\p{L}\p{N}&]+/u).map((w) => w.replace(/^&+|&+$/g, "")).filter((w) => w.length >= 2 && !/^\d+$/.test(w) && !FUELL.has(w));
+// Auch „dm“, „H&M“, „o2“ sind Namen: zwei Zeichen reichen, gleich sein müssen sie dann ganz.
 /** Klingt nach demselben Laden/Empfänger: ein Wort gleich oder ein Anfang des anderen (Bank-Texte sind oft abgeschnitten), ab vier Buchstaben. */
 export function aehnlich(a: string, b: string): boolean {
   const x = woerter(a), y = woerter(b);
@@ -132,14 +141,14 @@ export function abgleichen(umsaetze: Umsatz[], offene: Buchung[]): Paar[] {
     const text = `${u.gegen} ${u.titel}`;
     for (const b of offene) {
       if (Math.sign(b.cent) !== Math.sign(u.cent)) continue;
-      const tage = tageZwischen(b.am, u.am), gleich = b.cent === u.cent, name = aehnlich(`${b.gegen} ${b.titel}`, text);
+      const tage = tageZwischen(b.am, u.am), gleich = b.cent === u.cent, holen = !!u.umbuchung && !!b.umbuchung, name = holen || aehnlich(`${b.gegen} ${b.titel}`, text);
       if (b.erzeugt) {
         if (Math.abs(tage) > 10) continue;
         if (!(name && Math.abs(b.cent - u.cent) <= Math.abs(b.cent) * 0.5) && !(gleich && Math.abs(tage) <= 5)) continue;
         alle.push({ umsatz: i, buchung: b.id, sicher: name, wert: (name ? 100 : 0) + (gleich ? 50 : 0) - Math.abs(tage) });
       } else {
         if (!gleich || tage < -1 || tage > 10) continue;
-        const sicher = name || nichtssagend(`${b.gegen} ${b.titel}`);
+        const sicher = !!u.umbuchung === !!b.umbuchung && (name || nichtssagend(`${b.gegen} ${b.titel}`)); // Abheben und Ausgabe sind nie still dasselbe
         alle.push({ umsatz: i, buchung: b.id, sicher, wert: (name ? 100 : sicher ? 60 : 0) + 50 - Math.abs(tage) });
       }
     }
@@ -148,8 +157,12 @@ export function abgleichen(umsaetze: Umsatz[], offene: Buchung[]): Paar[] {
   for (const p of alle.sort((a, b) => b.wert - a.wert || a.umsatz - b.umsatz)) { if (u.has(p.umsatz) || v.has(p.buchung)) continue; u.add(p.umsatz); v.add(p.buchung); aus.push({ umsatz: p.umsatz, buchung: p.buchung, sicher: p.sicher }); }
   return aus;
 }
-/** Welche Zeilen einer Datei sind neu? Gezählt wird je Schlüssel: zwei gleiche Einkäufe am selben Tag bleiben zwei, dieselbe Datei noch einmal bringt nichts. */
-export function neueZeilen(schluessel: string[], vorhandene: string[]): number[] {
-  const da = new Map<string, number>(); for (const s of vorhandene) da.set(s, (da.get(s) || 0) + 1);
-  return schluessel.flatMap((s, i) => { const n = da.get(s) || 0; if (n > 0) { da.set(s, n - 1); return []; } return [i]; });
+/** Welche Zeilen einer Datei sind neu? Gezählt wird je Schlüssel: zwei gleiche Einkäufe am selben Tag bleiben zwei, dieselbe Datei noch einmal bringt nichts.
+ *  `gegen` (Empfänger) entscheidet mit: viele Banken schreiben bei jeder Karte denselben Zweck. Gleich zuerst, dann gleicher Anfang oder leer (jedes Format schreibt ihn anders); zwei verschiedene Läden bleiben zwei, auch am selben Ort. */
+export function neueZeilen(schluessel: string[], vorhandene: string[], gegen: string[] = [], gegenDa: string[] = []): number[] {
+  const frei = new Set(vorhandene.keys()), alt = new Set<number>(), anfang = (p: string, q: string) => { const x = woerter(p)[0], y = woerter(q)[0]; return !!x && !!y && (x.startsWith(y) || y.startsWith(x)); }, norm = (t?: string) => (t || "").toLocaleLowerCase("de").replace(/[^\p{L}\p{N}]/gu, "");
+  for (const genau of [true, false]) schluessel.forEach((s, i) => { if (alt.has(i)) return;
+    for (const j of frei) { if (vorhandene[j] !== s) continue; const a = norm(gegen[i]), b = norm(gegenDa[j]);
+      if (genau ? a === b : !a || !b || a.startsWith(b) || b.startsWith(a) || anfang(gegen[i], gegenDa[j])) { frei.delete(j); alt.add(i); break; } } });
+  return schluessel.flatMap((_, i) => (alt.has(i) ? [] : [i]));
 }

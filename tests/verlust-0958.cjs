@@ -73,7 +73,7 @@ const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log
   });
   await teil('D', async () => {
   // ---- D: Portemonnaie und Suche
-  await T(() => { s.bereich = null; hb.tab = 'buchungen'; hb.form = 'ohne-start'; pm.liste = null; fStadt('geld'); hb.form = 'ohne-start'; }); await p.waitForSelector('[data-form=posten]'); // seit 0.9.69 im Haushaltsbuch (haushalt.js)
+  await T(() => { s.bereich = null; hb.tab = 'buchungen'; hb.ohneStart = true; pm.liste = null; fStadt('geld'); }); await p.waitForSelector('[data-form=posten]'); // seit 0.9.69 im Haushaltsbuch (haushalt.js)
   await p.fill('[data-form=posten] [name=t]', 'Geburtstag'); await p.fill('[data-form=posten] [name=b]', '12,50');
   await p.setInputFiles('#pm-bon', { name: 'bon.pdf', mimeType: 'application/pdf', buffer: Buffer.from('kein echtes PDF') }); await p.waitForFunction(() => document.querySelector('#pm-bonzeile') && !hb.liest, null, { timeout: 60000 });
   const d1 = await T(() => { const f = document.querySelector('[data-form=posten]'); return f.t.value + '|' + f.b.value; });

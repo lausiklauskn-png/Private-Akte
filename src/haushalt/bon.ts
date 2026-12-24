@@ -31,6 +31,8 @@ function zahlartVon(zeilen: string[]): Zahlart {
   return barGeld || rueck ? "gemischt" : "karte";
 }
 
+/** Bargeld an der Kasse oder ein Gutschein: bezahlt wurde etwas anderes als die Endsumme. */
+const ANDERS = /bar(?:geld)?\s?-?\s?auszahlung|cash\s?-?\s?back|geschenk\s?-?\s?karte|gutschein|guthaben|leergut\s?bon|pfand\s?bon/i;
 const JAHR_VOR = 400;
 function tagVon(zeilen: string[], heute: string): string | null {
   for (const z of zeilen) for (const m of z.matchAll(/\b(\d{1,2})\s?[.\/-]\s?(\d{1,2})\s?[.\/-]\s?(\d{4}|\d{2})\b/g)) {
@@ -75,6 +77,10 @@ export function bonAuswerten(text: string, heute: string): Bon {
   if (treffer.length === 1) { c = treffer[0]; summeSicher = true; }
   else if (treffer.length > 1) grund = "mehrere Summen passen";
   else if (c !== null) grund = verschieden.length > 1 ? "mehrere Summen, keine bestätigt" : "Endsumme steht nur einmal da";
+  // Sagt die Zahlung etwas anderes als die Summe, ist nichts klar, auch wenn die Artikel aufgehen
+  const kartenZahl = nachher.filter((z) => KARTE.test(z) && !NIE.test(z)).flatMap(betraege).filter((x) => x !== 0);
+  if (summeSicher && c !== null) { const s = Math.abs(c), gab = gegeben.filter((g) => g > 0);
+    if (nachher.some((z) => ANDERS.test(z) && betraege(z).some((x) => x !== 0)) || (kartenZahl.length && !kartenZahl.some((x) => Math.abs(x) === s)) || (gab.length && gab.reduce((a, b) => a + b, 0) < s && !kartenZahl.length) || (gab.length && rueck.some((r) => r > 0) && !gab.some((g) => rueck.some((r) => g - r === s)))) { summeSicher = false; grund = "bezahlt wurde ein anderer Betrag"; } }
   const rueckgabe = c !== null && (c < 0 || /\b(?:retoure|r(?:ü|ue)ckgabe|storno|erstattung)\b/i.test(ganz));
   // Text ohne Zeilen (manche PDFs): welcher Betrag zur Summe gehört, ist nicht zu sagen – dann lieber keiner als ein falscher
   if (zeilen.length < 3 && new Set(betraege(ganz)).size > 1) { c = null; summeSicher = false; grund = "Zeilen nicht erkannt"; }

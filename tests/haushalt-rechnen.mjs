@@ -63,6 +63,11 @@ let nr = 0; const B = (wo, am, cent, x = {}) => ({ id: 'b' + (++nr), wo, am, cen
   gleich([f(2)?.buchung, f(2)?.sicher], ['leer', true], '„Ausgabe“ ohne Namen passt zum Laden'); gleich([f(3)?.buchung, f(3)?.sicher], ['miete', true], 'geschätzte Miete durch die echte ersetzt'); gleich(f(4)?.buchung, 'strom', 'geschätzter Strom, anderer Betrag, gleicher Name'); gleich(f(5), undefined, 'eine Gutschrift ist nie der Einkauf');
   gleich(H.abgleichen([U('2026-12-05', -500, 'Kiosk Beispiel'), U('2026-12-05', -500, 'Kiosk Beispiel')], [B('k', '2026-12-05', -500, { titel: 'Kiosk Beispiel' })]).length, 1, 'eine Buchung nur für eine Zeile');
   gleich(H.abgleichen([U('2026-12-25', -500, 'Kiosk Beispiel')], [B('k', '2026-12-05', -500, { titel: 'Kiosk Beispiel' })]).length, 0, 'zwanzig Tage später ist ein anderer Einkauf'); }
+{ const k = 'x|2026-12-24|-2000|kartenzahlung';
+  gleich(H.neueZeilen([k, k], [k], ['Tankstelle Probe', 'dm Filiale'], ['dm Filiale']), [0], 'gleicher Zweck, gleicher Betrag, anderer Laden: der andere ist neu, gleich in welcher Reihenfolge');
+  gleich(H.neueZeilen([k], [k], ['MARKT PROBE'], ['Markt Probe GmbH']), [], 'derselbe Laden, anders geschrieben: nicht noch einmal');
+  gleich(H.neueZeilen([k], [k], ['Kiosk Musterstadt'], ['Drogerie Musterstadt']), [0], 'nur der Ort ist gleich: zwei Einkäufe');
+  gleich(H.neueZeilen([k], [k], [''], ['Markt Probe']), [], 'Empfänger fehlt in einem Format: nicht noch einmal'); }
 // ---------- Kassenbons ----------
 const HEUTE = '2026-12-24';
 const alt = text => { const z = t => H.parseEuroToCents(t), a = [...text.matchAll(/(\d{1,4}(?:\.\d{3})*,\d{2})/g)].map(m => ({ cent: z(m[1]), i: m.index })), wo = [...text.toLowerCase().matchAll(/summe|gesamt|zu zahlen|total|betrag/g)].map(m => m.index); for (const w2 of wo) { const x = a.find(y => y.i > w2 && y.i - w2 < 60); if (x && x.cent > 0) return x.cent; } return a.reduce((m, x) => x.cent > m ? x.cent : m, 0) || null; };

@@ -89,7 +89,7 @@ jobs:
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
-        run: node tests/haushalt-0969.cjs
+        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
       - name: Text lesen – jede Seite, Datei unverändert
@@ -165,7 +165,8 @@ jobs:
           BASIS=http://127.0.0.1:8766/ node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           node tests/gegenprobe.mjs brain-ki-maske-0966 1 || s=1
           node tests/gegenprobe.mjs windows-pinnwand-0966 1 2 || s=1
-          NUR=handy node tests/gegenprobe.mjs haushalt-0969 1 2 3 || s=1 # keine Maske, aber hier ist Zeit: „Dokumente“ braucht schon 20 von 25 Minuten
+          NUR=handy node tests/gegenprobe.mjs haushalt-0969 1 2 3 || s=1
+          node tests/gegenprobe.mjs haushalt-faelle-0969 1 || s=1 # beide: keine Maske, aber hier ist Zeit: „Dokumente“ braucht schon 20 von 25 Minuten
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'
