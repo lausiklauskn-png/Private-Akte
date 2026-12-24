@@ -138,6 +138,23 @@ export async function textLesen(datei: File, wahl: LeseWahl = {}): Promise<Geles
     return { text, art: !text ? "" : gelesen ? ausEbene ? "gemischt" : "erkannt" : "textebene", offen };
   } finally { await pdf.destroy(); }
 }
+/** Textebene in Zeilen, wie sie auf dem Papier stehen (0.9.69, Kassenbons vom Dokumentenscanner): Stücke auf gleicher Höhe gehören zusammen, von links nach
+ *  rechts. `textLesen` fügt die Textebene ohne Zeilen zusammen – für die Suche genug, auf einem Bon gehört der Betrag aber zu SEINER Zeile. */
+export async function pdfZeilen(datei: File, seiten = 3): Promise<string> {
+  const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf, aus: string[] = [];
+  try {
+    for (let n = 1; n <= Math.min(pdf.numPages, seiten); n++) {
+      const zeilen: Array<{ y: number; h: number; s: Array<{ x: number; t: string }> }> = [];
+      for (const i of (await (await pdf.getPage(n)).getTextContent()).items) {
+        const m = i.transform; if (!i.str?.trim() || !m) continue; const l = Math.hypot(m[0], m[1]) || 1, ux = m[0] / l, uy = m[1] / l, h = Math.hypot(m[2], m[3]) || 1;
+        const x = m[4] * ux + m[5] * uy, y = m[5] * ux - m[4] * uy; // auch bei gedreht gescannten Seiten entlang der Schrift gemessen
+        const z = zeilen.find((q) => Math.abs(q.y - y) < Math.min(q.h, h) * 0.5); if (z) z.s.push({ x, t: i.str }); else zeilen.push({ y, h, s: [{ x, t: i.str }] });
+      }
+      aus.push(...zeilen.sort((a, b) => b.y - a.y).map((z) => z.s.sort((a, b) => a.x - b.x).map((q) => q.t).join(" ").replace(/\s+/g, " ").trim()));
+    }
+    return aus.join("\n");
+  } finally { await pdf.destroy(); }
+}
 /** Text der Textebene je Seite (höchstens 60 Seiten), für das Finden der Seite einer Fundstelle. */
 export async function pdfSeitenText(datei: File) {
   const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf;

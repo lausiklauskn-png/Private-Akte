@@ -73,18 +73,18 @@ const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log
   });
   await teil('D', async () => {
   // ---- D: Portemonnaie und Suche
-  await T(() => { s.bereich = null; fStadt('geld'); }); await p.waitForSelector('[data-form=posten]');
-  await p.fill('[data-form=posten] [name=w]', 'Geburtstag'); await p.fill('[data-form=posten] [name=b]', '12,50');
-  await p.setInputFiles('#pm-bon', { name: 'bon.pdf', mimeType: 'application/pdf', buffer: Buffer.from('kein echtes PDF') }); await p.waitForFunction(() => document.querySelector('#pm-bonzeile') && !pm.liest, null, { timeout: 60000 });
-  const d1 = await T(() => { const f = document.querySelector('[data-form=posten]'); return f.w.value + '|' + f.b.value; });
+  await T(() => { s.bereich = null; hb.tab = 'buchungen'; hb.ohneStart = true; pm.liste = null; fStadt('geld'); }); await p.waitForSelector('[data-form=posten]'); // seit 0.9.69 im Haushaltsbuch (haushalt.js)
+  await p.fill('[data-form=posten] [name=t]', 'Geburtstag'); await p.fill('[data-form=posten] [name=b]', '12,50');
+  await p.setInputFiles('#pm-bon', { name: 'bon.pdf', mimeType: 'application/pdf', buffer: Buffer.from('kein echtes PDF') }); await p.waitForFunction(() => document.querySelector('#pm-bonzeile') && !hb.liest, null, { timeout: 60000 });
+  const d1 = await T(() => { const f = document.querySelector('[data-form=posten]'); return f.t.value + '|' + f.b.value; });
   soll('Portemonnaie: Getipptes bleibt, wenn der Bon dazukommt', d1 === 'Geburtstag|12,50', d1);
-  await T(() => A['pm-bon-weg']()); await p.click('[data-form=posten] button[value=aus]'); await toast('Abgezogen'); await p.waitForFunction(() => (pm.liste || []).length === 1);
-  const d2 = await T(() => { const f = document.querySelector('[data-form=posten]'); return [f.w.value + '|' + f.b.value, pm.liste[0].cent, pm.liste[0].wofuer]; });
+  await T(() => A['pm-bon-weg']()); await p.click('[data-form=posten] button[value=aus]'); await p.waitForFunction(() => /Abgezogen/.test(document.querySelector('#hb-meldung')?.innerText || '')); await p.waitForFunction(() => (pm.liste || []).length === 1);
+  const d2 = await T(() => { const f = document.querySelector('[data-form=posten]'); return [f.t.value + '|' + f.b.value, pm.liste[0].cent, pm.liste[0].titel]; });
   soll('Portemonnaie: nach dem Eintragen ist das Feld leer, der Posten stimmt', d2[0] === '|' && Math.abs(d2[1]) === 1250 && d2[2] === 'Geburtstag', JSON.stringify(d2));
-  await T(() => { pm.konten = [{ id: 'k', bank: 'Musterbank', name: 'Giro', iban: '', anfangCent: 0, verfahren: 'pdf' }]; pm.konto = 'k'; pm.fach = 'bank'; pm.lesen = { art: 'pdf', datei: { name: 'auszug.pdf' }, gelesen: {}, zeilen: [{ an: true, zweck: 'Mlete', betragCent: 50000, richtung: 'ausgabe', buchung: '2026-12-01' }] }; stadtNeu(); });
+  await T(() => { pm.konten = [{ id: 'k', bank: 'Musterbank', name: 'Giro', iban: '', anfangCent: 0, verfahren: 'pdf' }]; pm.konto = 'k'; hb.tab = 'konto'; pm.lesen = { art: 'pdf', datei: { name: 'auszug.pdf' }, gelesen: {}, zeilen: [{ an: true, zweck: 'Mlete', betragCent: 50000, richtung: 'ausgabe', buchung: '2026-12-01' }] }; stadtNeu(); });
   await p.fill('[data-pm-text="0"]', 'Miete'); await T(() => A['pm-monat']({ dataset: { n: '-1' } }));
   soll('Portemonnaie: Berichtigung am PDF-Auszug bleibt beim Blättern', await p.inputValue('[data-pm-text="0"]') === 'Miete');
-  await T(() => { pm.lesen = null; pm.konten = null; pm.fach = 'bargeld'; zu(); A.geh({ dataset: { zu: 'start' } }); }); await p.fill('main form[data-form=suche] [name=q]', 'Rechn'); await T(() => echtLaden());
+  await T(() => { pm.lesen = null; pm.konten = null; hb.tab = 'uebersicht'; zu(); A.geh({ dataset: { zu: 'start' } }); }); await p.fill('main form[data-form=suche] [name=q]', 'Rechn'); await T(() => echtLaden());
   soll('Suche: Getipptes bleibt, wenn die Liste spät lädt', await p.inputValue('main form[data-form=suche] [name=q]') === 'Rechn');
   await T(() => A.geh({ dataset: { zu: 'start' } }));
   soll('Suche: wer weggeht, findet das Feld leer', await p.inputValue('main form[data-form=suche] [name=q]') === '');

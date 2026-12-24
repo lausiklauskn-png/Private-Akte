@@ -77,6 +77,7 @@ Abschluss: `docs/BRIEF_ABSCHLUSS_2026-12-01_COPILOT-0.9.21.md`.
    Windows prüfen, Lücken nennen; Karte „Familienbüro“ (erklärt, Links zum Herunterladen, anderes Büro-Programm verknüpfbar) – Vorschau.
 
 ### 5 · Geld: Portemonnaie und BookLedgerPro
+0. **Haushaltsbuch im Portemonnaie, sieben Runden** (`docs/PLAN_2026-12-24_HAUSHALTSBUCH.md`; Runde 1 in 0.9.69).
 1. Portemonnaie gibt den Monat über den Pro-Tresor, Ziel-Buchhaltung wählbar, Herkunft in BookLedgerPro sichtbar
    (`docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`).
 2. BookLedgerPro Neuausrichtung, Rest nach der Kasse: Geldkarte, Steuer-Rücklage, Regel-Paket je Jahr, ELSTER über Windows
