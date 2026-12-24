@@ -25,6 +25,7 @@ import { PdfWarnung } from "./pdf-warnung.tsx";
 import { fuerDraussen } from "./weitergeben.ts";
 import { pdfLibLaden } from "./stapel-anschluss.tsx";
 import { STAPEL_PROGRAMM } from "./stapel-namen.ts";
+import { ohneEndung } from "./namens-vorschlag.ts";
 import { pdfOeffnen, seiteErkennen, seiteZeichnen, seitenOrdnen, textAus, textDerSeite, textOrdnen, zeilenAus, type PdfDok, type SeitenInfo, type SeitenPlan, type SeitenText, type Stueck } from "./dokument-pdf.ts";
 
 // ---------- Bausteine aus Workflow PDF Pro ----------
@@ -446,7 +447,7 @@ function PdfWahl({ z, ohne, waehlen }: { z: AppZustand; ohne: string[]; waehlen:
   return <div className="dok-pdfwahl">
     <button type="button" className="button klein" aria-expanded={auf} onClick={() => setAuf(!auf)} data-dok-pdf-waehlen><Plus size={15}/>PDF</button>
     {auf && <div className="dok-pdfliste" data-dok-pdfliste><input type="search" value={frage} onChange={(e) => setFrage(e.target.value)} placeholder="PDF suchen" aria-label="PDF suchen"/>
-      {alle.length ? <ul>{alle.slice(0, 30).map((d) => <li key={d.pfad}><button type="button" title={d.name} onClick={() => { setAuf(false); setFrage(""); waehlen(d.pfad); }} data-dok-pdf={d.pfad}>{d.name}</button></li>)}</ul> : <p className="leise">Kein weiteres PDF in der Liste.</p>}</div>}
+      {alle.length ? <ul>{alle.slice(0, 30).map((d) => <li key={d.pfad}><button type="button" title={d.name} onClick={() => { setAuf(false); setFrage(""); waehlen(d.pfad); }} data-dok-pdf={d.pfad}>{ohneEndung(d.name)}</button></li>)}</ul> : <p className="leise">Kein weiteres PDF in der Liste.</p>}</div>}
   </div>;
 }
 

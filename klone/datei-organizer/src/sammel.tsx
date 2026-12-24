@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { mitEndung, titelDaten, type AppZustand } from "./app.tsx";
 import { titelAusMuster, titelMusterLernen } from "../lib/titelmuster.ts";
+import { ohneEndung } from "./namens-vorschlag.ts";
 import { KATEGORIEN } from "../lib/kategorien.ts";
 import { SCHRIFTSTUECKE } from "../lib/erkennen.ts";
 
@@ -29,7 +30,7 @@ export function SammelBearbeiten({ z, pfade, fertig, hakenBleibt, alle }: { z: A
       {liste.length > 0 && <datalist id="sammel-liste">{liste.map((x) => <option key={x} value={x}/>)}</datalist>}
     </div>
     {vorschau.length > 0 && <ul className="leise" style={{ margin: "6px 0", paddingLeft: 18 }} data-sammel-vorschau>
-      {vorschau.slice(0, 5).map((x) => <li key={x.pfad}>{x.alt} → <strong>{x.neu ?? "(bleibt – Angabe fehlt)"}</strong></li>)}
+      {vorschau.slice(0, 5).map((x) => <li key={x.pfad}>{feld === "titel" ? ohneEndung(x.alt) : x.alt} → <strong>{(x.neu && feld === "titel" ? ohneEndung(x.neu) : x.neu) ?? "(bleibt – Angabe fehlt)"}</strong></li>)}
       {vorschau.length > 5 && <li>… und {vorschau.length - 5} weitere</li>}
     </ul>}
     <div className="button-row">
@@ -39,9 +40,10 @@ export function SammelBearbeiten({ z, pfade, fertig, hakenBleibt, alle }: { z: A
   </section>;
 }
 
-export function SammelErgebnis({ z }: { z: AppZustand }) {
-  const s = z.sammelStand; if (!s) return null;
-  return <p className="meldung" role="status" data-sammel-erledigt>✓ {s.n} {s.n === 1 ? "Datei" : "Dateien"} geändert.{" "}
+/** 0.4.61 (Klaus 24.12.: „9 Dateien geändert“ stand auf jeder Seite, ohne zu sagen, was): Feld und Zahl, nur auf der Seite, wo es geschah, weg mit der Übergabe. */
+export function SammelErgebnis({ z, seite }: { z: AppZustand; seite: string }) {
+  const s = z.sammelStand; if (!s || s.seite !== seite) return null;
+  return <p className="meldung" role="status" data-sammel-erledigt>✓ {s.was} bei {s.n} {s.n === 1 ? "Brief" : "Briefen"} geändert.{" "}
     <button type="button" className="text-link" onClick={z.sammelZurueck} data-sammel-rueckgaengig>Rückgängig</button>{" "}
     <button type="button" className="text-link" onClick={z.sammelWeg}>Schließen</button></p>;
 }

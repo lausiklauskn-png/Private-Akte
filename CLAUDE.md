@@ -68,6 +68,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Nie eine Frist (Klaus' Regel 24.12.2026):** Kontoauszug, Girokonto, Rechnungsabschluss, Depotauszug, Gehaltsabrechnung – auch wenn der Index eine nennt, außer selbst eingetragen (Grund „von dir korrigiert/geändert/gesetzt“; der Haken „bestätigt“ zählt nicht). `nieFrist`/`fristPruefen` in `src/tresor.ts`, auch beim KI-Plan im Eingang. Eine Kündigung zum Girokonto behält ihre Frist.
 - **Fristen (geprüft):** die Übergabe legt nichts in den Kalender, die Frist steht nur in der Notiz. **„Stapel prüfen“ hat das Problem:** ohne Briefdatum und ohne Jahr („bis zum 15. März“) ergänzt der Klon das kommende Jahr („erkannt“, unbestätigt). Kommt berichtigt mit Familienakte 2.28.143, hier nicht doppelt bauen.
 - Probe `tests/organizer-akten-0969.cjs` 18 (GEGEN=1 wie 0.9.68, 2 ohne Schlussmeldung, 3 Fristen und eigene Namen wie 0.9.68 → rot; gegen 0.9.68 selbst: 7 rot), `organizer-vorgang` 9, in der CI (Gegenproben im neuen Teil `uebergabe`). Fotos `docs/vorschau/akten-0969/`. Am Gerät ungeprüft.
+- **Klon `datei-organizer` @ `207ffbd`** (0.4.61, main, #252): `vorgang` geht nur noch mit Herkunft hinaus (Index-Feld `vorgangVon` „ki“ oder „du“), Kontoauszug und Gehaltsabrechnung ohne Frist; die Web-Fassung wartet auf „pa-organizer-wartet“ und liest den Stand je Datei.
 
 ## Was liegt im Pro-Tresor? (24.12.2026, HS-WPP; am Tablet 0.9.68: „Im Pro-Tresor liegt nichts“, die Familienakte meldete 557 Übergaben) – mit 0.9.69
 

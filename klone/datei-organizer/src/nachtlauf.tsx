@@ -28,7 +28,8 @@ import { Aktiv, kurzAus, laufText, phaseVon, useBewegung } from "../stapel-werkz
 import { phaseText } from "../stapel-werkzeug/aktiv-text.ts";
 import type { AppZustand } from "./app.tsx";
 import type { Quelle, QuellDatei } from "./quellen.ts";
-import { hakenGilt } from "./ziel.tsx";
+import { gesiebt, hakenGilt } from "./ziel.tsx";
+import { ablageLaeuft } from "./ablage.ts";
 
 const MERKER = "do-nachtlauf-v1";
 export type NachtStand = {
@@ -55,6 +56,8 @@ export type NachtStand = {
   schonGetrennt?: string[];
   /** … bzw. schon erledigt, aber ihre Briefe stehen nicht mehr in der Liste (übergeben oder entfernt) */
   schonErledigt?: string[];
+  /** 0.4.61 (Klaus 24.12.): Ergebniszeile geschlossen – der Stand bleibt, sonst böte die Seite „Alles automatisch verarbeiten“ für gerade Fertiges an. */
+  geschlossen?: boolean;
 };
 let stand: NachtStand | null = lesen();
 const hoerer = new Set<() => void>();
@@ -222,7 +225,9 @@ export function nachtMoeglich(z: AppZustand): boolean {
   if (z.angefangen) return true;
   // auch nach einem Neustart (dann ist nur der Name des Ordners gemerkt – die App öffnet ihn wieder, HS2 C12)
   const ordner = !!z.quelle || (!!z.ordnerName && WIEDER.includes(z.quelleArt));
-  return ordner && z.dateien.some((d) => d.art === "pdf" && !d.pfad.startsWith(`${TEIL_ORDNER}/`));
+  // 0.4.61 (Klaus 24.12.: „Alles automatisch verarbeiten (271 Dateien)“ für fertige, gerade übergebene Briefe): nur, solange noch eine PDF weder gesiebt noch verarbeitet ist
+  const meine = new Set([...(stand?.pfade || []), ...(stand?.erledigt || [])]);
+  return ordner && z.dateien.some((d) => d.art === "pdf" && !d.pfad.startsWith(`${TEIL_ORDNER}/`) && !gesiebt(d) && !meine.has(d.pfad));
 }
 
 /** Nachtlauf starten bzw. fortsetzen. Kein erneutes Ordnerwählen, wo die App die Quelle still wieder öffnen kann. */
@@ -373,7 +378,7 @@ async function nachtStartenInnen(z: AppZustand, vorgabe?: Quelle): Promise<void>
 }
 /** HS4/Klaus 17.12. (Liste ersetzt): nach einem Ersetzen bzw. „Neu beginnen“ gilt kein Stapel mehr als erledigt – sonst legte ein neuer
  *  automatischer Lauf über denselben Ordner die schon einmal getrennten Stapel ungetrennt in die Liste. */
-export function erledigtVergessen() { if (laufAktiv()) return; motor().verwerfen(); }
+export function erledigtVergessen() { if (laufAktiv()) return; motor().verwerfen(); if (stand?.fertig) { stand = null; melden(); } }
 /** „Anhalten“: nach der aktuellen Datei (Motor), der Stand bleibt. */
 export const nachtAnhalten = () => { if (!stand?.laeuft) return; stand = { ...stand, haltWunsch: true, text: "Hält nach der aktuellen Datei an …" }; melden(); motorObj?.anhalten(); };
 /** „hängt? · Neu starten“: die aktuelle Datei bricht ab (gelesene Seiten bleiben gemerkt), danach geht es von dort weiter. */
@@ -435,7 +440,10 @@ export async function bilderAlsPdf(z: AppZustand): Promise<void> {
     (zAktuell() || z).setMeldung({ text: `${neu.length} ${neu.length === 1 ? "Bild" : "Bilder"} als PDF übernommen${fehlt.length ? ` · nicht möglich: ${fehlt.join(", ")}` : ""}. „Zurück“ auf der Seite Sortieren holt die Bilder wieder.`, art: fehlt.length ? "halt" : undefined });
   } finally { bildLauf = false; }
 }
-export const nachtSchliessen = () => { if (stand?.laeuft) return; stand = null; melden(); };
+/** Ergebniszeile schließen (× oder weil übergeben wird): nur die Zeile geht weg, „schon verarbeitet“ bleibt gemerkt. */
+export const nachtSchliessen = () => { if (!stand?.fertig || stand.laeuft || stand.geschlossen) return; stand = { ...stand, geschlossen: true }; melden(); };
+/** Läuft gerade eine Übergabe – vorbereiten oder ablegen? */
+export const uebergabeLaeuft = (z: AppZustand) => z.fortschritt?.phase === "uebergeben" || ablageLaeuft(z.ablage);
 
 /** Kurz erklärt, warum „Stapel von N“ und „von M Dateien“ verschieden sind (Klaus: „Stapel 2 von 94“ beim Einlesen „von 97 Dateien“). */
 export function unterschied(s: NachtStand): string {
@@ -505,9 +513,10 @@ export function NachtlaufZeile({ z, nurPruefen, zumPruefen }: { z: AppZustand; n
     {!s.haltWunsch && <button type="button" className="text-link" onClick={nachtAnhalten} data-nacht-anhalten>Anhalten</button>}</>}
     {/* eigene Zeile darunter, mit dem Namen der Datei, die übersprungen wird (beim Holen der Bytes ist das nicht die Datei aus der Zeile darüber) */}
     {haengt && <button type="button" className="text-link ueberspringen-weg" onClick={nachtUeberspringen} title={s.aktuellPfad} aria-label={`Keine Bewegung – diese Datei überspringen („${haengtName}“)`} data-nacht-ueberspringen data-datei={haengtName}>Keine Bewegung – diese Datei überspringen</button>}</p>;
-  const meine = new Set(s.pfade), briefe = z.dateien.filter((d) => meine.has(d.pfad));
+  const n = new Set(s.pfade).size; // 0.4.61: feste Zahl dieses Laufs – nicht, was davon noch in der Liste steht
   const pruefen = z.dateien.filter(bittePruefen).length; // wie der Filter „Nur bitte prüfen“: die ganze Liste
   if (!s.fertig) return <p className={`status-zeile nacht-zeile${s.pause ? " pausiert" : ""}`} role="status" data-nachtlauf="angehalten" data-nacht-pause={s.pause || undefined}><span>{s.text}</span></p>;{/* weiter geht es mit dem EINEN Hauptknopf „Automatisch weitermachen“ (HS3 16.12.) */}
+  if (s.geschlossen || uebergabeLaeuft(z)) return null;
   const aus = ausgelassen(s, z.dateien);
   const u = unterschied(s), anh = z.dateien.filter((d) => d.pfad.includes(" › ")).length;
   const nb = (s.bilder || []).filter((p) => z.dateien.some((d) => d.pfad === p)).length;
@@ -516,8 +525,8 @@ export function NachtlaufZeile({ z, nurPruefen, zumPruefen }: { z: AppZustand; n
     aus.n ? `Übersprungen: „schon getrennt“ = seine Briefe stehen in der Liste; „schon erledigt“ = schon getrennt, die Briefe sind übergeben oder entfernt; „später prüfen“ = von dir übersprungen. Neu getrennt wird erst nach „Leeren“ oder „Neu beginnen“.` : "",
     "In die Akte geht erst etwas nach deinem Klick auf „Übergeben“."].filter(Boolean);
   return <p className="status-zeile nacht-zeile" role="status" data-nachtlauf="fertig">
-    <span data-nacht-ergebnis>{s.gesamt} Dateien → {briefe.length} {briefe.length === 1 ? "Brief" : "Briefe"} · {pruefen ? <button type="button" className="text-link" onClick={nurPruefen} data-nacht-pruefen>{pruefen} unsicher</button> : "0 unsicher"} · {s.unlesbar.length} unlesbar{aus.n > 0 && <> · <span data-nacht-ausgelassen>{s.gesamt - aus.n} von {s.gesamt} · {aus.n} übersprungen ({aus.gruende})</span></>}{nb > 0 && <> · <button type="button" className="text-link" onClick={() => void bilderAlsPdf(z)} data-bilder-pdf>Bilder als PDF ({nb})</button></>}</span>
-    {zumPruefen && <button type="button" className="button primary haupt" onClick={zumPruefen} data-nacht-weiter-pruefen>Prüfen ›</button>}
+    <span data-nacht-ergebnis>{s.gesamt} {s.gesamt === 1 ? "Datei" : "Dateien"} → {n} {n === 1 ? "Brief" : "Briefe"}{pruefen > 0 && <> · <button type="button" className="text-link" onClick={nurPruefen} data-nacht-pruefen>{pruefen} unsicher</button></>}{s.unlesbar.length > 0 && <> · {s.unlesbar.length} unlesbar</>}{aus.n > 0 && <> · <span data-nacht-ausgelassen>{s.gesamt - aus.n} von {s.gesamt} · {aus.n} übersprungen ({aus.gruende})</span></>}{nb > 0 && <> · <button type="button" className="text-link" onClick={() => void bilderAlsPdf(z)} data-bilder-pdf>Bilder als PDF ({nb})</button></>}</span>
+    {zumPruefen && pruefen > 0 && <button type="button" className="button primary haupt" onClick={zumPruefen} data-nacht-weiter-pruefen>Prüfen ›</button>}
     <Info titel="So setzt sich das zusammen" punkte={punkte} label="Erklärung zum Ergebnis"/>
     <button type="button" className="text-link status-weg" aria-label="Ergebnis schließen" title="Ergebnis schließen" onClick={nachtSchliessen}><X size={14}/></button></p>;
 }
