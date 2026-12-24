@@ -21,6 +21,8 @@ jobs:
         run: npm ci && npm run bau:pruefen
       - name: KI-Kern (src/kikern) – ohne Browser, ohne Netz, erfundene Daten
         run: node tests/kikern.mjs
+      - name: Haushaltsbuch rechnet richtig (Stände, Doppeltes, Regelmäßiges, Bons), samt Gegenproben
+        run: node tests/haushalt-rechnen.mjs && node tests/gegenprobe.mjs haushalt-rechnen 1 2 3 4
       - name: Sprach-Kern gegen seinen Pin (vendor/sprachkern, byte-gleich aus Mein-Rezeptbuch)
         run: node tools/sprachkern-nachziehen.mjs --pruefen
   # Datenschutz und Verlust am gebauten Stand (HS5 22.12.2026): was in die APK und den Windows-Installer geht, nicht nur der Quellstand. Proben mit
@@ -86,6 +88,8 @@ jobs:
         run: node tests/windows-pinnwand-0966.cjs
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs
+      - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
+        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
       - name: Text lesen – jede Seite, Datei unverändert
@@ -100,21 +104,31 @@ jobs:
         run: node tests/titel-schema-0967.cjs
       - name: Viele Übergaben aus dem Pro-Tresor – nichts geht verloren, auch bei Abbruch mittendrin
         run: node tests/tresor-viele-0968.cjs
+      - name: Was liegt im Pro-Tresor – Ort, schon Übernommenes und Unlesbares stehen da
+        run: node tests/tresor-lage-0969.cjs
+      - name: Termine – Abgehaktes kommt nicht wieder, Vergangenes ist vorbei
+        run: node tests/termine-0969.cjs
+      - name: Eine Person, nicht zwei – im Zweifel wird gefragt
+        run: node tests/person-gleich-0969.cjs
       - name: Antwort an den Organizer erst nach dem Ablegen
         run: node tests/organizer-antwort-0968.cjs
       - name: Übergabe zwischen den Akten – Sortierung geht mit, gleicher Name ist kein Beweis
         run: node tests/organizer-125.cjs
+      - name: Übergabe legt nicht aus jeder Überschrift eine Akte an (557 Briefe)
+        run: node tests/organizer-vorgang.cjs && node tests/organizer-akten-0969.cjs
+      - name: 600 Unterlagen – die Akte bleibt bedienbar, längere Arbeit zeigt ein Zeichen
+        run: node tests/tempo-0969.cjs
       - name: Zwei Rollen als Überschrift – Namen und Nummern darunter verdeckt
         run: node tests/rollen-0967.cjs
   # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn nicht. Eigene Aufträge, gleichzeitig:
-  # zusammen mit den Proben passten sie nicht mehr in 25 Minuten (23.12.2026). Die Masken in zwei Teilen: zusammen brauchten sie 17 bis 18 Minuten, mit langsamem Einrichten zu viel.
+  # zusammen mit den Proben passten sie nicht mehr in 25 Minuten (23.12.2026). Die Masken in zwei Teilen: zusammen brauchten sie 17 bis 18 Minuten, mit langsamem Einrichten zu viel. Die Übergabe eigens (24.12.2026): „Dokumente“ stand bei 20.
   gegenproben:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        teil: [masken-1, masken-2, dokumente]
+        teil: [masken-1, masken-2, dokumente, uebergabe]
     env:
       BASIS: http://127.0.0.1:8765/
     steps:
@@ -161,6 +175,8 @@ jobs:
           BASIS=http://127.0.0.1:8766/ node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           node tests/gegenprobe.mjs brain-ki-maske-0966 1 || s=1
           node tests/gegenprobe.mjs windows-pinnwand-0966 1 2 || s=1
+          NUR=handy node tests/gegenprobe.mjs haushalt-0969 1 2 3 || s=1
+          node tests/gegenprobe.mjs haushalt-faelle-0969 1 || s=1 # beide: keine Maske, aber hier ist Zeit: „Dokumente“ braucht schon 20 von 25 Minuten
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'
@@ -175,9 +191,20 @@ jobs:
           node tests/gegenprobe.mjs text-lesen-0964 1 2 3 4 || s=1
           node tests/gegenprobe.mjs text-aendern-0964 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs uebersetzen-maske-0964 1 2 3 || s=1
-          node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
           node tests/gegenprobe.mjs titel-schema-0967 1 2 || s=1
+          exit $s
+      - name: Übergabe aus dem Organizer
+        if: matrix.teil == 'uebergabe'
+        run: |
+          s=0
+          node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
           node tests/gegenprobe.mjs tresor-viele-0968 1 2 3 || s=1
+          node tests/gegenprobe.mjs tresor-lage-0969 1 2 3 || s=1
+          node tests/gegenprobe.mjs termine-0969 1 || s=1
+          node tests/gegenprobe.mjs person-gleich-0969 1 || s=1
           node tests/gegenprobe.mjs organizer-antwort-0968 1 2 || s=1
           node tests/gegenprobe.mjs organizer-125 1 2 3 || s=1
+          node tests/gegenprobe.mjs organizer-vorgang 1 || s=1
+          ANZAHL=320 node tests/gegenprobe.mjs organizer-akten-0969 1 2 3 || s=1
+          node tests/gegenprobe.mjs tempo-0969 1 2 3 || s=1
           exit $s

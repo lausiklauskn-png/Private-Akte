@@ -81,7 +81,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
       await t.ablegen(new File([pdf], 'Heft.pdf', {type:'application/pdf'}), {bereich:'Sonstiges', datum:null, titel:null, notiz:null});
       const liste = await t.liste(), h = await t.bedeutung.suchen('Kaution Wohnung', 'probe-stand'), kuchen = liste.find(d => d.originalName.startsWith('Rezept')), miete = liste.find(d => d.originalName.startsWith('Mietvertrag'));
       const heft = (await t.liste()).find(d => d.originalName === 'Heft.pdf'), hp = (await t.bedeutung.suchen('Laminat Wolltuch', 'probe-stand')).find(x => x.id === heft.id), hf = (await t.bedeutung.suchen('Kaution Wohnung', 'probe-stand')).find(x => x.id === heft.id);
-      const aus = { stelle:hp && hp.stelle, seite:hp && hp.seite, pdf:!!(hp && hp.imText), pdfFremd:!!(hf && hf.imText), n:h.length, erster:h[0] && h[0].id === miete.id, wort:h[0] && h[0].wort, nah:h[0] && h[0].naehe, fremd:(h.find(x => x.id === kuchen.id) || {}).naehe, roh:(h.find(x => x.id === kuchen.id) || {}).roh };
+      if (hp) await t.bedeutung.seiten([hp], () => true); /* 0.9.69: die Seite kommt in einem zweiten Schritt, wie in der App */ const aus = { stelle:hp && hp.stelle, seite:hp && hp.seite, pdf:!!(hp && hp.imText), pdfFremd:!!(hf && hf.imText), n:h.length, erster:h[0] && h[0].id === miete.id, wort:h[0] && h[0].wort, nah:h[0] && h[0].naehe, fremd:(h.find(x => x.id === kuchen.id) || {}).naehe, roh:(h.find(x => x.id === kuchen.id) || {}).roh };
       t.bedeutung.zurProbe(null); for (const d of liste) if (/^(Rezept|Mietvertrag|Impfpass|Heft)/.test(d.originalName)) await t.herausnehmen(d.id);
       return aus;
     });
@@ -174,17 +174,20 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
     await p.hover('.werk[data-a=kalender]'); await p.waitForTimeout(600); soll(await p.locator('#tipp').isVisible() && (await p.locator('#tipp').innerText()).includes('Kalender'), 'Tooltip ohne Klick'); await p.screenshot({path:`p/${name}-1b-tipp.png`}); await p.mouse.move(5, 400); soll(!(await p.locator('#tipp').isVisible()), 'Tooltip geht wieder weg');
     if (name==='handy') await klick('.seitenleiste-griff'); await klick(name==='handy' ? '.seitenleiste-knoepfe [data-a=hilfe]' : '.kopfknoepfe [data-a=hilfe]'); await p.uncheck('[data-tippwahl]'); await klick('[data-a=zu]'); await p.hover('.werk[data-a=kalender]'); await p.waitForTimeout(600); soll(!(await p.locator('#tipp').isVisible()), 'Tooltips abschaltbar'); await p.mouse.move(5, 400);
     // Bon
-    await klick('.werk[data-a=bon-start]'); await p.waitForSelector('#pm-rest'); soll((await text()).includes('An BookLedgerPro geben'), 'Portemonnaie echt, mit Weg zu BookLedgerPro'); await p.screenshot({path:`p/${name}-3-geld.png`});
+    // Seit 0.9.69 Haushaltsbuch (haushalt.js; ganzer Weg in tests/haushalt-0969.cjs). Hier: ohne Anfangsstand, wie bis 0.9.68.
+    const meldung = async t => { await p.waitForFunction(x => (document.querySelector('#hb-meldung')?.innerText || '').includes(x), t); };
+    await klick('.werk[data-a=bon-start]'); await p.waitForSelector('[data-form=hb-start]'); soll((await text()).includes('Womit fängst du an?'), 'Portemonnaie leer: fragt nach dem Anfang'); await p.screenshot({path:`p/${name}-3-geld.png`});
+    await klick('[data-a=hb-form][data-f=ohne-start]'); await klick('[data-a=pm-fach][data-f=buchungen]');
     { const monat = await p.evaluate(() => pm.monat);
-      await p.fill('[data-form=posten] [name=t]','Kino'); await p.fill('[data-form=posten] [name=w]','Freizeit'); await p.fill('[data-form=posten] [name=b]','12,50'); await klick('[data-form=posten] [value=aus]');
-      await p.waitForFunction(() => /Kino/.test(document.querySelector('#pm-liste')?.innerText || '')); soll((await p.locator('#pm-liste').innerText()).includes('wofür: Freizeit') && (await p.locator('#pm-rest').innerText()).includes('12,50'), 'Ausgabe eingetragen, Rest gerechnet (BookLedgerPro-Bausteine)');
+      await p.fill('[data-form=posten] [name=t]','Kino'); await p.fill('[data-form=posten] [name=b]','12,50'); await klick('[data-form=posten] [value=aus]');
+      await p.waitForFunction(() => /Kino/.test(document.querySelector('#pm-liste')?.innerText || '')); soll((await p.locator('#pm-liste').innerText()).includes('Freizeit') && (await p.locator('#pm-rest').innerText()).includes('12,50'), 'Ausgabe eingetragen, Fach von selbst, Bargeld gerechnet');
       soll(await p.evaluate(async () => (await window.PrivateAkteTresor.geld.posten()).some(x => x.titel === 'Kino' && x.cent === -1250)), 'Posten liegt im Tresor (Register der Familienakte)');
-      soll(await p.evaluate(() => window.PrivateAkteTresor.geld.bonBetrag('Bäckerei Beispiel\nBrot 3,20\nSUMME EUR 23,40\nBar 50,00') === 2340), 'Bon: Betrag hinter „Summe“ wird vorgeschlagen');
-      await p.setInputFiles('#pm-bon', {name:`bon-${name}.txt`, mimeType:'text/plain', buffer:Buffer.from(`Erfundener Bon ${name} SUMME 7,10`)}); await p.waitForSelector('#pm-bonzeile');
-      await p.fill('[data-form=posten] [name=b]','7,10'); await klick('[data-form=posten] [value=aus]'); await p.waitForFunction(() => !document.querySelector('#pm-bonzeile') && /Bon in der Akte/.test(document.querySelector('#pm-liste')?.innerText || ''));
+      soll(await p.evaluate(() => { const b = window.PrivateAkteTresor.haushalt.bonAuswerten('Bäckerei Beispiel\nBrot 3,20\nZwischensumme 26,40\nSUMME EUR 23,40\nBar 50,00\nRückgeld 26,60'); return b.cent === 2340 && b.summeSicher && b.zahlart === 'bar'; }), 'Bon: Endsumme, nicht Zwischensumme und nicht das Gegebene');
+      await p.setInputFiles('#pm-bon-datei', {name:`bon-${name}.txt`, mimeType:'text/plain', buffer:Buffer.from(`Erfundener Bon ${name} SUMME 7,10`)}); await p.waitForSelector('#pm-bonzeile');
+      await p.fill('[data-form=posten] [name=b]','7,10'); await klick('[data-form=posten] [value=aus]'); await p.waitForFunction(() => !document.querySelector('#pm-bonzeile') && /Bon/.test(document.querySelector('#pm-liste .hb-marken')?.innerText || ''));
       soll(await p.evaluate(async n => (await window.PrivateAkteTresor.liste()).some(d => d.originalName === `bon-${n}.txt` && d.category === 'Einkäufe, Rechnungen & Garantien'), name), 'Bon liegt als Unterlage in der Akte, Posten mit Bon');
-      const [dl] = await Promise.all([p.waitForEvent('download'), klick('[data-a=an-bookledger]')]); soll(dl.suggestedFilename() === `portemonnaie-${monat}.json`, 'Monatsdatei für BookLedgerPro'); soll((await text()).includes('übergeben'), 'übergeben');
-      await klick('#pm-liste [data-a=pm-weg]'); await p.waitForFunction(() => !/Bon in der Akte/.test(document.querySelector('#pm-liste')?.innerText || '')); soll(true, 'Posten herausnehmen'); }
+      await klick('[data-a=pm-fach][data-f=konto]'); await klick('[data-a=pm-fach][data-f=buchungen]');
+      await klick('#pm-liste .hb-buchung:has(.hb-marken)'); await klick('[data-a=pm-weg]'); await p.waitForFunction(() => !document.querySelector('#pm-liste .hb-marken')); soll(true, 'Posten herausnehmen'); }
     // Bank im Portemonnaie (0.8.0): Konto anlegen, Auszug einlesen (CAMT, MT940, CSV), nichts doppelt, Saldo falsch = rot, Summe, Monatsdatei. Alle Dateien erfunden.
     { const monat = await p.evaluate(() => pm.monat), jj = monat.slice(2, 4) + monat.slice(5, 7), tag = d => `${monat}-${d}`;
       const camt = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Acct><Id><IBAN>DE00123456789012345678</IBAN></Id></Acct>
@@ -192,17 +195,18 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
 <Ntry><Amt Ccy="EUR">200.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><BookgDt><Dt>${tag('02')}</Dt></BookgDt><NtryDtls><TxDtls><RmtInf><Ustrd>Bargeldauszahlung GA Beispielstr</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
 <Ntry><Amt Ccy="EUR">50.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>${tag('05')}</Dt></BookgDt><NtryDtls><TxDtls><RltdPties><Dbtr><Nm>Erika Musterfrau</Nm></Dbtr></RltdPties><RmtInf><Ustrd>Konzertkarte zurueck</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
 </Stmt></BkToCstmrStmt></Document>`;
-      await klick('[data-a=pm-fach][data-f=bank]'); await p.waitForSelector('[data-form=pm-konto]'); soll(true, 'Bank: ohne Konto steht gleich „Konto anlegen“ da');
+      await klick('[data-a=pm-fach][data-f=konto]'); await p.waitForSelector('[data-form=pm-konto]'); soll(true, 'Bank: ohne Konto steht gleich „Konto anlegen“ da');
       await p.fill('[data-form=pm-konto] [name=bank]', 'Beispielbank'); await p.fill('[data-form=pm-konto] [name=name]', 'Girokonto'); await p.fill('[data-form=pm-konto] [name=iban]', 'DE00 1234 5678 9012 3456 78');
       await p.fill('[data-form=pm-konto] [name=anfang]', '1.000,00'); await p.selectOption('[data-form=pm-konto] [name=verfahren]', 'camt'); await klick('[data-form=pm-konto] [type=submit]');
-      await p.waitForSelector('#pm-kontostand'); soll((await p.locator('#pm-kontostand').innerText()).includes('1.000,00') && (await text()).includes('… 5678') && !(await text()).includes('DE00'), 'Konto angelegt: Anfangssaldo, IBAN nur mit den letzten vier Stellen');
+      await p.waitForSelector('#pm-kontostand'); soll((await p.locator('#pm-kontostand').innerText()).includes('1.000,00') && (await text()).includes('… 5678') && !(await text()).includes('DE00'), 'Konto angelegt: Stand, IBAN nur mit den letzten vier Stellen');
       soll((await p.locator('label[for=pm-auszug]').innerText()).includes('CAMT'), 'Verfahren am Knopf vorgewählt');
       const einlesen = async (n, mime, inhalt) => { await p.setInputFiles('#pm-auszug', {name:n, mimeType:mime, buffer:Buffer.from(inhalt, n.endsWith('.csv') ? 'latin1' : 'utf8')}); await p.waitForSelector('[data-pm-lesen]'); };
       await einlesen(`auszug-${name}.xml`, 'application/xml', camt);
       soll(await p.locator('[data-pm-saldo=ok]').count() === 1 && (await p.locator('.pm-vorschlag .zeile').count()) === 2, 'CAMT gelesen: zwei Umsätze, Saldo stimmt');
-      await klick('[data-a=pm-uebernehmen]'); await p.waitForFunction(() => /Konzertkarte/.test(document.querySelector('#pm-bankliste')?.innerText || ''));
-      soll((await p.locator('#pm-kontostand').innerText()).includes('850,00'), 'Kontostand nach dem Auszug 850,00');
-      soll((await p.locator('#pm-bankliste').innerText()).includes('zur Kasse'), 'Barauszahlung am Automaten von selbst als „zur Kasse“ markiert');
+      await klick('[data-a=pm-uebernehmen]'); await p.waitForFunction(() => !document.querySelector('[data-pm-lesen]'));
+      soll((await p.locator('#pm-kontostand').innerText()).includes('1.000,00'), 'der eingegebene Stand von heute gilt, ältere Umsätze zählen nicht noch einmal (0.9.69)');
+      await p.evaluate(async () => { const H = window.PrivateAkteTresor.haushalt; const l = await H.lesen(); await H.standSetzen(l.konten[0].id, 85000, false); await pmLaden(); }); soll((await p.locator('#pm-kontostand').innerText()).includes('850,00'), 'Kontostand nachgetragen 850,00');
+      await klick('[data-a=pm-fach][data-f=buchungen]'); soll((await p.locator('#pm-liste').innerText()).includes('Konzertkarte') && (await p.locator('#pm-liste').innerText()).includes('abgehoben, keine Ausgabe'), 'Barauszahlung am Automaten von selbst als abgehoben erkannt'); await klick('[data-a=pm-fach][data-f=konto]');
       soll(await p.evaluate(async n => (await window.PrivateAkteTresor.liste()).some(d => d.originalName === `auszug-${n}.xml` && d.category === 'Finanzen & Konten'), name), 'Auszug liegt als Unterlage in der Akte („Finanzen & Konten“)');
       await einlesen(`auszug-${name}.xml`, 'application/xml', camt); await klick('[data-a=pm-uebernehmen]'); await p.waitForFunction(() => !document.querySelector('[data-pm-lesen]'));
       soll(await p.evaluate(async () => (await window.PrivateAkteTresor.bank.umsaetze()).length === 2), 'derselbe Auszug noch einmal: nichts doppelt');
@@ -212,30 +216,28 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
       await klick('[data-a=pm-lesen-zu]');
       const csv = '"Buchungstag";"Verwendungszweck";"Empfänger";"Betrag"\r\n' + `"10.${monat.slice(5, 7)}.${monat.slice(0, 4)}";"Lastschrift Telefon";"Beispiel Telefon";"-19,99"\r\n` + `"12.${monat.slice(5, 7)}.${monat.slice(0, 4)}";"Erstattung";"Beispiel Kasse";"5,00"\r\n`;
       await einlesen(`umsaetze-${name}.csv`, 'text/csv', csv); soll((await p.locator('[data-pm-lesen=tabelle]').innerText()).includes('Spalten prüfen'), 'CSV: Spalten geraten, zum Prüfen');
-      await klick('[data-a=pm-tabelle-weiter]'); await p.waitForSelector('[data-pm-lesen=tabelle] .pm-vorschlag'); await klick('[data-a=pm-uebernehmen]'); await p.waitForFunction(() => /Telefon/.test(document.querySelector('#pm-bankliste')?.innerText || ''));
+      await klick('[data-a=pm-tabelle-weiter]'); await p.waitForSelector('[data-pm-lesen=tabelle] .pm-vorschlag'); await klick('[data-a=pm-uebernehmen]'); await p.waitForFunction(() => !document.querySelector('[data-pm-lesen]') && hb.l.echte.some(b => /Telefon/.test(b.titel)));
       soll(await p.evaluate(async () => !!(await window.PrivateAkteTresor.bank.konten())[0].csv), 'Spalten-Zuordnung am Konto gemerkt');
       await einlesen(`umsaetze-${name}.csv`, 'text/csv', csv); soll((await p.locator('[data-pm-lesen=tabelle]').innerText()).includes('Spalten gemerkt'), 'zweites Mal: Spalten gemerkt'); await klick('[data-a=pm-lesen-zu]');
-      await p.fill('[data-form=bank-hand] [name=t]', 'Überweisung von Hand'); await p.fill('[data-form=bank-hand] [name=b]', '30'); await p.fill('[data-form=bank-hand] [name=am]', tag('15')); await klick('[data-form=bank-hand] [value=aus]');
-      await p.waitForFunction(() => /von Hand/.test(document.querySelector('#pm-bankliste')?.innerText || '')); soll((await p.locator('#pm-kontostand').innerText()).includes('805,01'), 'Umsatz von Hand: 850 − 19,99 + 5 − 30 = 805,01');
-      await klick('[data-a=pm-fach][data-f=bargeld]'); await p.fill('[data-form=posten] [name=t]', 'Barabhebung'); await p.fill('[data-form=posten] [name=b]', '200'); await p.fill('[data-form=posten] [name=am]', tag('02')); await p.check('[data-form=posten] [name=vk]'); await klick('[data-form=posten] [value=ein]');
-      await p.waitForFunction(() => /vom Konto/.test(document.querySelector('#pm-liste')?.innerText || ''));
-      await klick('[data-a=pm-fach][data-f=summe]'); await p.waitForSelector('#pm-abschluss');
-      const ab = await p.evaluate(() => pmAbschluss()), bar = ab.zeilen[0], bk = ab.zeilen[1];
-      soll(ab.summe.ende === bar.ende + bk.ende && ab.summe.rein === bar.rein + bk.rein - 20000 && ab.summe.raus === bar.raus + bk.raus - 20000, 'Monatsabschluss: Summe ohne die Barabhebung doppelt');
+      await klick('[data-a=pm-fach][data-f=buchungen]'); const heute = await p.evaluate(() => hb.l.heute), konto = await p.evaluate(() => hb.l.konten[0].id);
+      await p.fill('[data-form=posten] [name=t]', 'Überweisung von Hand'); await p.fill('[data-form=posten] [name=b]', '30'); await p.fill('[data-form=posten] [name=am]', heute); await p.selectOption('[data-form=posten] [name=wo]', konto); await klick('[data-form=posten] [value=aus]'); await meldung('Abgezogen');
+      await p.waitForFunction(() => /von Hand/.test(document.querySelector('#pm-liste')?.innerText || '')); soll((await p.locator(`[data-hb-konto="${konto}"]`).innerText()).includes('820,00'), 'Umsatz von Hand: 850 − 30 = 820 (ältere aus dem Auszug zählen nicht noch einmal)');
+      const vorher = await p.evaluate(() => H().blick(hb.l, pm.monat)); await p.fill('[data-form=posten] [name=b]', '200'); await p.fill('[data-form=posten] [name=am]', heute); await klick('[data-form=posten] [value=ab]'); await meldung('vom Konto ins Portemonnaie');
+      const ab = await p.evaluate(() => H().blick(hb.l, pm.monat)); soll(ab.aus === vorher.aus && ab.ein === vorher.ein && ab.staende[0].cent === vorher.staende[0].cent + 20000 && ab.staende[1].cent === vorher.staende[1].cent - 20000, 'Monat: Abheben verschiebt nur, ist weder Ausgabe noch Einnahme');
+      await klick('[data-a=pm-fach][data-f=konto]');
       const [dl] = await Promise.all([p.waitForEvent('download'), klick('[data-a=an-bookledger]')]); soll(dl.suggestedFilename() === `portemonnaie-${monat}.json`, 'Monatsdatei (JSON) für BookLedgerPro');
       const datei = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
       soll(datei.art === 'portemonnaie-monat' && datei.fassung === 1 && datei.faecher.length === 2 && datei.faecher[1].ibanEnde === '5678' && !JSON.stringify(datei).includes('DE00'), 'Monatsdatei: Fassung 1, Bargeld und Bank, IBAN nur gekürzt');
       soll(datei.faecher[0].posten.some(x => x.vomKonto) && datei.faecher[1].posten.some(x => x.zurKasse), 'Monatsdatei: Barabhebung auf beiden Seiten markiert');
       const [dl2] = await Promise.all([p.waitForEvent('download'), klick('[data-a=pm-tabelle]')]); soll(dl2.suggestedFilename() === `portemonnaie-${monat}.csv`, '„Als Tabelle“ bleibt die CSV');
-      soll(await p.evaluate(() => { const k = document.querySelector('#pm-abschluss').closest('.karte'); return k.scrollWidth <= k.clientWidth + 1; }), 'Monatsabschluss passt in die Karte');
-      await breit('Portemonnaie Summe'); await p.screenshot({path:`p/${name}-3b-summe.png`}); await klick('[data-a=pm-fach][data-f=bank]'); await p.screenshot({path:`p/${name}-3c-bank.png`});
+      await klick('[data-a=pm-fach][data-f=uebersicht]'); await breit('Haushaltsbuch Übersicht'); await p.screenshot({path:`p/${name}-3b-summe.png`}); await klick('[data-a=pm-fach][data-f=konto]'); await p.screenshot({path:`p/${name}-3c-bank.png`});
       // Konto herausnehmen (0.8.1): archiviert, Umsätze bleiben im Register, ohne Konto steht wieder „Konto anlegen“ da.
       const umsVorher = await p.evaluate(async () => (await window.PrivateAkteTresor.bank.umsaetze()).length);
       await klick('[data-a=pm-konto-aendern]'); await p.waitForSelector('[data-a=pm-konto-weg]');
       p.once('dialog', d => d.accept()); await klick('[data-a=pm-konto-weg]'); await p.waitForSelector('[data-form=pm-konto]:not([data-id])');
       soll(await p.evaluate(async () => (await window.PrivateAkteTresor.bank.konten()).length === 0), 'Konto herausgenommen: keine Konten mehr');
       soll(await p.evaluate(async (n) => (await window.PrivateAkteTresor.bank.umsaetze()).length === n, umsVorher) && umsVorher > 0, 'Konto herausgenommen: die Umsätze bleiben');
-      await klick('[data-a=pm-fach][data-f=bargeld]'); }
+      }
     // Farbe der Stadt
     await klick('.fenster [data-a=farbe]'); await p.screenshot({path:`p/${name}-4-farbe.png`}); await klick('[data-farbe=koralle]'); soll(await p.evaluate(() => document.querySelector('.fenster.ast').style.getPropertyValue('--k1'))==='#f9c9ad','Stadtfarbe Koralle');
     // Büro
@@ -554,7 +556,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
         const stellen = kl.slice(0, 2).map(w => { const i = teile.indexOf(w); return teile.slice(Math.max(0, i - 30), i + w.length + 30); });
         soll(ka.m25 && /=== D01 ===/.test(ka.text) && /Erst nachfragen/.test(ka.text) && ka.wer.length > 0 && kl.length === 0, 'Organizer im Rahmen: KI-Karte läuft, Modul 25 geladen, Auftrag ohne Klartext-Namen, „KI fragt erst nach“ ab Werk an (' + JSON.stringify({ m25:ka.m25, wer:ka.wer.length, klar:kl.slice(0, 3), stellen }) + ')');
         await org.locator('[data-ki-antwort]').fill('```json\n' + JSON.stringify({ plan:[{ kennung:'D01', bereich:'Motorrad', sicher:'hoch' }] }) + '\n```'); await org.locator('[data-ki-lesen]').click();
-        await org.locator('[data-ki-zeile="D01"]').waitFor({timeout:20000}); kiName = (await org.locator('[data-ki-zeile="D01"] .datei-name').innerText()).trim();
+        await org.locator('[data-ki-zeile="D01"]').waitFor({timeout:20000}); kiName = (await org.locator('[data-ki-zeile="D01"] .datei-name').getAttribute('title')).split('/').pop(); /* seit 0.4.61 steht der Name dort ohne Endung */
         await org.locator('[data-ki-bestaetigen]').click(); await p.waitForTimeout(1200);
         const lf = await of.evaluate(() => ({ pa:!!localStorage.getItem('pa_do-lehrfaelle'), roh:Object.keys(localStorage).includes('do-lehrfaelle') }));
         soll(kiName && lf.pa && !lf.roh, 'Organizer im Rahmen: „Alles übernehmen“, Lehrfälle im Speicher der Akte (' + JSON.stringify({ kiName, ...lf }) + ')'); }

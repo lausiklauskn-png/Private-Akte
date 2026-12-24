@@ -32,18 +32,18 @@ import { BackupKarte, backupStand, sicherungDa } from "./sicherung.tsx";
 import { stapelPruefenOeffnen, stapelNeu } from "./stapel-fenster.tsx";
 import { SCHLECHT } from "./text-neu.ts";
 import { Aktiv } from "../stapel-werkzeug/aktiv.tsx";
-import { bittePruefen, LAUF_GESPERRT, useLaufAktiv, useStartet, NachtlaufZeile, nachtMoeglich, nachtStarten, pruefGruende, uebrig, useNacht } from "./nachtlauf.tsx";
+import { bittePruefen, LAUF_GESPERRT, useLaufAktiv, useStartet, NachtlaufZeile, nachtMoeglich, nachtStarten, uebergabeLaeuft, pruefGruende, uebrig, useNacht } from "./nachtlauf.tsx";
 const AUTO_ERKLAERT = "Einlesen, Trennen, Texterkennung, Benennen und Einordnen – ohne Rückfragen. Danach prüfst du hier und übergibst mit einem Klick an die Akte.";
 import { kopienStand, mb as mbKopie } from "./datei-speicher.ts";
 import { dokumentOeffnen } from "./dokument.tsx";
 import { entwurfHolen, entwurfMerken, useFormular, useFormularId, formularSetzen } from "./formular.ts";
 import { Abschluss, ZielZeile, fuerUebergabe, zielGrund, gesiebt, hakenGilt, istFertig, offenFuerKi, istUnsicherFeld, zuBestaetigen, type AkteFeld } from "./ziel.tsx";
 import { ungenau } from "../lib/ungenau.ts";
-import { istTabellenkopf } from "../lib/erkennen.ts";
+import { istTabellenkopf, nieAbsender } from "../lib/erkennen.ts";
 import { istKontoauszug, zeitraumLesen, zeitraumText } from "../lib/namen.ts";
 import { NamenErgebnis, NamenNeu } from "./namen-neu.tsx";
 import { titelSchlecht } from "../stapel-werkzeug/kern/lesbar.ts";
-import { absenderKurz, listenName, nameHinweis, namensVorschlag } from "./namens-vorschlag.ts";
+import { absenderKurz, listenName, mitDokumentEndung, nameHinweis, namensVorschlag, ohneEndung as anzeige } from "./namens-vorschlag.ts";
 import { istEigenerName } from "../lib/ich.ts";
 import { centAus, centText, hauptRolle, rolleAnzeige } from "../lib/betraege.ts";
 import { ordnerInhaltWaehlen } from "./ordner-wahl.ts";
@@ -217,7 +217,7 @@ export function OrdnerSeite({ z, gehe }: P) {
   const nacht = useNacht();
   const ordnerZahl = z.dateien.filter((d) => !d.pfad.includes(" › ")).length, dn = (n: number) => `${n} ${n === 1 ? "Datei" : "Dateien"}`; // Dateien im Ordner, ohne Mail-Anhänge (wie „101 Dateien“ danach)
   const startet = useStartet(); // 0.4.44: während des Starts kein Knopf, der Tipps schluckt – die Laufzeile zeigt „Startet …“
-  const autoKnopf = !startet && !z.angefangen && !nacht?.laeuft && !z.fortschritt && nachtMoeglich(z) && (!nacht || !nacht.fertig || !!z.gewaehlt);
+  const autoKnopf = !startet && !z.angefangen && !nacht?.laeuft && !z.fortschritt && !uebergabeLaeuft(z) && nachtMoeglich(z) && (!nacht || !nacht.fertig || !!nacht.geschlossen || !!z.gewaehlt);
   // Während eines Laufs: Ordnerwahl, Chip und Stapel-Fenster gesperrt, mit Grund (HS2 C11 – nie zwei Läufe, die Liste eines Laufs wird nie ersetzt)
   const aktiv = useLaufAktiv(), sperre = !!nacht?.laeuft || aktiv, sperrGrund = sperre ? LAUF_GESPERRT : undefined;
   const [sperrTipp, setSperrTipp] = useState(0); // HS4 16.12.: Tipp auf einen gesperrten Weg → kurze Zeile mit dem Grund (die Meldung leert der Lauf je Datei)
@@ -327,7 +327,7 @@ export function OrdnerSeite({ z, gehe }: P) {
         </div>
       </div>}
       {z.gewaehlt && !nacht?.laeuft && <p className="status-zeile" data-gewaehlt>
-        <span>{z.gewaehlt.liste.length} {z.gewaehlt.liste.length === 1 ? "Datei" : "Dateien"} in „{z.gewaehlt.q.name}“ gewählt, noch nichts gelesen.</span>
+        <span>{z.gewaehlt.liste.length} {z.gewaehlt.liste.length === 1 ? "Datei" : "Dateien"} in „{z.gewaehlt.q.name}“ gewählt, noch nichts gelesen.{uebergabeLaeuft(z) ? " Automatisch geht es nach dem Ablegen." : ""}</span>
         <button type="button" className="text-link" disabled={laeuft} onClick={() => { const g = z.gewaehlt!; void los(() => z.einlesenAus(g.q, g.dazu, { stapel: true })); }} data-gewaehlt-selbst>Selbst prüfen</button>
         <button type="button" className="text-link" disabled={laeuft} onClick={() => { const g = z.gewaehlt!; void los(() => z.einlesenAus({ ...g.q, dateien: async () => g.liste }, g.dazu, { direkt: true })); }} data-gewaehlt-einlesen>Nur einlesen</button></p>}
       {!nacht?.laeuft && <Ladebalken f={z.fortschritt} anhalten={z.anhalten}/>}{/* während des automatischen Laufs zeigt nur dessen Zeile den Fortschritt */}
@@ -390,19 +390,20 @@ export function gruppenNachAbsender(liste: Datei[]): Array<{ name: string; datei
     for (const d of rest) { const k = schluessel(d); const l = nach.get(k) || []; l.push(d); nach.set(k, l); }
     return [...nach.entries()].filter(([k, l]) => k && l.length >= 2).sort(([a], [b]) => a.localeCompare(b, "de"));
   };
-  const nachVorgang = bilden(liste, (d) => { const v = (d.vorgang || "").replace(/\s+/g, " ").trim(); return istTabellenkopf(v) ? "" : v; }); // 0.4.59 (Klaus' Gruppe „SV-Tage KV“): ein Tabellenkopf ist kein Vorgang
+  const nachVorgang = bilden(liste, (d) => { const v = (d.vorgang || d.kopfzeile || "").replace(/\s+/g, " ").trim(); return istTabellenkopf(v) ? "" : v; }); // 0.4.59 (Klaus' Gruppe „SV-Tage KV“): ein Tabellenkopf ist kein Vorgang
   const inVorgang = new Set(nachVorgang.flatMap(([, l]) => l.map((d) => d.pfad)));
   // 2.28.125 (Klaus' Foto: Gruppe „<eigener Name> (35)“): nie eine Gruppe unter dem eigenen Namen bzw. dem Empfänger
-  const nachAbsender = bilden(liste.filter((d) => !inVorgang.has(d.pfad)), (d) => istTabellenkopf(d.felder.absender?.wert || "") || istEigenerName(d.felder.absender?.wert, d.kopfText || d.volltext || "") ? "" : absenderKurz(d.felder.absender?.wert));
+  const nachAbsender = bilden(liste.filter((d) => !inVorgang.has(d.pfad)), (d) => nieAbsender(d.felder.absender?.wert || "") || istEigenerName(d.felder.absender?.wert, d.kopfText || d.volltext || "") ? "" : absenderKurz(d.felder.absender?.wert));
   const gruppen = [...nachVorgang, ...nachAbsender];
   if (!gruppen.length) return [{ name: "", dateien: liste }];
   const inGruppe = new Set(gruppen.flatMap(([, l]) => l.map((d) => d.pfad)));
   return [...gruppen.map(([name, dateien]) => ({ name, dateien })), { name: "", dateien: liste.filter((d) => !inGruppe.has(d.pfad)) }].filter((g) => g.dateien.length);
 }
 
-/** Langer Dateiname kompakt: Anfang … Ende (Endung bleibt sichtbar), ganzer Name im Hinweis der Zeile (Klaus 10.12.2026). */
-function MitteName({ name }: { name: string }) {
-  if (name.length <= 18 || !/\.[a-z][a-z0-9]{1,4}$/i.test(name)) return <>{name}</>; // ohne Endung (Listenname „Art · Absender · Datum“): vorn lesen, hinten kürzt die Zeile
+/** Langer Dateiname kompakt: Anfang … Ende, seit 0.4.61 ohne Endung, ganzer Name im Hinweis der Zeile (Klaus 10.12.2026). */
+function MitteName({ name: ganz }: { name: string }) {
+  const name = anzeige(ganz);
+  if (name.length <= 18 || !mitDokumentEndung(ganz)) return <>{name}</>; // ohne Endung (Listenname „Art · Absender · Datum“): vorn lesen, hinten kürzt die Zeile
   // Leerzeichen an der Schnittstelle bleibt sichtbar (sonst „Brief 1von 3.pdf“, HS2 121 C13)
   const a = name.slice(0, -9), e = name.slice(-9);
   return <span className="mitte-name"><span className="mitte-anfang">{a.replace(/ $/, "\u00a0")}</span><span className="mitte-ende">{e.replace(/^ /, "\u00a0")}</span></span>;
@@ -612,7 +613,7 @@ export function DateiAktionen({ z, d, auge, setAuge, stift, setStift }: { z: App
   return <div className="pruef-aktionen">
     <button type="button" className="button klein nur-symbol" aria-pressed={auge} aria-label={`${d.name} ansehen`} title="Ansehen" onClick={() => setAuge(!auge)} data-auge><Eye size={15}/></button>
     <button type="button" className="button klein nur-symbol" aria-pressed={stift} aria-label={`${d.name} ändern`} title="Von Hand ändern: Art, Bereich, Absender, Person, Datum, Frist" onClick={() => setStift(!stift)} data-stift><Pencil size={15}/></button>
-    <button type="button" className="button klein nur-symbol" aria-label={`${d.name} entfernen`} title="Aus dem Organizer nehmen (Original bleibt)" onClick={() => { if (confirm(`„${d.name}“ aus dem Organizer nehmen? Das Original bleibt unverändert.`)) z.entfernen([d.pfad]); }} data-papierkorb><Trash2 size={15}/></button>
+    <button type="button" className="button klein nur-symbol" aria-label={`${d.name} entfernen`} title="Aus dem Organizer nehmen (Original bleibt)" onClick={() => { if (confirm(`„${anzeige(d.name)}“ aus dem Organizer nehmen? Das Original bleibt unverändert.`)) z.entfernen([d.pfad]); }} data-papierkorb><Trash2 size={15}/></button>
   </div>;
 }
 
@@ -706,11 +707,11 @@ function PruefZeile({ z, d, neu, gewaehlt, waehlen }: { z: AppZustand; d: Datei;
       {!aendern ? <>
         {w?.wert && <button type="button" className="button klein" onClick={() => z.aendern(d.pfad, feld, w.wert)} aria-label="Stimmt" title="Stimmt – Vorschlag übernehmen" data-stimmt><Circle size={15}/><span className="stimmt-wort">Stimmt</span></button>}
         <button type="button" className="button klein nur-symbol" onClick={() => { setWas(feld); setWert(w?.wert || ""); setAendern(true); }} aria-label="Ändern" title="Von Hand ändern: Art, Bereich, Absender, Person, Datum, Frist" data-korrigieren><Pencil size={15}/></button>
-        <button type="button" className="button klein nur-symbol" aria-label={`${d.name} entfernen`} title="Aus dem Organizer nehmen (Original bleibt)" onClick={() => { if (confirm(`„${d.name}“ aus dem Organizer nehmen? Das Original bleibt unverändert.`)) z.entfernen([d.pfad]); }} data-pruef-papierkorb><Trash2 size={15}/></button>
+        <button type="button" className="button klein nur-symbol" aria-label={`${d.name} entfernen`} title="Aus dem Organizer nehmen (Original bleibt)" onClick={() => { if (confirm(`„${anzeige(d.name)}“ aus dem Organizer nehmen? Das Original bleibt unverändert.`)) z.entfernen([d.pfad]); }} data-pruef-papierkorb><Trash2 size={15}/></button>
       </> : null}
     </div>
     {aendern && <div style={{ gridColumn: "1 / -1" }}><FeldAendern z={z} d={d} start={was as AkteFeld} fertig={() => setAendern(false)}
-      nachher={(f, w) => { /* Klaus 20.11.: „Betrifft: Forschung“ übernommen, aber die Zeile blieb – offen war der Absender. Sagen, was gespeichert ist und was noch fehlt. */ if (f !== feld) z.setMeldung({ text: `${d.name}: ${AKTE_NAMEN[f]} „${w.trim()}“ übernommen. Noch offen: ${FELD_NAMEN[feld]} – „Stimmt“ oder Stift.` }); }}/></div>}
+      nachher={(f, w) => { /* Klaus 20.11.: „Betrifft: Forschung“ übernommen, aber die Zeile blieb – offen war der Absender. Sagen, was gespeichert ist und was noch fehlt. */ if (f !== feld) z.setMeldung({ text: `${anzeige(d.name)}: ${AKTE_NAMEN[f]} „${w.trim()}“ übernommen. Noch offen: ${FELD_NAMEN[feld]} – „Stimmt“ oder Stift.` }); }}/></div>}
     {auge && <div style={{ gridColumn: "1 / -1" }}><Steckbrief z={z} d={d} bearbeiten={() => { setAuge(false); setWas(feld); setWert(w?.wert || ""); setAendern(true); }}/></div>}
   </div>;
 }
@@ -744,7 +745,7 @@ function DoppelteKarte({ z }: { z: AppZustand }) {
         <button type="button" role="menuitem" onClick={() => { setMenue(false); const k = kopien(gruppen.flatMap(([, l]) => l)); if (confirm(`${k.length} Kopien aus dem Organizer nehmen? Die Originale auf dem Gerät bleiben unverändert.`)) z.entfernen(k, `${k.length} Kopien`); }} data-doppelt-alle-raus>Alle Kopien aus dem Organizer nehmen</button>
       </div>}</div>
     <div className="liste-kasten" data-liste-kasten="doppelt">{sichtbar.map(([sha, l]) => <div key={sha} className="doppelt-paar" data-doppelt-paar={sha}>
-      <div className="doppelt-name"><span>{(l.find((d) => !d.doppeltVon) || l[0]).name}</span><span style={{ display: "flex", gap: 6 }}><button type="button" className="button klein" title="Beide behalten: keine gilt als Kopie (z. B. Download und Mail-Anhang)" onClick={() => z.behalten([{ sha, pfad: ALLE_BEHALTEN }], "Beide behalten – keine gilt mehr als Kopie. „Zurück“ auf der Seite Sortieren macht es rückgängig.")} data-doppelt-beide>Beide behalten</button><button type="button" className="button klein" aria-label="Kopie dieses Paars aus dem Organizer nehmen" title="Kopie aus dem Organizer nehmen (Original bleibt)" onClick={() => z.entfernen(kopien(l), "Kopie")} data-doppelt-paar-raus><Trash2 size={14}/></button></span></div>
+      <div className="doppelt-name"><span>{anzeige((l.find((d) => !d.doppeltVon) || l[0]).name)}</span><span style={{ display: "flex", gap: 6 }}><button type="button" className="button klein" title="Beide behalten: keine gilt als Kopie (z. B. Download und Mail-Anhang)" onClick={() => z.behalten([{ sha, pfad: ALLE_BEHALTEN }], "Beide behalten – keine gilt mehr als Kopie. „Zurück“ auf der Seite Sortieren macht es rückgängig.")} data-doppelt-beide>Beide behalten</button><button type="button" className="button klein" aria-label="Kopie dieses Paars aus dem Organizer nehmen" title="Kopie aus dem Organizer nehmen (Original bleibt)" onClick={() => z.entfernen(kopien(l), "Kopie")} data-doppelt-paar-raus><Trash2 size={14}/></button></span></div>
       <div className="doppelt-seiten">{l.map((d) => <label key={d.pfad} className={`doppelt-seite${d.doppeltVon ? "" : " behalten"}`}>
         <input type="radio" name={`dp-${sha}`} checked={!d.doppeltVon} onChange={() => z.behalten([{ sha, pfad: d.pfad }])} data-doppelt-behalten={d.pfad}/>
         <span><strong className="leise" style={{ fontSize: 12 }}>{d.doppeltVon ? "Kopie" : "behalten"}</strong><br/><span className="doppelt-ort">{d.pfad}</span><br/><span className="leise" style={{ fontSize: 12 }}>geändert {datum(d.geaendert)}</span></span>
@@ -782,10 +783,10 @@ function AkteKarte({ z }: { z: AppZustand }) {
     {gleich.length > 0 && <div style={{ marginTop: 12 }} data-akte-gleich>
       <div className="doppelt-name"><span><strong>{gleich.length}</strong> schon in der Akte – gehen nicht mit</span>
         <button type="button" className="button klein" title="Aus dem Organizer nehmen (Originale bleiben)" onClick={() => { if (confirm(`${gleich.length} Dateien, die schon in der Familienakte liegen, aus dem Organizer nehmen? Die Originale bleiben unverändert.`)) z.entfernen(gleich.map((d) => d.pfad), `${gleich.length} schon in der Akte`); }} data-akte-gleich-raus><Trash2 size={14}/>Aus dem Organizer</button></div>
-      <ul className="leise" style={{ margin: "6px 0 0", paddingLeft: 18 }}>{gleich.slice(0, 5).map((d) => <li key={d.pfad} title={d.inAkte!.grund}>{d.name}</li>)}{gleich.length > 5 && <li>…</li>}</ul>
+      <ul className="leise" style={{ margin: "6px 0 0", paddingLeft: 18 }}>{gleich.slice(0, 5).map((d) => <li key={d.pfad} title={d.inAkte!.grund}>{anzeige(d.name)}</li>)}{gleich.length > 5 && <li>…</li>}</ul>
     </div>}
     <div className="liste-kasten" data-liste-kasten="aehnlich">{sichtbar.map((d) => <div key={d.pfad} className="doppelt-paar" data-akte-aehnlich={d.pfad}>
-      <div className="doppelt-name"><span>{d.name}</span><span style={{ display: "flex", gap: 6 }}>
+      <div className="doppelt-name"><span>{anzeige(d.name)}</span><span style={{ display: "flex", gap: 6 }}>
         <button type="button" className="button klein nur-symbol" aria-pressed={auge === d.pfad} aria-label={`${d.name} ansehen`} title="Ansehen" onClick={() => setAuge(auge === d.pfad ? null : d.pfad)} data-akte-auge={d.pfad}><Eye size={15}/></button>
         <button type="button" className="button klein" title="Beide behalten: die Datei geht mit an die Akte" onClick={() => z.akteBeideBehalten([d.pfad])} data-akte-beide={d.pfad}>Beide behalten</button>
         <button type="button" className="button klein symbol-handy" aria-label="Weglassen" title="Weglassen: aus dem Organizer nehmen (Original bleibt)" onClick={() => z.entfernen([d.pfad], "Weggelassen: 1 Datei")} data-akte-weglassen={d.pfad}><Trash2 size={14}/><span className="knopf-wort">Weglassen</span></button>
@@ -880,7 +881,7 @@ export function SortierenSeite({ z, gehe }: P) {
         <button type="button" className="button symbol-handy" aria-label={gewaehlt.length ? `Neu einordnen (${gewaehlt.length})` : "Neu einordnen"} title={gewaehlt.length ? `Die ${gewaehlt.length} gewählten Dateien mit den heutigen Regeln und Personen der Akte neu einordnen – Bestätigtes und von dir Geändertes bleiben, Widersprüche stehen auf „bitte prüfen“` : "Alle Dateien mit den heutigen Regeln und Personen der Akte neu einordnen – Bestätigtes und von dir Geändertes bleiben, Widersprüche stehen auf „bitte prüfen“"} disabled={!z.dateien.some((d) => d.stufe >= 2)} onClick={() => z.neuEinordnenHand(gewaehlt.length ? gewaehlt : undefined)} data-neu-einordnen><RefreshCw size={17}/><span className="knopf-wort">Neu einordnen{gewaehlt.length ? ` (${gewaehlt.length})` : ""}</span></button>
       </div>
       <Meldung z={z} gehe={gehe}/>
-      <SammelErgebnis z={z}/>
+      <SammelErgebnis z={z} seite="sortieren"/>
     </section>
     <Abschluss z={z}/>
     {/* 0.4.45 (Klaus 17.12., Erste Bildschirmseite): „Mit großer KI sortieren“ vor den Listen – auf einen Blick sichtbar */}
@@ -1070,7 +1071,7 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
     const url = URL.createObjectURL(datei), a = document.createElement("a"); a.href = url; a.download = d.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
   return <section className="card steckbrief" data-steckbrief={d.pfad}>
-    <div className="titel-zeile"><DateiSymbol d={d}/><h2 style={{ overflowWrap: "anywhere" }}>{d.name}</h2><Zustand d={d}/></div>
+    <div className="titel-zeile"><DateiSymbol d={d}/><h2 style={{ overflowWrap: "anywhere" }} title={d.name}>{anzeige(d.name)}</h2><Zustand d={d}/></div>
     <p className="leise">{kurzfassung(d)}</p>
     <dl>
       {d.fassungVon && <><dt>Fassung von</dt><dd data-fassung-von>{z.dateien.find((x) => x.pfad === d.fassungVon)?.name || d.fassungVon} <span className="leise">(Original unverändert)</span></dd></>}
@@ -1092,7 +1093,7 @@ export function Steckbrief({ z, d, bearbeiten }: { z: AppZustand; d: Datei; bear
       {!d.auffaellig && d.art === "pdf" && <button type="button" className="button klein symbol-handy" aria-label="Lesen und markieren" title="Groß lesen, markieren, Notizen, Seiten ordnen, zusammenführen – das Original bleibt unverändert" onClick={() => dokumentOeffnen(d.pfad)} data-dokument-oeffnen><Highlighter size={15}/><span className="knopf-wort">Lesen und markieren</span></button>}
       {!d.auffaellig && <button type="button" className="button klein symbol-handy" aria-label="Teilen" title="Teilen" onClick={teilen} data-teilen><Share2 size={15}/><span className="knopf-wort">Teilen</span></button>}
       {bearbeiten && <button type="button" className="button klein" aria-label="Bearbeiten" title="Bearbeiten – öffnet das Formular an der Zeile" onClick={bearbeiten} data-steckbrief-bearbeiten><Pencil size={15}/></button>}
-      <button type="button" className="button klein" onClick={() => { if (confirm(`„${d.name}“ aus dem Organizer nehmen? Das Original bleibt unverändert.`)) z.entfernen([d.pfad]); }} aria-label="Entfernen" title="Aus dem Organizer nehmen (Original bleibt)" data-entfernen><Trash2 size={15}/></button>
+      <button type="button" className="button klein" onClick={() => { if (confirm(`„${anzeige(d.name)}“ aus dem Organizer nehmen? Das Original bleibt unverändert.`)) z.entfernen([d.pfad]); }} aria-label="Entfernen" title="Aus dem Organizer nehmen (Original bleibt)" data-entfernen><Trash2 size={15}/></button>
       <Info titel="Original" punkte={["Öffnet die Datei aus dem Ordner. Sie wird nicht verändert.", "Gesperrte Dateien öffnet der Organizer nicht."]}/>
     </div>
     {schlecht.length > 0 && !d.auffaellig && <div className="button-row" style={{ marginTop: 8 }} data-schlecht-gelesen>
@@ -1233,7 +1234,7 @@ export function FindenSeite({ z, gehe, ziel }: P) {
         <section className="card" data-liste>
           <div className="card-heading"><h2><button type="button" className="liste-kopf" onClick={listeKlappen} aria-expanded={!listeZu} title={listeZu ? `Alle ${liste.length} zeigen` : "Weniger zeigen"} data-liste-klapp>{liste.length <= LISTE_ZU ? null : listeZu ? <ChevronDown size={18}/> : <ChevronUp size={18}/>}{frage.trim() ? `Treffer für „${frage.trim()}“` : (knoten?.titel || "Alle Dateien")}</button></h2><span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}>{liste.length > 0 && <button type="button" className="text-link" onClick={() => { const was = frage.trim() ? `${liste.length} Treffer` : knoten ? `„${knoten.titel}“ (${liste.length})` : `Alle ${liste.length} Dateien`; if (confirm(`${was} aus dem Organizer nehmen? Die Originale bleiben unverändert.`)) z.entfernen(liste.map((d) => d.pfad), was); }} aria-label="Alle in dieser Liste entfernen" title="Alle in dieser Liste aus dem Organizer nehmen (Originale bleiben)" data-entfernen-liste><Trash2 size={15}/></button>}<span className="badge">{liste.length}</span></span></div>
           {<><ul className="dateiliste" data-liste-rollen>{listeSichtbar(liste, !listeZu, "finden").map((d) => <li key={d.pfad} className="datei-eintrag"><div className="datei-zeile-mit"><button type="button" className="datei-zeile" aria-current={gewaehlt === d.pfad} onClick={() => setGewaehlt(gewaehlt === d.pfad ? "" : d.pfad)} data-datei={d.pfad}>
-            <DateiSymbol d={d}/><span className="zeile-text"><strong>{d.felder.absender?.wert && d.felder.schriftstueck?.wert ? `${d.felder.schriftstueck.wert} · ${d.felder.absender.wert}` : d.name}</strong><small title={d.pfad}>{d.pfad}{d.felder.datum ? ` · ${deutsch(d.felder.datum.wert)}` : ""}</small></span><Zustand d={d}/>
+            <DateiSymbol d={d}/><span className="zeile-text"><strong>{d.felder.absender?.wert && d.felder.schriftstueck?.wert ? `${d.felder.schriftstueck.wert} · ${d.felder.absender.wert}` : anzeige(d.name)}</strong><small title={d.pfad}>{d.pfad}{d.felder.datum ? ` · ${deutsch(d.felder.datum.wert)}` : ""}</small></span><Zustand d={d}/>
           </button><DateiAktionen z={z} d={d} auge={gewaehlt === d.pfad} setAuge={(b) => setGewaehlt(b ? d.pfad : "")} stift={stiftBei === d.pfad} setStift={(b) => setStiftBei(b ? d.pfad : "")}/></div>
             {stiftBei === d.pfad && <FeldAendern z={z} d={d} fertig={() => setStiftBei("")}/>}
             {gewaehlt === d.pfad && <div className="steckbrief-unter" data-steckbrief-unter><Steckbrief z={z} d={d} bearbeiten={() => { setGewaehlt(""); setStiftBei(d.pfad); }}/></div>}</li>)}</ul>
@@ -1276,7 +1277,7 @@ export function VerlaufSeite({ z }: P) {
           </div>
           <ul className="verlauf-liste rollt" data-verlauf-liste>{liste.map(([i, k]) => <li key={k.zeit + i}><label className="verlauf-eintrag" data-verlauf-eintrag={i}>
             <input type="checkbox" className="zeilen-wahl" checked={wahl.has(i)} onChange={(e) => setWahl((w) => { const s = new Set(w); if (e.target.checked) s.add(i); else s.delete(i); return s; })} data-verlauf-wahl/>
-            <span><strong>{FELD_NAMEN[k.feld]}</strong> {k.bestaetigt ? <>bestätigt: „{k.zu}“</> : <>„{k.von || "–"}“ → „{k.zu}“</>}<span className="grund">{k.pfad.split("/").pop()} · {new Date(k.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</span></span>
+            <span><strong>{FELD_NAMEN[k.feld]}</strong> {k.bestaetigt ? <>bestätigt: „{k.zu}“</> : <>„{k.von || "–"}“ → „{k.zu}“</>}<span className="grund">{anzeige(k.pfad.split("/").pop() || "")} · {new Date(k.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</span></span>
           </label></li>)}</ul></>}
       </details>
       {/* „Gelernt“ steht nicht mehr auf der Seite (Klaus 18.11.: „das läuft im Hintergrund“) – die Regeln bleiben, nur die Liste ist weg. */}
@@ -1302,7 +1303,7 @@ function StichprobeKarte({ z }: { z: AppZustand }) {
 
 // ---------------- Familienakte ----------------
 export function AkteSeite({ z, gehe }: P) {
-  const [mitText, setMitText] = useState(true);
+  const [mitText, setMitText] = useState(true), [webAb, setWebAb] = useState<AbortController | null>(null);
   const { bereit, wartet } = useMemo(() => offeneFuerNummer(z.dateien), [z.dateien]);
   const mitNummer = z.dateien.filter((d) => d.archivnummer).length;
   // Direkt an Pro-Tresor bzw. Private Akte im Browser: auch Unbestätigtes darf mit (es wartet dort im Eingang) – die Zeile sagt, was geht
@@ -1336,7 +1337,9 @@ export function AkteSeite({ z, gehe }: P) {
         "Gesperrte und doppelte Dateien gibt der Organizer nicht weiter. Die Originale bleiben, wo sie sind.",
       ]}/></div>
       <div className="button-row" style={{ marginTop: 12 }}>
-        <button type="button" className="button primary" disabled={!alle.length || z.fortschritt?.phase === "uebergeben"} onClick={() => { const w = window.open(AKTE_ADRESSE, "private-akte"); void z.uebergeben(mitText, aktePartner(w)); }} data-uebergeben-akte><Share2 size={18}/><KurzWort lang={"An die Private Akte übergeben"} kurz={"Übergeben"}/></button>
+        <button type="button" className="button primary" disabled={!alle.length || z.fortschritt?.phase === "uebergeben"} onClick={() => { const w = window.open(AKTE_ADRESSE, "private-akte"), ab = new AbortController(); setWebAb(ab); void z.uebergeben(mitText, aktePartner(w, { signal: ab.signal }), { signal: ab.signal }).finally(() => setWebAb(null)); }} data-uebergeben-akte><Share2 size={18}/><KurzWort lang={"An die Private Akte übergeben"} kurz={"Übergeben"}/></button>
+        {/* 0.4.61: hat die Akte das Paket, gilt keine Frist mehr – darum lässt sich das Warten hier beenden */}
+        {webAb && z.fortschritt?.phase === "uebergeben" && !z.fortschritt.gesamt && <button type="button" className="text-link" onClick={() => webAb.abort()} data-akte-abbrechen>Abbrechen</button>}
       </div>
       {wasGeht}
       {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt} abbrechen={z.uebergabeAbbrechen}/>}
@@ -1524,6 +1527,10 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>Übergabe: Solange abgelegt wird, zeigt oben auf jeder Seite eine Zeile je Ziel, wie weit es ist und wie lange es etwa noch dauert. So lange ist der Knopf gesperrt.</li>
+        <li>„Alles automatisch verarbeiten“ erscheint nicht mehr für Briefe, die schon fertig sind. Die Ergebniszeile bleibt bei ihrer Zahl und verschwindet, sobald du übergibst.</li>
+        <li>Werbesprüche und Satzstücke werden kein Absender mehr, „Festnetz-Kunde“ keine Person. Lieber bleibt das Feld leer.</li>
+        <li>An die Akte gehen nur noch Vorgänge, die die KI erkannt hat – nicht mehr jede Überschrift. Namen stehen überall ohne „.pdf“.</li>
         <li>Übergabe: Hast du Dateien angehakt, gehen nur diese – sonst alles Fertige. Der Knopf nennt die Zahl und ist auf beiden Seiten derselbe. „Abbrechen“ wirkt sofort, und dauert etwas länger, steht da, worauf gewartet wird.</li>
         <li>Archivnummern zählen nach einer Übergabe weiter und beginnen nicht wieder bei 1.</li>
         <li>Namen: Änderst du Absender, Person, Art oder Datum, passt sich der Name sofort an. Eigene Namen bleiben, eine Anpassung wird nur angeboten. „Namen neu bilden“ unter „Fertig sortiert“ macht das für alle oder die gewählten – mit Vorschau und Rückgängig, ohne KI.</li>

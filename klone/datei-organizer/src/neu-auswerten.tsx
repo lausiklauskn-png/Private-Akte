@@ -2,6 +2,7 @@
  *  Texterkennung). Vorschau je Datei und Feld alt → neu mit Haken: ab Werk an, außer bei Feldern „von dir“ (abwählbar/wählbar). Übernehmen setzt nur die
  *  angehakten Felder; unveränderte Felder bleiben bestätigt, geänderte stehen wieder zum Prüfen. Danach „Rückgängig“. */
 import { useMemo, useState } from "react";
+import { ohneEndung } from "./namens-vorschlag.ts";
 import type { AppZustand } from "./app.tsx";
 import { NEU_FELD_NAME, neuAuswertenVorschau, type NeuFeld, type NeuUnterschied } from "../lib/neu-auswerten.ts";
 
@@ -26,7 +27,7 @@ export function NeuAuswerten({ z, pfade, fertig }: { z: AppZustand; pfade: strin
     <p className="leise" style={{ margin: "2px 0 6px" }}>Heutige Regeln auf den gespeicherten Text – keine neue Texterkennung. Felder „von dir“ sind nicht angehakt.</p>
     {mit.length > 0 && <div data-neu-auswerten-liste>
       {(alle ? mit : mit.slice(0, ZEIGEN)).map(({ d, u }) => <div key={d.pfad} className="neu-aus-datei" data-neu-aus-datei={d.pfad}>
-        <div className="neu-aus-name" title={d.pfad}>{d.name}</div>
+        <div className="neu-aus-name" title={d.pfad}>{ohneEndung(d.name)}</div>
         {u.map((x: NeuUnterschied) => <label key={x.feld} className="neu-aus-zeile" data-neu-aus-feld={x.feld} data-von-dir={x.vonDir || undefined}>
           <input type="checkbox" checked={!!wahl[d.pfad]?.has(x.feld)} onChange={(e) => umschalten(d.pfad, x.feld, e.target.checked)} aria-label={`${NEU_FELD_NAME[x.feld]} übernehmen`}/>
           <span className="neu-aus-feld">{NEU_FELD_NAME[x.feld]}</span>

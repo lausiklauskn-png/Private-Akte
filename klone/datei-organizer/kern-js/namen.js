@@ -1,5 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/namen.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
-import { istTabellenkopf } from "./erkennen.js";
+import { istRolle, istTabellenkopf, istWerbespruch } from "./erkennen.js";
 import { gehaltLesen, istGehaltsabrechnung } from "./gehalt.js";
 import { empfaengerImText, ichJetzt } from "./ich.js";
 import { kontoKennung, zeitraumImKontoauszug } from "./konto.js";
@@ -49,7 +49,7 @@ function absenderTeil(d, ich) {
     return [kurz, an ? `an ${an.replace(/\s+/g, " ").trim().slice(0, 40)}` : ""].filter(Boolean).join(" ");
   }
   if (istIch(w, ich)) return "";
-  return absenderUngenau(w) && !/^Arbeitgeber \d{8}$/.test(kurz) ? "" : kurz;
+  return (absenderUngenau(w) || d.felder.absender?.quelle !== "du" && !!w && istWerbespruch(w)) && !/^Arbeitgeber \d{8}$/.test(kurz) ? "" : kurz;
 }
 const briefDatum = (d) => {
   const w = d.felder.datum;
@@ -106,7 +106,7 @@ const kontoSchreibweise = (k) => {
   return t[0] === "DE" && t.length === 3 ? `${t[2]} (BLZ ${t[1]})` : t[0] === "NR" ? t[1] : k;
 };
 function kontoEnde(wert) {
-  const z = (wert || "").replace(/\(?\s*BLZ.*$/i, "").replace(/[^0-9A-Za-z]/g, "");
+  const z = (wert || "").replace(/\(?\s*(?:BLZ|BIC|SWIFT|IBAN\s*$).*$/i, "").replace(/[^0-9A-Za-z]/g, "");
   return (z.match(/\d/g) || []).length >= 4 ? `\u2026${z.slice(-4)}` : "";
 }
 const istKontoauszug = (d) => /kontoauszug/i.test(d.felder.schriftstueck?.wert || "");
@@ -137,7 +137,7 @@ function abrechnungsMonat(d) {
   const z = lohnText(d);
   return z && /^\d{4}-\d{2}/.test(z) ? monat(`${z.slice(0, 7)}-01`) : "";
 }
-const personTeil = (d) => fest(d.felder.betrifft) ? d.felder.betrifft.wert.replace(/\s+/g, " ").trim().replace(/^(?:Herrn?|Frau)\s+(?=\S+\s+\S)/, "").slice(0, 40) : "";
+const personTeil = (d) => fest(d.felder.betrifft) && (d.felder.betrifft.quelle === "du" || !istRolle(d.felder.betrifft.wert)) ? d.felder.betrifft.wert.replace(/\s+/g, " ").trim().replace(/^(?:Herrn?|Frau)\s+(?=\S+\s+\S)/, "").slice(0, 40) : "";
 const ichNamen = () => {
   const n = ichJetzt()?.name;
   return n ? [n, ...n.split(/\s+/)] : [];

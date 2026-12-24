@@ -35,8 +35,9 @@ try {
   await p.waitForTimeout(800);
   const LANG = "Kfz-Schaden Parkplatz Beispielstraße 2026 ".repeat(5);
   await standAendern(p, `
-    if (d.pfad.endsWith("Rechnung_2026-01.pdf")) return { ...d, vorgang: "Kfz-Schaden 2026" };
-    if (d.pfad.endsWith("Rechnung_2026-03.pdf")) return { ...d, vorgang: ${JSON.stringify(LANG)} }; /* 205 Zeichen – der Index kürzt */
+    if (d.pfad.endsWith("Rechnung_2026-01.pdf")) return { ...d, vorgang: "Kfz-Schaden 2026", vorgangVon: "ki" };
+    if (d.pfad.endsWith("Rechnung_2026-05.pdf")) return { ...d, vorgang: "Rechnung Mai" }; /* ohne Herkunft (bis 0.4.60): kann eine bloße Überschrift sein */
+    if (d.pfad.endsWith("Rechnung_2026-03.pdf")) return { ...d, vorgang: ${JSON.stringify(LANG)}, vorgangVon: "ki" }; /* 205 Zeichen – der Index kürzt */
   `);
   await fertigUndZurAkte(p); await p.waitForTimeout(800);
   await p.locator("[data-uebergeben]").first().click().catch(() => {});
@@ -47,7 +48,7 @@ try {
   const a = zeile("Rechnung_2026-01.pdf"), b = zeile("Rechnung_2026-03.pdf"), c = zeile("Rechnung_2026-05.pdf");
   soll(`Index: Brief mit Vorgang trägt vorgang „Kfz-Schaden 2026“ (${a ? JSON.stringify(a.vorgang) : "fehlt"})`, !!a && a.vorgang === "Kfz-Schaden 2026");
   soll(`Index: langer Vorgang höchstens 120 Zeichen (${b?.vorgang?.length ?? "–"})`, !!b && typeof b.vorgang === "string" && b.vorgang.length <= 120 && b.vorgang.length > 100);
-  soll(`Index: Brief ohne Vorgang hat kein Feld vorgang (${c ? JSON.stringify(c.vorgang) : "fehlt"})`, !!c && c.vorgang === undefined);
+  soll(`Index: Brief mit Vorgang ohne Herkunft (Überschrift, bis 0.4.60) hat kein Feld vorgang (${c ? JSON.stringify(c.vorgang) : "fehlt"})`, !!c && c.vorgang === undefined);
   const mitText = (paket?.dateien || []).filter((d) => d.text > 0).length, ohne = (paket?.dateien || []).filter((d) => d.text < 0).length;
   soll(`Jede übergebene Datei mit Text bringt ihn mit (dateien[].text: ${mitText} mit, ${ohne} ohne Feld)`, mitText >= 50 && (paket?.dateien || []).every((d) => d.text <= 20000));
   soll("Keine Fehler in der Seite", fehler.length === 0, fehler.slice(0, 3).join(" | "));
