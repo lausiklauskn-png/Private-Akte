@@ -1,5 +1,6 @@
 // Oberflächen-Probe: echter Browser gegen die gebaute App (app/) mit dem erfundenen Testordner.
 // Aufruf: npm run build && node tests/ui-probe.mjs
+import { fertigUndZurAkte } from "./_fertig.mjs";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
@@ -934,7 +935,7 @@ try {
   { // Im Rahmen einer anderen App (src/rahmen.ts): kein eigener Service Worker, direkte Übergabe von Index und Originalen.
     console.log("Im Rahmen (Übergabe an die Hülle)");
     const rctx = await browser.newContext({ viewport: { width: 1100, height: 800 } });
-    await rctx.addInitScript(() => { window.__paket = null; window.DO_RAHMEN = { name: "Private Akte", uebergeben: async (p) => { window.__paket = { ordner: p.ordner, n: p.dateien.length, datei: p.dateien[0]?.datei instanceof File, groesse: p.dateien[0]?.datei.size, pfad: p.dateien[0]?.pfad, index: JSON.parse(p.index), fehlen: p.fehlen.length }; return { ok: true }; } }; });
+    await rctx.addInitScript(() => { window.__paket = null; window.DO_RAHMEN = { name: "Private Akte", uebergeben: async (p) => { window.__paket = { ordner: p.ordner, n: p.dateien.length, datei: p.dateien[0]?.datei instanceof File, groesse: p.dateien[0]?.datei.size, pfad: p.dateien[0]?.pfad, index: JSON.parse(p.index), fehlen: p.fehlen.length }; return { ok: true, je: p.dateien.map((d) => ({ pfad: d.pfad, stand: "angenommen" })) }; } }; });
     const rp = await rctx.newPage(); const rf = []; rp.on("pageerror", (e) => rf.push(String(e)));
     await rp.goto(basis);
     await rp.locator("[data-testordner]").click();
@@ -944,6 +945,7 @@ try {
     await rp.waitForSelector("[data-uebergeben]", { timeout: 5000 }).catch(() => {});
     soll("Rahmen: Knopf „An die Private Akte übergeben“", ((await rp.locator("[data-uebergeben]").innerText().catch(() => "")) || "").includes("Private Akte"));
     soll("Rahmen: kein „Sortierung speichern“ (Klaus 30.11.: die direkte Übergabe genügt), Haken „Erkannten Text“ an der Übergabe", (await rp.locator("[data-index], [data-index-sichern]").count()) === 0 && (await rp.locator("[data-uebergabe] [data-mit-text]").count()) === 1);
+    rp.on("dialog", (d) => d.accept().catch(() => {})); await fertigUndZurAkte(rp); // 0.4.60: nur Fertiges geht
     await rp.locator("[data-uebergeben]").click().catch(() => {});
     await rp.waitForFunction(() => window.__paket, null, { timeout: 30000 }).catch(() => {});
     const pk = await rp.evaluate(() => window.__paket);
@@ -954,7 +956,6 @@ try {
     await rp.evaluate(() => { location.hash = "ordner"; }); await rp.waitForTimeout(300);
     soll("Rahmen: keine Leiste „Erste Schritte“, keine Backup-Frage (die Hülle hat ihren eigenen Streifen)", (await rp.locator("[data-einrichten], [data-einst-backup]").count()) === 0 && await rp.evaluate(() => typeof window.__doAmAnfang) === "undefined");
     { // Klaus 02.12.2026 (Plan Private Akte P13): im Rahmen heißt der Knopf nach dem Sortieren wie die Akte
-      rp.on("dialog", (d) => d.accept().catch(() => {}));
       await rp.evaluate(() => { location.hash = "sortieren"; });
       for (let i = 0; i < 8; i++) { if (await rp.locator("[data-alle-uebernehmen]").count()) { await rp.locator("[data-alle-uebernehmen]").click().catch(() => {}); await rp.waitForTimeout(300); } const ds = rp.locator("[data-durchsieben]"); if (await ds.count() && await ds.isEnabled()) { await ds.click().catch(() => {}); await rp.waitForTimeout(400); } else if (!(await rp.locator("[data-alle-uebernehmen]").count())) break; }
       // 0.4.42 (A2' ⑤): statt „Weiter zur …“ EIN Abschluss-Knopf, der die Akte beim Namen nennt

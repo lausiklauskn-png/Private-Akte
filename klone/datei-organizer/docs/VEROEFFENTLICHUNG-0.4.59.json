@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.59",
+  "datum": "2026-12-23",
+  "freigabe": "Klaus direkt in der Sitzung HS-WPP (laut HS-WPP); gemergt und Läufe gestartet von HS-WPP; Android und Windows",
+  "inhalt": "Gegenüber 0.4.58 (b7fa1cc7): PR #248 (dazu #247, nur Nachweis und Installationsprobe). Namen nur aus den Feldern (EIN Schema im Kern, lib/namen.ts), der Name zieht bei Änderungen nach, „Namen neu bilden“; Konto und Zeitraum sichtbar und änderbar; jede Zeile langer Listen erreichbar; titelVonHand im Index immer true oder false. KERN_STAND 2.28.142. Fassung in den Quellen 0.4.59 (Code 99, Vorrat v80).",
+  "commit": "7c64dc49a6708442f5e114f898a54a63d6752853",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.59",
+  "android": {
+    "lauf": 51467281619,
+    "datei": "Datei-Organizer-Pro-0.4.59.apk",
+    "code": 99,
+    "bytes": 88291756,
+    "sha256": "e0af72e72b2b1c96ef9961e1b6362c69abab53b6fae9a9c57dcef19db80e3e5a",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.59.apk"
+  },
+  "windows": {
+    "lauf": 51467285001,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.59-x64-setup.exe",
+    "bytes": 102473274,
+    "sha256": "47d4b7e329e80276f0f9d15834ef755061b5b269e66e562e420bab6ba1eb7732",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.59-x64-setup.exe",
+    "github_release": "auch an v0.4.59"
+  },
+  "basic": "über Pages (main 7c64dc49)",
+  "nachgeprueft": "Release v0.4.59 per GitHub-API nachgesehen: Läufe 51467281619 (Android) und 51467285001 (Windows, Versuch 2 – der erste lief laut HS-WPP zu früh, vor Android) success auf 7c64dc49; Tag auf demselben Commit; Asset-Größen und GitHub-Digests wie oben; Zertifikat und Installationsprobe aus den Begleitdateien am Release. Ohne Anmeldung geladen und verglichen laut HS-WPP; der Update-Server (family-projekt.de) wurde von keiner der beiden Sitzungen abgerufen. Am Gerät nicht geprüft. Nicht erneut ausgeben; nächste 0.4.60 (Code 100)."
+}

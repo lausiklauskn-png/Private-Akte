@@ -68,6 +68,11 @@ const zus = regelnZusammen(hier, [regel("Musterwerke Beispielstadt", "Wohnen", 3
 ok("Gelerntes wird nie gelöscht, nur ergänzt (stärkere Regel bleibt)", zus.length === 3 && zus.some((r) => r.dann === "Versicherung") && zus.find((r) => r.dann === "Wohnen")?.anzahl === 5);
 const sp = S.speicherZusammen({ "do-eigene-kategorien": JSON.stringify(["Hobby"]), "do-lehrfaelle": null, "datei-organizer-doppelt-wahl": JSON.stringify({ a: "1" }) }, { ...stand.speicher, "datei-organizer-doppelt-wahl": JSON.stringify({ b: "2" }) });
 ok("eigene Kategorien und Lehrfälle vereinigt, Wahl bei Doppelten ergänzt", JSON.parse(sp["do-eigene-kategorien"]).join() === "Hobby,Garten" && JSON.parse(sp["do-lehrfaelle"]).length === 1 && JSON.parse(sp["datei-organizer-doppelt-wahl"]).a === "1");
+// 0.4.60: höchste Archivnummer je Jahr – beim Einspielen zählt je Jahr die höhere, Unlesbares fällt weg
+const an = (h, b) => S.speicherZusammen({ "do-archivnummer-hoechste": h }, b === null ? {} : { "do-archivnummer-hoechste": b })["do-archivnummer-hoechste"];
+const gleich = (t, o) => JSON.stringify(Object.entries(JSON.parse(t)).sort()) === JSON.stringify(Object.entries(o).sort());
+ok("höchste Archivnummer: je Jahr gilt die höhere, aus beiden Richtungen", gleich(an('{"2026":7,"2025":40}', '{"2026":19,"2025":12}'), { 2025: 40, 2026: 19 }) && gleich(an('{"2026":19,"2025":12}', '{"2026":7,"2025":40}'), { 2025: 40, 2026: 19 }));
+ok("höchste Archivnummer: nur auf einer Seite da oder unlesbar", [an(null, '{"2026":3}'), an('{"2026":3}', null), an('{"2026":3}', "kaputt")].every((t) => gleich(t, { 2026: 3 })));
 
 // 8a Einspielen ohne Doppelungen (Ein Arbeitsplatz, Klaus 03.12.2026): feste Kennung, nur ergänzen
 {

@@ -9,6 +9,8 @@
 export type RahmenPaket = { ordner: string; index: string;
   /** 2.28.125: gewähltes Ziel (id aus `DO_RAHMEN.ziele`); fehlt = wie bisher das eine Ziel der Hülle. */
   ziel?: string;
+  /** 0.4.60, nur zwischen Organizer und `mehrfachZiel` (geht nicht an die Hülle): welches Ziel welche Datei schon hat. */
+  schonBei?: Array<{ pfad: string; ziel: string }>;
   /** kennung = SHA-256 der Datei, sonst der Pfad; steht auch im Index je Eintrag */
   /** `text`: erkannter Text der Datei (0.4.44, FA 122), höchstens 20.000 Zeichen (TEXT_MAX) – freiwillig, ältere Hüllen übergehen ihn. */
   /** `original` (0.4.52): unverändertes Original einer mitgegebenen Fassung (Index-Feld `fassungVon` = seine SHA-256) – geht mit, auch wenn es selbst nicht bestätigt ist. */
@@ -26,7 +28,8 @@ export type RahmenJe = { kennung: string; ok: true } | { kennung: string; ok: fa
 export type BriefStand = "angenommen" | "abgelegt" | "unbestaetigt" | "fehlt" | "fehler";
 /** Spätere Antwort je Brief (Brücke der Familienakte): Ereignis am Fenster des Organizers. */
 export const RAHMEN_BRIEF = "do-rahmen-brief";
-export type RahmenAntwort = { ok: boolean; text?: string; je?: RahmenJe[]; fehler?: Array<{ pfad: string; text: string }> };
+export type RahmenAntwort = { ok: boolean; text?: string; je?: RahmenJe[]; fehler?: Array<{ pfad: string; text: string }>;
+  /** 0.4.60, von `mehrfachZiel`: die Antwort je Datei UND Ziel. */ jeZiel?: Array<{ pfad: string; ziel: string; stand: string; text?: string }> };
 export type RahmenZiel = { name: string; art?: "eingang" | "akte" };
 /** 2.28.125 (FA #423, HS5 08:15/08:40): ein wählbares Ziel der Hülle, z. B. { id: "familienakte" }, { id: "private-akte", ueber: "pro-tresor" }. */
 export type RahmenZielEintrag = { id: string; name: string; art?: string; ueber?: string };
@@ -34,6 +37,7 @@ export type RahmenVorgang = { id: string; name: string; n: number; gesamt: numbe
 export type LernWert = { abschnitt: "organizer"; schluessel: string; anzahl: number };
 /** Vertrag mit der Hülle (abgestimmt mit dem Hauptstrang der Familienakte, 14.12.2026). Pflicht: name, uebergeben. */
 export type Rahmen = { name: string; uebergeben: (p: RahmenPaket) => Promise<RahmenAntwort>;
+  /** 0.4.60: gesetzt von `mehrfachZiel` – an diese Ziele geht die Übergabe. */ zielIds?: string[];
   // ---- optionale Haken (0.4.42); fehlen sie oder haben sie die falsche Art, verhält sich der Organizer wie eigenständig ----
   /** 1 Ziel (E4): wird gezeigt und einmal bestätigt (gemerkt je Name). Eine Zeichenkette wird als Name gelesen. */
   ziel?: RahmenZiel;
@@ -116,12 +120,22 @@ function zieleLesen(v: unknown): RahmenZielEintrag[] | null {
 }
 /** 2.28.125 (FA #423): an mehrere Ziele der Hülle übergeben – nacheinander je Ziel ein `uebergeben({ …, ziel })`, die Antworten je Datei zusammengeführt
  *  (Fehler vor „unbestätigt/fehlt“ vor „angenommen“ vor „abgelegt“; ok nur, wenn alle ok). So verlässt eine Datei den Organizer erst, wenn alle Ziele sie haben. */
+const indexOhne = (index: string, weg: Set<string>) => { try { const o = JSON.parse(index) as { dateien?: Array<{ pfad?: string }> }; if (Array.isArray(o.dateien)) o.dateien = o.dateien.filter((e) => !weg.has(e.pfad || "")); return JSON.stringify(o); } catch { return index; } };
 export function mehrfachZiel(r: Rahmen, ids: string[]): Rahmen {
   const namen = new Map((r.ziele || []).map((z) => [z.id, z.name]));
-  return { ...r, uebergeben: async (p) => {
-    const antworten: Array<[string, RahmenAntwort]> = [];
-    for (const id of ids) antworten.push([id, await r.uebergeben({ ...p, ziel: id }).catch((e) => ({ ok: false, text: String((e as Error)?.message || e) }))]);
-    if (antworten.length === 1) return antworten[0][1];
+  return { ...r, zielIds: ids, uebergeben: async (ganz) => {
+    const { schonBei = [], ...p } = ganz, hat = new Set(schonBei.map((x) => `${x.ziel}\u0000${x.pfad}`));
+    const antworten: Array<[string, RahmenAntwort]> = [], jeZiel: NonNullable<RahmenAntwort["jeZiel"]> = [];
+    for (const id of ids) {
+      // 0.4.60: was ein Ziel schon hat, geht nicht noch einmal dorthin – weder die Datei noch ihr Eintrag im Index
+      const nur = p.dateien.filter((d) => !hat.has(`${id}\u0000${d.pfad}`)); if (!nur.length && p.dateien.length) continue;
+      const teil = nur.length === p.dateien.length ? p : { ...p, dateien: nur, index: indexOhne(p.index, new Set(p.dateien.filter((d) => !nur.includes(d)).map((d) => d.pfad))) };
+      antworten.push([id, await r.uebergeben({ ...teil, ziel: id }).catch((e) => ({ ok: false, text: String((e as Error)?.message || e) }))]);
+      const a = antworten[antworten.length - 1][1], je = Array.isArray(a.je) ? a.je : null, f = new Map((a.fehler || []).map((x) => [x.pfad, x.text]));
+      if (je) { for (const j of je) if (j && typeof j === "object" && "pfad" in j && typeof j.pfad === "string") jeZiel.push({ pfad: j.pfad, ziel: id, stand: "stand" in j ? String(j.stand) : (j as { ok?: boolean }).ok === false ? "fehler" : "abgelegt", text: (j as { text?: string }).text }); }
+      else for (const d of nur) jeZiel.push({ pfad: d.pfad, ziel: id, stand: a.ok && !f.has(d.pfad) ? "abgelegt" : "fehler", text: f.get(d.pfad) || a.text });
+    }
+    if (antworten.length === 1) return { ...antworten[0][1], jeZiel };
     const rang = (s: string) => (s === "fehler" ? 0 : s === "unbestaetigt" || s === "fehlt" ? 1 : s === "angenommen" ? 2 : 3);
     const je = new Map<string, RahmenJe>();
     for (const [id, a] of antworten) for (const j of Array.isArray(a.je) ? a.je : []) {
@@ -130,7 +144,7 @@ export function mehrfachZiel(r: Rahmen, ids: string[]): Rahmen {
       const alt = je.get(j.pfad), altStand = alt && "stand" in alt ? String(alt.stand) : "abgelegt";
       if (!alt || rang(stand) < rang(altStand)) je.set(j.pfad, { ...(j as object), pfad: j.pfad, stand: stand as BriefStand, text: [namen.get(id) || id, (j as { text?: string }).text].filter(Boolean).join(": ") } as RahmenJe);
     }
-    return { ok: antworten.every(([, a]) => a.ok), text: antworten.map(([id, a]) => (a.text ? `${namen.get(id) || id}: ${a.text}` : "")).filter(Boolean).join(" · ") || undefined,
+    return { ok: antworten.every(([, a]) => a.ok), text: antworten.map(([id, a]) => (a.text ? `${namen.get(id) || id}: ${a.text}` : "")).filter(Boolean).join(" · ") || undefined, jeZiel,
       ...(je.size ? { je: [...je.values()] } : {}), fehler: antworten.flatMap(([, a]) => a.fehler || []) };
   } };
 }

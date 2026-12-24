@@ -37,7 +37,7 @@ const AUTO_ERKLAERT = "Einlesen, Trennen, Texterkennung, Benennen und Einordnen 
 import { kopienStand, mb as mbKopie } from "./datei-speicher.ts";
 import { dokumentOeffnen } from "./dokument.tsx";
 import { entwurfHolen, entwurfMerken, useFormular, useFormularId, formularSetzen } from "./formular.ts";
-import { Abschluss, ZielZeile, gesiebt, hakenGilt, istFertig, offenFuerKi, istUnsicherFeld, zuBestaetigen, type AkteFeld } from "./ziel.tsx";
+import { Abschluss, ZielZeile, fuerUebergabe, zielGrund, gesiebt, hakenGilt, istFertig, offenFuerKi, istUnsicherFeld, zuBestaetigen, type AkteFeld } from "./ziel.tsx";
 import { ungenau } from "../lib/ungenau.ts";
 import { istTabellenkopf } from "../lib/erkennen.ts";
 import { istKontoauszug, zeitraumLesen, zeitraumText } from "../lib/namen.ts";
@@ -369,7 +369,7 @@ export function OrdnerSeite({ z, gehe }: P) {
 type FertigOrdnung = "gewohnt" | "unsicher" | "ungenau" | "ohne-absender";
 const FERTIG_ORDNUNG: Array<[FertigOrdnung, string]> = [["gewohnt", "Gruppe"], ["unsicher", "Unsichere zuerst"], ["ungenau", "Ungenau benannt zuerst"], ["ohne-absender", "Nur ohne Absender"]];
 const ORDNUNG_KEY = "do-fertig-ordnung-v1";
-const uebergabeGrund = (z: AppZustand, d: Datei) => { const f = z.uebergabeFehler[d.pfad]; return f && !/nicht von dir bestätigt/i.test(f) ? f : ""; };
+const uebergabeGrund = (z: AppZustand, d: Datei) => { const f = zielGrund(d) || z.uebergabeFehler[d.pfad]; return f && !/nicht von dir bestätigt/i.test(f) ? f : ""; };
 const ungenauGruende = (d: Datei) => ungenau(d, listenName(d), titelSchlecht);
 const istUnsicherFertig = (d: Datei) => !hakenGilt(d) && (istUnsicherFeld(d) || offeneNebenfelder(d).length > 0);
 /** 0.4.57: „Gemeinsam ändern (n)“ für die angehakten unter „Fertig sortiert“ */
@@ -504,11 +504,11 @@ const NamenKnopf = ({ n, tun }: { n: number; tun: () => void }) => <button type=
  *  fetter Textlink (eine Zeile, „…“), darunter klein der Stand (Unsicheres orange), rechts Ansehen/Bearbeiten/Papierkorb als Symbole.
  *  Oben EIN Haken wie im Mail-Programm und „Mit KI bearbeiten (n)“. Was zuletzt aus dem Stapel kam, ist markiert (Testpunkt 2). */
 function OrdnerListe({ z, gehe, nurPruefen, setNurPruefen }: P & { nurPruefen: boolean; setNurPruefen: (b: boolean) => void }) {
-  const [wahl, setWahl] = useState<Set<string>>(new Set());
   const zuPruefen = z.dateien.filter(bittePruefen).length;
   const liste = nurPruefen ? z.dateien.filter(bittePruefen) : z.dateien;
   const [offen, setOffen] = useListeOffen("ordner");
   const sichtbar = listeSichtbar(liste, offen, "ordner"); // 0.4.45 (Klaus 17.12.): zu = 8 Zeilen, „Alle n zeigen ▾“ = volle Länge
+  const wahl = z.wahl, setWahl = (n: Set<string> | ((w: Set<string>) => Set<string>)) => z.wahlSetzen(z.dateien.map((d) => d.pfad), n);
   const gewaehlt = liste.filter((d) => wahl.has(d.pfad)).map((d) => d.pfad);
   const [neuAus, setNeuAus] = useState<string[] | null>(null);
   if (!z.dateien.length) return null;
@@ -695,7 +695,7 @@ function PruefZeile({ z, d, neu, gewaehlt, waehlen }: { z: AppZustand; d: Datei;
   return <div className={`pruef-zeile mit-wahl${aendern ? " aendert" : ""}`} data-pruef={d.pfad}>
     <input type="checkbox" className="zeilen-wahl" checked={gewaehlt} onChange={(e) => waehlen(e.target.checked)} aria-label={`${d.name} auswählen`} data-pruef-wahl/>
     <div className="zeile-text"><strong title={nameHinweis(d)}><span className="name"><MitteName name={listenName(d)}/></span>{neu ? <span className="badge pruefen" data-neu-marke>neu in Sieb {neu}</span> : null}{stapelNeu(d.pfad) && <span className="badge gut" data-neu-stapel>neu aus Stapel</span>}</strong>
-      {z.uebergabeFehler[d.pfad] && <button type="button" className="text-link zeile-fehler" data-zeile-fehler title={z.uebergabeFehler[d.pfad]} onClick={() => { setWas(feld); setAendern(true); }}>{z.uebergabeFehler[d.pfad]}</button>}{!z.uebergabeFehler[d.pfad] && z.unterwegs[d.pfad] && <span className="grund" data-zeile-unterwegs>{z.unterwegs[d.pfad]}</span>}
+      {(zielGrund(d) || z.uebergabeFehler[d.pfad]) && <button type="button" className="text-link zeile-fehler" data-zeile-fehler title={(zielGrund(d) || z.uebergabeFehler[d.pfad])} onClick={() => { setWas(feld); setAendern(true); }}>{(zielGrund(d) || z.uebergabeFehler[d.pfad])}</button>}{!(zielGrund(d) || z.uebergabeFehler[d.pfad]) && z.unterwegs[d.pfad] && <span className="grund" data-zeile-unterwegs>{z.unterwegs[d.pfad]}</span>}
       <span className="grund" title={[w?.grund, felder.length > 1 ? `Noch offen: ${felder.map((f) => FELD_NAMEN[f as FeldName]).join(", ")}` : ""].filter(Boolean).join(" · ")}>{FELD_NAMEN[feld]}: <b>{w?.wert || "–"}</b> · {w?.grund || "nicht erkannt"}</span>
       {felder.length > 1 && <span className="grund noch-offen">Noch offen: {felder.map((f) => FELD_NAMEN[f as FeldName]).join(", ")}</span>}
       
@@ -828,14 +828,15 @@ export function SortierenSeite({ z, gehe }: P) {
   // Teilauswahl = Strich), darunter nur Haken. Haken an = die Familienakte nimmt die Datei so an.
   const fertigZahl = useMemo(() => sicher.filter(istFertig).length, [sicher]);
   // Alles auf einmal (Klaus 18.11.): Haken je Zeile, „Alle auswählen“, ein Knopf übernimmt die Vorschläge – ohne Haken für alle offenen.
-  const [wahl, setWahl] = useState<Set<string>>(() => new Set());
+  const wahl = z.wahl, setWahl = (n: Set<string> | ((w: Set<string>) => Set<string>)) => z.wahlSetzen(offen.map((d) => d.pfad), n);
   const gewaehlt = useMemo(() => offen.filter((d) => wahl.has(d.pfad)).map((d) => d.pfad), [offen, wahl]);
   const [neuAusP, setNeuAusP] = useState<string[] | null>(null);
   const [sammelOffen, setSammelOffen] = useState(false);
   // 0.4.58: Auswahl-Modus und Reihenfolge für „Fertig sortiert“
   const [ordnung, setOrdnungJetzt] = useState<FertigOrdnung>(() => { try { const o = localStorage.getItem(ORDNUNG_KEY); return FERTIG_ORDNUNG.some(([k]) => k === o) ? o as FertigOrdnung : "gewohnt"; } catch { return "gewohnt"; } });
   const setOrdnung = (o: FertigOrdnung) => { setOrdnungJetzt(o); try { localStorage.setItem(ORDNUNG_KEY, o); } catch { /* nur diese Sitzung */ } };
-  const [waehlt, setWaehlt] = useState(false), [fWahl, setFWahl] = useState<Set<string>>(() => new Set()), [neuAusF, setNeuAusF] = useState<string[] | null>(null), [namenF, setNamenF] = useState<string[] | null>(null);
+  const [waehlt, setWaehlt] = useState(() => sicher.some((d) => z.wahl.has(d.pfad))), fWahl = z.wahl, setFWahl = (n: Set<string> | ((w: Set<string>) => Set<string>)) => z.wahlSetzen(sicher.map((d) => d.pfad), n);
+  const [neuAusF, setNeuAusF] = useState<string[] | null>(null), [namenF, setNamenF] = useState<string[] | null>(null);
   // Teile in der gewählten Reihenfolge; innerhalb eines Teils ordnet die Liste wie gewohnt nach Gruppen
   const teile = useMemo((): Array<{ name: string; dateien: Datei[] }> => {
     // Was die Akte nicht angenommen hat, steht vorn – sonst läge der Grund bei zugeklappter Liste (8 Zeilen) im Verborgenen
@@ -1304,6 +1305,9 @@ export function AkteSeite({ z, gehe }: P) {
   const [mitText, setMitText] = useState(true);
   const { bereit, wartet } = useMemo(() => offeneFuerNummer(z.dateien), [z.dateien]);
   const mitNummer = z.dateien.filter((d) => d.archivnummer).length;
+  // Direkt an Pro-Tresor bzw. Private Akte im Browser: auch Unbestätigtes darf mit (es wartet dort im Eingang) – die Zeile sagt, was geht
+  const { auswahl, alle } = fuerUebergabe(z.dateien.filter((d) => !gesperrt(d)), z.wahl), unfertig = alle.filter((d) => !istFertig(d)).length;
+  const wasGeht = !!alle.length && <p className="status-zeile" data-was-geht>{auswahl ? (auswahl === 1 ? "Es geht die 1 ausgewählte Datei" : `Es gehen die ${auswahl} ausgewählten Dateien`) : alle.length === 1 ? "Es geht 1 Datei" : `Es gehen alle ${alle.length} Dateien`}{unfertig ? `, ${unfertig} davon noch nicht fertig` : ""}.{auswahl ? <> <button type="button" className="text-link" onClick={() => z.wahlSetzen(null, new Set())} data-auswahl-weg>Auswahl aufheben</button></> : null}</p>;
   const gesperrt_ = z.dateien.filter(gesperrt).length;
   return <>
     <Seitentitel symbol={<Archive size={24}/>} titel={`An die ${rahmen()?.name || "Familienakte"}`} info={<Info titel="Übergabe" punkte={[
@@ -1313,17 +1317,16 @@ export function AkteSeite({ z, gehe }: P) {
       "Gesperrte und doppelte Dateien gibt der Organizer nicht weiter.",
     ]} mehr={<FesterBaum label="Weg der Dateien" wurzel={{ titel: "Datei-Organizer (Ordner)", unter: "Originale bleiben", kinder: [{ titel: INDEX_DATEI, unter: "Sortierung" }, { titel: "Familienakte", unter: "holt Kopien, ordnet zu" }] }}/>}/>}/>
     {rahmen() && <section className="card" data-uebergabe>
-      <div className="card-heading"><h2>An die {rahmen()!.name} übergeben</h2><Info titel="Direkte Übergabe" punkte={[
+      <div className="card-heading"><h2>Übergeben</h2><Info titel="Direkte Übergabe" punkte={[
         "Der sortierte Stapel geht mit seiner Einordnung direkt hinüber – ohne Ordnerwahl.",
+        "Sind in einer Liste Dateien angehakt, gehen nur diese – sonst alles, was fertig ist.",
         "Dort wählst du noch einmal, was hineinkommt, und kannst den Bereich je Datei ändern.",
         "Gesperrte und doppelte Dateien gibt der Organizer nicht weiter.",
         "Die Originale bleiben, wo sie sind.",
       ]}/></div>
       <label className="titel-zeile"><input type="checkbox" checked={mitText} onChange={(e) => setMitText(e.target.checked)} data-mit-text/>Erkannten Text mitgeben</label>
-      <div className="button-row" style={{ marginTop: 12 }}>
-        <button type="button" className="button primary" disabled={!z.dateien.some((d) => !gesperrt(d)) || z.fortschritt?.phase === "uebergeben"} onClick={() => z.uebergeben(mitText)} data-uebergeben><Share2 size={18}/><KurzWort lang={`An die ${rahmen()!.name} übergeben`} kurz={"Übergeben"}/></button>
-      </div>
-      {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt}/>}
+      {/* 0.4.60: derselbe Knopf wie auf „Sortieren“ – dieselben Dateien, dieselben Ziele */}
+      <Abschluss z={z} mitText={mitText} akte/>
       <Meldung z={z} gehe={gehe}/>
     </section>}
     {!rahmen() && (!nativPlattform() || nativPlattform() === "web") && <section className="card" data-uebergabe-web>
@@ -1333,9 +1336,10 @@ export function AkteSeite({ z, gehe }: P) {
         "Gesperrte und doppelte Dateien gibt der Organizer nicht weiter. Die Originale bleiben, wo sie sind.",
       ]}/></div>
       <div className="button-row" style={{ marginTop: 12 }}>
-        <button type="button" className="button primary" disabled={!z.dateien.some((d) => !gesperrt(d)) || z.fortschritt?.phase === "uebergeben"} onClick={() => { const w = window.open(AKTE_ADRESSE, "private-akte"); void z.uebergeben(mitText, aktePartner(w)); }} data-uebergeben-akte><Share2 size={18}/><KurzWort lang={"An die Private Akte übergeben"} kurz={"Übergeben"}/></button>
+        <button type="button" className="button primary" disabled={!alle.length || z.fortschritt?.phase === "uebergeben"} onClick={() => { const w = window.open(AKTE_ADRESSE, "private-akte"); void z.uebergeben(mitText, aktePartner(w)); }} data-uebergeben-akte><Share2 size={18}/><KurzWort lang={"An die Private Akte übergeben"} kurz={"Übergeben"}/></button>
       </div>
-      {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt}/>}
+      {wasGeht}
+      {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt} abbrechen={z.uebergabeAbbrechen}/>}
       <Meldung z={z} gehe={gehe}/>
     </section>}
     {!rahmen() && !!tresorPlugin() && <section className="card" data-uebergabe-tresor>
@@ -1347,9 +1351,10 @@ export function AkteSeite({ z, gehe }: P) {
       <TresorVerbindung neuLesen={z.fortschritt?.phase || ""}/>
       <label className="titel-zeile" style={{ marginTop: 10 }}><input type="checkbox" checked={mitText} onChange={(e) => setMitText(e.target.checked)} data-mit-text/>Erkannten Text mitgeben</label>
       <div className="button-row" style={{ marginTop: 12 }}>
-        {TRESOR_ZIEL_LISTE.map((ziel) => <button key={ziel} type="button" className="button primary" disabled={!z.dateien.some((d) => !gesperrt(d)) || z.fortschritt?.phase === "uebergeben"} onClick={() => void z.uebergeben(mitText, tresorZiel(ziel))} data-uebergeben-tresor={ziel}><Share2 size={18}/>An {mitArtikel(TRESOR_ZIELE[ziel])}</button>)}
+        {TRESOR_ZIEL_LISTE.map((ziel) => <button key={ziel} type="button" className="button primary" disabled={!alle.length || z.fortschritt?.phase === "uebergeben"} onClick={() => void z.uebergeben(mitText, tresorZiel(ziel))} data-uebergeben-tresor={ziel}><Share2 size={18}/>An {mitArtikel(TRESOR_ZIELE[ziel])}</button>)}
       </div>
-      {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt}/>}
+      {wasGeht}
+      {z.fortschritt?.phase === "uebergeben" && <Ladebalken f={z.fortschritt} abbrechen={z.uebergabeAbbrechen}/>}
       <Meldung z={z} gehe={gehe}/>
       {/* Klaus 30.11./03.12.: mit dem direkten Weg braucht es „Sortierung speichern“ nicht mehr als eigene Karte – nur noch klein, für Sonderfälle. */}
       <button type="button" className="text-link" style={{ marginTop: 8 }} disabled={!z.dateien.length} onClick={() => z.indexSichern(mitText)} data-index-datei>Sortierung zusätzlich als Datei speichern …</button>
@@ -1519,6 +1524,8 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>Übergabe: Hast du Dateien angehakt, gehen nur diese – sonst alles Fertige. Der Knopf nennt die Zahl und ist auf beiden Seiten derselbe. „Abbrechen“ wirkt sofort, und dauert etwas länger, steht da, worauf gewartet wird.</li>
+        <li>Archivnummern zählen nach einer Übergabe weiter und beginnen nicht wieder bei 1.</li>
         <li>Namen: Änderst du Absender, Person, Art oder Datum, passt sich der Name sofort an. Eigene Namen bleiben, eine Anpassung wird nur angeboten. „Namen neu bilden“ unter „Fertig sortiert“ macht das für alle oder die gewählten – mit Vorschau und Rückgängig, ohne KI.</li>
         <li>Kontoauszüge haben jetzt Konto und Zeitraum. Im Namen stehen nur die letzten vier Stellen des Kontos.</li>
         <li>Lange Listen: Alle Zeilen sind erreichbar, Gruppen zeigen ihre ganze Zahl, und die Knöpfe sagen, wofür sie gelten („Diese 5 ändern“).</li>

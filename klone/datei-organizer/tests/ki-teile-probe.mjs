@@ -46,13 +46,13 @@ try {
 
   console.log("Alle gewählt → nur offene gehen mit, größere Teile");
   await p.evaluate(() => { location.hash = "ordner"; }); await p.waitForTimeout(500);
-  await p.locator("[data-ordner-alle]").click().catch(() => {});
+  await p.locator("[data-ordner-alle]").check().catch(() => {});
   await p.locator("[data-ordner-liste] button:has-text('Mit KI bearbeiten')").click().catch(() => {});
   await p.waitForSelector("[data-ki-nur]", { timeout: 8000 }).catch(() => {});
   const nurText = await p.locator("[data-ki-nur]").innerText().catch(() => "");
   // Ohne Hülle mit Schlüssel: Wahl steht auf „Kopieren“, „Direkt“ ist gesperrt und nennt beim Tipp den Grund
   soll("Wahl ohne Schlüssel: „Kopieren“ aktiv, „Direkt mit Claude“ gesperrt", (await p.locator("[data-ki-weg]").getAttribute("data-ki-weg").catch(() => "")) === "kopieren" && (await p.locator("[data-ki-weg-direkt]").getAttribute("aria-disabled").catch(() => "")) === "true");
-  await p.locator("[data-ki-weg-direkt]").click({ force: true }).catch(() => {});
+  await p.locator("[data-ki-weg-direkt]").evaluate((e) => e.click()).catch(() => {}); // die Seite rollt noch weich zur KI-Karte – ein Tipp nach Koordinaten träfe daneben
   soll("Tipp auf das gesperrte „Direkt“ nennt Grund und Weg (Schlüssel der Familienakte)", /Familienakte|Schlüssel/.test(await p.locator("[data-ki-info]").innerText().catch(() => "")));
   soll(`Bestätigtes geht nicht mit: „${nurText.replace(/\s+/g, " ").slice(0, 120)}“`, /→ \d+ gehen an die KI \(40 fertig/.test(nurText));
   // 2.28.125 (HS5): die fertigen können per Knopf dazukommen
@@ -78,7 +78,7 @@ try {
   const t2 = await sieht(); const k2 = [...t2.matchAll(/^=== (D\d+) ===$/gm)].map((m) => m[1]);
   soll(`Nach Seitenwechsel: weiter Auftrag 2 (${k2[0]}…${k2[k2.length - 1]}), nie wieder D01`, k2.length > 0 && !k2.includes("D01") && (await p.locator("[data-ki-teil]").getAttribute("data-ki-teil").catch(() => "")) === "2/2");
   await p.evaluate(() => { location.hash = "ordner"; }); await p.waitForTimeout(400);
-  await p.locator("[data-ordner-alle]").click().catch(() => {}); // wie Klaus: wieder „Alle“ und „Mit KI bearbeiten“
+  await p.locator("[data-ordner-alle]").check().catch(() => {}); // wie Klaus: wieder „Alle“ und „Mit KI bearbeiten“
   await p.locator("[data-ordner-liste] button:has-text('Mit KI bearbeiten')").click().catch(() => {}); await p.waitForTimeout(600);
   const t3 = await sieht();
   soll("Noch einmal „Mit KI bearbeiten“ mit derselben Auswahl: weiter Auftrag 2", t3 === t2 && t3.length > 0);

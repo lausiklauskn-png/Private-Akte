@@ -2,6 +2,7 @@
 // und „Mit KI einordnen“ erst im Stift-Bereich, geänderter Name = Titel bei der Übergabe; „Finden“ ohne Rücksprung, Ablage klein.
 // Aufruf: node tests/zeile-probe.mjs [--wurzel <Ordner mit app/ und testdaten/>] [--gegenprobe]
 //   --gegenprobe: gegen den alten Stand (CI: app/ aus main 79f3e8a) – die A3/A4-Prüfungen MÜSSEN rot sein (exit 0, wenn rot).
+import { fertigUndZurAkte } from "./_fertig.mjs";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize, resolve } from "node:path";
@@ -39,7 +40,7 @@ try {
     const p1 = p.locator("[data-pruef]").first();
     await versuch(async () => { await p1.locator("[aria-label='Ändern']").click({ timeout: 5000 }); await p1.locator("[data-ki-je-zeile]").click({ timeout: 5000 }); });
     soll("A3: „Mit KI einordnen“ wählt genau diese Datei in der KI-Karte", await p.locator("[data-ki-nur]").count() === 1);
-    await p.evaluate(() => { location.hash = "akte"; }); await p.waitForSelector("[data-uebergeben]");
+    await fertigUndZurAkte(p); await p.waitForSelector("[data-uebergeben]");
     await p.locator("[data-uebergeben]").click(); await p.waitForFunction(() => window.__paket, null, { timeout: 60000 }).catch(() => {});
     const pk = await p.evaluate(() => window.__paket);
     soll("A3: geänderter Name = Titel bei der Übergabe (Dateiname und Index)", !!pk && pk.namen.some((n) => /^Probe-Titel Mietvertrag\.\w+$/.test(n)) && pk.index.some((n) => /^Probe-Titel Mietvertrag/.test(n)));

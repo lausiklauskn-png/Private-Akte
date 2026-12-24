@@ -50,7 +50,8 @@ export type Quelle = {
 /** Arbeitsordner „_Organizer-Arbeit“ im gewählten Ordner: schreiben gibt den tatsächlich benutzten Namen zurück (überschreibt nie). */
 export type ArbeitsAblage = {
   schreiben: (name: string, bytes: Uint8Array) => Promise<string>;
-  lesen: (name: string) => Promise<Uint8Array>;
+  /** `groesse` aus dem Merker (0.4.60): dann muss der Arbeitsordner nicht aufgelistet werden. */
+  lesen: (name: string, groesse?: number) => Promise<Uint8Array>;
   /** Entfernt eine eigene Datei; false = hat nicht geklappt (später noch einmal). */
   entfernen: (name: string) => Promise<boolean>;
   /** Kann die App hier überhaupt entfernen? (Ältere Familienakte: nein – dann bleiben die Briefe im Ordner liegen und werden nicht weiter gemerkt.) */
@@ -188,6 +189,15 @@ async function stueckweise(groesse: number, holen: (offset: number, laenge: numb
 
 function nativeQuelle(p: OrdnerPlugin, token: string, name: string): Quelle {
   const lesen = (pfad: string, groesse: number) => stueckweise(groesse, async (offset, laenge) => (await p.dateiLesen({ token, pfad, offset, laenge })).data);
+  // 0.4.60 (Klaus: „0 von 557 vorbereitet“, minutenlang): der Arbeitsordner wurde für JEDEN Brief ganz aufgelistet. Eine Liste gilt jetzt für
+  // alle Briefe, bis hier geschrieben oder entfernt wird – höchstens eine Minute, denn der Ordner gehört auch anderen.
+  let arbeitListe: { l: Promise<Map<string, number>>; bis: number } | null = null;
+  const arbeitGroessen = () => {
+    if (arbeitListe && Date.now() < arbeitListe.bis) return arbeitListe.l;
+    const neu = { l: p.ordnerListe({ token, pfad: ARBEIT_ORDNER }).then((r) => { neu.bis = Date.now() + 60000; return new Map(r.eintraege.map((x) => [x.name, x.groesse])); }), bis: Infinity };
+    neu.l.catch(() => { if (arbeitListe === neu) arbeitListe = null; });
+    arbeitListe = neu; return neu.l;
+  };
   return {
     art: "nativ", name: name || "Ordner",
     async dateien() {
@@ -225,19 +235,21 @@ function nativeQuelle(p: OrdnerPlugin, token: string, name: string): Quelle {
           try { id = (await p.dateiBeginn({ token, pfad: `${ARBEIT_ORDNER}/${n}` })).id; }
           catch (e) { if (/DATEI_DA|EXIST/i.test(`${(e as { code?: string }).code || ""} ${(e as Error).message || ""}`)) continue; throw e; }
           for (let off = 0; off < bytes.length; off += STUECK) await p.dateiAnhaengen({ id, offset: off, data: bytesZuB64(bytes.subarray(off, off + STUECK)) });
-          await p.dateiFertig({ id, size: bytes.length });
+          await p.dateiFertig({ id, size: bytes.length }); arbeitListe = null;
           return n;
         }
         throw new Error("Kein freier Name im Arbeitsordner.");
       },
-      async lesen(name: string) {
-        const e = (await p.ordnerListe({ token, pfad: ARBEIT_ORDNER })).eintraege.find((x) => x.name === name);
-        if (!e) throw new Error(`„${name}“ fehlt im Arbeitsordner.`);
-        return lesen(`${ARBEIT_ORDNER}/${name}`, e.groesse);
+      async lesen(name: string, groesse?: number) {
+        // Ein Byte mehr als gemerkt anfragen: kommt genau die gemerkte Länge zurück, ist die Datei weder kürzer noch länger geworden.
+        if (groesse) { const b = await lesen(`${ARBEIT_ORDNER}/${name}`, groesse + 1).catch(() => null); if (b?.length === groesse) return b; }
+        const g = (await arbeitGroessen()).get(name);
+        if (g === undefined) throw new Error(`„${name}“ fehlt im Arbeitsordner.`);
+        return lesen(`${ARBEIT_ORDNER}/${name}`, g);
       },
       async entfernen(name: string) {
         const f = p.arbeitEntfernen || p.eigeneDateiEntfernen; if (!f) return false;
-        try { await f.call(p, { token, pfad: `${ARBEIT_ORDNER}/${name}` }); return true; } catch { return false; }
+        try { await f.call(p, { token, pfad: `${ARBEIT_ORDNER}/${name}` }); arbeitListe = null; return true; } catch { return false; }
       },
       kannEntfernen: !!(p.arbeitEntfernen || p.eigeneDateiEntfernen),
     } } : {}),

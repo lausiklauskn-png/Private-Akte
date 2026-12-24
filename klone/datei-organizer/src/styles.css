@@ -93,6 +93,8 @@ a { color: var(--teal); }
 @keyframes lade-lauf { from { transform: translateX(-10%); } to { transform: translateX(196%); } }
 @media (prefers-reduced-motion: reduce) { .fortschritt.offen > span { animation: none; width: 100%; opacity: .5; } }
 .ladeanzeige .leise { display: flex; gap: 10px; justify-content: space-between; margin: 6px 0 0; }
+.ladeanzeige .lade-zeile { flex-wrap: wrap; justify-content: flex-start; gap: 2px 12px; }
+.ladeanzeige .lade-wartet { white-space: normal; overflow-wrap: anywhere; } /* 0.4.60: worauf gewartet wird, nie abgeschnitten */
 .ladeanzeige .lade-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
 .ladeanzeige.oben { padding: 0 16px 8px; }
 .ladeanzeige.oben .fortschritt { margin-top: 0; height: 6px; }
@@ -598,7 +600,7 @@ strong.mit-mitte { display: flex !important; align-items: center; min-width: 0; 
 .abschluss-zeile .status-zeile { margin: 0; }
 .abschluss .button[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .knopf-zahl { display: inline-block; min-width: 18px; margin-left: 2px; padding: 0 5px; border-radius: 9px; background: rgba(255,255,255,.22); font-size: 12px; line-height: 18px; text-align: center; }
-@media (max-width: 600px) { .abschluss .button.abschluss-knopf { padding-left: 8px; padding-right: 8px; font-size: 13px; } .abschluss .knopf-zahl { margin-left: 0; } }
+@media (max-width: 600px) { .abschluss .button.abschluss-knopf { padding-left: 8px; padding-right: 8px; font-size: 13px; } .abschluss .knopf-zahl { margin-left: 0; min-width: 0; padding: 0; background: none; font-size: 13px; } }
 .abschluss + .status-zeile, .abschluss + p { margin-top: 10px; }
 .abschluss .ziel-zeile { margin: 0; gap: 4px 6px; }
 @media (max-width: 600px) { .ziel-zeile { font-size: 13px; } }
@@ -906,3 +908,7 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 /* 0.4.59: „Namen neu bilden“ – alt → neu darf umbrechen, der Haken bleibt oben */
 [data-namen-neu] .vorbild-liste { margin: 6px 0; padding: 0; list-style: none; } .namen-zeile { display: flex; align-items: flex-start; gap: 8px; min-height: 2.25rem; padding: 4px 0; font-size: .8125rem; font-weight: 400; } .namen-zeile > input { flex: none; margin-top: 2px; } .namen-zeile > span { min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 601px) { .fertig-leiste .neu-auswerten-knopf { font-size: .8125rem; font-weight: 600; } }
+
+/* 0.4.60: warum die Übergabe nicht ging, steht ganz da (Ausnahme in docs/KNOPFMASS.md) – abgeschnitten fehlte am Handy gerade der Grund */
+.pruef-zeile:has([data-zeile-fehler]) { max-height: none; }
+.pruef-zeile .zeile-text > [data-zeile-fehler] { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-align: left; }

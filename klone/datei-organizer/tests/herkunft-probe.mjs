@@ -3,6 +3,7 @@
 // deren Größe, Seiten 1-basiert) – auch nach einem Neuladen. Ordner der App nachgestellt (wie teil-fortsetzen), erfundener Stapel aus den Testbriefen.
 //   node tests/herkunft-probe.mjs                        → grün
 //   node tests/herkunft-probe.mjs --wurzel <alter Stand> → Gegenprobe (cd85255): muss ROT werden
+import { fertigUndZurAkte } from "./_fertig.mjs";
 import { createServer } from "node:http";
 import { readFile, stat, readdir } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -62,7 +63,7 @@ try {
   await p.waitForSelector('[data-nachtlauf="fertig"]', { timeout: 120000 }).catch(() => {});
   await p.waitForTimeout(1500);
   await p.reload(); await p.waitForTimeout(3000); // die Herkunft übersteht das Neuladen (gemerkter Stand)
-  await p.evaluate(() => { location.hash = "akte"; }); await p.waitForTimeout(1000);
+  await fertigUndZurAkte(p); await p.waitForTimeout(1000);
   await p.locator("[data-uebergeben]").first().click().catch(() => {});
   await p.waitForFunction(() => window.__paket, null, { timeout: 60000 }).catch(() => {});
   const paket = await p.evaluate(() => window.__paket || null);

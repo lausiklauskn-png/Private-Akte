@@ -5,6 +5,7 @@
 //   node tests/pdf-rein-probe.mjs [--fotos]        → grün
 //   node tests/pdf-rein-probe.mjs --umgeschrieben  → Gegenprobe: nie geänderte PDFs einer unserer Apps werden neu geschrieben; exit 4 nur, wenn genau das ROT ist
 //   node tests/pdf-rein-probe.mjs --ohne-rein      → Gegenprobe: Baustein aus; exit 3 nur, wenn alle sechs Wege ROT sind (ein Absturz gilt nicht)
+import { fertigUndZurAkte } from "./_fertig.mjs";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -116,10 +117,10 @@ async function alterBrief() {
   await p.waitForTimeout(900); await p.locator("[data-dateien-eingabe]").setInputFiles([["Fremd.pdf", FREMD], ["Von der Akte.pdf", AKTE], ["Ganz von der Akte.pdf", GANZ]].map(([name, buffer]) => ({ name, mimeType: "application/pdf", buffer }))); await p.locator("[data-stapel-ohne-trennen]").click(); await p.locator("[data-stapel-fertig]").click(); await bis(() => kopie(p, "^Von der Akte")); await p.waitForTimeout(900);
   if (!AUS) await p.evaluate(() => localStorage.setItem("probe-rein-an", "1"));
   await p.addInitScript(() => { const b64 = async (f) => { const b = new Uint8Array(await f.arrayBuffer()); let t = ""; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(t); };
-    window.DO_RAHMEN = { name: "Private Akte", uebergeben: async (pk) => { window.__paket = { index: pk.index, dateien: await Promise.all(pk.dateien.map(async (d) => ({ kennung: d.kennung, pfad: d.pfad, b: await b64(d.datei) }))) }; return { ok: true }; } };
+    window.DO_RAHMEN = { name: "Private Akte", uebergeben: async (pk) => { window.__paket = { index: pk.index, dateien: await Promise.all(pk.dateien.map(async (d) => ({ kennung: d.kennung, pfad: d.pfad, b: await b64(d.datei) }))) }; return { ok: true, je: pk.dateien.map((d) => ({ pfad: d.pfad, stand: "angenommen" })) }; } }; // angenommen, noch nicht abgelegt: die Briefe bleiben in der Liste
     navigator.canShare = () => true; navigator.share = async (d) => { window.__geteilt = await b64(d.files[0]); }; });
   await p.reload(); await p.waitForTimeout(1500);
-  await p.evaluate(() => { location.hash = "akte"; }); if (UMGESCHRIEBEN) await p.evaluate(() => { const R = window.WFPPdfRein, f = R.bytes; R.bytes = async (b, l, o) => { const r = await f(b, l, o); // nie Geändertes trotzdem neu schreiben – unabhängig davon, ob der Baustein `unberuehrt` kennt (ab Fassung 9 nicht mehr)
+  await fertigUndZurAkte(p); if (UMGESCHRIEBEN) await p.evaluate(() => { const R = window.WFPPdfRein, f = R.bytes; R.bytes = async (b, l, o) => { const r = await f(b, l, o); // nie Geändertes trotzdem neu schreiben – unabhängig davon, ob der Baustein `unberuehrt` kennt (ab Fassung 9 nicht mehr)
     if (r.geaendert || o.geaendert || o.herausgenommen) return r; const d = await l.PDFDocument.load(b, { updateMetadata: false }); return { ...r, geaendert: true, bytes: await d.save() }; }; });
   await p.locator("[data-uebergeben]").first().click(); await p.waitForFunction(() => window.__paket);
   const pk = await p.evaluate(() => window.__paket), von = (m) => pk.dateien.find((d) => m.test(d.pfad)), b1 = von(/Brief 1 von 3/), roh = b1 && Buffer.from(b1.b, "base64"), e = JSON.parse(pk.index).dateien.find((x) => x.pfad === b1?.pfad), sha = roh && createHash("sha256").update(roh).digest("hex");
