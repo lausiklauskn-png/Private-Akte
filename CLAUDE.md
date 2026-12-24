@@ -41,6 +41,21 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Haushaltsbuch im Portemonnaie, Runde 1 (24.12.2026, HS-GELD; Klaus: „ganz einfach, aber perfekt … komplettes Haushaltsbuch im Portemonnaie“) – Zweig `claude/pa-haushaltsbuch-1`, Fassung 0.9.69 (Code 159), nicht ausgegeben
+
+- **Plan** mit allen sieben Runden und Klaus' Entscheidungen: `docs/PLAN_2026-12-24_HAUSHALTSBUCH.md`. **⛔ Nie Klaus' Bank, Beträge oder Belege in Repo, Proben oder Nachrichten; die App löst nie eine Zahlung aus.**
+- **Aufteilung:** `src/haushalt/{rechnen,regeln,bon}.ts` rechnet nur (keine App-Namen, kommt später in die Familienakte), `src/haushalt.ts` speichert (`T().haushalt`), `haushalt.js`/`haushalt.css` zeigen an; Konten und Auszug bleiben in `app.js` (`pmBank`).
+  Buchungen sind weiter `payment` (`portemonnaie` = bar, `bank` = Konto), neu und freiwillig `fach`, `stand`, `regel`, `vielleicht`; Fächer, Gelerntes, Regelmäßiges und Stände liegen in EINEM `object` (Merkmal `haushaltsbuch`), also im Backup.
+- **Stand = letzter eingegebener oder vom Auszug bestätigter Stand + spätere Buchungen.** Nachtragen setzt einen neuen Stand, der Unterschied steht als „nicht zugeordnet“ da. Regelmäßiges wird nur gerechnet („geschätzt“), nie gespeichert; die echte Buchung ersetzt es. Geschätztes geht nie an BookLedgerPro.
+- **Regel: jede Änderung ist EIN Schreiben des Registers** (`schreiben` in `src/haushalt.ts`), jede hat „Rückgängig“.
+- **Bons:** alle Wege in die Akte laufen durch `bonsPruefen` (nach `echtLaden`). Ohne Frage gezählt wird nur, wenn Summe, Tag und Zahlart klar sind; sonst eine gelbe Frage. Unterlagen von vor dem Start zählen nie.
+  **Regel: Bon-Text ohne Zeilen ergibt keinen Betrag** (durchsuchbare PDFs vom Scanner): Zeilen kommen über `pdfZeilen` in `src/text-lesen.ts`.
+- **Doppeltes:** Vorkommen je Schlüssel werden gezählt, nicht nur verglichen (zwei gleiche Umsätze an einem Tag bleiben zwei). Gleicher Betrag mit anderem Namen wird gefragt, nie still zusammengelegt. Eine Auszugszeile wird nie archiviert, sonst käme sie beim nächsten Einlesen wieder.
+- **Vier alte Fehler behoben (auch in 0.9.68):** gleicher Umsatz im Auszug fiel weg; von Hand eingetragen und im Auszug zählte doppelt; Umsätze vor dem Anfangsstand zählten mit; Bon nahm Zwischensumme, „Gegeben“ oder Netto. „1.200“ sind zwölfhundert (`centLesen`, nicht `parseEuroToCents`).
+- **Regel: Dateifelder des Portemonnaies stehen fest in `index.html`** (`#pm-bon`, `#pm-bon-datei`, `#pm-auszug`): zeichnet die Ansicht neu, während Kamera oder Dateiwahl offen sind, käme die Datei sonst nirgends an. `haushalt.js` lädt nach `app.js`: von dort nur aufrufen, wenn es da ist.
+- **Grenzen:** Artikel, Stapel und mehrere Bons je Seite kommen in Runde 4, Bankmeldungen und zweites Gerät in Runde 2 (bis dahin führt ein Backup das `object` zweier Geräte nicht zusammen). Texterkennung nur an erfundenen Bons geprüft, am Gerät ungeprüft.
+- Proben `tests/haushalt-rechnen.mjs` (GEGEN=1…4 → rot, im Job `klone`), `tests/haushalt-0969.cjs` 102 (GEGEN=1…3 → rot, im Job `datenschutz`), `probe.cjs` und `verlust-0958` auf die neue Oberfläche umgestellt, Fotos `docs/vorschau/haushalt-0969/`.
+
 ## Viele Übergaben aus dem Pro-Tresor (24.12.2026, HS-WPP; am Tablet stand die Übergabe bei „0 von 557“) – Fassung 0.9.68 (Code 158, PR #279), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51599131899, 51599993726, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.68.md`, nicht erneut ausgeben; nächste 0.9.69 – Code 159
 
 - **Holen:** gelesen wird vorher nur noch die Sortierung; Name, Größe und Prüfsumme stehen im Vertrag (`organizer.ausTresor`), jede Datei kommt erst beim Ablegen einzeln. Vorher lagen alle zugleich im Speicher.
