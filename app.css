@@ -993,3 +993,4 @@ body:has(#pa-arbeitet.an) .pa-arbeitet-ring{display:block}
 .ak-marke.m-termin{background:#ece7f8;color:#5b3aa6}
 .briefe-holen{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:10px 0 12px}.briefe-holen small{font-size:13px;color:var(--muted)}
 body:has([data-einmal]) .cp-stern,body:has([data-tresor-lage]) .cp-stern{display:none} /* sonst liegt ✦ am Handy auf dem Text */
+.sich-karte .warn{color:var(--red);font-weight:600}.fenster .blatt+.reihe+.sich-karte{margin-top:12px}body:has(#notfall) .cp-stern{display:none} /* der Knopf der KI liegt nie auf dem Notfallschlüssel */

@@ -188,7 +188,7 @@
   function seiteLesen(){ const o = offen();
     try { if (rahmen.was && $('rahmen')) { const d = $('rahmen').contentDocument; return { name:o.toolName, text:d && d.body ? d.body.innerText : '' }; } } catch { return { name:o.toolName, text:'' }; }
     const teile = [...document.body.children].filter(e => !['cp', 'cp-stern', 'glocke', 'toast', 'tipp'].includes(e.id) && !['SCRIPT', 'IFRAME', 'STYLE'].includes(e.tagName));
-    return { name:o.toolName, text:teile.map(e => e.innerText || '').join('\n').trim() }; }
+    const geheim = $('notfall') ? $('notfall').innerText : ''; /* der Notfallschlüssel geht nie an die KI (0.9.70) */ const text = teile.map(e => e.innerText || '').join('\n').trim(); return { name:o.toolName, text:geheim ? text.split(geheim).join('[Notfallschlüssel]') : text }; }
   /* Platz: klein und normal lassen sich verschieben; mindestens 72 px bleiben im Bild. Breit (ab 900 px) gilt auch das gezogene Maß. */
   // 0.9.56 Unten frei (wie FA 2.28.133): eine eingeblendete Android-Navigationsleiste (`--sicher-unten`) zählt nicht zum Bild.
   function untenFrei(){

@@ -29,7 +29,7 @@ import { ausKalender, erledigtWahl, FERTIG, gleicherTag, hakenMerken, hakenOffen
 import { buildFamilyCockpit } from "../klone/familienakte/lib/family-cockpit.ts";
 import { memoryData, buildMemoryAnalysis } from "../klone/familienakte/lib/family-memory.ts";
 import { createLocalMemoryBundle, dokumenteZurueckholen } from "../klone/familienakte/app/local-vault.ts";
-import { passwortPruefen, notfallblattText, notfallblattDateiname, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
+import { b64, notfallText, passwortPruefen, notfallblattDateiname, schluesselExportieren, tresorOeffnen, unb64, zufall, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
 import { backupOrdnerSetzen } from "../klone/familienakte/lib/backup-ordner.ts";
 import { FAMILY_CATEGORIES } from "../klone/familienakte/lib/family-categories.ts";
 import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag } from "../klone/datei-organizer/lib/ki-sortieren.ts";
@@ -273,6 +273,13 @@ async function speicherWaehlen(waehlen: () => Promise<FileSystemDirectoryHandle>
 }
 /** Name des Notfallblatts mit dem heutigen Datum (0.9.39: vorher nach dem gewählten Ordner – ein alter Ordnername trug ein altes Datum).
  *  0.9.40: über `notfallblattDateiname` des Klons (Familienakte 2.28.104). */
+/** Der Text des Notfallblatts für die Private Akte (0.9.70): der des Klons nennt die Familienakte und deren Knöpfe. */
+function notfallblattText(a: { notfall: string; createdAt: string; ordner: string; appVersion: string }) {
+  return ["PRIVATE AKTE – NOTFALLBLATT ZUR VERSCHLÜSSELTEN SICHERUNG", "", `Sicherung: ${a.ordner}`, `Erstellt: ${new Date(a.createdAt).toLocaleString("de-DE", { dateStyle: "long", timeStyle: "short" })} (Fassung ${a.appVersion})`, "",
+    "Notfallschlüssel (öffnet diese Sicherung auch ohne Passwort):", "", `    ${a.notfall}`, "",
+    "So geht es im Notfall: Private Akte öffnen, „Importieren“ › „Backup einlesen“, den Speicher oder den Sicherungsordner wählen", "und den Notfallschlüssel statt des Passworts eintippen. 0 und O, 1, I und L werden gleich gelesen.", "",
+    "Dieses Blatt bitte ausdrucken und zu den wichtigen Papieren legen – nicht zur Sicherung auf dieselbe Festplatte.", "Wer dieses Blatt oder das Passwort hat, kann die Sicherung lesen. Ohne beides sind die Daten endgültig unlesbar."].join("\n");
+}
 export function notfallblattName(art = "Sicherung", d = new Date()) {
   return notfallblattDateiname(`Private-Akte-${art}`, d.toISOString());
 }
@@ -1439,6 +1446,17 @@ async function seitSicherung(gelungen: Letzte): Promise<SeitSicherung> {
   return { neu: da.filter((x) => Date.parse(x.addedAt) > ab).length, geaendert: true };
 }
 const ungesichert = (n: number) => `${n} ${n === 1 ? "Unterlage" : "Unterlagen"}`;
+/** Nie zwei Sicherungen zugleich (0.9.70, am Tablet lagen zwei angefangene Ordner nebeneinander): der Klon sperrt nur je Seite, ein zweites Fenster schrieb gleichzeitig, und beide räumten einander weg.
+ *  Die Sperre gilt über alle Fenster; lädt die Seite neu, gibt der Browser sie frei. Belegt: null. */
+const SICHERN_SPERRE = "pa-sicherung-lauf"; let sichernBelegt = false;
+async function sicherAllein<T>(f: () => Promise<T>): Promise<T | null> {
+  if ((globalThis as { __sicherAlleinAlt?: boolean }).__sicherAlleinAlt) return f(); // Schalter: Gegenprobe
+  if (typeof navigator !== "undefined" && navigator.locks) return await navigator.locks.request(SICHERN_SPERRE, { ifAvailable: true }, async (l) => l ? await f() : null) as T | null;
+  if (sichernBelegt) return null; sichernBelegt = true; try { return await f(); } finally { sichernBelegt = false; }
+}
+/** Der Speicher wechselt nie mitten in einer Sicherung: der Klon schrieb das „gelungen“ des alten Laufs in die neue Einrichtung – grün, obwohl am neuen Speicher nichts lag. */
+const LAEUFT_GERADE = "Es läuft gerade eine Sicherung. Ist sie fertig, kannst du den Speicher wechseln.";
+async function wechselAllein<T>(f: () => Promise<T>): Promise<T> { const r = await sicherAllein(async () => ({ w: await f() })); if (!r) throw new Error(LAEUFT_GERADE); return r.w; }
 const kopie = {
   kann: () => geraetKann().ordner,
   async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
@@ -1457,16 +1475,17 @@ const kopie = {
     const wann = / gesichert (heute \d\d:\d\d|gestern \d\d:\d\d|vor \d+ Tagen)/.exec(a.satz)?.[1], zuletzt = wann ? ` (${wann})` : "";
     return { stufe: "hinweis" as const, ziel: "jetzt" as const, satz: s.neu ? `${ungesichert(s.neu)} seit der letzten Sicherung${zuletzt} neu · Jetzt sichern` : `Seit der letzten Sicherung${zuletzt} hat sich etwas geändert · Jetzt sichern` };
   },
-  async einrichten(passwort: string, fassung: string, einwand?: Einwand) {
+  /** `ohneLauf`: nur einrichten; die erste Sicherung startet dann die Oberfläche, mit sichtbarem Stand. */
+  einrichten(passwort: string, fassung: string, einwand?: Einwand, ohneLauf = false) { return wechselAllein(async () => {
     const handle = await speicherWaehlen(ortWaehlen, einwand);
     const r = await zweiterOrtEinrichten({ handle, verschluesselt: true, passwort, modus: "sichern", appVersion: fassung });
-    const lauf = await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
+    const lauf = ohneLauf ? null : await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
     return { name: r.ort.name, notfall: r.notfall, blattName: notfallblattName(), notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: new Date().toISOString(), ordner: `Private Akte, Sicherung auf „${r.ort.name}“`, appVersion: fassung }) : null, lauf };
-  },
+  }); },
   /** „Anderen Speicher wählen“ (0.9.39, Klaus 07.12.: verlangte ein neues Passwort und ein neues Notfallblatt): nur der Ort wechselt. Kennung,
    *  Kopf der Sicherung und gemerkter Schlüssel bleiben – also dasselbe Passwort und derselbe Notfallschlüssel. Ohne gemerkten Schlüssel
    *  (ältere oder lesbare Einrichtung) geht es nur mit neuem Passwort (`null`). */
-  async umziehen(fassung: string, einwand?: Einwand) {
+  umziehen(fassung: string, einwand?: Einwand, ohneLauf = false) { return wechselAllein(async () => {
     const z = await zweiterOrtLesen();
     if (!z || !z.verschluesselt || !z.kopf || !z.schluessel || z.modus !== "sichern") return null;
     const handle = await speicherWaehlen(ortWaehlen, einwand);
@@ -1477,13 +1496,24 @@ const kopie = {
     try { await laufwerkTx("handles", "readwrite", (s) => s.put(neu, "zweiter-ort-einstellung")); }
     catch (e) { await zweiterOrtBeenden(); throw e; } // nie unverschlüsselt weiter
     window.dispatchEvent(new Event("familienakte:zweiter-ort"));
-    const lauf = await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
+    const lauf = ohneLauf ? null : await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
     return { name: neu.name, lauf };
-  },
-  async sichern(fassung: string, auto: boolean, fortschritt?: (x: { n?: number; gesamt?: number }) => void) { return zweiterOrtSichern(await browserVault(), fassung, { auto, ...(fortschritt ? { fortschritt } : {}) } as Parameters<typeof zweiterOrtSichern>[2]); },
+  }); },
+  async sichern(fassung: string, auto: boolean, fortschritt?: (x: { n?: number; gesamt?: number }) => void) { return sicherAllein(async () => zweiterOrtSichern(await browserVault(), fassung, { auto, ...(fortschritt ? { fortschritt } : {}) } as Parameters<typeof zweiterOrtSichern>[2])); },
   /** Ist das schon gewählte Ziel gerade da? Ohne Rückfrage, nichts wird geschrieben oder gemerkt (0.9.70, vor dem Sichern nach einem großen Ablegen). */
   async erreichbar() { const z = await zweiterOrtLesen(); return !!z && !!(await ortOeffnen(z, false).catch(() => null)); },
-  beenden: () => zweiterOrtBeenden(),
+  /** Neuer Notfallschlüssel (0.9.70): der alte war nie zu sehen, wenn die App vor dem Ende der ersten Sicherung beendet wurde. Das Passwort öffnet den Datenschlüssel, er wird mit dem neuen Notfallschlüssel
+   *  noch einmal eingepackt; Passwort und Datenschlüssel bleiben. Er öffnet nur Sicherungen, die danach entstehen – darum gilt der gemerkte Stand als geändert und die Akte sichert neu. */
+  notfallNeu(passwort: string, fassung: string) { return wechselAllein(async () => {
+    const z = await zweiterOrtLesen(); if (!z?.kopf) throw new Error("Es ist keine verschlüsselte Sicherung eingerichtet.");
+    const roh = unb64(await schluesselExportieren(await tresorOeffnen(z.kopf, { passwort }, true))), geheim = zufall(32), iv = zufall(12);
+    const k = await crypto.subtle.importKey("raw", geheim as BufferSource, { name: "AES-GCM" }, false, ["encrypt"]), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, k, roh as BufferSource)), notfall = notfallText(geheim);
+    const kopf = { ...z.kopf, schluessel: { ...z.kopf.schluessel, notfall: { iv: b64(iv), ct: b64(ct) } } }; await tresorOeffnen(kopf, { notfall }); // öffnet er wirklich?
+    await laufwerkTx("handles", "readwrite", (s) => s.put({ ...z, kopf, letzteGelungen: z.letzteGelungen && { ...z.letzteGelungen, fingerabdruck: "" } }, "zweiter-ort-einstellung"));
+    return { name: z.name, notfall, blattName: notfallblattName(), notfallblatt: notfallblattText({ notfall, createdAt: new Date().toISOString(), ordner: `Private Akte, Sicherung auf „${z.name}“`, appVersion: fassung }) };
+  }); },
+  /** Mitten in einer Sicherung nicht: der Lauf legte die beendete Einrichtung am Ende wieder an. */
+  beenden: () => wechselAllein(() => zweiterOrtBeenden()),
 };
 // „Mit großer KI sortieren“ im Eingang (Klaus 28.11.2026, Brief Datei-Organizer docs/BRIEF_SITZUNG_2026-11-30_ALLES-UEBERNEHMEN-FA-PA.md).
 // Kern, Maske und Rückweg-Prüfung unverändert aus dem Klon des Datei-Organizers (Pin). Hinweg pseudonymisiert (Firmen und Stellen

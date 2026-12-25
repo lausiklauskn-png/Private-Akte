@@ -62,6 +62,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   kleinste Schrift: Geräte und CI haben breitere Schriften als diese Umgebung, die Probe stellt das nach.
 - **Antwort an den Organizer (HS-WPP 25.12.2026):** je Datei `schonDa: true` (Text „Lag schon in der Privaten Akte.“), wenn der Brief schon in der Akte lag (Prüfsumme oder Herkunft); ab Datei-Organizer 0.4.62 bleibt er dort, bis man es
   bestätigt. Neu Abgelegtes trägt die Marke nicht. Probe `organizer-antwort-0968` 11 (GEGEN=3 → rot).
+- **Zwei angefangene Sicherungen (Gerätefund 25.12.2026):** die erste Sicherung nach dem Einrichten lief unsichtbar, die App wurde neu geöffnet, die Sicherung beim Öffnen begann eine zweite. Gefunden dazu: wer den Speicher mitten in einer Sicherung
+  wechselte, sah **grün für einen leeren Speicher** (der Klon schrieb das „gelungen“ des alten Laufs in die neue Einrichtung); zwei Fenster sicherten zugleich und räumten einander weg. Jetzt: `sicherAllein` in `src/tresor.ts` (Web-Sperre über alle
+  Fenster, fällt beim Neuladen), Einrichten, Wechseln und Beenden nur zwischen zwei Läufen (`wechselAllein`), **jede Sicherung über `sichernZeigen`** (auch die beim Öffnen, ab 1,5 s sichtbar; sperrt die übrige App nicht mehr). Ein angefangener Ordner
+  derselben Kennung verschwindet mit der nächsten geprüften Sicherung. **Offen, kommt mit dem Kern der FA:** Ordnername „Private-Akte_Vollsicherung_…“ und angefangene Ordner fremder Kennung.
+- **Notfallschlüssel:** steht vor der ersten Sicherung da und wird gemerkt (`pa_notfall_offen_v1`, nur auf dem Gerät), bis man „Ich habe ihn“ tippt; „Mehr Möglichkeiten“ › „Neuer Notfallschlüssel …“ erstellt mit dem Passwort einen neuen
+  (`kopie.notfallNeu`), er gilt für Sicherungen ab dann, die Akte sichert gleich neu. Eigener Text des Notfallblatts. Geht nie an die KI (`seiteLesen`). Probe `sicherung-ziel-0970` 18 (GEGEN=1…5 → rot).
 - **Falle in der CI:** ein gemerkter Ordner aus dem Browser-Speicher (OPFS), nach dem Neuladen wieder benutzt, lässt dort den Browser abstürzen – Neustart in Proben ans Ende.
 
 ## Haushaltsbuch im Portemonnaie, Runde 1 (24.12.2026, HS-GELD; Klaus: „ganz einfach, aber perfekt … komplettes Haushaltsbuch im Portemonnaie“) – Zweig `claude/pa-haushaltsbuch-1`, Fassung 0.9.69 (Code 159), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51682795417, 51683449921, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.69.md`, nicht erneut ausgeben; nächste 0.9.70 – Code 160

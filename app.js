@@ -1991,12 +1991,13 @@ function fSicherung(beheben){
      <dt>Hierhin wird gesichert</dt><dd><span data-sich-dort>${k ? esc(sichWo(k)) : 'noch kein Speicher gewählt'}</span>${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort; die App sichert von selbst, wenn sich etwas geändert hat.', 'kopie')}</dd></dl>
     ${knoepfe}
     ${k && am.stufe !== 'gut' && k.geraet && k.geraet.ok ? `<p class="sich-geraet" data-sich-geraet>Auf dem Gerät liegt eine Kopie vom ${uhr(k.geraet.zeit)}. ${GERAET_NUR}</p>` : ''}
+    ${k && (notfallOffen() || sich.notfall) ? '<div class="reihe" data-notfall-offen><span class="warn">Notfallschlüssel noch nicht bestätigt</span><button class="knopf hell klein" data-a="notfall-zeigen">Anzeigen</button></div>' : ''}
    </section>
    ${proTeil()}
    <details class="sich-mehr" data-sich-mehr><summary>Mehr Möglichkeiten</summary>
     <h3 class="tr-h">Einzelnes Backup <small>die ganze Akte als Ordner, auf einem anderen Speicher</small>${infoI(BACKUP_INFO, 'backup')}</h3>
     <div class="liste">${l ? `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Letztes Backup: ${uhr(l.erstellt)}</strong><small style="white-space:normal;overflow-wrap:anywhere">auf „${esc(l.ziel)}“ als „${esc(l.ordner)}“</small></span><span class="marke2 m-ok">${l.dateien} ${l.dateien===1?'Datei':'Dateien'}</span></div>` : `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Noch kein Backup</strong><small>Speicher wählen – SD-Karte, Stick oder Festplatte</small></span></div>`}</div>
-    ${kann ? `<div class="reihe"><button class="knopf hell" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button>${k ? '<button class="knopf hell" data-a="kopie-weg">Sicherung beenden</button>' : ''}<button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
+    ${kann ? `<div class="reihe"><button class="knopf hell" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button>${k && k.verschluesselt ? '<button class="knopf hell" data-a="notfall-neu">Neuer Notfallschlüssel …</button>' : ''}${k ? '<button class="knopf hell" data-a="kopie-weg">Sicherung beenden</button>' : ''}<button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
     : `<p class="hinweis">Dieser Browser kann keinen Ordner wählen. Ein Backup geht in Chrome oder Edge.</p>`}
    </details>`, 'tresorfenster');
   const b = document.querySelector('#fensterort [data-beheben]'); if (b) { b.scrollIntoView({block:'center'}); try { b.focus({preventScroll:true}); } catch { /* ohne Fokus */ } }
@@ -2017,6 +2018,20 @@ function kopieMeldung(r, name){
 const PWZ = '<label class="passwort-zeigen" data-passwort-zeigen><input type="checkbox" data-pwzeigen><span>Passwort anzeigen</span></label>';
 document.addEventListener('change', e => { const k = e.target; if (!k || !k.matches || !k.matches('[data-pwzeigen]')) return;
   (k.closest('form') || document).querySelectorAll('input[type=password], input[data-pw]').forEach(i => { i.dataset.pw = '1'; i.type = k.checked ? 'text' : 'password'; }); });
+/* Der Notfallschlüssel steht da, BEVOR die erste Sicherung läuft, und die Akte merkt ihn, bis man ihn bestätigt (0.9.70: er kam erst nach der ersten Sicherung; wer die App vorher schloss, bekam ihn nie zu sehen).
+   Gemerkt nur auf diesem Gerät, neben dem Schlüssel, mit dem die Akte von selbst sichert; mit der Bestätigung oder „Sicherung beenden“ ist er weg. */
+const NOTFALL_OFFEN = 'pa_notfall_offen_v1', notfallOffen = () => { try { const x = JSON.parse(localStorage.getItem(NOTFALL_OFFEN) || 'null'); return x && x.notfall ? x : null; } catch { return null; } };
+function notfallMerken(r){ sich.notfall = { notfall:r.notfall, blatt:r.notfallblatt, blattName:r.blattName, name:r.name }; try { localStorage.setItem(NOTFALL_OFFEN, JSON.stringify(sich.notfall)); } catch { /* dann gilt er, solange die App offen ist */ } }
+function fNotfall(){ const x = notfallOffen() || sich.notfall; if (!x) return; sich.notfallblatt = x.blatt; sich.blattName = x.blattName; sich.ordner = x.name;
+  fenster(`${fk('Dein Notfallschlüssel', `für die Sicherung auf „${esc(x.name)}“`)}
+   <p class="hinweis">Er öffnet die Sicherung, wenn du das Passwort vergisst. Bitte speichern oder abschreiben.</p>
+   <div class="blatt"><small>Notfallschlüssel</small><b id="notfall">${esc(x.notfall)}</b></div>
+   <div class="reihe"><button class="knopf hell" data-a="sich-blatt">Notfallblatt speichern</button><button class="knopf gruen" data-a="notfall-sicher">Ich habe ihn</button></div>
+   <div class="sich-karte" data-sich-platz></div>`); if (sichLauf.html) sichZeile(sichLauf.html, sichLauf.stand); }
+function fNotfallNeu(){ fenster(`${fk('Neuer Notfallschlüssel', 'Das Passwort bleibt.')}
+   <p class="hinweis">Er gilt für jede Sicherung ab jetzt. Die Akte sichert danach gleich neu.</p>
+   <form class="felder" data-form="notfall"><label>Passwort der Sicherung <input class="feld" type="password" name="p1" required autocomplete="current-password"></label>${PWZ}
+    <button class="knopf gruen voll" type="submit">Neuen Notfallschlüssel erstellen ${ic('pfeil')}</button></form>`); }
 function fKopie(neu){
   const m = T().sicherung.passwortMindestens;
   fenster(`${neu ? fk('Anderen Speicher wählen', 'Für die Sicherung, verschlüsselt.') + `<p class="hinweis" data-kopie-wohin>${KOPIE_WOHIN}</p>` : fk('Speicher für die Sicherung','Verschlüsselt mit deinem Passwort.') + `<p class="hinweis" data-kopie-wohin>${KOPIE_WOHIN}</p>`}
@@ -2035,7 +2050,7 @@ async function kopieLaden(){ try { const k = T() && T().kopie ? await T().kopie.
 /* Sichern mit sichtbarem Stand (0.9.70, Gerätetest 25.12.2026: „Sicherung läuft …“ verschwand nach fünf Sekunden, danach war nicht zu sehen, ob und wohin gesichert wird, und erst nach fünf Minuten kam „nicht eingesteckt“).
    Eine Zeile, die mitgeht: in der Karte „Tresor & Sicherung“, sonst in der Schlussmeldung, sonst unten. Sie bleibt, bis man sie schließt oder neu gesichert wird. */
 const SICHERN_AB = 20, sichLauf = { an:false, uhr:0, seit:0, n:0, gesamt:0, html:'', stand:'' };
-const sichWirt = () => document.querySelector('.tresorfenster [data-sich-karte]') || $('ord-fertig');
+const sichWirt = () => document.querySelector('.tresorfenster [data-sich-karte]') || document.querySelector('#fensterort [data-sich-platz]') || $('ord-fertig');
 function sichZeile(html, stand){ sichLauf.html = html; sichLauf.stand = stand || ''; let m = $('sich-lauf'); const inKarte = document.querySelector('.tresorfenster [data-sich-karte]'), k = sich.kopie; if (!html || (inKarte && stand === 'offen' && k && k.stand && k.stand !== 'da')) { if (m) m.remove(); return; } /* in der Karte steht derselbe Grund schon oben */
   if (!m) { m = document.createElement('div'); m.id = 'sich-lauf'; m.setAttribute('role', 'status'); } const wirt = sichWirt(); if (m.parentNode !== (wirt || document.body)) (wirt || document.body).append(m);
   m.className = wirt ? '' : 'kopie-meldung'; m.dataset.stand = sichLauf.stand; const zuKnopf = !wirt && stand !== 'laeuft' ? `<button class="rund" data-a="sich-lauf-zu" aria-label="Ausblenden">${ic('zu')}</button>` : ''; if (m.dataset.html !== html + !!wirt) { m.dataset.html = html + !!wirt; m.innerHTML = html + zuKnopf; } }
@@ -2047,25 +2062,29 @@ const sichZielDa = async () => { const k = sich.kopie; return !!k && (!k.stand |
 /* Eine Sicherung: von Hand („Jetzt sichern“), nach dem Ablegen oder nachgeholt. Das Ziel wird vorher geprüft; fehlt es, steht der Grund sofort da und es entsteht nur die Kopie auf dem Gerät. */
 /* Ist „Tresor & Sicherung“ offen, wenn eine Sicherung von selbst beginnt oder endet, zieht die Karte nach – sonst bliebe der Knopf auf „Sichert …“ gesperrt. Aufgeklapptes und Rollstand bleiben. */
 function sichKarteNeu(){ const f = document.querySelector('.tresorfenster'); if (!f) return; const auf = !!f.querySelector('details[data-sich-mehr][open]'), y = f.scrollTop; fSicherung(); const n = document.querySelector('.tresorfenster'); if (!n) return; if (auf) n.querySelector('details[data-sich-mehr]')?.setAttribute('open', ''); n.scrollTop = y; }
-async function sichernZeigen(){ await kopieLaden(); const k = sich.kopie; if (!k) return null; const wo = sichWo(k), da = await sichZielDa(), platte = wo.split(' · ')[0], grund = da ? '' : sichGrund(k, platte);
-  const zeig = () => sichZeile(da ? `<span><b>Sichert auf „${esc(wo)}“</b>${sichRest()}</span> <small>Du kannst das Fenster schließen.</small>` : `<span><b>${esc(grund)}</b> Solange entsteht nur eine Kopie auf dem Gerät${sichRest()}.</span>`, 'laeuft');
-  Object.assign(sichLauf, { an:true, seit:Date.now(), n:0, gesamt:0 }); sichKarteNeu(); zeig(); sichLauf.uhr = setInterval(zeig, 1000); const los = arbeitet('Sichert …', 0); let r = null, fehler = null;
-  try { r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, false, x => { if (x && x.gesamt) { sichLauf.n = x.n || 0; sichLauf.gesamt = x.gesamt; } }); } catch (err) { fehler = err; } finally { clearInterval(sichLauf.uhr); sichLauf.an = false; los(); }
-  await kopieLaden(); const n = (echt.liste || []).length; if (fehler) sichZeile(`<span><b>Nicht gesichert.</b> ${esc(fehlerText(fehler))}</span>`, 'offen'); else if (!r) sichZeile('');
+/* `leise` (beim Öffnen der App): die Zeile erscheint erst, wenn wirklich gesichert wird (nach 1,5 s); vorher war von dieser Sicherung nichts zu sehen, und wer währenddessen den Speicher wechselte
+   oder die App neu öffnete, hatte zwei angefangene Ordner (am Tablet 25.12.2026). Sie sperrt die übrige App nicht: wer währenddessen ablegt, darf das. */
+async function sichernZeigen(leise = false){ if (sichLauf.an) return null; sichLauf.an = true; try { return await sichernLauf(leise); } finally { clearInterval(sichLauf.uhr); if (sichLauf.an) { sichLauf.an = false; sichKarteNeu(); } } }
+async function sichernLauf(leise){ await kopieLaden(); const k = sich.kopie; if (!k) return null; const wo = sichWo(k), da = await sichZielDa(), platte = wo.split(' · ')[0], grund = da ? '' : sichGrund(k, platte);
+  const zeig = () => sichZeile(da ? `<span><b>Sichert auf „${esc(wo)}“</b>${sichRest()}</span> <small>Lass die App offen, bis sie fertig ist.</small>` : `<span><b>${esc(grund)}</b> Solange entsteht nur eine Kopie auf dem Gerät${sichRest()}.</span>`, 'laeuft');
+  Object.assign(sichLauf, { seit:Date.now(), n:0, gesamt:0 }); let sichtbar = !leise, los = () => {}; const an = () => { sichtbar = true; los = arbeitet('Sichert …', 0); sichKarteNeu(); zeig(); sichLauf.uhr = setInterval(zeig, 1000); }, spaeter = leise ? setTimeout(an, 1500) : (an(), 0); let r = null, fehler = null;
+  try { r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, leise, x => { if (x && x.gesamt) { sichLauf.n = x.n || 0; sichLauf.gesamt = x.gesamt; } }); } catch (err) { fehler = err; } finally { clearTimeout(spaeter); clearInterval(sichLauf.uhr); los(); }
+  await kopieLaden(); sichLauf.an = false; /* erst jetzt: Zahl und Karte stimmen */ const n = (echt.liste || []).length; if (!sichtbar) { einrNeu(); sichKarteNeu(); if (fehler) throw fehler; if (r && !r.zweit.ok) kopieMeldung(r, k.name); return r; }
+  if (fehler) sichZeile(`<span><b>Nicht gesichert.</b> ${esc(fehlerText(fehler))}</span>`, 'offen'); else if (!r) sichZeile('');
   else if (r.zweit.ok) { kopieMeldung(null); sichZeile(`<span>✓ ${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} gesichert um ${uhrzeit(Date.now())} auf „${esc(wo)}“</span>`, 'gut'); }
   else { const g = r.geraet && r.geraet.ok ? ` <small>Nur auf dem Gerät gesichert um ${uhrzeit(Date.now())}. ${GERAET_NUR}</small>` : ''; sichZeile(`<span><b>Nicht auf „${esc(platte)}“ gesichert.</b> ${esc(grund || r.zweit.grund || '')}</span>${g}`, 'offen'); kopieMeldung(r, k.name); }
   einrNeu(); sichKarteNeu(); if (fehler) throw fehler; return r; }
 const sichGrund = (k, platte) => k.stand === 'ordner_fehlt' ? `Den Ordner auf „${platte}“ gibt es nicht mehr.` : k.stand === 'freigabe_fehlt' ? `Android erlaubt den Ordner auf „${platte}“ nicht mehr.` : `„${platte}“ ist nicht eingesteckt.`;
 /* Nach einem großen Ablegen: ab 20 ungesicherten Unterlagen sichert die Akte gleich, nur an das schon gewählte Ziel und ohne Rückfrage. Ist es nicht da, sagt sie es und schreibt nichts. */
-async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie, n = k && k.seit ? k.seit.neu : 0; einrNeu(); if (!k || n < SICHERN_AB || echt.laeuft) return;
+async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie, n = k && k.seit ? k.seit.neu : 0; einrNeu(); if (!k || n < SICHERN_AB || sichLauf.an) return;
   if (!await sichZielDa()) return sichZeile(`<span><b>Noch nicht gesichert.</b> ${esc(sichGrund(k, sichWo(k).split(' · ')[0]))} ${!k.stand || k.stand === 'speicher_fehlt' ? 'Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist.' : '„Tresor & Sicherung“ zeigt, wie es weitergeht.'}</span>`, 'offen');
-  echt.laeuft = true; try { await sichernZeigen(); } catch { /* steht in der Zeile */ } finally { echt.laeuft = false; } }
+  await sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
 /* Nachholen (0.9.70): fehlte das Ziel, sieht die Akte beim Zurückkehren und jede Minute leise nach, ob es wieder da ist, und sichert dann von selbst – solange sie offen ist. */
 async function sichernNachholen(){ const k = sich.kopie; if (!k || document.hidden || echt.laeuft || ord.laeuft || sichLauf.an || !T().kopie.erreichbar) return; const s1 = k.seit; if (!s1 || !s1.geaendert || !((k.letzte && !k.letzte.ok && k.letzte.nichtErreichbar) || s1.neu >= SICHERN_AB)) return;
-  if (!await T().kopie.erreichbar()) return; echt.laeuft = true; try { await sichernZeigen(); } catch { /* steht in der Zeile */ } finally { echt.laeuft = false; } }
+  if (!await T().kopie.erreichbar()) return; await sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sichernNachholen().catch(() => {}); }); setInterval(() => sichernNachholen().catch(() => {}), 60000);
 /* Beim Öffnen: ist eine Kopie eingerichtet, kommt sie von selbst auf den neuesten Stand (nur bei Änderung, höchstens einmal am Tag). */
-function kopieAuto(){ if (T() && T().kopie) T().kopie.sichern(`Private Akte ${FASSUNG}`, true).then(async r => { if (!r) return; await kopieLaden(); if (!r.zweit.ok) kopieMeldung(r, sich.kopie && sich.kopie.name); einrNeu(); }).catch(() => {}); }
+function kopieAuto(){ if (T() && T().kopie) sichernZeigen(true).catch(() => {}); }
 function fImportWahl(){
   const kann = T() && T().sicherung.ordnerWaehlbar(), bereit = echt.liste !== null && !echt.fehler;
   const z = (a, i, t, u, aus) => `<button class="zeile" data-a="${a}" ${aus ? 'disabled' : ''}><span class="art">${ic(i)}</span><span class="mitte"><strong>${t}</strong><small style="white-space:normal">${u}</small></span>${ic('weiter')}</button>`;
@@ -2221,13 +2240,13 @@ Object.assign(A, {
  // Passwort und Notfallschlüssel bleiben. Nur ohne gemerkten Schlüssel (alte Einrichtung, anderes Gerät) wie beim Einrichten mit Passwort.
  'kopie-ort-neu': async () => { kopieMeldung(null); menueZu();
    if (!(sich.kopie && sich.kopie.schluessel && T().kopie.umziehen)) { fKopie(true); return; }
-   if (echt.laeuft) return; echt.laeuft = true; let r;
-   try { r = await T().kopie.umziehen(`Private Akte ${FASSUNG}`, speicherEinwand); }
+   if (sichLauf.an) { toast('Es läuft gerade eine Sicherung. Ist sie fertig, kannst du den Speicher wechseln.'); return; } if (echt.laeuft) return; echt.laeuft = true; let r;
+   try { r = await T().kopie.umziehen(`Private Akte ${FASSUNG}`, speicherEinwand, true); }
    catch (err) { const m = zugangFehler(err); if (m) toast(m); }
    finally { echt.laeuft = false; }
    if (r === null) { fKopie(true); return; }
    await kopieLaden(); fSicherung();
-   if (r) toast(r.lauf && r.lauf.zweit.ok ? `Sicherung jetzt auf „${r.name}“ – mit deinem bisherigen Passwort.` : `Speicher „${r.name}“ gewählt. ${(r.lauf && r.lauf.zweit.grund) || ''}`); },
+   if (r) { toast(`„${r.name}“ gewählt – mit deinem bisherigen Passwort.`); sichernZeigen().catch(() => { /* steht in der Zeile */ }); } },
  'kopie-meldung-zu': () => kopieMeldung(null),
  'pdf-rest-zu': () => { const m = $('pdf-rest'); if (m) m.remove(); },
  'sich-beheben': async () => { kopieMeldung(null); menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(true); },
@@ -2239,29 +2258,32 @@ Object.assign(A, {
  /* P1: jede Pille springt direkt an ihr Ziel – „Tresor“ an den Pro-Tresor, „Auto-Backup“ an die Kopie im Fenster „Tresor & Sicherung“. */
  'einr-tresor': async () => { await A.export(); const z = $('pro-tresor'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
  'einr-kopie': async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(true); const z = $('kopie'); if (z) z.classList.add('blink'); },
- 'kopie-jetzt': async () => { if (echt.laeuft) return; echt.laeuft = true; sichLauf.an = true; fSicherung();
-   try { const r = await sichernZeigen(); if (!r) toast('Es läuft schon eine Sicherung.'); }
-   catch { /* steht in der Zeile */ } finally { echt.laeuft = false; sichLauf.an = false; await kopieLaden(); sichKarteNeu(); /* wer das Fenster schließt, bekommt es nicht wieder auf */ } },
+ 'kopie-jetzt': async () => { if (sichLauf.an) return; try { const l = sichernZeigen(); sichKarteNeu(); if (!await l) toast('Es läuft schon eine Sicherung.'); } catch { /* steht in der Zeile */ } }, // wer das Fenster schließt, bekommt es nicht wieder auf
  'sich-lauf-zu': () => sichZeile(''),
- 'kopie-weg': async () => { if (!confirm('Sicherung beenden? Was dort schon liegt, bleibt liegen.')) return; await T().kopie.beenden(); await kopieLaden(); fSicherung(); },
+ 'notfall-sicher': () => { try { localStorage.removeItem(NOTFALL_OFFEN); } catch { /* nichts gemerkt */ } sich.notfall = null; sich.notfallblatt = ''; zu(); },
+ 'notfall-zeigen': () => fNotfall(),
+ 'notfall-neu': () => { if (sichLauf.an) { toast('Es läuft gerade eine Sicherung. Bitte warten, bis sie fertig ist.'); return; } fNotfallNeu(); },
+ 'kopie-weg': async () => { if (!confirm('Sicherung beenden? Was dort schon liegt, bleibt liegen.')) return; try { await T().kopie.beenden(); localStorage.removeItem(NOTFALL_OFFEN); sich.notfall = null; } catch (err) { toast(fehlerText(err)); return; } await kopieLaden(); fSicherung(); },
  'sich-import': async () => { try { sich.art = await T().sicherung.importWaehlen(); fImport(); } catch (err) { const m = zugangFehler(err); if (m) toast(m); } },
  'sich-blatt': () => geben(new Blob([sich.notfallblatt], {type:'text/plain'}), sich.blattName || `Notfallblatt_${sich.ordner}.txt`).catch(err => toast(fehlerText(err)))
 });
 document.addEventListener('submit', async ev => {
-  const f = ev.target, art = f.dataset.form; if (art !== 'export' && art !== 'import' && art !== 'kopie') return; ev.preventDefault();
+  const f = ev.target, art = f.dataset.form; if (art !== 'export' && art !== 'import' && art !== 'kopie' && art !== 'notfall') return; ev.preventDefault();
   if (echt.laeuft) return; const knopf = f.querySelector('button[type=submit]');
   if (art === 'kopie') {
     const p = f.p1.value, falsch = p !== f.p2.value ? 'Die beiden Passwörter sind nicht gleich.' : T().sicherung.passwortPruefen(p);
     if (falsch) { toast(falsch); return; }
     echt.laeuft = true; knopf.disabled = true;
     try {
-      const r = await T().kopie.einrichten(p, `Private Akte ${FASSUNG}`, speicherEinwand); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.name; sich.blattName = r.blattName || '';
-      await kopieLaden();
-      fenster(`${fk('Kopie eingerichtet', esc(r.name))}
-       <p class="hinweis">${r.lauf && r.lauf.zweit.ok ? 'Die erste Kopie liegt dort.' : '<b class="warn">' + esc((r.lauf && r.lauf.zweit.grund) || 'Die erste Kopie ist nicht gelungen.') + '</b>'}</p>
-       ${r.notfall ? `<div class="blatt"><small>Notfallschlüssel · öffnet die Kopie auch ohne Passwort</small><b id="notfall">${esc(r.notfall)}</b></div>
-       <div class="reihe"><button class="knopf hell" data-a="sich-blatt">Notfallblatt speichern</button></div>` : ''}`);
+      const r = await T().kopie.einrichten(p, `Private Akte ${FASSUNG}`, speicherEinwand, true); if (r.notfall) notfallMerken(r);
+      await kopieLaden(); if (r.notfall) fNotfall(); else fSicherung(); sichernZeigen().catch(() => { /* steht in der Zeile */ });
     } catch (err) { const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; knopf.disabled = false; }
+    return;
+  }
+  if (art === 'notfall') {
+    echt.laeuft = true; knopf.disabled = true;
+    try { notfallMerken(await T().kopie.notfallNeu(f.p1.value, `Private Akte ${FASSUNG}`)); await kopieLaden(); fNotfall(); sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
+    catch (err) { const m = /PASSWORT_FALSCH/.test(err && err.message) ? 'Das Passwort passt nicht zu dieser Sicherung.' : zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; knopf.disabled = false; }
     return;
   }
   if (art === 'export') {
@@ -2401,7 +2423,7 @@ function zeigen(){ navZeigen(); mainZeigen(); }
   P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
     fenster(`${fk('Backup machen?')}<p class="hinweis">Seit dem letzten Backup hat sich etwas geändert.</p>
      <div class="reihe"><button class="knopf gruen" data-a="win-backup">Ja, Backup machen</button><button class="knopf hell" data-a="win-schliessen">Nein, schließen</button></div>`); }); })();
-farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(einrNeu); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
+farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
 let swReg = null;
@@ -2948,6 +2970,7 @@ function organizerListeLeeren(){
 const dbWeg = name => new Promise(ok => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
 document.addEventListener('submit', async ev => { const f = ev.target; if (f.dataset.form !== 'leeren') return; ev.preventDefault();
   if (f.wort.value.trim().toLowerCase() !== 'leeren') { toast('Bitte das Wort „leeren“ eintippen.'); return; }
+  if (sichLauf.an) { toast('Es läuft gerade eine Sicherung. Bitte warten, bis sie fertig ist.'); return; }
   if (!f.akte.checked && !f.kalender.checked && !f.wfpdf.checked && !f.organizer.checked) { toast('Nichts gewählt.'); return; }
   const knopf = f.querySelector('button[type=submit]'); knopf.disabled = true; knopf.textContent = 'Wird geleert …';
   try {
