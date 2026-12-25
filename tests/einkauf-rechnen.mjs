@@ -2,9 +2,10 @@
 // Alle Läden, Artikel und Beträge sind erfunden. Code 1 = etwas ist rot.
 //   GEGEN=1  ein Stapel ist ein Bon (bis 0.9.69)     GEGEN=2  Artikel ohne Vergleich mit der Endsumme     GEGEN=3  Prüfcode wird nicht gelesen     GEGEN=4  jede Mitteilung mit Betrag ist eine Zahlung
 import { build } from 'esbuild';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const GEGEN = process.env.GEGEN || '', w = fileURLToPath(new URL('..', import.meta.url));
-const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/meldung.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
+const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/meldung.ts'; export * from './src/haushalt/meldung-filter.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
 const H = { ...(await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))) };
 let gruen = 0; const rot = [];
 const soll = (ok, was) => { if (ok) gruen++; else { rot.push(was); console.log('🔴', was); } };
@@ -12,6 +13,7 @@ const gleich = (a, b, was) => soll(JSON.stringify(a) === JSON.stringify(b), `${w
 if (GEGEN === '1') H.blaetterTeilen = bl => [{ text: bl.flatMap(b => H.zeilenAus(b.worte).map(z => z.w.map(x => x.t).join(' '))).join('\n'), seite: 1 }];
 if (GEGEN === '2') H.artikelRest = () => 0;
 if (GEGEN === '3') H.codeLesen = () => null;
+if (GEGEN === '6') H.nochmal = () => null; // GEGEN=5 ohne Filter für Codes und Freigaben, GEGEN=6 noch einmal Gemeldetes fällt nicht auf
 if (GEGEN === '4') H.meldungLesen = m => { const b = /(\d+),(\d\d)/.exec(m.text); return b && { cent: +b[1] * 100 + +b[2], laden: '', tag: '2026-12-24' }; };
 
 // ---------- erfundene Bons ----------
@@ -72,6 +74,12 @@ gleich(H.codeLesen(code('5.13:Unbar:EUR'))?.zahlart, 'karte', 'Prüfcode: Karte'
   for (const [t, s, k] of [['12,34 EUR, MARKT BEISP, Musterstadt, 24.12.2026, 18:29', [1234, 'MARKT BEISP', '2026-12-24']], ['1.234,56 EUR, H&M 123, Musterstadt, 23.12.2026', [123456, 'H&M 123', '2026-12-23']], ['Sie haben 7,99 € bei Bäckerei Muster bezahlt.', [799, 'Bäckerei Muster', '2026-12-24'], 'Bank'], ['Zahlung über 45.00 EUR an TANKE MUSTER am 24.12. autorisiert', [4500, 'TANKE MUSTER', '2026-12-24'], 'Kreditkarte'], ['€ 3,20 KIOSK MUSTER · 18:20', [320, 'KIOSK MUSTER', '2026-12-24']], ['5,00 EUR, dm, Musterstadt, 24.12.26', [500, 'dm', '2026-12-24']], ['EUR 8,50 Parkhaus Mitte 24.12.2026', [850, 'Parkhaus Mitte', '2026-12-24']], ['9,10 EUR', [910, '', '2026-12-24']]]) gleich(M(t, k), s, `Mitteilung „${t}“`);
   for (const [t, k] of [['12,34 EUR, MARKT', 'Kartenzahlung abgelehnt'], ['Ihre TAN 123456 für 12,34 EUR Kartenzahlung', 'TAN'], ['12,34 USD, SHOP'], ['12,34 EUR (13,50 EUR), SHOP'], ['Jetzt 50,00 EUR sichern mit Visa', 'Neuigkeiten'], ['1.200,00 EUR Gehalt', 'Geldeingang'], ['Storno Kartenzahlung 12,34 EUR'], ['Bargeldauszahlung 50,00 EUR mit Karte', 'Konto']]) gleich(M(t, k), null, `keine Zahlung: „${k || ''} ${t}“`);
   const k = (id, am, cent, name) => ({ id, am, cent, name }), z = { cent: 1234, laden: 'MARKT BEISP', tag: '2026-12-24' }; gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Supermarkt am Platz')]), { id: 'a', offen: null }, 'ein Einkauf mit dem Betrag: der ist es, auch mit anderem Namen'); gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Kiosk'), k('b', '2026-12-24', -1234, 'Markt Beispiel')]).id, 'b', 'zwei: der Name entscheidet');
-  gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Kiosk'), k('b', '2026-12-23', -1234, 'Imbiss')]), { id: null, offen: 'a' }, 'zwei ohne passenden Namen: Frage'); gleich(H.zurMeldung(z, [k('a', '2026-12-20', -1234, 'Markt Beispiel')]).id, null, 'vier Tage daneben ist ein anderer Einkauf'); }
+  gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Kiosk'), k('b', '2026-12-23', -1234, 'Imbiss')]), { id: null, offen: 'a' }, 'zwei ohne passenden Namen: Frage'); gleich(H.zurMeldung(z, [k('a', '2026-12-20', -1234, 'Markt Beispiel')]).id, null, 'vier Tage daneben ist ein anderer Einkauf');
+  // dieselbe Liste prüft BankMeldungenTest.java; hier zählt, was am Ende eine Buchung würde
+  const les = s => s.replace(/\\u([0-9a-f]{4})/g, (_, x) => String.fromCharCode(parseInt(x, 16))), l = fs.readFileSync(new URL('./bank-mitteilungen.tsv', import.meta.url), 'utf8').split('\n').filter(x => x && !x.startsWith('#')).map(x => x.split('\t').map(les)); soll(l.filter(x => x[0] === 'nein').length > 200 && l.filter(x => x[0] === 'ja').length > 20, 'Liste der Mitteilungen ist da');
+  const falsch = l.filter(([ja, titel, text, laden]) => { const p = GEGEN === '5' ? { titel, text } : H.pruefen(titel, text), r = H.meldungLesen({ id: 'x', titel, text, zeit }); return ja === 'nein' ? p || r : !p || (laden === '-' ? r : !r || (laden !== '*' && r.laden !== laden)) || /(?<!\d)\d{4,8}(?!\d)/.test(`${p.titel} ${p.text}`.replace(/\d{1,2}\.\d{1,2}\.\d{4}|\d{4}-\d\d-\d\d|\d+[.,]\d{2}(?!\d)/g, '')); });
+  gleich(falsch.map(x => x.join(' | ').slice(0, 120)), [], 'Mitteilungen: nur abgeschlossene Kartenzahlungen, nie ein Code, nie eine lange Zahl');
+  const n = (z, um, x) => H.nochmal({ cent: 500, laden: 'IMBISS', tag: '2026-12-24', genau: true, ...z }, um, [{ id: 'a', am: '2026-12-24', cent: -500, laden: 'IMBISS', zeit: 1000, ...x }]), T = 3600000;
+  gleich([n({}, 9e8), n({ cent: 501 }, 1000), n({ laden: 'KIOSK' }, 1000), n({ laden: '' }, 1000), n({ tag: '2026-12-25' }, 1000), n({ tag: '2026-12-25', genau: false }, 1000 + 2 * T), n({ tag: '2026-12-25', genau: false }, 1000 + 20 * T)], ['a', null, null, 'a', null, 'a', null], 'noch einmal gemeldet: gleicher Laden, Betrag und Tag, über Mitternacht nur ohne eigenen Tag'); }
 
 console.log(`${rot.length ? '🔴' : '🟢'} einkauf-rechnen: ${gruen} grün, ${rot.length} rot`); process.exit(rot.length ? 1 : 0);
