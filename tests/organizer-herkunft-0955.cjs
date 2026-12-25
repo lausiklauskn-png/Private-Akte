@@ -5,7 +5,8 @@
 //   C  noch einmal (wieder andere Bytes) → alle 4 über die Herkunft, keine weiteren Doppelten
 //   D  Lohnbrief April wird neu angelegt
 //   E  Formularbriefe (gleiches Formular, anderes Datum, andere Nummer): einzelne ältere ohne Herkunft liegen schon da → keiner der neuen geht verloren, auch nach nochmaligem Holen
-// GEGEN=1: __organizerHerkunftAlt (Herkunft zählt nicht) → C rot. GEGEN=2: Stand bis 0.9.69 → B und E rot (Schalter kommt mit Familienakte 2.28.144). Vorher: python3 -m http.server 8765; dann node tests/organizer-herkunft-0955.cjs
+//   F  Verwechseltes aus 0.9.69 heilt: noch einmal geholt, kommen die fehlenden Briefe nach
+// GEGEN=1: __organizerHerkunftAlt (Herkunft zählt nicht) → C rot. GEGEN=2: Stand bis 0.9.69 → B und E rot (Schalter `__textAlleinAlt` des Klons), 3: Verwechseltes aus 0.9.69 bleibt, wie es ist → F rot. Vorher: python3 -m http.server 8765; dann node tests/organizer-herkunft-0955.cjs
 const { chromium } = require('playwright');
 const GEGEN = process.env.GEGEN || '', FOTOS = process.env.PA_FOTOS === '1';
 (async () => {
@@ -13,10 +14,8 @@ const GEGEN = process.env.GEGEN || '', FOTOS = process.env.PA_FOTOS === '1';
   const soll = (ok, was, mehr = '') => { if (ok) gruen++; else rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok || !mehr ? '' : ` – ${mehr}`}`); };
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort());
+  if (GEGEN === '2') await ctx.addInitScript(() => { globalThis.__textAlleinAlt = true; });
   if (GEGEN === '1') await ctx.addInitScript(() => { globalThis.__organizerHerkunftAlt = true; });
-  const vorbereiten = process.env.VORAB === '1' ? async c => { // Vorabversuch, solange der Kern noch der alte ist: die Erkennung bekommt keinen Text
-    const js = require('fs').readFileSync(require('path').join(__dirname, '..', 'tresor.js'), 'utf8'), a = /(herkunft:\w+\.herkunft,)text:\w+\|\|"",(vergeben)/g; if ((js.match(a) || []).length !== 1) throw new Error('Vorabversuch greift nicht'); const neu = js.replace(a, '$1$2'); await c.route('**/tresor.js*', r => r.fulfill({ contentType: 'text/javascript', body: neu })); } : null;
-  if (vorbereiten) await vorbereiten(ctx);
   const p = await ctx.newPage(), fehler = []; p.on('pageerror', e => fehler.push(e.message));
   await p.goto(process.env.BASIS || 'http://localhost:8765/'); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 });
   await p.evaluate(() => {
@@ -80,9 +79,10 @@ const GEGEN = process.env.GEGEN || '', FOTOS = process.env.PA_FOTOS === '1';
     return { abgelegt: u.abgelegt, n: (await t.liste()).length }; });
   soll(D.abgelegt === 1 && D.n === 8, `Lohnbrief April wird nicht dem März zugeordnet, sondern neu angelegt (${D.abgelegt} neu, ${D.n} in der Akte)`);
   // E: je Fall eine eigene, frische Akte. Drei erfundene Formulare im Wechsel; vorher liegen `da` ältere ohne Herkunft, dann kommt der Rest, dann alles noch einmal.
-  const formular = async (da, n, mitHerkunft) => { const c = await b.newContext({ serviceWorkers: 'block' }); await c.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort()); if (vorbereiten) await vorbereiten(c);
+  const formular = async (da, n, mitHerkunft, verwechselt) => { const c = await b.newContext({ serviceWorkers: 'block' }); await c.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com/, r => r.abort()); if (GEGEN === '2') await c.addInitScript(() => { globalThis.__textAlleinAlt = true; });
     const q = await c.newPage(); q.on('pageerror', e => fehler.push(e.message)); const auf = async () => { await q.goto(process.env.BASIS || 'http://localhost:8765/'); await q.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout: 30000 }); }, aus = [];
     for (const [von, bis, herkunft] of [[0, da, false], [da, n, mitHerkunft], [0, n, mitHerkunft]]) { await auf(); // Neuladen: eine neue Übergabe, nicht derselbe Lauf
+      if (verwechselt) await q.evaluate(alt => { globalThis.__textAlleinAlt = alt; }, aus.length < 2 || GEGEN === '3');
       aus.push(await q.evaluate(async ({ von, bis, n, herkunft }) => { const t = window.PrivateAkteTresor, zz = x => String(x).padStart(2, '0');
         const wort = 'Prüfbescheinigung Hauptuntersuchung nach Paragraph Fahrzeug Prüfstelle Musterstadt Prüfer Plakette erteilt Mängel keine festgestellt Bremsen Lenkung Beleuchtung Reifen Abgas Rahmen Sichtverhältnisse Umweltbelastung Halter Anschrift Kennzeichen Erstzulassung Hersteller Schlüsselnummer Kilometerstand Gebühr Umsatzsteuer Gesamtbetrag Unterschrift Stempel Hinweis'.split(' ');
         const text = i => `Formular${i % 3} ${wort.map((w, k) => k % 4 ? w : w + (i % 3)).join(' ')} vom ${zz(1 + i % 28)}.${zz(1 + i % 12)}.20${zz(5 + i % 20)} Nummer ${100000 + i * 37}`, name = i => `Scan_044 – Brief ${i + 1} von ${n}.txt`, ix = Array.from({ length: bis - von }, (_, k) => von + k);
@@ -95,6 +95,9 @@ const GEGEN = process.env.GEGEN || '', FOTOS = process.env.PA_FOTOS === '1';
   for (const [da, mit] of [[1, false], [1, true], [3, false], [3, true]]) { const [, neu, nochmal] = await formular(da, 40, mit);
     soll(!neu.verloren && neu.abgelegt === 40 - da && !neu.schonDa && neu.n === 40, `E ältere Formularbriefe ohne Herkunft da: ${da}, ${40 - da} neue ${mit ? 'mit' : 'ohne'} Herkunft: keiner verloren`, JSON.stringify(neu));
     soll(!nochmal.verloren && nochmal.n === 40, `E alle 40 noch einmal geholt (${mit ? 'mit' : 'ohne'} Herkunft): alle da, nichts doppelt`, JSON.stringify(nochmal)); }
+  // F: 0.9.69 hat schon verwechselt (Schalter des Klons für die ersten beiden Übergaben), dann kommt alles mit dem neuen Kern noch einmal
+  { const [, alt, neu] = await formular(3, 40, true, true); soll(alt.verloren === 3, `F Ausgangslage: der Stand bis 0.9.69 hat 3 Briefe verwechselt (${alt.verloren})`);
+    soll(!neu.verloren, 'F alles noch einmal geholt: die verwechselten Briefe kommen nach', JSON.stringify(neu)); }
   soll(!fehler.length, 'keine Seitenfehler: ' + fehler.join(' | '));
   await b.close();
   console.log(`${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);
