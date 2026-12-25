@@ -4,7 +4,7 @@ name: Paket im Emulator
 # ein Film? Gegenprobe ohne Umleitung im selben Lauf. Keine Veröffentlichung, kein echtes Gerät.
 on:
   pull_request:
-    paths: ['tools/native/**', 'tools/ci/paket-emulator.sh', 'android/app/src/main/java/de/familyprojekt/privateakte/GleicheDateien.java', 'android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java', 'android/app/src/androidTest/java/de/familyprojekt/privateakte/PaketTest.java', 'klone/*.herkunft.json', '.github/workflows/paket-emulator.yml']
+    paths: ['tools/native/**', 'tools/ci/paket-emulator.sh', 'android/app/src/main/java/de/familyprojekt/privateakte/GleicheDateien.java', 'android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java', 'android/app/src/androidTest/java/de/familyprojekt/privateakte/PaketTest.java', 'android/app/src/main/java/de/familyprojekt/privateakte/*Bank*.java', 'android/app/src/androidTest/java/de/familyprojekt/privateakte/BankMeldungDienstTest.java', 'android/app/src/main/AndroidManifest.xml', 'klone/*.herkunft.json', '.github/workflows/paket-emulator.yml']
   workflow_dispatch:
 
 permissions:

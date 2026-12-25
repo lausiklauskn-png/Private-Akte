@@ -45,7 +45,7 @@ function ladenVon(zeilen: string[]): string {
   for (const roh of zeilen.slice(0, 6)) {
     const z = roh.replace(/[^\p{L}\p{N}&.,'’ -]/gu, " ").replace(/\s+/g, " ").trim();
     if ((z.match(/\p{L}/gu) || []).length < 3 || /^\d/.test(z)) continue;
-    if (/stra(?:ß|ss)e|str\.|\bplatz\b|\bweg\b|\d{5}|tel\.?|telefon|www\.|\bust\b|steuer|kassenbon|quittung|beleg|rechnung|datum|herzlich|willkommen|öffnungszeit/i.test(z)) continue;
+    if (/stra(?:ß|ss)e|str\.|(?:platz|weg|allee|gasse)\s*\d|^bon\b|\bkasse\s*\d|\bbon-?\s?nr|\d{5}|tel\.?|telefon|www\.|\bust\b|steuer|kassenbon|quittung|beleg|rechnung|datum|herzlich|willkommen|öffnungszeit/i.test(z)) continue;
     if (betraege(z).length) continue;
     const t = z.replace(/[.,' -]+$/, "").slice(0, 60);
     return t === t.toLocaleUpperCase("de") ? t.toLocaleLowerCase("de").replace(/(^|[\s&-])(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase("de")) : t;
@@ -87,6 +87,10 @@ export function bonAuswerten(text: string, heute: string): Bon {
   if (c === 0) { c = null; summeSicher = false; grund = "Endsumme ist null"; }
   return { istBon, cent: c === null ? null : Math.abs(c), summeSicher, zahlart, laden, tag, rueckgabe, grund };
 }
+/** Wie viele Endsummen stehen da (Summenwort mit Betrag, auch zwei in einer Zeile, wenn Bons nebeneinander lagen)? */
+export const summenZahl = (t: string) => t.split("\n").filter((z) => !NIE.test(z)).reduce((n, z, _i, l) => n + (z.match(new RegExp(SUMME.source, "gi"))?.length && (betraege(z).length || betraege(l[_i + 1] || "").length) ? z.match(new RegExp(SUMME.source, "gi"))!.length : 0), 0);
+/** Lohnt es sich, nach mehreren Bons zu sehen? Zwei Summenwörter und mehr als ein Betrag dabei. */
+export const stapelVerdacht = (t: string) => { const w = t.match(new RegExp(SUMME.source, "gi")); return !!w && w.length >= 2 && BONZEICHEN.filter((m) => m.test(t)).length >= 2 && !/zahlbar bis|kontoauszug|mahnung|gehaltsabrechnung/i.test(t); };
 /** Könnte das ein Bon sein? Billige Vorprüfung am ganzen Text, bevor die Datei selbst gelesen wird. */
 export const bonVerdacht = (t: string) => SUMME.test(t) && !KEIN_BON.test(t) && t.length < 12000 && BONZEICHEN.filter((m) => m.test(t)).length >= 2;
 /** Darf ohne Nachfrage gezählt werden? Alles muss klar sein: Bon, Summe, Zahlart, Tag, keine Rückgabe. */

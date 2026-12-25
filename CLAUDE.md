@@ -76,6 +76,28 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Probe `suche-0970` 33 (GEGEN=1…6 → rot), Fotos `docs/vorschau/suche-0970/`.
 - **Falle in der CI:** ein gemerkter Ordner aus dem Browser-Speicher (OPFS), nach dem Neuladen wieder benutzt, lässt dort den Browser abstürzen – Neustart in Proben ans Ende.
 
+## Kartenzahlungen aus den Mitteilungen der Bank-App (24.12.2026, HS-GELD; Klaus: „nur Abbuchungen, damit ich sofort sehen kann, ob meine Karte benutzt wurde“) – Zweig `claude/pa-bankmeldungen` (PR #284, enthält #283, auf dem Stand von #286), für 0.9.70, nicht ausgegeben
+
+- **Nur Android, ab Werk aus.** `BankMeldungDienst` (Manifest `enabled="false"`), `BankAblage` (verschlüsselt, Schlüssel im Schlüsselspeicher, kein Backup), `BankMeldungen` (ohne Android prüfbar), Plugin `PaBank`. Portemonnaie › Konto › „Kartenzahlungen sofort sehen“: App wählen, dann in Android erlauben.
+  **⛔ Regel: der Paketname wird vor jedem Blick in den Inhalt geprüft; kein Protokoll, kein Netz, keine Mitteilung wird gelöscht oder beantwortet.** TANs, Codes, Freigaben werden nie aufgehoben. `test-native` prüft das.
+  Vor der App-Wahl steht offen da, was gelesen wird. Ausschalten löscht Wartendes und sagt es, wenn es nicht klappt; Wählen, Löschen und Aufheben laufen unter einer Sperre. „Neu anfangen“ schaltet das Lesen aus. Die Mitteilung bleibt auf dem Gerät, **die Buchung daraus kann der Co-Pilot sehen** (`geld_nachsehen`): der Datenschutztext sagt das.
+- **Zählt einmal:** Die Mitteilung beantwortet die offene Frage zu einem Bon, hängt sich an eine vorhandene Buchung oder wird „vorgemerkt“; ein späterer Bon oder Auszug hängt sich an. Name egal, wenn Betrag und Tag eindeutig sind (`zurMeldung`), sonst Frage. **Regel: quittiert wird erst nach dem Schreiben;** die Kennung bleibt an der Buchung (`meldung`), auch Herausgenommenes kommt nicht wieder.
+- **Grenzen:** fremde Währung, Abheben und zwei Beträge in einer Mitteilung werden nicht gebucht (bringt der Auszug). Handy und Tablet zählen noch getrennt (Briefkasten fehlt): bis dahin nur auf EINEM Gerät einschalten. Wortlaut der echten Bank und Gerät ungeprüft; im Emulator mit erfundenen Mitteilungen (`BankMeldungDienstTest`, im Lauf „Paket im Emulator“). Neue Zeile in der Datenschutzerklärung, Bestätigung durch Klaus steht aus.
+- Proben `tests/bankmeldung-0970.cjs` 44 (gestelltes Plugin; GEGEN=1…4 → rot), `einkauf-rechnen` GEGEN=4, `BankMeldungenTest.java` 4, Fotos `docs/vorschau/bankmeldung-0970/`.
+
+## Was habe ich gekauft (24.12.2026, HS-GELD; Klaus: „sodass ich am Ende eine Liste habe von den Dingen, die ich eingekauft habe … als Serienscan, also als Stapel“) – Zweig `claude/pa-haushaltsbuch-2`, PR #283, für 0.9.70, nicht ausgegeben
+
+- **Artikel** liest der Bon-Leser aus Mein-Rezeptbuch (Klon `rezeptbuch` @ `ebf8b2a`, nur `bon.mjs`, `kosten.mjs`, `LICENSE`; Verbesserungen dort), `src/haushalt/artikel.ts` rechnet in Cent und hält sie gegen die Endsumme. **Regel: der Rest steht als „Nicht gelesen“ da, nie erfunden; Artikel berichtigen ändert nie den Betrag der Buchung.**
+  Sie liegen an der Buchung (`artikel`: n, a, c, m, e, x = Pfand/Tüte), eigene Namen im Datensatz „Haushaltsbuch“ (`namen`, bleiben bei „neu anfangen“). Bons aus 0.9.69 werden einmal nachgelesen (`artikelNachtragen`).
+- **Reiter „Einkäufe“:** Monatsliste je Ware, Suche über alle Monate, günstigster Einkauf, „So nennen“, Tabelle.
+- **Stapel und mehrere Bons auf einem Blatt** (`src/haushalt/blatt.ts`, nur aus der Lage der Wörter: `seitenWorte` in `src/text-lesen.ts`): getrennt wird nur, wo beide Teile für sich ein Bon mit eigener Endsumme sind; Kartenbeleg und zweite Seite eines langen Bons gehören dazu.
+  Vorher galt ein Stapel als ein Bon. Schlüssel je Bon „Unterlage#Nummer“, an der Buchung `teil` und `seite`.
+- **Offene Fragen sind gemerkt** (`offen` im Datensatz): ein Stapel wird nie zweimal gelesen. Alle Bons eines Durchgangs sind EIN Schreiben (`aufnehmen`).
+- **Prüfcode der Kasse** (QR „V0;…“, `src/haushalt/code.ts`, `vendor/jsqr` 1.4.0 Apache-2.0, erst beim Gebrauch geladen): nur wenn der Text nicht reicht und genau ein Code auf der Seite steht; gemerkt werden nur Betrag, Zahlart, Tag.
+- Im Portemonnaie lassen sich mehrere Dateien auf einmal wählen. Die Meldung klebt nicht mehr oben (am Handy lag sie halb unter dem Kopf).
+- **Grenzen:** höchstens 60 Seiten je Datei; ein Bon zählt als Ganzes in ein Fach; echte Bons, echter Scanner und Gerät ungeprüft, ebenso ob ein Prüfcode vom Thermopapier bei 200 bis 300 dpi lesbar ist. Einkaufsliste erst nach Runde 3.
+- Proben `tests/einkauf-rechnen.mjs` 32 (GEGEN=1…3 → rot, Job `klone`), `tests/einkauf-0970.cjs` 41 (GEGEN=1…3 → rot, Job `datenschutz`), Fotos `docs/vorschau/einkauf-0970/`.
+
 ## Haushaltsbuch im Portemonnaie, Runde 1 (24.12.2026, HS-GELD; Klaus: „ganz einfach, aber perfekt … komplettes Haushaltsbuch im Portemonnaie“) – Zweig `claude/pa-haushaltsbuch-1`, Fassung 0.9.69 (Code 159), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51682795417, 51683449921, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.69.md`, nicht erneut ausgeben; nächste 0.9.70 – Code 160
 
 - **Plan** mit allen sieben Runden und Klaus' Entscheidungen: `docs/PLAN_2026-12-24_HAUSHALTSBUCH.md`. **⛔ Nie Klaus' Bank, Beträge oder Belege in Repo, Proben oder Nachrichten; die App löst nie eine Zahlung aus.**

@@ -31,6 +31,11 @@
         <!-- Stapel prüfen (Klon Familienakte): Lesen läuft bei ausgeschaltetem Bildschirm weiter, Stand in der Leiste. -->
         <service android:name="de.familyprojekt.familienakte.ArbeitDienst" android:exported="false" android:foregroundServiceType="dataSync" />
 
+        <!-- Haushaltsbuch (Klaus 24.12.2026): Kartenzahlungen aus den Mitteilungen der EINEN gewählten Bank-App. Ab Werk abgeschaltet; an erst in der Akte und danach in Android. -->
+        <service android:name=".BankMeldungDienst" android:enabled="false" android:exported="true" android:label="@string/bank_meldungen" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -75,5 +80,7 @@
         <!-- Spracheingabe „Android“ ohne Fenster (AndroidDiktat aus dem Klon Private Brain Pro, 02.12.2026): ohne diese Abfrage sieht
              die App ab Android 11 keinen Erkennungsdienst. -->
         <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <!-- Bank-App wählen: die Apps vom Startbildschirm, statt aller installierten Pakete. -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>
 </manifest>

@@ -1,0 +1,77 @@
+// Haushaltsbuch, „Was habe ich gekauft“ (0.9.70), Rechenteil: Artikel vom Bon, mehrere Bons auf einem Blatt oder im Stapel, Prüfcode. Ohne Browser, ohne Netz.
+// Alle Läden, Artikel und Beträge sind erfunden. Code 1 = etwas ist rot.
+//   GEGEN=1  ein Stapel ist ein Bon (bis 0.9.69)     GEGEN=2  Artikel ohne Vergleich mit der Endsumme     GEGEN=3  Prüfcode wird nicht gelesen     GEGEN=4  jede Mitteilung mit Betrag ist eine Zahlung
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+const GEGEN = process.env.GEGEN || '', w = fileURLToPath(new URL('..', import.meta.url));
+const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/meldung.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
+const H = { ...(await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))) };
+let gruen = 0; const rot = [];
+const soll = (ok, was) => { if (ok) gruen++; else { rot.push(was); console.log('🔴', was); } };
+const gleich = (a, b, was) => soll(JSON.stringify(a) === JSON.stringify(b), `${was} (${JSON.stringify(a)} statt ${JSON.stringify(b)})`);
+if (GEGEN === '1') H.blaetterTeilen = bl => [{ text: bl.flatMap(b => H.zeilenAus(b.worte).map(z => z.w.map(x => x.t).join(' '))).join('\n'), seite: 1 }];
+if (GEGEN === '2') H.artikelRest = () => 0;
+if (GEGEN === '3') H.codeLesen = () => null;
+if (GEGEN === '4') H.meldungLesen = m => { const b = /(\d+),(\d\d)/.exec(m.text); return b && { cent: +b[1] * 100 + +b[2], laden: '', tag: '2026-12-24' }; };
+
+// ---------- erfundene Bons ----------
+const eu = c => (c / 100).toFixed(2).replace('.', ',');
+/** Bon als Zeilen [links, rechts] */
+const bon = (laden, art, zahl, tag = '03.12.2026', o = {}) => { const s = art.reduce((a, x) => a + x[1], 0);
+  return [[laden, ''], ['Musterweg 1', ''], ['12345 Beispielstadt', ''], ...art.flatMap(x => x[2] ? [[x[0], eu(x[1]) + ' B'], [x[2], '']] : [[x[0], eu(x[1]) + ' B']]), ['SUMME EUR', eu(s)],
+    ...(zahl === 'bar' ? [['Bar', eu(s + 200)], ['Rückgeld', eu(200)]] : zahl === 'karte' ? [['girocard', eu(s)]] : []), ['B 7,00% MwSt', eu(Math.round(s * .07))], ['Bon 4711 Kasse 2', ''], [tag + ' 10:15', ''], ['Vielen Dank', ''], ...(o.slip ? [['', ''], ['', ''], ['', ''], ['Kundenbeleg', ''], ['Terminal-ID 555', ''], ['Betrag EUR', eu(s)], ['girocard', ''], [tag + ' 10:15', '']] : [])]; };
+/** Lage auf dem Blatt: linker Rand x, oben y, Breite, Zeilenhöhe; schief = Pixel Anstieg je 1000 */
+const setzen = (zeilen, x, y, breit = 700, h = 26, schief = 0) => zeilen.flatMap(([l, r], i) => { const yy = y + i * h * 1.35, aus = []; let px = x;
+  for (const t of l.split(' ').filter(Boolean)) { const b = t.length * h * .5; aus.push({ t, x: px, y: yy + (px - x) * schief / 1000, b, h }); px += b + h * .4; }
+  if (r) { const b = r.length * h * .5; let q = x + breit - b; for (const t of r.split(' ')) { const bb = t.length * h * .5; aus.push({ t, x: q, y: yy + (q - x) * schief / 1000, b: bb, h }); q += bb + h * .4; } } return aus; });
+const A = bon('MARKT BEISPIEL', [['SPAGHETTI 500G', 199], ['JOGHURT NATUR', 178, '2 Stk x 0,89'], ['BANANEN', 136, '0,456 kg x 2,99 EUR/kg']], 'bar');
+const B = bon('BÄCKEREI MUSTER', [['BROT', 340], ['BRÖTCHEN', 180]], 'karte', '04.12.2026');
+const C = bon('DROGERIE MUSTER', [['SEIFE', 150], ['CREME', 400], ['PFAND', 25]], 'karte', '05.12.2026', { slip: true });
+const text = b => b.map(z => z.join(' ').trim()).join('\n'), heute = '2026-12-20', kurz = t => { const b = H.bonAuswerten(t.text ?? t, heute); return [b.cent, b.zahlart, b.tag, b.summeSicher]; };
+const SA = [513, 'bar', '2026-12-03', true], SB = [520, 'karte', '2026-12-04', true], SC = [575, 'karte', '2026-12-05', true];
+
+// ---------- Artikel ----------
+{ const l = H.artikelLesen(text(A)); gleich(l.map(x => [x.n, x.a, x.c]), [['Spaghetti', 1, 199], ['Joghurt Natur', 2, 178], ['Bananen', 1, 136]], 'Artikel mit Anzahl und Betrag');
+  gleich(H.artikelRest(l, -513), 0, 'Artikel gehen mit der Endsumme auf'); gleich(H.stueckpreis(l[1]), { cent: 89, je: 'Stück' }, 'Preis je Stück'); gleich(H.stueckpreis(l[2])?.je, 'kg', 'Gewicht: Preis je Kilo');
+  gleich(H.artikelRest(H.artikelLesen(text(A).replace('BANANEN 1,36 B', 'B§N?? ?')), 513), 136, 'nicht Gelesenes steht als Rest da');
+  gleich(H.artikelLesen(text(C)).map(x => !!x.x), [false, false, true], 'Pfand ist kein Artikel'); gleich(H.artikelLesen('Sehr geehrte Damen und Herren,\nvielen Dank'), [], 'ein Brief hat keine Artikel');
+  gleich(H.artikelLesen('MARKT\nKAFFEE 6,49 B\nRABATT -1,00 B\nMILCH 1,19 A\nSUMME 6,68').map(x => x.c), [549, 119], 'Rabatt geht vom Artikel davor ab'); }
+{ const q = (id, am, t) => { const a = H.artikelLesen(t); return { id, am, cent: -a.reduce((s, x) => s + x.c, 0), titel: 'Markt', gegen: '', artikel: a }; };
+  const l = [q('1', '2026-12-03', 'M\nMILCH 3,5% 1,19\nBROT 2,00\nSUMME 3,19'), q('2', '2026-12-09', 'M\nMilch 3,5 % 1,29\nTRAGETASCHE 0,20\nSUMME 1,49'), q('3', '2026-11-09', 'M\nVOLLMILCH 1,09\nSUMME 1,09'), { id: '4', am: '2026-12-10', cent: -700, titel: 'Imbiss', gegen: '' }];
+  const d = H.waren(l, {}, b => b.am.startsWith('2026-12')); gleich(d.waren.map(x => [x.k, x.a, x.c]).sort(), [['brot', 1, 200], ['milch 3 5%', 2, 248]], 'gleiche Ware in anderer Schreibweise ist eine'); gleich([d.bons, d.ohne, d.rest, d.neben], [2, 700, 0, 20], 'Tüte extra, ohne Artikel extra');
+  const n = H.waren(l, { [H.artikelSchluessel('MILCH 3,5%')]: 'Milch', vollmilch: 'Milch' }, () => true); gleich(n.waren.find(x => x.name === 'Milch')?.kaeufe.map(x => x.am), ['2026-12-09', '2026-12-03', '2026-11-09'], 'eigener Name führt Sorten zusammen, neueste zuerst'); }
+
+// ---------- mehrere Bons ----------
+const teile = (...b) => H.blaetterTeilen(b.map(w => ({ breite: 2480, worte: w }))), B1 = setzen(A, 60, 40);
+gleich(teile(B1).map(kurz), [SA], 'ein Bon bleibt einer');
+gleich(teile(setzen(A, 60, 40, 1500)).map(kurz), [SA], 'breiter Bon: Name und Preis weit auseinander bleibt einer');
+gleich(teile(B1, setzen(B, 60, 40), setzen(C, 60, 40)).map(t => [...kurz(t), t.seite]), [[...SA, 1], [...SB, 2], [...SC, 3]], 'Stapel: je Seite ein Bon');
+gleich(teile([...B1, ...setzen(B, 900, 300), ...setzen(C, 1700, 90)]).map(kurz), [SA, SB, SC], 'drei nebeneinander, versetzt');
+gleich(teile([...B1, ...setzen(B, 60, 1000), ...setzen(C, 60, 1900)]).map(kurz), [SA, SB, SC], 'drei untereinander');
+gleich(teile([...B1, ...setzen(B, 60, 1000), ...setzen(C, 1200, 400)]).map(kurz), [SA, SB, SC], 'zwei links, einer rechts');
+gleich(teile([...setzen(A, 60, 40, 700, 26, 25), ...setzen(B, 900, 60, 700, 26, -25)]).map(kurz), [SA, SB], 'schief aufgelegt');
+{ let z = 7, richtig = 0, falsch = 0, alle = 0; const zittern = l => l.map(w => { z = (z * 16807) % 2147483647; return { ...w, y: w.y + (z % 9) - 4 }; }), soll3 = JSON.stringify([SA, SC, SB]);
+  for (let r = 0; r < 20; r++) for (const s of [-30, -20, -10, -5, 0, 5, 10, 20, 30]) { const e = teile(zittern([...setzen(A, 60, 40, 700, 26, s), ...setzen(B, 900, 60, 700, 26, s), ...setzen(C, 60, 1100, 700, 26, s)])).map(kurz); alle++; if (JSON.stringify(e) === soll3) richtig++; if (e.some(x => x[3] && ![513, 520, 575].includes(x[0]))) falsch++; }
+  soll(falsch === 0, `ungenaue Lage: nie ein falscher Betrag als sicher (${falsch} von ${alle})`); soll(richtig / alle > 0.95, `ungenaue Lage und schief: fast alle ganz richtig (${richtig} von ${alle}), der Rest wird gefragt`); }
+gleich(teile(setzen(C, 60, 40)).map(kurz), [SC], 'Kartenbeleg unter dem Bon ist kein zweiter Einkauf');
+gleich(teile(setzen(C.slice(0, 13), 60, 40), setzen(C.slice(14), 60, 40)).map(t => kurz(t)[0]), [575], 'Kartenbeleg auf eigener Seite auch nicht');
+gleich(teile(setzen(A.slice(0, 5), 60, 40), setzen(A.slice(5), 60, 40)).map(kurz), [SA], 'langer Bon über zwei Seiten bleibt einer');
+gleich(teile(setzen(B, 60, 40), setzen(B, 60, 40)).length, 2, 'zwei gleiche Bons bleiben zwei (gezählt wird erst nach der Frage)');
+{ const l = Array.from({ length: 40 }, (_, i) => setzen(bon(`LADEN ${i}`, [['DING', 100 + i], ['SACHE', 200]], i % 2 ? 'bar' : 'karte'), 60, 40)); gleich(teile(...l).map(t => kurz(t)[0]), l.map((_, i) => 300 + i), 'vierzig Bons im Stapel, jeder für sich'); }
+soll(H.stapelVerdacht(text(A) + '\n' + text(B)) && !H.stapelVerdacht(text(A)), 'Verdacht nur bei zwei Endsummen');
+
+// ---------- Prüfcode ----------
+const code = (z, v = 'Beleg^0.00_5.13_0.00_0.00_0.00^') => `V0;MUSTER-KASSE-1;Kassenbeleg-V1;${v}${z};123;456;2026-12-03T09:15:00.000Z;2026-12-03T09:15:02.000Z;ecdsa-plain-SHA256;unixTime;MUSTER==;MUSTERKEY==`;
+gleich(H.codeLesen(code('5.13:Bar')), { cent: 513, zahlart: 'bar', tag: '2026-12-03' }, 'Prüfcode: bar'); gleich(H.codeLesen(code('10.00:Bar_7.50:Unbar'))?.zahlart, 'gemischt', 'Prüfcode: bar und Karte');
+gleich(H.codeLesen(code('5.13:Unbar:EUR'))?.zahlart, 'karte', 'Prüfcode: Karte'); gleich([H.codeLesen(code('5.13:Bar:CHF')), H.codeLesen('https://example.test/'), H.codeLesen('BCD;002;1;SCT;;;;'), H.codeLesen(code('x'))], [null, null, null, null], 'fremde Codes zählen nicht');
+{ const b = H.bonAuswerten('MARKT MUSTER\nSUMME ?,??\nTSE Signatur 12\nKasse 1', heute), c = H.codeLesen(code('5.13:Bar')); soll(c && H.bonKlar(H.bonMitCode(b, c, heute)), 'unlesbare Summe: der Prüfcode macht den Bon klar');
+  const a = H.bonAuswerten(text(B), heute); soll(c && !H.bonKlar(H.bonMitCode(a, c, heute)), 'Bon und Code nennen verschiedene Beträge: Frage'); }
+
+// ---------- Mitteilungen der Bank-App ----------
+{ const zeit = new Date(2026, 11, 24, 18, 30).getTime(), M = (text, titel = 'Kartenzahlung autorisiert') => { const r = H.meldungLesen({ id: 'x', titel, text, zeit }); return r && [r.cent, r.laden, r.tag]; };
+  for (const [t, s, k] of [['12,34 EUR, MARKT BEISP, Musterstadt, 24.12.2026, 18:29', [1234, 'MARKT BEISP', '2026-12-24']], ['1.234,56 EUR, H&M 123, Musterstadt, 23.12.2026', [123456, 'H&M 123', '2026-12-23']], ['Sie haben 7,99 € bei Bäckerei Muster bezahlt.', [799, 'Bäckerei Muster', '2026-12-24'], 'Bank'], ['Zahlung über 45.00 EUR an TANKE MUSTER am 24.12. autorisiert', [4500, 'TANKE MUSTER', '2026-12-24'], 'Kreditkarte'], ['€ 3,20 KIOSK MUSTER · 18:20', [320, 'KIOSK MUSTER', '2026-12-24']], ['5,00 EUR, dm, Musterstadt, 24.12.26', [500, 'dm', '2026-12-24']], ['EUR 8,50 Parkhaus Mitte 24.12.2026', [850, 'Parkhaus Mitte', '2026-12-24']], ['9,10 EUR', [910, '', '2026-12-24']]]) gleich(M(t, k), s, `Mitteilung „${t}“`);
+  for (const [t, k] of [['12,34 EUR, MARKT', 'Kartenzahlung abgelehnt'], ['Ihre TAN 123456 für 12,34 EUR Kartenzahlung', 'TAN'], ['12,34 USD, SHOP'], ['12,34 EUR (13,50 EUR), SHOP'], ['Jetzt 50,00 EUR sichern mit Visa', 'Neuigkeiten'], ['1.200,00 EUR Gehalt', 'Geldeingang'], ['Storno Kartenzahlung 12,34 EUR'], ['Bargeldauszahlung 50,00 EUR mit Karte', 'Konto']]) gleich(M(t, k), null, `keine Zahlung: „${k || ''} ${t}“`);
+  const k = (id, am, cent, name) => ({ id, am, cent, name }), z = { cent: 1234, laden: 'MARKT BEISP', tag: '2026-12-24' }; gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Supermarkt am Platz')]), { id: 'a', offen: null }, 'ein Einkauf mit dem Betrag: der ist es, auch mit anderem Namen'); gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Kiosk'), k('b', '2026-12-24', -1234, 'Markt Beispiel')]).id, 'b', 'zwei: der Name entscheidet');
+  gleich(H.zurMeldung(z, [k('a', '2026-12-24', -1234, 'Kiosk'), k('b', '2026-12-23', -1234, 'Imbiss')]), { id: null, offen: 'a' }, 'zwei ohne passenden Namen: Frage'); gleich(H.zurMeldung(z, [k('a', '2026-12-20', -1234, 'Markt Beispiel')]).id, null, 'vier Tage daneben ist ein anderer Einkauf'); }
+
+console.log(`${rot.length ? '🔴' : '🟢'} einkauf-rechnen: ${gruen} grün, ${rot.length} rot`); process.exit(rot.length ? 1 : 0);

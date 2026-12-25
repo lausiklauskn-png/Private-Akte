@@ -155,6 +155,36 @@ export async function pdfZeilen(datei: File, seiten = 3): Promise<string> {
     return aus.join("\n");
   } finally { await pdf.destroy(); }
 }
+export type LageWort = { t: string; x: number; y: number; b: number; h: number };
+async function seiteMalen(seite: Seite, kante: number) {
+  const grund = seite.getViewport({ scale: 1 }), viewport = seite.getViewport({ scale: kante / Math.max(grund.width, grund.height) }), c = document.createElement("canvas"); c.width = Math.round(viewport.width); c.height = Math.round(viewport.height);
+  await seite.render({ canvasContext: c.getContext("2d", { willReadFrequently: true })!, viewport }).promise; return c;
+}
+/** Wörter mit ihrer Lage, je Seite (0.9.70): nur damit lassen sich mehrere Bons auf einem Blatt trennen. Textebene, sonst Texterkennung. Eine Seite, die sich nicht lesen lässt, ist leer. */
+export async function seitenWorte(datei: File, schritt?: (seite: number, von: number) => void): Promise<Array<{ breite: number; worte: LageWort[] }>> {
+  const erkannt = async (c: HTMLCanvasElement) => { const b = c.width, h = c.height; if (istLeer(c)) return { breite: b, worte: [] }; return { breite: b, worte: (await woerterLesen(c).catch(() => [])).map(([t, x, y, w, k]) => ({ t, x: x * b / 100, y: y * h / 100, b: w * b / 100, h: k * h / 100 })) }; };
+  if (istBild(datei)) { schritt?.(1, 1); return [await erkannt(await bildLeinwand(datei))]; } if (!istPdf(datei)) return [];
+  const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf, aus: Array<{ breite: number; worte: LageWort[] }> = [];
+  try { const von = Math.min(pdf.numPages, OCR_SEITEN);
+    for (let n = 1; n <= von; n++) { schritt?.(n, von); const seite = await pdf.getPage(n), items = (await seite.getTextContent()).items;
+      if (await brauchtErkennung(seite, sauber(zeileFuegen(items)))) { aus.push(await erkannt(await seiteMalen(seite, KANTE))); continue; }
+      const worte: LageWort[] = []; for (const i of items) { const m = i.transform, t = i.str || ""; if (!t.trim() || !m) continue; const l = Math.hypot(m[0], m[1]) || 1, ux = m[0] / l, uy = m[1] / l, h = Math.hypot(m[2], m[3]) || 1, x = m[4] * ux + m[5] * uy, y = -(m[5] * ux - m[4] * uy) - h, je = (i.width || t.length * h * 0.5) / t.length;
+        for (const w of t.matchAll(/\S+/g)) worte.push({ t: w[0], x: x + w.index! * je, y, b: w[0].length * je, h }); }
+      const links = Math.min(0, ...worte.map((w) => w.x)); aus.push({ breite: Math.max(seite.getViewport({ scale: 1 }).width, ...worte.map((w) => w.x + w.b - links)), worte }); }
+    return aus; } finally { await pdf.destroy(); }
+}
+type QrFenster = Window & { jsQR?: (d: Uint8ClampedArray, b: number, h: number, o?: object) => { data: string; location: { topLeftCorner: Punkt; topRightCorner: Punkt; bottomLeftCorner: Punkt; bottomRightCorner: Punkt } } | null }; type Punkt = { x: number; y: number };
+let qr: Promise<void> | null = null;
+/** QR-Codes einer Seite (Prüfcode auf Kassenbons). `vendor/jsqr` (Apache-2.0) wird erst hier geladen, gelesen wird auf dem Gerät. Findet sich nichts, ist die Liste leer. */
+export async function qrCodes(datei: File, seite = 1, hoechstens = 2): Promise<string[]> {
+  const f = window as QrFenster; if (!f.jsQR) await (qr ||= skript(new URL("vendor/jsqr/jsQR.js", document.baseURI).href).catch(() => { qr = null; })); if (!f.jsQR) return [];
+  let c: HTMLCanvasElement | null = null; const aus: string[] = [];
+  if (istBild(datei)) c = await bildLeinwand(datei); else if (istPdf(datei)) { const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf; try { if (seite <= pdf.numPages) c = await seiteMalen(await pdf.getPage(seite), 3300); } finally { await pdf.destroy(); } }
+  if (!c) return aus; const x = c.getContext("2d", { willReadFrequently: true })!;
+  for (let i = 0; i < hoechstens; i++) { const r = f.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" }); if (!r) break; if (r.data) aus.push(r.data);
+    const p = [r.location.topLeftCorner, r.location.topRightCorner, r.location.bottomLeftCorner, r.location.bottomRightCorner], l = Math.min(...p.map((q) => q.x)) - 8, o = Math.min(...p.map((q) => q.y)) - 8; x.fillStyle = "#fff"; x.fillRect(l, o, Math.max(...p.map((q) => q.x)) - l + 8, Math.max(...p.map((q) => q.y)) - o + 8); }
+  c.width = c.height = 0; return aus;
+}
 /** Text der Textebene je Seite (höchstens 60 Seiten), für das Finden der Seite einer Fundstelle. */
 export async function pdfSeitenText(datei: File) {
   const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf;

@@ -4,4 +4,5 @@
     <string name="title_activity_main">Private Akte Pro</string>
     <string name="package_name">de.familyprojekt.privateakte</string>
     <string name="custom_url_scheme">de.familyprojekt.privateakte</string>
+    <string name="bank_meldungen">Private Akte: Kartenzahlungen</string>
 </resources>
