@@ -6,8 +6,8 @@ import { readdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSy
 import { dirname, join } from 'node:path';
 
 export const LISTE = 'gleiche-dateien.txt';
-/** Erst ab dieser Größe: kleinere brächten zusammen kaum etwas. */
-export const AB = 100_000;
+/** Erst ab dieser Größe: kleinere brächten zusammen weniger als ein halbes MB. */
+export const AB = 20_000;
 /** Was Java selbst aus dem Paket öffnet (`getAssets().open("public/…")`), läuft nicht über die Umleitung und bleibt immer an seinem Platz. `test-native` sucht in den Java-Quellen nach weiteren Stellen. */
 export const FEST = ['vendor/transformers-2.17.2/', 'native/', 'semantic-model.json', 'meaning-models.json', 'caption-model.json', 'translation-models.json'];
 export const istFest = (p) => FEST.some((f) => f.endsWith('/') ? p.startsWith(f) : p === f);

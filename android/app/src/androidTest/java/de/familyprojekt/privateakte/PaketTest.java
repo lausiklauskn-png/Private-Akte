@@ -19,7 +19,7 @@ import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 
 /**
- * Gleiche Dateien nur einmal im Paket (0.9.70), in der laufenden App und ohne Netz: jeder ausgelassene Pfad liefert in der Seite, im Rahmen und im Worker den Inhalt aus der Liste (SHA-256),
+ * Gleiche Dateien nur einmal im Paket (0.9.70), in der laufenden App und ohne Netz (das prüft das Skript): jeder ausgelassene Pfad liefert in der Seite, im Rahmen und im Worker den Inhalt aus der Liste (SHA-256),
  * Teilabrufe verhalten sich wie am behaltenen Exemplar, ein Film spielt und springt. Gegenprobe: ohne Umleitung kommt nichts. Lauf: tools/ci/paket-emulator.sh. Kein echtes Gerät.
  */
 @RunWith(AndroidJUnit4.class)
@@ -47,8 +47,8 @@ public final class PaketTest {
         try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
             s.onActivity(a -> app = a); warte("document.querySelector('#echt')?document.querySelector('#echt').dataset.bereit==='1':false", 180);
             JSONObject a = lauf(HILFE + "const falsch=[];let n=0;for(const [weg,,sha,bytes] of liste){window.__stand=weg;try{const b=await (await fetch(url(weg),{cache:'no-store'})).arrayBuffer();if(b.byteLength!==+bytes||await summe(b)!==sha)falsch.push(weg+' ('+b.byteLength+')');}catch(e){falsch.push(weg+': '+e);}n++;}"
-                + "return {n,falsch,netz:navigator.onLine};", 900);
-            Log.i(MARKE, "Seite: " + a); assertFalse(a.toString(), a.has("fehler")); assertTrue("Liste leer oder zu kurz: " + a, a.getInt("n") > 50); assertEquals(a.toString(), 0, a.getJSONArray("falsch").length()); assertFalse("Der Lauf soll ohne Netz sein", a.getBoolean("netz"));
+                + "return {n,falsch};", 900);
+            Log.i(MARKE, "Seite: " + a); assertFalse(a.toString(), a.has("fehler")); assertTrue("Liste leer oder zu kurz: " + a, a.getInt("n") > 50); assertEquals(a.toString(), 0, a.getJSONArray("falsch").length());
 
             JSONObject w = lauf(HILFE + "const ziel=liste.filter(z=>/\\.(js|wasm|onnx|traineddata)$/.test(z[0])).slice(0,12).map(z=>[location.origin+url(z[0]),z[2]]);"
                 + "const code=`onmessage=async e=>{const falsch=[];for(const [u,sha] of e.data){try{const b=await (await fetch(u)).arrayBuffer();const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h!==sha)falsch.push(u);}catch(x){falsch.push(u+': '+x);}}postMessage(falsch);}`;"
