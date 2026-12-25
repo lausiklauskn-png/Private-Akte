@@ -49,7 +49,7 @@ public final class BankMeldungDienstTest {
         // Aus und mit der richtigen App wieder an: dieselbe Art Mitteilung kommt jetzt an (Gegenprobe zu eben), auch was noch in der Leiste steht
         BankAblage.schalten(c, "", ""); warteVerbunden(false); BankAblage.schalten(c, SHELL, "Shell"); warteVerbunden(true); List<BankMeldungen.Eintrag> l = warte(2);
         melden("pa3", "3,33EUR,MARKTDREI"); l = warte(3); assertEquals("Kartenzahlung", l.get(2).titel); assertEquals("3,33EUR,MARKTDREI", l.get(2).text); Log.i("PA-Bank", "gewählte App: 3 aufgehoben");
-        melden("pa4", "TAN:123456,4,44EUR"); melden("pa5", "Freigabe,5,55EUR"); Thread.sleep(3000); assertEquals("Codes und Freigaben nie", 3, BankAblage.alle(c).size());
+        melden("pa4", "TAN:123456,4,44EUR"); melden("pa5", "Freigabe,5,55EUR"); melden("pa7", "smsTAN:483920,5,55EUR"); melden("pa8", "MUSTERSHOP:483920,5,55EUR"); melden("pa9", "5,55EUR,bestätigen"); Thread.sleep(3000); assertEquals("Codes und Freigaben nie", 3, BankAblage.alle(c).size());
         byte[] b = Files.readAllBytes(BankAblage.datei(c).toPath()); String roh = new String(b, StandardCharsets.ISO_8859_1); assertFalse("verschlüsselt", roh.contains("MARKT") || roh.contains("3,33")); assertTrue("nicht im Backup", BankAblage.datei(c).getPath().startsWith(c.getNoBackupFilesDir().getPath()));
 
         // Ausschalten löscht das Wartende und trennt den Dienst, obwohl die Erlaubnis in Android noch steht

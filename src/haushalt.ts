@@ -13,7 +13,7 @@ import { fachFuer, ladenSchluessel } from "./haushalt/regeln.ts";
 import { bonAuswerten, bonKlar, bonVerdacht, stapelVerdacht, type Bon } from "./haushalt/bon.ts";
 import { artikelLesen, artikelRest, artikelSchluessel, stueckpreis, waren, type Artikel } from "./haushalt/artikel.ts";
 import { blaetterTeilen, type Blatt } from "./haushalt/blatt.ts";
-import { meldungLesen, zurMeldung, type Roh } from "./haushalt/meldung.ts";
+import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
 
 type Satz = { id: string; recordType: string; status: string; createdAt: string; updatedAt: string; source?: string | null; data: Record<string, unknown> };
@@ -314,12 +314,15 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     async meldungenAufnehmen(l: Roh[], konto: string): Promise<{ neu: Array<{ id: string; titel: string; cent: number }>; angehaengt: number; unklar: number } | null> {
       const x = await H.lesen(); if (!x.buch.start || !x.konten.some((k) => k.id === konto)) return null; const aus = { neu: [] as Array<{ id: string; titel: string; cent: number }>, angehaengt: 0, unklar: 0 }; if (!l.length) return aus;
       return schreiben("Kartenzahlungen gemeldet", (h) => { const { akte, buch, neu, satz, buchungen } = h, da = new Set(akte.records.map((r) => String(r.data.meldung || "")).filter(Boolean)); // auch herausgenommene: sie kommen nicht wieder
+        const merken = (id: string, m: Roh, laden: string) => Object.assign(satz(id).data, { meldung: m.id, gemeldet: laden, gemeldetUm: m.zeit });
         for (const m of [...l].sort((a, b) => a.zeit - b.zeit)) { if (da.has(m.id)) continue; const z = meldungLesen(m); if (!z) { aus.unklar++; continue; } if (z.tag < buch.start!.am) continue; da.add(m.id); const laden = z.laden || "Kartenzahlung";
           const frage = Object.entries(buch.offen).filter(([k, f]) => !buch.gesehen[k] && f.bon.cent === z.cent && !f.bon.rueckgabe && (f.bon.zahlart === "" || f.bon.zahlart === "karte") && (!f.bon.tag || Math.abs(tageZwischen(f.bon.tag, z.tag)) <= 1));
-          if (frage.length === 1) { const [k, f] = frage[0], r = zaehlen(h, k, { cent: -z.cent, wo: konto, titel: f.titel, am: f.bon.tag || z.tag }); satz(r.id).data.meldung = m.id; aus.angehaengt++; continue; }
+          // Dieselbe Zahlung war schon gemeldet? Dann nie still zählen und nie still weglassen: sie kommt dazu und die App fragt „Gehört das zusammen?“
+          const schon = nochmal(z, m.zeit, buchungen().filter((b) => b.wo === konto && b.cent < 0 && b.meldung).map((b) => { const d = satz(b.id).data; return { id: b.id, am: b.am, cent: b.cent, laden: d.gemeldet === undefined ? b.gegen || b.titel : String(d.gemeldet), zeit: Number(d.gemeldetUm) || 0 }; }));
+          if (frage.length === 1 && !schon) { const [k, f] = frage[0], r = zaehlen(h, k, { cent: -z.cent, wo: konto, titel: f.titel, am: f.bon.tag || z.tag }); merken(r.id, m, z.laden); aus.angehaengt++; continue; }
           const p = zurMeldung(z, buchungen().filter((b) => b.wo === konto && b.cent < 0 && !b.meldung && !b.umbuchung).map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` })));
-          if (p.id) { satz(p.id).data.meldung = m.id; aus.angehaengt++; continue; }
-          const e = { wo: konto, cent: -z.cent, titel: laden, gegen: laden, am: z.tag, stand: "vorgemerkt" as const }, r = neu("payment", { ...zahlung({ ...e, regel: regelZu(h, e) }), meldung: m.id, eingang: new Date(m.zeit).toISOString(), ...(p.offen ? { vielleicht: p.offen } : {}) }, "Portemonnaie"); aus.neu.push({ id: r.id, titel: laden, cent: -z.cent }); }
+          if (p.id && (!schon || p.klingt)) { merken(p.id, m, z.laden); aus.angehaengt++; continue; }
+          const e = { wo: konto, cent: -z.cent, titel: laden, gegen: laden, am: z.tag, stand: "vorgemerkt" as const }, r = neu("payment", { ...zahlung({ ...e, regel: schon ? undefined : regelZu(h, e) }), meldung: m.id, gemeldet: z.laden, gemeldetUm: m.zeit, eingang: new Date(m.zeit).toISOString(), ...(schon || p.offen ? { vielleicht: schon || p.offen } : {}) }, "Portemonnaie"); aus.neu.push({ id: r.id, titel: laden, cent: -z.cent }); }
         return aus; });
     },
     // ---------- Was habe ich gekauft ----------

@@ -43,6 +43,6 @@ final class BankAblage {
     private static void sichern(Context c, BankMeldungen m) throws Exception { AtomicFile a = new AtomicFile(datei(c)); byte[] b = m.schreiben(schluessel()); FileOutputStream o = a.startWrite(); try { o.write(b); a.finishWrite(o); } catch (Exception e) { a.failWrite(o); throw e; } }
     /** `von` ist die App, von der die Mitteilung kam: gilt sie nicht mehr als gewählt, wird nichts aufgehoben. */
     static void dazu(Context c, String von, CharSequence titel, CharSequence text, long zeit) { synchronized (SPERRE) { if (von == null || von.isEmpty() || !von.equals(paket(c))) return; try { BankMeldungen m; try { m = laden(c); } catch (Exception beschaedigt) { m = new BankMeldungen(); } if (m.dazu(titel, text, zeit)) sichern(c, m); } catch (Exception still) { /* nie ein Text ins Protokoll; der Kontoauszug bringt die Zahlung später */ } } }
-    static List<BankMeldungen.Eintrag> alle(Context c) { synchronized (SPERRE) { try { return laden(c).alle(); } catch (Exception e) { return Collections.emptyList(); } } }
+    static List<BankMeldungen.Eintrag> alle(Context c) { synchronized (SPERRE) { try { BankMeldungen m = laden(c); if (m.gesiebt) sichern(c, m); return m.alle(); } catch (Exception e) { return Collections.emptyList(); } } }
     static void weg(Context c, List<String> ids) throws Exception { synchronized (SPERRE) { BankMeldungen m = laden(c); if (m.weg(ids)) sichern(c, m); } }
 }
