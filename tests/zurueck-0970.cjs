@@ -1,0 +1,19 @@
+// Probe „Zurück zählt richtig“ (0.9.70, eigener Fund): Fenster, die kurz nacheinander zu- und aufgehen, brachten die Zählung der Zurück-Schritte durcheinander; die App-Seite konnte sich dabei selbst verlassen.
+//   A viele schnelle Wechsel mit verschiedenen Pausen: die Seite bleibt, die Zählung stimmt   B danach arbeitet Zurück wie immer: ein Fenster je Schritt, am Anfang bleibt die App offen
+// GEGEN=1 Stand bis 0.9.69 → rot. Server wie sonst (BASIS).
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'); const BASIS = process.env.BASIS || 'http://localhost:8765/', GEGEN = process.env.GEGEN || '';
+let gruen = 0; const rot = [], soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok || mehr === '' ? '' : ` – ${JSON.stringify(mehr).slice(0, 500)}`}`); };
+(async () => {
+  const b = await chromium.launch(); let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const tausch = (a, n) => { const t = js.split(a); if (t.length !== 2) throw new Error('Gegenprobe greift nicht: ' + a); js = t.join(n); };
+  if (GEGEN === '1') { tausch('if (!zur.wache || zur.still) return; const t = zurTiefe();', 'if (!zur.wache) return; const t = zurTiefe();'); tausch('zur.still = 1; history.go(-d);', 'zur.still++; history.go(-d);'); tausch('if (zur.still) { zur.still = 0; clearTimeout(zur.warte); zurAbgleich(); return; }', 'if (zur.still) { zur.still--; return; }'); }
+  const falsch = [], weg = []; let laeufe = 0;
+  const neu = async () => { const ctx = await b.newContext({ serviceWorkers:'block' }); if (GEGEN) await ctx.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:js })); const p = await ctx.newPage(); await p.goto(BASIS); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1'); await p.mouse.click(5, 400); await p.waitForTimeout(120); return { ctx, p }; };
+  for (const pause of [0, 0, 1, 1, 3, 3, 6, 6, 10, 20]) { laeufe++; const { ctx, p } = await neu(); try {
+      const r = await p.evaluate(async pause => { const w = ms => new Promise(r => setTimeout(r, ms)); for (let k = 0; k < 12; k++) { fenster('<p>Probe</p>'); await w(pause); zu(); await w(pause); } fenster('<p>bleibt</p>'); await w(500); const offen = { tiefe:zur.tiefe, still:zur.still, st:history.state && history.state.pa }; zu(); await w(500); return { offen, zu:{ tiefe:zur.tiefe, still:zur.still, st:history.state && history.state.pa } }; }, pause);
+      if (JSON.stringify(r) !== '{"offen":{"tiefe":1,"still":0,"st":1},"zu":{"tiefe":0,"still":0,"st":0}}') falsch.push([pause, r]); } catch (e) { weg.push([pause, e.message.slice(0, 80)]); } await ctx.close(); }
+  soll(`A ${laeufe} Läufe mit je 13 schnellen Wechseln: die App verlässt ihre Seite nie`, !weg.length, weg); soll('A und die Zählung stimmt danach', !falsch.length, falsch);
+  const { ctx, p } = await neu(); await p.evaluate(() => { fenster('<p>eins</p>'); }); await p.waitForTimeout(100); await p.evaluate(() => { s.ansicht = 'akten'; zeigen(); }); await p.waitForTimeout(150); const lage = () => p.evaluate(() => [!!document.getElementById('fensterort').innerHTML, s.ansicht, zur.tiefe]);
+  await p.goBack(); await p.waitForTimeout(200); const l1 = await lage(); await p.goBack(); await p.waitForTimeout(200); const l2 = await lage(); soll('B Zurück schließt erst das Fenster, dann geht es zur Startseite', JSON.stringify([l1, l2]) === JSON.stringify([[false, 'akten', 1], [false, 'start', 0]]), [l1, l2]);
+  await p.goBack().catch(() => {}); await p.waitForTimeout(250); soll('B am Anfang bleibt die App offen und sagt es', p.url().startsWith(BASIS) && /Du bist am Anfang/.test(await p.locator('#toast').textContent())); await ctx.close();
+  console.log(`Zurück: ${gruen} grün · ${rot.length} ROT`); await b.close(); process.exit(rot.length ? 1 : 0);
+})().catch(e => { console.log(`🔴 abgebrochen – ${e.message}`); process.exit(2); });

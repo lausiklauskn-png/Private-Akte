@@ -2,8 +2,9 @@
 // Echter Organizer im Rahmen der Akte, vier erfundene fertige Dateien mit Gerätekopie:
 //   A Fenster „Ordner in die Akte legen“ offen, dann abgebrochen → alle vier samt Kopie weiter im Organizer, nichts in der Akte
 //   B über den Knopf auf „Sortieren“ (dort verlor auch die ausgegebene 0.9.67): zwei von vier angehakt und abgelegt → genau diese zwei verlassen den Organizer, die anderen zwei bleiben mit Grund und Kopie
+//   D (0.9.70) ein Brief, der schon in der Akte liegt, kommt als `schonDa: true` zurück, ein neu abgelegter ohne diese Marke – beim Organizer im Rahmen angekommen
 //   C die Brücke wartet länger als ihre Frist, solange das Fenster offen ist
-// GEGEN=1: Akte antwortet wie bis 0.9.67 schon beim Öffnen des Fensters → rot. GEGEN=2: Brücke ohne „wartet“ → rot.
+// GEGEN=1: Akte antwortet wie bis 0.9.67 schon beim Öffnen des Fensters → rot. GEGEN=2: Brücke ohne „wartet“ → rot. GEGEN=3: ohne `schonDa` (0.9.69) → rot.
 // Vorher: python3 -m http.server 8765 im Repo-Ordner; dann node tests/organizer-antwort-0968.cjs
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -24,6 +25,7 @@ const IDB = `const idb = (db, store, modus, f) => new Promise((ok, nein) => { co
   const tausch = async (datei, muster, neu) => { const t = fs.readFileSync(path.join(__dirname, '..', datei), 'utf8'); if (!t.includes(muster)) throw new Error('Gegenprobe greift nicht'); await ctx.route(new RegExp(datei.replace(/[.]/g, '\\.') + '(\\?|$)'), r => r.fulfill({ contentType:'text/javascript', body:t.replace(muster, neu) })); };
   if (GEGEN === '1') await tausch('app.js', "      fOrdner();\n    } catch (err) { antwort({typ:'pa-organizer-angenommen'", "      ordAntwort.offen = null; antwort({typ:'pa-organizer-angenommen', id:d.id, ok:true, text:'liegt zur Auswahl bereit.'}); fOrdner();\n    } catch (err) { antwort({typ:'pa-organizer-angenommen'");
   if (GEGEN === '2') await tausch('rahmen/organizer-bruecke.js', 'd.typ === "pa-organizer-wartet"', 'd.typ === "aus"');
+  if (GEGEN === '3') await tausch('app.js', '...(schon ? { schonDa:true } : {}), ', '');
   // Die Frist der Brücke (120 s) in der Probe auf 3 s
   await ctx.addInitScript(kern => { try { localStorage.setItem('pa_do-kern-stand-v1', kern); localStorage.setItem('do-liste-offen-v1', JSON.stringify({ ordner:true, pruefen:true, fertig:true, arbeit:true })); } catch { /* egal */ } const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 120000 ? 3000 : ms, ...a); }, KERN);
   const p = await ctx.newPage(); const fehler = []; p.on('pageerror', e => fehler.push(e.message)); p.on('dialog', d => void d.accept());
@@ -61,6 +63,14 @@ const IDB = `const idb = (db, store, modus, f) => new Promise((ok, nein) => { co
   soll(s.liste.slice().sort().join() === 'Brief-3-Probe.txt,Brief-4-Probe.txt', `Abgelegtes verlässt den Organizer, nicht Angehaktes bleibt (${s.liste.join(', ')})`);
   soll(s.kopien.slice().sort().join() === 'Brief-3-Probe.txt,Brief-4-Probe.txt', `Ihre Kopien bleiben auch (${s.kopien.join(', ')})`);
   soll(s.gruende.length === 2 && s.gruende.every(g => /nicht angehakt/.test(g)), `Der Grund steht an der Datei (${JSON.stringify(s.gruende)})`);
+  // D: Brief 3 liegt unter anderem Namen schon in der Akte, Brief 4 nicht
+  await p.evaluate(async t => { await window.PrivateAkteTresor.ablegen(new File([t], 'Von-Hand-abgelegt-Probe.txt', { type:'text/plain' }), { bereich:'Versicherungen' }); }, ALTE[2].volltext);
+  await f.evaluate(() => { window.__antwort = null; addEventListener('message', e => { if (e.data && e.data.typ === 'pa-organizer-angenommen') window.__antwort = e.data; }); });
+  await uebergeben('sortieren', '[data-abschluss-knopf]'); await p.evaluate(() => { for (const h of document.querySelectorAll('.fenster input[name=d]')) h.checked = true; });
+  await p.locator('.fenster form[data-form=ordner] [type=submit]').click(); await f.waitForFunction(() => window.__antwort, null, { timeout:60000 });
+  const an = await f.evaluate(() => window.__antwort.je.map(x => ({ n:x.name, stand:x.stand, schonDa:x.schonDa, text:x.text }))), d3 = an.find(x => /-3-/.test(x.n)), d4 = an.find(x => /-4-/.test(x.n));
+  soll(d3 && d3.stand === 'abgelegt' && d3.schonDa === true && /^Lag schon/.test(d3.text), `Schon vorhandener Brief kommt als „lag schon da“ zurück (${JSON.stringify(d3)})`);
+  soll(d4 && d4.stand === 'abgelegt' && d4.schonDa === undefined && !d4.text, `Neu abgelegter Brief trägt die Marke nicht (${JSON.stringify(d4)})`);
   soll(!fehler.length, 'keine Seitenfehler: ' + fehler.join(' | '));
   if (process.env.FOTO) await p.screenshot({ path:process.env.FOTO });
   await b.close();

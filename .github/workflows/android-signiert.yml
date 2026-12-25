@@ -57,9 +57,12 @@ jobs:
           node --test tools/signing/test-identity.mjs tools/signing/test-unlock-file.mjs
           npm run sync:android
           node tools/native/test-native.mjs
+          node tools/native/test-paket.mjs --android
       - name: Unsignierte Release-APK bauen
         working-directory: android
         run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 assembleRelease   # Wiederholung nur bei HTTP 429
+      - name: Größe der APK
+        run: node tools/native/test-paket.mjs --apk android/app/build/outputs/apk/release/app-release-unsigned.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: unsigned-release-apk

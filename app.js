@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.69', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.70', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -139,7 +139,7 @@ const geld = { start:600, posten:[{t:'Monatsgeld November',b:600,w:'Haushalt'},{
 const s = { tipps: (() => { try { return localStorage.getItem(TIPPMERK) !== '1'; } catch { return true; } })(), ansicht:'start', bereich:null, frage:'', wahl:new Set(), reisen:0, offen:null, teil:'start', scan:false, zuDoc:null };
 const sprech = { sitzung:null, an:false, startet:false };
 /* Bedeutungssuche: geladen = Modell liegt geprüft auf dem Gerät; frage = ob die Zeile „Ja/Nein“ nach diesem „Finden“ zu sehen ist. */
-const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:'', sucht:false, treffer:[], zu:'' };
+const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:'', sucht:false, treffer:[], zu:'', nr:0, stufe:-1, bereiche:[], akkuLeer:false, fest:false, wartet:0, y0:0 };
 
 /* ---------- Helfer ---------- */
 let toastZeit;
@@ -313,11 +313,16 @@ function treffer(){
   const g = bed.zu === s.frage && T() && T().bedeutung.gelesen ? T().bedeutung.gelesen() : null;
   const stand = g ? `<p class="lesestand" id="lesestand">Inhalt gelesen bei ${g.unterlagen - g.ohneInhalt} von ${g.unterlagen} Unterlagen${g.ohneInhalt ? ' – bei den übrigen zählen nur Titel, Bereich und Notiz' : ''}.</p>` : '';
   if (!t.length && !e.length && !imText.length && !sinn.length) return `<div class="abschnitt"><div class="liste"><p class="leer">${bed.sucht ? 'Die Wörter finden nichts. Die Suche nach Bedeutung läuft noch …' + (bed.lage ? ' ' + esc(bed.lage) + '.' : '') : `Nichts gefunden zu „${esc(s.frage)}“. Versuch ein anderes Wort.`}</p></div></div>${stand}`;
+  // Steht das Gesuchte bei den Wort-Treffern nur nebenbei im Text und passt etwas dem Sinn nach klar besser, kommt das zuerst (0.9.70)
+  const naeheVon = new Map(bed.zu === s.frage ? bed.treffer.map(h => [h.id, h.naehe]) : []), neben = e.length + imText.length && sinn.length && T().suchRang ? [...e.filter(d => es.teil || !T().suchRang(s.frage, d)), ...imText.map(x => x.d)] : [];
+  const vorn = neben.length && sinn[0].h.naehe !== null && sinn[0].h.naehe > Math.max(0, ...neben.map(d => naeheVon.get(d.id) || 0)) + 0.1 ? new Set(neben.map(d => d.id)) : null;
+  const wortTeil = (e, imText, kopf, id) => !e.length && !imText.length ? '' : `<div class="abschnitt" id="${id}"><h2>${kopf} <span>${e.length + imText.length} Treffer</span>${es.teil && e.length ? teil : ''}</h2><div class="liste">${e.slice(0, trefferZeig()).map(d => echtZeile(d)).join('')}${imText.slice(0, trefferZeig()).map(x => echtZeile(x.d, 'im Text gefunden', x.h)).join('')}${Math.max(e.length, imText.length) > trefferZeig() ? '<button class="zeile emehr" data-a="treffer-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>' : ''}</div></div>`;
   const b = new Set(t.map(d=>d.bereich)).size, teil = '<span>nicht alle Wörter passen</span>';
-  return `${e.length || imText.length ? `<div class="abschnitt" id="echt-treffer"><h2>Deine Unterlagen <span>${e.length + imText.length} Treffer</span>${es.teil && e.length ? teil : ''}</h2><div class="liste">${e.slice(0, trefferZeig()).map(d => echtZeile(d)).join('')}${imText.slice(0, trefferZeig()).map(x => echtZeile(x.d, 'im Text gefunden', x.h)).join('')}${Math.max(e.length, imText.length) > trefferZeig() ? '<button class="zeile emehr" data-a="treffer-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>' : ''}</div></div>` : ''}
+  return `${vorn ? wortTeil(e.filter(d => !vorn.has(d.id)), [], 'Deine Unterlagen', 'echt-treffer') : wortTeil(e, imText, 'Deine Unterlagen', 'echt-treffer')}
    ${t.length ? `<div class="abschnitt" id="beispiel-treffer"><h2>${t.length} ${t.length===1?'Beispiel':'Beispiele'} <span>aus ${b} ${b===1?'Bereich':'Bereichen'} · anhaken zum Sammeln</span>${t.teil ? teil : ''}</h2>
    <div class="liste">${t.map(d => docZeile(d,{haken:true})).join('')}</div>${s.wahl.size?`<div class="leiste"><span>${s.wahl.size} gesammelt</span><button class="knopf" data-a="mappe">Mappe öffnen ${ic('pfeil')}</button></div>`:''}</div>` : ''}
    ${sinn.length ? `<div class="abschnitt" id="sinn-treffer"><h2>Passt vielleicht dem Sinn nach <span>deine Unterlagen · die Zahl ist die Nähe zur Frage, 0 heißt fremd</span></h2><div class="liste">${sinn.map(x => echtZeile(x.d, x.h.naehe === null ? 'dem Sinn nach' : 'dem Sinn nach · ' + x.h.naehe.toFixed(2).replace('.', ','), x.h)).join('')}</div></div>` : ''}
+   ${vorn ? wortTeil(e.filter(d => vorn.has(d.id)), imText, 'Kommt im Text vor', 'neben-treffer') : ''}
    ${stand}`;
 }
 /* Abschnitte der Startseite als Knopf, eingeklappt (Klaus 18.11.: bei 100 Unterlagen wird die Seite sonst endlos). Offen/zu wird gemerkt. */
@@ -387,15 +392,21 @@ const NEU_TAGE = 30;
 function zuletztBearbeitet(){ try { const m = JSON.parse(localStorage.getItem('pa_zuletzt_bearbeitet_v1') || 'null'); const d = m && (echt.liste || []).find(x => x.id === m.id); return d ? { d, zeit: m.zeit } : null; } catch { return null; } }
 function neuUnbearbeitet(){ const grenze = Date.now() - NEU_TAGE * 864e5, zb = zuletztBearbeitet();
   return offenEinordnen().filter(d => (!d.addedAt || Date.parse(d.addedAt) >= grenze) && (!zb || zb.d.id !== d.id)).sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || ''))); }
+/* Frisch Abgelegtes (0.9.70: nach 556 abgelegten Unterlagen stand hier „nichts Neues“, weil sie schon eingeordnet waren): die Unterlagen des jüngsten Tages, höchstens eine Woche alt. */
+function frischAbgelegt(){ const l = echt.liste || []; let j = ''; for (const d of l) if ((d.addedAt || '') > j) j = d.addedAt; if (!j || Date.now() - Date.parse(j) > 7 * 864e5) return null; const tag = tagVon(j), dran = l.filter(d => d.addedAt && tagVon(d.addedAt) === tag), h = tagHeute();
+  return { n:dran.length, d:dran.reduce((a, b) => (b.addedAt > a.addedAt ? b : a)), wann:tag === h ? 'heute' : tag === tagVon(new Date(Date.now() - 864e5).toISOString()) ? 'gestern' : echtDatum(tag) }; }
+const tagVon = iso => { const d = new Date(iso), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 function akFelder(){
   if (echt.liste === null || echt.fehler) return '<div id="ak-felder"></div>';
-  const n = echt.naechstes || [], zb = zuletztBearbeitet(), neu = neuUnbearbeitet();
+  const n = echt.naechstes || [], zb = zuletztBearbeitet(), neu = neuUnbearbeitet(), fr = frischAbgelegt();
   const termin = x => `<button class="ak-jetzt-k" data-a="kal-tag" data-tag="${esc(x.tag)}" data-id="${esc(x.id)}" data-jetzt-art="${esc(x.marke)}"><span class="ak-marke m-${esc(x.marke)}">${AK_MARKE[x.marke] || 'offen'}</span><b>${esc(x.titel)}</b><small>${esc(x.detail || '')}</small></button>`;
   return `<div id="ak-felder">
    <div class="ak-jetzt" data-als-naechstes><span class="ak-feld-kopf">Als Nächstes</span>${n.length ? `<div class="ak-jetzt-reihe">${n.map(termin).join('')}</div><button class="ak-alle" data-a="kalender-alle">alle ansehen ${ic('weiter')}</button>` : '<span class="ak-leer">nichts offen</span>'}</div>
    ${zb ? `<button class="ak-feld" data-a="echt-auf" data-id="${esc(zb.d.id)}" data-zuletzt-bearbeitet><span class="ak-feld-kopf">Zuletzt bearbeitet</span><span class="t"><b>${esc(echtTitel(zb.d))}</b> · ${esc(zb.d.category || 'Sonstiges')} · ${echtDatum(zb.zeit)}</span>${ic('weiter')}</button>`
+        : fr ? `<button class="ak-feld" data-a="echt-auf" data-id="${esc(fr.d.id)}" data-zuletzt-bearbeitet><span class="ak-feld-kopf">Zuletzt abgelegt</span><span class="t"><b>${esc(echtTitel(fr.d))}</b> · ${esc(fr.d.category || 'Sonstiges')} · ${fr.wann}</span>${ic('weiter')}</button>`
         : `<div class="ak-feld leer" data-zuletzt-bearbeitet><span class="ak-feld-kopf">Zuletzt bearbeitet</span><span class="ak-leer">noch nichts</span></div>`}
-   ${neu.length ? `<button class="ak-feld" data-a="geh" data-zu="eingang" data-neu-feld><span class="ak-feld-kopf neu">Neu</span><span class="t"><b>${neu.length}</b> · ${esc(echtTitel(neu[0]))}${neu.length > 1 ? ' …' : ''}</span>${ic('weiter')}</button>`
+   ${fr && fr.n > neu.length ? `<button class="ak-feld" data-a="echt-neueste" data-neu-feld><span class="ak-feld-kopf neu">Neu</span><span class="t"><b>${fr.n} neue ${fr.n === 1 ? 'Unterlage' : 'Unterlagen'}</b> · ${fr.wann}${neu.length ? ` · ${neu.length} im Eingang` : ''}</span>${ic('weiter')}</button>`
+    : neu.length ? `<button class="ak-feld" data-a="geh" data-zu="eingang" data-neu-feld><span class="ak-feld-kopf neu">Neu</span><span class="t"><b>${neu.length}</b> · ${esc(echtTitel(neu[0]))}${neu.length > 1 ? ' …' : ''}</span>${ic('weiter')}</button>`
         : `<div class="ak-feld leer" data-neu-feld><span class="ak-feld-kopf">Neu</span><span class="ak-leer">nichts Neues</span></div>`}
   </div>`;
 }
@@ -439,6 +450,12 @@ function bereicheOrdnen(g, l){
   return g.slice().sort(name);
 }
 document.addEventListener('change', ev => { if (ev.target && ev.target.id === 'bereiche-sort') { merkSchreiben('pa_bereiche_sort_v1', ev.target.value); mainZeigen(); } });
+/* Alle Kacheln gleich groß (0.9.70, Klaus 25.12.2026: „Hauptsache, die Button haben alle dieselbe Größe“). Der Name hat höchstens zwei Zeilen: erst Trennung an der Silbe (`TRENNEN` für die
+   langen festen Wörter, sonst der Browser), dann kleinere Schrift, dann der feste Kurzname; der volle Name steht im title und im aria-label. */
+/* Zwei Stufen: auf Geräten mit breiter Schrift reicht der erste Kurzname nicht (im Prüflauf mit anderer Schrift aufgefallen). */
+const BEREICH_KURZ = { 'Familie & persönliche Dokumente':['Familie & pers. Dokumente', 'Familie & Persönliches'], 'Einkäufe, Rechnungen & Garantien':['Einkäufe, Rechn. & Garantien', 'Einkäufe & Garantien'], 'Rente, Arbeit & Sozialversicherung':['Rente, Arbeit & Sozialvers.', 'Rente & Arbeit'], 'Erbschaft, Vollmachten & Vorsorge':['Erbschaft, Vollm. & Vorsorge', 'Erbschaft & Vorsorge'], 'Technik, Geräte & Reparaturen':['Technik, Geräte & Rep.', 'Technik & Geräte'] };
+const TRENNEN = [['Sozialversicherung','Sozial\u00adversicherung'], ['Versicherungen','Versiche\u00adrungen'], ['persönliche','persön\u00adliche'], ['Reparaturen','Repara\u00adturen'], ['Abonnements','Abonne\u00adments'], ['Rechnungen','Rech\u00adnungen'], ['Versorgung','Versor\u00adgung'], ['Grundstück','Grund\u00adstück'], ['Vollmachten','Voll\u00admachten']];
+const bereichName = b => esc(TRENNEN.reduce((s, [w, x]) => s.split(w).join(x), b));
 function bereicheKacheln(){
   const l = echt.liste || [];
   const zahl = new Map(); for (const d of l) { const k = kanonBereich(d.category); zahl.set(k, (zahl.get(k) || 0) + 1); }
@@ -446,7 +463,7 @@ function bereicheKacheln(){
   const leer = GRUNDBEREICHE.filter(b => ![...zahl.keys()].some(k => bereichKern(k) === bereichKern(b))).map(b => [b, 0]);
   const g = bereicheOrdnen([...voll, ...leer], l); // Klaus 23.11.: ab Werk nach dem Alphabet; 02.12.: wählbar (P20b)
   const art = bereicheSort();
-  return `<div class="abschnitt" id="bereiche" data-block="bereiche"><h2 class="zieh-kopf">Bereiche <span>${g.length}</span><select class="bsort" id="bereiche-sort" aria-label="Bereiche ordnen" data-tipp="Bereiche ordnen – oder lange drücken und ziehen">${BEREICHE_SORT.map(([k, t]) => `<option value="${k}" ${k === art ? 'selected' : ''}>${t}</option>`).join('')}</select></h2><div class="kacheln bereichsraster" data-zieh-gruppe="bereiche">${g.map(([b, n], i) => `<button class="kachel${n ? '' : ' leer'}" style="--a:${KFARBE[i % 6][0]};--b:${KFARBE[i % 6][1]}" data-a="echt-bereich" data-k="${esc(b)}" data-zieh="${esc(b)}"><span class="tupfer eckig">${ic('akten')}</span><span><strong>${esc(b)}</strong><small>${n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}` : 'noch leer'}</small></span></button>`).join('')}</div></div>`;
+  return `<div class="abschnitt" id="bereiche" data-block="bereiche"><h2 class="zieh-kopf">Bereiche <span>${g.length}</span><select class="bsort" id="bereiche-sort" aria-label="Bereiche ordnen" data-tipp="Bereiche ordnen – oder lange drücken und ziehen">${BEREICHE_SORT.map(([k, t]) => `<option value="${k}" ${k === art ? 'selected' : ''}>${t}</option>`).join('')}</select></h2><div class="kacheln bereichsraster" data-zieh-gruppe="bereiche">${g.map(([b, n], i) => `<button class="kachel${n ? '' : ' leer'}" style="--a:${KFARBE[i % 6][0]};--b:${KFARBE[i % 6][1]}" data-a="echt-bereich" data-k="${esc(b)}" data-zieh="${esc(b)}" title="${esc(b)}" aria-label="${esc(b)}, ${n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}` : 'noch leer'}"><span class="tupfer eckig">${ic('akten')}</span><span><strong data-name="${esc(b)}">${bereichName(b)}</strong><small>${n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}` : 'noch leer'}</small></span></button>`).join('')}</div></div>`;
 }
 /* ---------- Akten (0.7.0, Klaus 18.11., Antworten A–D ja) ----------
    Datei = Rohmaterial (bleibt im Datei-Organizer), Unterlage = in die Akte gelegt, Akte = ein Fach mit Namen, einer Person zugeordnet
@@ -1562,6 +1579,7 @@ Object.assign(A, {
  'akte-auf': e => { s.ansicht = 'akten'; const k = e.dataset.id || null; s.bereich = s.bereich === k && k && !k.includes('|') ? null : k; echt.zeig = ECHT_SEITE; zeigen(); },
  'beispiel-an': async e => { e.disabled = true; try { const r = await T().akten.beispielAnlegen(); await echtLaden(); toast(`Beispielfamilie angelegt: ${r.personen} erfundene Personen, ${r.unterlagen} Unterlagen zugeordnet.`); } catch (err) { toast(fehlerText(err)); } },
  'beispiel-weg': async e => { if (!confirm('Die erfundene Beispielfamilie und ihre Akten herausnehmen? Die Unterlagen bleiben.')) return; e.disabled = true; try { await T().akten.beispielEntfernen(); s.bereich = null; await echtLaden(); toast('Beispielfamilie entfernt. Die Unterlagen sind unverändert.'); } catch (err) { toast(fehlerText(err)); } }, 'akte-fuellen': e => fAkteFuellen(e.dataset.id),
+ 'echt-neueste': () => { try { localStorage.setItem('pa_sort', 'neu'); localStorage.setItem('pa_sort_ab', '0'); } catch { /* gilt dann nicht */ } klapp.echt = 1; echt.knoten = null; echt.zeig = ECHT_SEITE; mainZeigen(); const o = $('echt'); if (o) o.scrollIntoView({block:'start'}); },
  'echt-bereich': e => { try { localStorage.setItem('pa_sort', 'bereich'); } catch { /* gilt dann nicht */ } klapp.echt = 1; klapp.ebaum = 1; echt.knoten = e.dataset.k; echt.auf.add(e.dataset.k); echt.zeig = ECHT_SEITE; mainZeigen(); const o = $('aktenschrank') || $('echt'); if (o) o.scrollIntoView({block:'start'}); },
 });
 /* ---------- Ordner in die Akte legen (Klaus 17.11.): ein im Datei-Organizer sortierter Ordner kommt mit seiner Einordnung herein ---------- */
@@ -1575,7 +1593,8 @@ const ordLegenText = n => `${n} ${n === 1 ? 'Datei' : 'Dateien'} in die Akte leg
 function ordLegenZaehlen(f){ if (!f) return; const n = f.querySelectorAll('input[name=d]:checked').length, frei = f.querySelectorAll('input[name=d]:not(:disabled)').length;
   const k = f.querySelector('[data-ord-legen]'); if (k) k.textContent = ordLegenText(n); const z = f.querySelector('[data-ord-zahl]'); if (z) z.textContent = `${n} angehakt`;
   const w = f.querySelector('[data-ord-weg]'), weg = tresorEing.fuer && tresorEing.fuer === ord.stuecke ? [...f.querySelectorAll('.ordzeile')].filter(x => { const h = x.querySelector('input[name=d]'); return h && !h.checked && !x.querySelector('[data-ord-offen]'); }).length : 0;
-  if (w) { w.hidden = !weg || !n; w.querySelector('b').textContent = `${weg} nicht angehakt`; w.querySelector('span').textContent = weg === 1 ? 'Diese Datei kommt nach dem Ablegen nicht wieder.' : 'Diese Dateien kommen nach dem Ablegen nicht wieder.'; }
+  if (w) { w.hidden = !weg || !n; w.querySelector('b').textContent = `${weg} nicht angehakt`; w.querySelector('span').textContent = `${weg === 1 ? 'Diese Datei kommt' : 'Diese Dateien kommen'} nach dem Ablegen nicht wieder. ${tresorEing.quelle === 'familienakte' ? (weg === 1 ? 'Sie bleibt in der Familienakte und ist' : 'Sie bleiben in der Familienakte und sind') : weg === 1 ? 'Sie ist' : 'Sie sind'} über „Noch einmal holen“ erreichbar.`; }
+  { const o = f.querySelector('[data-ord-offene]'), rest = frei - n; if (o) { o.hidden = !rest || !n; o.textContent = f.classList.contains('nur-offene') ? 'Alle zeigen' : `${rest} nicht angehakt · Ansehen`; if (o.hidden && f.classList.contains('nur-offene')) f.classList.remove('nur-offene'); } }
   const a = f.querySelector('[data-ord-alle]'); if (a) { a.checked = frei > 0 && n === frei; a.indeterminate = n > 0 && n < frei; } ordAktenZeigen(f); }
 /* Neue Akten vorher nennen (0.9.69): „n Akten werden neu angelegt: … · Ansehen“, je Akte abwählbar. Gerechnet wird für das Angehakte (`aktenPlan`); vorhandene Akten gleichen Namens werden wie bisher genommen. */
 const ordNeueAkten = f => { const t = T().organizer; return ord.offeneAkten ? t.aktenPlan([...f.querySelectorAll('input[name=d]:checked')].map(i => i.value), ord.offeneAkten).neu : []; };
@@ -1587,6 +1606,7 @@ document.addEventListener('change', ev => { const f = ev.target.closest && ev.ta
   if (ev.target.matches('[data-ord-alle]')) f.querySelectorAll('input[name=d]:not(:disabled)').forEach(i => { i.checked = ev.target.checked; });
   if (ev.target.matches('[data-ord-akte]')) { const n = ev.target.dataset.ordAkte; if (ev.target.checked) ord.aktenAus.delete(n); else ord.aktenAus.add(n); ordAktenZeigen(f); const neu = f.querySelector(`[data-ord-akte="${CSS.escape(n)}"]`); if (neu) neu.focus(); }
   if (ev.target.name === 'd' || ev.target.matches('[data-ord-alle]')) ordLegenZaehlen(f); });
+A['ord-offene'] = e => { const f = e.closest('form'); f.classList.toggle('nur-offene'); f.querySelector('.ordliste').scrollTop = 0; ordLegenZaehlen(f); };
 A['ord-alle'] = e => { const f = e.closest('form'); f.querySelectorAll('input[name=d]:not(:disabled)').forEach(i => { i.checked = true; }); ordLegenZaehlen(f); };
 /* Fenster „Ordner in die Akte legen“ (Organizer-Übergabe, Pro-Tresor, Ordner): „ähnlich wie … in der Akte“ an der Zeile (0.9.26, Punkt 12/12a) –
    Auge (die in der Akte ansehen) · Beide behalten · Weglassen (Haken ab). Zu große Dateien (Punkt 3): ohne Haken, mit „Löschen“ – die Datei
@@ -1611,20 +1631,21 @@ function fOrdner(){
     const stand = offen ? `<b class="ord-offen" data-ord-offen title="${esc(x.offen)} – im Organizer bestätigen"><span class="ord-frage" aria-hidden="true">?</span> ${esc(ordKurz(x.offen))}</b> · `
       : ord.index ? '<b class="ord-ok" data-ord-ok title="Im Organizer bestätigt" aria-label="bestätigt">✓</b> ' : '';
     return `<label class="ordzeile" data-ord="${esc(x.name)}"><input type="checkbox" class="haken" name="d" value="${esc(x.name)}" ${an(x) ? 'checked' : ''} ${x.zuGross || offen ? 'disabled' : ''} aria-label="${esc(x.name)} übernehmen">
-    <span class="mitte"><strong title="${esc(x.name.replace(/∕/g, '/'))}">${esc(x.name.replace(/∕/g, '/'))}</strong><small class="ord-unter">${stand}${[x.art, x.datum ? echtDatum(x.datum) : '', echtGroesse(x.groesse)].filter(Boolean).map(esc).join(' · ')}</small>${x.originalZu ? '<small data-ord-original>Original der bearbeiteten Fassung</small>' : x.fassungVon ? '<small data-ord-fassung>Bearbeitete Fassung</small>' : ''}${x.warnung ? `<small class="warn">${esc(x.warnung)}</small>` : ''}${x.zuGross ? `<small><b class="warn" data-zu-gross>Zu groß für den Tresor (höchstens ${echtGroesse(T().hoechstBytes)})</b> <button type="button" class="knopf hell klein rot" data-a="ord-loeschen" data-name="${esc(x.name)}">Löschen</button></small>` : ''}${ordAehnlich(x) ? `<small>${ordAehnlich(x)}</small>` : ''}</span>
+    <span class="mitte"><strong title="${esc(x.name.replace(/∕/g, '/'))}">${esc(x.titel || x.name.replace(/∕/g, '/'))}</strong><small class="ord-unter">${stand}${(x.titel ? [x.name.replace(/∕/g, '/'), echtGroesse(x.groesse)] : [x.art, x.datum ? echtDatum(x.datum) : '', echtGroesse(x.groesse)]).filter(Boolean).map(esc).join(' · ')}</small>${x.originalZu ? '<small data-ord-original>Original der bearbeiteten Fassung</small>' : x.fassungVon ? '<small data-ord-fassung>Bearbeitete Fassung</small>' : ''}${x.warnung ? `<small class="warn">${esc(x.warnung)}</small>` : ''}${x.zuGross ? `<small><b class="warn" data-zu-gross>Zu groß für den Tresor (höchstens ${echtGroesse(T().hoechstBytes)})</b> <button type="button" class="knopf hell klein rot" data-a="ord-loeschen" data-name="${esc(x.name)}">Löschen</button></small>` : ''}${ordAehnlich(x) ? `<small>${ordAehnlich(x)}</small>` : ''}</span>
     ${mehr ? `<span class="ord-mehr" data-ord-mehr="${esc(mehr)}">${infoI(mehr)}</span>` : ''}<select class="feld schmal" name="b" data-name="${esc(x.name)}" aria-label="Bereich für ${esc(x.name)}">${[...new Set([x.bereich || 'Sonstiges', ...wahl].filter(Boolean))].map(b => `<option ${b === (x.bereich || 'Sonstiges') ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></label>`; };
   const frei = holen.filter(x => !x.zuGross && x.bestaetigt !== false).length;
   const erkl = ord.index ? 'Die Einordnung kommt aus dem Datei-Organizer. Du kannst den Bereich je Datei ändern oder Dateien abwählen. In die Akte geht nur, was im Organizer bestätigt ist; Fotos, Werbung und Unklares sind ab Werk nicht angehakt.'
     : `In diesem Ordner liegt keine Einordnung aus dem Datei-Organizer${ord.grund ? ' (' + ord.grund + ')' : ''}. Die Dateien kommen nach „Sonstiges“, wenn du nichts anderes wählst.`;
   fenster(`${fk('Ordner in die Akte legen', esc(ord.ordner))}
    ${holen.length ? `<form data-form="ordner"><div class="ord-kopf" id="ord-wahl"><label class="ord-alle"><input type="checkbox" class="haken" data-ord-alle ${frei && angehakt === frei ? 'checked' : ''} ${frei ? '' : 'disabled'} aria-label="Alle freien Dateien anhaken"> Alle</label>
-      <span data-ord-zahl>${angehakt} angehakt</span>${offenN ? ` · <b class="ord-offen" data-ord-offen-zahl title="Im Organizer bestätigen, dann neu übergeben">${offenN} im Organizer noch nicht bestätigt</b>` : ''}${doppelt ? ` · ${doppelt} doppelt` : ''}${infoI(erkl + (doppelt ? ` ${doppelt} doppelte ${doppelt === 1 ? 'Datei bleibt' : 'Dateien bleiben'} im Ordner.` : ''))}</div>
+      <span data-ord-zahl>${angehakt} angehakt</span><button type="button" class="ord-link" data-a="ord-offene" data-ord-offene hidden></button>${offenN ? ` · <b class="ord-offen" data-ord-offen-zahl title="Im Organizer bestätigen, dann neu übergeben">${offenN} im Organizer noch nicht bestätigt</b>` : ''}${doppelt ? ` · ${doppelt} doppelt` : ''}${infoI(erkl + (doppelt ? ` ${doppelt} doppelte ${doppelt === 1 ? 'Datei bleibt' : 'Dateien bleiben'} im Ordner.` : ''))}</div>
     <label class="ordakte">Akte für alle <input class="feld schmal" name="akte" list="ord-akten" maxlength="120" placeholder="darf leer bleiben" autocomplete="off"></label><datalist id="ord-akten">${AK().akten.map(a => `<option value="${esc(a.titel)}">`).join('')}</datalist>
     <div class="ord-akten" data-ord-akten hidden><span></span> · <button type="button" class="ord-link" data-a="ord-akten" aria-expanded="false">Ansehen</button><div data-ord-aktenliste hidden></div></div>
     <div class="liste ordliste">${holen.map(zeile).join('')}</div>
     ${tresorEing.fuer === ord.stuecke && tresorEing.stoerung ? `<p class="ord-weg" data-ord-unlesbar><b>${esc(tresorEing.stoerung)}</b> · bleibt im Pro-Tresor</p>` : ''}
-    <p class="ord-weg" data-ord-weg hidden><b></b> · <span></span></p><p class="lesestand" id="ord-stand"></p>
-    <div class="reihe"><button class="knopf gruen" type="submit" data-ord-legen>${ordLegenText(angehakt)}</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>`
+    <p class="ord-weg" data-ord-weg hidden><b></b> · <span></span></p>
+    <div class="ord-fuss"><div class="ord-lauf" data-ord-lauf hidden><div class="ord-balken" role="progressbar" aria-valuemin="0"><i></i></div><p data-ord-rest></p></div><p class="lesestand" id="ord-stand"></p>
+    <div class="reihe"><button class="knopf gruen" type="submit" data-ord-legen>${ordLegenText(angehakt)}</button><button class="knopf hell" type="button" data-a="zu" data-ord-ab>Abbrechen</button></div></div></form>`
    : '<p class="leer">In diesem Ordner liegt nichts zum Übernehmen.</p>'}`, 'leser');
   ordLegenZaehlen(document.querySelector('form[data-form=ordner]'));
 }
@@ -1689,7 +1710,7 @@ async function tresorEingangHolen(fragen, nochmal, einmal){
       if (istIndex(e.vertrag)) { const txt = await (await hol(e)).text(); idxE.push(e); try { if (JSON.parse(txt).format === 'datei-organizer-index') index = txt; } catch { /* keine Sortierung */ } }
       else { const n = flach(e.vertrag.name), l = da.get(n); if (l) l.push(e); else da.set(n, [e]); }
     }
-    Object.assign(tresorEing, { da, index:idxE, fuer:null, daEinmal:!!einmal });
+    Object.assign(tresorEing, { da, index:idxE, fuer:null, daEinmal:!!einmal, quelle:(idx || dran[0]).vertrag.quelle });
     if (!da.size) { await tresorQuittieren([]); return; }
     Object.assign(ord, T().organizer.ausTresor(`${einmal ? `${da.size} ${da.size === 1 ? 'Brief' : 'Briefe'} gefunden · ` : ''}${idx && idx.vertrag.quelle === 'familienakte' ? 'Familienakte' : 'Datei-Organizer'} (${einmal ? 'aus ' + (z.ort || 'einem anderen Tresor') : 'Pro-Tresor'})`, index,
       [...da.values()].map(([e]) => ({ pfad:e.vertrag.name, groesse:e.vertrag.groesse, sha256:e.vertrag.sha256 })), n => hol(da.get(flach(n))[0])));
@@ -1713,24 +1734,58 @@ A['gleich-keine'] = async () => { const g = echt.gleich; if (!g) return; const i
 A['gleich-zurueck'] = async () => { const ids = echt.gleichWeg; if (!ids) return; const los = arbeitet('Holt zurück …'); try { await T().kalender.statusSetzen(ids, 'offen'); gleichMerken({eintraege:ids.map(id => ({id}))}); echt.gleichWeg = null; } catch (err) { toast(fehlerText(err)); } finally { los(); } await echtLaden(); };
 A['tresor-holen'] = () => { zu(); return tresorEingangHolen(true); };
 A['ordner-import'] = async () => {
+  if (ord.laeuft) { toast('Die Akte legt gerade noch ab. Danach geht der nächste Ordner.'); return; } /* 0.9.70: ein zweiter Ordner ersetzte sonst die Quelle des laufenden Ablegens */
   try { const r = await T().organizer.waehlen(); Object.assign(ord, r); fOrdner(); }
   catch (err) { if (!(err && err.name === 'AbortError')) toast(fehlerText(err)); }
 };
 /* Nach dem Ablegen (0.9.69): wo liegen sie? Bleibt stehen, bis man hinspringt, schließt oder anderswo weitermacht; ein Tipp auf den Bereich öffnet ihn unter „Deine Unterlagen“. */
-function ordFertig(r){ const alt = $('ord-fertig'); if (alt) alt.remove(); const ids = new Set(r.ids), je = new Map(); for (const d of echt.liste || []) if (ids.has(d.id)) { const b = kanonBereich(d.category); je.set(b, (je.get(b) || 0) + 1); } if (!je.size) return;
+function ordFertig(r, o = {}){ ordFertigZu(); const ids = new Set(r.ids), je = new Map(); for (const d of echt.liste || []) if (ids.has(d.id)) { const b = kanonBereich(d.category); je.set(b, (je.get(b) || 0) + 1); }
+  // 0.9.70: bleibt stehen, bis man sie schließt oder in einen Bereich springt, und nennt schon Vorhandenes mit Namen, Gescheitertes mit Grund und Angehaltenes
+  const mehr = [], liste = (kopf, l) => l.length > 2 ? `<details><summary>${kopf}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>` : `<p>${kopf}: ${l.join(' · ')}</p>`, gleich = r.schon.filter(x => x.gleich), wieder = r.schon.filter(x => !x.gleich);
+  if (o.angehalten) mehr.push(`<p data-ordf-halt><b>Angehalten.</b> ${esc(o.angehalten)}</p>`);
+  if (gleich.length) mehr.push(`<div data-ordf-gleich>${liste(gleich.length === 1 ? '1 Datei war doppelt (gleicher Inhalt) und liegt nur einmal in der Akte' : `${gleich.length} Dateien waren doppelt (gleicher Inhalt) und liegen nur einmal in der Akte`, gleich.map(x => x.name === x.titel ? `„${esc(x.name)}“` : `„${esc(x.name)}“ = „${esc(x.titel)}“`))}</div>`);
+  if (wieder.length) mehr.push(`<div data-ordf-wieder>${liste(wieder.length === 1 ? '1 Brief lag schon in der Akte, seine Angaben sind aktualisiert' : `${wieder.length} Briefe lagen schon in der Akte, ihre Angaben sind aktualisiert`, wieder.map(x => `„${esc(x.titel)}“`))}</div>`);
+  if (r.fehler.length) mehr.push(`<div data-ordf-fehler>${liste(`<b>Nicht geklappt: ${r.fehler.length}</b>`, r.fehler.map(esc))}</div>`);
+  if (!je.size && !mehr.length) return;
   const m = document.createElement('div'); m.id = 'ord-fertig'; m.className = 'kopie-meldung'; m.setAttribute('role', 'status'); const n = [...je.values()].reduce((a, x) => a + x, 0);
-  m.innerHTML = `<b>${n} ${n === 1 ? 'Datei liegt' : 'Dateien liegen'} in</b><span class="ordf-wo">${[...je].sort((a, b) => b[1] - a[1]).map(([b, z]) => `<button class="knopf hell klein" data-a="ord-wo" data-k="${esc(b)}">${esc(b)} <small>${z}</small></button>`).join('')}</span><button class="rund" data-a="ord-wo-zu" aria-label="Ausblenden">${ic('zu')}</button>`; document.body.append(m); }
-document.addEventListener('click', ev => { if (!ev.target.closest('#ord-fertig')) A['ord-wo-zu'](); }); // wer anderswo weitermacht, braucht sie nicht mehr
-A['ord-wo-zu'] = () => { const m = $('ord-fertig'); if (m) m.remove(); };
-A['ord-wo'] = e => { A['ord-wo-zu'](); zu(); if ($('rahmenort').innerHTML) rahmenZu(); s.frage = ''; s.bereich = null; s.ansicht = 'start'; zeigen(); A['echt-bereich'](e); };
+  m.innerHTML = `<b data-kurz="${o.angehalten ? 'Angehalten' : n ? `✓ ${n} abgelegt` : 'Nichts abgelegt'}${r.fehler.length ? ` · ${r.fehler.length} nicht` : ''}">${n ? `${n} ${n === 1 ? 'Datei liegt' : 'Dateien liegen'} in` : 'Nichts abgelegt'}</b><span class="ordf-wo">${[...je].sort((a, b) => b[1] - a[1]).map(([b, z]) => `<button class="knopf hell klein" data-a="ord-wo" data-k="${esc(b)}">${esc(b)} <small>${z}</small></button>`).join('')}</span><button class="rund" data-a="ord-wo-zu" aria-label="Schließen">${ic('zu')}</button><button class="ord-link ordf-auf" data-a="ordf-auf">Ansehen</button>${mehr.length ? `<div class="ordf-mehr">${mehr.join('')}</div>` : ''}`; document.body.append(m);
+  ordf.hoehe = new ResizeObserver(() => document.documentElement.style.setProperty('--ordf-h', m.offsetHeight + 'px')); ordf.hoehe.observe(m); }
+const ordf = { hoehe:null };
+/* Läuft die Sicherung noch, wandert ihre Zeile beim Schließen aus der Schlussmeldung heraus und bleibt zu sehen. */
+function ordFertigZu(){ const m = $('ord-fertig'); if (!m) return; const s2 = m.querySelector('#sich-lauf'); m.remove(); if (ordf.hoehe) ordf.hoehe.disconnect(); if (s2 && sichLauf.an) { s2.className = 'kopie-meldung'; document.body.append(s2); } }
+A['ord-wo-zu'] = ordFertigZu;
+/* Wer anderswo tippt, behält die Meldung als schmalen Streifen: sie verdeckt nichts mehr und lässt sich wieder öffnen (0.9.70). */
+A['ordf-auf'] = () => { const m = $('ord-fertig'); if (m) m.classList.remove('klein'); };
+document.addEventListener('click', ev => { const m = $('ord-fertig'); if (m && !m.contains(ev.target) && ev.isTrusted) m.classList.add('klein'); }, true);
+/* Fortschritt beim Ablegen (0.9.70, Gerätetest 25.12.2026: 557 Briefe, die Zeile stand klein und grau unter der Liste, der Knopf nannte weiter 557, Haken ließen sich umstellen, „Abbrechen“ schloss nur das Fenster).
+   Im Fenster: Balken, „noch 498 von 557 · etwa 25 min“, der Knopf zählt mit, alles andere ist gesperrt, Abgelegtes bekommt ✓ und verlässt die Liste. Ist das Fenster zu, steht dasselbe in einer Zeile unten. „Anhalten“ wirkt nach dem laufenden Brief. */
+const ordLauf = { an:false, n:0, gefunden:0, weg:0, da:0, zeiten:[], uhr:0, steuer:null };
+const ordDauer = () => { const z = ordLauf.zeiten, l = z.slice(-21); if (l.length < 6 || l[l.length - 1] - z[0] < 5000) return ''; const s1 = (l[l.length - 1] - l[0]) / (l.length - 1) * (ordLauf.n - ordLauf.weg) / 1000; return s1 < 60 ? ' · gleich fertig' : ` · etwa ${s1 < 5400 ? Math.round(s1 / 60) + ' min' : Math.floor(s1 / 3600) + ' h ' + Math.round(s1 % 3600 / 60) + ' min'}`; };
+function ordLaufZeigen(){ const l = ordLauf, f = document.querySelector('form[data-form=ordner].laeuft'), rest = l.n - l.weg, halt = !!(l.steuer && l.steuer.halt), steht = Math.floor((Date.now() - (l.zeiten[l.zeiten.length - 1] || Date.now())) / 1000); let m = $('ord-lauf');
+  if (!l.an) { if (m) m.remove(); return; }
+  const satz = (halt ? 'Hält nach diesem Brief an' : `noch ${rest} von ${l.n}`) + (halt ? '' : steht > 20 ? ` · dieser Brief dauert schon ${steht} s` : ordDauer());
+  if (!f) { if (!m) { m = document.createElement('div'); m.id = 'ord-lauf'; m.className = 'kopie-meldung'; m.setAttribute('role', 'status'); document.body.append(m); } m.innerHTML = `<span><b>Legt ab</b> · ${satz}</span>${halt ? '' : '<button class="knopf hell klein" data-a="ord-halt">Anhalten</button>'}`; return; }
+  if (m) m.remove(); const o = f.querySelector('[data-ord-lauf]'); o.hidden = false; f.querySelector('[data-ord-rest]').textContent = satz; const b = o.querySelector('.ord-balken'); b.setAttribute('aria-valuemax', l.n); b.setAttribute('aria-valuenow', l.weg); b.firstChild.style.width = (l.weg / l.n * 100).toFixed(1) + '%';
+  f.querySelector('[data-ord-legen]').textContent = halt ? 'Hält an …' : `Legt ab … noch ${rest}`; f.querySelector('[data-ord-zahl]').textContent = `${l.gefunden} gefunden · ${l.da} abgelegt`; }
+/* Nach jedem Brief: ✓ an der Zeile, dann verlässt sie die Liste. Gescheitertes bleibt stehen. */
+function ordBriefFertig(name, da){ const l = ordLauf; l.weg++; if (da) l.da++; l.zeiten.push(Date.now()); const z = document.querySelector(`form[data-form=ordner].laeuft .ordzeile[data-ord="${CSS.escape(name)}"]`);
+  if (z && da) { z.classList.add('liegt'); setTimeout(() => z.remove(), 700); } else if (z) z.classList.add('blieb'); ordLaufZeigen(); }
+function ordLaufAn(f, n, steuer){ Object.assign(ordLauf, { an:true, n, gefunden:f.querySelectorAll('.ordzeile').length, weg:0, da:0, zeiten:[Date.now()], steuer }); f.classList.remove('nur-offene'); f.classList.add('laeuft');
+  f.querySelectorAll('input,select,button').forEach(x => { x.disabled = true; }); f.querySelectorAll('[data-ord-weg],[data-ord-offene],[data-ord-akten]').forEach(x => { x.hidden = true; });
+  const ab = f.querySelector('[data-ord-ab]'); ab.disabled = false; ab.dataset.a = 'ord-halt'; ab.textContent = 'Anhalten'; clearInterval(ordLauf.uhr); ordLauf.uhr = setInterval(ordLaufZeigen, 1000); ordLaufZeigen(); }
+function ordLaufAus(){ clearInterval(ordLauf.uhr); ordLauf.an = false; ordLauf.steuer = null; ordLaufZeigen(); }
+A['ord-halt'] = e => { if (!ordLauf.steuer) return; ordLauf.steuer.halt = true; e.disabled = true; ordLaufZeigen(); };
+new MutationObserver(() => { if (ordLauf.an) ordLaufZeigen(); }).observe($('fensterort'), {childList:true}); // Fenster zu: die Zeile unten übernimmt sofort
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ordLauf.an) ordLaufZeigen(); }); // zurück aus dem Standby: der Stand stimmt gleich
+A['ord-wo'] = e => { ordFertigZu(); zu(); if ($('rahmenort').innerHTML) rahmenZu(); s.frage = ''; s.bereich = null; s.ansicht = 'start'; zeigen(); A['echt-bereich'](e); };
 /* Antwort an den Datei-Organizer (0.9.68, sein Stand 0.4.60): er nimmt aus seiner Liste, was die Akte als „abgelegt“ meldet – samt eigener Kopie und getrenntem Brief. Darum antwortet die Akte
    erst, wenn das Fenster zu ist, und je Datei: abgelegt, nicht angehakt oder gescheitert. Bis 0.9.67 kam „angenommen“ schon beim Öffnen des Fensters. */
 const ordAntwort = { offen:null };
 function ordAntworten(){
   const o = ordAntwort.offen; if (!o || ord.laeuft || document.querySelector('form[data-form=ordner]')) return; ordAntwort.offen = null;
-  const lage = new Map(o.stuecke.map(x => [x.name, x])), je = o.dateien.map(x => { const n = String(x.pfad).replace(/\//g, '∕'), t = lage.get(n), da = o.da.has(n);
+  const lage = new Map(o.stuecke.map(x => [x.name, x])), je = o.dateien.map(x => { const n = String(x.pfad).replace(/\//g, '∕'), t = lage.get(n), da = o.da.has(n), schon = da && o.schon.has(n); /* 0.9.70: „lag schon da“ ist nicht „neu abgelegt“ – der Organizer (ab 0.4.62) behält den Brief dann, bis man es bestätigt */
     return { pfad:x.pfad, name:String(x.pfad).split('/').pop(), stand:da ? 'abgelegt' : t && t.bestaetigt === false ? 'unbestaetigt' : 'fehler',
-      text:da ? '' : o.nicht.has(n) ? 'ließ sich nicht ablegen' : !t ? 'nicht angekommen' : t.bestaetigt === false ? t.offen : t.doppelt ? 'liegt doppelt im Stapel' : t.zuGross ? 'zu groß' : o.gelegt ? 'nicht angehakt' : 'abgebrochen' }; });
+      ...(schon ? { schonDa:true } : {}), text:schon ? 'Lag schon in der Privaten Akte.' : da ? '' : o.nicht.has(n) ? 'ließ sich nicht ablegen' : !t ? 'nicht angekommen' : t.bestaetigt === false ? t.offen : t.doppelt ? 'liegt doppelt im Stapel' : t.zuGross ? 'zu groß' : o.gelegt ? 'nicht angehakt' : 'abgebrochen' }; });
   const n = je.filter(x => x.stand === 'abgelegt').length, alle = n === je.length;
   o.senden(!!n && (alle || !o.nurGanz), `${n} von ${je.length} in der Privaten Akte abgelegt.${alle ? '' : ' Die übrigen bleiben im Organizer.'}`, je);
 }
@@ -1747,22 +1802,23 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     // Aus dem Pro-Tresor in Häppchen (0.9.68): jedes liegt fertig in der Akte (samt „Akte für alle“), bevor seine Marken gesetzt werden. Endet die App mittendrin, kommt genau der Rest beim nächsten Mal wieder.
     const tr = !!tresorEing.fuer && tresorEing.fuer === ord.stuecke, n = auswahl.length, happen = tr ? TRESOR_HAPPEN : n, reihe = T().organizer.reihe(auswahl);
     if (!ord.offeneAkten) ord.offeneAkten = await T().organizer.offeneAkten();
-    const lauf = {zugeordnet:new Set(), neueAkten:ordNeueAkten(f).map(x => x.name).filter(x => !ord.aktenAus.has(x))}; // für die ganze Übergabe, nicht je Häppchen
-    const r = {abgelegt:0, schonDa:0, aktualisiert:0, fehler:[], nicht:[], ids:[], akten:[], aktenNeu:0}; let aid = null, halt = false;
-    const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim();
+    const lauf = {zugeordnet:new Set(), neueAkten:ordNeueAkten(f).map(x => x.name).filter(x => !ord.aktenAus.has(x)), halt:false, je:ordBriefFertig}; // für die ganze Übergabe, nicht je Häppchen
+    const r = {abgelegt:0, schonDa:0, aktualisiert:0, fehler:[], nicht:[], ids:[], akten:[], schon:[], offen:[], aktenNeu:0}; let aid = null, halt = false;
+    const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim(), stuecke = ord.stuecke; ordLaufAn(f, n, lauf);
     for (let i = 0; i < n && !halt; i += happen) { const teil = reihe.slice(i, i + happen);
       const x = await T().organizer.uebernehmen(teil, fertig => zeile(`Aus dem Organizer übernehmen · ${Math.min(i + fertig + 1, i + teil.length)} von ${n}`), lauf);
-      const oa = ordAntwort.offen; if (oa) { oa.gelegt = true; for (const y of teil) (x.nicht.includes(y.name) ? oa.nicht : oa.da).add(y.name); }
+      const oa = ordAntwort.offen; if (oa) { oa.gelegt = true; for (const y of teil) (x.nicht.includes(y.name) ? oa.nicht : oa.da).add(y.name); for (const y of x.schon || []) oa.schon.add(y.datei); }
       for (const k of Object.keys(r)) if (Array.isArray(r[k])) r[k].push(...(x[k] || []).filter(y => k !== 'akten' || !r.akten.includes(y))); else r[k] += x[k] || 0;
       if (akteName && x.ids.length) { if (!aid) { await echtLaden(); const da = AK().akten.find(a => gleichName(a.titel, akteName)); aid = da ? da.id : await T().akten.akteAnlegen(akteName, null); }
         for (const id of x.ids) await T().akten.zuordnenAendern(id, {aktenDazu:[aid]}); } /* 0.9.58: nur dazu – vorher löste „Akte für alle“ die Akte des Vorgangs, Personen und Absender */
-      if (tr) { await tresorQuittieren(teil.map(y => y.name).filter(y => !x.nicht.includes(y))); halt = x.nicht.length === teil.length && i + happen < n; } } // ging gar nichts (Tresor gesperrt, SD-Karte weg): anhalten, der Rest bleibt im Tresor
+      if (tr) { await tresorQuittieren(teil.map(y => y.name).filter(y => !x.nicht.includes(y))); halt = x.nicht.length === teil.length && i + happen < n; } if (lauf.halt && (x.offen.length || i + happen < n)) halt = true; } // ging gar nichts (Tresor gesperrt, SD-Karte weg): anhalten, der Rest bleibt im Tresor
     // Nicht Angehaktes ist damit entschieden. Im Organizer noch nicht Bestätigtes (3c) und Gescheitertes bleibt samt Sortierung im Fach und kommt beim nächsten Holen wieder.
-    if (tr && !halt) { const gewaehlt = new Set(auswahl.map(x => x.name)), offen = new Set(ord.stuecke.filter(x => x.bestaetigt === false).map(x => x.name));
+    if (tr && !halt) { const gewaehlt = new Set(auswahl.map(x => x.name)), offen = new Set(stuecke.filter(x => x.bestaetigt === false).map(x => x.name));
       await tresorQuittieren([...tresorEing.da.keys()].filter(x => !gewaehlt.has(x) && !offen.has(x)), true, (k, von) => zeile(`Nicht Angehaktes im Pro-Tresor abhaken · ${k} von ${von}`)); }
-    zu(); await echtLaden(); ordFertig(r);
-    toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.aktenNeu ? ` ${r.aktenNeu} ${r.aktenNeu === 1 ? 'Akte' : 'Akten'} neu angelegt.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.${tr ? ` ${n - r.abgelegt - r.schonDa} ${n - r.abgelegt - r.schonDa === 1 ? 'bleibt' : 'bleiben'} ${tresorEing.daEinmal ? 'im anderen Tresor. „Einmal aus einem anderen Tresor holen“ bringt den Rest.' : `im Pro-Tresor und ${n - r.abgelegt - r.schonDa === 1 ? 'kommt' : 'kommen'} wieder.`}` : ''}` : ''}`);
-  } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { ord.laeuft = false; ordAntworten(); tresorEinmalZu(); }
+    const da = r.abgelegt + r.schonDa, rest = n - da, angehalten = halt && lauf.halt ? `${da} von ${n} abgelegt. ${rest === 1 ? 'Der letzte bleibt' : `Die übrigen ${rest} bleiben`} ${!tr ? 'im Ordner bzw. im Organizer.' : tresorEing.daEinmal ? 'im anderen Tresor – „Einmal aus einem anderen Tresor holen“ bringt sie.' : 'im Pro-Tresor und kommen beim nächsten Holen.'}` : '';
+    ordLaufAus(); if (document.querySelector('form[data-form=ordner].laeuft')) zu(); await echtLaden(); ordFertig(r, {angehalten}); sichernNachAblegen().catch(() => {}); bedVorrechnen();
+    if (angehalten) toast(`Angehalten. ${da} von ${n} abgelegt.`); else toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.aktenNeu ? ` ${r.aktenNeu} ${r.aktenNeu === 1 ? 'Akte' : 'Akten'} neu angelegt.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.${tr ? ` ${n - r.abgelegt - r.schonDa} ${n - r.abgelegt - r.schonDa === 1 ? 'bleibt' : 'bleiben'} ${tresorEing.daEinmal ? 'im anderen Tresor. „Einmal aus einem anderen Tresor holen“ bringt den Rest.' : `im Pro-Tresor und ${n - r.abgelegt - r.schonDa === 1 ? 'kommt' : 'kommen'} wieder.`}` : ''}` : ''}`);
+  } catch (err) { ordLaufAus(); if (f.isConnected) { if (f.classList.contains('laeuft')) fOrdner(); else knopf.disabled = false; } toast(fehlerText(err)); } finally { ordLaufAus(); ord.laeuft = false; ordAntworten(); tresorEinmalZu(); }
 });
 /* ---------- Lesen, darin suchen, markieren (0.9.59): die Dokumentansicht (dokument.js) ersetzt das frühere Lese-Fenster (0.4.7) ---------- */
 const lesWoerter = q => (T().inhaltsWoerter(q).length ? T().inhaltsWoerter(q) : q.split(/\s+/).filter(Boolean)).map(w => w.toLowerCase());
@@ -1911,7 +1967,7 @@ function proTeil(){
     : z.status === 'gesperrt' ? [`gesperrt · ${ort}`, `<button class="knopf gruen" data-a="pro-entsperren">Entsperren</button>`]
     : z.status === 'nicht_erreichbar' ? [`<b class="warn">nicht erreichbar</b> · ${ort} (SD-Karte drin?)`, `<button class="knopf hell" data-a="pro-verbinden">Neu verbinden</button>`]
     : ['noch nicht verbunden', `<button class="knopf gruen" data-a="pro-verbinden">Verbinden</button>`];
-  return `<h3 class="tr-h">Pro-Tresor <small>Briefkasten der anderen Pro-Apps</small></h3><div class="liste"><div class="zeile" id="pro-tresor"><span class="art">${ic('ordner')}</span><span class="mitte"><strong>${stand}</strong><small style="white-space:normal">Datei-Organizer Pro und andere legen hier ab, die Akte holt es in den Eingang. Die Akte selbst liegt nicht dort.</small></span></div></div>
+  return `<h3 class="tr-h">Pro-Tresor <small>Briefkasten der anderen Pro-Apps</small></h3><div class="liste"><div class="zeile" id="pro-tresor"><span class="art">${ic('ordner')}</span><span class="mitte"><strong>${stand}</strong><small style="white-space:normal">Datei-Organizer Pro und andere legen hier ab, die Akte holt es in den Eingang. Die Akte selbst liegt nicht dort. <b data-pro-sichern>Zum Sichern nicht nötig.</b></small></span></div></div>
    ${tresorEing.stoerung && z.status === 'offen' ? `<p class="ord-weg" data-pro-stoerung><b>${esc(tresorEing.stoerung)}</b></p>` : ''}${tresorEing.fachFehlt && z.status === 'offen' ? '<p class="ord-weg" data-pro-fach>In diesem Tresor hat noch keine App etwas für die Private Akte abgelegt.</p>' : ''}<div class="reihe">${knopf}<button class="knopf hell" data-a="tresor-einmal">${EINMAL_TEXT}</button></div>`;
 }
 /* ⓘ (i im Kreis, Ein Arbeitsplatz 04.12.2026): Erklärungen nur hinter diesem Zeichen, kein Kasten im Kasten. */
@@ -1924,25 +1980,29 @@ function sichAmpel(){
   const k = sich.kopie; if (T() && T().kopie && T().kopie.ampel) { try { return T().kopie.ampel(k); } catch { /* unten */ } }
   return !k ? {stufe:'leer', satz:'Noch kein Speicher für die Sicherung gewählt.', ziel:'waehlen'} : k.letzte && !k.letzte.ok ? {stufe:'rot', satz:`Sicherung auf „${k.name}“ nicht gelungen.`, ziel:'anderer'} : {stufe:'gut', satz:'✓ Deine Akte ist sicher', ziel:'jetzt'};
 }
+/* Wo liegt die Sicherung (0.9.70)? Datenträger zuerst, wie Android ihn nennt („Extreme SSD · Sicherung“); Windows den Pfad, der Browser verrät nur den Ordner. */
+const sichWo = k => k ? k.wo || (/^[A-Za-z]:[\\/]/.test(k.ort || '') ? k.ort : k.name) : '';
 function fSicherung(beheben){
   const kann = T() && T().sicherung.ordnerWaehlbar(), n = (echt.liste || []).length, app = !!paTresor() || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const k = sich.kopie, am = sichAmpel(), l = letzterExport(), ziel = beheben ? am.ziel : '';
   const hin = (z, t) => ziel === z ? `<span class="beheben-satz" data-beheben-satz>${t}</span>` : '';
   const knoepfe = !kann ? '<p class="hinweis">Sichern geht in Chrome oder Edge und in der App.</p>'
     : !k ? `<div class="reihe"><button class="knopf gruen${ziel === 'waehlen' ? ' beheben' : ''}" data-a="kopie-neu" data-sich-waehlen ${ziel === 'waehlen' ? 'data-beheben' : ''}>Speicher wählen</button>${hin('waehlen', 'Hier einen Speicher wählen – USB, Festplatte oder Tabletspeicher.')}</div>`
-    : `<div class="reihe"><button class="knopf ${am.ziel === 'anderer' ? 'hell' : 'gruen'}${ziel === 'jetzt' ? ' beheben' : ''}" data-a="kopie-jetzt" data-sich-jetzt ${ziel === 'jetzt' ? 'data-beheben' : ''}>Jetzt sichern</button><button class="knopf ${am.ziel === 'anderer' ? 'gruen' : 'hell'}${ziel === 'anderer' ? ' beheben' : ''}" data-a="kopie-ort-neu" data-kopie-anderer ${ziel === 'anderer' ? 'data-beheben' : ''}>Anderen Speicher wählen</button>${hin('jetzt', 'Speicher einstecken, dann hier tippen.')}${hin('anderer', 'Hier einen anderen Speicher wählen.')}</div>`;
+    : `<div class="reihe"><button class="knopf ${am.ziel === 'anderer' ? 'hell' : 'gruen'}${ziel === 'jetzt' ? ' beheben' : ''}" data-a="kopie-jetzt" data-sich-jetzt ${sichLauf.an ? 'disabled aria-busy="true"' : ''} ${ziel === 'jetzt' ? 'data-beheben' : ''}>${sichLauf.an ? '<span class="sich-rad" aria-hidden="true"></span> Sichert …' : 'Jetzt sichern'}</button><button class="knopf ${am.ziel === 'anderer' ? 'gruen' : 'hell'}${ziel === 'anderer' ? ' beheben' : ''}" data-a="kopie-ort-neu" data-kopie-anderer ${sichLauf.an ? 'disabled' : ''} ${ziel === 'anderer' ? 'data-beheben' : ''}>${am.ziel === 'anderer' && /^(ordner|freigabe)_fehlt$/.test(k.stand || '') ? 'Ordner neu wählen' : 'Anderen Speicher wählen'}</button>${hin('jetzt', 'Speicher einstecken, dann hier tippen.')}${hin('anderer', 'Hier einen anderen Speicher wählen.')}</div>`;
   fenster(`${fk('Tresor & Sicherung')}
    <section class="sich-karte" id="kopie" data-sich-karte data-stufe="${am.stufe}">
     <p class="sich-ampel s-${am.stufe}" data-sich-ampel role="status">${esc(am.satz)}</p>
     <dl class="sich-orte"><dt>Hier arbeitest du</dt><dd data-sich-hier>${app ? 'in der App auf diesem Gerät' : 'im Browser auf diesem Gerät'} · ${n} ${n===1?'Unterlage':'Unterlagen'}</dd>
-     <dt>Hierhin wird gesichert</dt><dd><span data-sich-dort>${k ? esc(k.name) : 'noch kein Speicher gewählt'}</span>${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort; die App sichert von selbst, wenn sich etwas geändert hat.', 'kopie')}</dd></dl>
+     <dt>Hierhin wird gesichert</dt><dd><span data-sich-dort>${k ? esc(sichWo(k)) : 'noch kein Speicher gewählt'}</span>${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort; die App sichert von selbst, wenn sich etwas geändert hat.', 'kopie')}</dd></dl>
     ${knoepfe}
+    ${k && am.stufe !== 'gut' && k.geraet && k.geraet.ok ? `<p class="sich-geraet" data-sich-geraet>Auf dem Gerät liegt eine Kopie vom ${uhr(k.geraet.zeit)}. ${GERAET_NUR}</p>` : ''}
+    ${k && (notfallOffen() || sich.notfall) ? '<div class="reihe" data-notfall-offen><span class="warn">Notfallschlüssel noch nicht bestätigt</span><button class="knopf hell klein" data-a="notfall-zeigen">Anzeigen</button></div>' : ''}
    </section>
    ${proTeil()}
    <details class="sich-mehr" data-sich-mehr><summary>Mehr Möglichkeiten</summary>
     <h3 class="tr-h">Einzelnes Backup <small>die ganze Akte als Ordner, auf einem anderen Speicher</small>${infoI(BACKUP_INFO, 'backup')}</h3>
     <div class="liste">${l ? `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Letztes Backup: ${uhr(l.erstellt)}</strong><small style="white-space:normal;overflow-wrap:anywhere">auf „${esc(l.ziel)}“ als „${esc(l.ordner)}“</small></span><span class="marke2 m-ok">${l.dateien} ${l.dateien===1?'Datei':'Dateien'}</span></div>` : `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Noch kein Backup</strong><small>Speicher wählen – SD-Karte, Stick oder Festplatte</small></span></div>`}</div>
-    ${kann ? `<div class="reihe"><button class="knopf hell" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button>${k ? '<button class="knopf hell" data-a="kopie-weg">Sicherung beenden</button>' : ''}<button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
+    ${kann ? `<div class="reihe"><button class="knopf hell" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button>${k && k.verschluesselt ? '<button class="knopf hell" data-a="notfall-neu">Neuer Notfallschlüssel …</button>' : ''}${k ? '<button class="knopf hell" data-a="kopie-weg">Sicherung beenden</button>' : ''}<button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
     : `<p class="hinweis">Dieser Browser kann keinen Ordner wählen. Ein Backup geht in Chrome oder Edge.</p>`}
    </details>`, 'tresorfenster');
   const b = document.querySelector('#fensterort [data-beheben]'); if (b) { b.scrollIntoView({block:'center'}); try { b.focus({preventScroll:true}); } catch { /* ohne Fokus */ } }
@@ -1963,6 +2023,20 @@ function kopieMeldung(r, name){
 const PWZ = '<label class="passwort-zeigen" data-passwort-zeigen><input type="checkbox" data-pwzeigen><span>Passwort anzeigen</span></label>';
 document.addEventListener('change', e => { const k = e.target; if (!k || !k.matches || !k.matches('[data-pwzeigen]')) return;
   (k.closest('form') || document).querySelectorAll('input[type=password], input[data-pw]').forEach(i => { i.dataset.pw = '1'; i.type = k.checked ? 'text' : 'password'; }); });
+/* Der Notfallschlüssel steht da, BEVOR die erste Sicherung läuft, und die Akte merkt ihn, bis man ihn bestätigt (0.9.70: er kam erst nach der ersten Sicherung; wer die App vorher schloss, bekam ihn nie zu sehen).
+   Gemerkt nur auf diesem Gerät, neben dem Schlüssel, mit dem die Akte von selbst sichert; mit der Bestätigung oder „Sicherung beenden“ ist er weg. */
+const NOTFALL_OFFEN = 'pa_notfall_offen_v1', notfallOffen = () => { try { const x = JSON.parse(localStorage.getItem(NOTFALL_OFFEN) || 'null'); return x && x.notfall ? x : null; } catch { return null; } };
+function notfallMerken(r){ sich.notfall = { notfall:r.notfall, blatt:r.notfallblatt, blattName:r.blattName, name:r.name }; try { localStorage.setItem(NOTFALL_OFFEN, JSON.stringify(sich.notfall)); } catch { /* dann gilt er, solange die App offen ist */ } }
+function fNotfall(){ const x = notfallOffen() || sich.notfall; if (!x) return; sich.notfallblatt = x.blatt; sich.blattName = x.blattName; sich.ordner = x.name;
+  fenster(`${fk('Dein Notfallschlüssel', `für die Sicherung auf „${esc(x.name)}“`)}
+   <p class="hinweis">Er öffnet die Sicherung, wenn du das Passwort vergisst. Bitte speichern oder abschreiben.</p>
+   <div class="blatt"><small>Notfallschlüssel</small><b id="notfall">${esc(x.notfall)}</b></div>
+   <div class="reihe"><button class="knopf hell" data-a="sich-blatt">Notfallblatt speichern</button><button class="knopf gruen" data-a="notfall-sicher">Ich habe ihn</button></div>
+   <div class="sich-karte" data-sich-platz></div>`); if (sichLauf.html) sichZeile(sichLauf.html, sichLauf.stand); }
+function fNotfallNeu(){ fenster(`${fk('Neuer Notfallschlüssel', 'Das Passwort bleibt.')}
+   <p class="hinweis">Er gilt für jede Sicherung ab jetzt. Die Akte sichert danach gleich neu.</p>
+   <form class="felder" data-form="notfall"><label>Passwort der Sicherung <input class="feld" type="password" name="p1" required autocomplete="current-password"></label>${PWZ}
+    <button class="knopf gruen voll" type="submit">Neuen Notfallschlüssel erstellen ${ic('pfeil')}</button></form>`); }
 function fKopie(neu){
   const m = T().sicherung.passwortMindestens;
   fenster(`${neu ? fk('Anderen Speicher wählen', 'Für die Sicherung, verschlüsselt.') + `<p class="hinweis" data-kopie-wohin>${KOPIE_WOHIN}</p>` : fk('Speicher für die Sicherung','Verschlüsselt mit deinem Passwort.') + `<p class="hinweis" data-kopie-wohin>${KOPIE_WOHIN}</p>`}
@@ -1973,9 +2047,49 @@ function fKopie(neu){
     <button class="knopf gruen voll" type="submit">Speicher wählen ${ic('pfeil')}</button>
    </form>`);
 }
-async function kopieLaden(){ try { sich.kopie = T() && T().kopie ? await T().kopie.lesen() : null; } catch { sich.kopie = null; } }
+/* Die Einrichtung samt Ort und Stand des Ziels (0.9.70, SicherungsZiel.java). Steckt der Datenträger nicht, kennt Android seinen Namen nicht mehr – dann gilt der zuletzt gesehene. */
+async function kopieLaden(){ try { const k = T() && T().kopie ? await T().kopie.lesen() : null, t = paTresor();
+    if (k && k.ort && t && t.ziel) { try { const z = await t.ziel({uri:k.ort}), kennung = (/\/tree\/([^/%:]+)(?:%3A|:)/i.exec(k.ort) || [])[1] || '', name = String(z.name || '').replace(/^SD\/USB(?=\/|$)/, 'SD-Karte oder USB').replace(/\/+$/, ''), p = name.indexOf('/'), ordner = p < 0 ? '' : name.slice(p + 1); let platte = p < 0 ? name : name.slice(0, p), m = {};
+        try { m = JSON.parse(localStorage.getItem('pa_traeger_v1') || '{}') || {}; } catch { /* leer */ } if (z.stand === 'speicher_fehlt') platte = m[kennung] || platte; else if (kennung && platte && m[kennung] !== platte) { m[kennung] = platte; try { localStorage.setItem('pa_traeger_v1', JSON.stringify(m)); } catch { /* dann nur jetzt */ } }
+        k.wo = [platte, ordner].filter(Boolean).join(' · '); k.stand = z.stand || ''; } catch { /* dann der Ordnername */ } } sich.kopie = k; } catch { sich.kopie = null; } }
+/* Sichern mit sichtbarem Stand (0.9.70, Gerätetest 25.12.2026: „Sicherung läuft …“ verschwand nach fünf Sekunden, danach war nicht zu sehen, ob und wohin gesichert wird, und erst nach fünf Minuten kam „nicht eingesteckt“).
+   Eine Zeile, die mitgeht: in der Karte „Tresor & Sicherung“, sonst in der Schlussmeldung, sonst unten. Sie bleibt, bis man sie schließt oder neu gesichert wird. */
+const SICHERN_AB = 20, sichLauf = { an:false, uhr:0, seit:0, n:0, gesamt:0, html:'', stand:'' };
+const sichWirt = () => document.querySelector('.tresorfenster [data-sich-karte]') || document.querySelector('#fensterort [data-sich-platz]') || $('ord-fertig');
+function sichZeile(html, stand){ sichLauf.html = html; sichLauf.stand = stand || ''; let m = $('sich-lauf'); const inKarte = document.querySelector('.tresorfenster [data-sich-karte]'), k = sich.kopie; if (!html || (inKarte && stand === 'offen' && k && k.stand && k.stand !== 'da')) { if (m) m.remove(); return; } /* in der Karte steht derselbe Grund schon oben */
+  if (!m) { m = document.createElement('div'); m.id = 'sich-lauf'; m.setAttribute('role', 'status'); } const wirt = sichWirt(); if (m.parentNode !== (wirt || document.body)) (wirt || document.body).append(m);
+  m.className = wirt ? '' : 'kopie-meldung'; m.dataset.stand = sichLauf.stand; const zuKnopf = !wirt && stand !== 'laeuft' ? `<button class="rund" data-a="sich-lauf-zu" aria-label="Ausblenden">${ic('zu')}</button>` : ''; if (m.dataset.html !== html + !!wirt) { m.dataset.html = html + !!wirt; m.innerHTML = html + zuKnopf; } }
+/* Fenster auf oder zu: die Zeile zieht um. Fertiges und Gescheitertes bleibt nur in der Karte stehen, nicht zusätzlich unten, wenn man das Fenster schließt. */
+new MutationObserver(() => { if (!sichLauf.html) return; if (sichLauf.an || sichWirt()) sichZeile(sichLauf.html, sichLauf.stand); }).observe($('fensterort'), {childList:true});
+const sichRest = () => { const l = sichLauf, s1 = (Date.now() - l.seit) / 1000; if (!l.gesamt) return ` · läuft seit ${Math.floor(s1 / 60)}:${String(Math.floor(s1 % 60)).padStart(2, '0')} min`; const m = l.n > 4 && s1 > 5 ? s1 / l.n * (l.gesamt - l.n) / 60 : 0; return ` · noch ${l.gesamt - l.n} von ${l.gesamt}${m ? (m < 1 ? ' · gleich fertig' : ` · etwa ${Math.round(m)} min`) : ''}`; };
+const GERAET_NUR = 'Diese Kopie geht verloren, wenn die App gelöscht wird oder das Gerät fehlt.', uhrzeit = iso => new Date(iso).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+const sichZielDa = async () => { const k = sich.kopie; return !!k && (!k.stand || k.stand === 'da') && (!T().kopie.erreichbar || await T().kopie.erreichbar()); };
+/* Eine Sicherung: von Hand („Jetzt sichern“), nach dem Ablegen oder nachgeholt. Das Ziel wird vorher geprüft; fehlt es, steht der Grund sofort da und es entsteht nur die Kopie auf dem Gerät. */
+/* Ist „Tresor & Sicherung“ offen, wenn eine Sicherung von selbst beginnt oder endet, zieht die Karte nach – sonst bliebe der Knopf auf „Sichert …“ gesperrt. Aufgeklapptes und Rollstand bleiben. */
+function sichKarteNeu(){ const f = document.querySelector('.tresorfenster'); if (!f) return; const auf = !!f.querySelector('details[data-sich-mehr][open]'), y = f.scrollTop; fSicherung(); const n = document.querySelector('.tresorfenster'); if (!n) return; if (auf) n.querySelector('details[data-sich-mehr]')?.setAttribute('open', ''); n.scrollTop = y; }
+/* `leise` (beim Öffnen der App): die Zeile erscheint erst, wenn wirklich gesichert wird (nach 1,5 s); vorher war von dieser Sicherung nichts zu sehen, und wer währenddessen den Speicher wechselte
+   oder die App neu öffnete, hatte zwei angefangene Ordner (am Tablet 25.12.2026). Sie sperrt die übrige App nicht: wer währenddessen ablegt, darf das. */
+async function sichernZeigen(leise = false){ if (sichLauf.an) return null; sichLauf.an = true; try { return await sichernLauf(leise); } finally { clearInterval(sichLauf.uhr); if (sichLauf.an) { sichLauf.an = false; sichKarteNeu(); } } }
+async function sichernLauf(leise){ await kopieLaden(); const k = sich.kopie; if (!k) return null; const wo = sichWo(k), da = await sichZielDa(), platte = wo.split(' · ')[0], grund = da ? '' : sichGrund(k, platte);
+  const zeig = () => sichZeile(da ? `<span><b>Sichert auf „${esc(wo)}“</b>${sichRest()}</span> <small>Lass die App offen, bis sie fertig ist.</small>` : `<span><b>${esc(grund)}</b> Solange entsteht nur eine Kopie auf dem Gerät${sichRest()}.</span>`, 'laeuft');
+  Object.assign(sichLauf, { seit:Date.now(), n:0, gesamt:0 }); let sichtbar = !leise, los = () => {}; const an = () => { sichtbar = true; los = arbeitet('Sichert …', 0); sichKarteNeu(); zeig(); sichLauf.uhr = setInterval(zeig, 1000); }, spaeter = leise ? setTimeout(an, 1500) : (an(), 0); let r = null, fehler = null;
+  try { r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, leise, x => { if (x && x.gesamt) { sichLauf.n = x.n || 0; sichLauf.gesamt = x.gesamt; } }); } catch (err) { fehler = err; } finally { clearTimeout(spaeter); clearInterval(sichLauf.uhr); los(); }
+  await kopieLaden(); sichLauf.an = false; /* erst jetzt: Zahl und Karte stimmen */ const n = (echt.liste || []).length; if (!sichtbar) { einrNeu(); sichKarteNeu(); if (fehler) throw fehler; if (r && !r.zweit.ok) kopieMeldung(r, k.name); return r; }
+  if (fehler) sichZeile(`<span><b>Nicht gesichert.</b> ${esc(fehlerText(fehler))}</span>`, 'offen'); else if (!r) sichZeile('');
+  else if (r.zweit.ok) { kopieMeldung(null); sichZeile(`<span>✓ ${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} gesichert um ${uhrzeit(Date.now())} auf „${esc(wo)}“</span>`, 'gut'); }
+  else { const g = r.geraet && r.geraet.ok ? ` <small>Nur auf dem Gerät gesichert um ${uhrzeit(Date.now())}. ${GERAET_NUR}</small>` : ''; sichZeile(`<span><b>Nicht auf „${esc(platte)}“ gesichert.</b> ${esc(grund || r.zweit.grund || '')}</span>${g}`, 'offen'); kopieMeldung(r, k.name); }
+  einrNeu(); sichKarteNeu(); if (fehler) throw fehler; return r; }
+const sichGrund = (k, platte) => k.stand === 'ordner_fehlt' ? `Den Ordner auf „${platte}“ gibt es nicht mehr.` : k.stand === 'freigabe_fehlt' ? `Android erlaubt den Ordner auf „${platte}“ nicht mehr.` : `„${platte}“ ist nicht eingesteckt.`;
+/* Nach einem großen Ablegen: ab 20 ungesicherten Unterlagen sichert die Akte gleich, nur an das schon gewählte Ziel und ohne Rückfrage. Ist es nicht da, sagt sie es und schreibt nichts. */
+async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie, n = k && k.seit ? k.seit.neu : 0; einrNeu(); if (!k || n < SICHERN_AB || sichLauf.an) return;
+  if (!await sichZielDa()) return sichZeile(`<span><b>Noch nicht gesichert.</b> ${esc(sichGrund(k, sichWo(k).split(' · ')[0]))} ${!k.stand || k.stand === 'speicher_fehlt' ? 'Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist.' : '„Tresor & Sicherung“ zeigt, wie es weitergeht.'}</span>`, 'offen');
+  await sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
+/* Nachholen (0.9.70): fehlte das Ziel, sieht die Akte beim Zurückkehren und jede Minute leise nach, ob es wieder da ist, und sichert dann von selbst – solange sie offen ist. */
+async function sichernNachholen(){ const k = sich.kopie; if (!k || document.hidden || echt.laeuft || ord.laeuft || sichLauf.an || !T().kopie.erreichbar) return; const s1 = k.seit; if (!s1 || !s1.geaendert || !((k.letzte && !k.letzte.ok && k.letzte.nichtErreichbar) || s1.neu >= SICHERN_AB)) return;
+  if (!await T().kopie.erreichbar()) return; await sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sichernNachholen().catch(() => {}); }); setInterval(() => sichernNachholen().catch(() => {}), 60000);
 /* Beim Öffnen: ist eine Kopie eingerichtet, kommt sie von selbst auf den neuesten Stand (nur bei Änderung, höchstens einmal am Tag). */
-function kopieAuto(){ if (T() && T().kopie) T().kopie.sichern(`Private Akte ${FASSUNG}`, true).then(async r => { if (r && !r.zweit.ok) { await kopieLaden(); kopieMeldung(r, sich.kopie && sich.kopie.name); einrNeu(); } }).catch(() => {}); }
+function kopieAuto(){ if (T() && T().kopie) sichernZeigen(true).catch(() => {}); }
 function fImportWahl(){
   const kann = T() && T().sicherung.ordnerWaehlbar(), bereit = echt.liste !== null && !echt.fehler;
   const z = (a, i, t, u, aus) => `<button class="zeile" data-a="${a}" ${aus ? 'disabled' : ''}><span class="art">${ic(i)}</span><span class="mitte"><strong>${t}</strong><small style="white-space:normal">${u}</small></span>${ic('weiter')}</button>`;
@@ -2043,7 +2157,7 @@ function einrSchritte(){
   liste.push({id:'backup', t:'Backup', a: sich.kopie ? 'einr-kopie' : 'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
   liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
   liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
-  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.kopie ? (am.stufe === 'rot' ? 'rot' : 'gruen') : weg.kopie ? 'grau' : 'rot'});
+  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.kopie ? (am.stufe === 'rot' || (sich.kopie.letzteGelungen && sich.kopie.seit && sich.kopie.seit.neu >= SICHERN_AB) ? 'rot' : 'gruen') : weg.kopie ? 'grau' : 'rot'});
   return liste;
 }
 function einrichtenLeiste(){
@@ -2065,7 +2179,7 @@ function einrichtenLeiste(){
 function einstZeilen(){
   const l = [], z = (id, icon, t, art, st, aus) => l.push({id, icon, t, art, st, aus}), t = T();
   const am = sichAmpel(), kann = !!(t && t.sicherung && t.sicherung.ordnerWaehlbar()), letzt = letzterExport();
-  if (sich.kopie) z('sicherung', 'schild', 'Tresor & Sicherung', am.stufe === 'rot' ? 'rot' : am.stufe === 'gut' ? 'gruen' : 'grau', am.stufe === 'rot' ? 'Sicherung?' : am.stufe === 'gut' ? 'gesichert ✓' : 'wartet');
+  if (sich.kopie) z('sicherung', 'schild', 'Tresor & Sicherung', am.stufe === 'rot' ? 'rot' : am.stufe === 'gut' ? 'gruen' : 'grau', am.stufe === 'rot' ? 'Sicherung?' : am.stufe === 'gut' ? 'gesichert ✓' : sich.kopie.seit && sich.kopie.seit.neu && sich.kopie.letzteGelungen ? `${sich.kopie.seit.neu} ungesichert` : 'wartet');
   else z('sicherung', 'schild', 'Tresor & Sicherung', kann && backupNoetig() && (echt.liste || []).length ? 'rot' : letzt && !backupNoetig() ? 'gruen' : 'grau', kann && backupNoetig() && (echt.liste || []).length ? 'Sicherung?' : letzt && !backupNoetig() ? 'gesichert ✓' : kann ? 'nichts zu sichern' : 'geht hier nicht');
   if (paTresor()) { const st = (tz.zustand || {}).status; z('protresor', 'ordner', 'Pro-Tresor', st === 'offen' ? 'gruen' : 'rot', st === 'offen' ? 'verbunden ✓' : st === 'gesperrt' ? 'gesperrt?' : st === 'nicht_erreichbar' ? 'nicht erreichbar?' : 'verbinden?'); }
   const n = AK().personen.length; z('personen', 'person', 'Personen', n ? 'gruen' : 'grau', n ? `${n} ${n === 1 ? 'Person' : 'Personen'} ✓` : 'keine');
@@ -2131,13 +2245,13 @@ Object.assign(A, {
  // Passwort und Notfallschlüssel bleiben. Nur ohne gemerkten Schlüssel (alte Einrichtung, anderes Gerät) wie beim Einrichten mit Passwort.
  'kopie-ort-neu': async () => { kopieMeldung(null); menueZu();
    if (!(sich.kopie && sich.kopie.schluessel && T().kopie.umziehen)) { fKopie(true); return; }
-   if (echt.laeuft) return; echt.laeuft = true; let r;
-   try { r = await T().kopie.umziehen(`Private Akte ${FASSUNG}`, speicherEinwand); }
+   if (sichLauf.an) { toast('Es läuft gerade eine Sicherung. Ist sie fertig, kannst du den Speicher wechseln.'); return; } if (echt.laeuft) return; echt.laeuft = true; let r;
+   try { r = await T().kopie.umziehen(`Private Akte ${FASSUNG}`, speicherEinwand, true); }
    catch (err) { const m = zugangFehler(err); if (m) toast(m); }
    finally { echt.laeuft = false; }
    if (r === null) { fKopie(true); return; }
    await kopieLaden(); fSicherung();
-   if (r) toast(r.lauf && r.lauf.zweit.ok ? `Sicherung jetzt auf „${r.name}“ – mit deinem bisherigen Passwort.` : `Speicher „${r.name}“ gewählt. ${(r.lauf && r.lauf.zweit.grund) || ''}`); },
+   if (r) { toast(`„${r.name}“ gewählt – mit deinem bisherigen Passwort.`); sichernZeigen().catch(() => { /* steht in der Zeile */ }); } },
  'kopie-meldung-zu': () => kopieMeldung(null),
  'pdf-rest-zu': () => { const m = $('pdf-rest'); if (m) m.remove(); },
  'sich-beheben': async () => { kopieMeldung(null); menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(true); },
@@ -2149,28 +2263,32 @@ Object.assign(A, {
  /* P1: jede Pille springt direkt an ihr Ziel – „Tresor“ an den Pro-Tresor, „Auto-Backup“ an die Kopie im Fenster „Tresor & Sicherung“. */
  'einr-tresor': async () => { await A.export(); const z = $('pro-tresor'); if (z) { z.scrollIntoView({block:'center'}); z.classList.add('blink'); } },
  'einr-kopie': async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(true); const z = $('kopie'); if (z) z.classList.add('blink'); },
- 'kopie-jetzt': async () => { if (echt.laeuft) return; echt.laeuft = true; toast('Sicherung läuft …');
-   try { const r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, false); if (r && !r.zweit.ok) { await kopieLaden(); toast(sichAmpel().stufe === 'rot' ? '' : sichAmpel().satz); kopieMeldung(r, sich.kopie && sich.kopie.name); } else { kopieMeldung(null); toast(r ? 'Gesichert.' : 'Es läuft schon eine Sicherung.'); } }
-   catch (err) { toast(fehlerText(err)); } finally { echt.laeuft = false; await kopieLaden(); fSicherung(); } },
- 'kopie-weg': async () => { if (!confirm('Sicherung beenden? Was dort schon liegt, bleibt liegen.')) return; await T().kopie.beenden(); await kopieLaden(); fSicherung(); },
+ 'kopie-jetzt': async () => { if (sichLauf.an) return; try { const l = sichernZeigen(); sichKarteNeu(); if (!await l) toast('Es läuft schon eine Sicherung.'); } catch { /* steht in der Zeile */ } }, // wer das Fenster schließt, bekommt es nicht wieder auf
+ 'sich-lauf-zu': () => sichZeile(''),
+ 'notfall-sicher': () => { try { localStorage.removeItem(NOTFALL_OFFEN); } catch { /* nichts gemerkt */ } sich.notfall = null; sich.notfallblatt = ''; zu(); },
+ 'notfall-zeigen': () => fNotfall(),
+ 'notfall-neu': () => { if (sichLauf.an) { toast('Es läuft gerade eine Sicherung. Bitte warten, bis sie fertig ist.'); return; } fNotfallNeu(); },
+ 'kopie-weg': async () => { if (!confirm('Sicherung beenden? Was dort schon liegt, bleibt liegen.')) return; try { await T().kopie.beenden(); localStorage.removeItem(NOTFALL_OFFEN); sich.notfall = null; } catch (err) { toast(fehlerText(err)); return; } await kopieLaden(); fSicherung(); },
  'sich-import': async () => { try { sich.art = await T().sicherung.importWaehlen(); fImport(); } catch (err) { const m = zugangFehler(err); if (m) toast(m); } },
  'sich-blatt': () => geben(new Blob([sich.notfallblatt], {type:'text/plain'}), sich.blattName || `Notfallblatt_${sich.ordner}.txt`).catch(err => toast(fehlerText(err)))
 });
 document.addEventListener('submit', async ev => {
-  const f = ev.target, art = f.dataset.form; if (art !== 'export' && art !== 'import' && art !== 'kopie') return; ev.preventDefault();
+  const f = ev.target, art = f.dataset.form; if (art !== 'export' && art !== 'import' && art !== 'kopie' && art !== 'notfall') return; ev.preventDefault();
   if (echt.laeuft) return; const knopf = f.querySelector('button[type=submit]');
   if (art === 'kopie') {
     const p = f.p1.value, falsch = p !== f.p2.value ? 'Die beiden Passwörter sind nicht gleich.' : T().sicherung.passwortPruefen(p);
     if (falsch) { toast(falsch); return; }
     echt.laeuft = true; knopf.disabled = true;
     try {
-      const r = await T().kopie.einrichten(p, `Private Akte ${FASSUNG}`, speicherEinwand); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.name; sich.blattName = r.blattName || '';
-      await kopieLaden();
-      fenster(`${fk('Kopie eingerichtet', esc(r.name))}
-       <p class="hinweis">${r.lauf && r.lauf.zweit.ok ? 'Die erste Kopie liegt dort.' : '<b class="warn">' + esc((r.lauf && r.lauf.zweit.grund) || 'Die erste Kopie ist nicht gelungen.') + '</b>'}</p>
-       ${r.notfall ? `<div class="blatt"><small>Notfallschlüssel · öffnet die Kopie auch ohne Passwort</small><b id="notfall">${esc(r.notfall)}</b></div>
-       <div class="reihe"><button class="knopf hell" data-a="sich-blatt">Notfallblatt speichern</button></div>` : ''}`);
+      const r = await T().kopie.einrichten(p, `Private Akte ${FASSUNG}`, speicherEinwand, true); if (r.notfall) notfallMerken(r);
+      await kopieLaden(); if (r.notfall) fNotfall(); else fSicherung(); sichernZeigen().catch(() => { /* steht in der Zeile */ });
     } catch (err) { const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; knopf.disabled = false; }
+    return;
+  }
+  if (art === 'notfall') {
+    echt.laeuft = true; knopf.disabled = true;
+    try { notfallMerken(await T().kopie.notfallNeu(f.p1.value, `Private Akte ${FASSUNG}`)); await kopieLaden(); fNotfall(); sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
+    catch (err) { const m = /PASSWORT_FALSCH/.test(err && err.message) ? 'Das Passwort passt nicht zu dieser Sicherung.' : zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; knopf.disabled = false; }
     return;
   }
   if (art === 'export') {
@@ -2298,7 +2416,8 @@ function kartenHoehe(){
 addEventListener('resize', () => kartenHoehe());
 /* Bereichs-Knöpfe (Klaus 18.11.): erst eine Reihe ganz füllen, dann die nächste – höchstens drei Reihen; sind es mehr, stehen sie in
    drei Reihen und lassen sich seitlich schieben. Die Knöpfe behalten ihre Größe (so breit wie ihr Text, Klaus: „nicht größer ziehen“). */
-function kachelRaster(){ const o = document.querySelector('.bereichsraster'); if (!o) return; o.classList.remove('viele'); if (matchMedia('(max-width:699px)').matches) return; const reihen = new Set([...o.children].map(k => k.offsetTop)).size; o.classList.toggle('viele', reihen > 3); }
+function kachelRaster(){ for (const n of document.querySelectorAll('.bereichsraster strong[data-name]')) { const voll = n.dataset.name, zuLang = () => n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1; n.classList.remove('eng', 'enger'); n.innerHTML = bereichName(voll);
+    if (zuLang()) n.classList.add('eng'); for (const kurz of BEREICH_KURZ[voll] || []) { if (!zuLang()) break; n.innerHTML = bereichName(kurz); n.classList.remove('eng'); if (zuLang()) n.classList.add('eng'); } n.classList.toggle('enger', zuLang()); } }
 addEventListener('resize', () => kachelRaster());
 function zeigen(){ navZeigen(); mainZeigen(); }
 /* Abgebrochenes Backup (P1): Merker des Klons (backupAbgebrochen, über T().sicherung.abgebrochen); der alte eigene Merker zählt einmal mit. */
@@ -2309,7 +2428,7 @@ function zeigen(){ navZeigen(); mainZeigen(); }
   P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
     fenster(`${fk('Backup machen?')}<p class="hinweis">Seit dem letzten Backup hat sich etwas geändert.</p>
      <div class="reihe"><button class="knopf gruen" data-a="win-backup">Ja, Backup machen</button><button class="knopf hell" data-a="win-schliessen">Nein, schließen</button></div>`); }); })();
-farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(einrNeu); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
+farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
 let swReg = null;
@@ -2426,19 +2545,36 @@ function bedZeile(){
     return `<div class="bedzeile" role="status"><span>Lädt das Sprachmodell … ${mb(bed.fertig)} von rund ${mb(bed.gesamt)}${bed.quelle ? ` · von ${esc(bed.quelle)}` : ''}</span><progress max="100" value="${p}"></progress><button class="knopf hell klein" data-a="bed-stopp">Abbrechen</button></div>`; }
   if (bed.phase === 'lesen') return `<div class="bedzeile" role="status"><span>Liest deine Unterlagen …${bed.gesamt ? ` ${bed.fertig} von ${bed.gesamt}` : ''}</span><progress ${bed.gesamt ? `max="${bed.gesamt}" value="${bed.fertig}"` : ''}></progress></div>`;
   if (bed.fehler) return `<div class="bedzeile fehler" role="status"><span>${esc(bed.fehler)}</span><button class="knopf hell klein" data-a="bed-ja">Noch einmal</button><button class="knopf hell klein" data-a="bed-nein">Schließen</button></div>`;
-  if (bed.geladen) return bed.sucht ? `<div class="bedzeile still" role="status"><span>Sucht auch nach Bedeutung …${bed.lage ? ' ' + esc(bed.lage) : ''}</span></div>` : '';
+  if (bed.geladen) return bed.sucht || bed.wartet ? `<div class="bedzeile still" role="status"><span>${bed.sucht ? bedSatz() : ''}</span>${bed.wartet ? `<button class="knopf klein" data-a="treffer-zeigen">${bed.wartet} ${bed.wartet === 1 ? 'weiterer' : 'weitere'} Treffer · zeigen</button>` : ''}</div>` : '';
   if (!bed.frage) return '';
   return `<div class="bedzeile" id="bed-frage"><span><b>Auch nach Bedeutung suchen?</b> Dann findet „Finden“ auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).</span><button class="knopf klein" data-a="bed-ja">Ja</button><button class="knopf hell klein" data-a="bed-nein">Nein</button></div>`;
 }
-function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); einstBedZeigen(); const t = $('trefferort'); if (t && s.frage) t.innerHTML = treffer(); }
-async function bedPruefen(){ try { if (T() && T().bedeutung.moeglich()) bed.geladen = (await T().bedeutung.zustand()).geladen; } catch (e) { bed.geladen = null; } bedZeigen(); }
+/* Was die Bedeutungssuche gerade tut (0.9.70): erst der passende Bereich, dann der Rest, mit Restzeit. Vorher stand „Abschnitt 10 von 2862“ da, und bis zum Ende kam nichts. */
+const bedRest = () => { const r = T().bedeutung.rest && T().bedeutung.rest(); if (!r || !r.offen) return ''; const m = r.minuten; return m === null ? '' : m < 1 ? ', gleich fertig' : m < 90 ? `, etwa ${Math.round(m)} min` : `, etwa ${Math.round(m / 60)} Stunden`; };
+function bedSatz(){ const b = bed.bereiche.map(esc).join(' und '); if (bed.lage) return `Sucht auch nach Bedeutung … ${esc(bed.lage)}`;
+  if (bed.stufe < (b ? 0 : 1)) return b ? `Sucht nach Bedeutung, zuerst in ${b} …` : `Sucht auch nach Bedeutung${bedRest()} …`;
+  return `${b ? `Zuerst in ${b} gesucht` : 'Erste Treffer stehen da'} · Rest läuft${bedRest()}. Du kannst weiterarbeiten.`; }
+/* Vorrechnen ohne Frage (0.9.70): nach dem Öffnen und nach dem Ablegen, damit die erste Suche nicht warten muss. Nie während Ablegen oder Sichern, nicht im Akkubetrieb unter 30 %. */
+const bedPause = () => ord.laeuft || sichLauf.an || echt.laeuft || bed.akkuLeer;
+let bedVorUhr = 0; function bedVorrechnen(ab = 20000){ clearTimeout(bedVorUhr); bedVorUhr = setTimeout(async () => { if (!bed.geladen || bed.phase || bed.sucht || !T() || !echt.liste || !echt.liste.length || !T().bedeutung.vorrechnen) return;
+  if (bedPause()) return bedVorrechnen(ab); try { const a = navigator.getBattery && await navigator.getBattery(); bed.akkuLeer = !!a && !a.charging && a.level < 0.3; if (bed.akkuLeer) return bedVorrechnen(600000); await T().bedeutung.vorrechnen(bedStand()); } catch { /* die nächste Frage rechnet weiter */ } }, ab); }
+function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); einstBedZeigen(); trefferSetzen(); }
+/* Die Liste springt nicht (0.9.70): wer schon gerollt oder in die Treffer getippt hat, behält sie; was dazukam, steht als „n weitere Treffer · zeigen“ da. */
+function trefferSetzen(jetzt){ const t = $('trefferort'); if (!t || !s.frage) return; const neu = treffer(), ids = h => [...h.matchAll(/data-a="echt-auf" data-id="([^"]+)"/g)].map(m => m[1]);
+  if (!jetzt && bed.fest && t.querySelector('[data-id]')) { const da = new Set([...t.querySelectorAll('[data-a=echt-auf]')].map(x => x.dataset.id)), n = ids(neu).filter(i => !da.has(i)).length; if (n !== bed.wartet) { bed.wartet = n; const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } return; }
+  bed.wartet = 0; t.innerHTML = neu; }
+A['treffer-zeigen'] = () => { bed.fest = false; bed.y0 = scrollY; trefferSetzen(true); const o = $('bedort'); if (o) o.innerHTML = bedZeile(); };
+addEventListener('scroll', () => { if (s.frage && !bed.fest && Math.abs(scrollY - bed.y0) > 60) bed.fest = true; }, {passive:true});
+document.addEventListener('pointerdown', ev => { if (s.frage && ev.target.closest && ev.target.closest('#trefferort')) bed.fest = true; }, true);
+async function bedPruefen(){ try { if (T() && T().bedeutung.moeglich()) bed.geladen = (await T().bedeutung.zustand()).geladen; if (bed.geladen) { T().bedeutung.pause && T().bedeutung.pause(bedPause); bedVorrechnen(); } } catch (e) { bed.geladen = null; } bedZeigen(); }
 async function bedSuchen(){
-  const frage = s.frage; if (!frage || !bed.geladen || !T() || echt.liste === null) return;
-  bed.sucht = true; bedZeigen();
-  const takt = setInterval(() => { const l = T().bedeutung.lage ? T().bedeutung.lage() : ''; if (l !== bed.lage) { bed.lage = l; const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } }, 700); // nur die Zeile, nicht die ganze Trefferliste
-  try { const h = await T().bedeutung.suchen(frage, bedStand()); bed.treffer = h; bed.zu = frage; }
-  catch (e) { bed.treffer = []; bed.zu = ''; bed.fehler = 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
-  finally { clearInterval(takt); bed.lage = ''; bed.sucht = false; if (s.frage === frage || !s.frage) bedZeigen(); }
+  const frage = s.frage; bed.fest = false; bed.wartet = 0; bed.y0 = scrollY; if (!frage || !bed.geladen || !T() || echt.liste === null || !/\p{L}{3}/u.test(frage)) return; // reine Nummern und Daten haben keinen Sinn, nur Zeichen
+  const nr = ++bed.nr, gilt = () => bed.nr === nr && s.frage === frage; bed.sucht = true; bed.stufe = -1; bed.bereiche = T().bedeutung.bereicheZu ? T().bedeutung.bereicheZu(frage) : []; bedZeigen(); T().bedeutung.pause && T().bedeutung.pause(bedPause); let gezeigt = '';
+  const zwischen = (h, info) => { if (!gilt()) return; bed.treffer = h; bed.zu = frage; bed.bereiche = info.bereiche; bed.stufe = info.stufe; const bild = $('trefferort') ? treffer() : ''; if (bild !== gezeigt) { gezeigt = bild; bedZeigen(); } else { const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } }; // steht dasselbe da, bleibt die Liste, wie sie ist
+  const takt = setInterval(() => { const l = T().bedeutung.lage ? T().bedeutung.lage() : ''; if (!gilt()) return; bed.lage = l; const o = $('bedort'), z = bedZeile(); if (o && o.dataset.z !== z) { o.dataset.z = z; o.innerHTML = z; } }, 700); // nur die Zeile, nicht die ganze Trefferliste
+  try { const h = await T().bedeutung.suchen(frage, bedStand(), { weiter:gilt, zwischen }); if (!gilt()) return; bed.treffer = h; bed.zu = frage; }
+  catch (e) { if (!gilt()) return; bed.treffer = []; bed.zu = ''; bed.fehler = 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
+  finally { clearInterval(takt); if (bed.nr === nr) { bed.lage = ''; bed.sucht = false; if (s.frage === frage || !s.frage) bedZeigen(); else bedVorrechnen(3000); } }
   const l = bed.treffer; if (bed.zu === frage && T().bedeutung.seiten && await T().bedeutung.seiten([...l.filter(h => h.imText), ...l.filter(h => !h.imText && h.naehe !== null).sort((a, b) => b.naehe - a.naehe)], () => bed.zu === frage && s.frage === frage) && bed.zu === frage) bedZeigen(); // die Seiten kommen nach
 }
 A['bed-nein'] = () => { bed.frage = false; bed.fehler = ''; bedZeigen(); };
@@ -2451,8 +2587,7 @@ A['bed-ja'] = async () => {
       if (z.geladen) break; if (z.fehler || !z.laeuft) throw new Error(z.fehler || 'MODEL_DOWNLOAD');
       await new Promise(r => setTimeout(r, 400)); }
     bed.geladen = true; bed.phase = 'lesen'; bed.fertig = 0; bed.gesamt = 0; bedZeigen();
-    await T().bedeutung.lesen(bedStand(), (f, g) => { bed.fertig = f; bed.gesamt = g; bedZeigen(); });
-    bed.phase = ''; bed.frage = false; bedZeigen(); toast('Die Suche nach Bedeutung ist eingerichtet.'); bedSuchen();
+    bed.phase = ''; bed.frage = false; bedZeigen(); toast('Die Suche nach Bedeutung ist eingerichtet.'); if (s.frage) bedSuchen(); else bedVorrechnen(1000);
   } catch (e) {
     const k = e && e.message; bed.phase = '';
     bed.fehler = k === 'CANCELLED' ? '' : (BED_FEHLER[k] || (bed.geladen ? 'Das Lesen der Unterlagen hat nicht geklappt.' : 'Das Laden hat nicht geklappt. Besteht eine Internetverbindung?'));
@@ -2775,7 +2910,7 @@ addEventListener('message', async ev => {
       if (ordAntwort.offen) { zu(); ordAntworten(); }
       const r = T().organizer.ausStapel(String(d.ordner || 'Datei-Organizer'), d.index, d.dateien);
       Object.assign(ord, r); antwort({typ:'pa-organizer-wartet', id:d.id}); // die Brücke wartet dann ohne Frist auf die Antwort
-      ordAntwort.offen = { stuecke:r.stuecke, dateien:d.dateien, da:new Set(), nicht:new Set(), gelegt:false, nurGanz:ausOpener, senden:(ok, text, je) => antwort({typ:'pa-organizer-angenommen', id:d.id, ok, text, je}) };
+      ordAntwort.offen = { stuecke:r.stuecke, dateien:d.dateien, da:new Set(), schon:new Set(), nicht:new Set(), gelegt:false, nurGanz:ausOpener, senden:(ok, text, je) => antwort({typ:'pa-organizer-angenommen', id:d.id, ok, text, je}) };
       fOrdner();
     } catch (err) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:fehlerText(err)}); toast(fehlerText(err)); }
     return;
@@ -2856,6 +2991,7 @@ function organizerListeLeeren(){
 const dbWeg = name => new Promise(ok => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
 document.addEventListener('submit', async ev => { const f = ev.target; if (f.dataset.form !== 'leeren') return; ev.preventDefault();
   if (f.wort.value.trim().toLowerCase() !== 'leeren') { toast('Bitte das Wort „leeren“ eintippen.'); return; }
+  if (sichLauf.an) { toast('Es läuft gerade eine Sicherung. Bitte warten, bis sie fertig ist.'); return; }
   if (!f.akte.checked && !f.kalender.checked && !f.wfpdf.checked && !f.organizer.checked) { toast('Nichts gewählt.'); return; }
   const knopf = f.querySelector('button[type=submit]'); knopf.disabled = true; knopf.textContent = 'Wird geleert …';
   try {
@@ -2946,15 +3082,17 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.a
 seitenleisteZeigen();
 const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + ($('dok-frage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
 function zurAbgleich(){
-  if (!zur.wache) return; const t = zurTiefe();
+  /* 0.9.70: history.go wirkt erst einen Augenblick später. Ging in dieser Lücke ein neues Fenster auf, landete der Sprung auf dem falschen Eintrag, und beim übernächsten Schließen verließ
+     der Browser die Seite. Darum wartet der Abgleich, bis der Sprung angekommen ist (popstate), und rechnet dann neu. */
+  if (!zur.wache || zur.still) return; const t = zurTiefe();
   if (t > zur.tiefe) { for (; zur.tiefe < t; zur.tiefe++) history.pushState({pa:zur.tiefe + 1}, ''); }
-  else if (t < zur.tiefe) { const d = zur.tiefe - t; zur.tiefe = t; zur.still++; history.go(-d); }
+  else if (t < zur.tiefe) { const d = zur.tiefe - t; zur.tiefe = t; zur.still = 1; history.go(-d); clearTimeout(zur.warte); zur.warte = setTimeout(() => { if (zur.still) { zur.still = 0; zurAbgleich(); } }, 3000); /* Rückfall, falls kein popstate kommt */ }
 }
 /* Die Wache entsteht mit der ersten Berührung: Einträge ohne Zutun des Nutzers überspringt der Browser beim Zurück. */
 function zurWache(){ if (zur.wache) return; zur.wache = true; history.pushState({pa:0}, ''); zurAbgleich(); }
 addEventListener('pointerdown', zurWache, true); addEventListener('keydown', zurWache, true);
 addEventListener('popstate', () => {
-  if (zur.still) { zur.still--; return; }
+  if (zur.still) { zur.still = 0; clearTimeout(zur.warte); zurAbgleich(); return; }
   if (!zur.wache) return;
   if (zur.tiefe === 0) {
     if (Date.now() - zur.zuletzt < 2500) {
