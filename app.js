@@ -2045,14 +2045,16 @@ const sichRest = () => { const l = sichLauf, s1 = (Date.now() - l.seit) / 1000; 
 const GERAET_NUR = 'Diese Kopie geht verloren, wenn die App gelöscht wird oder das Gerät fehlt.', uhrzeit = iso => new Date(iso).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
 const sichZielDa = async () => { const k = sich.kopie; return !!k && (!k.stand || k.stand === 'da') && (!T().kopie.erreichbar || await T().kopie.erreichbar()); };
 /* Eine Sicherung: von Hand („Jetzt sichern“), nach dem Ablegen oder nachgeholt. Das Ziel wird vorher geprüft; fehlt es, steht der Grund sofort da und es entsteht nur die Kopie auf dem Gerät. */
+/* Ist „Tresor & Sicherung“ offen, wenn eine Sicherung von selbst beginnt oder endet, zieht die Karte nach – sonst bliebe der Knopf auf „Sichert …“ gesperrt. Aufgeklapptes und Rollstand bleiben. */
+function sichKarteNeu(){ const f = document.querySelector('.tresorfenster'); if (!f) return; const auf = !!f.querySelector('details[data-sich-mehr][open]'), y = f.scrollTop; fSicherung(); const n = document.querySelector('.tresorfenster'); if (!n) return; if (auf) n.querySelector('details[data-sich-mehr]')?.setAttribute('open', ''); n.scrollTop = y; }
 async function sichernZeigen(){ await kopieLaden(); const k = sich.kopie; if (!k) return null; const wo = sichWo(k), da = await sichZielDa(), platte = wo.split(' · ')[0], grund = da ? '' : sichGrund(k, platte);
   const zeig = () => sichZeile(da ? `<span><b>Sichert auf „${esc(wo)}“</b>${sichRest()}</span> <small>Du kannst das Fenster schließen.</small>` : `<span><b>${esc(grund)}</b> Solange entsteht nur eine Kopie auf dem Gerät${sichRest()}.</span>`, 'laeuft');
-  Object.assign(sichLauf, { an:true, seit:Date.now(), n:0, gesamt:0 }); zeig(); sichLauf.uhr = setInterval(zeig, 1000); const los = arbeitet('Sichert …', 0); let r = null, fehler = null;
+  Object.assign(sichLauf, { an:true, seit:Date.now(), n:0, gesamt:0 }); sichKarteNeu(); zeig(); sichLauf.uhr = setInterval(zeig, 1000); const los = arbeitet('Sichert …', 0); let r = null, fehler = null;
   try { r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, false, x => { if (x && x.gesamt) { sichLauf.n = x.n || 0; sichLauf.gesamt = x.gesamt; } }); } catch (err) { fehler = err; } finally { clearInterval(sichLauf.uhr); sichLauf.an = false; los(); }
   await kopieLaden(); const n = (echt.liste || []).length; if (fehler) sichZeile(`<span><b>Nicht gesichert.</b> ${esc(fehlerText(fehler))}</span>`, 'offen'); else if (!r) sichZeile('');
   else if (r.zweit.ok) { kopieMeldung(null); sichZeile(`<span>✓ ${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} gesichert um ${uhrzeit(Date.now())} auf „${esc(wo)}“</span>`, 'gut'); }
   else { const g = r.geraet && r.geraet.ok ? ` <small>Nur auf dem Gerät gesichert um ${uhrzeit(Date.now())}. ${GERAET_NUR}</small>` : ''; sichZeile(`<span><b>Nicht auf „${esc(platte)}“ gesichert.</b> ${esc(grund || r.zweit.grund || '')}</span>${g}`, 'offen'); kopieMeldung(r, k.name); }
-  einrNeu(); if (fehler) throw fehler; return r; }
+  einrNeu(); sichKarteNeu(); if (fehler) throw fehler; return r; }
 const sichGrund = (k, platte) => k.stand === 'ordner_fehlt' ? `Den Ordner auf „${platte}“ gibt es nicht mehr.` : k.stand === 'freigabe_fehlt' ? `Android erlaubt den Ordner auf „${platte}“ nicht mehr.` : `„${platte}“ ist nicht eingesteckt.`;
 /* Nach einem großen Ablegen: ab 20 ungesicherten Unterlagen sichert die Akte gleich, nur an das schon gewählte Ziel und ohne Rückfrage. Ist es nicht da, sagt sie es und schreibt nichts. */
 async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie, n = k && k.seit ? k.seit.neu : 0; einrNeu(); if (!k || n < SICHERN_AB || echt.laeuft) return;
@@ -2060,7 +2062,7 @@ async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopie
   echt.laeuft = true; try { await sichernZeigen(); } catch { /* steht in der Zeile */ } finally { echt.laeuft = false; } }
 /* Nachholen (0.9.70): fehlte das Ziel, sieht die Akte beim Zurückkehren und jede Minute leise nach, ob es wieder da ist, und sichert dann von selbst – solange sie offen ist. */
 async function sichernNachholen(){ const k = sich.kopie; if (!k || document.hidden || echt.laeuft || ord.laeuft || sichLauf.an || !T().kopie.erreichbar) return; const s1 = k.seit; if (!s1 || !s1.geaendert || !((k.letzte && !k.letzte.ok && k.letzte.nichtErreichbar) || s1.neu >= SICHERN_AB)) return;
-  if (!await T().kopie.erreichbar()) return; echt.laeuft = true; try { await sichernZeigen(); if (document.querySelector('.tresorfenster')) fSicherung(); } catch { /* steht in der Zeile */ } finally { echt.laeuft = false; } }
+  if (!await T().kopie.erreichbar()) return; echt.laeuft = true; try { await sichernZeigen(); } catch { /* steht in der Zeile */ } finally { echt.laeuft = false; } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sichernNachholen().catch(() => {}); }); setInterval(() => sichernNachholen().catch(() => {}), 60000);
 /* Beim Öffnen: ist eine Kopie eingerichtet, kommt sie von selbst auf den neuesten Stand (nur bei Änderung, höchstens einmal am Tag). */
 function kopieAuto(){ if (T() && T().kopie) T().kopie.sichern(`Private Akte ${FASSUNG}`, true).then(async r => { if (!r) return; await kopieLaden(); if (!r.zweit.ok) kopieMeldung(r, sich.kopie && sich.kopie.name); einrNeu(); }).catch(() => {}); }
@@ -2239,7 +2241,7 @@ Object.assign(A, {
  'einr-kopie': async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(true); const z = $('kopie'); if (z) z.classList.add('blink'); },
  'kopie-jetzt': async () => { if (echt.laeuft) return; echt.laeuft = true; sichLauf.an = true; fSicherung();
    try { const r = await sichernZeigen(); if (!r) toast('Es läuft schon eine Sicherung.'); }
-   catch { /* steht in der Zeile */ } finally { echt.laeuft = false; await kopieLaden(); if (document.querySelector('.tresorfenster')) fSicherung(); /* wer das Fenster schließt, bekommt es nicht wieder auf */ } },
+   catch { /* steht in der Zeile */ } finally { echt.laeuft = false; sichLauf.an = false; await kopieLaden(); sichKarteNeu(); /* wer das Fenster schließt, bekommt es nicht wieder auf */ } },
  'sich-lauf-zu': () => sichZeile(''),
  'kopie-weg': async () => { if (!confirm('Sicherung beenden? Was dort schon liegt, bleibt liegen.')) return; await T().kopie.beenden(); await kopieLaden(); fSicherung(); },
  'sich-import': async () => { try { sich.art = await T().sicherung.importWaehlen(); fImport(); } catch (err) { const m = zugangFehler(err); if (m) toast(m); } },

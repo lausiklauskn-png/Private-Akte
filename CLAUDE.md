@@ -57,7 +57,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Falle:** `esbuild` meldet eine doppelte Benennung (Import und eigene `const`) nicht. Beim Import aus dem Klon prüfen, ob der Name in `src/tresor.ts` schon vergeben ist.
 - **Standby (gemessen im Browser, am Gerät nur beobachtet):** die Ablage hängt nicht am Neuzeichnen; eingefroren steht sie und läuft danach von selbst weiter. Hintergrund-Dienst kommt mit dem Baustein von Private Brain (Fassung 9): Dienst und Wake
   Lock allein genügen nicht, nach fünf Minuten friert die WebView ein. Mit ihm ist `document.hidden` während einer Aufgabe immer false – nichts Wichtiges nur an `visibilitychange` hängen.
-- Proben `ablegen-0970` 27, `sicherung-0970` 30, `startseite-0970` 30, `zurueck-0970` 4, `test-paket` 11, alle Gegenproben rot, CI-Job `gegenproben (ablegen)`. Fotos `docs/vorschau/{ablegen,sicherung,startseite}-0970/`. Am Gerät ungeprüft.
+- Proben `ablegen-0970` 27, `sicherung-0970` 32, `startseite-0970` 31, `zurueck-0970` 4, `test-paket` 11, alle Gegenproben rot, CI-Job `gegenproben (ablegen)`. Fotos `docs/vorschau/{ablegen,sicherung,startseite}-0970/`. Am Gerät ungeprüft.
+- **`sichKarteNeu`:** beginnt oder endet eine Sicherung von selbst, zieht eine offene Karte „Tresor & Sicherung“ nach (sonst blieb „Sichert …“ gesperrt). Lange Bereichsnamen haben zwei Kurzstufen (`BEREICH_KURZ`) und eine
+  kleinste Schrift: Geräte und CI haben breitere Schriften als diese Umgebung, die Probe stellt das nach.
 - **Falle in der CI:** ein gemerkter Ordner aus dem Browser-Speicher (OPFS), nach dem Neuladen wieder benutzt, lässt dort den Browser abstürzen – Neustart in Proben ans Ende.
 
 ## Haushaltsbuch im Portemonnaie, Runde 1 (24.12.2026, HS-GELD; Klaus: „ganz einfach, aber perfekt … komplettes Haushaltsbuch im Portemonnaie“) – Zweig `claude/pa-haushaltsbuch-1`, Fassung 0.9.69 (Code 159), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51682795417, 51683449921, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.69.md`, nicht erneut ausgeben; nächste 0.9.70 – Code 160
