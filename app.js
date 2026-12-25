@@ -3035,15 +3035,17 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.a
 seitenleisteZeigen();
 const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + ($('dok-frage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
 function zurAbgleich(){
-  if (!zur.wache) return; const t = zurTiefe();
+  /* 0.9.70: history.go wirkt erst einen Augenblick später. Ging in dieser Lücke ein neues Fenster auf, landete der Sprung auf dem falschen Eintrag, und beim übernächsten Schließen verließ
+     der Browser die Seite. Darum wartet der Abgleich, bis der Sprung angekommen ist (popstate), und rechnet dann neu. */
+  if (!zur.wache || zur.still) return; const t = zurTiefe();
   if (t > zur.tiefe) { for (; zur.tiefe < t; zur.tiefe++) history.pushState({pa:zur.tiefe + 1}, ''); }
-  else if (t < zur.tiefe) { const d = zur.tiefe - t; zur.tiefe = t; zur.still++; history.go(-d); }
+  else if (t < zur.tiefe) { const d = zur.tiefe - t; zur.tiefe = t; zur.still = 1; history.go(-d); clearTimeout(zur.warte); zur.warte = setTimeout(() => { if (zur.still) { zur.still = 0; zurAbgleich(); } }, 3000); /* Rückfall, falls kein popstate kommt */ }
 }
 /* Die Wache entsteht mit der ersten Berührung: Einträge ohne Zutun des Nutzers überspringt der Browser beim Zurück. */
 function zurWache(){ if (zur.wache) return; zur.wache = true; history.pushState({pa:0}, ''); zurAbgleich(); }
 addEventListener('pointerdown', zurWache, true); addEventListener('keydown', zurWache, true);
 addEventListener('popstate', () => {
-  if (zur.still) { zur.still--; return; }
+  if (zur.still) { zur.still = 0; clearTimeout(zur.warte); zurAbgleich(); return; }
   if (!zur.wache) return;
   if (zur.tiefe === 0) {
     if (Date.now() - zur.zuletzt < 2500) {

@@ -200,9 +200,11 @@ jobs:
           node tests/ablegen-0970.cjs || s=1
           node tests/sicherung-0970.cjs || s=1
           node tests/startseite-0970.cjs || s=1
+          node tests/zurueck-0970.cjs || s=1
           node tests/gegenprobe.mjs ablegen-0970 1 2 3 4 || s=1
           node tests/gegenprobe.mjs sicherung-0970 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs startseite-0970 1 2 3 || s=1
+          node tests/gegenprobe.mjs zurueck-0970 1 || s=1
           exit $s
       - name: Übergabe aus dem Organizer
         if: matrix.teil == 'uebergabe'
