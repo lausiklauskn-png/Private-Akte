@@ -447,7 +447,8 @@ function bereicheOrdnen(g, l){
 document.addEventListener('change', ev => { if (ev.target && ev.target.id === 'bereiche-sort') { merkSchreiben('pa_bereiche_sort_v1', ev.target.value); mainZeigen(); } });
 /* Alle Kacheln gleich groß (0.9.70, Klaus 25.12.2026: „Hauptsache, die Button haben alle dieselbe Größe“). Der Name hat höchstens zwei Zeilen: erst Trennung an der Silbe (`TRENNEN` für die
    langen festen Wörter, sonst der Browser), dann kleinere Schrift, dann der feste Kurzname; der volle Name steht im title und im aria-label. */
-const BEREICH_KURZ = { 'Familie & persönliche Dokumente':'Familie & pers. Dokumente', 'Einkäufe, Rechnungen & Garantien':'Einkäufe, Rechn. & Garantien', 'Rente, Arbeit & Sozialversicherung':'Rente, Arbeit & Sozialvers.', 'Erbschaft, Vollmachten & Vorsorge':'Erbschaft, Vollm. & Vorsorge' };
+/* Zwei Stufen: auf Geräten mit breiter Schrift reicht der erste Kurzname nicht (im Prüflauf mit anderer Schrift aufgefallen). */
+const BEREICH_KURZ = { 'Familie & persönliche Dokumente':['Familie & pers. Dokumente', 'Familie & Persönliches'], 'Einkäufe, Rechnungen & Garantien':['Einkäufe, Rechn. & Garantien', 'Einkäufe & Garantien'], 'Rente, Arbeit & Sozialversicherung':['Rente, Arbeit & Sozialvers.', 'Rente & Arbeit'], 'Erbschaft, Vollmachten & Vorsorge':['Erbschaft, Vollm. & Vorsorge', 'Erbschaft & Vorsorge'], 'Technik, Geräte & Reparaturen':['Technik, Geräte & Rep.', 'Technik & Geräte'] };
 const TRENNEN = [['Sozialversicherung','Sozial\u00adversicherung'], ['Versicherungen','Versiche\u00adrungen'], ['persönliche','persön\u00adliche'], ['Reparaturen','Repara\u00adturen'], ['Abonnements','Abonne\u00adments'], ['Rechnungen','Rech\u00adnungen'], ['Versorgung','Versor\u00adgung'], ['Grundstück','Grund\u00adstück'], ['Vollmachten','Voll\u00admachten']];
 const bereichName = b => esc(TRENNEN.reduce((s, [w, x]) => s.split(w).join(x), b));
 function bereicheKacheln(){
@@ -2386,8 +2387,8 @@ function kartenHoehe(){
 addEventListener('resize', () => kartenHoehe());
 /* Bereichs-Knöpfe (Klaus 18.11.): erst eine Reihe ganz füllen, dann die nächste – höchstens drei Reihen; sind es mehr, stehen sie in
    drei Reihen und lassen sich seitlich schieben. Die Knöpfe behalten ihre Größe (so breit wie ihr Text, Klaus: „nicht größer ziehen“). */
-function kachelRaster(){ for (const n of document.querySelectorAll('.bereichsraster strong[data-name]')) { const voll = n.dataset.name, zuLang = () => n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1; n.classList.remove('eng'); n.innerHTML = bereichName(voll);
-    if (zuLang()) n.classList.add('eng'); if (zuLang() && BEREICH_KURZ[voll]) { n.innerHTML = bereichName(BEREICH_KURZ[voll]); n.classList.remove('eng'); if (zuLang()) n.classList.add('eng'); } } }
+function kachelRaster(){ for (const n of document.querySelectorAll('.bereichsraster strong[data-name]')) { const voll = n.dataset.name, zuLang = () => n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1; n.classList.remove('eng', 'enger'); n.innerHTML = bereichName(voll);
+    if (zuLang()) n.classList.add('eng'); for (const kurz of BEREICH_KURZ[voll] || []) { if (!zuLang()) break; n.innerHTML = bereichName(kurz); n.classList.remove('eng'); if (zuLang()) n.classList.add('eng'); } n.classList.toggle('enger', zuLang()); } }
 addEventListener('resize', () => kachelRaster());
 function zeigen(){ navZeigen(); mainZeigen(); }
 /* Abgebrochenes Backup (P1): Merker des Klons (backupAbgebrochen, über T().sicherung.abgebrochen); der alte eigene Merker zählt einmal mit. */
