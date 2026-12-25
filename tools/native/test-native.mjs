@@ -5,7 +5,7 @@ import { cpSync, existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } fr
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { bauen, WURZEL, NAME, BRAIN_WURZEL, RAHMEN_SEITEN, coverHeraus, ohneCover } from './web-paket.mjs';
 import { QUELLEN } from './klon-quellen.mjs';
 
@@ -139,6 +139,12 @@ const vertr = JSON.parse(lies('windows/bridge/contracts.json'));
 for (const [plugin, methoden] of Object.entries(vertr)) for (const m of methoden)
   soll(`Windows-Vertrag ${plugin}.${m} gibt es auch unter Android`, (java[plugin] || '').includes('public void ' + m + '(PluginCall call)'));
 soll('Windows-Brücke kennt genau die Plugins des Vertrags', JSON.stringify(Object.keys(vertr).sort()) === JSON.stringify([...lies('windows/bridge/capacitor-tauri.js').matchAll(/'(FamilyFolders|DoEingang|DoDateien|DoUpdates)'/g)].map((m) => m[1]).sort()));
+// Eine neue Klasse im Klon, die eine übernommene Datei braucht, fiel erst beim Bauen der App auf (Datentraeger.java, 25.12.2026)
+soll('Android: jede Klasse, die eine übernommene Datei aus ihrem eigenen Ordner braucht, ist auch übernommen', (() => { const fehlt = [];
+  for (const [klon, liste] of Object.entries(QUELLEN.android.dateien)) { const da = new Set(liste.map((x) => x.split('/').pop()));
+    for (const pfad of liste) { const ordner = join(WURZEL, 'klone', klon, dirname(pfad)), text = readFileSync(join(WURZEL, 'klone', klon, pfad), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"/g, ' ');
+      for (const n of readdirSync(ordner).filter((x) => x.endsWith('.java') && !da.has(x))) if (new RegExp(`(?<![\\w.])${n.slice(0, -5)}\\b`).test(text)) fehlt.push(`${pfad.split('/').pop()} braucht ${n}`); } }
+  if (fehlt.length) console.log('   ' + fehlt.join('\n   ')); return !fehlt.length; })());
 soll('Android: Löschbefehl der Sicherung kennt „Private-Akte-Backup/“ (0.9.40, fester Ordner der Akte)', (() => { const t = java.FamilyFolders || ''; const m = /SICHERUNG_NAME = java\.util\.regex\.Pattern\.compile\("([^"]+)"\)/.exec(t);
   if (!m) return false; const r = new RegExp('^(?:' + m[1] + ')$'); return r.test('Private-Akte-Backup/Familienakte_Vollsicherung_2026-12-07T10-00-00Z_verschluesselt') && r.test('Private-Akte-Backup/Private-Akte_Vollsicherung_2026-12-25_10-00_verschluesselt') && !r.test('Anderes/Private-Akte_Vollsicherung_2026-12-25_10-00') && !r.test('Anderes/Familienakte_Vollsicherung_2026-12-07T10-00-00Z'); })());
 

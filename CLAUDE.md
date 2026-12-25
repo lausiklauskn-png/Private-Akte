@@ -66,7 +66,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   wechselte, sah **grün für einen leeren Speicher** (der Klon schrieb das „gelungen“ des alten Laufs in die neue Einrichtung); zwei Fenster sicherten zugleich und räumten einander weg. Jetzt: `sicherAllein` in `src/tresor.ts` (Web-Sperre über alle
   Fenster, fällt beim Neuladen), Einrichten, Wechseln und Beenden nur zwischen zwei Läufen (`wechselAllein`), **jede Sicherung über `sichernZeigen`** (auch die beim Öffnen, ab 1,5 s sichtbar; sperrt die übrige App nicht mehr). Ein angefangener Ordner
   derselben Kennung verschwindet mit der nächsten geprüften Sicherung.
-- **Klon `familienakte` @ `f899907`** (2.28.144, main, #484).
+- **Klon `familienakte` @ `f899907`** (2.28.144, main, #484). **Falle beim Nachziehen:** braucht eine übernommene Java-Datei eine neue Klasse des Klons, muss sie in `tools/native/klon-quellen.mjs`
+  (`Datentraeger` fehlte, der Android-Bau brach ab). `test-native` prüft das jetzt vorher.
 - **Kern der Sicherung (Familienakte 2.28.144):** `backupNamenSetzen("private-akte")` – Ordner `Private-Akte_Vollsicherung_…`, `Private-Akte_Register`, `Private-Akte-Pro-…apk`, kein lesbarer Text darin nennt noch die Familienakte (`kopfNachziehen` ändert den Satz in schon
   eingerichteten). Früher Gesichertes bleibt lesbar, die nächste geprüfte Sicherung räumt es weg. Scheitert der Speicher, steht das sofort da (`zielFehlt`), nicht erst nach der Kopie auf dem Gerät; bricht er mittendrin weg, sagt die Zeile genau das
   (`ausgefallen`). Zu wenig Platz auf dem Gerät: die Kopie dort entfällt mit Hinweis (`ausgelassen`), die Sicherung zählt. Angefangene Ordner einer früheren Einrichtung nennt die Karte (`[data-sich-angefangen]`), entfernt wird nur nach Rückfrage.
