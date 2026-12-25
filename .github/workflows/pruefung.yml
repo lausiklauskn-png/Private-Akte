@@ -202,6 +202,7 @@ jobs:
           node tests/ablegen-0970.cjs || s=1
           node tests/hintergrund-0970.cjs || s=1
           node tests/startseite-0970.cjs || s=1
+          node tests/rahmen.cjs || s=1
           node tests/zurueck-0970.cjs || s=1
           node tests/suche-0970.cjs || s=1
           node tests/gegenprobe.mjs ablegen-0970 1 2 3 4 || s=1
@@ -216,8 +217,11 @@ jobs:
           s=0
           node tests/sicherung-0970.cjs || s=1
           node tests/sicherung-ziel-0970.cjs || s=1
+          node tests/sicherung-name-0970.cjs || s=1
+          node tests/sicherung-0939.cjs || s=1
           node tests/gegenprobe.mjs sicherung-0970 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs sicherung-ziel-0970 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs sicherung-name-0970 1 2 3 4 5 6 7 || s=1
           exit $s
       - name: Übergabe aus dem Organizer
         if: matrix.teil == 'uebergabe'
@@ -231,6 +235,8 @@ jobs:
           node tests/gegenprobe.mjs organizer-antwort-0968 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-125 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-vorgang 1 || s=1
+          node tests/organizer-herkunft-0955.cjs || s=1
+          node tests/gegenprobe.mjs organizer-herkunft-0955 1 2 3 4 || s=1
           ANZAHL=320 node tests/gegenprobe.mjs organizer-akten-0969 1 2 3 || s=1
           node tests/gegenprobe.mjs tempo-0969 1 2 3 || s=1
           exit $s

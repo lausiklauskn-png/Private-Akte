@@ -30,7 +30,7 @@ import { buildFamilyCockpit } from "../klone/familienakte/lib/family-cockpit.ts"
 import { memoryData, buildMemoryAnalysis } from "../klone/familienakte/lib/family-memory.ts";
 import { createLocalMemoryBundle, dokumenteZurueckholen } from "../klone/familienakte/app/local-vault.ts";
 import { b64, notfallText, passwortPruefen, notfallblattDateiname, schluesselExportieren, tresorOeffnen, unb64, zufall, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
-import { backupOrdnerSetzen } from "../klone/familienakte/lib/backup-ordner.ts";
+import { BACKUP_NAMEN, backupNamenSetzen, backupOrdnerSetzen } from "../klone/familienakte/lib/backup-ordner.ts";
 import { FAMILY_CATEGORIES } from "../klone/familienakte/lib/family-categories.ts";
 import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag } from "../klone/datei-organizer/lib/ki-sortieren.ts";
 import { auftragMaskieren, antwortenZurueck, kennung as kiKennung, type Stueck } from "../klone/datei-organizer/lib/pseudo/auftrag.ts";
@@ -41,8 +41,8 @@ import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, suchtexteErwartet, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
 import { pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
-import { fingerabdruck as aktenStand, sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
-import { ortOeffnen, zweiterOrtLesen, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, type ZweiterOrt } from "../klone/familienakte/app/zweiter-ort.ts";
+import { fingerabdruck as aktenStand, fehlenSatz, sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
+import { ortOeffnen, zweiterOrtLesen, zweiterOrtLesenGeprueft, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, angefangeneSicherungen, angefangeneEntfernen, SICHERUNG_FAELLIG, type ZweiterOrt, type LaufStand, type LaufErgebnis } from "../klone/familienakte/app/zweiter-ort.ts";
 import { laufwerkTx } from "../klone/familienakte/app/laufwerk.ts";
 import { organizerUebernahme, organizerSchluessel, organizerText, briefDatum, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
 import { indexMitTexten } from "../klone/familienakte/lib/organizer-rahmen.ts";
@@ -65,6 +65,7 @@ import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/ap
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
+import { ALLTAGS_GRUPPEN } from "../klone/familienakte/lib/alltagswoerter.ts";
 import { SUCH_ALLTAG, SUCH_AUSDRUECKE, SUCH_FUELL, SUCH_THEMEN } from "./such-woerter.ts";
 import { indexText } from "../klone/familienakte/app/private-meaning-corpus.ts";
 import { nebenbei } from "../klone/familienakte/lib/arbeit.ts";
@@ -239,6 +240,8 @@ export const BACKUP_FEST = "Private-Akte-Backup";
 // 0.9.40 (Familienakte 2.28.104): auch die Sicherung (Zweiter Ort des Klons) legt ihren festen Ordner als „Private-Akte-Backup“ an, nicht
 // mehr „Familienakte_Backup“; der native Löschbefehl des Klons kennt den Namen. Alte Sicherungen in „Familienakte_Backup“ bleiben liegen.
 backupOrdnerSetzen(BACKUP_FEST);
+// 0.9.70 (Familienakte 2.28.144): auch das Backup selbst, sein Verzeichnis, das beigelegte Programm und die Anleitungen heißen nach der Privaten Akte. Früher Gesichertes („Familienakte_Vollsicherung_…“) bleibt lesbar.
+if (!(globalThis as { __backupNamenAlt?: boolean }).__backupNamenAlt) backupNamenSetzen("private-akte"); // Schalter: Gegenprobe
 const ARBEITSPLATZ_NAME = /^(family[ _-]?projekt(_de)?|private[ _-]?brain|private[ _-]?akte|familienakte|eingang-[\w-]+|private brain pro arbeitsordner)$/i;
 type Eintraege = { values(): AsyncIterable<{ kind: string; name: string }> };
 async function hatDatei(o: FileSystemDirectoryHandle, name: string) { try { await o.getFileHandle(name); return true; } catch { return false; } }
@@ -252,7 +255,7 @@ export async function istArbeitsplatz(o: FileSystemDirectoryHandle) {
  *  „Privatakte_Backup_…“, „Familienakte_Vollsicherung_…“, der feste Ordner der Familienakte, oder ein Ordner mit der Kennungsdatei
  *  einer Sicherung bzw. dem Gelernten darin. Der feste Ordner „Private-Akte-Backup“ und ein alter Ort der Kopie (Vollsicherungen direkt
  *  darin) sind keine Backups, sondern Speicher. Dann: anderen Speicher wählen (eine Ebene höher geht mit einem Ordner-Zugriff nicht). */
-const BACKUP_NAME = /^(privatakte_backup_.+|familienakte_vollsicherung_.+|familienakte_backup)$/i;
+const BACKUP_NAME = /^(privatakte_backup_.+|(?:familienakte|private-akte)_vollsicherung_.+|familienakte_backup)$/i;
 export async function istBackupOrdner(o: FileSystemDirectoryHandle) {
   if (BACKUP_NAME.test(o.name)) return true;
   return (await hatDatei(o, "Zweiter_Ort.json")) || (await hatDatei(o, GELERNT_DATEI));
@@ -414,7 +417,7 @@ const sicherung = {
     // Das Gelernte reist mit (eigene Datei neben der Vollsicherung des Klons); klappt das nicht, bleibt das Backup der Akte gültig.
     opt.schritt?.("gelerntes");
     let gelernt: { regeln: number; kategorien: number } | null = null; try { gelernt = await gelerntesSchreiben(aussen, passwort, fassung); } catch { gelernt = null; }
-    return { gelernt, ziel: ort === ziel ? ziel.name : `${ziel.name} › ${ort.name}`, ordner: aussen.name, dateien: r.manifest.files.length, erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
+    return { gelernt, ziel: ort === ziel ? ziel.name : `${ziel.name} › ${ort.name}`, ordner: aussen.name, dateien: r.manifest.files.length, fehlen: r.fehlen.length ? fehlenSatz(r.fehlen.map((x) => x.titel), r.fehlen.length) : "", erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
       notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: r.manifest.createdAt, ordner: aussen.name, appVersion: fassung }) : null,
       blattName: notfallblattName("Backup") };
     } finally { backupLaeuftMerken(null); }
@@ -810,14 +813,14 @@ type Deutung = ReturnType<typeof interpretFamilySearchQuery>;
 function deuten(frage: string): Deutung {
   if ((globalThis as { __suchWoerterAlt?: boolean }).__suchWoerterAlt) return interpretFamilySearchQuery(frage); // Schalter: Gegenprobe
   const klar = SUCH_AUSDRUECKE.reduce((s, [m, w]) => s.replace(m, w), frage), weiter = (d: Deutung): Deutung => {
-    const inhalt = d.groups.filter((g) => !SUCH_FUELL.has(g.word)), groups = (inhalt.length || d.date ? inhalt : d.groups).map((g) => { const e = alltag(g.word); return e ? { ...g, alternatives: [...new Set([...g.alternatives.filter((x) => x !== "au" /* so heißt auch die Abgasuntersuchung */), ...e.formen])], word: g.word === "au" ? "au bescheinigung" : g.word } : g; });
+    const inhalt = d.groups.filter((g) => !SUCH_FUELL.has(g.word)), groups = (inhalt.length || d.date ? inhalt : d.groups).map((g) => { if (g.alltag) return g; const e = alltag(g.word); return e ? { ...g, alternatives: [...new Set([...g.alternatives, ...e.formen])] } : g; });
     return { ...d, groups, alternatives: d.alternatives.map(weiter) };
   };
   return weiter(interpretFamilySearchQuery(klar));
 }
 /** Bereiche, in denen die gesuchte Unterlage am ehesten liegt – dort rechnet die Bedeutungssuche zuerst. Leer: nicht zu erkennen. */
 function bereicheZu(frage: string): string[] {
-  const d = deuten(frage), worte = [d, ...d.alternatives].flatMap((x) => x.groups.map((g) => g.word)), aus = new Set(worte.flatMap((w) => alltag(w === "au bescheinigung" ? "au" : w)?.bereiche || []));
+  const d = deuten(frage), gruppen = [d, ...d.alternatives].flatMap((x) => x.groups), worte = gruppen.map((g) => g.word), aus = new Set(gruppen.flatMap((g) => (g.alltag ? ALLTAGS_GRUPPEN.find((x) => x.id === g.alltag) : alltag(g.word))?.bereiche || []));
   if (!aus.size) for (const [b, m] of SUCH_THEMEN) if (worte.some((w) => m.test(w))) aus.add(b);
   return [...aus].slice(0, 3);
 }
@@ -1540,12 +1543,18 @@ async function sicherAllein<T>(f: () => Promise<T>): Promise<T | null> {
 /** Der Speicher wechselt nie mitten in einer Sicherung: der Klon schrieb das „gelungen“ des alten Laufs in die neue Einrichtung – grün, obwohl am neuen Speicher nichts lag. */
 const LAEUFT_GERADE = "Es läuft gerade eine Sicherung. Ist sie fertig, kannst du den Speicher wechseln.";
 async function wechselAllein<T>(f: () => Promise<T>): Promise<T> { const r = await sicherAllein(async () => ({ w: await f() })); if (!r) throw new Error(LAEUFT_GERADE); return r.w; }
+/** Der lesbare Hinweis im Kopf entstand beim Einrichten und nannte die Familienakte (0.9.70). Nur dieser Satz ändert sich; Schlüssel und Passwort bleiben. */
+async function kopfNachziehen() {
+  try { const z = await zweiterOrtLesen(), alt = z?.kopf?.hinweis; if (!z?.kopf || !alt || BACKUP_NAMEN.app === "Familienakte" || !alt.includes("der Familienakte")) return;
+    await laufwerkTx("handles", "readwrite", (s) => s.put({ ...z, kopf: { ...z.kopf, hinweis: alt.replace("der Familienakte", BACKUP_NAMEN.derApp) } }, "zweiter-ort-einstellung")); } catch { /* nur ein Satz, die Sicherung geht vor */ }
+}
 const kopie = {
   kann: () => geraetKann().ordner,
-  async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
+  /** Wirft, wenn sich die Einrichtung nicht lesen lässt: das heißt nicht „kein Speicher gewählt“ (sonst entstand eine zweite Einrichtung mit neuem Passwort). `seit: null` = der Stand der Akte war nicht lesbar. */
+  async lesen() { const { z, fehler } = await zweiterOrtLesenGeprueft(); if (fehler) throw fehler; return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, geraetAusgelassen: z.geraet?.ausgelassen || "", angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
   /** Ein Satz für die Karte „Deine Akte ist sicher“ (0.9.37): die Ampel des Klons – grün, ruhiger Hinweis (Speicher nicht eingesteckt) oder rot. */
   ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string } | null) {
-    const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.wo || k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok ? k.geraet.zeit : null, jetzt: Date.now() });
+    const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.wo || k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok && !(k.geraet as { fehlen?: number }).fehlen ? k.geraet.zeit : null, jetzt: Date.now(), ...(k?.seit === null ? { stand: null } : {}) }); // Stand der Akte nicht lesbar: nie grün (Kern der FA)
     // 0.9.70: nie grün, solange etwas ungesichert ist – der Satz nennt die Zahl
     // Das Ziel ist nicht da und etwas ist ungesichert: der Satz nennt den wirklichen Grund und führt zum passenden Knopf
     const offen = !!k?.stand && k.stand !== "da" && (!k.letzteGelungen || !!k.seit?.geaendert || !!(k.letzte && !k.letzte.ok)), neu = k?.seit?.neu || 0, rest = neu ? ` ${ungesichert(neu)} ${neu === 1 ? "ist" : "sind"} noch nicht gesichert.` : " Die letzten Änderungen sind noch nicht gesichert.";
@@ -1553,7 +1562,8 @@ const kopie = {
       if (k.stand === "speicher_fehlt") return { stufe: a.stufe === "rot" ? "rot" as const : "hinweis" as const, ziel: "jetzt" as const, satz: `„${platte}“ ist nicht eingesteckt.${rest} Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist.` };
       if (k.stand === "ordner_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Auf „${platte}“ gibt es den Ordner „${ordner}“ nicht mehr.${rest}` };
       if (k.stand === "freigabe_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Android erlaubt der Akte den Ordner „${ordner}“ auf „${platte}“ nicht mehr.${rest} Bitte den Ordner neu wählen.` }; }
-    const s = k?.seit; if (!k?.letzteGelungen || !s?.geaendert || a.stufe === "rot") return a;
+    const s = k?.seit;
+    if (!k?.letzteGelungen || !s?.geaendert || a.stufe === "rot") return a;
     if (k.letzte && !k.letzte.ok) return s.neu ? { ...a, satz: `${a.satz} ${ungesichert(s.neu)} ${s.neu === 1 ? "ist" : "sind"} noch nicht gesichert.` } : a;
     const wann = / gesichert (heute \d\d:\d\d|gestern \d\d:\d\d|vor \d+ Tagen)/.exec(a.satz)?.[1], zuletzt = wann ? ` (${wann})` : "";
     return { stufe: "hinweis" as const, ziel: "jetzt" as const, satz: s.neu ? `${ungesichert(s.neu)} seit der letzten Sicherung${zuletzt} neu · Jetzt sichern` : `Seit der letzten Sicherung${zuletzt} hat sich etwas geändert · Jetzt sichern` };
@@ -1582,7 +1592,13 @@ const kopie = {
     const lauf = ohneLauf ? null : await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
     return { name: neu.name, lauf };
   }); },
-  async sichern(fassung: string, auto: boolean, fortschritt?: (x: { n?: number; gesamt?: number }) => void) { return sicherAllein(async () => zweiterOrtSichern(await browserVault(), fassung, { auto, ...(fortschritt ? { fortschritt } : {}) } as Parameters<typeof zweiterOrtSichern>[2])); },
+  /** `stand`: was gerade geschieht (Datei, Menge, Restzeit); `zielFehlt`: der gewählte Speicher ist gescheitert – gemeldet, bevor die Kopie auf dem Gerät beginnt. */
+  async sichern(fassung: string, auto: boolean, stand?: (s: LaufStand) => void, zielFehlt?: (zweit: LaufErgebnis["zweit"]) => void) { return sicherAllein(async () => { await kopfNachziehen(); return zweiterOrtSichern(await browserVault(), fassung, { auto, stand, zielFehlt }); }); },
+  /** Der Klon meldet, dass gleich noch einmal gesichert werden soll (der Speicher wurde während eines Laufs gewechselt). */
+  faellig: SICHERUNG_FAELLIG,
+  /** Angefangene Sicherungen einer früheren Einrichtung am gewählten Speicher (0.9.70): nur ansehen; entfernt wird einzeln und nur nach Rückfrage. */
+  async angefangene() { const z = await zweiterOrtLesen(); return z ? (await angefangeneSicherungen(z).catch(() => [])).map(({ name, erstellt }) => ({ name, erstellt })) : []; },
+  angefangeneEntfernen: (name: string) => wechselAllein(async () => { const z = await zweiterOrtLesen(); if (z) await angefangeneEntfernen(z, name); }),
   /** Ist das schon gewählte Ziel gerade da? Ohne Rückfrage, nichts wird geschrieben oder gemerkt (0.9.70, vor dem Sichern nach einem großen Ablegen). */
   async erreichbar() { const z = await zweiterOrtLesen(); return !!z && !!(await ortOeffnen(z, false).catch(() => null)); },
   /** Neuer Notfallschlüssel (0.9.70): der alte war nie zu sehen, wenn die App vor dem Ende der ersten Sicherung beendet wurde. Das Passwort öffnet den Datenschlüssel, er wird mit dem neuen Notfallschlüssel

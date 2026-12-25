@@ -6,7 +6,8 @@
 //   D  Lohnbrief April wird neu angelegt
 //   E  Formularbriefe (gleiches Formular, anderes Datum, andere Nummer): einzelne ältere ohne Herkunft liegen schon da → keiner der neuen geht verloren, auch nach nochmaligem Holen
 //   F  Verwechseltes aus 0.9.69 heilt: noch einmal geholt, kommen die fehlenden Briefe nach
-// GEGEN=1: __organizerHerkunftAlt (Herkunft zählt nicht) → C rot. GEGEN=2: Stand bis 0.9.69 → B und E rot (Schalter `__textAlleinAlt` des Klons), 3: Verwechseltes aus 0.9.69 bleibt, wie es ist → F rot. Vorher: python3 -m http.server 8765; dann node tests/organizer-herkunft-0955.cjs
+//   G  „Scan.pdf“ Seite 1 gibt es oft: kommt ein anderer Brief mit gleicher Herkunft, aber ohne Größe der Quelldatei, wird er neu abgelegt und ändert den alten nicht (Familienakte 2.28.144)
+// GEGEN=1: __organizerHerkunftAlt (Herkunft zählt nicht) → C rot. GEGEN=2: Stand bis 0.9.69 → B und E rot (Schalter `__textAlleinAlt` des Klons), 3: Verwechseltes aus 0.9.69 bleibt, wie es ist → F rot, 4: gleiche Herkunft gilt auch ohne Größe → G rot. Vorher: python3 -m http.server 8765; dann node tests/organizer-herkunft-0955.cjs
 const { chromium } = require('playwright');
 const GEGEN = process.env.GEGEN || '', FOTOS = process.env.PA_FOTOS === '1';
 (async () => {
@@ -98,6 +99,11 @@ const GEGEN = process.env.GEGEN || '', FOTOS = process.env.PA_FOTOS === '1';
   // F: 0.9.69 hat schon verwechselt (Schalter des Klons für die ersten beiden Übergaben), dann kommt alles mit dem neuen Kern noch einmal
   { const [, alt, neu] = await formular(3, 40, true, true); soll(alt.verloren === 3, `F Ausgangslage: der Stand bis 0.9.69 hat 3 Briefe verwechselt (${alt.verloren})`);
     soll(!neu.verloren, 'F alles noch einmal geholt: die verwechselten Briefe kommen nach', JSON.stringify(neu)); }
+  { const g = await p.evaluate(async alt => { globalThis.__herkunftOhneGroesseAlt = alt; const t = window.PrivateAkteTresor, aus = [];
+      for (const [text, art, salz, groesse] of [[__versicherung + ' G eins', 'Versicherungsschein', 'g1', 4711], [__lohn(5) + ' G zwei', 'Gehaltsabrechnung', 'g2', undefined]]) { const { index, dateien } = __uebergabe([{ name:`Scan ${salz}.txt`, text, art, salz, herkunft:{ datei:'Scan.pdf', ...(groesse ? { groesse } : {}), seiten:[1] } }]);
+        const r = t.organizer.ausStapel('Scans', index, dateien), u = await t.organizer.uebernehmen(r.stuecke.map(s => ({ name:s.name, bereich:s.bereich || 'Sonstiges' }))); aus.push(u.abgelegt); }
+      const l = await t.liste(); return { aus, eins:l.filter(d => / G eins/.test(d.textAuszug || '')).length, zwei:l.filter(d => / G zwei/.test(d.textAuszug || '')).length }; }, GEGEN === '4');
+    soll(g.aus.join() === '1,1' && g.eins === 1 && g.zwei === 1, 'G gleicher Name und gleiche Seite ohne Größe: ein neuer Brief, der alte bleibt', JSON.stringify(g)); }
   soll(!fehler.length, 'keine Seitenfehler: ' + fehler.join(' | '));
   await b.close();
   console.log(`${gruen} grün${rot.length ? ', ' + rot.length + ' ROT:\n - ' + rot.join('\n - ') : ''}`); process.exit(rot.length ? 1 : 0);
