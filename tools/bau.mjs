@@ -56,7 +56,10 @@ kalZiele.push([`${wurzel}rahmen/stapel/stapel.js`, stBau.outputFiles[0].text], [
 // Der Rechen-Worker der Bedeutungssuche liegt byte-gleich aus dem Klon unter native/ (dort sucht ihn der Klon: document.baseURI).
 const workerQuelle = await readFile(`${wurzel}klone/familienakte/public/native/familienakte-meaning-worker.js`);
 const workerZiel = `${wurzel}native/familienakte-meaning-worker.js`;
+// Die gemeinsame Hintergrundaufgabe der Pro-Apps liegt byte-gleich aus dem Klon Private Brain Pro daneben (seine Prüfsumme steht dort in native/pro-bedienung-herkunft.json).
+const hgQuelle = await readFile(`${wurzel}klone/privat-brain-pro/native/pro-hintergrund.js`), hgZiel = `${wurzel}native/pro-hintergrund.js`;
 if (process.argv.includes("--pruefen")) {
+  if (!(await readFile(hgZiel).catch(() => Buffer.alloc(0))).equals(hgQuelle)) { console.error("🔴 native/pro-hintergrund.js ist nicht gleich mit dem Klon. Bitte `npm run bau` und einchecken."); process.exit(1); }
   const w = await readFile(workerZiel).catch(() => null);
   if (!w || !w.equals(workerQuelle)) { console.error("🔴 native/familienakte-meaning-worker.js ist nicht gleich mit dem Klon. Bitte `npm run bau` und einchecken."); process.exit(1); }
   const alt = await readFile(ziel, "utf8").catch(() => "");
@@ -66,4 +69,4 @@ if (process.argv.includes("--pruefen")) {
   console.log("🟢 ki.js ist der frische Bau.");
   for (const [datei, inhalt] of kalZiele) if (await readFile(datei, "utf8").catch(() => "") !== inhalt) { console.error(`🔴 ${datei.slice(wurzel.length)} passt nicht zu src/kalender-seite.tsx bzw. src/stapel-seite.tsx und dem Klon. Bitte \`npm run bau\` und einchecken.`); process.exit(1); }
   console.log("🟢 rahmen/kalender und rahmen/stapel sind der frische Bau.");
-} else { await mkdir(`${wurzel}native`, { recursive: true }); await writeFile(workerZiel, workerQuelle); await writeFile(ziel, neu); await writeFile(kiZiel, kiJs); await mkdir(`${wurzel}rahmen/kalender`, { recursive: true }); await mkdir(`${wurzel}rahmen/stapel`, { recursive: true }); for (const [datei, inhalt] of kalZiele) await writeFile(datei, inhalt); console.log(`tresor.js geschrieben (${Math.round(neu.length / 1024)} KB)`); console.log(`ki.js geschrieben (${Math.round(kiJs.length / 1024)} KB)`); }
+} else { await mkdir(`${wurzel}native`, { recursive: true }); await writeFile(workerZiel, workerQuelle); await writeFile(hgZiel, hgQuelle); await writeFile(ziel, neu); await writeFile(kiZiel, kiJs); await mkdir(`${wurzel}rahmen/kalender`, { recursive: true }); await mkdir(`${wurzel}rahmen/stapel`, { recursive: true }); for (const [datei, inhalt] of kalZiele) await writeFile(datei, inhalt); console.log(`tresor.js geschrieben (${Math.round(neu.length / 1024)} KB)`); console.log(`ki.js geschrieben (${Math.round(kiJs.length / 1024)} KB)`); }

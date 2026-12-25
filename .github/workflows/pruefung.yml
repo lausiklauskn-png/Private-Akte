@@ -200,10 +200,12 @@ jobs:
         run: |
           s=0
           node tests/ablegen-0970.cjs || s=1
+          node tests/hintergrund-0970.cjs || s=1
           node tests/startseite-0970.cjs || s=1
           node tests/zurueck-0970.cjs || s=1
           node tests/suche-0970.cjs || s=1
           node tests/gegenprobe.mjs ablegen-0970 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs hintergrund-0970 1 2 3 || s=1
           node tests/gegenprobe.mjs startseite-0970 1 2 3 4 || s=1
           node tests/gegenprobe.mjs zurueck-0970 1 || s=1
           node tests/gegenprobe.mjs suche-0970 1 2 3 4 5 6 || s=1

@@ -35,7 +35,7 @@
     images:'M3 3h18v18H3Z m1 14 5-6 4 4 3-3 5 5 M8 7h.1',
     up:'M12 21V3m-6 6 6-6 6 6',home:'m3 10 9-7 9 7 M5 9v12h14V9m-10 12v-8h6v8',
     close:'m5 5 14 14M5 19 19 5',share:'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M8.6 10.5l6.8-4 M8.6 13.5l6.8 4',
-    external:'M14 3h7v7m0-7L10 14 M10 3H3v18h18v-7',moon:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11',
+    external:'M14 3h7v7m0-7L10 14 M10 3H3v18h18v-7',moon:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11',sun:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4',
     archive:'M3 3h18v5H3Z m2 5v13h14V8m-10 4h6',star:'m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z',
     read:'M3 6h18v14H3Z m0-14 9 7 9-7',save:'M3 3h15l3 3v15H3Z M7 3v6h10V3M7 21v-8h10v8',
     check:'M20 12v8H4V4h11 M8 11l4 4L21 5',
@@ -282,8 +282,17 @@
   // import disclosure of native-help.js (which collects this block) carries the explanations of both former boxes.
   if(pillars){const hint=make('div','native-import-reassurance'),principles=make('p','native-import-principles'),library=document.querySelector('#panel-intake [data-ws="libraryHelp"]');for(const node of [...pillars.children]){if(principles.childNodes.length)principles.append(document.createTextNode(' · '));principles.append(...node.childNodes);}if(library)hint.append(library);hint.append(principles);document.getElementById('drop').after(hint);pillars.remove();}
   let queued=false;
-  function enhance(){
-    queued=false;
+  // Höchstens einmal je Bild (vorher nach jeder einzelnen Änderung: mit 600 Unterlagen die Hälfte aller Rechenzeit, 1.0.80).
+  // Gleich nach der Änderung, bevor gemessen oder gezeichnet wird: später wüchse die Seite nachträglich und die Leseposition spränge
+  // (16 px in „Alle Postfächer“). Nur beim Einlesen vieler Dateien wartet der nächste Durchgang ein Mehrfaches seiner Dauer.
+  let zuletzt=0,dauer=0;
+  const einlesen=()=>window.PBSammelt||(typeof signing!=='undefined'&&signing);
+  const spaeter=()=>{const warten=dauer>8&&einlesen()?Math.min(1000,zuletzt+dauer*12-performance.now()):0;
+    if(warten>0)setTimeout(enhance,warten);
+    else if((document.readyState!=='complete'||einlesen())&&!document.hidden)requestAnimationFrame(enhance);   // Start, Einlesen: einmal je Bild
+    else queueMicrotask(enhance);};
+  function enhance(){const an=performance.now();try{durchgang();}finally{queued=false;observer?.takeRecords();zuletzt=performance.now();dauer=zuletzt-an;}}   // die eigenen Symbole lösen keinen zweiten Durchgang aus
+  function durchgang(){
     if(viewsTitle.textContent!==text(0))viewsTitle.textContent=text(0);
     setControlText(optionsTitle,text(1));
     // Avoid rewriting the label/SVG when no translation has changed.
@@ -305,7 +314,8 @@
     }
     for(const button of document.querySelectorAll('.native-file-head>[data-native-action=open]'))decorateInline(button,'external','native-content-icon',false);
     for(const title of document.querySelectorAll('.native-file-head>.native-file-title'))if(title.title!==title.textContent)title.title=title.textContent;
-    decorate(document.querySelector('#themeToggle'),'moon');decorate(document.querySelector('#hardReload'),'refresh');
+    // Klaus 10.12.2026 / M: der Text nennt die Handlung („Dunkles Design“), das Symbol zeigt den Ist-Zustand – Hell aktiv: Sonne, Dunkel aktiv: Mond.
+    decorate(document.querySelector('#themeToggle'),document.documentElement.getAttribute('data-theme')==='dunkel'?'moon':'sun');decorate(document.querySelector('#hardReload'),'refresh');
     decorate(document.querySelector('#explorerUp'),'up');decorate(document.querySelector('#explorerHome'),'home');
     document.querySelectorAll('#mailWorkspace .mail-head button,#mailWorkspace .mail-compose-actions button,#mailWorkspace .mail-reader-actions button,#mailWorkspace .mail-list-actions button,#mailWorkspace .mail-back,#mailWorkspace .mail-account-tools>summary,#mailWorkspace .mail-message-tools>summary,#mailWorkspace [data-mail-ai="open"]').forEach(button=>{
       // Filenames and folder names stay readable; only fixed toolbar actions become icons.
@@ -363,7 +373,8 @@
       if(actions&&back&&reader.querySelector('.mail-original')){actions.prepend(back);reader.prepend(actions);}
     }
   }
-  const observer=new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(enhance);}});
+  let observer=null;
+  observer=new MutationObserver(()=>{if(!queued){queued=true;spaeter();}});
   observer.observe(document.body,{subtree:true,childList:true,characterData:true});
   new MutationObserver(()=>{optionsTitle.replaceChildren(document.createTextNode(text(1)));enhance();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   enhance();

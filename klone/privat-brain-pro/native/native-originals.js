@@ -5,7 +5,7 @@
   if(typeof files?.beginImport!=='function')return;
   const stored=new Set(),cache=new Map(),chunk=256*1024,observed=new Map();
   let originalsReady=false,originalsError=false;
-  const changed=()=>window.dispatchEvent(new Event('pb-originals-change'));
+  const changed=()=>window.PBSammelt||window.dispatchEvent(new Event('pb-originals-change'));
   // A loaded metadata list is not a byte-integrity check. Observed read failures
   // are kept separate from a missing entry; no extra native reads are made here.
   function statusFor(hash){
@@ -117,7 +117,7 @@
   function reconnect(r,error=false){
     const dialog=make('dialog');dialog.className='live-dialog native-original-reconnect';
     const path=String(r.path||r.name||'');
-    const title=make('h2',t(0)),help=make('p',m(0,{name:r.name||path})),from=make('p',m(1,{path})),status=make('p',error?t(5):'');status.setAttribute('role','status');from.className='hint';
+    const title=make('h2',t(0)),help=make('p',m(0,{name:window.anzeigeName?.(r)||path})),from=make('p',m(1,{path})),status=make('p',error?t(5):'');status.setAttribute('role','status');from.className='hint';
     const mailHint=path.split('/').includes('Mail-Anhang')?make('p',m(6)):null;
     const search=make('button',m(2)),searchHelp=make('p',m(3));search.type='button';searchHelp.className='hint';
     search.onclick=async()=>{search.disabled=true;status.textContent='';

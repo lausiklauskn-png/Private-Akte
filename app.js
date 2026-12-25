@@ -139,7 +139,7 @@ const geld = { start:600, posten:[{t:'Monatsgeld November',b:600,w:'Haushalt'},{
 const s = { tipps: (() => { try { return localStorage.getItem(TIPPMERK) !== '1'; } catch { return true; } })(), ansicht:'start', bereich:null, frage:'', wahl:new Set(), reisen:0, offen:null, teil:'start', scan:false, zuDoc:null };
 const sprech = { sitzung:null, an:false, startet:false };
 /* Bedeutungssuche: geladen = Modell liegt geprüft auf dem Gerät; frage = ob die Zeile „Ja/Nein“ nach diesem „Finden“ zu sehen ist. */
-const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:'', sucht:false, treffer:[], zu:'', nr:0, stufe:-1, bereiche:[], akkuLeer:false, fest:false, wartet:0, y0:0 };
+const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:'', sucht:false, treffer:[], zu:'', nr:0, stufe:-1, bereiche:[], akkuLeer:false, halt:false, fest:false, wartet:0, y0:0 };
 
 /* ---------- Helfer ---------- */
 let toastZeit;
@@ -151,6 +151,11 @@ const arbeit = { offen:new Map(), nr:0, aus:0 }, NACHLAUF = 240;
 function arbeitZeigen(){ const o = $('pa-arbeitet'); if (!o) return; const l = ord.laeuft ? [] : [...arbeit.offen.values()].filter(x => x.an), an = l.length > 0, t = o.querySelector('span'); clearTimeout(arbeit.aus);
   if (!an) { if (o.classList.contains('an')) arbeit.aus = setTimeout(() => { o.classList.remove('an'); document.documentElement.classList.remove('pa-arbeitet'); }, NACHLAUF); return; }
   const w = l[l.length - 1].text; if (t.textContent !== w) t.textContent = w; if (!o.classList.contains('an')) o.classList.add('an'); const h = document.documentElement; if (!h.classList.contains('pa-arbeitet')) h.classList.add('pa-arbeitet'); }
+/* Lange Arbeit läuft weiter, auch wenn der Bildschirm ausgeht oder eine andere App vorn ist (0.9.70; gemeinsamer Baustein aus Private Brain Pro, native/pro-hintergrund.js: Mitteilung mit Stand und „Anhalten“, Prozessor bleibt
+   wach, die Seite friert nicht ein). Ohne Android tut er nichts. `halt` = „Anhalten“ in der Mitteilung; es gilt für alles, was gerade läuft. Scheitert der Baustein, läuft die Arbeit wie bisher. */
+function hintergrund(art, titel, halt){ let a = null, aus = false, letzter = null; const P = window.ProHintergrund;
+  if (P) P.beginnen({art, titel}).then(x => { a = x; if (aus) return x.ende(); if (letzter) x.stand(...letzter); x.signal.addEventListener('abort', () => { try { halt && halt(); } catch { /* die Arbeit läuft zu Ende */ } }); }).catch(() => {});
+  return { stand(t, i, n){ letzter = [t, i, n]; if (a) a.stand(t, i, n); }, ende(){ if (aus) return; aus = true; if (a) a.ende(); } }; }
 function arbeitet(text, ab = 300){ const nr = ++arbeit.nr, x = { text, an:!ab || $('pa-arbeitet')?.classList.contains('an') }; arbeit.offen.set(nr, x); if (x.an) arbeitZeigen(); else x.uhr = setTimeout(() => { x.an = true; arbeitZeigen(); }, ab); return () => { clearTimeout(x.uhr); if (arbeit.offen.delete(nr) && x.an) arbeitZeigen(); }; }
 function toast(t){ $('toast').textContent = t; clearTimeout(toastZeit); toastZeit = setTimeout(() => $('toast').textContent = '', 5200); }
 const ort = d => `${bereich(d.bereich).name} / ${d.vorgang}`;
@@ -1374,9 +1379,9 @@ function leseLeiste(){
 document.addEventListener('submit', async ev => {
   const f = ev.target; if (f.dataset.form !== 'text-lesen') return; ev.preventDefault(); if (lesen.laeuft) return;
   const ids = f.dataset.ids.split(' '), sprache = f.sprache.value, neu = !!(f.neu && f.neu.checked); f.dataset.fertig = '1'; zu();
-  lesen.laeuft = true; lesen.halt = new AbortController(); lesen.fertig = ''; lesen.text = `Text lesen · 1 von ${ids.length}`; leseLeiste(); mainZeigen(); let r = null;
-  try { r = await T().textNachlesen(ids, {sprache, neu, signal:lesen.halt.signal, schritt:s => { if (lesen.halt.signal.aborted) return; lesen.text = `Text lesen · ${s.nr} von ${s.von} · ${s.titel}${s.seiten > 1 && s.seite ? ` · Seite ${s.seite} von ${s.seiten}` : ''}`; leseLeiste(); }}); }
-  catch { /* unten gemeldet */ }
+  lesen.laeuft = true; lesen.halt = new AbortController(); lesen.fertig = ''; lesen.text = `Text lesen · 1 von ${ids.length}`; leseLeiste(); mainZeigen(); let r = null; const hg = hintergrund('lesen', 'Private Akte liest Text', () => A['lesen-halt']());
+  try { r = await T().textNachlesen(ids, {sprache, neu, signal:lesen.halt.signal, schritt:s => { if (lesen.halt.signal.aborted) return; lesen.text = `Text lesen · ${s.nr} von ${s.von} · ${s.titel}${s.seiten > 1 && s.seite ? ` · Seite ${s.seite} von ${s.seiten}` : ''}`; leseLeiste(); hg.stand(`${s.nr} von ${s.von}`, s.nr - 1, s.von); }}); }
+  catch { /* unten gemeldet */ } finally { hg.ende(); }
   const n = r ? r.gelesen.length + r.teilweise.length : 0; lesen.laeuft = false; lesen.halt = null;
   lesen.fertig = !r ? 'Das Lesen ging nicht. Bitte noch einmal versuchen.' : [`${r.angehalten ? 'Angehalten' : '✓ Fertig'} · Text bei ${n} von ${ids.length} gelesen`, r.gleich.length && `${r.gleich.length} ${r.gleich.length === 1 ? 'hatte' : 'hatten'} schon Text`, r.teilweise.length && `${r.teilweise.length} nur zum Teil`, r.ohne.length && `${r.ohne.length} ohne lesbaren Text`, r.fehler.length && `${r.fehler.length} nicht lesbar`].filter(Boolean).join(' · ');
   leseLeiste(); await echtLaden().catch(() => {}); if (s.ansicht === 'start') mainZeigen();
@@ -1768,12 +1773,12 @@ function ordLaufZeigen(){ const l = ordLauf, f = document.querySelector('form[da
   if (m) m.remove(); const o = f.querySelector('[data-ord-lauf]'); o.hidden = false; f.querySelector('[data-ord-rest]').textContent = satz; const b = o.querySelector('.ord-balken'); b.setAttribute('aria-valuemax', l.n); b.setAttribute('aria-valuenow', l.weg); b.firstChild.style.width = (l.weg / l.n * 100).toFixed(1) + '%';
   f.querySelector('[data-ord-legen]').textContent = halt ? 'Hält an …' : `Legt ab … noch ${rest}`; f.querySelector('[data-ord-zahl]').textContent = `${l.gefunden} gefunden · ${l.da} abgelegt`; }
 /* Nach jedem Brief: ✓ an der Zeile, dann verlässt sie die Liste. Gescheitertes bleibt stehen. */
-function ordBriefFertig(name, da){ const l = ordLauf; l.weg++; if (da) l.da++; l.zeiten.push(Date.now()); const z = document.querySelector(`form[data-form=ordner].laeuft .ordzeile[data-ord="${CSS.escape(name)}"]`);
+function ordBriefFertig(name, da){ const l = ordLauf; l.weg++; if (da) l.da++; l.zeiten.push(Date.now()); if (l.hg) l.hg.stand(`noch ${l.n - l.weg} von ${l.n}`, l.weg, l.n); const z = document.querySelector(`form[data-form=ordner].laeuft .ordzeile[data-ord="${CSS.escape(name)}"]`);
   if (z && da) { z.classList.add('liegt'); setTimeout(() => z.remove(), 700); } else if (z) z.classList.add('blieb'); ordLaufZeigen(); }
 function ordLaufAn(f, n, steuer){ Object.assign(ordLauf, { an:true, n, gefunden:f.querySelectorAll('.ordzeile').length, weg:0, da:0, zeiten:[Date.now()], steuer }); f.classList.remove('nur-offene'); f.classList.add('laeuft');
   f.querySelectorAll('input,select,button').forEach(x => { x.disabled = true; }); f.querySelectorAll('[data-ord-weg],[data-ord-offene],[data-ord-akten]').forEach(x => { x.hidden = true; });
-  const ab = f.querySelector('[data-ord-ab]'); ab.disabled = false; ab.dataset.a = 'ord-halt'; ab.textContent = 'Anhalten'; clearInterval(ordLauf.uhr); ordLauf.uhr = setInterval(ordLaufZeigen, 1000); ordLaufZeigen(); }
-function ordLaufAus(){ clearInterval(ordLauf.uhr); ordLauf.an = false; ordLauf.steuer = null; ordLaufZeigen(); }
+  const ab = f.querySelector('[data-ord-ab]'); ab.disabled = false; ab.dataset.a = 'ord-halt'; ab.textContent = 'Anhalten'; clearInterval(ordLauf.uhr); ordLauf.uhr = setInterval(ordLaufZeigen, 1000); ordLauf.hg = hintergrund('ablegen', 'Private Akte legt ab', () => { steuer.halt = true; ordLaufZeigen(); }); ordLaufZeigen(); }
+function ordLaufAus(){ if (ordLauf.hg) { ordLauf.hg.ende(); ordLauf.hg = null; } clearInterval(ordLauf.uhr); ordLauf.an = false; ordLauf.steuer = null; ordLaufZeigen(); }
 A['ord-halt'] = e => { if (!ordLauf.steuer) return; ordLauf.steuer.halt = true; e.disabled = true; ordLaufZeigen(); };
 new MutationObserver(() => { if (ordLauf.an) ordLaufZeigen(); }).observe($('fensterort'), {childList:true}); // Fenster zu: die Zeile unten übernimmt sofort
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ordLauf.an) ordLaufZeigen(); }); // zurück aus dem Standby: der Stand stimmt gleich
@@ -2071,9 +2076,9 @@ function sichKarteNeu(){ const f = document.querySelector('.tresorfenster'); if 
    oder die App neu öffnete, hatte zwei angefangene Ordner (am Tablet 25.12.2026). Sie sperrt die übrige App nicht: wer währenddessen ablegt, darf das. */
 async function sichernZeigen(leise = false){ if (sichLauf.an) return null; sichLauf.an = true; try { return await sichernLauf(leise); } finally { clearInterval(sichLauf.uhr); if (sichLauf.an) { sichLauf.an = false; sichKarteNeu(); } } }
 async function sichernLauf(leise){ await kopieLaden(); const k = sich.kopie; if (!k) return null; const wo = sichWo(k), da = await sichZielDa(), platte = wo.split(' · ')[0], grund = da ? '' : sichGrund(k, platte);
-  const zeig = () => sichZeile(da ? `<span><b>Sichert auf „${esc(wo)}“</b>${sichRest()}</span> <small>Lass die App offen, bis sie fertig ist.</small>` : `<span><b>${esc(grund)}</b> Solange entsteht nur eine Kopie auf dem Gerät${sichRest()}.</span>`, 'laeuft');
-  Object.assign(sichLauf, { seit:Date.now(), n:0, gesamt:0 }); let sichtbar = !leise, los = () => {}; const an = () => { sichtbar = true; los = arbeitet('Sichert …', 0); sichKarteNeu(); zeig(); sichLauf.uhr = setInterval(zeig, 1000); }, spaeter = leise ? setTimeout(an, 1500) : (an(), 0); let r = null, fehler = null;
-  try { r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, leise, x => { if (x && x.gesamt) { sichLauf.n = x.n || 0; sichLauf.gesamt = x.gesamt; } }); } catch (err) { fehler = err; } finally { clearTimeout(spaeter); clearInterval(sichLauf.uhr); los(); }
+  const zeig = () => sichZeile(da ? `<span><b>Sichert auf „${esc(wo)}“</b>${sichRest()}</span> <small>${window.ProHintergrund && ProHintergrund.verfuegbar() ? 'Läuft weiter, auch wenn der Bildschirm ausgeht.' : 'Lass die App offen, bis sie fertig ist.'}</small>` : `<span><b>${esc(grund)}</b> Solange entsteht nur eine Kopie auf dem Gerät${sichRest()}.</span>`, 'laeuft');
+  Object.assign(sichLauf, { seit:Date.now(), n:0, gesamt:0 }); let sichtbar = !leise, los = () => {}; let hg = null; const an = () => { sichtbar = true; los = arbeitet('Sichert …', 0); hg = hintergrund('sichern', 'Private Akte sichert', () => { if (hg) hg.ende(); toast('Eine Sicherung wird immer zu Ende geschrieben. Lass die App dafür offen.'); }); sichKarteNeu(); zeig(); sichLauf.uhr = setInterval(() => { zeig(); hg.stand(sichRest().replace(/^ · /, ''), sichLauf.n, sichLauf.gesamt); }, 1000); }, spaeter = leise ? setTimeout(an, 1500) : (an(), 0); let r = null, fehler = null;
+  try { r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, leise, x => { if (x && x.gesamt) { sichLauf.n = x.n || 0; sichLauf.gesamt = x.gesamt; } }); } catch (err) { fehler = err; } finally { clearTimeout(spaeter); clearInterval(sichLauf.uhr); los(); if (hg) hg.ende(); }
   await kopieLaden(); sichLauf.an = false; /* erst jetzt: Zahl und Karte stimmen */ const n = (echt.liste || []).length; if (!sichtbar) { einrNeu(); sichKarteNeu(); if (fehler) throw fehler; if (r && !r.zweit.ok) kopieMeldung(r, k.name); return r; }
   if (fehler) sichZeile(`<span><b>Nicht gesichert.</b> ${esc(fehlerText(fehler))}</span>`, 'offen'); else if (!r) sichZeile('');
   else if (r.zweit.ok) { kopieMeldung(null); sichZeile(`<span>✓ ${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} gesichert um ${uhrzeit(Date.now())} auf „${esc(wo)}“</span>`, 'gut'); }
@@ -2294,7 +2299,7 @@ document.addEventListener('submit', async ev => {
   if (art === 'export') {
     const p = f.p1.value, falsch = p !== f.p2.value ? 'Die beiden Passwörter sind nicht gleich.' : T().sicherung.passwortPruefen(p);
     if (falsch) { toast(falsch); return; }
-    echt.laeuft = true; knopf.disabled = true;
+    echt.laeuft = true; knopf.disabled = true; const hg = hintergrund('backup', 'Backup wird erstellt', () => toast('Ein Backup wird immer zu Ende geschrieben.'));
     const lauf = $('backup-lauf'), t0 = Date.now(); let uhrT = null;
     const zeigeLauf = (was) => { if (!lauf) return; clearInterval(uhrT); const male = () => { lauf.innerHTML = `<div class="backup-lauf" role="status"><span class="drei-punkte" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${was}</b><small>Läuft – bitte die App offen lassen · ${Math.round((Date.now() - t0) / 1000)} s</small></span></div>`; }; male(); uhrT = setInterval(male, 1000); };
     try {
@@ -2303,7 +2308,7 @@ document.addEventListener('submit', async ev => {
         einwand: speicherEinwand,
         schritt: was => { if (was === 'schreiben') zeigeLauf('Backup wird geschrieben …');
           else if (was === 'schluessel') zeigeLauf('Schlüssel wird aus dem Passwort gerechnet …');
-          else if (String(was).startsWith('dateien:')) { const [, n, g] = String(was).split(':'); zeigeLauf(`Datei ${n} von ${g}`); }
+          else if (String(was).startsWith('dateien:')) { const [, n, g] = String(was).split(':'); zeigeLauf(`Datei ${n} von ${g}`); hg.stand(`Datei ${n} von ${g}`, +n, +g); }
           else if (was === 'register') zeigeLauf('Das Register wird gesichert …');
           else if (was === 'gelerntes') zeigeLauf('Das Gelernte kommt dazu …'); },
       }); clearInterval(uhrT); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.ordner; sich.blattName = r.blattName || '';
@@ -2314,23 +2319,23 @@ document.addEventListener('submit', async ev => {
        <div class="blatt"><small>Notfallschlüssel · öffnet diese Sicherung auch ohne Passwort</small><b id="notfall">${esc(r.notfall || '')}</b></div>
        <div class="reihe"><button class="knopf" data-a="sich-blatt">Notfallblatt speichern</button><button class="knopf hell" data-a="zu">Fertig</button></div>
        ${infoI(`Du findest die Sicherung in der Dateien-App unter „${r.ziel}“. Das Notfallblatt ausdrucken und zu den wichtigen Papieren legen – nicht zur Sicherung.`, 'fertig')}`);
-    } catch (err) { clearInterval(uhrT); if (lauf) lauf.innerHTML = ''; knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; einrNeu(); }
+    } catch (err) { clearInterval(uhrT); if (lauf) lauf.innerHTML = ''; knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { hg.ende(); echt.laeuft = false; einrNeu(); }
   } else {
     const zugang = f.passwort && f.passwort.value ? {passwort:f.passwort.value} : f.notfall && f.notfall.value.trim() ? {notfall:f.notfall.value.trim()} : undefined;
     echt.laeuft = true; knopf.disabled = true;
     /* Laufanzeige (Klaus 03.12.2026: „drehende Punkte sofort nach dem Tipp, dazu ‚Datei n von N‘ und ein Balken“) – vorher stand hier nichts. */
     let anz = f.querySelector('[data-einlesen-lauf]'); if (!anz) { anz = document.createElement('div'); anz.setAttribute('data-einlesen-lauf', ''); anz.className = 'einlesen-lauf'; knopf.after(anz); }
     const zeig = (text, n, g) => { anz.innerHTML = `<span class="denkt" role="status"><i class="punkte" aria-hidden="true"><b></b><b></b><b></b></i> ${esc(text)}${g ? ` ${n} von ${g}` : ' …'}</span>${g ? `<progress max="${g}" value="${n}"></progress>` : ''}`; };
-    zeig('Backup wird geprüft: jede Datei per Prüfsumme');
+    zeig('Backup wird geprüft: jede Datei per Prüfsumme'); const hg = hintergrund('einlesen', 'Backup wird eingelesen', () => toast('Das Einlesen läuft zu Ende.'));
     try {
       const probe = await T().sicherung.importPruefen(zugang);
       if (!probe.ok) { anz.innerHTML = ''; knopf.disabled = false; toast('Die Sicherung ist nicht in Ordnung: ' + probe.fehler.slice(0,2).join(' · ')); return; }
       zeig('Backup wird eingelesen');
-      const r = await T().sicherung.importieren(zugang, probe.zusammen ? probe.zusammen.revision : undefined, (n, g) => zeig('Backup wird eingelesen: Datei', n, g));
+      const r = await T().sicherung.importieren(zugang, probe.zusammen ? probe.zusammen.revision : undefined, (n, g) => { zeig('Backup wird eingelesen: Datei', n, g); hg.stand(`Datei ${n} von ${g}`, n, g); });
       zu(); await echtLaden();
       const g = r.gelernt || {}, gText = g.grund === 'notfall' ? ' Das Gelernte des Datei-Organizers lässt sich nur mit dem Passwort einlesen, nicht mit dem Notfallschlüssel.' : g.grund === 'unlesbar' ? ' Das Gelernte im Backup war nicht lesbar.' : (g.regeln || g.kategorien) ? ` Gelerntes dazu: ${g.regeln} ${g.regeln===1?'Regel':'Regeln'}${g.kategorien ? `, ${g.kategorien} eigene ${g.kategorien===1?'Kategorie':'Kategorien'}` : ''}.` : '';
       toast((r.zusammengefuehrt ? `Zusammengeführt: ${r.zusammengefuehrt.neu} neu${r.zusammengefuehrt.schonHier ? `, ${r.zusammengefuehrt.schonHier} Termine waren schon da (nicht doppelt)` : ''}, ${r.kopiert} ${r.kopiert===1?'Datei':'Dateien'} hereingeholt.` : `Hereingeholt: ${r.kopiert} ${r.kopiert===1?'Datei':'Dateien'}.`) + gText);
-    } catch (err) { anz.innerHTML = ''; knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { echt.laeuft = false; }
+    } catch (err) { anz.innerHTML = ''; knopf.disabled = false; const m = zugangFehler(err); if (m) toast(m); } finally { hg.ende(); echt.laeuft = false; }
   }
 });
 /* Wird die Ansicht neu gezeichnet (Finden, Wechsel, Zurück), endet ein laufendes Diktat – sonst hört das Mikrofon unsichtbar weiter. */
@@ -2555,9 +2560,11 @@ function bedSatz(){ const b = bed.bereiche.map(esc).join(' und '); if (bed.lage)
   if (bed.stufe < (b ? 0 : 1)) return b ? `Sucht nach Bedeutung, zuerst in ${b} …` : `Sucht auch nach Bedeutung${bedRest()} …`;
   return `${b ? `Zuerst in ${b} gesucht` : 'Erste Treffer stehen da'} · Rest läuft${bedRest()}. Du kannst weiterarbeiten.`; }
 /* Vorrechnen ohne Frage (0.9.70): nach dem Öffnen und nach dem Ablegen, damit die erste Suche nicht warten muss. Nie während Ablegen oder Sichern, nicht im Akkubetrieb unter 30 %. */
-const bedPause = () => ord.laeuft || sichLauf.an || echt.laeuft || bed.akkuLeer;
+const bedPause = () => ord.laeuft || sichLauf.an || echt.laeuft || bed.akkuLeer || bed.halt;
 let bedVorUhr = 0; function bedVorrechnen(ab = 20000){ clearTimeout(bedVorUhr); bedVorUhr = setTimeout(async () => { if (!bed.geladen || bed.phase || bed.sucht || !T() || !echt.liste || !echt.liste.length || !T().bedeutung.vorrechnen) return;
-  if (bedPause()) return bedVorrechnen(ab); try { const a = navigator.getBattery && await navigator.getBattery(); bed.akkuLeer = !!a && !a.charging && a.level < 0.3; if (bed.akkuLeer) return bedVorrechnen(600000); await T().bedeutung.vorrechnen(bedStand()); } catch { /* die nächste Frage rechnet weiter */ } }, ab); }
+  if (bedPause()) return bedVorrechnen(ab); try { const a = navigator.getBattery && await navigator.getBattery(); bed.akkuLeer = !!a && !a.charging && a.level < 0.3; if (bed.akkuLeer) return bedVorrechnen(600000);
+    const hg = a && a.charging ? hintergrund('suchen', 'Private Akte bereitet die Suche vor', () => { bed.halt = true; hg.ende(); }) : null, u = hg && setInterval(() => { const r = T().bedeutung.rest(); if (r) hg.stand(`noch ${r.offen} von ${r.gesamt}`, r.gesamt - r.offen, r.gesamt); }, 5000); // bei dunklem Bildschirm nur am Ladegerät
+    try { await T().bedeutung.vorrechnen(bedStand()); } finally { if (hg) { clearInterval(u); hg.ende(); } } } catch { /* die nächste Frage rechnet weiter */ } }, ab); }
 function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); einstBedZeigen(); trefferSetzen(); }
 /* Die Liste springt nicht (0.9.70): wer schon gerollt oder in die Treffer getippt hat, behält sie; was dazukam, steht als „n weitere Treffer · zeigen“ da. */
 function trefferSetzen(jetzt){ const t = $('trefferort'); if (!t || !s.frage) return; const neu = treffer(), ids = h => [...h.matchAll(/data-a="echt-auf" data-id="([^"]+)"/g)].map(m => m[1]);
@@ -2569,12 +2576,13 @@ document.addEventListener('pointerdown', ev => { if (s.frage && ev.target.closes
 async function bedPruefen(){ try { if (T() && T().bedeutung.moeglich()) bed.geladen = (await T().bedeutung.zustand()).geladen; if (bed.geladen) { T().bedeutung.pause && T().bedeutung.pause(bedPause); bedVorrechnen(); } } catch (e) { bed.geladen = null; } bedZeigen(); }
 async function bedSuchen(){
   const frage = s.frage; bed.fest = false; bed.wartet = 0; bed.y0 = scrollY; if (!frage || !bed.geladen || !T() || echt.liste === null || !/\p{L}{3}/u.test(frage)) return; // reine Nummern und Daten haben keinen Sinn, nur Zeichen
-  const nr = ++bed.nr, gilt = () => bed.nr === nr && s.frage === frage; bed.sucht = true; bed.stufe = -1; bed.bereiche = T().bedeutung.bereicheZu ? T().bedeutung.bereicheZu(frage) : []; bedZeigen(); T().bedeutung.pause && T().bedeutung.pause(bedPause); let gezeigt = '';
+  const nr = ++bed.nr, gilt = () => bed.nr === nr && s.frage === frage && !bed.halt; bed.sucht = true; bed.stufe = -1; bed.bereiche = T().bedeutung.bereicheZu ? T().bedeutung.bereicheZu(frage) : []; bedZeigen(); T().bedeutung.pause && T().bedeutung.pause(bedPause); let gezeigt = '';
+  bed.halt = false; const hg = hintergrund('suchen', 'Private Akte sucht', () => { bed.halt = true; }), hgUhr = setInterval(() => { const r = T().bedeutung.rest && T().bedeutung.rest(); if (r) hg.stand(`noch ${r.offen} von ${r.gesamt}`, r.gesamt - r.offen, r.gesamt); }, 3000);
   const zwischen = (h, info) => { if (!gilt()) return; bed.treffer = h; bed.zu = frage; bed.bereiche = info.bereiche; bed.stufe = info.stufe; const bild = $('trefferort') ? treffer() : ''; if (bild !== gezeigt) { gezeigt = bild; bedZeigen(); } else { const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } }; // steht dasselbe da, bleibt die Liste, wie sie ist
   const takt = setInterval(() => { const l = T().bedeutung.lage ? T().bedeutung.lage() : ''; if (!gilt()) return; bed.lage = l; const o = $('bedort'), z = bedZeile(); if (o && o.dataset.z !== z) { o.dataset.z = z; o.innerHTML = z; } }, 700); // nur die Zeile, nicht die ganze Trefferliste
   try { const h = await T().bedeutung.suchen(frage, bedStand(), { weiter:gilt, zwischen }); if (!gilt()) return; bed.treffer = h; bed.zu = frage; }
   catch (e) { if (!gilt()) return; bed.treffer = []; bed.zu = ''; bed.fehler = 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
-  finally { clearInterval(takt); if (bed.nr === nr) { bed.lage = ''; bed.sucht = false; if (s.frage === frage || !s.frage) bedZeigen(); else bedVorrechnen(3000); } }
+  finally { clearInterval(takt); clearInterval(hgUhr); hg.ende(); if (bed.nr === nr) { bed.lage = ''; bed.sucht = false; if (s.frage === frage || !s.frage) bedZeigen(); else bedVorrechnen(3000); } }
   const l = bed.treffer; if (bed.zu === frage && T().bedeutung.seiten && await T().bedeutung.seiten([...l.filter(h => h.imText), ...l.filter(h => !h.imText && h.naehe !== null).sort((a, b) => b.naehe - a.naehe)], () => bed.zu === frage && s.frage === frage) && bed.zu === frage) bedZeigen(); // die Seiten kommen nach
 }
 A['bed-nein'] = () => { bed.frage = false; bed.fehler = ''; bedZeigen(); };
@@ -2627,8 +2635,9 @@ window.SAGE_KI_RICHTER_AUS = true;
 const RICHTER_ORTE = '.pbpin-judgectl,.judge-ctl,.sbkim-sw-richterrow,label[for="sbkim-sw-richter"],label[for="sbkim-sw-view-ki"]', RICHTER_WORT = /^\s*(?:🧠|⚖️)\s*(?:KI-Richter|AI judge)/;
 function richterAus(w){ let d; try { d = w.document; if (!d || !d.documentElement || d.__paRichterAus) return; d.__paRichterAus = true; w.SAGE_KI_RICHTER_AUS = true; } catch { return; } // fremde Adresse; die Marke kennt Sage-Protokol selbst seit 3dd85dd
   const nein = () => Promise.reject(new w.Error('Der KI-Richter ist in der Privaten Akte aus.')), zu = m => { if (!m || m.__paRichterAus) return m;
-    try { const neu = Object.create(m); Object.defineProperties(neu, { __paRichterAus:{ value:true }, hybridMatch:{ value:nein, enumerable:true }, queryLocalJudged:{ value:nein, enumerable:true } }); return neu; } catch { return m; } };
-  let match = zu(w.SbkimMatch); try { Object.defineProperty(w, 'SbkimMatch', { configurable:true, enumerable:true, get:() => match, set:v => { match = zu(v); } }); } catch { w.SbkimMatch = match; }
+    /* eine flache Kopie, nie eine über dem Original: Private Brain sperrt seit 1.0.79 selbst und löscht die Funktionen, darunter käme sonst das Original wieder hervor */
+    try { const aus = { value:nein, enumerable:true, configurable:true, writable:true }, neu = Object.create(Object.getPrototypeOf(m), { ...Object.getOwnPropertyDescriptors(m), __paRichterAus:{ value:true, configurable:true }, hybridMatch:aus, queryLocalJudged:aus }); return neu; } catch { return m; } };
+  let match = zu(w.SbkimMatch); try { Object.defineProperty(w, 'SbkimMatch', { configurable:true, enumerable:true, get:() => match, set:v => { match = zu(v); } }); } catch { /* Private Brain ab 1.0.79 hält die Stelle selbst fest, ohne diese Funktionen; sonst ersetzen */ if (w.SbkimMatch && w.SbkimMatch.hybridMatch) try { w.SbkimMatch = match; } catch { /* der Versand unten ist trotzdem zu */ } }
   const holen = w.fetch; w.fetch = function (u, o) { if (o && typeof o.body === 'string' && /ABSICHT der Frage erfüllt/.test(o.body)) return nein(); return holen.apply(this, arguments); }; // Pinnwand: eigener Weg ohne Modul 04
   const weg = e => { if (e && e.style) e.style.setProperty('display', 'none', 'important'); }, sehen = () => { d.querySelectorAll(RICHTER_ORTE).forEach(weg); d.querySelectorAll('button').forEach(b => { if (RICHTER_WORT.test(b.textContent)) weg(b.parentElement && b.parentElement.querySelector('select,input[type=password]') ? b.parentElement : b); });
     d.querySelectorAll('iframe').forEach(f => { if (f.__paRichter) return; f.__paRichter = true; const hin = () => { try { richterAus(f.contentWindow); } catch { /* fremd */ } }; f.addEventListener('load', hin); hin(); }); };
@@ -2897,7 +2906,8 @@ addEventListener('message', async ev => {
       if (!b.ok) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:b.grund, je:d.dateien.map(x => ({ pfad:x.pfad, name:String(x.pfad).split('/').pop(), stand:'fehler', text:b.grund }))}); return; }
       // EINE Zeile „An die Familienakte übergeben · k von n“ (bzw. „An Private Brain Pro …“) in der Leiste des Rahmens, am Ende das Ergebnis
       const zeile = t => { const o = $('rahmen-meldung'); if (o) { o.textContent = t; o.className = 'rahmenmeldung an'; } };
-      const r = await T().organizer.anFamilienakte(String(d.id || Date.now()), d.index, d.dateien, (f, dok, bez) => anFaSenden(f, dok, bez, d.ziel), (k, n) => zeile(`${tz.an} übergeben · ${k} von ${n}`), d.ziel);
+      let halt = false; const hg = hintergrund('uebergeben', tz.an + ' übergeben', () => { halt = true; }); let r; // „Anhalten“: was noch nicht drüben ist, bleibt mit Grund im Organizer; die Sortierung zu den übergebenen geht noch mit
+      try { r = await T().organizer.anFamilienakte(String(d.id || Date.now()), d.index, d.dateien, (f, dok, bez) => halt && f.name !== 'organizer-index.json' ? Promise.reject(new Error('Angehalten – bleibt im Organizer.')) : anFaSenden(f, dok, bez, d.ziel), (k, n) => { zeile(`${tz.an} übergeben · ${k} von ${n}`); hg.stand(`${k} von ${n}`, k, n); }, d.ziel); } finally { hg.ende(); }
       antwort({typ:'pa-organizer-angenommen', id:d.id, ok:r.ok, text:r.text, je:r.je});
       rahmenMelden(r.text.replace(/^✓ /, ''), r.ok);
     } catch (err) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:fehlerText(err)}); toast(fehlerText(err)); }

@@ -24,7 +24,7 @@ async function device(name,{answers=[],ohneTresor=false,altTresor=false}={}){
     folder.calls.push({device:name,method,args});
     const state=()=>({configured:local.configured,unlocked:local.unlocked,remembered:local.unlocked,location:'sdcard',folder:'Private Brain',attachments:folder.attachments.length,attachmentBytes:folder.attachments.reduce((s,a)=>s+a.size,0),reachable:true,catalogBackup:folder.catalog.length>0});
     if(method==='state')return state();
-    if(method==='volumes')return{items:[{id:'primary',label:'Interner Speicher',primary:true,removable:false},{id:'1234-ABCD',label:'SanDisk',primary:false,removable:true}],targeted:true};
+    if(method==='volumes')return{items:[{id:'primary',label:'Interner Speicher',primary:true,removable:false},{id:'1234-ABCD',label:'SanDisk SD-Karte',primary:false,removable:true}],targeted:true};
     if(method==='choose'){
       if(args.password!==undefined)throw new Error('password crossed the bridge');
       local.configured=true;local.unlocked=true;
@@ -242,7 +242,10 @@ try{
     &&/JSONObject kopieAblegen\([^)]*\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
     &&/JSONObject kopieAendern\([^)]*\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
     &&/JSONObject aufbewahrungMarken\(\) throws Exception \{\s*if \(!gewaehlt\(\)\) return [^;]+;\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) return new JSONObject\(\)\.put\("ort", "gesperrt"\);/.test(java)
-    &&/JSONObject uebergabe\(JSONObject args\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
+    // 1.0.80: davor nur der Weg zum anderen Tresor, den der Nutzer eben selbst mit dessen Passwort geöffnet hat (nie der gemerkte Schlüssel); „Sperren“ schließt auch ihn.
+    &&/void sperren\(boolean vergessen\) \{\s*schliessen\(\);\s*vonHandGesperrt = true;\s*if \(einmal != null\) einmal\.close\(\); einmal = null;/.test(java)
+    &&(m=>!!m&&/TresorOrdner\.oeffnen\(f\.ablage, TresorEinzug\.APP, passwort\)/.test(m[0])&&!/gemerktEntsperren|mitHauptschluessel|prefs\(\)/.test(m[0]))(java.match(/JSONObject einmalOeffnen\([^)]*CharSequence passwort\) throws Exception \{[\s\S]*?\n    \}/))
+    &&/JSONObject uebergabe\(JSONObject args\) throws Exception \{\s*if \(einmal != null && einmal\.id\(\)\.equals\(args\.optString\("vaultId"\)\)\) return ProVerbund\.einmal\([^;]+;\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);/.test(java)
     &&/JSONObject fachLesen\(String slug\) throws Exception \{\s*if \(offen == null && \(vonHandGesperrt \|\| !gemerktEntsperren\(\)\)\) throw new IOException\("TRESOR_GESPERRT"\);\s*Fach\.nachSlug\(slug\);/.test(java)
     &&/public void tresorFach\(PluginCall call\) \{ tresorWork\(call, \(\) -> tresor\(\)\.fachLesen\(call\.getString\("fach"\)\)\); \}/.test(plug)
     &&/sperren\(boolean vergessen\) \{\s*schliessen\(\);\s*vonHandGesperrt = true;/.test(java)&&/tresorWeiter\(PluginCall call\) throws Exception \{\s*tresor\(\)\.entsperrenGewuenscht\(\);/.test(plug));
