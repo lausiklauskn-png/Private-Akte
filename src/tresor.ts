@@ -1443,9 +1443,15 @@ const kopie = {
   kann: () => geraetKann().ordner,
   async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
   /** Ein Satz für die Karte „Deine Akte ist sicher“ (0.9.37): die Ampel des Klons – grün, ruhiger Hinweis (Speicher nicht eingesteckt) oder rot. */
-  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null } | null) {
-    const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok ? k.geraet.zeit : null, jetzt: Date.now() });
+  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string } | null) {
+    const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.wo || k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok ? k.geraet.zeit : null, jetzt: Date.now() });
     // 0.9.70: nie grün, solange etwas ungesichert ist – der Satz nennt die Zahl
+    // Das Ziel ist nicht da und etwas ist ungesichert: der Satz nennt den wirklichen Grund und führt zum passenden Knopf
+    const offen = !!k?.stand && k.stand !== "da" && (!k.letzteGelungen || !!k.seit?.geaendert || !!(k.letzte && !k.letzte.ok)), neu = k?.seit?.neu || 0, rest = neu ? ` ${ungesichert(neu)} ${neu === 1 ? "ist" : "sind"} noch nicht gesichert.` : " Die letzten Änderungen sind noch nicht gesichert.";
+    if (k && offen) { const [platte, ...pfad] = (k.wo || k.name).split(" · "), ordner = pfad.join(" · ") || k.name;
+      if (k.stand === "speicher_fehlt") return { stufe: a.stufe === "rot" ? "rot" as const : "hinweis" as const, ziel: "jetzt" as const, satz: `„${platte}“ ist nicht eingesteckt.${rest} Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist.` };
+      if (k.stand === "ordner_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Auf „${platte}“ gibt es den Ordner „${ordner}“ nicht mehr.${rest}` };
+      if (k.stand === "freigabe_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Android erlaubt der Akte den Ordner „${ordner}“ auf „${platte}“ nicht mehr.${rest} Bitte den Ordner neu wählen.` }; }
     const s = k?.seit; if (!k?.letzteGelungen || !s?.geaendert || a.stufe === "rot") return a;
     if (k.letzte && !k.letzte.ok) return s.neu ? { ...a, satz: `${a.satz} ${ungesichert(s.neu)} ${s.neu === 1 ? "ist" : "sind"} noch nicht gesichert.` } : a;
     const wann = / gesichert (heute \d\d:\d\d|gestern \d\d:\d\d|vor \d+ Tagen)/.exec(a.satz)?.[1], zuletzt = wann ? ` (${wann})` : "";
@@ -1474,7 +1480,7 @@ const kopie = {
     const lauf = await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
     return { name: neu.name, lauf };
   },
-  async sichern(fassung: string, auto: boolean) { return zweiterOrtSichern(await browserVault(), fassung, { auto }); },
+  async sichern(fassung: string, auto: boolean, fortschritt?: (x: { n?: number; gesamt?: number }) => void) { return zweiterOrtSichern(await browserVault(), fassung, { auto, ...(fortschritt ? { fortschritt } : {}) } as Parameters<typeof zweiterOrtSichern>[2]); },
   /** Ist das schon gewählte Ziel gerade da? Ohne Rückfrage, nichts wird geschrieben oder gemerkt (0.9.70, vor dem Sichern nach einem großen Ablegen). */
   async erreichbar() { const z = await zweiterOrtLesen(); return !!z && !!(await ortOeffnen(z, false).catch(() => null)); },
   beenden: () => zweiterOrtBeenden(),
