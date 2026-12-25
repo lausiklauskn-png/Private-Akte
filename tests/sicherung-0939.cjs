@@ -66,8 +66,8 @@ const ersetze = (t, a, b) => { if (!t.includes(a)) throw new Error('Gegenprobe g
   const nachher2 = await p.evaluate(() => window.__inhalt('Privatakte_Backup_2026-12-03_10-59-09'));
   soll(nachher2.length === 0, `„Abbrechen“: nichts im alten Backup-Ordner (${nachher2.join(', ')})`);
   const einw = await p.evaluate(async () => { const s = window.PrivateAkteTresor.sicherung, o = window.__ordner;
-    return [await s.speicherEinwand(await o('Familienakte_Vollsicherung_2026-12-03T10-00-00Z')), await s.speicherEinwand(await o('Private-Akte-Backup')), await s.speicherEinwand(await o('USB-Stick'))]; });
-  soll(JSON.stringify(einw) === JSON.stringify(['backup', null, null]), `Vollsicherung abgewiesen, „Private-Akte-Backup“ und ein Stick nicht (${einw})`);
+    return [await s.speicherEinwand(await o('Familienakte_Vollsicherung_2026-12-03T10-00-00Z')), await s.speicherEinwand(await o('Private-Akte_Vollsicherung_2026-12-25_10-00')), await s.speicherEinwand(await o('Private-Akte-Backup')), await s.speicherEinwand(await o('USB-Stick'))]; });
+  soll(JSON.stringify(einw) === JSON.stringify(['backup', 'backup', null, null]), `Vollsicherung abgewiesen, „Private-Akte-Backup“ und ein Stick nicht (${einw})`);
 
   // P9: „Anderen Speicher wählen“ – kein Passwort, gleicher Kopf und Schlüssel, Sicherung am neuen Ort
   await p.evaluate(async () => { zu(); await kopieLaden(); fSicherung(); window.__wahl = ['SSD']; });
@@ -85,7 +85,7 @@ const ersetze = (t, a, b) => { if (!t.includes(a)) throw new Error('Gegenprobe g
   soll(!!vorher && !!danach && danach.s === vorher && danach.v === true && danach.name === 'SSD', `Kopf, Schlüssel und Kennung bleiben, verschlüsselt (${danach && danach.name}, gleich=${danach && danach.s === vorher})`);
   const ssdIn = name => p.evaluate(async (name) => { const o = await window.__ordner('SSD'); try { const f = await o.getDirectoryHandle(name); const n = []; for await (const e of f.values()) n.push(e.name); return n; } catch { return null; } }, name);
   const ssd = await ssdIn('Private-Akte-Backup') || [];
-  soll(ssd.some(n => /^Familienakte_Vollsicherung_.*_verschluesselt/.test(n)), `verschlüsselte Sicherung liegt auf dem neuen Speicher in „Private-Akte-Backup“ (${ssd.join(', ')})`);
+  soll(ssd.some(n => /^Private-Akte_Vollsicherung_.*_verschluesselt/.test(n)), `verschlüsselte Sicherung liegt auf dem neuen Speicher in „Private-Akte-Backup“ (${ssd.join(', ')})`);
   soll(await ssdIn('Familienakte_Backup') === null, 'kein Ordner „Familienakte_Backup“ auf dem Speicher (0.9.40)');
 
   // P7: offenes ⓘ bricht die Karte nicht (Werte bleiben lesbar, Knöpfe im Fenster)

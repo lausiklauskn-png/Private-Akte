@@ -157,7 +157,7 @@
     setAttr(view.pop, 'aria-label', w.choose); place(view.box);
   }
   // Sorting is shown on the button itself: letter and arrow, „D ↓“ = newest on top.
-  function syncBar() {
+  function syncBar(nurTexte) {
     if (!view) return;
     const w = words(), now = ws.explorerSection?.() || { key: 'all', label: '' };
     const slot = view.summary.querySelector('.pb-view-icon'), key = SECTION_ICON[now.key] || 'folder';
@@ -181,6 +181,7 @@
     dirButtons.forEach((b, i) => { setText(b.querySelector('.pb-pop-label'), dirs[i]); setAttr(b, 'aria-pressed', String(rev === !!i)); });
     setText(sort.pop.querySelector('.pb-sort-legend'), w.legend);
     // Narrow: one row of buttons; „auch im Inhalt“ becomes „Inhalt“, the Prüfstand its shield (full words as tooltip).
+    if (nurTexte === true) return;   // ab hier wird gemessen
     const narrow = bar.clientWidth > 0 && bar.clientWidth < 600;
     setAttr(bar, 'data-narrow', narrow ? '' : null);
     const label = bar.querySelector('.explorer-content'), words2 = label?.querySelector(':scope>span');
@@ -212,7 +213,8 @@
   function scheduleOrder() { if (!orderQueued) { orderQueued = true; queueMicrotask(() => { orderQueued = false; orderBar(); }); } }
   // Only while the explorer is on screen; it catches up as soon as it is shown again.
   const explorerShown = () => !!panel && panel.classList.contains('on');
-  function scheduleSync() { if (!syncQueued && explorerShown()) { syncQueued = true; queueMicrotask(() => { syncQueued = false; syncBar(); apply(); }); } }
+  function scheduleSync() { if (!syncQueued && explorerShown()) { syncQueued = true; queueMicrotask(() => syncBar(true));   // Beschriftung sofort, Messen mit dem nächsten Bild statt mitten im Tipp (1.0.80)
+    (document.hidden ? setTimeout : requestAnimationFrame)(() => { syncQueued = false; syncBar(); apply(); }); } }
 
   // ---------- Punkt 2: Anordnung je Ansicht ----------
   const KEY = 'pb_arrange_v1';
@@ -325,6 +327,7 @@
     orderTree = make('nav', 'pb-order-tree');
     orderPanel.prepend(orderBarBox, orderTree);
   }
+  const nameVon = r => (typeof window.anzeigeName === 'function' ? window.anzeigeName(r) : String(r.name || ''));   // Titel, wo es einen gibt
   function drawOrderTree() {
     if (!orderTree || !shown('order').tree) { orderTree?.replaceChildren(); return; }
     const w = words(), list = typeof CATALOG !== 'undefined' && Array.isArray(CATALOG) ? CATALOG : [];
@@ -341,9 +344,10 @@
       const toggle = () => { open ? orderOpen.delete(cat) : orderOpen.add(cat); saveOrderOpen(); drawOrderTree(); };
       tw.onclick = toggle; label.onclick = toggle;
       row.append(tw, label); orderTree.append(row);
-      if (open) for (const r of [...files].sort((a, b) => String(a.name).localeCompare(String(b.name)))) {
+      if (open) for (const r of [...files].sort((a, b) => nameVon(a).localeCompare(nameVon(b)))) {
         const leaf = make('button', 'ghost pb-order-file'); leaf.type = 'button'; leaf.dataset.hash = r.hash;
-        leaf.append(icon(r.mail ? 'mail' : /\.pdf$/i.test(r.name || '') ? 'pdf' : 'file'), make('span', '', String(r.name || '')));
+        leaf.append(icon(r.mail ? 'mail' : /\.pdf$/i.test(r.name || '') ? 'pdf' : 'file'), make('span', '', nameVon(r)));
+        const datei = window.dateiName?.(r); if (datei) leaf.lastChild.append(make('small', 'dateiname', datei));
         leaf.title = String(r.path || r.name || '');
         // Shows the file in the explorer, where it can be opened; nothing is moved.
         leaf.onclick = () => { ws.restoreExplorer({ ...ws.explorerState(), path: '', filter: String(r.name || '') }); ws.navigate('explorer'); };

@@ -5,7 +5,7 @@ import { cpSync, existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } fr
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { bauen, WURZEL, NAME, BRAIN_WURZEL, RAHMEN_SEITEN, coverHeraus, ohneCover } from './web-paket.mjs';
 import { QUELLEN } from './klon-quellen.mjs';
 
@@ -41,7 +41,7 @@ soll('webDir www, keine Fehlersuche in der WebView', cap.webDir === 'www' && cap
 console.log('Rechte');
 const manifest = lies('android/app/src/main/AndroidManifest.xml');
 const rechte = [...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]).sort();
-const PB_RECHTE = ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_DATA_SYNC', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.POST_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.RECORD_AUDIO', 'android.permission.WRITE_CALENDAR'];
+const PB_RECHTE = ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_DATA_SYNC', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.POST_NOTIFICATIONS', 'android.permission.READ_CALENDAR', 'android.permission.RECORD_AUDIO', 'android.permission.WAKE_LOCK', 'android.permission.WRITE_CALENDAR'];
 soll('nur Internet, Kamera, Kalender, Updates und die von Private Brain Pro', JSON.stringify(rechte) === JSON.stringify([...new Set(['android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.READ_CALENDAR', 'android.permission.REQUEST_INSTALL_PACKAGES', 'android.permission.WRITE_CALENDAR', ...PB_RECHTE])].sort()), rechte.join());
 { const meta = (n) => (new RegExp(`android:name="de\\.familyprojekt\\.update\\.${n}" android:value="([^"]*)"`).exec(manifest) || [])[1];
   const k = Buffer.from(meta('schluessel') || '', 'base64');
@@ -61,8 +61,20 @@ const main = lies('android/app/src/main/java/de/familyprojekt/privateakte/MainAc
 const angemeldet = [...main.matchAll(/registerPlugin\(([\w.]+)\.class\)/g)].map((m) => m[1]);
 const liste = Object.entries(QUELLEN.android.dateien).flatMap(([k, d]) => d.map((p) => ({ k, p })));
 // Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor kommt aus dem Klon.
-const EIGENE = ['PaTresorPlugin'];
+const EIGENE = ['PaTresorPlugin', 'PaBankPlugin'];
 soll('Eigene Plugins der Hülle nur die benannten', angemeldet.filter((kl) => !kl.includes('.')).every((kl) => EIGENE.includes(kl)) && EIGENE.every((n) => existsSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n + '.java')));
+{ // 0.9.70 Kartenzahlungen aus den Mitteilungen EINER Bank-App: ab Werk aus, fremde Apps ungelesen verworfen, kein Protokoll, kein Netz
+  const dienst = lies('android/app/src/main/java/de/familyprojekt/privateakte/BankMeldungDienst.java'), alle = ['BankMeldungDienst', 'BankAblage', 'BankMeldungen', 'PaBankPlugin'].map((n) => lies(`android/app/src/main/java/de/familyprojekt/privateakte/${n}.java`)).join('\n'), m = lies('android/app/src/main/AndroidManifest.xml');
+  const aus = (x) => /<service android:name="\.BankMeldungDienst" android:enabled="false" android:exported="true"[^>]*android:permission="android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE"/.test(x), zuerst = (x) => { const k = x.slice(x.indexOf('onNotificationPosted'), x.indexOf('onListenerConnected')); return /!paket\.equals\(s\.getPackageName\(\)\)\) return;/.test(k) && !/getNotification\(\)|extras/.test(k); };
+  soll('Bank-Mitteilungen: Dienst ab Werk abgeschaltet, nur Android darf ihn binden', aus(m) && !aus(m.replace('android:enabled="false" android:exported="true"', 'android:exported="true"')));
+  soll('Bank-Mitteilungen: die App wird geprüft, bevor der Inhalt gelesen wird', zuerst(dienst) && !zuerst(dienst.replace('|| !paket.equals(s.getPackageName())', '')));
+  const ablage = lies('android/app/src/main/java/de/familyprojekt/privateakte/BankAblage.java'), erneut = (x) => /synchronized \(SPERRE\) \{ if \(von == null \|\| von\.isEmpty\(\) \|\| !von\.equals\(paket\(c\)\)\) return;/.test(x) && /synchronized \(SPERRE\) \{[^\n]*\n\s*if \(!prefs\(c\)\.edit\(\)/.test(x);
+  soll('Bank-Mitteilungen: beim Ausschalten bleibt nichts liegen, auch nicht im selben Augenblick Angekommenes', erneut(ablage) && !erneut(ablage.replace('!von.equals(paket(c))', 'false')) && /datei\(c\)\.exists\(\)\) throw/.test(ablage));
+  const muster = (t) => [...t.matchAll(/(?:export const|static final String) (GEHEIM|SONST|KARTE|GELD|FREI|ZIFFERN|KENNUNG) = (".*");/g)].map((x) => x[1] + x[2]).sort().join('\n'), java = lies('android/app/src/main/java/de/familyprojekt/privateakte/BankMeldungen.java'), ts = muster(lies('src/haushalt/meldung-filter.ts'));
+  soll('Bank-Mitteilungen: Android und App sieben mit denselben Mustern', ts.split('\n').length === 7 && ts === muster(java) && ts !== muster(java.replace('|passwor|', '|')));
+  soll('Bank-Mitteilungen: auch Nebenzeilen und Knöpfe werden auf Codes und Freigaben geprüft', /for \(String k : TEILE\) if \(BankMeldungen\.heikel/.test(dienst) && /n\.actions\) if \(a != null && BankMeldungen\.heikel\(a\.title\)\) return;/.test(dienst) && dienst.indexOf('heikel') < dienst.indexOf('BankAblage.dazu('));
+  soll('Bank-Mitteilungen: kein Protokoll, kein Netz, keine Mitteilung wird gelöscht oder beantwortet', !/\bLog\.|System\.out|java\.net|HttpURL|cancelNotification|snooze|PendingIntent|RemoteInput/.test(alle));
+  soll('Android: nicht alle installierten Apps abfragbar', !m.includes('QUERY_ALL_PACKAGES')); }
 // 0.9.63 Handy-Ränder, ein Weg für alle Pro-Apps: FensterRaender.java (byte-gleich, Pin) hält die Seite am Inhalt des Fensters neben Statusleiste, Tasten,
 // Fensterleiste und Tastatur; Capacitors eigener Abstand ist aus, das Paket verlangt kein cover, die Akte misst nichts mehr selbst.
 { const fr = lies('android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java'), sb = cap.plugins?.SystemBars || {}, stile = lies('android/app/src/main/res/values/styles.xml'), farben = lies('android/app/src/main/res/values/colors.xml');
@@ -130,8 +142,14 @@ const vertr = JSON.parse(lies('windows/bridge/contracts.json'));
 for (const [plugin, methoden] of Object.entries(vertr)) for (const m of methoden)
   soll(`Windows-Vertrag ${plugin}.${m} gibt es auch unter Android`, (java[plugin] || '').includes('public void ' + m + '(PluginCall call)'));
 soll('Windows-Brücke kennt genau die Plugins des Vertrags', JSON.stringify(Object.keys(vertr).sort()) === JSON.stringify([...lies('windows/bridge/capacitor-tauri.js').matchAll(/'(FamilyFolders|DoEingang|DoDateien|DoUpdates)'/g)].map((m) => m[1]).sort()));
+// Eine neue Klasse im Klon, die eine übernommene Datei braucht, fiel erst beim Bauen der App auf (Datentraeger.java, 25.12.2026)
+soll('Android: jede Klasse, die eine übernommene Datei aus ihrem eigenen Ordner braucht, ist auch übernommen', (() => { const fehlt = [];
+  for (const [klon, liste] of Object.entries(QUELLEN.android.dateien)) { const da = new Set(liste.map((x) => x.split('/').pop()));
+    for (const pfad of liste) { const ordner = join(WURZEL, 'klone', klon, dirname(pfad)), text = readFileSync(join(WURZEL, 'klone', klon, pfad), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"/g, ' ');
+      for (const n of readdirSync(ordner).filter((x) => x.endsWith('.java') && !da.has(x))) if (new RegExp(`(?<![\\w.])${n.slice(0, -5)}\\b`).test(text)) fehlt.push(`${pfad.split('/').pop()} braucht ${n}`); } }
+  if (fehlt.length) console.log('   ' + fehlt.join('\n   ')); return !fehlt.length; })());
 soll('Android: Löschbefehl der Sicherung kennt „Private-Akte-Backup/“ (0.9.40, fester Ordner der Akte)', (() => { const t = java.FamilyFolders || ''; const m = /SICHERUNG_NAME = java\.util\.regex\.Pattern\.compile\("([^"]+)"\)/.exec(t);
-  if (!m) return false; const r = new RegExp('^(?:' + m[1] + ')$'); return r.test('Private-Akte-Backup/Familienakte_Vollsicherung_2026-12-07T10-00-00Z_verschluesselt') && !r.test('Anderes/Familienakte_Vollsicherung_2026-12-07T10-00-00Z'); })());
+  if (!m) return false; const r = new RegExp('^(?:' + m[1] + ')$'); return r.test('Private-Akte-Backup/Familienakte_Vollsicherung_2026-12-07T10-00-00Z_verschluesselt') && r.test('Private-Akte-Backup/Private-Akte_Vollsicherung_2026-12-25_10-00_verschluesselt') && !r.test('Anderes/Private-Akte_Vollsicherung_2026-12-25_10-00') && !r.test('Anderes/Familienakte_Vollsicherung_2026-12-07T10-00-00Z'); })());
 
 console.log('Kalender verbinden unter Windows (0.9.36)');
 { const { runInNewContext } = await import('node:vm');

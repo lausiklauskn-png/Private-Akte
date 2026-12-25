@@ -33,6 +33,7 @@
     showIn:['Im Explorer zeigen','Show in Explorer','Показать в проводнике','Pokaż w eksploratorze'],
     looseAttach:['Anhänge, Mail nicht zugeordnet','Attachments, email not matched','Вложения без письма','Załączniki bez wiadomości'],
     looseHint:['Diese Anhänge wurden vor .28 eingelesen und wissen nicht, zu welcher Mail sie gehören. Lies die E-Mail-Datei (.mbox/.eml) noch einmal ein, dann stehen sie unter ihrer Mail und ihr Original ist wieder da.','These attachments were added before .28 and do not know their email. Add the email file (.mbox/.eml) once more and they move under their email, with their original back.','Эти вложения добавлены до .28. Добавьте файл письма ещё раз — они встанут под своё письмо.','Te załączniki dodano przed .28. Dodaj plik e-maila ponownie, a trafią pod swoją wiadomość.'],
+    moreRows:['Weitere anzeigen ({n})','Show more ({n})','Показать ещё ({n})','Pokaż więcej ({n})'],
     noSubject:['(kein Betreff)','(no subject)','(без темы)','(bez tematu)'],from:['von','from','от','od'],
     files:['Dateien','files','файлов','plików'],oneFile:['Datei','file','файл','plik'],withFind:['mit Fund','with a finding','с находкой','ze znaleziskiem'],
     partlyShort:['teilweise geprüft','partly checked','частично','częściowo'],noOriginal:['Original fehlt','original missing','нет оригинала','brak oryginału'],
@@ -83,7 +84,7 @@
       const url=location.pathname+location.search+(page==='search'?'':'#'+page);
       if(replace || url!==location.pathname+location.search+location.hash)history[replace?'replaceState':'pushState']({pbPage:page},'',url);
     }
-    syncNavigation();
+    syncNavigation();   // die Dateiliste baut sich danach (Beobachter unten): einmal, auch wenn gleich ein Ordner gewählt wird
   }
   let folderPath = '', library = null, ready = null, revealSelectedPath = true;
   let libraryId = localStorage.getItem('pb_library_id');
@@ -208,7 +209,7 @@
     b.textContent=c.label+' ×';b.title=erkannt?text('recognized')+' · '+text('chipWord'):text('chipRemove');b.setAttribute('aria-label',b.title+': '+c.label);
     b.onclick=()=>{if(erkannt)chipIgnore.add(c.wort);else chips=chips.filter(x=>x!==c);renderExplorer();el('explorerFilter').focus();};return b;}
   if(!el('explorerSort').dataset.chosen)el('explorerSort').value='date';
-  function orderLabel(){const k={name:'orderName',date:'orderDate',size:'orderSize',type:'orderType'}[el('explorerSort').value]||'orderDate';orderButton.textContent=text(k+(explorerReverse?'R':''));orderButton.setAttribute('aria-pressed',String(explorerReverse));iconText(contentText,'search','🔎',text('inContent').replace(/^🔎\s*/,''));}
+  function orderLabel(){const k={name:'orderName',date:'orderDate',size:'orderSize',type:'orderType'}[el('explorerSort').value]||'orderDate';/* Klaus 10.12.2026: der Knopf nennt das Ziel (die Richtung nach dem Tipp), nicht die jetzige */ orderButton.textContent=text(k+(explorerReverse?'':'R'));orderButton.removeAttribute('aria-pressed');iconText(contentText,'search','🔎',text('inContent').replace(/^🔎\s*/,''));}
   orderButton.onclick=()=>{explorerReverse=!explorerReverse;renderExplorer();};
   contentBox.onchange=()=>renderExplorer();
   function explorerState(){return {path:folderPath,filter:el('explorerFilter').value,sort:el('explorerSort').value,reverse:explorerReverse,content:contentBox.checked,chips:chips.map(c=>({...c})),ignore:[...chipIgnore]};}
@@ -222,7 +223,7 @@
   const foldText=s=>String(s||'').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
   function explorerMatch(e,words){
     if(!words.length)return true;
-    const name=foldText(e.r.name+' '+e.path);
+    const name=foldText(anzeigeName(e.r)+' '+e.r.name+' '+e.path);
     if(words.every(w=>name.includes(w)))return true;
     if(!contentBox.checked)return false;
     const body=foldText([e.r.snippet,e.r.summary,e.r.mailBody,e.r.ocrText,e.r.caption].filter(Boolean).join(' '));
@@ -308,7 +309,7 @@
     const mailsOf=new Map(), mailByHash=new Map();
     for(const e of list){if(!e.r.mail)continue;const seg=e.path.split('/')[1]||e.r.mail.from||'';const key=senderKey(seg);
       mailByHash.set(e.r.hash,{e,key});if(!mailsOf.has(key))mailsOf.set(key,[]);mailsOf.get(key).push(e);senderNode(key,tidy(String(seg).slice(0,40)));}
-    const mailNode=(m)=>node('msg:'+m.e.r.hash,'✉️ '+m.e.r.name,'mail:'+m.key,{mail:m.e,iconKey:'mail',glyph:'✉️'});
+    const mailNode=(m)=>node('msg:'+m.e.r.hash,'✉️ '+anzeigeName(m.e.r),'mail:'+m.key,{mail:m.e,iconKey:'mail',glyph:'✉️'});
     const attachTo=new Map();
     for(const e of list){
       const kind=kindOf(e.r,e.path);
@@ -468,7 +469,7 @@
     const row=document.createElement('article');row.className='explorer-row';row.dataset.hash=e.r.hash;
     const info=document.createElement('div'), name=document.createElement('strong'), meta=document.createElement('div');
     const kind=kindOf(e.r,e.path),sender=kind==='attach'?attachSender(e.path):'';row.dataset.kind=kind;
-    iconText(name,kindKey(kind),kindIcon(kind),e.dirId && !e.r.mail?e.path.split('/').pop():e.r.name);meta.className='explorer-meta';
+    iconText(name,kindKey(kind),kindIcon(kind),e.dirId && !e.r.mail?e.path.split('/').pop():anzeigeName(e.r));meta.className='explorer-meta';
     const date=e.r.date?new Date(e.r.date).toLocaleDateString(document.documentElement.lang):'';
     const where=window.PBRecordStatus?'':window.PBOriginals?.stored.has(e.r.hash)?PBOriginals.label():e.dirId?text('local'):SESSION_FILES.has(e.r.hash)?text('session'):text('catalog');
     const from=kind==='attach'?'📎 '+text('fromMail')+' '+senderLabel(sender).slice(3):kind==='mail'?text('from')+' '+tidy(e.r.mail?.from||e.path.split('/')[1]||'?'):'';
@@ -537,7 +538,27 @@
   function categoryChip(label,key){const raw=decodeURIComponent(String(key).replace(/^category:/,''));
     const name=String(label).startsWith('category:')?raw:label;
     return {feld:'gruppe',wert:raw,label:name,quelle:key};}
+  // Tempo (1.0.80, Messung mit 600 Unterlagen): die Dateiliste wird nur gebaut, wenn sie zu sehen ist, und in Teilen von SEITE Zeilen –
+  // die nächsten kommen beim Blättern von selbst. Vorher entstanden bei jeder Änderung alle Zeilen, auch auf anderen Seiten.
+  const SEITE=14, gezeigt=new Map();let explorerVeraltet=false,mehrWaechter=null,weitereZeilen=null;
+  const explorerSichtbar=()=>el('panel-explorer').classList.contains('on');
+  function explorerNachholen(){if(explorerVeraltet&&explorerSichtbar())renderExplorer();}
+  const ansichtKey=()=>[folderPath,el('explorerFilter').value,el('explorerSort').value,explorerReverse,JSON.stringify(chips)].join('\n');
+  /** Zeilen bis zur Datei mit dieser Kennung bauen (z. B. um ihren Stift zu öffnen). */
+  function zeigeZeile(hash){explorerNachholen();const da=()=>el('explorerFiles').querySelector('.explorer-row[data-hash="'+CSS.escape(hash)+'"]');while(!da()&&weitereZeilen?.())/* nächster Teil */;return da();}
+  function inTeilen(files,anzahl,zeile,bisMindestens=0){
+    const key=ansichtKey();let i=0;const marke=document.createElement('div'),knopf=button('',()=>weiter());marke.className='explorer-mehr';knopf.className='ghost';marke.append(knopf);files.append(marke);
+    const bis=ziel=>{const teil=document.createDocumentFragment();while(i<anzahl&&i<ziel)zeile(i++,teil);marke.before(teil);
+      gezeigt.delete(key);gezeigt.set(key,i);if(gezeigt.size>30)gezeigt.delete(gezeigt.keys().next().value);
+      if(i>=anzahl){marke.remove();mehrWaechter?.disconnect();return;}
+      knopf.textContent=text('moreRows').replace('{n}',anzahl-i);mehrWaechter?.unobserve(marke);mehrWaechter?.observe(marke);};
+    const weiter=()=>{if(!marke.isConnected||i>=anzahl)return false;bis(i+SEITE);return true;};
+    mehrWaechter?.disconnect();mehrWaechter=typeof IntersectionObserver==='function'?new IntersectionObserver(l=>{if(l.some(x=>x.isIntersecting))weiter();},{rootMargin:'600px'}):null;
+    weitereZeilen=weiter;bis(Math.max(SEITE,gezeigt.get(key)||0,bisMindestens));
+  }
   function renderExplorer() {
+    if(!explorerSichtbar()){explorerVeraltet=true;lastModel=null;orderLabel();return;}
+    explorerVeraltet=false;weitereZeilen=null;mehrWaechter?.disconnect();
     if(folderPath.startsWith('category:')){setChip(categoryChip(folderPath,folderPath));folderPath='';}
     const all=entries(), tree=el('explorerTree'), files=el('explorerFiles');
     tree.replaceChildren(); files.replaceChildren(); window.PBArbeitstisch?.kopf(files);
@@ -573,7 +594,7 @@
     const SF=window.PBSuchFrage, artOf=r=>SF?SF.artVon(r):String(r.category||'');
     const groupKey=sort==='absender'?r=>r.kern?.absender||(r.mail?.from&&SF?SF.mailName(r.mail.from):''):sort==='bereich'?r=>r.kern?.bereich||'':sort==='art'?r=>artOf(r):null;
     const byGroup=(a,b)=>{const x=groupKey(a.r),y=groupKey(b.r);return (!x)-(!y)||x.localeCompare(y);};
-    const order=(a,b)=>flip*(sort==='date'||groupKey?(b.r.date||0)-(a.r.date||0):sort==='size'?(b.r.size||0)-(a.r.size||0):sort==='type'?(typeKey(a.r).localeCompare(typeKey(b.r))||a.r.name.localeCompare(b.r.name)):a.r.name.localeCompare(b.r.name));
+    const order=(a,b)=>flip*(sort==='date'||groupKey?(b.r.date||0)-(a.r.date||0):sort==='size'?(b.r.size||0)-(a.r.size||0):sort==='type'?(typeKey(a.r).localeCompare(typeKey(b.r))||anzeigeName(a.r).localeCompare(anzeigeName(b.r))):anzeigeName(a.r).localeCompare(anzeigeName(b.r)));
     const extra=window.PBExplorerExtra;
     if(here?.kind==='mail')extra?.head?.(files);
     // Klaus 15.11.2026: ein Suchfeld für alles. Die Frage wird gelesen (Füllwörter weg, Kästchen für Art, Absender, Monat …);
@@ -612,13 +633,13 @@
     if(found?.teilweise)files.append(Object.assign(document.createElement('p'),{className:'hint explorer-partly',textContent:text('partly')}));
     const best=found&&found.frage.einzahl&&!gk&&list.length>1;
     let lastGroup=null;
-    list.forEach((e,i)=>{
-      if(gk){const g=gk(e.r)||'';if(g!==lastGroup){lastGroup=g;const h=heading(g||text(sort==='absender'||autoGroup?'noSenderGroup':'noGroup'));h.classList.add('explorer-group');h.dataset.group=g;files.append(h);}}
-      else if(best&&(i===0||i===1)){const h=heading(text(i===0?'best':'more'));h.classList.add('explorer-group');files.append(h);}
+    inTeilen(files,list.length,(i,teil)=>{const e=list[i];
+      if(gk){const g=gk(e.r)||'';if(g!==lastGroup){lastGroup=g;const h=heading(g||text(sort==='absender'||autoGroup?'noSenderGroup':'noGroup'));h.classList.add('explorer-group');h.dataset.group=g;teil.append(h);}}
+      else if(best&&(i===0||i===1)){const h=heading(text(i===0?'best':'more'));h.classList.add('explorer-group');teil.append(h);}
       const row=fileRow(e,view);if(best&&i===0)row.classList.add('explorer-best');
       if(e.hit&&e.hit.wo!=='feld'){const m=row.querySelector('.explorer-meta');if(m)m.append(' · '+text('inContentFound'));row.dataset.hit=e.hit.wo;}
-      files.append(row);delete e.hit;
-    });
+      teil.append(row);delete e.hit;
+    },1+list.findIndex(e=>e.r.hash===window.PBArbeitstisch?.offen?.()));
     if(found&&!list.length&&found.ohne.length){const box=document.createElement('div');box.className='explorer-without';
       for(const o of found.ohne){const b=button(text('without').replace('{x}',o.k.label).replace('{n}',o.n),()=>{if(chips.includes(o.k))chips=chips.filter(x=>x!==o.k);else chipIgnore.add(o.k.wort);renderExplorer();});box.append(b);}files.append(box);}
     if(found&&found.frage.rest.length)meaningRows(found,files,new Set(list.map(e=>e.r.hash)),pool);
@@ -658,11 +679,12 @@
   el('explorerHome').onclick=()=>openFolder('',{clear:true});
   el('explorerUp').onclick=()=>openFolder(folderPath.startsWith('topic:')?'':lastModel?.get(folderPath)?.parent??'');
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(explorerNachholen).observe(el('panel-explorer'),{attributes:true,attributeFilter:['class']});
   new MutationObserver(syncNavigation).observe(el('panel-search'),{attributes:true,attributeFilter:['class']});
   window.addEventListener('popstate',()=>navigate(location.hash.slice(1)||'search',{record:false}));
   window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)||'search',{record:false}));
   window.addEventListener('pb-originals-change',refresh);
-  window.PBWorkspace={addChip:c=>addChip(c),renderExplorer:()=>renderExplorer(),prepareImport,storeItem,refresh,navigate,explorerState,restoreExplorer,kindOf,importSummary,showKind,explorerSections,explorerSection,overview:overviewSummary};
+  window.PBWorkspace={addChip:c=>addChip(c),renderExplorer:()=>renderExplorer(),zeigeZeile,prepareImport,storeItem,refresh,navigate,explorerState,restoreExplorer,kindOf,importSummary,showKind,explorerSections,explorerSection,overview:overviewSummary};
   navigate(location.hash.slice(1)||'search',{replace:true});
   const wait=setInterval(()=>{if(db){clearInterval(wait);ready=restore().catch(()=>refresh());}},50);
   refresh();

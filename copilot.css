@@ -135,4 +135,4 @@ body:has(form[data-form=ordner]) .cp-stern{display:none}
 @media(min-width:900px){.cp{bottom:calc(18px + var(--sicher-unten,0px));max-height:calc(100vh - 36px - var(--sicher-unten,0px));max-height:calc(100svh - 36px - var(--sicher-unten,0px))}}
 .cp-unten-mass{position:fixed;left:0;bottom:0;width:0;height:var(--sicher-unten,0px);visibility:hidden;pointer-events:none}
 /* Einstellungen (0.9.59): der ✦ läge auf den unteren Zeilen; der Co-Pilot hat dort seine eigene Zeile. */
-body:has(.fenster.einst) .cp-stern{display:none!important}
+body:has(.fenster.einst) .cp-stern{display:none!important} body:has(.tresorfenster) .cp-stern{display:none!important}

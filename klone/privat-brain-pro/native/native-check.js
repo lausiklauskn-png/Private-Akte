@@ -7,6 +7,8 @@
    Local text recognition is shared with the search import. Missing, uncertain and limited parts stay unchecked. */
 (() => {
   'use strict';
+  // Im Hintergrund nur speichern, was nicht inzwischen endgültig gelöscht wurde (idbPutDa aus index.html).
+  const sichern = r => typeof idbPutDa === 'function' ? idbPutDa(r) : idbPut('catalog', r);
   const PDFJS = 'vendor/pdfjs/';
   window.KI_REINIGUNG_PDFJS = '/' + PDFJS;   // the KI path (Reinigung) reads PDFs with the same local reader
   const LIMIT = 64 * 1024 * 1024;
@@ -177,7 +179,7 @@
       if (previous) { rec.pruefung = previous; lastFailures.set(rec.hash, true); }
       else rec.pruefung = { zeit: Date.now(), funde: [], angaben: [], hinweise: [t('failed') + String(error?.message || error).slice(0, 120)], ungeprueft: true };
     } finally { running.delete(rec.hash); }
-    try { await idbPut('catalog', rec); unsaved.delete(rec.hash); } catch { unsaved.add(rec.hash); }
+    try { await sichern(rec); unsaved.delete(rec.hash); } catch { unsaved.add(rec.hash); }
     if (searchChanged) {
       window.rebuildIndex?.();
       const refresh = window.renderResults?.(document.getElementById('q')?.value || '');
@@ -198,7 +200,7 @@
     const mailTextMissing = !String(rec.mailBody || '').trim();
     rec.pruefung = { zeit: Date.now(), funde, angaben: angaben.slice(0, 30), hinweise: [t('mailPart')], ungeprueft: mailTextMissing, mail: true, ...(mailTextMissing ? {mailTextMissing:true} : {}) };
     lastFailures.delete(rec.hash);
-    try { await idbPut('catalog', rec); unsaved.delete(rec.hash); } catch { unsaved.add(rec.hash); }
+    try { await sichern(rec); unsaved.delete(rec.hash); } catch { unsaved.add(rec.hash); }
     paint(); return rec.pruefung;
   }
   async function fileOf(rec) { try { return await window.resolveFile?.(rec) || null; } catch { return null; } }
@@ -237,7 +239,7 @@
       const result = await originalSign.apply(this, arguments);
       try {
         const rec = result?.rec || CATALOG.find(r => r.hash === result?.hash);
-        if (rec && !rec.mail && !rec.pruefung) await checkFile(file, rec, {reindex:false});
+        if (rec && !rec.mail && !rec.pruefung && !rec.nachlesen) await checkFile(file, rec, {reindex:false});
       } catch { /* the import itself must not fail because of the check */ }
       return result;
     };
@@ -275,7 +277,7 @@
     if (found.length) {
       dialog.append(make('h3', t('allList')));
       const list = make('ul', null, 'pb-check-found');
-      for (const rec of found) { const li = make('li'); const b = make('button', '⚠ ' + rec.name + ' — ' + t(rec.pruefung.funde[0].k), 'ghost'); b.type = 'button'; b.onclick = () => { dialog.close(); report(rec); }; li.append(b); list.append(li); }
+      for (const rec of found) { const li = make('li'); const b = make('button', '⚠ ' + anzeigeName(rec) + ' — ' + t(rec.pruefung.funde[0].k), 'ghost'); b.type = 'button'; b.onclick = () => { dialog.close(); report(rec); }; li.append(b); list.append(li); }
       dialog.append(list);
     }
     if (c.missing) {
@@ -366,7 +368,7 @@
   }
   function report(rec) {
     if (!rec.pruefung) return;
-    show(rec.name, rec.pruefung, async () => {
+    show(anzeigeName(rec), rec.pruefung, async () => {
       try { const result = await checkRecord(rec); if (result) return result; }
       catch { /* a failed recheck never erases the earlier report */ }
       lastFailures.set(rec.hash, true); paint(); return rec.pruefung;
@@ -478,7 +480,7 @@
     const item = rec => {
       const li = make('li'); li.dataset.hash = rec.hash; li.dataset.check = stateOf(rec.pruefung);
       const s = stateOf(rec.pruefung);
-      li.append(make('span', (s === 'found' ? '⚠ ' : s === 'partly' ? '◐ ' : '✓ ') + rec.name + (s === 'found' ? ' — ' + t(rec.pruefung.funde[0].k) : s === 'partly' ? ' — ' + t('partly').slice(2) : '')));
+      li.append(make('span', (s === 'found' ? '⚠ ' : s === 'partly' ? '◐ ' : '✓ ') + anzeigeName(rec) + (s === 'found' ? ' — ' + t(rec.pruefung.funde[0].k) : s === 'partly' ? ' — ' + t('partly').slice(2) : '')));
       const open = make('button', t('report').slice(3), 'ghost'); open.type = 'button'; open.onclick = () => report(rec);
       const del = make('button', '🗑', 'ghost delBtn'); del.type = 'button'; del.dataset.hash = rec.hash; del.title = del.ariaLabel = t('throwAway');
       li.append(open, del); return li;

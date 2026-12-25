@@ -29,8 +29,8 @@ import { ausKalender, erledigtWahl, FERTIG, gleicherTag, hakenMerken, hakenOffen
 import { buildFamilyCockpit } from "../klone/familienakte/lib/family-cockpit.ts";
 import { memoryData, buildMemoryAnalysis } from "../klone/familienakte/lib/family-memory.ts";
 import { createLocalMemoryBundle, dokumenteZurueckholen } from "../klone/familienakte/app/local-vault.ts";
-import { passwortPruefen, notfallblattText, notfallblattDateiname, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
-import { backupOrdnerSetzen } from "../klone/familienakte/lib/backup-ordner.ts";
+import { b64, notfallText, passwortPruefen, notfallblattDateiname, schluesselExportieren, tresorOeffnen, unb64, zufall, PASSWORT_MINDESTLAENGE } from "../klone/familienakte/lib/sicherung-krypto.ts";
+import { BACKUP_NAMEN, backupNamenSetzen, backupOrdnerSetzen } from "../klone/familienakte/lib/backup-ordner.ts";
 import { FAMILY_CATEGORIES } from "../klone/familienakte/lib/family-categories.ts";
 import { sortierAuftrag, planPruefen, lehrfall, firmenBleiben, firmenSchuetzen, echteLecks, type PlanEintrag } from "../klone/datei-organizer/lib/ki-sortieren.ts";
 import { auftragMaskieren, antwortenZurueck, kennung as kiKennung, type Stueck } from "../klone/datei-organizer/lib/pseudo/auftrag.ts";
@@ -39,10 +39,10 @@ import { rueckwegPruefen } from "../klone/datei-organizer/lib/pseudo/rueckweg.ts
 import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auftrag.ts";
 import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, suchtexteErwartet, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
-import { pdfZeilen, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
+import { pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
-import { sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
-import { zweiterOrtLesen, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, type ZweiterOrt } from "../klone/familienakte/app/zweiter-ort.ts";
+import { fingerabdruck as aktenStand, fehlenSatz, sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
+import { ortOeffnen, zweiterOrtLesen, zweiterOrtLesenGeprueft, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, angefangeneSicherungen, angefangeneEntfernen, SICHERUNG_FAELLIG, type ZweiterOrt, type LaufStand, type LaufErgebnis } from "../klone/familienakte/app/zweiter-ort.ts";
 import { laufwerkTx } from "../klone/familienakte/app/laufwerk.ts";
 import { organizerUebernahme, organizerSchluessel, organizerText, briefDatum, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
 import { indexMitTexten } from "../klone/familienakte/lib/organizer-rahmen.ts";
@@ -65,6 +65,8 @@ import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/ap
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
+import { ALLTAGS_GRUPPEN } from "../klone/familienakte/lib/alltagswoerter.ts";
+import { SUCH_ALLTAG, SUCH_AUSDRUECKE, SUCH_FUELL, SUCH_THEMEN } from "./such-woerter.ts";
 import { indexText } from "../klone/familienakte/app/private-meaning-corpus.ts";
 import { nebenbei } from "../klone/familienakte/lib/arbeit.ts";
 import { gleichePerson } from "../klone/familienakte/lib/ich-abgleich.ts";
@@ -238,6 +240,8 @@ export const BACKUP_FEST = "Private-Akte-Backup";
 // 0.9.40 (Familienakte 2.28.104): auch die Sicherung (Zweiter Ort des Klons) legt ihren festen Ordner als „Private-Akte-Backup“ an, nicht
 // mehr „Familienakte_Backup“; der native Löschbefehl des Klons kennt den Namen. Alte Sicherungen in „Familienakte_Backup“ bleiben liegen.
 backupOrdnerSetzen(BACKUP_FEST);
+// 0.9.70 (Familienakte 2.28.144): auch das Backup selbst, sein Verzeichnis, das beigelegte Programm und die Anleitungen heißen nach der Privaten Akte. Früher Gesichertes („Familienakte_Vollsicherung_…“) bleibt lesbar.
+if (!(globalThis as { __backupNamenAlt?: boolean }).__backupNamenAlt) backupNamenSetzen("private-akte"); // Schalter: Gegenprobe
 const ARBEITSPLATZ_NAME = /^(family[ _-]?projekt(_de)?|private[ _-]?brain|private[ _-]?akte|familienakte|eingang-[\w-]+|private brain pro arbeitsordner)$/i;
 type Eintraege = { values(): AsyncIterable<{ kind: string; name: string }> };
 async function hatDatei(o: FileSystemDirectoryHandle, name: string) { try { await o.getFileHandle(name); return true; } catch { return false; } }
@@ -251,7 +255,7 @@ export async function istArbeitsplatz(o: FileSystemDirectoryHandle) {
  *  „Privatakte_Backup_…“, „Familienakte_Vollsicherung_…“, der feste Ordner der Familienakte, oder ein Ordner mit der Kennungsdatei
  *  einer Sicherung bzw. dem Gelernten darin. Der feste Ordner „Private-Akte-Backup“ und ein alter Ort der Kopie (Vollsicherungen direkt
  *  darin) sind keine Backups, sondern Speicher. Dann: anderen Speicher wählen (eine Ebene höher geht mit einem Ordner-Zugriff nicht). */
-const BACKUP_NAME = /^(privatakte_backup_.+|familienakte_vollsicherung_.+|familienakte_backup)$/i;
+const BACKUP_NAME = /^(privatakte_backup_.+|(?:familienakte|private-akte)_vollsicherung_.+|familienakte_backup)$/i;
 export async function istBackupOrdner(o: FileSystemDirectoryHandle) {
   if (BACKUP_NAME.test(o.name)) return true;
   return (await hatDatei(o, "Zweiter_Ort.json")) || (await hatDatei(o, GELERNT_DATEI));
@@ -273,6 +277,13 @@ async function speicherWaehlen(waehlen: () => Promise<FileSystemDirectoryHandle>
 }
 /** Name des Notfallblatts mit dem heutigen Datum (0.9.39: vorher nach dem gewählten Ordner – ein alter Ordnername trug ein altes Datum).
  *  0.9.40: über `notfallblattDateiname` des Klons (Familienakte 2.28.104). */
+/** Der Text des Notfallblatts für die Private Akte (0.9.70): der des Klons nennt die Familienakte und deren Knöpfe. */
+function notfallblattText(a: { notfall: string; createdAt: string; ordner: string; appVersion: string; /** ersetzt einen früheren Schlüssel */ neu?: boolean }) {
+  return ["PRIVATE AKTE – NOTFALLBLATT ZUR VERSCHLÜSSELTEN SICHERUNG", "", `Sicherung: ${a.ordner}`, `Erstellt: ${new Date(a.createdAt).toLocaleString("de-DE", { dateStyle: "long", timeStyle: "short" })} (Fassung ${a.appVersion})`, "",
+    "Notfallschlüssel (öffnet diese Sicherung auch ohne Passwort):", "", `    ${a.notfall}`, "", ...(a.neu ? ["Dieser Schlüssel gilt für Sicherungen ab dem genannten Zeitpunkt. Ältere Sicherungen öffnen nur das alte Blatt oder das Passwort.", "Altes Blatt behalten, bis die nächste Sicherung fertig ist.", ""] : []),
+    "So geht es im Notfall: Private Akte öffnen, „Importieren“ › „Backup einlesen“, den Speicher oder den Sicherungsordner wählen", "und den Notfallschlüssel statt des Passworts eintippen. 0 und O, 1, I und L werden gleich gelesen.", "",
+    "Dieses Blatt bitte ausdrucken und zu den wichtigen Papieren legen – nicht zur Sicherung auf dieselbe Festplatte.", "Wer dieses Blatt oder das Passwort hat, kann die Sicherung lesen. Ohne beides sind die Daten endgültig unlesbar."].join("\n");
+}
 export function notfallblattName(art = "Sicherung", d = new Date()) {
   return notfallblattDateiname(`Private-Akte-${art}`, d.toISOString());
 }
@@ -406,7 +417,7 @@ const sicherung = {
     // Das Gelernte reist mit (eigene Datei neben der Vollsicherung des Klons); klappt das nicht, bleibt das Backup der Akte gültig.
     opt.schritt?.("gelerntes");
     let gelernt: { regeln: number; kategorien: number } | null = null; try { gelernt = await gelerntesSchreiben(aussen, passwort, fassung); } catch { gelernt = null; }
-    return { gelernt, ziel: ort === ziel ? ziel.name : `${ziel.name} › ${ort.name}`, ordner: aussen.name, dateien: r.manifest.files.length, erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
+    return { gelernt, ziel: ort === ziel ? ziel.name : `${ziel.name} › ${ort.name}`, ordner: aussen.name, dateien: r.manifest.files.length, fehlen: r.fehlen.length ? fehlenSatz(r.fehlen.map((x) => x.titel), r.fehlen.length) : "", erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
       notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: r.manifest.createdAt, ordner: aussen.name, appVersion: fassung }) : null,
       blattName: notfallblattName("Backup") };
     } finally { backupLaeuftMerken(null); }
@@ -654,9 +665,11 @@ const organizer = {
   selbstGelesen: () => organizerSelbstGelesen,
   /** Legt die genannten Dateien ab (Bereich je Datei wie übergeben). Fehlt der Text aus dem Organizer, liest die Akte selbst. `lauf` hält über mehrere Häppchen derselben Übergabe fest,
    *  welche Unterlagen schon vergeben sind; `nicht` nennt die Dateien, die nicht in der Akte liegen. */
-  async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void, lauf: { zugeordnet: Set<string>; /** Namen, für die eine Akte entstehen darf; fehlt es, gilt `aktenPlan` für diese Auswahl */ neueAkten?: string[] } = { zugeordnet: new Set() }) {
-    if (!organizerOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
-    const aus = { abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], nicht: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
+  async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void, lauf: { zugeordnet: Set<string>; /** Namen, für die eine Akte entstehen darf; fehlt es, gilt `aktenPlan` für diese Auswahl */ neueAkten?: string[];
+    /** 0.9.70: die Quelle dieses Laufs – ein anderer Ordner, der mittendrin gewählt wird, ersetzt sie nicht */ quelle?: typeof organizerOrdner; /** 0.9.70: anhalten nach dem laufenden Brief; der Rest steht in `nicht` (und in `offen`), ohne Fehler */ halt?: boolean; /** 0.9.70: gleich nach jedem Brief – liegt er in der Akte? */ je?: (name: string, da: boolean) => void } = { zugeordnet: new Set() }) {
+    const quelle = (lauf.quelle ||= organizerOrdner);
+    if (!quelle) throw new Error("Bitte zuerst den Ordner wählen.");
+    const aus = { schon: [] as Array<{ datei: string; name: string; titel: string; id: string; gleich: boolean }>, offen: [] as string[],  abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], nicht: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
     const zugeordnet = lauf.zugeordnet;
     // 0.4.44 (FA 122, Vorbild FA #391): Index-`vorgang` → offene Akte gleichen Namens (Groß/klein und Leerzeichen egal; archivierte und
     // erledigte zählen nicht; bei zweien die älteste), sonst EINE neue – je Name nur einmal, auch über viele Dateien.
@@ -670,14 +683,18 @@ const organizer = {
     const nachtragen = new Map<string, { bereich: string; datum: string | null; notiz: string }>();
     let vorhanden: Array<{ id: string; checksum?: string | null; original?: { checksum?: string | null } | null; bereinigtVon?: string | null; originalName: string; sizeBytes: number }> | null = null;
     // Originale vor ihren Fassungen: die Fassung wird mit dem Original verknüpft
-    const stueck = (name: string) => organizerOrdner!.stuecke.find((x) => x.name === name), reihe = [...auswahl].sort((a, b) => Number(!!stueck(a.name)?.fassungVon) - Number(!!stueck(b.name)?.fassungVon));
+    const stueck = (name: string) => quelle.stuecke.find((x) => x.name === name), reihe = [...auswahl].sort((a, b) => Number(!!stueck(a.name)?.fassungVon) - Number(!!stueck(b.name)?.fassungVon));
+    // `schon`: Briefe, die schon in der Akte lagen, mit dem Titel der vorhandenen Unterlage (`gleich` = Byte für Byte dieselbe Datei) – die Schlussmeldung nennt sie
+    const schonMerken = (s: OrdnerStueck, d: { id: string; titel?: string | null; originalName: string }, gleich: boolean) => aus.schon.push({ datei: s.name, name: s.titel || s.name.replace(/∕/g, "/"), titel: d.titel || d.originalName, id: d.id, gleich });
+    let vorher = ""; const fertigMelden = () => { if (vorher) lauf.je?.(vorher, !aus.nicht.includes(vorher)); vorher = ""; };
     for (const [i, w] of reihe.entries()) {
-      fortschritt?.(i, auswahl.length, w.name);
-      const s = organizerOrdner.stuecke.find((x) => x.name === w.name); if (!s) { aus.nicht.push(w.name); continue; }
+      fertigMelden(); if (lauf.halt) { aus.nicht.push(w.name); aus.offen.push(w.name); continue; }
+      vorher = w.name; fortschritt?.(i, auswahl.length, w.name);
+      const s = quelle.stuecke.find((x) => x.name === w.name); if (!s) { aus.nicht.push(w.name); continue; }
       // 3c (FA 122): nur im Organizer Bestätigtes geht in die Akte – auch wenn ein Aufruf es trotzdem nennt.
       if (!s.bestaetigt) { aus.nicht.push(s.name); aus.fehler.push(`${s.name.replace(/∕/g, "/")}: ${s.offen}`); continue; }
       try {
-        const roh = await organizerOrdner.hole(s.name), datei = await eigenesReinigen(roh);
+        const roh = await quelle.hole(s.name), datei = await eigenesReinigen(roh);
         // Ursprung für die Doppel-Erkennung: vom Organizer genannt, sonst die Prüfsumme vor dem eigenen Bereinigen
         const ursprung = s.bereinigtVon || (datei !== roh ? await fileChecksum(roh).catch(() => null) || undefined : undefined);
         let text = s.text; if (!text && (istBild(datei) || istPdf(datei))) { organizerSelbstGelesen++; try { text = (await textLesen(datei)).text; } catch { text = ""; } }
@@ -695,7 +712,7 @@ const organizer = {
           const vorher = await schonUrsprung([ursprung], vergeben), abgleich = vorher ? await readLocalDocumentFile(await browserVault(), vorher.id) : datei;
           const da = await dokumentAusOrganizerAktualisieren(await browserVault(), abgleich, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege },
             (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, s.fassungVon ? { vergeben } : { herkunft: s.herkunft, text: text || "", vergeben });
-          if (da) { bereinigtMerken(da.document.id, ursprung); if (original) await fassungVerknuepfen(da.document.id, original.id); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
+          if (da) { bereinigtMerken(da.document.id, ursprung); if (original) await fassungVerknuepfen(da.document.id, original.id); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; schonMerken(s, da.document, da.wie === "pruefsumme"); aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
           const titel = original ? await fassungsTitel(s.titel, original) : s.titel;
           const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: titel || null, textAuszug: text || null, betraege: s.betraege, andereDatei: true, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) }); // andereDatei (FA 2.28.142): gleicher Name und gleiche Größe ist kein Beweis, nur gleicher Inhalt
           bereinigtMerken(neu.id, ursprung); if (original) await fassungVerknuepfen(neu.id, original.id); zugeordnet.add(neu.id); aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id); // vergeben: ein ähnlicher Brief derselben Übergabe ersetzt sie nicht
@@ -704,12 +721,14 @@ const organizer = {
           vorhanden ||= (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert);
           const summe = await fileChecksum(datei).catch(() => null);
           const da = vorhanden.find((d) => summe && [d.checksum, d.original?.checksum, d.bereinigtVon].includes(summe)) || vorhanden.find((d) => !d.checksum && d.originalName === datei.name && d.sizeBytes === datei.size);
-          if (!da && !await schonUrsprung([summe || undefined, ursprung])) throw e; // nicht nachweisbar da: bleibt im Organizer bzw. im Tresor
+          const da2 = da ? null : await schonUrsprung([summe || undefined, ursprung]); if (!da && !da2) throw e; // nicht nachweisbar da: bleibt im Organizer bzw. im Tresor
           aus.schonDa++;
-          if (da) { nachtragen.set(da.id, { bereich: w.bereich || "Sonstiges", datum: s.datum, notiz }); aus.ids.push(da.id); merkeAkte(s.vorgang, da.id); }
+          { const d = da || da2!, voll = (await listLocalDocuments(await browserVault())).find((x) => x.id === d.id); schonMerken(s, voll || { id: d.id, originalName: "" }, true); }
+          if (da) { if (!zugeordnet.has(da.id)) /* zweites Exemplar in derselben Übergabe: die Angaben des ersten bleiben (0.9.70) */ nachtragen.set(da.id, { bereich: w.bereich || "Sonstiges", datum: s.datum, notiz }); aus.ids.push(da.id); merkeAkte(s.vorgang, da.id); }
         }
       } catch (e) { aus.nicht.push(s.name); aus.fehler.push(`${s.name}: ${e instanceof Error ? e.message : String(e)}`); }
     }
+    fertigMelden();
     if (nachtragen.size) {
       const h = await browserVault(), schonDa = aus.aktualisiert; await registerErneut(async () => { aus.aktualisiert = schonDa; const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
       for (const d of (akte as unknown as { documents: Array<{ id: string; category: string; documentDate: string | null; notes: string | null; updatedAt?: string }> }).documents) {
@@ -787,19 +806,45 @@ type Suchbar = { id: string; originalName: string; category?: string | null; doc
 const suchText = (d: Suchbar) => `${d.titel || ""} ${familyDocumentSearchText(d)}`;
 /** Macht die Suchtexte nebenbei fertig (0.9.69): sonst rechnete das erste „Finden“ sie alle auf einmal. Höchstens 8 ms am Stück, Pause nach jedem Tipp (`nebenbei` des Kerns); der Kern merkt sich das Ergebnis je Text. */
 const sucheVorbereiten = (liste: Suchbar[], abgebrochen: () => boolean) => { const d = interpretFamilySearchQuery("rechnung"); return nebenbei(liste, (x) => scoreFamilySearchText(suchText(x), d, []), abgebrochen); };
-function suchen(frage: string, liste: Suchbar[]) {
-  const deutung = interpretFamilySearchQuery(frage);
-  if (!hasFamilySearchContent(deutung)) return [] as string[];
-  return liste.map((d) => ({ id: d.id, punkte: scoreFamilySearchText(suchText(d), deutung, [d.documentDate]) }))
-    .filter((t) => t.punkte > 0).sort((a, b) => b.punkte - a.punkte).map((t) => t.id);
+/** Die Frage verstehen: die Deutung des Klons, dazu Alltagswörter („Krankschreibung“ steht im Papier als „Arbeitsunfähigkeitsbescheinigung“) und ohne Beiwerk gesprochener Sätze (0.9.70, src/such-woerter.ts). */
+const alltagVon = new Map(SUCH_ALLTAG.flatMap((e) => e.worte.map((w) => [w, e] as const)));
+const alltag = (wort: string) => { for (const w of [wort, ...["en", "er", "es", "e", "n", "s"].filter((x) => wort.endsWith(x)).map((x) => wort.slice(0, -x.length))]) { const e = alltagVon.get(w); if (e) return e; } return null; };
+type Deutung = ReturnType<typeof interpretFamilySearchQuery>;
+function deuten(frage: string): Deutung {
+  if ((globalThis as { __suchWoerterAlt?: boolean }).__suchWoerterAlt) return interpretFamilySearchQuery(frage); // Schalter: Gegenprobe
+  const klar = SUCH_AUSDRUECKE.reduce((s, [m, w]) => s.replace(m, w), frage), weiter = (d: Deutung): Deutung => {
+    const inhalt = d.groups.filter((g) => !SUCH_FUELL.has(g.word)), groups = (inhalt.length || d.date ? inhalt : d.groups).map((g) => { if (g.alltag) return g; const e = alltag(g.word); return e ? { ...g, alternatives: [...new Set([...g.alternatives, ...e.formen])] } : g; });
+    return { ...d, groups, alternatives: d.alternatives.map(weiter) };
+  };
+  return weiter(interpretFamilySearchQuery(klar));
 }
+/** Bereiche, in denen die gesuchte Unterlage am ehesten liegt – dort rechnet die Bedeutungssuche zuerst. Leer: nicht zu erkennen. */
+function bereicheZu(frage: string): string[] {
+  const d = deuten(frage), gruppen = [d, ...d.alternatives].flatMap((x) => x.groups), worte = gruppen.map((g) => g.word), aus = new Set(gruppen.flatMap((g) => (g.alltag ? ALLTAGS_GRUPPEN.find((x) => x.id === g.alltag) : alltag(g.word))?.bereiche || []));
+  if (!aus.size) for (const [b, m] of SUCH_THEMEN) if (worte.some((w) => m.test(w))) aus.add(b);
+  return [...aus].slice(0, 3);
+}
+function suchen(frage: string, liste: Suchbar[]) {
+  const deutung = deuten(frage);
+  if (!hasFamilySearchContent(deutung)) return [] as string[];
+  return liste.map((d) => ({ id: d.id, d, punkte: scoreFamilySearchText(suchText(d), deutung, [d.documentDate]) }))
+    .filter((t) => t.punkte > 0).map((t) => ({ ...t, rang: trefferRang(t.d, deutung) })).sort((a, b) => b.rang - a.rang || b.punkte - a.punkte).map((t) => t.id);
+}
+/** Wo die Wörter stehen (0.9.70): 2 = im Titel, Dateinamen oder in der Art der Unterlage, 1 = am Anfang des Textes, 0 = nur nebenbei. Eine Gehaltsabrechnung, in der „Krankschreibung“ einmal vorkommt, steht nicht vor der Bescheinigung. */
+function trefferRang(d: Suchbar, deutung: Deutung): 0 | 1 | 2 {
+  if ((globalThis as { __suchRangAlt?: boolean }).__suchRangAlt) return 0; // Schalter: Gegenprobe
+  const ohneTag = (x: Deutung): Deutung => ({ ...x, date: null, alternatives: x.alternatives.map(ohneTag) }), frage = ohneTag(deutung), steht = (t: string) => scoreFamilySearchText(t, frage, []) > 0;
+  if (steht(`${d.titel || ""} ${d.originalName.replace(/[_-]+/g, " ")} ${/(?:^|\s)(?:Dokumenta|A)rt:\s*([^·\n]+)/.exec(d.notes || "")?.[1] || ""}`)) return 2;
+  return steht(((d as { textAuszug?: string | null }).textAuszug || "").slice(0, 200)) ? 1 : 0;
+}
+const suchRang = (frage: string, d: Suchbar) => trefferRang(d, deuten(frage));
 // Wörter für den Rückfall „nicht alle Wörter passen“ (Klaus 17.11., Bilder 0.4.0: „Dokumente für eine Auslandsreise“ zeigte alle
 // Unterlagen): einzeln gesucht wird nur, was Inhalt trägt – keine Füllwörter und keine Bereichswörter des Klons („Dokumente“,
 // „Brief“ …), die allein gesucht jede Unterlage treffen. Die Deutung kommt unverändert aus dem Klon.
 function teilWoerter(frage: string) {
-  const deutung = interpretFamilySearchQuery(frage);
+  const deutung = deuten(frage);
   const neben = new Set([deutung, ...deutung.alternatives].flatMap((d) => d.groups.filter((g) => g.optional).map((g) => g.word)));
-  return frage.split(/\s+/).filter((w) => w && !neben.has(normalizeFamilySearch(w)) && hasFamilySearchContent(interpretFamilySearchQuery(w)));
+  return frage.split(/\s+/).filter((w) => w && !neben.has(normalizeFamilySearch(w)) && !SUCH_FUELL.has(normalizeFamilySearch(w)) && hasFamilySearchContent(interpretFamilySearchQuery(w)));
 }
 // Sprechen: das Diktat der Familienakte (Spracherkennung des Browsers), unverändert. Ist „Auf dem Gerät“ gewählt (sprache.js,
 // Whisper aus dem Sprach-Kern), hängt sprache.js seine Weiche an window.SpeechRecognition; dann geht es auch ohne Netz.
@@ -828,7 +873,9 @@ const sage = () => (window as unknown as { SbkimMatch: { queryLocal: (text: stri
 let eingehaengt = false, laufzeit: MeaningRuntime | null = null, ersatz: Rechner | null = null;
 let korpus: { stand: string; abschnitte: Abschnitt[]; mitte: Float32Array | null; unterlagen: number; ohneInhalt: number } | null = null;
 const einhaengen = () => { if (!eingehaengt) { browserModelleEinhaengen(browserModelle as never); eingehaengt = true; } };
-const rechnen: Rechner = (text) => ersatz ? ersatz(text) : (laufzeit ||= new MeaningRuntime()).embed(text, MODELL);
+const rechnenRoh: Rechner = (text) => ersatz ? ersatz(text) : (laufzeit ||= new MeaningRuntime()).embed(text, MODELL);
+let frageGemerkt: { text: string; vec: Promise<Float32Array> } | null = null; // dieselbe Frage wird je Zwischenstand gebraucht, gerechnet wird sie einmal
+const rechnen: Rechner = (text) => { if (!text.startsWith("query: ")) return rechnenRoh(text); if (frageGemerkt?.text !== text) { const vec = rechnenRoh(text); frageGemerkt = { text, vec }; vec.catch(() => { frageGemerkt = null; }); } return frageGemerkt!.vec; };
 // Sage Modul 04 holt den Vektor der Frage über window.SbkimEmbedding.embedQuery; hier liefert ihn der Rechner der Familienakte
 // (e5 verlangt „query: “ vor der Frage und „passage: “ vor dem Text – dieselbe Regel wie in beiden Quellen).
 (window as unknown as { SbkimEmbedding: { embedQuery: Rechner } }).SbkimEmbedding = { embedQuery: (text) => rechnen("query: " + text) };
@@ -872,35 +919,67 @@ async function textFuerSuche(h: FileSystemDirectoryHandle, d: Stand["documents"]
   return text;
 }
 /** Gelesenes je Unterlage, bis sie sich ändert – nach einer Änderung wird nur diese eine neu gelesen. */
-const gelesenes = new Map<string, { stand: string; texte: string[]; inhalt: boolean }>();
-let baut: Promise<unknown> | null = null;
+const gelesenes = new Map<string, { stand: string; kurz: string; texte: string[]; inhalt: boolean }>();
 const dokVon = new Map<string, Stand["documents"][number]>();
-/** Liest die Unterlagen, teilt sie in Abschnitte und rechnet, was noch nicht gerechnet ist. `stand` = Kennung der Liste. Immer nur ein Lauf zur Zeit. */
-async function korpusBauen(stand: string, fortschritt?: (fertig: number, gesamt: number) => void): Promise<NonNullable<typeof korpus>> {
-  while (baut) await baut.catch(() => {}); if (korpus && korpus.stand === stand) return korpus;
-  const lauf = korpusBauenJetzt(stand, fortschritt); baut = lauf; try { return await lauf; } finally { baut = null; }
+// Reihenfolge des Rechnens (0.9.70). Am Tablet schaffte die Suche rund 17 Abschnitte in der Minute, 2862 Abschnitte wären fast drei Stunden gewesen, und erst danach kam die erste Antwort. Jetzt:
+//   1. je Unterlage ein KURZES Stück (Titel, Bereich, Notiz und Anfang des Textes) – im Bereich, zu dem die Frage passt, und bei Wort-Treffern zuerst
+//   2. die kurzen Stücke der übrigen Unterlagen   3. die langen Abschnitte, wieder der passende Bereich zuerst
+// Nach jeder Stufe gibt es Treffer. Gesucht wird am Ende immer überall. Titel und Bereich stehen nur im kurzen Stück: wird eine Unterlage anders eingeordnet, rechnet sich nur dieses neu.
+const KURZ = 450;
+type Teil = { id: string; text: string; n: number; key: string; norm?: string };
+let teileStand: { stand: string; teile: Teil[]; unterlagen: number; ohneInhalt: number; bereich: Map<string, string> } | null = null, liest: Promise<unknown> | null = null;
+async function teileLesen(stand: string): Promise<NonNullable<typeof teileStand>> {
+  while (liest) await liest.catch(() => {}); if (teileStand?.stand === stand) return teileStand;
+  const lauf = teileLesenJetzt(stand); liest = lauf; try { return await lauf; } finally { liest = null; }
 }
-async function korpusBauenJetzt(stand: string, fortschritt?: (fertig: number, gesamt: number) => void) {
+async function teileLesenJetzt(stand: string) {
   leseLageSetzen("Unterlagen werden gelesen");
   const h = await browserVault(), docs = (await readLocalVaultData(h)).documents.filter((d) => !d.aussortiert), luft = luftMacher();
   dokVon.clear(); for (const d of docs) dokVon.set(d.id, d);
-  const teile: Array<{ id: string; text: string; n: number; key: string }> = []; let ohneInhalt = 0;
+  const teile: Teil[] = []; let ohneInhalt = 0;
   for (const [i, d] of docs.entries()) {
     const st = JSON.stringify([d.checksum, d.sizeBytes, d.titel, d.originalName, d.category, d.documentDate, d.notes, (d.textAuszug || "").length, d.volltext]); let g = gelesenes.get(d.id);
-    if (!g || g.stand !== st) { const t = await textFuerSuche(h, d); g = { stand: st, texte: meaningSections(indexText(d, t)).texts, inhalt: !!t.trim() }; gelesenes.set(d.id, g); leseLageSetzen(`Unterlagen werden gelesen: ${i + 1} von ${docs.length}`); }
+    if (!g || g.stand !== st) { const t = (await textFuerSuche(h, d)).normalize("NFC").replace(/\s+/g, " ").trim(), kopf = indexText({ ...d, textAuszug: null }, "").slice(0, 600);
+      g = { stand: st, kurz: `${kopf}\n${t.slice(0, KURZ)}`.trim(), texte: t.length > KURZ ? meaningSections(t).texts : [], inhalt: !!t }; gelesenes.set(d.id, g); leseLageSetzen(`Unterlagen werden gelesen: ${i + 1} von ${docs.length}`); }
     if (!g.inhalt) ohneInhalt++;
-    for (const [n, text] of g.texte.entries()) teile.push({ id: d.id, text, n, key: await schluesselVon(text) });
+    for (const [n, text] of [g.kurz, ...g.texte].entries()) teile.push({ id: d.id, text, n, key: await schluesselVon(text) });
     await luft();
   }
-  const abschnitte: Abschnitt[] = [], db = await vektorDb();
-  try { await vektorenHolen(teile.map((t) => t.key), db);
-    for (const t of teile) { const neu = !vektoren.has(t.key); abschnitte.push({ label: `${t.id}#${t.n}`, id: t.id, text: t.text, passageVec: await vektorZu(t.key, t.text, db) }); if (neu || abschnitte.length === teile.length) fortschritt?.(abschnitte.length, teile.length); if (neu) leseLageSetzen(`Bedeutung wird gerechnet: Abschnitt ${abschnitte.length} von ${teile.length}`); await luft(); }
-  } finally { db.close(); }
+  const db = await vektorDb(); try { await vektorenHolen([...new Set(teile.map((t) => t.key))], db); } finally { db.close(); }
+  leseLageSetzen("");
+  return teileStand = { stand, teile, unterlagen: docs.length, ohneInhalt, bereich: new Map(docs.map((d) => [d.id, normalizeFamilySearch(d.category || "")])) };
+}
+/** Der eine Rechenlauf: Frage und Vorrechnen teilen ihn sich. `vorn` = Unterlagen, die zuerst drankommen; `pause` = gerade nicht rechnen (Ablegen, Sichern). */
+const motor = { vorn: new Set<string>(), fragen: 0, pause: () => false, laeuft: null as Promise<void> | null, zeichen: 0, ms: 0, fehler: null as unknown };
+const stufeVon = (t: Teil) => (t.n ? 2 : 0) + (motor.vorn.has(t.id) ? 0 : 1);
+const offeneTeile = (s: { teile: Teil[] }) => s.teile.filter((t) => !vektoren.has(t.key));
+/** Was noch zu rechnen ist, mit Restzeit in Minuten (nach dem gemessenen Tempo je Zeichen; null, solange nichts gemessen ist) */
+function rechenStand() { const s = teileStand; if (!s) return null; const offen = offeneTeile(s), rest = offen.reduce((n, t) => n + t.text.length, 0); return { offen: offen.length, gesamt: s.teile.length, minuten: motor.zeichen > 1000 ? rest / motor.zeichen * motor.ms / 60000 : null }; }
+function rechenLauf(nebenher: boolean) {
+  return motor.laeuft ||= (async () => {
+    motor.fehler = null; const db = await vektorDb();
+    try {
+      for (;;) {
+        if (motor.pause() && !(motor.fragen && teileStand?.teile.some((t) => !vektoren.has(t.key) && !stufeVon(t)))) { /* die erste Stufe einer Frage geht vor */ await new Promise((r) => setTimeout(r, 500)); if (nebenher && !motor.fragen && !teileStand) return; continue; }
+        const s = teileStand; if (!s) return; let best: Teil | null = null, b = 9; for (const t of s.teile) if (!vektoren.has(t.key)) { const r = stufeVon(t); if (r < b) { best = t; b = r; if (!b) break; } }
+        if (!best) return; const t0 = performance.now(); await vektorZu(best.key, best.text, db); motor.ms += performance.now() - t0; motor.zeichen += best.text.length;
+        if (!motor.fragen) await new Promise((r) => setTimeout(r, 0));
+      }
+    } catch (e) { motor.fehler = e; } finally { db.close(); }
+  })().finally(() => { motor.laeuft = null; });
+}
+/** Aus dem, was gerechnet ist: Abschnitte und ihr Mittelwert */
+function korpusJetzt(s: NonNullable<typeof teileStand>) {
+  const abschnitte: Abschnitt[] = s.teile.flatMap((t) => { const v = vektoren.get(t.key); return v ? [{ label: `${t.id}#${t.n}`, id: t.id, text: t.text, passageVec: v }] : []; });
   let mitte: Float32Array | null = null;
   if (abschnitte.length >= 3) { mitte = new Float32Array(MODELL.dim); for (const a of abschnitte) for (let i = 0; i < mitte.length; i++) mitte[i] += a.passageVec[i] / abschnitte.length; }
-  leseLageSetzen("");
-  korpus = { stand, abschnitte, mitte, unterlagen: docs.length, ohneInhalt };
-  return korpus;
+  return korpus = { stand: s.stand, abschnitte, mitte, unterlagen: s.unterlagen, ohneInhalt: s.ohneInhalt };
+}
+/** Alles rechnen (Einrichten, Proben) */
+async function korpusBauen(stand: string, fortschritt?: (fertig: number, gesamt: number) => void): Promise<NonNullable<typeof korpus>> {
+  const s = await teileLesen(stand), melden = () => { const o = offeneTeile(s).length; fortschritt?.(s.teile.length - o, s.teile.length); return o; };
+  while (melden() && teileStand === s) { await Promise.race([rechenLauf(false), new Promise((r) => setTimeout(r, 400))]); if (motor.fehler) throw motor.fehler; }
+  return korpusJetzt(s);
 }
 /** Ausschnitt um das erste Wort der Frage im Abschnitt (rund 180 Zeichen); steht keines darin, die Mitte des Abschnitts. */
 /** Wo die Wörter der Frage am engsten beieinander stehen: Anfang und Spanne dieser Stelle (null = keines der Wörter steht darin). */
@@ -958,10 +1037,29 @@ const bedeutung = {
   /** Rangliste der Unterlagen zur Frage, beste zuerst (Sage: BM25 und Vektor verschmolzen). Je Unterlage: `naehe` = zentrierter
    *  Cosinus ihres nächsten Abschnitts (null, solange der Bestand für einen Mittelwert zu klein ist), `roh` = roher Cosinus,
    *  `wort` = ein Wort der Frage steht im Text. */
-  async suchen(frage: string, stand: string) {
-    einhaengen(); const k = korpus && korpus.stand === stand ? korpus : await korpusBauen(stand);
-    if (!k.abschnitte.length) return [];
-    const text = frage.slice(0, 500), rang = await sage().queryLocal(text, k.abschnitte.length, { corpus: k.abschnitte, hybrid: true });
+  async suchen(frage: string, stand: string, o: { weiter?: () => boolean; zwischen?: (treffer: Awaited<ReturnType<typeof bedeutung.rang>>, info: { bereiche: string[]; stufe: number }) => void } = {}) {
+    einhaengen(); const weiter = o.weiter || (() => true), s = await teileLesen(stand); if (!s.teile.length) return [];
+    // zuerst: der Bereich, zu dem die Frage passt, und alles, worin ein Wort der Frage steht
+    const namen = bereicheZu(frage), bereiche = namen.filter((b) => [...s.bereich.values()].includes(normalizeFamilySearch(b))), in_ = new Set(bereiche.map(normalizeFamilySearch)), w = teilWoerter(frage).map((x) => normalizeFamilySearch(x)).filter((x) => x.length > 3);
+    if (!(globalThis as { __sucheReiheAlt?: boolean }).__sucheReiheAlt) motor.vorn = new Set(s.teile.filter((t) => in_.has(s.bereich.get(t.id) || "") || !t.n && w.some((x) => normalizeFamilySearch(t.text).includes(x))).map((t) => t.id));
+    motor.fragen++;
+    try {
+      if (o.zwischen) { korpusJetzt(s); o.zwischen(await bedeutung.rang(frage, s), { bereiche, stufe: -1 }); } // was schon gerechnet ist, sofort
+      let zuletzt = performance.now(), stufe = motor.vorn.size ? -1 : 0; // ohne passenden Bereich ist die erste Stufe leer
+      while (weiter() && teileStand === s) { // kam etwas dazu, gilt der Stand von eben; die nächste Frage liest neu
+        const offen = offeneTeile(s); if (!offen.length) break; const jetzt = Math.min(...offen.map(stufeVon)) - 1; // alles bis zu dieser Stufe ist fertig
+        if (o.zwischen && (jetzt > stufe || performance.now() - zuletzt > 15000)) { stufe = jetzt; zuletzt = performance.now(); korpusJetzt(s); const h = await bedeutung.rang(frage, s); if (!weiter()) break; o.zwischen(h, { bereiche, stufe }); }
+        await Promise.race([rechenLauf(false), new Promise((r) => setTimeout(r, 300))]); if (motor.fehler) throw motor.fehler;
+      }
+    } finally { motor.fragen--; }
+    if (!weiter()) return []; korpusJetzt(s); return bedeutung.rang(frage, s);
+  },
+  /** Vorrechnen ohne Frage, solange die App offen ist (nach dem Öffnen, nach großem Ablegen). Eine Frage geht vor. */
+  async vorrechnen(stand: string) { einhaengen(); await teileLesen(stand); await rechenLauf(true); },
+  pause(f: () => boolean) { motor.pause = f; },
+  rest: () => rechenStand(), bereicheZu,
+  async rang(frage: string, s: NonNullable<typeof teileStand>) {
+    const k = korpus!, text = frage.slice(0, 500), rang = k.abschnitte.length ? await sage().queryLocal(text, k.abschnitte.length, { corpus: k.abschnitte, hybrid: true }) : [];
     const frageVec = k.mitte ? await rechnen("query: " + text) : null;
     // imText: alle Inhaltswörter der Frage stehen in einem Abschnitt der Unterlage (auch im gelesenen PDF) – ein Wort-Treffer im Inhalt.
     const woerter = teilWoerter(text).map(normalizeFamilySearch).filter(Boolean);
@@ -979,6 +1077,9 @@ const bedeutung = {
       else { if (guete > da.ortNaehe) { da.ort = a.text; da.ortNaehe = guete; }
         da.imText ||= hier; da.roh = Math.max(da.roh, t.score); da.wort ||= t.bm25 > 0; if (naehe !== null) da.naehe = Math.max(da.naehe ?? -1, naehe); }
     }
+    // Im Text stehen kann ein Wort auch dort, wo die Bedeutung noch nicht gerechnet ist
+    for (const t of s.teile) { if (vektoren.has(t.key)) continue; await luft(); if (!steht(t as unknown as Abschnitt)) continue; const g = 3 - Math.min(1, (engsteStelle(t.text, rohWoerter)?.spanne ?? 1600) / 1600), da = je.get(t.id);
+      if (!da) je.set(t.id, { id: t.id, naehe: null, roh: 0, wort: true, imText: true, ort: t.text, ortNaehe: g }); else { da.imText = true; if (g > da.ortNaehe) { da.ort = t.text; da.ortNaehe = g; } } }
     // Fundstelle und Seite nur für das, was die Akte zeigt: die ersten 60 Treffer im Text und die zehn nächsten dem Sinn nach (0.9.69) – die Seite braucht jedes Mal die ganze Datei.
     const alle = [...je.values()], zeigen = new Set([...alle.filter((e) => e.imText).slice(0, 60), ...alle.filter((e) => !e.imText && (e.naehe ?? -1) >= 0.1).sort((a, b) => b.naehe! - a.naehe!).slice(0, 10)]);
     for (const e of alle) {
@@ -997,7 +1098,7 @@ const bedeutung = {
   lage: () => leseLage(),
   gelesen: () => korpus ? { unterlagen: korpus.unterlagen, ohneInhalt: korpus.ohneInhalt, abschnitte: korpus.abschnitte.length } : null,
   /** Nur für die Klick-Probe: ein gestellter Rechner statt des Sprachmodells (das die Probe nicht laden kann). */
-  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; },
+  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.zeichen = motor.ms = 0; },
 };
 
 // Kalender und Notizen: die Ansicht ist die der Familienakte (src/kalender-seite.tsx, im Rahmen). Die Hülle braucht hier nur, was
@@ -1420,23 +1521,64 @@ export function letzteLesen(l: Letzte): Letzte {
   if (!l || l.ok || l.nichtErreichbar || !/nicht erreichbar/i.test(l.grund || "")) return l;
   return { ...l, nichtErreichbar: true };
 }
+/** Was seit der letzten gelungenen Sicherung dazugekommen ist (0.9.70; am Tablet stand grün „Deine Akte ist sicher“, obwohl seitdem 556 Unterlagen neu waren: die Ampel sah nur auf die Uhrzeit).
+ *  Verglichen wird der Stand des Registers mit dem Fingerabdruck der Sicherung. Gezählt wird ab dem Register-Stand beim BEGINN der Sicherung: was während des Laufs dazukam, ist nicht dabei. */
+export type SeitSicherung = { neu: number; geaendert: boolean; /** Unterlagen in der Akte, in demselben Augenblick gezählt wie `neu` */ gesamt?: number };
+async function seitSicherung(gelungen: Letzte): Promise<SeitSicherung> {
+  const akte = await browserVault(), d = await readLocalVaultData(akte), da = d.documents.filter((x) => !x.aussortiert);
+  if (!gelungen) return { neu: da.length, geaendert: d.documents.length + d.records.length > 0, gesamt: da.length };
+  const jetzt = aktenStand({ ...await getVaultSummary(akte), recordCount: d.records.length }); if (jetzt === gelungen.fingerabdruck) return { neu: 0, geaendert: false, gesamt: da.length };
+  const beginn = Date.parse(String(gelungen.fingerabdruck || "").split("|")[0]), ab = Number.isFinite(beginn) ? beginn : Date.parse(gelungen.zeit);
+  return { neu: da.filter((x) => Date.parse(x.addedAt) > ab).length, geaendert: true, gesamt: da.length };
+}
+const ungesichert = (n: number) => `${n} ${n === 1 ? "Unterlage" : "Unterlagen"}`;
+/** Nie zwei Sicherungen zugleich (0.9.70, am Tablet lagen zwei angefangene Ordner nebeneinander): der Klon sperrt nur je Seite, ein zweites Fenster schrieb gleichzeitig, und beide räumten einander weg.
+ *  Die Sperre gilt über alle Fenster; lädt die Seite neu, gibt der Browser sie frei. Belegt: null. */
+const SICHERN_SPERRE = "pa-sicherung-lauf"; let sichernBelegt = false;
+async function sicherAllein<T>(f: () => Promise<T>): Promise<T | null> {
+  if ((globalThis as { __sicherAlleinAlt?: boolean }).__sicherAlleinAlt) return f(); // Schalter: Gegenprobe
+  if (typeof navigator !== "undefined" && navigator.locks) return await navigator.locks.request(SICHERN_SPERRE, { ifAvailable: true }, async (l) => l ? await f() : null) as T | null;
+  if (sichernBelegt) return null; sichernBelegt = true; try { return await f(); } finally { sichernBelegt = false; }
+}
+/** Der Speicher wechselt nie mitten in einer Sicherung: der Klon schrieb das „gelungen“ des alten Laufs in die neue Einrichtung – grün, obwohl am neuen Speicher nichts lag. */
+const LAEUFT_GERADE = "Es läuft gerade eine Sicherung. Ist sie fertig, kannst du den Speicher wechseln.";
+async function wechselAllein<T>(f: () => Promise<T>): Promise<T> { const r = await sicherAllein(async () => ({ w: await f() })); if (!r) throw new Error(LAEUFT_GERADE); return r.w; }
+/** Der lesbare Hinweis im Kopf entstand beim Einrichten und nannte die Familienakte (0.9.70). Nur dieser Satz ändert sich; Schlüssel und Passwort bleiben. */
+async function kopfNachziehen() {
+  try { const z = await zweiterOrtLesen(), alt = z?.kopf?.hinweis; if (!z?.kopf || !alt || BACKUP_NAMEN.app === "Familienakte" || !alt.includes("der Familienakte")) return;
+    await laufwerkTx("handles", "readwrite", (s) => s.put({ ...z, kopf: { ...z.kopf, hinweis: alt.replace("der Familienakte", BACKUP_NAMEN.derApp) } }, "zweiter-ort-einstellung")); } catch { /* nur ein Satz, die Sicherung geht vor */ }
+}
 const kopie = {
   kann: () => geraetKann().ordner,
-  async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
+  /** Wirft, wenn sich die Einrichtung nicht lesen lässt: das heißt nicht „kein Speicher gewählt“ (sonst entstand eine zweite Einrichtung mit neuem Passwort). `seit: null` = der Stand der Akte war nicht lesbar. */
+  async lesen() { const { z, fehler } = await zweiterOrtLesenGeprueft(); if (fehler) throw fehler; return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, geraetAusgelassen: z.geraet?.ausgelassen || "", angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
   /** Ein Satz für die Karte „Deine Akte ist sicher“ (0.9.37): die Ampel des Klons – grün, ruhiger Hinweis (Speicher nicht eingesteckt) oder rot. */
-  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null } | null) {
-    return sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok ? k.geraet.zeit : null, jetzt: Date.now() });
+  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string } | null) {
+    const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.wo || k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok && !(k.geraet as { fehlen?: number }).fehlen ? k.geraet.zeit : null, jetzt: Date.now(), ...(k?.seit === null ? { stand: null } : {}) }); // Stand der Akte nicht lesbar: nie grün (Kern der FA)
+    // 0.9.70: nie grün, solange etwas ungesichert ist – der Satz nennt die Zahl
+    // Das Ziel ist nicht da und etwas ist ungesichert: der Satz nennt den wirklichen Grund und führt zum passenden Knopf
+    const offen = !!k?.stand && k.stand !== "da" && (!k.letzteGelungen || !!k.seit?.geaendert || !!(k.letzte && !k.letzte.ok)), neu = k?.seit?.neu || 0, rest = neu ? ` ${ungesichert(neu)} ${neu === 1 ? "ist" : "sind"} noch nicht gesichert.` : " Die letzten Änderungen sind noch nicht gesichert.";
+    if (k && offen) { const [platte, ...pfad] = (k.wo || k.name).split(" · "), ordner = pfad.join(" · ") || k.name;
+      if (k.stand === "speicher_fehlt") return { stufe: a.stufe === "rot" ? "rot" as const : "hinweis" as const, ziel: "jetzt" as const, satz: `„${platte}“ ist nicht eingesteckt.${rest} Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist.` };
+      if (k.stand === "ordner_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Auf „${platte}“ gibt es den Ordner „${ordner}“ nicht mehr.${rest}` };
+      if (k.stand === "freigabe_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Android erlaubt der Akte den Ordner „${ordner}“ auf „${platte}“ nicht mehr.${rest} Bitte den Ordner neu wählen.` }; }
+    const s = k?.seit;
+    if (!k?.letzteGelungen || !s?.geaendert || a.stufe === "rot") return a;
+    if (k.letzte && !k.letzte.ok) return s.neu ? { ...a, satz: `${a.satz} ${ungesichert(s.neu)} ${s.neu === 1 ? "ist" : "sind"} noch nicht gesichert.` } : a;
+    const wann = / gesichert (heute \d\d:\d\d|gestern \d\d:\d\d|vor \d+ Tagen)/.exec(a.satz)?.[1], zuletzt = wann ? ` (${wann})` : "";
+    return { stufe: "hinweis" as const, ziel: "jetzt" as const, satz: s.neu ? `${ungesichert(s.neu)} seit der letzten Sicherung${zuletzt} neu · Jetzt sichern` : `Seit der letzten Sicherung${zuletzt} hat sich etwas geändert · Jetzt sichern` };
   },
-  async einrichten(passwort: string, fassung: string, einwand?: Einwand) {
+  /** `ohneLauf`: nur einrichten; die erste Sicherung startet dann die Oberfläche, mit sichtbarem Stand. */
+  einrichten(passwort: string, fassung: string, einwand?: Einwand, ohneLauf = false) { return wechselAllein(async () => {
     const handle = await speicherWaehlen(ortWaehlen, einwand);
     const r = await zweiterOrtEinrichten({ handle, verschluesselt: true, passwort, modus: "sichern", appVersion: fassung });
-    const lauf = await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
+    const lauf = ohneLauf ? null : await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
     return { name: r.ort.name, notfall: r.notfall, blattName: notfallblattName(), notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: new Date().toISOString(), ordner: `Private Akte, Sicherung auf „${r.ort.name}“`, appVersion: fassung }) : null, lauf };
-  },
+  }); },
   /** „Anderen Speicher wählen“ (0.9.39, Klaus 07.12.: verlangte ein neues Passwort und ein neues Notfallblatt): nur der Ort wechselt. Kennung,
    *  Kopf der Sicherung und gemerkter Schlüssel bleiben – also dasselbe Passwort und derselbe Notfallschlüssel. Ohne gemerkten Schlüssel
    *  (ältere oder lesbare Einrichtung) geht es nur mit neuem Passwort (`null`). */
-  async umziehen(fassung: string, einwand?: Einwand) {
+  umziehen(fassung: string, einwand?: Einwand, ohneLauf = false) { return wechselAllein(async () => {
     const z = await zweiterOrtLesen();
     if (!z || !z.verschluesselt || !z.kopf || !z.schluessel || z.modus !== "sichern") return null;
     const handle = await speicherWaehlen(ortWaehlen, einwand);
@@ -1447,11 +1589,30 @@ const kopie = {
     try { await laufwerkTx("handles", "readwrite", (s) => s.put(neu, "zweiter-ort-einstellung")); }
     catch (e) { await zweiterOrtBeenden(); throw e; } // nie unverschlüsselt weiter
     window.dispatchEvent(new Event("familienakte:zweiter-ort"));
-    const lauf = await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
+    const lauf = ohneLauf ? null : await zweiterOrtSichern(await browserVault(), fassung, { auto: false });
     return { name: neu.name, lauf };
-  },
-  async sichern(fassung: string, auto: boolean) { return zweiterOrtSichern(await browserVault(), fassung, { auto }); },
-  beenden: () => zweiterOrtBeenden(),
+  }); },
+  /** `stand`: was gerade geschieht (Datei, Menge, Restzeit); `zielFehlt`: der gewählte Speicher ist gescheitert – gemeldet, bevor die Kopie auf dem Gerät beginnt. */
+  async sichern(fassung: string, auto: boolean, stand?: (s: LaufStand) => void, zielFehlt?: (zweit: LaufErgebnis["zweit"]) => void) { return sicherAllein(async () => { await kopfNachziehen(); return zweiterOrtSichern(await browserVault(), fassung, { auto, stand, zielFehlt }); }); },
+  /** Der Klon meldet, dass gleich noch einmal gesichert werden soll (der Speicher wurde während eines Laufs gewechselt). */
+  faellig: SICHERUNG_FAELLIG,
+  /** Angefangene Sicherungen einer früheren Einrichtung am gewählten Speicher (0.9.70): nur ansehen; entfernt wird einzeln und nur nach Rückfrage. */
+  async angefangene() { const z = await zweiterOrtLesen(); return z ? (await angefangeneSicherungen(z).catch(() => [])).map(({ name, erstellt }) => ({ name, erstellt })) : []; },
+  angefangeneEntfernen: (name: string) => wechselAllein(async () => { const z = await zweiterOrtLesen(); if (z) await angefangeneEntfernen(z, name); }),
+  /** Ist das schon gewählte Ziel gerade da? Ohne Rückfrage, nichts wird geschrieben oder gemerkt (0.9.70, vor dem Sichern nach einem großen Ablegen). */
+  async erreichbar() { const z = await zweiterOrtLesen(); return !!z && !!(await ortOeffnen(z, false).catch(() => null)); },
+  /** Neuer Notfallschlüssel (0.9.70): der alte war nie zu sehen, wenn die App vor dem Ende der ersten Sicherung beendet wurde. Das Passwort öffnet den Datenschlüssel, er wird mit dem neuen Notfallschlüssel
+   *  noch einmal eingepackt; Passwort und Datenschlüssel bleiben. Er öffnet nur Sicherungen, die danach entstehen – darum gilt der gemerkte Stand als geändert und die Akte sichert neu. */
+  notfallNeu(passwort: string, fassung: string) { return wechselAllein(async () => {
+    const z = await zweiterOrtLesen(); if (!z?.kopf) throw new Error("Es ist keine verschlüsselte Sicherung eingerichtet.");
+    const roh = unb64(await schluesselExportieren(await tresorOeffnen(z.kopf, { passwort }, true))), geheim = zufall(32), iv = zufall(12);
+    const k = await crypto.subtle.importKey("raw", geheim as BufferSource, { name: "AES-GCM" }, false, ["encrypt"]), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, k, roh as BufferSource)), notfall = notfallText(geheim);
+    const kopf = { ...z.kopf, schluessel: { ...z.kopf.schluessel, notfall: { iv: b64(iv), ct: b64(ct) } } }; await tresorOeffnen(kopf, { notfall }); // öffnet er wirklich?
+    await laufwerkTx("handles", "readwrite", (s) => s.put({ ...z, kopf, letzteGelungen: z.letzteGelungen && { ...z.letzteGelungen, fingerabdruck: "" } }, "zweiter-ort-einstellung"));
+    return { name: z.name, notfall, neu: true, blattName: notfallblattName(), notfallblatt: notfallblattText({ neu: true, notfall, createdAt: new Date().toISOString(), ordner: `Private Akte, Sicherung auf „${z.name}“`, appVersion: fassung }) };
+  }); },
+  /** Mitten in einer Sicherung nicht: der Lauf legte die beendete Einrichtung am Ende wieder an. */
+  beenden: () => wechselAllein(() => zweiterOrtBeenden()),
 };
 // „Mit großer KI sortieren“ im Eingang (Klaus 28.11.2026, Brief Datei-Organizer docs/BRIEF_SITZUNG_2026-11-30_ALLES-UEBERNEHMEN-FA-PA.md).
 // Kern, Maske und Rückweg-Prüfung unverändert aus dem Klon des Datei-Organizers (Pin). Hinweg pseudonymisiert (Firmen und Stellen
@@ -1763,11 +1924,11 @@ const vorbild = {
   },
   VON_KI,
 };
-const alles = { ...tresor, vorbild, rahmen, fremd, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, sucheVorbereiten, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+const alles = { ...tresor, vorbild, rahmen, fremd, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, suchRang, sucheVorbereiten, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 // Nur für die Probe schreiben-sperre (Teil C): dieselbe Wiederholung, die jeder Schreibweg nimmt – mit gestelltem Vorgang prüfbar.
 Object.assign(alles, { _registerErneut: registerErneut });
 Object.assign(alles, { dokument: dokumentBauen({ sperre, kurz, bearbeitet: bearbeitetMerken }) }); // Dokumentansicht (0.9.59, src/dokument.ts)
-Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve("") }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
+Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
 // Feste Regel „Knopf antwortet sofort“ (Runde 2.28.124, Baustein des FA-Klons): Eindrücken ab pointerdown, Punkte am arbeitenden Knopf (CSS in app.css).

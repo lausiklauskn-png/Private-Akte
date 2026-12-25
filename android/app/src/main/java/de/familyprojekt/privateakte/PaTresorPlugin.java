@@ -64,6 +64,11 @@ public final class PaTresorPlugin extends Plugin {
             if (kennung.equalsIgnoreCase(v.getUuid())) { String n = v.getDescription(getContext()); if (n != null && !n.trim().isEmpty()) return n.trim(); } } catch (Exception e) { /* dann die alte Angabe */ }
         return "SD/USB";
     }
+    /** Wo liegt die Sicherung (0.9.70), und ist das Ziel gerade da? Datenträger und Ordner, wie Android sie nennt („Extreme SSD/Sicherung“), dazu `stand` aus SicherungsZiel. Nur lesend: es wird nichts angelegt oder gemerkt. */
+    @PluginMethod public void ziel(PluginCall call) {
+        String uri = call.getString("uri", "");
+        worker.execute(() -> call.resolve(new JSObject().put("name", ortName(uri)).put("stand", SicherungsZiel.pruefen(getContext(), uri))));
+    }
     private Ablage ablage(String uri, String pfad) throws IOException {
         if (uri == null || uri.isEmpty()) throw new IOException("PA_TRESOR_NICHT_VERBUNDEN");
         Uri baum = Uri.parse(uri);

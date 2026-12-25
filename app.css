@@ -272,7 +272,7 @@ textarea.feld{min-height:58px;max-height:60vh;field-sizing:content}
 .ordzeile .ord-mehr .pa-info{margin-left:0}
 .ordzeile .ord-mehr .pa-info>summary,.ord-kopf .pa-info>summary{width:22px;height:22px;font-size:12px}
 .ordzeile .ord-mehr .pa-info[open]{display:inline-block}
-@media(max-width:699px){.ordzeile{flex-wrap:wrap;row-gap:6px}.ordzeile .mitte{flex:1 1 0}.ordzeile select[name=b]{flex:1 0 100%;margin-left:30px;max-width:calc(100% - 30px)}}
+@media(max-width:699px){.ordzeile strong{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.ordzeile{flex-wrap:wrap;row-gap:6px}.ordzeile .mitte{flex:1 1 0}.ordzeile select[name=b]{flex:1 0 100%;margin-left:30px;max-width:calc(100% - 30px)}}
 .ordzeile .ord-ok{color:var(--teal);font-weight:600}
 .ord-offen{color:var(--red);font-weight:600}
 .ord-frage{display:inline-grid;place-items:center;width:1rem;height:1rem;border-radius:50%;background:var(--red);color:#fff;font-size:.6875rem;line-height:1;margin-right:2px}
@@ -456,13 +456,11 @@ h3.egewaehlt b{font-size:12px;font-weight:600;background:var(--tealsoft);color:v
 .akopf .chip{display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 9px;font-size:13px;line-height:1}.akopf .chip .icon{width:14px;height:14px}.akopf .chip:disabled{opacity:.45}
 h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:14px}h3.apfad span{color:var(--muted);font-weight:400}h3.apfad b{margin-left:auto}
 .knopf.rot-text{color:var(--red)}h3.apfad .rund{margin-left:2px}
-.kacheln.bereichsraster{display:flex;flex-wrap:wrap;gap:10px}
-.kacheln.bereichsraster .kachel{flex:0 0 auto;min-width:176px}
-.kacheln.bereichsraster.viele{display:grid;grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:auto;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
-.kacheln.bereichsraster.viele .kachel{scroll-snap-align:start;width:max-content}
-.kacheln.bereichsraster .kachel strong{white-space:nowrap}
-/* Handyformat und geteilter Bildschirm (Klaus 23.11.: „hoch und runter scrollbar, nicht seitlich“; „immer die gesamte Breite, auch eine Dreierreihe“): so viele gleich breite Spalten, wie hineinpassen (schmal eine), Namen brechen um, Kacheln flach, kein seitliches Schieben */
-@media (max-width:699px){.kacheln.bereichsraster,.kacheln.bereichsraster.viele{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));grid-template-rows:none;grid-auto-flow:row;overflow-x:visible;padding-bottom:0}.kacheln.bereichsraster .kachel{min-width:0;width:auto;text-align:left;padding:6px 8px;gap:8px}.kacheln.bereichsraster .tupfer.eckig{width:28px;height:28px;border-radius:9px}.kacheln.bereichsraster .kachel strong{font-size:12.5px;line-height:1.15}.kacheln.bereichsraster .kachel small{font-size:11px}.kacheln.bereichsraster .kachel>span:last-child{flex:1;min-width:0}.kacheln.bereichsraster .kachel strong{white-space:normal;overflow-wrap:anywhere}}
+/* Bereiche (0.9.70): ein festes Raster, jede Kachel gleich breit und gleich hoch, alle ohne seitliches Rollen; der Name höchstens zweizeilig (kachelRaster in app.js) */
+.kacheln.bereichsraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));grid-auto-rows:64px;gap:10px}
+.kacheln.bereichsraster .kachel{min-width:0;width:auto;height:100%;box-sizing:border-box;text-align:left;justify-content:flex-start}.kacheln.bereichsraster .kachel>span:last-child{min-width:0;flex:1}
+.kacheln.bereichsraster .kachel strong{white-space:normal;line-height:1.18;max-height:2.36em;overflow:hidden;hyphens:manual;overflow-wrap:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.kacheln.bereichsraster .kachel strong.eng{font-size:12px}.kacheln.bereichsraster .kachel strong.silbe{hyphens:auto;overflow-wrap:break-word}
+@media (max-width:699px){.kacheln.bereichsraster{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:60px;gap:8px}.kacheln.bereichsraster .kachel{padding:6px 8px;gap:8px}.kacheln.bereichsraster .tupfer.eckig{width:28px;height:28px;border-radius:9px;flex:none}.kacheln.bereichsraster .kachel strong{font-size:12.5px}.kacheln.bereichsraster .kachel strong.eng{font-size:11.5px}.kacheln.bereichsraster .kachel strong.enger{font-size:10.5px}.kacheln.bereichsraster .kachel small{font-size:11px}}
 /* Karten mit fester Höchsthöhe: der Baum rollt in sich, rechts rollt nur die Liste, die Überschrift bleibt stehen */
 .ebaumkarte{overflow-y:auto;overscroll-behavior:contain}
 .elistekarte{display:flex;flex-direction:column}.elistekarte>h3,.elistekarte>.reihe{flex:none}
@@ -959,10 +957,23 @@ body{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
 /* ---------- Übergabe: neue Akten vorher nennen, danach sagen, wo die Dateien liegen (0.9.69) ---------- */
 .ord-akten{margin:0 0 8px;font-size:13px;line-height:1.45}.ord-link{border:0;background:none;padding:6px 2px;color:var(--navy);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 [data-ord-aktenliste]{max-height:min(34vh,260px);overflow:auto;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:2px 10px}[data-ord-aktenliste] label{display:flex;align-items:center;gap:8px;min-height:40px}[data-ord-aktenliste] strong{display:block;font-weight:600;font-size:13px}[data-ord-aktenliste] small{color:var(--muted)}
-#ord-fertig{border-color:var(--line);flex-wrap:nowrap;justify-content:flex-start}#ord-fertig b{white-space:nowrap}#ord-fertig .rund{flex:none}.ordf-wo{display:flex;gap:6px;overflow-x:auto;min-width:0}.ordf-wo .knopf{white-space:nowrap;flex:none}
-body:has(#fensterort:not(:empty)) #ord-fertig,body:has(#menueort:not(:empty)) #ord-fertig,body:has(#vollbild) #ord-fertig{display:none!important} /* liegt nie auf den Knöpfen eines Fensters */
-body:has(#ord-fertig) .toast{bottom:calc(214px + var(--sicher-unten));width:max-content;max-width:calc(100vw - 32px)} /* über der Meldung, nicht darunter */
-@media(max-width:639px){#ord-fertig{display:grid;grid-template-columns:minmax(0,1fr) auto;width:calc(100vw - 24px);bottom:calc(142px + var(--sicher-unten))}body:has(#ord-fertig) .toast{bottom:calc(244px + var(--sicher-unten))}#ord-fertig .ordf-wo{grid-column:1/-1;grid-row:2;padding-bottom:2px}}
+#ord-fertig,#ord-lauf,#sich-lauf.kopie-meldung{border-color:var(--line)}#ord-fertig{flex-wrap:wrap;justify-content:flex-start;max-width:min(760px,calc(100vw - 32px));max-height:min(56vh,460px);overflow:auto}#ord-fertig>b{white-space:nowrap}#ord-fertig>.rund{flex:none}.ordf-wo{display:flex;gap:6px;overflow-x:auto;min-width:0;flex:1 1 0}.ordf-wo .knopf{white-space:nowrap;flex:none}
+body:has(#fensterort:not(:empty)) #ord-fertig,body:has(#menueort:not(:empty)) #ord-fertig,body:has(#vollbild) #ord-fertig,body:has(#fensterort:not(:empty)) #ord-lauf{display:none!important} /* liegt nie auf den Knöpfen eines Fensters */
+body:has(#ord-fertig) .toast{bottom:calc(152px + var(--ordf-h,62px) + var(--sicher-unten));width:max-content;max-width:calc(100vw - 32px)} /* über der Meldung, nicht darunter */
+.ordf-mehr,#ord-fertig>#sich-lauf{flex:1 0 100%;font-size:13px;line-height:1.45;overflow-wrap:anywhere}.ordf-mehr p{margin:4px 0 0}.ordf-mehr details{margin-top:4px}.ordf-mehr summary{cursor:pointer;padding:4px 0}.ordf-mehr ul{margin:2px 0 0;padding-left:18px}
+.sich-karte>#sich-lauf{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:13.5px;line-height:1.45}.sich-karte>#sich-lauf small,#ord-fertig>#sich-lauf small{color:var(--muted)}.sich-geraet{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.sich-rad{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sich-dreh 1s linear infinite;vertical-align:-1px}@keyframes sich-dreh{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.sich-rad{animation-duration:4s}}
+.sich-karte>#sich-lauf [data-sich-nochmal]{display:none}#sich-lauf[data-stand=gut] span{color:var(--teal);font-weight:600}#sich-lauf[data-stand=offen] b{color:var(--red)}#ord-fertig>#sich-lauf{border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+#sich-lauf.kopie-meldung{bottom:calc(140px + var(--sicher-unten))}body:has(#fensterort:not(:empty)) #sich-lauf.kopie-meldung{bottom:calc(10px + var(--sicher-unten))}
+@media(max-width:639px){#ord-fertig{display:grid;grid-template-columns:minmax(0,1fr) auto;width:calc(100vw - 24px);bottom:calc(142px + var(--sicher-unten))}#ord-fertig .ordf-wo{grid-column:1/-1;grid-row:2;padding-bottom:2px}.ordf-mehr,#ord-fertig>#sich-lauf{grid-column:1/-1}}
+/* wer anderswo tippt: nur noch ein schmaler Streifen unten links, verdeckt nichts */
+.ordf-auf{display:none}#ord-fertig.klein{display:flex;flex-wrap:nowrap;width:auto;left:12px;transform:none;bottom:calc(12px + var(--sicher-unten));padding:2px 6px 2px 12px;max-width:calc(100vw - 110px);overflow:hidden}#ord-fertig.klein>b{font-size:0}#ord-fertig.klein>b::before{content:attr(data-kurz);font-size:13px}#ord-fertig.klein .ordf-auf{display:inline;white-space:nowrap}#ord-fertig.klein .ordf-wo,#ord-fertig.klein .ordf-mehr,#ord-fertig.klein>#sich-lauf{display:none}
+/* ---------- Ablegen (0.9.70): Fortschritt und Knöpfe immer zu sehen, nur die Liste rollt ---------- */
+.ord-fuss{position:sticky;bottom:calc(-18px - var(--sicher-unten));z-index:3;background:#f8fafd;margin:0 -16px;padding:6px 16px calc(12px + var(--sicher-unten));border-top:1px solid var(--line)}
+.ord-lauf p{margin:6px 0 2px;font-weight:600;font-size:15px}.ord-balken{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px}.ord-balken i{display:block;height:100%;width:0;background:var(--teal);border-radius:6px;transition:width .3s}
+form.laeuft .ord-kopf .ord-alle,form.laeuft .ordakte{opacity:.5}form.laeuft .ordzeile{opacity:.6}form.laeuft .ordzeile.liegt{opacity:1}form.laeuft .ordzeile.liegt strong::before{content:"✓ ";color:var(--teal)}form.laeuft .ordzeile.blieb{opacity:1}form.laeuft .ordzeile.blieb strong::before{content:"! ";color:var(--red)}
+form.laeuft #ord-stand{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}form.laeuft [data-ord-legen]:disabled{opacity:.85}
+form.nur-offene .ordzeile:has(input[name=d]:checked),form.nur-offene .ordzeile:has(input[name=d]:disabled){display:none}
 
 /* ---------- Arbeitszeichen (0.9.69) ---------- */
 /* Aussehen wie in der Familienakte (app/arbeitszeichen.tsx, Block „Arbeitszeichen“ in ihrer globals.css): Ring ums Logo, kurzes Wort auf der Versionszeile; nimmt keinen Tipp an. */
@@ -982,3 +993,6 @@ body:has(#pa-arbeitet.an) .pa-arbeitet-ring{display:block}
 .ak-marke.m-termin{background:#ece7f8;color:#5b3aa6}
 .briefe-holen{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:10px 0 12px}.briefe-holen small{font-size:13px;color:var(--muted)}
 body:has([data-einmal]) .cp-stern,body:has([data-tresor-lage]) .cp-stern{display:none} /* sonst liegt ✦ am Handy auf dem Text */
+.sich-karte .warn{color:var(--red);font-weight:600}.fenster .blatt+.reihe+.sich-karte{margin-top:12px}body:has(#notfall) .cp-stern{display:none} /* der Knopf der KI liegt nie auf dem Notfallschlüssel */
+.zeile small.stelle{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:699px){#trefferort .zeile{flex-wrap:wrap}#trefferort .zeile .mitte{flex:1 1 60%}#trefferort .zeile .marke2{order:9;margin-left:38px}} /* am Handy gehört die Breite dem Text, die Marke steht darunter */

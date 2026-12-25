@@ -78,7 +78,9 @@ html = html.replace('<script src="native-originals.js"></script>', '<script src=
 html = html.replace('</body>', '<script src="native-help.js"></script>\n<script src="native-panes.js"></script>\n</body>');
 html = html.replace('</body>', '<script src="native-overview.js"></script>\n</body>');
 html = html.replace('</body>', '<script src="native-state.js"></script>\n</body>');
-html = html.replace('</body>', '<script src="native-pro-verbund.js"></script>\n</body>');
+html = html.replace('</body>', '<script src="native-holen.js"></script>\n<script src="native-nachlesen.js"></script>\n<script src="native-pro-verbund.js"></script>\n</body>');
+await cp(join(root, 'native/native-holen.js'), join(out, 'native-holen.js'));
+await cp(join(root, 'native/native-nachlesen.js'), join(out, 'native-nachlesen.js'));
 await cp(join(root, 'native/native-pro-verbund.js'), join(out, 'native-pro-verbund.js'));
 // Klaus 15.11.2026: Tresor-Hilfe (Gegenprobe des Ordnerbaums, „Beheben ›“, geführte Schritte, Knopf „Tresor-Hilfe“).
 html = html.replace('</body>', '<script src="native-tresor-hilfe.js"></script>\n</body>');
@@ -124,6 +126,9 @@ const apps = JSON.parse(await readFile(join(root, 'tools/native/apps.json'), 'ut
 // Tools hand files out as blob: addresses; reading one back must be allowed in their pages.
 const toolCsp = csp.replace("connect-src 'self'", "connect-src 'self' blob: data:");
 if (toolCsp === csp) throw new Error('Review tool CSP after source changes');
+// KI-Richter und „Automatisch“ der Werkzeuge: kein Text unverdeckt an eine KI. Eingebettet, damit auch das Werkzeug-Fenster unter Windows sie hat.
+const richterSperre = await readFile(join(root, 'assets/richter-sperre.js'), 'utf8');
+if (richterSperre.includes('</script')) throw new Error('Review judge lock embedding');
 for (const app of apps) {
   const from = join(root, 'apps', app.dir), to = join(out, app.dir);
   await cp(from, to, { recursive: true });
@@ -131,7 +136,7 @@ for (const app of apps) {
     if (!name.endsWith('.html')) continue;
     let page = await readFile(join(to, name), 'utf8');
     if (!page.includes('<head>')) throw new Error('Review tool page head: ' + app.dir + '/' + name);
-    page = page.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="${toolCsp}">\n<script>window.PB_TOOL_ID=${JSON.stringify(app.id)};</script>\n<script src="../tool-gate.js"></script>`);
+    page = page.replace('<head>', () => `<head>\n<meta http-equiv="Content-Security-Policy" content="${toolCsp}">\n<script>window.PB_TOOL_ID=${JSON.stringify(app.id)};</script>\n<script src="../tool-gate.js"></script>\n<script>${richterSperre}</script>`);
     page = page.replace(/<link[^>]*rel=["']manifest["'][^>]*>/g, '');
     await writeFile(join(to, name), page);
   }

@@ -22,7 +22,7 @@ jobs:
       - name: KI-Kern (src/kikern) – ohne Browser, ohne Netz, erfundene Daten
         run: node tests/kikern.mjs
       - name: Haushaltsbuch rechnet richtig (Stände, Doppeltes, Regelmäßiges, Bons), samt Gegenproben
-        run: node tests/haushalt-rechnen.mjs && node tests/gegenprobe.mjs haushalt-rechnen 1 2 3 4
+        run: node tests/haushalt-rechnen.mjs && node tests/gegenprobe.mjs haushalt-rechnen 1 2 3 4 && node tests/einkauf-rechnen.mjs && node tests/gegenprobe.mjs einkauf-rechnen 1 2 3 4 5 6
       - name: Sprach-Kern gegen seinen Pin (vendor/sprachkern, byte-gleich aus Mein-Rezeptbuch)
         run: node tools/sprachkern-nachziehen.mjs --pruefen
   # Datenschutz und Verlust am gebauten Stand (HS5 22.12.2026): was in die APK und den Windows-Installer geht, nicht nur der Quellstand. Proben mit
@@ -89,7 +89,7 @@ jobs:
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
-        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs
+        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bankmeldung-0970.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
       - name: Text lesen – jede Seite, Datei unverändert
@@ -128,7 +128,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [masken-1, masken-2, dokumente, uebergabe]
+        teil: [masken-1, masken-2, dokumente, uebergabe, ablegen, sicherung]
     env:
       BASIS: http://127.0.0.1:8765/
     steps:
@@ -177,6 +177,8 @@ jobs:
           node tests/gegenprobe.mjs windows-pinnwand-0966 1 2 || s=1
           NUR=handy node tests/gegenprobe.mjs haushalt-0969 1 2 3 || s=1
           node tests/gegenprobe.mjs haushalt-faelle-0969 1 || s=1 # beide: keine Maske, aber hier ist Zeit: „Dokumente“ braucht schon 20 von 25 Minuten
+          node tests/gegenprobe.mjs einkauf-0970 1 2 3 || s=1
+          node tests/gegenprobe.mjs bankmeldung-0970 1 2 3 4 5 6 || s=1
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'
@@ -193,6 +195,34 @@ jobs:
           node tests/gegenprobe.mjs uebersetzen-maske-0964 1 2 3 || s=1
           node tests/gegenprobe.mjs titel-schema-0967 1 2 || s=1
           exit $s
+      - name: Ablegen, Startseite, Suche (0.9.70), Proben und Gegenproben
+        if: matrix.teil == 'ablegen'
+        run: |
+          s=0
+          node tests/ablegen-0970.cjs || s=1
+          node tests/hintergrund-0970.cjs || s=1
+          node tests/startseite-0970.cjs || s=1
+          node tests/rahmen.cjs || s=1
+          node tests/zurueck-0970.cjs || s=1
+          node tests/suche-0970.cjs || s=1
+          node tests/gegenprobe.mjs ablegen-0970 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs hintergrund-0970 1 2 3 || s=1
+          node tests/gegenprobe.mjs startseite-0970 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs zurueck-0970 1 || s=1
+          node tests/gegenprobe.mjs suche-0970 1 2 3 4 5 6 || s=1
+          exit $s
+      - name: Sicherung (0.9.70), Proben und Gegenproben
+        if: matrix.teil == 'sicherung'
+        run: |
+          s=0
+          node tests/sicherung-0970.cjs || s=1
+          node tests/sicherung-ziel-0970.cjs || s=1
+          node tests/sicherung-name-0970.cjs || s=1
+          node tests/sicherung-0939.cjs || s=1
+          node tests/gegenprobe.mjs sicherung-0970 1 2 3 4 5 6 7 || s=1
+          node tests/gegenprobe.mjs sicherung-ziel-0970 1 2 3 4 5 6 || s=1
+          node tests/gegenprobe.mjs sicherung-name-0970 1 2 3 4 5 6 7 || s=1
+          exit $s
       - name: Übergabe aus dem Organizer
         if: matrix.teil == 'uebergabe'
         run: |
@@ -202,9 +232,11 @@ jobs:
           node tests/gegenprobe.mjs tresor-lage-0969 1 2 3 || s=1
           node tests/gegenprobe.mjs termine-0969 1 || s=1
           node tests/gegenprobe.mjs person-gleich-0969 1 || s=1
-          node tests/gegenprobe.mjs organizer-antwort-0968 1 2 || s=1
+          node tests/gegenprobe.mjs organizer-antwort-0968 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-125 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-vorgang 1 || s=1
+          node tests/organizer-herkunft-0955.cjs || s=1
+          node tests/gegenprobe.mjs organizer-herkunft-0955 1 2 3 4 || s=1
           ANZAHL=320 node tests/gegenprobe.mjs organizer-akten-0969 1 2 3 || s=1
           node tests/gegenprobe.mjs tempo-0969 1 2 3 || s=1
           exit $s

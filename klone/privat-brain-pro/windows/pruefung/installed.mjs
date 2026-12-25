@@ -183,12 +183,13 @@ try{
     // Seit Klaus' Herausgeber-Schlüssel fest in der App steht, öffnet ein selbst erzeugtes Studio nichts (so gewollt, test-tools).
     // Diese Abnahme prüft die Werkzeug-Trennung, nicht den Schlüssel: nur hier wird die Schlüsselliste leer gestellt und neu gelesen.
     ok('installed app carries Klaus\' fixed publisher key',await page.evaluate(()=>PBLicense.ready.then(()=>fetch('license-keys.json',{cache:'no-store'}).then(r=>r.json())).then(d=>d.publishers.some(p=>p.key==='fb6cd374a3c42786b7260387c4b73b5796ba7c5328949adaf6a724883709ee2f'))));
-    await page.route('**/license-keys.json',route=>route.fulfill({contentType:'application/json',body:'{"publishers":[]}'}));
+    const umleiten=()=>page.route('**/license-keys.json',route=>route.fulfill({contentType:'application/json',body:'{"publishers":[]}'}));await umleiten();
     // Zeitabhängig rot auf main (e73eb5c, nur Doku geändert; dbc0cca davor grün, gleicher Runner, gleiche WebView2 158.0.4370.45):
     // die Testumleitung über CDP (Fetch) greift im WebView2 nicht immer schon beim ersten Abruf direkt nach page.route – dann liest
     // reloadKeys() noch die echte Datei (1 Schlüssel). Lesen, bis die Umleitung wirkt (höchstens 5 s); die Zusicherung bleibt dieselbe.
+    // Am 25.12.2026 griff sie auch nach 20 Versuchen nicht (sha davor grün): darum wird sie alle fünf Versuche neu angemeldet.
     let leer=-1,versuche=0;
-    for(;versuche<20&&leer!==0;versuche++){if(versuche)await pause(250);leer=await page.evaluate(()=>PBLicense.reloadKeys());}
+    for(;versuche<20&&leer!==0;versuche++){if(versuche)await pause(250);if(versuche%5===4){await page.unroute('**/license-keys.json');await umleiten();}leer=await page.evaluate(()=>PBLicense.reloadKeys());}
     report.publisherRoute={versuche,leer};console.log('PUBLISHER route attempts '+versuche);
     ok('test-only empty publisher list is read',leer===0);
     await page.evaluate(async()=>{await PBLicense.createKey('CI-studio-fixture-only-2026');PBTools.open('pinnwand');});
@@ -245,9 +246,14 @@ try{
       const result=await page.evaluate(()=>window.modelDownload);
       assert.ok(!result?.error,'Model installation failed before cancellation: '+result?.error);
       if(!result){
-        report.modelDownloadProbe.cancelRequested=true;
-        await call('ProSemantic','cancel');
-        await page.waitForFunction(()=>window.modelDownload,null,{timeout:30000});
+        // Erst abbrechen, wenn mindestens eine Datei vollständig liegt: beim ersten Byte abgebrochen war noch keine fertig
+        // (present 0, Lauf 48454908731) – dann gibt es nichts Fortsetzbares zu prüfen. Die Zusicherung unten bleibt gleich.
+        for(let i=0;i<240;i++){const s=await call('ProSemantic','getState');report.modelDownloadProbe.waitedForFile=i;if(s.present>0||s.installed||await page.evaluate(()=>!!window.modelDownload))break;await new Promise(r=>setTimeout(r,250));}
+        if(!(await page.evaluate(()=>window.modelDownload))){
+          report.modelDownloadProbe.cancelRequested=true;
+          await call('ProSemantic','cancel');
+          await page.waitForFunction(()=>window.modelDownload,null,{timeout:30000});
+        }
       }
     }finally{
       report.modelDownloadProbe.stateAfter=await call('ProSemantic','getState');

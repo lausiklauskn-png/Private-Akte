@@ -15,8 +15,8 @@
     choose: ['Speicherort wählen', 'Choose storage location', 'Выбрать место', 'Wybierz miejsce'],
     change: ['Anderen Speicherort wählen', 'Choose another location', 'Выбрать другое место', 'Wybierz inne miejsce'],
     openExisting: ['Vorhandenen Ordner öffnen', 'Open existing folder', 'Открыть существующую папку', 'Otwórz istniejący folder'],
-    unlock: ['🔓 Entsperren', '🔓 Unlock', '🔓 Разблокировать', '🔓 Odblokuj'],
-    lock: ['🔒 Auf diesem Gerät sperren', '🔒 Lock on this device', '🔒 Заблокировать на устройстве', '🔒 Zablokuj na tym urządzeniu'],
+    unlock: ['🔒 Entsperren', '🔒 Unlock', '🔒 Разблокировать', '🔒 Odblokuj'],   // Symbol = Ist-Zustand (gesperrt), Text = Handlung (M 10.12.2026)
+    lock: ['🔓 Auf diesem Gerät sperren', '🔓 Lock on this device', '🔓 Заблокировать на устройстве', '🔓 Zablokuj na tym urządzeniu'],
     migrate: ['Vorhandene Daten übernehmen', 'Move existing data', 'Перенести имеющиеся данные', 'Przenieś istniejące dane'],
     backupNow: ['Jetzt sichern', 'Back up now', 'Сохранить сейчас', 'Zapisz teraz'],
     none: ['Noch kein Speicherort gewählt. Mail-Anhänge bleiben bis dahin beim alten Weg (höchstens 5 MB, nur zur Ansicht).', 'No storage location chosen yet. Until then email attachments use the old way (up to 5 MB, view only).', 'Место ещё не выбрано. До этого вложения работают по-старому (до 5 МБ, только просмотр).', 'Nie wybrano miejsca. Do tego czasu załączniki działają po staremu (do 5 MB, tylko podgląd).'],
@@ -122,20 +122,22 @@
   // Generalprüfung 16.11.2026: der Sprung von „Hinzufügen“ öffnet gleich das Thema „Tresor & Ablage“ (ohne Themen-Ansicht: die Seite wie bisher).
   lineButton.onclick = () => { window.PBWorkspace?.navigate('settings'); window.PBEinstellungen?.oeffne?.('tresor'); };
 
+  // Der Datenträger heißt, wie Android ihn nennt („Extreme SSD“, „SanDisk SD-Karte“): eine USB-Platte stand sonst als „SD-Karte“ da (1.0.81).
+  const ortName = () => (state.location !== 'device' && state.datentraeger) || t(state.location === 'sdcard' ? 'sdcard' : state.location === 'device' ? 'device' : state.location === 'removable' ? 'removable' : 'other');
   function place() {
     if (!state.configured) return '';
-    return t(state.location === 'sdcard' ? 'sdcard' : state.location === 'device' ? 'device' : state.location === 'removable' ? 'removable' : 'other') + (state.folder ? ' · „' + state.folder + '“' : '');
+    return ortName() + (state.folder ? ' · „' + state.folder + '“' : '');
   }
   function render() {
     heading.textContent = t('title'); help.textContent = t('help'); summary.textContent = t('limits');
     ablageKopf.textContent = t('ablage');
     const P = window.ProBedienung;
     // Nur neu bauen, wenn sich Zustand, Pfad oder Sprache ändern (sonst wäre jedes Neuzeichnen eine DOM-Änderung).
-    const ortSig = [Boolean(P && state.configured), state.unlocked, state.location, state.pfad, state.folder, document.documentElement.lang, typeof api.ordnerOeffnen].join('|');
+    const ortSig = [Boolean(P && state.configured), state.unlocked, state.location, state.datentraeger, state.pfad, state.folder, document.documentElement.lang, typeof api.ordnerOeffnen].join('|');
     if (ablageZeile.dataset.sig !== ortSig) { ablageZeile.dataset.sig = ortSig; ablageZeile.replaceChildren(); }
     if (P && state.configured && !ablageZeile.firstChild) {
       // Zustand ● und ganzer Pfad + „In Dateien öffnen“ (Leitfaden § 2, § 5).
-      const pfad = t(state.location === 'sdcard' ? 'sdcard' : state.location === 'device' ? 'device' : state.location === 'removable' ? 'removable' : 'other') + '/' + (state.pfad || state.folder || '');
+      const pfad = ortName() + '/' + (state.pfad || state.folder || '');
       const oeffnen = typeof api.ordnerOeffnen === 'function' ? () => act(async () => {
         try { await api.ordnerOeffnen({ welcher: 'ablage' }); }
         catch (error) { note = error?.code === 'KEIN_DATEIEN_PROGRAMM' ? t('KEIN_DATEIEN_PROGRAMM') + pfad : errorText(error); }
@@ -192,7 +194,7 @@
       const add = (label, volume, primary) => { const b = make('button', label, primary ? 'primary' : 'ghost'); b.type = 'button'; b.onclick = () => { chosen = { volume }; dialog.close(); }; dialog.append(b); };
       const cards = volumes.filter(v => v.removable);
       for (const v of volumes.filter(v => v.primary)) add('📱 ' + t('device'), v.id, !cards.length);
-      for (const v of cards) add('💾 ' + t('sdcard') + (v.label ? ' – ' + v.label : ''), v.id, true);
+      for (const v of cards) add('💾 ' + (v.label || t('sdcard')), v.id, true);
       if (!cards.length) dialog.append(make('p', t('noCard'), 'hint'));
       add('📁 ' + t('otherFolder'), '', false);
       const cancel = make('button', t('cancel'), 'ghost'); cancel.type = 'button'; cancel.onclick = () => dialog.close(); dialog.append(cancel);
@@ -232,10 +234,16 @@
 
   // ---------- catalog backup (debounced, encrypted by Android) ----------
   async function snapshot() {
-    const catalog = CATALOG.map(record => { const { evec, ...rest } = record; return rest; });
+    // In Teilen, dazwischen kommt die Bedienung dran: 600 Unterlagen am Stück hielten die App spürbar an (1.0.80).
+    const teile = [], liste = [...CATALOG];
+    for (let i = 0; i < liste.length; i += 20) {
+      teile.push(liste.slice(i, i + 20).map(record => { const { evec, ...rest } = record; return JSON.stringify(rest); }).join(','));
+      if (!document.hidden) await new Promise(weiter => setTimeout(weiter));   // beim Schließen ohne Pausen
+    }
     let saved = null; try { saved = localStorage.getItem('cb_saved'); } catch { /* optional */ }
     const proUebergaben = typeof db !== 'undefined' && db?.objectStoreNames.contains('proUebergaben') ? await idbGetAll('proUebergaben') : [];
-    return JSON.stringify({ app: 'private-brain-pro', v: 1, created: Date.now(), catalog, saved, proUebergaben });
+    const huelle = JSON.stringify({ app: 'private-brain-pro', v: 1, created: Date.now(), saved, proUebergaben });
+    return huelle.slice(0, -1) + ',"catalog":[' + teile.join(',') + ']}';
   }
   async function backup(now = false) {
     if (!state.configured || !state.unlocked || typeof CATALOG === 'undefined') return;

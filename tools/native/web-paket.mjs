@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { brainWeb } from './brain-web.mjs';
+import { zusammenlegen } from './gleiche-dateien.mjs';
 
 export const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const OBEN = ['index.html', 'app.css', 'app.js', 'tresor.js', 'sprache.js', 'haushalt.css', 'haushalt.js', 'dokument.css', 'dokument.js', 'dokument-text.js', 'copilot.css', 'copilot.js', 'ki.js', 'vendor', 'rechtliches.html', 'was-kann.html', 'manifest.webmanifest', 'favicon.ico', 'icons', 'bilder', 'native', 'rahmen'];
@@ -20,6 +21,7 @@ export const KLONE = {
   familienakte: ['public', 'README.md'],
   'workflow-pdf': ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'assets', 'vendor', 'icons', 'sbkim', 'beispiele', 'impressum.html', 'sicherheit.html', 'LICENSE', 'RECHTE.md', 'THIRD_PARTY.md'],
   bookledger: ['src', 'LICENSE'],
+  rezeptbuch: ['LICENSE'],
   'sage-protokol': ['src', 'LICENSE'],
   // Private Brain Pro 1:1 (Klaus 18.11.): die Web-Seite läuft Datei für Datei aus dem Klon (geprüft: index.html, modules/, assets/ …).
   'privat-brain-pro': ['index.html', 'app-manifest.json', 'apps', 'artwork', 'assets', 'catalog-emblem.png', 'icon-192.png', 'icon-512.png', 'impressum.html',
@@ -63,7 +65,7 @@ export function brainQuellseite(ort) {
   writeFileSync(datei, h); for (const d of BRAIN_ALT_DATEIEN) { if (!existsSync(join(ort, d))) throw new Error('Private Brain, Quellseite: fehlt ' + d); rmSync(join(ort, d), { recursive: true }); }
 }
 
-export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = null } = {}) {
+export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = null, zusammen = android } = {}) {
   rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true });
   for (const t of OBEN) { if (!existsSync(join(WURZEL, t))) throw new Error('fehlt: ' + t); cpSync(join(WURZEL, t), join(ziel, t), { recursive: true }); }
   for (const [k, teile] of Object.entries(KLONE)) for (const t of teile) {
@@ -106,6 +108,7 @@ export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = nul
   let commit = ''; try { commit = execFileSync('git', ['-C', WURZEL, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* ohne Git */ }
   const fassung = (/app\.js\?v=([\d.]+)/.exec(html) || [])[1] || '';
   writeFileSync(join(ziel, 'native-bundle.json'), JSON.stringify({ app: NAME, fassung, commit, klone: KLONE, privatBrain: android ? 'App-Seite (prepare-web)' : 'Web-Seite' }, null, 2) + '\n');
+  if (zusammen) { const l = zusammenlegen(ziel); console.log(`Gleiche Dateien: ${l.length} Pfade weniger, ${(l.reduce((s, x) => s + x.bytes, 0) / 1048576).toFixed(0)} MB gespart`); }
   const groesse = (p) => statSync(p).isDirectory() ? readdirSync(p).reduce((s, n) => s + groesse(join(p, n)), 0) : statSync(p).size;
   console.log(`Web-Paket ${NAME} ${fassung}: ${(groesse(ziel) / 1048576).toFixed(0)} MB nach ${ziel}`);
   return ziel;
