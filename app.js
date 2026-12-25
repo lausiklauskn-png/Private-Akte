@@ -2035,15 +2035,16 @@ document.addEventListener('change', e => { const k = e.target; if (!k || !k.matc
 /* Der Notfallschlüssel steht da, BEVOR die erste Sicherung läuft, und die Akte merkt ihn, bis man ihn bestätigt (0.9.70: er kam erst nach der ersten Sicherung; wer die App vorher schloss, bekam ihn nie zu sehen).
    Gemerkt nur auf diesem Gerät, neben dem Schlüssel, mit dem die Akte von selbst sichert; mit der Bestätigung oder „Sicherung beenden“ ist er weg. */
 const NOTFALL_OFFEN = 'pa_notfall_offen_v1', notfallOffen = () => { try { const x = JSON.parse(localStorage.getItem(NOTFALL_OFFEN) || 'null'); return x && x.notfall ? x : null; } catch { return null; } };
-function notfallMerken(r){ sich.notfall = { notfall:r.notfall, blatt:r.notfallblatt, blattName:r.blattName, name:r.name }; try { localStorage.setItem(NOTFALL_OFFEN, JSON.stringify(sich.notfall)); } catch { /* dann gilt er, solange die App offen ist */ } }
+function notfallMerken(r){ sich.notfall = { notfall:r.notfall, blatt:r.notfallblatt, blattName:r.blattName, name:r.name, neu:!!r.neu }; try { localStorage.setItem(NOTFALL_OFFEN, JSON.stringify(sich.notfall)); } catch { /* dann gilt er, solange die App offen ist */ } }
+const ALTES_BLATT = 'Altes Blatt behalten, bis die nächste Sicherung fertig ist.';
 function fNotfall(){ const x = notfallOffen() || sich.notfall; if (!x) return; sich.notfallblatt = x.blatt; sich.blattName = x.blattName; sich.ordner = x.name;
   fenster(`${fk('Dein Notfallschlüssel', `für die Sicherung auf „${esc(x.name)}“`)}
-   <p class="hinweis">Er öffnet die Sicherung, wenn du das Passwort vergisst. Bitte speichern oder abschreiben.</p>
+   <p class="hinweis">Er öffnet die Sicherung, wenn du das Passwort vergisst. Bitte speichern oder abschreiben.</p>${x.neu ? `<p class="hinweis" data-altes-blatt><b>${ALTES_BLATT}</b> Was schon gesichert ist, geht nur mit dem alten Schlüssel oder dem Passwort auf.</p>` : ''}
    <div class="blatt"><small>Notfallschlüssel</small><b id="notfall">${esc(x.notfall)}</b></div>
    <div class="reihe"><button class="knopf hell" data-a="sich-blatt">Notfallblatt speichern</button><button class="knopf gruen" data-a="notfall-sicher">Ich habe ihn</button></div>
    <div class="sich-karte" data-sich-platz></div>`); if (sichLauf.html) sichZeile(sichLauf.html, sichLauf.stand); }
 function fNotfallNeu(){ fenster(`${fk('Neuer Notfallschlüssel', 'Das Passwort bleibt.')}
-   <p class="hinweis">Er gilt für jede Sicherung ab jetzt. Die Akte sichert danach gleich neu.</p>
+   <p class="hinweis">Er gilt für jede Sicherung ab jetzt. Die Akte sichert danach gleich neu. ${ALTES_BLATT}</p>
    <form class="felder" data-form="notfall"><label>Passwort der Sicherung <input class="feld" type="password" name="p1" required autocomplete="current-password"></label>${PWZ}
     <button class="knopf gruen voll" type="submit">Neuen Notfallschlüssel erstellen ${ic('pfeil')}</button></form>`); }
 function fKopie(neu){
@@ -2089,13 +2090,19 @@ async function sichernLauf(leise){ await kopieLaden(); const k = sich.kopie; if 
   /* Der gewählte Speicher ist gescheitert: sofort sagen, nicht erst nach der Kopie auf dem Gerät. */
   const zielFehlt = z => { da = false; grund = sichWarum(z, k, platte); if (sichtbar) zeig(); };
   try { r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, leise, x => { sichLauf.lage = x; }, zielFehlt); } catch (err) { fehler = err; } finally { clearTimeout(spaeter); clearInterval(sichLauf.uhr); los(); if (hg) hg.ende(); }
-  await kopieLaden(); sichLauf.an = false; /* erst jetzt: Zahl und Karte stimmen */ const n = (echt.liste || []).length; if (!sichtbar) { einrNeu(); sichKarteNeu(); if (fehler) throw fehler; if (r && (!r.zweit.ok || r.zweit.fehlen)) kopieMeldung(r, k.name); return r; }
+  await kopieLaden(); sichLauf.an = false; /* erst jetzt: Zahl und Karte stimmen */ if (!sichtbar) { einrNeu(); sichKarteNeu(); if (fehler) throw fehler; if (r && (!r.zweit.ok || r.zweit.fehlen)) kopieMeldung(r, k.name); return r; }
   const ohne = r && r.geraet && r.geraet.ausgelassen && r.geraet.grund ? ` <small data-sich-ausgelassen>${esc(r.geraet.grund)}</small>` : '';
   if (fehler) sichZeile(`<span><b>Nicht gesichert.</b> ${esc(fehlerText(fehler))}</span>`, 'offen'); else if (!r) sichZeile('');
   else if (r.zweit.ok && r.zweit.fehlen) { sichZeile(`<span><b>Gesichert, aber nicht vollständig.</b> In der Akte fehlen Dateien.</span>${ohne}`, 'offen'); kopieMeldung(r, k.name); }
-  else if (r.zweit.ok) { kopieMeldung(null); sichZeile(`<span>✓ ${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} gesichert um ${uhrzeit(Date.now())} auf „${esc(wo)}“</span>${ohne}`, 'gut'); }
+  else if (r.zweit.ok) { kopieMeldung(null); const f = sichFertig(sich.kopie && sich.kopie.seit, wo); sichZeile(f.html + ohne, f.stand); }
   else { const g = r.geraet && r.geraet.ok ? ` <small>Nur auf dem Gerät gesichert um ${uhrzeit(Date.now())}. ${GERAET_NUR}</small>` : ohne; sichZeile(`<span><b>Nicht auf „${esc(platte)}“ gesichert.</b> ${esc(grund || sichWarum(r.zweit, k, platte))}</span>${g}`, 'offen'); kopieMeldung(r, k.name); }
   einrNeu(); sichKarteNeu(); if (fehler) throw fehler; return r; }
+/* Die Schlusszeile zählt, was wirklich in der Sicherung liegt: alles in der Akte ohne das, was seit ihrem Beginn dazukam (unabhängige Prüfung 25.12.2026: „✓ 14 gesichert“, obwohl 10 davon erst während der Sicherung abgelegt wurden). */
+function sichFertig(s, wo){ const w = `um ${uhrzeit(Date.now())} auf „${esc(wo)}“`, jetzt = ' <button class="knopf hell klein" data-a="kopie-jetzt" data-sich-nochmal>Jetzt sichern</button>', un = n => `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}`;
+  if (!s || s.gesamt == null) return { stand:'neu', html:`<span>Gesichert ${w}. Ob seitdem etwas neu ist, konnte nicht geprüft werden.</span>${jetzt}` };
+  if (s.neu) return { stand:'neu', html:`<span>${un(s.gesamt - s.neu)} gesichert ${w}, <b>${s.neu} seither neu</b></span>${jetzt}` };
+  if (s.geaendert) return { stand:'neu', html:`<span>${un(s.gesamt)} gesichert ${w}. <b>Seither hat sich etwas geändert</b></span>${jetzt}` };
+  return { stand:'gut', html:`<span>✓ ${un(s.gesamt)} gesichert ${w}</span>` }; }
 /* Warum der gewählte Speicher nicht ging: mitten in der Sicherung weg, gar nicht da, oder der Grund des Kerns (voll, schreibgeschützt …). */
 const sichWarum = (z, k, platte) => z.ausgefallen ? `Die Verbindung zu „${platte}“ ist während der Sicherung abgebrochen. Bitte neu einstecken.` : z.nichtErreichbar ? sichGrund(k, platte) : z.grund || 'Der Speicher hat nicht geantwortet.';
 const sichGrund = (k, platte) => k.stand === 'ordner_fehlt' ? `Den Ordner auf „${platte}“ gibt es nicht mehr.` : k.stand === 'freigabe_fehlt' ? `Android erlaubt den Ordner auf „${platte}“ nicht mehr.` : `„${platte}“ ist nicht eingesteckt.`;

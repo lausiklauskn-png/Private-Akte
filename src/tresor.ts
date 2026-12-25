@@ -278,9 +278,9 @@ async function speicherWaehlen(waehlen: () => Promise<FileSystemDirectoryHandle>
 /** Name des Notfallblatts mit dem heutigen Datum (0.9.39: vorher nach dem gewählten Ordner – ein alter Ordnername trug ein altes Datum).
  *  0.9.40: über `notfallblattDateiname` des Klons (Familienakte 2.28.104). */
 /** Der Text des Notfallblatts für die Private Akte (0.9.70): der des Klons nennt die Familienakte und deren Knöpfe. */
-function notfallblattText(a: { notfall: string; createdAt: string; ordner: string; appVersion: string }) {
+function notfallblattText(a: { notfall: string; createdAt: string; ordner: string; appVersion: string; /** ersetzt einen früheren Schlüssel */ neu?: boolean }) {
   return ["PRIVATE AKTE – NOTFALLBLATT ZUR VERSCHLÜSSELTEN SICHERUNG", "", `Sicherung: ${a.ordner}`, `Erstellt: ${new Date(a.createdAt).toLocaleString("de-DE", { dateStyle: "long", timeStyle: "short" })} (Fassung ${a.appVersion})`, "",
-    "Notfallschlüssel (öffnet diese Sicherung auch ohne Passwort):", "", `    ${a.notfall}`, "",
+    "Notfallschlüssel (öffnet diese Sicherung auch ohne Passwort):", "", `    ${a.notfall}`, "", ...(a.neu ? ["Dieser Schlüssel gilt für Sicherungen ab dem genannten Zeitpunkt. Ältere Sicherungen öffnen nur das alte Blatt oder das Passwort.", "Altes Blatt behalten, bis die nächste Sicherung fertig ist.", ""] : []),
     "So geht es im Notfall: Private Akte öffnen, „Importieren“ › „Backup einlesen“, den Speicher oder den Sicherungsordner wählen", "und den Notfallschlüssel statt des Passworts eintippen. 0 und O, 1, I und L werden gleich gelesen.", "",
     "Dieses Blatt bitte ausdrucken und zu den wichtigen Papieren legen – nicht zur Sicherung auf dieselbe Festplatte.", "Wer dieses Blatt oder das Passwort hat, kann die Sicherung lesen. Ohne beides sind die Daten endgültig unlesbar."].join("\n");
 }
@@ -1523,13 +1523,13 @@ export function letzteLesen(l: Letzte): Letzte {
 }
 /** Was seit der letzten gelungenen Sicherung dazugekommen ist (0.9.70; am Tablet stand grün „Deine Akte ist sicher“, obwohl seitdem 556 Unterlagen neu waren: die Ampel sah nur auf die Uhrzeit).
  *  Verglichen wird der Stand des Registers mit dem Fingerabdruck der Sicherung. Gezählt wird ab dem Register-Stand beim BEGINN der Sicherung: was während des Laufs dazukam, ist nicht dabei. */
-export type SeitSicherung = { neu: number; geaendert: boolean };
+export type SeitSicherung = { neu: number; geaendert: boolean; /** Unterlagen in der Akte, in demselben Augenblick gezählt wie `neu` */ gesamt?: number };
 async function seitSicherung(gelungen: Letzte): Promise<SeitSicherung> {
   const akte = await browserVault(), d = await readLocalVaultData(akte), da = d.documents.filter((x) => !x.aussortiert);
-  if (!gelungen) return { neu: da.length, geaendert: d.documents.length + d.records.length > 0 };
-  const jetzt = aktenStand({ ...await getVaultSummary(akte), recordCount: d.records.length }); if (jetzt === gelungen.fingerabdruck) return { neu: 0, geaendert: false };
+  if (!gelungen) return { neu: da.length, geaendert: d.documents.length + d.records.length > 0, gesamt: da.length };
+  const jetzt = aktenStand({ ...await getVaultSummary(akte), recordCount: d.records.length }); if (jetzt === gelungen.fingerabdruck) return { neu: 0, geaendert: false, gesamt: da.length };
   const beginn = Date.parse(String(gelungen.fingerabdruck || "").split("|")[0]), ab = Number.isFinite(beginn) ? beginn : Date.parse(gelungen.zeit);
-  return { neu: da.filter((x) => Date.parse(x.addedAt) > ab).length, geaendert: true };
+  return { neu: da.filter((x) => Date.parse(x.addedAt) > ab).length, geaendert: true, gesamt: da.length };
 }
 const ungesichert = (n: number) => `${n} ${n === 1 ? "Unterlage" : "Unterlagen"}`;
 /** Nie zwei Sicherungen zugleich (0.9.70, am Tablet lagen zwei angefangene Ordner nebeneinander): der Klon sperrt nur je Seite, ein zweites Fenster schrieb gleichzeitig, und beide räumten einander weg.
@@ -1609,7 +1609,7 @@ const kopie = {
     const k = await crypto.subtle.importKey("raw", geheim as BufferSource, { name: "AES-GCM" }, false, ["encrypt"]), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, k, roh as BufferSource)), notfall = notfallText(geheim);
     const kopf = { ...z.kopf, schluessel: { ...z.kopf.schluessel, notfall: { iv: b64(iv), ct: b64(ct) } } }; await tresorOeffnen(kopf, { notfall }); // öffnet er wirklich?
     await laufwerkTx("handles", "readwrite", (s) => s.put({ ...z, kopf, letzteGelungen: z.letzteGelungen && { ...z.letzteGelungen, fingerabdruck: "" } }, "zweiter-ort-einstellung"));
-    return { name: z.name, notfall, blattName: notfallblattName(), notfallblatt: notfallblattText({ notfall, createdAt: new Date().toISOString(), ordner: `Private Akte, Sicherung auf „${z.name}“`, appVersion: fassung }) };
+    return { name: z.name, notfall, neu: true, blattName: notfallblattName(), notfallblatt: notfallblattText({ neu: true, notfall, createdAt: new Date().toISOString(), ordner: `Private Akte, Sicherung auf „${z.name}“`, appVersion: fassung }) };
   }); },
   /** Mitten in einer Sicherung nicht: der Lauf legte die beendete Einrichtung am Ende wieder an. */
   beenden: () => wechselAllein(() => zweiterOrtBeenden()),
