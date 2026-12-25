@@ -215,7 +215,7 @@ jobs:
           node tests/gegenprobe.mjs tresor-lage-0969 1 2 3 || s=1
           node tests/gegenprobe.mjs termine-0969 1 || s=1
           node tests/gegenprobe.mjs person-gleich-0969 1 || s=1
-          node tests/gegenprobe.mjs organizer-antwort-0968 1 2 || s=1
+          node tests/gegenprobe.mjs organizer-antwort-0968 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-125 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-vorgang 1 || s=1
           ANZAHL=320 node tests/gegenprobe.mjs organizer-akten-0969 1 2 3 || s=1

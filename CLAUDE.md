@@ -60,6 +60,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Proben `ablegen-0970` 27, `sicherung-0970` 32, `startseite-0970` 31, `zurueck-0970` 4, `test-paket` 11, alle Gegenproben rot, CI-Job `gegenproben (ablegen)`. Fotos `docs/vorschau/{ablegen,sicherung,startseite}-0970/`. Am Gerät ungeprüft.
 - **`sichKarteNeu`:** beginnt oder endet eine Sicherung von selbst, zieht eine offene Karte „Tresor & Sicherung“ nach (sonst blieb „Sichert …“ gesperrt). Lange Bereichsnamen haben zwei Kurzstufen (`BEREICH_KURZ`) und eine
   kleinste Schrift: Geräte und CI haben breitere Schriften als diese Umgebung, die Probe stellt das nach.
+- **Antwort an den Organizer (HS-WPP 25.12.2026):** je Datei `schonDa: true` (Text „Lag schon in der Privaten Akte.“), wenn der Brief schon in der Akte lag (Prüfsumme oder Herkunft); ab Datei-Organizer 0.4.62 bleibt er dort, bis man es
+  bestätigt. Neu Abgelegtes trägt die Marke nicht. Probe `organizer-antwort-0968` 11 (GEGEN=3 → rot).
 - **Falle in der CI:** ein gemerkter Ordner aus dem Browser-Speicher (OPFS), nach dem Neuladen wieder benutzt, lässt dort den Browser abstürzen – Neustart in Proben ans Ende.
 
 ## Haushaltsbuch im Portemonnaie, Runde 1 (24.12.2026, HS-GELD; Klaus: „ganz einfach, aber perfekt … komplettes Haushaltsbuch im Portemonnaie“) – Zweig `claude/pa-haushaltsbuch-1`, Fassung 0.9.69 (Code 159), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51682795417, 51683449921, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.69.md`, nicht erneut ausgeben; nächste 0.9.70 – Code 160

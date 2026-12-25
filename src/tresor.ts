@@ -658,7 +658,7 @@ const organizer = {
     /** 0.9.70: die Quelle dieses Laufs – ein anderer Ordner, der mittendrin gewählt wird, ersetzt sie nicht */ quelle?: typeof organizerOrdner; /** 0.9.70: anhalten nach dem laufenden Brief; der Rest steht in `nicht` (und in `offen`), ohne Fehler */ halt?: boolean; /** 0.9.70: gleich nach jedem Brief – liegt er in der Akte? */ je?: (name: string, da: boolean) => void } = { zugeordnet: new Set() }) {
     const quelle = (lauf.quelle ||= organizerOrdner);
     if (!quelle) throw new Error("Bitte zuerst den Ordner wählen.");
-    const aus = { schon: [] as Array<{ name: string; titel: string; id: string; gleich: boolean }>, offen: [] as string[],  abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], nicht: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
+    const aus = { schon: [] as Array<{ datei: string; name: string; titel: string; id: string; gleich: boolean }>, offen: [] as string[],  abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], nicht: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
     const zugeordnet = lauf.zugeordnet;
     // 0.4.44 (FA 122, Vorbild FA #391): Index-`vorgang` → offene Akte gleichen Namens (Groß/klein und Leerzeichen egal; archivierte und
     // erledigte zählen nicht; bei zweien die älteste), sonst EINE neue – je Name nur einmal, auch über viele Dateien.
@@ -674,7 +674,7 @@ const organizer = {
     // Originale vor ihren Fassungen: die Fassung wird mit dem Original verknüpft
     const stueck = (name: string) => quelle.stuecke.find((x) => x.name === name), reihe = [...auswahl].sort((a, b) => Number(!!stueck(a.name)?.fassungVon) - Number(!!stueck(b.name)?.fassungVon));
     // `schon`: Briefe, die schon in der Akte lagen, mit dem Titel der vorhandenen Unterlage (`gleich` = Byte für Byte dieselbe Datei) – die Schlussmeldung nennt sie
-    const schonMerken = (s: OrdnerStueck, d: { id: string; titel?: string | null; originalName: string }, gleich: boolean) => aus.schon.push({ name: s.titel || s.name.replace(/∕/g, "/"), titel: d.titel || d.originalName, id: d.id, gleich });
+    const schonMerken = (s: OrdnerStueck, d: { id: string; titel?: string | null; originalName: string }, gleich: boolean) => aus.schon.push({ datei: s.name, name: s.titel || s.name.replace(/∕/g, "/"), titel: d.titel || d.originalName, id: d.id, gleich });
     let vorher = ""; const fertigMelden = () => { if (vorher) lauf.je?.(vorher, !aus.nicht.includes(vorher)); vorher = ""; };
     for (const [i, w] of reihe.entries()) {
       fertigMelden(); if (lauf.halt) { aus.nicht.push(w.name); aus.offen.push(w.name); continue; }

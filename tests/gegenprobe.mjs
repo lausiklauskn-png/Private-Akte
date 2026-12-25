@@ -11,7 +11,7 @@ if (!name || !datei) { console.error('🔴 Aufruf: node tests/gegenprobe.mjs <pr
 let falsch = 0;
 for (const n of nummern.length ? nummern : ['']) {
   const r = spawnSync(process.execPath, [datei], { env: { ...process.env, GEGEN: n }, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 600000 }), text = `${r.stdout}\n${r.stderr}`, wer = `${name}${n ? ` GEGEN=${n}` : ''}`;
-  const abbruch = r.status !== 1 && r.status !== 0 ? `Code ${r.status ?? r.signal}` : (/^.*abgebrochen.*$/m.exec(text) || /^\s+at .+:\d+:\d+\)?$/m.exec(text) || /net::ERR_CONNECTION_\w+/.exec(text) || [])[0], rote = text.split('\n').filter((z) => /^\s*(🔴|✗|- SOLL|ROT|SOLL|- )/.test(z));
+  const abbruch = r.status !== 1 && r.status !== 0 ? `Code ${r.status ?? r.signal}` : (/^(?!🟢).*abgebrochen.*$/mu.exec(text) /* eine grüne Zeile darf das Wort aus der App zitieren */ || /^\s+at .+:\d+:\d+\)?$/m.exec(text) || /net::ERR_CONNECTION_\w+/.exec(text) || [])[0], rote = text.split('\n').filter((z) => /^\s*(🔴|✗|- SOLL|ROT|SOLL|- )/.test(z));
   // ein Teil, der nur abstürzt („… läuft durch“), hat nichts gefunden (22.12.2026: ein nicht erreichbarer Server galt als „Fehler bemerkt“)
   const gefunden = rote.filter((z) => !/läuft durch/.test(z));
   if (r.status === 1 && !abbruch && gefunden.length) console.log(`🟢 ${wer}: Fehler bemerkt (${rote.length} rot), z. B. „${gefunden[0].trim().slice(0, 140)}“`);

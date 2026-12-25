@@ -1778,9 +1778,9 @@ A['ord-wo'] = e => { ordFertigZu(); zu(); if ($('rahmenort').innerHTML) rahmenZu
 const ordAntwort = { offen:null };
 function ordAntworten(){
   const o = ordAntwort.offen; if (!o || ord.laeuft || document.querySelector('form[data-form=ordner]')) return; ordAntwort.offen = null;
-  const lage = new Map(o.stuecke.map(x => [x.name, x])), je = o.dateien.map(x => { const n = String(x.pfad).replace(/\//g, '∕'), t = lage.get(n), da = o.da.has(n);
+  const lage = new Map(o.stuecke.map(x => [x.name, x])), je = o.dateien.map(x => { const n = String(x.pfad).replace(/\//g, '∕'), t = lage.get(n), da = o.da.has(n), schon = da && o.schon.has(n); /* 0.9.70: „lag schon da“ ist nicht „neu abgelegt“ – der Organizer (ab 0.4.62) behält den Brief dann, bis man es bestätigt */
     return { pfad:x.pfad, name:String(x.pfad).split('/').pop(), stand:da ? 'abgelegt' : t && t.bestaetigt === false ? 'unbestaetigt' : 'fehler',
-      text:da ? '' : o.nicht.has(n) ? 'ließ sich nicht ablegen' : !t ? 'nicht angekommen' : t.bestaetigt === false ? t.offen : t.doppelt ? 'liegt doppelt im Stapel' : t.zuGross ? 'zu groß' : o.gelegt ? 'nicht angehakt' : 'abgebrochen' }; });
+      ...(schon ? { schonDa:true } : {}), text:schon ? 'Lag schon in der Privaten Akte.' : da ? '' : o.nicht.has(n) ? 'ließ sich nicht ablegen' : !t ? 'nicht angekommen' : t.bestaetigt === false ? t.offen : t.doppelt ? 'liegt doppelt im Stapel' : t.zuGross ? 'zu groß' : o.gelegt ? 'nicht angehakt' : 'abgebrochen' }; });
   const n = je.filter(x => x.stand === 'abgelegt').length, alle = n === je.length;
   o.senden(!!n && (alle || !o.nurGanz), `${n} von ${je.length} in der Privaten Akte abgelegt.${alle ? '' : ' Die übrigen bleiben im Organizer.'}`, je);
 }
@@ -1802,7 +1802,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     const akteName = (f.akte && f.akte.value || '').replace(/\s+/g, ' ').trim(), stuecke = ord.stuecke; ordLaufAn(f, n, lauf);
     for (let i = 0; i < n && !halt; i += happen) { const teil = reihe.slice(i, i + happen);
       const x = await T().organizer.uebernehmen(teil, fertig => zeile(`Aus dem Organizer übernehmen · ${Math.min(i + fertig + 1, i + teil.length)} von ${n}`), lauf);
-      const oa = ordAntwort.offen; if (oa) { oa.gelegt = true; for (const y of teil) (x.nicht.includes(y.name) ? oa.nicht : oa.da).add(y.name); }
+      const oa = ordAntwort.offen; if (oa) { oa.gelegt = true; for (const y of teil) (x.nicht.includes(y.name) ? oa.nicht : oa.da).add(y.name); for (const y of x.schon || []) oa.schon.add(y.datei); }
       for (const k of Object.keys(r)) if (Array.isArray(r[k])) r[k].push(...(x[k] || []).filter(y => k !== 'akten' || !r.akten.includes(y))); else r[k] += x[k] || 0;
       if (akteName && x.ids.length) { if (!aid) { await echtLaden(); const da = AK().akten.find(a => gleichName(a.titel, akteName)); aid = da ? da.id : await T().akten.akteAnlegen(akteName, null); }
         for (const id of x.ids) await T().akten.zuordnenAendern(id, {aktenDazu:[aid]}); } /* 0.9.58: nur dazu – vorher löste „Akte für alle“ die Akte des Vorgangs, Personen und Absender */
@@ -2867,7 +2867,7 @@ addEventListener('message', async ev => {
       if (ordAntwort.offen) { zu(); ordAntworten(); }
       const r = T().organizer.ausStapel(String(d.ordner || 'Datei-Organizer'), d.index, d.dateien);
       Object.assign(ord, r); antwort({typ:'pa-organizer-wartet', id:d.id}); // die Brücke wartet dann ohne Frist auf die Antwort
-      ordAntwort.offen = { stuecke:r.stuecke, dateien:d.dateien, da:new Set(), nicht:new Set(), gelegt:false, nurGanz:ausOpener, senden:(ok, text, je) => antwort({typ:'pa-organizer-angenommen', id:d.id, ok, text, je}) };
+      ordAntwort.offen = { stuecke:r.stuecke, dateien:d.dateien, da:new Set(), schon:new Set(), nicht:new Set(), gelegt:false, nurGanz:ausOpener, senden:(ok, text, je) => antwort({typ:'pa-organizer-angenommen', id:d.id, ok, text, je}) };
       fOrdner();
     } catch (err) { antwort({typ:'pa-organizer-angenommen', id:d.id, ok:false, text:fehlerText(err)}); toast(fehlerText(err)); }
     return;
