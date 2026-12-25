@@ -42,9 +42,13 @@ jobs:
         run: npm run sync:android
       - name: Hülle ohne Android prüfen (Paket, Kennung, Fassung, Rechte, Gerätezugriffe, App-Seite Private Brain Pro)
         run: node tools/native/test-native.mjs
+      - name: Gleiche Dateien nur einmal im Paket, jeder Pfad liefert denselben Inhalt
+        run: node tools/native/test-paket.mjs --android
       - name: Bauen
         working-directory: android
         run: bash ../tools/ci/gradle-mit-wiederholung.sh --no-daemon --max-workers=2 testDebugUnitTest assembleDebug   # Maven Central drosselt (HTTP 429): Wiederholung nur dann
+      - name: Größe der APK
+        run: node tools/native/test-paket.mjs --apk android/app/build/outputs/apk/debug/app-debug.apk
       - name: APK benennen
         run: |
           set -euo pipefail
