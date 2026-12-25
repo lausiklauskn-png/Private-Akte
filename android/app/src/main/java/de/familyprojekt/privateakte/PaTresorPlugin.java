@@ -64,6 +64,8 @@ public final class PaTresorPlugin extends Plugin {
             if (kennung.equalsIgnoreCase(v.getUuid())) { String n = v.getDescription(getContext()); if (n != null && !n.trim().isEmpty()) return n.trim(); } } catch (Exception e) { /* dann die alte Angabe */ }
         return "SD/USB";
     }
+    /** Wo liegt die Sicherung (0.9.70)? Datenträger und Ordner, wie Android sie nennt („Extreme SSD/Sicherung“). Nur eine Anzeige: es wird nichts geöffnet, geprüft oder gemerkt. */
+    @PluginMethod public void ortsname(PluginCall call) { call.resolve(new JSObject().put("name", ortName(call.getString("uri", "")))); }
     private Ablage ablage(String uri, String pfad) throws IOException {
         if (uri == null || uri.isEmpty()) throw new IOException("PA_TRESOR_NICHT_VERBUNDEN");
         Uri baum = Uri.parse(uri);

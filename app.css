@@ -272,7 +272,7 @@ textarea.feld{min-height:58px;max-height:60vh;field-sizing:content}
 .ordzeile .ord-mehr .pa-info{margin-left:0}
 .ordzeile .ord-mehr .pa-info>summary,.ord-kopf .pa-info>summary{width:22px;height:22px;font-size:12px}
 .ordzeile .ord-mehr .pa-info[open]{display:inline-block}
-@media(max-width:699px){.ordzeile{flex-wrap:wrap;row-gap:6px}.ordzeile .mitte{flex:1 1 0}.ordzeile select[name=b]{flex:1 0 100%;margin-left:30px;max-width:calc(100% - 30px)}}
+@media(max-width:699px){.ordzeile strong{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.ordzeile{flex-wrap:wrap;row-gap:6px}.ordzeile .mitte{flex:1 1 0}.ordzeile select[name=b]{flex:1 0 100%;margin-left:30px;max-width:calc(100% - 30px)}}
 .ordzeile .ord-ok{color:var(--teal);font-weight:600}
 .ord-offen{color:var(--red);font-weight:600}
 .ord-frage{display:inline-grid;place-items:center;width:1rem;height:1rem;border-radius:50%;background:var(--red);color:#fff;font-size:.6875rem;line-height:1;margin-right:2px}
@@ -959,10 +959,19 @@ body{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
 /* ---------- Übergabe: neue Akten vorher nennen, danach sagen, wo die Dateien liegen (0.9.69) ---------- */
 .ord-akten{margin:0 0 8px;font-size:13px;line-height:1.45}.ord-link{border:0;background:none;padding:6px 2px;color:var(--navy);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 [data-ord-aktenliste]{max-height:min(34vh,260px);overflow:auto;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:2px 10px}[data-ord-aktenliste] label{display:flex;align-items:center;gap:8px;min-height:40px}[data-ord-aktenliste] strong{display:block;font-weight:600;font-size:13px}[data-ord-aktenliste] small{color:var(--muted)}
-#ord-fertig{border-color:var(--line);flex-wrap:nowrap;justify-content:flex-start}#ord-fertig b{white-space:nowrap}#ord-fertig .rund{flex:none}.ordf-wo{display:flex;gap:6px;overflow-x:auto;min-width:0}.ordf-wo .knopf{white-space:nowrap;flex:none}
-body:has(#fensterort:not(:empty)) #ord-fertig,body:has(#menueort:not(:empty)) #ord-fertig,body:has(#vollbild) #ord-fertig{display:none!important} /* liegt nie auf den Knöpfen eines Fensters */
-body:has(#ord-fertig) .toast{bottom:calc(214px + var(--sicher-unten));width:max-content;max-width:calc(100vw - 32px)} /* über der Meldung, nicht darunter */
-@media(max-width:639px){#ord-fertig{display:grid;grid-template-columns:minmax(0,1fr) auto;width:calc(100vw - 24px);bottom:calc(142px + var(--sicher-unten))}body:has(#ord-fertig) .toast{bottom:calc(244px + var(--sicher-unten))}#ord-fertig .ordf-wo{grid-column:1/-1;grid-row:2;padding-bottom:2px}}
+#ord-fertig,#ord-lauf,#sich-lauf.kopie-meldung{border-color:var(--line)}#ord-fertig{flex-wrap:wrap;justify-content:flex-start;max-width:min(760px,calc(100vw - 32px));max-height:min(56vh,460px);overflow:auto}#ord-fertig>b{white-space:nowrap}#ord-fertig>.rund{flex:none}.ordf-wo{display:flex;gap:6px;overflow-x:auto;min-width:0;flex:1 1 0}.ordf-wo .knopf{white-space:nowrap;flex:none}
+body:has(#fensterort:not(:empty)) #ord-fertig,body:has(#menueort:not(:empty)) #ord-fertig,body:has(#vollbild) #ord-fertig,body:has(#fensterort:not(:empty)) #ord-lauf{display:none!important} /* liegt nie auf den Knöpfen eines Fensters */
+body:has(#ord-fertig) .toast{bottom:calc(152px + var(--ordf-h,62px) + var(--sicher-unten));width:max-content;max-width:calc(100vw - 32px)} /* über der Meldung, nicht darunter */
+.ordf-mehr,#ord-fertig>#sich-lauf{flex:1 0 100%;font-size:13px;line-height:1.45;overflow-wrap:anywhere}.ordf-mehr p{margin:4px 0 0}.ordf-mehr details{margin-top:4px}.ordf-mehr summary{cursor:pointer;padding:4px 0}.ordf-mehr ul{margin:2px 0 0;padding-left:18px}
+#sich-lauf[data-stand=gut] span{color:var(--teal);font-weight:600}#sich-lauf[data-stand=offen] b{color:var(--red)}#ord-fertig>#sich-lauf{border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+#sich-lauf.kopie-meldung{bottom:calc(140px + var(--sicher-unten))}body:has(#fensterort:not(:empty)) #sich-lauf.kopie-meldung{bottom:calc(10px + var(--sicher-unten))}
+@media(max-width:639px){#ord-fertig{display:grid;grid-template-columns:minmax(0,1fr) auto;width:calc(100vw - 24px);bottom:calc(142px + var(--sicher-unten))}#ord-fertig .ordf-wo{grid-column:1/-1;grid-row:2;padding-bottom:2px}.ordf-mehr,#ord-fertig>#sich-lauf{grid-column:1/-1}}
+/* ---------- Ablegen (0.9.70): Fortschritt und Knöpfe immer zu sehen, nur die Liste rollt ---------- */
+.ord-fuss{position:sticky;bottom:calc(-18px - var(--sicher-unten));z-index:3;background:#f8fafd;margin:0 -16px;padding:6px 16px calc(12px + var(--sicher-unten));border-top:1px solid var(--line)}
+.ord-lauf p{margin:6px 0 2px;font-weight:600;font-size:15px}.ord-balken{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px}.ord-balken i{display:block;height:100%;width:0;background:var(--teal);border-radius:6px;transition:width .3s}
+form.laeuft .ord-kopf .ord-alle,form.laeuft .ordakte{opacity:.5}form.laeuft .ordzeile{opacity:.6}form.laeuft .ordzeile.liegt{opacity:1}form.laeuft .ordzeile.liegt strong::before{content:"✓ ";color:var(--teal)}form.laeuft .ordzeile.blieb{opacity:1}form.laeuft .ordzeile.blieb strong::before{content:"! ";color:var(--red)}
+form.laeuft #ord-stand{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}form.laeuft [data-ord-legen]:disabled{opacity:.85}
+form.nur-offene .ordzeile:has(input[name=d]:checked),form.nur-offene .ordzeile:has(input[name=d]:disabled){display:none}
 
 /* ---------- Arbeitszeichen (0.9.69) ---------- */
 /* Aussehen wie in der Familienakte (app/arbeitszeichen.tsx, Block „Arbeitszeichen“ in ihrer globals.css): Ring ums Logo, kurzes Wort auf der Versionszeile; nimmt keinen Tipp an. */

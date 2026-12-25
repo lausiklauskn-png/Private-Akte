@@ -41,8 +41,8 @@ import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, suchtexteErwartet, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
 import { pdfZeilen, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
-import { sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
-import { zweiterOrtLesen, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, type ZweiterOrt } from "../klone/familienakte/app/zweiter-ort.ts";
+import { fingerabdruck as aktenStand, sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
+import { ortOeffnen, zweiterOrtLesen, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, type ZweiterOrt } from "../klone/familienakte/app/zweiter-ort.ts";
 import { laufwerkTx } from "../klone/familienakte/app/laufwerk.ts";
 import { organizerUebernahme, organizerSchluessel, organizerText, briefDatum, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
 import { indexMitTexten } from "../klone/familienakte/lib/organizer-rahmen.ts";
@@ -654,9 +654,11 @@ const organizer = {
   selbstGelesen: () => organizerSelbstGelesen,
   /** Legt die genannten Dateien ab (Bereich je Datei wie übergeben). Fehlt der Text aus dem Organizer, liest die Akte selbst. `lauf` hält über mehrere Häppchen derselben Übergabe fest,
    *  welche Unterlagen schon vergeben sind; `nicht` nennt die Dateien, die nicht in der Akte liegen. */
-  async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void, lauf: { zugeordnet: Set<string>; /** Namen, für die eine Akte entstehen darf; fehlt es, gilt `aktenPlan` für diese Auswahl */ neueAkten?: string[] } = { zugeordnet: new Set() }) {
-    if (!organizerOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
-    const aus = { abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], nicht: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
+  async uebernehmen(auswahl: Array<{ name: string; bereich: string }>, fortschritt?: (fertig: number, gesamt: number, name: string) => void, lauf: { zugeordnet: Set<string>; /** Namen, für die eine Akte entstehen darf; fehlt es, gilt `aktenPlan` für diese Auswahl */ neueAkten?: string[];
+    /** 0.9.70: die Quelle dieses Laufs – ein anderer Ordner, der mittendrin gewählt wird, ersetzt sie nicht */ quelle?: typeof organizerOrdner; /** 0.9.70: anhalten nach dem laufenden Brief; der Rest steht in `nicht` (und in `offen`), ohne Fehler */ halt?: boolean; /** 0.9.70: gleich nach jedem Brief – liegt er in der Akte? */ je?: (name: string, da: boolean) => void } = { zugeordnet: new Set() }) {
+    const quelle = (lauf.quelle ||= organizerOrdner);
+    if (!quelle) throw new Error("Bitte zuerst den Ordner wählen.");
+    const aus = { schon: [] as Array<{ name: string; titel: string; id: string; gleich: boolean }>, offen: [] as string[],  abgelegt: 0, schonDa: 0, aktualisiert: 0, fehler: [] as string[], nicht: [] as string[], ids: [] as string[], akten: [] as string[], aktenNeu: 0 };
     const zugeordnet = lauf.zugeordnet;
     // 0.4.44 (FA 122, Vorbild FA #391): Index-`vorgang` → offene Akte gleichen Namens (Groß/klein und Leerzeichen egal; archivierte und
     // erledigte zählen nicht; bei zweien die älteste), sonst EINE neue – je Name nur einmal, auch über viele Dateien.
@@ -670,14 +672,18 @@ const organizer = {
     const nachtragen = new Map<string, { bereich: string; datum: string | null; notiz: string }>();
     let vorhanden: Array<{ id: string; checksum?: string | null; original?: { checksum?: string | null } | null; bereinigtVon?: string | null; originalName: string; sizeBytes: number }> | null = null;
     // Originale vor ihren Fassungen: die Fassung wird mit dem Original verknüpft
-    const stueck = (name: string) => organizerOrdner!.stuecke.find((x) => x.name === name), reihe = [...auswahl].sort((a, b) => Number(!!stueck(a.name)?.fassungVon) - Number(!!stueck(b.name)?.fassungVon));
+    const stueck = (name: string) => quelle.stuecke.find((x) => x.name === name), reihe = [...auswahl].sort((a, b) => Number(!!stueck(a.name)?.fassungVon) - Number(!!stueck(b.name)?.fassungVon));
+    // `schon`: Briefe, die schon in der Akte lagen, mit dem Titel der vorhandenen Unterlage (`gleich` = Byte für Byte dieselbe Datei) – die Schlussmeldung nennt sie
+    const schonMerken = (s: OrdnerStueck, d: { id: string; titel?: string | null; originalName: string }, gleich: boolean) => aus.schon.push({ name: s.titel || s.name.replace(/∕/g, "/"), titel: d.titel || d.originalName, id: d.id, gleich });
+    let vorher = ""; const fertigMelden = () => { if (vorher) lauf.je?.(vorher, !aus.nicht.includes(vorher)); vorher = ""; };
     for (const [i, w] of reihe.entries()) {
-      fortschritt?.(i, auswahl.length, w.name);
-      const s = organizerOrdner.stuecke.find((x) => x.name === w.name); if (!s) { aus.nicht.push(w.name); continue; }
+      fertigMelden(); if (lauf.halt) { aus.nicht.push(w.name); aus.offen.push(w.name); continue; }
+      vorher = w.name; fortschritt?.(i, auswahl.length, w.name);
+      const s = quelle.stuecke.find((x) => x.name === w.name); if (!s) { aus.nicht.push(w.name); continue; }
       // 3c (FA 122): nur im Organizer Bestätigtes geht in die Akte – auch wenn ein Aufruf es trotzdem nennt.
       if (!s.bestaetigt) { aus.nicht.push(s.name); aus.fehler.push(`${s.name.replace(/∕/g, "/")}: ${s.offen}`); continue; }
       try {
-        const roh = await organizerOrdner.hole(s.name), datei = await eigenesReinigen(roh);
+        const roh = await quelle.hole(s.name), datei = await eigenesReinigen(roh);
         // Ursprung für die Doppel-Erkennung: vom Organizer genannt, sonst die Prüfsumme vor dem eigenen Bereinigen
         const ursprung = s.bereinigtVon || (datei !== roh ? await fileChecksum(roh).catch(() => null) || undefined : undefined);
         let text = s.text; if (!text && (istBild(datei) || istPdf(datei))) { organizerSelbstGelesen++; try { text = (await textLesen(datei)).text; } catch { text = ""; } }
@@ -695,7 +701,7 @@ const organizer = {
           const vorher = await schonUrsprung([ursprung], vergeben), abgleich = vorher ? await readLocalDocumentFile(await browserVault(), vorher.id) : datei;
           const da = await dokumentAusOrganizerAktualisieren(await browserVault(), abgleich, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege },
             (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, s.fassungVon ? { vergeben } : { herkunft: s.herkunft, text: text || "", vergeben });
-          if (da) { bereinigtMerken(da.document.id, ursprung); if (original) await fassungVerknuepfen(da.document.id, original.id); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
+          if (da) { bereinigtMerken(da.document.id, ursprung); if (original) await fassungVerknuepfen(da.document.id, original.id); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; schonMerken(s, da.document, da.wie === "pruefsumme"); aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
           const titel = original ? await fassungsTitel(s.titel, original) : s.titel;
           const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: titel || null, textAuszug: text || null, betraege: s.betraege, andereDatei: true, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) }); // andereDatei (FA 2.28.142): gleicher Name und gleiche Größe ist kein Beweis, nur gleicher Inhalt
           bereinigtMerken(neu.id, ursprung); if (original) await fassungVerknuepfen(neu.id, original.id); zugeordnet.add(neu.id); aus.abgelegt++; aus.ids.push(neu.id); merkeAkte(s.vorgang, neu.id); // vergeben: ein ähnlicher Brief derselben Übergabe ersetzt sie nicht
@@ -704,12 +710,14 @@ const organizer = {
           vorhanden ||= (await listLocalDocuments(await browserVault())).filter((d) => !d.aussortiert);
           const summe = await fileChecksum(datei).catch(() => null);
           const da = vorhanden.find((d) => summe && [d.checksum, d.original?.checksum, d.bereinigtVon].includes(summe)) || vorhanden.find((d) => !d.checksum && d.originalName === datei.name && d.sizeBytes === datei.size);
-          if (!da && !await schonUrsprung([summe || undefined, ursprung])) throw e; // nicht nachweisbar da: bleibt im Organizer bzw. im Tresor
+          const da2 = da ? null : await schonUrsprung([summe || undefined, ursprung]); if (!da && !da2) throw e; // nicht nachweisbar da: bleibt im Organizer bzw. im Tresor
           aus.schonDa++;
-          if (da) { nachtragen.set(da.id, { bereich: w.bereich || "Sonstiges", datum: s.datum, notiz }); aus.ids.push(da.id); merkeAkte(s.vorgang, da.id); }
+          { const d = da || da2!, voll = (await listLocalDocuments(await browserVault())).find((x) => x.id === d.id); schonMerken(s, voll || { id: d.id, originalName: "" }, true); }
+          if (da) { if (!zugeordnet.has(da.id)) /* zweites Exemplar in derselben Übergabe: die Angaben des ersten bleiben (0.9.70) */ nachtragen.set(da.id, { bereich: w.bereich || "Sonstiges", datum: s.datum, notiz }); aus.ids.push(da.id); merkeAkte(s.vorgang, da.id); }
         }
       } catch (e) { aus.nicht.push(s.name); aus.fehler.push(`${s.name}: ${e instanceof Error ? e.message : String(e)}`); }
     }
+    fertigMelden();
     if (nachtragen.size) {
       const h = await browserVault(), schonDa = aus.aktualisiert; await registerErneut(async () => { aus.aktualisiert = schonDa; const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
       for (const d of (akte as unknown as { documents: Array<{ id: string; category: string; documentDate: string | null; notes: string | null; updatedAt?: string }> }).documents) {
@@ -1420,12 +1428,28 @@ export function letzteLesen(l: Letzte): Letzte {
   if (!l || l.ok || l.nichtErreichbar || !/nicht erreichbar/i.test(l.grund || "")) return l;
   return { ...l, nichtErreichbar: true };
 }
+/** Was seit der letzten gelungenen Sicherung dazugekommen ist (0.9.70; am Tablet stand grün „Deine Akte ist sicher“, obwohl seitdem 556 Unterlagen neu waren: die Ampel sah nur auf die Uhrzeit).
+ *  Verglichen wird der Stand des Registers mit dem Fingerabdruck der Sicherung. Gezählt wird ab dem Register-Stand beim BEGINN der Sicherung: was während des Laufs dazukam, ist nicht dabei. */
+export type SeitSicherung = { neu: number; geaendert: boolean };
+async function seitSicherung(gelungen: Letzte): Promise<SeitSicherung> {
+  const akte = await browserVault(), d = await readLocalVaultData(akte), da = d.documents.filter((x) => !x.aussortiert);
+  if (!gelungen) return { neu: da.length, geaendert: d.documents.length + d.records.length > 0 };
+  const jetzt = aktenStand({ ...await getVaultSummary(akte), recordCount: d.records.length }); if (jetzt === gelungen.fingerabdruck) return { neu: 0, geaendert: false };
+  const beginn = Date.parse(String(gelungen.fingerabdruck || "").split("|")[0]), ab = Number.isFinite(beginn) ? beginn : Date.parse(gelungen.zeit);
+  return { neu: da.filter((x) => Date.parse(x.addedAt) > ab).length, geaendert: true };
+}
+const ungesichert = (n: number) => `${n} ${n === 1 ? "Unterlage" : "Unterlagen"}`;
 const kopie = {
   kann: () => geraetKann().ordner,
-  async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
+  async lesen() { const z = await zweiterOrtLesen(); return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
   /** Ein Satz für die Karte „Deine Akte ist sicher“ (0.9.37): die Ampel des Klons – grün, ruhiger Hinweis (Speicher nicht eingesteckt) oder rot. */
-  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null } | null) {
-    return sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok ? k.geraet.zeit : null, jetzt: Date.now() });
+  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null } | null) {
+    const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok ? k.geraet.zeit : null, jetzt: Date.now() });
+    // 0.9.70: nie grün, solange etwas ungesichert ist – der Satz nennt die Zahl
+    const s = k?.seit; if (!k?.letzteGelungen || !s?.geaendert || a.stufe === "rot") return a;
+    if (k.letzte && !k.letzte.ok) return s.neu ? { ...a, satz: `${a.satz} ${ungesichert(s.neu)} ${s.neu === 1 ? "ist" : "sind"} noch nicht gesichert.` } : a;
+    const wann = / gesichert (heute \d\d:\d\d|gestern \d\d:\d\d|vor \d+ Tagen)/.exec(a.satz)?.[1], zuletzt = wann ? ` (${wann})` : "";
+    return { stufe: "hinweis" as const, ziel: "jetzt" as const, satz: s.neu ? `${ungesichert(s.neu)} seit der letzten Sicherung${zuletzt} neu · Jetzt sichern` : `Seit der letzten Sicherung${zuletzt} hat sich etwas geändert · Jetzt sichern` };
   },
   async einrichten(passwort: string, fassung: string, einwand?: Einwand) {
     const handle = await speicherWaehlen(ortWaehlen, einwand);
@@ -1451,6 +1475,8 @@ const kopie = {
     return { name: neu.name, lauf };
   },
   async sichern(fassung: string, auto: boolean) { return zweiterOrtSichern(await browserVault(), fassung, { auto }); },
+  /** Ist das schon gewählte Ziel gerade da? Ohne Rückfrage, nichts wird geschrieben oder gemerkt (0.9.70, vor dem Sichern nach einem großen Ablegen). */
+  async erreichbar() { const z = await zweiterOrtLesen(); return !!z && !!(await ortOeffnen(z, false).catch(() => null)); },
   beenden: () => zweiterOrtBeenden(),
 };
 // „Mit großer KI sortieren“ im Eingang (Klaus 28.11.2026, Brief Datei-Organizer docs/BRIEF_SITZUNG_2026-11-30_ALLES-UEBERNEHMEN-FA-PA.md).
