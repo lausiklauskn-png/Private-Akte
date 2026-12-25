@@ -41,6 +41,25 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Gerätetest 0.9.69 → 0.9.70 (25.12.2026, HS-WPP) – Zweig `claude/pa-0970-vorbereitung` (PR #286), Fassung 0.9.70 (Code 160), nicht ausgegeben
+
+- **⛔ Ähnlicher Text allein ist nie „schon da“** (Datenverlust, Fund der FA, hier nachgestellt): ein neuer Formularbrief (gleiches Formular, anderes Datum) galt als die ältere Unterlage und wurde nicht gespeichert, wenn
+  diese keine `herkunft` trug. Nur Prüfsumme und `herkunft` zählen. Berichtigt im Kern der FA 2.28.144, wird nachgezogen. Probe `organizer-herkunft-0955` verlangt schon die neue Regel und ist bis zum Nachzug rot (GEGEN 1, 2, 3).
+- **Sicherung nie falsch grün:** `seitSicherung` (`src/tresor.ts`) vergleicht den Registerstand mit dem Fingerabdruck der letzten gelungenen Sicherung; neue Unterlagen zählen ab dem Stand beim **Beginn** der Sicherung. Ab `SICHERN_AB`
+  (20) ungesicherten aus einer Übergabe sichert die Akte von selbst, nur an das gewählte Ziel. **Ziel vorher prüfen** (`SicherungsZiel.java`, `PaTresor.ziel`): Speicher, Ordner oder Freigabe fehlt, je eigener Satz und Knopf. Eine Zeile
+  (`sichZeile`, `#sich-lauf`) geht mit und bleibt am Ende stehen. Nachholen (`sichernNachholen`) beim Zurückkehren und jede Minute, solange die App offen ist. „noch k von n“ kommt, sobald der Kern den Fortschritt durchreicht (FA angefragt).
+- **Ablegen:** Titel statt Dateiname, Balken und Rückwärtszähler (`ordLauf`), alles gesperrt, „Anhalten“ nach dem laufenden Brief (`lauf.halt`), Fenster darf zu. **Ein Lauf hält seine Quelle selbst fest** (`lauf.quelle`), ein zweiter Ordner geht
+  währenddessen nicht: er ersetzte sie, eine gleichnamige Datei wäre statt des Briefs abgelegt worden. Schlussmeldung bleibt, nennt Doppelte mit Namen, wird nach einem Tipp daneben zum schmalen Streifen (`.klein`).
+- **APK halbiert (322,6 → 154,8 MB, unsignierte Ausgabe):** `tools/native/gleiche-dateien.mjs` legt gleiche Dateien ab 20 kB zusammen, `GleicheDateien.java` (Capacitors `RouteProcessor`) öffnet das behaltene Exemplar. **Was Java selbst aus dem Paket
+  liest, steht in `FEST`**; `test-paket.mjs` sucht bei jedem Bau nach neuen Stellen. Klone im Repo bleiben byte-gleich, Windows und Web unverändert. Grenze in der CI 170 MB. Lauf „Paket im Emulator“ (ohne Netz, alle 267 Pfade, Worker, Rahmen, Film).
+- **Startseite:** Bereiche in einem festen Raster, alle gleich groß; lange Namen: Silbe (`TRENNEN`), kleiner, Kurzname (`BEREICH_KURZ`), voller Name im title. „Neu“ nennt die Unterlagen des jüngsten Tages (`frischAbgelegt`).
+- **Zurück-Zählung (eigener Fund):** `history.go` wirkt verzögert; ging in der Lücke ein Fenster auf, konnte die App ihre Seite verlassen. `zurAbgleich` wartet jetzt auf den Sprung.
+- **⛔ Falle:** `esbuild` meldet eine doppelte Benennung (Import und eigene `const`) nicht. Beim Import aus dem Klon prüfen, ob der Name in `src/tresor.ts` schon vergeben ist.
+- **Standby (gemessen im Browser, am Gerät nur beobachtet):** die Ablage hängt nicht am Neuzeichnen; eingefroren steht sie und läuft danach von selbst weiter. Hintergrund-Dienst kommt mit dem Baustein von Private Brain (Fassung 9): Dienst und Wake
+  Lock allein genügen nicht, nach fünf Minuten friert die WebView ein. Mit ihm ist `document.hidden` während einer Aufgabe immer false – nichts Wichtiges nur an `visibilitychange` hängen.
+- Proben `ablegen-0970` 27, `sicherung-0970` 30, `startseite-0970` 30, `zurueck-0970` 4, `test-paket` 11, alle Gegenproben rot, CI-Job `gegenproben (ablegen)`. Fotos `docs/vorschau/{ablegen,sicherung,startseite}-0970/`. Am Gerät ungeprüft.
+- **Falle in der CI:** ein gemerkter Ordner aus dem Browser-Speicher (OPFS), nach dem Neuladen wieder benutzt, lässt dort den Browser abstürzen – Neustart in Proben ans Ende.
+
 ## Haushaltsbuch im Portemonnaie, Runde 1 (24.12.2026, HS-GELD; Klaus: „ganz einfach, aber perfekt … komplettes Haushaltsbuch im Portemonnaie“) – Zweig `claude/pa-haushaltsbuch-1`, Fassung 0.9.69 (Code 159), **veröffentlicht 24.12.2026** Android und Windows (Läufe 51682795417, 51683449921, ausgelöst von HS-WPP), Nachweis `docs/VEROEFFENTLICHUNG-0.9.69.md`, nicht erneut ausgeben; nächste 0.9.70 – Code 160
 
 - **Plan** mit allen sieben Runden und Klaus' Entscheidungen: `docs/PLAN_2026-12-24_HAUSHALTSBUCH.md`. **⛔ Nie Klaus' Bank, Beträge oder Belege in Repo, Proben oder Nachrichten; die App löst nie eine Zahlung aus.**
