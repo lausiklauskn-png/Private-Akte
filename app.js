@@ -139,7 +139,7 @@ const geld = { start:600, posten:[{t:'Monatsgeld November',b:600,w:'Haushalt'},{
 const s = { tipps: (() => { try { return localStorage.getItem(TIPPMERK) !== '1'; } catch { return true; } })(), ansicht:'start', bereich:null, frage:'', wahl:new Set(), reisen:0, offen:null, teil:'start', scan:false, zuDoc:null };
 const sprech = { sitzung:null, an:false, startet:false };
 /* Bedeutungssuche: geladen = Modell liegt geprüft auf dem Gerät; frage = ob die Zeile „Ja/Nein“ nach diesem „Finden“ zu sehen ist. */
-const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:'', sucht:false, treffer:[], zu:'' };
+const bed = { geladen:null, frage:false, phase:'', fertig:0, gesamt:0, fehler:'', sucht:false, treffer:[], zu:'', nr:0, stufe:-1, bereiche:[], akkuLeer:false, fest:false, wartet:0, y0:0 };
 
 /* ---------- Helfer ---------- */
 let toastZeit;
@@ -313,11 +313,16 @@ function treffer(){
   const g = bed.zu === s.frage && T() && T().bedeutung.gelesen ? T().bedeutung.gelesen() : null;
   const stand = g ? `<p class="lesestand" id="lesestand">Inhalt gelesen bei ${g.unterlagen - g.ohneInhalt} von ${g.unterlagen} Unterlagen${g.ohneInhalt ? ' – bei den übrigen zählen nur Titel, Bereich und Notiz' : ''}.</p>` : '';
   if (!t.length && !e.length && !imText.length && !sinn.length) return `<div class="abschnitt"><div class="liste"><p class="leer">${bed.sucht ? 'Die Wörter finden nichts. Die Suche nach Bedeutung läuft noch …' + (bed.lage ? ' ' + esc(bed.lage) + '.' : '') : `Nichts gefunden zu „${esc(s.frage)}“. Versuch ein anderes Wort.`}</p></div></div>${stand}`;
+  // Steht das Gesuchte bei den Wort-Treffern nur nebenbei im Text und passt etwas dem Sinn nach klar besser, kommt das zuerst (0.9.70)
+  const naeheVon = new Map(bed.zu === s.frage ? bed.treffer.map(h => [h.id, h.naehe]) : []), neben = e.length + imText.length && sinn.length && T().suchRang ? [...e.filter(d => es.teil || !T().suchRang(s.frage, d)), ...imText.map(x => x.d)] : [];
+  const vorn = neben.length && sinn[0].h.naehe !== null && sinn[0].h.naehe > Math.max(0, ...neben.map(d => naeheVon.get(d.id) || 0)) + 0.1 ? new Set(neben.map(d => d.id)) : null;
+  const wortTeil = (e, imText, kopf, id) => !e.length && !imText.length ? '' : `<div class="abschnitt" id="${id}"><h2>${kopf} <span>${e.length + imText.length} Treffer</span>${es.teil && e.length ? teil : ''}</h2><div class="liste">${e.slice(0, trefferZeig()).map(d => echtZeile(d)).join('')}${imText.slice(0, trefferZeig()).map(x => echtZeile(x.d, 'im Text gefunden', x.h)).join('')}${Math.max(e.length, imText.length) > trefferZeig() ? '<button class="zeile emehr" data-a="treffer-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>' : ''}</div></div>`;
   const b = new Set(t.map(d=>d.bereich)).size, teil = '<span>nicht alle Wörter passen</span>';
-  return `${e.length || imText.length ? `<div class="abschnitt" id="echt-treffer"><h2>Deine Unterlagen <span>${e.length + imText.length} Treffer</span>${es.teil && e.length ? teil : ''}</h2><div class="liste">${e.slice(0, trefferZeig()).map(d => echtZeile(d)).join('')}${imText.slice(0, trefferZeig()).map(x => echtZeile(x.d, 'im Text gefunden', x.h)).join('')}${Math.max(e.length, imText.length) > trefferZeig() ? '<button class="zeile emehr" data-a="treffer-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>' : ''}</div></div>` : ''}
+  return `${vorn ? wortTeil(e.filter(d => !vorn.has(d.id)), [], 'Deine Unterlagen', 'echt-treffer') : wortTeil(e, imText, 'Deine Unterlagen', 'echt-treffer')}
    ${t.length ? `<div class="abschnitt" id="beispiel-treffer"><h2>${t.length} ${t.length===1?'Beispiel':'Beispiele'} <span>aus ${b} ${b===1?'Bereich':'Bereichen'} · anhaken zum Sammeln</span>${t.teil ? teil : ''}</h2>
    <div class="liste">${t.map(d => docZeile(d,{haken:true})).join('')}</div>${s.wahl.size?`<div class="leiste"><span>${s.wahl.size} gesammelt</span><button class="knopf" data-a="mappe">Mappe öffnen ${ic('pfeil')}</button></div>`:''}</div>` : ''}
    ${sinn.length ? `<div class="abschnitt" id="sinn-treffer"><h2>Passt vielleicht dem Sinn nach <span>deine Unterlagen · die Zahl ist die Nähe zur Frage, 0 heißt fremd</span></h2><div class="liste">${sinn.map(x => echtZeile(x.d, x.h.naehe === null ? 'dem Sinn nach' : 'dem Sinn nach · ' + x.h.naehe.toFixed(2).replace('.', ','), x.h)).join('')}</div></div>` : ''}
+   ${vorn ? wortTeil(e.filter(d => vorn.has(d.id)), imText, 'Kommt im Text vor', 'neben-treffer') : ''}
    ${stand}`;
 }
 /* Abschnitte der Startseite als Knopf, eingeklappt (Klaus 18.11.: bei 100 Unterlagen wird die Seite sonst endlos). Offen/zu wird gemerkt. */
@@ -1811,7 +1816,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     if (tr && !halt) { const gewaehlt = new Set(auswahl.map(x => x.name)), offen = new Set(stuecke.filter(x => x.bestaetigt === false).map(x => x.name));
       await tresorQuittieren([...tresorEing.da.keys()].filter(x => !gewaehlt.has(x) && !offen.has(x)), true, (k, von) => zeile(`Nicht Angehaktes im Pro-Tresor abhaken · ${k} von ${von}`)); }
     const da = r.abgelegt + r.schonDa, rest = n - da, angehalten = halt && lauf.halt ? `${da} von ${n} abgelegt. ${rest === 1 ? 'Der letzte bleibt' : `Die übrigen ${rest} bleiben`} ${!tr ? 'im Ordner bzw. im Organizer.' : tresorEing.daEinmal ? 'im anderen Tresor – „Einmal aus einem anderen Tresor holen“ bringt sie.' : 'im Pro-Tresor und kommen beim nächsten Holen.'}` : '';
-    ordLaufAus(); if (document.querySelector('form[data-form=ordner].laeuft')) zu(); await echtLaden(); ordFertig(r, {angehalten}); sichernNachAblegen().catch(() => {});
+    ordLaufAus(); if (document.querySelector('form[data-form=ordner].laeuft')) zu(); await echtLaden(); ordFertig(r, {angehalten}); sichernNachAblegen().catch(() => {}); bedVorrechnen();
     if (angehalten) toast(`Angehalten. ${da} von ${n} abgelegt.`); else toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.aktenNeu ? ` ${r.aktenNeu} ${r.aktenNeu === 1 ? 'Akte' : 'Akten'} neu angelegt.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.${tr ? ` ${n - r.abgelegt - r.schonDa} ${n - r.abgelegt - r.schonDa === 1 ? 'bleibt' : 'bleiben'} ${tresorEing.daEinmal ? 'im anderen Tresor. „Einmal aus einem anderen Tresor holen“ bringt den Rest.' : `im Pro-Tresor und ${n - r.abgelegt - r.schonDa === 1 ? 'kommt' : 'kommen'} wieder.`}` : ''}` : ''}`);
   } catch (err) { ordLaufAus(); if (f.isConnected) { if (f.classList.contains('laeuft')) fOrdner(); else knopf.disabled = false; } toast(fehlerText(err)); } finally { ordLaufAus(); ord.laeuft = false; ordAntworten(); tresorEinmalZu(); }
 });
@@ -2540,19 +2545,36 @@ function bedZeile(){
     return `<div class="bedzeile" role="status"><span>Lädt das Sprachmodell … ${mb(bed.fertig)} von rund ${mb(bed.gesamt)}${bed.quelle ? ` · von ${esc(bed.quelle)}` : ''}</span><progress max="100" value="${p}"></progress><button class="knopf hell klein" data-a="bed-stopp">Abbrechen</button></div>`; }
   if (bed.phase === 'lesen') return `<div class="bedzeile" role="status"><span>Liest deine Unterlagen …${bed.gesamt ? ` ${bed.fertig} von ${bed.gesamt}` : ''}</span><progress ${bed.gesamt ? `max="${bed.gesamt}" value="${bed.fertig}"` : ''}></progress></div>`;
   if (bed.fehler) return `<div class="bedzeile fehler" role="status"><span>${esc(bed.fehler)}</span><button class="knopf hell klein" data-a="bed-ja">Noch einmal</button><button class="knopf hell klein" data-a="bed-nein">Schließen</button></div>`;
-  if (bed.geladen) return bed.sucht ? `<div class="bedzeile still" role="status"><span>Sucht auch nach Bedeutung …${bed.lage ? ' ' + esc(bed.lage) : ''}</span></div>` : '';
+  if (bed.geladen) return bed.sucht || bed.wartet ? `<div class="bedzeile still" role="status"><span>${bed.sucht ? bedSatz() : ''}</span>${bed.wartet ? `<button class="knopf klein" data-a="treffer-zeigen">${bed.wartet} ${bed.wartet === 1 ? 'weiterer' : 'weitere'} Treffer · zeigen</button>` : ''}</div>` : '';
   if (!bed.frage) return '';
   return `<div class="bedzeile" id="bed-frage"><span><b>Auch nach Bedeutung suchen?</b> Dann findet „Finden“ auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).</span><button class="knopf klein" data-a="bed-ja">Ja</button><button class="knopf hell klein" data-a="bed-nein">Nein</button></div>`;
 }
-function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); einstBedZeigen(); const t = $('trefferort'); if (t && s.frage) t.innerHTML = treffer(); }
-async function bedPruefen(){ try { if (T() && T().bedeutung.moeglich()) bed.geladen = (await T().bedeutung.zustand()).geladen; } catch (e) { bed.geladen = null; } bedZeigen(); }
+/* Was die Bedeutungssuche gerade tut (0.9.70): erst der passende Bereich, dann der Rest, mit Restzeit. Vorher stand „Abschnitt 10 von 2862“ da, und bis zum Ende kam nichts. */
+const bedRest = () => { const r = T().bedeutung.rest && T().bedeutung.rest(); if (!r || !r.offen) return ''; const m = r.minuten; return m === null ? '' : m < 1 ? ', gleich fertig' : m < 90 ? `, etwa ${Math.round(m)} min` : `, etwa ${Math.round(m / 60)} Stunden`; };
+function bedSatz(){ const b = bed.bereiche.map(esc).join(' und '); if (bed.lage) return `Sucht auch nach Bedeutung … ${esc(bed.lage)}`;
+  if (bed.stufe < (b ? 0 : 1)) return b ? `Sucht nach Bedeutung, zuerst in ${b} …` : `Sucht auch nach Bedeutung${bedRest()} …`;
+  return `${b ? `Zuerst in ${b} gesucht` : 'Erste Treffer stehen da'} · Rest läuft${bedRest()}. Du kannst weiterarbeiten.`; }
+/* Vorrechnen ohne Frage (0.9.70): nach dem Öffnen und nach dem Ablegen, damit die erste Suche nicht warten muss. Nie während Ablegen oder Sichern, nicht im Akkubetrieb unter 30 %. */
+const bedPause = () => ord.laeuft || sichLauf.an || echt.laeuft || bed.akkuLeer;
+let bedVorUhr = 0; function bedVorrechnen(ab = 20000){ clearTimeout(bedVorUhr); bedVorUhr = setTimeout(async () => { if (!bed.geladen || bed.phase || bed.sucht || !T() || !echt.liste || !echt.liste.length || !T().bedeutung.vorrechnen) return;
+  if (bedPause()) return bedVorrechnen(ab); try { const a = navigator.getBattery && await navigator.getBattery(); bed.akkuLeer = !!a && !a.charging && a.level < 0.3; if (bed.akkuLeer) return bedVorrechnen(600000); await T().bedeutung.vorrechnen(bedStand()); } catch { /* die nächste Frage rechnet weiter */ } }, ab); }
+function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); einstBedZeigen(); trefferSetzen(); }
+/* Die Liste springt nicht (0.9.70): wer schon gerollt oder in die Treffer getippt hat, behält sie; was dazukam, steht als „n weitere Treffer · zeigen“ da. */
+function trefferSetzen(jetzt){ const t = $('trefferort'); if (!t || !s.frage) return; const neu = treffer(), ids = h => [...h.matchAll(/data-a="echt-auf" data-id="([^"]+)"/g)].map(m => m[1]);
+  if (!jetzt && bed.fest && t.querySelector('[data-id]')) { const da = new Set([...t.querySelectorAll('[data-a=echt-auf]')].map(x => x.dataset.id)), n = ids(neu).filter(i => !da.has(i)).length; if (n !== bed.wartet) { bed.wartet = n; const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } return; }
+  bed.wartet = 0; t.innerHTML = neu; }
+A['treffer-zeigen'] = () => { bed.fest = false; bed.y0 = scrollY; trefferSetzen(true); const o = $('bedort'); if (o) o.innerHTML = bedZeile(); };
+addEventListener('scroll', () => { if (s.frage && !bed.fest && Math.abs(scrollY - bed.y0) > 60) bed.fest = true; }, {passive:true});
+document.addEventListener('pointerdown', ev => { if (s.frage && ev.target.closest && ev.target.closest('#trefferort')) bed.fest = true; }, true);
+async function bedPruefen(){ try { if (T() && T().bedeutung.moeglich()) bed.geladen = (await T().bedeutung.zustand()).geladen; if (bed.geladen) { T().bedeutung.pause && T().bedeutung.pause(bedPause); bedVorrechnen(); } } catch (e) { bed.geladen = null; } bedZeigen(); }
 async function bedSuchen(){
-  const frage = s.frage; if (!frage || !bed.geladen || !T() || echt.liste === null) return;
-  bed.sucht = true; bedZeigen();
-  const takt = setInterval(() => { const l = T().bedeutung.lage ? T().bedeutung.lage() : ''; if (l !== bed.lage) { bed.lage = l; const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } }, 700); // nur die Zeile, nicht die ganze Trefferliste
-  try { const h = await T().bedeutung.suchen(frage, bedStand()); bed.treffer = h; bed.zu = frage; }
-  catch (e) { bed.treffer = []; bed.zu = ''; bed.fehler = 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
-  finally { clearInterval(takt); bed.lage = ''; bed.sucht = false; if (s.frage === frage || !s.frage) bedZeigen(); }
+  const frage = s.frage; bed.fest = false; bed.wartet = 0; bed.y0 = scrollY; if (!frage || !bed.geladen || !T() || echt.liste === null || !/\p{L}{3}/u.test(frage)) return; // reine Nummern und Daten haben keinen Sinn, nur Zeichen
+  const nr = ++bed.nr, gilt = () => bed.nr === nr && s.frage === frage; bed.sucht = true; bed.stufe = -1; bed.bereiche = T().bedeutung.bereicheZu ? T().bedeutung.bereicheZu(frage) : []; bedZeigen(); T().bedeutung.pause && T().bedeutung.pause(bedPause); let gezeigt = '';
+  const zwischen = (h, info) => { if (!gilt()) return; bed.treffer = h; bed.zu = frage; bed.bereiche = info.bereiche; bed.stufe = info.stufe; const bild = $('trefferort') ? treffer() : ''; if (bild !== gezeigt) { gezeigt = bild; bedZeigen(); } else { const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } }; // steht dasselbe da, bleibt die Liste, wie sie ist
+  const takt = setInterval(() => { const l = T().bedeutung.lage ? T().bedeutung.lage() : ''; if (!gilt()) return; bed.lage = l; const o = $('bedort'), z = bedZeile(); if (o && o.dataset.z !== z) { o.dataset.z = z; o.innerHTML = z; } }, 700); // nur die Zeile, nicht die ganze Trefferliste
+  try { const h = await T().bedeutung.suchen(frage, bedStand(), { weiter:gilt, zwischen }); if (!gilt()) return; bed.treffer = h; bed.zu = frage; }
+  catch (e) { if (!gilt()) return; bed.treffer = []; bed.zu = ''; bed.fehler = 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
+  finally { clearInterval(takt); if (bed.nr === nr) { bed.lage = ''; bed.sucht = false; if (s.frage === frage || !s.frage) bedZeigen(); else bedVorrechnen(3000); } }
   const l = bed.treffer; if (bed.zu === frage && T().bedeutung.seiten && await T().bedeutung.seiten([...l.filter(h => h.imText), ...l.filter(h => !h.imText && h.naehe !== null).sort((a, b) => b.naehe - a.naehe)], () => bed.zu === frage && s.frage === frage) && bed.zu === frage) bedZeigen(); // die Seiten kommen nach
 }
 A['bed-nein'] = () => { bed.frage = false; bed.fehler = ''; bedZeigen(); };
@@ -2565,8 +2587,7 @@ A['bed-ja'] = async () => {
       if (z.geladen) break; if (z.fehler || !z.laeuft) throw new Error(z.fehler || 'MODEL_DOWNLOAD');
       await new Promise(r => setTimeout(r, 400)); }
     bed.geladen = true; bed.phase = 'lesen'; bed.fertig = 0; bed.gesamt = 0; bedZeigen();
-    await T().bedeutung.lesen(bedStand(), (f, g) => { bed.fertig = f; bed.gesamt = g; bedZeigen(); });
-    bed.phase = ''; bed.frage = false; bedZeigen(); toast('Die Suche nach Bedeutung ist eingerichtet.'); bedSuchen();
+    bed.phase = ''; bed.frage = false; bedZeigen(); toast('Die Suche nach Bedeutung ist eingerichtet.'); if (s.frage) bedSuchen(); else bedVorrechnen(1000);
   } catch (e) {
     const k = e && e.message; bed.phase = '';
     bed.fehler = k === 'CANCELLED' ? '' : (BED_FEHLER[k] || (bed.geladen ? 'Das Lesen der Unterlagen hat nicht geklappt.' : 'Das Laden hat nicht geklappt. Besteht eine Internetverbindung?'));

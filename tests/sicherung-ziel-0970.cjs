@@ -12,13 +12,12 @@ let gruen = 0; const rot = [], soll = (was, ok, mehr = '') => { ok ? gruen++ : r
   if (GEGEN === '2') tausch('setTimeout(an, 1500)', 'setTimeout(an, 1e8)'); if (GEGEN === '3') tausch("bisherigen Passwort.`); sichernZeigen().catch(() => { /* steht in der Zeile */ });", "bisherigen Passwort.`); T().kopie.sichern('Probe', false);");
   if (GEGEN === '4') tausch('localStorage.setItem(NOTFALL_OFFEN, JSON.stringify(sich.notfall));', ''); if (GEGEN === '5') tausch('await kopieLaden(); fNotfall(); sichernZeigen()', 'await kopieLaden(); fNotfall(); Promise.resolve()');
   if (GEGEN) await ctx.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:js })); if (GEGEN === '1') await ctx.addInitScript(() => { window.__sicherAlleinAlt = true; });
+  await ctx.addInitScript(require('./gemerkter-ordner.cjs'), ['Ziel', 'Neu', 'Dritter']);
   await ctx.addInitScript(() => {
-    // Zähes Schreiben wie auf einem Datenträger am Tablet, einschaltbar; und der gemerkte Ordner als Name statt als Handle (ein Handle aus dem Browser-Speicher lässt den Browser der CI nach dem Neuladen abstürzen)
+    // Zähes Schreiben wie auf einem Datenträger am Tablet, einschaltbar
     try { window.__zaeh = +localStorage.getItem('probe-zaeh') || 0; window.__ziel = localStorage.getItem('probe-ziel') || 'Ziel'; } catch { /* leere Seite */ }
     const c = FileSystemFileHandle.prototype.createWritable; FileSystemFileHandle.prototype.createWritable = async function (...a) { if (window.__zaeh) await new Promise(r => setTimeout(r, window.__zaeh)); return c.apply(this, a); };
-    const wurzel = navigator.storage.getDirectory(), ordner = n => wurzel.then(w => w.getDirectoryHandle(n, { create:true })); window.showDirectoryPicker = () => ordner(window.__ziel); const da = {}; for (const n of ['Ziel', 'Neu', 'Dritter']) ordner(n).then(h => { da[n] = h; });
-    const put = IDBObjectStore.prototype.put, get = IDBObjectStore.prototype.get; IDBObjectStore.prototype.put = function (w, k) { return put.call(this, k === 'zweiter-ort' && w instanceof FileSystemDirectoryHandle ? { probe:w.name } : w, ...(k === undefined ? [] : [k])); };
-    IDBObjectStore.prototype.get = function (k) { const q = get.call(this, k); if (k === 'zweiter-ort') { const r = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'result').get; Object.defineProperty(q, 'result', { get() { const w = r.call(q); return w && w.probe ? da[w.probe] : w; } }); } return q; };
+    const wurzel = navigator.storage.getDirectory(), ordner = n => wurzel.then(w => w.getDirectoryHandle(n, { create:true })); window.showDirectoryPicker = () => ordner(window.__ziel);
   });
   const auf = async p => { await p.goto(BASIS); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1'); await p.waitForTimeout(500); }, fehler = [];
   const seite = async () => { const p = await ctx.newPage(); p.setDefaultTimeout(30000); p.on('pageerror', e => fehler.push(e.message)); await auf(p); return p; };

@@ -65,6 +65,7 @@ import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/ap
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
 import { meaningSections } from "../klone/familienakte/app/private-meaning-index.ts";
 import "../klone/sage-protokol/src/modules/04_match.js"; // registriert window.SbkimMatch (Sage-Protokol Modul 04, unverändert)
+import { SUCH_ALLTAG, SUCH_AUSDRUECKE, SUCH_FUELL, SUCH_THEMEN } from "./such-woerter.ts";
 import { indexText } from "../klone/familienakte/app/private-meaning-corpus.ts";
 import { nebenbei } from "../klone/familienakte/lib/arbeit.ts";
 import { gleichePerson } from "../klone/familienakte/lib/ich-abgleich.ts";
@@ -802,19 +803,45 @@ type Suchbar = { id: string; originalName: string; category?: string | null; doc
 const suchText = (d: Suchbar) => `${d.titel || ""} ${familyDocumentSearchText(d)}`;
 /** Macht die Suchtexte nebenbei fertig (0.9.69): sonst rechnete das erste „Finden“ sie alle auf einmal. Höchstens 8 ms am Stück, Pause nach jedem Tipp (`nebenbei` des Kerns); der Kern merkt sich das Ergebnis je Text. */
 const sucheVorbereiten = (liste: Suchbar[], abgebrochen: () => boolean) => { const d = interpretFamilySearchQuery("rechnung"); return nebenbei(liste, (x) => scoreFamilySearchText(suchText(x), d, []), abgebrochen); };
-function suchen(frage: string, liste: Suchbar[]) {
-  const deutung = interpretFamilySearchQuery(frage);
-  if (!hasFamilySearchContent(deutung)) return [] as string[];
-  return liste.map((d) => ({ id: d.id, punkte: scoreFamilySearchText(suchText(d), deutung, [d.documentDate]) }))
-    .filter((t) => t.punkte > 0).sort((a, b) => b.punkte - a.punkte).map((t) => t.id);
+/** Die Frage verstehen: die Deutung des Klons, dazu Alltagswörter („Krankschreibung“ steht im Papier als „Arbeitsunfähigkeitsbescheinigung“) und ohne Beiwerk gesprochener Sätze (0.9.70, src/such-woerter.ts). */
+const alltagVon = new Map(SUCH_ALLTAG.flatMap((e) => e.worte.map((w) => [w, e] as const)));
+const alltag = (wort: string) => { for (const w of [wort, ...["en", "er", "es", "e", "n", "s"].filter((x) => wort.endsWith(x)).map((x) => wort.slice(0, -x.length))]) { const e = alltagVon.get(w); if (e) return e; } return null; };
+type Deutung = ReturnType<typeof interpretFamilySearchQuery>;
+function deuten(frage: string): Deutung {
+  if ((globalThis as { __suchWoerterAlt?: boolean }).__suchWoerterAlt) return interpretFamilySearchQuery(frage); // Schalter: Gegenprobe
+  const klar = SUCH_AUSDRUECKE.reduce((s, [m, w]) => s.replace(m, w), frage), weiter = (d: Deutung): Deutung => {
+    const inhalt = d.groups.filter((g) => !SUCH_FUELL.has(g.word)), groups = (inhalt.length || d.date ? inhalt : d.groups).map((g) => { const e = alltag(g.word); return e ? { ...g, alternatives: [...new Set([...g.alternatives.filter((x) => x !== "au" /* so heißt auch die Abgasuntersuchung */), ...e.formen])], word: g.word === "au" ? "au bescheinigung" : g.word } : g; });
+    return { ...d, groups, alternatives: d.alternatives.map(weiter) };
+  };
+  return weiter(interpretFamilySearchQuery(klar));
 }
+/** Bereiche, in denen die gesuchte Unterlage am ehesten liegt – dort rechnet die Bedeutungssuche zuerst. Leer: nicht zu erkennen. */
+function bereicheZu(frage: string): string[] {
+  const d = deuten(frage), worte = [d, ...d.alternatives].flatMap((x) => x.groups.map((g) => g.word)), aus = new Set(worte.flatMap((w) => alltag(w === "au bescheinigung" ? "au" : w)?.bereiche || []));
+  if (!aus.size) for (const [b, m] of SUCH_THEMEN) if (worte.some((w) => m.test(w))) aus.add(b);
+  return [...aus].slice(0, 3);
+}
+function suchen(frage: string, liste: Suchbar[]) {
+  const deutung = deuten(frage);
+  if (!hasFamilySearchContent(deutung)) return [] as string[];
+  return liste.map((d) => ({ id: d.id, d, punkte: scoreFamilySearchText(suchText(d), deutung, [d.documentDate]) }))
+    .filter((t) => t.punkte > 0).map((t) => ({ ...t, rang: trefferRang(t.d, deutung) })).sort((a, b) => b.rang - a.rang || b.punkte - a.punkte).map((t) => t.id);
+}
+/** Wo die Wörter stehen (0.9.70): 2 = im Titel, Dateinamen oder in der Art der Unterlage, 1 = am Anfang des Textes, 0 = nur nebenbei. Eine Gehaltsabrechnung, in der „Krankschreibung“ einmal vorkommt, steht nicht vor der Bescheinigung. */
+function trefferRang(d: Suchbar, deutung: Deutung): 0 | 1 | 2 {
+  if ((globalThis as { __suchRangAlt?: boolean }).__suchRangAlt) return 0; // Schalter: Gegenprobe
+  const ohneTag = (x: Deutung): Deutung => ({ ...x, date: null, alternatives: x.alternatives.map(ohneTag) }), frage = ohneTag(deutung), steht = (t: string) => scoreFamilySearchText(t, frage, []) > 0;
+  if (steht(`${d.titel || ""} ${d.originalName.replace(/[_-]+/g, " ")} ${/(?:^|\s)(?:Dokumenta|A)rt:\s*([^·\n]+)/.exec(d.notes || "")?.[1] || ""}`)) return 2;
+  return steht(((d as { textAuszug?: string | null }).textAuszug || "").slice(0, 200)) ? 1 : 0;
+}
+const suchRang = (frage: string, d: Suchbar) => trefferRang(d, deuten(frage));
 // Wörter für den Rückfall „nicht alle Wörter passen“ (Klaus 17.11., Bilder 0.4.0: „Dokumente für eine Auslandsreise“ zeigte alle
 // Unterlagen): einzeln gesucht wird nur, was Inhalt trägt – keine Füllwörter und keine Bereichswörter des Klons („Dokumente“,
 // „Brief“ …), die allein gesucht jede Unterlage treffen. Die Deutung kommt unverändert aus dem Klon.
 function teilWoerter(frage: string) {
-  const deutung = interpretFamilySearchQuery(frage);
+  const deutung = deuten(frage);
   const neben = new Set([deutung, ...deutung.alternatives].flatMap((d) => d.groups.filter((g) => g.optional).map((g) => g.word)));
-  return frage.split(/\s+/).filter((w) => w && !neben.has(normalizeFamilySearch(w)) && hasFamilySearchContent(interpretFamilySearchQuery(w)));
+  return frage.split(/\s+/).filter((w) => w && !neben.has(normalizeFamilySearch(w)) && !SUCH_FUELL.has(normalizeFamilySearch(w)) && hasFamilySearchContent(interpretFamilySearchQuery(w)));
 }
 // Sprechen: das Diktat der Familienakte (Spracherkennung des Browsers), unverändert. Ist „Auf dem Gerät“ gewählt (sprache.js,
 // Whisper aus dem Sprach-Kern), hängt sprache.js seine Weiche an window.SpeechRecognition; dann geht es auch ohne Netz.
@@ -843,7 +870,9 @@ const sage = () => (window as unknown as { SbkimMatch: { queryLocal: (text: stri
 let eingehaengt = false, laufzeit: MeaningRuntime | null = null, ersatz: Rechner | null = null;
 let korpus: { stand: string; abschnitte: Abschnitt[]; mitte: Float32Array | null; unterlagen: number; ohneInhalt: number } | null = null;
 const einhaengen = () => { if (!eingehaengt) { browserModelleEinhaengen(browserModelle as never); eingehaengt = true; } };
-const rechnen: Rechner = (text) => ersatz ? ersatz(text) : (laufzeit ||= new MeaningRuntime()).embed(text, MODELL);
+const rechnenRoh: Rechner = (text) => ersatz ? ersatz(text) : (laufzeit ||= new MeaningRuntime()).embed(text, MODELL);
+let frageGemerkt: { text: string; vec: Promise<Float32Array> } | null = null; // dieselbe Frage wird je Zwischenstand gebraucht, gerechnet wird sie einmal
+const rechnen: Rechner = (text) => { if (!text.startsWith("query: ")) return rechnenRoh(text); if (frageGemerkt?.text !== text) { const vec = rechnenRoh(text); frageGemerkt = { text, vec }; vec.catch(() => { frageGemerkt = null; }); } return frageGemerkt!.vec; };
 // Sage Modul 04 holt den Vektor der Frage über window.SbkimEmbedding.embedQuery; hier liefert ihn der Rechner der Familienakte
 // (e5 verlangt „query: “ vor der Frage und „passage: “ vor dem Text – dieselbe Regel wie in beiden Quellen).
 (window as unknown as { SbkimEmbedding: { embedQuery: Rechner } }).SbkimEmbedding = { embedQuery: (text) => rechnen("query: " + text) };
@@ -887,35 +916,67 @@ async function textFuerSuche(h: FileSystemDirectoryHandle, d: Stand["documents"]
   return text;
 }
 /** Gelesenes je Unterlage, bis sie sich ändert – nach einer Änderung wird nur diese eine neu gelesen. */
-const gelesenes = new Map<string, { stand: string; texte: string[]; inhalt: boolean }>();
-let baut: Promise<unknown> | null = null;
+const gelesenes = new Map<string, { stand: string; kurz: string; texte: string[]; inhalt: boolean }>();
 const dokVon = new Map<string, Stand["documents"][number]>();
-/** Liest die Unterlagen, teilt sie in Abschnitte und rechnet, was noch nicht gerechnet ist. `stand` = Kennung der Liste. Immer nur ein Lauf zur Zeit. */
-async function korpusBauen(stand: string, fortschritt?: (fertig: number, gesamt: number) => void): Promise<NonNullable<typeof korpus>> {
-  while (baut) await baut.catch(() => {}); if (korpus && korpus.stand === stand) return korpus;
-  const lauf = korpusBauenJetzt(stand, fortschritt); baut = lauf; try { return await lauf; } finally { baut = null; }
+// Reihenfolge des Rechnens (0.9.70). Am Tablet schaffte die Suche rund 17 Abschnitte in der Minute, 2862 Abschnitte wären fast drei Stunden gewesen, und erst danach kam die erste Antwort. Jetzt:
+//   1. je Unterlage ein KURZES Stück (Titel, Bereich, Notiz und Anfang des Textes) – im Bereich, zu dem die Frage passt, und bei Wort-Treffern zuerst
+//   2. die kurzen Stücke der übrigen Unterlagen   3. die langen Abschnitte, wieder der passende Bereich zuerst
+// Nach jeder Stufe gibt es Treffer. Gesucht wird am Ende immer überall. Titel und Bereich stehen nur im kurzen Stück: wird eine Unterlage anders eingeordnet, rechnet sich nur dieses neu.
+const KURZ = 450;
+type Teil = { id: string; text: string; n: number; key: string; norm?: string };
+let teileStand: { stand: string; teile: Teil[]; unterlagen: number; ohneInhalt: number; bereich: Map<string, string> } | null = null, liest: Promise<unknown> | null = null;
+async function teileLesen(stand: string): Promise<NonNullable<typeof teileStand>> {
+  while (liest) await liest.catch(() => {}); if (teileStand?.stand === stand) return teileStand;
+  const lauf = teileLesenJetzt(stand); liest = lauf; try { return await lauf; } finally { liest = null; }
 }
-async function korpusBauenJetzt(stand: string, fortschritt?: (fertig: number, gesamt: number) => void) {
+async function teileLesenJetzt(stand: string) {
   leseLageSetzen("Unterlagen werden gelesen");
   const h = await browserVault(), docs = (await readLocalVaultData(h)).documents.filter((d) => !d.aussortiert), luft = luftMacher();
   dokVon.clear(); for (const d of docs) dokVon.set(d.id, d);
-  const teile: Array<{ id: string; text: string; n: number; key: string }> = []; let ohneInhalt = 0;
+  const teile: Teil[] = []; let ohneInhalt = 0;
   for (const [i, d] of docs.entries()) {
     const st = JSON.stringify([d.checksum, d.sizeBytes, d.titel, d.originalName, d.category, d.documentDate, d.notes, (d.textAuszug || "").length, d.volltext]); let g = gelesenes.get(d.id);
-    if (!g || g.stand !== st) { const t = await textFuerSuche(h, d); g = { stand: st, texte: meaningSections(indexText(d, t)).texts, inhalt: !!t.trim() }; gelesenes.set(d.id, g); leseLageSetzen(`Unterlagen werden gelesen: ${i + 1} von ${docs.length}`); }
+    if (!g || g.stand !== st) { const t = (await textFuerSuche(h, d)).normalize("NFC").replace(/\s+/g, " ").trim(), kopf = indexText({ ...d, textAuszug: null }, "").slice(0, 600);
+      g = { stand: st, kurz: `${kopf}\n${t.slice(0, KURZ)}`.trim(), texte: t.length > KURZ ? meaningSections(t).texts : [], inhalt: !!t }; gelesenes.set(d.id, g); leseLageSetzen(`Unterlagen werden gelesen: ${i + 1} von ${docs.length}`); }
     if (!g.inhalt) ohneInhalt++;
-    for (const [n, text] of g.texte.entries()) teile.push({ id: d.id, text, n, key: await schluesselVon(text) });
+    for (const [n, text] of [g.kurz, ...g.texte].entries()) teile.push({ id: d.id, text, n, key: await schluesselVon(text) });
     await luft();
   }
-  const abschnitte: Abschnitt[] = [], db = await vektorDb();
-  try { await vektorenHolen(teile.map((t) => t.key), db);
-    for (const t of teile) { const neu = !vektoren.has(t.key); abschnitte.push({ label: `${t.id}#${t.n}`, id: t.id, text: t.text, passageVec: await vektorZu(t.key, t.text, db) }); if (neu || abschnitte.length === teile.length) fortschritt?.(abschnitte.length, teile.length); if (neu) leseLageSetzen(`Bedeutung wird gerechnet: Abschnitt ${abschnitte.length} von ${teile.length}`); await luft(); }
-  } finally { db.close(); }
+  const db = await vektorDb(); try { await vektorenHolen([...new Set(teile.map((t) => t.key))], db); } finally { db.close(); }
+  leseLageSetzen("");
+  return teileStand = { stand, teile, unterlagen: docs.length, ohneInhalt, bereich: new Map(docs.map((d) => [d.id, normalizeFamilySearch(d.category || "")])) };
+}
+/** Der eine Rechenlauf: Frage und Vorrechnen teilen ihn sich. `vorn` = Unterlagen, die zuerst drankommen; `pause` = gerade nicht rechnen (Ablegen, Sichern). */
+const motor = { vorn: new Set<string>(), fragen: 0, pause: () => false, laeuft: null as Promise<void> | null, zeichen: 0, ms: 0, fehler: null as unknown };
+const stufeVon = (t: Teil) => (t.n ? 2 : 0) + (motor.vorn.has(t.id) ? 0 : 1);
+const offeneTeile = (s: { teile: Teil[] }) => s.teile.filter((t) => !vektoren.has(t.key));
+/** Was noch zu rechnen ist, mit Restzeit in Minuten (nach dem gemessenen Tempo je Zeichen; null, solange nichts gemessen ist) */
+function rechenStand() { const s = teileStand; if (!s) return null; const offen = offeneTeile(s), rest = offen.reduce((n, t) => n + t.text.length, 0); return { offen: offen.length, gesamt: s.teile.length, minuten: motor.zeichen > 1000 ? rest / motor.zeichen * motor.ms / 60000 : null }; }
+function rechenLauf(nebenher: boolean) {
+  return motor.laeuft ||= (async () => {
+    motor.fehler = null; const db = await vektorDb();
+    try {
+      for (;;) {
+        if (motor.pause() && !(motor.fragen && teileStand?.teile.some((t) => !vektoren.has(t.key) && !stufeVon(t)))) { /* die erste Stufe einer Frage geht vor */ await new Promise((r) => setTimeout(r, 500)); if (nebenher && !motor.fragen && !teileStand) return; continue; }
+        const s = teileStand; if (!s) return; let best: Teil | null = null, b = 9; for (const t of s.teile) if (!vektoren.has(t.key)) { const r = stufeVon(t); if (r < b) { best = t; b = r; if (!b) break; } }
+        if (!best) return; const t0 = performance.now(); await vektorZu(best.key, best.text, db); motor.ms += performance.now() - t0; motor.zeichen += best.text.length;
+        if (!motor.fragen) await new Promise((r) => setTimeout(r, 0));
+      }
+    } catch (e) { motor.fehler = e; } finally { db.close(); }
+  })().finally(() => { motor.laeuft = null; });
+}
+/** Aus dem, was gerechnet ist: Abschnitte und ihr Mittelwert */
+function korpusJetzt(s: NonNullable<typeof teileStand>) {
+  const abschnitte: Abschnitt[] = s.teile.flatMap((t) => { const v = vektoren.get(t.key); return v ? [{ label: `${t.id}#${t.n}`, id: t.id, text: t.text, passageVec: v }] : []; });
   let mitte: Float32Array | null = null;
   if (abschnitte.length >= 3) { mitte = new Float32Array(MODELL.dim); for (const a of abschnitte) for (let i = 0; i < mitte.length; i++) mitte[i] += a.passageVec[i] / abschnitte.length; }
-  leseLageSetzen("");
-  korpus = { stand, abschnitte, mitte, unterlagen: docs.length, ohneInhalt };
-  return korpus;
+  return korpus = { stand: s.stand, abschnitte, mitte, unterlagen: s.unterlagen, ohneInhalt: s.ohneInhalt };
+}
+/** Alles rechnen (Einrichten, Proben) */
+async function korpusBauen(stand: string, fortschritt?: (fertig: number, gesamt: number) => void): Promise<NonNullable<typeof korpus>> {
+  const s = await teileLesen(stand), melden = () => { const o = offeneTeile(s).length; fortschritt?.(s.teile.length - o, s.teile.length); return o; };
+  while (melden() && teileStand === s) { await Promise.race([rechenLauf(false), new Promise((r) => setTimeout(r, 400))]); if (motor.fehler) throw motor.fehler; }
+  return korpusJetzt(s);
 }
 /** Ausschnitt um das erste Wort der Frage im Abschnitt (rund 180 Zeichen); steht keines darin, die Mitte des Abschnitts. */
 /** Wo die Wörter der Frage am engsten beieinander stehen: Anfang und Spanne dieser Stelle (null = keines der Wörter steht darin). */
@@ -973,10 +1034,29 @@ const bedeutung = {
   /** Rangliste der Unterlagen zur Frage, beste zuerst (Sage: BM25 und Vektor verschmolzen). Je Unterlage: `naehe` = zentrierter
    *  Cosinus ihres nächsten Abschnitts (null, solange der Bestand für einen Mittelwert zu klein ist), `roh` = roher Cosinus,
    *  `wort` = ein Wort der Frage steht im Text. */
-  async suchen(frage: string, stand: string) {
-    einhaengen(); const k = korpus && korpus.stand === stand ? korpus : await korpusBauen(stand);
-    if (!k.abschnitte.length) return [];
-    const text = frage.slice(0, 500), rang = await sage().queryLocal(text, k.abschnitte.length, { corpus: k.abschnitte, hybrid: true });
+  async suchen(frage: string, stand: string, o: { weiter?: () => boolean; zwischen?: (treffer: Awaited<ReturnType<typeof bedeutung.rang>>, info: { bereiche: string[]; stufe: number }) => void } = {}) {
+    einhaengen(); const weiter = o.weiter || (() => true), s = await teileLesen(stand); if (!s.teile.length) return [];
+    // zuerst: der Bereich, zu dem die Frage passt, und alles, worin ein Wort der Frage steht
+    const namen = bereicheZu(frage), bereiche = namen.filter((b) => [...s.bereich.values()].includes(normalizeFamilySearch(b))), in_ = new Set(bereiche.map(normalizeFamilySearch)), w = teilWoerter(frage).map((x) => normalizeFamilySearch(x)).filter((x) => x.length > 3);
+    if (!(globalThis as { __sucheReiheAlt?: boolean }).__sucheReiheAlt) motor.vorn = new Set(s.teile.filter((t) => in_.has(s.bereich.get(t.id) || "") || !t.n && w.some((x) => normalizeFamilySearch(t.text).includes(x))).map((t) => t.id));
+    motor.fragen++;
+    try {
+      if (o.zwischen) { korpusJetzt(s); o.zwischen(await bedeutung.rang(frage, s), { bereiche, stufe: -1 }); } // was schon gerechnet ist, sofort
+      let zuletzt = performance.now(), stufe = motor.vorn.size ? -1 : 0; // ohne passenden Bereich ist die erste Stufe leer
+      while (weiter() && teileStand === s) { // kam etwas dazu, gilt der Stand von eben; die nächste Frage liest neu
+        const offen = offeneTeile(s); if (!offen.length) break; const jetzt = Math.min(...offen.map(stufeVon)) - 1; // alles bis zu dieser Stufe ist fertig
+        if (o.zwischen && (jetzt > stufe || performance.now() - zuletzt > 15000)) { stufe = jetzt; zuletzt = performance.now(); korpusJetzt(s); const h = await bedeutung.rang(frage, s); if (!weiter()) break; o.zwischen(h, { bereiche, stufe }); }
+        await Promise.race([rechenLauf(false), new Promise((r) => setTimeout(r, 300))]); if (motor.fehler) throw motor.fehler;
+      }
+    } finally { motor.fragen--; }
+    if (!weiter()) return []; korpusJetzt(s); return bedeutung.rang(frage, s);
+  },
+  /** Vorrechnen ohne Frage, solange die App offen ist (nach dem Öffnen, nach großem Ablegen). Eine Frage geht vor. */
+  async vorrechnen(stand: string) { einhaengen(); await teileLesen(stand); await rechenLauf(true); },
+  pause(f: () => boolean) { motor.pause = f; },
+  rest: () => rechenStand(), bereicheZu,
+  async rang(frage: string, s: NonNullable<typeof teileStand>) {
+    const k = korpus!, text = frage.slice(0, 500), rang = k.abschnitte.length ? await sage().queryLocal(text, k.abschnitte.length, { corpus: k.abschnitte, hybrid: true }) : [];
     const frageVec = k.mitte ? await rechnen("query: " + text) : null;
     // imText: alle Inhaltswörter der Frage stehen in einem Abschnitt der Unterlage (auch im gelesenen PDF) – ein Wort-Treffer im Inhalt.
     const woerter = teilWoerter(text).map(normalizeFamilySearch).filter(Boolean);
@@ -994,6 +1074,9 @@ const bedeutung = {
       else { if (guete > da.ortNaehe) { da.ort = a.text; da.ortNaehe = guete; }
         da.imText ||= hier; da.roh = Math.max(da.roh, t.score); da.wort ||= t.bm25 > 0; if (naehe !== null) da.naehe = Math.max(da.naehe ?? -1, naehe); }
     }
+    // Im Text stehen kann ein Wort auch dort, wo die Bedeutung noch nicht gerechnet ist
+    for (const t of s.teile) { if (vektoren.has(t.key)) continue; await luft(); if (!steht(t as unknown as Abschnitt)) continue; const g = 3 - Math.min(1, (engsteStelle(t.text, rohWoerter)?.spanne ?? 1600) / 1600), da = je.get(t.id);
+      if (!da) je.set(t.id, { id: t.id, naehe: null, roh: 0, wort: true, imText: true, ort: t.text, ortNaehe: g }); else { da.imText = true; if (g > da.ortNaehe) { da.ort = t.text; da.ortNaehe = g; } } }
     // Fundstelle und Seite nur für das, was die Akte zeigt: die ersten 60 Treffer im Text und die zehn nächsten dem Sinn nach (0.9.69) – die Seite braucht jedes Mal die ganze Datei.
     const alle = [...je.values()], zeigen = new Set([...alle.filter((e) => e.imText).slice(0, 60), ...alle.filter((e) => !e.imText && (e.naehe ?? -1) >= 0.1).sort((a, b) => b.naehe! - a.naehe!).slice(0, 10)]);
     for (const e of alle) {
@@ -1012,7 +1095,7 @@ const bedeutung = {
   lage: () => leseLage(),
   gelesen: () => korpus ? { unterlagen: korpus.unterlagen, ohneInhalt: korpus.ohneInhalt, abschnitte: korpus.abschnitte.length } : null,
   /** Nur für die Klick-Probe: ein gestellter Rechner statt des Sprachmodells (das die Probe nicht laden kann). */
-  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; },
+  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.zeichen = motor.ms = 0; },
 };
 
 // Kalender und Notizen: die Ansicht ist die der Familienakte (src/kalender-seite.tsx, im Rahmen). Die Hülle braucht hier nur, was
@@ -1825,7 +1908,7 @@ const vorbild = {
   },
   VON_KI,
 };
-const alles = { ...tresor, vorbild, rahmen, fremd, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, sucheVorbereiten, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
+const alles = { ...tresor, vorbild, rahmen, fremd, betraege, mailHerkunft, sicherung, kopie, organizer, aehnlich, suchen, suchRang, sucheVorbereiten, teilWoerter, diktat, bedeutung, kalender, akten, geld, bank, lesbarerText, kisort, ki, doppelte };
 // Nur für die Probe schreiben-sperre (Teil C): dieselbe Wiederholung, die jeder Schreibweg nimmt – mit gestelltem Vorgang prüfbar.
 Object.assign(alles, { _registerErneut: registerErneut });
 Object.assign(alles, { dokument: dokumentBauen({ sperre, kurz, bearbeitet: bearbeitetMerken }) }); // Dokumentansicht (0.9.59, src/dokument.ts)
