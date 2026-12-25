@@ -178,7 +178,7 @@ jobs:
           NUR=handy node tests/gegenprobe.mjs haushalt-0969 1 2 3 || s=1
           node tests/gegenprobe.mjs haushalt-faelle-0969 1 || s=1 # beide: keine Maske, aber hier ist Zeit: „Dokumente“ braucht schon 20 von 25 Minuten
           node tests/gegenprobe.mjs einkauf-0970 1 2 3 || s=1
-          node tests/gegenprobe.mjs bankmeldung-0970 1 2 || s=1
+          node tests/gegenprobe.mjs bankmeldung-0970 1 2 3 4 || s=1
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'

@@ -22,6 +22,6 @@ public class BankMeldungDienst extends NotificationListenerService {
     private void nehmen(StatusBarNotification s) {
         Notification n = s.getNotification(); if (n == null || n.extras == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return; Bundle e = n.extras;
         CharSequence lang = e.getCharSequence(Notification.EXTRA_BIG_TEXT), text = lang != null && lang.length() > 0 ? lang : e.getCharSequence(Notification.EXTRA_TEXT);
-        BankAblage.dazu(this, e.getCharSequence(Notification.EXTRA_TITLE), text, s.getPostTime());
+        BankAblage.dazu(this, s.getPackageName(), e.getCharSequence(Notification.EXTRA_TITLE), text, s.getPostTime());
     }
 }

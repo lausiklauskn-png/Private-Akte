@@ -32,7 +32,7 @@ public final class PaBankPlugin extends Plugin {
     }
     @PluginMethod public void einschalten(PluginCall call) {
         String paket = call.getString("paket", ""), name = call.getString("name", ""); if (paket == null || !paket.matches("[A-Za-z][\\w.]{2,200}")) { call.reject("PA_BANK_APP_FEHLT"); return; }
-        BankAblage.schalten(getContext(), paket, name); call.resolve(new JSObject().put("erlaubt", erlaubt()));
+        try { BankAblage.schalten(getContext(), paket, name); call.resolve(new JSObject().put("erlaubt", erlaubt())); } catch (java.io.IOException e) { call.reject("PA_BANK_EINSCHALTEN"); }
     }
     /** Öffnet die Seite von Android, auf der man das Mitlesen erlaubt oder wieder nimmt. */
     @PluginMethod public void einstellungen(PluginCall call) {
@@ -41,7 +41,7 @@ public final class PaBankPlugin extends Plugin {
         catch (Exception e) { call.reject("PA_BANK_EINSTELLUNGEN"); }
     }
     /** Aus: Wahl weg, Dienst abgeschaltet, wartende Meldungen gelöscht. */
-    @PluginMethod public void ausschalten(PluginCall call) { BankAblage.schalten(getContext(), "", ""); call.resolve(); }
+    @PluginMethod public void ausschalten(PluginCall call) { try { BankAblage.schalten(getContext(), "", ""); call.resolve(); } catch (java.io.IOException e) { call.reject("PA_BANK_AUSSCHALTEN"); } }
     @PluginMethod public void holen(PluginCall call) {
         JSArray a = new JSArray(); for (BankMeldungen.Eintrag e : BankAblage.alle(getContext())) a.put(new JSObject().put("id", e.id).put("titel", e.titel).put("text", e.text).put("zeit", e.zeit)); call.resolve(new JSObject().put("meldungen", a));
     }
