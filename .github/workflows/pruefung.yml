@@ -235,7 +235,7 @@ jobs:
           node tests/gegenprobe.mjs tresor-viele-0968 1 2 3 || s=1
           node tests/gegenprobe.mjs tresor-lage-0969 1 2 3 || s=1
           node tests/tresor-befund-0971.cjs || s=1
-          node tests/gegenprobe.mjs tresor-befund-0971 1 2 3 || s=1
+          node tests/gegenprobe.mjs tresor-befund-0971 1 2 3 4 || s=1
           node tests/gegenprobe.mjs termine-0969 1 || s=1
           node tests/gegenprobe.mjs person-gleich-0969 1 || s=1
           node tests/gegenprobe.mjs organizer-antwort-0968 1 2 3 || s=1

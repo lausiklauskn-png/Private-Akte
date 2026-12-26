@@ -1,5 +1,5 @@
 // Pro-Tresor: ein unlesbares Inhaltsverzeichnis fällt auf den Stand davor zurück (Java, TresorBefund); die Akte sagt es, nie still (0.9.71). PaTresor gestellt, alles erfunden. Den Tresor selbst prüft TresorHeilenTest.java.
-// Gegenproben: GEGEN=1 Antworten laufen nicht durch tresorMelden, 2 Gesehenes wird nicht gemerkt, 3 die Meldung liegt über Fenstern → je rot.
+// Gegenproben: GEGEN=1 Antworten laufen nicht durch tresorMelden, 2 Gesehenes wird nicht gemerkt, 3 die Meldung liegt über Fenstern, 4 sie verschwindet erst ein Bild später (wie ein Fenster) → je rot.
 const fs = require('fs'), path = require('path'); const { chromium } = require('playwright');
 const BASIS = process.env.BASIS || 'http://localhost:8765/', GEGEN = process.env.GEGEN || ''; const lies = d => fs.readFileSync(path.join(__dirname, '..', d), 'utf8');
 let gut = 0, schlecht = 0; const soll = (ok, t) => { ok ? gut++ : schlecht++; console.log(`${ok ? '✓' : '✗ ROT'} ${t}`); };
@@ -13,6 +13,7 @@ const E = { schluessel:'eingang-bookledgerpro|private-akte|v-3', fach:'eingang-b
     if (GEGEN === '1') { const a = lies('app.js'), n = ersetzt(a, a.replace('r.then(x => tresorMelden(x, a[0]))', 'r')); await c.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
     if (GEGEN === '2') { const a = lies('app.js'), n = ersetzt(a, a.replace('localStorage.setItem(TRESOR_GESEHEN', 'void (0, String)(TRESOR_GESEHEN')); await c.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
     if (GEGEN === '3') { const a = lies('app.css'), n = ersetzt(a, a.replace(/^body:has\(#fensterort:not\(:empty\)\) #tresor-befund.*$/m, '')); await c.route('**/app.css*', r => r.fulfill({ contentType:'text/css', body:n })); }
+    if (GEGEN === '4') { const a = lies('app.js'), n = ersetzt(a, a.replace("if (!befund.liste.length) { if (m) m.remove(); return; }", "if (!befund.liste.length) { if (m) { m.style.display = 'none'; requestAnimationFrame(() => m.remove()); } return; }")); await c.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
     // Der gestellte Tresor steht vor dem Start der Akte: was er meldet, kommt schon beim ersten stillen Nachsehen
     await c.addInitScript(({ H, E }) => { if (window !== top) return; const tun = window.__rufe = []; const hinweise = () => JSON.parse(localStorage.getItem('__hinweise') || 'null') || [H, E], mit = o => ({ ...o, tresorHinweise:hinweise() });
       const ruf = (n, f) => async a => { tun.push(n); return mit(f(a || {})); };
@@ -35,6 +36,10 @@ const E = { schluessel:'eingang-bookledgerpro|private-akte|v-3', fach:'eingang-b
     await p.evaluate(() => fenster('<p>Fenster der Probe</p>')); soll(!await M.isVisible(), `${w}: liegt nie über einem offenen Fenster`); await p.evaluate(() => zu()); soll(await M.isVisible(), `${w}: danach steht sie wieder da`);
     await p.evaluate(() => paTresor().eingang({})); soll(await M.locator('[data-befund]').count() === 2, `${w}: derselbe Hinweis in jeder Antwort steht nur einmal da`);
     await M.locator('[data-a=befund-zu]').click(); await p.evaluate(() => paTresor().eingang({})); soll(await M.count() === 0, `${w}: geschlossen kommt sie in dieser Sitzung nicht wieder`);
+    // Schließen und im selben Augenblick ein neuer Hinweis (Fund Private Brain am Vorbild, 26.12.2026): er muss zu sehen sein und darf nicht als gesehen gelten
+    const sofort = await p.evaluate(h => { const melde = x => tresorMelden({ tresorHinweise:[x] }, {}); melde({ ...h, schluessel:'sofort-1' }); document.querySelector('#tresor-befund [data-a=befund-zu]').click(); melde({ ...h, schluessel:'sofort-2', schreiber:'datei-organizer' });
+      const m = document.getElementById('tresor-befund'); return { da:!!m && m.getClientRects().length > 0 && /Datei-Organizer/.test(m.textContent), gemerkt:befundGesehen().includes('sofort-2') }; }, H); soll(sofort.da && !sofort.gemerkt, `${w}: schließen und sofort neu gemeldet: der neue Hinweis steht da und gilt nicht als gesehen`);
+    await M.locator('[data-a=befund-zu]').click();
     await auf(); await p.waitForTimeout(900); soll(await M.count() === 0, `${w}: neuer Start: derselbe Stand meldet sich je Gerät nur einmal`);
     await p.evaluate(() => fSicherung()); const zeile = p.locator('[data-pro-befund]'); await zeile.waitFor({ timeout:5000 }).catch(() => {}); soll(await zeile.count() === 1 && /Bitte Familienakte aktualisieren, öffnen und dort einmal etwas weitergeben/.test(await zeile.innerText()), `${w}: solange er gilt, steht bei „Pro-Tresor“ eine ruhige Zeile, welche App ihn neu schreibt (nicht für das Eigene)`);
     if (process.env.PA_FOTOS) { await zeile.scrollIntoViewIfNeeded(); await p.screenshot({ path:path.join(__dirname, `../docs/vorschau/tresor-befund-0971/zeile-${w}.png`) }); } await p.evaluate(() => zu());
