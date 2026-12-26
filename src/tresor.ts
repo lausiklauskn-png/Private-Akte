@@ -902,20 +902,42 @@ type Rechner = (text: string) => Promise<Float32Array>;
 type Abschnitt = { label: string; text: string; passageVec: Float32Array; id: string; norm?: string };
 type SageTreffer = { label: string; score: number; bm25: number; fused: number };
 const sage = () => (window as unknown as { SbkimMatch: { queryLocal: (text: string, k: number, o: { corpus: Abschnitt[]; hybrid: boolean }) => Promise<SageTreffer[]> } }).SbkimMatch;
-let eingehaengt = false, laufzeit: MeaningRuntime | null = null, ersatz: Rechner | null = null;
+let eingehaengt = false, laufzeit: Laufzeit | null = null, ersatz: Rechner | null = null;
 let korpus: { stand: string; abschnitte: Abschnitt[]; mitte: Float32Array | null; unterlagen: number; ohneInhalt: number } | null = null;
 const einhaengen = () => { if (!eingehaengt) { browserModelleEinhaengen(browserModelle as never); eingehaengt = true; } };
 /** Sage verpackt den Fehler der Frage in einen eigenen Satz; der Grund steht dann darin. */
 const istFrist = (e: unknown) => /SUCHE_FRIST/.test(String((e as Error | null)?.message || ""));
-/* Frist je Rechnung (0.9.71, Fund im Rezeptbuch): antwortet das Sprachmodell nie, endete „Sucht …“ nie. Beim ersten Mal wird es erst in den Speicher geladen, das darf dauern. Gezählt werden wache Sekunden – im
-   Hintergrund eingefroren zählt nichts. Danach ein frischer Rechner, sonst hinge auch der nächste Versuch. */
-let rechnetSchon = false;
-const fristSek = () => (globalThis as { __sucheFrist?: number }).__sucheFrist ?? (rechnetSchon ? 60 : 240);
-const rechnenRoh: Rechner = (text) => new Promise((ja, nein) => {
-  let wach = 0, zuletzt = Date.now(); const grenze = fristSek(), uhr = setInterval(() => { const jetzt = Date.now(); wach += Math.min(jetzt - zuletzt, 2000) / 1000; zuletzt = jetzt; if (wach < grenze) return;
-    clearInterval(uhr); if (!ersatz) { try { laufzeit?.stop(); } catch { /* war schon zu Ende */ } laufzeit = null; rechnetSchon = false; } nein(new Error("SUCHE_FRIST")); }, Math.min(1000, grenze * 250));
-  Promise.resolve().then(() => ersatz ? ersatz(text) : (laufzeit ||= new MeaningRuntime()).embed(text, MODELL)).then((v) => { rechnetSchon = true; clearInterval(uhr); ja(v); }, (f) => { clearInterval(uhr); nein(f); });
+/* Wächter (0.9.71): verstummt das Sprachmodell mitten im Betrieb (nach Standby), endete „Sucht …“ nie. Je Abschnitt rund 20 s, je Frage 30 s, dann wird es EINMAL frisch geladen und genau dort weitergemacht; erst wenn auch das
+   nichts bringt, ist Schluss mit Meldung. Langsam ist nicht stumm: die Frist wächst mit dem gemessenen Tempo (ein Tablet braucht 3 bis 4 s je Abschnitt), das Laden hat seine eigene, und gezählt werden nur wache Sekunden –
+   im Hintergrund eingefroren zählt nichts. Für das Lesen insgesamt gibt es keine Grenze. */
+const LADE_FRIST = 240, wacht = { langsam: 0, laden: 0, neu: 0, seitNeu: 0, antworten: 0 };
+const fristSek = (frage: boolean) => (globalThis as { __sucheFrist?: number }).__sucheFrist ?? Math.min(120, Math.max(frage ? 30 : 20, 6 * wacht.langsam));
+const wache = <T>(lauf: Promise<T>, frist: () => number) => new Promise<T>((ja, nein) => {
+  let wach = 0, zuletzt = Date.now(), gehoert = wacht.antworten; const uhr = setInterval(() => { if (gehoert !== wacht.antworten) { gehoert = wacht.antworten; wach = 0; } /* er antwortet, nur auf anderes: eine Frage wartet hinter einem Abschnitt */ const jetzt = Date.now(); wach += Math.min(jetzt - zuletzt, 2000) / 1000; zuletzt = jetzt; if (wach >= frist()) { clearInterval(uhr); nein(new Error("SUCHE_FRIST")); } }, Math.min(1000, frist() * 250));
+  lauf.then((v) => { clearInterval(uhr); ja(v); }, (f) => { clearInterval(uhr); nein(f); });
 });
+type Laufzeit = { laden: () => Promise<void>; rechnen: Rechner; stop: () => void };
+function laufzeitNeu(): Laufzeit {
+  if (ersatz) { const r = ersatz; return { laden: async () => {}, rechnen: async (t) => r(t), stop: () => {} }; }
+  const m = new MeaningRuntime(); let geladen: Promise<void> | null = null; // einmal laden, auch wenn Frage und Abschnitt zugleich kommen (sonst hält ein Laden das andere an)
+  return { laden: () => geladen ||= m.load(MODELL).catch((f) => { geladen = null; throw f; }), rechnen: (t) => m.embed(t, MODELL), stop: () => m.stop() };
+}
+const rechnenRoh: Rechner = async (text) => {
+  for (let versuch = 0; ; versuch++) {
+    const l = laufzeit ||= laufzeitNeu(); let laedt = true;
+    try {
+      const tl = performance.now(); await wache(l.laden(), () => versuch && wacht.laden ? Math.min(LADE_FRIST, Math.max(60, 4 * wacht.laden)) : LADE_FRIST); laedt = false; const t0 = performance.now(); wacht.laden = Math.max(wacht.laden, (t0 - tl) / 1000);
+      const v = await wache(l.rechnen(text), () => fristSek(text.startsWith("query: ")) * (versuch ? 3 : 1)); // beim zweiten Mal mehr Zeit: war es nur langsam, lernt die Frist daraus
+      wacht.antworten++; wacht.langsam = Math.max(wacht.langsam * 0.9, (performance.now() - t0) / 1000); if (++wacht.seitNeu > 20) wacht.neu = 0; if (versuch) leseLageSetzen(""); return v;
+    } catch (e) {
+      const stumm = istFrist(e) || /MODEL_RUNTIME_FAILED/.test(String((e as Error)?.message)), angehalten = (e as Error)?.name === "AbortError"; // angehalten = ein anderer Aufruf hat den stummen Rechner schon beendet
+      if (stumm && laufzeit === l) { try { l.stop(); } catch { /* war schon zu Ende */ } laufzeit = null; wacht.neu++; wacht.seitNeu = 0; }
+      if (!stumm && !angehalten) throw e;
+      if (versuch || laedt && stumm || wacht.neu > 3 || (globalThis as { __sucheNeuAlt?: boolean }).__sucheNeuAlt) { leseLageSetzen(""); throw new Error("SUCHE_FRIST"); }
+      leseLageSetzen("Das Sprachmodell wird neu geladen");
+    }
+  }
+};
 let frageGemerkt: { text: string; vec: Promise<Float32Array> } | null = null; // dieselbe Frage wird je Zwischenstand gebraucht, gerechnet wird sie einmal
 const rechnen: Rechner = (text) => { if (!text.startsWith("query: ")) return rechnenRoh(text); if (frageGemerkt?.text !== text) { const vec = rechnenRoh(text); frageGemerkt = { text, vec }; vec.catch(() => { frageGemerkt = null; }); } return frageGemerkt!.vec; };
 // Sage Modul 04 holt den Vektor der Frage über window.SbkimEmbedding.embedQuery; hier liefert ihn der Rechner der Familienakte
@@ -1123,7 +1145,7 @@ const bedeutung = {
     // zuerst: der Bereich, zu dem die Frage passt, und alles, worin ein Wort der Frage steht
     const namen = bereicheZu(frage), bereiche = namen.filter((b) => [...s.bereich.values()].includes(normalizeFamilySearch(b))), in_ = new Set(bereiche.map(normalizeFamilySearch)), w = teilWoerter(frage).map((x) => normalizeFamilySearch(x)).filter((x) => x.length > 3);
     if (!(globalThis as { __sucheReiheAlt?: boolean }).__sucheReiheAlt) motor.vorn = new Set(s.teile.filter((t) => in_.has(s.bereich.get(t.id) || "") || !t.n && w.some((x) => normalizeFamilySearch(t.text).includes(x))).map((t) => t.id));
-    motor.gescheitert.clear(); motor.fehler = null; // jede Frage ist ein neuer Versuch
+    motor.gescheitert.clear(); motor.fehler = null; wacht.neu = 0; // jede Frage ist ein neuer Versuch
     motor.fragen++;
     try {
       if (o.zwischen) { korpusJetzt(s); o.zwischen(await bedeutung.rang(frage, s), { bereiche, stufe: -1 }); } // was schon gerechnet ist, sofort
@@ -1141,7 +1163,7 @@ const bedeutung = {
     } finally { motor.fragen--; }
   },
   /** Vorrechnen ohne Frage, solange die App offen ist (nach dem Öffnen, nach großem Ablegen). Eine Frage geht vor. */
-  async vorrechnen(stand: string, neu = false) { einhaengen(); if (neu) { motor.gescheitert.clear(); motor.fehler = null; } await teileLesen(stand); await rechenLauf(true); },
+  async vorrechnen(stand: string, neu = false) { einhaengen(); if (neu) { motor.gescheitert.clear(); motor.fehler = null; wacht.neu = 0; } await teileLesen(stand); await rechenLauf(true); },
   pause(f: () => boolean) { motor.pause = f; },
   rest: () => rechenStand(), bereicheZu,
   async rang(frage: string, s: NonNullable<typeof teileStand>, nurWorte = false) {
@@ -1183,10 +1205,11 @@ const bedeutung = {
   /** Was gerade geschieht, solange gelesen oder gerechnet wird (leer = nichts). */
   lage: () => leseLage(),
   /** Wie es um die Suche nach Bedeutung steht (0.9.71): `geht` = false, wenn zuletzt gar nichts ging; `ohne` = Unterlagen mit einem gescheiterten Abschnitt. */
-  befund: () => ({ geht: !motor.fehler, frist: istFrist(motor.fehler), ohne: new Set(motor.gescheitert.values()).size, gesamt: teileStand?.unterlagen ?? 0, ablage: ablage.grund }),
+  befund: () => ({ geht: !motor.fehler, frist: istFrist(motor.fehler), ohne: new Set(motor.gescheitert.values()).size, gesamt: teileStand?.unterlagen ?? 0, ablage: ablage.grund,
+    fertig: teileStand ? teileStand.unterlagen - new Set(teileStand.teile.filter((t) => !vektoren.has(t.key)).map((t) => t.id)).size : 0 }), // Unterlagen, die ganz gerechnet sind
   gelesen: () => korpus ? { unterlagen: korpus.unterlagen, ohneInhalt: korpus.ohneInhalt, abschnitte: korpus.abschnitte.length } : null,
   /** Nur für die Klick-Probe: ein gestellter Rechner statt des Sprachmodells (das die Probe nicht laden kann). */
-  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.gescheitert.clear(); motor.fehler = null; ablage.grund = ""; ablage.offen.clear(); resteFuer = null; motor.zeichen = motor.ms = 0; },
+  zurProbe(rechner: Rechner | null) { ersatz = rechner; laufzeit?.stop(); laufzeit = null; wacht.langsam = wacht.laden = wacht.neu = wacht.seitNeu = 0; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.gescheitert.clear(); motor.fehler = null; ablage.grund = ""; ablage.offen.clear(); resteFuer = null; motor.zeichen = motor.ms = 0; },
 };
 
 // Kalender und Notizen: die Ansicht ist die der Familienakte (src/kalender-seite.tsx, im Rahmen). Die Hülle braucht hier nur, was

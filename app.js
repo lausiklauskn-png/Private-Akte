@@ -2247,7 +2247,7 @@ function einstZeilen(){
   const n = AK().personen.length; z('personen', 'person', 'Personen', n ? 'gruen' : 'grau', n ? `${n} ${n === 1 ? 'Person' : 'Personen'} ✓` : 'keine');
   z('copilot', 'ki', 'Co-Pilot ✦', 'grau', kiSchluesselDa() ? 'Direkt' : 'Kopieren');
   z('sprache', 'mikro', 'Spracherkennung', 'grau', spracheDa() ? (window.PASprache ? window.PASprache.beschreibung() : 'an') : 'geht hier nicht');
-  if (t && t.bedeutung.moeglich() && bed.geladen !== null) z('bedeutung', 'lupe', 'Suche nach Bedeutung', bed.geladen ? !bedBefund().geht ? 'rot' : bedBefund().ohne || bedBefund().ablage ? 'grau' : 'gruen' : 'grau', bedStandText());
+  if (t && t.bedeutung.moeglich() && bed.geladen !== null) z('bedeutung', 'lupe', 'Suche nach Bedeutung', bed.geladen && !bedBefund().geht ? 'rot' : bed.geladen && bedGanz() ? 'gruen' : 'grau', bedStandText());
   z('farbe', 'palette', 'Farbe der Akte', 'grau', (WAHL.find(w => w[0] === (farbwahl.akte || 'auto')) || WAHL[0])[1]);
   z('leiste', 'mehr', 'Knöpfe der Leiste', 'grau', leisteEigen() ? 'eigene' : 'ab Werk');
   z('tipps', 'notiz', 'Tooltips an den Knöpfen', 'grau', s.tipps ? 'an' : 'aus', s.tipps);
@@ -2263,7 +2263,7 @@ function fEinst(){
   Promise.all([kopieLaden(), tresorZustand(), bed.phase ? null : bedPruefen()]).then(einstNeu, einstNeu);
 }
 function einstBedZeigen(){ einstNeu(); const o = $('einst-bed'); if (!o) return;
-  o.innerHTML = bed.phase || bed.fehler ? bedZeile() : bed.geladen ? !bedBefund().geht ? `<p class="hinweis" data-bed-geht-nicht>${bedBefund().frist ? 'Das Sprachmodell antwortet gerade nicht.' : 'Die Suche nach Bedeutung geht gerade nicht.'} „Finden“ sucht weiter nach den Wörtern.</p><div class="reihe"><button class="knopf gruen" data-a="bed-nochmal">Noch einmal versuchen</button></div>` : bedBefund().ohne ? `<p class="hinweis">Eingerichtet, gelesen sind ${bedBefund().gesamt - bedBefund().ohne} von ${bedBefund().gesamt} Unterlagen. Bei den übrigen zählen nur die Wörter.</p><div class="reihe"><button class="knopf hell" data-a="bed-nochmal">Noch einmal versuchen</button></div>` : `<p class="hinweis">Eingerichtet. „Finden“ findet auch, was nur dem Sinn nach passt.${bedBefund().ablage ? ' ' + ABLAGE_SATZ[bedBefund().ablage] : ''}</p>`
+  o.innerHTML = bed.phase || bed.fehler ? bedZeile() : bed.geladen ? !bedBefund().geht ? `<p class="hinweis" data-bed-geht-nicht>${bedBefund().frist ? 'Das Sprachmodell antwortet gerade nicht.' : 'Die Suche nach Bedeutung geht gerade nicht.'} „Finden“ sucht weiter nach den Wörtern.</p><div class="reihe"><button class="knopf gruen" data-a="bed-nochmal">Noch einmal versuchen</button></div>` : bedBefund().ohne ? `<p class="hinweis">Eingerichtet, gelesen sind ${bedBefund().gesamt - bedBefund().ohne} von ${bedBefund().gesamt} Unterlagen. Bei den übrigen zählen nur die Wörter.</p><div class="reihe"><button class="knopf hell" data-a="bed-nochmal">Noch einmal versuchen</button></div>` : `<p class="hinweis">Eingerichtet. „Finden“ findet auch, was nur dem Sinn nach passt.${bedBefund().gesamt ? ` Gelesen: ${bedBefund().fertig} von ${bedBefund().gesamt} Unterlagen.` : ''}${bedBefund().ablage ? ' ' + ABLAGE_SATZ[bedBefund().ablage] : ''}</p>`
     : `<div class="reihe"><button class="knopf gruen" data-a="bed-ja">Sprachmodell laden</button>${infoI('„Finden“ findet dann auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).')}</div>`; }
 const EINST_ZIEL = {
   sicherung: () => A.export(), protresor: () => A['einr-tresor'](), sprache: () => A.sprache(), hilfe: () => A.hilfe(),
@@ -2605,9 +2605,10 @@ function vorBald(){ clearTimeout(vor.zeit); vor.zeit = setTimeout(vorZeigen, 120
 const mb = n => Math.round(n / 1e6).toLocaleString('de-DE') + ' MB';
 const bedStand = () => (echt.liste || []).map(d => d.id + ':' + (d.updatedAt || d.addedAt || '')).join('|');
 /* Nur „an ✓“, wenn die Suche nach Bedeutung zuletzt auch ging (0.9.71). */
-const bedBefund = () => (T() && T().bedeutung.befund ? T().bedeutung.befund() : { geht:true, frist:false, ohne:0, gesamt:0 });
-const bedStandText = () => { const b = bedBefund(); return bed.phase ? 'lädt …' : !bed.geladen ? 'aus' : !b.geht ? 'geht gerade nicht?' : b.ohne ? `${b.gesamt - b.ohne} von ${b.gesamt}` : b.ablage ? (b.ablage === 'voll' ? 'Speicher voll' : 'speichert nicht') : 'an ✓'; };
-A['bed-nochmal'] = () => { bed.fehler = ''; if (s.frage) bedSuchen(); else bedVorrechnen(0, true); if ($('einst-bed')) toast('Versucht es noch einmal …'); };
+const bedBefund = () => (T() && T().bedeutung.befund ? T().bedeutung.befund() : { geht:true, frist:false, ohne:0, gesamt:0, fertig:0 });
+const bedStandText = () => { const b = bedBefund(); return bed.phase ? 'lädt …' : !bed.geladen ? 'aus' : !b.geht ? 'geht gerade nicht?' : !b.gesamt ? 'an' : b.fertig < b.gesamt ? `${b.fertig} von ${b.gesamt}` : b.ablage ? (b.ablage === 'voll' ? 'Speicher voll' : 'speichert nicht') : `alle ${b.gesamt} ✓`; }; // „bereit“ nur mit Zahl
+const bedGanz = () => { const b = bedBefund(); return b.geht && b.gesamt > 0 && b.fertig === b.gesamt && !b.ablage; };
+A['bed-nochmal'] = async () => { const z = await T().bedeutung.zustand().catch(() => null); if (z && !z.geladen) { bed.geladen = false; return A['bed-ja'](); } /* nur wenn das Modell wirklich fehlt, wird geladen – sonst geht es auch ohne Netz */ bed.fehler = ''; if (s.frage) bedSuchen(); else bedVorrechnen(0, true); if ($('einst-bed')) toast('Versucht es noch einmal …'); };
 const BED_FEHLER = { APP_OFFLINE:'Das Internet ist ausgeschaltet.', MODEL_CHECKSUM:'Eine geladene Datei war beschädigt. Bitte noch einmal.', CANCELLED:'' };
 /* Lässt sich das Gelesene nicht speichern (Speicher voll oder defekt), rechnet die Suche im Arbeitsspeicher weiter; gesagt wird es einmal je Start, in den Einstellungen steht es, solange es gilt (0.9.71). */
 const ABLAGE_SATZ = { voll:'Der Speicher ist voll. Die Suche geht trotzdem, das Gelesene bleibt aber nur, bis du die App schließt.', defekt:'Das Gelesene lässt sich gerade nicht speichern. Die Suche geht trotzdem, nach dem Schließen der App liest sie neu.' };
@@ -2619,7 +2620,7 @@ function bedZeileOhne(){
   if (bed.phase === 'laden') { const p = Math.min(100, Math.round(100 * bed.fertig / (bed.gesamt || 1)));
     return `<div class="bedzeile" role="status"><span>Lädt das Sprachmodell … ${mb(bed.fertig)} von rund ${mb(bed.gesamt)}${bed.quelle ? ` · von ${esc(bed.quelle)}` : ''}</span><progress max="100" value="${p}"></progress><button class="knopf hell klein" data-a="bed-stopp">Abbrechen</button></div>`; }
   if (bed.phase === 'lesen') return `<div class="bedzeile" role="status"><span>Liest deine Unterlagen …${bed.gesamt ? ` ${bed.fertig} von ${bed.gesamt}` : ''}</span><progress ${bed.gesamt ? `max="${bed.gesamt}" value="${bed.fertig}"` : ''}></progress></div>`;
-  if (bed.fehler) return `<div class="bedzeile fehler" role="status"><span>${esc(bed.fehler)}</span><button class="knopf hell klein" data-a="bed-ja">Noch einmal</button><button class="knopf hell klein" data-a="bed-nein">Schließen</button></div>`;
+  if (bed.fehler) return `<div class="bedzeile fehler" role="status"><span>${esc(bed.fehler)}</span><button class="knopf hell klein" data-a="${bed.geladen ? 'bed-nochmal' : 'bed-ja'}">Noch einmal</button><button class="knopf hell klein" data-a="bed-nein">Schließen</button></div>`;
   if (bed.geladen && !bed.sucht && !bed.wartet && bed.frage && s.frage) { const b = bedBefund(); if (b.ohne) return `<div class="bedzeile" role="status" data-bed-ohne><span>Nach Bedeutung durchsucht: ${b.gesamt - b.ohne} von ${b.gesamt} Unterlagen. Bei ${b.ohne === 1 ? 'einer' : b.ohne} ging es nicht, dort zählen nur die Wörter.</span><button class="knopf hell klein" data-a="bed-nochmal">Noch einmal</button></div>`; }
   if (bed.geladen) return bed.sucht || bed.wartet ? `<div class="bedzeile still" role="status"><span>${bed.sucht ? bedSatz() : ''}</span>${bed.wartet ? `<button class="knopf klein" data-a="treffer-zeigen">${bed.wartet} ${bed.wartet === 1 ? 'weiterer' : 'weitere'} Treffer · zeigen</button>` : ''}</div>` : '';
   if (!bed.frage) return '';
