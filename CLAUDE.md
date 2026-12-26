@@ -55,6 +55,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   nach einem Update ohne Worker bis zu 10 Minuten lang die alte (an 0.9.70 nachgestellt). Jetzt trägt `rahmen/kalender/index.html` die Fassung – **bei jeder neuen Fassung mit erhöhen**, `test-native` prüft es. Kleines Zeichen (`logo-basic-120.webp`, 3 statt 22 KB), Glocke erst
   nach dem ersten Bild (`nachDemBild`, mit Frist für den Hintergrund). Probe `tests/start-0971.cjs` 17 (GEGEN=1…5 → rot), Job `gegenproben (ablegen)`, Fotos `docs/vorschau/start-0971/`. **Nicht gebaut:** Tresor nach der Oberfläche laden (Hauptinhalt 2,5 statt 5,5 s),
   `tresor.js` teilen, `noindex` (SEO 63) → `docs/VORSCHLAG_2026-12-26_START-WEB-SCHNELLER.md`.
+- **Stand 26.12.2026:** die drei Punkte sind gebaut, voller Lauf aller Proben auf `97ae778c` grün (108 Läufe). Offen: Filter der Bank-Mitteilungen (mit HS-GELD), Antwort zum Vorschlag für den Start.
 - Probe `tests/organizer-hartes-ende-0971.cjs` 7 (echter Organizer im Rahmen, Ordner in Node nachgestellt; GEGEN=1, 2 → rot; gegen 0.9.70: 3 rot), Job `gegenproben (uebergabe)`. Am Gerät ungeprüft.
 
 ## Gerätetest 0.9.69 → 0.9.70 (25.12.2026, HS-WPP) – Zweig `claude/pa-0970-vorbereitung` (PR #286), Fassung 0.9.70 (Code 160), **veröffentlicht 26.12.2026** Android und Windows (Läufe 51867908383, 51870456744, ausgelöst von HS-NEU), Nachweis `docs/VEROEFFENTLICHUNG-0.9.70.md`, nicht erneut ausgeben; nächste 0.9.71 – Code 161
