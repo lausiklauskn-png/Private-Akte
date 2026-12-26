@@ -2247,7 +2247,7 @@ function einstZeilen(){
   const n = AK().personen.length; z('personen', 'person', 'Personen', n ? 'gruen' : 'grau', n ? `${n} ${n === 1 ? 'Person' : 'Personen'} ✓` : 'keine');
   z('copilot', 'ki', 'Co-Pilot ✦', 'grau', kiSchluesselDa() ? 'Direkt' : 'Kopieren');
   z('sprache', 'mikro', 'Spracherkennung', 'grau', spracheDa() ? (window.PASprache ? window.PASprache.beschreibung() : 'an') : 'geht hier nicht');
-  if (t && t.bedeutung.moeglich() && bed.geladen !== null) z('bedeutung', 'lupe', 'Suche nach Bedeutung', bed.geladen ? 'gruen' : 'grau', bed.phase ? 'lädt …' : bed.geladen ? 'an ✓' : 'aus');
+  if (t && t.bedeutung.moeglich() && bed.geladen !== null) z('bedeutung', 'lupe', 'Suche nach Bedeutung', bed.geladen ? !bedBefund().geht ? 'rot' : bedBefund().ohne ? 'grau' : 'gruen' : 'grau', bedStandText());
   z('farbe', 'palette', 'Farbe der Akte', 'grau', (WAHL.find(w => w[0] === (farbwahl.akte || 'auto')) || WAHL[0])[1]);
   z('leiste', 'mehr', 'Knöpfe der Leiste', 'grau', leisteEigen() ? 'eigene' : 'ab Werk');
   z('tipps', 'notiz', 'Tooltips an den Knöpfen', 'grau', s.tipps ? 'an' : 'aus', s.tipps);
@@ -2263,7 +2263,7 @@ function fEinst(){
   Promise.all([kopieLaden(), tresorZustand(), bed.phase ? null : bedPruefen()]).then(einstNeu, einstNeu);
 }
 function einstBedZeigen(){ einstNeu(); const o = $('einst-bed'); if (!o) return;
-  o.innerHTML = bed.phase || bed.fehler ? bedZeile() : bed.geladen ? '<p class="hinweis">Eingerichtet. „Finden“ findet auch, was nur dem Sinn nach passt.</p>'
+  o.innerHTML = bed.phase || bed.fehler ? bedZeile() : bed.geladen ? !bedBefund().geht ? `<p class="hinweis" data-bed-geht-nicht>${bedBefund().frist ? 'Das Sprachmodell antwortet gerade nicht.' : 'Die Suche nach Bedeutung geht gerade nicht.'} „Finden“ sucht weiter nach den Wörtern.</p><div class="reihe"><button class="knopf gruen" data-a="bed-nochmal">Noch einmal versuchen</button></div>` : bedBefund().ohne ? `<p class="hinweis">Eingerichtet, gelesen sind ${bedBefund().gesamt - bedBefund().ohne} von ${bedBefund().gesamt} Unterlagen. Bei den übrigen zählen nur die Wörter.</p><div class="reihe"><button class="knopf hell" data-a="bed-nochmal">Noch einmal versuchen</button></div>` : '<p class="hinweis">Eingerichtet. „Finden“ findet auch, was nur dem Sinn nach passt.</p>'
     : `<div class="reihe"><button class="knopf gruen" data-a="bed-ja">Sprachmodell laden</button>${infoI('„Finden“ findet dann auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).')}</div>`; }
 const EINST_ZIEL = {
   sicherung: () => A.export(), protresor: () => A['einr-tresor'](), sprache: () => A.sprache(), hilfe: () => A.hilfe(),
@@ -2604,6 +2604,10 @@ function vorBald(){ clearTimeout(vor.zeit); vor.zeit = setTimeout(vorZeigen, 120
    Geladen und gerechnet wird über tresor.js mit den Teilen der Familienakte. ---------- */
 const mb = n => Math.round(n / 1e6).toLocaleString('de-DE') + ' MB';
 const bedStand = () => (echt.liste || []).map(d => d.id + ':' + (d.updatedAt || d.addedAt || '')).join('|');
+/* Nur „an ✓“, wenn die Suche nach Bedeutung zuletzt auch ging (0.9.71). */
+const bedBefund = () => (T() && T().bedeutung.befund ? T().bedeutung.befund() : { geht:true, frist:false, ohne:0, gesamt:0 });
+const bedStandText = () => { const b = bedBefund(); return bed.phase ? 'lädt …' : !bed.geladen ? 'aus' : !b.geht ? 'geht gerade nicht?' : b.ohne ? `${b.gesamt - b.ohne} von ${b.gesamt}` : 'an ✓'; };
+A['bed-nochmal'] = () => { bed.fehler = ''; if (s.frage) bedSuchen(); else bedVorrechnen(0, true); if ($('einst-bed')) toast('Versucht es noch einmal …'); };
 const BED_FEHLER = { APP_OFFLINE:'Das Internet ist ausgeschaltet.', MODEL_CHECKSUM:'Eine geladene Datei war beschädigt. Bitte noch einmal.', CANCELLED:'' };
 function bedZeile(){
   if (!T() || !T().bedeutung.moeglich() || bed.geladen === null) return '';
@@ -2611,6 +2615,7 @@ function bedZeile(){
     return `<div class="bedzeile" role="status"><span>Lädt das Sprachmodell … ${mb(bed.fertig)} von rund ${mb(bed.gesamt)}${bed.quelle ? ` · von ${esc(bed.quelle)}` : ''}</span><progress max="100" value="${p}"></progress><button class="knopf hell klein" data-a="bed-stopp">Abbrechen</button></div>`; }
   if (bed.phase === 'lesen') return `<div class="bedzeile" role="status"><span>Liest deine Unterlagen …${bed.gesamt ? ` ${bed.fertig} von ${bed.gesamt}` : ''}</span><progress ${bed.gesamt ? `max="${bed.gesamt}" value="${bed.fertig}"` : ''}></progress></div>`;
   if (bed.fehler) return `<div class="bedzeile fehler" role="status"><span>${esc(bed.fehler)}</span><button class="knopf hell klein" data-a="bed-ja">Noch einmal</button><button class="knopf hell klein" data-a="bed-nein">Schließen</button></div>`;
+  if (bed.geladen && !bed.sucht && !bed.wartet && bed.frage && s.frage) { const b = bedBefund(); if (b.ohne) return `<div class="bedzeile" role="status" data-bed-ohne><span>Nach Bedeutung durchsucht: ${b.gesamt - b.ohne} von ${b.gesamt} Unterlagen. Bei ${b.ohne === 1 ? 'einer' : b.ohne} ging es nicht, dort zählen nur die Wörter.</span><button class="knopf hell klein" data-a="bed-nochmal">Noch einmal</button></div>`; }
   if (bed.geladen) return bed.sucht || bed.wartet ? `<div class="bedzeile still" role="status"><span>${bed.sucht ? bedSatz() : ''}</span>${bed.wartet ? `<button class="knopf klein" data-a="treffer-zeigen">${bed.wartet} ${bed.wartet === 1 ? 'weiterer' : 'weitere'} Treffer · zeigen</button>` : ''}</div>` : '';
   if (!bed.frage) return '';
   return `<div class="bedzeile" id="bed-frage"><span><b>Auch nach Bedeutung suchen?</b> Dann findet „Finden“ auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).</span><button class="knopf klein" data-a="bed-ja">Ja</button><button class="knopf hell klein" data-a="bed-nein">Nein</button></div>`;
@@ -2622,10 +2627,10 @@ function bedSatz(){ const b = bed.bereiche.map(esc).join(' und '); if (bed.lage)
   return `${b ? `Zuerst in ${b} gesucht` : 'Erste Treffer stehen da'} · Rest läuft${bedRest()}. Du kannst weiterarbeiten.`; }
 /* Vorrechnen ohne Frage (0.9.70): nach dem Öffnen und nach dem Ablegen, damit die erste Suche nicht warten muss. Nie während Ablegen oder Sichern, nicht im Akkubetrieb unter 30 %. */
 const bedPause = () => ord.laeuft || sichLauf.an || echt.laeuft || bed.akkuLeer || bed.halt;
-let bedVorUhr = 0; function bedVorrechnen(ab = 20000){ clearTimeout(bedVorUhr); bedVorUhr = setTimeout(async () => { if (!bed.geladen || bed.phase || bed.sucht || !T() || !echt.liste || !echt.liste.length || !T().bedeutung.vorrechnen) return;
+let bedVorUhr = 0; function bedVorrechnen(ab = 20000, neu = false){ clearTimeout(bedVorUhr); bedVorUhr = setTimeout(async () => { if (!bed.geladen || bed.phase || bed.sucht || !T() || !echt.liste || !echt.liste.length || !T().bedeutung.vorrechnen) return;
   if (bedPause()) return bedVorrechnen(ab); try { const a = navigator.getBattery && await navigator.getBattery(); bed.akkuLeer = !!a && !a.charging && a.level < 0.3; if (bed.akkuLeer) return bedVorrechnen(600000);
     const hg = a && a.charging ? hintergrund('suchen', 'Private Akte bereitet die Suche vor', () => { bed.halt = true; hg.ende(); }) : null, u = hg && setInterval(() => { const r = T().bedeutung.rest(); if (r) hg.stand(`noch ${r.offen} von ${r.gesamt}`, r.gesamt - r.offen, r.gesamt); }, 5000); // bei dunklem Bildschirm nur am Ladegerät
-    try { await T().bedeutung.vorrechnen(bedStand()); } finally { if (hg) { clearInterval(u); hg.ende(); } } } catch { /* die nächste Frage rechnet weiter */ } }, ab); }
+    try { await T().bedeutung.vorrechnen(bedStand(), neu); einstBedZeigen(); } finally { if (hg) { clearInterval(u); hg.ende(); } } } catch { /* die nächste Frage rechnet weiter */ } }, ab); }
 function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); einstBedZeigen(); trefferSetzen(); }
 /* Die Liste springt nicht (0.9.70): wer schon gerollt oder in die Treffer getippt hat, behält sie; was dazukam, steht als „n weitere Treffer · zeigen“ da. */
 function trefferSetzen(jetzt){ const t = $('trefferort'); if (!t || !s.frage) return; const neu = treffer(), ids = h => [...h.matchAll(/data-a="echt-auf" data-id="([^"]+)"/g)].map(m => m[1]);
@@ -2642,8 +2647,8 @@ async function bedSuchen(){
   const zwischen = (h, info) => { if (!gilt()) return; bed.treffer = h; bed.zu = frage; bed.bereiche = info.bereiche; bed.stufe = info.stufe; const bild = $('trefferort') ? treffer() : ''; if (bild !== gezeigt) { gezeigt = bild; bedZeigen(); } else { const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } }; // steht dasselbe da, bleibt die Liste, wie sie ist
   const takt = setInterval(() => { const l = T().bedeutung.lage ? T().bedeutung.lage() : ''; if (!gilt()) return; bed.lage = l; const o = $('bedort'), z = bedZeile(); if (o && o.dataset.z !== z) { o.dataset.z = z; o.innerHTML = z; } }, 700); // nur die Zeile, nicht die ganze Trefferliste
   try { const h = await T().bedeutung.suchen(frage, bedStand(), { weiter:gilt, zwischen }); if (!gilt()) return; bed.treffer = h; bed.zu = frage; }
-  catch (e) { if (!gilt()) return; bed.treffer = []; bed.zu = ''; bed.fehler = 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
-  finally { clearInterval(takt); clearInterval(hgUhr); hg.ende(); if (bed.nr === nr) { bed.lage = ''; bed.sucht = false; if (s.frage === frage || !s.frage) bedZeigen(); else bedVorrechnen(3000); } }
+  catch (e) { if (!gilt()) return; bed.treffer = e && e.treffer || []; bed.zu = frage; bed.fehler = e && e.message === 'SUCHE_FRIST' ? 'Das Sprachmodell antwortet nicht. Die Wörter gelten.' : 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
+  finally { clearInterval(takt); clearInterval(hgUhr); hg.ende(); if (bed.nr === nr) { bed.lage = ''; bed.sucht = false; einstBedZeigen(); if (s.frage === frage || !s.frage) bedZeigen(); else bedVorrechnen(3000); } }
   const l = bed.treffer; if (bed.zu === frage && T().bedeutung.seiten && await T().bedeutung.seiten([...l.filter(h => h.imText), ...l.filter(h => !h.imText && h.naehe !== null).sort((a, b) => b.naehe - a.naehe)], () => bed.zu === frage && s.frage === frage) && bed.zu === frage) bedZeigen(); // die Seiten kommen nach
 }
 A['bed-nein'] = () => { bed.frage = false; bed.fehler = ''; bedZeigen(); };

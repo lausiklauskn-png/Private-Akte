@@ -904,7 +904,17 @@ const sage = () => (window as unknown as { SbkimMatch: { queryLocal: (text: stri
 let eingehaengt = false, laufzeit: MeaningRuntime | null = null, ersatz: Rechner | null = null;
 let korpus: { stand: string; abschnitte: Abschnitt[]; mitte: Float32Array | null; unterlagen: number; ohneInhalt: number } | null = null;
 const einhaengen = () => { if (!eingehaengt) { browserModelleEinhaengen(browserModelle as never); eingehaengt = true; } };
-const rechnenRoh: Rechner = (text) => ersatz ? ersatz(text) : (laufzeit ||= new MeaningRuntime()).embed(text, MODELL);
+/** Sage verpackt den Fehler der Frage in einen eigenen Satz; der Grund steht dann darin. */
+const istFrist = (e: unknown) => /SUCHE_FRIST/.test(String((e as Error | null)?.message || ""));
+/* Frist je Rechnung (0.9.71, Fund im Rezeptbuch): antwortet das Sprachmodell nie, endete „Sucht …“ nie. Beim ersten Mal wird es erst in den Speicher geladen, das darf dauern. Gezählt werden wache Sekunden – im
+   Hintergrund eingefroren zählt nichts. Danach ein frischer Rechner, sonst hinge auch der nächste Versuch. */
+let rechnetSchon = false;
+const fristSek = () => (globalThis as { __sucheFrist?: number }).__sucheFrist ?? (rechnetSchon ? 60 : 240);
+const rechnenRoh: Rechner = (text) => new Promise((ja, nein) => {
+  let wach = 0, zuletzt = Date.now(); const grenze = fristSek(), uhr = setInterval(() => { const jetzt = Date.now(); wach += Math.min(jetzt - zuletzt, 2000) / 1000; zuletzt = jetzt; if (wach < grenze) return;
+    clearInterval(uhr); if (!ersatz) { try { laufzeit?.stop(); } catch { /* war schon zu Ende */ } laufzeit = null; rechnetSchon = false; } nein(new Error("SUCHE_FRIST")); }, Math.min(1000, grenze * 250));
+  Promise.resolve().then(() => ersatz ? ersatz(text) : (laufzeit ||= new MeaningRuntime()).embed(text, MODELL)).then((v) => { rechnetSchon = true; clearInterval(uhr); ja(v); }, (f) => { clearInterval(uhr); nein(f); });
+});
 let frageGemerkt: { text: string; vec: Promise<Float32Array> } | null = null; // dieselbe Frage wird je Zwischenstand gebraucht, gerechnet wird sie einmal
 const rechnen: Rechner = (text) => { if (!text.startsWith("query: ")) return rechnenRoh(text); if (frageGemerkt?.text !== text) { const vec = rechnenRoh(text); frageGemerkt = { text, vec }; vec.catch(() => { frageGemerkt = null; }); } return frageGemerkt!.vec; };
 // Sage Modul 04 holt den Vektor der Frage über window.SbkimEmbedding.embedQuery; hier liefert ihn der Rechner der Familienakte
@@ -981,19 +991,24 @@ async function teileLesenJetzt(stand: string) {
   return teileStand = { stand, teile, unterlagen: docs.length, ohneInhalt, bereich: new Map(docs.map((d) => [d.id, normalizeFamilySearch(d.category || "")])) };
 }
 /** Der eine Rechenlauf: Frage und Vorrechnen teilen ihn sich. `vorn` = Unterlagen, die zuerst drankommen; `pause` = gerade nicht rechnen (Ablegen, Sichern). */
-const motor = { vorn: new Set<string>(), fragen: 0, pause: () => false, laeuft: null as Promise<void> | null, zeichen: 0, ms: 0, fehler: null as unknown };
+const motor = { gescheitert: new Map<string, string>(), vorn: new Set<string>(), fragen: 0, pause: () => false, laeuft: null as Promise<void> | null, zeichen: 0, ms: 0, fehler: null as unknown };
 const stufeVon = (t: Teil) => (t.n ? 2 : 0) + (motor.vorn.has(t.id) ? 0 : 1);
-const offeneTeile = (s: { teile: Teil[] }) => s.teile.filter((t) => !vektoren.has(t.key));
+const offeneTeile = (s: { teile: Teil[] }) => s.teile.filter((t) => !vektoren.has(t.key) && !motor.gescheitert.has(t.key));
+/* Scheitert ein Abschnitt, geht es mit den übrigen weiter (0.9.71); gezählt und gesagt wird er, und die nächste Frage versucht ihn wieder. Erst wenn gar nichts geht, ist die Suche nach Bedeutung gescheitert. */
+const FEHL_REIHE = 3;
 /** Was noch zu rechnen ist, mit Restzeit in Minuten (nach dem gemessenen Tempo je Zeichen; null, solange nichts gemessen ist) */
 function rechenStand() { const s = teileStand; if (!s) return null; const offen = offeneTeile(s), rest = offen.reduce((n, t) => n + t.text.length, 0); return { offen: offen.length, gesamt: s.teile.length, minuten: motor.zeichen > 1000 ? rest / motor.zeichen * motor.ms / 60000 : null }; }
 function rechenLauf(nebenher: boolean) {
   return motor.laeuft ||= (async () => {
-    motor.fehler = null; const db = await vektorDb();
+    motor.fehler = null; let reihe = 0; const db = await vektorDb();
     try {
       for (;;) {
-        if (motor.pause() && !(motor.fragen && teileStand?.teile.some((t) => !vektoren.has(t.key) && !stufeVon(t)))) { /* die erste Stufe einer Frage geht vor */ await new Promise((r) => setTimeout(r, 500)); if (nebenher && !motor.fragen && !teileStand) return; continue; }
-        const s = teileStand; if (!s) return; let best: Teil | null = null, b = 9; for (const t of s.teile) if (!vektoren.has(t.key)) { const r = stufeVon(t); if (r < b) { best = t; b = r; if (!b) break; } }
-        if (!best) return; const t0 = performance.now(); await vektorZu(best.key, best.text, db); motor.ms += performance.now() - t0; motor.zeichen += best.text.length;
+        if (motor.pause() && !(motor.fragen && teileStand && offeneTeile(teileStand).some((t) => !stufeVon(t)))) { /* die erste Stufe einer Frage geht vor */ await new Promise((r) => setTimeout(r, 500)); if (nebenher && !motor.fragen && !teileStand) return; continue; }
+        const s = teileStand; if (!s) return; let best: Teil | null = null, b = 9; for (const t of s.teile) if (!vektoren.has(t.key) && !motor.gescheitert.has(t.key)) { const r = stufeVon(t); if (r < b) { best = t; b = r; if (!b) break; } }
+        if (!best) return; const t0 = performance.now();
+        try { await vektorZu(best.key, best.text, db); reihe = 0; }
+        catch (e) { if (istFrist(e) || (e as Error)?.name === "AbortError" /* Rechner angehalten, der Abschnitt kann nichts dafür */ || (globalThis as { __sucheFehlAlt?: boolean }).__sucheFehlAlt) throw e; motor.gescheitert.set(best.key, best.id); if (++reihe >= FEHL_REIHE || !offeneTeile(s).length && !s.teile.some((t) => vektoren.has(t.key))) throw e; continue; }
+        motor.ms += performance.now() - t0; motor.zeichen += best.text.length;
         if (!motor.fragen) await new Promise((r) => setTimeout(r, 0));
       }
     } catch (e) { motor.fehler = e; } finally { db.close(); }
@@ -1073,6 +1088,7 @@ const bedeutung = {
     // zuerst: der Bereich, zu dem die Frage passt, und alles, worin ein Wort der Frage steht
     const namen = bereicheZu(frage), bereiche = namen.filter((b) => [...s.bereich.values()].includes(normalizeFamilySearch(b))), in_ = new Set(bereiche.map(normalizeFamilySearch)), w = teilWoerter(frage).map((x) => normalizeFamilySearch(x)).filter((x) => x.length > 3);
     if (!(globalThis as { __sucheReiheAlt?: boolean }).__sucheReiheAlt) motor.vorn = new Set(s.teile.filter((t) => in_.has(s.bereich.get(t.id) || "") || !t.n && w.some((x) => normalizeFamilySearch(t.text).includes(x))).map((t) => t.id));
+    motor.gescheitert.clear(); motor.fehler = null; // jede Frage ist ein neuer Versuch
     motor.fragen++;
     try {
       if (o.zwischen) { korpusJetzt(s); o.zwischen(await bedeutung.rang(frage, s), { bereiche, stufe: -1 }); } // was schon gerechnet ist, sofort
@@ -1082,16 +1098,19 @@ const bedeutung = {
         if (o.zwischen && (jetzt > stufe || performance.now() - zuletzt > 15000)) { stufe = jetzt; zuletzt = performance.now(); korpusJetzt(s); const h = await bedeutung.rang(frage, s); if (!weiter()) break; o.zwischen(h, { bereiche, stufe }); }
         await Promise.race([rechenLauf(false), new Promise((r) => setTimeout(r, 300))]); if (motor.fehler) throw motor.fehler;
       }
+      if (!weiter()) return []; korpusJetzt(s); return await bedeutung.rang(frage, s);
+    } catch (e) { // was die Wörter im gelesenen Text treffen, gilt weiter – das braucht kein Sprachmodell
+      let worte: Awaited<ReturnType<typeof bedeutung.rang>> = []; try { korpusJetzt(s); worte = await bedeutung.rang(frage, s, true); } catch { /* dann nur die Wortsuche der Akte */ }
+      const grund = istFrist(e) ? new Error("SUCHE_FRIST") : new Error(String((e as Error)?.message || e)); motor.fehler ||= grund; throw Object.assign(grund, { treffer: worte });
     } finally { motor.fragen--; }
-    if (!weiter()) return []; korpusJetzt(s); return bedeutung.rang(frage, s);
   },
   /** Vorrechnen ohne Frage, solange die App offen ist (nach dem Öffnen, nach großem Ablegen). Eine Frage geht vor. */
-  async vorrechnen(stand: string) { einhaengen(); await teileLesen(stand); await rechenLauf(true); },
+  async vorrechnen(stand: string, neu = false) { einhaengen(); if (neu) { motor.gescheitert.clear(); motor.fehler = null; } await teileLesen(stand); await rechenLauf(true); },
   pause(f: () => boolean) { motor.pause = f; },
   rest: () => rechenStand(), bereicheZu,
-  async rang(frage: string, s: NonNullable<typeof teileStand>) {
-    const k = korpus!, text = frage.slice(0, 500), rang = k.abschnitte.length ? await sage().queryLocal(text, k.abschnitte.length, { corpus: k.abschnitte, hybrid: true }) : [];
-    const frageVec = k.mitte ? await rechnen("query: " + text) : null;
+  async rang(frage: string, s: NonNullable<typeof teileStand>, nurWorte = false) {
+    const k = korpus!, text = frage.slice(0, 500), rang = k.abschnitte.length && !nurWorte ? await sage().queryLocal(text, k.abschnitte.length, { corpus: k.abschnitte, hybrid: true }) : [];
+    const frageVec = k.mitte && !nurWorte ? await rechnen("query: " + text) : null;
     // imText: alle Inhaltswörter der Frage stehen in einem Abschnitt der Unterlage (auch im gelesenen PDF) – ein Wort-Treffer im Inhalt.
     const woerter = teilWoerter(text).map(normalizeFamilySearch).filter(Boolean);
     const rohWoerter = teilWoerter(text);
@@ -1109,7 +1128,7 @@ const bedeutung = {
         da.imText ||= hier; da.roh = Math.max(da.roh, t.score); da.wort ||= t.bm25 > 0; if (naehe !== null) da.naehe = Math.max(da.naehe ?? -1, naehe); }
     }
     // Im Text stehen kann ein Wort auch dort, wo die Bedeutung noch nicht gerechnet ist
-    for (const t of s.teile) { if (vektoren.has(t.key)) continue; await luft(); if (!steht(t as unknown as Abschnitt)) continue; const g = 3 - Math.min(1, (engsteStelle(t.text, rohWoerter)?.spanne ?? 1600) / 1600), da = je.get(t.id);
+    for (const t of s.teile) { if (vektoren.has(t.key) && !nurWorte) continue; await luft(); if (!steht(t as unknown as Abschnitt)) continue; const g = 3 - Math.min(1, (engsteStelle(t.text, rohWoerter)?.spanne ?? 1600) / 1600), da = je.get(t.id);
       if (!da) je.set(t.id, { id: t.id, naehe: null, roh: 0, wort: true, imText: true, ort: t.text, ortNaehe: g }); else { da.imText = true; if (g > da.ortNaehe) { da.ort = t.text; da.ortNaehe = g; } } }
     // Fundstelle und Seite nur für das, was die Akte zeigt: die ersten 60 Treffer im Text und die zehn nächsten dem Sinn nach (0.9.69) – die Seite braucht jedes Mal die ganze Datei.
     const alle = [...je.values()], zeigen = new Set([...alle.filter((e) => e.imText).slice(0, 60), ...alle.filter((e) => !e.imText && (e.naehe ?? -1) >= 0.1).sort((a, b) => b.naehe! - a.naehe!).slice(0, 10)]);
@@ -1127,9 +1146,11 @@ const bedeutung = {
   /** Was zuletzt gelesen wurde: Zahl der Unterlagen, wie viele davon ohne lesbaren Inhalt (nur Titel, Bereich, Notiz), Abschnitte. */
   /** Was gerade geschieht, solange gelesen oder gerechnet wird (leer = nichts). */
   lage: () => leseLage(),
+  /** Wie es um die Suche nach Bedeutung steht (0.9.71): `geht` = false, wenn zuletzt gar nichts ging; `ohne` = Unterlagen mit einem gescheiterten Abschnitt. */
+  befund: () => ({ geht: !motor.fehler, frist: istFrist(motor.fehler), ohne: new Set(motor.gescheitert.values()).size, gesamt: teileStand?.unterlagen ?? 0 }),
   gelesen: () => korpus ? { unterlagen: korpus.unterlagen, ohneInhalt: korpus.ohneInhalt, abschnitte: korpus.abschnitte.length } : null,
   /** Nur für die Klick-Probe: ein gestellter Rechner statt des Sprachmodells (das die Probe nicht laden kann). */
-  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.zeichen = motor.ms = 0; },
+  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.gescheitert.clear(); motor.fehler = null; motor.zeichen = motor.ms = 0; },
 };
 
 // Kalender und Notizen: die Ansicht ist die der Familienakte (src/kalender-seite.tsx, im Rahmen). Die Hülle braucht hier nur, was
