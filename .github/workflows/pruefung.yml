@@ -170,7 +170,7 @@ jobs:
           node tests/gegenprobe.mjs dateinamen-0964 1 2 || s=1
           node tests/gegenprobe.mjs rollen-0967 1 || s=1
           node tests/gegenprobe.mjs organizer-maske-0961 1 || s=1
-          node tests/gegenprobe.mjs recht-0966 1 2 || s=1
+          node tests/gegenprobe.mjs recht-0966 1 2 3 || s=1
           node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           BASIS=http://127.0.0.1:8766/ node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           node tests/gegenprobe.mjs brain-ki-maske-0966 1 || s=1

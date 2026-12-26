@@ -1004,6 +1004,7 @@ const A = {
    <div class="logos"><figure><img src="./bilder/logo-basic-rund.png" alt="Zeichen der Basic-Fassung auf Weiß">Basic<br>diese Web-App</figure><figure><img src="./bilder/logo-pro-rund.png" alt="Zeichen der Pro-Fassung mit buntem Rand">Pro<br>bunter Rand</figure></div>
    <label class="schalter"><input type="checkbox" data-tippwahl ${s.tipps?'checked':''}> Tooltips an den Knöpfen anzeigen</label>
    <p style="font-size:13.5px"><a href="./rechtliches.html">Impressum, Datenschutz, Haftungsausschluss, Lizenz &amp; Copyright</a></p>
+   <p class="hinweis" data-privat>Für die private Nutzung gedacht: für deine eigenen Unterlagen und die deiner Familie. Für Kunden- oder Personaldaten ist diese App nicht gemacht.</p>
    <p class="hinweis">Fassung ${FASSUNG}</p>`); },
  sicherung: async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(); angefangenLaden().catch(() => {}); },
  viele: () => { menueZu(); fRahmen('organizer'); },
@@ -2027,7 +2028,7 @@ function fSicherung(beheben){
   fenster(`${fk('Tresor & Sicherung')}
    <section class="sich-karte" id="kopie" data-sich-karte data-stufe="${am.stufe}">
     <p class="sich-ampel s-${am.stufe}" data-sich-ampel role="status">${esc(am.satz)}</p>
-    <dl class="sich-orte"><dt>Hier arbeitest du</dt><dd data-sich-hier>${app ? 'in der App auf diesem Gerät' : 'im Browser auf diesem Gerät'} · ${n} ${n===1?'Unterlage':'Unterlagen'}</dd>
+    <dl class="sich-orte"><dt>Hier arbeitest du</dt><dd data-sich-hier>${app ? 'in der App auf diesem Gerät' : 'im Browser auf diesem Gerät'} · ${n} ${n===1?'Unterlage':'Unterlagen'}${infoI('Schalte am Gerät eine Bildschirmsperre mit PIN ein. Die Unterlagen liegen auf dem Gerät ohne eigenes Passwort der App.', 'sperre')}</dd>
      <dt>Hierhin wird gesichert</dt><dd><span data-sich-dort>${sich.unlesbar ? 'gerade nicht lesbar' : k ? esc(sichWo(k)) : 'noch kein Speicher gewählt'}</span>${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort; die App sichert von selbst, wenn sich etwas geändert hat.', 'kopie')}</dd></dl>
     ${am.ziel === 'fehlen' ? `<p class="sich-geraet" data-sich-fehlen>${SICH_FEHLEN}</p>` : ''}
     ${knoepfe}
