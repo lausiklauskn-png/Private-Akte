@@ -10,7 +10,7 @@ const E = { schluessel:'eingang-bookledgerpro|private-akte|v-3', fach:'eingang-b
   const b = await chromium.launch(), fehler = [];
   for (const [w, h] of [[360, 740], [1280, 800]]) {
     const c = await b.newContext({ viewport:{ width:w, height:h }, serviceWorkers:'block', locale:'de-DE', deviceScaleFactor:process.env.PA_FOTOS ? 2 : 1 });
-    if (GEGEN === '1') { const a = lies('app.js'), n = ersetzt(a, a.replace('r.then(x => tresorMelden(x, a[0]))', 'r')); await c.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
+    if (GEGEN === '1') { const a = lies('app.js'), n = ersetzt(a, a.replace('r.then(x => tresorMelden(x, a[0]), ', 'r.then(x => x, ')); await c.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
     if (GEGEN === '2') { const a = lies('app.js'), n = ersetzt(a, a.replace('localStorage.setItem(TRESOR_GESEHEN', 'void (0, String)(TRESOR_GESEHEN')); await c.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
     if (GEGEN === '3') { const a = lies('app.css'), n = ersetzt(a, a.replace(/^body:has\(#fensterort:not\(:empty\)\) #tresor-befund.*$/m, '')); await c.route('**/app.css*', r => r.fulfill({ contentType:'text/css', body:n })); }
     if (GEGEN === '4') { const a = lies('app.js'), n = ersetzt(a, a.replace("if (!befund.liste.length) { if (m) m.remove(); return; }", "if (!befund.liste.length) { if (m) { m.style.display = 'none'; requestAnimationFrame(() => m.remove()); } return; }")); await c.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
@@ -47,6 +47,8 @@ const E = { schluessel:'eingang-bookledgerpro|private-akte|v-3', fach:'eingang-b
     await p.evaluate(h => { localStorage.setItem('__hinweise', '[]'); }, 0); await auf(); await p.waitForTimeout(700); soll(await M.count() === 0, `${w}: ohne Hinweis keine Meldung`); await p.evaluate(() => fSicherung()); soll(await p.locator('#pro-tresor').count() === 1 && await p.locator('[data-pro-befund]').count() === 0, `${w}: hat die andere App neu geschrieben, ist auch die Zeile weg`); await p.evaluate(() => zu());
     // Auch der Weg der Steuermappe (tresor.js) geht durch dieselbe Stelle
     soll(await p.evaluate(h => { localStorage.setItem('__hinweise', JSON.stringify([h])); return window.PATresor().senden({ ziel:'bookledgerpro' }).then(r => r.stand === 'weitergegeben' && !!document.getElementById('tresor-befund')); }, { ...H, schluessel:'neu' }), `${w}: auch beim Weitergeben, die Antwort bleibt unverändert`);
+    const satz = await p.evaluate(async () => { const P = window.Capacitor.Plugins.PaTresor, alt = P.senden, aus = {}; for (const k of ['TRESOR_FACH_SCHLUESSEL_FEHLT', 'TRESOR_FACH_SCHLUESSEL_ANDERS', 'TRESOR_ANDERER']) { P.senden = async () => { throw Object.assign(new Error('Nicht weitergegeben.'), { code:k }); }; try { await window.PATresor().senden({}); } catch (e) { aus[k] = [e.message, e.code]; } } P.senden = alt; return aus; });
+    soll(/fehlt die Schlüsseldatei.*nichts geschrieben.*Kopie des Tresors/.test(satz.TRESOR_FACH_SCHLUESSEL_FEHLT[0]) && /ausgetauscht.*neu öffnen/.test(satz.TRESOR_FACH_SCHLUESSEL_ANDERS[0]) && satz.TRESOR_FACH_SCHLUESSEL_FEHLT[1] === 'TRESOR_FACH_SCHLUESSEL_FEHLT' && satz.TRESOR_ANDERER[0] === 'Nicht weitergegeben.', `${w}: fehlende oder ausgetauschte Schlüsseldatei: ein Satz, was zu tun ist`);
     await c.close();
   }
   soll(!fehler.length, 'keine Fehler auf der Seite' + (fehler.length ? ': ' + fehler.join(' | ') : ''));

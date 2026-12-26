@@ -25,9 +25,10 @@ import org.junit.Test;
 public class TresorHeilenTest {
     private static final String PW = "Passwort-Probe-2026!", EIN = "eingang-private-akte", BUCH = "eingang-bookledgerpro";
     private static byte[] inhalt(String nr) { return ("Erfundener Brief " + nr).getBytes(StandardCharsets.UTF_8); }
-    private static File halb() throws IOException {
+    private static File halb() throws IOException { return aus("tresor-0970-halb.zip"); }
+    private static File aus(String zip) throws IOException {
         File ort = Files.createTempDirectory("tresor-halb").toFile();
-        try (ZipInputStream z = new ZipInputStream(Objects.requireNonNull(TresorHeilenTest.class.getResourceAsStream("/tresor-0970-halb.zip")))) {
+        try (ZipInputStream z = new ZipInputStream(Objects.requireNonNull(TresorHeilenTest.class.getResourceAsStream("/" + zip)))) {
             for (ZipEntry e; (e = z.getNextEntry()) != null; ) { Path p = ort.toPath().resolve(e.getName()).normalize(); assertTrue(p.startsWith(ort.toPath())); if (e.isDirectory()) Files.createDirectories(p); else { Files.createDirectories(p.getParent()); Files.copy(z, p); } }
         }
         return ort;
@@ -90,6 +91,25 @@ public class TresorHeilenTest {
         TresorBefund.oeffnen(new DateiAblage(ort), PW).close();
         try { TresorBefund.oeffnen(new DateiAblage(ort), "Ganz-anderes-2026!"); fail(); } catch (IOException e) { assertTrue(TresorBefund.nochmal(e).contains("versuche das vorherige")); }
         assertNull(TresorBefund.nochmal(new IOException("TRESOR_ORDNER_NICHT_ERREICHBAR")));
+    }
+
+    /** Heiler Bestand aus 0.9.70: öffnen, holen, abhaken, in alle drei Fächer weitergeben. Vorhandenes bleibt Byte für Byte, auch die Schlüssel der Fächer. */
+    @Test public void bestandAus0970() throws Exception {
+        File ort = aus("tresor-0970-bestand.zip"); Map<String, String> vorher = abdruck(ort); String[] ziele = {Fach.BOOKLEDGER_APP, Fach.FAMILIENAKTE_APP, Fach.PRIVATE_BRAIN_APP};
+        akte(ort, (t, l) -> {
+            EingangLeser.Lage a = l.lage(null); assertEquals(Arrays.asList("brief-1.pdf", "brief-2.pdf", "scan-0.pdf", "scan-1.pdf"), namen(a.offen)); assertTrue(TresorBefund.hinweise(t).isEmpty()); assertTrue(TresorBefund.ohneEintrag(t).isEmpty());
+            for (Map<String, Object> m : a.offen) { Map<?, ?> v = (Map<?, ?>) m.get("vertrag"); assertArrayEquals(inhalt(String.valueOf(v.get("name")).replace(".pdf", "")), l.lesen((String) m.get("entryId"))); l.quittieren((String) m.get("entryId"), (String) v.get("sha256")); }
+            assertTrue(l.lage(null).offen.isEmpty());
+            for (String z : ziele) { sende(als(t), z, "von-hier-" + z); sende(als(t), z, "neu-" + z); } });
+        for (String z : ziele) try (TresorOrdner t = TresorOrdner.oeffnen(new DateiAblage(ort), z, PW)) { assertEquals(Arrays.asList("neu-" + z + ".pdf", "von-hier-" + z + ".pdf"), namen(als(t).offen())); }
+        Map<String, String> nachher = abdruck(ort); for (String n : vorher.keySet()) if (!n.contains("/verzeichnis/")) assertEquals(n, vorher.get(n), nachher.get(n));
+    }
+    /** Fehlt die Schlüsseldatei eines Fachs mit Inhalt oder wird sie ausgetauscht, schreibt die Akte nichts, statt einen zweiten Schlüssel zu erfinden. */
+    @Test public void nieEinZweiterSchluessel() throws Exception {
+        File ort = aus("tresor-0970-bestand.zip"); Path k = ort.toPath().resolve("Tresorordner/fach-eingang-bookledgerpro.json"), fremd = ort.toPath().resolve("Tresorordner/fach-eingang-familienakte.json"); byte[] echt = Files.readAllBytes(k);
+        akte(ort, (t, l) -> { sende(als(t), Fach.BOOKLEDGER_APP, "eins"); Files.delete(k); Map<String, String> vor = abdruck(ort); try { sende(als(t), Fach.BOOKLEDGER_APP, "zwei"); fail(); } catch (IOException e) { assertEquals("TRESOR_FACH_SCHLUESSEL_FEHLT", e.getMessage()); } assertEquals(vor, abdruck(ort)); });
+        akte(ort, (t, l) -> { try { sende(als(t), Fach.BOOKLEDGER_APP, "zwei"); fail(); } catch (IOException e) { assertEquals("TRESOR_FACH_SCHLUESSEL_FEHLT", e.getMessage()); } assertFalse(Files.exists(k)); Files.write(k, echt); sende(als(t), Fach.BOOKLEDGER_APP, "zwei"); assertEquals(3, t.eigenesVerzeichnis(BUCH).size()); });
+        assertTrue(Files.exists(fremd));
     }
 
     // ---- Vermeiden: Endet die Akte beim Weitergeben an irgendeiner schreibenden Stelle, bleibt das Fach ohne Heilen lesbar, auch für ältere Apps. Dazu muss EingangAblage das Umbenennen durchreichen.
