@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.61",
+  "datum": "2026-12-24",
+  "freigabe": "Klaus laut HS-WPP (24.12. direkt dort freigegeben); gemergt und Läufe gestartet von HS-WPP; Android und Windows",
+  "inhalt": "Gegenüber 0.4.60 (e748366d): PR #252 (dazu #251, nur Nachweis). „Alles automatisch verarbeiten“ nie für Fertiges, Stand beim Ablegen je Ziel, Ergebniszeile mit fester Zahl, Vorgang nur mit Herkunft, Werbespruch nie Absender, Konto ohne „BIC“, nie eine Frist bei Kontoauszug, Girokonto, Rechnungsabschluss und Gehaltsabrechnung (außer selbst eingetragen), Private Akte im Browser mit Stand je Datei, Namen ohne Endung. KERN_STAND 2.28.143. Fassung in den Quellen 0.4.61 (Code 101, Vorrat v82).",
+  "commit": "207ffbd5b31956d6ddbb4f26b417211e3ffce290",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.61",
+  "android": {
+    "lauf": 51657594354,
+    "datei": "Datei-Organizer-Pro-0.4.61.apk",
+    "code": 101,
+    "bytes": 88299948,
+    "sha256": "3ab693bbc6b43b2d1c12eea6fe04eeebd17ff3ecf996288aefad6679456dec21",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.61.apk"
+  },
+  "windows": {
+    "lauf": 51658748472,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.61-x64-setup.exe",
+    "bytes": 102483680,
+    "sha256": "58e7198537ee2ec430e740b7db4a030d200476536bf036487a2bfd5d3d1795b9",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.61-x64-setup.exe",
+    "github_release": "auch an v0.4.61"
+  },
+  "basic": "über Pages (main 207ffbd5)",
+  "nachgeprueft": "Release v0.4.61 per GitHub-API nachgesehen: Läufe 51657594354 (Android) und 51658748472 (Windows) success auf 207ffbd5; Tag auf demselben Commit; Asset-Größen und GitHub-Digests wie oben; Zertifikat und Installationsprobe aus den Begleitdateien am Release; Pages-Lauf auf 207ffbd5 success. Der erste Android-Lauf 51657401697 endete mit failure (laut HS-WPP vor dem Bau, weil die Android-Prüfung auf main noch nicht grün war; nichts veröffentlicht). Ohne Anmeldung nachgeprüft laut HS-WPP; der Update-Server (family-projekt.de) wurde von dieser Sitzung nicht abgerufen. Am Gerät nicht geprüft. Nicht erneut ausgeben; nächste 0.4.62 (Code 102)."
+}

@@ -13,7 +13,7 @@ import { srHier } from "./sr-zustand.ts";
 import { bildLeser, kernLeser, ocrGleichzeitig } from "./vendor.ts";
 import { leseEml } from "../lib/eml.ts";
 import { personAbgleichSetzen } from "../lib/ich.ts";
-import { haushaltMerken, personenHolen } from "./personen-bekannt.ts";
+import { eigeneSchreibweisenLaden, haushaltMerken, personenHolen, schreibweiseEingeben } from "./personen-bekannt.ts";
 import { gesperrt, ichSetzen, siebe, istUnsicher, offeneFelder, unsicherKern, neuEinordnen, KERN_STAND, vonHandGeaendert } from "../lib/siebe.ts";
 import { absenderVereinheitlichen } from "../lib/abgleich.ts";
 const DOPPELT_SCHLUESSEL = "datei-organizer-doppelt-wahl";
@@ -63,9 +63,10 @@ import { stapelDiensteDo, standAlleVergessen } from "./stapel-anschluss.tsx";
 import { Aktiv } from "../stapel-werkzeug/aktiv.tsx";
 import { leserWahl, leserWaehlen } from "./lesekern.ts";
 import { kopieHolen, kopienLeeren, kopienMerken, kopienPfade, kopienSchreiber, kopienSchutz, kopienStand, kopienVergessen, GRENZE_BYTES, mb } from "./datei-speicher.ts";
-import { arbeitEintrag, arbeitLesen, arbeitPfade, arbeitRaeumen, type ArbeitEintrag } from "./arbeit-ablage.ts";
+import { arbeitEintrag, arbeitLesen, arbeitPfade, arbeitRaeumen, briefeVerwaist, briefeWegAufraeumen, briefeWegMerken, type ArbeitEintrag } from "./arbeit-ablage.ts";
 import { pause } from "./pause.ts";
-import { beginnen, fehltBei, melden, type Meldung as ZielMeldung } from "./zustellung.ts";
+import { beginnen, dochNeu, fehltBei, lagSchonDa, melden, type Meldung as ZielMeldung } from "./zustellung.ts";
+import { abgelegtMerken } from "./abgelegt.ts";
 import { gesiebt, hakenBereinigen, hakenFp, hakenGilt, fuerUebergabe, istFertig, mitHaken, offenFuerKi, zuBestaetigen } from "./ziel.tsx";
 import { lohnReihePruefen } from "../lib/lohnreihe.ts";
 import { VORBILD_FELDER, VORBILD_GRUND, gleicheFuerFeld, type VorbildFeld, kennungenVon, kennungHash, vorbildAbgleich, type VorbildSpeicher } from "../lib/vorbild.ts";
@@ -79,7 +80,7 @@ import { eindeutigerName, kontoErgaenzen, namensEndung, namensFehlt, zeitraumLes
 import { namenNachziehen } from "./namen-ziehen.ts";
 import { NamenNeu } from "./namen-neu.tsx";
 
-export const FASSUNG = "0.4.61";
+export const FASSUNG = "0.4.62";
 // Ladeanzeige: „suchen“ = Ordner wird durchgesehen (Zahl noch unbekannt), „lesen“ = Datei für Datei, „stand“ = gemerkter Stand beim Start.
 export type Fortschritt = { phase: "stand" | "suchen" | "lesen" | "uebergeben" | "neu"; fertig: number; gesamt: number; name?: string; haelt?: boolean;
   /** 0.4.60: dauert eine Datei (oder die Antwort) länger als 10 s, steht hier, worauf gewartet wird – nie minutenlang stumm. */
@@ -221,7 +222,7 @@ function useOrganizer() {
   const eingespieltMelden = (e: { n: number; nicht: number }) => { if (e.n || e.nicht) setMeldung({ text: `${e.n ? `${e.n} ${e.n === 1 ? "Änderung" : "Änderungen"} vom letzten Mal wiederhergestellt.` : ""}${e.nicht ? ` ${e.nicht} nicht übernommen – im Arbeitsordner liegt inzwischen ein neuerer Stand von einem anderen Gerät.` : ""}`.trim(), art: e.nicht ? "halt" : undefined }); };
   // gemerkten Stand holen
   // 0.4.45 (HS4 17.12.): Haushalt der Hülle (Profil der Akte) – Person aus dem Haushalt statt „unbekannt“
-  useEffect(() => { void personenHolen(); }, []);
+  useEffect(() => { eigeneSchreibweisenLaden(); void personenHolen(); }, []);
   // FA #412: „Person = du“, wenn dein Name oder deine Anschrift im Text steht (Abgleich in der Akte)
   useEffect(() => { const r = rahmen(); if (typeof r?.ich !== "function" || typeof r?.ichImText !== "function") return;
     try { const i = r.ich(); if (i?.name) ichSetzen({ name: i.name, imText: r.ichImText }); } catch { /* ohne Wahl in der Akte */ } }, []);
@@ -375,6 +376,17 @@ function useOrganizer() {
     window.addEventListener("pagehide", weg); const sicht = () => { if (document.visibilityState === "hidden") weg(); }; document.addEventListener("visibilitychange", sicht);
     return () => { clearTimeout(t); window.removeEventListener("pagehide", weg); document.removeEventListener("visibilitychange", sicht); };
   }, [geladen, arbeitFehlt, arbeit, dateien, stufe, verlauf, regeln, ordnerName, quelleArt]);
+
+  /** Die Liste JETZT sichern, nicht erst nach der kurzen Ruhe oben. Wer danach etwas als erledigt merkt (automatischer Lauf: „Scan getrennt“), wartet vorher darauf – sonst fehlen nach
+   *  einem harten Ende der App die Briefe, und der Scan gilt trotzdem als fertig (Fund 26.12.2026). false = ließ sich nicht sichern. */
+  const listeSichernRef = useRef<() => Promise<boolean>>(async () => false);
+  listeSichernRef.current = async () => {
+    if (!geladenRef.current || arbeitFehltRef.current) return false;
+    const ar = arbeitRef.current, st = { ordnerName: ordnerRef.current || ordnerName, quelle: quelleArt, stufe, dateien: dateienRef.current, verlauf, regeln: regelnRef.current, zeit: new Date().toISOString() };
+    if (ar) return await ar.vormerken({ ...st, langeTexte: langeTexte.current }) || ar.speichern({ ...st, langeTexte: langeTexte.current }).then(() => true, () => false);
+    const ja = await speichern({ fassung: 1, ...st }); setSpeicherVoll(!ja); return ja;
+  };
+  const listeSichern = useCallback(() => listeSichernRef.current(), []);
 
   const einlesenAus = useCallback(async (q: Quelle, dazu = false, o: { direkt?: boolean; stapel?: boolean; still?: boolean } = {}) => {
     // 2.28.131 (Klaus' Foto: „0 von 1 Dateien gelesen“ als zweite Zeile je gespeichertem Brief): Lieferungen des automatischen Laufs (`still`) zeigen
@@ -674,21 +686,31 @@ function useOrganizer() {
   const [kopienTakt, setKopienTakt] = useState(0);
   const arbeitOeffnen = useCallback((e: ArbeitEintrag) => quelleWieder({ quelleArt: e.art as Lauf["quelleArt"], quelleName: e.quelle, merkId: e.merkId }), [quelleWieder]);
   const arbeitOeffnenRef = useRef(arbeitOeffnen); arbeitOeffnenRef.current = arbeitOeffnen;
+  /** Getrennte Briefe ohne Eintrag in der Liste (0.4.62) – die Ordner-Seite nennt ihren Scan; „Nicht nötig“ räumt sie weg. */
+  const [verwaist, setVerwaist] = useState<string[]>([]);
   const speicherAufraeumen = useCallback(async (behalten: Datei[], lauf?: Lauf | null): Promise<number> => {
     if (arbeitGetrennt()) return 0; // die Kopien gehören zu einer Liste, die gerade nicht zu lesen ist
     const halten = new Set<string>([...stapelWartetPfade()]);
     for (const d of [...behalten, ...(lauf?.dateien || [])]) halten.add(d.pfad.split(" › ")[0]);
     const vorher = (await kopienStand()).bytes;
-    await kopienVergessen((await kopienPfade()).filter((p) => !halten.has(p) && !kopienSchutz.has(p)));
-    const a = arbeitPfade().filter((p) => !halten.has(p));
+    const kopien = await kopienPfade(), offen = new Set(briefeVerwaist(halten, kopien)); setVerwaist([...offen]); // vielleicht verloren gegangen: bleibt liegen
+    await kopienVergessen(kopien.filter((p) => !halten.has(p) && !kopienSchutz.has(p) && !offen.has(p)));
+    const a = arbeitPfade().filter((p) => !halten.has(p) && !offen.has(p));
     if (a.length) await arbeitRaeumen(a, arbeitOeffnen);
+    briefeWegAufraeumen(halten);
     setKopienTakt((t) => t + 1);
     return Math.max(0, vorher - (await kopienStand()).bytes);
   }, [arbeitOeffnen]);
   // Beim Start einmal: verwaiste Kopien (z. B. nach einem abgebrochenen Hintergrundlauf) und liegengebliebene Briefe im Arbeitsordner.
   const aufgeraeumt = useRef(false);
   // 0.4.50: nie mit leerer Liste oder nicht erreichbarem Arbeitsordner – dann ist der gemerkte Stand nicht geladen, und das Aufräumen löschte alles.
-  useEffect(() => { if (!geladen || aufgeraeumt.current) return; aufgeraeumt.current = true; if (arbeitFehlt || !dateienRef.current.length) return; void speicherAufraeumen(dateienRef.current, angefangen).catch(() => {}); }, [geladen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!geladen || aufgeraeumt.current) return; aufgeraeumt.current = true; if (arbeitFehlt) return;
+    if (!dateienRef.current.length) { if (!arbeitGetrennt()) void kopienPfade().then((k) => setVerwaist(briefeVerwaist(new Set([...stapelWartetPfade()]), k))).catch(() => {}); return; }
+    void speicherAufraeumen(dateienRef.current, angefangen).catch(() => {}); }, [geladen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const verwaistWeg = useCallback(async () => {
+    const da = new Set(dateienRef.current.map((d) => d.pfad.split(" › ")[0])), weg = verwaist.filter((p) => !da.has(p)); setVerwaist([]);
+    briefeWegMerken(weg); await kopienVergessen(weg).catch(() => {}); await arbeitRaeumen(weg, arbeitOeffnen); setKopienTakt((t) => t + 1);
+  }, [verwaist, arbeitOeffnen]);
   /** „Freigeben“ an der Zeile „In der App gemerkt“ (HS2 A4). pruefen = nur zählen, was dabei aus der Liste müsste (lag nur als Kopie hier). */
   const speicherFreigeben = useCallback(async (pruefen: boolean): Promise<{ bytes: number; verlieren: string[] }> => {
     const zu = arbeitGetrennt();
@@ -840,6 +862,7 @@ function useOrganizer() {
     setVorbildAngebote(l);
   };
   const aendern = useCallback((pfad: string, feld: FeldName, zu: string) => {
+    if (feld === "betrifft") zu = schreibweiseEingeben(zu); // 0.4.62: „Mara Testfeld / Mara Testfeldt“
     const d = dateien.find((x) => x.pfad === pfad);
     if (!d) return;
     const von = d.felder[feld]?.wert ?? "";
@@ -1201,7 +1224,7 @@ function useOrganizer() {
   // 0.4.61: was die Ziele noch ablegen (je Ziel gezählt) – Zeile mit Balken im Kopf, solange bleibt der Übergabe-Knopf gesperrt
   const [ablage, setAblageRoh] = useState<Ablage | null>(null), ablageRef = useRef<Ablage | null>(null);
   const setAblage = useCallback((a: Ablage | null) => { ablageRef.current = a; setAblageRoh(a); }, []);
-  const ablagePost = useCallback((post: Array<{ pfad: string; ziel: string; stand?: string }>) => {
+  const ablagePost = useCallback((post: Array<{ pfad: string; ziel: string; stand?: string; schonDa?: boolean }>) => {
     const a = ablageRef.current; if (!a) return; const n = ablageMelden(a, post, Date.now()); if (n === a) return;
     if (ablageLaeuft(n)) setAblage(n); else { setAblage(null); setMeldung(ablageErgebnis(n)); }
   }, [setAblage]);
@@ -1212,29 +1235,45 @@ function useOrganizer() {
   // Dateien sonst 557-mal Liste, Speicher und Ordner. Bei mehreren Zielen verlässt eine Datei die Liste erst, wenn ALLE sie haben.
   /** Meldungen der Ziele in die Liste eintragen; was alle haben, verlässt sie samt Kopie und Brief im Arbeitsordner. */
   const zustellen = useCallback((post: ZielMeldung[]) => {
-    const r = melden(dateienRef.current, post); dateienRef.current = r.liste; setDateien((alt) => melden(alt, post).liste);
-    if (r.weg.length) { zaehlen("dateien.uebergeben", r.weg.length); void kopienVergessen(r.weg); void arbeitRaeumen(r.weg, arbeitOeffnenRef.current); }
+    const vorher = dateienRef.current, r = melden(vorher, post); dateienRef.current = r.liste; setDateien((alt) => melden(alt, post).liste);
+    if (r.weg.length) { const w = new Set(r.weg); abgelegtMerken(vorher.filter((d) => w.has(d.pfad))); zaehlen("dateien.uebergeben", r.weg.length); void kopienVergessen(r.weg); void arbeitRaeumen(r.weg, arbeitOeffnenRef.current); }
     return r;
   }, []);
+  // 0.4.62 (HS-WPP 25.12.2026): „lag schon da“ ist kein Beweis, dass dieser Brief abgelegt ist (die Familienakte verwechselte bis 2.28.143 ähnliche Formularbriefe).
+  // Er bleibt in der Liste und im Arbeitsordner, bis du bestätigst – oder sagst, dass es ein anderer ist; dann geht er noch einmal an dieses Ziel.
+  const schonSetzen = (je: Map<string, string[]>) => { if (!je.size) return; const f = (alt: Datei[]) => alt.map((d) => (je.has(d.pfad) ? { ...d, schonDa: je.get(d.pfad)! } : d)); dateienRef.current = f(dateienRef.current); setDateien(f); };
+  const schonBestaetigen = useCallback((pfade: string[]) => {
+    const w = new Set(pfade), l = dateienRef.current.filter((d) => w.has(d.pfad) && d.schonDa); if (!l.length) return; const weg = new Set(l.map((d) => d.pfad));
+    abgelegtMerken(l); zaehlen("dateien.uebergeben", l.length);
+    const f = (alt: Datei[]) => alt.filter((d) => !weg.has(d.pfad) && !weg.has(d.pfad.split(" › ")[0])); dateienRef.current = f(dateienRef.current); setDateien(f);
+    void kopienVergessen([...weg]); void arbeitRaeumen([...weg], arbeitOeffnenRef.current);
+    setMeldung({ text: `✓ ${l.length} ${l.length === 1 ? "Brief" : "Briefe"} bestätigt und aus der Liste genommen.` });
+  }, []);
+  const schonAndere = useCallback((pfad: string) => {
+    const f = (alt: Datei[]) => alt.map((d) => (d.pfad === pfad ? dochNeu(d) : d)); dateienRef.current = f(dateienRef.current); setDateien(f);
+    setMeldung({ text: "Bleibt hier und geht bei der nächsten Übergabe noch einmal mit." });
+  }, []);
   useEffect(() => {
-    let post: Array<{ pfad: string; stand?: BriefStand; text: string; ziel: string }> = [], uhr: ReturnType<typeof setTimeout> | undefined;
+    let post: Array<{ pfad: string; stand?: BriefStand; text: string; ziel: string; schonDa?: boolean }> = [], uhr: ReturnType<typeof setTimeout> | undefined;
     const leeren = (ende = false) => {
       if (!ende && uebergabeAb.current) { uhr = setTimeout(() => leeren(), 300); return; } // erst die Antwort der Hülle, dann die Meldungen je Datei
-      uhr = undefined; const { weg: alleHaben, ohne: l } = zustellen(post.map((x) => ({ ...x, stand: x.stand || "" }))), gemeldet = post.filter((x) => x.stand && x.stand !== "angenommen").map((x) => x.pfad); ablagePost(post); post = []; const weg = new Set<string>(), fehler: Record<string, string> = {}, fertig = new Set<string>([...gemeldet, ...alleHaben]);
+      uhr = undefined; const { weg: alleHaben, ohne: l } = zustellen(post.map((x) => ({ ...x, stand: x.stand || "" }))), gemeldet = post.filter((x) => x.stand && x.stand !== "angenommen").map((x) => x.pfad); ablagePost(post); post = []; const weg = new Set<string>(), schon = new Map<string, string[]>(), fehler: Record<string, string> = {}, fertig = new Set<string>([...gemeldet, ...alleHaben]);
       for (const a of l) {
-        if (a.stand === "abgelegt") weg.add(a.pfad);
+        if (a.stand === "abgelegt") { if (a.schonDa) schon.set(a.pfad, [a.ziel]); else weg.add(a.pfad); }
         else if (a.stand && a.stand !== "angenommen") fehler[a.pfad] = a.text || "nicht abgelegt";
       }
-      for (const p of weg) delete fehler[p];
+      for (const p of [...weg, ...schon.keys()]) delete fehler[p];
+      schonSetzen(schon);
       setUnterwegs((u) => { const n = Object.fromEntries(Object.entries(u).filter(([p]) => !fertig.has(p))); return Object.keys(n).length === Object.keys(u).length ? u : n; });
-      if (weg.size || Object.keys(fehler).length) setUebergabeFehler((f) => ({ ...Object.fromEntries(Object.entries(f).filter(([p]) => !weg.has(p))), ...fehler }));
+      if (weg.size || schon.size || Object.keys(fehler).length) setUebergabeFehler((f) => ({ ...Object.fromEntries(Object.entries(f).filter(([p]) => !weg.has(p) && !schon.has(p))), ...fehler }));
       if (!weg.size) return;
+      abgelegtMerken(dateienRef.current.filter((d) => weg.has(d.pfad)));
       zaehlen("dateien.uebergeben", weg.size); setDateien((alt) => alt.filter((d) => !weg.has(d.pfad) && !weg.has(d.pfad.split(" › ")[0])));
       void kopienVergessen([...weg]); void arbeitRaeumen([...weg], arbeitOeffnenRef.current);
     };
     const brief = (e: Event) => {
-      const a = (e as CustomEvent<{ pfad?: unknown; stand?: BriefStand; text?: unknown; ziel?: unknown }>).detail; if (!a || typeof a.pfad !== "string") return;
-      post.push({ pfad: vonAkte(a.pfad), stand: a.stand, text: String(a.text || ""), ziel: typeof a.ziel === "string" ? a.ziel : "familienakte" }); // ältere Hülle ohne `ziel`: nur die Familienakte meldete nach
+      const a = (e as CustomEvent<{ pfad?: unknown; stand?: BriefStand; text?: unknown; ziel?: unknown; schonDa?: unknown }>).detail; if (!a || typeof a.pfad !== "string") return;
+      post.push({ pfad: vonAkte(a.pfad), stand: a.stand, text: String(a.text || ""), ziel: typeof a.ziel === "string" ? a.ziel : "familienakte", ...(lagSchonDa(a) ? { schonDa: true } : {}) }); // ältere Hülle ohne `ziel`: nur die Familienakte meldete nach
       uhr ??= setTimeout(() => leeren(), 300);
     };
     window.addEventListener(RAHMEN_BRIEF, brief);
@@ -1257,7 +1296,7 @@ function useOrganizer() {
       const nachFa = r.name === "Familienakte", akteZurueck = nachFa ? dateien.filter((d) => !d.auffaellig && !d.doppeltVon && haeltAkteZurueck(d)).length : 0;
       const paket: Array<{ kennung: string; pfad: string; datei: File; text?: string; original?: boolean }> = [], fehlen: string[] = [], sauber = new Map<string, { sha256: string; groesse: number; bereinigtVon: string }>();
       // 0.4.54 (HS5 22.12.): mit einer bearbeiteten Fassung geht ihr Original mit, sofern es noch da ist – auch wenn es selbst keinen Haken hat (`original`)
-      const waehlbar = dateien.filter((d) => !d.auffaellig && !d.doppeltVon && !(nachFa && haeltAkteZurueck(d))), { geht, alle } = fuerUebergabe(waehlbar, wahlRef.current), gewaehlt = o.nurFertig ? geht : alle; // 0.4.60: ist etwas angehakt, geht nur das
+      const waehlbar = dateien.filter((d) => !d.auffaellig && !d.doppeltVon && !d.schonDa && !(nachFa && haeltAkteZurueck(d))), { geht, alle } = fuerUebergabe(waehlbar, wahlRef.current), gewaehlt = o.nurFertig ? geht : alle; // 0.4.60: ist etwas angehakt, geht nur das
       const originaleDazu = new Set(gewaehlt.map((d) => d.fassungVon).filter(Boolean)), alleMit = waehlbar.filter((d) => gewaehlt.includes(d) || originaleDazu.has(d.pfad));
       // 0.4.60: was alle gewählten Ziele schon haben, geht nicht noch einmal hinaus – es verlässt nur noch die Liste
       const ids = r.zielIds, mit = ids ? alleMit.filter((d) => fehltBei(d, ids).length) : alleMit, schonDort = alleMit.filter((d) => !mit.includes(d)).map((d) => d.pfad);
@@ -1294,13 +1333,16 @@ function useOrganizer() {
       setUebergabeFehler(ids ? {} : fz); // mit Zielen steht der Grund an der Datei selbst (Datei.zustellung)
       // Familienakte: „angenommen“ = unterwegs, die Zeile bleibt mit Hinweis, bis „abgelegt“ oder „fehler“ als Ereignis kommt.
       if (unterwegs.length) setUnterwegs((u) => { const n = { ...u }; for (const x of unterwegs) n[x] = ids && ids.length > 1 ? "Wird abgelegt …" : "Wird in die Familienakte abgelegt …"; return n; });
-      const nochOffen = ablageBeginnen((ids ? a.jeZiel || [] : (Array.isArray(a.je) ? a.je : []).flatMap((x) => (x && typeof x === "object" && "stand" in x && typeof x.pfad === "string" ? [{ pfad: x.pfad, ziel: "", stand: String(x.stand) }] : []))).map((x) => ({ ...x, pfad: vonAkte(x.pfad) })),
+      const nochOffen = ablageBeginnen((ids ? a.jeZiel || [] : (Array.isArray(a.je) ? a.je : []).flatMap((x) => (x && typeof x === "object" && "stand" in x && typeof x.pfad === "string" ? [{ pfad: x.pfad, ziel: "", stand: String(x.stand), schonDa: lagSchonDa(x) }] : []))).map((x) => ({ ...x, pfad: vonAkte(x.pfad) })),
         (id) => r.ziele?.find((x) => x.id === id)?.name || r.ziel?.name || r.name, Date.now());
       setAblage(nochOffen);
       // 0.4.61: meldet die Akte je Datei, zählt das auch dann, wenn nicht alles angekommen ist („12 von 14 abgelegt“) – die 12 gehen, die 2 bleiben mit Grund
+      const schonDirekt = new Set(ids ? [] : (Array.isArray(a.je) ? a.je : []).flatMap((x) => (x && typeof x === "object" && "stand" in x && x.stand === "abgelegt" && typeof x.pfad === "string" && lagSchonDa(x) ? [vonAkte(x.pfad)] : [])));
+      if (o.nurFertig) schonSetzen(new Map([...schonDirekt].map((p) => [p, [""]])));
       const liegt = new Set((Array.isArray(a.je) ? a.je : []).flatMap((x) => (x && typeof x === "object" && "stand" in x && x.stand === "abgelegt" && typeof x.pfad === "string" ? [vonAkte(x.pfad)] : [])));
-      if ((a.ok || liegt.size) && o.nurFertig && !ids) { const weg = paket.map((x) => vonAkte(x.pfad)).filter((x) => !fz[x] && !unterwegs.includes(x) && (a.ok || liegt.has(x))); if (weg.length) { zaehlen("dateien.uebergeben", weg.length); setDateien((alt) => alt.filter((d) => !weg.includes(d.pfad) && !weg.includes(d.pfad.split(" › ")[0]))); void kopienVergessen(weg); void arbeitRaeumen(weg, arbeitOeffnen); } }
-      const zurueckText = akteZurueck ? ` ${akteZurueck} schon in der Familienakte oder ähnlich wie dort – nicht mitgegeben.` : "";
+      if ((a.ok || liegt.size) && o.nurFertig && !ids) { const weg = paket.map((x) => vonAkte(x.pfad)).filter((x) => !fz[x] && !unterwegs.includes(x) && !schonDirekt.has(x) && (a.ok || liegt.has(x))); if (weg.length) { abgelegtMerken(dateienRef.current.filter((d) => weg.includes(d.pfad))); zaehlen("dateien.uebergeben", weg.length); setDateien((alt) => alt.filter((d) => !weg.includes(d.pfad) && !weg.includes(d.pfad.split(" › ")[0]))); void kopienVergessen(weg); void arbeitRaeumen(weg, arbeitOeffnen); } }
+      const schonZahl = o.nurFertig ? dateienRef.current.filter((d) => d.schonDa && paket.some((x) => vonAkte(x.pfad) === d.pfad)).length : 0;
+      const zurueckText = `${akteZurueck ? ` ${akteZurueck} schon in der Familienakte oder ähnlich wie dort – nicht mitgegeben.` : ""}${schonZahl ? ` ${schonZahl} ${schonZahl === 1 ? "lag" : "lagen"} schon dort – unter „Sortieren“ bestätigen.` : ""}`;
       const gruende = Object.values(fz).reduce<Record<string, number>>((m, g) => { m[g] = (m[g] || 0) + 1; return m; }, {});
       const fehlerText = Object.entries(gruende).map(([g, n]) => `${n}× ${g}`).join(" · ");
       if (fehlerText) setMeldung({ text: `${paket.length - Object.keys(fz).length} von ${paket.length} angenommen. Nicht angenommen: ${fehlerText} – steht an der Zeile.`, art: "halt" });
@@ -1395,7 +1437,7 @@ function useOrganizer() {
   // (Verlauf, Lernen); „Rückgängig“ stellt die Dateien, den Verlauf und das Gelernte von vorher wieder her.
   const [sammelStand, setSammelStand] = useState<{ vorher: Datei[]; regeln: Lernregel[]; korrekturen: number; n: number; was: string; seite: SeitenId } | null>(null);
   const sammelAendern = useCallback((pfade: string[], feld: FeldName | "titel" | "konto", wert: string, o: { hakenBleibt?: boolean } = {}): number => {
-    const set = new Set(pfade), vorher = dateienRef.current.filter((d) => set.has(d.pfad)), w = wert.trim();
+    const set = new Set(pfade), vorher = dateienRef.current.filter((d) => set.has(d.pfad)), w = feld === "betrifft" ? schreibweiseEingeben(wert.trim()) : wert.trim();
     if (!vorher.length || !w) return 0;
     let r = regeln; const ks: Korrektur[] = [], neu = new Map<string, Datei>(), zeit = new Date().toISOString();
     const m = feld === "titel" ? titelMusterLernen(w, titelDaten(vorher[0])) : null;
@@ -1477,7 +1519,7 @@ function useOrganizer() {
     const bleibt = jetzt0.filter((d) => !weg.has(d.pfad) && !weg.has(d.pfad.split(" › ")[0]));
     const n = jetzt0.length - bleibt.length;
     if (!n) return;
-    stapel.current.push(Object.assign([...jetzt0], { stufe }));
+    stapel.current.push(Object.assign([...jetzt0], { stufe })); briefeWegMerken(weg);
     const neuL = markieren(bleibt.map((d) => ({ ...d, doppeltVon: undefined }))); dateienRef.current = neuL; setDateien(neuL);
     setMeldung({ text: `${was || (n === 1 ? "1 Datei" : `${n} Dateien`)} aus dem Organizer genommen. ${n === 1 ? "Das Original ist" : "Die Originale sind"} unverändert. „Zurück“ auf der Seite Sortieren holt sie wieder.` });
   }, [dateien, stufe]);
@@ -1538,10 +1580,10 @@ function useOrganizer() {
     if (zus.neuVerlauf) setVerlauf(zus.verlauf);
     if (!dateien.length) { setStufe(s.stufe); setOrdnerName(s.ordnerName); setQuelleArt(s.quelle); setQuelle(null); }
     setRegeln((r) => regelnZusammen(r, s.regeln));
-    speicherEinspielen(s.speicher);
+    speicherEinspielen(s.speicher); eigeneSchreibweisenLaden();
     return { neuDateien: zus.neuDateien, schonDa: zus.schonDa, neuVerlauf: zus.neuVerlauf };
   }, [dateien, verlauf, stufe, markieren]);
-  return { ablage, ablageBeenden, namenAngebot, namenAngebotWeg: () => setNamenAngebot(null), zusatzSetzen, namenStand, namenSetzen, namenZurueck, namenWeg: () => setNamenStand(null), vorbildAngebot, vorbildAngebotWeg: () => setVorbildAngebote((l) => l.slice(1)), auswahlMerken: (l: string[]) => { auswahlRef.current = new Set(l); }, wahl, wahlSetzen, uebergabeAbbrechen: () => uebergabeAb.current?.abort(), alterOrdner, alterOrdnerFertig, speicherVoll, fassungAblegen, quelleWieder, speicherFreigeben, kopienTakt, alleBestaetigen, hakenSetzen, angefangenUebernehmen, gewaehlt, gewaehltWeg: () => setGewaehlt(null), angefangenHolen: laufHolen, angefangenWeg: async () => { await laufWeg(); setAngefangen(null); }, textNeuErkennen, textSetzen, textBerichtigen, nochmalGenau, umbenennen, betragSetzen, uebergabeFehler, unterwegs, geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, nochOffen: (pfade: string[]) => { const s = new Set(pfade); return dateienRef.current.filter((d) => s.has(d.pfad) && !gesperrt(d) && offenFuerKi(d)); }, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, warumNicht, neuBeginnen, neuEinordnenHand, titelAngebot, titelAngebotAnnehmen, titelAngebotZurueck, titelAngebotWeg: () => setTitelAngebot(null), sammelAendern, sammelZurueck, sammelStand, sammelWeg: () => setSammelStand(null), neuAuswerten, neuAuswertenZurueck, neuAusStand, neuAusWeg: () => setNeuAusStand(null), leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
+  return { verwaist, verwaistWeg, listeSichern, schonBestaetigen, schonAndere, ablage, ablageBeenden, namenAngebot, namenAngebotWeg: () => setNamenAngebot(null), zusatzSetzen, namenStand, namenSetzen, namenZurueck, namenWeg: () => setNamenStand(null), vorbildAngebot, vorbildAngebotWeg: () => setVorbildAngebote((l) => l.slice(1)), auswahlMerken: (l: string[]) => { auswahlRef.current = new Set(l); }, wahl, wahlSetzen, uebergabeAbbrechen: () => uebergabeAb.current?.abort(), alterOrdner, alterOrdnerFertig, speicherVoll, fassungAblegen, quelleWieder, speicherFreigeben, kopienTakt, alleBestaetigen, hakenSetzen, angefangenUebernehmen, gewaehlt, gewaehltWeg: () => setGewaehlt(null), angefangenHolen: laufHolen, angefangenWeg: async () => { await laufWeg(); setAngefangen(null); }, textNeuErkennen, textSetzen, textBerichtigen, nochmalGenau, umbenennen, betragSetzen, uebergabeFehler, unterwegs, geladen, einspielen, akte, akteAbgleich, akteBeideBehalten, dateien, stufe, verlauf, regeln, ordnerName, quelleArt, quelle, meldung, setMeldung, fortschritt, einlesenAus, scanZiel, scanAblegen, angefangen, anhalten, weitermachen, laufVerwerfen, leistung, arbeit, arbeitFehlt, arbeitEinrichten, arbeitInDenTresor, arbeitAus, pcOrdnerWieder, naechstes, zurueck, aendern, alleUebernehmen, planUebernehmen, nochOffen: (pfade: string[]) => { const s = new Set(pfade); return dateienRef.current.filter((d) => s.has(d.pfad) && !gesperrt(d) && offenFuerKi(d)); }, rueckgaengig, verlaufLoeschen, nummern, indexSichern, indexText, uebergeben, original, warumNicht, neuBeginnen, neuEinordnenHand, titelAngebot, titelAngebotAnnehmen, titelAngebotZurueck, titelAngebotWeg: () => setTitelAngebot(null), sammelAendern, sammelZurueck, sammelStand, sammelWeg: () => setSammelStand(null), neuAuswerten, neuAuswertenZurueck, neuAusStand, neuAusWeg: () => setNeuAusStand(null), leeren, entfernen, behalten, ordnerMerken, kannZurueck: () => stapel.current.length > 0 };
 }
 
 async function einlesenTeile(bytes: Uint8Array, pfad: string) {

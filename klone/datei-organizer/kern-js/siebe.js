@@ -1,6 +1,6 @@
 // Erzeugt aus Datei-Organizer lib/siebe.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { arbeitgeberZeile, istGehaltsabrechnung, gehaltLesen, istLohnsteuerBeleg, istMeldebescheinigung, lohnWoerter, meldeAbsender, rechnungIstLohn } from "./gehalt.js";
-import { personZuordnen } from "./personen.js";
+import { anzeigeName, personZuordnen, schreibweisenAkte } from "./personen.js";
 import { istArbeitsagentur, absenderAusGruss, anschriftText, ruecksendeZeile, absenderAusRuecksende, absenderBestaetigt, absenderSauber, istRolle, nieAbsender, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
 import { FOTOS, UNKLAR } from "./kategorien.js";
 import { absenderName } from "./eml.js";
@@ -172,6 +172,10 @@ ${voll}`));
         const ki = kontoinhaber(voll);
         if (ki) bz = { wert: ki, sicher: true, grund: "Kontoinhaber im Kopf des Kontoauszugs", quelle: "regel" };
       }
+      {
+        const an = anzeigeName(bz.wert);
+        if (an !== bz.wert) bz = { ...bz, wert: an, grund: `${bz.grund} (\u201E${bz.wert}\u201C)` };
+      }
       setze(d, "betrifft", bz);
       if (!kontoauszugAlt()) {
         const k = kontoErgaenzen(d);
@@ -256,6 +260,7 @@ function werkstattBereich(text, kz) {
 }
 function haushaltSetzen(h) {
   HAUSHALT = h && Array.isArray(h.personen) ? h : null;
+  schreibweisenAkte(HAUSHALT);
 }
 import { ichSetzen } from "./ich.js";
 function unsichereFelder(d, stufe) {

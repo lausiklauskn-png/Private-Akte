@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.70', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.71', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -3009,6 +3009,16 @@ A['akte-leeren'] = () => fLeeren();
 /* Der Kern bleibt (Klaus 18.11.: „das Gelernte soll niemals gelöscht werden – das ist der Kern“): im Datei-Organizer verschwinden nur die
    Liste der Dateien, der Verlauf, der gemerkte Ordner und ein angefangenes Einlesen. Die gelernten Regeln (im gemerkten Stand unter
    „regeln“) werden zurückgeschrieben, die Merker im Browser (eigene Kategorien u. a.) nicht angefasst. Wie „Organizer leeren“ dort. */
+/* 0.9.71 (Organizer 0.4.62): der räumt beim Start nur weg, was mit Absicht aus der Liste ging, und fragt sonst „Fehlt dir etwas?“. Wer hier leert, tut es mit Absicht: die getrennten Briefe werden so gemerkt.
+   Dazu vergisst er, welche Scans schon getrennt sind (wie sein eigenes „leeren“), sonst ließe sich derselbe Ordner danach nicht noch einmal trennen. Die Briefe sind Kopien, die Originale bleiben. */
+async function organizerBriefeWeg(){
+  const lies = (db, fach, f) => new Promise(ok => { const q = indexedDB.open(db, 1); q.onupgradeneeded = () => q.transaction.abort(); q.onerror = () => ok(null); q.onsuccess = () => { const d = q.result; try { const r = f(d.transaction(fach).objectStore(fach)); r.onsuccess = () => { d.close(); ok(r.result); }; r.onerror = () => { d.close(); ok(null); }; } catch { d.close(); ok(null); } }; });
+  const json = (k, sonst) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || sonst; } catch { return sonst; } };
+  const z = await lies('PrivateAkteOrganizer1', 'kv', s1 => s1.get('zustand')), kopien = await lies('PrivateAkteDateiOrganizerDateien1', 'dateien', s1 => s1.getAllKeys());
+  const alle = [...((z && z.dateien) || []).map(d => String(d.pfad).split(' › ')[0]), ...Object.keys(json('pa_do-arbeitsablage-v1', {})), ...(kopien || []).map(String)].filter(x => /\.pdf$/i.test(x));
+  try { if (alle.length) localStorage.setItem('pa_do-briefe-weg-v1', JSON.stringify([...new Set([...json('pa_do-briefe-weg-v1', []), ...alle])])); } catch { /* voll: dann nennt sie der Organizer, verloren geht nichts */ }
+  for (const k of ['motor', 'stapel-briefe', 'stapel-wartet', 'stapel-stelle']) localStorage.removeItem(`pa_do-${k}-v1`);
+}
 function organizerListeLeeren(){
   return new Promise((ok, nein) => {
     const auf = indexedDB.open('PrivateAkteOrganizer1', 1);
@@ -3035,7 +3045,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     if (f.akte.checked) { angefangenWeg(); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
     if (f.kalender.checked) { const n = await T().kalender.leeren(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); const g = $('glocke'); if (g) g.contentWindow.location.reload(); }
     if (f.wfpdf.checked) { await dbWeg('PrivateAkteWFPDF1'); for (const k of Object.keys(localStorage)) if (k.startsWith('pa_wfpdf_')) localStorage.removeItem(k); teile.push('Workflow PDF geleert'); }
-    if (f.organizer.checked) { const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
+    if (f.organizer.checked) { await organizerBriefeWeg(); const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
     zu(); s.frage = ''; await echtLaden(); zeigen(); toast(teile.join(' · ') + '.');
   } catch (err) { knopf.disabled = false; knopf.textContent = 'Endgültig leeren'; toast(fehlerText(err)); }
 });

@@ -5,6 +5,7 @@
  * Was der Organizer als doppelt markiert hat, wird nicht geholt, wenn das Gegenstück im selben Ordner liegt.
  * Rein, ohne Browser. Der Index ist fremder Inhalt: nur schlichte Texte, feste Längen, keine Pfade.
  */
+import { schemaTitel, type SchemaAngaben } from "./schema-name.ts";
 import { bereinigtVonLesen, fassungAlt, fassungVonLesen, herkunftLesen, organizerHerkunftAlt } from "./organizer-aktualisieren.ts";
 import type { UebergabeVorschlag } from "./uebergabe-vorschlaege";
 import type { KiAblage } from "./ki-sortieren-eingang";
@@ -71,7 +72,21 @@ export function briefDatum(r: Record<string, unknown>, heute: string): string {
   const sicherheit = r.sicherheit && typeof r.sicherheit === "object" ? r.sicherheit as Record<string, unknown> : {};
   return tag !== heute || sicherheit.datum === "von dir" ? tag : "";
 }
+/** Angaben des Index für den Namensbaustein; ein Datum „bitte prüfen“ steht nie im Namen. */
+function schemaAngaben(r: Record<string, unknown>, art: string, absender: string, brief: string): SchemaAngaben {
+  const sicher = (r.sicherheit || {}) as Record<string, unknown>, grund = (r.gruende || {}) as Record<string, unknown>, z = (r.zeitraum || {}) as Record<string, unknown>;
+  return { art, absender, datum: brief, datumSicher: sicher.datum !== "bitte prüfen", datumGrund: plain(grund.datum, 200), person: sicher.betrifft === "bitte prüfen" ? null : plain(r.betrifft, 80), konto: plain(r.konto, 80),
+    zeitraum: isoTag(z.von) && isoTag(z.bis) ? { von: isoTag(z.von), bis: isoTag(z.bis) } : null, text: organizerText(r.text) };
+}
+/** 2.28.141 (HS5/Klaus 23.12.2026): ab 0.4.59 sagt der Index je Datei, ob der Name im Organizer von Hand vergeben wurde (`titelVonHand`). Ja → er bleibt genau so; nein → Titel nach dem
+ *  Schema, sobald Art und Absender oder Datum bekannt sind („RG-4711 final (2)“ → „Rechnung · … · …“), außer der Name besteht schon aus Teilen („… · …“); fehlt das Feld (älterer
+ *  Organizer), bleibt alles wie bisher. Gegenprobe `__titelVonHandAlt`. */
 function organizerTitel(r: Record<string, unknown>, _dateiname: string, art: string, absender: string, brief: string): string {
+  if (typeof r.titelVonHand === "boolean" && !(globalThis as { __titelVonHandAlt?: boolean }).__titelVonHandAlt) {
+    const eigen = (plain(r.titel, 200) || (plain(r.name, 255).split(/[\\/]/).pop() || "").replace(/\.[a-z0-9]{2,5}$/i, "")).trim();
+    if (r.titelVonHand && eigen) return eigen;
+    const schema = /\s·\s/.test(eigen) ? null : schemaTitel(schemaAngaben(r, art, absender, brief)); if (schema) return schema;
+  }
   // Endung nur vom Dateinamen abschneiden – am Titel wäre „.2026“ aus „17.12.2026“ sonst eine „Endung“ (Fund 2.28.124)
   let name = (plain(r.titel, 200) || (plain(r.name, 255).split(/[\\/]/).pop() || "").replace(/\.[a-z0-9]{2,5}$/i, "")).trim();
   if (!titelDatumAlt()) {
@@ -150,7 +165,7 @@ export function organizerUebernahme(indexText: string, dateien: OrganizerDatei[]
     if (!gesperrt && r.pruefstand !== "doppelt" && sicherheit.kategorie === "von dir" && vorschlag.lebensbereich && !pruefen.length) {
       const frist = isoTag(r.frist), kommt = !!frist && frist >= heute;
       fertig = { bereich: vorschlag.lebensbereich, art: art || null, absender: absender && absender !== "unbekannt" ? absender : null, titel: organizerTitel(r, f.name, art, absender, briefDatum(r, heute)), ...(briefDatum(r, heute) ? { datum: briefDatum(r, heute) } : {}),
-        betrifft: person && !["unbekannt", "allgemein"].includes(person) ? [person] : [], vorgang: vorgang || null, vorgangAnlegen: !!vorgang, quelle: ORGANIZER_ABLAGE_QUELLE, ...(!organizerHerkunftAlt() && herkunftLesen(r.herkunft) ? { herkunft: herkunftLesen(r.herkunft) } : {}), ...(!fassungAlt() && fassungVonLesen(r.fassungVon) ? { fassungVon: fassungVonLesen(r.fassungVon) } : {}), ...(bereinigtVonLesen(r.bereinigtVon) ? { bereinigtVon: bereinigtVonLesen(r.bereinigtVon) } : {}), ...(betraege.length ? { betraege } : {}),
+        betrifft: person && !["unbekannt", "allgemein"].includes(person) ? [person] : [], vorgang: vorgang || null, vorgangAnlegen: !!vorgang, ...(vorgang && (r.vorgangVon === "du" || r.vorgangVon === "ki") ? { vorgangVon: r.vorgangVon } : {}), quelle: ORGANIZER_ABLAGE_QUELLE, ...(!organizerHerkunftAlt() && herkunftLesen(r.herkunft) ? { herkunft: herkunftLesen(r.herkunft) } : {}), ...(!fassungAlt() && fassungVonLesen(r.fassungVon) ? { fassungVon: fassungVonLesen(r.fassungVon) } : {}), ...(bereinigtVonLesen(r.bereinigtVon) ? { bereinigtVon: bereinigtVonLesen(r.bereinigtVon) } : {}), ...(betraege.length ? { betraege } : {}),
         // S4: fest nur, wenn der Nutzer die Frist im Organizer selbst bestätigt hat; sonst „erkannt“ mit zweiter Lesung. Fundstelle aus gruende.frist.
         fristen: kommt ? [{ title: `Frist: ${art || f.name}`, dueAt: frist, reminderAt: erinnerungVor(frist, heute), zitat: plain(r.gruende && typeof r.gruende === "object" ? (r.gruende as Record<string, unknown>).frist : "", 200), vonDir: sicherheit.frist === "von dir" }] : [],
         notiz: [`Im Datei-Organizer eingeordnet: ${vorschlag.lebensbereich}`, art ? `Art: ${art}` : "", absender && absender !== "unbekannt" ? `Absender: ${absender}` : "",

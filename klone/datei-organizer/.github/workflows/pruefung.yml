@@ -576,6 +576,19 @@ jobs:
           node tests/vorbild-angebot-probe.mjs
           node tools/ci/gegenprobe.mjs tests/vorbild-angebot-probe.mjs --wurzel "$RUNNER_TEMP/alt-0456"
           node tools/ci/gegenprobe.mjs scripts/run-vorbild-wandern-tests.mjs --wurzel "$RUNNER_TEMP/alt-0456"
+      - name: 0.4.62 – „Lag schon da“ bestätigen, einen Scan neu trennen, Schreibweisen einer Person (Gegenprobe 0.4.61 207ffbd muss ROT sein)
+        run: |
+          node tests/schon-da-probe.mjs
+          node tests/neu-trennen-probe.mjs
+          node tests/dazu-wege-probe.mjs --stau
+          git fetch -q --depth 1 origin 207ffbd5b31956d6ddbb4f26b417211e3ffce290
+          mkdir -p "$RUNNER_TEMP/alt-0461" && git archive 207ffbd5b31956d6ddbb4f26b417211e3ffce290 app lib src stapel-werkzeug testdaten package.json | tar -x -C "$RUNNER_TEMP/alt-0461" && ln -sfn "$PWD/node_modules" "$RUNNER_TEMP/alt-0461/node_modules"
+          node tests/hartes-ende-probe.mjs --alt "$RUNNER_TEMP/alt-0461"
+          node tools/ci/gegenprobe.mjs tests/schon-da-probe.mjs --wurzel "$RUNNER_TEMP/alt-0461"
+          node tools/ci/gegenprobe.mjs tests/neu-trennen-probe.mjs --wurzel "$RUNNER_TEMP/alt-0461"
+          node tools/ci/gegenprobe.mjs tests/herkunft-probe.mjs --wurzel "$RUNNER_TEMP/alt-0461"
+          node tools/ci/gegenprobe.mjs tests/hartes-ende-probe.mjs --wurzel "$RUNNER_TEMP/alt-0461"
+          node tools/ci/gegenprobe.mjs scripts/run-schreibweisen-tests.mjs --wurzel "$RUNNER_TEMP/alt-0461"
       - name: 0.4.61 – Ablegen sichtbar, Fertiges nie noch einmal anbieten, Private Akte ohne Frist, Werbespruch nie Absender (Gegenprobe 0.4.60 e748366 muss ROT sein)
         run: |
           node tests/ablegen-probe.mjs

@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## 0.9.71 (26.12.2026, HS-NEU) – Zweig `claude/pa-0971`, Fassung 0.9.71 (Code 161), nicht ausgegeben
+
+- **⛔ Datei-Organizer 0.4.62 (Klon @ `f9a1c63`), Datenverlust in der Liste:** endete die App kurz nach dem Trennen hart, fehlten Briefe in der Liste, der Scan galt als fertig, und das Aufräumen löschte ihre Dateien (nachgestellt an der ausgegebenen 0.9.70, im Rahmen
+  der Akte; die Originale blieben). Jetzt steht erst die Liste, dann gilt der Scan als erledigt. Was ohne Eintrag daliegt, bleibt und wird genannt („getrennte Briefe aus …“).
+- **Regel: wer die Liste des Organizers von außen leert, sagt, dass es Absicht war.** „Akte leeren“ merkt die Briefe in `pa_do-briefe-weg-v1` und vergisst die Stapel-Merker (`organizerBriefeWeg` in `app.js`); sonst fragte der Organizer danach „Fehlt dir etwas?“.
+  Damit geht auch, was in 0.9.70 nicht ging: denselben Ordner nach dem Leeren noch einmal trennen.
+- Probe `tests/organizer-hartes-ende-0971.cjs` 7 (echter Organizer im Rahmen, Ordner in Node nachgestellt; GEGEN=1, 2 → rot; gegen 0.9.70: 3 rot), Job `gegenproben (uebergabe)`. Am Gerät ungeprüft.
+
 ## Gerätetest 0.9.69 → 0.9.70 (25.12.2026, HS-WPP) – Zweig `claude/pa-0970-vorbereitung` (PR #286), Fassung 0.9.70 (Code 160), **veröffentlicht 26.12.2026** Android und Windows (Läufe 51867908383, 51870456744, ausgelöst von HS-NEU), Nachweis `docs/VEROEFFENTLICHUNG-0.9.70.md`, nicht erneut ausgeben; nächste 0.9.71 – Code 161
 
 - **⛔ Ähnlicher Text allein ist nie „schon da“** (Datenverlust, Fund der FA, hier nachgestellt): ein neuer Formularbrief (gleiches Formular, anderes Datum) galt als die ältere Unterlage und wurde nicht gespeichert, wenn
