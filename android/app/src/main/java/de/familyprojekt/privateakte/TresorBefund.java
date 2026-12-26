@@ -26,6 +26,11 @@ final class TresorBefund {
         t.heilenErlauben();
         return t;
     }
+    /** Satz für den nächsten Versuch im Passwort-Dialog; null = kein falsches Passwort, sondern ein anderer Fehler. Ein halber Passwort-Platz (Schreiben abgebrochen) kann der Grund sein, darum der Zusatz. */
+    static String nochmal(Exception e) {
+        if (!"TRESOR_PASSWORT_FALSCH".equals(e.getMessage())) return null;
+        return "Das Passwort passt nicht." + (TresorOrdner.PasswortFalsch.mitHalbemPlatz(e) ? " Im Tresor ist außerdem ein Passwort nicht lesbar, weil das Schreiben abgebrochen ist. Bist du sicher, dass es stimmt, versuche das vorherige." : "");
+    }
     /** Für jede Antwort an die Oberfläche; sie zeigt jeden Hinweis einmal. */
     static List<Map<String, Object>> hinweise(TresorOrdner t) { return t == null ? new ArrayList<>() : t.alleHinweise(); }
 

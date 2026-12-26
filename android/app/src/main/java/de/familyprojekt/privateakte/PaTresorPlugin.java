@@ -37,7 +37,8 @@ import java.util.concurrent.Executors;
  */
 @CapacitorPlugin(name = "PaTresor")
 public final class PaTresorPlugin extends Plugin {
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /** Der eine Arbeits-Thread für alles am Tresor (die Ablage ist nicht für mehrere gebaut); statisch, damit auch ein neu erzeugtes Plugin denselben nimmt. */
+    private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TresorOrdner offen;
     private EingangLeser eingang; // merkt das Inhaltsverzeichnis zwischen Auflisten, Lesen und Quittieren (0.9.68)
     /** Der Eingang, um den es geht: der verbundene Tresor oder – mit `einmal` – der andere, der nur für dieses eine Holen offen ist. */
@@ -91,7 +92,7 @@ public final class PaTresorPlugin extends Plugin {
             try {
                 Ablage a = ablage(uri, prefs().getString("pfad", ""));
                 if (!prefs().getString("id", "").equals(TresorOrdner.kennung(a))) throw new IOException("PA_TRESOR_FREMDE_KENNUNG");
-                call.resolve(r.put("status", offen == null ? "gesperrt" : "offen"));
+                call.resolve(mit(r.put("status", offen == null ? "gesperrt" : "offen"), offen));
             } catch (Exception e) { schliessen(); call.resolve(r.put("status", "nicht_erreichbar").put("code", code(e))); }
         });
     }
@@ -165,7 +166,7 @@ public final class PaTresorPlugin extends Plugin {
                 passwort(call, "Passwort für " + ort, geheim -> {
                     EingangAblage s = new EingangAblage(f.ablage); TresorOrdner t = TresorBefund.oeffnen(s, CharBuffer.wrap(geheim));
                     einmalZu(); einmal = t; einmalLeser = new EingangLeser(t, s);
-                    call.resolve(new JSObject().put("status", "offen").put("ort", ort).put("kennung", f.kennung));
+                    call.resolve(mit(new JSObject().put("status", "offen").put("ort", ort).put("kennung", f.kennung), t));
                 });
             } catch (Exception e) { call.reject("Der Ordner ließ sich nicht lesen.", code(e)); }
         });
@@ -183,17 +184,18 @@ public final class PaTresorPlugin extends Plugin {
             String ort = ortName(uri) + (pfad.isEmpty() ? "" : "/" + pfad);
             if (!prefs().edit().putString("uri", uri).putString("pfad", pfad).putString("id", TresorOrdner.kennung(a)).putString("ort", ort).commit()) { t.close(); throw new IOException("PA_TRESOR_ORT_NICHT_GESPEICHERT"); }
             schliessen(); offen = t; orteMelden(alleOrte()); sicht = s;
-            call.resolve(new JSObject().put("status", "offen").put("ort", ort));
+            call.resolve(mit(new JSObject().put("status", "offen").put("ort", ort), t));
         });
     }
     private interface MitPasswort { void tun(char[] geheim) throws Exception; }
     /** Passwort nur im Android-Dialog; nach dem Öffnen wird es überschrieben. */
-    private void passwort(PluginCall call, String titel, MitPasswort danach) {
+    private void passwort(PluginCall call, String titel, MitPasswort danach) { passwort(call, titel, null, danach); }
+    private void passwort(PluginCall call, String titel, String hinweis, MitPasswort danach) {
         getActivity().runOnUiThread(() -> {
             EditText feld = new EditText(getContext());
             feld.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
             feld.setSaveEnabled(false);
-            new AlertDialog.Builder(getActivity()).setTitle(titel).setView(feld)
+            new AlertDialog.Builder(getActivity()).setTitle(titel).setMessage(hinweis).setView(feld)
                 .setNegativeButton("Abbrechen", (d, w) -> { feld.setText(""); call.reject("Abgebrochen", "PA_TRESOR_ABGEBROCHEN"); })
                 .setOnCancelListener(d -> { feld.setText(""); call.reject("Abgebrochen", "PA_TRESOR_ABGEBROCHEN"); })
                 .setPositiveButton("Entsperren", (d, w) -> {
@@ -201,7 +203,7 @@ public final class PaTresorPlugin extends Plugin {
                     feld.getText().getChars(0, feld.length(), geheim, 0); feld.setText("");
                     worker.execute(() -> {
                         try { danach.tun(geheim); }
-                        catch (Exception e) { call.reject("Nicht entsperrt.", code(e)); }
+                        catch (Exception e) { String nochmal = TresorBefund.nochmal(e); if (nochmal != null) passwort(call, titel, nochmal, danach); else call.reject("Nicht entsperrt.", code(e)); }
                         finally { Arrays.fill(geheim, '\0'); }
                     });
                 }).show();

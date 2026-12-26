@@ -82,6 +82,16 @@ public class TresorHeilenTest {
         try (TresorOrdner b = TresorOrdner.oeffnen(new DateiAblage(ort), Fach.BOOKLEDGER_APP, PW)) { assertEquals(Arrays.asList("beleg-0.pdf", "beleg-1.pdf", "beleg-2.pdf"), namen(als(b).offen())); }
     }
 
+    /** Ein halber Passwort-Platz sperrt nicht aus; ein falsches Passwort bleibt „falsch“ (neuer Versuch), mit Zusatz. */
+    @Test public void halberPasswortPlatz() throws Exception {
+        File ort = halb(); try { TresorBefund.oeffnen(new DateiAblage(ort), "Ganz-anderes-2026!"); fail(); } catch (IOException e) { assertEquals("Das Passwort passt nicht.", TresorBefund.nochmal(e)); }
+        Path platz; try (Stream<Path> s = Files.list(ort.toPath().resolve("Tresorordner"))) { platz = s.filter(p -> p.getFileName().toString().startsWith("kennwort-")).findFirst().get(); }
+        byte[] b = Files.readAllBytes(platz); Files.write(platz.resolveSibling("kennwort-" + UUID.randomUUID() + ".json"), Arrays.copyOf(b, b.length / 2));
+        TresorBefund.oeffnen(new DateiAblage(ort), PW).close();
+        try { TresorBefund.oeffnen(new DateiAblage(ort), "Ganz-anderes-2026!"); fail(); } catch (IOException e) { assertTrue(TresorBefund.nochmal(e).contains("versuche das vorherige")); }
+        assertNull(TresorBefund.nochmal(new IOException("TRESOR_ORDNER_NICHT_ERREICHBAR")));
+    }
+
     // ---- Vermeiden: Endet die Akte beim Weitergeben an irgendeiner schreibenden Stelle, bleibt das Fach ohne Heilen lesbar, auch für ältere Apps. Dazu muss EingangAblage das Umbenennen durchreichen.
     private static final class Ende extends Error { }
     /** Zählt jeden schreibenden Schritt; beim `stopp`-ten endet alles. Schreiben zählt je Block, die Hälfte steht dann schon da. */
