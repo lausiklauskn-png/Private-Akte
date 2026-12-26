@@ -41,7 +41,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Gerätetest 0.9.69 → 0.9.70 (25.12.2026, HS-WPP) – Zweig `claude/pa-0970-vorbereitung` (PR #286), Fassung 0.9.70 (Code 160), nicht ausgegeben
+## Gerätetest 0.9.69 → 0.9.70 (25.12.2026, HS-WPP) – Zweig `claude/pa-0970-vorbereitung` (PR #286), Fassung 0.9.70 (Code 160), **veröffentlicht 26.12.2026** Android und Windows (Läufe 51867908383, 51870456744, ausgelöst von HS-NEU), Nachweis `docs/VEROEFFENTLICHUNG-0.9.70.md`, nicht erneut ausgeben; nächste 0.9.71 – Code 161
 
 - **⛔ Ähnlicher Text allein ist nie „schon da“** (Datenverlust, Fund der FA, hier nachgestellt): ein neuer Formularbrief (gleiches Formular, anderes Datum) galt als die ältere Unterlage und wurde nicht gespeichert, wenn
   diese keine `herkunft` trug. Nur Prüfsumme und `herkunft` zählen. Berichtigt im Kern der FA 2.28.144 (nachgezogen). Gleiche Herkunft gilt nur mit der Größe beider Quelldateien. Probe `organizer-herkunft-0955` 20 (GEGEN=1…4 → rot), jetzt im Job `gegenproben (uebergabe)`.
@@ -90,7 +90,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   ausgegeben). Jetzt greift jeder Schritt für sich. Keine neuen Adressen nach draußen (Adressen beider Stände verglichen), `brain-ki-maske-0966` 33.
 - **Falle in der CI:** ein gemerkter Ordner aus dem Browser-Speicher (OPFS), nach dem Neuladen wieder benutzt, lässt dort den Browser abstürzen – Neustart in Proben ans Ende.
 
-## Kartenzahlungen aus den Mitteilungen der Bank-App (24.12.2026, HS-GELD; Klaus: „nur Abbuchungen, damit ich sofort sehen kann, ob meine Karte benutzt wurde“) – Zweig `claude/pa-bankmeldungen` (PR #284, enthält #283, auf dem Stand von #286), für 0.9.70, nicht ausgegeben
+## Kartenzahlungen aus den Mitteilungen der Bank-App (24.12.2026, HS-GELD; Klaus: „nur Abbuchungen, damit ich sofort sehen kann, ob meine Karte benutzt wurde“) – Zweig `claude/pa-bankmeldungen` (PR #284, enthält #283, auf dem Stand von #286), mit 0.9.70, **veröffentlicht 26.12.2026**
 
 - **Nur Android, ab Werk aus.** `BankMeldungDienst` (Manifest `enabled="false"`), `BankAblage` (verschlüsselt, Schlüssel im Schlüsselspeicher, kein Backup), `BankMeldungen` (ohne Android prüfbar), Plugin `PaBank`. Portemonnaie › Konto › „Kartenzahlungen sofort sehen“: App wählen, dann in Android erlauben.
   **⛔ Regel: der Paketname wird vor jedem Blick in den Inhalt geprüft; kein Protokoll, kein Netz, keine Mitteilung wird gelöscht oder beantwortet.** TANs, Codes, Freigaben werden nie aufgehoben. `test-native` prüft das.
@@ -102,7 +102,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Grenzen:** im Zweifel wird verworfen, auch echte Zahlungen (Laden auf „…tan“, sechsstellige Filialnummer, „wird“, „nicht“, „bitte“), der Auszug bringt sie. Fremde Währung, Abheben und zwei Beträge in einer Mitteilung werden nicht gebucht (bringt der Auszug). Handy und Tablet zählen noch getrennt (Briefkasten fehlt): bis dahin nur auf EINEM Gerät einschalten. Wortlaut der echten Bank und Gerät ungeprüft; im Emulator mit erfundenen Mitteilungen (`BankMeldungDienstTest`, im Lauf „Paket im Emulator“). Neue Zeile in der Datenschutzerklärung, von Klaus bestätigt 25.12.2026 (Auskunft HS-GELD).
 - Proben `tests/bankmeldung-0970.cjs` 58 (gestelltes Plugin; GEGEN=1…6 → rot), `einkauf-rechnen` 55 (GEGEN=4…6), `BankMeldungenTest.java` 6 (263 erfundene Mitteilungen), Fotos `docs/vorschau/bankmeldung-0970/`.
 
-## Was habe ich gekauft (24.12.2026, HS-GELD; Klaus: „sodass ich am Ende eine Liste habe von den Dingen, die ich eingekauft habe … als Serienscan, also als Stapel“) – Zweig `claude/pa-haushaltsbuch-2`, PR #283, für 0.9.70, nicht ausgegeben
+## Was habe ich gekauft (24.12.2026, HS-GELD; Klaus: „sodass ich am Ende eine Liste habe von den Dingen, die ich eingekauft habe … als Serienscan, also als Stapel“) – Zweig `claude/pa-haushaltsbuch-2`, PR #283, mit 0.9.70, **veröffentlicht 26.12.2026**
 
 - **Artikel** liest der Bon-Leser aus Mein-Rezeptbuch (Klon `rezeptbuch` @ `ebf8b2a`, nur `bon.mjs`, `kosten.mjs`, `LICENSE`; Verbesserungen dort), `src/haushalt/artikel.ts` rechnet in Cent und hält sie gegen die Endsumme. **Regel: der Rest steht als „Nicht gelesen“ da, nie erfunden; Artikel berichtigen ändert nie den Betrag der Buchung.**
   Sie liegen an der Buchung (`artikel`: n, a, c, m, e, x = Pfand/Tüte), eigene Namen im Datensatz „Haushaltsbuch“ (`namen`, bleiben bei „neu anfangen“). Bons aus 0.9.69 werden einmal nachgelesen (`artikelNachtragen`).
