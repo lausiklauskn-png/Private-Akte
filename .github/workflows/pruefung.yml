@@ -219,8 +219,10 @@ jobs:
           node tests/sicherung-ziel-0970.cjs || s=1
           node tests/sicherung-name-0970.cjs || s=1
           node tests/sicherung-0939.cjs || s=1
+          node tests/einlesen-0971.cjs || s=1
           node tests/gegenprobe.mjs sicherung-0970 1 2 3 4 5 6 7 || s=1
           node tests/gegenprobe.mjs sicherung-ziel-0970 1 2 3 4 5 6 || s=1
+          node tests/gegenprobe.mjs einlesen-0971 1 2 || s=1
           node tests/gegenprobe.mjs sicherung-name-0970 1 2 3 4 5 6 7 || s=1
           exit $s
       - name: Übergabe aus dem Organizer

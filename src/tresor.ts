@@ -307,6 +307,36 @@ async function backupOrdnerAnlegen(ziel: FileSystemDirectoryHandle) {
   }
 }
 let importOrdner: FileSystemDirectoryHandle | null = null;
+/** Eine vollständige Sicherung am gewählten Speicher. `ordner` geht an den Klon; `fehlt`: beim Sichern fehlten Dateien der Akte. */
+type SicherungsFund = { name: string; ordner: FileSystemDirectoryHandle; art: "einzeln" | "automatisch"; erstellt: string; dateien: number | null; verschluesselt: boolean; fehlt: boolean; lose: boolean };
+let importFunde: { funde: SicherungsFund[]; unfertig: number } = { funde: [], unfertig: 0 }, importUnfertig = 0;
+const VOLL_NAME = /^(?:Familienakte|Private-Akte)_Vollsicherung_/;
+/** Zeit aus dem Ordnernamen (Ortszeit; ältere Namen tragen Weltzeit mit Z), falls keine Datei sie nennt. */
+function zeitAusName(name: string) {
+  const m = /(\d{4}-\d\d-\d\d)[T_](\d\d)-(\d\d)(?:-(\d\d))?[\d-]*(Z)?/.exec(name), d = m ? new Date(`${m[1]}T${m[2]}:${m[3]}:${m[4] || "00"}${m[5] || ""}`) : null; return d && Number.isFinite(d.getTime()) ? d.toISOString() : "";
+}
+/** Liest Zeit und Zahl der Dateien, ohne Passwort; null = keine vollständige Sicherung. Vollständig ist sie erst mit Kopfdatei bzw. Manifest: die schreibt der Klon ganz am Ende. */
+async function sicherungsFund(ordner: FileSystemDirectoryHandle, lose = false): Promise<SicherungsFund | null> {
+  const json = async <X>(o: FileSystemDirectoryHandle, n: string) => { try { return JSON.parse(await (await (await o.getFileHandle(n)).getFile()).text()) as X; } catch { return null; } };
+  const einzeln = ordner.name.startsWith(BACKUP_PRAEFIX), innen: FileSystemDirectoryHandle[] = einzeln ? [] : [ordner];
+  if (einzeln) try { for await (const e of (ordner as unknown as Eintraege).values()) if (e.kind === "directory" && VOLL_NAME.test(e.name)) innen.push(await ordner.getDirectoryHandle(e.name)); } catch { return null; }
+  for (const o of innen) {
+    const lesbar = await json<{ createdAt?: string; files?: unknown[] }>(o, "Vollsicherung_Manifest.json"), kopf = lesbar ? null : await json<{ createdAt?: string; dateien?: number }>(o, "Vollsicherung_Verschluesselt.json"); if (!lesbar && !kopf) continue;
+    // Der Kopf einer automatischen Sicherung ist der von der Einrichtung und trägt deren Datum; ihre eigene Zeit steht in der Kennungsdatei
+    const marke = await json<{ erstellt?: string; fehlt?: string }>(o, "Zweiter_Ort.json"), erstellt = [marke?.erstellt, einzeln || lesbar ? (lesbar || kopf)?.createdAt : "", zeitAusName(ordner.name)].find((z) => z && Number.isFinite(Date.parse(z))) || "";
+    return { name: ordner.name, ordner, art: einzeln ? "einzeln" : "automatisch", erstellt, dateien: lesbar ? lesbar.files?.length ?? null : typeof kopf?.dateien === "number" ? kopf.dateien : null, verschluesselt: !lesbar, fehlt: !!marke?.fehlt, lose };
+  }
+  return null;
+}
+/** Alle vollständigen Sicherungen am gewählten Ort und in `Private-Akte-Backup` darin, die jüngste zuerst. Was lose auf dem Speicher liegt und noch den früheren gemeinsamen Namen trägt, kann von der Familienakte sein: ans Ende. */
+async function sicherungenFinden(gewaehlt: FileSystemDirectoryHandle) {
+  const istEine = (n: string) => n.startsWith(BACKUP_PRAEFIX) || VOLL_NAME.test(n), funde: SicherungsFund[] = []; let unfertig = 0;
+  if (istEine(gewaehlt.name)) { const f = await sicherungsFund(gewaehlt); return { funde: f ? [f] : [], unfertig: 0 }; }
+  const orte = [gewaehlt]; if (gewaehlt.name !== BACKUP_FEST) try { orte.push(await gewaehlt.getDirectoryHandle(BACKUP_FEST)); } catch { /* kein fester Ordner hier */ }
+  for (const ort of orte) { const namen: string[] = []; try { for await (const e of (ort as unknown as Eintraege).values()) if (e.kind === "directory" && istEine(e.name)) namen.push(e.name); } catch { /* nicht lesbar */ }
+    for (const n of namen) { const f = await sicherungsFund(await ort.getDirectoryHandle(n), ort.name !== BACKUP_FEST && n.startsWith("Familienakte_")).catch(() => null); if (f) funde.push(f); else unfertig++; } }
+  return { funde: funde.sort((a, b) => ((globalThis as { __einlesenAlt?: boolean }).__einlesenAlt ? Number(a.art !== "einzeln") - Number(b.art !== "einzeln") : 0) /* Schalter: Gegenprobe, bis 0.9.70 gingen Einzel-Backups vor */ || Number(a.lose) - Number(b.lose) || (Date.parse(b.erstellt) || 0) - (Date.parse(a.erstellt) || 0) || b.name.localeCompare(a.name)), unfertig };
+}
 type ProbeKonflikt = { schluessel: string; bereich: string; hier: Record<string, unknown>; dort: Record<string, unknown>; vorschlag: "hier" | "dort" };
 let importProbe: { zusammen?: { konflikte: ProbeKonflikt[] } } | null = null;
 /** Einträge des Kalenders im Register (Typen wie im Klon: `reminders` in family-cockpit). */
@@ -430,19 +460,17 @@ const sicherung = {
   /** Fragt nach dem Ordner mit der Sicherung und sagt, was dort liegt. Geschrieben wird nichts. */
   async importWaehlen() {
     const gewaehlt = await chooseExportDestination("Wo liegt das Backup? (den Speicher wählen genügt)");
-    // Gewählt werden darf der Speicher, der feste Ordner `Private-Akte-Backup` oder ein Backup-Ordner selbst. Gesucht wird am gewählten
-    // Ort und in `Private-Akte-Backup` darin; genommen wird das jüngste „Privatakte_Backup_…“ (Name mit Datum und Uhrzeit).
-    if (gewaehlt.name.startsWith(BACKUP_PRAEFIX)) importOrdner = gewaehlt;
-    else {
-      const funde: Array<{ name: string; ort: FileSystemDirectoryHandle }> = (await backupsIn(gewaehlt)).map((name) => ({ name, ort: gewaehlt }));
-      try { const fest = await gewaehlt.getDirectoryHandle(BACKUP_FEST); for (const name of await backupsIn(fest)) funde.push({ name, ort: fest }); } catch { /* kein fester Ordner hier */ }
-      funde.sort((a, b) => a.name.localeCompare(b.name));
-      const j = funde[funde.length - 1];
-      importOrdner = j ? await j.ort.getDirectoryHandle(j.name) : gewaehlt;
-    }
-    importProbe = null;
-    const art = await sicherungArt(importOrdner);
-    return importOrdner.name.startsWith(BACKUP_PRAEFIX) ? { ...art, name: importOrdner.name } : art;
+    // Gewählt werden darf der Speicher, der feste Ordner `Private-Akte-Backup` oder ein Backup-Ordner selbst. Genommen wird die jüngste vollständige
+    // Sicherung, egal ob einzeln („Privatakte_Backup_…“) oder automatisch (0.9.71); die übrigen stehen zur Wahl.
+    importProbe = null; importFunde = await sicherungenFinden(gewaehlt); importUnfertig = importFunde.unfertig;
+    if (importFunde.funde.length) return this.importNehmen(0);
+    importOrdner = gewaehlt; return { ...await sicherungArt(gewaehlt), dateien: null, fehlt: false, uebergangen: 0, weitere: [] }; // nichts Vollständiges: der Klon sagt, warum
+  },
+  /** Eine der gefundenen Sicherungen (0 = die jüngste). Geschrieben wird nichts. */
+  importNehmen(nr: number) {
+    const f = importFunde.funde[nr]; if (!f) throw new Error("Bitte zuerst den Ordner wählen."); importOrdner = f.ordner; importProbe = null;
+    const zeile = (x: SicherungsFund, i: number) => ({ nr: i, name: x.name, erstellt: x.erstellt, dateien: x.dateien, art: x.art, fehlt: x.fehlt });
+    return { ...zeile(f, nr), verschluesselt: f.verschluesselt, uebergangen: importUnfertig, weitere: importFunde.funde.map(zeile).filter((x) => x.nr !== nr) };
   },
   /** Probe ohne Schreiben: jede Datei wird gelesen und mit ihrer Prüfsumme verglichen. */
   async importPruefen(zugang?: Zugang) { if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen."); importProbe = await sicherungProben(importOrdner, await browserVault(), zugang); return importProbe; },
@@ -452,7 +480,10 @@ const sicherung = {
     // Kalender (Ein Arbeitsplatz, 04.12.2026): Termine, Fristen und Erinnerungen tragen eine beim Anlegen vergebene Kennung. Gleiche
     // Kennung = derselbe Eintrag (Abgleich des Klons); unterscheidet er sich, zählt die jüngere Änderung. Alles andere bleibt wie hier.
     const r = await sicherungEinlesen(importOrdner, await browserVault(), kalenderWahl(importProbe, geoeffnetAm((await readLocalVaultData(await browserVault())).auditLog)), revision, zugang, fortschritt);
-    return { ...r, gelernt: await gelerntesEinlesen(importOrdner, zugang) };
+    // Das Gelernte liegt nur in den Einzel-Backups: aus einer automatischen Sicherung kommt es aus dem jüngsten Einzel-Backup daneben, wenn das Passwort passt
+    let gelernt = await gelerntesEinlesen(importOrdner, zugang); const einzeln = gelernt.grund === "fehlt" ? importFunde.funde.find((f) => f.art === "einzeln") : undefined;
+    if (einzeln) { const g = await gelerntesEinlesen(einzeln.ordner, zugang); if (!g.grund) gelernt = g; }
+    return { ...r, gelernt };
   },
   /** Was hier gelernt ist (Zahlen für die Anzeige). */
   async gelernt() { try { const g = await gelerntesLesen(); return { regeln: g.regeln.length, kategorien: g.kategorien.length }; } catch { return { regeln: 0, kategorien: 0 }; } },

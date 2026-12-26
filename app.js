@@ -2152,9 +2152,15 @@ function fExport(){
    ${backupNoetig() ? `<div class="reihe"><button class="knopf hell" data-a="backup-nein" data-backup-nein>Nein, heute nicht</button></div>` : ''}
    ${infoI(BACKUP_INFO + ' Ohne Passwort kommt niemand hinein – auch du nicht. Danach bekommst du einen Notfallschlüssel für den Fall, dass du es vergisst.', 'export')}`);
 }
+const fundArt = x => x.art === 'einzeln' ? 'Einzel-Backup' : 'automatische Sicherung', fundZahl = x => x.dateien == null ? '' : `${x.dateien} ${x.dateien === 1 ? 'Datei' : 'Dateien'}`;
+/* Was hereinkommt, steht vor dem Passwort da (0.9.71; bis dahin nahm die Akte ein altes Einzel-Backup, auch wenn eine neuere automatische Sicherung daneben lag). Ein anderes Backup hat ein eigenes Passwort und Notfallblatt, darum lässt es sich wählen. */
 function fImport(){
-  const a = sich.art;
-  fenster(`${fk('Backup einlesen', esc(a.name) + (a.erstellt ? ' · vom ' + echtDatum(a.erstellt) : ''))}
+  const a = sich.art, w = a.weitere || [], alle = a.nr == null ? [] : [a, ...w].sort((x, y) => x.nr - y.nr);
+  fenster(`${fk('Backup einlesen', a.nr === 0 && w.length ? 'Die neueste vollständige Sicherung' : '')}
+   <dl class="angaben" data-import-stand><dt>Vom</dt><dd>${a.erstellt ? esc(uhr(a.erstellt)) : 'unbekannt'}</dd>${fundZahl(a) ? `<dt>Inhalt</dt><dd>${fundZahl(a)}</dd>` : ''}${a.art ? `<dt>Art</dt><dd>${fundArt(a)}</dd>` : ''}<dt>Ordner</dt><dd style="overflow-wrap:anywhere">${esc(a.name)}</dd></dl>
+   ${a.fehlt ? `<p class="hinweis" data-import-fehlt><b class="warn">In dieser Sicherung fehlen Dateien, die schon beim Sichern nicht mehr in der Akte lagen.</b>${w.length ? ' Lies danach auch eine ältere ein, sie ergänzt nur.' : ''}</p>` : ''}
+   ${a.uebergangen ? `<p class="hinweis" data-import-unfertig>${a.uebergangen === 1 ? 'Eine unvollständige Sicherung wurde' : `${a.uebergangen} unvollständige Sicherungen wurden`} übergangen.</p>` : ''}
+   ${alle.length > 1 ? `<label class="felder">Andere Sicherung <select class="feld" data-import-wahl>${alle.map(x => `<option value="${x.nr}" ${x.nr === a.nr ? 'selected' : ''}>${x.erstellt ? esc(uhr(x.erstellt)) : esc(x.name)} · ${[fundZahl(x), fundArt(x)].filter(Boolean).join(' · ')}</option>`).join('')}</select></label>` : ''}
    <form class="felder" data-form="import">
     ${a.verschluesselt ? `<label>Passwort <input class="feld" type="password" name="passwort" autocomplete="current-password"></label>
     ${PWZ}
@@ -2174,6 +2180,7 @@ const einr = { bereitBis:0, zeit:null };
 function kiSchluesselDa(){ try { const o = JSON.parse(localStorage.getItem('pa_ki_schluessel_v1') || '{}'); return !!o && Object.keys(o).length > 0; } catch { return false; } }
 function spracheDa(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition) || !!(window.PASprache && window.PASprache.geraet && window.PASprache.geraet()); }
 /* Die Schritte mit ihrem Stand: 'gruen' | 'rot' | 'grau'. pflicht = lässt sich nicht grau schalten und kommt zurück, wenn es fehlt. */
+document.addEventListener('change', e => { if (!e.target.matches || !e.target.matches('[data-import-wahl]')) return; try { sich.art = T().sicherung.importNehmen(+e.target.value); fImport(); } catch (err) { toast(fehlerText(err)); } });
 function einrSchritte(){
   const m = einrLesen(), weg = m.weg || {}, kann = !!(T() && T().sicherung && T().sicherung.ordnerWaehlbar()), l = letzterExport();
   const liste = [];

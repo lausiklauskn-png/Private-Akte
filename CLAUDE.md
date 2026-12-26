@@ -47,6 +47,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   der Akte; die Originale blieben). Jetzt steht erst die Liste, dann gilt der Scan als erledigt. Was ohne Eintrag daliegt, bleibt und wird genannt („getrennte Briefe aus …“).
 - **Regel: wer die Liste des Organizers von außen leert, sagt, dass es Absicht war.** „Akte leeren“ merkt die Briefe in `pa_do-briefe-weg-v1` und vergisst die Stapel-Merker (`organizerBriefeWeg` in `app.js`); sonst fragte der Organizer danach „Fehlt dir etwas?“.
   Damit geht auch, was in 0.9.70 nicht ging: denselben Ordner nach dem Leeren noch einmal trennen.
+- **„Backup einlesen“ nimmt die jüngste vollständige Sicherung** (`sicherungenFinden` in `src/tresor.ts`), egal ob Einzel-Backup oder automatische; bis 0.9.70 ging ein altes Einzel-Backup vor. Vor dem Passwort stehen Zeit, Zahl der Dateien und Art da, jede andere lässt
+  sich wählen (jedes Einzel-Backup hat ein eigenes Passwort). Vollständig heißt: Kopfdatei oder Manifest da (schreibt der Klon zuletzt); Angefangenes wird übergangen und genannt. **⛔ `kopf.createdAt` einer automatischen Sicherung ist das Datum der
+  Einrichtung**, ihre Zeit steht in `Zweiter_Ort.json`. Das Gelernte liegt nur in Einzel-Backups und kommt aus dem jüngsten daneben mit, wenn das Passwort passt. Probe `tests/einlesen-0971.cjs` 9 (GEGEN=1, 2 → rot), Fotos `docs/vorschau/einlesen-0971/`.
 - Probe `tests/organizer-hartes-ende-0971.cjs` 7 (echter Organizer im Rahmen, Ordner in Node nachgestellt; GEGEN=1, 2 → rot; gegen 0.9.70: 3 rot), Job `gegenproben (uebergabe)`. Am Gerät ungeprüft.
 
 ## Gerätetest 0.9.69 → 0.9.70 (25.12.2026, HS-WPP) – Zweig `claude/pa-0970-vorbereitung` (PR #286), Fassung 0.9.70 (Code 160), **veröffentlicht 26.12.2026** Android und Windows (Läufe 51867908383, 51870456744, ausgelöst von HS-NEU), Nachweis `docs/VEROEFFENTLICHUNG-0.9.70.md`, nicht erneut ausgeben; nächste 0.9.71 – Code 161
