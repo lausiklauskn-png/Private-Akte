@@ -274,7 +274,6 @@ function kopfZeigen(){
   { const k = $('pwa-neu'); if (k) k.hidden = !!window.PA_PRO; }
   const wl = $('werkleiste'); wl.dataset.ziehGruppe = 'leiste';
   wl.innerHTML = leisteReihe().map(knopfLeiste).join('');
-  if (!$('leistengriff')) wl.insertAdjacentHTML('afterend', '<button class="leistengriff" id="leistengriff" data-a="leistengriff" aria-label="Alle Knöpfe zeigen" data-tipp="Alle Knöpfe – nach unten ziehen"><i></i></button>');
   $('kopfknoepfe').innerHTML = glockeKnopf() + leisteRechts().map(a => MEHR.find(m => m[0] === a)).map(([a,i,t,u]) => `<button class="rund nurbreit ${a==='farbe'?'farbknopf':''} ${a==='import'?'hinein':a==='export'?'tresorknopf':''}" data-a="${a}" data-ort="akte" aria-label="${t}" data-tipp="${t}" ${u?`data-tipp2="${u}"`:''}>${a==='farbe'?'':i?ic(i):'?'}</button>`).join('')
     + `<button class="rund mehrknopf" data-a="mehr" aria-label="Alle Knöpfe: Leiste einrichten, Importieren, Tresor &amp; Sicherung, Drucken, Farbpalette, Spracherkennung, Hilfe" data-tipp="Alle Knöpfe" aria-haspopup="menu">${ic('mehr')}</button>`;
   $('kopfknoepfe').dataset.ziehGruppe = 'kopf'; $('kopfknoepfe').querySelectorAll('.nurbreit[data-a]').forEach(k => { if (istMehr(k.dataset.a)) k.dataset.zieh = k.dataset.a; });
@@ -2466,7 +2465,7 @@ function zeigen(){ navZeigen(); mainZeigen(); }
   P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
     fenster(`${fk('Backup machen?')}<p class="hinweis">Seit dem letzten Backup hat sich etwas geändert.</p>
      <div class="reihe"><button class="knopf gruen" data-a="win-backup">Ja, Backup machen</button><button class="knopf hell" data-a="win-schliessen">Nein, schließen</button></div>`); }); })();
-farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
+farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { nachDemBild(glockeStarten); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
 let swReg = null;
@@ -2741,6 +2740,9 @@ function rahmenZu(){ if (window.PASprache) window.PASprache.isolationAus(); rahm
    (steht dann in der Leiste des Rahmens), und dass sich etwas geändert hat (dann stimmen „Fällig“, der Baum und die Glocke wieder).
    Die Glocke ist dieselbe Seite noch einmal, unsichtbar, nur mit der App-Glocke des Klons: sie läutet, solange die Akte offen ist;
    zu sehen ist sie nie – die Akte zeigt das Glockensymbol und das Glockenfeld. */
+/* Erst wenn die Startseite steht (0.9.71): der Rahmen lädt rund 1 MB und bremste sonst das erste Bild. Im Hintergrund zeichnet der Browser nicht – dann nach der Frist. */
+function nachDemBild(tun){ let da = false; const los = () => { if (da) return; da = true; tun(); }; setTimeout(los, 3000);
+  requestAnimationFrame(() => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(los, { timeout:2000 }) : setTimeout(los, 300), 0)); }
 function glockeStarten(){ if ($('glocke') || !T()) return; const f = document.createElement('iframe'); f.id = 'glocke'; f.title = 'Erinnerung'; f.hidden = true; f.src = `./rahmen/kalender/index.html?v=${FASSUNG}&nur=glocke`; document.body.appendChild(f); }
 /* Beim Holen im Hintergrund sind Termine hier und im Kalender geändert: die Meldung bleibt stehen und führt zur Frage (0.9.63). */
 function kalenderFrage(t){ let m = $('kalender-frage'); if (!m) { m = document.createElement('div'); m.id = 'kalender-frage'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert'); document.body.append(m); }

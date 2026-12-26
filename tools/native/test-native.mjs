@@ -168,7 +168,7 @@ console.log('Kalender verbinden unter Windows (0.9.36)');
   soll('Hülle: Befehl pa_kalender angemeldet, prüft Schlüssel und Fenster, Kern aus dem Klon der Familienakte', rs.includes('generate_handler![do_call,pa_kalender]') && rs.includes('#[path="../../../klone/familienakte/windows/src-tauri/src/kalender.rs"]')
     && /async fn pa_kalender[^\n]*\n[^\n]*\n\s*if !host\.authorized\(&request\)\|\|window\.label\(\)!="main"\|\|!eigene_seite\(&url\)\{return Err/.test(rs) && rs.includes('.manage(kalender::KalenderState::default())')
     && existsSync(join(WURZEL, 'klone/familienakte/windows/src-tauri/src/kalender.rs')) && cargo.includes('ureq = { version = "2", default-features = false, features = ["tls"] }'));
-  soll('Kalender im Rahmen: PBNetwork der Hülle vor kalender.js', /window\.PBNetwork = \{ ready: true[\s\S]*<script src="\.\/kalender\.js">/.test(lies('rahmen/kalender/index.html'))); }
+  soll('Kalender im Rahmen: PBNetwork der Hülle vor kalender.js', /window\.PBNetwork = \{ ready: true[\s\S]*<script src="\.\/kalender\.js(?:\?v=[\d.]+)?">/.test(lies('rahmen/kalender/index.html'))); }
 
 console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
 { const ablage = 'android/app/src/main/java/de/familyprojekt/modellablage/ModellAblagePlugin.java';
@@ -182,6 +182,8 @@ console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
     && ['sprache', 'spracherkennung', 'modellablage'].every((n) => readFileSync(join(WURZEL, 'vendor/sprachkern', n + '.mjs')).equals(readFileSync(join(WURZEL, 'klone/privat-brain-pro/vendor/sprachkern', n + '.mjs')))));
   const kal = readFileSync(join(www, 'rahmen/kalender/index.html'), 'utf8');
   soll('Kalender-Notizen: Weiche vor den Ansichten', kal.indexOf('../../sprache.js') > 0 && kal.indexOf('../../sprache.js') < kal.indexOf('./kalender.js'));
+  { const f = lies('android/app/build.gradle').match(/versionName "([^"]+)"/)[1], hs = ['index.html', 'rahmen/kalender/index.html'].map((d) => [...lies(d).matchAll(/\?v=([\d.]+)"/g)].map((m) => m[1]));
+    soll('Startseite und Kalender-Rahmen nennen dieselbe Fassung (sonst zwei Stände von sprache.js nebeneinander)', hs[0].length >= 12 && hs[1].length === 5 && hs.flat().every((v) => v === f) && lies('index.html').includes(`>${f}</button>`)); }
   const h = readFileSync(join(www, 'index.html'), 'utf8');
   soll('index.html: sprache.js nach dem Klebstoff der Familienakte', h.indexOf('familienakte-android.js') > 0 && h.indexOf('familienakte-android.js') < h.indexOf('sprache.js')); }
 
