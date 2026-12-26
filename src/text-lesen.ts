@@ -3,6 +3,7 @@
 // Die Texterkennung ist Tesseract aus dem Klon der Familienakte (klone/familienakte/public/apps/workflow-pdf/vendor/tesseract,
 // unverändert, deutsches Sprachpaket) mit denselben Einstellungen wie dort (app/wfpdf-kern.ts); dessen Lader selbst hängt an den
 // Pfaden der Familienakte und kann hier nicht benutzt werden.
+import { merkOeffnen, merkZugriff } from "./merk-db.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
 
 type TessWort = { text?: string; confidence?: number; bbox: { x0: number; y0: number; x1: number; y1: number } };
@@ -193,21 +194,18 @@ export async function pdfSeitenText(datei: File) {
 }
 // Für schon abgelegte Fotos und Scans ohne gespeicherten Text: einmal erkennen und im Browser merken (eigene kleine Datenbank,
 // Schlüssel Name und Größe der Datei), damit die Suche nicht bei jedem Start neu liest.
-function merkDb() { return new Promise<IDBDatabase>((ja, nein) => { const r = indexedDB.open("PrivateAkteText1", 1); r.onupgradeneeded = () => r.result.createObjectStore("text"); r.onsuccess = () => ja(r.result); r.onerror = () => nein(r.error); }); }
+const TEXT_DB = "PrivateAkteText1", gemerkt = new Map<string, string>(); // gilt für die Sitzung, auch wenn der Speicher voll ist (0.9.71)
 const gescheitert = new Set<string>();   // in dieser Sitzung nicht noch einmal versuchen
-/** Neu Gelesenes gilt auch hier, sonst fände die Bedeutungssuche weiter den alten Text. */
-export async function textMerken(datei: File, text: string) {
-  const key = `${datei.name}:${datei.size}`; gescheitert.delete(key); const db = await merkDb();
-  try { await new Promise<void>((ja, nein) => { const t = db.transaction("text", "readwrite"); t.objectStore("text").put(text, key); t.oncomplete = () => ja(); t.onerror = () => nein(t.error); }); } finally { db.close(); }
+/** Merken ist nur Zeitersparnis: geht es nicht, bleibt der Text im Arbeitsspeicher und gilt trotzdem. */
+async function textAblegen(key: string, text: string) {
+  gemerkt.set(key, text); let db: IDBDatabase | null = null;
+  try { db = await merkOeffnen(TEXT_DB, "text"); await merkZugriff(db, "text", "readwrite", (o) => o.put(text, key)); } catch { /* beim nächsten Start noch einmal erkennen */ } finally { db?.close(); }
 }
+/** Neu Gelesenes gilt auch hier, sonst fände die Bedeutungssuche weiter den alten Text. */
+export async function textMerken(datei: File, text: string) { const key = `${datei.name}:${datei.size}`; gescheitert.delete(key); await textAblegen(key, text); }
 export async function textGemerkt(datei: File) {
-  const key = `${datei.name}:${datei.size}`; if (gescheitert.has(key)) return "";
-  const db = await merkDb();
-  try {
-    const da = await new Promise<unknown>((ja, nein) => { const r = db.transaction("text").objectStore("text").get(key); r.onsuccess = () => ja(r.result); r.onerror = () => nein(r.error); });
-    if (typeof da === "string") return da;
-    let text = ""; try { text = (await textLesen(datei)).text; } catch { gescheitert.add(key); return ""; }
-    await new Promise<void>((ja, nein) => { const t = db.transaction("text", "readwrite"); t.objectStore("text").put(text, key); t.oncomplete = () => ja(); t.onerror = () => nein(t.error); });
-    return text;
-  } finally { db.close(); }
+  const key = `${datei.name}:${datei.size}`, hier = gemerkt.get(key); if (hier !== undefined) return hier; if (gescheitert.has(key)) return "";
+  let db: IDBDatabase | null = null; try { db = await merkOeffnen(TEXT_DB, "text"); const da = await merkZugriff<unknown>(db, "text", "readonly", (o) => o.get(key)); if (typeof da === "string") return da; } catch { /* nicht lesbar: neu erkennen */ } finally { db?.close(); }
+  let text = ""; try { text = (await textLesen(datei)).text; } catch { gescheitert.add(key); return ""; }
+  await textAblegen(key, text); return text;
 }

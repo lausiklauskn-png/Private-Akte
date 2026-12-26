@@ -1,5 +1,6 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
+import { merkOeffnen, merkZugriff, MerkFehler } from "./merk-db.ts";
 import { fremdErlauben, fremdOffen, FREMD_FRAGE, FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
 import { maskeFunde, rollenSpalten, feldWerte, namenAusFeldern, namenHinterAnrede, namenNebeneinander, namenOhneAnrede, tabelleOhneTrenner } from "../klone/familienakte/lib/maske.ts";
 import { sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
@@ -923,20 +924,35 @@ const rechnen: Rechner = (text) => { if (!text.startsWith("query: ")) return rec
 
 // Gerechnete Abschnitte bleiben im Speicher des Browsers (eigene kleine Datenbank), damit nur Neues gerechnet wird.
 const VEKTOR_DB = "PrivateAkteSuche1";
-const vektorDb = () => new Promise<IDBDatabase>((ja, nein) => { const r = indexedDB.open(VEKTOR_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("vektoren"); r.onsuccess = () => ja(r.result); r.onerror = () => nein(r.error); });
+const vektorDb = () => merkOeffnen(VEKTOR_DB, "vektoren");
 const fingerabdruck = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(MODELL.revision + "\n" + text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 /* Gerechnetes bleibt für die Sitzung im Speicher; aus der Datenbank kommt es in EINEM Zug für alle Abschnitte (0.9.69: bei 600 Unterlagen sonst tausende einzelne Zugriffe bei jeder Frage nach einer Änderung). */
 const vektoren = new Map<string, Float32Array>(), schluessel = new Map<string, string>();
 const schluesselVon = async (text: string) => { let k = schluessel.get(text); if (!k) schluessel.set(text, k = await fingerabdruck(text)); return k; };
 async function vektorenHolen(keys: string[], db: IDBDatabase) {
   const offen = keys.filter((k) => !vektoren.has(k));
-  for (let i = 0; i < offen.length; i += 200) { const teil = offen.slice(i, i + 200); await new Promise<void>((ja, nein) => { const t = db.transaction("vektoren"), o = t.objectStore("vektoren");
-    for (const k of teil) { const r = o.get(k); r.onsuccess = () => { if (r.result instanceof Float32Array && r.result.length === MODELL.dim) vektoren.set(k, r.result); }; } t.oncomplete = () => ja(); t.onerror = () => nein(t.error); }); }
+  for (let i = 0; i < offen.length; i += 200) { const teil = offen.slice(i, i + 200);
+    await merkZugriff(db, "vektoren", "readonly", (o) => { for (const k of teil) { const r = o.get(k); r.onsuccess = () => { if (r.result instanceof Float32Array && r.result.length === MODELL.dim) vektoren.set(k, r.result); }; } }); }
 }
-async function vektorZu(key: string, text: string, db: IDBDatabase): Promise<Float32Array> {
+/* Voller oder defekter Speicher (0.9.71): gerechnet wird im Arbeitsspeicher weiter, gesagt wird es einmal. Was nicht festgeschrieben ist, bleibt vorgemerkt; ist wieder Platz, kommt es ohne neues Rechnen nach. */
+const altWeg = () => !!(globalThis as { __sucheAblageAlt?: boolean }).__sucheAblageAlt; // Gegenprobe
+const ablage = { grund: "" as "" | "voll" | "defekt", offen: new Map<string, Float32Array>(), ab: 0 };
+const nochmalNach = () => (globalThis as { __sucheAblageNach?: number }).__sucheAblageNach ?? 60_000;
+const ablageFehler = (e: unknown) => { ablage.grund = e instanceof MerkFehler && e.voll ? "voll" : "defekt"; ablage.ab = Date.now() + nochmalNach(); };
+async function vektorAblegen(key: string, v: Float32Array, db: IDBDatabase | null) {
+  if (!db || ablage.grund && Date.now() < ablage.ab) { ablage.offen.set(key, v); return; } // nicht bei jedem Abschnitt wieder gegen den vollen Speicher laufen
+  try { await merkZugriff(db, "vektoren", "readwrite", (o) => { o.put(v, key); }); } catch (e) { ablage.offen.set(key, v); ablageFehler(e); return; }
+  await ablageNachholen(db);
+}
+async function ablageNachholen(db: IDBDatabase) {
+  const l = [...ablage.offen]; for (let i = 0; i < l.length; i += 200) { const teil = l.slice(i, i + 200); try { await merkZugriff(db, "vektoren", "readwrite", (o) => { for (const [k, v] of teil) o.put(v, k); }); } catch (e) { ablageFehler(e); return; } for (const [k] of teil) ablage.offen.delete(k); }
+  ablage.grund = "";
+}
+async function vektorZu(key: string, text: string, db: IDBDatabase | null): Promise<Float32Array> {
   const da = vektoren.get(key); if (da) return da;
   const neu = await rechnen("passage: " + text); vektoren.set(key, neu);
-  await new Promise<void>((ja, nein) => { const t = db.transaction("vektoren", "readwrite"); t.objectStore("vektoren").put(neu, key); t.oncomplete = () => ja(); t.onerror = () => nein(t.error); });
+  if (altWeg() && db) { await new Promise<void>((ja, nein) => { const t = db.transaction("vektoren", "readwrite"); t.objectStore("vektoren").put(neu, key); t.oncomplete = () => ja(); t.onerror = () => nein(t.error); }); return neu; }
+  await vektorAblegen(key, neu, db);
   return neu;
 }
 const punkt = (a: Float32Array, b: Float32Array) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
@@ -986,7 +1002,7 @@ async function teileLesenJetzt(stand: string) {
     for (const [n, text] of [g.kurz, ...g.texte].entries()) teile.push({ id: d.id, text, n, key: await schluesselVon(text) });
     await luft();
   }
-  const db = await vektorDb(); try { await vektorenHolen([...new Set(teile.map((t) => t.key))], db); } finally { db.close(); }
+  let db: IDBDatabase | null = null; try { db = await vektorDb(); await vektorenHolen([...new Set(teile.map((t) => t.key))], db); } catch (e) { if (altWeg()) throw e; ablageFehler(e); } finally { db?.close(); }
   leseLageSetzen("");
   return teileStand = { stand, teile, unterlagen: docs.length, ohneInhalt, bereich: new Map(docs.map((d) => [d.id, normalizeFamilySearch(d.category || "")])) };
 }
@@ -998,20 +1014,39 @@ const offeneTeile = (s: { teile: Teil[] }) => s.teile.filter((t) => !vektoren.ha
 const FEHL_REIHE = 3;
 /** Was noch zu rechnen ist, mit Restzeit in Minuten (nach dem gemessenen Tempo je Zeichen; null, solange nichts gemessen ist) */
 function rechenStand() { const s = teileStand; if (!s) return null; const offen = offeneTeile(s), rest = offen.reduce((n, t) => n + t.text.length, 0); return { offen: offen.length, gesamt: s.teile.length, minuten: motor.zeichen > 1000 ? rest / motor.zeichen * motor.ms / 60000 : null }; }
+/* Reste geänderter und entfernter Unterlagen (und eines anderen Modells) aus dem Suchindex nehmen (0.9.71) – nur dort, nie etwas an Unterlagen. Erst wenn alles Jetzige gerechnet UND festgeschrieben ist, und erst, wenn ein
+   Rest schon drei Tage einer ist: war eine Datei nur gerade nicht lesbar oder das Register unvollständig, wären sonst Stunden Rechenzeit weg. Der Tag steht unter „#reste“ in derselben Datenbank. */
+const RESTE = "#reste", RESTE_TAGE = 3; let resteFuer: unknown = null;
+async function resteEntfernen(s: { teile: Teil[] }, db: IDBDatabase) {
+  if (resteFuer === s || !s.teile.length || motor.gescheitert.size || ablage.grund || ablage.offen.size || offeneTeile(s).length) return; resteFuer = s;
+  try {
+    const jetzt = new Set(s.teile.map((t) => t.key)), alle = (await merkZugriff(db, "vektoren", "readonly", (o) => o.getAllKeys()) || []) as string[], reste = alle.filter((k) => k !== RESTE && !jetzt.has(k));
+    const seit = (await merkZugriff<unknown>(db, "vektoren", "readonly", (o) => o.get(RESTE)) || {}) as Record<string, number>, heute = Date.now(), neu: Record<string, number> = {}, weg: string[] = [];
+    for (const k of reste) { const ab = typeof seit[k] === "number" ? seit[k] : heute; if (heute - ab >= RESTE_TAGE * 86_400_000) weg.push(k); else neu[k] = ab; }
+    if (!weg.length && Object.keys(neu).length === Object.keys(seit).length && Object.keys(neu).every((k) => k in seit)) return;
+    await merkZugriff(db, "vektoren", "readwrite", (o) => { for (const k of weg) o.delete(k); o.put(neu, RESTE); }); for (const k of weg) vektoren.delete(k);
+  } catch { /* Aufräumen hält die Suche nie auf; beim nächsten Mal wieder */ }
+}
+/** Nachholen und Aufräumen, wenn alles gerechnet ist: eigene Verbindung, neben dem Rechnen – auch eine Datenbank, die nicht antwortet, hält so keine Frage auf. */
+let nachlaufAn = false;
+async function nachlauf(s: { teile: Teil[] }) {
+  if (nachlaufAn || resteFuer === s && !ablage.offen.size) return; nachlaufAn = true; let db: IDBDatabase | null = null;
+  try { if (ablage.offen.size && Date.now() < ablage.ab) return; db = await vektorDb(); if (ablage.offen.size) await ablageNachholen(db); await resteEntfernen(s, db); } catch { /* beim nächsten Mal wieder */ } finally { db?.close(); nachlaufAn = false; }
+}
 function rechenLauf(nebenher: boolean) {
   return motor.laeuft ||= (async () => {
-    motor.fehler = null; let reihe = 0; const db = await vektorDb();
+    motor.fehler = null; let reihe = 0; const db = await vektorDb().catch((e) => { if (altWeg()) throw e; ablageFehler(e); return null; });
     try {
       for (;;) {
         if (motor.pause() && !(motor.fragen && teileStand && offeneTeile(teileStand).some((t) => !stufeVon(t)))) { /* die erste Stufe einer Frage geht vor */ await new Promise((r) => setTimeout(r, 500)); if (nebenher && !motor.fragen && !teileStand) return; continue; }
         const s = teileStand; if (!s) return; let best: Teil | null = null, b = 9; for (const t of s.teile) if (!vektoren.has(t.key) && !motor.gescheitert.has(t.key)) { const r = stufeVon(t); if (r < b) { best = t; b = r; if (!b) break; } }
-        if (!best) return; const t0 = performance.now();
+        if (!best) { void nachlauf(s); return; } const t0 = performance.now();
         try { await vektorZu(best.key, best.text, db); reihe = 0; }
         catch (e) { if (istFrist(e) || (e as Error)?.name === "AbortError" /* Rechner angehalten, der Abschnitt kann nichts dafür */ || (globalThis as { __sucheFehlAlt?: boolean }).__sucheFehlAlt) throw e; motor.gescheitert.set(best.key, best.id); if (++reihe >= FEHL_REIHE || !offeneTeile(s).length && !s.teile.some((t) => vektoren.has(t.key))) throw e; continue; }
         motor.ms += performance.now() - t0; motor.zeichen += best.text.length;
         if (!motor.fragen) await new Promise((r) => setTimeout(r, 0));
       }
-    } catch (e) { motor.fehler = e; } finally { db.close(); }
+    } catch (e) { motor.fehler = e; } finally { db?.close(); }
   })().finally(() => { motor.laeuft = null; });
 }
 /** Aus dem, was gerechnet ist: Abschnitte und ihr Mittelwert */
@@ -1098,7 +1133,8 @@ const bedeutung = {
         if (o.zwischen && (jetzt > stufe || performance.now() - zuletzt > 15000)) { stufe = jetzt; zuletzt = performance.now(); korpusJetzt(s); const h = await bedeutung.rang(frage, s); if (!weiter()) break; o.zwischen(h, { bereiche, stufe }); }
         await Promise.race([rechenLauf(false), new Promise((r) => setTimeout(r, 300))]); if (motor.fehler) throw motor.fehler;
       }
-      if (!weiter()) return []; korpusJetzt(s); return await bedeutung.rang(frage, s);
+      if (!weiter()) return []; korpusJetzt(s); if (teileStand === s && !offeneTeile(s).length) void nachlauf(s); // Nachholen und Aufräumen, ohne dass die Antwort darauf wartet
+      return await bedeutung.rang(frage, s);
     } catch (e) { // was die Wörter im gelesenen Text treffen, gilt weiter – das braucht kein Sprachmodell
       let worte: Awaited<ReturnType<typeof bedeutung.rang>> = []; try { korpusJetzt(s); worte = await bedeutung.rang(frage, s, true); } catch { /* dann nur die Wortsuche der Akte */ }
       const grund = istFrist(e) ? new Error("SUCHE_FRIST") : new Error(String((e as Error)?.message || e)); motor.fehler ||= grund; throw Object.assign(grund, { treffer: worte });
@@ -1147,10 +1183,10 @@ const bedeutung = {
   /** Was gerade geschieht, solange gelesen oder gerechnet wird (leer = nichts). */
   lage: () => leseLage(),
   /** Wie es um die Suche nach Bedeutung steht (0.9.71): `geht` = false, wenn zuletzt gar nichts ging; `ohne` = Unterlagen mit einem gescheiterten Abschnitt. */
-  befund: () => ({ geht: !motor.fehler, frist: istFrist(motor.fehler), ohne: new Set(motor.gescheitert.values()).size, gesamt: teileStand?.unterlagen ?? 0 }),
+  befund: () => ({ geht: !motor.fehler, frist: istFrist(motor.fehler), ohne: new Set(motor.gescheitert.values()).size, gesamt: teileStand?.unterlagen ?? 0, ablage: ablage.grund }),
   gelesen: () => korpus ? { unterlagen: korpus.unterlagen, ohneInhalt: korpus.ohneInhalt, abschnitte: korpus.abschnitte.length } : null,
   /** Nur für die Klick-Probe: ein gestellter Rechner statt des Sprachmodells (das die Probe nicht laden kann). */
-  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.gescheitert.clear(); motor.fehler = null; motor.zeichen = motor.ms = 0; },
+  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.gescheitert.clear(); motor.fehler = null; ablage.grund = ""; ablage.offen.clear(); resteFuer = null; motor.zeichen = motor.ms = 0; },
 };
 
 // Kalender und Notizen: die Ansicht ist die der Familienakte (src/kalender-seite.tsx, im Rahmen). Die Hülle braucht hier nur, was
