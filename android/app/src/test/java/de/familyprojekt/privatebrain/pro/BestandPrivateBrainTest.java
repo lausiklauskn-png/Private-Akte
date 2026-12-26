@@ -38,12 +38,21 @@ public class BestandPrivateBrainTest {
         }
         try (TresorOrdner t = TresorOrdner.oeffnen(a, Fach.PRIVATE_AKTE_APP, PW)) { assertEquals(3, t.verzeichnis(TresorEinzug.FACH).size()); }
     }
-    /** Erster Einzug: „Private Brain/“ hat schon Inhalt, das Fach noch keinen Schlüssel. */
-    @Test public void ersterEinzugMitInhalt() throws Exception {
+    private static File ohneFach() throws IOException {
         File ort = bestand(); Files.delete(ort.toPath().resolve("Tresorordner/fach-private-brain.json")); try (java.util.stream.Stream<Path> s = Files.walk(ort.toPath().resolve("Tresorordner/verzeichnis/private-brain"))) { for (Path p : (Iterable<Path>) s.sorted(Comparator.reverseOrder())::iterator) Files.delete(p); }
-        try (TresorOrdner t = TresorOrdner.oeffnen(new DateiAblage(ort), TresorEinzug.APP, PW)) {
-            try { t.fachAnlegen(TresorEinzug.FACH); fail("zweiter Schlüssel für ein Fach mit Inhalt"); } catch (IOException e) { assertEquals("TRESOR_FACH_SCHLUESSEL_FEHLT", e.getMessage()); }
-            TresorEinzug.einziehen(t, schluessel()); assertTrue(TresorEinzug.eingezogen(t)); assertArrayEquals(schluessel(), t.fachSchluessel(TresorEinzug.FACH)); assertTrue(TresorEinzug.schreibenWennGeaendert(t, TresorEinzug.eintraege(Arrays.asList(zeile("n1")))));
+        assertTrue(Files.exists(ort.toPath().resolve("Private Brain/notiz-1.pbv"))); return ort;
+    }
+    /** Erster Einzug: „Private Brain/“ hat schon Dateien (.pbv, eigenes Format), das Fach noch keinen Schlüssel. Es gilt der Schlüssel dieser Dateien, kein neuer. */
+    @Test public void ersterEinzugMitInhalt() throws Exception {
+        try (TresorOrdner t = TresorOrdner.oeffnen(new DateiAblage(ohneFach()), TresorEinzug.APP, PW)) {
+            assertFalse(TresorEinzug.eingezogen(t)); TresorEinzug.einziehen(t, schluessel()); assertTrue(TresorEinzug.eingezogen(t)); assertArrayEquals(schluessel(), t.fachSchluessel(TresorEinzug.FACH)); assertTrue(TresorEinzug.schreibenWennGeaendert(t, TresorEinzug.eintraege(Arrays.asList(zeile("n1")))));
+        }
+    }
+    /** Warum nie `fachAnlegen`: Die Leer-Prüfung des Pakets kennt .pbv nicht. Das Fach bekäme still einen zweiten Schlüssel, und der richtige käme danach nicht mehr hinein. Kein Weg im Bau ruft es (test-native). */
+    @Test public void fachAnlegenWaereEinZweiterSchluessel() throws Exception {
+        try (TresorOrdner t = TresorOrdner.oeffnen(new DateiAblage(ohneFach()), TresorEinzug.APP, PW)) {
+            t.fachAnlegen(TresorEinzug.FACH); assertFalse(Arrays.equals(schluessel(), t.fachSchluessel(TresorEinzug.FACH)));
+            try { TresorEinzug.einziehen(t, schluessel()); fail(); } catch (IOException e) { assertEquals("TRESOR_FACH_BELEGT", e.getMessage()); }
         }
     }
 }
