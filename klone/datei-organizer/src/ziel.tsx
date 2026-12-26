@@ -24,6 +24,8 @@ export const rahmenZiele = (): RahmenZielEintrag[] => { const l = rahmen()?.ziel
 /** Gewählte Ziele (gültige ids, sonst das erste) – nur mit mehreren Zielen der Hülle. */
 function mehrGewaehlt(): string[] { const l = rahmenZiele(), w = mehrLesen(); const ids = (w?.ids || []).filter((i) => l.some((z) => z.id === i)); return ids.length ? ids : l.length ? [l[0].id] : []; }
 /** 0.4.60: Grund an der Zeile, wenn ein Ziel die Datei abgelehnt hat (mit Namen, wer sie schon hat). */
+/** Name eines Ziels; leer = das eine Ziel der Hülle. */
+export const rahmenName = (id: string): string => rahmenZiele().find((z) => z.id === id)?.name || rahmen()?.ziele?.find((z) => z.id === id)?.name || ({ "private-akte": "Private Akte", "private-brain": "Private Brain Pro" } as Record<string, string>)[id] || rahmen()?.name || (id ? "Familienakte" : "Private Akte");
 export const zielGrund = (d: Datei) => zustellGrund(d, (id) => rahmenZiele().find((z) => z.id === id)?.name || rahmen()?.ziele?.find((z) => z.id === id)?.name || id);
 const mehrText = (ids: string[]) => ids.map((i) => rahmenZiele().find((z) => z.id === i)?.name || i).join(" · ");
 export function ziele(): Ziel[] {
@@ -91,7 +93,8 @@ export const istFertig = (d: Datei) => gesiebt(d) && !gesperrt(d) && !d.doppeltV
 /** 0.4.60 (Klaus 24.12.: 19 angehakt, alle 557 gingen): EINE Regel für jeden Übergabe-Knopf. Ist etwas angehakt, geht nur das – sonst alles Fertige.
  *  Fertig bleibt Bedingung: Unbestätigtes nimmt die Akte nicht an, es bleibt hier (`offen`). */
 export function fuerUebergabe(dateien: Datei[], wahl: Set<string>): { auswahl: number; alle: Datei[]; geht: Datei[]; offen: number } {
-  const an = dateien.filter((d) => wahl.has(d.pfad)), l = an.length ? an : dateien;
+  // 0.4.62: „lag schon da“ wartet auf deine Bestätigung und geht bis dahin nicht noch einmal
+  const frei = dateien.filter((d) => !d.schonDa), an = frei.filter((d) => wahl.has(d.pfad)), l = an.length ? an : frei;
   return { auswahl: an.length, alle: l, geht: l.filter(istFertig), offen: l.filter((d) => !istFertig(d) && !gesperrt(d) && !d.doppeltVon).length };
 }
 /** Unsicher = ein Feld steht noch auf „bitte prüfen“ (nur ein dezenter Strich in der Liste, Einzelheiten hinter dem Stift). */
@@ -160,7 +163,7 @@ export function Abschluss({ z, mitText = true, akte }: { z: AppZustand; mitText?
   const { ziel, bestaetigt } = zielJetzt();
   const { auswahl, geht, offen } = fuerUebergabe(z.dateien, z.wahl), fertig = geht.length;
   const laeuft = z.fortschritt?.phase === "uebergeben", legtAb = ablageLaeuft(z.ablage); // 0.4.61: gesperrt, bis jede Datei an jedem Ziel gemeldet ist
-  const grund = legtAb ? "Wird noch abgelegt" : !bestaetigt ? "Erst das Ziel bestätigen" : !fertig ? (auswahl ? "Von den ausgewählten ist noch keine bestätigt" : "Noch nichts fertig – erst sortieren") : laeuft ? "Wird übergeben …" : "";
+  const grund = legtAb ? "Wird noch abgelegt" : !bestaetigt ? "Erst das Ziel bestätigen" : !fertig ? (auswahl ? "Von den ausgewählten ist noch keine bestätigt" : z.dateien.some((d) => d.schonDa) && !offen ? "Erst „Lag schon da“ unter Sortieren bestätigen" : "Noch nichts fertig – erst sortieren") : laeuft ? "Wird übergeben …" : "";
   const los = (e: { currentTarget: HTMLElement }) => {
     if (!bestaetigt && !legtAb) { // Gesperrt, weil das Ziel fehlt: Fokus zur Ziel-Zeile, kurz hervorheben (Klaus 14.12.: „lange gesucht“)
       const zeile = e.currentTarget.closest("[data-abschluss]")?.querySelector<HTMLElement>("[data-ziel-zeile]");
@@ -188,7 +191,7 @@ export function Abschluss({ z, mitText = true, akte }: { z: AppZustand; mitText?
       <button type="button" className="button primary haupt ohne-symbol-handy abschluss-knopf" aria-disabled={!!grund} disabled={laeuft || !!(warten && "seit" in warten)} onClick={los} aria-label={grund ? `${lang} – ${grund}` : lang} title={grund || lang} data-abschluss-knopf {...(akte ? { "data-uebergeben": "" } : {})} data-gesperrt={grund || undefined}><Share2 size={18}/><KurzWort lang={lang} kurz={<>Übergeben <span className="knopf-zahl">{fertig}</span></>}/></button>
       {warten && "seit" in warten && <span className="status-zeile akte-warten" role="status" aria-live="polite" data-akte-warten>{warten.dort ? "Weiter in der Privaten Akte: dort prüfen und ablegen." : `Private Akte wird geöffnet … (${sek} s)`} <button type="button" className="text-link" onClick={() => { warten.ab.abort(); setWarten(null); }} data-akte-abbrechen>Abbrechen</button></span>}
       {warten && "gesperrt" in warten && <span className="status-zeile zeile-fehler" role="alert" data-akte-gesperrt>Pop-up gesperrt: für diese Seite erlauben oder <a href={AKTE_ADRESSE} target="private-akte" onClick={() => setWarten(null)}>Private Akte öffnen</a>, dann noch einmal „Übergeben“.</span>}
-      <span className="status-zeile" data-abschluss-hinweis>{grund && grund !== "Wird übergeben …" ? `${grund}. ` : ""}{legtAb ? "" : offen ? `${offen} ${auswahl ? "der ausgewählten " : ""}noch nicht fertig – ${offen === 1 ? "bleibt" : "bleiben"} hier` : auswahl ? "nur die ausgewählten" : "Alles fertig"}</span>
+      <span className="status-zeile" data-abschluss-hinweis>{grund && grund !== "Wird übergeben …" ? `${grund}. ` : ""}{legtAb ? "" : offen ? `${offen} ${auswahl ? "der ausgewählten " : ""}noch nicht fertig – ${offen === 1 ? "bleibt" : "bleiben"} hier` : auswahl ? "nur die ausgewählten" : fertig ? "Alles fertig" : ""}</span>
       {auswahl > 0 && !laeuft && <button type="button" className="text-link" onClick={() => z.wahlSetzen(null, new Set())} title="Alle Haken wegnehmen – dann geht wieder alles Fertige" data-auswahl-weg>Auswahl aufheben</button>}
     </div>
     {/* Im Rahmen zeigt die Hülle den Balken – Grund und „Abbrechen“ stehen darum hier; sonst steht er schon oben im Kopf */}

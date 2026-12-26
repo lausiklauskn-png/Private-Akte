@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.70', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.71', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -274,7 +274,6 @@ function kopfZeigen(){
   { const k = $('pwa-neu'); if (k) k.hidden = !!window.PA_PRO; }
   const wl = $('werkleiste'); wl.dataset.ziehGruppe = 'leiste';
   wl.innerHTML = leisteReihe().map(knopfLeiste).join('');
-  if (!$('leistengriff')) wl.insertAdjacentHTML('afterend', '<button class="leistengriff" id="leistengriff" data-a="leistengriff" aria-label="Alle Knöpfe zeigen" data-tipp="Alle Knöpfe – nach unten ziehen"><i></i></button>');
   $('kopfknoepfe').innerHTML = glockeKnopf() + leisteRechts().map(a => MEHR.find(m => m[0] === a)).map(([a,i,t,u]) => `<button class="rund nurbreit ${a==='farbe'?'farbknopf':''} ${a==='import'?'hinein':a==='export'?'tresorknopf':''}" data-a="${a}" data-ort="akte" aria-label="${t}" data-tipp="${t}" ${u?`data-tipp2="${u}"`:''}>${a==='farbe'?'':i?ic(i):'?'}</button>`).join('')
     + `<button class="rund mehrknopf" data-a="mehr" aria-label="Alle Knöpfe: Leiste einrichten, Importieren, Tresor &amp; Sicherung, Drucken, Farbpalette, Spracherkennung, Hilfe" data-tipp="Alle Knöpfe" aria-haspopup="menu">${ic('mehr')}</button>`;
   $('kopfknoepfe').dataset.ziehGruppe = 'kopf'; $('kopfknoepfe').querySelectorAll('.nurbreit[data-a]').forEach(k => { if (istMehr(k.dataset.a)) k.dataset.zieh = k.dataset.a; });
@@ -1657,14 +1656,43 @@ function fOrdner(){
 /* ---------- Pro-Tresor (Klaus 30.11.2026): Datei-Organizer Pro legt Dateien und Sortierung in „Eingang-Private-Akte“. Die Akte holt sie
    von selbst, sobald der Tresor offen ist, und zeigt sie im Fenster „Ordner in die Akte legen“ (wie die Übergabe aus dem Rahmen).
    Quittiert wird erst nach dem Ablegen, in Häppchen; nicht Gewähltes gilt damit als entschieden und kommt nicht wieder – das Fenster sagt vorher, wie viele es sind. Nur in der Android-App. */
-const paTresor = () => { const c = window.Capacitor; return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.PaTresor || null; };
+/* Jede Antwort des Tresors läuft durch tresorMelden (0.9.71), damit kein Aufrufer einen Hinweis verwirft; auch src/steuer.ts nimmt diesen Weg (window.PATresor). */
+const tresorHuelle = new WeakMap();
+const paTresor = () => { const c = window.Capacitor, p = c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.PaTresor || null; if (!p) return null;
+  let h = tresorHuelle.get(p); if (!h) { h = new Proxy({}, { get:(_, k) => { const f = p[k]; return typeof f !== 'function' ? f : (...a) => { const r = f.apply(p, a); return r && typeof r.then === 'function' ? r.then(x => tresorMelden(x, a[0]), err => { throw tresorFehler(err); }) : r; }; } }); tresorHuelle.set(p, h); } return h; };
+window.PATresor = paTresor;
+/* Sätze für Fehler, bei denen der Mensch etwas tun muss (Tresor-Paket 0.9.71); der Code bleibt am Fehler. */
+const TRESOR_SATZ = { TRESOR_FACH_SCHLUESSEL_FEHLT:'Im Tresor fehlt die Schlüsseldatei eines Fachs, in dem schon etwas liegt. Es wurde nichts geschrieben. Bitte die Datei „fach-….json“ im Ordner „Tresorordner“ aus einer Kopie des Tresors zurückholen.',
+  TRESOR_FACH_SCHLUESSEL_ANDERS:'Die Schlüsseldatei eines Fachs im Tresor wurde ausgetauscht. Es wurde nichts geschrieben. Bitte die App beenden und den Tresor neu öffnen.' };
+const tresorFehler = err => { const satz = TRESOR_SATZ[err && err.code] || TRESOR_SATZ[err && err.message]; return satz ? Object.assign(new Error(satz), { code:err.code || err.message }) : err; };
+/* Unlesbares Inhaltsverzeichnis im Pro-Tresor (0.9.71): endete eine App mitten im Schreiben, nimmt der Tresor den Stand davor und sagt es in jeder Antwort (`tresorHinweise`, TresorBefund.java). Die Akte zeigt jeden Stand einmal je Gerät,
+   bleibend, nie als Fenster (ein offenes „In die Akte legen“ ginge verloren). Von selbst fragt sie nie nach; „Fehlende suchen“ nennt Dateien ohne Eintrag, eingetragen werden sie nur durch erneutes Weitergeben. */
+const TRESOR_GESEHEN = 'pa_tresor_befund_v1', befund = { gezeigt:new Set(), liste:[], auf:false, ohne:null, sucht:false, einmal:false, offen:[] }; // offen: was noch gilt, für die ruhige Zeile
+const befundGesehen = () => { const l = merkLesen(TRESOR_GESEHEN, []); return Array.isArray(l) ? l : []; };
+function tresorMelden(r, o){ try { const neu = (r && Array.isArray(r.tresorHinweise) ? r.tresorHinweise : []).filter(h => h && h.schluessel && !befund.gezeigt.has(h.schluessel) && !befundGesehen().includes(h.schluessel));
+    if (r && typeof r === 'object' && !(o && o.einmal) && (Array.isArray(r.tresorHinweise) || r.items || r.status)) befund.offen = (r.tresorHinweise || []).filter(h => h && !h.beiseite && h.schreiber !== 'private-akte');
+    if (neu.length) { for (const h of neu) { befund.gezeigt.add(h.schluessel); befund.liste.push(h); } befund.einmal = !!(o && o.einmal); befundZeigen(); } } catch (err) { console.error(err); } return r; }
+const befundSatz = h => `Die Liste in „${h.ordner || h.fach}“, geschrieben von ${tresorApp(h.schreiber)}, ${h.art === 'veraendert' ? 'wurde nachträglich verändert oder ist beschädigt' : 'ist abgeschnitten. Die App wurde wohl beim Schreiben beendet'}.`;
+/* Ruhige Zeile, solange der Stand einer anderen App unlesbar ist: neu schreiben kann ihn nur sie selbst. */
+const befundZeile = () => [...new Set(befund.offen.map(h => h.schreiber))].map(q => { const n = tresorApp(q).replace(/^de[rm] /, ''); return `<p class="ord-weg" data-pro-befund>Eine Liste von ${esc(tresorApp(q))} ist unlesbar, benutzt wird die davor. Bitte ${esc(n)} aktualisieren, öffnen und dort einmal etwas weitergeben.</p>`; }).join('');
+const befundOhne = () => { const l = befund.ohne; if (!l) return ''; if (l.fehler) return `<p data-befund-ohne>${esc(l.fehler)}</p>`; if (!l.length) return '<p data-befund-ohne>Es fehlt nichts: Keine Datei ohne Eintrag gefunden.</p>';
+  const kb = n => `${Math.max(1, Math.round((n || 0) / 1024))} KB`, z = m => `<li>${esc(m.ordner)} · ${esc(String(m.verweis || '').split('/')[1] || m.id)} · ${m.lesbar === false ? 'nicht lesbar' : kb(m.groesse) + (m.quittiert ? ' · schon übernommen' : '')}</li>`, ein = l.some(m => m.eingang && !m.quittiert), aus = l.some(m => !m.eingang && !m.quittiert);
+  return `<div data-befund-ohne><p><b>${l.length === 1 ? 'Eine Datei liegt' : `${l.length} Dateien liegen`} im Tresor, ${l.length === 1 ? 'steht' : 'stehen'} aber in keiner Liste:</b></p><ul>${l.map(z).join('')}</ul>${ein ? '<p>Für die Akte Bestimmtes gibst du in der anderen App noch einmal weiter.</p>' : ''}${aus ? '<p>Was von hier kam, gibst du hier noch einmal weiter. Doppelt wird dabei nichts.</p>' : ''}</div>`; };
+function befundZeigen(){ let m = $('tresor-befund'); if (!befund.liste.length) { if (m) m.remove(); return; } if (!m) { m = document.createElement('div'); m.id = 'tresor-befund'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert'); document.body.append(m); }
+  const n = befund.liste.length, von = tresorApp(befund.liste[0].schreiber); m.classList.toggle('auf', befund.auf);
+  m.innerHTML = `<span class="befund-satz"><b>Pro-Tresor:</b> ${n === 1 ? `Eine Liste von ${von} war nicht lesbar.` : `${n} Listen waren nicht lesbar.`} Benutzt wird der Stand davor.</span><button class="knopf hell klein" data-a="befund-auf" aria-expanded="${befund.auf}">${befund.auf ? 'Weniger' : 'Ansehen'}</button><button class="rund" data-a="befund-zu" aria-label="Meldung schließen">${ic('zu')}</button>`
+    + (befund.auf ? `<div class="befund-mehr">${befund.liste.map(h => `<p data-befund="${esc(h.art || '')}">${esc(befundSatz(h))}</p>`).join('')}<p>Die letzte Änderung kann fehlen. Gelöscht wurde nichts.</p>${befund.ohne && !befund.ohne.fehler ? '' : `<button class="knopf klein" data-a="befund-suchen" ${befund.sucht ? 'disabled' : ''}>${befund.sucht ? 'Sucht …' : 'Fehlende Dateien suchen'}</button>`}${befundOhne()}</div>` : ''); }
+A['befund-auf'] = () => { befund.auf = !befund.auf; befundZeigen(); };
+A['befund-zu'] = () => { try { localStorage.setItem(TRESOR_GESEHEN, JSON.stringify([...new Set([...befundGesehen(), ...befund.liste.map(h => h.schluessel)])].slice(-200))); } catch { /* dann steht sie beim nächsten Öffnen noch einmal da */ } Object.assign(befund, { liste:[], auf:false, ohne:null }); befundZeigen(); };
+A['befund-suchen'] = async () => { const t = paTresor(); if (!t || befund.sucht) return; if (befund.einmal && !tresorEing.einmal) { befund.ohne = { fehler:'Der andere Tresor ist wieder zu. Hol noch einmal daraus, dann lässt sich nachsehen.' }; return befundZeigen(); } befund.sucht = true; befund.ohne = null; befundZeigen();
+  try { befund.ohne = (await t.ohneEintrag(befund.einmal && tresorEing.einmal ? {einmal:true} : {})).items || []; } catch (err) { befund.ohne = { fehler:`Nicht nachgesehen: ${tresorGrund(err && (err.code || err.message))}.` }; } finally { befund.sucht = false; befundZeigen(); } };
 const tresorEing = { laeuft: false, da: null, index: [], fuer: null }, TRESOR_HAPPEN = 25; // da: Name → Übergaben, fuer: das Fenster dazu (ein Ordner von anderswo quittiert nichts im Tresor)
 const ausB64 = (b64, name, typ) => { const s = atob(b64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new File([b], name, { type: typ || '' }); };
 /* Was im Pro-Tresor liegt, ehrlich gesagt (0.9.69; am Tablet stand „Im Pro-Tresor liegt nichts“, die Familienakte hatte 557 Dateien übergeben, 24.12.2026): mit welchem Tresor die Akte verbunden ist, was sie schon
    übernommen hat (die Marken liegen im Tresor und bleiben auch nach „Akte leeren“ oder neuer Installation) und was sie nicht lesen kann. „Noch einmal holen“ übergeht nur die eigenen Marken; Bekanntes erkennt das Ablegen
    an der Prüfsumme und legt es nicht doppelt ab. */
-const TRESOR_APPS = { familienakte:'der Familienakte', 'datei-organizer':'dem Datei-Organizer', 'workflow-pdf-pro':'Workflow PDF Pro', 'private-brain':'Private Brain Pro', bookledgerpro:'BookLedgerPro' }, tresorApp = q => TRESOR_APPS[q] || String(q || 'einer anderen App');
-const tresorGrund = c => { c = String(c || ''); return /ZU_GROSS/.test(c) ? 'größer als 20 MB' : /BESCHAEDIGT|PRUEFSUMME|JSON/.test(c) ? 'beschädigt oder nicht fertig geschrieben' : /VERTRAG|KENNUNG|EINTRAG/.test(c) ? 'unbekanntes Format' : /NICHT_ERREICHBAR|FREIGABE|FEHLT/.test(c) ? 'der Speicher ist nicht erreichbar' : /GESPERRT/.test(c) ? 'der Tresor ist gesperrt' : 'unbekannter Grund'; };
+const TRESOR_APPS = { familienakte:'der Familienakte', 'datei-organizer':'dem Datei-Organizer', 'workflow-pdf-pro':'Workflow PDF Pro', 'private-brain':'Private Brain Pro', bookledgerpro:'BookLedgerPro', 'private-akte':'der Privaten Akte' }, tresorApp = q => TRESOR_APPS[q] || String(q || 'einer anderen App');
+const tresorGrund = c => { c = String(c || ''); return /FACH_SCHLUESSEL/.test(c) ? 'die Schlüsseldatei des Fachs fehlt oder wurde ausgetauscht' : /ZU_GROSS/.test(c) ? 'größer als 20 MB' : /BESCHAEDIGT|PRUEFSUMME|JSON/.test(c) ? 'beschädigt oder nicht fertig geschrieben' : /VERTRAG|KENNUNG|EINTRAG/.test(c) ? 'unbekanntes Format' : /NICHT_ERREICHBAR|FREIGABE|FEHLT/.test(c) ? 'der Speicher ist nicht erreichbar' : /GESPERRT/.test(c) ? 'der Tresor ist gesperrt' : 'unbekannter Grund'; };
 const tresorUnlesbar = l => { const je = new Map(), aus = []; for (const e of l.unlesbar) { const g = tresorGrund(e.fehler); je.set(g, (je.get(g) || 0) + 1); } for (const [g, n] of je) aus.push(`${n} ${n === 1 ? 'Übergabe' : 'Übergaben'} nicht lesbar: ${g}`); for (const b of l.beschaedigt) aus.push(`Übergaben aus ${tresorApp(b.quelle)} nicht lesbar: ${tresorGrund(b.grund)}`); return aus; };
 const EINMAL_TEXT = 'Einmal aus einem anderen Tresor holen …', tresorKennung = k => k ? ` · Kennung ${esc(String(k).slice(0, 8))}` : '';
 function fTresorLage(l){ tresorEing.lage = l; const am = t => t ? ` am ${datum(new Date(t))}, ${new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'})} Uhr` : '', z = (was, unter, mehr = '', k = '') => `<div class="zeile ${k}"><span class="mitte"><strong>${was}</strong>${unter ? `<small>${unter}</small>` : ''}</span>${mehr}</div>`;
@@ -1672,7 +1700,7 @@ function fTresorLage(l){ tresorEing.lage = l; const am = t => t ? ` am ${datum(n
    ${l.fehler ? z('<b class="warn">Nicht lesbar</b>', esc(l.fehler)) : l.fachDa === false ? z('In diesem Tresor hat noch keine App etwas für die Private Akte abgelegt', 'Benutzt die Familienakte einen anderen?') : z('Nichts Neues für die Private Akte', '')}
    ${z(l.einmal ? 'Geöffnet, nur für dieses Mal' : 'Verbunden mit', `<span data-tresor-ort>${esc(l.ort || 'unbekannt')}</span>${tresorKennung(l.kennung)}`, `${infoI('Fehlt etwas? Dann steht in der anderen App vielleicht ein anderer Pro-Tresor. Daraus kannst du einmal holen; die Verbindung hier bleibt, wie sie ist.')}<button class="knopf hell klein" data-a="tresor-einmal">${EINMAL_TEXT}</button>`)}
    ${l.uebernommen.map((u, i) => z(`${u.n} ${u.n === 1 ? 'Datei' : 'Dateien'} schon übernommen`, `aus ${esc(tresorApp(u.quelle))}${am(u.am)}`, `<button class="knopf hell klein" data-a="tresor-nochmal" data-k="${i}">Noch einmal holen</button>`, 'tl-schon')).join('')}
-   ${tresorUnlesbar(l).map(t => z(`<b class="warn" data-tresor-unlesbar>${esc(t)}</b>`, 'Bleibt im Pro-Tresor, nichts wird gelöscht.')).join('')}</div>`); }
+   ${tresorUnlesbar(l).map(t => z(`<b class="warn" data-tresor-unlesbar>${esc(t)}</b>`, 'Bleibt im Pro-Tresor, nichts wird gelöscht.')).join('')}</div>${l.einmal ? '' : befundZeile()}`); }
 A['tresor-nochmal'] = e => { const u = tresorEing.lage && tresorEing.lage.uebernommen[+e.dataset.k]; if (!u) return; const einmal = !!tresorEing.lage.einmal; tresorEing.halten = einmal; zu(); return tresorEingangHolen(true, u, einmal); };
 /* „Einmal aus einem anderen Tresor holen“ (0.9.69; die Familienakte hatte 557 Briefe in einen zweiten Tresor auf derselben Karte gelegt): Ordner wählen, sein Passwort, dann wie gewohnt ansehen und ablegen; abgehakt wird dort.
    Die feste Verbindung bleibt. Geschlossen wird der andere, sobald weder das Ablegen-Fenster noch die Übersicht offen ist – Ort, Passwort und Freigabe werden nicht gemerkt. */
@@ -1973,7 +2001,7 @@ function proTeil(){
     : z.status === 'nicht_erreichbar' ? [`<b class="warn">nicht erreichbar</b> · ${ort} (SD-Karte drin?)`, `<button class="knopf hell" data-a="pro-verbinden">Neu verbinden</button>`]
     : ['noch nicht verbunden', `<button class="knopf gruen" data-a="pro-verbinden">Verbinden</button>`];
   return `<h3 class="tr-h">Pro-Tresor <small>Briefkasten der anderen Pro-Apps</small></h3><div class="liste"><div class="zeile" id="pro-tresor"><span class="art">${ic('ordner')}</span><span class="mitte"><strong>${stand}</strong><small style="white-space:normal">Datei-Organizer Pro und andere legen hier ab, die Akte holt es in den Eingang. Die Akte selbst liegt nicht dort. <b data-pro-sichern>Zum Sichern nicht nötig.</b></small></span></div></div>
-   ${tresorEing.stoerung && z.status === 'offen' ? `<p class="ord-weg" data-pro-stoerung><b>${esc(tresorEing.stoerung)}</b></p>` : ''}${tresorEing.fachFehlt && z.status === 'offen' ? '<p class="ord-weg" data-pro-fach>In diesem Tresor hat noch keine App etwas für die Private Akte abgelegt.</p>' : ''}<div class="reihe">${knopf}<button class="knopf hell" data-a="tresor-einmal">${EINMAL_TEXT}</button></div>`;
+   ${tresorEing.stoerung && z.status === 'offen' ? `<p class="ord-weg" data-pro-stoerung><b>${esc(tresorEing.stoerung)}</b></p>` : ''}${tresorEing.fachFehlt && z.status === 'offen' ? '<p class="ord-weg" data-pro-fach>In diesem Tresor hat noch keine App etwas für die Private Akte abgelegt.</p>' : ''}${z.status === 'offen' ? befundZeile() : ''}<div class="reihe">${knopf}<button class="knopf hell" data-a="tresor-einmal">${EINMAL_TEXT}</button></div>`;
 }
 /* ⓘ (i im Kreis, Ein Arbeitsplatz 04.12.2026): Erklärungen nur hinter diesem Zeichen, kein Kasten im Kasten. */
 const infoI = (t, wo) => `<details class="pa-info" data-info${wo ? `="${wo}"` : ''}><summary aria-label="Erklärung">ⓘ</summary><p>${esc(t)}</p></details>`;
@@ -2152,9 +2180,15 @@ function fExport(){
    ${backupNoetig() ? `<div class="reihe"><button class="knopf hell" data-a="backup-nein" data-backup-nein>Nein, heute nicht</button></div>` : ''}
    ${infoI(BACKUP_INFO + ' Ohne Passwort kommt niemand hinein – auch du nicht. Danach bekommst du einen Notfallschlüssel für den Fall, dass du es vergisst.', 'export')}`);
 }
+const fundArt = x => x.art === 'einzeln' ? 'Einzel-Backup' : 'automatische Sicherung', fundZahl = x => x.dateien == null ? '' : `${x.dateien} ${x.dateien === 1 ? 'Datei' : 'Dateien'}`;
+/* Was hereinkommt, steht vor dem Passwort da (0.9.71; bis dahin nahm die Akte ein altes Einzel-Backup, auch wenn eine neuere automatische Sicherung daneben lag). Ein anderes Backup hat ein eigenes Passwort und Notfallblatt, darum lässt es sich wählen. */
 function fImport(){
-  const a = sich.art;
-  fenster(`${fk('Backup einlesen', esc(a.name) + (a.erstellt ? ' · vom ' + echtDatum(a.erstellt) : ''))}
+  const a = sich.art, w = a.weitere || [], alle = a.nr == null ? [] : [a, ...w].sort((x, y) => x.nr - y.nr);
+  fenster(`${fk('Backup einlesen', a.nr === 0 && w.length ? 'Die neueste vollständige Sicherung' : '')}
+   <dl class="angaben" data-import-stand><dt>Vom</dt><dd>${a.erstellt ? esc(uhr(a.erstellt)) : 'unbekannt'}</dd>${fundZahl(a) ? `<dt>Inhalt</dt><dd>${fundZahl(a)}</dd>` : ''}${a.art ? `<dt>Art</dt><dd>${fundArt(a)}</dd>` : ''}<dt>Ordner</dt><dd style="overflow-wrap:anywhere">${esc(a.name)}</dd></dl>
+   ${a.fehlt ? `<p class="hinweis" data-import-fehlt><b class="warn">In dieser Sicherung fehlen Dateien, die schon beim Sichern nicht mehr in der Akte lagen.</b>${w.length ? ' Lies danach auch eine ältere ein, sie ergänzt nur.' : ''}</p>` : ''}
+   ${a.uebergangen ? `<p class="hinweis" data-import-unfertig>${a.uebergangen === 1 ? 'Eine unvollständige Sicherung wurde' : `${a.uebergangen} unvollständige Sicherungen wurden`} übergangen.</p>` : ''}
+   ${alle.length > 1 ? `<label class="felder">Andere Sicherung <select class="feld" data-import-wahl>${alle.map(x => `<option value="${x.nr}" ${x.nr === a.nr ? 'selected' : ''}>${x.erstellt ? esc(uhr(x.erstellt)) : esc(x.name)} · ${[fundZahl(x), fundArt(x)].filter(Boolean).join(' · ')}</option>`).join('')}</select></label>` : ''}
    <form class="felder" data-form="import">
     ${a.verschluesselt ? `<label>Passwort <input class="feld" type="password" name="passwort" autocomplete="current-password"></label>
     ${PWZ}
@@ -2174,6 +2208,7 @@ const einr = { bereitBis:0, zeit:null };
 function kiSchluesselDa(){ try { const o = JSON.parse(localStorage.getItem('pa_ki_schluessel_v1') || '{}'); return !!o && Object.keys(o).length > 0; } catch { return false; } }
 function spracheDa(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition) || !!(window.PASprache && window.PASprache.geraet && window.PASprache.geraet()); }
 /* Die Schritte mit ihrem Stand: 'gruen' | 'rot' | 'grau'. pflicht = lässt sich nicht grau schalten und kommt zurück, wenn es fehlt. */
+document.addEventListener('change', e => { if (!e.target.matches || !e.target.matches('[data-import-wahl]')) return; try { sich.art = T().sicherung.importNehmen(+e.target.value); fImport(); } catch (err) { toast(fehlerText(err)); } });
 function einrSchritte(){
   const m = einrLesen(), weg = m.weg || {}, kann = !!(T() && T().sicherung && T().sicherung.ordnerWaehlbar()), l = letzterExport();
   const liste = [];
@@ -2212,7 +2247,7 @@ function einstZeilen(){
   const n = AK().personen.length; z('personen', 'person', 'Personen', n ? 'gruen' : 'grau', n ? `${n} ${n === 1 ? 'Person' : 'Personen'} ✓` : 'keine');
   z('copilot', 'ki', 'Co-Pilot ✦', 'grau', kiSchluesselDa() ? 'Direkt' : 'Kopieren');
   z('sprache', 'mikro', 'Spracherkennung', 'grau', spracheDa() ? (window.PASprache ? window.PASprache.beschreibung() : 'an') : 'geht hier nicht');
-  if (t && t.bedeutung.moeglich() && bed.geladen !== null) z('bedeutung', 'lupe', 'Suche nach Bedeutung', bed.geladen ? 'gruen' : 'grau', bed.phase ? 'lädt …' : bed.geladen ? 'an ✓' : 'aus');
+  if (t && t.bedeutung.moeglich() && bed.geladen !== null) z('bedeutung', 'lupe', 'Suche nach Bedeutung', bed.geladen && !bedBefund().geht ? 'rot' : bed.geladen && bedGanz() ? 'gruen' : 'grau', bedStandText());
   z('farbe', 'palette', 'Farbe der Akte', 'grau', (WAHL.find(w => w[0] === (farbwahl.akte || 'auto')) || WAHL[0])[1]);
   z('leiste', 'mehr', 'Knöpfe der Leiste', 'grau', leisteEigen() ? 'eigene' : 'ab Werk');
   z('tipps', 'notiz', 'Tooltips an den Knöpfen', 'grau', s.tipps ? 'an' : 'aus', s.tipps);
@@ -2228,7 +2263,7 @@ function fEinst(){
   Promise.all([kopieLaden(), tresorZustand(), bed.phase ? null : bedPruefen()]).then(einstNeu, einstNeu);
 }
 function einstBedZeigen(){ einstNeu(); const o = $('einst-bed'); if (!o) return;
-  o.innerHTML = bed.phase || bed.fehler ? bedZeile() : bed.geladen ? '<p class="hinweis">Eingerichtet. „Finden“ findet auch, was nur dem Sinn nach passt.</p>'
+  o.innerHTML = bed.phase || bed.fehler ? bedZeile() : bed.geladen ? !bedBefund().geht ? `<p class="hinweis" data-bed-geht-nicht>${bedBefund().frist ? 'Das Sprachmodell antwortet gerade nicht.' : 'Die Suche nach Bedeutung geht gerade nicht.'} „Finden“ sucht weiter nach den Wörtern.</p><div class="reihe"><button class="knopf gruen" data-a="bed-nochmal">Noch einmal versuchen</button></div>` : bedBefund().ohne ? `<p class="hinweis">Eingerichtet, gelesen sind ${bedBefund().gesamt - bedBefund().ohne} von ${bedBefund().gesamt} Unterlagen. Bei den übrigen zählen nur die Wörter.</p><div class="reihe"><button class="knopf hell" data-a="bed-nochmal">Noch einmal versuchen</button></div>` : `<p class="hinweis">Eingerichtet. „Finden“ findet auch, was nur dem Sinn nach passt.${bedBefund().gesamt ? ` Gelesen: ${bedBefund().fertig} von ${bedBefund().gesamt} Unterlagen.` : ''}${bedBefund().ablage ? ' ' + ABLAGE_SATZ[bedBefund().ablage] : ''}</p>`
     : `<div class="reihe"><button class="knopf gruen" data-a="bed-ja">Sprachmodell laden</button>${infoI('„Finden“ findet dann auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).')}</div>`; }
 const EINST_ZIEL = {
   sicherung: () => A.export(), protresor: () => A['einr-tresor'](), sprache: () => A.sprache(), hilfe: () => A.hilfe(),
@@ -2459,7 +2494,7 @@ function zeigen(){ navZeigen(); mainZeigen(); }
   P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
     fenster(`${fk('Backup machen?')}<p class="hinweis">Seit dem letzten Backup hat sich etwas geändert.</p>
      <div class="reihe"><button class="knopf gruen" data-a="win-backup">Ja, Backup machen</button><button class="knopf hell" data-a="win-schliessen">Nein, schließen</button></div>`); }); })();
-farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { glockeStarten(); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
+farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { nachDemBild(glockeStarten); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
 let swReg = null;
@@ -2569,13 +2604,24 @@ function vorBald(){ clearTimeout(vor.zeit); vor.zeit = setTimeout(vorZeigen, 120
    Geladen und gerechnet wird über tresor.js mit den Teilen der Familienakte. ---------- */
 const mb = n => Math.round(n / 1e6).toLocaleString('de-DE') + ' MB';
 const bedStand = () => (echt.liste || []).map(d => d.id + ':' + (d.updatedAt || d.addedAt || '')).join('|');
+/* Nur „an ✓“, wenn die Suche nach Bedeutung zuletzt auch ging (0.9.71). */
+const bedBefund = () => (T() && T().bedeutung.befund ? T().bedeutung.befund() : { geht:true, frist:false, ohne:0, gesamt:0, fertig:0 });
+const bedStandText = () => { const b = bedBefund(); return bed.phase ? 'lädt …' : !bed.geladen ? 'aus' : !b.geht ? 'geht gerade nicht?' : !b.gesamt ? 'an' : b.fertig < b.gesamt ? `${b.fertig} von ${b.gesamt}` : b.ablage ? (b.ablage === 'voll' ? 'Speicher voll' : 'speichert nicht') : `alle ${b.gesamt} ✓`; }; // „bereit“ nur mit Zahl
+const bedGanz = () => { const b = bedBefund(); return b.geht && b.gesamt > 0 && b.fertig === b.gesamt && !b.ablage; };
+A['bed-nochmal'] = async () => { const z = await T().bedeutung.zustand().catch(() => null); if (z && !z.geladen) { bed.geladen = false; return A['bed-ja'](); } /* nur wenn das Modell wirklich fehlt, wird geladen – sonst geht es auch ohne Netz */ bed.fehler = ''; if (s.frage) bedSuchen(); else bedVorrechnen(0, true); if ($('einst-bed')) toast('Versucht es noch einmal …'); };
 const BED_FEHLER = { APP_OFFLINE:'Das Internet ist ausgeschaltet.', MODEL_CHECKSUM:'Eine geladene Datei war beschädigt. Bitte noch einmal.', CANCELLED:'' };
-function bedZeile(){
+/* Lässt sich das Gelesene nicht speichern (Speicher voll oder defekt), rechnet die Suche im Arbeitsspeicher weiter; gesagt wird es einmal je Start, in den Einstellungen steht es, solange es gilt (0.9.71). */
+const ABLAGE_SATZ = { voll:'Der Speicher ist voll. Die Suche geht trotzdem, das Gelesene bleibt aber nur, bis du die App schließt.', defekt:'Das Gelesene lässt sich gerade nicht speichern. Die Suche geht trotzdem, nach dem Schließen der App liest sie neu.' };
+const ablageZeile = () => { const g = bedBefund().ablage; return g && !bed.ablageGesagt ? `<div class="bedzeile" role="status" data-bed-ablage="${g}"><span>${ABLAGE_SATZ[g]}</span><button class="knopf hell klein" data-a="bed-ablage-zu">Schließen</button></div>` : ''; };
+A['bed-ablage-zu'] = () => { bed.ablageGesagt = true; bedZeigen(); };
+const bedZeile = () => bedZeileOhne() + ablageZeile();
+function bedZeileOhne(){
   if (!T() || !T().bedeutung.moeglich() || bed.geladen === null) return '';
   if (bed.phase === 'laden') { const p = Math.min(100, Math.round(100 * bed.fertig / (bed.gesamt || 1)));
     return `<div class="bedzeile" role="status"><span>Lädt das Sprachmodell … ${mb(bed.fertig)} von rund ${mb(bed.gesamt)}${bed.quelle ? ` · von ${esc(bed.quelle)}` : ''}</span><progress max="100" value="${p}"></progress><button class="knopf hell klein" data-a="bed-stopp">Abbrechen</button></div>`; }
   if (bed.phase === 'lesen') return `<div class="bedzeile" role="status"><span>Liest deine Unterlagen …${bed.gesamt ? ` ${bed.fertig} von ${bed.gesamt}` : ''}</span><progress ${bed.gesamt ? `max="${bed.gesamt}" value="${bed.fertig}"` : ''}></progress></div>`;
-  if (bed.fehler) return `<div class="bedzeile fehler" role="status"><span>${esc(bed.fehler)}</span><button class="knopf hell klein" data-a="bed-ja">Noch einmal</button><button class="knopf hell klein" data-a="bed-nein">Schließen</button></div>`;
+  if (bed.fehler) return `<div class="bedzeile fehler" role="status"><span>${esc(bed.fehler)}</span><button class="knopf hell klein" data-a="${bed.geladen ? 'bed-nochmal' : 'bed-ja'}">Noch einmal</button><button class="knopf hell klein" data-a="bed-nein">Schließen</button></div>`;
+  if (bed.geladen && !bed.sucht && !bed.wartet && bed.frage && s.frage) { const b = bedBefund(); if (b.ohne) return `<div class="bedzeile" role="status" data-bed-ohne><span>Nach Bedeutung durchsucht: ${b.gesamt - b.ohne} von ${b.gesamt} Unterlagen. Bei ${b.ohne === 1 ? 'einer' : b.ohne} ging es nicht, dort zählen nur die Wörter.</span><button class="knopf hell klein" data-a="bed-nochmal">Noch einmal</button></div>`; }
   if (bed.geladen) return bed.sucht || bed.wartet ? `<div class="bedzeile still" role="status"><span>${bed.sucht ? bedSatz() : ''}</span>${bed.wartet ? `<button class="knopf klein" data-a="treffer-zeigen">${bed.wartet} ${bed.wartet === 1 ? 'weiterer' : 'weitere'} Treffer · zeigen</button>` : ''}</div>` : '';
   if (!bed.frage) return '';
   return `<div class="bedzeile" id="bed-frage"><span><b>Auch nach Bedeutung suchen?</b> Dann findet „Finden“ auch, was nur dem Sinn nach passt. Dafür wird einmal ein Sprachmodell auf dieses Gerät geladen (rund 140 MB).</span><button class="knopf klein" data-a="bed-ja">Ja</button><button class="knopf hell klein" data-a="bed-nein">Nein</button></div>`;
@@ -2587,10 +2633,10 @@ function bedSatz(){ const b = bed.bereiche.map(esc).join(' und '); if (bed.lage)
   return `${b ? `Zuerst in ${b} gesucht` : 'Erste Treffer stehen da'} · Rest läuft${bedRest()}. Du kannst weiterarbeiten.`; }
 /* Vorrechnen ohne Frage (0.9.70): nach dem Öffnen und nach dem Ablegen, damit die erste Suche nicht warten muss. Nie während Ablegen oder Sichern, nicht im Akkubetrieb unter 30 %. */
 const bedPause = () => ord.laeuft || sichLauf.an || echt.laeuft || bed.akkuLeer || bed.halt;
-let bedVorUhr = 0; function bedVorrechnen(ab = 20000){ clearTimeout(bedVorUhr); bedVorUhr = setTimeout(async () => { if (!bed.geladen || bed.phase || bed.sucht || !T() || !echt.liste || !echt.liste.length || !T().bedeutung.vorrechnen) return;
+let bedVorUhr = 0; function bedVorrechnen(ab = 20000, neu = false){ clearTimeout(bedVorUhr); bedVorUhr = setTimeout(async () => { if (!bed.geladen || bed.phase || bed.sucht || !T() || !echt.liste || !echt.liste.length || !T().bedeutung.vorrechnen) return;
   if (bedPause()) return bedVorrechnen(ab); try { const a = navigator.getBattery && await navigator.getBattery(); bed.akkuLeer = !!a && !a.charging && a.level < 0.3; if (bed.akkuLeer) return bedVorrechnen(600000);
     const hg = a && a.charging ? hintergrund('suchen', 'Private Akte bereitet die Suche vor', () => { bed.halt = true; hg.ende(); }) : null, u = hg && setInterval(() => { const r = T().bedeutung.rest(); if (r) hg.stand(`noch ${r.offen} von ${r.gesamt}`, r.gesamt - r.offen, r.gesamt); }, 5000); // bei dunklem Bildschirm nur am Ladegerät
-    try { await T().bedeutung.vorrechnen(bedStand()); } finally { if (hg) { clearInterval(u); hg.ende(); } } } catch { /* die nächste Frage rechnet weiter */ } }, ab); }
+    try { await T().bedeutung.vorrechnen(bedStand(), neu); einstBedZeigen(); } finally { if (hg) { clearInterval(u); hg.ende(); } } } catch { /* die nächste Frage rechnet weiter */ } }, ab); }
 function bedZeigen(){ const o = $('bedort'); if (o) o.innerHTML = bedZeile(); einstBedZeigen(); trefferSetzen(); }
 /* Die Liste springt nicht (0.9.70): wer schon gerollt oder in die Treffer getippt hat, behält sie; was dazukam, steht als „n weitere Treffer · zeigen“ da. */
 function trefferSetzen(jetzt){ const t = $('trefferort'); if (!t || !s.frage) return; const neu = treffer(), ids = h => [...h.matchAll(/data-a="echt-auf" data-id="([^"]+)"/g)].map(m => m[1]);
@@ -2607,8 +2653,8 @@ async function bedSuchen(){
   const zwischen = (h, info) => { if (!gilt()) return; bed.treffer = h; bed.zu = frage; bed.bereiche = info.bereiche; bed.stufe = info.stufe; const bild = $('trefferort') ? treffer() : ''; if (bild !== gezeigt) { gezeigt = bild; bedZeigen(); } else { const o = $('bedort'); if (o) o.innerHTML = bedZeile(); } }; // steht dasselbe da, bleibt die Liste, wie sie ist
   const takt = setInterval(() => { const l = T().bedeutung.lage ? T().bedeutung.lage() : ''; if (!gilt()) return; bed.lage = l; const o = $('bedort'), z = bedZeile(); if (o && o.dataset.z !== z) { o.dataset.z = z; o.innerHTML = z; } }, 700); // nur die Zeile, nicht die ganze Trefferliste
   try { const h = await T().bedeutung.suchen(frage, bedStand(), { weiter:gilt, zwischen }); if (!gilt()) return; bed.treffer = h; bed.zu = frage; }
-  catch (e) { if (!gilt()) return; bed.treffer = []; bed.zu = ''; bed.fehler = 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
-  finally { clearInterval(takt); clearInterval(hgUhr); hg.ende(); if (bed.nr === nr) { bed.lage = ''; bed.sucht = false; if (s.frage === frage || !s.frage) bedZeigen(); else bedVorrechnen(3000); } }
+  catch (e) { if (!gilt()) return; bed.treffer = e && e.treffer || []; bed.zu = frage; bed.fehler = e && e.message === 'SUCHE_FRIST' ? 'Das Sprachmodell antwortet nicht. Die Wörter gelten.' : 'Die Suche nach Bedeutung hat nicht geklappt. Die Wörter gelten.'; }
+  finally { clearInterval(takt); clearInterval(hgUhr); hg.ende(); if (bed.nr === nr) { bed.lage = ''; bed.sucht = false; einstBedZeigen(); if (s.frage === frage || !s.frage) bedZeigen(); else bedVorrechnen(3000); } }
   const l = bed.treffer; if (bed.zu === frage && T().bedeutung.seiten && await T().bedeutung.seiten([...l.filter(h => h.imText), ...l.filter(h => !h.imText && h.naehe !== null).sort((a, b) => b.naehe - a.naehe)], () => bed.zu === frage && s.frage === frage) && bed.zu === frage) bedZeigen(); // die Seiten kommen nach
 }
 A['bed-nein'] = () => { bed.frage = false; bed.fehler = ''; bedZeigen(); };
@@ -2734,6 +2780,9 @@ function rahmenZu(){ if (window.PASprache) window.PASprache.isolationAus(); rahm
    (steht dann in der Leiste des Rahmens), und dass sich etwas geändert hat (dann stimmen „Fällig“, der Baum und die Glocke wieder).
    Die Glocke ist dieselbe Seite noch einmal, unsichtbar, nur mit der App-Glocke des Klons: sie läutet, solange die Akte offen ist;
    zu sehen ist sie nie – die Akte zeigt das Glockensymbol und das Glockenfeld. */
+/* Erst wenn die Startseite steht (0.9.71): der Rahmen lädt rund 1 MB und bremste sonst das erste Bild. Im Hintergrund zeichnet der Browser nicht – dann nach der Frist. */
+function nachDemBild(tun){ let da = false; const los = () => { if (da) return; da = true; tun(); }; setTimeout(los, 3000);
+  requestAnimationFrame(() => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(los, { timeout:2000 }) : setTimeout(los, 300), 0)); }
 function glockeStarten(){ if ($('glocke') || !T()) return; const f = document.createElement('iframe'); f.id = 'glocke'; f.title = 'Erinnerung'; f.hidden = true; f.src = `./rahmen/kalender/index.html?v=${FASSUNG}&nur=glocke`; document.body.appendChild(f); }
 /* Beim Holen im Hintergrund sind Termine hier und im Kalender geändert: die Meldung bleibt stehen und führt zur Frage (0.9.63). */
 function kalenderFrage(t){ let m = $('kalender-frage'); if (!m) { m = document.createElement('div'); m.id = 'kalender-frage'; m.className = 'kopie-meldung'; m.setAttribute('role', 'alert'); document.body.append(m); }
@@ -3009,6 +3058,16 @@ A['akte-leeren'] = () => fLeeren();
 /* Der Kern bleibt (Klaus 18.11.: „das Gelernte soll niemals gelöscht werden – das ist der Kern“): im Datei-Organizer verschwinden nur die
    Liste der Dateien, der Verlauf, der gemerkte Ordner und ein angefangenes Einlesen. Die gelernten Regeln (im gemerkten Stand unter
    „regeln“) werden zurückgeschrieben, die Merker im Browser (eigene Kategorien u. a.) nicht angefasst. Wie „Organizer leeren“ dort. */
+/* 0.9.71 (Organizer 0.4.62): der räumt beim Start nur weg, was mit Absicht aus der Liste ging, und fragt sonst „Fehlt dir etwas?“. Wer hier leert, tut es mit Absicht: die getrennten Briefe werden so gemerkt.
+   Dazu vergisst er, welche Scans schon getrennt sind (wie sein eigenes „leeren“), sonst ließe sich derselbe Ordner danach nicht noch einmal trennen. Die Briefe sind Kopien, die Originale bleiben. */
+async function organizerBriefeWeg(){
+  const lies = (db, fach, f) => new Promise(ok => { const q = indexedDB.open(db, 1); q.onupgradeneeded = () => q.transaction.abort(); q.onerror = () => ok(null); q.onsuccess = () => { const d = q.result; try { const r = f(d.transaction(fach).objectStore(fach)); r.onsuccess = () => { d.close(); ok(r.result); }; r.onerror = () => { d.close(); ok(null); }; } catch { d.close(); ok(null); } }; });
+  const json = (k, sonst) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || sonst; } catch { return sonst; } };
+  const z = await lies('PrivateAkteOrganizer1', 'kv', s1 => s1.get('zustand')), kopien = await lies('PrivateAkteDateiOrganizerDateien1', 'dateien', s1 => s1.getAllKeys());
+  const alle = [...((z && z.dateien) || []).map(d => String(d.pfad).split(' › ')[0]), ...Object.keys(json('pa_do-arbeitsablage-v1', {})), ...(kopien || []).map(String)].filter(x => /\.pdf$/i.test(x));
+  try { if (alle.length) localStorage.setItem('pa_do-briefe-weg-v1', JSON.stringify([...new Set([...json('pa_do-briefe-weg-v1', []), ...alle])])); } catch { /* voll: dann nennt sie der Organizer, verloren geht nichts */ }
+  for (const k of ['motor', 'stapel-briefe', 'stapel-wartet', 'stapel-stelle']) localStorage.removeItem(`pa_do-${k}-v1`);
+}
 function organizerListeLeeren(){
   return new Promise((ok, nein) => {
     const auf = indexedDB.open('PrivateAkteOrganizer1', 1);
@@ -3035,7 +3094,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
     if (f.akte.checked) { angefangenWeg(); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
     if (f.kalender.checked) { const n = await T().kalender.leeren(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); const g = $('glocke'); if (g) g.contentWindow.location.reload(); }
     if (f.wfpdf.checked) { await dbWeg('PrivateAkteWFPDF1'); for (const k of Object.keys(localStorage)) if (k.startsWith('pa_wfpdf_')) localStorage.removeItem(k); teile.push('Workflow PDF geleert'); }
-    if (f.organizer.checked) { const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
+    if (f.organizer.checked) { await organizerBriefeWeg(); const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
     zu(); s.frage = ''; await echtLaden(); zeigen(); toast(teile.join(' · ') + '.');
   } catch (err) { knopf.disabled = false; knopf.textContent = 'Endgültig leeren'; toast(fehlerText(err)); }
 });

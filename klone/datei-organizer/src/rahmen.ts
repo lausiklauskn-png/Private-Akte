@@ -6,6 +6,7 @@
  *    (organizer-index.json als Text) und den Originalen als Dateien direkt an die Hülle – ohne Ordnerwahl, ohne Download.
  * Ohne `DO_RAHMEN` (Web-App, Android, Windows) ändert sich nichts.
  */
+import { lagSchonDa } from "./zustellung.ts";
 export type RahmenPaket = { ordner: string; index: string;
   /** 2.28.125: gewähltes Ziel (id aus `DO_RAHMEN.ziele`); fehlt = wie bisher das eine Ziel der Hülle. */
   ziel?: string;
@@ -24,12 +25,13 @@ export type RahmenZeile = { text: string; y: number; x: number; w: number; h: nu
 export type RahmenJe = { kennung: string; ok: true } | { kennung: string; ok: false; grund: string }
   /** Form der Familienakte (fa-organizer-angenommen.je): je Pfad ein Stand; „angenommen“ heißt unterwegs, „abgelegt“ oder „fehler“ kommt
    *  danach einzeln als Ereignis `do-rahmen-brief`. */
-  | { pfad: string; name?: string; stand: BriefStand; text?: string };
+  | { pfad: string; name?: string; stand: BriefStand; text?: string;
+    /** 0.4.62: „abgelegt“, aber als schon vorhanden erkannt und nicht neu angelegt – der Organizer behält ihn, bis du bestätigst. Ohne das Feld gilt der Satz „Lag schon …“. */ schonDa?: boolean };
 export type BriefStand = "angenommen" | "abgelegt" | "unbestaetigt" | "fehlt" | "fehler";
 /** Spätere Antwort je Brief (Brücke der Familienakte): Ereignis am Fenster des Organizers. */
 export const RAHMEN_BRIEF = "do-rahmen-brief";
 export type RahmenAntwort = { ok: boolean; text?: string; je?: RahmenJe[]; fehler?: Array<{ pfad: string; text: string }>;
-  /** 0.4.60, von `mehrfachZiel`: die Antwort je Datei UND Ziel. */ jeZiel?: Array<{ pfad: string; ziel: string; stand: string; text?: string }> };
+  /** 0.4.60, von `mehrfachZiel`: die Antwort je Datei UND Ziel. */ jeZiel?: Array<{ pfad: string; ziel: string; stand: string; text?: string; schonDa?: boolean }> };
 export type RahmenZiel = { name: string; art?: "eingang" | "akte" };
 /** 2.28.125 (FA #423, HS5 08:15/08:40): ein wählbares Ziel der Hülle, z. B. { id: "familienakte" }, { id: "private-akte", ueber: "pro-tresor" }. */
 export type RahmenZielEintrag = { id: string; name: string; art?: string; ueber?: string };
@@ -132,7 +134,7 @@ export function mehrfachZiel(r: Rahmen, ids: string[]): Rahmen {
       const teil = nur.length === p.dateien.length ? p : { ...p, dateien: nur, index: indexOhne(p.index, new Set(p.dateien.filter((d) => !nur.includes(d)).map((d) => d.pfad))) };
       antworten.push([id, await r.uebergeben({ ...teil, ziel: id }).catch((e) => ({ ok: false, text: String((e as Error)?.message || e) }))]);
       const a = antworten[antworten.length - 1][1], je = Array.isArray(a.je) ? a.je : null, f = new Map((a.fehler || []).map((x) => [x.pfad, x.text]));
-      if (je) { for (const j of je) if (j && typeof j === "object" && "pfad" in j && typeof j.pfad === "string") jeZiel.push({ pfad: j.pfad, ziel: id, stand: "stand" in j ? String(j.stand) : (j as { ok?: boolean }).ok === false ? "fehler" : "abgelegt", text: (j as { text?: string }).text }); }
+      if (je) { for (const j of je) if (j && typeof j === "object" && "pfad" in j && typeof j.pfad === "string") jeZiel.push({ pfad: j.pfad, ziel: id, stand: "stand" in j ? String(j.stand) : (j as { ok?: boolean }).ok === false ? "fehler" : "abgelegt", text: (j as { text?: string }).text, ...(lagSchonDa(j as object) ? { schonDa: true } : {}) }); }
       else for (const d of nur) jeZiel.push({ pfad: d.pfad, ziel: id, stand: a.ok && !f.has(d.pfad) ? "abgelegt" : "fehler", text: f.get(d.pfad) || a.text });
     }
     if (antworten.length === 1) return { ...antworten[0][1], jeZiel };

@@ -23,6 +23,8 @@ export type QuellDatei = {
   /** 0.4.48: getrennter Brief – Quelldatei und Seiten (1-basiert), geht als `herkunft` in den Index. */
   herkunft?: { datei: string; groesse?: number; seiten: number[] };
 };
+/** Lesen und dabei die Größe merken, wenn die Quelle sie nicht nennt (Testordner): die Familienakte erkennt einen getrennten Brief ab 2.28.144 nur mit der Größe des Scans wieder. */
+export async function mitGroesse(d: QuellDatei): Promise<Uint8Array> { const b = await d.lesen(); if (!d.groesse) d.groesse = b.length; return b; }
 /** Eine Browser-Datei (File) als Quelldatei: Kopf und Prüfsumme über Stücke (file.slice), nie die ganze Datei auf einmal. */
 function ausFile(pfad: string, f: File): QuellDatei {
   return { pfad, name: f.name, geaendert: f.lastModified, groesse: f.size, lesen: async () => new Uint8Array(await f.arrayBuffer()),

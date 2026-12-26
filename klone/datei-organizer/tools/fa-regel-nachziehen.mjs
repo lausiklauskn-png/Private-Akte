@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const WURZEL = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PIN = join(WURZEL, "tests/fa/HERKUNFT.json");
-const DATEIEN = { "lib/organizer-uebernahme.ts": "tests/fa/organizer-uebernahme.ts", "lib/organizer-rahmen.ts": "tests/fa/organizer-rahmen.ts", "lib/organizer-aktualisieren.ts": "tests/fa/organizer-aktualisieren.ts", "lib/betraege.ts": "tests/fa/betraege.ts" };
+const DATEIEN = { "lib/organizer-uebernahme.ts": "tests/fa/organizer-uebernahme.ts", "lib/organizer-rahmen.ts": "tests/fa/organizer-rahmen.ts", "lib/organizer-aktualisieren.ts": "tests/fa/organizer-aktualisieren.ts", "lib/betraege.ts": "tests/fa/betraege.ts", "lib/schema-name.ts": "tests/fa/schema-name.ts" };
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const arg = (n) => { const i = process.argv.indexOf("--" + n); return i < 0 ? "" : process.argv[i + 1] || ""; };
 

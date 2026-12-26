@@ -80,7 +80,8 @@ async function mappePdf(mappe: SteuerMappe, situation: SteuerSituation, personen
   } catch { return { bytes: uebersicht, nurUebersicht: true }; }
 }
 type PaTresor = { senden: (o: Record<string, string>) => Promise<{ entryId: string; sha256: string; size: number; stand: string }> };
-const paTresor = (): PaTresor | null => { const c = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { PaTresor?: PaTresor } } }).Capacitor;
+// Über die Hülle (window.PATresor in app.js): sie zeigt, was der Tresor in seiner Antwort meldet (0.9.71).
+const paTresor = (): PaTresor | null => { const huelle = (window as unknown as { PATresor?: () => PaTresor | null }).PATresor; if (huelle) { const t = huelle(); return t && t.senden ? t : null; } const c = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { PaTresor?: PaTresor } } }).Capacitor;
   return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins?.PaTresor?.senden ? c.Plugins.PaTresor : null; };
 const b64 = async (f: Blob) => { const u = new Uint8Array(await f.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 async function senden(t: PaTresor, file: File, dokumentId: string, bezug: string) {

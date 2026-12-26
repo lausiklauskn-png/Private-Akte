@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur im Debug-Bau: gestellter Speicher für TresorAnschlussTest (Emulator). In der ausgegebenen App gibt es ihn nicht. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider android:name=".ProbeSpeicher"
+            android:authorities="${applicationId}.probe.speicher"
+            android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

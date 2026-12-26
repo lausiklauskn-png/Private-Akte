@@ -93,7 +93,7 @@ export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = nul
   // Pro-Zeichen: Kopf, Favicon, Symbole der Seite. Nur die Hülle wird angepasst, nie ein Klon.
   let html = readFileSync(join(ziel, 'index.html'), 'utf8');
   const vorher = html;
-  html = html.replace('./bilder/logo-basic-rund.png', './bilder/logo-pro-rund.png')
+  html = html.replace('./bilder/logo-basic-120.webp', './bilder/logo-pro-rund.png')
     .replace('<link rel="icon" href="./favicon.ico" sizes="any">', '<link rel="icon" href="./bilder/logo-pro-rund.png" type="image/png" sizes="192x192">')
     .replace('href="./icons/favicon-32.png"', 'href="./bilder/logo-pro-rund.png"')
     .replace('href="./icons/apple-touch-icon.png"', 'href="./bilder/logo-pro-rund.png"')

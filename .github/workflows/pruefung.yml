@@ -16,7 +16,7 @@ jobs:
       - name: Klone gegen ihre Pins prüfen
         run: node tools/klon-nachziehen.mjs --pruefen
       - name: Bausteine der Dokumentansicht gegen ihren Pin (vendor/dokument, byte-gleich aus Workflow PDF Pro)
-        run: node tools/dokument-bausteine.mjs --pruefen && node tools/fenster-raender.mjs --pruefen
+        run: node tools/dokument-bausteine.mjs --pruefen && node tools/fenster-raender.mjs --pruefen && node tools/tresor-paket.mjs --pruefen
       - name: tresor.js und ki.js sind der frische Bau
         run: npm ci && npm run bau:pruefen
       - name: KI-Kern (src/kikern) – ohne Browser, ohne Netz, erfundene Daten
@@ -205,11 +205,19 @@ jobs:
           node tests/rahmen.cjs || s=1
           node tests/zurueck-0970.cjs || s=1
           node tests/suche-0970.cjs || s=1
+          node tests/suche-frist-0971.cjs || s=1
+          node tests/suche-bestand-0971.cjs || s=1
+          node tests/suche-stumm-0971.cjs || s=1
+          node tests/start-0971.cjs || s=1
           node tests/gegenprobe.mjs ablegen-0970 1 2 3 4 || s=1
           node tests/gegenprobe.mjs hintergrund-0970 1 2 3 || s=1
           node tests/gegenprobe.mjs startseite-0970 1 2 3 4 || s=1
           node tests/gegenprobe.mjs zurueck-0970 1 || s=1
           node tests/gegenprobe.mjs suche-0970 1 2 3 4 5 6 || s=1
+          node tests/gegenprobe.mjs suche-frist-0971 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs suche-bestand-0971 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs suche-stumm-0971 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs start-0971 1 2 3 4 5 || s=1
           exit $s
       - name: Sicherung (0.9.70), Proben und Gegenproben
         if: matrix.teil == 'sicherung'
@@ -219,8 +227,10 @@ jobs:
           node tests/sicherung-ziel-0970.cjs || s=1
           node tests/sicherung-name-0970.cjs || s=1
           node tests/sicherung-0939.cjs || s=1
+          node tests/einlesen-0971.cjs || s=1
           node tests/gegenprobe.mjs sicherung-0970 1 2 3 4 5 6 7 || s=1
           node tests/gegenprobe.mjs sicherung-ziel-0970 1 2 3 4 5 6 || s=1
+          node tests/gegenprobe.mjs einlesen-0971 1 2 || s=1
           node tests/gegenprobe.mjs sicherung-name-0970 1 2 3 4 5 6 7 || s=1
           exit $s
       - name: Übergabe aus dem Organizer
@@ -230,11 +240,15 @@ jobs:
           node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
           node tests/gegenprobe.mjs tresor-viele-0968 1 2 3 || s=1
           node tests/gegenprobe.mjs tresor-lage-0969 1 2 3 || s=1
+          node tests/tresor-befund-0971.cjs || s=1
+          node tests/gegenprobe.mjs tresor-befund-0971 1 2 3 4 || s=1
           node tests/gegenprobe.mjs termine-0969 1 || s=1
           node tests/gegenprobe.mjs person-gleich-0969 1 || s=1
           node tests/gegenprobe.mjs organizer-antwort-0968 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-125 1 2 3 || s=1
           node tests/gegenprobe.mjs organizer-vorgang 1 || s=1
+          node tests/organizer-hartes-ende-0971.cjs || s=1
+          node tests/gegenprobe.mjs organizer-hartes-ende-0971 1 2 || s=1
           node tests/organizer-herkunft-0955.cjs || s=1
           node tests/gegenprobe.mjs organizer-herkunft-0955 1 2 3 4 || s=1
           ANZAHL=320 node tests/gegenprobe.mjs organizer-akten-0969 1 2 3 || s=1

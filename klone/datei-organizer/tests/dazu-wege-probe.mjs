@@ -8,6 +8,7 @@
 //  A  Start mit nicht erreichbarem Arbeitsordner: Gerätekopien und Briefe in „_Organizer-Arbeit“ bleiben, Hinzufügen und Teilen warten (sagen es);
 //     ist er wieder da, steht die ganze Liste da und das Geteilte kommt dazu.
 //   node tests/dazu-wege-probe.mjs                      → grün
+//   node tests/dazu-wege-probe.mjs --stau               → grün, auch wenn die Karte langsam schreibt
 //   node tests/dazu-wege-probe.mjs --app <alter Stand>  → Gegenprobe: jeder Teil muss ROT werden (exit 1)
 import { fertigUndZurAkte } from "./_fertig.mjs";
 import { createServer } from "node:http";
@@ -28,6 +29,7 @@ const teile = {};
 const melder = (t) => { teile[t] = { gruen: 0, rot: 0, zeilen: [] }; return (name, bed, mehr = "") => { teile[t][bed ? "gruen" : "rot"]++; teile[t].zeilen.push(bed ? `  ✓ ${name}` : `  ✗ ROT: ${name}${mehr ? ` – ${mehr}` : ""}`); }; };
 const browser = await chromium.launch();
 const FRIST = G ? 9000 : 20000;
+const STAU = process.argv.includes("--stau") ? 1500 : 0; // langsame Karte: jedes Schreiben von stand.json beginnt erst nach 1,5 s
 
 const lesen = (p) => p.evaluate(async () => {
   const hol = (db, store, f) => new Promise((ok) => { const r = indexedDB.open(db, 1); r.onupgradeneeded = () => r.result.createObjectStore(store); r.onsuccess = () => { const q = f(r.result.transaction(store).objectStore(store)); q.onsuccess = () => { r.result.close(); ok(q.result); }; }; r.onerror = () => ok(null); });
@@ -91,7 +93,7 @@ function geraet(ordner, o = {}) {
       case "liste": { const v = a.pfad ? `${a.pfad}/` : "", m = new Map(); for (const [n, b] of Object.entries(w)) if (n.startsWith(v)) { const [k, ...r] = n.slice(v.length).split("/"); m.set(k, r.length ? { name: k, art: "ordner", groesse: 0 } : { name: k, art: "datei", groesse: inhalt(b).length, geaendert: 1765000000000 }); } return { eintraege: [...m.values()] }; }
       case "lesen": { const b = w?.[a.pfad]; if (b === undefined) F("DO_NICHT_GEFUNDEN"); return { data: inhalt(b).subarray(a.offset, a.offset + a.laenge).toString("base64") }; }
       case "arbeitsordner": return { pfad: "Datei-Organizer-Arbeit", neu: true, ort: "tresor" };
-      case "beginn": { const id = `w${++st.nr}`; if (a.pfad.startsWith("_Organizer-Arbeit/") && w[a.pfad]) F("TRESOR_DATEI_DA"); st.offen[id] = { a, t: [] }; return { id }; }
+      case "beginn": { if (STAU && /stand\.json$/.test(a.pfad)) await new Promise((ok) => setTimeout(ok, STAU)); const id = `w${++st.nr}`; if (a.pfad.startsWith("_Organizer-Arbeit/") && w[a.pfad]) F("TRESOR_DATEI_DA"); st.offen[id] = { a, t: [] }; return { id }; }
       case "anhaengen": st.offen[a.id].t.push(Buffer.from(a.data, "base64")); return { size: 0 };
       case "fertig": { const x = st.offen[a.id], b = Buffer.concat(x.t); st.ordner[x.a.token][x.a.pfad] = b; return { size: b.length, sha256: "" }; }
       case "entfernen": st.entfernt.push(a.pfad); delete w[a.pfad]; return { ok: true };
@@ -160,7 +162,11 @@ async function teilA() {
   await p.evaluate(() => { localStorage.setItem("do-arbeitsablage-v1", JSON.stringify({ "Stapel/Brief 1.pdf": { name: "Brief 1.pdf", quelle: "Scans", art: "nativ", merkId: "id-Scans", groesse: 28 } })); });
   await p.evaluate(() => { location.hash = "ordner"; }); await p.locator("[data-dateien-eingabe]").setInputFiles(["eins", "zwei"].map((n) => ({ name: `${n}.txt`, mimeType: "text/plain", buffer: Buffer.from(`Erfundene Notiz ${n}`) })));
   const gemerkt = () => Object.entries(g.ordner.Karte).filter(([n]) => /liste-/.test(n)).flatMap(([, b]) => JSON.parse(String(b)));
-  for (let i = 0; i < 60 && gemerkt().length < 2; i++) await p.waitForTimeout(250);
+  // Der Stand steht erst, wenn stand.json ihn nennt UND nichts mehr im Notstand der App liegt. Nur auf die Liste gewartet (bis 26.12.2026), ging die Probe manchmal mitten im
+  // Speichern weg; die App spielte danach ihren eigenen, halb geschriebenen Stand ein, und der von Hand dazugelegte Brief fehlte (CI 25.12. rot, mit STAU nachgestellt).
+  const standSteht = () => { const n = Object.keys(g.ordner.Karte).find((x) => /stand\.json$/.test(x)); return !!n && JSON.parse(String(g.ordner.Karte[n])).anzahl === gemerkt().length; };
+  const notstandLeer = () => p.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizerNotstand1", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => { const q = r.result.transaction("kv").objectStore("kv").count(); q.onsuccess = () => { r.result.close(); ok(q.result === 0); }; }; r.onerror = () => ok(false); }));
+  for (let i = 0; i < 120 && !(gemerkt().length >= 2 && standSteht() && (G || await notstandLeer())); i++) await p.waitForTimeout(250);
   // den Brief aus dem Arbeitsordner in den gespeicherten Stand legen (wie nach einem Lauf)
   const ln = Object.keys(g.ordner.Karte).find((n) => /liste-/.test(n)), liste = gemerkt(); await p.goto(`${ORIGIN}/leer.html`);
   liste.push({ pfad: "Stapel/Brief 1.pdf", name: "Brief 1.pdf", groesse: 28, geaendert: 0, stufe: 1, felder: {}, sha256: "b1".repeat(32), volltext: "Erfundener getrennter Brief 1", textQuelle: "ocr" }); g.ordner.Karte[ln] = Buffer.from(JSON.stringify(liste));

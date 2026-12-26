@@ -568,6 +568,7 @@ strong.mit-mitte { display: flex !important; align-items: center; min-width: 0; 
 /* Statusmeldungen als kleine Zeile (Klaus 14.12.2026, Testpunkt 4): 12–13 px, normale Schrift, kein fetter Kasten; Details hinter ⓘ. */
 .status-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0 0 8px; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--muted); }
 .status-zeile .text-link { font-size: 13px; }
+.status-zeile.verwaist { margin-top: 8px; color: var(--ink, inherit); font-weight: 600; }
 .status-zeile .status-weg { margin-left: auto; padding: 0 6px; text-decoration: none; }
 /* ① Ziel (A2', 0.4.42): eine schmale Zeile oben auf „Ordner“; ⑤ ein Abschluss-Knopf unten auf „Sortieren“. */
 .ziel-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 10px; font-size: 14px; }
@@ -921,3 +922,11 @@ button:not([disabled]):active, .button:not([disabled]):active, .chip-knopf:not([
 /* 0.4.60: warum die Übergabe nicht ging, steht ganz da (Ausnahme in docs/KNOPFMASS.md) – abgeschnitten fehlte am Handy gerade der Grund */
 .pruef-zeile:has([data-zeile-fehler]) { max-height: none; }
 .pruef-zeile .zeile-text > [data-zeile-fehler] { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-align: left; }
+
+/* 0.4.62: „Lag schon da“ und „Scan neu trennen“ */
+.pruef-zeile.schon-zeile { background: #fff; border-color: var(--line); }
+.schon-knoepfe { display: inline-flex; gap: var(--knopf-luecke, 6px); }
+.neu-trennen { margin-top: .5rem; padding: .5rem .625rem; border: 1px solid var(--line); border-radius: 10px; }
+.neu-trennen-kopf { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .375rem; }
+.neu-trennen-suche { display: flex; align-items: center; gap: .375rem; margin-bottom: .375rem; }
+.neu-trennen-suche input { flex: 1 1 auto; min-width: 0; max-width: 20rem; height: 2rem; }

@@ -10,6 +10,10 @@ einbauen "$raus/app.apk" && einbauen "$raus/test.apk" || exit 1
 bank=0; adb logcat -c; timeout 420 adb shell am instrument -w -r -e class de.familyprojekt.privateakte.BankMeldungDienstTest "$app.test/androidx.test.runner.AndroidJUnitRunner" > "$raus/bank.txt" 2>&1
 timeout 30 adb logcat -d -v time PA-Bank:I '*:S' | sed -nE 's/.*PA-Bank *\( *[0-9]+\): //p' | tee "$raus/bank-werte.txt"
 if grep -q '^OK (1 test' "$raus/bank.txt" && [ "$(grep -c 'nichts gelesen' "$raus/bank-werte.txt")" = 4 ]; then echo "BANK gruen"; else echo "BANK ROT"; grep -A14 'stack=' "$raus/bank.txt" | head -30; tail -5 "$raus/bank.txt"; bank=1; fi
+# Eigener Anschluss am Pro-Tresor (0.9.71): beschädigtes Fach aus 0.9.70 durch Seite, Brücke, Plugin und Androids Speicherzugriff.
+adb logcat -c; timeout 420 adb shell am instrument -w -r -e tresor 1 -e class de.familyprojekt.privateakte.TresorAnschlussTest "$app.test/androidx.test.runner.AndroidJUnitRunner" > "$raus/tresor.txt" 2>&1
+timeout 30 adb logcat -d -v time PA-Tresor:I '*:S' | sed -nE 's/.*PA-Tresor *\( *[0-9]+\): //p' | tee "$raus/tresor-werte.txt"
+if grep -q '^OK (1 test' "$raus/tresor.txt" && grep -q 'danach frei' "$raus/tresor-werte.txt"; then echo "TRESOR gruen"; else echo "TRESOR ROT"; grep -A14 'stack=' "$raus/tresor.txt" | head -30; tail -5 "$raus/tresor.txt"; bank=1; fi
 # Ablegen bei dunklem Bildschirm (0.9.70): gut sieben Minuten, weil Android eine verdeckte Seite erst nach fünf einfriert.
 adb logcat -c; timeout 1200 adb shell am instrument -w -r -e hintergrund 1 -e class de.familyprojekt.privateakte.HintergrundTest "$app.test/androidx.test.runner.AndroidJUnitRunner" > "$raus/hintergrund.txt" 2>&1
 timeout 30 adb logcat -d -v time PA-Hintergrund:I '*:S' | sed -nE 's/.*PA-Hintergrund *\( *[0-9]+\): //p' | tee "$raus/hintergrund-werte.txt"
