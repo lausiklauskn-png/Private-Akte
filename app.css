@@ -1005,3 +1005,10 @@ body:has([data-einmal]) .cp-stern,body:has([data-tresor-lage]) .cp-stern{display
 .kopfknoepfe:not([data-zieh-gruppe]){min-width:82px;min-height:38px}
 @media(max-width:699.98px){.werkleiste:not([data-zieh-gruppe]){min-height:40px}.kopfknoepfe:not([data-zieh-gruppe]){min-width:74px}}
 @media(min-width:1000px){.kopfknoepfe:not([data-zieh-gruppe]){min-width:390px}}
+
+/* ---------- Pro-Tresor: Liste war nicht lesbar (0.9.71) ---------- */
+/* oben unter dem Kopf: unten stehen schon die anderen Meldungen; solange ein Fenster offen ist, wartet sie dahinter */
+body:has(#fensterort:not(:empty)) #tresor-befund,body:has(#menueort:not(:empty)) #tresor-befund{display:none!important}
+#tresor-befund{top:calc(var(--kopfh,75px) + 8px);bottom:auto;max-width:min(620px,calc(100vw - 24px));display:grid;grid-template-columns:minmax(0,1fr) auto auto;justify-content:start;max-height:min(70vh,520px);overflow:auto}
+.befund-mehr{grid-column:1/-1;border-top:1px solid var(--line);padding-top:6px;line-height:1.45;overflow-wrap:anywhere}.befund-mehr p{margin:0 0 6px}.befund-mehr ul{margin:0 0 6px;padding-left:18px}
+@media(max-width:639px){#tresor-befund{grid-template-columns:minmax(0,1fr) auto}#tresor-befund>.rund{grid-column:2;grid-row:1}#tresor-befund>.knopf{grid-column:1/-1;justify-self:start}}

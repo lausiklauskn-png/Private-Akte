@@ -60,7 +60,7 @@ console.log('Gerätezugriffe aus den Klonen');
 const main = lies('android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java');
 const angemeldet = [...main.matchAll(/registerPlugin\(([\w.]+)\.class\)/g)].map((m) => m[1]);
 const liste = Object.entries(QUELLEN.android.dateien).flatMap(([k, d]) => d.map((p) => ({ k, p })));
-// Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor kommt aus dem Klon.
+// Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor hat seinen eigenen Pin.
 const EIGENE = ['PaTresorPlugin', 'PaBankPlugin'];
 soll('Eigene Plugins der Hülle nur die benannten', angemeldet.filter((kl) => !kl.includes('.')).every((kl) => EIGENE.includes(kl)) && EIGENE.every((n) => existsSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n + '.java')));
 { // 0.9.70 Kartenzahlungen aus den Mitteilungen EINER Bank-App: ab Werk aus, fremde Apps ungelesen verworfen, kein Protokoll, kein Netz
@@ -129,11 +129,12 @@ soll('Hülle erbt von der MainActivity aus dem Klon Private Brain Pro', /class M
   const pbPlugins = [...pbMain.matchAll(/registerPlugin\(([\w.]+)\.class\)/g)].map((m) => m[1].split('.').pop());
   soll(`Alle ${pbPlugins.length} Plugins von Private Brain Pro (auch ProMail) kommen aus dem Klon`, pbPlugins.includes('ProMailPlugin')
     && pbPlugins.every((n) => liste.some(({ p }) => p.endsWith('/' + n + '.java')))); }
-for (const n of ['Ablage', 'DateiAblage', 'Eintrag', 'Ersatzschluessel']) {
-  const a = readFileSync(join(WURZEL, `klone/privat-brain-pro/android/app/src/main/java/de/familyprojekt/tresor/${n}.java`));
-  const b = readFileSync(join(WURZEL, `klone/familienakte/android/app/src/main/java/de/familyprojekt/tresor/${n}.java`));
-  soll(`tresor/${n}.java in Private Brain Pro und Familienakte byte-gleich (einmal übersetzt)`, a.equals(b));
-}
+{ // Das Tresor-Paket gibt es genau einmal, mit eigenem Pin (0.9.71); kein Klon legt eine zweite Kopie dazu. Die Akte öffnet nur über TresorBefund (sonst bliebe ein halbes Inhaltsverzeichnis „beschädigt“) und zeigt jeden Hinweis.
+  const pin = JSON.parse(lies('android/tresor-paket.herkunft.json')), haupt = Object.keys(pin.dateien).filter((p) => p.includes('/main/')), eigen = (n) => lies(`android/app/src/main/java/de/familyprojekt/privateakte/${n}.java`);
+  soll(`Tresor-Paket genau einmal im Bau (${haupt.length} Dateien, eigener Pin)`, haupt.length >= 15 && haupt.every((p) => existsSync(join(WURZEL, p))) && !liste.some(({ p }) => p.includes('/familyprojekt/tresor/')));
+  const pl = eigen('PaTresorPlugin'), alle = (x) => !/TresorOrdner\.oeffnen\(/.test(x) && (x.match(/TresorBefund\.oeffnen\(/g) || []).length === 2 && ['eingang', 'lesen', 'quittieren', 'senden', 'ohneEintrag'].every((m) => { const i = x.indexOf(`void ${m}(PluginCall`); return i > 0 && /call\.resolve\(mit\(/.test(x.slice(i, x.indexOf('@PluginMethod', i + 10))); });
+  soll('Pro-Tresor: Heilen erlaubt, jede Antwort trägt die Hinweise', alle(pl) && !alle(pl.replace('call.resolve(mit(new JSObject(), tresor(call)))', 'call.resolve()')) && !alle(pl.replace('TresorBefund.oeffnen(', 'TresorOrdner.oeffnen(')) && /heilenErlauben\(\)/.test(eigen('TresorBefund')));
+  soll('EingangAblage reicht Umbenennen und Vorgang durch (sonst wirkt der Schutz beim Schreiben nicht)', /umbenennen\(pfad, neuerName\)/.test(eigen('EingangAblage')) && /basis\.vorgang\(\)/.test(eigen('EingangAblage'))); }
 { const g = lies('android/app/build.gradle'), pg = readFileSync(join(WURZEL, 'klone/privat-brain-pro/android/app/build.gradle'), 'utf8');
   const dep = [...pg.matchAll(/implementation '([^']+)'/g)].map((m) => m[1]);
   soll('Mail-Bibliotheken in derselben Fassung wie Private Brain Pro', dep.length === 3 && dep.every((d) => g.includes(`implementation '${d}'`)), dep.join()); }

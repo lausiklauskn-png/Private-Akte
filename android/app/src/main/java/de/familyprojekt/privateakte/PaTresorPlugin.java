@@ -45,6 +45,9 @@ public final class PaTresorPlugin extends Plugin {
         if (!Boolean.TRUE.equals(call.getBoolean("einmal", false))) return leser();
         if (einmal == null) throw new IOException("PA_TRESOR_GESPERRT"); return einmalLeser;
     }
+    private TresorOrdner tresor(PluginCall call) throws IOException { TresorOrdner t = Boolean.TRUE.equals(call.getBoolean("einmal", false)) ? einmal : offen; if (t == null) throw new IOException("PA_TRESOR_GESPERRT"); return t; }
+    /** Fiel ein Inhaltsverzeichnis auf den Stand davor zurück, steht es in jeder Antwort (`tresorHinweise`); app.js zeigt es (`tresorMelden`). */
+    private static JSObject mit(JSObject r, TresorOrdner t) { java.util.List<java.util.Map<String, Object>> h = TresorBefund.hinweise(t); return h.isEmpty() ? r : r.put("tresorHinweise", liste(h)); }
     private TresorOrdner einmal; private EingangLeser einmalLeser; // 0.9.69: „Einmal aus einem anderen Tresor holen“ – nie gemerkt, weder Ort noch Passwort noch Freigabe
     private EingangLeser leser() throws IOException { if (offen == null) throw new IOException("PA_TRESOR_GESPERRT"); if (eingang == null) eingang = new EingangLeser(offen, sicht); return eingang; }
     private EingangAblage sicht; // 0.9.69: die Ablage des offenen Tresors, mit der sich Übernommenes und Beschädigtes zeigen lässt
@@ -160,7 +163,7 @@ public final class PaTresorPlugin extends Plugin {
                 if (!f.grund.isEmpty()) { call.reject("Kein anderer Tresor", "PA_ANDERER_" + f.grund, new JSObject().put("ordner", letzter).put("namen", new com.getcapacitor.JSArray(f.namen))); return; }
                 String ort = gewaehlt + (f.pfad.isEmpty() ? "" : "/" + f.pfad);
                 passwort(call, "Passwort für " + ort, geheim -> {
-                    EingangAblage s = new EingangAblage(f.ablage); TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
+                    EingangAblage s = new EingangAblage(f.ablage); TresorOrdner t = TresorBefund.oeffnen(s, CharBuffer.wrap(geheim));
                     einmalZu(); einmal = t; einmalLeser = new EingangLeser(t, s);
                     call.resolve(new JSObject().put("status", "offen").put("ort", ort).put("kennung", f.kennung));
                 });
@@ -176,7 +179,7 @@ public final class PaTresorPlugin extends Plugin {
         passwort(call, "Pro-Tresor entsperren", geheim -> {
             Ablage a = ablage(uri, pfad);
             EingangAblage s = new EingangAblage(a);
-            TresorOrdner t = TresorOrdner.oeffnen(s, Fach.PRIVATE_AKTE_APP, CharBuffer.wrap(geheim));
+            TresorOrdner t = TresorBefund.oeffnen(s, CharBuffer.wrap(geheim));
             String ort = ortName(uri) + (pfad.isEmpty() ? "" : "/" + pfad);
             if (!prefs().edit().putString("uri", uri).putString("pfad", pfad).putString("id", TresorOrdner.kennung(a)).putString("ort", ort).commit()) { t.close(); throw new IOException("PA_TRESOR_ORT_NICHT_GESPEICHERT"); }
             schliessen(); offen = t; orteMelden(alleOrte()); sicht = s;
@@ -211,7 +214,7 @@ public final class PaTresorPlugin extends Plugin {
         worker.execute(() -> {
             try {
                 EingangLeser.Lage l = leser(call).lage(call.getString("nochmal"));
-                call.resolve(new JSObject().put("items", liste(l.offen)).put("uebernommen", liste(l.uebernommen)).put("beschaedigt", liste(l.beschaedigt)).put("fachDa", l.fachDa));
+                call.resolve(mit(new JSObject().put("items", liste(l.offen)).put("uebernommen", liste(l.uebernommen)).put("beschaedigt", liste(l.beschaedigt)).put("fachDa", l.fachDa), tresor(call)));
             } catch (Exception e) { call.reject("Eingang nicht lesbar.", code(e)); }
         });
     }
@@ -220,7 +223,7 @@ public final class PaTresorPlugin extends Plugin {
         String id = call.getString("entryId");
         worker.execute(() -> {
             try {
-                call.resolve(new JSObject().put("data", Base64.encodeToString(leser(call).lesen(id), Base64.NO_WRAP)));
+                call.resolve(mit(new JSObject().put("data", Base64.encodeToString(leser(call).lesen(id), Base64.NO_WRAP)), tresor(call)));
             } catch (Exception e) { call.reject("Übergabe nicht lesbar.", code(e)); }
         });
     }
@@ -228,7 +231,7 @@ public final class PaTresorPlugin extends Plugin {
     @PluginMethod public void quittieren(PluginCall call) {
         String id = call.getString("entryId"), summe = call.getString("sha256");
         worker.execute(() -> {
-            try { leser(call).quittieren(id, summe); call.resolve(); }
+            try { leser(call).quittieren(id, summe); call.resolve(mit(new JSObject(), tresor(call))); }
             catch (Exception e) { call.reject("Nicht quittiert.", code(e)); }
         });
     }
@@ -244,8 +247,15 @@ public final class PaTresorPlugin extends Plugin {
                 if (data == null || data.length() > 28_000_000) throw new IOException("TRESOR_UEBERGABE_ZU_GROSS");
                 byte[] bytes = Base64.decode(data, Base64.DEFAULT);
                 de.familyprojekt.tresor.Eintrag e = new Uebergaben(offen).senden(ziel, id, dok, bezug, name, mime, new java.io.ByteArrayInputStream(bytes));
-                call.resolve(new JSObject().put("entryId", e.id).put("sha256", e.sha256).put("size", e.groesse).put("stand", "weitergegeben"));
+                call.resolve(mit(new JSObject().put("entryId", e.id).put("sha256", e.sha256).put("size", e.groesse).put("stand", "weitergegeben"), offen));
             } catch (Exception e) { call.reject("Nicht weitergegeben.", code(e)); }
+        });
+    }
+    /** Dateien, die im Tresor liegen, aber in keinem Inhaltsverzeichnis stehen (nur Kennung, Fach, Größe). Nur auf einen Tipp; ändert nichts. */
+    @PluginMethod public void ohneEintrag(PluginCall call) {
+        worker.execute(() -> {
+            try { TresorOrdner t = tresor(call); call.resolve(mit(new JSObject().put("items", liste(TresorBefund.ohneEintrag(t))), t)); }
+            catch (Exception e) { call.reject("Nicht nachgesehen.", code(e)); }
         });
     }
     @PluginMethod public void sperren(PluginCall call) { worker.execute(() -> { einmalZu(); schliessen(); call.resolve(); }); }

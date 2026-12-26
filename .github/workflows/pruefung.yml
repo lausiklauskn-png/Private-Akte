@@ -16,7 +16,7 @@ jobs:
       - name: Klone gegen ihre Pins prüfen
         run: node tools/klon-nachziehen.mjs --pruefen
       - name: Bausteine der Dokumentansicht gegen ihren Pin (vendor/dokument, byte-gleich aus Workflow PDF Pro)
-        run: node tools/dokument-bausteine.mjs --pruefen && node tools/fenster-raender.mjs --pruefen
+        run: node tools/dokument-bausteine.mjs --pruefen && node tools/fenster-raender.mjs --pruefen && node tools/tresor-paket.mjs --pruefen
       - name: tresor.js und ki.js sind der frische Bau
         run: npm ci && npm run bau:pruefen
       - name: KI-Kern (src/kikern) – ohne Browser, ohne Netz, erfundene Daten
@@ -234,6 +234,8 @@ jobs:
           node tests/gegenprobe.mjs organizer-fassung-0964 1 || s=1
           node tests/gegenprobe.mjs tresor-viele-0968 1 2 3 || s=1
           node tests/gegenprobe.mjs tresor-lage-0969 1 2 3 || s=1
+          node tests/tresor-befund-0971.cjs || s=1
+          node tests/gegenprobe.mjs tresor-befund-0971 1 2 3 || s=1
           node tests/gegenprobe.mjs termine-0969 1 || s=1
           node tests/gegenprobe.mjs person-gleich-0969 1 || s=1
           node tests/gegenprobe.mjs organizer-antwort-0968 1 2 3 || s=1
