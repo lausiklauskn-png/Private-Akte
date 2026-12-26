@@ -37,8 +37,10 @@ import java.util.concurrent.Executors;
  */
 @CapacitorPlugin(name = "PaTresor")
 public final class PaTresorPlugin extends Plugin {
-    /** Der eine Arbeits-Thread für alles am Tresor (die Ablage ist nicht für mehrere gebaut); statisch, damit auch ein neu erzeugtes Plugin denselben nimmt. */
-    private static final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /** Der eine Arbeits-Thread für alles am Tresor (die Ablage ist nicht für mehrere gebaut), derselbe wie der von Private Brain in dieser App; er überlebt auch ein neu erzeugtes Plugin. */
+    private static final ExecutorService worker = de.familyprojekt.privatebrain.pro.AkteTresorFaden.dienst();
+    /** Nur für `ziel` (ist der Speicher der Sicherung da?): kein Tresor, und ein träger USB-Stick soll Mail und Tresor nicht aufhalten. */
+    private static final ExecutorService nachsehen = Executors.newSingleThreadExecutor();
     private TresorOrdner offen;
     private EingangLeser eingang; // merkt das Inhaltsverzeichnis zwischen Auflisten, Lesen und Quittieren (0.9.68)
     /** Der Eingang, um den es geht: der verbundene Tresor oder – mit `einmal` – der andere, der nur für dieses eine Holen offen ist. */
@@ -71,7 +73,7 @@ public final class PaTresorPlugin extends Plugin {
     /** Wo liegt die Sicherung (0.9.70), und ist das Ziel gerade da? Datenträger und Ordner, wie Android sie nennt („Extreme SSD/Sicherung“), dazu `stand` aus SicherungsZiel. Nur lesend: es wird nichts angelegt oder gemerkt. */
     @PluginMethod public void ziel(PluginCall call) {
         String uri = call.getString("uri", "");
-        worker.execute(() -> call.resolve(new JSObject().put("name", ortName(uri)).put("stand", SicherungsZiel.pruefen(getContext(), uri))));
+        nachsehen.execute(() -> call.resolve(new JSObject().put("name", ortName(uri)).put("stand", SicherungsZiel.pruefen(getContext(), uri))));
     }
     private Ablage ablage(String uri, String pfad) throws IOException {
         if (uri == null || uri.isEmpty()) throw new IOException("PA_TRESOR_NICHT_VERBUNDEN");
