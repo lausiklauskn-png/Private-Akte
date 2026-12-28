@@ -44,7 +44,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 ## 0.9.71 (26.12.2026, HS-NEU) – Zweig `claude/pa-0971`, Fassung 0.9.71 (Code 161), nicht ausgegeben
 
 - **Beträge (28.12.2026, Zweig `claude/pa-0971-betraege`):** aus „1624,38“ ohne Tausenderpunkt wurde im gemeinsamen Kern 624,38. **Regel: Beträge liest nur der Kern des Organizers** (`centAus`, `textFunde`, `betragFunde` aus
-  `klone/datei-organizer/lib/betraege.ts`, Klon 0.4.64 @ `518f46a`), nie ein eigenes Muster. **Stift** (`echtStift`, überall derselbe, auch „Einordnen“ im Fenster): Beträge mit Rolle, Hauptbetrag, dazulegen, entfernen, dazu das Datum; der erkannte Text steht
+  `klone/datei-organizer/lib/betraege.ts`, Klon 0.4.64 @ `fc2e75d`), nie ein eigenes Muster. **Stift** (`echtStift`, überall derselbe, auch „Einordnen“ im Fenster): Beträge mit Rolle, Hauptbetrag, dazulegen, entfernen, dazu das Datum; der erkannte Text steht
   daneben, ein Tipp auf einen Betrag darin setzt ihn ein; gelb = steht so nicht im Text. Geschrieben in einem Zug (`src/betraege.ts` `setzen`): Dokument, Notiz (`Betrag:`/`Beträge:`), Protokoll „Beträge geändert“; Geändertes trägt
   quelle „du“. KI (`kisort.fertig`), Organizer (Klon und `nachtragen`) und Nachrechnen überschreiben es nicht; auch „Rückgängig“ beim Einordnen dreht die Beträge in der Notiz nicht zurück. Stand der falsche Betrag genauso in der Steuermappe,
   zieht er dort mit. Die Steuermappe gibt jetzt Beträge mit Rolle an BookLedgerPro weiter (fehlte bis 0.9.70). Die Suche findet „1624,38“ und „1.624,38“. **Nachrechnen** (Menü ⋯ „Beträge“, Auswahl „Beträge prüfen“): `T().betraege.pruefen` rechnet in

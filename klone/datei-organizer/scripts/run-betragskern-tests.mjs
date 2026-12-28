@@ -110,6 +110,11 @@ soll("„Beitrag steigt von 74,20 auf 79,80“ → der neue", () => B.betraegeLe
 soll("Abrechnung: Nachzahlung vor Gesamtkosten", () => { const f = feld("Stadtwerke Beispielstadt\nJahresabrechnung Strom 2025\nGesamtkosten brutto 1.318,75 EUR\nAbschläge 1.200,00 EUR\nNachzahlung 118,75 EUR"); return f.c === 11875 && f.s; });
 soll("„falls eine Nachzahlung entsteht … 195,00“ verdrängt sie nicht", () => B.betraegeLesen("Nachzahlung 212,40 EUR\nWenn eine Nachzahlung entsteht: ab August monatlich 195,00 EUR", "Abrechnung").find((b) => b.rolle === "nachzahlung")?.cent === 21240);
 soll("Steuertabelle „7 % Netto … Brutto …“ verdrängt „Gesamt“ nicht", () => B.centAus(E.erkenneBetrag("Gesamt EUR 87,20\n19 % Netto 26,05 MwSt 4,95 Brutto 31,00\n7 % Netto 52,52 MwSt 3,68 Brutto 56,20").wert) === 8720);
+{ const RT = "Netto 2.000,00\nMwSt 19 % 380,00\nEndsumme 2.380,00", kiB = (cent) => ({ betraege: [{ rolle: "zu-zahlen", cent, quelle: "ki", haupt: true }] }), V = (cent, q) => p(RT, "Rechnung", q || kiB(cent)).vorschlaege[0];
+  soll("Endsumme 2.380,00, gespeichert 380,00 (steht auch als MwSt da): 2.380,00, sicher", () => V(38000)?.neu === 238000 && V(38000).sicher, () => J(V(38000)));
+  soll("KI nahm Netto statt Endsumme: wird gefragt, nicht vorab angehakt", () => V(200000)?.neu === 238000 && !V(200000).sicher, () => J(V(200000)));
+  soll("Endsumme stimmt: kein Vorschlag; von dir Gesetztes bleibt", () => !V(238000) && !V(0, { betraege: [{ rolle: "zu-zahlen", cent: 38000, quelle: "du" }] }));
+  soll("Kaskoersatzleistung ist die Leistung", () => B.betraegeLesen("Kaskoersatzleistung 1.318,75 EUR", "Brief").find((b) => b.rolle === "erstattung")?.cent === 131875); }
 // --- Beträge der KI
 { const RT = KOPF + "Endsumme 1.318,75 EUR", regel = () => B.betraegeLesen(RT, "Rechnung"), ki = (b, alt = regel()) => B.betraegeMitKi(RT, alt, [{ rolle: "zu-zahlen", betrag: b }]).find((x) => x.rolle === "zu-zahlen");
   soll("KI nennt den Betrag aus dem Text: sicher", () => { const b = ki("1318,75"); return b.cent === 131875 && b.sicher && b.quelle === "ki"; });

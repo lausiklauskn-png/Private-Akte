@@ -33,7 +33,7 @@ const ROLLEN: Array<{ rolle: BetragRolle | null; muster: RegExp; erste?: boolean
   { rolle: null, muster: NIE_HAUPT }, // Selbstbeteiligung, Versicherungssumme, Lohnanteil …: gehört zum Brief, ist aber nie einer seiner Beträge
   { rolle: "verpflegung", muster: /verpflegung/i },
   { rolle: "retoure", muster: /retoure|gutschrift|erstattet\b|r(?:ü|ue)ckerstattung/i },
-  { rolle: "erstattung", muster: /(?<!\p{L})(?:(?:kosten|r(?:ü|ue)ck)?erstattung(?:sbetrag)?|zu erstatten|guthaben|ersatzleistung|versicherungsleistung|entsch(?:ä|ae)digung(?:sbetrag|sleistung)?|(?:(?:ü|ue)berweisen|zahlen) wir (?:ihnen|dir)|wir (?:(?:ü|ue)berweisen|zahlen) (?:ihnen|dir)|(?:erstatten|verg(?:ü|ue)ten) wir|wir (?:erstatten|verg(?:ü|ue)ten))(?!\p{L})/iu },
+  { rolle: "erstattung", muster: /(?<!\p{L})(?:(?:kosten|r(?:ü|ue)ck)?erstattung(?:sbetrag)?|zu erstatten|guthaben|(?:(?:teil|voll)?kasko|schaden|haftpflicht)?ersatzleistung|versicherungsleistung|entsch(?:ä|ae)digung(?:sbetrag|sleistung)?|(?:(?:ü|ue)berweisen|zahlen) wir (?:ihnen|dir)|wir (?:(?:ü|ue)berweisen|zahlen) (?:ihnen|dir)|(?:erstatten|verg(?:ü|ue)ten) wir|wir (?:erstatten|verg(?:ü|ue)ten))(?!\p{L})/iu },
   { rolle: "nachzahlung", muster: /(?<!\p{L})(?:nachzahlung|nachzuzahlen|nachforderung)(?!\p{L})/iu },
   { rolle: "offen", muster: /offener betrag|noch offen|offen(?:er)? (?:posten|summe)|r(?:ü|ue)ckstand|f(?:ä|ae)lliger betrag/i },
   { rolle: "auszahlung", muster: /(?<!\p{L})(?:auszahlung(?:sbetrag)?|ausgezahlt)(?!\p{L}|\s+an\b)/iu },
@@ -323,6 +323,10 @@ export function betraegePruefen(text: string, art: string | undefined, gespeiche
     }
     // 2. der Betrag steht im Text, aber an der Stelle dieser Rolle steht ein anderer: nur bei selbst gelesenen Beträgen, die KI kennt den Zusammenhang
     if (g && g.sicher && quelle === "regel" && Math.abs(g.cent) !== a) return fertig(Math.abs(g.cent), `gelesen: ${g.grund}`, false);
+    // auch dann, wenn das Ende der Zahl zufällig noch einmal für etwas anderes dasteht („MwSt 380,00“ und „Endsumme 2.380,00“)
+    if (g && Math.abs(g.cent) >= 100_000 && Math.abs(g.cent) > a && Math.abs(g.cent) % 100_000 === a) return fertig(Math.abs(g.cent), `im Text steht ${g.grund}, gespeichert war nur das Ende der Zahl`, g.sicher && gelesen.some((b) => b.rolle !== rolle && Math.abs(b.cent) === a));
+    // Endsumme ist Endsumme: nennt die KI einen anderen Betrag des Briefs, wird gefragt (nie vorab angehakt)
+    if (g && g.sicher && rolle === "zu-zahlen" && Math.abs(g.cent) !== a) return fertig(Math.abs(g.cent), `gelesen: ${g.grund}`, false);
     const p = probe.get(a); return p ? { rolle, alt, neu: null, grund: `${p} – bitte prüfen`, sicher: false } : null;
   };
   const vorschlaege = liste.flatMap((b) => { if (vonHand(b.quelle) || !b.cent) return []; const v = pruefen(b.rolle, b.cent, b.quelle); return v ? [v] : []; });
