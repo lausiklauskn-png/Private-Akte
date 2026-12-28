@@ -1,5 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/erkennen.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
-import { vorzeichen } from "./vorzeichen.js";
+import { beschriftung, betragFunde, centAus, ENDSUMME, NIE_HAUPT, rechenprobe, textFunde, ZAHLEN_DANACH } from "./betraege.js";
 import { KATEGORIE_WOERTER, UNKLAR } from "./kategorien.js";
 const w = (wert, sicher, grund) => ({ wert, sicher, grund, quelle: "regel" });
 const klein = (s) => s.toLowerCase();
@@ -600,11 +600,13 @@ function erkenneFrist(text, dokumentDatum, datumSicher = true) {
   }
   return void 0;
 }
-const B_BETRAG = /(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})+,\d{2}|\d+,\d{2})(?!\d)/;
-const bCent = (s) => Math.round(Number(s.replace(/[.\s]/g, "").replace(",", ".")) * 100);
+const bCent = (s) => centAus(s) ?? 0;
 const B_NICHT = /(netto|mwst|ust\b|umsatzsteuer|mehrwertsteuer|steuer\b|steuerbetrag|zwischen\s?summe|rabatt|skonto|nachlass|einzelpreis|e-?preis|stückpreis|je stück|pro stück|anzahlung|bereits bezahlt|abschlag(?:s)?zahlung erhalten|gutschrift)/i;
+const B_GANZ = new RegExp(`(?:(?:${ENDSUMME.source})(?! der)|offener betrag)[^\\d.]{0,20}$`, "iu");
+const B_KOPF = new RegExp(`${ENDSUMME.source}|offener betrag`, "iu");
 const B_RANG = [
-  /(zu zahlen(?:der betrag)?|zahlbetrag|endbetrag|gesamtbetrag|rechnungsbetrag|bruttobetrag|gesamtsumme|brutto|offener betrag|noch zu zahlen)/i,
+  new RegExp(`${ENDSUMME.source}|bruttobetrag|offener betrag`, "iu"),
+  /brutto/i,
   /(gesamt|summe|total|betrag)/i
 ];
 const LOHN_ART = /\b(gehalts|lohn|entgelt|verdienst|bezüge|bezuege)\s*-?\s*(abrechnung|mitteilung|nachweis)|bezügemitteilung|brutto\s*[-/]?\s*netto\s*-?\s*(abrechnung|bezüge|bezuege)|abrechnung\s+der\s+brutto/i;
@@ -617,13 +619,20 @@ const MONAT_SPALTE = /(?<![\p{L}])(lfd\.?\s*monat|abrechnungsmonat|monat|aktuell
 function betragLohn(text) {
   if (!text || !LOHN_ART.test(text.slice(0, 2500))) return void 0;
   const zeilen = text.replace(/\r/g, "").split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
-  const betraege = (z) => [...z.matchAll(new RegExp(B_BETRAG.source, "g"))].map((m) => m[1]);
+  const funde = (z) => betragFunde(z).filter((f) => !f.ohneCent), betraege = (z) => funde(z).map((f) => f.text);
   const summeIdx = zeilen.findIndex((z) => NETTO_SUMME.test(z)), abzugIdx = summeIdx >= 0 ? summeIdx : zeilen.findIndex((z) => NETTO_ABZUG.test(z));
   if (abzugIdx < 0) return ohneNettoAlt() || !/brutto|bezüge|bezuege/i.test(text) || !/lohnsteuer|rentenversicherung|krankenversicherung|sozialversicherung|\b(?:kv|rv|av|pv)\s*-?\s*an\b|steuerklasse/i.test(text) || /rechnung\s*(?:nr|nummer)|\bust\b|umsatzsteuer|bescheinigung|bescheid|bewilligung|kontoauszug|kontostand/i.test(zeilen.slice(0, 10).join("\n")) ? void 0 : lohnOhneNettoBlock(zeilen, betraege);
   const kopf = jahrAlt() ? void 0 : zeilen.slice(0, abzugIdx + 1).find((z) => JAHR_SPALTE.test(z) && !/\d/.test(z));
   const jahrZuerst = !!kopf && MONAT_SPALTE.test(kopf) && JAHR_SPALTE.exec(kopf).index < MONAT_SPALTE.exec(kopf).index;
   const spalte = (n) => !kopf || n < 2 ? n - 1 : jahrZuerst ? n - 1 : n - 2;
-  const felder = (z) => [...z.matchAll(new RegExp(String.raw`(?<![\p{L}])(?:auszahlung(?:sbetrag)?|auszuzahlen(?:der\s+betrag)?|überweisung(?:sbetrag)?|ueberweisung(?:sbetrag)?|zahlbetrag)(?![\p{L}])\s*(\*+)?[^\d*]{0,25}?(${B_BETRAG.source})\s*(eur|€|dm)?`, "giu"))].filter((m) => !m[1]).map((m) => ({ wert: m[2].replace(/\s/g, "."), waehrung: (m[4] || "").toLowerCase() }));
+  const felder = (z) => {
+    const fs = funde(z);
+    return [...z.matchAll(/(?<![\p{L}])(?:auszahlung(?:sbetrag)?|auszuzahlen(?:der\s+betrag)?|überweisung(?:sbetrag)?|ueberweisung(?:sbetrag)?|zahlbetrag)(?![\p{L}])/giu)].flatMap((m) => {
+      const ab = (m.index || 0) + m[0].length, f = fs.find((x) => x.index >= ab);
+      if (!f || !/^[^\d*]{0,25}$/.test(z.slice(ab, f.index))) return [];
+      return [{ wert: f.text, waehrung: (/^\s*(eur|€|dm)/i.exec(z.slice(f.ende))?.[1] || "").toLowerCase(), f }];
+    });
+  };
   const kandidaten = [];
   for (let i = abzugIdx; i < Math.min(zeilen.length, abzugIdx + 12); i++) {
     const z = zeilen[i], m = AUSZAHLUNG.exec(z);
@@ -631,13 +640,13 @@ function betragLohn(text) {
     if (i === abzugIdx && (m.index || 0) < (NETTO_ABZUG.exec(z)?.index || 0)) continue;
     let fs = felder(i === abzugIdx ? z.slice(m.index || 0) : z);
     if (kopf && fs.length < 2) {
-      const alle = betraege(z.slice(m.index || 0));
-      if (alle.length >= 2) fs = alle.map((x) => ({ wert: x.replace(/\s/g, "."), waehrung: "" }));
+      const alle = funde(z.slice(m.index || 0));
+      if (alle.length >= 2) fs = alle.map((x) => ({ wert: x.text, waehrung: "", f: x }));
     }
     if (!fs.length && /\*\*/.test(z)) continue;
     if (!fs.length) {
-      const b = betraege(z.slice(m.index || 0)).length ? betraege(z.slice(m.index || 0)) : zeilen[i + 1] && !AUSZAHLUNG.test(zeilen[i + 1]) ? betraege(zeilen[i + 1]) : [];
-      fs = b.map((x) => ({ wert: x.replace(/\s/g, "."), waehrung: "" }));
+      const b = funde(z.slice(m.index || 0)).length ? funde(z.slice(m.index || 0)) : zeilen[i + 1] && !AUSZAHLUNG.test(zeilen[i + 1]) ? funde(zeilen[i + 1]) : [];
+      fs = b.map((x) => ({ wert: x.text, waehrung: "", f: x }));
     }
     if (!fs.length) continue;
     const eur = fs.filter((f2) => f2.waehrung === "eur" || f2.waehrung === "\u20AC");
@@ -651,7 +660,8 @@ function betragLohn(text) {
     };
     const netto = nur(nettoZ), abz = betraege(zeilen[abzugIdx]).length ? nur(zeilen[abzugIdx]) : 0;
     const passt = !netto || !abz || Math.abs(netto - abz - cent) <= 100 || Math.abs(netto + abz - cent) <= 100;
-    const wert1 = w(`${wert} ${dm ? "DM" : "\u20AC"}`, passt, passt ? `Auszahlung unter den Netto-Be-/Abz\xFCgen \u201E${z.slice(0, 40)}\u201C` : `Auszahlung unter den Nettoabz\xFCgen, passt nicht zu Netto \xB1 Abz\xFCgen \u2013 bitte pr\xFCfen`);
+    const belegt = passt && !!netto && !!abz;
+    const wert1 = w(`${wert} ${dm ? "DM" : "\u20AC"}`, passt && (f.f.sicher || belegt), !f.f.sicher && !belegt ? `Auszahlung \u201E${z.slice(0, 40)}\u201C \u2013 ${f.f.grund}, bitte pr\xFCfen` : passt ? `Auszahlung unter den Netto-Be-/Abz\xFCgen \u201E${z.slice(0, 40)}\u201C` : `Auszahlung unter den Nettoabz\xFCgen, passt nicht zu Netto \xB1 Abz\xFCgen \u2013 bitte pr\xFCfen`);
     if (jahrblockAlt()) return wert1;
     kandidaten.push({ w: wert1, cent, zeile: z, i });
   }
@@ -670,7 +680,7 @@ function ohneAuszahlungswort(zeilen, abzugIdx, betraege, spalte) {
   const netto = nur(zeilen.slice(0, abzugIdx).reverse().find((z) => /(?<![\p{L}])netto\s*-?\s*(bezug|bezüge|verdienst|betrag|entgelt|lohn|gehalt)?(?![\p{L}])/iu.test(z) && !NETTO_ABZUG.test(z) && !JAHR_ZEILE.test(z) && betraege(z).length)), abz = nur(zeilen[abzugIdx]);
   if (netto && abz) for (const ziel of [netto - abz, netto + abz]) for (const z of zeilen.slice(abzugIdx, abzugIdx + 12)) {
     const b = betraege(z).find((x) => bCent(x) === ziel);
-    if (b && !JAHR_ZEILE.test(z)) return w(`${b.replace(/\s/g, ".")} \u20AC`, true, "Netto-Verdienst und Netto-Be-/Abz\xFCge ergeben genau diesen Betrag darunter");
+    if (b && !JAHR_ZEILE.test(z)) return w(`${b} \u20AC`, true, "Netto-Verdienst und Netto-Be-/Abz\xFCge ergeben genau diesen Betrag darunter");
   }
   return w("", false, "Gehaltsabrechnung ohne lesbare Auszahlung \u2013 Brutto, Abz\xFCge und Jahreswerte sind nie der Betrag, bitte pr\xFCfen");
 }
@@ -686,16 +696,17 @@ function lohnOhneNettoBlock(zeilen, betraege) {
     const ms = [...z.matchAll(new RegExp(NETTO_ZEILE.source, "giu"))];
     if (!ms.length) return;
     const m = ms[ms.length - 1], rest = z.slice((m.index || 0) + m[0].length);
-    const b = betraege(rest);
+    const b = betragFunde(rest).filter((f) => !f.ohneCent);
     if (!b.length || /^[^\d]*-\s*\d/.test(rest)) return;
-    const wert = b[0].replace(/\s/g, "."), cent = bCent(wert);
-    if (cent > 0) kand.push({ wert, cent, zeile: z0, ausz: AUSZAHLUNG.test(m[0]), i });
+    const wert = b[0].text, cent = b[0].cent;
+    if (cent > 0) kand.push({ wert, cent, zeile: z0, ausz: AUSZAHLUNG.test(m[0]), i, zweifel: b[0].sicher ? "" : b[0].grund || "unsicher gelesen" });
   });
   const gut = kand.filter((k) => !Number.isFinite(bruttoMonat) || k.cent <= bruttoMonat + 100);
   const reihe = gut.some((k) => k.ausz) ? gut.filter((k) => k.ausz) : gut;
   if (reihe.length) {
     const k = reihe[reihe.length - 1];
-    const sicher = Number.isFinite(bruttoMonat) ? k.cent <= bruttoMonat : k.ausz && reihe.length === 1;
+    const sicher = !k.zweifel && (Number.isFinite(bruttoMonat) ? k.cent <= bruttoMonat : k.ausz && reihe.length === 1);
+    if (k.zweifel) return w(`${k.wert} \u20AC`, false, `Auszahlung \u201E${k.zeile.slice(0, 40)}\u201C \u2013 ${k.zweifel}, bitte pr\xFCfen`);
     return w(`${k.wert} \u20AC`, sicher, sicher ? `Auszahlung der Gehaltsabrechnung \u201E${k.zeile.slice(0, 40)}\u201C (kleiner als das Gesamt-Brutto)` : `Auszahlung \u201E${k.zeile.slice(0, 40)}\u201C \u2013 kein Gesamt-Brutto zum Vergleich, bitte pr\xFCfen`);
   }
   return w("", false, "Gehaltsabrechnung ohne Auszahlung oder Netto \u2013 Brutto und Jahreswerte sind nie der Betrag, bitte pr\xFCfen");
@@ -703,28 +714,41 @@ function lohnOhneNettoBlock(zeilen, betraege) {
 const jahrblockAlt = () => !!globalThis.__jahrblockAlt;
 const JAHR_ZEILE = /(aufgelaufen|jahreswert|jahressumme|kumuliert|lfd\.?\s*jahr|seit\s+jahresbeginn)/i;
 function erkenneBetrag(text) {
+  var _a;
   if (!text) return void 0;
   const lohn = betragLohn(text);
   if (lohn?.wert) return lohn;
   const ohneAusz = lohn && !lohn.wert ? lohn.grund : "";
-  const zeilen = text.replace(/\r/g, "").split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
-  const kand = [];
+  const roh = text.replace(/\r/g, "").split("\n").filter((z) => z.trim()), zeilen = roh.map((z) => z.replace(/\s+/g, " ").trim());
+  const rohFunde = {};
+  for (const f of textFunde(roh.join("\n"))) (rohFunde[_a = f.zeile] || (rohFunde[_a] = [])).push(f);
+  const kand = [], jeZeile = /* @__PURE__ */ new Map();
+  for (const f of textFunde(roh.map((z) => z.trim().replace(/\s+/g, (x) => x.length > 1 || x === "	" ? "\u2003" : " ")).join("\n"))) jeZeile.set(f.zeile, [...jeZeile.get(f.zeile) || [], f]);
   zeilen.forEach((z, idx) => {
-    for (const m of z.matchAll(new RegExp(B_BETRAG.source, "g"))) {
-      const vor = z.slice(Math.max(0, (m.index || 0) - 60), m.index || 0);
-      const nachEuro = /^\s?(€|eur)/i.test(z.slice((m.index || 0) + m[0].length)) || /(€|eur)\s*$/i.test(vor);
+    for (const m of jeZeile.get(idx) || []) {
+      const b = beschriftung(roh, rohFunde[idx] || [], (rohFunde[idx] || [])[(jeZeile.get(idx) || []).indexOf(m)] || m, idx);
+      const vor = b.darueber && B_KOPF.test(b.text) ? b.text : z.slice(Math.max(0, m.index - 60), m.index), nie = NIE_HAUPT.exec(b.text);
+      const nachEuro = /^\s?(€|eur)/i.test(z.slice(m.ende)) || /(€|eur)\s*$/i.test(vor);
       if (!nachEuro && !B_RANG.some((r) => r.test(vor))) continue;
-      const nicht = B_NICHT.test(vor) && !B_RANG[0].test(vor.replace(/.*(netto|mwst|ust|steuer)/i, ""));
-      const rang = nicht ? 99 : B_RANG.findIndex((r) => r.test(vor));
-      const minus = !globalThis.__vorzeichenAlt && vorzeichen(z, m.index || 0, (m.index || 0) + m[0].length) < 0;
-      kand.push({ wert: (minus ? "-" : "") + m[1].replace(/\s/g, "."), cent: bCent(m[1]), vor, rang: rang < 0 ? 50 : rang, idx });
+      const nicht = B_NICHT.test(vor) && !B_RANG.slice(0, 2).some((r) => r.test(vor.replace(/.*(netto|mwst|ust|steuer)/i, "")));
+      const rang = nicht || nie && !B_RANG[0].test(b.text.slice(nie.index + nie[0].length)) ? 99 : ZAHLEN_DANACH.test(z.slice(m.ende)) ? 0 : B_RANG.findIndex((r) => r.test(vor));
+      const minus = !globalThis.__vorzeichenAlt && m.vz < 0;
+      if (m.ohneCent && (nicht || !B_GANZ.test(vor))) continue;
+      kand.push({ wert: (minus ? "-" : "") + m.text, cent: m.cent, vor, rang: rang < 0 ? 50 : rang, idx, zweifel: m.sicher ? "" : m.grund || "unsicher gelesen" });
     }
   });
   const gut = kand.filter((k) => k.rang < 99 && k.cent > 0);
   if (!gut.length) return void 0;
+  for (const k of gut) if (k.rang === 1 && /%/.test(zeilen[k.idx]) && /netto/i.test(zeilen[k.idx])) k.rang = B_RANG.length;
   const best = Math.min(...gut.map((k) => k.rang));
+  if (gut.some((k) => k.rang === best && !/Komma/.test(k.zweifel))) {
+    for (const k of gut) if (/Komma/.test(k.zweifel)) k.rang = 98;
+  }
   const wahl = best === 50 ? gut.filter((k) => k.rang === 50).sort((a, b) => b.cent - a.cent)[0] : gut.filter((k) => k.rang === best).sort((a, b) => b.idx - a.idx)[0];
   if (ohneAusz) return w(`${wahl.wert} \u20AC`, false, ohneAusz);
+  if (wahl.zweifel) return w(`${wahl.wert} \u20AC`, false, `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C \u2013 ${wahl.zweifel}, bitte pr\xFCfen`);
+  const probe = rechenprobe(zeilen.join("\n")).get(wahl.cent);
+  if (probe) return w(`${wahl.wert} \u20AC`, false, `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C \u2013 ${probe}, bitte pr\xFCfen`);
   return w(`${wahl.wert} \u20AC`, best < 50, best === 50 ? "gr\xF6\xDFter Betrag im Text (ohne Netto/MwSt)" : `\u201E${wahl.vor.trim().slice(-30)} ${wahl.wert}\u201C`);
 }
 function dringlichkeit(frist, heute) {

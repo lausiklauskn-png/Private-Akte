@@ -25,7 +25,7 @@ soll('Stapel prüfen: Rahmen, Trennblatt, pdf-lib, pdf.js und Texterkennung des 
 soll('Klone ohne Prüfstapel, docs, android/, windows/', !['klone/datei-organizer/pruefstapel-rest', 'klone/datei-organizer/android', 'klone/familienakte/docs', 'klone/familienakte/windows'].some((p) => existsSync(join(www, p))));
 soll('Organizer: Modul 25 für „Mit großer KI sortieren“ im Paket (vendor/maske)', existsSync(join(www, 'klone/datei-organizer/app/vendor/maske/25_pseudonym.js')));
 const html = readFileSync(join(www, 'index.html'), 'utf8');
-soll('Pro-Zeichen im Kopf und als Favicon, Titel „Private Akte Pro“', html.includes('src="./bilder/logo-pro-rund.png"') && html.includes('rel="icon" href="./bilder/logo-pro-rund.png"') && html.includes(`<title>${NAME}</title>`));
+soll('Pro-Zeichen im Kopf und als Favicon, Titel „Private Akte Pro“', html.includes('class="logo" src="./bilder/logo-pro-120.webp"') && html.includes('rel="icon" href="./bilder/logo-pro-rund.png"') && html.includes(`<title>${NAME}</title>`));
 soll('keine absoluten Pfade in index.html', ![...html.matchAll(/\s(?:src|href)="(\/[^"]*)"/g)].length);
 
 console.log('Kennung, Name, Fassung');
@@ -53,14 +53,14 @@ soll('nur Internet, Kamera, Kalender, Updates und die von Private Brain Pro', JS
   const pbr = [...pbm.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]).filter((r) => r !== 'android.permission.REQUEST_INSTALL_PACKAGES');
   soll('Rechte von Private Brain Pro stehen in dessen Manifest (keins erfunden)', JSON.stringify(PB_RECHTE) === JSON.stringify(pbr.filter((r) => r !== 'android.permission.INTERNET').sort()), pbr.join());
   soll('Hintergrunddienst von Private Brain Pro angemeldet', manifest.includes('android:name="de.familyprojekt.hintergrund.ProHintergrundDienst"')); }
-soll('Stapel prüfen: Dauer-Meldung (ArbeitDienst der Familienakte) angemeldet, Plugin in der MainActivity', manifest.includes('android:name="de.familyprojekt.familienakte.ArbeitDienst"') && lies('android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java').includes('registerPlugin(de.familyprojekt.familienakte.FamilienakteArbeitPlugin.class)'));
+soll('Stapel prüfen: läuft über die gemeinsame Hintergrundaufgabe weiter (Baustein in der Seite, kein zweiter Dienst), Meldung „fertig“ in der MainActivity', /<script src="\.\.\/\.\.\/\.\.\/native\/pro-hintergrund\.js"><\/script>[\s\S]*rahmen\/stapel\/stapel\.js/.test(lies('rahmen/stapel/index.html')) && !manifest.includes('ArbeitDienst') && lies('android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java').includes('registerPlugin(de.familyprojekt.familienakte.FamilienakteArbeitPlugin.class)'));
 soll('keine Android-Sicherung des App-Speichers, kein Klartext-Netz', manifest.includes('android:allowBackup="false"') && manifest.includes('android:usesCleartextTraffic="false"'));
 
 console.log('Gerätezugriffe aus den Klonen');
 const main = lies('android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java');
 const angemeldet = [...main.matchAll(/registerPlugin\(([\w.]+)\.class\)/g)].map((m) => m[1]);
 const liste = Object.entries(QUELLEN.android.dateien).flatMap(([k, d]) => d.map((p) => ({ k, p })));
-// Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor kommt aus dem Klon.
+// Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor hat seinen eigenen Pin.
 const EIGENE = ['PaTresorPlugin', 'PaBankPlugin'];
 soll('Eigene Plugins der Hülle nur die benannten', angemeldet.filter((kl) => !kl.includes('.')).every((kl) => EIGENE.includes(kl)) && EIGENE.every((n) => existsSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n + '.java')));
 { // 0.9.70 Kartenzahlungen aus den Mitteilungen EINER Bank-App: ab Werk aus, fremde Apps ungelesen verworfen, kein Protokoll, kein Netz
@@ -129,11 +129,22 @@ soll('Hülle erbt von der MainActivity aus dem Klon Private Brain Pro', /class M
   const pbPlugins = [...pbMain.matchAll(/registerPlugin\(([\w.]+)\.class\)/g)].map((m) => m[1].split('.').pop());
   soll(`Alle ${pbPlugins.length} Plugins von Private Brain Pro (auch ProMail) kommen aus dem Klon`, pbPlugins.includes('ProMailPlugin')
     && pbPlugins.every((n) => liste.some(({ p }) => p.endsWith('/' + n + '.java')))); }
-for (const n of ['Ablage', 'DateiAblage', 'Eintrag', 'Ersatzschluessel']) {
-  const a = readFileSync(join(WURZEL, `klone/privat-brain-pro/android/app/src/main/java/de/familyprojekt/tresor/${n}.java`));
-  const b = readFileSync(join(WURZEL, `klone/familienakte/android/app/src/main/java/de/familyprojekt/tresor/${n}.java`));
-  soll(`tresor/${n}.java in Private Brain Pro und Familienakte byte-gleich (einmal übersetzt)`, a.equals(b));
-}
+{ // Das Tresor-Paket gibt es genau einmal, mit eigenem Pin (0.9.71); kein Klon legt eine zweite Kopie dazu. Die Akte öffnet nur über TresorBefund (sonst bliebe ein halbes Inhaltsverzeichnis „beschädigt“) und zeigt jeden Hinweis.
+  const pin = JSON.parse(lies('android/tresor-paket.herkunft.json')), haupt = Object.keys(pin.dateien).filter((p) => p.includes('/main/')), eigen = (n) => lies(`android/app/src/main/java/de/familyprojekt/privateakte/${n}.java`);
+  soll(`Tresor-Paket genau einmal im Bau (${haupt.length} Dateien, eigener Pin)`, haupt.length >= 15 && haupt.every((p) => existsSync(join(WURZEL, p))) && !liste.some(({ p }) => p.includes('/familyprojekt/tresor/')));
+  const pl = eigen('PaTresorPlugin'), alle = (x) => !/TresorOrdner\.oeffnen\(/.test(x) && (x.match(/TresorBefund\.oeffnen\(/g) || []).length === 2 && ['zustand', 'eingang', 'lesen', 'quittieren', 'senden', 'ohneEintrag'].every((m) => { const i = x.indexOf(`void ${m}(PluginCall`); return i > 0 && /call\.resolve\(mit\(/.test(x.slice(i, x.indexOf('@PluginMethod', i + 10))); });
+  soll('Pro-Tresor: Heilen erlaubt, jede Antwort trägt die Hinweise', alle(pl) && !alle(pl.replace('call.resolve(mit(new JSObject(), tresor(call)))', 'call.resolve()')) && !alle(pl.replace('TresorBefund.oeffnen(', 'TresorOrdner.oeffnen(')) && /heilenErlauben\(\)/.test(eigen('TresorBefund')));
+  { const dialog = (x) => (x.match(/\.setPositiveButton\("Entsperren"/g) || []).length === 1 && /String nochmal = TresorBefund\.nochmal\(e\); if \(nochmal != null\) passwort\(call, titel, nochmal, danach\);/.test(x) && x.includes('.setMessage(hinweis)');
+    soll('Pro-Tresor: falsches Passwort fragt neu, mit Zusatz bei halbem Passwort-Platz', dialog(pl) && !dialog(pl.replace('.setMessage(hinweis)', '')) && /PasswortFalsch\.mitHalbemPlatz\(e\)/.test(eigen('TresorBefund'))); }
+  // Eigenes Fach mit Inhalt (Private Brain, .pbv): nur fachEinziehen. fachAnlegen gäbe ihm still einen zweiten Schlüssel, auch über ablegen ins eigene Fach – das darf nur nach der Prüfung „eingezogen“.
+  { const gebaut = [...liste.map(({ k, p }) => [p, readFileSync(join(WURZEL, 'klone', k, p), 'utf8')]), ...['PaTresorPlugin', 'TresorBefund', 'EingangLeser', 'EingangAblage', 'AndererTresor'].map((n) => [n, eigen(n)])], rein = (l) => l.length > 60 && l.every(([, t]) => !/\bfachAnlegen\s*\(/.test(t));
+    const pb = gebaut.find(([p]) => p.endsWith('privatebrain/pro/ProTresorordner.java'))[1], vorher = (x) => { const i = x.indexOf('JSONObject kopieAblegen('), k = x.slice(i, x.indexOf('MailAufbewahrung.kopieAblegen(', i)); return i > 0 && /if \(!TresorEinzug\.eingezogen\(offen\)\) throw/.test(k); };
+    const eigenesFach = gebaut.filter(([, t]) => /\.ablegen\(\s*(Fach\.PRIVATE_BRAIN\.slug|FACH)\b/.test(t)).map(([p]) => p.split('/').pop());
+    soll('Pro-Tresor: nirgends fachAnlegen, ins eigene Fach von Private Brain nur nach dem Einziehen', rein(gebaut) && !rein([...gebaut, ['x', 't.fachAnlegen(FACH);']]) && vorher(pb) && !vorher(pb.replaceAll('if (!TresorEinzug.eingezogen(offen)) throw', 'if (false) throw')) && eigenesFach.join() === 'MailAufbewahrung.java', eigenesFach.join()); }
+  { const pbDatei = (n) => readFileSync(join(WURZEL, 'klone/privat-brain-pro/android/app/src/main/java/de/familyprojekt/privatebrain/pro', n + '.java'), 'utf8'), bruecke = readFileSync(join(WURZEL, 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/AkteTresorFaden.java'), 'utf8');
+    const einer = (t) => /private static final ExecutorService worker = de\.familyprojekt\.privatebrain\.pro\.AkteTresorFaden\.dienst\(\);/.test(t) && (t.match(/Executors\./g) || []).length === 1 && (t.match(/nachsehen\./g) || []).length === 1 && /nachsehen\.execute\(\(\) -> call\.resolve\(new JSObject\(\)\.put\("name", ortName\(uri\)\)\.put\("stand", SicherungsZiel\.pruefen/.test(t) && !/new Thread\(/.test(t);
+    soll('Pro-Tresor: Akte und Private Brain nehmen in der App denselben einen Arbeits-Thread', einer(pl) && !einer(pl.replace('de.familyprojekt.privatebrain.pro.AkteTresorFaden.dienst()', 'Executors.newSingleThreadExecutor()')) && /return TresorFaden\.DIENST;/.test(bruecke) && /static final ExecutorService DIENST = Executors\.newSingleThreadExecutor/.test(pbDatei('TresorFaden')) && /TresorFaden\.DIENST\.execute\(task\)/.test(pbDatei('ProVaultPlugin'))); }
+  soll('EingangAblage reicht Umbenennen und Vorgang durch (sonst wirkt der Schutz beim Schreiben nicht)', /umbenennen\(pfad, neuerName\)/.test(eigen('EingangAblage')) && /basis\.vorgang\(\)/.test(eigen('EingangAblage'))); }
 { const g = lies('android/app/build.gradle'), pg = readFileSync(join(WURZEL, 'klone/privat-brain-pro/android/app/build.gradle'), 'utf8');
   const dep = [...pg.matchAll(/implementation '([^']+)'/g)].map((m) => m[1]);
   soll('Mail-Bibliotheken in derselben Fassung wie Private Brain Pro', dep.length === 3 && dep.every((d) => g.includes(`implementation '${d}'`)), dep.join()); }
@@ -168,7 +179,7 @@ console.log('Kalender verbinden unter Windows (0.9.36)');
   soll('Hülle: Befehl pa_kalender angemeldet, prüft Schlüssel und Fenster, Kern aus dem Klon der Familienakte', rs.includes('generate_handler![do_call,pa_kalender]') && rs.includes('#[path="../../../klone/familienakte/windows/src-tauri/src/kalender.rs"]')
     && /async fn pa_kalender[^\n]*\n[^\n]*\n\s*if !host\.authorized\(&request\)\|\|window\.label\(\)!="main"\|\|!eigene_seite\(&url\)\{return Err/.test(rs) && rs.includes('.manage(kalender::KalenderState::default())')
     && existsSync(join(WURZEL, 'klone/familienakte/windows/src-tauri/src/kalender.rs')) && cargo.includes('ureq = { version = "2", default-features = false, features = ["tls"] }'));
-  soll('Kalender im Rahmen: PBNetwork der Hülle vor kalender.js', /window\.PBNetwork = \{ ready: true[\s\S]*<script src="\.\/kalender\.js">/.test(lies('rahmen/kalender/index.html'))); }
+  soll('Kalender im Rahmen: PBNetwork der Hülle vor kalender.js', /window\.PBNetwork = \{ ready: true[\s\S]*<script src="\.\/kalender\.js(?:\?v=[\d.]+)?">/.test(lies('rahmen/kalender/index.html'))); }
 
 console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
 { const ablage = 'android/app/src/main/java/de/familyprojekt/modellablage/ModellAblagePlugin.java';
@@ -182,6 +193,8 @@ console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
     && ['sprache', 'spracherkennung', 'modellablage'].every((n) => readFileSync(join(WURZEL, 'vendor/sprachkern', n + '.mjs')).equals(readFileSync(join(WURZEL, 'klone/privat-brain-pro/vendor/sprachkern', n + '.mjs')))));
   const kal = readFileSync(join(www, 'rahmen/kalender/index.html'), 'utf8');
   soll('Kalender-Notizen: Weiche vor den Ansichten', kal.indexOf('../../sprache.js') > 0 && kal.indexOf('../../sprache.js') < kal.indexOf('./kalender.js'));
+  { const f = lies('android/app/build.gradle').match(/versionName "([^"]+)"/)[1], hs = ['index.html', 'rahmen/kalender/index.html'].map((d) => [...lies(d).matchAll(/\?v=([\d.]+)"/g)].map((m) => m[1]));
+    soll('Startseite und Kalender-Rahmen nennen dieselbe Fassung (sonst zwei Stände von sprache.js nebeneinander)', hs[0].length >= 12 && hs[1].length === 5 && hs.flat().every((v) => v === f) && lies('index.html').includes(`>${f}</button>`)); }
   const h = readFileSync(join(www, 'index.html'), 'utf8');
   soll('index.html: sprache.js nach dem Klebstoff der Familienakte', h.indexOf('familienakte-android.js') > 0 && h.indexOf('familienakte-android.js') < h.indexOf('sprache.js')); }
 
@@ -230,7 +243,7 @@ console.log('Start aus dem Paket (Wurzel wie https://localhost/, Capacitor geste
       const page = await ctx.newPage(); const fehler = []; page.on('pageerror', (e) => fehler.push(String(e)));
       await page.goto(`http://127.0.0.1:${srv.address().port}/`);
       await page.waitForTimeout(2500);
-      soll('Startseite steht, Pro-Zeichen im Kopf', await page.evaluate(() => !!document.querySelector('img.logo[src*="logo-pro-rund"]') && document.body.innerText.length > 50));
+      soll('Startseite steht, Pro-Zeichen im Kopf', await page.evaluate(() => !!document.querySelector('img.logo[src*="logo-pro-120"]')?.naturalWidth && document.body.innerText.length > 50));
       soll('keine Fehler in der Seite', fehler.length === 0, fehler.slice(0, 2).join(' | '));
       // Co-Pilot „Mit KI arbeiten“ (0.9.21): im Paket da; der Schlüssel bleibt nach einem Neustart (verschlüsselt, nie lesbar im
       // Speicher – Befund Gerätetest Familienakte 01.12.: nach dem Update war er weg); Fenster über dem Vollbild; der eigene

@@ -1,6 +1,6 @@
 // Erzeugt aus Datei-Organizer lib/siebe.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { arbeitgeberZeile, istGehaltsabrechnung, gehaltLesen, istLohnsteuerBeleg, istMeldebescheinigung, lohnWoerter, meldeAbsender, rechnungIstLohn } from "./gehalt.js";
-import { personZuordnen } from "./personen.js";
+import { anzeigeName, personZuordnen, schreibweisenAkte } from "./personen.js";
 import { istArbeitsagentur, absenderAusGruss, anschriftText, ruecksendeZeile, absenderAusRuecksende, absenderBestaetigt, absenderSauber, istRolle, nieAbsender, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
 import { FOTOS, UNKLAR } from "./kategorien.js";
 import { absenderName } from "./eml.js";
@@ -172,6 +172,10 @@ ${voll}`));
         const ki = kontoinhaber(voll);
         if (ki) bz = { wert: ki, sicher: true, grund: "Kontoinhaber im Kopf des Kontoauszugs", quelle: "regel" };
       }
+      {
+        const an = anzeigeName(bz.wert);
+        if (an !== bz.wert) bz = { ...bz, wert: an, grund: `${bz.grund} (\u201E${bz.wert}\u201C)` };
+      }
       setze(d, "betrifft", bz);
       if (!kontoauszugAlt()) {
         const k = kontoErgaenzen(d);
@@ -222,8 +226,8 @@ ${voll}`));
         }
         const haupt = hauptRolle(d.felder.schriftstueck?.wert, liste, gehalt), hb = liste.find((b2) => b2.rolle === haupt);
         d.betraege = liste;
-        const kontoHaupt = haupt === "saldo-neu" && d.felder.betrag?.quelle !== "du" && d.felder.betrag?.quelle !== "ki";
-        if (hb && hb.sicher && (!d.felder.betrag?.sicher || kontoHaupt) && centAus(d.felder.betrag?.wert) !== hb.cent) setze(d, "betrag", { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(hb.rolle)}: ${hb.grund || ""}`.trim(), quelle: "regel" });
+        const kontoHaupt = (haupt === "saldo-neu" || !gehalt && (haupt === "nachzahlung" || haupt === "erstattung") && /abrechnung/i.test(d.felder.schriftstueck?.wert || "")) && d.felder.betrag?.quelle !== "du" && d.felder.betrag?.quelle !== "ki";
+        if (hb && hb.sicher && (!d.felder.betrag?.sicher || kontoHaupt && centAus(d.felder.betrag?.wert) !== hb.cent)) setze(d, "betrag", { wert: centText(hb.cent), sicher: true, grund: `${rolleAnzeige(hb.rolle)}: ${hb.grund || ""}`.trim(), quelle: "regel" });
         const bc = centAus(d.felder.betrag?.wert);
         if (ohneAuszahlung && d.felder.betrag?.quelle === "regel" && d.felder.betrag.sicher) setze(d, "betrag", { ...d.felder.betrag, sicher: false, grund: ohneAuszahlung });
         if (gehalt && !lohnRollenAlt() && bc !== null && bc < 0 && d.felder.betrag?.quelle === "regel") setze(d, "betrag", { ...d.felder.betrag, sicher: false, grund: "negativer Betrag aus den Netto-Abz\xFCgen \u2013 keine Auszahlung gefunden, bitte pr\xFCfen" });
@@ -256,6 +260,7 @@ function werkstattBereich(text, kz) {
 }
 function haushaltSetzen(h) {
   HAUSHALT = h && Array.isArray(h.personen) ? h : null;
+  schreibweisenAkte(HAUSHALT);
 }
 import { ichSetzen } from "./ich.js";
 function unsichereFelder(d, stufe) {

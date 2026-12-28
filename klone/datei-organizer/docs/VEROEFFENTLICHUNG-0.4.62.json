@@ -1,0 +1,28 @@
+{
+  "fassung": "0.4.62",
+  "datum": "2026-12-26",
+  "freigabe": "Ausgabe durch HS-NEU (führt seit 25.12. für HS-WPP); gemergt und Läufe gestartet von HS-NEU; Android und Windows",
+  "inhalt": "Gegenüber 0.4.61 (207ffbd5): PR #254 und #255 (dazu #253, nur Nachweis). „Lag schon da“ wartet auf Bestätigung, „Scan neu trennen“, eine Person mit einem Namen (Schreibweisen aus der Akte), Größe des Scans immer in der Herkunft, nach einem harten Ende im automatischen Lauf fehlt kein getrennter Brief mehr, vielleicht verlorene Briefe aus älteren Fassungen bleiben liegen und werden genannt. KERN_STAND unverändert 2.28.143. Fassung in den Quellen 0.4.62 (Code 102, Vorrat v84).",
+  "commit": "f9a1c6398f106302d01fa83739531d5207744164",
+  "github_release": "https://github.com/lausiklauskn-png/Datei-Organizer/releases/tag/v0.4.62",
+  "android": {
+    "lauf": 51890331098,
+    "datei": "Datei-Organizer-Pro-0.4.62.apk",
+    "code": 102,
+    "bytes": 88304044,
+    "sha256": "4301f7216832502f5b283bbe78c573e1c189760c5a7dc1703715ac2467ba5046",
+    "zertifikat_sha256": "594e44df462ebcc73fc03be486eb43364c14a2633e06b4fe9421228de468365d",
+    "installationsprobe": "API 35, Erstinstallation, Überinstallieren behält den Stand (Testordner 101 Dateien), keine Systemdialoge",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-0.4.62.apk"
+  },
+  "windows": {
+    "lauf": 51891287467,
+    "datei": "Datei-Organizer-Pro-Windows-0.4.62-x64-setup.exe",
+    "bytes": 102511052,
+    "sha256": "9445b759727eda975deaa3354a2a904ea300fc13be5466aeb9d893c4ed184ddf",
+    "update_server": "https://family-projekt.de/updates/datei-organizer/Datei-Organizer-Pro-Windows-0.4.62-x64-setup.exe",
+    "github_release": "auch an v0.4.62"
+  },
+  "basic": "über Pages (main f9a1c639)",
+  "nachgeprueft": "Release v0.4.62 per GitHub-API nachgesehen: Läufe 51890331098 (Android) und 51891287467 (Windows) success auf f9a1c639; Tag auf demselben Commit; Asset-Größen und GitHub-Digests wie oben; Zertifikat und Installationsprobe aus den Begleitdateien am Release; Hauptläufe 51883322134 (Android), 51883322197 (Prüfung), 51883322154 (Windows) und Pages-Lauf 51883320425 success auf f9a1c639. Ohne Anmeldung nachgeprüft laut HS-NEU; der Update-Server (family-projekt.de) wurde von dieser Sitzung nicht abgerufen. Am Gerät nicht geprüft. Nicht erneut ausgeben; nächste 0.4.63 (Code 103)."
+}

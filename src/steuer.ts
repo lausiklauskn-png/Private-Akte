@@ -9,6 +9,7 @@ import { listLocalDocuments, readLocalDocumentFile, dokumentSteuerSetzen, browse
 import { STEUER_KATEGORIEN, SITUATION_START, eur, kategorieTipp, kategorieVon, mappeBauen, merkmalLesen, situationChips, situationLesen, steuerJahre, steuerVorschlag,
   belegName, postenId, steuerCsv, steuermappeJson, uebersichtText,
   type SteuerDokument, type SteuerMappe, type SteuerMerkmal, type SteuerPerson, type SteuerSituation } from "../klone/familienakte/lib/steuermappe.ts";
+import { vonDokument } from "./betraege.ts";
 import { textAlsPdf } from "../klone/familienakte/lib/text-pdf.ts";
 import { zipBauen } from "../klone/familienakte/lib/zip-schreiben.ts";
 
@@ -22,8 +23,9 @@ export const paId = (id: string) => id.replace(/^fa-/, "pa-");
 
 /** LocalDocument → Sicht der Steuermappe (wie `steuerDokument` der Familienakte, dort in der React-Seite). */
 export function steuerDokument(d: LocalDocument): SteuerDokument {
+  const betraege = vonDokument(d); // mit Rolle, auch von Hand Berichtigtes (0.9.71; die Familienakte gibt sie genauso mit)
   return { id: d.id, titel: (d.titel || d.originalName.replace(/\.[A-Za-z0-9]{1,6}$/, "").replace(/_/g, " ")).replace(/\s+/g, " ").trim(), name: d.originalName, datum: d.documentDate,
-    hinzugefuegt: d.addedAt, bereich: d.category, text: d.textAuszug, mime: d.mimeType, groesse: d.sizeBytes, sha256: d.checksum || null, steuer: merkmalLesen(d.steuer), aussortiert: !!d.aussortiert };
+    hinzugefuegt: d.addedAt, bereich: d.category, text: d.textAuszug, mime: d.mimeType, groesse: d.sizeBytes, sha256: d.checksum || null, steuer: merkmalLesen(d.steuer), aussortiert: !!d.aussortiert, ...(betraege.length ? { betraege } : {}) };
 }
 function situationHolen(): SteuerSituation { try { return situationLesen(JSON.parse(localStorage.getItem(SITUATION) || "null")); } catch { return SITUATION_START; } }
 function situationMerken(s: SteuerSituation) { try { localStorage.setItem(SITUATION, JSON.stringify(s)); } catch { /* gilt bis zum Neuladen */ } }
@@ -80,7 +82,8 @@ async function mappePdf(mappe: SteuerMappe, situation: SteuerSituation, personen
   } catch { return { bytes: uebersicht, nurUebersicht: true }; }
 }
 type PaTresor = { senden: (o: Record<string, string>) => Promise<{ entryId: string; sha256: string; size: number; stand: string }> };
-const paTresor = (): PaTresor | null => { const c = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { PaTresor?: PaTresor } } }).Capacitor;
+// Über die Hülle (window.PATresor in app.js): sie zeigt, was der Tresor in seiner Antwort meldet (0.9.71).
+const paTresor = (): PaTresor | null => { const huelle = (window as unknown as { PATresor?: () => PaTresor | null }).PATresor; if (huelle) { const t = huelle(); return t && t.senden ? t : null; } const c = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { PaTresor?: PaTresor } } }).Capacitor;
   return c && c.isNativePlatform && c.isNativePlatform() && c.Plugins?.PaTresor?.senden ? c.Plugins.PaTresor : null; };
 const b64 = async (f: Blob) => { const u = new Uint8Array(await f.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 async function senden(t: PaTresor, file: File, dokumentId: string, bezug: string) {
@@ -96,7 +99,7 @@ export const steuer = {
   async dokumente() { return (await listLocalDocuments(await browserVault())).map(steuerDokument); },
   jahre: (docs: SteuerDokument[]) => steuerJahre(docs),
   mappe: (docs: SteuerDokument[], jahr: number) => mappeBauen(docs, jahr, situationHolen()),
-  vorschlag: (d: SteuerDokument) => steuerVorschlag({ titel: d.titel, name: d.name, text: d.text, datum: d.datum, hinzugefuegt: d.hinzugefuegt, bereich: d.bereich }, situationHolen()),
+  vorschlag: (d: SteuerDokument) => steuerVorschlag({ titel: d.titel, name: d.name, text: d.text, datum: d.datum, hinzugefuegt: d.hinzugefuegt, bereich: d.bereich, betraege: d.betraege }, situationHolen()),
   /** Merkmal setzen (ja mit Jahr/Kategorie/Person/Betrag, „nein“ = gehört nicht hinein, null = wieder offen). Kern des Klons. */
   async setzen(id: string, m: Partial<SteuerMerkmal> | null) {
     // Was zuletzt an BookLedgerPro ging, bleibt gemerkt – eine Korrektur trägt dann „ersetzt“ (wie der Dialog der Familienakte).

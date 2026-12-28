@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur in der Test-APK, nie in der App: ein eigener Speicher-Anbieter, damit die App wie am Gerät eine echte, dauerhafte Freigabe braucht. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider android:name="de.familyprojekt.dateiorganizer.pruef.PruefSpeicher" android:authorities="${applicationId}.speicher"
+            android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS" android:grantUriPermissions="true" />
+        <receiver android:name="de.familyprojekt.dateiorganizer.pruef.PruefBefehl" android:exported="true" />
+    </application>
+</manifest>

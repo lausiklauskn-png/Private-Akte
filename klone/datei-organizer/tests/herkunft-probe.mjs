@@ -4,6 +4,7 @@
 //   node tests/herkunft-probe.mjs                        → grün
 //   node tests/herkunft-probe.mjs --wurzel <alter Stand> → Gegenprobe (cd85255): muss ROT werden
 import { fertigUndZurAkte } from "./_fertig.mjs";
+import { organizerGegenstueck } from "./fa/organizer-aktualisieren.ts";
 import { createServer } from "node:http";
 import { readFile, stat, readdir } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -77,7 +78,20 @@ try {
   soll(`Die Seiten aller Briefe ergeben genau einmal 1–${N} (1-basiert, ${seiten.join(",")})`, seiten.length === N && seiten.every((v, i) => v === i + 1));
   const ohne = (index.dateien || []).filter((x) => !/ – Brief /.test(String(x.pfad)));
   soll(`Ganze Dateien (nicht getrennt) haben keine herkunft (${ohne.filter((x) => x.herkunft).length} mit)`, ohne.every((x) => !x.herkunft));
+  // 0.4.62: die ECHTE Regel der Familienakte (2.28.144) – neu getrennt (andere Bytes) erkennt sie den Brief nur mit gleicher Quelldatei, Größe und Seiten wieder
+  const akte = ok.map((x, i) => ({ id: `u${i}`, checksum: `alt${i}`, originalName: x.name, sizeBytes: 1, organizerHerkunft: x.herkunft }));
+  const treffer = (h) => brief.filter((x, i) => { const g = organizerGegenstueck(akte, { checksum: `neu${i}`, name: x.name, size: 2, herkunft: h(x.herkunft) }); return g?.wie === "herkunft" && g.doc.id === `u${i}`; }).length;
+  soll(`Die Familienakte erkennt jeden neu getrennten Brief wieder (${treffer((h) => h)} von ${brief.length})`, brief.length > 0 && treffer((h) => h) === brief.length);
+  soll("… ohne Größe keinen (Regel ab 2.28.144)", treffer((h) => h && { datei: h.datei, seiten: h.seiten }) === 0);
   soll("Keine Seitenfehler", fehler.length === 0, fehler.join(" | "));
+  await c.close();
+  // Eine Quelle, die keine Größe nennt (Testordner): der Brief trägt sie trotzdem
+  const c2 = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  await c2.route("**/testdaten/dateien.json", (r) => r.fulfill({ json: ["Scan_007.pdf"] })); await c2.route("**/Scan_007.pdf", (r) => r.fulfill({ contentType: "application/pdf", body: scan }));
+  const p2 = await c2.newPage(); p2.on("dialog", (x) => void x.accept()); await p2.goto(basis + "#ordner"); await p2.locator("[data-testordner]").click();
+  await p2.locator("[data-nachtlauf-starten]").first().click({ timeout: 30000 }); await p2.waitForSelector('[data-nachtlauf="fertig"]', { timeout: 120000 }).catch(() => {}); await p2.waitForTimeout(1500);
+  const h2 = await p2.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const q = r.result.transaction("kv").objectStore("kv").get("zustand"); q.onsuccess = () => ok((q.result?.dateien || []).map((x) => x.herkunft).filter(Boolean)); q.onerror = () => ok([]); }; r.onerror = () => ok([]); }));
+  soll(`Quelle ohne Größenangabe: jeder Brief trägt sie trotzdem (${h2.filter((x) => x.groesse === scan.length).length} von ${h2.length})`, h2.length >= 4 && h2.every((x) => x.groesse === scan.length));
 } finally { await browser.close(); server.close(); }
 console.log(`\nHerkunft je Brief: ${gruen} grün · ${rot} rot`);
 process.exit(rot ? 1 : 0);

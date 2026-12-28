@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{font-size:15px;line-height:1.45;overflow-x:hidden;min-height:100vh;min-height:100svh;background:radial-gradient(60vw 46vh at 8% -6%,color-mix(in srgb,var(--k1) 70%,transparent),transparent 62%),radial-gradient(52vw 44vh at 100% 4%,rgba(240,138,75,.16),transparent 60%),radial-gradient(70vw 50vh at 50% 112%,rgba(154,123,214,.18),transparent 62%),var(--bg);background-attachment:fixed}
-body::before{content:"";position:fixed;right:-60px;bottom:40px;width:min(70vw,460px);aspect-ratio:1;background:url(bilder/logo-basic-rund.png) center/contain no-repeat;opacity:.06;pointer-events:none;z-index:0}
+body::before{content:"";position:fixed;right:-60px;bottom:40px;width:min(70vw,460px);aspect-ratio:1;background:url(bilder/logo-basic-192.webp) center/contain no-repeat;opacity:.06;pointer-events:none;z-index:0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:left}
 input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
@@ -487,6 +487,18 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .vbinhalt .leer{color:#ddd}
 .evorschau{display:grid;gap:8px;margin-top:8px}.evorschau canvas,.evorschau img{width:100%;height:auto;border:1px solid #e3e8ea;border-radius:8px}
 .etext{margin-top:8px;font-size:13px}.etext summary{cursor:pointer;color:var(--muted)}.etext pre{white-space:pre-wrap;max-height:260px;overflow:auto;font:inherit;margin:6px 0 0}
+/* Beträge im Stift (0.9.71) */
+.fenster .estift{margin:0;padding:0;border:0}
+.zbetraege{container-type:inline-size}.zb-spalten{display:grid;gap:8px}.zb-spalten>*{min-width:0}@container (min-width:640px){.zb-spalten{grid-template-columns:minmax(300px,2fr) 3fr;gap:14px}.zb-spalten .etext{margin-top:0}}
+.zb-reihen{display:grid;gap:4px;margin:2px 0 6px}.zb-reihe{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(88px,.9fr) auto;gap:4px;align-items:center;border-radius:10px;padding:2px}
+.zb-reihe .rund{width:28px;height:28px;min-height:28px}.zb-reihe .rund .icon{width:16px;height:16px}@container (max-width:339px){.zb-reihe .feld{padding-left:6px;padding-right:4px;font-size:13px}.zb-reihe select.feld{padding-right:0}}
+.zb-reihe[data-fremd] .zb-zahl .feld{border-color:var(--amber);background:var(--ambersoft)}
+.zb-reihe[data-zb-an]{background:var(--tealsoft)}.zb-reihe .feld{min-width:0;width:100%;margin:0}.zb-zahl{display:flex;align-items:center;gap:4px;font-size:13px}.zb-zahl .feld{text-align:right;font-variant-numeric:tabular-nums}
+.felder .zb-haupt{display:grid;place-items:center;min-width:28px;min-height:32px;cursor:pointer}.zb-haupt input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
+.zb-lesen{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin:6px 0 0;padding:6px 8px;border:1px solid var(--line);border-radius:10px;line-height:1.7;color:var(--ink)}
+.stapelleiste:has([data-a=betraege-gelesen]){flex-wrap:wrap}.stapelleiste:has([data-a=betraege-gelesen])>span{flex:1 1 200px}
+.nachr b{font-weight:700}.nachr-neu{color:var(--teal)}.ordzeile .nachr-stelle{overflow-wrap:anywhere}
+.zb-tipp{font:inherit;color:var(--teal);font-weight:600;background:var(--tealsoft);border:0;border-radius:6px;padding:3px 6px;cursor:pointer}.zb-tipp[data-an]{background:var(--teal);color:#fff}
 .rot{color:#c0392b}
 .elistekopf{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;min-width:0}
 .elistekopf .epfeil{width:16px;display:inline-flex}.elistekopf .epfeil .icon{transition:transform .15s}.elistekopf[aria-expanded=true] .epfeil .icon{transform:rotate(90deg)}
@@ -737,7 +749,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
  .werk .werk-wort{display:block;font-size:10.5px;line-height:1.15;font-weight:600;white-space:nowrap;color:var(--navy);letter-spacing:-.1px}
 }
 @media (min-width:1000px){
- .nav{top:var(--kopfh,calc(61px + var(--sicher-oben,0px)));height:calc(100vh - var(--kopfh,calc(61px + var(--sicher-oben,0px))))}
+ .nav{top:var(--kopfh,calc(75px + var(--sicher-oben,0px)));height:calc(100vh - var(--kopfh,calc(75px + var(--sicher-oben,0px))))}
 }
 /* Griff unter der Leiste (nur Handy): nach unten wischen rollt das Menü aus. Liegt mittig – weit weg vom Griff der Seitenleiste (rechts). */
 .leistengriff{display:none}
@@ -992,7 +1004,23 @@ body:has(#pa-arbeitet.an) .pa-arbeitet-ring{display:block}
 .gleicher-tag{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 6px 6px 12px;margin:0 0 8px;font-size:13px;line-height:1.4;background:#fff7e0;border:1px solid #ecd9a0;border-radius:12px}.gleicher-tag>span{flex:1 1 220px}.gleicher-tag .rund.klein{width:28px;height:28px;min-height:28px}.gleicher-tag .knopf.klein{min-height:28px}.gleicher-tag ul{flex:1 0 100%;margin:2px 0 4px;padding-left:18px;max-height:180px;overflow:auto}
 .ak-marke.m-termin{background:#ece7f8;color:#5b3aa6}
 .briefe-holen{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:10px 0 12px}.briefe-holen small{font-size:13px;color:var(--muted)}
-body:has([data-einmal]) .cp-stern,body:has([data-tresor-lage]) .cp-stern{display:none} /* sonst liegt ✦ am Handy auf dem Text */
+body:has([data-einmal]) .cp-stern,body:has([data-tresor-lage]) .cp-stern,body:has([data-privat]) .cp-stern{display:none} /* sonst liegt ✦ am Handy auf dem Text */
 .sich-karte .warn{color:var(--red);font-weight:600}.fenster .blatt+.reihe+.sich-karte{margin-top:12px}body:has(#notfall) .cp-stern{display:none} /* der Knopf der KI liegt nie auf dem Notfallschlüssel */
 .zeile small.stelle{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:699px){#trefferort .zeile{flex-wrap:wrap}#trefferort .zeile .mitte{flex:1 1 60%}#trefferort .zeile .marke2{order:9;margin-left:38px}} /* am Handy gehört die Breite dem Text, die Marke steht darunter */
+
+/* ---------- Start ohne Sprung (0.9.71) ---------- */
+/* Bis app.js die Knöpfe zeichnet, hält der Kopf ihren Platz frei (danach tragen beide Leisten data-zieh-gruppe und richten sich wieder nach ihrem Inhalt). Der Platz am Seitenende
+   zählt erst mit Inhalt: im leeren Hauptteil stand er oben und sprang beim ersten Zeichnen aus dem Bild. */
+#main:empty::after{display:none}
+.werkleiste:not([data-zieh-gruppe]){min-height:54px}
+.kopfknoepfe:not([data-zieh-gruppe]){min-width:82px;min-height:38px}
+@media(max-width:699.98px){.werkleiste:not([data-zieh-gruppe]){min-height:40px}.kopfknoepfe:not([data-zieh-gruppe]){min-width:74px}}
+@media(min-width:1000px){.kopfknoepfe:not([data-zieh-gruppe]){min-width:390px}}
+
+/* ---------- Pro-Tresor: Liste war nicht lesbar (0.9.71) ---------- */
+/* oben unter dem Kopf: unten stehen schon die anderen Meldungen; solange ein Fenster offen ist, wartet sie dahinter */
+body:has(#fensterort:not(:empty)) #tresor-befund,body:has(#menueort:not(:empty)) #tresor-befund{display:none!important}
+#tresor-befund{top:calc(var(--kopfh,75px) + 8px);bottom:auto;max-width:min(620px,calc(100vw - 24px));display:grid;grid-template-columns:minmax(0,1fr) auto auto;justify-content:start;max-height:min(70vh,520px);overflow:auto}
+.befund-mehr{grid-column:1/-1;border-top:1px solid var(--line);padding-top:6px;line-height:1.45;overflow-wrap:anywhere}.befund-mehr p{margin:0 0 6px}.befund-mehr ul{margin:0 0 6px;padding-left:18px}
+@media(max-width:639px){#tresor-befund{grid-template-columns:minmax(0,1fr) auto}#tresor-befund>.rund{grid-column:2;grid-row:1}#tresor-befund>.knopf{grid-column:1/-1;justify-self:start}}

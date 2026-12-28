@@ -32,5 +32,8 @@ final class EingangAblage implements Ablage {
     @Override public OutputStream neu(String pfad) throws IOException { return basis.neu(pfad); }
     @Override public Kanal kanal(String pfad) throws IOException { return basis.kanal(pfad); }
     @Override public long groesse(String pfad) throws IOException { return basis.groesse(pfad); }
+    /** Ohne diese beiden gälte der Stand der Schnittstelle („kann nicht umbenennen“), und der neue Schutz beim Schreiben des Inhaltsverzeichnisses bliebe in der Akte wirkungslos (0.9.71). */
+    @Override public boolean umbenennen(String pfad, String neuerName) throws IOException { return basis.umbenennen(pfad, neuerName); }
+    @Override public Vorgang vorgang() { return basis.vorgang(); }
     @Override public void loeschen(String pfad) throws IOException { basis.loeschen(pfad); }
 }

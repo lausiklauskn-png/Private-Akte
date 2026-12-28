@@ -255,7 +255,19 @@ console.log('Fingerabdruck-Liste der Familienakte (Plan Private Akte 03.12.2026,
     soll('DoTresor: vor der Ordnerwahl ein Hinweis, welcher Ordner (Tresorordner, „Diesen Ordner verwenden“, SD-Karte genügt)', t.includes('VERBINDEN_TEXT') && /Tresorordner/.test(t) && t.includes('Diesen Ordner verwenden') && v.indexOf('AlertDialog') >= 0 && v.indexOf('AlertDialog') < v.indexOf('ACTION_OPEN_DOCUMENT_TREE'));
     soll('DoTresor: Ordner im Tresor und mehrere Tresore mit eigenem Code', t.includes('"DO_TRESOR_UNTERORDNER"') && t.includes('"DO_TRESOR_MEHRERE"') && t.includes('Hauptordner.suchen(ablage(uri, ""), ordnerName(')); }
   soll('DoTresor liest nur „fingerabdruecke-familienakte.json“ im Fach familienakte, von der Familienakte geschrieben', t.includes('LISTE = "fingerabdruecke-familienakte.json"') && m.includes('offen.verzeichnis(Fach.FAMILIENAKTE.slug)') && m.includes('LISTE.equals(e.name)') && m.includes('Fach.FAMILIENAKTE_APP.equals(e.schreiber)'));
-  soll('Lesen der Liste schreibt nichts, öffnet keinen Dialog und hat eine Grenze', !/ablegen|senden|dialog\(|verzeichnisSchreiben|markeSetzen/.test(m) && m.includes('LISTE_MAX') && m.includes('offen == null'));
+  soll('Lesen der Liste schreibt nichts, öffnet keinen Dialog und hat eine Grenze', !/ablegen|senden|dialog\(|verzeichnisSchreiben|markeSetzen/.test(m) && m.includes('LISTE_MAX') && m.includes('!anschluss.istOffen()'));
+}
+{ // 0.4.63 (HS-NEU 26.12.2026): halbes Inhaltsverzeichnis im Pro-Tresor – Hinweise in jeder Antwort, alles aus EINEM Arbeits-Thread
+  const t = await lies(JAVA + 'DoTresorPlugin.java'), a = await lies(JAVA + 'TresorAnschluss.java');
+  /** Quelltext ohne die Rümpfe von worker.execute(() -> …). */
+  const ohneWorker = (q) => { let aus = '', i = 0; for (;;) { const j = q.indexOf('worker.execute(', i); if (j < 0) return aus + q.slice(i); aus += q.slice(i, j); let k = j + 14, tiefe = 0; do { if (q[k] === '(') tiefe++; else if (q[k] === ')') tiefe--; k++; } while (tiefe); i = k; } };
+  const ausserhalb = (q) => ohneWorker(q).split('\n').filter((z) => /anschluss\.|TresorAnschluss\.oeffnen|TresorOrdner\.|Hauptordner\.suchen|\b(ja|nein)\(call/.test(z) && !/private (void|JSObject) (ja|nein|mitHinweisen)\(|^import |for \(Map<String, Object> h : anschluss\.hinweise|return r\.put\("tresorOffen"/.test(z));
+  soll('Tresor nur im worker (ein Thread): kein Aufruf außerhalb', /worker = Executors\.newSingleThreadExecutor\(\)/.test(t) && ausserhalb(t).length === 0, ausserhalb(t).join(' | '));
+  soll('Gegenprobe dazu: ein Aufruf im Oberflächen-Thread fällt auf', ausserhalb(t.replace('getActivity().runOnUiThread(() -> {', 'getActivity().runOnUiThread(() -> { anschluss.schliessen();')).length === 1);
+  const roh = [...t.matchAll(/call\.(resolve|reject)\(([^;]*);/g)].map((x) => x[0]).filter((x) => !/mitHinweisen\(/.test(x) && !/DO_TRESOR_(ABGEBROCHEN|FREIGABE_FEHLT|ZIEL)"/.test(x));
+  soll('jede Antwort aus dem Tresor trägt die Hinweise (ohne nur Abbruch, Freigabe, Ziel)', roh.length === 0 && t.includes('anschluss.hinweise()') && a.includes('offen.alleHinweise()'), roh.join(' | '));
+  soll('Heilen ist nach jedem Öffnen erlaubt, geöffnet wird nur an einer Stelle', a.split('TresorOrdner.oeffnen(').length === 2 && a.includes('t.heilenErlauben();') && !/TresorOrdner\.(oeffnen|mitHauptschluessel)\(/.test(t));
+  soll('falsches Passwort: der Dialog kommt wieder', /String neu = TresorAnschluss\.nochEinmal\(e\);\s*if \(neu != null\) dialog\(call, uri, pfad, neu\);/.test(t));
 }
 { // 0.4.56 (HS5 23.12.2026): lesbare Zwischenkopien bleiben nach einem Absturz nicht liegen
   const d = await lies(JAVA + 'DoDateienPlugin.java'), u = await lies(JAVA + 'NativeUtil.java'), offen = [];

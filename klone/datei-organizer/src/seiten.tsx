@@ -2,7 +2,7 @@ import { innenKurz } from "../lib/innen.ts";
 import { NeuAuswerten, NeuAuswertenErgebnis } from "./neu-auswerten.tsx";
 import { ausZiehen } from "./quellen.ts";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Archive, CaseSensitive, Camera, Play, RefreshCw, Sparkles, Check, Circle, Download, File, FileImage, FileText, FolderOpen, FolderTree, Highlighter, HelpCircle, History, Scale, ListChecks, Mail, Lock, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, ChevronRight, Mic, ScanLine } from "lucide-react";
+import { Archive, CaseSensitive, Scissors, Camera, Play, RefreshCw, Sparkles, Check, Circle, Download, File, FileImage, FileText, FolderOpen, FolderTree, Highlighter, HelpCircle, History, Scale, ListChecks, Mail, Lock, Pencil, Plus, Eye, RotateCcw, Search, Settings, Share2, Trash2, Upload, ShieldAlert, Smartphone, Monitor, Undo2, X, ArrowDown, ArrowUp, ChevronDown, ChevronUp, ChevronRight, Mic, ScanLine } from "lucide-react";
 import { diktatWeg } from "./diktat";
 import { SpracherkennungGruppe } from "./spracherkennung.tsx";
 import { srErkennung, srHier, srWeiter } from "./sr-zustand.ts";
@@ -22,6 +22,7 @@ import { FASSUNG, heute, Ladebalken, type AppZustand, type FindenZiel, type Seit
 import { SammelBearbeiten, SammelErgebnis } from "./sammel.tsx";
 import { rahmen, aktePartner, AKTE_ADRESSE } from "./rahmen.ts";
 import { fuerDraussen } from "./weitergeben.ts";
+import { TresorZeile } from "./tresor-befund.tsx";
 import { tresorPlugin, tresorStand, tresorVerbinden, tresorZiel, TRESOR_ZIELE, TRESOR_ZIEL_LISTE, mitArtikel, type TresorZustand } from "./pro-tresor.ts";
 import { druckZielSetzen, druckZielWeg } from "./drucken.ts";
 import { kiKnopfText, KiSortierenKarte, kiNurSetzen, kiWahlSetzen } from "./ki-sortieren.tsx";
@@ -37,7 +38,10 @@ const AUTO_ERKLAERT = "Einlesen, Trennen, Texterkennung, Benennen und Einordnen 
 import { kopienStand, mb as mbKopie } from "./datei-speicher.ts";
 import { dokumentOeffnen } from "./dokument.tsx";
 import { entwurfHolen, entwurfMerken, useFormular, useFormularId, formularSetzen } from "./formular.ts";
-import { Abschluss, ZielZeile, fuerUebergabe, zielGrund, gesiebt, hakenGilt, istFertig, offenFuerKi, istUnsicherFeld, zuBestaetigen, type AkteFeld } from "./ziel.tsx";
+import { Abschluss, ZielZeile, fuerUebergabe, zielGrund, gesiebt, hakenGilt, istFertig, offenFuerKi, istUnsicherFeld, zuBestaetigen, rahmenName, type AkteFeld } from "./ziel.tsx";
+import { anzeigeName } from "../lib/personen.ts";
+import { inWort } from "./zustellung.ts";
+import { NeuTrennen, neuTrennenMoeglich, VerwaisteBriefe } from "./neu-trennen.tsx";
 import { ungenau } from "../lib/ungenau.ts";
 import { istTabellenkopf, nieAbsender } from "../lib/erkennen.ts";
 import { istKontoauszug, zeitraumLesen, zeitraumText } from "../lib/namen.ts";
@@ -83,14 +87,14 @@ function uebernimm(z: AppZustand, pfad: string, feld: FeldName, wert: string) {
 /** Auswahl eines Werts: Liste (Bereich, Art) oder freies Feld; beim Bereich als letzter Eintrag „Neue Kategorie erstellen“. */
 /** Personen, die im Bestand schon vorkommen (Vorschläge beim Feld „Person“, Klaus 28.11.). */
 function personen(z: AppZustand): string[] {
-  return [...new Set(z.dateien.flatMap((d) => (d.felder.betrifft?.wert || "").split(/\s*[,;]\s*/)).map((n) => n.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+  return [...new Set(z.dateien.flatMap((d) => (d.felder.betrifft?.wert || "").split(/\s*[,;]\s*/)).map((n) => (n.trim() ? anzeigeName(n.trim()) : "")).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de")); // 0.4.62: jede Person einmal, mit ihrem Anzeigenamen
 }
 function WertWahl({ feld, wert, setWert, namen }: { feld: FeldName; wert: string; setWert: (w: string) => void; namen?: string[] }) {
   const fest = AUSWAHL[feld];
   const [neu, setNeu] = useState(false);
   useEffect(() => setNeu(false), [feld]);
   if (!fest) return <>
-    <input value={wert} onChange={(e) => setWert(e.target.value)} aria-label={FELD_NAMEN[feld]} type={feld === "datum" || feld === "frist" ? "date" : "text"} placeholder={feld === "betrifft" ? "Name der Person" : undefined} list={namen?.length ? "personen-liste" : undefined} data-wert className="wert-feld"/>
+    <input value={wert} onChange={(e) => setWert(e.target.value)} aria-label={FELD_NAMEN[feld]} type={feld === "datum" || feld === "frist" ? "date" : "text"} placeholder={feld === "betrifft" ? "Name der Person" : undefined} title={feld === "betrifft" && !rahmen() ? "Andere Schreibweise in Briefen? Mit „/“ dahinter: Mara Testfeld / Mara Testfeldt" : undefined} list={namen?.length ? "personen-liste" : undefined} data-wert className="wert-feld"/>
     {namen?.length ? <datalist id="personen-liste">{namen.map((n) => <option key={n} value={n}/>)}</datalist> : null}
   </>;
   const liste = feld === "kategorie" ? [...fest, ...eigeneKategorien().filter((k) => !fest.includes(k))] : fest;
@@ -214,7 +218,7 @@ function ArbeitKarte({ z, laeuft, los }: { z: AppZustand; laeuft: boolean; los: 
 
 export function OrdnerSeite({ z, gehe }: P) {
   const [nurPruefen, setNurPruefen] = useState(false);
-  const nacht = useNacht();
+  const nacht = useNacht(), [neuTrennen, setNeuTrennen] = useState(false), [trennStart, setTrennStart] = useState<Parameters<typeof NeuTrennen>[0]["start"]>(null);
   const ordnerZahl = z.dateien.filter((d) => !d.pfad.includes(" › ")).length, dn = (n: number) => `${n} ${n === 1 ? "Datei" : "Dateien"}`; // Dateien im Ordner, ohne Mail-Anhänge (wie „101 Dateien“ danach)
   const startet = useStartet(); // 0.4.44: während des Starts kein Knopf, der Tipps schluckt – die Laufzeile zeigt „Startet …“
   const autoKnopf = !startet && !z.angefangen && !nacht?.laeuft && !z.fortschritt && !uebergabeLaeuft(z) && nachtMoeglich(z) && (!nacht || !nacht.fertig || !!nacht.geschlossen || !!z.gewaehlt);
@@ -299,7 +303,10 @@ export function OrdnerSeite({ z, gehe }: P) {
           else void los(async () => { const r = await ordnerInhaltWaehlen(); if (r) await z.einlesenAus(ausAuswahl(r.dateien, r.name)); }); }}><FolderTree size={15}/><span className="knopf-wort">Ordner hochladen</span></button>
         {testDa && <button type="button" className="text-link weg" disabled={laeuft} aria-disabled={sperre || undefined} title={sperrGrund} onClick={() => los(() => z.einlesenAus(testOrdner()))} data-testordner><Archive size={15}/><span className="knopf-wort">Testordner</span></button>}
         <button type="button" className="text-link weg" aria-disabled={sperre || undefined} title={sperrGrund} onClick={() => stapelPruefenOeffnen()} data-stapel-oeffnen><ScanLine size={15}/><span className="knopf-wort">Stapel prüfen</span></button>
+        {!z.gewaehlt && !z.angefangen && neuTrennenMoeglich(z) && <button type="button" className="text-link weg" aria-disabled={sperre || undefined} title={sperrGrund || "Einen einzelnen Scan noch einmal trennen – die übrige Liste bleibt"} aria-expanded={neuTrennen} onClick={() => { setTrennStart(null); setNeuTrennen(!neuTrennen); }} data-neu-trennen><Scissors size={15}/><span className="knopf-wort">Scan neu trennen</span></button>}
       </div>
+      {!sperre && !z.gewaehlt && !z.angefangen && (!nacht || nacht.fertig) && !neuTrennen && <VerwaisteBriefe z={z} trennen={(s) => { setTrennStart(s); setNeuTrennen(true); }}/>}
+      {neuTrennen && <NeuTrennen z={z} start={trennStart} zu={() => setNeuTrennen(false)}/>}
       <KopienStand z={z}/>
       <LeseWahlZeile/>
       {gemerkt.some((g) => g.da && g.id !== z.arbeit?.id) && <div className="chips" data-gemerkt style={{ marginTop: 10 }}>
@@ -484,7 +491,7 @@ export function MehrZeigen({ id, n, offen, setOffen }: { id: string; n: number; 
 export function Zusammenfassung({ z, gehe }: { z: AppZustand; gehe: (s: SeitenId) => void }) {
   const zahl = useMemo(() => {
     let fertig = 0, unsicher = 0, arbeit = 0;
-    for (const d of z.dateien) { if (gesperrt(d) || d.doppeltVon) continue; if (offenBei(d)) unsicher++; else if (gesiebt(d)) fertig++; else arbeit++; }
+    for (const d of z.dateien) { if (gesperrt(d) || d.doppeltVon || d.schonDa) continue; if (offenBei(d)) unsicher++; else if (gesiebt(d)) fertig++; else arbeit++; }
     return { fertig, unsicher, arbeit };
   }, [z.dateien]);
   if (!z.dateien.length) return null;
@@ -759,6 +766,26 @@ function DoppelteKarte({ z }: { z: AppZustand }) {
   </section>;
 }
 
+/** 0.4.62 (HS-WPP 25.12.2026): eine Akte meldete „lag schon da“. Der Brief bleibt, bis du bestätigst, dass es derselbe ist; „Ist ein anderer“ schickt ihn bei der
+ *  nächsten Übergabe noch einmal dorthin. */
+function SchonDaListe({ z, dateien }: { z: AppZustand; dateien: Datei[] }) {
+  const [auge, setAuge] = useState(""), [offen, setOffen] = useListeOffen("schon-da");
+  if (!dateien.length) return null;
+  const n = dateien.length, wo = (d: Datei) => `Lag schon ${d.schonDa!.map((i) => inWort(rahmenName(i))).join(" und ")}`;
+  return <section className="card" data-schon-da-liste>
+    <div className="card-heading"><h2><ListenKopf id="schon-da" titel="Lag schon da" n={n} offen={offen} setOffen={setOffen}/></h2>
+      <Info titel="Lag schon da" punkte={["Die Akte hat diese Briefe wiedererkannt und nicht neu abgelegt. Sie bleiben hier, bis du bestätigst.", "„Bestätigen“: Es ist derselbe Brief – er geht aus der Liste, die Datei im Arbeitsordner auch.", "„Ist ein anderer“: Er bleibt hier und geht bei der nächsten Übergabe noch einmal mit."]}/></div>
+    <div className="listen-leiste"><button type="button" className="button klein ziel-frage" onClick={() => { if (n < 2 || confirm(`Sind es bei allen ${n} dieselben Briefe wie in der Akte? Dann gehen sie aus der Liste.`)) z.schonBestaetigen(dateien.map((d) => d.pfad)); }} data-schon-alle>Alle bestätigen? ({n})</button></div>
+    <div className="liste-kasten" data-liste-kasten="schon-da">{listeSichtbar(dateien, offen, "schon-da").map((d) => <div key={d.pfad} className="pruef-zeile schon-zeile" data-schon-da={d.pfad}>
+      <div className="zeile-text"><strong title={nameHinweis(d)} className="mit-mitte"><button type="button" className="text-link name-link" onClick={() => setAuge(auge === d.pfad ? "" : d.pfad)}><MitteName name={listenName(d)}/></button></strong><span className="grund">{wo(d)}</span></div>
+      <span className="schon-knoepfe"><button type="button" className="button klein symbol-handy" onClick={() => z.schonBestaetigen([d.pfad])} title="Derselbe Brief – aus der Liste nehmen" aria-label="Bestätigen: derselbe Brief" data-schon-ja><Check size={15}/><span className="knopf-wort">Bestätigen</span></button>
+        <button type="button" className="button klein" onClick={() => z.schonAndere(d.pfad)} title="Bleibt hier und geht bei der nächsten Übergabe noch einmal mit" data-schon-nein><KurzWort lang="Ist ein anderer" kurz="Anderer"/></button></span>
+      {auge === d.pfad && <div style={{ gridColumn: "1 / -1" }}><Steckbrief z={z} d={d}/></div>}
+    </div>)}</div>
+    <MehrZeigen id="schon-da" n={n} offen={offen} setOffen={setOffen}/>
+  </section>;
+}
+
 // Abgleich mit der Fingerabdruck-Liste der Familienakte (nur Pro mit Pro-Tresor, Plan Private Akte 03.12.2026 S2): Bedienung wie bei den
 // eigenen Doppelten. „Schon in der Akte“ geht nicht mit; „ähnlich wie … in der Akte“: Auge, Beide behalten, Weglassen.
 function AkteKarte({ z }: { z: AppZustand }) {
@@ -816,13 +843,14 @@ export function SortierenSeite({ z, gehe }: P) {
   const sieben = (f: () => unknown, was = 1) => { setSiebWas(was); siebenRun(f); };
   // Zuerst, was im letzten Sieb neu hängen blieb (Marke „neu in Sieb N“), dann das Ältere.
   const neuOffen = (d: Datei) => istUnsicher(d, z.stufe);
-  const offen = useMemo(() => { const l = z.dateien.filter(offenBei); return [...l.filter(neuOffen), ...l.filter((d) => !neuOffen(d))]; }, [z.dateien, z.stufe]);
+  const schon = useMemo(() => z.dateien.filter((d) => d.schonDa), [z.dateien]); // 0.4.62: eigene Liste oben, bis du bestätigst
+  const offen = useMemo(() => { const l = z.dateien.filter((d) => !d.schonDa && offenBei(d)); return [...l.filter(neuOffen), ...l.filter((d) => !neuOffen(d))]; }, [z.dateien, z.stufe]);
   const neuZahl = useMemo(() => offen.filter(neuOffen).length, [offen, z.stufe]);
   // 0.4.44 (HS3/Klaus 16.12.): bestätigen lässt sich nur, was ALLE Siebe durch hat („Fertig sortiert“); der Rest ist „In Arbeit“ – ohne Haken
   // (vorher stand Ungesiebtes unter „Sicher bis hierher“ und ließ sich mit leeren Feldern bestätigen).
-  const sicher = useMemo(() => z.dateien.filter((d) => !offenBei(d) && !gesperrt(d) && gesiebt(d)), [z.dateien]);
-  const inArbeit = useMemo(() => z.dateien.filter((d) => !offenBei(d) && !gesperrt(d) && !d.doppeltVon && !gesiebt(d)), [z.dateien]);
-  const liegen = z.dateien.length - offen.length - sicher.length - inArbeit.length;
+  const sicher = useMemo(() => z.dateien.filter((d) => !d.schonDa && !offenBei(d) && !gesperrt(d) && gesiebt(d)), [z.dateien]);
+  const inArbeit = useMemo(() => z.dateien.filter((d) => !d.schonDa && !offenBei(d) && !gesperrt(d) && !d.doppeltVon && !gesiebt(d)), [z.dateien]);
+  const liegen = z.dateien.length - schon.length - offen.length - sicher.length - inArbeit.length;
   const [alle, setAlle] = useState(false);
   const [pOffen, setPOffen] = useListeOffen("pruefen"), [fOffen, setFOffen] = useListeOffen("fertig"), [aOffen, setAOffen] = useListeOffen("arbeit");
   // 2.28.121 (Klaus 15.12.): oben EIN Haken „Bestätigen (n)“ wie im Mail-Programm (Tipp = alle bestätigt, noch ein Tipp = alle zurück,
@@ -883,6 +911,7 @@ export function SortierenSeite({ z, gehe }: P) {
       <Meldung z={z} gehe={gehe}/>
       <SammelErgebnis z={z} seite="sortieren"/>
     </section>
+    <SchonDaListe z={z} dateien={schon}/>
     <Abschluss z={z}/>
     {/* 0.4.45 (Klaus 17.12., Erste Bildschirmseite): „Mit großer KI sortieren“ vor den Listen – auf einen Blick sichtbar */}
     <KiSortierenKarte z={z}/>
@@ -973,10 +1002,10 @@ function BetraegeZeile({ z, d }: { z: AppZustand; d: Datei }) {
       <summary data-betrag-haupt>{hb ? `${centText(hb.cent)} · ${rolleAnzeige(hb.rolle)}` : d.felder.betrag?.wert || `${liste.length} Beträge`}<span className="leise"> ({liste.length})</span></summary>
       {[...liste].sort((a, b) => (a.rolle === haupt ? -1 : b.rolle === haupt ? 1 : 0)).map((b) => <div key={b.rolle} className="betrag-zeile" data-betrag-rolle={b.rolle}>
         {bearb === b.rolle
-          ? <form onSubmit={(e) => { e.preventDefault(); const c = centAus(wert.includes(",") ? wert : `${wert},00`); if (c) { z.betragSetzen(d.pfad, b.rolle, c); setBearb(null); } }} style={{ display: "inline-flex", gap: 6 }}>
-              <span>{rolleAnzeige(b.rolle)}</span><input className="feld-inline" value={wert} onChange={(e) => setWert(e.target.value)} aria-label={`${rolleAnzeige(b.rolle)} in Euro`} data-betrag-feld autoFocus/>
+          ? <form onSubmit={(e) => { e.preventDefault(); const c = centAus(wert); if (c) { z.betragSetzen(d.pfad, b.rolle, c); setBearb(null); } else { const el = e.currentTarget.querySelector("input"); el?.setCustomValidity("Bitte so eingeben: 1.234,56"); el?.reportValidity(); } }} style={{ display: "inline-flex", gap: 6 }}>
+              <span>{rolleAnzeige(b.rolle)}</span><input className="feld-inline" value={wert} onChange={(e) => { e.target.setCustomValidity(""); setWert(e.target.value); }} aria-label={`${rolleAnzeige(b.rolle)} in Euro`} data-betrag-feld autoFocus/>
               <button type="submit" className="button klein" data-betrag-speichern>Übernehmen</button></form>
-          : <><span>{rolleAnzeige(b.rolle)}: <b>{centText(b.cent)}</b>{quelle(b.quelle) && <span className="leise"> · {quelle(b.quelle)}</span>}</span>
+          : <><span>{rolleAnzeige(b.rolle)}: <b>{centText(b.cent)}</b>{quelle(b.quelle) && <span className="leise"> · {quelle(b.quelle)}</span>}{!b.sicher && <span className="leise" title={b.grund} data-betrag-pruefen> · bitte prüfen</span>}</span>
               <button type="button" className="button klein nur-symbol" aria-label={`${rolleAnzeige(b.rolle)} ändern`} title={`${rolleAnzeige(b.rolle)} ändern`} onClick={() => { setWert(centText(b.cent).replace(/\s*€$/, "")); setBearb(b.rolle); }} data-betrag-stift><Pencil size={14}/></button></>}
       </div>)}
     </details></dd></>;
@@ -1527,6 +1556,14 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>Fehler behoben: Beträge ab 1.000 € verloren die Tausender, wenn eine KI sie ohne Punkt schrieb. Jetzt liest überall derselbe Teil der App die Beträge. Steht vor einer Zahl ein Strich, der eine 1 sein könnte, steht „bitte prüfen“ dabei.</li>
+        <li>Der Betrag eines Briefs ist jetzt die Endsumme: bei Rechnungen, was zu zahlen ist, bei Abrechnungen die Nachzahlung oder das Guthaben, bei Versicherungen der Beitrag. Eine Selbstbeteiligung zählt nie. Rechnet der Brief etwas vor und es geht nicht auf, sagt der Organizer es.</li>
+        <li>Nennt eine KI einen Betrag, der nicht im Brief steht, wird er nicht mehr still übernommen.</li>
+        <li>Pro-Tresor (Android): Endet eine App mitten im Schreiben, geht dort nichts mehr dauerhaft kaputt. Der Organizer nimmt das Inhaltsverzeichnis davor und sagt es dir in einem Fenster. Nach einem falschen Passwort kannst du es gleich noch einmal eingeben.</li>
+        <li>Meldet die Familienakte „Lag schon da“, bleibt der Brief jetzt hier, bis du es unter „Sortieren“ bestätigst – einzeln oder alle auf einmal. Ist es doch ein anderer, geht er bei der nächsten Übergabe noch einmal mit.</li>
+        <li>Fehler behoben: Endete die App mitten im automatischen Verarbeiten, konnten getrennte Briefe aus der Liste fehlen. Vermisst du einen, hol ihn mit „Scan neu trennen“ auf der Seite Ordner zurück – der Original-Scan ist noch da.</li>
+        <li>„Scan neu trennen“ auf der Seite Ordner trennt einen einzelnen Scan noch einmal. Die übrige Liste bleibt, und was du ab 0.4.62 abgelegt hast, kommt nicht doppelt.</li>
+        <li>Steht eine Person in Briefen mal anders geschrieben, zählt sie als eine: in der Auswahl, im Dateinamen und beim Verdecken für die KI. Die Schreibweisen kommen aus der Familienakte ab 2.28.144; ohne sie trägst du sie im Feld „Person“ mit „/“ ein.</li>
         <li>Übergabe: Solange abgelegt wird, zeigt oben auf jeder Seite eine Zeile je Ziel, wie weit es ist und wie lange es etwa noch dauert. So lange ist der Knopf gesperrt.</li>
         <li>„Alles automatisch verarbeiten“ erscheint nicht mehr für Briefe, die schon fertig sind. Die Ergebniszeile bleibt bei ihrer Zahl und verschwindet, sobald du übergibst.</li>
         <li>Werbesprüche und Satzstücke werden kein Absender mehr, „Festnetz-Kunde“ keine Person. Lieber bleibt das Feld leer.</li>
@@ -1649,5 +1686,6 @@ function TresorVerbindung({ neuLesen }: { neuLesen: string }) {
       {verbunden && <button type="button" className="text-link" disabled={laeuft} onClick={() => void los(true)} data-tresor-neu>Anderen Ort wählen</button>}
     </div>
     {text && <p className="hinweis" role="status" data-tresor-meldung style={{ margin: "6px 0 0" }}>{text}</p>}
+    <TresorZeile/>
   </div>;
 }
