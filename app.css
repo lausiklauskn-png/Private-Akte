@@ -496,6 +496,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .zb-reihe[data-zb-an]{background:var(--tealsoft)}.zb-reihe .feld{min-width:0;width:100%;margin:0}.zb-zahl{display:flex;align-items:center;gap:4px;font-size:13px}.zb-zahl .feld{text-align:right;font-variant-numeric:tabular-nums}
 .felder .zb-haupt{display:grid;place-items:center;min-width:28px;min-height:32px;cursor:pointer}.zb-haupt input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
 .zb-lesen{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin:6px 0 0;padding:6px 8px;border:1px solid var(--line);border-radius:10px;line-height:1.7;color:var(--ink)}
+.stapelleiste:has([data-a=betraege-gelesen]){flex-wrap:wrap}.stapelleiste:has([data-a=betraege-gelesen])>span{flex:1 1 200px}
 .nachr b{font-weight:700}.nachr-neu{color:var(--teal)}.ordzeile .nachr-stelle{overflow-wrap:anywhere}
 .zb-tipp{font:inherit;color:var(--teal);font-weight:600;background:var(--tealsoft);border:0;border-radius:6px;padding:3px 6px;cursor:pointer}.zb-tipp[data-an]{background:var(--teal);color:#fff}
 .rot{color:#c0392b}
