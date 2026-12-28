@@ -9,6 +9,7 @@ import { listLocalDocuments, readLocalDocumentFile, dokumentSteuerSetzen, browse
 import { STEUER_KATEGORIEN, SITUATION_START, eur, kategorieTipp, kategorieVon, mappeBauen, merkmalLesen, situationChips, situationLesen, steuerJahre, steuerVorschlag,
   belegName, postenId, steuerCsv, steuermappeJson, uebersichtText,
   type SteuerDokument, type SteuerMappe, type SteuerMerkmal, type SteuerPerson, type SteuerSituation } from "../klone/familienakte/lib/steuermappe.ts";
+import { vonDokument } from "./betraege.ts";
 import { textAlsPdf } from "../klone/familienakte/lib/text-pdf.ts";
 import { zipBauen } from "../klone/familienakte/lib/zip-schreiben.ts";
 
@@ -22,8 +23,9 @@ export const paId = (id: string) => id.replace(/^fa-/, "pa-");
 
 /** LocalDocument → Sicht der Steuermappe (wie `steuerDokument` der Familienakte, dort in der React-Seite). */
 export function steuerDokument(d: LocalDocument): SteuerDokument {
+  const betraege = vonDokument(d); // mit Rolle, auch von Hand Berichtigtes (0.9.71; die Familienakte gibt sie genauso mit)
   return { id: d.id, titel: (d.titel || d.originalName.replace(/\.[A-Za-z0-9]{1,6}$/, "").replace(/_/g, " ")).replace(/\s+/g, " ").trim(), name: d.originalName, datum: d.documentDate,
-    hinzugefuegt: d.addedAt, bereich: d.category, text: d.textAuszug, mime: d.mimeType, groesse: d.sizeBytes, sha256: d.checksum || null, steuer: merkmalLesen(d.steuer), aussortiert: !!d.aussortiert };
+    hinzugefuegt: d.addedAt, bereich: d.category, text: d.textAuszug, mime: d.mimeType, groesse: d.sizeBytes, sha256: d.checksum || null, steuer: merkmalLesen(d.steuer), aussortiert: !!d.aussortiert, ...(betraege.length ? { betraege } : {}) };
 }
 function situationHolen(): SteuerSituation { try { return situationLesen(JSON.parse(localStorage.getItem(SITUATION) || "null")); } catch { return SITUATION_START; } }
 function situationMerken(s: SteuerSituation) { try { localStorage.setItem(SITUATION, JSON.stringify(s)); } catch { /* gilt bis zum Neuladen */ } }
@@ -97,7 +99,7 @@ export const steuer = {
   async dokumente() { return (await listLocalDocuments(await browserVault())).map(steuerDokument); },
   jahre: (docs: SteuerDokument[]) => steuerJahre(docs),
   mappe: (docs: SteuerDokument[], jahr: number) => mappeBauen(docs, jahr, situationHolen()),
-  vorschlag: (d: SteuerDokument) => steuerVorschlag({ titel: d.titel, name: d.name, text: d.text, datum: d.datum, hinzugefuegt: d.hinzugefuegt, bereich: d.bereich }, situationHolen()),
+  vorschlag: (d: SteuerDokument) => steuerVorschlag({ titel: d.titel, name: d.name, text: d.text, datum: d.datum, hinzugefuegt: d.hinzugefuegt, bereich: d.bereich, betraege: d.betraege }, situationHolen()),
   /** Merkmal setzen (ja mit Jahr/Kategorie/Person/Betrag, „nein“ = gehört nicht hinein, null = wieder offen). Kern des Klons. */
   async setzen(id: string, m: Partial<SteuerMerkmal> | null) {
     // Was zuletzt an BookLedgerPro ging, bleibt gemerkt – eine Korrektur trägt dann „ersetzt“ (wie der Dialog der Familienakte).

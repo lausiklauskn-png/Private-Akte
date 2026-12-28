@@ -52,6 +52,7 @@ import { titelReparieren } from "../klone/familienakte/lib/titel-reparatur.ts";
 import { dokumentAusOrganizerAktualisieren } from "../klone/familienakte/app/local-vault.ts";
 import { type OrganizerHerkunft } from "../klone/familienakte/lib/organizer-aktualisieren.ts";
 import { betraegeLesen, hauptBetrag, betragText, type Betrag } from "../klone/familienakte/lib/betraege.ts";
+import { betraegeBauen, centVonHand, notizBetraegeAus, rollen as betragRollen, vonDokument as betraegeVon, vonHand as betraegeVonHand, zahl as betragZahl, type BetragDok, type BetragRueck } from "./betraege.ts";
 import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, eintragFuer, indexFuer } from "../klone/familienakte/lib/organizer-ziel.ts";
 import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
 import { STAPEL_TEXT_NUTZEN_EREIGNIS, stapelTextNutzen, stapelTextNutzenWaehlen } from "../klone/familienakte/app/stapel-namen.ts";
@@ -712,7 +713,7 @@ const organizer = {
     // persönliche Dokumente“, weil die zweite Übergabe die vorhandenen Dateien nur übersprang): der Organizer ist die Stelle, an der sortiert
     // wird – seine Einordnung (Bereich, Datum, Art, Pfad, Absender, Person) geht auch an die vorhandene Unterlage. Gefunden wird sie über
     // die Prüfsumme der Datei; geschrieben wird einmal am Ende über den Weg des Abgleichs (mit Stand-Prüfung).
-    const nachtragen = new Map<string, { bereich: string; datum: string | null; notiz: string }>();
+    const nachtragen = new Map<string, { bereich: string; datum: string | null; notiz: string; betraege?: Betrag[] }>();
     let vorhanden: Array<{ id: string; checksum?: string | null; original?: { checksum?: string | null } | null; bereinigtVon?: string | null; originalName: string; sizeBytes: number }> | null = null;
     // Originale vor ihren Fassungen: die Fassung wird mit dem Original verknüpft
     const stueck = (name: string) => quelle.stuecke.find((x) => x.name === name), reihe = [...auswahl].sort((a, b) => Number(!!stueck(a.name)?.fassungVon) - Number(!!stueck(b.name)?.fassungVon));
@@ -742,8 +743,9 @@ const organizer = {
           // Eine bearbeitete Fassung (0.9.64) ist nie das Original: Herkunft und ähnlicher Text zählen dann nicht, sonst ersetzten seine Angaben die des Originals und die Fassung ginge verloren
           const original = s.fassungVon ? await schonUrsprung([s.fassungVon]) : null, vergeben = original ? new Set([...zugeordnet, original.id]) : zugeordnet;
           const vorher = await schonUrsprung([ursprung], vergeben), abgleich = vorher ? await readLocalDocumentFile(await browserVault(), vorher.id) : datei;
-          const da = await dokumentAusOrganizerAktualisieren(await browserVault(), abgleich, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege },
-            (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, s.fassungVon ? { vergeben } : { herkunft: s.herkunft, text: text || "", vergeben });
+          const wieder = s.fassungVon ? { vergeben } : { herkunft: s.herkunft, text: text || "", vergeben };
+          const da = await dokumentAusOrganizerAktualisieren(await browserVault(), abgleich, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege }, // von Hand Berichtigtes bleibt (Klon, ab 0.9.71 auch die Beträge)
+            (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, wieder);
           if (da) { bereinigtMerken(da.document.id, ursprung); if (original) await fassungVerknuepfen(da.document.id, original.id); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; schonMerken(s, da.document, da.wie === "pruefsumme"); aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
           const titel = original ? await fassungsTitel(s.titel, original) : s.titel;
           const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: titel || null, textAuszug: text || null, betraege: s.betraege, andereDatei: true, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) }); // andereDatei (FA 2.28.142): gleicher Name und gleiche Größe ist kein Beweis, nur gleicher Inhalt
@@ -756,17 +758,18 @@ const organizer = {
           const da2 = da ? null : await schonUrsprung([summe || undefined, ursprung]); if (!da && !da2) throw e; // nicht nachweisbar da: bleibt im Organizer bzw. im Tresor
           aus.schonDa++;
           { const d = da || da2!, voll = (await listLocalDocuments(await browserVault())).find((x) => x.id === d.id); schonMerken(s, voll || { id: d.id, originalName: "" }, true); }
-          if (da) { if (!zugeordnet.has(da.id)) /* zweites Exemplar in derselben Übergabe: die Angaben des ersten bleiben (0.9.70) */ nachtragen.set(da.id, { bereich: w.bereich || "Sonstiges", datum: s.datum, notiz }); aus.ids.push(da.id); merkeAkte(s.vorgang, da.id); }
+          if (da) { if (!zugeordnet.has(da.id)) /* zweites Exemplar in derselben Übergabe: die Angaben des ersten bleiben (0.9.70) */ nachtragen.set(da.id, { bereich: w.bereich || "Sonstiges", datum: s.datum, notiz, betraege: s.betraege }); aus.ids.push(da.id); merkeAkte(s.vorgang, da.id); }
         }
       } catch (e) { aus.nicht.push(s.name); aus.fehler.push(`${s.name}: ${e instanceof Error ? e.message : String(e)}`); }
     }
     fertigMelden();
     if (nachtragen.size) {
-      const h = await browserVault(), schonDa = aus.aktualisiert; await registerErneut(async () => { aus.aktualisiert = schonDa; const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
-      for (const d of (akte as unknown as { documents: Array<{ id: string; category: string; documentDate: string | null; notes: string | null; updatedAt?: string }> }).documents) {
-        const n = nachtragen.get(d.id); if (!n) continue;
+      const h = await browserVault(), schonDa = aus.aktualisiert; await registerErneut(async () => { aus.aktualisiert = schonDa; const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString(), log = (akte as unknown as { auditLog?: Array<{ action: string; recordId?: string | null }> }).auditLog || [];
+      for (const d of (akte as unknown as { documents: Array<{ id: string; category: string; documentDate: string | null; notes: string | null; betraege?: unknown; updatedAt?: string }> }).documents) {
+        const n = nachtragen.get(d.id); if (!n) continue; const hand = (was: string) => log.some((e) => e.recordId === d.id && e.action === was), vorher = { ...d };
         const alt = String(d.notes || "").replace(/(^|\n)Aus dem Datei-Organizer – [^\n]*/g, "").trim();
-        d.category = n.bereich; if (n.datum) d.documentDate = n.datum; d.notes = [n.notiz, alt].filter(Boolean).join("\n").slice(0, 2000); d.updatedAt = am; aus.aktualisiert++;
+        if (!hand("Bereich geändert")) d.category = n.bereich; if (n.datum && !hand("Datum geändert")) d.documentDate = n.datum; d.notes = [n.notiz, alt].filter(Boolean).join("\n").slice(0, 2000);
+        if (betraegeVonHand(vorher, log, n.betraege)) d.notes = notizBetraegeAus(d.notes, vorher); else if (n.betraege?.length) d.betraege = n.betraege; d.updatedAt = am; aus.aktualisiert++;
       }
       await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung aus dem Datei-Organizer", `${aus.aktualisiert} vorhandene Unterlagen nach der Übergabe neu eingeordnet (Bereich, Datum, Angaben).`); });
     }
@@ -831,7 +834,7 @@ const organizer = {
   },
 };
 /** Beträge mit Rolle am Dokument (Runde 2.28.125): Hauptbetrag „Auszahlung 1.799,85 €“ und alle als Text – Bausteine des Klons. */
-const betraege = { haupt: (d: { betraege?: unknown }) => { const h = hauptBetrag(betraegeLesen(d.betraege)); return h ? betragText(h) : ""; }, alle: (d: { betraege?: unknown }) => betraegeLesen(d.betraege).map(betragText) };
+const betraege = { ...betraegeBauen({ sperre, registerErneut, bearbeitetMerken }), rollen: betragRollen, cent: centVonHand, zahl: betragZahl, von: betraegeVon, haupt: (d: { betraege?: unknown }) => { const h = hauptBetrag(betraegeLesen(d.betraege)); return h ? betragText(h) : ""; }, alle: (d: { betraege?: unknown }) => betraegeLesen(d.betraege).map(betragText) };
 // Suche: die Wortsuche der Familienakte (Alltagswörter, Monate, Daten, UND), unverändert. Gibt die Kennungen der Treffer zurück,
 // beste zuerst. Gesucht wird in Titel, Dateiname, Bereich, Notiz und – falls gespeichert – im Textauszug.
 type Suchbar = { id: string; originalName: string; category?: string | null; documentDate?: string | null; notes?: string | null; titel?: string | null };
@@ -856,7 +859,12 @@ function bereicheZu(frage: string): string[] {
   if (!aus.size) for (const [b, m] of SUCH_THEMEN) if (worte.some((w) => m.test(w))) aus.add(b);
   return [...aus].slice(0, 3);
 }
+/** Ein Betrag wird gefunden, ob mit oder ohne Tausenderpunkt gefragt (0.9.71): „1624,38“ und „1.624,38“ suchen beide Schreibweisen. */
 function suchen(frage: string, liste: Suchbar[]) {
+  const formen = [frage, ...[true, false].map((punkt) => frage.replace(/(?<![\d.,])\d{1,3}(?:\.?\d{3})+,\d{2}(?!\d)/g, (m) => { const c = centVonHand(m), z = c ? betragZahl(c) : m; return punkt ? z : z.replace(/\./g, ""); }))];
+  return [...new Set([...new Set(formen)].flatMap((f) => suchenWort(f, liste)))];
+}
+function suchenWort(frage: string, liste: Suchbar[]) {
   const deutung = deuten(frage);
   if (!hasFamilySearchContent(deutung)) return [] as string[];
   return liste.map((d) => ({ id: d.id, d, punkte: scoreFamilySearchText(suchText(d), deutung, [d.documentDate]) }))
@@ -1824,11 +1832,11 @@ const kisort = {
     if (!liste.length) return 0;
     bearbeitetMerken(liste.map((x) => x.id));
     const von = new Map(liste.map((x) => [x.id, x])); const h = await browserVault(); return registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString();
-    const tag = (f?: string) => { const m = (f || "").match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${m[3]}.${m[2]}.${m[1]}` : f || ""; };
+    const log = (akte as unknown as { auditLog?: Array<{ action: string; recordId?: string | null }> }).auditLog || [], tag = (f?: string) => { const m = (f || "").match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${m[3]}.${m[2]}.${m[1]}` : f || ""; };
     let n = 0;
     for (const d of (akte as unknown as { documents: Array<{ id: string; notes: string | null; updatedAt?: string }> }).documents) {
-      const x = von.get(d.id); if (!x) continue;
-      const zeile = [x.art && `Art: ${x.art}`, x.betrag && `Betrag: ${x.betrag} €`, x.frist && !nieFrist(x.art || "", "") && `Frist: ${tag(x.frist)}`, "Eingeordnet: von KI"].filter(Boolean).join(" · ");
+      const x = von.get(d.id); if (!x) continue; const hand = betraegeVonHand(d, log); // von Hand berichtigte Beträge bleiben (0.9.71)
+      const zeile = [x.art && `Art: ${x.art}`, !hand && x.betrag && `Betrag: ${x.betrag} €`, x.frist && !nieFrist(x.art || "", "") && `Frist: ${tag(x.frist)}`, "Eingeordnet: von KI"].filter(Boolean).join(" · ");
       const alt = String(d.notes || "").split("\n").filter((z) => !/Eingeordnet: von KI/.test(z)).join("\n").trim();
       d.notes = [zeile, alt].filter(Boolean).join("\n").slice(0, 2000); d.updatedAt = am; n++;
     }
@@ -1940,7 +1948,7 @@ const rahmen = {
 // Zahlendreher. Alles aus dem Klon der Familienakte (lib/akte-vorbild.ts, app/person-kandidaten.ts, lib/nummer-pruefung.ts, local-vault
 // dokumenteFelderSetzen/-Zurueck, vorbildUnterlagen) – hier nur der Klebstoff der Akte. Unterschied: der Absender der Akte steht zuerst als
 // Verknüpfung „Absender“ zu einer Organisation (sonst in der Notiz); setzt der Abgleich den Absender, zieht die Verknüpfung mit (und zurück).
-type VbRueck = { felder: FeldRueck[]; titel: Array<{ id: string; titel: string }>; abs: Record<string, string | null> };
+type VbRueck = { betraege?: BetragRueck[]; felder: FeldRueck[]; titel: Array<{ id: string; titel: string }>; abs: Record<string, string | null> };
 const ORG_ABS = "Absender";
 async function absenderBezugSetzen(h: FileSystemDirectoryHandle, je: Record<string, string | null>) {
   const ids = Object.keys(je); if (!ids.length) return;
@@ -1978,7 +1986,9 @@ const vorbild = {
   /** „Rückgängig“: Felder (Notiz, Bereich, Person), Absender-Verknüpfung und Titel wie vorher. */
   zurueck(r: VbRueck) { return sperre(async () => {
     const h = await browserVault(); let n = 0;
-    if (r.felder.length) n += await kurz(() => dokumenteFelderZurueck(h, r.felder));
+    if (r.betraege?.length) n += await betraege.zurueckJetzt(r.betraege);
+    // Beträge, die seitdem von Hand berichtigt wurden, dreht die alte Notiz nicht zurück (0.9.71)
+    if (r.felder.length) { const jetzt = new Map((await listLocalDocuments(h)).map((d) => [d.id, d as BetragDok])); n += await kurz(() => dokumenteFelderZurueck(h, r.felder.map((f) => { const d = jetzt.get(f.id); return d ? { ...f, notes: notizBetraegeAus(f.notes, d) } : f; }))); }
     if (Object.keys(r.abs).length) await absenderBezugSetzen(h, r.abs);
     if (r.titel.length) n += await kurz(() => dokumenteTitelSetzen(h, r.titel, "Rückgängig"));
     return n;

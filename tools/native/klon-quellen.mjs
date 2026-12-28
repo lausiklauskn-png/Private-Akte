@@ -22,7 +22,7 @@ export const QUELLEN = {
       'datei-organizer': ['DoEingangPlugin', 'EingangStapel', 'DoDateienPlugin', 'PluginWorker', 'NativeUtil', 'DoUpdatesPlugin', 'UpdateFeed', 'Json']
         .map((n) => `android/app/src/main/java/de/familyprojekt/dateiorganizer/${n}.java`),
       familienakte: [
-        ...['FamilienakteKalenderPlugin', 'FamilienakteOrdnerPlugin', 'Datentraeger', 'SafOrdner', 'Freigaben', 'FamilienakteArbeitPlugin', 'ArbeitDienst'].map((n) => `android/app/src/main/java/de/familyprojekt/familienakte/${n}.java`),
+        ...['FamilienakteKalenderPlugin', 'FamilienakteOrdnerPlugin', 'Datentraeger', 'SafOrdner', 'Freigaben', 'FamilienakteArbeitPlugin', 'FertigMeldung'].map((n) => `android/app/src/main/java/de/familyprojekt/familienakte/${n}.java`),
         // Das Paket de.familyprojekt.tresor (Pro-Tresor) steht seit 0.9.71 mit eigenem Pin in android/app/src/main (tools/tresor-paket.mjs), nicht mehr hier: einmal übersetzt, für alle Klone dasselbe.
       ],
       // Private Brain Pro (Brief 0.9.0 Punkt 2, Mail nativ): das ganze Paket samt seiner MainActivity, von der die der Akte erbt

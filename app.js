@@ -205,20 +205,20 @@ const WERK = [
  ['kalender','kalender','Kalender','kal','Termine und Fristen']
 ];
 const WERKFARBE = {geld:['#f0b93a','#b77a0c'],pdf:['#e2596b','#9b1f38'],sort:['#2bb673','#107c41'],akte:['#1aa59d','#0b5a66'],kal:['#9a7bd6','#5b3aa6']};
-const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','palette','Farbpalette'],['sprache','mikro','Spracherkennung'],['doppelte','doppelt','Doppelte','Gleiches finden und zusammenführen'],['steuer','steuer','Steuermappe','Belege eines Steuerjahres sammeln und weitergeben'],['hilfe','','Hilfe']];
+const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','palette','Farbpalette'],['sprache','mikro','Spracherkennung'],['doppelte','doppelt','Doppelte','Gleiches finden und zusammenführen'],['betraege','geld','Beträge nachrechnen','Beträge gegen den erkannten Text prüfen'],['steuer','steuer','Steuermappe','Belege eines Steuerjahres sammeln und weitergeben'],['hilfe','','Hilfe']];
 /* P10 Leiste oben selbst einrichten (Klaus 02.12., Vorschau docs/vorschau/leiste-einrichten-2026-12-03.html): die Knöpfe der Leiste lassen
    sich lange gedrückt verschieben; ein Eintrag aus ⋯ kommt lange gedrückt oben in die Leiste (mit eigener Farbe), nach unten aus der Leiste
    gezogen geht er zurück ins Menü. Reihenfolge und Auswahl je Gerät in pa_leiste_v1; „Leiste zurücksetzen“ ganz unten im ⋯-Menü.
    Passt die Leiste nicht in die Breite, stehen die letzten herausgezogenen Knöpfe wieder hinter ⋯ (nichts geht verloren). */
 const LEISTE = 'pa_leiste_v1';
-const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], farbe:['#9a7bd6','#5b3aa6'], sprache:['#e08a3c','#a3520f'], doppelte:['#d0458f','#9c2f5e'], steuer:['#c9a227','#8a6d0b'], hilfe:['#5b8def','#2b54b8']};
+const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], farbe:['#9a7bd6','#5b3aa6'], sprache:['#e08a3c','#a3520f'], doppelte:['#d0458f','#9c2f5e'], betraege:['#f0b93a','#b77a0c'], steuer:['#c9a227','#8a6d0b'], hilfe:['#5b8def','#2b54b8']};
 const istWerk = a => WERK.some(w => w[0] === a), istMehr = a => MEHR.some(m => m[0] === a), istKnopf = a => istWerk(a) || istMehr(a);
 /* Leiste wie in der Familienakte (0.9.26, Vorbereitung Punkt 3, Klaus 03.12.: „mach es bitte genauso wie bei Familienakte“): jeder Knopf –
    Werkzeug oder aus dem Menü – lässt sich hineinziehen und wieder herausnehmen. Ab Werk die fünf Werkzeuge. Ab 700 px steht unter jedem
    Zeichen sein Wort (nie abgeschnitten), am Handy nur das Zeichen mit Tooltip. Das Menü (⋯) zeigt alle Knöpfe als Kacheln mit Wort:
    in der Leiste = in ihrer Farbe, nicht in der Leiste = grau; lange drücken und nach oben in die Leiste ziehen = hinein, aus der Leiste nach
    unten ins offene Menü ziehen = heraus. Am Handy rollt das Menü am Griff unter der Leiste über den ganzen Bildschirm aus (4 Spalten). */
-const WORT = {'bon-start':'Portemonnaie', scan:'Scannen', viele:'Organizer', notiz:'Notiz', kalender:'Kalender', ki:'KI', import:'Import', export:'Tresor', drucken:'Drucken', farbe:'Farbe', sprache:'Sprache', doppelte:'Doppelte', steuer:'Steuer', hilfe:'Hilfe'};
+const WORT = {'bon-start':'Portemonnaie', scan:'Scannen', viele:'Organizer', notiz:'Notiz', kalender:'Kalender', ki:'KI', import:'Import', export:'Tresor', drucken:'Drucken', farbe:'Farbe', sprache:'Sprache', doppelte:'Doppelte', betraege:'Beträge', steuer:'Steuer', hilfe:'Hilfe'};
 function leisteReihe(){ const v = merkLesen(LEISTE, null);
   if (v && Array.isArray(v.reihe)) return [...new Set(v.reihe.filter(istKnopf))];
   return WERK.map(w => w[0]); }
@@ -227,7 +227,7 @@ const angeheftet = () => leisteReihe().filter(istMehr);
 /* Die runden Knöpfe rechts gehören zur Leiste (Klaus 03.12.2026: „die Vorauswahl der rechten Button bleibt … nur durch Drag and Drop in die
    Menüleiste“). Ab Werk alle sieben; jeder Knopf steht höchstens einmal da – mitten in der Leiste, rechts oder draußen. Zu sehen ab 1000 px. */
 function leisteRechts(){ const v = merkLesen(LEISTE, null), mitte = new Set(leisteReihe());
-  const r = v && Array.isArray(v.rechts) ? v.rechts : MEHR.map(m => m[0]).filter(a => a !== 'doppelte' && a !== 'steuer'); return [...new Set(r.filter(a => istMehr(a) && !mitte.has(a)))]; }
+  const r = v && Array.isArray(v.rechts) ? v.rechts : MEHR.map(m => m[0]).filter(a => a !== 'doppelte' && a !== 'betraege' && a !== 'steuer'); return [...new Set(r.filter(a => istMehr(a) && !mitte.has(a)))]; }
 const rechtsZuSehen = () => matchMedia('(min-width:1000px)').matches;
 const inLeiste = a => leisteReihe().includes(a) || (rechtsZuSehen() && leisteRechts().includes(a));
 const leisteUeber = new Set(); /* in der Leiste, aber gerade nicht zu sehen (passt nicht in die Breite) – steht vorn im Menü */
@@ -353,7 +353,7 @@ function gleicherTagZeile(){ const g = echt.gleich; if (echt.gleichWeg) return `
   if (!g || gleichGefragt(g)) return ''; const n = g.eintraege.length;
   return `<div class="gleicher-tag" id="gleicher-tag"><span><b>${n} Fristen</b> haben alle denselben Tag (${tagText(g.tag)}), der nicht aus einem Brief stammt.</span><button class="knopf hell klein" data-a="gleich-ansehen" aria-expanded="${!!echt.gleichAuf}">Ansehen</button><button class="knopf hell klein" data-a="gleich-keine">Alle: keine Frist</button><button class="rund klein" data-a="gleich-zu" aria-label="So lassen">${ic('zu')}</button>${echt.gleichAuf ? `<ul>${g.eintraege.map(x => `<li>${esc(x.titel)}</li>`).join('')}</ul>` : ''}</div>`; }
 function vStart(){
-  return `${s.frage ? '' : angefangenZeile() + gleicherTagZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
+  return `${s.frage ? '' : angefangenZeile() + betraegeZeile() + gleicherTagZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
   ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
@@ -979,7 +979,7 @@ const A = {
  farbe: e => fFarbe(e.dataset.ort || 'akte'),
  'farbe-wahl': e => { const wo = e.dataset.ort; farbwahl[wo] = e.dataset.farbe; merkSchreiben(FARBMERK, farbwahl); menueZu(); if (wo === 'akte') farbeAkte(); else fStadt(wo); },
  drucken: () => { menueZu(); fDrucken(); },
- doppelte: () => { menueZu(); fDoppelte(); },
+ doppelte: () => { menueZu(); fDoppelte(); }, betraege: () => { menueZu(); fBetraege(); },
  steuer: () => { menueZu(); fSteuer(); },
  'doppelt-mail': () => { zu(); fRahmen('brain', '#mail'); },
  'doppelt-kalender': () => { zu(); fRahmen('kalender', 'doppelte=1'); },
@@ -1133,7 +1133,7 @@ async function echtLaden1(){
   navZeigen(); if (s.ansicht !== 'baum' && !sprech.an) mainZeigen();
   if (window.PADok && !fehler) PADok.nachtragen(); /* Striche, die ein Abbruch der App liegen ließ (0.9.63) */
   if (T() && liste.length) setTimeout(() => { if (lauf === echtLauf) T().sucheVorbereiten(liste, () => lauf !== echtLauf); }, 1200); /* damit auch das erste „Finden“ gleich antwortet */
-  aehnlichRechnen(); if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
+  aehnlichRechnen(); betraegeEinmal(); if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
 }
 /* Fundstelle am Treffer (Klaus 17.11.): der Satz, in dem es gefunden wurde, mit der Seite. */
 const fundstelle = h => h && h.stelle ? `<small class="stelle">${h.seite ? 'Seite ' + h.seite + ' · ' : ''}${esc(h.stelle)}</small>` : '';
@@ -1187,6 +1187,7 @@ function echtArten(){ const da = new Map(GRUNDARTEN.map(a => [a.toLocaleLowerCas
 function echtStift(d){
   return `<form class="felder estift" data-form="zuordnen" data-id="${esc(d.id)}"><label>Titel <input class="feld" name="titel" value="${esc(echtTitel(d))}" maxlength="200" autocomplete="off" data-stift-titel></label><label>Bereich – auswählen oder neue Kategorie eintippen <input class="feld" name="bereich" list="estift-bereiche" value="${esc(d.category)}" required maxlength="60" autocomplete="off"></label><datalist id="estift-bereiche">${echtBereiche().map(b => `<option value="${esc(b)}">`).join('')}</datalist>
    <label>Art – auswählen oder neue eintippen <input class="feld" name="art" list="estift-arten" value="${esc(notizAngabe(d, 'Art'))}" maxlength="60" autocomplete="off" placeholder="z. B. Rechnung, Brief, Befund"></label><datalist id="estift-arten">${echtArten().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+   <label>Datum <input class="feld" type="date" name="datum" value="${esc(String(d.documentDate || '').slice(0, 10))}"></label>${betragFelder(d)}
    ${zuordnenFelder(d)}<div class="reihe"><button class="knopf gruen" type="submit">Übernehmen</button><button class="knopf hell" type="button" data-a="echt-stift" data-id="${esc(d.id)}">Abbrechen</button></div></form>`;
 }
 /* Vollbild der Vorschau (Klaus 22.11., Bild vom Tablet: „Möglichkeit machen, den Vollbildschirm anzugucken“): eigene Fläche über allem,
@@ -1343,6 +1344,7 @@ function wahlLeiste(alle){
     <small data-echt-wahl-zahl>${n} gewählt</small>
     <button class="knopf hell klein" data-a="echt-angaben" data-echt-angaben ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Angaben ändern</button>
     <button class="knopf gruen klein" data-a="echt-neu-einordnen" data-echt-neu ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Neu einordnen (${n})</button>${schemaKnopf()}
+    <button class="knopf hell klein" data-a="echt-betraege" data-echt-betraege ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Beträge prüfen (${n})</button>
     <button class="knopf hell klein" data-a="text-lesen" data-echt-lesen ${n && !lesen.laeuft ? '' : `aria-disabled="true" data-tipp="${lesen.laeuft ? 'Es wird gerade gelesen' : 'Erst Unterlagen anhaken'}"`}>Text lesen (${n})</button></div>`;
 }
 /* ---------- „Titel an das Schema anpassen (n)“ (0.9.67, wie Familienakte 2.28.141) ----------
@@ -1355,6 +1357,45 @@ function schemaKnopf(){
   const n = schemaWahl().length; return n ? `<button class="knopf hell klein" data-a="echt-schema" data-echt-schema>Titel anpassen (${n})</button>` : '';
 }
 A['echt-schema'] = () => fVorschau(SCHEMA_FENSTER, schemaWahl(), false);
+/* ---------- „Beträge nachrechnen“ (0.9.71) ----------
+   Bis 0.9.70 wurde aus „1624,38“ ohne Tausenderpunkt 624,38. Geprüft wird auf dem Gerät, ohne KI: gespeicherte Beträge gegen den schon gespeicherten Text (Kern des Organizers).
+   Liste vorher → nachher mit der Textstelle, Sicheres angehakt, Übernehmen, Rückgängig; von Hand Geändertes kommt nicht vor. Nach dem Update sagt es eine Zeile auf der Startseite,
+   nur wenn es etwas zu berichtigen gibt; nach dem Ansehen oder × kommt sie nicht wieder. Ebenso nach „Text lesen“: ein Knopf in der Leiste, nie still. */
+const NACHR = 'pa_betraege_geprueft_v1', nachr = {liste:[], gelesen:[], einmal:0, lauf:0, gestartet:false};
+const nachrSicher = l => l.filter(v => v.neu !== null && v.sicher);
+const eur = c => T().betraege.zahl(c) + ' €';
+function nachrFenster(l, stand = ''){
+  const vor = l.filter(v => v.neu !== null).sort((a, b) => Number(b.sicher) - Number(a.sicher)), offen = l.filter(v => v.neu === null); nachr.liste = vor;
+  const stelle = v => { const t = String(v.textstelle || ''), z = v.neu === null ? '' : T().betraege.funde(t).find(f => f.cent === v.neu); return z ? esc(t.slice(0, z.index)) + `<b>${esc(t.slice(z.index, z.ende))}</b>` + esc(t.slice(z.ende)) : esc(t); };
+  const zeile = (v, i) => `<label class="ordzeile nachr" data-nachr-zeile="${esc(v.id)}"><input type="checkbox" class="haken" name="v" value="${i}" ${v.sicher ? 'checked' : ''}><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(v.wort)}: ${eur(v.alt)} → <b class="nachr-neu">${eur(v.neu)}</b></small><small class="nachr-stelle">${v.textstelle ? '„' + stelle(v) + '“' : esc(v.grund)}${v.sicher || !v.textstelle ? '' : ` · <span class="grau">${esc(v.grund)}</span>`}</small></span></label>`;
+  fenster(`${fk('Beträge nachrechnen', stand || (vor.length ? `${vor.length} ${vor.length === 1 ? 'Vorschlag' : 'Vorschläge'}` : ''))}${vor.length ? `<form data-form="nachrechnen"><div class="liste ordliste">${vor.length > 1 ? `<label class="ordzeile"><input type="checkbox" class="haken" data-vorschau-alle ${vor.every(v => v.sicher) ? 'checked' : ''}><span class="mitte"><strong>Alle</strong></span></label>` : ''}${vor.map(zeile).join('')}</div>
+    <div class="reihe"><button class="knopf gruen" type="submit" data-nachr-ok>Übernehmen</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>` : stand ? '' : `<p class="leer" data-nachr-leer>${offen.length ? 'Nichts sicher zu berichtigen.' : 'Alle Beträge passen zum Text.'}</p>`}
+   ${offen.length && !stand ? `<details class="etext" data-nachr-offen ${vor.length ? '' : 'open'}><summary>Bitte selbst ansehen (${offen.length})</summary><div class="liste ordliste">${offen.map(v => `<div class="ordzeile nachr"><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(v.wort)}: ${eur(v.alt)}</small><small class="nachr-stelle">${esc(v.grund)}</small></span><button class="rund klein geist" type="button" data-a="echt-zuordnen" data-id="${esc(v.id)}" aria-label="Berichtigen" data-tipp="Berichtigen">${ic('stift')}</button></div>`).join('')}</div></details>` : ''}`, 'leser');
+}
+async function fBetraege(ids = null){
+  const lauf = ++nachr.lauf, gilt = () => lauf === nachr.lauf && !!document.querySelector('[data-nachr-lauf]');
+  fenster(`${fk('Beträge nachrechnen')}<p class="leer" data-nachr-lauf><span class="denkt"><i class="punkte"><b></b><b></b><b></b></i> <span>Wird geprüft …</span></span></p>`, 'leser');
+  try { const l = await T().betraege.pruefen({ids, abbruch:() => !gilt(), stand:(i, n) => { const o = document.querySelector('[data-nachr-lauf] .denkt>span'); if (o) o.textContent = `Wird geprüft: ${i} von ${n}`; }}); if (gilt()) { betraegeGesehen(); nachrFenster(l); } }
+  catch (e) { if (gilt()) { zu(); toast(fehlerText(e)); } }
+}
+const betraegeGesehen = () => { merkSchreiben(NACHR, 1); nachr.einmal = 0; const o = $('nachrechnen'); if (o) o.remove(); };
+function betraegeZeile(){ const n = nachr.einmal; return n ? `<div class="karte angefangen" id="nachrechnen"><span>Bei <b>${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}</b> stimmt der Betrag nicht</span><button class="knopf gruen klein" data-a="betraege">Ansehen</button><button class="rund klein geist" data-a="betraege-weg" aria-label="Ausblenden" data-tipp="Ausblenden">${ic('zu')}</button></div>` : ''; }
+/* einmal nach dem Update, wenn die Seite ruht; nichts zu berichtigen = nichts zu sehen */
+function betraegeEinmal(){
+  if (nachr.gestartet || !T() || !T().betraege.pruefen || !(echt.liste || []).length || merkLesen(NACHR, 0)) return; nachr.gestartet = true;
+  const los = async () => { if (ord.laeuft || sichLauf.an || lesen.laeuft) return void setTimeout(los, 15000);
+    try { const l = nachrSicher(await T().betraege.pruefen({ids:null})); if (merkLesen(NACHR, 0)) return; nachr.einmal = new Set(l.map(v => v.id)).size; if (!nachr.einmal) return merkSchreiben(NACHR, 1); if (s.ansicht === 'start' && !s.frage && !sprech.an) mainZeigen(); } catch { nachr.gestartet = false; } }; setTimeout(los, 5000);
+}
+async function betraegeNachLesen(ids){ try { nachr.gelesen = (await T().betraege.pruefen({ids})).filter(v => v.neu !== null); leseLeiste(); } catch { /* die Prüfung lässt sich jederzeit selbst starten */ } }
+Object.assign(A, {'betraege-weg':betraegeGesehen, 'betraege-gelesen':() => { const l = nachr.gelesen; A['lesen-weg'](); nachrFenster(l); },
+ 'echt-betraege':() => { const ids = wahlIds(); if (!ids.length) { toast('Erst Unterlagen anhaken.'); return; } fBetraege(ids); }});
+document.addEventListener('submit', async ev => {
+  const f = ev.target; if (f.dataset.form !== 'nachrechnen') return; ev.preventDefault(); const k = f.querySelector('button[type=submit]'); if (k.disabled) return;
+  const wahl = [...f.querySelectorAll('input[name=v]:checked')].map(i => nachr.liste[+i.value]).filter(Boolean); if (!wahl.length) { toast('Nichts angehakt.'); return; } k.disabled = true; const fertig = arbeitet('Speichert …');
+  try { const r = await T().betraege.nachrechnen(wahl); zu(); vbz.plaene = []; vbz.einzeln = false; vbz.fertig = {n:r.n, rueck:{felder:[], titel:[], abs:{}, betraege:r.rueck}, wort:'berichtigt'}; await echtLaden(); vorbildZeigen();
+    if (r.anders.length) toast(`${r.anders.length} inzwischen anders – nicht geändert.`); else if (r.steuer) toast('Auch in der Steuermappe berichtigt.'); }
+  catch (e) { k.disabled = false; toast(fehlerText(e)); } finally { fertig(); }
+});
 /* ---------- „Text lesen (n)“ (0.9.64): Text für Unterlagen, die schon in der Akte liegen ----------
    Läuft weiter, während man in der Akte arbeitet; die Leiste unten zeigt, wo es steht, und hält an. Die Datei selbst bleibt unverändert. */
 const lesen = {laeuft:false, halt:null, text:'', fertig:''};
@@ -1369,22 +1410,22 @@ function fTextLesen(ids){
 }
 A['text-lesen'] = e => { const ids = e.dataset.id ? [e.dataset.id] : wahlIds(); if (!ids.length) { toast('Erst Unterlagen anhaken.'); return; } fTextLesen(ids); };
 A['lesen-halt'] = () => { if (lesen.halt) lesen.halt.abort(); lesen.text = 'Wird angehalten …'; leseLeiste(); };
-A['lesen-weg'] = () => { lesen.fertig = ''; leseLeiste(); };
+A['lesen-weg'] = () => { lesen.fertig = ''; nachr.gelesen = []; leseLeiste(); };
 function leseLeiste(){
   let l = $('leseleiste'); const t = lesen.laeuft ? lesen.text : lesen.fertig;
   if (!t) { if (l) l.remove(); return; }
-  if (!l) { l = document.createElement('div'); l.id = 'leseleiste'; l.className = 'stapelleiste'; l.setAttribute('role', 'status'); l.innerHTML = '<span></span><button class="knopf hell klein"></button>'; document.body.appendChild(l); }
-  l.firstChild.textContent = t; l.classList.toggle('fertig', !lesen.laeuft); const k = l.lastChild, w = lesen.laeuft ? 'Anhalten' : 'Schließen'; if (k.textContent !== w) { k.textContent = w; k.dataset.a = lesen.laeuft ? 'lesen-halt' : 'lesen-weg'; }
+  if (!l) { l = document.createElement('div'); l.id = 'leseleiste'; l.className = 'stapelleiste'; l.setAttribute('role', 'status'); l.innerHTML = '<span></span><button class="knopf gruen klein" data-a="betraege-gelesen" hidden></button><button class="knopf hell klein"></button>'; document.body.appendChild(l); }
+  l.firstChild.textContent = t; l.classList.toggle('fertig', !lesen.laeuft); { const b = l.children[1], n = lesen.laeuft ? 0 : new Set(nachr.gelesen.map(v => v.id)).size; b.hidden = !n; b.textContent = n === 1 ? 'Betrag prüfen' : `Beträge prüfen (${n})`; } const k = l.lastChild, w = lesen.laeuft ? 'Anhalten' : 'Schließen'; if (k.textContent !== w) { k.textContent = w; k.dataset.a = lesen.laeuft ? 'lesen-halt' : 'lesen-weg'; }
 }
 document.addEventListener('submit', async ev => {
   const f = ev.target; if (f.dataset.form !== 'text-lesen') return; ev.preventDefault(); if (lesen.laeuft) return;
   const ids = f.dataset.ids.split(' '), sprache = f.sprache.value, neu = !!(f.neu && f.neu.checked); f.dataset.fertig = '1'; zu();
-  lesen.laeuft = true; lesen.halt = new AbortController(); lesen.fertig = ''; lesen.text = `Text lesen · 1 von ${ids.length}`; leseLeiste(); mainZeigen(); let r = null; const hg = hintergrund('lesen', 'Private Akte liest Text', () => A['lesen-halt']());
+  lesen.laeuft = true; nachr.gelesen = []; lesen.halt = new AbortController(); lesen.fertig = ''; lesen.text = `Text lesen · 1 von ${ids.length}`; leseLeiste(); mainZeigen(); let r = null; const hg = hintergrund('lesen', 'Private Akte liest Text', () => A['lesen-halt']());
   try { r = await T().textNachlesen(ids, {sprache, neu, signal:lesen.halt.signal, schritt:s => { if (lesen.halt.signal.aborted) return; lesen.text = `Text lesen · ${s.nr} von ${s.von} · ${s.titel}${s.seiten > 1 && s.seite ? ` · Seite ${s.seite} von ${s.seiten}` : ''}`; leseLeiste(); hg.stand(`${s.nr} von ${s.von}`, s.nr - 1, s.von); }}); }
   catch { /* unten gemeldet */ } finally { hg.ende(); }
   const n = r ? r.gelesen.length + r.teilweise.length : 0; lesen.laeuft = false; lesen.halt = null;
   lesen.fertig = !r ? 'Das Lesen ging nicht. Bitte noch einmal versuchen.' : [`${r.angehalten ? 'Angehalten' : '✓ Fertig'} · Text bei ${n} von ${ids.length} gelesen`, r.gleich.length && `${r.gleich.length} ${r.gleich.length === 1 ? 'hatte' : 'hatten'} schon Text`, r.teilweise.length && `${r.teilweise.length} nur zum Teil`, r.ohne.length && `${r.ohne.length} ohne lesbaren Text`, r.fehler.length && `${r.fehler.length} nicht lesbar`].filter(Boolean).join(' · ');
-  leseLeiste(); await echtLaden().catch(() => {}); if (s.ansicht === 'start') mainZeigen();
+  leseLeiste(); await echtLaden().catch(() => {}); if (s.ansicht === 'start') mainZeigen(); if (n) await betraegeNachLesen([...r.gelesen, ...r.teilweise]);
 });
 const wahlReihe = d => `<div class="ewahl-zeile"><input type="checkbox" class="haken" data-echt-wahl value="${esc(d.id)}" ${echt.wahl.has(d.id) ? 'checked' : ''} aria-label="${esc(echtTitel(d))} wählen">${echtReihe(d)}</div>`;
 const wahlListe = () => echtSortiert((echt.liste || []).filter(echtImKnoten));
@@ -1466,6 +1507,38 @@ function zuordnenFelder(d = null){
    <fieldset class="zuordnen"><legend>Akte</legend><div class="chips">${ak.akten.map(a => haken('za', a.id, a.titel + (a.person ? ' · ' + personName(a.person) : ''), b.akten.includes(a.id))).join('')}<input class="feld schmal" name="za_neu" placeholder="neue Akte, darf leer bleiben" maxlength="120" autocomplete="off"></div></fieldset>
    <label>Absender <input class="feld" name="zabs" list="za-absender" value="${esc(abs)}" maxlength="120" autocomplete="off" placeholder="darf leer bleiben"></label><datalist id="za-absender">${ak.absender.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
 }
+/* Beträge im Stift (0.9.71): je Betrag Rolle und Zahl, der Punkt links sagt, welcher der Hauptbetrag ist; daneben der erkannte Text, ein Tipp auf einen Betrag darin
+   setzt ihn ins gewählte Feld. Das verborgene Feld „zb“ trägt den ganzen Stand – so überstehen auch dazugelegte Zeilen ein Neuzeichnen und das Weglegen der App. */
+const zbStand = l => JSON.stringify(l.map(b => ({r:b.rolle, t:T().betraege.zahl(b.cent), h:!!b.haupt})));
+const zbReihe = (x, i) => `<div class="zb-reihe" data-zb-reihe${x.fremd ? ' data-fremd' : ''}><label class="zb-haupt" data-tipp="Hauptbetrag"><input type="radio" name="zb_h" value="${i}" ${x.h ? 'checked' : ''} aria-label="Das ist der Hauptbetrag"></label>
+   <select class="feld" name="zb_r" aria-label="Wofür">${T().betraege.rollen.map(([k, w]) => `<option value="${esc(k)}" ${k === x.r ? 'selected' : ''}>${esc(w)}</option>`).join('')}${T().betraege.rollen.some(([k]) => k === x.r) ? '' : `<option value="${esc(x.r)}" selected>${esc(x.r)}</option>`}</select>
+   <span class="zb-zahl"><input class="feld" name="zb_t" inputmode="decimal" value="${esc(x.t)}" maxlength="20" autocomplete="off" placeholder="0,00" aria-label="Betrag in Euro">€</span>
+   <button class="rund klein geist" type="button" data-a="zb-weg" aria-label="Betrag entfernen" data-tipp="Betrag entfernen">${ic('muell')}</button></div>`;
+const zbText = t => { let aus = '', i = 0; for (const f of T().betraege.funde(t)) { if (f.index < i) continue; aus += esc(t.slice(i, f.index)) + `<button type="button" class="zb-tipp" data-a="zb-tipp" data-cent="${f.cent}">${esc(t.slice(f.index, f.ende))}</button>`; i = f.ende; } return aus + esc(t.slice(i)); };
+function betragFelder(d){
+  const B = T() && T().betraege; if (!B || !B.rollen) return ''; const stand = zbStand(B.von(d)), t = d.textAuszug ? T().lesbarerText(d.originalName || '', d.textAuszug).replace(/\r/g, '') : '', l = JSON.parse(stand), an = new Set(B.von(d).map(b => String(b.cent))), im = new Set(B.funde(t).map(f => f.cent)); if (im.size) l.forEach(x => { x.fremd = !im.has(B.cent(x.t)); });
+  return `<fieldset class="zuordnen zbetraege" data-zb><legend>Beträge</legend><input type="text" name="zb" value="${esc(stand)}" hidden><div class="zb-spalten"><div><div class="zb-reihen">${l.map(zbReihe).join('')}</div><button class="knopf hell klein" type="button" data-a="zb-dazu">${ic('plus')} Betrag</button></div>
+   ${t ? `<details class="etext" ${innerWidth >= 900 ? 'open' : ''}><summary>Erkannter Text</summary><div class="zb-lesen">${zbText(t).replace(/data-cent="(\d+)"/g, (m, c) => an.has(c) ? m + ' data-an="1"' : m)}</div></details>` : ''}</div></fieldset>`;
+}
+const zbLage = f => [...f.querySelectorAll('[data-zb-reihe]')].map(z => ({r:z.querySelector('[name=zb_r]').value, t:z.querySelector('[name=zb_t]').value, h:z.querySelector('[name=zb_h]').checked}));
+function zbMerken(f){ const l = zbLage(f), an = new Set(l.map(x => String(T().betraege.cent(x.t)))); f.zb.value = JSON.stringify(l); f.querySelectorAll('.zb-tipp').forEach(b => { if (an.has(b.dataset.cent)) b.dataset.an = '1'; else delete b.dataset.an; });
+  const im = new Set([...f.querySelectorAll('.zb-tipp')].map(b => b.dataset.cent)); f.querySelectorAll('[data-zb-reihe]').forEach((z, i) => { const c = T().betraege.cent(l[i].t); z.toggleAttribute('data-fremd', !!im.size && !!c && !im.has(String(c))); }); /* steht so nicht im Text: gelb */
+  const dazu = f.querySelector('[data-a=zb-dazu]'); if (dazu) dazu.hidden = l.length >= 12; }
+function zbAufbauen(f, l){ if (!l) { try { l = JSON.parse(f.zb.value); } catch { return; } } if (l.length && !l.some(x => x.h)) l[0].h = true; f.querySelector('.zb-reihen').innerHTML = l.map(zbReihe).join(''); zbMerken(f); }
+const zbWaehlen = z => { z.parentElement.querySelectorAll('[data-zb-an]').forEach(x => x.removeAttribute('data-zb-an')); z.setAttribute('data-zb-an', ''); };
+document.addEventListener('focusin', ev => { const z = ev.target.closest && ev.target.closest('[data-zb-reihe]'); if (z) zbWaehlen(z); });
+for (const was of ['input', 'change']) document.addEventListener(was, ev => { const f = ev.target.closest && ev.target.closest('[data-zb]') && ev.target.form; if (f && ev.target.name !== 'zb') zbMerken(f); });
+A['zb-dazu'] = e => { const f = e.closest('form'), l = zbLage(f); l.push({r:l.length ? 'sonstiges' : 'betrag', t:'', h:!l.length}); zbAufbauen(f, l); const z = [...f.querySelectorAll('[data-zb-reihe]')].pop(); zbWaehlen(z); z.querySelector('[name=zb_t]').focus({preventScroll:true}); };
+A['zb-weg'] = e => { const f = e.closest('form'), i = [...f.querySelectorAll('[data-zb-reihe]')].indexOf(e.closest('[data-zb-reihe]')); zbAufbauen(f, zbLage(f).filter((_, j) => j !== i)); };
+A['zb-tipp'] = e => { const f = e.closest('form'); if (!f.querySelector('[data-zb-reihe]')) zbAufbauen(f, [{r:'betrag', t:'', h:true}]); const z = f.querySelector('[data-zb-an]') || f.querySelector('[name=zb_h]:checked')?.closest('[data-zb-reihe]') || f.querySelector('[data-zb-reihe]');
+  zbWaehlen(z); z.querySelector('[name=zb_t]').value = T().betraege.zahl(+e.dataset.cent); zbMerken(f); };
+/* null = nichts geändert. Nur was sich ändert, gilt als von Hand (quelle „du“). */
+function zbLesen(f, d){
+  if (!f.zb || f.zb.value === f.zb.defaultValue) return null; const B = T().betraege, alt = B.von(d), l = [];
+  for (const x of zbLage(f)) { if (!x.t.trim()) continue; const cent = B.cent(x.t); if (!cent) throw new Error(`„${x.t.trim()}“ ist kein Betrag. So geht es: 1.624,38`);
+    const war = alt.find(b => b.rolle === x.r && b.cent === cent && !!b.haupt === x.h); l.push(war || {rolle:x.r, cent, quelle:'du', sicher:true, ...(x.h ? {haupt:true} : {})}); }
+  return l;
+}
 /* Eine neue Person nur, wenn es sie noch nicht gibt (0.9.69): passt der Name zu genau einer („Max Mustermann“ / „Max Peter Mustermann“), ist sie es; ist es nicht eindeutig, wird gefragt. null = neu anlegen. */
 async function personKlaeren(name, f){
   const g = await T().akten.personGleich(name); if (g.art === 'neu') return null;
@@ -1500,12 +1573,14 @@ function zuordnenDiff(f, soll){
 async function stiftSpeichern(f){
   const id = f.dataset.id, d = (echt.liste || []).find(x => x.id === id);
   if (!d || !T().vorbild) { await zuordnenSpeichern(f, id); return; }
+  const betr = zbLesen(f, d), tag = f.datum && f.datum.value !== f.datum.defaultValue ? f.datum.value || null : undefined; /* zuerst: ein unlesbarer Betrag hält alles an */
   const V = T().vorbild, soll = await zuordnenLesen(f), hand = [];
   const titelNeu = feldNeu(f.titel) ? eins(f.titel.value) : '', titelAlt = echtTitel(d), diff = zuordnenDiff(f, soll);
   const absNeu = diff.absender || '', artNeu = feldNeu(f.art) ? eins(f.art.value) : '', bNeu = feldNeu(f.bereich) ? echtBereich(f.bereich.value) : '';
   if (absNeu) hand.push({id, feld:'absender', wert:absNeu});
   if (artNeu) hand.push({id, feld:'art', wert:artNeu});
   if (diff.personenDazu.length && soll.personen.length === 1) hand.push({id, feld:'person', wert:soll.personen[0]});
+  if (betr || tag !== undefined) { const r = await T().betraege.setzen([{id, ...(betr ? {betraege:betr} : {}), ...(tag !== undefined ? {datum:tag} : {})}]); if (r.steuer) toast('Auch in der Steuermappe berichtigt.'); }
   if (hand.length) await V.setzen(hand, undefined, {personDazu:true}); // die anderen Personen regelt zuordnenDiff
   if (bNeu) { await T().bereichSetzen(id, bNeu); hand.push({id, feld:'bereich', wert:bNeu}); }
   await T().akten.zuordnenAendern(id, diff);
@@ -1518,7 +1593,7 @@ async function stiftSpeichern(f){
 }
 function fZuordnen(id){
   const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
-  fenster(`${fk('Einordnen', esc(echtTitel(d)))}<form class="felder" data-form="zuordnen" data-id="${esc(d.id)}">${zuordnenFelder(d)}<button class="knopf gruen voll" type="submit">Speichern</button></form>`);
+  fenster(`${fk('Einordnen', esc(echtTitel(d)))}${echtStift(d)}`, 'leser');
 }
 function fPersonNeu(){ fenster(`${fk('Person anlegen')}<form class="felder" data-form="person-neu"><label>Name <input class="feld" name="name" required maxlength="120" autocomplete="off"></label><label>Rolle <input class="feld" name="rolle" maxlength="80" placeholder="z. B. ich, Partnerin, Kind" autocomplete="off"></label><button class="knopf gruen voll" type="submit">Anlegen</button></form>`); }
 function fAkteNeu(){
@@ -2420,7 +2495,7 @@ function tippSetzen(wo, m){
   if (!wo) return; const formen = new Map([...wo.querySelectorAll('form[data-form]')].map(f => [tippKey(f), f]));
   for (const {k, felder} of m) { const f = formen.get(k); if (!f) continue;
     for (const x of felder) { const gleich = tippFelder(f).filter(e => e.name === x.n), e = x.hak ? gleich.find(y => y.value === x.wert) : gleich[x.nr]; if (!e) continue;
-      if (x.neu) { if (x.hak) e.checked = x.an; else e.value = x.wert; }
+      if (x.neu) { if (x.hak) e.checked = x.an; else e.value = x.wert; if (x.n === 'zb') zbAufbauen(f); }
       if (x.marke) { e.focus({preventScroll:true}); try { if (x.marke[0] !== null) e.setSelectionRange(x.marke[0], x.marke[1]); } catch { /* Feld ohne Schreibmarke */ } } } }
 }
 const tippFertig = wo => { for (const f of (wo || document).querySelectorAll('form[data-form]')) f.dataset.fertig = '1'; };

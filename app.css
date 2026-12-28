@@ -487,6 +487,17 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .vbinhalt .leer{color:#ddd}
 .evorschau{display:grid;gap:8px;margin-top:8px}.evorschau canvas,.evorschau img{width:100%;height:auto;border:1px solid #e3e8ea;border-radius:8px}
 .etext{margin-top:8px;font-size:13px}.etext summary{cursor:pointer;color:var(--muted)}.etext pre{white-space:pre-wrap;max-height:260px;overflow:auto;font:inherit;margin:6px 0 0}
+/* Beträge im Stift (0.9.71) */
+.fenster .estift{margin:0;padding:0;border:0}
+.zbetraege{container-type:inline-size}.zb-spalten{display:grid;gap:8px}.zb-spalten>*{min-width:0}@container (min-width:640px){.zb-spalten{grid-template-columns:minmax(300px,2fr) 3fr;gap:14px}.zb-spalten .etext{margin-top:0}}
+.zb-reihen{display:grid;gap:4px;margin:2px 0 6px}.zb-reihe{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(88px,.9fr) auto;gap:4px;align-items:center;border-radius:10px;padding:2px}
+.zb-reihe .rund{width:28px;height:28px;min-height:28px}.zb-reihe .rund .icon{width:16px;height:16px}@container (max-width:339px){.zb-reihe .feld{padding-left:6px;padding-right:4px;font-size:13px}.zb-reihe select.feld{padding-right:0}}
+.zb-reihe[data-fremd] .zb-zahl .feld{border-color:var(--amber);background:var(--ambersoft)}
+.zb-reihe[data-zb-an]{background:var(--tealsoft)}.zb-reihe .feld{min-width:0;width:100%;margin:0}.zb-zahl{display:flex;align-items:center;gap:4px;font-size:13px}.zb-zahl .feld{text-align:right;font-variant-numeric:tabular-nums}
+.felder .zb-haupt{display:grid;place-items:center;min-width:28px;min-height:32px;cursor:pointer}.zb-haupt input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
+.zb-lesen{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin:6px 0 0;padding:6px 8px;border:1px solid var(--line);border-radius:10px;line-height:1.7;color:var(--ink)}
+.nachr b{font-weight:700}.nachr-neu{color:var(--teal)}.ordzeile .nachr-stelle{overflow-wrap:anywhere}
+.zb-tipp{font:inherit;color:var(--teal);font-weight:600;background:var(--tealsoft);border:0;border-radius:6px;padding:3px 6px;cursor:pointer}.zb-tipp[data-an]{background:var(--teal);color:#fff}
 .rot{color:#c0392b}
 .elistekopf{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;min-width:0}
 .elistekopf .epfeil{width:16px;display:inline-flex}.elistekopf .epfeil .icon{transition:transform .15s}.elistekopf[aria-expanded=true] .epfeil .icon{transform:rotate(90deg)}

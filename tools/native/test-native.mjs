@@ -53,7 +53,7 @@ soll('nur Internet, Kamera, Kalender, Updates und die von Private Brain Pro', JS
   const pbr = [...pbm.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]).filter((r) => r !== 'android.permission.REQUEST_INSTALL_PACKAGES');
   soll('Rechte von Private Brain Pro stehen in dessen Manifest (keins erfunden)', JSON.stringify(PB_RECHTE) === JSON.stringify(pbr.filter((r) => r !== 'android.permission.INTERNET').sort()), pbr.join());
   soll('Hintergrunddienst von Private Brain Pro angemeldet', manifest.includes('android:name="de.familyprojekt.hintergrund.ProHintergrundDienst"')); }
-soll('Stapel prüfen: Dauer-Meldung (ArbeitDienst der Familienakte) angemeldet, Plugin in der MainActivity', manifest.includes('android:name="de.familyprojekt.familienakte.ArbeitDienst"') && lies('android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java').includes('registerPlugin(de.familyprojekt.familienakte.FamilienakteArbeitPlugin.class)'));
+soll('Stapel prüfen: läuft über die gemeinsame Hintergrundaufgabe weiter (Baustein in der Seite, kein zweiter Dienst), Meldung „fertig“ in der MainActivity', /<script src="\.\.\/\.\.\/\.\.\/native\/pro-hintergrund\.js"><\/script>[\s\S]*rahmen\/stapel\/stapel\.js/.test(lies('rahmen/stapel/index.html')) && !manifest.includes('ArbeitDienst') && lies('android/app/src/main/java/de/familyprojekt/privateakte/MainActivity.java').includes('registerPlugin(de.familyprojekt.familienakte.FamilienakteArbeitPlugin.class)'));
 soll('keine Android-Sicherung des App-Speichers, kein Klartext-Netz', manifest.includes('android:allowBackup="false"') && manifest.includes('android:usesCleartextTraffic="false"'));
 
 console.log('Gerätezugriffe aus den Klonen');

@@ -43,6 +43,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## 0.9.71 (26.12.2026, HS-NEU) – Zweig `claude/pa-0971`, Fassung 0.9.71 (Code 161), nicht ausgegeben
 
+- **Beträge (28.12.2026, Zweig `claude/pa-0971-betraege`):** aus „1624,38“ ohne Tausenderpunkt wurde im gemeinsamen Kern 624,38. **Regel: Beträge liest nur der Kern des Organizers** (`centAus`, `textFunde`, `betragFunde` aus
+  `klone/datei-organizer/lib/betraege.ts`, Klon 0.4.64 @ `518f46a`), nie ein eigenes Muster. **Stift** (`echtStift`, überall derselbe, auch „Einordnen“ im Fenster): Beträge mit Rolle, Hauptbetrag, dazulegen, entfernen, dazu das Datum; der erkannte Text steht
+  daneben, ein Tipp auf einen Betrag darin setzt ihn ein; gelb = steht so nicht im Text. Geschrieben in einem Zug (`src/betraege.ts` `setzen`): Dokument, Notiz (`Betrag:`/`Beträge:`), Protokoll „Beträge geändert“; Geändertes trägt
+  quelle „du“. KI (`kisort.fertig`), Organizer (Klon und `nachtragen`) und Nachrechnen überschreiben es nicht; auch „Rückgängig“ beim Einordnen dreht die Beträge in der Notiz nicht zurück. Stand der falsche Betrag genauso in der Steuermappe,
+  zieht er dort mit. Die Steuermappe gibt jetzt Beträge mit Rolle an BookLedgerPro weiter (fehlte bis 0.9.70). Die Suche findet „1624,38“ und „1.624,38“. **Nachrechnen** (Menü ⋯ „Beträge“, Auswahl „Beträge prüfen“): `T().betraege.pruefen` rechnet in
+  Stücken von 40 ms mit den Regeln der Familienakte (`lib/betraege-nachrechnen.ts` im Klon), Liste vorher → nachher, Sicheres angehakt, Rückgängig; einmal nach dem Update eine Zeile auf der Startseite, nur bei sicheren Funden
+  (`pa_betraege_geprueft_v1`); nach „Text lesen“ ein Knopf in der Leiste. Proben `betraege-0971` 39 (GEGEN=1–4), `nachrechnen-0971` 25 (GEGEN=1–5), CI-Teil `betraege`. Fotos `docs/vorschau/betraege-0971/`. Nicht am Gerät.
 - **⛔ Datei-Organizer 0.4.62 (Klon @ `f9a1c63`), Datenverlust in der Liste:** endete die App kurz nach dem Trennen hart, fehlten Briefe in der Liste, der Scan galt als fertig, und das Aufräumen löschte ihre Dateien (nachgestellt an der ausgegebenen 0.9.70, im Rahmen
   der Akte; die Originale blieben). Jetzt steht erst die Liste, dann gilt der Scan als erledigt. Was ohne Eintrag daliegt, bleibt und wird genannt („getrennte Briefe aus …“).
 - **Regel: wer die Liste des Organizers von außen leert, sagt, dass es Absicht war.** „Akte leeren“ merkt die Briefe in `pa_do-briefe-weg-v1` und vergisst die Stapel-Merker (`organizerBriefeWeg` in `app.js`); sonst fragte der Organizer danach „Fehlt dir etwas?“.
