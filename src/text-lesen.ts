@@ -104,7 +104,9 @@ function istLeer(c: HTMLCanvasElement) {
   for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 20 && d[i] + d[i + 1] + d[i + 2] < 690) return false;
   return true;
 }
-export type Gelesen = { text: string; art: "textebene" | "erkannt" | "gemischt" | ""; /** Seiten, die sich nicht lesen ließen */ offen: number };
+/** Zwischen zwei Seiten steht ein Seitenvorschub (0.9.72, wie im vollen Text der Familienakte): so weiß die Akte später, welcher Text zu welcher Seite gehört. Er zählt als Leerraum. */
+export const SEITENWECHSEL = "\n\f\n";
+export type Gelesen = { text: string; art: "textebene" | "erkannt" | "gemischt" | ""; /** Seiten, die sich nicht lesen ließen */ offen: number; /** Text je Seite (0.9.72), für das Ordnen der Seiten */ seiten?: string[] };
 /** `sprache` nur für die Texterkennung; `signal` hält zwischen zwei Seiten an (dann Fehler „LESEN_ANGEHALTEN“, nichts Halbes); `schritt` meldet die Seite. */
 export type LeseWahl = { sprache?: LeseSprache; signal?: AbortSignal; schritt?: (seite: number, von: number) => void };
 /** Gelesener Text und woher er kommt: „textebene“ (PDF mit Text), „erkannt“ (Texterkennung), „gemischt“ (beides, je Seite), „“ (nichts gelesen). */
@@ -133,10 +135,10 @@ export async function textLesen(datei: File, wahl: LeseWahl = {}): Promise<Geles
     halt();
     const kern = (x: string) => x.toLocaleLowerCase("de").replace(/[^\p{L}\p{N}]/gu, "");
     // Erkanntes und die kurze Textzeile derselben Seite (Stempel, Seitenzahl) gehören beide dazu – die Zeile nur, wenn sie nicht schon miterkannt ist
-    const seiten = ebene.map((e, i) => !erkannt[i] ? e : !e || kern(erkannt[i]).includes(kern(e)) ? erkannt[i] : `${erkannt[i]}\n${e}`), text = sauber(seiten.filter(Boolean).join(gelesen ? "\n\n" : "\n"));
+    const seiten = ebene.map((e, i) => !erkannt[i] ? e : !e || kern(erkannt[i]).includes(kern(e)) ? erkannt[i] : `${erkannt[i]}\n${e}`), text = sauber(seiten.length > 1 && !(globalThis as { __seitenOhneWechsel?: boolean }).__seitenOhneWechsel ? seiten.join(SEITENWECHSEL) : seiten.filter(Boolean).join(gelesen ? "\n\n" : "\n"));
     if (!text && fehler) throw fehler;
     const ausEbene = ebene.some((e, i) => e.length >= SEITE_LEER && !erkannt[i]);
-    return { text, art: !text ? "" : gelesen ? ausEbene ? "gemischt" : "erkannt" : "textebene", offen };
+    return { text, art: !text ? "" : gelesen ? ausEbene ? "gemischt" : "erkannt" : "textebene", offen, seiten };
   } finally { await pdf.destroy(); }
 }
 /** Textebene in Zeilen, wie sie auf dem Papier stehen (0.9.69, Kassenbons vom Dokumentenscanner): Stücke auf gleicher Höhe gehören zusammen, von links nach

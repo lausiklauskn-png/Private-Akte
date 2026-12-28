@@ -5,15 +5,18 @@
 //   aendern: Titel in der Akte geändert → bei Google ändert sich nur der Titel (Ort, Beschreibung bleiben), keine Rückfrage zur eigenen Änderung
 // GEGEN=1: Stand von 0.9.61 (alle Folgen mit einer Kennung, Schalter __kalenderSerieAlt) → rot. GEGEN=2: beim Anbieter bleibt nur, was die Akte schickt (Wirkung des PUT von 0.9.61) → rot.
 //   fragen: hier und beim Anbieter geändert → Meldung mit „Jetzt entscheiden“, im Kalender und in der Akte. GEGEN=3: ohne den Knopf (Stand 0.9.62) → rot. PA_FOTOS=1 → docs/vorschau/kalender-frage-0963/
+// Rot in den letzten Tagen eines Monats (bis 0.9.71, 28.12.2026): der Kalender zeigt den laufenden Monat, „Urlaub“ in fünf Tagen lag im nächsten – die Probe fand den Eintrag zum Abhaken nicht.
+//   Jetzt steht beim Abhaken und Ändern die Ansicht mit allen Terminen offen, und die Probe läuft an zwei festen Tagen: mitten im Monat und am vorletzten Tag. HEUTE=JJJJ-MM-TT wählt einen anderen, HEUTE=jetzt den echten.
 // Vorher: python3 -m http.server 8765; dann node tests/kalender-serie-0962.cjs
 const { chromium } = require('playwright'); const BASIS = process.env.BASIS || 'http://localhost:8765/', GEGEN = process.env.GEGEN || '', FOTOS = process.env.PA_FOTOS && require('path').join(__dirname, '../docs/vorschau/kalender-frage-0963'); if (FOTOS) require('fs').mkdirSync(FOTOS, { recursive:true });
 let gruen = 0; const rot = []; const soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok ? '' : ` – ${String(typeof mehr === 'string' ? mehr : JSON.stringify(mehr)).slice(0, 700)}`}`); };
-const tag = (n, h = 10) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d; };
+const TAGE = process.env.HEUTE ? [process.env.HEUTE] : ['2026-11-10', '2026-12-30']; let JETZT = 0; const uhrzeit = () => new Date(JETZT ? JETZT + performance.now() : Date.now());
+const tag = (n, h = 10) => { const d = uhrzeit(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d; };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 async function lauf(b, art, was) {
   const ctx = await b.newContext({ viewport:{ width:1280, height:1000 }, serviceWorkers:'block', locale:'de-DE' });
   const G = { nr:1, ev:new Map(), log:[], put:[] };
-  const setz = (id, e) => G.ev.set(id, { id, status:'confirmed', ...e, updated:new Date().toISOString(), v:++G.nr });
+  const setz = (id, e) => G.ev.set(id, { id, status:'confirmed', ...e, updated:uhrzeit().toISOString(), v:++G.nr });
   const mk = (t, n, h) => ({ summary:t, start:{ dateTime:tag(n,h).toISOString() }, end:{ dateTime:tag(n,h+1).toISOString() } });
   setz('e1', { ...mk('Zahnarzt', 2, 10), description:'Bitte Bonusheft mitbringen', location:'Musterweg 1' }); setz('e2', mk('Elternabend', 3, 19)); setz('e3', { summary:'Urlaub', start:{ date:iso(tag(5)) }, end:{ date:iso(tag(8)) } });
   setz('alt', mk('Gestern', -1, 9));
@@ -35,8 +38,9 @@ async function lauf(b, art, was) {
     if (art === 'geraet') window.Capacitor = { isNativePlatform:() => true, getPlatform:() => 'android', Plugins:{ FamilienakteKalender:{ zustand:async () => ({ erlaubt:true }), erlauben:async () => ({ erlaubt:true }), kalender:async () => ({ kalender:[{ id:'k1', name:'Probe' }] }), lesen:a => window.__geraet('lesen', a), schreiben:a => window.__geraet('schreiben', a), entfernen:a => window.__geraet('entfernen', a) } } };
     window.open = u => { const st = new URL(u).searchParams.get('state'); setTimeout(() => { const k = new BroadcastChannel('familienakte-kalender-anmeldung'); k.postMessage({ state:st, accessToken:'erfunden', expiresIn:'3600', code:null, error:null }); k.close(); }, 50); return { close(){} }; };
     if (!localStorage.getItem('familienakte-kalender-v1')) localStorage.setItem('familienakte-kalender-v1', JSON.stringify({ anbieter:art, kalenderId:'k1', kalenderName:'Probe', erinnerungen:[], einlesen:{ an:true, kalender:[{ id:'k1', name:'Probe' }], staende:{} } })); }, art);
+  if (JETZT) await ctx.clock.install({ time:uhrzeit() });
   const p = await ctx.newPage(); p.setDefaultTimeout(15000); const fehler = []; p.on('pageerror', e => fehler.push(e.message));
-  const auf = async () => { await p.goto(BASIS + 'rahmen/kalender/index.html'); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]'); await p.waitForTimeout(800); };
+  const auf = async () => { await p.goto(BASIS + 'rahmen/kalender/index.html?alle=1'); await p.waitForSelector('[data-mein-kalender] [data-mk-neu]'); await p.waitForTimeout(800); };
   const reg = () => p.evaluate(async () => { const t = window.__reg = window.__reg || null; const d = await navigator.storage.getDirectory(); const aus = []; const geh = async o => { for await (const e of o.values()) { if (e.kind === 'directory') { if (e.name !== 'Sicherungen') await geh(e); } else if (/register.*\.json$|index.*\.json$/i.test(e.name)) { try { const j = JSON.parse(await (await e.getFile()).text()); if (j.records) aus.push(j); } catch {} } } }; await geh(d); const r = aus.sort((a, b) => (b.revision || 0) - (a.revision || 0))[0]; return (r?.records || []).filter(x => x.recordType === 'deadline').map(x => ({ id:x.id, stand:x.status, tag:x.data.dueAt, titel:x.data.title, weg:!!x.data.geloeschtAm, eintrag:x.data.kalenderQuelle?.eintragId })).sort((a, b) => a.tag.localeCompare(b.tag) || a.titel.localeCompare(b.titel)); });
   const holen = async () => { if (!await p.locator('[data-kalender-karte] [data-kalender-abgleichen]').isVisible().catch(() => false)) { await p.evaluate(() => localStorage.setItem('pa_kal_kaesten_v1', JSON.stringify({ verbinden:true }))); await auf(); } };
   await auf(); await holen();
@@ -80,5 +84,5 @@ async function lauf(b, art, was) {
   }
   soll(`${N}: keine Seitenfehler`, !fehler.length, fehler.join(' | ')); await ctx.close();
 }
-(async () => { const b = await chromium.launch(); await Promise.all([['geraet', 'serie'], ['google', 'serie'], ['geraet', 'einzeln'], ['google', 'einzeln'], ['google', 'aendern'], ['geraet', 'fragen']].map(async ([a, w]) => { try { await lauf(b, a, w); } catch (e) { soll(`${a}, ${w} läuft durch`, false, e.message.slice(0, 300)); } }));
+(async () => { const b = await chromium.launch(); for (const heute of TAGE) { JETZT = heute === 'jetzt' ? 0 : new Date(`${heute}T11:00:00`).getTime() - performance.now(); console.log(`— Heute ist ${heute}`); await Promise.all([['geraet', 'serie'], ['google', 'serie'], ['geraet', 'einzeln'], ['google', 'einzeln'], ['google', 'aendern'], ['geraet', 'fragen']].map(async ([a, w]) => { try { await lauf(b, a, w); } catch (e) { soll(`${a}, ${w} läuft durch`, false, e.message.slice(0, 300)); } })); }
   await b.close(); console.log(`Kalender holen: ${gruen} grün · ${rot.length} ROT`); process.exit(rot.length ? 1 : 0); })();

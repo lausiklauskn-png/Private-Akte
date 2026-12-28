@@ -5,11 +5,13 @@ import { istTag, tagPlus } from "./rechnen.ts";
 export type Zahlart = "bar" | "karte" | "gemischt" | "";
 export type Bon = { istBon: boolean; cent: number | null; /** Endsumme eindeutig und bestätigt */ summeSicher: boolean; zahlart: Zahlart; laden: string; tag: string | null; rueckgabe: boolean; grund: string };
 
-const ZAHL = /(?<![\d.,])(-?\s?\d{1,3}(?:\.\d{3})+,\d{2}|-?\s?\d{1,5}[.,]\s?\d{2})(?![\d%]|[.,]\d)(\s?-)?/g;
+/** „1 624,38“ (Leerzeichen als Tausender, 0.9.72) ist 1.624,38 und nie 624,38; ist die 1 doch eine Stückzahl, bestätigt keine zweite Stelle die Summe, und es wird gefragt. */
+const ZAHL = /(?<![\d.,])(-?\s?\d{1,3}(?:\.\d{3})+,\d{2}|-?\d{1,3}(?: \d{3})+,\d{2}|-?\s?\d{1,5}[.,]\s?\d{2})(?![\d%]|[.,]\d)(\s?-)?/g;
 const cent = (s: string) => { const neg = /-/.test(s), t = s.replace(/[\s-]/g, ""); const z = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t; const n = Math.round(Number(z) * 100); return Number.isFinite(n) ? (neg ? -n : n) : null; };
 /** Beträge einer Zeile; Datum, Uhrzeit und Steuersätze zählen nicht. */
 function betraege(z: string): number[] {
-  const t = z.replace(/\b\d{1,2}\.\s?\d{1,2}\.\s?(?:\d{4}|\d{2})\b/g, " ").replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ").replace(/\d{1,2}(?:[.,]\d{1,2})?\s?%/g, " ");
+  const t = z.replace(/\b\d{1,2}\.\s?\d{1,2}\.\s?(?:\d{4}|\d{2})\b/g, " ").replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ").replace(/\d{1,2}(?:[.,]\d{1,2})?\s?%/g, " ")
+    .replace(/\d[\d.]*,\d+\s?(?:kwh|m³|m3|km|liter|ltr)(?![\p{L}\d])/giu, " "); // Verbrauch ist kein Betrag
   return [...t.matchAll(ZAHL)].map((m) => cent(m[1] + (m[2] || ""))).filter((c): c is number => c !== null);
 }
 const NIE = /zwischen\s?-?\s?summe|teilsumme|netto|mwst|mw\.?-?st|\bust\b|umsatzsteuer|\bsteuer|rabatt|nachlass|ersparnis|gespart|sie sparen|vorteil|coupon|punkte|payback|trinkgeld|summe\s+(?:a|b)\b|artikel\s*summe|warenwert|gutschein|pfand\s?summe/i;

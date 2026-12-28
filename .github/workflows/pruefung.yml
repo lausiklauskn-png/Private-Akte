@@ -16,7 +16,7 @@ jobs:
       - name: Klone gegen ihre Pins prüfen
         run: node tools/klon-nachziehen.mjs --pruefen
       - name: Bausteine der Dokumentansicht gegen ihren Pin (vendor/dokument, byte-gleich aus Workflow PDF Pro)
-        run: node tools/dokument-bausteine.mjs --pruefen && node tools/fenster-raender.mjs --pruefen && node tools/tresor-paket.mjs --pruefen
+        run: node tools/dokument-bausteine.mjs --pruefen && node tools/fenster-raender.mjs --pruefen && node tools/tresor-paket.mjs --pruefen && node tools/seitenfolge.mjs --pruefen
       - name: tresor.js und ki.js sind der frische Bau
         run: npm ci && npm run bau:pruefen
       - name: KI-Kern (src/kikern) – ohne Browser, ohne Netz, erfundene Daten
@@ -130,7 +130,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [masken-1, masken-2, dokumente, uebergabe, ablegen, sicherung, betraege]
+        teil: [masken-1, masken-2, dokumente, uebergabe, ablegen, sicherung, betraege, akten, kalender]
     env:
       BASIS: http://127.0.0.1:8765/
     steps:
@@ -205,6 +205,22 @@ jobs:
           node tests/nachrechnen-0971.cjs || s=1
           node tests/gegenprobe.mjs betraege-0971 1 2 3 4 || s=1
           node tests/gegenprobe.mjs nachrechnen-0971 1 2 3 4 5 || s=1
+          exit $s
+      - name: Akten wie im Explorer, Seiten ordnen (0.9.72), Proben und Gegenproben
+        if: matrix.teil == 'akten'
+        run: |
+          s=0
+          node tests/akten-0972.cjs || s=1
+          node tests/seiten-0972.cjs || s=1
+          node tests/gegenprobe.mjs akten-0972 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs seiten-0972 1 2 3 4 5 || s=1
+          exit $s
+      - name: Kalender holen (0.9.62; seit 0.9.72 im Lauf), Probe und Gegenproben
+        if: matrix.teil == 'kalender'
+        run: |
+          s=0
+          node tests/kalender-serie-0962.cjs || s=1
+          node tests/gegenprobe.mjs kalender-serie-0962 1 2 3 || s=1
           exit $s
       - name: Ablegen, Startseite, Suche (0.9.70), Proben und Gegenproben
         if: matrix.teil == 'ablegen'

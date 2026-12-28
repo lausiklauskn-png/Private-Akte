@@ -11,8 +11,7 @@ const GEGEN = process.env.GEGEN || '', N = 600, RATE = +(process.env.RATE || 4),
   const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}`); };
   const ctx = await b.newContext({ viewport:{ width:1280, height:800 }, serviceWorkers:'block' }); await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com|family-projekt\.de/, r => r.abort());
   if (GEGEN) { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const tausch = (a, n) => { if (!js.includes(a)) throw new Error('Gegenprobe greift nicht: ' + a.slice(0, 50)); js = js.replace(a, n); };
-    if (GEGEN === '1') tausch('const docsZuPerson = p => zuordnung().person.get(p.id) || [];', "const docsZuPerson = p => (echt.liste || []).filter(d => echtBezug(d).personen.includes(p.id) || (!echtBezug(d).personen.length && echtPersonen(d).some(n => gleichName(n, p.name))));") ||
-      tausch('const mitPerson = new Set(ak.personen.flatMap(docsZuPerson)), ohneAkte = l.filter(d => !echtBezug(d).akten.length && !mitPerson.has(d))', 'const ohneAkte = l.filter(d => !echtBezug(d).akten.length && !ak.personen.some(p => docsZuPerson(p).includes(d)))');
+    if (GEGEN === '1') tausch('const docsZuPerson = p => zuordnung().person.get(p.id) || [];', "const docsZuPerson = p => (echt.liste || []).filter(d => echtBezug(d).personen.includes(p.id) || (!echtBezug(d).personen.length && echtPersonen(d).some(n => gleichName(n, p.name))));");
     if (GEGEN === '2') tausch("function arbeitet(text, ab = 300){", "function arbeitet(){ return () => {}; }\nfunction arbeitetAlt(text, ab = 300){");
     if (GEGEN === '3') tausch('stand = await T().alles();', 'stand = { liste:await T().liste(), akten:await T().akten.lesen(), posten:(await T().geld.posten()).length, termine:await T().kalender.termine(), naechstes:await T().kalender.alsNaechstes(3) };');
     await ctx.route(/\/app\.js(\?|$)/, r => r.fulfill({ contentType:'text/javascript', body:js })); }

@@ -53,6 +53,9 @@ import { dokumentAusOrganizerAktualisieren } from "../klone/familienakte/app/loc
 import { type OrganizerHerkunft } from "../klone/familienakte/lib/organizer-aktualisieren.ts";
 import { betraegeLesen, hauptBetrag, betragText, type Betrag } from "../klone/familienakte/lib/betraege.ts";
 import { betraegeBauen, centVonHand, notizBetraegeAus, rollen as betragRollen, vonDokument as betraegeVon, vonHand as betraegeVonHand, zahl as betragZahl, type BetragDok, type BetragRueck } from "./betraege.ts";
+import { ordnenBauen, handBehalten, handFelder } from "./ordnen.ts";
+import { seitenBauen, seitenTexte } from "./seiten.ts";
+import { falschHerumFinden, folgeGrundText, folgeStapelText, type FolgeUnterlage } from "./seitenfolge.ts";
 import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, eintragFuer, indexFuer } from "../klone/familienakte/lib/organizer-ziel.ts";
 import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
 import { STAPEL_TEXT_NUTZEN_EREIGNIS, stapelTextNutzen, stapelTextNutzenWaehlen } from "../klone/familienakte/app/stapel-namen.ts";
@@ -199,6 +202,9 @@ const tresor = {
     return name === f.name ? f : new File([f], name, { type: f.type, lastModified: f.lastModified });
   },
   async herausnehmen(id: string) { return dokumenteAussortieren(await browserVault(), [id]); },
+  /** Mehrere auf einmal in den Papierkorb und zurück (0.9.72). */
+  herausnehmenViele(ids: string[]) { return sperre(async () => kurz(async () => dokumenteAussortieren(await browserVault(), ids))); },
+  zurueckholenViele(ids: string[]) { return sperre(async () => kurz(async () => dokumenteZurueckholen(await browserVault(), ids))); },
   /** Bereich einer Unterlage ändern (0.7.6, Stift an der Zeile): der Schritt des Klons, mit Eintrag im Protokoll. */
   /** Neue oder andere Art der Unterlage (0.9.26, Verteilung Punkt 4: „neue Dokumentenart beim Prüfen wird nicht angelegt“): die Art steht wie
    *  beim Organizer und der KI in der Notiz („Art: …“) – frei eintippbar, gilt danach auch in der Auswahl. Weg des Abgleichs, mit Protokoll. */
@@ -744,8 +750,11 @@ const organizer = {
           const original = s.fassungVon ? await schonUrsprung([s.fassungVon]) : null, vergeben = original ? new Set([...zugeordnet, original.id]) : zugeordnet;
           const vorher = await schonUrsprung([ursprung], vergeben), abgleich = vorher ? await readLocalDocumentFile(await browserVault(), vorher.id) : datei;
           const wieder = s.fassungVon ? { vergeben } : { herkunft: s.herkunft, text: text || "", vergeben };
-          const da = await dokumentAusOrganizerAktualisieren(await browserVault(), abgleich, { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege }, // von Hand Berichtigtes bleibt (Klon, ab 0.9.71 auch die Beträge)
-            (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt ? undefined : pers, wieder);
+          // 0.9.72: Art, Absender und Person, die von Hand gesetzt sind, gehen mit in die neue Notiz; der Klon schützt nur Titel, Bereich, Datum und Beträge
+          const angaben = { titel: s.titel || null, category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, betraege: s.betraege }, gegen = await dokumentAusOrganizerAktualisieren(await browserVault(), abgleich, angaben, undefined, { ...wieder, nurFinden: true });
+          const hand = gegen ? handFelder(((await akteFuerAbgleich(await browserVault())).akte as unknown as { auditLog?: never[] }).auditLog || []).get(gegen.document.id) : undefined;
+          const da = await dokumentAusOrganizerAktualisieren(await browserVault(), abgleich, hand ? { ...angaben, notes: handBehalten(notiz, gegen!.document.notes, hand)! } : angaben, // von Hand Berichtigtes bleibt (Klon, ab 0.9.71 auch die Beträge)
+            (globalThis as { __organizerPersonPaAlt?: boolean }).__organizerPersonPaAlt || hand?.has("person") ? undefined : pers, wieder);
           if (da) { bereinigtMerken(da.document.id, ursprung); if (original) await fassungVerknuepfen(da.document.id, original.id); zugeordnet.add(da.document.id); aus.aktualisiert += da.aenderungen.length ? 1 : 0; aus.schonDa++; schonMerken(s, da.document, da.wie === "pruefsumme"); aus.ids.push(da.document.id); merkeAkte(s.vorgang, da.document.id); continue; }
           const titel = original ? await fassungsTitel(s.titel, original) : s.titel;
           const neu = await saveLocalDocument(await browserVault(), datei, { category: w.bereich || "Sonstiges", documentDate: s.datum, notes: notiz, titel: titel || null, textAuszug: text || null, betraege: s.betraege, andereDatei: true, ...(s.herkunft ? { organizerHerkunft: s.herkunft } : {}) }); // andereDatei (FA 2.28.142): gleicher Name und gleiche Größe ist kein Beweis, nur gleicher Inhalt
@@ -767,8 +776,8 @@ const organizer = {
       const h = await browserVault(), schonDa = aus.aktualisiert; await registerErneut(async () => { aus.aktualisiert = schonDa; const { akte, revision } = await akteFuerAbgleich(h), am = new Date().toISOString(), log = (akte as unknown as { auditLog?: Array<{ action: string; recordId?: string | null }> }).auditLog || [];
       for (const d of (akte as unknown as { documents: Array<{ id: string; category: string; documentDate: string | null; notes: string | null; betraege?: unknown; updatedAt?: string }> }).documents) {
         const n = nachtragen.get(d.id); if (!n) continue; const hand = (was: string) => log.some((e) => e.recordId === d.id && e.action === was), vorher = { ...d };
-        const alt = String(d.notes || "").replace(/(^|\n)Aus dem Datei-Organizer – [^\n]*/g, "").trim();
-        if (!hand("Bereich geändert")) d.category = n.bereich; if (n.datum && !hand("Datum geändert")) d.documentDate = n.datum; d.notes = [n.notiz, alt].filter(Boolean).join("\n").slice(0, 2000);
+        const alt = String(d.notes || "").replace(/(^|\n)Aus dem Datei-Organizer – [^\n]*/g, "").trim(), handFeld = handFelder(log).get(d.id);
+        if (!hand("Bereich geändert")) d.category = n.bereich; if (n.datum && !hand("Datum geändert")) d.documentDate = n.datum; d.notes = handBehalten([n.notiz, alt].filter(Boolean).join("\n").slice(0, 2000), vorher.notes, handFeld); // 0.9.72: auch Art, Person und Absender von Hand
         if (betraegeVonHand(vorher, log, n.betraege)) d.notes = notizBetraegeAus(d.notes, vorher); else if (n.betraege?.length) d.betraege = n.betraege; d.updatedAt = am; aus.aktualisiert++;
       }
       await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung aus dem Datei-Organizer", `${aus.aktualisiert} vorhandene Unterlagen nach der Übergabe neu eingeordnet (Bereich, Datum, Angaben).`); });
@@ -783,7 +792,7 @@ const organizer = {
           if (!aid) { if (!neueAkten.has(k)) continue; /* Name bleibt in der Notiz */ aid = await akten.akteAnlegen(name, null); aus.aktenNeu++; }
           for (const id of ids) await confirmLocalContextLink(h, { sourceType: "document", sourceId: id, caseId: aid, reason: "Datei-Organizer" });
           aus.akten.push(name);
-        } catch (e) { aus.fehler.push(`Akte „${name}“: ${e instanceof Error ? e.message : String(e)}`); }
+        } catch (e) { aus.fehler.push(`Mappe „${name}“: ${e instanceof Error ? e.message : String(e)}`); }
       }
     }
     fortschritt?.(auswahl.length, auswahl.length, "");
@@ -1838,7 +1847,8 @@ const kisort = {
       const x = von.get(d.id); if (!x) continue; const hand = betraegeVonHand(d, log); // von Hand berichtigte Beträge bleiben (0.9.71)
       const zeile = [x.art && `Art: ${x.art}`, !hand && x.betrag && `Betrag: ${x.betrag} €`, x.frist && !nieFrist(x.art || "", "") && `Frist: ${tag(x.frist)}`, "Eingeordnet: von KI"].filter(Boolean).join(" · ");
       const alt = String(d.notes || "").split("\n").filter((z) => !/Eingeordnet: von KI/.test(z)).join("\n").trim();
-      d.notes = [zeile, alt].filter(Boolean).join("\n").slice(0, 2000); d.updatedAt = am; n++;
+      d.notes = handBehalten([zeile, alt].filter(Boolean).join("\n").slice(0, 2000), d.notes, handFelder(log).get(d.id)); // Art, Person, Absender von Hand bleiben (0.9.72)
+      d.updatedAt = am; n++;
     }
     if (n) await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung von der KI", `${n} Unterlagen nach dem Plan der KI fertig eingeordnet.`);
     return n; });
@@ -2049,6 +2059,18 @@ const alles = { ...tresor, vorbild, rahmen, fremd, betraege, mailHerkunft, siche
 // Nur für die Probe schreiben-sperre (Teil C): dieselbe Wiederholung, die jeder Schreibweg nimmt – mit gestelltem Vorgang prüfbar.
 Object.assign(alles, { _registerErneut: registerErneut });
 Object.assign(alles, { dokument: dokumentBauen({ sperre, kurz, bearbeitet: bearbeitetMerken }) }); // Dokumentansicht (0.9.59, src/dokument.ts)
+/** Unterlagen verschieben und Seiten ordnen (0.9.72, src/ordnen.ts, src/seiten.ts). */
+const seitenOrdnen = seitenBauen({ sperre, registerErneut, bearbeitetMerken, entwurfDa: async (id) => !!await (alles as unknown as { dokument: { entwurf: { lesen: (id: string) => Promise<unknown> } } }).dokument.entwurf.lesen(id).catch(() => null), vergessen: (id) => { seiten.delete(id); } });
+/** „Liegen vermutlich falsch herum“ (Regeln: src/seitenfolge.ts, byte-gleich aus der Familienakte). Nur lesen, nichts ändern, ohne Texterkennung: was keinen Text je Seite hat, zählt als `ohneText`. */
+async function falschHerum(o: { ids?: string[] | null; abbruch?: () => boolean; stand?: (i: number, n: number) => void } = {}) {
+  const h = await browserVault(), nur = o.ids ? new Set(o.ids) : null, alle = (await listLocalDocuments(h)).filter((d) => !d.aussortiert && (!nur || nur.has(d.id)) && /\.pdf$/i.test(d.originalName)), liste: FolgeUnterlage[] = []; let ohneText = 0, seit = performance.now();
+  for (const [i, d] of alle.entries()) { if (o.abbruch?.()) return null; if (performance.now() - seit > 40) { o.stand?.(i, alle.length); await new Promise((r) => setTimeout(r, 0)); seit = performance.now(); }
+    const x = d as typeof d & { organizerHerkunft?: { datei?: string } | null }; let l: string[] | null = null; try { const text = d.volltext || !(d.textAuszug || "").includes("\f") ? null : d.textAuszug!.split("\f"); l = text || await seitenTexte(d, await readLocalDocumentFile(h, d.id), null); } catch { l = null; }
+    if (!l) { ohneText++; continue; } liste.push({ id: d.id, seiten: l, name: d.titel || d.originalName, stapel: x.organizerHerkunft?.datei || null }); }
+  const r = falschHerumFinden(liste), je = new Map(alle.map((d) => [d.id, d]));
+  return { ...r, ohneText, vorschlaege: r.vorschlaege.map((v) => ({ ...v, titel: je.get(v.id)!.titel || je.get(v.id)!.originalName, grund: folgeGrundText(v.gruende) })), hinweise: r.stapel.map(folgeStapelText).filter(Boolean) };
+}
+Object.assign(alles, { ordnen: ordnenBauen({ sperre, registerErneut, bearbeitetMerken }), seiten: { ...seitenOrdnen, falschHerum } });
 Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;

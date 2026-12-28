@@ -9,6 +9,7 @@ const zahl = (s: string) => Math.round(Number(/,\d{2}$/.test(s) ? s.replace(/[.\
 const zwei = (n: number) => String(n).padStart(2, "0");
 export function meldungLesen(m: Roh): Zahlung | null {
   const p = pruefen(m.titel, m.text); if (!p) return null; const ganz = `${p.titel}\n${p.text}`;
+  if (/(?<![\d.,:/*#\p{L}-])\d{1,3}[ \u00a0\u202f]\d{3},\d{2}(?!\d)/u.test(ganz)) return null; // „1 624,38“: Tausender oder etwas anderes davor, nicht eindeutig (0.9.72)
   const b = [...ganz.matchAll(BETRAG)].map((x) => ({ c: Math.abs(zahl(x[1] || x[4])), s: x[0].trim() })), verschieden = [...new Set(b.map((x) => x.c))]; if (verschieden.length !== 1 || !(verschieden[0] > 0)) return null;
   const d = new Date(m.zeit), gemeldet = `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`; let tag = gemeldet, genau = false;
   for (const x of ganz.matchAll(/\b(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})\b/g)) { const t = `${x[3].length === 2 ? "20" + x[3] : x[3]}-${x[2].padStart(2, "0")}-${x[1].padStart(2, "0")}`; if (istTag(t) && t <= tagPlus(gemeldet, 1) && t >= tagPlus(gemeldet, -10)) { tag = t; genau = true; break; } }

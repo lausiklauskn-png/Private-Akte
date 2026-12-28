@@ -35,14 +35,14 @@ const GEGEN = process.env.GEGEN || '', N = Math.max(320, +(process.env.ANZAHL ||
   await p.waitForSelector('.fenster form[data-form=ordner]'); await p.waitForFunction(() => { const o = document.querySelector('[data-ord-akten]'); return !o || !o.hidden; }, null, { timeout:8000 }).catch(() => {});
   soll((await p.evaluate(() => window.__namen)) === 150, `Aufbau: ${N} Briefe, 150 verschiedene Überschriften (${await p.evaluate(() => window.__namen)})`);
   const zeile = (await p.locator('[data-ord-akten] > span').innerText().catch(() => '')).trim();
-  soll(/^4 Akten werden neu angelegt: Bauvorhaben Ahornweg Probe/.test(zeile), `Vorher genannt: „${zeile}“`);
+  soll(/^4 Mappen werden neu angelegt: Bauvorhaben Ahornweg Probe/.test(zeile), `Vorher genannt: „${zeile}“`);
   await p.locator('[data-a=ord-akten]').click({ timeout:3000 }).catch(() => {});
   const liste = await p.evaluate(() => [...document.querySelectorAll('[data-ord-akte]')].map(x => [x.dataset.ordAkte, x.checked, x.closest('label').querySelector('small').textContent]));
   soll(liste.length === 4 && liste.every(x => x[1]) && /^6 Dateien · bis /.test(liste[0][2]), `„Ansehen“ zeigt die vier mit Zahl und jüngstem Datum (${liste.length}, ${liste[0] && liste[0][2]})`);
   if (FOTO) for (const [w, h] of [[1280, 800], [360, 740]]) { await p.setViewportSize({ width:w, height:h }); await p.screenshot({ path:`${FOTO}/vorher-${w}.png` }); }
   soll(await p.evaluate(() => { const f = document.querySelector('.fenster'); return f.scrollWidth <= f.clientWidth + 1; }), 'Handybreite: das Fenster geht nicht über den Rand'); await p.setViewportSize({ width:1280, height:800 });
   await p.locator('[data-ord-akte="Umzug Lindenhof Probe"]').uncheck({ timeout:3000 }).catch(() => {});
-  soll(/^3 Akten werden neu angelegt/.test((await p.locator('[data-ord-akten] > span').innerText().catch(() => '')).trim()), 'eine abgewählt: noch drei');
+  soll(/^3 Mappen werden neu angelegt/.test((await p.locator('[data-ord-akten] > span').innerText().catch(() => '')).trim()), 'eine abgewählt: noch drei');
   await p.locator('.fenster form[data-form=ordner] [type=submit]').click(); const start = Date.now(); await p.waitForFunction(() => !document.querySelector('.fenster form[data-form=ordner]'), null, { timeout:400000 }); console.log(`   abgelegt in ${Math.round((Date.now() - start) / 1000)} s`);
   await p.waitForTimeout(500);
   const r = await p.evaluate(async () => { const t = window.PrivateAkteTresor, a = await t.akten.lesen(), l = await t.liste(), akte = n => a.akten.find(x => x.titel === n), inA = n => Object.values(a.bezug).filter(b => akte(n) && b.akten.includes(akte(n).id)).length;

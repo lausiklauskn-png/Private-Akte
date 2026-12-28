@@ -14,7 +14,7 @@ import { brainWeb } from './brain-web.mjs';
 import { zusammenlegen } from './gleiche-dateien.mjs';
 
 export const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-export const OBEN = ['index.html', 'app.css', 'app.js', 'tresor.js', 'sprache.js', 'haushalt.css', 'haushalt.js', 'dokument.css', 'dokument.js', 'dokument-text.js', 'copilot.css', 'copilot.js', 'ki.js', 'vendor', 'rechtliches.html', 'was-kann.html', 'manifest.webmanifest', 'favicon.ico', 'icons', 'bilder', 'native', 'rahmen'];
+export const OBEN = ['index.html', 'app.css', 'app.js', 'tresor.js', 'sprache.js', 'haushalt.css', 'haushalt.js', 'akten.js', 'dokument.css', 'dokument.js', 'dokument-text.js', 'copilot.css', 'copilot.js', 'ki.js', 'vendor', 'rechtliches.html', 'was-kann.html', 'manifest.webmanifest', 'favicon.ico', 'icons', 'bilder', 'native', 'rahmen'];
 /** Je Klon die Teile, die die Seite zur Laufzeit lädt. */
 export const KLONE = {
   'datei-organizer': ['app', 'testdaten', 'README.md'],

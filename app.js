@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.71', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.72', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -9,6 +9,7 @@ const datumForm = new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit'
 const P = {
  vollbild:'<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
  steuer:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 17l6-6"/><circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="16.5" r="1"/>',
+ umkehren:'<path d="M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4"/>',
  doppelt:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
  start:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  akten:'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
@@ -469,36 +470,7 @@ function bereicheKacheln(){
   const art = bereicheSort();
   return `<div class="abschnitt" id="bereiche" data-block="bereiche"><h2 class="zieh-kopf">Bereiche <span>${g.length}</span><select class="bsort" id="bereiche-sort" aria-label="Bereiche ordnen" data-tipp="Bereiche ordnen – oder lange drücken und ziehen">${BEREICHE_SORT.map(([k, t]) => `<option value="${k}" ${k === art ? 'selected' : ''}>${t}</option>`).join('')}</select></h2><div class="kacheln bereichsraster" data-zieh-gruppe="bereiche">${g.map(([b, n], i) => `<button class="kachel${n ? '' : ' leer'}" style="--a:${KFARBE[i % 6][0]};--b:${KFARBE[i % 6][1]}" data-a="echt-bereich" data-k="${esc(b)}" data-zieh="${esc(b)}" title="${esc(b)}" aria-label="${esc(b)}, ${n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}` : 'noch leer'}"><span class="tupfer eckig">${ic('akten')}</span><span><strong data-name="${esc(b)}">${esc(b)}</strong><small>${n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}` : 'noch leer'}</small></span></button>`).join('')}</div></div>`;
 }
-/* ---------- Akten (0.7.0, Klaus 18.11., Antworten A–D ja) ----------
-   Datei = Rohmaterial (bleibt im Datei-Organizer), Unterlage = in die Akte gelegt, Akte = ein Fach mit Namen, einer Person zugeordnet
-   oder allen. Personen und Akten sind Datensätze im Register der Familienakte (`T().akten`); eine Unterlage kann in mehreren Akten liegen.
-   Oben die Personen als Reiter, darunter die Akten mit Zahl. `s.bereich` = die geöffnete Akte (oder „p:<Person>“, „ohne“). */
-function vAkten(){
-  /* 0.7.3 (Klaus 18.11.): dieselbe Ansicht wie „Deine Unterlagen“ – links der Baum wie im Explorer (Alle Personen › Person › ihre Akten,
-     dazu „Gemeinsam“ und „Ohne Akte“), rechts die Unterlagen mit dem Pfad darüber. `s.bereich` ist der gewählte Knoten. */
-  const ak = AK(), l = echt.liste || [], k = s.bereich || '';
-  const mitPerson = new Set(ak.personen.flatMap(docsZuPerson)), ohneAkte = l.filter(d => !echtBezug(d).akten.length && !mitPerson.has(d)), gemeinsam = ak.akten.filter(a => !a.person);
-  const knoten = [];
-  for (const p of ak.personen) { const meine = ak.akten.filter(a => a.person === p.id), lose = docsZuPerson(p).filter(d => !echtBezug(d).akten.length);
-    knoten.push({k:'p:' + p.id, t:p.name, n:new Set([...docsZuPerson(p).map(d => d.id), ...meine.flatMap(a => docsInAkte(a.id).map(d => d.id))]).size, kinder:[...meine.map(a => ({k:'p:' + p.id + '|a:' + a.id, t:a.titel, n:docsInAkte(a.id).length})), ...(lose.length ? [{k:'p:' + p.id + '|ohne', t:'ohne Akte', n:lose.length}] : [])]}); }
-  if (gemeinsam.length) knoten.push({k:'g', t:'Gemeinsam', n:new Set(gemeinsam.flatMap(a => docsInAkte(a.id).map(d => d.id))).size, kinder:gemeinsam.map(a => ({k:'g|a:' + a.id, t:a.titel, n:docsInAkte(a.id).length}))});
-  knoten.push({k:'ohne', t:'Nicht zugeordnet', n:ohneAkte.length, kinder:[]}); // Klaus 30.11.: nur, was weder einer Person noch einer Akte gehört
-  // Was rechts steht und der Pfad dazu
-  const teile = k.split('|'), p = teile[0].startsWith('p:') ? ak.personen.find(x => x.id === teile[0].slice(2)) : null, a = (teile.find(x => x.startsWith('a:')) || '').slice(2);
-  const pfad = ['Alle Personen', p ? p.name : teile[0] === 'g' ? 'Gemeinsam' : teile[0] === 'ohne' ? 'Nicht zugeordnet' : null, a ? (akteVon(a) || {}).titel : teile[1] === 'ohne' ? 'noch in keiner Akte' : null].filter(Boolean);
-  const liste = echtSortiert(a ? docsInAkte(a) : k === 'ohne' ? ohneAkte : p && teile[1] === 'ohne' ? docsZuPerson(p).filter(d => !echtBezug(d).akten.length) : p ? (z => l.filter(d => z.has(d)))(new Set([...docsZuPerson(p), ...ak.akten.filter(x => x.person === p.id).flatMap(x => docsInAkte(x.id))])) : k === 'g' ? l.filter(d => gemeinsam.some(x => echtBezug(d).akten.includes(x.id))) : l);
-  const ordner = `<svg class="icon eordner" viewBox="0 0 24 24" aria-hidden="true">${P.akten}</svg>`, personIc = `<svg class="icon eordner" viewBox="0 0 24 24" aria-hidden="true">${P.person}</svg>`;
-  const auf = x => k === x.k || k.startsWith(x.k + '|');
-  const zweig = x => `<li><button class="eknoten${k === x.k ? ' an' : ''}${auf(x) ? ' offen' : ''}" data-a="akte-auf" data-id="${esc(x.k)}" aria-expanded="${auf(x)}"><span class="epfeil${x.kinder.length ? '' : ' leer'}">${ic('weiter')}</span>${x.k.startsWith('p:') ? personIc : ordner}<span class="ename">${esc(x.t)}</span><b>${x.n}</b></button>${x.kinder.length && auf(x) ? `<ul>${x.kinder.map(c => `<li><button class="eknoten unter${k === c.k ? ' an' : ''}" data-a="akte-auf" data-id="${esc(c.k)}"><span class="epfeil leer"></span>${ordner}<span class="ename">${esc(c.t)}</span><b>${c.n}</b></button></li>`).join('')}</ul>` : ''}</li>`;
-  return `<h1 class="titel">Akten</h1>
-   <div class="ekopf akopf"><button class="chip" data-a="person-neu">${ic('plus')} Person</button><button class="chip" data-a="akte-neu">${ic('plus')} Neue Akte</button>${(() => { const wahl = a || (p && teile[1] !== 'ohne' ? p.id : ''); /* P17a: Zuordnung oben, wirkt auf das im Baum Gewählte */
-     return `<button class="chip" data-a="akte-stift" data-id="${esc(wahl)}" ${wahl ? '' : 'disabled'} data-tipp="${wahl ? (a ? 'Akte ändern: Name, wem sie gehört, entfernen' : 'Person ändern: Name, Rolle, zusammenlegen, entfernen') : 'Erst links eine Person oder Akte wählen'}">${ic('stift')} Zuordnung</button>`; })()}${ak.beispiel ? `<button class="chip" data-a="beispiel-weg">Beispielfamilie entfernen</button>` : !ak.personen.length && l.length ? `<button class="chip" data-a="beispiel-an">Beispielfamilie anlegen</button>` : ''}</div>
-   <div class="eexplorer" id="akten-ansicht"><section class="ekarte ebaumkarte"><div class="ebaum"><ul class="ebaumliste"><li><button class="eknoten alle${k ? '' : ' an'}" data-a="akte-auf" data-id="" aria-expanded="true"><span class="epfeil">${ic('weiter')}</span>${personIc}<span class="ename">Alle Personen</span><b>${AK().personen.length}</b></button><ul id="akten-liste">${knoten.map(zweig).join('')}</ul></li></ul></div></section>
-    <section class="ekarte elistekarte"><h3 class="egewaehlt apfad">${pfad.map(esc).join(' <span>›</span> ')}<b>${liste.length}</b></h3>
-     ${p && !a && teile[1] !== 'ohne' ? steckbriefTeil(p) : ''}
-     ${a ? `<div class="reihe" style="margin:0 12px 6px"><button class="knopf hell klein" data-a="akte-fuellen" data-id="${esc(a)}">${ic('plus')} Unterlagen hineinlegen</button></div>` : ''}
-     <div id="akte-liste" class="eliste">${liste.length ? liste.slice(0, echt.zeig || ECHT_SEITE).map(echtReihe).join('') + (liste.length > (echt.zeig || ECHT_SEITE) ? `<button class="zeile emehr" data-a="echt-mehr"><span class="mitte"><strong>Weitere zeigen</strong></span></button>` : '') : '<p class="leer">Noch keine Unterlage.</p>'}</div></section></div>`;
-}
+function vAkten(){ return window.PAAkten ? PAAkten.ansicht() : '<h1 class="titel">Akten</h1>'; } /* Baum, Ziehen, Menü an der Datei, Verschieben, Seiten ordnen: akten.js (0.9.72) */
 /* Steckbrief der Person (0.9.4, Familienakte 2.28.75): Kontakt, Ausweise & Nummern (Nummer verdeckt, gültig bis, Foto), weitere Einträge.
    Rechts über den Unterlagen der Person, einklappbar (pa_klapp.stb, ab Werk zu), Zahl daneben. Lesen und Speichern über T().akten –
    gespeichert wird nur über den Kern des Klons (updateLocalPersonContact, updateLocalPersonSteckbrief). */
@@ -567,12 +539,13 @@ const kivAn = v => v.an ?? v.sicher !== 'niedrig';
 const kivZeile = d => { const v = kiv.get(d.id); if (!v) return ''; const id = esc(d.id), nied = v.sicher === 'niedrig';
   const t = [v.bereich, v.art, v.personen.length && 'für ' + v.personen.join(', '), v.absender && 'von ' + v.absender, v.betrag && v.betrag + ' €', v.frist && 'Frist ' + echtDatum(v.frist)].filter(Boolean).join(' · ');
   return `<div class="kivor${nied ? ' unsicher' : ''}" data-kivor="${id}"><input type="checkbox" class="haken" data-kihaken="${id}" ${kivAn(v) ? 'checked' : ''} aria-label="Bei „Alles übernehmen“ mitnehmen"><span><b>KI${nied ? ' · prüfen' : ''}:</b> ${esc(t)}</span>
-   ${v.akte ? `<button class="knopf klein" data-a="ki-akte" data-id="${id}" data-tipp="Akte anlegen und die Unterlage hineinlegen">Akte „${esc(v.akte)}“</button>` : ''}
+   ${v.akte ? `<button class="knopf klein" data-a="ki-akte" data-id="${id}" data-tipp="Mappe anlegen und die Unterlage hineinlegen">Mappe „${esc(v.akte)}“</button>` : ''}
    <button class="knopf klein" data-a="ki-eins" data-id="${id}">Übernehmen</button><button class="rund klein geist" data-a="ki-weg" data-id="${id}" aria-label="Vorschlag verwerfen" data-tipp="Vorschlag verwerfen">${ic('zu')}</button></div>`; };
 async function kiUebernehmen(d, v){
+  const hand = new Set((await T().ordnen.hand([d.id]))[d.id] || []); /* von Hand Gesetztes überschreibt die KI nie (0.9.72) */
   const b = echtBezug(d), ps = v.personen.map(n => (AK().personen.find(p => gleichName(p.name, n)) || {}).id).filter(Boolean);
-  if (v.bereich && v.bereich !== d.category) await T().bereichSetzen(d.id, v.bereich);
-  if (ps.length || (v.absender && !b.absender.length)) await T().akten.zuordnenAendern(d.id, { personenDazu: ps, absenderWennLeer: v.absender || null });
+  if (v.bereich && v.bereich !== d.category && !hand.has('bereich')) await T().bereichSetzen(d.id, v.bereich);
+  if ((ps.length && !hand.has('person')) || (v.absender && !b.absender.length)) await T().akten.zuordnenAendern(d.id, { personenDazu: hand.has('person') ? [] : ps, absenderWennLeer: v.absender || null });
   T().kisort.lernen(v, v.bereich); kiv.delete(d.id);
 }
 /* Übernommen = fertig eingeordnet (Klaus 29.11.): keine gelbe Zeile mehr, raus aus dem Eingang, an der Zeile „von KI“. */
@@ -1123,7 +1096,7 @@ async function echtLaden1(){
   if (T() && T().titelBereinigen && !echt.titelGeprueft) { echt.titelGeprueft = true; try { const n = await T().titelBereinigen(); if (n) toast(`${n} Titel aus der Organizer-Übergabe bereinigt.`); } catch { /* beim nächsten Start wieder */ echt.titelGeprueft = false; } }
   if (!T()) fehler = 'Der Tresor ist in diesem Browser nicht geladen.';
   if (T() && !echt.hakenGeprueft) { echt.hakenGeprueft = true; try { await T().kalender.hakenNachtragen(); } catch { echt.hakenGeprueft = false; } }
-  let stand = null; if (T()) { try { stand = await T().alles(); liste = stand.liste; ak = stand.akten || ak; } catch (e) { fehler = fehlerText(e); } }
+  let stand = null; if (T()) { try { stand = await T().alles(); liste = stand.liste; ak = stand.akten || ak; if (liste.some(d => d.textOffen)) await T().seiten.nachholen().catch(() => {}); /* hartes Ende beim Ordnen der Seiten (0.9.72) */ } catch (e) { fehler = fehlerText(e); } }
   if (T() && T().dokument) { try { dokEntwuerfe = await T().dokument.entwurf.alle(); } catch { dokEntwuerfe = []; } }
   const pmZahl = stand?.posten ?? echt.pmZahl ?? null;
   if (lauf !== echtLauf) return;
@@ -1171,10 +1144,10 @@ function echtSteckbrief(d){
   const pdf = /\.pdf$/i.test(d.originalName), bild = /\.(png|jpe?g|webp)$/i.test(d.originalName), akten = echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean);
   const z = (dt, dd) => dd ? `<dt>${dt}</dt><dd>${dd}</dd>` : '';
   return `<section class="esteckbrief" data-steckbrief="${id}"><h4>${esc(echtTitel(d))}${nr ? `<span class="marke2 m-ok enr">${esc(nr)}</span>` : ''}</h4>${satz ? `<p class="ekurz">${esc(satz)}</p>` : ''}
-   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Akten', esc(akten.join(', ')))}${fassungZeile(d)}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(T().betraege ? (T().betraege.haupt(d) || betrag) : betrag))}${(() => { const alle = T().betraege ? T().betraege.alle(d) : []; return alle.length > 1 ? z('Beträge', esc(alle.slice(1).join(' · '))) : ''; })()}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
+   <dl class="angaben">${z('Liegt in', esc(echtPfad(d)))}${z('Datei', esc(echtArt(d)) + ' · ' + echtGroesse(d.sizeBytes))}${z('Art', esc(art))}${z('Bereich', esc(d.category) + (vonKi(d) ? ' · von KI' : ''))}${z('Absender', esc(echtAbsender(d)))}${z('Betrifft', esc(echtPersonen(d).join(', ') || 'alle'))}${z('Eigene Mappen', esc(akten.join(', ')))}${fassungZeile(d)}${z('Datum', d.documentDate ? echtDatum(d.documentDate) : '')}${z('Frist', frist ? esc(frist) + (fristVorbei(frist) ? ' · <span class="rot">Frist überschritten</span>' : '') : '')}${z('Betrag', esc(T().betraege ? (T().betraege.haupt(d) || betrag) : betrag))}${(() => { const alle = T().betraege ? T().betraege.alle(d) : []; return alle.length > 1 ? z('Beträge', esc(alle.slice(1).join(' · '))) : ''; })()}${z('Abgelegt', echtDatum(d.addedAt))}${z('Gespeichert', 'in der Akte auf diesem Gerät')}</dl>
    <div class="reihe esbknoepfe">${pdf || bild ? `<button class="rund klein" data-a="echt-vorschau" data-id="${id}" aria-pressed="${echt.vor === d.id}" aria-label="Vorschau" data-tipp="Vorschau">${ic('auge')}</button>` : ''}<button class="knopf hell" data-a="echt-teilen" data-id="${id}">${ic('teilen')} Teilen</button><button class="rund klein" data-a="echt-stift" data-id="${id}" aria-label="Einordnen" data-tipp="Einordnen">${ic('stift')}</button><button class="knopf hell" data-a="echt-termin" data-id="${id}">${ic('kalender')} Termin dazu</button>
     <button class="knopf hell" data-a="sm-steuer" data-id="${id}" data-steuer="${d.steuer && d.steuer.stand === 'ja' ? d.steuer.jahr : ''}">${d.steuer && d.steuer.stand === 'ja' ? 'Steuermappe ' + d.steuer.jahr : 'Für die Steuer'}</button>
-    ${pdf || bild ? `<button class="knopf hell" data-a="leser" data-id="${id}">${pdf ? 'Lesen, suchen, markieren' : 'Ansehen, markieren'}</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
+    ${pdf || bild ? `<button class="knopf hell" data-a="leser" data-id="${id}">${pdf ? 'Lesen, suchen, markieren' : 'Ansehen, markieren'}</button>` : ''}<button class="knopf hell" data-a="echt-oeffnen" data-id="${id}">${pdf ? 'Im Browser öffnen' : 'Öffnen'}</button>${mailWeg(d.id) ? `<button class="knopf hell" data-a="echt-mail" data-id="${id}">Mail öffnen ›</button>` : ''}${pdf || bild ? `<button class="knopf hell" data-a="echt-wfpdf" data-id="${id}">${ic('pdf')} Mit Workflow PDF bearbeiten</button>` : ''}${pdf ? `<button class="knopf hell" data-a="datei-seiten" data-id="${id}">Seiten ordnen</button>` : ''}<button class="rund klein" data-a="echt-raus" data-id="${id}" aria-label="Aus der Akte nehmen" data-tipp="Aus der Akte nehmen">${ic('muell')}</button></div>
    ${echt.vor === d.id ? `<div class="evorschau-rahmen"><button class="rund klein evoll" data-a="echt-vollbild" data-id="${id}" aria-label="Vollbild" data-tipp="Vollbild">${ic('vollbild')}</button><div class="evorschau" id="evorschau"><p class="leer">Vorschau wird geladen …</p></div></div>` : ''}
    ${d.textAuszug ? `<details class="etext"><summary>Erkannter Text</summary><pre>${esc(T().lesbarerText(d.originalName || '', d.textAuszug))}</pre></details>` : ''}${lesbar(d) ? `<button class="knopf hell klein" data-a="text-lesen" data-id="${esc(d.id)}" data-text-lesen>${d.textAuszug ? 'Text neu lesen' : 'Text lesen'}</button>` : ''}</section>`;
 }
@@ -1254,7 +1227,9 @@ const personName = id => (AK().personen.find(p => p.id === id) || {}).name || ''
 const akteVon = id => AK().akten.find(a => a.id === id);
 const nameKern = a => String(a).replace(/\s+/g, ' ').trim().toLocaleLowerCase('de'), gleichName = (a, b) => nameKern(a) === nameKern(b);
 const personenGenannt = jeStand(() => new Map());
-const echtPersonen = d => { const b = echtBezug(d).personen.map(personName).filter(Boolean); if (b.length) return b; const n = notizAngabe(d, 'Person'); if (!n) return []; const m = personenGenannt(); if (!m.has(n)) m.set(n, T().akten.personGenannt(n, AK().personen)); return [m.get(n)]; }; // „Max Mustermann“ aus der Notiz steht bei „Max Peter Mustermann“ (0.9.69)
+const personAusNotiz = d => { const n = notizAngabe(d, 'Person'); if (!n) return []; const m = personenGenannt(); if (!m.has(n)) { const nenne = x => T().akten.personGenannt(x, AK().personen), da = x => AK().personen.some(p => gleichName(p.name, x)), ganz = nenne(n), teile = da(ganz) ? [] : n.split(/\s*[,;&]\s*|\s+und\s+/).filter(Boolean).map(nenne);
+  m.set(n, teile.length > 1 && teile.some(da) ? [...new Set(teile)] : [ganz]); } return m.get(n); }; /* „Mara, Jorin“ sind zwei, wenn eine davon in der Akte steht (0.9.72) */
+const echtPersonen = d => { const b = echtBezug(d).personen.map(personName).filter(Boolean); return b.length ? b : personAusNotiz(d); }; // „Max Mustermann“ aus der Notiz steht bei „Max Peter Mustermann“ (0.9.69)
 /* Absender, die nur Reste einer HTML-Datei sind („doctype html>“ – so las der Organizer vor 0.4.24 HTML-Dateien), nicht zeigen (Klaus 21.11.). */
 const keinMarkup = v => v && !/doctype|[<>]/i.test(v) ? v : '';
 const echtAbsender = d => keinMarkup(echtBezug(d).absender[0]) || keinMarkup(notizAngabe(d, 'Absender'));
@@ -1263,7 +1238,7 @@ const echtAngabe = (d, feld) => (feld === 'Person' ? echtPersonen(d)[0] : echtAb
 const zuordnung = jeStand(() => { const ak = AK(), akte = new Map(), person = new Map(), namen = new Map(), dazu = (m, k, d) => { const x = m.get(k); if (!x) m.set(k, [d]); else if (x[x.length - 1] !== d) x.push(d); };
   for (const p of ak.personen) dazu(namen, nameKern(p.name), p.id);
   for (const d of echt.liste || []) { const b = echtBezug(d); for (const a of b.akten) dazu(akte, a, d); for (const p of b.personen) dazu(person, p, d);
-    if (!b.personen.length) { const n = notizAngabe(d, 'Person'); if (n) for (const p of namen.get(nameKern(n)) || []) dazu(person, p, d); } }
+    if (!b.personen.length) for (const n of personAusNotiz(d)) for (const p of namen.get(nameKern(n)) || []) dazu(person, p, d); }
   return { akte, person }; });
 const docsInAkte = id => zuordnung().akte.get(id) || [];
 const docsZuPerson = p => zuordnung().person.get(p.id) || [];
@@ -1342,6 +1317,8 @@ function wahlLeiste(alle){
   return `<div class="ewahl" data-echt-auswahl><button class="ewahl-alle" role="checkbox" aria-checked="${stand}" data-a="echt-wahl-alle" data-echt-wahl-alle><span class="ewahl-box" aria-hidden="true">${stand === 'true' ? '✓' : stand === 'mixed' ? '–' : ''}</span>Alle (${ges})</button>
     ${AUSWAHL_STUFEN.filter(k => k < ges).map(k => `<button class="knopf hell klein" data-a="echt-wahl-erste" data-n="${k}">${k}</button>`).join('')}
     <small data-echt-wahl-zahl>${n} gewählt</small>
+    <button class="knopf hell klein" data-a="datei-verschieben" data-echt-verschieben ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Verschieben nach …</button>
+    <button class="knopf hell klein" data-a="datei-mehr" data-echt-mehr aria-haspopup="menu" ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Mehr …</button>
     <button class="knopf hell klein" data-a="echt-angaben" data-echt-angaben ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Angaben ändern</button>
     <button class="knopf gruen klein" data-a="echt-neu-einordnen" data-echt-neu ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Neu einordnen (${n})</button>${schemaKnopf()}
     <button class="knopf hell klein" data-a="echt-betraege" data-echt-betraege ${n ? '' : 'aria-disabled="true" data-tipp="Erst Unterlagen anhaken"'}>Beträge prüfen (${n})</button>
@@ -1428,7 +1405,7 @@ document.addEventListener('submit', async ev => {
   leseLeiste(); await echtLaden().catch(() => {}); if (s.ansicht === 'start') mainZeigen(); if (n) await betraegeNachLesen([...r.gelesen, ...r.teilweise]);
 });
 const wahlReihe = d => `<div class="ewahl-zeile"><input type="checkbox" class="haken" data-echt-wahl value="${esc(d.id)}" ${echt.wahl.has(d.id) ? 'checked' : ''} aria-label="${esc(echtTitel(d))} wählen">${echtReihe(d)}</div>`;
-const wahlListe = () => echtSortiert((echt.liste || []).filter(echtImKnoten));
+const wahlListe = () => s.ansicht === 'akten' && window.PAAkten ? PAAkten.liste() : echtSortiert((echt.liste || []).filter(echtImKnoten));
 A['echt-wahl'] = () => { echt.wahl = echt.wahl ? null : new Set(); if (echt.wahl && klapp.eliste === 0) klapp.eliste = 1; mainZeigen(); };
 A['echt-wahl-alle'] = () => { const l = wahlListe(), alle = l.length && l.every(d => echt.wahl.has(d.id)); echt.wahl = alle ? new Set() : new Set(l.map(d => d.id)); echt.zeig = Math.max(echt.zeig || ECHT_SEITE, alle ? 0 : l.length); mainZeigen(); };
 A['echt-wahl-erste'] = e => { const k = +e.dataset.n; echt.wahl = new Set(wahlListe().slice(0, k).map(d => d.id)); echt.zeig = Math.max(echt.zeig || ECHT_SEITE, k); mainZeigen(); };
@@ -1489,7 +1466,7 @@ function fEcht(id, seite){
   const ab = seite ? ` data-seite="${esc(seite)}"` : '';
   fenster(`${fk(esc(echtTitel(d)), esc(d.category))}
    <dl class="angaben"><dt>Datei</dt><dd>${esc(d.originalName)} · ${echtGroesse(d.sizeBytes)}</dd>${d.documentDate ? `<dt>Datum</dt><dd>${echtDatum(d.documentDate)}</dd>` : ''}<dt>Abgelegt</dt><dd>${echtDatum(d.addedAt)}</dd><dt>Liegt</dt><dd>in der Akte auf diesem Gerät</dd>
-    <dt>Betrifft</dt><dd>${esc(echtPersonen(d).join(', ') || 'alle')}</dd><dt>Akten</dt><dd>${esc(echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean).join(', ') || '–')}</dd>${echtAbsender(d) ? `<dt>Absender</dt><dd>${esc(echtAbsender(d))}</dd>` : ''}</dl>
+    <dt>Betrifft</dt><dd>${esc(echtPersonen(d).join(', ') || 'alle')}</dd><dt>Eigene Mappen</dt><dd>${esc(echtBezug(d).akten.map(a => (akteVon(a) || {}).titel).filter(Boolean).join(', ') || '–')}</dd>${echtAbsender(d) ? `<dt>Absender</dt><dd>${esc(echtAbsender(d))}</dd>` : ''}</dl>
    <div class="reihe"><button class="knopf hell" data-a="echt-zuordnen" data-id="${esc(d.id)}">${ic('akten')} Einordnen</button><button class="knopf hell" data-a="echt-termin" data-id="${esc(d.id)}">${ic('kalender')} Termin dazu</button></div>
    ${/\.pdf$/i.test(d.originalName) ? `<button class="knopf voll" data-a="leser" data-id="${esc(d.id)}"${ab}>${seite ? 'Lesen ab Seite ' + esc(seite) : 'Lesen, suchen, markieren'}</button><div class="reihe"><button class="knopf hell" data-a="echt-oeffnen" data-id="${esc(d.id)}">Im Browser öffnen</button></div>` : `<button class="knopf voll" data-a="echt-oeffnen" data-id="${esc(d.id)}">Öffnen</button>`}
    ${/\.(pdf|png|jpe?g|webp)$/i.test(d.originalName) ? `<div class="reihe"><button class="knopf hell" data-a="echt-wfpdf" data-id="${esc(d.id)}">${ic('pdf')} Mit Workflow PDF bearbeiten</button></div>` : ''}
@@ -1504,7 +1481,7 @@ function zuordnenFelder(d = null){
   const notizP = d && !b.personen.length ? echtPersonen(d)[0] : '', vor = id => b.personen.includes(id) || (notizP && gleichName(notizP, personName(id)));
   const haken = (name, id, t, an, ist = an) => `<label class="wahlchip"><input type="checkbox" name="${name}" value="${esc(id)}" ${an ? 'checked' : ''}${an && !ist ? ' data-vor="1"' : ''}> ${esc(t)}</label>`; /* data-vor: nur vorgeschlagen (Notiz), noch nicht verknüpft */
   return `<fieldset class="zuordnen"><legend>Wen betrifft es?</legend><div class="chips">${ak.personen.map(p => haken('zp', p.id, p.name, vor(p.id), b.personen.includes(p.id))).join('')}<input class="feld schmal" name="zp_neu" placeholder="${notizP && !ak.personen.some(p => gleichName(p.name, notizP)) ? esc('Vorschlag: ' + notizP) : ak.personen.length ? 'weitere Person' : 'Name, leer = alle'}" maxlength="120" autocomplete="off"></div></fieldset>
-   <fieldset class="zuordnen"><legend>Akte</legend><div class="chips">${ak.akten.map(a => haken('za', a.id, a.titel + (a.person ? ' · ' + personName(a.person) : ''), b.akten.includes(a.id))).join('')}<input class="feld schmal" name="za_neu" placeholder="neue Akte, darf leer bleiben" maxlength="120" autocomplete="off"></div></fieldset>
+   <fieldset class="zuordnen"><legend>Eigene Mappen</legend><div class="chips">${ak.akten.map(a => haken('za', a.id, a.titel + (a.person ? ' · ' + personName(a.person) : ''), b.akten.includes(a.id))).join('')}<input class="feld schmal" name="za_neu" placeholder="neue Mappe, darf leer bleiben" maxlength="120" autocomplete="off"></div></fieldset>
    <label>Absender <input class="feld" name="zabs" list="za-absender" value="${esc(abs)}" maxlength="120" autocomplete="off" placeholder="darf leer bleiben"></label><datalist id="za-absender">${ak.absender.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
 }
 /* Beträge im Stift (0.9.71): je Betrag Rolle und Zahl, der Punkt links sagt, welcher der Hauptbetrag ist; daneben der erkannte Text, ein Tipp auf einen Betrag darin
@@ -1598,7 +1575,7 @@ function fZuordnen(id){
 function fPersonNeu(){ fenster(`${fk('Person anlegen')}<form class="felder" data-form="person-neu"><label>Name <input class="feld" name="name" required maxlength="120" autocomplete="off"></label><label>Rolle <input class="feld" name="rolle" maxlength="80" placeholder="z. B. ich, Partnerin, Kind" autocomplete="off"></label><button class="knopf gruen voll" type="submit">Anlegen</button></form>`); }
 function fAkteNeu(){
   const ak = AK();
-  fenster(`${fk('Neue Akte')}<form class="felder" data-form="akte-neu"><label>Name der Akte <input class="feld" name="titel" required maxlength="120" placeholder="z. B. Auto, Nebenkosten 2025" autocomplete="off"></label>
+  fenster(`${fk('Neue Mappe')}<form class="felder" data-form="akte-neu"><label>Name der Mappe <input class="feld" name="titel" required maxlength="120" placeholder="z. B. Auto, Nebenkosten 2025" autocomplete="off"></label>
    <label>Wem gehört sie? <select class="feld" name="person"><option value="">allen</option>${ak.personen.map(p => `<option value="${esc(p.id)}" ${s.person === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label><button class="knopf gruen voll" type="submit">Anlegen</button></form>`);
 }
 function fAkteFuellen(id){
@@ -1610,8 +1587,8 @@ function fAkteFuellen(id){
    Entfernen nimmt nur den Eintrag heraus; die Unterlagen bleiben, die Akten einer Person gehören danach allen. */
 function fAkteStift(id){
   const ak = AK(), p = ak.personen.find(x => x.id === id), a = p ? null : akteVon(id); if (!p && !a) return;
-  const weg = p ? `Person „${p.name}“ entfernen` : `Akte „${a.titel}“ entfernen`;
-  fenster(`${fk(p ? 'Person ändern' : 'Akte ändern')}<form class="felder" data-form="akte-stift" data-id="${esc(id)}"><label>Name <input class="feld" name="name" required maxlength="120" value="${esc(p ? p.name : a.titel)}" autocomplete="off"></label>
+  const weg = p ? `Person „${p.name}“ entfernen` : `Mappe „${a.titel}“ entfernen`;
+  fenster(`${fk(p ? 'Person ändern' : 'Mappe ändern')}<form class="felder" data-form="akte-stift" data-id="${esc(id)}"><label>Name <input class="feld" name="name" required maxlength="120" value="${esc(p ? p.name : a.titel)}" autocomplete="off"></label>
    ${p ? `<label>Rolle <input class="feld" name="rolle" maxlength="80" value="${esc(p.rolle || '')}" placeholder="z. B. ich, Partnerin, Kind" autocomplete="off"></label>`
        : `<label>Wem gehört sie? <select class="feld" name="person"><option value="">allen</option>${ak.personen.map(x => `<option value="${esc(x.id)}" ${a.person === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`}
    <button class="knopf gruen voll" type="submit">Speichern</button>
@@ -1636,7 +1613,7 @@ document.addEventListener('submit', async ev => {
       if (f.rolle) { if (feldNeu(f.name) || feldNeu(f.rolle)) await T().akten.umbenennen(id, f.name.value.trim(), feldNeu(f.rolle) ? f.rolle.value.trim() : undefined); }
       else { if (feldNeu(f.name)) await T().akten.umbenennen(id, f.name.value.trim()); if (![...f.person.options].find(o => o.selected)?.defaultSelected && !(f.person.value === '' && ![...f.person.options].some(o => o.defaultSelected))) await T().akten.akteGehoert(id, f.person.value || null); s.bereich = (f.person.value ? 'p:' + f.person.value : 'g') + '|a:' + id; }
       toast('Gespeichert.'); }
-    if (art === 'akte-neu') { await T().akten.akteAnlegen(f.titel.value.trim(), f.person.value || null); toast('Akte angelegt.'); }
+    if (art === 'akte-neu') { await T().akten.akteAnlegen(f.titel.value.trim(), f.person.value || null); toast('Mappe angelegt.'); }
     if (art === 'akte-fuellen') { const haken = [...f.querySelectorAll('input[name=d]')], an = new Set(haken.filter(i => i.checked).map(i => i.value)), war = new Set(haken.filter(i => i.defaultChecked).map(i => i.value)); let n = 0;
       for (const d of echt.liste || []) { if (war.has(d.id) === an.has(d.id)) continue;
         await T().akten.zuordnenAendern(d.id, an.has(d.id) ? {aktenDazu:[f.dataset.id]} : {aktenWeg:[f.dataset.id]}); n++; }
@@ -1654,11 +1631,11 @@ Object.assign(A, {
    if (!confirm(`„${von.name}“ und „${nach.name}“ sind dieselbe Person? Alles von „${von.name}“ geht zu „${nach.name}“.`)) return;
    e.disabled = true; try { await T().akten.zusammenlegen(id, mit); s.bereich = 'p:' + mit; zu(); await echtLaden(); toast(`Zusammengelegt: jetzt alles bei „${nach.name}“.`); } catch (err) { e.disabled = false; toast(fehlerText(err)); } },
  'akte-entfernen': async e => { const id = e.dataset.id, ak = AK(), p = ak.personen.find(x => x.id === id), a = p ? null : akteVon(id); if (!p && !a) return;
-   if (!confirm(p ? `„${p.name}“ herausnehmen? Die Unterlagen bleiben, ihre Akten gehören danach allen.` : `Akte „${a.titel}“ herausnehmen? Die Unterlagen bleiben.`)) return;
-   e.disabled = true; try { await T().akten.entfernen(id); s.bereich = null; zu(); await echtLaden(); toast(p ? 'Person entfernt. Die Unterlagen bleiben.' : 'Akte entfernt. Die Unterlagen bleiben.'); } catch (err) { e.disabled = false; toast(fehlerText(err)); } },
+   if (!confirm(p ? `„${p.name}“ herausnehmen? Die Unterlagen bleiben, die eigenen Mappen gehören danach allen.` : `Mappe „${a.titel}“ herausnehmen? Die Unterlagen bleiben.`)) return;
+   e.disabled = true; try { await T().akten.entfernen(id); s.bereich = null; zu(); await echtLaden(); toast(p ? 'Person entfernt. Die Unterlagen bleiben.' : 'Mappe entfernt. Die Unterlagen bleiben.'); } catch (err) { e.disabled = false; toast(fehlerText(err)); } },
  'akte-auf': e => { s.ansicht = 'akten'; const k = e.dataset.id || null; s.bereich = s.bereich === k && k && !k.includes('|') ? null : k; echt.zeig = ECHT_SEITE; zeigen(); },
  'beispiel-an': async e => { e.disabled = true; try { const r = await T().akten.beispielAnlegen(); await echtLaden(); toast(`Beispielfamilie angelegt: ${r.personen} erfundene Personen, ${r.unterlagen} Unterlagen zugeordnet.`); } catch (err) { toast(fehlerText(err)); } },
- 'beispiel-weg': async e => { if (!confirm('Die erfundene Beispielfamilie und ihre Akten herausnehmen? Die Unterlagen bleiben.')) return; e.disabled = true; try { await T().akten.beispielEntfernen(); s.bereich = null; await echtLaden(); toast('Beispielfamilie entfernt. Die Unterlagen sind unverändert.'); } catch (err) { toast(fehlerText(err)); } }, 'akte-fuellen': e => fAkteFuellen(e.dataset.id),
+ 'beispiel-weg': async e => { if (!confirm('Die erfundene Beispielfamilie und ihre Mappen herausnehmen? Die Unterlagen bleiben.')) return; e.disabled = true; try { await T().akten.beispielEntfernen(); s.bereich = null; await echtLaden(); toast('Beispielfamilie entfernt. Die Unterlagen sind unverändert.'); } catch (err) { toast(fehlerText(err)); } }, 'akte-fuellen': e => fAkteFuellen(e.dataset.id),
  'echt-neueste': () => { try { localStorage.setItem('pa_sort', 'neu'); localStorage.setItem('pa_sort_ab', '0'); } catch { /* gilt dann nicht */ } klapp.echt = 1; echt.knoten = null; echt.zeig = ECHT_SEITE; mainZeigen(); const o = $('echt'); if (o) o.scrollIntoView({block:'start'}); },
  'echt-bereich': e => { try { localStorage.setItem('pa_sort', 'bereich'); } catch { /* gilt dann nicht */ } klapp.echt = 1; klapp.ebaum = 1; echt.knoten = e.dataset.k; echt.auf.add(e.dataset.k); echt.zeig = ECHT_SEITE; mainZeigen(); const o = $('aktenschrank') || $('echt'); if (o) o.scrollIntoView({block:'start'}); },
 });
@@ -1679,7 +1656,7 @@ function ordLegenZaehlen(f){ if (!f) return; const n = f.querySelectorAll('input
 /* Neue Akten vorher nennen (0.9.69): „n Akten werden neu angelegt: … · Ansehen“, je Akte abwählbar. Gerechnet wird für das Angehakte (`aktenPlan`); vorhandene Akten gleichen Namens werden wie bisher genommen. */
 const ordNeueAkten = f => { const t = T().organizer; return ord.offeneAkten ? t.aktenPlan([...f.querySelectorAll('input[name=d]:checked')].map(i => i.value), ord.offeneAkten).neu : []; };
 function ordAktenZeigen(f){ const o = f.querySelector('[data-ord-akten]'); if (!o) return; const neu = ordNeueAkten(f), an = neu.filter(x => !ord.aktenAus.has(x.name)); o.hidden = !neu.length; if (!neu.length) return;
-  o.querySelector('span').textContent = an.length ? `${an.length} ${an.length === 1 ? 'Akte wird' : 'Akten werden'} neu angelegt: ${an.slice(0, 3).map(x => x.name).join(' · ')}${an.length > 3 ? ' …' : ''}` : 'Keine neue Akte wird angelegt';
+  o.querySelector('span').textContent = an.length ? `${an.length} ${an.length === 1 ? 'Mappe wird' : 'Mappen werden'} neu angelegt: ${an.slice(0, 3).map(x => x.name).join(' · ')}${an.length > 3 ? ' …' : ''}` : 'Keine neue Mappe wird angelegt';
   const l = o.querySelector('[data-ord-aktenliste]'); if (!l.hidden) l.innerHTML = neu.map(x => `<label><input type="checkbox" class="haken" data-ord-akte="${esc(x.name)}" ${ord.aktenAus.has(x.name) ? '' : 'checked'}><span class="mitte"><strong>${esc(x.name)}</strong><small>${x.n} Dateien · bis ${esc(echtDatum(x.juengster))}</small></span></label>`).join(''); }
 A['ord-akten'] = e => { const f = e.closest('form'), l = f.querySelector('[data-ord-aktenliste]'); l.hidden = !l.hidden; e.setAttribute('aria-expanded', String(!l.hidden)); e.textContent = l.hidden ? 'Ansehen' : 'Zuklappen'; ordAktenZeigen(f); };
 document.addEventListener('change', ev => { const f = ev.target.closest && ev.target.closest('form[data-form=ordner]'); if (!f) return;
@@ -1707,7 +1684,7 @@ function fOrdner(){
   const an = x => !x.zuGross && x.bestaetigt !== false && (!ord.index || (!!x.art && !NUR_DATEI.includes(x.art) && !x.warnung)), angehakt = holen.filter(an).length;
   const offenN = holen.filter(x => x.bestaetigt === false).length;
   // Dauerregeln (HS4 17.12.): Name + EINE Unterzeile (Stand · Art · Datum · Größe), alles Weitere hinter ⓘ; Grund kurz („Betrag?“), der volle Satz im title.
-  const zeile = x => { const offen = x.bestaetigt === false, mehr = [x.text ? 'Text gelesen' : '', x.vorgang ? 'Akte: ' + x.vorgang : '', ord.index ? (offen ? `${x.offen} – im Organizer bestätigen` : 'Im Organizer bestätigt') : ''].filter(Boolean).join(' · ');
+  const zeile = x => { const offen = x.bestaetigt === false, mehr = [x.text ? 'Text gelesen' : '', x.vorgang ? 'Mappe: ' + x.vorgang : '', ord.index ? (offen ? `${x.offen} – im Organizer bestätigen` : 'Im Organizer bestätigt') : ''].filter(Boolean).join(' · ');
     const stand = offen ? `<b class="ord-offen" data-ord-offen title="${esc(x.offen)} – im Organizer bestätigen"><span class="ord-frage" aria-hidden="true">?</span> ${esc(ordKurz(x.offen))}</b> · `
       : ord.index ? '<b class="ord-ok" data-ord-ok title="Im Organizer bestätigt" aria-label="bestätigt">✓</b> ' : '';
     return `<label class="ordzeile" data-ord="${esc(x.name)}"><input type="checkbox" class="haken" name="d" value="${esc(x.name)}" ${an(x) ? 'checked' : ''} ${x.zuGross || offen ? 'disabled' : ''} aria-label="${esc(x.name)} übernehmen">
@@ -1719,7 +1696,7 @@ function fOrdner(){
   fenster(`${fk('Ordner in die Akte legen', esc(ord.ordner))}
    ${holen.length ? `<form data-form="ordner"><div class="ord-kopf" id="ord-wahl"><label class="ord-alle"><input type="checkbox" class="haken" data-ord-alle ${frei && angehakt === frei ? 'checked' : ''} ${frei ? '' : 'disabled'} aria-label="Alle freien Dateien anhaken"> Alle</label>
       <span data-ord-zahl>${angehakt} angehakt</span><button type="button" class="ord-link" data-a="ord-offene" data-ord-offene hidden></button>${offenN ? ` · <b class="ord-offen" data-ord-offen-zahl title="Im Organizer bestätigen, dann neu übergeben">${offenN} im Organizer noch nicht bestätigt</b>` : ''}${doppelt ? ` · ${doppelt} doppelt` : ''}${infoI(erkl + (doppelt ? ` ${doppelt} doppelte ${doppelt === 1 ? 'Datei bleibt' : 'Dateien bleiben'} im Ordner.` : ''))}</div>
-    <label class="ordakte">Akte für alle <input class="feld schmal" name="akte" list="ord-akten" maxlength="120" placeholder="darf leer bleiben" autocomplete="off"></label><datalist id="ord-akten">${AK().akten.map(a => `<option value="${esc(a.titel)}">`).join('')}</datalist>
+    <label class="ordakte">Mappe für alle <input class="feld schmal" name="akte" list="ord-akten" maxlength="120" placeholder="darf leer bleiben" autocomplete="off"></label><datalist id="ord-akten">${AK().akten.map(a => `<option value="${esc(a.titel)}">`).join('')}</datalist>
     <div class="ord-akten" data-ord-akten hidden><span></span> · <button type="button" class="ord-link" data-a="ord-akten" aria-expanded="false">Ansehen</button><div data-ord-aktenliste hidden></div></div>
     <div class="liste ordliste">${holen.map(zeile).join('')}</div>
     ${tresorEing.fuer === ord.stuecke && tresorEing.stoerung ? `<p class="ord-weg" data-ord-unlesbar><b>${esc(tresorEing.stoerung)}</b> · bleibt im Pro-Tresor</p>` : ''}
@@ -1855,6 +1832,7 @@ function ordFertig(r, o = {}){ ordFertigZu(); const ids = new Set(r.ids), je = n
   if (gleich.length) mehr.push(`<div data-ordf-gleich>${liste(gleich.length === 1 ? '1 Datei war doppelt (gleicher Inhalt) und liegt nur einmal in der Akte' : `${gleich.length} Dateien waren doppelt (gleicher Inhalt) und liegen nur einmal in der Akte`, gleich.map(x => x.name === x.titel ? `„${esc(x.name)}“` : `„${esc(x.name)}“ = „${esc(x.titel)}“`))}</div>`);
   if (wieder.length) mehr.push(`<div data-ordf-wieder>${liste(wieder.length === 1 ? '1 Brief lag schon in der Akte, seine Angaben sind aktualisiert' : `${wieder.length} Briefe lagen schon in der Akte, ihre Angaben sind aktualisiert`, wieder.map(x => `„${esc(x.titel)}“`))}</div>`);
   if (r.fehler.length) mehr.push(`<div data-ordf-fehler>${liste(`<b>Nicht geklappt: ${r.fehler.length}</b>`, r.fehler.map(esc))}</div>`);
+  { const nie = window.PAAkten && PAAkten.niemandNachImport(r.ids); if (nie) mehr.push(nie); }
   if (!je.size && !mehr.length) return;
   const m = document.createElement('div'); m.id = 'ord-fertig'; m.className = 'kopie-meldung'; m.setAttribute('role', 'status'); const n = [...je.values()].reduce((a, x) => a + x, 0);
   m.innerHTML = `<b data-kurz="${o.angehalten ? 'Angehalten' : n ? `✓ ${n} abgelegt` : 'Nichts abgelegt'}${r.fehler.length ? ` · ${r.fehler.length} nicht` : ''}">${n ? `${n} ${n === 1 ? 'Datei liegt' : 'Dateien liegen'} in` : 'Nichts abgelegt'}</b><span class="ordf-wo">${[...je].sort((a, b) => b[1] - a[1]).map(([b, z]) => `<button class="knopf hell klein" data-a="ord-wo" data-k="${esc(b)}">${esc(b)} <small>${z}</small></button>`).join('')}</span><button class="rund" data-a="ord-wo-zu" aria-label="Schließen">${ic('zu')}</button><button class="ord-link ordf-auf" data-a="ordf-auf">Ansehen</button>${mehr.length ? `<div class="ordf-mehr">${mehr.join('')}</div>` : ''}`; document.body.append(m);
@@ -1926,7 +1904,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
       await tresorQuittieren([...tresorEing.da.keys()].filter(x => !gewaehlt.has(x) && !offen.has(x)), true, (k, von) => zeile(`Nicht Angehaktes im Pro-Tresor abhaken · ${k} von ${von}`)); }
     const da = r.abgelegt + r.schonDa, rest = n - da, angehalten = halt && lauf.halt ? `${da} von ${n} abgelegt. ${rest === 1 ? 'Der letzte bleibt' : `Die übrigen ${rest} bleiben`} ${!tr ? 'im Ordner bzw. im Organizer.' : tresorEing.daEinmal ? 'im anderen Tresor – „Einmal aus einem anderen Tresor holen“ bringt sie.' : 'im Pro-Tresor und kommen beim nächsten Holen.'}` : '';
     ordLaufAus(); if (document.querySelector('form[data-form=ordner].laeuft')) zu(); await echtLaden(); ordFertig(r, {angehalten}); sichernNachAblegen().catch(() => {}); bedVorrechnen();
-    if (angehalten) toast(`Angehalten. ${da} von ${n} abgelegt.`); else toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.aktenNeu ? ` ${r.aktenNeu} ${r.aktenNeu === 1 ? 'Akte' : 'Akten'} neu angelegt.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.${tr ? ` ${n - r.abgelegt - r.schonDa} ${n - r.abgelegt - r.schonDa === 1 ? 'bleibt' : 'bleiben'} ${tresorEing.daEinmal ? 'im anderen Tresor. „Einmal aus einem anderen Tresor holen“ bringt den Rest.' : `im Pro-Tresor und ${n - r.abgelegt - r.schonDa === 1 ? 'kommt' : 'kommen'} wieder.`}` : ''}` : ''}`);
+    if (angehalten) toast(`Angehalten. ${da} von ${n} abgelegt.`); else toast(`${r.schonDa ? '✓ ' + (r.abgelegt + r.schonDa) + ' von ' + auswahl.length + ' in der Privaten Akte abgelegt.' : r.abgelegt + ' ' + (r.abgelegt === 1 ? 'Datei liegt' : 'Dateien liegen') + ' in der Akte.'}${r.schonDa ? ` ${r.schonDa} schon in der Akte – Angaben aktualisiert.` : ''}${r.aktenNeu ? ` ${r.aktenNeu} ${r.aktenNeu === 1 ? 'Mappe' : 'Mappen'} neu angelegt.` : ''}${r.fehler.length ? ` Nicht geklappt: ${r.fehler[0]}${r.fehler.length > 1 ? ' und ' + (r.fehler.length - 1) + ' weitere' : ''}.${tr ? ` ${n - r.abgelegt - r.schonDa} ${n - r.abgelegt - r.schonDa === 1 ? 'bleibt' : 'bleiben'} ${tresorEing.daEinmal ? 'im anderen Tresor. „Einmal aus einem anderen Tresor holen“ bringt den Rest.' : `im Pro-Tresor und ${n - r.abgelegt - r.schonDa === 1 ? 'kommt' : 'kommen'} wieder.`}` : ''}` : ''}`);
   } catch (err) { ordLaufAus(); if (f.isConnected) { if (f.classList.contains('laeuft')) fOrdner(); else knopf.disabled = false; } toast(fehlerText(err)); } finally { ordLaufAus(); ord.laeuft = false; ordAntworten(); tresorEinmalZu(); }
 });
 /* ---------- Lesen, darin suchen, markieren (0.9.59): die Dokumentansicht (dokument.js) ersetzt das frühere Lese-Fenster (0.4.7) ---------- */
@@ -1977,7 +1955,7 @@ Object.assign(A, {
    try { const p = (AK().personen.find(x => v.personen.some(n => gleichName(n, x.name))) || {}).id || null;
      const akte = AK().akten.find(a => gleichName(a.titel, v.akte))?.id || await T().akten.akteAnlegen(v.akte, p);
      await T().akten.zuordnenAendern(d.id, { aktenDazu: [akte] });
-     await kiUebernehmen(d, v); await kiFertig([v]); kivMerken(); await echtLaden(); toast(`In der Akte „${v.akte}“.`); } catch (err) { toast(fehlerText(err)); e.disabled = false; } },
+     await kiUebernehmen(d, v); await kiFertig([v]); kivMerken(); await echtLaden(); toast(`In der Mappe „${v.akte}“.`); } catch (err) { toast(fehlerText(err)); e.disabled = false; } },
  'ord-beide': e => { (ord.beide ||= []).push(e.dataset.name); const z = document.querySelector(`[data-ord-aehnlich="${CSS.escape(e.dataset.name)}"]`); if (z) z.remove(); },
  'ord-weglassen': e => { const h = document.querySelector(`.ordzeile[data-ord="${CSS.escape(e.dataset.name)}"] input[name=d]`); if (h) { h.checked = false; h.dispatchEvent(new Event('change', {bubbles:true})); } const z = document.querySelector(`[data-ord-aehnlich="${CSS.escape(e.dataset.name)}"]`); if (z) z.remove(); },
  'ord-loeschen': async e => { const name = e.dataset.name; const tr = !!tresorEing.fuer && tresorEing.fuer === ord.stuecke; ord.stuecke = ord.stuecke.filter(x => x.name !== name); ord.aehnlichFuer = ord.stuecke; if (tr) tresorEing.fuer = ord.stuecke;
@@ -2889,7 +2867,7 @@ function vorbildZeigen(){
   if ((!p && !vbz.fertig) || !V) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'vorbild-zeile'; el.className = 'vbz'; el.setAttribute('role', 'status'); el.setAttribute('data-vorbild-zeile', ''); document.body.appendChild(el); }
   if (vbz.fertig) { const n = vbz.fertig.n;
-    el.innerHTML = `<div class="vbz-kopf"><span>✓ ${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} ${vbz.fertig.wort || 'geändert'}</span><button class="knopf hell klein" data-a="vbz-zurueck" ${vbz.laeuft ? 'disabled' : ''}>Rückgängig</button><button class="rund klein geist" data-a="vbz-zu" aria-label="Schließen" data-tipp="Schließen">${ic('zu')}</button></div>`; return; }
+    el.innerHTML = `<div class="vbz-kopf"><span>${vbz.fertig.satz ? '✓ ' + esc(vbz.fertig.satz) : `✓ ${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} ${vbz.fertig.wort || 'geändert'}`}</span>${vbz.fertig.dazu ? `<button class="knopf hell klein" data-a="vbz-dazu" ${vbz.laeuft ? 'disabled' : ''}>${esc(vbz.fertig.dazu.text)}</button>` : ''}<button class="knopf hell klein" data-a="vbz-zurueck" ${vbz.laeuft ? 'disabled' : ''}>Rückgängig</button><button class="rund klein geist" data-a="vbz-zu" aria-label="Schließen" data-tipp="Schließen">${ic('zu')}</button></div>`; return; }
   const alleText = p.plan.feld === 'titel' ? 'Alle so benennen' : p.plan.feld === 'person' ? 'Alle zuordnen' : 'Alle ändern';
   const satz = p.satz || V.satz(p.plan);
   el.innerHTML = `<div class="vbz-kopf"><span class="vbz-satz"><b>${esc(satz)}</b>${p.plan.feld !== 'titel' ? ` <small>${esc(V.feldWort(p.plan.feld))}: ${esc(vbzWert(p.plan.feld, p.plan.wert))}</small>` : ''}</span>
@@ -2914,7 +2892,8 @@ A['vbz-alle'] = () => { const p = vbz.plaene[0]; if (p) vbzUebernehmen(p.plan.vo
 A['vbz-einzeln'] = () => { vbz.einzeln = !vbz.einzeln; vorbildZeigen(); };
 A['vbz-zu'] = () => { if (vbz.fertig) vbz.fertig = null; else vbz.plaene.shift(); vbz.einzeln = false; vorbildZeigen(); };
 A['vbz-zurueck'] = async () => { const f = vbz.fertig; if (!f || vbz.laeuft) return; vbz.laeuft = true; vorbildZeigen();
-  try { await T().vorbild.zurueck(f.rueck); vbz.fertig = null; toast('Wie vorher.'); await echtLaden(); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); } finally { vbz.laeuft = false; vorbildZeigen(); } };
+  try { if (f.zurueck) await f.zurueck(); else await T().vorbild.zurueck(f.rueck); vbz.fertig = null; toast('Wie vorher.'); await echtLaden(); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); } finally { vbz.laeuft = false; vorbildZeigen(); } };
+A['vbz-dazu'] = async () => { const f = vbz.fertig; if (!f || !f.dazu || vbz.laeuft) return; vbz.laeuft = true; vorbildZeigen(); try { await f.dazu.tun(); } catch (e) { toast(fehlerText(e)); } finally { vbz.laeuft = false; vorbildZeigen(); } };
 document.addEventListener('change', ev => { const a = ev.target.closest && ev.target.closest('[data-vbz-alle]'); if (!a) return; a.closest('form').querySelectorAll('input[name=v]').forEach(i => { i.checked = a.checked; }); });
 document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'vbz-einzeln') return; ev.preventDefault(); vbzUebernehmen([...f.querySelectorAll('input[name=v]:checked')].map(i => i.value)); });
 /* „Weg ist weg“ (0.9.63): konnte eine PDF beim Speichern nicht aufgeräumt werden, ist sie trotzdem gespeichert – und die Akte sagt es. Kommt aus dem
@@ -3299,44 +3278,6 @@ Object.assign(A, {
       try { const doc = await T().akten.ausweisFoto(id, p ? p.name : '', w.art, f); w.dokumentIds = [...(w.dokumentIds || []), doc]; toast('Foto liegt bei der Person.'); await echtLaden(); } catch (err) { toast(fehlerText(err)); } };
     inp.click(); },
 });
-/* Unterlagen ziehen (Gesamtplan 2.4, Klaus 01.12.): unter „Akten“ eine Zeile lange drücken (0,45 s, ohne zu rollen) – sie hebt sich
-   ab und folgt Finger oder Maus; über einer Person oder Akte im Baum loslassen legt sie dort hinein (zusätzlich, nichts wird gelöst).
-   Kurzer Tipp und Rollen bleiben, wie sie sind. */
-(() => {
-  let warte = null, zug = null, schluck = false;
-  const ziel = (x, y) => { const k = document.elementFromPoint(x, y)?.closest('#akten-ansicht .eknoten[data-id]'); const id = k && k.dataset.id;
-    return id && (id.includes('a:') || /^p:[^|]+$/.test(id)) ? k : null; };
-  const ende = () => { clearTimeout(warte); warte = null; if (zug) { zug.geist.remove(); zug.reihe.classList.remove('gezogen'); document.querySelectorAll('.eknoten.ziel').forEach(k => k.classList.remove('ziel')); } zug = null; };
-  document.addEventListener('pointerdown', ev => {
-    const z = ev.target.closest('#akte-liste .ezeile'); if (!z || ev.button > 0) return;
-    const x0 = ev.clientX, y0 = ev.clientY, id = z.dataset.id;
-    warte = setTimeout(() => { warte = null; const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
-      const geist = document.createElement('div'); geist.className = 'zieh-geist'; geist.textContent = echtTitel(d); document.body.appendChild(geist);
-      zug = {id, d, geist, reihe: z, x: x0, y: y0}; z.classList.add('gezogen'); geist.style.left = x0 + 'px'; geist.style.top = y0 + 'px'; if (navigator.vibrate) try { navigator.vibrate(20); } catch {} }, 450);
-    z.dataset.x0 = x0; z.dataset.y0 = y0;
-  });
-  document.addEventListener('pointermove', ev => {
-    if (warte) { const z = ev.target.closest('.ezeile'); if (!z || Math.hypot(ev.clientX - (+z.dataset.x0 || 0), ev.clientY - (+z.dataset.y0 || 0)) > 8) { clearTimeout(warte); warte = null; } return; }
-    if (!zug) return; ev.preventDefault(); bewegen(ev.clientX, ev.clientY);
-  }, {passive: false});
-  const bewegen = (x, y) => { zug.geist.style.left = x + 'px'; zug.geist.style.top = y + 'px'; zug.x = x; zug.y = y;
-    const k = ziel(x, y); document.querySelectorAll('.eknoten.ziel').forEach(n => n !== k && n.classList.remove('ziel')); if (k) k.classList.add('ziel'); };
-  // Android kann beim Ziehen pointercancel schicken; dann tragen die Touch-Ereignisse weiter.
-  document.addEventListener('touchmove', ev => { if (!zug) return; ev.preventDefault(); const t = ev.touches[0]; if (t) bewegen(t.clientX, t.clientY); }, {passive: false});
-  document.addEventListener('touchend', ev => { if (zug) { const t = ev.changedTouches[0]; loslassen(t ? t.clientX : zug.x, t ? t.clientY : zug.y); } });
-  document.addEventListener('contextmenu', ev => { if (zug || warte) ev.preventDefault(); });
-  document.addEventListener('pointercancel', () => { if (warte) ende(); });
-  document.addEventListener('pointerup', ev => { if (zug) loslassen(ev.clientX, ev.clientY); else ende(); });
-  const loslassen = async (x, y) => {
-    const k = ziel(x, y), {d} = zug; schluck = true; setTimeout(() => { schluck = false; }, 400); ende(); if (!k) return;
-    const teile = k.dataset.id.split('|'), a = (teile.find(x => x.startsWith('a:')) || '').slice(2), p = a ? null : teile[0].slice(2), b = echtBezug(d);
-    const name = a ? (akteVon(a) || {}).titel : (AK().personen.find(x => x.id === p) || {}).name;
-    if (a ? b.akten.includes(a) : b.personen.includes(p)) { toast(`Liegt schon bei „${name}“.`); return; }
-    try { await T().akten.zuordnenAendern(d.id, a ? {aktenDazu:[a]} : {personenDazu:[p]});
-      await echtLaden(); toast(`In „${name}“ gelegt.`); } catch (err) { toast(fehlerText(err)); }
-  };
-  document.addEventListener('click', ev => { if (schluck) { schluck = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
-})();
 /* Aktenschrank (Plan 02.12.2026 P4) – die Knöpfe. */
 A['ak'] = e => { const k = e.dataset.k;
   if (k === 'mail') { menueZu(); return fRahmen('brain', '#mail'); }
@@ -3357,10 +3298,10 @@ A['mail-schreiben'] = async () => {
    „+ Person“, „+ Neue Akte hier“, „Zuordnung ändern …“. Ziehen von Unterlagen (eigener Weg an den Zeilen) bleibt unberührt. */
 function knotenMenue(k){
   if (!k) return; const teile = k.split('|'), pid = teile[0].startsWith('p:') ? teile[0].slice(2) : '', aid = (teile.find(x => x.startsWith('a:')) || '').slice(2);
-  const ziel = aid || (pid && teile[1] !== 'ohne' ? pid : '');
-  menue(`<button data-a="person-neu">${ic('plus')} Person</button><button data-a="knoten-akte-neu" data-p="${esc(pid)}">${ic('plus')} Neue Akte${pid ? ' hier' : ''}</button>${ziel ? `<button data-a="akte-stift" data-id="${esc(ziel)}">${ic('stift')} Zuordnung ändern …</button><button data-a="knoten-umbenennen" data-id="${esc(ziel)}">${ic('stift')} Umbenennen</button><button data-a="akte-entfernen" data-id="${esc(ziel)}">${ic('muell')} Entfernen</button>` : ''}${aid ? `<button data-a="akte-fuellen" data-id="${esc(aid)}">${ic('plus')} Unterlagen hineinlegen</button>` : ''}`, 'knotenmenue');
+  const ziel = aid || pid;
+  menue(`<button data-a="person-neu">${ic('plus')} Person</button><button data-a="knoten-akte-neu" data-p="${esc(pid)}">${ic('plus')} Neue Mappe${pid ? ' hier' : ''}</button>${ziel ? `<button data-a="akte-stift" data-id="${esc(ziel)}">${ic('stift')} Zuordnung ändern …</button><button data-a="knoten-umbenennen" data-id="${esc(ziel)}">${ic('stift')} Umbenennen</button><button data-a="akte-entfernen" data-id="${esc(ziel)}">${ic('muell')} Entfernen</button>` : ''}${aid ? `<button data-a="akte-fuellen" data-id="${esc(aid)}">${ic('plus')} Unterlagen hineinlegen</button>` : ''}`, 'knotenmenue');
 }
-document.addEventListener('contextmenu', ev => { const n = ev.target.closest && ev.target.closest('#akten-ansicht .eknoten[data-id]'); if (!n || !n.dataset.id) return; ev.preventDefault(); knotenMenue(n.dataset.id); });
+document.addEventListener('contextmenu', ev => { const n = ev.target.closest && ev.target.closest('#akten-ansicht .eknoten[data-id]'); if (!n || !n.dataset.id) return; ev.preventDefault(); knotenMenue(n.dataset.id); if (window.PAAkten) PAAkten.menueAn(ev.clientX, ev.clientY, n); });
 (() => { let zeit = null, start = null, knoten = null;
   document.addEventListener('touchstart', ev => { const n = ev.target.closest && ev.target.closest('#akten-ansicht .eknoten[data-id]'); if (!n || !n.dataset.id || ev.touches.length !== 1) return;
     knoten = n; start = [ev.touches[0].clientX, ev.touches[0].clientY]; clearTimeout(zeit);
