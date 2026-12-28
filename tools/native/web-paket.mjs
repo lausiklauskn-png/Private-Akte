@@ -93,13 +93,13 @@ export function bauen(ziel = join(WURZEL, 'www'), { android = false, brain = nul
   // Pro-Zeichen: Kopf, Favicon, Symbole der Seite. Nur die Hülle wird angepasst, nie ein Klon.
   let html = readFileSync(join(ziel, 'index.html'), 'utf8');
   const vorher = html;
-  html = html.replace('./bilder/logo-basic-120.webp', './bilder/logo-pro-rund.png')
+  html = html.replace('./bilder/logo-basic-120.webp', './bilder/logo-pro-120.webp')
     .replace('<link rel="icon" href="./favicon.ico" sizes="any">', '<link rel="icon" href="./bilder/logo-pro-rund.png" type="image/png" sizes="192x192">')
     .replace('href="./icons/favicon-32.png"', 'href="./bilder/logo-pro-rund.png"')
     .replace('href="./icons/apple-touch-icon.png"', 'href="./bilder/logo-pro-rund.png"')
     .replace(/<title>[^<]*<\/title>/, `<title>${NAME}</title>`)
     .replace('<head>', `<head>\n<script>window.PA_PRO=true</script>\n<script src="./${DIKTAT}"></script>`);
-  if (html === vorher || !html.includes('logo-pro-rund.png') || !html.includes('PA_PRO')) throw new Error('index.html: Pro-Zeichen nicht gesetzt');
+  if (html === vorher || !html.includes('logo-pro-rund.png') || !html.includes('class="logo" src="./bilder/logo-pro-120.webp"') || !html.includes('PA_PRO')) throw new Error('index.html: Pro-Zeichen nicht gesetzt');
   writeFileSync(join(ziel, 'index.html'), html);
   const m = JSON.parse(readFileSync(join(ziel, 'manifest.webmanifest'), 'utf8'));
   m.name = m.short_name = NAME; m.icons = [{ src: 'bilder/logo-pro-rund.png', sizes: '192x192', type: 'image/png', purpose: 'any' }];

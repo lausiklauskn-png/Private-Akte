@@ -25,7 +25,7 @@ soll('Stapel prüfen: Rahmen, Trennblatt, pdf-lib, pdf.js und Texterkennung des 
 soll('Klone ohne Prüfstapel, docs, android/, windows/', !['klone/datei-organizer/pruefstapel-rest', 'klone/datei-organizer/android', 'klone/familienakte/docs', 'klone/familienakte/windows'].some((p) => existsSync(join(www, p))));
 soll('Organizer: Modul 25 für „Mit großer KI sortieren“ im Paket (vendor/maske)', existsSync(join(www, 'klone/datei-organizer/app/vendor/maske/25_pseudonym.js')));
 const html = readFileSync(join(www, 'index.html'), 'utf8');
-soll('Pro-Zeichen im Kopf und als Favicon, Titel „Private Akte Pro“', html.includes('src="./bilder/logo-pro-rund.png"') && html.includes('rel="icon" href="./bilder/logo-pro-rund.png"') && html.includes(`<title>${NAME}</title>`));
+soll('Pro-Zeichen im Kopf und als Favicon, Titel „Private Akte Pro“', html.includes('class="logo" src="./bilder/logo-pro-120.webp"') && html.includes('rel="icon" href="./bilder/logo-pro-rund.png"') && html.includes(`<title>${NAME}</title>`));
 soll('keine absoluten Pfade in index.html', ![...html.matchAll(/\s(?:src|href)="(\/[^"]*)"/g)].length);
 
 console.log('Kennung, Name, Fassung');
@@ -243,7 +243,7 @@ console.log('Start aus dem Paket (Wurzel wie https://localhost/, Capacitor geste
       const page = await ctx.newPage(); const fehler = []; page.on('pageerror', (e) => fehler.push(String(e)));
       await page.goto(`http://127.0.0.1:${srv.address().port}/`);
       await page.waitForTimeout(2500);
-      soll('Startseite steht, Pro-Zeichen im Kopf', await page.evaluate(() => !!document.querySelector('img.logo[src*="logo-pro-rund"]') && document.body.innerText.length > 50));
+      soll('Startseite steht, Pro-Zeichen im Kopf', await page.evaluate(() => !!document.querySelector('img.logo[src*="logo-pro-120"]')?.naturalWidth && document.body.innerText.length > 50));
       soll('keine Fehler in der Seite', fehler.length === 0, fehler.slice(0, 2).join(' | '));
       // Co-Pilot „Mit KI arbeiten“ (0.9.21): im Paket da; der Schlüssel bleibt nach einem Neustart (verschlüsselt, nie lesbar im
       // Speicher – Befund Gerätetest Familienakte 01.12.: nach dem Update war er weg); Fenster über dem Vollbild; der eigene

@@ -17,7 +17,7 @@ const BESONDERE = [
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ viewport:{ width:1000, height:860 }, deviceScaleFactor:process.env.PA_FOTOS ? 2 : 1, serviceWorkers:'block', locale:'de-DE' }); await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com|family-projekt\.de/, r => r.abort());
   let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'); const tausch = (a, n) => { const t = js.split(a); if (t.length !== 2) throw new Error('Gegenprobe greift nicht: ' + a); js = t.join(n); };
-  if (GEGEN === '3') tausch('const bedPause = () => ord.laeuft', 'const bedPause = () => false, bedPauseAlt = () => ord.laeuft'); if (GEGEN === '4') tausch('await T().bedeutung.vorrechnen(bedStand());', '');
+  if (GEGEN === '3') tausch('const bedPause = () => ord.laeuft', 'const bedPause = () => false, bedPauseAlt = () => ord.laeuft'); if (GEGEN === '4') tausch('await T().bedeutung.vorrechnen(bedStand(), neu);', '');
   if (GEGEN === '6') tausch('if (!jetzt && bed.fest &&', 'if (false &&'); if (GEGEN === '5') await ctx.addInitScript(() => { window.__suchRangAlt = true; });
   if (['3', '4', '6'].includes(GEGEN)) await ctx.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:js })); if (GEGEN === '1') await ctx.addInitScript(() => { window.__suchWoerterAlt = window.__alltagAlt = true; }); if (GEGEN === '2') await ctx.addInitScript(() => { window.__sucheReiheAlt = true; });
   const p = await ctx.newPage(), fehler = []; p.setDefaultTimeout(60000); p.on('pageerror', e => fehler.push(e.message)); const E = (f, a) => p.evaluate(f, a);
