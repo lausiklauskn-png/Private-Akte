@@ -1024,3 +1024,24 @@ body:has(#fensterort:not(:empty)) #tresor-befund,body:has(#menueort:not(:empty))
 #tresor-befund{top:calc(var(--kopfh,75px) + 8px);bottom:auto;max-width:min(620px,calc(100vw - 24px));display:grid;grid-template-columns:minmax(0,1fr) auto auto;justify-content:start;max-height:min(70vh,520px);overflow:auto}
 .befund-mehr{grid-column:1/-1;border-top:1px solid var(--line);padding-top:6px;line-height:1.45;overflow-wrap:anywhere}.befund-mehr p{margin:0 0 6px}.befund-mehr ul{margin:0 0 6px;padding-left:18px}
 @media(max-width:639px){#tresor-befund{grid-template-columns:minmax(0,1fr) auto}#tresor-befund>.rund{grid-column:2;grid-row:1}#tresor-befund>.knopf{grid-column:1/-1;justify-self:start}}
+/* Akten wie im Explorer (0.9.72, akten.js): Person › Bereich › Art, „Eigene Mappen“ getrennt; Ziehen, Menü am Zeiger, Seiten ordnen */
+#akten-ansicht .eknoten,#akten-ansicht .eknoten.unter,#akten-ansicht .eknoten:not(.alle){padding-left:6px}
+.emappen{margin-top:4px!important}.emappen>small{display:block;padding:4px 6px 0;font-size:11.5px;font-weight:600;color:var(--muted)}.emappen::before{display:none}
+.emappen>ul{margin-left:0!important;padding-left:0!important;border:0!important}.emappen>ul>li::before{display:none}
+.eknoten.ziel{outline:2px dashed var(--teal)!important;outline-offset:-2px;background:var(--tealsoft)!important}
+body.zieht-datei{cursor:grabbing;user-select:none}body.zieht-datei .ezeile,body.zieht-datei .eknoten{cursor:grabbing}
+.ereihe .ezeile{-webkit-touch-callout:none;user-select:none}
+.ewahl-zeile:has(.haken:checked)>.ereihe{background:var(--tealsoft)}
+.menue.dateimenue button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+#akten-ansicht .ewahl{padding:4px 12px 6px}
+.sreihe{align-items:center}.sreihe .luecke{flex:1}
+.sgitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:10px;max-height:min(68vh,760px);max-height:min(68svh,760px);overflow-y:auto;overscroll-behavior:contain;padding:4px}
+.skarte{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:grab;touch-action:pan-y;user-select:none;-webkit-touch-callout:none;position:relative}
+.skarte:focus-visible{outline:2px solid var(--teal)}.skarte.neu{background:var(--tealsoft)}.skarte small{font-size:12px;color:var(--muted)}
+.sbild{display:grid;place-items:center;width:100%;aspect-ratio:1/1.42;overflow:hidden}.sbild canvas{max-width:100%;max-height:100%;box-shadow:0 0 0 1px var(--line);pointer-events:none}
+.skarte[data-zf-einfuegen=vor]{box-shadow:-4px 0 0 0 var(--teal)}.skarte[data-zf-einfuegen=nach]{box-shadow:4px 0 0 0 var(--teal)}
+.fbilder{display:flex;gap:8px;flex:none}.fbilder>span{display:flex;flex-direction:column;align-items:center;gap:2px}.fbilder i{display:grid;place-items:center;width:44px;height:62px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line)}.fbilder canvas{max-width:100%;max-height:100%}.fbilder small{font-size:11px}
+@media(max-width:600px){.sgitter{grid-template-columns:repeat(3,minmax(0,1fr))}.zieh-geist{max-width:80vw}}
+.zf-geist{position:fixed;z-index:9999;pointer-events:none;padding:6px 12px;border-radius:10px;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+/* Die Meldung unten verdeckt nichts, was man nicht darüber rollen könnte */
+html:has(#vorbild-zeile){scroll-padding-bottom:76px}body:has(#vorbild-zeile) main{padding-bottom:84px}
