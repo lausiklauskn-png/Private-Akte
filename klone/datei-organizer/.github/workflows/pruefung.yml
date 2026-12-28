@@ -449,6 +449,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/alt-7711" && git archive 7711a3e5932fe734896972a0a905ca2daf4d88ce app testdaten lib src | tar -x -C "$RUNNER_TEMP/alt-7711"
           node tools/ci/gegenprobe.mjs tests/betraege-probe.mjs --wurzel "$RUNNER_TEMP/alt-7711"
           node tools/ci/gegenprobe.mjs scripts/run-betraege-tests.mjs --wurzel "$RUNNER_TEMP/alt-7711"
+      - name: 0.4.64 Betragskern – Gegenprobe gegen 0.4.63 (ca78d81) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin ca78d81040147f091893931d6ca036716ca7e22a || true
+          mkdir -p "$RUNNER_TEMP/alt-ca78" && git archive ca78d81040147f091893931d6ca036716ca7e22a app testdaten lib kern-js src | tar -x -C "$RUNNER_TEMP/alt-ca78"
+          node tools/ci/gegenprobe.mjs scripts/run-betragskern-tests.mjs --wurzel "$RUNNER_TEMP/alt-ca78"
+          node tools/ci/gegenprobe.mjs tests/betraege-probe.mjs --wurzel "$RUNNER_TEMP/alt-ca78"
       - name: 2.28.125 Punkt 3 – „Mit KI bearbeiten“ auch für fertige Briefe, „Alles übernehmen“ außer „von dir“
         run: node tests/ki-fertig-probe.mjs
       - name: 2.28.125 Punkt 3 – Gegenprobe gegen 44bcdc3 muss ROT sein
@@ -576,6 +582,13 @@ jobs:
           node tests/vorbild-angebot-probe.mjs
           node tools/ci/gegenprobe.mjs tests/vorbild-angebot-probe.mjs --wurzel "$RUNNER_TEMP/alt-0456"
           node tools/ci/gegenprobe.mjs scripts/run-vorbild-wandern-tests.mjs --wurzel "$RUNNER_TEMP/alt-0456"
+      - name: 0.4.63 – unlesbares Inhaltsverzeichnis im Pro-Tresor wird gezeigt (Gegenproben 0.4.62 f9a1c63 und ohne Hinweise müssen ROT sein)
+        run: |
+          node tests/tresor-befund-probe.mjs
+          git fetch -q --depth 1 origin f9a1c6398f106302d01fa83739531d5207744164
+          mkdir -p "$RUNNER_TEMP/alt-0462" && git archive f9a1c6398f106302d01fa83739531d5207744164 app | tar -x -C "$RUNNER_TEMP/alt-0462"
+          node tools/ci/gegenprobe.mjs tests/tresor-befund-probe.mjs --wurzel "$RUNNER_TEMP/alt-0462"
+          node tools/ci/gegenprobe.mjs tests/tresor-befund-probe.mjs --ohne-hinweise
       - name: 0.4.62 – „Lag schon da“ bestätigen, einen Scan neu trennen, Schreibweisen einer Person (Gegenprobe 0.4.61 207ffbd muss ROT sein)
         run: |
           node tests/schon-da-probe.mjs

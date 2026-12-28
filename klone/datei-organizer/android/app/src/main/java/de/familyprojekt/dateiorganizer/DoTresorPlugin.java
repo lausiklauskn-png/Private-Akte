@@ -22,15 +22,14 @@ import de.familyprojekt.tresor.Fach;
 import de.familyprojekt.tresor.Hauptordner;
 import de.familyprojekt.tresor.SafAblage;
 import de.familyprojekt.tresor.TresorOrdner;
-import de.familyprojekt.tresor.Uebergaben;
 import de.familyprojekt.tresor.UnterAblage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import com.getcapacitor.JSArray;
 import java.nio.CharBuffer;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -42,7 +41,7 @@ import java.util.concurrent.Executors;
 @CapacitorPlugin(name = "DoTresor")
 public final class DoTresorPlugin extends Plugin {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private TresorOrdner offen;
+    private final TresorAnschluss anschluss = new TresorAnschluss(); // nur im worker benutzen (ein Thread)
     private SharedPreferences prefs() { return getContext().getSharedPreferences("datei-organizer-pro-tresor", 0); }
 
     private String ortName(String uri) {
@@ -68,16 +67,25 @@ public final class DoTresorPlugin extends Plugin {
     }
     private static String code(Exception e) { String c = e.getMessage(); return c != null && c.matches("[A-Z0-9_]+") ? c : "DO_TRESOR_NICHT_ERREICHBAR"; }
 
+    /** 0.4.63: jede Antwort aus dem worker, auch eine Ablehnung, trägt die Hinweise zu unlesbaren Inhaltsverzeichnissen (src/tresor-befund.tsx zeigt sie). */
+    private JSObject mitHinweisen(JSObject r) {
+        JSArray liste = new JSArray();
+        for (Map<String, Object> h : anschluss.hinweise()) { JSObject o = new JSObject(); for (Map.Entry<String, Object> e : h.entrySet()) o.put(e.getKey(), e.getValue()); liste.put(o); }
+        return r.put("tresorOffen", anschluss.istOffen()).put("tresorHinweise", liste);
+    }
+    private void ja(PluginCall call, JSObject r) { call.resolve(mitHinweisen(r)); }
+    private void nein(PluginCall call, String text, Exception e) { call.reject(text, code(e), mitHinweisen(new JSObject())); }
+
     @PluginMethod public void zustand(PluginCall call) {
         worker.execute(() -> {
             String uri = prefs().getString("uri", "");
-            if (uri.isEmpty()) { call.resolve(new JSObject().put("status", "getrennt")); return; }
+            if (uri.isEmpty()) { ja(call, new JSObject().put("status", "getrennt")); return; }
             JSObject r = new JSObject().put("ort", prefs().getString("ort", ""));
             try {
                 Ablage a = ablage(uri, prefs().getString("pfad", ""));
                 if (!prefs().getString("id", "").equals(TresorOrdner.kennung(a))) throw new IOException("DO_TRESOR_FREMDE_KENNUNG");
-                call.resolve(r.put("status", offen == null ? "gesperrt" : "offen"));
-            } catch (Exception e) { schliessen(); call.resolve(r.put("status", "nicht_erreichbar").put("code", code(e))); }
+                ja(call, r.put("status", anschluss.istOffen() ? "offen" : "gesperrt"));
+            } catch (Exception e) { anschluss.schliessen(); ja(call, r.put("status", "nicht_erreichbar").put("code", code(e))); }
         });
     }
 
@@ -111,18 +119,19 @@ public final class DoTresorPlugin extends Plugin {
                 if (Hauptordner.UNTERORDNER.equals(e.art)) throw new IOException("DO_TRESOR_UNTERORDNER");
                 if (Hauptordner.MEHRERE.equals(e.art)) throw new IOException("DO_TRESOR_MEHRERE");
                 if (!e.gefunden()) throw new IOException("DO_TRESOR_KEINER_GEFUNDEN");
-                dialog(call, uri, e.pfad);
-            } catch (Exception e) { call.reject("Hier liegt kein Pro-Tresor.", code(e)); }
+                dialog(call, uri, e.pfad, null);
+            } catch (Exception e) { nein(call, "Hier liegt kein Pro-Tresor.", e); }
         });
     }
-    @PluginMethod public void entsperren(PluginCall call) { dialog(call, prefs().getString("uri", ""), prefs().getString("pfad", "")); }
+    @PluginMethod public void entsperren(PluginCall call) { dialog(call, prefs().getString("uri", ""), prefs().getString("pfad", ""), null); }
 
-    private void dialog(PluginCall call, String uri, String pfad) {
+    /** Passwort-Dialog; nach einem falschen Passwort kommt er mit {@code nochEinmal} wieder, statt die Übergabe abzubrechen (0.4.63). */
+    private void dialog(PluginCall call, String uri, String pfad, String nochEinmal) {
         getActivity().runOnUiThread(() -> {
             EditText feld = new EditText(getContext());
             feld.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
             feld.setSaveEnabled(false);
-            new AlertDialog.Builder(getActivity()).setTitle("Pro-Tresor entsperren").setView(feld)
+            new AlertDialog.Builder(getActivity()).setTitle("Pro-Tresor entsperren").setMessage(nochEinmal).setView(feld)
                 .setNegativeButton("Abbrechen", (d, w) -> { feld.setText(""); call.reject("Abgebrochen", "DO_TRESOR_ABGEBROCHEN"); })
                 .setOnCancelListener(d -> { feld.setText(""); call.reject("Abgebrochen", "DO_TRESOR_ABGEBROCHEN"); })
                 .setPositiveButton("Entsperren", (d, w) -> {
@@ -131,12 +140,15 @@ public final class DoTresorPlugin extends Plugin {
                     worker.execute(() -> {
                         try {
                             Ablage a = ablage(uri, pfad);
-                            TresorOrdner t = TresorOrdner.oeffnen(a, Fach.DATEI_ORGANIZER_APP, CharBuffer.wrap(geheim));
+                            TresorOrdner t = TresorAnschluss.oeffnen(a, CharBuffer.wrap(geheim));
                             String ort = ortName(uri) + (pfad.isEmpty() ? "" : "/" + pfad);
                             if (!prefs().edit().putString("uri", uri).putString("pfad", pfad).putString("id", TresorOrdner.kennung(a)).putString("ort", ort).commit()) { t.close(); throw new IOException("DO_TRESOR_ORT_NICHT_GESPEICHERT"); }
-                            schliessen(); offen = t;
-                            call.resolve(new JSObject().put("status", "offen").put("ort", ort));
-                        } catch (Exception e) { call.reject("Nicht entsperrt.", code(e)); }
+                            anschluss.uebernehmen(t);
+                            ja(call, new JSObject().put("status", "offen").put("ort", ort));
+                        } catch (Exception e) {
+                            String neu = TresorAnschluss.nochEinmal(e);
+                            if (neu != null) dialog(call, uri, pfad, neu); else nein(call, "Nicht entsperrt.", e);
+                        }
                         finally { Arrays.fill(geheim, '\0'); }
                     });
                 }).show();
@@ -149,11 +161,10 @@ public final class DoTresorPlugin extends Plugin {
         if (!Fach.FAMILIENAKTE_APP.equals(ziel) && !Fach.PRIVATE_AKTE_APP.equals(ziel) && !Fach.PRIVATE_BRAIN_APP.equals(ziel)) { call.reject("Unbekanntes Ziel", "DO_TRESOR_ZIEL"); return; }
         worker.execute(() -> {
             try {
-                if (offen == null) throw new IOException("DO_TRESOR_GESPERRT");
                 byte[] bytes = Base64.decode(data == null ? "" : data, Base64.DEFAULT);
-                Eintrag e = new Uebergaben(offen).senden(ziel, id, dok, null, name, mime, new ByteArrayInputStream(bytes));
-                call.resolve(new JSObject().put("entryId", e.id));
-            } catch (Exception e) { call.reject("Übergabe nicht abgelegt.", code(e)); }
+                Eintrag e = anschluss.senden(ziel, id, dok, name, mime, bytes);
+                ja(call, new JSObject().put("entryId", e.id));
+            } catch (Exception e) { nein(call, "Übergabe nicht abgelegt.", e); }
         });
     }
     /**
@@ -165,8 +176,9 @@ public final class DoTresorPlugin extends Plugin {
     @PluginMethod public void fingerabdruecke(PluginCall call) {
         worker.execute(() -> {
             JSArray texte = new JSArray();
-            if (offen == null) { call.resolve(new JSObject().put("status", "gesperrt").put("listen", texte)); return; }
+            if (!anschluss.istOffen()) { ja(call, new JSObject().put("status", "gesperrt").put("listen", texte)); return; }
             try {
+                TresorOrdner offen = anschluss.tresor();
                 for (Eintrag e : offen.verzeichnis(Fach.FAMILIENAKTE.slug)) {
                     if (!LISTE.equals(e.name) || !Fach.FAMILIENAKTE_APP.equals(e.schreiber) || e.groesse > LISTE_MAX || texte.length() >= 8) continue;
                     try (InputStream in = offen.oeffnen(Fach.FAMILIENAKTE.slug, e)) {
@@ -175,10 +187,9 @@ public final class DoTresorPlugin extends Plugin {
                         if (n <= LISTE_MAX) texte.put(new String(b, 0, n, StandardCharsets.UTF_8));
                     } catch (IOException kaputt) { /* ein unlesbarer Eintrag (andere Verschlüsselung, beschädigt) – die übrigen Geräte zählen */ }
                 }
-                call.resolve(new JSObject().put("status", "offen").put("listen", texte));
-            } catch (Exception e) { call.reject("Liste der Akte nicht lesbar.", code(e)); }
+                ja(call, new JSObject().put("status", "offen").put("listen", texte));
+            } catch (Exception e) { nein(call, "Liste der Akte nicht lesbar.", e); }
         });
     }
-    @PluginMethod public void sperren(PluginCall call) { worker.execute(() -> { schliessen(); call.resolve(); }); }
-    private void schliessen() { if (offen != null) { try { offen.close(); } catch (Exception ignored) { } offen = null; } }
+    @PluginMethod public void sperren(PluginCall call) { worker.execute(() -> { anschluss.schliessen(); ja(call, new JSObject()); }); }
 }

@@ -51,7 +51,38 @@ try {
   const st = await p.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const g = r.result.transaction("kv").objectStore("kv").get("zustand"); g.onsuccess = () => ok(g.result); }; r.onerror = () => ok(null); }));
   const b = (st?.dateien?.[0]?.betraege || []).find((x) => x.rolle === "netto");
   soll(`gemerkt: Netto 170000 Cent, Quelle „du“ (${JSON.stringify(b)})`, b?.cent === 170000 && b?.quelle === "du");
+  // 0.4.64: von Hand ohne Tausenderpunkt – vorher wurde aus „1318,75“ still 318,75; ein Strich statt der Eins wird nicht angenommen
+  await p.locator('[data-betrag-rolle="netto"] [data-betrag-stift]').click().catch(() => {});
+  await p.locator("[data-betrag-feld]").fill("I 318,75").catch(() => {}); await p.locator("[data-betrag-speichern]").click().catch(() => {}); await p.waitForTimeout(300);
+  soll("„I 318,75“ wird nicht angenommen, das Feld bleibt offen und sagt, wie es geht", /1\.234,56/.test(await p.locator("[data-betrag-feld]").evaluate((e) => e.validationMessage).catch(() => "")));
+  await p.locator("[data-betrag-feld]").fill("1318,75").catch(() => {}); await p.locator("[data-betrag-speichern]").click().catch(() => {}); await p.waitForTimeout(400);
+  const n2 = (await p.locator('[data-betrag-rolle="netto"]').innerText().catch(() => "")).replace(/\s+/g, " ");
+  soll(`„1318,75“ von Hand → 1.318,75 € (${n2})`, /1\.318,75 €/.test(n2));
   await k.close();
+  // 0.4.64: Plan der KI ohne Tausenderpunkt und mit einem Betrag, den es im Text nicht gibt
+  const RG = (nr) => `Muster Glas GmbH\nGlasweg 3 · 12345 Beispielstadt\nRechnung Nr. 47${nr}\nDatum: 03.11.2026\nGlas und Arbeit\nEndsumme 1.318,75 EUR`;
+  const k2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await k2.addInitScript(() => { window.__kopiert = []; window.open = () => null;
+    try { Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__kopiert.push(t); } }, configurable: true }); } catch { /* */ }
+    try { localStorage.setItem("do-ki-weg", "kopieren"); localStorage.setItem("do-ki-rueckfragen", "aus"); } catch { /* */ } });
+  const q = await k2.newPage(); q.setDefaultTimeout(G ? 5000 : 15000); q.on("dialog", (d) => void d.accept());
+  await q.goto(basis + "#ordner"); await q.waitForTimeout(500);
+  await q.locator("[data-dateien-eingabe]").setInputFiles(["richtig", "falsch"].map((n, i) => ({ name: `${n}.txt`, mimeType: "text/plain", buffer: Buffer.from(RG(11 + i)) })));
+  await q.waitForTimeout(1500); await q.evaluate(() => { location.hash = "sortieren"; }); await q.waitForTimeout(400);
+  for (let i = 0; i < 8 && await q.locator("[data-durchsieben]:not([disabled])").count(); i++) { await q.locator("[data-durchsieben]").click(); await q.waitForTimeout(400); }
+  await q.evaluate(() => { location.hash = "ordner"; }); await q.waitForTimeout(500);
+  await q.locator("[data-ordner-alle]").click().catch(() => {}); await q.waitForTimeout(200); await q.locator("[data-ordner-ki]").click().catch(() => {}); await q.waitForTimeout(800);
+  await q.locator("[data-ki-erstellen]").click().catch(() => {}); await q.waitForSelector("[data-ki-wege]", { timeout: G ? 15000 : 60000 }).catch(() => {});
+  await q.locator("[data-ki-ziel=Claude]").click().catch(() => {}); await q.waitForTimeout(500);
+  const auf = (await q.evaluate(() => window.__kopiert.at(-1))) || "", nr = /⟦AUFTRAG ([^⟧]+)⟧/.exec(auf)?.[1], ken = [...auf.matchAll(/^=== (D\d+) ===$/gm)].map((m) => m[1]);
+  const falschK = ken.find((x, i) => /4712/.test(auf.slice(auf.indexOf(`=== ${x} ===`), ken[i + 1] ? auf.indexOf(`=== ${ken[i + 1]} ===`) : undefined))) || ken[1];
+  await q.locator("[data-ki-antwort]").fill("```json\n" + JSON.stringify({ ...(nr ? { auftrag: nr } : {}), plan: ken.map((x) => ({ kennung: x, bereich: "Verträge & Abonnements", fristen: [], sicher: "hoch", begruendung: "Glas.", betraege: [{ rolle: "zu-zahlen", betrag: x === falschK ? "2718,28" : "1318,75" }] })) }) + "\n```").catch(() => {});
+  await q.locator("[data-ki-lesen]").click().catch(() => {}); await q.waitForTimeout(500); await q.locator("[data-ki-bestaetigen]").click().catch(() => {}); await q.waitForTimeout(1500);
+  const st2 = await q.evaluate(() => new Promise((ok) => { const r = indexedDB.open("DateiOrganizer1", 1); r.onsuccess = () => { const g = r.result.transaction("kv").objectStore("kv").get("zustand"); g.onsuccess = () => ok(g.result); }; r.onerror = () => ok(null); }));
+  const ds = (st2?.dateien || []).map((d) => ({ feld: d.felder?.betrag, b: (d.betraege || []).find((x) => x.rolle === "zu-zahlen"), t: d.volltext || "" })), gut = ds.filter((d) => d.b?.sicher), offen = ds.filter((d) => d.b && !d.b.sicher);
+  soll(`Plan der KI „1318,75“ → 131875 Cent, sicher (${JSON.stringify(gut.map((d) => d.b))})`, ken.length === 2 && gut.length === 1 && gut[0].b.cent === 131875 && gut[0].b.quelle === "ki");
+  soll(`Plan der KI „2718,28“ steht nicht im Text → 1.318,75 bleibt, „bitte prüfen“ (${JSON.stringify(offen.map((d) => [d.b?.cent, d.feld?.wert, d.feld?.grund?.slice(0, 60)]))})`, offen.length === 1 && offen[0].b.cent === 131875 && /^bitte prüfen/.test(offen[0].feld?.grund || "") && /1\.318,75/.test(offen[0].feld?.wert || ""));
+  await k2.close();
 } catch (e) { rot++; console.log(`  ✗ ROT: Abbruch – ${e.stack || e}`); }
 finally { await browser.close(); server.close(); }
 if (G) { console.log(`Gegenprobe: ${rot} ROT (erwartet ≥ 3)`); process.exit(rot >= 3 ? 1 : 0); }
