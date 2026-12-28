@@ -28,6 +28,7 @@ let gruen = 0; const rot = [], soll = (was, ok, mehr = '') => { ok ? gruen++ : r
   await neu(15, 'brief');
   // F
   await zaeh(80); await E(() => fKopie()); await p.fill('#fensterort input[name=p1]', 'Probe-Passwort-123'); await p.fill('#fensterort input[name=p2]', 'Probe-Passwort-123'); await p.click('#fensterort form[data-form=kopie] button[type=submit]'); await p.waitForSelector('#notfall');
+  await p.waitForFunction(() => document.querySelector('#fensterort [data-sich-platz] #sich-lauf')?.innerText || !sichLauf.an, null, { timeout:3000 }).catch(() => {}); // die Zeile kommt einen Augenblick nach dem Fenster: erst wird nachgesehen, ob der Speicher da ist
   const f = await E(() => ({ alt:!!document.querySelector('[data-altes-blatt]') || /Altes Blatt/.test(sich.notfallblatt), laeuft:sichLauf.an, zeile:document.querySelector('#fensterort [data-sich-platz] #sich-lauf')?.innerText || '' })); soll('F Einrichten: der Notfallschlüssel steht da, während die erste Sicherung sichtbar läuft', f.laeuft && /Sichert auf „Ziel“/.test(f.zeile), f); await ruhe(); soll('F danach grün, ein fertiger Ordner', (await lage()).stufe === 'gut' && (await ordner('Ziel')).length === 1, await ordner('Ziel')); await E(() => zu());
   const n1 = (await E(() => JSON.parse(localStorage.getItem('pa_notfall_offen_v1') || '{}').notfall || '')); await E(async () => { await kopieLaden(); fSicherung(); }); soll('F weggetippt, nicht bestätigt: die Karte erinnert daran', await p.locator('[data-notfall-offen]').count() === 1); await E(() => zu());
   // A, B

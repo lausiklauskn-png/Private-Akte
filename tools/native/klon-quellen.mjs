@@ -23,12 +23,11 @@ export const QUELLEN = {
         .map((n) => `android/app/src/main/java/de/familyprojekt/dateiorganizer/${n}.java`),
       familienakte: [
         ...['FamilienakteKalenderPlugin', 'FamilienakteOrdnerPlugin', 'Datentraeger', 'SafOrdner', 'Freigaben', 'FamilienakteArbeitPlugin', 'ArbeitDienst'].map((n) => `android/app/src/main/java/de/familyprojekt/familienakte/${n}.java`),
-        ...['Ablage', 'DateiAblage', 'Eintrag', 'Ersatzschluessel', 'Fach', 'Hauptordner', 'Json', 'Profile', 'SafAblage', 'TresorOrdner', 'Uebergaben', 'Umzug', 'UnterAblage', 'VaultCrypto']
-          .map((n) => `android/app/src/main/java/de/familyprojekt/tresor/${n}.java`),
+        // Das Paket de.familyprojekt.tresor (Pro-Tresor) steht seit 0.9.71 mit eigenem Pin in android/app/src/main (tools/tresor-paket.mjs), nicht mehr hier: einmal übersetzt, für alle Klone dasselbe.
       ],
       // Private Brain Pro (Brief 0.9.0 Punkt 2, Mail nativ): das ganze Paket samt seiner MainActivity, von der die der Akte erbt
-      // (ProMailPlugin holt Gmail über sie). Sein Ordner tresor/ fehlt hier mit Absicht: dieselben vier Dateien sind byte-gleich mit
-      // denen der Familienakte oben (Probe in test-native.mjs).
+      // (ProMailPlugin holt Gmail über sie). Sein Ordner tresor/ fehlt hier mit Absicht: das Paket
+      // gibt es im Bau nur einmal, mit eigenem Pin (tools/tresor-paket.mjs).
       'privat-brain-pro': ausPin('privat-brain-pro', 'android/app/src/main/java/de/familyprojekt/privatebrain/pro/',
         'android/app/src/main/java/de/familyprojekt/hintergrund/',
         // Gemeinsame Ablage der Modelle (Whisper, Bedeutungsmodell; Nachtsitzung 01.12.2026): eigenes Paket, das die MainActivity aus dem

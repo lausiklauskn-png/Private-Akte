@@ -38,7 +38,7 @@ export type OrganizerStand = {
   speicher: Record<string, string>;
 };
 /** Diese Merker reisen im Backup mit. Nicht: Fenster-Merker, Schlüssel, der Backup-Zugang selbst. */
-export const SPEICHER_SCHLUESSEL = ["do-eigene-kategorien", "do-lehrfaelle", "datei-organizer-doppelt-wahl", "datei-organizer-akte-behalten", "do-archivnummer-hoechste"] as const;
+export const SPEICHER_SCHLUESSEL = ["do-eigene-kategorien", "do-lehrfaelle", "datei-organizer-doppelt-wahl", "datei-organizer-akte-behalten", "do-archivnummer-hoechste", "do-schreibweisen-v1"] as const;
 
 export type SicherungsDatei = { format: typeof FORMAT; version: 1; appVersion: string; erstellt: string; marke: Marke | null; kopf: SicherungsKopf; daten: string };
 export type Zugang = { kopf: SicherungsKopf; schluessel: string };

@@ -1,6 +1,7 @@
 import type { Datei } from "./typen.ts";
 import { dringlichkeit } from "./erkennen.ts";
 import { gesperrt, istUnsicher } from "./siebe.ts";
+import { anzeigeName } from "./personen.ts";
 
 /**
  * Der Ordnerbaum als Sicht: dieselben Dateien unter verschiedenen Gesichtspunkten, nichts wird verschoben.
@@ -16,7 +17,7 @@ const sperrOrdner = (d: Datei) => d.auffaellig ? "⚠ Auffällig – gesperrt" :
 export const SICHTEN: Sicht[] = [
   { id: "ordnung", name: "Ordnung (Bereich › Art)", ab: 3, ebenen: [(d) => [sperrOrdner(d) || f(d, "kategorie", "noch nicht gesiebt")], (d) => [f(d, "schriftstueck", "–")]] },
   { id: "absender", name: "Absender", ab: 4, ebenen: [(d) => [sperrOrdner(d) || f(d, "absender", "noch nicht gesiebt")], (d) => [f(d, "schriftstueck", "–")]] },
-  { id: "betrifft", name: "Wen es betrifft", ab: 5, ebenen: [(d) => [sperrOrdner(d) || f(d, "betrifft", "noch nicht gesiebt")], (d) => [f(d, "kategorie", "–")]] },
+  { id: "betrifft", name: "Wen es betrifft", ab: 5, ebenen: [(d) => [sperrOrdner(d) || anzeigeName(f(d, "betrifft", "noch nicht gesiebt"))], (d) => [f(d, "kategorie", "–")]] },
   { id: "datum", name: "Datum (Jahr › Monat)", ab: 2, ebenen: [(d) => [sperrOrdner(d) || (d.felder.datum?.wert.slice(0, 4) ?? "ohne Datum")], (d) => [d.felder.datum ? MONATE[Number(d.felder.datum.wert.slice(5, 7)) - 1] : "–"]] },
   { id: "dringlich", name: "Dringlichkeit", ab: 5, ebenen: [(d, h) => [sperrOrdner(d) || dringlichkeit(d.felder.frist?.wert, h)], (d) => [f(d, "kategorie", "–")]] },
   { id: "nummern", name: "Nummern (Kunden-, Auftrags-, Akten-)", ab: 3, ebenen: [(d) => d.felder.nummern?.length ? [...new Set(d.felder.nummern.map((n) => n.art))] : [sperrOrdner(d) || "ohne Nummer"], (d) => d.felder.nummern?.length ? d.felder.nummern.map((n) => n.wert) : ["–"]] },

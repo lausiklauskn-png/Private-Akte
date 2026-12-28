@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Kalender und Notizen – Private Akte</title>
-<link rel="stylesheet" href="./kalender.css">
-<link rel="stylesheet" href="./seite.css">
-<link rel="stylesheet" href="../kalender-thema.css">
+<link rel="stylesheet" href="./kalender.css?v=0.9.71">
+<link rel="stylesheet" href="./seite.css?v=0.9.71">
+<link rel="stylesheet" href="../kalender-thema.css?v=0.9.71">
 </head>
 <body>
 <div id="pa-kalender"></div>
-<!-- Spracherkennung: Weiche für Whisper auf dem Gerät (sprache.js), vor den Ansichten der Familienakte -->
-<script src="../../sprache.js"></script>
+<!-- Spracherkennung: Weiche für Whisper auf dem Gerät (sprache.js), vor den Ansichten der Familienakte. ?v= wie in index.html (test-native prüft es): sonst lädt der
+     Browser sprache.js zweimal, nach einem Update sogar bis zu 10 Minuten lang die alte Fassung neben der neuen. -->
+<script src="../../sprache.js?v=0.9.71"></script>
 <!-- Netz für „Kalender verbinden“ (0.9.36): der Klon wertet ein fehlendes PBNetwork als „Internet für die App ist aus“; die Akte hat keinen
      Netz-Schalter – also gilt das Netz des Geräts. Nur, wenn noch keines da ist. -->
 <script>
@@ -21,6 +22,6 @@
   var neu = function(){ n.offline = navigator.onLine === false; window.dispatchEvent(new Event('pb:network')); };
   window.addEventListener('online', neu); window.addEventListener('offline', neu); })();
 </script>
-<script src="./kalender.js"></script>
+<script src="./kalender.js?v=0.9.71"></script>
 </body>
 </html>

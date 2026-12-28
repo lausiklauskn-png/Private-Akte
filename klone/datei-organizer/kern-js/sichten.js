@@ -1,13 +1,14 @@
 // Erzeugt aus Datei-Organizer lib/sichten.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { dringlichkeit } from "./erkennen.js";
 import { gesperrt, istUnsicher } from "./siebe.js";
+import { anzeigeName } from "./personen.js";
 const MONATE = ["Januar", "Februar", "M\xE4rz", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const f = (d, feld, leer) => d.felder[feld]?.wert || leer;
 const sperrOrdner = (d) => d.auffaellig ? "\u26A0 Auff\xE4llig \u2013 gesperrt" : d.doppeltVon ? "Doppelt" : "";
 const SICHTEN = [
   { id: "ordnung", name: "Ordnung (Bereich \u203A Art)", ab: 3, ebenen: [(d) => [sperrOrdner(d) || f(d, "kategorie", "noch nicht gesiebt")], (d) => [f(d, "schriftstueck", "\u2013")]] },
   { id: "absender", name: "Absender", ab: 4, ebenen: [(d) => [sperrOrdner(d) || f(d, "absender", "noch nicht gesiebt")], (d) => [f(d, "schriftstueck", "\u2013")]] },
-  { id: "betrifft", name: "Wen es betrifft", ab: 5, ebenen: [(d) => [sperrOrdner(d) || f(d, "betrifft", "noch nicht gesiebt")], (d) => [f(d, "kategorie", "\u2013")]] },
+  { id: "betrifft", name: "Wen es betrifft", ab: 5, ebenen: [(d) => [sperrOrdner(d) || anzeigeName(f(d, "betrifft", "noch nicht gesiebt"))], (d) => [f(d, "kategorie", "\u2013")]] },
   { id: "datum", name: "Datum (Jahr \u203A Monat)", ab: 2, ebenen: [(d) => [sperrOrdner(d) || (d.felder.datum?.wert.slice(0, 4) ?? "ohne Datum")], (d) => [d.felder.datum ? MONATE[Number(d.felder.datum.wert.slice(5, 7)) - 1] : "\u2013"]] },
   { id: "dringlich", name: "Dringlichkeit", ab: 5, ebenen: [(d, h) => [sperrOrdner(d) || dringlichkeit(d.felder.frist?.wert, h)], (d) => [f(d, "kategorie", "\u2013")]] },
   { id: "nummern", name: "Nummern (Kunden-, Auftrags-, Akten-)", ab: 3, ebenen: [(d) => d.felder.nummern?.length ? [...new Set(d.felder.nummern.map((n) => n.art))] : [sperrOrdner(d) || "ohne Nummer"], (d) => d.felder.nummern?.length ? d.felder.nummern.map((n) => n.wert) : ["\u2013"]] },

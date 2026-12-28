@@ -1,5 +1,6 @@
 // Brücke zwischen der Hülle (app.js) und dem unveränderten Tresor der Familienakte (klone/familienakte).
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
+import { merkOeffnen, merkZugriff, MerkFehler } from "./merk-db.ts";
 import { fremdErlauben, fremdOffen, FREMD_FRAGE, FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
 import { maskeFunde, rollenSpalten, feldWerte, namenAusFeldern, namenHinterAnrede, namenNebeneinander, namenOhneAnrede, tabelleOhneTrenner } from "../klone/familienakte/lib/maske.ts";
 import { sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
@@ -307,6 +308,36 @@ async function backupOrdnerAnlegen(ziel: FileSystemDirectoryHandle) {
   }
 }
 let importOrdner: FileSystemDirectoryHandle | null = null;
+/** Eine vollständige Sicherung am gewählten Speicher. `ordner` geht an den Klon; `fehlt`: beim Sichern fehlten Dateien der Akte. */
+type SicherungsFund = { name: string; ordner: FileSystemDirectoryHandle; art: "einzeln" | "automatisch"; erstellt: string; dateien: number | null; verschluesselt: boolean; fehlt: boolean; lose: boolean };
+let importFunde: { funde: SicherungsFund[]; unfertig: number } = { funde: [], unfertig: 0 }, importUnfertig = 0;
+const VOLL_NAME = /^(?:Familienakte|Private-Akte)_Vollsicherung_/;
+/** Zeit aus dem Ordnernamen (Ortszeit; ältere Namen tragen Weltzeit mit Z), falls keine Datei sie nennt. */
+function zeitAusName(name: string) {
+  const m = /(\d{4}-\d\d-\d\d)[T_](\d\d)-(\d\d)(?:-(\d\d))?[\d-]*(Z)?/.exec(name), d = m ? new Date(`${m[1]}T${m[2]}:${m[3]}:${m[4] || "00"}${m[5] || ""}`) : null; return d && Number.isFinite(d.getTime()) ? d.toISOString() : "";
+}
+/** Liest Zeit und Zahl der Dateien, ohne Passwort; null = keine vollständige Sicherung. Vollständig ist sie erst mit Kopfdatei bzw. Manifest: die schreibt der Klon ganz am Ende. */
+async function sicherungsFund(ordner: FileSystemDirectoryHandle, lose = false): Promise<SicherungsFund | null> {
+  const json = async <X>(o: FileSystemDirectoryHandle, n: string) => { try { return JSON.parse(await (await (await o.getFileHandle(n)).getFile()).text()) as X; } catch { return null; } };
+  const einzeln = ordner.name.startsWith(BACKUP_PRAEFIX), innen: FileSystemDirectoryHandle[] = einzeln ? [] : [ordner];
+  if (einzeln) try { for await (const e of (ordner as unknown as Eintraege).values()) if (e.kind === "directory" && VOLL_NAME.test(e.name)) innen.push(await ordner.getDirectoryHandle(e.name)); } catch { return null; }
+  for (const o of innen) {
+    const lesbar = await json<{ createdAt?: string; files?: unknown[] }>(o, "Vollsicherung_Manifest.json"), kopf = lesbar ? null : await json<{ createdAt?: string; dateien?: number }>(o, "Vollsicherung_Verschluesselt.json"); if (!lesbar && !kopf) continue;
+    // Der Kopf einer automatischen Sicherung ist der von der Einrichtung und trägt deren Datum; ihre eigene Zeit steht in der Kennungsdatei
+    const marke = await json<{ erstellt?: string; fehlt?: string }>(o, "Zweiter_Ort.json"), erstellt = [marke?.erstellt, einzeln || lesbar ? (lesbar || kopf)?.createdAt : "", zeitAusName(ordner.name)].find((z) => z && Number.isFinite(Date.parse(z))) || "";
+    return { name: ordner.name, ordner, art: einzeln ? "einzeln" : "automatisch", erstellt, dateien: lesbar ? lesbar.files?.length ?? null : typeof kopf?.dateien === "number" ? kopf.dateien : null, verschluesselt: !lesbar, fehlt: !!marke?.fehlt, lose };
+  }
+  return null;
+}
+/** Alle vollständigen Sicherungen am gewählten Ort und in `Private-Akte-Backup` darin, die jüngste zuerst. Was lose auf dem Speicher liegt und noch den früheren gemeinsamen Namen trägt, kann von der Familienakte sein: ans Ende. */
+async function sicherungenFinden(gewaehlt: FileSystemDirectoryHandle) {
+  const istEine = (n: string) => n.startsWith(BACKUP_PRAEFIX) || VOLL_NAME.test(n), funde: SicherungsFund[] = []; let unfertig = 0;
+  if (istEine(gewaehlt.name)) { const f = await sicherungsFund(gewaehlt); return { funde: f ? [f] : [], unfertig: 0 }; }
+  const orte = [gewaehlt]; if (gewaehlt.name !== BACKUP_FEST) try { orte.push(await gewaehlt.getDirectoryHandle(BACKUP_FEST)); } catch { /* kein fester Ordner hier */ }
+  for (const ort of orte) { const namen: string[] = []; try { for await (const e of (ort as unknown as Eintraege).values()) if (e.kind === "directory" && istEine(e.name)) namen.push(e.name); } catch { /* nicht lesbar */ }
+    for (const n of namen) { const f = await sicherungsFund(await ort.getDirectoryHandle(n), ort.name !== BACKUP_FEST && n.startsWith("Familienakte_")).catch(() => null); if (f) funde.push(f); else unfertig++; } }
+  return { funde: funde.sort((a, b) => ((globalThis as { __einlesenAlt?: boolean }).__einlesenAlt ? Number(a.art !== "einzeln") - Number(b.art !== "einzeln") : 0) /* Schalter: Gegenprobe, bis 0.9.70 gingen Einzel-Backups vor */ || Number(a.lose) - Number(b.lose) || (Date.parse(b.erstellt) || 0) - (Date.parse(a.erstellt) || 0) || b.name.localeCompare(a.name)), unfertig };
+}
 type ProbeKonflikt = { schluessel: string; bereich: string; hier: Record<string, unknown>; dort: Record<string, unknown>; vorschlag: "hier" | "dort" };
 let importProbe: { zusammen?: { konflikte: ProbeKonflikt[] } } | null = null;
 /** Einträge des Kalenders im Register (Typen wie im Klon: `reminders` in family-cockpit). */
@@ -430,19 +461,17 @@ const sicherung = {
   /** Fragt nach dem Ordner mit der Sicherung und sagt, was dort liegt. Geschrieben wird nichts. */
   async importWaehlen() {
     const gewaehlt = await chooseExportDestination("Wo liegt das Backup? (den Speicher wählen genügt)");
-    // Gewählt werden darf der Speicher, der feste Ordner `Private-Akte-Backup` oder ein Backup-Ordner selbst. Gesucht wird am gewählten
-    // Ort und in `Private-Akte-Backup` darin; genommen wird das jüngste „Privatakte_Backup_…“ (Name mit Datum und Uhrzeit).
-    if (gewaehlt.name.startsWith(BACKUP_PRAEFIX)) importOrdner = gewaehlt;
-    else {
-      const funde: Array<{ name: string; ort: FileSystemDirectoryHandle }> = (await backupsIn(gewaehlt)).map((name) => ({ name, ort: gewaehlt }));
-      try { const fest = await gewaehlt.getDirectoryHandle(BACKUP_FEST); for (const name of await backupsIn(fest)) funde.push({ name, ort: fest }); } catch { /* kein fester Ordner hier */ }
-      funde.sort((a, b) => a.name.localeCompare(b.name));
-      const j = funde[funde.length - 1];
-      importOrdner = j ? await j.ort.getDirectoryHandle(j.name) : gewaehlt;
-    }
-    importProbe = null;
-    const art = await sicherungArt(importOrdner);
-    return importOrdner.name.startsWith(BACKUP_PRAEFIX) ? { ...art, name: importOrdner.name } : art;
+    // Gewählt werden darf der Speicher, der feste Ordner `Private-Akte-Backup` oder ein Backup-Ordner selbst. Genommen wird die jüngste vollständige
+    // Sicherung, egal ob einzeln („Privatakte_Backup_…“) oder automatisch (0.9.71); die übrigen stehen zur Wahl.
+    importProbe = null; importFunde = await sicherungenFinden(gewaehlt); importUnfertig = importFunde.unfertig;
+    if (importFunde.funde.length) return this.importNehmen(0);
+    importOrdner = gewaehlt; return { ...await sicherungArt(gewaehlt), dateien: null, fehlt: false, uebergangen: 0, weitere: [] }; // nichts Vollständiges: der Klon sagt, warum
+  },
+  /** Eine der gefundenen Sicherungen (0 = die jüngste). Geschrieben wird nichts. */
+  importNehmen(nr: number) {
+    const f = importFunde.funde[nr]; if (!f) throw new Error("Bitte zuerst den Ordner wählen."); importOrdner = f.ordner; importProbe = null;
+    const zeile = (x: SicherungsFund, i: number) => ({ nr: i, name: x.name, erstellt: x.erstellt, dateien: x.dateien, art: x.art, fehlt: x.fehlt });
+    return { ...zeile(f, nr), verschluesselt: f.verschluesselt, uebergangen: importUnfertig, weitere: importFunde.funde.map(zeile).filter((x) => x.nr !== nr) };
   },
   /** Probe ohne Schreiben: jede Datei wird gelesen und mit ihrer Prüfsumme verglichen. */
   async importPruefen(zugang?: Zugang) { if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen."); importProbe = await sicherungProben(importOrdner, await browserVault(), zugang); return importProbe; },
@@ -452,7 +481,10 @@ const sicherung = {
     // Kalender (Ein Arbeitsplatz, 04.12.2026): Termine, Fristen und Erinnerungen tragen eine beim Anlegen vergebene Kennung. Gleiche
     // Kennung = derselbe Eintrag (Abgleich des Klons); unterscheidet er sich, zählt die jüngere Änderung. Alles andere bleibt wie hier.
     const r = await sicherungEinlesen(importOrdner, await browserVault(), kalenderWahl(importProbe, geoeffnetAm((await readLocalVaultData(await browserVault())).auditLog)), revision, zugang, fortschritt);
-    return { ...r, gelernt: await gelerntesEinlesen(importOrdner, zugang) };
+    // Das Gelernte liegt nur in den Einzel-Backups: aus einer automatischen Sicherung kommt es aus dem jüngsten Einzel-Backup daneben, wenn das Passwort passt
+    let gelernt = await gelerntesEinlesen(importOrdner, zugang); const einzeln = gelernt.grund === "fehlt" ? importFunde.funde.find((f) => f.art === "einzeln") : undefined;
+    if (einzeln) { const g = await gelerntesEinlesen(einzeln.ordner, zugang); if (!g.grund) gelernt = g; }
+    return { ...r, gelernt };
   },
   /** Was hier gelernt ist (Zahlen für die Anzeige). */
   async gelernt() { try { const g = await gelerntesLesen(); return { regeln: g.regeln.length, kategorien: g.kategorien.length }; } catch { return { regeln: 0, kategorien: 0 }; } },
@@ -870,10 +902,42 @@ type Rechner = (text: string) => Promise<Float32Array>;
 type Abschnitt = { label: string; text: string; passageVec: Float32Array; id: string; norm?: string };
 type SageTreffer = { label: string; score: number; bm25: number; fused: number };
 const sage = () => (window as unknown as { SbkimMatch: { queryLocal: (text: string, k: number, o: { corpus: Abschnitt[]; hybrid: boolean }) => Promise<SageTreffer[]> } }).SbkimMatch;
-let eingehaengt = false, laufzeit: MeaningRuntime | null = null, ersatz: Rechner | null = null;
+let eingehaengt = false, laufzeit: Laufzeit | null = null, ersatz: Rechner | null = null;
 let korpus: { stand: string; abschnitte: Abschnitt[]; mitte: Float32Array | null; unterlagen: number; ohneInhalt: number } | null = null;
 const einhaengen = () => { if (!eingehaengt) { browserModelleEinhaengen(browserModelle as never); eingehaengt = true; } };
-const rechnenRoh: Rechner = (text) => ersatz ? ersatz(text) : (laufzeit ||= new MeaningRuntime()).embed(text, MODELL);
+/** Sage verpackt den Fehler der Frage in einen eigenen Satz; der Grund steht dann darin. */
+const istFrist = (e: unknown) => /SUCHE_FRIST/.test(String((e as Error | null)?.message || ""));
+/* Wächter (0.9.71): verstummt das Sprachmodell mitten im Betrieb (nach Standby), endete „Sucht …“ nie. Je Abschnitt rund 20 s, je Frage 30 s, dann wird es EINMAL frisch geladen und genau dort weitergemacht; erst wenn auch das
+   nichts bringt, ist Schluss mit Meldung. Langsam ist nicht stumm: die Frist wächst mit dem gemessenen Tempo (ein Tablet braucht 3 bis 4 s je Abschnitt), das Laden hat seine eigene, und gezählt werden nur wache Sekunden –
+   im Hintergrund eingefroren zählt nichts. Für das Lesen insgesamt gibt es keine Grenze. */
+const LADE_FRIST = 240, wacht = { langsam: 0, laden: 0, neu: 0, seitNeu: 0, antworten: 0 };
+const fristSek = (frage: boolean) => (globalThis as { __sucheFrist?: number }).__sucheFrist ?? Math.min(120, Math.max(frage ? 30 : 20, 6 * wacht.langsam));
+const wache = <T>(lauf: Promise<T>, frist: () => number) => new Promise<T>((ja, nein) => {
+  let wach = 0, zuletzt = Date.now(), gehoert = wacht.antworten; const uhr = setInterval(() => { if (gehoert !== wacht.antworten) { gehoert = wacht.antworten; wach = 0; } /* er antwortet, nur auf anderes: eine Frage wartet hinter einem Abschnitt */ const jetzt = Date.now(); wach += Math.min(jetzt - zuletzt, 2000) / 1000; zuletzt = jetzt; if (wach >= frist()) { clearInterval(uhr); nein(new Error("SUCHE_FRIST")); } }, Math.min(1000, frist() * 250));
+  lauf.then((v) => { clearInterval(uhr); ja(v); }, (f) => { clearInterval(uhr); nein(f); });
+});
+type Laufzeit = { laden: () => Promise<void>; rechnen: Rechner; stop: () => void };
+function laufzeitNeu(): Laufzeit {
+  if (ersatz) { const r = ersatz; return { laden: async () => {}, rechnen: async (t) => r(t), stop: () => {} }; }
+  const m = new MeaningRuntime(); let geladen: Promise<void> | null = null; // einmal laden, auch wenn Frage und Abschnitt zugleich kommen (sonst hält ein Laden das andere an)
+  return { laden: () => geladen ||= m.load(MODELL).catch((f) => { geladen = null; throw f; }), rechnen: (t) => m.embed(t, MODELL), stop: () => m.stop() };
+}
+const rechnenRoh: Rechner = async (text) => {
+  for (let versuch = 0; ; versuch++) {
+    const l = laufzeit ||= laufzeitNeu(); let laedt = true;
+    try {
+      const tl = performance.now(); await wache(l.laden(), () => versuch && wacht.laden ? Math.min(LADE_FRIST, Math.max(60, 4 * wacht.laden)) : LADE_FRIST); laedt = false; const t0 = performance.now(); wacht.laden = Math.max(wacht.laden, (t0 - tl) / 1000);
+      const v = await wache(l.rechnen(text), () => fristSek(text.startsWith("query: ")) * (versuch ? 3 : 1)); // beim zweiten Mal mehr Zeit: war es nur langsam, lernt die Frist daraus
+      wacht.antworten++; wacht.langsam = Math.max(wacht.langsam * 0.9, (performance.now() - t0) / 1000); if (++wacht.seitNeu > 20) wacht.neu = 0; if (versuch) leseLageSetzen(""); return v;
+    } catch (e) {
+      const stumm = istFrist(e) || /MODEL_RUNTIME_FAILED/.test(String((e as Error)?.message)), angehalten = (e as Error)?.name === "AbortError"; // angehalten = ein anderer Aufruf hat den stummen Rechner schon beendet
+      if (stumm && laufzeit === l) { try { l.stop(); } catch { /* war schon zu Ende */ } laufzeit = null; wacht.neu++; wacht.seitNeu = 0; }
+      if (!stumm && !angehalten) throw e;
+      if (versuch || laedt && stumm || wacht.neu > 3 || (globalThis as { __sucheNeuAlt?: boolean }).__sucheNeuAlt) { leseLageSetzen(""); throw new Error("SUCHE_FRIST"); }
+      leseLageSetzen("Das Sprachmodell wird neu geladen");
+    }
+  }
+};
 let frageGemerkt: { text: string; vec: Promise<Float32Array> } | null = null; // dieselbe Frage wird je Zwischenstand gebraucht, gerechnet wird sie einmal
 const rechnen: Rechner = (text) => { if (!text.startsWith("query: ")) return rechnenRoh(text); if (frageGemerkt?.text !== text) { const vec = rechnenRoh(text); frageGemerkt = { text, vec }; vec.catch(() => { frageGemerkt = null; }); } return frageGemerkt!.vec; };
 // Sage Modul 04 holt den Vektor der Frage über window.SbkimEmbedding.embedQuery; hier liefert ihn der Rechner der Familienakte
@@ -882,20 +946,35 @@ const rechnen: Rechner = (text) => { if (!text.startsWith("query: ")) return rec
 
 // Gerechnete Abschnitte bleiben im Speicher des Browsers (eigene kleine Datenbank), damit nur Neues gerechnet wird.
 const VEKTOR_DB = "PrivateAkteSuche1";
-const vektorDb = () => new Promise<IDBDatabase>((ja, nein) => { const r = indexedDB.open(VEKTOR_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("vektoren"); r.onsuccess = () => ja(r.result); r.onerror = () => nein(r.error); });
+const vektorDb = () => merkOeffnen(VEKTOR_DB, "vektoren");
 const fingerabdruck = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(MODELL.revision + "\n" + text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 /* Gerechnetes bleibt für die Sitzung im Speicher; aus der Datenbank kommt es in EINEM Zug für alle Abschnitte (0.9.69: bei 600 Unterlagen sonst tausende einzelne Zugriffe bei jeder Frage nach einer Änderung). */
 const vektoren = new Map<string, Float32Array>(), schluessel = new Map<string, string>();
 const schluesselVon = async (text: string) => { let k = schluessel.get(text); if (!k) schluessel.set(text, k = await fingerabdruck(text)); return k; };
 async function vektorenHolen(keys: string[], db: IDBDatabase) {
   const offen = keys.filter((k) => !vektoren.has(k));
-  for (let i = 0; i < offen.length; i += 200) { const teil = offen.slice(i, i + 200); await new Promise<void>((ja, nein) => { const t = db.transaction("vektoren"), o = t.objectStore("vektoren");
-    for (const k of teil) { const r = o.get(k); r.onsuccess = () => { if (r.result instanceof Float32Array && r.result.length === MODELL.dim) vektoren.set(k, r.result); }; } t.oncomplete = () => ja(); t.onerror = () => nein(t.error); }); }
+  for (let i = 0; i < offen.length; i += 200) { const teil = offen.slice(i, i + 200);
+    await merkZugriff(db, "vektoren", "readonly", (o) => { for (const k of teil) { const r = o.get(k); r.onsuccess = () => { if (r.result instanceof Float32Array && r.result.length === MODELL.dim) vektoren.set(k, r.result); }; } }); }
 }
-async function vektorZu(key: string, text: string, db: IDBDatabase): Promise<Float32Array> {
+/* Voller oder defekter Speicher (0.9.71): gerechnet wird im Arbeitsspeicher weiter, gesagt wird es einmal. Was nicht festgeschrieben ist, bleibt vorgemerkt; ist wieder Platz, kommt es ohne neues Rechnen nach. */
+const altWeg = () => !!(globalThis as { __sucheAblageAlt?: boolean }).__sucheAblageAlt; // Gegenprobe
+const ablage = { grund: "" as "" | "voll" | "defekt", offen: new Map<string, Float32Array>(), ab: 0 };
+const nochmalNach = () => (globalThis as { __sucheAblageNach?: number }).__sucheAblageNach ?? 60_000;
+const ablageFehler = (e: unknown) => { ablage.grund = e instanceof MerkFehler && e.voll ? "voll" : "defekt"; ablage.ab = Date.now() + nochmalNach(); };
+async function vektorAblegen(key: string, v: Float32Array, db: IDBDatabase | null) {
+  if (!db || ablage.grund && Date.now() < ablage.ab) { ablage.offen.set(key, v); return; } // nicht bei jedem Abschnitt wieder gegen den vollen Speicher laufen
+  try { await merkZugriff(db, "vektoren", "readwrite", (o) => { o.put(v, key); }); } catch (e) { ablage.offen.set(key, v); ablageFehler(e); return; }
+  await ablageNachholen(db);
+}
+async function ablageNachholen(db: IDBDatabase) {
+  const l = [...ablage.offen]; for (let i = 0; i < l.length; i += 200) { const teil = l.slice(i, i + 200); try { await merkZugriff(db, "vektoren", "readwrite", (o) => { for (const [k, v] of teil) o.put(v, k); }); } catch (e) { ablageFehler(e); return; } for (const [k] of teil) ablage.offen.delete(k); }
+  ablage.grund = "";
+}
+async function vektorZu(key: string, text: string, db: IDBDatabase | null): Promise<Float32Array> {
   const da = vektoren.get(key); if (da) return da;
   const neu = await rechnen("passage: " + text); vektoren.set(key, neu);
-  await new Promise<void>((ja, nein) => { const t = db.transaction("vektoren", "readwrite"); t.objectStore("vektoren").put(neu, key); t.oncomplete = () => ja(); t.onerror = () => nein(t.error); });
+  if (altWeg() && db) { await new Promise<void>((ja, nein) => { const t = db.transaction("vektoren", "readwrite"); t.objectStore("vektoren").put(neu, key); t.oncomplete = () => ja(); t.onerror = () => nein(t.error); }); return neu; }
+  await vektorAblegen(key, neu, db);
   return neu;
 }
 const punkt = (a: Float32Array, b: Float32Array) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
@@ -945,27 +1024,51 @@ async function teileLesenJetzt(stand: string) {
     for (const [n, text] of [g.kurz, ...g.texte].entries()) teile.push({ id: d.id, text, n, key: await schluesselVon(text) });
     await luft();
   }
-  const db = await vektorDb(); try { await vektorenHolen([...new Set(teile.map((t) => t.key))], db); } finally { db.close(); }
+  let db: IDBDatabase | null = null; try { db = await vektorDb(); await vektorenHolen([...new Set(teile.map((t) => t.key))], db); } catch (e) { if (altWeg()) throw e; ablageFehler(e); } finally { db?.close(); }
   leseLageSetzen("");
   return teileStand = { stand, teile, unterlagen: docs.length, ohneInhalt, bereich: new Map(docs.map((d) => [d.id, normalizeFamilySearch(d.category || "")])) };
 }
 /** Der eine Rechenlauf: Frage und Vorrechnen teilen ihn sich. `vorn` = Unterlagen, die zuerst drankommen; `pause` = gerade nicht rechnen (Ablegen, Sichern). */
-const motor = { vorn: new Set<string>(), fragen: 0, pause: () => false, laeuft: null as Promise<void> | null, zeichen: 0, ms: 0, fehler: null as unknown };
+const motor = { gescheitert: new Map<string, string>(), vorn: new Set<string>(), fragen: 0, pause: () => false, laeuft: null as Promise<void> | null, zeichen: 0, ms: 0, fehler: null as unknown };
 const stufeVon = (t: Teil) => (t.n ? 2 : 0) + (motor.vorn.has(t.id) ? 0 : 1);
-const offeneTeile = (s: { teile: Teil[] }) => s.teile.filter((t) => !vektoren.has(t.key));
+const offeneTeile = (s: { teile: Teil[] }) => s.teile.filter((t) => !vektoren.has(t.key) && !motor.gescheitert.has(t.key));
+/* Scheitert ein Abschnitt, geht es mit den übrigen weiter (0.9.71); gezählt und gesagt wird er, und die nächste Frage versucht ihn wieder. Erst wenn gar nichts geht, ist die Suche nach Bedeutung gescheitert. */
+const FEHL_REIHE = 3;
 /** Was noch zu rechnen ist, mit Restzeit in Minuten (nach dem gemessenen Tempo je Zeichen; null, solange nichts gemessen ist) */
 function rechenStand() { const s = teileStand; if (!s) return null; const offen = offeneTeile(s), rest = offen.reduce((n, t) => n + t.text.length, 0); return { offen: offen.length, gesamt: s.teile.length, minuten: motor.zeichen > 1000 ? rest / motor.zeichen * motor.ms / 60000 : null }; }
+/* Reste geänderter und entfernter Unterlagen (und eines anderen Modells) aus dem Suchindex nehmen (0.9.71) – nur dort, nie etwas an Unterlagen. Erst wenn alles Jetzige gerechnet UND festgeschrieben ist, und erst, wenn ein
+   Rest schon drei Tage einer ist: war eine Datei nur gerade nicht lesbar oder das Register unvollständig, wären sonst Stunden Rechenzeit weg. Der Tag steht unter „#reste“ in derselben Datenbank. */
+const RESTE = "#reste", RESTE_TAGE = 3; let resteFuer: unknown = null;
+async function resteEntfernen(s: { teile: Teil[] }, db: IDBDatabase) {
+  if (resteFuer === s || !s.teile.length || motor.gescheitert.size || ablage.grund || ablage.offen.size || offeneTeile(s).length) return; resteFuer = s;
+  try {
+    const jetzt = new Set(s.teile.map((t) => t.key)), alle = (await merkZugriff(db, "vektoren", "readonly", (o) => o.getAllKeys()) || []) as string[], reste = alle.filter((k) => k !== RESTE && !jetzt.has(k));
+    const seit = (await merkZugriff<unknown>(db, "vektoren", "readonly", (o) => o.get(RESTE)) || {}) as Record<string, number>, heute = Date.now(), neu: Record<string, number> = {}, weg: string[] = [];
+    for (const k of reste) { const ab = typeof seit[k] === "number" ? seit[k] : heute; if (heute - ab >= RESTE_TAGE * 86_400_000) weg.push(k); else neu[k] = ab; }
+    if (!weg.length && Object.keys(neu).length === Object.keys(seit).length && Object.keys(neu).every((k) => k in seit)) return;
+    await merkZugriff(db, "vektoren", "readwrite", (o) => { for (const k of weg) o.delete(k); o.put(neu, RESTE); }); for (const k of weg) vektoren.delete(k);
+  } catch { /* Aufräumen hält die Suche nie auf; beim nächsten Mal wieder */ }
+}
+/** Nachholen und Aufräumen, wenn alles gerechnet ist: eigene Verbindung, neben dem Rechnen – auch eine Datenbank, die nicht antwortet, hält so keine Frage auf. */
+let nachlaufAn = false;
+async function nachlauf(s: { teile: Teil[] }) {
+  if (nachlaufAn || resteFuer === s && !ablage.offen.size) return; nachlaufAn = true; let db: IDBDatabase | null = null;
+  try { if (ablage.offen.size && Date.now() < ablage.ab) return; db = await vektorDb(); if (ablage.offen.size) await ablageNachholen(db); await resteEntfernen(s, db); } catch { /* beim nächsten Mal wieder */ } finally { db?.close(); nachlaufAn = false; }
+}
 function rechenLauf(nebenher: boolean) {
   return motor.laeuft ||= (async () => {
-    motor.fehler = null; const db = await vektorDb();
+    motor.fehler = null; let reihe = 0; const db = await vektorDb().catch((e) => { if (altWeg()) throw e; ablageFehler(e); return null; });
     try {
       for (;;) {
-        if (motor.pause() && !(motor.fragen && teileStand?.teile.some((t) => !vektoren.has(t.key) && !stufeVon(t)))) { /* die erste Stufe einer Frage geht vor */ await new Promise((r) => setTimeout(r, 500)); if (nebenher && !motor.fragen && !teileStand) return; continue; }
-        const s = teileStand; if (!s) return; let best: Teil | null = null, b = 9; for (const t of s.teile) if (!vektoren.has(t.key)) { const r = stufeVon(t); if (r < b) { best = t; b = r; if (!b) break; } }
-        if (!best) return; const t0 = performance.now(); await vektorZu(best.key, best.text, db); motor.ms += performance.now() - t0; motor.zeichen += best.text.length;
+        if (motor.pause() && !(motor.fragen && teileStand && offeneTeile(teileStand).some((t) => !stufeVon(t)))) { /* die erste Stufe einer Frage geht vor */ await new Promise((r) => setTimeout(r, 500)); if (nebenher && !motor.fragen && !teileStand) return; continue; }
+        const s = teileStand; if (!s) return; let best: Teil | null = null, b = 9; for (const t of s.teile) if (!vektoren.has(t.key) && !motor.gescheitert.has(t.key)) { const r = stufeVon(t); if (r < b) { best = t; b = r; if (!b) break; } }
+        if (!best) { void nachlauf(s); return; } const t0 = performance.now();
+        try { await vektorZu(best.key, best.text, db); reihe = 0; }
+        catch (e) { if (istFrist(e) || (e as Error)?.name === "AbortError" /* Rechner angehalten, der Abschnitt kann nichts dafür */ || (globalThis as { __sucheFehlAlt?: boolean }).__sucheFehlAlt) throw e; motor.gescheitert.set(best.key, best.id); if (++reihe >= FEHL_REIHE || !offeneTeile(s).length && !s.teile.some((t) => vektoren.has(t.key))) throw e; continue; }
+        motor.ms += performance.now() - t0; motor.zeichen += best.text.length;
         if (!motor.fragen) await new Promise((r) => setTimeout(r, 0));
       }
-    } catch (e) { motor.fehler = e; } finally { db.close(); }
+    } catch (e) { motor.fehler = e; } finally { db?.close(); }
   })().finally(() => { motor.laeuft = null; });
 }
 /** Aus dem, was gerechnet ist: Abschnitte und ihr Mittelwert */
@@ -1042,6 +1145,7 @@ const bedeutung = {
     // zuerst: der Bereich, zu dem die Frage passt, und alles, worin ein Wort der Frage steht
     const namen = bereicheZu(frage), bereiche = namen.filter((b) => [...s.bereich.values()].includes(normalizeFamilySearch(b))), in_ = new Set(bereiche.map(normalizeFamilySearch)), w = teilWoerter(frage).map((x) => normalizeFamilySearch(x)).filter((x) => x.length > 3);
     if (!(globalThis as { __sucheReiheAlt?: boolean }).__sucheReiheAlt) motor.vorn = new Set(s.teile.filter((t) => in_.has(s.bereich.get(t.id) || "") || !t.n && w.some((x) => normalizeFamilySearch(t.text).includes(x))).map((t) => t.id));
+    motor.gescheitert.clear(); motor.fehler = null; wacht.neu = 0; // jede Frage ist ein neuer Versuch
     motor.fragen++;
     try {
       if (o.zwischen) { korpusJetzt(s); o.zwischen(await bedeutung.rang(frage, s), { bereiche, stufe: -1 }); } // was schon gerechnet ist, sofort
@@ -1051,16 +1155,20 @@ const bedeutung = {
         if (o.zwischen && (jetzt > stufe || performance.now() - zuletzt > 15000)) { stufe = jetzt; zuletzt = performance.now(); korpusJetzt(s); const h = await bedeutung.rang(frage, s); if (!weiter()) break; o.zwischen(h, { bereiche, stufe }); }
         await Promise.race([rechenLauf(false), new Promise((r) => setTimeout(r, 300))]); if (motor.fehler) throw motor.fehler;
       }
+      if (!weiter()) return []; korpusJetzt(s); if (teileStand === s && !offeneTeile(s).length) void nachlauf(s); // Nachholen und Aufräumen, ohne dass die Antwort darauf wartet
+      return await bedeutung.rang(frage, s);
+    } catch (e) { // was die Wörter im gelesenen Text treffen, gilt weiter – das braucht kein Sprachmodell
+      let worte: Awaited<ReturnType<typeof bedeutung.rang>> = []; try { korpusJetzt(s); worte = await bedeutung.rang(frage, s, true); } catch { /* dann nur die Wortsuche der Akte */ }
+      const grund = istFrist(e) ? new Error("SUCHE_FRIST") : new Error(String((e as Error)?.message || e)); motor.fehler ||= grund; throw Object.assign(grund, { treffer: worte });
     } finally { motor.fragen--; }
-    if (!weiter()) return []; korpusJetzt(s); return bedeutung.rang(frage, s);
   },
   /** Vorrechnen ohne Frage, solange die App offen ist (nach dem Öffnen, nach großem Ablegen). Eine Frage geht vor. */
-  async vorrechnen(stand: string) { einhaengen(); await teileLesen(stand); await rechenLauf(true); },
+  async vorrechnen(stand: string, neu = false) { einhaengen(); if (neu) { motor.gescheitert.clear(); motor.fehler = null; wacht.neu = 0; } await teileLesen(stand); await rechenLauf(true); },
   pause(f: () => boolean) { motor.pause = f; },
   rest: () => rechenStand(), bereicheZu,
-  async rang(frage: string, s: NonNullable<typeof teileStand>) {
-    const k = korpus!, text = frage.slice(0, 500), rang = k.abschnitte.length ? await sage().queryLocal(text, k.abschnitte.length, { corpus: k.abschnitte, hybrid: true }) : [];
-    const frageVec = k.mitte ? await rechnen("query: " + text) : null;
+  async rang(frage: string, s: NonNullable<typeof teileStand>, nurWorte = false) {
+    const k = korpus!, text = frage.slice(0, 500), rang = k.abschnitte.length && !nurWorte ? await sage().queryLocal(text, k.abschnitte.length, { corpus: k.abschnitte, hybrid: true }) : [];
+    const frageVec = k.mitte && !nurWorte ? await rechnen("query: " + text) : null;
     // imText: alle Inhaltswörter der Frage stehen in einem Abschnitt der Unterlage (auch im gelesenen PDF) – ein Wort-Treffer im Inhalt.
     const woerter = teilWoerter(text).map(normalizeFamilySearch).filter(Boolean);
     const rohWoerter = teilWoerter(text);
@@ -1078,7 +1186,7 @@ const bedeutung = {
         da.imText ||= hier; da.roh = Math.max(da.roh, t.score); da.wort ||= t.bm25 > 0; if (naehe !== null) da.naehe = Math.max(da.naehe ?? -1, naehe); }
     }
     // Im Text stehen kann ein Wort auch dort, wo die Bedeutung noch nicht gerechnet ist
-    for (const t of s.teile) { if (vektoren.has(t.key)) continue; await luft(); if (!steht(t as unknown as Abschnitt)) continue; const g = 3 - Math.min(1, (engsteStelle(t.text, rohWoerter)?.spanne ?? 1600) / 1600), da = je.get(t.id);
+    for (const t of s.teile) { if (vektoren.has(t.key) && !nurWorte) continue; await luft(); if (!steht(t as unknown as Abschnitt)) continue; const g = 3 - Math.min(1, (engsteStelle(t.text, rohWoerter)?.spanne ?? 1600) / 1600), da = je.get(t.id);
       if (!da) je.set(t.id, { id: t.id, naehe: null, roh: 0, wort: true, imText: true, ort: t.text, ortNaehe: g }); else { da.imText = true; if (g > da.ortNaehe) { da.ort = t.text; da.ortNaehe = g; } } }
     // Fundstelle und Seite nur für das, was die Akte zeigt: die ersten 60 Treffer im Text und die zehn nächsten dem Sinn nach (0.9.69) – die Seite braucht jedes Mal die ganze Datei.
     const alle = [...je.values()], zeigen = new Set([...alle.filter((e) => e.imText).slice(0, 60), ...alle.filter((e) => !e.imText && (e.naehe ?? -1) >= 0.1).sort((a, b) => b.naehe! - a.naehe!).slice(0, 10)]);
@@ -1096,9 +1204,12 @@ const bedeutung = {
   /** Was zuletzt gelesen wurde: Zahl der Unterlagen, wie viele davon ohne lesbaren Inhalt (nur Titel, Bereich, Notiz), Abschnitte. */
   /** Was gerade geschieht, solange gelesen oder gerechnet wird (leer = nichts). */
   lage: () => leseLage(),
+  /** Wie es um die Suche nach Bedeutung steht (0.9.71): `geht` = false, wenn zuletzt gar nichts ging; `ohne` = Unterlagen mit einem gescheiterten Abschnitt. */
+  befund: () => ({ geht: !motor.fehler, frist: istFrist(motor.fehler), ohne: new Set(motor.gescheitert.values()).size, gesamt: teileStand?.unterlagen ?? 0, ablage: ablage.grund,
+    fertig: teileStand ? teileStand.unterlagen - new Set(teileStand.teile.filter((t) => !vektoren.has(t.key)).map((t) => t.id)).size : 0 }), // Unterlagen, die ganz gerechnet sind
   gelesen: () => korpus ? { unterlagen: korpus.unterlagen, ohneInhalt: korpus.ohneInhalt, abschnitte: korpus.abschnitte.length } : null,
   /** Nur für die Klick-Probe: ein gestellter Rechner statt des Sprachmodells (das die Probe nicht laden kann). */
-  zurProbe(rechner: Rechner | null) { ersatz = rechner; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.zeichen = motor.ms = 0; },
+  zurProbe(rechner: Rechner | null) { ersatz = rechner; laufzeit?.stop(); laufzeit = null; wacht.langsam = wacht.laden = wacht.neu = wacht.seitNeu = 0; korpus = null; frageGemerkt = null; teileStand = null; vektoren.clear(); motor.vorn.clear(); motor.gescheitert.clear(); motor.fehler = null; ablage.grund = ""; ablage.offen.clear(); resteFuer = null; motor.zeichen = motor.ms = 0; },
 };
 
 // Kalender und Notizen: die Ansicht ist die der Familienakte (src/kalender-seite.tsx, im Rahmen). Die Hülle braucht hier nur, was

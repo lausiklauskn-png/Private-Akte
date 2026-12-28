@@ -5,7 +5,7 @@ import { ichJetzt, ichSetzen } from "../lib/ich.ts";
 import { istStopp } from "../lib/maske/namensmuster.ts";
 import { rahmen } from "./rahmen.ts";
 import { haushaltSetzen } from "../lib/siebe.ts";
-import type { Haushalt } from "../lib/personen.ts";
+import { schreibweisen, schreibweisenEigene, type Haushalt } from "../lib/personen.ts";
 import type { Datei } from "../lib/typen.ts";
 
 let akteHaushalt: Haushalt | null = null;
@@ -43,7 +43,24 @@ const ALLTAG = /^(?:winter|sommer|herbst|frühling|morgen|abend|sonntag|montag|s
 const VOLL = /^\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}+)+$/u;
 export function bekanntePersonen(dateien: readonly Datei[]): string[] {
   const akte = (akteHaushalt?.personen || []).map((p) => `${p?.vorname || ""} ${p?.name || ""}`), ich = ichJetzt()?.name || "";
+  const anders = schreibweisen().flatMap((p) => [p.name, ...p.auchAls]); // 0.4.62: jede eingetragene Schreibweise wird verdeckt, nicht nur der Anzeigename
   const betrifft = dateien.map((d) => d.felder.betrifft?.sicher || d.bestaetigt?.betrifft ? (d.felder.betrifft?.wert || "").trim() : "").filter((b) => VOLL.test(b));
-  const namen = [...new Set([...akte, ich, ...betrifft].map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => x.length >= 3 && !/^(?:unbekannt|du)$/i.test(x)))].slice(0, 600);
+  const namen = [...new Set([...akte, ...anders, ich, ...betrifft].map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => x.length >= 3 && !/^(?:unbekannt|du)$/i.test(x)))].slice(0, 600);
   return [...new Set([...namen, ...namen.flatMap(teile)])];
+}
+
+// ---------- Eigenständig (ohne Akte): „Mara Testfeld / Mara Testfeldt“ im Feld „Person“ (0.4.62) ----------
+const EIGENE = "do-schreibweisen-v1";
+type Eigene = Array<{ name: string; auchAls: string[] }>;
+const eigeneLesen = (): Eigene => { try { const l = JSON.parse(localStorage.getItem(EIGENE) || "[]"); return Array.isArray(l) ? l : []; } catch { return []; } };
+/** Beim Start. Im Rahmen einer Akte gelten nur deren Personen. */
+export function eigeneSchreibweisenLaden() { schreibweisenEigene(rahmen() ? [] : eigeneLesen()); }
+/** Eingabe mit „/“: die erste Schreibweise ist der Name, die übrigen werden gemerkt. Ohne „/“ (oder im Rahmen einer Akte) bleibt die Eingabe. */
+export function schreibweiseEingeben(wert: string): string {
+  const l = wert.split("/").map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (l.length < 2 || rahmen() || !l.every((x) => /^\p{Lu}[\p{L}.'’ -]{2,}$/u.test(x))) return wert;
+  const alt = eigeneLesen(), da = alt.find((p) => p.name === l[0]), auchAls = [...new Set([...(da?.auchAls || []), ...l.slice(1)])].filter((x) => x !== l[0]).slice(0, 40);
+  const neu = [...alt.filter((p) => p !== da), { name: l[0], auchAls }].slice(-300);
+  try { localStorage.setItem(EIGENE, JSON.stringify(neu)); } catch { /* nur diese Sitzung */ }
+  schreibweisenEigene(neu); return l[0];
 }
