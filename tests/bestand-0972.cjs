@@ -7,7 +7,8 @@ exports.start = async ({ breite = 1000, hoehe = 800, touch = false, tausch = [],
   const b = await chromium.launch(), ctx = await b.newContext({ viewport:{ width:breite, height:hoehe }, hasTouch:touch, serviceWorkers:'block', locale:'de-DE' }), fehler = [], raus = [];
   await ctx.route(u => u.origin !== new URL(BASIS).origin && /^http/.test(u.protocol), r => { raus.push(r.request().url()); r.abort(); });
   if (schalter.length) await ctx.addInitScript(l => { for (const s of l) window[s] = true; }, schalter);
-  for (const [datei, a, n] of tausch) { const t = fs.readFileSync(path.join(__dirname, '..', datei), 'utf8').split(a); if (t.length < 2) throw new Error('Gegenprobe greift nicht: ' + a); await ctx.route(`**/${datei}*`, r => r.fulfill({ contentType:'text/javascript', body:t.join(n) })); }
+  const neu = new Map(); for (const [datei, a, n] of tausch) { const t = (neu.get(datei) || fs.readFileSync(path.join(__dirname, '..', datei), 'utf8')).split(a); if (t.length < 2) throw new Error('Gegenprobe greift nicht: ' + a); neu.set(datei, t.join(n)); } // auch mehrere Stellen in einer Datei
+  for (const [datei, body] of neu) await ctx.route(`**/${datei}*`, r => r.fulfill({ contentType:'text/javascript', body }));
   const p = await ctx.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', e => fehler.push(e.message)); p.on('dialog', d => d.accept());
   p.auf = async () => { await p.goto(BASIS); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1', null, { timeout:60000 }); };
   await p.auf(); return { b, ctx, p, fehler, raus };

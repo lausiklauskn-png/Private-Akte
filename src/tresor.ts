@@ -216,7 +216,7 @@ const tresor = {
     for (const d of (akte as unknown as { documents: Array<{ id: string; notes: string | null; updatedAt?: string }> }).documents) {
       if (d.id !== id) continue; const alt = String(d.notes || ""), muster = /(^|· |– )Art: [^·\n]+/;
       const n = muster.test(alt) ? alt.replace(/(^|· |– )Art: ([^·\n]+)/g, (_m: string, vor: string, wert: string) => `${vor}Art: ${neu}${/\s$/.test(wert) ? " " : ""}`) : [`Art: ${neu}`, alt].filter(Boolean).join("\n");
-      if (n !== alt) { d.notes = n.slice(0, 2000); d.updatedAt = new Date().toISOString(); geaendert = true; }
+      if (n !== alt) { d.notes = n; d.updatedAt = new Date().toISOString(); geaendert = true; }
     }
     if (geaendert) await akteNachAbgleichSchreiben(h, akte, revision, "Art der Unterlage", `Art: ${neu}`);
     return geaendert; });
@@ -231,6 +231,7 @@ const tresor = {
     const offen = alle.filter((d) => !d.aussortiert).map((d) => d.id);
     if (offen.length) await dokumenteAussortieren(tresor, offen);
     const r = alle.length ? await dokumenteEndgueltigLoeschen(tresor, alle.map((d) => d.id)) : { geloescht: 0, dateiBlieb: [] as string[], fehler: [] as string[] };
+    await seitenOrdnen.aufraeumen({ weg: alle.map((d) => d.id) }).catch(() => 0); // auch Dateien, die nur für „Rückgängig“ dalagen (0.9.72)
     for (const db of ["PrivateAkteSuche1", "PrivateAkteText1", DOK_DB, STRICHE_DB]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
     return { geloescht: r.geloescht, blieb: r.dateiBlieb.length, fehler: r.fehler };
   },
@@ -777,7 +778,7 @@ const organizer = {
       for (const d of (akte as unknown as { documents: Array<{ id: string; category: string; documentDate: string | null; notes: string | null; betraege?: unknown; updatedAt?: string }> }).documents) {
         const n = nachtragen.get(d.id); if (!n) continue; const hand = (was: string) => log.some((e) => e.recordId === d.id && e.action === was), vorher = { ...d };
         const alt = String(d.notes || "").replace(/(^|\n)Aus dem Datei-Organizer – [^\n]*/g, "").trim(), handFeld = handFelder(log).get(d.id);
-        if (!hand("Bereich geändert")) d.category = n.bereich; if (n.datum && !hand("Datum geändert")) d.documentDate = n.datum; d.notes = handBehalten([n.notiz, alt].filter(Boolean).join("\n").slice(0, 2000), vorher.notes, handFeld); // 0.9.72: auch Art, Person und Absender von Hand
+        if (!hand("Bereich geändert")) d.category = n.bereich; if (n.datum && !hand("Datum geändert")) d.documentDate = n.datum; d.notes = handBehalten([n.notiz, alt].filter(Boolean).join("\n"), vorher.notes, handFeld); // 0.9.72: auch Art, Person und Absender von Hand
         if (betraegeVonHand(vorher, log, n.betraege)) d.notes = notizBetraegeAus(d.notes, vorher); else if (n.betraege?.length) d.betraege = n.betraege; d.updatedAt = am; aus.aktualisiert++;
       }
       await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung aus dem Datei-Organizer", `${aus.aktualisiert} vorhandene Unterlagen nach der Übergabe neu eingeordnet (Bereich, Datum, Angaben).`); });
@@ -1847,7 +1848,7 @@ const kisort = {
       const x = von.get(d.id); if (!x) continue; const hand = betraegeVonHand(d, log); // von Hand berichtigte Beträge bleiben (0.9.71)
       const zeile = [x.art && `Art: ${x.art}`, !hand && x.betrag && `Betrag: ${x.betrag} €`, x.frist && !nieFrist(x.art || "", "") && `Frist: ${tag(x.frist)}`, "Eingeordnet: von KI"].filter(Boolean).join(" · ");
       const alt = String(d.notes || "").split("\n").filter((z) => !/Eingeordnet: von KI/.test(z)).join("\n").trim();
-      d.notes = handBehalten([zeile, alt].filter(Boolean).join("\n").slice(0, 2000), d.notes, handFelder(log).get(d.id)); // Art, Person, Absender von Hand bleiben (0.9.72)
+      d.notes = handBehalten([zeile, alt].filter(Boolean).join("\n"), d.notes, handFelder(log).get(d.id)); // Art, Person, Absender von Hand bleiben (0.9.72)
       d.updatedAt = am; n++;
     }
     if (n) await akteNachAbgleichSchreiben(h, akte, revision, "Einordnung von der KI", `${n} Unterlagen nach dem Plan der KI fertig eingeordnet.`);
@@ -2068,7 +2069,7 @@ async function falschHerum(o: { ids?: string[] | null; abbruch?: () => boolean; 
     const x = d as typeof d & { organizerHerkunft?: { datei?: string } | null }; let l: string[] | null = null; try { const text = d.volltext || !(d.textAuszug || "").includes("\f") ? null : d.textAuszug!.split("\f"); l = text || await seitenTexte(d, await readLocalDocumentFile(h, d.id), null); } catch { l = null; }
     if (!l) { ohneText++; continue; } liste.push({ id: d.id, seiten: l, name: d.titel || d.originalName, stapel: x.organizerHerkunft?.datei || null }); }
   const r = falschHerumFinden(liste), je = new Map(alle.map((d) => [d.id, d]));
-  return { ...r, ohneText, vorschlaege: r.vorschlaege.map((v) => ({ ...v, titel: je.get(v.id)!.titel || je.get(v.id)!.originalName, grund: folgeGrundText(v.gruende) })), hinweise: r.stapel.map(folgeStapelText).filter(Boolean) };
+  return { ...r, ohneText, vorschlaege: r.vorschlaege.map((v) => ({ ...v, titel: je.get(v.id)!.titel || je.get(v.id)!.originalName, grund: folgeGrundText(v.gruende), summe: (je.get(v.id) as { checksum?: string }).checksum })), hinweise: r.stapel.map(folgeStapelText).filter(Boolean) };
 }
 Object.assign(alles, { ordnen: ordnenBauen({ sperre, registerErneut, bearbeitetMerken }), seiten: { ...seitenOrdnen, falschHerum } });
 Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)

@@ -1096,7 +1096,7 @@ async function echtLaden1(){
   if (T() && T().titelBereinigen && !echt.titelGeprueft) { echt.titelGeprueft = true; try { const n = await T().titelBereinigen(); if (n) toast(`${n} Titel aus der Organizer-Übergabe bereinigt.`); } catch { /* beim nächsten Start wieder */ echt.titelGeprueft = false; } }
   if (!T()) fehler = 'Der Tresor ist in diesem Browser nicht geladen.';
   if (T() && !echt.hakenGeprueft) { echt.hakenGeprueft = true; try { await T().kalender.hakenNachtragen(); } catch { echt.hakenGeprueft = false; } }
-  let stand = null; if (T()) { try { stand = await T().alles(); liste = stand.liste; ak = stand.akten || ak; if (liste.some(d => d.textOffen)) await T().seiten.nachholen().catch(() => {}); /* hartes Ende beim Ordnen der Seiten (0.9.72) */ } catch (e) { fehler = fehlerText(e); } }
+  let stand = null; if (T()) { try { stand = await T().alles(); liste = stand.liste; ak = stand.akten || ak; if (liste.some(d => d.textOffen)) await T().seiten.nachholen().catch(() => {}); /* hartes Ende beim Ordnen der Seiten (0.9.72) */ if (!echt.aufgeraeumt) { echt.aufgeraeumt = true; setTimeout(() => { T().seiten.aufraeumen().catch(() => {}); }, 8000); } } catch (e) { fehler = fehlerText(e); } }
   if (T() && T().dokument) { try { dokEntwuerfe = await T().dokument.entwurf.alle(); } catch { dokEntwuerfe = []; } }
   const pmZahl = stand?.posten ?? echt.pmZahl ?? null;
   if (lauf !== echtLauf) return;
@@ -1312,7 +1312,9 @@ function echtInnen(){
 echt.wahl = null;
 const AUSWAHL_STUFEN = [20, 30, 50];
 function wahlLeiste(alle){
-  const n = echt.wahl.size, ges = alle.length, gew = alle.filter(d => echt.wahl.has(d.id)).length;
+  /* Die Auswahl gehört zu der Liste, in der sie entstand (wie im Explorer): anderer Ordner oder andere Ansicht = nichts gewählt. Gezählt wird, was hier steht – genau das, was die Knöpfe ändern (0.9.72). */
+  const ort = s.ansicht + '|' + (s.ansicht === 'akten' ? s.bereich || '' : echt.knoten || ''); if (echt.wahl.ort === undefined) echt.wahl.ort = ort; else if (echt.wahl.ort !== ort) { echt.wahl = new Set(); echt.wahl.ort = ort; }
+  const ges = alle.length, gew = alle.filter(d => echt.wahl.has(d.id)).length, n = gew;
   const stand = gew === 0 ? 'false' : gew === ges ? 'true' : 'mixed';
   return `<div class="ewahl" data-echt-auswahl><button class="ewahl-alle" role="checkbox" aria-checked="${stand}" data-a="echt-wahl-alle" data-echt-wahl-alle><span class="ewahl-box" aria-hidden="true">${stand === 'true' ? '✓' : stand === 'mixed' ? '–' : ''}</span>Alle (${ges})</button>
     ${AUSWAHL_STUFEN.filter(k => k < ges).map(k => `<button class="knopf hell klein" data-a="echt-wahl-erste" data-n="${k}">${k}</button>`).join('')}
@@ -2891,8 +2893,10 @@ async function vbzUebernehmen(ids){
 A['vbz-alle'] = () => { const p = vbz.plaene[0]; if (p) vbzUebernehmen(p.plan.vorschlaege.map(v => v.id)); };
 A['vbz-einzeln'] = () => { vbz.einzeln = !vbz.einzeln; vorbildZeigen(); };
 A['vbz-zu'] = () => { if (vbz.fertig) vbz.fertig = null; else vbz.plaene.shift(); vbz.einzeln = false; vorbildZeigen(); };
+/* „Wie vorher.“ nur, wenn alles zurückgenommen ist; sonst, was wirklich war (0.9.72). r: { n zurückgenommen, offen nicht (ganz), grund } */
+function rueckWort(r){ if (!r || !r.offen) return 'Wie vorher.'; const g = r.grund || 'Wurde inzwischen geändert.'; return r.n ? `Teilweise zurückgenommen, bei ${r.offen} ${r.offen === 1 ? 'Unterlage' : 'Unterlagen'} nicht: ${g}` : `Nichts zurückgenommen: ${g}`; }
 A['vbz-zurueck'] = async () => { const f = vbz.fertig; if (!f || vbz.laeuft) return; vbz.laeuft = true; vorbildZeigen();
-  try { if (f.zurueck) await f.zurueck(); else await T().vorbild.zurueck(f.rueck); vbz.fertig = null; toast('Wie vorher.'); await echtLaden(); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); } finally { vbz.laeuft = false; vorbildZeigen(); } };
+  try { let r; if (f.zurueck) r = await f.zurueck(); else { const soll = ['betraege', 'felder', 'titel'].reduce((n, k) => n + (f.rueck[k] || []).length, 0), n = await T().vorbild.zurueck(f.rueck); r = soll ? { n, offen:Math.max(0, soll - n) } : null; } vbz.fertig = null; toast(rueckWort(r)); await echtLaden(); } catch (e) { toast(e && e.message ? e.message : 'Das ging nicht.'); } finally { vbz.laeuft = false; vorbildZeigen(); } };
 A['vbz-dazu'] = async () => { const f = vbz.fertig; if (!f || !f.dazu || vbz.laeuft) return; vbz.laeuft = true; vorbildZeigen(); try { await f.dazu.tun(); } catch (e) { toast(fehlerText(e)); } finally { vbz.laeuft = false; vorbildZeigen(); } };
 document.addEventListener('change', ev => { const a = ev.target.closest && ev.target.closest('[data-vbz-alle]'); if (!a) return; a.closest('form').querySelectorAll('input[name=v]').forEach(i => { i.checked = a.checked; }); });
 document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'vbz-einzeln') return; ev.preventDefault(); vbzUebernehmen([...f.querySelectorAll('input[name=v]:checked')].map(i => i.value)); });

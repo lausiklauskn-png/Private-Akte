@@ -25,7 +25,7 @@ export function notizFeldSetzen(notes: string | null | undefined, label: string,
     return aus.length ? vor + aus.join(" · ") : null; }).filter((z): z is string => z !== null);
   if (!da && wert) { const i = Math.max(0, zeilen.findIndex((z) => z.startsWith(KOPF))), neu = `${label}: ${wert}`; // ans Ende der Organizer-Zeile, sonst vor die erste: so liest jede App sie
     if (!zeilen[i]?.trim()) zeilen[i] = neu; else zeilen[i] = zeilen[i].startsWith(KOPF) ? `${zeilen[i]} · ${neu}` : `${neu} · ${zeilen[i]}`; }
-  return zeilen.join("\n").slice(0, 2000) || null;
+  return zeilen.join("\n").slice(0, (globalThis as { __notizKuerzen?: boolean }).__notizKuerzen ? 2000 : undefined) || null; // eigener Text in der Notiz wird nie gekürzt
 }
 /** Die Notizmarken je Angabe. Art: „Dokumentart:“ ist maßgeblich, ein „Art:“ des Organizers zieht mit; „FaWoGa:“ ist der Bereich in der Familienakte. */
 function notizMit(notes: string | null, feld: AkteFeld, wert: string | null): string | null {
@@ -104,21 +104,24 @@ export function ordnenBauen({ sperre, registerErneut, bearbeitetMerken }: Hilfen
         return { n: rueck.length, aus: { n, rueck, ids: rueck.map((x) => x.id) }, was: "Verschoben", satz: `${satzN(n)}: ${was}.` }; });
       if (r.n) bearbeitetMerken(r.ids); return r;
     },
-    /** „Rückgängig“: nur die Angaben dieses Schritts, und nur, wo sie noch so stehen. Alles, was seitdem dazukam, bleibt. */
-    zurueck(rueck: OrdRueck[]): Promise<number> { const von = new Map(rueck.map((x) => [x.id, x]));
-      return schreiben((a, am) => { let n = 0;
-        for (const d of a.documents) { const z = von.get(d.id); if (!z) continue; const ganz = d.notes === z.notesNeu; let neu = false;
+    /** „Rückgängig“: nur die Angaben dieses Schritts, und nur, wo sie noch so stehen. Alles, was seitdem dazukam, bleibt. `offen` = Unterlagen, bei denen (auch) etwas nicht zurückging. */
+    zurueck(rueck: OrdRueck[]): Promise<{ n: number; offen: number }> { const von = new Map(rueck.map((x) => [x.id, x]));
+      return schreiben((a, am) => { let n = 0, offen = rueck.filter((x) => x.echt).length;
+        for (const d of a.documents) { const z = von.get(d.id); if (!z) continue; const ganz = d.notes === z.notesNeu; let neu = false, soll = 0, ist = 0; const teil = (da: boolean, ja: boolean) => { if (da) soll++; if (da && ja) ist++; };
           const jetzt = a.relations.filter((x) => betrifft(x, d.id)).map((x) => x.toId), personGleich = !!z.personen && jetzt.length === z.personenNeu.length && jetzt.every((x) => z.personenNeu.includes(x));
           const bereichGleich = z.category !== z.categoryNeu && d.category === z.categoryNeu, artGleich = "art" in z.felder && artLesen(d.notes) === artLesen(z.notesNeu);
+          teil(z.category !== z.categoryNeu, bereichGleich); teil("art" in z.felder, artGleich); teil(!!z.personen, personGleich);
           if (bereichGleich) { d.category = z.category; neu = true; if (!ganz) d.notes = notizMit(d.notes, "bereich", z.felder.bereich ?? null); }
           if (artGleich) { neu = true; if (!ganz) d.notes = z.felder.art ? notizMit(d.notes, "art", z.felder.art) : notizFeldSetzen(d.notes, "Dokumentart", null); }
           if (personGleich) { neu = true; a.relations = [...a.relations.filter((x) => !betrifft(x, d.id)), ...z.personen!]; if (!ganz) d.notes = notizMit(d.notes, "person", z.felder.person ?? null); }
           if (ganz && neu) d.notes = z.notes;
           const inMappe = (x: Rel, m: string) => x.fromType === "document" && x.fromId === d.id && x.toType === "case" && x.toId === m;
+          if (z.mappeDazu) teil(true, a.relations.some((x) => inMappe(x, z.mappeDazu!)));
           if (z.mappeDazu && a.relations.some((x) => inMappe(x, z.mappeDazu!))) { a.relations = a.relations.filter((x) => !inMappe(x, z.mappeDazu!)); neu = true; }
+          if (z.mappeWeg) teil(true, true); // danach liegt sie wieder darin
           for (const m of z.mappeWeg || []) if (!a.relations.some((x) => inMappe(x, m.toId))) { a.relations.push(m); neu = true; }
-          if (neu) { eintrag(a, am, VORBILD_ZURUECK, d.id, "Verschieben zurückgenommen.", z.protokoll); d.updatedAt = am; n++; } }
-        return { n, aus: n, was: "Verschieben zurückgenommen", satz: `${satzN(n)} wie vorher.` }; });
+          if (neu) { eintrag(a, am, VORBILD_ZURUECK, d.id, "Verschieben zurückgenommen.", z.protokoll); d.updatedAt = am; n++; } if (z.echt && ist === soll) offen--; }
+        return { n, aus: { n, offen }, was: "Verschieben zurückgenommen", satz: `${satzN(n)} wie vorher.` }; });
     },
   };
 }

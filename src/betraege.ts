@@ -40,7 +40,7 @@ export function notizMit(notes: string | null | undefined, liste: Betrag[]): str
   const zeilen = String(notes || "").split("\n").map((z) => { const vor = z.startsWith(kopf) ? kopf : "", teile = (vor ? z.slice(kopf.length) : z).split(" · "), aus = teile.flatMap((t) => { if (!TEIL.test(t.trim())) return [t]; if (da) return []; da = true; return neu; });
     return aus.length || !z ? vor + aus.join(" · ") : null; }).filter((z): z is string => z !== null);
   if (!da && neu.length) { const i = zeilen.findIndex((z) => z.trim()); if (i < 0) return neu.join(" · "); zeilen[i] = `${zeilen[i]} · ${neu.join(" · ")}`; }
-  return zeilen.join("\n").slice(0, 2000) || null;
+  return zeilen.join("\n") || null; // nie kürzen: dahinter steht vielleicht eigener Text
 }
 /** Die Betragsangaben einer Notiz in eine andere tragen (Rückgängig, erneute Übergabe). */
 export const notizBetraegeAus = (ziel: string | null | undefined, dok: BetragDok) => notizMit(ziel, vonDokument(dok));
