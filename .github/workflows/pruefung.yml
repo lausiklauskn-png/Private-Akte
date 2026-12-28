@@ -122,6 +122,8 @@ jobs:
         run: node tests/tempo-0969.cjs
       - name: Zwei Rollen als Überschrift – Namen und Nummern darunter verdeckt
         run: node tests/rollen-0967.cjs
+      - name: Namen in Listen (Klassenliste, zitierte Mail) – jeder Weg zu einer KI, auch Organizer, Workflow PDF und Private Brain
+        run: node tests/listen-maske-0973.cjs
   # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn nicht. Eigene Aufträge, gleichzeitig:
   # zusammen mit den Proben passten sie nicht mehr in 25 Minuten (23.12.2026). Die Masken in zwei Teilen: zusammen brauchten sie 17 bis 18 Minuten, mit langsamem Einrichten zu viel. Die Übergabe eigens (24.12.2026): „Dokumente“ stand bei 20.
   gegenproben:
@@ -162,6 +164,9 @@ jobs:
           node tests/gegenprobe.mjs striche-0963 1 || s=1
           node tests/gegenprobe.mjs fremdsprache-0964 1 || s=1
           node tests/gegenprobe.mjs gespraech-0966 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs listen-maske-0973 1 || s=1
+          NUR=brain node tests/gegenprobe.mjs listen-maske-0973 2 || s=1
+          NUR=stapel node tests/gegenprobe.mjs listen-maske-0973 3 || s=1
           exit $s
       - name: Masken 2
         if: matrix.teil == 'masken-2'

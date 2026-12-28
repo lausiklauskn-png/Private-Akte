@@ -7,7 +7,8 @@
 //   workspaceStorage (lib/demo-workspace.ts)       – „Wem gehört dieses Handy?“ (familienakte-ich-v1, dieselbe Adresse wie der Kalender)
 //   leckVorDemSenden (app/claude-direkt.ts)      – Grund ohne Namen, dazu die Kennungen der Teile mit Leck (D07, T3)
 // Nichts davon geht an eine KI; die Leck-Prüfung nennt nie den Fund selbst.
-import { profilAusAkte, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
+import { istFeldwort, istFormwort, listeMitTrenner, maskieren, profilAusAkte, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
+import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { leckVorDemSenden } from "../klone/familienakte/app/claude-direkt.ts";
 import { haushaltFuerRahmen, ichFuerRahmen, ichImText, personenStand, personImText, type HaushaltFuerRahmen, type HaushaltQuelle, type IchFuerRahmen, type IchImText, type IchPerson, type PersonAbgleich, type PersonTreffer } from "../klone/familienakte/lib/ich-abgleich.ts";
 import { glaetten, MASKE_FEHLER, mitDoppelnamen, profilGlaetten } from "./maske-schutz.ts";
@@ -56,6 +57,24 @@ let stand = "";
 /** FA 2.28.131: Prüfwert der Personen für den Organizer (`DO_RAHMEN.personenStand`) – keine Angabe, nur der Prüfwert. */
 export const rahmenPersonenStand = (): string => (globalThis as { __personenStandAlt?: boolean }).__personenStandAlt ? "" : (stand || personenStand(abgleich));
 
+/** Private Brain im Rahmen trägt eine ältere Maske (0.9.73): die Akte nennt ihm die Namen, die ihre eigene im selben Text findet, etwa aus einer Klassenliste. `p` = Modul 25
+ *  des Hauptfensters (nicht das des Rahmens: es prüft mit `instanceof`, das gilt nur im eigenen Fenster). null = nicht möglich, dann geht dort nichts hinaus. Sind Teile schon verdeckt, zählen nur noch die Listen. Derselbe Text wird beim Tippen oft gefragt: die letzten gemerkt, nur im Speicher. */
+const gefragt = new Map<string, string[]>();
+/** Überschrift einer Spalte, kein Name: „Name – Klasse“ gilt der Maske als Feld „Name“ mit dem Wert „Klasse“, die Nachprüfung in Private Brain hielte das in „Klassenliste“ für ein Leck und die Mail auf.
+ *  Nur, wenn das Wort ausschließlich in solchen Überschriften steht („Frau Zimmer“ bleibt ein Name). */
+const SPALTE = /^(?:klasse|gruppe|alter|kurs|beitrag|betrag|beruf|funktion|rolle|abteilung|station|zimmer|mannschaft|schule|note|unterschrift|anwesend|bezahlt)$/i;
+const nurKopf = (x: string, text: string) => SPALTE.test(x) && text.split("\n").every((z) => !new RegExp(`(?<!\\p{L})${x}(?!\\p{L})`, "u").test(z) || /^[ \t>|]*(?:vor|nach|familien)?name[ \t]*[|;,/·•–—\t-]/iu.test(z));
+export function rahmenMaskeNamen(p: Pseudonymisierer | null | undefined, text: string): string[] | null {
+  if (!p) return null;
+  try {
+    const da = gefragt.get(text); if (da) return da;
+    const namen = new Set(listeMitTrenner(glaetten(text)));
+    if (!/[⟦⟧]/.test(text)) for (const [k, w] of Object.entries(maskieren(p, text, { personen: [], stellen: [] }).map)) if (/^⟦(?:NAME|PERSON)-/.test(k)) namen.add(w);
+    const aus = [...namen].filter((x) => x.length > 1 && !istFeldwort(x) && !istFormwort(x) && !nurKopf(x, text));
+    gefragt.set(text, aus); if (gefragt.size > 12) gefragt.delete(gefragt.keys().next().value as string);
+    return aus;
+  } catch { return null; }
+}
 /** Namen, Anschriften, Telefon, E-Mail und Vertragsnummern der Akte für „Mit großer KI sortieren“ – nur auf dem Gerät, zum Verdecken. */
 export const rahmenBekannt = (): string[] => (globalThis as { __bekanntAlt?: boolean }).__bekanntAlt ? [] : mitDoppelnamen(profil.personen); // Schalter: Gegenprobe
 

@@ -64,7 +64,7 @@ import { dokumenteFelderSetzen, dokumenteFelderZurueck, vorbildUnterlagen, dokum
 import { vorbildPlan, planSatz, titelPlan, titelSatz, titelFuerAuswahl, neuEinordnenPlan, vorbildZeilen, mitVorbild, NEU_EINGEORDNET, VON_KI, FELD_WORT, type AkteFeld, type AkteUnterlage, type VorbildPlan } from "../klone/familienakte/lib/akte-vorbild.ts";
 import { personKandidaten } from "../klone/familienakte/app/person-kandidaten.ts";
 import { zahlendreherWarnung } from "../klone/familienakte/lib/nummer-pruefung.ts";
-import { leckPruefen, rahmenBekannt, rahmenGesundheit, rahmenIch, rahmenIchImText, rahmenHaushalt, rahmenMerken, rahmenPersonImText, rahmenPersonenStand } from "./rahmen-akte.ts";
+import { leckPruefen, rahmenBekannt, rahmenGesundheit, rahmenMaskeNamen, rahmenIch, rahmenIchImText, rahmenHaushalt, rahmenMerken, rahmenPersonImText, rahmenPersonenStand } from "./rahmen-akte.ts";
 import { familyDocumentSearchText } from "../klone/familienakte/lib/family-search-text.ts";
 import { browserModelle, browserModelleMoeglich } from "../klone/familienakte/app/browser-modelle.ts";
 import { MeaningRuntime, MEANING_MODELS, browserModelleEinhaengen } from "../klone/familienakte/app/private-meaning-runtime.ts";
@@ -1947,6 +1947,9 @@ const rahmen = {
   haushalt: rahmenHaushalt,
   personenStand: rahmenPersonenStand,
   gesundheitZurKi: rahmenGesundheit,
+  /** Private Brain im Rahmen (0.9.73): Namen, die die Maske der Akte in diesem Text findet; `maskeBereit` lädt vorher Modul 25. */
+  maskeNamen: (text: string) => rahmenMaskeNamen((window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym, text),
+  maskeBereit: async () => !!await modul25(),
   /** Runde 2.28.124 (FA #419): „PDF mit Text“ – dieselbe Wahl wie „Stapel prüfen“ der Akte (stapel-namen des Klons, Speicher der Akte);
    *  hoeren meldet Änderungen beider Seiten (Ereignis des Klons) und gibt das Abmelden zurück. */
   textNutzen: {

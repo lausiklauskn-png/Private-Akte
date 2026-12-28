@@ -1,0 +1,11 @@
+{
+ "quelle": "https://github.com/lausiklauskn-png/BookLedgerPro",
+ "commit": "f73300c5fd362c51ccefc8ea51b4c6f007aeb86d",
+ "dateien": [
+  "src/domain/betragLeser.js",
+  "src/ai/extract.js (nur findeBrutto)"
+ ],
+ "betragLeser_sha256": "30251f61603a6a5b1ef4215aaf1052b42ab8c80c37d6dfb5d255c24c89df69d0",
+ "findeBrutto_sha256": "1ee5f540d4d9a7b78d895c0dd4e8178e69b8fcf800b6f845b4cda673682b933d",
+ "datei_sha256": "abd0794e5d13c3a15e18b4c32968bf6e94057fedaa167d398082655a57fb3a21"
+}

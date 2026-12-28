@@ -455,6 +455,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/alt-ca78" && git archive ca78d81040147f091893931d6ca036716ca7e22a app testdaten lib kern-js src | tar -x -C "$RUNNER_TEMP/alt-ca78"
           node tools/ci/gegenprobe.mjs scripts/run-betragskern-tests.mjs --wurzel "$RUNNER_TEMP/alt-ca78"
           node tools/ci/gegenprobe.mjs tests/betraege-probe.mjs --wurzel "$RUNNER_TEMP/alt-ca78"
+      - name: 0.4.65 Menge ist kein Betrag, zweiter Leser – Gegenprobe gegen 0.4.64 (634a5ea) muss ROT sein
+        run: |
+          git fetch -q --depth 1 origin 634a5eadbb30787a5dbebec1a3fbf865a3d9ab13 || true
+          mkdir -p "$RUNNER_TEMP/alt-634a" && git archive 634a5eadbb30787a5dbebec1a3fbf865a3d9ab13 lib kern-js | tar -x -C "$RUNNER_TEMP/alt-634a"
+          node tools/ci/gegenprobe.mjs scripts/run-betragskern-tests.mjs --wurzel "$RUNNER_TEMP/alt-634a"
       - name: 2.28.125 Punkt 3 – „Mit KI bearbeiten“ auch für fertige Briefe, „Alles übernehmen“ außer „von dir“
         run: node tests/ki-fertig-probe.mjs
       - name: 2.28.125 Punkt 3 – Gegenprobe gegen 44bcdc3 muss ROT sein
@@ -660,6 +665,11 @@ jobs:
           node tools/ci/gegenprobe.mjs tests/ki-fremd-probe.mjs --wurzel "$RUNNER_TEMP/alt-fremd"
           node tools/ci/gegenprobe.mjs scripts/run-maske-fremd-tests.mjs --wurzel "$RUNNER_TEMP/alt-fremd"
           node tools/ci/gegenprobe.mjs scripts/run-ki-wege-tests.mjs --wurzel "$RUNNER_TEMP/alt-fremd"
+      - name: 0.4.66 – Datenschutz, Namen in Listen (abgefangene Anfrage; Gegenprobe mit dem Stand 0.4.65 muss ROT sein)
+        run: |
+          node tests/maske-listen-probe.mjs
+          node tools/ci/gegenprobe.mjs tests/maske-listen-probe.mjs --alt
+          node tools/ci/gegenprobe.mjs scripts/run-maske-listen-tests.mjs --alt
       - name: 0.4.50 – drittes Ziel „Private Brain Pro“ (Pro-Tresor, Fach eingang-private-brain; Rahmen mit drei Zielen)
         run: node tests/private-brain-probe.mjs
       - name: 0.4.50 – Gegenprobe gegen 76fe197 (0.4.49) muss ROT sein

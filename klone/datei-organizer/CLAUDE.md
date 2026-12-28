@@ -100,10 +100,25 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - Messung (755 Belege mit Soll, 10 Stapel): 694 → 724 richtig, 43 → 18 sicher und falsch; kein Stapel schlechter. Probe `scripts/run-betragskern-tests.mjs` (auch `--kern-js`, Gegenprobe 0.4.63 ROT), `tests/betraege-probe.mjs`. Nur erfundene Texte, nicht am Gerät.
 - Hinweis zur Nutzung im Haftungsausschluss (`src/public/datenschutz.html`), Wortlaut von HS-NEU.
 
-## Vorgemerkt für später – nichts davon in 0.4.64 enthalten
+## 0.4.65 (Code 105, Vorrat v87; Auftrag HS-NEU 28.12.2026, Zweig `claude/do-0465`) – **vorbereitet, nicht veröffentlicht**, Merge und Ausgabe macht HS-NEU
 
-- **Maske, zwei Rollen nebeneinander (Fund HS-WPP 24.12., Datenschutz, auch veröffentlicht):** am Stand 7c64dc49 nachgemessen (Auftrag, Getipptes, Co-Pilot gleich, erfundene Namen): „Käufer          Verkäufer⏎Berit Wolf      Jorin Sand“ (zwei Spalten) lässt den Vornamen lesbar
-  („Berit ⟦NAME-1⟧      ⟦NAME-2⟧“), ohne Leck. „Vermieterin Mieterin“ verdeckt das Wort „Mieterin“ als Namen (zu viel, kein Leck). Dicht waren „Käufer Verkäufer⏎Berit Wolf“ und „Vermieterin Mieterin⏎Steuer-ID …“ in der einfachen Form; andere Formen noch durchprobieren. Mit Probe und Gegenprobe gegen 7c64dc49.
+- **Eine Zahl mit Einheit ist kein Betrag** (`menge` in `lib/betraege.ts`): „Verbrauch gesamt 1.318,75 kWh“, m³, km, Stück, %, Liter, kg, Std., ct/kWh, auch „kWh 1.318,75“ und Zählerstände. „l“ kann ein Trennstrich sein, „Verbrauch 318,75“ ohne Euro-Zeichen: nicht sicher. Dazu gefunden: „8.835 ,24“ wurde als „8.835.,24 €“ gezeigt, „6..351,31“ still zu 351,31, „8 €12.289,94“ zu 8,00, „Gesamtbetrag der Einkünfte“ galt als zu zahlen.
+- **Zweiter Betragsleser** `lib/blp-betrag.ts`: byte-gleich aus BookLedgerPro @ f73300c5 (`betragLeser.js` ganz, `findeBrutto` aus `extract.js` mit Gegenkontrolle), Pin `tools/blp-betrag-herkunft.json`, nie von Hand, nur `node tools/blp-betrag-nachziehen.mjs --blp <Ordner>` (`--pruefen` im Bau). Nach jedem Nachziehen `node scripts/messen-betraege.mjs`.
+- **Angeschlossen** als `zweiteLesart` (andere Zahl an derselben Stelle) und `zweiteEndsumme` (andere Endsumme) in `erkenneBetrag` und `betraegeLesen`, damit auch in `betraegePruefen` und den Sieben. Uneins = `sicher: false`, Grund „zwei Lesarten: a oder b“; schon Gespeichertes nur „bitte prüfen“ (`neu: null`), „du“ nie. Schnittstelle unverändert.
+- **Nicht streng „uneins = unsicher“:** der zweite Leser nimmt den größten Betrag der Summenzeilen und kennt weder Netto noch „noch zu zahlen“. Streng verlören 40 von 668 richtigen ihr „sicher“. Darum zählt er nicht, wenn der Brief den Unterschied selbst vorrechnet (Abschlag, Zahlung, Nachlass, Steuer, Netto, Beträge dazwischen), ebenso bei Lohn, Guthaben und Nachzahlung einer Abrechnung.
+- Messung (richtig sicher / falsch sicher / nicht sicher): 760 Belege 668/18/74 → 665/15/80 (zweiter Leser allein 700/59/1); 9307 erfundene Belege aus dem Generator von BookLedgerPro 7785/800/722 → 8177/0/1130 (allein 7215/0/2092). Zweite Startzahl (13068): 1 falsch („Gesamtbetrag 2 EUR 1 0.358,72“). Einig und trotzdem falsch: 10 von 638. In 7131 Texten ändern sich 102, meist zu Recht (Rentenbescheid: alter und neuer Zahlbetrag).
+- Probe `scripts/run-betragskern-tests.mjs` (236, auch `--kern-js`, 3000 erfundene Belege darin), Gegenprobe 0.4.64 ROT. Nur Erfundenes, nicht am Gerät. Vorzeichen/Kontoauszug bewusst nicht angefasst.
+
+## 0.4.66 (Code 106, Vorrat v88; Auftrag HS-NEU 28.12.2026, Zweig `claude/do-0466`) – **vorbereitet, nicht veröffentlicht**, Merge und Ausgabe macht HS-NEU
+
+- **Nur Datenschutz:** Namen in Listen mit Überschrift und Trennzeichen („Name – Klasse⏎Zoraya Quendelin – 3a“, auch nur der Nachname unter „Name – Beitrag“) blieben ohne bekannten Vornamen lesbar, bevor Text an die KI ging. Maske nachgezogen aus der Familienakte @ 20253f6 (`listeMitTrenner`, auch Komma-Listen, nummerierte Zeilen, fremde Spalten, nur ein Titel „Klassenliste 3a“; nur `lib/maske/maske.ts` geändert).
+- Mit derselben Datei kommen: Namen und Nummern unter zwei Rollen („Käufer   Verkäufer“, 2.28.141; war hier vorgemerkt) und `auchAls` in `profilAusAkte` (benutzt der Organizer nicht).
+- Dazu in der eigenen Ergänzung (`listenNamen` in `lib/maske-breit.ts`): dieselbe Liste in einer zitierten Mail („> …“) und eine zweite Liste mit anderem Trennzeichen direkt darunter – beides erkennt die gepinnte Maske nicht (gemeldet für die Quelle).
+- Alle Wege zur KI (Sortier-Auftrag, getippte Antworten, eigener Auftrag, Pseudonymisierer, Co-Pilot) laufen über `lib/maske/maske.ts`; „Stapel prüfen“ hat hier keinen KI-Anschluss.
+- Proben `scripts/run-maske-listen-tests.mjs` (im Bau) und `tests/maske-listen-probe.mjs` (gebaute App, abgefangener Text), Gegenprobe je `--alt`. Grenze: eine Überschrift über zwei Zeilen. Nicht am Gerät.
+
+## Vorgemerkt für später – nichts davon in 0.4.66 enthalten
+
 - **Proben mit fertiger Liste:** Daten in die IndexedDB legen, ohne dass die App läuft (erst `app/version.json` öffnen, dann `#ordner`, wie `seite` in `tests/namen-probe.mjs`) – sonst schreibt die startende App auf langsamen Rechnern ihre leere Liste darüber (CI 24.12. einmal rot, nachgestellt). Rund 17 ältere Proben legen ähnlich an, noch nicht durchgesehen.
 - **KI-Modelle nach Updates (Wunsch Klaus, über HS5):** einmal geladenes Modell (Whisper, Lesekern) bleibt nach einem Update erhalten: Stufe merken, Vorhandenes erkennen, Ablage „KI-Modelle“ benutzen; Probe „Fassung hochgesetzt, Modell noch da“ mit Gegenprobe.
 - Schließen des Rahmens in FA/PA während „Direkt mit Claude“ verliert die Vorschläge; der Pseudonymisierer hat noch seine eigene Fußzeile.

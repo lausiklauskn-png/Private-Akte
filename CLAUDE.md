@@ -41,6 +41,18 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## 0.9.73 (28.12.2026, HS-NEU, Datenschutz) – Zweig `claude/pa-0973`, Fassung 0.9.73 (Code 163), nicht ausgegeben
+
+- **Namen in Listen** mit Überschrift und Trennzeichen („Name – Klasse⏎Zoraya Quendelin – 3a“, „Nachname, Vorname, Klasse“, „Klassenliste 3a“, auch zitiert „> …“) blieben ohne bekannten Vornamen lesbar, auf jedem KI-Weg, auch in 0.9.72. Behoben in der Quelle (Familienakte `listeMitTrenner`, Schalter `__strichListeAlt`).
+- **Nur die Maske nachgezogen:** `klone/maske/lib/maske.ts` @ `1cb5726` mit eigenem Pin (`node tools/klon-nachziehen.mjs maske --quelle … --stand … --nur lib/maske.ts`). `maskeNeu` in `tools/bau.mjs` leitet jeden Import der Maske dorthin, ihre eigenen Importe zurück in den Klon der Familienakte (der bleibt 2.28.146, 2.28.147 kommt später). Bringt dieser Klon die Regel
+  selbst mit, **bricht der Bau ab**: dann `klone/maske` und `maskeNeu` herausnehmen. Proben, die `klone/familienakte/lib/maske.ts` selbst bündeln, sehen die alte Maske.
+- **Klon `datei-organizer` @ `7045490`** (0.4.66: dieselbe Regel im Organizer und bei „Mit großer KI sortieren“; dazu 0.4.64/0.4.65 Beträge doppelt geprüft).
+- **Private Brain im Rahmen** (Klon unverändert, ältere Maske): jeder KI-Weg dort verdeckt über Modul 25 (`SbkimPseudonym`); `maskeMitlesen` in `app.js` umhüllt es, die Akte nennt die Namen, die ihre Maske im selben Text findet (`T().rahmen.maskeNamen`, `src/rahmen-akte.ts`). Geht das nicht, gibt es keinen verdeckten Text, also geht nichts hinaus.
+  `fRahmen` lädt vorher Modul 25 im Hauptfenster (`maskeBereit`): das des Rahmens prüft mit `instanceof` und wirft bei Werten aus einem anderen Fenster. Spaltenköpfe („Klasse“) zählen nicht als Name (`nurKopf`), sonst hielte die Nachprüfung dort jede Mail mit „Klassenliste“ auf. Fällt weg, wenn Private Brain ab 1.0.85 als Ganzes nachgezogen wird – nachmessen.
+- **Eigener Fund, „Stapel prüfen“ › „Trennstellen von Claude prüfen“:** von langen Seiten gehen nur Anfang und Ende hinaus; fiel die Überschrift der Liste dabei weg, blieben die Nachnamen darunter lesbar. `ganzeSeite` in `src/stapel-ki.ts` gibt der Maske die ganze Seite als `kontext` mit. **Die Familienakte (auch 2.28.147) hat den Fall noch.**
+- **Grenze:** „Stapel prüfen“ verdeckt je Seite; geht eine Liste auf der nächsten Seite ohne Überschrift weiter, erkennt die Maske die Namen dort nur an Vornamen, Anrede oder der ersten Seite. „Name – Klasse“: die Maske hält „Klasse“ für einen Namen (auch vorher schon); steht dazu „Klassen“ in der Frage, lehnt der Co-Pilot sie ab („ließ sich nicht verdecken“) – an der Quelle zu beheben.
+- Probe `listen-maske-0973` 30, der wirklich hinausgehende Text auf 19 Wegen; GEGEN=1 Regel aus, 2 Private Brain ohne Mitlesen, 3 Stapel ohne ganze Seite → rot. „KI beim Schreiben“ und „Mail übersetzen“ lädt nur die Android-Fassung von Private Brain; die Probe setzt dieselben Dateien des Klons ein. Jobs `datenschutz` und `gegenproben` (masken-1). Nicht am Gerät.
+
 ## 0.9.72 (28.12.2026, HS-NEU) – Zweig `claude/pa-0972`, Fassung 0.9.72 (Code 162), nicht ausgegeben
 
 - **Akten wie im Explorer** (`akten.js`, lädt nach `app.js`, `window.PAAkten`): Baum Person › Bereich › Art mit derselben Einordnung und denselben Zahlen wie „Deine Unterlagen“ (`echtGruppe`/`echtUnter`), dazu „Ohne Person“ nur, wenn es solche gibt. Selbst angelegte Fächer heißen überall
