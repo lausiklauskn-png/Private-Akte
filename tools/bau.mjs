@@ -15,7 +15,7 @@ const fremdFrage = { name: "fremd-frage", setup(b) { b.onResolve({ filter: /^\.\
 const ergebnis = await build({
   entryPoints: [`${wurzel}src/tresor.ts`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false,
   // Der Klon bleibt unverändert; nur sein Import der Anzeige (React) wird beim Bau auf src/pdf-ersatz.ts umgeleitet.
-  plugins: [fremdFrage, { name: "pdf-ersatz", setup(b) { b.onResolve({ filter: /\/file-viewer$/ }, () => ({ path: `${wurzel}src/pdf-ersatz.ts` })); } }],
+  plugins: [fremdFrage, { name: "arbeit-ersatz", setup(b) { b.onResolve({ filter: /^\.\/arbeit-dienst(?:\.ts)?$/ }, (a) => a.importer.startsWith(`${wurzel}klone/familienakte/app/`) ? { path: `${wurzel}src/arbeit-ersatz.ts` } : undefined); } }, { name: "pdf-ersatz", setup(b) { b.onResolve({ filter: /\/file-viewer$/ }, () => ({ path: `${wurzel}src/pdf-ersatz.ts` })); } }],
   banner: { js: `/* Private Akte – tresor.js: gebaut aus src/tresor.ts und klone/familienakte @ ${pin.commit.slice(0, 7)}. Nicht von Hand ändern: npm run bau */` },
 });
 const neu = ergebnis.outputFiles[0].text;

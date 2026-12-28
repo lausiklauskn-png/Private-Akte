@@ -1414,8 +1414,8 @@ A['lesen-weg'] = () => { lesen.fertig = ''; nachr.gelesen = []; leseLeiste(); };
 function leseLeiste(){
   let l = $('leseleiste'); const t = lesen.laeuft ? lesen.text : lesen.fertig;
   if (!t) { if (l) l.remove(); return; }
-  if (!l) { l = document.createElement('div'); l.id = 'leseleiste'; l.className = 'stapelleiste'; l.setAttribute('role', 'status'); l.innerHTML = '<span></span><button class="knopf gruen klein" data-a="betraege-gelesen" hidden></button><button class="knopf hell klein"></button>'; document.body.appendChild(l); }
-  l.firstChild.textContent = t; l.classList.toggle('fertig', !lesen.laeuft); { const b = l.children[1], n = lesen.laeuft ? 0 : new Set(nachr.gelesen.map(v => v.id)).size; b.hidden = !n; b.textContent = n === 1 ? 'Betrag prüfen' : `Beträge prüfen (${n})`; } const k = l.lastChild, w = lesen.laeuft ? 'Anhalten' : 'Schließen'; if (k.textContent !== w) { k.textContent = w; k.dataset.a = lesen.laeuft ? 'lesen-halt' : 'lesen-weg'; }
+  if (!l) { l = document.createElement('div'); l.id = 'leseleiste'; l.className = 'stapelleiste'; l.setAttribute('role', 'status'); l.innerHTML = '<span></span><button class="knopf hell klein"></button>'; document.body.appendChild(l); }
+  l.firstChild.textContent = t; l.classList.toggle('fertig', !lesen.laeuft); { const n = lesen.laeuft ? 0 : new Set(nachr.gelesen.map(v => v.id)).size, b = l.querySelector('[data-a=betraege-gelesen]'); if (b) b.remove(); if (n) l.lastChild.insertAdjacentHTML('beforebegin', `<button class="knopf gruen klein" data-a="betraege-gelesen">${n === 1 ? 'Betrag prüfen' : `Beträge prüfen (${n})`}</button>`); } const k = l.lastChild, w = lesen.laeuft ? 'Anhalten' : 'Schließen'; if (k.textContent !== w) { k.textContent = w; k.dataset.a = lesen.laeuft ? 'lesen-halt' : 'lesen-weg'; }
 }
 document.addEventListener('submit', async ev => {
   const f = ev.target; if (f.dataset.form !== 'text-lesen') return; ev.preventDefault(); if (lesen.laeuft) return;
