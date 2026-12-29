@@ -64,6 +64,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Grenzen:** nur Mein Rezeptbuch, das Mixarium hat ein eigenes Kennwort · nur Bons der letzten 14 Tage und erst ab dem Verbinden · Stückzahlen werden nicht verglichen · „Akte leeren“ lässt die Verbindung stehen, wie beim Abgleich der Geräte · kein echtes Gerät, nicht der echte Server. Datenschutzerklärung (Abschnitt 6 und „Kurz gesagt“) ergänzt, von Klaus freigegeben 29.12.2026.
 - Proben `liste-rechnen` 47 (GEGEN=1…4 → rot), `liste-0977` 48 (Akte im Browser, gestelltes Rezeptbuch, echter Briefkasten-Code; GEGEN=1…4 → rot), einmal von Hand mit dem echten Rezeptbuch 0.46.0 daneben. Fotos `docs/vorschau/einkaufsliste-0977/`.
 
+## Leergut auf dem Bon (29.12.2026, HS-GELD; Klaus: „Leergutrücknahme … meistens ein Minus … der Endbetrag ist nicht immer der Betrag, den die ganze Ware gekostet hat“) – für 0.9.79
+
+- **Regel: gebucht wird die Endsumme nach dem Abzug, die Artikelliste erklärt sie nur.** Der Betrag stimmte schon; in der Liste fehlte das Leergut, wenn die Kasse das Minus dahinter („3,25-“), mit Abstand, gar nicht oder auf einer zweiten Zeile druckt, und wenn es erst unter der Summe steht. `vorzeichen` in `src/haushalt/artikel.ts` ordnet die Zeile für den Bon-Leser (Klon unverändert);
+  `artikelLesen(text, cent)` dreht ein fehlendes Minus oder nimmt den Abzug unter der Summe dazu **nur, wenn danach alles auf den Cent aufgeht**. „Leergut Rückgabe“ macht den Einkauf nicht mehr zur Warenrückgabe. Mehr Leergut als Einkauf oder „Leergutbon“ nach der Summe: die App fragt.
+- Probe `einkauf-rechnen` 70 (GEGEN=7 ohne Endsumme → 2 rot). Nur erfundene Bons.
+
 ## 0.9.76 (29.12.2026, HS-NEU) – Zweig `claude/pa-0976`, Fassung 0.9.76 (Code 166), nicht ausgegeben
 
 - **Backup in eine nicht leere Akte einlesen** (Fund HS-GELD, seit 0.9.69): bekam ein Konto dabei eine neue Nummer, zogen Kontostand (`haushaltsbuch.anker`) und Umsatz-Schlüssel nicht mit – falscher Stand, derselbe Auszug zählte noch einmal; bei zwei Haushaltsbüchern galt still nur eines. Behoben in der Familienakte 2.28.149

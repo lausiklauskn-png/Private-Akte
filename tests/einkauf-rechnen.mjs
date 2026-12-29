@@ -1,6 +1,6 @@
 // Haushaltsbuch, „Was habe ich gekauft“ (0.9.70), Rechenteil: Artikel vom Bon, mehrere Bons auf einem Blatt oder im Stapel, Prüfcode. Ohne Browser, ohne Netz.
 // Alle Läden, Artikel und Beträge sind erfunden. Code 1 = etwas ist rot.
-//   GEGEN=1  ein Stapel ist ein Bon (bis 0.9.69)     GEGEN=2  Artikel ohne Vergleich mit der Endsumme     GEGEN=3  Prüfcode wird nicht gelesen     GEGEN=4  jede Mitteilung mit Betrag ist eine Zahlung
+//   GEGEN=1  ein Stapel ist ein Bon (bis 0.9.69)     GEGEN=2  Artikel ohne Vergleich mit der Endsumme     GEGEN=3  Prüfcode wird nicht gelesen     GEGEN=4  jede Mitteilung mit Betrag ist eine Zahlung     GEGEN=7  Leergut ohne Blick auf die Endsumme
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,7 @@ const soll = (ok, was) => { if (ok) gruen++; else { rot.push(was); console.log('
 const gleich = (a, b, was) => soll(JSON.stringify(a) === JSON.stringify(b), `${was} (${JSON.stringify(a)} statt ${JSON.stringify(b)})`);
 if (GEGEN === '1') H.blaetterTeilen = bl => [{ text: bl.flatMap(b => H.zeilenAus(b.worte).map(z => z.w.map(x => x.t).join(' '))).join('\n'), seite: 1 }];
 if (GEGEN === '2') H.artikelRest = () => 0;
+if (GEGEN === '7') { const a = H.artikelLesen; H.artikelLesen = t => a(t); } // ohne die Endsumme
 if (GEGEN === '3') H.codeLesen = () => null;
 if (GEGEN === '6') H.nochmal = () => null; // GEGEN=5 ohne Filter für Codes und Freigaben, GEGEN=6 noch einmal Gemeldetes fällt nicht auf
 if (GEGEN === '4') H.meldungLesen = m => { const b = /(\d+),(\d\d)/.exec(m.text); return b && { cent: +b[1] * 100 + +b[2], laden: '', tag: '2026-12-24' }; };
@@ -38,6 +39,12 @@ const SA = [513, 'bar', '2026-12-03', true], SB = [520, 'karte', '2026-12-04', t
   gleich(H.artikelRest(H.artikelLesen(text(A).replace('BANANEN 1,36 B', 'B§N?? ?')), 513), 136, 'nicht Gelesenes steht als Rest da');
   gleich(H.artikelLesen(text(C)).map(x => !!x.x), [false, false, true], 'Pfand ist kein Artikel'); gleich(H.artikelLesen('Sehr geehrte Damen und Herren,\nvielen Dank'), [], 'ein Brief hat keine Artikel');
   gleich(H.artikelLesen('MARKT\nKAFFEE 6,49 B\nRABATT -1,00 B\nMILCH 1,19 A\nSUMME 6,68').map(x => x.c), [549, 119], 'Rabatt geht vom Artikel davor ab'); }
+// Leergut (Klaus 29.12.2026): gezählt wird, was bezahlt wurde; die Artikelliste erklärt den Betrag, egal wie die Kasse das Minus druckt
+{ const w1 = 'MILCH 1,19 B\nKAFFEE 6,49 B\n', zu = '\nSUMME EUR 4,43\nGeg. girocard EUR 4,43', bon = m => `MARKT BEISPIEL\nMusterweg 1\n${m}\nBon 12 Kasse 1\n24.12.2026 10:15`, les = m => { const b = H.bonAuswerten(bon(m), '2026-12-24'), l = H.artikelLesen(bon(m), b.cent); return [b.cent, H.bonKlar(b), l.filter(x => x.x).map(x => x.c), H.artikelRest(l, b.cent)]; };
+  for (const z of ['LEERGUT -3,25 A', 'LEERGUT 3,25- A', 'LEERGUT - 3,25 A', 'LEERGUT 3,25 A', 'Leergutrücknahme -3,25', 'Leergut Rückgabe -3,25', 'PFANDRÜCKGABE 3,25-', 'EINWEG-LEERGUT\n13 x -0,25 -3,25 A', 'LEERGUT 13 x 0,25 3,25- A']) gleich(les(w1 + z + zu), [443, true, [-325], 0], `Leergut: ${z.replace('\n', ' / ')}`);
+  gleich(les(`${w1}SUMME EUR 7,68\nLEERGUT -3,25\nZu zahlen 4,43\nBar 5,00\nRückgeld 0,57`).filter((_, i) => i !== 1), [443, [-325], 0], 'Leergut erst unter der Summe');
+  gleich(les('MILCH 1,19 B\nLEERGUT -5,00 A\nSUMME EUR -3,81\nBar -3,81').slice(0, 2), [381, false], 'mehr Leergut als Einkauf: die App fragt');
+  gleich(les('WASSER 0,79 B\nPFAND 0,25 B\nSUMME EUR 1,04\nBar 1,04'), [104, true, [25], 0], 'Pfand beim Kauf kommt dazu'); gleich(les(`${w1}LEERGUT 3,00 A${zu}`)[3], -625, 'geht es nicht auf, bleibt alles, wie es dasteht'); }
 { const q = (id, am, t) => { const a = H.artikelLesen(t); return { id, am, cent: -a.reduce((s, x) => s + x.c, 0), titel: 'Markt', gegen: '', artikel: a }; };
   const l = [q('1', '2026-12-03', 'M\nMILCH 3,5% 1,19\nBROT 2,00\nSUMME 3,19'), q('2', '2026-12-09', 'M\nMilch 3,5 % 1,29\nTRAGETASCHE 0,20\nSUMME 1,49'), q('3', '2026-11-09', 'M\nVOLLMILCH 1,09\nSUMME 1,09'), { id: '4', am: '2026-12-10', cent: -700, titel: 'Imbiss', gegen: '' }];
   const d = H.waren(l, {}, b => b.am.startsWith('2026-12')); gleich(d.waren.map(x => [x.k, x.a, x.c]).sort(), [['brot', 1, 200], ['milch 3 5%', 2, 248]], 'gleiche Ware in anderer Schreibweise ist eine'); gleich([d.bons, d.ohne, d.rest, d.neben], [2, 700, 0, 20], 'Tüte extra, ohne Artikel extra');
