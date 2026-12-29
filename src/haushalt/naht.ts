@@ -24,7 +24,8 @@ export type Fuegung = { /** Steht b oben und a darunter? */ gedreht: boolean; na
 /** Zwei Stücke zu einem. `rund`: geht dieser Text als Bon auf? Ohne gemeinsame Zeilen nur, wenn die Rechnung es beweist (Scanner schneidet lange Bons ohne Überlappung). */
 export function fuegen(a: string[], b: string[], rund: (text: string) => boolean): Fuegung | null {
   const wege = [false, true].flatMap((gedreht) => { const [o, u] = gedreht ? [b, a] : [a, b]; return naehte(o, u).map((naht) => ({ gedreht, naht, o, u })); }).sort((x, y) => y.naht.wert - x.naht.wert);
-  const auf = wege.find((w) => rund([...w.o.slice(0, w.naht.a + 1), ...w.u.slice(w.naht.b + 1)].join("\n"))), w = auf || wege[0]; if (w) return { gedreht: w.gedreht, naht: w.naht, art: "doppelt" };
-  for (const gedreht of [false, true]) if (rund((gedreht ? [...b, ...a] : [...a, ...b]).join("\n"))) return { gedreht, naht: null, art: "summe" };
-  return null;
+  const auf = wege.find((w) => rund([...w.o.slice(0, w.naht.a + 1), ...w.u.slice(w.naht.b + 1)].join("\n"))); if (auf) return { gedreht: auf.gedreht, naht: auf.naht, art: "doppelt" };
+  // Geht ein Stück für sich schon auf, ist es ein ganzer Bon: was dahinter steht, zählt beim Rechnen nicht mit und bewiese nichts. Sonst schlägt die Rechnung die Ähnlichkeit (zweimal dieselbe Milch an der Schnittkante).
+  if (!rund(a.join("\n")) && !rund(b.join("\n"))) for (const gedreht of [false, true]) if (rund((gedreht ? [...b, ...a] : [...a, ...b]).join("\n"))) return { gedreht, naht: null, art: "summe" };
+  return wege[0] ? { gedreht: wege[0].gedreht, naht: wege[0].naht, art: "doppelt" } : null;
 }

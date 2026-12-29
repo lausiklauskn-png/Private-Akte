@@ -13,4 +13,4 @@
 .bp-fuss{flex:none;background:#fff;padding:6px 12px calc(8px + var(--sicher-unten,0px))}.bp-stand{margin:0 0 4px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}.bp-stand.offen{color:#8a5a00}.bp-stand.gut{color:#1b7a3d}.bp-stand .icon{width:16px;height:16px}
 .bp-fuss .reihe{margin:0;gap:8px;align-items:center}.bp-fuss .reihe .pm-knopf{flex:1}.bp-fuss .hb-drei{margin-bottom:6px}.bp-v{margin:0 0 8px;min-height:36px;white-space:normal;text-align:left}
 /* Privat oder Firma: am rechten Rand des Bons, eine Zeile hoch */
-.bp-bild.pf{margin:0}.bp-pf{position:absolute;left:calc(100% + 4px);width:58px;display:flex;font-style:normal}.bp-pf .hb-pf{flex:1;min-width:0;min-height:0;height:100%;padding:0;font-size:12px;line-height:1;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(16,24,40,.12)}.bp-fuss .hb-pf-alle{margin:0 0 6px}
+.bp-bild.pf{margin:0}.bp-pf{position:absolute;left:calc(100% + 4px);width:58px;display:flex;font-style:normal}.bp-pf .hb-pf{flex:1;min-width:0;min-height:0;height:100%;padding:0;text-align:center;font-size:12px;line-height:1;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(16,24,40,.12)}.bp-fuss .hb-pf-alle{margin:0 0 6px}

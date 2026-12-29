@@ -9,8 +9,8 @@ let kette = Promise.resolve(), stumm = false, m = null; onmessage = e => { kette
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({ viewport:{ width:1000, height:860 }, serviceWorkers:'block', locale:'de-DE' }), fehler = [], lies = d => fs.readFileSync(path.join(__dirname, '..', d), 'utf8'), tausch = (a, x, y) => { const n = a.replace(x, y); if (n === a) throw new Error('Gegenprobe greift nicht'); return n; };
   await c.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com|family-projekt\.de/, r => r.abort()); await c.route('**/familienakte-meaning-worker.js*', r => r.fulfill({ contentType:'text/javascript', body:WORKER }));
-  if (GEGEN === '2') { const n = tausch(lies('tresor.js'), /6\*(\w+)\.langsam/, '0*$1.langsam'); await c.route('**/tresor.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
-  if (GEGEN === '3') { const n = tausch(lies('tresor.js'), /Math\.min\((\w+)-(\w+),2e3\)/, '($1-$2)'); await c.route('**/tresor.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
+  if (GEGEN === '2') { const n = tausch(lies('tresor.js'), /6\*([\w$]+)\.langsam/, '0*$1.langsam'); await c.route('**/tresor.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
+  if (GEGEN === '3') { const n = tausch(lies('tresor.js'), /Math\.min\(([\w$]+)-([\w$]+),2e3\)/, '($1-$2)'); await c.route('**/tresor.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
   if (GEGEN === '4') { const n = tausch(lies('app.js'), "b.fertig < b.gesamt ?", 'false ?'); await c.route('**/app.js*', r => r.fulfill({ contentType:'text/javascript', body:n })); }
   await c.addInitScript(g => { if (window !== top) return; if (g === '1') window.__sucheNeuAlt = true;
     // Zeitraffer nur für den Wächter: seine Uhr (jede Sekunde ein Schlag) läuft 20-mal so schnell; der Worker rechnet seine Wartezeiten entsprechend

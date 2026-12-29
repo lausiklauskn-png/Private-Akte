@@ -1,5 +1,5 @@
 // Bon auf dem Foto prüfen (0.9.80, Klaus 29.12.2026: „stimmt, stimmt, stimmt … Doppelklick auf dem Text, der über den Kassenbon gesetzt wurde … muss ich das nächste Mal besser machen“).
-// Das Musterfoto (erfunden) wird mit EINER falschen Ziffer gelesen: Roggenbrot 2,19 statt 2,79. Vorher: python3 -m http.server 8765; dann node tests/bon-pruefen-0980.cjs   (PA_FOTOS=1 legt Fotos an, NUR=360|1180)
+// Im Musterbon (erfunden) wird EINE Ziffer absichtlich verfälscht: Roggenbrot 2,19 statt 2,79. Vorher: python3 -m http.server 8765; dann node tests/bon-pruefen-0980.cjs   (PA_FOTOS=1 legt Fotos an, NUR=360|1180)
 //   GEGEN=1  Verdächtiges wird nicht gelb     GEGEN=2  Gelerntes wird nicht gemerkt     GEGEN=3  Text liegt nicht auf seiner Zeile
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { auf } = require('./portemonnaie-auf.cjs'), G = process.env.GEGEN || '', BASIS = process.env.BASIS || 'http://localhost:8765/', FOTO = path.join(__dirname, '../docs/vorschau/bon-pruefen-0980');
 let gruen = 0; const rot = [], soll = (ok, was) => { if (ok) gruen++; else rot.push(was); if (!ok || process.env.LAUT) console.log(`${ok ? '🟢' : '🔴'} ${was}`); };
@@ -14,6 +14,7 @@ let gruen = 0; const rot = [], soll = (ok, was) => { if (ok) gruen++; else rot.p
     const buch = () => p.evaluate(async () => (await Hx.lesen()).echte.map(b => ({ cent: b.cent, geprueft: !!b.geprueft, artikel: (b.artikel || []).map(x => [x.n, x.a, x.c]) }))[0]);
     await start(); await p.evaluate(() => Hx.start({ barCent: 8000, konten: [{ id: null, cent: 100000 }], geschaetzt: true })); await p.evaluate(() => { fStadt('geld'); }); await p.waitForSelector('#pm-bon-datei', { state: 'attached' });
     await p.setInputFiles('#pm-bon-datei', path.join(__dirname, 'muster-bon/handy-weiss-2.jpg')); await p.waitForSelector('#hb-meldung'); const m = await p.innerText('#hb-meldung'); soll(/21,11/.test(m) && /Prüfen/.test(m), `${w}: gezählt, „Prüfen“ steht dabei (${m.replace(/\s+/g, ' ')})`); await foto('1-gezaehlt');
+    await p.evaluate(async () => { const b = (await Hx.lesen()).echte[0]; await Hx.bonBerichtigen(b.id, { artikel: b.artikel.map(x => x.n === 'Roggenbrot' ? { ...x, c: 219 } : x) }); await hbLaden(); }); // der Lesefehler, um den es geht
     await p.locator('#hb-meldung [data-a=hb-m]', { hasText: 'Prüfen' }).click(); await p.waitForSelector('.bp-z'); await foto('2-pruefen');
     soll(/21,11.*0,60.*fehlen/.test((await stand()).replace(/\s+/g, ' ')), `${w}: unten steht, was fehlt (${await stand()})`);
     soll(/gelb/.test(await zeile('Roggenbrot').getAttribute('class')) && !/gelb/.test(await zeile('Tomaten').getAttribute('class')), `${w}: die verlesene Zeile ist gelb, eine richtige nicht`);

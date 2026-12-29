@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const GEGEN = process.env.GEGEN || '', w = fileURLToPath(new URL('..', import.meta.url));
-const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/lage.ts'; export * from './src/haushalt/meldung.ts'; export * from './src/haushalt/meldung-filter.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
+const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/lage.ts'; export * from './src/haushalt/naht.ts'; export * from './src/haushalt/firma.ts'; export * from './src/haushalt/meldung.ts'; export * from './src/haushalt/meldung-filter.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
 const H = { ...(await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))) };
 let gruen = 0; const rot = [];
 const soll = (ok, was) => { if (ok) gruen++; else { rot.push(was); console.log('🔴', was); } };
@@ -45,6 +45,16 @@ const SA = [513, 'bar', '2026-12-03', true], SB = [520, 'karte', '2026-12-04', t
   gleich(les(`${w1}SUMME EUR 7,68\nLEERGUT -3,25\nZu zahlen 4,43\nBar 5,00\nRückgeld 0,57`).filter((_, i) => i !== 1), [443, [-325], 0], 'Leergut erst unter der Summe');
   gleich(les('MILCH 1,19 B\nLEERGUT -5,00 A\nSUMME EUR -3,81\nBar -3,81').slice(0, 2), [381, false], 'mehr Leergut als Einkauf: die App fragt');
   gleich(les('WASSER 0,79 B\nPFAND 0,25 B\nSUMME EUR 1,04\nBar 1,04'), [104, true, [25], 0], 'Pfand beim Kauf kommt dazu'); gleich(les(`${w1}LEERGUT 3,00 A${zu}`)[3], -625, 'geht es nicht auf, bleibt alles, wie es dasteht'); }
+// langer Bon auf zwei Fotos (0.9.80)
+{ const B = ['MARKT BEISPIEL', 'Musterweg 1', 'MILCH 1,19 B', 'KAFFEE 6,49 B', 'BUTTER 2,29 B', 'MILCH 1,19 B', 'MILCH 1,19 B', 'MILCH 1,19 B', 'SEIFE 0,95 A', 'BROT 2,79 B', 'SUMME EUR 17,28', 'Karte 17,28'], ganz = B.join('\n'), rund = t => { const b = H.bonAuswerten(t + '\nBon 1 Kasse 2\n24.12.2026 10:15', '2026-12-24'); return b.cent !== null && H.artikelRest(H.artikelLesen(t, b.cent), b.cent) === 0; };
+  const zu = (a, b, r = rund) => { const f = H.fuegen(a, b, r); if (!f) return null; const [o, u] = f.gedreht ? [b, a] : [a, b]; return (f.naht ? [...o.slice(0, f.naht.a + 1), ...u.slice(f.naht.b + 1)] : [...o, ...u]).join('\n'); };
+  gleich([zu(B.slice(0, 7), B.slice(4)), zu(B.slice(4), B.slice(0, 7)), zu(B.slice(0, 8), B.slice(5))], [ganz, ganz, ganz], 'doppelte Zeilen gefunden, auch andersherum und mitten in drei gleichen Artikeln');
+  const o = B.slice(0, 8), u = B.slice(4); gleich(zu([...o.slice(0, 4), 'BUTIER 2,29 B', ...o.slice(5), '~|, ._'], ['.- =', ...u]).split('\n').length, 12, 'eine verlesene Zeile und Müll an der Schnittkante stören nicht');
+  gleich(zu(B.slice(0, 6), B.slice(6)), ganz, 'ohne Überlappung nur, weil die Rechnung aufgeht'); gleich([zu(B.slice(0, 5), B.slice(8)), zu(B.slice(0, 5), ['ANDERER LADEN', 'ZEITUNG 2,20 A', 'KAUGUMMI 1,10 B', 'SUMME EUR 3,30'])], [null, null], 'fehlt ein Stück oder ist es ein anderer Bon, wird nichts zusammengesetzt'); }
+// Privat oder Firma (0.9.80)
+{ const a = (c, f, x) => ({ n: 'A' + c, a: 1, c, ...(f ? { f } : {}), ...(x ? { x: 1 } : {}) }), F = (cent, artikel, firma) => H.firmaCent({ cent, artikel, firma });
+  gleich([F(-1000, [a(600), a(400)]), F(-1000, [a(600, 1), a(400)]), F(-1000, [a(600, 1), a(300, 2)]), F(-500, [], true), F(-500, []), F(500, [], true), F(-1000, [a(600, 1), a(300)])], [0, 600, 1000, 500, 0, 0, 600], 'Firmenteil: nur Angehaktes, nicht Gelesenes bleibt privat, alles angehakt ist der ganze Betrag');
+  gleich([H.gelernteFirma([{ n: 'KAFFEE', a: 1, c: 1 }, { n: 'Tee', a: 1, c: 1 }], { an: '1', 'w:kaffee': '1' }, {}).map(x => x.f || 0), H.gelernteFirma([{ n: 'Kaffee', a: 1, c: 1 }], { 'w:kaffee': '1' }, {}).map(x => x.f || 0)], [[2, 0], [0]], 'gemerkt gilt nur, solange die Trennung an ist'); }
 // Bon prüfen (0.9.80): welche Zeile, was ist verdächtig, was darf gemerkt werden
 { const w = (t, y, s = 0.9) => t.split(' ').map((q, i) => ({ t: q, x: i * 100 + (/\d,\d\d$/.test(q) ? 500 : 0), y: y * 40, b: 80, h: 20, s })), A = (n, c, x) => ({ n, a: 1, c, ...(x ? { x: 1 } : {}) }), z = H.bonZeilen([...w('MARKT BEISPIEL', 0), ...w('MILCH 1,19', 2), ...w('KAFFEE 6,19', 3), ...w('BROT 2,80', 4), ...w('SEIFE 0,95', 5), ...w('LEERGUT -1,50', 6), ...w('SUMME EUR 9,93', 8), ...w('Karte 9,93', 9)]);
   const l = H.bonLage(z, [A('Milch', 119), A('Kaffee', 619), A('Brot', 280), A('Leergut', -150, 1)], 993); gleich([l.posten.map(p => z[p.zeile].t), z[l.summe].t, l.frei.map(i => z[i].t), l.rest], [['MILCH 1,19', 'KAFFEE 6,19', 'BROT 2,80', 'LEERGUT -1,50'], 'SUMME EUR 9,93', ['SEIFE 0,95'], 125], 'jeder Artikel liegt auf seiner Zeile, Übersehenes wird genannt');
