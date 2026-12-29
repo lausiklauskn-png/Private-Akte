@@ -48,7 +48,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Serverwahl:** eigener Server mit Adresse (nur https). Der von Family-Projekt steht nicht offen da: **drei Sekunden auf die Überschrift drücken** (`[data-hb-druck]`, gemerkt `pa_family_server`). Das ordnet nur die Oberfläche; Schutz ist die Einladung und der eigene Code. Eine eingefügte Einladung nennt ihren Server selbst.
 - **⛔ Verbunden wird nur mit einem ganzen Buch:** fehlt auf dem Server der Teil `kern`, sagt die App, dass das erste Gerät kurz gebraucht wird. Name und Code, die es schon gibt, führen nie still in das Buch eines anderen.
 - Zugänge der Datei-Post gelten für einen Bereich, die App nennt `bereich: "akten"`. Probe `eigener-code-0977` 28 (GEGEN=1…4 → rot). Nicht am Gerät, nicht über den echten Server.
-- Die Datenschutzerklärung braucht dafür zwei Halbsätze (der verschlossene Schlüssel liegt bis zu sieben Tage auf dem Server; eigener Server): **erst mit Klaus' Ja ausgeben.**
+- Datenschutzerklärung Abschnitt 7 um zwei Sätze ergänzt (verschlossener Schlüssel bis zu sieben Tage auf dem Server; eigener Server), von Klaus freigegeben 29.12.2026.
 
 ## 0.9.76 (29.12.2026, HS-NEU) – Zweig `claude/pa-0976`, Fassung 0.9.76 (Code 166), nicht ausgegeben
 
