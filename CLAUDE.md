@@ -45,6 +45,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Backup in eine nicht leere Akte einlesen** (Fund HS-GELD, seit 0.9.69): bekam ein Konto dabei eine neue Nummer, zogen Kontostand (`haushaltsbuch.anker`) und Umsatz-Schlüssel nicht mit – falscher Stand, derselbe Auszug zählte noch einmal; bei zwei Haushaltsbüchern galt still nur eines. Behoben in der Familienakte 2.28.149
   (`lib/portemonnaie-saetze.ts`, `lib/abgleich.ts`), hier Klon `familienakte` als Ganzes nachgezogen (`klone/familienakte.herkunft.json`).
+  Probe `backup-portemonnaie-0976` 12 (zwei Geräte, echte Fenster, derselbe Auszug und dasselbe Backup noch einmal; GEGEN=1, 2 → rot), Job `gegenproben (sicherung)`, Fotos `docs/vorschau/backup-portemonnaie-0976/`. Beim Bargeld gilt danach der zuletzt eingegebene Stand.
 - **`klone/maske` und `maskeNeu` sind weg:** der Klon der Familienakte bringt die Maske 338b724 selbst mit.
 - **„Rückgängig“ im Portemonnaie** (#295, HS-GELD): „Neu anfangen“ und Artikel zurückholen behalten, was das andere Gerät in der Zwischenzeit eingetragen hat (`gleich-rechnen`, GEGEN=8 → rot).
 - **Klon `privat-brain-pro` 1.0.86 @ be44509:** Hintergrundaufgabe stürzt nicht mehr ab, wenn die App beim Beginnen geschlossen wird; Private Brain im Rahmen hat jetzt dieselbe Maske. `maskeMitlesen` (app.js) bleibt als zweiter Riegel.
