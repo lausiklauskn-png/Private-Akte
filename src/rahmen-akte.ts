@@ -7,7 +7,7 @@
 //   workspaceStorage (lib/demo-workspace.ts)       – „Wem gehört dieses Handy?“ (familienakte-ich-v1, dieselbe Adresse wie der Kalender)
 //   leckVorDemSenden (app/claude-direkt.ts)      – Grund ohne Namen, dazu die Kennungen der Teile mit Leck (D07, T3)
 // Nichts davon geht an eine KI; die Leck-Prüfung nennt nie den Fund selbst.
-import { istFeldwort, istFormwort, listeMitTrenner, maskieren, profilAusAkte, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
+import { diagnoseCodes, istFeldwort, istFormwort, listeMitTrenner, maskieren, profilAusAkte, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { leckVorDemSenden } from "../klone/familienakte/app/claude-direkt.ts";
 import { haushaltFuerRahmen, ichFuerRahmen, ichImText, personenStand, personImText, type HaushaltFuerRahmen, type HaushaltQuelle, type IchFuerRahmen, type IchImText, type IchPerson, type PersonAbgleich, type PersonTreffer } from "../klone/familienakte/lib/ich-abgleich.ts";
@@ -68,8 +68,8 @@ export function rahmenMaskeNamen(p: Pseudonymisierer | null | undefined, text: s
   if (!p) return null;
   try {
     const da = gefragt.get(text); if (da) return da;
-    const namen = new Set(listeMitTrenner(glaetten(text)));
-    if (!/[⟦⟧]/.test(text)) for (const [k, w] of Object.entries(maskieren(p, text, { personen: [], stellen: [] }).map)) if (/^⟦(?:NAME|PERSON)-/.test(k)) namen.add(w);
+    const namen = new Set([...listeMitTrenner(glaetten(text)), ...diagnoseCodes(text)]); // 0.9.74: dazu Diagnosen und Nummern aus Spalten, die ältere Maske dort sieht nur die erste
+    if (!/[⟦⟧]/.test(text)) for (const [k, w] of Object.entries(maskieren(p, text, { personen: [], stellen: [] }).map)) if (/^⟦(?:NAME|PERSON|NUMMER)-/.test(k)) namen.add(w);
     const aus = [...namen].filter((x) => x.length > 1 && !istFeldwort(x) && !istFormwort(x) && !nurKopf(x, text));
     gefragt.set(text, aus); if (gefragt.size > 12) gefragt.delete(gefragt.keys().next().value as string);
     return aus;

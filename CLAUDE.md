@@ -47,7 +47,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Diagnosen:** alle Codes einer Liste verdeckt („I10.90 G, E11.9“ ließ den zweiten lesbar; Quelle `diagnoseCodes`, `__icdAlt`).
 - **Firma aus einem Wort** („Otto“) machte „Ottokar …“ und „Herr Otto …“ samt Nachname lesbar: `firmenSchuetzen` in `src/ki.ts` jetzt aus dem Klon des Organizers (nur ganze Wörter, nie hinter einer Anrede; der Klon der Familienakte trägt noch den alten Stand), dazu `stellenOhnePersonen` im Co-Piloten und beim Sortier-Auftrag.
 - **Kassenbon** (`src/haushalt/bon.ts`): Pfand, Rabatt oder Coupon nach der ersten Summe → die kleinere Endsumme gilt, wenn der Abzug aufgeht, sonst wird gefragt. Probe `haushalt-rechnen`.
-- Probe `listen-maske-0973` Teil `firma`, GEGEN=4 → rot. **Grenze:** Private Brain im Rahmen trägt weiter seine ältere Maske (die Akte liest mit). Nicht am Gerät.
+- Probe `listen-maske-0973` Teil `firma`, GEGEN=4 → rot. Private Brain im Rahmen trägt weiter seine ältere Maske; die Akte nennt ihm Namen, Diagnosen und Spaltennummern (`rahmenMaskeNamen`). Nicht am Gerät.
 
 ## 0.9.73 (28.12.2026, HS-NEU, Datenschutz) – Zweig `claude/pa-0973`, Fassung 0.9.73 (Code 163), nicht ausgegeben
 
