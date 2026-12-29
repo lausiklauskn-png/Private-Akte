@@ -47,6 +47,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (`lib/portemonnaie-saetze.ts`, `lib/abgleich.ts`), hier Klon `familienakte` als Ganzes nachgezogen (`klone/familienakte.herkunft.json`).
   Probe `backup-portemonnaie-0976` 12 (zwei Geräte, echte Fenster, derselbe Auszug und dasselbe Backup noch einmal; GEGEN=1, 2 → rot), Job `gegenproben (sicherung)`, Fotos `docs/vorschau/backup-portemonnaie-0976/`. Beim Bargeld gilt danach der zuletzt eingegebene Stand.
 - **`klone/maske` und `maskeNeu` sind weg:** der Klon der Familienakte bringt die Maske 338b724 selbst mit.
+- **Speicherdauer auf dem Server:** jeder Teil höchstens 7 Tage (Datei-Post #11), der Eintrag ohne Inhalt 400 Tage; Datenschutzerklärung Abschnitt 7, Wortlaut von Klaus freigegeben 29.12.2026.
 - **„Rückgängig“ im Portemonnaie** (#295, HS-GELD): „Neu anfangen“ und Artikel zurückholen behalten, was das andere Gerät in der Zwischenzeit eingetragen hat (`gleich-rechnen`, GEGEN=8 → rot).
 - **Klon `privat-brain-pro` 1.0.87 @ f44ecef:** trägt jetzt selbst die neue Maske, auch Diagnosen in Mails; `maskeMitlesen` (app.js) bleibt als zweiter Riegel (GEGEN=2 ist nur noch an einer Stelle rot). Bringt den Absturz-Fix der Hintergrundaufgabe mit (App zu, während eine lange Arbeit beginnt). 1.0.86 verdeckte im ✦ zu viel.
 
