@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.72', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.73', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -2774,8 +2774,16 @@ function richterAus(w){ let d; try { d = w.document; if (!d || !d.documentElemen
    Bildbeschreibung) unverdeckt hinaus. Hier zu; offen bleiben nur die Mail-Wege, die vorher verdecken. Gesperrt ist der Versand selbst: Texte an Mistral gehen nur, wenn der Aufruf aus einem
    der Mail-Skripte kommt – ein neuer Weg im Klon ist damit von selbst zu. Der Klon bleibt gleich; ohne Cloud nimmt er, was auf dem Gerät da ist. */
 const KI_ZU = 'In der Privaten Akte gesperrt: Der Inhalt ginge unverdeckt an die KI.', KI_MAIL_WEGE = /\/(?:mail-workspace|native-mail-ai|native-mail-translation)\.js/;
+/* Private Brain trägt eine ältere Maske (0.9.73, Datenschutz: Namen in Listen mit Überschrift und Trennzeichen). Jeder KI-Weg dort (Mail beantworten, „KI beim Schreiben“, Mail übersetzen, ✦) verdeckt über
+   Modul 25 (`SbkimPseudonym`): die Akte liest mit ihrer eigenen, neueren Maske mit und nennt die Namen, die dort fehlen. Geht das nicht, gibt es keinen verdeckten Text, also geht auch nichts hinaus.
+   Muster aus der Familienakte 2.28.147 (public/apps/fa-pbmail-bruecke.js). `__paMaskeMitAus` nur für die Gegenprobe. */
+function maskeMitlesen(w){ const mit = p => { if (!p || typeof p.pseudonymize !== 'function' || p.__paMaske || window.__paMaskeMitAus) return p;
+    return Object.assign(Object.create(Object.getPrototypeOf(p)), p, { __paMaske:true, pseudonymize(text, wahl) { const namen = T() ? T().rahmen.maskeNamen(String(text || '')) : null;
+      if (!namen) throw new w.Error('Die Angaben ließen sich nicht sicher verdecken. Es geht nichts hinaus.');
+      return p.pseudonymize(text, { ...(wahl || {}), values:[...((wahl && wahl.values) || []), ...namen] }); } }); };
+  let modul = mit(w.SbkimPseudonym); try { Object.defineProperty(w, 'SbkimPseudonym', { configurable:true, enumerable:true, get:() => modul, set:p => { modul = mit(p); } }); } catch { w.SbkimPseudonym = modul; } }
 function kiNurMitMaske(w){ let d; try { d = w.document; if (!d || !d.documentElement || !/^https?:$/.test(w.location.protocol)) return; } catch { return; } // fremde oder leere Seite
-  if (!w.__paKiZu) { w.__paKiZu = { mail:false }; const holen = w.fetch;
+  if (!w.__paKiZu) { w.__paKiZu = { mail:false }; maskeMitlesen(w); const holen = w.fetch;
     w.fetch = function (u, o) { let ziel = ''; try { ziel = new w.URL(String((u && u.url) || u), d.baseURI).href; } catch { /* der Browser meldet es */ }
       const bild = /^https:\/\/([a-z0-9-]*vision\.googleapis\.com|api\.mistral\.ai\/v1\/ocr)/i.test(ziel) || (/^https:\/\/api\.mistral\.ai\//i.test(ziel) && (typeof (o && o.body) !== 'string' || /"image_url"/.test(o.body)));
       if (bild || (/^https:\/\/api\.mistral\.ai\//i.test(ziel) && !w.__paKiZu.mail)) return Promise.reject(new w.Error(KI_ZU));
@@ -2812,7 +2820,7 @@ function fRahmen(was, frage = '', dateien = null){
   if (rahmenAlt && !r.url) { const alt = rahmenAlt; alt.then(() => { if ($('rahmen') === f) f.src = adresse; }); } // der alte schreibt noch: erst danach laden, sonst sieht der neue den Stand davor
   f.addEventListener('load', () => richterAus(f.contentWindow));
   if (was === 'brain') kiWache(f);
-  if (r.url) { const hin = () => { if ($('rahmen') === f) f.src = r.url + (frage.startsWith('#') ? frage : ''); }; if (window.PA_PRO && was === 'brain' && !brainVorratFertig && !window.__paVorratAlt) brainVorratWeg().then(hin); else hin(); return; } // #mail: Private Brain gleich im Postfach (P16b)
+  if (r.url) { const hin = () => { if ($('rahmen') === f) f.src = r.url + (frage.startsWith('#') ? frage : ''); }; const maske = was === 'brain' && T() ? T().rahmen.maskeBereit().catch(() => false) : null; /* erst die Maske der Akte, dann die Seite (maskeMitlesen) */ if (window.PA_PRO && was === 'brain' && !brainVorratFertig && !window.__paVorratAlt) brainVorratWeg().then(() => maske).then(hin); else if (maske) maske.then(hin); else hin(); return; } // #mail: Private Brain gleich im Postfach (P16b)
   f.addEventListener('load', () => { try { const w = f.contentWindow; if (!w.document.documentElement.dataset.paEingebettet && /(~rahmen|\/|\/index\.html)$/.test(w.location.pathname)) f.src = `./rahmen/${r.seite}?v=${FASSUNG}`; } catch { /* fremde Seite: bleibt */ } });
   if (!rahmenAlt) f.src = adresse;
 }

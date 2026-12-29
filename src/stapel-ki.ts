@@ -46,16 +46,35 @@ function ganzVerdeckt(p: Pseudonymisierer, roh: MaskeProfil) {
   } };
 }
 
+/** Von langen Seiten zeigt „Trennstellen von Claude prüfen“ nur Anfang und Ende (`…` dazwischen). Fällt dabei die Überschrift einer Liste weg („Name – Beitrag“), blieben die Nachnamen
+ *  darunter lesbar (0.9.73, eigener Fund). Die Maske bekommt darum die ganze Seite dazu (`kontext`, geht nie hinaus). Der volle Text kommt aus der Gesundheits-Frage, die das Werkzeug vor
+ *  jedem Lauf mit allen Seiten stellt; gemerkt nur im Speicher dieses Rahmens. */
+const gesehen: string[] = [];
+const zeilen = (t: string) => t.split("\n").map((z) => z.trim()).filter(Boolean).join("\n");
+const merken = (t: string) => { const z = zeilen(t); if (!z) return; const i = gesehen.indexOf(z); if (i >= 0) gesehen.splice(i, 1); gesehen.unshift(z); if (gesehen.length > 200) gesehen.pop(); };
+function ganzeSeite(text: string): string | undefined {
+  if ((globalThis as { __stapelKontextAlt?: boolean }).__stapelKontextAlt) return undefined; // Schalter: Gegenprobe
+  const i = text.indexOf("\n…\n"); if (i < 1) return undefined;
+  const kopf = text.slice(0, i), fuss = text.slice(i + 3), erste = fuss.split("\n")[0];
+  for (const k of gesehen) for (let a = k.indexOf(kopf); a >= 0; a = k.indexOf(kopf, a + 1)) {
+    const ab = a + kopf.length, ganz = k.indexOf(`\n${fuss}`, ab), e = ganz >= 0 ? ganz + fuss.length : k.indexOf(`\n${erste}`, ab); // das Ende kann gekürzt sein: dann bis zu seiner ersten Zeile
+    if (e >= 0) return k.slice(a, ganz >= 0 ? e + 1 : e + 1 + erste.length);
+  }
+  return undefined;
+}
+
 /** Wie `akteKi` der Familienakte – nur mit dem Direkt-Weg der Akte. */
 export function akteKi(profil: MaskeProfil): StapelKi {
   return {
-    tor: () => { const p = (window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym; return p ? torSichern(ganzVerdeckt(p, profil)) : null; },
+    tor: () => { const p = (window as unknown as { SbkimPseudonym?: Pseudonymisierer }).SbkimPseudonym; if (!p) return null;
+      const t = torSichern(ganzVerdeckt(p, profil)), v = t.verdecken as (text: string, map: Record<string, string>, kontext?: string) => ReturnType<typeof t.verdecken>;
+      return { ...t, verdecken: (text: string, map: Record<string, string>) => v(text, map, ganzeSeite(text)) }; },
     torFehlt: "Die Maske der Akte ist nicht geladen – bitte die App neu laden. Ohne Pseudonymisierung geht nichts an eine KI.",
     direkt: claudeDirekt,
     darfHinaus: async (auftrag) => await fremdFrage(auftrag) ? null : FREMD_NEIN, // Text in einer anderen Sprache: erst fragen, auch vor dem Kopieren
     arten: ["Rechnung", "Bescheid", "Vertrag", "Mahnung", "Kündigung", "Abrechnung", "Befund", "Versicherungsschein", "Kontoauszug", "Brief"],
     lernen: { lesen: stapelLernenLesen, schreiben: stapelLernenSchreiben },
     lernpaare: { lesen: stapelLernpaareLesen, schreiben: stapelLernpaareSchreiben },
-    gesundheit: (u) => gesundheitAufteilen([u], (x) => x, gesundheitVerdecktLesen()).zurueck.length > 0,
+    gesundheit: (u) => { merken(u.text || ""); return gesundheitAufteilen([u], (x) => x, gesundheitVerdecktLesen()).zurueck.length > 0; },
   };
 }

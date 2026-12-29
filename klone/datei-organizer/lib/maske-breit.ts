@@ -7,7 +7,7 @@
 // Darum verdeckt der Organizer nach der Maske alles „Mögliche“ – so wie die Maske bis 0.4.40: das ganze Wortpaar wird ein Platzhalter
 // ⟦NAME-n⟧ (kein Namensteil einzeln, kein Nachname allein – sonst würde „Beispielstadt“ verdeckt, nur weil „Lea Beispiel“ vorkommt).
 // Was irgendwo mit Rechtsform steht („Stadtwerke Nordheim“ neben „Stadtwerke Nordheim GmbH“) und was bleiben soll, bleibt lesbar.
-import { istPseudonymisiert, maskieren, type MaskeProfil } from "./maske/maske.ts";
+import { istPseudonymisiert, listeMitTrenner, maskieren, type MaskeProfil } from "./maske/maske.ts";
 import { istStopp } from "./maske/namensmuster.ts";
 import type { Pseudonymisierer } from "./maske/ki-auftrag.ts";
 import { auftragMaskieren, freiVerdecken, type VerdeckterText, type Korrektur, type Stueck } from "./pseudo/auftrag.ts";
@@ -289,6 +289,15 @@ const spalte = (z: string): string | null => { const k = z.trim().replace(/^["']
 const TRENNER = [/\t/, /\|/, /;/, / {2,}/, /,/, / /];
 const DATUM_TAB = /(?<!\d)(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})(?!\d)/g;
 const NAMENSZELLE = /^\p{Lu}[\p{L}'’.-]*(?:,? \p{L}[\p{L}'’.-]*){0,4}$/u, FIRMEN_ZELLE = new RegExp(`(?<![\\p{L}])${"(?:GmbH|AG|KG|OHG|UG|SE|mbH|e\\.\\s?V|eG|KGaA|VVaG|GbR)"}(?![\\p{L}])`, "u");
+/** 0.4.66: Listen („Name – Klasse“) in zitierten Mails („> …“): die Maske liest das Zitatzeichen mit und erkennt sie dort nicht. Dazu jede Liste für sich:
+ *  folgt eine mit anderem Trennzeichen, las die Maske sie als Fortsetzung der ersten und fand darin keinen Namen. */
+const ZITATANFANG = /^[ \t]*(?:>[ \t]*)+/gm, LISTENKOPF = /^(?=.{0,200}$)(?=.*(?:name|kind|schüler|teilnehm|mitglied|spieler|leiter|trainer|betreuer|lehrer|erzieher|fahrer|bewohner|bewerber|mitarbeiter|patient|gast|gäste|anwesend|helfer|person|eltern|mutter|vater))(?=\D*$|.*liste)/imu;
+export const listenNamen = (text: string): string[] => {
+  const ohne = text.replace(ZITATANFANG, ""), teile: string[] = ohne === text ? [] : [ohne]; let block: string[] = [], koepfe = 0; const bloecke: string[] = [];
+  for (const z of ohne.split("\n")) { if (LISTENKOPF.test(z)) { koepfe++; bloecke.push(block.join("\n")); block = []; } block.push(z); }
+  if (koepfe > 1) teile.push(...bloecke, block.join("\n"));
+  return [...new Set(teile.flatMap((t) => listeMitTrenner(t)))];
+};
 /** Persönliche Angaben aus Tabellen mit Kopfzeile: `namen` gelten danach überall („immer verdecken“), `werte` bekommen einen Platzhalter ihrer Art. */
 export function tabellenWerte(text: string): { namen: string[]; werte: Array<{ art: string; wert: string }> } {
   const namen = new Set<string>(), werte = new Map<string, string>(), zeilen = text.split("\n");
@@ -322,6 +331,7 @@ export function tabellenWerte(text: string): { namen: string[]; werte: Array<{ a
   }
   // „Ole Brinkholm“ im Text: der Vorname neben einem Namen aus der Tabelle gehört dazu
   for (const n of [...namen]) if (!/\s/.test(n)) for (const m of text.matchAll(new RegExp(`(?<![\\p{L}])(?:(\\p{Lu}[\\p{Ll}-]+)[ ]${esc(n)}|${esc(n)}[ ](\\p{Lu}[\\p{Ll}-]+))(?![\\p{L}])`, "gu"))) if (namensWort(m[1] || m[2]) && spalte(m[1] || m[2]) === null) namen.add(m[0]);
+  for (const n of listenNamen(text)) namen.add(n);
   return { namen: [...namen], werte: [...werte].map(([wert, art]) => ({ art, wert })) };
 }
 /** Ganze Mail-Adressen: kennt die Maske die Person, machte sie aus „mara@example.test“ nur „⟦NAME-1⟧@example.test“. */

@@ -12,17 +12,25 @@ const wurzel = fileURLToPath(new URL("..", import.meta.url));
 const pin = JSON.parse(await readFile(`${wurzel}klone/familienakte.herkunft.json`, "utf8"));
 // Die Rückfrage bei Text in einer anderen Sprache (0.9.64): `./fremd-frage` des Klons öffnet das Fenster der Familienakte – hier fragt die Hülle (src/fremd-frage.ts).
 const fremdFrage = { name: "fremd-frage", setup(b) { b.onResolve({ filter: /^\.\/fremd-frage(?:\.ts)?$/ }, (a) => a.importer.startsWith(`${wurzel}klone/familienakte/app/`) ? { path: `${wurzel}src/fremd-frage.ts` } : undefined); } };
+// Die KI-Maske (0.9.73, Datenschutz: Namen in Listen mit Überschrift und Trennzeichen): nur `lib/maske.ts` kommt aus einem neueren Stand der Familienakte, mit eigenem Pin
+// (klone/maske.herkunft.json, `node tools/klon-nachziehen.mjs maske --quelle … --stand … --nur lib/maske.ts`). Jeder Import der Maske geht dorthin, ihre eigenen Importe zurück in den Klon.
+// Bringt der Klon der Familienakte die Regel selbst mit, bricht der Bau ab: dann klone/maske und diese Zeilen herausnehmen.
+if ((await readFile(`${wurzel}klone/familienakte/lib/maske.ts`, "utf8")).includes("listeMitTrenner")) { console.error("🔴 klone/familienakte bringt die neue Maske selbst mit – klone/maske und `maskeNeu` in tools/bau.mjs herausnehmen."); process.exit(1); }
+const maskeNeu = { name: "maske-neu", setup(b) {
+  b.onResolve({ filter: /(?:^|\/)maske(?:\.ts)?$/ }, (a) => resolve(a.resolveDir, a.path).replace(/\.ts$/, "") + ".ts" === `${wurzel}klone/familienakte/lib/maske.ts` ? { path: `${wurzel}klone/maske/lib/maske.ts` } : undefined);
+  b.onResolve({ filter: /^\.\// }, (a) => a.importer === `${wurzel}klone/maske/lib/maske.ts` ? { path: resolve(`${wurzel}klone/familienakte/lib`, a.path) } : undefined);
+  b.onLoad({ filter: /klone\/familienakte\/lib\/maske\.ts$/ }, () => ({ errors: [{ text: "die alte Maske des Klons käme mit ins Bündel" }] })); } };
 const ergebnis = await build({
   entryPoints: [`${wurzel}src/tresor.ts`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false,
   // Der Klon bleibt unverändert; nur sein Import der Anzeige (React) wird beim Bau auf src/pdf-ersatz.ts umgeleitet.
-  plugins: [fremdFrage, { name: "arbeit-ersatz", setup(b) { b.onResolve({ filter: /^\.\/arbeit-dienst(?:\.ts)?$/ }, (a) => a.importer.startsWith(`${wurzel}klone/familienakte/app/`) ? { path: `${wurzel}src/arbeit-ersatz.ts` } : undefined); } }, { name: "pdf-ersatz", setup(b) { b.onResolve({ filter: /\/file-viewer$/ }, () => ({ path: `${wurzel}src/pdf-ersatz.ts` })); } }],
+  plugins: [maskeNeu, fremdFrage, { name: "arbeit-ersatz", setup(b) { b.onResolve({ filter: /^\.\/arbeit-dienst(?:\.ts)?$/ }, (a) => a.importer.startsWith(`${wurzel}klone/familienakte/app/`) ? { path: `${wurzel}src/arbeit-ersatz.ts` } : undefined); } }, { name: "pdf-ersatz", setup(b) { b.onResolve({ filter: /\/file-viewer$/ }, () => ({ path: `${wurzel}src/pdf-ersatz.ts` })); } }],
   banner: { js: `/* Private Akte – tresor.js: gebaut aus src/tresor.ts und klone/familienakte @ ${pin.commit.slice(0, 7)}. Nicht von Hand ändern: npm run bau */` },
 });
 const neu = ergebnis.outputFiles[0].text;
 const ziel = `${wurzel}tresor.js`;
 // Co-Pilot „Mit KI arbeiten“ (0.9.21): der eigene KI-Kern (src/kikern/) samt Tor und Maske aus dem Klon der Familienakte und dem SDK
 // von Anthropic in einer Datei. Die Hülle lädt sie erst beim ersten Öffnen des Fensters.
-const kiJs = (await build({ entryPoints: [`${wurzel}src/ki.ts`], plugins: [fremdFrage], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false,
+const kiJs = (await build({ entryPoints: [`${wurzel}src/ki.ts`], plugins: [maskeNeu, fremdFrage], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false,
   banner: { js: `/* Private Akte – ki.js: gebaut aus src/ki.ts, src/kikern/ und klone/familienakte @ ${pin.commit.slice(0, 7)}. Nicht von Hand ändern: npm run bau */` } })).outputFiles[0].text;
 const kiZiel = `${wurzel}ki.js`;
 // Kalender und Notizen: die unveränderten React-Ansichten der Familienakte (src/kalender-seite.tsx ist nur das Gestell) und ihre
@@ -35,7 +43,7 @@ const mitCss = { loader: { ".css": "empty" }, metafile: true };
 const cssImporte = async (meta) => { let aus = ""; for (const d of Object.keys(meta.inputs).filter((f) => f.endsWith(".css")))
   aus += (await transform(await readFile(resolve(d), "utf8"), { loader: "css", minify: true, legalComments: "none" })).code; return aus; };
 const kalBau = await build({ entryPoints: [`${wurzel}src/kalender-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
-  ...mitCss, plugins: [fremdFrage], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } });
+  ...mitCss, plugins: [maskeNeu, fremdFrage], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } });
 const kalJs = kalBau.outputFiles[0].text, kalImportCss = await cssImporte(kalBau.metafile);
 // Die Stildatei wie in der Familienakte: Tailwind (dieselbe Fassung wie dort) mit seinem Grundstil und den Klassen aus den Ansichten
 // des Klons, danach verkleinert. Ohne den Grundstil sitzen Knöpfe und Abstände anders als im Original (Klaus 18.11.).
@@ -51,7 +59,7 @@ const stBanner = `/* Private Akte – Stapel prüfen: gebaut aus src/stapel-seit
 // src/stapel-ki.ts umgeleitet – dieselbe Maske und dieselben Regeln, nur der Direkt-Weg der Akte. Der Klon bleibt unverändert.
 const stapelKi = { name: "stapel-ki", setup(b) { b.onResolve({ filter: /^\.\/akte-ki$/ }, (a) => a.importer.startsWith(`${wurzel}klone/familienakte/app/`) ? { path: `${wurzel}src/stapel-ki.ts` } : undefined); } };
 const stBau = await build({ entryPoints: [`${wurzel}src/stapel-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
-  ...mitCss, plugins: [...(mitCss.plugins || []), stapelKi, fremdFrage], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: stBanner } });
+  ...mitCss, plugins: [...(mitCss.plugins || []), stapelKi, maskeNeu, fremdFrage], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: stBanner } });
 kalZiele.push([`${wurzel}rahmen/stapel/stapel.js`, stBau.outputFiles[0].text], [`${wurzel}rahmen/stapel/stapel.css`, kalCss.replace(kalBanner, stBanner) + await cssImporte(stBau.metafile)]);
 // Der Rechen-Worker der Bedeutungssuche liegt byte-gleich aus dem Klon unter native/ (dort sucht ihn der Klon: document.baseURI).
 const workerQuelle = await readFile(`${wurzel}klone/familienakte/public/native/familienakte-meaning-worker.js`);

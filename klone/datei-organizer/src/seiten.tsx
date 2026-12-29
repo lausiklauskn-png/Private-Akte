@@ -1556,6 +1556,7 @@ export function HilfeSeite({ gehe }: P) {
     <Seitentitel symbol={<HelpCircle size={24}/>} titel="Hilfe"/>
     <section className="card" data-was-neu>
       <details><summary><b>Was ist neu in {FASSUNG}?</b></summary><ul className="was-neu">
+        <li>Namen in Listen, zum Beispiel einer Klassenliste, werden jetzt auch dann verdeckt, wenn der Vorname selten ist.</li>
         <li>Fehler behoben: Beträge ab 1.000 € verloren die Tausender, wenn eine KI sie ohne Punkt schrieb. Jetzt liest überall derselbe Teil der App die Beträge. Steht vor einer Zahl ein Strich, der eine 1 sein könnte, steht „bitte prüfen“ dabei.</li>
         <li>Der Betrag eines Briefs ist jetzt die Endsumme: bei Rechnungen, was zu zahlen ist, bei Abrechnungen die Nachzahlung oder das Guthaben, bei Versicherungen der Beitrag. Eine Selbstbeteiligung zählt nie. Rechnet der Brief etwas vor und es geht nicht auf, sagt der Organizer es.</li>
         <li>Nennt eine KI einen Betrag, der nicht im Brief steht, wird er nicht mehr still übernommen.</li>
