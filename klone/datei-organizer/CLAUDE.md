@@ -120,7 +120,7 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 ## 0.4.67 (Code 107, Vorrat v89; HS-NEU 29.12.2026, Zweig `claude/do-0467`) – **vorbereitet, nicht veröffentlicht**
 
 - **Nur Datenschutz:** `firmenSchuetzen` (`lib/ki-sortieren.ts`, Quelle des Sortierkerns) schützt nur noch ganze Wörter, nie hinter einer Anrede, und gibt die Schreibweise zeichengleich zurück. Vorher machte eine Firma „Otto“ auch „Ottokar“ lesbar. Schalter `__firmaMittendrin` = alter Stand.
-- Maske aus der Familienakte @ b7afc77: Nummern in Spalten („Name | Kundennummer“), Spaltenwörter gelten nicht als Namen, Firma aus einem Wort hinter „Herr/Frau“ gilt als Mensch.
+- Maske aus der Familienakte @ 6d24108: alle Diagnose-Codes einer Liste, Nummern in Spalten („Name | Kundennummer“), Spaltenwörter gelten nicht als Namen, Firma aus einem Wort hinter „Herr/Frau“ gilt als Mensch.
 - Probe in `scripts/run-ki-sortieren-tests.mjs`. Nicht am Gerät.
 
 ## Vorgemerkt für später – nichts davon in 0.4.67 enthalten

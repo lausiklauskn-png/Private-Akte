@@ -43,7 +43,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## 0.9.74 (29.12.2026, HS-NEU, Datenschutz) – Zweig `claude/pa-0974`, Fassung 0.9.74 (Code 164), nicht ausgegeben
 
-- **Nummern in Spalten** („Name | Kundennummer“) verdeckt, Spaltenwörter („Klasse“) gelten nicht als Name: `klone/maske` @ b7afc77, Klon `datei-organizer` @ 8bc48cd (0.4.67). `spaltenWoerter` auch in `src/tresor.ts` („Mit großer KI sortieren“).
+- **Nummern in Spalten** („Name | Kundennummer“) verdeckt, Spaltenwörter („Klasse“) gelten nicht als Name: `klone/maske` @ 6d24108, Klon `datei-organizer` @ e9bc230 (0.4.67). `spaltenWoerter` auch in `src/tresor.ts` („Mit großer KI sortieren“).
+- **Diagnosen:** alle Codes einer Liste verdeckt („I10.90 G, E11.9“ ließ den zweiten lesbar; Quelle `diagnoseCodes`, `__icdAlt`).
 - **Firma aus einem Wort** („Otto“) machte „Ottokar …“ und „Herr Otto …“ samt Nachname lesbar: `firmenSchuetzen` in `src/ki.ts` jetzt aus dem Klon des Organizers (nur ganze Wörter, nie hinter einer Anrede; der Klon der Familienakte trägt noch den alten Stand), dazu `stellenOhnePersonen` im Co-Piloten und beim Sortier-Auftrag.
 - **Kassenbon** (`src/haushalt/bon.ts`): Pfand, Rabatt oder Coupon nach der ersten Summe → die kleinere Endsumme gilt, wenn der Abzug aufgeht, sonst wird gefragt. Probe `haushalt-rechnen`.
 - Probe `listen-maske-0973` Teil `firma`, GEGEN=4 → rot. **Grenze:** Private Brain im Rahmen trägt weiter seine ältere Maske (die Akte liest mit). Nicht am Gerät.

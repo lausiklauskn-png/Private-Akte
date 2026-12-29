@@ -1,17 +1,17 @@
 {
  "name": "maske",
  "quelle": "https://github.com/lausiklauskn-png/meine-familienakte",
- "commit": "b7afc771a0ef4fe441ae2d9e2079ca6f46e5689a",
- "standVom": "2026-12-29T04:50:30+00:00",
+ "commit": "6d241084d145321d8c50fb82ec5ae4c80949bb96",
+ "standVom": "2026-12-29T05:39:18+00:00",
  "auswahl": [
   "lib/maske.ts"
  ],
  "anzahl": 1,
- "bytes": 312505,
+ "bytes": 314901,
  "ordner": {
   "lib/": 1
  },
  "dateien": {
-  "lib/maske.ts": "3535ea64121632395db1c2fbcc78dc4d32076b04d3514f6822ec12206722fb7d"
+  "lib/maske.ts": "354bd5e1aa609b9adf150c7c39ca1831d5dc14a8ec96e024cd25a4ae41958ace"
  }
 }
