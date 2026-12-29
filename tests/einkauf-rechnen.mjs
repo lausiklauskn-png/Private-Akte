@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const GEGEN = process.env.GEGEN || '', w = fileURLToPath(new URL('..', import.meta.url));
-const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/meldung.ts'; export * from './src/haushalt/meldung-filter.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
+const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/lage.ts'; export * from './src/haushalt/meldung.ts'; export * from './src/haushalt/meldung-filter.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
 const H = { ...(await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))) };
 let gruen = 0; const rot = [];
 const soll = (ok, was) => { if (ok) gruen++; else { rot.push(was); console.log('🔴', was); } };
@@ -45,6 +45,12 @@ const SA = [513, 'bar', '2026-12-03', true], SB = [520, 'karte', '2026-12-04', t
   gleich(les(`${w1}SUMME EUR 7,68\nLEERGUT -3,25\nZu zahlen 4,43\nBar 5,00\nRückgeld 0,57`).filter((_, i) => i !== 1), [443, [-325], 0], 'Leergut erst unter der Summe');
   gleich(les('MILCH 1,19 B\nLEERGUT -5,00 A\nSUMME EUR -3,81\nBar -3,81').slice(0, 2), [381, false], 'mehr Leergut als Einkauf: die App fragt');
   gleich(les('WASSER 0,79 B\nPFAND 0,25 B\nSUMME EUR 1,04\nBar 1,04'), [104, true, [25], 0], 'Pfand beim Kauf kommt dazu'); gleich(les(`${w1}LEERGUT 3,00 A${zu}`)[3], -625, 'geht es nicht auf, bleibt alles, wie es dasteht'); }
+// Bon prüfen (0.9.80): welche Zeile, was ist verdächtig, was darf gemerkt werden
+{ const w = (t, y, s = 0.9) => t.split(' ').map((q, i) => ({ t: q, x: i * 100 + (/\d,\d\d$/.test(q) ? 500 : 0), y: y * 40, b: 80, h: 20, s })), A = (n, c, x) => ({ n, a: 1, c, ...(x ? { x: 1 } : {}) }), z = H.bonZeilen([...w('MARKT BEISPIEL', 0), ...w('MILCH 1,19', 2), ...w('KAFFEE 6,19', 3), ...w('BROT 2,80', 4), ...w('SEIFE 0,95', 5), ...w('LEERGUT -1,50', 6), ...w('SUMME EUR 9,93', 8), ...w('Karte 9,93', 9)]);
+  const l = H.bonLage(z, [A('Milch', 119), A('Kaffee', 619), A('Brot', 280), A('Leergut', -150, 1)], 993); gleich([l.posten.map(p => z[p.zeile].t), z[l.summe].t, l.frei.map(i => z[i].t), l.rest], [['MILCH 1,19', 'KAFFEE 6,19', 'BROT 2,80', 'LEERGUT -1,50'], 'SUMME EUR 9,93', ['SEIFE 0,95'], 125], 'jeder Artikel liegt auf seiner Zeile, Übersehenes wird genannt');
+  const m = [A('Milch', 119), A('Kaffee', 619), A('Brot', 280), A('Seife', 95), A('Leergut', -150, 1)]; gleich(H.bonLage(z, m, 993).posten.map(p => [p.gelb, p.vorschlag]), [[true, 149], [true, 649], [false, null], [false, null], [true, -120]], 'gelb ist nur, was mit einer anderen Ziffer aufginge');
+  gleich(H.bonLage(z, m, 993, n => (n === 'Kaffee' ? [649] : [])).posten.map(p => p.vorschlag), [null, 649, null, null, null], 'kostete es sonst genau das, ist es diese Zeile'); gleich(H.bonLage(z, m, 963).posten.some(p => p.gelb), false, 'geht der Bon auf, ist nichts gelb');
+  gleich([H.verlesen('M1lch', 'Milch'), H.verlesen('Butter', 'Margarine'), H.verlesen('Milch', 'Milch')], [true, false, false], 'gemerkt wird nur, was dasselbe Wort sein kann'); }
 // überladene Bons (0.9.80, Klaus: „Adresse, irgendeine ID, Stückzahlen, Einzelpreis, dann der 4-Stück-Preis“): jede Bauart mit Kopf, Steuerblock, Kassen- und Terminalnummern; Anzahl und Gesamtpreis je Artikel, Summe geht auf
 { const kopf='BEISPIELMARKT OHG\nInh. Erika Muster\nHauptstr. 12\n12345 Musterstadt\nTel. 01234/567890\nUST-ID: DE123456789\nSteuer-Nr. 12/345/67890\n', fuss='\nSteuer % Netto Steuer Brutto\nA= 19,0% 1,00 0,19 1,19\nB= 7,0% 9,35 0,65 10,00\nGesamtbetrag 10,35 0,84 11,19\nTSE-Signatur: 8Hk3jdU83kLs02\nTSE-Transaktion: 123456\nSeriennummer Kasse: REWE-0815-4711\nBon-Nr.:4711 Markt:0815 Kasse:3 Bed.:101010\nBeleg-Nr. 1234 Trace-Nr. 567890\nTerminal-ID 65432198\n24.12.2026 18:30\nVielen Dank für Ihren Einkauf\nHersteller: Muster GmbH, 54321 Beispielstadt';
 const F={

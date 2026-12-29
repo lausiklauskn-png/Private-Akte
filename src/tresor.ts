@@ -42,7 +42,7 @@ import { rueckwegPruefen } from "../klone/datei-organizer/lib/pseudo/rueckweg.ts
 import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auftrag.ts";
 import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, suchtexteErwartet, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
-import { bonTexte, pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
+import { bonAnsicht, bonTexte, pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
 import { fingerabdruck as aktenStand, fehlenSatz, sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
 import { ortOeffnen, zweiterOrtLesen, zweiterOrtLesenGeprueft, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, angefangeneSicherungen, angefangeneEntfernen, SICHERUNG_FAELLIG, type ZweiterOrt, type LaufStand, type LaufErgebnis } from "../klone/familienakte/app/zweiter-ort.ts";
@@ -2078,7 +2078,7 @@ async function falschHerum(o: { ids?: string[] | null; abbruch?: () => boolean; 
   return { ...r, ohneText, vorschlaege: r.vorschlaege.map((v) => ({ ...v, titel: je.get(v.id)!.titel || je.get(v.id)!.originalName, grund: folgeGrundText(v.gruende), summe: (je.get(v.id) as { checksum?: string }).checksum })), hinweise: r.stapel.map(folgeStapelText).filter(Boolean) };
 }
 Object.assign(alles, { ordnen: ordnenBauen({ sperre, registerErneut, bearbeitetMerken }), seiten: { ...seitenOrdnen, falschHerum } });
-Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes, bonTexte }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
+Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes, bonTexte, bonAnsicht }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
 Object.assign(alles, { abgleich: abgleichBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Handy und Tablet (0.9.75, src/abgleich.ts)
 Object.assign(alles, { einkaufsliste: einkaufslisteBauen((neu) => (alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt.listeLernen(neu)) }); // Bon hakt die Einkaufsliste ab (0.9.77, src/einkaufsliste.ts)
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt

@@ -5,7 +5,7 @@
 // Pfaden der Familienakte und kann hier nicht benutzt werden.
 import { merkOeffnen, merkZugriff } from "./merk-db.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
-import { bonSeite, geputzt } from "./bon-bild.ts";
+import { bonSeite, geputzt, geradeZiehen } from "./bon-bild.ts";
 
 type TessWort = { text?: string; confidence?: number; bbox: { x0: number; y0: number; x1: number; y1: number } };
 type TessBloecke = Array<{ paragraphs?: Array<{ lines?: Array<{ words?: TessWort[] }> }> }>;
@@ -186,6 +186,20 @@ export async function bonTexte(datei: File, fertig: (t: string) => boolean): Pro
     for (let n = 1; n <= pdf.numPages; n++) { const c = await seiteMalen(await pdf.getPage(n), KANTE); if (istLeer(c)) { c.width = c.height = 0; continue; } const t = await bonSeite(c, lesen, pdf.numPages === 1 ? fertig : (x) => x.length > 40); if (pdf.numPages === 1) return t; if (t[0]) je.push(t[0]); }
     return je.length ? [je.join("\n")] : [];
   } finally { await pdf.destroy(); }
+}
+export type BonAnsicht = { bild: Blob; breite: number; hoehe: number; worte: Array<LageWort & { s: number }> };
+/** Der Bon zum Prüfen (0.9.80): dasselbe gerade gezogene, geputzte Bild, das gelesen wurde, dazu jedes Wort mit Lage und Sicherheit. Weißer Rand fällt weg. `ganz`: nicht schneiden (mehrere Bons auf einer Seite). */
+export async function bonAnsicht(datei: File, seite = 1, ganz = false): Promise<BonAnsicht> {
+  let c: HTMLCanvasElement;
+  if (istBild(datei)) c = await bildLeinwand(datei); else if (istPdf(datei)) { const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf; try { c = await seiteMalen(await pdf.getPage(Math.min(seite, pdf.numPages)), KANTE); } finally { await pdf.destroy(); } } else throw new Error("KEIN_BILD");
+  const lies = async (b: HTMLCanvasElement) => { const r = await mitFrist(b, "deu", {}, { blocks: true, text: false }), aus: BonAnsicht["worte"] = [];
+    for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) for (const w of li.words || []) { const t = String(w.text || "").trim(); if (!t || !/[\p{L}\p{N}\-–−]/u.test(t) || (w.confidence != null && w.confidence < 25)) continue; aus.push({ t, x: w.bbox.x0, y: w.bbox.y0, b: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0, s: (w.confidence ?? 100) / 100 }); }
+    return aus; };
+  const g = ganz ? null : await geradeZiehen(c).catch(() => null); let b = g?.leinwand || c, p = await geputzt(b).catch(() => null), worte = await lies(p || b);
+  const gut = (l: BonAnsicht["worte"]) => l.filter((w) => /\d[.,]\d{2}/.test(w.t)).length; if (g && gut(worte) < 2) { const q = await geputzt(c).catch(() => null), w2 = await lies(q || c); if (gut(w2) > gut(worte)) { b = c; p = q; worte = w2; } }
+  const bild = p || b, rand = Math.round(bild.width * 0.02), x0 = Math.max(0, Math.min(bild.width, ...worte.map((w) => w.x)) - rand), y0 = Math.max(0, Math.min(bild.height, ...worte.map((w) => w.y)) - rand), x1 = Math.min(bild.width, Math.max(0, ...worte.map((w) => w.x + w.b)) + rand), y1 = Math.min(bild.height, Math.max(0, ...worte.map((w) => w.y + w.h)) + rand), voll = !worte.length;
+  const k = document.createElement("canvas"); k.width = voll ? bild.width : x1 - x0; k.height = voll ? bild.height : y1 - y0; k.getContext("2d")!.drawImage(bild, voll ? 0 : -x0, voll ? 0 : -y0);
+  const blob = await new Promise<Blob>((ja, nein) => k.toBlob((q) => (q ? ja(q) : nein(new Error("KEIN_BILD"))), "image/jpeg", 0.85)), aus = { bild: blob, breite: k.width, hoehe: k.height, worte: voll ? [] : worte.map((w) => ({ ...w, x: w.x - x0, y: w.y - y0 })) }; for (const l of [c, b, p, k]) if (l) l.width = l.height = 0; return aus;
 }
 type QrFenster = Window & { jsQR?: (d: Uint8ClampedArray, b: number, h: number, o?: object) => { data: string; location: { topLeftCorner: Punkt; topRightCorner: Punkt; bottomLeftCorner: Punkt; bottomRightCorner: Punkt } } | null }; type Punkt = { x: number; y: number };
 let qr: Promise<void> | null = null;
