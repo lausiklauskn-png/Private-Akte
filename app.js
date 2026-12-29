@@ -682,7 +682,7 @@ function fStadt(wid, ids=[], teilId){
   s.offen = wid;
   const inhalt = ({buero, geld:portemonnaie, sort:sortierer, mail:post, })[wid]();
   const astnav = `<div class="astnav" aria-label="Zwischen den Programmen wechseln"><button data-a="geh" data-zu="start">‹ Akte</button><button data-a="geh" data-zu="baum">Baum</button>${STAEDTE.map(x => `<button data-a="stadt" data-id="${x.id}" ${x.id===wid?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>`;
-  fenster(fk(esc(w.name), `Tool in der Privaten Akte · ${esc(w.tut)}`, `<button class="rund farbknopf" data-a="farbe" data-ort="${wid}" aria-label="Farbpalette für ${esc(w.name)}" title="Farbpalette"></button>`) + astnav + `<div id="astinhalt">${inhalt}</div>`, 'ast', farbStil(wid));
+  fenster(fk(esc(w.name), '', `<button class="rund farbknopf" data-a="farbe" data-ort="${wid}" aria-label="Farbpalette für ${esc(w.name)}" title="Farbpalette"></button>`) + astnav + `<div id="astinhalt">${inhalt}</div>`, 'ast', farbStil(wid));
   navZeigen(); mainZeigen();
 }
 const stadtNeu = () => { if (!s.offen) return; const m = tippMerken($('fensterort')); fStadt(s.offen); tippSetzen($('fensterort'), m); };

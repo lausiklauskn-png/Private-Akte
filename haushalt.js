@@ -85,7 +85,7 @@ function hbAnsicht(){
    <div class="reiter pm-faecher" role="tablist">${[['uebersicht', 'Übersicht'], ['buchungen', 'Buchungen'], ['einkaeufe', 'Einkäufe'], ['konto', 'Konto']].map(([t, n]) => `<button class="chip ${hb.tab === t ? 'an' : ''}" role="tab" aria-selected="${hb.tab === t}" data-a="pm-fach" data-f="${t}">${n}</button>`).join('')}</div>
    ${hb.tab === 'buchungen' ? hbBuchungen(b) : hb.tab === 'einkaeufe' ? hbEinkaeufe() : hb.tab === 'konto' ? pmBank() + hbBankKarte() + hbWeg() : hbUebersicht(b)}`;
 }
-const hbMeldung = () => hb.meldung ? `<div class="hb-meldung" id="hb-meldung" role="status"><span>${esc(hb.meldung.text)}</span>${hb.meldung.knoepfe.map((k, i) => `<button class="knopf hell klein" data-a="hb-m" data-i="${i}">${esc(k.wort)}</button>`).join('')}<button class="rund klein geist" data-a="hb-m-zu" aria-label="Meldung schließen">${ic('zu')}</button></div>` : '';
+const hbMeldung = () => hb.meldung ? `<div class="hb-meldung" id="hb-meldung" role="status"><span>${esc(hb.meldung.text)}</span>${hb.meldung.knoepfe.map((k, i) => `<button class="hb-wort" data-a="hb-m" data-i="${i}">${esc(k.wort)}</button>`).join('')}<button class="hb-x" data-a="hb-m-zu" aria-label="Meldung schließen">${ic('zu')}</button></div>` : '';
 function hbStartKarte(spaeter){
   if (spaeter && hb.form !== 'start') return `<button class="knopf pm-knopf voll" data-a="hb-form" data-f="start">Anfangsstand eingeben</button>`;
   return `<form class="karte felder hb-start" data-form="hb-start"><b>${spaeter ? 'Was ist gerade da?' : 'Womit fängst du an?'}</b><span class="lesestand" style="margin:0">Ungefähr reicht. Du kannst es jederzeit ändern.</span>
@@ -100,7 +100,7 @@ function hbStandForm(wo, b){ const x = b.staende.find(y => y.id === wo); if (!x)
 
 /* Fragen: eine nach der anderen, jede mit einem Tipp erledigt. */
 function hbFrage(){
-  const n = hb.fragen.length; if (!n) return ''; const f = hb.fragen[Math.min(hb.frageNr, n - 1)], zahl = n > 1 ? `<small>Frage 1 von ${n}</small>` : '';
+  const n = hb.fragen.length; if (!n) return ''; const f = hb.fragen[Math.min(hb.frageNr, n - 1)], zahl = n > 1 ? `<small>Frage 1 von ${n} · </small>` : '';
   if (f.art === 'doppelt') return `<div class="karte hb-frage" data-hb-frage="doppelt">${zahl}<b>Ist das derselbe Betrag?</b><p>„${esc(f.titel)}“ und „${esc(f.anderer)}“ vom ${tagText(f.am)}, je ${hbEuro(Math.abs(f.cent))}</p><div class="reihe"><button class="knopf pm-knopf" data-a="hb-doppelt" data-ja="1">Ja, nur einmal zählen</button><button class="knopf pm-knopf" data-a="hb-doppelt">Nein, das sind zwei</button></div></div>`;
   const b = f.bon, viele = hb.l.konten.length > 1;
   return `<form class="karte felder hb-frage" data-form="hb-bon" data-id="${esc(f.id)}" data-hb-frage="bon">${zahl}<b>Bon: ${esc(f.titel)}${f.teil ? ` <small>(${f.teil}. im Stapel, Seite ${f.seite})</small>` : ''}</b><span>${esc(f.grund)}</span>
@@ -112,7 +112,7 @@ function hbFrage(){
 function hbUebersicht(b){
   const f = hbFaecher(), max = Math.max(1, ...f.map(x => Math.max(b.faecher[x.id]?.cent || 0, x.grenzeCent || 0)));
   return `<div class="karte hb-karte"><h3>Wofür</h3><div id="hb-faecher">${f.map(x => { const d = b.faecher[x.id] || {cent:0, n:0}, v = b.vorgaenger[x.id]?.cent || 0, ueber = x.grenzeCent && d.cent > x.grenzeCent, auf = hb.fach === x.id;
-    return `<div class="hb-fach ${auf ? 'auf' : ''}" data-fach="${esc(x.id)}"><button class="hb-griff" aria-label="${esc(x.name)} verschieben, auch mit den Pfeiltasten">⠿</button><button class="hb-zeile" data-a="hb-fach" data-id="${esc(x.id)}" aria-expanded="${auf}"><span><b>${esc(x.name)}</b>${x.grenzeCent ? `<small class="${ueber ? 'rot' : ''}">${ueber ? 'über der' : ''} Grenze ${hbEuro(x.grenzeCent)}</small>` : ''}</span><span class="hb-cent">${hbEuro(d.cent)}</span><span class="hb-balken"><i style="width:${(d.cent / max * 100).toFixed(1)}%"></i>${x.grenzeCent ? `<u style="left:${(x.grenzeCent / max * 100).toFixed(1)}%"></u>` : ''}</span></button>${auf ? hbFachAuf(x, d, v) : ''}</div>`; }).join('')}</div>
+    return `<div class="hb-fach ${auf ? 'auf' : ''} ${d.cent || x.grenzeCent ? '' : 'nix'}" data-fach="${esc(x.id)}"><button class="hb-griff" aria-label="${esc(x.name)} verschieben, auch mit den Pfeiltasten">⠿</button><button class="hb-zeile" data-a="hb-fach" data-id="${esc(x.id)}" aria-expanded="${auf}"><span><b>${esc(x.name)}</b>${x.grenzeCent ? `<small class="${ueber ? 'rot' : ''}">${ueber ? 'über der' : ''} Grenze ${hbEuro(x.grenzeCent)}</small>` : ''}</span><span class="hb-cent">${hbEuro(d.cent)}</span><span class="hb-balken"><i style="width:${(d.cent / max * 100).toFixed(1)}%"></i>${x.grenzeCent ? `<u style="left:${(x.grenzeCent / max * 100).toFixed(1)}%"></u>` : ''}</span></button>${auf ? hbFachAuf(x, d, v) : ''}</div>`; }).join('')}</div>
     ${hb.fachStift === 'neu' ? hbFachForm(null) : `<button class="knopf hell klein" data-a="hb-fach-stift" data-id="neu">${ic('plus')} Fach</button>`}</div>${hbRegelmaessig(b)}`;
 }
 function hbFachAuf(x, d, v){

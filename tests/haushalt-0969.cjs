@@ -100,7 +100,7 @@ const GEGEN = process.env.GEGEN || '', BASIS = process.env.BASIS || 'http://loca
       const leer = await p.evaluate(async () => { const l = await window.PrivateAkteTresor.haushalt.lesen(); return { n: l.echte.length, k: l.konten.length, hund: l.buch.faecher.some(f => f.name === 'Hund'), g: l.buch.gelernt['imbiss muster'], d: (await window.PrivateAkteTresor.liste()).length }; });
       soll(leer.n === 0 && leer.k === 0 && leer.hund && leer.g === 'lebensmittel' && leer.d === doks, `${name}: leer, Fächer und Gelerntes da, Bons in der Akte (${JSON.stringify(leer)})`);
       await p.click('#hb-meldung >> text=Rückgängig'); await p.waitForSelector('#pm-rest'); soll(await zahl('#pm-rest') === '91,50', `${name}: Neuanfang rückgängig`);
-      const klein = await p.evaluate(() => [...document.querySelectorAll('.fenster .hb-staende button,.fenster .hb-griff,.fenster .hb-zeile')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 40).length); soll(klein === 0, `${name}: Bedienflächen mindestens 40 px`);
+      const klein = await p.evaluate(() => [...document.querySelectorAll('.fenster .hb-staende button,.fenster .hb-griff,.fenster .hb-zeile')].filter(e => e.offsetParent && e.getBoundingClientRect().height < (innerWidth < 700 ? 32 : 40)).length); soll(klein === 0, `${name}: Bedienflächen mindestens ${w < 700 ? '32 px (Klaus 29.12.2026: am Handy dichter)' : '40 px'}`);
     } catch (e) { rot.push(`${name}: abgebrochen – ${e.message.split('\n')[0]}`); console.log('🔴', name, e.message.split('\n').slice(0, 4).join(' | ')); await p.screenshot({ path: `/tmp/hb-${name}.png` }).catch(() => {}); }
     soll(fehler.length === 0, `${name}: keine Skriptfehler (${fehler.slice(0, 2).join(' | ')})`); await ctx.close();
   }
