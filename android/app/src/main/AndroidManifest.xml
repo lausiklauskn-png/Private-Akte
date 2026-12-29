@@ -25,6 +25,9 @@
             </intent-filter>
         </activity>
 
+        <!-- Verbinden ohne Ziffern (Klaus 29.12.2026): Mein Rezeptbuch auf demselben Handy reicht die Einkaufsliste herein. Prüft Paketname und Signatur des Absenders selbst; nichts zu sehen. -->
+        <activity android:name=".ListeAnnehmen" android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
+
         <!-- Private Brain Pro (Klon, Mail nativ): gemeinsame Hintergrundaufgabe, auch für „Stapel prüfen“ (Prüfen, Lesen und Einordnen laufen weiter, Mitteilung mit Stand). -->
         <service android:name="de.familyprojekt.hintergrund.ProHintergrundDienst" android:exported="false" android:foregroundServiceType="dataSync" />
 
@@ -76,6 +79,9 @@
     <queries>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
         <package android:name="de.familyprojekt.workflowpdf.pro" />
+        <!-- Absender der Einkaufsliste: Signatur nachsehen -->
+        <package android:name="de.family_projekt.rezeptbuch" />
+        <package android:name="de.family_projekt.muttis" />
         <!-- Spracheingabe „Android“ ohne Fenster (AndroidDiktat aus dem Klon Private Brain Pro, 02.12.2026): ohne diese Abfrage sieht
              die App ab Android 11 keinen Erkennungsdienst. -->
         <intent><action android:name="android.speech.RecognitionService" /></intent>
