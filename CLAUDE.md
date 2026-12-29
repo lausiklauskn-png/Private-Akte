@@ -84,7 +84,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Probe `bon-lang-0980` 36 (GEGEN=1…3 → rot), `einkauf-rechnen` 100, Fotos `docs/vorschau/bon-lang-0980/`. Erfundene Bons, kein Gerät. Gegenproben am gebauten `tresor.js` mit `[\w$]+` statt `\w+` schreiben, der Bau vergibt auch Namen mit `$`.
 - **Mehrere Bons am Stück:** während gelesen wird, heißt der Knopf „Nächster Bon“. Die Fotos stehen in einer Schlange (`hbBonDazu`, `hbLesen` in `haushalt.js`), jedes liegt bis zur Erledigung in `PrivateAkteBons1` und wird nach einem Neustart weitergelesen. Klares wird gezählt, was eine Antwort braucht, wartet, bis der Platz vorn frei ist. Bis 0.9.79 verdrängte ein zweites Foto das erste still.
   Zwei Fenster: nur eines liest weiter (Web Lock `pa-bons`), ist es zu, übernimmt das andere von selbst (bis zum 29.12. blieb ein halber Bon nach einem Neuladen liegen).
-  **Regel: ein gezähltes Foto wird im selben Schreiben vermerkt** (`gesehen["foto:<id>"]`), gestrichen wird es danach; sonst fragt die App nach einem Neustart noch einmal. Beantwortete Fragen stehen in `hb.beantwortet`, damit eine laufende Durchsicht sie nicht wieder zeigt. Probe `bon-neustart-0980` 4 (GEGEN=1, 2 → rot). „Akte leeren“ nimmt die Datenbank mit. Mehrere Dateien auf einmal gewählt liegen nicht in dieser Schlange.
+  **Regel: ein gezähltes Foto wird im selben Schreiben vermerkt** (`gesehen["foto:<id>"]`), gestrichen wird es danach; sonst fragt die App nach einem Neustart noch einmal. Beantwortete Fragen stehen in `hb.beantwortet`, damit eine laufende Durchsicht sie nicht wieder zeigt. Probe `bon-neustart-0980` 4 (GEGEN=1, 2 → rot). „Akte leeren“ nimmt die Datenbank mit.
+
+## Man sieht, dass die App arbeitet (29.12.2026, HS-GELD; Klaus: „3 kleine Punkte, die sich drehen … nicht, dass man schließt oder im Hintergrund soll sie dann noch weiterarbeiten“) – für 0.9.80
+
+- **Drei Punkte und ein Wort in der Kopfzeile jedes Fensters** („Bon 2 von 3“, „Speichert“, „3 von 9“), nie als eigene Zeile. Es ist dasselbe Arbeitszeichen wie im Kopf der Akte (`arbeitet`, gespiegelt über `arbeitZeichen`/`arbeitSpiegeln` in `app.js`; `los.stand(text)` ändert das Wort). Nur Drehung, damit es auch weiterläuft, während das Gerät rechnet.
+- **Regel: jede längere Arbeit im Portemonnaie läuft über `hbArbeit(titel, wort)`** (Zeichen, Mitteilung in Android, nach acht Sekunden „Läuft weiter, auch wenn du das Portemonnaie schließt.“) und endet im `finally`. Eine kaputte Anzeige darf die Arbeit nie aufhalten.
+- **Weiter nach dem Beenden:** auch mehrere auf einmal gewählte Dateien sind jetzt gemerkt, bis sie in der Akte liegen.
+- Dabei gefunden und behoben: gleicher Name und gleiche Größe galt als derselbe Bon (`andereDatei`), und ein Bon, dessen Zählen misslang, verschwand ohne Rückfrage; er steht jetzt im Formular.
+- **Grenze:** wischt man die App in Android weg, steht sie still und liest beim nächsten Öffnen weiter. Probe `arbeitszeichen-0980` 26 (GEGEN=1…3 → rot), Fotos `docs/vorschau/arbeitszeichen-0980/`. Kein Gerät.
 
 ## Mehrere Konten und Karten (29.12.2026, HS-GELD; Klaus: „zwei oder drei sogar … Visa … Konto wechseln innerhalb des Portemonnaies, nicht ein zweites Portemonnaie aufmachen … nicht überladen“, „eine zweite Karte“) – für 0.9.80
 

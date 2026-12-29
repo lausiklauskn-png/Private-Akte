@@ -150,14 +150,17 @@ let toastZeit;
    Zeile „k von n“ beim Übernehmen schweigt das Zeichen: nie zwei Anzeigen für denselben Vorgang. */
 const arbeit = { offen:new Map(), nr:0, aus:0 }, NACHLAUF = 240;
 function arbeitZeigen(){ const o = $('pa-arbeitet'); if (!o) return; const l = ord.laeuft ? [] : [...arbeit.offen.values()].filter(x => x.an), an = l.length > 0, t = o.querySelector('span'); clearTimeout(arbeit.aus);
-  if (!an) { if (o.classList.contains('an')) arbeit.aus = setTimeout(() => { o.classList.remove('an'); document.documentElement.classList.remove('pa-arbeitet'); }, NACHLAUF); return; }
-  const w = l[l.length - 1].text; if (t.textContent !== w) t.textContent = w; if (!o.classList.contains('an')) o.classList.add('an'); const h = document.documentElement; if (!h.classList.contains('pa-arbeitet')) h.classList.add('pa-arbeitet'); }
+  if (!an) { if (o.classList.contains('an')) arbeit.aus = setTimeout(() => { o.classList.remove('an'); arbeit.wort = ''; arbeitSpiegeln(); document.documentElement.classList.remove('pa-arbeitet'); }, NACHLAUF); return; }
+  const w = l[l.length - 1].text; arbeit.wort = w; arbeitSpiegeln(); if (t.textContent !== w) t.textContent = w; if (!o.classList.contains('an')) o.classList.add('an'); const h = document.documentElement; if (!h.classList.contains('pa-arbeitet')) h.classList.add('pa-arbeitet'); }
+/* Ein offenes Fenster verdeckt den Kopf der Akte. Dort steht dasselbe Zeichen in der Kopfzeile des Fensters: drei Punkte, die sich drehen, und ein kurzes Wort (0.9.80, Klaus 29.12.2026: „3 kleine Punkte, die sich drehen … sodass man sieht, die App arbeitet“). Es nimmt keine Zeile weg. */
+const arbeitZeichen = () => `<span class="fk-arbeit" aria-hidden="true" ${arbeit.wort ? '' : 'hidden'}><i class="drei"><b></b><b></b><b></b></i><span>${esc(arbeit.wort || '')}</span></span>`;
+function arbeitSpiegeln(){ for (const e of document.querySelectorAll('.fk-arbeit')) { const t = e.lastElementChild; if (t.textContent !== (arbeit.wort || '')) t.textContent = arbeit.wort || ''; if (e.hidden === !!arbeit.wort) e.hidden = !arbeit.wort; } }
 /* Lange Arbeit läuft weiter, auch wenn der Bildschirm ausgeht oder eine andere App vorn ist (0.9.70; gemeinsamer Baustein aus Private Brain Pro, native/pro-hintergrund.js: Mitteilung mit Stand und „Anhalten“, Prozessor bleibt
    wach, die Seite friert nicht ein). Ohne Android tut er nichts. `halt` = „Anhalten“ in der Mitteilung; es gilt für alles, was gerade läuft. Scheitert der Baustein, läuft die Arbeit wie bisher. */
 function hintergrund(art, titel, halt){ let a = null, aus = false, letzter = null; const P = window.ProHintergrund;
   if (P) P.beginnen({art, titel}).then(x => { a = x; if (aus) return x.ende(); if (letzter) x.stand(...letzter); x.signal.addEventListener('abort', () => { try { halt && halt(); } catch { /* die Arbeit läuft zu Ende */ } }); }).catch(() => {});
   return { stand(t, i, n){ letzter = [t, i, n]; if (a) a.stand(t, i, n); }, ende(){ if (aus) return; aus = true; if (a) a.ende(); } }; }
-function arbeitet(text, ab = 300){ const nr = ++arbeit.nr, x = { text, an:!ab || $('pa-arbeitet')?.classList.contains('an') }; arbeit.offen.set(nr, x); if (x.an) arbeitZeigen(); else x.uhr = setTimeout(() => { x.an = true; arbeitZeigen(); }, ab); return () => { clearTimeout(x.uhr); if (arbeit.offen.delete(nr) && x.an) arbeitZeigen(); }; }
+function arbeitet(text, ab = 300){ const nr = ++arbeit.nr, x = { text, an:!ab || $('pa-arbeitet')?.classList.contains('an') }; arbeit.offen.set(nr, x); if (x.an) arbeitZeigen(); else x.uhr = setTimeout(() => { x.an = true; arbeitZeigen(); }, ab); const los = () => { clearTimeout(x.uhr); if (arbeit.offen.delete(nr) && x.an) arbeitZeigen(); }; los.stand = t => { if (x.text === t) return; x.text = t; if (x.an && arbeit.offen.has(nr)) arbeitZeigen(); }; return los; }
 function toast(t){ $('toast').textContent = t; clearTimeout(toastZeit); toastZeit = setTimeout(() => $('toast').textContent = '', 5200); }
 const ort = d => `${bereich(d.bereich).name} / ${d.vorgang}`;
 const SYN = {auf:'',aus:'',mit:'',von:'',vom:'',bei:'',nach:'',den:'',dem:'',des:'',einer:'',einem:'',oder:'',wann:'',welche:'',gibt:'',ist:'',sind:'',habe:'',hat:'',finde:'',was:'',wie:'',wo:'',und:'',für:'',fürs:'',ein:'',eine:'',einen:'',dokumente:'',unterlagen:'',alles:'',zur:'',zum:'',der:'',die:'',das:'',meine:'',mein:'',ich:'',brauche:'',nebenkostenabrechnung:'nebenkosten',gesundheitsunterlagen:'gesundheit',arzt:'gesundheit',wohnung:'wohnen',miete:'miet',auto:'auto',steuern:'steuer',notizen:'notiz'};
@@ -631,7 +634,7 @@ function vBaum(){
 function fenster(html, klasse='', stil=''){ $('fensterort').innerHTML = `<div class="schleier" data-a="zu-aussen"><div class="fenster ${klasse}" ${stil?`style="${stil}"`:''} role="dialog" aria-modal="true">${s.ausEinst ? `<button class="einst-zur" data-a="einst">${ic('zurueck')} Einstellungen</button>` : ''}${html}</div></div>`; }
 function zu(){ $('fensterort').innerHTML = ''; if (s.offen === 'geld') hbZusammen(); s.offen = null; s.ausEinst = false; }
 function menueZu(){ $('menueort').innerHTML = ''; }
-const fk = (t, u='', extra='') => `<div class="fkopf"><h2>${t}${u?`<small>${u}</small>`:''}</h2>${extra}<button class="rund" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>`;
+const fk = (t, u='', extra='') => `<div class="fkopf"><h2>${t}${u?`<small>${u}</small>`:''}</h2>${arbeitZeichen()}${extra}<button class="rund" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>`;
 function fDoc(id){
   const d = docs.find(x => x.id == id); if (!d) return;
   const knopf = d.bei
@@ -776,11 +779,11 @@ async function pmKontoSpeichern(f){
     f.dataset.fertig = '1'; pm.kontoNeu = false; await pmLaden(); toast(id ? 'Konto gespeichert.' : 'Konto angelegt.'); } catch (err) { toast(fehlerText(err)); }
 }
 async function pmAuszugWahl(datei){
-  const k = pm.konten.find(x => x.id === pm.konto); if (!k || !datei) return;
+  const k = pm.konten.find(x => x.id === pm.konto); if (!k || !datei) return; const los = hbArbeit('Kontoauszug wird gelesen', 'Liest den Auszug');
   try { const r = await T().bank.lesen(datei, k);
     if (r.art === 'leer') { pm.lesen = null; stadtNeu(); return toast('In dieser Datei wurden keine Umsätze erkannt.'); }
     pm.lesen = { datei, ...r, zeilen: r.gelesen ? r.gelesen.umsaetze.map(u => ({ ...u, an:true })) : null }; stadtNeu();
-  } catch (e) { toast(fehlerText(e)); }
+  } catch (e) { toast(fehlerText(e)); } finally { los.ende(); }
 }
 async function pmUebernehmen(){
   const k = pm.konten.find(x => x.id === pm.konto), l = pm.lesen; if (!k || !l) return;
@@ -793,9 +796,9 @@ async function pmUebernehmen(){
       zeilen.push({ ...x, zweck:tx ? tx.value.trim() : x.zweck, betragCent:c, richtung:neg ? 'ausgabe' : 'einnahme' }); }
     else zeilen.push(x);
   }
-  try { const r = await H().uebernehmen(k, l.datei, zeilen, { einstellung: l.art === 'tabelle' ? l.tabelle.einstellung : undefined, saldoEndeCent: l.pruef?.saldoEndeCent ?? null, saldoStimmt: zeilen.length === l.zeilen.length && !l.pruef?.warnungen.some(w => w.code === 'saldo-differenz') });
+  const los = arbeitet('Speichert'); try { const r = await H().uebernehmen(k, l.datei, zeilen, { einstellung: l.art === 'tabelle' ? l.tabelle.einstellung : undefined, saldoEndeCent: l.pruef?.saldoEndeCent ?? null, saldoStimmt: zeilen.length === l.zeilen.length && !l.pruef?.warnungen.some(w => w.code === 'saldo-differenz') });
     pm.lesen = null; await pmLaden(); if (r.auszug) echtLaden();
-    toast(`${r.neu} ${r.neu === 1 ? 'Umsatz' : 'Umsätze'} übernommen${r.schon ? `, ${r.schon} waren schon da` : ''}${r.bestaetigt ? `, ${r.bestaetigt} davon ${r.bestaetigt === 1 ? 'gehört' : 'gehören'} zu vorhandenen Buchungen` : ''}.${r.drin ? ` ${r.drin === 1 ? 'Einer' : r.drin} vom Tag deines Stands ${r.drin === 1 ? 'steckt' : 'stecken'} schon darin.` : ''}`); } catch (e) { toast(fehlerText(e)); }
+    toast(`${r.neu} ${r.neu === 1 ? 'Umsatz' : 'Umsätze'} übernommen${r.schon ? `, ${r.schon} waren schon da` : ''}${r.bestaetigt ? `, ${r.bestaetigt} davon ${r.bestaetigt === 1 ? 'gehört' : 'gehören'} zu vorhandenen Buchungen` : ''}.${r.drin ? ` ${r.drin === 1 ? 'Einer' : r.drin} vom Tag deines Stands ${r.drin === 1 ? 'steckt' : 'stecken'} schon darin.` : ''}`); } catch (e) { toast(fehlerText(e)); } finally { los(); }
 }
 document.addEventListener('click', ev => { const l = ev.target.closest && ev.target.closest('label[data-annehmen]'); if (l) $('pm-auszug').accept = l.dataset.annehmen; }, true);
 document.addEventListener('change', ev => { const t = ev.target;
