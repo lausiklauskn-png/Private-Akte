@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Portemonnaie: vorn nur das Geld (29.12.2026, HS-NEU; Klaus: „nur noch die Beträge zu sehen, wie in einem Portemonnaie“) – Fassung 0.9.79 (Code 169), nächste 0.9.80 – Code 170
+
+- **⛔ Regel (Klaus):** vorn stehen Monat, Beträge, „Bon fotografieren“, „Eintragen“ und die Reiter Übersicht · Buchungen · Einkäufe (zweiter Tipp legt die Liste weg). **Alles zum Einstellen kommt hinter ☰** (`hbMenue`, eine Zeile je Karte, immer nur eine offen), Erklärungen hinter ⓘ. Neues nie als Karte nach vorn; vorn bleiben nur Rückmeldungen und Fragen, die etwas von ihm brauchen. Beim Schließen klappt ☰ zu (`hbZusammen`).
+- Listen mit Summe in der Kopfzeile, einklappbar (`hbKlapp`: wofuer, regel, waren; gemerkt `hb_zu`). „Eintragen“ öffnet das Formular, nach dem Speichern ist es zu.
+- **Einkaufsliste per Sprache:** Mikrofon neben „Was fehlt noch?“. Zwei Sekunden Ruhe (`HB_RUHE`) oder zweiter Tipp, dann `EL().gesprochen` (`src/einkaufsliste.ts`, Satzlogik byte-gleich aus dem Rezeptbuch: `kern/modell/einkauf-sprache.mjs`): dazu, abhaken, mit „Rückgängig“. Läden und Löschen bleiben im Rezeptbuch, das wird gesagt. Beim Schließen hört das Mikrofon auf.
+- **„Ich spreche …“** in der Gruppe Spracherkennung (`pa_sprech_sprache_v1`, zehn Sprachen): gilt für jedes Mikrofon der Akte (die Weiche in `sprache.js` ersetzt das feste de-DE der Klone). Aus dem Portemonnaie über ☰ › Spracherkennung und zurück.
+- Proben: `portemonnaie-ruhig-0979` (360/1000/1180, Gegenprobe 1–3), `liste-0977` (Sprache, Gegenprobe 5), Wege für alle Portemonnaie-Proben in `tests/portemonnaie-auf.cjs`. Nicht am Gerät, Spracherkennung gestellt.
+
 ## 0.9.78 (29.12.2026, HS-NEU und HS-GELD) – Fassung 0.9.78 (Code 168), PR #300 (enthält #297, #298, #299); 0.9.77 wurde nie ausgegeben, nächste 0.9.79 – Code 169
 
 - **Eigener Code (Klaus: „dann kann er sich einen eigenen PIN erstellen … mit dem Windows-Rechner dasselbe“):** Portemonnaie › Konto › „Mit anderen Geräten abgleichen“. Erstes Gerät: Einladung (einmal), Name, eigener Code (mindestens zehn Zeichen, „Vorschlag“); weiteres Gerät:
