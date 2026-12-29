@@ -15,6 +15,8 @@ import { artikelLesen, artikelRest, artikelSchluessel, stueckpreis, waren, type 
 import { blaetterTeilen, type Blatt } from "./haushalt/blatt.ts";
 import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
+import { merken as heftMerken, mischen, zwillinge, type Heft } from "./haushalt/gleich.ts";
+import { aendertHier, anwenden, flachAus, gidFehlt, gidSetzen, neueGid } from "./haushalt/gleich-akte.ts";
 
 type Satz = { id: string; recordType: string; status: string; createdAt: string; updatedAt: string; source?: string | null; data: Record<string, unknown> };
 type Bezug = { id: string; fromType: string; fromId: string; toType: string; toId: string; relationType: string; source: string | null; notes: string | null; createdAt: string };
@@ -49,7 +51,8 @@ function buchAus(records: Satz[]): Buch {
 }
 const buchDaten = (b: Buch) => ({ title: "Haushaltsbuch", haushaltsbuch: true, faecher: b.faecher, gelernt: b.gelernt, regelmaessig: b.regelmaessig, weg: b.weg, anker: b.anker, start: b.start, gesehen: b.gesehen, offen: b.offen, namen: b.namen });
 /** Buchung mit dem, was auf dem Bon stand. `teil`/`seite`: der wievielte Bon in einem Stapel. */
-export type Einkauf = Buchung & { artikel?: Artikel[]; seite?: number; teil?: number; /** von der Bank-App gemeldet */ meldung?: boolean };
+export type Einkauf = Buchung & { artikel?: Artikel[]; seite?: number; teil?: number; /** von der Bank-App gemeldet */ meldung?: boolean; /** Der Bon liegt auf dem anderen Gerät */ bonFern?: boolean };
+const mitBon = (b: Einkauf) => !!(b.bon || b.bonFern);
 const teilVon = (k: string) => { const i = k.lastIndexOf("#"); return i < 0 ? { dok: k, teil: undefined } : { dok: k.slice(0, i), teil: Number(k.slice(i + 1)) || undefined }; };
 const alsArtikel = (l: unknown): Artikel[] => (Array.isArray(l) ? l : []).slice(0, 200).map((x) => ({ n: text(x?.n, 80) || "Ohne Namen", a: Number(x?.a) > 0 ? Math.round(Number(x.a) * 1000) / 1000 : 1, c: Math.round(Number(x?.c)) || 0, ...(Number(x?.m) > 0 ? { m: Number(x.m), e: text(x.e, 10) } : {}), ...(x?.x ? { x: 1 as const } : {}) }));
 function buchungenAus(records: Satz[], relations: Bezug[], konten: ReadonlySet<string>): Einkauf[] {
@@ -60,7 +63,7 @@ function buchungenAus(records: Satz[], relations: Bezug[], konten: ReadonlySet<s
     return { id: r.id, wo: bank ? String(d.konto) : BAR, am: String(d.am || r.createdAt.slice(0, 10)), cent: (d.richtung === "rein" ? 1 : -1) * (Number(d.amountCents) || 0), titel: String(d.title || ""), gegen: String(d.gegen || ""),
       angelegt: String(d.eingang || r.createdAt), stand: ((d.stand as Stand) || (r.source === "Kontoauszug" ? "bestaetigt" : "")) as Stand, umbuchung: bank ? !!d.zurKasse : !!d.vomKonto, fach: (d.fach as string) || undefined, wofuer: String(d.wofuer || ""),
       bon: beleg.get(r.id) || null, auszug: auszug.get(r.id) || null, gebucht: (d.gebucht as string) || undefined, regel: (d.regel as string) || undefined, vielleicht: (d.vielleicht as string) || undefined,
-      ...(Array.isArray(d.artikel) ? { artikel: d.artikel as Artikel[] } : {}), ...(d.meldung ? { meldung: true } : {}), ...(d.seite ? { seite: Number(d.seite) } : {}), ...(d.teil ? { teil: Number(d.teil) } : {}) };
+      ...(Array.isArray(d.artikel) ? { artikel: d.artikel as Artikel[] } : {}), ...(d.meldung || d.gemeldet !== undefined ? { meldung: true } : {}), ...(d.bonFern ? { bonFern: true } : {}), ...(d.seite ? { seite: Number(d.seite) } : {}), ...(d.teil ? { teil: Number(d.teil) } : {}) };
   }).sort((a, b) => a.am.localeCompare(b.am) || a.angelegt.localeCompare(b.angelegt));
 }
 export const fachVon = (buch: Buch) => (b: Buchung) => b.fach || fachFuer(`${b.gegen} ${b.titel} ${b.wofuer || ""}`, buch.gelernt);
@@ -74,7 +77,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     const h = await browserVault();
     return o.registerErneut(async () => {
       const { akte: roh, revision } = await akteFuerAbgleich(h), akte = roh as unknown as Akte, buch = buchAus(akte.records), vorher = JSON.stringify(buchDaten(buch)), jetzt = new Date().toISOString();
-      const neu: Hilfe["neu"] = (art, data, source) => { const n = nextFamilyRecordId(art, akte.sequences as never); akte.sequences = n.sequences as never; const r = createFamilyRecord({ id: n.id, recordType: art, status: "aktiv" as never, source, notes: null, data: data as never, now: jetzt }) as unknown as Satz; akte.records.push(r); return r; };
+      const neu: Hilfe["neu"] = (art, data, source) => { const n = nextFamilyRecordId(art, akte.sequences as never); akte.sequences = n.sequences as never; const r = createFamilyRecord({ id: n.id, recordType: art, status: "aktiv" as never, source, notes: null, data: (art === "payment" && !data.gid ? { ...data, gid: neueGid() } : data) as never, now: jetzt }) as unknown as Satz; akte.records.push(r); return r; };
       const satz = (id: string) => { const r = akte.records.find((x) => x.id === id && lebt(x)); if (!r) throw new Error("Diese Buchung gibt es nicht mehr."); r.updatedAt = jetzt; return r; };
       const verknuepfen = (von: string, dok: string, wort: string) => { if (akte.relations.some((x) => x.fromId === von && x.toId === dok && x.relationType === wort)) return; akte.relations.push({ id: crypto.randomUUID(), fromType: "payment", fromId: von, toType: "document", toId: dok, relationType: wort, source: "Portemonnaie", notes: null, createdAt: jetzt }); };
       const buchungen = () => buchungenAus(akte.records, akte.relations, new Set(akte.records.filter((r) => r.recordType === "object" && lebt(r) && r.data.bankkonto).map((r) => r.id)));
@@ -84,6 +87,12 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       return erg;
     });
   });
+  const leerMachen = ({ akte, buch, jetzt }: Hilfe) => {
+    const ids = akte.records.filter((r) => lebt(r) && ((r.recordType === "payment" && (r.data.portemonnaie || r.data.bank)) || (r.recordType === "object" && r.data.bankkonto))).map((r) => r.id);
+    for (const r of akte.records) if (ids.includes(r.id)) { r.status = "archiviert"; r.updatedAt = jetzt; }
+    const alt = { regelmaessig: buch.regelmaessig, weg: buch.weg, anker: buch.anker, start: buch.start, gesehen: buch.gesehen, offen: buch.offen };
+    Object.assign(buch, { regelmaessig: [], weg: [], anker: {}, start: null, gesehen: {}, offen: {} }); return { ids, alt };
+  };
   const kontoDaten = (e: { bank: string; name: string }) => ({ title: `${e.bank} · ${e.name}`, bankkonto: true, bank: e.bank, kontoname: e.name, iban: "", anfangCent: 0, anfangAm: heuteTag(), verfahren: "hand", csv: null });
   const zahlung = (e: { wo: string; cent: number; titel: string; am: string; fach?: string; wofuer?: string; stand?: Stand; gegen?: string; umbuchung?: boolean; regel?: string; paar?: string }) => {
     if (!Number.isInteger(e.cent) || !e.cent) throw new Error("Bitte einen Betrag eintragen."); if (!istTag(e.am)) throw new Error("Bitte einen gültigen Tag eintragen.");
@@ -122,10 +131,10 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     const da = akte.relations.filter((r) => r.toId === dok && r.fromType === "payment").map((r) => akte.records.find((x) => x.id === r.fromId && lebt(x))).find((x) => x && (x.data.teil || undefined) === teil); if (da) return { id: da.id, angehaengt: true };
     const dazu = (r: Satz) => { if (artikel.length) r.data.artikel = alsArtikel(artikel); if (teil) r.data.teil = teil; if (seite && seite > 1) r.data.seite = seite; verknuepfen(r.id, dok, "Beleg"); };
     // Die Bank-App hat die Zahlung schon gemeldet: gleicher Betrag am selben Tag reicht, der Laden heißt dort oft anders als auf dem Bon
-    if (e.wo !== BAR && e.cent < 0) { const m = zurMeldung({ cent: -e.cent, laden: e.titel, tag: e.am }, buchungen().filter((b) => b.wo === e.wo && b.meldung && !b.bon && b.cent < 0).map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` })));
+    if (e.wo !== BAR && e.cent < 0) { const m = zurMeldung({ cent: -e.cent, laden: e.titel, tag: e.am }, buchungen().filter((b) => b.wo === e.wo && b.meldung && !mitBon(b) && b.cent < 0).map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` })));
       if (m.id) { const r = satz(m.id); if (e.fach) r.data.fach = e.fach; if (r.data.title === r.data.gegen && e.titel && e.titel !== "Einkauf") r.data.title = text(e.titel); dazu(r); return { id: r.id, angehaengt: true }; } }
     // Bar: von Hand Eingetragenes höchstens zwei Tage daneben; Karte: der Auszug bucht oft später
-    const p = abgleichen([{ am: e.am, cent: e.cent, titel: e.titel, gegen: "" }], buchungen().filter((b) => b.wo === e.wo && !b.bon && !b.umbuchung && (e.wo !== BAR || Math.abs(tageZwischen(b.am, e.am)) <= 2)).map((b) => ({ ...b, am: b.am > e.am && Date.parse(b.am) - Date.parse(e.am) <= 10 * 86400000 ? e.am : b.am })));
+    const p = abgleichen([{ am: e.am, cent: e.cent, titel: e.titel, gegen: "" }], buchungen().filter((b) => b.wo === e.wo && !mitBon(b) && !b.umbuchung && (e.wo !== BAR || Math.abs(tageZwischen(b.am, e.am)) <= 2)).map((b) => ({ ...b, am: b.am > e.am && Date.parse(b.am) - Date.parse(e.am) <= 10 * 86400000 ? e.am : b.am })));
     if (p[0]?.sicher) { const r = satz(p[0].buchung); if (e.fach) r.data.fach = e.fach; dazu(r); return { id: r.id, angehaengt: true }; }
     const r = neu("payment", { ...zahlung({ ...e, stand: e.wo === BAR ? "" : "vorgemerkt", regel: regelZu({ buch, buchungen }, e) }), ...(p[0] ? { vielleicht: p[0].buchung } : {}) }, "Portemonnaie"); dazu(r); return { id: r.id, angehaengt: false };
   };
@@ -134,9 +143,9 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     const { buch } = h, gezaehlt: Array<{ id: string; titel: string; cent: number }> = [], konto = konten.length === 1 ? konten[0].id : null; let alt = 0;
     for (const f of funde) { const schl = f.teil ? `${f.dok}#${f.teil}` : f.dok, b = f.bon, titel = b.laden || "Einkauf"; if (buch.gesehen[schl] || buch.offen[schl]) continue;
       if (b.tag && buch.start && b.tag < buch.start.am) { buch.gesehen[schl] = "alt"; alt++; continue; }
-      const bekannt = b.cent !== null && h.buchungen().some((x) => x.bon && Math.abs(x.cent) === b.cent && (!b.tag || x.am === b.tag));
+      const bekannt = b.cent !== null && h.buchungen().some((x) => mitBon(x) && Math.abs(x.cent) === b.cent && (!b.tag || x.am === b.tag));
       // Die Bank-App hat genau diesen Betrag an dem Tag gemeldet: damit sind Zahlart, Konto und Summe geklärt
-      if (b.cent !== null && b.tag && !b.rueckgabe && (!b.zahlart || b.zahlart === "karte") && !bekannt) { const da = h.buchungen().filter((x) => x.meldung && !x.bon && x.cent < 0), m = zurMeldung({ cent: b.cent, laden: titel, tag: b.tag }, da.map((x) => ({ id: x.id, am: x.am, cent: x.cent, name: `${x.titel} ${x.gegen}` }))), y = da.find((x) => x.id === m.id);
+      if (b.cent !== null && b.tag && !b.rueckgabe && (!b.zahlart || b.zahlart === "karte") && !bekannt) { const da = h.buchungen().filter((x) => x.meldung && !mitBon(x) && x.cent < 0), m = zurMeldung({ cent: b.cent, laden: titel, tag: b.tag }, da.map((x) => ({ id: x.id, am: x.am, cent: x.cent, name: `${x.titel} ${x.gegen}` }))), y = da.find((x) => x.id === m.id);
         if (y) { gezaehlt.push({ id: zaehlen(h, schl, { cent: -b.cent, wo: y.wo, titel, am: b.tag, artikel: f.artikel, seite: f.seite }).id, titel, cent: -b.cent }); continue; } }
       if (bonKlar(b) && !bekannt && (b.zahlart === "bar" || konto)) { const cent = -b.cent!; gezaehlt.push({ id: zaehlen(h, schl, { cent, wo: b.zahlart === "bar" ? BAR : konto!, titel, am: b.tag!, artikel: f.artikel, seite: f.seite }).id, titel, cent }); continue; }
       buch.offen[schl] = { bon: b, titel, grund: grundVon(b, bekannt, konten.length), artikel: f.artikel, seite: f.seite, ...(f.teil ? { teil: f.teil } : {}) };
@@ -205,7 +214,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       const alle = new Set(ids); for (const id of ids) { const h2 = haelfte(akte, satz(id)); if (h2 && !vomAuszug(h2)) alle.add(h2.id); } // was der Auszug belegt, bleibt
       for (const id of alle) satz(id).status = "archiviert"; return [...alle];
     }),
-    zurueck: (ids: string[]) => schreiben("Buchung zurückgeholt", ({ akte, jetzt }) => { for (const r of akte.records) if (ids.includes(r.id)) { r.status = "aktiv"; r.updatedAt = jetzt; } }),
+    zurueck: (ids: string[]) => schreiben("Buchung zurückgeholt", ({ akte, jetzt }) => { for (const r of akte.records) if (ids.includes(r.id)) { r.status = "aktiv"; r.updatedAt = jetzt; delete r.data.aufgegangen; delete r.data.vonHand; } }),
     // ---------- Fächer ----------
     faecherReihe: (ids: string[]) => schreiben("Fächer geordnet", ({ buch }) => { const p = new Map(ids.map((x, i) => [x, i])); buch.faecher = buch.faecher.map((f, i) => ({ f, i })).sort((a, b) => (p.get(a.f.id) ?? 1000 + a.i) - (p.get(b.f.id) ?? 1000 + b.i)).map((x) => x.f); }),
     fachSpeichern: (e: { id?: string; name: string; grenzeCent: number | null; ziel?: string }) => schreiben(e.id ? "Fach geändert" : "Fach angelegt", ({ buch }) => {
@@ -269,15 +278,17 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     },
     /** „Gehört das zusammen?“ – Ja: eine Buchung (die vom Auszug bleibt, Bon und Fach wandern mit). Nein: beide bleiben. */
     zusammen: (id: string, andere: string, ja: boolean) => schreiben(ja ? "Zwei Buchungen zusammengeführt" : "Zwei verschiedene Buchungen", ({ akte, satz, verknuepfen }) => {
-      let a = satz(id); delete a.data.vielleicht; if (!ja) return;
+      let a = satz(id); delete a.data.vielleicht; if (!ja) { const x = akte.records.find((y) => y.id === andere)?.data.gid; if (x) a.data.zwei = [...new Set([...(Array.isArray(a.data.zwei) ? a.data.zwei : []), `z:${x}`])].sort(); return; } // `zwei`: der Abgleich legt die beiden nie zusammen
       if (andere.startsWith("regel:")) { a.data.regel = andere.slice(6); return; }
       let b = satz(andere); if (b.source === "Kontoauszug" && a.source !== "Kontoauszug") [a, b] = [b, a]; // die Zeile vom Auszug bleibt, sonst käme sie beim nächsten Einlesen wieder
       if (b.source !== "Kontoauszug" && a.source === "Kontoauszug") { a.data.gebucht = a.data.am; a.data.am = b.data.am; } // Tag des Einkaufs
       if (b.data.zurKasse && !a.data.zurKasse) { a.data.zurKasse = true; a.data.paar = b.data.paar; }
+      // Zwei Abhebungen werden eine: auch im Bargeld bleibt nur eine Hälfte
+      else if (b.data.paar && b.data.paar !== a.data.paar) { const ha = haelfte(akte, a), hb = haelfte(akte, b); if (!ha) a.data.paar = b.data.paar; else if (hb) { hb.status = "archiviert"; hb.updatedAt = a.updatedAt; Object.assign(hb.data, { aufgegangen: `z:${ha.data.gid}`, vonHand: 1 }); } }
       if (b.data.regel && !a.data.regel) a.data.regel = b.data.regel;
       if (b.data.fach && !a.data.fach) a.data.fach = b.data.fach; if (b.data.title && !/^(?:ausgabe|einkauf|einnahme)$/i.test(String(b.data.title))) { a.data.bankText = a.data.title; a.data.title = b.data.title; }
       for (const k of ["artikel", "teil", "seite"]) if (b.data[k] !== undefined && a.data[k] === undefined) a.data[k] = b.data[k];
-      for (const r of akte.relations.filter((y) => y.fromId === b.id && y.toType === "document")) verknuepfen(a.id, r.toId, r.relationType); b.status = "archiviert";
+      for (const r of akte.relations.filter((y) => y.fromId === b.id && y.toType === "document")) verknuepfen(a.id, r.toId, r.relationType); b.status = "archiviert"; Object.assign(b.data, { aufgegangen: `z:${a.data.gid}`, vonHand: 1 }); // sonst sähe es für den Abgleich aus wie herausgenommen
     }),
     // ---------- Bons ----------
     async bonLesen(f: File) { let t = /^text\//.test(f.type) ? await f.text() : ""; if (!t) { t = await o.pdfZeilen(f).catch(() => ""); if (t.replace(/\s/g, "").length < 20) t = (await o.textLesen(f)).text || ""; }
@@ -316,6 +327,9 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       return schreiben("Kartenzahlungen gemeldet", (h) => { const { akte, buch, neu, satz, buchungen } = h, da = new Set(akte.records.map((r) => String(r.data.meldung || "")).filter(Boolean)); // auch herausgenommene: sie kommen nicht wieder
         const merken = (id: string, m: Roh, laden: string) => Object.assign(satz(id).data, { meldung: m.id, gemeldet: laden, gemeldetUm: m.zeit });
         for (const m of [...l].sort((a, b) => a.zeit - b.zeit)) { if (da.has(m.id)) continue; const z = meldungLesen(m); if (!z) { aus.unklar++; continue; } if (z.tag < buch.start!.am) continue; da.add(m.id); const laden = z.laden || "Kartenzahlung";
+          // Das andere Gerät hat diese Zahlung schon gemeldet, hier kommt dieselbe Mitteilung noch einmal an: ein Einkauf, keine Frage
+          const drueben = nochmal(z, m.zeit, buchungen().filter((b) => b.wo === konto && b.cent < 0 && b.meldung && !satz(b.id).data.meldung).map((b) => { const d = satz(b.id).data; return { id: b.id, am: b.am, cent: b.cent, laden: String(d.gemeldet ?? ""), zeit: Number(d.gemeldetUm) || 0 }; }));
+          if (drueben) { satz(drueben).data.meldung = m.id; aus.angehaengt++; continue; }
           const frage = Object.entries(buch.offen).filter(([k, f]) => !buch.gesehen[k] && f.bon.cent === z.cent && !f.bon.rueckgabe && (f.bon.zahlart === "" || f.bon.zahlart === "karte") && (!f.bon.tag || Math.abs(tageZwischen(f.bon.tag, z.tag)) <= 1));
           // Dieselbe Zahlung war schon gemeldet? Dann nie still zählen und nie still weglassen: sie kommt dazu und die App fragt „Gehört das zusammen?“
           const schon = nochmal(z, m.zeit, buchungen().filter((b) => b.wo === konto && b.cent < 0 && b.meldung).map((b) => { const d = satz(b.id).data; return { id: b.id, am: b.am, cent: b.cent, laden: d.gemeldet === undefined ? b.gegen || b.titel : String(d.gemeldet), zeit: Number(d.gemeldetUm) || 0 }; }));
@@ -346,19 +360,31 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     /** Bon zählen (Schlüssel: Unterlage, im Stapel „Unterlage#Nummer“). */
     bonZaehlen: (schl: string, e: { cent: number; wo: string; titel: string; am: string; fach?: string; artikel?: Artikel[] }) => schreiben("Bon gezählt", (h) => zaehlen(h, schl, e)),
     bonNicht: (schl: string, an = true) => schreiben(an ? "Bon nur abgelegt" : "Bon wieder offen", ({ buch }) => { if (an) buch.gesehen[schl] = "nein"; else delete buch.gesehen[schl]; }),
+    // ---------- Handy und Tablet abgleichen (0.9.75; Netz und Schlüssel in src/abgleich.ts) ----------
+    /** Eine Runde: was hier geändert wurde, bekommt seine Zeit; was die anderen Geräte haben, kommt dazu; das Ergebnis geht in einem Schreiben ins Register. Geschrieben wird nur, wenn sich hier etwas ändert.
+     *  `erst`: dieses Gerät kommt gerade dazu – bei Fächern und Gelerntem gilt im Zweifel das andere. */
+    async abgleichen(heft: Heft, geraet: string, fern: Heft[], erst = false, leeren = false, stand = 0): Promise<{ heft: Heft; neu: number; anders: boolean; stand: number }> {
+      // Ein älteres Register als beim letzten Mal (aus einer Registersicherung zurückgeholt): seine alten Werte sind keine neuen Änderungen, es holt nur auf
+      const rechnen = (akte: Akte, buch: Buch, alt: boolean) => { const h = structuredClone(heft), flach = flachAus(akte.records, akte.relations, buch, h, geraet), jetzt = Date.now(), zeit = new Map(akte.records.filter((r) => r.data.gid).map((r) => [`${r.recordType === "payment" ? "z" : "k"}:${r.data.gid}`, Date.parse(r.updatedAt) || jetzt])), buchZeit = Date.parse(akte.records.find((r) => r.id === buch.id)?.updatedAt || "") || jetzt;
+        heftMerken(h, alt ? Object.fromEntries(Object.entries(flach).filter(([id]) => !heft[id])) : flach, geraet, (id) => Math.min(jetzt, zeit.get(id) ?? (erst ? 1 : buchZeit))); for (const f of fern) mischen(h, f); zwillinge(h, geraet, jetzt); return { h, flach }; };
+      const { akte: roh, revision } = await akteFuerAbgleich(await browserVault()), akte = roh as unknown as Akte;
+      if (!leeren && !gidFehlt(akte.records)) { const buch = buchAus(akte.records), { h, flach } = rechnen(akte, buch, revision < stand); if (!aendertHier(akte as never, buch, h, flach)) return { heft: h, neu: 0, anders: false, stand: revision }; }
+      return schreiben(fern.length ? "Mit dem anderen Gerät abgeglichen" : "Für den Abgleich vorbereitet", (x) => {
+        if (leeren) leerMachen(x); // in demselben Schreiben: das eigene Buch ist nie weg, ohne dass das andere schon dasteht
+        gidSetzen(x.akte, x.buch); const { h, flach } = rechnen(x.akte, x.buch, revision < stand), frisch = anwenden(x as never, h, flach);
+        // „Wie bezahlt?“ zu einem Bon hier: das andere Gerät hat die Zahlung inzwischen gemeldet
+        for (const [k, f] of Object.entries(x.buch.offen)) { if (x.buch.gesehen[k] || f.bon.cent === null || !f.bon.tag || f.bon.rueckgabe || f.bon.zahlart === "bar" || f.bon.zahlart === "gemischt") continue; const da = x.buchungen().filter((b) => b.meldung && !mitBon(b) && b.cent < 0), m = zurMeldung({ cent: f.bon.cent, laden: f.titel, tag: f.bon.tag }, da.map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` }))), y = da.find((b) => b.id === m.id); if (y) zaehlen(x, k, { cent: -f.bon.cent, wo: y.wo, titel: f.titel, am: f.bon.tag }); }
+        return { heft: h, neu: frisch.length, anders: true, stand: revision + 1 }; // so steht das Register nach diesem Schreiben
+      });
+    },
     // ---------- Neu anfangen, hinaus ----------
     /** Leert Buchungen, Stände und Regelmäßiges. Fächer und Gelerntes bleiben, Bons und Auszüge bleiben in der Akte. Gibt zurück, was für „Rückgängig“ nötig ist. */
-    neuAnfangen: () => schreiben("Portemonnaie neu angefangen", ({ akte, buch, jetzt }) => {
-      const ids = akte.records.filter((r) => lebt(r) && ((r.recordType === "payment" && (r.data.portemonnaie || r.data.bank)) || (r.recordType === "object" && r.data.bankkonto))).map((r) => r.id);
-      for (const r of akte.records) if (ids.includes(r.id)) { r.status = "archiviert"; r.updatedAt = jetzt; }
-      const alt = { regelmaessig: buch.regelmaessig, weg: buch.weg, anker: buch.anker, start: buch.start, gesehen: buch.gesehen, offen: buch.offen };
-      Object.assign(buch, { regelmaessig: [], weg: [], anker: {}, start: null, gesehen: {}, offen: {} }); return { ids, alt };
-    }),
+    neuAnfangen: () => schreiben("Portemonnaie neu angefangen", leerMachen),
     neuAnfangenZurueck: (z: { ids: string[]; alt: Pick<Buch, "regelmaessig" | "weg" | "anker" | "start" | "gesehen" | "offen"> }) => schreiben("Neuanfang zurückgenommen", ({ akte, buch, jetzt }) => { for (const r of akte.records) if (z.ids.includes(r.id)) { r.status = "aktiv"; r.updatedAt = jetzt; } Object.assign(buch, z.alt); }),
     /** Monatsdatei für BookLedgerPro (Fassung 1). Geschätztes geht nie hinaus; ein nachgetragener Stand steht als eigener Posten darin, damit Anfang und Ende aufgehen. */
     monatsdatei(l: Lesung, monat: string) {
       const vor = letzterTag(monatPlus(monat, -1)), fach = (wo: string, start: number) => { const a = l.buch.anker[wo] || [];
-        return { anfangCent: standAm(l.echte, wo, a, vor, start), posten: [...l.echte.filter((b) => b.wo === wo && monatVon(b.am) === monat).map((b) => ({ id: b.id, datum: b.am, cent: Math.abs(b.cent), richtung: b.cent > 0 ? "ein" : "aus", text: b.titel, gegen: b.gegen, wofuer: b.wofuer, beleg: b.bon ? "Bon in der Akte" : "", ...(wo === BAR ? { vomKonto: b.umbuchung } : { zurKasse: b.umbuchung }) })),
+        return { anfangCent: standAm(l.echte, wo, a, vor, start), posten: [...l.echte.filter((b) => b.wo === wo && monatVon(b.am) === monat).map((b) => ({ id: b.id, datum: b.am, cent: Math.abs(b.cent), richtung: b.cent > 0 ? "ein" : "aus", text: b.titel, gegen: b.gegen, wofuer: b.wofuer, beleg: mitBon(b) ? "Bon in der Akte" : "", ...(wo === BAR ? { vomKonto: b.umbuchung } : { zurKasse: b.umbuchung }) })),
           ...nichtZugeordnet(l.echte, wo, a).filter((r) => monatVon(r.am) === monat).map((r) => ({ id: `rest-${r.am}`, datum: r.am, cent: Math.abs(r.cent), richtung: r.cent > 0 ? "ein" : "aus", text: "Nicht zugeordnet (Stand nachgetragen)" }))] }; };
       return baueMonatsdatei({ monat, quelle: "private-akte", faecher: [{ fach: "bargeld", name: "Bargeld", ...fach(BAR, 0) }, ...l.konten.map((k) => ({ fach: "bank", name: k.name, bank: k.bank, iban: k.iban, ...fach(k.id, k.anfangCent) }))] });
     },

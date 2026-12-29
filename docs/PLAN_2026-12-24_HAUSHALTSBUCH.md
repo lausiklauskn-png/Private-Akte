@@ -16,12 +16,14 @@ jede weitere Runde braucht ihr eigenes. Alle Beispiele und Prüfdaten sind erfun
 ## Runden (je App höchstens eine Fassung je Runde)
 
 1. **Haushaltsbuch und Bons** (Private Akte 0.9.69): Übersicht, Buchungen, Konto; Fächer; geschätzter Start; Regelmäßiges; Stand nachtragen; bar oder Karte; Bons aus allen Wegen innerhalb der Akte.
-2. **Bankmeldungen, Handy und Tablet** (Mitlesen auf einem Gerät ist gebaut, Zweig `claude/pa-bankmeldungen`; Briefkasten offen): Meldungen der Bank-App mitlesen (nur die gewählte App, alles andere sofort verworfen), Abgleich mit dem Bon, „Briefkasten“ auf dem eigenen Server.
+2. ✓ **Bankmeldungen, Handy und Tablet**: Mitteilungen der Bank-App mitlesen (0.9.70), Abgleich über den Briefkasten in Datei-Post (0.9.75).
 3. **Rezepte und Einkaufsliste** (Rezeptbuch, Mixarium) über denselben Briefkasten, danach das „Geheimfach“ zum Teilen von Rezepten mit einer vertrauten Person.
 4. **Was habe ich gekauft** (Artikel, Stapel, mehrere Bons je Seite, Prüfcode und Preisvergleich der eigenen Einkäufe sind gebaut, Zweig `claude/pa-haushaltsbuch-2`; Rest nach Runde 3): Artikel mit Anzahl und Preis, Stapel und mehrere Bons je Scanseite im Hintergrund, Prüfcode auf dem Bon, Bon hakt die Einkaufsliste ab, Preisvergleich nur wenn beide wollen.
 5. **Kontoauszug:** Bildschirmfotos und PDF der Bank lesen, Geschätztes durch Echtes ersetzen.
 6. **Andere Apps:** Ziel „Private Akte“ in Workflow PDF Pro, nur als geschäftlich Markiertes an BookLedgerPro.
-7. **Familienakte**, wenn es sich in der Privaten Akte bewährt hat. Der Rechenteil `src/haushalt/` hat darum keine App-Namen und keine Oberfläche.
+7. **Familienakte** (vorgezogen, Klaus 29.12.2026, gleich nach 0.9.75, Fassung 2.28.149 dort): dasselbe Portemonnaie „in derselben Art und Weise wie in Privatakte, nur über Familienakte Design“, ganze Seite, × oder Zurück
+   schließt. Strich-Symbol oben in der Menüleiste, frei verschiebbar in die Navi-Leiste oder die einklappbare Menüleiste (über das vorhandene Verschieben dort). Quelle des Rechenteils bleibt `src/haushalt/` hier,
+   dort mit Pin. Dazu „Monat an BookLedgerPro geben“ über den vorhandenen Weg der Familienakte. Erst abzweigen, wenn HS-NEU den Stand nach 2.28.148 nennt. Offen bei Klaus: ob beide Portemonnaies verbunden werden sollen.
 
 ## Merkposten für die nächsten Runden
 

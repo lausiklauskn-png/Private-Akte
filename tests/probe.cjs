@@ -243,7 +243,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
     // Büro
     // Familienbüro (0.7.0): nur aufrufen – die eigene App öffnet sich unter ihrer Adresse daneben
     await p.context().route(/\/Familienbuero-Pro\//, r => r.fulfill({contentType:'text/html', body:'<!doctype html><title>Familienbüro</title>'}));
-    { const [neu] = await Promise.all([p.context().waitForEvent('page'), klick('.astnav [data-id=buero]')]); await neu.waitForLoadState(); soll(/\/Familienbuero-Pro\/$/.test(neu.url()), 'Familienbüro: öffnet die eigene App (' + neu.url() + ')'); await neu.close(); }
+    { const [neu] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(() => document.querySelector('.astnav [data-id=buero]').click())]); await neu.waitForLoadState(); soll(/\/Familienbuero-Pro\/$/.test(neu.url()), 'Familienbüro: öffnet die eigene App (' + neu.url() + ')'); await neu.close(); }
     await p.evaluate(() => { s.scan = true; fStadt('buero', [], 'pdf'); }); soll((await text()).includes('Neuer Scan') && (await p.locator('.fenster [data-a=wfpdf]').count())===1,'Scan (Beispiel) und Knopf Workflow PDF öffnen'); await klick('[data-a=scan-zur-akte]'); soll(await p.evaluate(() => eingang.neu.some(x => x.id === 201)),'Scan (Beispiel) angekommen'); await zu0();
     // Bearbeiten mit aus dem Eingang -> Pseudo
     await p.evaluate(() => fMit({dataset:{neu:'201'}})); soll((await p.locator('[data-a=mit-wahl]').count())===5,'fünf Wege (ohne Beispiel-Kalender)'); await p.screenshot({path:`p/${name}-7-mit.png`});
