@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const GEGEN = process.env.GEGEN || '', w = fileURLToPath(new URL('..', import.meta.url));
-const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/lage.ts'; export * from './src/haushalt/naht.ts'; export * from './src/haushalt/firma.ts'; export * from './src/haushalt/meldung.ts'; export * from './src/haushalt/meldung-filter.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
+const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/lage.ts'; export * from './src/haushalt/monat.ts'; export * from './src/haushalt/naht.ts'; export * from './src/haushalt/firma.ts'; export * from './src/haushalt/meldung.ts'; export * from './src/haushalt/meldung-filter.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
 const H = { ...(await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))) };
 let gruen = 0; const rot = [];
 const soll = (ok, was) => { if (ok) gruen++; else { rot.push(was); console.log('🔴', was); } };
@@ -129,4 +129,17 @@ gleich(H.codeLesen(code('5.13:Unbar:EUR'))?.zahlart, 'karte', 'Prüfcode: Karte'
   const n = (z, um, x) => H.nochmal({ cent: 500, laden: 'IMBISS', tag: '2026-12-24', genau: true, ...z }, um, [{ id: 'a', am: '2026-12-24', cent: -500, laden: 'IMBISS', zeit: 1000, ...x }]), T = 3600000;
   gleich([n({}, 9e8), n({ cent: 501 }, 1000), n({ laden: 'KIOSK' }, 1000), n({ laden: '' }, 1000), n({ tag: '2026-12-25' }, 1000), n({ tag: '2026-12-25', genau: false }, 1000 + 2 * T), n({ tag: '2026-12-25', genau: false }, 1000 + 20 * T)], ['a', null, null, 'a', null, 'a', null], 'noch einmal gemeldet: gleicher Laden, Betrag und Tag, über Mitternacht nur ohne eigenen Tag'); }
 
+// ---------- Monat übergeben (0.9.80): Steuer nur, soweit sie auf dem Bon steht ----------
+{ const art = [['Milch', 129, 'B'], ['Kaffee', 599, 'B'], ['Stifte', 499, 'A'], ['Tuecher', 129, 'A']], zu = (wahl, l = art) => l.map(([n, c]) => ({ n, a: 1, c, ...(wahl.includes(n) ? { f: 1 } : {}) })), summe = w => art.filter(x => w.includes(x[0])).reduce((a, x) => a + x[1], 0);
+  const kopf = 'MARKT BEISPIEL\nMilch 1,29 B\nKaffee 5,99 B\nStifte 4,99 A\nTuecher 1,29 A\nSUMME EUR 13,56\n', block = 'A 19,00% 5,28 1,00 6,28\nB 7,00% 6,80 0,48 7,28\n', st = (t, w, l) => H.steuerVomBon(t, 1356, l || zu(w), summe(w));
+  gleich(st(kopf + block, ['Milch', 'Kaffee', 'Stifte', 'Tuecher']), [{ satz: 19, bruttoCent: 628 }, { satz: 7, bruttoCent: 728 }], 'ganzer Bon: beide Sätze aus dem Steuerblock');
+  gleich(st(kopf + block, ['Kaffee', 'Stifte']), [{ satz: 19, bruttoCent: 499 }, { satz: 7, bruttoCent: 599 }], 'ein Teil: je Artikel über das Zeichen am Betrag');
+  gleich(st(kopf + block, ['Milch']), [{ satz: 7, bruttoCent: 129 }], 'gleicher Betrag, anderer Satz: der Name entscheidet');
+  gleich(st(kopf + 'MwSt 19% 1,00 Netto 5,28 Brutto 6,28\nMwSt 7% 0,48 Netto 6,80 Brutto 7,28', ['Kaffee']), null, 'ohne Zeichen am Steuerblock lässt sich ein Teil nicht zuordnen');
+  gleich(st(kopf + 'A 19,00% 5,28 1,00 6,28\n', ['Kaffee']), null, 'fehlt ein Satz im Block, gibt es keine Angabe');
+  gleich(st(kopf, ['Kaffee']), null, 'kein Steuerblock, keine Angabe');
+  gleich(st(kopf.replace('Kaffee 5,99 B', 'Kaffee 5,99 A') + block, ['Kaffee']), null, 'Zeichen und Block passen nicht zusammen: keine Angabe');
+  gleich(H.steuerVomBon('KIOSK\nStifte 11,90\nSUMME 11,90\n19% MwSt 1,90', 1190, zu([], [['Stifte', 1190]]).map(x => ({ ...x, f: 1 })), 1190), [{ satz: 19, bruttoCent: 1190 }], 'ein Satz, nur die Steuer gedruckt');
+  gleich(H.steuerVomBon('KIOSK\nStifte 11,90\nSUMME 11,90\n19% MwSt 1,30', 1190, [], 1190), null, 'verlesene Steuer: keine Angabe');
+  const d = H.firmaDatei('2026-12', [{ gid: 'b', datum: '2026-12-09', cent: 5, gesamtCent: 9, text: 'x', wo: 'bank' }, { gid: 'a', datum: '2026-12-02', cent: 7, gesamtCent: 7, text: 'y', wo: 'bargeld' }], 'jetzt'); gleich([d.art, d.fassung, d.summeCent, d.posten.map(x => x.gid)], ['portemonnaie-firma', 1, 12, ['a', 'b']], 'Firmendatei: eigene Art, nach Tag, Summe'); }
 console.log(`${rot.length ? '🔴' : '🟢'} einkauf-rechnen: ${gruen} grün, ${rot.length} rot`); process.exit(rot.length ? 1 : 0);

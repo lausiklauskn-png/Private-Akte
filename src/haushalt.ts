@@ -445,6 +445,11 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     /** Leert Buchungen, Stände und Regelmäßiges. Fächer und Gelerntes bleiben, Bons und Auszüge bleiben in der Akte. Gibt zurück, was für „Rückgängig“ nötig ist. */
     neuAnfangen: () => schreiben("Portemonnaie neu angefangen", leerMachen),
     neuAnfangenZurueck: (z: { ids: string[]; alt: Pick<Buch, "regelmaessig" | "weg" | "anker" | "start" | "gesehen" | "offen"> }) => schreiben("Neuanfang zurückgenommen", ({ akte, buch, jetzt }) => { for (const r of akte.records) if (z.ids.includes(r.id)) { r.status = "aktiv"; r.updatedAt = jetzt; } neuanfangZurueck(buch as never, z.alt as never); }),
+    /** Kennung je Buchung, auf allen Geräten dieselbe. Geschrieben wird nur, wenn eine fehlt. */
+    async gids(): Promise<Record<string, string>> {
+      const lies = async () => (await akteFuerAbgleich(await browserVault())).akte as unknown as Akte; let a = await lies(); if (gidFehlt(a.records)) { await schreiben("Kennungen vergeben", ({ akte, buch }) => gidSetzen(akte, buch)); a = await lies(); }
+      return Object.fromEntries(a.records.filter((r) => r.recordType === "payment" && lebt(r) && r.data.gid).map((r) => [r.id, String(r.data.gid)]));
+    },
     /** Monatsdatei für BookLedgerPro (Fassung 1). Geschätztes geht nie hinaus; ein nachgetragener Stand steht als eigener Posten darin, damit Anfang und Ende aufgehen. */
     monatsdatei(l: Lesung, monat: string) {
       const vor = letzterTag(monatPlus(monat, -1)), fach = (wo: string, start: number) => { const a = l.buch.anker[wo] || [];

@@ -612,7 +612,7 @@ function woLiegtWas(){
   </div>
   <div class="wo unten">
    <div class="wokasten klein" data-wo="sicherung"><h3><button class="wotitel" data-a="sicherung">Sicherung</button><button class="wominiknopf hell" data-a="sicherung" aria-label="Tresor & Sicherung" data-tipp="Tresor & Sicherung">${ic('schild')}</button></h3><p>Eine Kopie des ganzen Tresors an einem zweiten Ort. Ein Speicher heißt: eine Sicherung reicht.</p></div>
-   <div class="wokasten klein aussen" data-wo="aussen"><h3>Nach außen</h3><p>Nur ein Weg: das Portemonnaie gibt den Monat als Datei an BookLedgerPro. <span class="woweg"><button class="wominiknopf" style="--a:${WERKFARBE.geld[0]};--b:${WERKFARBE.geld[1]}" data-a="stadt" data-id="geld" aria-label="Portemonnaie" data-tipp="Portemonnaie">${ic('geld')}</button><i aria-hidden="true">→</i><button class="woziel" data-a="hinaus-info">BookLedgerPro</button></span> Sonst verlässt nichts den Tresor.</p></div>
+   <div class="wokasten klein aussen" data-wo="aussen"><h3>Nach außen</h3><p>Das Portemonnaie gibt den Monat an BookLedgerPro oder die Familienakte, nur auf deinen Tipp. <span class="woweg"><button class="wominiknopf" style="--a:${WERKFARBE.geld[0]};--b:${WERKFARBE.geld[1]}" data-a="stadt" data-id="geld" aria-label="Portemonnaie" data-tipp="Portemonnaie">${ic('geld')}</button><i aria-hidden="true">→</i><button class="woziel" data-a="hinaus-info">BookLedgerPro</button></span> Sonst verlässt nichts den Tresor.</p></div>
   </div></div>`;
 }
 function vBaum(){
@@ -704,7 +704,7 @@ function buero(){
 }
 /* Portemonnaie, echt (0.7.0): Geld rein / Geld raus, im Tresor (`T().geld`). Rechnen mit den Bausteinen aus BookLedgerPro (Klon mit Pin).
    Bon fotografieren: das Foto wird eine Unterlage, der Betrag wird vom Bon gelesen und nur vorgeschlagen. */
-const pm = { liste:null, monat:(d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)(new Date()), gegeben:{}, konten:null, konto:'', lesen:null, kontoNeu:false };
+const pm = { liste:null, monat:(d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)(new Date()), konten:null, konto:'', lesen:null, kontoNeu:false };
 const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const monatName = m => `${MONATE[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
 const monatPlus = (m, n) => { const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -1042,11 +1042,7 @@ const A = {
  'pm-tabelle': () => {
    const zeilen = H().csv(hb.l, pm.monat); geben(new Blob(['\ufeff' + zeilen], {type:'text/csv'}), `portemonnaie-${pm.monat}.csv`).catch(err => toast(fehlerText(err))); },
  'bon-start': () => { menueZu(); fStadt('geld'); },
- 'an-bookledger': () => {
-   const b = H(), datei = b.monatsdatei(hb.l, pm.monat);
-   geben(new Blob([JSON.stringify(datei, null, 1)], {type:'application/json'}), b.monatsdateiName(pm.monat)).catch(err => toast(fehlerText(err)));
-   pm.gegeben[pm.monat] = true; stadtNeu(); toast(`${monatName(pm.monat)} liegt als Datei für BookLedgerPro bereit.`); },
- 'hinaus-info': () => { fStadt('geld'); toast('Der Weg nach außen: „An BookLedgerPro geben“ unten im Portemonnaie.'); },
+ 'hinaus-info': () => { fStadt('geld'); toast('Der Weg nach außen: im Portemonnaie hinter ☰ › „Monat übergeben“.'); },
  scan: () => { menueZu(); fRahmen('wfpdf', 'scan=1&von=PrivateAkte'); },
  'scan-zur-akte': () => { s.scan = false; neuInEingang('Scan vom '+datum(HEUTE),'PDF','ich','Sonstiges','Workflow PDF'); },
  'neu-buero': e => neuInEingang(e.dataset.titel, e.dataset.art, 'ich', 'Sonstiges', 'Familienbüro'),
@@ -3161,7 +3157,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
   const knopf = f.querySelector('button[type=submit]'); knopf.disabled = true; knopf.textContent = 'Wird geleert …';
   try {
     rahmenAbraeumen(); if (rahmenAlt) await rahmenAlt; rahmen.was = null; const teile = [];
-    if (f.akte.checked) { angefangenWeg(); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
+    if (f.akte.checked) { angefangenWeg(); localStorage.removeItem('pa_pm_gegeben'); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
     if (f.kalender.checked) { const n = await T().kalender.leeren(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); const g = $('glocke'); if (g) g.contentWindow.location.reload(); }
     if (f.wfpdf.checked) { await dbWeg('PrivateAkteWFPDF1'); for (const k of Object.keys(localStorage)) if (k.startsWith('pa_wfpdf_')) localStorage.removeItem(k); teile.push('Workflow PDF geleert'); }
     if (f.organizer.checked) { await organizerBriefeWeg(); const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }

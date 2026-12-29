@@ -95,7 +95,7 @@ jobs:
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
-        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bon-foto-0980.cjs && node tests/bon-pruefen-0980.cjs && node tests/bon-lang-0980.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs && node tests/portemonnaie-ruhig-0979.cjs
+        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bon-foto-0980.cjs && node tests/bon-pruefen-0980.cjs && node tests/bon-lang-0980.cjs && node tests/monat-0980.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs && node tests/portemonnaie-ruhig-0979.cjs
       - name: Handy und Tablet abgleichen – zwei Browser über den echten Briefkasten, hinaus geht nur Verschlüsseltes
         run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs
       - name: Kein Strich geht verloren
@@ -195,6 +195,7 @@ jobs:
           node tests/gegenprobe.mjs bon-foto-0980 1 2 || s=1
           NUR=360 node tests/gegenprobe.mjs bon-pruefen-0980 1 2 3 || s=1
           NUR=360 node tests/gegenprobe.mjs bon-lang-0980 1 2 3 || s=1
+          NUR=360 node tests/gegenprobe.mjs monat-0980 1 2 3 || s=1
           node tests/gegenprobe.mjs bankmeldung-0970 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs abgleich-0975 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs liste-0977 1 2 3 4 5 || s=1
