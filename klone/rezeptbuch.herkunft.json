@@ -1,8 +1,8 @@
 {
  "name": "rezeptbuch",
  "quelle": "https://github.com/lausiklauskn-png/mein-rezeptbuch",
- "commit": "445e14c5a1b72712587d0b890b6afe3d414d667b",
- "standVom": "2026-12-29T15:37:59+01:00",
+ "commit": "31bffc9a2cf6692e8f0b209f68530bd15e443df9",
+ "standVom": "2026-12-29T16:23:43+00:00",
  "auswahl": [
   "LICENSE",
   "kern/import/bon.mjs",
@@ -20,17 +20,17 @@
   "kern/abgleich/kueche.mjs"
  ],
  "anzahl": 14,
- "bytes": 157667,
+ "bytes": 161116,
  "ordner": {
   "(Dateien oben)": 1,
   "kern/": 13
  },
  "dateien": {
   "LICENSE": "a69fdc8873317c5e79170b1bb0139b2c7915352f500bdd409c8b28cc27c5fdb4",
-  "kern/abgleich/abgleich.mjs": "2fe16db6d8f8f128ff07614ee0aeeb01d26d3ab2a574c844795f5fcd4cbe53ac",
-  "kern/abgleich/briefkasten.mjs": "13f89598768ac42024c47f31deffca4614d429be3e481175cf2914ff30d9647b",
+  "kern/abgleich/abgleich.mjs": "ba46a7155cf68c17edd9df6f8b2c28c47a67e590b6bb30d3af1d1836374d9c6c",
+  "kern/abgleich/briefkasten.mjs": "79a32d04297296d8529ac69c2638e438e47118c566503fbc03cc3c51910e501a",
   "kern/abgleich/gleich.mjs": "bf36747a041172c6fee7b8277df2272e057c311522a2aa37d9cd9a643f7872cd",
-  "kern/abgleich/kueche.mjs": "028ab6562c1b1321f36b355e4574cade63e49b2ef20861a30eb23ff8195d8a4b",
+  "kern/abgleich/kueche.mjs": "8f679b73490f861e2dba5979cc72cbc42f7a4c95cd29131dee0df9cd50195cf1",
   "kern/import/bon.mjs": "f422b2373d78a22f58e82e42ee5a4c3b9bcf4c30d6b20176c873917ae7506cc3",
   "kern/modell/einkauf.mjs": "46fa09ae2181cfabd8ab59424b4302750cdabbedf2516feb14b525b97efd8d4f",
   "kern/modell/kosten.mjs": "abe73da8e3280224c9e31caa60f00fcbf6bd641e5e7ff72f19d749b957de50b4",

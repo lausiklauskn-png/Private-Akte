@@ -128,7 +128,7 @@ function hbListeKarte(){
   const g = hb.li; if (!EL() || !g?.l) return ''; const karte = x => `<div class="karte hb-karte" id="hb-liste">${`<b>Einkaufsliste abhaken</b>${infoI(HB_LISTE_INFO, 'liste')}`}${x}</div>`, zu = '<button class="knopf hell" type="button" data-a="hb-liste-zu">Abbrechen</button>';
   if (g.schritt === 'warten') return karte(`<p data-hb-liste="warten">Verbinde …</p><div class="reihe" style="margin:0">${zu}</div>`);
   if (g.schritt === 'pruefen') return karte(`<p style="margin:4px 0">Steht in Mein Rezeptbuch dieselbe Zahl?</p><p class="hb-ziffern" data-hb-pruefzahl>${esc(g.zahl)}</p><div class="reihe" style="margin:0"><button class="knopf pm-knopf" data-a="hb-liste-ja">Ja, dieselbe</button><button class="knopf hell" data-a="hb-liste-nein">Nein</button></div>`);
-  if (g.schritt === 'zahl') return karte(`<form class="felder hb-klein" data-form="hb-liste-zahl"><label>Vier Ziffern aus Mein Rezeptbuch${infoI('In Mein Rezeptbuch: Einstellungen › Sichern › „Mit anderen Geräten abgleichen“ › „Weiteres Gerät“ › „Nur die Einkaufsliste“.', 'liste-zahl')}<input class="feld" name="z" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label><div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit">Verbinden</button>${zu}</div></form>`);
+  if (g.schritt === 'zahl') return karte(`<form class="felder hb-klein" data-form="hb-liste-zahl"><label>Vier Ziffern aus Mein Rezeptbuch${infoI('In Mein Rezeptbuch: Einstellungen › Sichern › „Mit anderen Geräten abgleichen“ › „Weiteres Gerät“ › „Nur die Einkaufsliste“. Sind beide Apps auf demselben Handy, geht es dort ohne Ziffern: „Portemonnaie auf diesem Handy“ antippen.', 'liste-zahl')}<input class="feld" name="z" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label><div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit">Verbinden</button>${zu}</div></form>`);
   if (!g.l.an) return karte('<div class="reihe" style="margin:6px 0 0"><button class="knopf pm-knopf" data-a="hb-liste-dazu">Mit Mein Rezeptbuch verbinden</button></div>');
   return karte(`<p style="margin:4px 0" data-hb-liste="${g.l.fehler ? 'fehler' : 'an'}">Verbunden, ${hbZahlWort(g.l.offen.length, 'Sache', 'Sachen')} offen.<br><small style="color:${g.l.fehler ? 'var(--red)' : 'var(--muted)'}">${g.l.fehler ? esc(g.l.fehler) : ''}${g.l.zuletzt ? `${g.l.fehler ? ' Zuletzt' : 'Abgeglichen'} ${hbUhr(g.l.zuletzt)}.` : ''}</small></p><div class="hb-worte"><button class="hb-wort" data-a="hb-liste-jetzt">Jetzt abgleichen</button><button class="hb-wort" data-a="hb-liste-ende">Beenden</button></div>`);
 }
@@ -152,6 +152,18 @@ async function hbListe(still){
 }
 async function hbListeZurueck(schluessel, gelernt = []){ try { if (gelernt.length) await H().listeLernen(Object.fromEntries(gelernt.map(k => [k, null]))); const l = await EL().zurueck(schluessel); hb.meldung = { text:'Steht wieder offen auf der Liste.', knoepfe:[] }; hbListeNeu({ l }, true); } catch (e) { toast(fehlerText(e)); } }
 document.addEventListener('change', ev => { const i = ev.target.dataset?.hbListeAn; if (i !== undefined) hb.li.an = { ...hb.li.an, [i]:ev.target.checked }; });
+/* Verbinden ohne Ziffern (Klaus 29.12.2026, 0.9.78): Mein Rezeptbuch auf demselben Handy hat seine Einkaufsliste herübergereicht (Android, ListeAnnehmen). Hier ein „Ja“, dann läuft es wie mit den vier Ziffern. */
+async function hbAngebot(){
+  let a; try { a = await window.Capacitor.Plugins.PaListe.holen(); } catch { return; } if (!a?.liste) return;
+  for (let i = 0; i < 300 && (echt.liste === null || !EL()); i++) await new Promise(ja => setTimeout(ja, 200)); if (!EL()) return;
+  try { const da = await EL().kennt(a); if (da === 'gleich') { toast('Die Einkaufsliste ist schon verbunden.'); return void hbListe(); }
+    if (!await PAFrage('Einkaufsliste verbinden?', `Dein Portemonnaie hakt dann in Mein Rezeptbuch ab, was auf dem Bon steht.${da ? ' Die bisherige Verbindung endet.' : ''}`)) return;
+    const l = await EL().uebernehmen(a, 'Portemonnaie', await H().lesen()); hb.li = { l }; toast(l.fehler || `Verbunden, ${hbZahlWort(l.offen.length, 'Sache', 'Sachen')} offen.`);
+    if (!$('rahmenort').innerHTML && !window.PADok?.offen && (!$('fensterort').innerHTML || s.offen === 'geld')) { hb.tab = 'einkaeufe'; fStadt('geld'); await pmLaden(); }
+  } catch (e) { toast(fehlerText(e)); }
+}
+/* Dreifach nachgesehen (Ereignis, Zurückkehren, Start): abgeholt wird das Angebot trotzdem nur einmal */
+if (window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.PaListe) { window.Capacitor.Plugins.PaListe.addListener?.('da', () => void hbAngebot()); document.addEventListener('visibilitychange', () => { if (!document.hidden) void hbAngebot(); }); setTimeout(hbAngebot); }
 addEventListener('online', () => { if (hb.li?.l?.an) void hbListe(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && hb.li?.l?.an) void hbListe(true); });
 
 /* ---------- Ansicht ---------- */

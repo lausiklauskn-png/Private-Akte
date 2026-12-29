@@ -2976,17 +2976,20 @@ function fremdText(text){ const z = text.split('\n').map(t => ({t, m:T().fremd.o
   if (!z.some(x => x.m)) { let a = 0, b = z.length; while (a < b) { const m = (a + b) >> 1; if (T().fremd.offen(z.slice(0, m + 1).map(x => x.t).join('\n'))) b = m; else a = m + 1; } if (z[a]) z[a].m = true; }
   const ab = Math.max(0, z.findIndex(x => x.m)); let n = 0; const teil = z.filter((x, i) => i < ab || (n += x.t.length) < 20000);
   return teil.map(x => x.m ? `<mark>${esc(x.t)}</mark>` : esc(x.t)).join('\n') + (teil.length < z.length ? ' …' : ''); }
-function fremdFenster(text){ return new Promise(ok => {
-  const [titel, satz] = T().fremd.frage.split('\n\n'), vor = document.activeElement, n = document.createElement('div');
+function frageFenster(titel, satz, was, nein, ja, fokus){ return new Promise(ok => {
+  const vor = document.activeElement, n = document.createElement('div');
   fremd.antwort = ja => { try { if (vor && vor.isConnected) vor.focus({preventScroll:true}); } catch { /* war im Rahmen */ } ok(ja); };
   n.id = 'fremdfrage'; n.className = 'schleier'; n.innerHTML = `<div class="fenster" role="alertdialog" aria-modal="true" aria-labelledby="ff-titel" aria-describedby="ff-satz"><div class="fkopf"><h2 id="ff-titel">${esc(titel)}</h2></div>
-    <p id="ff-satz">${esc(satz)}</p><b class="ff-was">Das ginge hinaus:</b><pre tabindex="0">${fremdText(text)}</pre>
-    <div class="reihe"><button class="knopf" type="button" data-ff="nein">Nicht weitergeben</button><button class="knopf hell" type="button" data-ff="ja">Trotzdem weitergeben</button></div></div>`;
+    <p id="ff-satz">${esc(satz)}</p>${was}
+    <div class="reihe"><button class="knopf ${fokus === 'ja' ? 'hell' : ''}" type="button" data-ff="nein">${esc(nein)}</button><button class="knopf ${fokus === 'ja' ? '' : 'hell'}" type="button" data-ff="ja">${esc(ja)}</button></div></div>`;
   n.addEventListener('click', ev => { ev.stopPropagation(); const k = ev.target.closest('[data-ff]'); if (k) fremdZu(k.dataset.ff === 'ja'); else if (ev.target === n) fremdZu(false); });
   n.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); fremdZu(false); }
     if (ev.key === 'Tab') { const l = [...n.querySelectorAll('pre,button')], i = l.indexOf(document.activeElement); ev.preventDefault(); l[(i + (ev.shiftKey ? -1 : 1) + l.length) % l.length].focus(); } });
-  document.body.appendChild(n); n.querySelector('[data-ff=nein]').focus({preventScroll:true});
-  const feld = n.querySelector('pre'), marke = feld.querySelector('mark'); if (marke) feld.scrollTop = Math.max(0, marke.offsetTop - feld.offsetTop - 10); }); }
+  document.body.appendChild(n); n.querySelector(`[data-ff=${fokus}]`).focus({preventScroll:true});
+  const feld = n.querySelector('pre'), marke = feld?.querySelector('mark'); if (marke) feld.scrollTop = Math.max(0, marke.offsetTop - feld.offsetTop - 10); }); }
+const fremdFenster = text => { const [titel, satz] = T().fremd.frage.split('\n\n'); return frageFenster(titel, satz, `<b class="ff-was">Das ginge hinaus:</b><pre tabindex="0">${fremdText(text)}</pre>`, 'Nicht weitergeben', 'Trotzdem weitergeben', 'nein'); };
+/* Eine einfache Ja-Nein-Frage über allem, nacheinander mit der Sprachfrage (0.9.78). Esc, Zurück und daneben tippen heißen Nein. */
+window.PAFrage = (titel, satz) => { const lauf = fremd.reihe.then(() => frageFenster(titel, satz, '', 'Nein', 'Ja', 'ja')); fremd.reihe = lauf.catch(() => {}); return lauf; };
 window.PAFremdFrage = text => { const t = String(text || ''), lauf = fremd.reihe.then(async () => { if (!T()) return false; if (!T().fremd.offen(t)) return true; if (!await fremdFenster(t)) return false; T().fremd.erlauben(t); return true; });
   fremd.reihe = lauf.catch(() => {}); return lauf; };
 window.PrivateAkteRahmen = {

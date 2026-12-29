@@ -7,6 +7,7 @@
 import { abgleich as kernAbgleich } from "../klone/rezeptbuch/kern/abgleich/abgleich.mjs";
 import { liste as kernListe } from "../klone/rezeptbuch/kern/abgleich/kueche.mjs";
 import { lebt, offenAus } from "../klone/rezeptbuch/kern/abgleich/gleich.mjs";
+import { bund, serverForm, unhex } from "../klone/rezeptbuch/kern/abgleich/briefkasten.mjs";
 import { merkOeffnen, merkZugriff } from "./merk-db.ts";
 import { artikelSchluessel, type Artikel } from "./haushalt/artikel.ts";
 import { lernSchluessel, listeAbgleichen, zeilenAus, type Frage, type Gelernt, type Zeile } from "./haushalt/liste.ts";
@@ -18,6 +19,8 @@ type Zustand = { rezepte: never[]; einkauf: { posten?: never[]; eigene?: Array<{
 type Merk = { fertig: Record<string, { zeit: number; k: string[] }>; weg: string[]; treffer: Record<string, string[]> };
 type Buchung = { id: string; am: string; cent: number; umbuchung?: boolean; artikel?: Artikel[] };
 type Lesung = { echte: Buchung[]; buch: { liste: Gelernt; namen: Record<string, string> }; heute: string };
+/** Angebot aus Mein Rezeptbuch auf demselben Handy (ListeAnnehmen.java): Schlüssel der Liste und ihr Server. */
+export type Angebot = { v: number; liste: string; server: string };
 export type ListenLage = { an: boolean; zuletzt: number; fehler: string; geraete: string[]; offen: Array<{ name: string; menge: string }> };
 
 const SAETZE: Record<string, string> = { ziffern: "Bitte die vier Ziffern aus Mein Rezeptbuch eingeben.", raum: "Diese Zahl gilt nicht (mehr). Bitte in Mein Rezeptbuch eine neue holen.", abgebrochen: "Am anderen Gerät wurde abgebrochen.", unsicher: "Das hat nicht geklappt. Die Zahl muss aus Mein Rezeptbuch kommen.", netz: "Der Server ist gerade nicht zu erreichen.", gesperrt: "Zu viele Versuche. Bitte in einer Viertelstunde noch einmal.",
@@ -41,7 +44,7 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
       for (const [k, v] of Object.entries(haken)) if (v) aus[`h:${k}`] = { an: 1 }; return aus; } };
   const kern = kernAbgleich({ lager, siegel, arten: { liste: nurHaken }, sperre: "pa-einkaufsliste", server: (globalThis as { __paAbgleichServer?: string }).__paAbgleichServer, takt: (globalThis as { __paTakt?: number }).__paTakt,
     zustand: () => Z, setze: (z: Zustand) => { Z = z; }, schreibe: (dazu: Record<string, unknown>) => setzAlle({ ...dazu, stand: { Z, siegel: { ...siegel } } }), buchName: () => "", kopieName: (n: string) => n, gemeldet: () => {} } as never) as unknown as {
-      jetzt: () => Promise<Roh>; laden: () => Promise<Roh>; lage: () => Roh; geaendert: () => void; beitreten: (z: string, n: string, f: (zahl: string) => Promise<boolean>) => Promise<Roh | null>; abbrechen: () => void; beenden: (alle: boolean) => Promise<void> };
+      jetzt: () => Promise<Roh>; laden: () => Promise<Roh>; lage: () => Roh; geaendert: () => void; beitreten: (z: string, n: string, f: (zahl: string) => Promise<boolean>) => Promise<Roh | null>; abbrechen: () => void; uebernehmen: (p: Angebot, n: string) => Promise<Roh>; beenden: (alle: boolean) => Promise<void> };
   type Roh = { liste: { zuletzt: number; fehler: string; geraete: Array<{ name: string; ich: boolean }> } | null };
   const zeilen = async (): Promise<Zeile[]> => { const heft = (await hol<{ heft: Heft }>("abgleich:liste"))?.heft || {}; return zeilenAus(Z.einkauf as never, (id) => { const d = heft[id] || {}; return Number((d.t || d.n)?.[1]) || 0; }); };
   const lage = async (): Promise<ListenLage> => { await laden(); const l = (await kern.laden()).liste; return l ? { an: true, zuletzt: l.zuletzt, fehler: l.fehler ? satz({ art: l.fehler }) : "", geraete: l.geraete.filter((g) => !g.ich).map((g) => g.name), offen: (await zeilen()).filter((z) => !z.ab).map((z) => ({ name: z.name, menge: z.menge })) } : { an: false, zuletzt: 0, fehler: "", geraete: [], offen: [] }; };
@@ -53,11 +56,17 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
   const wahl = (l: Lesung) => l.echte.filter((b) => b.cent < 0 && !b.umbuchung && b.artikel?.length && Date.parse(l.heute) - Date.parse(b.am) <= TAGE * TAG);
   const halten = (l: Lesung, z: Zeile[], jetzt: number, neue: boolean) => listeAbgleichen(wahl(l).filter((b) => neue || merk.fertig[b.id]).map((b) => { const f = merk.fertig[b.id]; return { id: b.id, am: b.am, artikel: b.artikel!, alt: f?.k || [], bis: f && b.artikel!.every((a) => f.k.includes(artikelSchluessel(a.n))) ? f.zeit : jetzt }; }), z, l.buch.liste, l.buch.namen, new Set(merk.weg));
 
+  const vonVorn = (da: Lesung) => { Z = { rezepte: [], einkauf: {} }; for (const k of Object.keys(siegel)) delete siegel[k]; merk = leer(); raus.clear(); for (const b of wahl(da)) merk.fertig[b.id] = { zeit: 0, k: b.artikel!.map((a) => artikelSchluessel(a.n)) }; };
+
   return {
     lage, abbrechen: () => kern.abbrechen(),
     /** Mit den vier Ziffern aus dem Rezeptbuch dazukommen. Was schon gebucht ist, hakt nichts mehr ab: erst Bons von jetzt an. */
-    verbinden: (nummer: string, name: string, frage: (zahl: string) => Promise<boolean>, da: Lesung) => reihe(async () => { await laden(); Z = { rezepte: [], einkauf: {} }; for (const k of Object.keys(siegel)) delete siegel[k]; merk = leer(); for (const b of wahl(da)) merk.fertig[b.id] = { zeit: 0, k: b.artikel!.map((a) => artikelSchluessel(a.n)) };
+    verbinden: (nummer: string, name: string, frage: (zahl: string) => Promise<boolean>, da: Lesung) => reihe(async () => { await laden(); vonVorn(da);
       try { if (!(await kern.beitreten(nummer, name, frage))) return null; } catch (e) { throw new Error(satz(e)); } await merken(); return lage(); }),
+    /** Ist diese Liste schon verbunden („gleich“), eine andere („andere“) oder keine („“)? Unbrauchbares fällt hier auf, bevor gefragt oder die alte Liste abgemeldet wird. */
+    kennt: async (p: Angebot): Promise<"" | "gleich" | "andere"> => { if (p?.v !== 1 || !/^[0-9a-f]{64}$/.test(p.liste) || !serverForm(p.server)) throw new Error("Das hat nicht geklappt. Bitte in Mein Rezeptbuch noch einmal antippen."); await laden(); const a = await hol<{ fach: string }>("abgleich:liste"); if (!a) return ""; return a.fach === (await bund(unhex(p.liste))).fach ? "gleich" : "andere"; },
+    /** Ohne Ziffern, nach dem „Ja“ hier (Klaus 29.12.2026): Mein Rezeptbuch auf demselben Handy hat die Liste direkt übergeben. Eine andere Liste wird vorher abgemeldet. */
+    uebernehmen: (p: Angebot, name: string, da: Lesung) => reihe(async () => { await laden(); if ((await kern.laden()).liste) await kern.beenden(false); vonVorn(da); try { await kern.uebernehmen(p, name); } catch (e) { throw new Error(satz(e)); } await merken(); return lage(); }),
     /** Einmal nachsehen: neue Bons gegen die Liste halten. Sicheres ist danach abgehakt, der Rest kommt als Fragen zurück. */
     pruefen: (l: Lesung): Promise<{ lage: ListenLage; ab: Array<{ schluessel: string; name: string }>; fragen: Frage[] }> => reihe(async () => {
       await laden(); const r0 = (await kern.laden()).liste; if (!r0) return { lage: await lage(), ab: [], fragen: [] };

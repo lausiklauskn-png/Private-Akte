@@ -61,8 +61,13 @@ const main = lies('android/app/src/main/java/de/familyprojekt/privateakte/MainAc
 const angemeldet = [...main.matchAll(/registerPlugin\(([\w.]+)\.class\)/g)].map((m) => m[1]);
 const liste = Object.entries(QUELLEN.android.dateien).flatMap(([k, d]) => d.map((p) => ({ k, p })));
 // Eigener Code der Hülle (kein Gegenstück in einem Klon): nur der Eingang aus dem Pro-Tresor (Klaus 30.11.2026); Paket tresor hat seinen eigenen Pin.
-const EIGENE = ['PaTresorPlugin', 'PaBankPlugin'];
+const EIGENE = ['PaTresorPlugin', 'PaBankPlugin', 'PaListePlugin'];
 soll('Eigene Plugins der Hülle nur die benannten', angemeldet.filter((kl) => !kl.includes('.')).every((kl) => EIGENE.includes(kl)) && EIGENE.every((n) => existsSync('android/app/src/main/java/de/familyprojekt/privateakte/' + n + '.java')));
+{ // 0.9.78 Einkaufsliste ohne Ziffern: nur Mein Rezeptbuch darf sie hereinreichen, geprüft vor dem Lesen; der Schlüssel liegt nirgends ab
+  const j = lies('android/app/src/main/java/de/familyprojekt/privateakte/ListeAnnehmen.java'), m = lies('android/app/src/main/AndroidManifest.xml'), k = j.slice(j.indexOf('void onCreate')), zuerst = (x) => /!vomRezeptbuch\(\) \? null : lesen\(/.test(x);
+  soll('Einkaufsliste direkt: der Absender wird geprüft, bevor etwas gelesen wird', zuerst(k) && !zuerst(k.replace('|| !vomRezeptbuch() ', '')) && /getCallingActivity\(\); if \(von == null\) return false;/.test(j) && /VON\.contains\(von\.getPackageName\(\)\) && ZEUGNIS\.equals\(z\)\) return true;/.test(j) && /return pruefbau && /.test(j));
+  soll('Einkaufsliste direkt: kein Protokoll, keine Ablage, kein Netz', !/Log\.|SharedPreferences|File|openConnection/.test(j + lies('android/app/src/main/java/de/familyprojekt/privateakte/PaListePlugin.java')) && /android:name="\.ListeAnnehmen" android:exported="true" android:theme="@android:style\/Theme\.NoDisplay"/.test(m));
+}
 { // 0.9.70 Kartenzahlungen aus den Mitteilungen EINER Bank-App: ab Werk aus, fremde Apps ungelesen verworfen, kein Protokoll, kein Netz
   const dienst = lies('android/app/src/main/java/de/familyprojekt/privateakte/BankMeldungDienst.java'), alle = ['BankMeldungDienst', 'BankAblage', 'BankMeldungen', 'PaBankPlugin'].map((n) => lies(`android/app/src/main/java/de/familyprojekt/privateakte/${n}.java`)).join('\n'), m = lies('android/app/src/main/AndroidManifest.xml');
   const aus = (x) => /<service android:name="\.BankMeldungDienst" android:enabled="false" android:exported="true"[^>]*android:permission="android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE"/.test(x), zuerst = (x) => { const k = x.slice(x.indexOf('onNotificationPosted'), x.indexOf('onListenerConnected')); return /!paket\.equals\(s\.getPackageName\(\)\)\) return;/.test(k) && !/getNotification\(\)|extras/.test(k); };

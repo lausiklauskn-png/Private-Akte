@@ -16,6 +16,10 @@ if grep -q '^OK (1 test' "$raus/bank.txt" && [ "$(grep -c 'nichts gelesen' "$rau
 adb logcat -c; timeout 420 adb shell am instrument -w -r -e tresor 1 -e class de.familyprojekt.privateakte.TresorAnschlussTest "$app.test/androidx.test.runner.AndroidJUnitRunner" > "$raus/tresor.txt" 2>&1
 timeout 30 adb logcat -d -v time PA-Tresor:I '*:S' | sed -nE 's/.*PA-Tresor *\( *[0-9]+\): //p' | tee "$raus/tresor-werte.txt"
 if grep -q '^OK (1 test' "$raus/tresor.txt" && grep -q 'danach frei' "$raus/tresor-werte.txt"; then echo "TRESOR gruen"; else echo "TRESOR ROT"; spuren tresor; grep -A14 'stack=' "$raus/tresor.txt" | head -30; tail -5 "$raus/tresor.txt"; bank=1; fi
+# Einkaufsliste ohne Ziffern (0.9.78): ohne Absender abgewiesen, mit Absender fragt die Seite genau einmal.
+adb logcat -c; timeout 420 adb shell am instrument -w -r -e liste 1 -e class de.familyprojekt.privateakte.ListeAnnehmenEmulatorTest "$app.test/androidx.test.runner.AndroidJUnitRunner" > "$raus/liste.txt" 2>&1
+timeout 30 adb logcat -d -v time PA-Liste:I '*:S' | sed -nE 's/.*PA-Liste *\( *[0-9]+\): //p' | tee "$raus/liste-werte.txt"
+if grep -q '^OK (1 test' "$raus/liste.txt" && grep -q 'danach frei' "$raus/liste-werte.txt"; then echo "LISTE gruen"; else echo "LISTE ROT"; spuren liste; grep -A14 'stack=' "$raus/liste.txt" | head -30; tail -5 "$raus/liste.txt"; bank=1; fi
 # Ablegen bei dunklem Bildschirm (0.9.70): gut sieben Minuten, weil Android eine verdeckte Seite erst nach fünf einfriert.
 adb logcat -c; timeout 1200 adb shell am instrument -w -r -e hintergrund 1 -e class de.familyprojekt.privateakte.HintergrundTest "$app.test/androidx.test.runner.AndroidJUnitRunner" > "$raus/hintergrund.txt" 2>&1
 timeout 30 adb logcat -d -v time PA-Hintergrund:I '*:S' | sed -nE 's/.*PA-Hintergrund *\( *[0-9]+\): //p' | tee "$raus/hintergrund-werte.txt"
