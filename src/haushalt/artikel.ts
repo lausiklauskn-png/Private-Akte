@@ -3,7 +3,7 @@
 import { leseBon } from "../../klone/rezeptbuch/kern/import/bon.mjs";
 import type { Bon } from "./bon.ts";
 /** n Name, a Anzahl, c Betrag der Zeile in Cent, m/e Menge und Einheit je Stück (oder das Gewicht), x kein Artikel (Pfand, Tüte, Rabatt) */
-export type Artikel = { n: string; a: number; c: number; m?: number; e?: string; x?: 1 };
+export type Artikel = { n: string; a: number; c: number; m?: number; e?: string; x?: 1; /** Firma: 1 von Hand, 2 wie beim letzten Mal */ f?: 1 | 2 };
 const MAX = 200;
 /* Leergut, Pfand und Abzüge (Klaus 29.12.2026: „Leergutrücknahme … meistens ein Minus“). Den Betrag der Buchung entscheidet immer die Endsumme (bon.ts); hier geht es darum, dass die Liste ihn auch erklärt.
    Kassen drucken das Minus davor, dahinter („3,25-“) oder mit Abstand, das Leergut auf zwei Zeilen („13 x -0,25  -3,25“). Der Bon-Leser kennt nur „-3,25“ am Zeilenende, also bekommt er es so. */
@@ -27,9 +27,11 @@ function mengen(zeilen: string[]): string[] {
     aus.push(...(neu || [z])); }
   return aus;
 }
+/** „1,49B“, „2,99, Bl“, „1,39 B 1“: Steuerzeichen am Betrag und Reste der Papierkante dahinter */
+const ENG = /(\d[.,]\d{2})[.,]?\s*([A-D])(?:[l|I!1]?(?:\s+\S{1,2})?)\s*$/;
 function vorzeichen(text: string): string[] {
   const aus: string[] = [];
-  for (const roh of text.split(/\r?\n/)) { let z = roh.replace(MINUS_HINTEN, "-$1$2"); if (ABZUG.test(z)) z = z.replace(MINUS_FREI, " -");
+  for (const roh of text.split(/\r?\n/)) { let z = roh.replace(ENG, "$1 $2").replace(MINUS_HINTEN, "-$1$2"); if (ABZUG.test(z)) z = z.replace(MINUS_FREI, " -");
     const n = ZAEHLT.exec(z), vor = aus[aus.length - 1] || ""; if (n && (n[1] || n[2]) && ABZUG.test(vor) && !PREIS.test(vor)) { aus[aus.length - 1] = `${vor.trim()} -${n[3]}`; continue; }
     aus.push(ABZUG.test(z) ? z.replace(new RegExp(`\\s+\\d{1,3}\\s*[x×*]\\s*-?\\s?${P}(?=\\s+-?${P}${HINTEN})`, "i"), "") : z); }
   return aus;
@@ -53,7 +55,7 @@ export const artikelRest = (l: Artikel[], cent: number) => Math.abs(cent) - l.re
 export function besteLesung(texte: string[], lesen: (t: string) => Bon): { text: string; bon: Bon; rund: boolean } | null {
   let best: { text: string; bon: Bon; rund: boolean; wert: number } | null = null; const summen = new Set<number>();
   for (const text of texte) { const bon = lesen(text), l = artikelLesen(text, bon.cent), rund = bon.cent !== null && l.length > 0 && artikelRest(l, bon.cent) === 0; if (bon.summeSicher && bon.cent !== null) summen.add(bon.cent);
-    const wert = (bon.istBon ? 8 : 0) + (bon.summeSicher ? 16 : 0) + (rund ? 32 : 0) + (bon.cent !== null ? 4 : 0) + (bon.zahlart ? 2 : 0) + (bon.tag ? 2 : 0) + Math.min(l.length, 99) / 100; if (!best || wert > best.wert) best = { text, bon, rund, wert }; }
+    const wert = (bon.istBon ? 8 : 0) + (bon.summeSicher ? 16 : 0) + (rund ? 32 : 0) + (bon.cent !== null ? 4 : 0) + (bon.zahlart ? 2 : 0) + (bon.tag ? 2 : 0) + (bon.cent ? Math.max(0, 1 - Math.abs(artikelRest(l, bon.cent)) / bon.cent) : Math.min(l.length, 99) / 100); if (!best || wert > best.wert) best = { text, bon, rund, wert }; }
   if (best && summen.size > 1 && !best.rund) best.bon = { ...best.bon, summeSicher: false, grund: "zweimal gelesen, zwei Beträge" };
   return best && { text: best.text, bon: best.bon, rund: best.rund };
 }

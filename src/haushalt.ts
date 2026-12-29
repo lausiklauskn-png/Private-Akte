@@ -14,6 +14,8 @@ import { bonAuswerten, bonKlar, bonVerdacht, stapelVerdacht, type Bon } from "./
 import { artikelLesen, artikelName, artikelRest, besteLesung, artikelSchluessel, stueckpreis, waren, type Artikel } from "./haushalt/artikel.ts";
 import { blaetterTeilen, type Blatt } from "./haushalt/blatt.ts";
 import { bonLage, bonZeilen, verlesen, type BonZeile, type SicherWort } from "./haushalt/lage.ts";
+import { AN, firmaCent, gelernteFirma, ware } from "./haushalt/firma.ts";
+import type { BonAnsicht } from "./text-lesen.ts";
 import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
 import { merken as heftMerken, mischen, zwillinge, type Heft } from "./haushalt/gleich.ts";
@@ -24,7 +26,8 @@ type Bezug = { id: string; fromType: string; fromId: string; toType: string; toI
 type Akte = { records: Satz[]; relations: Bezug[]; sequences: never };
 export type Buch = { id: string | null; faecher: Fach[]; gelernt: Record<string, string>; regelmaessig: Regel[]; weg: string[]; anker: Record<string, Anker[]>; start: { am: string; zeit: string } | null; gesehen: Record<string, string>;
   /** Gelesene Bons, zu denen noch eine Frage offen ist (0.9.70). Schlüssel: Unterlage, im Stapel „Unterlage#Nummer“. */ offen: Record<string, Offen>; /** So nennt der Nutzer eine Ware: Name vom Bon → sein Name */ namen: Record<string, string>;
-  /** Bon und Einkaufsliste (0.9.77): „Name auf dem Bon|Zeile der Liste“ → ja oder nein */ liste: Record<string, string> };
+  /** Bon und Einkaufsliste (0.9.77): „Name auf dem Bon|Zeile der Liste“ → ja oder nein */ liste: Record<string, string>;
+  /** Privat und Firma (0.9.80): `an` = 1, wenn getrennt wird; `w:<Ware>` = 1, was beim letzten Mal Firma war */ firma: Record<string, string> };
 type Offen = { bon: Bon; titel: string; grund: string; artikel: Artikel[]; seite: number; teil?: number };
 type KontoKurz = { id: string; bank: string; name: string; iban: string; anfangCent: number; anfangAm: string };
 type Zeile = { valuta: string; buchung?: string; betragCent: number; richtung: string; zweck: string; gegen: string };
@@ -44,19 +47,19 @@ export function centLesen(eingabe: string): number | null {
   const c = Math.round(Number(/^\d+\.\d{1,2}$/.test(z) ? z : z.replace(/\./g, "").replace(",", ".")) * 100); return Number.isSafeInteger(c) ? (neg ? -c : c) : null;
 }
 
-const leeresBuch = (): Buch => ({ id: null, faecher: FAECHER_START.map((f) => ({ ...f })), gelernt: {}, regelmaessig: [], weg: [], anker: {}, start: null, gesehen: {}, offen: {}, namen: {}, liste: {} });
+const leeresBuch = (): Buch => ({ id: null, faecher: FAECHER_START.map((f) => ({ ...f })), gelernt: {}, regelmaessig: [], weg: [], anker: {}, start: null, gesehen: {}, offen: {}, namen: {}, liste: {}, firma: {} });
 const lebt = (r: Satz) => r.status !== "archiviert";
 function buchAus(records: Satz[]): Buch {
   const r = records.find((x) => x.recordType === "object" && lebt(x) && x.data.haushaltsbuch), b = leeresBuch(); if (!r) return b;
   const d = structuredClone(r.data) as Partial<Buch>;
-  return { id: r.id, faecher: Array.isArray(d.faecher) && d.faecher.length ? d.faecher : b.faecher, gelernt: d.gelernt || {}, regelmaessig: d.regelmaessig || [], weg: d.weg || [], anker: d.anker || {}, start: d.start || null, gesehen: d.gesehen || {}, offen: d.offen || {}, namen: d.namen || {}, liste: d.liste || {} };
+  return { id: r.id, faecher: Array.isArray(d.faecher) && d.faecher.length ? d.faecher : b.faecher, gelernt: d.gelernt || {}, regelmaessig: d.regelmaessig || [], weg: d.weg || [], anker: d.anker || {}, start: d.start || null, gesehen: d.gesehen || {}, offen: d.offen || {}, namen: d.namen || {}, liste: d.liste || {}, firma: d.firma || {} };
 }
-const buchDaten = (b: Buch) => ({ title: "Haushaltsbuch", haushaltsbuch: true, faecher: b.faecher, gelernt: b.gelernt, regelmaessig: b.regelmaessig, weg: b.weg, anker: b.anker, start: b.start, gesehen: b.gesehen, offen: b.offen, namen: b.namen, ...(Object.keys(b.liste).length ? { liste: b.liste } : {}) });
+const buchDaten = (b: Buch) => ({ title: "Haushaltsbuch", haushaltsbuch: true, faecher: b.faecher, gelernt: b.gelernt, regelmaessig: b.regelmaessig, weg: b.weg, anker: b.anker, start: b.start, gesehen: b.gesehen, offen: b.offen, namen: b.namen, ...(Object.keys(b.liste).length ? { liste: b.liste } : {}), ...(Object.keys(b.firma).length ? { firma: b.firma } : {}) });
 /** Buchung mit dem, was auf dem Bon stand. `teil`/`seite`: der wievielte Bon in einem Stapel. */
-export type Einkauf = Buchung & { artikel?: Artikel[]; seite?: number; teil?: number; /** von der Bank-App gemeldet */ meldung?: boolean; /** Der Bon liegt auf dem anderen Gerät */ bonFern?: boolean; /** von Hand mit dem Papier verglichen */ geprueft?: boolean };
+export type Einkauf = Buchung & { artikel?: Artikel[]; seite?: number; teil?: number; /** von der Bank-App gemeldet */ meldung?: boolean; /** Der Bon liegt auf dem anderen Gerät */ bonFern?: boolean; /** von Hand mit dem Papier verglichen */ geprueft?: boolean; /** ganze Ausgabe für die Firma, wenn sie keine Artikel hat */ firma?: boolean };
 const mitBon = (b: Einkauf) => !!(b.bon || b.bonFern);
 const teilVon = (k: string) => { const i = k.lastIndexOf("#"); return i < 0 ? { dok: k, teil: undefined } : { dok: k.slice(0, i), teil: Number(k.slice(i + 1)) || undefined }; };
-const alsArtikel = (l: unknown): Artikel[] => (Array.isArray(l) ? l : []).slice(0, 200).map((x) => ({ n: text(x?.n, 80) || "Ohne Namen", a: Number(x?.a) > 0 ? Math.round(Number(x.a) * 1000) / 1000 : 1, c: Math.round(Number(x?.c)) || 0, ...(Number(x?.m) > 0 ? { m: Number(x.m), e: text(x.e, 10) } : {}), ...(x?.x ? { x: 1 as const } : {}) }));
+const alsArtikel = (l: unknown): Artikel[] => (Array.isArray(l) ? l : []).slice(0, 200).map((x) => ({ n: text(x?.n, 80) || "Ohne Namen", a: Number(x?.a) > 0 ? Math.round(Number(x.a) * 1000) / 1000 : 1, c: Math.round(Number(x?.c)) || 0, ...(Number(x?.m) > 0 ? { m: Number(x.m), e: text(x.e, 10) } : {}), ...(x?.x ? { x: 1 as const } : {}), ...(x?.f === 1 || x?.f === 2 ? { f: x.f as 1 | 2 } : {}) }));
 function buchungenAus(records: Satz[], relations: Bezug[], konten: ReadonlySet<string>): Einkauf[] {
   const beleg = new Map<string, string>(), auszug = new Map<string, string>();
   for (const x of relations) if (x.fromType === "payment" && x.toType === "document") (x.relationType === "Kontoauszug" ? auszug : beleg).set(x.fromId, x.toId);
@@ -65,13 +68,13 @@ function buchungenAus(records: Satz[], relations: Bezug[], konten: ReadonlySet<s
     return { id: r.id, wo: bank ? String(d.konto) : BAR, am: String(d.am || r.createdAt.slice(0, 10)), cent: (d.richtung === "rein" ? 1 : -1) * (Number(d.amountCents) || 0), titel: String(d.title || ""), gegen: String(d.gegen || ""),
       angelegt: String(d.eingang || r.createdAt), stand: ((d.stand as Stand) || (r.source === "Kontoauszug" ? "bestaetigt" : "")) as Stand, umbuchung: bank ? !!d.zurKasse : !!d.vomKonto, fach: (d.fach as string) || undefined, wofuer: String(d.wofuer || ""),
       bon: beleg.get(r.id) || null, auszug: auszug.get(r.id) || null, gebucht: (d.gebucht as string) || undefined, regel: (d.regel as string) || undefined, vielleicht: (d.vielleicht as string) || undefined,
-      ...(Array.isArray(d.artikel) ? { artikel: d.artikel as Artikel[] } : {}), ...(d.meldung || d.gemeldet !== undefined ? { meldung: true } : {}), ...(d.bonFern ? { bonFern: true } : {}), ...(d.geprueft ? { geprueft: true } : {}), ...(d.seite ? { seite: Number(d.seite) } : {}), ...(d.teil ? { teil: Number(d.teil) } : {}) };
+      ...(Array.isArray(d.artikel) ? { artikel: d.artikel as Artikel[] } : {}), ...(d.meldung || d.gemeldet !== undefined ? { meldung: true } : {}), ...(d.bonFern ? { bonFern: true } : {}), ...(d.geprueft ? { geprueft: true } : {}), ...(d.firma ? { firma: true } : {}), ...(d.seite ? { seite: Number(d.seite) } : {}), ...(d.teil ? { teil: Number(d.teil) } : {}) };
   }).sort((a, b) => a.am.localeCompare(b.am) || a.angelegt.localeCompare(b.angelegt));
 }
 export const fachVon = (buch: Buch) => (b: Buchung) => b.fach || fachFuer(`${b.gegen} ${b.titel} ${b.wofuer || ""}`, buch.gelernt);
 
 export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T>; registerErneut: <T>(v: () => Promise<T>) => Promise<T>; konten: () => Promise<KontoKurz[]>; textLesen: (f: File) => Promise<{ text?: string | null }>; /** Textebene eines PDF in Zeilen, sonst leer */ pdfZeilen: (f: File) => Promise<string>;
-  /** Wörter mit Lage je Seite */ seitenWorte: (f: File, schritt?: (seite: number, von: number) => void) => Promise<Blatt[]>; qrCodes: (f: File, seite?: number, hoechstens?: number) => Promise<string[]>; /** Bon zum Prüfen: Bild und Wörter mit Lage */ bonAnsicht: (f: File, seite?: number, ganz?: boolean) => Promise<{ bild: Blob; breite: number; hoehe: number; worte: SicherWort[] }>; /** Bon als Bild, gerade gezogen und geputzt: eine oder mehrere Lesungen */ bonTexte: (f: File, fertig: (t: string) => boolean) => Promise<string[]> }) {
+  /** Wörter mit Lage je Seite */ seitenWorte: (f: File, schritt?: (seite: number, von: number) => void) => Promise<Blatt[]>; qrCodes: (f: File, seite?: number, hoechstens?: number) => Promise<string[]>; /** Bon zum Prüfen: Bild und Wörter mit Lage */ bonAnsicht: (f: File, seite?: number, ganz?: boolean, rund?: (t: string) => boolean) => Promise<BonAnsicht>; /** Ein Bon auf mehreren Fotos: zusammengesetzt, dazu ein PDF mit allen Fotos */ bonTeile: (f: File[], rund: (t: string) => boolean) => Promise<BonAnsicht & { datei: File }>; fotoKleiner: (f: File) => Promise<File>; /** Bon als Bild, gerade gezogen und geputzt: eine oder mehrere Lesungen */ bonTexte: (f: File, fertig: (t: string) => boolean) => Promise<string[]> }) {
   const ansichten = new Map<string, Promise<{ bild: Blob; breite: number; hoehe: number; zeilen: BonZeile[] }>>(), zeilenGemerkt = new Map<string, string>(), keinBon = new Set<string>(); // je Unterlage einmal je Sitzung
   type Hilfe = { akte: Akte; buch: Buch; jetzt: string; neu: (art: FamilyRecordType, data: Record<string, unknown>, source: string) => Satz; satz: (id: string) => Satz; verknuepfen: (von: string, dok: string, wort: string) => void; buchungen: () => Einkauf[] };
   /** Ein Schreiben für die ganze Änderung: gelingt es nicht, ist nichts geändert. */
@@ -122,6 +125,8 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
   const alsBon = (t: string) => bonAuswerten(t, heuteTag()), gehtAuf = (t: string) => { const b = besteLesung([t], alsBon)!; return b.rund && bonKlar(b.bon); };
   /** Das Bild selbst lesen, wenn der vorhandene Text nicht aufgeht (oder keiner da ist). Ohne Gewinn bleibt der vorhandene Text. */
   const genauer = async (f: File, da: string) => { if (da && gehtAuf(da)) return da; const neu = await o.bonTexte(f, gehtAuf).catch(() => [] as string[]); return besteLesung([...(da ? [da] : []), ...neu], alsBon)?.text ?? da; };
+  /** Fehlt auf diesem Foto ein Stück des Bons? Artikel ohne Summe, oder eine Summe, die viel größer ist als alles, was dasteht. */
+  const fehltEtwas = (t: string) => { const b = alsBon(t), l = artikelLesen(t, b.cent), n = l.filter((x) => !x.x).length; if (b.cent === null) return n >= 2; const rest = artikelRest(l, b.cent); return !b.rueckgabe && n >= 1 && rest > 0 && rest >= b.cent * 0.15; };
   type Fund = { dok: string; teil?: number; seite: number; bon: Bon; artikel: Artikel[] };
   /** Liegen mehrere Bons in dieser Datei (Stapel aus dem Scanner, zwei nebeneinander)? Sonst null. */
   const stapelLesen = async (dok: string, f: File, schritt?: (seite: number, von: number) => void): Promise<Fund[] | null> => {
@@ -134,7 +139,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
   const zaehlen = ({ akte, buch, neu, verknuepfen, buchungen, satz }: Hilfe, schl: string, e: { cent: number; wo: string; titel: string; am: string; fach?: string; artikel?: Artikel[]; seite?: number }) => {
     const { dok, teil } = teilVon(schl); buch.gesehen[schl] = "ja"; const merk = buch.offen[schl]; delete buch.offen[schl]; const artikel = e.artikel || merk?.artikel || [], seite = e.seite || merk?.seite;
     const da = akte.relations.filter((r) => r.toId === dok && r.fromType === "payment").map((r) => akte.records.find((x) => x.id === r.fromId && lebt(x))).find((x) => x && (x.data.teil || undefined) === teil); if (da) return { id: da.id, angehaengt: true };
-    const dazu = (r: Satz) => { if (artikel.length) r.data.artikel = alsArtikel(artikel); if (teil) r.data.teil = teil; if (seite && seite > 1) r.data.seite = seite; verknuepfen(r.id, dok, "Beleg"); };
+    const dazu = (r: Satz) => { if (artikel.length) r.data.artikel = alsArtikel(gelernteFirma(artikel, buch.firma, buch.namen)); if (teil) r.data.teil = teil; if (seite && seite > 1) r.data.seite = seite; verknuepfen(r.id, dok, "Beleg"); };
     // Die Bank-App hat die Zahlung schon gemeldet: gleicher Betrag am selben Tag reicht, der Laden heißt dort oft anders als auf dem Bon
     if (e.wo !== BAR && e.cent < 0) { const m = zurMeldung({ cent: -e.cent, laden: e.titel, tag: e.am }, buchungen().filter((b) => b.wo === e.wo && b.meldung && !mitBon(b) && b.cent < 0).map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` })));
       if (m.id) { const r = satz(m.id); if (e.fach) r.data.fach = e.fach; if (r.data.title === r.data.gegen && e.titel && e.titel !== "Einkauf") r.data.title = text(e.titel); dazu(r); return { id: r.id, angehaengt: true }; } }
@@ -192,7 +197,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     eintragen: async (e: { wo: string; cent: number; titel: string; am: string; fach?: string; wofuer?: string; stand?: Stand; bon?: File | null; bonText?: string; bonId?: string | null; regel?: string }) => {
       zahlung(e); let dok = e.bonId || null; // erst prüfen, dann den Bon ablegen
       if (e.bon) dok = (await saveLocalDocument(await browserVault(), e.bon, { category: BON_BEREICH, documentDate: e.am, notes: `Bon aus dem Portemonnaie – ${formatEuro(Math.abs(e.cent))}`, titel: `Bon ${text(e.titel) || "Einkauf"}`.slice(0, 200), textAuszug: e.bonText || null })).id;
-      return schreiben(e.cent > 0 ? "Einnahme eingetragen" : "Ausgabe eingetragen", ({ neu, verknuepfen, buch, buchungen }) => { const r = neu("payment", zahlung({ ...e, regel: e.regel || regelZu({ buch, buchungen }, e) }), "Portemonnaie"), a = e.bonText && e.cent < 0 ? artikelLesen(e.bonText, e.cent) : []; if (a.length) r.data.artikel = a; if (dok) { verknuepfen(r.id, dok, "Beleg"); buch.gesehen[dok] = "ja"; } return { id: r.id, bon: dok }; });
+      return schreiben(e.cent > 0 ? "Einnahme eingetragen" : "Ausgabe eingetragen", ({ neu, verknuepfen, buch, buchungen }) => { const r = neu("payment", zahlung({ ...e, regel: e.regel || regelZu({ buch, buchungen }, e) }), "Portemonnaie"), a = e.bonText && e.cent < 0 ? artikelLesen(e.bonText, e.cent) : []; if (a.length) r.data.artikel = gelernteFirma(a, buch.firma, buch.namen); if (dok) { verknuepfen(r.id, dok, "Beleg"); buch.gesehen[dok] = "ja"; } return { id: r.id, bon: dok }; });
     },
     /** Geld abgehoben: Konto runter, Bargeld rauf – ein Schreiben, keine Ausgabe. */
     abheben: (cent: number, am: string, konto: string | null) => schreiben("Geld abgehoben", ({ neu }) => {
@@ -296,8 +301,17 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       for (const r of akte.relations.filter((y) => y.fromId === b.id && y.toType === "document")) verknuepfen(a.id, r.toId, r.relationType); b.status = "archiviert"; Object.assign(b.data, { aufgegangen: `z:${a.data.gid}`, vonHand: 1 }); // sonst sähe es für den Abgleich aus wie herausgenommen
     }),
     // ---------- Bons ----------
-    async bonLesen(f: File) { let t = /^text\//.test(f.type) ? await f.text() : ""; if (!t) { t = await o.pdfZeilen(f).catch(() => ""); if (t.replace(/\s/g, "").length < 20) t = ""; if (!stapelVerdacht(t)) t = await genauer(f, t); if (!t) t = (await o.textLesen(f)).text || ""; }
-      return { text: t, artikel: artikelLesen(t, bonAuswerten(t, heuteTag()).cent), bon: await mitCode(bonAuswerten(t, heuteTag()), /^text\//.test(f.type) ? null : f), stapel: !/^text\//.test(f.type) && stapelVerdacht(t) }; },
+    /** Aus einem Foto wird dabei ein PDF (`datei`): gerade, höchstens 300 dpi, mit Text. */
+    async bonLesen(f: File) { let datei: File | null = null; let t = /^text\//.test(f.type) ? await f.text() : ""; if (!t) { t = await o.pdfZeilen(f).catch(() => ""); if (t.replace(/\s/g, "").length < 20) t = ""; if (/^image\//.test(f.type)) { const a = await o.bonTeile([f], gehtAuf).catch(() => null); if (a?.text) { t = a.text; if (!stapelVerdacht(t)) datei = a.datei; } } if (!stapelVerdacht(t)) t = await genauer(f, t); if (!t) t = (await o.textLesen(f)).text || ""; }
+      return { datei, text: t, artikel: artikelLesen(t, bonAuswerten(t, heuteTag()).cent), bon: await mitCode(bonAuswerten(t, heuteTag()), /^text\//.test(f.type) ? null : f), stapel: !/^text\//.test(f.type) && stapelVerdacht(t), weiter: !/^text\//.test(f.type) && fehltEtwas(t) }; },
+    /** Ein langer Bon auf mehreren Fotos. `passt` falsch: es fand sich weder eine doppelte Stelle noch geht die Rechnung auf. */
+    async bonTeile(l: File[]) { const a = await o.bonTeile(l, gehtAuf), t = a.text; return { datei: a.datei, text: t, artikel: artikelLesen(t, alsBon(t).cent), bon: await mitCode(alsBon(t), a.datei), stapel: false, weiter: fehltEtwas(t), passt: a.passt }; },
+    /** Mehrere Dateien auf einmal gewählt: Stücke eines Bons gehören zusammen, der Rest bleibt einzeln. */
+    async bonGruppen(l: File[], melde?: (t: string) => void) {
+      type Teil = { datei: File; r: Awaited<ReturnType<typeof H.bonLesen>> | null }; const aus: Teil[] = [], offen: Teil[] = []; for (const [i, f] of l.entries()) { melde?.(`Datei ${i + 1} von ${l.length}`); const r = await H.bonLesen(f).catch(() => null), x = { datei: f, r }; aus.push(x); if (r?.weiter && !r.stapel) offen.push(x); }
+      while (offen.length > 1) { const x = offen.shift()!; let teile = [x.datei], stand = x; for (let n = 0; n < offen.length && stand.r?.weiter; ) { melde?.("Fotos werden zusammengesetzt"); const r = await H.bonTeile([...teile, offen[n].datei]).catch(() => null); if (!r?.passt) { n++; continue; } teile = [...teile, offen[n].datei]; aus.splice(aus.indexOf(offen[n]), 1); offen.splice(n, 1); stand = { datei: r.datei, r }; n = 0; } aus[aus.indexOf(x)] = stand; }
+      return aus;
+    },
     bonAuswerten: (t: string) => bonAuswerten(t, heuteTag()), bonKlar,
     /** Bons, die seit dem Start auf irgendeinem Weg in die Akte kamen (Scan, Organizer, Datei hineingelegt), auch mehrere in einer Datei: Klares zählen, der Rest wird gefragt.
      *  `nur`: genau diese Unterlagen, auch ohne Anfangsstand (im Portemonnaie gewählt). `melde` sagt, was gerade gelesen wird. */
@@ -329,14 +343,14 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     wareName: (l: { buch: Buch }, n: string) => artikelName(n, l.buch.namen),
     /** Was es zu prüfen gibt: eine gezählte Buchung oder ein Bon, zu dem noch eine Frage offen ist. Namen so, wie sie in der Liste heißen. */
     pruefling(l: Lesung, ziel: string): { dok: string; seite: number; teil: boolean; titel: string; am: string | null; cent: number; artikel: Artikel[]; fest: boolean; offen: boolean; geprueft: boolean } | null {
-      const mit = (a: Artikel[]) => a.map((x) => ({ ...x, n: artikelName(x.n, l.buch.namen) })), b = l.echte.find((x) => x.id === ziel);
+      const mit = (a: Artikel[]): Artikel[] => a.map((x) => ({ ...x, n: artikelName(x.n, l.buch.namen) })), b = l.echte.find((x) => x.id === ziel);
       if (b) return b.bon && b.cent < 0 ? { dok: b.bon, seite: b.seite || 1, teil: !!b.teil, titel: b.titel, am: b.am, cent: -b.cent, artikel: mit(b.artikel || []), fest: !!b.auszug || b.stand === "bestaetigt", offen: false, geprueft: !!b.geprueft } : null;
       const f = l.buch.offen[ziel]; return f && f.bon.cent ? { dok: teilVon(ziel).dok, seite: f.seite || 1, teil: !!f.teil, titel: f.titel, am: f.bon.tag, cent: f.bon.cent, artikel: mit(alsArtikel(f.artikel)), fest: false, offen: true, geprueft: false } : null;
     },
     /** Bild und Zeilen des Bons; einmal gelesen, bleibt es für diese Sitzung. */
     async bonAnsicht(p: { dok: string; seite: number; teil: boolean }): Promise<{ bild: Blob; breite: number; hoehe: number; zeilen: BonZeile[] }> {
       const k = `${p.dok}:${p.seite}:${p.teil}`; let v = ansichten.get(k); if (v) return v;
-      v = dateiVon(p.dok).then((f) => o.bonAnsicht(f, p.seite, p.teil)).then((a) => ({ bild: a.bild, breite: a.breite, hoehe: a.hoehe, zeilen: bonZeilen(a.worte) })); ansichten.set(k, v); v.catch(() => ansichten.delete(k)); if (ansichten.size > 6) ansichten.delete(ansichten.keys().next().value!); return v;
+      v = dateiVon(p.dok).then((f) => o.bonAnsicht(f, p.seite, p.teil, gehtAuf)).then((a) => ({ bild: a.bild, breite: a.breite, hoehe: a.hoehe, zeilen: bonZeilen(a.worte) })); ansichten.set(k, v); v.catch(() => ansichten.delete(k)); if (ansichten.size > 6) ansichten.delete(ansichten.keys().next().value!); return v;
     },
     bonLage: (l: Lesung, ziel: string, zeilen: BonZeile[], artikel: Artikel[], cent: number) => bonLage(zeilen, artikel, cent, (n) => { const k = artikelSchluessel(n); return l.echte.flatMap((b) => (b.id === ziel ? [] : b.artikel || []).filter((x) => x.a > 0 && artikelSchluessel(artikelName(x.n, l.buch.namen)) === k).map((x) => Math.round(x.c / x.a))); }),
     /** Von Hand berichtigt oder bestätigt, alles in einem Schreiben. `lernen`: so gelesen → so heißt es, nur wenn es dasselbe Wort sein kann. Gibt zurück, was dafür in der Namensliste stand (für „Rückgängig“). */
@@ -349,6 +363,16 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       const [alt, neu] = e.lernen || ["", ""], k = artikelSchluessel(alt), n = text(neu, 60); if (!alt || !n || !verlesen(alt, n)) return [] as Array<[string, string | null]>;
       const war = [...Object.keys(buch.namen).filter((x) => artikelSchluessel(buch.namen[x]) === k), k].filter((x, i, l) => l.indexOf(x) === i).map((x): [string, string | null] => [x, Object.prototype.hasOwnProperty.call(buch.namen, x) ? buch.namen[x] : null]); for (const [x] of war) buch.namen[x] = n; return war;
     }),
+    // ---------- Privat oder Firma (0.9.80) ----------
+    trennt: (l: { buch: Buch }) => l.buch.firma[AN] === "1", firmaCent: (b: Einkauf) => (b.umbuchung ? 0 : firmaCent(b)),
+    trennen: (an: boolean) => schreiben("Privat und Firma", ({ buch }) => { buch.firma[AN] = an ? "1" : "0"; }),
+    /** Artikel (oder alle) einer Ausgabe umstellen und für das nächste Mal merken. Ohne Artikel gilt es für die ganze Ausgabe. Geht auch bei einem Bon, zu dem noch eine Frage offen ist. */
+    firmaSetzen: (ziel: string, nummern: number[] | "alle", firma: boolean) => schreiben(firma ? "Für die Firma" : "Privat", ({ buch, satz }) => { const o2 = buch.offen[ziel], r = o2 ? null : satz(ziel), l = alsArtikel(o2 ? o2.artikel : r!.data.artikel);
+      if (!l.length && r) { if (firma) r.data.firma = 1; else delete r.data.firma; return; }
+      l.forEach((x, i) => { if (nummern !== "alle" && !nummern.includes(i)) return; if (firma) x.f = 1; else delete x.f; if (x.x) return; const k = ware(artikelName(x.n, buch.namen)); if (k === "w:") return; if (firma) buch.firma[k] = "1"; else delete buch.firma[k]; }); if (o2) o2.artikel = l; else r!.data.artikel = l; }),
+    /** Stand auf der Einkaufsliste aus Mein Rezeptbuch: dann ist es privat, auch wenn es beim letzten Mal Firma war. Von Hand Gesetztes bleibt. Gibt zurück, ob sich etwas geändert hat. */
+    async listeIstPrivat(l: Lesung, aufListe: (id: string, name: string) => boolean): Promise<boolean> { const t = l.echte.filter((b) => b.artikel?.some((x) => x.f === 2 && aufListe(b.id, x.n))).map((b) => b.id); if (!t.length) return false;
+      await schreiben("Von der Einkaufsliste, also privat", ({ satz }) => { for (const id of t) { const d = satz(id).data; d.artikel = alsArtikel(d.artikel).map((x) => { if (x.f === 2 && aufListe(id, x.n)) delete x.f; return x; }); } }); return true; },
     // ---------- Meldungen der Bank-App ----------
     /** Gemeldete Kartenzahlungen, alle in einem Schreiben. Jede zählt einmal: zuerst beantwortet sie die Frage zu einem Bon („Wie bezahlt?“), dann hängt sie sich an die Buchung, die schon dasteht,
      *  sonst wird sie eine vorgemerkte Ausgabe. `null`: noch kein Anfang oder kein Konto – die Meldungen bleiben dann beim Gerät liegen. */
@@ -390,7 +414,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     waren: (l: Lesung, monat: string | null) => waren(l.echte.filter((b) => !b.umbuchung), l.buch.namen, (b) => !monat || monatVon(b.am) === monat),
     artikelRest, stueckpreis, artikelSchluessel,
     /** Bon aus dem Portemonnaie ablegen; dieselbe Datei liegt nur einmal in der Akte. */
-    async bonAblegen(f: File, t: string, b: Bon) { return (await saveLocalDocument(await browserVault(), f, { category: BON_BEREICH, documentDate: b.tag, notes: `Bon aus dem Portemonnaie${b.cent ? ` – ${formatEuro(b.cent)}` : ""}`, titel: `Bon ${b.laden || "Einkauf"}`.slice(0, 200), textAuszug: t || null })).id; },
+    async bonAblegen(f: File, t: string, b: Bon) { f = await o.fotoKleiner(f).catch(() => f); return (await saveLocalDocument(await browserVault(), f, { category: BON_BEREICH, documentDate: b.tag, notes: `Bon aus dem Portemonnaie${b.cent ? ` – ${formatEuro(b.cent)}` : ""}`, titel: `Bon ${b.laden || "Einkauf"}`.slice(0, 200), textAuszug: t || null })).id; },
     /** Bon zählen (Schlüssel: Unterlage, im Stapel „Unterlage#Nummer“). */
     bonZaehlen: (schl: string, e: { cent: number; wo: string; titel: string; am: string; fach?: string; artikel?: Artikel[] }) => schreiben("Bon gezählt", (h) => zaehlen(h, schl, e)),
     bonNicht: (schl: string, an = true) => schreiben(an ? "Bon nur abgelegt" : "Bon wieder offen", ({ buch }) => { if (an) buch.gesehen[schl] = "nein"; else delete buch.gesehen[schl]; }),
