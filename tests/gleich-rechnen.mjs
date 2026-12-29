@@ -3,7 +3,7 @@
 //   GEGEN=1  das andere Gerät gewinnt immer     GEGEN=2  gemeldet auf beiden Geräten bleibt zweimal     GEGEN=3  ein geleertes Gerät löscht das andere     GEGEN=4  „Nein, zwei“ gilt nicht     GEGEN=5  Aufgegangenes belegt keinen Platz mehr     GEGEN=6  die Hälften einer Abhebung kennen sich nicht     GEGEN=7  Herausgenommenes ist vergessen
 import { build } from 'esbuild'; import { fileURLToPath } from 'node:url';
 const GEGEN = process.env.GEGEN || '', w = fileURLToPath(new URL('..', import.meta.url));
-const js = (await build({ stdin: { contents: `export * from './src/haushalt/gleich.ts'; export { neuanfangZurueck } from './src/haushalt/gleich-akte.ts';`, resolveDir: w }, bundle: true, format: 'esm', write: false, platform: 'neutral' })).outputFiles[0].text, H = { ...(await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))) };
+const js = (await build({ stdin: { contents: `export * from './src/haushalt/gleich.ts'; export { flachAus, neuanfangZurueck } from './src/haushalt/gleich-akte.ts';`, resolveDir: w }, bundle: true, format: 'esm', write: false, platform: 'neutral' })).outputFiles[0].text, H = { ...(await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))) };
 let gruen = 0; const rot = []; const soll = (ok, was) => { if (ok) gruen++; else { rot.push(was); console.log('🔴', was); } }, gleich = (a, b, was) => soll(H.fest(a) === H.fest(b), `${was} (${H.fest(a).slice(0, 300)} statt ${H.fest(b).slice(0, 300)})`);
 if (GEGEN === '1') H.mischen = (h, f) => { for (const [i, d] of Object.entries(f)) h[i] = { ...h[i], ...structuredClone(d) }; };
 if (GEGEN === '3') { const m = H.merken; H.merken = (h, f, g, z) => m(h, { ...Object.fromEntries(Object.keys(h).map(i => [i, { _weg: 1 }])), ...f }, g, z); }
