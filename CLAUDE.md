@@ -41,7 +41,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
-## Bon hakt die Einkaufsliste ab (29.12.2026, HS-GELD; Klaus: „meine Einkäufe, die ich eingescannt habe, auch mit meiner Einkaufsliste abgleichen“) – Zweig `claude/pa-bon-einkaufsliste`, nach 0.9.76, nicht ausgegeben
+## 0.9.77 (29.12.2026, HS-NEU) – Zweig `claude/pa-0977`, Fassung 0.9.77 (Code 167), nicht ausgegeben
+
+- **Eigener Code (Klaus: „dann kann er sich einen eigenen PIN erstellen … mit dem Windows-Rechner dasselbe“):** Portemonnaie › Konto › „Mit anderen Geräten abgleichen“. Erstes Gerät: Einladung (einmal), Name, eigener Code (mindestens zehn Zeichen, „Vorschlag“); weiteres Gerät:
+  derselbe Name und Code. Aus beiden entsteht der Schlüssel zu einer „Tür“ auf dem Server (`/tuer/…`, falsche Versuche zählt der Server); dahinter liegt nur der verschlossene lange Schlüssel, auch er höchstens sieben Tage, jedes verbundene Gerät legt ihn alle zwei Tage neu hin (`TUER_NEU`). Vier Ziffern gehen weiter.
+- **Serverwahl:** eigener Server mit Adresse (nur https). Der von Family-Projekt steht nicht offen da: **drei Sekunden auf die Überschrift drücken** (`[data-hb-druck]`, gemerkt `pa_family_server`). Das ordnet nur die Oberfläche; Schutz ist die Einladung und der eigene Code. Eine eingefügte Einladung nennt ihren Server selbst.
+- **⛔ Verbunden wird nur mit einem ganzen Buch:** fehlt auf dem Server der Teil `kern`, sagt die App, dass das erste Gerät kurz gebraucht wird. Name und Code, die es schon gibt, führen nie still in das Buch eines anderen.
+- Zugänge der Datei-Post gelten für einen Bereich, die App nennt `bereich: "akten"`. Probe `eigener-code-0977` 28 (GEGEN=1…4 → rot). Nicht am Gerät, nicht über den echten Server.
+- Datenschutzerklärung Abschnitt 7 um zwei Sätze ergänzt (verschlossener Schlüssel bis zu sieben Tage auf dem Server; eigener Server), von Klaus freigegeben 29.12.2026.
+
+## Bon hakt die Einkaufsliste ab (29.12.2026, HS-GELD; Klaus: „meine Einkäufe, die ich eingescannt habe, auch mit meiner Einkaufsliste abgleichen“) – Zweig `claude/pa-bon-einkaufsliste` (PR #298, enthält `claude/pa-0977`), Fassung 0.9.77 (Code 167), nicht ausgegeben
 
 - **Weg:** das Portemonnaie kommt zur gemeinsamen Liste aus Mein Rezeptbuch dazu wie ein Gerät mit „Nur die Einkaufsliste“ (vier Ziffern, Prüfzahl; Konto › „Einkaufsliste abhaken“, ab Werk aus). Ablauf, Netz und Verschlüsselung: unveränderter Küchen-Kern (`klone/rezeptbuch/kern/abgleich` @ 445e14c). Rezeptbuch und Datei-Post brauchen nichts Neues.
 - **Aufteilung:** `src/haushalt/liste.ts` rechnet, welcher Artikel welche Zeile ist, `src/einkaufsliste.ts` (`T().einkaufsliste`) verbindet, eigene Datenbank `PrivateAkteEinkaufsliste1`. Bestätigtes steht als `liste` im Haushaltsbuch (Backup, anderes Gerät: Ding `b:liste`).
