@@ -26,8 +26,6 @@
 .hb-apps{max-height:260px;overflow:auto;margin:8px 0}.hb-apps .zeile{min-height:44px;width:100%;text-align:left}#hb-bank .pa-info{display:inline-block}
 /* Handy: oben nur der Name, alles darunter dichter – die Zahlen und Listen sollen zu sehen sein (Klaus 29.12.2026) */
 @media(max-width:699px){
-  .fenster.ast .fkopf:has([data-ort=geld]){margin-bottom:4px;padding-top:5px;padding-bottom:5px}.fkopf:has([data-ort=geld]) h2{font-size:16px}.fkopf:has([data-ort=geld]) .rund{width:32px;height:32px}
-  .fkopf:has([data-ort=geld])~.astnav{display:none}
   .fkopf:has([data-ort=geld])~#astinhalt .pm-monat{margin:0}.pm-monat .rund.klein{width:32px;height:32px}
   .hb-oben{margin:4px 0;padding:6px 12px}.hb-zahlen{font-size:11.5px;line-height:1.25}.hb-zahlen b{font-size:16px}.hb-staende{margin-top:4px;padding-top:0;gap:0 10px}.hb-staende{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));align-items:start;padding-top:4px}.hb-staende button{min-height:36px;font-size:13px;text-align:left;line-height:1.3;display:block}.hb-staende b::after{content:"\A";white-space:pre}.hb-staende .marke2{font-size:11px;padding:0;background:none;color:var(--muted);font-weight:400}.hb-staende small{font-size:11px}.hb-rest{font-size:12px;margin:0}
   .hb-meldung{font-size:12.5px;line-height:1.25}.hb-meldung span{padding:3px 0}.hb-frage{margin:4px 0;padding:8px 12px}.hb-frage b{font-size:14px}.hb-frage p{margin:2px 0 4px;font-size:13px}.hb-frage .reihe{gap:6px;margin-top:4px}.hb-frage .knopf{min-height:34px;padding:4px 10px;font-size:13px}
@@ -39,3 +37,7 @@
 }
 /* ✦ am Handy im Portemonnaie: kleiner und ganz unten in der Ecke, sonst liegt er auf den Beträgen; am Ende der Liste bleibt Platz, um ihn frei zu rollen */
 @media(max-width:699px){body:has(.fkopf [data-ort=geld]) .cp-stern{width:36px;height:36px;font-size:17px;right:calc(6px + var(--sicher-rechts,0px));bottom:calc(6px + var(--sicher-unten,0px))}.fkopf:has([data-ort=geld])~#astinhalt{padding-bottom:44px}}
+/* Das Portemonnaie nimmt die ganze Seite ein, × oder Zurück schließt es (Klaus 29.12.2026) */
+.schleier:has(.fkopf [data-ort=geld]){background:#f8fafd;align-items:stretch}.fenster.ast:has(.fkopf [data-ort=geld]){max-width:none;max-height:none;border-radius:0}
+.fkopf:has([data-ort=geld])~#astinhalt{max-width:860px;margin-left:auto;margin-right:auto}.fkopf:has([data-ort=geld])~.astnav{display:none}
+.fenster.ast .fkopf:has([data-ort=geld]){margin-bottom:4px;padding-top:5px;padding-bottom:5px}.fkopf:has([data-ort=geld]) h2{font-size:16px}.fkopf:has([data-ort=geld]) .rund{width:32px;height:32px}
