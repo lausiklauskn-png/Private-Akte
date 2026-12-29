@@ -721,13 +721,17 @@ function portemonnaie(){
   if (!hb.l || pm.liste === null || pm.konten === null) { if (pm.liste === null) pmLaden(); return '<p class="leer">Wird geöffnet …</p>'; }
   return hbAnsicht();
 }
+const pmKontoName = k => [k.bank, k.name].filter(Boolean).join(' · ');
 function pmKontoForm(k){
   const v = k?.verfahren || 'hand';
+  const mehr = !!k && !!(k.iban || k.karten?.length || v !== 'hand');
   return `<form class="felder pm-form karte" data-form="pm-konto" ${k ? `data-id="${esc(k.id)}"` : ''} style="margin:8px 0">
-    <div class="reihe" style="margin:0"><input class="feld" name="bank" placeholder="Bank" aria-label="Name der Bank" required maxlength="80" value="${esc(k?.bank || '')}" style="flex:1 1 140px"><input class="feld" name="name" placeholder="Girokonto" aria-label="Name des Kontos" maxlength="80" value="${esc(k?.name || '')}" style="flex:1 1 120px"></div>
-    <div class="reihe" style="margin:0"><input class="feld" name="iban" placeholder="IBAN (freiwillig)" aria-label="IBAN, freiwillig" maxlength="42" value="${esc(k?.iban || '')}" autocomplete="off" style="flex:2 1 180px"><input class="feld" name="anfang" inputmode="decimal" placeholder="Stand jetzt, ungefähr" aria-label="Kontostand jetzt" ${k ? 'hidden' : ''} style="flex:1 1 100px"></div>
-    <div class="reihe" style="margin:0"><select class="feld" name="verfahren" aria-label="Verfahren" style="flex:1 1 120px">${T().bank.VERFAHREN.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${VERFAHREN_NAME[x]}</option>`).join('')}</select>
-    <button class="knopf pm-knopf" type="submit" style="flex:1">${k ? 'Speichern' : 'Konto anlegen'}</button>${pm.konten.length ? `<button class="knopf hell" type="button" data-a="pm-konto-zu">Abbrechen</button>` : ''}${k ? `<button class="rund klein geist" type="button" data-a="pm-konto-weg" data-id="${esc(k.id)}" aria-label="Konto herausnehmen" title="Konto herausnehmen">${ic('muell')}</button>` : ''}</div></form>`;
+    <div class="reihe" style="margin:0"><input class="feld" name="name" placeholder="Name oder Kürzel, z. B. Visa" aria-label="Name oder Kürzel des Kontos" maxlength="80" value="${esc(k?.name || '')}" autocomplete="off" style="flex:2 1 150px"><input class="feld" name="anfang" inputmode="decimal" placeholder="Stand, ungefähr" aria-label="Kontostand jetzt" ${k ? 'hidden' : ''} style="flex:1 1 100px"></div>
+    <details class="pm-mehr" ${mehr ? 'open' : ''}><summary>Bank, Karten, Kontonummer</summary><div class="felder" style="margin-top:6px"><input class="feld" name="bank" placeholder="Bank (freiwillig)" aria-label="Name der Bank, freiwillig" maxlength="80" value="${esc(k?.bank || '')}">
+    <input class="feld" name="karten" inputmode="numeric" placeholder="Karten: letzte 4 Ziffern, z. B. 1234, 5678" aria-label="Karten dieses Kontos, je die letzten vier Ziffern" maxlength="80" value="${esc((k?.karten || []).join(', '))}" autocomplete="off">
+    <input class="feld" name="iban" placeholder="IBAN (freiwillig)" aria-label="IBAN, freiwillig" maxlength="42" value="${esc(k?.iban || '')}" autocomplete="off">
+    <select class="feld" name="verfahren" aria-label="Kontoauszug als">${T().bank.VERFAHREN.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${VERFAHREN_NAME[x]}</option>`).join('')}</select></div></details>
+    <div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit" style="flex:1">${k ? 'Speichern' : 'Konto anlegen'}</button>${pm.konten.length ? `<button class="knopf hell" type="button" data-a="pm-konto-zu">Abbrechen</button>` : ''}${k ? `<button class="rund klein geist" type="button" data-a="pm-konto-weg" data-id="${esc(k.id)}" aria-label="Konto herausnehmen" title="Konto herausnehmen">${ic('muell')}</button>` : ''}</div></form>`;
 }
 function pmLesenAnsicht(k){
   const l = pm.lesen, g = T().geld;
@@ -759,15 +763,15 @@ function pmBank(){
   const k = pm.konten.find(x => x.id === pm.konto) || pm.konten[0];
   if (pm.kontoNeu === 'aendern') return pmKontoForm(k);
   const b = H().blick(hb.l, pm.monat).staende.find(x => x.id === k.id);
-  return `<div class="reiter pm-konten">${pm.konten.map(x => `<button class="chip ${x.id === k.id ? 'an' : ''}" data-a="pm-konto" data-id="${esc(x.id)}">${esc(x.bank)} · ${esc(x.name)}</button>`).join('')}<button class="chip" data-a="pm-konto-neu" aria-label="Konto anlegen">${ic('plus')}</button></div>
-   <div class="karte" style="margin:8px 0"><small style="color:var(--muted)">${esc(k.bank)} · ${esc(k.name)} ${ibanKurz(k.iban)}</small><div class="geld" id="pm-kontostand">${T().geld.euro(b?.cent || 0)}</div>
+  return `<div class="reiter pm-konten">${pm.konten.map(x => `<button class="chip ${x.id === k.id ? 'an' : ''}" data-a="pm-konto" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button class="chip" data-a="pm-konto-neu">${ic('plus')} Konto</button></div>
+   <div class="karte" style="margin:8px 0"><small style="color:var(--muted)">${esc(pmKontoName(k))} ${ibanKurz(k.iban)}${k.karten?.length ? ` Karte ${k.karten.map(x => '…' + x).join(', ')}` : ''}</small><div class="geld" id="pm-kontostand">${T().geld.euro(b?.cent || 0)}</div>
     <button class="rund klein geist" style="float:right;margin-top:-28px" data-a="pm-konto-aendern" aria-label="Konto ändern">${ic('stift')}</button></div>
    ${pm.lesen ? pmLesenAnsicht(k) : `<label class="knopf pm-knopf voll" for="pm-auszug" data-annehmen="${VERFAHREN_ANNEHMEN[k.verfahren] ? VERFAHREN_ANNEHMEN[k.verfahren] + ',' : ''}.csv,.xml,.sta,.940,.txt,.pdf,.xlsx">${ic('runter')} Kontoauszug einlesen${k.verfahren !== 'hand' ? ' · ' + VERFAHREN_NAME[k.verfahren] : ''}</label>`}`;
 }
 async function pmKontoSpeichern(f){
   const roh = f.anfang.value.trim(), stand = roh ? H().cent(roh) : null, id = f.dataset.id;
   if (roh && stand === null) return toast('Den Kontostand bitte als Betrag, z. B. 1.250,00 oder -80,00.');
-  const e = { bank:f.bank.value, name:f.name.value, iban:f.iban.value, verfahren:f.verfahren.value };
+  const e = { bank:f.bank.value, name:f.name.value, iban:f.iban.value, verfahren:f.verfahren.value, karten:f.karten.value };
   try { if (id) await T().bank.kontoAendern(id, e); else { pm.konto = await T().bank.kontoAnlegen(e); if (stand !== null) await H().standSetzen(pm.konto, stand, false); }
     f.dataset.fertig = '1'; pm.kontoNeu = false; await pmLaden(); toast(id ? 'Konto gespeichert.' : 'Konto angelegt.'); } catch (err) { toast(fehlerText(err)); }
 }
@@ -1034,7 +1038,7 @@ const A = {
  'pm-konto-neu': () => { pm.kontoNeu = true; pm.lesen = null; stadtNeu(); },
  'pm-konto-aendern': () => { pm.kontoNeu = 'aendern'; stadtNeu(); },
  'pm-konto-zu': () => { tippFertig($('fensterort')); pm.kontoNeu = false; stadtNeu(); },
- 'pm-konto-weg': async e => { const k = pm.konten.find(x => x.id === e.dataset.id); if (!k || !confirm(`„${k.bank} · ${k.name}“ herausnehmen? Umsätze und Kontoauszüge bleiben in der Akte.`)) return;
+ 'pm-konto-weg': async e => { const k = pm.konten.find(x => x.id === e.dataset.id); if (!k || !confirm(`„${pmKontoName(k)}“ herausnehmen? Umsätze und Kontoauszüge bleiben in der Akte.`)) return;
    try { await T().bank.kontoEntfernen(k.id); pm.konto = null; pm.kontoNeu = false; pm.lesen = null; await pmLaden(); toast('Konto herausgenommen.'); } catch (err) { toast(fehlerText(err)); } },
  'pm-lesen-zu': () => { pm.lesen = null; stadtNeu(); },
  'pm-tabelle-weiter': () => { const l = pm.lesen, r = T().bank.tabelleLesen(l.tabelle.eingabe, l.tabelle.einstellung); l.gelesen = r.gelesen; l.pruef = r.pruef; l.zeilen = r.gelesen.umsaetze.map(u => ({ ...u, an:true })); stadtNeu(); },

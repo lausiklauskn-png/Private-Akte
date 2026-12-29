@@ -84,6 +84,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Mehrere Bons am Stück:** während gelesen wird, heißt der Knopf „Nächster Bon“. Die Fotos stehen in einer Schlange (`hbBonDazu`, `hbLesen` in `haushalt.js`), jedes liegt bis zur Erledigung in `PrivateAkteBons1` und wird nach einem Neustart weitergelesen. Klares wird gezählt, was eine Antwort braucht, wartet, bis der Platz vorn frei ist. Bis 0.9.79 verdrängte ein zweites Foto das erste still.
   Zwei Fenster: nur eines liest weiter (Web Lock `pa-bons`). „Akte leeren“ nimmt die Datenbank mit. Mehrere Dateien auf einmal gewählt liegen nicht in dieser Schlange.
 
+## Mehrere Konten und Karten (29.12.2026, HS-GELD; Klaus: „zwei oder drei sogar … Visa … Konto wechseln innerhalb des Portemonnaies, nicht ein zweites Portemonnaie aufmachen … nicht überladen“, „eine zweite Karte“) – für 0.9.80
+
+- **Wechseln:** ab zwei Konten zeigt ein Tipp auf den Namen vorn (Bargeld, Giro, Visa …) nur dieses, samt Buchungen, Einkäufen und Fächern (`hbS`, `H.nur`); „Alles zeigen“ oder noch ein Tipp führt zurück, beim nächsten Öffnen steht wieder alles da. „Stand ändern“ steht dann darunter. Mit einem Konto ist vorn alles wie bisher.
+- **Anlegen:** ☰ › Konto › „+ Konto“: Name oder Kürzel und Stand, alles andere (Bank, Karten, IBAN, Auszug) hinter „Bank, Karten, Kontonummer“ und freiwillig.
+- **Karten:** steht auf dem Bon genau eine verdeckte Kartennummer, gelten ihre letzten vier Ziffern (`karteVon` in `src/haushalt/bon.ts`). Beim ersten Mal fragt die App nach dem Konto, danach ordnet sie von selbst zu (`karten` am Konto, geht beim Abgleich mit). **⛔ Nie mehr als vier Ziffern speichern.** Unbekannte Karte: gilt für das gerade gewählte Konto, sonst Frage.
+- **Der Bon weiß es besser als die Mitteilung:** die Bank-App nennt immer dasselbe Konto; passt der Bon zu einer gemeldeten Zahlung, zieht sie auf das Konto der Karte um. Mitteilungen suchen darum über alle Konten, sonst zählte es doppelt.
+- **Umbuchung zwischen eigenen Konten** (Kreditkarte ausgeglichen): in der Buchung „Ging auf ein eigenes Konto?“ (`umbuchen`), keine Ausgabe, mit Rückgängig; steht die andere Hälfte schon da, wird sie genommen.
+- **Grenzen:** „Monat übergeben“ nimmt immer alle Konten; der Abgleich umfasst alle Konten des Buchs, wer sein Konto für sich haben will, nimmt einen eigenen Code. Bons ohne gedruckte Kartennummer: die App fragt. Kein Gerät, keine echten Bons.
+- Probe `konten-0980` 26 (GEGEN=1…3 → rot), Fotos `docs/vorschau/konten-0980/`.
+
 ## Monat übergeben (29.12.2026, HS-GELD; Klaus: „bis Monatsende wird es dann übergeben an die Familienakte oder an BookLedgerPro oder an Privatakte … Das ganze Programm“) – für 0.9.80
 
 - ☰ › „Monat übergeben“ (hieß „Weg nach außen“): Buchungen und Bons des gezeigten Monats an BookLedgerPro oder die Familienakte, **nur auf Tipp, nie von selbst**. Weg ist der offene Pro-Tresor, sonst eine Datei (Zip; ohne Bons an BookLedgerPro die Monatsdatei allein). „Übersicht hier ablegen“ legt den Monat als PDF in „Finanzen & Konten“, die Bons liegen schon in der Akte. Geschätztes geht nie hinaus.
@@ -91,7 +101,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Format, mit HS-NEU abgestimmt:** Trennung aus: `portemonnaie-monat` Fassung 1 wie bisher, dazu je Posten `gid` und `belegDatei {sha256, name}` (`beleg` bleibt Text). Trennung an: eigene Art `portemonnaie-firma` Fassung 1, je Posten `gid, datum, cent` (nur Firma), `gesamtCent, text, wo, beleg {sha256, name}, steuer [{satz, bruttoCent}]`, keine Kontostände. An die Familienakte: Bons, Übersicht und `organizer-index.json` (Bereich gesetzt, darum gleich eingeordnet).
 - **⛔ Regeln:** Mit Trennung bekommt BookLedgerPro nichts Privates; steht auf einem Bon beides, nennt die App ihn vorher, ohne Haken geht nur die Zahl mit. **Steuer nie schätzen:** nur, wenn Steuerblock, Zeichen am Betrag und Summen zusammenpassen, sonst keine Angabe. Bricht es ab, gilt der Monat nicht als übergeben.
 - **Grenzen:** eine Warenrückgabe zählt nicht als Firma; bei Stapeln (mehrere Bons in einem PDF) keine Steuerangabe; BookLedgerPro nimmt Firmendatei und Bons erst ab seiner 0.1.42 an. Pro-Tresor nur gestellt geprüft.
-- Probe `monat-0980` 44 (GEGEN=1…3 → rot), `einkauf-rechnen` 110, Fotos `docs/vorschau/monat-0980/`.
+- Probe `monat-0980` 44 (GEGEN=1…3 → rot), `einkauf-rechnen` 119, Fotos `docs/vorschau/monat-0980/`.
 
 ## Bon auf dem Foto prüfen (29.12.2026, HS-GELD; Klaus: „stimmt, stimmt, stimmt … Doppelklick auf dem Text, der über den Kassenbon gesetzt wurde … muss ich das nächste Mal besser machen“) – für 0.9.80
 

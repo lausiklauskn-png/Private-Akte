@@ -63,3 +63,7 @@
 .hb-weg-frage{border-top:1px solid var(--linie,#dfe5e2);padding-top:6px}
 .hb-weg-bon{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;min-height:32px;font-size:14px}
 .hb-weg-bon input{width:18px;height:18px;margin:0}
+/* Mehrere Konten in einem Portemonnaie (0.9.80): Tipp auf den Namen zeigt nur dieses */
+.hb-staende button.leise{opacity:.5}.hb-staende button[aria-pressed=true]{font-weight:700}
+.hb-nur{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:13px;color:var(--muted)}
+.pm-mehr summary{min-height:32px;display:flex;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}.pm-mehr summary::before{content:"▾";margin-right:6px}.pm-mehr[open] summary::before{content:"▴"}
