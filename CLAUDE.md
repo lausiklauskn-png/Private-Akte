@@ -82,7 +82,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Was auf der Einkaufsliste stand, ist privat und schlägt Gemerktes, nicht aber von Hand Gesetztes (`listeIstPrivat`). Übersicht „Davon Firma“ mit Tabelle.
 - Probe `bon-lang-0980` 36 (GEGEN=1…3 → rot), `einkauf-rechnen` 100, Fotos `docs/vorschau/bon-lang-0980/`. Erfundene Bons, kein Gerät. Gegenproben am gebauten `tresor.js` mit `[\w$]+` statt `\w+` schreiben, der Bau vergibt auch Namen mit `$`.
 - **Mehrere Bons am Stück:** während gelesen wird, heißt der Knopf „Nächster Bon“. Die Fotos stehen in einer Schlange (`hbBonDazu`, `hbLesen` in `haushalt.js`), jedes liegt bis zur Erledigung in `PrivateAkteBons1` und wird nach einem Neustart weitergelesen. Klares wird gezählt, was eine Antwort braucht, wartet, bis der Platz vorn frei ist. Bis 0.9.79 verdrängte ein zweites Foto das erste still.
-  Zwei Fenster: nur eines liest weiter (Web Lock `pa-bons`). „Akte leeren“ nimmt die Datenbank mit. Mehrere Dateien auf einmal gewählt liegen nicht in dieser Schlange.
+  Zwei Fenster: nur eines liest weiter (Web Lock `pa-bons`), ist es zu, übernimmt das andere von selbst (bis zum 29.12. blieb ein halber Bon nach einem Neuladen liegen).
+  **Regel: ein gezähltes Foto wird im selben Schreiben vermerkt** (`gesehen["foto:<id>"]`), gestrichen wird es danach; sonst fragt die App nach einem Neustart noch einmal. Beantwortete Fragen stehen in `hb.beantwortet`, damit eine laufende Durchsicht sie nicht wieder zeigt. Probe `bon-neustart-0980` 4 (GEGEN=1, 2 → rot). „Akte leeren“ nimmt die Datenbank mit. Mehrere Dateien auf einmal gewählt liegen nicht in dieser Schlange.
 
 ## Mehrere Konten und Karten (29.12.2026, HS-GELD; Klaus: „zwei oder drei sogar … Visa … Konto wechseln innerhalb des Portemonnaies, nicht ein zweites Portemonnaie aufmachen … nicht überladen“, „eine zweite Karte“) – für 0.9.80
 

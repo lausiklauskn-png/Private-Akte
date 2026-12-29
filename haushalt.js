@@ -21,6 +21,9 @@ async function hbTun(arbeit, meldung, knoepfe){
   try { const r = await arbeit(); hbGleichen(false); await pmLaden(false); hb.meldung = meldung ? { text: typeof meldung === 'function' ? meldung(r) : meldung, knoepfe: (typeof knoepfe === 'function' ? knoepfe(r) : knoepfe) || [] } : null; stadtNeu(); hbInsBild(); if (hb.li?.l?.an) void hbListe(); return r; }
   catch (e) { toast(fehlerText(e)); return null; }
 }
+/** Fragen, die gerade beantwortet wurden: eine Durchsicht, die vorher begann, darf sie nicht noch einmal zeigen. Misslingt das Schreiben, ist die Frage wieder offen. */
+hb.beantwortet = new Set();
+const hbFrei = (id, lauf) => lauf.then(r => { if (r === null) hb.beantwortet.delete(id); return r; });
 const hbInsBild = () => { const m = hb.meldung && document.querySelector('#hb-meldung'); if (m) { const r = m.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) m.scrollIntoView({block:'center'}); } };
 const hbRueck = ids => ({ wort:'Rückgängig', tun:() => hbTun(() => H().entfernen(ids), 'Rückgängig gemacht.') });
 
@@ -30,7 +33,7 @@ const hbZahlWort = (n, eins, viele) => n === 1 ? `1 ${eins}` : `${n} ${viele}`;
 async function hbBons(nur){
   if (!nur && T()?.haushalt && typeof hbBonsHolen === 'function') void hbBonsHolen();
   if (!T() || !H || !T().haushalt || hb.prueft) return null; hb.prueft = true; let r = null;
-  try { const gemeldet = await hbMeldungen(); if (gemeldet && s.offen === 'geld') await pmLaden(false); r = await H().bonsPruefen(nur, hbLauf); if (gemeldet && s.offen === 'geld' && !r.gezaehlt.length) { hb.meldung = { text:gemeldet.text, knoepfe:gemeldet.neu.length ? [hbRueck(gemeldet.neu.map(x => x.id))] : [] }; stadtNeu(); } else if (gemeldet) toast(gemeldet.text); const alt = JSON.stringify(hb.fragen); hb.fragen = r.fragen; hb.frageNr = 0; hbLauf('');
+  try { const gemeldet = await hbMeldungen(); if (gemeldet && s.offen === 'geld') await pmLaden(false); r = await H().bonsPruefen(nur, hbLauf); if (gemeldet && s.offen === 'geld' && !r.gezaehlt.length) { hb.meldung = { text:gemeldet.text, knoepfe:gemeldet.neu.length ? [hbRueck(gemeldet.neu.map(x => x.id))] : [] }; stadtNeu(); } else if (gemeldet) toast(gemeldet.text); const alt = JSON.stringify(hb.fragen); hb.fragen = r.fragen.filter(f => !hb.beantwortet.has(f.id)); /* gerade beantwortet, das Schreiben läuft noch */ hb.frageNr = 0; hbLauf('');
     if (r.gezaehlt.length) { const n = r.gezaehlt, t = n.length === 1 ? `Bon gezählt: ${n[0].titel}, ${hbEuro(-n[0].cent)}.` : `${n.length} Bons gezählt, zusammen ${hbEuro(-n.reduce((a, x) => a + x.cent, 0))}.`;
       if (s.offen === 'geld') { await pmLaden(false); hb.meldung = { text:t, knoepfe:[hbRueck(n.map(x => x.id))] }; } else toast(t); }
     if (s.offen === 'geld') { if (r.gezaehlt.length || JSON.stringify(hb.fragen) !== alt) stadtNeu(); } else { const e = document.querySelector('.ak-z[data-k=geld] em'); if (e && hb.fragen.length) e.textContent = hb.fragen.length === 1 ? '1 Frage' : hb.fragen.length + ' Fragen'; }
@@ -415,12 +418,12 @@ Object.assign(A, {
   'hb-sort': () => { hb.sort = hb.sort === 'name' ? 'betrag' : 'name'; stadtNeu(); },
   'hb-zum-kauf': e => { pm.monat = e.dataset.am.slice(0, 7); hb.tab = 'buchungen'; hb.offen = e.dataset.id; stadtNeu(); $('fensterort').querySelector(`.hb-buchung[data-id="${CSS.escape(e.dataset.id)}"]`)?.scrollIntoView({block:'center'}); },
   'hb-waren-tabelle': () => geben(new Blob(['\ufeff' + H().warenCsv(hbS(), pm.monat)], {type:'text/csv'}), `einkaeufe-${pm.monat}.csv`).catch(err => toast(fehlerText(err))),
-  'hb-doppelt': e => { const f = hb.fragen[0]; if (!f) return; hb.fragen.shift(); hbTun(() => H().zusammen(f.id, f.andere, !!e.dataset.ja), e.dataset.ja ? 'Nur einmal gezählt.' : 'Es bleiben zwei Buchungen.'); },
+  'hb-doppelt': e => { const f = hb.fragen[0]; if (!f) return; hb.fragen.shift(); hb.beantwortet.add(f.id); hbFrei(f.id, hbTun(() => H().zusammen(f.id, f.andere, !!e.dataset.ja), e.dataset.ja ? 'Nur einmal gezählt.' : 'Es bleiben zwei Buchungen.')); },
   'hb-auslassen': e => { const r = e.dataset.r; hb.offen = null; hbTun(() => H().regelAuslassen(r), 'Diesmal ausgelassen.', [{ wort:'Rückgängig', tun:() => hbTun(() => H().regelAuslassen(r, false), 'Wieder da.') }]); },
   'hb-regel-weg': e => { const f = e.closest('form'); if (f) hbFormZu(f); hbTun(() => H().regelBeenden(e.dataset.id), 'Beendet. Was schon gerechnet ist, bleibt.'); },
   'hb-neu': async () => { const mit = !!(hbBank() && hb.bank?.paket); if (!confirm(`Portemonnaie leeren und neu anfangen?\n\nBuchungen, Konten und Regelmäßiges verschwinden. Bons und Kontoauszüge bleiben in der Akte, deine Fächer und alles Gelernte bleiben auch.${mit ? ' Das Lesen der Bank-Mitteilungen wird ausgeschaltet.' : ''}${hb.gl?.l?.an ? ' Das gilt auch für die anderen Geräte, mit denen abgeglichen wird.' : ''}`)) return;
     if (mit && !await hbBankAus()) { await hbBankNeu(); return toast('Das Lesen der Bank-Mitteilungen ließ sich nicht ausschalten. Es wurde nichts geleert.'); } if (mit) hb.bank = await hbBank().stand().catch(() => null);
-    hb.fragen = []; hb.ohneStart = false; hb.form = null; hb.offen = null; hb.fach = null; pm.konto = ''; hbZusammen(); hbTun(() => H().neuAnfangen(), 'Das Portemonnaie ist leer.', z => [{ wort:'Rückgängig', tun:() => hbTun(() => H().neuAnfangenZurueck(z), 'Alles wieder da.') }]); },
+    hb.fragen = []; hb.beantwortet.clear(); hb.ohneStart = false; hb.form = null; hb.offen = null; hb.fach = null; pm.konto = ''; hbZusammen(); hbTun(() => H().neuAnfangen(), 'Das Portemonnaie ist leer.', z => [{ wort:'Rückgängig', tun:() => hbTun(() => H().neuAnfangenZurueck(z), 'Alles wieder da.') }]); },
 });
 document.addEventListener('submit', ev => { const f = ev.target, art = ev.submitter?.value, form = f.dataset?.form || ''; if (form !== 'posten' && !form.startsWith('hb-')) return;
   const betrag = (e, leer) => { const t = e.value.trim(); if (!t && leer) return null; const c = H().cent(t); if (c === null) { toast('Bitte einen Betrag eintragen, zum Beispiel 12,50.'); e.focus(); return undefined; } return c; };
@@ -441,10 +444,10 @@ document.addEventListener('submit', ev => { const f = ev.target, art = ev.submit
   if (form === 'hb-stand') { const c = betrag(f.b); if (c === undefined) return; const wo = f.dataset.wo, g = f.g.checked, alt = H().blick(hb.l, hb.l.heute.slice(0, 7)), vor = alt.staende.find(x => x.id === wo), erster = !vor?.hatStart, u = c - (vor?.cent || 0); hbFormZu(f);
     return hbTun(() => H().standSetzen(wo, c, g), erster || !u ? 'Stand übernommen.' : `Stand übernommen. ${hbEuro(Math.abs(u))} stehen als „nicht zugeordnet“ da, bis du sie nachträgst.`); }
   if (form === 'hb-bon') { const id = f.dataset.id, q = hb.fragen.find(x => x.id === id); if (!q) return;
-    if (art === 'nicht') { f.dataset.fertig = '1'; hb.fragen = hb.fragen.filter(x => x !== q); return hbTun(() => H().bonNicht(id), 'Der Bon liegt nur in der Akte.', [{ wort:'Doch zählen', tun:() => { hb.fragen.unshift(q); hbTun(() => H().bonNicht(id, false), null); } }]); }
-    const c = betrag(f.b); if (c === undefined) return; if (!c) return toast('Bitte einen Betrag eintragen.'); f.dataset.fertig = '1'; hb.fragen = hb.fragen.filter(x => x !== q);
+    if (art === 'nicht') { f.dataset.fertig = '1'; hb.beantwortet.add(id); hb.fragen = hb.fragen.filter(x => x !== q); return hbFrei(id, hbTun(() => H().bonNicht(id), 'Der Bon liegt nur in der Akte.', [{ wort:'Doch zählen', tun:() => { hb.beantwortet.delete(id); hb.fragen.unshift(q); hbTun(() => H().bonNicht(id, false), null); } }])); }
+    const c = betrag(f.b); if (c === undefined) return; if (!c) return toast('Bitte einen Betrag eintragen.'); f.dataset.fertig = '1'; hb.beantwortet.add(id); hb.fragen = hb.fragen.filter(x => x !== q);
     const wo = ev.submitter?.dataset.wo || 'bar', cent = art === 'zurueck' ? Math.abs(c) : -Math.abs(c);
-    return hbTun(() => H().bonZaehlen(id, { cent, wo, titel:q.titel, am:f.am.value, karte:hb.l.konten.length > 1 ? q.bon.karte : undefined }), r => r.angehaengt ? 'Der Bon hängt jetzt an der Buchung, die schon da war.' : `Gezählt: ${hbEuro(Math.abs(cent))}.`, r => r.angehaengt ? [] : [hbRueck([r.id])]); }
+    return hbFrei(id, hbTun(() => H().bonZaehlen(id, { cent, wo, titel:q.titel, am:f.am.value, karte:hb.l.konten.length > 1 ? q.bon.karte : undefined }), r => r.angehaengt ? 'Der Bon hängt jetzt an der Buchung, die schon da war.' : `Gezählt: ${hbEuro(Math.abs(cent))}.`, r => r.angehaengt ? [] : [hbRueck([r.id])])); }
   if (form === 'hb-fach') { const g = betrag(f.g, true); if (g === undefined) return; const id = f.dataset.id || undefined, n = f.n.value, z = f.z?.value || undefined; if (!n.trim()) return toast('Bitte einen Namen eintragen.');
     return hbTun(async () => { const r = await H().fachSpeichern({ id, name:n, grenzeCent:g === null ? null : Math.abs(g), ziel:z }); f.dataset.fertig = '1'; hb.fachStift = null; if (z) hb.fach = z; return r; }, z ? `Zusammengelegt mit „${hbFachName(z)}“.` : 'Fach gespeichert.'); }
   if (form === 'hb-ware') { const alt = f.dataset.name, neu = f.n.value.trim(); if (neu === alt) return; f.dataset.fertig = '1'; hb.ware = neu ? H().artikelSchluessel(neu) : null; return hbTun(() => H().wareNennen(alt, neu), neu ? `„${alt}“ heißt jetzt „${neu}“, auch auf späteren Bons.` : 'Heißt wieder wie auf dem Bon.', neu ? [{ wort:'Rückgängig', tun:() => hbTun(() => H().wareNennen(alt, ''), 'Heißt wieder wie auf dem Bon.') }] : []); }
@@ -462,7 +465,7 @@ document.addEventListener('submit', ev => { const f = ev.target, art = ev.submit
   if (form === 'posten') { const c = betrag(f.b); if (c === undefined) return; if (!c) return toast('Bitte einen Betrag eintragen.'); const am = f.am.value || hb.l.heute, wo = f.wo.value, konto = hb.l.konten[0]?.id || null; if (!wo) { toast('Bitte das Konto wählen.'); f.wo.focus(); return; }
     if (art === 'ab' && wo === 'bar' && hb.l.konten.length > 1) { toast('Bitte das Konto wählen, von dem das Geld kommt.'); f.wo.focus(); return; }
     if (art === 'ab') { f.dataset.fertig = '1'; hb.eintragen = false; pm.monat = am.slice(0, 7); return hbTun(() => H().abheben(c, am, wo !== 'bar' ? wo : konto), konto ? `${hbEuro(Math.abs(c))} vom Konto ins Portemonnaie.` : `${hbEuro(Math.abs(c))} ins Portemonnaie.`, ids => [hbRueck(ids)]); }
-    const e = { wo, cent:(art === 'ein' ? 1 : -1) * Math.abs(c), titel:f.t.value.trim() || (art === 'ein' ? 'Einnahme' : hb.bon ? 'Einkauf' : 'Ausgabe'), am, fach:f.fach.value || undefined, stand:wo === 'bar' ? '' : 'vorgemerkt', bon:hb.bon, bonText:hb.bonText, karte:hb.l.konten.length > 1 ? hb.bonLesung?.karte : undefined }, mitBon = !!hb.bon;
+    const e = { wo, cent:(art === 'ein' ? 1 : -1) * Math.abs(c), titel:f.t.value.trim() || (art === 'ein' ? 'Einnahme' : hb.bon ? 'Einkauf' : 'Ausgabe'), am, fach:f.fach.value || undefined, stand:wo === 'bar' ? '' : 'vorgemerkt', bon:hb.bon, bonText:hb.bonText, karte:hb.l.konten.length > 1 ? hb.bonLesung?.karte : undefined, foto:hb.bonId }, mitBon = !!hb.bon;
     return hbTun(async () => { const r = await H().eintragen(e); f.dataset.fertig = '1'; hbBonWeg(); hb.eintragen = false; pm.monat = am.slice(0, 7); if (mitBon) echtLaden(); return r; }, `${art === 'ein' ? 'Eingetragen' : 'Abgezogen'}: ${hbEuro(Math.abs(c))}.${mitBon ? ' Der Bon liegt in der Akte.' : ''}`, r => [hbRueck([r.id]), ...hbSchonDrin(r.id, wo, am, e.cent)]); }
 });
 /* Stand eben nachgetragen und jetzt fällt ein, wofür das Geld war: dieselbe Buchung nicht noch einmal abziehen. */
@@ -487,7 +490,7 @@ async function hbLesen(){
   const x = hb.schlange[0]; if (!x) return; const fertig = hintergrund('lesen', 'Bon wird gelesen'); let r = null;
   try { if (!hb.l) await hbLaden(); r = await H().bonLesen(x.datei).catch(() => null); } finally { fertig.ende(); hb.schlange.shift(); hb.liest = hb.schlange.length > 0; hbStandZeigen(); }
   if (r?.stapel) { await hbBonDateien([x.datei], r); hb.liest = hb.schlange.length > 0; void H().bonVergessen(x.id); return; }
-  if (r && !r.weiter && hbBonKlar(r.bon)) { const z = await hbBonZaehlen(r.datei || x.datei, r); if (z) void H().bonVergessen(x.id); return; }
+  if (r && !r.weiter && hbBonKlar(r.bon)) { const z = await hbBonZaehlen(r.datei || x.datei, r, x.id); if (z) void H().bonVergessen(x.id); return; }
   hb.da.push({ ...x, r }); hbNaechster();
 }
 /** Der nächste Bon, der eine Antwort braucht – sobald der vorige erledigt ist. */
@@ -495,8 +498,10 @@ function hbNaechster(){ if (hb.bon || !hb.da.length) { if (s.offen === 'geld') s
 /** Nach einem Neustart: was noch nicht erledigt war, wird weitergelesen. */
 async function hbBonsHolen(){ if (hb.geholt) return; hb.geholt = true;
   // zwei Fenster zugleich läsen dasselbe Foto zweimal: das erste nimmt sie, solange es offen ist
-  if (navigator.locks && !await new Promise(ja => navigator.locks.request('pa-bons', { ifAvailable:true }, l => { ja(!!l); return l ? new Promise(() => {}) : undefined; }).catch(() => ja(true)))) return;
-  for (const x of await H().bonGemerkt().catch(() => [])) if (!hb.schlange.some(y => y.id === x.id) && !hb.da.some(y => y.id === x.id) && hb.bonId !== x.id) void hbBonDazu(x.datei, x.id); }
+  // Ist es zu (oder nach einem Neuladen noch einen Moment da), übernimmt dieses hier von selbst.
+  if (navigator.locks) await new Promise(ja => navigator.locks.request('pa-bons', l => { ja(); return new Promise(() => {}); }).catch(ja));
+  const l = await H().bonGemerkt().catch(() => []); if (!l.length) return; if (!hb.l) await hbLaden().catch(() => {});
+  for (const x of l) if (hb.l && H().bonErledigt(hb.l, x.id)) void H().bonVergessen(x.id); else if (!hb.schlange.some(y => y.id === x.id) && !hb.da.some(y => y.id === x.id) && hb.bonId !== x.id) void hbBonDazu(x.datei, x.id); }
 /* Ein langer Bon passt nicht auf ein Foto (Klaus 29.12.2026): fehlt oben oder unten etwas, fragt die Akte nach dem nächsten Foto und setzt beide dort zusammen, wo dieselben Zeilen stehen. */
 const hbWeiter = r => { hb.weiter = r; if (s.offen === 'geld') stadtNeu(); document.querySelector('[data-hb-frage=weiter]')?.scrollIntoView({block:'nearest'}); };
 async function hbBonMehr(neu){
@@ -510,13 +515,13 @@ const hbBonKlar = b => !!b && H().bonKlar(b) && !hbBonSchon(b) && !(b.zahlart ==
 function hbBonDa(r){
   const datei = hb.bon = r?.datei || hb.bon, b = r?.bon; hb.weiter = null; hb.bonText = r?.text || ''; hb.bonLesung = b || null;
   if (!hbBonKlar(b)) { if (b && H().bonKlar(b) && hbBonSchon(b)) hb.meldung = { text:'Diesen Betrag gab es an dem Tag schon einmal. Ist es ein neuer Bon?', knoepfe:[] }; if (s.offen === 'geld') stadtNeu(); return; }
-  void hbBonZaehlen(datei, r).then(z => { if (z) { hbBonWeg(); if (s.offen === 'geld') stadtNeu(); } });
+  void hbBonZaehlen(datei, r, hb.bonId).then(z => { if (z) { hbBonWeg(); if (s.offen === 'geld') stadtNeu(); } });
 }
 /** Klar gelesen: ablegen und zählen. Mehrere am Stück stehen zusammen in EINER Meldung, „Rückgängig“ nimmt alle zurück. */
-async function hbBonZaehlen(datei, r){
+async function hbBonZaehlen(datei, r, id = null){
   const b = r.bon, konto = hbKontoVon(b), vorn = s.offen === 'geld';
   const wort = x => { hb.gezaehlt.push({ id:x.id, cent:b.cent, neu:!x.angehaengt }); const l = hb.gezaehlt; return l.length > 1 ? `${l.length} Bons gezählt, zusammen ${hbEuro(l.reduce((a, y) => a + y.cent, 0))}.` : x.angehaengt ? `Bon erkannt: ${hbEuro(b.cent)}. Er hängt an der Buchung, die schon da war.` : `Bon gezählt: ${b.laden || 'Einkauf'}, ${hbEuro(b.cent)}, ${b.zahlart === 'bar' ? 'bar' : hb.l.konten.length > 1 ? hbOrt(konto) : 'mit Karte'}.`; };
-  const tun = async () => { const d = await H().bonAblegen(datei, r.text, b), x = await H().bonZaehlen(d, { cent:-b.cent, wo:b.zahlart === 'bar' ? 'bar' : konto, titel:b.laden || 'Einkauf', am:b.tag, artikel:r.artikel }); if (vorn) pm.monat = b.tag.slice(0, 7); echtLaden(); return x; };
+  const tun = async () => { const d = await H().bonAblegen(datei, r.text, b), x = await H().bonZaehlen(d, { cent:-b.cent, wo:b.zahlart === 'bar' ? 'bar' : konto, titel:b.laden || 'Einkauf', am:b.tag, artikel:r.artikel, foto:id }); if (vorn) pm.monat = b.tag.slice(0, 7); echtLaden(); return x; };
   if (!vorn) { try { const x = await tun(); toast(wort(x)); await hbLaden(); hbGleichen(false); void hbListe(); return x; } catch (e) { toast(fehlerText(e)); return null; } }
   return hbTun(tun, wort, x => { const l = hb.gezaehlt, neu = l.filter(y => y.neu).map(y => y.id); return [...(l.length > 1 ? [] : [{ wort:'Prüfen', tun:() => { stadtNeu(); bonPruefen(x.id); } }]), ...(neu.length ? [hbRueck(neu)] : [])]; });
 }

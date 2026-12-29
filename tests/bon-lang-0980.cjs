@@ -42,4 +42,4 @@ let gruen = 0; const rot = [], soll = (ok, was) => { if (ok) gruen++; else rot.p
     soll(JSON.stringify(neu) === '[[2,0],[0,0]]', `${w}: beim nächsten Bon von selbst Firma, stand es auf der Einkaufsliste, privat (${JSON.stringify(neu)})`);
     await start(); await p.evaluate(() => { fStadt('geld'); }); await auf(p, 'buchungen'); soll(!!(await p.$('.m-firma')), `${w}: nach dem Neustart gilt es weiter`); await auf(p, 'konto', 'firma'); await p.click('[data-a=hb-trennen]'); await p.waitForFunction(() => !hbTrennt()); await auf(p, 'buchungen'); soll(!(await p.$('.m-firma,.hb-pf')), `${w}: ausgeschaltet ist nichts mehr davon zu sehen`); void k; void k2; void wort; await ctx.close(); };
   await Promise.all([lauf(360, 740), lauf(1180, 820)]); await br.close(); console.log(`${rot.length ? '🔴' : '🟢'} Langer Bon, PDF, Firma: ${gruen} grün, ${rot.length} rot`); process.exit(rot.length ? 1 : 0);
-})().catch(e => { console.error('🔴', e.message.slice(0, 600)); process.exit(1); });
+})().catch(e => { console.error('🔴', e.message.slice(0, 600), (e.stack || '').split('\n').find(x => /bon-lang/.test(x)) || ''); process.exit(1); });
