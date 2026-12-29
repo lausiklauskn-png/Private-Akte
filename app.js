@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.78', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.79', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -629,7 +629,7 @@ function vBaum(){
 
 /* ---------- Fenster ---------- */
 function fenster(html, klasse='', stil=''){ $('fensterort').innerHTML = `<div class="schleier" data-a="zu-aussen"><div class="fenster ${klasse}" ${stil?`style="${stil}"`:''} role="dialog" aria-modal="true">${s.ausEinst ? `<button class="einst-zur" data-a="einst">${ic('zurueck')} Einstellungen</button>` : ''}${html}</div></div>`; }
-function zu(){ $('fensterort').innerHTML = ''; s.offen = null; s.ausEinst = false; }
+function zu(){ $('fensterort').innerHTML = ''; if (s.offen === 'geld') hbZusammen(); s.offen = null; s.ausEinst = false; }
 function menueZu(){ $('menueort').innerHTML = ''; }
 const fk = (t, u='', extra='') => `<div class="fkopf"><h2>${t}${u?`<small>${u}</small>`:''}</h2>${extra}<button class="rund" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>`;
 function fDoc(id){
@@ -1029,7 +1029,7 @@ const A = {
  'pm-monat': e => { pm.monat = monatPlus(pm.monat, +e.dataset.n); hb.offen = null; stadtNeu(); },
  'pm-bon-weg': () => { hbBonWeg(); stadtNeu(); },
  'pm-weg': e => { const id = e.dataset.id; hb.offen = null; hbTun(() => H().entfernen([id]), 'Buchung herausgenommen.', ids => [{ wort:'Rückgängig', tun:() => hbTun(() => H().zurueck(ids), 'Wieder da.') }]); },
- 'pm-fach': e => { hb.tab = e.dataset.f; hb.offen = null; try { localStorage.setItem('pa_pm_fach', hb.tab); } catch { /* nur gemerkt, wenn möglich */ } stadtNeu(); },
+ 'pm-fach': e => { hb.tab = hb.tab === e.dataset.f ? '' : e.dataset.f; hb.offen = null; hb.menue = null; if (e.dataset.f !== 'konto') try { localStorage.setItem('pa_pm_fach', hb.tab); } catch { /* nur gemerkt, wenn möglich */ } stadtNeu(); },
  'pm-konto': e => { pm.konto = e.dataset.id; pm.lesen = null; stadtNeu(); },
  'pm-konto-neu': () => { pm.kontoNeu = true; pm.lesen = null; stadtNeu(); },
  'pm-konto-aendern': () => { pm.kontoNeu = 'aendern'; stadtNeu(); },

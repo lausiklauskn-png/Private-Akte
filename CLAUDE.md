@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Portemonnaie: vorn nur das Geld (29.12.2026, HS-NEU; Klaus: „nur noch die Beträge zu sehen, wie in einem Portemonnaie“) – Fassung 0.9.79 (Code 169), nächste 0.9.80 – Code 170
+
+- **⛔ Regel (Klaus):** vorn stehen Monat, Beträge, „Bon fotografieren“, „Eintragen“ und die Reiter Übersicht · Buchungen · Einkäufe (zweiter Tipp legt die Liste weg). **Alles zum Einstellen kommt hinter ☰** (`hbMenue`, eine Zeile je Karte, immer nur eine offen), Erklärungen hinter ⓘ. Neues nie als Karte nach vorn; vorn bleiben nur Rückmeldungen und Fragen, die etwas von ihm brauchen. Beim Schließen klappt ☰ zu (`hbZusammen`).
+- Listen mit Summe in der Kopfzeile, einklappbar (`hbKlapp`: wofuer, regel, waren; gemerkt `hb_zu`). „Eintragen“ öffnet das Formular, nach dem Speichern ist es zu.
+- **Einkaufsliste per Sprache:** Mikrofon neben „Was fehlt noch?“. Zwei Sekunden Ruhe (`HB_RUHE`) oder zweiter Tipp, dann `EL().gesprochen` (`src/einkaufsliste.ts`, Satzlogik byte-gleich aus dem Rezeptbuch: `kern/modell/einkauf-sprache.mjs`): dazu, abhaken, mit „Rückgängig“. Läden und Löschen bleiben im Rezeptbuch, das wird gesagt. Beim Schließen hört das Mikrofon auf.
+- **„Ich spreche …“** in der Gruppe Spracherkennung (`pa_sprech_sprache_v1`, zehn Sprachen): gilt für jedes Mikrofon der Akte (die Weiche in `sprache.js` ersetzt das feste de-DE der Klone). Aus dem Portemonnaie über ☰ › Spracherkennung und zurück.
+- Proben: `portemonnaie-ruhig-0979` (360/1000/1180, Gegenprobe 1–3), `liste-0977` (Sprache, Gegenprobe 5), Wege für alle Portemonnaie-Proben in `tests/portemonnaie-auf.cjs`. Nicht am Gerät, Spracherkennung gestellt.
+
 ## 0.9.78 (29.12.2026, HS-NEU und HS-GELD) – Fassung 0.9.78 (Code 168), PR #300 (enthält #297, #298, #299); 0.9.77 wurde nie ausgegeben, nächste 0.9.79 – Code 169
 
 - **Eigener Code (Klaus: „dann kann er sich einen eigenen PIN erstellen … mit dem Windows-Rechner dasselbe“):** Portemonnaie › Konto › „Mit anderen Geräten abgleichen“. Erstes Gerät: Einladung (einmal), Name, eigener Code (mindestens zehn Zeichen, „Vorschlag“); weiteres Gerät:
@@ -63,6 +71,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   nur im Arbeitsspeicher, fünf Minuten, einmal abholbar. Eine andere, schon verbundene Liste wird vorher abgemeldet, die Frage sagt es. `PAFrage(titel, satz)` in `app.js` ist die einfache Ja-Nein-Frage über allem (teilt sich die Reihe mit der Sprachfrage). Probe `liste-direkt-0978` 19 (GEGEN=1, 2 → rot), `ListeAnnehmenTest`, `ListeAnnehmenEmulatorTest` (Lauf „Paket im Emulator“), Fotos `docs/vorschau/liste-direkt-0978/`. **Beide Apps zusammen auf einem echten Handy ungeprüft.**
 - **Grenzen:** nur Mein Rezeptbuch, das Mixarium hat ein eigenes Kennwort · nur Bons der letzten 14 Tage und erst ab dem Verbinden · Stückzahlen werden nicht verglichen · „Akte leeren“ lässt die Verbindung stehen, wie beim Abgleich der Geräte · kein echtes Gerät, nicht der echte Server. Datenschutzerklärung (Abschnitt 6 und „Kurz gesagt“) ergänzt, von Klaus freigegeben 29.12.2026.
 - Proben `liste-rechnen` 47 (GEGEN=1…4 → rot), `liste-0977` 48 (Akte im Browser, gestelltes Rezeptbuch, echter Briefkasten-Code; GEGEN=1…4 → rot), einmal von Hand mit dem echten Rezeptbuch 0.46.0 daneben. Fotos `docs/vorschau/einkaufsliste-0977/`.
+
+## Leergut auf dem Bon (29.12.2026, HS-GELD; Klaus: „Leergutrücknahme … meistens ein Minus … der Endbetrag ist nicht immer der Betrag, den die ganze Ware gekostet hat“) – für 0.9.79
+
+- **Regel: gebucht wird die Endsumme nach dem Abzug, die Artikelliste erklärt sie nur.** Der Betrag stimmte schon; in der Liste fehlte das Leergut, wenn die Kasse das Minus dahinter („3,25-“), mit Abstand, gar nicht oder auf einer zweiten Zeile druckt, und wenn es erst unter der Summe steht. `vorzeichen` in `src/haushalt/artikel.ts` ordnet die Zeile für den Bon-Leser (Klon unverändert);
+  `artikelLesen(text, cent)` dreht ein fehlendes Minus oder nimmt den Abzug unter der Summe dazu **nur, wenn danach alles auf den Cent aufgeht**. „Leergut Rückgabe“ macht den Einkauf nicht mehr zur Warenrückgabe. Mehr Leergut als Einkauf oder „Leergutbon“ nach der Summe: die App fragt.
+- Probe `einkauf-rechnen` 70 (GEGEN=7 ohne Endsumme → 2 rot). Nur erfundene Bons.
 
 ## 0.9.76 (29.12.2026, HS-NEU) – Zweig `claude/pa-0976`, Fassung 0.9.76 (Code 166), nicht ausgegeben
 
