@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## 0.9.76 (29.12.2026, HS-NEU) – Zweig `claude/pa-0976`, Fassung 0.9.76 (Code 166), nicht ausgegeben
+
+- **Backup in eine nicht leere Akte einlesen** (Fund HS-GELD, seit 0.9.69): bekam ein Konto dabei eine neue Nummer, zogen Kontostand (`haushaltsbuch.anker`) und Umsatz-Schlüssel nicht mit – falscher Stand, derselbe Auszug zählte noch einmal; bei zwei Haushaltsbüchern galt still nur eines. Behoben in der Familienakte 2.28.149
+  (`lib/portemonnaie-saetze.ts`, `lib/abgleich.ts`), hier Klon `familienakte` als Ganzes nachgezogen (`klone/familienakte.herkunft.json`).
+- **`klone/maske` und `maskeNeu` sind weg:** der Klon der Familienakte bringt die Maske 338b724 selbst mit.
+- **„Rückgängig“ im Portemonnaie** (#295, HS-GELD): „Neu anfangen“ und Artikel zurückholen behalten, was das andere Gerät in der Zwischenzeit eingetragen hat (`gleich-rechnen`, GEGEN=8 → rot).
+- **Klon `privat-brain-pro` 1.0.86 @ be44509:** Hintergrundaufgabe stürzt nicht mehr ab, wenn die App beim Beginnen geschlossen wird; Private Brain im Rahmen hat jetzt dieselbe Maske. `maskeMitlesen` (app.js) bleibt als zweiter Riegel.
+
 ## 0.9.75 (29.12.2026, HS-GELD) – Zweig `claude/pa-abgleich`, Fassung 0.9.75 (Code 165), nicht ausgegeben
 
 - **Handy und Tablet abgleichen (Klaus: „Abgleich über den Server … meinen eigenen“, „eine einfache Synchronisation“):** Portemonnaie › Konto › „Handy und Tablet abgleichen“, ab Werk aus. Es geht NUR das Haushaltsbuch hinaus, nie Unterlagen (ein Bon liegt auf dem Gerät, das ihn gescannt hat; das andere sagt es).

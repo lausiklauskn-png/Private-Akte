@@ -17,8 +17,9 @@ import { originalMitOrt, originalOhneOrt } from "./original-fassung.ts";
 import { termineEntdoppeln } from "./kalender-doppelte.ts";
 import { doppelteKennungenTrennen, zaehlerNachziehen } from "./kennungen.ts";
 import { aktenBereicheZusammenfuehren, type AktenBereiche } from "./akten-bereiche.ts";
+import { haushaltsbuecherVereinen, istHaushaltsbuch, portemonnaieUmschreiben } from "./portemonnaie-saetze.ts";
 
-export const LOKALE_DOKUMENTFELDER = ["storedPath", "relativePath", "storageType", "oneDrivePath", "storageLocations", "proScanOriginals", "scanOriginalsPath", "proBezug", "proUebergabe"] as const;
+export const LOKALE_DOKUMENTFELDER = ["storedPath", "relativePath", "storageType", "oneDrivePath", "storageLocations", "proScanOriginals", "scanOriginalsPath", "proBezug", "proUebergabe", "gegengelesen"] as const;
 export function ohneLokaleFelder(bereich: Bereich, x: Item): Item {
   if (bereich !== "documents") return x;
   const o: Item = { ...x }; for (const f of LOKALE_DOKUMENTFELDER) delete o[f]; if (o.original) o.original = originalOhneOrt(o.original); return o;
@@ -105,6 +106,21 @@ function naechsteNummer(praefix: string, belegt: Set<string>, seq: Record<string
   seq[praefix] = n; belegt.add(id); return id;
 }
 
+/** 2.28.147: Verknüpfungen zu Personen, die HIER durch eine andere Person ersetzt wurden (Protokoll `ersetzt`, ohne Zurückgenommenes): ein älterer Stand bringt sie
+ *  nicht zusätzlich zurück. Vor 2.28.147 stand nur der Name im Protokoll („Person „A“ → „B““) – dann zählt die Verknüpfung, die davor entstand und auf A zeigt. */
+function ersetzteBezuege(hier: Akte, dort: Akte): Set<string> {
+  const weg = new Set<string>(); if ((globalThis as { __personErsetztAlt?: boolean }).__personErsetztAlt) return weg;
+  const log = (hier.auditLog || []) as Array<Item & { zurueckIds?: string[]; ersetzt?: string[]; recordId?: string; action?: string; details?: string; at?: string }>, zurueck = new Set(log.flatMap((e) => e.zurueckIds || [])), da = new Set(hier.relations.map((r) => r.id));
+  const name = new Map(dort.records.filter((r) => r.recordType === "person").map((r) => { const d = (r.data || {}) as Record<string, unknown>; return [r.id, String(d.displayName || d.name || "").trim()]; }));
+  for (const e of log) {
+    if (zurueck.has(e.id)) continue;
+    if (Array.isArray(e.ersetzt)) { for (const id of e.ersetzt) if (!da.has(id)) weg.add(id); continue; }
+    const alt = e.action === "Person geändert" && e.recordId ? /^Person „(.+?)“ → „/.exec(e.details || "")?.[1] : null; if (!alt || alt === "–") continue;
+    for (const r of dort.relations) if (r.fromType === "document" && r.fromId === e.recordId && r.toType === "person" && !da.has(r.id) && name.get(String(r.toId)) === alt && String(r.createdAt || "") < String(e.at || "")) weg.add(r.id);
+  }
+  return weg;
+}
+
 /** Plant das Zusammenführen von `dort` in `hier`. Schreibt nichts. */
 export function abgleichPlanen(hier: Akte, dort: Akte, basis: Basis | null = null): AbgleichPlan {
   const umbenannt: Record<string, string> = {}, liste: Zeile[] = [];
@@ -137,13 +153,20 @@ export function abgleichPlanen(hier: Akte, dort: Akte, basis: Basis | null = nul
   // Doppelte Dateien fallen weg, umbenannte Einträge tragen ihre neue Nummer; Verweise überall mitgeführt.
   const doppelt = new Set(Object.keys(umbenannt).filter((alt) => dort.documents.some((d) => d.id === alt)));
   const dortAngepasst = kennungenErsetzen({ ...dort, documents: dort.documents.filter((d) => !doppelt.has(d.id)) }, umbenannt) as Akte;
+  { const altRec = dort.records; dortAngepasst.records = dortAngepasst.records.map((r, i) => portemonnaieUmschreiben(altRec[i] as Item & { data?: unknown }, r as Item & { data?: unknown }, umbenannt)); } // 2.28.149: Kontostände und Umsatz-Schlüssel des Portemonnaies
+  const weg = ersetzteBezuege(hier, dortAngepasst); if (weg.size) dortAngepasst.relations = dortAngepasst.relations.filter((r) => !weg.has(r.id));
   for (const r of dortAngepasst.records) { const m = NUMMER.exec(r.id); if (m) seq[m[1]] = Math.max(seq[m[1]] || 0, Number(m[2])); }
   // Zähler je Art („deadline“), nicht je Präfix („FRIST“) – sonst vergab die Akte danach schon belegte Nummern (Kalender-Fehler 04.12.2026).
   dortAngepasst.sequences = zaehlerNachziehen([...hier.records, ...dortAngepasst.records], hier.sequences, dort.sequences);
 
+  // 2.28.149: Es gibt immer nur EIN Haushaltsbuch. Hat jede Seite eins (oder dasselbe in zwei Ständen), werden sie ohne Frage vereint; verloren geht nichts.
+  let buchDazu = 0; { const buch = (l: Item[]) => l.find((r) => istHaushaltsbuch(r as never)), meins = buch(hier.records), anderes = buch(dortAngepasst.records);
+    if (meins && anderes) { const vereint = haushaltsbuecherVereinen(meins.data as Record<string, unknown>, anderes.data as Record<string, unknown>, String(zeitVon(anderes) || "") > String(zeitVon(meins) || "") ? "dort" : "hier"); dortAngepasst.records = dortAngepasst.records.filter((r) => r !== anderes);
+      if (stabil(vereint) !== stabil(meins.data)) { buchDazu = 1; const neuer = { ...meins, data: vereint, updatedAt: [zeitVon(meins), zeitVon(anderes)].sort().pop() || meins.updatedAt } as Item; hier = { ...hier, records: hier.records.map((r) => (r === meins ? neuer : r)) }; liste.push({ art: "übernommen", bereich: "records", titel: "Portemonnaie: Haushaltsbuch ergänzt" }); } } }
+
   // 3. Drei-Wege-Vergleich je Bereich.
   const konflikte: Konflikt[] = [];
-  let neu = 0, uebernommen = 0, gleich = 0, nurHier = 0, hierGeaendert = 0;
+  let neu = 0, uebernommen = buchDazu, gleich = 0, nurHier = 0, hierGeaendert = 0;
   for (const bereich of BEREICHE) {
     const a = new Map((hier[bereich] || []).map((x) => [x.id, x])), b = new Map((dortAngepasst[bereich] || []).map((x) => [x.id, x]));
     for (const [id, y] of a) {
