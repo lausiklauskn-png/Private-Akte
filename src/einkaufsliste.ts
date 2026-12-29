@@ -1,8 +1,8 @@
 // Bon hakt die Einkaufsliste ab (0.9.77, Klaus 29.12.2026: „meine Einkäufe, die ich eingescannt habe, auch mit meiner Einkaufsliste abgleichen“).
 //  - Das Portemonnaie kommt zur gemeinsamen Liste aus Mein Rezeptbuch dazu wie ein weiteres Gerät mit „Nur die Einkaufsliste“: vier Ziffern, Prüfzahl. Ablauf, Netz und Verschlüsselung sind der
 //    unveränderte Kern des Rezeptbuchs (klone/rezeptbuch/kern/abgleich). Ab Werk aus.
-//  - ⛔ Von hier aus geht nur eines auf die Liste: der Haken. `flach` gibt alles andere genau so zurück, wie es im Heft steht; die Akte kann dort nichts eintragen, ändern oder löschen, und nichts aus dem
-//    Portemonnaie (Laden, Betrag, Bon) kommt hinein. Den Schlüssel der Rezepte nimmt sie nie an, auch wenn am anderen Gerät „Einkaufsliste und Rezepte“ gewählt wurde.
+//  - ⛔ Von hier aus geht nur zweierlei auf die Liste: der Haken, und was jemand im Portemonnaie selbst dazuschreibt (Klaus 29.12.2026). `flach` gibt alles andere genau so zurück, wie es im Heft steht; die
+//    Akte kann dort nichts ändern, und löschen nur mit „Rückgängig“, was sie eben selbst dazugeschrieben hat. Nichts aus dem Portemonnaie (Laden, Betrag, Bon) kommt hinein. Den Schlüssel der Rezepte nimmt sie nie an, auch wenn am anderen Gerät „Einkaufsliste und Rezepte“ gewählt wurde.
 //  - Welcher Artikel welche Zeile ist, rechnet src/haushalt/liste.ts; Bestätigtes steht im Haushaltsbuch (`liste`), geht also ins Backup und auf das andere Gerät.
 import { abgleich as kernAbgleich } from "../klone/rezeptbuch/kern/abgleich/abgleich.mjs";
 import { liste as kernListe } from "../klone/rezeptbuch/kern/abgleich/kueche.mjs";
@@ -13,7 +13,7 @@ import { lernSchluessel, listeAbgleichen, zeilenAus, type Frage, type Gelernt, t
 
 const DB = "PrivateAkteEinkaufsliste1", FACH = "a", TAG = 86400000, TAGE = 14;
 type Heft = Record<string, Record<string, [unknown, number, string]>>;
-type Zustand = { rezepte: never[]; einkauf: { posten?: never[]; eigene?: never[]; haken?: Record<string, boolean> } };
+type Zustand = { rezepte: never[]; einkauf: { posten?: never[]; eigene?: Array<{ id: string; text: string }>; haken?: Record<string, boolean> } };
 /** Was dieses Gerät schon gegen die Liste gehalten hat: je Buchung die Artikel und wann; `weg` = für diesen Bon verneint; `treffer` = welche Artikel etwas abgehakt haben. */
 type Merk = { fertig: Record<string, { zeit: number; k: string[] }>; weg: string[]; treffer: Record<string, string[]> };
 type Buchung = { id: string; am: string; cent: number; umbuchung?: boolean; artikel?: Artikel[] };
@@ -33,9 +33,11 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
   const lager = { hol: async (k: string) => (await hol(k)) ?? null, setz: (k: string, w: unknown) => setzAlle({ [k]: w }), weg: async (k: string) => { await merkZugriff(await auf(), FACH, "readwrite", (o) => { o.delete(k); }); } };
   const laden = () => (geladen ||= (async () => { const s = await hol<{ Z: Zustand; siegel: Record<string, string> }>("stand"); if (s) { Z = s.Z; Object.assign(siegel, s.siegel); } merk = (await hol<Merk>("merk")) || leer(); })().catch((e) => { geladen = null; throw e; }));
 
-  const nurHaken = { ...kernListe, loeschbar: /^$/,
+  const raus = new Set<string>(); // nur, was hier eben selbst dazugeschrieben und mit „Rückgängig“ zurückgenommen wurde
+  const nurHaken = { ...kernListe, loeschbar: /^e:/,
     flach(z: Zustand, heft: Heft) { const aus: Record<string, Record<string, unknown>> = {}, haken = z.einkauf.haken || {};
-      for (const [id, d] of Object.entries(heft)) if (/^[pelzh]:/.test(id) && lebt(d)) aus[id] = id.startsWith("h:") ? {} : offenAus(d);
+      for (const [id, d] of Object.entries(heft)) if (/^[pelzh]:/.test(id) && lebt(d) && !raus.has(id)) aus[id] = id.startsWith("h:") ? {} : offenAus(d);
+      for (const x of z.einkauf.eigene || []) if (!heft[`e:${x.id}`] && !raus.has(`e:${x.id}`)) aus[`e:${x.id}`] = { t: x.text };
       for (const [k, v] of Object.entries(haken)) if (v) aus[`h:${k}`] = { an: 1 }; return aus; } };
   const kern = kernAbgleich({ lager, siegel, arten: { liste: nurHaken }, sperre: "pa-einkaufsliste", server: (globalThis as { __paAbgleichServer?: string }).__paAbgleichServer, takt: (globalThis as { __paTakt?: number }).__paTakt,
     zustand: () => Z, setze: (z: Zustand) => { Z = z; }, schreibe: (dazu: Record<string, unknown>) => setzAlle({ ...dazu, stand: { Z, siegel: { ...siegel } } }), buchName: () => "", kopieName: (n: string) => n, gemeldet: () => {} } as never) as unknown as {
@@ -70,6 +72,11 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
     antworten: (fragen: Frage[], ja: number[]): Promise<{ schluessel: string[]; gelernt: string[] }> => reihe(async () => { await laden(); const an = new Set(ja), fertig = new Set(ja.map((i) => fragen[i].schluessel)), neu: Gelernt = {};
       fragen.forEach((f, i) => { if (an.has(i)) { if (!f.knapp) neu[lernSchluessel(f.artikel, f)] = "ja"; merk.treffer[f.id] = [...new Set([...(merk.treffer[f.id] || []), f.k])]; } else { merk.weg.push(`${f.id}|${f.k}|${f.schluessel}`); if (!f.knapp && !fertig.has(f.schluessel)) neu[lernSchluessel(f.artikel, f)] = "nein"; } });
       merk.weg = merk.weg.slice(-500); await merken(); if (Object.keys(neu).length) await lernen(neu); await haken([...fertig], true); return { schluessel: [...fertig], gelernt: Object.keys(neu) }; }),
+    /** Im Portemonnaie dazugeschrieben. Steht es schon offen da, kommt es nicht noch einmal dazu (`schon`). */
+    dazu: (eingabe: string): Promise<{ id: string; schon: string }> => reihe(async () => { await laden(); const text = eingabe.replace(/\s+/g, " ").trim().slice(0, 120), name = (t: string) => artikelSchluessel(t); if (!text) throw new Error("Bitte eintragen, was fehlt."); if (!(await kern.laden()).liste) throw new Error("Die Einkaufsliste ist nicht verbunden.");
+      const da = (await zeilen()).find((z) => !z.ab && name(z.name) === name(text)); if (da) return { id: "", schon: da.name };
+      const id = `pm${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; Z = { ...Z, einkauf: { ...Z.einkauf, eigene: [...(Z.einkauf.eigene || []), { id, text }] } }; kern.geaendert(); await kern.jetzt(); return { id, schon: "" }; }),
+    dazuZurueck: (id: string) => reihe(async () => { await laden(); if (!/^pm/.test(id)) return lage(); raus.add(`e:${id}`); Z = { ...Z, einkauf: { ...Z.einkauf, eigene: (Z.einkauf.eigene || []).filter((x) => x.id !== id) } }; kern.geaendert(); await kern.jetzt(); return lage(); }),
     /** „Haken zurück“ */
     zurueck: (schluessel: string[]) => reihe(async () => { await laden(); await haken(schluessel, false); return lage(); }),
     /** Hat dieser Artikel dieser Buchung etwas auf der Liste abgehakt? */
