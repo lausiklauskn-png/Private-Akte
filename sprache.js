@@ -146,12 +146,14 @@
 
   /* ---------- Weiche ---------- */
   let anker = null, laufend = null;
+  /* In welcher Sprache gesprochen wird (Klaus 29.12.2026: „Auswahl des Sprachmodells oder der Sprache“). Das Diktat der Klone sagt immer Deutsch; gewählt wird in der Gruppe „Spracherkennung“, je Gerät. */
+  const SPRICH = 'pa_sprech_sprache_v1', sprich = () => { try { const w = localStorage.getItem(SPRICH); return SPRACHEN.includes(w) ? w : 'de'; } catch { return 'de'; } };
   class Weiche {
     constructor() {
       this.lang = 'de-DE'; this.interimResults = false; this.continuous = false; this.maxAlternatives = 1;
       this.onstart = this.onend = this.onresult = this.onerror = null; this._w = null; this._i = null; this._aus = false;
       this._android = android(); this._h = null;
-      this._geraet = !this._android && geraet('de');
+      this._geraet = !this._android && geraet(sprich());
       if (!this._geraet && !this._android && Original) this._i = new Original();
       /* „Android“ hört fortlaufend (das Diktat der Familienakte startet nach einem Ende von selbst neu, wie bei Google im Browser). */
       this.oneShot = this._geraet ? true : this._android ? false : !!(this._i && this._i.oneShot);
@@ -166,7 +168,7 @@
       if (!this._i) this._i = new Original();
       this._an(this._i); this._i.start();
     }
-    start() { this._aus = false; this._nr = (this._nr || 0) + 1; this._wartet = (this._android && android()) || (this._geraet && geraet(this.lang)); if (this._android && android()) void this._androidLos(); else if (this._geraet && geraet(this.lang)) void this._whisper(); else this._original(); }
+    start() { if (this.lang === 'de-DE') this.lang = LOCALE[sprich()]; this._aus = false; this._nr = (this._nr || 0) + 1; this._wartet = (this._android && android()) || (this._geraet && geraet(this.lang)); if (this._android && android()) void this._androidLos(); else if (this._geraet && geraet(this.lang)) void this._whisper(); else this._original(); }
     async _androidLos() {
       const nr = this._nr, zu = () => nr !== this._nr;   /* inzwischen gestoppt oder neu gestartet */
       let mik = 0;
@@ -294,6 +296,7 @@
         ${androidDa() ? `<button type="button" class="knopf hell" role="radio" aria-checked="${andr}" data-sr="weg" data-weg="android">Android</button>` : ''}
         <button type="button" class="knopf hell" role="radio" aria-checked="${E.weg === 'geraet'}" data-sr="weg" data-weg="geraet" ${irgendeine() ? '' : 'disabled'}>Auf dem Gerät</button></div>
       ${mikroDa() ? '<div class="pa-sr-mikro" id="pb-input-language-settings"></div>' : ''}
+      <div class="pa-sr-zeile"><label for="pa-sr-sprich">Ich spreche</label><select class="feld" id="pa-sr-sprich" data-sr="sprich" style="width:auto;min-height:34px">${SPRACHEN.map((x) => `<option value="${x}" ${x === sprich() ? 'selected' : ''}>${new Intl.DisplayNames([x], { type: 'language' }).of(x)}</option>`).join('')}</select></div>
       <div class="pa-sr-zeile" data-sr-geraet><span>Dieses Gerät<small>${esc(SE.urteilText(SE.speicherUrteil(E.stufe, gb()), gb(), 'de'))}</small></span></div>
       ${FOLGE.map(stufeZeile).join('')}${ablageTeil()}${testfeld()}`;
     /* Die Zeile „Mikrofon“ hängt native-microphone.js (Private Brain Pro) selbst ein, sobald es die Liste neu liest. */
@@ -420,7 +423,7 @@
     else if (w === 'test-los') void testLos(b.dataset.weg);
     else if (w === 'test-fertig') testFertig();
   }
-  function wechsel(ev) { if (ev.target.matches('[data-sr="test-sprache"]')) { T.sprache = ev.target.value; T.nr = 0; T.zeilen = []; T.offen = true; zeichne(); } }
+  function wechsel(ev) { if (ev.target.matches('[data-sr="sprich"]')) { try { localStorage.setItem(SPRICH, ev.target.value); } catch { /* gilt dann nur bis zum Neuladen nicht */ } T.sprache = ev.target.value; zeichne(); return; } if (ev.target.matches('[data-sr="test-sprache"]')) { T.sprache = ev.target.value; T.nr = 0; T.zeilen = []; T.offen = true; zeichne(); } }
 
   /** Zeichnet die Gruppe in ein Element (app.js: ⋯ › Spracherkennung). */
   async function zeichneIn(el) {
@@ -431,7 +434,7 @@
   }
 
   window.PASprache = Object.freeze({
-    geraet, denkt, zeichneIn, isolationAus,
+    geraet, denkt, zeichneIn, isolationAus, sprich,
     /** Anzeige „Modell lädt / erkennt“ an diesem Element (das angetippte Mikrofon). */
     anker: (el) => { anker = el || null; },
     /** Hört Whisper gerade zu? Dann beendet stopp() nur das Zuhören, das Ergebnis kommt noch. */
