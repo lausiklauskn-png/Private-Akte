@@ -9,4 +9,6 @@ import java.util.concurrent.ExecutorService;
 public final class AkteTresorFaden {
     private AkteTresorFaden() { }
     public static ExecutorService dienst() { return TresorFaden.DIENST; }
+    /** Name eines Datenträgers, wie Private Brain ihn kennt und sich merkt ({@link Datentraeger}); leer, wenn Android ihn nie genannt hat. */
+    public static String datentraeger(android.content.Context c, String kennung) { return Datentraeger.name(c, kennung); }
 }

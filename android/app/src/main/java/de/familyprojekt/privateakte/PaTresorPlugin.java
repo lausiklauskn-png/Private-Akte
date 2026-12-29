@@ -58,19 +58,20 @@ public final class PaTresorPlugin extends Plugin {
 
     private String ortName(String uri) {
         try {
-            String tree = DocumentsContract.getTreeDocumentId(Uri.parse(uri));
-            if (tree.contains(":")) { String[] t = tree.split(":", 2); return traeger(t[0]) + "/" + t[1]; }
+            Uri baum = Uri.parse(uri); String tree = DocumentsContract.getTreeDocumentId(baum);
+            if (tree.contains(":")) { String[] t = tree.split(":", 2); return traeger(t[0], !SicherungsZiel.kennung(baum, tree).isEmpty()) + "/" + t[1]; }
         } catch (Exception ignored) { }
         return "gewählter Ordner";
     }
-    /** Name des Datenträgers, wie Android ihn nennt („SanDisk SD-Karte“): „SD/USB“ allein unterschied zwei Karten nicht. */
-    private String traeger(String kennung) {
-        if ("primary".equals(kennung)) return "Gerät";
-        try { for (android.os.storage.StorageVolume v : getContext().getSystemService(android.os.storage.StorageManager.class).getStorageVolumes())
-            if (kennung.equalsIgnoreCase(v.getUuid())) { String n = v.getDescription(getContext()); if (n != null && !n.trim().isEmpty()) return n.trim(); } } catch (Exception e) { /* dann die alte Angabe */ }
-        return "SD/USB";
+    /** Name des Datenträgers, wie Android ihn nennt („SanDisk SD-Karte“, „Extreme SSD“), auch der zuletzt gesehene. USB-Datenträger fehlen oft in Androids Liste: dann über ihren Ort unter /storage, zuletzt „USB-Speicher (0E59-8A6D)“. */
+    private String traeger(String kennung, boolean datentraeger) {
+        if ("primary".equals(kennung)) return "Gerät"; if (!datentraeger) return "SD/USB";
+        try { String n = de.familyprojekt.privatebrain.pro.AkteTresorFaden.datentraeger(getContext(), kennung); if (!n.isEmpty()) return n; } catch (RuntimeException e) { /* weiter */ }
+        try { android.os.storage.StorageVolume v = getContext().getSystemService(android.os.storage.StorageManager.class).getStorageVolume(new java.io.File(SicherungsZiel.STORAGE, kennung));
+            String n = v == null || !kennung.equalsIgnoreCase(v.getUuid()) ? null : v.getDescription(getContext()); if (n != null && !n.trim().isEmpty()) return n.trim(); } catch (RuntimeException e) { /* ohne Namen */ }
+        return SicherungsZiel.ohneNamen(kennung);
     }
-    /** Wo liegt die Sicherung (0.9.70), und ist das Ziel gerade da? Datenträger und Ordner, wie Android sie nennt („Extreme SSD/Sicherung“), dazu `stand` aus SicherungsZiel. Nur lesend: es wird nichts angelegt oder gemerkt. */
+    /** Wo liegt die Sicherung (0.9.70), und ist das Ziel gerade da? Datenträger und Ordner, wie Android sie nennt („Extreme SSD/Sicherung“), dazu `stand` aus SicherungsZiel. Nur lesend: auf dem Datenträger entsteht nichts, gemerkt wird höchstens sein Name. */
     @PluginMethod public void ziel(PluginCall call) {
         String uri = call.getString("uri", "");
         nachsehen.execute(() -> call.resolve(new JSObject().put("name", ortName(uri)).put("stand", SicherungsZiel.pruefen(getContext(), uri))));

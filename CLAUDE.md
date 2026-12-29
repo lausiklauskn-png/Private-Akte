@@ -102,6 +102,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Aufräumen beim Start** (`seiten.aufraeumen`, seit 0.9.72) löschte bei leerem oder lückenhaftem Register geordnete PDFs, sobald auch keine Registersicherung sie mehr nannte. Jetzt löscht es nichts, wenn das Register leer ist oder eine andere Datei daliegt, die niemand kennt. Probe `rettung-wartet-0980` 9 (Schalter gestellt; GEGEN=1, 2 → rot).
 - Probe `leer-abgleich-0980` 17 (GEGEN=1 → rot). Nachstellung des Verlusts selbst: `tools/nachstellen/register-fehlt.cjs`; der Schutz dagegen kommt aus der Familienakte (HS-NEU).
 
+## Die SSD steckt, die Akte sagte „nicht eingesteckt“ (Gerätefund 29.12.2026 über HS-NEU, HS-GELD) – für 0.9.80
+
+- **Ursache (am Code, wie am selben Tablet in Workflow PDF Pro 1.0.23):** `SicherungsZiel.java` fragte nur `getStorageVolumes()`; USB-Datenträger fehlen dort oft. Der Satz „Solange entsteht nur eine Kopie auf dem Gerät“ stand dann auch da, wenn auf die SSD geschrieben wurde; von selbst nach dem Ablegen wurde gar nicht gesichert.
+- **⛔ Regel: ist der Ordner erlaubt und lesbar, ist der Datenträger da, egal was Androids Liste sagt.** „Nicht eingesteckt“ nur, wenn er nicht lesbar ist und weder die Liste noch `/storage/<Kennung>` ihn kennt. Ohne Namen heißt er „USB-Speicher (0E59-8A6D)“ wie in der Familienakte; der zuletzt gesehene Name bleibt gemerkt (`Datentraeger` von Private Brain über `AkteTresorFaden`).
+- Im Klon Private Brain steckt derselbe Fehler (`ProVaultPlugin`: Befund „karte“ und die Speicher-Auswahl), dort zu beheben. `SicherungsZielTest` 6 mit Gegenprobe, `test-native` 110. Am Gerät ungeprüft.
+
 ## Mehrere Konten und Karten (29.12.2026, HS-GELD; Klaus: „zwei oder drei sogar … Visa … Konto wechseln innerhalb des Portemonnaies, nicht ein zweites Portemonnaie aufmachen … nicht überladen“, „eine zweite Karte“) – für 0.9.80
 
 - **Wechseln:** ab zwei Konten zeigt ein Tipp auf den Namen vorn (Bargeld, Giro, Visa …) nur dieses, samt Buchungen, Einkäufen und Fächern (`hbS`, `H.nur`); „Alles zeigen“ oder noch ein Tipp führt zurück, beim nächsten Öffnen steht wieder alles da. „Stand ändern“ steht dann darunter. Mit einem Konto ist vorn alles wie bisher.
