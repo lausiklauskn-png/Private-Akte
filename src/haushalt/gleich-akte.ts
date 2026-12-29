@@ -56,6 +56,12 @@ export function neuanfangZurueck(buch: Buch & { gesehen: Record<string, unknown>
   buch.anker = Object.fromEntries([...new Set([...Object.keys(alt.anker), ...Object.keys(buch.anker)])].map((wo) => [wo, [...new Map([...(alt.anker[wo] || []), ...(buch.anker[wo] || [])].map((a) => [a.zeit, a])).values()].sort((x, y) => x.zeit.localeCompare(y.zeit))]));
   buch.gesehen = { ...alt.gesehen, ...buch.gesehen }; buch.offen = { ...Object.fromEntries(Object.entries(alt.offen).filter(([k]) => !buch.gesehen[k])), ...buch.offen };
 }
+/** Fehlt hier etwas ganz, das im Heft lebt? Buchungen und Konten werden im Register nie gelöscht, nur archiviert. Fehlt eine, ist das Register ein anderes: verloren und neu angelegt oder ein älterer Stand.
+ *  Dann holt dieses Gerät nur auf. Was ein leeres Register zeigt (Fächer wie am ersten Tag, nichts Gelerntes, nichts Regelmäßiges), ist keine Änderung des Nutzers und darf dem anderen Gerät nichts wegnehmen. */
+export function registerFremd(records: Satz[], heft: Heft): boolean {
+  const da = new Set(records.filter((r) => r.data.gid && (istKonto(r) || istZahlung(r))).map((r) => `${istKonto(r) ? "k" : "z"}:${r.data.gid}`));
+  return Object.keys(heft).some((id) => /^[kz]:/.test(id) && !wert(heft[id], "_weg") && !da.has(id));
+}
 type Hilfe = { akte: { records: Satz[]; relations: Bezug[] }; buch: Buch; jetzt: string; neu: (art: "payment" | "object", data: Record<string, unknown>, source: string) => Satz; verknuepfen: (von: string, dok: string, wort: string) => void };
 /** Das zusammengeführte Heft in das Register dieses Geräts. Angefasst wird nur, was abweicht. Gibt die neu dazugekommenen Buchungen zurück. */
 export function anwenden({ akte, buch, jetzt, neu, verknuepfen }: Hilfe, heft: Heft, flach: Flach): string[] {

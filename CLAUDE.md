@@ -94,6 +94,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Dabei gefunden und behoben: gleicher Name und gleiche Größe galt als derselbe Bon (`andereDatei`), und ein Bon, dessen Zählen misslang, verschwand ohne Rückfrage; er steht jetzt im Formular.
 - **Grenze:** wischt man die App in Android weg, steht sie still und liest beim nächsten Öffnen weiter. Probe `arbeitszeichen-0980` 26 (GEGEN=1…3 → rot), Fotos `docs/vorschau/arbeitszeichen-0980/`. Kein Gerät.
 
+## Leeres Gerät im Abgleich (29.12.2026, HS-GELD; am Tablet stand plötzlich „Unterlagen 0, Portemonnaie 0“) – für 0.9.80
+
+- **Fehler bis 0.9.79:** hatte ein Gerät sein Register verloren und das Portemonnaie neu angelegt, nahm der Abgleich dem anderen Gerät Fächernamen, Gelerntes, „So nennen“, Regelmäßiges und eingegebene Stände weg; Buchungen und Konten blieben.
+- **⛔ Regel (`registerFremd` in `src/haushalt/gleich-akte.ts`):** fehlt im Register eine Buchung oder ein Konto ganz, das im Heft lebt, ist es verloren oder älter (gelöscht wird dort nie, nur archiviert). Dann holt das Gerät nur auf, und sein Portemonnaie kommt aus dem gemerkten Heft und vom Server zurück. Darum im Register nie eine Buchung oder ein Konto löschen.
+- Probe `leer-abgleich-0980` 17 (GEGEN=1 → rot). Nachstellung des Verlusts selbst: `tools/nachstellen/register-fehlt.cjs`; der Schutz dagegen kommt aus der Familienakte (HS-NEU).
+
 ## Mehrere Konten und Karten (29.12.2026, HS-GELD; Klaus: „zwei oder drei sogar … Visa … Konto wechseln innerhalb des Portemonnaies, nicht ein zweites Portemonnaie aufmachen … nicht überladen“, „eine zweite Karte“) – für 0.9.80
 
 - **Wechseln:** ab zwei Konten zeigt ein Tipp auf den Namen vorn (Bargeld, Giro, Visa …) nur dieses, samt Buchungen, Einkäufen und Fächern (`hbS`, `H.nur`); „Alles zeigen“ oder noch ein Tipp führt zurück, beim nächsten Öffnen steht wieder alles da. „Stand ändern“ steht dann darunter. Mit einem Konto ist vorn alles wie bisher.
