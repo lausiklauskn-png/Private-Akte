@@ -41,6 +41,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## 0.9.74 (29.12.2026, HS-NEU, Datenschutz) – Zweig `claude/pa-0974`, Fassung 0.9.74 (Code 164), nicht ausgegeben
+
+- **Nummern in Spalten** („Name | Kundennummer“) verdeckt, Spaltenwörter („Klasse“) gelten nicht als Name: `klone/maske` @ a8fdcfc, Klon `datei-organizer` @ c73e367 (0.4.67). `spaltenWoerter` auch in `src/tresor.ts` („Mit großer KI sortieren“).
+- **Firma aus einem Wort** („Otto“) machte „Ottokar …“ und „Herr Otto …“ samt Nachname lesbar: `firmenSchuetzen` in `src/ki.ts` jetzt aus dem Klon des Organizers (nur ganze Wörter, nie hinter einer Anrede; der Klon der Familienakte trägt noch den alten Stand), dazu `stellenOhnePersonen` im Co-Piloten und beim Sortier-Auftrag.
+- **Kassenbon** (`src/haushalt/bon.ts`): Pfand, Rabatt oder Coupon nach der ersten Summe → die kleinere Endsumme gilt, wenn der Abzug aufgeht, sonst wird gefragt. Probe `haushalt-rechnen`.
+- Probe `listen-maske-0973` Teil `firma`, GEGEN=4 → rot. **Grenze:** Private Brain im Rahmen trägt weiter seine ältere Maske (die Akte liest mit). Nicht am Gerät.
+
 ## 0.9.73 (28.12.2026, HS-NEU, Datenschutz) – Zweig `claude/pa-0973`, Fassung 0.9.73 (Code 163), nicht ausgegeben
 
 - **Namen in Listen** mit Überschrift und Trennzeichen („Name – Klasse⏎Zoraya Quendelin – 3a“, „Nachname, Vorname, Klasse“, „Klassenliste 3a“, auch zitiert „> …“) blieben ohne bekannten Vornamen lesbar, auf jedem KI-Weg, auch in 0.9.72. Behoben in der Quelle (Familienakte `listeMitTrenner`, Schalter `__strichListeAlt`).

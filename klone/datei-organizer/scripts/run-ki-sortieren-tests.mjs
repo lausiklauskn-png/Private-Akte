@@ -21,6 +21,12 @@ const firmen = firmenBleiben(soll.map((d) => d.absender)), fs = firmenSchuetzen(
 roh.push({ ...roh[0], kennung: "D999", text: "Familie Beispiel\nPost an Familie Beispiel" }); // „Beispiel“ wird als Name gelernt
 const m0 = auftragMaskierenBreit(p, roh.map((s) => ({ ...s, text: fs.schuetzen(s.text) })), { verdecken: [], bleibt: firmen });
 roh.pop(); const m = { ...m0, stuecke: m0.stuecke.filter((s) => s.kennung !== "D999").map((s) => ({ ...s, fassung: fs.zurueck(s.fassung) })) };
+{ // 29.12.2026 (Fund Workflow PDF Pro): eine Firma bleibt nur als ganzes Wort lesbar, und der Rückweg ist zeichengleich
+  const fs = firmenSchuetzen(["Otto GmbH", "Otto", "Stadtwerke Nordheim", "Art", "Kasse"]), t = "Ottokar Quendelin, Ihr Ansprechpartner. STADTWERKE NORDHEIM und Stadtwerke Nordheim, Otto GmbH. Abendkasse, Arthur, Käse-Otto.", s = fs.schuetzen(t);
+  ok("Firmenschutz: nie mitten im Wort", ["Ottokar", "Ansprechpartner", "Abendkasse", "Arthur"].every((x) => s.includes(x)), s);
+  ok("Firmenschutz: ganze Firmen geschützt, auch GROSS", !/stadtwerke|Otto GmbH|-Otto/i.test(s), s);
+  ok("Firmenschutz: nicht hinter einer Anrede", fs.schuetzen("Herr Otto Quendelin, Frau Dr. Otto, Rechnung von Otto") === "Herr Otto Quendelin, Frau Dr. Otto, Rechnung von ⟦F4⟧", fs.schuetzen("Herr Otto Quendelin, Frau Dr. Otto, Rechnung von Otto"));
+  ok("Firmenschutz: Rückweg zeichengleich", fs.zurueck(s) === t, fs.zurueck(s)); }
 const auftrag = sortierAuftrag(m.stuecke.map((s) => ({ kennung: s.kennung, text: s.fassung })), { heute: "2026-11-28", auftragId: "T1" });
 ok("Auftrag: alle Kennungen", m.stuecke.every((s) => auftrag.includes(`=== ${s.kennung} ===`)));
 ok("Auftrag: feste Fachliste und Fachregel", KATEGORIEN.every((k) => auftrag.includes(`- ${k}`)) && FACHREGEL.every((r) => auftrag.includes(r.fall)));

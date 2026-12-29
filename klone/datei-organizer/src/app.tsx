@@ -81,7 +81,7 @@ import { eindeutigerName, kontoErgaenzen, namensEndung, namensFehlt, zeitraumLes
 import { namenNachziehen } from "./namen-ziehen.ts";
 import { NamenNeu } from "./namen-neu.tsx";
 
-export const FASSUNG = "0.4.66";
+export const FASSUNG = "0.4.67";
 // Ladeanzeige: „suchen“ = Ordner wird durchgesehen (Zahl noch unbekannt), „lesen“ = Datei für Datei, „stand“ = gemerkter Stand beim Start.
 export type Fortschritt = { phase: "stand" | "suchen" | "lesen" | "uebergeben" | "neu"; fertig: number; gesamt: number; name?: string; haelt?: boolean;
   /** 0.4.60: dauert eine Datei (oder die Antwort) länger als 10 s, steht hier, worauf gewartet wird – nie minutenlang stumm. */
