@@ -298,7 +298,7 @@ try {
   const auftraege = (ab) => JSON.stringify(buch.anfragen.slice(ab).map((a) => a.body.messages));
   await page.evaluate(async (l) => { await signBatch(l.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, [
     ['Zettel_Brinkhoff_Vereinsfest.txt', 'liste für das fest\n\n- grill aus dem schuppen holen\n- bänke bringt Brinkhoff mit\n- getränke bestellen für das vereinsfest\n'],
-    ['Einladung_Vereinsfest.txt', 'Sehr geehrte Frau Brinkhoff,\n\nzum Vereinsfest am 12.06.2027 laden wir herzlich ein.\n\nDer Vorstand'],
+    ['Einladung_Vereinsfest.txt', 'Sehr geehrte Frau Brinkhoff,\n\nzum Vereinsfest am 12.06.2026 laden wir herzlich ein.\n\nDer Vorstand'],
   ]);
   await page.waitForFunction(() => CATALOG.every((r) => r.kern && r.kern.v === PBSortierkern.fassung), null, { timeout: 30000 });
   vor = buch.anfragen.length; gesehen = [];
@@ -306,11 +306,20 @@ try {
   ok('Selbst-Riegel: als Absender ist der Name nicht bekannt', await page.evaluate(() => !CATALOG.some((r) => /Brinkhoff/.test((r.kern && r.kern.absender) || ''))), await page.evaluate(() => CATALOG.map((r) => (r.kern && r.kern.absender) || '').filter((x) => /Brinkhoff/.test(x)).join(' | ')));
   await frage('Was bringt Brinkhoff mit?'); await fertig();
   ok('Name ohne Anrede in der Frage: die Sammlung verrät ihn, er geht verdeckt hinaus', /⟦(?:NAME|PERSON)-\d+⟧ mit/.test(gesehen[0]) && !/Brinkhoff/.test(gesehen[0]), gesehen[0].slice(0, 200));
+  // Käme die Einladung zuerst, kennte die Maske den Namen schon und die nächste Zeile prüfte nichts.
+  ok('Selbst-Riegel: der Zettel kommt vor der Einladung, die den Namen verrät', gesehen[1].indexOf('Titel: Zettel_') >= 0 && gesehen[1].indexOf('Titel: Zettel_') < gesehen[1].indexOf('Titel: Einladung_Vereinsfest'), gesehen[1].slice(0, 300));
   ok('Dateiname und Lage: kein Name lesbar, auch wenn nur die andere Datei ihn verrät', buch.anfragen.length - vor === 2 && /Titel: Zettel_⟦(?:NAME|PERSON)-\d+⟧_/.test(gesehen[1]) && /grill/.test(gesehen[1]) && !/Brinkhoff/.test(gesehen[1]), gesehen[1].slice(0, 400));
   vor = buch.anfragen.length; gesehen = [];
   buch.drehbuch = (body) => { const e = letztes(body); gesehen.push(e); return gesehen.length === 1 ? antwort([ruf('suchen', { frage: `Xylofonkonzert ${(e.match(/⟦NAME-\d+⟧/) || [''])[0]}` })]) : antwort([text('Nichts da.')]); };
   await frage('Steht etwas über Herrn Tadeus Quandtmeier in der Sammlung?'); await fertig();
   ok('Suche ohne Treffer: die Meldung an die KI nennt den zurückgesetzten Namen nicht', gesehen.length === 2 && /steht nichts/.test(gesehen[1]) && !/Quandtmeier/.test(auftraege(vor)), (gesehen[1] || '').slice(0, 200));
+
+  // 1.0.86: Absender „Otto GmbH“ – die Firma bleibt lesbar, „Herr Otto …“ und „Ottokar …“ nicht
+  const merk = await page.evaluate(() => { const r = CATALOG[0], alt = r.kern.absender; r.kern.absender = 'Otto GmbH'; return alt; });
+  vor = buch.anfragen.length; gesehen = []; buch.drehbuch = (body) => { gesehen.push(letztes(body)); return antwort([text('Gut.')]); };
+  await frage('Schreib Herrn Otto Quellmann, Herrn Ottokar Brimmer und Frau Otto, dass die Otto GmbH liefert.'); await fertig();
+  ok('Firma „Otto GmbH“: sie bleibt lesbar, Herr Otto … und Herr Ottokar … gehen verdeckt hinaus', gesehen.length === 1 && /Otto GmbH liefert/.test(gesehen[0]) && !/Quellmann|Ottokar|Brimmer|Frau Otto/.test(auftraege(vor)), gesehen[0]);
+  await page.evaluate((alt) => { CATALOG[0].kern.absender = alt; }, merk);
 
   // Teile eines Doppelnamens: die eine Datei verrät „Frau Trautwein-Hollerbach“, die andere nennt nur „Hollerbach“ (22.12.2026)
   await page.evaluate(async (l) => { await signBatch(l.map(([n, t]) => ({ file: new File([t], n, { type: 'text/plain' }), path: 'Eingang/' + n, dirId: null }))); }, [
@@ -423,7 +432,10 @@ try {
   { const c1 = await browser.newContext(); await c1.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()));
     const s1 = await c1.newPage(); await s1.goto(url); await s1.waitForFunction(() => window.PBWorkspace && window.PBClaude);
     const r1 = await s1.evaluate(() => PBClaude.verdecken(['Fasse Brief_Mara_Testfeld_2026.pdf zusammen.', 'gestern hat uns Testfeld geschrieben.']));
-    ok('KI zu einer Datei: der Name aus dem Dateinamen der Frage ist auch im Text verdeckt', !r1.leck && /gestern hat uns ⟦/.test(r1.texte?.[1]) && !/Mara|Testfeld/.test(JSON.stringify(r1.texte)), JSON.stringify(r1.texte)); await c1.close(); }
+    ok('KI zu einer Datei: der Name aus dem Dateinamen der Frage ist auch im Text verdeckt', !r1.leck && /gestern hat uns ⟦/.test(r1.texte?.[1]) && !/Mara|Testfeld/.test(JSON.stringify(r1.texte)), JSON.stringify(r1.texte));
+    // umgekehrt: der Dateiname kommt erst nach dem Text, der Name muss also vorher gelernt sein (die Zuordnung hilft hier nicht)
+    const r2 = await s1.evaluate(() => PBClaude.verdecken(['gestern hat uns Testfeld geschrieben.', 'Fasse Brief_Mara_Testfeld_2026.pdf zusammen.']));
+    ok('KI zu einer Datei: ein Name, den erst ein späterer Dateiname verrät, ist auch vorher verdeckt', !r2.leck && /gestern hat uns ⟦/.test(r2.texte?.[0]) && !/Mara|Testfeld/.test(JSON.stringify(r2.texte)), JSON.stringify(r2.texte)); await c1.close(); }
   for (const [name, inhalt, weg, rest] of [
     ['Brief_Mara_Testfeld_2026.txt', 'Wir haben gestern lange über den Zaun gesprochen und am Ende hat uns Testfeld dann gesagt, dass er im Frühjahr kommt.', /Mara|Testfeld/, /am Ende hat uns ⟦[A-Z]+-\d+⟧ dann gesagt/],
     ['Tel_04321_987654.txt', 'Notiz ohne Angaben.', /04321|987654/, /Tel_⟦TELEFON-1⟧\.txt/],

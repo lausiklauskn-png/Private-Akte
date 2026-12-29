@@ -41,6 +41,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## 0.9.76 (29.12.2026, HS-NEU) – Zweig `claude/pa-0976`, Fassung 0.9.76 (Code 166), nicht ausgegeben
+
+- **Backup in eine nicht leere Akte einlesen** (Fund HS-GELD, seit 0.9.69): bekam ein Konto dabei eine neue Nummer, zogen Kontostand (`haushaltsbuch.anker`) und Umsatz-Schlüssel nicht mit – falscher Stand, derselbe Auszug zählte noch einmal; bei zwei Haushaltsbüchern galt still nur eines. Behoben in der Familienakte 2.28.149
+  (`lib/portemonnaie-saetze.ts`, `lib/abgleich.ts`), hier Klon `familienakte` als Ganzes nachgezogen (`klone/familienakte.herkunft.json`).
+  Probe `backup-portemonnaie-0976` 12 (zwei Geräte, echte Fenster, derselbe Auszug und dasselbe Backup noch einmal; GEGEN=1, 2 → rot), Job `gegenproben (sicherung)`, Fotos `docs/vorschau/backup-portemonnaie-0976/`. Beim Bargeld gilt danach der zuletzt eingegebene Stand.
+- **`klone/maske` und `maskeNeu` sind weg:** der Klon der Familienakte bringt die Maske 338b724 selbst mit.
+- **Speicherdauer auf dem Server:** jeder Teil höchstens 7 Tage (Datei-Post #11), der Eintrag ohne Inhalt 400 Tage; Datenschutzerklärung Abschnitt 7, Wortlaut von Klaus freigegeben 29.12.2026.
+- **„Rückgängig“ im Portemonnaie** (#295, HS-GELD): „Neu anfangen“ und Artikel zurückholen behalten, was das andere Gerät in der Zwischenzeit eingetragen hat (`gleich-rechnen`, GEGEN=8 → rot).
+- **Klon `privat-brain-pro` 1.0.87 @ f44ecef:** trägt jetzt selbst die neue Maske, auch Diagnosen in Mails; `maskeMitlesen` (app.js) bleibt als zweiter Riegel (GEGEN=2 ist nur noch an einer Stelle rot). Bringt den Absturz-Fix der Hintergrundaufgabe mit (App zu, während eine lange Arbeit beginnt). 1.0.86 verdeckte im ✦ zu viel.
+
 ## 0.9.75 (29.12.2026, HS-GELD) – Zweig `claude/pa-abgleich`, Fassung 0.9.75 (Code 165), nicht ausgegeben
 
 - **Handy und Tablet abgleichen (Klaus: „Abgleich über den Server … meinen eigenen“, „eine einfache Synchronisation“):** Portemonnaie › Konto › „Handy und Tablet abgleichen“, ab Werk aus. Es geht NUR das Haushaltsbuch hinaus, nie Unterlagen (ein Bon liegt auf dem Gerät, das ihn gescannt hat; das andere sagt es).
@@ -56,6 +66,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Datenschutzerklärung (Abschnitte 3, 6, 7, dazu ein Satz in „Kurz gesagt“) um den Abgleich ergänzt, von Klaus freigegeben 29.12.2026.
 - `tests/briefkasten/briefkasten.mjs` ist die byte-gleiche Kopie aus Datei-Post (`HERKUNFT.json`); ändert sich das Original, neu kopieren.
 - **Grenzen:** gleicher Laden, Betrag und Tag, je Gerät nur EINE der beiden Zahlungen gemeldet → still eine Buchung (ein Tablet meldet ohne Netz oft Stunden später, eine Zeitgrenze brächte ständig Fragen); mehrere gleiche Beträge am selben Tag mit gleichzeitigem Löschen und „Ja“ können sich in seltenen Fällen um eins verzählen.
+- **Nachtrag für 0.9.76 (29.12.2026, Zweig `claude/pa-0976-rueckgaengig`):** „Neu anfangen“ › „Rückgängig“ und „Artikel weg“ › „Rückgängig“ setzten einen alten Stand als Ganzes zurück; was das andere Gerät dazwischen eingetragen hatte, war weg (nachgestellt).
+  **Regel: „Rückgängig“ setzt nie einen ganzen alten Stand zurück, nur das eine, das es zurücknimmt** (`neuanfangZurueck`, `artikelZurueck`). Proben `gleich-rechnen` 174 (GEGEN=8 → rot), `einkauf-0970` 42.
 - Zweimal unabhängig geprüft 29.12.2026: elf Fehler gefunden (u. a. Prüfzahl, Dauerschreiben, Abhebung doppelt, zweiter Einkauf weg, „Ja“ nahm beide weg), alle behoben und als Probe festgehalten; dazu Zufallsläufe mit dem echten Schreibcode, Abbrüchen und zwei bis drei Geräten. Proben `gleich-rechnen` 173 (GEGEN=1…7 → rot) und `abgleich-server-0975` 8 (böser oder kaputter Server; GEGEN=1…3 → rot), beide im Job `klone`, `abgleich-0975` 92 (zwei Browser über den echten Briefkasten; GEGEN=1…5 → rot), `portemonnaie-schmal-0975` 31 (GEGEN=1 → 12 rot), Fotos `docs/vorschau/{abgleich,portemonnaie-schmal}-0975/`. **Kein echtes Gerät, nicht über den echten Server.**
 
 ## 0.9.74 (29.12.2026, HS-NEU, Datenschutz) – Zweig `claude/pa-0974`, Fassung 0.9.74 (Code 164), nicht ausgegeben
