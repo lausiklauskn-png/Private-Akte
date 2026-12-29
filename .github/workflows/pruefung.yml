@@ -202,7 +202,7 @@ jobs:
           node tests/gegenprobe.mjs abgleich-0975 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs liste-0977 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs liste-direkt-0978 1 2 || s=1
-          node tests/gegenprobe.mjs eigener-code-0977 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs eigener-code-0977 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs portemonnaie-schmal-0975 1 || s=1
           node tests/gegenprobe.mjs portemonnaie-ruhig-0979 1 2 3 || s=1
           exit $s
