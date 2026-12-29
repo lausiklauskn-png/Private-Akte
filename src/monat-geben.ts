@@ -50,7 +50,7 @@ export function monatGebenBauen(h: H) {
       const monatsdatei = mitBelegen(h.monatsdatei(l, monat), gid, beleg);
       if (ziel === "bookledgerpro") return { dateien, fehlt, buchungen: alle.length, haupt: jsonDatei(monatsdatei, h.monatsdateiName(monat)) };
       const bild = M.uebersichtDatei(l, monat), sicher = { kategorie: "von dir" }; // der Bereich steht fest: Bons und die Übersicht des Portemonnaies
-      const eintrag = async (file: File, r: Record<string, unknown>) => ({ pfad: file.name, name: file.name, groesse: file.size, sha256: await hex(await file.arrayBuffer()), titelVonHand: true, sicherheit: sicher, pruefstand: "geprüft", ...r });
+      const eintrag = async (file: File, r: Record<string, unknown>) => ({ pfad: file.name, name: file.name, groesse: file.size, sha256: await hex(await file.arrayBuffer()), sicherheit: sicher, pruefstand: "geprüft", ...r });
       const index = { format: "datei-organizer-index", fassung: 1, erstellt: new Date().toISOString(), quelle: "private-akte", dateien: [await eintrag(bild, { titel: `Portemonnaie ${monatWort(monat)}`, kategorie: KONTEN, schriftstueck: "Übersicht" }),
         ...await Promise.all(dateien.map((d) => eintrag(d.file, { titel: d.doc.titel || `Bon ${d.b.titel}`, kategorie: BEREICH, schriftstueck: "Kassenbon", absender: d.b.titel, datum: d.b.am, ...(d.b.teil ? {} : { betrag: (-d.b.cent / 100).toFixed(2).replace(".", ",") + " €" }), text: d.doc.textAuszug || "" })))] };
       return { dateien, fehlt, buchungen: alle.length, bild, haupt: jsonDatei(index, INDEX_NAME) };
