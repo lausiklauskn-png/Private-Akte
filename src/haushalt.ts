@@ -17,6 +17,7 @@ import { bonLage, bonZeilen, verlesen, type BonZeile, type SicherWort } from "./
 import { AN, firmaCent, gelernteFirma, ware } from "./haushalt/firma.ts";
 import type { BonAnsicht } from "./text-lesen.ts";
 import { merkOeffnen, merkZugriff } from "./merk-db.ts";
+import { istFrei, RUHE, wennFrei } from "./rettung.ts";
 export const BONS_DB = "PrivateAkteBons1";
 import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
@@ -173,6 +174,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
   const vomAuszug = (r: Satz) => r.source === "Kontoauszug" || r.data.stand === "bestaetigt";
 
   const H = {
+    istFrei, wennFrei, RUHE,
     BAR, euro: (c: number) => formatEuro(c), cent: centLesen, heute: heuteTag, monatPlus, jeMonat, schluessel: ladenSchluessel,
     async lesen(heute = heuteTag()): Promise<Lesung> {
       const konten = await o.konten(), { records, relations } = await readLocalVaultData(await browserVault());

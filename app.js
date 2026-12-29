@@ -1068,7 +1068,7 @@ document.addEventListener('change', ev => {
 document.addEventListener('submit', ev => {
   ev.preventDefault(); const f = ev.target, art = ev.submitter?.value;
   if (f.dataset.form === 'suche') { f.dataset.fertig = '1'; if (sprech.sitzung) sprech.sitzung.stop(); sprech.an = false; s.frage = f.q.value.trim(); s.wahl.clear(); bed.frage = true; bed.fehler = ''; if ((echt.liste || []).length < 150) { zeigen(); bedSuchen(); } else { const fertig = arbeitet('Sucht …', 0); requestAnimationFrame(() => setTimeout(() => { try { zeigen(); bedSuchen(); } finally { fertig(); } }, 0)); } } // bei vielen Unterlagen steht erst das Zeichen da, dann wird gerechnet
-  if (f.dataset.form === 'pm-konto') { pmKontoSpeichern(f); }
+  if (f.dataset.form === 'pm-konto') { if (!T().haushalt.istFrei()) toast(T().haushalt.RUHE); else pmKontoSpeichern(f); }
 
 });
 
@@ -1079,7 +1079,7 @@ const echtTitel = d => d.titel || d.originalName;
 const echtArt = d => { const e = (d.originalName.split('.').pop() || '').toUpperCase().slice(0,4); return e === 'JPEG' ? 'JPG' : e || 'DAT'; };
 const echtGroesse = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n/1024) + ' KB' : (n/1048576).toFixed(1).replace('.',',') + ' MB';
 const echtDatum = iso => iso ? datum(new Date(iso.length === 10 ? iso + 'T12:00:00' : iso)) : '';
-const fehlerText = e => (e && e.message) || 'Das hat nicht geklappt.';
+const fehlerText = e => (e && ['REGISTER_RETTUNG', 'REGISTER_FEHLT'].includes(e.code) && T()?.haushalt?.RUHE) || (e && e.message) || 'Das hat nicht geklappt.';
 /* Bereiche wie in der Familienakte: die festen, dazu eigene. Ein eigener Bereich ist ein frei eingetragener Name und entsteht mit der
    ersten Unterlage, die ihn trägt. Gleicher Name in anderer Schreibweise = der vorhandene Bereich, kein zweiter. */
 /* Merker je Stand der Liste (0.9.69, 600 Unterlagen): gerechnet wird einmal je Laden, nicht je Zeile. `echt.liste` und `echt.ak` sind nach jedem Laden neue Objekte. */
@@ -1099,7 +1099,7 @@ async function echtLaden1(){
   if (T() && T().titelBereinigen && !echt.titelGeprueft) { echt.titelGeprueft = true; try { const n = await T().titelBereinigen(); if (n) toast(`${n} Titel aus der Organizer-Übergabe bereinigt.`); } catch { /* beim nächsten Start wieder */ echt.titelGeprueft = false; } }
   if (!T()) fehler = 'Der Tresor ist in diesem Browser nicht geladen.';
   if (T() && !echt.hakenGeprueft) { echt.hakenGeprueft = true; try { await T().kalender.hakenNachtragen(); } catch { echt.hakenGeprueft = false; } }
-  let stand = null; if (T()) { try { stand = await T().alles(); liste = stand.liste; ak = stand.akten || ak; if (liste.some(d => d.textOffen)) await T().seiten.nachholen().catch(() => {}); /* hartes Ende beim Ordnen der Seiten (0.9.72) */ if (!echt.aufgeraeumt) { echt.aufgeraeumt = true; setTimeout(() => { T().seiten.aufraeumen().catch(() => {}); }, 8000); } } catch (e) { fehler = fehlerText(e); } }
+  let stand = null; if (T()) { try { stand = await T().alles(); liste = stand.liste; ak = stand.akten || ak; if (liste.some(d => d.textOffen)) await T().seiten.nachholen().catch(() => {}); /* hartes Ende beim Ordnen der Seiten (0.9.72) */ if (!echt.aufgeraeumt) { echt.aufgeraeumt = true; T().haushalt.wennFrei('aufraeumen', () => setTimeout(() => { T().seiten.aufraeumen().catch(() => {}); }, 8000)); } } catch (e) { fehler = fehlerText(e); } }
   if (T() && T().dokument) { try { dokEntwuerfe = await T().dokument.entwurf.alle(); } catch { dokEntwuerfe = []; } }
   const pmZahl = stand?.posten ?? echt.pmZahl ?? null;
   if (lauf !== echtLauf) return;

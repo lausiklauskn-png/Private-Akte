@@ -16,8 +16,11 @@ const hbFachWahl = (an, name = 'fach', extra = '') => `<select class="feld" name
 const hbOrtWahl = (an, name = 'wo') => `<select class="feld" name="${name}" aria-label="Bargeld oder Konto">${an === '' ? '<option value="" selected>Welches Konto?</option>' : ''}<option value="bar" ${an === 'bar' ? 'selected' : ''}>Bar</option>${hb.l.konten.map(k => `<option value="${esc(k.id)}" ${an === k.id ? 'selected' : ''}>${hb.l.konten.length > 1 ? esc(k.name) : 'Karte / Konto'}</option>`).join('')}</select>`;
 
 async function hbLaden(){ hb.l = await H().lesen(); }
+/** Solange nicht geklärt ist, ob der Akte etwas fehlt, wird nichts geschrieben (src/rettung.ts). Was von selbst läuft, holt `wennFrei` nach; was jemand gerade tippt, bleibt stehen. */
+const hbGesperrt = () => { if (H().istFrei()) return false; toast(H().RUHE); return true; };
 /* Nach jeder Änderung: neu lesen, neu zeichnen. Eine Meldung mit Knöpfen (Rückgängig, Immer so) steht oben im Portemonnaie, bis die nächste kommt. */
 async function hbTun(arbeit, meldung, knoepfe){
+  if (hbGesperrt()) return null;
   const los = arbeitet('Speichert'); try { const r = await arbeit(); hbGleichen(false); await pmLaden(false); hb.meldung = meldung ? { text: typeof meldung === 'function' ? meldung(r) : meldung, knoepfe: (typeof knoepfe === 'function' ? knoepfe(r) : knoepfe) || [] } : null; stadtNeu(); hbInsBild(); if (hb.li?.l?.an) void hbListe(); return r; }
   catch (e) { toast(fehlerText(e)); return null; } finally { los(); }
 }
@@ -34,6 +37,7 @@ function hbArbeit(titel, wort, art = 'lesen'){ const hg = hintergrund(art, titel
 const hbLauf = t => { if (t) { if (hb.laufA) hb.laufA.stand(t); else hb.laufA = hbArbeit('Bons werden gelesen', t); } else if (hb.laufA) { hb.laufA.ende(); hb.laufA = null; } };
 const hbZahlWort = (n, eins, viele) => n === 1 ? `1 ${eins}` : `${n} ${viele}`;
 async function hbBons(nur){
+  if (T()?.haushalt && !H().istFrei()) { H().wennFrei('bons', () => hbBons()); return null; }
   if (!nur && T()?.haushalt && typeof hbBonsHolen === 'function') void hbBonsHolen();
   if (!T() || !H || !T().haushalt || hb.prueft) return null; hb.prueft = true; let r = null;
   try { const gemeldet = await hbMeldungen(); if (gemeldet && s.offen === 'geld') await pmLaden(false); r = await H().bonsPruefen(nur, hbLauf); if (gemeldet && s.offen === 'geld' && !r.gezaehlt.length) { hb.meldung = { text:gemeldet.text, knoepfe:gemeldet.neu.length ? [hbRueck(gemeldet.neu.map(x => x.id))] : [] }; stadtNeu(); } else if (gemeldet) toast(gemeldet.text); const alt = JSON.stringify(hb.fragen); hb.fragen = r.fragen.filter(f => !hb.beantwortet.has(f.id)); /* gerade beantwortet, das Schreiben läuft noch */ hb.frageNr = 0; hbLauf('');
@@ -73,10 +77,11 @@ async function hbArtikelNach(){
     if (s.offen === 'geld' && hb.tab === 'einkaeufe') { await hbLaden(); stadtNeu(); } } catch { /* beim nächsten Start weiter */ }
 }
 /* Mehrere Dateien oder ein Stapel in einer Datei: ablegen, dann denselben Weg wie jeder Bon in der Akte. */
-async function hbBonDateien(dateien, gelesen){
+async function hbBonDateien(dateien, gelesen, gemerkt = null){
+  if (!H().istFrei()) { const m = gemerkt || await hbMerken(dateien); H().wennFrei(`dateien${++hbWarteNr}`, () => hbBonDateien(dateien, gelesen, m)); return hbSpaeter(); }
   hb.liest = true; hb.meldung = null; stadtNeu(); hbLauf('Liest die Bons'); const ids = []; let leer = 0;
   // Bis eine Datei in der Akte liegt, ist sie gemerkt: endet die App vorher, geht es beim nächsten Öffnen weiter
-  const nr = gelesen ? [] : await Promise.all(dateien.map(f => H().bonMerken(f).then(id => { hb.hier.add(id); return id; }).catch(() => null)));
+  const nr = gemerkt || (gelesen ? [] : await hbMerken(dateien));
   try { const l = gelesen ? [{ datei:dateien[0], r:gelesen, von:[] }] : await H().bonGruppen(dateien, hbLauf); for (const { datei, r, von } of l) { if (!r?.text) leer++; ids.push(await H().bonAblegen(r?.datei || datei, r?.text || '', r?.bon || {})); for (const i of von) void H().bonVergessen(nr[i]); }
     while (hb.prueft) await new Promise(ja => setTimeout(ja, 200)); const vor = hb.fragen.length, r = await hbBons(ids); hb.liest = false; if (!r) { stadtNeu(); return toast('Die Bons liegen in der Akte und werden beim nächsten Öffnen gelesen.'); }
     const n = r.gezaehlt.length, fr = Math.max(0, r.fragen.length - vor), teile = [n ? `${hbZahlWort(n, 'Bon', 'Bons')} gezählt, zusammen ${hbEuro(-r.gezaehlt.reduce((a, x) => a + x.cent, 0))}` : '', fr ? `${hbZahlWort(fr, 'Frage', 'Fragen')} offen` : '', r.alt ? `${hbZahlWort(r.alt, 'Bon', 'Bons')} von vor dem Anfang nur abgelegt` : '', leer ? `${hbZahlWort(leer, 'Datei', 'Dateien')} ohne lesbaren Text, bitte von Hand eintragen` : ''].filter(Boolean);
@@ -171,6 +176,7 @@ function hbListeFrage(){
 /* Neue Bons gegen die Liste halten: nach jedem Bon, beim Öffnen des Portemonnaies, wenn das Netz wiederkommt. Nie zweimal zugleich. */
 let hbListeLauf = null, hbListeNochmal = false;
 async function hbListe(still){
+  if (T()?.haushalt && !H().istFrei()) return H().wennFrei('liste', () => hbListe(true));
   if (!EL()) return; if (hbListeLauf) { hbListeNochmal = true; return hbListeLauf; }
   return hbListeLauf = (async () => { try {
     const l0 = await EL().lage(); if (!l0.an) { if (!hb.li?.l || hb.li.l.an) hbListeNeu({ l:l0, fragen:[] }); return; } if (!hb.li?.l) hb.li = { ...hb.li, l:l0 };
@@ -186,6 +192,7 @@ document.addEventListener('change', ev => { const d = ev.target.dataset?.hbMit; 
 document.addEventListener('change', ev => { const i = ev.target.dataset?.hbListeAn; if (i !== undefined) hb.li.an = { ...hb.li.an, [i]:ev.target.checked }; });
 /* Verbinden ohne Ziffern (Klaus 29.12.2026, 0.9.78): Mein Rezeptbuch auf demselben Handy hat seine Einkaufsliste herübergereicht (Android, ListeAnnehmen). Hier ein „Ja“, dann läuft es wie mit den vier Ziffern. */
 async function hbAngebot(){
+  if (T()?.haushalt && !H().istFrei()) return H().wennFrei('angebot', hbAngebot);
   let a; try { a = await window.Capacitor.Plugins.PaListe.holen(); } catch { return; } if (!a?.liste) return;
   for (let i = 0; i < 300 && (echt.liste === null || !EL()); i++) await new Promise(ja => setTimeout(ja, 200)); if (!EL()) return;
   try { const da = await EL().kennt(a); if (da === 'gleich') { toast('Die Einkaufsliste ist schon verbunden.'); return void hbListe(); }
@@ -433,6 +440,7 @@ Object.assign(A, {
     hb.fragen = []; hb.beantwortet.clear(); hb.ohneStart = false; hb.form = null; hb.offen = null; hb.fach = null; pm.konto = ''; hbZusammen(); hbTun(() => H().neuAnfangen(), 'Das Portemonnaie ist leer.', z => [{ wort:'Rückgängig', tun:() => hbTun(() => H().neuAnfangenZurueck(z), 'Alles wieder da.') }]); },
 });
 document.addEventListener('submit', ev => { const f = ev.target, art = ev.submitter?.value, form = f.dataset?.form || ''; if (form !== 'posten' && !form.startsWith('hb-')) return;
+  if (!form.startsWith('hb-liste') && hbGesperrt()) return;
   const betrag = (e, leer) => { const t = e.value.trim(); if (!t && leer) return null; const c = H().cent(t); if (c === null) { toast('Bitte einen Betrag eintragen, zum Beispiel 12,50.'); e.focus(); return undefined; } return c; };
   if (form === 'hb-liste-neu') { const t = f.t.value.trim(); if (!t) return f.t.focus(); if (hb.li.schreibt) return; hb.li.schreibt = true; f.t.value = '';
     EL().dazu(t).then(async r => { const l = await EL().lage(); hb.li = { ...hb.li, l, schreibt:false }; hb.meldung = r.schon ? { text:`„${r.schon}“ steht schon auf der Liste.`, knoepfe:[] } : { text:`Auf der Einkaufsliste: ${t}.${l.fehler ? ' Geht hinaus, sobald das Netz da ist.' : ''}`, knoepfe:[{ wort:'Rückgängig', tun:async () => { try { hbListeNeu({ l:await EL().dazuZurueck(r.id) }, true); } catch (e) { toast(fehlerText(e)); } } }] };
@@ -491,7 +499,10 @@ document.addEventListener('change', async ev => { const t = ev.target;
    `PrivateAkteBons1` – beendet Android die App, geht es beim nächsten Öffnen weiter. Braucht einer eine Antwort, wartet er, bis der Platz vorn frei ist. Bis 0.9.79 verdrängte das zweite Foto das erste. */
 hb.hier = new Set(); hb.schlange = []; hb.da = []; hb.gezaehlt = [];
 const hbNach = tun => (hb.kette = (hb.kette || Promise.resolve()).then(tun, tun).catch(() => {}));
-async function hbBonDazu(datei, id = null){ if (!hb.liest) { hb.gezaehlt = []; hb.von = hb.nr = 0; } hb.liest = true; hb.von++; if (id === null) id = await H().bonMerken(datei).catch(() => null); hb.schlange.push({ id, datei }); hb.liest = true; hb.meldung = null; if (s.offen === 'geld') stadtNeu(); hbStandZeigen(); return hbNach(hbLesen); }
+const hbMerken = dateien => Promise.all(dateien.map(f => H().bonMerken(f).then(id => { hb.hier.add(id); return id; }).catch(() => null)));
+let hbWarteNr = 0; const hbSpaeter = () => toast('Der Bon ist gemerkt. Gelesen wird er, sobald geklärt ist, ob in deiner Akte etwas fehlt.');
+async function hbBonDazu(datei, id = null){ if (!H().istFrei()) { if (id === null) [id] = await hbMerken([datei]); H().wennFrei(`bon${++hbWarteNr}`, () => hbBonDazu(datei, id)); return hbSpaeter(); }
+  if (!hb.liest) { hb.gezaehlt = []; hb.von = hb.nr = 0; } hb.liest = true; hb.von++; if (id === null) id = await H().bonMerken(datei).catch(() => null); hb.schlange.push({ id, datei }); hb.liest = true; hb.meldung = null; if (s.offen === 'geld') stadtNeu(); hbStandZeigen(); return hbNach(hbLesen); }
 const hbStandZeigen = () => hb.les?.stand(hb.von > 1 ? `Bon ${hb.nr} von ${hb.von}` : 'Liest den Bon', hb.nr, hb.von);
 async function hbLesen(){
   const x = hb.schlange[0]; if (!x) return; hb.nr++; const fertig = hb.les = hbArbeit('Bon wird gelesen', 'Liest den Bon'); hbStandZeigen(); let r = null;
@@ -503,7 +514,7 @@ async function hbLesen(){
 /** Der nächste Bon, der eine Antwort braucht – sobald der vorige erledigt ist. */
 function hbNaechster(){ if (hb.bon || !hb.da.length) { if (s.offen === 'geld') stadtNeu(); return; } const x = hb.da.shift(); hb.bonId = x.id; hb.bon = x.datei; hb.teile = [x.datei]; if (x.r?.weiter) hbWeiter(x.r); else hbBonDa(x.r); }
 /** Nach einem Neustart: was noch nicht erledigt war, wird weitergelesen. */
-async function hbBonsHolen(){ if (hb.geholt) return; hb.geholt = true;
+async function hbBonsHolen(){ if (!H().istFrei()) return H().wennFrei('holen', hbBonsHolen); if (hb.geholt) return; hb.geholt = true;
   // zwei Fenster zugleich läsen dasselbe Foto zweimal: das erste nimmt sie, solange es offen ist
   // Ist es zu (oder nach einem Neuladen noch einen Moment da), übernimmt dieses hier von selbst.
   if (navigator.locks) await new Promise(ja => navigator.locks.request('pa-bons', l => { ja(); return new Promise(() => {}); }).catch(ja));
