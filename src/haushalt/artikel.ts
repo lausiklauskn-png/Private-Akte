@@ -9,6 +9,24 @@ const MAX = 200;
    Kassen drucken das Minus davor, dahinter („3,25-“) oder mit Abstand, das Leergut auf zwei Zeilen („13 x -0,25  -3,25“). Der Bon-Leser kennt nur „-3,25“ am Zeilenende, also bekommt er es so. */
 const ABZUG = /leergut|pfand|rabatt|nachlass|coupon|gutschein|bonus|rückgabe|rücknahme/i, LEERGUT = /leergut|(?:pfand|flaschen)\s?-?\s?(?:rück|bon)/i, P = "\\d{1,4}[.,]\\d{2}", HINTEN = "(?:\\s*(?:€|EUR))?(?:\\s+[A-D12*]{1,2})?\\s*$";
 const MINUS_HINTEN = new RegExp(`(${P})\\s?[-–−](${HINTEN})`, "i"), MINUS_FREI = new RegExp(`\\s[-–−]\\s*(?=${P}${HINTEN})`, "i"), ZAEHLT = new RegExp(`^\\s*\\d{1,3}\\s*(?:stk|st|stück)?\\s*[x×*]\\s*(-?)\\s?${P}\\s+(-?)(${P})${HINTEN}`, "i"), PREIS = new RegExp(`${P}-?${HINTEN}`, "i");
+/* Stückzahl (Klaus 29.12.2026: „Einzelpreis, dann kommt der 4-Stück-Preis … manchmal ziemlich komplex“): jede Kasse druckt sie anders, der Bon-Leser kennt „NAME 3,96“ und darunter „4 x 0,99“. Umgestellt wird nur, wenn Anzahl mal Einzelpreis
+   den Gesamtpreis ergibt – sonst bleibt die Zeile, wie sie dasteht (Nummern, Größen, Adressen sehen sonst leicht wie Mengen aus). */
+const Q = "(\\d{1,3})", E1 = "(\\d{1,4}[.,]\\d{2})(?:\\s*(?:€|EUR))?", STK = "(?:\\s*(?:stk|st|stück)\\.?)?", MAL = "\\s*[x×*]\\s*", NAME = "(.*\\p{L}{2}.*?)", GES = `\\s+(${P})(${HINTEN})`;
+const FORMEN: Array<[RegExp, (m: RegExpExecArray) => [string, string, string, string, string]]> = [
+  [new RegExp(`^\\s*${Q}${STK}${MAL}${E1}\\s+${NAME}${GES}`, "iu"), (m) => [m[3], m[1], m[2], m[4], m[5]]], // 4x 0,95 Seife 3,80
+  [new RegExp(`^${NAME}\\s+${E1}${MAL}${Q}${STK}${GES}`, "iu"), (m) => [m[1], m[3], m[2], m[4], m[5]]],           // Joghurt 0,99 x 4 3,96
+  [new RegExp(`^${NAME}\\s+${Q}${STK}(?:${MAL}|\\s+)${E1}${GES}`, "iu"), (m) => [m[1], m[2], m[3], m[4], m[5]]],   // Joghurt 4 0,99 3,96
+  [new RegExp(`^${NAME}\\s+${E1}\\s+${Q}${STK}${GES}`, "iu"), (m) => [m[1], m[3], m[2], m[4], m[5]]]];               // Joghurt 0,99 4 3,96
+const NUR_MENGE = new RegExp(`^\\s*${Q}${STK}(?:${MAL}|\\s+)${E1}(?:\\s*\\/\\s*(?:stk|st|stück)\\.?)?${GES}`, "iu"), inCent = (t: string) => Math.round(parseFloat(t.replace(",", ".")) * 100);
+const passt = (n: string, e: string, g: string) => +n > 0 && Math.abs(+n * inCent(e) - inCent(g)) <= 1;
+function mengen(zeilen: string[]): string[] {
+  const aus: string[] = [];
+  for (const z of zeilen) { const n = NUR_MENGE.exec(z), vor = aus[aus.length - 1] || "";
+    if (n && passt(n[1], n[2], n[3]) && /\p{L}{3}/u.test(vor) && !PREIS.test(vor) && !/^\s*(?:eur|euro|summe|gesamt|total)\s*$/i.test(vor)) { aus[aus.length - 1] = `${vor.trim()} ${n[3]}${n[4]}`; if (+n[1] > 1) aus.push(`${n[1]} x ${n[2]}`); continue; }
+    let neu: string[] | null = null; for (const [form, teile] of FORMEN) { const m = form.exec(z); if (!m) continue; const [name, a, e, g, h] = teile(m); if (passt(a, e, g)) { neu = [`${name.trim()} ${g}${h}`, ...(+a > 1 ? [`${a} x ${e}`] : [])]; break; } }
+    aus.push(...(neu || [z])); }
+  return aus;
+}
 function vorzeichen(text: string): string[] {
   const aus: string[] = [];
   for (const roh of text.split(/\r?\n/)) { let z = roh.replace(MINUS_HINTEN, "-$1$2"); if (ABZUG.test(z)) z = z.replace(MINUS_FREI, " -");
@@ -18,7 +36,7 @@ function vorzeichen(text: string): string[] {
 }
 /** `cent`: die Endsumme, wenn bekannt. Damit klären sich zwei Fälle, aber nur, wenn danach alles genau aufgeht: Leergut ohne Minus gedruckt, und ein Abzug erst unter der ersten Summe. */
 export function artikelLesen(text: string, cent?: number | null): Artikel[] {
-  const zeilen = vorzeichen(String(text || "").slice(0, 20000)), l = lesen(zeilen.join("\n")); if (!cent || !l.length) return l; const rest = artikelRest(l, cent); if (!rest) return l;
+  const zeilen = mengen(vorzeichen(String(text || "").slice(0, 20000))), l = lesen(zeilen.join("\n")); if (!cent || !l.length) return l; const rest = artikelRest(l, cent); if (!rest) return l;
   const plus = l.filter((x) => x.x && x.c > 0 && LEERGUT.test(x.n)); if (plus.length && rest === -2 * plus.reduce((s, x) => s + x.c, 0)) return l.map((x) => (plus.includes(x) ? { ...x, c: -x.c } : x));
   const ab = zeilen.findIndex((z) => /^\s*(?:summe|gesamt|total|zwischensumme)\b/i.test(z)), nach = ab < 0 ? [] : lesen(zeilen.slice(ab + 1).filter((z) => ABZUG.test(z)).join("\n")).filter((x) => x.c < 0);
   return nach.length && rest === nach.reduce((s, x) => s + x.c, 0) ? [...l, ...nach].slice(0, MAX) : l;

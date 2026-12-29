@@ -45,6 +45,26 @@ const SA = [513, 'bar', '2026-12-03', true], SB = [520, 'karte', '2026-12-04', t
   gleich(les(`${w1}SUMME EUR 7,68\nLEERGUT -3,25\nZu zahlen 4,43\nBar 5,00\nRückgeld 0,57`).filter((_, i) => i !== 1), [443, [-325], 0], 'Leergut erst unter der Summe');
   gleich(les('MILCH 1,19 B\nLEERGUT -5,00 A\nSUMME EUR -3,81\nBar -3,81').slice(0, 2), [381, false], 'mehr Leergut als Einkauf: die App fragt');
   gleich(les('WASSER 0,79 B\nPFAND 0,25 B\nSUMME EUR 1,04\nBar 1,04'), [104, true, [25], 0], 'Pfand beim Kauf kommt dazu'); gleich(les(`${w1}LEERGUT 3,00 A${zu}`)[3], -625, 'geht es nicht auf, bleibt alles, wie es dasteht'); }
+// überladene Bons (0.9.80, Klaus: „Adresse, irgendeine ID, Stückzahlen, Einzelpreis, dann der 4-Stück-Preis“): jede Bauart mit Kopf, Steuerblock, Kassen- und Terminalnummern; Anzahl und Gesamtpreis je Artikel, Summe geht auf
+{ const kopf='BEISPIELMARKT OHG\nInh. Erika Muster\nHauptstr. 12\n12345 Musterstadt\nTel. 01234/567890\nUST-ID: DE123456789\nSteuer-Nr. 12/345/67890\n', fuss='\nSteuer % Netto Steuer Brutto\nA= 19,0% 1,00 0,19 1,19\nB= 7,0% 9,35 0,65 10,00\nGesamtbetrag 10,35 0,84 11,19\nTSE-Signatur: 8Hk3jdU83kLs02\nTSE-Transaktion: 123456\nSeriennummer Kasse: REWE-0815-4711\nBon-Nr.:4711 Markt:0815 Kasse:3 Bed.:101010\nBeleg-Nr. 1234 Trace-Nr. 567890\nTerminal-ID 65432198\n24.12.2026 18:30\nVielen Dank für Ihren Einkauf\nHersteller: Muster GmbH, 54321 Beispielstadt';
+const F={
+ 'Name+Gesamt, darunter 4 Stk x':[ 'EUR\nJOGHURT 3,96 B\n4 Stk x 0,99\nMILCH 1,19 B\nSUMME EUR 5,15\nGeg. girocard EUR 5,15',515,[['Joghurt',4,396],['Milch',1,119]]],
+ 'Mengenzeile VOR dem Namen':['4 x 0,99\nJOGHURT 3,96 B\nMILCH 1,19 B\nSUMME EUR 5,15\nKarte 5,15',515,[['Joghurt',4,396],['Milch',1,119]]],
+ 'Name 0,99 x 4 3,96 A':['Joghurt 0,99 x 4 3,96 A\nMilch 1,19 A\nzu zahlen 5,15\nKarte 5,15',515,[['Joghurt',4,396],['Milch',1,119]]],
+ '4x 0,95 Seife 3,80 1':['4x 0,95 Seife 3,80 1\nCreme 2,00 1\nSUMME EUR 5,80\nBAR EUR 6,00\nRückgeld 0,20',580,[['Seife',4,380],['Creme',1,200]]],
+ 'Name, darunter 4 * 0,99 3,96':['JOGHURT NATUR\n4 * 0,99 3,96 B\nMILCH 1,19 B\nSumme 5,15\nKartenzahlung 5,15',515,[['Joghurt Natur',4,396],['Milch',1,119]]],
+ 'Name, darunter 4 Stk 0,99 EUR/Stk 3,96':['JOGHURT NATUR\n4 Stk 0,99 EUR/Stk 3,96 B\nMILCH 1,19 B\nSumme 5,15\nKartenzahlung 5,15',515,[['Joghurt Natur',4,396],['Milch',1,119]]],
+ 'Gewicht darunter':['BANANEN 1,07 B\n0,536 kg x 1,99 EUR/kg\nMILCH 1,19 B\nSUMME EUR 2,26\nBar 5,00\nRückgeld 2,74',226,[['Bananen',1,107],['Milch',1,119]]],
+ 'Gewicht zuerst, Name danach':['0,536 kg x 1,99 EUR/kg\nBANANEN 1,07 B\nMILCH 1,19 B\nSUMME EUR 2,26\nBar 5,00\nRückgeld 2,74',226,[['Bananen',1,107],['Milch',1,119]]],
+ 'EAN vor dem Namen':['4001234567890 JOGHURT 0,99 B\n4009876543210 MILCH 1,19 B\nSUMME EUR 2,18\nKarte 2,18',218,[['Joghurt',1,99],['Milch',1,119]]],
+ 'EAN auf eigener Zeile':['JOGHURT 0,99 B\n4001234567890\nMILCH 1,19 B\nArt.-Nr. 0815123\nSUMME EUR 2,18\nKarte 2,18',218,[['Joghurt',1,99],['Milch',1,119]]],
+ 'Einzelpreis und Gesamt in Spalten':['Artikel Menge Preis Gesamt\nJOGHURT 4 0,99 3,96\nMILCH 1 1,19 1,19\nSUMME 5,15\nEC-Karte 5,15',515,[['Joghurt',4,396],['Milch',1,119]]],
+ 'Zwischensumme und Preisvorteil':['JOGHURT 3,96 B\nPreisvorteil -0,50\nMILCH 1,19 B\nZwischensumme 4,65\nCoupon -0,65\nSUMME EUR 4,00\nKarte 4,00\nSie haben 1,15 EUR gespart',400,null],
+ 'Aktion 4 für 3':['4 x 0,99\nJOGHURT 3,96 B\nAktion 4 für 3 -0,99 B\nMILCH 1,19 B\nPosten: 5\nSUMME EUR 4,16\nKarte 4,16',416,null],
+ 'Pfand je Stück':['WASSER 6x1,5L 3,54 A\n6 x 0,59\nPFAND 1,50 A\n6 x 0,25\nSUMME EUR 5,04\nKarte 5,04',504,[['Wasser',6,354],['Pfand',6,150]]],
+};
+  for (const [n, [t, soll, art]] of Object.entries(F)) { const x = kopf + t + fuss, b = H.bonAuswerten(x, '2026-12-24'), l = H.artikelLesen(x, b.cent); gleich([b.cent, H.bonKlar(b), H.artikelRest(l, b.cent), art ? l.map(y => [y.n, y.a, y.c]) : null], [soll, true, 0, art], `Bauart: ${n}`); }
+  gleich(H.artikelLesen('MARKT\nREGAL 80 2,00 19,99\nMILCH 1,19\nSUMME 21,18', 2118).map(y => [y.a, y.c]), [[1, 1999], [1, 119]], 'geht Anzahl mal Preis nicht auf, wird nichts umgestellt'); }
 // mehrere Lesungen desselben Bons (0.9.80): die, die aufgeht, gewinnt; zwei bestätigte Summen heißen nachfragen
 { const bon = (milch, summe) => `MARKT BEISPIEL\nMusterweg 1\nMILCH ${milch} B\nKAFFEE 6,49 B\nSUMME EUR ${summe}\nGeg. girocard EUR ${summe}\nBon 12 Kasse 1\n24.12.2026 10:15`, l = t => H.bonAuswerten(t, '2026-12-24'), w = (...t) => { const b = H.besteLesung(t, l); return [b.bon.cent, b.bon.summeSicher, b.rund]; };
   gleich(w(bon('1,79', '7,68'), bon('1,19', '7,68')), [768, true, true], 'die Lesung, die aufgeht'); gleich(w(bon('1,79', '7,68')), [768, true, false], 'eine Ziffer falsch: der Betrag stimmt, der Rest steht da');
