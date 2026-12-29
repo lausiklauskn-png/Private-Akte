@@ -357,7 +357,7 @@ function gleicherTagZeile(){ const g = echt.gleich; if (echt.gleichWeg) return `
   if (!g || gleichGefragt(g)) return ''; const n = g.eintraege.length;
   return `<div class="gleicher-tag" id="gleicher-tag"><span><b>${n} Fristen</b> haben alle denselben Tag (${tagText(g.tag)}), der nicht aus einem Brief stammt.</span><button class="knopf hell klein" data-a="gleich-ansehen" aria-expanded="${!!echt.gleichAuf}">Ansehen</button><button class="knopf hell klein" data-a="gleich-keine">Alle: keine Frist</button><button class="rund klein" data-a="gleich-zu" aria-label="So lassen">${ic('zu')}</button>${echt.gleichAuf ? `<ul>${g.eintraege.map(x => `<li>${esc(x.titel)}</li>`).join('')}</ul>` : ''}</div>`; }
 function vStart(){
-  return `${s.frage ? '' : angefangenZeile() + betraegeZeile() + gleicherTagZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
+  return `${s.frage ? '' : leerZeile() + angefangenZeile() + betraegeZeile() + gleicherTagZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
   ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
@@ -380,7 +380,7 @@ function aktenschrank(){
     mail: () => kachel('mail', 'E-Mails', 'alle Postfächer', mailNeu.zahl === null ? '' : mailNeu.zahl + ' neu', false),
     eingang: () => kachel('eingang', 'Eingang', 'noch in keiner Akte', l === null ? '' : einordnenZahl(), false),
     geld: () => kachel('geld', 'Portemonnaie', 'Posten und Bons', pmN === null ? '' : pmN, false),
-    unt: () => kachel('unt', 'Unterlagen', 'in Akten, je Person', l === null ? '' : l.length, true) })[k]()).join('')}
+    unt: () => kachel('unt', 'Unterlagen', 'in Akten, je Person', l === null ? '' : (echt.leer || echt.fehler) && !l.length ? '–' : l.length, true) })[k]()).join('')}
    </div>
    <details class="ak-auf klapp" id="faellig" data-klapp="faellig" ${offen.kal ? 'open' : ''}><summary class="ak-sum">Fällig · ${fl}</summary><div class="liste ak-termine">${t.length ? t.map(echtTerminZeile).join('') + `<button class="zeile" data-a="kalender-alle"><span class="mitte"><strong>${t.length > 5 ? `Alle ${t.length} im Kalender ansehen` : 'Kalender öffnen'}</strong></span>${ic('weiter')}</button>` : ''}</div></details>
    <details class="ak-auf ak-unterlagen klapp" id="echt" data-klapp="echt" data-bereit="${l === null ? 0 : 1}" ${offen.unt ? 'open' : ''}><summary class="ak-sum">Deine Unterlagen · ${l && !echt.fehler ? l.length : ''}</summary>${echtInnen()}</details>
@@ -1093,13 +1093,28 @@ async function termineLaden(){ try { const k = await T().kalender.termine(); ech
 /* Laufen zwei Ladevorgänge zugleich (Rahmen zu, Speichern), gilt nur der jüngste – sonst zeigt ein älterer einen überholten Stand. */
 let echtLauf = 0;
 async function echtLaden(){ const fertig = arbeitet(echt.liste === null ? 'Öffnet die Akte …' : 'Aktualisiert …'); try { return await echtLaden1(); } finally { fertig(); } }
+/* Ist geklärt, dass der Akte nichts fehlt? Schalter aus der Familienakte (`PrivateAkteTresor.rettung`): „ungeklaert“ bis nachgesehen ist, „offen“ bis zur Entscheidung, dann „frei“. */
+const rettungFrei = () => !T() || !T().rettung || T().rettung.rettungLage() === 'frei';
+const wennRettungFrei = tun => !T() || !T().rettung ? tun() : T().rettung.rettungAbwarten().then(tun, () => {});
+/* Hinweis statt „0“ (0.9.80): was fehlt, was noch da ist, ein Knopf. Geschrieben wird erst nach einem Tipp. */
+const leerWann = am => am ? ' vom ' + new Date(am).toLocaleString('de-DE', {dateStyle:'short', timeStyle:'short'}) : '';
+function leerZeile(){ const l = echt.leer, n = echt.nachtrag;
+  const platz = echt.platz ? `<section class="leer-hinweis leer-kurz" role="status" data-platz-hinweis><span>${esc(echt.platz)}</span><button class="rund klein" data-a="platz-zu" aria-label="Ausblenden">${ic('zu')}</button></section>` : '';
+  if (!l) return platz + (n ? `<section class="leer-hinweis" role="status" data-nachtrag-hinweis><p><b>${esc(n.satz)}</b>${infoI(T().rettung.nachtragErklaerung, 'nachtrag')}</p><div class="reihe"><button class="knopf gruen klein" data-a="nachtrag-nehmen">Aufnehmen</button><button class="knopf hell klein" data-a="nachtrag-lassen">So lassen</button></div></section>` : '');
+  return `${platz}<section class="leer-hinweis" role="status" data-leer-hinweis="${l.holbar ? 'rettung' : 'leer'}"><p><b>${esc(l.satz)}</b>${infoI(T().rettung.erklaerung, 'leer')}</p>${l.speicher ? `<p data-leer-speicher>${esc(l.speicher)}</p>` : ''}${l.da.length ? `<p data-leer-da>Auf dem Gerät liegen noch: ${l.da.map(x => esc(x.zahl + leerWann(x.am))).join(' und ')}.</p>` : ''}
+   <div class="reihe">${l.holbar ? `<button class="knopf gruen klein" data-a="leer-holen">Zurückholen</button>` : ''}${l.kopie ? `<button class="knopf ${l.holbar ? 'hell' : 'gruen'} klein" data-a="leer-kopie">Sicherung ${l.kopie.wo ? `auf „${esc(l.kopie.wo)}“` : 'auf diesem Gerät'}${esc(leerWann(l.kopie.am))}${l.kopie.zahl ? ' · ' + esc(l.kopie.zahl) : ''}</button>` : ''}<button class="knopf ${l.holbar || l.kopie ? 'hell' : 'gruen'} klein" data-a="sich-import">${l.kopie ? 'Andere Sicherung' : 'Backup einlesen'}</button><button class="knopf hell klein" data-a="leer-stimmt">Das stimmt so</button></div></section>`; }
+/* Einzelne Dateien ohne Eintrag und wenig Platz: ein paar Sekunden nach dem Start, einmal je Sitzung. */
+function nachtragSpaeter(){ if (echt.nachtragGeprueft || !T() || !T().rettung || !T().rettung.nachtrag) return; echt.nachtragGeprueft = true; setTimeout(async () => { const n = await T().rettung.nachtrag().catch(() => null); if (n) { echt.nachtrag = n; if (s.ansicht === 'start' && !s.frage) mainZeigen(); } }, 5000); }
+const leerTun = was => async e => { if (echt.laeuft) return; echt.laeuft = true; const k = e && e.closest && e.closest('button'); if (k) k.disabled = true; const los = arbeitet('Holt zurück …', 0); try { const t = await was(); echt.laeuft = false; await echtLaden(); if (t) toast(t); } catch (err) { toast(fehlerText(err)); if (k) k.disabled = false; } finally { echt.laeuft = false; los(); } };
 async function echtLaden1(){
   const lauf = ++echtLauf; let liste = [], fehler = '', ak = echt.ak;
+  // 0.9.80: zuerst nur lesend nachsehen, ob der Akte etwas fehlt. Solange das offen ist, schreibt nichts von selbst; danach lädt die Akte neu und holt alles nach.
+  if (T() && T().rettung) { if (T().rettung.pruefen) echt.leer = await T().rettung.pruefen().catch(() => null); if (!rettungFrei() && !echt.wartet) { echt.wartet = true; T().rettung.rettungAbwarten().then(() => { echt.wartet = false; echtLaden(); }, () => { echt.wartet = false; }); } }
   // Runde 2.28.124: einmalige Titel-Reparatur der Organizer-Übergaben (je Akte einmal, Merker im Gerät)
-  if (T() && T().titelBereinigen && !echt.titelGeprueft) { echt.titelGeprueft = true; try { const n = await T().titelBereinigen(); if (n) toast(`${n} Titel aus der Organizer-Übergabe bereinigt.`); } catch { /* beim nächsten Start wieder */ echt.titelGeprueft = false; } }
+  if (T() && rettungFrei() && T().titelBereinigen && !echt.titelGeprueft) { echt.titelGeprueft = true; try { const n = await T().titelBereinigen(); if (n) toast(`${n} Titel aus der Organizer-Übergabe bereinigt.`); } catch { /* beim nächsten Start wieder */ echt.titelGeprueft = false; } }
   if (!T()) fehler = 'Der Tresor ist in diesem Browser nicht geladen.';
-  if (T() && !echt.hakenGeprueft) { echt.hakenGeprueft = true; try { await T().kalender.hakenNachtragen(); } catch { echt.hakenGeprueft = false; } }
-  let stand = null; if (T()) { try { stand = await T().alles(); liste = stand.liste; ak = stand.akten || ak; if (liste.some(d => d.textOffen)) await T().seiten.nachholen().catch(() => {}); /* hartes Ende beim Ordnen der Seiten (0.9.72) */ if (!echt.aufgeraeumt) { echt.aufgeraeumt = true; T().haushalt.wennFrei('aufraeumen', () => setTimeout(() => { T().seiten.aufraeumen().catch(() => {}); }, 8000)); } } catch (e) { fehler = fehlerText(e); } }
+  if (T() && rettungFrei() && !echt.hakenGeprueft) { echt.hakenGeprueft = true; try { await T().kalender.hakenNachtragen(); } catch { echt.hakenGeprueft = false; } }
+  let stand = null; if (T()) { try { stand = await T().alles(); liste = stand.liste; ak = stand.akten || ak; if (rettungFrei() && liste.some(d => d.textOffen)) await T().seiten.nachholen().catch(() => {}); /* hartes Ende beim Ordnen der Seiten (0.9.72) */ if (!echt.aufgeraeumt) { echt.aufgeraeumt = true; T().haushalt.wennFrei('aufraeumen', () => setTimeout(() => { T().seiten.aufraeumen().catch(() => {}); }, 8000)); } } catch (e) { fehler = fehlerText(e); } }
   if (T() && T().dokument) { try { dokEntwuerfe = await T().dokument.entwurf.alle(); } catch { dokEntwuerfe = []; } }
   const pmZahl = stand?.posten ?? echt.pmZahl ?? null;
   if (lauf !== echtLauf) return;
@@ -1107,9 +1122,9 @@ async function echtLaden1(){
   vor.heu.clear();
   if (stand) { if (stand.termine) { echt.termine = stand.termine.termine; echt.notizen = stand.termine.notizen; } echt.naechstes = stand.naechstes || echt.naechstes || []; echt.gleich = stand.gleich || null; akFelderNeu(); glockeNeu(); } else await termineLaden();
   navZeigen(); if (s.ansicht !== 'baum' && !sprech.an) mainZeigen();
-  if (window.PADok && !fehler) PADok.nachtragen(); /* Striche, die ein Abbruch der App liegen ließ (0.9.63) */
+  if (window.PADok && !fehler && rettungFrei()) PADok.nachtragen(); /* Striche, die ein Abbruch der App liegen ließ (0.9.63) */
   if (T() && liste.length) setTimeout(() => { if (lauf === echtLauf) T().sucheVorbereiten(liste, () => lauf !== echtLauf); }, 1200); /* damit auch das erste „Finden“ gleich antwortet */
-  aehnlichRechnen(); betraegeEinmal(); if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
+  aehnlichRechnen(); if (rettungFrei()) { betraegeEinmal(); nachtragSpaeter(); } if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
 }
 /* Fundstelle am Treffer (Klaus 17.11.): der Satz, in dem es gefunden wurde, mit der Seite. */
 const fundstelle = h => h && h.stelle ? `<small class="stelle">${h.seite ? 'Seite ' + h.seite + ' · ' : ''}${esc(h.stelle)}</small>` : '';
@@ -1776,6 +1791,7 @@ function tresorEinmalZu(){ const t = paTresor(); if (!tresorEing.einmal || treso
   if (tresorEing.da && tresorEing.daEinmal) Object.assign(tresorEing, {da:null, index:[], fuer:null}); tresorEing.einmal = null; tresorEing.daEinmal = false; if (t) t.einmalSchliessen().catch(() => {}); }
 new MutationObserver(tresorEinmalZu).observe($('fensterort'), {childList:true});
 async function tresorEingangHolen(fragen, nochmal, einmal){
+  if (!fragen && !rettungFrei()) return; // von selbst erst, wenn geklärt ist, ob der Akte etwas fehlt; danach holt der Start es nach
   const t = paTresor(); if (!t || echt.liste === null) return;
   // Abgleich Familienakte 2.28.107 (Fund 7): ein Tipp während eines Laufs bekommt eine Antwort statt Stille.
   if (tresorEing.laeuft || ord.laeuft) { if (fragen) toast('Holt gerade aus dem Pro-Tresor …'); return; }
@@ -2171,18 +2187,18 @@ function sichKarteNeu(){ const f = document.querySelector('.tresorfenster'); if 
 /* `leise` (beim Öffnen der App): die Zeile erscheint erst, wenn wirklich gesichert wird (nach 1,5 s); vorher war von dieser Sicherung nichts zu sehen, und wer währenddessen den Speicher wechselte
    oder die App neu öffnete, hatte zwei angefangene Ordner (am Tablet 25.12.2026). Sie sperrt die übrige App nicht: wer währenddessen ablegt, darf das. */
 async function sichernZeigen(leise = false){ if (sichLauf.an) return null; sichLauf.an = true; try { return await sichernLauf(leise); } finally { clearInterval(sichLauf.uhr); if (sichLauf.an) { sichLauf.an = false; sichKarteNeu(); } } }
-async function sichernLauf(leise){ await kopieLaden(); const k = sich.kopie; if (!k) return null; const wo = sichWo(k), platte = wo.split(' · ')[0]; let da = await sichZielDa(), grund = da ? '' : sichGrund(k, platte);
-  const zeig = () => { const l = sichLauf.lage, geraet = l && l.ziel === 'geraet'; sichZeile(da ? `<span><b>${geraet ? `Auf „${esc(platte)}“ gesichert. Jetzt noch die Kopie auf dem Gerät` : `Sichert auf „${esc(wo)}“`}</b>${sichRest()}</span> <small>${window.ProHintergrund && ProHintergrund.verfuegbar() ? 'Läuft weiter, auch wenn der Bildschirm ausgeht.' : 'Lass die App offen, bis sie fertig ist.'}</small>` : `<span><b>${esc(grund)}</b> Solange entsteht nur eine Kopie auf dem Gerät${sichRest()}.</span>`, 'laeuft'); };
+async function sichernLauf(leise){ await kopieLaden(); const k = sich.kopie; if (!k) return null; const wo = sichWo(k), platte = wo.split(' · ')[0]; let da = await sichZielDa(), grund = da ? '' : sichGrund(k, platte), gescheitert = false;
+  const zeig = () => { const l = sichLauf.lage, geraet = l && l.ziel === 'geraet'; if (l && l.ziel === 'zweit' && !gescheitert) da = true; /* der Kern schreibt wirklich dorthin – es gilt der Schritt, nicht die Frage davor */ sichZeile(da ? `<span><b>${geraet ? `Auf „${esc(platte)}“ gesichert. Jetzt noch die Kopie auf dem Gerät` : `Sichert auf „${esc(wo)}“`}</b>${sichRest()}</span> <small>${window.ProHintergrund && ProHintergrund.verfuegbar() ? 'Läuft weiter, auch wenn der Bildschirm ausgeht.' : 'Lass die App offen, bis sie fertig ist.'}</small>` : `<span><b>${esc(grund)}</b> ${geraet || gescheitert ? 'Solange entsteht nur eine Kopie auf dem Gerät' : 'Es wird trotzdem versucht'}${sichRest()}.</span>`, 'laeuft'); };
   Object.assign(sichLauf, { seit:Date.now(), lage:null }); let sichtbar = !leise, los = () => {}; let hg = null; const an = () => { sichtbar = true; los = arbeitet('Sichert …', 0); hg = hintergrund('sichern', 'Private Akte sichert', () => { if (hg) hg.ende(); toast('Eine Sicherung wird immer zu Ende geschrieben. Lass die App dafür offen.'); }); sichKarteNeu(); zeig(); sichLauf.uhr = setInterval(() => { zeig(); const l = sichLauf.lage; hg.stand(l && l.text || 'läuft', l && l.prozent || 0, l && l.prozent !== null ? 100 : 0); }, 1000); }, spaeter = leise ? setTimeout(an, 1500) : (an(), 0); let r = null, fehler = null;
   /* Der gewählte Speicher ist gescheitert: sofort sagen, nicht erst nach der Kopie auf dem Gerät. */
-  const zielFehlt = z => { da = false; grund = sichWarum(z, k, platte); if (sichtbar) zeig(); };
+  const zielFehlt = z => { da = false; gescheitert = true; grund = sichWarum(z, k, platte); if (sichtbar) zeig(); };
   try { r = await T().kopie.sichern(`Private Akte ${FASSUNG}`, leise, x => { sichLauf.lage = x; }, zielFehlt); } catch (err) { fehler = err; } finally { clearTimeout(spaeter); clearInterval(sichLauf.uhr); los(); if (hg) hg.ende(); }
   await kopieLaden(); sichLauf.an = false; /* erst jetzt: Zahl und Karte stimmen */ if (!sichtbar) { einrNeu(); sichKarteNeu(); if (fehler) throw fehler; if (r && (!r.zweit.ok || r.zweit.fehlen)) kopieMeldung(r, k.name); return r; }
   const ohne = r && r.geraet && r.geraet.ausgelassen && r.geraet.grund ? ` <small data-sich-ausgelassen>${esc(r.geraet.grund)}</small>` : '';
   if (fehler) sichZeile(`<span><b>Nicht gesichert.</b> ${esc(fehlerText(fehler))}</span>`, 'offen'); else if (!r) sichZeile('');
   else if (r.zweit.ok && r.zweit.fehlen) { sichZeile(`<span><b>Gesichert, aber nicht vollständig.</b> In der Akte fehlen Dateien.</span>${ohne}`, 'offen'); kopieMeldung(r, k.name); }
-  else if (r.zweit.ok) { kopieMeldung(null); const f = sichFertig(sich.kopie && sich.kopie.seit, wo); sichZeile(f.html + ohne, f.stand); }
-  else { const g = r.geraet && r.geraet.ok ? ` <small>Nur auf dem Gerät gesichert um ${uhrzeit(Date.now())}. ${GERAET_NUR}</small>` : ohne; sichZeile(`<span><b>Nicht auf „${esc(platte)}“ gesichert.</b> ${esc(grund || sichWarum(r.zweit, k, platte))}</span>${g}`, 'offen'); kopieMeldung(r, k.name); }
+  else if (r.zweit.ok) { kopieMeldung(null); const f = sichFertig(sich.kopie && sich.kopie.seit, wo); sichZeile(f.html + ohne + (f.stand === 'gut' && r.geraet && r.geraet.unveraendert ? ' <small data-sich-aktuell>Die Kopie auf dem Gerät ist schon aktuell.</small>' : ''), f.stand); }
+  else { const g = r.geraet && r.geraet.ok ? ` <small>${r.geraet.unveraendert ? 'Die Kopie auf dem Gerät ist schon aktuell.' : `Nur auf dem Gerät gesichert um ${uhrzeit(Date.now())}.`} ${GERAET_NUR}</small>` : ohne; sichZeile(`<span><b>Nicht auf „${esc(platte)}“ gesichert.</b> ${esc(grund || sichWarum(r.zweit, k, platte))}</span>${g}`, 'offen'); kopieMeldung(r, k.name); }
   einrNeu(); sichKarteNeu(); if (fehler) throw fehler; return r; }
 /* Die Schlusszeile zählt, was wirklich in der Sicherung liegt: alles in der Akte ohne das, was seit ihrem Beginn dazukam (unabhängige Prüfung 25.12.2026: „✓ 14 gesichert“, obwohl 10 davon erst während der Sicherung abgelegt wurden). */
 function sichFertig(s, wo){ const w = `um ${uhrzeit(Date.now())} auf „${esc(wo)}“`, jetzt = ' <button class="knopf hell klein" data-a="kopie-jetzt" data-sich-nochmal>Jetzt sichern</button>', un = n => `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}`;
@@ -2192,18 +2208,21 @@ function sichFertig(s, wo){ const w = `um ${uhrzeit(Date.now())} auf „${esc(wo
   return { stand:'gut', html:`<span>✓ ${un(s.gesamt)} gesichert ${w}</span>` }; }
 /* Warum der gewählte Speicher nicht ging: mitten in der Sicherung weg, gar nicht da, oder der Grund des Kerns (voll, schreibgeschützt …). */
 const sichWarum = (z, k, platte) => z.ausgefallen ? `Die Verbindung zu „${platte}“ ist während der Sicherung abgebrochen. Bitte neu einstecken.` : z.nichtErreichbar ? sichGrund(k, platte) : z.grund || 'Der Speicher hat nicht geantwortet.';
-const sichGrund = (k, platte) => k.stand === 'ordner_fehlt' ? `Den Ordner auf „${platte}“ gibt es nicht mehr.` : k.stand === 'freigabe_fehlt' ? `Android erlaubt den Ordner auf „${platte}“ nicht mehr.` : `„${platte}“ ist nicht eingesteckt.`;
+const sichGrund = (k, platte) => k.stand === 'ordner_fehlt' ? `Den Ordner auf „${platte}“ gibt es nicht mehr.` : k.stand === 'freigabe_fehlt' ? `Android erlaubt den Ordner auf „${platte}“ nicht mehr.` : k.stand === 'speicher_fehlt' ? `„${platte}“ ist nicht eingesteckt.` : `„${platte}“ lässt sich gerade nicht lesen.`;
 /* Nach einem großen Ablegen: ab 20 ungesicherten Unterlagen sichert die Akte gleich, nur an das schon gewählte Ziel und ohne Rückfrage. Ist es nicht da, sagt sie es und schreibt nichts. */
 async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie, n = k && k.seit ? k.seit.neu : 0; einrNeu(); if (!k || n < SICHERN_AB || sichLauf.an) return;
+  if (!await selbstErlaubt()) return sichZeile(`<span><b>Noch nicht gesichert.</b> Die letzte Sicherung wurde unterbrochen.</span> <button class="knopf hell klein" data-a="kopie-jetzt" data-sich-nochmal>Jetzt sichern</button>`, 'offen');
   if (!await sichZielDa()) return sichZeile(`<span><b>Noch nicht gesichert.</b> ${esc(sichGrund(k, sichWo(k).split(' · ')[0]))} ${!k.stand || k.stand === 'speicher_fehlt' ? 'Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist.' : '„Tresor & Sicherung“ zeigt, wie es weitergeht.'}</span>`, 'offen');
   await sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
 /* Nachholen (0.9.70): fehlte das Ziel, sieht die Akte beim Zurückkehren und jede Minute leise nach, ob es wieder da ist, und sichert dann von selbst – solange sie offen ist. */
-async function sichernNachholen(){ const k = sich.kopie; if (!k || document.hidden || echt.laeuft || ord.laeuft || sichLauf.an || !T().kopie.erreichbar) return; const s1 = k.seit; if (!s1 || !s1.geaendert || !((k.letzte && !k.letzte.ok && k.letzte.nichtErreichbar) || s1.neu >= SICHERN_AB)) return;
-  if (!await T().kopie.erreichbar()) return; await sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) sichernNachholen().catch(() => {}); }); setInterval(() => sichernNachholen().catch(() => {}), 60000);
+/* Wurde die App mitten in einer Sicherung beendet, beginnt sie nicht jede Minute und bei jedem Öffnen von vorn (29.12.2026); die Regel steht im Kern. */
+const selbstErlaubt = async () => !T().kopie.darfVonSelbst || await T().kopie.darfVonSelbst().catch(() => true);
+async function sichernNachholen(){ if (!rettungFrei()) return; const k = sich.kopie; if (!k || document.hidden || echt.laeuft || ord.laeuft || sichLauf.an || !T().kopie.erreichbar) return; const s1 = k.seit; if (!s1 || !s1.geaendert || !((k.letzte && !k.letzte.ok && k.letzte.nichtErreichbar) || s1.neu >= SICHERN_AB)) return;
+  if (!await selbstErlaubt() || !await T().kopie.erreichbar()) return; await sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (echt.leer && echt.leer.speicher) echtLaden(); /* der Speicher ist vielleicht inzwischen angesteckt */ sichernNachholen().catch(() => {}); }); setInterval(() => sichernNachholen().catch(() => {}), 60000);
 if (T() && T().kopie && T().kopie.faellig) window.addEventListener(T().kopie.faellig, () => { const los = m => { if (sichLauf.an) { if (m) setTimeout(() => los(m - 1), 1000); return; } sichernZeigen().catch(() => { /* steht in der Zeile */ }); }; los(10); });
 /* Beim Öffnen: ist eine Kopie eingerichtet, kommt sie von selbst auf den neuesten Stand (nur bei Änderung, höchstens einmal am Tag). */
-function kopieAuto(){ if (T() && T().kopie) sichernZeigen(true).catch(() => {}); }
+function kopieAuto(){ if (T() && T().kopie && rettungFrei()) sichernZeigen(true).catch(() => {}); }
 function fImportWahl(){
   const kann = T() && T().sicherung.ordnerWaehlbar(), bereit = echt.liste !== null && !echt.fehler;
   const z = (a, i, t, u, aus) => `<button class="zeile" data-a="${a}" ${aus ? 'disabled' : ''}><span class="art">${ic(i)}</span><span class="mitte"><strong>${t}</strong><small style="white-space:normal">${u}</small></span>${ic('weiter')}</button>`;
@@ -2393,6 +2412,12 @@ Object.assign(A, {
   if (!confirm(`${l.length === 1 ? 'Diese unvollständige Sicherung' : 'Diese unvollständigen Sicherungen'} auf „${sichWo(sich.kopie)}“ entfernen?\n\n${l.map(x => `${x.name} (${uhr(x.erstellt)})`).join('\n')}\n\nFertige Sicherungen bleiben.`)) return;
   try { for (const x of l) await T().kopie.angefangeneEntfernen(x.name); toast('Entfernt.'); } catch (err) { toast(fehlerText(err)); } await angefangenLaden(true); },
  'kopie-weg': async () => { if (!confirm('Sicherung beenden? Was dort schon liegt, bleibt liegen.')) return; try { await T().kopie.beenden(); localStorage.removeItem(NOTFALL_OFFEN); sich.notfall = null; } catch (err) { toast(fehlerText(err)); return; } await kopieLaden(); fSicherung(); },
+ 'leer-holen': leerTun(() => T().rettung.holen()),
+ 'leer-stimmt': leerTun(async () => { await T().rettung.stimmt(); return 'Gemerkt: So ist die Akte richtig.'; }),
+ 'leer-kopie': async () => { try { sich.art = await T().sicherung.importVomGeraet(); fImport(); } catch (err) { toast(fehlerText(err)); } },
+ 'nachtrag-nehmen': leerTun(async () => { const t = await T().rettung.nachtragNehmen(); echt.nachtrag = null; return t; }),
+ 'nachtrag-lassen': () => { echt.nachtrag = null; T().rettung.nachtragLassen().catch(() => {}); mainZeigen(); },
+ 'platz-zu': () => { echt.platz = ''; mainZeigen(); },
  'sich-import': async () => { try { sich.art = await T().sicherung.importWaehlen(); fImport(); } catch (err) { const m = zugangFehler(err); if (m) toast(m); } },
  'sich-blatt': () => geben(new Blob([sich.notfallblatt], {type:'text/plain'}), sich.blattName || `Notfallblatt_${sich.ordner}.txt`).catch(err => toast(fehlerText(err)))
 });
@@ -2553,7 +2578,7 @@ function zeigen(){ navZeigen(); mainZeigen(); }
   P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
     fenster(`${fk('Backup machen?')}<p class="hinweis">Seit dem letzten Backup hat sich etwas geändert.</p>
      <div class="reihe"><button class="knopf gruen" data-a="win-backup">Ja, Backup machen</button><button class="knopf hell" data-a="win-schliessen">Nein, schließen</button></div>`); }); })();
-farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { nachDemBild(glockeStarten); empfangStarten(); kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
+farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { nachDemBild(glockeStarten); empfangStarten(); wennRettungFrei(() => { kopieAuto(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); }); if (T() && T().rettung) (T().rettung.platz ? T().rettung.platz() : Promise.resolve(null)).then(x => { if (x) { echt.platz = x; if (s.ansicht === 'start' && !s.frage) mainZeigen(); } }).catch(() => {}); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
 let swReg = null;

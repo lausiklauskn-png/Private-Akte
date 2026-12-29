@@ -47,8 +47,10 @@ import { pdfLib } from "./steuer.ts";
 import { bonAnsicht, bonTeile, bonTexte, fotoKleiner, pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
 import { fingerabdruck as aktenStand, fehlenSatz, sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
-import { ortOeffnen, zweiterOrtLesen, zweiterOrtLesenGeprueft, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, angefangeneSicherungen, angefangeneEntfernen, SICHERUNG_FAELLIG, type ZweiterOrt, type LaufStand, type LaufErgebnis } from "../klone/familienakte/app/zweiter-ort.ts";
+import { darfVonSelbst, sicherungPausiert, sicherungUnterbrochen, sicherungenZumHolen, platzHinweisHeute, speicherLeerPruefen, ortOeffnen, zweiterOrtLesen, zweiterOrtLesenGeprueft, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, angefangeneSicherungen, angefangeneEntfernen, SICHERUNG_FAELLIG, type ZweiterOrt, type LaufStand, type LaufErgebnis } from "../klone/familienakte/app/zweiter-ort.ts";
 import { laufwerkTx } from "../klone/familienakte/app/laufwerk.ts";
+import { bestandBestaetigen, registerRettung, nachtragAufnehmen, nachtragLassen, nachtragPruefen, registerZurueckholen, rettungAbwarten, rettungLage } from "../klone/familienakte/app/local-vault.ts";
+import { BESTAND_EREIGNIS, dateienWort, geholtSatz, LEER_ERKLAERUNG, leerSatz, speicherFehltSatz, NACHTRAG_ERKLAERUNG, nachtragGeholtSatz, nachtragSatz, unterlagenWort } from "../klone/familienakte/lib/bestand.ts";
 import { organizerUebernahme, organizerSchluessel, organizerText, briefDatum, ORGANIZER_INDEX, ORGANIZER_INDEX_MAX } from "../klone/familienakte/lib/organizer-uebernahme.ts";
 import { indexMitTexten } from "../klone/familienakte/lib/organizer-rahmen.ts";
 import { offenerVorgangNamens } from "../klone/familienakte/lib/vorgang.ts";
@@ -231,11 +233,15 @@ const tresor = {
   /** Akte leeren (Klaus 18.11.): alle Unterlagen endgültig löschen – erst aussortieren, dann „Papierkorb leeren“ des Klons (auch
    *  früher Herausgenommenes). Dazu die eigenen Merker der Suche (gerechnete Abschnitte, gelesener Text). Kein Zurück ohne Backup. */
   async leeren() {
-    const tresor = await browserVault(), alle = await listLocalDocuments(tresor);
+    const tresor = await browserVault();
+    // 0.9.80: steht gerade offen, ob der Akte etwas fehlt, gilt trotzdem, was der Mensch hier sagt. Erst bekommt alles, was noch daliegt, wieder einen Eintrag (sonst blieben Dateien liegen), dann wird geleert.
+    if (await registerRettung(tresor)) await registerZurueckholen(tresor).catch(() => bestandBestaetigen(tresor));
+    const alle = await listLocalDocuments(tresor);
     const offen = alle.filter((d) => !d.aussortiert).map((d) => d.id);
     if (offen.length) await dokumenteAussortieren(tresor, offen);
     const r = alle.length ? await dokumenteEndgueltigLoeschen(tresor, alle.map((d) => d.id)) : { geloescht: 0, dateiBlieb: [] as string[], fehler: [] as string[] };
     await seitenOrdnen.aufraeumen({ weg: alle.map((d) => d.id) }).catch(() => 0); // auch Dateien, die nur für „Rückgängig“ dalagen (0.9.72)
+    await bestandBestaetigen(tresor); // leer ist jetzt richtig: kein Hinweis, keine Sperre
     for (const db of ["PrivateAkteSuche1", "PrivateAkteText1", "PrivateAkteBons1", DOK_DB, STRICHE_DB]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
     return { geloescht: r.geloescht, blieb: r.dateiBlieb.length, fehler: r.fehler };
   },
@@ -479,6 +485,11 @@ const sicherung = {
     if (importFunde.funde.length) return this.importNehmen(0);
     importOrdner = gewaehlt; return { ...await sicherungArt(gewaehlt), dateien: null, fehlt: false, uebergangen: 0, weitere: [] }; // nichts Vollständiges: der Klon sagt, warum
   },
+  /** Die Sicherungen dieser Akte auf dem Gerät (App-Ordner, sie bleiben, wenn Android den Speicher der WebView räumt) und am gewählten Speicher, die vollste zuerst. Braucht keine Ordnerwahl. */
+  async importVomGeraet() {
+    const funde = (await Promise.all((await sicherungenZumHolen()).map((k) => sicherungsFund(k.ordner).catch(() => null)))).filter((f): f is SicherungsFund => !!f);
+    if (!funde.length) throw new Error("Es liegt keine vollständige Sicherung da."); importProbe = null; importFunde = { funde, unfertig: 0 }; importUnfertig = 0; return this.importNehmen(0);
+  },
   /** Eine der gefundenen Sicherungen (0 = die jüngste). Geschrieben wird nichts. */
   importNehmen(nr: number) {
     const f = importFunde.funde[nr]; if (!f) throw new Error("Bitte zuerst den Ordner wählen."); importOrdner = f.ordner; importProbe = null;
@@ -492,7 +503,9 @@ const sicherung = {
     if (!importOrdner) throw new Error("Bitte zuerst den Ordner wählen.");
     // Kalender (Ein Arbeitsplatz, 04.12.2026): Termine, Fristen und Erinnerungen tragen eine beim Anlegen vergebene Kennung. Gleiche
     // Kennung = derselbe Eintrag (Abgleich des Klons); unterscheidet er sich, zählt die jüngere Änderung. Alles andere bleibt wie hier.
-    const r = await sicherungEinlesen(importOrdner, await browserVault(), kalenderWahl(importProbe, geoeffnetAm((await readLocalVaultData(await browserVault())).auditLog)), revision, zugang, fortschritt);
+    // 0.9.80: fehlt das Verzeichnis (leerer Speicher), gibt es hier nichts, was jünger sein könnte – genau dann muss das Einlesen gehen
+    const hier = rettungLage() === "offen" ? [] : await readLocalVaultData(await browserVault()).then((d) => d.auditLog, (e) => { if (/^REGISTER_(?:FEHLT|RETTUNG)$/.test(String(e?.code))) return []; throw e; });
+    const r = await sicherungEinlesen(importOrdner, await browserVault(), kalenderWahl(importProbe, geoeffnetAm(hier)), revision, zugang, fortschritt);
     // Das Gelernte liegt nur in den Einzel-Backups: aus einer automatischen Sicherung kommt es aus dem jüngsten Einzel-Backup daneben, wenn das Passwort passt
     let gelernt = await gelerntesEinlesen(importOrdner, zugang); const einzeln = gelernt.grund === "fehlt" ? importFunde.funde.find((f) => f.art === "einzeln") : undefined;
     if (einzeln) { const g = await gelerntesEinlesen(einzeln.ordner, zugang); if (!g.grund) gelernt = g; }
@@ -1687,10 +1700,12 @@ async function kopfNachziehen() {
 const kopie = {
   kann: () => geraetKann().ordner,
   /** Wirft, wenn sich die Einrichtung nicht lesen lässt: das heißt nicht „kein Speicher gewählt“ (sonst entstand eine zweite Einrichtung mit neuem Passwort). `seit: null` = der Stand der Akte war nicht lesbar. */
-  async lesen() { const { z, fehler } = await zweiterOrtLesenGeprueft(); if (fehler) throw fehler; return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, geraetAusgelassen: z.geraet?.ausgelassen || "", angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf) } : null; },
+  async lesen() { const { z, fehler } = await zweiterOrtLesenGeprueft(); if (fehler) throw fehler; return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, geraetAusgelassen: z.geraet?.ausgelassen || "", angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf), unterbrochen: await sicherungUnterbrochen().catch(() => false), pausiert: sicherungPausiert() } : null; },
+  /** Bremse (29.12.2026): wurde ein Lauf nicht beendet (App geschlossen, vom System beendet), beginnt vier Stunden lang nichts von selbst; „Jetzt sichern“ geht immer. */
+  darfVonSelbst: () => darfVonSelbst(),
   /** Ein Satz für die Karte „Deine Akte ist sicher“ (0.9.37): die Ampel des Klons – grün, ruhiger Hinweis (Speicher nicht eingesteckt) oder rot. */
-  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string } | null) {
-    const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.wo || k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, geraetOk: k?.geraet?.ok && !(k.geraet as { fehlen?: number }).fehlen ? k.geraet.zeit : null, jetzt: Date.now(), ...(k?.seit === null ? { stand: null } : {}) }); // Stand der Akte nicht lesbar: nie grün (Kern der FA)
+  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; unterbrochen?: boolean; pausiert?: boolean; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string } | null) {
+    const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.wo || k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, unterbrochen: !!k?.unterbrochen, pausiert: !!k?.pausiert, geraetOk: k?.geraet?.ok && !(k.geraet as { fehlen?: number }).fehlen ? k.geraet.zeit : null, jetzt: Date.now(), ...(k?.seit === null ? { stand: null } : {}) }); // Stand der Akte nicht lesbar: nie grün (Kern der FA)
     // 0.9.70: nie grün, solange etwas ungesichert ist – der Satz nennt die Zahl
     // Das Ziel ist nicht da und etwas ist ungesichert: der Satz nennt den wirklichen Grund und führt zum passenden Knopf
     const offen = !!k?.stand && k.stand !== "da" && (!k.letzteGelungen || !!k.seit?.geaendert || !!(k.letzte && !k.letzte.ok)), neu = k?.seit?.neu || 0, rest = neu ? ` ${ungesichert(neu)} ${neu === 1 ? "ist" : "sind"} noch nicht gesichert.` : " Die letzten Änderungen sind noch nicht gesichert.";
@@ -1699,6 +1714,7 @@ const kopie = {
       if (k.stand === "ordner_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Auf „${platte}“ gibt es den Ordner „${ordner}“ nicht mehr.${rest}` };
       if (k.stand === "freigabe_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Android erlaubt der Akte den Ordner „${ordner}“ auf „${platte}“ nicht mehr.${rest} Bitte den Ordner neu wählen.` }; }
     const s = k?.seit;
+    if (k?.unterbrochen || k?.pausiert) return a; // „Die letzte Sicherung wurde unterbrochen · Jetzt sichern“
     if (!k?.letzteGelungen || !s?.geaendert || a.stufe === "rot") return a;
     if (k.letzte && !k.letzte.ok) return s.neu ? { ...a, satz: `${a.satz} ${ungesichert(s.neu)} ${s.neu === 1 ? "ist" : "sind"} noch nicht gesichert.` } : a;
     const wann = / gesichert (heute \d\d:\d\d|gestern \d\d:\d\d|vor \d+ Tagen)/.exec(a.satz)?.[1], zuletzt = wann ? ` (${wann})` : "";
@@ -2087,6 +2103,22 @@ Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten:
 Object.assign(alles, { monat: monatGebenBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Monat übergeben (0.9.80, src/monat-geben.ts)
 Object.assign(alles, { abgleich: abgleichBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Handy und Tablet (0.9.75, src/abgleich.ts)
 Object.assign(alles, { einkaufsliste: einkaufslisteBauen((neu) => (alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt.listeLernen(neu)) }); // Bon hakt die Einkaufsliste ab (0.9.77, src/einkaufsliste.ts)
+// Leerer Speicher (0.9.80): Schutz und Zurückholen aus der Familienakte. `rettungLage` und `rettungAbwarten` sind der Schalter für alles, was von selbst schreibt (src/rettung.ts).
+Object.assign(alles, { rettung: {
+  rettungLage, rettungAbwarten: () => rettungAbwarten(), ereignis: BESTAND_EREIGNIS, erklaerung: LEER_ERKLAERUNG, nachtragErklaerung: NACHTRAG_ERKLAERUNG,
+  /** Nur lesend nachsehen; null = alles in Ordnung. `holbar`: im Ordner der Akte selbst liegt noch etwas. */
+  async pruefen() {
+    const s = await speicherLeerPruefen(await browserVault()); if (!s) return null; const r = s.rettung, k = s.kopien[0];
+    return { offen: !!r, holbar: !!(r && (r.stand || r.dateien)), satz: leerSatz(s.vorher, s.jetzt), speicher: s.speicherFehlt ? speicherFehltSatz(s.speicherFehlt) : "", da: r ? [...(r.stand ? [{ zahl: unterlagenWort(r.stand.unterlagen), am: r.stand.am }] : []), ...(r.dateien ? [{ zahl: `${dateienWort(r.dateien)} ohne Eintrag`, am: "" }] : [])] : [], kopie: k ? { wo: k.wo || "", am: k.erstellt, zahl: k.unterlagen !== null ? unterlagenWort(k.unterlagen) : k.dateien !== null ? dateienWort(k.dateien) : "" } : null };
+  },
+  async holen() { return sperre(async () => geholtSatz(await registerZurueckholen(await browserVault()))); },
+  async stimmt() { await sperre(async () => bestandBestaetigen(await browserVault())); },
+  /** Einzelne Dateien ohne Eintrag: sperrt nichts, ändert nichts Vorhandenes. */
+  async nachtrag() { const n = await nachtragPruefen(await browserVault()); return n && { ...n, satz: nachtragSatz(n) }; },
+  async nachtragNehmen() { return sperre(async () => nachtragGeholtSatz(await nachtragAufnehmen(await browserVault()))); },
+  async nachtragLassen() { await nachtragLassen(await browserVault()); },
+  platz: () => platzHinweisHeute(),
+} });
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
 // Feste Regel „Knopf antwortet sofort“ (Runde 2.28.124, Baustein des FA-Klons): Eindrücken ab pointerdown, Punkte am arbeitenden Knopf (CSS in app.css).
