@@ -225,7 +225,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
       await p.waitForFunction(() => /von Hand/.test(document.querySelector('#pm-liste')?.innerText || '')); soll((await p.locator(`[data-hb-konto="${konto}"]`).innerText()).includes('820,00'), 'Umsatz von Hand: 850 − 30 = 820 (ältere aus dem Auszug zählen nicht noch einmal)');
       const vorher = await p.evaluate(() => H().blick(hb.l, pm.monat)); await pmEintragen(p); await p.fill('[data-form=posten] [name=b]', '200'); await p.fill('[data-form=posten] [name=am]', heute); await klick('[data-form=posten] [value=ab]'); await meldung('vom Konto ins Portemonnaie');
       const ab = await p.evaluate(() => H().blick(hb.l, pm.monat)); soll(ab.aus === vorher.aus && ab.ein === vorher.ein && ab.staende[0].cent === vorher.staende[0].cent + 20000 && ab.staende[1].cent === vorher.staende[1].cent - 20000, 'Monat: Abheben verschiebt nur, ist weder Ausgabe noch Einnahme');
-      await pmAuf(p, 'konto', 'konto');
+      await pmAuf(p, 'konto', 'hinaus');
       const [dl] = await Promise.all([p.waitForEvent('download'), klick('[data-a=an-bookledger]')]); soll(dl.suggestedFilename() === `portemonnaie-${monat}.json`, 'Monatsdatei (JSON) für BookLedgerPro');
       const datei = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
       soll(datei.art === 'portemonnaie-monat' && datei.fassung === 1 && datei.faecher.length === 2 && datei.faecher[1].ibanEnde === '5678' && !JSON.stringify(datei).includes('DE00'), 'Monatsdatei: Fassung 1, Bargeld und Bank, IBAN nur gekürzt');
