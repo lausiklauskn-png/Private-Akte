@@ -47,7 +47,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   (`lib/portemonnaie-saetze.ts`, `lib/abgleich.ts`), hier Klon `familienakte` als Ganzes nachgezogen (`klone/familienakte.herkunft.json`).
 - **`klone/maske` und `maskeNeu` sind weg:** der Klon der Familienakte bringt die Maske 338b724 selbst mit.
 - **„Rückgängig“ im Portemonnaie** (#295, HS-GELD): „Neu anfangen“ und Artikel zurückholen behalten, was das andere Gerät in der Zwischenzeit eingetragen hat (`gleich-rechnen`, GEGEN=8 → rot).
-- **Klon `privat-brain-pro` 1.0.86 @ be44509:** Hintergrundaufgabe stürzt nicht mehr ab, wenn die App beim Beginnen geschlossen wird; Private Brain im Rahmen hat jetzt dieselbe Maske. `maskeMitlesen` (app.js) bleibt als zweiter Riegel.
+- **Klon `privat-brain-pro` bleibt bei 1.0.82 (7cef671):** 1.0.86 verdeckt im ✦ zu viel („Treffpunkt ist der Schulhof“ nach einer Liste, `listen-maske-0973` rot) und in Mails nur mit Hilfe der Akte die Diagnosen. Erst mit 1.0.87 nachziehen, dann kommt auch der Absturz-Fix der Hintergrundaufgabe (31219f6) mit.
 
 ## 0.9.75 (29.12.2026, HS-GELD) – Zweig `claude/pa-abgleich`, Fassung 0.9.75 (Code 165), nicht ausgegeben
 

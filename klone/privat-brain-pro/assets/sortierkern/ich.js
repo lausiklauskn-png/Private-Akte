@@ -1,5 +1,4 @@
 // Erzeugt aus Datei-Organizer lib/ich.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
-import { anzeigeName } from "./personen.js";
 let ICH = null;
 function ichSetzen(i) {
   ICH = i && i.name && typeof i.imText === "function" ? i : null;
@@ -39,7 +38,6 @@ function ausgehend(text) {
 }
 function istEigenerName(wert, text = "") {
   if (!wert || FIRMA.test(wert) || !teile(wert).length) return false;
-  wert = anzeigeName(wert);
   if (empfaengerImText(text).some((e) => passtZu(wert, e))) return true;
   return !!ICH && passtZu(wert, ICH.name) && !ausgehend(text);
 }

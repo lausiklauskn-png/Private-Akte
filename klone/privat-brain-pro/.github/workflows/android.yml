@@ -80,11 +80,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # Maven Central drosselt (HTTP 429, 26.12.2026): Bibliotheken der gemeinsamen Engine aus dem Zwischenspeicher; ihre Prüfsummen prüft build.mjs weiter
-      - uses: actions/cache@v5
-        with:
-          path: windows/engine/build/lib
-          key: engine-lib-${{ hashFiles('windows/engine/dependencies.json') }}
       - run: npm ci --ignore-scripts
       - name: Browser installieren
         run: npx playwright-core install --with-deps chromium
@@ -95,17 +90,13 @@ jobs:
           export CB_CHROMIUM="$(node --input-type=module -e 'import {chromium} from "playwright-core"; process.stdout.write(chromium.executablePath())')"
           node tools/native/test-knopf-ziel.mjs
           node tools/native/test-richter-sperre.mjs
-          node tools/native/test-netz-antwort.mjs
           node tools/native/test-organizer-eingang.mjs
           KB=30 node tools/native/test-eingang-menge.mjs
           node tools/native/gegenprobe-knopf-ziel.mjs
           node tools/native/gegenprobe-richter-sperre.mjs
-          node tools/native/gegenprobe-netz-antwort.mjs
           node tools/native/gegenprobe-organizer-eingang.mjs
           node tools/native/gegenprobe-bedeutung-luecke.mjs
           node tools/gegenprobe-maske-sicher.mjs
-          node tools/test-maske-listen.mjs
-          node tools/gegenprobe-maske-listen.mjs
           # Halber Stand im Pro-Tresor: die Java-Fälle übersetzen einzelne Klassen neu, deshalb zuerst die Engine
           LC_ALL=C.UTF-8 node windows/engine/test.mjs
           LC_ALL=C.UTF-8 node tools/native/gegenprobe-tresor-befund.mjs

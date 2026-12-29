@@ -4,8 +4,6 @@ buildscript {
 
     repositories {
         google()
-        // Maven Central drosselt die CI-Rechner (HTTP 429): zuerst Googles Spiegel von Maven Central (wie Workflow PDF Pro #113)
-        maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
         mavenCentral()
     }
     dependencies {
@@ -19,20 +17,9 @@ buildscript {
 
 apply from: "variables.gradle"
 
-// Auch die Buildscripte der Untermodule (:capacitor-android aus node_modules, nicht änderbar) holen zuerst vom Spiegel.
-subprojects {
-    buildscript {
-        repositories {
-            maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
-        }
-    }
-}
-
 allprojects {
     repositories {
         google()
-        // Maven Central drosselt die CI-Rechner (HTTP 429): zuerst Googles Spiegel von Maven Central (wie Workflow PDF Pro #113)
-        maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
         mavenCentral()
     }
 }
