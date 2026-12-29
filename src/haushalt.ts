@@ -11,7 +11,7 @@ import { umsatzSchluessel } from "../klone/bookledger/src/domain/bankCsv.js";
 import { BAR, FAECHER_START, abgleichen, erwartet, erzeugen, fachZiel, istTag, jeMonat, letzterTag, monatPlus, monatVon, monatsBlick, neueZeilen, nichtZugeordnet, regelAb, standAm, tageZwischen, tagPlus, type Anker, type Buchung, type Fach, type Regel, type Stand, type Takt } from "./haushalt/rechnen.ts";
 import { fachFuer, ladenSchluessel } from "./haushalt/regeln.ts";
 import { bonAuswerten, bonKlar, bonVerdacht, stapelVerdacht, type Bon } from "./haushalt/bon.ts";
-import { artikelLesen, artikelRest, artikelSchluessel, stueckpreis, waren, type Artikel } from "./haushalt/artikel.ts";
+import { artikelLesen, artikelRest, besteLesung, artikelSchluessel, stueckpreis, waren, type Artikel } from "./haushalt/artikel.ts";
 import { blaetterTeilen, type Blatt } from "./haushalt/blatt.ts";
 import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
@@ -70,7 +70,7 @@ function buchungenAus(records: Satz[], relations: Bezug[], konten: ReadonlySet<s
 export const fachVon = (buch: Buch) => (b: Buchung) => b.fach || fachFuer(`${b.gegen} ${b.titel} ${b.wofuer || ""}`, buch.gelernt);
 
 export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T>; registerErneut: <T>(v: () => Promise<T>) => Promise<T>; konten: () => Promise<KontoKurz[]>; textLesen: (f: File) => Promise<{ text?: string | null }>; /** Textebene eines PDF in Zeilen, sonst leer */ pdfZeilen: (f: File) => Promise<string>;
-  /** Wörter mit Lage je Seite */ seitenWorte: (f: File, schritt?: (seite: number, von: number) => void) => Promise<Blatt[]>; qrCodes: (f: File, seite?: number, hoechstens?: number) => Promise<string[]> }) {
+  /** Wörter mit Lage je Seite */ seitenWorte: (f: File, schritt?: (seite: number, von: number) => void) => Promise<Blatt[]>; qrCodes: (f: File, seite?: number, hoechstens?: number) => Promise<string[]>; /** Bon als Bild, gerade gezogen und geputzt: eine oder mehrere Lesungen */ bonTexte: (f: File, fertig: (t: string) => boolean) => Promise<string[]> }) {
   const zeilenGemerkt = new Map<string, string>(), keinBon = new Set<string>(); // je Unterlage einmal je Sitzung
   type Hilfe = { akte: Akte; buch: Buch; jetzt: string; neu: (art: FamilyRecordType, data: Record<string, unknown>, source: string) => Satz; satz: (id: string) => Satz; verknuepfen: (von: string, dok: string, wort: string) => void; buchungen: () => Einkauf[] };
   /** Ein Schreiben für die ganze Änderung: gelingt es nicht, ist nichts geändert. */
@@ -118,6 +118,9 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
   const mitCode = async (b: Bon, f: File | null, seite = 1): Promise<Bon> => {
     if (!f || !b.istBon || bonKlar(b)) return b; const l = (await o.qrCodes(f, seite, 3).catch(() => [])).map(codeLesen).filter((c) => !!c); return l.length === 1 ? bonMitCode(b, l[0]!, heuteTag()) : b;
   };
+  const alsBon = (t: string) => bonAuswerten(t, heuteTag()), gehtAuf = (t: string) => { const b = besteLesung([t], alsBon)!; return b.rund && bonKlar(b.bon); };
+  /** Das Bild selbst lesen, wenn der vorhandene Text nicht aufgeht (oder keiner da ist). Ohne Gewinn bleibt der vorhandene Text. */
+  const genauer = async (f: File, da: string) => { if (da && gehtAuf(da)) return da; const neu = await o.bonTexte(f, gehtAuf).catch(() => [] as string[]); return besteLesung([...(da ? [da] : []), ...neu], alsBon)?.text ?? da; };
   type Fund = { dok: string; teil?: number; seite: number; bon: Bon; artikel: Artikel[] };
   /** Liegen mehrere Bons in dieser Datei (Stapel aus dem Scanner, zwei nebeneinander)? Sonst null. */
   const stapelLesen = async (dok: string, f: File, schritt?: (seite: number, von: number) => void): Promise<Fund[] | null> => {
@@ -292,7 +295,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       for (const r of akte.relations.filter((y) => y.fromId === b.id && y.toType === "document")) verknuepfen(a.id, r.toId, r.relationType); b.status = "archiviert"; Object.assign(b.data, { aufgegangen: `z:${a.data.gid}`, vonHand: 1 }); // sonst sähe es für den Abgleich aus wie herausgenommen
     }),
     // ---------- Bons ----------
-    async bonLesen(f: File) { let t = /^text\//.test(f.type) ? await f.text() : ""; if (!t) { t = await o.pdfZeilen(f).catch(() => ""); if (t.replace(/\s/g, "").length < 20) t = (await o.textLesen(f)).text || ""; }
+    async bonLesen(f: File) { let t = /^text\//.test(f.type) ? await f.text() : ""; if (!t) { t = await o.pdfZeilen(f).catch(() => ""); if (t.replace(/\s/g, "").length < 20) t = ""; if (!stapelVerdacht(t)) t = await genauer(f, t); if (!t) t = (await o.textLesen(f)).text || ""; }
       return { text: t, artikel: artikelLesen(t, bonAuswerten(t, heuteTag()).cent), bon: await mitCode(bonAuswerten(t, heuteTag()), /^text\//.test(f.type) ? null : f), stapel: !/^text\//.test(f.type) && stapelVerdacht(t) }; },
     bonAuswerten: (t: string) => bonAuswerten(t, heuteTag()), bonKlar,
     /** Bons, die seit dem Start auf irgendeinem Weg in die Akte kamen (Scan, Organizer, Datei hineingelegt), auch mehrere in einer Datei: Klares zählen, der Rest wird gefragt.
@@ -310,6 +313,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
           if (offen.length > 1 || mehrere) melde?.(offen.length > 1 ? `Bon ${i + 1} von ${offen.length}` : "Bons werden gelesen");
           if (mehrere || (bild && bonVerdacht(roh))) f = await dateiVon(d.id).catch(() => null); if (bonVerdacht(roh)) t = await zeilenVon(d);
           if (mehrere && f) { const s = await stapelLesen(d.id, f, (n, von) => { if (von > 1) melde?.(`Bons werden gelesen, Seite ${n} von ${von}`); }).catch(() => null); if (s) { funde.push(...s); stapel.push(d.id); await weg(); continue; } }
+          if (f && bonVerdacht(roh)) t = await genauer(f, t);
           const bon = await mitCode(bonAuswerten(t, l.heute), f); if (!bon.istBon) { if (mehrere) kein.push(d.id); else keinBon.add(`${d.id}:${roh.length}`); continue; }
           funde.push({ dok: d.id, seite: 1, bon, artikel: artikelLesen(t, bon.cent) }); if (funde.length >= 10) await weg();
         }

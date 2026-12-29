@@ -5,6 +5,7 @@
 // Pfaden der Familienakte und kann hier nicht benutzt werden.
 import { merkOeffnen, merkZugriff } from "./merk-db.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
+import { bonSeite, geputzt } from "./bon-bild.ts";
 
 type TessWort = { text?: string; confidence?: number; bbox: { x0: number; y0: number; x1: number; y1: number } };
 type TessBloecke = Array<{ paragraphs?: Array<{ lines?: Array<{ words?: TessWort[] }> }> }>;
@@ -165,7 +166,7 @@ async function seiteMalen(seite: Seite, kante: number) {
 }
 /** Wörter mit ihrer Lage, je Seite (0.9.70): nur damit lassen sich mehrere Bons auf einem Blatt trennen. Textebene, sonst Texterkennung. Eine Seite, die sich nicht lesen lässt, ist leer. */
 export async function seitenWorte(datei: File, schritt?: (seite: number, von: number) => void): Promise<Array<{ breite: number; worte: LageWort[] }>> {
-  const erkannt = async (c: HTMLCanvasElement) => { const b = c.width, h = c.height; if (istLeer(c)) return { breite: b, worte: [] }; return { breite: b, worte: (await woerterLesen(c).catch(() => [])).map(([t, x, y, w, k]) => ({ t, x: x * b / 100, y: y * h / 100, b: w * b / 100, h: k * h / 100 })) }; };
+  const erkannt = async (c: HTMLCanvasElement) => { const b = c.width, h = c.height; if (istLeer(c)) return { breite: b, worte: [] }; const p = (globalThis as { __bonNurRoh?: boolean }).__bonNurRoh ? null : await geputzt(c).catch(() => null), erst = p && p !== c ? await woerterLesen(p).catch(() => []) : []; return { breite: b, worte: (erst.length ? erst : await woerterLesen(c).catch(() => [])).map(([t, x, y, w, k]) => ({ t, x: x * b / 100, y: y * h / 100, b: w * b / 100, h: k * h / 100 })) }; };
   if (istBild(datei)) { schritt?.(1, 1); return [await erkannt(await bildLeinwand(datei))]; } if (!istPdf(datei)) return [];
   const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf, aus: Array<{ breite: number; worte: LageWort[] }> = [];
   try { const von = Math.min(pdf.numPages, OCR_SEITEN);
@@ -175,6 +176,16 @@ export async function seitenWorte(datei: File, schritt?: (seite: number, von: nu
         for (const w of t.matchAll(/\S+/g)) worte.push({ t: w[0], x: x + w.index! * je, y, b: w[0].length * je, h }); }
       const links = Math.min(0, ...worte.map((w) => w.x)); aus.push({ breite: Math.max(seite.getViewport({ scale: 1 }).width, ...worte.map((w) => w.x + w.b - links)), worte }); }
     return aus; } finally { await pdf.destroy(); }
+}
+const BON_SEITEN = 3;
+/** Ein Bon als Foto oder Scan: gerade gezogen und geputzt gelesen (src/bon-bild.ts). Mehrere Lesungen derselben Seite, wenn die erste nicht aufging; bei mehreren Seiten eine Lesung aus allen. */
+export async function bonTexte(datei: File, fertig: (t: string) => boolean): Promise<string[]> {
+  const lesen = (c: HTMLCanvasElement) => erkennen(c); if (istBild(datei)) return bonSeite(await bildLeinwand(datei), lesen, fertig); if (!istPdf(datei)) return [];
+  const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf;
+  try { if (pdf.numPages > BON_SEITEN) return []; const je: string[] = [];
+    for (let n = 1; n <= pdf.numPages; n++) { const c = await seiteMalen(await pdf.getPage(n), KANTE); if (istLeer(c)) { c.width = c.height = 0; continue; } const t = await bonSeite(c, lesen, pdf.numPages === 1 ? fertig : (x) => x.length > 40); if (pdf.numPages === 1) return t; if (t[0]) je.push(t[0]); }
+    return je.length ? [je.join("\n")] : [];
+  } finally { await pdf.destroy(); }
 }
 type QrFenster = Window & { jsQR?: (d: Uint8ClampedArray, b: number, h: number, o?: object) => { data: string; location: { topLeftCorner: Punkt; topRightCorner: Punkt; bottomLeftCorner: Punkt; bottomRightCorner: Punkt } } | null }; type Punkt = { x: number; y: number };
 let qr: Promise<void> | null = null;

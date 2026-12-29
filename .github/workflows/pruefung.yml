@@ -96,6 +96,7 @@ jobs:
         run: node tests/verlust-0958.cjs
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
         run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs
+        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/bon-foto-0980.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs
       - name: Handy und Tablet abgleichen – zwei Browser über den echten Briefkasten, hinaus geht nur Verschlüsseltes
         run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs
       - name: Kein Strich geht verloren
@@ -191,6 +192,7 @@ jobs:
           node tests/gegenprobe.mjs windows-pinnwand-0966 1 2 || s=1
           NUR=handy node tests/gegenprobe.mjs haushalt-0969 1 2 3 || s=1
           node tests/gegenprobe.mjs haushalt-faelle-0969 1 || s=1 # beide: keine Maske, aber hier ist Zeit: „Dokumente“ braucht schon 20 von 25 Minuten
+          node tests/gegenprobe.mjs einkauf-0970 1 2 3 || s=1
           node tests/gegenprobe.mjs einkauf-0970 1 2 3 || s=1
           node tests/gegenprobe.mjs bankmeldung-0970 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs abgleich-0975 1 2 3 4 5 || s=1

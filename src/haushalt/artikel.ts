@@ -1,6 +1,7 @@
 /** Haushaltsbuch: was steht auf dem Bon? Gelesen wird mit dem Bon-Leser aus Mein Rezeptbuch (Klon, unverändert), hier nur auf Cent gerechnet und gegen die Endsumme
  *  geprüft. Geht es nicht auf, steht der Rest als „nicht gelesen“ da – nie wird etwas dazuerfunden. Rein, ohne KI. */
 import { leseBon } from "../../klone/rezeptbuch/kern/import/bon.mjs";
+import type { Bon } from "./bon.ts";
 /** n Name, a Anzahl, c Betrag der Zeile in Cent, m/e Menge und Einheit je Stück (oder das Gewicht), x kein Artikel (Pfand, Tüte, Rabatt) */
 export type Artikel = { n: string; a: number; c: number; m?: number; e?: string; x?: 1 };
 const MAX = 200;
@@ -29,6 +30,15 @@ function lesen(text: string): Artikel[] {
 }
 /** Was von der Endsumme (positiv) keine Zeile erklärt. 0 = alles gelesen. */
 export const artikelRest = (l: Artikel[], cent: number) => Math.abs(cent) - l.reduce((s, x) => s + x.c, 0);
+/** Mehrere Lesungen desselben Bons: es gilt die, die aufgeht (Endsumme bestätigt, Artikel ergeben sie), sonst die, die am meisten erklärt; bei Gleichstand die frühere.
+ *  Nennen zwei Lesungen verschiedene bestätigte Summen, ist keine sicher – dann fragt die App. */
+export function besteLesung(texte: string[], lesen: (t: string) => Bon): { text: string; bon: Bon; rund: boolean } | null {
+  let best: { text: string; bon: Bon; rund: boolean; wert: number } | null = null; const summen = new Set<number>();
+  for (const text of texte) { const bon = lesen(text), l = artikelLesen(text, bon.cent), rund = bon.cent !== null && l.length > 0 && artikelRest(l, bon.cent) === 0; if (bon.summeSicher && bon.cent !== null) summen.add(bon.cent);
+    const wert = (bon.istBon ? 8 : 0) + (bon.summeSicher ? 16 : 0) + (rund ? 32 : 0) + (bon.cent !== null ? 4 : 0) + (bon.zahlart ? 2 : 0) + (bon.tag ? 2 : 0) + Math.min(l.length, 99) / 100; if (!best || wert > best.wert) best = { text, bon, rund, wert }; }
+  if (best && summen.size > 1 && !best.rund) best.bon = { ...best.bon, summeSicher: false, grund: "zweimal gelesen, zwei Beträge" };
+  return best && { text: best.text, bon: best.bon, rund: best.rund };
+}
 /** Gleiche Ware, andere Schreibweise: „MILCH 3,5%“ und „Milch 3,5 %“. */
 export const artikelSchluessel = (n: string) => n.toLocaleLowerCase("de").normalize("NFC").replace(/[^\p{L}\p{N}%]+/gu, " ").replace(/\s+%/g, "%").trim();
 /** So heißt es in der Liste: der Name, den der Nutzer vergeben hat, sonst der vom Bon. */
