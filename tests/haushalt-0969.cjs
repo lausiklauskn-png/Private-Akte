@@ -35,7 +35,7 @@ const GEGEN = process.env.GEGEN || '', BASIS = process.env.BASIS || 'http://loca
       // Rückgängig
       await p.click('#hb-meldung [data-a=hb-m] >> text=Rückgängig'); soll(await meldung('Rückgängig gemacht'), `${name}: Rückgängig`); soll(await zahl(`[data-hb-konto="${konto}"]`) === '1.200,00', `${name}: Stand wieder wie vorher`);
       // unklarer Bon: nichts wird gezählt, das Gelesene steht zum Prüfen da
-      await bon('b3.txt', `KIOSK MUSTER\nZeitung 2,20\nKaugummi 1,10\nSUMME 3,30\nBon 9 Kasse 1\n${de(heute)} 10:00`); await p.waitForSelector('#pm-bonzeile');
+      await bon('b3.txt', `KIOSK MUSTER\nZeitung 2,20\nKaugummi 1,10\nSUMME 3,30\nBon 9 Kasse 1\n${de(heute)} 10:00`); soll(await p.waitForSelector('#pm-bonzeile').then(() => true, () => false), `${name}: ohne Zahlart wird gefragt, nichts von selbst gezählt`);
       soll(await p.evaluate(() => hb.l.echte.length) === 1 && await p.inputValue('[data-form=posten] [name=b]') === '3,30', `${name}: ohne Zahlart wird nicht gezählt, nur vorgeschlagen`);
       await p.selectOption('[data-form=posten] [name=wo]', 'bar'); await p.click('[data-form=posten] [value=aus]'); await p.waitForFunction(() => hb.l.echte.length === 2); soll(await zahl('#pm-rest') === '71,50', `${name}: von Hand bestätigt`);
       // Bons auf anderem Weg in die Akte (Scan, Organizer): klarer wird gezählt, unklarer gefragt, derselbe Betrag am selben Tag nie still
