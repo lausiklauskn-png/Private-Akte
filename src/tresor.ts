@@ -235,7 +235,7 @@ const tresor = {
     if (offen.length) await dokumenteAussortieren(tresor, offen);
     const r = alle.length ? await dokumenteEndgueltigLoeschen(tresor, alle.map((d) => d.id)) : { geloescht: 0, dateiBlieb: [] as string[], fehler: [] as string[] };
     await seitenOrdnen.aufraeumen({ weg: alle.map((d) => d.id) }).catch(() => 0); // auch Dateien, die nur für „Rückgängig“ dalagen (0.9.72)
-    for (const db of ["PrivateAkteSuche1", "PrivateAkteText1", DOK_DB, STRICHE_DB]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
+    for (const db of ["PrivateAkteSuche1", "PrivateAkteText1", "PrivateAkteBons1", DOK_DB, STRICHE_DB]) await new Promise<void>((ok) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
     return { geloescht: r.geloescht, blieb: r.dateiBlieb.length, fehler: r.fehler };
   },
 };

@@ -16,6 +16,8 @@ import { blaetterTeilen, type Blatt } from "./haushalt/blatt.ts";
 import { bonLage, bonZeilen, verlesen, type BonZeile, type SicherWort } from "./haushalt/lage.ts";
 import { AN, firmaCent, gelernteFirma, ware } from "./haushalt/firma.ts";
 import type { BonAnsicht } from "./text-lesen.ts";
+import { merkOeffnen, merkZugriff } from "./merk-db.ts";
+export const BONS_DB = "PrivateAkteBons1";
 import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
 import { merken as heftMerken, mischen, zwillinge, type Heft } from "./haushalt/gleich.ts";
@@ -414,6 +416,10 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     waren: (l: Lesung, monat: string | null) => waren(l.echte.filter((b) => !b.umbuchung), l.buch.namen, (b) => !monat || monatVon(b.am) === monat),
     artikelRest, stueckpreis, artikelSchluessel,
     /** Bon aus dem Portemonnaie ablegen; dieselbe Datei liegt nur einmal in der Akte. */
+    /** Fotografiert, aber noch nicht erledigt: das Foto wartet hier, bis der Bon gezählt, abgelegt oder verworfen ist. Geht das Merken nicht (Speicher voll), wird trotzdem gelesen. */
+    async bonMerken(f: File): Promise<number> { const id = Date.now() * 1000 + Math.floor(Math.random() * 1000), db = await merkOeffnen(BONS_DB, "bon"); try { await merkZugriff(db, "bon", "readwrite", (x) => x.put(f, id)); return id; } finally { db.close(); } },
+    async bonVergessen(id: number | null): Promise<void> { if (id == null) return; const db = await merkOeffnen(BONS_DB, "bon"); try { await merkZugriff(db, "bon", "readwrite", (x) => x.delete(id)); } catch { /* wird beim nächsten Öffnen noch einmal gelesen und dann gefragt */ } finally { db.close(); } },
+    async bonGemerkt(): Promise<Array<{ id: number; datei: File }>> { const db = await merkOeffnen(BONS_DB, "bon"); try { const k = (await merkZugriff(db, "bon", "readonly", (x) => x.getAllKeys())) || [], w = (await merkZugriff(db, "bon", "readonly", (x) => x.getAll())) || []; return k.map((id, i) => ({ id: Number(id), datei: w[i] as File })).filter((x) => x.datei instanceof Blob); } finally { db.close(); } },
     async bonAblegen(f: File, t: string, b: Bon) { f = await o.fotoKleiner(f).catch(() => f); return (await saveLocalDocument(await browserVault(), f, { category: BON_BEREICH, documentDate: b.tag, notes: `Bon aus dem Portemonnaie${b.cent ? ` – ${formatEuro(b.cent)}` : ""}`, titel: `Bon ${b.laden || "Einkauf"}`.slice(0, 200), textAuszug: t || null })).id; },
     /** Bon zählen (Schlüssel: Unterlage, im Stapel „Unterlage#Nummer“). */
     bonZaehlen: (schl: string, e: { cent: number; wo: string; titel: string; am: string; fach?: string; artikel?: Artikel[] }) => schreiben("Bon gezählt", (h) => zaehlen(h, schl, e)),

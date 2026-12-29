@@ -26,6 +26,7 @@ const hbRueck = ids => ({ wort:'Rückgängig', tun:() => hbTun(() => H().entfern
 const hbLauf = t => { hb.lauf = t; const e = document.querySelector('#hb-lauf'); if (e) { e.textContent = t ? t + ' …' : ''; e.hidden = !t; } };
 const hbZahlWort = (n, eins, viele) => n === 1 ? `1 ${eins}` : `${n} ${viele}`;
 async function hbBons(nur){
+  if (!nur && T()?.haushalt && typeof hbBonsHolen === 'function') void hbBonsHolen();
   if (!T() || !H || !T().haushalt || hb.prueft) return null; hb.prueft = true; let r = null;
   try { const gemeldet = await hbMeldungen(); if (gemeldet && s.offen === 'geld') await pmLaden(false); r = await H().bonsPruefen(nur, hbLauf); if (gemeldet && s.offen === 'geld' && !r.gezaehlt.length) { hb.meldung = { text:gemeldet.text, knoepfe:gemeldet.neu.length ? [hbRueck(gemeldet.neu.map(x => x.id))] : [] }; stadtNeu(); } else if (gemeldet) toast(gemeldet.text); const alt = JSON.stringify(hb.fragen); hb.fragen = r.fragen; hb.frageNr = 0; hbLauf('');
     if (r.gezaehlt.length) { const n = r.gezaehlt, t = n.length === 1 ? `Bon gezählt: ${n[0].titel}, ${hbEuro(-n[0].cent)}.` : `${n.length} Bons gezählt, zusammen ${hbEuro(-n.reduce((a, x) => a + x.cent, 0))}.`;
@@ -65,7 +66,7 @@ async function hbArtikelNach(){
 }
 /* Mehrere Dateien oder ein Stapel in einer Datei: ablegen, dann denselben Weg wie jeder Bon in der Akte. */
 async function hbBonDateien(dateien, gelesen){
-  hb.bon = null; hb.liest = true; hb.meldung = null; stadtNeu(); const ids = []; let leer = 0;
+  hb.liest = true; hb.meldung = null; stadtNeu(); const ids = []; let leer = 0;
   try { const l = gelesen ? [{ datei:dateien[0], r:gelesen }] : await H().bonGruppen(dateien, hbLauf); for (const { datei, r } of l) { if (!r?.text) leer++; ids.push(await H().bonAblegen(r?.datei || datei, r?.text || '', r?.bon || {})); }
     while (hb.prueft) await new Promise(ja => setTimeout(ja, 200)); const vor = hb.fragen.length, r = await hbBons(ids); hb.liest = false; if (!r) { stadtNeu(); return toast('Die Bons liegen in der Akte und werden beim nächsten Öffnen gelesen.'); }
     const n = r.gezaehlt.length, fr = Math.max(0, r.fragen.length - vor), teile = [n ? `${hbZahlWort(n, 'Bon', 'Bons')} gezählt, zusammen ${hbEuro(-r.gezaehlt.reduce((a, x) => a + x.cent, 0))}` : '', fr ? `${hbZahlWort(fr, 'Frage', 'Fragen')} offen` : '', r.alt ? `${hbZahlWort(r.alt, 'Bon', 'Bons')} von vor dem Anfang nur abgelegt` : '', leer ? `${hbZahlWort(leer, 'Datei', 'Dateien')} ohne lesbaren Text, bitte von Hand eintragen` : ''].filter(Boolean);
@@ -319,7 +320,7 @@ function hbWareAuf(x){
     <form class="reihe" data-form="hb-ware" data-name="${esc(x.name)}" style="margin:6px 0 0"><input class="feld" name="n" maxlength="60" autocomplete="off" aria-label="So soll es in der Liste heißen" value="${esc(x.name)}" style="flex:1"><button class="knopf hell" type="submit">So nennen</button></form></div>`;
 }
 /* Vorn, immer zu sehen: Bon fotografieren, von Hand eintragen. Ist am Bon etwas unklar, steht das Formular gleich hier, auf derselben Seite wie die offene Einkaufsliste. */
-const hbBonReihe = () => `<div class="reihe hb-bonreihe"><label class="knopf pm-knopf" for="pm-bon">${ic('kamera')} ${hb.liest ? 'Bon wird gelesen …' : 'Bon fotografieren'}</label><button class="knopf pm-knopf" data-a="hb-eintragen" aria-expanded="${hb.eintragen}">${ic('plus')} Eintragen</button><label class="hb-datei" for="pm-bon-datei" title="Bon als Datei wählen" aria-label="Bon als Datei wählen">${ic('datei')}</label></div>${hb.weiter && !hb.liest ? hbWeiterFrage() : hb.eintragen || (hb.bon && !hb.liest) ? hbPostenForm() : ''}`;
+const hbBonReihe = () => `<div class="reihe hb-bonreihe"><label class="knopf pm-knopf" for="pm-bon">${ic('kamera')} ${hb.liest && !hb.schlange?.length ? 'Bon wird gelesen …' : hb.liest ? 'Nächster Bon' : 'Bon fotografieren'}</label><button class="knopf pm-knopf" data-a="hb-eintragen" aria-expanded="${hb.eintragen}">${ic('plus')} Eintragen</button><label class="hb-datei" for="pm-bon-datei" title="Bon als Datei wählen" aria-label="Bon als Datei wählen">${ic('datei')}</label></div>${hb.weiter ? hbWeiterFrage() : hb.eintragen || (hb.bon && !hb.mehrLiest) ? hbPostenForm() : ''}`;
 const HB_WEITER_INFO = 'Fotografiere den Rest so, dass zwei oder drei Zeilen doppelt darauf sind. Daran erkennt die Akte, wo es weitergeht, und setzt die Fotos zusammen. Die Reihenfolge ist egal.';
 function hbWeiterFrage(){ const w = hb.weiter, n = w.artikel.filter(x => !x.x).length, c = w.artikel.reduce((a, x) => a + x.c, 0);
   return `<div class="karte hb-frage" data-hb-frage="weiter"><b>${w.passtNicht ? 'Das passt nicht aneinander' : 'Geht der Bon weiter?'}</b>${infoI(HB_WEITER_INFO, 'weiter')}<p>${w.passtNicht ? 'Bitte noch einmal, mit zwei oder drei Zeilen doppelt.' : `Bis hier ${hbZahlWort(n, 'Artikel', 'Artikel')}, ${hbEuro(c)}${w.bon.cent ? ` von ${hbEuro(w.bon.cent)}` : ', noch ohne Summe'}.`}</p><div class="reihe"><label class="knopf pm-knopf" for="pm-bon-mehr">${ic('kamera')} ${w.passtNicht ? 'Noch einmal' : 'Nächstes Foto'}</label><button class="knopf hell" data-a="hb-weiter-nein">${w.passtNicht && w.mit ? 'Trotzdem zusammen' : 'Das ist alles'}</button><button class="knopf hell" data-a="pm-bon-weg">Bon weg</button></div></div>`; }
@@ -434,28 +435,56 @@ document.addEventListener('submit', ev => { const f = ev.target, art = ev.submit
 /* Stand eben nachgetragen und jetzt fällt ein, wofür das Geld war: dieselbe Buchung nicht noch einmal abziehen. */
 const hbSchonDrin = (id, wo, am, cent) => { const r = H().blick(hb.l, am.slice(0, 7)).rest.find(x => x.wo === wo && x.am === am && Math.sign(x.cent) === Math.sign(cent) && Math.abs(cent) <= Math.abs(x.cent));
   return r ? [{ wort:'War im Stand schon drin', tun:() => hbTun(() => H().schonImStand(id), 'Zugeordnet. Der Stand bleibt, wie er war.') }] : []; };
-const hbBonWeg = () => { hb.bon = null; hb.teile = []; hb.weiter = null; hb.bonText = ''; hb.bonLesung = null; };
+const hbBonWeg = () => { if (hb.bonId != null) void H().bonVergessen(hb.bonId); hb.bonId = null; hb.bon = null; hb.teile = []; hb.weiter = null; hb.bonText = ''; hb.bonLesung = null; if (hb.da?.length) setTimeout(hbNaechster, 0); };
 /* Bon aus dem Portemonnaie: ist alles klar, wird sofort gezählt (Klaus: „schon beim Einscannen“). Sonst steht das Gelesene zum Prüfen im Formular. */
 document.addEventListener('input', ev => { if (ev.target.id === 'hb-bank-suche') { hb.bankSuche = ev.target.value; const o = document.querySelector('#hb-bank .hb-apps'), t = document.createElement('div'); t.innerHTML = hbBankKarte(); if (o) o.replaceWith(t.querySelector('.hb-apps')); return; } if (ev.target.id !== 'hb-suche') return; hb.such = ev.target.value; hb.ware = null; const e = document.querySelector('#hb-waren'); if (e) e.innerHTML = hbWarenListe(); });
 document.addEventListener('change', async ev => { const t = ev.target;
   if (t.name === 't' && t.closest?.('[data-form=hb-regel]')) { const m = t.closest('form').querySelector('.hb-nur-selten'); if (m) m.hidden = t.value === '1'; return; }
   if (!['pm-bon', 'pm-bon-datei', 'pm-bon-mehr'].includes(t.id) || !t.files[0]) return;
-  const alle = [...t.files], mehr = t.id === 'pm-bon-mehr'; let datei = alle[0]; if (mehr && hb.teile.length) { t.value = ''; return void hbBonMehr(alle); } if (alle.length > 1) { t.value = ''; return hbBonDateien(alle); } t.value = ''; /* dieselbe Datei darf noch einmal gewählt werden */ hb.bon = datei; hb.teile = [datei]; hb.weiter = null; hb.bonText = ''; hb.bonLesung = null; hb.liest = true; hb.meldung = null; stadtNeu();
-  let r = null; try { r = await H().bonLesen(datei); } catch { /* dann von Hand */ } hb.liest = false; if (hb.bon !== datei) return; if (r?.stapel) return hbBonDateien([datei], r); if (r?.weiter) return hbWeiter(r); return hbBonDa(r);
+  const alle = [...t.files], mehr = t.id === 'pm-bon-mehr'; t.value = ''; /* dieselbe Datei darf noch einmal gewählt werden */
+  if (mehr && hb.teile.length) return void hbNach(() => hbBonMehr(alle)); if (alle.length > 1) return void hbNach(() => hbBonDateien(alle)); await hbBonDazu(alle[0]);
 });
+/* Mehrere Bons am Stück (Klaus 29.12.2026: „OCR … im Hintergrund“): fotografieren, gleich das nächste. Gelesen wird der Reihe nach. Bis ein Bon gezählt, abgelegt oder verworfen ist, liegt das Foto in
+   `PrivateAkteBons1` – beendet Android die App, geht es beim nächsten Öffnen weiter. Braucht einer eine Antwort, wartet er, bis der Platz vorn frei ist. Bis 0.9.79 verdrängte das zweite Foto das erste. */
+hb.schlange = []; hb.da = []; hb.gezaehlt = [];
+const hbNach = tun => (hb.kette = (hb.kette || Promise.resolve()).then(tun, tun).catch(() => {}));
+async function hbBonDazu(datei, id = null){ if (!hb.liest) hb.gezaehlt = []; if (id === null) id = await H().bonMerken(datei).catch(() => null); hb.schlange.push({ id, datei }); hb.liest = true; hb.meldung = null; if (s.offen === 'geld') stadtNeu(); hbStandZeigen(); return hbNach(hbLesen); }
+const hbStandZeigen = () => { const n = hb.schlange.length; hbLauf(n > 1 ? `${n} Bons warten` : ''); };
+async function hbLesen(){
+  const x = hb.schlange[0]; if (!x) return; const fertig = hintergrund('lesen', 'Bon wird gelesen'); let r = null;
+  try { if (!hb.l) await hbLaden(); r = await H().bonLesen(x.datei).catch(() => null); } finally { fertig.ende(); hb.schlange.shift(); hb.liest = hb.schlange.length > 0; hbStandZeigen(); }
+  if (r?.stapel) { await hbBonDateien([x.datei], r); hb.liest = hb.schlange.length > 0; void H().bonVergessen(x.id); return; }
+  if (r && !r.weiter && hbBonKlar(r.bon)) { const z = await hbBonZaehlen(r.datei || x.datei, r); if (z) void H().bonVergessen(x.id); return; }
+  hb.da.push({ ...x, r }); hbNaechster();
+}
+/** Der nächste Bon, der eine Antwort braucht – sobald der vorige erledigt ist. */
+function hbNaechster(){ if (hb.bon || !hb.da.length) { if (s.offen === 'geld') stadtNeu(); return; } const x = hb.da.shift(); hb.bonId = x.id; hb.bon = x.datei; hb.teile = [x.datei]; if (x.r?.weiter) hbWeiter(x.r); else hbBonDa(x.r); }
+/** Nach einem Neustart: was noch nicht erledigt war, wird weitergelesen. */
+async function hbBonsHolen(){ if (hb.geholt) return; hb.geholt = true;
+  // zwei Fenster zugleich läsen dasselbe Foto zweimal: das erste nimmt sie, solange es offen ist
+  if (navigator.locks && !await new Promise(ja => navigator.locks.request('pa-bons', { ifAvailable:true }, l => { ja(!!l); return l ? new Promise(() => {}) : undefined; }).catch(() => ja(true)))) return;
+  for (const x of await H().bonGemerkt().catch(() => [])) if (!hb.schlange.some(y => y.id === x.id) && !hb.da.some(y => y.id === x.id) && hb.bonId !== x.id) void hbBonDazu(x.datei, x.id); }
 /* Ein langer Bon passt nicht auf ein Foto (Klaus 29.12.2026): fehlt oben oder unten etwas, fragt die Akte nach dem nächsten Foto und setzt beide dort zusammen, wo dieselben Zeilen stehen. */
-const hbWeiter = r => { hb.weiter = r; hb.liest = false; stadtNeu(); document.querySelector('[data-hb-frage=weiter]')?.scrollIntoView({block:'nearest'}); };
+const hbWeiter = r => { hb.weiter = r; if (s.offen === 'geld') stadtNeu(); document.querySelector('[data-hb-frage=weiter]')?.scrollIntoView({block:'nearest'}); };
 async function hbBonMehr(neu){
-  const vor = hb.teile, war = hb.weiter, alle = [...vor, ...neu]; hb.liest = true; hb.weiter = null; stadtNeu(); let r = null; try { r = await H().bonTeile(alle); } catch { /* bleibt bei dem, was da ist */ } if (hb.teile !== vor) return; hb.liest = false;
+  const vor = hb.teile, war = hb.weiter, alle = [...vor, ...neu]; hb.liest = hb.mehrLiest = true; hb.weiter = null; stadtNeu(); let r = null; try { r = await H().bonTeile(alle); } catch { /* bleibt bei dem, was da ist */ } hb.mehrLiest = false; hb.liest = hb.schlange.length > 0; if (hb.teile !== vor) return;
   if (!r?.passt) return hbWeiter({ ...war, passtNicht:true, alle, mit:r }); hb.teile = alle; hb.bon = r.datei; return r.weiter ? hbWeiter(r) : hbBonDa(r);
 }
 /* Gelesen: ist alles klar, wird gezählt, sonst steht es im Formular. In die Akte kommt das PDF, nicht das große Foto. */
+const hbBonKonto = () => hb.l?.konten.length === 1 ? hb.l.konten[0].id : null, hbBonSchon = b => hb.l.echte.some(x => x.bon && Math.abs(x.cent) === b.cent && x.am === b.tag);
+const hbBonKlar = b => !!b && H().bonKlar(b) && !hbBonSchon(b) && !(b.zahlart === 'karte' && !hbBonKonto());
 function hbBonDa(r){
-  const datei = hb.bon = r?.datei || hb.bon; hb.weiter = null; hb.liest = false; hb.bonText = r?.text || ''; hb.bonLesung = r?.bon || null;
-  const b = r?.bon, konto = hb.l?.konten.length === 1 ? hb.l.konten[0].id : null, schon = b && hb.l.echte.some(x => x.bon && Math.abs(x.cent) === b.cent && x.am === b.tag);
-  if (!b || !H().bonKlar(b) || schon || (b.zahlart === 'karte' && !konto)) { if (schon) hb.meldung = { text:'Diesen Betrag gab es an dem Tag schon einmal. Ist es ein neuer Bon?', knoepfe:[] }; return stadtNeu(); }
-  hbTun(async () => { const d = await H().bonAblegen(datei, r.text, b); const x = await H().bonZaehlen(d, { cent:-b.cent, wo:b.zahlart === 'bar' ? 'bar' : konto, titel:b.laden || 'Einkauf', am:b.tag, artikel:r.artikel }); hbBonWeg(); pm.monat = b.tag.slice(0, 7); echtLaden(); return x; },
-    x => x.angehaengt ? `Bon erkannt: ${hbEuro(b.cent)}. Er hängt an der Buchung, die schon da war.` : `Bon gezählt: ${b.laden || 'Einkauf'}, ${hbEuro(b.cent)}, ${b.zahlart === 'bar' ? 'bar' : 'mit Karte'}.`, x => [{ wort:'Prüfen', tun:() => { stadtNeu(); bonPruefen(x.id); } }, ...(x.angehaengt ? [] : [hbRueck([x.id])])]);
+  const datei = hb.bon = r?.datei || hb.bon, b = r?.bon; hb.weiter = null; hb.bonText = r?.text || ''; hb.bonLesung = b || null;
+  if (!hbBonKlar(b)) { if (b && H().bonKlar(b) && hbBonSchon(b)) hb.meldung = { text:'Diesen Betrag gab es an dem Tag schon einmal. Ist es ein neuer Bon?', knoepfe:[] }; if (s.offen === 'geld') stadtNeu(); return; }
+  void hbBonZaehlen(datei, r).then(z => { if (z) { hbBonWeg(); if (s.offen === 'geld') stadtNeu(); } });
+}
+/** Klar gelesen: ablegen und zählen. Mehrere am Stück stehen zusammen in EINER Meldung, „Rückgängig“ nimmt alle zurück. */
+async function hbBonZaehlen(datei, r){
+  const b = r.bon, konto = hbBonKonto(), vorn = s.offen === 'geld';
+  const wort = x => { hb.gezaehlt.push({ id:x.id, cent:b.cent, neu:!x.angehaengt }); const l = hb.gezaehlt; return l.length > 1 ? `${l.length} Bons gezählt, zusammen ${hbEuro(l.reduce((a, y) => a + y.cent, 0))}.` : x.angehaengt ? `Bon erkannt: ${hbEuro(b.cent)}. Er hängt an der Buchung, die schon da war.` : `Bon gezählt: ${b.laden || 'Einkauf'}, ${hbEuro(b.cent)}, ${b.zahlart === 'bar' ? 'bar' : 'mit Karte'}.`; };
+  const tun = async () => { const d = await H().bonAblegen(datei, r.text, b), x = await H().bonZaehlen(d, { cent:-b.cent, wo:b.zahlart === 'bar' ? 'bar' : konto, titel:b.laden || 'Einkauf', am:b.tag, artikel:r.artikel }); if (vorn) pm.monat = b.tag.slice(0, 7); echtLaden(); return x; };
+  if (!vorn) { try { const x = await tun(); toast(wort(x)); await hbLaden(); hbGleichen(false); void hbListe(); return x; } catch (e) { toast(fehlerText(e)); return null; } }
+  return hbTun(tun, wort, x => { const l = hb.gezaehlt, neu = l.filter(y => y.neu).map(y => y.id); return [...(l.length > 1 ? [] : [{ wort:'Prüfen', tun:() => { stadtNeu(); bonPruefen(x.id); } }]), ...(neu.length ? [hbRueck(neu)] : [])]; });
 }
 /* Fächer verschieben: am Griff ziehen oder mit den Pfeiltasten. Gespeichert wird beim Loslassen. */
 (() => { let z = null; const reihe = () => [...document.querySelectorAll('#hb-faecher .hb-fach')].map(e => e.dataset.fach), merken = () => H().faecherReihe(reihe()).then(() => hbLaden()).then(stadtNeu).catch(e => toast(fehlerText(e)));
@@ -466,4 +495,4 @@ function hbBonDa(r){
   document.addEventListener('keydown', ev => { const g = ev.target.closest?.('.hb-griff'); if (!g || !['ArrowUp', 'ArrowDown'].includes(ev.key)) return; ev.preventDefault(); const e = g.closest('.hb-fach'), n = ev.key === 'ArrowUp' ? e.previousElementSibling : e.nextElementSibling; if (!n) return; ev.key === 'ArrowUp' ? n.before(e) : n.after(e); const id = e.dataset.fach; merken().then(() => document.querySelector(`.hb-fach[data-fach="${CSS.escape(id)}"] .hb-griff`)?.focus()); });
 })();
 hbGleichen(false);
-if (echt.liste) void hbBons(); /* die Akte war schneller geladen als dieses Skript */
+if (echt.liste) { void hbBons(); void hbBonsHolen(); } /* die Akte war schneller geladen als dieses Skript */
