@@ -12,8 +12,9 @@ export const istZahlung = (r: Satz) => r.recordType === "payment" && !!(r.data.p
 /** Monat vorn: so liegt ein Monat zusammen, und nur der geänderte geht hinaus. */
 export const neueGid = (jetzt = new Date()) => `${jetzt.toISOString().slice(0, 7).replace("-", "")}-${crypto.randomUUID()}`;
 export const teilVonDing = (id: string) => (id.startsWith("z:") && /^z:\d{6}-/.test(id) ? id.slice(2, 8) : "kern");
-/** Nur auf diesem Gerät gültig: die Kennung der Mitteilung in Android und der Hinweis, dass der Bon anderswo liegt. */
-const HIER = new Set(["gid", "konto", "vielleicht", "schluessel", "meldung", "bonFern"]);
+/** Nur auf diesem Gerät gültig: die Kennung der Mitteilung in Android und der Hinweis, dass der Bon anderswo liegt. `urheber`, `aufgegangen`, `vonHand` stehen im Heft als `_geraet`, `_in`, `_hand`; am Datensatz stehen sie,
+ *  damit nichts verloren geht, wenn die App zwischen dem Register und dem Heft endet. */
+const HIER = new Set(["urheber", "aufgegangen", "vonHand", "gid", "konto", "vielleicht", "schluessel", "meldung", "bonFern"]);
 const schluesselRest = (s: unknown) => { const t = String(s || ""), i = t.indexOf("|"); return i < 0 ? t : t.slice(i + 1); };
 
 /** Fehlt noch eine Kennung, oder steht dieselbe zweimal da (Backup vom anderen Gerät eingelesen)? */
@@ -26,16 +27,19 @@ export function gidSetzen(akte: { records: Satz[]; relations: Bezug[] }, buch: B
   if (ersatz.size) { for (const r of akte.records) if (typeof r.data.konto === "string" && ersatz.has(r.data.konto)) r.data.konto = ersatz.get(r.data.konto); for (const r of buch.regelmaessig) r.wo = ersatz.get(r.wo) || r.wo; for (const [a, b] of ersatz) if (buch.anker[a]) { buch.anker[b] = buch.anker[b] || buch.anker[a]; delete buch.anker[a]; } }
 }
 
-/** So sieht das Buch auf diesem Gerät aus. Herausgenommenes zählt nur, wenn das Heft es schon kennt (was vor dem Verbinden weg war, geht niemanden an). */
+/** So sieht das Buch auf diesem Gerät aus. Was vor dem Verbinden schon herausgenommen war, geht niemanden an. Was danach kam und gleich wieder wegging, muss das andere Gerät wissen: es hat vielleicht dieselbe Zahlung gemeldet. */
 export function flachAus(records: Satz[], relations: Bezug[], buch: Buch, heft: Heft, geraet: string): Flach {
-  const aus: Flach = {}, gid = new Map<string, string>(), beleg = new Set(relations.filter((r) => r.fromType === "payment" && r.toType === "document" && r.relationType !== "Kontoauszug").map((r) => r.fromId));
+  const aus: Flach = {}, schonDa = Object.keys(heft).length > 0, dabei = Number(heft[`g:${geraet}`]?.name?.[1]) || Infinity, gid = new Map<string, string>(), beleg = new Set(relations.filter((r) => r.fromType === "payment" && r.toType === "document" && r.relationType !== "Kontoauszug").map((r) => r.fromId));
   for (const r of records) if (r.data.gid && (istKonto(r) || istZahlung(r))) gid.set(r.id, String(r.data.gid));
   const lebend = new Set(records.filter((r) => lebt(r) && gid.has(r.id)).map((r) => gid.get(r.id)!));
-  for (const r of records) { const g = gid.get(r.id); if (!g) continue; const konto = istKonto(r), id = `${konto ? "k" : "z"}:${g}`; if (!lebt(r) && (!heft[id] || lebend.has(g))) continue;
+  for (const r of records) { const g = gid.get(r.id); if (!g) continue; const konto = istKonto(r), id = `${konto ? "k" : "z"}:${g}`; if (!lebt(r) && ((!heft[id] && !(Date.parse(r.createdAt) >= dabei)) || lebend.has(g))) continue;
     const d = r.data, f: Record<string, unknown> = {}; for (const [k, w] of Object.entries(d)) if (!HIER.has(k) && !k.startsWith("_") && w !== undefined && w !== null) f[k] = w;
     if (!konto) { if (d.bank) { const k = gid.get(String(d.konto || "")); if (!k) continue; f.konto = k; } if (d.schluessel) f.schluessel = schluesselRest(d.schluessel);
       const v = String(d.vielleicht || ""); if (v) { const x = v.startsWith("regel:") ? v : gid.has(v) ? `z:${gid.get(v)}` : null; if (x) f.vielleicht = x; } if (beleg.has(r.id) || d.bonFern) f._bon = true; }
-    f._quelle = r.source || null; f._seit = r.createdAt; f._geraet = wert(heft[id], "_geraet") ?? geraet; if (!lebt(r)) f._weg = 1; const ein = wert(heft[id], "_in"); if (ein && !lebt(r)) f._in = ein; aus[id] = f; }
+    f._quelle = r.source || null; f._seit = r.createdAt; f._geraet = wert(heft[id], "_geraet") ?? (schonDa ? d.urheber : undefined) ?? geraet;
+    // Dieses Gerät hat seine eigene Mitteilung an diese Buchung gehängt: es hat hier seinen Platz, auch wenn die Buchung vom anderen kommt
+    for (const [k, x] of Object.entries(heft[id] || {})) if (k.startsWith("_m:") && x[0]) f[k] = 1; if (d.meldung && f._geraet !== geraet) f[`_m:${geraet}`] = 1;
+    if (!lebt(r)) { f._weg = 1; const ein = wert(heft[id], "_in") ?? d.aufgegangen, hand = wert(heft[id], "_weg") ? wert(heft[id], "_hand") : d.vonHand ? "ja" : d.aufgegangen ? undefined : "weg"; if (ein) f._in = ein; if (hand) f._hand = hand; } aus[id] = f; }
   if (!buch.id) return aus;
   for (const x of buch.faecher) aus[`f:${x.id}`] = { ...x, id: undefined };
   const regeln = new Set<string>(); for (const x of buch.regelmaessig) { const wo = x.wo === BAR ? BAR : gid.get(x.wo); if (!wo) continue; regeln.add(x.id); aus[`r:${x.id}`] = { ...x, id: undefined, wo }; }
@@ -59,7 +63,8 @@ export function anwenden({ akte, buch, jetzt, neu, verknuepfen }: Hilfe, heft: H
   for (const id of zahlungen) { const r = nach.get(id.slice(2)); if (!r) continue; const d: Record<string, unknown> = { ...roh(id), gid: id.slice(2) }, alt = r.data;
     if (alt.meldung) d.meldung = alt.meldung; if (d.bank) { const k = nach.get(String(d.konto)); d.konto = k ? k.id : alt.konto ?? ""; if (d.schluessel) d.schluessel = `${String(d.konto).replace(/\s/g, "").slice(-8)}|${d.schluessel}`; }
     const v = String(d.vielleicht || ""); if (v && !v.startsWith("regel:")) { const x = nach.get(v.slice(2)); if (x) d.vielleicht = x.id; else delete d.vielleicht; }
-    if (wert(heft[id], "_bon") && !akte.relations.some((x) => x.fromId === r.id && x.toType === "document" && x.relationType !== "Kontoauszug")) d.bonFern = true; r.data = d; }
+    if (wert(heft[id], "_bon") && !akte.relations.some((x) => x.fromId === r.id && x.toType === "document" && x.relationType !== "Kontoauszug")) d.bonFern = true;
+    const von = wert(heft[id], "_geraet"), ein = wert(heft[id], "_weg") && wert(heft[id], "_in"); if (von) d.urheber = von; if (ein) d.aufgegangen = ein; if (ein && wert(heft[id], "_hand") === "ja") d.vonHand = 1; r.data = d; }
   // In einer anderen aufgegangen: was hier daran hing (Bon, Auszug, Kennung der Mitteilung), geht zur bleibenden Buchung
   for (const id of zahlungen) { const ziel = wurzel(heft, id), r = nach.get(id.slice(2)), z = ziel !== id ? nach.get(ziel.slice(2)) : undefined; if (!r || !z || lebt(r)) continue; if (r.data.meldung && !z.data.meldung) z.data.meldung = r.data.meldung;
     for (const b of akte.relations.filter((x) => x.fromId === r.id && x.toType === "document")) { verknuepfen(z.id, b.toId, b.relationType); if (b.relationType !== "Kontoauszug") delete z.data.bonFern; } }

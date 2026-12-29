@@ -40,10 +40,11 @@ const HALBE_STUNDE = 1800000;
 export function wurzel(heft: Heft, id: string): string { const da = new Set<string>(); let x = id; for (;;) { const n = wert(heft[x], "_weg") ? String(wert(heft[x], "_in") || "") : ""; if (!n || !heft[n] || da.has(n)) return x; da.add(x); x = n; } }
 /** Dieselbe Zahlung von beiden Geräten: die Bank meldet sie auf Handy und Tablet, derselbe Auszug wird zweimal eingelesen, der Bon liegt hier und die Mitteilung dort. Eindeutiges wird eine Buchung, Fragliches
  *  eine Frage (`vielleicht`). Regeln:
- *   - Jede Buchung merkt sich, von welchen Geräten sie schon eine Meldung in sich trägt (`von`). Zusammen gehen nur welche ohne gemeinsames Gerät: zwei gleiche Zahlungen, die EIN Gerät gezählt hat, bleiben zwei,
+ *   - Jede Buchung merkt sich, von welchen Geräten sie schon eine Meldung in sich trägt (`von`; `_m:<Gerät>`, wenn ein Gerät seine Mitteilung nur an eine fremde Buchung gehängt hat). Zusammen gehen nur welche ohne gemeinsames Gerät: zwei gleiche Zahlungen, die EIN Gerät gezählt hat, bleiben zwei,
  *     auch wenn die zweite erst Tage später kommt.
  *   - Worüber die App schon fragt (`vielleicht`) oder was der Nutzer getrennt hat (`zwei`: die Kennungen der anderen), geht nie still zusammen.
  *   - Es bleibt immer die Buchung mit der kleineren Kennung. Beide Geräte rechnen darum dasselbe, egal welches zuerst kommt.
+ *   - `_hand` sagt, dass der Nutzer es war: „weg“ (herausgenommen), „ja“ (gehört zusammen). Hat er hier etwas geändert oder herausgenommen, das drüben gerade in einer anderen aufging, gilt das für die andere.
  *   - Was der Nutzer herausgenommen hat, kommt über das andere Gerät nicht wieder (Mitteilung: höchstens eine halbe Stunde auseinander; sonst ist es vielleicht ein neuer Einkauf und bleibt sichtbar). */
 export function zwillinge(heft: Heft, geraet: string, jetzt: number): number {
   let n = 0; const alle: Zahlung[] = Object.entries(heft).filter(([id]) => id.startsWith("z:")).map(([id, d]) => ({ id, d, v: offenAus(d) })).sort((a, b) => (a.id < b.id ? -1 : 1)), nach = new Map(alle.map((z) => [z.id, z])), von = new Map(alle.map((z) => [z.id, new Set([String(z.v._geraet || "")])]));
@@ -51,13 +52,21 @@ export function zwillinge(heft: Heft, geraet: string, jetzt: number): number {
   const lebt = (z: Zahlung) => !z.v._weg, liste = (w: unknown) => (Array.isArray(w) ? w.map(String) : []), zwei = (a: Zahlung, b: Zahlung) => liste(a.v.zwei).includes(b.id) || liste(b.v.zwei).includes(a.id), getrennt = (a: Zahlung, b: Zahlung) => a.v.vielleicht === b.id || b.v.vielleicht === a.id || zwei(a, b);
   const fremd = (a: Zahlung, b: Zahlung) => ![...von.get(a.id)!].some((g) => von.get(b.id)!.has(g)), umb = (z: Zahlung) => !!(z.v.zurKasse || z.v.vomKonto), haelfte = (z: Zahlung, p = z.v.paar) => (p ? alle.find((x) => x !== z && lebt(x) && x.v.paar === p && !!x.v.portemonnaie !== !!z.v.portemonnaie) : undefined);
   const dazu = (a: Zahlung, b: Zahlung) => { for (const g of von.get(b.id)!) von.get(a.id)!.add(g); };
+  /** Von Hand Geändertes: das Feld ist jünger als die Buchung selbst. Es geht vor, egal welche der beiden bleibt. */
+  const geaendert = (z: Zahlung, f: string) => !!z.d[f] && !!z.d._seit && z.d[f][1] > z.d._seit[1], mitnehmen = (a: Zahlung, b: Zahlung) => { for (const f of ["title", "fach", "am", "amountCents", "wofuer", "artikel"]) if ((geaendert(b, f) || !a.d[f]) && !leer(b.v[f]) && (!geaendert(a, f) || b.d[f][1] > a.d[f][1]) && fest(a.v[f]) !== fest(b.v[f])) { setzen(a, f, b.v[f]); a.d[f][1] = Math.max(a.d[f][1], b.d[f][1]); } };
+  // Zwei Geräte haben zugleich verschieden herum entschieden (A in B, B in A): eine von beiden bleibt
+  for (const z of alle) { if (!z.v._weg || !z.v._in) continue; const da = [z.id]; let x = String(z.v._in); while (heft[x] && wert(heft[x], "_weg") && wert(heft[x], "_in") && !da.includes(x)) { da.push(x); x = String(wert(heft[x], "_in")); } if (x === z.id && da.every((i) => i >= z.id)) { setzen(z, "_weg", null); setzen(z, "_in", null); setzen(z, "_hand", null); } }
   // Schon Aufgegangenes belegt den Platz seines Geräts. Haben zwei Geräte zugleich verschieden entschieden und steckt nun zweimal dasselbe Gerät in einer Buchung, kommt eine wieder heraus.
-  for (const z of alle) if (z.v._weg && z.v._in) { const w = nach.get(wurzel(heft, z.id)); if (!w || w === z) continue; if (fremd(w, z)) dazu(w, z); else { setzen(z, "_weg", null); setzen(z, "_in", null); } }
+  for (const z of alle) if (z.v._weg && z.v._in) { const w = nach.get(wurzel(heft, z.id)); if (!w || w === z) continue; if (z.v._hand === "weg") { setzen(z, "_hand", "gilt"); if (lebt(w)) { const h = haelfte(w); for (const y of [w, h]) if (y) { setzen(y, "_weg", 1); setzen(y, "_hand", "weg"); } } } if (lebt(w)) mitnehmen(w, z); if (z.v._hand || fremd(w, z)) dazu(w, z); else { setzen(z, "_weg", null); setzen(z, "_in", null); } }
+  for (const z of alle) for (const f of Object.keys(z.v)) if (f.startsWith("_m:")) von.get(z.id)!.add(f.slice(3));
   for (const z of alle) if (lebt(z) && String(z.v.vielleicht || "").startsWith("z:")) { const w = wurzel(heft, String(z.v.vielleicht)); if (w !== z.v.vielleicht) setzen(z, "vielleicht", w === z.id ? null : w); }
   /** Zwei werden eine; zurück kommt die, die bleibt: sie behält, was sie hat, und bekommt, was ihr fehlt. Eine Abhebung hat zwei Hälften (Konto und Bargeld), die gehen mit. */
   const eine = (x: Zahlung, y: Zahlung): Zahlung => {
     const [a, b] = x.id < y.id ? [x, y] : [y, x], bonNeu = !a.v._bon && b.v._bon, ha = haelfte(a), hb = haelfte(b), frage = b.v.vielleicht;
     for (const [f, w] of Object.entries(b.v)) if (!f.startsWith("_") && f !== "vielleicht" && f !== "zwei" && leer(a.v[f])) setzen(a, f, w);
+    // Die Zeile vom Auszug und die eigene Buchung dazu: Name und Tag des Einkaufs bleiben, wie sie waren
+    if (a.v._quelle === "Kontoauszug" && b.v._quelle !== "Kontoauszug") { if (b.v.title && !/^(?:ausgabe|einkauf|einnahme)$/i.test(String(b.v.title))) { setzen(a, "bankText", a.v.title); setzen(a, "title", b.v.title); } if (b.v.am) setzen(a, "am", b.v.am); }
+    mitnehmen(a, b);
     if (bonNeu) { setzen(a, "_bon", true); if (laden(a.v.title) === laden(a.v.gegen) && b.v.title) setzen(a, "title", b.v.title); }
     setzen(b, "_weg", 1); setzen(b, "_in", a.id); dazu(a, b);
     for (const z of alle) { if (z.v.vielleicht === b.id) setzen(z, "vielleicht", z === a ? null : a.id); if (z !== a && liste(z.v.zwei).includes(b.id)) setzen(z, "zwei", [...new Set(liste(z.v.zwei).map((i) => (i === b.id ? a.id : i)))].sort()); }
@@ -70,7 +79,7 @@ export function zwillinge(heft: Heft, geraet: string, jetzt: number): number {
   const weg = (tot: Zahlung, z: Zahlung) => { const h = haelfte(z); setzen(z, "_weg", 1); setzen(z, "_in", tot.id); dazu(tot, z); if (h) setzen(h, "_weg", 1); };
   const betrag = (z: Zahlung) => `${z.v.richtung}|${z.v.amountCents}`, um = (z: Zahlung) => Number(z.v.gemeldetUm) || 0;
   for (const [art, schl] of [
-    ["auszug", (z: Zahlung) => (z.v.schluessel && z.v._quelle === "Kontoauszug" ? `${z.v.konto}|${z.v.schluessel}|${laden(z.v.bankGegen ?? z.v.gegen)}` : null)],
+    ["auszug", (z: Zahlung) => (z.v.schluessel && (z.v._quelle === "Kontoauszug" || z.v.stand === "bestaetigt") ? `${z.v.konto}|${z.v.schluessel}|${laden(z.v.bankGegen ?? z.v.gegen)}` : null)],
     ["mitteilung", (z: Zahlung) => (z.v.gemeldet !== undefined ? `${z.v.konto}|${betrag(z)}|${z.v.am}|${laden(z.v.gemeldet)}` : null)],
   ] as Array<[string, (z: Zahlung) => string | null]>) {
     const gruppen = new Map<string, Zahlung[]>(); for (const z of alle) { if (z.v._weg && z.v._in) continue; const k = schl(z); if (k) gruppen.set(k, [...(gruppen.get(k) || []), z]); }

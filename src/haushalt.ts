@@ -214,7 +214,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       const alle = new Set(ids); for (const id of ids) { const h2 = haelfte(akte, satz(id)); if (h2 && !vomAuszug(h2)) alle.add(h2.id); } // was der Auszug belegt, bleibt
       for (const id of alle) satz(id).status = "archiviert"; return [...alle];
     }),
-    zurueck: (ids: string[]) => schreiben("Buchung zurückgeholt", ({ akte, jetzt }) => { for (const r of akte.records) if (ids.includes(r.id)) { r.status = "aktiv"; r.updatedAt = jetzt; } }),
+    zurueck: (ids: string[]) => schreiben("Buchung zurückgeholt", ({ akte, jetzt }) => { for (const r of akte.records) if (ids.includes(r.id)) { r.status = "aktiv"; r.updatedAt = jetzt; delete r.data.aufgegangen; delete r.data.vonHand; } }),
     // ---------- Fächer ----------
     faecherReihe: (ids: string[]) => schreiben("Fächer geordnet", ({ buch }) => { const p = new Map(ids.map((x, i) => [x, i])); buch.faecher = buch.faecher.map((f, i) => ({ f, i })).sort((a, b) => (p.get(a.f.id) ?? 1000 + a.i) - (p.get(b.f.id) ?? 1000 + b.i)).map((x) => x.f); }),
     fachSpeichern: (e: { id?: string; name: string; grenzeCent: number | null; ziel?: string }) => schreiben(e.id ? "Fach geändert" : "Fach angelegt", ({ buch }) => {
@@ -284,11 +284,11 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       if (b.source !== "Kontoauszug" && a.source === "Kontoauszug") { a.data.gebucht = a.data.am; a.data.am = b.data.am; } // Tag des Einkaufs
       if (b.data.zurKasse && !a.data.zurKasse) { a.data.zurKasse = true; a.data.paar = b.data.paar; }
       // Zwei Abhebungen werden eine: auch im Bargeld bleibt nur eine Hälfte
-      else if (b.data.paar && b.data.paar !== a.data.paar) { const ha = haelfte(akte, a), hb = haelfte(akte, b); if (!ha) a.data.paar = b.data.paar; else if (hb) satz(hb.id).status = "archiviert"; }
+      else if (b.data.paar && b.data.paar !== a.data.paar) { const ha = haelfte(akte, a), hb = haelfte(akte, b); if (!ha) a.data.paar = b.data.paar; else if (hb) { hb.status = "archiviert"; hb.updatedAt = a.updatedAt; Object.assign(hb.data, { aufgegangen: `z:${ha.data.gid}`, vonHand: 1 }); } }
       if (b.data.regel && !a.data.regel) a.data.regel = b.data.regel;
       if (b.data.fach && !a.data.fach) a.data.fach = b.data.fach; if (b.data.title && !/^(?:ausgabe|einkauf|einnahme)$/i.test(String(b.data.title))) { a.data.bankText = a.data.title; a.data.title = b.data.title; }
       for (const k of ["artikel", "teil", "seite"]) if (b.data[k] !== undefined && a.data[k] === undefined) a.data[k] = b.data[k];
-      for (const r of akte.relations.filter((y) => y.fromId === b.id && y.toType === "document")) verknuepfen(a.id, r.toId, r.relationType); b.status = "archiviert";
+      for (const r of akte.relations.filter((y) => y.fromId === b.id && y.toType === "document")) verknuepfen(a.id, r.toId, r.relationType); b.status = "archiviert"; Object.assign(b.data, { aufgegangen: `z:${a.data.gid}`, vonHand: 1 }); // sonst sähe es für den Abgleich aus wie herausgenommen
     }),
     // ---------- Bons ----------
     async bonLesen(f: File) { let t = /^text\//.test(f.type) ? await f.text() : ""; if (!t) { t = await o.pdfZeilen(f).catch(() => ""); if (t.replace(/\s/g, "").length < 20) t = (await o.textLesen(f)).text || ""; }
@@ -374,7 +374,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
         gidSetzen(x.akte, x.buch); const { h, flach } = rechnen(x.akte, x.buch, revision < stand), frisch = anwenden(x as never, h, flach);
         // „Wie bezahlt?“ zu einem Bon hier: das andere Gerät hat die Zahlung inzwischen gemeldet
         for (const [k, f] of Object.entries(x.buch.offen)) { if (x.buch.gesehen[k] || f.bon.cent === null || !f.bon.tag || f.bon.rueckgabe || f.bon.zahlart === "bar" || f.bon.zahlart === "gemischt") continue; const da = x.buchungen().filter((b) => b.meldung && !mitBon(b) && b.cent < 0), m = zurMeldung({ cent: f.bon.cent, laden: f.titel, tag: f.bon.tag }, da.map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` }))), y = da.find((b) => b.id === m.id); if (y) zaehlen(x, k, { cent: -f.bon.cent, wo: y.wo, titel: f.titel, am: f.bon.tag }); }
-        return { heft: h, neu: frisch.length, anders: true, stand: revision };
+        return { heft: h, neu: frisch.length, anders: true, stand: revision + 1 }; // so steht das Register nach diesem Schreiben
       });
     },
     // ---------- Neu anfangen, hinaus ----------
