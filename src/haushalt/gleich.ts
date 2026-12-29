@@ -35,33 +35,60 @@ export const offenAus = (d: Ding): Record<string, unknown> => Object.fromEntries
 type Zahlung = { id: string; d: Ding; v: Record<string, unknown> };
 const tageZw = (a: unknown, b: unknown) => Math.abs(Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86400000));
 const laden = (t: unknown) => String(t ?? "").toLocaleLowerCase("de").replace(/[^\p{L}\d]+/gu, " ").trim();
+const HALBE_STUNDE = 1800000;
+/** In welcher Buchung eine andere aufgegangen ist, auch über mehrere Schritte. */
+export function wurzel(heft: Heft, id: string): string { const da = new Set<string>(); let x = id; for (;;) { const n = wert(heft[x], "_weg") ? String(wert(heft[x], "_in") || "") : ""; if (!n || !heft[n] || da.has(n)) return x; da.add(x); x = n; } }
 /** Dieselbe Zahlung von beiden Geräten: die Bank meldet sie auf Handy und Tablet, derselbe Auszug wird zweimal eingelesen, der Bon liegt hier und die Mitteilung dort. Eindeutiges wird eine Buchung, Fragliches
- *  eine Frage (`vielleicht`). Zwei gleiche Zahlungen, die EIN Gerät gezählt hat, bleiben zwei: verglichen wird der wievielte Fall. Was der Nutzer getrennt hat (`zwei`), bleibt getrennt.
- *  Beide Geräte rechnen dasselbe aus denselben Dingen, darum ist es egal, welches zuerst kommt. */
+ *  eine Frage (`vielleicht`). Regeln:
+ *   - Jede Buchung merkt sich, von welchen Geräten sie schon eine Meldung in sich trägt (`von`). Zusammen gehen nur welche ohne gemeinsames Gerät: zwei gleiche Zahlungen, die EIN Gerät gezählt hat, bleiben zwei,
+ *     auch wenn die zweite erst Tage später kommt.
+ *   - Worüber die App schon fragt (`vielleicht`) oder was der Nutzer getrennt hat (`zwei`: die Kennungen der anderen), geht nie still zusammen.
+ *   - Es bleibt immer die Buchung mit der kleineren Kennung. Beide Geräte rechnen darum dasselbe, egal welches zuerst kommt.
+ *   - Was der Nutzer herausgenommen hat, kommt über das andere Gerät nicht wieder (Mitteilung: höchstens eine halbe Stunde auseinander; sonst ist es vielleicht ein neuer Einkauf und bleibt sichtbar). */
 export function zwillinge(heft: Heft, geraet: string, jetzt: number): number {
-  const alle: Zahlung[] = Object.entries(heft).filter(([id, d]) => id.startsWith("z:") && !wert(d, "_weg")).map(([id, d]) => ({ id, d, v: offenAus(d) })).sort((a, b) => (a.id < b.id ? -1 : 1)), weg = new Set<string>(); let n = 0;
-  const setzen = (d: Ding, f: string, w: unknown) => { if (fest(wert(d, f)) === fest(w)) return; d[f] = [w ?? null, Math.max(jetzt, (d[f]?.[1] || 0) + 1), geraet]; n++; };
-  /** b geht in a auf: a behält, was es hat, und bekommt, was ihm fehlt. */
-  const eine = (a: Zahlung, b: Zahlung) => {
-    const bonNeu = !a.v._bon && b.v._bon; for (const [f, w] of Object.entries(b.v)) if (!f.startsWith("_") && f !== "vielleicht" && f !== "zwei" && leer(a.v[f])) { setzen(a.d, f, w); a.v[f] = w; }
-    if (bonNeu) { setzen(a.d, "_bon", true); a.v._bon = true; if (laden(a.v.title) === laden(a.v.gegen) && b.v.title) { setzen(a.d, "title", b.v.title); a.v.title = b.v.title; } }
-    if (a.v.vielleicht === b.id) setzen(a.d, "vielleicht", null); setzen(b.d, "_weg", 1); setzen(b.d, "_in", a.id); weg.add(b.id);
+  let n = 0; const alle: Zahlung[] = Object.entries(heft).filter(([id]) => id.startsWith("z:")).map(([id, d]) => ({ id, d, v: offenAus(d) })).sort((a, b) => (a.id < b.id ? -1 : 1)), nach = new Map(alle.map((z) => [z.id, z])), von = new Map(alle.map((z) => [z.id, new Set([String(z.v._geraet || "")])]));
+  const setzen = (z: Zahlung, f: string, w: unknown) => { if (w === null || w === undefined) delete z.v[f]; else z.v[f] = w; if (fest(wert(z.d, f)) === fest(w)) return; z.d[f] = [w ?? null, Math.max(jetzt, (z.d[f]?.[1] || 0) + 1), geraet]; n++; };
+  const lebt = (z: Zahlung) => !z.v._weg, liste = (w: unknown) => (Array.isArray(w) ? w.map(String) : []), zwei = (a: Zahlung, b: Zahlung) => liste(a.v.zwei).includes(b.id) || liste(b.v.zwei).includes(a.id), getrennt = (a: Zahlung, b: Zahlung) => a.v.vielleicht === b.id || b.v.vielleicht === a.id || zwei(a, b);
+  const fremd = (a: Zahlung, b: Zahlung) => ![...von.get(a.id)!].some((g) => von.get(b.id)!.has(g)), umb = (z: Zahlung) => !!(z.v.zurKasse || z.v.vomKonto), haelfte = (z: Zahlung, p = z.v.paar) => (p ? alle.find((x) => x !== z && lebt(x) && x.v.paar === p && !!x.v.portemonnaie !== !!z.v.portemonnaie) : undefined);
+  const dazu = (a: Zahlung, b: Zahlung) => { for (const g of von.get(b.id)!) von.get(a.id)!.add(g); };
+  // Schon Aufgegangenes belegt den Platz seines Geräts. Haben zwei Geräte zugleich verschieden entschieden und steckt nun zweimal dasselbe Gerät in einer Buchung, kommt eine wieder heraus.
+  for (const z of alle) if (z.v._weg && z.v._in) { const w = nach.get(wurzel(heft, z.id)); if (!w || w === z) continue; if (fremd(w, z)) dazu(w, z); else { setzen(z, "_weg", null); setzen(z, "_in", null); } }
+  for (const z of alle) if (lebt(z) && String(z.v.vielleicht || "").startsWith("z:")) { const w = wurzel(heft, String(z.v.vielleicht)); if (w !== z.v.vielleicht) setzen(z, "vielleicht", w === z.id ? null : w); }
+  /** Zwei werden eine; zurück kommt die, die bleibt: sie behält, was sie hat, und bekommt, was ihr fehlt. Eine Abhebung hat zwei Hälften (Konto und Bargeld), die gehen mit. */
+  const eine = (x: Zahlung, y: Zahlung): Zahlung => {
+    const [a, b] = x.id < y.id ? [x, y] : [y, x], bonNeu = !a.v._bon && b.v._bon, ha = haelfte(a), hb = haelfte(b), frage = b.v.vielleicht;
+    for (const [f, w] of Object.entries(b.v)) if (!f.startsWith("_") && f !== "vielleicht" && f !== "zwei" && leer(a.v[f])) setzen(a, f, w);
+    if (bonNeu) { setzen(a, "_bon", true); if (laden(a.v.title) === laden(a.v.gegen) && b.v.title) setzen(a, "title", b.v.title); }
+    setzen(b, "_weg", 1); setzen(b, "_in", a.id); dazu(a, b);
+    for (const z of alle) { if (z.v.vielleicht === b.id) setzen(z, "vielleicht", z === a ? null : a.id); if (z !== a && liste(z.v.zwei).includes(b.id)) setzen(z, "zwei", [...new Set(liste(z.v.zwei).map((i) => (i === b.id ? a.id : i)))].sort()); }
+    if (a.v.vielleicht === a.id) setzen(a, "vielleicht", null);
+    const getr = [...new Set([...liste(a.v.zwei), ...liste(b.v.zwei)])].filter((i) => i !== a.id && i !== b.id).sort(); if (getr.length) setzen(a, "zwei", getr);
+    if (frage && frage !== a.id && !a.v.vielleicht && !getr.includes(String(frage))) { const w = nach.get(String(frage)); if (!w || (lebt(w) && w !== a)) setzen(a, "vielleicht", frage); }
+    if (hb && hb !== ha && !hb.v._weg) { if (ha && !getrennt(ha, hb) && fremd(ha, hb)) setzen(eine(ha, hb), "paar", a.v.paar); else if (!ha) setzen(hb, "paar", a.v.paar); }
+    return a;
   };
-  const gruppen = (schl: (z: Zahlung) => string | null) => { const m = new Map<string, Map<string, Zahlung[]>>(); for (const z of alle) { if (weg.has(z.id) || z.v.zwei) continue; const k = schl(z); if (!k) continue; const g = m.get(k) || new Map<string, Zahlung[]>(), von = String(z.v._geraet || ""); g.set(von, [...(g.get(von) || []), z]); m.set(k, g); } return [...m.values()].filter((g) => g.size > 1); };
-  const betrag = (z: Zahlung) => `${z.v.richtung}|${z.v.amountCents}`;
-  for (const schl of [
-    (z: Zahlung) => z.v.schluessel && z.v._quelle === "Kontoauszug" ? `a|${z.v.konto}|${z.v.schluessel}|${laden(z.v.bankGegen ?? z.v.gegen)}` : null,
-    (z: Zahlung) => z.v.gemeldet !== undefined ? `m|${z.v.konto}|${betrag(z)}|${z.v.am}|${laden(z.v.gemeldet)}` : null,
-  ]) for (const g of gruppen(schl)) { const listen = [...g.values()].map((l) => l.sort((a, b) => (Number(a.v.gemeldetUm) || 0) - (Number(b.v.gemeldetUm) || 0) || (a.id < b.id ? -1 : 1))); for (let i = 0; i < Math.max(...listen.map((l) => l.length)); i++) { const p = listen.map((l) => l[i]).filter(Boolean).sort((a, b) => (a.id < b.id ? -1 : 1)); for (const b of p.slice(1)) eine(p[0], b); } }
-  const da = alle.filter((z) => !weg.has(z.id)), fremd = (a: Zahlung, b: Zahlung) => a.v._geraet !== b.v._geraet, ort = (z: Zahlung) => (z.v.portemonnaie ? "bar" : String(z.v.konto || "")), nach = new Map<string, Zahlung[]>();
-  for (const z of da) { const k = `${ort(z)}|${betrag(z)}`; nach.set(k, [...(nach.get(k) || []), z]); }
-  for (const l of nach.values()) { if (l.length < 2) continue;
+  const weg = (tot: Zahlung, z: Zahlung) => { const h = haelfte(z); setzen(z, "_weg", 1); setzen(z, "_in", tot.id); dazu(tot, z); if (h) setzen(h, "_weg", 1); };
+  const betrag = (z: Zahlung) => `${z.v.richtung}|${z.v.amountCents}`, um = (z: Zahlung) => Number(z.v.gemeldetUm) || 0;
+  for (const [art, schl] of [
+    ["auszug", (z: Zahlung) => (z.v.schluessel && z.v._quelle === "Kontoauszug" ? `${z.v.konto}|${z.v.schluessel}|${laden(z.v.bankGegen ?? z.v.gegen)}` : null)],
+    ["mitteilung", (z: Zahlung) => (z.v.gemeldet !== undefined ? `${z.v.konto}|${betrag(z)}|${z.v.am}|${laden(z.v.gemeldet)}` : null)],
+  ] as Array<[string, (z: Zahlung) => string | null]>) {
+    const gruppen = new Map<string, Zahlung[]>(); for (const z of alle) { if (z.v._weg && z.v._in) continue; const k = schl(z); if (k) gruppen.set(k, [...(gruppen.get(k) || []), z]); }
+    const darf = (tot: Zahlung, z: Zahlung) => (art === "auszug" ? Date.parse(String(z.v._seit)) <= tot.d._weg[1] : um(tot) > 0 && um(z) > 0 && Math.abs(um(tot) - um(z)) <= HALBE_STUNDE);
+    for (const g of gruppen.values()) { if (g.length < 2) continue; const plaetze: Zahlung[] = [];
+      for (const z of g.sort((a, b) => um(a) - um(b) || (a.id < b.id ? -1 : 1))) {
+        const p = plaetze.map((x, i) => ({ x, i })).filter(({ x }) => fremd(x, z) && !getrennt(x, z) && (lebt(x) === lebt(z) || darf(lebt(x) ? z : x, lebt(x) ? x : z))).sort((a, b) => Math.abs(um(a.x) - um(z)) - Math.abs(um(b.x) - um(z)) || a.i - b.i)[0];
+        if (!p) plaetze.push(z); else if (lebt(p.x) && lebt(z)) plaetze[p.i] = eine(p.x, z); else if (lebt(p.x)) { weg(z, p.x); plaetze[p.i] = z; } else if (lebt(z)) weg(p.x, z); else dazu(p.x, z); } }
+  }
+  const ort = (z: Zahlung) => (z.v.portemonnaie ? "bar" : String(z.v.konto || "")), gleicher = new Map<string, Zahlung[]>();
+  for (const z of alle) if (lebt(z)) { const k = `${ort(z)}|${betrag(z)}`; gleicher.set(k, [...(gleicher.get(k) || []), z]); }
+  for (const l of gleicher.values()) { if (l.length < 2) continue;
     // Mitteilung hier, Bon dort: gleicher Betrag, höchstens ein Tag, auf beiden Seiten nur eine Möglichkeit
-    const m = l.filter((z) => z.v.gemeldet !== undefined && !z.v._bon && !z.v.zwei), b = l.filter((z) => z.v._bon && z.v.gemeldet === undefined && !z.v.portemonnaie && z.v._quelle !== "Kontoauszug" && !z.v.zwei), passt = (x: Zahlung, y: Zahlung) => fremd(x, y) && tageZw(x.v.am, y.v.am) <= 1;
-    for (const x of m) { const y = b.filter((q) => !weg.has(q.id) && passt(x, q)); if (y.length === 1 && m.filter((q) => !weg.has(q.id) && passt(q, y[0])).length === 1) eine(x, y[0]); }
-    // Sieht nach derselben aus, sicher ist es nicht: die App fragt
-    for (const [i, x] of l.entries()) for (const y of l.slice(i + 1)) { if (weg.has(x.id) || weg.has(y.id) || !fremd(x, y) || x.v.zwei || y.v.zwei || x.v.vielleicht || y.v.vielleicht || x.v.zurKasse || x.v.vomKonto || y.v.zurKasse || y.v.vomKonto) continue; const bank = [x, y].filter((q) => q.v._quelle === "Kontoauszug" || q.v.stand === "bestaetigt").length;
+    const m = l.filter((z) => z.v.gemeldet !== undefined && !z.v._bon), b = l.filter((z) => z.v._bon && z.v.gemeldet === undefined && !z.v.portemonnaie && z.v._quelle !== "Kontoauszug"), passt = (x: Zahlung, y: Zahlung) => lebt(x) && lebt(y) && fremd(x, y) && !zwei(x, y) && tageZw(x.v.am, y.v.am) <= 1; // auch, worüber schon gefragt wird, ist eine Möglichkeit
+    for (const x of m) { const y = b.filter((q) => passt(x, q)); if (y.length === 1 && m.filter((q) => passt(q, y[0])).length === 1 && !getrennt(x, y[0])) eine(x, y[0]); }
+    // Sieht nach derselben aus, sicher ist es nicht: die App fragt. Bei einer Abhebung nur an der Hälfte auf dem Konto, die im Bargeld geht mit.
+    for (const [i, x] of l.entries()) for (const y of l.slice(i + 1)) { if (!lebt(x) || !lebt(y) || x.v._geraet === y.v._geraet || getrennt(x, y) || x.v.vielleicht || y.v.vielleicht || umb(x) !== umb(y) || (umb(x) && x.v.portemonnaie && haelfte(x) && haelfte(y))) continue; const bank = [x, y].filter((q) => q.v._quelle === "Kontoauszug" || q.v.stand === "bestaetigt").length;
       const frage = bank === 2 ? false : bank === 1 ? tageZw(x.v.am, y.v.am) <= 10 : (x.v._bon && y.v._bon && x.v.am === y.v.am) || (tageZw(x.v.am, y.v.am) <= 1 && (x.v._bon || y.v._bon || x.v.gemeldet !== undefined || y.v.gemeldet !== undefined)) || (x.v.am === y.v.am && laden(x.v.title) === laden(y.v.title));
-      if (frage) { setzen(y.d, "vielleicht", x.id); y.v.vielleicht = x.id; } } }
+      if (frage) setzen(y, "vielleicht", x.id); } }
   return n;
 }
