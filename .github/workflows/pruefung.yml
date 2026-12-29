@@ -95,7 +95,7 @@ jobs:
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
         run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs
       - name: Handy und Tablet abgleichen – zwei Browser über den echten Briefkasten, hinaus geht nur Verschlüsseltes
-        run: node tests/abgleich-0975.cjs
+        run: node tests/abgleich-0975.cjs && node tests/eigener-code-0977.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
       - name: Text lesen – jede Seite, Datei unverändert
@@ -192,6 +192,7 @@ jobs:
           node tests/gegenprobe.mjs einkauf-0970 1 2 3 || s=1
           node tests/gegenprobe.mjs bankmeldung-0970 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs abgleich-0975 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs eigener-code-0977 1 2 3 4 || s=1
           node tests/gegenprobe.mjs portemonnaie-schmal-0975 1 || s=1
           exit $s
       - name: Dokumente

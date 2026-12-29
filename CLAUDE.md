@@ -41,6 +41,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## 0.9.77 (29.12.2026, HS-NEU) – Zweig `claude/pa-0977`, Fassung 0.9.77 (Code 167), nicht ausgegeben
+
+- **Eigener Code (Klaus: „dann kann er sich einen eigenen PIN erstellen … mit dem Windows-Rechner dasselbe“):** Portemonnaie › Konto › „Mit anderen Geräten abgleichen“. Erstes Gerät: Einladung (einmal), Name, eigener Code (mindestens zehn Zeichen, „Vorschlag“); weiteres Gerät:
+  derselbe Name und Code. Aus beiden entsteht der Schlüssel zu einer „Tür“ auf dem Server (`/tuer/…`, falsche Versuche zählt der Server); dahinter liegt nur der verschlossene lange Schlüssel, auch er höchstens sieben Tage, jedes verbundene Gerät legt ihn alle zwei Tage neu hin (`TUER_NEU`). Vier Ziffern gehen weiter.
+- **Serverwahl:** eigener Server mit Adresse (nur https). Der von Family-Projekt steht nicht offen da: **drei Sekunden auf die Überschrift drücken** (`[data-hb-druck]`, gemerkt `pa_family_server`). Das ordnet nur die Oberfläche; Schutz ist die Einladung und der eigene Code. Eine eingefügte Einladung nennt ihren Server selbst.
+- **⛔ Verbunden wird nur mit einem ganzen Buch:** fehlt auf dem Server der Teil `kern`, sagt die App, dass das erste Gerät kurz gebraucht wird. Name und Code, die es schon gibt, führen nie still in das Buch eines anderen.
+- Zugänge der Datei-Post gelten für einen Bereich, die App nennt `bereich: "akten"`. Probe `eigener-code-0977` 28 (GEGEN=1…4 → rot). Nicht am Gerät, nicht über den echten Server.
+- Die Datenschutzerklärung braucht dafür zwei Halbsätze (der verschlossene Schlüssel liegt bis zu sieben Tage auf dem Server; eigener Server): **erst mit Klaus' Ja ausgeben.**
+
 ## 0.9.76 (29.12.2026, HS-NEU) – Zweig `claude/pa-0976`, Fassung 0.9.76 (Code 166), nicht ausgegeben
 
 - **Backup in eine nicht leere Akte einlesen** (Fund HS-GELD, seit 0.9.69): bekam ein Konto dabei eine neue Nummer, zogen Kontostand (`haushaltsbuch.anker`) und Umsatz-Schlüssel nicht mit – falscher Stand, derselbe Auszug zählte noch einmal; bei zwei Haushaltsbüchern galt still nur eines. Behoben in der Familienakte 2.28.149
