@@ -9,6 +9,7 @@ import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vau
 import { steuer } from "./steuer.ts";
 import { haushaltBauen } from "./haushalt.ts";
 import { abgleichBauen } from "./abgleich.ts";
+import { einkaufslisteBauen } from "./einkaufsliste.ts";
 import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument, readLocalDocumentFile, dokumenteAussortieren, dokumenteEndgueltigLoeschen, dokumenteBereichSetzen, dokumentVolltextSetzen, LIMITS,
   getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, istProTresorOrdner, backupLaeuftMerken, backupAbgebrochen, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
@@ -2079,6 +2080,7 @@ async function falschHerum(o: { ids?: string[] | null; abbruch?: () => boolean; 
 Object.assign(alles, { ordnen: ordnenBauen({ sperre, registerErneut, bearbeitetMerken }), seiten: { ...seitenOrdnen, falschHerum } });
 Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
 Object.assign(alles, { abgleich: abgleichBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Handy und Tablet (0.9.75, src/abgleich.ts)
+Object.assign(alles, { einkaufsliste: einkaufslisteBauen((neu) => (alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt.listeLernen(neu)) }); // Bon hakt die Einkaufsliste ab (0.9.77, src/einkaufsliste.ts)
 Object.assign(alles, { steuer }); // Steuermappe (Bausitzung H, Teil 2) – eigene Zeile, damit „Abgleich FA #6“ einzeln rücknehmbar bleibt
 (window as unknown as { PrivateAkteTresor: typeof alles }).PrivateAkteTresor = alles;
 // Feste Regel „Knopf antwortet sofort“ (Runde 2.28.124, Baustein des FA-Klons): Eindrücken ab pointerdown, Punkte am arbeitenden Knopf (CSS in app.css).

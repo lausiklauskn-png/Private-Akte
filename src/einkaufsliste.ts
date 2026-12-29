@@ -1,0 +1,80 @@
+// Bon hakt die Einkaufsliste ab (0.9.77, Klaus 29.12.2026: „meine Einkäufe, die ich eingescannt habe, auch mit meiner Einkaufsliste abgleichen“).
+//  - Das Portemonnaie kommt zur gemeinsamen Liste aus Mein Rezeptbuch dazu wie ein weiteres Gerät mit „Nur die Einkaufsliste“: vier Ziffern, Prüfzahl. Ablauf, Netz und Verschlüsselung sind der
+//    unveränderte Kern des Rezeptbuchs (klone/rezeptbuch/kern/abgleich). Ab Werk aus.
+//  - ⛔ Von hier aus geht nur eines auf die Liste: der Haken. `flach` gibt alles andere genau so zurück, wie es im Heft steht; die Akte kann dort nichts eintragen, ändern oder löschen, und nichts aus dem
+//    Portemonnaie (Laden, Betrag, Bon) kommt hinein. Den Schlüssel der Rezepte nimmt sie nie an, auch wenn am anderen Gerät „Einkaufsliste und Rezepte“ gewählt wurde.
+//  - Welcher Artikel welche Zeile ist, rechnet src/haushalt/liste.ts; Bestätigtes steht im Haushaltsbuch (`liste`), geht also ins Backup und auf das andere Gerät.
+import { abgleich as kernAbgleich } from "../klone/rezeptbuch/kern/abgleich/abgleich.mjs";
+import { liste as kernListe } from "../klone/rezeptbuch/kern/abgleich/kueche.mjs";
+import { lebt, offenAus } from "../klone/rezeptbuch/kern/abgleich/gleich.mjs";
+import { merkOeffnen, merkZugriff } from "./merk-db.ts";
+import { artikelSchluessel, type Artikel } from "./haushalt/artikel.ts";
+import { lernSchluessel, listeAbgleichen, zeilenAus, type Frage, type Gelernt, type Zeile } from "./haushalt/liste.ts";
+
+const DB = "PrivateAkteEinkaufsliste1", FACH = "a", TAG = 86400000, TAGE = 14;
+type Heft = Record<string, Record<string, [unknown, number, string]>>;
+type Zustand = { rezepte: never[]; einkauf: { posten?: never[]; eigene?: never[]; haken?: Record<string, boolean> } };
+/** Was dieses Gerät schon gegen die Liste gehalten hat: je Buchung die Artikel und wann; `weg` = für diesen Bon verneint; `treffer` = welche Artikel etwas abgehakt haben. */
+type Merk = { fertig: Record<string, { zeit: number; k: string[] }>; weg: string[]; treffer: Record<string, string[]> };
+type Buchung = { id: string; am: string; cent: number; umbuchung?: boolean; artikel?: Artikel[] };
+type Lesung = { echte: Buchung[]; buch: { liste: Gelernt; namen: Record<string, string> }; heute: string };
+export type ListenLage = { an: boolean; zuletzt: number; fehler: string; geraete: string[]; offen: Array<{ name: string; menge: string }> };
+
+const SAETZE: Record<string, string> = { ziffern: "Bitte die vier Ziffern aus Mein Rezeptbuch eingeben.", raum: "Diese Zahl gilt nicht (mehr). Bitte in Mein Rezeptbuch eine neue holen.", abgebrochen: "Am anderen Gerät wurde abgebrochen.", unsicher: "Das hat nicht geklappt. Die Zahl muss aus Mein Rezeptbuch kommen.", netz: "Der Server ist gerade nicht zu erreichen.", gesperrt: "Zu viele Versuche. Bitte in einer Viertelstunde noch einmal.",
+  fassung: "Mein Rezeptbuch hat eine neuere Fassung. Bitte beide aktualisieren.", fach: "Auf dem Server liegt diese Liste nicht mehr. Bitte hier beenden und neu verbinden.", voll: "Auf dem Server ist kein Platz mehr." };
+const satz = (e: unknown) => SAETZE[String((e as { art?: string })?.art || "")] || "Das hat nicht geklappt. Bitte noch einmal.";
+const leer = (): Merk => ({ fertig: {}, weg: [], treffer: {} });
+
+export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
+  let db: Promise<IDBDatabase> | null = null, Z: Zustand = { rezepte: [], einkauf: {} }, merk = leer(), geladen: Promise<void> | null = null, laeuft: Promise<unknown> = Promise.resolve();
+  const siegel: Record<string, string> = {}, auf = () => (db ||= merkOeffnen(DB, FACH).catch((e) => { db = null; throw e; }));
+  const hol = async <T>(k: string) => (await merkZugriff(await auf(), FACH, "readonly", (o) => o.get(k))) as T | undefined;
+  const setzAlle = async (dazu: Record<string, unknown>) => { await merkZugriff(await auf(), FACH, "readwrite", (o) => { for (const [k, w] of Object.entries(dazu)) o.put(w, k); }); };
+  const lager = { hol: async (k: string) => (await hol(k)) ?? null, setz: (k: string, w: unknown) => setzAlle({ [k]: w }), weg: async (k: string) => { await merkZugriff(await auf(), FACH, "readwrite", (o) => { o.delete(k); }); } };
+  const laden = () => (geladen ||= (async () => { const s = await hol<{ Z: Zustand; siegel: Record<string, string> }>("stand"); if (s) { Z = s.Z; Object.assign(siegel, s.siegel); } merk = (await hol<Merk>("merk")) || leer(); })().catch((e) => { geladen = null; throw e; }));
+
+  const nurHaken = { ...kernListe, loeschbar: /^$/,
+    flach(z: Zustand, heft: Heft) { const aus: Record<string, Record<string, unknown>> = {}, haken = z.einkauf.haken || {};
+      for (const [id, d] of Object.entries(heft)) if (/^[pelzh]:/.test(id) && lebt(d)) aus[id] = id.startsWith("h:") ? {} : offenAus(d);
+      for (const [k, v] of Object.entries(haken)) if (v) aus[`h:${k}`] = { an: 1 }; return aus; } };
+  const kern = kernAbgleich({ lager, siegel, arten: { liste: nurHaken }, sperre: "pa-einkaufsliste", server: (globalThis as { __paAbgleichServer?: string }).__paAbgleichServer, takt: (globalThis as { __paTakt?: number }).__paTakt,
+    zustand: () => Z, setze: (z: Zustand) => { Z = z; }, schreibe: (dazu: Record<string, unknown>) => setzAlle({ ...dazu, stand: { Z, siegel: { ...siegel } } }), buchName: () => "", kopieName: (n: string) => n, gemeldet: () => {} } as never) as unknown as {
+      jetzt: () => Promise<Roh>; laden: () => Promise<Roh>; lage: () => Roh; geaendert: () => void; beitreten: (z: string, n: string, f: (zahl: string) => Promise<boolean>) => Promise<Roh | null>; abbrechen: () => void; beenden: (alle: boolean) => Promise<void> };
+  type Roh = { liste: { zuletzt: number; fehler: string; geraete: Array<{ name: string; ich: boolean }> } | null };
+  const zeilen = async (): Promise<Zeile[]> => { const heft = (await hol<{ heft: Heft }>("abgleich:liste"))?.heft || {}; return zeilenAus(Z.einkauf as never, (id) => { const d = heft[id] || {}; return Number((d.t || d.n)?.[1]) || 0; }); };
+  const lage = async (): Promise<ListenLage> => { await laden(); const l = (await kern.laden()).liste; return l ? { an: true, zuletzt: l.zuletzt, fehler: l.fehler ? satz({ art: l.fehler }) : "", geraete: l.geraete.filter((g) => !g.ich).map((g) => g.name), offen: (await zeilen()).filter((z) => !z.ab).map((z) => ({ name: z.name, menge: z.menge })) } : { an: false, zuletzt: 0, fehler: "", geraete: [], offen: [] }; };
+  /** Nacheinander, auch wenn ein Bon und die Uhr zugleich kommen. */
+  const reihe = <T>(tun: () => Promise<T>): Promise<T> => { const p = laeuft.then(tun, tun); laeuft = p.catch(() => {}); return p; };
+  const merken = () => setzAlle({ merk });
+  /** Haken setzen oder zurücknehmen; er steht sofort hier und geht hinaus, sobald der Server da ist. */
+  const haken = async (schluessel: string[], an: boolean) => { if (!schluessel.length) return; const h = { ...(Z.einkauf.haken || {}) }; for (const k of schluessel) if (an) h[k] = true; else delete h[k]; Z = { ...Z, einkauf: { ...Z.einkauf, haken: h } }; kern.geaendert(); await kern.jetzt(); };
+  const wahl = (l: Lesung) => l.echte.filter((b) => b.cent < 0 && !b.umbuchung && b.artikel?.length && Date.parse(l.heute) - Date.parse(b.am) <= TAGE * TAG);
+  const halten = (l: Lesung, z: Zeile[], jetzt: number, neue: boolean) => listeAbgleichen(wahl(l).filter((b) => neue || merk.fertig[b.id]).map((b) => { const f = merk.fertig[b.id]; return { id: b.id, am: b.am, artikel: b.artikel!, alt: f?.k || [], bis: f && b.artikel!.every((a) => f.k.includes(artikelSchluessel(a.n))) ? f.zeit : jetzt }; }), z, l.buch.liste, l.buch.namen, new Set(merk.weg));
+
+  return {
+    lage, abbrechen: () => kern.abbrechen(),
+    /** Mit den vier Ziffern aus dem Rezeptbuch dazukommen. Was schon gebucht ist, hakt nichts mehr ab: erst Bons von jetzt an. */
+    verbinden: (nummer: string, name: string, frage: (zahl: string) => Promise<boolean>, da: Lesung) => reihe(async () => { await laden(); Z = { rezepte: [], einkauf: {} }; for (const k of Object.keys(siegel)) delete siegel[k]; merk = leer(); for (const b of wahl(da)) merk.fertig[b.id] = { zeit: 0, k: b.artikel!.map((a) => artikelSchluessel(a.n)) };
+      try { if (!(await kern.beitreten(nummer, name, frage))) return null; } catch (e) { throw new Error(satz(e)); } await merken(); return lage(); }),
+    /** Einmal nachsehen: neue Bons gegen die Liste halten. Sicheres ist danach abgehakt, der Rest kommt als Fragen zurück. */
+    pruefen: (l: Lesung): Promise<{ lage: ListenLage; ab: Array<{ schluessel: string; name: string }>; fragen: Frage[] }> => reihe(async () => {
+      await laden(); const r0 = (await kern.laden()).liste; if (!r0) return { lage: await lage(), ab: [], fragen: [] };
+      const r = (await kern.jetzt()).liste, jetzt = Date.now(), aus = halten(l, await zeilen(), jetzt, true);
+      if (aus.haken.length) { for (const h of aus.haken) merk.treffer[h.id] = [...new Set([...(merk.treffer[h.id] || []), ...h.artikel])]; await haken(aus.haken.map((h) => h.schluessel), true); }
+      // Erst wenn der Server geantwortet hat, ist der Bon durch: sonst fehlte hier noch, was zu Hause gerade dazukam
+      if (r && !r.fehler) { let neu = aus.haken.length > 0; const da = new Set(wahl(l).map((b) => b.id)); for (const b of wahl(l)) { const k = b.artikel!.map((a) => artikelSchluessel(a.n)), f = merk.fertig[b.id]; if (!f || k.some((x) => !f.k.includes(x))) { merk.fertig[b.id] = { zeit: jetzt, k: [...new Set([...(f?.k || []), ...k])] }; neu = true; } }
+        for (const id of Object.keys(merk.fertig)) if (!da.has(id)) { delete merk.fertig[id]; neu = true; } if (neu) await merken(); }
+      else if (aus.haken.length) await merken();
+      return { lage: await lage(), ab: aus.haken.map((h) => ({ schluessel: h.schluessel, name: h.name })), fragen: aus.fragen }; }),
+    /** Antwort auf die Fragen eines Durchgangs: `ja` wird abgehakt und gemerkt, der Rest gilt als „nicht das“ (außer die Zeile ist damit erledigt, oder es war nur zu wenig). */
+    antworten: (fragen: Frage[], ja: number[]): Promise<{ schluessel: string[]; gelernt: string[] }> => reihe(async () => { await laden(); const an = new Set(ja), fertig = new Set(ja.map((i) => fragen[i].schluessel)), neu: Gelernt = {};
+      fragen.forEach((f, i) => { if (an.has(i)) { if (!f.knapp) neu[lernSchluessel(f.artikel, f)] = "ja"; merk.treffer[f.id] = [...new Set([...(merk.treffer[f.id] || []), f.k])]; } else { merk.weg.push(`${f.id}|${f.k}|${f.schluessel}`); if (!f.knapp && !fertig.has(f.schluessel)) neu[lernSchluessel(f.artikel, f)] = "nein"; } });
+      merk.weg = merk.weg.slice(-500); await merken(); if (Object.keys(neu).length) await lernen(neu); await haken([...fertig], true); return { schluessel: [...fertig], gelernt: Object.keys(neu) }; }),
+    /** „Haken zurück“ */
+    zurueck: (schluessel: string[]) => reihe(async () => { await laden(); await haken(schluessel, false); return lage(); }),
+    /** Hat dieser Artikel dieser Buchung etwas auf der Liste abgehakt? */
+    getroffen: (id: string, name: string) => !!merk.treffer[id]?.includes(artikelSchluessel(name)),
+    /** Nur die Akte meldet sich ab; die Liste bleibt bei allen anderen. */
+    beenden: () => reihe(async () => { await laden(); await kern.beenden(false); Z = { rezepte: [], einkauf: {} }; merk = leer(); await setzAlle({ merk, stand: { Z, siegel: {} } }); return lage(); }),
+  };
+}
