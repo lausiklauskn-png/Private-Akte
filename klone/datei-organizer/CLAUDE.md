@@ -117,7 +117,13 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - Alle Wege zur KI (Sortier-Auftrag, getippte Antworten, eigener Auftrag, Pseudonymisierer, Co-Pilot) laufen über `lib/maske/maske.ts`; „Stapel prüfen“ hat hier keinen KI-Anschluss.
 - Proben `scripts/run-maske-listen-tests.mjs` (im Bau) und `tests/maske-listen-probe.mjs` (gebaute App, abgefangener Text), Gegenprobe je `--alt`. Grenze: eine Überschrift über zwei Zeilen. Nicht am Gerät.
 
-## Vorgemerkt für später – nichts davon in 0.4.66 enthalten
+## 0.4.67 (Code 107, Vorrat v89; HS-NEU 29.12.2026, Zweig `claude/do-0467`) – **vorbereitet, nicht veröffentlicht**
+
+- **Nur Datenschutz:** `firmenSchuetzen` (`lib/ki-sortieren.ts`, Quelle des Sortierkerns) schützt nur noch ganze Wörter, nie hinter einer Anrede, und gibt die Schreibweise zeichengleich zurück. Vorher machte eine Firma „Otto“ auch „Ottokar“ lesbar. Schalter `__firmaMittendrin` = alter Stand.
+- Maske aus der Familienakte @ 338b724: Tabellen mit Leerzeilen, mehrere Tabellen, Namenslisten, alle Diagnose-Codes einer Liste, Nummern in Spalten („Name | Kundennummer“), Spaltenwörter gelten nicht als Namen, Firma aus einem Wort hinter „Herr/Frau“ gilt als Mensch.
+- Probe in `scripts/run-ki-sortieren-tests.mjs`. Nicht am Gerät.
+
+## Vorgemerkt für später – nichts davon in 0.4.67 enthalten
 
 - **Proben mit fertiger Liste:** Daten in die IndexedDB legen, ohne dass die App läuft (erst `app/version.json` öffnen, dann `#ordner`, wie `seite` in `tests/namen-probe.mjs`) – sonst schreibt die startende App auf langsamen Rechnern ihre leere Liste darüber (CI 24.12. einmal rot, nachgestellt). Rund 17 ältere Proben legen ähnlich an, noch nicht durchgesehen.
 - **KI-Modelle nach Updates (Wunsch Klaus, über HS5):** einmal geladenes Modell (Whisper, Lesekern) bleibt nach einem Update erhalten: Stufe merken, Vorhandenes erkennen, Ablage „KI-Modelle“ benutzen; Probe „Fassung hochgesetzt, Modell noch da“ mit Gegenprobe.

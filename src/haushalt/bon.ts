@@ -33,6 +33,8 @@ function zahlartVon(zeilen: string[]): Zahlart {
   return barGeld || rueck ? "gemischt" : "karte";
 }
 
+/** Was ein Bon nach der ersten Summe noch abzieht. */
+const ABZUG = /leergut|pfand|rabatt|nachlass|coupon|gutschein|bonus/i;
 /** Bargeld an der Kasse oder ein Gutschein: bezahlt wurde etwas anderes als die Endsumme. */
 const ANDERS = /bar(?:geld)?\s?-?\s?auszahlung|cash\s?-?\s?back|geschenk\s?-?\s?karte|gutschein|guthaben|leergut\s?bon|pfand\s?bon/i;
 const JAHR_VOR = 400;
@@ -79,6 +81,12 @@ export function bonAuswerten(text: string, heute: string): Bon {
   if (treffer.length === 1) { c = treffer[0]; summeSicher = true; }
   else if (treffer.length > 1) grund = "mehrere Summen passen";
   else if (c !== null) grund = verschieden.length > 1 ? "mehrere Summen, keine bestätigt" : "Endsumme steht nur einmal da";
+  // „Summe 50,00 / Leergut -2,50 / Zu zahlen 47,50“ (0.9.74): die Artikel bestätigen nur die erste Summe, bezahlt wird die letzte. Geht der Abzug auf, gilt sie, sonst wird gefragt.
+  const letzte = kandidaten[kandidaten.length - 1];
+  if (summeSicher && c !== null && letzte > 0 && letzte < c && !karten.includes(c) && !gegeben.some((g) => g === c || rueck.some((r) => g - r === c))) {
+    const abzug = nachher.filter((z) => ABZUG.test(z)).flatMap(betraege).reduce((a, b) => a + Math.abs(b), 0);
+    summeSicher = abzug === c - letzte; c = letzte; if (!summeSicher) grund = "nach der Summe steht eine kleinere";
+  }
   // Sagt die Zahlung etwas anderes als die Summe, ist nichts klar, auch wenn die Artikel aufgehen
   const kartenZahl = nachher.filter((z) => KARTE.test(z) && !NIE.test(z)).flatMap(betraege).filter((x) => x !== 0);
   if (summeSicher && c !== null) { const s = Math.abs(c), gab = gegeben.filter((g) => g > 0);

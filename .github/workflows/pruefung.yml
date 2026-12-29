@@ -167,6 +167,7 @@ jobs:
           node tests/gegenprobe.mjs listen-maske-0973 1 || s=1
           NUR=brain node tests/gegenprobe.mjs listen-maske-0973 2 || s=1
           NUR=stapel node tests/gegenprobe.mjs listen-maske-0973 3 || s=1
+          NUR=firma node tests/gegenprobe.mjs listen-maske-0973 4 || s=1
           exit $s
       - name: Masken 2
         if: matrix.teil == 'masken-2'

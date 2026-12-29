@@ -18,8 +18,8 @@ import { direktAntwortText, direktMaxTokens } from "../klone/familienakte/app/cl
 import { auf, istPaket, schluesselEnde, zu } from "./kikern/schluessel.ts";
 import { istAdressen, WERKZEUG_TAFEL, GRUPPEN_TITEL, MIT_GO, werkzeugAn, werkzeugeAn } from "./kikern/werkzeuge.ts";
 import { anweisungPruefer, type Pruefliste } from "../klone/familienakte/lib/claude-tor.ts";
-import { maskieren, zurueckfuehren, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
-import { firmenSchuetzen } from "../klone/familienakte/lib/sortierkern/ki-sortieren.ts";
+import { maskieren, stellenOhnePersonen, zurueckfuehren, type MaskeProfil } from "../klone/familienakte/lib/maske.ts";
+import { firmenSchuetzen } from "../klone/datei-organizer/lib/ki-sortieren.ts"; // 0.9.74: aus der Quelle (nur ganze Wörter), der Klon der Familienakte trägt noch den alten Stand
 import { rueckwegPruefen } from "../klone/familienakte/lib/pseudokern/rueckweg.ts";
 import type { Pseudonymisierer } from "../klone/familienakte/lib/ki-auftrag.ts";
 import { claudeBote } from "../klone/familienakte/app/claude-bote.ts";
@@ -216,11 +216,14 @@ function namenLernen(p: Pseudonymisierer, basis: MaskeProfil, q: Quellen) {
   };
 }
 function torDerAkte(p: Pseudonymisierer, profil: MaskeProfil, quellen: Quellen = { texte: [], offen: "" }): Tor {
-  const firmen = [...new Set(profil.stellen)], fs = firmenSchuetzen(firmen);
-  const basis: MaskeProfil = { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
-  const lernen = namenLernen(p, basis, quellen);
+  const alleFirmen = [...new Set(profil.stellen)], alleSchuetzen = firmenSchuetzen(alleFirmen);
+  const ganz: MaskeProfil = { ...profil, nieVerdecken: [...(profil.nieVerdecken || []), ...alleFirmen] };
+  const lernen = namenLernen(p, ganz, quellen);
   return {
     verdecken(text, map) {
+      // 0.9.74: steht „Herr Otto …“ im Text, ist „Otto“ hier ein Mensch und keine Firma, die lesbar bleibt
+      const firmen = stellenOhnePersonen(text, alleFirmen), alle = firmen.length === alleFirmen.length;
+      const fs = alle ? alleSchuetzen : firmenSchuetzen(firmen), basis: MaskeProfil = alle ? ganz : { ...profil, stellen: firmen, nieVerdecken: [...(profil.nieVerdecken || []), ...firmen] };
       const geschuetzt = fs.schuetzen(text);
       // Empfängerzeile (Brief Familienakte 01.12., Fund 2): „An Mara Testfeld, Lindenweg 12“ – der Name gilt als Name, auch wenn die Akte ihn nicht kennt.
       const glatt = glaetten(geschuetzt); // Namen im geglätteten Text suchen; verdeckt wird der Text mit seinen eigenen Zeichen

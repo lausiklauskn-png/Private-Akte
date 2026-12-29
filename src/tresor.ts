@@ -2,7 +2,7 @@
 // Hier steht keine eigene Speicherlogik: jede Funktion reicht nur an den Klon weiter.
 import { merkOeffnen, merkZugriff, MerkFehler } from "./merk-db.ts";
 import { fremdErlauben, fremdOffen, FREMD_FRAGE, FREMD_NEIN } from "../klone/familienakte/lib/fremdsprache.ts";
-import { maskeFunde, rollenSpalten, feldWerte, namenAusFeldern, namenHinterAnrede, namenNebeneinander, namenOhneAnrede, tabelleOhneTrenner } from "../klone/familienakte/lib/maske.ts";
+import { maskeFunde, rollenSpalten, feldWerte, namenAusFeldern, namenHinterAnrede, namenNebeneinander, namenOhneAnrede, tabelleOhneTrenner, spaltenWoerter, stellenOhnePersonen } from "../klone/familienakte/lib/maske.ts";
 import { sicherKuerzen } from "../klone/familienakte/stapel-werkzeug/kern/kuerzen.ts";
 import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte-annahme.ts";
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
@@ -1781,7 +1781,8 @@ const kisort = {
     // Rufnummern der Hülle gehen vor, die Maske der Familienakte sucht im Rest: in „04321 555111 / 0171 9876543“ hielt sie „04321 555111 / 0171“ für eine Nummer, „9876543“ blieb stehen (0.9.66)
     const eigeneRufe = telefonFunde(alles), ohneRufe = [...eigeneRufe].sort((a, b) => b.length - a.length).reduce((t, w) => t.split(w).join("⟦F8000⟧"), alles);
     const reste = [...maskeFunde(alles).filter((f) => /^(?:ADRESSE|KVNR|RVNR|KARTE|IBAN|STEUERID)$/.test(f.type)), ...maskeFunde(ohneRufe).filter((f) => f.type === "TELEFON" && !f.value.includes("⟦"))].filter((f) => !nurAlt(f.type));
-    const ausFeldern = (globalThis as { __feldNamenAlt?: boolean }).__feldNamenAlt ? [] : [...namenAusFeldern(alles), ...namenHinterAnrede(alles), ...[...feldWerte(alles), ...tabelleOhneTrenner(alles)].filter((x) => x.art === "NAME").map((x) => x.wert)]; // Schalter: Gegenprobe
+    const spalten = spaltenWoerter(alles); // 0.9.74: „Name – Klasse“ – „Klasse“ ist eine Spalte, kein Name
+    const ausFeldern = (globalThis as { __feldNamenAlt?: boolean }).__feldNamenAlt ? [] : [...namenAusFeldern(alles), ...namenHinterAnrede(alles), ...[...feldWerte(alles), ...tabelleOhneTrenner(alles)].filter((x) => x.art === "NAME").map((x) => x.wert)].filter((x) => !spalten.has(x.trim().toLowerCase())); // Schalter: Gegenprobe
     // „Mara Testfeld        Tilda Osterloh“ (zwei Unterschriften in einer Zeile): die Maske des Organizers nahm nur die erste Person ganz (0.9.64, Suche aus FA 2.28.139)
     // „Vermieterin Mieterin⏎Steuer-ID 12 345 678 901“, „Käufer Verkäufer⏎Berit Wolf“: die Maske des Organizers kennt zwei Rollen als Überschrift noch nicht (0.9.67, Suche aus FA 2.28.141; Gegenprobe `__rollenAlt`)
     const rollen = rollenSpalten(alles); reste.push(...rollen.nummern.map((value) => ({ type: "NUMMER", value })));
@@ -1790,7 +1791,7 @@ const kisort = {
     const rufe = [...new Set([...eigeneRufe, ...reste.filter((f) => f.type === "TELEFON").map((f) => f.value)])].sort((a, b) => b.length - a.length), rufMerker = (i: number) => `⟦F${8001 + i}⟧`;
     const bau = (weitere: string[]) => ohneMaskenFehler(() => {
       const verdecken = [...new Set([...bekannt, ...weitere])];
-      const firmen = alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v))), fs = firmenSchuetzen(firmen);
+      const firmen = stellenOhnePersonen(alles, alleFirmen.filter((f) => !verdecken.some((v) => f.includes(v)))), fs = firmenSchuetzen(firmen);
       const roh = mit.map((x, i) => ({ kennung: kiKennung(i), pfad: kiKennung(i), art: "text", text: rufe.reduce((t, w, j) => t.split(w).join(rufMerker(j)), fs.schuetzen(fremdeEntschaerfen(x.text))), fassung: "", funde: 0, unsicher: [], leck: null, schon: false } as unknown as Stueck));
       // Seit 0.9.61 derselbe Einstieg wie im Organizer selbst: enge Maske und breite Ergänzung (Tabellen mit Kopfzeile, ganze Mail-Adressen, Nummern mit mehreren Leerzeichen, Ärzte)
       const m = ((globalThis as { __tabelleAlt?: boolean }).__tabelleAlt ? auftragMaskieren : auftragMaskierenBreit)(p, roh, { verdecken, bleibt: [...firmen, ...keineStrassen(alles)] }); // Schalter: Gegenprobe
