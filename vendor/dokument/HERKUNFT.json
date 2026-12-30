@@ -13,9 +13,9 @@
   "native-ocr-schrift.js": "b4b4d6f90a864abdc8186ed53ac832b2ee1627a03aafdef3e6234966917179b4"
  },
  "textkern": {
-  "commit": "bfc61e9771a68c944a2e0327849227aa2e88d720",
+  "commit": "0916a65788106eb5f070b003339f1ab26606c3a6",
   "dateien": {
-   "HERKUNFT.json": "d8a17972980a234cc6196e56c6b95786ff7ab82c3e17879e885f3550b409a388",
+   "HERKUNFT.json": "9fcdfe62ce47ed57e3f8e4e874b3c324b7dee1890b5799c8f2a6553a3545a349",
    "SCHNITTSTELLE.md": "6c7a58e03c1ed2d560694d8547c6b3ca64acfa20edadf2d01bf69e347e45feae",
    "schriften/Carlito-Bold.ttf": "bb5d20f79b82599ec72983597437373a80f2d2085fa91fc144fd74e876a594db",
    "schriften/Carlito-BoldItalic.ttf": "b32928186c119599e03ca6a1ffc680fdcb7fac95772f4b95d989cf6cd3861517",
@@ -40,7 +40,7 @@
    "schriften/LiberationSerif-Regular.ttf": "705903ae1382f0150f115d6f10a30f5b2f3d6ade649c474afe6366c39174fb65",
    "schriften/OFL-Carlito.txt": "207ec1cf5426235729d4a5b869377e41b6aacf17abd181480096a1a05ef80b65",
    "schriften/OFL-Liberation.txt": "f32df582a2aab128c07b2f7e36e7b928dc5f6bd82657b905c04f91459f9e5cf9",
-   "text-aendern.js": "ce32a44dc78e3d291f5245a96b8a6686a87f08c6d7e965ce4d4efbea5bdf61bb",
+   "text-aendern.js": "69cd65e9ba050970ebb86374b48786b19afc4cb10779956f0462ce170ca71874",
    "text-bild.js": "c0d899a1f67e292aa61fe2d112e9240f6efc53bd04ad105643d7c1760561f732",
    "text-kern.js": "cb4b14eb872f60838668ace991fc5ec884ca50481b390992ff5b6fa7bdde2db4",
    "text-umgebung.js": "1f743fea8d593c4320ff745a5d6d374cc986300de3daa2e076f934fb98327008"
