@@ -49,6 +49,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Zwei Türen an einem Buch** (`tuer` mit Name und eigenem Code, `appTuer` mit fester Person „geraete-code“, in beiden Akten gleich): keine beendet die andere, denn ein beendetes Fach merkt sich der Server für immer. Haben die Briefe schon einen Code, gilt genau der (`hbBriefeCode`).
 - Mit eigenem Server bleibt alles wie bisher (Adresse, Einladung, Name und eigener Code). Das Verbinden mit der kurzlebigen Zahl heißt jetzt „Geräte nebeneinander“, damit es nicht mit den vier Ziffern verwechselt wird.
 - **Nie zwei verschiedene Codes** (Fund HS-WPP, mit HS-NEU gelöst): jedes Gerät trägt im Heft ein Kennzeichen seines Codes (Feld `k` bei `g:<Gerät>`, gerechnet nur in `kennzeichenVon`), **nie den Code selbst**, denn das Heft liegt auch hinter dem leichteren eigenen Code. Hat ein anderes Gerät schon einen (auch nur für die Briefe), würfelt dieses keinen, sondern nennt es (`woanders`); „Das Gerät habe ich nicht mehr“ macht einen neuen. Ältere Fassungen reichen das Feld unverändert weiter.
+- ⚠ Datenschutzerklärung, Abschnitt 6 (Portemonnaie): neuer Wortlaut zum Code der App und zum Kennzeichen liegt im Zweig, **vor der Ausgabe von 0.9.84 Klaus vorlegen**.
 - Probe `einfach-verbinden-0984` 43 (fünf bis sieben Browser, echter Briefkasten mit Freischaltcode; GEGEN=1…6 → rot), Fotos `docs/vorschau/einfach-verbinden-0984/`. Kein Gerät, nicht der echte Server.
 
 ## Abgleich des Portemonnaies am echten Gerät bestätigt (Klaus 30.12.2026, Fassung 0.9.82)
