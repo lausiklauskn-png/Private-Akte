@@ -12,5 +12,3 @@
 .glocken-schalter[data-glocke=an],.app-shell .glocken-schalter[data-glocke=an]{background:#5b3aa6;border-color:#5b3aa6;color:#fff}
 /* „nächste Fr., 09:00“ im violetten Knopf App-Glocke lesbar (Klaus 03.12.: „der Kontrast stimmt nicht“) */
 .app-shell .glocken-schalter[data-glocke=an] small,.glocken-schalter[data-glocke=an] small{color:#fff;opacity:.9}
-/* „+ Termin“ bleibt violett mit weißer Schrift, auch unter der Maus und beim Tippen: der Klon färbt dort jeden Knopf der Leiste hell, die Schrift bleibt weiß (0.9.81) */
-.mk-ansichten .mk-neu-knopf:is(:hover,:focus,:active){background:#4a2d8c;border-color:#4a2d8c;color:#fff}

@@ -52,7 +52,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Schrift in jedem Zustand lesbar (30.12.2026, HS-GELD; Gerätetest Klaus über HS-WPP) – für 0.9.81
 
-- Zwei Knöpfe waren unlesbar: „Endgültig leeren“ stand seit 0.9.44 rot auf rot (die Textfarbe `.rot` schlug den Knopf), „+ Termin“ im Kalender wurde unter der Maus und beim Tippen hell mit weißer Schrift. Das zweite kommt aus der Familienakte (`.mk-ansichten>button:hover`), hier in `rahmen/kalender-thema.css` überdeckt.
+- Zwei Knöpfe waren unlesbar: „Endgültig leeren“ stand seit 0.9.44 rot auf rot (die Textfarbe `.rot` schlug den Knopf), „+ Termin“ im Kalender wurde unter der Maus und beim Tippen hell mit weißer Schrift. Das zweite kommt aus der Familienakte (`.mk-ansichten>button:hover`) und ist dort seit 2.28.152 behoben.
 - **Regel: neue Knopffarben prüft `kontrast-0981`** (33, GEGEN=1, 2 → rot): `tests/kontrast.cjs` stellt Ruhe, Maus, Fokus, gedrückt, an und aus für jeden Knopf, auch in den Rahmen, ohne etwas auszulösen.
 - **Grenze:** ab Werk eingestellte Farben, Breite 1180; Dokumentansicht, „Stapel prüfen“ und Private Brain sind nicht dabei. Weiße Zeichen in hellen Farbkreisen (Portemonnaie gelb) bleiben, wie sie sind.
 
