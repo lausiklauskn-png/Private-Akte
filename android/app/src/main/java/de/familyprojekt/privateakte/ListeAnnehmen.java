@@ -2,6 +2,7 @@ package de.familyprojekt.privateakte;
 
 import android.app.Activity;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -34,8 +35,9 @@ public final class ListeAnnehmen extends Activity {
     static synchronized Angebot abholen() { Angebot a = wartet() ? wartend : null; wartend = null; return a; }
 
     /** Nur, was ein Schlüssel und eine Adresse sein kann. Ob der Server erlaubt ist (https), prüft der Kern beim Annehmen noch einmal. */
-    static Angebot lesen(int v, String liste, String server, long jetzt) {
-        if (v != 1 || liste == null || !liste.matches("[0-9a-f]{64}") || server == null || !server.matches("https://[a-z0-9.-]{3,200}(:\\d{1,5})?")) return null;
+    static Angebot lesen(int v, String liste, String server, String von, long jetzt) {
+        boolean hier = server != null && von != null && server.equals("handy:" + von);   // 0.9.82: der Briefkasten liegt in der App, die ihn anbietet, nie in einer dritten
+        if (v != 1 || liste == null || !liste.matches("[0-9a-f]{64}") || server == null || !(hier || server.matches("https://[a-z0-9.-]{3,200}(:\\d{1,5})?"))) return null;
         return new Angebot(liste, server, jetzt + FRIST);
     }
     private static String zeugnis(PackageManager pm, String paket) throws Exception {
@@ -44,20 +46,21 @@ public final class ListeAnnehmen extends Activity {
         if (s == null || s.length != 1) return "";
         StringBuilder h = new StringBuilder(); for (byte b : MessageDigest.getInstance("SHA-256").digest(s[0].toByteArray())) h.append(String.format("%02x", b)); return h.toString();
     }
-    private boolean vomRezeptbuch() {
-        ComponentName von = getCallingActivity(); if (von == null) return false;
-        boolean pruefbau = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    private String absender() { ComponentName von = getCallingActivity(); return von == null ? null : von.getPackageName(); }
+    /** Ist diese App wirklich Mein Rezeptbuch? Paketname und Signatur, für das Angebot und für jeden Griff in seinen Briefkasten. */
+    static boolean istRezeptbuch(Context c, String paket) {
+        if (paket == null) return false; boolean pruefbau = (c.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         try {
-            String z = zeugnis(getPackageManager(), von.getPackageName()); if (VON.contains(von.getPackageName()) && ZEUGNIS.equals(z)) return true;
+            String z = zeugnis(c.getPackageManager(), paket); if (VON.contains(paket) && ZEUGNIS.equals(z)) return true;
             // Nur im Prüfbau (nie in einer veröffentlichten App): der Absender trägt denselben Prüfschlüssel wie diese App
-            return pruefbau && !z.isEmpty() && z.equals(zeugnis(getPackageManager(), getPackageName()));
+            return pruefbau && !z.isEmpty() && z.equals(zeugnis(c.getPackageManager(), c.getPackageName()));
         } catch (Exception e) { return false; }
     }
 
     @Override protected void onCreate(Bundle stand) {
         super.onCreate(stand); setResult(RESULT_CANCELED);
         try {
-            Intent i = getIntent(); Angebot a = i == null || stand != null || !vomRezeptbuch() ? null : lesen(i.getIntExtra("v", 0), i.getStringExtra("liste"), i.getStringExtra("server"), SystemClock.elapsedRealtime());
+            Intent i = getIntent(); Angebot a = i == null || stand != null || !istRezeptbuch(this, absender()) ? null : lesen(i.getIntExtra("v", 0), i.getStringExtra("liste"), i.getStringExtra("server"), absender(), SystemClock.elapsedRealtime());
             if (a != null) { merken(a); startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); setResult(RESULT_OK); }
         } catch (RuntimeException e) { /* unlesbares Angebot: nichts angenommen */ }
         finish(); // vor onResume: diese Seite hat nichts zu zeigen (Theme.NoDisplay)

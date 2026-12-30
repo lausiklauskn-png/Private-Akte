@@ -138,14 +138,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) hbGl
 
 /* ---------- Bon hakt die Einkaufsliste ab (0.9.77; src/einkaufsliste.ts, Zuordnung src/haushalt/liste.ts) ---------- */
 const EL = () => T()?.einkaufsliste;
-const HB_LISTE_INFO = 'Die Liste kommt aus Mein Rezeptbuch. Liest die Akte einen Bon, hakt sie ab, was darauf steht. Ist sie nicht sicher, fragt sie und merkt sich die Antwort. Du kannst hier auch etwas dazuschreiben. Läden, Beträge und Bons gehen nie dorthin. Es läuft verschlüsselt über den Server von Family-Projekt, solange die Akte offen ist.';
+const HB_LISTE_INFO = 'Die Liste kommt aus Mein Rezeptbuch. Liest die Akte einen Bon, hakt sie ab, was darauf steht. Ist sie nicht sicher, fragt sie und merkt sich die Antwort. Du kannst hier auch etwas dazuschreiben. Läden, Beträge und Bons gehen nie dorthin. Mit Mein Rezeptbuch auf demselben Handy bleibt alles auf dem Handy. Mit einem anderen Gerät läuft es verschlüsselt über den Server von Family-Projekt. Abgeglichen wird, solange die Akte offen ist.';
+/* Mein Rezeptbuch auf demselben Handy (0.9.82): ein Tipp führt hin, dort ein Tipp, hier ein „Ja“ – keine Ziffern, kein Server */
+const hbRezeptbuch = async () => { try { return !!(await window.Capacitor.Plugins.PaListe.rezeptbuch()).da; } catch { return false; } };
 const hbListeNeu = (teil = {}, ueberall) => { hb.li = { ...hb.li, ...teil }; if (s.offen === 'geld' && (ueberall || hb.tab === 'konto' || hb.tab === 'einkaeufe')) stadtNeu(); };
 function hbListeKarte(){
   const g = hb.li; if (!EL() || !g?.l) return ''; const karte = x => `<div class="karte hb-karte" id="hb-liste">${`<b>Einkaufsliste abhaken</b>${infoI(HB_LISTE_INFO, 'liste')}`}${x}</div>`, zu = '<button class="knopf hell" type="button" data-a="hb-liste-zu">Abbrechen</button>';
   if (g.schritt === 'warten') return karte(`<p data-hb-liste="warten">Verbinde …</p><div class="reihe" style="margin:0">${zu}</div>`);
   if (g.schritt === 'pruefen') return karte(`<p style="margin:4px 0">Steht in Mein Rezeptbuch dieselbe Zahl?</p><p class="hb-ziffern" data-hb-pruefzahl>${esc(g.zahl)}</p><div class="reihe" style="margin:0"><button class="knopf pm-knopf" data-a="hb-liste-ja">Ja, dieselbe</button><button class="knopf hell" data-a="hb-liste-nein">Nein</button></div>`);
-  if (g.schritt === 'zahl') return karte(`<form class="felder hb-klein" data-form="hb-liste-zahl"><label>Vier Ziffern aus Mein Rezeptbuch${infoI('In Mein Rezeptbuch: Einstellungen › Sichern › „Mit anderen Geräten abgleichen“ › „Weiteres Gerät“ › „Nur die Einkaufsliste“. Sind beide Apps auf demselben Handy, geht es dort ohne Ziffern: „Portemonnaie auf diesem Handy“ antippen.', 'liste-zahl')}<input class="feld" name="z" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label><div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit">Verbinden</button>${zu}</div></form>`);
-  if (!g.l.an) return karte('<div class="reihe" style="margin:6px 0 0"><button class="knopf pm-knopf" data-a="hb-liste-dazu">Mit Mein Rezeptbuch verbinden</button></div>');
+  if (g.schritt === 'zahl') return karte(`<form class="felder hb-klein" data-form="hb-liste-zahl"><label>Vier Ziffern aus Mein Rezeptbuch${infoI('In Mein Rezeptbuch: Einstellungen › Sichern › „Mit anderen Geräten abgleichen“ › „Weiteres Gerät“ › „Nur die Einkaufsliste“. Sind beide Apps auf demselben Handy, geht es ohne Ziffern: dort „Portemonnaie auf diesem Handy“ antippen (Mein Rezeptbuch ab 0.55.0).', 'liste-zahl')}<input class="feld" name="z" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label><div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit">Verbinden</button>${zu}</div></form>`);
+  if (!g.l.an) return karte(`<div class="reihe" style="margin:6px 0 0">${g.hier ? '<button class="knopf pm-knopf" data-a="hb-liste-hier">Auf diesem Handy verbinden</button><button class="knopf hell" data-a="hb-liste-dazu">Anderes Gerät</button>' : '<button class="knopf pm-knopf" data-a="hb-liste-dazu">Mit Mein Rezeptbuch verbinden</button>'}</div>`);
   return karte(`<p style="margin:4px 0" data-hb-liste="${g.l.fehler ? 'fehler' : 'an'}">Verbunden, ${hbZahlWort(g.l.offen.length, 'Sache', 'Sachen')} offen.<br><small style="color:${g.l.fehler ? 'var(--red)' : 'var(--muted)'}">${g.l.fehler ? esc(g.l.fehler) : ''}${g.l.zuletzt ? `${g.l.fehler ? ' Zuletzt' : 'Abgeglichen'} ${hbUhr(g.l.zuletzt)}.` : ''}</small></p><div class="hb-worte"><button class="hb-wort" data-a="hb-liste-jetzt">Jetzt abgleichen</button><button class="hb-wort" data-a="hb-liste-ende">Beenden</button></div>`);
 }
 /* Unter „Einkäufe“: eine Zeile, ein Tipp zeigt, was noch offen ist. Eine Sache antippen: Zahl und Zutat in zwei Feldern (Klaus 30.12.2026); bei Zutaten aus einem Rezept nur die Zahl. */
@@ -180,7 +182,7 @@ async function hbListe(still){
   if (T()?.haushalt && !H().istFrei()) return H().wennFrei('liste', () => hbListe(true));
   if (!EL()) return; if (hbListeLauf) { hbListeNochmal = true; return hbListeLauf; }
   return hbListeLauf = (async () => { try {
-    const l0 = await EL().lage(); if (!l0.an) { if (!hb.li?.l || hb.li.l.an) hbListeNeu({ l:l0, fragen:[] }); return; } if (!hb.li?.l) hb.li = { ...hb.li, l:l0 };
+    const l0 = await EL().lage(); if (!l0.an) { const hier = await hbRezeptbuch(); if (!hb.li?.l || hb.li.l.an || !!hb.li.hier !== hier) hbListeNeu({ l:l0, fragen:[], hier }); return; } if (!hb.li?.l) hb.li = { ...hb.li, l:l0 };
     const r = await EL().pruefen(await H().lesen()); while (hb.liest || hb.prueft) await new Promise(ja => setTimeout(ja, 150)); /* erst sagt der Bon, was er ist */ if (r.lage.an && !(await EL().lage()).an) return; /* inzwischen abgemeldet */ const jetzt = await H().lesen(); if (H().trennt(jetzt) && await H().listeIstPrivat(jetzt, (id, n) => EL().getroffen(id, n))) { await pmLaden(false); if (s.offen === 'geld') stadtNeu(); } const alt = JSON.stringify([hb.li?.fragen, hb.li?.l]); if (JSON.stringify(hb.li?.fragen) !== JSON.stringify(r.fragen)) hb.li = { ...hb.li, an:{} }; hb.li = { ...hb.li, l:r.lage, fragen:r.fragen };
     if (r.ab.length) { const t = `Einkaufsliste: ${r.ab.length > 3 ? `${r.ab.length} Sachen` : r.ab.map(x => x.name).join(', ')} abgehakt.`, k = { wort:'Haken zurück', tun:() => hbListeZurueck(r.ab.map(x => x.schluessel)) };
       if (s.offen === 'geld') { hb.meldung = hb.meldung ? { text:`${hb.meldung.text} ${t}`, knoepfe:[...hb.meldung.knoepfe, k] } : { text:t, knoepfe:[k] }; stadtNeu(); hbInsBild(); } else if (!still) toast(t); }
@@ -204,7 +206,7 @@ async function hbAngebot(){
 }
 /* Dreifach nachgesehen (Ereignis, Zurückkehren, Start): abgeholt wird das Angebot trotzdem nur einmal */
 if (window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.PaListe) { window.Capacitor.Plugins.PaListe.addListener?.('da', () => void hbAngebot()); document.addEventListener('visibilitychange', () => { if (!document.hidden) void hbAngebot(); }); setTimeout(hbAngebot); }
-addEventListener('online', () => { if (hb.li?.l?.an) void hbListe(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && hb.li?.l?.an) void hbListe(true); });
+addEventListener('online', () => { if (hb.li?.l?.an) void hbListe(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && (hb.li?.l?.an || (s.offen === 'geld' && hb.li?.l))) void hbListe(true); });
 
 /* ---------- Ansicht ----------
    Klaus 29.12.2026: „nur noch die Beträge zu sehen, wie in einem Portemonnaie … erst, wenn ich sie heraushole … die anderen Sachen in der Strich-Icon verborgen“. Vorn stehen Monat, Beträge, „Bon fotografieren“ und
@@ -402,6 +404,7 @@ Object.assign(A, {
   'hb-firma': e => { const id = e.dataset.id, f = e.dataset.f === '1', nr = e.dataset.nr; void hbFirma(id, nr === 'alle' ? 'alle' : [+nr], f); },
   'hb-firma-tabelle': () => geben(new Blob(['\ufeff' + hbFirmaCsv()], {type:'text/csv'}), `firma-${pm.monat}.csv`).catch(err => toast(fehlerText(err))),
   'hb-eintragen': () => { tippFertig($('fensterort')); hb.eintragen = !hb.eintragen; stadtNeu(); if (hb.eintragen) $('fensterort').querySelector('[data-form=posten] [name=t]')?.focus({preventScroll:true}); },
+  'hb-liste-hier': async () => { try { await window.Capacitor.Plugins.PaListe.oeffnen(); } catch { toast('Mein Rezeptbuch lässt sich nicht öffnen.'); } },
   'hb-liste-dazu': () => { hbListeNeu({ schritt:'zahl' }); $('fensterort').querySelector('[data-form=hb-liste-zahl] .feld')?.focus(); }, 'hb-liste-zu': () => { EL().abbrechen(); hb.liAntwort?.(false); hbListeNeu({ schritt:null }); },
   'hb-liste-ja': () => hb.liAntwort?.(true), 'hb-liste-nein': () => hb.liAntwort?.(false), 'hb-liste-jetzt': () => hbListe(), 'hb-liste-auf': () => hbListeNeu({ auf:hb.li.auf === false, aendert:null }),
   // wie in Mein Rezeptbuch (Klaus 30.12.2026): ein Tipp auf das Feld hakt ab, der Stift ändert

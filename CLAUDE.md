@@ -51,11 +51,18 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Probe `firmen-0982` 31 (GEGEN=1…4 → rot), `akten-0972` an den neuen Baum angepasst. Nicht am Gerät.
 - **⛔ Der Dokumenten-Abgleich über den Server** (`app/server-abgleich.ts` liegt schon im Klon) ist hier nicht angeschlossen; vorher legt HS-GELD Klaus den Datenschutztext vor.
 
+## Portemonnaie und Mein Rezeptbuch auf demselben Handy, ohne Server (30.12.2026, HS-GELD; Klaus: „Wo bekomme ich den Code her … damit sich die Einkaufsliste abgleichen kann … innerhalb des Handys“) – für 0.9.82
+
+- **Weg:** ☰ › „Einkaufsliste abhaken“ › „Auf diesem Handy verbinden“ (nur, wenn Mein Rezeptbuch ab 0.55.0 da ist), dort „Portemonnaie auf diesem Handy“, hier „Ja“. Kein Zugangscode, keine Ziffern, kein Server. Der Briefkasten liegt im Speicher von Mein Rezeptbuch (`HandyFach` dort), Android öffnet ihn auch, wenn das Rezeptbuch zu ist; Kern und Verschlüsselung unverändert. Vorher gab es den Knopf dort erst, wenn der Abgleich über den Server lief.
+- **⛔ Angenommen wird die Adresse `handy:<App>` nur, wenn sie die App nennt, die sie anbietet (`ListeAnnehmen.lesen`); vor jedem Griff hinein werden Paketname und Signatur geprüft (`istRezeptbuch`, `PaListePlugin.fach`).** Umgekehrt lässt das Rezeptbuch nur diese App hinein.
+- Zieht die Liste im Rezeptbuch auf den Server um, endet dieser Weg, und die Akte fragt noch einmal. Der Datenschutztext nennt weiter nur den Weg über den Server; ein Satz dazu wartet auf Klaus.
+- Probe `liste-direkt-0978` 26 (echter Java-Teil in `tests/handyfach/`, byte-gleich aus Mein-Rezeptbuch), `ListeAnnehmenTest`. **Beide Apps zusammen auf einem echten Handy ungeprüft.**
+
 ## Einkaufsliste im Portemonnaie: Zahl und Zutat getrennt (30.12.2026, HS-GELD; Klaus: „einmal draufdrücken und den Text ändern … das auch fürs Portemonnaie“) – für 0.9.82
 
 - Unter „Einkäufe“ ist jede offene Sache ein eigenes Feld, die Menge fett davor, ein Angebotspreis grau dahinter. **Ein Tipp auf das Feld hakt ab** (mit „Rückgängig“), der Stift daneben öffnet Zahl und Zutat in zwei Feldern (wie Mein Rezeptbuch ab 0.52.0), bei Zutaten aus einem Rezept nur die Zahl (leer = wieder rechnen); Enter, ✓ oder ein Tipp daneben übernimmt, mit „Rückgängig“ (`hbListeSache`, `aendern`/`aendernZurueck` in `src/einkaufsliste.ts`).
 - **⛔ Die Regel „von hier geht nur der Haken und Dazugeschriebenes hinaus“ gilt jetzt mit dem Zusatz: und was hier von Hand geändert wurde.** Nur Angefasstes gilt (`von`), alles andere bleibt, wie es im Heft steht, auch Dinge, die die Akte nicht kennt (`m: a: n: d:`).
-- „Mandarinen für 3,99 €“ wird Mandarinen mit Preis, getippt und gesprochen (`angebot.mjs` des Klons). Klon `rezeptbuch` @ `cf5ef5e` (Kern 0.64.0: „einmal Kartoffeln“ ist 1 Kartoffeln), neu `einkauf-teile.mjs`, `angebot.mjs`. Im Rezeptbuch einzeln weggenommene Zutaten (`einkauf.raus`, `w:`) stehen auch hier nicht mehr da (`ohneRaus`); wegnehmen kann sie nur das Rezeptbuch. **Nachziehen nur mit `--nur` und der `auswahl` aus der Pin-Datei,** sonst kommt die ganze App herein. Datenschutzerklärung Abschnitt 6: „dazuschreibt oder ändert“.
+- „Mandarinen für 3,99 €“ wird Mandarinen mit Preis, getippt und gesprochen (`angebot.mjs` des Klons). Klon `rezeptbuch` (Kern 0.64.0: „einmal Kartoffeln“ ist 1 Kartoffeln), neu `einkauf-teile.mjs`, `angebot.mjs`. Im Rezeptbuch einzeln weggenommene Zutaten (`einkauf.raus`, `w:`) stehen auch hier nicht mehr da (`ohneRaus`); wegnehmen kann sie nur das Rezeptbuch. **Nachziehen nur mit `--nur` und der `auswahl` aus der Pin-Datei,** sonst kommt die ganze App herein. Datenschutzerklärung Abschnitt 6: „dazuschreibt oder ändert“.
 - Probe `liste-0977` 86 (GEGEN=6 → rot). Kein Gerät, nicht der echte Server.
 
 ## Sicherung beim Verlassen, nie beim Öffnen (30.12.2026, HS-GELD; Klaus: „nicht wenn ich sie öffne und arbeiten will, sondern wenn ich sie schließe“) – für 0.9.81

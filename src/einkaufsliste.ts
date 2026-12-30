@@ -7,7 +7,7 @@
 import { abgleich as kernAbgleich } from "../klone/rezeptbuch/kern/abgleich/abgleich.mjs";
 import { liste as kernListe } from "../klone/rezeptbuch/kern/abgleich/kueche.mjs";
 import { lebt, offenAus } from "../klone/rezeptbuch/kern/abgleich/gleich.mjs";
-import { bund, serverForm, unhex } from "../klone/rezeptbuch/kern/abgleich/briefkasten.mjs";
+import { bund, handySetzen, serverForm, unhex } from "../klone/rezeptbuch/kern/abgleich/briefkasten.mjs";
 import { preisTeilen } from "../klone/rezeptbuch/kern/modell/angebot.mjs";
 import { aendern, mengeSetzen, mengeTeilen, teilen, unterschied, zahlLesen, zeigen } from "../klone/rezeptbuch/kern/modell/einkauf-teile.mjs";
 import { zahlAus } from "../klone/rezeptbuch/kern/modell/einkauf.mjs";
@@ -26,7 +26,7 @@ type Lesung = { echte: Buchung[]; buch: { liste: Gelernt; namen: Record<string, 
 /** Angebot aus Mein Rezeptbuch auf demselben Handy (ListeAnnehmen.java): Schlüssel der Liste und ihr Server. */
 export type Angebot = { v: number; liste: string; server: string };
 export type Gesprochen = { dazu: Array<{ id: string; text: string }>; schon: string[]; ab: Array<{ schluessel: string; name: string }>; nicht: Array<{ text: string; art: string }> };
-export type ListenLage = { an: boolean; zuletzt: number; fehler: string; geraete: string[]; offen: Offen[] };
+export type ListenLage = { an: boolean; zuletzt: number; fehler: string; /** nur auf diesem Handy, ohne Server */ hier: boolean; geraete: string[]; offen: Offen[] };
 /** Eine offene Sache: Menge und Name getrennt; `zahl` und `rest` füllen die zwei Felder beim Ändern, `text` ist der Stand, den der Mensch dabei vor sich hatte. */
 export type Offen = { schluessel: string; name: string; menge: string; zahl: string; rest: string; eigen: boolean; text: string; preis: string };
 
@@ -36,6 +36,8 @@ const satz = (e: unknown) => SAETZE[String((e as { art?: string })?.art || "")] 
 const leer = (): Merk => ({ fertig: {}, weg: [], treffer: {} });
 
 export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
+  // Mein Rezeptbuch auf demselben Handy (0.9.82, Klaus 30.12.2026: „innerhalb des Handys“): der Briefkasten liegt dort im Speicher, kein Server, kein Netz. Wer dort hinein darf, prüft Android auf beiden Seiten.
+  handySetzen((server: string, q: Record<string, unknown>) => (globalThis as unknown as { Capacitor: { Plugins: { PaListe: { fach: (o: unknown) => Promise<unknown> } } } }).Capacitor.Plugins.PaListe.fach({ server, ...q }));
   let db: Promise<IDBDatabase> | null = null, Z: Zustand = { rezepte: [], einkauf: {} }, merk = leer(), geladen: Promise<void> | null = null, laeuft: Promise<unknown> = Promise.resolve();
   const siegel: Record<string, string> = {}, auf = () => (db ||= merkOeffnen(DB, FACH).catch((e) => { db = null; throw e; }));
   const hol = async <T>(k: string) => (await merkZugriff(await auf(), FACH, "readonly", (o) => o.get(k))) as T | undefined;
@@ -53,9 +55,9 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
   const kern = kernAbgleich({ lager, siegel, arten: { liste: nurHaken }, sperre: "pa-einkaufsliste", server: (globalThis as { __paAbgleichServer?: string }).__paAbgleichServer, takt: (globalThis as { __paTakt?: number }).__paTakt,
     zustand: () => Z, setze: (z: Zustand) => { Z = z; }, schreibe: (dazu: Record<string, unknown>) => setzAlle({ ...dazu, stand: { Z, siegel: { ...siegel } } }), buchName: () => "", kopieName: (n: string) => n, gemeldet: () => {} } as never) as unknown as {
       jetzt: () => Promise<Roh>; laden: () => Promise<Roh>; lage: () => Roh; geaendert: () => void; beitreten: (z: string, n: string, f: (zahl: string) => Promise<boolean>) => Promise<Roh | null>; abbrechen: () => void; uebernehmen: (p: Angebot, n: string) => Promise<Roh>; beenden: (alle: boolean) => Promise<void> };
-  type Roh = { liste: { zuletzt: number; fehler: string; geraete: Array<{ name: string; ich: boolean }> } | null };
+  type Roh = { liste: { zuletzt: number; fehler: string; hier?: boolean; geraete: Array<{ name: string; ich: boolean }> } | null };
   const zeilen = async (): Promise<Zeile[]> => { const heft = (await hol<{ heft: Heft }>("abgleich:liste"))?.heft || {}; return zeilenAus(Z.einkauf as never, (id) => { const d = heft[id] || {}; return Number((d.t || d.n)?.[1]) || 0; }); };
-  const lage = async (): Promise<ListenLage> => { await laden(); const l = (await kern.laden()).liste; return l ? { an: true, zuletzt: l.zuletzt, fehler: l.fehler ? satz({ art: l.fehler }) : "", geraete: l.geraete.filter((g) => !g.ich).map((g) => g.name), offen: (await zeilen()).filter((z) => !z.ab).map(offenVon) } : { an: false, zuletzt: 0, fehler: "", geraete: [], offen: [] }; };
+  const lage = async (): Promise<ListenLage> => { await laden(); const l = (await kern.laden()).liste; return l ? { an: true, zuletzt: l.zuletzt, fehler: l.fehler ? (l.hier && l.fehler === "netz" ? "Mein Rezeptbuch ist auf diesem Handy gerade nicht zu erreichen." : satz({ art: l.fehler })) : "", hier: !!l.hier, geraete: l.geraete.filter((g) => !g.ich).map((g) => g.name), offen: (await zeilen()).filter((z) => !z.ab).map(offenVon) } : { an: false, zuletzt: 0, fehler: "", hier: false, geraete: [], offen: [] }; };
   const offenVon = (z: Zeile): Offen => { const eigen = z.schluessel.startsWith("eig:"); if (!eigen) { const t = mengeTeilen(z.menge); return { schluessel: z.schluessel, name: z.name, menge: z.menge, zahl: t.zahl, rest: t.einheit, eigen, text: z.menge, preis: "" }; } const t = teilen(z.name), v = zeigen(z.name); return { schluessel: z.schluessel, name: v.name, menge: v.menge, zahl: t.zahl, rest: t.name, eigen, text: z.name, preis: z.preis || "" }; };
   /** Nacheinander, auch wenn ein Bon und die Uhr zugleich kommen. */
   const reihe = <T>(tun: () => Promise<T>): Promise<T> => { const p = laeuft.then(tun, tun); laeuft = p.catch(() => {}); return p; };
