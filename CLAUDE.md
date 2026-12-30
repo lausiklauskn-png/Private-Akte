@@ -55,8 +55,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - Unter „Einkäufe“ ist jede offene Sache ein eigenes Feld, die Menge fett davor, ein Angebotspreis grau dahinter. **Ein Tipp auf das Feld hakt ab** (mit „Rückgängig“), der Stift daneben öffnet Zahl und Zutat in zwei Feldern (wie Mein Rezeptbuch ab 0.52.0), bei Zutaten aus einem Rezept nur die Zahl (leer = wieder rechnen); Enter, ✓ oder ein Tipp daneben übernimmt, mit „Rückgängig“ (`hbListeSache`, `aendern`/`aendernZurueck` in `src/einkaufsliste.ts`).
 - **⛔ Die Regel „von hier geht nur der Haken und Dazugeschriebenes hinaus“ gilt jetzt mit dem Zusatz: und was hier von Hand geändert wurde.** Nur Angefasstes gilt (`von`), alles andere bleibt, wie es im Heft steht, auch Dinge, die die Akte nicht kennt (`m: a: n: d:`).
-- „Mandarinen für 3,99 €“ wird Mandarinen mit Preis, getippt und gesprochen (`angebot.mjs` des Klons). Klon `rezeptbuch` @ `af2676c` (Kern 0.63.0), neu `einkauf-teile.mjs`, `angebot.mjs`. Im Rezeptbuch einzeln weggenommene Zutaten (`einkauf.raus`, `w:`) stehen auch hier nicht mehr da (`ohneRaus`); wegnehmen kann sie nur das Rezeptbuch. **Nachziehen nur mit `--nur` und der `auswahl` aus der Pin-Datei,** sonst kommt die ganze App herein. Datenschutzerklärung Abschnitt 6: „dazuschreibt oder ändert“.
-- Probe `liste-0977` 85 (GEGEN=6 → rot). Kein Gerät, nicht der echte Server.
+- „Mandarinen für 3,99 €“ wird Mandarinen mit Preis, getippt und gesprochen (`angebot.mjs` des Klons). Klon `rezeptbuch` @ `cf5ef5e` (Kern 0.64.0: „einmal Kartoffeln“ ist 1 Kartoffeln), neu `einkauf-teile.mjs`, `angebot.mjs`. Im Rezeptbuch einzeln weggenommene Zutaten (`einkauf.raus`, `w:`) stehen auch hier nicht mehr da (`ohneRaus`); wegnehmen kann sie nur das Rezeptbuch. **Nachziehen nur mit `--nur` und der `auswahl` aus der Pin-Datei,** sonst kommt die ganze App herein. Datenschutzerklärung Abschnitt 6: „dazuschreibt oder ändert“.
+- Probe `liste-0977` 86 (GEGEN=6 → rot). Kein Gerät, nicht der echte Server.
 
 ## Sicherung beim Verlassen, nie beim Öffnen (30.12.2026, HS-GELD; Klaus: „nicht wenn ich sie öffne und arbeiten will, sondern wenn ich sie schließe“) – für 0.9.81
 
