@@ -50,6 +50,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Beträge nachrechnen:** nur noch sichere Vorschläge sind vorausgewählt (`vorgewaehlt` im Klon), die Zeile auf der Startseite zählt nur sie. „Ersparnis“, „Schuldenstand“, „offene Forderung“ sind nie sicher (`NEBENBEI` in `src/betraege.ts`; fällt weg, wenn `NICHT_DER_BETRAG` im Klon sie kennt).
 - Probe `sicherung-weg-0981` 13 (GEGEN=1…4 → rot), `nachrechnen-0971` 26 (GEGEN=6), `leer-0980` D, H, K und `sicherung-ziel-0970` E verlassen die App jetzt (`tests/verlassen.cjs`). **Grenze:** Android gestellt, kein Gerät; wischt man die App ganz weg, bricht die Sicherung ab, die alte bleibt.
 
+## Text ändern: Feld wie die Seite (30.12.2026, HS-GELD; Baustein von HS-WPP) – für 0.9.81
+
+- **Baustein** `vendor/textkern/` @ Workflow PDF Pro `77a0c9a` (Fassung 2, DejaVu Sans dazu): Text, der als gewöhnliche Schrift hinter dem Seitenbild liegt, gilt als Textschicht, geändert wird das Bild. Schrift, Größe und Farbe am Scan gemessen, ein nicht gelesenes „€“ bleibt.
+- **Bedienung der Akte** (`feldSetzen` in `dokument-text.js`, Rechnung wie in `native/pro-text-aendern.js` von Workflow PDF Pro): Größe, Grundlinie und Breite des Felds kommen aus dem Baustein (`setzen`), bis dahin bleibt die Seite zu sehen (`wartet`). „Bild bleibt“ heißt „Nur Suchtext berichtigen“ und steht hinter „Aa“; solange es an ist, sagt es die Eingabe.
+- **Nicht übernommen:** der Hinweis bei Verträgen (hier bleibt das Original immer liegen, jede Änderung ist eine Fassung) und das Ausweichen der Meldung. Strg + Mausrad vergrößert schon seit 0.9.58.
+- Probe `text-aendern-0964` 57 (neu „feld“ und „verdeckt“; GEGEN=7, 8 → rot).
+
 ## Schrift in jedem Zustand lesbar (30.12.2026, HS-GELD; Gerätetest Klaus über HS-WPP) – für 0.9.81
 
 - Zwei Knöpfe waren unlesbar: „Endgültig leeren“ stand seit 0.9.44 rot auf rot (die Textfarbe `.rot` schlug den Knopf), „+ Termin“ im Kalender wurde unter der Maus und beim Tippen hell mit weißer Schrift. Das zweite kommt aus der Familienakte (`.mk-ansichten>button:hover`) und ist dort seit 2.28.152 behoben.
@@ -591,7 +598,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Werkzeug „Text“ in der Dokumentansicht** (`dokument-text.js`, `window.PADokText`): Zeile antippen, schreiben, ✓/Enter; ×/Esc verwirft, leer löscht die Zeile. Auch auf Scans (Zeilen aus der Texterkennung). Gerechnet wird im Baustein `vendor/textkern/` (byte-gleich mit Pin in
   `vendor/dokument/HERKUNFT.json`, nur über `tools/dokument-bausteine.mjs`, `--nur textkern`; 7 MB, vor allem Schriften, OFL, erst beim Gebrauch geladen): der alte Text kommt aus der Datei heraus, nicht unter eine Fläche. Geht es nicht einzeln, fragt die App und baut nur diese Seite als Bild neu auf.
 - **Das Original bleibt**, es entsteht wie beim Markieren eine neue Fassung; jede Änderung liegt sofort als Entwurf. Eine geänderte Seite bekommt in `D.keys` einen **neuen Schlüssel** (`textSetzen`): daran hängen Seitentext, Seitenbild, Container und „alles zurückgenommen“. Eine offene Zeile gilt beim
-  Speichern, Schließen, Teilen und Werkzeugwechsel als übernommen (`textFertig`). Fragen stehen in `#dok-frage`, Zurück beantwortet nur die Frage. „Bild bleibt“ gibt es nur, wenn die PDF selbst eine Textschicht hat.
+  Speichern, Schließen, Teilen und Werkzeugwechsel als übernommen (`textFertig`). Fragen stehen in `#dok-frage`, Zurück beantwortet nur die Frage. „Nur Suchtext berichtigen“ (bis 0.9.80 „Bild bleibt“) gibt es nur, wenn die PDF selbst eine Textschicht hat.
 - **Scan mit wenig echtem Text** (Stempel, eine geänderte Zeile): `knapp` in `dokument.js` liest dann die ganze Seite (Grenze wie `brauchtErkennung`), sonst wäre nach dem Wiederöffnen nur die geänderte Zeile da. **Ein Wort aus zwei Schriftstücken** („N“ + „achzahlung“) bleibt für Suche und Register ein Wort (`direktDahinter` in `src/text-lesen.ts`).
 - **Markier-Baustein in voller Fassung** (Farben am Wort, Notizzettel, schiefe Scans): ohne Umbau, neu `programm: 'Private Akte'` und `wahlGeaendert`.
 - **Schrift von Hand („Aa“):** gewählt ist, was der Baustein erkennt (am Scan erst beim Öffnen der Zeile, `schriftErkennen`); vier Schriften, fett, kursiv. Die Wahl gilt für die geänderten Wörter, bei gleichem Text für die ganze Zeile; zurückgestellt ist keine Änderung.
