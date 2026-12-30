@@ -48,7 +48,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Regeln:** `zweck` („akte-dokumente|private-akte“) nie ändern, er steht im Schlüssel; Private Akte und Familienakte mischen sich nie. Vor jeder Runde zuerst das Portemonnaie, damit ein Bon seine Buchung findet. **Ein Bon vom anderen Gerät wird hier nie gezählt und nie gefragt** (`fremd`, vermerkt als „dort“): sonst zählte ein dort herausgenommener Einkauf hier wieder mit.
 - „Akte leeren“ schaltet den Abgleich auf diesem Gerät aus, auf den anderen bleibt alles.
 - Datenschutzerklärung: Absatz in Abschnitt 6 von Klaus freigegeben 30.12.2026; dazu passend „Kurz gesagt“, Abschnitt 3 und 7 geändert (Klaus vorgelegt, Antwort abwarten).
-- Probe `briefe-0983` 25 (zwei Browser, echter Briefkasten; GEGEN=1…4 → rot), Fotos `docs/vorschau/briefe-0983/`. Kein Gerät, nicht der echte Server, große Mengen ungemessen.
+- Probe `briefe-0983` 26 (zwei Browser, echter Briefkasten; GEGEN=1…4 → rot), Fotos `docs/vorschau/briefe-0983/`. Kein Gerät, nicht der echte Server, große Mengen ungemessen.
 
 ## Fragen ans Portemonnaie (30.12.2026, HS-GELD; Klaus über HS-NEU: „wie viel Geld habe ich ausgegeben für … Autofahren … Verträge und Versicherungen? Dieses Jahr. Oder 2025 … dann wird es automatisch zusammengezogen“) – für 0.9.83
 
