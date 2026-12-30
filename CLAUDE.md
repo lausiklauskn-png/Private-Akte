@@ -41,6 +41,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Abgleich des Portemonnaies am echten Gerät bestätigt (Klaus 30.12.2026, Fassung 0.9.82)
+
+- Handy und Tablet, eigener Code, über seinen echten Server: verbunden, danach kam eine Buchung vom Handy von selbst nach rund zehn Sekunden am Tablet an. Hinweise weiter unten („kein Gerät, nicht der echte Server“) gelten dafür nicht mehr, wohl aber für alles andere: Briefe und Dokumente, Einkaufsliste, vier Ziffern, große Mengen, Windows.
+- **Lehre aus dem Einrichten:** kopiert wird auf der Serverseite die ganze Einladung samt Adresse; sie gehört in „Einladung“, nicht in „Adresse deines Servers“. Der Hauptcode wird nur auf der Serverseite gebraucht, nie in der App.
+
 ## Briefe und Dokumente über den Server (30.12.2026, HS-GELD; Klaus: „Es sollen auch die Dokumente synchronisiert werden“) – für 0.9.83
 
 - **Weg:** „Tresor & Sicherung“ › „Handy, Tablet und PC abgleichen“ › „Auch Briefe und Dokumente“, ab Werk aus, auf jedem Gerät eigens. Verbunden wird im Portemonnaie (dort führt „Auch Briefe und Dokumente ›“ hierher). Den Code für die Briefe gibt die App, er steht nur auf den Geräten.
