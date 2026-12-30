@@ -64,9 +64,14 @@ export function registerFremd(records: Satz[], heft: Heft): boolean {
 }
 /** Der jüngste Eintrag im Protokoll des Registers. Jedes Schreiben setzt einen neuen davor. */
 export const spurVon = (akte: unknown): string => String((akte as { auditLog?: Array<{ id?: string }> }).auditLog?.[0]?.id || "");
-/** Stammt dieses Register von dem Stand ab, den der letzte Abgleich gesehen hat? Kennt sein Protokoll die gemerkte Spur nicht, ist es ein früherer Stand (zurückgeholt, eingelesen) oder ein neu begonnenes.
+/** Stammt dieses Register von dem Stand ab, den der letzte Abgleich gesehen hat? Kennt sein Protokoll die gemerkte Spur nicht, ist es ein früherer Stand (zurückgeholt, eingelesen) oder ein neu begonnenes. Dasselbe gilt, wenn seither ein anderer Stand hereinkam.
  *  Die Nummer reicht dafür nicht: ein zurückgeholter Stand bekommt eine neue, höhere. Ohne gemerkte Spur (Fassungen bis 0.9.80) gelten nur Nummer und fehlende Buchungen. */
-export const spurFehlt = (akte: unknown, spur: string): boolean => !!spur && !((akte as { auditLog?: Array<{ id?: string }> }).auditLog || []).some((e) => e.id === spur);
+export function spurFehlt(akte: unknown, spur: string): boolean {
+  if (!spur) return false; const log = (akte as { auditLog?: Array<{ id?: string; action?: string }> }).auditLog || [], i = log.findIndex((e) => e.id === spur);
+  return i < 0 || log.slice(0, i).some((e) => EINGESPIELT.has(String(e.action)));
+}
+/** Danach wurde ein anderer Stand hereingeholt. Beim Zusammenführen kommt das Protokoll beider Seiten herein, vom Portemonnaie aber nur eine: die Spur kann dastehen, obwohl ihr Inhalt fehlt. */
+const EINGESPIELT = new Set(["Stand zurückgeholt", "Backup eingelesen", "Backup zusammengeführt", "Paket eingelesen", "Abgleich mit der Festplatte"]);
 type Hilfe = { akte: { records: Satz[]; relations: Bezug[] }; buch: Buch; jetzt: string; neu: (art: "payment" | "object", data: Record<string, unknown>, source: string) => Satz; verknuepfen: (von: string, dok: string, wort: string) => void };
 /** Das zusammengeführte Heft in das Register dieses Geräts. Angefasst wird nur, was abweicht. Gibt die neu dazugekommenen Buchungen zurück. */
 export function anwenden({ akte, buch, jetzt, neu, verknuepfen }: Hilfe, heft: Heft, flach: Flach): string[] {
