@@ -56,7 +56,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Aufteilung:** `src/haushalt/frage.ts` rechnet (Zeitraum, Themen, Summe; ohne App-Namen), `H().frage`/`verwandt` in `src/haushalt.ts`, `hbFragen`/`hbAntwort` in `haushalt.js`. Gezählt wird ein Fach, ein bekanntes Thema (Tanken, Versicherungen, Reparaturen, Gemüse …) oder das Wort selbst, bei Bons je Artikel; nichts doppelt.
 - **⛔ Regeln:** Mitgezählt wird nur Sicheres. Was ähnlich heißt („Milchschokolade“ bei „Milch“) oder dem Sinn nach passt, steht unter „Vielleicht auch“ und zählt erst nach einem Tipp. **Das Sprachmodell wird dafür nie geladen** („Automatisch will ich nicht jedes Mal 130 Megabyte laden“): liegt es für die Suche der Akte schon da, hilft es mit (`naeheZu` in `src/tresor.ts`), sonst fehlen nur diese Vorschläge.
 - **Einkaufsliste:** nach dem Abhaken rückt die nächste Sache unter den Finger; Tipps auf die Liste gelten darum erst nach 0,45 s wieder (`hbListeRuhe`).
-- Proben `frage-rechnen` 86 (GEGEN=1…3 → rot), `frage-0983` 48 (Sprache und Sprachmodell gestellt; GEGEN=1…3 → rot), Fotos `docs/vorschau/frage-0983/`. Kein Gerät, nicht mit dem echten Sprachmodell.
+- **⛔ Ein nicht verstandener Zeitraum ergibt nie eine Summe** (Fund HS-WPP: „letzte 3 Monate“ bei Versicherungen zeigte still das ganze Jahr). `zeitLesen` liest jede Angabe einzeln (Tag, Monat, Quartal, Halbjahr, Jahr, letzte n …, seit, bis, vor, nach, zwischen, von … bis, „2024 und 2025“); bleibt ein Zeitwort oder eine Zahl übrig oder liegen zwei Angaben nicht aneinander, gilt `unklar`: die App fragt „Welcher soll es sein?“. Wer ein neues Zeitwort findet, trägt es in `ZEITWORT` ein, auch wenn es noch nicht gelesen wird.
+- Namen, die nur so klingen („Jet Set Mode“ bei Tanken), stehen unter „Vielleicht auch“ (`vage` am Thema).
+- Proben `frage-rechnen` 134 (GEGEN=1…5 → rot), `frage-0983` 54 (Sprache und Sprachmodell gestellt; GEGEN=1…4 → rot), Fotos `docs/vorschau/frage-0983/`. Kein Gerät, nicht mit dem echten Sprachmodell.
 
 ## Verbinden ersetzt kein Haushaltsbuch ohne Frage (30.12.2026, HS-GELD; Frage von HS-NEU) – für 0.9.83
 

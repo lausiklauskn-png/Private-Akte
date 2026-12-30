@@ -24,7 +24,7 @@ jobs:
       - name: Betragskern des Organizers (kein Betrag verliert seinen Tausender)
         run: node klone/datei-organizer/scripts/run-betragskern-tests.mjs
       - name: Haushaltsbuch rechnet richtig (Stände, Doppeltes, Regelmäßiges, Bons), samt Gegenproben
-        run: node tests/haushalt-rechnen.mjs && node tests/gegenprobe.mjs haushalt-rechnen 1 2 3 4 && node tests/frage-rechnen.mjs && node tests/gegenprobe.mjs frage-rechnen 1 2 3 && node tests/einkauf-rechnen.mjs && node tests/gegenprobe.mjs einkauf-rechnen 1 2 3 4 5 6
+        run: node tests/haushalt-rechnen.mjs && node tests/gegenprobe.mjs haushalt-rechnen 1 2 3 4 && node tests/frage-rechnen.mjs && node tests/gegenprobe.mjs frage-rechnen 1 2 3 4 5 && node tests/einkauf-rechnen.mjs && node tests/gegenprobe.mjs einkauf-rechnen 1 2 3 4 5 6
       - name: Handy und Tablet abgleichen – Feld für Feld das Jüngere, eine Zahlung zählt einmal, samt Gegenproben
         run: node tests/gleich-rechnen.mjs && node tests/gegenprobe.mjs gleich-rechnen 1 2 3 4 5 6 7 8 && node tests/abgleich-server-0975.mjs && node tests/gegenprobe.mjs abgleich-server-0975 1 2 3
       - name: Bon und Einkaufsliste – was hakt sich von selbst ab, was wird gefragt, samt Gegenproben
@@ -225,7 +225,7 @@ jobs:
           node tests/gegenprobe.mjs rettung-wartet-0980 1 2 || s=1
           node tests/gegenprobe.mjs portemonnaie-schmal-0975 1 || s=1
           node tests/gegenprobe.mjs portemonnaie-ruhig-0979 1 2 3 || s=1
-          node tests/gegenprobe.mjs frage-0983 1 2 3 || s=1
+          node tests/gegenprobe.mjs frage-0983 1 2 3 4 || s=1
           node tests/gegenprobe.mjs briefe-0983 1 2 3 4 5 || s=1
           exit $s
       - name: Dokumente
