@@ -499,7 +499,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .stapelleiste:has([data-a=betraege-gelesen]){flex-wrap:wrap}.stapelleiste:has([data-a=betraege-gelesen])>span{flex:1 1 200px}
 .nachr b{font-weight:700}.nachr-neu{color:var(--teal)}.ordzeile .nachr-stelle{overflow-wrap:anywhere}
 .zb-tipp{font:inherit;color:var(--teal);font-weight:600;background:var(--tealsoft);border:0;border-radius:6px;padding:3px 6px;cursor:pointer}.zb-tipp[data-an]{background:var(--teal);color:#fff}
-.rot{color:#c0392b}
+:where(:not(.knopf)).rot{color:#c0392b}
 .elistekopf{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;min-width:0}
 .elistekopf .epfeil{width:16px;display:inline-flex}.elistekopf .epfeil .icon{transition:transform .15s}.elistekopf[aria-expanded=true] .epfeil .icon{transform:rotate(90deg)}
 @media (min-width:901px){.eexplorer.beidezu{align-items:start}}

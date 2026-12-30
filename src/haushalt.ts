@@ -19,10 +19,12 @@ import type { BonAnsicht } from "./text-lesen.ts";
 import { merkOeffnen, merkZugriff } from "./merk-db.ts";
 import { istFrei, RUHE, wennFrei } from "./rettung.ts";
 export const BONS_DB = "PrivateAkteBons1";
+/** Zuletzt vergebene Nummer eines gemerkten Fotos: zwei auf einmal gewählte bekamen bis 0.9.80 selten (1 von 1000) dieselbe, das zweite überschrieb das erste. `add` überschreibt nie, auch nicht aus einem zweiten Fenster. */
+let bonNr = 0;
 import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
 import { merken as heftMerken, mischen, zwillinge, type Heft } from "./haushalt/gleich.ts";
-import { aendertHier, anwenden, flachAus, gidFehlt, gidSetzen, neuanfangZurueck, neueGid, registerFremd } from "./haushalt/gleich-akte.ts";
+import { aendertHier, anwenden, flachAus, gidFehlt, gidSetzen, neuanfangZurueck, neueGid, registerFremd, spurFehlt, spurVon } from "./haushalt/gleich-akte.ts";
 
 type Satz = { id: string; recordType: string; status: string; createdAt: string; updatedAt: string; source?: string | null; data: Record<string, unknown> };
 type Bezug = { id: string; fromType: string; fromId: string; toType: string; toId: string; relationType: string; source: string | null; notes: string | null; createdAt: string };
@@ -435,7 +437,8 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     artikelRest, stueckpreis, artikelSchluessel,
     /** Bon aus dem Portemonnaie ablegen; dieselbe Datei liegt nur einmal in der Akte. */
     /** Fotografiert, aber noch nicht erledigt: das Foto wartet hier, bis der Bon gezählt, abgelegt oder verworfen ist. Geht das Merken nicht (Speicher voll), wird trotzdem gelesen. */
-    async bonMerken(f: File): Promise<number> { const id = Date.now() * 1000 + Math.floor(Math.random() * 1000), db = await merkOeffnen(BONS_DB, "bon"); try { await merkZugriff(db, "bon", "readwrite", (x) => x.put(f, id)); return id; } finally { db.close(); } },
+    async bonMerken(f: File): Promise<number> { const db = await merkOeffnen(BONS_DB, "bon"); try {
+      for (let mal = 0; ; mal++) { const id = bonNr = Math.max(bonNr + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000)); try { await merkZugriff(db, "bon", "readwrite", (x) => x.add(f, id)); return id; } catch (e) { if (mal > 3) throw e; } } } finally { db.close(); } },
     async bonVergessen(id: number | null): Promise<void> { if (id == null) return; const db = await merkOeffnen(BONS_DB, "bon"); try { await merkZugriff(db, "bon", "readwrite", (x) => x.delete(id)); } catch { /* wird beim nächsten Öffnen noch einmal gelesen und dann gefragt */ } finally { db.close(); } },
     /** Endete die App genau zwischen Zählen und Streichen, liegt das Foto noch da, ist aber erledigt. */
     bonErledigt: (l: Lesung, id: number) => !!l.buch.gesehen[fotoMarke(id)],
@@ -447,19 +450,21 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     // ---------- Handy und Tablet abgleichen (0.9.75; Netz und Schlüssel in src/abgleich.ts) ----------
     /** Eine Runde: was hier geändert wurde, bekommt seine Zeit; was die anderen Geräte haben, kommt dazu; das Ergebnis geht in einem Schreiben ins Register. Geschrieben wird nur, wenn sich hier etwas ändert.
      *  `erst`: dieses Gerät kommt gerade dazu – bei Fächern und Gelerntem gilt im Zweifel das andere. */
-    async abgleichen(heft: Heft, geraet: string, fern: Heft[], erst = false, leeren = false, stand = 0): Promise<{ heft: Heft; neu: number; anders: boolean; stand: number }> {
+    async abgleichen(heft: Heft, geraet: string, fern: Heft[], erst = false, leeren = false, stand = 0, spur = ""): Promise<{ heft: Heft; neu: number; anders: boolean; stand: number; spur: string }> {
       // Ein älteres Register als beim letzten Mal (aus einer Registersicherung zurückgeholt): seine alten Werte sind keine neuen Änderungen, es holt nur auf
       const rechnen = (akte: Akte, buch: Buch, alt: boolean) => { const h = structuredClone(heft), flach = flachAus(akte.records, akte.relations, buch, h, geraet), jetzt = Date.now(), zeit = new Map(akte.records.filter((r) => r.data.gid).map((r) => [`${r.recordType === "payment" ? "z" : "k"}:${r.data.gid}`, Date.parse(r.updatedAt) || jetzt])), buchZeit = Date.parse(akte.records.find((r) => r.id === buch.id)?.updatedAt || "") || jetzt;
         heftMerken(h, alt ? Object.fromEntries(Object.entries(flach).filter(([id]) => !heft[id])) : flach, geraet, (id) => Math.min(jetzt, zeit.get(id) ?? (erst ? 1 : buchZeit))); for (const f of fern) mischen(h, f); zwillinge(h, geraet, jetzt); return { h, flach }; };
+      const alt = (a: Akte, nr: number) => nr < stand || spurFehlt(a, spur) || registerFremd(a.records, heft);
       const { akte: roh, revision } = await akteFuerAbgleich(await browserVault()), akte = roh as unknown as Akte;
-      if (!leeren && !gidFehlt(akte.records)) { const buch = buchAus(akte.records), { h, flach } = rechnen(akte, buch, revision < stand || registerFremd(akte.records, heft)); if (!aendertHier(akte as never, buch, h, flach)) return { heft: h, neu: 0, anders: false, stand: revision }; }
-      return schreiben(fern.length ? "Mit dem anderen Gerät abgeglichen" : "Für den Abgleich vorbereitet", (x) => {
+      if (!leeren && !gidFehlt(akte.records)) { const buch = buchAus(akte.records), { h, flach } = rechnen(akte, buch, alt(akte, revision)); if (!aendertHier(akte as never, buch, h, flach)) return { heft: h, neu: 0, anders: false, stand: revision, spur: spurVon(akte) }; }
+      const erg = await schreiben(fern.length ? "Mit dem anderen Gerät abgeglichen" : "Für den Abgleich vorbereitet", (x) => {
         if (leeren) leerMachen(x); // in demselben Schreiben: das eigene Buch ist nie weg, ohne dass das andere schon dasteht
-        gidSetzen(x.akte, x.buch); const { h, flach } = rechnen(x.akte, x.buch, revision < stand || registerFremd(x.akte.records, heft)), frisch = anwenden(x as never, h, flach);
+        gidSetzen(x.akte, x.buch); const { h, flach } = rechnen(x.akte, x.buch, alt(x.akte, revision)), frisch = anwenden(x as never, h, flach);
         // „Wie bezahlt?“ zu einem Bon hier: das andere Gerät hat die Zahlung inzwischen gemeldet
         for (const [k, f] of Object.entries(x.buch.offen)) { if (x.buch.gesehen[k] || f.bon.cent === null || !f.bon.tag || f.bon.rueckgabe || f.bon.zahlart === "bar" || f.bon.zahlart === "gemischt") continue; const da = x.buchungen().filter((b) => b.meldung && !mitBon(b) && b.cent < 0), m = zurMeldung({ cent: f.bon.cent, laden: f.titel, tag: f.bon.tag }, da.map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` }))), y = da.find((b) => b.id === m.id); if (y) zaehlen(x, k, { cent: -f.bon.cent, wo: y.wo, titel: f.titel, am: f.bon.tag }); }
         return { heft: h, neu: frisch.length, anders: true, stand: revision + 1 }; // so steht das Register nach diesem Schreiben
       });
+      return { ...erg, spur: spurVon((await akteFuerAbgleich(await browserVault())).akte) }; // erst das Schreiben setzt seinen Eintrag
     },
     // ---------- Neu anfangen, hinaus ----------
     /** Leert Buchungen, Stände und Regelmäßiges. Fächer und Gelerntes bleiben, Bons und Auszüge bleiben in der Akte. Gibt zurück, was für „Rückgängig“ nötig ist. */

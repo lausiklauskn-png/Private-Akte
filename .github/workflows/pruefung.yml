@@ -97,7 +97,7 @@ jobs:
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
         run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bon-foto-0980.cjs && node tests/bon-pruefen-0980.cjs && node tests/bon-lang-0980.cjs && node tests/bon-neustart-0980.cjs && node tests/arbeitszeichen-0980.cjs && node tests/monat-0980.cjs && node tests/konten-0980.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs && node tests/portemonnaie-ruhig-0979.cjs
       - name: Handy und Tablet abgleichen – zwei Browser über den echten Briefkasten, hinaus geht nur Verschlüsseltes
-        run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs && node tests/leer-abgleich-0980.cjs && node tests/rettung-wartet-0980.cjs
+        run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs && node tests/leer-abgleich-0980.cjs && node tests/zurueckgeholt-0981.cjs && node tests/rettung-wartet-0980.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
       - name: Text lesen – jede Seite, Datei unverändert
@@ -220,6 +220,7 @@ jobs:
           node tests/gegenprobe.mjs liste-direkt-0978 1 2 || s=1
           node tests/gegenprobe.mjs eigener-code-0977 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs leer-abgleich-0980 1 || s=1
+          node tests/gegenprobe.mjs zurueckgeholt-0981 1 2 || s=1
           node tests/gegenprobe.mjs rettung-wartet-0980 1 2 || s=1
           node tests/gegenprobe.mjs portemonnaie-schmal-0975 1 || s=1
           node tests/gegenprobe.mjs portemonnaie-ruhig-0979 1 2 3 || s=1
@@ -235,7 +236,7 @@ jobs:
           node tests/gegenprobe.mjs striche-nachtrag-0963 1 2 3 || s=1
           node tests/gegenprobe.mjs verlust-0958 1 || s=1
           node tests/gegenprobe.mjs text-lesen-0964 1 2 3 4 || s=1
-          node tests/gegenprobe.mjs text-aendern-0964 1 2 3 4 5 6 || s=1
+          node tests/gegenprobe.mjs text-aendern-0964 1 2 3 4 5 6 7 8 9 10 || s=1
           node tests/gegenprobe.mjs uebersetzen-maske-0964 1 2 3 || s=1
           node tests/gegenprobe.mjs titel-schema-0967 1 2 || s=1
           exit $s
@@ -246,7 +247,7 @@ jobs:
           node tests/betraege-0971.cjs || s=1
           node tests/nachrechnen-0971.cjs || s=1
           node tests/gegenprobe.mjs betraege-0971 1 2 3 4 || s=1
-          node tests/gegenprobe.mjs nachrechnen-0971 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs nachrechnen-0971 1 2 3 4 5 6 || s=1
           exit $s
       - name: Akten wie im Explorer (0.9.72), Probe und Gegenproben
         if: matrix.teil == 'akten'
@@ -262,12 +263,16 @@ jobs:
           node tests/seiten-0972.cjs || s=1
           node tests/gegenprobe.mjs seiten-0972 1 2 3 4 5 6 7 8 9 10 11 12 || s=1
           exit $s
-      - name: Kalender holen (0.9.62; seit 0.9.72 im Lauf), Probe und Gegenproben
+      - name: Kalender holen (0.9.62; seit 0.9.72 im Lauf), Schrift in jedem Zustand lesbar, Sicherung beim Verlassen (0.9.81), Proben und Gegenproben
         if: matrix.teil == 'kalender'
         run: |
           s=0
           node tests/kalender-serie-0962.cjs || s=1
           node tests/gegenprobe.mjs kalender-serie-0962 1 2 3 || s=1
+          node tests/kontrast-0981.cjs || s=1
+          node tests/gegenprobe.mjs kontrast-0981 1 2 || s=1
+          node tests/sicherung-weg-0981.cjs || s=1
+          node tests/gegenprobe.mjs sicherung-weg-0981 1 2 3 4 || s=1
           exit $s
       - name: Ablegen, Startseite, Suche (0.9.70), Proben und Gegenproben
         if: matrix.teil == 'ablegen'

@@ -23,7 +23,7 @@ const GEGEN = process.env.GEGEN || '';
   // A1: Speicher nur nicht eingesteckt → ruhiger Hinweis auf der Karte, keine rote Meldung, Pille nicht rot
   const stell = (letzte, zweit, gelungen) => p.evaluate(async ([letzte, zweit, gelungen]) => { const k = window.PrivateAkteTresor.kopie; k.kann = () => true;
     k.lesen = async () => ({ name: 'USB-Stick', letzte, letzteGelungen: gelungen, geraet: null, angelegt: new Date(Date.now() - 2 * 864e5).toISOString() });
-    k.sichern = async () => ({ zweit, geraet: { ok: true, entfernt: 0 } }); kopieAuto(); await new Promise(r => setTimeout(r, 600)); }, [letzte, zweit, gelungen]);
+    k.sichern = async () => ({ zweit, geraet: { ok: true, entfernt: 0 } }); sichernZeigen(true).catch(() => {}); await new Promise(r => setTimeout(r, 600)); }, [letzte, zweit, gelungen]);
   const jetzt = new Date().toISOString(), gestern = { ok: true, zeit: new Date(Date.now() - 864e5).toISOString(), ordner: 'x', fingerabdruck: 'f' };
   await stell({ ok: false, grund: 'nicht erreichbar', zeit: jetzt, ordner: '', fingerabdruck: 'f', nichtErreichbar: true }, { ok: false, entfernt: 0, grund: 'nicht erreichbar', nichtErreichbar: true }, gestern);
   const m = p.locator('#kopie-meldung');
