@@ -19,6 +19,8 @@ import type { BonAnsicht } from "./text-lesen.ts";
 import { merkOeffnen, merkZugriff } from "./merk-db.ts";
 import { istFrei, RUHE, wennFrei } from "./rettung.ts";
 export const BONS_DB = "PrivateAkteBons1";
+/** Zuletzt vergebene Nummer eines gemerkten Fotos: zwei auf einmal gewählte bekamen bis 0.9.80 selten (1 von 1000) dieselbe, das zweite überschrieb das erste. `add` überschreibt nie, auch nicht aus einem zweiten Fenster. */
+let bonNr = 0;
 import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
 import { merken as heftMerken, mischen, zwillinge, type Heft } from "./haushalt/gleich.ts";
@@ -435,7 +437,8 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     artikelRest, stueckpreis, artikelSchluessel,
     /** Bon aus dem Portemonnaie ablegen; dieselbe Datei liegt nur einmal in der Akte. */
     /** Fotografiert, aber noch nicht erledigt: das Foto wartet hier, bis der Bon gezählt, abgelegt oder verworfen ist. Geht das Merken nicht (Speicher voll), wird trotzdem gelesen. */
-    async bonMerken(f: File): Promise<number> { const id = Date.now() * 1000 + Math.floor(Math.random() * 1000), db = await merkOeffnen(BONS_DB, "bon"); try { await merkZugriff(db, "bon", "readwrite", (x) => x.put(f, id)); return id; } finally { db.close(); } },
+    async bonMerken(f: File): Promise<number> { const db = await merkOeffnen(BONS_DB, "bon"); try {
+      for (let mal = 0; ; mal++) { const id = bonNr = Math.max(bonNr + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000)); try { await merkZugriff(db, "bon", "readwrite", (x) => x.add(f, id)); return id; } catch (e) { if (mal > 3) throw e; } } } finally { db.close(); } },
     async bonVergessen(id: number | null): Promise<void> { if (id == null) return; const db = await merkOeffnen(BONS_DB, "bon"); try { await merkZugriff(db, "bon", "readwrite", (x) => x.delete(id)); } catch { /* wird beim nächsten Öffnen noch einmal gelesen und dann gefragt */ } finally { db.close(); } },
     /** Endete die App genau zwischen Zählen und Streichen, liegt das Foto noch da, ist aber erledigt. */
     bonErledigt: (l: Lesung, id: number) => !!l.buch.gesehen[fotoMarke(id)],
