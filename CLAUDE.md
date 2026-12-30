@@ -41,6 +41,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Verbinden ersetzt kein Haushaltsbuch ohne Frage (30.12.2026, HS-GELD; Frage von HS-NEU) – für 0.9.83
+
+- **Bis 0.9.82** stand beim Verbinden mit einem anderen Gerät nur ein Satz im Formular; Buchungen und Konten wurden archiviert, Regelmäßiges und eingegebene Stände standen danach nur noch in den Registersicherungen, einen Weg zurück gab es nicht.
+- **Jetzt:** eigene Frage mit der Zahl der Buchungen (`hbErsetzen`, ein Ja gilt, bis die Karte zu ist); das alte Buch bleibt als Ganzes im Haushaltsbuch liegen (`vorher`, höchstens drei, das jüngste vorn). „Früheres zurückholen“ steht in derselben Karte: der Abgleich endet auf diesem Gerät, das alte Buch gilt wieder, das jetzige liegt an seiner Stelle (`vorherHolen`).
+- **⛔ Regeln:** `vorher` geht nie ins Heft und nie zum Server. Verweise darin stehen mit `gid`, die Nummern des Registers ändern sich beim Einlesen in eine andere Akte. Aufgehoben wird nur, wenn etwas verloren ginge. Gelerntes, eigene Namen und Firma kommen beim Zurückholen aus beiden Büchern zusammen.
+- Probe `frueheres-buch-0983` 25 (zwei Browser, echter Briefkasten; GEGEN=1…3 → rot), `gleich-rechnen` 183. Kein Gerät, nicht der echte Server.
+
 ## Ordner je Firma, Bank oder Kennzeichen, von selbst (30.12.2026, HS-GELD; Klaus: „Aber es kommt nicht zu Verwechslungen, ne? Mit den Mappen“, „Das ist okay so. Mit Anna.“) – für 0.9.82 (Code 172)
 
 - **Baum unter „Akten“:** Person › Gruppe (Bank & Kredite, Fahrzeuge …) › Firma, Bank oder Kennzeichen › Art, daneben unter derselben Person „Eigene Mappen“. Ersetzt Person › Bereich › Art; „Deine Unterlagen“ auf der Startseite ordnet weiter nach Bereich.

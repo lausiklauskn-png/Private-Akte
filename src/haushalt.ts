@@ -24,7 +24,7 @@ let bonNr = 0;
 import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
 import { merken as heftMerken, mischen, zwillinge, type Heft } from "./haushalt/gleich.ts";
-import { aendertHier, anwenden, flachAus, gidFehlt, gidSetzen, neuanfangZurueck, neueGid, registerFremd, spurFehlt, spurVon } from "./haushalt/gleich-akte.ts";
+import { aendertHier, anwenden, buchAufheben, buchBild, buchHolen, flachAus, gidFehlt, gidSetzen, neuanfangZurueck, neueGid, registerFremd, spurFehlt, spurVon, type Vorher } from "./haushalt/gleich-akte.ts";
 
 type Satz = { id: string; recordType: string; status: string; createdAt: string; updatedAt: string; source?: string | null; data: Record<string, unknown> };
 type Bezug = { id: string; fromType: string; fromId: string; toType: string; toId: string; relationType: string; source: string | null; notes: string | null; createdAt: string };
@@ -32,7 +32,8 @@ type Akte = { records: Satz[]; relations: Bezug[]; sequences: never };
 export type Buch = { id: string | null; faecher: Fach[]; gelernt: Record<string, string>; regelmaessig: Regel[]; weg: string[]; anker: Record<string, Anker[]>; start: { am: string; zeit: string } | null; gesehen: Record<string, string>;
   /** Gelesene Bons, zu denen noch eine Frage offen ist (0.9.70). Schlüssel: Unterlage, im Stapel „Unterlage#Nummer“. */ offen: Record<string, Offen>; /** So nennt der Nutzer eine Ware: Name vom Bon → sein Name */ namen: Record<string, string>;
   /** Bon und Einkaufsliste (0.9.77): „Name auf dem Bon|Zeile der Liste“ → ja oder nein */ liste: Record<string, string>;
-  /** Privat und Firma (0.9.80): `an` = 1, wenn getrennt wird; `w:<Ware>` = 1, was beim letzten Mal Firma war */ firma: Record<string, string> };
+  /** Privat und Firma (0.9.80): `an` = 1, wenn getrennt wird; `w:<Ware>` = 1, was beim letzten Mal Firma war */ firma: Record<string, string>;
+  /** Haushaltsbücher, die beim Verbinden ersetzt wurden, das jüngste vorn (0.9.83) */ vorher?: Vorher[] };
 type Offen = { bon: Bon; titel: string; grund: string; artikel: Artikel[]; seite: number; teil?: number };
 type KontoKurz = { id: string; bank: string; name: string; iban: string; anfangCent: number; anfangAm: string; /** Endnummern der Karten, die auf dieses Konto gehen */ karten?: string[] };
 type Zeile = { valuta: string; buchung?: string; betragCent: number; richtung: string; zweck: string; gegen: string };
@@ -57,9 +58,9 @@ const lebt = (r: Satz) => r.status !== "archiviert";
 function buchAus(records: Satz[]): Buch {
   const r = records.find((x) => x.recordType === "object" && lebt(x) && x.data.haushaltsbuch), b = leeresBuch(); if (!r) return b;
   const d = structuredClone(r.data) as Partial<Buch>;
-  return { id: r.id, faecher: Array.isArray(d.faecher) && d.faecher.length ? d.faecher : b.faecher, gelernt: d.gelernt || {}, regelmaessig: d.regelmaessig || [], weg: d.weg || [], anker: d.anker || {}, start: d.start || null, gesehen: d.gesehen || {}, offen: d.offen || {}, namen: d.namen || {}, liste: d.liste || {}, firma: d.firma || {} };
+  return { id: r.id, faecher: Array.isArray(d.faecher) && d.faecher.length ? d.faecher : b.faecher, gelernt: d.gelernt || {}, regelmaessig: d.regelmaessig || [], weg: d.weg || [], anker: d.anker || {}, start: d.start || null, gesehen: d.gesehen || {}, offen: d.offen || {}, namen: d.namen || {}, liste: d.liste || {}, firma: d.firma || {}, ...(d.vorher?.length ? { vorher: d.vorher } : {}) };
 }
-const buchDaten = (b: Buch) => ({ title: "Haushaltsbuch", haushaltsbuch: true, faecher: b.faecher, gelernt: b.gelernt, regelmaessig: b.regelmaessig, weg: b.weg, anker: b.anker, start: b.start, gesehen: b.gesehen, offen: b.offen, namen: b.namen, ...(Object.keys(b.liste).length ? { liste: b.liste } : {}), ...(Object.keys(b.firma).length ? { firma: b.firma } : {}) });
+const buchDaten = (b: Buch) => ({ title: "Haushaltsbuch", haushaltsbuch: true, faecher: b.faecher, gelernt: b.gelernt, regelmaessig: b.regelmaessig, weg: b.weg, anker: b.anker, start: b.start, gesehen: b.gesehen, offen: b.offen, namen: b.namen, ...(Object.keys(b.liste).length ? { liste: b.liste } : {}), ...(Object.keys(b.firma).length ? { firma: b.firma } : {}), ...(b.vorher?.length ? { vorher: b.vorher } : {}) });
 /** Buchung mit dem, was auf dem Bon stand. `teil`/`seite`: der wievielte Bon in einem Stapel. */
 export type Einkauf = Buchung & { artikel?: Artikel[]; seite?: number; teil?: number; /** von der Bank-App gemeldet */ meldung?: boolean; /** Der Bon liegt auf dem anderen Gerät */ bonFern?: boolean; /** von Hand mit dem Papier verglichen */ geprueft?: boolean; /** ganze Ausgabe für die Firma, wenn sie keine Artikel hat */ firma?: boolean; /** verbindet beide Hälften einer Umbuchung */ paar?: string };
 /** Zu welchem Konto gehört die Karte auf dem Bon? Bei einem einzigen Konto immer dieses. */
@@ -458,10 +459,11 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       const { akte: roh, revision } = await akteFuerAbgleich(await browserVault()), akte = roh as unknown as Akte;
       if (!leeren && !gidFehlt(akte.records)) { const buch = buchAus(akte.records), { h, flach } = rechnen(akte, buch, alt(akte, revision)); if (!aendertHier(akte as never, buch, h, flach)) return { heft: h, neu: 0, anders: false, stand: revision, spur: spurVon(akte) }; }
       const erg = await schreiben(fern.length ? "Mit dem anderen Gerät abgeglichen" : "Für den Abgleich vorbereitet", (x) => {
-        if (leeren) leerMachen(x); // in demselben Schreiben: das eigene Buch ist nie weg, ohne dass das andere schon dasteht
+        const eigenes = leeren ? (gidSetzen(x.akte, x.buch), buchBild(x.akte.records, x.buch)) : null; if (leeren) leerMachen(x); // in demselben Schreiben: das eigene Buch ist nie weg, ohne dass das andere schon dasteht
         gidSetzen(x.akte, x.buch); const { h, flach } = rechnen(x.akte, x.buch, alt(x.akte, revision)), frisch = anwenden(x as never, h, flach);
         // „Wie bezahlt?“ zu einem Bon hier: das andere Gerät hat die Zahlung inzwischen gemeldet
         for (const [k, f] of Object.entries(x.buch.offen)) { if (x.buch.gesehen[k] || f.bon.cent === null || !f.bon.tag || f.bon.rueckgabe || f.bon.zahlart === "bar" || f.bon.zahlart === "gemischt") continue; const da = x.buchungen().filter((b) => b.meldung && !mitBon(b) && b.cent < 0), m = zurMeldung({ cent: f.bon.cent, laden: f.titel, tag: f.bon.tag }, da.map((b) => ({ id: b.id, am: b.am, cent: b.cent, name: `${b.titel} ${b.gegen}` }))), y = da.find((b) => b.id === m.id); if (y) zaehlen(x, k, { cent: -f.bon.cent, wo: y.wo, titel: f.titel, am: f.bon.tag }); }
+        if (eigenes) buchAufheben(x.akte.records, x.buch, eigenes, x.jetzt);
         return { heft: h, neu: frisch.length, anders: true, stand: revision + 1 }; // so steht das Register nach diesem Schreiben
       });
       return { ...erg, spur: spurVon((await akteFuerAbgleich(await browserVault())).akte) }; // erst das Schreiben setzt seinen Eintrag
@@ -470,6 +472,9 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
     /** Leert Buchungen, Stände und Regelmäßiges. Fächer und Gelerntes bleiben, Bons und Auszüge bleiben in der Akte. Gibt zurück, was für „Rückgängig“ nötig ist. */
     neuAnfangen: () => schreiben("Portemonnaie neu angefangen", leerMachen),
     neuAnfangenZurueck: (z: { ids: string[]; alt: Pick<Buch, "regelmaessig" | "weg" | "anker" | "start" | "gesehen" | "offen"> }) => schreiben("Neuanfang zurückgenommen", ({ akte, buch, jetzt }) => { for (const r of akte.records) if (z.ids.includes(r.id)) { r.status = "aktiv"; r.updatedAt = jetzt; } neuanfangZurueck(buch as never, z.alt as never); }),
+    /** Das Haushaltsbuch, das beim Verbinden ersetzt wurde, gilt wieder; das jetzige liegt danach an seiner Stelle. Nur ohne laufenden Abgleich, sonst ginge es zum anderen Gerät. Gibt die Zahl der Buchungen zurück. */
+    vorherHolen: () => schreiben("Früheres Haushaltsbuch zurückgeholt", (x) => { const [v, ...rest] = x.buch.vorher || []; if (!v) throw new Error("Hier liegt kein früheres Haushaltsbuch."); gidSetzen(x.akte, x.buch); const jetziges = buchBild(x.akte.records, x.buch); x.buch.vorher = rest; leerMachen(x);
+      const n = buchHolen(x.akte.records, x.buch, v, x.jetzt); buchAufheben(x.akte.records, x.buch, jetziges, x.jetzt); return n; }),
     /** Kennung je Buchung, auf allen Geräten dieselbe. Geschrieben wird nur, wenn eine fehlt. */
     async gids(): Promise<Record<string, string>> {
       const lies = async () => (await akteFuerAbgleich(await browserVault())).akte as unknown as Akte; let a = await lies(); if (gidFehlt(a.records)) { await schreiben("Kennungen vergeben", ({ akte, buch }) => gidSetzen(akte, buch)); a = await lies(); }
