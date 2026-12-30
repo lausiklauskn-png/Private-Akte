@@ -2345,4 +2345,5 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
   einfach weiterbauen“; ersetzt „erst als Vorschau zeigen, Klaus sagt Ja“). **Veröffentlichen ohne Klaus' Wort** (Klaus 03.12.2026: „Auch veröffentlichen,
   ohne mein Wort … ich kann das nur dann nachprüfen“): wenn die Proben grün sind, zusammenführen und veröffentlichen (Android, Windows, Web),
   Nachweis schreiben; Klaus prüft danach am Gerät. Eine Fassung nur einmal ausgeben.
+- **Bei Kleinigkeiten nicht nachfragen** (Klaus 30.12.2026: „Frag nicht mehr nach bei solchen Kleinigkeiten. Das, was nun so gemacht werden muss, brauchst du nicht mehr nachfragen.“; Anlass: eine neue Schrift in der Liste unter „Lizenz“). Was ohnehin sein muss, machen und kurz sagen.
 - Forschungseinträge gehören nur nach KimHub.
