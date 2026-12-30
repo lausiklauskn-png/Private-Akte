@@ -220,7 +220,7 @@ jobs:
           node tests/gegenprobe.mjs liste-0977 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs liste-direkt-0978 1 2 || s=1
           node tests/gegenprobe.mjs eigener-code-0977 1 2 3 4 5 || s=1
-          node tests/gegenprobe.mjs einfach-verbinden-0984 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs einfach-verbinden-0984 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs frueheres-buch-0983 1 2 3 || s=1
           node tests/gegenprobe.mjs leer-abgleich-0980 1 || s=1
           node tests/gegenprobe.mjs zurueckgeholt-0981 1 2 || s=1
