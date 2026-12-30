@@ -1,13 +1,15 @@
 // Bon hakt die Einkaufsliste ab (0.9.77, Klaus 29.12.2026: „meine Einkäufe, die ich eingescannt habe, auch mit meiner Einkaufsliste abgleichen“).
 //  - Das Portemonnaie kommt zur gemeinsamen Liste aus Mein Rezeptbuch dazu wie ein weiteres Gerät mit „Nur die Einkaufsliste“: vier Ziffern, Prüfzahl. Ablauf, Netz und Verschlüsselung sind der
 //    unveränderte Kern des Rezeptbuchs (klone/rezeptbuch/kern/abgleich). Ab Werk aus.
-//  - ⛔ Von hier aus geht nur zweierlei auf die Liste: der Haken, und was jemand im Portemonnaie selbst dazuschreibt (Klaus 29.12.2026). `flach` gibt alles andere genau so zurück, wie es im Heft steht; die
+//  - ⛔ Von hier aus geht nur dreierlei auf die Liste: der Haken, was jemand im Portemonnaie selbst dazuschreibt (Klaus 29.12.2026), und eine von Hand geänderte Zahl oder ein geänderter Text (Klaus 30.12.2026). `flach` gibt alles andere genau so zurück, wie es im Heft steht; die
 //    Akte kann dort nichts ändern, und löschen nur mit „Rückgängig“, was sie eben selbst dazugeschrieben hat. Nichts aus dem Portemonnaie (Laden, Betrag, Bon) kommt hinein. Den Schlüssel der Rezepte nimmt sie nie an, auch wenn am anderen Gerät „Einkaufsliste und Rezepte“ gewählt wurde.
 //  - Welcher Artikel welche Zeile ist, rechnet src/haushalt/liste.ts; Bestätigtes steht im Haushaltsbuch (`liste`), geht also ins Backup und auf das andere Gerät.
 import { abgleich as kernAbgleich } from "../klone/rezeptbuch/kern/abgleich/abgleich.mjs";
 import { liste as kernListe } from "../klone/rezeptbuch/kern/abgleich/kueche.mjs";
 import { lebt, offenAus } from "../klone/rezeptbuch/kern/abgleich/gleich.mjs";
 import { bund, serverForm, unhex } from "../klone/rezeptbuch/kern/abgleich/briefkasten.mjs";
+import { aendern, mengeSetzen, mengeTeilen, teilen, unterschied, zahlLesen, zeigen } from "../klone/rezeptbuch/kern/modell/einkauf-teile.mjs";
+import { zahlAus } from "../klone/rezeptbuch/kern/modell/einkauf.mjs";
 import { einkaufBefehl, zeileFinden } from "../klone/rezeptbuch/kern/modell/einkauf-sprache.mjs";
 import { merkOeffnen, merkZugriff } from "./merk-db.ts";
 import { artikelSchluessel, type Artikel } from "./haushalt/artikel.ts";
@@ -15,7 +17,7 @@ import { lernSchluessel, listeAbgleichen, zeilenAus, type Frage, type Gelernt, t
 
 const DB = "PrivateAkteEinkaufsliste1", FACH = "a", TAG = 86400000, TAGE = 14;
 type Heft = Record<string, Record<string, [unknown, number, string]>>;
-type Zustand = { rezepte: never[]; einkauf: { posten?: never[]; eigene?: Array<{ id: string; text: string }>; haken?: Record<string, boolean> } };
+type Zustand = { rezepte: never[]; einkauf: { posten?: never[]; eigene?: Array<{ id: string; text: string }>; haken?: Record<string, boolean>; mengen?: Record<string, { m: string; v: string }> } };
 /** Was dieses Gerät schon gegen die Liste gehalten hat: je Buchung die Artikel und wann; `weg` = für diesen Bon verneint; `treffer` = welche Artikel etwas abgehakt haben. */
 type Merk = { fertig: Record<string, { zeit: number; k: string[] }>; weg: string[]; treffer: Record<string, string[]> };
 type Buchung = { id: string; am: string; cent: number; umbuchung?: boolean; artikel?: Artikel[] };
@@ -23,7 +25,9 @@ type Lesung = { echte: Buchung[]; buch: { liste: Gelernt; namen: Record<string, 
 /** Angebot aus Mein Rezeptbuch auf demselben Handy (ListeAnnehmen.java): Schlüssel der Liste und ihr Server. */
 export type Angebot = { v: number; liste: string; server: string };
 export type Gesprochen = { dazu: Array<{ id: string; text: string }>; schon: string[]; ab: Array<{ schluessel: string; name: string }>; nicht: Array<{ text: string; art: string }> };
-export type ListenLage = { an: boolean; zuletzt: number; fehler: string; geraete: string[]; offen: Array<{ name: string; menge: string }> };
+export type ListenLage = { an: boolean; zuletzt: number; fehler: string; geraete: string[]; offen: Offen[] };
+/** Eine offene Sache: Menge und Name getrennt; `zahl` und `rest` füllen die zwei Felder beim Ändern, `text` ist der Stand, den der Mensch dabei vor sich hatte. */
+export type Offen = { schluessel: string; name: string; menge: string; zahl: string; rest: string; eigen: boolean; text: string };
 
 const SAETZE: Record<string, string> = { ziffern: "Bitte die vier Ziffern aus Mein Rezeptbuch eingeben.", raum: "Diese Zahl gilt nicht (mehr). Bitte in Mein Rezeptbuch eine neue holen.", abgebrochen: "Am anderen Gerät wurde abgebrochen.", unsicher: "Das hat nicht geklappt. Die Zahl muss aus Mein Rezeptbuch kommen.", netz: "Der Server ist gerade nicht zu erreichen.", gesperrt: "Zu viele Versuche. Bitte in einer Viertelstunde noch einmal.",
   fassung: "Mein Rezeptbuch hat eine neuere Fassung. Bitte beide aktualisieren.", fach: "Auf dem Server liegt diese Liste nicht mehr. Bitte hier beenden und neu verbinden.", voll: "Auf dem Server ist kein Platz mehr." };
@@ -39,17 +43,19 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
   const laden = () => (geladen ||= (async () => { const s = await hol<{ Z: Zustand; siegel: Record<string, string> }>("stand"); if (s) { Z = s.Z; Object.assign(siegel, s.siegel); } merk = (await hol<Merk>("merk")) || leer(); })().catch((e) => { geladen = null; throw e; }));
 
   const raus = new Set<string>(); // nur, was hier eben selbst dazugeschrieben und mit „Rückgängig“ zurückgenommen wurde
-  const nurHaken = { ...kernListe, loeschbar: /^e:/,
-    flach(z: Zustand, heft: Heft) { const aus: Record<string, Record<string, unknown>> = {}, haken = z.einkauf.haken || {};
-      for (const [id, d] of Object.entries(heft)) if (/^[pelzh]:/.test(id) && lebt(d) && !raus.has(id)) aus[id] = id.startsWith("h:") ? {} : offenAus(d);
-      for (const x of z.einkauf.eigene || []) if (!heft[`e:${x.id}`] && !raus.has(`e:${x.id}`)) aus[`e:${x.id}`] = { t: x.text };
+  const nurHaken = { ...kernListe, loeschbar: /^[em]:/,
+    flach(z: Zustand, heft: Heft) { const aus: Record<string, Record<string, unknown>> = {}, haken = z.einkauf.haken || {}, mengen = z.einkauf.mengen || {};
+      for (const [id, d] of Object.entries(heft)) if (/^[pelzhmand]:/.test(id) && lebt(d) && !raus.has(id)) aus[id] = id.startsWith("h:") ? {} : offenAus(d);
+      for (const x of z.einkauf.eigene || []) if (!raus.has(`e:${x.id}`)) aus[`e:${x.id}`] = { ...aus[`e:${x.id}`], t: x.text };
+      for (const [k, w] of Object.entries(mengen)) if (w?.m && !raus.has(`m:${k}`)) aus[`m:${k}`] = { ...aus[`m:${k}`], m: w.m, v: w.v };
       for (const [k, v] of Object.entries(haken)) if (v) aus[`h:${k}`] = { an: 1 }; return aus; } };
   const kern = kernAbgleich({ lager, siegel, arten: { liste: nurHaken }, sperre: "pa-einkaufsliste", server: (globalThis as { __paAbgleichServer?: string }).__paAbgleichServer, takt: (globalThis as { __paTakt?: number }).__paTakt,
     zustand: () => Z, setze: (z: Zustand) => { Z = z; }, schreibe: (dazu: Record<string, unknown>) => setzAlle({ ...dazu, stand: { Z, siegel: { ...siegel } } }), buchName: () => "", kopieName: (n: string) => n, gemeldet: () => {} } as never) as unknown as {
       jetzt: () => Promise<Roh>; laden: () => Promise<Roh>; lage: () => Roh; geaendert: () => void; beitreten: (z: string, n: string, f: (zahl: string) => Promise<boolean>) => Promise<Roh | null>; abbrechen: () => void; uebernehmen: (p: Angebot, n: string) => Promise<Roh>; beenden: (alle: boolean) => Promise<void> };
   type Roh = { liste: { zuletzt: number; fehler: string; geraete: Array<{ name: string; ich: boolean }> } | null };
   const zeilen = async (): Promise<Zeile[]> => { const heft = (await hol<{ heft: Heft }>("abgleich:liste"))?.heft || {}; return zeilenAus(Z.einkauf as never, (id) => { const d = heft[id] || {}; return Number((d.t || d.n)?.[1]) || 0; }); };
-  const lage = async (): Promise<ListenLage> => { await laden(); const l = (await kern.laden()).liste; return l ? { an: true, zuletzt: l.zuletzt, fehler: l.fehler ? satz({ art: l.fehler }) : "", geraete: l.geraete.filter((g) => !g.ich).map((g) => g.name), offen: (await zeilen()).filter((z) => !z.ab).map((z) => ({ name: z.name, menge: z.menge })) } : { an: false, zuletzt: 0, fehler: "", geraete: [], offen: [] }; };
+  const lage = async (): Promise<ListenLage> => { await laden(); const l = (await kern.laden()).liste; return l ? { an: true, zuletzt: l.zuletzt, fehler: l.fehler ? satz({ art: l.fehler }) : "", geraete: l.geraete.filter((g) => !g.ich).map((g) => g.name), offen: (await zeilen()).filter((z) => !z.ab).map(offenVon) } : { an: false, zuletzt: 0, fehler: "", geraete: [], offen: [] }; };
+  const offenVon = (z: Zeile): Offen => { const eigen = z.schluessel.startsWith("eig:"); if (!eigen) { const t = mengeTeilen(z.menge); return { schluessel: z.schluessel, name: z.name, menge: z.menge, zahl: t.zahl, rest: t.einheit, eigen, text: z.menge }; } const t = teilen(z.name), v = zeigen(z.name); return { schluessel: z.schluessel, name: v.name, menge: v.menge, zahl: t.zahl, rest: t.name, eigen, text: z.name }; };
   /** Nacheinander, auch wenn ein Bon und die Uhr zugleich kommen. */
   const reihe = <T>(tun: () => Promise<T>): Promise<T> => { const p = laeuft.then(tun, tun); laeuft = p.catch(() => {}); return p; };
   const merken = () => setzAlle({ merk });
@@ -62,6 +68,7 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
     nummer = Math.max(Date.now(), nummer + 1); const id = `pm${nummer.toString(36)}${Math.random().toString(36).slice(2, 6)}`; Z = { ...Z, einkauf: { ...Z.einkauf, eigene: [...(Z.einkauf.eigene || []), { id, text }] } }; return { id, schon: "" }; };
   /** Haken setzen oder zurücknehmen; er steht sofort hier und geht hinaus, sobald der Server da ist. */
   const haken = async (schluessel: string[], an: boolean) => { if (!schluessel.length) return; const h = { ...(Z.einkauf.haken || {}) }; for (const k of schluessel) if (an) h[k] = true; else delete h[k]; Z = { ...Z, einkauf: { ...Z.einkauf, haken: h } }; kern.geaendert(); await kern.jetzt(); };
+  const mengeAuf = async (k: string, m: string, v: string) => { const mengen = { ...(Z.einkauf.mengen || {}) }; if (m) { mengen[k] = { m, v }; raus.delete(`m:${k}`); } else { delete mengen[k]; raus.add(`m:${k}`); } Z = { ...Z, einkauf: { ...Z.einkauf, mengen } }; await hinaus(); };
   const wahl = (l: Lesung) => l.echte.filter((b) => b.cent < 0 && !b.umbuchung && b.artikel?.length && Date.parse(l.heute) - Date.parse(b.am) <= TAGE * TAG);
   const halten = (l: Lesung, z: Zeile[], jetzt: number, neue: boolean) => listeAbgleichen(wahl(l).filter((b) => neue || merk.fertig[b.id]).map((b) => { const f = merk.fertig[b.id]; return { id: b.id, am: b.am, artikel: b.artikel!, alt: f?.k || [], bis: f && b.artikel!.every((a) => f.k.includes(artikelSchluessel(a.n))) ? f.zeit : jetzt }; }), z, l.buch.liste, l.buch.namen, new Set(merk.weg));
 
@@ -99,6 +106,14 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
         if (b.art === "dazu") { const n = await schreib(text); if (n.id) r.dazu.push({ id: n.id, text }); else if (n.schon) r.schon.push(n.schon); continue; }
         const z = b.art === "ab" ? zeileFinden((await zeilen()).filter((x) => !x.ab), text) as Zeile | null : null; if (z) { r.ab.push({ schluessel: z.schluessel, name: z.name }); await haken([z.schluessel], true); } else r.nicht.push({ text, art: b.art }); }
       if (r.dazu.length) await hinaus(); return r; }),
+    /** Zahl und Text einer Sache ändern (Klaus 30.12.2026: „die Zahl und die Zutat getrennt … separat manuell änderbar“). `von`: was dabei dastand; nur Angefasstes gilt, sonst drehte es die Änderung eines anderen
+     *  Geräts zurück. Bei einer Zutat aus einem Rezept gilt nur die Zahl; leer heißt wieder rechnen lassen. false: das ist keine Zahl. `zurueck` stellt genau diese eine Sache wieder her. */
+    aendern: (schluessel: string, von: string, zahl: string, name?: string): Promise<{ text: string; alt: string } | null | false> => reihe(async () => { await laden(); await verbunden(); const e = Z.einkauf;
+      if (schluessel.startsWith("eig:")) { if (zahlLesen(zahl) === null) return false; const x = (e.eigene || []).find((y) => `eig:${y.id}` === schluessel), t = x && aendern(x.text, von, { zahl, name: name ?? teilen(von).name }); if (!x || !t || t === x.text) return null;
+        const haken = { ...(e.haken || {}) }; if (haken[schluessel] && ["mehr", "anders"].includes(unterschied(x.text, t, zahlAus))) delete haken[schluessel]; Z = { ...Z, einkauf: { ...e, haken, eigene: e.eigene!.map((y) => (y === x ? { ...y, text: t } : y)) } }; await hinaus(); return { text: t, alt: x.text }; }
+      const z = (await zeilen()).find((y) => y.schluessel === schluessel); if (!z || zahl.trim() === mengeTeilen(von).zahl) return null; const gerechnet = z.gerechnet ?? z.menge, m = mengeSetzen(gerechnet, von, zahl); if (m === null) return false;
+      await mengeAuf(schluessel, m, gerechnet); return { text: `${m || gerechnet} ${z.name}`, alt: z.gerechnet === undefined ? "" : z.menge }; }),
+    aendernZurueck: (schluessel: string, alt: string) => reihe(async () => { await laden(); if (schluessel.startsWith("eig:")) { Z = { ...Z, einkauf: { ...Z.einkauf, eigene: (Z.einkauf.eigene || []).map((y) => (`eig:${y.id}` === schluessel ? { ...y, text: alt } : y)) } }; await hinaus(); } else { const z = (await zeilen()).find((y) => y.schluessel === schluessel); if (z) await mengeAuf(schluessel, alt, z.gerechnet ?? z.menge); } return lage(); }),
     dazuZurueck: (id: string) => reihe(async () => { await laden(); if (!/^pm/.test(id)) return lage(); raus.add(`e:${id}`); Z = { ...Z, einkauf: { ...Z.einkauf, eigene: (Z.einkauf.eigene || []).filter((x) => x.id !== id) } }; kern.geaendert(); await kern.jetzt(); return lage(); }),
     /** „Haken zurück“ */
     zurueck: (schluessel: string[]) => reihe(async () => { await laden(); await haken(schluessel, false); return lage(); }),
