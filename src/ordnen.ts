@@ -48,8 +48,7 @@ export function handFelder(log: readonly Eintrag[]): Map<string, Set<AkteFeld>> 
 }
 /** Neue Notiz von Organizer oder KI: was von Hand gesetzt ist, steht darin weiter so wie vorher. */
 export function handBehalten(neu: string | null, alt: string | null | undefined, hand: ReadonlySet<AkteFeld> | undefined): string | null {
-  let n = neu; const m = notizFeld(alt, MAPPE_LABEL); if (m && !ohneSchutz() && !notizFeld(n, MAPPE_LABEL)) n = notizFeldSetzen(n, MAPPE_LABEL, m); // wohin jemand sie gelegt hat
-  if (!hand) return n;
+  let n = neu; if (!hand) return n;
   if (hand.has("art")) { const a = artLesen(alt); if (a) n = notizMit(n, "art", a); }
   for (const [f, l] of [["bereich", "FaWoGa"], ["absender", "Absender"], ["person", "Person"]] as const) if (hand.has(f)) { const w = notizFeld(alt, l); if (w) n = notizMit(n, f, w); }
   return n;

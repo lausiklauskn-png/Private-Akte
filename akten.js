@@ -15,9 +15,9 @@ window.PAAkten = (() => {
     const ak = AK(), l = echt.liste || [], person = new Map(ak.personen.map(p => [p.id, new Set(docsZuPerson(p))])), hat = new Set();
     for (const a of ak.akten) if (a.person && person.has(a.person)) for (const d of docsInAkte(a.id)) person.get(a.person).add(d);
     for (const m of person.values()) for (const d of m) hat.add(d);
-    const F = T().firmen, fs = F.rechnen(l, d => kanonBereich(d.category), echtAbsender), unterVon = new Map(); for (const m of fs.mappe.values()) for (const u of m.unter) for (const id of u.ids) unterVon.set(id, u.name);
+    const F = T().firmen, fs = F.rechnen(l, d => kanonBereich(d.category), echtAbsender, artVon), unterVon = new Map(); for (const m of fs.mappe.values()) for (const u of m.unter) for (const id of u.ids) unterVon.set(id, u.name);
     /* Gruppe → Firma → { m, docs, u: Art → Unterlagen }, in der Reihenfolge der Rechnung; eine Firma heißt bei allen Personen gleich */
-    const faecher = docs => { const da = new Map(docs.map(d => [d.id, d])), g = new Map(); for (const x of fs.gruppen) { const f = new Map(); for (const m of x.mappen) { const dl = m.ids.map(id => da.get(id)).filter(Boolean); if (!dl.length) continue; const u = new Map(); for (const d of dl) { const n = unterVon.get(d.id); if (n) { if (!u.has(n)) u.set(n, []); u.get(n).push(d); } } f.set(m.key, { m, docs:dl, u:u.size > 1 ? u : new Map() }); } if (f.size) g.set(x.name, f); } return g; };
+    const faecher = docs => { const da = new Map([...docs].map(d => [d.id, d])), g = new Map(); for (const x of fs.gruppen) { const f = new Map(); for (const m of x.mappen) { const dl = m.ids.map(id => da.get(id)).filter(Boolean); if (!dl.length) continue; const u = new Map(); for (const d of dl) { const n = unterVon.get(d.id); if (n) { if (!u.has(n)) u.set(n, []); u.get(n).push(d); } } f.set(m.key, { m, docs:dl, u:u.size > 1 ? u : new Map() }); } if (f.size) g.set(x.name, f); } return g; };
     const ohne = l.filter(d => !hat.has(d));
     /* Vermerkte andere Namen (Notiz des Organizers, Vorschlag der KI): gehören niemandem aus der Akte, sind aber nicht herrenlos */
     const name = d => { const v = kiv.get(d.id), g = [...personAusNotiz(d), ...(v ? v.personen || [] : [])].filter(n => !/^(unbekannt|allgemein|alle|ohne angabe)$/i.test(n)); return g.find(n => !ak.personen.some(p => gleichName(p.name, n))) || ''; };
@@ -98,7 +98,7 @@ window.PAAkten = (() => {
   /* Anders nennen gilt für alle Unterlagen dieser Firma, bei jeder Person; der Absender am Brief bleibt, wie er ist */
   A['firma-stift'] = e => { const m = stand().fs.mappe.get(e.dataset.id); if (!m || m.art === 'ohne') return; fenster(`${fk('Name', esc(m.gruppe))}<form class="felder" data-form="firma-name" data-id="${esc(m.key)}"><label>So heißen lassen <input class="feld" name="n" value="${esc(m.name)}" maxlength="60" required autocomplete="off"></label><button class="knopf gruen voll" type="submit">Übernehmen</button></form>`); };
   /* Vom Steckbrief in den Ordner; bei mehreren Personen der Ordner der ersten */
-  function firmaZeigen(id){ const z = stand(), pl = z.fs.platz.get(id); if (!pl) return; const w = [...z.person].find(([, x]) => x.docs.some(d => d.id === id)); s.ansicht = 'akten'; s.bereich = `${w ? 'p:' + w[0] : 'ohne'}|r:${kurz(pl.gruppe)}|f:${kurz(pl.mappe)}`; echt.zeig = ECHT_SEITE; zeigen(); }
+  function firmaZeigen(id){ const z = stand(), pl = z.fs.platz.get(id); if (!pl) return; const w = [...z.person].find(([, x]) => x.docs.some(d => d.id === id)); s.ansicht = 'akten'; s.bereich = `${w ? 'p:' + w[0] : 'ohne'}|r:${kurz(pl.gruppe)}|f:${kurz(pl.mappe)}`; auf.add(s.bereich); echt.zeig = ECHT_SEITE; zeigen(); }
   A['firma-zeigen'] = e => { zu(); firmaZeigen(e.dataset.id); };
   const gehoertZu = d => { const pl = stand().fs.platz.get(d.id); return pl ? `<button class="chip klein" data-a="firma-zeigen" data-id="${esc(d.id)}">${esc(pl.gruppe)} › ${esc(pl.name)}</button>${pl.frage ? ` <small>${esc(pl.frage)}</small>` : ''}` : ''; };
   async function loeschen(ids){

@@ -65,7 +65,7 @@ import { firmen } from "./firmen.ts";
 import { seitenBauen, seitenTexte } from "./seiten.ts";
 import { falschHerumFinden, folgeGrundText, folgeStapelText, type FolgeUnterlage } from "./seitenfolge.ts";
 import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, eintragFuer, indexFuer } from "../klone/familienakte/lib/organizer-ziel.ts";
-import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
+import { dokumenteTitelBereinigen, dokumenteArtBerichtigen } from "../klone/familienakte/app/local-vault.ts";
 import { STAPEL_TEXT_NUTZEN_EREIGNIS, stapelTextNutzen, stapelTextNutzenWaehlen } from "../klone/familienakte/app/stapel-namen.ts";
 import { knopfAntwortAnbinden } from "../klone/familienakte/app/knopf-antwort.ts";
 import { dokumenteFelderSetzen, dokumenteFelderZurueck, vorbildUnterlagen, dokumenteTitelSetzen, type FeldRueck, type FeldSetzen } from "../klone/familienakte/app/local-vault.ts";
@@ -153,6 +153,8 @@ const tresor = {
   },
   /** Runde 2.28.124 (wie FA #420): einmalige Titel-Reparatur der Übergaben aus dem Organizer – je Akte einmal (Merker im Gerät), nur der Titel,
    *  Personen der Akte sind nie Titelteil; von Hand geänderte Titel bleiben (dokumenteTitelBereinigen des Klons). Gibt die Zahl zurück. */
+  /** 0.9.82 (FA 2.28.154): ein Darlehensvertrag oder Bescheid, der als Gehaltsabrechnung abgelegt wurde, wird still berichtigt; von Hand Gewähltes nie, jede Änderung steht im Protokoll. */
+  async artBerichtigen() { return sperre(async () => dokumenteArtBerichtigen(await browserVault())); },
   async titelBereinigen() {
     const h = await browserVault(), merker = `pa-titel-bereinigt-124:${h.name}`;
     try { if (localStorage.getItem(merker)) return 0; } catch { /* ohne Speicher: einmal je Aufruf */ }
