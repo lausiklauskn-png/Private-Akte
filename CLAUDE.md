@@ -41,6 +41,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Einkaufsliste im Portemonnaie: Zahl und Zutat getrennt (30.12.2026, HS-GELD; Klaus: „einmal draufdrücken und den Text ändern … das auch fürs Portemonnaie“) – für 0.9.82
+
+- Unter „Einkäufe“ ist jede offene Sache ein eigenes Feld, die Menge fett davor, ein Angebotspreis grau dahinter. Antippen: Zahl und Zutat in zwei Feldern, bei Zutaten aus einem Rezept nur die Zahl (leer = wieder rechnen); Enter, ✓ oder ein Tipp daneben übernimmt, mit „Rückgängig“ (`hbListeSache`, `aendern`/`aendernZurueck` in `src/einkaufsliste.ts`).
+- **⛔ Die Regel „von hier geht nur der Haken und Dazugeschriebenes hinaus“ gilt jetzt mit dem Zusatz: und was hier von Hand geändert wurde.** Nur Angefasstes gilt (`von`), alles andere bleibt, wie es im Heft steht, auch Dinge, die die Akte nicht kennt (`m: a: n: d:`).
+- „Mandarinen für 3,99 €“ wird Mandarinen mit Preis, getippt und gesprochen (`angebot.mjs` des Klons). Klon `rezeptbuch` @ `5213ae0` (Kern 0.62.0), neu `einkauf-teile.mjs`, `angebot.mjs`. Datenschutzerklärung Abschnitt 6: „dazuschreibt oder ändert“.
+- Probe `liste-0977` 78 (GEGEN=6 → rot). Kein Gerät, nicht der echte Server.
+
 ## Sicherung beim Verlassen, nie beim Öffnen (30.12.2026, HS-GELD; Klaus: „nicht wenn ich sie öffne und arbeiten will, sondern wenn ich sie schließe“) – für 0.9.81
 
 - **Klon `familienakte` @ `cef58af`** (2.28.152; Regeln dort in `CLAUDE.md`). Von selbst gesichert wird beim Verlassen, nach zehn Minuten ohne Eingabe oder wenn ein in dieser Sitzung fehlender Speicher eingesteckt wird (`sichernBeimVerlassen`, `sichernNachholen` in `app.js`). Beim Öffnen räumt die Akte nur angefangene Kopien auf dem Gerät weg (`kopieAufraeumen`), `kopieAuto` gibt es nicht mehr. Nach einem großen Ablegen sichert sie weiter gleich.

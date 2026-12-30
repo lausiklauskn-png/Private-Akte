@@ -216,7 +216,7 @@ jobs:
           s=0
           node tests/gegenprobe.mjs bankmeldung-0970 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs abgleich-0975 1 2 3 4 5 || s=1
-          node tests/gegenprobe.mjs liste-0977 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs liste-0977 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs liste-direkt-0978 1 2 || s=1
           node tests/gegenprobe.mjs eigener-code-0977 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs leer-abgleich-0980 1 || s=1

@@ -5,7 +5,7 @@ import { einkaufsliste, mengenVonHand, stamm } from "../../klone/rezeptbuch/kern
 import { falte, passung, SICHER_AB, VERWANDT } from "../../klone/rezeptbuch/kern/modell/kosten.mjs";
 import { artikelName, artikelSchluessel, type Artikel } from "./artikel.ts";
 
-export type Zeile = { schluessel: string; name: string; menge: string; /** aus einem Rezept gerechnet, wenn die Menge von Hand geändert ist */ gerechnet?: string; /** seit wann sie so auf der Liste steht (ms) */ seit: number; ab: boolean };
+export type Zeile = { schluessel: string; name: string; menge: string; /** Angebotspreis („3,99 €“), nur zum Anzeigen */ preis?: string; /** aus einem Rezept gerechnet, wenn die Menge von Hand geändert ist */ gerechnet?: string; /** seit wann sie so auf der Liste steht (ms) */ seit: number; ab: boolean };
 export type Kauf = { id: string; am: string; artikel: Artikel[]; /** schon einmal gegen die Liste gehalten: diese Artikel */ alt: string[]; /** wann (ms): später Notiertes ist nicht gemeint */ bis: number };
 export type Treffer = { schluessel: string; name: string; id: string; artikel: string[] };
 export type Frage = { schluessel: string; name: string; menge: string; id: string; artikel: string; k: string; /** vorgehakt */ an: boolean; /** gekauft, aber weniger als gebraucht */ knapp?: string };
@@ -22,12 +22,12 @@ const zielVon = (z: Pick<Zeile, "name">) => stamm(ohneMenge(z.name));
 export const lernSchluessel = (artikel: string, z: Pick<Zeile, "name">) => `${artikelSchluessel(artikel)}|${zielVon(z)}`;
 
 type Gericht = { uid: string; portionen: number; kurz?: { name: string; servings: number; ings: Array<{ amt: string; unit: string; name: string }> } };
-type Einkauf = { posten?: Gericht[]; eigene?: Array<{ id: string; text: string }>; haken?: Record<string, unknown>; mengen?: Record<string, { m: string; v: string }> };
+type Einkauf = { posten?: Gericht[]; eigene?: Array<{ id: string; text: string; preis?: string }>; haken?: Record<string, unknown>; mengen?: Record<string, { m: string; v: string }> };
 /** Die Zeilen, wie das Rezeptbuch sie zeigt und abhakt. `seit(ding)`: seit wann ein Ding des Hefts (`p:`/`e:`) gilt. */
 export function zeilenAus(e: Einkauf, seit: (ding: string) => number): Zeile[] {
   const haken = e.haken || {}, l = (e.posten || []).filter((p) => p.kurz), wann = new Map<string, number>(); for (const p of l) wann.set(p.kurz!.name, Math.max(wann.get(p.kurz!.name) || 0, seit(`p:${p.uid}`)));
   const aus = (mengenVonHand(e, einkaufsliste(l.map((p) => ({ rezept: p.kurz, portionen: p.portionen })))) as Array<{ schluessel: string; name: string; menge: string; gerechnet?: string; aus: string[] }>).map((x) => ({ schluessel: x.schluessel, name: x.name, menge: x.menge, ...(x.gerechnet === undefined ? {} : { gerechnet: x.gerechnet }), seit: Math.max(...x.aus.map((n) => wann.get(n) || 0)), ab: !!haken[x.schluessel] }));
-  return [...aus, ...(e.eigene || []).map((x) => ({ schluessel: `eig:${x.id}`, name: x.text, menge: "", seit: seit(`e:${x.id}`), ab: !!haken[`eig:${x.id}`] }))];
+  return [...aus, ...(e.eigene || []).map((x) => ({ schluessel: `eig:${x.id}`, name: x.text, menge: "", ...(x.preis ? { preis: x.preis } : {}), seit: seit(`e:${x.id}`), ab: !!haken[`eig:${x.id}`] }))];
 }
 
 const tagVon = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
