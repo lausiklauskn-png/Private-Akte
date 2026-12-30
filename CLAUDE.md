@@ -41,6 +41,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Briefe und Dokumente über den Server (30.12.2026, HS-GELD; Klaus: „Es sollen auch die Dokumente synchronisiert werden“) – für 0.9.83
+
+- **Weg:** „Tresor & Sicherung“ › „Handy, Tablet und PC abgleichen“ › „Auch Briefe und Dokumente“, ab Werk aus, auf jedem Gerät eigens. Verbunden wird im Portemonnaie (dort führt „Auch Briefe und Dokumente ›“ hierher). Den Code für die Briefe gibt die App, er steht nur auf den Geräten.
+- **Ablauf, Netz, Schlüssel unverändert aus der Familienakte** (`app/server-abgleich.ts`, `lib/geraete-code.ts`, Regeln dort in `CLAUDE.md`), Anschluss `src/briefe.ts` (`T().briefe`), Karte und Anlässe `br…` in `app.js`: 6 s nach dem Öffnen, beim Zurückkommen, 15 s nach einer Änderung, alle zwei Minuten, nur solange die App offen ist.
+- **⛔ Regeln:** `zweck` („akte-dokumente|private-akte“) nie ändern, er steht im Schlüssel; Private Akte und Familienakte mischen sich nie. Vor jeder Runde zuerst das Portemonnaie, damit ein Bon seine Buchung findet. **Ein Bon vom anderen Gerät wird hier nie gezählt und nie gefragt** (`fremd`, vermerkt als „dort“): sonst zählte ein dort herausgenommener Einkauf hier wieder mit.
+- „Akte leeren“ schaltet den Abgleich auf diesem Gerät aus, auf den anderen bleibt alles.
+- Datenschutzerklärung: Absatz in Abschnitt 6 von Klaus freigegeben 30.12.2026; dazu passend „Kurz gesagt“, Abschnitt 3 und 7 geändert (Klaus vorgelegt, Antwort abwarten).
+- Probe `briefe-0983` 25 (zwei Browser, echter Briefkasten; GEGEN=1…4 → rot), Fotos `docs/vorschau/briefe-0983/`. Kein Gerät, nicht der echte Server, große Mengen ungemessen.
+
 ## Fragen ans Portemonnaie (30.12.2026, HS-GELD; Klaus über HS-NEU: „wie viel Geld habe ich ausgegeben für … Autofahren … Verträge und Versicherungen? Dieses Jahr. Oder 2025 … dann wird es automatisch zusammengezogen“) – für 0.9.83
 
 - **Weg:** Lupe rechts in der Monatszeile; das Suchfeld (Mikrofon, zwei Sekunden Ruhe) steht an ihrer Stelle, vorn kommt keine Höhe dazu. Antwort: Summe, vier Zeiträume zum Antippen, darunter die Posten bis zur Buchung. Ohne Zeitraum gilt das laufende Jahr. Gilt für das gerade gewählte Konto.
@@ -70,7 +79,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Falsche Art** (FA 2.28.154): ein Darlehensvertrag, der als Gehaltsabrechnung abgelegt wurde, wird beim Start still berichtigt (`artBerichtigen`), von Hand Gewähltes nie.
 - Probe `firmen-0982` 31 (GEGEN=1…4 → rot), `akten-0972` an den neuen Baum angepasst. Nicht am Gerät.
 - **Dieselbe Sicherung mehrmals einlesen** (Fund HS-NEU, vor der Ausgabe behoben): im Klon `2787639` standen Zeilen eines Kontoauszugs danach doppelt da, sobald sie beim ersten Einlesen eine neue Nummer brauchten. **Regel: nie hinter `20bf5ee` zurück.** Probe `backup-portemonnaie-0976` 14 (GEGEN=3 → rot); sie hatte es nicht gemerkt, weil zu wenige eigene Buchungen da waren.
-- **⛔ Der Dokumenten-Abgleich über den Server** (`app/server-abgleich.ts` liegt schon im Klon) ist hier noch nicht angeschlossen. Den Datenschutztext dafür hat Klaus am 30.12.2026 freigegeben; er kommt erst zusammen mit der Funktion hinein: „Schaltet der Nutzer ‚Auch Briefe und Dokumente‘ ein, gleicht die App die ganze Akte über den Server ab: Unterlagen mit Dateien und erkanntem Text, Personen, Termine, Notizen und das Protokoll. Darunter können Gesundheitsdaten sein. Alles wird vorher auf dem Gerät verschlüsselt. Der Code dafür steht nur auf den Geräten des Nutzers und wird nie übertragen. Der Server sieht, wann und wie viel übertragen wird, und die IP-Adresse, aber nicht den Inhalt. Jeder Teil wird nach höchstens sieben Tagen gelöscht.“
+- Der Dokumenten-Abgleich über den Server ist mit 0.9.83 angeschlossen (eigener Abschnitt).
 
 ## Portemonnaie und Mein Rezeptbuch auf demselben Handy, ohne Server (30.12.2026, HS-GELD; Klaus: „Wo bekomme ich den Code her … damit sich die Einkaufsliste abgleichen kann … innerhalb des Handys“) – für 0.9.82
 

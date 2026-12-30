@@ -8,6 +8,7 @@ import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
 import { steuer } from "./steuer.ts";
 import { haushaltBauen } from "./haushalt.ts";
+import { briefeBauen } from "./briefe.ts";
 import { monatGebenBauen } from "./monat-geben.ts";
 import { abgleichBauen } from "./abgleich.ts";
 import { einkaufslisteBauen } from "./einkaufsliste.ts";
@@ -2125,6 +2126,7 @@ Object.assign(alles, { firmen, ordnen: ordnenBauen({ sperre, registerErneut, bea
 Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes, bonTexte, bonAnsicht, bonTeile: (f, rund) => bonTeile(f, rund, pdfLib), fotoKleiner, bedeutung: naeheZu }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
 Object.assign(alles, { monat: monatGebenBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Monat übergeben (0.9.80, src/monat-geben.ts)
 Object.assign(alles, { abgleich: abgleichBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Handy und Tablet (0.9.75, src/abgleich.ts)
+Object.assign(alles, { briefe: briefeBauen({ akte: browserVault, dokumente: async () => (await listLocalDocuments(await browserVault())).map((d) => ({ id: d.id, addedAt: d.addedAt })), portemonnaie: () => (alles as unknown as { abgleich: ReturnType<typeof abgleichBauen> }).abgleich }) }); // Briefe und Dokumente über den Server (0.9.83, src/briefe.ts)
 Object.assign(alles, { einkaufsliste: einkaufslisteBauen((neu) => (alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt.listeLernen(neu)) }); // Bon hakt die Einkaufsliste ab (0.9.77, src/einkaufsliste.ts)
 // Leerer Speicher (0.9.80): Schutz und Zurückholen aus der Familienakte. `rettungLage` und `rettungAbwarten` sind der Schalter für alles, was von selbst schreibt (src/rettung.ts).
 Object.assign(alles, { rettung: {
