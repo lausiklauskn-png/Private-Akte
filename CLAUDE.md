@@ -65,7 +65,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Ein nicht verstandener Zeitraum ergibt nie eine Summe** (Fund HS-WPP: „letzte 3 Monate“ bei Versicherungen zeigte still das ganze Jahr). `zeitLesen` liest jede Angabe einzeln (Tag, Monat, Quartal, Halbjahr, Jahr, letzte n …, seit, bis, vor, nach, zwischen, von … bis, „2024 und 2025“); bleibt ein Zeitwort oder eine Zahl übrig oder liegen zwei Angaben nicht aneinander, gilt `unklar`: die App fragt „Welcher soll es sein?“. Wer ein neues Zeitwort findet, trägt es in `ZEITWORT` ein, auch wenn es noch nicht gelesen wird.
 - „Febuar“, „Jannuar“, „letze“ werden gelesen (genau ein Buchstabe daneben, `einFehler`), „Adventszeit“ und „Ferien“ gelten als nicht verstanden, „2025, nicht 2026“ nimmt 2026 heraus; liegt das Ausgeschlossene mitten im Zeitraum, fragt die App.
 - Namen, die nur so klingen („Jet Set Mode“ bei Tanken), stehen unter „Vielleicht auch“ (`vage` am Thema).
-- Proben `frage-rechnen` 136 (GEGEN=1…6 → rot), `frage-0983` 54 (Sprache und Sprachmodell gestellt; GEGEN=1…4 → rot), Fotos `docs/vorschau/frage-0983/`. Kein Gerät, nicht mit dem echten Sprachmodell.
+- **⛔ Vor jedem Rechnen ist die alte Antwort weg** (`hbFrageRechnen`; Fund HS-WPP: „Kaffee bei …“ stürzte ab, die Summe der vorigen Frage blieb unter der neuen stehen). Geht es schief, steht „Das konnte ich nicht ausrechnen.“ da.
+- Proben `frage-rechnen` 150 (auch 6000 zufällige Eingaben; GEGEN=1…7 → rot), `frage-0983` 64 (Sprache und Sprachmodell gestellt; GEGEN=1…5 → rot), Fotos `docs/vorschau/frage-0983/`. Kein Gerät, nicht mit dem echten Sprachmodell.
 
 ## Verbinden ersetzt kein Haushaltsbuch ohne Frage (30.12.2026, HS-GELD; Frage von HS-NEU) – für 0.9.83
 

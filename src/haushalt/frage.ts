@@ -137,12 +137,12 @@ function themenAus(begriff: string, faecher: Fach[]): Thema[] {
   if (aus.length) return aus.filter((t, i) => aus.findIndex((x) => x.name === t.name) === i); // „neue Winterreifen fürs Auto“: das erkannte Thema gilt
   const teil = lebend.find((f) => f.name.split(/\s*(?:&|,|\/|\bund\b)\s*/).some((n) => { const x = worteVon(n); return x.length === worte.length && x.every((w, i) => stamm(w) === stamm(worte[i])); }));
   if (teil) return [{ name: teil.name, fach: teil.id }];
-  return [{ name: begriff.split(/\s+/).filter((w) => !FUELL.has(grund(w)) && !/^\d+$/.test(w)).map((w) => w[0].toLocaleUpperCase("de") + w.slice(1)).join(" "), worte: frei }];
+  return [{ name: begriff.split(/\s+/).filter((w) => w && !FUELL.has(grund(w)) && !/^\d+$/.test(w)).map((w) => w[0].toLocaleUpperCase("de") + w.slice(1)).join(" ") || frei.join(" "), worte: frei }];
 }
 const begriffe = (t: string) => t.split(/\s*(?:,|&|\/|\bund\b|\boder\b|\bsowie\b|\bplus\b)\s*/).filter(Boolean);
 export function frageLesen(frage: string, heute: string, faecher: Fach[], zeit?: Zeitraum): Gefragt {
   const z = zeitLesen(frage.slice(0, 300), heute); let t = z.rest;
-  const bei: string[] = []; t = t.replace(/\b(?:bei|beim)\s+(?:der |dem |den )?([\p{L}\p{N}&.-]+)/gu, (_, w: string) => { bei.push(...worteVon(w)); return " "; });
+  const bei: string[] = []; t = t.replace(/\b(?:bei|beim)\s+(?:der |dem |den )?([\p{L}\p{N}&.-]+)/gu, (_, w: string) => { bei.push(...worteVon(w)); return " "; }).replace(/(?<!\p{L})(?:bei|beim)(?!\p{L})/gu, " "); // „Kaffee bei“, noch nicht zu Ende geschrieben
   const rein = REIN.test(t) || worteVon(t).some((w) => REIN_WORT.test(w)) && !/ausgegeben|kosten|ausgabe/.test(t); t = t.replace(REIN, " ");
   const [mit, ...raus] = t.split(/\bohne\b/), weg = raus.flatMap(begriffe).flatMap((b) => themenAus(b, faecher)), themen = begriffe(mit).flatMap((b) => themenAus(b, faecher)).filter((x, i, l) => l.findIndex((y) => y.name === x.name) === i);
   const name = [themen.map((x) => x.name).join(", ") || (rein ? "Eingenommen" : "Ausgegeben"), ...(weg.length ? [`ohne ${weg.map((x) => x.name).join(", ")}`] : []), ...(bei.length ? [`bei ${bei.map((w) => w[0].toLocaleUpperCase("de") + w.slice(1)).join(" ")}`] : [])].join(" ");
