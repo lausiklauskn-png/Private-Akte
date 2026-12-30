@@ -46,7 +46,7 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
   const raus = new Set<string>(); // nur, was hier eben selbst dazugeschrieben und mit „Rückgängig“ zurückgenommen wurde
   const nurHaken = { ...kernListe, loeschbar: /^[em]:/,
     flach(z: Zustand, heft: Heft) { const aus: Record<string, Record<string, unknown>> = {}, haken = z.einkauf.haken || {}, mengen = z.einkauf.mengen || {};
-      for (const [id, d] of Object.entries(heft)) if (/^[pelzhmand]:/.test(id) && lebt(d) && !raus.has(id)) aus[id] = id.startsWith("h:") ? {} : offenAus(d);
+      for (const [id, d] of Object.entries(heft)) if (/^[pelzhmandw]:/.test(id) && lebt(d) && !raus.has(id)) aus[id] = id.startsWith("h:") ? {} : offenAus(d);
       for (const x of z.einkauf.eigene || []) if (!raus.has(`e:${x.id}`)) aus[`e:${x.id}`] = { ...aus[`e:${x.id}`], t: x.text, ...(x.preis ? { p: x.preis } : {}) };
       for (const [k, w] of Object.entries(mengen)) if (w?.m && !raus.has(`m:${k}`)) aus[`m:${k}`] = { ...aus[`m:${k}`], m: w.m, v: w.v };
       for (const [k, v] of Object.entries(haken)) if (v) aus[`h:${k}`] = { an: 1 }; return aus; } };

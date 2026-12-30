@@ -1,8 +1,8 @@
 {
  "name": "rezeptbuch",
  "quelle": "https://github.com/lausiklauskn-png/mein-rezeptbuch",
- "commit": "5213ae0578caf9d7f9457c082191c962894e38cd",
- "standVom": "2026-12-30T13:45:43+01:00",
+ "commit": "af2676c81557f2e1a257d7c0afbcb254d4ff2cca",
+ "standVom": "2026-12-30T14:25:08+01:00",
  "auswahl": [
   "LICENSE",
   "kern/import/bon.mjs",
@@ -23,7 +23,7 @@
   "kern/modell/angebot.mjs"
  ],
  "anzahl": 17,
- "bytes": 193261,
+ "bytes": 194839,
  "ordner": {
   "(Dateien oben)": 1,
   "kern/": 16
@@ -33,12 +33,12 @@
   "kern/abgleich/abgleich.mjs": "ba46a7155cf68c17edd9df6f8b2c28c47a67e590b6bb30d3af1d1836374d9c6c",
   "kern/abgleich/briefkasten.mjs": "79a32d04297296d8529ac69c2638e438e47118c566503fbc03cc3c51910e501a",
   "kern/abgleich/gleich.mjs": "bf36747a041172c6fee7b8277df2272e057c311522a2aa37d9cd9a643f7872cd",
-  "kern/abgleich/kueche.mjs": "bdb68ac07af420502ae1ec5ab60e9dab2f5a2c4789c5809b6721eb5bdfc1aad7",
+  "kern/abgleich/kueche.mjs": "56a54fffc88371455d80706090a8ff721fce2c284c358db13011c720b8629c61",
   "kern/import/bon.mjs": "f422b2373d78a22f58e82e42ee5a4c3b9bcf4c30d6b20176c873917ae7506cc3",
   "kern/modell/angebot.mjs": "f2c6e57551833e9e03bccf5bbbb9867338ae58e2b5b401e3edd42ae8acd755f4",
   "kern/modell/einkauf-sprache.mjs": "8116a181fbab6bdb2d76403566a414901a26f473e7416a141f332e5eb215b973",
   "kern/modell/einkauf-teile.mjs": "d6daa97adaffc12a8f963b5a19e516fa7658f0b15cf6de590d93d6e060448002",
-  "kern/modell/einkauf.mjs": "40e254310cbfcea02eef2526883800e7d71892a4aed346b5a92d15c30525fc68",
+  "kern/modell/einkauf.mjs": "16afe53ee4c8c5da95799d28305263d994623a0a99e0f3afb1f1736f8958d617",
   "kern/modell/kosten.mjs": "abe73da8e3280224c9e31caa60f00fcbf6bd641e5e7ff72f19d749b957de50b4",
   "kern/modell/mengen.mjs": "46a3747054f6a8dcef02c4b8a3c8132ed6d7ac0576ec4c78d923157284a3001f",
   "kern/modell/notiz.mjs": "3089f492a4a5d8fa4d62760e1b2c75ef59be3298d2758d497f47093192ff3c38",

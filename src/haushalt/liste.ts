@@ -1,7 +1,7 @@
 /** Bon und Einkaufsliste (0.9.77, Klaus 24.12. und 29.12.2026): welcher Artikel vom Bon ist welche Zeile der Liste? Rein, ohne Netz und ohne App-Namen.
  *  Von selbst abgehakt wird nur, was sicher ist: auf dem Bon steht genau dieses Wort, oder jemand hat es schon einmal bestätigt. Alles andere ist eine Frage, und die Antwort bleibt gemerkt
  *  („LANDL H-MILCH“ ist „Milch“, „BUTTERMILCH“ ist nicht „Butter“). Die Ähnlichkeit rechnet der Kern des Rezeptbuchs (Klon), der Rest steht hier. */
-import { einkaufsliste, mengenVonHand, stamm } from "../../klone/rezeptbuch/kern/modell/einkauf.mjs";
+import { einkaufsliste, mengenVonHand, ohneRaus, stamm } from "../../klone/rezeptbuch/kern/modell/einkauf.mjs";
 import { falte, passung, SICHER_AB, VERWANDT } from "../../klone/rezeptbuch/kern/modell/kosten.mjs";
 import { artikelName, artikelSchluessel, type Artikel } from "./artikel.ts";
 
@@ -26,7 +26,7 @@ type Einkauf = { posten?: Gericht[]; eigene?: Array<{ id: string; text: string; 
 /** Die Zeilen, wie das Rezeptbuch sie zeigt und abhakt. `seit(ding)`: seit wann ein Ding des Hefts (`p:`/`e:`) gilt. */
 export function zeilenAus(e: Einkauf, seit: (ding: string) => number): Zeile[] {
   const haken = e.haken || {}, l = (e.posten || []).filter((p) => p.kurz), wann = new Map<string, number>(); for (const p of l) wann.set(p.kurz!.name, Math.max(wann.get(p.kurz!.name) || 0, seit(`p:${p.uid}`)));
-  const aus = (mengenVonHand(e, einkaufsliste(l.map((p) => ({ rezept: p.kurz, portionen: p.portionen })))) as Array<{ schluessel: string; name: string; menge: string; gerechnet?: string; aus: string[] }>).map((x) => ({ schluessel: x.schluessel, name: x.name, menge: x.menge, ...(x.gerechnet === undefined ? {} : { gerechnet: x.gerechnet }), seit: Math.max(...x.aus.map((n) => wann.get(n) || 0)), ab: !!haken[x.schluessel] }));
+  const aus = (mengenVonHand(e, ohneRaus(e, einkaufsliste(l.map((p) => ({ rezept: p.kurz, portionen: p.portionen }))))) as Array<{ schluessel: string; name: string; menge: string; gerechnet?: string; aus: string[] }>).map((x) => ({ schluessel: x.schluessel, name: x.name, menge: x.menge, ...(x.gerechnet === undefined ? {} : { gerechnet: x.gerechnet }), seit: Math.max(...x.aus.map((n) => wann.get(n) || 0)), ab: !!haken[x.schluessel] }));
   return [...aus, ...(e.eigene || []).map((x) => ({ schluessel: `eig:${x.id}`, name: x.text, menge: "", ...(x.preis ? { preis: x.preis } : {}), seit: seit(`e:${x.id}`), ab: !!haken[`eig:${x.id}`] }))];
 }
 
