@@ -41,6 +41,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Einfach verbinden: vier Ziffern, dann ein Code (30.12.2026, HS-GELD; Klaus: „drei Sekunden … dann öffnet sich ein Codefenster … dann hat er dieselben Einstellungen vorausgefüllt“, „den Namen eingeben und nur den Code“) – für 0.9.84
+
+- **Weg:** drei Sekunden auf „Mit anderen Geräten abgleichen“ drücken, vier Ziffern, dann zwei Felder: „Wie heißt dieses Gerät?“ und „Code von deinem ersten Gerät“ (leer = erstes Gerät, die App gibt den Code). „Gerät hinzufügen“ zeigt ihn wieder. Derselbe Code gilt für Briefe und Dokumente, die trotzdem aus bleiben, bis man sie einschaltet.
+- **Die Ziffern vergibt**, wer am verbundenen Gerät genauso lange drückt (zweimal eingeben). Auf dem Server gehören sie dem Zugang, der sie zuerst festlegt; wer selbst über sie kam, kann sie nie ändern. Braucht Datei-Post ab `4cadfc1` (`freischalten.mjs`).
+- **⛔ Regeln:** Die Ziffern öffnen nie etwas Gespeichertes, sie ersetzen nur Adresse und Einladung; jeder bekommt damit sein eigenes Portemonnaie. Ohne langen Druck steht nirgends etwas vom Family-Projekt-Server oder von Ziffern, und das Gerät merkt sie sich nicht. Der Code geht nie zum Server, auch nicht verschlossen; ein vertippter wird gesagt, ohne den Server zu fragen.
+- **Zwei Türen an einem Buch** (`tuer` mit Name und eigenem Code, `appTuer` mit fester Person „geraete-code“, in beiden Akten gleich): keine beendet die andere, denn ein beendetes Fach merkt sich der Server für immer. Haben die Briefe schon einen Code, gilt genau der (`hbBriefeCode`).
+- Mit eigenem Server bleibt alles wie bisher (Adresse, Einladung, Name und eigener Code). Das Verbinden mit der kurzlebigen Zahl heißt jetzt „Geräte nebeneinander“, damit es nicht mit den vier Ziffern verwechselt wird.
+- Probe `einfach-verbinden-0984` 37 (fünf bis sieben Browser, echter Briefkasten mit Freischaltcode; GEGEN=1…5 → rot), Fotos `docs/vorschau/einfach-verbinden-0984/`. Kein Gerät, nicht der echte Server.
+
 ## Abgleich des Portemonnaies am echten Gerät bestätigt (Klaus 30.12.2026, Fassung 0.9.82)
 
 - Handy und Tablet, eigener Code, über seinen echten Server: verbunden, danach kam eine Buchung vom Handy von selbst nach rund zehn Sekunden am Tablet an. Hinweise weiter unten („kein Gerät, nicht der echte Server“) gelten dafür nicht mehr, wohl aber für alles andere: Briefe und Dokumente, Einkaufsliste, vier Ziffern, große Mengen, Windows.
