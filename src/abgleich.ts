@@ -20,6 +20,7 @@ type Ablage = { fach: string; schluessel: { iv: Uint8Array; ct: ArrayBuffer }; r
   /** Gerade verbunden: das Buch des anderen Geräts, schon geholt. Es ersetzt das eigene in einem einzigen Schreiben. */ vorrat?: Heft[]; leeren?: boolean; /** Stand des Registers beim letzten Mal: Nummer und jüngster Eintrag im Protokoll */ register?: number; spur?: string;
   /** Eigener Server */ server?: string; /** Die Tür mit dem eigenen Code: ihr Schlüssel (hinter dem Riegel) und wann zuletzt hingelegt */ tuer?: Tuer;
   /** Der Code der App für die eigenen Geräte, hinter dem Riegel, und seine Tür */ appCode?: { iv: Uint8Array; ct: ArrayBuffer }; appTuer?: Tuer;
+  /** Den Code hat die App hier gewürfelt, für ein Fach, das dieses Gerät eben angelegt hat. ⛔ Nur dann darf er von selbst auch für die Briefe gelten: ein eingetippter kann zum Portemonnaie einer anderen Person gehören (Fund HS-WPP 30.12.2026) */ codeHier?: true;
   /** Andere, noch verbundene Geräte, die schon einen Code haben (auch nur für die Briefe), mit dessen Kennzeichen */ codes?: { name: string; kennzeichen: string }[] };
 type Tuer = { iv: Uint8Array; ct: ArrayBuffer; am: number };
 type Haushalt = { abgleichen: (heft: Heft, geraet: string, fern: Heft[], erst?: boolean, leeren?: boolean, stand?: number, spur?: string) => Promise<{ heft: Heft; neu: number; anders: boolean; stand: number; spur: string }> };
@@ -134,7 +135,7 @@ export function abgleichBauen(haushalt: Haushalt, kennzeichen?: () => Promise<st
         if (!streit) break; if (versuch > 5) throw new Satz("Das andere Gerät schreibt gerade.", "streit"); await warte(200 + Math.random() * 600);
       }
       a.zuletzt = Date.now(); a.fehler = ""; await sichern(a);
-      for (const w of tueren(a)) if (Date.now() - a[w]!.am > TUER_NEU) try { await tuerLegen(await ausRiegel(a, a[w]!), await aufschliessen(a)); a[w]!.am = Date.now(); await sichern(a); } catch (e) { if (e instanceof Satz && (e.art === "fach" || e.art === "beendet")) { delete a[w]; if (w === "appTuer") delete a.appCode; await sichern(a); } } // der Code wurde woanders geändert; sonst beim nächsten Mal
+      for (const w of tueren(a)) if (Date.now() - a[w]!.am > TUER_NEU) try { await tuerLegen(await ausRiegel(a, a[w]!), await aufschliessen(a)); a[w]!.am = Date.now(); await sichern(a); } catch (e) { if (e instanceof Satz && (e.art === "fach" || e.art === "beendet")) { delete a[w]; if (w === "appTuer") { delete a.appCode; delete a.codeHier; } await sichern(a); } } // der Code wurde woanders geändert; sonst beim nächsten Mal
     } catch (e) {
       const s = e instanceof Satz ? e : new Satz("Der Abgleich ist gestört.", "unbekannt");
       if (s.art === "beendet") { await vergessen(); gemeldet({ ...lage(undefined), fehler: "beendet" }, neu, anders); return { ...lage(undefined), fehler: "beendet" }; }
@@ -159,14 +160,14 @@ export function abgleichBauen(haushalt: Haushalt, kennzeichen?: () => Promise<st
     const geheim = zufall(32), b = await bund(geheim); if (await laden()) throw new Satz("Dieses Gerät ist schon verbunden."); ort = wo; const hier = ort === SERVER ? "" : ort;
     await antwort(await ruf("/faecher", { method: "POST", json: { ...zugang, bereich: BEREICH, fach: b.fach, token: b.token } }));
     let t!: Uint8Array, code!: string; try { ({ t, code } = await appTuerBauen(b, geheim, vorhanden)); } catch (e) { await ruf(`/${b.fach}`, { method: "DELETE", kopf: mitFach(b) }).catch(() => {}); throw e; }
-    await anlegen(geheim, name, false, hier ? { server: hier } : {}); await appMerken(code, t, Date.now()); return jetzt();
+    await anlegen(geheim, name, false, hier ? { server: hier } : {}); await appMerken(code, t, Date.now(), code !== (await codeLesen(vorhanden))); return jetzt();
   };
   /** Die Tür zum Code der App. Gibt es sie schon (das andere Gerät war schneller, mit demselben Code der Briefe), wird sie genommen, wenn wirklich dieses Buch dahinter liegt; sonst würfelt die App einen neuen. */
   const appTuerBauen = async (b: Bund, geheim: Uint8Array, vorhanden: string): Promise<{ t: Uint8Array; code: string }> => {
     const alt = await codeLesen(vorhanden); if (alt) try { return { t: await tuerBauen(b, geheim, GERAETE, alt), code: alt }; } catch (e) { if (!(e instanceof Satz && e.art === "doppelt")) throw e; const t = await tuerSchluessel(GERAETE, alt); if (await hinterTuer(await bund(t)).then((g) => g === hex(geheim), () => false)) return { t, code: alt }; }
     const code = await codeNeu(); return { t: await tuerBauen(b, geheim, GERAETE, code), code };
   };
-  const appMerken = async (code: string, t: Uint8Array, am: number) => { const a = (await laden())!, { iv, ct } = await hinterRiegel(a, enc.encode(code)); a.appTuer = { ...(await hinterRiegel(a, t)), am }; a.appCode = { iv, ct }; await sichern(a); };
+  const appMerken = async (code: string, t: Uint8Array, am: number, hier = false) => { const a = (await laden())!, { iv, ct } = await hinterRiegel(a, enc.encode(code)); a.appTuer = { ...(await hinterRiegel(a, t)), am }; a.appCode = { iv, ct }; if (hier) a.codeHier = true; else delete a.codeHier; await sichern(a); };
   /** Was hinter einer Tür liegt: der lange Schlüssel des Buchs (hex) */
   const hinterTuer = async (tb: Bund, teile?: Record<string, number>): Promise<string> => {
     const da = teile || (await antwort<{ teile: Record<string, number> }>(await ruf(`/tuer/${tb.fach}`, { kopf: mitFach(tb) }))).teile, n = await teilName(tb, "schluessel"); if (!da[n]) throw new Satz("Dein erstes Gerät war länger als eine Woche nicht da. Bitte dort das Portemonnaie öffnen, dann hier noch einmal.", "leer");
