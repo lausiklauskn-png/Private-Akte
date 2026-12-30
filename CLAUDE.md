@@ -41,6 +41,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## 0.9.80 (30.12.2026, HS-GELD und HS-NEU) – Fassung 0.9.80 (Code 170), PR #304, **veröffentlicht 30.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.80.md`, nicht erneut ausgeben; nächste 0.9.81 – Code 171
+
+- Alles, was unten „für 0.9.80“ heißt, ist damit draußen.
+- **Proben mit einer Sicherung in einen Ordner des Browser-Speichers brauchen `tests/gemerkter-ordner.cjs`** (vor dem Öffnen der Seite): sonst stürzt der Browser der CI nach dem Neuladen ab, und bei unter 5 GB freiem Platz lässt die App die Kopie auf dem Gerät zu Recht weg.
+
 ## Portemonnaie: vorn nur das Geld (29.12.2026, HS-NEU; Klaus: „nur noch die Beträge zu sehen, wie in einem Portemonnaie“) – Fassung 0.9.79 (Code 169), nächste 0.9.80 – Code 170
 
 - **⛔ Regel (Klaus):** vorn stehen Monat, Beträge, „Bon fotografieren“, „Eintragen“ und die Reiter Übersicht · Buchungen · Einkäufe (zweiter Tipp legt die Liste weg). **Alles zum Einstellen kommt hinter ☰** (`hbMenue`, eine Zeile je Karte, immer nur eine offen), Erklärungen hinter ⓘ. Neues nie als Karte nach vorn; vorn bleiben nur Rückmeldungen und Fragen, die etwas von ihm brauchen. Beim Schließen klappt ☰ zu (`hbZusammen`).
