@@ -197,7 +197,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
 <Ntry><Amt Ccy="EUR">50.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>${tag('05')}</Dt></BookgDt><NtryDtls><TxDtls><RltdPties><Dbtr><Nm>Erika Musterfrau</Nm></Dbtr></RltdPties><RmtInf><Ustrd>Konzertkarte zurueck</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
 </Stmt></BkToCstmrStmt></Document>`;
       await pmAuf(p, 'konto', 'konto'); await p.waitForSelector('[data-form=pm-konto]'); soll(true, 'Bank: ohne Konto steht gleich „Konto anlegen“ da');
-      await p.fill('[data-form=pm-konto] [name=bank]', 'Beispielbank'); await p.fill('[data-form=pm-konto] [name=name]', 'Girokonto'); await p.fill('[data-form=pm-konto] [name=iban]', 'DE00 1234 5678 9012 3456 78');
+      await p.click('[data-form=pm-konto] summary'); await p.fill('[data-form=pm-konto] [name=bank]', 'Beispielbank'); await p.fill('[data-form=pm-konto] [name=name]', 'Girokonto'); await p.fill('[data-form=pm-konto] [name=iban]', 'DE00 1234 5678 9012 3456 78');
       await p.fill('[data-form=pm-konto] [name=anfang]', '1.000,00'); await p.selectOption('[data-form=pm-konto] [name=verfahren]', 'camt'); await klick('[data-form=pm-konto] [type=submit]');
       await p.waitForSelector('#pm-kontostand'); soll((await p.locator('#pm-kontostand').innerText()).includes('1.000,00') && (await text()).includes('… 5678') && !(await text()).includes('DE00'), 'Konto angelegt: Stand, IBAN nur mit den letzten vier Stellen');
       soll((await p.locator('label[for=pm-auszug]').innerText()).includes('CAMT'), 'Verfahren am Knopf vorgewählt');

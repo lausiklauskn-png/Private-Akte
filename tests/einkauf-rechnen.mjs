@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const GEGEN = process.env.GEGEN || '', w = fileURLToPath(new URL('..', import.meta.url));
-const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/meldung.ts'; export * from './src/haushalt/meldung-filter.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
+const js = (await build({ stdin: { contents: `export * from './src/haushalt/bon.ts'; export * from './src/haushalt/artikel.ts'; export * from './src/haushalt/blatt.ts'; export * from './src/haushalt/code.ts'; export * from './src/haushalt/lage.ts'; export * from './src/haushalt/monat.ts'; export * from './src/haushalt/naht.ts'; export * from './src/haushalt/firma.ts'; export * from './src/haushalt/meldung.ts'; export * from './src/haushalt/meldung-filter.ts';`, resolveDir: w, loader: 'ts' }, bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
 const H = { ...(await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))) };
 let gruen = 0; const rot = [];
 const soll = (ok, was) => { if (ok) gruen++; else { rot.push(was); console.log('🔴', was); } };
@@ -45,6 +45,46 @@ const SA = [513, 'bar', '2026-12-03', true], SB = [520, 'karte', '2026-12-04', t
   gleich(les(`${w1}SUMME EUR 7,68\nLEERGUT -3,25\nZu zahlen 4,43\nBar 5,00\nRückgeld 0,57`).filter((_, i) => i !== 1), [443, [-325], 0], 'Leergut erst unter der Summe');
   gleich(les('MILCH 1,19 B\nLEERGUT -5,00 A\nSUMME EUR -3,81\nBar -3,81').slice(0, 2), [381, false], 'mehr Leergut als Einkauf: die App fragt');
   gleich(les('WASSER 0,79 B\nPFAND 0,25 B\nSUMME EUR 1,04\nBar 1,04'), [104, true, [25], 0], 'Pfand beim Kauf kommt dazu'); gleich(les(`${w1}LEERGUT 3,00 A${zu}`)[3], -625, 'geht es nicht auf, bleibt alles, wie es dasteht'); }
+// langer Bon auf zwei Fotos (0.9.80)
+{ const B = ['MARKT BEISPIEL', 'Musterweg 1', 'MILCH 1,19 B', 'KAFFEE 6,49 B', 'BUTTER 2,29 B', 'MILCH 1,19 B', 'MILCH 1,19 B', 'MILCH 1,19 B', 'SEIFE 0,95 A', 'BROT 2,79 B', 'SUMME EUR 17,28', 'Karte 17,28'], ganz = B.join('\n'), rund = t => { const b = H.bonAuswerten(t + '\nBon 1 Kasse 2\n24.12.2026 10:15', '2026-12-24'); return b.cent !== null && H.artikelRest(H.artikelLesen(t, b.cent), b.cent) === 0; };
+  const zu = (a, b, r = rund) => { const f = H.fuegen(a, b, r); if (!f) return null; const [o, u] = f.gedreht ? [b, a] : [a, b]; return (f.naht ? [...o.slice(0, f.naht.a + 1), ...u.slice(f.naht.b + 1)] : [...o, ...u]).join('\n'); };
+  gleich([zu(B.slice(0, 7), B.slice(4)), zu(B.slice(4), B.slice(0, 7)), zu(B.slice(0, 8), B.slice(5))], [ganz, ganz, ganz], 'doppelte Zeilen gefunden, auch andersherum und mitten in drei gleichen Artikeln');
+  const o = B.slice(0, 8), u = B.slice(4); gleich(zu([...o.slice(0, 4), 'BUTIER 2,29 B', ...o.slice(5), '~|, ._'], ['.- =', ...u]).split('\n').length, 12, 'eine verlesene Zeile und Müll an der Schnittkante stören nicht');
+  gleich(zu(B.slice(0, 6), B.slice(6)), ganz, 'ohne Überlappung nur, weil die Rechnung aufgeht'); gleich([zu(B.slice(0, 5), B.slice(8)), zu(B.slice(0, 5), ['ANDERER LADEN', 'ZEITUNG 2,20 A', 'KAUGUMMI 1,10 B', 'SUMME EUR 3,30'])], [null, null], 'fehlt ein Stück oder ist es ein anderer Bon, wird nichts zusammengesetzt'); }
+// Privat oder Firma (0.9.80)
+{ const a = (c, f, x) => ({ n: 'A' + c, a: 1, c, ...(f ? { f } : {}), ...(x ? { x: 1 } : {}) }), F = (cent, artikel, firma) => H.firmaCent({ cent, artikel, firma });
+  gleich([F(-1000, [a(600), a(400)]), F(-1000, [a(600, 1), a(400)]), F(-1000, [a(600, 1), a(300, 2)]), F(-500, [], true), F(-500, []), F(500, [], true), F(-1000, [a(600, 1), a(300)])], [0, 600, 1000, 500, 0, 0, 600], 'Firmenteil: nur Angehaktes, nicht Gelesenes bleibt privat, alles angehakt ist der ganze Betrag');
+  gleich([H.gelernteFirma([{ n: 'KAFFEE', a: 1, c: 1 }, { n: 'Tee', a: 1, c: 1 }], { an: '1', 'w:kaffee': '1' }, {}).map(x => x.f || 0), H.gelernteFirma([{ n: 'Kaffee', a: 1, c: 1 }], { 'w:kaffee': '1' }, {}).map(x => x.f || 0)], [[2, 0], [0]], 'gemerkt gilt nur, solange die Trennung an ist'); }
+// Bon prüfen (0.9.80): welche Zeile, was ist verdächtig, was darf gemerkt werden
+{ const w = (t, y, s = 0.9) => t.split(' ').map((q, i) => ({ t: q, x: i * 100 + (/\d,\d\d$/.test(q) ? 500 : 0), y: y * 40, b: 80, h: 20, s })), A = (n, c, x) => ({ n, a: 1, c, ...(x ? { x: 1 } : {}) }), z = H.bonZeilen([...w('MARKT BEISPIEL', 0), ...w('MILCH 1,19', 2), ...w('KAFFEE 6,19', 3), ...w('BROT 2,80', 4), ...w('SEIFE 0,95', 5), ...w('LEERGUT -1,50', 6), ...w('SUMME EUR 9,93', 8), ...w('Karte 9,93', 9)]);
+  const l = H.bonLage(z, [A('Milch', 119), A('Kaffee', 619), A('Brot', 280), A('Leergut', -150, 1)], 993); gleich([l.posten.map(p => z[p.zeile].t), z[l.summe].t, l.frei.map(i => z[i].t), l.rest], [['MILCH 1,19', 'KAFFEE 6,19', 'BROT 2,80', 'LEERGUT -1,50'], 'SUMME EUR 9,93', ['SEIFE 0,95'], 125], 'jeder Artikel liegt auf seiner Zeile, Übersehenes wird genannt');
+  const m = [A('Milch', 119), A('Kaffee', 619), A('Brot', 280), A('Seife', 95), A('Leergut', -150, 1)]; gleich(H.bonLage(z, m, 993).posten.map(p => [p.gelb, p.vorschlag]), [[true, 149], [true, 649], [false, null], [false, null], [true, -120]], 'gelb ist nur, was mit einer anderen Ziffer aufginge');
+  gleich(H.bonLage(z, m, 993, n => (n === 'Kaffee' ? [649] : [])).posten.map(p => p.vorschlag), [null, 649, null, null, null], 'kostete es sonst genau das, ist es diese Zeile'); gleich(H.bonLage(z, m, 963).posten.some(p => p.gelb), false, 'geht der Bon auf, ist nichts gelb');
+  gleich([H.verlesen('M1lch', 'Milch'), H.verlesen('Butter', 'Margarine'), H.verlesen('Milch', 'Milch')], [true, false, false], 'gemerkt wird nur, was dasselbe Wort sein kann'); }
+// überladene Bons (0.9.80, Klaus: „Adresse, irgendeine ID, Stückzahlen, Einzelpreis, dann der 4-Stück-Preis“): jede Bauart mit Kopf, Steuerblock, Kassen- und Terminalnummern; Anzahl und Gesamtpreis je Artikel, Summe geht auf
+{ const kopf='BEISPIELMARKT OHG\nInh. Erika Muster\nHauptstr. 12\n12345 Musterstadt\nTel. 01234/567890\nUST-ID: DE123456789\nSteuer-Nr. 12/345/67890\n', fuss='\nSteuer % Netto Steuer Brutto\nA= 19,0% 1,00 0,19 1,19\nB= 7,0% 9,35 0,65 10,00\nGesamtbetrag 10,35 0,84 11,19\nTSE-Signatur: 8Hk3jdU83kLs02\nTSE-Transaktion: 123456\nSeriennummer Kasse: REWE-0815-4711\nBon-Nr.:4711 Markt:0815 Kasse:3 Bed.:101010\nBeleg-Nr. 1234 Trace-Nr. 567890\nTerminal-ID 65432198\n24.12.2026 18:30\nVielen Dank für Ihren Einkauf\nHersteller: Muster GmbH, 54321 Beispielstadt';
+const F={
+ 'Name+Gesamt, darunter 4 Stk x':[ 'EUR\nJOGHURT 3,96 B\n4 Stk x 0,99\nMILCH 1,19 B\nSUMME EUR 5,15\nGeg. girocard EUR 5,15',515,[['Joghurt',4,396],['Milch',1,119]]],
+ 'Mengenzeile VOR dem Namen':['4 x 0,99\nJOGHURT 3,96 B\nMILCH 1,19 B\nSUMME EUR 5,15\nKarte 5,15',515,[['Joghurt',4,396],['Milch',1,119]]],
+ 'Name 0,99 x 4 3,96 A':['Joghurt 0,99 x 4 3,96 A\nMilch 1,19 A\nzu zahlen 5,15\nKarte 5,15',515,[['Joghurt',4,396],['Milch',1,119]]],
+ '4x 0,95 Seife 3,80 1':['4x 0,95 Seife 3,80 1\nCreme 2,00 1\nSUMME EUR 5,80\nBAR EUR 6,00\nRückgeld 0,20',580,[['Seife',4,380],['Creme',1,200]]],
+ 'Name, darunter 4 * 0,99 3,96':['JOGHURT NATUR\n4 * 0,99 3,96 B\nMILCH 1,19 B\nSumme 5,15\nKartenzahlung 5,15',515,[['Joghurt Natur',4,396],['Milch',1,119]]],
+ 'Name, darunter 4 Stk 0,99 EUR/Stk 3,96':['JOGHURT NATUR\n4 Stk 0,99 EUR/Stk 3,96 B\nMILCH 1,19 B\nSumme 5,15\nKartenzahlung 5,15',515,[['Joghurt Natur',4,396],['Milch',1,119]]],
+ 'Gewicht darunter':['BANANEN 1,07 B\n0,536 kg x 1,99 EUR/kg\nMILCH 1,19 B\nSUMME EUR 2,26\nBar 5,00\nRückgeld 2,74',226,[['Bananen',1,107],['Milch',1,119]]],
+ 'Gewicht zuerst, Name danach':['0,536 kg x 1,99 EUR/kg\nBANANEN 1,07 B\nMILCH 1,19 B\nSUMME EUR 2,26\nBar 5,00\nRückgeld 2,74',226,[['Bananen',1,107],['Milch',1,119]]],
+ 'EAN vor dem Namen':['4001234567890 JOGHURT 0,99 B\n4009876543210 MILCH 1,19 B\nSUMME EUR 2,18\nKarte 2,18',218,[['Joghurt',1,99],['Milch',1,119]]],
+ 'EAN auf eigener Zeile':['JOGHURT 0,99 B\n4001234567890\nMILCH 1,19 B\nArt.-Nr. 0815123\nSUMME EUR 2,18\nKarte 2,18',218,[['Joghurt',1,99],['Milch',1,119]]],
+ 'Einzelpreis und Gesamt in Spalten':['Artikel Menge Preis Gesamt\nJOGHURT 4 0,99 3,96\nMILCH 1 1,19 1,19\nSUMME 5,15\nEC-Karte 5,15',515,[['Joghurt',4,396],['Milch',1,119]]],
+ 'Zwischensumme und Preisvorteil':['JOGHURT 3,96 B\nPreisvorteil -0,50\nMILCH 1,19 B\nZwischensumme 4,65\nCoupon -0,65\nSUMME EUR 4,00\nKarte 4,00\nSie haben 1,15 EUR gespart',400,null],
+ 'Aktion 4 für 3':['4 x 0,99\nJOGHURT 3,96 B\nAktion 4 für 3 -0,99 B\nMILCH 1,19 B\nPosten: 5\nSUMME EUR 4,16\nKarte 4,16',416,null],
+ 'Pfand je Stück':['WASSER 6x1,5L 3,54 A\n6 x 0,59\nPFAND 1,50 A\n6 x 0,25\nSUMME EUR 5,04\nKarte 5,04',504,[['Wasser',6,354],['Pfand',6,150]]],
+};
+  for (const [n, [t, soll, art]] of Object.entries(F)) { const x = kopf + t + fuss, b = H.bonAuswerten(x, '2026-12-24'), l = H.artikelLesen(x, b.cent); gleich([b.cent, H.bonKlar(b), H.artikelRest(l, b.cent), art ? l.map(y => [y.n, y.a, y.c]) : null], [soll, true, 0, art], `Bauart: ${n}`); }
+  gleich(H.artikelLesen('MARKT\nREGAL 80 2,00 19,99\nMILCH 1,19\nSUMME 21,18', 2118).map(y => [y.a, y.c]), [[1, 1999], [1, 119]], 'geht Anzahl mal Preis nicht auf, wird nichts umgestellt'); }
+// mehrere Lesungen desselben Bons (0.9.80): die, die aufgeht, gewinnt; zwei bestätigte Summen heißen nachfragen
+{ const bon = (milch, summe) => `MARKT BEISPIEL\nMusterweg 1\nMILCH ${milch} B\nKAFFEE 6,49 B\nSUMME EUR ${summe}\nGeg. girocard EUR ${summe}\nBon 12 Kasse 1\n24.12.2026 10:15`, l = t => H.bonAuswerten(t, '2026-12-24'), w = (...t) => { const b = H.besteLesung(t, l); return [b.bon.cent, b.bon.summeSicher, b.rund]; };
+  gleich(w(bon('1,79', '7,68'), bon('1,19', '7,68')), [768, true, true], 'die Lesung, die aufgeht'); gleich(w(bon('1,79', '7,68')), [768, true, false], 'eine Ziffer falsch: der Betrag stimmt, der Rest steht da');
+  gleich(w(bon('1,79', '7,68'), bon('1,79', '7,88')).slice(1), [false, false], 'zwei bestätigte Summen, keine geht auf: nachfragen'); gleich(H.besteLesung([], l), null, 'nichts gelesen'); }
 { const q = (id, am, t) => { const a = H.artikelLesen(t); return { id, am, cent: -a.reduce((s, x) => s + x.c, 0), titel: 'Markt', gegen: '', artikel: a }; };
   const l = [q('1', '2026-12-03', 'M\nMILCH 3,5% 1,19\nBROT 2,00\nSUMME 3,19'), q('2', '2026-12-09', 'M\nMilch 3,5 % 1,29\nTRAGETASCHE 0,20\nSUMME 1,49'), q('3', '2026-11-09', 'M\nVOLLMILCH 1,09\nSUMME 1,09'), { id: '4', am: '2026-12-10', cent: -700, titel: 'Imbiss', gegen: '' }];
   const d = H.waren(l, {}, b => b.am.startsWith('2026-12')); gleich(d.waren.map(x => [x.k, x.a, x.c]).sort(), [['brot', 1, 200], ['milch 3 5%', 2, 248]], 'gleiche Ware in anderer Schreibweise ist eine'); gleich([d.bons, d.ohne, d.rest, d.neben], [2, 700, 0, 20], 'Tüte extra, ohne Artikel extra');
@@ -89,4 +129,19 @@ gleich(H.codeLesen(code('5.13:Unbar:EUR'))?.zahlart, 'karte', 'Prüfcode: Karte'
   const n = (z, um, x) => H.nochmal({ cent: 500, laden: 'IMBISS', tag: '2026-12-24', genau: true, ...z }, um, [{ id: 'a', am: '2026-12-24', cent: -500, laden: 'IMBISS', zeit: 1000, ...x }]), T = 3600000;
   gleich([n({}, 9e8), n({ cent: 501 }, 1000), n({ laden: 'KIOSK' }, 1000), n({ laden: '' }, 1000), n({ tag: '2026-12-25' }, 1000), n({ tag: '2026-12-25', genau: false }, 1000 + 2 * T), n({ tag: '2026-12-25', genau: false }, 1000 + 20 * T)], ['a', null, null, 'a', null, 'a', null], 'noch einmal gemeldet: gleicher Laden, Betrag und Tag, über Mitternacht nur ohne eigenen Tag'); }
 
+// ---------- Karte auf dem Bon (0.9.80): nur eine verdeckt gedruckte Nummer, nur die letzten vier Ziffern ----------
+for (const [z, k, was] of [['Kartennr. ############1234', '1234', 'Rauten'], ['XXXX XXXX XXXX 5678', '5678', 'X mit Lücken'], ['VISA ****4321', '4321', 'Sterne'], ['Karte ............8765', '8765', 'Punkte'], ['672512######1234 gueltig bis 12/28', '1234', 'Anfang gedruckt'], ['Kundenkarte ########1111', undefined, 'Kundenkarte zählt nicht'], ['TA-Nr. 004711 BNr. 1234', undefined, 'andere Nummern zählen nicht'], ['IBAN DE** **** **** 1234', undefined, 'IBAN zählt nicht'], ['####1234\n####5678', undefined, 'zwei Karten: keine']]) gleich(H.karteVon(z.split('\n')), k, `Karte: ${was}`);
+// ---------- Monat übergeben (0.9.80): Steuer nur, soweit sie auf dem Bon steht ----------
+{ const art = [['Milch', 129, 'B'], ['Kaffee', 599, 'B'], ['Stifte', 499, 'A'], ['Tuecher', 129, 'A']], zu = (wahl, l = art) => l.map(([n, c]) => ({ n, a: 1, c, ...(wahl.includes(n) ? { f: 1 } : {}) })), summe = w => art.filter(x => w.includes(x[0])).reduce((a, x) => a + x[1], 0);
+  const kopf = 'MARKT BEISPIEL\nMilch 1,29 B\nKaffee 5,99 B\nStifte 4,99 A\nTuecher 1,29 A\nSUMME EUR 13,56\n', block = 'A 19,00% 5,28 1,00 6,28\nB 7,00% 6,80 0,48 7,28\n', st = (t, w, l) => H.steuerVomBon(t, 1356, l || zu(w), summe(w));
+  gleich(st(kopf + block, ['Milch', 'Kaffee', 'Stifte', 'Tuecher']), [{ satz: 19, bruttoCent: 628 }, { satz: 7, bruttoCent: 728 }], 'ganzer Bon: beide Sätze aus dem Steuerblock');
+  gleich(st(kopf + block, ['Kaffee', 'Stifte']), [{ satz: 19, bruttoCent: 499 }, { satz: 7, bruttoCent: 599 }], 'ein Teil: je Artikel über das Zeichen am Betrag');
+  gleich(st(kopf + block, ['Milch']), [{ satz: 7, bruttoCent: 129 }], 'gleicher Betrag, anderer Satz: der Name entscheidet');
+  gleich(st(kopf + 'MwSt 19% 1,00 Netto 5,28 Brutto 6,28\nMwSt 7% 0,48 Netto 6,80 Brutto 7,28', ['Kaffee']), null, 'ohne Zeichen am Steuerblock lässt sich ein Teil nicht zuordnen');
+  gleich(st(kopf + 'A 19,00% 5,28 1,00 6,28\n', ['Kaffee']), null, 'fehlt ein Satz im Block, gibt es keine Angabe');
+  gleich(st(kopf, ['Kaffee']), null, 'kein Steuerblock, keine Angabe');
+  gleich(st(kopf.replace('Kaffee 5,99 B', 'Kaffee 5,99 A') + block, ['Kaffee']), null, 'Zeichen und Block passen nicht zusammen: keine Angabe');
+  gleich(H.steuerVomBon('KIOSK\nStifte 11,90\nSUMME 11,90\n19% MwSt 1,90', 1190, zu([], [['Stifte', 1190]]).map(x => ({ ...x, f: 1 })), 1190), [{ satz: 19, bruttoCent: 1190 }], 'ein Satz, nur die Steuer gedruckt');
+  gleich(H.steuerVomBon('KIOSK\nStifte 11,90\nSUMME 11,90\n19% MwSt 1,30', 1190, [], 1190), null, 'verlesene Steuer: keine Angabe');
+  const d = H.firmaDatei('2026-12', [{ gid: 'b', datum: '2026-12-09', cent: 5, gesamtCent: 9, text: 'x', wo: 'bank' }, { gid: 'a', datum: '2026-12-02', cent: 7, gesamtCent: 7, text: 'y', wo: 'bargeld' }], 'jetzt'); gleich([d.art, d.fassung, d.summeCent, d.posten.map(x => x.gid)], ['portemonnaie-firma', 1, 12, ['a', 'b']], 'Firmendatei: eigene Art, nach Tag, Summe'); }
 console.log(`${rot.length ? '🔴' : '🟢'} einkauf-rechnen: ${gruen} grün, ${rot.length} rot`); process.exit(rot.length ? 1 : 0);

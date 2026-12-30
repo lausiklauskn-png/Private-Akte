@@ -93,11 +93,11 @@ jobs:
       - name: Windows-Paket – kein Zettel an fremde Relais
         run: node tests/windows-pinnwand-0966.cjs
       - name: Schutz vor Verlust
-        run: node tests/verlust-0958.cjs
+        run: node tests/verlust-0958.cjs && node tests/leer-0980.cjs
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
-        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs && node tests/portemonnaie-ruhig-0979.cjs
+        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bon-foto-0980.cjs && node tests/bon-pruefen-0980.cjs && node tests/bon-lang-0980.cjs && node tests/bon-neustart-0980.cjs && node tests/arbeitszeichen-0980.cjs && node tests/monat-0980.cjs && node tests/konten-0980.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs && node tests/portemonnaie-ruhig-0979.cjs
       - name: Handy und Tablet abgleichen – zwei Browser über den echten Briefkasten, hinaus geht nur Verschlüsseltes
-        run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs
+        run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs && node tests/leer-abgleich-0980.cjs && node tests/rettung-wartet-0980.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
       - name: Text lesen – jede Seite, Datei unverändert
@@ -132,13 +132,14 @@ jobs:
         run: node tests/listen-maske-0973.cjs
   # Die Gegenproben bauen einen Fehler ein (alte Dateien vom Stand davor oder ein Schalter) und erwarten Rot; grün heißt: die Probe merkt ihn nicht. Eigene Aufträge, gleichzeitig:
   # zusammen mit den Proben passten sie nicht mehr in 25 Minuten (23.12.2026). Die Masken in zwei Teilen: zusammen brauchten sie 17 bis 18 Minuten, mit langsamem Einrichten zu viel. Die Übergabe eigens (24.12.2026): „Dokumente“ stand bei 20.
+  # Das Portemonnaie eigens und in zwei Teilen (29.12.2026): „Masken 2“ stand damit bei 23.
   gegenproben:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        teil: [masken-1, masken-2, dokumente, uebergabe, ablegen, sicherung, betraege, akten, seiten, kalender]
+        teil: [masken-1, masken-2, geld-1, geld-2, dokumente, uebergabe, ablegen, sicherung, betraege, akten, seiten, kalender]
     env:
       BASIS: http://127.0.0.1:8765/
     steps:
@@ -189,14 +190,37 @@ jobs:
           BASIS=http://127.0.0.1:8766/ node tests/gegenprobe.mjs ki-richter-aus-0961 1 || s=1
           node tests/gegenprobe.mjs brain-ki-maske-0966 1 || s=1
           node tests/gegenprobe.mjs windows-pinnwand-0966 1 2 || s=1
+          TEIL=ABCDEK node tests/gegenprobe.mjs leer-0980 1 || s=1
+          TEIL=G node tests/gegenprobe.mjs leer-0980 2 3 || s=1
+          TEIL=H node tests/gegenprobe.mjs leer-0980 4 || s=1
+          TEIL=MN node tests/gegenprobe.mjs leer-0980 5 || s=1
+          exit $s
+      - name: Portemonnaie 1, Rechnen und Bons
+        if: matrix.teil == 'geld-1'
+        run: |
+          s=0
           NUR=handy node tests/gegenprobe.mjs haushalt-0969 1 2 3 || s=1
-          node tests/gegenprobe.mjs haushalt-faelle-0969 1 || s=1 # beide: keine Maske, aber hier ist Zeit: „Dokumente“ braucht schon 20 von 25 Minuten
+          node tests/gegenprobe.mjs haushalt-faelle-0969 1 || s=1
           node tests/gegenprobe.mjs einkauf-0970 1 2 3 || s=1
+          node tests/gegenprobe.mjs bon-foto-0980 1 2 || s=1
+          NUR=360 node tests/gegenprobe.mjs bon-pruefen-0980 1 2 3 || s=1
+          NUR=360 node tests/gegenprobe.mjs bon-lang-0980 1 2 3 || s=1
+          NUR=360 node tests/gegenprobe.mjs monat-0980 1 2 3 || s=1
+          node tests/gegenprobe.mjs bon-neustart-0980 1 2 || s=1
+          NUR=360 node tests/gegenprobe.mjs arbeitszeichen-0980 1 2 3 || s=1
+          NUR=360 node tests/gegenprobe.mjs konten-0980 1 2 3 || s=1
+          exit $s
+      - name: Portemonnaie 2, Bank, Geräte und Einkaufsliste
+        if: matrix.teil == 'geld-2'
+        run: |
+          s=0
           node tests/gegenprobe.mjs bankmeldung-0970 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs abgleich-0975 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs liste-0977 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs liste-direkt-0978 1 2 || s=1
-          node tests/gegenprobe.mjs eigener-code-0977 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs eigener-code-0977 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs leer-abgleich-0980 1 || s=1
+          node tests/gegenprobe.mjs rettung-wartet-0980 1 2 || s=1
           node tests/gegenprobe.mjs portemonnaie-schmal-0975 1 || s=1
           node tests/gegenprobe.mjs portemonnaie-ruhig-0979 1 2 3 || s=1
           exit $s

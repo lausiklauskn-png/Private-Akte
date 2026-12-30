@@ -6,6 +6,7 @@
 //  - Der Server ist wählbar (`server` in der Ablage); ohne Angabe der von Family-Projekt.
 //  - Jedes Gerät hat immer das ganze Buch. Es liegt in Teilen (je Monat einer) auf dem Server; geschrieben wird ein Teil nur auf den Stand, den man gelesen hat.
 //  - Zusammengeführt wird in src/haushalt/gleich.ts, ins Register geschrieben in src/haushalt.ts (`abgleichen`).
+import { istFrei, RUHE, wennFrei } from "./rettung.ts";
 import { fest, mischen, wert, type Heft } from "./haushalt/gleich.ts";
 import { teilVonDing } from "./haushalt/gleich-akte.ts";
 
@@ -69,7 +70,11 @@ export function serverForm(t: string): string | null { const s = String(t || "")
 const personForm = (t: string) => String(t || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 export function eigenerCode(t: string): string | null { const s = String(t || "").normalize("NFC").replace(/[\s\-_.]/g, "").toLowerCase(); return s.length >= 10 && new Set(s).size >= 5 && !"01234567890123456789 abcdefghijklmnopqrstuvwxyz qwertzuiopasdfghjklyxcvbnm qwertyuiopasdfghjklzxcvbnm".includes(s) ? s : null; }
 export function codeVorschlag(): string { const z = "23456789abcdefghjkmnpqrstuvwxyz", aus: string[] = []; while (aus.length < 12) { const x = zufall(1)[0]!; if (x < 248) aus.push(z[x % 31]!); } return aus.join("").replace(/(.{4})(?=.)/g, "$1-"); }
-async function tuerSchluessel(person: string, code: string): Promise<Uint8Array> { const k = await crypto.subtle.importKey("raw", enc.encode(`${personForm(person)}\n${code}`), "PBKDF2", false, ["deriveBits"]); return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(`${FORMAT}|eigener-code`), iterations: 600000 }, k, 256)); }
+/** Private Akte und Familienakte leiten die Tür verschieden ab, damit derselbe Name und Code in beiden Apps nie zwei Haushaltsbücher mischt. Wer dazukommt, sucht zuerst die eigene Tür, dann die der anderen App
+ *  (Klaus 29.12.2026: das Portemonnaie läuft in beiden parallel). Die eigene steht vorn.
+ *  Gehört das Buch der anderen App, fragt die Oberfläche vorher (`andere`): sonst käme Privates still in eine Akte, die der Familie offensteht. */
+const TUEREN = [`${FORMAT}|eigener-code`, "familienakte|eigener-code"];
+async function tuerSchluessel(person: string, code: string, salz = TUEREN[0]!): Promise<Uint8Array> { const k = await crypto.subtle.importKey("raw", enc.encode(`${personForm(person)}\n${code}`), "PBKDF2", false, ["deriveBits"]); return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salz), iterations: 600000 }, k, 256)); }
 /** Den langen Schlüssel hinter die Tür legen (neu oder wieder). */
 async function tuerLegen(t: Uint8Array, geheim: Uint8Array): Promise<void> { const b = await bund(t), n = await teilName(b, "schluessel"), { teile } = await antwort<{ teile: Record<string, number> }>(await ruf(`/tuer/${b.fach}`, { kopf: mitFach(b) })); const r = await ruf(`/tuer/${b.fach}/teil/${n}`, { method: "PUT", bytes: await verpacken(b, n, JSON.stringify({ v: 1, geheim: hex(geheim) })), kopf: { ...mitFach(b), "x-stand": String(teile[n] || 0), "content-type": "application/octet-stream" } }); if (r.status !== 409) await antwort(r); }
 const hinterRiegel = async (a: Pick<Ablage, "riegel">, t: Uint8Array): Promise<NonNullable<Ablage["tuer"]>> => { const iv = zufall(12); return { iv, ct: await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, a.riegel, t as BufferSource), am: Date.now() }; };
@@ -124,27 +129,33 @@ export function abgleichBauen(haushalt: Haushalt) {
   const gemeldet = (l: Lage, neu: number, anders: boolean) => { globalThis.dispatchEvent?.(new CustomEvent("privateakte:abgeglichen", { detail: { ...l, laeuft: false, neu, anders } })); };
   /** Nie zwei Runden zugleich, auch nicht aus zwei Fenstern. Kommt während einer Runde etwas dazu, folgt gleich noch eine. */
   const allein = <T>(tun: () => Promise<T>): Promise<T> => { const l = (globalThis.navigator as Navigator | undefined)?.locks; return l ? l.request("pa-abgleich", tun) as Promise<T> : tun(); };
-  const jetzt = (): Promise<Lage> => { if (laeuft) { nochmal = true; return laeuft; } laeuft = allein(runde).finally(() => { laeuft = null; if (nochmal) { nochmal = false; void jetzt(); } }); return laeuft; };
+  const jetzt = (): Promise<Lage> => { if (!istFrei()) { wennFrei("abgleich", jetzt); return laden().then((a) => (a ? { ...lage(a), fehler: RUHE } : lage(a))); } // ein leeres Register ist keine Änderung: erst muss geklärt sein, ob etwas fehlt
+    if (laeuft) { nochmal = true; return laeuft; } laeuft = allein(runde).finally(() => { laeuft = null; if (nochmal) { nochmal = false; void jetzt(); } }); return laeuft; };
   const anlegen = async (geheim: Uint8Array, name: string, erst: boolean, dazu: Partial<Ablage> = {}) => { await sichern({ fach: (await bund(geheim)).fach, ...(await einschliessen(geheim)), geraet: hex(zufall(8)), name: name.trim().slice(0, 40) || "Gerät", heft: {}, teile: {}, erst, zuletzt: 0, fehler: "", ...dazu }); };
 
+  const geklaert = () => { if (!istFrei()) throw new Satz(RUHE, "rettung"); };
   /** Eine Tür mit eigenem Code vor das Fach stellen. */
   const tuerBauen = async (b: Bund, geheim: Uint8Array, person: string, code: string): Promise<Uint8Array> => { const t = await tuerSchluessel(person, code), tb = await bund(t); try { await antwort(await ruf(`/${b.fach}/tuer`, { method: "POST", json: { fach: tb.fach, token: tb.token }, kopf: mitFach(b) })); } catch (e) { throw e instanceof Satz && e.art === "doppelt" ? new Satz(DOPPELT, "doppelt") : e; } await tuerLegen(t, geheim); return t; };
-  const codePruefen = (person: string, code: string) => { if (!personForm(person)) throw new Satz("Bitte deinen Namen eingeben."); const c = eigenerCode(code); if (!c) throw new Satz(SCHWACH, "schwach"); return c; };
+  const codePruefen = (person: string, code: string) => { geklaert(); if (!personForm(person)) throw new Satz("Bitte deinen Namen eingeben."); const c = eigenerCode(code); if (!c) throw new Satz(SCHWACH, "schwach"); return c; };
 
   return {
     codeForm, zugangLesen, serverForm, eigenerCode, codeVorschlag, jetzt,
     async lage(): Promise<Lage> { return lage(await laden().catch(() => undefined)); },
     /** Erstes Gerät: mit der Einladung (oder dem Zugangscode) aus der Datei-Post ein Fach auf dem Server anlegen. `eigen`: Name und selbst gewählter Code für die weiteren Geräte. */
     async beginnen(eingabe: string, name: string, eigen?: { person: string; code: string }, server = ""): Promise<Lage> {
+      geklaert();
       const z = zugangLesen(eingabe); if (!z) throw new Satz("Die Einladung ist nicht vollständig. Der Zugangscode darin hat zwölf Zeichen, zum Beispiel 7K4M-P2QX-9TRB."); const c = eigen && codePruefen(eigen.person, eigen.code), geheim = zufall(32), b = await bund(geheim); if (await laden()) throw new Satz("Dieses Gerät ist schon verbunden."); ort = z.server || server; const hier = ort === SERVER ? "" : ort;
       await antwort(await ruf("/faecher", { method: "POST", json: { kennung: await codeKennung(z.code), bereich: "akten", fach: b.fach, token: b.token } }));
       let t: Uint8Array | null = null; if (eigen && c) try { t = await tuerBauen(b, geheim, eigen.person, c); } catch (e) { await ruf(`/${b.fach}`, { method: "DELETE", kopf: mitFach(b) }).catch(() => {}); throw e; }
       await anlegen(geheim, name, false, hier ? { server: hier } : {}); if (t) { const a = (await laden())!; a.tuer = await hinterRiegel(a, t); await sichern(a); } return jetzt();
     },
     /** Weiteres Gerät: mit demselben Namen und demselben Code. `leeren` wie bei `beitreten`. */
-    async verbinden(eigen: { person: string; code: string }, name: string, leeren = false, server = ""): Promise<Lage> {
-      const c = codePruefen(eigen.person, eigen.code), t = await tuerSchluessel(eigen.person, c), tb = await bund(t); if (await laden()) throw new Satz("Dieses Gerät ist schon verbunden."); ort = server; const hier = server === SERVER ? "" : server;
-      let teile: Record<string, number>; try { teile = (await antwort<{ teile: Record<string, number> }>(await ruf(`/tuer/${tb.fach}`, { kopf: mitFach(tb) }))).teile; } catch (e) { throw e instanceof Satz && (e.art === "fach" || e.art === "beendet") ? new Satz("Name oder Code stimmt nicht. Beides muss genauso sein wie auf dem ersten Gerät.", "fach") : e; }
+    async verbinden(eigen: { person: string; code: string }, name: string, leeren = false, server = "", andere = false): Promise<Lage> {
+      const c = codePruefen(eigen.person, eigen.code); if (await laden()) throw new Satz("Dieses Gerät ist schon verbunden."); ort = server; const hier = server === SERVER ? "" : server;
+      let teile: Record<string, number> | null = null, t!: Uint8Array, tb!: Bund, tuer = "";
+      for (const salz of TUEREN) { t = await tuerSchluessel(eigen.person, c, salz); tb = await bund(t); try { teile = (await antwort<{ teile: Record<string, number> }>(await ruf(`/tuer/${tb.fach}`, { kopf: mitFach(tb) }))).teile; tuer = salz; break; } catch (e) { if (!(e instanceof Satz && (e.art === "fach" || e.art === "beendet"))) throw e; } }
+      if (!teile) throw new Satz("Name oder Code stimmt nicht. Beides muss genauso sein wie auf dem ersten Gerät.", "fach");
+      const wessen = TUEREN.findIndex((x) => x === tuer); if (wessen > 0 && !andere) throw new Satz(TUEREN[wessen]!.startsWith("familienakte") ? "Unter diesem Namen und Code gibt es ein Portemonnaie aus der Familienakte. Damit verbinden? Dann sehen beide Apps dieselben Buchungen." : "Unter diesem Namen und Code gibt es ein Portemonnaie aus der Privaten Akte. Damit verbinden? Dann sehen beide Apps dieselben Buchungen.", "andere");
       const n = await teilName(tb, "schluessel"); if (!teile[n]) throw new Satz("Dein erstes Gerät war länger als eine Woche nicht da. Bitte dort das Portemonnaie öffnen, dann hier noch einmal.", "leer");
       const r = await ruf(`/tuer/${tb.fach}/teil/${n}`, { kopf: mitFach(tb) }); if (!r.ok) await antwort(r); const d = JSON.parse(await auspacken(tb, n, new Uint8Array(await r.arrayBuffer()))) as { v: number; geheim: string }; if (d.v !== 1 || !/^[0-9a-f]{64}$/.test(d.geheim)) throw new Satz("Das andere Gerät hat eine neuere Fassung. Bitte beide Geräte aktualisieren.");
       const mb = await bund(unhex(d.geheim)), { fern, kaputt, da } = await holen(mb, {}); if (!da.has(await teilName(mb, "kern"))) throw new Satz("Dein erstes Gerät war länger als eine Woche nicht da. Bitte dort das Portemonnaie öffnen und „Jetzt abgleichen“ antippen, dann hier noch einmal.", "leer"); if (kaputt.length) throw new Satz("Das Buch vom anderen Gerät war nicht ganz zu holen. Hier ist nichts geändert, bitte noch einmal verbinden.");
@@ -167,6 +178,7 @@ export function abgleichBauen(haushalt: Haushalt) {
     /** Zweites Gerät: Zahl eingeben, Prüfzahl vergleichen, Schlüssel empfangen. `leeren`: das eigene Buch wird ersetzt (nach der Frage in der Oberfläche), erst wenn das andere ganz da ist.
      *  Zwei Schritte: erst die Zusage holen, dann den eigenen Schlüssel schicken. Kennt der Server beides zugleich, könnte er sich eine passende Prüfzahl ausrechnen. */
     async beitreten(nummer: string, name: string, frage: (zahl: string) => Promise<boolean>, leeren = false, server = ""): Promise<Lage | null> {
+      geklaert();
       if (await laden()) throw new Satz("Dieses Gerät ist schon verbunden."); ort = server === SERVER ? "" : server; const hier = ort;
       if (!/^\d{4}$/.test(nummer)) throw new Satz("Bitte die vier Ziffern vom anderen Gerät eingeben."); const v = (verbindung = { ende: false }), ich = await paar(), pk = await pkText(ich), r = `/raum/${nummer}`, { gast, zusage } = await antwort<{ gast: string; zusage: string }>(await ruf(r, { method: "POST", json: {} })), kopf = { "x-gast": gast }, bis = Date.now() + 300000;
       await antwort(await ruf(r, { method: "PUT", json: { pk }, kopf }));

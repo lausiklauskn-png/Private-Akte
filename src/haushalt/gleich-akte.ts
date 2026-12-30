@@ -1,11 +1,11 @@
 /** Abgleich zweier Geräte, Anschluss an das Register (0.9.75): aus den Datensätzen des Haushaltsbuchs werden Dinge mit weltweit eindeutigen Kennungen, und zurück. Die laufenden Nummern des Registers
  *  („ZAHLUNG-0007“) gibt es auf jedem Gerät für sich, darum trägt jeder Datensatz dazu `gid`. Bons und Auszüge selbst gehen nicht mit: nur, dass es einen gibt (`_bon`).
- *    k:<gid> Konto · z:<gid> Buchung · f:<id> Fach · r:<id> Regelmäßiges · a:bar|<gid> eingegebene Stände · b:kopf|gelernt|namen|liste|weg */
+ *    k:<gid> Konto · z:<gid> Buchung · f:<id> Fach · r:<id> Regelmäßiges · a:bar|<gid> eingegebene Stände · b:kopf|gelernt|namen|liste|firma|weg */
 import { BAR, type Anker, type Fach, type Regel } from "./rechnen.ts";
 import { fest, offenAus, wert, wurzel, type Flach, type Heft } from "./gleich.ts";
 type Satz = { id: string; recordType: string; status: string; createdAt: string; updatedAt: string; source?: string | null; data: Record<string, unknown> };
 type Bezug = { fromType: string; fromId: string; toType: string; toId: string; relationType: string };
-type Buch = { id: string | null; faecher: Fach[]; gelernt: Record<string, string>; regelmaessig: Regel[]; weg: string[]; anker: Record<string, Anker[]>; start: { am: string; zeit: string } | null; namen: Record<string, string>; liste?: Record<string, string> };
+type Buch = { id: string | null; faecher: Fach[]; gelernt: Record<string, string>; regelmaessig: Regel[]; weg: string[]; anker: Record<string, Anker[]>; start: { am: string; zeit: string } | null; namen: Record<string, string>; liste?: Record<string, string>; firma?: Record<string, string> };
 const lebt = (r: Satz) => r.status !== "archiviert";
 export const istKonto = (r: Satz) => r.recordType === "object" && !!r.data.bankkonto;
 export const istZahlung = (r: Satz) => r.recordType === "payment" && !!(r.data.portemonnaie || r.data.bank);
@@ -44,7 +44,7 @@ export function flachAus(records: Satz[], relations: Bezug[], buch: Buch, heft: 
   for (const x of buch.faecher) aus[`f:${x.id}`] = { ...x, id: undefined };
   const regeln = new Set<string>(); for (const x of buch.regelmaessig) { const wo = x.wo === BAR ? BAR : gid.get(x.wo); if (!wo) continue; regeln.add(x.id); aus[`r:${x.id}`] = { ...x, id: undefined, wo }; }
   for (const id of Object.keys(heft)) if (id.startsWith("r:") && !regeln.has(id.slice(2)) && !wert(heft[id], "_weg")) aus[id] = { ...offenAus(heft[id]), _weg: 1 };
-  aus["b:kopf"] = { start: buch.start, reihe: buch.faecher.map((x) => x.id) }; aus["b:gelernt"] = { ...buch.gelernt }; aus["b:namen"] = { ...buch.namen }; if (heft["b:liste"] || Object.keys(buch.liste || {}).length) aus["b:liste"] = { ...buch.liste }; aus["b:weg"] = Object.fromEntries(buch.weg.map((x) => [x, 1]));
+  aus["b:kopf"] = { start: buch.start, reihe: buch.faecher.map((x) => x.id) }; aus["b:gelernt"] = { ...buch.gelernt }; aus["b:namen"] = { ...buch.namen }; if (heft["b:liste"] || Object.keys(buch.liste || {}).length) aus["b:liste"] = { ...buch.liste }; if (heft["b:firma"] || Object.keys(buch.firma || {}).length) aus["b:firma"] = { ...buch.firma }; aus["b:weg"] = Object.fromEntries(buch.weg.map((x) => [x, 1]));
   const orte = new Map<string, string>([[BAR, BAR], ...records.filter((r) => istKonto(r) && gid.has(r.id)).map((r) => [r.id, gid.get(r.id)!] as [string, string])]);
   for (const [wo, g] of orte) { const l = buch.anker[wo] || []; if (l.length || heft[`a:${g}`]) aus[`a:${g}`] = Object.fromEntries(l.map((a) => [a.zeit, a])); }
   return aus;
@@ -55,6 +55,12 @@ export function neuanfangZurueck(buch: Buch & { gesehen: Record<string, unknown>
   const da = new Set(alt.regelmaessig.map((x) => x.id)); buch.regelmaessig = [...alt.regelmaessig, ...buch.regelmaessig.filter((x) => !da.has(x.id))]; buch.weg = [...new Set([...alt.weg, ...buch.weg])]; buch.start = alt.start || buch.start;
   buch.anker = Object.fromEntries([...new Set([...Object.keys(alt.anker), ...Object.keys(buch.anker)])].map((wo) => [wo, [...new Map([...(alt.anker[wo] || []), ...(buch.anker[wo] || [])].map((a) => [a.zeit, a])).values()].sort((x, y) => x.zeit.localeCompare(y.zeit))]));
   buch.gesehen = { ...alt.gesehen, ...buch.gesehen }; buch.offen = { ...Object.fromEntries(Object.entries(alt.offen).filter(([k]) => !buch.gesehen[k])), ...buch.offen };
+}
+/** Fehlt hier etwas ganz, das im Heft lebt? Buchungen und Konten werden im Register nie gelöscht, nur archiviert. Fehlt eine, ist das Register ein anderes: verloren und neu angelegt oder ein älterer Stand.
+ *  Dann holt dieses Gerät nur auf. Was ein leeres Register zeigt (Fächer wie am ersten Tag, nichts Gelerntes, nichts Regelmäßiges), ist keine Änderung des Nutzers und darf dem anderen Gerät nichts wegnehmen. */
+export function registerFremd(records: Satz[], heft: Heft): boolean {
+  const da = new Set(records.filter((r) => r.data.gid && (istKonto(r) || istZahlung(r))).map((r) => `${istKonto(r) ? "k" : "z"}:${r.data.gid}`));
+  return Object.keys(heft).some((id) => /^[kz]:/.test(id) && !wert(heft[id], "_weg") && !da.has(id));
 }
 type Hilfe = { akte: { records: Satz[]; relations: Bezug[] }; buch: Buch; jetzt: string; neu: (art: "payment" | "object", data: Record<string, unknown>, source: string) => Satz; verknuepfen: (von: string, dok: string, wort: string) => void };
 /** Das zusammengeführte Heft in das Register dieses Geräts. Angefasst wird nur, was abweicht. Gibt die neu dazugekommenen Buchungen zurück. */
@@ -75,10 +81,10 @@ export function anwenden({ akte, buch, jetzt, neu, verknuepfen }: Hilfe, heft: H
   for (const id of zahlungen) { const ziel = wurzel(heft, id), r = nach.get(id.slice(2)), z = ziel !== id ? nach.get(ziel.slice(2)) : undefined; if (!r || !z || lebt(r)) continue; if (r.data.meldung && !z.data.meldung) z.data.meldung = r.data.meldung;
     for (const b of akte.relations.filter((x) => x.fromId === r.id && x.toType === "document")) { verknuepfen(z.id, b.toId, b.relationType); if (b.relationType !== "Kontoauszug") delete z.data.bonFern; } }
   const ort = (g: unknown) => (g === BAR ? BAR : nach.get(String(g))?.id);
-  if (dinge("f").some(anders) || ["b:kopf", "b:gelernt", "b:namen", "b:liste", "b:weg"].some((id) => heft[id] && anders(id))) {
+  if (dinge("f").some(anders) || ["b:kopf", "b:gelernt", "b:namen", "b:liste", "b:firma", "b:weg"].some((id) => heft[id] && anders(id))) {
     const f = new Map(dinge("f").map((id) => [id.slice(2), { ...roh(id), id: id.slice(2) } as unknown as Fach])), reihe = (wert(heft["b:kopf"], "reihe") as string[] | undefined) || [];
     buch.faecher = [...reihe.map((x) => f.get(x)).filter((x): x is Fach => !!x), ...[...f.values()].filter((x) => !reihe.includes(x.id))]; buch.start = (wert(heft["b:kopf"], "start") as Buch["start"]) || null;
-    buch.gelernt = roh("b:gelernt") as Record<string, string>; buch.namen = roh("b:namen") as Record<string, string>; if (heft["b:liste"]) buch.liste = roh("b:liste") as Record<string, string>; buch.weg = Object.keys(offenAus(heft["b:weg"] || {})); }
+    buch.gelernt = roh("b:gelernt") as Record<string, string>; buch.namen = roh("b:namen") as Record<string, string>; if (heft["b:liste"]) buch.liste = roh("b:liste") as Record<string, string>; if (heft["b:firma"]) buch.firma = roh("b:firma") as Record<string, string>; buch.weg = Object.keys(offenAus(heft["b:weg"] || {})); }
   if (dinge("r").some(anders)) buch.regelmaessig = [...buch.regelmaessig.filter((x) => !heft[`r:${x.id}`]), ...dinge("r").filter((id) => !wert(heft[id], "_weg")).map((id) => ({ ...roh(id), id: id.slice(2), wo: ort(wert(heft[id], "wo")) || "" }) as unknown as Regel)];
   for (const id of dinge("a")) if (anders(id)) { const wo = ort(id.slice(2)); if (wo) buch.anker[wo] = (Object.values(offenAus(heft[id])) as Anker[]).sort((x, y) => x.zeit.localeCompare(y.zeit)); if (wo && !buch.anker[wo].length) delete buch.anker[wo]; }
   return frisch;
