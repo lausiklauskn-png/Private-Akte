@@ -117,6 +117,7 @@ export function einkaufslisteBauen(lernen: (neu: Gelernt) => Promise<unknown>) {
     aendernZurueck: (schluessel: string, alt: string) => reihe(async () => { await laden(); if (schluessel.startsWith("eig:")) { Z = { ...Z, einkauf: { ...Z.einkauf, eigene: (Z.einkauf.eigene || []).map((y) => (`eig:${y.id}` === schluessel ? { ...y, text: alt } : y)) } }; await hinaus(); } else { const z = (await zeilen()).find((y) => y.schluessel === schluessel); if (z) await mengeAuf(schluessel, alt, z.gerechnet ?? z.menge); } return lage(); }),
     dazuZurueck: (id: string) => reihe(async () => { await laden(); if (!/^pm/.test(id)) return lage(); raus.add(`e:${id}`); Z = { ...Z, einkauf: { ...Z.einkauf, eigene: (Z.einkauf.eigene || []).filter((x) => x.id !== id) } }; kern.geaendert(); await kern.jetzt(); return lage(); }),
     /** „Haken zurück“ */
+    abhaken: (schluessel: string) => reihe(async () => { await laden(); await haken([schluessel], true); return lage(); }),
     zurueck: (schluessel: string[]) => reihe(async () => { await laden(); await haken(schluessel, false); return lage(); }),
     /** Hat dieser Artikel dieser Buchung etwas auf der Liste abgehakt? */
     getroffen: (id: string, name: string) => !!merk.treffer[id]?.includes(artikelSchluessel(name)),
