@@ -1,10 +1,10 @@
 {
  "name": "familienakte",
  "quelle": "https://github.com/lausiklauskn-png/meine-familienakte",
- "commit": "4a1d016666f81fc523253aeaccdaebd809feca02",
- "standVom": "2026-12-30T10:43:05+00:00",
+ "commit": "cef58aff6d241eff292531b036ba1ea8b8e57a12",
+ "standVom": "2026-12-30T11:20:52+00:00",
  "anzahl": 2591,
- "bytes": 268685202,
+ "bytes": 268685175,
  "ordner": {
   ".github/": 13,
   "(Dateien oben)": 24,
@@ -512,7 +512,7 @@
   "app/ziehen-pro.ts": "2360cf13c2f8a95d39b4c5628b4d467c486e38aaec680be82ea0498563358855",
   "app/zuordnung-fenster.tsx": "7ac9a0871fd0b6d083e329d701e8bacaa389db91eb04431e3360adf808c80d04",
   "app/zusammenhaenge.ts": "881f265f96042e0d3d69a8d2b06af0a9e2b985b183d02f41537912e88dc45915",
-  "app/zweiter-ort-karte.tsx": "755e18b7c06072787f64eca8914af7968c105e8a1809274f04d434b48705cf5a",
+  "app/zweiter-ort-karte.tsx": "185afa377547c4a7ba831702190697f91e72312a4a8f7f917cd006a2a408bd17",
   "app/zweiter-ort.ts": "1e7d2fe567f68c5e44f6ed26369496afb03eb82b584c8aa6f922fd6a5d17ab27",
   "capacitor.config.json": "2c73e80e4c66eee69b454410b0da286f970328043fb36ac55f5fcf2c160a8e26",
   "docs/ABNAHME-UND-PRAXISTEST.md": "f49c159a2e45cb3002e344a1612ae230043604f43cf4300979594631dd83b169",
