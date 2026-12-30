@@ -48,6 +48,11 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Regeln:** `vorher` geht nie ins Heft und nie zum Server. Verweise darin stehen mit `gid`, die Nummern des Registers ändern sich beim Einlesen in eine andere Akte. Registernummern stehen darin nur als ganzer Wert, nie in einem Schlüssel oder Text („Unterlage#Nummer“), sonst zieht der Klon sie nicht mit um (`alsListe`/`alsTafel`). Aufgehoben wird nur, wenn etwas verloren ginge. Gelerntes, eigene Namen und Firma kommen beim Zurückholen aus beiden Büchern zusammen.
 - Probe `frueheres-buch-0983` 25 (zwei Browser, echter Briefkasten; GEGEN=1…3 → rot), `gleich-rechnen` 183, `backup-portemonnaie-0976` 20 (das aufgehobene Buch wandert im Backup in eine andere Akte; GEGEN=4 → rot). Kein Gerät, nicht der echte Server.
 
+## Einheit auf der Einkaufsliste im Portemonnaie (30.12.2026, HS-GELD; Klaus: „die abgekürzten, anerkannten Einheiten“, „mit dem Klick auf die Einheit am einfachsten“) – für 0.9.83
+
+- Wie in Mein Rezeptbuch 0.57.0: gezeigt wird kurz („2 St.“, „1 Pck.“), gespeichert bleibt das ganze Wort. Ein Tipp auf die Menge öffnet die Zeile gleich bei der Einheit, ein Tipp auf den Namen hakt weiter ab. Auswahl und Rechnung in `src/einkaufsliste.ts` (`EINHEITEN`, `einheitNeu`), Teile aus dem Klon `rezeptbuch` @ `3666e57`. Nicht angefasst heißt: nur Einzahl und Mehrzahl folgen der Zahl.
+- Probe `liste-0977` 99 (GEGEN=6 → rot). Kein Gerät, nicht der echte Server.
+
 ## Ordner je Firma, Bank oder Kennzeichen, von selbst (30.12.2026, HS-GELD; Klaus: „Aber es kommt nicht zu Verwechslungen, ne? Mit den Mappen“, „Das ist okay so. Mit Anna.“) – für 0.9.82 (Code 172)
 
 - **Baum unter „Akten“:** Person › Gruppe (Bank & Kredite, Fahrzeuge …) › Firma, Bank oder Kennzeichen › Art, daneben unter derselben Person „Eigene Mappen“. Ersetzt Person › Bereich › Art; „Deine Unterlagen“ auf der Startseite ordnet weiter nach Bereich.

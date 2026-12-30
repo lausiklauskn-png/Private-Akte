@@ -1,8 +1,8 @@
 {
  "name": "rezeptbuch",
  "quelle": "https://github.com/lausiklauskn-png/mein-rezeptbuch",
- "commit": "e19565b0728c2f7aef75ed1b0cc5326fa142bd4c",
- "standVom": "2026-12-30T14:54:54+00:00",
+ "commit": "3666e57e6b6b98549c29689103c7acdc7043f441",
+ "standVom": "2026-12-30T17:19:23+01:00",
  "auswahl": [
   "LICENSE",
   "kern/import/bon.mjs",
@@ -23,7 +23,7 @@
   "kern/modell/angebot.mjs"
  ],
  "anzahl": 17,
- "bytes": 201740,
+ "bytes": 204364,
  "ordner": {
   "(Dateien oben)": 1,
   "kern/": 16
@@ -37,8 +37,8 @@
   "kern/import/bon.mjs": "f422b2373d78a22f58e82e42ee5a4c3b9bcf4c30d6b20176c873917ae7506cc3",
   "kern/modell/angebot.mjs": "f2c6e57551833e9e03bccf5bbbb9867338ae58e2b5b401e3edd42ae8acd755f4",
   "kern/modell/einkauf-sprache.mjs": "8f91f19435605b47d509f39b6302ec0f2dfc4b3d62860ca79a788b3ebce9cb85",
-  "kern/modell/einkauf-teile.mjs": "d6daa97adaffc12a8f963b5a19e516fa7658f0b15cf6de590d93d6e060448002",
-  "kern/modell/einkauf.mjs": "16afe53ee4c8c5da95799d28305263d994623a0a99e0f3afb1f1736f8958d617",
+  "kern/modell/einkauf-teile.mjs": "9fad43f5ceed8b7694787dc703ba3db3b1abadac3316546a26af7bf8741b16bc",
+  "kern/modell/einkauf.mjs": "8351713a84cbb4b3f9d60958bc6d6043a749a765faa557427f1e4b591a42d1b6",
   "kern/modell/kosten.mjs": "abe73da8e3280224c9e31caa60f00fcbf6bd641e5e7ff72f19d749b957de50b4",
   "kern/modell/mengen.mjs": "46a3747054f6a8dcef02c4b8a3c8132ed6d7ac0576ec4c78d923157284a3001f",
   "kern/modell/notiz.mjs": "3089f492a4a5d8fa4d62760e1b2c75ef59be3298d2758d497f47093192ff3c38",
