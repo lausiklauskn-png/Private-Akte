@@ -1,0 +1,3 @@
+// Die App verlassen und (mit `zurueck`) wieder zurückkommen, wie Android es der Seite meldet: ab 0.9.81 beginnt eine selbsttätige Sicherung beim Verlassen, nie beim Öffnen.
+module.exports = (p, ms = 1500) => p.evaluate(async ms => { const sicht = w => { for (const [k, v] of [['hidden', w], ['visibilityState', w ? 'hidden' : 'visible']]) Object.defineProperty(document, k, { configurable:true, get:() => v }); document.dispatchEvent(new Event('visibilitychange')); };
+  sicht(true); await new Promise(r => setTimeout(r, ms)); sicht(false); for (const k of ['hidden', 'visibilityState']) delete document[k]; }, ms);

@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Sicherung beim Verlassen, nie beim Öffnen (30.12.2026, HS-GELD; Klaus: „nicht wenn ich sie öffne und arbeiten will, sondern wenn ich sie schließe“) – für 0.9.81
+
+- **Klon `familienakte` @ `4a1d016`** (2.28.152; Regeln dort in `CLAUDE.md`). Von selbst gesichert wird beim Verlassen, nach zehn Minuten ohne Eingabe oder wenn ein in dieser Sitzung fehlender Speicher eingesteckt wird (`sichernBeimVerlassen`, `sichernNachholen` in `app.js`). Beim Öffnen räumt die Akte nur angefangene Kopien auf dem Gerät weg (`kopieAufraeumen`), `kopieAuto` gibt es nicht mehr. Nach einem großen Ablegen sichert sie weiter gleich.
+- **⛔ Regel: beim Verlassen zählt jede Zehntelsekunde** (Android 12 lässt den Dienst nur kurz danach zu; laut HS-NEU 1,5 s ja, 4 s nein). Vor dem Dienst darum nichts Neues einbauen, das wartet. Verweigert Android ihn, beginnt nichts: der Klon fragt über `__paSicherungsDienst` (`src/arbeit-ersatz.ts`), erst dann beginnt die Hülle ihre Aufgabe.
+- **Kamera, Dateiwahl, Ordnerwahl und Tresor-Fenster sind kein Verlassen** (`sichRuhe.davor`, `androidFensterOffen` des Klons). Neue Fenster von Android, die sich vor die App legen, gehören dazu. Rahmen melden Eingaben über `sichHoeren`.
+- **Beträge nachrechnen:** nur noch sichere Vorschläge sind vorausgewählt (`vorgewaehlt` im Klon), die Zeile auf der Startseite zählt nur sie.
+- Probe `sicherung-weg-0981` 11 (GEGEN=1…3 → rot), `leer-0980` D, H, K und `sicherung-ziel-0970` E verlassen die App jetzt (`tests/verlassen.cjs`). **Grenze:** Android gestellt, kein Gerät; wischt man die App ganz weg, bricht die Sicherung ab, die alte bleibt.
+
 ## Schrift in jedem Zustand lesbar (30.12.2026, HS-GELD; Gerätetest Klaus über HS-WPP) – für 0.9.81
 
 - Zwei Knöpfe waren unlesbar: „Endgültig leeren“ stand seit 0.9.44 rot auf rot (die Textfarbe `.rot` schlug den Knopf), „+ Termin“ im Kalender wurde unter der Maus und beim Tippen hell mit weißer Schrift. Das zweite kommt aus der Familienakte (`.mk-ansichten>button:hover`), hier in `rahmen/kalender-thema.css` überdeckt.

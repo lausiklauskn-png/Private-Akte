@@ -104,7 +104,7 @@ const ersetze = (t, a, b) => { if (!t.includes(a)) throw new Error('Gegenprobe g
     k.lesen = async () => ({ name: 'Private-Akte-Kopie', letzte: k.__l = { ok: false, zeit: z, ordner: '', fingerabdruck: 'f', grund: '„Private-Akte-Kopie“ ist gerade nicht erreichbar (Stick, SD-Karte oder Netz nicht da, oder die Freigabe fehlt). Die Sicherung auf dem Gerät läuft trotzdem.' },
       letzteGelungen: { ok: true, zeit: g, ordner: 'x', fingerabdruck: 'f' }, geraet: null, angelegt: g });
     k.sichern = async () => ({ zweit: { ok: false, entfernt: 0, grund: k.__l.grund }, geraet: { ok: true, entfernt: 0 } });
-    kopieAuto(); await new Promise(r => setTimeout(r, 600)); await kopieLaden(); fSicherung(); });
+    sichernZeigen(true).catch(() => {}); await new Promise(r => setTimeout(r, 600)); await kopieLaden(); fSicherung(); });
   const a8 = await p.evaluate(() => ({ stufe: document.querySelector('[data-sich-karte]')?.dataset.stufe, satz: document.querySelector('[data-sich-ampel]')?.textContent, meldung: !!document.querySelector('#kopie-meldung'), pille: einrSchritte().find(e => e.id === 'kopie').st }));
   soll(a8.stufe === 'hinweis' && !a8.meldung && a8.pille !== 'rot', `älteres „nicht erreichbar“ = Hinweis, keine rote Meldung (${a8.stufe}: ${a8.satz}; Meldung ${a8.meldung}, Pille ${a8.pille})`);
 
