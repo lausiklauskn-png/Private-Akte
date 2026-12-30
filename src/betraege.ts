@@ -72,7 +72,7 @@ export function betraegeBauen({ sperre, registerErneut, bearbeitetMerken }: Hilf
     const r = tun(a, new Date().toISOString()); if (r.n) await akteNachAbgleichSchreiben(h, akte, revision, "Angaben geändert", r.satz); return r.aus; }); });
   const eintrag = (a: Akte, am: string, action: string, recordId: string, details: string, zurueckIds?: string[]) => { const id = crypto.randomUUID(); a.auditLog.unshift({ id, at: am, action, recordId, details: details.slice(0, 900), ...(zurueckIds ? { zurueckIds } : {}) }); return id; };
   const satz = (l: Betrag[]) => l.length ? l.map(betragText).join("; ") : "–";
-  /** 0.9.81 (Hinweis HS-WPP): Zahlen in solchen Zeilen sind nicht der Betrag des Briefs, nie vorausgewählt. Fällt weg, wenn die Liste des Klons (`NICHT_DER_BETRAG`) sie kennt. */
+  /** 0.9.81 (Hinweis HS-WPP): Zahlen in solchen Zeilen sind nicht der Betrag des Briefs, nie vorausgewählt. Zweites Netz: der Klon (`NICHT_DER_BETRAG`) kennt seit 2.28.154 die meisten, „erspart“, „offene Posten“ und „offener Betrag“ noch nicht. */
   const NEBENBEI = /erspar|gespart|schulden|offenen?\s+(?:forderung|posten|betr[äa]ge?)|forderungsstand/i;
   type Vorschlag = { id: string; titel: string; wort: string; alt: number; neu: number | null; textstelle: string; sicher: boolean; grund: string; stelle: number; liste: Betrag[] };
   return {
