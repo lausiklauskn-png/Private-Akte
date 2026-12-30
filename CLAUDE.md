@@ -59,7 +59,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Text ändern: Feld wie die Seite (30.12.2026, HS-GELD; Baustein von HS-WPP) – für 0.9.81
 
-- **Baustein** `vendor/textkern/` @ Workflow PDF Pro `bfc61e9` (Fassung 2, DejaVu Sans dazu): Text, der als gewöhnliche Schrift hinter dem Seitenbild liegt, gilt als Textschicht, geändert wird das Bild. Schrift, Größe und Farbe am Scan gemessen, ein nicht gelesenes „€“ bleibt.
+- **Baustein** `vendor/textkern/` @ Workflow PDF Pro `0916a65` (Fassung 2, DejaVu Sans dazu): Text, der als gewöhnliche Schrift hinter dem Seitenbild liegt, gilt als Textschicht, geändert wird das Bild. Schrift, Größe und Farbe am Scan gemessen, ein nicht gelesenes „€“ bleibt.
 - **Bedienung der Akte** (`feldSetzen` in `dokument-text.js`, Rechnung wie in `native/pro-text-aendern.js` von Workflow PDF Pro): Größe, Grundlinie und Breite des Felds kommen aus dem Baustein (`setzen`), bis dahin bleibt die Seite zu sehen (`wartet`). „Bild bleibt“ heißt „Nur Suchtext berichtigen“ und steht hinter „Aa“; solange es an ist, sagt es die Eingabe.
 - **Nicht übernommen:** der Hinweis bei Verträgen (hier bleibt das Original immer liegen, jede Änderung ist eine Fassung) und das Ausweichen der Meldung. Strg + Mausrad vergrößert schon seit 0.9.58.
 - **⛔ Kein falscher Betrag:** steht direkt neben der Stelle eine gedruckte Ziffer, die nicht gelesen wurde (gedruckt 2.138,90, gelesen 2.138,9), lehnt die App ab und sagt warum; „Verkleinern“ und „Seite als Bild“ bietet sie dann nicht an (`ungelesen`). „Nur Suchtext berichtigen“ bricht ab, wenn die Seite danach anders aussähe (`sichtbar`). Beide Male bleibt die Eingabe stehen.
