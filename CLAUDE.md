@@ -139,6 +139,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Regel: neue Knopffarben prüft `kontrast-0981`** (33, GEGEN=1, 2 → rot): `tests/kontrast.cjs` stellt Ruhe, Maus, Fokus, gedrückt, an und aus für jeden Knopf, auch in den Rahmen, ohne etwas auszulösen.
 - **Grenze:** ab Werk eingestellte Farben, Breite 1180; Dokumentansicht, „Stapel prüfen“ und Private Brain sind nicht dabei. Weiße Zeichen in hellen Farbkreisen (Portemonnaie gelb) bleiben, wie sie sind.
 
+## 0.9.83 (30.12.2026, HS-GELD) – Fassung 0.9.83 (Code 173), PR #309, **veröffentlicht 30.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.83.md`, nicht erneut ausgeben; nächste 0.9.84 – Code 174. Alles, was „für 0.9.83“ heißt, ist damit draußen.
+
 ## 0.9.82 (30.12.2026, HS-GELD) – Fassung 0.9.82 (Code 172), PR #308, **veröffentlicht 30.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.82.md`, nicht erneut ausgeben; nächste 0.9.83 – Code 173. Alles, was „für 0.9.82“ heißt, ist damit draußen.
 
 ## 0.9.81 (30.12.2026, HS-GELD) – Fassung 0.9.81 (Code 171), PR #305, **veröffentlicht 30.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.81.md`, nicht erneut ausgeben; nächste 0.9.82 – Code 172. Alles, was „für 0.9.81“ heißt, ist damit draußen.
