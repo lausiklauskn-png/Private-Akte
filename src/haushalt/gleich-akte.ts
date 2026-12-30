@@ -62,6 +62,11 @@ export function registerFremd(records: Satz[], heft: Heft): boolean {
   const da = new Set(records.filter((r) => r.data.gid && (istKonto(r) || istZahlung(r))).map((r) => `${istKonto(r) ? "k" : "z"}:${r.data.gid}`));
   return Object.keys(heft).some((id) => /^[kz]:/.test(id) && !wert(heft[id], "_weg") && !da.has(id));
 }
+/** Der jüngste Eintrag im Protokoll des Registers. Jedes Schreiben setzt einen neuen davor. */
+export const spurVon = (akte: unknown): string => String((akte as { auditLog?: Array<{ id?: string }> }).auditLog?.[0]?.id || "");
+/** Stammt dieses Register von dem Stand ab, den der letzte Abgleich gesehen hat? Kennt sein Protokoll die gemerkte Spur nicht, ist es ein früherer Stand (zurückgeholt, eingelesen) oder ein neu begonnenes.
+ *  Die Nummer reicht dafür nicht: ein zurückgeholter Stand bekommt eine neue, höhere. Ohne gemerkte Spur (Fassungen bis 0.9.80) gelten nur Nummer und fehlende Buchungen. */
+export const spurFehlt = (akte: unknown, spur: string): boolean => !!spur && !((akte as { auditLog?: Array<{ id?: string }> }).auditLog || []).some((e) => e.id === spur);
 type Hilfe = { akte: { records: Satz[]; relations: Bezug[] }; buch: Buch; jetzt: string; neu: (art: "payment" | "object", data: Record<string, unknown>, source: string) => Satz; verknuepfen: (von: string, dok: string, wort: string) => void };
 /** Das zusammengeführte Heft in das Register dieses Geräts. Angefasst wird nur, was abweicht. Gibt die neu dazugekommenen Buchungen zurück. */
 export function anwenden({ akte, buch, jetzt, neu, verknuepfen }: Hilfe, heft: Heft, flach: Flach): string[] {

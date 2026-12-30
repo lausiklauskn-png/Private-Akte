@@ -13,9 +13,9 @@ import { teilVonDing } from "./haushalt/gleich-akte.ts";
 export const SERVER = "https://dateien.family-projekt.de";
 const DB = "PrivateAkteAbgleich1", FORMAT = "private-akte-abgleich-1", enc = new TextEncoder(), dec = new TextDecoder();
 type Ablage = { fach: string; schluessel: { iv: Uint8Array; ct: ArrayBuffer }; riegel: CryptoKey; geraet: string; name: string; heft: Heft; teile: Record<string, { stand: number; inhalt: string }>; erst: boolean; zuletzt: number; fehler: string;
-  /** Gerade verbunden: das Buch des anderen Geräts, schon geholt. Es ersetzt das eigene in einem einzigen Schreiben. */ vorrat?: Heft[]; leeren?: boolean; /** Stand des Registers beim letzten Mal */ register?: number;
+  /** Gerade verbunden: das Buch des anderen Geräts, schon geholt. Es ersetzt das eigene in einem einzigen Schreiben. */ vorrat?: Heft[]; leeren?: boolean; /** Stand des Registers beim letzten Mal: Nummer und jüngster Eintrag im Protokoll */ register?: number; spur?: string;
   /** Eigener Server */ server?: string; /** Die Tür mit dem eigenen Code: ihr Schlüssel (hinter dem Riegel) und wann zuletzt hingelegt */ tuer?: { iv: Uint8Array; ct: ArrayBuffer; am: number } };
-type Haushalt = { abgleichen: (heft: Heft, geraet: string, fern: Heft[], erst?: boolean, leeren?: boolean, stand?: number) => Promise<{ heft: Heft; neu: number; anders: boolean; stand: number }> };
+type Haushalt = { abgleichen: (heft: Heft, geraet: string, fern: Heft[], erst?: boolean, leeren?: boolean, stand?: number, spur?: string) => Promise<{ heft: Heft; neu: number; anders: boolean; stand: number; spur: string }> };
 export type Lage = { an: boolean; geraete: string[]; name: string; zuletzt: number; fehler: string; laeuft: boolean; tuer?: boolean; server?: string };
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b as ArrayBuffer)].map((x) => x.toString(16).padStart(2, "0")).join(""), unhex = (s: string) => Uint8Array.from(s.match(/../g) || [], (h) => parseInt(h, 16));
@@ -104,12 +104,12 @@ export function abgleichBauen(haushalt: Haushalt) {
   async function runde(): Promise<Lage> {
     const a = await laden(); if (!a) return lage(undefined); const b = await bund(await aufschliessen(a));
     // Änderungen von hier bekommen ihre Zeit, auch ohne Netz
-    const vor = await haushalt.abgleichen(a.heft, a.geraet, a.vorrat || [], a.erst, a.leeren, a.register); a.heft = vor.heft; a.register = vor.stand; if (a.vorrat) { delete a.vorrat; delete a.leeren; a.erst = false; } const ich = `g:${a.geraet}`; if (wert(a.heft[ich], "name") !== a.name || wert(a.heft[ich], "_weg")) mischen(a.heft, { [ich]: { name: [a.name, Date.now(), a.geraet], _weg: [null, Date.now(), a.geraet] } }); await sichern(a);
+    const vor = await haushalt.abgleichen(a.heft, a.geraet, a.vorrat || [], a.erst, a.leeren, a.register, a.spur); a.heft = vor.heft; a.register = vor.stand; a.spur = vor.spur; if (a.vorrat) { delete a.vorrat; delete a.leeren; a.erst = false; } const ich = `g:${a.geraet}`; if (wert(a.heft[ich], "name") !== a.name || wert(a.heft[ich], "_weg")) mischen(a.heft, { [ich]: { name: [a.name, Date.now(), a.geraet], _weg: [null, Date.now(), a.geraet] } }); await sichern(a);
     let neu = 0, anders = vor.anders;
     try {
       for (let versuch = 0; ; versuch++) {
         const { fern, geholt, da, kaputt } = await holen(b, a.teile); for (const n of Object.keys(a.teile)) if (!da.has(n)) delete a.teile[n]; // fehlt dort etwas, geht es noch einmal hin
-        if (fern.length) { const r = await haushalt.abgleichen(a.heft, a.geraet, fern, a.erst, false, a.register); a.heft = r.heft; a.register = r.stand; neu += r.neu; anders = anders || r.anders; } a.erst = false; Object.assign(a.teile, geholt); await sichern(a);
+        if (fern.length) { const r = await haushalt.abgleichen(a.heft, a.geraet, fern, a.erst, false, a.register, a.spur); a.heft = r.heft; a.register = r.stand; a.spur = r.spur; neu += r.neu; anders = anders || r.anders; } a.erst = false; Object.assign(a.teile, geholt); await sichern(a);
         // Hinaus geht nur, was dort anders ist
         let streit = false; const hinaus = await Promise.all(Object.entries(teileVon(a.heft)).map(async ([teil, h]) => [await teilName(b, teil), h] as [string, Heft])); for (const n of kaputt) if (!hinaus.some(([x]) => x === n)) hinaus.push([n, {}]);
         for (const [n, h] of hinaus) { const inhalt = fest(h), s = await sha(inhalt); if (a.teile[n]?.inhalt === s) continue;

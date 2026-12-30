@@ -106,6 +106,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Gemessen mit 602 erfundenen Unterlagen (Chromium am Rechner): Nachsehen beim ersten Start 0,46 s, danach 0,17 s. Probe `leer-0980` A–K, M, N (`TEIL=`; K = SSD mit 10 bleibt, wenn nur 6 vom Gerät eingelesen wurden; M/N = gleich viele, aber älterer Inhalt), GEGEN=1–5 → rot. Nicht am Gerät.
 - **⛔ Gleich viele heißt nicht gleich neu:** eine ältere Sicherung weicht nur, wenn jede ihrer Angaben in der neuen steckt oder das Protokoll danach eine Änderung von Hand nennt (Familienakte `lib/aufgehoben.ts`); im Zweifel bleibt sie liegen und braucht Platz. Ist der gewählte Speicher nicht angesteckt, sagt der Hinweis, dass dort vielleicht eine neuere liegt (`data-leer-speicher`), und sieht beim Zurückkommen neu nach.
 
+## Zurückgeholt und abgeglichen (30.12.2026, HS-GELD; Fund der Freigabe von 0.9.80, HS-WPP) – für 0.9.81
+
+- **Fehler in 0.9.80, nachgestellt:** lag der zurückgeholte Stand direkt vor der letzten Portemonnaie-Änderung, nahm der nächste Abgleich sie auch dem anderen Gerät weg (Regelmäßiges, Fach und Grenze, geänderter Betrag, „So nennen“). Ein zurückgeholter Stand bekommt eine neue, höhere Nummer, darum half der Vergleich der Nummern nicht.
+- **⛔ Regel: ob ein Register älter ist, sagt sein Protokoll, nicht seine Nummer** (`spurVon`, `spurFehlt` in `src/haushalt/gleich-akte.ts`): der Abgleich merkt sich den jüngsten Protokolleintrag; kennt das Register ihn nicht, ist es ein früherer Stand und holt nur auf. Gilt auch nach dem Einlesen eines Backups in eine leere Akte. Das Protokoll wird nie gekürzt; wer das ändert, muss hier nachziehen.
+- **Grenze:** was zwischen dem Zurückholen und der nächsten Runde (höchstens eine Minute, auch ohne Netz) an schon Vorhandenem geändert wird, gilt nicht als neue Änderung. Neu Eingetragenes bleibt. Beim ersten Mal nach dem Update gibt es noch keine Spur, dann gilt der Stand von 0.9.80.
+- Probe `zurueckgeholt-0981` 32 (vier Änderungen, zwei Browser, echter Briefkasten, zurückgeholt über den Knopf; GEGEN=1 → 8 rot). Kein Gerät, nicht der echte Server.
+
 ## Leeres Gerät im Abgleich (29.12.2026, HS-GELD; am Tablet stand plötzlich „Unterlagen 0, Portemonnaie 0“) – für 0.9.80
 
 - **Fehler bis 0.9.79:** hatte ein Gerät sein Register verloren und das Portemonnaie neu angelegt, nahm der Abgleich dem anderen Gerät Fächernamen, Gelerntes, „So nennen“, Regelmäßiges und eingegebene Stände weg; Buchungen und Konten blieben.
