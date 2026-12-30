@@ -41,6 +41,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Fragen ans Portemonnaie (30.12.2026, HS-GELD; Klaus über HS-NEU: „wie viel Geld habe ich ausgegeben für … Autofahren … Verträge und Versicherungen? Dieses Jahr. Oder 2025 … dann wird es automatisch zusammengezogen“) – für 0.9.83
+
+- **Weg:** Lupe rechts in der Monatszeile; das Suchfeld (Mikrofon, zwei Sekunden Ruhe) steht an ihrer Stelle, vorn kommt keine Höhe dazu. Antwort: Summe, vier Zeiträume zum Antippen, darunter die Posten bis zur Buchung. Ohne Zeitraum gilt das laufende Jahr. Gilt für das gerade gewählte Konto.
+- **Aufteilung:** `src/haushalt/frage.ts` rechnet (Zeitraum, Themen, Summe; ohne App-Namen), `H().frage`/`verwandt` in `src/haushalt.ts`, `hbFragen`/`hbAntwort` in `haushalt.js`. Gezählt wird ein Fach, ein bekanntes Thema (Tanken, Versicherungen, Reparaturen, Gemüse …) oder das Wort selbst, bei Bons je Artikel; nichts doppelt.
+- **⛔ Regeln:** Mitgezählt wird nur Sicheres. Was ähnlich heißt („Milchschokolade“ bei „Milch“) oder dem Sinn nach passt, steht unter „Vielleicht auch“ und zählt erst nach einem Tipp. **Das Sprachmodell wird dafür nie geladen** („Automatisch will ich nicht jedes Mal 130 Megabyte laden“): liegt es für die Suche der Akte schon da, hilft es mit (`naeheZu` in `src/tresor.ts`), sonst fehlen nur diese Vorschläge.
+- **Einkaufsliste:** nach dem Abhaken rückt die nächste Sache unter den Finger; Tipps auf die Liste gelten darum erst nach 0,45 s wieder (`hbListeRuhe`).
+- Proben `frage-rechnen` 86 (GEGEN=1…3 → rot), `frage-0983` 48 (Sprache und Sprachmodell gestellt; GEGEN=1…3 → rot), Fotos `docs/vorschau/frage-0983/`. Kein Gerät, nicht mit dem echten Sprachmodell.
+
 ## Verbinden ersetzt kein Haushaltsbuch ohne Frage (30.12.2026, HS-GELD; Frage von HS-NEU) – für 0.9.83
 
 - **Bis 0.9.82** stand beim Verbinden mit einem anderen Gerät nur ein Satz im Formular; Buchungen und Konten wurden archiviert, Regelmäßiges und eingegebene Stände standen danach nur noch in den Registersicherungen, einen Weg zurück gab es nicht.

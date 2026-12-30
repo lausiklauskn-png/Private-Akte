@@ -26,7 +26,7 @@ const wochentag = (tag: string) => (new Date(`${tag}T12:00:00Z`).getUTCDay() + 6
 const datum = (t: string) => `${Number(t.slice(8))}.${Number(t.slice(5, 7))}.${t.slice(0, 4)}`;
 export const ALLES: Zeitraum = { von: "0000-01-01", bis: "9999-12-31", name: "Alles" };
 /** Die vier Zeiträume zum Antippen unter der Antwort. */
-export const zeitWahl = (heute: string): Array<Zeitraum & { knopf: string }> => { const j = Number(heute.slice(0, 4)); return [{ ...monat(monatVon(heute)), knopf: "Dieser Monat" }, { ...jahr(j), knopf: "Dieses Jahr" }, { ...jahr(j - 1), knopf: "Letztes Jahr" }, { ...ALLES, knopf: "Alles" }]; };
+export const zeitWahl = (heute: string): Array<Zeitraum & { knopf: string }> => { const j = Number(heute.slice(0, 4)); return [{ ...monat(monatVon(heute)), knopf: MONAT_NAME[Number(heute.slice(5, 7)) - 1] }, { ...jahr(j), knopf: String(j) }, { ...jahr(j - 1), knopf: String(j - 1) }, { ...ALLES, knopf: "Alles" }]; };
 
 /** Zeitraum aus der Frage nehmen; zurück kommt auch die Frage ohne ihn. Ein Monat ohne Jahr, der noch kommt, ist der vom vorigen Jahr. */
 export function zeitLesen(frage: string, heute: string): { zeit: Zeitraum | null; rest: string } {

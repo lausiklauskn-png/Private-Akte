@@ -1166,6 +1166,18 @@ function seiteFinden(liste: string[] | null, stelle: string) {
   }
   return null;
 }
+/** Für die Fragen ans Portemonnaie (0.9.83): Nähe kurzer Namen zur Frage, zentriert mit ihrem eigenen Mittelwert. Nur, wenn das Sprachmodell schon auf dem Gerät liegt (Klaus: „Automatisch will ich nicht jedes Mal
+ *  130 Megabyte laden“); hier wird nie geladen. Gerechnetes bleibt im selben Merker wie bei den Unterlagen, es stehen nur Vektoren darin. */
+async function naeheZu(frage: string, texte: string[]): Promise<Array<number | null> | null> {
+  if (texte.length < 3) return null; einhaengen(); if (!ersatz && !(await bedeutung.zustand()).geladen) return null;
+  motor.fragen++; let db: IDBDatabase | null = null;
+  try {
+    db = await vektorDb().catch(() => null); const keys = await Promise.all(texte.map(schluesselVon)); if (db) await vektorenHolen([...new Set(keys)], db).catch(() => undefined);
+    const f = await rechnen("query: " + frage), l: Float32Array[] = []; for (const [i, t] of texte.entries()) l.push(vektoren.get(keys[i]) || await vektorZu(keys[i], t, db));
+    const mitte = new Float32Array(f.length); for (const v of l) for (let i = 0; i < mitte.length; i++) mitte[i] += v[i] / l.length;
+    return l.map((v) => zentriert(f, v, mitte));
+  } finally { db?.close(); motor.fragen--; }
+}
 const bedeutung = {
   moeglich: () => browserModelleMoeglich(),
   /** Liegt das Modell geprüft auf dem Gerät? Dazu der Stand eines laufenden Ladens in Bytes. */
@@ -2110,7 +2122,7 @@ async function falschHerum(o: { ids?: string[] | null; abbruch?: () => boolean; 
   return { ...r, ohneText, vorschlaege: r.vorschlaege.map((v) => ({ ...v, titel: je.get(v.id)!.titel || je.get(v.id)!.originalName, grund: folgeGrundText(v.gruende), summe: (je.get(v.id) as { checksum?: string }).checksum })), hinweise: r.stapel.map(folgeStapelText).filter(Boolean) };
 }
 Object.assign(alles, { firmen, ordnen: ordnenBauen({ sperre, registerErneut, bearbeitetMerken, absenderKennung }), seiten: { ...seitenOrdnen, falschHerum } });
-Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes, bonTexte, bonAnsicht, bonTeile: (f, rund) => bonTeile(f, rund, pdfLib), fotoKleiner }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
+Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes, bonTexte, bonAnsicht, bonTeile: (f, rund) => bonTeile(f, rund, pdfLib), fotoKleiner, bedeutung: naeheZu }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
 Object.assign(alles, { monat: monatGebenBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Monat übergeben (0.9.80, src/monat-geben.ts)
 Object.assign(alles, { abgleich: abgleichBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Handy und Tablet (0.9.75, src/abgleich.ts)
 Object.assign(alles, { einkaufsliste: einkaufslisteBauen((neu) => (alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt.listeLernen(neu)) }); // Bon hakt die Einkaufsliste ab (0.9.77, src/einkaufsliste.ts)
