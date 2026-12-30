@@ -34,6 +34,8 @@ const ERSETZEN = {
     ['merkOeffnen(DB, FACH)', 'merkOeffnen(`${DB}|${akte}`, FACH)'], ['sperre: "pa-einkaufsliste"', 'sperre: `fa-einkaufsliste|${akte}`']],
   "src/haushalt.ts": [['quelle: "private-akte"', 'quelle: "familienakte"']],
   "src/text-lesen.ts": [['"klone/familienakte/public/apps/workflow-pdf/vendor/tesseract/"', '"apps/workflow-pdf/vendor/tesseract/"'], ['"vendor/dokument/native-ocr-schrift.js"', '"vendor/ocr-schrift/native-ocr-schrift.js"'], ['const TEXT_DB = "PrivateAkteText1"', 'const TEXT_DB = "FamilienakteText1"']],
+  // Der Schutz bei lückenhaftem Verzeichnis gehört hier zur offenen Akte (app/portemonnaie.ts reicht ihn herein)
+  "src/rettung.ts": [['const rettung = () => (globalThis as { PrivateAkteTresor?: { rettung?: Rettung } }).PrivateAkteTresor?.rettung;', 'import { rettungHier } from "../anschluss.ts"; const rettung = (): Rettung | undefined => rettungHier();']],
   "src/bon-bild.ts": [['const WP = "klone/workflow-pdf/"', 'const WP = "apps/workflow-pdf/"'], ['"klone/familienakte/public/lesekern/seite-putzen.js"', '"lesekern/seite-putzen.js"']],
   "src/monat-geben.ts": [['quelle: "private-akte"', 'quelle: "familienakte"']],
   "src/pdf-ersatz.ts": [['"klone/familienakte/public/vendor/pdfjs"', '"vendor/pdfjs"']],
@@ -83,7 +85,7 @@ export { bank, geld };
 // ${HINWEIS("app.js und haushalt.js", "zusammengesetzt, Wortlaut bis auf die benannten Ersetzungen gleich")}
 /** \`huelle\`: was in der Quelle app.js mitbringt. \`document\` ist hier nur das Fenster des Portemonnaies, nie die ganze Seite. */
 export function portemonnaieBauen(huelle) {
-const { document, window, $, T, s, echt, esc, ic, toast, geben, echtLaden, fEcht, confirm, addEventListener, setInterval, arbeitet, arbeitZeichen, hintergrund, PAFrage, vollbildZu, paTresor, anFaSenden, fStadt, zbAufbauen } = huelle, A = { sprache: () => huelle.spracheZeigen() };
+const { document, window, $, T, s, echt, esc, ic, toast, geben, echtLaden, fEcht, confirm, addEventListener, setInterval, arbeitet, arbeitZeichen, hintergrund, PAFrage, vollbildZu, paTresor, anFaSenden, fStadt, zbAufbauen, br } = huelle, A = { sprache: () => huelle.spracheZeigen() };
 const stadtNeu = () => huelle.zeichnen(tippMerken, tippSetzen, portemonnaie);
 ${zeile(a, "const tagText = t =>", "app.js tagText")}${zeile(a, "const fehlerText = e =>", "app.js fehlerText")}${zeile(a, "const infoI = (t, wo) =>", "app.js infoI")}${tipp}
 ${kopf}

@@ -55,7 +55,7 @@ const auf = async (b: Bund, name: string, roh: Uint8Array) => new Uint8Array(awa
 
 // ---------- Netz ----------
 class Satz extends Error { constructor(text: string, readonly art = "") { super(text); } }
-const SAETZE: Record<string, string> = { voll: "Auf dem Server ist gerade kein Platz.", zu_viele: "Mit diesem Zugang sind schon zu viele Abgleiche eingerichtet.", beendet: "Der Abgleich wurde beendet.", fach: "Der Abgleich wurde beendet. Bitte die Geräte neu verbinden." };
+const SAETZE: Record<string, string> = { voll: "Auf dem Server ist gerade kein Platz.", zu_viele: "Mit diesem Zugang sind schon zu viele Abgleiche eingerichtet.", beendet: "Dieser Abgleich wurde beendet. Tippe auf „Code“ und lass dir einen neuen geben.", fach: "Der Abgleich wurde beendet. Bitte die Geräte neu verbinden." };
 const internetAus = () => { const p = (globalThis as unknown as { PBNetwork?: { ready: boolean; offline: boolean } }).PBNetwork; return !!p && (!p.ready || p.offline); };
 /** Mobile Daten (oder „Datensparen“)? Unbekannt zählt als WLAN, z. B. am PC. */
 export const mobileDaten = () => { const c = (navigator as unknown as { connection?: { type?: string; saveData?: boolean } }).connection; return !!c && !(globalThis as { __mobilAlt?: boolean }).__mobilAlt /* nur Gegenprobe */ && (c.type === "cellular" || c.saveData === true); };
@@ -93,16 +93,17 @@ type Antworten = Record<string, Antwort>; const anKey = (id: string) => `${id}|a
 const codeKey = (id: string) => `${id}|code`; type Verwahrt = { riegel: CryptoKey; iv: Uint8Array; ct: ArrayBuffer };
 async function codeVon(id: string): Promise<{ code: string; schluessel: Uint8Array } | null> { const v = await tippLesen<Verwahrt | null>(codeKey(id), null); if (!v) return null; const d = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: v.iv as BufferSource }, v.riegel, v.ct))) as { code: string; schluessel: number[] }; return { code: d.code, schluessel: Uint8Array.from(d.schluessel) }; }
 export const codeVorschlagen = async () => codeZeigen(await codeNeu());
+/* ⚠ Das Fach zum alten Code wird nie beendet: der Server merkt sich „beendet“ für immer. Geben zwei Geräte gleichzeitig den Code des anderen ein, wäre sonst keiner der beiden Codes mehr zu gebrauchen. Seine Teile verfallen nach sieben Tagen. */
 /** Merkt den Code und schaltet ein. „falsch“: diesen Code hat keine App vergeben (oder vertippt), es ändert sich nichts. Wirft, wenn das Merken scheitert. */
 export async function mitCodeEinschalten(handle: FileSystemDirectoryHandle, eingabe: string): Promise<"ok" | "falsch"> {
   const code = await codeLesen(eingabe); if (!code) return "falsch"; const id = await kennungVon(handle), alt = await codeVon(id).catch(() => null);
-  if (alt?.code !== code) { const nurHier = alt && await alleinImFach(id, alt.schluessel).catch(() => null); /* vor dem Merken nachsehen: danach kann schon eine Runde mit dem neuen Code laufen */ const schluessel = await codeSchluessel(code, NAMEN.zweck), riegel = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
-    await tippen(codeKey(id), { riegel, iv, ct: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, riegel, enc.encode(JSON.stringify({ code, schluessel: [...schluessel] }))) } satisfies Verwahrt); if (nurHier) void fachBeenden(nurHier); }
+  if (alt?.code !== code) { const schluessel = await codeSchluessel(code, NAMEN.zweck), riegel = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+    await tippen(codeKey(id), { riegel, iv, ct: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, riegel, enc.encode(JSON.stringify({ code, schluessel: [...schluessel] }))) } satisfies Verwahrt); }
   await einschalten(handle, true); return "ok";
 }
-/** Nach einem Codewechsel belegt das Fach zum alten Code sonst weiter einen Platz (dreißig je Zugang). Beendet wird es nur, wenn dort nie ein zweites Gerät war – sonst benutzt es noch jemand, und seine Teile verfallen von selbst. */
-async function alleinImFach(id: string, code: Uint8Array): Promise<Bund | null> { const k = await kopplung(id), m = await merkLesen(id); if (!k) return null; const b = await bund(k, code); return m.fach === b.fach && !Object.keys(m.fern).length ? b : null; }
-async function fachBeenden(b: Bund): Promise<void> { if (!internetAus()) await allein(() => ruf(b, pfad(b), { method: "DELETE", token: b.token })).catch(() => undefined); }
+const kamKey = (id: string) => `${id}|kam`;
+/** Kennungen der Unterlagen, die über den Server von einem anderen Gerät kamen. Das Portemonnaie zählt Bons darunter nicht noch einmal: das hat das Gerät getan, das sie eingelesen hat (Fund 30.12.2026). */
+export const vomServer = async (handle: FileSystemDirectoryHandle): Promise<string[]> => tippLesen<string[]>(kamKey(await kennungVon(handle)), []);
 export const schluesselVon = (o: Unterschied) => `${o.uid}|${o.geraet}`;
 const beantwortet = (a: Antworten, o: Unterschied) => { const w = a[schluesselVon(o)]; return !!w && w.hier === o.hier && w.dort === o.dort; };
 /** Antworten auf dieses Gerät, die verbraucht sind oder zu keiner heutigen Frage mehr passen, verschwinden – sonst entschiede eine alte Antwort später still etwas Neues. */
@@ -167,6 +168,7 @@ async function runde(handle: FileSystemDirectoryHandle, mobilErlaubt: boolean): 
         if (fehlt) { if (nichtHier.has(fehlt)) throw new Satz("Eine Datei ließ sich nicht ablegen."); nichtHier.add(fehlt); continue; } // steht im Verzeichnis, liegt aber nicht da (z. B. Pro-Tresor zu): diesen Brief zurückstellen, die übrigen gehen weiter
         const texte = await texteNehmen(handle, id, m, g, r.buch, docs, new Set([...r.offen.map((o) => o.uid), ...r.warten]));
         if (r.anders || texte.n) {
+          { const da = new Set(akte.documents.map((d) => d.id)), neu = r.akte.documents.map((d) => d.id).filter((x) => !da.has(x)); if (neu.length) await tippen(kamKey(id), [...new Set([...(await tippLesen<string[]>(kamKey(id), [])), ...neu])]); } // vor dem Schreiben: bricht es danach ab, gibt es zu einer Kennung zu viel keine Unterlage
           let spur = r.buch.spur; try { await akteNachAbgleichSchreiben(handle, r.akte as never, revision, "Abgleich über den Server", `„${fern.name}“: ${r.neu} neu, ${r.uebernommen} übernommen. Nichts wurde gelöscht.`); spur = spurVon((await lesen(handle)).register); }
           catch (e) { if (/während des Abgleichs verändert|zwischenzeitlich/i.test(e instanceof Error ? e.message : "")) continue; throw e; } // inzwischen hier geändert: neu lesen und noch einmal
           r.buch.spur = spur; gekommen += geholt.size; window.dispatchEvent(new CustomEvent(GEAENDERT));
