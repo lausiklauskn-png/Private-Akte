@@ -80,13 +80,19 @@ body.dok-auf{overflow:hidden}body.dok-auf .seitenleiste{display:none}
 .dok-zeile::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,24px);transform:translateY(-50%)}
 .dok-zeile:hover,.dok-zeile:focus-visible{border-color:var(--akz);background:color-mix(in srgb,var(--akz) 14%,transparent);outline:0;box-shadow:0 0 0 1px var(--akz)}
 .dok-zeile.auf{visibility:hidden}.dok-zeilen.schreibt .dok-zeile{border-color:color-mix(in srgb,var(--akz) 18%,transparent);background:none}
-.dok-schreib{position:absolute;transform-origin:0 0;z-index:2;box-sizing:border-box;outline:1.5px solid var(--akz);outline-offset:2px;border-radius:1px;line-height:1.1;white-space:pre;font-kerning:none}
-.dok-schreib>span{display:block;white-space:pre;min-width:1ch;padding-right:2px}.dok-schreib:has(.dok-tippfeld)>span{visibility:hidden}
-.dok-schreib .dok-tippfeld{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;font:inherit;line-height:inherit;color:inherit;letter-spacing:0;font-kerning:none;outline:0;box-shadow:none}
+.dok-schreib{position:absolute;transform-origin:0 0;z-index:2;box-sizing:border-box;outline:1.5px solid var(--akz);outline-offset:2px;border-radius:1px;white-space:pre;font-kerning:none;background:var(--grund,transparent);box-shadow:0 0 0 2px var(--grund,transparent)}
+/* Satz: Schrift, Größe, Grundlinie und Breite wie auf der Seite (feldSetzen); das Lot misst die Grundlinie. Bis gemessen ist, zeigt das Feld die Seite selbst. */
+.dok-satz{position:absolute;transform-origin:0 0;white-space:pre;font-kerning:none;font-variant-ligatures:none;letter-spacing:0;text-rendering:geometricPrecision}.dok-lot{position:absolute;left:0;top:0;visibility:hidden}.dok-lot i{display:inline-block;width:0;height:0}
+.dok-schreib.wartet{background:none;box-shadow:none}.dok-schreib.wartet .dok-tippfeld{color:transparent;caret-color:#111}.dok-schreib.wartet .dok-satz>span{visibility:hidden}.dok-schreib.nursuche{outline:2px dashed #b45309}
+.dok-satz>span:first-child{position:absolute;left:0;top:0;white-space:pre;min-width:1ch}.dok-satz:has(.dok-tippfeld)>span{visibility:hidden}
+.dok-schreib .dok-tippfeld{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;font:inherit;line-height:inherit;color:inherit;letter-spacing:0;word-spacing:inherit;text-align:left;text-rendering:inherit;font-kerning:none;outline:0;box-shadow:none}
 .dok-pille{position:fixed;z-index:7;display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:17px;background:#fff;box-shadow:0 6px 18px rgba(11,49,84,.22)}
 .dok-pille.gross{width:min(26rem,calc(100vw - 90px));flex-wrap:wrap;border-radius:12px}.dok-pille .dok-u{width:auto;padding:0 9px}
-.dok-pille.gross .dok-tippfeld{flex:1 1 calc(100% - 72px);min-width:0;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:#fff;color:var(--ink)}
+.dok-pille.gross .dok-tippfeld{flex:1 1 calc(100% - 108px);min-width:0;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:#fff;color:var(--ink)}
 .dok-pille .dok-aa{font-size:13px}.dok-pille .dok-aa.fett{font-weight:700}.dok-pille .dok-aa.kursiv{font-style:italic}.dok-pille .dok-aa[aria-pressed=true]{background:var(--fl);border-color:var(--akz)}.dok-aareihe{display:flex;gap:4px}.dok-aareihe[hidden]{display:none}.dok-pille.gross .dok-aareihe{flex:1 0 100%}
+.dok-pille:has(.dok-aareihe:not([hidden])),.dok-pille.nursuche{flex-wrap:wrap;border-radius:16px;box-sizing:border-box;max-width:min(236px,calc(100vw - 8px))}.dok-pille.gross:has(.dok-aareihe){max-width:none}.dok-pille .dok-aareihe:not([hidden]){flex:0 0 100%;flex-wrap:wrap}
+.dok-pille .dok-nur{flex:1 0 100%;width:auto;justify-content:center}.dok-nur[aria-pressed=true]{background:#fff7ed;border-color:#b45309;color:#92400e}.dok-pille .dok-aa:disabled{opacity:.45}
+.dok-nurhin{display:none}.dok-pille.nursuche{border-color:#b45309}.dok-pille.nursuche .dok-nurhin{display:block;flex:1 0 100%;width:0;box-sizing:border-box;padding:2px 8px 4px;font-size:12px;line-height:1.3;color:#92400e}
 .dok.direkt .dok-zeile{visibility:hidden}.dok.direkt .dok-zeilen{pointer-events:none}.dok.direkt .dok-schreib{pointer-events:auto}
 .dok-pille .dk28.ja{background:var(--akz);border-color:var(--akz);color:#fff}.dok-pille.rechnet .dk28,.dok-pille.rechnet .dok-u{pointer-events:none}
 

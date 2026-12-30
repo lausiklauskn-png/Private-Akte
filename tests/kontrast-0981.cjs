@@ -1,11 +1,11 @@
 // Lesbar in jedem Zustand (0.9.81, Klaus 30.12.2026: weiße Schrift auf hellem Knopf unter der Maus): jeder Knopf der Akte, des Portemonnaies, des Co-Piloten und der Programme im Rahmen in Ruhe, unter der Maus, mit Fokus, gedrückt, an und aus. Alles erfunden.
 // Schrift mindestens 4,3 zu 1 (die Norm nennt 4,5; ein Rundungsrest von Verläufen zählt nicht), Zeichen nie schlechter als in Ruhe (die bunten Kreise mit weißem Zeichen sind so gewollt, ihr Name steht daneben). Gemessen wird bei Verläufen die ungünstigste Stelle.
 // Ausgenommen: Tage des Nachbarmonats im Kalender (absichtlich blass, kein Knopf mit Text) und die Beispielkarten „Drucken“.
-//   GEGEN=1  „Endgültig leeren“ wieder rot auf rot     GEGEN=2  „+ Termin“ im Kalender wieder hell unter der Maus → rot
+//   GEGEN=1  „Endgültig leeren“ wieder rot auf rot     GEGEN=2  „+ Termin“ im Kalender wieder hell unter der Maus (ohne die Regel des Klons) → rot
 const kon = require('./kontrast.cjs'), B = require('./bestand-0972.cjs'), fs = require('fs'), path = require('path'), G = process.env.GEGEN || '', lies = n => fs.readFileSync(path.join(__dirname, '..', n), 'utf8');
 (async () => {
   const P = B.pruefer(), { b, ctx, p, fehler } = await B.start({ breite: 1180, hoehe: 860 }), tausch = async (datei, a, n) => { const t = lies(datei).split(a); if (t.length !== 2) { console.log('🔴 Gegenprobe greift nicht'); process.exit(2); } await ctx.route(`**/${datei}*`, r => r.fulfill({ contentType: 'text/css', body: t.join(n) })); };
-  if (G === '1') await tausch('app.css', ':where(:not(.knopf)).rot{', '.rot{'); if (G === '2') await tausch('rahmen/kalender-thema.css', '.mk-ansichten .mk-neu-knopf:is(', '.gibt-es-nicht:is('); 
+  if (G === '1') await tausch('app.css', ':where(:not(.knopf)).rot{', '.rot{'); if (G === '2') await tausch('rahmen/kalender/kalender.css', '.mk-ansichten .mk-neu-knopf:is(:hover', '.gibt-es-nicht:is(:hover'); 
   await B.bestand(p, { N: 40, ohne: 8, fremd: 2 }); const id = await p.evaluate(() => echt.liste[0].id);
   const pruefe = async (wo, f = p, mindest = 5) => { const r = await kon(f, { grenze: 4.3 }), ruhe = new Map(); for (const x of r.aus) if (x.zustand.startsWith('ruhe')) { const k = [x.was, x.klasse, x.text].join('|'); ruhe.set(k, Math.min(ruhe.get(k) ?? 21, x.wert)); }
     const schlecht = r.aus.filter(x => !/mk-nr/.test(x.klasse) && x.was !== 'druck-doc' && (x.art === 'Schrift' ? x.text !== '?' : x.wert < (ruhe.get([x.was, x.klasse, x.text].join('|')) ?? 3) - .3)); P.soll(`${wo}: ${r.zahl} Knöpfe, alles lesbar`, r.zahl >= mindest && !schlecht.length, [...new Set(schlecht.map(x => `${x.wert} ${x.art} [${x.was}] „${x.text}“ ${x.zustand}`))]); };

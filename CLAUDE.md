@@ -41,9 +41,26 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Sicherung beim Verlassen, nie beim Öffnen (30.12.2026, HS-GELD; Klaus: „nicht wenn ich sie öffne und arbeiten will, sondern wenn ich sie schließe“) – für 0.9.81
+
+- **Klon `familienakte` @ `cef58af`** (2.28.152; Regeln dort in `CLAUDE.md`). Von selbst gesichert wird beim Verlassen, nach zehn Minuten ohne Eingabe oder wenn ein in dieser Sitzung fehlender Speicher eingesteckt wird (`sichernBeimVerlassen`, `sichernNachholen` in `app.js`). Beim Öffnen räumt die Akte nur angefangene Kopien auf dem Gerät weg (`kopieAufraeumen`), `kopieAuto` gibt es nicht mehr. Nach einem großen Ablegen sichert sie weiter gleich.
+- **⛔ Regel: beim Verlassen zählt jede Zehntelsekunde** (Android 12 lässt den Dienst nur kurz danach zu; laut HS-NEU 1,5 s ja, 4 s nein). Vor dem Dienst darum nichts Neues einbauen, das wartet. Verweigert Android ihn, beginnt nichts: der Klon fragt über `__paSicherungsDienst` (`src/arbeit-ersatz.ts`), erst dann beginnt die Hülle ihre Aufgabe.
+- **Kamera, Dateiwahl, Ordnerwahl und Tresor-Fenster sind kein Verlassen** (`sichRuhe.davor`, `androidFensterOffen` des Klons). Neue Fenster von Android, die sich vor die App legen, gehören dazu. Rahmen melden Eingaben über `sichHoeren`.
+- **Eine Woche nichts gesichert und etwas geändert:** Ampel rot mit Tagen und Zahl, 20 s nach dem Öffnen steht die Meldung mit „Beheben“ da (`ampel` in `src/tresor.ts`). Vorher blieb es beim ruhigen Hinweis, wenn beim Verlassen nie eine Sicherung beginnen konnte.
+- **Beträge nachrechnen:** nur noch sichere Vorschläge sind vorausgewählt (`vorgewaehlt` im Klon), die Zeile auf der Startseite zählt nur sie. „Ersparnis“, „Schuldenstand“, „offene Forderung“ sind nie sicher (`NEBENBEI` in `src/betraege.ts`; fällt weg, wenn `NICHT_DER_BETRAG` im Klon sie kennt).
+- Probe `sicherung-weg-0981` 13 (GEGEN=1…4 → rot), `nachrechnen-0971` 26 (GEGEN=6), `leer-0980` D, H, K und `sicherung-ziel-0970` E verlassen die App jetzt (`tests/verlassen.cjs`). **Grenze:** Android gestellt, kein Gerät; wischt man die App ganz weg, bricht die Sicherung ab, die alte bleibt.
+
+## Text ändern: Feld wie die Seite (30.12.2026, HS-GELD; Baustein von HS-WPP) – für 0.9.81
+
+- **Baustein** `vendor/textkern/` @ Workflow PDF Pro `0916a65` (Fassung 2, DejaVu Sans dazu): Text, der als gewöhnliche Schrift hinter dem Seitenbild liegt, gilt als Textschicht, geändert wird das Bild. Schrift, Größe und Farbe am Scan gemessen, ein nicht gelesenes „€“ bleibt.
+- **Bedienung der Akte** (`feldSetzen` in `dokument-text.js`, Rechnung wie in `native/pro-text-aendern.js` von Workflow PDF Pro): Größe, Grundlinie und Breite des Felds kommen aus dem Baustein (`setzen`), bis dahin bleibt die Seite zu sehen (`wartet`). „Bild bleibt“ heißt „Nur Suchtext berichtigen“ und steht hinter „Aa“; solange es an ist, sagt es die Eingabe.
+- **Nicht übernommen:** der Hinweis bei Verträgen (hier bleibt das Original immer liegen, jede Änderung ist eine Fassung) und das Ausweichen der Meldung. Strg + Mausrad vergrößert schon seit 0.9.58.
+- **⛔ Kein falscher Betrag:** steht direkt neben der Stelle eine gedruckte Ziffer, die nicht gelesen wurde (gedruckt 2.138,90, gelesen 2.138,9), lehnt die App ab und sagt warum; „Verkleinern“ und „Seite als Bild“ bietet sie dann nicht an (`ungelesen`). „Nur Suchtext berichtigen“ bricht ab, wenn die Seite danach anders aussähe (`sichtbar`). Beide Male bleibt die Eingabe stehen.
+- Probe `text-aendern-0964` 64 (neu „feld“, „verdeckt“, „ungelesen“; GEGEN=7…10 → rot).
+
 ## Schrift in jedem Zustand lesbar (30.12.2026, HS-GELD; Gerätetest Klaus über HS-WPP) – für 0.9.81
 
-- Zwei Knöpfe waren unlesbar: „Endgültig leeren“ stand seit 0.9.44 rot auf rot (die Textfarbe `.rot` schlug den Knopf), „+ Termin“ im Kalender wurde unter der Maus und beim Tippen hell mit weißer Schrift. Das zweite kommt aus der Familienakte (`.mk-ansichten>button:hover`), hier in `rahmen/kalender-thema.css` überdeckt.
+- Zwei Knöpfe waren unlesbar: „Endgültig leeren“ stand seit 0.9.44 rot auf rot (die Textfarbe `.rot` schlug den Knopf), „+ Termin“ im Kalender wurde unter der Maus und beim Tippen hell mit weißer Schrift. Das zweite kommt aus der Familienakte (`.mk-ansichten>button:hover`) und ist dort seit 2.28.152 behoben.
 - **Regel: neue Knopffarben prüft `kontrast-0981`** (33, GEGEN=1, 2 → rot): `tests/kontrast.cjs` stellt Ruhe, Maus, Fokus, gedrückt, an und aus für jeden Knopf, auch in den Rahmen, ohne etwas auszulösen.
 - **Grenze:** ab Werk eingestellte Farben, Breite 1180; Dokumentansicht, „Stapel prüfen“ und Private Brain sind nicht dabei. Weiße Zeichen in hellen Farbkreisen (Portemonnaie gelb) bleiben, wie sie sind.
 
@@ -94,6 +111,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
   Was auf der Einkaufsliste stand, ist privat und schlägt Gemerktes, nicht aber von Hand Gesetztes (`listeIstPrivat`). Übersicht „Davon Firma“ mit Tabelle.
 - Probe `bon-lang-0980` 36 (GEGEN=1…3 → rot), `einkauf-rechnen` 100, Fotos `docs/vorschau/bon-lang-0980/`. Erfundene Bons, kein Gerät. Gegenproben am gebauten `tresor.js` mit `[\w$]+` statt `\w+` schreiben, der Bau vergibt auch Namen mit `$`.
 - **Mehrere Bons am Stück:** während gelesen wird, heißt der Knopf „Nächster Bon“. Die Fotos stehen in einer Schlange (`hbBonDazu`, `hbLesen` in `haushalt.js`), jedes liegt bis zur Erledigung in `PrivateAkteBons1` und wird nach einem Neustart weitergelesen. Klares wird gezählt, was eine Antwort braucht, wartet, bis der Platz vorn frei ist. Bis 0.9.79 verdrängte ein zweites Foto das erste still.
+  **Regel (0.9.81): gemerkt wird mit `add` und fortlaufender Nummer** (`bonMerken`); mit `put` und Zufallszahl bekamen zwei zugleich gewählte Fotos selten (1 von 1000) dieselbe, das erste war still weg (Fund der CI, Probe `arbeitszeichen-0980`).
   Zwei Fenster: nur eines liest weiter (Web Lock `pa-bons`), ist es zu, übernimmt das andere von selbst (bis zum 29.12. blieb ein halber Bon nach einem Neuladen liegen).
   **Regel: ein gezähltes Foto wird im selben Schreiben vermerkt** (`gesehen["foto:<id>"]`), gestrichen wird es danach; sonst fragt die App nach einem Neustart noch einmal. Beantwortete Fragen stehen in `hb.beantwortet`, damit eine laufende Durchsicht sie nicht wieder zeigt. Probe `bon-neustart-0980` 4 (GEGEN=1, 2 → rot). „Akte leeren“ nimmt die Datenbank mit.
 
@@ -582,7 +600,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Werkzeug „Text“ in der Dokumentansicht** (`dokument-text.js`, `window.PADokText`): Zeile antippen, schreiben, ✓/Enter; ×/Esc verwirft, leer löscht die Zeile. Auch auf Scans (Zeilen aus der Texterkennung). Gerechnet wird im Baustein `vendor/textkern/` (byte-gleich mit Pin in
   `vendor/dokument/HERKUNFT.json`, nur über `tools/dokument-bausteine.mjs`, `--nur textkern`; 7 MB, vor allem Schriften, OFL, erst beim Gebrauch geladen): der alte Text kommt aus der Datei heraus, nicht unter eine Fläche. Geht es nicht einzeln, fragt die App und baut nur diese Seite als Bild neu auf.
 - **Das Original bleibt**, es entsteht wie beim Markieren eine neue Fassung; jede Änderung liegt sofort als Entwurf. Eine geänderte Seite bekommt in `D.keys` einen **neuen Schlüssel** (`textSetzen`): daran hängen Seitentext, Seitenbild, Container und „alles zurückgenommen“. Eine offene Zeile gilt beim
-  Speichern, Schließen, Teilen und Werkzeugwechsel als übernommen (`textFertig`). Fragen stehen in `#dok-frage`, Zurück beantwortet nur die Frage. „Bild bleibt“ gibt es nur, wenn die PDF selbst eine Textschicht hat.
+  Speichern, Schließen, Teilen und Werkzeugwechsel als übernommen (`textFertig`). Fragen stehen in `#dok-frage`, Zurück beantwortet nur die Frage. „Nur Suchtext berichtigen“ (bis 0.9.80 „Bild bleibt“) gibt es nur, wenn die PDF selbst eine Textschicht hat.
 - **Scan mit wenig echtem Text** (Stempel, eine geänderte Zeile): `knapp` in `dokument.js` liest dann die ganze Seite (Grenze wie `brauchtErkennung`), sonst wäre nach dem Wiederöffnen nur die geänderte Zeile da. **Ein Wort aus zwei Schriftstücken** („N“ + „achzahlung“) bleibt für Suche und Register ein Wort (`direktDahinter` in `src/text-lesen.ts`).
 - **Markier-Baustein in voller Fassung** (Farben am Wort, Notizzettel, schiefe Scans): ohne Umbau, neu `programm: 'Private Akte'` und `wahlGeaendert`.
 - **Schrift von Hand („Aa“):** gewählt ist, was der Baustein erkennt (am Scan erst beim Öffnen der Zeile, `schriftErkennen`); vier Schriften, fett, kursiv. Die Wahl gilt für die geänderten Wörter, bei gleichem Text für die ganze Zeile; zurückgestellt ist keine Änderung.
@@ -2329,4 +2347,5 @@ Abschluss der Sitzung: `docs/BRIEF_ABSCHLUSS_2026-12-01_UPDATE-FAEHNCHEN-UND-TRE
   einfach weiterbauen“; ersetzt „erst als Vorschau zeigen, Klaus sagt Ja“). **Veröffentlichen ohne Klaus' Wort** (Klaus 03.12.2026: „Auch veröffentlichen,
   ohne mein Wort … ich kann das nur dann nachprüfen“): wenn die Proben grün sind, zusammenführen und veröffentlichen (Android, Windows, Web),
   Nachweis schreiben; Klaus prüft danach am Gerät. Eine Fassung nur einmal ausgeben.
+- **Bei Kleinigkeiten nicht nachfragen** (Klaus 30.12.2026: „Frag nicht mehr nach bei solchen Kleinigkeiten. Das, was nun so gemacht werden muss, brauchst du nicht mehr nachfragen.“; Anlass: eine neue Schrift in der Liste unter „Lizenz“). Was ohnehin sein muss, machen und kurz sagen.
 - Forschungseinträge gehören nur nach KimHub.
