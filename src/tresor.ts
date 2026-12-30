@@ -61,10 +61,11 @@ import { type OrganizerHerkunft } from "../klone/familienakte/lib/organizer-aktu
 import { betraegeLesen, hauptBetrag, betragText, type Betrag } from "../klone/familienakte/lib/betraege.ts";
 import { betraegeBauen, centVonHand, notizBetraegeAus, rollen as betragRollen, vonDokument as betraegeVon, vonHand as betraegeVonHand, zahl as betragZahl, type BetragDok, type BetragRueck } from "./betraege.ts";
 import { ordnenBauen, handBehalten, handFelder } from "./ordnen.ts";
+import { firmen } from "./firmen.ts";
 import { seitenBauen, seitenTexte } from "./seiten.ts";
 import { falschHerumFinden, folgeGrundText, folgeStapelText, type FolgeUnterlage } from "./seitenfolge.ts";
 import { bezugFuer, dokumentIdFuer, INDEX_DOKUMENT, INDEX_NAME, eintragFuer, indexFuer } from "../klone/familienakte/lib/organizer-ziel.ts";
-import { dokumenteTitelBereinigen } from "../klone/familienakte/app/local-vault.ts";
+import { dokumenteTitelBereinigen, dokumenteArtBerichtigen } from "../klone/familienakte/app/local-vault.ts";
 import { STAPEL_TEXT_NUTZEN_EREIGNIS, stapelTextNutzen, stapelTextNutzenWaehlen } from "../klone/familienakte/app/stapel-namen.ts";
 import { knopfAntwortAnbinden } from "../klone/familienakte/app/knopf-antwort.ts";
 import { dokumenteFelderSetzen, dokumenteFelderZurueck, vorbildUnterlagen, dokumenteTitelSetzen, type FeldRueck, type FeldSetzen } from "../klone/familienakte/app/local-vault.ts";
@@ -152,6 +153,8 @@ const tresor = {
   },
   /** Runde 2.28.124 (wie FA #420): einmalige Titel-Reparatur der Übergaben aus dem Organizer – je Akte einmal (Merker im Gerät), nur der Titel,
    *  Personen der Akte sind nie Titelteil; von Hand geänderte Titel bleiben (dokumenteTitelBereinigen des Klons). Gibt die Zahl zurück. */
+  /** 0.9.82 (FA 2.28.154): ein Darlehensvertrag oder Bescheid, der als Gehaltsabrechnung abgelegt wurde, wird still berichtigt; von Hand Gewähltes nie, jede Änderung steht im Protokoll. */
+  async artBerichtigen() { return sperre(async () => dokumenteArtBerichtigen(await browserVault())); },
   async titelBereinigen() {
     const h = await browserVault(), merker = `pa-titel-bereinigt-124:${h.name}`;
     try { if (localStorage.getItem(merker)) return 0; } catch { /* ohne Speicher: einmal je Aufruf */ }
@@ -1994,6 +1997,8 @@ const rahmen = {
 // Verknüpfung „Absender“ zu einer Organisation (sonst in der Notiz); setzt der Abgleich den Absender, zieht die Verknüpfung mit (und zurück).
 type VbRueck = { betraege?: BetragRueck[]; felder: FeldRueck[]; titel: Array<{ id: string; titel: string }>; abs: Record<string, string | null> };
 const ORG_ABS = "Absender";
+const absenderKennung = async (name: string): Promise<string> => { const h = await browserVault(), { records } = await readLocalVaultData(h), da = records.find((r) => r.recordType === "organisation" && lebt(r) && gleicherName(stammLesen(r).name, name));
+  return da ? da.id : (await kurz(() => saveLocalStammRecord(h, { recordType: "organisation", angaben: { name, art: ORG_ABS, notiz: "" } }))).id; };
 async function absenderBezugSetzen(h: FileSystemDirectoryHandle, je: Record<string, string | null>) {
   const ids = Object.keys(je); if (!ids.length) return;
   const { records } = await readLocalVaultData(h), orgId = new Map<string, string>();
@@ -2104,7 +2109,7 @@ async function falschHerum(o: { ids?: string[] | null; abbruch?: () => boolean; 
   const r = falschHerumFinden(liste), je = new Map(alle.map((d) => [d.id, d]));
   return { ...r, ohneText, vorschlaege: r.vorschlaege.map((v) => ({ ...v, titel: je.get(v.id)!.titel || je.get(v.id)!.originalName, grund: folgeGrundText(v.gruende), summe: (je.get(v.id) as { checksum?: string }).checksum })), hinweise: r.stapel.map(folgeStapelText).filter(Boolean) };
 }
-Object.assign(alles, { ordnen: ordnenBauen({ sperre, registerErneut, bearbeitetMerken }), seiten: { ...seitenOrdnen, falschHerum } });
+Object.assign(alles, { firmen, ordnen: ordnenBauen({ sperre, registerErneut, bearbeitetMerken, absenderKennung }), seiten: { ...seitenOrdnen, falschHerum } });
 Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten: () => bank.konten(), textLesen, pdfZeilen: (f) => istPdf(f) ? pdfZeilen(f) : Promise.resolve(""), seitenWorte, qrCodes, bonTexte, bonAnsicht, bonTeile: (f, rund) => bonTeile(f, rund, pdfLib), fotoKleiner }) }); // Haushaltsbuch im Portemonnaie (0.9.69, src/haushalt.ts)
 Object.assign(alles, { monat: monatGebenBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Monat übergeben (0.9.80, src/monat-geben.ts)
 Object.assign(alles, { abgleich: abgleichBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Handy und Tablet (0.9.75, src/abgleich.ts)

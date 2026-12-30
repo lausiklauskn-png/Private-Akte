@@ -41,13 +41,38 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Ordner je Firma, Bank oder Kennzeichen, von selbst (30.12.2026, HS-GELD; Klaus: „Aber es kommt nicht zu Verwechslungen, ne? Mit den Mappen“, „Das ist okay so. Mit Anna.“) – für 0.9.82 (Code 172)
+
+- **Baum unter „Akten“:** Person › Gruppe (Bank & Kredite, Fahrzeuge …) › Firma, Bank oder Kennzeichen › Art, daneben unter derselben Person „Eigene Mappen“. Ersetzt Person › Bereich › Art; „Deine Unterlagen“ auf der Startseite ordnet weiter nach Bereich.
+- **⛔ „Mappe“ heißt in der Privaten Akte nur, was jemand selbst angelegt hat.** Die anderen heißen wie die Firma; wo ein Wort nötig ist, „Gehört zu“. Eigene Mappen behalten Namen, Platz und Inhalt, auch bei gleichem Namen; ein Brief liegt nur einmal in der Akte und darf in beiden zu sehen sein.
+- **Rechnung** unverändert aus der Familienakte (`lib/mappen.ts` im Klon @ `20bf5ee`), Anschluss `src/firmen.ts`: gespeichert wird nichts, es ergibt sich aus Bereich, Absender (wie ihn die Akte zeigt, Verknüpfung vor Notiz) und Kennzeichen. Nur „anders nennen“ (Knopf „Name“) steht als „Mappe: …“ in der Notiz; der Absender am Brief bleibt.
+- **Berichtigen:** auf eine Gruppe ziehen ändert den Bereich, auf eine Firma auch den Absender (`firmaFelder`, ein Schreiben, ein Rückgängig). Danach bietet die Zeile die anderen Briefe desselben Absenders an, mit Liste, nichts ohne Tipp. Im Steckbrief steht „Gehört zu“, ein Tipp führt hin; ist die App unsicher, steht der Grund dabei. Gefragt wird nie.
+- **Falsche Art** (FA 2.28.154): ein Darlehensvertrag, der als Gehaltsabrechnung abgelegt wurde, wird beim Start still berichtigt (`artBerichtigen`), von Hand Gewähltes nie.
+- Probe `firmen-0982` 31 (GEGEN=1…4 → rot), `akten-0972` an den neuen Baum angepasst. Nicht am Gerät.
+- **Dieselbe Sicherung mehrmals einlesen** (Fund HS-NEU, vor der Ausgabe behoben): im Klon `2787639` standen Zeilen eines Kontoauszugs danach doppelt da, sobald sie beim ersten Einlesen eine neue Nummer brauchten. **Regel: nie hinter `20bf5ee` zurück.** Probe `backup-portemonnaie-0976` 14 (GEGEN=3 → rot); sie hatte es nicht gemerkt, weil zu wenige eigene Buchungen da waren.
+- **⛔ Der Dokumenten-Abgleich über den Server** (`app/server-abgleich.ts` liegt schon im Klon) ist hier nicht angeschlossen; vorher legt HS-GELD Klaus den Datenschutztext vor.
+
+## Portemonnaie und Mein Rezeptbuch auf demselben Handy, ohne Server (30.12.2026, HS-GELD; Klaus: „Wo bekomme ich den Code her … damit sich die Einkaufsliste abgleichen kann … innerhalb des Handys“) – für 0.9.82
+
+- **Weg:** ☰ › „Einkaufsliste abhaken“ › „Auf diesem Handy verbinden“ (nur, wenn Mein Rezeptbuch ab 0.55.0 da ist), dort „Portemonnaie auf diesem Handy“, hier „Ja“. Kein Zugangscode, keine Ziffern, kein Server. Der Briefkasten liegt im Speicher von Mein Rezeptbuch (`HandyFach` dort), Android öffnet ihn auch, wenn das Rezeptbuch zu ist; Kern und Verschlüsselung unverändert. Vorher gab es den Knopf dort erst, wenn der Abgleich über den Server lief.
+- **⛔ Angenommen wird die Adresse `handy:<App>` nur, wenn sie die App nennt, die sie anbietet (`ListeAnnehmen.lesen`); vor jedem Griff hinein werden Paketname und Signatur geprüft (`istRezeptbuch`, `PaListePlugin.fach`).** Umgekehrt lässt das Rezeptbuch nur diese App hinein.
+- Zieht die Liste im Rezeptbuch auf den Server um, endet dieser Weg, und die Akte fragt noch einmal. Der Datenschutztext nennt weiter nur den Weg über den Server; ein Satz dazu wartet auf Klaus.
+- Probe `liste-direkt-0978` 26 (echter Java-Teil in `tests/handyfach/`, byte-gleich aus Mein-Rezeptbuch), `ListeAnnehmenTest`. **Beide Apps zusammen auf einem echten Handy ungeprüft.**
+
+## Einkaufsliste im Portemonnaie: Zahl und Zutat getrennt (30.12.2026, HS-GELD; Klaus: „einmal draufdrücken und den Text ändern … das auch fürs Portemonnaie“) – für 0.9.82
+
+- Unter „Einkäufe“ ist jede offene Sache ein eigenes Feld, die Menge fett davor, ein Angebotspreis grau dahinter. **Ein Tipp auf das Feld hakt ab** (mit „Rückgängig“), der Stift daneben öffnet Zahl und Zutat in zwei Feldern (wie Mein Rezeptbuch ab 0.52.0), bei Zutaten aus einem Rezept nur die Zahl (leer = wieder rechnen); Enter, ✓ oder ein Tipp daneben übernimmt, mit „Rückgängig“ (`hbListeSache`, `aendern`/`aendernZurueck` in `src/einkaufsliste.ts`).
+- **⛔ Die Regel „von hier geht nur der Haken und Dazugeschriebenes hinaus“ gilt jetzt mit dem Zusatz: und was hier von Hand geändert wurde.** Nur Angefasstes gilt (`von`), alles andere bleibt, wie es im Heft steht, auch Dinge, die die Akte nicht kennt (`m: a: n: d:`).
+- „Mandarinen für 3,99 €“ wird Mandarinen mit Preis, getippt und gesprochen (`angebot.mjs` des Klons). Klon `rezeptbuch` (Kern 0.64.0: „einmal Kartoffeln“ ist 1 Kartoffeln), neu `einkauf-teile.mjs`, `angebot.mjs`. Im Rezeptbuch einzeln weggenommene Zutaten (`einkauf.raus`, `w:`) stehen auch hier nicht mehr da (`ohneRaus`); wegnehmen kann sie nur das Rezeptbuch. **Nachziehen nur mit `--nur` und der `auswahl` aus der Pin-Datei,** sonst kommt die ganze App herein. Datenschutzerklärung Abschnitt 6: „dazuschreibt oder ändert“.
+- Probe `liste-0977` 86 (GEGEN=6 → rot). Kein Gerät, nicht der echte Server.
+
 ## Sicherung beim Verlassen, nie beim Öffnen (30.12.2026, HS-GELD; Klaus: „nicht wenn ich sie öffne und arbeiten will, sondern wenn ich sie schließe“) – für 0.9.81
 
 - **Klon `familienakte` @ `cef58af`** (2.28.152; Regeln dort in `CLAUDE.md`). Von selbst gesichert wird beim Verlassen, nach zehn Minuten ohne Eingabe oder wenn ein in dieser Sitzung fehlender Speicher eingesteckt wird (`sichernBeimVerlassen`, `sichernNachholen` in `app.js`). Beim Öffnen räumt die Akte nur angefangene Kopien auf dem Gerät weg (`kopieAufraeumen`), `kopieAuto` gibt es nicht mehr. Nach einem großen Ablegen sichert sie weiter gleich.
 - **⛔ Regel: beim Verlassen zählt jede Zehntelsekunde** (Android 12 lässt den Dienst nur kurz danach zu; laut HS-NEU 1,5 s ja, 4 s nein). Vor dem Dienst darum nichts Neues einbauen, das wartet. Verweigert Android ihn, beginnt nichts: der Klon fragt über `__paSicherungsDienst` (`src/arbeit-ersatz.ts`), erst dann beginnt die Hülle ihre Aufgabe.
 - **Kamera, Dateiwahl, Ordnerwahl und Tresor-Fenster sind kein Verlassen** (`sichRuhe.davor`, `androidFensterOffen` des Klons). Neue Fenster von Android, die sich vor die App legen, gehören dazu. Rahmen melden Eingaben über `sichHoeren`.
 - **Eine Woche nichts gesichert und etwas geändert:** Ampel rot mit Tagen und Zahl, 20 s nach dem Öffnen steht die Meldung mit „Beheben“ da (`ampel` in `src/tresor.ts`). Vorher blieb es beim ruhigen Hinweis, wenn beim Verlassen nie eine Sicherung beginnen konnte.
-- **Beträge nachrechnen:** nur noch sichere Vorschläge sind vorausgewählt (`vorgewaehlt` im Klon), die Zeile auf der Startseite zählt nur sie. „Ersparnis“, „Schuldenstand“, „offene Forderung“ sind nie sicher (`NEBENBEI` in `src/betraege.ts`; fällt weg, wenn `NICHT_DER_BETRAG` im Klon sie kennt).
+- **Beträge nachrechnen:** nur noch sichere Vorschläge sind vorausgewählt (`vorgewaehlt` im Klon), die Zeile auf der Startseite zählt nur sie. „Ersparnis“, „Schuldenstand“, „offene Forderung“ sind nie sicher (`NEBENBEI` in `src/betraege.ts` als zweites Netz; `NICHT_DER_BETRAG` im Klon kennt seit 0.9.82 die meisten, „erspart“ und „offene Posten“ noch nicht).
 - Probe `sicherung-weg-0981` 13 (GEGEN=1…4 → rot), `nachrechnen-0971` 26 (GEGEN=6), `leer-0980` D, H, K und `sicherung-ziel-0970` E verlassen die App jetzt (`tests/verlassen.cjs`). **Grenze:** Android gestellt, kein Gerät; wischt man die App ganz weg, bricht die Sicherung ab, die alte bleibt.
 
 ## Text ändern: Feld wie die Seite (30.12.2026, HS-GELD; Baustein von HS-WPP) – für 0.9.81
@@ -63,6 +88,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Zwei Knöpfe waren unlesbar: „Endgültig leeren“ stand seit 0.9.44 rot auf rot (die Textfarbe `.rot` schlug den Knopf), „+ Termin“ im Kalender wurde unter der Maus und beim Tippen hell mit weißer Schrift. Das zweite kommt aus der Familienakte (`.mk-ansichten>button:hover`) und ist dort seit 2.28.152 behoben.
 - **Regel: neue Knopffarben prüft `kontrast-0981`** (33, GEGEN=1, 2 → rot): `tests/kontrast.cjs` stellt Ruhe, Maus, Fokus, gedrückt, an und aus für jeden Knopf, auch in den Rahmen, ohne etwas auszulösen.
 - **Grenze:** ab Werk eingestellte Farben, Breite 1180; Dokumentansicht, „Stapel prüfen“ und Private Brain sind nicht dabei. Weiße Zeichen in hellen Farbkreisen (Portemonnaie gelb) bleiben, wie sie sind.
+
+## 0.9.81 (30.12.2026, HS-GELD) – Fassung 0.9.81 (Code 171), PR #305, **veröffentlicht 30.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.81.md`, nicht erneut ausgeben; nächste 0.9.82 – Code 172. Alles, was „für 0.9.81“ heißt, ist damit draußen.
 
 ## 0.9.80 (30.12.2026, HS-GELD und HS-NEU) – Fassung 0.9.80 (Code 170), PR #304, **veröffentlicht 30.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.80.md`, nicht erneut ausgeben; nächste 0.9.81 – Code 171
 
@@ -139,6 +166,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Fehler in 0.9.80, nachgestellt:** lag der zurückgeholte Stand direkt vor der letzten Portemonnaie-Änderung, nahm der nächste Abgleich sie auch dem anderen Gerät weg (Regelmäßiges, Fach und Grenze, geänderter Betrag, „So nennen“). Ein zurückgeholter Stand bekommt eine neue, höhere Nummer, darum half der Vergleich der Nummern nicht.
 - **⛔ Regel: ob ein Register älter ist, sagt sein Protokoll, nicht seine Nummer** (`spurVon`, `spurFehlt` in `src/haushalt/gleich-akte.ts`): der Abgleich merkt sich den jüngsten Protokolleintrag; kennt das Register ihn nicht, ist es ein früherer Stand und holt nur auf. Ebenso, wenn seither ein anderer Stand hereinkam (`EINGESPIELT`: Zurückholen, Backup, Paket, Festplatte; Fund HS-NEU): beim Zusammenführen kommt das Protokoll beider Seiten herein, bei einem geänderten Betrag aber der ältere, die Spur steht dann da, ihr Inhalt nicht. **Neue Wege, die einen Stand hereinholen, gehören mit ihrem Protokollwort in diese Liste.** Das Protokoll wird nie gekürzt; wer das ändert, muss hier nachziehen.
+- **Grenze (nachgesehen für 0.9.82):** eine Änderung, die noch in keiner Runde steckte, geht verloren, wenn das Register danach verloren geht und genau dieser Stand zurückgeholt wird; der andere Weg nähme bei einem zusammengeführten Stand dem anderen Gerät etwas weg.
 - **Grenze:** was zwischen dem Zurückholen und der nächsten Runde (höchstens eine Minute, auch ohne Netz) an schon Vorhandenem geändert wird, gilt nicht als neue Änderung. Neu Eingetragenes bleibt. Beim ersten Mal nach dem Update gibt es noch keine Spur, dann gilt der Stand von 0.9.80.
 - Probe `zurueckgeholt-0981` 39 (vier Änderungen, dazu eine Sicherung über einem älteren Stand; zwei Browser, echter Briefkasten, zurückgeholt über den Knopf; GEGEN=1 → 10 rot, 2 → 2). Kein Gerät, nicht der echte Server.
 
