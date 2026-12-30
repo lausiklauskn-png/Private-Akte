@@ -247,7 +247,7 @@ jobs:
           node tests/betraege-0971.cjs || s=1
           node tests/nachrechnen-0971.cjs || s=1
           node tests/gegenprobe.mjs betraege-0971 1 2 3 4 || s=1
-          node tests/gegenprobe.mjs nachrechnen-0971 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs nachrechnen-0971 1 2 3 4 5 6 || s=1
           exit $s
       - name: Akten wie im Explorer (0.9.72), Probe und Gegenproben
         if: matrix.teil == 'akten'
@@ -272,7 +272,7 @@ jobs:
           node tests/kontrast-0981.cjs || s=1
           node tests/gegenprobe.mjs kontrast-0981 1 2 || s=1
           node tests/sicherung-weg-0981.cjs || s=1
-          node tests/gegenprobe.mjs sicherung-weg-0981 1 2 3 || s=1
+          node tests/gegenprobe.mjs sicherung-weg-0981 1 2 3 4 || s=1
           exit $s
       - name: Ablegen, Startseite, Suche (0.9.70), Proben und Gegenproben
         if: matrix.teil == 'ablegen'

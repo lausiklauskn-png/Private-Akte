@@ -72,6 +72,8 @@ export function betraegeBauen({ sperre, registerErneut, bearbeitetMerken }: Hilf
     const r = tun(a, new Date().toISOString()); if (r.n) await akteNachAbgleichSchreiben(h, akte, revision, "Angaben geändert", r.satz); return r.aus; }); });
   const eintrag = (a: Akte, am: string, action: string, recordId: string, details: string, zurueckIds?: string[]) => { const id = crypto.randomUUID(); a.auditLog.unshift({ id, at: am, action, recordId, details: details.slice(0, 900), ...(zurueckIds ? { zurueckIds } : {}) }); return id; };
   const satz = (l: Betrag[]) => l.length ? l.map(betragText).join("; ") : "–";
+  /** 0.9.81 (Hinweis HS-WPP): Zahlen in solchen Zeilen sind nicht der Betrag des Briefs, nie vorausgewählt. Fällt weg, wenn die Liste des Klons (`NICHT_DER_BETRAG`) sie kennt. */
+  const NEBENBEI = /erspar|gespart|schulden|offenen?\s+(?:forderung|posten|betr[äa]ge?)|forderungsstand/i;
   type Vorschlag = { id: string; titel: string; wort: string; alt: number; neu: number | null; textstelle: string; sicher: boolean; grund: string; stelle: number; liste: Betrag[] };
   return {
     funde,
@@ -89,7 +91,7 @@ export function betraegeBauen({ sperre, registerErneut, bearbeitetMerken }: Hilf
         const v = unterlagePruefen(u);
         for (const x of v) { if (x.stelle < 0 && v.some((y) => y.stelle >= 0 && y.alt === x.alt)) continue; // zieht mit dem Betrag der Unterlage mit
           const nurSehen = !!x.nurHinweis || x.stelle < 0 || x.neu === null;
-          aus.push({ id: d.id, titel: u.titel, wort: x.stelle < 0 ? `Steuermappe ${x.jahr || ""}`.trim() : rollen.find(([k]) => k === x.rolle)?.[1] || rolleWort(x.rolle), alt: x.alt, neu: nurSehen ? null : x.neu, textstelle: x.textstelle, sicher: x.sicher && !nurSehen, grund: x.grund, stelle: x.stelle, liste }); }
+          aus.push({ id: d.id, titel: u.titel, wort: x.stelle < 0 ? `Steuermappe ${x.jahr || ""}`.trim() : rollen.find(([k]) => k === x.rolle)?.[1] || rolleWort(x.rolle), alt: x.alt, neu: nurSehen ? null : x.neu, textstelle: x.textstelle, sicher: x.sicher && !nurSehen && (!NEBENBEI.test(x.textstelle) || !!(globalThis as { __nebenbeiAlt?: boolean }).__nebenbeiAlt), grund: x.grund, stelle: x.stelle, liste }); }
       }
       return aus;
     },

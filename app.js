@@ -2235,7 +2235,7 @@ sichHoeren(window);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { sichernBeimVerlassen(); return; } sichRuhe.eingabe = Date.now(); sichRuhe.davor = false; if (echt.leer && echt.leer.speicher) echtLaden(); /* der Speicher ist vielleicht inzwischen angesteckt */ }); setInterval(() => sichernNachholen().catch(() => {}), 60000);
 if (T() && T().kopie && T().kopie.faellig) window.addEventListener(T().kopie.faellig, () => { const los = m => { if (sichLauf.an) { if (m) setTimeout(() => los(m - 1), 1000); return; } sichernZeigen().catch(() => { /* steht in der Zeile */ }); }; los(10); });
 /* Beim Öffnen wird nur aufgeräumt, was ein abgebrochener Lauf auf dem Gerät liegen ließ; gesichert wird nichts (bis 0.9.80 begann hier die Sicherung). */
-function kopieAufraeumen(){ setTimeout(() => { if (T() && T().kopie && T().kopie.aufraeumen && rettungFrei() && !sichLauf.an) T().kopie.aufraeumen().catch(() => {}); }, 20000); }
+function kopieAufraeumen(){ setTimeout(() => { if (T() && T().kopie && T().kopie.aufraeumen && rettungFrei() && !sichLauf.an) T().kopie.aufraeumen().catch(() => {}); if (sich.kopie && sich.kopie.seit && sich.kopie.seit.geaendert && !sichLauf.an) kopieMeldung({zweit:{ok:false}}); /* rot nur, wenn es seit einer Woche nicht gelang; sonst zeigt sie nichts */ }, 20000); }
 function fImportWahl(){
   const kann = T() && T().sicherung.ordnerWaehlbar(), bereit = echt.liste !== null && !echt.fehler;
   const z = (a, i, t, u, aus) => `<button class="zeile" data-a="${a}" ${aus ? 'disabled' : ''}><span class="art">${ic(i)}</span><span class="mitte"><strong>${t}</strong><small style="white-space:normal">${u}</small></span>${ic('weiter')}</button>`;

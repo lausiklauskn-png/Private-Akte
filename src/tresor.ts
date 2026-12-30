@@ -1719,6 +1719,9 @@ const kopie = {
     const s = k?.seit;
     if (k?.unterbrochen || k?.pausiert) return a; // „Die letzte Sicherung wurde unterbrochen · Jetzt sichern“
     if (!k?.letzteGelungen || !s?.geaendert || a.stufe === "rot") return a;
+    // 0.9.81: beginnt beim Verlassen nie eine Sicherung (Android lässt sie nicht zu, der Speicher fehlt still …), gibt es keinen gescheiterten Lauf, der rot würde. Nach einer Woche mit Änderungen sagt es die Akte trotzdem deutlich.
+    const tage = Math.floor((Date.now() - Date.parse(k.letzteGelungen.zeit)) / 864e5);
+    if (tage >= 7) return { stufe: "rot" as const, ziel: "jetzt" as const, satz: `Seit ${tage} Tagen nicht gesichert${s.neu ? `, ${ungesichert(s.neu)} seither neu` : ""}. Bitte „Jetzt sichern“ tippen.` };
     if (k.letzte && !k.letzte.ok) return s.neu ? { ...a, satz: `${a.satz} ${ungesichert(s.neu)} ${s.neu === 1 ? "ist" : "sind"} noch nicht gesichert.` } : a;
     const wann = / gesichert (heute \d\d:\d\d|gestern \d\d:\d\d|vor \d+ Tagen)/.exec(a.satz)?.[1], zuletzt = wann ? ` (${wann})` : "";
     return { stufe: "hinweis" as const, ziel: "jetzt" as const, satz: s.neu ? `${ungesichert(s.neu)} seit der letzten Sicherung${zuletzt} neu · Jetzt sichern` : `Seit der letzten Sicherung${zuletzt} hat sich etwas geändert · Jetzt sichern` };
