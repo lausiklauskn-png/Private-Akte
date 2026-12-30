@@ -5,6 +5,8 @@ export type Arbeit = { stand(text: string, n?: number, gesamt?: number, titel?: 
 const still = (nein = false): Arbeit => ({ verweigert: () => nein, signal: new AbortController().signal, stand: () => undefined, ende: async () => undefined });
 export const mitDienst = async <T>(o: { art?: string } | null, arbeit: (a: Arbeit) => Promise<T>): Promise<T> => {
   const dienst = o?.art === "sichern" ? (globalThis as { __paSicherungsDienst?: (() => Promise<boolean>) | null }).__paSicherungsDienst : null;
+  /* Briefe zum anderen Gerät (0.9.83): die Hülle meldet sie an und kann sie anhalten */
+  const senden = o?.art === "abgleich" ? (globalThis as { __paAbgleichDienst?: () => Arbeit }).__paAbgleichDienst?.() : null; if (senden) try { return await arbeit(senden); } finally { await senden.ende(); }
   return arbeit(still(dienst ? await dienst().catch(() => true) : false));
 };
 export const arbeitDienst = { moeglich: () => false, start: async () => undefined, update: async () => undefined, stop: async () => undefined, fertig: async () => undefined };

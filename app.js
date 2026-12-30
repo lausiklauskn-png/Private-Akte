@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.82', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.83', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -1126,6 +1126,7 @@ async function echtLaden1(){
   vor.heu.clear();
   if (stand) { if (stand.termine) { echt.termine = stand.termine.termine; echt.notizen = stand.termine.notizen; } echt.naechstes = stand.naechstes || echt.naechstes || []; echt.gleich = stand.gleich || null; akFelderNeu(); glockeNeu(); } else await termineLaden();
   navZeigen(); if (s.ansicht !== 'baum' && !sprech.an) mainZeigen();
+  if (echt.vomServer) echt.vomServer = false; else if (br.an) brBald(); /* eine eigene Änderung geht bald zu den anderen Geräten */
   if (window.PADok && !fehler && rettungFrei()) PADok.nachtragen(); /* Striche, die ein Abbruch der App liegen ließ (0.9.63) */
   if (T() && liste.length) setTimeout(() => { if (lauf === echtLauf) T().sucheVorbereiten(liste, () => lauf !== echtLauf); }, 1200); /* damit auch das erste „Finden“ gleich antwortet */
   aehnlichRechnen(); if (rettungFrei()) { betraegeEinmal(); nachtragSpaeter(); } if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
@@ -2114,6 +2115,7 @@ function fSicherung(beheben){
     ${k && (notfallOffen() || sich.notfall) ? '<div class="reihe" data-notfall-offen><span class="warn">Notfallschlüssel noch nicht bestätigt</span><button class="knopf hell klein" data-a="notfall-zeigen">Anzeigen</button></div>' : ''}
     ${k && sich.angefangen && sich.angefangen.length ? `<div class="reihe" data-sich-angefangen><span>${sich.angefangen.length === 1 ? 'Eine angefangene Sicherung' : `${sich.angefangen.length} angefangene Sicherungen`} von früher, unvollständig</span><button class="knopf hell klein" data-a="sich-reste-weg" ${sichLauf.an ? 'disabled' : ''}>Entfernen …</button></div>` : ''}
    </section>
+   ${T() && T().briefe ? '<section class="sich-karte" id="briefe-karte">' + brTeil() + '</section>' : ''}
    ${proTeil()}
    <details class="sich-mehr" data-sich-mehr><summary>Mehr Möglichkeiten</summary>
     <h3 class="tr-h">Einzelnes Backup <small>die ganze Akte als Ordner, auf einem anderen Speicher</small>${infoI(BACKUP_INFO, 'backup')}</h3>
@@ -2121,8 +2123,47 @@ function fSicherung(beheben){
     ${kann ? `<div class="reihe"><button class="knopf hell" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button>${k && k.verschluesselt ? '<button class="knopf hell" data-a="notfall-neu">Neuer Notfallschlüssel …</button>' : ''}${k ? '<button class="knopf hell" data-a="kopie-weg">Sicherung beenden</button>' : ''}<button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
     : `<p class="hinweis">Dieser Browser kann keinen Ordner wählen. Ein Backup geht in Chrome oder Edge.</p>`}
    </details>`, 'tresorfenster');
+  void brLesen();
   const b = document.querySelector('#fensterort [data-beheben]'); if (b) { b.scrollIntoView({block:'center'}); try { b.focus({preventScroll:true}); } catch { /* ohne Fokus */ } }
 }
+/* ---------- Handy, Tablet und PC abgleichen (0.9.83) ----------
+   Klaus 30.12.2026: „Es sollen auch die Dokumente synchronisiert werden.“ Ablauf und Schlüssel aus der Familienakte (src/briefe.ts), ab Werk aus, auf jedem Gerät eigens einzuschalten. Hier nur die Karte in „Tresor & Sicherung“ und wann
+   nachgesehen wird. ⛔ Ohne den Code der App geht kein Brief hinaus; das prüft der Kern. */
+const br = { s:null, form:'', neu:'', falsch:'', dabei:false, an:null }, B = () => T() && T().briefe;
+const BR_INFO = 'Die Geräte verbindest du einmal im Portemonnaie, mit deinem Namen und deinem Code. Danach schaltest du auf jedem Gerät „Auch Briefe und Dokumente“ ein. Beim ersten Mal gehen alle hinüber, danach nur Neues. Für die Briefe gibt dir die App einen eigenen Code. Er steht nur auf deinen Geräten, nie auf dem Server; schreib ihn auf. Alles ist verschlüsselt, der Server löscht jeden Teil nach höchstens sieben Tagen. Gelöscht wird auf dem anderen Gerät nie etwas. Ein Backup ersetzt das nicht.';
+const BR_JEDER = 'Alle Geräte mit diesem Code bekommen alle deine Briefe und Einträge.', brZahl = n => `${n} ${n === 1 ? 'Brief' : 'Briefe'}`, brMB = b => b < 1e6 ? '1 MB' : `${Math.round(b / 1e6)} MB`, brTag = z => { const d = z ? new Date(z) : null; return d && !isNaN(d) ? ` · ${d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'})}` : ''; };
+const brZeile = x => x.laeuft && x.text ? x.text : x.fehler ? `${x.fehler} Wird von selbst nachgeholt.` : !x.zuletzt ? '' : !x.geraete.length ? 'Wartet auf das andere Gerät: dort auch einschalten, mit demselben Code.'
+  : x.holen || x.geben ? [x.holen ? `${brZahl(x.holen)} ${x.holen === 1 ? 'kommt' : 'kommen'} noch` : '', x.geben ? `${brZahl(x.geben)} ${x.geben === 1 ? 'geht' : 'gehen'} noch hinüber` : ''].filter(Boolean).join(' · ') : x.unvollstaendig ? `„${x.unvollstaendig}“ legt gerade seinen Stand hin.` : `Abgeglichen ${uhr(new Date(x.zuletzt).toISOString())} mit ${x.geraete.join(', ')}`;
+function brCode(){ const nicht = br.falsch === 'merken' ? '<p class="br-satz rot" role="alert" data-br-nicht>Der Code ließ sich auf diesem Gerät nicht speichern. Es ist noch nichts eingeschaltet. Bitte noch einmal versuchen.</p>' : '', zu = w => `<button class="knopf hell" type="button" data-a="br-code-zu">${w}</button>`, aus = br.dabei ? 'disabled aria-busy="true"' : '';
+  if (br.form === 'wahl') return `<div data-br-code="wahl"><p class="br-satz">Ist das dein erstes Gerät mit Briefen?</p><div class="reihe"><button class="knopf hell" data-a="br-code-neu">Ja, Code anzeigen</button><button class="knopf hell" data-a="br-code-eingeben">Nein, Code eingeben</button>${zu('Abbrechen')}</div></div>`;
+  if (br.form === 'neu') return `<div data-br-code="neu"><p class="br-satz">Schreib diesen Code auf. Auf deinen anderen Geräten tippst du ihn ein.</p><output class="br-code" data-br-text>${esc(br.neu)}</output>${nicht || `<p class="br-satz">${BR_JEDER}</p>`}<div class="reihe"><button class="knopf gruen" data-a="br-code-an" ${aus}>Aufgeschrieben, einschalten</button>${zu('Abbrechen')}</div></div>`;
+  if (br.form === 'da') return `<div data-br-code="da"><p class="br-satz">Dein Code für die Briefe</p><output class="br-code" data-br-text>${esc(br.s.code)}</output><div class="reihe"><button class="knopf hell" data-a="br-code-eingeben">Anderen eingeben</button><button class="knopf hell" data-a="br-code-neu">Neuen geben</button>${zu('Schließen')}</div></div>`;
+  return `<form data-form="br-code" data-br-code="eingeben"><label class="br-satz">Code von deinem ersten Gerät<input class="feld" name="c" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>${nicht || (br.falsch ? '<p class="br-satz rot" role="alert" data-br-falsch>Der Code stimmt so nicht. Er hat 16 Zeichen und steht am ersten Gerät unter „Code“.</p>' : `<p class="br-satz">${BR_JEDER}</p>`)}<div class="reihe"><button class="knopf gruen" type="submit" ${aus}>Einschalten</button>${zu('Abbrechen')}</div></form>`; }
+function brTeil(){ const x = br.s, kopf = `<div class="br-kopf"><b><span>Handy, Tablet und PC abgleichen</span>${infoI(BR_INFO, 'briefe')}</b>`; if (!x) return kopf + '</div>';
+  if (!x.verbunden) return `${kopf}<button class="knopf hell klein" data-a="br-verbinden">Geräte verbinden</button></div>`;
+  const zeile = x.an ? brZeile(x) : '', l = x.offen.slice(0, 20);
+  return `${kopf}${x.an ? `<button class="knopf hell klein" data-a="br-jetzt" ${x.laeuft ? 'disabled aria-busy="true"' : ''}>Jetzt abgleichen</button>` : ''}</div>
+   <div class="br-kopf"><label class="br-an"><input type="checkbox" class="haken" data-br-an ${x.an ? 'checked' : ''}> Auch Briefe und Dokumente</label>${x.code && !br.form ? '<button class="knopf hell klein" data-a="br-code-zeigen">Code</button>' : ''}</div>${br.form ? brCode() : ''}
+   ${zeile ? `<p class="br-satz ${x.fehler && !x.laeuft ? 'rot' : ''}" role="status" data-br-stand>${esc(zeile)}</p>` : ''}${x.an && x.wartetWlan > 0 && !x.laeuft ? `<p class="br-satz" data-br-wlan>${brMB(x.wartetWlan)} warten auf WLAN. <button class="knopf hell klein" data-a="br-trotzdem">Trotzdem jetzt</button></p>` : ''}
+   ${x.an && l.length ? `<p class="br-satz"><b>${x.offen.length === 1 ? 'Ein Eintrag ist' : `${x.offen.length} Einträge sind`} auf den Geräten verschieden. Welche Fassung gilt?</b>${x.offen.length > 1 ? ' <button class="knopf hell klein" data-a="br-neuere">Überall die neuere</button>' : ''}</p><ul class="br-offen" data-br-offen="${x.offen.length}">${l.map((o, i) => `<li><span>${esc(o.titel)}</span><span class="reihe"><button class="knopf hell klein" data-a="br-gilt" data-i="${i}" data-wahl="hier">Von hier${brTag(o.hierZeit)}</button><button class="knopf hell klein" data-a="br-gilt" data-i="${i}" data-wahl="dort">Von „${esc(o.name)}“${brTag(o.dortZeit)}</button></span></li>`).join('')}</ul>` : ''}`; }
+/** Nur die Karte neu zeichnen; was gerade eingetippt wird, bleibt stehen. */
+function brNeu(){ const k = $('briefe-karte'); if (!k) return; const f = k.querySelector('[data-form=br-code] input'), t = f ? f.value : '', fokus = f && document.activeElement === f, info = !!k.querySelector('details[open]'); k.innerHTML = brTeil(); if (info) k.querySelector('details')?.setAttribute('open', ''); const n = k.querySelector('[data-form=br-code] input'); if (n && f) { n.value = t; if (fokus) n.focus({ preventScroll:true }); } }
+async function brLesen(){ if (!B()) return null; try { br.s = await B().stand(); } catch { return br.s; } brNeu(); return br.s; }
+const brTun = async tun => { try { await tun(); } catch (e) { toast(fehlerText(e)); } await brLesen(); };
+const brZu = () => { br.form = ''; br.neu = ''; br.falsch = ''; };
+async function brEin(code){ if (br.dabei) return; br.dabei = true; br.falsch = ''; brNeu(); const r = await B().mitCode(code).catch(() => 'merken'); br.dabei = false; if (r === 'ok') brZu(); else br.falsch = r === 'merken' ? 'merken' : 'code'; await brLesen(); }
+A['br-verbinden'] = () => { zu(); hb.tab = 'konto'; hb.menue = 'gleich'; fStadt('geld'); void pmLaden(); };
+A['br-weiter'] = async () => { zu(); await brLesen(); fSicherung(); if (br.s && !br.s.an) { br.form = 'wahl'; if (br.s.code) br.form = ''; brNeu(); } $('briefe-karte')?.scrollIntoView({ block:'center' }); };
+A['br-jetzt'] = () => brTun(() => B().jetzt()); A['br-trotzdem'] = () => brTun(() => B().jetzt(true)); A['br-neuere'] = () => brTun(() => B().neuere(br.s.offen)); A['br-gilt'] = e => { const o = br.s.offen[+e.dataset.i]; if (o) return brTun(() => B().gilt(o, e.dataset.wahl)); };
+A['br-code-zeigen'] = () => { brZu(); br.form = 'da'; brNeu(); }; A['br-code-eingeben'] = () => { br.falsch = ''; br.form = 'eingeben'; brNeu(); $('briefe-karte').querySelector('input[name=c]')?.focus(); }; A['br-code-zu'] = () => { brZu(); brNeu(); };
+A['br-code-neu'] = () => brTun(async () => { br.neu = await B().codeNeu(); br.form = 'neu'; }); A['br-code-an'] = () => brEin(br.neu);
+document.addEventListener('submit', ev => { if (ev.target.dataset.form !== 'br-code') return; ev.preventDefault(); void brEin(ev.target.c.value); });
+document.addEventListener('change', async ev => { if (!ev.target.matches?.('[data-br-an]')) return; const an = ev.target.checked; if (an && !br.s.code) { br.form = 'wahl'; ev.target.checked = false; return brNeu(); } if (an && !await PAFrage('Auch Briefe und Dokumente?', BR_JEDER)) return brNeu(); await brTun(() => B().schalten(an)); });
+/* Wann nachgesehen wird: kurz nach dem Öffnen, beim Zurückkommen, wenn das Netz da ist, 15 Sekunden nach einer Änderung, sonst alle zwei Minuten. Ist nichts neu, ist es ein einziger kleiner Aufruf. */
+const brRunde = () => { if (B() && !document.hidden) void B().jetzt().catch(() => { /* der Grund steht in der Karte */ }); }; let brUhr = 0; const brBald = () => { clearTimeout(brUhr); brUhr = setTimeout(brRunde, 15000); };
+function brStarten(){ if (!B() || br.an) return; br.an = true; void brLesen(); B().beiAenderung(() => { void brLesen(); }); setTimeout(brRunde, 6000); setInterval(brRunde, 120000); document.addEventListener('visibilitychange', brRunde); addEventListener('online', brRunde);
+  addEventListener('privateakte:briefe', () => { echt.vomServer = true; void echtLaden().then(() => { if (!br.form) sichKarteNeu(); }, () => {}); }); /* auch „n Unterlagen“ im offenen Fenster */
+  globalThis.__paAbgleichDienst = () => { const ende = new AbortController(), h = hintergrund('abgleich', 'Briefe gehen zum anderen Gerät', () => ende.abort()); return { verweigert:() => false, signal:ende.signal, stand:(t, i, n) => h.stand(t, i, n), ende:async () => h.ende() }; }; }
 /* Auto-Backup ging nicht (Familienakte 2.28.101, Klaus 04.12.: „wie sollen andere drauf kommen?“): EINE Meldung mit dem Ort und dem Knopf
    „Ordner neu wählen“ – bleibt stehen, bis sie weggetippt oder der Ort neu gewählt ist; eine neue Meldung ersetzt die alte. */
 const KOPIE_WOHIN = 'Neuer Ort: ein anderer Datenträger als der Pro-Tresor – USB-Stick oder Tabletspeicher, keine Cloud.';
@@ -2593,7 +2634,7 @@ function zeigen(){ navZeigen(); mainZeigen(); }
   P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
     fenster(`${fk('Backup machen?')}<p class="hinweis">Seit dem letzten Backup hat sich etwas geändert.</p>
      <div class="reihe"><button class="knopf gruen" data-a="win-backup">Ja, Backup machen</button><button class="knopf hell" data-a="win-schliessen">Nein, schließen</button></div>`); }); })();
-farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { nachDemBild(glockeStarten); empfangStarten(); wennRettungFrei(() => { kopieAufraeumen(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); }); if (T() && T().rettung) (T().rettung.platz ? T().rettung.platz() : Promise.resolve(null)).then(x => { if (x) { echt.platz = x; if (s.ansicht === 'start' && !s.frage) mainZeigen(); } }).catch(() => {}); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
+farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { nachDemBild(glockeStarten); empfangStarten(); wennRettungFrei(() => { kopieAufraeumen(); brStarten(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); }); if (T() && T().rettung) (T().rettung.platz ? T().rettung.platz() : Promise.resolve(null)).then(x => { if (x) { echt.platz = x; if (s.ansicht === 'start' && !s.frage) mainZeigen(); } }).catch(() => {}); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
 /* Neue Fassung: der Browser fragt sw.js immer beim Server (updateViaCache none), beim Start und beim Zurückkommen.
    Übernimmt ein neuer Worker, zeigt die Fassungsmarke „neu“; neu geladen wird erst auf Tipp, damit keine Eingabe verloren geht. */
 let swReg = null;
@@ -3158,7 +3199,7 @@ addEventListener('message', async ev => {
 function fLeeren(){
   const n = (echt.liste || []).length, l = letzterExport();
   fenster(`${fk('Akte leeren', 'Endgültig – zurück geht es nur über ein Backup')}
-   <p class="hinweis">${l ? `Letztes Backup: ${uhr(l.erstellt)} in „${esc(l.ziel)}“. Was danach dazukam, ist nicht gesichert.` : '<b class="warn">Es gibt noch kein Backup.</b> Was du jetzt leerst, ist weg.'}</p>
+   <p class="hinweis">${l ? `Letztes Backup: ${uhr(l.erstellt)} in „${esc(l.ziel)}“. Was danach dazukam, ist nicht gesichert.` : '<b class="warn">Es gibt noch kein Backup.</b> Was du jetzt leerst, ist weg.'}${br.s?.an ? ' <span data-leeren-geraete>Der Abgleich der Briefe endet auf diesem Gerät, auf den anderen bleibt alles.</span>' : ''}</p>
    <form data-form="leeren"><div class="liste">
     <label class="ordzeile"><input type="checkbox" class="haken" name="akte" checked><span class="mitte"><strong>Unterlagen in der Akte</strong><small>${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'}, auch früher Herausgenommenes</small></span></label>
     <label class="ordzeile"><input type="checkbox" class="haken" name="kalender" checked><span class="mitte"><strong>Termine und Notizen</strong><small>${(echt.termine || []).length} offene Einträge im Kalender, ${echt.notizen || 0} ${echt.notizen === 1 ? 'Notiz' : 'Notizen'}</small></span></label>
@@ -3204,7 +3245,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
   const knopf = f.querySelector('button[type=submit]'); knopf.disabled = true; knopf.textContent = 'Wird geleert …';
   try {
     rahmenAbraeumen(); if (rahmenAlt) await rahmenAlt; rahmen.was = null; const teile = [];
-    if (f.akte.checked) { angefangenWeg(); localStorage.removeItem('pa_pm_gegeben'); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
+    if (f.akte.checked) { angefangenWeg(); localStorage.removeItem('pa_pm_gegeben'); if (br.s?.an) await B().schalten(false); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
     if (f.kalender.checked) { const n = await T().kalender.leeren(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); const g = $('glocke'); if (g) g.contentWindow.location.reload(); }
     if (f.wfpdf.checked) { await dbWeg('PrivateAkteWFPDF1'); for (const k of Object.keys(localStorage)) if (k.startsWith('pa_wfpdf_')) localStorage.removeItem(k); teile.push('Workflow PDF geleert'); }
     if (f.organizer.checked) { await organizerBriefeWeg(); const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }

@@ -6,6 +6,7 @@ import { fest, offenAus, wert, wurzel, type Flach, type Heft } from "./gleich.ts
 type Satz = { id: string; recordType: string; status: string; createdAt: string; updatedAt: string; source?: string | null; data: Record<string, unknown> };
 type Bezug = { fromType: string; fromId: string; toType: string; toId: string; relationType: string };
 type Buch = { id: string | null; faecher: Fach[]; gelernt: Record<string, string>; regelmaessig: Regel[]; weg: string[]; anker: Record<string, Anker[]>; start: { am: string; zeit: string } | null; namen: Record<string, string>; liste?: Record<string, string>; firma?: Record<string, string> };
+type Ganz = Buch & { gesehen: Record<string, unknown>; offen: Record<string, unknown>; vorher?: Vorher[] };
 const lebt = (r: Satz) => r.status !== "archiviert";
 export const istKonto = (r: Satz) => r.recordType === "object" && !!r.data.bankkonto;
 export const istZahlung = (r: Satz) => r.recordType === "payment" && !!(r.data.portemonnaie || r.data.bank);
@@ -55,6 +56,42 @@ export function neuanfangZurueck(buch: Buch & { gesehen: Record<string, unknown>
   const da = new Set(alt.regelmaessig.map((x) => x.id)); buch.regelmaessig = [...alt.regelmaessig, ...buch.regelmaessig.filter((x) => !da.has(x.id))]; buch.weg = [...new Set([...alt.weg, ...buch.weg])]; buch.start = alt.start || buch.start;
   buch.anker = Object.fromEntries([...new Set([...Object.keys(alt.anker), ...Object.keys(buch.anker)])].map((wo) => [wo, [...new Map([...(alt.anker[wo] || []), ...(buch.anker[wo] || [])].map((a) => [a.zeit, a])).values()].sort((x, y) => x.zeit.localeCompare(y.zeit))]));
   buch.gesehen = { ...alt.gesehen, ...buch.gesehen }; buch.offen = { ...Object.fromEntries(Object.entries(alt.offen).filter(([k]) => !buch.gesehen[k])), ...buch.offen };
+}
+// ---------- Früheres Haushaltsbuch (0.9.83): beim Verbinden wird das eigene ersetzt, der alte Stand bleibt als Ganzes liegen ----------
+/** Was zum Zurückholen nötig ist. Konten stehen darin mit ihrer `gid`, nicht mit der Nummer des Registers: beim Einlesen in eine andere Akte bekommen sie dort eine neue.
+ *  `satz`: Buchungen und Konten, die damals galten (Kennung → Nummer im Register). `kopien`: der Inhalt derer, die das andere Buch auch kennt und dabei geändert hat. */
+export type Vorher = { am: string; zahl: number; satz: Record<string, string>; kopien: Record<string, Record<string, unknown>>; buch: Record<string, unknown> };
+type Bild = { satz: Map<string, { id: string; konto: boolean; data: Record<string, unknown> }>; buch: Record<string, unknown> };
+const nummern = (records: Satz[]) => new Map(records.filter((r) => r.data.gid && (istKonto(r) || istZahlung(r))).map((r) => [r.id, String(r.data.gid)]));
+/** Verweise auf andere Datensätze übersetzen: Nummer → `gid` beim Aufheben, zurück beim Holen. */
+const verweise = (d: Record<string, unknown>, um: Map<string, string>) => { const n = structuredClone(d); for (const k of ["konto", "vielleicht"]) if (typeof n[k] === "string" && um.has(n[k] as string)) n[k] = um.get(n[k] as string); return n; };
+/** „Unterlage#Nummer“ steht aufgehoben in Teilen: beim Einlesen in eine andere Akte zieht der Klon Nummern nur dort nach, wo sie als ganzer Wert stehen. */
+type Merk = [dok: string, teil: string | null, wert: unknown];
+const alsListe = (t: Record<string, unknown>): Merk[] => Object.entries(t).map(([k, w]) => { const i = k.lastIndexOf("#"); return i < 0 ? [k, null, w] : [k.slice(0, i), k.slice(i + 1), w]; });
+const alsTafel = (l: Merk[]) => Object.fromEntries(l.map(([dok, teil, w]) => [teil === null ? dok : `${dok}#${teil}`, w]));
+/** Vor dem Ersetzen: so sieht das Buch jetzt aus. Jede Buchung braucht dafür schon ihre Kennung (`gidSetzen`). */
+export function buchBild(records: Satz[], buch: Ganz): Bild {
+  const nach = nummern(records), { vorher: _v, id: _i, ...rest } = structuredClone(buch); const b = rest as Record<string, unknown>;
+  b.regelmaessig = buch.regelmaessig.map((x) => ({ ...x, wo: nach.get(x.wo) || x.wo })); b.anker = Object.fromEntries(Object.entries(buch.anker).map(([k, l]) => [nach.get(k) || k, structuredClone(l)])); b.gesehen = alsListe(buch.gesehen); b.offen = structuredClone(alsListe(buch.offen));
+  return { buch: b, satz: new Map(records.filter((r) => lebt(r) && nach.has(r.id)).map((r) => [nach.get(r.id)!, { id: r.id, konto: istKonto(r), data: verweise(r.data, nach) }])) };
+}
+/** Nach dem Ersetzen: aufheben, was es jetzt nicht mehr so gibt. Steht alles noch da (dasselbe Buch, nur neu verbunden), wird nichts aufgehoben. Höchstens drei Stände. */
+export function buchAufheben(records: Satz[], buch: Ganz, alt: Bild, jetzt: string): boolean {
+  const nach = nummern(records), da = new Map(records.filter((r) => lebt(r) && nach.has(r.id)).map((r) => [nach.get(r.id)!, verweise(r.data, nach)])), kopien: Vorher["kopien"] = {}; let fehlt = false;
+  const kern = (d: Record<string, unknown>) => fest(Object.fromEntries(Object.entries(d).filter(([k, w]) => !HIER.has(k) && !k.startsWith("_") && w !== null && w !== undefined)));
+  for (const [g, x] of alt.satz) { const r = da.get(g); if (!r) { fehlt = true; const alter = records.find((y) => y.id === x.id); if (!alter || fest(verweise(alter.data, nach)) !== fest(x.data)) kopien[g] = x.data; } else if (kern(r) !== kern(x.data) || r.konto !== x.data.konto) { fehlt = true; kopien[g] = x.data; } }
+  const regeln = new Set(buch.regelmaessig.map((x) => x.id)); if ((alt.buch.regelmaessig as Regel[]).some((x) => !regeln.has(x.id))) fehlt = true;
+  const staende = new Set(Object.values(buch.anker).flat().map((a) => a.zeit)); if (Object.values(alt.buch.anker as Buch["anker"]).flat().some((a) => !staende.has(a.zeit))) fehlt = true;
+  if (!fehlt) return false;
+  buch.vorher = [{ am: jetzt, zahl: [...alt.satz.values()].filter((x) => !x.konto).length, satz: Object.fromEntries([...alt.satz].map(([g, x]) => [g, x.id])), kopien, buch: alt.buch }, ...(buch.vorher || [])].slice(0, 3); return true;
+}
+/** Das jüngste aufgehobene Buch gilt wieder, genau so wie damals. Das jetzige muss vorher aufgehoben und geleert sein. Gelerntes (Fach, Namen, Firma) kommt zusammen, davon geht nie etwas verloren. */
+export function buchHolen(records: Satz[], buch: Ganz, v: Vorher, jetzt: string): number {
+  const nr = new Map<string, string>(), satz = new Map<string, Satz>(); let n = 0;
+  for (const [g, id] of Object.entries(v.satz)) { const passt = (r: Satz) => String(r.data.gid || "") === g && (istKonto(r) || istZahlung(r)), r = records.find((x) => x.id === id && passt(x)) || records.find(passt); if (r) { nr.set(g, r.id); satz.set(g, r); } }
+  for (const [g, r] of satz) { if (v.kopien[g]) { r.data = verweise(v.kopien[g]!, nr); if (r.data.bank && r.data.schluessel) r.data.schluessel = `${String(r.data.konto).replace(/\s/g, "").slice(-8)}|${schluesselRest(r.data.schluessel)}`; } r.status = "aktiv"; r.updatedAt = jetzt; if (istZahlung(r)) n++; }
+  const b = structuredClone(v.buch) as unknown as Ganz; buch.faecher = b.faecher; buch.start = b.start; buch.weg = b.weg; buch.liste = b.liste; buch.gelernt = { ...buch.gelernt, ...b.gelernt }; buch.namen = { ...buch.namen, ...b.namen }; buch.firma = { ...buch.firma, ...b.firma };
+  buch.regelmaessig = b.regelmaessig.map((x) => ({ ...x, wo: nr.get(x.wo) || x.wo })); buch.anker = Object.fromEntries(Object.entries(b.anker).map(([k, l]) => [nr.get(k) || k, l])); buch.gesehen = { ...buch.gesehen, ...alsTafel(b.gesehen as unknown as Merk[]) }; buch.offen = alsTafel(b.offen as unknown as Merk[]); return n;
 }
 /** Fehlt hier etwas ganz, das im Heft lebt? Buchungen und Konten werden im Register nie gelöscht, nur archiviert. Fehlt eine, ist das Register ein anderes: verloren und neu angelegt oder ein älterer Stand.
  *  Dann holt dieses Gerät nur auf. Was ein leeres Register zeigt (Fächer wie am ersten Tag, nichts Gelerntes, nichts Regelmäßiges), ist keine Änderung des Nutzers und darf dem anderen Gerät nichts wegnehmen. */

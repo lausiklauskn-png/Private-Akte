@@ -41,6 +41,45 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Portemonnaie über den Pro-Tresor (Klaus 01.12.2026, nur Plan):** Monatsdatei direkt ins Fach `Eingang-BookLedgerPro`, BookLedgerPro liest sie im
   Tresorordner ein; ohne Tresor wie heute die Datei. Plan: `docs/PLAN_2026-12-01_PORTEMONNAIE-UEBER-TRESOR.md`.
 
+## Abgleich des Portemonnaies am echten Gerät bestätigt (Klaus 30.12.2026, Fassung 0.9.82)
+
+- Handy und Tablet, eigener Code, über seinen echten Server: verbunden, danach kam eine Buchung vom Handy von selbst nach rund zehn Sekunden am Tablet an. Hinweise weiter unten („kein Gerät, nicht der echte Server“) gelten dafür nicht mehr, wohl aber für alles andere: Briefe und Dokumente, Einkaufsliste, vier Ziffern, große Mengen, Windows.
+- **Lehre aus dem Einrichten:** kopiert wird auf der Serverseite die ganze Einladung samt Adresse; sie gehört in „Einladung“, nicht in „Adresse deines Servers“. Der Hauptcode wird nur auf der Serverseite gebraucht, nie in der App.
+
+## Briefe und Dokumente über den Server (30.12.2026, HS-GELD; Klaus: „Es sollen auch die Dokumente synchronisiert werden“) – für 0.9.83
+
+- **Weg:** „Tresor & Sicherung“ › „Handy, Tablet und PC abgleichen“ › „Auch Briefe und Dokumente“, ab Werk aus, auf jedem Gerät eigens. Verbunden wird im Portemonnaie (dort führt „Auch Briefe und Dokumente ›“ hierher). Den Code für die Briefe gibt die App, er steht nur auf den Geräten.
+- **Ablauf, Netz, Schlüssel unverändert aus der Familienakte** (`app/server-abgleich.ts`, `lib/geraete-code.ts`, Regeln dort in `CLAUDE.md`), Anschluss `src/briefe.ts` (`T().briefe`), Karte und Anlässe `br…` in `app.js`: 6 s nach dem Öffnen, beim Zurückkommen, 15 s nach einer Änderung, alle zwei Minuten, nur solange die App offen ist.
+- **⛔ Regeln:** `zweck` („akte-dokumente|private-akte“) nie ändern, er steht im Schlüssel; Private Akte und Familienakte mischen sich nie. Vor jeder Runde zuerst das Portemonnaie, damit ein Bon seine Buchung findet. **Ein Bon vom anderen Gerät wird hier nie gezählt und nie gefragt** (`vomServer` des Klons, vermerkt als „dort“; gemerkt, bevor die Unterlage in der Akte steht, darum immer erst nach der Liste der Unterlagen fragen, nie nach Uhrzeiten gehen): sonst zählte ein dort herausgenommener Einkauf hier wieder mit.
+- **Zählt ihn dort niemand** (Gerät kaputt oder verloren, Fund HS-WPP): steht ein solcher Bon nach sieben Tagen an keiner Buchung (`DORT_TAGE`), fragt die App einmal, gezählt wird er auch dann nie von selbst. War er dort herausgenommen oder nur abgelegt, kommt die Frage ebenfalls einmal; das andere Gerät sagt darüber nichts. **Von Hand gewählt gilt immer:** Gibt es die Datei schon, nimmt die App die vorhandene Unterlage (`liegtSchon`; bis 0.9.82 brach das ganze Einlesen mit „Mögliche Dublette“ ab), trägt sie einen Vermerk, wird gefragt. Probe `bon-dort-0983` 14 (GEGEN=1…3 → rot).
+- „Akte leeren“ schaltet den Abgleich auf diesem Gerät aus, auf den anderen bleibt alles.
+- Datenschutzerklärung: Absatz in Abschnitt 6 von Klaus freigegeben 30.12.2026; dazu passend „Kurz gesagt“, Abschnitt 3 und 7 geändert (von Klaus freigegeben 30.12.2026).
+- Probe `briefe-0983` 32 (zwei Browser, echter Briefkasten; GEGEN=1…5 → rot), Fotos `docs/vorschau/briefe-0983/`. Kein Gerät, nicht der echte Server, große Mengen ungemessen.
+
+## Fragen ans Portemonnaie (30.12.2026, HS-GELD; Klaus über HS-NEU: „wie viel Geld habe ich ausgegeben für … Autofahren … Verträge und Versicherungen? Dieses Jahr. Oder 2025 … dann wird es automatisch zusammengezogen“) – für 0.9.83
+
+- **Weg:** Lupe rechts in der Monatszeile; das Suchfeld (Mikrofon, zwei Sekunden Ruhe) steht an ihrer Stelle, vorn kommt keine Höhe dazu. Antwort: Summe, vier Zeiträume zum Antippen, darunter die Posten bis zur Buchung. Ohne Zeitraum gilt das laufende Jahr. Gilt für das gerade gewählte Konto.
+- **Aufteilung:** `src/haushalt/frage.ts` rechnet (Zeitraum, Themen, Summe; ohne App-Namen), `H().frage`/`verwandt` in `src/haushalt.ts`, `hbFragen`/`hbAntwort` in `haushalt.js`. Gezählt wird ein Fach, ein bekanntes Thema (Tanken, Versicherungen, Reparaturen, Gemüse …) oder das Wort selbst, bei Bons je Artikel; nichts doppelt.
+- **⛔ Regeln:** Mitgezählt wird nur Sicheres. Was ähnlich heißt („Milchschokolade“ bei „Milch“) oder dem Sinn nach passt, steht unter „Vielleicht auch“ und zählt erst nach einem Tipp. **Das Sprachmodell wird dafür nie geladen** („Automatisch will ich nicht jedes Mal 130 Megabyte laden“): liegt es für die Suche der Akte schon da, hilft es mit (`naeheZu` in `src/tresor.ts`), sonst fehlen nur diese Vorschläge.
+- **Einkaufsliste:** nach dem Abhaken rückt die nächste Sache unter den Finger; Tipps auf die Liste gelten darum erst nach 0,45 s wieder (`hbListeRuhe`).
+- **⛔ Ein nicht verstandener Zeitraum ergibt nie eine Summe** (Fund HS-WPP: „letzte 3 Monate“ bei Versicherungen zeigte still das ganze Jahr). `zeitLesen` liest jede Angabe einzeln (Tag, Monat, Quartal, Halbjahr, Jahr, letzte n …, seit, bis, vor, nach, zwischen, von … bis, „2024 und 2025“); bleibt ein Zeitwort oder eine Zahl übrig oder liegen zwei Angaben nicht aneinander, gilt `unklar`: die App fragt „Welcher soll es sein?“. Wer ein neues Zeitwort findet, trägt es in `ZEITWORT` ein, auch wenn es noch nicht gelesen wird.
+- „Febuar“, „Jannuar“, „letze“ werden gelesen (genau ein Buchstabe daneben, `einFehler`), „Adventszeit“ und „Ferien“ gelten als nicht verstanden, „2025, nicht 2026“ nimmt 2026 heraus; liegt das Ausgeschlossene mitten im Zeitraum, fragt die App.
+- Namen, die nur so klingen („Jet Set Mode“ bei Tanken), stehen unter „Vielleicht auch“ (`vage` am Thema).
+- **⛔ Vor jedem Rechnen ist die alte Antwort weg** (`hbFrageRechnen`; Fund HS-WPP: „Kaffee bei …“ stürzte ab, die Summe der vorigen Frage blieb unter der neuen stehen). Geht es schief, steht „Das konnte ich nicht ausrechnen.“ da.
+- Proben `frage-rechnen` 150 (auch 6000 zufällige Eingaben; GEGEN=1…7 → rot), `frage-0983` 64 (Sprache und Sprachmodell gestellt; GEGEN=1…5 → rot), Fotos `docs/vorschau/frage-0983/`. Kein Gerät, nicht mit dem echten Sprachmodell.
+
+## Verbinden ersetzt kein Haushaltsbuch ohne Frage (30.12.2026, HS-GELD; Frage von HS-NEU) – für 0.9.83
+
+- **Bis 0.9.82** stand beim Verbinden mit einem anderen Gerät nur ein Satz im Formular; Buchungen und Konten wurden archiviert, Regelmäßiges und eingegebene Stände standen danach nur noch in den Registersicherungen, einen Weg zurück gab es nicht.
+- **Jetzt:** eigene Frage mit der Zahl der Buchungen (`hbErsetzen`, ein Ja gilt, bis die Karte zu ist); das alte Buch bleibt als Ganzes im Haushaltsbuch liegen (`vorher`, höchstens drei, das jüngste vorn). „Früheres zurückholen“ steht in derselben Karte: der Abgleich endet auf diesem Gerät, das alte Buch gilt wieder, das jetzige liegt an seiner Stelle (`vorherHolen`).
+- **⛔ Regeln:** `vorher` geht nie ins Heft und nie zum Server. Verweise darin stehen mit `gid`, die Nummern des Registers ändern sich beim Einlesen in eine andere Akte. Registernummern stehen darin nur als ganzer Wert, nie in einem Schlüssel oder Text („Unterlage#Nummer“), sonst zieht der Klon sie nicht mit um (`alsListe`/`alsTafel`). Aufgehoben wird nur, wenn etwas verloren ginge. Gelerntes, eigene Namen und Firma kommen beim Zurückholen aus beiden Büchern zusammen.
+- Probe `frueheres-buch-0983` 25 (zwei Browser, echter Briefkasten; GEGEN=1…3 → rot), `gleich-rechnen` 183, `backup-portemonnaie-0976` 22 (das aufgehobene Buch wandert im Backup in eine andere Akte; der Vermerk „dort“ kommt nicht mit herüber; GEGEN=4, 5 → rot). Kein Gerät, nicht der echte Server.
+
+## Einheit auf der Einkaufsliste im Portemonnaie (30.12.2026, HS-GELD; Klaus: „die abgekürzten, anerkannten Einheiten“, „mit dem Klick auf die Einheit am einfachsten“) – für 0.9.83
+
+- Wie in Mein Rezeptbuch 0.57.0: gezeigt wird kurz („2 St.“, „1 Pck.“), gespeichert bleibt das ganze Wort. Ein Tipp auf die Menge öffnet die Zeile gleich bei der Einheit, ein Tipp auf den Namen hakt weiter ab. Auswahl und Rechnung in `src/einkaufsliste.ts` (`EINHEITEN`, `einheitNeu`), Teile aus dem Klon `rezeptbuch` @ `3666e57`. Nicht angefasst heißt: nur Einzahl und Mehrzahl folgen der Zahl.
+- Probe `liste-0977` 99 (GEGEN=6 → rot). Kein Gerät, nicht der echte Server.
+
 ## Ordner je Firma, Bank oder Kennzeichen, von selbst (30.12.2026, HS-GELD; Klaus: „Aber es kommt nicht zu Verwechslungen, ne? Mit den Mappen“, „Das ist okay so. Mit Anna.“) – für 0.9.82 (Code 172)
 
 - **Baum unter „Akten“:** Person › Gruppe (Bank & Kredite, Fahrzeuge …) › Firma, Bank oder Kennzeichen › Art, daneben unter derselben Person „Eigene Mappen“. Ersetzt Person › Bereich › Art; „Deine Unterlagen“ auf der Startseite ordnet weiter nach Bereich.
@@ -50,13 +89,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Falsche Art** (FA 2.28.154): ein Darlehensvertrag, der als Gehaltsabrechnung abgelegt wurde, wird beim Start still berichtigt (`artBerichtigen`), von Hand Gewähltes nie.
 - Probe `firmen-0982` 31 (GEGEN=1…4 → rot), `akten-0972` an den neuen Baum angepasst. Nicht am Gerät.
 - **Dieselbe Sicherung mehrmals einlesen** (Fund HS-NEU, vor der Ausgabe behoben): im Klon `2787639` standen Zeilen eines Kontoauszugs danach doppelt da, sobald sie beim ersten Einlesen eine neue Nummer brauchten. **Regel: nie hinter `20bf5ee` zurück.** Probe `backup-portemonnaie-0976` 14 (GEGEN=3 → rot); sie hatte es nicht gemerkt, weil zu wenige eigene Buchungen da waren.
-- **⛔ Der Dokumenten-Abgleich über den Server** (`app/server-abgleich.ts` liegt schon im Klon) ist hier nicht angeschlossen; vorher legt HS-GELD Klaus den Datenschutztext vor.
+- Der Dokumenten-Abgleich über den Server ist mit 0.9.83 angeschlossen (eigener Abschnitt).
 
 ## Portemonnaie und Mein Rezeptbuch auf demselben Handy, ohne Server (30.12.2026, HS-GELD; Klaus: „Wo bekomme ich den Code her … damit sich die Einkaufsliste abgleichen kann … innerhalb des Handys“) – für 0.9.82
 
 - **Weg:** ☰ › „Einkaufsliste abhaken“ › „Auf diesem Handy verbinden“ (nur, wenn Mein Rezeptbuch ab 0.55.0 da ist), dort „Portemonnaie auf diesem Handy“, hier „Ja“. Kein Zugangscode, keine Ziffern, kein Server. Der Briefkasten liegt im Speicher von Mein Rezeptbuch (`HandyFach` dort), Android öffnet ihn auch, wenn das Rezeptbuch zu ist; Kern und Verschlüsselung unverändert. Vorher gab es den Knopf dort erst, wenn der Abgleich über den Server lief.
 - **⛔ Angenommen wird die Adresse `handy:<App>` nur, wenn sie die App nennt, die sie anbietet (`ListeAnnehmen.lesen`); vor jedem Griff hinein werden Paketname und Signatur geprüft (`istRezeptbuch`, `PaListePlugin.fach`).** Umgekehrt lässt das Rezeptbuch nur diese App hinein.
-- Zieht die Liste im Rezeptbuch auf den Server um, endet dieser Weg, und die Akte fragt noch einmal. Der Datenschutztext nennt weiter nur den Weg über den Server; ein Satz dazu wartet auf Klaus.
+- Zieht die Liste im Rezeptbuch auf den Server um, endet dieser Weg, und die Akte fragt noch einmal. Der Datenschutztext (Abschnitt 6) nennt den direkten Weg ab 0.9.83, von Klaus freigegeben 30.12.2026.
 - Probe `liste-direkt-0978` 26 (echter Java-Teil in `tests/handyfach/`, byte-gleich aus Mein-Rezeptbuch), `ListeAnnehmenTest`. **Beide Apps zusammen auf einem echten Handy ungeprüft.**
 
 ## Einkaufsliste im Portemonnaie: Zahl und Zutat getrennt (30.12.2026, HS-GELD; Klaus: „einmal draufdrücken und den Text ändern … das auch fürs Portemonnaie“) – für 0.9.82
@@ -89,6 +128,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Regel: neue Knopffarben prüft `kontrast-0981`** (33, GEGEN=1, 2 → rot): `tests/kontrast.cjs` stellt Ruhe, Maus, Fokus, gedrückt, an und aus für jeden Knopf, auch in den Rahmen, ohne etwas auszulösen.
 - **Grenze:** ab Werk eingestellte Farben, Breite 1180; Dokumentansicht, „Stapel prüfen“ und Private Brain sind nicht dabei. Weiße Zeichen in hellen Farbkreisen (Portemonnaie gelb) bleiben, wie sie sind.
 
+## 0.9.82 (30.12.2026, HS-GELD) – Fassung 0.9.82 (Code 172), PR #308, **veröffentlicht 30.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.82.md`, nicht erneut ausgeben; nächste 0.9.83 – Code 173. Alles, was „für 0.9.82“ heißt, ist damit draußen.
+
 ## 0.9.81 (30.12.2026, HS-GELD) – Fassung 0.9.81 (Code 171), PR #305, **veröffentlicht 30.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.81.md`, nicht erneut ausgeben; nächste 0.9.82 – Code 172. Alles, was „für 0.9.81“ heißt, ist damit draußen.
 
 ## 0.9.80 (30.12.2026, HS-GELD und HS-NEU) – Fassung 0.9.80 (Code 170), PR #304, **veröffentlicht 30.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.80.md`, nicht erneut ausgeben; nächste 0.9.81 – Code 171
@@ -111,6 +152,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Serverwahl:** eigener Server mit Adresse (nur https). Der von Family-Projekt steht nicht offen da: **drei Sekunden auf die Überschrift drücken** (`[data-hb-druck]`, gemerkt `pa_family_server`). Das ordnet nur die Oberfläche; Schutz ist die Einladung und der eigene Code. Eine eingefügte Einladung nennt ihren Server selbst.
 - **⛔ Verbunden wird nur mit einem ganzen Buch:** fehlt auf dem Server der Teil `kern`, sagt die App, dass das erste Gerät kurz gebraucht wird. Name und Code, die es schon gibt, führen nie still in das Buch eines anderen.
 - **Private Akte und Familienakte miteinander (0.9.80, HS-NEU):** jede App hat ihre eigene Tür (`TUEREN` in `src/abgleich.ts`), wer dazukommt, sucht erst die eigene, dann die der anderen App. **⛔ Gehört das Buch der anderen App, wird vorher gefragt** (`hbVerbinden`), nie still: in der Familienakte sehen es alle. Vier Ziffern gehen auch zwischen beiden. Probe `eigener-code-0977` 34 (GEGEN=5 → rot).
+- **Regel (30.12.2026):** nie einen erfundenen Code als Beispiel in ein Feld schreiben. Klaus hielt den grauen Beispielcode bei „Einladung“ für einen echten und gab ihn auf der Serverseite ein.
 - Zugänge der Datei-Post gelten für einen Bereich, die App nennt `bereich: "akten"`. Probe `eigener-code-0977` 28 (GEGEN=1…4 → rot). Nicht am Gerät, nicht über den echten Server.
 - Datenschutzerklärung Abschnitt 7 um zwei Sätze ergänzt (verschlossener Schlüssel bis zu sieben Tage auf dem Server; eigener Server), von Klaus freigegeben 29.12.2026.
 

@@ -24,7 +24,7 @@ jobs:
       - name: Betragskern des Organizers (kein Betrag verliert seinen Tausender)
         run: node klone/datei-organizer/scripts/run-betragskern-tests.mjs
       - name: Haushaltsbuch rechnet richtig (Stände, Doppeltes, Regelmäßiges, Bons), samt Gegenproben
-        run: node tests/haushalt-rechnen.mjs && node tests/gegenprobe.mjs haushalt-rechnen 1 2 3 4 && node tests/einkauf-rechnen.mjs && node tests/gegenprobe.mjs einkauf-rechnen 1 2 3 4 5 6
+        run: node tests/haushalt-rechnen.mjs && node tests/gegenprobe.mjs haushalt-rechnen 1 2 3 4 && node tests/frage-rechnen.mjs && node tests/gegenprobe.mjs frage-rechnen 1 2 3 4 5 6 7 && node tests/einkauf-rechnen.mjs && node tests/gegenprobe.mjs einkauf-rechnen 1 2 3 4 5 6
       - name: Handy und Tablet abgleichen – Feld für Feld das Jüngere, eine Zahlung zählt einmal, samt Gegenproben
         run: node tests/gleich-rechnen.mjs && node tests/gegenprobe.mjs gleich-rechnen 1 2 3 4 5 6 7 8 && node tests/abgleich-server-0975.mjs && node tests/gegenprobe.mjs abgleich-server-0975 1 2 3
       - name: Bon und Einkaufsliste – was hakt sich von selbst ab, was wird gefragt, samt Gegenproben
@@ -95,9 +95,9 @@ jobs:
       - name: Schutz vor Verlust
         run: node tests/verlust-0958.cjs && node tests/leer-0980.cjs
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
-        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bon-foto-0980.cjs && node tests/bon-pruefen-0980.cjs && node tests/bon-lang-0980.cjs && node tests/bon-neustart-0980.cjs && node tests/arbeitszeichen-0980.cjs && node tests/monat-0980.cjs && node tests/konten-0980.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs && node tests/portemonnaie-ruhig-0979.cjs
+        run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bon-foto-0980.cjs && node tests/bon-pruefen-0980.cjs && node tests/bon-lang-0980.cjs && node tests/bon-neustart-0980.cjs && node tests/bon-dort-0983.cjs && node tests/arbeitszeichen-0980.cjs && node tests/monat-0980.cjs && node tests/konten-0980.cjs && node tests/frage-0983.cjs && node tests/briefe-0983.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs && node tests/portemonnaie-ruhig-0979.cjs
       - name: Handy und Tablet abgleichen – zwei Browser über den echten Briefkasten, hinaus geht nur Verschlüsseltes
-        run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs && node tests/leer-abgleich-0980.cjs && node tests/zurueckgeholt-0981.cjs && node tests/rettung-wartet-0980.cjs
+        run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs && node tests/frueheres-buch-0983.cjs && node tests/leer-abgleich-0980.cjs && node tests/zurueckgeholt-0981.cjs && node tests/rettung-wartet-0980.cjs
       - name: Kein Strich geht verloren
         run: node tests/striche-nachtrag-0963.cjs
       - name: Text lesen – jede Seite, Datei unverändert
@@ -207,6 +207,7 @@ jobs:
           NUR=360 node tests/gegenprobe.mjs bon-lang-0980 1 2 3 || s=1
           NUR=360 node tests/gegenprobe.mjs monat-0980 1 2 3 || s=1
           node tests/gegenprobe.mjs bon-neustart-0980 1 2 || s=1
+          node tests/gegenprobe.mjs bon-dort-0983 1 2 3 || s=1
           NUR=360 node tests/gegenprobe.mjs arbeitszeichen-0980 1 2 3 || s=1
           NUR=360 node tests/gegenprobe.mjs konten-0980 1 2 3 || s=1
           exit $s
@@ -219,11 +220,14 @@ jobs:
           node tests/gegenprobe.mjs liste-0977 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs liste-direkt-0978 1 2 || s=1
           node tests/gegenprobe.mjs eigener-code-0977 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs frueheres-buch-0983 1 2 3 || s=1
           node tests/gegenprobe.mjs leer-abgleich-0980 1 || s=1
           node tests/gegenprobe.mjs zurueckgeholt-0981 1 2 || s=1
           node tests/gegenprobe.mjs rettung-wartet-0980 1 2 || s=1
           node tests/gegenprobe.mjs portemonnaie-schmal-0975 1 || s=1
           node tests/gegenprobe.mjs portemonnaie-ruhig-0979 1 2 3 || s=1
+          node tests/gegenprobe.mjs frage-0983 1 2 3 4 5 || s=1
+          node tests/gegenprobe.mjs briefe-0983 1 2 3 4 5 || s=1
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'
@@ -318,7 +322,7 @@ jobs:
           node tests/gegenprobe.mjs sicherung-0970 1 2 3 4 5 6 7 || s=1
           node tests/gegenprobe.mjs sicherung-ziel-0970 1 2 3 4 5 6 || s=1
           node tests/gegenprobe.mjs einlesen-0971 1 2 || s=1
-          node tests/gegenprobe.mjs backup-portemonnaie-0976 1 2 3 || s=1
+          node tests/gegenprobe.mjs backup-portemonnaie-0976 1 2 3 4 5 || s=1
           node tests/gegenprobe.mjs sicherung-name-0970 1 2 3 4 5 6 7 || s=1
           exit $s
       - name: Übergabe aus dem Organizer

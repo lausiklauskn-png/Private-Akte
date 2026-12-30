@@ -1052,3 +1052,7 @@ html:has(#vorbild-zeile){scroll-padding-bottom:76px}body:has(#vorbild-zeile) mai
 @media(prefers-reduced-motion:reduce){.drei{animation-duration:3.5s}}
 /* Leerer Speicher (0.9.80): ruhiger Hinweis über der Suche */
 .leer-hinweis{padding:8px 12px;margin:0 0 8px;font-size:14px;line-height:1.4;background:#fff7e0;border:1px solid #ecd9a0;border-radius:12px}.leer-hinweis p{margin:0 0 6px}.leer-hinweis .reihe{flex-wrap:wrap;gap:6px}.leer-kurz{display:flex;align-items:center;gap:8px}.leer-kurz span{flex:1}
+/* Handy, Tablet und PC abgleichen (0.9.83) */
+.br-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-height:32px;font-size:14.5px}.br-kopf b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0}.br-an{display:flex;align-items:center;gap:8px;min-height:36px}
+.br-satz{margin:4px 0;font-size:13.5px;color:var(--muted)}.br-satz.rot{color:var(--red)}.br-satz .feld{display:block;width:100%;max-width:320px;margin-top:4px}.br-code{display:block;margin:6px 0;font:700 18px/1.4 ui-monospace,monospace;letter-spacing:.04em;user-select:all}
+.br-offen{list-style:none;margin:4px 0 0;padding:0}.br-offen li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.br-offen li>span:first-child{min-width:0;overflow-wrap:anywhere}.br-offen .reihe{margin:0}
