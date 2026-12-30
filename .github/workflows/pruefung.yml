@@ -236,7 +236,7 @@ jobs:
           node tests/gegenprobe.mjs striche-nachtrag-0963 1 2 3 || s=1
           node tests/gegenprobe.mjs verlust-0958 1 || s=1
           node tests/gegenprobe.mjs text-lesen-0964 1 2 3 4 || s=1
-          node tests/gegenprobe.mjs text-aendern-0964 1 2 3 4 5 6 7 8 || s=1
+          node tests/gegenprobe.mjs text-aendern-0964 1 2 3 4 5 6 7 8 9 10 || s=1
           node tests/gegenprobe.mjs uebersetzen-maske-0964 1 2 3 || s=1
           node tests/gegenprobe.mjs titel-schema-0967 1 2 || s=1
           exit $s
