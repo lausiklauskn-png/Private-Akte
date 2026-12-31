@@ -2,6 +2,7 @@
 // der Notiz-Knopf mit seinem Fenster, „Notiz bearbeiten“, Löschen, die App-Glocke. Hier steht nur das Gestell: Tresor öffnen,
 // Register lesen, die Ansichten hinstellen. Die Seite läuft im Rahmen der Akte (rahmen/kalender/index.html), damit die Stile der
 // Familienakte gelten, ohne die der Hülle zu berühren. Gespeichert wird im selben Tresor wie die Unterlagen.
+import "./kalender-app.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserVault, readLocalVaultData } from "../klone/familienakte/app/local-vault.ts";

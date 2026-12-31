@@ -6,7 +6,14 @@ const still = (nein = false): Arbeit => ({ verweigert: () => nein, signal: new A
 export const mitDienst = async <T>(o: { art?: string } | null, arbeit: (a: Arbeit) => Promise<T>): Promise<T> => {
   const dienst = o?.art === "sichern" ? (globalThis as { __paSicherungsDienst?: (() => Promise<boolean>) | null }).__paSicherungsDienst : null;
   /* Briefe zum anderen Gerät (0.9.83): die Hülle meldet sie an und kann sie anhalten */
-  const senden = o?.art === "abgleich" ? (globalThis as { __paAbgleichDienst?: () => Arbeit }).__paAbgleichDienst?.() : null; if (senden) try { return await arbeit(senden); } finally { await senden.ende(); }
+  const senden = o?.art === "abgleich" ? abgleichDienst() : null; if (senden) try { return await arbeit(senden); } finally { await senden.ende(); }
   return arbeit(still(dienst ? await dienst().catch(() => true) : false));
 };
+const abgleichDienst = (titel?: string) => (globalThis as { __paAbgleichDienst?: (titel?: string) => Arbeit }).__paAbgleichDienst?.(titel) ?? null;
+/** Briefe vom anderen Gerät holen (Familienakte 2.28.157): der Dienst beginnt erst, wenn wirklich etwas zu holen ist, und lässt sich in der Mitteilung anhalten. */
+export function dienstOffen(o: { art: string; titel: string }) {
+  let a: Arbeit | null = null;
+  return { start(text = "") { if (a) return; a = o.art === "abgleich" ? abgleichDienst(o.titel) : null; if (text) a?.stand(text); }, stand(text: string, n?: number, gesamt?: number) { a?.stand(text, n, gesamt); },
+    ende() { const x = a; a = null; void x?.ende(); }, angehalten: async () => !!a?.signal.aborted };
+}
 export const arbeitDienst = { moeglich: () => false, start: async () => undefined, update: async () => undefined, stop: async () => undefined, fertig: async () => undefined };

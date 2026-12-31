@@ -4,6 +4,7 @@
 // halten, Fristen beim Ankommen lesen (fristen-ankunft des Klons), nach „Stimmt“ in die Akte legen und Termine bestätigen.
 // Die Seite läuft im Rahmen der Akte (rahmen/stapel/index.html) mit <base> auf klone/familienakte/public/ – dort sucht der Klon pdf.js,
 // pdf-lib, die Texterkennung und das Trennblatt (document.baseURI). Nichts geht ins Netz.
+import "./kalender-app.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { browserVault, readLocalVaultData, saveLocalDocument, fristBestaetigen, deleteLocalScheduleRecord, createLocalFamilyRelation, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
