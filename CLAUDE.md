@@ -151,7 +151,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Vorgemerkt für 0.9.85 (31.12.2026, HS-GELD)
 
-- Klon `familienakte` nachziehen, sobald 2.28.159 auf main ist. Mit drin: „Doppelte im Kalender suchen“ (2.28.158) und „Gesichert auf dem anderen Gerät“ (Klaus sichert nur am Tablet, das Handy mahnt weiter): `sicherungszeitAus` einmal mit der Sicherungszeit setzen, Anzeige mit `dortStandLesen`, `dortGesichert`, `dortSatz` (`lib/sicherung-geraete.ts`), Ereignis `DORT_NEU`; eigener Name für den Merker, weil sich beide Akten im Browser den Speicher teilen.
+- Klon `familienakte` nachziehen, sobald 2.28.159 auf main ist. Mit drin: „Doppelte im Kalender suchen“ (2.28.158) und „Gesichert auf dem anderen Gerät“ (Klaus sichert nur am Tablet, das Handy mahnt weiter): `sicherungszeitAus` einmal mit der Sicherungszeit setzen, Anzeige mit `dortStandLesen`, `dortGesichert`, `dortSatz` (`lib/sicherung-geraete.ts`), Ereignis `DORT_NEU`; eigener Name für den Merker, weil sich beide Akten im Browser den Speicher teilen (`abgleichFuer({ …, merker: "private-akte" })`).
+- Sicherung zählt in Unterlagen statt Dateien („98 von 602 Unterlagen“; Klaus 31.12.2026: „doppelte Dateien“), kommt mit 2.28.159 (`lib/sicherung-stand.ts`). Alte Dateien aus einem Umzug in den Tresor betreffen die Private Akte nicht: sie hat keinen solchen Umzug (am Code nachgesehen).
 
 ## 0.9.84 (31.12.2026, HS-GELD) – Fassung 0.9.84 (Code 174), PR #310, **veröffentlicht 31.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.84.md`, nicht erneut ausgeben; nächste 0.9.85 – Code 175. Alles, was „für 0.9.84“ heißt, ist damit draußen.
 
