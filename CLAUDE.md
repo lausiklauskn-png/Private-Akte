@@ -167,7 +167,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Regel: Schriften in den Stilen der Akte stehen in rem, nie in px** (Zeichen am Knopf `.laa` ausgenommen; die Probe sucht danach). Höhen, in denen Text steht, wachsen mit (`max(64px,4rem)`), sonst ist die zweite Zeile halb abgeschnitten.
 - **Kalender:** Notizen, Tagebuch, Kalender verbinden und Papierkorb untereinander über die volle Breite, zugeklappt je 46 px; bis 0.9.85 standen drei Spalten nebeneinander (Klaus 03.12.2026, damit überholt). „Kalender verbinden“ ist die Karte des Klons ohne zweiten Kasten darum. Im Vollbild bleiben die geschlossenen als Leiste unten, ein offener nimmt die ganze Breite.
 - Ist ein Abschnitt offen, rechnet die Terminliste nur mit den geschlossenen Zeilen (`.pa-offen`), sonst schrumpfte sie auf zweieinhalb Einträge.
-- Probe `schrift-0986` 76 (360, 1000, 2000 px, 85/100/150 %; GEGEN=1…4 → rot), Fotos `docs/vorschau/schrift-0986/`. **Kein echtes Gerät**, das Verhalten von Android nur am Code gelesen. Grenze: am Handy bei 150 % kürzt der Kalender den Monatsnamen („Dez…“).
+- Probe `schrift-0986` 76 (360, 1000, 2000 px, 85/100/150 %; GEGEN=1…4 → rot), vier Fotos `docs/vorschau/schrift-0986/` (PR nur mit Squash zusammenführen, die großen Fotos liegen in einem Zwischenstand). **Kein echtes Gerät**, das Verhalten von Android nur am Code gelesen. Grenze: am Handy bei 150 % kürzt der Kalender den Monatsnamen („Dez…“).
 
 ## 0.9.85 (31.12.2026, HS-GELD) – Fassung 0.9.85 (Code 175), PR #311, **veröffentlicht 31.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.85.md`, nicht erneut ausgeben; nächste 0.9.86 – Code 176. Alles, was „für 0.9.85“ heißt, ist damit draußen.
 
