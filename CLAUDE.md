@@ -160,6 +160,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
 - Proben `gesichert-dort-0985` 20 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
+## Große Schrift am schmalen Handy, Gesamtprobe in der CI (31.12.2026, HS-GELD; Funde HS-WPP) – für 0.9.87
+
+- Ab 125 % bei 360 px: der Monat steht im Kalender in eigener Zeile (`data-schrift-gross` aus `rahmen/schrift.js`, ab 115 %), die Werkzeugleiste der Dokumentansicht wächst mit, der Kopf des Co-Piloten bleibt im Fenster, „Akte leeren“ rollt nicht mehr quer. Ab Werk (100 %) ist alles wie in 0.9.86. Probe `schrift-0986` Teil F (GEGEN=5 → rot).
+- `tests/probe.cjs` läuft jetzt in der CI (Job `gesamt`, Handy und Monitor), an der Web-Fassung: im Paket der Apps fragt die Akte beim Zurückgehen nach einem Backup, dafür ist die Probe nicht geschrieben.
+- **Klon `familienakte` steht noch auf dem Zweigstand `4530dab`;** mit 0.9.87 auf main ziehen (Unterschied nur `lib/fassungen.ts` und ein Prüfskript, die Akte benutzt beides nicht).
+
 ## Schriftgröße „A··A“, Kalender über die volle Breite (31.12.2026, HS-GELD; Klaus über HS-NEU: „Schrift ist viel zu groß … keine Möglichkeit, die anzupassen“, „waagerecht, so wie bei Familienakte“) – für 0.9.86 (Code 176)
 
 - **Ursache der großen Schrift (am Code):** die geerbte MainActivity stellt beim Start 100 ein, unsere zog danach bei jedem Drehen, Klappen oder am Monitor die Systemschrift nach (`setTextZoom`). Jetzt bleibt es bei 100 wie in Private Brain und Familienakte; größer und kleiner macht der Mensch in der App. Die Systemschrift von Android wirkt damit nicht mehr.

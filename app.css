@@ -1061,3 +1061,4 @@ html:has(#vorbild-zeile){scroll-padding-bottom:76px}body:has(#vorbild-zeile) mai
 .laa{font-size:.8125rem;font-weight:700;letter-spacing:-.04em;white-space:nowrap}.werk-mehr .laa,.lm-kreis .laa{color:inherit;font-size:13px}.rund .laa,.geist .laa{font-size:12px}.seitenleiste-knoepfe .laa{width:24px;text-align:center;font-size:11px}
 .schrift-feld{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.schrift-feld input{flex:1 1 auto;min-width:0;accent-color:var(--akz,var(--teal))}.schrift-feld output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
 body:has([data-schrift]) .cp-stern{display:none} /* am Handy lag ✦ auf dem × */
+.fenster .feld{min-width:0;max-width:100%} /* ein Feld wird nie breiter als sein Fenster (150 % am schmalen Handy, 0.9.87) */
