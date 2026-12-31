@@ -152,13 +152,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 ## Gesichert am anderen Gerät, Sicherung macht weiter (31.12.2026, HS-GELD; Klaus sichert nur am Tablet, „am Kabel gewackelt“) – für 0.9.85 (Code 175)
 
 - **Klon `familienakte` @ `74096c2`** (2.28.160, Regeln dort in `CLAUDE.md`). Hier nur der Anschluss: `src/briefe.ts` (`sicherungszeitAus`, `dortJetzt`, eigener Merker `private-akte-…`; der Haken „mobile Daten“ aus 0.9.84 wird einmal übernommen, der der Familienakte nie angefasst), `kopie.ampel` in `src/tresor.ts`, Pillen, Einstellungen und Karte in `app.js`.
-- **⛔ Regeln:** hinaus geht nur das Datum der letzten vollständigen Sicherung auf den gewählten Speicher. Ein Schaden im Tresor und fehlende Dateien bleiben rot, auch wenn das andere Gerät gesichert hat. „Gesichert auf …“ gilt nur, solange die Briefe hier eingeschaltet sind: der Klon vergisst es beim Trennen nicht (gemeldet), das fängt `an` in `src/briefe.ts` ab.
+- **⛔ Regeln:** hinaus geht nur das Datum der letzten vollständigen Sicherung auf den gewählten Speicher. Ein Schaden im Tresor und fehlende Dateien bleiben rot, Pillen eingeschlossen, auch wenn das andere Gerät gesichert hat und hier gerade der Speicher fehlt (Fund HS-WPP). „Gesichert auf …“ gilt nur, solange die Briefe hier eingeschaltet sind: der Klon vergisst es beim Trennen nicht (gemeldet), das fängt `an` in `src/briefe.ts` ab; wer eine Verbindung löst, ruft danach `brLesen`.
 - **Der Dienst für die Briefe** (`dienstOffen` in `src/arbeit-ersatz.ts`) folgt denselben Regeln wie im Klon: nur ein wirklich bewegter Brief verlängert die halbe Stunde. „Anhalten“ in der Mitteilung gilt, bis jemand „Jetzt abgleichen“ tippt (`hand`).
 - **„Doppelte im Kalender suchen“** warnt im Klon vor Einträgen der Privaten Akte; `andereAkte` in `tools/bau.mjs` macht daraus die Familienakte. Steht der Satz nicht mehr so da, bricht der Bau ab.
 - Gezählt werden Unterlagen, auch beim einzelnen Backup (`inhaltZahl`). Alte Dateien aus einem Umzug in den Tresor betreffen die Private Akte nicht, sie hat keinen solchen Umzug.
 - `besteLesung` nimmt den Laden aus einer anderen Lesung nur, wenn sich dadurch sonst nichts am Bon ändert („Visa Reisen“, „Rückgabe Shop“).
 - Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
-- Proben `gesichert-dort-0985` 18 (zwei Browser, echter Briefkasten; GEGEN=1…4 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
+- Proben `gesichert-dort-0985` 20 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
 ## 0.9.84 (31.12.2026, HS-GELD) – Fassung 0.9.84 (Code 174), PR #310, **veröffentlicht 31.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.84.md`, nicht erneut ausgeben; nächste 0.9.85 – Code 175. Alles, was „für 0.9.84“ heißt, ist damit draußen.
 

@@ -251,7 +251,7 @@ jobs:
         run: |
           s=0
           node tests/gegenprobe.mjs codes-gleich-0984 1 2 || s=1
-          node tests/gegenprobe.mjs gesichert-dort-0985 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs gesichert-dort-0985 1 2 3 4 5 6 || s=1
           NUR=frisch node tests/gegenprobe.mjs kalender-nummern-0984 1 || s=1
           NUR=uebernommen node tests/gegenprobe.mjs kalender-nummern-0984 2 || s=1
           node tests/gegenprobe.mjs frueheres-buch-0983 1 2 3 || s=1

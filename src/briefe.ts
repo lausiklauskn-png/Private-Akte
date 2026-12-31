@@ -27,15 +27,17 @@ export function briefeBauen(o: { akte: () => Promise<FileSystemDirectoryHandle>;
   globalThis.addEventListener?.(GEAENDERT, () => { globalThis.dispatchEvent(new CustomEvent("privateakte:briefe")); });
   /** Erst das Haushaltsbuch, dann die Briefe: kommt ein Bon an, steht seine Buchung schon da und beide finden zusammen. */
   const vorher = async () => { const l = await o.portemonnaie().jetzt().catch(() => undefined); if (l?.name && /^(Browser|Android-Gerät|Windows-PC)$/.test(geraetKennung().name)) geraetUmbenennen(l.name); /* derselbe Name wie im Portemonnaie („Handy“, „Tablet“) */ return o.akte(); };
+  /** Jeder gelesene Stand sagt, ob die Briefe hier noch an sind: nach dem Abmelden gilt „Gesichert auf …“ sofort nicht mehr. */
+  const gelesen = (s: Stand): Stand => { const vorher = dortJetzt()?.am; an = s.an; if (vorher !== dortJetzt()?.am) globalThis.dispatchEvent(new CustomEvent("privateakte:gesichert-dort")); return s; };
   return {
     beiAenderung,
     /** Kennungen der Unterlagen, die vom anderen Gerät kamen. Bons darunter hat das Gerät gezählt (oder gefragt), das sie eingelesen hat – hier nie noch einmal. Gemerkt werden sie, bevor die Unterlage in der Akte steht: erst nach der Liste der Unterlagen fragen, dann fehlt keine. */
     vomServer: async (): Promise<ReadonlySet<string>> => new Set(await vomServer(await o.akte())),
-    async stand(): Promise<Stand> { const s = await stand(await o.akte()), vorher = dortJetzt()?.am; an = s.an; if (vorher !== dortJetzt()?.am) globalThis.dispatchEvent(new CustomEvent("privateakte:gesichert-dort")); return s; },
+    async stand(): Promise<Stand> { return gelesen(await stand(await o.akte())); },
     /** Läuft in Android weiter, wenn der Bildschirm ausgeht; bremst Android die App, führt ein Tipp zur Akku-Seite */
     gebremst: arbeitDienst.eingeschraenkt, akkuOeffnen: arbeitDienst.akkuOeffnen,
     /** `hand`: der Mensch hat getippt – das hebt „Anhalten“ in der Mitteilung wieder auf */
-    async jetzt(mobil = false, hand = false): Promise<Stand> { const h = await o.akte(); if (istFrei() && (await stand(h)).an) await abgleichen(await vorher(), { mobil, hand }); return stand(h); },
+    async jetzt(mobil = false, hand = false): Promise<Stand> { const h = await o.akte(); if (istFrei() && (await stand(h)).an) await abgleichen(await vorher(), { mobil, hand }); return gelesen(await stand(h)); },
     /** „Auch über mobile Daten“, je Gerät gemerkt; ab Werk aus */
     mobil: mobilGemerkt, mobilSetzen: mobilMerken,
     codeNeu: codeVorschlagen,

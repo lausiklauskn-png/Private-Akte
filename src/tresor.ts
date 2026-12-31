@@ -1729,7 +1729,7 @@ const kopie = {
   fensterOffen: () => androidFensterOffen(), ruhig: (seit: number) => ruhigGenug(seit, Date.now()), aufraeumen: () => halbeKopienAufraeumen(),
   /** Ein Satz für die Karte „Deine Akte ist sicher“ (0.9.37): die Ampel des Klons – grün, ruhiger Hinweis (Speicher nicht eingesteckt) oder rot. */
   ampel(k: Parameters<typeof this.ampelHier>[0]) {
-    const a = this.ampelHier(k), schaden = !!k?.letzte && !k.letzte.ok && k.letzte.quelle === "sonst"; // etwas im Tresor ist nicht lesbar: kein altes Datum, bleibt rot
+    const a = this.ampelHier(k), schaden = !!(k?.letzte && !k.letzte.ok && k.letzte.quelle === "sonst") || !!k?.letzte?.fehlen || !!k?.letzteGelungen?.fehlen; // nicht lesbar oder es fehlten schon Dateien: kein altes Datum, bleibt rot, auch wenn gerade der Speicher fehlt
     return schaden ? a : ampelMitGeraeten(a, dortJetzt(), geaendertAm);
   },
   ampelHier(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; unterbrochen?: boolean; pausiert?: boolean; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string } | null) {

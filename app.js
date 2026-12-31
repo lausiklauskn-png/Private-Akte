@@ -2356,7 +2356,7 @@ function einrSchritte(){
   if (paTresor()) { const z = (tz.zustand || {}).status; liste.push({id:'tresor', t: z === 'gesperrt' ? 'Tresor entsperren' : 'Tresor', a:'einr-tresor', pflicht:true, st: z === 'offen' ? 'gruen' : 'rot'}); }
   // P11: rot nur, wenn kein Backup der letzten 30 Tage da ist UND sich seitdem etwas geändert hat; „Nein, heute nicht“ = für diese Sitzung grün.
   // 0.9.37: Backup und Auto-Backup sind eine Sicherung – läuft sie (Ampel gut oder nur „nicht eingesteckt“), braucht es kein einzelnes Backup.
-  const am = sichAmpel(), laeuft = !!sich.kopie && am.stufe !== 'rot', dort = sichDort(), noetig = kann && !laeuft && !dort && backupNoetig();
+  const am = sichAmpel(), laeuft = !!sich.kopie && am.stufe !== 'rot', dort = am.stufe === 'rot' ? null : sichDort() /* fehlt etwas oder ist etwas beschädigt, beruhigt keine Pille */, noetig = kann && !laeuft && !dort && backupNoetig();
   liste.push({id:'backup', t:'Backup', a: sich.kopie ? 'einr-kopie' : 'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
   liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
   liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
