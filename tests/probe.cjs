@@ -497,7 +497,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
         const tz = await p.evaluate(() => [document.querySelectorAll('#faellig .ak-termine [data-a=kal-tag]').length, (echt.termine || []).length, getComputedStyle(document.querySelector('#faellig .ak-termine')).overflowY]);
         soll(tz[0] === tz[1] && tz[2] === 'auto', 'Aktenschrank: alle Termine in der Liste, sie rollt in sich (' + tz + ')');
         await p.evaluate(() => { s.ansicht = 'akten'; zeigen(); }); await klick('.logoknopf'); await p.waitForFunction(() => s.ansicht === 'start'); soll(true, 'Logo führt zur Startseite');
-        await klick('[data-a=ak][data-k=mail]'); await p.waitForSelector('#rahmen'); const src = await p.evaluate(() => $('rahmen').getAttribute('src') || ''); soll(/#mail$/.test(src), 'Kasten „E-Mails“ öffnet Private Brain gleich im Postfach (' + src + ')');
+        await klick('[data-a=ak][data-k=mail]'); await p.waitForSelector('#rahmen'); await p.waitForFunction(() => document.getElementById('rahmen')?.src).catch(() => {}); const src = await p.evaluate(() => $('rahmen').getAttribute('src') || ''); soll(/#mail$/.test(src), 'Kasten „E-Mails“ öffnet Private Brain gleich im Postfach (' + src + ')');
         await p.evaluate(() => rahmenZu()); await p.waitForFunction(() => !$('rahmenort').innerHTML); }
       { /* P16a, P19b, P20b (02.12.): ziehen zum Ordnen, Bereiche sortieren */
         const zieh = async (von, nach, dy = 0) => { await p.waitForTimeout(400); await p.locator(nach).first().scrollIntoViewIfNeeded().catch(() => {}); await p.locator(von).first().scrollIntoViewIfNeeded().catch(() => {}); await p.waitForTimeout(300); const a = await p.locator(von).first().boundingBox(), b = await p.locator(nach).first().boundingBox();
@@ -526,7 +526,7 @@ const FASSUNG = require('fs').readFileSync(require('path').join(__dirname, '../a
       await q.screenshot({path:`p/${name}-30-start-klapp.png`}); await q.evaluate(() => localStorage.setItem('pa_klapp', JSON.stringify({echt:1, faellig:1, zuletzt:1}))); await q.close(); }
     // Baum: Workflow PDF hat eine eigene Stadt, ein Tipp öffnet den echten Klon
     await geh('baum'); soll((await p.locator('.schild[data-id=pdf]').innerText()).includes('Workflow PDF'), 'Baum: Stadt Workflow PDF'); await breit('Baum mit Workflow PDF'); await p.screenshot({path:`p/${name}-31-baum.png`});
-    await klick('.schild[data-id=pdf]'); await p.waitForSelector('#rahmen'); soll(/workflow-pdf/.test(await p.locator('#rahmen').getAttribute('src')), 'Baum: Stadt Workflow PDF öffnet Workflow PDF im Rahmen'); await klick('[data-a=rahmen-zu]');
+    await klick('.schild[data-id=pdf]'); await p.waitForSelector('#rahmen'); await p.waitForFunction(() => document.getElementById('rahmen')?.src).catch(() => {}); soll(/workflow-pdf/.test(await p.locator('#rahmen').getAttribute('src')), 'Baum: Stadt Workflow PDF öffnet Workflow PDF im Rahmen'); await klick('[data-a=rahmen-zu]');
     // ---------- Klone im Rahmen ----------
     await geh('start');
     // Datei-Organizer hinter dem grünen Knopf: echter Klon, eigener Speicher, kein eigener Worker, Übergabe an die Akte

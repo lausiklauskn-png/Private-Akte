@@ -785,7 +785,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
    Unter 700 px: Zeilen der Listen (Eingang, Unterlagen, Akten), Knöpfe an der Zeile, Hinweis „ähnlich wie …“ und Überschrift kleiner. */
 @media (max-width:699.98px){
  .titel{font-size:1.25rem}
- .titel.mitki .kileiste .knopf{min-height:26px;padding:2px 9px;font-size:.75rem}
+ .titel.mitki .kileiste{gap:4px}.titel.mitki .kileiste .knopf{min-height:26px;padding:2px 7px;font-size:.75rem}
  .zeile{gap:8px;padding:6px 8px}
  .zeile strong{font-size:.8125rem;line-height:1.25}
  .zeile small{font-size:.6875rem;line-height:1.25}

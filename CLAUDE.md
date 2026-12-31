@@ -164,6 +164,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - Ab 125 % bei 360 px: der Monat steht im Kalender in eigener Zeile (`data-schrift-gross` aus `rahmen/schrift.js`, ab 115 %), die Werkzeugleiste der Dokumentansicht wächst mit, der Kopf des Co-Piloten bleibt im Fenster, „Akte leeren“ rollt nicht mehr quer. Ab Werk (100 %) ist alles wie in 0.9.86. Probe `schrift-0986` Teil F (GEGEN=5 → rot).
 - `tests/probe.cjs` läuft jetzt in der CI (Job `gesamt`, Handy und Monitor), an der Web-Fassung: im Paket der Apps fragt die Akte beim Zurückgehen nach einem Backup, dafür ist die Probe nicht geschrieben.
+- Mit breiter Schrift (CI, manche Geräte): im Eingang rutschte am Handy „Stapel prüfen“ in eine zweite Zeile, im Kopf des Co-Piloten lag × 1 px außerhalb; beides behoben. **Regel: Kopfzeilen am Handy auch mit „DejaVu Sans“ prüfen**, sie ist hier die breiteste.
+- Gegenprobe `copilot-lage` 1 griff seit 0.9.56 nicht mehr (Zeile im Code geändert), berichtigt und in der CI.
 - **Klon `familienakte` steht noch auf dem Zweigstand `4530dab`;** mit 0.9.87 auf main ziehen (Unterschied nur `lib/fassungen.ts` und ein Prüfskript, die Akte benutzt beides nicht).
 
 ## Schriftgröße „A··A“, Kalender über die volle Breite (31.12.2026, HS-GELD; Klaus über HS-NEU: „Schrift ist viel zu groß … keine Möglichkeit, die anzupassen“, „waagerecht, so wie bei Familienakte“) – für 0.9.86 (Code 176)

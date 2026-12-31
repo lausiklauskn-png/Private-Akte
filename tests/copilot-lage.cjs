@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
   const b = await chromium.launch(); let gruen = 0; const rot = [];
   const soll = (ok, was) => { if (ok) gruen++; else rot.push(was); };
   let quelle = fs.readFileSync(path.join(__dirname, '..', 'copilot.js'), 'utf8');
-  if (process.env.GEGEN === '1') quelle = quelle.replace('innerHeight - 4 - r.bottom);', 'innerHeight - 56 - r.top);').replace("if (Z.auf && Z.groesse !== 'voll' && (r.bottom > innerHeight - 3 || r.top < 3)) requestAnimationFrame(lage); ", '');
+  if (process.env.GEGEN === '1') for (const [alt, neu] of [['innerHeight - 4 - untenFrei() - r.bottom);', 'innerHeight - 56 - r.top);'], ["if (Z.auf && Z.groesse !== 'voll' && (r.bottom > innerHeight - 3 || r.top < 3)) requestAnimationFrame(lage); ", '']]) { if (!quelle.includes(alt)) { console.error('Gegenprobe greift nicht'); process.exit(2); } quelle = quelle.replace(alt, neu); }
   for (const [name, w, h, gross] of [['geteilt', 1000, 560, 'normal'], ['handy', 390, 800, 'normal'], ['pc', 1280, 800, 'normal'], ['pc-klein', 1280, 800, 'klein']]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     await ctx.route('**/copilot.js*', r => r.fulfill({ contentType: 'text/javascript', body: quelle }));
