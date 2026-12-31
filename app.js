@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.84', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.85', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -2054,6 +2054,8 @@ async function geben(blob, name){
 const sich = { art:null, notfallblatt:'', ordner:'', blattName:'' };
 /* Wohin zuletzt exportiert wurde – nur zum Wiederfinden gemerkt (der Browser nennt den Namen des gewählten Ordners, nicht den ganzen Pfad). */
 const EXPORT_MERKER = 'private-akte-letzter-export';
+/* Gezählt werden Unterlagen (0.9.85): eine Unterlage hat oft mehrere Dateien, die größere Zahl sah nach Doppelten aus. */
+const inhaltZahl = x => x.unterlagen ? `${x.unterlagen} ${x.unterlagen === 1 ? 'Unterlage' : 'Unterlagen'}` : `${x.dateien} ${x.dateien === 1 ? 'Datei' : 'Dateien'}`;
 const letzterExport = () => { try { return JSON.parse(localStorage.getItem(EXPORT_MERKER) || 'null'); } catch { return null; } };
 /* P1/P11 (Klaus 02.12.): ein Backup ist nötig, wenn es keins der letzten 30 Tage gibt UND sich seitdem etwas geändert hat. „Nein, heute
    nicht“ blendet die Pille für diese Sitzung aus; beim nächsten Start ist sie wieder rot. Ein angefangenes Backup wird gemerkt
@@ -2089,6 +2091,7 @@ const BACKUP_INFO = 'Du wählst nur den Speicher – SD-Karte, Stick oder Festpl
 /* „Tresor & Sicherung“ einfach (0.9.37, Klaus 04.12.2026, wie Familienakte 2.28.102): EINE Karte – Ampel-Satz, hier arbeitest du, hierhin wird
    gesichert, zwei Knöpfe. Backup und Auto-Backup sind eine Sicherung (der „Zweite Ort“ des Klons: verschlüsselt, von selbst aktuell). Alles
    andere unter „Mehr Möglichkeiten“ (zu). `beheben` = der nächste Klick wird hervorgehoben (aus der roten Meldung oder der Pille). */
+const sichDort = () => T() && T().kopie && T().kopie.dort ? T().kopie.dort() : null; /* ein anderes, abgeglichenes Gerät hat frisch gesichert (0.9.85) */
 function sichAmpel(){
   const k = sich.kopie; if (sich.unlesbar) return { stufe:'hinweis', satz:'Die Einrichtung der Sicherung lässt sich gerade nicht lesen. Deine Sicherungen sind davon nicht betroffen.', ziel:'lesen' };
   if (T() && T().kopie && T().kopie.ampel) { try { return T().kopie.ampel(k); } catch { /* unten */ } }
@@ -2119,7 +2122,7 @@ function fSicherung(beheben){
    ${proTeil()}
    <details class="sich-mehr" data-sich-mehr><summary>Mehr Möglichkeiten</summary>
     <h3 class="tr-h">Einzelnes Backup <small>die ganze Akte als Ordner, auf einem anderen Speicher</small>${infoI(BACKUP_INFO, 'backup')}</h3>
-    <div class="liste">${l ? `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Letztes Backup: ${uhr(l.erstellt)}</strong><small style="white-space:normal;overflow-wrap:anywhere">auf „${esc(l.ziel)}“ als „${esc(l.ordner)}“</small></span><span class="marke2 m-ok">${l.dateien} ${l.dateien===1?'Datei':'Dateien'}</span></div>` : `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Noch kein Backup</strong><small>Speicher wählen – SD-Karte, Stick oder Festplatte</small></span></div>`}</div>
+    <div class="liste">${l ? `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Letztes Backup: ${uhr(l.erstellt)}</strong><small style="white-space:normal;overflow-wrap:anywhere">auf „${esc(l.ziel)}“ als „${esc(l.ordner)}“</small></span><span class="marke2 m-ok">${inhaltZahl(l)}</span></div>` : `<div class="zeile" id="letzter-export"><span class="mitte"><strong>Noch kein Backup</strong><small>Speicher wählen – SD-Karte, Stick oder Festplatte</small></span></div>`}</div>
     ${kann ? `<div class="reihe"><button class="knopf hell" data-a="sich-export">Backup erstellen</button><button class="knopf hell" data-a="sich-import">Backup einlesen</button>${k && k.verschluesselt ? '<button class="knopf hell" data-a="notfall-neu">Neuer Notfallschlüssel …</button>' : ''}${k ? '<button class="knopf hell" data-a="kopie-weg">Sicherung beenden</button>' : ''}<button class="knopf hell" data-a="akte-leeren">Akte leeren …</button></div>`
     : `<p class="hinweis">Dieser Browser kann keinen Ordner wählen. Ein Backup geht in Chrome oder Edge.</p>`}
    </details>`, 'tresorfenster');
@@ -2133,7 +2136,8 @@ const br = { s:null, form:'', neu:'', falsch:'', dabei:false, an:null }, B = () 
 const BR_INFO = 'Die Geräte verbindest du einmal im Portemonnaie, mit deinem Namen und deinem Code. Danach schaltest du auf jedem Gerät „Auch Briefe und Dokumente“ ein. Beim ersten Mal gehen alle hinüber, danach nur Neues. Für die Briefe gibt dir die App einen eigenen Code. Er steht nur auf deinen Geräten, nie auf dem Server; schreib ihn auf. Alles ist verschlüsselt, der Server löscht jeden Teil nach höchstens sieben Tagen. Gelöscht wird auf dem anderen Gerät nie etwas. Größere Mengen warten auf WLAN, außer du setzt „Auch über mobile Daten“. Mit WLAN geht es immer über WLAN. Holen und Schicken laufen weiter, wenn der Bildschirm ausgeht. Ein Backup ersetzt das nicht.';
 const BR_JEDER = 'Alle Geräte mit diesem Code bekommen alle deine Briefe und Einträge, auch Geräte anderer Personen.', brZahl = n => `${n} ${n === 1 ? 'Brief' : 'Briefe'}`, brMB = b => b < 1e6 ? '1 MB' : `${Math.round(b / 1e6)} MB`, brTag = z => { const d = z ? new Date(z) : null; return d && !isNaN(d) ? ` · ${d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'})}` : ''; };
 const brZeile = x => x.laeuft && x.text ? x.text : x.fehler ? `${x.fehler.replace(/([^.!?…])$/, '$1.')} Wird von selbst nachgeholt.` : !x.zuletzt || x.andererCode ? '' : !x.geraete.length ? 'Wartet auf das andere Gerät: dort auch einschalten, mit demselben Code.'
-  : x.holen || x.geben ? [x.holen ? `${brZahl(x.holen)} ${x.holen === 1 ? 'kommt' : 'kommen'} noch` : '', x.geben ? `${brZahl(x.geben)} ${x.geben === 1 ? 'geht' : 'gehen'} noch hinüber` : ''].filter(Boolean).join(' · ') : x.unvollstaendig ? `„${x.unvollstaendig}“ legt gerade seinen Stand hin.` : `Abgeglichen ${uhr(new Date(x.zuletzt).toISOString())} mit ${x.geraete.join(', ')}`;
+  : x.holen || x.geben ? [x.holen ? `${brZahl(x.holen)} ${x.holen === 1 ? 'kommt' : 'kommen'} noch` : '', x.geben ? `${brZahl(x.geben)} ${x.geben === 1 ? 'geht' : 'gehen'} noch hinüber` : ''].filter(Boolean).join(' · ') : x.unvollstaendig ? `„${x.unvollstaendig}“ legt gerade seinen Stand hin.` : `Abgeglichen ${uhr(new Date(x.zuletzt).toISOString())} mit ${x.geraete.join(', ')}`,
+  /* 0.9.85, Sätze der Familienakte (2.28.158): in der Mitteilung angehalten; läuft weiter, wenn der Bildschirm ausgeht */ brSatz = x => x.angehalten && !x.laeuft ? 'Angehalten. „Jetzt abgleichen“ macht weiter.' : brZeile(x);
 function brCode(){ const nicht = br.falsch === 'merken' ? '<p class="br-satz rot" role="alert" data-br-nicht>Der Code ließ sich auf diesem Gerät nicht speichern. Es ist noch nichts eingeschaltet. Bitte noch einmal versuchen.</p>' : '', zu = w => `<button class="knopf hell" type="button" data-a="br-code-zu">${w}</button>`, aus = br.dabei ? 'disabled aria-busy="true"' : '';
   if (br.form === 'wahl') return `<div data-br-code="wahl"><p class="br-satz">Ist das dein erstes Gerät mit Briefen?</p><div class="reihe"><button class="knopf hell" data-a="br-code-neu">Ja, Code anzeigen</button><button class="knopf hell" data-a="br-code-eingeben">Nein, Code eingeben</button>${zu('Abbrechen')}</div></div>`;
   if (br.form === 'neu') return `<div data-br-code="neu"><p class="br-satz">Schreib diesen Code auf. Auf deinen anderen Geräten tippst du ihn ein.</p><output class="br-code" data-br-text>${esc(br.neu)}</output>${nicht || `<p class="br-satz">${BR_JEDER}</p>`}<div class="reihe"><button class="knopf gruen" data-a="br-code-an" ${aus}>Aufgeschrieben, einschalten</button>${zu('Abbrechen')}</div></div>`;
@@ -2141,28 +2145,30 @@ function brCode(){ const nicht = br.falsch === 'merken' ? '<p class="br-satz rot
   return `<form data-form="br-code" data-br-code="eingeben"><label class="br-satz">Code von deinem ersten Gerät<input class="feld" name="c" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>${nicht || (br.falsch ? '<p class="br-satz rot" role="alert" data-br-falsch>Der Code stimmt so nicht. Er hat 16 Zeichen und steht am ersten Gerät unter „Code“.</p>' : `<p class="br-satz">${BR_JEDER}</p>`)}<div class="reihe"><button class="knopf gruen" type="submit" ${aus}>Einschalten</button>${zu('Abbrechen')}</div></form>`; }
 function brTeil(){ const x = br.s, kopf = `<div class="br-kopf"><b><span>Handy, Tablet und PC abgleichen</span>${infoI(BR_INFO, 'briefe')}</b>`; if (!x) return kopf + '</div>';
   if (!x.verbunden) return `${kopf}<button class="knopf hell klein" data-a="br-verbinden">Geräte verbinden</button></div>`;
-  const zeile = x.an ? brZeile(x) : '', l = x.offen.slice(0, 20);
+  const zeile = x.an ? brSatz(x) : '', l = x.offen.slice(0, 20);
   return `${kopf}${x.an ? `<button class="knopf hell klein" data-a="br-jetzt" ${x.laeuft ? 'disabled aria-busy="true"' : ''}>Jetzt abgleichen</button>` : ''}</div>
    <div class="br-kopf"><label class="br-an"><input type="checkbox" class="haken" data-br-an ${x.an ? 'checked' : ''}> Auch Briefe und Dokumente</label>${x.code && !br.form ? '<button class="knopf hell klein" data-a="br-code-zeigen">Code</button>' : ''}</div>${br.form ? brCode() : ''}
    ${zeile ? `<p class="br-satz ${x.fehler && !x.laeuft ? 'rot' : ''}" role="status" data-br-stand>${esc(zeile)}</p>` : ''}${x.an && x.andererCode && !x.laeuft && !br.form ? `<p class="br-satz" role="status" data-br-anderer>„${esc(x.andererCode)}“ hat einen anderen Code, darum kommt nichts an. Er steht dort unter „Code“. <button class="knopf hell klein" data-a="br-code-eingeben">Hier eingeben</button></p>` : ''}${x.an && x.wartetWlan > 0 && !x.laeuft ? `<p class="br-satz" data-br-wlan>${brMB(x.wartetWlan)} warten auf WLAN. <button class="knopf hell klein" data-a="br-trotzdem">Über mobile Daten abgleichen</button></p>` : ''}
+   ${x.an && x.dranbleiben ? `<p class="br-satz" data-br-weglegen>${br.eng ? 'Android bremst die App, wenn der Bildschirm aus ist. <button class="knopf hell klein" data-a="br-akku">Akku › „Nicht eingeschränkt“ wählen</button>' : 'Du kannst das Gerät weglegen. In der Mitteilung siehst du, wie viel noch fehlt.'}</p>` : ''}
    ${x.an && (B().mobil() || 'connection' in navigator) ? `<label class="br-an"><input type="checkbox" class="haken" data-br-mobil ${B().mobil() ? 'checked' : ''}> Auch über mobile Daten</label>` : ''}
    ${x.an && l.length ? `<p class="br-satz"><b>${x.offen.length === 1 ? 'Ein Eintrag ist' : `${x.offen.length} Einträge sind`} auf den Geräten verschieden. Welche Fassung gilt?</b>${x.offen.length > 1 ? ' <button class="knopf hell klein" data-a="br-neuere">Überall die neuere</button>' : ''}</p><ul class="br-offen" data-br-offen="${x.offen.length}">${l.map((o, i) => `<li><span>${esc(o.titel)}</span><span class="reihe"><button class="knopf hell klein" data-a="br-gilt" data-i="${i}" data-wahl="hier">Von hier${brTag(o.hierZeit)}</button><button class="knopf hell klein" data-a="br-gilt" data-i="${i}" data-wahl="dort">Von „${esc(o.name)}“${brTag(o.dortZeit)}</button></span></li>`).join('')}</ul>` : ''}`; }
 /** Nur die Karte neu zeichnen; was gerade eingetippt wird, bleibt stehen. */
 function brNeu(){ const k = $('briefe-karte'); if (!k) return; const f = k.querySelector('[data-form=br-code] input'), t = f ? f.value : '', fokus = f && document.activeElement === f, info = !!k.querySelector('details[open]'); k.innerHTML = brTeil(); if (info) k.querySelector('details')?.setAttribute('open', ''); const n = k.querySelector('[data-form=br-code] input'); if (n && f) { n.value = t; if (fokus) n.focus({ preventScroll:true }); } }
-async function brLesen(){ if (!B()) return null; try { br.s = await B().stand(); } catch { return br.s; } brNeu(); return br.s; }
+async function brLesen(){ if (!B()) return null; try { br.s = await B().stand(); if (br.s.dranbleiben) br.eng = await B().gebremst(); } catch { return br.s; } brNeu(); return br.s; }
 const brTun = async tun => { try { await tun(); } catch (e) { toast(fehlerText(e)); } await brLesen(); };
 const brZu = () => { br.form = ''; br.neu = ''; br.falsch = ''; };
 async function brEin(code){ if (br.dabei) return; br.dabei = true; br.falsch = ''; brNeu(); const r = await B().mitCode(code).catch(() => 'merken'); br.dabei = false; if (r === 'ok') brZu(); else br.falsch = r === 'merken' ? 'merken' : 'code'; await brLesen(); }
 A['br-verbinden'] = () => { zu(); hb.tab = 'konto'; hb.menue = 'gleich'; fStadt('geld'); void pmLaden(); };
 A['br-weiter'] = async () => { zu(); await brLesen(); fSicherung(); if (br.s && !br.s.an) { br.form = br.s.code ? '' : 'wahl'; brNeu(); } $('briefe-karte')?.scrollIntoView({ block:'center' }); };
-A['br-jetzt'] = () => brTun(() => B().jetzt()); A['br-trotzdem'] = () => { B().mobilSetzen(true); return brTun(() => B().jetzt(true)); }; A['br-neuere'] = () => brTun(() => B().neuere(br.s.offen)); A['br-gilt'] = e => { const o = br.s.offen[+e.dataset.i]; if (o) return brTun(() => B().gilt(o, e.dataset.wahl)); };
+A['br-jetzt'] = () => brTun(() => B().jetzt(false, true)); A['br-akku'] = () => B().akkuOeffnen(); A['br-trotzdem'] = () => { B().mobilSetzen(true); return brTun(() => B().jetzt(true, true)); }; A['br-neuere'] = () => brTun(() => B().neuere(br.s.offen)); A['br-gilt'] = e => { const o = br.s.offen[+e.dataset.i]; if (o) return brTun(() => B().gilt(o, e.dataset.wahl)); };
 A['br-code-zeigen'] = () => { brZu(); br.form = 'da'; brNeu(); }; A['br-code-eingeben'] = () => { br.falsch = ''; br.form = 'eingeben'; brNeu(); $('briefe-karte').querySelector('input[name=c]')?.focus(); }; A['br-code-zu'] = () => { brZu(); brNeu(); };
 A['br-code-neu'] = () => brTun(async () => { br.neu = await B().codeNeu(); br.form = 'neu'; }); A['br-code-an'] = () => brEin(br.neu);
 document.addEventListener('submit', ev => { if (ev.target.dataset.form !== 'br-code') return; ev.preventDefault(); void brEin(ev.target.c.value); });
-document.addEventListener('change', async ev => { if (ev.target.matches?.('[data-br-mobil]')) { B().mobilSetzen(ev.target.checked); return brTun(() => B().jetzt()); } if (!ev.target.matches?.('[data-br-an]')) return; const an = ev.target.checked; if (an && !br.s.code) { br.form = 'wahl'; ev.target.checked = false; return brNeu(); } if (an && !await PAFrage('Auch Briefe und Dokumente?', BR_JEDER)) return brNeu(); await brTun(() => B().schalten(an)); });
+document.addEventListener('change', async ev => { if (ev.target.matches?.('[data-br-mobil]')) { B().mobilSetzen(ev.target.checked); return brTun(() => B().jetzt(false, true)); } if (!ev.target.matches?.('[data-br-an]')) return; const an = ev.target.checked; if (an && !br.s.code) { br.form = 'wahl'; ev.target.checked = false; return brNeu(); } if (an && !await PAFrage('Auch Briefe und Dokumente?', BR_JEDER)) return brNeu(); await brTun(() => B().schalten(an)); });
 /* Wann nachgesehen wird: kurz nach dem Öffnen, beim Zurückkommen, wenn das Netz da ist, 15 Sekunden nach einer Änderung, sonst alle zwei Minuten. Ist nichts neu, ist es ein einziger kleiner Aufruf. */
 const brRunde = () => { if (B() && !document.hidden) void B().jetzt().catch(() => { /* der Grund steht in der Karte */ }); }; let brUhr = 0; const brBald = () => { clearTimeout(brUhr); brUhr = setTimeout(brRunde, 15000); };
 function brStarten(){ if (!B() || br.an) return; br.an = true; void brLesen(); B().beiAenderung(() => { void brLesen(); }); setTimeout(brRunde, 6000); setInterval(brRunde, 120000); document.addEventListener('visibilitychange', brRunde); addEventListener('online', brRunde);
+  addEventListener('privateakte:gesichert-dort', () => { void kopieLaden().then(() => { einrNeu(); einstNeu(); if (!br.form) sichKarteNeu(); if (sichAmpel().stufe !== 'rot') kopieMeldung(null); }); }); /* ein anderes Gerät hat gesichert: hier wird nicht mehr gemahnt */
   addEventListener('privateakte:briefe', () => { echt.vomServer = true; void echtLaden().then(() => { if (!br.form) sichKarteNeu(); }, () => {}); }); /* auch „n Unterlagen“ im offenen Fenster */
   globalThis.__paAbgleichDienst = (titel = 'Briefe gehen zum anderen Gerät') => { const ende = new AbortController(), h = hintergrund('abgleich', titel, () => ende.abort()); return { verweigert:() => false, signal:ende.signal, stand:(t, i, n) => h.stand(t, i, n), ende:async () => h.ende() }; }; }
 /* Auto-Backup ging nicht (Familienakte 2.28.101, Klaus 04.12.: „wie sollen andere drauf kommen?“): EINE Meldung mit dem Ort und dem Knopf
@@ -2254,7 +2260,7 @@ function sichFertig(s, wo){ const w = `um ${uhrzeit(Date.now())} auf „${esc(wo
   if (s.geaendert) return { stand:'neu', html:`<span>${un(s.gesamt)} gesichert ${w}. <b>Seither hat sich etwas geändert</b></span>${jetzt}` };
   return { stand:'gut', html:`<span>✓ ${un(s.gesamt)} gesichert ${w}</span>` }; }
 /* Warum der gewählte Speicher nicht ging: mitten in der Sicherung weg, gar nicht da, oder der Grund des Kerns (voll, schreibgeschützt …). */
-const sichWarum = (z, k, platte) => z.ausgefallen ? `Die Verbindung zu „${platte}“ ist während der Sicherung abgebrochen. Bitte neu einstecken.` : z.nichtErreichbar ? sichGrund(k, platte) : z.grund || 'Der Speicher hat nicht geantwortet.';
+const sichWarum = (z, k, platte) => z.ausgefallen ? `Die Verbindung zu „${platte}“ ist während der Sicherung abgebrochen. Bitte neu einstecken.${z.weiter ? ' Es geht dort weiter, wo sie stehen blieb.' : ''}` : z.nichtErreichbar ? sichGrund(k, platte) : z.grund || 'Der Speicher hat nicht geantwortet.';
 const sichGrund = (k, platte) => k.stand === 'ordner_fehlt' ? `Den Ordner auf „${platte}“ gibt es nicht mehr.` : k.stand === 'freigabe_fehlt' ? `Android erlaubt den Ordner auf „${platte}“ nicht mehr.` : k.stand === 'speicher_fehlt' ? `„${platte}“ ist nicht eingesteckt.` : `„${platte}“ lässt sich gerade nicht lesen.`;
 /* Nach einem großen Ablegen: ab 20 ungesicherten Unterlagen sichert die Akte gleich, nur an das schon gewählte Ziel und ohne Rückfrage. Ist es nicht da, sagt sie es und schreibt nichts. */
 async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie, n = k && k.seit ? k.seit.neu : 0; einrNeu(); if (!k || n < SICHERN_AB || sichLauf.an) return;
@@ -2350,11 +2356,11 @@ function einrSchritte(){
   if (paTresor()) { const z = (tz.zustand || {}).status; liste.push({id:'tresor', t: z === 'gesperrt' ? 'Tresor entsperren' : 'Tresor', a:'einr-tresor', pflicht:true, st: z === 'offen' ? 'gruen' : 'rot'}); }
   // P11: rot nur, wenn kein Backup der letzten 30 Tage da ist UND sich seitdem etwas geändert hat; „Nein, heute nicht“ = für diese Sitzung grün.
   // 0.9.37: Backup und Auto-Backup sind eine Sicherung – läuft sie (Ampel gut oder nur „nicht eingesteckt“), braucht es kein einzelnes Backup.
-  const am = sichAmpel(), laeuft = !!sich.kopie && am.stufe !== 'rot', noetig = kann && !laeuft && backupNoetig();
+  const am = sichAmpel(), laeuft = !!sich.kopie && am.stufe !== 'rot', dort = am.stufe === 'rot' ? null : sichDort() /* fehlt etwas oder ist etwas beschädigt, beruhigt keine Pille */, noetig = kann && !laeuft && !dort && backupNoetig();
   liste.push({id:'backup', t:'Backup', a: sich.kopie ? 'einr-kopie' : 'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
   liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
   liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
-  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie || sich.unlesbar ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.unlesbar ? 'rot' : sich.kopie ? (am.stufe === 'rot' || (sich.kopie.letzteGelungen && sich.kopie.seit && sich.kopie.seit.neu >= SICHERN_AB) ? 'rot' : 'gruen') : weg.kopie ? 'grau' : 'rot'});
+  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie || sich.unlesbar ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.unlesbar ? 'rot' : sich.kopie ? (am.stufe === 'rot' || (!dort && sich.kopie.letzteGelungen && sich.kopie.seit && sich.kopie.seit.neu >= SICHERN_AB) ? 'rot' : 'gruen') : dort ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
   return liste;
 }
 function einrichtenLeiste(){
@@ -2376,7 +2382,8 @@ function einrichtenLeiste(){
 function einstZeilen(){
   const l = [], z = (id, icon, t, art, st, aus) => l.push({id, icon, t, art, st, aus}), t = T();
   const am = sichAmpel(), kann = !!(t && t.sicherung && t.sicherung.ordnerWaehlbar()), letzt = letzterExport();
-  if (sich.unlesbar) z('sicherung', 'schild', 'Tresor & Sicherung', 'grau', 'nicht lesbar'); else if (sich.kopie) z('sicherung', 'schild', 'Tresor & Sicherung', am.stufe === 'rot' ? 'rot' : am.stufe === 'gut' ? 'gruen' : 'grau', am.stufe === 'rot' ? 'Sicherung?' : am.stufe === 'gut' ? 'gesichert ✓' : sich.kopie.seit && sich.kopie.seit.neu && sich.kopie.letzteGelungen ? `${sich.kopie.seit.neu} ungesichert` : 'wartet');
+  const dort = sichDort();
+  if (sich.unlesbar) z('sicherung', 'schild', 'Tresor & Sicherung', 'grau', 'nicht lesbar'); else if (dort && am.stufe !== 'gut' && am.stufe !== 'rot') z('sicherung', 'schild', 'Tresor & Sicherung', 'grau', `auf „${dort.name}“`); else if (sich.kopie) z('sicherung', 'schild', 'Tresor & Sicherung', am.stufe === 'rot' ? 'rot' : am.stufe === 'gut' ? 'gruen' : 'grau', am.stufe === 'rot' ? 'Sicherung?' : am.stufe === 'gut' ? 'gesichert ✓' : sich.kopie.seit && sich.kopie.seit.neu && sich.kopie.letzteGelungen ? `${sich.kopie.seit.neu} ungesichert` : 'wartet');
   else z('sicherung', 'schild', 'Tresor & Sicherung', kann && backupNoetig() && (echt.liste || []).length ? 'rot' : letzt && !backupNoetig() ? 'gruen' : 'grau', kann && backupNoetig() && (echt.liste || []).length ? 'Sicherung?' : letzt && !backupNoetig() ? 'gesichert ✓' : kann ? 'nichts zu sichern' : 'geht hier nicht');
   if (paTresor()) { const st = (tz.zustand || {}).status; z('protresor', 'ordner', 'Pro-Tresor', st === 'offen' ? 'gruen' : 'rot', st === 'offen' ? 'verbunden ✓' : st === 'gesperrt' ? 'gesperrt?' : st === 'nicht_erreichbar' ? 'nicht erreichbar?' : 'verbinden?'); }
   const n = AK().personen.length; z('personen', 'person', 'Personen', n ? 'gruen' : 'grau', n ? `${n} ${n === 1 ? 'Person' : 'Personen'} ✓` : 'keine');
@@ -2510,11 +2517,12 @@ document.addEventListener('submit', async ev => {
         schritt: was => { if (was === 'schreiben') zeigeLauf('Backup wird geschrieben …');
           else if (was === 'schluessel') zeigeLauf('Schlüssel wird aus dem Passwort gerechnet …');
           else if (String(was).startsWith('dateien:')) { const [, n, g] = String(was).split(':'); zeigeLauf(`Datei ${n} von ${g}`); hg.stand(`Datei ${n} von ${g}`, +n, +g); }
+          else if (String(was).startsWith('unterlagen:')) { const [, n, g] = String(was).split(':'), t = `${n} von ${g} ${g === '1' ? 'Unterlage' : 'Unterlagen'}`; zeigeLauf(t); hg.stand(t, +n, +g); }
           else if (was === 'register') zeigeLauf('Das Register wird gesichert …');
           else if (was === 'gelerntes') zeigeLauf('Das Gelernte kommt dazu …'); },
       }); clearInterval(uhrT); sich.notfallblatt = r.notfallblatt || ''; sich.ordner = r.ordner; sich.blattName = r.blattName || '';
-      try { localStorage.setItem(EXPORT_MERKER, JSON.stringify({ziel:r.ziel, ordner:r.ordner, erstellt:r.erstellt, dateien:r.dateien, stand:akteStand()})); } catch { /* nur eine Merkhilfe */ }
-      fenster(`${fk('Backup erstellt','verschlüsselt · ' + r.dateien + (r.dateien===1?' Datei':' Dateien'))}
+      try { localStorage.setItem(EXPORT_MERKER, JSON.stringify({ziel:r.ziel, ordner:r.ordner, erstellt:r.erstellt, dateien:r.dateien, unterlagen:r.unterlagen, stand:akteStand()})); } catch { /* nur eine Merkhilfe */ }
+      fenster(`${fk('Backup erstellt','verschlüsselt · ' + inhaltZahl(r))}
        <p class="hinweis" id="backup-gelernt">${r.gelernt ? `Mit dabei: das Gelernte des Datei-Organizers (${r.gelernt.regeln} ${r.gelernt.regeln===1?'Regel':'Regeln'}, ${r.gelernt.kategorien} eigene ${r.gelernt.kategorien===1?'Kategorie':'Kategorien'}).` : '<b class="warn">Das Gelernte des Datei-Organizers konnte nicht mitgesichert werden.</b>'}</p>
        ${r.fehlen ? `<p class="hinweis" data-backup-fehlen><b class="warn">${esc(r.fehlen)}</b> ${SICH_FEHLEN}</p>` : ''}
        <dl class="angaben"><dt>Speicher</dt><dd>${esc(r.ziel)}</dd><dt>Darin neu</dt><dd style="overflow-wrap:anywhere">${esc(r.ordner)}</dd><dt>Stand</dt><dd>${echtDatum(r.erstellt)}</dd></dl>
@@ -2632,7 +2640,7 @@ function zeigen(){ navZeigen(); mainZeigen(); }
   try { const k = T() && T().sicherung.abgebrochen && T().sicherung.abgebrochen(); if (k) seit = k.seit; } catch {}
   if (seit) setTimeout(() => toast(`Ein Backup vom ${uhr(seit)} ist nicht fertig geworden – bitte noch einmal „Backup“.`), 1200); })();
 (() => { const c = window.Capacitor, P = c && c.getPlatform && c.getPlatform() === 'windows' && c.Plugins && c.Plugins.PaFenster; if (!P) return;
-  P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
+  P.addListener('schliessenAngefragt', () => { if (!(backupNoetig() && !sichDort() && !backupHeuteNicht() && !sich.kopie && T() && T().sicherung.ordnerWaehlbar())) return A['win-schliessen']();
     fenster(`${fk('Backup machen?')}<p class="hinweis">Seit dem letzten Backup hat sich etwas geändert.</p>
      <div class="reihe"><button class="knopf gruen" data-a="win-backup">Ja, Backup machen</button><button class="knopf hell" data-a="win-schliessen">Nein, schließen</button></div>`); }); })();
 farbeAkte(); kopfZeigen(); zeigen(); echtLaden().finally(() => { nachDemBild(glockeStarten); empfangStarten(); wennRettungFrei(() => { kopieAufraeumen(); brStarten(); tresorEingangHolen(false); setTimeout(mailNeuHolen, 4000); }); if (T() && T().rettung) (T().rettung.platz ? T().rettung.platz() : Promise.resolve(null)).then(x => { if (x) { echt.platz = x; if (s.ansicht === 'start' && !s.frage) mainZeigen(); } }).catch(() => {}); Promise.all([kopieLaden(), tresorZustand()]).finally(() => { einrNeu(); if (sich.kopie && notfallOffen() && !$('fensterort').innerHTML && !$('rahmenort').innerHTML) fNotfall(); }); }); bedPruefen(); /* die Glocke erst, wenn die Akte den Tresor geöffnet hat – nie zwei zugleich beim ersten Anlegen */
