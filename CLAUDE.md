@@ -48,7 +48,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Jede Akte rührt nur ihre eigenen Kalendereinträge an** (Fund HS-WPP): die Kennung im Eintrag kommt aus App-Name und Frist. Der Name steht in `src/kalender-app.ts` („private-akte“, nie ändern) und muss in jedem Bündel stehen, das den Kalender anfasst.
 - **Grenze:** hat ein Gerät noch 0.9.83, trägt es Fristen doppelt in seinen eigenen Kalender ein. Erst beide aktualisieren, dann Kalender und Briefe einschalten.
 - **Briefe über mobile Daten:** Haken „Auch über mobile Daten“ je Gerät gemerkt, ab Werk aus. Auch das Holen meldet sich als Hintergrundaufgabe an (`dienstOffen` in `src/arbeit-ersatz.ts`).
-- Probe `kalender-nummern-0984` 39 (frisch, mit Altbestand aus der echten 0.9.83, Geräte nacheinander aktualisiert, zwei gleiche Fristen, Eintrag der Familienakte im selben Kalender; GEGEN=1 → rot). Gerätekalender gestellt, kein echtes Gerät.
+- Probe `kalender-nummern-0984` 43 (frisch, mit Altbestand aus der echten 0.9.83, Geräte nacheinander aktualisiert, zwei gleiche Fristen, Eintrag der Familienakte im selben Kalender, dieselbe Frist in beiden Akten über Kalender und Glocke; GEGEN=1, 2 → rot). Gerätekalender gestellt, kein echtes Gerät.
 
 ## Einfach verbinden: vier Ziffern, dann ein Code (30.12.2026, HS-GELD; Klaus: „drei Sekunden … dann öffnet sich ein Codefenster … dann hat er dieselben Einstellungen vorausgefüllt“, „den Namen eingeben und nur den Code“) – für 0.9.84
 
