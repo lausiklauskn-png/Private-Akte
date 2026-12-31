@@ -5,7 +5,7 @@
 // Vorher: python3 -m http.server 8765; dann node tests/kalender-nummern-0984.cjs   Code 1 = etwas ist rot.   NUR=frisch|altbestand|nacheinander   GEGEN=1  die Dateien der 0.9.83 bleiben → rot (die alten Dateien kommen aus dem Commit der Ausgabe)
 const { chromium } = require('playwright'), BASIS = process.env.BASIS || 'http://localhost:8765/', ZUGANG = '7K4M-P2QX-9TRB', GEGEN = process.env.GEGEN || '', { execFileSync } = require('child_process'), ALT = '26eb8078759ad7ed367b7954cd987adea0661ca6', alteDatei = new Map(), alt = n => { if (!alteDatei.has(n)) alteDatei.set(n, execFileSync('git', ['show', `${ALT}:${n}`], { cwd: `${__dirname}/..`, maxBuffer: 1e8 })); return alteDatei.get(n); };
 (async () => {
-  const { briefkastenStarten } = await import('./briefkasten/server.mjs'), S = await briefkastenStarten({ herkunft: new URL(BASIS).origin, zugang: ZUGANG }), br = await chromium.launch(); let was = ''; let gruen = 0; const rot = [], soll = (ok, wort, mehr) => { if (ok) gruen++; else rot.push(wort); console.log(`${ok ? '🟢' : '🔴'} ${was}: ${wort}${ok || mehr === undefined ? '' : ` – ${JSON.stringify(mehr).slice(0, 500)}`}`); };
+  const { briefkastenStarten } = await import('./briefkasten/server.mjs'), S = await briefkastenStarten({ herkunft: new URL(BASIS).origin, zugang: ZUGANG }), br = await chromium.launch(); let gruen = 0; const rot = [], soll = (ok, wort, mehr) => { if (ok) gruen++; else rot.push(wort); console.log(`${ok ? '🟢' : '🔴'} ${wort}${ok || mehr === undefined ? '' : ` – ${JSON.stringify(mehr).slice(0, 500)}`}`); };
   const tag = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const geraet = async (name, kal, erste, eigene) => {
     const ctx = await br.newContext({ viewport: { width: 1180, height: 900 }, serviceWorkers: 'block', locale: 'de-DE' }), G = { ev: new Map(), log: [], nr: erste }; eigene.forEach(([id, titel, n]) => G.ev.set(id, { titel, beginn: Date.parse(`${tag(n)}T10:00:00`), ende: Date.parse(`${tag(n)}T11:00:00`) }));
@@ -26,16 +26,17 @@ const { chromium } = require('playwright'), BASIS = process.env.BASIS || 'http:/
     g.runde = () => p.evaluate(async () => { await PrivateAkteTresor.briefe.jetzt(); await new Promise(r => setTimeout(r, 300)); });
     g.termine = () => p.evaluate(async () => (await PrivateAkteTresor.ki.roh()).records.filter(r => r.recordType === 'deadline' || r.recordType === 'task').map(r => ({ id: r.id, t: r.data.title, s: r.data.geloeschtAm ? 'weg' : r.status, k: r.data.kalender || null, q: r.data.kalenderQuelle || null })).sort((a, b) => a.t < b.t ? -1 : 1));
     await g.akte(); return g; };
-  for (was of (process.env.NUR || 'frisch,altbestand,nacheinander').split(',')) {
+  const melden = soll; await Promise.all((process.env.NUR || 'frisch,altbestand,nacheinander').split(',').map(async was => { const soll = (ok, wort, mehr) => melden(ok, `${was}: ${wort}`, mehr);
     // Am Handy steht unter denselben Nummern etwas ganz anderes
     const T = await geraet('Tablet', '1', 42, [['7', 'Turnen vom Tablet', 5]]), P = await geraet('Handy', '1', 900, [['7', 'Geburtstag Oma Probe', 9], ['42', 'Hochzeit Probe', 12], ['43', 'Reise Probe', 14]]), ALLE = ['Turnen vom Tablet', 'Geburtstag Oma Probe', 'Hochzeit Probe', 'Reise Probe', 'Steuer Probe', 'Vertrag Probe'];
+    const WORT = `Apfelbaum-${was}`; // je Lauf eigen, der Briefkasten ist derselbe
     const eigen = () => ['7', '42', '43'].map(n => P.G.ev.get(n)?.titel ?? 'WEG').join(' · '), HEIL = 'Geburtstag Oma Probe · Hochzeit Probe · Reise Probe', fehlt = l => ALLE.filter(t => l.filter(x => x.t === t && x.s === 'offen').length !== 1), runden = async n => { for (let i = 0; i < n; i++) { await T.runde(); await P.runde(); } }, offen = g => g.p.evaluate(async () => (await PrivateAkteTresor.briefe.stand()).offen.map(x => x.titel));
     try {
       if (was !== 'frisch') for (const g of [T, P]) { g.alte(true); await g.akte(); }
       await T.kalender(); for (const [n, t] of [[6, 'Steuer Probe'], [8, 'Vertrag Probe']]) { await T.p.locator('[data-mk-neu]').first().click(); const f = T.p.locator('[data-mk-formular]'); await f.locator('[data-mk-titel]').fill(t); await f.locator('input[type=date]').first().fill(tag(n)); await f.locator('[data-mk-uhr]').fill('09:00'); await T.p.locator('[data-mk-speichern]').click(); await f.waitFor({ state: 'detached' }); await T.p.waitForTimeout(800); }
       await T.kalender(); soll(T.G.log.join() === 'anlegen 42,anlegen 43', 'am Tablet stehen beide Fristen im Kalender des Geräts', T.G.log); await T.akte();
-      await T.p.evaluate(async z => { await PrivateAkteTresor.haushalt.start({ barCent: 0, konten: [], geschaetzt: true }); await PrivateAkteTresor.abgleich.beginnen(z, 'Tablet', { person: 'Anna Muster', code: 'Apfelbaum-2026' }); }, ZUGANG);
-      await P.p.evaluate(() => PrivateAkteTresor.abgleich.verbinden({ person: 'Anna Muster', code: 'Apfelbaum-2026' }, 'Handy', false));
+      await T.p.evaluate(async ([z, w]) => { await PrivateAkteTresor.haushalt.start({ barCent: 0, konten: [], geschaetzt: true }); await PrivateAkteTresor.abgleich.beginnen(z, 'Tablet', { person: 'Anna Muster', code: w }); }, [ZUGANG, WORT]);
+      await P.p.evaluate(w => PrivateAkteTresor.abgleich.verbinden({ person: 'Anna Muster', code: w }, 'Handy', false), WORT);
       const code = await T.p.evaluate(async () => { const c = (await PrivateAkteTresor.briefe.stand()).code || await PrivateAkteTresor.briefe.codeNeu(); await PrivateAkteTresor.briefe.mitCode(c); return c; }); await P.p.evaluate(c => PrivateAkteTresor.briefe.mitCode(c), code); await runden(3);
       if (was !== 'frisch') { soll((await offen(P)).length === 1 && (await P.termine()).some(x => x.t === 'Steuer Probe' && x.k?.some(z => z.eintragId === '42')), 'Ausgangslage wie nach 0.9.83: fremde Nummer 42 am Handy, zwei Termine zu einem geraten', [await offen(P), await P.termine()]); T.alte(false); await T.akte(); if (was === 'nacheinander') { await runden(2); await P.kalender(); await T.kalender(); await P.akte(); await T.akte(); await runden(2); soll(eigen() === HEIL, 'eines neu, eines noch alt: kein fremder Termin verschwindet', [eigen(), P.G.log]); } P.alte(false); await P.akte(); await runden(3); }
       soll(!fehlt(await P.termine()).length && !fehlt(await T.termine()).length, 'beide Geräte haben alle sechs Termine, jeden einmal', [fehlt(await P.termine()), fehlt(await T.termine())]); soll(!(await offen(P)).length && !(await offen(T)).length, 'nichts wird gefragt', [await offen(P), await offen(T)]);
@@ -48,6 +49,6 @@ const { chromium } = require('playwright'), BASIS = process.env.BASIS || 'http:/
       if (process.env.LAUT) console.log('Handy-Protokoll', P.G.log.join(' | '), '\nTablet-Protokoll', T.G.log.join(' | '));
     } catch (e) { soll(false, `Abbruch ${e.message.split('\n')[0]}`); }
     await T.p.context().close(); await P.p.context().close();
-  }
+  }));
   await br.close(); await S.zu?.(); console.log(`${rot.length ? '🔴' : '🟢'} Nummern des Gerätekalenders: ${gruen} grün, ${rot.length} rot`); process.exit(rot.length ? 1 : 0);
 })();
