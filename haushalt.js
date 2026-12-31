@@ -107,8 +107,8 @@ async function hbZiffern(){
   if (!hb.gl.l?.an) return zeig({ schritt:'ziffern' });
   try { const f = await G().freiLage(); if (!f.darf) return toast(f.gesetzt ? 'Die vier Ziffern hat hier jemand anders festgelegt.' : 'Auf diesem Gerät geht das nicht. Leg die vier Ziffern in der Datei-Post fest.'); zeig({ schritt:'ziffern-neu', gesetzt:f.gesetzt, ruht:!!f.ruht }); } catch (e) { toast(fehlerText(e)); }
 }
-/** Der Code, den die Briefe in DIESER Verbindung schon haben: dann gilt genau der auch hier. ⛔ Nie einer aus einer früheren: den kann eine andere Person kennen. */
-const hbBriefeCode = async () => { const x = await T().briefe?.stand().catch(() => null); return x?.an ? x.code : ''; };
+/** Der Code, den die Briefe in DIESER Verbindung schon haben: dann gilt genau der auch hier. ⛔ Nie einer aus einer früheren, den kann eine andere Person kennen: `stand().code` nennt nur den der jetzigen. */
+const hbBriefeCode = async () => { const x = await T().briefe?.stand().catch(() => null); return x?.code || ''; };
 /** Getipptes überlebt das Neuzeichnen der Karte. */
 const hbGleichMerken = () => { const f = document.querySelector('#hb-gleich form'); if (!f || !hb.gl) return; for (const n of ['p', 'k', 's', 'c']) if (f[n]) hb.gl[n] = f[n].value; };
 /** Server aus dem Formular: '' = Family-Projekt, null = es fehlt noch einer. */
