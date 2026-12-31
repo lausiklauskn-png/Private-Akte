@@ -57,7 +57,7 @@ const kennungen = async () => { const aus = await require('esbuild').build({ std
     const eigen = () => ['7', '42', '43'].map(n => P.G.ev.get(n)?.titel ?? 'WEG').join(' · '), HEIL = 'Geburtstag Oma Probe · Hochzeit Probe · Reise Probe', fehlt = l => ALLE.filter(t => l.filter(x => x.t === t && x.s === 'offen').length !== 1), runden = async n => { for (let i = 0; i < n; i++) { await T.runde(); await P.runde(); } }, offen = g => g.p.evaluate(async () => (await PrivateAkteTresor.briefe.stand()).offen.map(x => x.titel));
     try {
       if (was !== 'frisch') for (const g of [T, P]) { g.alte(true); await g.akte(); }
-      await T.kalender(); for (const t of ['Steuer Probe', 'Vertrag Probe']) await neu(T, t);
+      await T.kalender(); for (const t of ['Steuer Probe', 'Vertrag Probe']) await neu(T, t); await T.p.waitForTimeout(2500); // die alte Fassung legte den Eintrag erst in den Kalender und merkte ihn danach; wer dazwischen neu lädt, bekommt ihn doppelt (unter Last gesehen)
       await T.kalender(); soll(T.G.log.join() === 'anlegen 42,anlegen 43', 'am Tablet stehen beide Fristen im Kalender des Geräts', T.G.log); await T.akte();
       await T.p.evaluate(async ([z, w]) => { await PrivateAkteTresor.haushalt.start({ barCent: 0, konten: [], geschaetzt: true }); await PrivateAkteTresor.abgleich.beginnen(z, 'Tablet', { person: 'Anna Muster', code: w }); }, [ZUGANG, WORT]);
       await P.p.evaluate(w => PrivateAkteTresor.abgleich.verbinden({ person: 'Anna Muster', code: w }, 'Handy', false), WORT);

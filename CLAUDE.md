@@ -149,10 +149,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Regel: neue Knopffarben prüft `kontrast-0981`** (33, GEGEN=1, 2 → rot): `tests/kontrast.cjs` stellt Ruhe, Maus, Fokus, gedrückt, an und aus für jeden Knopf, auch in den Rahmen, ohne etwas auszulösen.
 - **Grenze:** ab Werk eingestellte Farben, Breite 1180; Dokumentansicht, „Stapel prüfen“ und Private Brain sind nicht dabei. Weiße Zeichen in hellen Farbkreisen (Portemonnaie gelb) bleiben, wie sie sind.
 
-## Vorgemerkt für 0.9.85 (31.12.2026, HS-GELD)
+## Gesichert am anderen Gerät, Sicherung macht weiter (31.12.2026, HS-GELD; Klaus sichert nur am Tablet, „am Kabel gewackelt“) – für 0.9.85 (Code 175)
 
-- Klon `familienakte` nachziehen, sobald 2.28.159 auf main ist. Mit drin: „Doppelte im Kalender suchen“ (2.28.158) und „Gesichert auf dem anderen Gerät“ (Klaus sichert nur am Tablet, das Handy mahnt weiter): `sicherungszeitAus` einmal mit der Sicherungszeit setzen, Anzeige mit `dortStandLesen`, `dortGesichert`, `dortSatz` (`lib/sicherung-geraete.ts`), Ereignis `DORT_NEU`; eigener Name für den Merker, weil sich beide Akten im Browser den Speicher teilen (`abgleichFuer({ …, merker: "private-akte" })`).
-- Sicherung zählt in Unterlagen statt Dateien („98 von 602 Unterlagen“; Klaus 31.12.2026: „doppelte Dateien“), kommt mit 2.28.159 (`lib/sicherung-stand.ts`). Alte Dateien aus einem Umzug in den Tresor betreffen die Private Akte nicht: sie hat keinen solchen Umzug (am Code nachgesehen).
+- **Klon `familienakte` @ `74096c2`** (2.28.160, Regeln dort in `CLAUDE.md`). Hier nur der Anschluss: `src/briefe.ts` (`sicherungszeitAus`, `dortJetzt`, eigener Merker `private-akte-…`; der Haken „mobile Daten“ aus 0.9.84 wird einmal übernommen, der der Familienakte nie angefasst), `kopie.ampel` in `src/tresor.ts`, Pillen, Einstellungen und Karte in `app.js`.
+- **⛔ Regeln:** hinaus geht nur das Datum der letzten vollständigen Sicherung auf den gewählten Speicher. Ein Schaden im Tresor und fehlende Dateien bleiben rot, auch wenn das andere Gerät gesichert hat. „Gesichert auf …“ gilt nur, solange die Briefe hier eingeschaltet sind: der Klon vergisst es beim Trennen nicht (gemeldet), das fängt `an` in `src/briefe.ts` ab.
+- **Der Dienst für die Briefe** (`dienstOffen` in `src/arbeit-ersatz.ts`) folgt denselben Regeln wie im Klon: nur ein wirklich bewegter Brief verlängert die halbe Stunde. „Anhalten“ in der Mitteilung gilt, bis jemand „Jetzt abgleichen“ tippt (`hand`).
+- **„Doppelte im Kalender suchen“** warnt im Klon vor Einträgen der Privaten Akte; `andereAkte` in `tools/bau.mjs` macht daraus die Familienakte. Steht der Satz nicht mehr so da, bricht der Bau ab.
+- Gezählt werden Unterlagen, auch beim einzelnen Backup (`inhaltZahl`). Alte Dateien aus einem Umzug in den Tresor betreffen die Private Akte nicht, sie hat keinen solchen Umzug.
+- `besteLesung` nimmt den Laden aus einer anderen Lesung nur, wenn sich dadurch sonst nichts am Bon ändert („Visa Reisen“, „Rückgabe Shop“).
+- Proben `gesichert-dort-0985` 18 (zwei Browser, echter Briefkasten; GEGEN=1…4 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
 ## 0.9.84 (31.12.2026, HS-GELD) – Fassung 0.9.84 (Code 174), PR #310, **veröffentlicht 31.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.84.md`, nicht erneut ausgeben; nächste 0.9.85 – Code 175. Alles, was „für 0.9.84“ heißt, ist damit draußen.
 

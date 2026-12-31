@@ -10,10 +10,21 @@ export const mitDienst = async <T>(o: { art?: string } | null, arbeit: (a: Arbei
   return arbeit(still(dienst ? await dienst().catch(() => true) : false));
 };
 const abgleichDienst = (titel?: string) => (globalThis as { __paAbgleichDienst?: (titel?: string) => Arbeit }).__paAbgleichDienst?.(titel) ?? null;
-/** Briefe vom anderen Gerät holen (Familienakte 2.28.157): der Dienst beginnt erst, wenn wirklich etwas zu holen ist, und lässt sich in der Mitteilung anhalten. */
-export function dienstOffen(o: { art: string; titel: string }) {
-  let a: Arbeit | null = null;
-  return { start(text = "") { if (a) return; a = o.art === "abgleich" ? abgleichDienst(o.titel) : null; if (text) a?.stand(text); }, stand(text: string, n?: number, gesamt?: number) { a?.stand(text, n, gesamt); },
-    ende() { const x = a; a = null; void x?.ende(); }, angehalten: async () => !!a?.signal.aborted };
+/** EIN Dienst für den ganzen Umzug der Briefe (Familienakte 2.28.158, dort `app/arbeit-dienst.ts`; dieselben Regeln, nur die Aufgabe ist die der Hülle): er bleibt stehen, während auf das andere Gerät gewartet wird.
+ *  `nurFortschritt`: nur `bewegt()` verlängert die Frist. Lief sie ab, beginnt er erst wieder nach `bewegt()` oder `wecken()` (ein Tipp): Warten allein hält das Gerät nie wach. */
+const OHNE_STAND_MS = 15 * 60_000;
+export function dienstOffen(o: { art: string; titel: string; nurFortschritt?: boolean; fristMs?: () => number; abgelaufen?: () => void }) {
+  let a: Arbeit | null = null, uhr: ReturnType<typeof setTimeout> | undefined, muede = false;
+  const ende = () => { clearTimeout(uhr); const x = a; a = null; void x?.ende(); }, streng = () => !!o.nurFortschritt;
+  const weiter = () => { clearTimeout(uhr); uhr = setTimeout(() => { muede = streng(); ende(); o.abgelaufen?.(); }, o.fristMs?.() ?? OHNE_STAND_MS); };
+  return { start(text = "") { if (muede) return; const neu = !a; a ??= o.art === "abgleich" ? abgleichDienst(o.titel) : null; if (!a) return; if (neu && text) a.stand(text); if (neu || !streng()) weiter(); },
+    stand(text: string, n?: number, gesamt?: number) { if (!a) return; if (!streng()) weiter(); a.stand(text, n, gesamt); },
+    bewegt() { muede = false; if (a) weiter(); }, wecken() { muede = false; },
+    ende, angehalten: async () => !!a?.signal.aborted, aktiv: () => !!a };
 }
-export const arbeitDienst = { moeglich: () => false, start: async () => undefined, update: async () => undefined, stop: async () => undefined, fertig: async () => undefined };
+type Plugin = { fertig?(a: { titel: string; text: string }): Promise<unknown>; akku?(): Promise<{ eingeschraenkt?: boolean }>; akkuOeffnen?(): Promise<unknown> };
+const plugin = (): Plugin | null => { const c = (globalThis as { Capacitor?: { isNativePlatform?(): boolean; getPlatform?(): string; Plugins?: { FamilienakteArbeit?: Plugin } } }).Capacitor; return c?.isNativePlatform?.() && c.getPlatform?.() === "android" ? c.Plugins?.FamilienakteArbeit || null : null; };
+export const arbeitDienst = { moeglich: () => !!plugin(), start: async () => undefined, update: async () => undefined, stop: async () => undefined,
+  /** „Briefe sind abgeglichen“ als Mitteilung */ fertig: async (titel: string, text: string) => { await plugin()?.fertig?.({ titel, text }).catch(() => undefined); },
+  /** Bremst Android die App bei dunklem Bildschirm? Geändert wird nur, was der Mensch auf der Android-Seite selbst tippt. */
+  eingeschraenkt: async () => !!(await plugin()?.akku?.().catch(() => null))?.eingeschraenkt, akkuOeffnen: async () => { await plugin()?.akkuOeffnen?.().catch(() => undefined); } };

@@ -8,7 +8,7 @@ import { mailHerkunftLesen, rueckwegAnker } from "../klone/familienakte/lib/akte
 import { dokumenteMailHerkunftSetzen } from "../klone/familienakte/app/local-vault.ts";
 import { steuer } from "./steuer.ts";
 import { haushaltBauen } from "./haushalt.ts";
-import { briefeBauen } from "./briefe.ts";
+import { briefeBauen, dortJetzt } from "./briefe.ts";
 import { monatGebenBauen } from "./monat-geben.ts";
 import { abgleichBauen, kennzeichenVon } from "./abgleich.ts";
 import { einkaufslisteBauen } from "./einkaufsliste.ts";
@@ -47,6 +47,7 @@ import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchTe
 import { pdfLib } from "./steuer.ts";
 import { bonAnsicht, bonTeile, bonTexte, fotoKleiner, pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
+import { ampelMitGeraeten } from "../klone/familienakte/lib/sicherung-geraete.ts";
 import { fingerabdruck as aktenStand, fehlenSatz, ruhigGenug, sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
 import { androidFensterOffen } from "../klone/familienakte/lib/android-schritt.ts";
 import { darfVonSelbst, halbeKopienAufraeumen, sicherungPausiert, sicherungUnterbrochen, sicherungenZumHolen, platzHinweisHeute, speicherLeerPruefen, ortOeffnen, zweiterOrtLesen, zweiterOrtLesenGeprueft, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, angefangeneSicherungen, angefangeneEntfernen, SICHERUNG_FAELLIG, type ZweiterOrt, type LaufStand, type LaufErgebnis } from "../klone/familienakte/app/zweiter-ort.ts";
@@ -466,12 +467,13 @@ const sicherung = {
     backupLaeuftMerken({ ordner: aussen.name, seit: new Date().toISOString() });
     try {
     // Fortschritt aus dem Klon (Familienakte 2.28.94, Plan 02.12. P1): Schlüssel, Datei n von gesamt, Register.
+    let unterlagen = 0; // gezählt werden Unterlagen, nicht Dateien: eine Unterlage hat oft mehrere (0.9.85)
     const r = await writeFullFamilyBackup({ destination: aussen, source: await browserVault(), appVersion: fassung, passwort,
-      fortschritt: (st: { phase: string; n: number; gesamt: number }) => opt.schritt?.(st.phase === "dateien" ? `dateien:${st.n}:${st.gesamt}` : st.phase) });
+      fortschritt: (st) => { if (st.briefeGesamt) unterlagen = st.briefeGesamt; opt.schritt?.(st.phase !== "dateien" ? st.phase : st.briefeGesamt ? `unterlagen:${st.briefe || 0}:${st.briefeGesamt}` : `dateien:${st.n}:${st.gesamt}`); } });
     // Das Gelernte reist mit (eigene Datei neben der Vollsicherung des Klons); klappt das nicht, bleibt das Backup der Akte gültig.
     opt.schritt?.("gelerntes");
     let gelernt: { regeln: number; kategorien: number } | null = null; try { gelernt = await gelerntesSchreiben(aussen, passwort, fassung); } catch { gelernt = null; }
-    return { gelernt, ziel: ort === ziel ? ziel.name : `${ziel.name} › ${ort.name}`, ordner: aussen.name, dateien: r.manifest.files.length, fehlen: r.fehlen.length ? fehlenSatz(r.fehlen.map((x) => x.titel), r.fehlen.length) : "", erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
+    return { gelernt, ziel: ort === ziel ? ziel.name : `${ziel.name} › ${ort.name}`, ordner: aussen.name, dateien: r.manifest.files.length, unterlagen, fehlen: r.fehlen.length ? fehlenSatz(r.fehlen.map((x) => x.titel), r.fehlen.length) : "", erstellt: r.manifest.createdAt, notfall: r.notfall ?? null,
       notfallblatt: r.notfall ? notfallblattText({ notfall: r.notfall, createdAt: r.manifest.createdAt, ordner: aussen.name, appVersion: fassung }) : null,
       blattName: notfallblattName("Backup") };
     } finally { backupLaeuftMerken(null); }
@@ -1714,16 +1716,23 @@ async function kopfNachziehen() {
   try { const z = await zweiterOrtLesen(), alt = z?.kopf?.hinweis; if (!z?.kopf || !alt || BACKUP_NAMEN.app === "Familienakte" || !alt.includes("der Familienakte")) return;
     await laufwerkTx("handles", "readwrite", (s) => s.put({ ...z, kopf: { ...z.kopf, hinweis: alt.replace("der Familienakte", BACKUP_NAMEN.derApp) } }, "zweiter-ort-einstellung")); } catch { /* nur ein Satz, die Sicherung geht vor */ }
 }
+let geaendertAm: string | null = null; // letzte Änderung an der Akte, nur gebraucht, wenn hier kein Speicher gewählt ist und ein anderes Gerät gesichert hat
 const kopie = {
   kann: () => geraetKann().ordner,
+  /** Hat ein anderes, abgeglichenes Gerät in den letzten 14 Tagen vollständig gesichert? Dann mahnt dieses nicht (0.9.85). */
+  dort: () => dortJetzt(),
   /** Wirft, wenn sich die Einrichtung nicht lesen lässt: das heißt nicht „kein Speicher gewählt“ (sonst entstand eine zweite Einrichtung mit neuem Passwort). `seit: null` = der Stand der Akte war nicht lesbar. */
-  async lesen() { const { z, fehler } = await zweiterOrtLesenGeprueft(); if (fehler) throw fehler; return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, geraetAusgelassen: z.geraet?.ausgelassen || "", angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf), unterbrochen: await sicherungUnterbrochen().catch(() => false), pausiert: sicherungPausiert() } : null; },
+  async lesen() { const { z, fehler } = await zweiterOrtLesenGeprueft(); if (fehler) throw fehler; geaendertAm = !z && dortJetzt() ? await browserVault().then(getVaultSummary).then((x) => x.updatedAt || null).catch(() => null) : null; return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, geraetAusgelassen: z.geraet?.ausgelassen || "", angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf), unterbrochen: await sicherungUnterbrochen().catch(() => false), pausiert: sicherungPausiert() } : null; },
   /** Bremse (29.12.2026): wurde ein Lauf nicht beendet (App geschlossen, vom System beendet), beginnt vier Stunden lang nichts von selbst; „Jetzt sichern“ geht immer. */
   darfVonSelbst: () => darfVonSelbst(),
   /** Sicherung beim Verlassen (0.9.81, Regeln der Familienakte 2.28.152): liegt nur ein Fenster von Android davor (Ordner, Passwort)? War zehn Minuten lang Ruhe? Beim Öffnen wird nur aufgeräumt. */
   fensterOffen: () => androidFensterOffen(), ruhig: (seit: number) => ruhigGenug(seit, Date.now()), aufraeumen: () => halbeKopienAufraeumen(),
   /** Ein Satz für die Karte „Deine Akte ist sicher“ (0.9.37): die Ampel des Klons – grün, ruhiger Hinweis (Speicher nicht eingesteckt) oder rot. */
-  ampel(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; unterbrochen?: boolean; pausiert?: boolean; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string } | null) {
+  ampel(k: Parameters<typeof this.ampelHier>[0]) {
+    const a = this.ampelHier(k), schaden = !!k?.letzte && !k.letzte.ok && k.letzte.quelle === "sonst"; // etwas im Tresor ist nicht lesbar: kein altes Datum, bleibt rot
+    return schaden ? a : ampelMitGeraeten(a, dortJetzt(), geaendertAm);
+  },
+  ampelHier(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; unterbrochen?: boolean; pausiert?: boolean; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string } | null) {
     const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.wo || k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, unterbrochen: !!k?.unterbrochen, pausiert: !!k?.pausiert, geraetOk: k?.geraet?.ok && !(k.geraet as { fehlen?: number }).fehlen ? k.geraet.zeit : null, jetzt: Date.now(), ...(k?.seit === null ? { stand: null } : {}) }); // Stand der Akte nicht lesbar: nie grün (Kern der FA)
     // 0.9.70: nie grün, solange etwas ungesichert ist – der Satz nennt die Zahl
     // Das Ziel ist nicht da und etwas ist ungesichert: der Satz nennt den wirklichen Grund und führt zum passenden Knopf

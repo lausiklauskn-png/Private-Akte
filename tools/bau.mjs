@@ -34,8 +34,11 @@ const kalBanner = `/* Private Akte – Kalender und Notizen: gebaut aus src/kale
 const mitCss = { loader: { ".css": "empty" }, metafile: true };
 const cssImporte = async (meta) => { let aus = ""; for (const d of Object.keys(meta.inputs).filter((f) => f.endsWith(".css")))
   aus += (await transform(await readFile(resolve(d), "utf8"), { loader: "css", minify: true, legalComments: "none" })).code; return aus; };
+// „Doppelte im Kalender suchen“ (Familienakte 2.28.158) warnt vor Einträgen der ANDEREN Akte; hier ist das die Familienakte. Nur dieses Wort, der Klon bleibt gleich; kann die Quelle es selbst, bricht der Bau ab und die Stelle fällt weg.
+const andereAkte = { name: "andere-akte", setup(b) { b.onLoad({ filter: /klone\/familienakte\/app\/kalender-karte\.tsx$/ }, async (a) => { const alt = "Nutzt du auch die Private Akte mit diesem Kalender", t = await readFile(a.path, "utf8");
+  if (t.split(alt).length !== 2) throw new Error("kalender-karte.tsx: der Satz zur anderen Akte steht nicht mehr da – andereAkte in tools/bau.mjs prüfen"); return { contents: t.replace(alt, alt.replace("Private Akte", "Familienakte")), loader: "tsx" }; }); } };
 const kalBau = await build({ entryPoints: [`${wurzel}src/kalender-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
-  ...mitCss, plugins: [fremdFrage], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } });
+  ...mitCss, plugins: [fremdFrage, andereAkte], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } });
 const kalJs = kalBau.outputFiles[0].text, kalImportCss = await cssImporte(kalBau.metafile);
 // Die Stildatei wie in der Familienakte: Tailwind (dieselbe Fassung wie dort) mit seinem Grundstil und den Klassen aus den Ansichten
 // des Klons, danach verkleinert. Ohne den Grundstil sitzen Knöpfe und Abstände anders als im Original (Klaus 18.11.).
