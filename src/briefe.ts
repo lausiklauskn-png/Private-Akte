@@ -7,6 +7,7 @@ import type { Seite } from "../klone/familienakte/lib/abgleich.ts";
 import { geraetKennung, geraetUmbenennen } from "../klone/familienakte/app/laufwerk.ts";
 import { kalenderGeraetSetzen } from "../klone/familienakte/lib/kalender-geraet.ts";
 import { istFrei } from "./rettung.ts";
+import "./kalender-app.ts";
 
 abgleichFuer({ zweck: "akte-dokumente|private-akte", merk: "PrivateAkteServer1", verbindung: "PrivateAkteAbgleich1", eintrag: "jetzt", sperre: "pa-server-abgleich" });
 // Nummern des Gerätekalenders gelten nur auf dem Gerät, das sie vergab (Familienakte 2.28.157): auch in der Hülle muss klar sein, welches dieses ist
