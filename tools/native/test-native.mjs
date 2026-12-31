@@ -118,7 +118,7 @@ soll('Gradle: Googles Spiegel steht in jedem Unterprojekt vor Maven Central (429
   const keinNeuaufbau = (m) => { const c = ((m.match(/android:configChanges="([^"]*)"/) || [])[1] || '').split('|'); return ['orientation', 'screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'uiMode', 'fontScale', 'fontWeightAdjustment', 'locale', 'layoutDirection', 'colorMode', 'touchscreen', 'keyboard', 'keyboardHidden', 'navigation', 'grammaticalGender', 'mcc', 'mnc'].filter((x) => !c.includes(x)); };
   soll('Manifest: Schrift, Sprache, Klappen, Monitor, Maus, Tastatur, SIM bauen die Seite nicht neu auf (configChanges, 18 Einträge wie Workflow PDF Pro)', !keinNeuaufbau(manifest).length, keinNeuaufbau(manifest).join());
   soll('Manifest: Gegenprobe – ohne fontScale erkannt', keinNeuaufbau(manifest.replace('|fontScale', '')).join() === 'fontScale');
-  soll('MainActivity: Schriftgröße des Geräts wird nachgezogen (setTextZoom)', /onConfigurationChanged\(Configuration neu\) \{\s*super\.onConfigurationChanged\(neu\);[^}]*setTextZoom\(Math\.round\(100 \* neu\.fontScale\)\)/.test(main));
+  soll('MainActivity: die Schrift bleibt bei 100, auch nach dem Drehen oder am Monitor (0.9.86; größer und kleiner macht „A··A“)', /onConfigurationChanged\(Configuration neu\) \{\s*super\.onConfigurationChanged\(neu\);[^}]*setTextZoom\(100\)/.test(main) && !/neu\.fontScale/.test(main));
 }
 // Schutz für Browser und Rahmen (in der Android-App sind alle 0): alle vier Ränder, je das Größere aus env() und --safe-area-inset-…; sonst nirgends env() direkt (Drei-Tasten-Leiste quer).
 const raender = (css) => { const w = (css.match(/:root\{(--sicher-oben:[^}]*)\}/) || [])[1] || '';
@@ -204,7 +204,7 @@ console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
   const kal = readFileSync(join(www, 'rahmen/kalender/index.html'), 'utf8');
   soll('Kalender-Notizen: Weiche vor den Ansichten', kal.indexOf('../../sprache.js') > 0 && kal.indexOf('../../sprache.js') < kal.indexOf('./kalender.js'));
   { const f = lies('android/app/build.gradle').match(/versionName "([^"]+)"/)[1], hs = ['index.html', 'rahmen/kalender/index.html'].map((d) => [...lies(d).matchAll(/\?v=([\d.]+)"/g)].map((m) => m[1]));
-    soll('Startseite und Kalender-Rahmen nennen dieselbe Fassung (sonst zwei Stände von sprache.js nebeneinander)', hs[0].length >= 12 && hs[1].length === 5 && hs.flat().every((v) => v === f) && lies('index.html').includes(`>${f}</button>`)); }
+    soll('Startseite und Kalender-Rahmen nennen dieselbe Fassung (sonst zwei Stände von sprache.js nebeneinander)', hs[0].length >= 12 && hs[1].length === 6 /* mit schrift.js (0.9.86) */ && hs.flat().every((v) => v === f) && lies('index.html').includes(`>${f}</button>`)); }
   const h = readFileSync(join(www, 'index.html'), 'utf8');
   soll('index.html: sprache.js nach dem Klebstoff der Familienakte', h.indexOf('familienakte-android.js') > 0 && h.indexOf('familienakte-android.js') < h.indexOf('sprache.js')); }
 

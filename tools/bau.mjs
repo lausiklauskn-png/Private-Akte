@@ -34,11 +34,8 @@ const kalBanner = `/* Private Akte – Kalender und Notizen: gebaut aus src/kale
 const mitCss = { loader: { ".css": "empty" }, metafile: true };
 const cssImporte = async (meta) => { let aus = ""; for (const d of Object.keys(meta.inputs).filter((f) => f.endsWith(".css")))
   aus += (await transform(await readFile(resolve(d), "utf8"), { loader: "css", minify: true, legalComments: "none" })).code; return aus; };
-// „Doppelte im Kalender suchen“ (Familienakte 2.28.158) warnt vor Einträgen der ANDEREN Akte; hier ist das die Familienakte. Nur dieses Wort, der Klon bleibt gleich; kann die Quelle es selbst, bricht der Bau ab und die Stelle fällt weg.
-const andereAkte = { name: "andere-akte", setup(b) { b.onLoad({ filter: /klone\/familienakte\/app\/kalender-karte\.tsx$/ }, async (a) => { const alt = "Nutzt du auch die Private Akte mit diesem Kalender", t = await readFile(a.path, "utf8");
-  if (t.split(alt).length !== 2) throw new Error("kalender-karte.tsx: der Satz zur anderen Akte steht nicht mehr da – andereAkte in tools/bau.mjs prüfen"); return { contents: t.replace(alt, alt.replace("Private Akte", "Familienakte")), loader: "tsx" }; }); } };
 const kalBau = await build({ entryPoints: [`${wurzel}src/kalender-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
-  ...mitCss, plugins: [fremdFrage, andereAkte], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } });
+  ...mitCss, plugins: [fremdFrage], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } });
 const kalJs = kalBau.outputFiles[0].text, kalImportCss = await cssImporte(kalBau.metafile);
 // Die Stildatei wie in der Familienakte: Tailwind (dieselbe Fassung wie dort) mit seinem Grundstil und den Klassen aus den Ansichten
 // des Klons, danach verkleinert. Ohne den Grundstil sitzen Knöpfe und Abstände anders als im Original (Klaus 18.11.).
@@ -61,8 +58,11 @@ const workerQuelle = await readFile(`${wurzel}klone/familienakte/public/native/f
 const workerZiel = `${wurzel}native/familienakte-meaning-worker.js`;
 // Die gemeinsame Hintergrundaufgabe der Pro-Apps liegt byte-gleich aus dem Klon Private Brain Pro daneben (seine Prüfsumme steht dort in native/pro-bedienung-herkunft.json).
 const hgQuelle = await readFile(`${wurzel}klone/privat-brain-pro/native/pro-hintergrund.js`), hgZiel = `${wurzel}native/pro-hintergrund.js`;
+// Ebenso die Bedien-Bausteine der Pro-Apps (0.9.86: Schriftgröße „A··A“)
+const bdQuelle = await readFile(`${wurzel}klone/privat-brain-pro/native/pro-bedienung.js`), bdZiel = `${wurzel}native/pro-bedienung.js`;
 if (process.argv.includes("--pruefen")) {
   if (!(await readFile(hgZiel).catch(() => Buffer.alloc(0))).equals(hgQuelle)) { console.error("🔴 native/pro-hintergrund.js ist nicht gleich mit dem Klon. Bitte `npm run bau` und einchecken."); process.exit(1); }
+  if (!(await readFile(bdZiel).catch(() => Buffer.alloc(0))).equals(bdQuelle)) { console.error("🔴 native/pro-bedienung.js ist nicht gleich mit dem Klon. Bitte `npm run bau` und einchecken."); process.exit(1); }
   const w = await readFile(workerZiel).catch(() => null);
   if (!w || !w.equals(workerQuelle)) { console.error("🔴 native/familienakte-meaning-worker.js ist nicht gleich mit dem Klon. Bitte `npm run bau` und einchecken."); process.exit(1); }
   const alt = await readFile(ziel, "utf8").catch(() => "");
@@ -72,4 +72,4 @@ if (process.argv.includes("--pruefen")) {
   console.log("🟢 ki.js ist der frische Bau.");
   for (const [datei, inhalt] of kalZiele) if (await readFile(datei, "utf8").catch(() => "") !== inhalt) { console.error(`🔴 ${datei.slice(wurzel.length)} passt nicht zu src/kalender-seite.tsx bzw. src/stapel-seite.tsx und dem Klon. Bitte \`npm run bau\` und einchecken.`); process.exit(1); }
   console.log("🟢 rahmen/kalender und rahmen/stapel sind der frische Bau.");
-} else { await mkdir(`${wurzel}native`, { recursive: true }); await writeFile(workerZiel, workerQuelle); await writeFile(hgZiel, hgQuelle); await writeFile(ziel, neu); await writeFile(kiZiel, kiJs); await mkdir(`${wurzel}rahmen/kalender`, { recursive: true }); await mkdir(`${wurzel}rahmen/stapel`, { recursive: true }); for (const [datei, inhalt] of kalZiele) await writeFile(datei, inhalt); console.log(`tresor.js geschrieben (${Math.round(neu.length / 1024)} KB)`); console.log(`ki.js geschrieben (${Math.round(kiJs.length / 1024)} KB)`); }
+} else { await mkdir(`${wurzel}native`, { recursive: true }); await writeFile(workerZiel, workerQuelle); await writeFile(hgZiel, hgQuelle); await writeFile(bdZiel, bdQuelle); await writeFile(ziel, neu); await writeFile(kiZiel, kiJs); await mkdir(`${wurzel}rahmen/kalender`, { recursive: true }); await mkdir(`${wurzel}rahmen/stapel`, { recursive: true }); for (const [datei, inhalt] of kalZiele) await writeFile(datei, inhalt); console.log(`tresor.js geschrieben (${Math.round(neu.length / 1024)} KB)`); console.log(`ki.js geschrieben (${Math.round(kiJs.length / 1024)} KB)`); }

@@ -1,7 +1,14 @@
 /* Gestell der Seite „Kalender und Notizen“ im Rahmen der Privaten Akte. Die Ansichten tragen die Stile der Familienakte
    (kalender.css, gebaut aus dem Klon) und stehen in derselben Umgebung wie dort (app-shell, Kopfleiste, site-main). Knöpfe, Maße
    und Abstände werden hier NICHT verändert; hier steht nur der Abstand zwischen den Karten und die Breite der Seite. */
-.pa-kalender .site-main{max-width:900px;display:grid;gap:18px;align-content:start}
+.pa-kalender .site-main{max-width:none;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+/* 0.9.86: links war Platz für die Leiste der Familienakte (56 px), die es hier nicht gibt; und eine feste Grundschrift, an der „A··A“ vorbeiging */
+.app-shell.pa-kalender{padding-left:0;padding-right:0}.pa-kalender .site-main{margin-left:0;margin-right:0;width:100%;padding-left:6px;padding-right:6px}
+@media (min-width:700px){.pa-kalender .site-main{padding-left:12px;padding-right:22px}} /* rechts frei für den Griff der Seitenleiste */
+.glocken-einstellung>summary{font-size:.875rem}
+body{font-size:1rem}.mk-tag .mk-nr{min-width:1.375rem;height:1.375rem}
+/* ist ein Abschnitt offen, zählt für die Liste nur, was die geschlossenen brauchen – sonst schrumpfte sie auf zweieinhalb Zeilen */
+.pa-kalender .site-main.pa-offen .mein-kalender{--mk-liste-rest:260px!important}
 html.pa-nur-glocke,html.pa-nur-glocke body{background:transparent}
 .pa-kalender .site-main{padding-top:10px}
 /* Die läutende Erinnerung oben: schlank und in einer Zeile, der Text lässt sich seitlich schieben (Klaus 18.11.: nicht dick, nicht fett,
@@ -23,29 +30,34 @@ html.pa-nur-glocke,html.pa-nur-glocke body{background:transparent}
 .pa-kasten .pa-pf{margin-left:auto;font-size:1.3rem;line-height:1;transition:transform .15s}
 .pa-kasten.auf .pa-pf{transform:rotate(90deg)}
 .pa-kasten .pa-kasten-innen{margin-top:10px}
-.pa-kasten:not(.auf){padding-top:12px;padding-bottom:12px}
-/* Kästen gleich groß (Klaus 04.12.2026: „Container unterschiedlich groß“): jeder Kopf so hoch wie einer mit Knopf, auch „Kalender verbinden“
-   ohne Knopf; die Karte im Wrapper [data-pa-verbinden] ohne den Abstand, den .card + .card sonst gibt – alle drei stehen auf einer Linie. */
-.pa-kasten .pa-kasten-kopf{min-height:40px}
-.pa-kaesten>[data-pa-verbinden]>.pa-kasten{margin-top:0}
+/* 0.9.86 (Klaus 31.12.2026: „nicht senkrecht die Spalten unten … sondern waagerecht, so wie bei Familienakte“): jeder Abschnitt über die volle Breite, zugeklappt eine flache Zeile.
+   Alle vier (Notizen, Tagebuch, Kalender verbinden, Papierkorb) haben dieselbe Höhe, dasselbe Zeichen vorn und dieselbe Schrift; aufgeklappt wächst nur der eine. */
+.pa-kaesten .pa-kasten.card,.pa-kaesten .kalender-karte.card{margin:0;padding:4px 10px!important;border-radius:12px}
+.pa-kaesten .pa-kasten.auf,.pa-kaesten .kalender-karte[open]{padding-bottom:12px!important}
+.pa-kasten .pa-kasten-kopf,.pa-kaesten .kalender-karte-kopf{min-height:36px;margin:0;padding:0}
+.pa-kasten .pa-kasten-knopf{align-items:center;min-height:36px}
+.pa-kasten .pa-kasten-knopf>svg{flex:0 0 auto}
+.pa-kasten .pa-kasten-knopf h2,.pa-kaesten .kalender-karte-titel{display:inline-flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none;font-size:1rem;font-weight:700;line-height:1.3;white-space:nowrap}
+.pa-kaesten .kalender-karte-kopf{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.pa-kaesten .kalender-karte-kopf .badge{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-kaesten .kalender-karte-kopf .kalender-karte-pfeil{margin-left:auto;flex:0 0 auto}
+[data-pa-papierkorb] details>summary{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:36px;white-space:nowrap}[data-pa-papierkorb] summary>:is(svg,strong){flex:0 0 auto}[data-pa-papierkorb] summary>small{min-width:0;overflow:hidden;text-overflow:ellipsis}
+[data-pa-papierkorb]>.card,.pa-kalender [data-pa-papierkorb]>*{padding-top:4px!important;padding-bottom:4px!important;border-radius:12px}
+.pa-kaesten .icon-button{width:32px;height:32px;min-width:32px;min-height:32px}
 /* Ein Eingabefenster (Familienakte 2.28.99, Klaus 04.12.2026: „beide Kalender laufen immer gleich“): die Knöpfe „Notizen“ und „Tagebuch“
    des Klons im Kalender öffnen das Fenster mit der passenden Art und stehen wie dort; die Kästen darunter tragen Glocke/Blatt bzw. Buch. */
 .pa-eingabe-knoepfe{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}
 /* Breiter Bildschirm und Vollbild (Klaus 03.12.2026, Bilder vom Tablet: „die volle Breite ausnutzen“, „Tag, Woche … links“,
    „die App-Glocke woanders hin“, „wenn es geschlossen ist, alles drauf“; „der Kalender im Ganzen zu sehen, unten die Termine scrollbar“).
    Unter 1100 px (geteilter Bildschirm, Handy) bleibt alles wie bisher. Die Ansichten-Spalte links kommt aus dem Klon, sobald die Karte breit ist. */
-.pa-kaesten{display:grid;gap:18px;align-content:start}
+.pa-kaesten{display:grid;gap:8px;align-content:start;grid-template-columns:minmax(0,1fr)}
 @media (min-width:1100px){
-  .pa-kalender .site-main{max-width:none;padding-left:16px;padding-right:16px;gap:12px}
   /* Kopf eine Reihe: „Mein Kalender“ links, „Ton und Dauer“ und App-Glocke rechts */
   .pa-kalender .mein-kalender:not(.mk-voll){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
   .pa-kalender .mein-kalender:not(.mk-voll)>*{grid-column:1/-1}
   .pa-kalender .mein-kalender:not(.mk-voll)>.card-heading{grid-column:1;grid-row:1;margin-bottom:6px}
   .pa-kalender .mein-kalender:not(.mk-voll)>.glocken-einstellung:not([open]){grid-column:2;grid-row:1;margin:0 0 6px}
   .pa-kalender .mein-kalender .mk-kopf-knoepfe .glocken-schalter{min-height:34px;height:34px;padding:0 12px}
-  /* Kästen nebeneinander in einer Reihe */
-  .pa-kaesten{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
-  .pa-kaesten>.pa-kasten{margin-top:0}
   /* Liste unter dem Kalender: die Höhe misst der Kalender des Klons nach dem freien Platz (Klaus 04.12.2026: „bei 2 Wochen … automatisch größer“),
      die feste Regel (clamp … 830px) ist heraus. Rest darunter = die Reihe der geschlossenen Kästen. */
   .pa-kalender .mein-kalender{--mk-liste-rest:auto;--mk-liste-min:130px}
@@ -63,7 +75,9 @@ body.mk-voll-an .mein-kalender.mk-voll{bottom:var(--pa-kaesten-h,66px)}
 body.mk-voll-an .pa-kaesten{position:fixed;left:0;right:0;bottom:0;z-index:1001;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;
   padding:6px 12px;background:var(--canvas,#f8fafd);
   border-top:1px solid var(--line,#ddd6ee);max-height:60dvh;overflow:auto}
-body.mk-voll-an .pa-kaesten .pa-kasten:not(.auf){padding-top:6px;padding-bottom:6px}
+/* im Vollbild stehen die geschlossenen nebeneinander, ein offener nimmt die ganze Breite */
+body.mk-voll-an .pa-kaesten>.auf,body.mk-voll-an .pa-kaesten>:has(>.kalender-karte[open]){grid-column:1/-1;order:-1}
+body.mk-voll-an .pa-kaesten .pa-kasten-knopf small,body.mk-voll-an .pa-kaesten .badge{display:none}
 body.mk-voll-an .pa-kaesten .pa-kasten{margin:0}
 /* Liste so hoch wie der freie Platz bis zu den Kästen (gemessen: --mk-liste-rest auto), nie kleiner als 240 px (Klaus' Bild: kaum drei Einträge). */
 .pa-kalender .mein-kalender{--mk-liste-rest:auto;--mk-liste-min:240px}

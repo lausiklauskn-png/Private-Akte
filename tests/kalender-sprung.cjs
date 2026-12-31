@@ -26,11 +26,11 @@ const GEGEN = process.env.GEGEN || '', NUR_HUELLE = !!process.env.NUR_HUELLE;
   soll((await p.locator('[data-pa-notizen] [data-notiz-knopf]').count()) === 0, 'B1: keine Glocke im Kasten „Notizen“');
   soll((await p.locator('[data-pa-notizen] [data-pa-eingabe=notiz]').count()) === 1, 'B1: Blatt (Notiz) im Kopf der Notizen');
 
-  // B2: drei geschlossene Kästen gleich hoch, auf einer Linie (breit), auch am Handy gleich hoch
-  const masse = async () => p.$$eval('[data-pa-kaesten] .pa-kasten', l => l.map(e => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), top: Math.round(r.top) }; }));
+  // B2: drei geschlossene Kästen gleich hoch und gleich breit, auch am Handy
+  const masse = async () => p.$$eval('[data-pa-kaesten] > *', l => l.map(e => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), left: Math.round(r.left), b: Math.round(r.width) }; }));
   let m = await masse();
   soll(m.length === 3 && Math.max(...m.map(x => x.h)) - Math.min(...m.map(x => x.h)) <= 1, 'B2: Kästen gleich hoch (' + m.map(x => x.h).join('/') + ')');
-  soll(m.length === 3 && Math.max(...m.map(x => x.top)) - Math.min(...m.map(x => x.top)) <= 1, 'B2: Kästen auf einer Linie (' + m.map(x => x.top).join('/') + ')');
+  soll(m.length === 3 && new Set(m.map(x => x.left + '|' + x.b)).size === 1, 'B2: Kästen gleich breit untereinander (' + m.map(x => x.left + '|' + x.b).join('/') + ')'); // 0.9.86, vorher nebeneinander
 
   // Einträge: viele vorn im Monat, damit die Liste in sich rollt; zwei am 25.
   const d = new Date(), t = n => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(n).padStart(2, '0')}`;

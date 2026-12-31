@@ -43,12 +43,13 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
 
     /**
      * 0.9.58 Kein Neuaufbau mitten in der Eingabe: ändern sich Schriftgröße, Schriftstärke, Leserichtung, Farbraum oder Zeigegerät (z. B. beim
-     * Klappen, am DeX-Monitor, mit Maus), baut Android die Seite nicht mehr neu auf (configChanges im Manifest) – Getipptes bleibt stehen. Die
-     * Schriftgröße des Geräts nimmt die WebView nur beim Erzeugen; darum wird sie hier nachgezogen (derselbe Wert wie dort).
+     * Klappen, am DeX-Monitor, mit Maus), baut Android die Seite nicht mehr neu auf (configChanges im Manifest) – Getipptes bleibt stehen.
+     * 0.9.86 Die Schrift bleibt bei 100 wie in Private Brain und Familienakte; größer oder kleiner stellt man sie in der App („A··A“). Bis 0.9.85 zog
+     * diese Stelle die Systemschrift nach: beim Start 100, nach dem ersten Drehen oder am Monitor plötzlich alles größer (Klaus 31.12.2026).
      */
     @Override public void onConfigurationChanged(Configuration neu) {
         super.onConfigurationChanged(neu);
-        if (bridge != null && bridge.getWebView() != null && neu.fontScale > 0) bridge.getWebView().getSettings().setTextZoom(Math.round(100 * neu.fontScale));
+        if (bridge != null && bridge.getWebView() != null) bridge.getWebView().getSettings().setTextZoom(100);
         de.familyprojekt.fenster.TastenStreifen.anwenden(this);   // zuletzt: Capacitor setzt den Stil der Leisten hier neu
     }
 }

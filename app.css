@@ -8,7 +8,7 @@
  font-family:"Segoe UI Variable","Segoe UI",system-ui,Roboto,Arial,sans-serif;color:var(--ink);color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{font-size:15px;line-height:1.45;overflow-x:hidden;min-height:100vh;min-height:100svh;background:radial-gradient(60vw 46vh at 8% -6%,color-mix(in srgb,var(--k1) 70%,transparent),transparent 62%),radial-gradient(52vw 44vh at 100% 4%,rgba(240,138,75,.16),transparent 60%),radial-gradient(70vw 50vh at 50% 112%,rgba(154,123,214,.18),transparent 62%),var(--bg);background-attachment:fixed}
+body{font-size:.9375rem;line-height:1.45;overflow-x:hidden;min-height:100vh;min-height:100svh;background:radial-gradient(60vw 46vh at 8% -6%,color-mix(in srgb,var(--k1) 70%,transparent),transparent 62%),radial-gradient(52vw 44vh at 100% 4%,rgba(240,138,75,.16),transparent 60%),radial-gradient(70vw 50vh at 50% 112%,rgba(154,123,214,.18),transparent 62%),var(--bg);background-attachment:fixed}
 body::before{content:"";position:fixed;right:-60px;bottom:40px;width:min(70vw,460px);aspect-ratio:1;background:url(bilder/logo-basic-192.webp) center/contain no-repeat;opacity:.06;pointer-events:none;z-index:0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:left}
 input,select,textarea{font:inherit;color:inherit}
@@ -26,8 +26,8 @@ a{color:var(--akz)}
 .logoknopf:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .logo{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:0 2px 8px rgba(11,49,84,.18);background:#fff}
 .name{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0}
-.name strong{font-size:16px;font-weight:600;letter-spacing:.1px;white-space:nowrap}
-.fassung{padding:2px 8px;border:1px solid rgba(11,49,84,.18);border-radius:999px;background:rgba(255,255,255,.7);color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.name strong{font-size:1rem;font-weight:600;letter-spacing:.1px;white-space:nowrap}
+.fassung{padding:2px 8px;border:1px solid rgba(11,49,84,.18);border-radius:999px;background:rgba(255,255,255,.7);color:var(--muted);font-size:.6875rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rund{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.9);display:grid;place-items:center;background:var(--glas);box-shadow:var(--schatten);color:var(--navy);flex:none;font-weight:700}
 .rund:active,.knopf:active,.werk:active{transform:scale(.97)}
 .farbknopf{background:conic-gradient(#a9cff2,#aee2cc,#f7e3a0,#f9c9ad,#cfc4f0,#a9cff2)}
@@ -44,9 +44,9 @@ a{color:var(--akz)}
 
 /* Navigation: Handy unten, breit links */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;padding:6px 6px calc(6px + var(--sicher-unten,0px))}
-.nav button{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:12px;font-size:11.5px;color:var(--muted);position:relative}
+.nav button{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:12px;font-size:.71875rem;color:var(--muted);position:relative}
 .nav button[aria-current=page]{color:var(--akz);background:var(--fl);font-weight:600}
-.zahl{position:absolute;top:2px;right:calc(50% - 22px);background:var(--amber);color:#fff;border-radius:9px;font-size:10px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px;font-weight:700}
+.zahl{position:absolute;top:2px;right:calc(50% - 22px);background:var(--amber);color:#fff;border-radius:9px;font-size:.625rem;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px;font-weight:700}
 main{padding:16px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
 @media(min-width:1000px){
  .app{grid-template-columns:210px minmax(0,1fr);padding-bottom:0}
@@ -55,54 +55,54 @@ main{padding:16px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
  .werkleiste{order:0;flex:1 1 auto;margin:0;padding:2px 4px;justify-content:center}
  .kopfknoepfe .nurbreit{display:grid}.kopfknoepfe .nurschmal{display:none}
  .nav{position:sticky;top:61px;align-self:start;grid-column:1;grid-row:2;border:0;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:16px 12px;height:calc(100vh - 61px);background:rgba(255,255,255,.5)}
- .nav button{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:14px}
+ .nav button{display:flex;align-items:center;gap:10px;padding:11px 12px;font-size:.875rem}
  .zahl{position:static;margin-left:auto}
  main{grid-column:2;padding:24px 28px}
 }
 
 /* Bausteine */
-.titel{font-size:clamp(22px,3.4vw,30px);font-weight:600;letter-spacing:-.015em;color:var(--navy);line-height:1.2}
+.titel{font-size:clamp(1.25rem,1.6vw,1.5rem);font-weight:600;letter-spacing:-.015em;color:var(--navy);line-height:1.2}
 .unter{color:var(--muted);margin-top:2px}
 .abschnitt{margin-top:22px}
-.abschnitt>h2{font-size:14px;color:var(--navy);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.abschnitt>h2 span{font-weight:400;color:var(--muted);font-size:12.5px}
+.abschnitt>h2{font-size:.875rem;color:var(--navy);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.abschnitt>h2 span{font-weight:400;color:var(--muted);font-size:.78125rem}
 .suche{display:flex;align-items:center;gap:8px;background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:16px;padding:6px 6px 6px 14px;margin-top:14px;color:var(--muted)}
 .suche:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--akz) 25%,transparent),var(--schatten)}
 .suche input{flex:1;border:0;outline:0;background:none;min-width:0;padding:8px 0;color:var(--ink)}
-.knopf{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;background:linear-gradient(180deg,var(--akz),color-mix(in srgb,var(--akz) 80%,#000));color:#fff;border-radius:999px;padding:8px 16px;font-weight:600;font-size:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px color-mix(in srgb,var(--akz) 35%,transparent)}
+.knopf{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;background:linear-gradient(180deg,var(--akz),color-mix(in srgb,var(--akz) 80%,#000));color:#fff;border-radius:999px;padding:8px 16px;font-weight:600;font-size:.875rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px color-mix(in srgb,var(--akz) 35%,transparent)}
 .knopf.hell{background:var(--glas);color:var(--navy);border:1px solid var(--line);box-shadow:var(--schatten)}
 .knopf.gruen{--akz:#087f7a}
 .knopf.rot{--akz:#b8324a}
 .knopf.voll{width:100%}
-.knopf.klein{min-height:32px;padding:5px 12px;font-size:13px}
+.knopf.klein{min-height:32px;padding:5px 12px;font-size:.8125rem}
 .knopf[disabled]{opacity:.5;cursor:default}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;font-size:12px;color:var(--muted)}
-.chip{border:1px solid var(--line);background:rgba(255,255,255,.8);border-radius:99px;padding:5px 11px;font-size:12.5px;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;font-size:.75rem;color:var(--muted)}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.8);border-radius:99px;padding:5px 11px;font-size:.78125rem;color:var(--ink)}
 .kacheln{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:640px){.kacheln{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){.kacheln.sechs{grid-template-columns:repeat(6,1fr)}}
 .kachel{--a:#3f8fe0;--b:#185abd;position:relative;isolation:isolate;overflow:hidden;background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:18px;padding:12px;display:flex;gap:10px;align-items:center;transition:transform .18s ease,box-shadow .18s ease}
 .kachel::before{content:"";position:absolute;z-index:-1;right:-40px;bottom:-50px;width:150px;height:150px;border-radius:50%;background:radial-gradient(closest-side,var(--a),transparent 72%);opacity:.28}
 .kachel:hover{transform:translateY(-3px);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 18px 36px rgba(11,49,84,.16),0 0 0 1px color-mix(in srgb,var(--a) 45%,transparent)}
-.kachel strong{display:block;font-size:13.5px;line-height:1.2}
-.kachel small{color:var(--muted);font-size:12px}
+.kachel strong{display:block;font-size:.84375rem;line-height:1.2}
+.kachel small{color:var(--muted);font-size:.75rem}
 .kachel.gross{flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:118px;padding:14px;gap:14px}
 .kachel.gross .tupfer{width:44px;height:44px;border-radius:14px}
 .kachel.gross .tupfer .icon{width:24px;height:24px}
-.kachel.gross strong{font-size:16px;font-weight:600}
+.kachel.gross strong{font-size:1rem;font-weight:600}
 .tupfer.eckig{width:36px;height:36px;border-radius:11px}
 .tupfer.eckig .icon{width:19px;height:19px}
 .liste{background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:16px;overflow:hidden}
 .zeile{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--line);width:100%;min-width:0}
 .zeile:first-child{border-top:0}
 .zeile .mitte{flex:1;min-width:0}
-.zeile strong{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.zeile small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zeile strong{display:block;font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zeile small{color:var(--muted);font-size:.75rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .zeile .unten{display:flex;gap:6px;flex:1 1 100%;align-items:center;flex-wrap:wrap}
 .zeile .unten select{flex:1 1 150px!important}
-.art{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:9.5px;font-weight:700;flex:none;background:var(--blue);color:var(--navy2)}
+.art{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:.59375rem;font-weight:700;flex:none;background:var(--blue);color:var(--navy2)}
 .art.PDF{background:#fdeeee;color:#a43030}.art.JPG{background:var(--tealsoft);color:var(--teal)}.art.BELEG{background:var(--ambersoft);color:var(--amber)}.art.NOTIZ{background:#f1ecfa;color:#6a45a8}.art.DOCX{background:#e6f0fc;color:#185abd}
-.marke2{font-size:11px;border-radius:99px;padding:2px 8px;font-weight:600;white-space:nowrap}
+.marke2{font-size:.6875rem;border-radius:99px;padding:2px 8px;font-weight:600;white-space:nowrap}
 .m-arbeit{background:var(--ambersoft);color:var(--amber)}.m-ok{background:var(--tealsoft);color:var(--teal)}.m-grau{background:var(--blue);color:var(--muted)}.m-rot{background:var(--redsoft);color:var(--red)}
 .m-ki{background:var(--tealsoft);color:var(--teal);margin-left:4px}
 .haken{width:20px;height:20px;accent-color:var(--akz);flex:none}
@@ -110,7 +110,7 @@ main{padding:16px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
 @media(min-width:1000px){.leiste{bottom:16px}}
 .leiste .knopf{background:#fff;color:var(--navy);margin-left:auto;box-shadow:none}
 .leer{padding:22px;text-align:center;color:var(--muted)}
-.hinweis{font-size:12px;color:var(--muted);margin-top:18px;text-align:center}
+.hinweis{font-size:.75rem;color:var(--muted);margin-top:18px;text-align:center}
 .karte{background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:16px;padding:14px}
 .zweier{display:grid;gap:8px}
 @media(min-width:640px){.zweier{grid-template-columns:1fr 1fr}}
@@ -122,33 +122,33 @@ main{padding:16px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
 .fenster.ast{max-width:780px;padding-top:0}
 .fkopf{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px}
 .fenster.ast .fkopf{position:sticky;top:0;z-index:2;margin:0 -16px 12px;padding:12px 16px;align-items:center;color:var(--schrift);background:linear-gradient(90deg,var(--k1),var(--k2) 55%,var(--k3));border-bottom:1px solid var(--line)}
-.fkopf h2{font-size:18px;font-weight:600;color:var(--navy);flex:1;line-height:1.25;min-width:0}
+.fkopf h2{font-size:1.125rem;font-weight:600;color:var(--navy);flex:1;line-height:1.25;min-width:0}
 .fenster.ast .fkopf h2{color:var(--schrift)}
-.fkopf small{display:block;font-weight:400;font-size:12.5px;opacity:.8}
-.blatt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px;min-height:100px;overflow-wrap:anywhere}
-.blatt b{display:block;font-size:15px;margin:6px 0;color:var(--navy)}
+.fkopf small{display:block;font-weight:400;font-size:.78125rem;opacity:.8}
+.blatt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:.8125rem;min-height:100px;overflow-wrap:anywhere}
+.blatt b{display:block;font-size:.9375rem;margin:6px 0;color:var(--navy)}
 .blatt .mark{background:#fff3a6}
 .blatt .platz{background:#e2f1f1;color:#0b5a66;border-radius:5px;padding:0 3px;font-weight:600;white-space:nowrap}
-.angaben{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13.5px;margin:12px 0}
+.angaben{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:.84375rem;margin:12px 0}
 .angaben dt{color:var(--muted)}.angaben dd{margin:0}
 .reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.schritte{display:flex;gap:6px;margin:10px 0;font-size:12px}
+.schritte{display:flex;gap:6px;margin:10px 0;font-size:.75rem}
 .schritte span{flex:1;text-align:center;padding:6px 4px;border-radius:99px;background:var(--fl);color:var(--akz);font-weight:600}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sicher-unten,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:13.5px;z-index:60;max-width:calc(100vw - 32px);text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sicher-unten,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:.84375rem;z-index:60;max-width:calc(100vw - 32px);text-align:center}
 .toast:empty{display:none}
-.geld{font-size:34px;font-weight:700;color:var(--akz);line-height:1.1}
+.geld{font-size:2.125rem;font-weight:700;color:var(--akz);line-height:1.1}
 .plus{color:var(--teal);font-weight:600;white-space:nowrap}.minus{color:var(--red);font-weight:600;white-space:nowrap}
 .feld{border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;min-width:0}
 textarea.feld{width:100%;min-height:96px;resize:vertical;display:block}
 .felder{display:grid;gap:8px}
-.felder label{display:grid;gap:6px;font-size:12.5px;color:var(--muted)}
+.felder label{display:grid;gap:6px;font-size:.78125rem;color:var(--muted)}
 .astnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:4px;scrollbar-width:none}
 .astnav::-webkit-scrollbar{display:none}
-.astnav button{flex:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12.5px;background:#fff;white-space:nowrap}
+.astnav button{flex:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:.78125rem;background:#fff;white-space:nowrap}
 .astnav button[aria-current=true]{background:var(--akz);color:#fff;border-color:var(--akz);font-weight:600}
 .astnav.teil button[data-teil=pdf]{border-color:#e2596b;color:#9b1f38;font-weight:600}
 .astnav.teil button[data-teil=pdf][aria-current=true]{background:linear-gradient(180deg,#e2596b,#9b1f38);color:#fff}
-.mock{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12px;background:#fff}
+.mock{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.75rem;background:#fff}
 .mock span{padding:6px 8px;border-top:1px solid var(--line);border-left:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mock span:nth-child(-n+4){background:#e4f1eb;font-weight:600;border-top:0}
 .folie{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#fbdcc8,#fdebd9 60%,#fff);border:1px solid var(--line);display:grid;place-content:center;text-align:center;padding:16px;color:#6b2a12}
@@ -156,8 +156,8 @@ textarea.feld{width:100%;min-height:96px;resize:vertical;display:block}
 /* Menüs über allem */
 .menue{position:fixed;inset:0;z-index:50}
 .menue>div{position:absolute;top:56px;right:10px;width:min(300px,calc(100vw - 20px));max-height:calc(100vh - 70px);max-height:calc(100svh - 70px);overflow:auto;background:#fff;border-radius:18px;box-shadow:0 18px 50px rgba(11,49,84,.28),0 0 0 1px var(--line);padding:8px}
-.menue h3{font-size:12px;color:var(--muted);padding:6px 10px;font-weight:600}
-.menue button{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:12px;font-size:14px}
+.menue h3{font-size:.75rem;color:var(--muted);padding:6px 10px;font-weight:600}
+.menue button{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:12px;font-size:.875rem}
 .menue button:hover{background:var(--blue)}
 .menue button[aria-checked=true]{background:var(--fl);font-weight:600}
 .menue .fleck{width:26px;height:26px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(11,49,84,.15)}
@@ -169,17 +169,17 @@ textarea.feld{width:100%;min-height:96px;resize:vertical;display:block}
 .baumbild svg.wege{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .schild{position:absolute;transform:translate(-50%,-100%);color:#fff;text-align:center;line-height:1.1;white-space:nowrap;padding:0 0 13px;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000,0 0 12px #06122e}
 .schild::after{content:"";position:absolute;left:50%;bottom:0;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--farbe,#ffd98a);border:2px solid #fff;box-shadow:0 0 0 3px #0006,0 0 10px var(--farbe,#ffd98a)}
-.schild b{display:block;font-size:12px;font-weight:800;letter-spacing:.2px}.schild small{font-size:9.5px;font-weight:600}
+.schild b{display:block;font-size:.75rem;font-weight:800;letter-spacing:.2px}.schild small{font-size:.59375rem;font-weight:600}
 .schild.akte{--farbe:#ffd98a}.schild.akte b{color:#ffe7ad}
 .schild.aussen{transform:translate(0,-50%);padding:0 0 0 4px;text-align:left}
 .schild.aussen::after{display:none}
 .schild.aussen small{display:none}
 @media(min-width:640px){.schild.aussen small{display:inline}}
 .schild:hover b,.schild:focus-visible b{text-decoration:underline}
-@media(min-width:640px){.schild b{font-size:17px}.schild small{font-size:12px}.schild::after{width:14px;height:14px;margin-left:-7px}}
+@media(min-width:640px){.schild b{font-size:1.0625rem}.schild small{font-size:.75rem}.schild::after{width:14px;height:14px;margin-left:-7px}}
 .baumfilm{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .logos{display:flex;gap:14px;align-items:center;margin:10px 0}
-.logos figure{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+.logos figure{margin:0;text-align:center;font-size:.75rem;color:var(--muted)}
 .logos img{width:64px;height:64px;display:block;margin:0 auto 4px}
 
 /* Drucken */
@@ -195,20 +195,20 @@ textarea.feld{width:100%;min-height:96px;resize:vertical;display:block}
 /* Wo liegt was? (im Baum) */
 .wo{display:grid;gap:6px}
 .wo.unten{margin-top:10px;gap:10px}
-.wokasten{background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:16px;padding:14px;text-align:left;font-size:13.5px;min-width:0;display:block;color:var(--ink)}
-.wokasten h3{font-size:14px;color:var(--navy);margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
-.wokasten h3 small{font-weight:400;font-size:12px;color:var(--muted)}
-.wokasten p{margin:0}.wokasten .wonotiz{color:var(--muted);font-size:12.5px;margin-top:8px}
+.wokasten{background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:16px;padding:14px;text-align:left;font-size:.84375rem;min-width:0;display:block;color:var(--ink)}
+.wokasten h3{font-size:.875rem;color:var(--navy);margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.wokasten h3 small{font-weight:400;font-size:.75rem;color:var(--muted)}
+.wokasten p{margin:0}.wokasten .wonotiz{color:var(--muted);font-size:.78125rem;margin-top:8px}
 .wokasten.tresor{border:2px solid var(--teal);background:linear-gradient(180deg,#fff,var(--tealsoft))}
 .wokasten.aussen{border:1.5px dashed var(--amber)}
 button.wokasten:hover h3,button.wokasten:focus-visible h3{text-decoration:underline}
 .wozeile{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);margin-top:6px;color:var(--ink)}
-.wozeile span{flex:1;min-width:0}.wozeile b{display:block;font-size:13.5px}.wozeile small{color:var(--muted);font-size:12px}
+.wozeile span{flex:1;min-width:0}.wozeile b{display:block;font-size:.84375rem}.wozeile small{color:var(--muted);font-size:.75rem}
 .wozeile em{font-style:normal;font-weight:700;color:var(--teal);font-variant-numeric:tabular-nums}
 .wostaedte{display:flex;flex-wrap:wrap;gap:6px}
-.wostadt{padding:5px 10px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--navy);display:inline-flex;align-items:center;gap:6px}
+.wostadt{padding:5px 10px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:.78125rem;font-weight:600;color:var(--navy);display:inline-flex;align-items:center;gap:6px}
 .wostadt .icon{width:15px;height:15px;color:var(--farbe);stroke-width:2}
-.wopfeil{justify-self:center;color:var(--teal);font-style:normal;font-weight:700;font-size:18px;line-height:1}
+.wopfeil{justify-self:center;color:var(--teal);font-style:normal;font-weight:700;font-size:1.125rem;line-height:1}
 .wopfeil::before{content:"↓"}.wopfeil.beide::before{content:"↓↑"}
 @media(min-width:860px){
  .wo{grid-template-columns:minmax(0,1fr) auto minmax(0,1.5fr) auto minmax(0,1.2fr);align-items:center;gap:10px}
@@ -216,9 +216,9 @@ button.wokasten:hover h3,button.wokasten:focus-visible h3{text-decoration:underl
  .wopfeil::before{content:"→"}.wopfeil.beide::before{content:"⇄"}
 }
 /* Tooltips */
-.tipp{position:fixed;z-index:60;max-width:240px;background:#0b1b3d;color:#fff;border-radius:10px;padding:7px 11px;font-size:13px;line-height:1.3;box-shadow:0 8px 24px rgba(11,27,61,.35);pointer-events:none}
-.tipp b{display:block}.tipp small{display:block;font-size:12px;opacity:.85;margin-top:2px}
-.schalter{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:12px}
+.tipp{position:fixed;z-index:60;max-width:240px;background:#0b1b3d;color:#fff;border-radius:10px;padding:7px 11px;font-size:.8125rem;line-height:1.3;box-shadow:0 8px 24px rgba(11,27,61,.35);pointer-events:none}
+.tipp b{display:block}.tipp small{display:block;font-size:.75rem;opacity:.85;margin-top:2px}
+.schalter{display:flex;align-items:center;gap:8px;font-size:.84375rem;margin-top:12px}
 
 /* ---------- 0.3.0 (Klaus 17.11.): flacher – Knöpfe, Suchfeld, Zeilen und Felder näher am Text, damit mehr auf die Seite passt ---------- */
 .knopf{min-height:30px;padding:4px 13px}
@@ -242,13 +242,13 @@ textarea.feld{min-height:58px;max-height:60vh;field-sizing:content}
 .suchknopf:hover{background:var(--fl);color:var(--akz)}.suchknopf[hidden]{display:none}.suchknopf .icon{width:18px;height:18px}
 .suchknopf.an{background:#c0262d;color:#fff;animation:puls 1.2s infinite}
 @keyframes puls{50%{box-shadow:0 0 0 6px rgba(192,38,45,.18)}}
-.bedzeile{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--tealsoft);border:1px solid color-mix(in srgb,var(--teal) 25%,transparent);font-size:13px;color:var(--ink)}
+.bedzeile{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--tealsoft);border:1px solid color-mix(in srgb,var(--teal) 25%,transparent);font-size:.8125rem;color:var(--ink)}
 .bedzeile span{flex:1 1 220px;min-width:0}.bedzeile progress{flex:1 1 140px;height:8px;accent-color:var(--teal)}
 .bedzeile.still{background:none;border:0;padding:4px 2px;color:var(--muted)}.bedzeile.fehler{background:var(--ambersoft);border-color:color-mix(in srgb,var(--amber) 30%,transparent)}
 
-.lesestand{margin:10px 2px 0;font-size:12.5px;color:var(--grau,#667);}
+.lesestand{margin:10px 2px 0;font-size:.78125rem;color:var(--grau,#667);}
 
-.zeile small.stelle{white-space:normal;overflow:visible;margin-top:4px;color:var(--text,#223);font-size:12.5px;line-height:1.35}
+.zeile small.stelle{white-space:normal;overflow:visible;margin-top:4px;color:var(--text,#223);font-size:.78125rem;line-height:1.35}
 
 .fenster.leser{max-width:920px;max-height:96vh;max-height:96svh}
 .lesersuche{margin-bottom:8px}
@@ -258,11 +258,11 @@ textarea.feld{min-height:58px;max-height:60vh;field-sizing:content}
 .ordliste{max-height:52vh;max-height:52svh;overflow:auto}
 .ordzeile{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
 .ordzeile .mitte{flex:1;min-width:0}
-.ordzeile strong{display:block;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ordzeile strong{display:block;font-weight:600;font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ordzeile strong.ganz{white-space:normal;overflow-wrap:anywhere} /* neuer Titel: ganz zu lesen, er wird ja geprüft (0.9.67) */
-.ordzeile small{color:var(--muted);font-size:12px}
+.ordzeile small{color:var(--muted);font-size:.75rem}
 .ordzeile .warn{color:var(--red);font-weight:600}
-.ord-weg{margin:8px 0 0;font-size:13px} .ord-weg b{color:var(--red)}
+.ord-weg{margin:8px 0 0;font-size:.8125rem} .ord-weg b{color:var(--red)}
 /* Dauerregeln (HS4 17.12.): Name + EINE Unterzeile, Rest hinter ⓘ; „Alle“-Haken oben; am Handy die Bereichswahl unter der Zeile (nie abgeschnitten). */
 .ordzeile .mitte>small{display:block}
 .ordzeile .ord-unter{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -270,41 +270,41 @@ textarea.feld{min-height:58px;max-height:60vh;field-sizing:content}
 .ord-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.8125rem;color:var(--muted);margin:0 0 6px}
 .ord-alle{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
 .ordzeile .ord-mehr .pa-info{margin-left:0}
-.ordzeile .ord-mehr .pa-info>summary,.ord-kopf .pa-info>summary{width:22px;height:22px;font-size:12px}
+.ordzeile .ord-mehr .pa-info>summary,.ord-kopf .pa-info>summary{width:22px;height:22px;font-size:.75rem}
 .ordzeile .ord-mehr .pa-info[open]{display:inline-block}
 @media(max-width:699px){.ordzeile strong{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.ordzeile{flex-wrap:wrap;row-gap:6px}.ordzeile .mitte{flex:1 1 0}.ordzeile select[name=b]{flex:1 0 100%;margin-left:30px;max-width:calc(100% - 30px)}}
 .ordzeile .ord-ok{color:var(--teal);font-weight:600}
 .ord-offen{color:var(--red);font-weight:600}
 .ord-frage{display:inline-grid;place-items:center;width:1rem;height:1rem;border-radius:50%;background:var(--red);color:#fff;font-size:.6875rem;line-height:1;margin-right:2px}
-.feld.schmal{width:auto;max-width:42%;flex:none;padding:6px 8px;font-size:13px}
+.feld.schmal{width:auto;max-width:42%;flex:none;padding:6px 8px;font-size:.8125rem}
 
 /* Klone im Rahmen (0.5.0): Datei-Organizer und Workflow PDF füllen den Schirm, oben eine flache Leiste mit dem Rückweg. */
 #rahmenort:empty{display:none}
 .rahmenfenster{position:fixed;inset:0;z-index:19;display:flex;flex-direction:column;background:#f8fafd;color:var(--ink)}
 .rahmenfenster .fkopf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:calc(6px + var(--sicher-oben,0px)) 12px 6px;color:var(--schrift);background:linear-gradient(90deg,var(--k1),var(--k2) 55%,var(--k3));border-bottom:1px solid var(--line)}
-.rahmenfenster .fkopf h2{margin:0;font-size:15px;color:var(--schrift);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
-.rahmenfenster .fkopf h2 small{font-weight:400;font-size:12px;opacity:.8}
+.rahmenfenster .fkopf h2{margin:0;font-size:.9375rem;color:var(--schrift);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
+.rahmenfenster .fkopf h2 small{font-weight:400;font-size:.75rem;opacity:.8}
 .rahmenfenster iframe{flex:1;width:100%;border:0;background:#fff;min-height:0}
 @media(max-width:520px){.rahmenfenster .fkopf h2 small{display:none}}
 
 /* Startseite 0.5.1: Abschnitte als Knopf zum Aufklappen; Bereiche in einer Zeile, seitlich zu schieben. */
-details.klapp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--navy);font-size:14px;box-shadow:0 1px 3px #0b31540f}
+details.klapp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--navy);font-size:.875rem;box-shadow:0 1px 3px #0b31540f}
 details.klapp>summary::-webkit-details-marker{display:none}
-details.klapp>summary span{font-weight:400;color:var(--muted);font-size:12.5px;flex:1}
+details.klapp>summary span{font-weight:400;color:var(--muted);font-size:.78125rem;flex:1}
 details.klapp>summary .icon{width:18px;height:18px;transition:transform .15s}
 details.klapp[open]>summary .icon{transform:rotate(90deg)}
 details.klapp[open]>summary{margin-bottom:8px}
 .kacheln.seitlich{display:flex;overflow-x:auto;gap:10px;padding-bottom:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .kacheln.seitlich .kachel{flex:0 0 auto;min-width:176px;scroll-snap-align:start}
-.rahmenmeldung{display:none;flex:1;min-width:0;font-size:13px;font-weight:600;padding:4px 10px;border-radius:10px;background:#e3f6ea;color:#0f5f3a;border:1px solid #9fd8b5}
+.rahmenmeldung{display:none;flex:1;min-width:0;font-size:.8125rem;font-weight:600;padding:4px 10px;border-radius:10px;background:#e3f6ea;color:#0f5f3a;border:1px solid #9fd8b5}
 .rahmenmeldung.an{display:block}.rahmenmeldung.schlecht{background:#fde8e8;color:#8f252b;border-color:#f0b4b4}
 .toast{z-index:40}
-.sortzeile{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);padding:6px 10px}.sortzeile select{width:auto}
+.sortzeile{display:flex;align-items:center;gap:8px;font-size:.78125rem;color:var(--muted);padding:6px 10px}.sortzeile select{width:auto}
 /* Die App-Glocke (unsichtbarer Rahmen mit der Glocke der Familienakte): sichtbar nur, solange sie läutet. */
 #glocke{position:fixed;left:50%;top:calc(46px + var(--sicher-oben,0px));transform:translateX(-50%);width:min(600px,100vw);height:54px;border:0;background:transparent;z-index:40;color-scheme:normal}
 #glocke[hidden]{display:none}
 /* Bestätigung in der Leiste des Rahmens: eine flache Zeile, seitlich zu schieben (Klaus 18.11.: am Handy zählt die Höhe – kein dickes Feld über drei Zeilen). */
-.rahmenmeldung{white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:500;line-height:1.5}
+.rahmenmeldung{white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 8px;border-radius:8px;font-size:.75rem;font-weight:500;line-height:1.5}
 .rahmenmeldung::-webkit-scrollbar{display:none}
 /* Spezialknopf (Klaus 18.11.): nur das Symbol, die Fläche erscheint erst beim Darauf-Gehen oder Drücken – wie in der Leiste unten am Tablet. */
 .geist{width:38px;height:38px;border-radius:50%;border:1px solid transparent;background:transparent;display:grid;place-items:center;flex:none;color:var(--navy);transition:background-color .15s,box-shadow .15s,border-color .15s}
@@ -315,7 +315,7 @@ details.klapp[open]>summary{margin-bottom:8px}
 @keyframes glockewackeln{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
 @media (prefers-reduced-motion:reduce){.glockenknopf.laeutet .icon{animation:none}}
 .glockenknopf{position:relative}
-.gzahl{position:absolute;right:1px;top:1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#c62828;color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center}
+.gzahl{position:absolute;right:1px;top:1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#c62828;color:#fff;font-size:.625rem;font-weight:700;line-height:16px;text-align:center}
 .rahmenfenster .fkopf .geist{width:30px;height:30px}
 /* Glockenfeld: alle offenen Einträge untereinander, schmal; je Zeile öffnen (Pfeil) oder abhaken. */
 .menue.glockenfeld>div{width:min(340px,calc(100vw - 16px));padding:6px}
@@ -326,15 +326,15 @@ details.klapp[open]>summary{margin-bottom:8px}
 .menue .gzeile button{width:auto;padding:6px 8px}
 .menue .gzeile .gtext{flex:1;min-width:0;text-align:left}
 .gzeile .gtext span{min-width:0;display:grid}
-.gzeile .gtext strong{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gzeile .gtext strong{font-size:.84375rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gzeile.auf .gtext strong{white-space:normal;overflow-wrap:anywhere}
-.gzeile .gtext small{font-size:11.5px;color:var(--muted)}
+.gzeile .gtext small{font-size:.71875rem;color:var(--muted)}
 .gzeile.rot .gtext small{color:#c62828}
 .menue .gzeile .gpfeil{width:30px;height:30px;padding:0;display:grid;flex:none;color:var(--muted)}
 .gpfeil .icon{width:16px;height:16px;transform:rotate(90deg);transition:transform .15s}
 .gzeile.auf .gpfeil .icon{transform:rotate(-90deg)}
 .gtun{display:flex;gap:4px;padding:0 4px 6px 8px}
-.menue .gtun button{font-size:13px;font-weight:600;color:var(--navy);padding:4px 10px}
+.menue .gtun button{font-size:.8125rem;font-weight:600;color:var(--navy);padding:4px 10px}
 .menue .gtun button+button{border-left:1px solid var(--line);border-radius:0 12px 12px 0}
 /* Seitenleiste am Handy: Griff am rechten Rand, Maße wie in der Familienakte (dort globals.css, .seitenleiste). Nur schmal. */
 /* Der Griff sitzt unterhalb der Mitte: manche Handys haben oben rechts ihre eigene Seitenleiste (Samsung), die soll nicht mit dieser zusammenfallen. */
@@ -343,7 +343,7 @@ details.klapp[open]>summary{margin-bottom:8px}
 .seitenleiste-griff span{width:4px;height:32px;border-radius:4px;background:rgba(255,255,255,.85)}
 .seitenleiste-griff:hover,.seitenleiste-griff:focus-visible{background:var(--navy)}
 .seitenleiste-knoepfe{display:grid;gap:1px;padding:6px;background:var(--paper);border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;box-shadow:-6px 8px 26px rgba(11,49,84,.22);max-height:86vh;overflow-y:auto}
-.seitenleiste-knoepfe button{display:flex;align-items:center;gap:10px;min-height:34px;padding:3px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--navy);font-weight:700;font-size:14px;text-align:left;white-space:nowrap}
+.seitenleiste-knoepfe button{display:flex;align-items:center;gap:10px;min-height:34px;padding:3px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--navy);font-weight:700;font-size:.875rem;text-align:left;white-space:nowrap}
 .seitenleiste-knoepfe button:hover,.seitenleiste-knoepfe button:focus-visible{background:var(--tealsoft);border-color:var(--line)}
 .seitenleiste-knoepfe .seitenleiste-zu{justify-self:end;min-height:28px;padding:2px 6px;color:var(--muted)}
 .seitenleiste-knoepfe hr{border:0;border-top:1px solid var(--line);margin:1px 4px;width:auto}
@@ -358,25 +358,25 @@ body:has(#rahmenort:not(:empty)) .seitenleiste,body:has(#fensterort:not(:empty))
 .ekopf{display:flex;align-items:center;gap:6px}
 .ekopf .eknoten{flex:0 0 auto;width:auto}.ekopf .eknoten .ename{flex:0 0 auto;overflow:visible}
 .ekopf .sortzeile{padding:0;flex:1 1 0;min-width:0;justify-content:flex-end}.ekopf .sortzeile select{flex:0 1 150px;min-width:0;width:auto;padding-top:3px;padding-bottom:3px}
-.eknoten{display:flex;align-items:center;gap:6px;width:100%;min-width:0;padding:4px 8px;border-radius:9px;font-size:13.5px;text-align:left;color:var(--ink)}
+.eknoten{display:flex;align-items:center;gap:6px;width:100%;min-width:0;padding:4px 8px;border-radius:9px;font-size:.84375rem;text-align:left;color:var(--ink)}
 .eknoten:not(.alle){padding-left:30px}
 .eknoten .ename{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eknoten.alle .ename{font-weight:700;color:var(--navy)}
-.eknoten b{font-size:12px;font-weight:600;color:var(--muted);flex:none}
+.eknoten b{font-size:.75rem;font-weight:600;color:var(--muted);flex:none}
 .eknoten.an{background:var(--fl)}.eknoten:hover{background:var(--blue)}
 .epfeil{display:grid;flex:none}.epfeil .icon{width:16px;height:16px;transition:transform .15s}
 .ebaum[data-ebaum=auf] .epfeil .icon{transform:rotate(90deg)}
-.egewaehlt{font-size:12px;font-weight:600;color:var(--navy);padding:5px 12px 2px}
+.egewaehlt{font-size:.75rem;font-weight:600;color:var(--navy);padding:5px 12px 2px}
 #echt .zeile{padding:4px 10px;gap:8px}
-#echt .zeile .art{width:26px;height:26px;border-radius:7px;font-size:8.5px}
-#echt .zeile strong{font-size:13.5px;line-height:1.25}#echt .zeile small{font-size:11.5px;line-height:1.25}
+#echt .zeile .art{width:26px;height:26px;border-radius:7px;font-size:.53125rem}
+#echt .zeile strong{font-size:.84375rem;line-height:1.25}#echt .zeile small{font-size:.71875rem;line-height:1.25}
 #echt .zeile .m-ok{display:none}
 #echt .zeile>.icon{width:16px;height:16px}
 /* Vorschläge unter dem Suchfeld: flache Zeilen wie in „Deine Unterlagen“. */
 #suchvor:not(:empty){margin:6px 0 10px}
 .vorliste .zeile{padding:4px 10px;gap:8px}.vorliste .zeile:first-child{border-top:0}
-.vorliste .zeile .art{width:26px;height:26px;border-radius:7px;font-size:8.5px}
-.vorliste .zeile strong{font-size:13.5px;line-height:1.25}.vorliste .zeile small{font-size:11.5px;line-height:1.25}
+.vorliste .zeile .art{width:26px;height:26px;border-radius:7px;font-size:.53125rem}
+.vorliste .zeile strong{font-size:.84375rem;line-height:1.25}.vorliste .zeile small{font-size:.71875rem;line-height:1.25}
 .vorliste .marke2{display:none}
 
 .seitenleiste-griff{touch-action:none}
@@ -386,7 +386,7 @@ body:has(#rahmenort:not(:empty)) .seitenleiste,body:has(#fensterort:not(:empty))
 /* beim Ziehen: rund, mit vier Pfeilen */
 .seitenleiste.zieht .seitenleiste-griff,.seitenleiste.links.zieht .seitenleiste-griff{width:44px;height:44px;border-radius:50%;border:1px solid var(--navy2);background:var(--navy)}
 .seitenleiste.zieht .seitenleiste-griff span{width:22px;height:22px;border-radius:0;background:none;position:relative}
-.seitenleiste.zieht .seitenleiste-griff span::before{content:"✥";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;line-height:1}
+.seitenleiste.zieht .seitenleiste-griff span::before{content:"✥";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:1.25rem;line-height:1}
 /* unten angedockt: Griff quer am unteren Rand, die Knöpfe klappen nach oben auf (zweispaltig), die untere Leiste der Akte tritt zurück */
 .seitenleiste.unten{top:auto;bottom:0;right:auto;transform:translateX(-50%);padding:0 0 var(--sicher-unten,0px)}
 .seitenleiste.unten .seitenleiste-griff{width:76px;height:18px;border:1px solid var(--navy2);border-bottom:0;border-radius:12px 12px 0 0;box-shadow:0 -2px 10px rgba(11,49,84,.18)}
@@ -412,12 +412,12 @@ body:has(#rahmenort:not(:empty)) .seitenleiste,body:has(#fensterort:not(:empty))
 .reiter{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.reiter::-webkit-scrollbar{display:none}
 .reiter .chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:4px 12px}.reiter .chip .icon{width:14px;height:14px}
 .chip.an{background:var(--teal);border-color:var(--teal);color:#fff}
-.zahlklein{font-size:14px;color:var(--muted);font-weight:600;margin-left:4px}
-fieldset.zuordnen{border:0;margin:0;padding:0;min-width:0}fieldset.zuordnen legend{font-size:12.5px;color:var(--muted);padding:0;margin-bottom:2px}
+.zahlklein{font-size:.875rem;color:var(--muted);font-weight:600;margin-left:4px}
+fieldset.zuordnen{border:0;margin:0;padding:0;min-width:0}fieldset.zuordnen legend{font-size:.78125rem;color:var(--muted);padding:0;margin-bottom:2px}
 fieldset.zuordnen .chips{margin-top:2px}fieldset.zuordnen .feld.schmal{flex:1 1 140px;min-width:0}
-.wahlchip{display:inline-flex !important;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12.5px;color:var(--ink) !important;background:#fff;cursor:pointer}
+.wahlchip{display:inline-flex !important;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:.78125rem;color:var(--ink) !important;background:#fff;cursor:pointer}
 .wahlchip:has(input:checked){background:var(--tealsoft);border-color:var(--teal)}.wahlchip input{margin:0}
-.ordakte{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin:4px 0 8px}.ordakte .feld{flex:1;min-width:0}
+.ordakte{display:flex;align-items:center;gap:8px;font-size:.78125rem;color:var(--muted);margin:4px 0 8px}.ordakte .feld{flex:1;min-width:0}
 .pm-monat{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:4px}.pm-monat b{min-width:130px;text-align:center}
 .pm-form{margin-top:8px}label.knopf{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
 /* Portemonnaie (Klaus 18.11.: „dezenter, nicht in Vollton, dem Portemonnaie angepasst“): hell getönt in der Farbe der Stadt */
@@ -426,7 +426,7 @@ fieldset.zuordnen .chips{margin-top:2px}fieldset.zuordnen .feld.schmal{flex:1 1 
 .knopf.pm-knopf .icon{color:var(--akz)}
 /* 0.7.2 Ordnerbaum mit Unterordnern wie im Datei-Organizer */
 .eknoten .epfeil .icon{transition:transform .15s}.eknoten.offen .epfeil .icon{transform:rotate(90deg)}
-.eknoten.unter{padding-left:34px;font-size:13px}.eknoten.unter .ename{color:var(--muted)}.eknoten.unter.an .ename{color:inherit}
+.eknoten.unter{padding-left:34px;font-size:.8125rem}.eknoten.unter .ename{color:var(--muted)}.eknoten.unter.an .ename{color:inherit}
 #echt-richtung{flex:0 0 auto}
 #tipp small{word-break:break-all}
 /* 0.7.3 Deine Unterlagen wie „Finden“ im Datei-Organizer: links der Baum, rechts die Unterlagen des gewählten Ordners */
@@ -445,22 +445,22 @@ fieldset.zuordnen .chips{margin-top:2px}fieldset.zuordnen .feld.schmal{flex:1 1 
 .eknoten .epfeil{width:16px;flex:none;display:inline-flex}.eknoten .epfeil.leer{visibility:hidden;padding:0}
 .eknoten.alle[aria-expanded=true] .epfeil .icon{transform:rotate(90deg)}.eknoten.alle[aria-expanded=false] .epfeil .icon{transform:none}
 .eknoten.an{background:#edf7f7;outline:1px solid color-mix(in srgb,var(--teal) 55%,transparent)}
-h3.egewaehlt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:10px 12px 6px;font-size:15px;font-weight:700;color:var(--teal)}
-h3.egewaehlt b{font-size:12px;font-weight:600;background:var(--tealsoft);color:var(--teal);border-radius:99px;padding:1px 8px}
+h3.egewaehlt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:10px 12px 6px;font-size:.9375rem;font-weight:700;color:var(--teal)}
+h3.egewaehlt b{font-size:.75rem;font-weight:600;background:var(--tealsoft);color:var(--teal);border-radius:99px;padding:1px 8px}
 .ebaum[data-ebaum=auf] .eknoten:not(.alle):not(.offen) .epfeil .icon{transform:none}
 /* Großer Monitor (Klaus 18.11.: „die Ansicht etwas breiter für einen großen Monitor“): Startseite und Akten breiter, Baum-Karte etwas breiter */
 @media (min-width:1500px){main{max-width:1440px}.eexplorer{grid-template-columns:minmax(0,360px) minmax(0,1fr)}}
 @media (min-width:1900px){main{max-width:1680px}}
 .akopf{justify-content:flex-start;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 /* P17c: flache, schmale Knöpfe – Plus auf Höhe des Worts */
-.akopf .chip{display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 9px;font-size:13px;line-height:1}.akopf .chip .icon{width:14px;height:14px}.akopf .chip:disabled{opacity:.45}
-h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:14px}h3.apfad span{color:var(--muted);font-weight:400}h3.apfad b{margin-left:auto}
+.akopf .chip{display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 9px;font-size:.8125rem;line-height:1}.akopf .chip .icon{width:14px;height:14px}.akopf .chip:disabled{opacity:.45}
+h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:.875rem}h3.apfad span{color:var(--muted);font-weight:400}h3.apfad b{margin-left:auto}
 .knopf.rot-text{color:var(--red)}h3.apfad .rund{margin-left:2px}
 /* Bereiche (0.9.70): ein festes Raster, jede Kachel gleich breit und gleich hoch, alle ohne seitliches Rollen; der Name höchstens zweizeilig (kachelRaster in app.js) */
-.kacheln.bereichsraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));grid-auto-rows:64px;gap:10px}
+.kacheln.bereichsraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(200px,12.5rem),1fr));grid-auto-rows:max(64px,4rem);gap:10px} /* rem: mit „A··A“ wächst die Kachel mit, sonst stand die zweite Zeile halb da */
 .kacheln.bereichsraster .kachel{min-width:0;width:auto;height:100%;box-sizing:border-box;text-align:left;justify-content:flex-start}.kacheln.bereichsraster .kachel>span:last-child{min-width:0;flex:1}
-.kacheln.bereichsraster .kachel strong{white-space:normal;line-height:1.18;max-height:2.36em;overflow:hidden;hyphens:manual;overflow-wrap:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.kacheln.bereichsraster .kachel strong.eng{font-size:12px}.kacheln.bereichsraster .kachel strong.silbe{hyphens:auto;overflow-wrap:break-word}
-@media (max-width:699px){.kacheln.bereichsraster{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:60px;gap:8px}.kacheln.bereichsraster .kachel{padding:6px 8px;gap:8px}.kacheln.bereichsraster .tupfer.eckig{width:28px;height:28px;border-radius:9px;flex:none}.kacheln.bereichsraster .kachel strong{font-size:12.5px}.kacheln.bereichsraster .kachel strong.eng{font-size:11.5px}.kacheln.bereichsraster .kachel strong.enger{font-size:10.5px}.kacheln.bereichsraster .kachel small{font-size:11px}}
+.kacheln.bereichsraster .kachel strong{white-space:normal;line-height:1.18;max-height:2.36em;overflow:hidden;hyphens:manual;overflow-wrap:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.kacheln.bereichsraster .kachel strong.eng{font-size:.75rem}.kacheln.bereichsraster .kachel strong.silbe{hyphens:auto;overflow-wrap:break-word}
+@media (max-width:699px){.kacheln.bereichsraster{grid-template-columns:repeat(auto-fill,minmax(max(150px,9.375rem),1fr));grid-auto-rows:max(60px,3.75rem);gap:8px}.kacheln.bereichsraster .kachel{padding:6px 8px;gap:8px}.kacheln.bereichsraster .tupfer.eckig{width:28px;height:28px;border-radius:9px;flex:none}.kacheln.bereichsraster .kachel strong{font-size:.78125rem}.kacheln.bereichsraster .kachel strong.eng{font-size:.71875rem}.kacheln.bereichsraster .kachel strong.enger{font-size:.65625rem}.kacheln.bereichsraster .kachel small{font-size:.6875rem}}
 /* Karten mit fester Höchsthöhe: der Baum rollt in sich, rechts rollt nur die Liste, die Überschrift bleibt stehen */
 .ebaumkarte{overflow-y:auto;overscroll-behavior:contain}
 .elistekarte{display:flex;flex-direction:column}.elistekarte>h3,.elistekarte>.reihe{flex:none}
@@ -471,11 +471,11 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .ezeilemit{display:flex;align-items:center;gap:2px;padding-right:6px}.ezeilemit>.ezeile{flex:1 1 auto;min-width:0;border:0}
 .ezeilemit>.rund{flex:none;width:30px;height:30px}.ezeilemit>.rund .icon{width:16px;height:16px}
 .ezeilemit>.rund[aria-pressed=true]{background:var(--tealsoft);color:var(--teal)}
-.enr{flex:none;font-size:11px}
+.enr{flex:none;font-size:.6875rem}
 .ereihe.offen{background:color-mix(in srgb,var(--teal) 4%,transparent)}
 .esteckbrief,.estift{margin:2px 10px 10px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--teal) 22%,transparent);border-radius:12px;background:#fff}
-.esteckbrief h4{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px;font-size:15px;color:var(--teal)}
-.esteckbrief .ekurz{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.esteckbrief h4{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px;font-size:.9375rem;color:var(--teal)}
+.esteckbrief .ekurz{margin:0 0 8px;font-size:.8125rem;color:var(--muted)}
 .esteckbrief .angaben{margin:0 0 8px}
 .esbknoepfe{flex-wrap:wrap;gap:6px;align-items:center}.esbknoepfe .rund[aria-pressed=true]{background:var(--tealsoft);color:var(--teal)}
 .evorschau-rahmen{position:relative}.evoll{position:absolute;top:14px;right:6px;z-index:2;background:rgba(255,255,255,.92)}
@@ -486,14 +486,14 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .vbinhalt img{width:100%;height:100%;object-fit:contain}.vbinhalt canvas{max-width:100%;height:auto;background:#fff}
 .vbinhalt .leer{color:#ddd}
 .evorschau{display:grid;gap:8px;margin-top:8px}.evorschau canvas,.evorschau img{width:100%;height:auto;border:1px solid #e3e8ea;border-radius:8px}
-.etext{margin-top:8px;font-size:13px}.etext summary{cursor:pointer;color:var(--muted)}.etext pre{white-space:pre-wrap;max-height:260px;overflow:auto;font:inherit;margin:6px 0 0}
+.etext{margin-top:8px;font-size:.8125rem}.etext summary{cursor:pointer;color:var(--muted)}.etext pre{white-space:pre-wrap;max-height:260px;overflow:auto;font:inherit;margin:6px 0 0}
 /* Beträge im Stift (0.9.71) */
 .fenster .estift{margin:0;padding:0;border:0}
 .zbetraege{container-type:inline-size}.zb-spalten{display:grid;gap:8px}.zb-spalten>*{min-width:0}@container (min-width:640px){.zb-spalten{grid-template-columns:minmax(300px,2fr) 3fr;gap:14px}.zb-spalten .etext{margin-top:0}}
 .zb-reihen{display:grid;gap:4px;margin:2px 0 6px}.zb-reihe{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(88px,.9fr) auto;gap:4px;align-items:center;border-radius:10px;padding:2px}
-.zb-reihe .rund{width:28px;height:28px;min-height:28px}.zb-reihe .rund .icon{width:16px;height:16px}@container (max-width:339px){.zb-reihe .feld{padding-left:6px;padding-right:4px;font-size:13px}.zb-reihe select.feld{padding-right:0}}
+.zb-reihe .rund{width:28px;height:28px;min-height:28px}.zb-reihe .rund .icon{width:16px;height:16px}@container (max-width:339px){.zb-reihe .feld{padding-left:6px;padding-right:4px;font-size:.8125rem}.zb-reihe select.feld{padding-right:0}}
 .zb-reihe[data-fremd] .zb-zahl .feld{border-color:var(--amber);background:var(--ambersoft)}
-.zb-reihe[data-zb-an]{background:var(--tealsoft)}.zb-reihe .feld{min-width:0;width:100%;margin:0}.zb-zahl{display:flex;align-items:center;gap:4px;font-size:13px}.zb-zahl .feld{text-align:right;font-variant-numeric:tabular-nums}
+.zb-reihe[data-zb-an]{background:var(--tealsoft)}.zb-reihe .feld{min-width:0;width:100%;margin:0}.zb-zahl{display:flex;align-items:center;gap:4px;font-size:.8125rem}.zb-zahl .feld{text-align:right;font-variant-numeric:tabular-nums}
 .felder .zb-haupt{display:grid;place-items:center;min-width:28px;min-height:32px;cursor:pointer}.zb-haupt input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
 .zb-lesen{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin:6px 0 0;padding:6px 8px;border:1px solid var(--line);border-radius:10px;line-height:1.7;color:var(--ink)}
 .stapelleiste:has([data-a=betraege-gelesen]){flex-wrap:wrap}.stapelleiste:has([data-a=betraege-gelesen])>span{flex:1 1 200px}
@@ -505,30 +505,30 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 @media (min-width:901px){.eexplorer.beidezu{align-items:start}}
 /* Portemonnaie: Fächer Bargeld, Bank, Summe (0.8.0) */
 .pm-faecher{justify-content:center;margin-top:6px}.pm-faecher .chip.an,.pm-konten .chip.an{color:var(--schrift);font-weight:600;background:color-mix(in srgb,var(--akz) 18%,#fff);border-color:color-mix(in srgb,var(--akz) 45%,transparent)}
-.pm-haken{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
-.pm-wahlen{flex-wrap:wrap;gap:6px;margin:6px 0}.pm-wahl{display:flex;flex-direction:column;font-size:12px;color:var(--muted);flex:1 1 110px}.pm-wahl .feld{margin-top:2px}
+.pm-haken{display:flex;align-items:center;gap:4px;font-size:.8125rem;white-space:nowrap}
+.pm-wahlen{flex-wrap:wrap;gap:6px;margin:6px 0}.pm-wahl{display:flex;flex-direction:column;font-size:.75rem;color:var(--muted);flex:1 1 110px}.pm-wahl .feld{margin-top:2px}
 .pm-vorschlag{max-height:50vh;overflow:auto;margin:6px 0}.pm-vorschlag .zeile{gap:6px}.pm-vorschlag .feld{min-width:0}.pm-betrag{max-width:110px;text-align:right}
 .pm-unsicher{background:var(--ambersoft)}
-.pm-tabelle{width:100%;border-collapse:collapse;font-size:13px}.pm-tabelle th,.pm-tabelle td{padding:4px 6px;text-align:right;white-space:nowrap}.pm-tabelle th:first-child{text-align:left}
+.pm-tabelle{width:100%;border-collapse:collapse;font-size:.8125rem}.pm-tabelle th,.pm-tabelle td{padding:4px 6px;text-align:right;white-space:nowrap}.pm-tabelle th:first-child{text-align:left}
 .pm-tabelle tbody tr{border-top:1px solid var(--linie,#e3e7ea)}.pm-tabelle .pm-summe{font-weight:600;border-top:2px solid var(--akz)}
 .rund.geist.an{color:var(--akz);background:color-mix(in srgb,var(--akz) 14%,transparent)}
-@media (max-width:420px){.pm-tabelle{font-size:12px}.pm-tabelle th,.pm-tabelle td{padding:4px 3px}}
+@media (max-width:420px){.pm-tabelle{font-size:.75rem}.pm-tabelle th,.pm-tabelle td{padding:4px 3px}}
 .kachel.leer small{font-style:italic}
 /* Steckbrief der Person (0.9.4) */
 .stb{margin:0 12px 8px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .stb>summary{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;list-style:none}
 .stb>summary::-webkit-details-marker{display:none}
 .stb>summary .icon{margin-left:auto;width:16px;height:16px;transition:transform .15s}.stb[open]>summary .icon{transform:rotate(90deg)}
-.stbzahl{font-weight:600;color:var(--muted);font-size:13px}
-.stbinnen{padding:0 10px 8px}.stbinnen h4{margin:8px 0 3px;font-size:12.5px;color:var(--muted);font-weight:600}
-.stbwert{font-size:14px;padding:2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.stbzahl{font-weight:600;color:var(--muted);font-size:.8125rem}
+.stbinnen{padding:0 10px 8px}.stbinnen h4{margin:8px 0 3px;font-size:.78125rem;color:var(--muted);font-weight:600}
+.stbwert{font-size:.875rem;padding:2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .stbnr{font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.stbbis{font-size:12.5px;color:var(--muted)}.stbbis.abgelaufen{color:#c62828;font-weight:600}.stbbis.bald{color:#a06b00;font-weight:600}
+.stbbis{font-size:.78125rem;color:var(--muted)}.stbbis.abgelaufen{color:#c62828;font-weight:600}.stbbis.bald{color:#a06b00;font-weight:600}
 .stbkontakt{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 .stbzeile{display:flex;gap:6px;align-items:center;margin:0 0 6px;flex-wrap:wrap}.stbzeile .feld{flex:1 1 110px;min-width:0}
-.stbzeile .rund b{font-size:10px;margin-left:2px}
+.stbzeile .rund b{font-size:.625rem;margin-left:2px}
 .stbform .chip{margin:0 0 4px}
-.fassung.pwa-neu{margin-left:4px;padding:2px 7px;font-size:13px;line-height:1}.fassung.pwa-neu[hidden]{display:none}
+.fassung.pwa-neu{margin-left:4px;padding:2px 7px;font-size:.8125rem;line-height:1}.fassung.pwa-neu[hidden]{display:none}
 /* Klaus 27.11.2026 (Bild am DeX-Monitor, auch Handy): Kopf und Seitenleiste lagen unter der Fensterleiste des Systems.
    Oben gilt jetzt der Abstand, den Android meldet (safe-area-inset-top). */
 .kopf{padding-top:calc(8px + var(--sicher-oben,0px))}
@@ -539,23 +539,23 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 /* Mit großer KI sortieren (28.11.2026): Vorschlag gelb an der Zeile, „prüfen“ kräftiger */
 .kileiste,.kisort .knopfreihe{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .kileiste .knopf.voll{width:auto}
-.kivor{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px;margin:0 0 4px;border-radius:8px;background:#fff7d6;color:#4a3b00;font-size:13px}
+.kivor{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px;margin:0 0 4px;border-radius:8px;background:#fff7d6;color:#4a3b00;font-size:.8125rem}
 .kivor>span{flex:1 1 220px;min-width:0;display:block;white-space:normal}
 .kivor>span b{display:inline}
 .kivor.unsicher{background:#ffe9a8;outline:1px dashed #b08500}
 .kivor .haken{width:16px;height:16px}
 .kisort .kiliste{max-height:40vh;overflow:auto}
 .kisort textarea{width:100%;box-sizing:border-box}
-.kimeld{font-size:13px;margin:4px 0;padding-left:18px}
-.kilehr{font-size:12px;color:var(--leise,#667);margin:10px 0 0}.kilehr .textknopf{border:0;padding:0;background:none;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
-.kirueck{display:inline-flex;align-items:center;gap:6px;font-size:14px;margin-right:8px}.kiklapp{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}.kiklapp details{flex:1 1 240px;min-width:0}.kiklapp summary{cursor:pointer;font-size:14px}.kiklapp textarea{width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;margin-top:6px}#ki-wer-liste{margin:6px 0;padding-left:18px;font-size:13px}.kiklar{white-space:pre-wrap;font-size:13px;margin:6px 0 0}
+.kimeld{font-size:.8125rem;margin:4px 0;padding-left:18px}
+.kilehr{font-size:.75rem;color:var(--leise,#667);margin:10px 0 0}.kilehr .textknopf{border:0;padding:0;background:none;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.kirueck{display:inline-flex;align-items:center;gap:6px;font-size:.875rem;margin-right:8px}.kiklapp{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}.kiklapp details{flex:1 1 240px;min-width:0}.kiklapp summary{cursor:pointer;font-size:.875rem}.kiklapp textarea{width:100%;box-sizing:border-box;font:.75rem ui-monospace,monospace;margin-top:6px}#ki-wer-liste{margin:6px 0;padding-left:18px;font-size:.8125rem}.kiklar{white-space:pre-wrap;font-size:.8125rem;margin:6px 0 0}
 /* Handy: Kopf höchstens zwei Reihen (Klaus 28.11.2026: „oben maximal zwei Reihen“) – Name und Knöpfe in Reihe 1, Werkzeuge in Reihe 2.
    Lieber kleinere Knöpfe als eine dritte Reihe. */
 @media (max-width:699px){
  .kopf{flex-wrap:wrap;gap:6px 8px;padding-left:10px;padding-right:10px}
  .kopf .logo{width:32px;height:32px}
  .kopf .name{flex:1 1 0;min-width:0;gap:6px;overflow:hidden}
- .kopf .name strong{font-size:15px}
+ .kopf .name strong{font-size:.9375rem}
  .kopf .name .fassung{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
  .kopf .kopfknoepfe{flex:none;gap:4px}
  .kopf .kopfknoepfe .rund{width:32px;height:32px}
@@ -566,14 +566,14 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 /* Eingang: KI-Knöpfe in der Titelzeile, keine eigene Reihe */
 .titel.mitki{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .titel.mitki .kileiste{margin:0 0 0 auto;gap:6px;font-size:initial}
-.titel.mitki .kileiste .knopf{min-height:28px;padding:3px 10px;font-size:12.5px}
-.kivor .knopf.klein{min-height:26px;padding:2px 10px;font-size:12.5px}
+.titel.mitki .kileiste .knopf{min-height:28px;padding:3px 10px;font-size:.78125rem}
+.kivor .knopf.klein{min-height:26px;padding:2px 10px;font-size:.78125rem}
 .kivor .rund.klein{width:26px;height:26px}
 /* Spracherkennung (sprache.js, Nachtsitzung 01.12.2026): Gruppe im Fenster, Testfeld, „Modell arbeitet“ mit drei drehenden Punkten */
 .pa-sr .pa-sr-zeile{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
 .pa-sr .pa-sr-zeile>span:first-child{flex:1 1 180px;min-width:0}
-.pa-sr small{display:block;color:var(--muted);font-size:12.5px}
-.pa-sr .pa-sr-marke{font-style:normal;color:var(--muted);font-size:13px} .pa-sr .pa-sr-marke.warn{color:var(--amber)}
+.pa-sr small{display:block;color:var(--muted);font-size:.78125rem}
+.pa-sr .pa-sr-marke{font-style:normal;color:var(--muted);font-size:.8125rem} .pa-sr .pa-sr-marke.warn{color:var(--amber)}
 .pa-sr .pa-sr-wahl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
 /* Mikrofon wählen (P8): die Zeile kommt aus native-microphone.js (Private Brain Pro); hier nur die Form in der Karte. */
 .pa-sr .pa-sr-mikro:empty{display:none}
@@ -584,23 +584,23 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .pa-sr .pb-microphone-row button{min-height:34px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:transparent;color:inherit;cursor:pointer}
 .pa-sr .pb-microphone-status{flex-basis:100%;margin:0;font-size:.85em;opacity:.8}
 .pa-sr .pb-microphone-status:empty{display:none}
-.pa-sr .knopf{min-height:32px;padding:4px 12px;font-size:13.5px}
+.pa-sr .knopf{min-height:32px;padding:4px 12px;font-size:.84375rem}
 .pa-sr .knopf.hell[aria-checked=true]{border-color:var(--akz);color:var(--akz);background:var(--fl)}
 .pa-sr .knopf:disabled{opacity:.5}
 .pa-sr .rund.pa-sr-weg{width:32px;height:32px}
-.pa-sr .pa-sr-hin{color:var(--muted);font-size:13px;margin:4px 0}
+.pa-sr .pa-sr-hin{color:var(--muted);font-size:.8125rem;margin:4px 0}
 .pa-sr .pa-sr-satz{font-style:italic;margin:6px 0;overflow-wrap:anywhere}
 .pa-sr textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
 .pa-sr select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:#fff;color:var(--ink)}
 .pa-sr details>summary{cursor:pointer;padding:6px 0;color:var(--navy);font-weight:600}
 .pa-sr .pa-sr-info{margin-bottom:4px} .pa-sr .pa-sr-info>summary{list-style:none;display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--line);font-weight:600}
 .pa-sr .pa-sr-info>summary::-webkit-details-marker{display:none}
-.pa-sr .pa-sr-info p{color:var(--muted);font-size:13px;margin:4px 0}
+.pa-sr .pa-sr-info p{color:var(--muted);font-size:.8125rem;margin:4px 0}
 .pa-sr .pa-sr-karten{display:grid;gap:6px;margin-top:6px}
 .pa-sr .pa-sr-karte{border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff}
 .pa-sr .pa-sr-karte p{margin:2px 0;overflow-wrap:anywhere}
-.pa-sr .pa-sr-zahlen{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12.5px}
-.pa-denkt{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:6px;white-space:nowrap}
+.pa-sr .pa-sr-zahlen{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.78125rem}
+.pa-denkt{display:inline-flex;align-items:center;gap:6px;font-size:.78125rem;color:var(--muted);margin-left:6px;white-space:nowrap}
 .pa-denkt.fest{position:fixed;left:50%;bottom:calc(76px + var(--sicher-unten,0px));transform:translateX(-50%);z-index:30;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin:0;box-shadow:var(--schatten)}
 .pa-denkt-punkte{display:inline-block;position:relative;width:16px;height:16px;animation:pa-denkt-dreh 1s linear infinite}
 .pa-denkt-punkte i{position:absolute;width:4px;height:4px;border-radius:50%;background:currentColor}
@@ -608,12 +608,12 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 @keyframes pa-denkt-dreh{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.pa-denkt-punkte{animation:none}}
 /* Unterlagen ziehen (Gesamtplan 2.4) */
-.zieh-geist{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-130%);max-width:70vw;padding:6px 12px;border-radius:10px;background:var(--paper);color:var(--navy);font-size:13px;font-weight:600;border:1px solid var(--teal);box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zieh-geist{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-130%);max-width:70vw;padding:6px 12px;border-radius:10px;background:var(--paper);color:var(--navy);font-size:.8125rem;font-weight:600;border:1px solid var(--teal);box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ereihe .ezeile.gezogen{opacity:.45}
 #akten-ansicht .eknoten.ziel{outline:2px dashed var(--teal);outline-offset:-2px;background:var(--tealsoft)}
 #akte-liste .ezeile{-webkit-touch-callout:none;user-select:none}
 /* Tresor & Sicherung an einem Ort (01.12.2026) */
-.tr-h{margin:14px 2px 6px;font-size:14px;color:var(--navy)}.tr-h:first-of-type{margin-top:4px}.tr-h small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.tr-h{margin:14px 2px 6px;font-size:.875rem;color:var(--navy)}.tr-h:first-of-type{margin-top:4px}.tr-h small{font-weight:400;color:var(--muted);font-size:.75rem;margin-left:6px}
 .wokasten.tresor h3{display:flex;align-items:center;gap:6px}.wokasten.tresor h3 .woeinst{margin-left:auto}
 .rund.tresorknopf svg{color:var(--teal)}
 /* Kopf im geteilten Bildschirm (Klaus 01.12.2026, Bilder vom Tablet): ab 700 px Breite ist neben dem Namen Platz – die Werkzeugknöpfe
@@ -627,27 +627,27 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .kopf .name{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;align-items:center;column-gap:4px;row-gap:1px;overflow:visible}
 .kopf .name strong{grid-column:1/-1;line-height:1.15}
 .kopf .name strong b{font-weight:800}
-.kopf .name .fassung{padding:0 7px;font-size:10.5px;line-height:1.5;justify-self:start}
+.kopf .name .fassung{padding:0 7px;font-size:.65625rem;line-height:1.5;justify-self:start}
 .kopf .name .fassung.fahne,.kopf .name .fassung.pwa-neu{margin-left:0}
-.kopf .name .fassung.pwa-neu{font-size:12px;line-height:1.3}
+.kopf .name .fassung.pwa-neu{font-size:.75rem;line-height:1.3}
 
 /* Einrichten (Klaus 02.12.2026): rot = noch nicht, grün = läuft, grau = nicht nötig. Flache Pillen über dem Suchfeld, seitlich zu schieben. */
 .einr{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;margin-bottom:6px;scrollbar-width:none}
 .einr::-webkit-scrollbar{display:none}
-.einr-k{flex:none;display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 13px;border-radius:999px;font-weight:600;font-size:13px;white-space:nowrap;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+.einr-k{flex:none;display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 13px;border-radius:999px;font-weight:600;font-size:.8125rem;white-space:nowrap;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
  border:1px solid color-mix(in srgb,var(--red) 50%,transparent);color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--paper))}
 .einr-k[data-stand=gruen]{border-color:color-mix(in srgb,#1f7a4d 50%,transparent);color:#1f7a4d;background:color-mix(in srgb,#1f7a4d 10%,var(--paper))}
 .einr-k[data-stand=grau]{border-color:var(--line);color:var(--muted);background:color-mix(in srgb,var(--muted) 8%,var(--paper));font-weight:500}
 .einr-k:disabled{cursor:default}
-.einr-bereit{margin-top:12px;padding:6px 12px;border-radius:999px;display:inline-flex;font-weight:600;font-size:13px;color:#1f7a4d;background:color-mix(in srgb,#1f7a4d 10%,var(--paper))}
+.einr-bereit{margin-top:12px;padding:6px 12px;border-radius:999px;display:inline-flex;font-weight:600;font-size:.8125rem;color:#1f7a4d;background:color-mix(in srgb,#1f7a4d 10%,var(--paper))}
 /* Aktenschrank (Plan 02.12.2026 P4): „Alles Wichtige an einem Ort“ unter dem Suchfeld */
 .ak{background:linear-gradient(180deg,#fff,var(--tealsoft));border:2px solid var(--teal);border-radius:18px;padding:12px;box-shadow:var(--schatten);margin:12px 0 14px}
 .ak-kopf{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.ak-kopf .ak-t{flex:1;min-width:0}.ak-kopf small{display:block;font-size:11px;letter-spacing:.08em;color:var(--teal);font-weight:700}
-.ak-kopf strong{font-size:17px;color:var(--navy)}
-.ak-reihe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ak-kopf .ak-t{flex:1;min-width:0}.ak-kopf small{display:block;font-size:.6875rem;letter-spacing:.08em;color:var(--teal);font-weight:700}
+.ak-kopf strong{font-size:1.0625rem;color:var(--navy)}
+.ak-reihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.125rem),1fr));gap:8px}
 .ak-z{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 22px 8px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:left;color:var(--ink);min-width:0}
-.ak-z b{font-size:13px;line-height:1.2}.ak-z small{font-size:11.5px;color:var(--muted)}.ak-z em{font-style:normal;font-size:19px;font-weight:700;color:var(--navy);min-height:1.2em}
+.ak-z b{font-size:.8125rem;line-height:1.2}.ak-z small{font-size:.71875rem;color:var(--muted)}.ak-z em{font-style:normal;font-size:1.1875rem;font-weight:700;color:var(--navy);min-height:1.2em}
 .ak-z .rot{color:var(--red);font-weight:700}
 .ak-z .ak-pfeil{position:absolute;right:8px;top:8px;font-style:normal;color:var(--muted)}
 .ak-z.auf{border-color:var(--teal);box-shadow:0 0 0 2px var(--tealsoft)}
@@ -656,10 +656,10 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:1
 .ak-termine{max-height:min(60vh,520px);overflow-y:auto;overscroll-behavior:contain}
 .ak-wege{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 @media (max-width:700px){
- .ak-reihe{grid-template-columns:repeat(2,minmax(0,1fr))}
- .ak-reihe .ak-z:last-child{grid-column:span 2}
+ .ak-reihe{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.75rem),1fr))}
+ .ak-reihe .ak-z:last-child{grid-column:1/-1}
  .ak-z{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:6px;padding:7px 22px 7px 10px}
- .ak-z b{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ak-z em{order:2;font-size:16px;min-height:0}.ak-z small{order:3;flex-basis:100%}
+ .ak-z b{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ak-z em{order:2;font-size:1rem;min-height:0}.ak-z small{order:3;flex-basis:100%}
 }
 .ak details.ak-auf{position:relative}
 .ak details.ak-auf:not([open]){margin:0;padding:0;border:0;background:none}
@@ -672,7 +672,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .ziel-ord-vor{box-shadow:-4px 0 0 0 var(--teal)}.ziel-ord-nach{box-shadow:4px 0 0 0 var(--teal)}
 .startbloecke>.ziel-ord-vor{box-shadow:0 -4px 0 0 var(--teal)}.startbloecke>.ziel-ord-nach{box-shadow:0 4px 0 0 var(--teal)}
 #bereiche h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.bsort{font:inherit;font-size:12.5px;font-weight:600;height:26px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.bsort{font:inherit;font-size:.78125rem;font-weight:600;height:26px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
 
 /* P6: kleine Knöpfe in der Überschriften-Reihe von „Wo liegt was?“ */
 .wominis{display:inline-flex;gap:5px;flex-wrap:wrap;margin-left:auto}
@@ -683,7 +683,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .wotitel{font:inherit;color:inherit;font-weight:700}.wotitel:hover{text-decoration:underline}
 .woweg{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;margin:0 2px}
 .woweg i{font-style:normal;color:var(--amber);font-weight:700}
-.woziel{font-size:12.5px;font-weight:700;color:var(--amber);border:1.5px dashed var(--amber);border-radius:99px;padding:2px 9px;background:#fff}
+.woziel{font-size:.78125rem;font-weight:700;color:var(--amber);border:1.5px dashed var(--amber);border-radius:99px;padding:2px 9px;background:#fff}
 
 /* P1: Backup läuft – drei Punkte und Sekunden; Frage im Fenster */
 .backup-lauf{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--tealsoft);color:var(--ink)}
@@ -696,7 +696,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .frage-box p{margin:0 0 8px}
 .blink{animation:blink 1.6s ease-out 1}@keyframes blink{0%{box-shadow:0 0 0 3px rgba(16,124,65,.55)}100%{box-shadow:0 0 0 3px rgba(16,124,65,0)}}
 /* P10: herausgezogene Knöpfe in der Leiste – eigene Farbe (in jeder Farbpalette gleich: weißes Zeichen auf kräftigem Verlauf) */
-.werk-mehr .lfrage{font-weight:800;font-size:18px;color:#fff}
+.werk-mehr .lfrage{font-weight:800;font-size:1.125rem;color:#fff}
 .werk[hidden]{display:none}
 #kopfknoepfe .nurschmal.hat-ueber{position:relative}
 #kopfknoepfe .nurschmal.hat-ueber::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#2bb673;border:1px solid #fff}
@@ -709,24 +709,24 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 
 /* Aktenschrank: Als Nächstes · Zuletzt bearbeitet · Neu (0.9.26, Vorbereitung Punkt 1) – flach, „nicht zu hoch, nicht zu fett“ */
 #ak-felder{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px;min-width:0;max-width:100%}
-.ak-feld-kopf{flex:none;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--teal);text-transform:uppercase}
+.ak-feld-kopf{flex:none;font-size:.6875rem;font-weight:700;letter-spacing:.04em;color:var(--teal);text-transform:uppercase}
 .ak-feld-kopf.neu{color:#7a5200;background:#ffe9a8;border-radius:99px;padding:1px 8px;text-transform:none;letter-spacing:0}
-.ak-leer{color:var(--muted);font-size:12.5px}
+.ak-leer{color:var(--muted);font-size:.78125rem}
 .ak-jetzt{display:flex;min-width:0;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 8px;border-radius:12px;background:#fff;border:1px solid var(--line)}
 .ak-jetzt-reihe{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;order:3}
-.ak-jetzt .ak-alle{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:12px;color:var(--teal);background:none;border:0;padding:0;cursor:pointer}
+.ak-jetzt .ak-alle{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:.75rem;color:var(--teal);background:none;border:0;padding:0;cursor:pointer}
 .ak-jetzt .ak-alle svg{width:14px;height:14px}
 .ak-jetzt-k{display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:baseline;min-width:0;padding:5px 8px;border-radius:10px;border:1px solid var(--line);background:var(--paper,#fff);text-align:left;color:var(--ink);cursor:pointer}
-.ak-jetzt-k b{font-size:12.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.ak-jetzt-k small{grid-column:1/-1;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ak-marke{font-size:10.5px;font-weight:700;border-radius:99px;padding:0 6px;background:#eef3f7;color:#355}
+.ak-jetzt-k b{font-size:.78125rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ak-jetzt-k small{grid-column:1/-1;font-size:.6875rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ak-marke{font-size:.65625rem;font-weight:700;border-radius:99px;padding:0 6px;background:#eef3f7;color:#355}
 .ak-marke.m-overdue{background:#fde2e1;color:#a32020}.ak-marke.m-today{background:#ffe9a8;color:#7a5200}.ak-marke.m-dueSoon{background:#e2f1ff;color:#1d5b8f}
-.ak-feld{display:flex;min-width:0;align-items:center;gap:8px;width:100%;padding:6px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13px;text-align:left;color:var(--ink);min-height:34px}
+.ak-feld{display:flex;min-width:0;align-items:center;gap:8px;width:100%;padding:6px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:.8125rem;text-align:left;color:var(--ink);min-height:34px}
 .ak-feld .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ak-feld.leer{background:color-mix(in srgb,#fff 60%,transparent)}
 @media (max-width:700px){ .ak-jetzt-reihe{grid-template-columns:1fr} }
 /* Ähnlich wie … in der Akte (0.9.26, Punkt 12/12a) – an der Zeile im Eingang und im Fenster „Ordner in die Akte legen“ */
-.eaehnlich{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px 8px;padding:5px 8px;border-radius:10px;background:#fff6d8;border:1px solid #f0d27a;font-size:12.5px}
+.eaehnlich{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px 8px;padding:5px 8px;border-radius:10px;background:#fff6d8;border:1px solid #f0d27a;font-size:.78125rem}
 .eaehnlich .mitte{flex:1 1 200px;min-width:0}
 .ordaehnlich{color:#7a5200}
 .ordaehnlich .knopf,.ordzeile .knopf.klein{margin-left:4px}
@@ -746,7 +746,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
  .werkleiste{gap:10px}
  .werk .werk-kreis{width:36px;height:36px}
  .werk .werk-kreis .icon{width:19px;height:19px}
- .werk .werk-wort{display:block;font-size:10.5px;line-height:1.15;font-weight:600;white-space:nowrap;color:var(--navy);letter-spacing:-.1px}
+ .werk .werk-wort{display:block;font-size:.65625rem;line-height:1.15;font-weight:600;white-space:nowrap;color:var(--navy);letter-spacing:-.1px}
 }
 @media (min-width:1000px){
  .nav{top:var(--kopfh,calc(75px + var(--sicher-oben,0px)));height:calc(100vh - var(--kopfh,calc(75px + var(--sicher-oben,0px))))}
@@ -762,12 +762,12 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 /* Menü aller Knöpfe: unter dem Kopf (die Leiste bleibt zu sehen und nimmt Gezogenes an), Kacheln mit Wort; bunt = in der Leiste, grau = nicht. */
 .menue.leistenmenue{top:var(--kopfh,56px)}
 .menue.leistenmenue>div{top:6px;width:min(440px,calc(100vw - 20px));padding:8px 8px 10px}
-.leistenmenue .lm-kopf{display:flex;align-items:center;gap:8px;padding:2px 4px 6px;font-size:12px;color:var(--muted)}
+.leistenmenue .lm-kopf{display:flex;align-items:center;gap:8px;padding:2px 4px 6px;font-size:.75rem;color:var(--muted)}
 .leistenmenue .lm-kopf span{flex:1}
 .leistenmenue .lm-kopf .lm-zu{width:30px;height:30px;padding:0;display:grid;place-items:center;flex:none}
 .leistenmenue .lm-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
 .leistenmenue .lm-ueber{background:#eef1f4;border-radius:14px;padding:6px;margin-bottom:6px}
-.leistenmenue button.lm-k{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:auto;min-width:0;padding:6px 2px;border-radius:12px;font-size:11.5px;text-align:center;line-height:1.15}
+.leistenmenue button.lm-k{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:auto;min-width:0;padding:6px 2px;border-radius:12px;font-size:.71875rem;text-align:center;line-height:1.15}
 .leistenmenue .lm-kreis{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(150deg,var(--a,#1aa59d),var(--b,#0b5a66));box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 .leistenmenue .lm-kreis.farbe{background:conic-gradient(#e2596b,#f0b93a,#2bb673,#2b8fe0,#9a7bd6,#e2596b)}
 .leistenmenue .lm-k.aus .lm-kreis{background:#cfd6dd;color:#5d6873;box-shadow:none}
@@ -775,7 +775,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .leistenmenue .lm-wort{display:block;max-width:100%;overflow:hidden;overflow-wrap:normal;hyphens:manual}.leistenmenue .lm-wort.lm-eng{white-space:nowrap;text-overflow:ellipsis}
 .leistenmenue .lm-k.gezogen-ord{opacity:.55}
 .leistenmenue .lm-unten{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
-.leistenmenue .lm-unten button{width:auto;flex:1 1 auto;padding:8px 10px;font-size:13px}
+.leistenmenue .lm-unten button{width:auto;flex:1 1 auto;padding:8px 10px;font-size:.8125rem}
 @media (max-width:699.98px){
  .menue.leistenmenue>div{top:4px;left:4px;right:4px;bottom:4px;width:auto;max-height:none;border-radius:20px}
  .leistenmenue .lm-raster{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -784,23 +784,23 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 /* Handy dichter (Klaus 03.12.2026, Bild vom Tablet: „fürs Handy Schrift und Button nicht so riesig – da sollen mehr rein als zwei Mietverträge“).
    Unter 700 px: Zeilen der Listen (Eingang, Unterlagen, Akten), Knöpfe an der Zeile, Hinweis „ähnlich wie …“ und Überschrift kleiner. */
 @media (max-width:699.98px){
- .titel{font-size:20px}
- .titel.mitki .kileiste .knopf{min-height:26px;padding:2px 9px;font-size:12px}
+ .titel{font-size:1.25rem}
+ .titel.mitki .kileiste .knopf{min-height:26px;padding:2px 9px;font-size:.75rem}
  .zeile{gap:8px;padding:6px 8px}
- .zeile strong{font-size:13px;line-height:1.25}
- .zeile small{font-size:11px;line-height:1.25}
- .art{width:28px;height:28px;border-radius:8px;font-size:8px}
+ .zeile strong{font-size:.8125rem;line-height:1.25}
+ .zeile small{font-size:.6875rem;line-height:1.25}
+ .art{width:28px;height:28px;border-radius:8px;font-size:.5rem}
  .ezeilemit{gap:0;padding-right:4px}
  .ezeilemit>.rund{width:26px;height:26px}.ezeilemit>.rund .icon{width:14px;height:14px}
- .enr{font-size:10px}
- .eaehnlich{gap:4px;margin:0 0 4px 6px;padding:3px 6px;font-size:11.5px;line-height:1.3}
+ .enr{font-size:.625rem}
+ .eaehnlich{gap:4px;margin:0 0 4px 6px;padding:3px 6px;font-size:.71875rem;line-height:1.3}
  .eaehnlich .mitte{flex-basis:140px}
- .eaehnlich .knopf.klein{min-height:24px;padding:1px 9px;font-size:11.5px}
+ .eaehnlich .knopf.klein{min-height:24px;padding:1px 9px;font-size:.71875rem}
  .eaehnlich .rund{width:24px;height:24px}
  .esteckbrief,.estift{margin:2px 6px 8px;padding:8px 10px}
- .esteckbrief h4{font-size:14px}
- .esteckbrief .ekurz{font-size:12px}
- .esteckbrief .angaben{font-size:12.5px;gap:3px 10px}
+ .esteckbrief h4{font-size:.875rem}
+ .esteckbrief .ekurz{font-size:.75rem}
+ .esteckbrief .angaben{font-size:.78125rem;gap:3px 10px}
 }
 
 /* Ziehen (03.12.2026): Leiste ohne langes Drücken – der Finger schiebt, die Seite rollt dort nicht; die Kopie wandert mit. */
@@ -821,34 +821,34 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .doppelt-kopf{font-size:.9rem;margin:4px 0 8px}
 /* ⓘ (Ein Arbeitsplatz 04.12.2026): Erklärung hinter dem i im Kreis, ohne Kasten */
 .pa-info{display:inline-block;vertical-align:middle;margin-left:6px;font-weight:400}
-.pa-info>summary{list-style:none;cursor:pointer;display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.pa-info>summary{list-style:none;cursor:pointer;display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid var(--line);font-size:.8125rem;font-weight:600;color:var(--muted)}
 .pa-info>summary::-webkit-details-marker{display:none}
 .pa-info[open]{display:block;margin:4px 0 0}
-.pa-info p{color:var(--muted);font-size:13px;margin:4px 0;white-space:normal}
+.pa-info p{color:var(--muted);font-size:.8125rem;margin:4px 0;white-space:normal}
 /* Auto-Backup ging nicht (0.9.36, Familienakte 2.28.101): eine Meldung mit „Ordner neu wählen“, bleibt stehen bis weggetippt */
-.kopie-meldung{position:fixed;left:50%;width:max-content;transform:translateX(-50%);bottom:calc(140px + var(--sicher-unten,0px));z-index:61;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--paper);color:var(--ink);border:1px solid var(--red);border-radius:14px;padding:8px 10px;font-size:13.5px;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.kopie-meldung{position:fixed;left:50%;width:max-content;transform:translateX(-50%);bottom:calc(140px + var(--sicher-unten,0px));z-index:61;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--paper);color:var(--ink);border:1px solid var(--red);border-radius:14px;padding:8px 10px;font-size:.84375rem;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .kopie-meldung .rund{width:30px;height:30px}
 #pdf-rest{width:max-content}#pdf-rest span{flex:1 1 200px}
 
 /* „Tresor & Sicherung“ einfach (0.9.37): eine Karte, Ampel-Satz, zwei Orte, zwei Knöpfe; „Mehr Möglichkeiten“ zu */
 .sich-karte{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--paper);margin:4px 0 12px}
-.sich-ampel{margin:0 0 8px;font-weight:600;font-size:15px}
+.sich-ampel{margin:0 0 8px;font-weight:600;font-size:.9375rem}
 .sich-ampel.s-gut{color:var(--teal)}.sich-ampel.s-rot{color:var(--red)}.sich-ampel.s-hinweis,.sich-ampel.s-leer{color:var(--amber)}
-.sich-orte{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:13.5px}
+.sich-orte{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:.84375rem}
 .sich-orte dt{color:var(--muted)}.sich-orte dd{margin:0;overflow-wrap:anywhere}
-.sich-mehr{margin-top:12px}.sich-mehr>summary{cursor:pointer;color:var(--muted);font-size:13.5px;padding:6px 0}
+.sich-mehr{margin-top:12px}.sich-mehr>summary{cursor:pointer;color:var(--muted);font-size:.84375rem;padding:6px 0}
 .knopf.beheben{outline:3px solid var(--amber);outline-offset:2px}
-.beheben-satz{font-size:13px;color:var(--amber);align-self:center}
+.beheben-satz{font-size:.8125rem;color:var(--amber);align-self:center}
 @media (max-width:520px){.sich-orte{grid-template-columns:1fr;gap:0 0}.sich-orte dd{margin-bottom:6px}}
 
 /* Steuermappe (08.12.2026, Bausitzung H): jede Zeile einzeilig mit „…“ (Klaus: Texte nie über den Rand, keine zusätzlichen Zeilen). */
 .fenster.steuermappe{max-width:760px}
 .sm-flach{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.sm-kopf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.sm-kopf .sm-stand{color:var(--muted);font-size:13px}
+.sm-kopf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.sm-kopf .sm-stand{color:var(--muted);font-size:.8125rem}
 .sm-chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.sm-chips .chip.an{background:#fff4cc;border-color:#c9a227;color:#5c4704}
 .sm-kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .sm-kachel{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;width:auto;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
-.sm-kachel b,.sm-kachel small{max-width:100%}.sm-kachel small{color:var(--muted);font-size:11.5px}.sm-kachel .sm-zahl{font-weight:600;font-size:13px;margin-top:2px}
+.sm-kachel b,.sm-kachel small{max-width:100%}.sm-kachel small{color:var(--muted);font-size:.71875rem}.sm-kachel .sm-zahl{font-weight:600;font-size:.8125rem;margin-top:2px}
 .sm-kachel.voll{border-color:#2bb673}.sm-kachel.fehlt{border-color:#e0a23c}.sm-kachel.elster{border-style:dashed}.sm-kachel.auf{box-shadow:0 0 0 2px #c9a227}
 .sm-zeile{display:flex;align-items:center;gap:6px;min-width:0}.sm-zeile .mitte{flex:1;min-width:0}.sm-zeile .knopf{flex:none}
 .sm-offen h2{display:flex;align-items:center;gap:6px}
@@ -857,7 +857,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 
 /* Stapel prüfen (0.9.44): Rahmen über allem (durchsichtig, das Fenster kommt aus der Familienakte); Leiste mit dem Stand im Hintergrund */
 .stapelrahmen{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:transparent}
-.stapelleiste{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sicher-unten,0px));z-index:35;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);padding:6px 8px 6px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.stapelleiste{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sicher-unten,0px));z-index:35;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);padding:6px 8px 6px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:.8125rem;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .stapelleiste span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Feste Regel „Knopf antwortet sofort“ (Runde 2.28.124, wie FA #419; Baustein knopf-antwort.ts des FA-Klons, angebunden in tresor.js):
@@ -874,24 +874,24 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 @media (prefers-reduced-motion: reduce) { :is(button, a.icon-button, [role="button"])[data-arbeitet]::after { animation-duration: 2.4s; } }
 
 /* Vorbild-Zeile (2.28.131, FA #444): eine Zeile unten, links vom ✦; „Einzeln ansehen“ klappt die Liste darunter auf (rollt in sich). */
-.vbz{position:fixed;left:12px;right:76px;bottom:calc(12px + var(--sicher-unten,0px));z-index:36;max-width:760px;margin:0 auto;padding:8px 8px 8px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.22);max-height:60vh;overflow:auto}
+.vbz{position:fixed;left:12px;right:76px;bottom:calc(12px + var(--sicher-unten,0px));z-index:36;max-width:760px;margin:0 auto;padding:8px 8px 8px 14px;border-radius:12px;background:#0f2f49;color:#fff;font-size:.8125rem;box-shadow:0 4px 16px rgba(0,0,0,.22);max-height:60vh;overflow:auto}
 .vbz-kopf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .vbz-satz{flex:1 1 220px;min-width:0}
 .vbz-satz small{opacity:.8}
-.vbz .knopf.klein{min-height:30px;padding:4px 10px;font-size:13px}
+.vbz .knopf.klein{min-height:30px;padding:4px 10px;font-size:.8125rem}
 .vbz .rund.geist{color:#fff}
 .vbz-liste{margin-top:8px;background:#fff;color:var(--text,#1d2733);border-radius:10px;padding:6px}
 .vbz-liste .ordzeile{padding:4px 6px}
 .vbz-liste .reihe{padding:6px}
 /* Auswahl in „Deine Unterlagen“ (0.9.54) */
 .ewahl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 2px 6px}
-.ewahl-alle{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--rand,#cfd8e3);border-radius:8px;background:#fff;font:inherit;font-size:13px;cursor:pointer}
-.ewahl-box{display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid #5b6b7d;border-radius:4px;font-size:12px;line-height:1}
+.ewahl-alle{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--rand,#cfd8e3);border-radius:8px;background:#fff;font:inherit;font-size:.8125rem;cursor:pointer}
+.ewahl-box{display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid #5b6b7d;border-radius:4px;font-size:.75rem;line-height:1}
 .ewahl-alle[aria-checked=true] .ewahl-box,.ewahl-alle[aria-checked=mixed] .ewahl-box{background:#1f6f43;border-color:#1f6f43;color:#fff}
 .ewahl-zeile{display:flex;align-items:flex-start;gap:6px}.ewahl-zeile>.haken{margin-top:12px;flex:none}.ewahl-zeile>:not(.haken){flex:1;min-width:0}
 [aria-disabled=true].knopf{opacity:.55;border-style:dashed}
-.marke{display:inline-block;padding:0 6px;border-radius:6px;background:#e3f1e8;color:#1f6f43;font-size:11px;font-weight:600;line-height:18px}
-.stbzeile .zahlendreher{flex-basis:100%;font-size:12px;font-style:normal;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:2px 8px}
+.marke{display:inline-block;padding:0 6px;border-radius:6px;background:#e3f1e8;color:#1f6f43;font-size:.6875rem;font-weight:600;line-height:18px}
+.stbzeile .zahlendreher{flex-basis:100%;font-size:.75rem;font-style:normal;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:2px 8px}
 /* Griff greifbar (0.9.54, wie FA 2.28.131): größer nur bei Maus/Stift in der Nähe oder beim Berühren; die Fangzone ist keine Fläche (app.js). */
 .seitenleiste:not(.unten):not(.zieht) .seitenleiste-griff[data-nah],.seitenleiste:not(.unten):not(.zieht) .seitenleiste-griff[data-fasst]{width:27px;height:114px}
 .seitenleiste.unten:not(.zieht) .seitenleiste-griff[data-nah],.seitenleiste.unten:not(.zieht) .seitenleiste-griff[data-fasst]{width:114px;height:27px}
@@ -922,24 +922,24 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .stapelrahmen{height:calc(100% - var(--sicher-unten))}
 #main::after{height:calc(7.25rem + var(--sicher-unten))}
 /* 0.9.58 Angefangene Eingabe: eine schmale Zeile über der Startseite */
-.angefangen{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 6px 3px 12px;margin:0 0 8px;font-size:13px}
+.angefangen{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 6px 3px 12px;margin:0 0 8px;font-size:.8125rem}
 .angefangen .knopf.klein,.angefangen .rund.klein{min-height:28px;height:28px;flex:none}.angefangen .rund.klein{width:28px}
 .angefangen span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 0.9.58 (Probe rahmen.cjs, auf main rot seit dem breiteren „Sortieren“ von 0.9.54): schmal bricht die Zeile um, statt links über die Kante zu ragen */
 @media(max-width:699px){.ekopf .sortzeile{flex:1 1 auto}}
 /* Einstellungen als eine Liste (0.9.59): Zeile 36 px, Zustand rechts, keine Kästen. */
 .einst-liste{display:flex;flex-direction:column}
-.ez{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:4px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.ez{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:4px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.875rem;text-align:left;cursor:pointer}
 .ez:last-child{border-bottom:0}
 .ez:hover{background:color-mix(in srgb,var(--akz) 7%,transparent)}
 .ez>.icon{width:18px;height:18px;flex:none;color:var(--akz)}
 .ez>.icon:last-child{width:14px;height:14px;color:var(--muted)}
 .ez-t{flex:0 0 auto;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ez-z{flex:0 1 auto;margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
+.ez-z{flex:0 1 auto;margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.78125rem;color:var(--muted)}
 .ez-z[data-stand=rot]{color:#b3261e;font-weight:600}
 .ez-z[data-stand=gruen]{color:#1f7a4d}
 .ez[role=switch] .ez-z{margin-right:24px}
-.einst-zur{display:inline-flex;align-items:center;gap:4px;min-height:28px;margin:0 0 4px -4px;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--akz);font:inherit;font-size:13px;cursor:pointer}
+.einst-zur{display:inline-flex;align-items:center;gap:4px;min-height:28px;margin:0 0 4px -4px;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--akz);font:inherit;font-size:.8125rem;cursor:pointer}
 .einst-zur .icon{width:14px;height:14px}
 
 /* 0.9.61 Seitlich frei (Fund von Klaus' Handy an Workflow PDF Pro): quer am Handy steht die Drei-Tasten-Leiste rechts oder links und liegt ab Ziel-SDK 36 über der
@@ -961,28 +961,28 @@ body{padding-left:var(--sicher-links);padding-right:var(--sicher-rechts)}
 #stapelleiste~#leseleiste,#leseleiste:has(~#stapelleiste){bottom:calc(60px + var(--sicher-unten))}
 #leseleiste{width:max-content}#leseleiste .knopf{flex:none}
 #leseleiste.fertig span{white-space:normal}
-.felder label.lesewahl{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px}.felder label.lesewahl .haken{flex:none;width:20px;margin:0}
+.felder label.lesewahl{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:.875rem}.felder label.lesewahl .haken{flex:none;width:20px;margin:0}
 /* Rückfrage bei Text in einer anderen Sprache (0.9.64): über allem, auch über dem Co-Piloten (10050) */
-#fremdfrage{z-index:10060}#fremdfrage p{margin:0 0 10px;line-height:1.45}#fremdfrage .ff-was{font-size:13px}#fremdfrage pre{margin:4px 0 14px;max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 inherit;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#fremdfrage{z-index:10060}#fremdfrage p{margin:0 0 10px;line-height:1.45}#fremdfrage .ff-was{font-size:.8125rem}#fremdfrage pre{margin:4px 0 14px;max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:.8125rem/1.45 inherit;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 #fremdfrage .reihe{flex-wrap:wrap}#fremdfrage mark{background:#ffe9a8;color:inherit;border-radius:4px;padding:1px 2px}
 
 /* ---------- Übergabe: neue Akten vorher nennen, danach sagen, wo die Dateien liegen (0.9.69) ---------- */
-.ord-akten{margin:0 0 8px;font-size:13px;line-height:1.45}.ord-link{border:0;background:none;padding:6px 2px;color:var(--navy);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
-[data-ord-aktenliste]{max-height:min(34vh,260px);overflow:auto;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:2px 10px}[data-ord-aktenliste] label{display:flex;align-items:center;gap:8px;min-height:40px}[data-ord-aktenliste] strong{display:block;font-weight:600;font-size:13px}[data-ord-aktenliste] small{color:var(--muted)}
+.ord-akten{margin:0 0 8px;font-size:.8125rem;line-height:1.45}.ord-link{border:0;background:none;padding:6px 2px;color:var(--navy);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+[data-ord-aktenliste]{max-height:min(34vh,260px);overflow:auto;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:2px 10px}[data-ord-aktenliste] label{display:flex;align-items:center;gap:8px;min-height:40px}[data-ord-aktenliste] strong{display:block;font-weight:600;font-size:.8125rem}[data-ord-aktenliste] small{color:var(--muted)}
 #ord-fertig,#ord-lauf,#sich-lauf.kopie-meldung{border-color:var(--line)}#ord-fertig{flex-wrap:wrap;justify-content:flex-start;max-width:min(760px,calc(100vw - 32px));max-height:min(56vh,460px);overflow:auto}#ord-fertig>b{white-space:nowrap}#ord-fertig>.rund{flex:none}.ordf-wo{display:flex;gap:6px;overflow-x:auto;min-width:0;flex:1 1 0}.ordf-wo .knopf{white-space:nowrap;flex:none}
 body:has(#fensterort:not(:empty)) #ord-fertig,body:has(#menueort:not(:empty)) #ord-fertig,body:has(#vollbild) #ord-fertig,body:has(#fensterort:not(:empty)) #ord-lauf{display:none!important} /* liegt nie auf den Knöpfen eines Fensters */
 body:has(#ord-fertig) .toast{bottom:calc(152px + var(--ordf-h,62px) + var(--sicher-unten));width:max-content;max-width:calc(100vw - 32px)} /* über der Meldung, nicht darunter */
-.ordf-mehr,#ord-fertig>#sich-lauf{flex:1 0 100%;font-size:13px;line-height:1.45;overflow-wrap:anywhere}.ordf-mehr p{margin:4px 0 0}.ordf-mehr details{margin-top:4px}.ordf-mehr summary{cursor:pointer;padding:4px 0}.ordf-mehr ul{margin:2px 0 0;padding-left:18px}
-.sich-karte>#sich-lauf{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:13.5px;line-height:1.45}.sich-karte>#sich-lauf small,#ord-fertig>#sich-lauf small{color:var(--muted)}.sich-geraet{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.ordf-mehr,#ord-fertig>#sich-lauf{flex:1 0 100%;font-size:.8125rem;line-height:1.45;overflow-wrap:anywhere}.ordf-mehr p{margin:4px 0 0}.ordf-mehr details{margin-top:4px}.ordf-mehr summary{cursor:pointer;padding:4px 0}.ordf-mehr ul{margin:2px 0 0;padding-left:18px}
+.sich-karte>#sich-lauf{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:.84375rem;line-height:1.45}.sich-karte>#sich-lauf small,#ord-fertig>#sich-lauf small{color:var(--muted)}.sich-geraet{margin:8px 0 0;font-size:.8125rem;color:var(--muted)}
 .sich-rad{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sich-dreh 1s linear infinite;vertical-align:-1px}@keyframes sich-dreh{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.sich-rad{animation-duration:4s}}
 .sich-karte>#sich-lauf [data-sich-nochmal]{display:none}#sich-lauf[data-stand=gut] span{color:var(--teal);font-weight:600}#sich-lauf[data-stand=offen] b{color:var(--red)}#ord-fertig>#sich-lauf{border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
 #sich-lauf.kopie-meldung{bottom:calc(140px + var(--sicher-unten))}body:has(#fensterort:not(:empty)) #sich-lauf.kopie-meldung{bottom:calc(10px + var(--sicher-unten))}
 @media(max-width:639px){#ord-fertig{display:grid;grid-template-columns:minmax(0,1fr) auto;width:calc(100vw - 24px);bottom:calc(142px + var(--sicher-unten))}#ord-fertig .ordf-wo{grid-column:1/-1;grid-row:2;padding-bottom:2px}.ordf-mehr,#ord-fertig>#sich-lauf{grid-column:1/-1}}
 /* wer anderswo tippt: nur noch ein schmaler Streifen unten links, verdeckt nichts */
-.ordf-auf{display:none}#ord-fertig.klein{display:flex;flex-wrap:nowrap;width:auto;left:12px;transform:none;bottom:calc(12px + var(--sicher-unten));padding:2px 6px 2px 12px;max-width:calc(100vw - 110px);overflow:hidden}#ord-fertig.klein>b{font-size:0}#ord-fertig.klein>b::before{content:attr(data-kurz);font-size:13px}#ord-fertig.klein .ordf-auf{display:inline;white-space:nowrap}#ord-fertig.klein .ordf-wo,#ord-fertig.klein .ordf-mehr,#ord-fertig.klein>#sich-lauf{display:none}
+.ordf-auf{display:none}#ord-fertig.klein{display:flex;flex-wrap:nowrap;width:auto;left:12px;transform:none;bottom:calc(12px + var(--sicher-unten));padding:2px 6px 2px 12px;max-width:calc(100vw - 110px);overflow:hidden}#ord-fertig.klein>b{font-size:0}#ord-fertig.klein>b::before{content:attr(data-kurz);font-size:.8125rem}#ord-fertig.klein .ordf-auf{display:inline;white-space:nowrap}#ord-fertig.klein .ordf-wo,#ord-fertig.klein .ordf-mehr,#ord-fertig.klein>#sich-lauf{display:none}
 /* ---------- Ablegen (0.9.70): Fortschritt und Knöpfe immer zu sehen, nur die Liste rollt ---------- */
 .ord-fuss{position:sticky;bottom:calc(-18px - var(--sicher-unten));z-index:3;background:#f8fafd;margin:0 -16px;padding:6px 16px calc(12px + var(--sicher-unten));border-top:1px solid var(--line)}
-.ord-lauf p{margin:6px 0 2px;font-weight:600;font-size:15px}.ord-balken{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px}.ord-balken i{display:block;height:100%;width:0;background:var(--teal);border-radius:6px;transition:width .3s}
+.ord-lauf p{margin:6px 0 2px;font-weight:600;font-size:.9375rem}.ord-balken{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px}.ord-balken i{display:block;height:100%;width:0;background:var(--teal);border-radius:6px;transition:width .3s}
 form.laeuft .ord-kopf .ord-alle,form.laeuft .ordakte{opacity:.5}form.laeuft .ordzeile{opacity:.6}form.laeuft .ordzeile.liegt{opacity:1}form.laeuft .ordzeile.liegt strong::before{content:"✓ ";color:var(--teal)}form.laeuft .ordzeile.blieb{opacity:1}form.laeuft .ordzeile.blieb strong::before{content:"! ";color:var(--red)}
 form.laeuft #ord-stand{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}form.laeuft [data-ord-legen]:disabled{opacity:.85}
 form.nur-offene .ordzeile:has(input[name=d]:checked),form.nur-offene .ordzeile:has(input[name=d]:disabled){display:none}
@@ -993,17 +993,17 @@ html.pa-arbeitet,html.pa-arbeitet *{cursor:progress!important}
 .logoknopf,.kopf .name{position:relative}
 .pa-arbeitet-ring{position:absolute;inset:-3px;display:none;border-radius:50%;border:4px solid #cfe0ea;border-top-color:var(--navy);pointer-events:none;animation:pa-arbeitet-dreh 1s steps(16) infinite;will-change:transform}
 body:has(#pa-arbeitet.an) .pa-arbeitet-ring{display:block}
-.pa-arbeitet-zeichen{position:absolute;left:0;bottom:0;z-index:2;display:none;max-width:100%;overflow:hidden;padding:0 8px;border-radius:99px;background:#fff;color:var(--navy);font-size:13px;font-weight:600;line-height:20px;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+.pa-arbeitet-zeichen{position:absolute;left:0;bottom:0;z-index:2;display:none;max-width:100%;overflow:hidden;padding:0 8px;border-radius:99px;background:#fff;color:var(--navy);font-size:.8125rem;font-weight:600;line-height:20px;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
 .pa-arbeitet-zeichen.an{display:block} html.pa-fragt .pa-arbeitet-zeichen,html.pa-fragt .pa-arbeitet-ring{display:none!important} html.pa-fragt,html.pa-fragt *{cursor:auto!important}
 @keyframes pa-arbeitet-dreh{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.pa-arbeitet-ring{animation-duration:3s}}
 
 /* Pro-Tresor, was da liegt (0.9.69) */
-.tresor-lage .zeile{flex-wrap:wrap;cursor:default}.tresor-lage .mitte{flex:1 1 190px}.tresor-lage strong,.tresor-lage small{white-space:normal}.tresor-lage .warn{color:var(--red)}.tr-kennung{font-weight:400;font-size:12px;color:var(--muted)}
+.tresor-lage .zeile{flex-wrap:wrap;cursor:default}.tresor-lage .mitte{flex:1 1 190px}.tresor-lage strong,.tresor-lage small{white-space:normal}.tresor-lage .warn{color:var(--red)}.tr-kennung{font-weight:400;font-size:.75rem;color:var(--muted)}
 
 /* Mehrere Fristen am selben Tag (0.9.69) */
-.gleicher-tag{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 6px 6px 12px;margin:0 0 8px;font-size:13px;line-height:1.4;background:#fff7e0;border:1px solid #ecd9a0;border-radius:12px}.gleicher-tag>span{flex:1 1 220px}.gleicher-tag .rund.klein{width:28px;height:28px;min-height:28px}.gleicher-tag .knopf.klein{min-height:28px}.gleicher-tag ul{flex:1 0 100%;margin:2px 0 4px;padding-left:18px;max-height:180px;overflow:auto}
+.gleicher-tag{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 6px 6px 12px;margin:0 0 8px;font-size:.8125rem;line-height:1.4;background:#fff7e0;border:1px solid #ecd9a0;border-radius:12px}.gleicher-tag>span{flex:1 1 220px}.gleicher-tag .rund.klein{width:28px;height:28px;min-height:28px}.gleicher-tag .knopf.klein{min-height:28px}.gleicher-tag ul{flex:1 0 100%;margin:2px 0 4px;padding-left:18px;max-height:180px;overflow:auto}
 .ak-marke.m-termin{background:#ece7f8;color:#5b3aa6}
-.briefe-holen{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:10px 0 12px}.briefe-holen small{font-size:13px;color:var(--muted)}
+.briefe-holen{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:10px 0 12px}.briefe-holen small{font-size:.8125rem;color:var(--muted)}
 body:has([data-einmal]) .cp-stern,body:has([data-tresor-lage]) .cp-stern,body:has([data-privat]) .cp-stern{display:none} /* sonst liegt ✦ am Handy auf dem Text */
 .sich-karte .warn{color:var(--red);font-weight:600}.fenster .blatt+.reihe+.sich-karte{margin-top:12px}body:has(#notfall) .cp-stern{display:none} /* der Knopf der KI liegt nie auf dem Notfallschlüssel */
 .zeile small.stelle{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -1026,7 +1026,7 @@ body:has(#fensterort:not(:empty)) #tresor-befund,body:has(#menueort:not(:empty))
 @media(max-width:639px){#tresor-befund{grid-template-columns:minmax(0,1fr) auto}#tresor-befund>.rund{grid-column:2;grid-row:1}#tresor-befund>.knopf{grid-column:1/-1;justify-self:start}}
 /* Akten wie im Explorer (0.9.72, akten.js): Person › Bereich › Art, „Eigene Mappen“ getrennt; Ziehen, Menü am Zeiger, Seiten ordnen */
 #akten-ansicht .eknoten,#akten-ansicht .eknoten.unter,#akten-ansicht .eknoten:not(.alle){padding-left:6px}
-.emappen{margin-top:4px!important}.emappen>small{display:block;padding:4px 6px 0;font-size:11.5px;font-weight:600;color:var(--muted)}.emappen::before{display:none}
+.emappen{margin-top:4px!important}.emappen>small{display:block;padding:4px 6px 0;font-size:.71875rem;font-weight:600;color:var(--muted)}.emappen::before{display:none}
 .emappen>ul{margin-left:0!important;padding-left:0!important;border:0!important}.emappen>ul>li::before{display:none}
 .eknoten.ziel{outline:2px dashed var(--teal)!important;outline-offset:-2px;background:var(--tealsoft)!important}
 body.zieht-datei{cursor:grabbing;user-select:none}body.zieht-datei .ezeile,body.zieht-datei .eknoten{cursor:grabbing}
@@ -1037,22 +1037,27 @@ body.zieht-datei{cursor:grabbing;user-select:none}body.zieht-datei .ezeile,body.
 .sreihe{align-items:center}.sreihe .luecke{flex:1}
 .sgitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:10px;max-height:min(68vh,760px);max-height:min(68svh,760px);overflow-y:auto;overscroll-behavior:contain;padding:4px}
 .skarte{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:grab;touch-action:pan-y;user-select:none;-webkit-touch-callout:none;position:relative}
-.skarte:focus-visible{outline:2px solid var(--teal)}.skarte.neu{background:var(--tealsoft)}.skarte small{font-size:12px;color:var(--muted)}
+.skarte:focus-visible{outline:2px solid var(--teal)}.skarte.neu{background:var(--tealsoft)}.skarte small{font-size:.75rem;color:var(--muted)}
 .sbild{display:grid;place-items:center;width:100%;aspect-ratio:1/1.42;overflow:hidden}.sbild canvas{max-width:100%;max-height:100%;box-shadow:0 0 0 1px var(--line);pointer-events:none}
 .skarte[data-zf-einfuegen=vor]{box-shadow:-4px 0 0 0 var(--teal)}.skarte[data-zf-einfuegen=nach]{box-shadow:4px 0 0 0 var(--teal)}
-.fbilder{display:flex;gap:8px;flex:none}.fbilder>span{display:flex;flex-direction:column;align-items:center;gap:2px}.fbilder i{display:grid;place-items:center;width:44px;height:62px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line)}.fbilder canvas{max-width:100%;max-height:100%}.fbilder small{font-size:11px}
+.fbilder{display:flex;gap:8px;flex:none}.fbilder>span{display:flex;flex-direction:column;align-items:center;gap:2px}.fbilder i{display:grid;place-items:center;width:44px;height:62px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line)}.fbilder canvas{max-width:100%;max-height:100%}.fbilder small{font-size:.6875rem}
 @media(max-width:600px){.sgitter{grid-template-columns:repeat(3,minmax(0,1fr))}.zieh-geist{max-width:80vw}}
-.zf-geist{position:fixed;z-index:9999;pointer-events:none;padding:6px 12px;border-radius:10px;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.zf-geist{position:fixed;z-index:9999;pointer-events:none;padding:6px 12px;border-radius:10px;color:#fff;font-size:.8125rem;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 /* Die Meldung unten verdeckt nichts, was man nicht darüber rollen könnte */
 html:has(#vorbild-zeile){scroll-padding-bottom:76px}body:has(#vorbild-zeile) main{padding-bottom:84px}
 /* Drei Punkte, die sich drehen: die App arbeitet (0.9.80). Nur Drehung und Durchsichtigkeit, damit sie auch weiterlaufen, während das Gerät rechnet. */
-.fk-arbeit{display:flex;align-items:center;gap:7px;flex:0 1 auto;min-width:0;font-size:13px;font-weight:600;line-height:20px;white-space:nowrap;color:inherit}.fk-arbeit[hidden]{display:none}.fk-arbeit>span{overflow:hidden;text-overflow:ellipsis}
+.fk-arbeit{display:flex;align-items:center;gap:7px;flex:0 1 auto;min-width:0;font-size:.8125rem;font-weight:600;line-height:20px;white-space:nowrap;color:inherit}.fk-arbeit[hidden]{display:none}.fk-arbeit>span{overflow:hidden;text-overflow:ellipsis}
 .drei{position:relative;flex:none;width:18px;height:18px;animation:pa-arbeitet-dreh 1.1s linear infinite;will-change:transform}
 .drei b{position:absolute;left:50%;top:50%;width:5.5px;height:5.5px;margin:-2.75px;border-radius:50%;background:currentColor}.drei b:nth-child(1){transform:rotate(0) translateY(-6px)}.drei b:nth-child(2){transform:rotate(120deg) translateY(-6px);opacity:.65}.drei b:nth-child(3){transform:rotate(240deg) translateY(-6px);opacity:.35}
 @media(prefers-reduced-motion:reduce){.drei{animation-duration:3.5s}}
 /* Leerer Speicher (0.9.80): ruhiger Hinweis über der Suche */
-.leer-hinweis{padding:8px 12px;margin:0 0 8px;font-size:14px;line-height:1.4;background:#fff7e0;border:1px solid #ecd9a0;border-radius:12px}.leer-hinweis p{margin:0 0 6px}.leer-hinweis .reihe{flex-wrap:wrap;gap:6px}.leer-kurz{display:flex;align-items:center;gap:8px}.leer-kurz span{flex:1}
+.leer-hinweis{padding:8px 12px;margin:0 0 8px;font-size:.875rem;line-height:1.4;background:#fff7e0;border:1px solid #ecd9a0;border-radius:12px}.leer-hinweis p{margin:0 0 6px}.leer-hinweis .reihe{flex-wrap:wrap;gap:6px}.leer-kurz{display:flex;align-items:center;gap:8px}.leer-kurz span{flex:1}
 /* Handy, Tablet und PC abgleichen (0.9.83) */
-.br-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-height:32px;font-size:14.5px}.br-kopf b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0}.br-an{display:flex;align-items:center;gap:8px;min-height:36px}
-.br-satz{margin:4px 0;font-size:13.5px;color:var(--muted)}.br-satz.rot{color:var(--red)}.br-satz .feld{display:block;width:100%;max-width:320px;margin-top:4px}.br-code{display:block;margin:6px 0;font:700 18px/1.4 ui-monospace,monospace;letter-spacing:.04em;user-select:all}
-.br-offen{list-style:none;margin:4px 0 0;padding:0}.br-offen li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.br-offen li>span:first-child{min-width:0;overflow-wrap:anywhere}.br-offen .reihe{margin:0}
+.br-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-height:32px;font-size:.90625rem}.br-kopf b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0}.br-an{display:flex;align-items:center;gap:8px;min-height:36px}
+.br-satz{margin:4px 0;font-size:.84375rem;color:var(--muted)}.br-satz.rot{color:var(--red)}.br-satz .feld{display:block;width:100%;max-width:320px;margin-top:4px}.br-code{display:block;margin:6px 0;font:700 1.125rem/1.4 ui-monospace,monospace;letter-spacing:.04em;user-select:all}
+.br-offen{list-style:none;margin:4px 0 0;padding:0}.br-offen li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:6px 0;border-top:1px solid var(--line);font-size:.875rem}.br-offen li>span:first-child{min-width:0;overflow-wrap:anywhere}.br-offen .reihe{margin:0}
+
+/* ---------- Schriftgröße „A··A“ (0.9.86, Klaus 31.12.2026) ---------- alle Schriften stehen in rem, darum wächst nur die Schrift; Neues nie in px */
+.laa{font-size:.8125rem;font-weight:700;letter-spacing:-.04em;white-space:nowrap}.werk-mehr .laa,.lm-kreis .laa{color:inherit;font-size:13px}.rund .laa,.geist .laa{font-size:12px}.seitenleiste-knoepfe .laa{width:24px;text-align:center;font-size:11px}
+.schrift-feld{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.schrift-feld input{flex:1 1 auto;min-width:0;accent-color:var(--akz,var(--teal))}.schrift-feld output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
+body:has([data-schrift]) .cp-stern{display:none} /* am Handy lag ✦ auf dem × */

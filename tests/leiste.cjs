@@ -53,7 +53,7 @@ const fs = require('fs'), path = require('path');
     // Runde Knöpfe rechts gehören zur Leiste (Klaus 03.12.2026): ab Werk alle sieben, jeder höchstens einmal
     const rechts = () => p.evaluate(() => [...document.querySelectorAll('#kopfknoepfe [data-zieh]')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.dataset.a));
     const doppelt = async () => { const a = [...await reihe(), ...await rechts()]; return a.length !== new Set(a).size; };
-    if (breit) soll((await rechts()).length === 7 && !(await doppelt()), `${name}: rechts ab Werk die sieben runden Knöpfe, keiner doppelt (${await rechts()})`);
+    if (breit) soll((await rechts()).length === 8 && !(await doppelt()), `${name}: rechts ab Werk die acht runden Knöpfe (mit A··A), keiner doppelt (${await rechts()})`);
     // Menü: alle Knöpfe als Kacheln mit Wort; in der Leiste bunt, sonst grau
     await menueAuf();
     const kachel = (a) => p.evaluate((a) => { const k = document.querySelector(`.leistenmenue .lm-k[data-a="${a}"]`); if (!k) return null; const c = getComputedStyle(k.querySelector('.lm-kreis')); return { an: k.classList.contains('an'), bunt: c.backgroundImage.includes('gradient') && !c.backgroundImage.includes('rgb(214, 217, 221)'), grau: c.backgroundImage === 'none' && c.backgroundColor === 'rgb(207, 214, 221)' }; }, a);
@@ -66,7 +66,7 @@ const fs = require('fs'), path = require('path');
       { const a = await mitte('#kopfknoepfe [data-a=drucken]'), z = await mitte('.leistenmenue .lm-raster'); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(z.x, z.y, { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(300); }
       soll(!(await rechts()).includes('drucken') && !(await reihe()).includes('drucken'), `${name}: „Drucken“ von rechts ins Menü gezogen – heraus (${await rechts()})`); }
     soll((await kachel('kalender')).bunt && (await kachel('drucken')).grau && !(await kachel('drucken')).an, `${name}: im Menü Kalender bunt (in der Leiste), Drucken grau (${JSON.stringify([await kachel('kalender'), await kachel('drucken')])})`);
-    soll(await p.locator('.leistenmenue .lm-k').count() === 15, `${name}: alle fünfzehn Knöpfe im Menü (mit Steuermappe und Beträgen)`);
+    soll(await p.locator('.leistenmenue .lm-k').count() === 16, `${name}: alle sechzehn Knöpfe im Menü (mit Steuermappe, Beträgen und Schriftgröße)`);
     { const lw = await p.evaluate(() => [...document.querySelectorAll('.leistenmenue .lm-wort')].filter(x => x.scrollWidth > x.clientWidth + 0.5 || x.getBoundingClientRect().right > x.closest('.lm-k').getBoundingClientRect().right + 0.5).map(x => x.textContent));
       soll(!lw.length, `${name}: Worte im Menü nie abgeschnitten (${lw})`); }
     if (name === 'handy') { const sp = await p.evaluate(() => { const t = [...document.querySelectorAll('.leistenmenue .lm-raster:not(.lm-ueber) .lm-k')].map(e => Math.round(e.getBoundingClientRect().top)); const erste = t[0]; return t.filter(x => x === erste).length; });

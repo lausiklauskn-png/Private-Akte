@@ -75,7 +75,7 @@ const aufgabenZu = (s: Stand, id: string) => s.records.filter((r) => (r.recordTy
    nicht umgestaltet werden – Claude entschieden, Freibrief 02.12.). Oben in der Leiste der Akte stehen Notizen und Tagebuch als Knöpfe:
    ein Tipp öffnet den Kasten und springt hin, noch einer klappt ihn zu (Nachricht „pa-kasten“). */
 type Kasten = "notizen" | "tagebuch" | "verbinden";
-const KAESTEN = "pa_kal_kaesten_v1";
+const KAESTEN = "pa_kal_kaesten_v1", ART_BILD: Partial<Record<Kasten, EingabeArt>> = { notizen: "notiz", tagebuch: "tagebuch" };
 const kaestenLesen = (): Record<Kasten, boolean> => { try { return { notizen: false, tagebuch: false, verbinden: false, ...JSON.parse(localStorage.getItem(KAESTEN) || "{}") }; } catch { return { notizen: false, tagebuch: false, verbinden: false }; } };
 /** „heute“, „gestern“ oder das Datum – für „letzter Eintrag: …“. */
 const wannKurz = (iso: string) => { const t = new Date(iso), h = new Date(); h.setHours(0, 0, 0, 0); const tag = new Date(t); tag.setHours(0, 0, 0, 0);
@@ -115,7 +115,7 @@ function Seite() {
     setKaesten((v) => { const n = { ...v, [k]: an }; try { localStorage.setItem(KAESTEN, JSON.stringify(n)); } catch { /* gilt bis zum Neuladen */ } return n; });
     if (springen) setTimeout(() => document.querySelector(`[data-pa-kasten="${k}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   }, []);
-  useEffect(() => { anAkte({ typ: "pa-kaesten", offen: kaesten }); }, [kaesten]);
+  useEffect(() => { anAkte({ typ: "pa-kaesten", offen: kaesten }); window.dispatchEvent(new Event("resize")); /* die Liste misst ihren Platz neu */ }, [kaesten]);
   useEffect(() => { if (NUR_GLOCKE) return;
     const tipp = (ev: MouseEvent) => { const z = ev.target instanceof Element ? ev.target.closest<HTMLElement>("[data-mk-tag], [data-mk-balken]") : null; if (!z) return;
       const id = z.dataset.mkBalken || null; naechstesBild(() => listeZumZiel(id, !id)); };
@@ -123,6 +123,9 @@ function Seite() {
   useEffect(() => { const an = (ev: MessageEvent) => { if (ev.origin !== location.origin || ev.source !== parent) return; const d = ev.data || {};
       if (d.typ === "pa-kasten" && ["notizen", "tagebuch", "verbinden"].includes(d.k)) kastenSetzen(d.k, !kaestenLesen()[d.k as Kasten]); };
     window.addEventListener("message", an); return () => window.removeEventListener("message", an); }, [kastenSetzen]);
+  const verbindenOrt = useRef<HTMLDivElement>(null);
+  useEffect(() => { const d = verbindenOrt.current?.querySelector("details"); if (!d) return; d.querySelector<HTMLElement>("summary")!.dataset.paKastenKnopf = "verbinden"; if (d.open !== kaesten.verbinden) d.open = kaesten.verbinden;
+    const um = () => { if (d.open !== kaestenLesen().verbinden) kastenSetzen("verbinden", d.open, false); }; d.addEventListener("toggle", um); return () => d.removeEventListener("toggle", um); }, [kaesten.verbinden, kastenSetzen]);
   const laden = useCallback(async () => {
     try { const handle = await browserVault(), d = await readLocalVaultData(handle); setStand({ handle, records: d.records, relations: d.relations }); setFehler(""); anAkte({ typ: "pa-kalender-geaendert" }); }
     catch (g) { setFehler(g instanceof Error ? g.message : String(g)); }
@@ -201,22 +204,24 @@ function Seite() {
   const kasten = (k: Kasten, titel: string, info: string, kind: ReactNode, extra?: ReactNode) =>
     <section className={`card pa-kasten${kaesten[k] ? " auf" : ""}`} data-pa-kasten={k} {...(k === "notizen" ? { "data-pa-notizen": "" } : {})}>
       <div className="card-heading pa-kasten-kopf"><button type="button" className="pa-kasten-knopf" aria-expanded={kaesten[k]} onClick={() => kastenSetzen(k, !kaesten[k], false)} data-pa-kasten-knopf={k}>
-        <h2>{titel}</h2>{info && <small>{info}</small>}<span className="pa-pf" aria-hidden="true">›</span></button>{extra}</div>
+        {ART_BILD[k] && <ArtSymbol art={ART_BILD[k]!} size={18}/>}<h2>{titel}</h2>{info && <small>{info}</small>}<span className="pa-pf" aria-hidden="true">›</span></button>{extra}</div>
       {kaesten[k] && <div className="pa-kasten-innen">{kind}</div>}</section>;
+  /* „Kalender verbinden“ (0.9.86, Klaus 31.12.2026: „waagerecht, so wie bei Familienakte“): die Karte des Klons steht für sich, ohne zweiten Kasten darum. Auf und zu merkt sich die Akte wie bei den anderen Kästen. */
+  const verbinden = <div data-pa-verbinden data-pa-kasten="verbinden" ref={verbindenOrt}><KalenderVerbinden vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/></div>;
   return <div className="app-shell pa-kalender">
-    <main className="site-main">
+    <main className={`site-main${Object.values(kaesten).some(Boolean) ? " pa-offen" : ""}`}>
     {fehler && <p className="form-error" role="alert">{fehler}</p>}
     <KalenderAnmeldeHinweis vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>
     {meldung && <p className={meldung.kind === "error" ? "form-error" : "erledigt-meldung"} role="status" data-pa-meldung>{meldung.text}
       {/* „hier und im Kalender geändert“ (HS5 22.12.2026, Fund der PB): die Meldung des Klons bringt ihren Knopf mit; ohne ihn blieb das automatische Holen stumm stehen. */}
       {meldung.knopf && <button type="button" className="button primary" data-pa-meldung-knopf onClick={() => { const e = meldung.knopf!.ereignis; setMeldung(null); window.dispatchEvent(new Event(e)); }}>{meldung.knopf.text}</button>}</p>}
     <MeinKalender vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>
-    {/* Kästen in einer Hülle: am breiten Bildschirm nebeneinander, im Vollbild als Leiste unten (seite.css, Klaus 03.12.) */}
+    {/* Kästen in einer Hülle: untereinander über die volle Breite (0.9.86), im Vollbild als Leiste unten (seite.css, Klaus 03.12.) */}
     <div className="pa-kaesten" data-pa-kaesten>
     {kasten("notizen", "Notizen", String(notizen.length), notizen.length ? <ul className="mk-liste">{notizen.map((r) => zeile(r, false))}</ul> : <p className="muted">Noch keine Notiz.</p>, notizKnopf)}
     {kasten("tagebuch", "Tagebuch", tagebuch.length ? `letzter Eintrag: ${wannKurz(memoryData(tagebuch[0])!.eventAt)}` : "",
       tagebuch.length ? <ul className="mk-liste" data-pa-tagebuch>{tagebuch.map((r) => zeile(r, true))}</ul> : <p className="muted">Noch kein Eintrag.</p>, artKnopf("tagebuch"))}
-    <div data-pa-verbinden>{kasten("verbinden", "Kalender verbinden", "", <KalenderVerbinden vaultHandle={stand.handle} records={stand.records} relations={stand.relations} onRefresh={laden} onNotice={setMeldung}/>)}</div>
+    {verbinden}
     </div>
     {/* Papierkorb (Klaus 04.12.2026: „Gibt es hier im Kalender einen Papierkorb? Habe ich noch nie gesehen.“) – die Karte der Familienakte, unverändert. */}
     {stand.handle && <div data-pa-papierkorb><PapierkorbKarte vaultHandle={stand.handle} stand={stand.records} onRefresh={laden} onNotice={setMeldung}/></div>}
