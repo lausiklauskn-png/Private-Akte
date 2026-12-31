@@ -204,7 +204,7 @@ console.log('Whisper und gemeinsame Ablage (Nachtsitzung 01.12.2026)');
   const kal = readFileSync(join(www, 'rahmen/kalender/index.html'), 'utf8');
   soll('Kalender-Notizen: Weiche vor den Ansichten', kal.indexOf('../../sprache.js') > 0 && kal.indexOf('../../sprache.js') < kal.indexOf('./kalender.js'));
   { const f = lies('android/app/build.gradle').match(/versionName "([^"]+)"/)[1], hs = ['index.html', 'rahmen/kalender/index.html'].map((d) => [...lies(d).matchAll(/\?v=([\d.]+)"/g)].map((m) => m[1]));
-    soll('Startseite und Kalender-Rahmen nennen dieselbe Fassung (sonst zwei Stände von sprache.js nebeneinander)', hs[0].length >= 12 && hs[1].length === 5 && hs.flat().every((v) => v === f) && lies('index.html').includes(`>${f}</button>`)); }
+    soll('Startseite und Kalender-Rahmen nennen dieselbe Fassung (sonst zwei Stände von sprache.js nebeneinander)', hs[0].length >= 12 && hs[1].length === 6 /* mit schrift.js (0.9.86) */ && hs.flat().every((v) => v === f) && lies('index.html').includes(`>${f}</button>`)); }
   const h = readFileSync(join(www, 'index.html'), 'utf8');
   soll('index.html: sprache.js nach dem Klebstoff der Familienakte', h.indexOf('familienakte-android.js') > 0 && h.indexOf('familienakte-android.js') < h.indexOf('sprache.js')); }
 
