@@ -291,6 +291,8 @@ jobs:
         if: matrix.teil == 'akten'
         run: |
           s=0
+          node tests/schrift-0986.cjs || s=1
+          NUR=1000 node tests/gegenprobe.mjs schrift-0986 1 2 3 4 || s=1
           node tests/akten-0972.cjs || s=1
           node tests/gegenprobe.mjs akten-0972 1 2 3 4 5 6 7 8 || s=1
           exit $s

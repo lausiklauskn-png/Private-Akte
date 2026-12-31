@@ -160,6 +160,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
 - Proben `gesichert-dort-0985` 20 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
+## Schriftgröße „A··A“, Kalender über die volle Breite (31.12.2026, HS-GELD; Klaus über HS-NEU: „Schrift ist viel zu groß … keine Möglichkeit, die anzupassen“, „waagerecht, so wie bei Familienakte“) – für 0.9.86 (Code 176)
+
+- **Ursache der großen Schrift (am Code):** die geerbte MainActivity stellt beim Start 100 ein, unsere zog danach bei jedem Drehen, Klappen oder am Monitor die Systemschrift nach (`setTextZoom`). Jetzt bleibt es bei 100 wie in Private Brain und Familienakte; größer und kleiner macht der Mensch in der App. Die Systemschrift von Android wirkt damit nicht mehr.
+- **„A··A“** (`fSchrift` in `app.js`): im Kopf, im Menü ⋯, in den Einstellungen und in der Leiste des Kalenders. Setzen und merken tut der gemeinsame Baustein `native/pro-bedienung.js` (byte-gleich aus dem Klon Private Brain Pro, `npm run bau`, `bau:pruefen`; Merker `pro_schrift_v1`, derselbe wie dort). Kalender und „Stapel prüfen“ ziehen über `rahmen/schrift.js` mit, auch offen. Organizer und Workflow PDF haben ihre eigene Schriftgröße.
+- **⛔ Regel: Schriften in den Stilen der Akte stehen in rem, nie in px** (Zeichen am Knopf `.laa` ausgenommen; die Probe sucht danach). Höhen, in denen Text steht, wachsen mit (`max(64px,4rem)`), sonst ist die zweite Zeile halb abgeschnitten.
+- **Kalender:** Notizen, Tagebuch, Kalender verbinden und Papierkorb untereinander über die volle Breite, zugeklappt je 46 px; bis 0.9.85 standen drei Spalten nebeneinander (Klaus 03.12.2026, damit überholt). „Kalender verbinden“ ist die Karte des Klons ohne zweiten Kasten darum. Im Vollbild bleiben die geschlossenen als Leiste unten, ein offener nimmt die ganze Breite.
+- Ist ein Abschnitt offen, rechnet die Terminliste nur mit den geschlossenen Zeilen (`.pa-offen`), sonst schrumpfte sie auf zweieinhalb Einträge.
+- Probe `schrift-0986` 76 (360, 1000, 2000 px, 85/100/150 %; GEGEN=1…4 → rot), Fotos `docs/vorschau/schrift-0986/`. **Kein echtes Gerät**, das Verhalten von Android nur am Code gelesen. Grenze: am Handy bei 150 % kürzt der Kalender den Monatsnamen („Dez…“).
+
 ## 0.9.85 (31.12.2026, HS-GELD) – Fassung 0.9.85 (Code 175), PR #311, **veröffentlicht 31.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.85.md`, nicht erneut ausgeben; nächste 0.9.86 – Code 176. Alles, was „für 0.9.85“ heißt, ist damit draußen.
 
 ## 0.9.84 (31.12.2026, HS-GELD) – Fassung 0.9.84 (Code 174), PR #310, **veröffentlicht 31.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.84.md`, nicht erneut ausgeben; nächste 0.9.85 – Code 175. Alles, was „für 0.9.84“ heißt, ist damit draußen.

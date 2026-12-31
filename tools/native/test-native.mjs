@@ -118,7 +118,7 @@ soll('Gradle: Googles Spiegel steht in jedem Unterprojekt vor Maven Central (429
   const keinNeuaufbau = (m) => { const c = ((m.match(/android:configChanges="([^"]*)"/) || [])[1] || '').split('|'); return ['orientation', 'screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'uiMode', 'fontScale', 'fontWeightAdjustment', 'locale', 'layoutDirection', 'colorMode', 'touchscreen', 'keyboard', 'keyboardHidden', 'navigation', 'grammaticalGender', 'mcc', 'mnc'].filter((x) => !c.includes(x)); };
   soll('Manifest: Schrift, Sprache, Klappen, Monitor, Maus, Tastatur, SIM bauen die Seite nicht neu auf (configChanges, 18 Einträge wie Workflow PDF Pro)', !keinNeuaufbau(manifest).length, keinNeuaufbau(manifest).join());
   soll('Manifest: Gegenprobe – ohne fontScale erkannt', keinNeuaufbau(manifest.replace('|fontScale', '')).join() === 'fontScale');
-  soll('MainActivity: Schriftgröße des Geräts wird nachgezogen (setTextZoom)', /onConfigurationChanged\(Configuration neu\) \{\s*super\.onConfigurationChanged\(neu\);[^}]*setTextZoom\(Math\.round\(100 \* neu\.fontScale\)\)/.test(main));
+  soll('MainActivity: die Schrift bleibt bei 100, auch nach dem Drehen oder am Monitor (0.9.86; größer und kleiner macht „A··A“)', /onConfigurationChanged\(Configuration neu\) \{\s*super\.onConfigurationChanged\(neu\);[^}]*setTextZoom\(100\)/.test(main) && !/neu\.fontScale/.test(main));
 }
 // Schutz für Browser und Rahmen (in der Android-App sind alle 0): alle vier Ränder, je das Größere aus env() und --safe-area-inset-…; sonst nirgends env() direkt (Drei-Tasten-Leiste quer).
 const raender = (css) => { const w = (css.match(/:root\{(--sicher-oben:[^}]*)\}/) || [])[1] || '';

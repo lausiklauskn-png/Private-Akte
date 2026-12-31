@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.85', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.86', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -45,6 +45,7 @@ const P = {
  drucker:'<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
  karte:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/>',
  schild:'<path d="M12 2 4 5v6c0 5 3.400 9.300 8 11 4.600-1.700 8-6 8-11V5Z"/><path d="m8.500 12 2.500 2.500 4.500-5"/>',
+ schrift:'<path d="M2.5 19 8 5l5.500 14M4.500 14h7M14 19l3.500-8.500L21 19M15.200 16h4.600"/>',
  regler:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',
  mehr:'<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>',
  maske:'<path d="M3 6c3 0 5-1 9-1s6 1 9 1c0 7-3 12-9 12S3 13 3 6Z"/><path d="M7 10h3m4 0h3"/>',
@@ -212,20 +213,20 @@ const WERK = [
  ['kalender','kalender','Kalender','kal','Termine und Fristen']
 ];
 const WERKFARBE = {geld:['#f0b93a','#b77a0c'],pdf:['#e2596b','#9b1f38'],sort:['#2bb673','#107c41'],akte:['#1aa59d','#0b5a66'],kal:['#9a7bd6','#5b3aa6']};
-const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','palette','Farbpalette'],['sprache','mikro','Spracherkennung'],['doppelte','doppelt','Doppelte','Gleiches finden und zusammenführen'],['betraege','geld','Beträge nachrechnen','Beträge gegen den erkannten Text prüfen'],['steuer','steuer','Steuermappe','Belege eines Steuerjahres sammeln und weitergeben'],['hilfe','','Hilfe']];
+const MEHR = [['ki','ki','Mit KI arbeiten','Fragen, suchen, vorschlagen lassen – der Co-Pilot'],['import','importpfeil','Importieren','Datei in die Akte legen oder Backup einlesen'],['export','schild','Tresor & Sicherung','Wo die Akte liegt, Pro-Tresor, Kopie, Backup'],['drucken','drucker','Drucken'],['farbe','palette','Farbpalette'],['schrift','','Schriftgröße','Größer oder kleiner, nur die Schrift'],['sprache','mikro','Spracherkennung'],['doppelte','doppelt','Doppelte','Gleiches finden und zusammenführen'],['betraege','geld','Beträge nachrechnen','Beträge gegen den erkannten Text prüfen'],['steuer','steuer','Steuermappe','Belege eines Steuerjahres sammeln und weitergeben'],['hilfe','','Hilfe']];
 /* P10 Leiste oben selbst einrichten (Klaus 02.12., Vorschau docs/vorschau/leiste-einrichten-2026-12-03.html): die Knöpfe der Leiste lassen
    sich lange gedrückt verschieben; ein Eintrag aus ⋯ kommt lange gedrückt oben in die Leiste (mit eigener Farbe), nach unten aus der Leiste
    gezogen geht er zurück ins Menü. Reihenfolge und Auswahl je Gerät in pa_leiste_v1; „Leiste zurücksetzen“ ganz unten im ⋯-Menü.
    Passt die Leiste nicht in die Breite, stehen die letzten herausgezogenen Knöpfe wieder hinter ⋯ (nichts geht verloren). */
 const LEISTE = 'pa_leiste_v1';
-const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], farbe:['#9a7bd6','#5b3aa6'], sprache:['#e08a3c','#a3520f'], doppelte:['#d0458f','#9c2f5e'], betraege:['#f0b93a','#b77a0c'], steuer:['#c9a227','#8a6d0b'], hilfe:['#5b8def','#2b54b8']};
+const MEHRFARBE = {ki:['#2bb3a8','#0e6e68'], import:['#2bb673','#107c41'], export:['#3c5a8a','#1d3557'], drucken:['#7b8794','#3e4c59'], farbe:['#9a7bd6','#5b3aa6'], schrift:['#4aa3c7','#1f6a8a'], sprache:['#e08a3c','#a3520f'], doppelte:['#d0458f','#9c2f5e'], betraege:['#f0b93a','#b77a0c'], steuer:['#c9a227','#8a6d0b'], hilfe:['#5b8def','#2b54b8']};
 const istWerk = a => WERK.some(w => w[0] === a), istMehr = a => MEHR.some(m => m[0] === a), istKnopf = a => istWerk(a) || istMehr(a);
 /* Leiste wie in der Familienakte (0.9.26, Vorbereitung Punkt 3, Klaus 03.12.: „mach es bitte genauso wie bei Familienakte“): jeder Knopf –
    Werkzeug oder aus dem Menü – lässt sich hineinziehen und wieder herausnehmen. Ab Werk die fünf Werkzeuge. Ab 700 px steht unter jedem
    Zeichen sein Wort (nie abgeschnitten), am Handy nur das Zeichen mit Tooltip. Das Menü (⋯) zeigt alle Knöpfe als Kacheln mit Wort:
    in der Leiste = in ihrer Farbe, nicht in der Leiste = grau; lange drücken und nach oben in die Leiste ziehen = hinein, aus der Leiste nach
    unten ins offene Menü ziehen = heraus. Am Handy rollt das Menü am Griff unter der Leiste über den ganzen Bildschirm aus (4 Spalten). */
-const WORT = {'bon-start':'Portemonnaie', scan:'Scannen', viele:'Organizer', notiz:'Notiz', kalender:'Kalender', ki:'KI', import:'Import', export:'Tresor', drucken:'Drucken', farbe:'Farbe', sprache:'Sprache', doppelte:'Doppelte', betraege:'Beträge', steuer:'Steuer', hilfe:'Hilfe'};
+const WORT = {'bon-start':'Portemonnaie', scan:'Scannen', viele:'Organizer', notiz:'Notiz', kalender:'Kalender', ki:'KI', import:'Import', export:'Tresor', drucken:'Drucken', farbe:'Farbe', schrift:'Schrift', sprache:'Sprache', doppelte:'Doppelte', betraege:'Beträge', steuer:'Steuer', hilfe:'Hilfe'};
 function leisteReihe(){ const v = merkLesen(LEISTE, null);
   if (v && Array.isArray(v.reihe)) return [...new Set(v.reihe.filter(istKnopf))];
   return WERK.map(w => w[0]); }
@@ -243,7 +244,8 @@ function leisteSetzen(r, re = leisteRechts()){ r = [...new Set(r.filter(istKnopf
 function leisteAnheften(a, vor){ if (!istKnopf(a)) return; const r = leisteReihe().filter(x => x !== a), i = vor ? r.indexOf(vor) : -1; if (i >= 0) r.splice(i, 0, a); else r.push(a); leisteSetzen(r);
   toast(`„${knopfDaten(a).t}“ liegt jetzt oben in der Leiste.`); }
 function leisteLoesen(a){ if (!istKnopf(a)) return; leisteSetzen(leisteReihe().filter(x => x !== a), leisteRechts().filter(x => x !== a)); toast(`„${knopfDaten(a).t}“ ist wieder im Menü.`); }
-const kreisInnen = (a, d) => d.i ? ic(d.i) : '<b class="lfrage">?</b>';
+/* Zwei Knöpfe tragen Zeichen statt eines Bildes: ? und A··A (0.9.86, Klaus 31.12.2026, wie in der Familienakte) */
+const zeichen = a => a === 'schrift' ? '<b class="laa" aria-hidden="true">A··A</b>' : '<b class="lfrage">?</b>', kreisInnen = (a, d) => d.i ? ic(d.i) : zeichen(a);
 function knopfLeiste(a){ const d = knopfDaten(a);
   return `<button class="werk${istMehr(a) ? ' werk-mehr' : ''}${a === 'farbe' ? ' werk-farbe' : ''}" data-a="${a}" data-ort="akte" data-zieh="${a}" aria-label="${d.t}" data-tipp="${d.t}" ${d.u ? `data-tipp2="${d.u}"` : ''} ${d.f ? `style="--a:${d.f[0]};--b:${d.f[1]}"` : ''}><span class="werk-kreis">${kreisInnen(a, d)}</span><span class="werk-wort">${WORT[a] || d.t}</span></button>`; }
 /* Passt die Leiste nicht, die letzten angehefteten hinter ⋯ – erst alle zeigen, dann von hinten ausblenden, bis nichts übersteht. */
@@ -281,7 +283,7 @@ function kopfZeigen(){
   { const k = $('pwa-neu'); if (k) k.hidden = !!window.PA_PRO; }
   const wl = $('werkleiste'); wl.dataset.ziehGruppe = 'leiste';
   wl.innerHTML = leisteReihe().map(knopfLeiste).join('');
-  $('kopfknoepfe').innerHTML = glockeKnopf() + leisteRechts().map(a => MEHR.find(m => m[0] === a)).map(([a,i,t,u]) => `<button class="rund nurbreit ${a==='farbe'?'farbknopf':''} ${a==='import'?'hinein':a==='export'?'tresorknopf':''}" data-a="${a}" data-ort="akte" aria-label="${t}" data-tipp="${t}" ${u?`data-tipp2="${u}"`:''}>${a==='farbe'?'':i?ic(i):'?'}</button>`).join('')
+  $('kopfknoepfe').innerHTML = glockeKnopf() + leisteRechts().map(a => MEHR.find(m => m[0] === a)).map(([a,i,t,u]) => `<button class="rund nurbreit ${a==='farbe'?'farbknopf':''} ${a==='import'?'hinein':a==='export'?'tresorknopf':''}" data-a="${a}" data-ort="akte" aria-label="${t}" data-tipp="${t}" ${u?`data-tipp2="${u}"`:''}>${a==='farbe'?'':i?ic(i):a==='schrift'?zeichen(a):'?'}</button>`).join('')
     + `<button class="rund mehrknopf" data-a="mehr" aria-label="Alle Knöpfe: Leiste einrichten, Importieren, Tresor &amp; Sicherung, Drucken, Farbpalette, Spracherkennung, Hilfe" data-tipp="Alle Knöpfe" aria-haspopup="menu">${ic('mehr')}</button>`;
   $('kopfknoepfe').dataset.ziehGruppe = 'kopf'; $('kopfknoepfe').querySelectorAll('.nurbreit[data-a]').forEach(k => { if (istMehr(k.dataset.a)) k.dataset.zieh = k.dataset.a; });
   if (!kopfZeigen.mq) { kopfZeigen.mq = matchMedia('(min-width:1000px)'); kopfZeigen.mq.addEventListener?.('change', () => { if ($('menueort').querySelector('.leistenmenue')) fMehr(); }); }
@@ -993,6 +995,7 @@ const A = {
  viele: () => { menueZu(); fRahmen('organizer'); },
  wfpdf: () => { menueZu(); fRahmen('wfpdf'); },
  'rahmen-zu': () => rahmenZu(),
+ schrift: () => fSchrift(), 'schrift-100': () => schriftSetzen(100),
  'kal-kasten': e => { const f = $('rahmen'); if (f && rahmen.was === 'kalender' && f.contentWindow) f.contentWindow.postMessage({typ:'pa-kasten', k:e.dataset.k}, location.origin); },
  'knoten-menue-auf': e => knotenMenue(e.dataset.k),
  'knoten-umbenennen': e => { menueZu(); fAkteStift(e.dataset.id); const f = document.querySelector('[data-form=akte-stift] [name=name]'); if (f) { f.focus(); f.select(); } },
@@ -2391,6 +2394,7 @@ function einstZeilen(){
   z('sprache', 'mikro', 'Spracherkennung', 'grau', spracheDa() ? (window.PASprache ? window.PASprache.beschreibung() : 'an') : 'geht hier nicht');
   if (t && t.bedeutung.moeglich() && bed.geladen !== null) z('bedeutung', 'lupe', 'Suche nach Bedeutung', bed.geladen && !bedBefund().geht ? 'rot' : bed.geladen && bedGanz() ? 'gruen' : 'grau', bedStandText());
   z('farbe', 'palette', 'Farbe der Akte', 'grau', (WAHL.find(w => w[0] === (farbwahl.akte || 'auto')) || WAHL[0])[1]);
+  z('schrift', 'schrift', 'Schriftgröße', 'grau', `${schriftJetzt()} %`);
   z('leiste', 'mehr', 'Knöpfe der Leiste', 'grau', leisteEigen() ? 'eigene' : 'ab Werk');
   z('tipps', 'notiz', 'Tooltips an den Knöpfen', 'grau', s.tipps ? 'an' : 'aus', s.tipps);
   z('fassung', 'pfeil', nativUpdates() ? 'Updates' : 'Fassung', upd.neu ? 'rot' : 'grau', upd.neu ? `${upd.neu} da?` : FASSUNG);
@@ -2418,7 +2422,7 @@ Object.assign(A, {
    if (id === 'recht') return A.recht(); // vor zu(): das geht im Verlauf einen Schritt zurück und bräche den Seitenwechsel ab (so bis 0.9.65: der Tipp tat nichts)
    if (EINST_ZIEL[id]) { s.ausEinst = true; await EINST_ZIEL[id](); return; }
    zu();
-   if (id === 'personen') A.geh({dataset:{zu:'akten'}}); else if (id === 'copilot') A['einr-ki'](); else if (id === 'farbe') fFarbe('akte'); else if (id === 'leiste') fMehr();
+   if (id === 'personen') A.geh({dataset:{zu:'akten'}}); else if (id === 'copilot') A['einr-ki'](); else if (id === 'farbe') fFarbe('akte'); else if (id === 'schrift') fSchrift(); else if (id === 'leiste') fMehr();
    else if (id === 'fassung') A['neu-laden'](); },
  recht: () => { location.href = './rechtliches.html'; },
 });
@@ -2841,6 +2845,16 @@ const RAHMEN = {
 };
 function farbStilFest(k, schrift, akz, fl){ return `--k1:${k[0]};--k2:${k[1]};--k3:${k[2]};--schrift:${schrift};--akz:${akz};--fl:${fl}`; }
 const rahmen = { was:null, wartet:null };
+/* Schriftgröße „A··A“ (0.9.86, Klaus 31.12.2026: „Schrift ist viel zu groß … keine Möglichkeit, die anzupassen“): der gemeinsame Baustein der Pro-Apps (native/pro-bedienung.js, byte-gleich aus Private Brain Pro) setzt und merkt 85 bis 150 %
+   je Gerät, hier steht nur das Fenster dazu. Es wächst nur die Schrift (rem). Kalender und „Stapel prüfen“ ziehen über „storage“ mit, Private Brain liest denselben Merker beim Öffnen. */
+const schriftJetzt = () => +document.documentElement.dataset.proSchrift || 100;
+function fSchrift(){ const p = schriftJetzt(); menueZu();
+  fenster(`${fk('Schriftgröße')}<div class="schrift-feld" data-schrift><b style="font-size:13px" aria-hidden="true">A</b><input type="range" min="85" max="150" step="5" value="${p}" aria-label="Schriftgröße" data-schrift-regler><b style="font-size:22px" aria-hidden="true">A</b><output data-schrift-zahl>${p} %</output></div>
+   <div class="reihe"><button class="knopf hell" data-a="schrift-100" ${p === 100 ? 'disabled' : ''}>Zurück auf 100 %</button><button class="knopf gruen" data-a="zu">Fertig</button></div>`, 'schriftfenster'); }
+function schriftSetzen(v){ if (window.ProBedienung) ProBedienung.schriftSetzen(v); const p = schriftJetzt(), f = document.querySelector('[data-schrift]'); if (f) { f.querySelector('input').value = p; f.querySelector('output').textContent = `${p} %`; document.querySelector('[data-a=schrift-100]').disabled = p === 100; }
+  dispatchEvent(new Event('resize')); /* Leisten und Kacheln messen neu */ }
+addEventListener('storage', e => { if (e.key === 'pro_schrift_v1' && window.ProBedienung) { ProBedienung.schriftSetzen(e.newValue, { merken:false }); dispatchEvent(new Event('resize')); } }); /* in Private Brain geändert */
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-schrift-regler]')) schriftSetzen(e.target.value); });
 /* Kalender (Plan 02.12. P7): Notizen und Tagebuch als Knöpfe in der Leiste – ein Tipp öffnet den Kasten im Kalender und springt hin,
    noch einer klappt ihn zu. Welche Kästen offen sind, meldet der Kalender („pa-kaesten“); dann leuchtet der Knopf. */
 const kalKaesten = {};
@@ -2905,7 +2919,7 @@ if (window.PA_PRO && !window.__paVorratAlt) brainVorratWeg();
 function fRahmen(was, frage = '', dateien = null){
   const r = RAHMEN[was]; zu(); rahmen.was = was; if (was === 'kalender' && $('kalender-frage')) $('kalender-frage').remove(); rahmen.wartet = dateien;
   $('rahmenort').innerHTML = `<div class="rahmenfenster" style="${r.stil}" role="dialog" aria-modal="true" aria-label="${r.name}">
-   <div class="fkopf"><h2>${r.name}<small>${r.unter}</small></h2><span class="rahmenmeldung" id="rahmen-meldung" role="status" aria-live="polite"></span>${was === 'kalender' ? kalKastenKnoepfe() : ''}${glockeKnopf()}<button class="knopf hell klein" data-a="rahmen-zu">‹ Akte</button></div>
+   <div class="fkopf"><h2>${r.name}<small>${r.unter}</small></h2><span class="rahmenmeldung" id="rahmen-meldung" role="status" aria-live="polite"></span>${was === 'kalender' ? `<button class="geist" data-a="schrift" aria-label="Schriftgröße" title="Schriftgröße">${zeichen('schrift')}</button>` + kalKastenKnoepfe() : ''}${glockeKnopf()}<button class="knopf hell klein" data-a="rahmen-zu">‹ Akte</button></div>
    <iframe id="rahmen" title="${r.name}" allow="camera; microphone; clipboard-write; web-share; fullscreen"></iframe></div>`;
   const adresse = `./rahmen/${r.seite}?v=${FASSUNG}${frage ? '&' + frage : ''}`;
   /* Lädt im Rahmen je die ungepatchte Startseite des Klons (Neuladen, Link „zurück zur App“), kommt gleich wieder die Seite mit Brücke. */
@@ -3323,7 +3337,7 @@ function seitenleisteZeigen(){
     + (zurTiefe() ? k('leiste-zurueck', ic('zurueck'), 'Zurück') : '')
     + (s.ansicht !== 'start' || s.frage || s.bereich ? k('geh', ic('start'), 'Startseite', 'data-zu="start"') : '')
     + [['akten', 'Akten'], ['eingang', 'Eingang'], ['baum', 'Baum']].filter(([id]) => s.ansicht !== id).map(([id, t]) => k('geh', ic(id), t + (id === 'eingang' && einordnenZahl() ? ` <span class="zahl">${einordnenZahl()}</span>` : ''), `data-zu="${id}"`)).join('') + '<hr>'
-    + MEHR.map(([a, i, t]) => k(a, i ? ic(i) : '<b class="lfrage">?</b>', t, 'data-ort="akte"')).join('') + '</div>';
+    + MEHR.map(([a, i, t]) => k(a, i ? ic(i) : zeichen(a), t, 'data-ort="akte"')).join('') + '</div>';
   /* Aufgeklappt bleibt die Leiste ganz im Bild (0.9.21: mit „Mit KI arbeiten“ ist sie eine Zeile höher – weit oben oder unten
      verankert lag sonst ihr Schließen-Knopf außerhalb). */
   if (leistePos.seite !== 'u') { const r = o.getBoundingClientRect(), d = r.top < 6 ? 6 - r.top : r.bottom > innerHeight - 6 ? innerHeight - 6 - r.bottom : 0; if (d) o.style.top = `calc(${o.style.top} + ${Math.round(d)}px)`; }

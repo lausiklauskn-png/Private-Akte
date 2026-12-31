@@ -38,7 +38,8 @@ const lies = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   soll(breit.karte > 1800, `breit: Kalender nutzt die Breite (${Math.round(breit.karte)} px von 2000)`);
   soll(breit.ans.right <= breit.flaeche.left + 1 && breit.ans.height > breit.ans.width, 'breit: Tag, Woche … stehen links untereinander');
   soll(Math.abs(breit.kopf.top - breit.ton.top) < 20, `breit: „Ton und Dauer“ steht in der Kopfreihe (${Math.round(breit.kopf.top)}/${Math.round(breit.ton.top)})`);
-  soll(breit.kaesten.length === 3 && breit.kaesten.every(k => Math.abs(k.top - breit.kaesten[0].top) < 2), 'breit: Notizen, Tagebuch, Kalender verbinden nebeneinander');
+  // 0.9.86 (Klaus 31.12.2026: „nicht senkrecht die Spalten … sondern waagerecht, so wie bei Familienakte“): untereinander über die volle Breite, je eine flache Zeile
+  soll(breit.kaesten.length === 3 && breit.kaesten.every((k, i) => k.width > 1800 && k.height <= 50 && (!i || k.top >= breit.kaesten[i - 1].bottom)), 'breit: Notizen, Tagebuch, Kalender verbinden je über die volle Breite, eine Zeile hoch ' + JSON.stringify(breit.kaesten.map(k => [Math.round(k.width), Math.round(k.height)])));
   soll(breit.hoch <= breit.ih + 2, `breit: alles auf einem Bildschirm, Kästen zu (${breit.hoch} ≤ ${breit.ih})`);
   soll(/rgba?\(255, 255, 255/.test(breit.farbe), `App-Glocke: „nächste …“ hell auf Violett (${breit.farbe})`);
   // Verglichen wird die erlaubte Höhe (max-height = freier Platz), nicht der Inhalt: mit wenigen Einträgen ist die Liste kürzer (0.9.35).
@@ -71,7 +72,7 @@ const lies = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   // geteilter Bildschirm: unverändert
   await p.setViewportSize({ width: 1000, height: 800 }); await p.waitForTimeout(300);
   const schmal = await p.evaluate(() => ({ karte: document.querySelector('[data-mein-kalender]').getBoundingClientRect().width, k: [...document.querySelectorAll('[data-pa-kaesten] > *')].map(e => e.getBoundingClientRect().top) }));
-  soll(schmal.karte <= 900, `schmal: Breite wie bisher (${Math.round(schmal.karte)})`);
+  soll(schmal.karte >= 940 && schmal.karte <= 1000, `schmal: nutzt die Breite (${Math.round(schmal.karte)} von 1000)`); // bis 0.9.85 höchstens 900 mit leerem Rand links
   soll(schmal.k[1] > schmal.k[0] + 30 && schmal.k[2] > schmal.k[1] + 30, 'schmal: Kästen untereinander wie bisher');
   soll(!fehler.length, `keine Fehler (${fehler.join(' | ')})`);
   await b.close();
