@@ -157,6 +157,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **„Doppelte im Kalender suchen“** warnt im Klon vor Einträgen der Privaten Akte; `andereAkte` in `tools/bau.mjs` macht daraus die Familienakte. Steht der Satz nicht mehr so da, bricht der Bau ab.
 - Gezählt werden Unterlagen, auch beim einzelnen Backup (`inhaltZahl`). Alte Dateien aus einem Umzug in den Tresor betreffen die Private Akte nicht, sie hat keinen solchen Umzug.
 - `besteLesung` nimmt den Laden aus einer anderen Lesung nur, wenn sich dadurch sonst nichts am Bon ändert („Visa Reisen“, „Rückgabe Shop“).
+- Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
 - Proben `gesichert-dort-0985` 18 (zwei Browser, echter Briefkasten; GEGEN=1…4 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
 ## 0.9.84 (31.12.2026, HS-GELD) – Fassung 0.9.84 (Code 174), PR #310, **veröffentlicht 31.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.84.md`, nicht erneut ausgeben; nächste 0.9.85 – Code 175. Alles, was „für 0.9.84“ heißt, ist damit draußen.
