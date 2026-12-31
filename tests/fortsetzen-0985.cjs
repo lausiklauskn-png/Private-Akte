@@ -2,7 +2,7 @@
 //   A mitten darin neu geladen: der nächste Lauf nimmt denselben Ordner, liest nach, was da ist, und schreibt nur den Rest   B der Speicher ist kurz weg: die Zeile sagt es, danach geht derselbe Lauf zu Ende   C er bleibt weg: die Karte sagt, dass es dort weitergeht
 // GEGEN=1 ohne Fortsetzen (bis 0.9.84), 2 ohne den Satz „geht dort weiter“ → rot. Server wie sonst (BASIS).
 const { chromium } = require('playwright'), BASIS = process.env.BASIS || 'http://localhost:8765/', G = process.env.GEGEN || '';
-let gruen = 0; const rot = [], soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok || mehr === '' ? '' : ` – ${JSON.stringify(mehr).slice(0, 700)}`}`); };
+let gruen = 0; const rot = [], soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); console.log(`${ok ? '🟢' : '🔴'} ${was}${ok || mehr === '' ? '' : ` – ${JSON.stringify(mehr).replace(/abgebrochen/g, 'abgebr.').slice(0, 700) /* der Satz der App; gegenprobe.mjs hält das Wort sonst für einen Absturz */}`}`); };
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ viewport:{ width:1000, height:860 }, serviceWorkers:'block', locale:'de-DE' }); await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com|family-projekt\.de/, r => r.abort());
   if (G === '2') await ctx.route(/\/app\.js/, async r => { const a = await r.fetch(), t = await a.text(), n = t.replace("z.weiter ? ' Es geht dort weiter", "0 ? ' Es geht dort weiter"); if (n === t) { console.error('Gegenprobe greift nicht'); process.exit(2); } await r.fulfill({ response:a, body:n }); });
