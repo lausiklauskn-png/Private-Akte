@@ -21,6 +21,7 @@ const GEGEN = process.env.GEGEN || '';
       fremd: await leg('Einkaufszettel.txt', 'Milch, Brot, Äpfel', '2025-05-01') }; });
   await p.evaluate(() => { sm.jahr = 2025; return fSteuer(true); }); await p.waitForSelector('[data-sm-kacheln]');
   soll(await p.locator(`[data-sm-frage="${ids.spende}"]`).count() === 1, 'Zuwendungsbestätigung steht unter „Zum Bestätigen“');
+  soll(await p.evaluate(() => PrivateAkteTresor.steuer.jahre(sm.docs).includes(2025)), 'ein älteres Jahr steht zur Wahl, auch wenn dort erst Vorschläge warten');
   soll(await p.locator(`[data-sm-frage="${ids.fremd}"]`).count() === 0, 'Einkaufszettel wird nicht vorgeschlagen');
   await p.click(`[data-sm-frage="${ids.spende}"] [data-a=sm-ja]`); await p.waitForFunction(id => !document.querySelector(`[data-sm-frage="${id}"]`) && document.querySelector('[data-sm-kacheln]'), ids.spende, { timeout: 8000 }).catch(() => {});
   soll(/1 · 50,00\s€/.test(await p.locator('[data-k=spenden] .sm-zahl').textContent().catch(() => '')), 'Kachel „Spenden & Beiträge“: 1 · 50,00 €');

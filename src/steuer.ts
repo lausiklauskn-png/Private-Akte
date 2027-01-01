@@ -6,7 +6,7 @@
 //  - die Mappen-PDF fügt die PDF-Belege mit pdf-lib aus dem Klon von Workflow PDF zusammen.
 import { ausgabeArt, hinaus } from "./dokument.ts";
 import { listLocalDocuments, readLocalDocumentFile, dokumentSteuerSetzen, browserVault, type LocalDocument } from "../klone/familienakte/app/local-vault.ts";
-import { STEUER_KATEGORIEN, SITUATION_START, eur, kategorieTipp, kategorieVon, mappeBauen, merkmalLesen, situationChips, situationLesen, steuerJahre, steuerVorschlag,
+import { STEUER_KATEGORIEN, SITUATION_START, eur, kategorieTipp, kategorieVon, mappeBauen, merkmalLesen, situationChips, situationLesen, steuerJahre, steuerOffen, steuerVorschlag,
   belegName, postenId, steuerCsv, steuermappeJson, uebersichtText,
   type SteuerDokument, type SteuerMappe, type SteuerMerkmal, type SteuerPerson, type SteuerSituation } from "../klone/familienakte/lib/steuermappe.ts";
 import { vonDokument } from "./betraege.ts";
@@ -97,7 +97,7 @@ export const steuer = {
   kategorien: STEUER_KATEGORIEN, eur, situationChips, kategorieTipp, paId,
   situation: situationHolen, situationSetzen: (s: unknown) => { const n = situationLesen(s); situationMerken(n); return n; },
   async dokumente() { return (await listLocalDocuments(await browserVault())).map(steuerDokument); },
-  jahre: (docs: SteuerDokument[]) => steuerJahre(docs),
+  jahre: (docs: SteuerDokument[]) => steuerJahre(docs, steuerOffen(docs, situationHolen())), // auch Jahre, aus denen nur Vorschläge warten (0.9.88)
   mappe: (docs: SteuerDokument[], jahr: number) => mappeBauen(docs, jahr, situationHolen()),
   vorschlag: (d: SteuerDokument) => steuerVorschlag({ titel: d.titel, name: d.name, text: d.text, datum: d.datum, hinzugefuegt: d.hinzugefuegt, bereich: d.bereich, betraege: d.betraege }, situationHolen()),
   /** Merkmal setzen (ja mit Jahr/Kategorie/Person/Betrag, „nein“ = gehört nicht hinein, null = wieder offen). Kern des Klons. */
