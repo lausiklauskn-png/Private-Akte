@@ -160,6 +160,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
 - Proben `gesichert-dort-0985` 20 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
+## Gerätetest 0.9.86 (Klaus 01.01.2027, über HS-NEU): Termin nicht im Tablet-Kalender, Briefe-Karte, Sprachmodell lädt nicht – für 0.9.87 (Code 177)
+
+- **Termine hinaus:** „Termin dazu“ an einer Unterlage, Termine der KI und Fristen aus „Stapel prüfen“ gingen nie in den verbundenen Kalender, `kalenderEintragen` fehlte. **⛔ Regel: wer in der Hülle einen Termin anlegt, gibt `kalenderEintragen: insKalender()` mit** (`src/tresor.ts`) und meldet `privateakte:termin-neu`, dann liest die Glocke neu und schreibt ihn hinaus.
+- Ein Termin von vor dem Verbinden geht nicht von selbst hinaus (Karte: „offen, noch nicht gewählt“); Meldung dazu, fehlende Erlaubnis und der App-Name darin kommen aus der Familienakte 2.28.162.
+- **Briefe-Karte:** verbunden, aber aus → „Ausgeschaltet: …“, und die Frage nach dem ersten Gerät sagt, wofür der Code ist (Sätze wie in der Familienakte).
+- **Sprachmodell:** `bedGrund` nennt den wahren Grund (Server lehnt ab, nicht zu erreichen, kein Internet, zu wenig Platz). Ursache im Klon: ein unterbrochenes Laden bekam danach immer 416 und gelang nie wieder.
+- Proben `kalender-hinaus-0987` 4 (gestelltes Plugin; GEGEN=1 → rot), `bedeutung-laden-0987` 9 (GEGEN=1 → rot), `briefe-0983` 40. Kein Gerät.
+
 ## Große Schrift am schmalen Handy, Gesamtprobe in der CI (31.12.2026, HS-GELD; Funde HS-WPP) – für 0.9.87
 
 - Ab 125 % bei 360 px: der Monat steht im Kalender in eigener Zeile (`data-schrift-gross` aus `rahmen/schrift.js`, ab 115 %), die Werkzeugleiste der Dokumentansicht wächst mit, der Kopf des Co-Piloten bleibt im Fenster, „Akte leeren“ rollt nicht mehr quer. Ab Werk (100 %) ist alles wie in 0.9.86. Probe `schrift-0986` Teil F (GEGEN=5 → rot).

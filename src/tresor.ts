@@ -14,6 +14,7 @@ import { abgleichBauen, kennzeichenVon } from "./abgleich.ts";
 import { einkaufslisteBauen } from "./einkaufsliste.ts";
 import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument, readLocalDocumentFile, dokumenteAussortieren, dokumenteEndgueltigLoeschen, dokumenteBereichSetzen, dokumentVolltextSetzen, LIMITS,
   getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, istProTresorOrdner, backupLaeuftMerken, backupAbgebrochen, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
+import { kalenderEinstLesen } from "../klone/familienakte/app/kalender-abgleich.ts";
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
 import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich, akteNachAbgleichSchreiben } from "../klone/familienakte/app/local-vault.ts";
 import { stammLesen } from "../klone/familienakte/lib/familie-stamm.ts";
@@ -1538,10 +1539,14 @@ Object.assign(akten, {
     return weg.size; });
   },
 });
+/** Ist ein Kalender verbunden, gehört jeder neu angelegte Termin auch dort hinein, wie bei „+ Termin“ im Kalender (bis 0.9.86 fehlte das hier, der Termin stand nur in der Akte; Gerätetest Klaus 01.01.2027). Danach liest die Glocke neu, sie schreibt ihn hinaus. */
+const insKalender = () => (kalenderEinstLesen() ? true : undefined);
+const terminNeu = () => { globalThis.dispatchEvent?.(new CustomEvent("privateakte:termin-neu")); };
 // Termin zu einer echten Unterlage (0.7.0): Frist oder Aufgabe des Klons mit Bezug auf die Unterlage (references), wie „+ Eintrag“ im Kalender.
 Object.assign(kalender, {
   async anlegen(e: { titel: string; tag: string; zeit: string | null; art: "deadline" | "task"; docId: string }) {
-    return createLocalScheduleBundle(await browserVault(), { recordType: e.art, title: e.titel, dueAt: e.tag, dueTime: e.zeit || null, source: "Private Akte", references: [{ recordType: "document", id: e.docId, relationType: "betrifft" }] });
+    const r = await createLocalScheduleBundle(await browserVault(), { recordType: e.art, title: e.titel, dueAt: e.tag, dueTime: e.zeit || null, kalenderEintragen: insKalender(), source: "Private Akte", references: [{ recordType: "document", id: e.docId, relationType: "betrifft" }] });
+    terminNeu(); return r;
   },
 });
 // Portemonnaie (0.7.0, Klaus 17.11.: „neu, schlank“, 18.11.: „gleich im Tresor“): Geld rein / Geld raus, ohne Buchhaltung. Ein Posten ist
@@ -1926,9 +1931,9 @@ const ki = {
   async roh() { const h = await browserVault(); const [dokumente, d] = await Promise.all([listLocalDocuments(h), readLocalVaultData(h)]); return { dokumente, records: d.records, relations: d.relations }; },
   /** Frist, Aufgabe oder Erinnerung (Aufgabe mit Uhrzeit, die zur Uhrzeit läutet). */
   async termin(e: { art: "frist" | "aufgabe" | "erinnerung"; titel: string; datum: string; uhrzeit: string; docId: string | null }) {
-    const r = await createLocalScheduleBundle(await browserVault(), { recordType: e.art === "frist" ? "deadline" : "task", title: e.titel, dueAt: e.datum, dueTime: e.uhrzeit || null, source: KI_QUELLE, notes: null,
+    const r = await createLocalScheduleBundle(await browserVault(), { recordType: e.art === "frist" ? "deadline" : "task", title: e.titel, dueAt: e.datum, dueTime: e.uhrzeit || null, kalenderEintragen: insKalender(), source: KI_QUELLE, notes: null,
       references: e.docId ? [{ recordType: "document", id: e.docId, relationType: "basiert auf" }] : [], ...(e.art === "erinnerung" ? { erinnerungen: ["0m"] } : {}) });
-    return r.schedule.id as string;
+    terminNeu(); return r.schedule.id as string;
   },
   async terminWeg(id: string) { await deleteLocalScheduleRecord(await browserVault(), id); },
   async erledigt(id: string, an: boolean) { if (an) return (kalender as unknown as { erledigen: (id: string) => Promise<void> }).erledigen(id); hakenWeg([id]); await updateLocalScheduleStatus(await browserVault(), id, "offen"); },

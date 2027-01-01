@@ -141,7 +141,7 @@ function Seite() {
   const profil = useMemo(() => handle ? profilAusAkte(records.filter((r) => r.status !== "archiviert") as unknown as Array<{ type?: string; data?: Record<string, unknown> }>) : undefined, [handle, records]);
   const fristAnlegen = useCallback(async (docId: string, f: { datum: string; was: string }) => {
     if (!handle) return;
-    await createLocalScheduleBundle(handle, { recordType: "deadline", title: f.was, dueAt: f.datum, source: "Vorschlag der KI, bestätigt", notes: null, references: [{ recordType: "document", id: docId, relationType: "basiert auf" }] } as never);
+    await createLocalScheduleBundle(handle, { recordType: "deadline", title: f.was, dueAt: f.datum, kalenderEintragen: kalenderEinstLesen() ? true : undefined, source: "Vorschlag der KI, bestätigt", notes: null, references: [{ recordType: "document", id: docId, relationType: "basiert auf" }] } as never);
     await neuLesen(handle).catch(() => undefined); anAkte({ typ: "pa-kalender-geaendert" });
   }, [handle, neuLesen]);
   const nurKopieErledigt = useCallback(async (ids: string[]) => { for (const id of ids) setzen(id, { status: "Nicht übernommen", selected: false } as Partial<Brief>); }, []);
