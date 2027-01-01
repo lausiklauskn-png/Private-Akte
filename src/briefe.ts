@@ -42,7 +42,7 @@ export function briefeBauen(o: { akte: () => Promise<FileSystemDirectoryHandle>;
     mobil: mobilGemerkt, mobilSetzen: mobilMerken,
     codeNeu: codeVorschlagen,
     /** „falsch“: diesen Code hat keine App vergeben. Wirft, wenn er sich nicht merken lässt; eingeschaltet ist dann nichts. */
-    async mitCode(code: string) { return mitCodeEinschalten(await vorher(), code); },
+    async mitCode(code: string) { const r = await mitCodeEinschalten(await vorher(), code); if (r === "ok") void o.portemonnaie().jetzt().catch(() => undefined); /* damit die anderen Geräte erfahren, dass es hier einen Code gibt */ return r; },
     async schalten(an: boolean) { await einschalten(an ? await vorher() : await o.akte(), an); },
     async gilt(u: Unterschied, wahl: Seite) { await entscheiden(await vorher(), [{ o: u, wahl }]); },
     async neuere(l: Unterschied[]) { await neuereNehmen(await vorher(), l); },
