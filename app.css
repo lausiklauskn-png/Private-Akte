@@ -1066,3 +1066,7 @@ body:has([data-schrift]) .cp-stern{display:none} /* am Handy lag ✦ auf dem × 
 .abschnitt>h2 [data-a=tsort]{margin-left:auto;flex:none}.abschnitt>h2 [data-a=tsort][aria-expanded=true]{background:var(--fl)}
 .tsleiste{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-2px 0 6px}.tsleiste .knopf{display:inline-flex;align-items:center;gap:4px}.tsleiste .knopf .icon{width:15px;height:15px}.tsleiste .knopf[aria-pressed=true]{border-color:var(--akz);font-weight:600}
 .br-anders{display:block;margin-top:4px;padding:8px 2px;color:var(--akz);font-size:.8125rem;text-decoration:underline;text-align:left}
+/* Video-Handbuch (0.9.89): Farben und Ebene des Bausteins vendor/video/pro-video-handbuch.css; das kleine Fenster liegt über allem, was die Kamera trägt, auch über dem Co-Piloten */
+:root{--fpv-haupt:var(--teal);--fpv-tinte:var(--ink);--fpv-leise:var(--muted);--fpv-linie:var(--line);--fpv-flaeche:var(--paper);--fpv-ebene:10052}
+.fpv-kamera{align-self:center}.kopf .fpv-kamera,.fenster.ast .fkopf .fpv-kamera,.rahmenfenster .fkopf .fpv-kamera{color:var(--schrift,var(--ink))}
+#hilfe-video .fpv-abschnitt{margin:0 0 12px}

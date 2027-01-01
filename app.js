@@ -990,7 +990,7 @@ const A = {
    catch (e) { toast('Zusammenführen ging nicht: ' + (e && e.message || e)); fDoppelte(); } },
  'druck-seite': () => drucken(null),
  'druck-doc': e => drucken(docs.find(d => d.id == e.dataset.id)),
- hilfe: () => { menueZu(); fenster(`${fk('So funktioniert die Private Akte')}<p style="margin:0 0 10px"><a class="knopf" href="./was-kann.html" data-was-kann>Was kann die Private Akte?</a></p><ul style="padding-left:18px;margin:0;display:grid;gap:8px">
+ hilfe: () => { menueZu(); fenster(`${fk('So funktioniert die Private Akte')}<p style="margin:0 0 10px"><a class="knopf" href="./was-kann.html" data-was-kann>Was kann die Private Akte?</a></p><div id="hilfe-video"></div><ul style="padding-left:18px;margin:0;display:grid;gap:8px">
    <li><b>Hereinbringen:</b> die Leiste oben – Bon fotografieren, PDF scannen, Dateien hineingeben, Notiz, Kalender.</li>
    <li><b>Importieren</b> (grüner Pfeil nach unten): eine Datei in die Akte legen oder ein Backup einlesen.</li>
    <li><b>Exportieren</b> (roter Pfeil nach oben): ein Backup erstellen – die ganze Akte als verschlüsselter Ordner.</li>
@@ -1003,7 +1003,7 @@ const A = {
    <label class="schalter"><input type="checkbox" data-tippwahl ${s.tipps?'checked':''}> Tooltips an den Knöpfen anzeigen</label>
    <p style="font-size:13.5px"><a href="./rechtliches.html">Impressum, Datenschutz, Haftungsausschluss, Lizenz &amp; Copyright</a></p>
    <p class="hinweis" data-privat>Für die private Nutzung gedacht: für deine eigenen Unterlagen und die deiner Familie. Für Kunden- oder Personaldaten ist diese App nicht gemacht.</p>
-   <p class="hinweis">Fassung ${FASSUNG}</p>`); },
+   <p class="hinweis">Fassung ${FASSUNG}</p>`); if (window.PAVideo) PAVideo.liste($('hilfe-video')); },
  sicherung: async () => { menueZu(); await Promise.all([kopieLaden(), tresorZustand()]); fSicherung(); angefangenLaden().catch(() => {}); },
  viele: () => { menueZu(); fRahmen('organizer'); },
  wfpdf: () => { menueZu(); fRahmen('wfpdf'); },
@@ -3390,7 +3390,7 @@ A['leiste-zurueck'] = () => history.back();
 document.addEventListener('click', ev => { if (Date.now() - (leiste.fangAuf || 0) < 600) return; /* der Tipp in der Fangzone hat gerade geöffnet */ if (leiste.auf && !ev.target.closest('.seitenleiste-griff')) { leiste.auf = false; seitenleisteZeigen(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.auf) { leiste.auf = false; seitenleisteZeigen(); } });
 seitenleisteZeigen();
-const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + ($('verbinden') ? 1 : 0) + ($('dok-frage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
+const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + (window.PAVideo && PAVideo.offen ? 1 : 0) + ($('verbinden') ? 1 : 0) + ($('dok-frage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
 function zurAbgleich(){
   /* 0.9.70: history.go wirkt erst einen Augenblick später. Ging in dieser Lücke ein neues Fenster auf, landete der Sprung auf dem falschen Eintrag, und beim übernächsten Schließen verließ
      der Browser die Seite. Darum wartet der Abgleich, bis der Sprung angekommen ist (popstate), und rechnet dann neu. */
@@ -3413,6 +3413,7 @@ addEventListener('popstate', () => {
   }
   zur.tiefe--;
   if ($('fremdfrage')) fremdZu(false);
+  else if (window.PAVideo && PAVideo.offen) PAVideo.zu(); // das kleine Video zuerst
   else if ($('verbinden')) vqZu();
   else if ($('dok-frage')) PADok.frageZu();
   else if ($('vollbild')) vollbildZu();
