@@ -75,6 +75,11 @@ const SAETZE: Record<string, string> = { voll: "Auf dem Server ist gerade kein P
 const internetAus = () => { const p = (globalThis as unknown as { PBNetwork?: { ready: boolean; offline: boolean } }).PBNetwork; return !!p && (!p.ready || p.offline); };
 /** Mobile Daten (oder „Datensparen“)? Unbekannt zählt als WLAN, z. B. am PC. */
 export const mobileDaten = () => { const c = (navigator as unknown as { connection?: { type?: string; saveData?: boolean } }).connection; return !!c && !(globalThis as { __mobilAlt?: boolean }).__mobilAlt /* nur Gegenprobe */ && (c.type === "cellular" || c.saveData === true); };
+/** Der Treffpunkt zweier Geräte (QR-Code, lib/verbinden-qr.ts): derselbe Server, ohne Fach. */
+export async function treffpunktRuf(server: string, pfad: string, o: { method?: string; json?: unknown; ausweis?: string }): Promise<Response> {
+  if (internetAus()) throw new Satz("Das Internet ist in der App ausgeschaltet. Schalte es oben im Kopf ein, dann noch einmal.", "aus"); const ort = (globalThis as { __paAbgleichServer?: string }).__paAbgleichServer || server || SERVER;
+  return fetch(`${ort}/api/briefkasten${pfad}`, { method: o.method || "GET", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(30_000), headers: { ...(o.ausweis ? { "x-gast": o.ausweis } : {}), ...(o.json ? { "content-type": "application/json" } : {}) }, body: o.json ? JSON.stringify(o.json) : undefined });
+}
 async function ruf(b: { server: string }, pfad: string, o: { method?: string; json?: unknown; bytes?: Uint8Array; token: string; stand?: number }): Promise<Response> {
   const ende = new AbortController(), uhr = setTimeout(() => ende.abort(), 90000);
   try { const r = await fetch(`${b.server}/api/briefkasten${pfad}`, { method: o.method || "GET", signal: ende.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", headers: { "x-fach-token": o.token, ...(o.json ? { "content-type": "application/json" } : o.bytes ? { "content-type": "application/octet-stream" } : {}), ...(o.stand !== undefined ? { "x-stand": String(o.stand) } : {}) }, body: o.bytes ? (o.bytes as BodyInit) : o.json ? JSON.stringify(o.json) : undefined });
@@ -123,10 +128,10 @@ async function istAn(id: string, k: Kopplung | null): Promise<boolean> {
   return !!k && (v === k.bindung || (v === true && !!c && c.bindung === k.bindung && !(globalThis as { __hakenAlt?: boolean }).__hakenAlt /* nur Gegenprobe */));
 }
 const nochAn = async (id: string, b: { bindung: string }) => { const k = await kopplung(id); return k?.bindung === b.bindung && await istAn(id, k); };
-/** `vor`: „Neuen geben“ bei einem bestehenden Code: der neue soll der gültige sein (kleinstes Kennzeichen), die anderen Geräte tippen ihn ein. Ein paar Würfe reichen fast immer; sonst fragt die App eben hier nach dem alten. */
+/** `vor`: „Neuen geben“ bei einem bestehenden Code: der neue soll der gültige sein (kleinstes Kennzeichen), die anderen Geräte tippen ihn ein. Bis zu 25 Würfe (je vier zugleich, hört beim ersten passenden auf) reichen meistens; sonst fragt die App eben hier nach dem alten, es gibt trotzdem genau EIN Gerät ein. */
 export async function codeVorschlagen(vor?: FileSystemDirectoryHandle): Promise<string> { let gut = await codeNeu(); if (!vor) return codeZeigen(gut);
   const id = await kennungVon(vor), k = await kopplung(id).catch(() => null), alt = geltend(k, await codeVon(id).catch(() => null)), da = [...(k?.codes || []).map((x) => x.kennzeichen), ...(alt ? [await codeKennzeichen(alt)] : [])].sort()[0]; if (!da) return codeZeigen(gut);
-  let z = await codeKennzeichen(gut); for (let i = 0; i < 6 && z >= da; i++) { const n = await codeNeu(), y = await codeKennzeichen(n); if (y < z) { gut = n; z = y; } } return codeZeigen(gut); }
+  let z = await codeKennzeichen(gut); for (let i = 0; i < 6 && z >= da; i++) for (const [n, y] of await Promise.all([0, 1, 2, 3].map(async () => { const n = await codeNeu(); return [n, await codeKennzeichen(n)] as const; }))) if (y < z) { gut = n; z = y; } return codeZeigen(gut); }
 /* ⚠ Das Fach zum alten Code wird nie beendet: der Server merkt sich „beendet“ für immer. Geben zwei Geräte gleichzeitig den Code des anderen ein, wäre sonst keiner der beiden Codes mehr zu gebrauchen. Seine Teile verfallen nach sieben Tagen. */
 /** Merkt den Code und schaltet ein. „falsch“: diesen Code hat keine App vergeben (oder vertippt), es ändert sich nichts. Wirft, wenn das Merken scheitert. */
 export async function mitCodeEinschalten(handle: FileSystemDirectoryHandle, eingabe: string, /** von Hand neu gegeben, nicht eingegeben */ selbstNeu = false): Promise<"ok" | "falsch"> {

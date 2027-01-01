@@ -16,6 +16,7 @@ public class MainActivity extends de.familyprojekt.privatebrain.pro.MainActivity
     private de.familyprojekt.fenster.TastaturHilfe tastaturHilfe;
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { if (tastaturHilfe != null) tastaturHilfe.beruehrt(e); return super.dispatchTouchEvent(e); }
     @Override public void onCreate(Bundle state) {
+        de.familyprojekt.familienakte.AkteZwischenkopien.raeumen(getApplicationContext());   // Kamerafotos und Kopien zum Teilen, älter als ein Tag (0.9.88)
         registerPlugin(de.familyprojekt.familienakte.FamilienakteOrdnerPlugin.class);
         registerPlugin(de.familyprojekt.dateiorganizer.DoEingangPlugin.class);
         registerPlugin(de.familyprojekt.dateiorganizer.DoDateienPlugin.class);

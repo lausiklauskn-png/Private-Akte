@@ -21,6 +21,9 @@ const GEGEN = process.env.GEGEN || '';
       fremd: await leg('Einkaufszettel.txt', 'Milch, Brot, Äpfel', '2025-05-01') }; });
   await p.evaluate(() => { sm.jahr = 2025; return fSteuer(true); }); await p.waitForSelector('[data-sm-kacheln]');
   soll(await p.locator(`[data-sm-frage="${ids.spende}"]`).count() === 1, 'Zuwendungsbestätigung steht unter „Zum Bestätigen“');
+  soll(await p.evaluate(() => PrivateAkteTresor.steuer.jahre(sm.docs).includes(2025)), 'ein älteres Jahr steht zur Wahl, auch wenn dort erst Vorschläge warten');
+  { const n = await p.evaluate(() => { const st = PrivateAkteTresor.steuer; let n = 0; const docs = sm.docs.map(d => Object.defineProperty({ ...d }, 'text', { get: () => { n++; return d.text; } })); st.jahre(docs); st.mappe(docs, 2025); const einmal = n; for (const j of [2024, 2025, 2026]) { st.jahre(docs); st.mappe(docs, j); } const danach = n, sit = st.situation(); st.situationSetzen({ ...sit, rente: !sit.rente }); st.mappe(docs, 2025); const anders = n; st.situationSetzen(sit); return { einmal, danach, anders }; });
+    soll(n.einmal > 0 && n.danach === n.einmal && n.anders === 2 * n.einmal, `die Texte werden je Bestand und Situation einmal gelesen (${JSON.stringify(n)})`); }
   soll(await p.locator(`[data-sm-frage="${ids.fremd}"]`).count() === 0, 'Einkaufszettel wird nicht vorgeschlagen');
   await p.click(`[data-sm-frage="${ids.spende}"] [data-a=sm-ja]`); await p.waitForFunction(id => !document.querySelector(`[data-sm-frage="${id}"]`) && document.querySelector('[data-sm-kacheln]'), ids.spende, { timeout: 8000 }).catch(() => {});
   soll(/1 · 50,00\s€/.test(await p.locator('[data-k=spenden] .sm-zahl').textContent().catch(() => '')), 'Kachel „Spenden & Beiträge“: 1 · 50,00 €');

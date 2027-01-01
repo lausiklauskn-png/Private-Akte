@@ -64,7 +64,8 @@ const termin = (eintragId, titel, beginn, extra = {}) => ({ eintragId, kalenderI
   gruen("Zwei Fassungen nebeneinander: einmal neuer Satz, dann Ruhe; der Eintrag der Schwester-App wird nie Herkunft einer eigenen Frist");
   // „Privat“ bleibt in der App, auch mit gesetztem Haken (Fund HS-WPP 01.01.2027); stand er schon im Kalender, geht er dort weg. GEGEN=4 → rot
   if (process.env.GEGEN === "4") globalThis.__privatAlt = true;
-  { const p = { ...meins, data: { ...meins.data, privat: true } }, dort = { ...p, data: { ...p.data, kalender: [{ anbieter: "google", kalenderId: "primary", eintragId: "p", stand: "x", am: "t" }] } }; assert.deepEqual(k.abgleichPlan([p], ziel, {}), []); assert.deepEqual(k.abgleichPlan([dort], ziel, {}).map((s) => s.art), ["entfernen"]); assert.deepEqual(k.abgleichPlan([meins], ziel, {}).map((s) => s.art), ["anlegen"]); gruen("Private Termine gehen in keinen Kalender"); }
+  { const p = { ...meins, data: { ...meins.data, privat: true } }, dort = { ...p, data: { ...p.data, kalender: [{ anbieter: "google", kalenderId: "primary", eintragId: "p", stand: "x", am: "t" }] } }; assert.deepEqual(k.abgleichPlan([p], ziel, {}), []); assert.deepEqual(k.abgleichPlan([dort], ziel, {}).map((s) => s.art), ["entfernen"]); assert.deepEqual(k.abgleichPlan([meins], ziel, {}).map((s) => s.art), ["anlegen"]); 
+    const q = e.quelleAus(termin("q1", "Zahnarzt", "2026-11-27T18:00:00"), "google", { title: "Zahnarzt", dueAt: "2026-11-27", dueTime: "18:00" }), mitQ = { ...p, data: { ...p.data, kalenderQuelle: q, kalender: [{ anbieter: "google", kalenderId: "primary", eintragId: "q1", stand: "x", am: "t" }, { anbieter: "google", kalenderId: "primary", eintragId: "eigen", stand: "x", am: "t" }] } }; assert.deepEqual(k.abgleichPlan([mitQ], ziel, {}).filter((s) => s.art === "entfernen").map((s) => s.zuordnung.eintragId), ["eigen"], "der des Nutzers bleibt"); gruen("Private Termine gehen in keinen Kalender"); }
   // Einträge von vor dem Update bleiben geschützt, in jeder App
   for (const zu of apps) { g.kalenderAppSetzen(zu); assert.equal(e.einlesePlan([], [termin("g2", "Alt", "2026-11-27T18:00:00Z", { beschreibung: "Aus der Familienakte (FRI-000009). Kennung 0123456789abcdef" })], "google", { heute: "2026-11-15" })[0].art, "eigener"); }
   g.kalenderAppSetzen("familienakte"); gruen("Familienakte, Private Akte und Private Brain holen die Termine der anderen, nie die eigenen; ältere Einträge bleiben geschützt");
@@ -237,6 +238,16 @@ const termin = (eintragId, titel, beginn, extra = {}) => ({ eintragId, kalenderI
   const l = buildFamilyCockpit({ records: rs, relations: [], documents: [], versions: [], now }).priorities; assert.deepEqual(l.map((x) => x.sourceId).sort(), ["F2", "F3", "F4"]); assert.match(l.find((x) => x.sourceId === "F4").detail, /· Termin$/); assert.match(l.find((x) => x.sourceId === "F3").detail, /· Frist$/);
   assert.equal(K.geholterTermin(rs[0]), true); assert.equal(K.geholterTermin(rs[2]), false);
   gruen("Geholtes heißt „Termin“: vorbei statt überfällig, mehrtägig bis zum letzten Tag, nicht unter „Als Nächstes“; die eigene Frist bleibt eine – Gegenprobe alter Stand");
+}
+
+// Löschen bei Google und Outlook: nur, was die App selbst eingetragen hat (2.28.164, Fund HS-WPP; „privat“ ist ein neuer Anlass zum Löschen)
+{
+  const g = await import("../lib/kalender-geraet.ts"), e = k.kalenderEintrag(frist("FRIST-1", { title: "Erfunden", dueAt: "2027-03-04", dueTime: "10:00" }), { vorgabe: [] }), go = k.googleEreignis(e), ms = k.graphEreignis(e);
+  assert.equal(g.unserEintrag(go.description, null), true); assert.equal(g.unserEintrag(`<html><body>${ms.body.content}</body></html>`, null), true);
+  assert.equal(g.unserEintrag("vom Nutzer umgeschrieben", go.extendedProperties.private.familienakte), true); assert.equal(g.unserEintrag("", ms.transactionId), true);
+  for (const [b, m] of [["Meine eigene Notiz", null], ["", ""], [null, undefined], ["Notiz", "4f1c-outlook-9a"]]) assert.equal(g.unserEintrag(b, m), false);
+  assert.equal(g.unserEintrag("Aus der Familienakte (FRIST-9). Aus Private Brain", go.extendedProperties.private.familienakte), false);
+  gruen("Löschen bei Google und Outlook: eigener Satz oder eigenes Merkmal, sonst bleibt der Eintrag; der einer anderen App immer");
 }
 
 console.log(`\nKalender einlesen: ${n} Proben grün.`);

@@ -6,7 +6,7 @@
 //  - die Mappen-PDF fügt die PDF-Belege mit pdf-lib aus dem Klon von Workflow PDF zusammen.
 import { ausgabeArt, hinaus } from "./dokument.ts";
 import { listLocalDocuments, readLocalDocumentFile, dokumentSteuerSetzen, browserVault, type LocalDocument } from "../klone/familienakte/app/local-vault.ts";
-import { STEUER_KATEGORIEN, SITUATION_START, eur, kategorieTipp, kategorieVon, mappeBauen, merkmalLesen, situationChips, situationLesen, steuerJahre, steuerVorschlag,
+import { STEUER_KATEGORIEN, SITUATION_START, eur, kategorieTipp, kategorieVon, mappeBauen, merkmalLesen, situationChips, situationLesen, steuerJahre, steuerOffen, steuerVorschlag,
   belegName, postenId, steuerCsv, steuermappeJson, uebersichtText,
   type SteuerDokument, type SteuerMappe, type SteuerMerkmal, type SteuerPerson, type SteuerSituation } from "../klone/familienakte/lib/steuermappe.ts";
 import { vonDokument } from "./betraege.ts";
@@ -28,6 +28,9 @@ export function steuerDokument(d: LocalDocument): SteuerDokument {
     hinzugefuegt: d.addedAt, bereich: d.category, text: d.textAuszug, mime: d.mimeType, groesse: d.sizeBytes, sha256: d.checksum || null, steuer: merkmalLesen(d.steuer), aussortiert: !!d.aussortiert, ...(betraege.length ? { betraege } : {}) };
 }
 function situationHolen(): SteuerSituation { try { return situationLesen(JSON.parse(localStorage.getItem(SITUATION) || "null")); } catch { return SITUATION_START; } }
+/** Die offenen Vorschläge lesen den Text jeder Unterlage: einmal je gelesenem Bestand und Situation, nicht bei jedem Zeichnen. */
+let offenGemerkt: { docs: SteuerDokument[]; situation: string; offen: ReturnType<typeof steuerOffen> } | null = null;
+function offeneVon(docs: SteuerDokument[]) { const s = situationHolen(), k = JSON.stringify(s); if (offenGemerkt?.docs !== docs || offenGemerkt.situation !== k) offenGemerkt = { docs, situation: k, offen: steuerOffen(docs, s) }; return offenGemerkt.offen; }
 function situationMerken(s: SteuerSituation) { try { localStorage.setItem(SITUATION, JSON.stringify(s)); } catch { /* gilt bis zum Neuladen */ } }
 /** „Wem gehört dieses Handy?“ – derselbe Merker wie der Kalender der Familienakte im Rahmen (je Gerät). */
 function ich(): string | null { try { return localStorage.getItem("familienakte-ich-v1") || null; } catch { return null; } }
@@ -97,8 +100,9 @@ export const steuer = {
   kategorien: STEUER_KATEGORIEN, eur, situationChips, kategorieTipp, paId,
   situation: situationHolen, situationSetzen: (s: unknown) => { const n = situationLesen(s); situationMerken(n); return n; },
   async dokumente() { return (await listLocalDocuments(await browserVault())).map(steuerDokument); },
-  jahre: (docs: SteuerDokument[]) => steuerJahre(docs),
-  mappe: (docs: SteuerDokument[], jahr: number) => mappeBauen(docs, jahr, situationHolen()),
+  /** Auch Jahre, aus denen nur Vorschläge warten (0.9.88). */
+  jahre: (docs: SteuerDokument[]) => steuerJahre(docs, offeneVon(docs)),
+  mappe: (docs: SteuerDokument[], jahr: number) => mappeBauen(docs, jahr, situationHolen(), offeneVon(docs)),
   vorschlag: (d: SteuerDokument) => steuerVorschlag({ titel: d.titel, name: d.name, text: d.text, datum: d.datum, hinzugefuegt: d.hinzugefuegt, bereich: d.bereich, betraege: d.betraege }, situationHolen()),
   /** Merkmal setzen (ja mit Jahr/Kategorie/Person/Betrag, „nein“ = gehört nicht hinein, null = wieder offen). Kern des Klons. */
   async setzen(id: string, m: Partial<SteuerMerkmal> | null) {
