@@ -235,7 +235,9 @@ console.log('Spracheingabe „Android“ ohne Fenster (02.12.2026, Plugin Androi
     && lies('sprache.js').includes("'klone/privat-brain-pro/pb-android-diktat.js'"));
   // Video-Handbuch (0.9.89): ohne diese Abfrage öffnete Android den Abspieler im Browser statt im kleinen Fenster; nur die Videoseite, nur im Rahmen, nie das Hauptfenster
   const vr = liste.find(({ k, p }) => k === 'privat-brain-pro' && p.endsWith('privatebrain/pro/VideoRahmen.java')), vj = vr ? readFileSync(join(WURZEL, 'klone/privat-brain-pro', vr.p), 'utf8') : '', basis = /BASIS = 'https:\/\/([^/]+)(\/[^']+)'/.exec(lies('vendor/video/pro-video-handbuch.js'));
-  soll('die geerbte MainActivity lässt die Videoseite im Rahmen zu, und nur dort', /VideoRahmen\.erlaubt\([^;]*isForMainFrame\(\)\)\) return/.test(pbMain) && /return !hauptseite && "https"\.equals/.test(vj) && !!basis && vj.includes(`WIRT = "${basis[1]}", PFAD = "${basis[2]}"`)); }
+  soll('die geerbte MainActivity lässt die Videoseite im Rahmen zu, und nur dort', /VideoRahmen\.erlaubt\([^;]*isForMainFrame\(\)\)\) return/.test(pbMain) && /return !hauptseite && "https"\.equals/.test(vj) && !!basis && vj.includes(`WIRT = "${basis[1]}", PFAD = "${basis[2]}"`));
+  // … und die Sperrliste von Private Brain (seine Hauptseite steht im Rahmen der Akte) muss die Videoseite nennen, sonst bleibt der Film leer, obwohl die Liste lädt
+  soll('Private Brain darf die Videoseite als Rahmen laden', (() => { const pw = lies('klone/privat-brain-pro/tools/native/prepare-web.mjs'), buch = /const HANDBUCH = '([^']*)'/.exec(pw)?.[1].trim(); return !!basis && buch === `https://${basis[1]}${basis[2]}` && /const csp = "[^\n]*frame-src 'self'" \+ HANDBUCH \+ "/.test(pw); })()); }
 
 console.log('Start aus dem Paket (Wurzel wie https://localhost/, Capacitor gestellt)');
 {
