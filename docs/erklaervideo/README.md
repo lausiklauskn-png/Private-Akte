@@ -54,6 +54,7 @@ einzelne Szenen. Gebraucht werden Node, Playwright mit Chromium und ffmpeg (libx
 | `drehbuch.mjs` | die Punkte der Tafel, die Vorbereitung (erfundene Akte) und alle Szenen |
 | `aufnahme.mjs` | startet App und Bühne, stellt das Nötige, nimmt Bild für Bild mit Zeitstempel auf |
 | `beispiel-bauen.mjs` | 15 erfundene Briefe (PDF) und ein Kassenbon als Handyfoto |
+| `film.mjs` | Angaben zu diesem Film: Kennung der Dateien, Tonart der Musik (die übrigen Werkzeuge sind für jede App gleich) |
 | `zeiten.mjs`, `ton.mjs` | Zeitrechnung und kleine Ton-Werkzeuge (WAV, Tipp-Geräusch) |
 | `musik.mjs` | die Musik, ganz aus Code, auf die Kapitel getaktet |
 | `schnitt.mjs` | Film aus den Bildern, Ton dazu, drei Fassungen, Kapitelliste |
