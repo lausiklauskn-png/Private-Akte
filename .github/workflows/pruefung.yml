@@ -349,6 +349,8 @@ jobs:
           node tests/gegenprobe.mjs kalender-serie-0962 1 2 3 || s=1
           node tests/kalender-fremd-0989.cjs || s=1
           node tests/gegenprobe.mjs kalender-fremd-0989 1 || s=1
+          node tests/video-handbuch-0989.cjs || s=1
+          node tests/gegenprobe.mjs video-handbuch-0989 1 2 3 || s=1
           NUR=brain node tests/kalender-fremd-0989.cjs || s=1
           NUR=brain node tests/gegenprobe.mjs kalender-fremd-0989 1 || s=1
           node tests/kalender-hinaus-0987.cjs || s=1

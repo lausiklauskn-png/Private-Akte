@@ -160,6 +160,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
 - Proben `gesichert-dort-0985` 20 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
+## Video-Handbuch (01.01.2027, HS-GELD; Klaus über HS-WPP 2: „du darfst es einbauen in Privatakte“) – für 0.9.89 (Code 179)
+
+- **Weg:** Hilfe › „Kapitel zeigen“, oder die kleine Kamera oben: Startseite, Akten, Eingang, Baum, Suche, Portemonnaie, Importieren, Tresor & Sicherung, Kalender, Dokumentansicht, Co-Pilot, Postfach (nur Android). Erster Tipp holt die Liste, zweiter das Video in ein kleines Fenster; Zurück schließt es zuerst. Ohne Tipp geht nichts ins Netz.
+- **Baustein** `vendor/video/` byte-gleich aus Workflow PDF Pro (Pin von dort, nur über `node tools/video-handbuch.mjs --quelle … --stand …`, `--pruefen` in `npm test` und CI). Anschluss `video-handbuch.js`: fest stehen nur die Kennung `private-akte-erklaervideo` und die der Kapitel, Titel und Zeiten kommen aus `videos.json` der Videoseite.
+- **⛔ Die Kamera nur einsetzen, wenn sie nicht schon richtig steht** (`setzen`): der Beobachter reagiert auch auf das eigene Einsetzen, sonst steht die App beim Start still. Neue Seite mit eigenem Kopf = eine Zeile in `ORTE`. `#rahmenort` wird beim Schließen ausgetauscht, darum nie ein Element merken.
+- Probe `video-handbuch-0989` 54 (360 und 1180 px, Videoseite gestellt; GEGEN=1…3 → rot), Fotos `docs/vorschau/video-handbuch-0989/`. Kein Gerät, nicht über das echte Netz.
+
 ## Geholte Termine: im Kalender wird nur derselbe Termin geändert (01.01.2027, HS-GELD; Fund HS-NEU, auch in 0.9.88) – für 0.9.89 (Code 179)
 
 - **Fehler bis 0.9.88, nachgestellt:** „Termine holen“ aus (oder der Termin außerhalb des Zeitraums), ein geholter Termin in der App geändert: stand im Gerätekalender unter seiner Nummer inzwischen ein anderer, wurde der überschrieben; war er dort gelöscht, entstand ein neuer.
