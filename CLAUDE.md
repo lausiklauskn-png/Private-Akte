@@ -167,6 +167,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Die Kamera nur einsetzen, wenn sie nicht schon richtig steht** (`setzen`): der Beobachter reagiert auch auf das eigene Einsetzen, sonst steht die App beim Start still. Neue Seite mit eigenem Kopf = eine Zeile in `ORTE`. `#rahmenort` wird beim Schließen ausgetauscht, darum nie ein Element merken.
 - **Android** lässt den Abspieler nur über `VideoRahmen.java` aus dem Klon Private Brain in den Rahmen (geerbte MainActivity, `test-native` prüft es). In Private Brain im Rahmen steht zusätzlich dessen eigene Kamera mit dem eigenen Video.
 - Datenschutzerklärung Abschnitt 6, „Erklärvideos (auf Tipp)“, von Klaus freigegeben 01.01.2027.
+- **Platz (Klaus über HS-WPP 2: oben, wo Platz ist, sonst ins Menü):** `passt` misst jeden Kopf mit und ohne Kamera (höher, umgebrochen, gekürzt, hinaus, übereinander). Verdrängt sie etwas, steht derselbe Knopf mit Wort „Erklärvideo“ in ⋯, am Ende des Fensters, in der Werkzeugleiste der Dokumentansicht oder unter den Pillen des Co-Piloten; im Rahmen, der kein Menü hat, tritt zuerst die Unterzeile zurück. Nie doppelt, nie weg. Probe `video-platz-0989` 97 (280 bis 1000 px, Schrift 100 und 150 %; GEGEN=1, 2 → rot).
 - Probe `video-handbuch-0989` 56 (280, 360 und 1180 px, Videoseite gestellt; GEGEN=1…3 → rot), Fotos `docs/vorschau/video-handbuch-0989/`. Kein Gerät, nicht über das echte Netz.
 
 ## Web-Fassung ohne Netz: Seiten im Rahmen öffnen (01.01.2027, HS-GELD; Fund HS-WPP 2, auch in 0.9.88) – für 0.9.89 (Code 179)

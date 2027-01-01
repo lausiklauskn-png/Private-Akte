@@ -306,6 +306,8 @@ jobs:
           NUR=brain node tests/gegenprobe.mjs kalender-fremd-0989 1 2 || s=1
           node tests/video-handbuch-0989.cjs || s=1
           node tests/gegenprobe.mjs video-handbuch-0989 1 2 3 || s=1
+          node tests/video-platz-0989.cjs || s=1
+          node tests/gegenprobe.mjs video-platz-0989 1 2 || s=1
           node tests/offline-rahmen-0989.cjs || s=1
           node tests/gegenprobe.mjs offline-rahmen-0989 1 || s=1
           exit $s
