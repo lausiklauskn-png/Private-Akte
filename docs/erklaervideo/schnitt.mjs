@@ -44,7 +44,7 @@ const F = lade(NAME), { ROH, Z, v, dauer } = F, b = Z.bilder;
 // 1 · Bildfolge mit echten Dauern (concat-Liste); Bilder in einem herausgeschnittenen Stück fallen weg
 const liste = [], drin = b.filter(x => !F.imSchnitt(x.t));
 for (let i = 0; i < drin.length; i++) {
-  const d = i + 1 < drin.length ? v(drin[i + 1].t) - v(drin[i].t) : 0.04;
+  const d = i + 1 < drin.length ? v(drin[i + 1].t) - v(drin[i].t) : Math.max(0.04, dauer - v(drin[i].t));   // das letzte Bild steht bis zum Ende
   liste.push(`file '${path.join(ROH, 'bilder', drin[i].datei)}'`, `duration ${Math.max(0.001, d).toFixed(4)}`);
 }
 liste.push(`file '${path.join(ROH, 'bilder', drin[drin.length - 1].datei)}'`);

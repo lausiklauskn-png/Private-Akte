@@ -117,5 +117,8 @@ genauso aussehen (gedreht ist das Pro-Paket im Browser, nicht die installierte A
   Notiz mit Tag und Uhrzeit, Sicherung und Maske liefen mit erfundenen Daten so, wie die App es beschreibt.
 - Der Bon (erfundenes Handyfoto, neun Artikel, 22,07 €) wurde in rund 4 s gelesen: Laden, Betrag, Zahlart und alle neun
   Artikel stimmten, auch „Äpfel“.
+- Steht am Ende das Bild still (Schlusskarte), schickt der Screencast kein Bild mehr. `aufnahme.mjs` hält darum jetzt das
+  echte Ende fest (`ende` in `zeiten.json`). Dieser Film ist davor gedreht: er endet mit dem letzten gelieferten Bild, die
+  Schlusskarte steht 4,8 s.
 - Für Drehbücher: die App zeichnet `main` oft neu. Eigene Marken an Elementen gehen dabei verloren; das Drehbuch greift
   darum nur über die festen `data-…`-Angaben der App zu.

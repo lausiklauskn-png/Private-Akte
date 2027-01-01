@@ -209,9 +209,11 @@ try {
   }
 } catch (e) { console.error('Drehbuch abgebrochen:', e); process.exitCode = 1; }
 await page.waitForTimeout(400);
+// Das echte Ende festhalten: steht das letzte Bild still (Schlusskarte), schickt der Screencast kein Bild mehr.
+const ende = await page.evaluate(() => (performance.timeOrigin + performance.now()) / 1000);
 await stop();
 const klicks = await page.evaluate(() => (window.__klicks || []).map(k => performance.timeOrigin + k));
 const marken = await page.evaluate(() => (window.__marken || []).map(m => ({ ...m, t: (performance.timeOrigin + m.t) / 1000 })));
-fs.writeFileSync(path.join(ZIEL, 'zeiten.json'), JSON.stringify({ W, H, fassung: FASSUNG, bilder, klicks: klicks.map(k => k / 1000), szenen, marken, beginn: basis / 1000 }, null, 1));
+fs.writeFileSync(path.join(ZIEL, 'zeiten.json'), JSON.stringify({ W, H, fassung: FASSUNG, bilder, ende, klicks: klicks.map(k => k / 1000), szenen, marken, beginn: basis / 1000 }, null, 1));
 console.log(`${NAME}: ${bilder.length} Bilder in ${((Date.now() - beginn) / 1000).toFixed(1)} s, ${klicks.length} Klicks → ${ZIEL}`);
 await browser.close(); srv.close();

@@ -16,7 +16,9 @@ export function lade(name) {
   const schnitte = (Z.schnitte || []).slice().sort((a, c) => a.von - c.von);
   const v = t => { let weg = 0; for (const s of schnitte) { if (s.von >= t) break; weg += Math.min(t, s.bis) - s.von; } return t - t0 - weg; };
   const imSchnitt = t => schnitte.some(s => t > s.von && t < s.bis);
-  const dauer = v(b[b.length - 1].t) + 0.04;
+  // Steht am Ende ein Bild still (Schlusskarte), schickt der Screencast keine Bilder mehr. Die Aufnahme hält darum
+  // ihr echtes Ende fest (`ende`). Fehlt es (ältere Aufnahme), endet der Film mit dem letzten Bild.
+  const dauer = v(Math.max(b[b.length - 1].t, Z.ende || 0)) + 0.04;
   const marken = (Z.marken || []).map(m => ({ n: m.n, t: v(m.t) }));
   const marke = n => { const m = marken.find(m => m.n === n); return m ? m.t : null; };
   const klicks = (Z.klicks || []).filter(k => !imSchnitt(k)).map(v).filter(k => k >= 0 && k < dauer);
