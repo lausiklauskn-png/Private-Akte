@@ -1,11 +1,12 @@
 // Termin aus der Akte in den Kalender des Geräts (0.9.87, Gerätetest Klaus 01.01.2027: eingetragen, Kalender verbunden, im Tablet-Kalender stand nichts). Ganzer Weg mit gestelltem Plugin des Gerätekalenders, alles erfunden. Kein Gerät.
 //   Jeder Weg, auf dem die Akte einen Termin anlegt (Kalender „+ Termin“, „Termin dazu“ an einer Unterlage, Vorschlag der KI), schreibt ihn hinaus, sobald ein Kalender verbunden ist; ohne verbundenen Kalender geht nichts hinaus.
-// Server wie sonst (BASIS). GEGEN=1 „Termin dazu“ und KI merken ihn nicht vor (bis 0.9.86) → rot. LAUT=1 zeigt alles.
+// Server wie sonst (BASIS). GEGEN=1 „Termin dazu“ und KI merken ihn nicht vor (bis 0.9.86), 2 „Privat“ gilt nur am Haken, nicht beim Sammelknopf → rot. LAUT=1 zeigt alles.
 const { chromium } = require('playwright'), BASIS = process.env.BASIS || 'http://localhost:8765/', G = process.env.GEGEN || '';
 let gruen = 0; const rot = [], soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); if (!ok || process.env.LAUT) console.log(`${ok ? '🟢' : '🔴'} ${was}${ok && !process.env.LAUT ? '' : ` – ${JSON.stringify(mehr).slice(0, 500)}`}`); };
 const EINST = { anbieter:'geraet', kalenderId:'k1', kalenderName:'Probe', erinnerungen:['15m'] };
 (async () => { const b = await chromium.launch();
   const geraet = async ({ verbunden = true, erlaubt = true } = {}) => { const c = await b.newContext({ viewport:{ width:1180, height:900 }, serviceWorkers:'block', locale:'de-DE' }), raus = []; await c.route(/cdn\.jsdelivr|unpkg|huggingface|family-projekt\.de/, r => r.abort());
+    if (G === '2') await c.addInitScript(() => { window.__privatAlt = true; });
     if (G === '1') await c.route(/\/tresor\.js/, async r => { const t = await (await r.fetch({ headers:{} })).text(), n = t.replace(/kalenderEintragen:(?:e\.privat\?void 0:)?[\w$]+\(\)/g, 'kalenderEintragen:void 0'); if (n === t) { console.error('Gegenprobe greift nicht'); process.exit(2); } await r.fulfill({ contentType:'text/javascript', body:n }); });
     await c.exposeFunction('__hin', async a => { await new Promise(r => setTimeout(r, 400)); /* ein echtes Gerät braucht einen Moment */ raus.push(a); return { eintragId:`neu${raus.length}` }; });
     /* wie ein echter Kalender: was geschrieben wurde, steht beim Lesen auch da */ await c.exposeFunction('__her', () => ({ termine:raus.map((x, i) => ({ eintragId:`neu${i + 1}`, titel:x.titel, beschreibung:x.beschreibung || '', beginn:x.beginn, ende:x.ende, ganztags:!!x.ganztags, geaendert:x.beginn })) }));

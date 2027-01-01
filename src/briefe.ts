@@ -1,7 +1,7 @@
 /** Briefe und Dokumente über den Server von Gerät zu Gerät (0.9.83, Klaus 30.12.2026: „Es sollen auch die Dokumente synchronisiert werden“). Ablauf, Netz und Verschlüsselung kommen unverändert aus der Familienakte
  *  (`app/server-abgleich.ts`); hier stehen nur die Namen der Privaten Akte und was die Hülle braucht. Verbunden wird im Portemonnaie, die Briefe haben ihren eigenen Code (`lib/geraete-code.ts`), der nie auf den Server geht.
  *  Der Zweck steht im Schlüssel: Private Akte und Familienakte mischen sich nie, auch nicht mit derselben Verbindung. ⛔ `zweck` nie ändern, sonst findet kein Gerät mehr den Stand der anderen. */
-import { abgleichFuer, abgleichen, beiAenderung, codeVorschlagen, DORT_NEU, dortStandLesen, einschalten, entscheiden, GEAENDERT, mitCodeEinschalten, mobilGemerkt, mobilMerken, neuereNehmen, sicherungszeitAus, stand, vomServer, type Stand } from "../klone/familienakte/app/server-abgleich.ts";
+import { abgleichFuer, abgleichen, beiAenderung, codeVorschlagen, DORT_NEU, dortStandLesen, einschalten, entscheiden, GEAENDERT, mitCodeEinschalten, mobilGemerkt, mobilMerken, neuereNehmen, nichtMeinGeraet, sicherungszeitAus, stand, vomServer, type Stand } from "../klone/familienakte/app/server-abgleich.ts";
 import type { Unterschied } from "../klone/familienakte/lib/server-abgleich.ts";
 import type { Seite } from "../klone/familienakte/lib/abgleich.ts";
 import { geraetKennung, geraetUmbenennen } from "../klone/familienakte/app/laufwerk.ts";
@@ -43,7 +43,9 @@ export function briefeBauen(o: { akte: () => Promise<FileSystemDirectoryHandle>;
     /** Gibt es schon einen Code (hier oder auf einem anderen Gerät), wird der neue der gültige: die anderen Geräte tippen dann ihn ein */
     async codeNeu() { return codeVorschlagen(await o.akte()); },
     /** „falsch“: diesen Code hat keine App vergeben. Wirft, wenn er sich nicht merken lässt; eingeschaltet ist dann nichts. */
-    async mitCode(code: string) { const r = await mitCodeEinschalten(await vorher(), code); if (r === "ok") void o.portemonnaie().jetzt().catch(() => undefined); /* damit die anderen Geräte erfahren, dass es hier einen Code gibt */ return r; },
+    async mitCode(code: string, /** hier von Hand neu gegeben: dann soll dieses Gerät nicht wieder den alten eingeben */ selbstNeu = false) { const r = await mitCodeEinschalten(await vorher(), code, selbstNeu); if (r === "ok") void o.portemonnaie().jetzt().catch(() => undefined); /* damit die anderen Geräte erfahren, dass es hier einen Code gibt */ return r; },
+    /** „Das ist nicht mein Gerät“: der abweichende Code eines alten oder fremden Geräts wird nicht mehr genannt */
+    async fremd(kennzeichen: string) { await nichtMeinGeraet(await o.akte(), kennzeichen); },
     async schalten(an: boolean) { await einschalten(an ? await vorher() : await o.akte(), an); },
     async gilt(u: Unterschied, wahl: Seite) { await entscheiden(await vorher(), [{ o: u, wahl }]); },
     async neuere(l: Unterschied[]) { await neuereNehmen(await vorher(), l); },
