@@ -90,3 +90,5 @@ main.site-main::after{content:none}
 html{scroll-padding-bottom:0}
 /* 0.9.61: Der Rahmen steht schon neben einer seitlichen Android-Leiste (app.css `--sicher-rechts`); die Seitenleiste des Klons rückte sonst doppelt ein. */
 .seitenleiste{padding-left:0!important;padding-right:0!important}
+/* Große Schrift am Handy (0.9.87): der Monat bekommt seine eigene Zeile, sonst blieb von „Dezember 2026“ nur „De…“ (Fund HS-WPP 31.12.2026). Ab Werk bleibt alles wie im Klon. */
+@media(max-width:560px){html[data-schrift-gross] .mk-kopf{flex-wrap:wrap}html[data-schrift-gross] .mk-kopf strong{order:-1;flex:1 0 100%}}

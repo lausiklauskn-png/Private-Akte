@@ -26,8 +26,8 @@ body:has(form[data-form=ordner]) .cp-stern{display:none}
 .cp svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .cp :focus-visible{outline:2px solid var(--cpa);outline-offset:2px}
 .cp-kopf{display:flex;align-items:center;gap:6px;padding:8px 10px;background:linear-gradient(90deg,#a8dde0,#c8ebec 55%,#e0f3f0);border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
-.cp-kopf b{font-size:.875rem;color:var(--navy);white-space:nowrap;font-weight:600}
-.cp-ort{font-size:.71875rem;border-radius:99px;padding:2px 8px;background:rgba(255,255,255,.8);color:var(--navy);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cp-kopf b{font-size:min(.875rem,4.4vw);color:var(--navy);white-space:nowrap;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cp-ort{flex-shrink:99;font-size:.71875rem;border-radius:99px;padding:2px 8px;background:rgba(255,255,255,.8);color:var(--navy);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cp-kopf .cp-r{margin-left:auto;display:flex;gap:5px;flex:none}
 .cp .cp-kb{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.85);border:1px solid var(--line);color:var(--navy);flex:none}
 .cp .cp-kb[aria-pressed=true]{background:var(--navy);color:#fff}

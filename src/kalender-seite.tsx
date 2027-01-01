@@ -66,6 +66,8 @@ function useFuehrer(neuLesen: () => Promise<void>): boolean {
 type Stand = { handle: FileSystemDirectoryHandle | null; records: FamilyRecordUnion[]; relations: FamilyRelation[] };
 const frage = new URLSearchParams(location.search);
 const NUR_GLOCKE = frage.get("nur") === "glocke";
+/** Schließt die Hülle den Rahmen, während gerade in den Kalender geschrieben wird, bleibt er unsichtbar stehen, bis das fertig und vermerkt ist (rahmenAbraeumen in app.js, höchstens 2 s). */
+if (!NUR_GLOCKE) (window as unknown as { paFertig?: () => Promise<unknown> }).paFertig = () => exklusiv(async () => undefined);
 /** Nachricht an die Hülle (nur an den eigenen Ursprung). */
 const anAkte = (m: Record<string, unknown>) => { try { if (parent !== window) parent.postMessage(m, location.origin); } catch { /* ohne Hülle geöffnet */ } };
 const aufgabenZu = (s: Stand, id: string) => s.records.filter((r) => (r.recordType === "task" || r.recordType === "deadline") && r.status !== "erledigt" && s.relations.some((rel) => rel.fromId === r.id && rel.toId === id));
@@ -131,6 +133,9 @@ function Seite() {
     catch (g) { setFehler(g instanceof Error ? g.message : String(g)); }
   }, []);
   useEffect(() => { void laden(); }, [laden]);
+  // Die Hülle sagt der Glocke (oder dem offenen Kalender), dass ein Termin dazugekommen ist: nur neu lesen, nie neu laden (ein laufendes Schreiben in den Kalender darf nicht abbrechen)
+  useEffect(() => { const neu = (ev: MessageEvent) => { if (ev.origin === location.origin && ev.source === parent && ev.data?.typ === "pa-neu-lesen") void exklusiv(async () => undefined).then(laden); };
+    window.addEventListener("message", neu); return () => window.removeEventListener("message", neu); }, [laden]);
   // Vollbild (0.9.30): der Kalender endet über der Kästen-Leiste. Ihre Höhe hängt am Stil des Klons (2.28.122: Überschriften als Pillen, 9 px höher) –
   // darum gemessen statt fest: --pa-kaesten-h folgt der echten Höhe, seite.css nimmt sie als Abstand unten.
   useEffect(() => { const k = document.querySelector("[data-pa-kaesten]"); if (!k || typeof ResizeObserver === "undefined") return;

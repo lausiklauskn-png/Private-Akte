@@ -785,7 +785,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
    Unter 700 px: Zeilen der Listen (Eingang, Unterlagen, Akten), Knöpfe an der Zeile, Hinweis „ähnlich wie …“ und Überschrift kleiner. */
 @media (max-width:699.98px){
  .titel{font-size:1.25rem}
- .titel.mitki .kileiste .knopf{min-height:26px;padding:2px 9px;font-size:.75rem}
+ .titel.mitki .kileiste{gap:4px}.titel.mitki .kileiste .knopf{min-height:26px;padding:2px 7px;font-size:.75rem}
  .zeile{gap:8px;padding:6px 8px}
  .zeile strong{font-size:.8125rem;line-height:1.25}
  .zeile small{font-size:.6875rem;line-height:1.25}
@@ -1054,10 +1054,15 @@ html:has(#vorbild-zeile){scroll-padding-bottom:76px}body:has(#vorbild-zeile) mai
 .leer-hinweis{padding:8px 12px;margin:0 0 8px;font-size:.875rem;line-height:1.4;background:#fff7e0;border:1px solid #ecd9a0;border-radius:12px}.leer-hinweis p{margin:0 0 6px}.leer-hinweis .reihe{flex-wrap:wrap;gap:6px}.leer-kurz{display:flex;align-items:center;gap:8px}.leer-kurz span{flex:1}
 /* Handy, Tablet und PC abgleichen (0.9.83) */
 .br-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-height:32px;font-size:.90625rem}.br-kopf b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0}.br-an{display:flex;align-items:center;gap:8px;min-height:36px}
-.br-satz{margin:4px 0;font-size:.84375rem;color:var(--muted)}.br-satz.rot{color:var(--red)}.br-satz .feld{display:block;width:100%;max-width:320px;margin-top:4px}.br-code{display:block;margin:6px 0;font:700 1.125rem/1.4 ui-monospace,monospace;letter-spacing:.04em;user-select:all}
+.br-satz{margin:4px 0;font-size:.84375rem;color:var(--muted)}.termin-ziel .br-satz{flex:1;min-width:0;margin:0 48px 0 0}.felder .termin-ziel .br-an{display:flex;flex-direction:row;width:auto;margin:0}.br-satz.rot,.br-satz .rot{color:var(--red)}.server-da{color:#1f7a4d;font-weight:700}.br-satz .feld{display:block;width:100%;max-width:320px;margin-top:4px}.br-code{display:block;margin:6px 0;font:700 1.125rem/1.4 ui-monospace,monospace;letter-spacing:.04em;user-select:all}
 .br-offen{list-style:none;margin:4px 0 0;padding:0}.br-offen li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:6px 0;border-top:1px solid var(--line);font-size:.875rem}.br-offen li>span:first-child{min-width:0;overflow-wrap:anywhere}.br-offen .reihe{margin:0}
 
 /* ---------- Schriftgröße „A··A“ (0.9.86, Klaus 31.12.2026) ---------- alle Schriften stehen in rem, darum wächst nur die Schrift; Neues nie in px */
 .laa{font-size:.8125rem;font-weight:700;letter-spacing:-.04em;white-space:nowrap}.werk-mehr .laa,.lm-kreis .laa{color:inherit;font-size:13px}.rund .laa,.geist .laa{font-size:12px}.seitenleiste-knoepfe .laa{width:24px;text-align:center;font-size:11px}
 .schrift-feld{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.schrift-feld input{flex:1 1 auto;min-width:0;accent-color:var(--akz,var(--teal))}.schrift-feld output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
 body:has([data-schrift]) .cp-stern{display:none} /* am Handy lag ✦ auf dem × */
+.fenster .feld{min-width:0;max-width:100%} /* ein Feld wird nie breiter als sein Fenster (150 % am schmalen Handy, 0.9.87) */
+/* Treffer sortieren (0.9.87) */
+.abschnitt>h2 [data-a=tsort]{margin-left:auto;flex:none}.abschnitt>h2 [data-a=tsort][aria-expanded=true]{background:var(--fl)}
+.tsleiste{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-2px 0 6px}.tsleiste .knopf{display:inline-flex;align-items:center;gap:4px}.tsleiste .knopf .icon{width:15px;height:15px}.tsleiste .knopf[aria-pressed=true]{border-color:var(--akz);font-weight:600}
+.br-anders{display:block;margin-top:4px;padding:8px 2px;color:var(--akz);font-size:.8125rem;text-decoration:underline;text-align:left}
