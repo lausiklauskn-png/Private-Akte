@@ -192,6 +192,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Klon `familienakte` @ `4530dab`** (2.28.161): der Abgleich der Briefe fragt vor jedem Teil einer Datei nach dem Netz und hält ohne WLAN an; „Alles hingelegt, das andere Gerät holt es noch.“ (`liegt`) statt zu früh „Abgeglichen“; „gesichert dort“ endet auch nach dem Trennen. Die zweite Frage bei „Doppelte im Kalender suchen“ nennt die Familienakte jetzt von selbst (`kalenderAppSetzen`), der Tausch beim Bau ist heraus. Probe `briefe-0983` (GEGEN=6 → rot).
 - Probe `schrift-0986` 76 (360, 1000, 2000 px, 85/100/150 %; GEGEN=1…4 → rot), vier Fotos `docs/vorschau/schrift-0986/` (PR nur mit Squash zusammenführen, die großen Fotos liegen in einem Zwischenstand). **Kein echtes Gerät**, das Verhalten von Android nur am Code gelesen. Grenze: am Handy bei 150 % kürzt der Kalender den Monatsnamen („Dez…“).
 
+## 0.9.87 (01.01.2027, HS-GELD) – Fassung 0.9.87 (Code 177), PR #313, **veröffentlicht 01.01.2027** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.87.md`, nicht erneut ausgeben; nächste 0.9.88 – Code 178. Alles, was „für 0.9.87“ heißt, ist damit draußen.
+
 ## 0.9.86 (31.12.2026, HS-GELD) – Fassung 0.9.86 (Code 176), PR #312, **veröffentlicht 31.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.86.md`, nicht erneut ausgeben; nächste 0.9.87 – Code 177. Alles, was „für 0.9.86“ heißt, ist damit draußen.
 
 ## 0.9.85 (31.12.2026, HS-GELD) – Fassung 0.9.85 (Code 175), PR #311, **veröffentlicht 31.12.2026** Android und Windows, Nachweis `docs/VEROEFFENTLICHUNG-0.9.85.md`, nicht erneut ausgeben; nächste 0.9.86 – Code 176. Alles, was „für 0.9.85“ heißt, ist damit draußen.
