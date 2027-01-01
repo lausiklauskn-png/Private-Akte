@@ -164,7 +164,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Fehler bis 0.9.88, nachgestellt:** „Termine holen“ aus (oder der Termin außerhalb des Zeitraums), ein geholter Termin in der App geändert: stand im Gerätekalender unter seiner Nummer inzwischen ein anderer, wurde der überschrieben; war er dort gelöscht, entstand ein neuer.
 - **Behoben im Klon `familienakte` @ `57900df`** (2.28.165, Zweigstand von #508; `geholtSteht` in `lib/kalender-nummern.ts`): geschrieben wird nur, wenn dort noch steht, was die Akte zuletzt sah. Sonst gilt die Änderung nur in der App, einmal gemeldet und auf der Karte „Kalender verbinden“ zu lesen. Hier nichts nachbauen. Ein gestelltes Plugin braucht dafür `nachsehen`.
-- Probe `kalender-fremd-0989` 8 (echter Kalender der Akte, Plugin gestellt; GEGEN=1 nur die Nummer entscheidet → 5 rot). Kein Gerät.
+- **⛔ In der Akte laufen zwei Kalender: der eigene und der von Private Brain im Rahmen** (dort bis 0.9.88 noch der Stand 2.28.104). Darum zugleich Klon `privat-brain-pro` @ `d711961` (1.0.88, Zweigstand von #235 dort; gegenüber 1.0.87 nur Kalender). **Wer den Kalender über den Klon der Familienakte nachzieht, prüft auch `klone/privat-brain-pro/assets/kalender-rahmen/HERKUNFT.json`.** Private Brain führt Termine und Verbindung unter eigenem Namen (`PrivatBrainPro:`).
+- Probe `kalender-fremd-0989` 8, `NUR=brain` 7 (echte Kalender, Plugin gestellt; GEGEN=1 nur die Nummer entscheidet → 5 und 4 rot). Kein Gerät.
 
 ## Gruppe der Familientermine im Heft, Ladeanzeige (01.01.2027, HS-GELD) – für 0.9.89 (Code 179)
 

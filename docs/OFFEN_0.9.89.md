@@ -5,7 +5,7 @@
 2. **Erklärvideo (Auftrag von Klaus über HS-VIDEO 2):** ganzes Video mit Kapitelliste in der Hilfe; oben eine kleine Strich-Kamera, nur wenn es zur offenen Seite ein Kapitel gibt, lädt erst auf Tipp. Baustein aus Workflow PDF Pro 1.0.43 (nennt HS-WPP), Kennung und Startzeiten von HS-VIDEO 2 nach Klaus' Freigabe. **Nie auf die Kennung mit „-entwurf“ verlinken.**
 3. **Klon `familienakte`** auf deren main ziehen.
 4. Später: `sichernNachholen` (K2); `leer-0980` F und `nachrechnen` D unter Last; `tasten-leiste`; Kontoauszug aus Bildschirmfotos; SSD-Fehler im Klon Private Brain.
-5. (gebaut) **Kalender-Fehler** mit dem Klon 2.28.165, Probe `kalender-fremd-0989`. Geht vor dem Video hinaus.
+5. (gebaut) **Kalender-Fehler** mit dem Klon 2.28.165 und Private Brain 1.0.88 (trägt im Rahmen einen eigenen Kalender), Probe `kalender-fremd-0989`. Geht vor dem Video hinaus.
 6. Beim Filmen mit 0.9.87 aufgefallen (HS-VIDEO 2): Die Ladeanzeige ist behoben. Im Postfach (Private Brain im Rahmen) ist bei 1024 × 640 „Ordner einklappen“ unten links abgeschnitten, das gehört an die Quelle.
 
 Veröffentlichen: HS-WPP 2 (session_01PwFFRzYTgeCsFYy33Buj4y, Nachfolge von HS-WPP seit 01.01.2027) löst alle Ausgaben aus, auch für Mein Rezeptbuch (dort wartet der Zweig `claude/weiter-knopf`). Übergeben wird EIN geprüfter sha samt Stand der CI.
