@@ -171,7 +171,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Kamerafotos räumt die App jetzt weg** (eigener Fund, Android): Fotos aus „Foto machen“ (Bons, Scans, Ausweise) blieben bis 0.9.87 für immer im Bilderordner der App, Kopien zum Teilen im Zwischenspeicher. Der Aufräumer der Familienakte läuft jetzt einmal je Start (`AkteZwischenkopien.java`), entfernt wird, was älter als ein Tag ist. Java nur in der CI geprüft.
 - **Lebenszeichen:** jedes Gerät schreibt höchstens einmal am Tag den Tag ins Heft (`da` am `g:`-Ding, `runde`), damit ein Gerät, an dem nur gelesen wird, den anderen nicht als altes gilt. Ältere Fassungen schreiben keines: Stille allein ist kein Beweis.
 - Datenschutzerklärung Abschnitt 6: drei Ergänzungen (Verbinden mit QR-Code, wann der Code übertragen wird, Tag des letzten Abgleichs; dazu „Kennzeichen … und des Codes“ und die Adresse eines eigenen Servers), von Klaus freigegeben 01.01.2027.
-- Probe `verbinden-qr-0988` 52 (fünf Browser, Bild wirklich vom Schirm gelesen, echter Briefkasten; GEGEN=1…6 → rot), Fotos `docs/vorschau/verbinden-qr-0988/`. Kamera unter Android und Windows, echtes Gerät und echter Server ungeprüft.
+- Probe `verbinden-qr-0988` 54 (fünf Browser, Bild wirklich vom Schirm gelesen, echter Briefkasten; GEGEN=1…7 → rot), Fotos `docs/vorschau/verbinden-qr-0988/`. Kamera unter Android und Windows, echtes Gerät und echter Server ungeprüft.
 
 ## Gerätetest 0.9.86 (Klaus 01.01.2027, über HS-NEU): Termin nicht im Tablet-Kalender, Briefe-Karte, Sprachmodell lädt nicht – für 0.9.87 (Code 177)
 

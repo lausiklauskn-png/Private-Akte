@@ -258,7 +258,7 @@ jobs:
           node tests/gegenprobe.mjs bon-dort-0983 1 2 3 || s=1
           NUR=360 node tests/gegenprobe.mjs arbeitszeichen-0980 1 2 3 || s=1
           NUR=360 node tests/gegenprobe.mjs konten-0980 1 2 3 || s=1
-          node tests/gegenprobe.mjs verbinden-qr-0988 1 2 3 4 5 6 || s=1
+          node tests/gegenprobe.mjs verbinden-qr-0988 1 2 3 4 5 6 7 || s=1
           exit $s
       - name: Portemonnaie 2, Bank, Geräte und Einkaufsliste
         if: matrix.teil == 'geld-2'
