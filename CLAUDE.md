@@ -171,9 +171,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 ## Geholte Termine: im Kalender wird nur derselbe Termin geändert (01.01.2027, HS-GELD; Fund HS-NEU, auch in 0.9.88) – für 0.9.89 (Code 179)
 
 - **Fehler bis 0.9.88, nachgestellt:** „Termine holen“ aus (oder der Termin außerhalb des Zeitraums), ein geholter Termin in der App geändert: stand im Gerätekalender unter seiner Nummer inzwischen ein anderer, wurde der überschrieben; war er dort gelöscht, entstand ein neuer.
-- **Behoben im Klon `familienakte` @ `57900df`** (2.28.165, Zweigstand von #508; `geholtSteht` in `lib/kalender-nummern.ts`): geschrieben wird nur, wenn dort noch steht, was die Akte zuletzt sah. Sonst gilt die Änderung nur in der App, einmal gemeldet und auf der Karte „Kalender verbinden“ zu lesen. Hier nichts nachbauen. Ein gestelltes Plugin braucht dafür `nachsehen`.
+- **Behoben im Klon `familienakte` @ `315ad75`** (2.28.166, Zweigstand von #508; `geholtSteht` in `lib/kalender-nummern.ts`; auch einzelne Folgen einer Serie und ein im Kalender zurückgestellter Termin). Die Familientermine darin sind hier aus, solange niemand `familieFuer` ruft: geschrieben wird nur, wenn dort noch steht, was die Akte zuletzt sah. Sonst gilt die Änderung nur in der App, einmal gemeldet und auf der Karte „Kalender verbinden“ zu lesen. Hier nichts nachbauen. Ein gestelltes Plugin braucht dafür `nachsehen`.
 - **⛔ In der Akte laufen zwei Kalender: der eigene und der von Private Brain im Rahmen** (dort bis 0.9.88 noch der Stand 2.28.104). Darum zugleich Klon `privat-brain-pro` @ `d711961` (1.0.88, Zweigstand von #235 dort; gegenüber 1.0.87 nur Kalender). **Wer den Kalender über den Klon der Familienakte nachzieht, prüft auch `klone/privat-brain-pro/assets/kalender-rahmen/HERKUNFT.json`.** Private Brain führt Termine und Verbindung unter eigenem Namen (`PrivatBrainPro:`).
-- Probe `kalender-fremd-0989` 8, `NUR=brain` 7 (echte Kalender, Plugin gestellt; GEGEN=1 nur die Nummer entscheidet → 5 und 4 rot). Kein Gerät.
+- Probe `kalender-fremd-0989` 10, `NUR=brain` 9 (echte Kalender, Plugin gestellt; GEGEN=1 nur die Nummer entscheidet → 7 rot). Kein Gerät.
 
 ## Gruppe der Familientermine im Heft, Ladeanzeige (01.01.2027, HS-GELD) – für 0.9.89 (Code 179)
 
