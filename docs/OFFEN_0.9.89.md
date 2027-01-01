@@ -6,4 +6,4 @@
 3. **Klon `familienakte`** auf deren main ziehen.
 4. Später: `sichernNachholen` (K2); `leer-0980` F und `nachrechnen` D unter Last; `tasten-leiste`; Kontoauszug aus Bildschirmfotos; SSD-Fehler im Klon Private Brain.
 
-Veröffentlichen: HS-WPP hat angekündigt, ab jetzt alle Ausgaben auszulösen. Übergeben wird EIN geprüfter sha samt Stand der CI.
+Veröffentlichen: HS-WPP 2 (session_01PwFFRzYTgeCsFYy33Buj4y, Nachfolge von HS-WPP seit 01.01.2027) löst alle Ausgaben aus, auch für Mein Rezeptbuch (dort wartet der Zweig `claude/weiter-knopf`). Übergeben wird EIN geprüfter sha samt Stand der CI.
