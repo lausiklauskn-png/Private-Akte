@@ -165,7 +165,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Weg:** Hilfe › „Kapitel zeigen“, oder die kleine Kamera oben: Startseite, Akten, Eingang, Baum, Suche, Portemonnaie, Importieren, Tresor & Sicherung, Kalender, Dokumentansicht, Co-Pilot, Postfach (nur Android). Erster Tipp holt die Liste, zweiter das Video in ein kleines Fenster; Zurück schließt es zuerst. Ohne Tipp geht nichts ins Netz.
 - **Baustein** `vendor/video/` byte-gleich aus Workflow PDF Pro (Pin von dort, nur über `node tools/video-handbuch.mjs --quelle … --stand …`, `--pruefen` in `npm test` und CI). Anschluss `video-handbuch.js`: fest stehen nur die Kennung `private-akte-erklaervideo` und die der Kapitel, Titel und Zeiten kommen aus `videos.json` der Videoseite.
 - **⛔ Die Kamera nur einsetzen, wenn sie nicht schon richtig steht** (`setzen`): der Beobachter reagiert auch auf das eigene Einsetzen, sonst steht die App beim Start still. Neue Seite mit eigenem Kopf = eine Zeile in `ORTE`. `#rahmenort` wird beim Schließen ausgetauscht, darum nie ein Element merken.
-- Probe `video-handbuch-0989` 54 (360 und 1180 px, Videoseite gestellt; GEGEN=1…3 → rot), Fotos `docs/vorschau/video-handbuch-0989/`. Kein Gerät, nicht über das echte Netz.
+- Probe `video-handbuch-0989` 56 (280, 360 und 1180 px, Videoseite gestellt; GEGEN=1…3 → rot), Fotos `docs/vorschau/video-handbuch-0989/`. Kein Gerät, nicht über das echte Netz.
 
 ## Geholte Termine: im Kalender wird nur derselbe Termin geändert (01.01.2027, HS-GELD; Fund HS-NEU, auch in 0.9.88) – für 0.9.89 (Code 179)
 

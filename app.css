@@ -1070,3 +1070,5 @@ body:has([data-schrift]) .cp-stern{display:none} /* am Handy lag ✦ auf dem × 
 :root{--fpv-haupt:var(--teal);--fpv-tinte:var(--ink);--fpv-leise:var(--muted);--fpv-linie:var(--line);--fpv-flaeche:var(--paper);--fpv-ebene:10052}
 .fpv-kamera{align-self:center}.kopf .fpv-kamera,.fenster.ast .fkopf .fpv-kamera,.rahmenfenster .fkopf .fpv-kamera{color:var(--schrift,var(--ink))}
 #hilfe-video .fpv-abschnitt{margin:0 0 12px}
+/* Sehr schmal (Klapphandy zu, 280 px): mit der Kamera lief der Name unter die Knöpfe; er kürzt sich, im Kalender tritt die Überschrift zurück, sie steht darunter noch einmal */
+@media (max-width:340px){.kopf .name{grid-template-columns:auto auto minmax(0,1fr);overflow:hidden}.kopf .name strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rahmenfenster>.fkopf h2{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rahmenfenster>.fkopf>.knopf{flex:none;white-space:nowrap}.rahmenfenster>.fkopf:has([data-a="schrift"]) h2{flex:0 1 0;padding:0}}
