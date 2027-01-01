@@ -7,19 +7,32 @@
 //   node docs/erklaervideo/aufnahme.mjs                   ganzes Video (baut _roh/www, wenn es fehlt; --bau baut neu)
 //   node docs/erklaervideo/aufnahme.mjs --nur=a,b         einzelne Szenen
 //   node docs/erklaervideo/aufnahme.mjs --dev [--nur=…]   ohne Aufnahme: Standbild bei jedem Bandtext (zum Bauen)
-// Danach: node docs/erklaervideo/musik.mjs && node docs/erklaervideo/schnitt.mjs quer
+// Danach: MUSIK_ORDNER=… node docs/erklaervideo/schnitt.mjs quer
+//
+// Drei Dinge gibt es im Test-Browser nicht; sie sind für den Film gestellt (README: Was gestellt ist):
+//   MODELL=<Ordner>   die echten Dateien des Sprachmodells für die Suche nach Bedeutung, vorab geladen (modell-holen.mjs).
+//                     Die App lädt sie im Film von dieser Kopie statt aus dem Netz und prüft sie wie immer; gerechnet wird echt.
+//   Spracherkennung   der Browser hat keine: was „gesprochen“ wird, gibt das Drehbuch vor (S.sag).
+//   POSTFACH=<Ordner> die App-Seite von Private Brain Pro, wie sie in der Android-App steckt (tools/native/brain-web.mjs).
+//                     Das Postfach braucht das Gerät; Konten und Mails sind erfunden (postfach.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { starteServer } from './server.mjs';
 import { bauen } from '../../tools/native/web-paket.mjs';
+import { postfachStellen } from './postfach.mjs';
+import * as FILM from './film.mjs';
+// Dauer einer Kamerafahrt: FAHRT in film.mjs (Sekunden, sonst 1,1); 50 ms dazu, bis das Bild sicher steht.
+const FAHRT = FILM.FAHRT ?? 1.1, FAHRT_MS = Math.round(FAHRT * 1000) + 50;
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const WURZEL = path.resolve(HIER, '../..');
 const APP = path.resolve(process.env.APP || path.join(HIER, '_roh', 'www'));
 const BEISPIEL = path.join(HIER, '_roh', 'beispiel');
+const MODELL = path.resolve(process.env.MODELL || path.join(HIER, '_roh', 'modell'));
+const POSTFACH = path.resolve(process.env.POSTFACH || path.join(HIER, '_roh', 'postfach'));
 const dev = process.argv.includes('--dev');
 const NUR = (process.argv.find(a => a.startsWith('--nur=')) || '').slice(6).split(',').filter(Boolean);
 const NAME = dev ? 'dev' : NUR.length ? 'probe' : 'quer';
@@ -35,11 +48,36 @@ const FASSUNG = (/app\.js\?v=([\d.]+)/.exec(fs.readFileSync(path.join(APP, 'inde
 const LISTE = JSON.parse(fs.readFileSync(path.join(BEISPIEL, 'liste.json'), 'utf8'));
 if (!dev) fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(path.join(ZIEL, 'bilder'), { recursive: true });
 
-const { srv, url } = await starteServer(HIER, APP);
+const { srv, url } = await starteServer(HIER, APP, { '/modell/': MODELL });
 const browser = await chromium.launch({ executablePath: process.env.PA_CHROMIUM || undefined, env: { ...process.env, LANG: 'de_DE.UTF-8', LANGUAGE: 'de', LC_ALL: 'de_DE.UTF-8' },   // Datumsfelder als TT.MM.JJJJ
   args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
 await ctx.route('**/*', r => r.request().url().startsWith(url) ? r.continue() : r.abort());   // nichts geht ins Netz
+// Sprachmodell der Suche nach Bedeutung: die App fragt ihre festen Adressen (zuerst family-projekt.de, die Bibliothek bei
+// jsDelivr). Im Film kommen dieselben Dateien von der vorab geladenen Kopie (MODELL), die große Datei gebremst, damit der
+// Ladebalken der App zu lesen ist. Die App prüft jede Datei an ihrem Fingerabdruck; stimmt er nicht, gilt nichts als geladen.
+const mitModell = fs.existsSync(path.join(MODELL, 'modell', 'onnx', 'model_quantized.onnx')) && fs.existsSync(path.join(MODELL, 'bibliothek', 'transformers.min.js'));
+if (mitModell) await ctx.addInitScript(tempo => {
+  if (!location.pathname.startsWith('/app/') || location.pathname.includes('/klone/')) return;
+  const WEGE = [[/^https:\/\/family-projekt\.de\/models\/Xenova\/multilingual-e5-small\/(.+)$/, 'modell'], [/^https:\/\/cdn\.jsdelivr\.net\/npm\/@xenova\/transformers@2\.17\.2\/dist\/(.+)$/, 'bibliothek']];
+  const echt = window.fetch.bind(window);
+  window.fetch = (u, o) => {
+    const adr = String((u && u.url) || u).split('?')[0], w = WEGE.find(([re]) => re.test(adr));
+    if (!w) return echt(u, o);
+    const datei = w[0].exec(adr)[1];
+    return echt(`/modell/${w[1]}/${datei}${/\.onnx$/.test(datei) ? '?tempo=' + tempo : ''}`, { cache: 'no-store' });
+  };
+}, dev ? 4e8 : 24e6);
+// Postfach: Private Brain Pro läuft in der Android-App als App-Seite im Rahmen der Akte. Das Web-Paket für den Film trägt
+// die Web-Seite; nur für diese Adressen kommt darum die gebaute App-Seite (wie tools/native/web-paket.mjs --android sie einsetzt).
+const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', webp: 'image/webp', wasm: 'application/wasm', woff2: 'font/woff2', ico: 'image/x-icon', mp4: 'video/mp4', txt: 'text/plain; charset=utf-8' };
+const mitPostfach = fs.existsSync(path.join(POSTFACH, 'index.html'));
+if (mitPostfach) await ctx.route(`${url}/app/klone/privat-brain-pro/**`, async r => {
+  let rel = decodeURIComponent(new URL(r.request().url()).pathname.replace('/app/klone/privat-brain-pro/', '')) || 'index.html'; if (rel.endsWith('/')) rel += 'index.html';
+  const datei = path.join(POSTFACH, rel);
+  if (!datei.startsWith(POSTFACH) || !fs.existsSync(datei) || fs.statSync(datei).isDirectory()) return r.fulfill({ status: 404, body: 'fehlt' });
+  await r.fulfill({ status: 200, contentType: MIME[datei.split('.').pop().toLowerCase()] || 'application/octet-stream', body: fs.readFileSync(datei) });
+});
 // Zwei Dateien prüfen, ob sie im obersten Fenster laufen (Co-Pilot, Spracherkennung). Auf der Bühne läuft die App in einem
 // Rahmen; nur für die Aufnahme fällt diese eine Bedingung weg. Das Paket selbst bleibt unverändert.
 const ohneBedingung = async (datei, alt, neu) => ctx.route(`**/app/${datei}*`, async r => {
@@ -56,11 +94,23 @@ await ctx.addInitScript(`if (location.pathname.startsWith('/app/')) {
   window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('SD-Karte', { create: true });
   const platz = navigator.storage.estimate.bind(navigator.storage); navigator.storage.estimate = async () => ({ ...(await platz()), quota: 5e10 });
 }`);
+// Spracherkennung gibt es im Test-Browser nicht (wie im Erklärvideo von Workflow PDF Pro): das Mikrofon der App bekommt
+// eine gestellte Erkennung, das Drehbuch gibt vor, was „gesprochen“ wird (S.sag). Die Anzeige der App ist echt.
+await ctx.addInitScript(() => {
+  if (!location.pathname.startsWith('/app/') || location.pathname.includes('/klone/')) return;
+  window.__rec = [];
+  class Erk { constructor() { window.__rec.push(this); } start() { setTimeout(() => this.onstart && this.onstart({}), 10); } stop() { setTimeout(() => this.onend && this.onend({}), 20); } abort() { setTimeout(() => this.onend && this.onend({}), 20); } }
+  window.SpeechRecognition = Erk; window.webkitSpeechRecognition = Erk;
+  window.__sag = (t, fertig) => { const r = window.__rec[window.__rec.length - 1]; if (!r || !r.onresult) return false; const a = [{ transcript: t, confidence: 0.9 }]; a.isFinal = !!fertig; r.onresult({ resultIndex: 0, results: [a] }); return true; };
+  window.__ereignis = n => { const r = window.__rec[window.__rec.length - 1]; r && r['on' + n] && r['on' + n]({}); };
+});
+const ANHANG = 'Nebenkostenabrechnung-2026.pdf';   // hängt an einer der erfundenen Mails
+if (mitPostfach) await ctx.addInitScript(postfachStellen, { anhang: fs.existsSync(path.join(BEISPIEL, ANHANG)) ? { name: ANHANG, b64: fs.readFileSync(path.join(BEISPIEL, ANHANG)).toString('base64') } : null });
 const page = await ctx.newPage();
 page.on('pageerror', e => console.log('  [Seitenfehler]', String(e).slice(0, 240)));
 page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource|net::ERR/.test(m.text())) console.log('  [Konsole]', m.text().slice(0, 240)); });
 page.on('dialog', d => { console.log('  [Dialog]', d.message().slice(0, 160)); d.accept().catch(() => {}); });
-await page.goto(`${url}/buehne.html?w=${W}&h=${H}&aw=1024&ah=640&z=1.25${dev ? '&schnell=1' : ''}`);
+await page.goto(`${url}/buehne.html?w=${W}&h=${H}&aw=1024&ah=640&z=1.25${dev ? '&schnell=1' : '&fahrt=' + FAHRT}`);
 await page.waitForFunction(() => window.__bereit);
 const appLaden = async () => {
   await page.evaluate(u => B.laden(u), `${url}/app/index.html`);
@@ -84,6 +134,12 @@ const rect = (sel, rahmen) => page.evaluate(([s, r]) => B.rect(s, r), [sel, rahm
 async function rahmen(sel, ms = 30000) { const h = await app.waitForSelector(sel, { timeout: ms }); return { sel, frame: await h.contentFrame() }; }
 // Zeitmarke für den Schnitt (Kapitelanfang, stille Tafel)
 const marke = n => page.evaluate(n => { (window.__marken ||= []).push({ n, t: performance.now() }); }, n);
+// Wartezeit, die nicht in den Film kommt (das Gerät rechnet): das Stück zwischen Anfang und Ende fällt beim Schnitt heraus.
+const schnitte = [];
+// Wartezeit, die nicht in den Film kommt. Bilder aus dieser Zeit fallen weg; davor und danach bleibt je ein kleiner Rand
+// (vor, nach in Sekunden), damit der Schnitt nicht mitten in einer Bewegung liegt.
+async function auslassen(tun, { vor = 0.15, nach = 0.15 } = {}) { const von = await jetzt(); try { return await tun(); } finally { const bis = await jetzt(); if (bis - von > 400) schnitte.push({ von: von / 1000 + vor, bis: bis / 1000 - nach }); } }
+const sag = (t, fertig) => app.evaluate(([t, f]) => window.__sag(t, f), [t, fertig]);
 async function warteAuf(sel, { ms = 30000, in: r } = {}) { await (r ? r.frame : app).waitForSelector(sel, { state: 'visible', timeout: ms }); }
 async function insBild(sel, r) {
   const bewegt = await (r ? r.frame : app).evaluate(s => {
@@ -142,8 +198,8 @@ const rectText = (bereich, re, r) => page.evaluate(a => B.rectText(...a), [berei
 // ist, stimmen rect/zeige/tippe weiter (sie messen, was gerade zu sehen ist) — nur nicht während der Fahrt (1,1 s).
 let nahNr = 0;
 // Die Fahrten stehen als Marken in zeiten.json (zoom:an … zoom:da, zoom:ab … zoom:weg): dort darf der Schnitt sparen.
-async function nah(r, { f, rand = 40, halten = 0 } = {}) { if (!r) { console.log('    (nah: Ausschnitt fehlt)'); return; } await marke('zoom:an'); await zoom(pad(r, rand), f); await fest(dev ? 350 : 1150); await marke('zoom:da'); await foto('nah' + (++nahNr)); await warte(halten); }
-async function fern(ms = 1000) { await marke('zoom:ab'); await zoom(null); await fest(dev ? 350 : 1150); await marke('zoom:weg'); await warte(Math.max(0, ms - 1150)); }
+async function nah(r, { f, rand = 40, halten = 0 } = {}) { if (!r) { console.log('    (nah: Ausschnitt fehlt)'); return; } await marke('zoom:an'); await zoom(pad(r, rand), f); await fest(dev ? 350 : FAHRT_MS); await marke('zoom:da'); await foto('nah' + (++nahNr)); await warte(halten); }
+async function fern(ms = 1000) { await marke('zoom:ab'); await zoom(null); await fest(dev ? 350 : FAHRT_MS); await marke('zoom:weg'); await warte(Math.max(0, ms - FAHRT_MS)); }
 async function tippeText(sel, wort, { pause = 55, rollen = true, in: r, nachher = 450 } = {}) {
   if (sel) await tippe(sel, { nachher: 250, rollen, in: r });
   for (const z of wort) { await page.keyboard.type(z); await page.waitForTimeout(dev ? 5 : pause); }
@@ -173,7 +229,8 @@ async function waehleDatei(sel, dateien, o) {
   const [wahl] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15000 }), tippe(sel, { nachher: 200, ...o })]);
   await wahl.setFiles([].concat(dateien).map(d => path.join(BEISPIEL, d)));
 }
-const S = { app: () => app, page, url, inApp, marke, datei, tippe, zeige, zieheVon, text, kapitel, rect, rahmen, warte, fest, warteAuf, karte, kartenWeg, zoom, pad, tippeText, knopf, liste, handZu, handWeg, foto, insBild, waehleDatei, umriss, rectText, nah, fern,
+const jetzt = () => page.evaluate(() => performance.timeOrigin + performance.now());
+const S = { app: () => app, page, url, inApp, marke, auslassen, sag, mitModell, mitPostfach, datei, tippe, zeige, zieheVon, text, kapitel, rect, rahmen, warte, fest, warteAuf, karte, kartenWeg, zoom, pad, tippeText, knopf, liste, handZu, handWeg, foto, insBild, waehleDatei, umriss, rectText, nah, fern,
   dev, BEISPIEL, LISTE, FASSUNG, appLaden: async () => { app = await appLaden(); return app; } };
 
 // ── Drehbuch ──
@@ -193,7 +250,6 @@ cdp.on('Page.screencastFrame', async f => {
 });
 const start = async () => { if (dev) return; laeuft = true; await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: W, maxHeight: H, everyNthFrame: 1 }); };
 const stop = async () => { if (dev) return; await cdp.send('Page.stopScreencast'); laeuft = false; };
-const jetzt = () => page.evaluate(() => performance.timeOrigin + performance.now());
 
 const basis = await jetzt();
 await start();
@@ -215,6 +271,6 @@ await stop();
 const klicks = await page.evaluate(() => (window.__klicks || []).map(k => performance.timeOrigin + k));
 const marken = await page.evaluate(() => (window.__marken || []).map(m => ({ ...m, t: (performance.timeOrigin + m.t) / 1000 })));
 bilder.sort((x, y) => x.t - y.t);   // nach der Zeit des Bildes, nicht nach dem Eintreffen (siehe zeiten.mjs)
-fs.writeFileSync(path.join(ZIEL, 'zeiten.json'), JSON.stringify({ W, H, fassung: FASSUNG, bilder, ende, klicks: klicks.map(k => k / 1000), szenen, marken, beginn: basis / 1000 }, null, 1));
+fs.writeFileSync(path.join(ZIEL, 'zeiten.json'), JSON.stringify({ W, H, fassung: FASSUNG, bilder, ende, klicks: klicks.map(k => k / 1000), szenen, marken, schnitte, beginn: basis / 1000 }, null, 1));
 console.log(`${NAME}: ${bilder.length} Bilder in ${((Date.now() - beginn) / 1000).toFixed(1)} s, ${klicks.length} Klicks → ${ZIEL}`);
 await browser.close(); srv.close();

@@ -41,6 +41,11 @@ export const BRIEFE = [
     betreff: 'Nebenkostenabrechnung 2025 – Wohnung Musterweg 7, 2. OG links',
     text: ['Sehr geehrte Frau Beispiel,', 'anbei erhalten Sie die Abrechnung der Betriebskosten für den Zeitraum 01.01.2025 bis 31.12.2025. Die Kosten wurden nach Wohnfläche (62,5 m²) und nach Verbrauch verteilt.',
       'Heizung und Warmwasser: 912,60 Euro · Wasser und Abwasser: 286,15 Euro · Müllabfuhr: 171,40 Euro · Hausreinigung und Garten: 238,70 Euro.', 'Summe Ihres Anteils: 1.608,85 Euro. Geleistete Vorauszahlungen: 1.560,00 Euro. Es ergibt sich eine Nachzahlung von 48,85 Euro.'], betrag: '48,85' },
+  // post: dieser Brief liegt nicht in der Akte, er hängt im Film an einer erfundenen Mail (postfach.mjs) und kommt von dort hinein
+  { datei: 'Nebenkostenabrechnung-2026.pdf', post: true, bereich: 'Haus & Wohnung', art: 'Rechnung', abs: 'lindenhof', datum: '2027-01-12',
+    betreff: 'Nebenkostenabrechnung 2026 – Wohnung Musterweg 7, 2. OG links',
+    text: ['Sehr geehrte Frau Beispiel,', 'anbei erhalten Sie die Abrechnung der Betriebskosten für den Zeitraum 01.01.2026 bis 31.12.2026. Die Kosten wurden nach Wohnfläche (62,5 m²) und nach Verbrauch verteilt.',
+      'Heizung und Warmwasser: 948,20 Euro · Wasser und Abwasser: 291,40 Euro · Müllabfuhr: 176,80 Euro · Hausreinigung und Garten: 241,10 Euro.', 'Summe Ihres Anteils: 1.657,50 Euro. Geleistete Vorauszahlungen: 1.620,00 Euro. Es ergibt sich eine Nachzahlung von 37,50 Euro. Bitte überweisen Sie den Betrag bis zum 12.02.2027.'], betrag: '37,50', frist: '2027-02-12' },
   { datei: 'Mietvertrag-Musterweg-7.pdf', bereich: 'Haus & Wohnung', art: 'Vertrag', abs: 'lindenhof', datum: '2021-06-01', betreff: 'Mietvertrag über Wohnraum – Musterweg 7, 2. OG links',
     seiten: [
       ['§ 1 Mietsache', 'Vermietet wird die Wohnung im 2. Obergeschoss links, Musterweg 7, 12345 Musterstadt, bestehend aus zwei Zimmern, Küche, Bad und Balkon, Wohnfläche 62,5 m². Mitvermietet sind ein Kellerabteil (Nr. 4) und ein Fahrradstellplatz.', '§ 2 Mietzeit', 'Das Mietverhältnis beginnt am 01.07.2021 und läuft auf unbestimmte Zeit. Die Kündigungsfristen richten sich nach dem Gesetz.'],
