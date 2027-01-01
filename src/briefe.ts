@@ -40,7 +40,8 @@ export function briefeBauen(o: { akte: () => Promise<FileSystemDirectoryHandle>;
     async jetzt(mobil = false, hand = false): Promise<Stand> { const h = await o.akte(); if (istFrei() && (await stand(h)).an) await abgleichen(await vorher(), { mobil, hand }); return gelesen(await stand(h)); },
     /** „Auch über mobile Daten“, je Gerät gemerkt; ab Werk aus */
     mobil: mobilGemerkt, mobilSetzen: mobilMerken,
-    codeNeu: codeVorschlagen,
+    /** Gibt es schon einen Code (hier oder auf einem anderen Gerät), wird der neue der gültige: die anderen Geräte tippen dann ihn ein */
+    async codeNeu() { return codeVorschlagen(await o.akte()); },
     /** „falsch“: diesen Code hat keine App vergeben. Wirft, wenn er sich nicht merken lässt; eingeschaltet ist dann nichts. */
     async mitCode(code: string) { const r = await mitCodeEinschalten(await vorher(), code); if (r === "ok") void o.portemonnaie().jetzt().catch(() => undefined); /* damit die anderen Geräte erfahren, dass es hier einen Code gibt */ return r; },
     async schalten(an: boolean) { await einschalten(an ? await vorher() : await o.akte(), an); },

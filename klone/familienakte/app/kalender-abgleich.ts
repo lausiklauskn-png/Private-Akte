@@ -35,7 +35,7 @@ export type KalenderEinst = {
   letzterAbgleich?: string;
   letzterFehler?: string | null;
   /** Stufe D: Termine aus dem Kalender holen – welche Kalender, Merker je Kalender, letzter Lauf. */
-  einlesen?: { an: boolean; kalender: Array<{ id: string; name: string }>; staende: Record<string, string | null>; zuletzt?: string | null; fehler?: string | null };
+  einlesen?: { an: boolean; kalender: Array<{ id: string; name: string }>; staende: Record<string, string | null>; /** Nach welcher Regel zuletzt gelesen wurde. Ab 2 kommen Termine der anderen Akten-Apps mit: einmal alles neu lesen, die Merker kennen sie als übersprungen */ regel?: number; zuletzt?: string | null; fehler?: string | null };
 };
 
 export function kalenderEinstLesen(): KalenderEinst | null {
@@ -96,7 +96,7 @@ export async function kalenderAbgleichen(handle: FileSystemDirectoryHandle, reco
       let nummer = schritt.art === "aendern" ? schritt.zuordnung.eintragId : undefined;
       if (nummer && !schritt.eintrag.quelle && einst.anbieter === "geraet" && anbieter.nachsehen && !(globalThis as { __toteNummerAlt?: boolean }).__toteNummerAlt && !(await anbieter.nachsehen([nummer])).has(nummer)) { nummer = (await anbieter.finden?.(schritt.kalenderId, schritt.eintrag) || []).find((t) => !vergeben.has(t.eintragId))?.eintragId; if (nummer) vergeben.add(nummer); }
       const eintragId = await anbieter.schreiben(schritt.kalenderId, schritt.eintrag, nummer);
-      aenderungen.push({ id: schritt.recordId, ziel: hier, zuordnung: { ...hier, eintragId, stand: schritt.eintrag.stand, am }, ...(schritt.eintrag.quelle ? { standLokal: lokalStand(lokaleFelder(records.find((r) => r.id === schritt.recordId)!)), geschrieben: zeitStand(schritt.eintrag) } : {}) });
+      aenderungen.push({ id: schritt.recordId, ziel: hier, zuordnung: { ...hier, eintragId, stand: schritt.eintrag.stand, ...(schritt.eintrag.quelle ? {} : { satz: schritt.eintrag.satz }), am }, ...(schritt.eintrag.quelle ? { standLokal: lokalStand(lokaleFelder(records.find((r) => r.id === schritt.recordId)!)), geschrieben: zeitStand(schritt.eintrag) } : {}) });
       if (schritt.art === "anlegen") ergebnis.angelegt++; else ergebnis.geaendert++;
     } catch (grund) {
       ergebnis.fehler.push(`${schritt.recordId}: ${grund instanceof Error ? grund.message : String(grund)}`);
