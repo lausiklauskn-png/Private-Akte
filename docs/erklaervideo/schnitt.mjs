@@ -18,7 +18,8 @@ import { lade } from './zeiten.mjs';
 import { SR, tock, wavSchreiben, wavLesen } from './ton.mjs';
 import { baueMusik, begrenzen, lautheit } from './musik.mjs';
 import { KAPITEL } from './drehbuch.mjs';
-import { KENNUNG } from './film.mjs';
+import * as FILM from './film.mjs';
+const KENNUNG = FILM.KENNUNG, CRF_PLUS = FILM.CRF_PLUS || 0;   // CRF_PLUS: Zuschlag je Film, wenn der Platz auf der Videoseite es verlangt
 
 const NAME = process.argv.slice(2).find(a => !a.startsWith('--')) || 'quer';
 const schalter = n => process.argv.includes('--' + n);
@@ -54,14 +55,15 @@ fs.writeFileSync(path.join(ROH, 'liste.txt'), liste.join('\n'));
 // { id, t, titel }. id ist die feste Kennung für Sprungadressen und bleibt bei einem Neuschnitt gleich.
 // t ist die Sekunde, in der das Schild des Kapitels ganz dasteht: Titel = erstes Bild · Überblick = die Tafel
 // (sie wischt 0,7 s herein, 0,5 s später kommt Punkt 1) · Kapitel n = die Kapitelkarte (Wisch 0,7 s, dann 0,5 s,
-// dann die Marke) · Schluss = die Schlusskarte (Marke, dann 0,7 s Iris).
-const sek = x => Math.round(x * 10) / 10;
+// dann die Marke) · Schluss = die Schlusskarte (Marke, dann 0,7 s Iris). Dazu eine kleine Reserve, damit der Sprung
+// sicher hinter dem letzten Bild des Übergangs landet (KARTE_RESERVE in film.mjs, sonst 0,1 s).
+const sek = x => Math.round(x * 10) / 10, RESERVE = FILM.KARTE_RESERVE ?? 0.1;
 const kennung = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const kapitel = [{ id: 'titel', t: 0, titel: 'Titel' }];
 {
-  const p1 = F.marke('punkt:1'); if (p1 != null) kapitel.push({ id: kennung(KAPITEL[0]), t: sek(p1 - 0.4), titel: KAPITEL[0] });
-  KAPITEL.forEach((titel, i) => { const m = i ? F.marke('kapitel:' + i) : null; if (m != null) kapitel.push({ id: kennung(titel), t: sek(m - 0.4), titel }); });
-  const e = F.marke('schluss'); if (e != null) kapitel.push({ id: 'schluss', t: sek(e + 0.8), titel: 'Schluss' });
+  const p1 = F.marke('punkt:1'); if (p1 != null) kapitel.push({ id: kennung(KAPITEL[0]), t: sek(p1 - 0.5 + RESERVE), titel: KAPITEL[0] });
+  KAPITEL.forEach((titel, i) => { const m = i ? F.marke('kapitel:' + i) : null; if (m != null) kapitel.push({ id: kennung(titel), t: sek(m - 0.5 + RESERVE), titel }); });
+  const e = F.marke('schluss'); if (e != null) kapitel.push({ id: 'schluss', t: sek(e + 0.7 + RESERVE), titel: 'Schluss' });
 }
 fs.writeFileSync(path.join(ROH, 'kapitel.json'), JSON.stringify(kapitel));
 
@@ -103,7 +105,7 @@ for (const q of NUR) {
     '-c:a', 'aac', '-aac_pns', '0', '-b:a', P.ton, '-ar', String(SR), '-ac', '2', '-movflags', '+faststart', '-t', dauer.toFixed(3), aus], { stdio: 'inherit' })
   : spawnSync(FF, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(ROH, 'liste.txt'), '-i', TON,
     '-filter_complex', filter, '-map', '[v]', '-map', '1:a',
-    '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-profile:v', 'high', '-level:v', P.level, '-refs', '4', '-crf', String(P.crf),
+    '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-profile:v', 'high', '-level:v', P.level, '-refs', '4', '-crf', String(P.crf + CRF_PLUS),
     '-maxrate', P.maxrate, '-bufsize', P.bufsize, ...X264, '-force_key_frames', kapitel.map(k => k.t.toFixed(3)).join(','),
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     '-c:a', 'aac', '-aac_pns', '0', '-b:a', P.ton, '-ar', String(SR), '-ac', '2', '-movflags', '+faststart', '-t', dauer.toFixed(3), aus], { stdio: 'inherit' });

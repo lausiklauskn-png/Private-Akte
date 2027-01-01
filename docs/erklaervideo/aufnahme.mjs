@@ -214,6 +214,7 @@ const ende = await page.evaluate(() => (performance.timeOrigin + performance.now
 await stop();
 const klicks = await page.evaluate(() => (window.__klicks || []).map(k => performance.timeOrigin + k));
 const marken = await page.evaluate(() => (window.__marken || []).map(m => ({ ...m, t: (performance.timeOrigin + m.t) / 1000 })));
+bilder.sort((x, y) => x.t - y.t);   // nach der Zeit des Bildes, nicht nach dem Eintreffen (siehe zeiten.mjs)
 fs.writeFileSync(path.join(ZIEL, 'zeiten.json'), JSON.stringify({ W, H, fassung: FASSUNG, bilder, ende, klicks: klicks.map(k => k / 1000), szenen, marken, beginn: basis / 1000 }, null, 1));
 console.log(`${NAME}: ${bilder.length} Bilder in ${((Date.now() - beginn) / 1000).toFixed(1)} s, ${klicks.length} Klicks → ${ZIEL}`);
 await browser.close(); srv.close();

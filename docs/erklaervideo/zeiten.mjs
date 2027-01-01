@@ -12,6 +12,9 @@ export function lade(name) {
   const ROH = path.join(HIER, '_roh', name);
   const Z = JSON.parse(fs.readFileSync(path.join(ROH, 'zeiten.json'), 'utf8'));
   const b = Z.bilder; if (!b || b.length < 2) throw new Error('keine Bilder in ' + ROH);
+  // Der Screencast liefert zwei dicht aufeinander folgende Bilder manchmal in vertauschter Reihenfolge. Maßgeblich ist
+  // die Zeit des Bildes, nicht die Reihenfolge des Eintreffens: sonst läuft der Film an jeder solchen Stelle etwas nach.
+  b.sort((x, y) => x.t - y.t);
   const t0 = b[0].t;
   const schnitte = (Z.schnitte || []).slice().sort((a, c) => a.von - c.von);
   const v = t => { let weg = 0; for (const s of schnitte) { if (s.von >= t) break; weg += Math.min(t, s.bis) - s.von; } return t - t0 - weg; };
