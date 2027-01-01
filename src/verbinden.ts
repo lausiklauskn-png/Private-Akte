@@ -18,7 +18,7 @@ export type Schritt =
   | { art: "zahl"; name: string; fremd: string }
   | { art: "geben"; name: string; fremd: string; nurBriefe: boolean; /** Briefe lassen sich mitgeben */ briefe: boolean; /** auf diesem anderen Gerät steht schon ein Code, hier nicht */ codeBei: string; /** hier sind die Briefe noch aus und gehen mit „alles“ an */ hierAn: boolean }
   | { art: "wartet"; name: string; zahl: string; satz: string }
-  | { art: "nehmen"; name: string; zahl: string; geld: boolean; briefe: boolean; server: string; buchungen: number }
+  | { art: "nehmen"; name: string; fremd: string; zahl: string; geld: boolean; briefe: boolean; server: string; buchungen: number }
   | { art: "arbeitet"; satz: string } | { art: "fertig" | "erst" | "fehler"; satz: string };
 type Zugaenge = {
   abgleich: { buchKennzeichen: () => Promise<string>; zugangGeben: () => Promise<{ geheim: string; server: string }>; zugangNehmen: (z: { geheim: string; server: string }, name: string, leeren: boolean) => Promise<{ fehler: string }>; lage: () => Promise<{ name: string; server?: string }>; jetzt: () => Promise<{ fehler: string }> };
@@ -49,7 +49,8 @@ export function verbindenBauen(o: Zugaenge) {
       if (gebe) return zu({ art: "zahl", name, fremd: fremd(x) });
       zu({ art: "wartet", name, zahl: x.zahl, satz: `Tippe diese Zahl jetzt am „${name}“ ein.` }); const p = await x.hoeren<Paket>(); if (!meins()) return;
       if (p.nein) { schluss(); return zu({ art: "fehler", satz: `Am „${name}“ wurde abgelehnt. Es ist nichts verbunden.` }); } if (p.v !== 1) throw new Error("Das andere Gerät hat eine neuere Fassung. Bitte beide aktualisieren.");
-      let n = 0; if (p.geheim) { const l = await o.haushalt.lesen(); n = l.echte.length || (l.buch.start ? 1 : 0); } if (!meins()) return; paket = p; zu({ art: "nehmen", name, zahl: x.zahl, geld: !!p.geheim, briefe: !!p.briefe, server: p.server || "", buchungen: n });
+      if (p.briefe && !gleicheApp) { absagen({ satz: `Am „${hiesig}“ abgelehnt: Briefe gehen nie in eine andere App.` }, { art: "fehler", satz: `„${name}“ wollte Briefe aus einer anderen App schicken. Es ist nichts verbunden.` }); return; } // gilt an beiden Geräten, nicht nur am gebenden
+      let n = 0; if (p.geheim) { const l = await o.haushalt.lesen(); n = l.echte.length || (l.buch.start ? 1 : 0); } if (!meins()) return; paket = p; zu({ art: "nehmen", name, fremd: fremd(x), zahl: x.zahl, geld: !!p.geheim, briefe: !!p.briefe, server: p.server || "", buchungen: n });
     } catch (e) { if (meins()) fehler(e); }
   }
   /** Abgelehnt: das andere Gerät erfährt es und räumt den Treffpunkt weg */
