@@ -11,7 +11,8 @@ const DATEIEN = [
 ].map(pfad => new URL(pfad, ROOT).href);
 const KLONE = ['/klone/datei-organizer/app/', '/klone/workflow-pdf/'];
 const STARTSEITEN = [['klone/datei-organizer/app/', 'rahmen/datei-organizer/app/index.html'], ['klone/workflow-pdf/', 'rahmen/workflow-pdf/index.html']];
-const schluessel = request => { const url = new URL(request.url); url.search = ''; url.hash = ''; return url.pathname.endsWith('/index.html') ? url.href.slice(0, -10) : url.href; };
+/* Liegt „…/index.html“ selbst im Vorrat (alle Seiten unter rahmen/), gilt genau dieser Name. Bis 0.9.88 wurde immer auf den Ordner gekürzt: ohne Netz öffnete der Kalender nicht. */
+const schluessel = request => { const url = new URL(request.url); url.search = ''; url.hash = ''; return url.pathname.endsWith('/index.html') && !DATEIEN.includes(url.href) ? url.href.slice(0, -10) : url.href; };
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => Promise.all(DATEIEN.map(async url => {

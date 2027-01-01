@@ -187,7 +187,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [masken-1, masken-2, geld-1, geld-2, geld-3, dokumente, uebergabe, ablegen, sicherung, betraege, akten, seiten, kalender]
+        teil: [masken-1, masken-2, geld-1, geld-2, geld-3, geld-4, rahmen, dokumente, uebergabe, ablegen, sicherung, betraege, akten, seiten, kalender]
     env:
       BASIS: http://127.0.0.1:8765/
     steps:
@@ -286,10 +286,28 @@ jobs:
           node tests/gegenprobe.mjs portemonnaie-schmal-0975 1 || s=1
           node tests/gegenprobe.mjs portemonnaie-ruhig-0979 1 2 3 || s=1
           node tests/gegenprobe.mjs frage-0983 1 2 3 4 5 || s=1
+          exit $s
+      - name: Geld 4
+        if: matrix.teil == 'geld-4'
+        run: |
+          s=0
           node tests/gegenprobe.mjs briefe-0983 1 2 3 4 5 6 7 8 || s=1
           node tests/gegenprobe.mjs bleibt-verbunden-0987 1 || s=1
           node tests/gegenprobe.mjs ohne-buchung-0987 1 2 || s=1
           node tests/gegenprobe.mjs familie-heft-0989 1 2 3 || s=1
+          exit $s
+      - name: Kalender und Video im Rahmen, ohne Netz (0.9.89), Proben und Gegenproben
+        if: matrix.teil == 'rahmen'
+        run: |
+          s=0
+          node tests/kalender-fremd-0989.cjs || s=1
+          node tests/gegenprobe.mjs kalender-fremd-0989 1 2 || s=1
+          NUR=brain node tests/kalender-fremd-0989.cjs || s=1
+          NUR=brain node tests/gegenprobe.mjs kalender-fremd-0989 1 2 || s=1
+          node tests/video-handbuch-0989.cjs || s=1
+          node tests/gegenprobe.mjs video-handbuch-0989 1 2 3 || s=1
+          node tests/offline-rahmen-0989.cjs || s=1
+          node tests/gegenprobe.mjs offline-rahmen-0989 1 || s=1
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'
@@ -347,12 +365,6 @@ jobs:
           s=0
           node tests/kalender-serie-0962.cjs || s=1
           node tests/gegenprobe.mjs kalender-serie-0962 1 2 3 || s=1
-          node tests/kalender-fremd-0989.cjs || s=1
-          node tests/gegenprobe.mjs kalender-fremd-0989 1 || s=1
-          node tests/video-handbuch-0989.cjs || s=1
-          node tests/gegenprobe.mjs video-handbuch-0989 1 2 3 || s=1
-          NUR=brain node tests/kalender-fremd-0989.cjs || s=1
-          NUR=brain node tests/gegenprobe.mjs kalender-fremd-0989 1 || s=1
           node tests/kalender-hinaus-0987.cjs || s=1
           node tests/gegenprobe.mjs kalender-hinaus-0987 1 2 || s=1
           node tests/kontrast-0981.cjs || s=1

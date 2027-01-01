@@ -169,12 +169,19 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Datenschutzerklärung Abschnitt 6, „Erklärvideos (auf Tipp)“, von Klaus freigegeben 01.01.2027.
 - Probe `video-handbuch-0989` 56 (280, 360 und 1180 px, Videoseite gestellt; GEGEN=1…3 → rot), Fotos `docs/vorschau/video-handbuch-0989/`. Kein Gerät, nicht über das echte Netz.
 
+## Web-Fassung ohne Netz: Seiten im Rahmen öffnen (01.01.2027, HS-GELD; Fund HS-WPP 2, auch in 0.9.88) – für 0.9.89 (Code 179)
+
+- **Fehler:** ohne Netz zeigte der Browser statt Kalender, Organizer, Workflow PDF und Stapel prüfen eine leere Fehlerseite. `schluessel` in `sw.js` kürzte „…/index.html“ immer auf den Ordner, im Vorrat liegen diese Seiten unter ihrem vollen Namen. Jetzt gilt der volle Name, wenn er in `DATEIEN` steht.
+- **Regel:** ohne Netz heißt in einer Probe „Server aus“, und kein `route()`: Playwright fängt damit auch Seitenaufrufe ab, am Service Worker vorbei. Die App meldet ihn nur über https an, die Probe tut es von Hand.
+- Probe `offline-rahmen-0989` 9 (GEGEN=1 → 5 rot). Organizer und Workflow PDF brauchen weiter einen ersten Gebrauch mit Netz. APK und Windows haben keinen Service Worker und waren nicht betroffen.
+- **CI:** „geld-3“ brauchte zuletzt 24:49 von 25 Minuten; neu „geld-4“ und „rahmen“. Neue Proben in den kürzesten Teil, nicht in den passendsten.
+
 ## Geholte Termine: im Kalender wird nur derselbe Termin geändert (01.01.2027, HS-GELD; Fund HS-NEU, auch in 0.9.88) – für 0.9.89 (Code 179)
 
 - **Fehler bis 0.9.88, nachgestellt:** „Termine holen“ aus (oder der Termin außerhalb des Zeitraums), ein geholter Termin in der App geändert: stand im Gerätekalender unter seiner Nummer inzwischen ein anderer, wurde der überschrieben; war er dort gelöscht, entstand ein neuer.
 - **Behoben im Klon `familienakte` @ `9867a18`** (2.28.166, Zweigstand von #508; `geholtSteht` in `lib/kalender-nummern.ts`; auch einzelne Folgen einer Serie und ein im Kalender zurückgestellter Termin): geschrieben wird nur, wenn dort noch steht, was die Akte zuletzt sah. Sonst gilt die Änderung nur in der App, einmal gemeldet und auf der Karte „Kalender verbinden“ zu lesen. Hier nichts nachbauen. Ein gestelltes Plugin braucht dafür `nachsehen`. Die Familientermine des Klons sind hier aus, solange niemand `familieFuer` ruft.
 - **⛔ In der Akte laufen zwei Kalender: der eigene und der von Private Brain im Rahmen** (dort bis 0.9.88 noch der Stand 2.28.104). Darum zugleich Klon `privat-brain-pro` @ `ad0c38e` (1.0.88, Zweigstand von #235 dort: Kalender, eigenes Video-Handbuch statt des alten Films, das Paket wird dadurch rund 42 MB kleiner). **Wer den Kalender über den Klon der Familienakte nachzieht, prüft auch `klone/privat-brain-pro/assets/kalender-rahmen/HERKUNFT.json`.** Private Brain führt Termine und Verbindung unter eigenem Namen (`PrivatBrainPro:`).
-- Probe `kalender-fremd-0989` 10, `NUR=brain` 9 (echte Kalender, Plugin gestellt; GEGEN=1 nur die Nummer entscheidet → 7 rot). Kein Gerät.
+- Probe `kalender-fremd-0989` 11, `NUR=brain` 10 (echte Kalender, Plugin gestellt; GEGEN=1 nur die Nummer entscheidet, 2 die Familientermine gehen auf → rot). Sie hält auch fest, dass die Familientermine hier zu bleiben. Kein Gerät.
 
 ## Gruppe der Familientermine im Heft, Ladeanzeige (01.01.2027, HS-GELD) – für 0.9.89 (Code 179)
 
