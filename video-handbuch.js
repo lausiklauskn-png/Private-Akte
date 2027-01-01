@@ -25,10 +25,11 @@
     return [Math.round(m.getBoundingClientRect().height), r.reduce((a, x) => a + Math.round(x.height), 0), t.filter(x => x.clientWidth && x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== 'visible').length, t.filter((x, i) => /^(H2|STRONG|B)$/.test(x.tagName) && r[i].width < 4).length, r.filter(x => x.right > innerWidth + 1).length, ueber]; };
   const passt = (m, k) => { const mit = masse(m, k); k.style.display = 'none'; const ohne = masse(m, k); k.style.display = ''; return mit.every((x, i) => x <= ohne[i]); };
   const setzen = () => { V.zeigen(); for (const o of ORTE) { const { k } = o, z = document.querySelector(o.kopf); if (!z || !z.firstElementChild) { o.sig = ''; continue; } const v = z.querySelector(o.vor), m = o.mess === o.kopf ? z : document.querySelector(o.mess);
-      const sig = k.hidden ? 'aus' : [innerWidth, getComputedStyle(document.documentElement).fontSize, m.children.length, [...m.querySelectorAll('button,h2,strong,b,small')].filter(x => x !== k).map(x => x.textContent.length).join()].join('|');
+      const sig = k.hidden ? 'aus' : [innerWidth, getComputedStyle(document.documentElement).fontSize, m.children.length, [...m.querySelectorAll('button,h2,strong,b,small')].filter(x => x !== k).map(x => x.offsetParent ? x.textContent.length : '-').join()].join('|');
       if (sig !== o.sig) { o.sig = sig; o.eng = false; if (!k.hidden) { k.classList.remove('fpv-wo'); if (!da(z, k, v)) z.insertBefore(k, v); m.classList.remove('fpv-eng'); if (!passt(m, k)) { m.classList.add('fpv-eng'); o.eng = !passt(m, k); } } }
       const a = o.eng && o.aus ? document.querySelector(o.aus) : null;
       if (a) { k.classList.add('fpv-wo'); if (k.parentElement !== a) a.append(k); } else if (o.eng && o.zu) { if (k.parentElement) k.remove(); } else { k.classList.remove('fpv-wo'); if (!da(z, k, v)) z.insertBefore(k, v); } } };
-  setzen(); new MutationObserver(setzen).observe(document.body, { childList:true, subtree:true }); addEventListener('resize', setzen); new MutationObserver(setzen).observe(document.documentElement, { attributes:true, attributeFilter:['style'] });
+  setzen(); new MutationObserver(setzen).observe(document.body, { childList:true, subtree:true }); addEventListener('resize', setzen);
+  /* Schrift und Stile kommen manchmal erst nach dem ersten Messen an: dann noch einmal von vorn */ const neu = () => { for (const o of ORTE) o.sig = ''; setzen(); }; addEventListener('load', neu); document.fonts?.ready?.then(neu); new MutationObserver(setzen).observe(document.documentElement, { attributes:true, attributeFilter:['style'] });
   window.PAVideo = { V, get offen(){ return V.offen; }, zu:() => V.zu(), liste:ort => V.liste(ort, () => zu()) };
 })();
