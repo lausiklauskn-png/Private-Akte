@@ -160,6 +160,16 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
 - Proben `gesichert-dort-0985` 20 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
+## Geräte verbinden mit QR-Code (01.01.2027, HS-GELD; Klaus über HS-NEU: „den leichten Weg mit dem Scan machen“) – für 0.9.88 (Code 178)
+
+- **Weg:** „Tresor & Sicherung“ › „Geräte verbinden“ (verbunden: „Gerät hinzufügen“) oder Portemonnaie › ☰ › „Mit anderen Geräten abgleichen“ › „Mit QR-Code“. Eines zeigt, das andere scannt, egal welches; wer verbunden ist, gibt. „Ohne Kamera“ führt zum Code zum Abtippen.
+- **Aufteilung:** Treffpunkt, Schlüssel, Prüfzahl und QR-Erzeuger unverändert aus der Familienakte (`lib/verbinden-qr.ts`, `lib/qr/`), Ablauf der Hülle `src/verbinden.ts` (`T().verbinden`), Fenster und Kamera `verbinden-qr.js` (`#verbinden`). Im Kern des Portemonnaies `buchKennzeichen`, `zugangGeben`, `zugangNehmen` (`src/abgleich.ts`), **wörtlich gleich mit der Familienakte halten.** Server: Datei-Post ab `b3bfc79c` (`treffen.mjs`).
+- **⛔ Regeln:** Im Bild steht nur ein gewürfelter Schlüssel. Übergeben wird erst, nachdem am gebenden Gerät die Zahl abgetippt (ein Versuch) und gewählt ist, was es bekommt; am nehmenden wird die Zahl noch einmal bestätigt. Nichts ist vorgewählt. In eine andere App (Familienakte) gehen nie Briefe. Hat ein drittes Gerät schon einen Code für die Briefe, das gebende aber nicht, gibt es „alles“ dort nicht: sonst entstünde ein zweiter. Sind beide verbunden, aber nicht miteinander, wird nie etwas ersetzt. Der Co-Pilot liest das Fenster nie.
+- Der Code der Briefe geht nur bei „Mein Gerät: alles“ hinüber, verschlossen für dieses eine Gerät. Ohne QR-Code gilt weiter: er wird nie übertragen.
+- **Kamerafotos räumt die App jetzt weg** (eigener Fund, Android): Fotos aus „Foto machen“ (Bons, Scans, Ausweise) blieben bis 0.9.87 für immer im Bilderordner der App, Kopien zum Teilen im Zwischenspeicher. Der Aufräumer der Familienakte läuft jetzt einmal je Start (`AkteZwischenkopien.java`), entfernt wird, was älter als ein Tag ist. Java nur in der CI geprüft.
+- **Lebenszeichen:** jedes Gerät schreibt höchstens einmal am Tag den Tag ins Heft (`da` am `g:`-Ding, `runde`), damit ein Gerät, an dem nur gelesen wird, den anderen nicht als altes gilt. Ältere Fassungen schreiben keines: Stille allein ist kein Beweis.
+- Probe `verbinden-qr-0988` 47 (fünf Browser, Bild wirklich vom Schirm gelesen, echter Briefkasten; GEGEN=1…5 → rot), Fotos `docs/vorschau/verbinden-qr-0988/`. Kamera unter Android und Windows, echtes Gerät und echter Server ungeprüft.
+
 ## Gerätetest 0.9.86 (Klaus 01.01.2027, über HS-NEU): Termin nicht im Tablet-Kalender, Briefe-Karte, Sprachmodell lädt nicht – für 0.9.87 (Code 177)
 
 - **Termine hinaus:** „Termin dazu“ an einer Unterlage, Termine der KI und Fristen aus „Stapel prüfen“ gingen nie in den verbundenen Kalender, `kalenderEintragen` fehlte. **⛔ Regel: wer in der Hülle einen Termin anlegt, gibt `kalenderEintragen: insKalender()` mit** (`src/tresor.ts`) und meldet `privateakte:termin-neu`, dann liest die Glocke neu und schreibt ihn hinaus.
