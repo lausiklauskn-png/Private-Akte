@@ -47,7 +47,7 @@ type TresorApi = {
   ablegen: (f: File, a: { bereich: string; datum: string | null; titel: string | null; notiz: string | null; text?: string | null }) => Promise<{ id: string }>;
   bereichSetzen: (id: string, bereich: string) => Promise<unknown>;
   herausnehmen: (id: string) => Promise<unknown>;
-  kalender: { termine: () => Promise<{ termine: Termin[]; notizen: number }> };
+  kalender: { termine: () => Promise<{ termine: Termin[]; notizen: number }>; ziel: () => string };
   akten: { lesen: () => Promise<AktenStand>; zuordnenAendern: (id: string, w: { aktenDazu?: string[]; aktenWeg?: string[]; personenDazu?: string[]; personenWeg?: string[]; absender?: string | null; absenderWennLeer?: string | null }) => Promise<{ vorher: { akten: string[]; personen: string[]; absender: string | null } }>; akteAnlegen: (titel: string, person: string | null) => Promise<string> };
   geld: { posten: () => Promise<Posten[]>; euro: (cent: number) => string; eintragen: (e: { titel: string; cent: number; rein: boolean; wofuer: string; am: string }) => Promise<{ id: string }>; entfernen: (id: string) => Promise<void> };
   bank: { konten: () => Promise<Konto[]>; umsaetze: () => Promise<Umsatz[]> };
@@ -464,7 +464,7 @@ function gespraech() {
         const d = v.kennung ? finde(v.kennung) : null;
         if (v.kennung && !d) return nein(fehltU(v.kennung));
         const name = v.wie === "frist" ? "Frist" : v.wie === "erinnerung" ? "Erinnerung" : "Aufgabe";
-        return merke(v, { farbe: "", kopf: `Vorschlag · ${name}`, zeilen: [["Was", v.titel], ["Tag", tagText(v.datum, v.uhrzeit)], ["Erinnern", v.wie === "erinnerung" ? "zur Uhrzeit, Glocke" : ""], ["Unterlage", d ? dokumentTitel(d) : ""]], knopf: "Bestätigen" },
+        return merke(v, { farbe: "", kopf: `Vorschlag · ${name}`, zeilen: [["Was", v.titel], ["Tag", tagText(v.datum, v.uhrzeit)], ["Geht auch in", T().kalender.ziel()], ["Erinnern", v.wie === "erinnerung" ? "zur Uhrzeit, Glocke" : ""], ["Unterlage", d ? dokumentTitel(d) : ""]], knopf: "Bestätigen" },
           async () => { const id = await T().ki.termin({ art: v.wie, titel: v.titel, datum: v.datum, uhrzeit: v.uhrzeit, docId: d ? d.id : null }); return { rueck: () => T().ki.terminWeg(id), text: `${name} eingetragen` }; });
       }
       if (v.art === "erledigt") {

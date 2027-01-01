@@ -1637,11 +1637,14 @@ function fAkteStift(id){
    <button class="knopf hell voll rot-text" type="button" data-a="akte-entfernen" data-id="${esc(id)}">${ic('muell')} ${esc(weg)}</button></form>`);
 }
 /* Termin zu einer echten Unterlage (0.7.0): Frist oder Aufgabe im Kalender der Familienakte, mit Bezug auf die Unterlage. */
+/* Der Titel ist oft der Name des Briefs: vorher sagen, dass er auch im Kalender des Geräts steht, und einen Weg daran vorbei geben (Sätze wie „+ Termin“ im Kalender) */
+const terminZiel = (ziel, privat) => privat ? 'Privat: bleibt in der App' : ziel ? `Geht auch in: ${ziel}` : 'Nur in der App (kein Kalender verbunden)';
+document.addEventListener('change', ev => { const f = ev.target.closest?.('[data-form=termin-echt]'); if (f && ev.target.name === 'privat') f.querySelector('[data-termin-ziel]').textContent = terminZiel(T().kalender.ziel(), ev.target.checked); });
 function fTermin(id){
-  const d = (echt.liste || []).find(x => x.id === id); if (!d) return;
+  const d = (echt.liste || []).find(x => x.id === id); if (!d) return; const ziel = T().kalender.ziel();
   fenster(`${fk('Termin dazu', esc(echtTitel(d)))}<form class="felder" data-form="termin-echt" data-id="${esc(d.id)}"><label>Was? <input class="feld" name="titel" required maxlength="200" value="${esc(echtTitel(d))}"></label>
    <div class="reihe"><label style="flex:1">Tag <input class="feld" type="date" name="tag" required value="${tagHeute()}"></label><label style="flex:1">Uhrzeit <input class="feld" type="time" name="zeit"></label></div>
-   <label>Art <select class="feld" name="art"><option value="deadline">Frist</option><option value="task">Aufgabe</option></select></label><button class="knopf gruen voll" type="submit">In den Kalender</button></form>`);
+   <label>Art <select class="feld" name="art"><option value="deadline">Frist</option><option value="task">Aufgabe</option></select></label><div class="br-kopf termin-ziel">${ziel ? `<label class="br-an"><input type="checkbox" class="haken" name="privat"> Privat</label>` : ''}<p class="br-satz" role="status" data-termin-ziel>${esc(terminZiel(ziel, false))}</p></div><button class="knopf gruen voll" type="submit">In den Kalender</button></form>`);
 }
 document.addEventListener('submit', async ev => {
   const f = ev.target, art = f.dataset.form; if (!['zuordnen', 'person-neu', 'akte-neu', 'akte-fuellen', 'termin-echt', 'akte-stift'].includes(art)) return; ev.preventDefault();
@@ -1659,7 +1662,7 @@ document.addEventListener('submit', async ev => {
       for (const d of echt.liste || []) { if (war.has(d.id) === an.has(d.id)) continue;
         await T().akten.zuordnenAendern(d.id, an.has(d.id) ? {aktenDazu:[f.dataset.id]} : {aktenWeg:[f.dataset.id]}); n++; }
       toast(n ? `${n} ${n === 1 ? 'Unterlage' : 'Unterlagen'} geändert.` : 'Nichts geändert.'); }
-    if (art === 'termin-echt') { await T().kalender.anlegen({titel:f.titel.value.trim(), tag:f.tag.value, zeit:f.zeit.value || null, art:f.art.value, docId:f.dataset.id}); toast('Im Kalender eingetragen.'); }
+    if (art === 'termin-echt') { await T().kalender.anlegen({titel:f.titel.value.trim(), tag:f.tag.value, zeit:f.zeit.value || null, art:f.art.value, docId:f.dataset.id, privat:!!f.privat?.checked}); toast('Im Kalender eingetragen.'); }
     zu(); await echtLaden(); if (danach) await danach();
   } catch (err) { knopf.disabled = false; toast(fehlerText(err)); } finally { fertig(); }
 });
@@ -2194,7 +2197,7 @@ A['br-code-neu'] = () => brTun(async () => { br.neu ||= await B().codeNeu(); br.
 /* Gerätetest Klaus 01.01.2027: „Der Haken lässt sich nicht setzen … selbst mit dem größten Geschick nicht.“ Ohne Code nahm das Kästchen den Haken gleich wieder weg, ein zweiter Tipp warf sogar den angezeigten Code weg.
    ⛔ Ein Kästchen steht nur da, wo es wirklich schaltet; vorher ein Knopf, der gleich den richtigen Schritt öffnet. */
 /* erst das Portemonnaie fragen: hat ein anderes Gerät schon einen Code, steht gleich das Feld dafür da, sonst entstünden zwei */
-A['br-ein'] = async () => { if (br.dabei) return; br.dabei = true; brNeu(); await T().abgleich?.jetzt().catch(() => {}); br.dabei = false; await brLesen(); return br.s && br.s.codeBei ? A['br-code-eingeben']() : A['br-code-neu'](); }; A['br-code-an'] = () => brEin(br.neu);
+A['br-ein'] = async () => { if (br.dabei) return; br.dabei = true; brNeu(); await T().abgleich?.jetzt().catch(() => {}); br.dabei = false; await brLesen(); return br.s && br.s.codeBei ? A['br-code-eingeben']() : A['br-code-neu'](); }; A['br-code-an'] = async () => { if (br.dabei) return; br.dabei = true; brNeu(); await T().abgleich?.jetzt().catch(() => {}); br.dabei = false; await brLesen(); if (br.s && br.s.codeBei) return A['br-code-eingeben'](); /* inzwischen hat ein anderes Gerät eingeschaltet: dessen Code gilt, sonst hätte jedes seinen eigenen und nichts käme an */ return brEin(br.neu); };
 document.addEventListener('submit', ev => { if (ev.target.dataset.form !== 'br-code') return; ev.preventDefault(); void brEin(ev.target.c.value); });
 document.addEventListener('change', async ev => { if (ev.target.matches?.('[data-br-mobil]')) { B().mobilSetzen(ev.target.checked); return brTun(() => B().jetzt(false, true)); } if (!ev.target.matches?.('[data-br-an]')) return; const an = ev.target.checked; if (an && !await PAFrage('Auch Briefe und Dokumente?', BR_JEDER)) return brNeu(); await brTun(() => B().schalten(an)); });
 /* Wann nachgesehen wird: kurz nach dem Öffnen, beim Zurückkommen, wenn das Netz da ist, 15 Sekunden nach einer Änderung, sonst alle zwei Minuten. Ist nichts neu, ist es ein einziger kleiner Aufruf. */
@@ -3082,8 +3085,8 @@ addEventListener('message', ev => {
   if (d.typ === 'pa-stapel-stand') { stapel.laeuft = !!d.laeuft; stapel.text = String(d.text || ''); stapelLeiste(); }
   if (d.typ === 'pa-stapel-bereit') { const b = Number(d.briefe) || 0; stapel.laeuft = false;
     stapel.bereit = d.fehler && !b ? String(d.fehler) : `${b} ${b === 1 ? 'Brief' : 'Briefe'} bereit zum Prüfen`; stapelLeiste(); }
-  if (d.typ === 'pa-stapel-abgelegt' || d.typ === 'pa-kalender-geaendert') { echtLaden().then(() => termineLaden()).then(() => { if (f.hidden && s.ansicht !== 'start') zeigen(); }).catch(() => {}); }
-  const schliessen = () => { if (stapel.laeuft || stapel.bereit) f.hidden = true; else f.remove(); stapelLeiste(); echtLaden().then(() => termineLaden()).then(() => zeigen()).catch(() => {}); };
+  if (d.typ === 'pa-stapel-abgelegt' || d.typ === 'pa-kalender-geaendert') { glockeLesen(); /* die Glocke schreibt Bestätigtes in den verbundenen Kalender, sonst erst beim nächsten Start */ echtLaden().then(() => termineLaden()).then(() => { if (f.hidden && s.ansicht !== 'start') zeigen(); }).catch(() => {}); }
+  const schliessen = () => { glockeLesen(); if (stapel.laeuft || stapel.bereit) f.hidden = true; else f.remove(); stapelLeiste(); echtLaden().then(() => termineLaden()).then(() => zeigen()).catch(() => {}); };
   if (d.typ === 'pa-stapel-zu') { stapel.laeuft = stapel.laeuft || !!d.laeuft; schliessen(); }
   if (d.typ === 'pa-stapel-dokument') { schliessen(); echtLaden().then(() => fEcht(String(d.id || ''))).catch(() => {}); }
   if (d.typ === 'pa-stapel-termine') { schliessen(); fRahmen('kalender', 'alle=1'); }

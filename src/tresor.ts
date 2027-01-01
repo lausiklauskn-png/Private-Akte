@@ -30,7 +30,7 @@ import { errateCsv, leseBankCsv, passtEinstellung, pruefeZuordnung, textAusBytes
 import { xlsxZeilen } from "../klone/bookledger/src/domain/xlsxZeilen.js";
 import { htmlText, istHtml } from "../klone/datei-organizer/lib/htmltext.ts";
 import { pdfKennung } from "../klone/datei-organizer/lib/pdfkennung.ts";
-import { istTermin, kalenderFelder } from "../klone/familienakte/lib/kalender.ts";
+import { istTermin, kalenderAnbieterNamen, kalenderFelder } from "../klone/familienakte/lib/kalender.ts";
 import { ausKalender, erledigtWahl, FERTIG, gleicherTag, hakenMerken, hakenOffen, hakenWeg, heuteTag, ohneDoppelte, TAG, terminTage, vorbei } from "./termine.ts";
 import { buildFamilyCockpit } from "../klone/familienakte/lib/family-cockpit.ts";
 import { memoryData, buildMemoryAnalysis } from "../klone/familienakte/lib/family-memory.ts";
@@ -1541,11 +1541,14 @@ Object.assign(akten, {
 });
 /** Ist ein Kalender verbunden, gehört jeder neu angelegte Termin auch dort hinein, wie bei „+ Termin“ im Kalender (bis 0.9.86 fehlte das hier, der Termin stand nur in der Akte; Gerätetest Klaus 01.01.2027). Danach liest die Glocke neu, sie schreibt ihn hinaus. */
 const insKalender = () => (kalenderEinstLesen() ? true : undefined);
+/** Wohin ein neuer Termin außer in die Akte noch geht („Gerätekalender · Familie“); leer = nirgends. Wer einen anlegen lässt, sagt es vorher: im Kalender des Geräts sehen ihn auch andere Apps. */
+const kalenderZielText = () => { const e = kalenderEinstLesen(); return e ? `${kalenderAnbieterNamen[e.anbieter]}${e.kalenderName && e.anbieter !== "ics" ? ` · ${e.kalenderName}` : ""}` : ""; };
 const terminNeu = () => { globalThis.dispatchEvent?.(new CustomEvent("privateakte:termin-neu")); };
 // Termin zu einer echten Unterlage (0.7.0): Frist oder Aufgabe des Klons mit Bezug auf die Unterlage (references), wie „+ Eintrag“ im Kalender.
 Object.assign(kalender, {
-  async anlegen(e: { titel: string; tag: string; zeit: string | null; art: "deadline" | "task"; docId: string }) {
-    const r = await createLocalScheduleBundle(await browserVault(), { recordType: e.art, title: e.titel, dueAt: e.tag, dueTime: e.zeit || null, kalenderEintragen: insKalender(), source: "Private Akte", references: [{ recordType: "document", id: e.docId, relationType: "betrifft" }] });
+  ziel: kalenderZielText,
+  async anlegen(e: { titel: string; tag: string; zeit: string | null; art: "deadline" | "task"; docId: string; privat?: boolean }) {
+    const r = await createLocalScheduleBundle(await browserVault(), { recordType: e.art, title: e.titel, dueAt: e.tag, dueTime: e.zeit || null, kalenderEintragen: e.privat ? undefined : insKalender(), source: "Private Akte", ...(e.privat ? { familie: { privat: true } } : {}), references: [{ recordType: "document", id: e.docId, relationType: "betrifft" }] });
     terminNeu(); return r;
   },
 });
