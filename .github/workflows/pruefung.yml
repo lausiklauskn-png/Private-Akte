@@ -148,12 +148,12 @@ jobs:
           nohup python3 -m http.server 8765 --directory "$RUNNER_TEMP/www" > "$RUNNER_TEMP/server.txt" 2>&1 &
           nohup python3 -m http.server 8766 > "$RUNNER_TEMP/server-quelle.txt" 2>&1 & # die Quellseiten der Klone, mit allen Tools
           for i in $(seq 30); do curl -fsSo /dev/null "$BASIS" && exit 0; sleep 1; done; echo "::error::Server antwortet nicht"; exit 1
-      - name: Die ausgegebenen 0.9.83 und 0.9.86 holen (Geräte, die schon damit abgeglichen haben)
-        run: git fetch --no-tags --depth=1 --filter=blob:none origin 26eb8078759ad7ed367b7954cd987adea0661ca6 41a431bc9a010e4a6b0cc18cf3ffbeba79b6287a
+      - name: Die ausgegebenen 0.9.83, 0.9.86 und 0.9.87 holen (Geräte, die schon damit abgeglichen haben)
+        run: git fetch --no-tags --depth=1 --filter=blob:none origin 26eb8078759ad7ed367b7954cd987adea0661ca6 41a431bc9a010e4a6b0cc18cf3ffbeba79b6287a 0872afa9afeacf34fe7731f284660b8b6c802758
       - name: Haushaltsbuch – jeder Einkauf zählt einmal, Unklares wird gefragt
         run: node tests/haushalt-0969.cjs && node tests/haushalt-faelle-0969.cjs && node tests/einkauf-0970.cjs && node tests/bon-foto-0980.cjs && node tests/bon-pruefen-0980.cjs && node tests/bon-lang-0980.cjs && node tests/bon-neustart-0980.cjs && node tests/bon-dort-0983.cjs && node tests/arbeitszeichen-0980.cjs && node tests/monat-0980.cjs && node tests/konten-0980.cjs && node tests/frage-0983.cjs && node tests/briefe-0983.cjs && node tests/bankmeldung-0970.cjs && node tests/portemonnaie-schmal-0975.cjs && node tests/portemonnaie-ruhig-0979.cjs
       - name: Handy und Tablet abgleichen – zwei Browser über den echten Briefkasten, hinaus geht nur Verschlüsseltes
-        run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs && node tests/einfach-verbinden-0984.cjs && node tests/codes-gleich-0984.cjs && node tests/verbinden-qr-0988.cjs && node tests/bleibt-verbunden-0987.cjs && node tests/ohne-buchung-0987.cjs && node tests/kalender-nummern-0984.cjs && node tests/gesichert-dort-0985.cjs && node tests/frueheres-buch-0983.cjs && node tests/leer-abgleich-0980.cjs && node tests/zurueckgeholt-0981.cjs && node tests/rettung-wartet-0980.cjs
+        run: node tests/abgleich-0975.cjs && node tests/liste-0977.cjs && node tests/liste-direkt-0978.cjs && node tests/eigener-code-0977.cjs && node tests/einfach-verbinden-0984.cjs && node tests/codes-gleich-0984.cjs && node tests/verbinden-qr-0988.cjs && node tests/bleibt-verbunden-0987.cjs && node tests/ohne-buchung-0987.cjs && node tests/familie-heft-0989.cjs && node tests/kalender-nummern-0984.cjs && node tests/gesichert-dort-0985.cjs && node tests/frueheres-buch-0983.cjs && node tests/leer-abgleich-0980.cjs && node tests/zurueckgeholt-0981.cjs && node tests/rettung-wartet-0980.cjs
   # Die große Klick-Probe über die ganze App, Handy und Monitor gleichzeitig (lief bis 0.9.86 nur von Hand; HS-WPP 31.12.2026).
   gesamt:
     runs-on: ubuntu-24.04
@@ -207,7 +207,7 @@ jobs:
           nohup python3 -m http.server 8766 > "$RUNNER_TEMP/server-quelle.txt" 2>&1 & # die Quellseiten der Klone, mit allen Tools
           for i in $(seq 30); do curl -fsSo /dev/null "$BASIS" && exit 0; sleep 1; done; echo "::error::Server antwortet nicht"; exit 1
       - name: Alte Stände für die Gegenproben holen
-        run: git fetch --no-tags --depth=1 --filter=blob:none origin 2c5911245ebfb668aee9510031dccc17911832ab e217b35567caaeac42ecaa36bbd5c4d8ff4efcbc 41a431bc9a010e4a6b0cc18cf3ffbeba79b6287a b0a67619f3aa69382ae797c69b58c89359ff847f 26eb8078759ad7ed367b7954cd987adea0661ca6
+        run: git fetch --no-tags --depth=1 --filter=blob:none origin 2c5911245ebfb668aee9510031dccc17911832ab e217b35567caaeac42ecaa36bbd5c4d8ff4efcbc 41a431bc9a010e4a6b0cc18cf3ffbeba79b6287a b0a67619f3aa69382ae797c69b58c89359ff847f 26eb8078759ad7ed367b7954cd987adea0661ca6 0872afa9afeacf34fe7731f284660b8b6c802758
       - name: Masken 1
         if: matrix.teil == 'masken-1'
         run: |
@@ -289,6 +289,7 @@ jobs:
           node tests/gegenprobe.mjs briefe-0983 1 2 3 4 5 6 7 8 || s=1
           node tests/gegenprobe.mjs bleibt-verbunden-0987 1 || s=1
           node tests/gegenprobe.mjs ohne-buchung-0987 1 2 || s=1
+          node tests/gegenprobe.mjs familie-heft-0989 1 2 3 || s=1
           exit $s
       - name: Dokumente
         if: matrix.teil == 'dokumente'

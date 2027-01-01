@@ -160,6 +160,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
 - Proben `gesichert-dort-0985` 20 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
+## Gruppe der Familientermine im Heft, Ladeanzeige (01.01.2027, HS-GELD) – für 0.9.89 (Code 179)
+
+- **`familieLesen`/`familieSetzen`** in `src/abgleich.ts` (Quelle, die Familienakte zieht nach): Ding `x:familie` im Heft des Portemonnaies. **⛔ Genau ein Feld `g`**, zwei würden beim Mischen aus zwei Gruppen eine machen. Das Heft bekommt jeder, der das Portemonnaie teilt: geschrieben wird nur nach ausdrücklichem „Ja“. Ältere Fassungen tragen das Ding unverändert weiter (mit 0.9.87 nachgestellt). In der Hülle ruft es noch niemand auf, Rechenkern und Oberfläche kommen mit dem Klon. Plan: Familienakte `docs/FAMILIENTERMINE.md`.
+- Probe `familie-heft-0989` 15 (zwei Geräte und eines mit 0.9.87, echter Briefkasten; GEGEN=1…3 → rot). Kein Gerät, nicht der echte Server.
+- **Ladeanzeige des Sprachmodells** zählte über ihre Gesamtangabe („151 MB von rund 139 MB“, Fund HS-VIDEO 2): Schätzung jetzt 155 MB, und nie kleiner als das schon Geladene (`zustand` in `src/tresor.ts`).
+
 ## Geräte verbinden mit QR-Code (01.01.2027, HS-GELD; Klaus über HS-NEU: „den leichten Weg mit dem Scan machen“) – für 0.9.88 (Code 178)
 
 - **Weg:** „Tresor & Sicherung“ › „Geräte verbinden“ (verbunden: „Gerät hinzufügen“) oder Portemonnaie › ☰ › „Mit anderen Geräten abgleichen“ › „Mit QR-Code“. Eines zeigt, das andere scannt, egal welches; wer verbunden ist, gibt. „Ohne Kamera“ führt zum Code zum Abtippen.

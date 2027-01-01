@@ -939,8 +939,8 @@ const diktat = {
 //      Fremdes um 0 und nur Verwandtes klar darüber. Kein fester Riegel auf dem rohen Wert.
 // PDFs werden über ihre Textebene gelesen (src/pdf-ersatz.ts lädt die PDF-Bibliothek des Klons); Scans ohne Textebene nicht.
 const STUFE = "klein" as const;
-// Die Pins nennen für die kleine Stufe keine Dateigrößen; für den Ladebalken: Bibliothek rund 20 MB + Modell rund 119 MB.
-const GESCHAETZT = 139_000_000;
+// Die Pins nennen für die kleine Stufe keine Dateigrößen; für den Ladebalken, gemessen von HS-VIDEO 2 am 01.01.2027: rund 155 MB.
+const GESCHAETZT = 155_000_000;
 const MODELL = { id: MEANING_MODELS[STUFE].id, revision: MEANING_MODELS[STUFE].revision, dim: MEANING_MODELS[STUFE].dim };
 type Rechner = (text: string) => Promise<Float32Array>;
 type Abschnitt = { label: string; text: string; passageVec: Float32Array; id: string; norm?: string };
@@ -1188,7 +1188,7 @@ const bedeutung = {
   /** Liegt das Modell geprüft auf dem Gerät? Dazu der Stand eines laufenden Ladens in Bytes. */
   async zustand() {
     einhaengen(); const m = (await browserModelle.getState()).models[STUFE];
-    return { geladen: m.installed, laeuft: m.running, fertig: m.done, gesamt: Math.max(m.total, GESCHAETZT), fehler: m.error, quelle: m.source };
+    return { geladen: m.installed, laeuft: m.running, fertig: m.done, gesamt: Math.max(m.total, GESCHAETZT, m.done /* nie „151 von 139“ */), fehler: m.error, quelle: m.source };
   },
   async laden() { einhaengen(); await browserModelle.install({ stage: STUFE }); },
   async abbrechen() { einhaengen(); await browserModelle.cancel({ stage: STUFE }); },
