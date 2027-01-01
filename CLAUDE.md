@@ -164,9 +164,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Termine hinaus:** „Termin dazu“ an einer Unterlage, Termine der KI und Fristen aus „Stapel prüfen“ gingen nie in den verbundenen Kalender, `kalenderEintragen` fehlte. **⛔ Regel: wer in der Hülle einen Termin anlegt, gibt `kalenderEintragen: insKalender()` mit** (`src/tresor.ts`) und meldet `privateakte:termin-neu`, dann liest die Glocke neu und schreibt ihn hinaus.
 - Ein Termin von vor dem Verbinden geht nicht von selbst hinaus (Karte: „offen, noch nicht gewählt“); Meldung dazu, fehlende Erlaubnis und der App-Name darin kommen aus der Familienakte 2.28.162.
-- **Briefe-Karte:** verbunden, aber aus → „Ausgeschaltet: …“, und die Frage nach dem ersten Gerät sagt, wofür der Code ist (Sätze wie in der Familienakte).
+- **Briefe-Karte** (Klaus: „Der Haken lässt sich nicht setzen … selbst mit dem größten Geschick nicht“): ohne Code nahm das Kästchen den Haken gleich wieder weg, ein zweiter Tipp warf den angezeigten Code weg. **⛔ Regel: ein Kästchen steht nur da, wo es wirklich schaltet.** Ohne Code steht dort „Einschalten“, das gleich den neuen Code zeigt, oder die Eingabe, wenn ein anderes Gerät schon einen hat (`codeBei`).
+  Ein gezeigter Code bleibt bis zum Einschalten derselbe (`br.neu`), auch nach „Abbrechen“. Die Karte zeichnet sich nur neu, wenn sich etwas geändert hat. Verbunden, aber aus → „Ausgeschaltet: …“.
+- **⛔ Die Verbindung bleibt „wie eine Karte“** (Klaus 01.01.2027): nach dem Schließen und nach jedem Update bleiben Verbindung, Haken und Code. Probe `bleibt-verbunden-0987` 9 (echte 0.9.86 → neue Fassung, zwei Geräte, echter Briefkasten; GEGEN=1 → rot); wer Namen oder Aufbau der Datenbanken `PrivateAkteServer1`/`PrivateAkteAbgleich1` ändert, muss den alten Stand mitnehmen.
+- **⛔ Die Glocke und der Kalender-Rahmen werden nie neu geladen, nur neu lesen gelassen** (`glockeLesen`, Nachricht `pa-neu-lesen`): sie schreiben in den verbundenen Kalender; ein Neuladen mitten im Schreiben legte denselben Termin noch einmal an. Beim Schließen wartet die Hülle auf laufendes Schreiben (`paFertig` in `src/kalender-seite.tsx`, höchstens 2 s).
+- **Treffer sortieren** (Klaus 01.01.2027: „einfach nur draufklicken … nach Datum sortieren oder nach Name“): ↑↓ neben der Zahl der Treffer (`tSort`, `tsLeiste`), ab zwei Treffern; jede neue Suche beginnt mit den besten. Die Marke „echt“ an den Treffern ist weg, am Handy spart das je Treffer eine Zeile. Probe `treffer-sortieren-0987` 22 (GEGEN=1 → rot).
 - **Sprachmodell:** `bedGrund` nennt den wahren Grund (Server lehnt ab, nicht zu erreichen, kein Internet, zu wenig Platz). Ursache im Klon: ein unterbrochenes Laden bekam danach immer 416 und gelang nie wieder.
-- Proben `kalender-hinaus-0987` 4 (gestelltes Plugin; GEGEN=1 → rot), `bedeutung-laden-0987` 9 (GEGEN=1 → rot), `briefe-0983` 40. Kein Gerät.
+- Proben `kalender-hinaus-0987` 9 (gestelltes Plugin; GEGEN=1 → rot), `bedeutung-laden-0987` 9 (GEGEN=1 → rot), `briefe-0983` 42. Kein Gerät.
+- **Proben am Monatsanfang:** `probe.cjs` legte Umsätze auf den 2. bis 12. des Monats, am 1. lag das in der Zukunft und war rot; kein Fehler der App. Tage in Proben nie nach „heute“ legen.
 
 ## Große Schrift am schmalen Handy, Gesamtprobe in der CI (31.12.2026, HS-GELD; Funde HS-WPP) – für 0.9.87
 

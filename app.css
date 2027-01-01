@@ -1062,3 +1062,7 @@ html:has(#vorbild-zeile){scroll-padding-bottom:76px}body:has(#vorbild-zeile) mai
 .schrift-feld{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.schrift-feld input{flex:1 1 auto;min-width:0;accent-color:var(--akz,var(--teal))}.schrift-feld output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
 body:has([data-schrift]) .cp-stern{display:none} /* am Handy lag ✦ auf dem × */
 .fenster .feld{min-width:0;max-width:100%} /* ein Feld wird nie breiter als sein Fenster (150 % am schmalen Handy, 0.9.87) */
+/* Treffer sortieren (0.9.87) */
+.abschnitt>h2 [data-a=tsort]{margin-left:auto;flex:none}.abschnitt>h2 [data-a=tsort][aria-expanded=true]{background:var(--fl)}
+.tsleiste{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-2px 0 6px}.tsleiste .knopf{display:inline-flex;align-items:center;gap:4px}.tsleiste .knopf .icon{width:15px;height:15px}.tsleiste .knopf[aria-pressed=true]{border-color:var(--akz);font-weight:600}
+.br-anders{display:block;margin-top:4px;padding:8px 2px;color:var(--akz);font-size:.8125rem;text-decoration:underline;text-align:left}
