@@ -160,6 +160,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
 - Proben `gesichert-dort-0985` 20 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
+## Geholte Termine: im Kalender wird nur derselbe Termin geändert (01.01.2027, HS-GELD; Fund HS-NEU, auch in 0.9.88) – für 0.9.89 (Code 179)
+
+- **Fehler bis 0.9.88, nachgestellt:** „Termine holen“ aus (oder der Termin außerhalb des Zeitraums), ein geholter Termin in der App geändert: stand im Gerätekalender unter seiner Nummer inzwischen ein anderer, wurde der überschrieben; war er dort gelöscht, entstand ein neuer.
+- **Behoben im Klon `familienakte` @ `57900df`** (2.28.165, Zweigstand von #508; `geholtSteht` in `lib/kalender-nummern.ts`): geschrieben wird nur, wenn dort noch steht, was die Akte zuletzt sah. Sonst gilt die Änderung nur in der App, einmal gemeldet und auf der Karte „Kalender verbinden“ zu lesen. Hier nichts nachbauen. Ein gestelltes Plugin braucht dafür `nachsehen`.
+- Probe `kalender-fremd-0989` 8 (echter Kalender der Akte, Plugin gestellt; GEGEN=1 nur die Nummer entscheidet → 5 rot). Kein Gerät.
+
 ## Gruppe der Familientermine im Heft, Ladeanzeige (01.01.2027, HS-GELD) – für 0.9.89 (Code 179)
 
 - **`familieLesen`/`familieSetzen`** in `src/abgleich.ts` (Quelle, die Familienakte zieht nach): Ding `x:familie` im Heft des Portemonnaies. **⛔ Genau ein Feld `g`**, zwei würden beim Mischen aus zwei Gruppen eine machen. Das Heft bekommt jeder, der das Portemonnaie teilt: geschrieben wird nur nach ausdrücklichem „Ja“. Ältere Fassungen tragen das Ding unverändert weiter (mit 0.9.87 nachgestellt). In der Hülle ruft es noch niemand auf, Rechenkern und Oberfläche kommen mit dem Klon. Plan: Familienakte `docs/FAMILIENTERMINE.md`.
