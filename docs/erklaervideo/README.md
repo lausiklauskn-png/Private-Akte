@@ -20,15 +20,20 @@ Vorbild: `Workflow-PDF-Pro/docs/erklaervideo` und `Privat-Brain-Pro/docs/handbuc
 
 | Fassung | Datei | Größe | Bild | Ton |
 | --- | --- | --- | --- | --- |
-| 1080p | `private-akte-erklaervideo-1080p.mp4` | 21,1 MB | 1920×1080, Level 4.0, 402 kbit/s | AAC 118 kbit/s |
-| 720p | `private-akte-erklaervideo-720p.mp4` | 14,0 MB | 1280×720, Level 3.1, 244 kbit/s | AAC 98 kbit/s |
-| 480p | `private-akte-erklaervideo-480p.mp4` | 9,3 MB | 854×480, Level 3.1, 144 kbit/s | AAC 81 kbit/s |
+| 1080p | `private-akte-erklaervideo-1080p.mp4` | 21,0 MB | 1920×1080, Level 4.0, 400 kbit/s | AAC 118 kbit/s |
+| 720p | `private-akte-erklaervideo-720p.mp4` | 13,9 MB | 1280×720, Level 3.1, 243 kbit/s | AAC 98 kbit/s |
+| 480p | `private-akte-erklaervideo-480p.mp4` | 9,3 MB | 854×480, Level 3.1, 143 kbit/s | AAC 81 kbit/s |
 
-Zusammen 44,3 MB. Auf der Videoseite (Depot `family-projekt.de-video`) liegen sie als `private-akte-erklaervideo-entwurf`
+Zusammen 44,2 MB. Auf der Videoseite (Depot `family-projekt.de-video`) liegen sie als `private-akte-erklaervideo-entwurf`
 (720p), `…-entwurf-1080p` und `…-entwurf-480p`.
 
-Alle: H.264 High, yuv420p, `+faststart`, AAC 48 kHz Stereo, Farben BT.709. Kapitelliste: [`kapitel.json`](kapitel.json)
-(Sekunde, in der die Kapitelkarte ganz dasteht; an diesen Stellen liegt ein Schlüsselbild).
+Alle: H.264 High, yuv420p, `+faststart`, AAC 48 kHz Stereo, Farben BT.709.
+
+**Kapitel:** [`kapitel.json`](kapitel.json), im Format der Videoseite (`tools/video-aufnehmen.mjs --kapitel`): je Kapitel
+`{ id, t, titel }`. Zehn Einträge: Titel · Überblick (die Tafel) · die sieben Kapitel · Schluss. `t` ist die Sekunde, in der
+das Schild des Kapitels ganz dasteht; an jeder dieser Stellen liegt ein Schlüsselbild. Die Kennungen (`ueberblick`, `ein-ort`,
+`ablegen`, `akten`, `lesen`, `portemonnaie`, `kalender`, `sicher` …) bleiben bei einem Neuschnitt gleich, damit Sprungadressen
+weiter stimmen.
 
 ## Neu bauen
 
@@ -99,7 +104,7 @@ die Fahrten brauchten sonst fast die Hälfte aller Daten. Am stehenden Bild ist 
 
 Geprüft am fertigen Film (`pruefen.mjs`, Standbilder alle 3 s angesehen): Länge und Format jeder Fassung (H.264 High, Level, yuv420p,
 30 Bilder/s) · keine schwarzen Bilder · kein stiller Ton, Ton bis zum Ende · Lautheit −18,7 LUFS, Spitze höchstens −0,9 dBFS ·
-die Tafel steht 9,4 s still · jede Kapitelsekunde landet auf der fertigen Kapitelkarte (Sekunde 0 auf dem Titel) · die Hand
+die Tafel steht 9,4 s still · jede der zehn Kapitelsekunden landet auf dem fertigen Schild (Titel, Tafel, Kapitelkarte, Schlusskarte) und auf einem Schlüsselbild · die Hand
 trifft die Knöpfe · die Oberfläche ist 0.9.86 · in 480p sind Tafel, Karten, Erklärband und die herangezoomten Stellen gut
 lesbar; die kleinste Schrift der App in der Gesamtansicht ist in 480p nicht mehr lesbar (dafür die Zoom-Stellen).
 

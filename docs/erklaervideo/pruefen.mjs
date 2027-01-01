@@ -31,9 +31,10 @@ ff(['-y', '-loglevel', 'error', '-i', FILM, '-vf', `fps=1/${ALLE}:start_time=${(
 
 // 2 · Kapitel: das Bild genau an der Sprungstelle
 const kapitel = JSON.parse(fs.readFileSync(path.join(F.ROH, 'kapitel.json'), 'utf8'));
-kapitel.forEach((k, i) => ff(['-y', '-loglevel', 'error', '-ss', k.t.toFixed(3), '-i', FILM, '-frames:v', '1', '-vf', `scale=640:360`, '-q:v', '3', path.join(ZIEL, `k${i}.jpg`)]));
-ff(['-y', '-loglevel', 'error', '-pattern_type', 'glob', '-i', path.join(ZIEL, 'k*.jpg'), '-vf', 'tile=4x2:padding=4:color=white', '-q:v', '3', path.join(ZIEL, 'kapitel.jpg')]);
-kapitel.forEach((k, i) => fs.rmSync(path.join(ZIEL, `k${i}.jpg`), { force: true }));
+const kNr = i => 'kap-' + String(i).padStart(2, '0') + '.jpg';
+kapitel.forEach((k, i) => ff(['-y', '-loglevel', 'error', '-ss', k.t.toFixed(3), '-i', FILM, '-frames:v', '1', '-vf', `scale=640:360`, '-q:v', '3', path.join(ZIEL, kNr(i))]));
+ff(['-y', '-loglevel', 'error', '-pattern_type', 'glob', '-i', path.join(ZIEL, 'kap-*.jpg'), '-vf', `tile=5x${Math.ceil(kapitel.length / 5)}:padding=4:color=white`, '-q:v', '3', path.join(ZIEL, 'kapitel.jpg')]);
+kapitel.forEach((k, i) => fs.rmSync(path.join(ZIEL, kNr(i)), { force: true }));
 
 // 3 · Messwerte
 const zeilen = (re, text) => [...text.matchAll(re)].map(m => m.slice(1).map(Number));

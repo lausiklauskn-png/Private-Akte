@@ -50,9 +50,19 @@ for (let i = 0; i < drin.length; i++) {
 liste.push(`file '${path.join(ROH, 'bilder', drin[drin.length - 1].datei)}'`);
 fs.writeFileSync(path.join(ROH, 'liste.txt'), liste.join('\n'));
 
-// 2 · Kapitel: Sekunde, in der die Kapitelkarte ganz dasteht (sie wischt 0,7 s herein, steht 0,5 s, dann die Marke)
-const kapitel = [];
-KAPITEL.forEach((titel, i) => { const m = F.marke('kapitel:' + i); if (m != null) kapitel.push({ t: i === 0 ? 0 : Math.round((m - 0.4) * 10) / 10, titel }); });
+// 2 · Kapitel für die Kapitelleiste des Abspielers (Videoseite, tools/video-aufnehmen.mjs --kapitel): je Kapitel
+// { id, t, titel }. id ist die feste Kennung für Sprungadressen und bleibt bei einem Neuschnitt gleich.
+// t ist die Sekunde, in der das Schild des Kapitels ganz dasteht: Titel = erstes Bild · Überblick = die Tafel
+// (sie wischt 0,7 s herein, 0,5 s später kommt Punkt 1) · Kapitel n = die Kapitelkarte (Wisch 0,7 s, dann 0,5 s,
+// dann die Marke) · Schluss = die Schlusskarte (Marke, dann 0,7 s Iris).
+const sek = x => Math.round(x * 10) / 10;
+const kennung = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const kapitel = [{ id: 'titel', t: 0, titel: 'Titel' }];
+{
+  const p1 = F.marke('punkt:1'); if (p1 != null) kapitel.push({ id: kennung(KAPITEL[0]), t: sek(p1 - 0.4), titel: KAPITEL[0] });
+  KAPITEL.forEach((titel, i) => { const m = i ? F.marke('kapitel:' + i) : null; if (m != null) kapitel.push({ id: kennung(titel), t: sek(m - 0.4), titel }); });
+  const e = F.marke('schluss'); if (e != null) kapitel.push({ id: 'schluss', t: sek(e + 0.8), titel: 'Schluss' });
+}
 fs.writeFileSync(path.join(ROH, 'kapitel.json'), JSON.stringify(kapitel));
 
 // 2b · Kamerafahrten als Zonen für x264 (Bildnummern bei 30 Bildern/s)
