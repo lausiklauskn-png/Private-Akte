@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.87', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.88', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -2177,7 +2177,7 @@ async function brFragen(){ const G = T() && T().abgleich; if (!G || br.fragt) re
 function brTeil(){ const x = br.s, kopf = `<div class="br-kopf"><b><span>Handy, Tablet und PC abgleichen</span>${infoI(BR_INFO, 'briefe')}</b>`; if (!x) return kopf + '</div>';
   if (!x.verbunden) return `${kopf}<button class="knopf hell klein" data-a="br-verbinden">Geräte verbinden</button></div>`;
   const zeile = x.an ? brSatz(x) : br.form ? '' : x.codeBei ? `„${x.codeBei}“ gleicht Briefe schon ab. Hier auch einschalten.` : BR_AUS, l = x.offen.slice(0, 20);
-  return `${kopf}${x.an ? `<button class="knopf hell klein" data-a="br-jetzt" ${x.laeuft || br.tut ? 'disabled aria-busy="true"' : ''}>Jetzt abgleichen</button>` : ''}</div><p class="br-satz" role="status" data-br-server hidden></p>
+  return `${kopf}${x.an ? `<button class="knopf hell klein" data-a="br-jetzt" ${x.laeuft || br.tut ? 'disabled aria-busy="true"' : ''}>Jetzt abgleichen</button>` : ''}<button class="knopf hell klein" data-a="verbinden-qr">Gerät hinzufügen</button></div><p class="br-satz" role="status" data-br-server hidden></p>
    <div class="br-kopf">${x.code && !br.form ? `<label class="br-an"><input type="checkbox" class="haken" data-br-an ${x.an ? 'checked' : ''}> Auch Briefe und Dokumente</label><button class="knopf hell klein" data-a="br-code-zeigen">Code</button>` : `<span class="br-an">Auch Briefe und Dokumente</span>${br.form ? '' : `<button class="knopf gruen klein" data-a="br-ein"${br.dabei ? ' disabled aria-busy="true"' : ''}>Einschalten</button>`}`}</div>${br.form ? brCode() : ''}
    ${zeile ? `<p class="br-satz ${x.an && x.fehler && !x.laeuft ? 'rot' : ''}" role="status" data-br-stand>${esc(zeile)}</p>` : ''}${x.an && x.andererCode && !x.laeuft && !br.form ? `<p class="br-satz" role="status" data-br-anderer>„${esc(x.andererCode)}“ hat einen anderen Code${x.andererLeise ? ' und gleicht darum nicht mit ab. <button class="knopf hell klein" data-a="br-code-eingeben">Hier eingeben</button>' : `, darum kommt nichts an. ${x.codeHier === false /* nur EIN Gerät gibt ein, sonst tauschen beide ihre Codes und stehen wieder verschieden da */ ? `Gib dort den Code von hier ein. <button class="knopf hell klein" data-a="br-code-zeigen">Code zeigen</button>` : 'Er steht dort unter „Code“. <button class="knopf hell klein" data-a="br-code-eingeben">Hier eingeben</button>'}`} <button class="br-anders" type="button" data-a="br-fremd">Das ist nicht mein Gerät</button></p>` : ''}${x.an && x.wartetWlan > 0 && !x.laeuft ? `<p class="br-satz" data-br-wlan>${brMB(x.wartetWlan)} warten auf WLAN. <button class="knopf hell klein" data-a="br-trotzdem">Über mobile Daten abgleichen</button></p>` : ''}
    ${x.an && x.dranbleiben ? `<p class="br-satz" data-br-weglegen>${br.eng ? 'Android bremst die App, wenn der Bildschirm aus ist. <button class="knopf hell klein" data-a="br-akku">Akku › „Nicht eingeschränkt“ wählen</button>' : 'Du kannst das Gerät weglegen. In der Mitteilung siehst du, wie viel noch fehlt.'}</p>` : ''}
@@ -2189,7 +2189,7 @@ async function brLesen(){ if (!B()) return null; try { br.p = T().abgleich ? awa
 const brTun = async tun => { try { await tun(); } catch (e) { toast(fehlerText(e)); } await brLesen(); };
 const brZu = () => { br.form = ''; br.falsch = ''; br.unklar = false; }; /* br.neu bleibt: wer ihn schon aufgeschrieben hat und abbricht, sieht beim nächsten Mal denselben Code */
 async function brEin(code, selbst = false){ if (br.dabei) return; br.dabei = true; br.falsch = ''; brNeu(); const r = await B().mitCode(code, selbst).catch(() => 'merken'); br.dabei = false; if (r === 'ok') { brZu(); br.neu = ''; br.trotz = ''; } else br.falsch = r === 'merken' ? 'merken' : 'code'; await brLesen(); }
-A['br-verbinden'] = () => { zu(); hb.tab = 'konto'; hb.menue = 'gleich'; fStadt('geld'); void pmLaden(); };
+A['br-verbinden'] = () => fVerbinden(); /* seit 0.9.88 mit QR-Code; „Ohne Kamera“ führt ins Portemonnaie (verbinden-qr.js) */
 A['br-weiter'] = async () => { zu(); await brLesen(); fSicherung(); if (br.s && !br.s.an && !br.s.code) await A['br-ein'](); $('briefe-karte')?.scrollIntoView({ block:'center' }); };
 A['br-jetzt'] = async () => { if (br.tut) return; br.tut = true; brNeu(); await brTun(() => B().jetzt(false, true).finally(() => { br.tut = false; })); }; /* arbeitet sichtbar, auch solange erst das Portemonnaie dran ist */ A['br-akku'] = () => B().akkuOeffnen(); A['br-trotzdem'] = () => { B().mobilSetzen(true); return brTun(() => B().jetzt(true, true)); }; A['br-neuere'] = () => brTun(() => B().neuere(br.s.offen)); A['br-gilt'] = e => { const o = br.s.offen[+e.dataset.i]; if (o) return brTun(() => B().gilt(o, e.dataset.wahl)); };
 A['br-code-zeigen'] = () => { brZu(); br.form = 'da'; brNeu(); }; A['br-code-eingeben'] = () => { br.falsch = ''; br.form = 'eingeben'; brNeu(); $('briefe-karte').querySelector('input[name=c]')?.focus(); }; A['br-code-zu'] = () => { brZu(); brNeu(); };
@@ -3390,7 +3390,7 @@ A['leiste-zurueck'] = () => history.back();
 document.addEventListener('click', ev => { if (Date.now() - (leiste.fangAuf || 0) < 600) return; /* der Tipp in der Fangzone hat gerade geöffnet */ if (leiste.auf && !ev.target.closest('.seitenleiste-griff')) { leiste.auf = false; seitenleisteZeigen(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && leiste.auf) { leiste.auf = false; seitenleisteZeigen(); } });
 seitenleisteZeigen();
-const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + ($('dok-frage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
+const zurTiefe = () => ($('fremdfrage') ? 1 : 0) + ($('verbinden') ? 1 : 0) + ($('dok-frage') ? 1 : 0) + ($('vollbild') ? 1 : 0) + (window.PADok && PADok.offen ? 1 : 0) + ($('rahmenort').innerHTML ? 1 : 0) + ($('fensterort').innerHTML ? 1 : 0) + ($('menueort').innerHTML ? 1 : 0) + (s.frage ? 1 : 0) + (s.bereich ? 1 : 0) + (s.ansicht !== 'start' ? 1 : 0);
 function zurAbgleich(){
   /* 0.9.70: history.go wirkt erst einen Augenblick später. Ging in dieser Lücke ein neues Fenster auf, landete der Sprung auf dem falschen Eintrag, und beim übernächsten Schließen verließ
      der Browser die Seite. Darum wartet der Abgleich, bis der Sprung angekommen ist (popstate), und rechnet dann neu. */
@@ -3413,6 +3413,7 @@ addEventListener('popstate', () => {
   }
   zur.tiefe--;
   if ($('fremdfrage')) fremdZu(false);
+  else if ($('verbinden')) vqZu();
   else if ($('dok-frage')) PADok.frageZu();
   else if ($('vollbild')) vollbildZu();
   else if ($('fensterort').innerHTML) { if (s.ausEinst) fEinst(); else zu(); }
