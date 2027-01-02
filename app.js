@@ -375,7 +375,7 @@ function gleicherTagZeile(){ const g = echt.gleich; if (echt.gleichWeg) return `
   if (!g || gleichGefragt(g)) return ''; const n = g.eintraege.length;
   return `<div class="gleicher-tag" id="gleicher-tag"><span><b>${n} Fristen</b> haben alle denselben Tag (${tagText(g.tag)}), der nicht aus einem Brief stammt.</span><button class="knopf hell klein" data-a="gleich-ansehen" aria-expanded="${!!echt.gleichAuf}">Ansehen</button><button class="knopf hell klein" data-a="gleich-keine">Alle: keine Frist</button><button class="rund klein" data-a="gleich-zu" aria-label="So lassen">${ic('zu')}</button>${echt.gleichAuf ? `<ul>${g.eintraege.map(x => `<li>${esc(x.titel)}</li>`).join('')}</ul>` : ''}</div>`; }
 function vStart(){
-  return `${s.frage ? '' : leerZeile() + angefangenZeile() + betraegeZeile() + gleicherTagZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
+  return `${s.frage ? '' : leerZeile() + angefangenZeile() + betraegeZeile() + lohnZeile() + gleicherTagZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
   ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
@@ -1164,7 +1164,7 @@ async function echtLaden1(){
   if (echt.vomServer) echt.vomServer = false; else if (br.an) brBald(); /* eine eigene Änderung geht bald zu den anderen Geräten */
   if (window.PADok && !fehler && rettungFrei()) PADok.nachtragen(); /* Striche, die ein Abbruch der App liegen ließ (0.9.63) */
   if (T() && liste.length) setTimeout(() => { if (lauf === echtLauf) T().sucheVorbereiten(liste, () => lauf !== echtLauf); }, 1200); /* damit auch das erste „Finden“ gleich antwortet */
-  aehnlichRechnen(); if (rettungFrei()) { betraegeEinmal(); nachtragSpaeter(); } if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
+  aehnlichRechnen(); if (rettungFrei()) { betraegeEinmal(); lohnEinmal(); nachtragSpaeter(); } if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
 }
 /* Fundstelle am Treffer (Klaus 17.11.): der Satz, in dem es gefunden wurde, mit der Seite. */
 const fundstelle = h => h && h.stelle ? `<small class="stelle">${h.seite ? 'Seite ' + h.seite + ' · ' : ''}${esc(h.stelle)}</small>` : '';
@@ -1407,7 +1407,8 @@ function nachrFenster(l, stand = ''){
   const zeile = (v, i) => `<label class="ordzeile nachr" data-nachr-zeile="${esc(v.id)}"><input type="checkbox" class="haken" name="v" value="${i}" ${v.sicher ? 'checked' : ''}><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(v.wort)}: ${eur(v.alt)} → <b class="nachr-neu">${eur(v.neu)}</b></small><small class="nachr-stelle">${v.textstelle ? '„' + stelle(v) + '“' : esc(v.grund)}${v.sicher || !v.textstelle ? '' : ` · <span class="grau">${esc(v.grund)}</span>`}</small></span></label>`;
   fenster(`${fk('Beträge nachrechnen', stand || (vor.length ? `${vor.length} ${vor.length === 1 ? 'Vorschlag' : 'Vorschläge'}` : ''))}${vor.length ? `<form data-form="nachrechnen"><div class="liste ordliste">${vor.length > 1 ? `<label class="ordzeile"><input type="checkbox" class="haken" data-vorschau-alle ${vor.every(v => v.sicher) ? 'checked' : ''}><span class="mitte"><strong>Alle</strong></span></label>` : ''}${vor.map(zeile).join('')}</div>
     <div class="reihe"><button class="knopf gruen" type="submit" data-nachr-ok>Übernehmen</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>` : stand ? '' : `<p class="leer" data-nachr-leer>${offen.length ? 'Nichts sicher zu berichtigen.' : 'Alle Beträge passen zum Text.'}</p>`}
-   ${offen.length && !stand ? `<details class="etext" data-nachr-offen ${vor.length ? '' : 'open'}><summary>Bitte selbst ansehen (${offen.length})</summary><div class="liste ordliste">${offen.map(v => `<div class="ordzeile nachr"><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(v.wort)}: ${eur(v.alt)}</small><small class="nachr-stelle">${esc(v.grund)}</small></span><button class="rund klein geist" type="button" data-a="echt-zuordnen" data-id="${esc(v.id)}" aria-label="Berichtigen" data-tipp="Berichtigen">${ic('stift')}</button></div>`).join('')}</div></details>` : ''}`, 'leser');
+   ${offen.length && !stand ? `<details class="etext" data-nachr-offen ${vor.length ? '' : 'open'}><summary>Bitte selbst ansehen (${offen.length})</summary><div class="liste ordliste">${offen.map(v => `<div class="ordzeile nachr"><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(v.wort)}: ${eur(v.alt)}</small><small class="nachr-stelle">${esc(v.grund)}</small></span><button class="rund klein geist" type="button" data-a="echt-zuordnen" data-id="${esc(v.id)}" aria-label="Berichtigen" data-tipp="Berichtigen">${ic('stift')}</button></div>`).join('')}</div></details>` : ''}
+   <div class="reihe"><button class="knopf hell klein" type="button" data-a="lohnmonat">Abrechnungsmonat prüfen</button></div>`, 'leser');
 }
 async function fBetraege(ids = null){
   const lauf = ++nachr.lauf, gilt = () => lauf === nachr.lauf && !!document.querySelector('[data-nachr-lauf]');
@@ -1433,6 +1434,26 @@ document.addEventListener('submit', async ev => {
     if (r.anders.length) toast(`${r.anders.length} inzwischen anders – nicht geändert.`); else if (r.steuer) toast('Auch in der Steuermappe berichtigt.'); }
   catch (e) { k.disabled = false; toast(fehlerText(e)); } finally { fertig(); }
 });
+/* ---------- „Abrechnungsmonat prüfen“ (0.9.92, aus der Familienakte 2.28.169) ----------
+   Auf Gehalts- und Rentenabrechnungen nahm die App manchmal den Eintritt oder den Geburtstag als Datum. Wie „Beträge nachrechnen“: einmal nach dem Update eine Zeile auf der Startseite, nur wenn es
+   etwas gibt; danach im Fenster „Beträge nachrechnen“ ganz unten. Geändert wird nur Angehaktes. */
+const LOHN = 'pa_lohnmonat_geprueft_v1', lohn = {liste:[], einmal:0, gestartet:false}, tagDe = iso => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+const lohnGesehen = () => { merkSchreiben(LOHN, 1); lohn.einmal = 0; $('lohnmonat')?.remove(); };
+const lohnZeile = () => { const n = lohn.einmal; return n ? `<div class="karte angefangen" id="lohnmonat"><span><b>${n} ${n === 1 ? 'Abrechnung</b> hat' : 'Abrechnungen</b> haben'} vielleicht ein falsches Datum</span><button class="knopf gruen klein" data-a="lohnmonat">Ansehen</button><button class="rund klein geist" data-a="lohnmonat-weg" aria-label="Ausblenden" data-tipp="Ausblenden">${ic('zu')}</button></div>` : ''; };
+function lohnEinmal(){ if (lohn.gestartet || !T() || !T().lohnmonat || !(echt.liste || []).length || merkLesen(LOHN, 0)) return; lohn.gestartet = true;
+  const los = async () => { if (ord.laeuft || sichLauf.an || lesen.laeuft) return void setTimeout(los, 15000);
+    try { const l = await T().lohnmonat.pruefen(); if (merkLesen(LOHN, 0)) return; lohn.einmal = l.length; if (!l.length) return merkSchreiben(LOHN, 1); if (s.ansicht === 'start' && !s.frage && !sprech.an) mainZeigen(); } catch { lohn.gestartet = false; } }; setTimeout(los, 7000); }
+async function fLohnmonat(){
+  const kopf = fk('Abrechnungsmonat prüfen'); fenster(`${kopf}<p class="leer" data-lohn-lauf><span class="denkt"><i class="punkte"><b></b><b></b><b></b></i> <span>Wird geprüft …</span></span></p>`, 'leser'); const da = () => !!document.querySelector('[data-lohn-lauf]');
+  try { const l = await T().lohnmonat.pruefen(() => !da()); if (!da()) return; lohnGesehen(); lohn.liste = l;
+    fenster(`${kopf}${l.length ? `<form data-form="lohnmonat"><div class="liste ordliste">${l.length > 1 ? `<label class="ordzeile"><input type="checkbox" class="haken" data-vorschau-alle ${l.every(v => v.sicher) ? 'checked' : ''}><span class="mitte"><strong>Alle</strong></span></label>` : ''}${l.map((v, i) => `<label class="ordzeile nachr" data-lohn-zeile="${esc(v.id)}"><input type="checkbox" class="haken" name="v" value="${i}" ${v.sicher ? 'checked' : ''}><span class="mitte"><strong>${esc(v.titel)}</strong><small>${v.alt ? tagDe(v.alt) : 'ohne Datum'} → <b class="nachr-neu">${tagDe(v.neu)}</b></small>${v.stelle ? `<small class="nachr-stelle">„${esc(v.stelle)}“</small>` : ''}${v.titelNeu ? `<small>Titel dann: ${esc(v.titelNeu)}</small>` : ''}</span></label>`).join('')}</div>
+    <div class="reihe"><button class="knopf gruen" type="submit">Übernehmen</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button>${infoI('Auf Gehalts- und Rentenabrechnungen stehen viele Daten. Früher nahm die App manchmal den Eintritt oder den Geburtstag. Richtig ist der Monat, für den abgerechnet wird. Angehakt ist nur, was sicher ist. Was du selbst geändert hast, kommt hier nicht vor.', 'lohnmonat')}</div></form>` : '<p class="leer" data-lohn-leer>Alle Abrechnungen tragen ihren Monat.</p>'}`, 'leser'); }
+  catch (e) { if (da()) { zu(); toast(fehlerText(e)); } } }
+Object.assign(A, {lohnmonat:() => fLohnmonat(), 'lohnmonat-weg':lohnGesehen});
+document.addEventListener('submit', async ev => { const f = ev.target; if (f.dataset.form !== 'lohnmonat') return; ev.preventDefault(); const k = f.querySelector('button[type=submit]'); if (k.disabled) return;
+  const wahl = [...f.querySelectorAll('input[name=v]:checked')].map(i => lohn.liste[+i.value]).filter(Boolean); if (!wahl.length) { toast('Nichts angehakt.'); return; } k.disabled = true; const fertig = arbeitet('Speichert …');
+  try { const r = await T().lohnmonat.uebernehmen(wahl); zu(); vbz.plaene = []; vbz.einzeln = false; vbz.fertig = {n:r.n, rueck:{felder:[], titel:[], abs:{}}, zurueck:() => T().lohnmonat.zurueck(r.rueck), wort:'berichtigt'}; await echtLaden(); vorbildZeigen(); if (r.n < wahl.length) toast(`${wahl.length - r.n} inzwischen anders – nicht geändert.`); }
+  catch (e) { k.disabled = false; toast(fehlerText(e)); } finally { fertig(); } });
 /* ---------- „Text lesen (n)“ (0.9.64): Text für Unterlagen, die schon in der Akte liegen ----------
    Läuft weiter, während man in der Akte arbeitet; die Leiste unten zeigt, wo es steht, und hält an. Die Datei selbst bleibt unverändert. */
 const lesen = {laeuft:false, halt:null, text:'', fertig:''};

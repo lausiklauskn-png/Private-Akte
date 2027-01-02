@@ -1,6 +1,7 @@
 // Erzeugt aus Datei-Organizer lib/erkennen.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
 import { beschriftung, betragFunde, centAus, ENDSUMME, NIE_HAUPT, rechenprobe, textFunde, ZAHLEN_DANACH, zweiteEndsumme, zweiteLesart } from "./betraege.js";
 import { KATEGORIE_WOERTER, UNKLAR } from "./kategorien.js";
+import { darlehenTitel, nieLohn } from "./gehalt.js";
 const w = (wert, sicher, grund) => ({ wert, sicher, grund, quelle: "regel" });
 const klein = (s) => s.toLowerCase();
 const SCHRIFTSTUECKE = ["Mahnung", "Rechnung", "Bescheid", "K\xFCndigung", "Vertrag", "Kontoauszug", "Abrechnung", "Befund", "Termin", "Aufforderung", "Angebot/Werbung", "Kassenbon", "Bescheinigung", "Brief", "Foto", "Unklar"];
@@ -8,7 +9,7 @@ const ART_REGELN = [
   { art: "Mahnung", muster: /\b(\d\.\s*)?mahnung\b|zahlungserinnerung|letzte zahlungsaufforderung/, wort: "Mahnung" },
   { art: "Kontoauszug", muster: /kontoauszug/, wort: "Kontoauszug" },
   { art: "Abrechnung", muster: /\w*abrechnung\b/, wort: "Abrechnung" },
-  { art: "Bescheid", muster: /\bbescheid\b|steuerbescheid|bewilligungsbescheid/, wort: "Bescheid" },
+  { art: "Bescheid", muster: /\bbescheid\b|steuerbescheid|bewilligungsbescheid|rentenbescheid/, wort: "Bescheid" },
   { art: "K\xFCndigung", muster: /\bkündigung\b|kündigungsbestätigung/, wort: "K\xFCndigung" },
   { art: "Befund", muster: /\bbefund|arztbrief|laborwerte|laborbefund|entlassungsbrief/, wort: "Befund" },
   { art: "Rechnung", muster: /\brechnung\b|rechnungsnummer|rechnungsbetrag|beitragsrechnung|rechnungsdatum|zahlbar bis|your receipt|\binvoice\b|\breceipt (from|number|no\b|#)|amount (due|paid)|total due|bill to\b/, wort: "Rechnung" },
@@ -20,9 +21,11 @@ const ART_REGELN = [
   { art: "Angebot/Werbung", muster: /angebot der woche|nur für kurze zeit|jetzt bestellen|newsletter|rabatt|gutschein/, wort: "Werbung" }
 ];
 function erkenneSchriftstueck(kopf, betreff = "") {
-  const vorne = klein(`${betreff}
-${kopf.slice(0, 700)}`);
-  const alles = klein(kopf);
+  const ohne = nieLohn(kopf) ? kopf.replace(/(?:gehalts|lohn|entgelt|verdienst)abrechnung(?:en)?/gi, " ") : kopf, vorne = klein(`${betreff}
+${ohne.slice(0, 700)}`);
+  const alles = klein(ohne);
+  const darlehen = !globalThis.__artLohnAlt && darlehenTitel(kopf);
+  if (darlehen && /vertrag|antrag|zusage/i.test(darlehen)) return w("Vertrag", /vertrag/i.test(darlehen), `\xDCberschrift \u201E${darlehen.slice(0, 40)}\u201C`);
   for (const r of ART_REGELN) if (r.muster.test(vorne)) return w(r.art, true, `\u201E${r.wort}\u201C im Kopf oder Betreff`);
   for (const r of ART_REGELN) if (r.muster.test(alles)) return w(r.art, false, `\u201E${r.wort}\u201C erst weiter unten im Text`);
   if (/sehr geehrte|liebe |hallo /.test(alles)) return w("Brief", false, "Anrede gefunden, aber kein klares Wort f\xFCr die Art");

@@ -123,7 +123,19 @@ wird dort nur übernommen und automatisch zugeordnet (`organizer-index.json`). P
 - Maske aus der Familienakte @ 338b724: Tabellen mit Leerzeilen, mehrere Tabellen, Namenslisten, alle Diagnose-Codes einer Liste, Nummern in Spalten („Name | Kundennummer“), Spaltenwörter gelten nicht als Namen, Firma aus einem Wort hinter „Herr/Frau“ gilt als Mensch.
 - Probe in `scripts/run-ki-sortieren-tests.mjs`. Nicht am Gerät.
 
-## Vorgemerkt für später – nichts davon in 0.4.67 enthalten
+## 0.4.68 (Code 108, Vorrat v90; HS-NEU 30.12.2026, Zweig `claude/do-art-lohn`)
+
+- **Klaus' Gerätetest (Familienakte):** ein Darlehensvertrag stand als „Gehaltsabrechnung“ da, weil darin Bezüge, Auszahlung und Sozialversicherung vorkamen. `nieLohn` (`lib/gehalt.ts`): Überschrift eines Darlehens oder Bescheids geht vor; ohne Überschrift zählen Wörter, die nur in Darlehen stehen (Zins, Darlehensnehmer). Ein Arbeitgeberdarlehen auf der Abrechnung bleibt eine Abrechnung. Überschrift „…darlehensvertrag/…kreditvertrag/Kreditantrag“ → Vertrag, „Finanzen & Konten“; „Rentenbescheid“ → Bescheid; das Lernmodell macht daraus keine Abrechnung mehr.
+- Probe `scripts/run-art-lohn-tests.mjs` 8, Gegenprobe `--wurzel <alter Stand>` rot (5). `scripts/messen.mjs` mit und ohne die Regel (`__artLohnAlt`): bis auf das Schwanken der Texterkennung gleich, keine der 57 Abrechnungen verloren. Nur Erfundenes, nicht am Gerät.
+
+## 0.4.69 (Code 109, Vorrat v91; HS-NEU 02.01.2027, Zweig `claude/do-lohnmonat`) – **vorbereitet, nicht veröffentlicht**
+
+- **Abrechnungsmonat (Befund Familienakte):** Abrechnungen verschiedener Monate trugen dasselbe alte Datum, weil der Kern nur „März 2024“ und „Abrechnungszeitraum 03.2024“ las und sonst den ersten Monat bzw. das erste Datum nahm (Eintritt, „gültig ab“). `lohnDatum` (`lib/gehalt.ts`, Regel aus der FA `lib/lohn-datum.ts`, **ab jetzt hier die Quelle**): bei Lohn-, Gehalts-, Bezüge- und Rentenabrechnungen zählt der Abrechnungsmonat; Tag = Zahltag, wenn er darin liegt, sonst der Monatsletzte; Eintritt, Austritt, Geburt, „gültig ab“ nie. Ohne lesbaren Monat ein anderes Datum der Abrechnung (unsicher), sonst keins. `gehaltLesen().zeitraum` kommt daraus. Sichere andere Arten (Bescheid, Bescheinigung, Vertrag …) behalten ihr Datum.
+- **Schon Sortiertes bleibt:** `KERN_STAND` bewusst nicht erhöht, sonst hätte die App nach dem Update still umbenannt. Weg dafür: „Neu auswerten“ (Vorschau alt → neu je Datei). „Neu einordnen“ (von Hand oder nach geänderten Personen der Akte) nimmt die neue Regel; ein bestätigter Tag im richtigen Monat bleibt.
+- **Kern – FA und PA ziehen nach:** keine neue Datei, nichts umbenannt, nur neue Exporte `lohnDatum`, `LohnDatum`, `monatsLetzter` in `gehalt.ts`.
+- Probe `scripts/run-lohn-monat-tests.mjs` 36 (im Bau), `--bestand` 37; Gegenprobe `GEGEN=1` und `--wurzel <alter Stand>` rot (25). 7691 Prüftexte: 7648 mit demselben Datum, 18 hatten vorher keins, 19 anderer Tag im selben Monat, 5 anderer Monat (richtig), 1 ohne Datum (eine Liesmich-Datei, kein Brief); kein anderes Feld geändert. Nur Erfundenes, nicht am Gerät.
+
+## Vorgemerkt für später – nichts davon in 0.4.69 enthalten
 
 - **Proben mit fertiger Liste:** Daten in die IndexedDB legen, ohne dass die App läuft (erst `app/version.json` öffnen, dann `#ordner`, wie `seite` in `tests/namen-probe.mjs`) – sonst schreibt die startende App auf langsamen Rechnern ihre leere Liste darüber (CI 24.12. einmal rot, nachgestellt). Rund 17 ältere Proben legen ähnlich an, noch nicht durchgesehen.
 - **KI-Modelle nach Updates (Wunsch Klaus, über HS5):** einmal geladenes Modell (Whisper, Lesekern) bleibt nach einem Update erhalten: Stufe merken, Vorhandenes erkennen, Ablage „KI-Modelle“ benutzen; Probe „Fassung hochgesetzt, Modell noch da“ mit Gegenprobe.
