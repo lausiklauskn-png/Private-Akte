@@ -254,6 +254,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Haben beide Geräte schon eine Gruppe, gibt das Gerät, das den QR-Code zeigt; das andere liest vor dem „Ja, wechseln“, was das heißt.
 - Probe `familientermine-0991` 39 (sechs Browser, echter Briefkasten, alles über die Oberfläche; Teil b: „Ja“ fürs ganze Portemonnaie, Wechsel der Gruppe, nachträglich privat, „Akte leeren“; GEGEN=1…3 → rot), Fotos `docs/vorschau/familientermine-0991/`. Kein Gerät, nicht der echte Server, nicht zusammen mit der Familienakte.
 
+## 0.9.90 (02.01.2027, HS-GELD) – Fassung 0.9.90 (Code 180), PR #318, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.90.md`, nicht erneut ausgeben; nächste 0.9.91 – Code 181. Alles, was „für 0.9.90“ heißt, ist damit draußen.
+
 ## Das Verzeichnis ist einen Augenblick nicht zu lesen (02.01.2027, HS-GELD) – für 0.9.90 (Code 180)
 
 - **Fehler bis 0.9.89, gezielt nachgestellt (auch an der ausgelieferten Datei):** schreibt ein anderes Fenster (Kalender, Glocke) auf einem langsamen Gerät gerade das Verzeichnis, brachen das erste Verbinden und Einträge im Portemonnaie mit „Das Verzeichnis der Akte lässt sich gerade nicht lesen“ ab. Geändert wurde dabei nichts.
