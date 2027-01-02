@@ -241,6 +241,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Fehler bis 0.9.89, gezielt nachgestellt (auch an der ausgelieferten Datei):** schreibt ein anderes Fenster (Kalender, Glocke) auf einem langsamen Gerät gerade das Verzeichnis, brachen das erste Verbinden und Einträge im Portemonnaie mit „Das Verzeichnis der Akte lässt sich gerade nicht lesen“ ab. Geändert wurde dabei nichts.
 - **Jetzt** wartet `registerErneut` auch darauf (`fehltGerade`, höchstens `FEHLT_MAL` Wiederholungen, gut zehn Sekunden). **⛔ Steht fest, dass wirklich etwas fehlt (`rettungLage` „offen“), wird nicht gewartet;** nie in diesem Zustand ein neues Verzeichnis beginnen. Nur lesen im Abgleich: `akteLesen` in `src/haushalt.ts`.
 - Probe `verzeichnis-kurz-weg-0990` 7 (GEGEN=1, 2 → rot). Kein Gerät.
+- **Klon `familienakte` @ `862c34d`** (2.28.167, Zweigstand von deren #510): `FamilienakteKalenderPlugin.finden` sucht 400 statt 31 Tage um den Beginn, sonst entstand nach einer Verschiebung um Monate ein zweiter Eintrag, wenn der alte eine neue Nummer hatte. Familientermine bleiben hier aus, bis Klaus den Absatz in der Datenschutzerklärung freigibt.
 
 ## 0.9.89 (02.01.2027, HS-GELD) – Fassung 0.9.89 (Code 179), PR #316, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.89.md`, nicht erneut ausgeben; nächste 0.9.90 – Code 180. Alles, was „für 0.9.89“ heißt, ist damit draußen.
 
