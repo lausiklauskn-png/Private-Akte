@@ -9,6 +9,7 @@
 - **42 MB kleiner als 0.9.88 auf Android, gewollt:** Inhalt beider Dateien verglichen; weg ist nur der eingebaute Film von Private Brain (`private-brain-pro-handbuch.mp4`, 42.109.427 Bytes) mit Vorschaubild und drei kleinen Dateien dazu, an seiner Stelle steht das Video-Handbuch.
 - **Geprüft:** beide Dateien von HS-WPP 2 und von HS-GELD ohne Anmeldung vom Release geladen und nachgerechnet, gleich mit den Prüfsummen von GitHub; vor der Ausgabe alle 26 CI-Jobs auf `ad1debc7` grün, 2 übersprungen (Signieren und Veröffentlichen). Der Job `portemonnaie` war am Vorstand `994d3e51` zweimal rot:
   ein Fehler der Probe `frueheres-buch-0983`, die Anfragen beider Geräte zusammen zählte. Berichtigt mit eigener Gegenprobe, die App blieb dabei byte-gleich.
+- **Update-Server:** `aktuell-android.json` nennt 0.9.89 (Code 179) mit derselben Größe und Prüfsumme, am 02.01.2027 abgerufen. Ob das Fähnchen am Gerät erscheint, ist nicht geprüft.
 - **Erklärvideo:** im Android-Emulator (35 und 36) meldet die echte Videoseite im Rahmen „bereit“, gemessen mit Workflow PDF Pro (Lauf 53219310213), **nicht mit der Privaten Akte**; dort ist die Videoseite in den Proben gestellt.
-- **Grenzen:** kein echtes Gerät, kein echter Kalender, nicht der echte Server. Der Update-Server wurde von hier nicht abgerufen.
+- **Grenzen:** kein echtes Gerät, kein echter Kalender, nicht der echte Server.
 - Nicht erneut ausgeben; nächste Fassung 0.9.90 (Code 180).
