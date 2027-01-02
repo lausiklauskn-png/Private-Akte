@@ -24,12 +24,12 @@ export function auszugZeilen(worte: readonly AuszugWort[], breite = 0): { text: 
 export type AuszugUmsatz = { valuta: string; buchung?: string; betragCent: number | null; richtung: string; zweck: string; gegen: string; unsicher?: boolean; grund?: string };
 export type Gebucht = { id: string; /** Tag aus dem Auszug */ am: string; cent: number; titel: string; gegen: string; /** hängt an etwas, das hier nicht mitgeändert wird (Umbuchung mit zwei Hälften) */ fest?: boolean };
 export type AuszugVorschlag = { id: string; titel: string; am: string; alt: number; neu: number; /** Zeile des neuen Lesens */ zeile: number };
-export type AuszugPruefung = { vorschlaege: AuszugVorschlag[]; /** der Auszug geht mit der neuen Lesart auf und mit der alten nicht */ sicher: boolean; geht: boolean; /** Umsätze auf dem Papier, die im Portemonnaie fehlen */ fehlen: number };
+export type AuszugPruefung = { vorschlaege: AuszugVorschlag[]; /** der Auszug geht mit der neuen Lesart auf und mit der alten nicht */ sicher: boolean; geht: boolean; /** Umsätze auf dem Papier, die im Portemonnaie fehlen */ fehlen: number; /** Zeilen des Auszugs, zu denen schon etwas gebucht ist */ zeilen: number[] };
 const kern = (s: string) => s.toLocaleLowerCase("de").replace(/[^\p{L}\p{N}]/gu, "");
 const nah = (a: string, b: string) => { const p = kern(a), q = kern(b); return !!p && !!q && (p.includes(q) || q.includes(p) || p.slice(0, 8) === q.slice(0, 8)); };
 
 /** Vergleicht, was gespeichert ist, mit dem, was der Leser heute auf demselben Auszug liest. Ändert nichts und erfindet nichts: nur Richtung und Betrag schon vorhandener Umsätze. */
-export function auszugVergleichen(gebucht: readonly Gebucht[], g: { umsaetze: readonly AuszugUmsatz[]; saldoStartCent: number | null; saldoEndeCent: number | null; saldoStimmt?: boolean; saldoFrage?: unknown }): AuszugPruefung {
+export function auszugVergleichen(gebucht: readonly Gebucht[], g: { umsaetze: readonly AuszugUmsatz[]; saldoStartCent: number | null; saldoEndeCent: number | null; saldoStimmt?: boolean; saldoFrage?: unknown; saldoHergeleitet?: unknown }): AuszugPruefung {
   const neu = g.umsaetze.map((u, zeile) => ({ zeile, am: u.buchung || u.valuta, tage: [u.buchung, u.valuta], cent: u.betragCent == null ? null : (u.richtung === "einnahme" ? 1 : -1) * u.betragCent, name: `${u.gegen} ${u.zweck}`, gegen: u.gegen }));
   const frei = new Set(neu.filter((u) => u.cent !== null).map((u) => u.zeile)), offen = new Set(gebucht.map((b) => b.id)), paar = new Map<string, number>();
   const selberName = (b: Gebucht, u: (typeof neu)[number]) => nah(`${b.gegen} ${b.titel}`, u.name) || nah(b.gegen || b.titel, u.gegen || u.name) || nah(b.titel, u.name);
@@ -39,7 +39,7 @@ export function auszugVergleichen(gebucht: readonly Gebucht[], g: { umsaetze: re
   runde((b, u) => u.cent === -b.cent && selberName(b, u), false); runde((b, u) => u.cent === -b.cent, true); // nur die Richtung ist falsch
   runde((b, u) => selberName(b, u), true); // derselbe Umsatz, anderer Betrag
   const vorschlaege = gebucht.flatMap((b) => { const z = paar.get(b.id), c = z === undefined ? null : neu[z].cent; return c === null || z === undefined || c === b.cent || !c ? [] : [{ id: b.id, titel: b.titel || b.gegen, am: b.am, alt: b.cent, neu: c, zeile: z, fest: !!b.fest }]; });
-  const summe = (l: Array<number | null>) => l.reduce<number>((s, c) => s + (c || 0), 0), soll = g.saldoStartCent === null || g.saldoEndeCent === null ? null : g.saldoEndeCent - g.saldoStartCent, geht = soll !== null && g.saldoStimmt === true && !g.saldoFrage && summe(neu.map((u) => u.cent)) === soll && neu.every((u) => u.cent !== null);
+  const summe = (l: Array<number | null>) => l.reduce<number>((s, c) => s + (c || 0), 0), soll = g.saldoStartCent === null || g.saldoEndeCent === null ? null : g.saldoEndeCent - g.saldoStartCent, geht = soll !== null && g.saldoStimmt === true && !g.saldoFrage && !g.saldoHergeleitet && summe(neu.map((u) => u.cent)) === soll && neu.every((u) => u.cent !== null);
   const altGeht = soll !== null && summe(gebucht.map((b) => b.cent)) === soll;
-  return { vorschlaege: vorschlaege.filter((v) => !v.fest).map(({ fest: _f, ...v }) => v), sicher: geht && !altGeht && !vorschlaege.some((v) => v.fest), geht, fehlen: frei.size };
+  return { vorschlaege: vorschlaege.filter((v) => !v.fest).map(({ fest: _f, ...v }) => v), sicher: geht && !altGeht && !vorschlaege.some((v) => v.fest), geht, fehlen: frei.size, zeilen: [...paar.values()] };
 }
