@@ -271,7 +271,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Video-Handbuch Fassung 3 (02.01.2027, HS-GELD; Baustein von HS-WPP 2) – für 0.9.92
 
-- Ein Tipp auf die Kamera spielt sofort das wichtigste Kapitel der Seite (das erste der Liste in `video-handbuch.js`), alle Kapitel stehen im Fenster. Baustein `vendor/video/` @ Workflow PDF Pro `49e5a17c`, byte-gleich. Datenschutzsatz angepasst (kein zweiter Tipp mehr).
+- Ein Tipp auf die Kamera spielt sofort das wichtigste Kapitel der Seite (das erste der Liste in `video-handbuch.js`), alle Kapitel stehen im Fenster. Baustein `vendor/video/` @ Workflow PDF Pro `abe07473`, byte-gleich. Datenschutzsatz angepasst (kein zweiter Tipp mehr).
 - **⛔ Am Handy setzt der Baustein das Fenster ganz nach oben, auf das × der Fenster darunter.** Die Akte rückt es darum unter oder über das × (`platz` in `video-handbuch.js`, `--pa-video-oben`, `--pa-video-hoch` in `app.css`). Probe `video-handbuch-0989` 58 prüft es an jedem Ort.
 
 ## 0.9.91 (02.01.2027, HS-GELD) – Fassung 0.9.91 (Code 181), PR #320, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.91.md`, nicht erneut ausgeben; nächste 0.9.92 – Code 182. Alles, was „für 0.9.91“ heißt, ist damit draußen.
