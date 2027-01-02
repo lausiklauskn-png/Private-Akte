@@ -97,7 +97,7 @@ function echtLesen(text) {
   if (ti >= 0 && n >= 1 && monate(z[ti]).length > 0 && z[ti].trim().length <= 70 && z.slice(0, 25).some((x) => /pers(?:onal)?[.\s-]*(?:nr|nummer)/i.test(x))) return true;
   if (ti >= 0) return n >= (/\bihre[rn]?\b/i.test(z[ti]) ? 4 : brief ? 3 : 2) || n === 1 && !brief && z.slice(0, 40).some((x) => MONAT_ETIKETT.some((r) => r.test(x)) && monate(x, true).length > 0);
   if (n >= 3 && (an[2] || an[3]) && !brief && z.slice(0, 6).some((x) => /(?<![\p{L}])abrechnung\b/iu.test(x) && monate(x).length > 0)) return true;
-  return n >= 4 && an[0] && (an[2] || an[3]) && (!brief || n >= 5 && an[1] && an[2] && an[3]) && !ERSATZ_LEISTUNG.test(z.slice(0, 12).join("\n"));
+  return n >= 4 && an[0] && (an[2] || an[3]) && (!brief || n >= 5 && an[1] && an[2] && an[3] && z.some((x) => LOHN_PAPIER.test(x) && monate(x).length > 0)) && !ERSATZ_LEISTUNG.test(z.slice(0, 12).join("\n"));
 }
 const lohnUeberschrift = (z) => z.slice(0, 25).findIndex((x, i) => (titelZeile(x) || /abrechnung\b.*(?:geringfügig|minijob|aushilfe)/i.test(x) && !SATZ.test(x)) && !inAufzaehlung(z, i));
 const blattUeberschrift = (z) => {
@@ -181,6 +181,8 @@ const falten = (w) => w.toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").re
 function etwa(text, wort, fehler) {
   if (text.includes(wort)) return true;
   if (!fehler) return false;
+  const teil = Math.floor(wort.length / (fehler + 1));
+  if (!Array.from({ length: fehler + 1 }, (_, i) => wort.slice(i * teil, i === fehler ? void 0 : (i + 1) * teil)).some((x) => text.includes(x))) return false;
   let v = Array.from({ length: wort.length + 1 }, (_, i) => i);
   for (const c of text) {
     const n = [0];

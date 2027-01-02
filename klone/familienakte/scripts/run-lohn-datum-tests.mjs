@@ -1,7 +1,7 @@
 // 2.28.169: Gehalts-, Lohn-, Bezüge- und Rentenabrechnungen tragen ihren Abrechnungsmonat, nie Eintritt, Geburt oder „gültig ab“. Andere Dokumentarten bleiben, wie sie waren. Alles erfunden.
 // GEGEN=1: alter Stand (`__lohnDatumAlt`) → muss rot werden. ZAHLEN=1 zeigt alt → neu je Abrechnung.
 import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-if (process.env.GEGEN === "1") globalThis.__lohnDatumAlt = true; if (process.env.GEGEN === "2") globalThis.__keinTitelAlt = true; if (process.env.GEGEN === "3") globalThis.__lohnBriefAlt = true; /* 3: auch ein Brief, der sie nur erwähnt */ // 2: Renten-Meldung und Unterschrift gelten als Überschrift → rot
+if (process.env.GEGEN === "1") globalThis.__lohnDatumAlt = true; if (process.env.GEGEN === "3") globalThis.__lohnBriefAlt = true; /* 3: auch ein Brief, der sie nur erwähnt */ // Renten-Meldung und Unterschrift: entscheidet jetzt der Sortierkern, Probe dort in run-lohn-monat-tests
 const { lohnDatum: L, mitLohnKopf, nurNieDatum } = await import("../lib/lohn-datum.ts"), { erkenneDokumentDatum: D } = await import("../lib/central-intake.ts"), { teilVorschlag } = await import("../lib/stapel-vorschlag.ts"), { schemaTitel } = await import("../lib/schema-name.ts"), { briefTitel } = await import("../lib/briefkopf-titel.ts");
 const { datumVorschlaege, titelMitDatum } = await import("../lib/lohn-datum-berichtigen.ts"), { organizerUebernahme } = await import("../lib/organizer-uebernahme.ts");
 let gruen = 0, rot = 0; const probe = async (n, f) => { try { await f(); gruen++; console.log(`🟢 ${n}`); } catch (e) { rot++; console.log(`🔴 ${n}: ${String(e.message).slice(0, 700)}`); } };
@@ -38,6 +38,8 @@ export const ABRECHNUNGEN = [
   ["Ganze Seite in einer Zeile", `Beispielwerk Nord GmbH Musterweg 1 12345 Beispielstadt Abrechnung der Brutto/Netto-Bezüge für März 2024 ${PERSON.replace(/\n/g, " ")} ${WERTE.replace(/\n/g, " ")}`, "2024-03-31"],
   ["Nachberechnung steht in der Überschrift mit", `Gehaltsabrechnung März 2024 mit Nachberechnung Januar 2024\nEintritt 01.04.2015\n${WERTE}`, "2024-03-31"],
   ["Jahreswerte stören nicht", `Lohnabrechnung Mai 2024\nEintritt 01.04.2015\nJahreswerte 01.01.2024 - 31.05.2024 kumuliert\n${WERTE}`, "2024-05-31"],
+  ["Anrede an alle über der echten Abrechnung", `Beispielwerk Nord GmbH\nSehr geehrte Mitarbeiterinnen und Mitarbeiter,\nGehaltsabrechnung März 2024\n${PERSON}\n${WERTE}`, "2024-03-31"],
+  ["„An: …“ und „Liebe Kolleginnen“", `Beispielwerk Nord GmbH\nAn: Anna Erfunden\nLiebe Kolleginnen und Kollegen,\nLohnabrechnung 03/2024\n${PERSON}\n${WERTE}\nViele Grüße\nLohnbüro`, "2024-03-31"],
   ["Ohne Monat: nie der Eintritt, lieber das Datum des Papiers", `Gehaltsabrechnung\nEintrittsdatum: 01.04.2015\nGeburtsdatum: 05.06.1980\nDatum: 28.03.2024\n${WERTE}`, "2024-03-28"],
   ["Ohne Monat und nur Eintritt/Geburt: kein Datum", `Gehaltsabrechnung\nEintrittsdatum: 01.04.2015\nGeburtsdatum: 05.06.1980\n${WERTE}`, null],
 ];
