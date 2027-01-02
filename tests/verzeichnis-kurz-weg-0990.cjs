@@ -1,0 +1,26 @@
+// Das Verzeichnis der Akte ist einen Augenblick nicht zu lesen, weil ein anderes Fenster (Kalender, Glocke) es gerade schreibt und das Gerät langsam ist (0.9.90, unter Last am ersten Verbinden gefunden 02.01.2027). Zwei Browser, echter Briefkasten, alles erfunden, kein Gerät.
+// Nachgestellt: das Register heißt drei Sekunden lang wie eine gerade entstehende Datei und kommt dann zurück. BASIS wie sonst. Code 1 = etwas ist rot.
+//   GEGEN=1 die Geduld endet wie bis 0.9.89 nach gut einer Sekunde   GEGEN=2 das Verzeichnis kommt nie wieder → rot.
+const { chromium } = require('playwright'), BASIS = process.env.BASIS || 'http://localhost:8765/', G = process.env.GEGEN || '', ZUGANG = '7K4M-P2QX-9TRB', EIGEN = { person:'Anna Muster', code:'Apfelbaum-2026' };
+let gruen = 0; const rot = [], soll = (was, ok, mehr = '') => { ok ? gruen++ : rot.push(was); if (!ok || process.env.LAUT) console.log(`${ok ? '🟢' : '🔴'} ${was}${ok ? '' : ` – ${JSON.stringify(mehr).slice(0, 400)}`}`); };
+(async () => { const { briefkastenStarten } = await import('./briefkasten/server.mjs'), S = await briefkastenStarten({ herkunft:new URL(BASIS).origin, zugang:ZUGANG }), b = await chromium.launch();
+  const geraet = async (name, w, h) => { const c = await b.newContext({ viewport:{ width:w, height:h }, serviceWorkers:'block', locale:'de-DE' }); await c.route(/cdn\.jsdelivr|unpkg|huggingface|family-projekt\.de/, r => r.abort());
+    await c.addInitScript(([a, g]) => { window.__paAbgleichServer = a; if (g === '1') window.__paFehltAlt = true; }, [S.adresse, G]);
+    const p = await c.newPage(); p.setDefaultTimeout(40000); p.on('pageerror', e => soll(`${name}: Skriptfehler ${e.message}`, false)); await p.goto(BASIS); await p.waitForFunction(() => document.querySelector('#echt')?.dataset.bereit === '1' && window.hbBons);
+    await p.evaluate(() => { window.H_ = PrivateAkteTresor.haushalt; window.A_ = PrivateAkteTresor.abgleich;
+      const ordner = async (o = null) => { const d = o || await navigator.storage.getDirectory(); for await (const e of d.values()) if (e.kind === 'directory') { if (e.name === '00_Register') return e; const x = await ordner(e); if (x) return x; } return null; };
+      const NAME = 'Familienakte_Register.json', TEMP = 'Familienakte_Register_TEMP_probe.json';
+      window.__weg = async ms => { const o = await ordner(), f = await o.getFileHandle(NAME); await f.move(TEMP); /* frisch geschrieben, wie im echten Ablauf */ const t = await o.getFileHandle(TEMP), inhalt = await (await t.getFile()).arrayBuffer(), s = await t.createWritable(); await s.write(inhalt); await s.close(); if (ms) setTimeout(() => void t.move(NAME), ms); window.__zurueck = () => t.move(NAME); };
+      window.__eintragen = (titel, cent) => { const ab = Date.now(); return H_.eintragen({ titel, cent, wo:'bar', am:H_.heute() }).then(() => '', e => e.message).then(fehler => ({ fehler, ms:Date.now() - ab })); }; }); return p; };
+  const titel = p => p.evaluate(async () => (await H_.lesen()).echte.map(x => x.titel).sort().join());
+  try { const [T, P] = await Promise.all([geraet('Tablet', 1180, 820), geraet('Handy', 360, 740)]), dauer = G === '2' ? 0 : 3000;
+    for (const p of [T, P]) { await p.evaluate(() => H_.start({ barCent:8000, konten:[], geschaetzt:true })); } await T.evaluate(() => H_.eintragen({ titel:'Bäckerei Beispiel', cent:-420, wo:'bar', am:H_.heute() })); await P.evaluate(() => H_.eintragen({ titel:'Kiosk Muster', cent:-100, wo:'bar', am:H_.heute() }));
+    // Schreiben: wartet, statt aufzugeben, und verliert nichts
+    await T.evaluate(ms => __weg(ms), dauer); const x = await T.evaluate(() => __eintragen('Markt Beispiel', -700)); soll('Eintragen wartet, bis das Verzeichnis wieder da ist', x.fehler === '', x); if (G === '2') throw new Error('das Verzeichnis blieb weg'); soll('beide Buchungen stehen da, keine doppelt', await titel(T) === 'Bäckerei Beispiel,Markt Beispiel', await titel(T));
+    // Das erste Verbinden (so gefunden)
+    await T.evaluate(([z, e]) => A_.beginnen(z, 'Tablet', e), [ZUGANG, EIGEN]); await P.evaluate(ms => __weg(ms), dauer); const v = await P.evaluate(e => A_.verbinden(e, 'Handy', false).then(l => l.fehler || '', e => e.message), EIGEN); soll('das erste Verbinden bricht nicht ab', v === '', v);
+    soll('danach steht am Handy beides', await titel(P) === 'Bäckerei Beispiel,Kiosk Muster,Markt Beispiel', await titel(P)); await T.evaluate(() => A_.jetzt()); soll('und am Tablet auch', await titel(T) === 'Bäckerei Beispiel,Kiosk Muster,Markt Beispiel', await titel(T));
+    // Bleibt es weg, wird es gesagt und nichts neu angelegt
+    await T.evaluate(() => __weg(0)); const n = await T.evaluate(() => __eintragen('Darf nicht entstehen', -1)); soll('bleibt es weg, steht die Meldung nach wenigen Sekunden da', /lässt sich gerade nicht lesen/.test(n.fehler) && n.ms < 15000, n);
+    await T.evaluate(() => __zurueck()); soll('und nichts ist verändert', await titel(T) === 'Bäckerei Beispiel,Kiosk Muster,Markt Beispiel', await titel(T));
+  } catch (e) { soll(`Abbruch ${e.message.slice(0, 300)}`, false); } await b.close(); S.zu(); console.log(`${rot.length ? '🔴' : '🟢'} Verzeichnis kurz weg: ${gruen} grün, ${rot.length} rot`); process.exit(rot.length ? 1 : 0); })();

@@ -94,7 +94,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Bis 0.9.82** stand beim Verbinden mit einem anderen Gerät nur ein Satz im Formular; Buchungen und Konten wurden archiviert, Regelmäßiges und eingegebene Stände standen danach nur noch in den Registersicherungen, einen Weg zurück gab es nicht.
 - **Jetzt:** eigene Frage mit der Zahl der Buchungen (`hbErsetzen`, ein Ja gilt, bis die Karte zu ist); das alte Buch bleibt als Ganzes im Haushaltsbuch liegen (`vorher`, höchstens drei, das jüngste vorn). „Früheres zurückholen“ steht in derselben Karte: der Abgleich endet auf diesem Gerät, das alte Buch gilt wieder, das jetzige liegt an seiner Stelle (`vorherHolen`).
 - **⛔ Regeln:** `vorher` geht nie ins Heft und nie zum Server. Verweise darin stehen mit `gid`, die Nummern des Registers ändern sich beim Einlesen in eine andere Akte. Registernummern stehen darin nur als ganzer Wert, nie in einem Schlüssel oder Text („Unterlage#Nummer“), sonst zieht der Klon sie nicht mit um (`alsListe`/`alsTafel`). Aufgehoben wird nur, wenn etwas verloren ginge. Gelerntes, eigene Namen und Firma kommen beim Zurückholen aus beiden Büchern zusammen.
-- Probe `frueheres-buch-0983` 25 (zwei Browser, echter Briefkasten; GEGEN=1…3 → rot), `gleich-rechnen` 183, `backup-portemonnaie-0976` 22 (das aufgehobene Buch wandert im Backup in eine andere Akte; der Vermerk „dort“ kommt nicht mit herüber; GEGEN=4, 5 → rot). Kein Gerät, nicht der echte Server.
+- Probe `frueheres-buch-0983` 25 (zwei Browser, echter Briefkasten; GEGEN=1…4 → rot). **Regel (02.01.2027): „nichts geht hinaus“ je Gerät zählen, nie am gemeinsamen Protokoll des Briefkastens** – ein zweites Gerät gleicht dort von selbst ab, das machte die CI einmal rot, `gleich-rechnen` 183, `backup-portemonnaie-0976` 22 (das aufgehobene Buch wandert im Backup in eine andere Akte; der Vermerk „dort“ kommt nicht mit herüber; GEGEN=4, 5 → rot). Kein Gerät, nicht der echte Server.
 
 ## Einheit auf der Einkaufsliste im Portemonnaie (30.12.2026, HS-GELD; Klaus: „die abgekürzten, anerkannten Einheiten“, „mit dem Klick auf die Einheit am einfachsten“) – für 0.9.83
 
@@ -187,7 +187,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 ## Gruppe der Familientermine im Heft, Ladeanzeige (01.01.2027, HS-GELD) – für 0.9.89 (Code 179)
 
 - **`familieLesen`/`familieSetzen`** in `src/abgleich.ts` (Quelle, die Familienakte zieht nach): Ding `x:familie` im Heft des Portemonnaies. **⛔ Genau ein Feld `g`**, zwei würden beim Mischen aus zwei Gruppen eine machen. Das Heft bekommt jeder, der das Portemonnaie teilt: geschrieben wird nur nach ausdrücklichem „Ja“. Ältere Fassungen tragen das Ding unverändert weiter (mit 0.9.87 nachgestellt). In der Hülle ruft es noch niemand auf, Rechenkern und Oberfläche kommen mit dem Klon. Plan: Familienakte `docs/FAMILIENTERMINE.md`.
-- Probe `familie-heft-0989` 15 (zwei Geräte und eines mit 0.9.87, echter Briefkasten; GEGEN=1…3 → rot). Kein Gerät, nicht der echte Server.
+- **Für 0.9.90 (mit HS-NEU abgestimmt):** `familieSetzen(w, buch)` nimmt das Kennzeichen des Portemonnaies (`buchKennzeichen`), für das das „Ja“ galt, und vergleicht es unter der Sperre. **⛔ Passt es nicht, steht danach nirgends etwas, Antwort `false`**: sonst landete der Schlüssel der Gruppe nach einem Wechsel im Heft eines anderen.
+- Probe `familie-heft-0989` 20 (zwei Geräte und eines mit 0.9.87, echter Briefkasten; GEGEN=1…4 → rot). Kein Gerät, nicht der echte Server.
 - **Ladeanzeige des Sprachmodells** zählte über ihre Gesamtangabe („151 MB von rund 139 MB“, Fund HS-VIDEO 2): Schätzung jetzt 155 MB, und nie kleiner als das schon Geladene (`zustand` in `src/tresor.ts`).
 
 ## Geräte verbinden mit QR-Code (01.01.2027, HS-GELD; Klaus über HS-NEU: „den leichten Weg mit dem Scan machen“) – für 0.9.88 (Code 178)
@@ -234,6 +235,12 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Ist ein Abschnitt offen, rechnet die Terminliste nur mit den geschlossenen Zeilen (`.pa-offen`), sonst schrumpfte sie auf zweieinhalb Einträge.
 - **Klon `familienakte` @ `4530dab`** (2.28.161): der Abgleich der Briefe fragt vor jedem Teil einer Datei nach dem Netz und hält ohne WLAN an; „Alles hingelegt, das andere Gerät holt es noch.“ (`liegt`) statt zu früh „Abgeglichen“; „gesichert dort“ endet auch nach dem Trennen. Die zweite Frage bei „Doppelte im Kalender suchen“ nennt die Familienakte jetzt von selbst (`kalenderAppSetzen`), der Tausch beim Bau ist heraus. Probe `briefe-0983` (GEGEN=6 → rot).
 - Probe `schrift-0986` 76 (360, 1000, 2000 px, 85/100/150 %; GEGEN=1…4 → rot), vier Fotos `docs/vorschau/schrift-0986/` (PR nur mit Squash zusammenführen, die großen Fotos liegen in einem Zwischenstand). **Kein echtes Gerät**, das Verhalten von Android nur am Code gelesen. Grenze: am Handy bei 150 % kürzt der Kalender den Monatsnamen („Dez…“).
+
+## Das Verzeichnis ist einen Augenblick nicht zu lesen (02.01.2027, HS-GELD) – für 0.9.90 (Code 180)
+
+- **Fehler bis 0.9.89, unter Last gefunden und gezielt nachgestellt:** schreibt ein anderes Fenster (Kalender, Glocke) auf einem langsamen Gerät gerade das Verzeichnis, brachen das erste Verbinden und Einträge im Portemonnaie mit „Das Verzeichnis der Akte lässt sich gerade nicht lesen“ ab. Geändert wurde dabei nichts.
+- **Jetzt** wartet `registerErneut` auch darauf (`fehltGerade`, höchstens `FEHLT_MAL` Wiederholungen, gut zehn Sekunden). **⛔ Steht fest, dass wirklich etwas fehlt (`rettungLage` „offen“), wird nicht gewartet;** nie in diesem Zustand ein neues Verzeichnis beginnen. Nur lesen im Abgleich: `akteLesen` in `src/haushalt.ts`.
+- Probe `verzeichnis-kurz-weg-0990` 7 (GEGEN=1, 2 → rot). Kein Gerät.
 
 ## 0.9.89 (02.01.2027, HS-GELD) – Fassung 0.9.89 (Code 179), PR #316, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.89.md`, nicht erneut ausgeben; nächste 0.9.90 – Code 180. Alles, was „für 0.9.89“ heißt, ist damit draußen.
 
