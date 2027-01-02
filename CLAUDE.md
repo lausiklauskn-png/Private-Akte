@@ -278,7 +278,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Denselben Auszug noch einmal einlesen** geht jetzt (bis 0.9.91 „Mögliche Dublette“): **⛔ was aus derselben Datei schon gebucht ist, ist da, auch wenn es früher falsch gelesen, umbenannt oder von Hand berichtigt wurde** (`auszugVergleichen`, nicht der Schlüssel); weicht es ab, verweist die Meldung auf „Auszüge nachrechnen“. Fehlendes kommt dazu. **Grenze:** kommt dieselbe Auszugszeit aus einer anderen Datei, zählt wie bisher der Schlüssel.
 - Fehlt beiden Kontoständen das Minus und geht es nur so auf (`saldoHergeleitet`), ist jede Zeile gelb, und „Nachrechnen“ hakt nichts an.
 - Klon `bookledger` @ `f4d400d9` (Zweig `claude/auszug-minus`), neu `saldoRechnung.js`. **Nachziehen nur mit `--nur` und der `auswahl` aus der Pin-Datei.**
-- Probe `auszug-minus-0992` 29 (PDF in acht Bauarten, Scan, Nachrechnen, noch einmal Einlesen; GEGEN=1…6 → rot), Fotos `docs/vorschau/auszug-minus-0992/`. Erfundene Auszüge, kein Gerät, kein echter Auszug.
+- Probe `auszug-minus-0992` 30 (PDF in acht Bauarten, Scan, Nachrechnen, noch einmal Einlesen; GEGEN=1…7 → rot), Fotos `docs/vorschau/auszug-minus-0992/`. Erfundene Auszüge, kein Gerät, kein echter Auszug.
 
 ## Wie oft die App von selbst sichert, und „Akte leeren“ (02.01.2027, HS-GELD; Klaus: wählbar, ab Werk alle 3 Tage) – für 0.9.92
 

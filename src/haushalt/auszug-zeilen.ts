@@ -38,6 +38,7 @@ export function auszugVergleichen(gebucht: readonly Gebucht[], g: { umsaetze: re
   runde((b, u) => u.cent === b.cent && selberName(b, u), false); runde((b, u) => u.cent === b.cent, false); // stimmt schon
   runde((b, u) => u.cent === -b.cent && selberName(b, u), false); runde((b, u) => u.cent === -b.cent, true); // nur die Richtung ist falsch
   runde((b, u) => selberName(b, u), true); // derselbe Umsatz, anderer Betrag
+  if (!(globalThis as { __zweiGleicheAlt?: boolean }).__zweiGleicheAlt /* nur Gegenprobe */) runde((b, u) => selberName(b, u), false); // zweimal derselbe Laden am selben Tag, beide früher falsch gelesen: der Reihe nach
   const vorschlaege = gebucht.flatMap((b) => { const z = paar.get(b.id), c = z === undefined ? null : neu[z].cent; return c === null || z === undefined || c === b.cent || !c ? [] : [{ id: b.id, titel: b.titel || b.gegen, am: b.am, alt: b.cent, neu: c, zeile: z, fest: !!b.fest }]; });
   const summe = (l: Array<number | null>) => l.reduce<number>((s, c) => s + (c || 0), 0), soll = g.saldoStartCent === null || g.saldoEndeCent === null ? null : g.saldoEndeCent - g.saldoStartCent, geht = soll !== null && g.saldoStimmt === true && !g.saldoFrage && !g.saldoHergeleitet && summe(neu.map((u) => u.cent)) === soll && neu.every((u) => u.cent !== null);
   const altGeht = soll !== null && summe(gebucht.map((b) => b.cent)) === soll;
