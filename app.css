@@ -507,6 +507,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:.
 .pm-faecher{justify-content:center;margin-top:6px}.pm-faecher .chip.an,.pm-konten .chip.an{color:var(--schrift);font-weight:600;background:color-mix(in srgb,var(--akz) 18%,#fff);border-color:color-mix(in srgb,var(--akz) 45%,transparent)}
 .pm-haken{display:flex;align-items:center;gap:4px;font-size:.8125rem;white-space:nowrap}
 .pm-wahlen{flex-wrap:wrap;gap:6px;margin:6px 0}.pm-wahl{display:flex;flex-direction:column;font-size:.75rem;color:var(--muted);flex:1 1 110px}.pm-wahl .feld{margin-top:2px}
+.nra-knopf{display:block;margin:8px auto 0}.nra-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px}.nra-auszug{border-top:1px solid var(--line);padding:6px 0}.nra-auszug>strong,.nra-auszug>small{display:block}.nra-ok{color:var(--teal)}.nra-offen{color:var(--amber)}.fenster .pm-vorschlag label.zeile .mitte{flex:1 1 0;min-width:0}.fenster .pm-vorschlag label.zeile .mitte .feld{width:100%}.fenster .pm-vorschlag label.zeile>.pm-betrag{flex:0 0 6.25rem;width:6.25rem;max-width:40%}.pm-saldofrage{align-items:center;flex-wrap:wrap}
 .pm-vorschlag{max-height:50vh;overflow:auto;margin:6px 0}.pm-vorschlag .zeile{gap:6px}.pm-vorschlag .feld{min-width:0}.pm-betrag{max-width:110px;text-align:right}
 .pm-unsicher{background:var(--ambersoft)}
 .pm-tabelle{width:100%;border-collapse:collapse;font-size:.8125rem}.pm-tabelle th,.pm-tabelle td{padding:4px 6px;text-align:right;white-space:nowrap}.pm-tabelle th:first-child{text-align:left}

@@ -3,6 +3,7 @@
 // Die Texterkennung ist Tesseract aus dem Klon der Familienakte (klone/familienakte/public/apps/workflow-pdf/vendor/tesseract,
 // unverändert, deutsches Sprachpaket) mit denselben Einstellungen wie dort (app/wfpdf-kern.ts); dessen Lader selbst hängt an den
 // Pfaden der Familienakte und kann hier nicht benutzt werden.
+import { auszugZeilen, type AuszugWort } from "./haushalt/auszug-zeilen.ts";
 import { merkOeffnen, merkZugriff } from "./merk-db.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
 import { bonSeite, geputzt, geradeZiehen, kopie, ohneRand, randWeiss } from "./bon-bild.ts";
@@ -160,6 +161,19 @@ export async function pdfZeilen(datei: File, seiten = 3): Promise<string> {
     }
     return aus.join("\n");
   } finally { await pdf.destroy(); }
+}
+/** Kontoauszug mit Zeilen, Spalten und Zeichen (0.9.92): Textebene, sonst Texterkennung, auch als Foto. Anders als `woerterLesen` bleibt ein einzelner Strich erhalten: hinter dem Betrag ist er das Minus. */
+export async function auszugText(datei: File, schritt?: (seite: number, von: number) => void): Promise<string> {
+  const aus: string[] = [], dazu = (w: AuszugWort[]) => { const z = auszugZeilen(w); if (z.text) aus.push(z.text); };
+  const erkannt = async (c: HTMLCanvasElement) => { const r = await mitFrist(c, "deu", {}, { blocks: true, text: false }), w: AuszugWort[] = [];
+    for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) for (const x of li.words || []) { const t = String(x.text || "").trim(); if (t) w.push({ t, x: x.bbox.x0, y: (x.bbox.y0 + x.bbox.y1) / 2, b: x.bbox.x1 - x.bbox.x0, h: x.bbox.y1 - x.bbox.y0 }); } c.width = c.height = 0; return w; };
+  if (istBild(datei)) { dazu(await erkannt(await bildLeinwand(datei))); return aus.join("\n"); } if (!istPdf(datei)) return "";
+  const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise as Pdf;
+  try { const von = Math.min(pdf.numPages, OCR_SEITEN);
+    for (let n = 1; n <= von; n++) { schritt?.(n, von); const seite = await pdf.getPage(n), items = (await seite.getTextContent()).items;
+      if (await brauchtErkennung(seite, zeileFuegen(items))) { const c = await seiteMalen(seite, KANTE); if (!istLeer(c)) dazu(await erkannt(c)); continue; }
+      dazu(items.flatMap((i) => { const m = i.transform; if (!i.str?.trim() || !m) return []; const l = Math.hypot(m[0], m[1]) || 1, ux = m[0] / l, uy = m[1] / l, h = Math.hypot(m[2], m[3]) || 1; return [{ t: i.str.trim(), x: m[4] * ux + m[5] * uy, y: -(m[5] * ux - m[4] * uy) - h * 0.35, b: i.width || h * 0.5 * i.str.length, h }]; })); }
+    return aus.join("\n"); } finally { await pdf.destroy(); }
 }
 export type LageWort = { t: string; x: number; y: number; b: number; h: number };
 async function seiteMalen(seite: Seite, kante: number) {

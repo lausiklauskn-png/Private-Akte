@@ -269,6 +269,15 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Gemessen an selbst gezeichneten Bank-Apps (vier Bauarten, hell und dunkel): 86 von 88 Beträgen richtig, die anderen gelb, still falsch keiner; rund 1 bis 3 s je Bild hier. **Keine echte Bank-App, kein Gerät.**
 - Probe `bildschirmfoto-0992` 23 (GEGEN=1…3 → rot), Fotos `docs/vorschau/bildschirmfoto-0992/`.
 
+## Kontoauszug: das Minus hinter der Zahl, „Auszüge nachrechnen“ (02.01.2027, HS-GELD; Fund von Klaus) – für 0.9.92
+
+- **Ursachen, nachgestellt:** (1) „500,00- 1.700,00“: das Minus bekam der Kontostand daneben (Leser in BookLedgerPro, dort behoben, PR #546). (2) PDFs kamen ohne Zeilen beim Leser an, viele ergaben gar keine Umsätze. (3) Die Texterkennung warf einen einzeln stehenden Strich weg. (4) In Tabellen fiel eine Zeile mit langem Strich still heraus. (5) Der Klon stand noch auf dem Leser vom 09.12.
+- **Jetzt:** `auszugText` (`src/text-lesen.ts`, Rechnung `src/haushalt/auszug-zeilen.ts`) gibt Zeilen und Spalten mit allen Zeichen, auch bei Scans; geht die Rechnung so nicht auf, gilt von drei Lesarten die beste (`auszugPdf`). Gelb mit kurzem Grund, was nicht sicher ist; passen zwei Kontostände, fragt die App.
+- **„Auszüge nachrechnen“** (☰ › Konto, nur wenn es eingelesene Auszüge gibt): liest jeden gespeicherten Auszug neu und zeigt bisher → neu. **⛔ Regeln:** angehakt nur, wenn der Auszug jetzt genau aufgeht und vorher nicht; geändert werden nur Richtung und Betrag vorhandener Umsätze, nie entsteht etwas Neues; der Schlüssel zieht mit (`auszugBerichtigen`), sonst käme derselbe Umsatz beim nächsten Einlesen doppelt; Umbuchungen mit zwei Hälften bleiben unberührt; ein Rückgängig für alles. Passt dadurch ein Bon, wird gefragt. Schon übergebene Monate nennt die Meldung.
+- **Denselben Auszug noch einmal einlesen** geht jetzt (bis 0.9.91 „Mögliche Dublette“): Vorhandenes zählt nicht doppelt, Fehlendes kommt dazu.
+- Klon `bookledger` @ `f4d400d9` (Zweig `claude/auszug-minus`), neu `saldoRechnung.js`. **Nachziehen nur mit `--nur` und der `auswahl` aus der Pin-Datei.**
+- Probe `auszug-minus-0992` 24 (PDF in acht Bauarten, Scan, Nachrechnen; GEGEN=1…4 → rot), Fotos `docs/vorschau/auszug-minus-0992/`. Erfundene Auszüge, kein Gerät, kein echter Auszug.
+
 ## Wie oft die App von selbst sichert, und „Akte leeren“ (02.01.2027, HS-GELD; Klaus: wählbar, ab Werk alle 3 Tage) – für 0.9.92
 
 - **Weg:** „Tresor & Sicherung“ › „Von selbst sichern“: jeden Tag · alle 3 Tage (Vorgabe, auch für schon Eingerichtete) · einmal pro Woche · einmal im Monat · nur von Hand. Gilt je Gerät. Regeln und Wörter unverändert aus der Familienakte 2.28.169 (`ABSTAENDE`, `rotNachTagen`, `gleichSichern` in `lib/zweiter-ort.ts` des Klons), hier nur `kopie.abstaende/abstandSetzen/naechste/gleich` in `src/tresor.ts` und `abstandZeile` in `app.js`.

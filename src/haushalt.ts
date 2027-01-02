@@ -39,6 +39,8 @@ export type Buch = { id: string | null; faecher: Fach[]; gelernt: Record<string,
   /** Haushaltsbücher, die beim Verbinden ersetzt wurden, das jüngste vorn (0.9.83) */ vorher?: Vorher[] };
 type Offen = { bon: Bon; titel: string; grund: string; artikel: Artikel[]; seite: number; teil?: number };
 type KontoKurz = { id: string; bank: string; name: string; iban: string; anfangCent: number; anfangAm: string; /** Endnummern der Karten, die auf dieses Konto gehen */ karten?: string[] };
+type AuszugWerte = { amountCents: unknown; richtung: unknown; schluessel: unknown; vielleicht: unknown };
+export type AuszugRueck = { posten: Array<{ id: string; vor: AuszugWerte; nach: AuszugWerte }>; anker: Array<{ konto: string; zeit: string; am: string; cent: number }> };
 type Zeile = { valuta: string; buchung?: string; betragCent: number; richtung: string; zweck: string; gegen: string };
 type Lesung = { buch: Buch; konten: KontoKurz[]; echte: Einkauf[]; alle: Einkauf[]; heute: string; /** nur dieses Konto (oder Bargeld) */ nur?: string };
 export type Frage = { art: "bon"; id: string; titel: string; bon: Bon; grund: string; seite: number; teil?: number } | { art: "doppelt"; id: string; andere: string; titel: string; anderer: string; cent: number; am: string };
@@ -302,7 +304,7 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
       const neueNr = (d: Array<{ s: string; g: string }>) => neueZeilen(schl, d.map((y) => y.s), gegen, d.map((y) => y.g));
       const da = vorhanden((await readLocalVaultData(h)).records as unknown as Satz[]), nr = neueNr(da), tage = umsaetze.map((u) => u.buchung || u.valuta).filter(Boolean).sort();
       let auszug: string | null = null;
-      if (nr.length && datei) auszug = (await saveLocalDocument(h, datei, { category: KONTO_BEREICH, documentDate: tage[tage.length - 1], titel: `Kontoauszug ${konto.bank} ${konto.name} ${tage[0]} – ${tage[tage.length - 1]}`.slice(0, 200), notes: `Kontoauszug, eingelesen im Portemonnaie – ${nr.length} Umsätze`, textAuszug: null })).id;
+      if (nr.length && datei) { const schon = await liegtSchon(datei); auszug = schon.id || (await saveLocalDocument(h, datei, { allowDuplicate: true, category: KONTO_BEREICH, documentDate: tage[tage.length - 1], titel: `Kontoauszug ${konto.bank} ${konto.name} ${tage[0]} – ${tage[tage.length - 1]}`.slice(0, 200), notes: `Kontoauszug, eingelesen im Portemonnaie – ${nr.length} Umsätze`, textAuszug: null })).id; } // derselbe Auszug noch einmal (0.9.92: bis dahin brach es mit „Mögliche Dublette“ ab, Fehlendes ließ sich nicht nachholen; Banken erzeugen dieselbe Datei auch mit anderen Bytes neu)
       return schreiben("Kontoauszug eingelesen", ({ akte, buch, jetzt, neu, satz, verknuepfen, buchungen }) => {
         const neuNr = neueNr(vorhanden(akte.records)), alle = buchungen(), orte = buch.regelmaessig.filter((r) => r.wo === konto.id), bis = tage[tage.length - 1] || heuteTag();
         const offen = [...alle.filter((b) => b.wo === konto.id && b.stand !== "bestaetigt" && !b.auszug), ...erzeugen(orte, alle, new Set(buch.weg), tagPlus(bis > heuteTag() ? bis : heuteTag(), 10))]; // zehn Tage voraus: Gehalt kommt oft vor dem Ersten
@@ -330,6 +332,23 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
         return { neu: neuNr.length, schon: umsaetze.length - neuNr.length, bestaetigt, fragen, auszug, drin: x.saldoEndeCent == null ? drin : 0 };
       });
     },
+    /** „Auszüge nachrechnen“ › Übernehmen (0.9.92): Richtung und Betrag schon vorhandener Umsätze, nur wo noch der geprüfte Stand steht. Alles in einem Schreiben, nichts Neues entsteht.
+     *  Der Schlüssel zieht mit, sonst käme derselbe Umsatz beim nächsten Einlesen doppelt. Passt ein Bon oder etwas Eingetragenes erst jetzt dazu, fragt die App, ob es dasselbe ist. */
+    async auszugBerichtigen(l: Array<{ konto: string; bis: string; saldoEndeCent: number | null; /** der ganze Auszug geht jetzt auf */ ganz: boolean; wahl: Array<{ id: string; alt: number; neu: number; umsatz: Zeile }> }>): Promise<{ n: number; fragen: number; monate: string[]; rueck: AuszugRueck }> {
+      return schreiben("Kontoauszug nachgerechnet", ({ akte, buch, jetzt, satz, buchungen }) => { const rueck: AuszugRueck = { posten: [], anker: [] }; let fragen = 0; const monate = new Set<string>();
+        for (const a of l) { let alle = 0;
+          for (const w of a.wahl) { const r = akte.records.find((x) => x.id === w.id && lebt(x)); if (!r || r.data.paar || (r.data.richtung === "rein" ? 1 : -1) * Number(r.data.amountCents) !== w.alt || !w.neu) continue; satz(r.id); alle++;
+            const vor = { amountCents: r.data.amountCents, richtung: r.data.richtung, schluessel: r.data.schluessel, vielleicht: r.data.vielleicht }, d = r.data; Object.assign(d, { amountCents: Math.abs(w.neu), richtung: w.neu > 0 ? "rein" : "raus", schluessel: umsatzSchluessel({ ...w.umsatz, betragCent: Math.abs(w.neu), richtung: w.neu > 0 ? "einnahme" : "ausgabe" }, a.konto) });
+            const am = String(d.gebucht || d.am), p = d.vielleicht ? null : abgleichen([{ am, cent: w.neu, titel: String(d.title || ""), gegen: String(d.gegen || "") }], buchungen().filter((b) => b.wo === a.konto && b.id !== r.id && b.stand !== "bestaetigt" && !b.auszug))[0]; if (p) { d.vielleicht = buchungen().filter((b) => b.wo === a.konto && b.id !== r.id && b.stand !== "bestaetigt" && !b.auszug).find((b) => b.id === p.buchung)?.id || d.vielleicht; fragen++; }
+            rueck.posten.push({ id: r.id, vor, nach: { amountCents: d.amountCents, richtung: d.richtung, schluessel: d.schluessel, vielleicht: d.vielleicht } }); monate.add(String(d.am).slice(0, 7)); }
+          // Geht der Auszug erst jetzt auf, gilt sein Endstand wie beim Einlesen
+          const l2 = (buch.anker[a.konto] = buch.anker[a.konto] || []); if (alle && alle === a.wahl.length && a.ganz && a.saldoEndeCent !== null && a.bis && a.bis <= heuteTag() && (!l2.length || a.bis >= l2[l2.length - 1].am) && !l2.some((y) => y.auszug && y.am === a.bis && y.cent === a.saldoEndeCent)) { l2.push({ cent: a.saldoEndeCent, am: a.bis, zeit: jetzt, auszug: true }); rueck.anker.push({ konto: a.konto, zeit: jetzt, am: a.bis, cent: a.saldoEndeCent }); } if (!l2.length) delete buch.anker[a.konto]; }
+        return { n: rueck.posten.length, fragen, monate: [...monate].sort(), rueck }; });
+    },
+    /** Ein Rückgängig für alles; nur, was noch so steht, wie dieser Lauf es gesetzt hat. */
+    auszugZurueck: (rueck: AuszugRueck): Promise<number> => schreiben("Nachrechnen zurückgenommen", ({ akte, buch, satz }) => { let n = 0;
+      for (const p of rueck.posten) { const r = akte.records.find((x) => x.id === p.id && lebt(x)); if (!r || r.data.amountCents !== p.nach.amountCents || r.data.richtung !== p.nach.richtung) continue; satz(r.id); for (const k of ["amountCents", "richtung", "schluessel", "vielleicht"] as const) { if (k === "vielleicht" && r.data.vielleicht !== p.nach.vielleicht) continue; if (p.vor[k] === undefined) delete r.data[k]; else r.data[k] = p.vor[k]; } n++; }
+      for (const a of rueck.anker) { buch.anker[a.konto] = (buch.anker[a.konto] || []).filter((y) => !(y.auszug && y.zeit === a.zeit && y.am === a.am && y.cent === a.cent)); if (!buch.anker[a.konto].length) delete buch.anker[a.konto]; } return n; }),
     /** Umsätze von Bildschirmfotos (0.9.92), nur was jemand angehakt hat. Kein Auszug: sie bleiben vorgemerkt, ein späterer Kontoauszug hängt sich an sie wie an alles andere.
      *  Schon da ist, was an diesem Tag mit diesem Betrag unter diesem Namen steht; gezählt, zwei gleiche bleiben zwei. Was nur ähnlich ist, wird gefragt. */
     async fotosUebernehmen(konto: string, l: Array<{ am: string; cent: number; titel: string; /** wie es auf dem Bild stand, falls jemand den Namen geändert hat */ gelesen?: string }>): Promise<{ neu: string[]; schon: number; gehoert: number; fragen: number; drin: number }> {
