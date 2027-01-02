@@ -250,7 +250,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Regeln:** hinaus geht ein Termin nur mit Haken, ein privater nie. Kein Gerät wechselt von selbst die Gruppe. Reihenfolge jeder Runde (`runde`): Zettel der Gruppe holen, eigener Abgleich ganz, dann erst der eigene Zettel. `x:familie` nur nach „Ja“ und nur ins genannte Portemonnaie. „Akte leeren“ mit dem Haken Termine vergisst die Gruppe auf diesem Gerät. Die Merker gehen nie ins Backup.
 - Der Hilfetext des Klons nennt „Tresor & Backup“; `familieWort` in `tools/bau.mjs` macht daraus „Tresor & Sicherung“ und bricht ab, wenn die Stelle fehlt. Private Brain im Rahmen hat keine Familientermine.
 - Datenschutzerklärung (Abschnitt 3, 6, „Kurz gesagt“) ergänzt. Klaus 29.12.2026 in der Sitzung von HS-NEU: „Datenschutztexte sind genehmigt … Jede Hauptsitzung darf ihren Datenschutztext allein sich akzeptieren.“ Darum wird dafür nicht mehr gefragt; er muss nur stimmen.
-- Probe `familientermine-0991` 25 (drei Browser, echter Briefkasten, alles über die Oberfläche; GEGEN=1…3 → rot), Fotos `docs/vorschau/familientermine-0991/`. Kein Gerät, nicht der echte Server, nicht zusammen mit der Familienakte.
+- Haben beide Geräte schon eine Gruppe, gibt das Gerät, das den QR-Code zeigt; das andere liest vor dem „Ja, wechseln“, was das heißt.
+- Probe `familientermine-0991` 39 (sechs Browser, echter Briefkasten, alles über die Oberfläche; Teil b: „Ja“ fürs ganze Portemonnaie, Wechsel der Gruppe, nachträglich privat, „Akte leeren“; GEGEN=1…3 → rot), Fotos `docs/vorschau/familientermine-0991/`. Kein Gerät, nicht der echte Server, nicht zusammen mit der Familienakte.
 
 ## Das Verzeichnis ist einen Augenblick nicht zu lesen (02.01.2027, HS-GELD) – für 0.9.90 (Code 180)
 
