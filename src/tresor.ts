@@ -12,12 +12,14 @@ import { briefeBauen, dortJetzt } from "./briefe.ts";
 import { monatGebenBauen } from "./monat-geben.ts";
 import { abgleichBauen, kennzeichenVon } from "./abgleich.ts";
 import { verbindenBauen } from "./verbinden.ts";
+import { familieBauen, heftAnbinden } from "./familie.ts";
 import { einkaufslisteBauen } from "./einkaufsliste.ts";
 import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument, readLocalDocumentFile, dokumenteAussortieren, dokumenteEndgueltigLoeschen, dokumenteBereichSetzen, dokumentVolltextSetzen, LIMITS,
   getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, istProTresorOrdner, backupLaeuftMerken, backupAbgebrochen, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
 import { kalenderEinstLesen } from "../klone/familienakte/app/kalender-abgleich.ts";
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
-import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich, akteNachAbgleichSchreiben } from "../klone/familienakte/app/local-vault.ts";
+import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich } from "../klone/familienakte/app/local-vault.ts";
+import { akteNachAbgleichSchreiben, NICHT_GESPEICHERT } from "./nachsehen.ts";
 import { stammLesen } from "../klone/familienakte/lib/familie-stamm.ts";
 import { doppelteTermine } from "../klone/familienakte/lib/kalender-doppelte.ts";
 import { updateLocalPersonSteckbrief, updateLocalPersonContact } from "../klone/familienakte/app/local-vault.ts";
@@ -118,7 +120,7 @@ function erneutBar(e: unknown): boolean {
   const text = e instanceof Error ? `${e.name} ${e.message}` : String(e);
   if (/während des Abgleichs verändert|zwischenzeitlich (?:von einem anderen Vorgang )?(?:oder einem zweiten Fenster )?geändert/i.test(text)) return true;
   if ((globalThis as { __paErneutAlt?: boolean }).__paErneutAlt) return false;
-  if (/NotReadableError|could not be read/i.test(text)) return true;
+  if (/NotReadableError|could not be read/i.test(text) || (e as { code?: unknown } | null)?.code === NICHT_GESPEICHERT) return true;
   // (3) 02.01.2027: das Verzeichnis entsteht gerade erst (der Kalender schreibt zum ersten Mal in eine neue Akte) und ist auf einem langsamen Gerät länger als gut eine Sekunde nicht zu lesen; der Klon gibt dann auf,
   // das erste Verbinden brach ab. Steht fest, dass wirklich etwas fehlt („offen“), wird nicht gewartet: dann entscheidet der Mensch auf der Startseite.
   return fehltGerade(e) && rettungLage() !== "offen" && !(globalThis as { __paFehltAlt?: boolean }).__paFehltAlt;
@@ -2151,7 +2153,7 @@ Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten:
 Object.assign(alles, { monat: monatGebenBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Monat übergeben (0.9.80, src/monat-geben.ts)
 Object.assign(alles, { abgleich: abgleichBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt, async () => { const x = alles as unknown as { abgleich: ReturnType<typeof abgleichBauen>; briefe: ReturnType<typeof briefeBauen> }; return kennzeichenVon((await x.briefe.stand()).code); }) }); // Handy und Tablet (0.9.75, src/abgleich.ts)
 Object.assign(alles, { briefe: briefeBauen({ akte: browserVault, portemonnaie: () => (alles as unknown as { abgleich: ReturnType<typeof abgleichBauen> }).abgleich }) }); // Briefe und Dokumente über den Server (0.9.83, src/briefe.ts)
-{ const x = alles as unknown as { abgleich: ReturnType<typeof abgleichBauen>; briefe: ReturnType<typeof briefeBauen>; haushalt: ReturnType<typeof haushaltBauen> }; Object.assign(alles, { verbinden: verbindenBauen({ abgleich: x.abgleich, briefe: x.briefe, haushalt: x.haushalt }) }); } // Geräte verbinden mit QR-Code (0.9.88, src/verbinden.ts)
+{ const x = alles as unknown as { abgleich: ReturnType<typeof abgleichBauen>; briefe: ReturnType<typeof briefeBauen>; haushalt: ReturnType<typeof haushaltBauen> }; heftAnbinden(x.abgleich); const familie = familieBauen(browserVault); Object.assign(alles, { familie, verbinden: verbindenBauen({ abgleich: x.abgleich, briefe: x.briefe, haushalt: x.haushalt, familie }) }); } // Geräte verbinden mit QR-Code (0.9.88, src/verbinden.ts)
 Object.assign(alles, { einkaufsliste: einkaufslisteBauen((neu) => (alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt.listeLernen(neu)) }); // Bon hakt die Einkaufsliste ab (0.9.77, src/einkaufsliste.ts)
 // Leerer Speicher (0.9.80): Schutz und Zurückholen aus der Familienakte. `rettungLage` und `rettungAbwarten` sind der Schalter für alles, was von selbst schreibt (src/rettung.ts).
 Object.assign(alles, { rettung: {

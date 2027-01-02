@@ -3,6 +3,7 @@
 // Register lesen, die Ansichten hinstellen. Die Seite läuft im Rahmen der Akte (rahmen/kalender/index.html), damit die Stile der
 // Familienakte gelten, ohne die der Hülle zu berühren. Gespeichert wird im selben Tresor wie die Unterlagen.
 import "./kalender-app.ts";
+import "./familie-rahmen.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserVault, readLocalVaultData } from "../klone/familienakte/app/local-vault.ts";
@@ -12,6 +13,7 @@ import { KalenderVerbinden, KalenderAnmeldeHinweis, useKalenderAutoAbgleich, kal
 import { aktualisieren, aktualisiererSetzen } from "../klone/familienakte/app/start-aktualisieren.tsx";
 import { exklusiv } from "../klone/familienakte/app/kalender-einlesen.ts";
 import { anmeldeRueckkehr } from "../klone/familienakte/app/kalender-anbieter.ts";
+import { GEAENDERT } from "../klone/familienakte/app/server-abgleich.ts";
 import { KALENDER_OEFFNEN } from "../klone/familienakte/app/erinnern-teil.tsx";
 import { ArtSymbol, NotizFensterHost } from "../klone/familienakte/app/notiz-knopf.tsx";
 // Ein Eingabefenster für Erinnerung, Tagebuch und Notiz (Familienakte 2.28.99, Klaus 04.12.2026): Kern lib/kalender-eingabe.ts, byte-gleich
@@ -136,6 +138,7 @@ function Seite() {
   // Die Hülle sagt der Glocke (oder dem offenen Kalender), dass ein Termin dazugekommen ist: nur neu lesen, nie neu laden (ein laufendes Schreiben in den Kalender darf nicht abbrechen)
   useEffect(() => { const neu = (ev: MessageEvent) => { if (ev.origin === location.origin && ev.source === parent && ev.data?.typ === "pa-neu-lesen") void exklusiv(async () => undefined).then(laden); };
     window.addEventListener("message", neu); return () => window.removeEventListener("message", neu); }, [laden]);
+  useEffect(() => { const neu = () => void laden(); window.addEventListener(GEAENDERT, neu); return () => window.removeEventListener(GEAENDERT, neu); }, [laden]); // „Zeigen“ an einem Familientermin
   // Vollbild (0.9.30): der Kalender endet über der Kästen-Leiste. Ihre Höhe hängt am Stil des Klons (2.28.122: Überschriften als Pillen, 9 px höher) –
   // darum gemessen statt fest: --pa-kaesten-h folgt der echten Höhe, seite.css nimmt sie als Abstand unten.
   useEffect(() => { const k = document.querySelector("[data-pa-kaesten]"); if (!k || typeof ResizeObserver === "undefined") return;

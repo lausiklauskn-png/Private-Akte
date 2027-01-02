@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.90', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.91', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -2205,7 +2205,9 @@ document.addEventListener('change', async ev => { if (ev.target.matches?.('[data
 const brRunde = () => { if (B() && !document.hidden) void B().jetzt().catch(() => { /* der Grund steht in der Karte */ }); }; let brUhr = 0; const brBald = () => { clearTimeout(brUhr); brUhr = setTimeout(brRunde, 15000); };
 function brStarten(){ if (!B() || br.an) return; br.an = true; void brLesen(); B().beiAenderung(() => { void brLesen(); }); addEventListener('privateakte:abgeglichen', () => { if ($('briefe-karte')) void brLesen(); }); setTimeout(brRunde, 6000); setInterval(brRunde, 120000); document.addEventListener('visibilitychange', brRunde); addEventListener('online', brRunde);
   addEventListener('privateakte:gesichert-dort', () => { void kopieLaden().then(() => { einrNeu(); einstNeu(); if (!br.form) sichKarteNeu(); if (sichAmpel().stufe !== 'rot') kopieMeldung(null); }); }); /* ein anderes Gerät hat gesichert: hier wird nicht mehr gemahnt */
-  addEventListener('privateakte:briefe', () => { echt.vomServer = true; void echtLaden().then(() => { if (!br.form) sichKarteNeu(); }, () => {}); }); /* auch „n Unterlagen“ im offenen Fenster */
+  /* Familientermine (src/familie.ts): gerechnet und geschickt wird hier, gezeigt im Kalender */
+  addEventListener('familienakte:familie-jetzt', () => setTimeout(brRunde, 500)); for (const art of ['familienakte:familie', 'privateakte:abgeglichen']) addEventListener(art, () => { if (rahmen.was === 'kalender') $('rahmen')?.contentWindow?.postMessage({ typ:'pa-familie-neu' }, location.origin); });
+  addEventListener('privateakte:briefe', () => { if (rahmen.was === 'kalender') neuLesen($('rahmen')); echt.vomServer = true; void echtLaden().then(() => { if (!br.form) sichKarteNeu(); }, () => {}); }); /* auch „n Unterlagen“ im offenen Fenster */
   globalThis.__paAbgleichDienst = (titel = 'Briefe gehen zum anderen Gerät') => { const ende = new AbortController(), h = hintergrund('abgleich', titel, () => ende.abort()); return { verweigert:() => false, signal:ende.signal, stand:(t, i, n) => h.stand(t, i, n), ende:async () => h.ende() }; }; }
 /* Auto-Backup ging nicht (Familienakte 2.28.101, Klaus 04.12.: „wie sollen andere drauf kommen?“): EINE Meldung mit dem Ort und dem Knopf
    „Ordner neu wählen“ – bleibt stehen, bis sie weggetippt oder der Ort neu gewählt ist; eine neue Meldung ersetzt die alte. */
@@ -3003,6 +3005,7 @@ addEventListener('message', async ev => {
   const ausKalender = k && rahmen.was === 'kalender' && ev.source === k.contentWindow, ausGlocke = g && ev.source === g.contentWindow;
   if (!ausKalender && !ausGlocke) return;
   if (d.typ === 'pa-kaesten' && ausKalender) { Object.assign(kalKaesten, d.offen || {}); document.querySelectorAll('.kalkasten').forEach(b => { const an = !!kalKaesten[b.dataset.k]; b.classList.toggle('an', an); b.setAttribute('aria-pressed', String(an)); }); }
+  if (d.typ === 'pa-familie-jetzt') setTimeout(brRunde, 500); if (d.typ === 'pa-geraete-verbinden' && ausKalender) A['verbinden-qr']();
   if (d.typ === 'pa-kalender-meldung' && ausKalender) rahmenMelden(String(d.text || ''), d.gut !== false);
   if (d.typ === 'pa-kalender-meldung' && ausGlocke && !(k && rahmen.was === 'kalender')) d.fragen ? kalenderFrage(String(d.text || '')) : toast(String(d.text || '')); /* Abgleich FA #9: die Glocke holt, wenn der Kalender zu ist */
   if (d.typ === 'pa-kalender-geaendert') { const vorher = JSON.stringify(echt.termine); await termineLaden(); if (ausKalender && g) glockeLesen(); /* neu zeichnen nur, wenn sich wirklich etwas geändert hat – sonst klappt zu, was gerade aufgeklappt wurde */ if (ausGlocke && vorher !== JSON.stringify(echt.termine) && s.ansicht === 'start' && !$('rahmenort').innerHTML && !$('fensterort').innerHTML && !s.frage && !sprech.an) mainZeigen(); }
@@ -3307,7 +3310,7 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
   try {
     rahmenAbraeumen(); if (rahmenAlt) await rahmenAlt; rahmen.was = null; const teile = [];
     if (f.akte.checked) { angefangenWeg(); localStorage.removeItem('pa_pm_gegeben'); if (br.s?.an) await B().schalten(false); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
-    if (f.kalender.checked) { const n = await T().kalender.leeren(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); glockeLesen(); }
+    if (f.kalender.checked) { const n = await T().kalender.leeren(); await T().familie.vergessen(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); glockeLesen(); }
     if (f.wfpdf.checked) { await dbWeg('PrivateAkteWFPDF1'); for (const k of Object.keys(localStorage)) if (k.startsWith('pa_wfpdf_')) localStorage.removeItem(k); teile.push('Workflow PDF geleert'); }
     if (f.organizer.checked) { await organizerBriefeWeg(); const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
     zu(); s.frage = ''; await echtLaden(); zeigen(); toast(teile.join(' · ') + '.');

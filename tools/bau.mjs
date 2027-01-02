@@ -12,6 +12,11 @@ const wurzel = fileURLToPath(new URL("..", import.meta.url));
 const pin = JSON.parse(await readFile(`${wurzel}klone/familienakte.herkunft.json`, "utf8"));
 // Die Rückfrage bei Text in einer anderen Sprache (0.9.64): `./fremd-frage` des Klons öffnet das Fenster der Familienakte – hier fragt die Hülle (src/fremd-frage.ts).
 const fremdFrage = { name: "fremd-frage", setup(b) { b.onResolve({ filter: /^\.\/fremd-frage(?:\.ts)?$/ }, (a) => a.importer.startsWith(`${wurzel}klone/familienakte/app/`) ? { path: `${wurzel}src/fremd-frage.ts` } : undefined); } };
+// Der Hilfetext der Familientermine nennt den Menüpunkt der Familienakte; hier heißt er „Tresor & Sicherung“. Fehlt die Stelle nach einem Nachzug, bricht der Bau ab.
+const familieWort = { name: "familie-wort", setup(b) { b.onLoad({ filter: /klone\/familienakte\/app\/familie-teil\.tsx$/ }, async (a) => { const t = await readFile(a.path, "utf8"), n = t.replace("„Tresor & Backup“ › „Geräte verbinden“", "„Tresor & Sicherung“ › „Geräte verbinden“");
+  if (n === t) throw new Error("familie-teil.tsx: „Tresor & Backup“ nicht gefunden"); return { contents: n, loader: "tsx" }; }); } };
+// src/nachsehen.ts erkennt das eigene Schreiben an einer vorher vergebenen Kennung. Nimmt der Kern sie nicht an, hielte die App jedes ungewisse Schreiben für nicht gespeichert und legte Buchungen doppelt an: dann bricht der Bau ab.
+if (!/export async function akteNachAbgleichSchreiben\([^)]*kennung/.test(await readFile(`${wurzel}klone/familienakte/app/local-vault.ts`, "utf8"))) throw new Error("akteNachAbgleichSchreiben im Klon nimmt keine Kennung an (src/nachsehen.ts)");
 const ergebnis = await build({
   entryPoints: [`${wurzel}src/tresor.ts`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false,
   // Der Klon bleibt unverändert; nur sein Import der Anzeige (React) wird beim Bau auf src/pdf-ersatz.ts umgeleitet.
@@ -35,7 +40,7 @@ const mitCss = { loader: { ".css": "empty" }, metafile: true };
 const cssImporte = async (meta) => { let aus = ""; for (const d of Object.keys(meta.inputs).filter((f) => f.endsWith(".css")))
   aus += (await transform(await readFile(resolve(d), "utf8"), { loader: "css", minify: true, legalComments: "none" })).code; return aus; };
 const kalBau = await build({ entryPoints: [`${wurzel}src/kalender-seite.tsx`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false, jsx: "automatic",
-  ...mitCss, plugins: [fremdFrage], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } });
+  ...mitCss, plugins: [fremdFrage, familieWort], define: { "process.env.NODE_ENV": '"production"' }, banner: { js: kalBanner } });
 const kalJs = kalBau.outputFiles[0].text, kalImportCss = await cssImporte(kalBau.metafile);
 // Die Stildatei wie in der Familienakte: Tailwind (dieselbe Fassung wie dort) mit seinem Grundstil und den Klassen aus den Ansichten
 // des Klons, danach verkleinert. Ohne den Grundstil sitzen Knöpfe und Abstände anders als im Original (Klaus 18.11.).
