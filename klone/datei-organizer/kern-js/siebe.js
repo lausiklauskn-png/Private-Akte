@@ -1,5 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/siebe.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
-import { arbeitgeberZeile, darlehenTitel, nieLohn, istGehaltsabrechnung, gehaltLesen, istLohnsteuerBeleg, istMeldebescheinigung, lohnDatum, lohnWoerter, meldeAbsender, monatsLetzter, rechnungIstLohn } from "./gehalt.js";
+import { arbeitgeberZeile, darlehenTitel, nieLohn, istGehaltsabrechnung, gehaltLesen, istLohnsteuerBeleg, istMeldebescheinigung, kreditBrief, lohnDatum, lohnWoerter, meldeAbsender, monatsLetzter, rechnungIstLohn } from "./gehalt.js";
 import { anzeigeName, personZuordnen, schreibweisenAkte } from "./personen.js";
 import { istArbeitsagentur, absenderAusGruss, anschriftText, ruecksendeZeile, absenderAusRuecksende, absenderBestaetigt, absenderSauber, istRolle, nieAbsender, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
 import { FOTOS, UNKLAR } from "./kategorien.js";
@@ -44,7 +44,7 @@ function siebe(datei, stufe, regeln = []) {
       setze(d, "schriftstueck", { wert: "Foto", sicher: true, grund: d.bild?.aufnahme ? "Bild ohne lesbaren Text, Aufnahmedaten vorhanden" : "Bild ohne lesbaren Text", quelle: "regel" });
       if (d.bild?.aufnahme) setze(d, "datum", { wert: d.bild.aufnahme.slice(0, 10), sicher: true, grund: `Aufnahme laut Foto-Daten${d.bild.modell ? ` (${d.bild.modell})` : ""}`, quelle: "regel" });
     } else {
-      const art = istLohnsteuerBeleg(voll) ? { wert: "Bescheinigung", sicher: true, grund: "Lohnsteuerbescheinigung/Lohnsteuerkarte erkannt", quelle: "regel" } : istMeldebescheinigung(voll) ? { wert: "Bescheinigung", sicher: true, grund: "Meldebescheinigung zur Sozialversicherung", quelle: "regel" } : istGehaltsabrechnung(voll) ? { wert: "Abrechnung", sicher: true, grund: "Gehaltsabrechnung erkannt (Brutto, Netto, Abz\xFCge)", quelle: "regel" } : artMitModell(erkenneSchriftstueck(kopf, d.email?.betreff), `${d.email?.betreff || ""}
+      const art = istLohnsteuerBeleg(voll) ? { wert: "Bescheinigung", sicher: true, grund: "Lohnsteuerbescheinigung/Lohnsteuerkarte erkannt", quelle: "regel" } : istMeldebescheinigung(voll) ? { wert: "Bescheinigung", sicher: true, grund: "Meldebescheinigung zur Sozialversicherung", quelle: "regel" } : istGehaltsabrechnung(voll) ? { wert: "Abrechnung", sicher: true, grund: "Gehaltsabrechnung erkannt (Brutto, Netto, Abz\xFCge)", quelle: "regel" } : artMitModell(erkenneSchriftstueck(kopf, d.email?.betreff, voll), `${d.email?.betreff || ""}
 ${voll}`);
       setze(d, "schriftstueck", art?.wert === "Rechnung" && rechnungIstLohn(voll) ? { wert: "Abrechnung", sicher: true, grund: `Gehaltsabrechnung erkannt (${lohnWoerter(voll)} Lohnw\xF6rter wie Lohnsteuer, Steuerklasse, Entgelt \u2013 keine Rechnung)`, quelle: "regel" } : art);
       const artJetzt = d.felder.schriftstueck, lohnArt = !artJetzt?.wert || /abrechnung/i.test(artJetzt.wert) || !artJetzt.sicher && /^(?:brief|termin)$/i.test(artJetzt.wert);
@@ -65,6 +65,10 @@ ${voll}`);
     else setze(d, "kategorie", bereichMitModell(erkenneKategorie(`${d.email?.betreff || ""}
 ${kopf}`, d.email?.von || erkenneAbsender(kopf)?.wert || absenderAusGruss(voll)?.wert || "", d.felder.schriftstueck?.wert), `${d.email?.betreff || ""}
 ${voll}`));
+    {
+      const k = d.felder.kategorie, kb = !d.email && (!k?.sicher || /^(?:Rente, Arbeit|Steuern)/.test(k.wert)) && !/versicherung/i.test(kopf.split("\n").slice(0, 8).join("\n")) ? kreditBrief(voll) : null;
+      if (kb && k?.wert !== "Finanzen & Konten") setze(d, "kategorie", { wert: "Finanzen & Konten", sicher: true, grund: `Brief \xFCber ein Darlehen (\u201E${kb}\u201C, Rate, Laufzeit)`, quelle: "regel" });
+    }
     if (d.felder.kategorie?.wert === "Gesundheit & Pflege" && istArbeitsagentur(kopf)) setze(d, "kategorie", { wert: "Rente, Arbeit & Sozialversicherung", sicher: true, grund: "Briefkopf der Agentur f\xFCr Arbeit bzw. des Jobcenters", quelle: "regel" });
     {
       const kz = textOhne(d) ? void 0 : kennzeichenImText(voll, { streng: true })[0];
@@ -188,16 +192,16 @@ ${voll}`));
       const fr = erkenneFrist(voll, d.felder.datum?.wert, d.felder.datum?.sicher !== false);
       if (!nieFrist(d.felder.schriftstueck?.wert, voll)) setze(d, "frist", fr?.sicher ? fr : fristWaehlen(voll, fr, d.felder.datum));
       setze(d, "betrag", erkenneBetrag(voll));
-      const g = gehaltLesen(voll);
+      const g = gehaltLesen(voll, true), eigene = istGehaltsabrechnung(voll);
       const lohn0 = betragLohn(voll), lohn = lohn0?.wert ? lohn0 : void 0, ohneAuszahlung = lohn0 && !lohn0.wert ? lohn0.grund : "";
       if (g) {
-        d.gehalt = g;
+        if (eigene) d.gehalt = g;
         if (lohn) g.auszahlung = lohn.wert.replace(/\s*€$/, "");
         else if (ohneAuszahlung) delete g.auszahlung;
         else if (g.auszahlung) setze(d, "betrag", { wert: `${g.auszahlung} \u20AC`, sicher: true, grund: "Auszahlungsbetrag der Gehaltsabrechnung", quelle: "regel" });
       }
       {
-        const liste = betraegeLesen(voll, d.felder.schriftstueck?.wert), gehalt = !!g || istGehaltsabrechnung(voll);
+        const liste = betraegeLesen(voll, d.felder.schriftstueck?.wert), gehalt = !!g;
         const ausz = lohn ? centAus(lohn.wert) : g?.auszahlung ? centAus(g.auszahlung) : null;
         if (ausz) {
           const ohne = liste.filter((b2) => b2.rolle !== "auszahlung");

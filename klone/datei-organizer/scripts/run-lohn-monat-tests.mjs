@@ -3,8 +3,8 @@
 //   --bestand misst zusätzlich alle Probentexte im Repo alt gegen neu (rund 20 s)
 import assert from "node:assert/strict"; import { execFileSync } from "node:child_process"; import { readFileSync } from "node:fs"; import { resolve } from "node:path"; import { pathToFileURL } from "node:url";
 const args = process.argv.slice(2), hier = resolve(new URL("..", import.meta.url).pathname), wurzel = args.includes("--wurzel") ? resolve(args[args.indexOf("--wurzel") + 1]) : hier;
-if (process.env.GEGEN === "1") globalThis.__lohnDatumAlt = true;
-const L = (f) => import(pathToFileURL(`${wurzel}/lib/${f}`).href), { siebe, neuEinordnen } = await L("siebe.ts"), { gehaltLesen } = await L("gehalt.ts"), { nameAusFeldern } = await L("namen.ts");
+if (process.env.GEGEN === "1") globalThis.__lohnDatumAlt = true; if (process.env.GEGEN === "3") globalThis.__lohnBriefAlt = true; /* 3: auch ein Brief, der eine Abrechnung nur erwähnt → rot */
+const L = (f) => import(pathToFileURL(`${wurzel}/lib/${f}`).href), { siebe, neuEinordnen } = await L("siebe.ts"), { gehaltLesen, lohnDatum } = await L("gehalt.ts"), { nameAusFeldern } = await L("namen.ts");
 let gruen = 0, rot = 0; const probe = (n, f) => { try { f(); gruen++; console.log(`🟢 ${n}`); } catch (e) { rot++; console.log(`🔴 ${n}: ${String(e.message).slice(0, 400)}`); } };
 const lauf = (t, stufe = 5) => siebe({ pfad: "x.pdf", name: "Scan-0001.pdf", art: "pdf", groesse: t.length, geaendert: 0, kopfText: t.slice(0, 1500), volltext: t, felder: {}, stufe: 1 }, stufe), D = (t) => lauf(t, 2).felder.datum?.wert ?? null;
 const alt = (f) => { const v = globalThis.__lohnDatumAlt; globalThis.__lohnDatumAlt = true; try { return f(); } finally { if (v) globalThis.__lohnDatumAlt = v; else delete globalThis.__lohnDatumAlt; } };
@@ -60,6 +60,11 @@ const ANDERE = [
   ["Arbeitgeberbescheinigung, unterschrieben von der Entgeltabrechnung", "Beispielwerk Nord GmbH\nBeispielstadt, 16.03.2026\nBescheinigung des Arbeitgebers für das Elterngeld\nBruttoentgelt der letzten 12 Monate (03/2025 bis 02/2026):\nLohnsteuer und Rentenversicherung siehe Anlage, Netto 2.230,00\ngez. Muster, Entgeltabrechnung"],
 ];
 
+/** Briefe, die eine Abrechnung nur erwähnen (Fund HS-WPP 2, 02.01.2027): sie behalten ihr Briefdatum */
+const ERWAEHNT = [["Jobcenter fordert an", "Jobcenter Musterstadt\nMusterstadt, 12.02.2026\nSehr geehrte Frau Beispiel,\nbitte reichen Sie ein:\n- Gehaltsabrechnung Januar 2026\n- Nachweis Brutto und Netto, Lohnsteuer, Krankenversicherung\nMit freundlichen Grüßen"], ["Arbeitgeber legt bei", "Muster GmbH\n12.04.2026\nBetreff: Ihre Gehaltsabrechnung März 2026\nBrutto 3.200,00 EUR, Netto 2.100,00 EUR, Lohnsteuer 300,00 EUR"], ["Finanzamt: es fehlt", "Finanzamt Musterstadt\n20.01.2026\nGehaltsabrechnung Dezember 2025\nfehlt. Brutto, Netto und Lohnsteuer sind nachzuweisen.\nFrist 20.02.2026"],
+  ["E-Mail", "Von: lohn@example.invalid\nAn: mara@example.invalid\nGesendet: 05.05.2026\nEntgeltabrechnung April 2026\nBrutto 3.200,00 Netto 2.100,00 Lohnsteuer 300,00"], ["Kita", "Kita Sonnenschein\n03.03.2026\nLiebe Eltern,\nLohnabrechnung Februar 2026\nbitte mit Brutto, Netto und Lohnsteuer abgeben, Beitrag 120,00 EUR oder 180,00 EUR\nViele Grüße"], ["Vermieter", "Hausverwaltung Muster\n09.09.2026\nGuten Tag,\nVerdienstabrechnung August 2026\nbrauchen wir mit Brutto 3.000,00 und Netto 2.000,00, Lohnsteuer"]];
+const ZEITRAUM = `Muster GmbH\nEntgeltabrechnung\nAbrechnungszeitraum\nVon: 01.03.2024 Bis: 31.03.2024\nEintritt 01.04.2015\nGesamtbrutto 3.200,00\nLohnsteuer 410,00\nKrankenversicherung 250,00\nAuszahlungsbetrag 2.230,00`;
+probe(`${ERWAEHNT.length} Briefe, die eine Abrechnung nur erwähnen: das Briefdatum bleibt; „Von: 01.03.2024“ im Zeitraum stört nicht`, () => { const f = ERWAEHNT.filter(([, t]) => D(t) !== alt(() => D(t))).map(([n, t]) => `${n}: ${D(t)} statt ${alt(() => D(t))}`); assert.deepEqual(f, []); assert.deepEqual(ERWAEHNT.filter(([, t]) => lohnDatum(t) !== null).map(([n]) => n), []); assert.equal(D(ZEITRAUM), "2024-03-31"); });
 for (const [n, t, soll] of ABRECHNUNGEN) probe(`${n} → ${soll}`, () => assert.equal(D(t), soll));
 probe("Zwölf Monate einer Firma („03/2024“, Eintritt davor): zwölf verschiedene Daten und Namen", () => {
   const d = Array.from({ length: 12 }, (_, i) => lauf(`Muster Logistik GmbH\nEintritt 01.04.2015\nVerdienstabrechnung ${String(i + 1).padStart(2, "0")}/2024\n${WERTE}`));
