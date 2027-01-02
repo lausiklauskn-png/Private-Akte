@@ -311,7 +311,9 @@ jobs:
           node tests/gegenprobe.mjs video-platz-0989 1 2 || s=1
           node tests/offline-rahmen-0989.cjs || s=1
           node tests/familientermine-0991.cjs || s=1
-          node tests/gegenprobe.mjs familientermine-0991 1 2 3 || s=1
+          node tests/gegenprobe.mjs familientermine-0991 1 2 3 4 || s=1
+          node tests/kalender-doppelte-0991.cjs || s=1
+          node tests/gegenprobe.mjs kalender-doppelte-0991 1 2 || s=1
           node tests/gegenprobe.mjs offline-rahmen-0989 1 || s=1
           exit $s
       - name: Dokumente
