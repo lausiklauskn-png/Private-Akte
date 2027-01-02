@@ -238,7 +238,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 ## Das Verzeichnis ist einen Augenblick nicht zu lesen (02.01.2027, HS-GELD) – für 0.9.90 (Code 180)
 
-- **Fehler bis 0.9.89, unter Last gefunden und gezielt nachgestellt:** schreibt ein anderes Fenster (Kalender, Glocke) auf einem langsamen Gerät gerade das Verzeichnis, brachen das erste Verbinden und Einträge im Portemonnaie mit „Das Verzeichnis der Akte lässt sich gerade nicht lesen“ ab. Geändert wurde dabei nichts.
+- **Fehler bis 0.9.89, gezielt nachgestellt (auch an der ausgelieferten Datei):** schreibt ein anderes Fenster (Kalender, Glocke) auf einem langsamen Gerät gerade das Verzeichnis, brachen das erste Verbinden und Einträge im Portemonnaie mit „Das Verzeichnis der Akte lässt sich gerade nicht lesen“ ab. Geändert wurde dabei nichts.
 - **Jetzt** wartet `registerErneut` auch darauf (`fehltGerade`, höchstens `FEHLT_MAL` Wiederholungen, gut zehn Sekunden). **⛔ Steht fest, dass wirklich etwas fehlt (`rettungLage` „offen“), wird nicht gewartet;** nie in diesem Zustand ein neues Verzeichnis beginnen. Nur lesen im Abgleich: `akteLesen` in `src/haushalt.ts`.
 - Probe `verzeichnis-kurz-weg-0990` 7 (GEGEN=1, 2 → rot). Kein Gerät.
 
