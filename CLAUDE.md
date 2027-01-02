@@ -236,6 +236,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Klon `familienakte` @ `4530dab`** (2.28.161): der Abgleich der Briefe fragt vor jedem Teil einer Datei nach dem Netz und hält ohne WLAN an; „Alles hingelegt, das andere Gerät holt es noch.“ (`liegt`) statt zu früh „Abgeglichen“; „gesichert dort“ endet auch nach dem Trennen. Die zweite Frage bei „Doppelte im Kalender suchen“ nennt die Familienakte jetzt von selbst (`kalenderAppSetzen`), der Tausch beim Bau ist heraus. Probe `briefe-0983` (GEGEN=6 → rot).
 - Probe `schrift-0986` 76 (360, 1000, 2000 px, 85/100/150 %; GEGEN=1…4 → rot), vier Fotos `docs/vorschau/schrift-0986/` (PR nur mit Squash zusammenführen, die großen Fotos liegen in einem Zwischenstand). **Kein echtes Gerät**, das Verhalten von Android nur am Code gelesen. Grenze: am Handy bei 150 % kürzt der Kalender den Monatsnamen („Dez…“).
 
+## 0.9.90 (02.01.2027, HS-GELD) – Fassung 0.9.90 (Code 180), PR #318, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.90.md`, nicht erneut ausgeben; nächste 0.9.91 – Code 181. Alles, was „für 0.9.90“ heißt, ist damit draußen.
+
 ## Das Verzeichnis ist einen Augenblick nicht zu lesen (02.01.2027, HS-GELD) – für 0.9.90 (Code 180)
 
 - **Fehler bis 0.9.89, gezielt nachgestellt (auch an der ausgelieferten Datei):** schreibt ein anderes Fenster (Kalender, Glocke) auf einem langsamen Gerät gerade das Verzeichnis, brachen das erste Verbinden und Einträge im Portemonnaie mit „Das Verzeichnis der Akte lässt sich gerade nicht lesen“ ab. Geändert wurde dabei nichts.
