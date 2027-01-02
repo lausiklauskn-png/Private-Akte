@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs"; import { resolve } from "node:path"; import { pathToFileURL } from "node:url";
 const args = process.argv.slice(2), hier = resolve(new URL("..", import.meta.url).pathname), wurzel = args.includes("--wurzel") ? resolve(args[args.indexOf("--wurzel") + 1]) : hier;
 if (process.env.GEGEN === "1") globalThis.__echteLohnAlt = globalThis.__kuendigungAlt = true;
-const L = (f) => import(pathToFileURL(`${wurzel}/lib/${f}`).href), { siebe } = await L("siebe.ts"), { nameAusFeldern } = await L("namen.ts"), { istEchteAbrechnung, istGehaltsabrechnung } = await L("gehalt.ts"), echt = istEchteAbrechnung || istGehaltsabrechnung;
+const L = (f) => import(pathToFileURL(`${wurzel}/lib/${f}`).href), { siebe } = await L("siebe.ts"), { nameAusFeldern } = await L("namen.ts"), { istEchteAbrechnung, istGehaltsabrechnung, traegtLohnUeberschrift } = await L("gehalt.ts"), echt = istEchteAbrechnung || istGehaltsabrechnung;
 let gruen = 0, rot = 0; const soll = (n, ok, mehr = "") => { ok ? gruen++ : rot++; console.log(`${ok ? "🟢" : "🔴"} ${n}${ok ? "" : ` – ${mehr}`}`); };
 const lauf = (t) => siebe({ pfad: "x.pdf", name: "Scan-0001.pdf", art: "pdf", groesse: t.length, geaendert: 0, kopfText: t.slice(0, 1500), volltext: t, felder: {}, stufe: 1 }, 5);
 const GELD = "Finanzen & Konten", LOHN = /gehalt|lohn|entgelt|verdienst/i;
@@ -55,12 +55,16 @@ for (const [n, t] of ECHT) { const d = lauf(t); soll(`Echte Abrechnung ${n}`, ec
 // Entgelt der Bank, Rechnung des Lohnbüros: keine Gehaltsabrechnung
 for (const [n, t] of [["Kontoentgelte der Bank", "Erfundene Bürgerbank eG\nEntgeltabrechnung 1. Quartal 2026\nKontoführung pauschal Januar bis März 20,70 EUR\nSumme, belastet am 31.03.2026 23,70 EUR"], ["Lohnbüro stellt Abrechnungen in Rechnung", "Lohnkontor Muster GmbH\nLohn- und Gehaltsabrechnung für kleine Betriebe\nRECHNUNG LK-26-0318\nAbrechnungsmonat Oktober 2026\n3 Lohnabrechnungen 42,00\nLohnsteuer-Anmeldung 12,00\nnetto 54,00\nUmsatzsteuer 19 % 10,26\nRechnungsbetrag 64,26 EUR"], ["leerer Text", ""]]) soll(`Keine Gehaltsabrechnung: ${n}`, echt(t) === false);
 
+if (traegtLohnUeberschrift) soll("traegtLohnUeberschrift: eigene Überschrift ja, Liste und Anforderung nein", traegtLohnUeberschrift("Muster GmbH\nGehaltsabrechnung März 2026\nunlesbar") && !traegtLohnUeberschrift(BRIEFE[2][1]) && !traegtLohnUeberschrift(BRIEFE[7][1]) && !traegtLohnUeberschrift("")); else soll("traegtLohnUeberschrift ist exportiert", false);
 // ---------- echte Kündigungen bleiben Kündigungen ----------
 const KUENDIGT = [
   ["eigene Kündigung, bittet um Bestätigung", "Mara Testfeld\nMusterweg 2, 00000 Musterstadt\nErfundene Versicherung AG\n01.10.2026\nKündigung meines Vertrags Nr. 4711\nSehr geehrte Damen und Herren,\nhiermit kündige ich den Vertrag zum 31.12.2026. Bitte senden Sie mir eine Bestätigung der Kündigung zu.\nMit freundlichen Grüßen"],
   ["Bestätigung mit Rücksendung", "Musterfunk GmbH\n12.09.2026\nBestätigung Ihrer Kündigung\nSehr geehrte Frau Testfeld,\nwir haben Ihre Kündigung vom 01.09.2026 erhalten. Bitte senden Sie das Gerät zurück.\nMit freundlichen Grüßen"],
   ["Arbeitgeber kündigt, letzte Abrechnung folgt", "Muster Logistik GmbH\n30.06.2026\nKündigung Ihres Arbeitsverhältnisses\nSehr geehrter Herr Muster,\nhiermit kündigen wir das Arbeitsverhältnis fristgerecht zum 31.08.2026. Die letzte Gehaltsabrechnung senden wir Ihnen zu. Bitte reichen Sie den Firmenausweis ein.\nMit freundlichen Grüßen"],
   ["Texterkennung verrauscht", "Musterfunk GmbH\nBestatigung lhrer Kündigung\nSehr geehrte Frau Testfeld,\nwir bestatigen den Eingang lhrer Kündigung. Der Vertrag endet zum 3l.10.2026.\nMit freundlichen GrüBen"],
+  ["Betreff „Vertragsende“", "Mara Testfeld\nErfundene Versicherung AG\n01.10.2026\nVertragsende\nSehr geehrte Damen und Herren,\nmit diesem Schreiben erkläre ich die Kündigung. Bitte senden Sie mir eine Bestätigung der Kündigung."],
+  ["Betreff „Kündigung oder Änderung“", "Mara Testfeld\nErfundene Versicherung AG\n01.10.2026\nKündigung oder Änderung\nSehr geehrte Damen und Herren,\nbitte nehmen Sie meine Kündigung zum 31.12.2026 an. Bitte senden Sie mir eine Bestätigung."],
+  ["Betreff „Kündigung und Widerruf“", "Mara Testfeld\nErfundene Versicherung AG\n01.10.2026\nKündigung und Widerruf\nSehr geehrte Damen und Herren,\nich möchte den Vertrag beenden. Die Kündigung gilt ab sofort, den Lastschrifteinzug widerrufe ich. Bitte senden Sie mir eine Bestätigung der Kündigung."],
   ["Bank kündigt den Kredit", "Erfundene Kreditbank\n04.05.2026\nFristlose Kündigung Ihres Kreditkontos\nSehr geehrter Herr Muster,\nda zwei Raten offen sind, kündigen wir den Kredit fristlos. Restschuld 4.120,00 EUR.\nMit freundlichen Grüßen"],
 ];
 for (const [n, t] of KUENDIGT) { const a = lauf(t).felder.schriftstueck; soll(`Echte Kündigung: ${n}`, a?.wert === "Kündigung" && a.sicher, `${a?.wert}/${a?.sicher} (${a?.grund})`); }

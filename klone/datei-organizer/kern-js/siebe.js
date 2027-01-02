@@ -1,5 +1,5 @@
 // Erzeugt aus Datei-Organizer lib/siebe.ts (scripts/kern-js.mjs). Nicht von Hand ändern.
-import { arbeitgeberZeile, darlehenTitel, nieLohn, istGehaltsabrechnung, gehaltLesen, istLohnsteuerBeleg, istMeldebescheinigung, kreditBrief, lohnDatum, lohnWoerter, meldeAbsender, monatsLetzter, rechnungIstLohn } from "./gehalt.js";
+import { arbeitgeberZeile, darlehenTitel, nieLohn, istGehaltsabrechnung, gehaltLesen, istLohnsteuerBeleg, istMeldebescheinigung, kreditBrief, lohnDatum, lohnWoerter, meldeAbsender, monatsLetzter, nurNieDatum, rechnungIstLohn, traegtLohnUeberschrift } from "./gehalt.js";
 import { anzeigeName, personZuordnen, schreibweisenAkte } from "./personen.js";
 import { istArbeitsagentur, absenderAusGruss, anschriftText, ruecksendeZeile, absenderAusRuecksende, absenderBestaetigt, absenderSauber, istRolle, nieAbsender, kennzeichenImText, erkenneAbsender, betragLohn, erkenneBetrag, erkenneBetrifft, erkenneDatum, erkenneFrist, erkenneKategorie, erkenneNummern, erkenneSchriftstueck } from "./erkennen.js";
 import { FOTOS, UNKLAR } from "./kategorien.js";
@@ -51,7 +51,7 @@ ${voll}`);
       const ld = d.email || !lohnArt ? null : lohnDatum(voll), zr = ld ? ld.monat : !d.email && istGehaltsabrechnung(voll) ? gehaltLesen(voll)?.zeitraum : void 0;
       const rente = !istGehaltsabrechnung(voll) && /renten-?\s?abrechnung|pensionsabrechnung|versorgungs(?:abrechnung|bez(?:ü|ue)ge)/i.test(kopf);
       const monat = zr ? { wert: ld?.datum || monatsLetzter(zr), sicher: true, grund: `${rente ? "Monat der Abrechnung" : "Abrechnungsmonat"} ${MONATE_NAME[Number(zr.slice(5, 7)) - 1]} ${zr.slice(0, 4)}`, quelle: "regel" } : void 0;
-      const gelesen = erkenneDatum(kopf), ohneMonat = ld && !zr ? ld.datum ? gelesen?.wert === ld.datum ? gelesen : { wert: ld.datum, sicher: false, grund: `Abrechnung ohne lesbaren Monat: \u201E${ld.stelle}\u201C`, quelle: "regel" } : void 0 : gelesen;
+      const gelesen0 = erkenneDatum(kopf), gelesen = gelesen0 && !d.email && !ld && lohnArt && (traegtLohnUeberschrift(voll) || lohnWoerter(voll) >= 2) && nurNieDatum(voll, gelesen0.wert) ? void 0 : gelesen0, ohneMonat = ld && !zr ? ld.datum ? gelesen?.wert === ld.datum ? gelesen : { wert: ld.datum, sicher: false, grund: `Abrechnung ohne lesbaren Monat: \u201E${ld.stelle}\u201C`, quelle: "regel" } : void 0 : gelesen;
       const datum = d.email?.datum ? { wert: d.email.datum, sicher: true, grund: "Datum der E-Mail", quelle: "regel" } : monat || ohneMonat;
       setze(d, "datum", datum || (d.geaendert ? { wert: new Date(d.geaendert).toISOString().slice(0, 10), sicher: false, grund: "kein Datum im Text \u2013 \xC4nderungsdatum der Datei", quelle: "regel" } : void 0));
     }
