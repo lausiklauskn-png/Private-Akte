@@ -269,6 +269,14 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Gemessen an selbst gezeichneten Bank-Apps (vier Bauarten, hell und dunkel): 86 von 88 Beträgen richtig, die anderen gelb, still falsch keiner; rund 1 bis 3 s je Bild hier. **Keine echte Bank-App, kein Gerät.**
 - Probe `bildschirmfoto-0992` 23 (GEGEN=1…3 → rot), Fotos `docs/vorschau/bildschirmfoto-0992/`.
 
+## Wie oft die App von selbst sichert, und „Akte leeren“ (02.01.2027, HS-GELD; Klaus: wählbar, ab Werk alle 3 Tage) – für 0.9.92
+
+- **Weg:** „Tresor & Sicherung“ › „Von selbst sichern“: jeden Tag · alle 3 Tage (Vorgabe, auch für schon Eingerichtete) · einmal pro Woche · einmal im Monat · nur von Hand. Gilt je Gerät. Regeln und Wörter unverändert aus der Familienakte 2.28.169 (`ABSTAENDE`, `rotNachTagen`, `gleichSichern` in `lib/zweiter-ort.ts` des Klons), hier nur `kopie.abstaende/abstandSetzen/naechste/gleich` in `src/tresor.ts` und `abstandZeile` in `app.js`.
+- **⛔ Regeln:** „nur von Hand“ beginnt nie etwas von selbst, auch nicht bei 20 neuen, beim Einstecken oder nach zehn Minuten Ruhe, und die App verspricht dann kein Nachholen. Rot nach 7, 7, 14 und 45 Tagen; von Hand wird das Alter allein nie rot, nach 30 Tagen erinnern ein ruhiger Satz und die Pille „Backup“. Nie wieder eine feste Zahl Tage in der Hülle, immer `rotNachTagen`. Erst neu schreiben und prüfen, dann alt löschen (Probe H sieht dabei zu).
+- **„Akte leeren“ nimmt die eigenen Familientermine zuerst bei den anderen zurück** (`familie.allesZurueck`), sonst stünden sie dort für immer. **⛔ Ohne Verbindung fragt die App vor dem Leeren und nennt die Zahl;** bei „Nein“ ist nichts geleert. Solange geleert wird, läuft keine Runde (`br.leert`).
+- **Klone** `familienakte` @ `cc1a0e31` (2.28.169), `workflow-pdf` @ `7ad9ddbb` (Kern 1.2.28, main; keine neuen Adressen nach draußen, „Impressum & Datenschutz“ steht dort jetzt in den Einstellungen).
+- Probe `abstand-0992` 22 (GEGEN=1…4 → rot), `familientermine-0991` 45 (bei Emil ist Doras Termin nach dem Leeren weg), `sicherung-weg-0981` stellt auf „jeden Tag“. Fotos `docs/vorschau/abstand-0992/`. Kein Gerät.
+
 ## Video-Handbuch Fassung 3 (02.01.2027, HS-GELD; Baustein von HS-WPP 2) – für 0.9.92
 
 - Ein Tipp auf die Kamera spielt sofort das wichtigste Kapitel der Seite (das erste der Liste in `video-handbuch.js`), alle Kapitel stehen im Fenster. Baustein `vendor/video/` @ Workflow PDF Pro `e8bf1fda`, byte-gleich. Datenschutzsatz angepasst (kein zweiter Tipp mehr).

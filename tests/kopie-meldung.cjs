@@ -12,8 +12,8 @@ const GEGEN = process.env.GEGEN || '';
   const ctx = await b.newContext({ viewport: { width: 1200, height: 860 } });
   await ctx.route(/cdn\.jsdelivr\.net|huggingface\.co|unpkg\.com|googleapis|microsoftonline/, r => r.abort());
   if (GEGEN === '1') { let js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-    const a = "const k = sich.kopie; if (T() && T().kopie && T().kopie.ampel) { try { return T().kopie.ampel(k); } catch { /* unten */ } }"; if (!js.includes(a)) throw new Error('Gegenprobe greift nicht');
-    js = js.replace(a, 'const k = sich.kopie;').replace("fSicherung(true); },", "fSicherung(); },"); // Stand 0.9.36: jede Störung rot, kein Sprung auf den nächsten Klick
+    const a = "if (T() && T().kopie && T().kopie.ampel) { try { return T().kopie.ampel(k); } catch { /* unten */ } }"; if (!js.includes(a)) throw new Error('Gegenprobe greift nicht');
+    js = js.replace(a, '').replace("fSicherung(true); },", "fSicherung(); },"); // Stand 0.9.36: jede Störung rot, kein Sprung auf den nächsten Klick
     await ctx.route('**/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: js })); }
   if (GEGEN === '2') { const h = fs.readFileSync(path.join(__dirname, '..', 'rahmen/kalender/index.html'), 'utf8').replace(/<script>\n\(function\(\)\{ if \(window\.PBNetwork\)[\s\S]*?<\/script>\n/, '');
     await ctx.route('**/rahmen/kalender/index.html*', r => r.fulfill({ contentType: 'text/html', body: h })); }
