@@ -12,4 +12,5 @@
 - **Update-Server:** `aktuell-android.json` nennt 0.9.89 (Code 179) mit derselben Größe und Prüfsumme, am 02.01.2027 abgerufen. Ob das Fähnchen am Gerät erscheint, ist nicht geprüft.
 - **Erklärvideo:** im Android-Emulator (35 und 36) meldet die echte Videoseite im Rahmen „bereit“, gemessen mit Workflow PDF Pro (Lauf 53219310213), **nicht mit der Privaten Akte**; dort ist die Videoseite in den Proben gestellt.
 - **Grenzen:** kein echtes Gerät, kein echter Kalender, nicht der echte Server.
+- **Nach der Ausgabe:** am Nachweis war `briefe-0983` einmal rot („antwortet er nicht, steht nichts Grünes da“). Die App zeigte richtig „Der Server wird gefragt …“, weil gerade noch eine Runde lief; die Probe sah nur einmal hin. Sie wartet jetzt das Ende ab, Grünes dazwischen zählt als falsch (GEGEN=7 weiter rot).
 - Nicht erneut ausgeben; nächste Fassung 0.9.90 (Code 180).
