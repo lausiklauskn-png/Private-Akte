@@ -18,7 +18,8 @@ import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument
   getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, istProTresorOrdner, backupLaeuftMerken, backupAbgebrochen, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
 import { kalenderEinstLesen } from "../klone/familienakte/app/kalender-abgleich.ts";
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
-import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich, akteNachAbgleichSchreiben } from "../klone/familienakte/app/local-vault.ts";
+import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich } from "../klone/familienakte/app/local-vault.ts";
+import { akteNachAbgleichSchreiben, NICHT_GESPEICHERT } from "./nachsehen.ts";
 import { stammLesen } from "../klone/familienakte/lib/familie-stamm.ts";
 import { doppelteTermine } from "../klone/familienakte/lib/kalender-doppelte.ts";
 import { updateLocalPersonSteckbrief, updateLocalPersonContact } from "../klone/familienakte/app/local-vault.ts";
@@ -119,7 +120,7 @@ function erneutBar(e: unknown): boolean {
   const text = e instanceof Error ? `${e.name} ${e.message}` : String(e);
   if (/während des Abgleichs verändert|zwischenzeitlich (?:von einem anderen Vorgang )?(?:oder einem zweiten Fenster )?geändert/i.test(text)) return true;
   if ((globalThis as { __paErneutAlt?: boolean }).__paErneutAlt) return false;
-  if (/NotReadableError|could not be read/i.test(text)) return true;
+  if (/NotReadableError|could not be read/i.test(text) || (e as { code?: unknown } | null)?.code === NICHT_GESPEICHERT) return true;
   // (3) 02.01.2027: das Verzeichnis entsteht gerade erst (der Kalender schreibt zum ersten Mal in eine neue Akte) und ist auf einem langsamen Gerät länger als gut eine Sekunde nicht zu lesen; der Klon gibt dann auf,
   // das erste Verbinden brach ab. Steht fest, dass wirklich etwas fehlt („offen“), wird nicht gewartet: dann entscheidet der Mensch auf der Startseite.
   return fehltGerade(e) && rettungLage() !== "offen" && !(globalThis as { __paFehltAlt?: boolean }).__paFehltAlt;

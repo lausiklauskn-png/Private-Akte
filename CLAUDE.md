@@ -236,6 +236,13 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Klon `familienakte` @ `4530dab`** (2.28.161): der Abgleich der Briefe fragt vor jedem Teil einer Datei nach dem Netz und hält ohne WLAN an; „Alles hingelegt, das andere Gerät holt es noch.“ (`liegt`) statt zu früh „Abgeglichen“; „gesichert dort“ endet auch nach dem Trennen. Die zweite Frage bei „Doppelte im Kalender suchen“ nennt die Familienakte jetzt von selbst (`kalenderAppSetzen`), der Tausch beim Bau ist heraus. Probe `briefe-0983` (GEGEN=6 → rot).
 - Probe `schrift-0986` 76 (360, 1000, 2000 px, 85/100/150 %; GEGEN=1…4 → rot), vier Fotos `docs/vorschau/schrift-0986/` (PR nur mit Squash zusammenführen, die großen Fotos liegen in einem Zwischenstand). **Kein echtes Gerät**, das Verhalten von Android nur am Code gelesen. Grenze: am Handy bei 150 % kürzt der Kalender den Monatsnamen („Dez…“).
 
+## „Ist das gespeichert?“ beantwortet die App (02.01.2027, HS-GELD; Messung HS-WPP 2) – für 0.9.91 (Code 181)
+
+- **Bis 0.9.90** stand im Störfall „Es ist nicht sicher, ob das gespeichert wurde. Bitte sieh nach …“, das Portemonnaie zeigte aber weiter den alten Stand: wer nachsah, trug die Buchung noch einmal ein.
+- **Jetzt** (`src/nachsehen.ts`) sieht die Hülle selbst nach: steht es da, läuft alles weiter wie sonst; steht es nicht da, versucht sie es noch einmal. Geht es nach rund 16 Sekunden noch nicht, bleibt im Portemonnaie eine Meldung stehen, und sobald es geht, kommt „Steht schon drin.“ oder „Wurde nicht gespeichert.“ (`hbUngewiss`).
+- **⛔ Die Hülle schreibt das Verzeichnis nur über `src/nachsehen.ts`, nie direkt über `akteNachAbgleichSchreiben` des Klons.** Solange es ungewiss ist, wird nichts wiederholt.
+- Probe `verzeichnis-kurz-weg-0990` 17 (GEGEN=1…4 → rot). Kein Gerät.
+
 ## Familientermine (02.01.2027, HS-GELD; Klaus 01.01.2027 über HS-NEU: „bau es mit dem Haken Familie“, „dass meine Familie auch sieht, welchen Termin ich gerade abgemacht habe und den sozusagen bestätigt“) – für 0.9.91 (Code 181)
 
 - **Alles Rechnende und Gezeigte kommt aus dem Klon der Familienakte** (Regeln: `klone/familienakte/docs/FAMILIENTERMINE.md`, zuerst lesen). Hier nur der Anschluss: `src/familie.ts` (Gruppe in der Datenbank `PrivateAkteFamilie1`, Runde, Übergabe per QR-Code), `src/familie-rahmen.ts` (der Kalender läuft im Rahmen und fragt die Hülle: `pa-familie-jetzt`, `pa-geraete-verbinden`, zurück `pa-familie-neu`), `src/server-namen.ts` (Namen der eigenen Ablage, für Hülle und Kalender-Bündel dieselben).
@@ -249,8 +256,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 
 - **Fehler bis 0.9.89, gezielt nachgestellt (auch an der ausgelieferten Datei):** schreibt ein anderes Fenster (Kalender, Glocke) auf einem langsamen Gerät gerade das Verzeichnis, brachen das erste Verbinden und Einträge im Portemonnaie mit „Das Verzeichnis der Akte lässt sich gerade nicht lesen“ ab. Geändert wurde dabei nichts.
 - **Jetzt** wartet `registerErneut` auch darauf (`fehltGerade`, höchstens `FEHLT_MAL` Wiederholungen, gut zehn Sekunden). **⛔ Steht fest, dass wirklich etwas fehlt (`rettungLage` „offen“), wird nicht gewartet;** nie in diesem Zustand ein neues Verzeichnis beginnen. Nur lesen im Abgleich: `akteLesen` in `src/haushalt.ts`.
-- Probe `verzeichnis-kurz-weg-0990` 7 (GEGEN=1, 2 → rot). Kein Gerät.
-- **Klon `familienakte` @ `862c34d`** (2.28.167, Zweigstand von deren #510): `FamilienakteKalenderPlugin.finden` sucht 400 statt 31 Tage um den Beginn, sonst entstand nach einer Verschiebung um Monate ein zweiter Eintrag, wenn der alte eine neue Nummer hatte.
+- **⛔ Gespeichertes nie zweimal (Fund HS-WPP 2, 02.01.2027):** scheiterte nur das Nachlesen nach dem Speichern, wiederholte `registerErneut` den Vorgang, und dieselbe Buchung stand zweimal da; bei einer neuen Unterlage wurde die Datei gelöscht, obwohl sie schon im Verzeichnis stand. Behoben im Kern der Familienakte (`dochGespeichert`): er sieht nach, ob es angekommen ist. Ist das nicht zu klären, sagt die App es und wiederholt nichts. In der Hülle steht dafür nichts Eigenes; **was nach dem eigenen Schreiben noch liest, darf nie unter `registerErneut` stehen.**
+- Probe `verzeichnis-kurz-weg-0990` (GEGEN=1…3 → rot). Kein Gerät.
+- **Klon `familienakte` @ `bb4112b`** (2.28.167, Zweigstand von deren #510). Kalender des Geräts: kopiert jemand einen Eintrag der Akte, wandert ihre Kennung mit; die App überschreibt eine Kopie nicht mehr, sondern trägt ihren eigenen daneben ein und sagt es.
 
 ## 0.9.89 (02.01.2027, HS-GELD) – Fassung 0.9.89 (Code 179), PR #316, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.89.md`, nicht erneut ausgeben; nächste 0.9.90 – Code 180. Alles, was „für 0.9.89“ heißt, ist damit draußen.
 

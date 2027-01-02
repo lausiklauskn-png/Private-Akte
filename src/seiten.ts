@@ -3,7 +3,8 @@
 // Datei – bis dahin steht er im Register (`textOffen`), beim nächsten Start wird er nachgeholt. Endet die App dazwischen hart, gilt der alte oder der neue Stand, nie eine Mischung.
 // Die Datei von vorher bleibt: beim ersten Mal als Original der Unterlage (wie „Original bleibt“ der Familienakte, zurück mit `original`), sonst, solange ein Fenster noch „Rückgängig“ anbieten kann.
 // Gelöscht wird hier beim Ordnen nichts: `aufraeumen` nimmt beim Start weg, worauf weder die Akte noch eine ihrer Registersicherungen zeigt. Unterschriebene und geschützte PDF bleiben, wie sie sind.
-import { browserVault, akteFuerAbgleich, akteNachAbgleichSchreiben, dokumentDateiAblegen, dokumentDateiOderNull, dokumentVolltext, fileChecksum, listLocalDocuments, originalDatei, readLocalDocumentFile, volltextNachAbgleich, TEXTAUSZUG_MAX, type LocalDocument } from "../klone/familienakte/app/local-vault.ts";
+import { browserVault, akteFuerAbgleich, dokumentDateiAblegen, dokumentDateiOderNull, dokumentVolltext, fileChecksum, listLocalDocuments, originalDatei, readLocalDocumentFile, volltextNachAbgleich, TEXTAUSZUG_MAX, type LocalDocument } from "../klone/familienakte/app/local-vault.ts";
+import { akteNachAbgleichSchreiben } from "./nachsehen.ts";
 import { originalFesthalten } from "../klone/familienakte/lib/original-fassung.ts";
 import { volltextBauen, volltextNoetig, type VolltextQuelle } from "../klone/familienakte/lib/volltext.ts";
 import { istProOriginal } from "../klone/familienakte/app/pro-tresor.ts";
