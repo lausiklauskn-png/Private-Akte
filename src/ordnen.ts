@@ -1,7 +1,8 @@
 // Unterlagen verschieben wie im Explorer (0.9.72): auf eine Person, einen Bereich, eine Art oder in eine eigene Mappe. Geändert wird genau diese Angabe, für alle Gewählten in EINEM
 // Schreiben des Registers: Bereich/Art/Person an der Unterlage, in der Notiz (so lesen sie Suche, Sicherung und die anderen Apps) und im Protokoll. Absender, Datum, Titel und Datei bleiben.
 // Was so gesetzt ist, gilt als von Hand: Neu einordnen, KI und Organizer überschreiben es nicht (`handFelder`, `handBehalten`). „Rückgängig“ dreht nur zurück, was noch so dasteht.
-import { browserVault, akteFuerAbgleich, akteNachAbgleichSchreiben } from "../klone/familienakte/app/local-vault.ts";
+import { browserVault, akteFuerAbgleich } from "../klone/familienakte/app/local-vault.ts";
+import { akteNachAbgleichSchreiben } from "./einmal-schreiben.ts";
 import { FELD_WORT, HAND_AKTION, VORBILD_ZURUECK, artAusNotiz, type AkteFeld } from "../klone/familienakte/lib/akte-vorbild.ts";
 import { stammLesen } from "../klone/familienakte/lib/familie-stamm.ts";
 import { MAPPE_HAND, MAPPE_LABEL, type MappenZiel } from "../klone/familienakte/lib/mappen.ts";

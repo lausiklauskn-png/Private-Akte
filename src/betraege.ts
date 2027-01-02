@@ -4,7 +4,8 @@
 import { betraegeLesen, betragText, betragLesen, euro, rolleWort, BETRAG_ROLLEN, type Betrag } from "../klone/familienakte/lib/betraege.ts";
 import { ROLLE_ANZEIGE, betragFunde, centAus, textFunde } from "../klone/datei-organizer/lib/betraege.ts";
 import { BETRAEGE_HAND, BETRAEGE_NACHGERECHNET, BETRAEGE_ZURUECK, QUELLE_NACHGERECHNET, betraegeVonHand, braucheVollenText, nachgerechnet, unterlagePruefen, type BetragVorschlag } from "../klone/familienakte/lib/betraege-nachrechnen.ts";
-import { browserVault, akteFuerAbgleich, akteNachAbgleichSchreiben, dokumentVolltext, readLocalVaultData } from "../klone/familienakte/app/local-vault.ts";
+import { browserVault, akteFuerAbgleich, dokumentVolltext, readLocalVaultData } from "../klone/familienakte/app/local-vault.ts";
+import { akteNachAbgleichSchreiben } from "./einmal-schreiben.ts";
 import { merkmalLesen } from "../klone/familienakte/lib/steuermappe.ts";
 
 /** Dieselben Worte im Protokoll wie die Familienakte: eine Sicherung der einen Akte schützt auch in der anderen. */

@@ -17,7 +17,8 @@ import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument
   getVaultSummary, sicherungsOrdnerWaehlbar, chooseExportDestination, writeFullFamilyBackup, istProTresorOrdner, backupLaeuftMerken, backupAbgebrochen, sicherungArt, sicherungProben, sicherungEinlesen } from "../klone/familienakte/app/local-vault.ts";
 import { kalenderEinstLesen } from "../klone/familienakte/app/kalender-abgleich.ts";
 import { readLocalVaultData, updateLocalScheduleStatus, deleteLocalScheduleRecord, deleteLocalMemoryRecord, papierkorbLesen, papierkorbEndgueltig, createLocalScheduleBundle } from "../klone/familienakte/app/local-vault.ts";
-import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich, akteNachAbgleichSchreiben } from "../klone/familienakte/app/local-vault.ts";
+import { saveLocalStammRecord, createLocalFamilyRelation, confirmLocalContextLink, dokumenteZuordnen, akteFuerAbgleich } from "../klone/familienakte/app/local-vault.ts";
+import { akteNachAbgleichSchreiben, UNGEWISS } from "./einmal-schreiben.ts";
 import { stammLesen } from "../klone/familienakte/lib/familie-stamm.ts";
 import { doppelteTermine } from "../klone/familienakte/lib/kalender-doppelte.ts";
 import { updateLocalPersonSteckbrief, updateLocalPersonContact } from "../klone/familienakte/app/local-vault.ts";
@@ -112,12 +113,15 @@ function erneutPause(i: number): number {
 // Wiederholbar: (1) der Klon weist ab („zwischenzeitlich geändert“ – nichts geschrieben); (2) neu 19.12.: das Lesen des Registers scheitert,
 // weil ein zweites Fenster es gerade ersetzt (OPFS „NotReadableError … could not be read“). Alle Schritte unter registerErneut ändern nur das
 // Register, und das Schreiben des Klons liest unter seiner Sperre – ein ungesperrtes Lesen gibt es nur am Anfang (readIndex), also vor dem eigenen Schreiben.
+const UNGEPRUEFT = /Registerschritt „(?:Registerdatei ersetzen|neue Registerdatei prüfen)“/;
 const FEHLT_MAL = 3; // der Klon wartet je Versuch selbst schon ein, zwei Sekunden: nach gut zehn Sekunden steht die Meldung da
 const fehltGerade = (e: unknown) => (e as { code?: unknown } | null)?.code === "REGISTER_FEHLT";
 function erneutBar(e: unknown): boolean {
   const text = e instanceof Error ? `${e.name} ${e.message}` : String(e);
   if (/während des Abgleichs verändert|zwischenzeitlich (?:von einem anderen Vorgang )?(?:oder einem zweiten Fenster )?geändert/i.test(text)) return true;
   if ((globalThis as { __paErneutAlt?: boolean }).__paErneutAlt) return false;
+  // Beim Ersetzen der Datei selbst gescheitert: sie kann schon die neue sein. Dann wird nicht wiederholt, die Meldung sagt es (0.9.90).
+  if (UNGEPRUEFT.test(text)) return false;
   if (/NotReadableError|could not be read/i.test(text)) return true;
   // (3) 02.01.2027: das Verzeichnis entsteht gerade erst (der Kalender schreibt zum ersten Mal in eine neue Akte) und ist auf einem langsamen Gerät länger als gut eine Sekunde nicht zu lesen; der Klon gibt dann auf,
   // das erste Verbinden brach ab. Steht fest, dass wirklich etwas fehlt („offen“), wird nicht gewartet: dann entscheidet der Mensch auf der Startseite.
@@ -129,7 +133,7 @@ async function registerErneut<T>(vorgang: () => Promise<T>): Promise<T> {
   for (let i = 1; ; i++) {
     try { return await vorgang(); }
     catch (e) {
-      if (i >= mal || !erneutBar(e) || (fehltGerade(e) && ++fehlt > FEHLT_MAL)) throw e;
+      if (i >= mal || !erneutBar(e) || (fehltGerade(e) && ++fehlt > FEHLT_MAL)) throw e instanceof Error && UNGEPRUEFT.test(e.message) ? new Error(UNGEWISS, { cause:e }) : e;
       await new Promise((r) => setTimeout(r, erneutPause(i)));
     }
   }
