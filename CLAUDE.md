@@ -158,7 +158,7 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Gezählt werden Unterlagen, auch beim einzelnen Backup (`inhaltZahl`). Alte Dateien aus einem Umzug in den Tresor betreffen die Private Akte nicht, sie hat keinen solchen Umzug.
 - `besteLesung` nimmt den Laden aus einer anderen Lesung nur, wenn sich dadurch sonst nichts am Bon ändert („Visa Reisen“, „Rückgabe Shop“).
 - Datenschutzerklärung Abschnitt 6: ein Satz dazu („Mit dabei sind der Name des Geräts und wann es zuletzt gesichert hat.“), von Klaus freigegeben 31.12.2026.
-- Proben `gesichert-dort-0985` 20 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
+- Proben `gesichert-dort-0985` 22 (zwei Browser, echter Briefkasten; GEGEN=1…6 → rot), `fortsetzen-0985` 10 (GEGEN=1, 2 → rot). Kein echtes Gerät, kein echtes Kabel, nicht der echte Server.
 
 ## Video-Handbuch (01.01.2027, HS-GELD; Klaus über HS-WPP 2: „du darfst es einbauen in Privatakte“) – für 0.9.89 (Code 179)
 
@@ -236,6 +236,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Probe `schrift-0986` 76 (360, 1000, 2000 px, 85/100/150 %; GEGEN=1…4 → rot), vier Fotos `docs/vorschau/schrift-0986/` (PR nur mit Squash zusammenführen, die großen Fotos liegen in einem Zwischenstand). **Kein echtes Gerät**, das Verhalten von Android nur am Code gelesen. Grenze: am Handy bei 150 % kürzt der Kalender den Monatsnamen („Dez…“).
 
 ## 0.9.89 (02.01.2027, HS-GELD) – Fassung 0.9.89 (Code 179), PR #316, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.89.md`, nicht erneut ausgeben; nächste 0.9.90 – Code 180. Alles, was „für 0.9.89“ heißt, ist damit draußen.
+
+- **Regel für Proben (02.01.2027):** Die App gleicht rund sechs Sekunden nach dem Öffnen und danach jede Minute von selbst ab. Wer einen Zwischenstand prüft, wartet das Ende der laufenden Runde ab oder lässt den Briefkasten schweigen (`S.aus`), zählt Anfragen je Gerät und sieht nie nur einmal hin. Drei Proben waren deshalb in der CI rot, die App war jedes Mal richtig.
 
 ## 0.9.88 (01.01.2027, HS-GELD) – Fassung 0.9.88 (Code 178), PR #314, **veröffentlicht 01.01.2027** Android und Windows, ausgelöst von HS-WPP, Nachweis `docs/VEROEFFENTLICHUNG-0.9.88.md`, nicht erneut ausgeben; nächste 0.9.89 – Code 179. Alles, was „für 0.9.88“ heißt, ist damit draußen.
 

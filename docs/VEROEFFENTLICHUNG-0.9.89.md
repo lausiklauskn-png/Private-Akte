@@ -13,4 +13,6 @@
 - **Erklärvideo:** im Android-Emulator (35 und 36) meldet die echte Videoseite im Rahmen „bereit“, gemessen mit Workflow PDF Pro (Lauf 53219310213), **nicht mit der Privaten Akte**; dort ist die Videoseite in den Proben gestellt.
 - **Grenzen:** kein echtes Gerät, kein echter Kalender, nicht der echte Server.
 - **Nach der Ausgabe:** am Nachweis war `briefe-0983` einmal rot („antwortet er nicht, steht nichts Grünes da“). Die App zeigte richtig „Der Server wird gefragt …“, weil gerade noch eine Runde lief; die Probe sah nur einmal hin. Sie wartet jetzt das Ende ab, Grünes dazwischen zählt als falsch (GEGEN=7 weiter rot).
+  Danach `gesichert-dort-0985` („älter als 14 Tage: das Handy mahnt wieder“): die Runde von selbst holte das frische Datum zurück, das die Probe gerade überschrieben hatte. Berichtigt; neu dazu der ganze Weg mit wirklich 15 Tage alter Sicherung: das Handy mahnt, auch direkt nach einem frischen Abgleich.
+- **Bekannt, für 0.9.90:** auf einem sehr langsamen Gerät kann das erste Verbinden mit „Das Verzeichnis der Akte lässt sich gerade nicht lesen“ abbrechen, wenn der Kalender zugleich zum ersten Mal in die Akte schreibt (unter starker Last nachgestellt). Es wird nichts geändert.
 - Nicht erneut ausgeben; nächste Fassung 0.9.90 (Code 180).
