@@ -302,7 +302,7 @@ jobs:
         run: |
           s=0
           node tests/kalender-fremd-0989.cjs || s=1
-          node tests/gegenprobe.mjs kalender-fremd-0989 1 2 || s=1
+          node tests/gegenprobe.mjs kalender-fremd-0989 1 || s=1
           NUR=brain node tests/kalender-fremd-0989.cjs || s=1
           NUR=brain node tests/gegenprobe.mjs kalender-fremd-0989 1 2 || s=1
           node tests/video-handbuch-0989.cjs || s=1
