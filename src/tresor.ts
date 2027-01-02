@@ -12,6 +12,7 @@ import { briefeBauen, dortJetzt } from "./briefe.ts";
 import { monatGebenBauen } from "./monat-geben.ts";
 import { abgleichBauen, kennzeichenVon } from "./abgleich.ts";
 import { verbindenBauen } from "./verbinden.ts";
+import { erkennungBauen } from "./erkennung.ts";
 import { familieBauen, heftAnbinden } from "./familie.ts";
 import { einkaufslisteBauen } from "./einkaufsliste.ts";
 import { browserVault, browserStorageKind, listLocalDocuments, saveLocalDocument, readLocalDocumentFile, dokumenteAussortieren, dokumenteEndgueltigLoeschen, dokumenteBereichSetzen, dokumentVolltextSetzen, LIMITS,
@@ -49,12 +50,14 @@ import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auf
 import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, suchtexteErwartet, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
 import { pdfLib } from "./steuer.ts";
-import { bonAnsicht, bonTeile, bonTexte, fotoKleiner, pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
+import { auszugVergleichen, type AuszugPruefung } from "./haushalt/auszug-zeilen.ts";
+import { auszugText, schirmWorte, bonAnsicht, bonTeile, bonTexte, fotoKleiner, pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
+import { aufnahmeTag, schirmeVerbinden, schirmLesen, type SchirmUmsatz } from "./haushalt/schirm.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
 import { ampelMitGeraeten } from "../klone/familienakte/lib/sicherung-geraete.ts";
-import { fingerabdruck as aktenStand, fehlenSatz, ruhigGenug, sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
+import { ABSTAENDE, HAND_ERINNERN_TAGE, VIELE_NEU, abstandVon, fingerabdruck as aktenStand, fehlenSatz, gleichSichern, inDerZukunft, naechsteAb, rotNachTagen, ruhigGenug, sicherungsAmpel, type Abstand, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
 import { androidFensterOffen } from "../klone/familienakte/lib/android-schritt.ts";
-import { darfVonSelbst, halbeKopienAufraeumen, sicherungPausiert, sicherungUnterbrochen, sicherungenZumHolen, platzHinweisHeute, speicherLeerPruefen, ortOeffnen, zweiterOrtLesen, zweiterOrtLesenGeprueft, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, angefangeneSicherungen, angefangeneEntfernen, SICHERUNG_FAELLIG, type ZweiterOrt, type LaufStand, type LaufErgebnis } from "../klone/familienakte/app/zweiter-ort.ts";
+import { abstandSetzen, darfVonSelbst, halbeKopienAufraeumen, sicherungPausiert, sicherungUnterbrochen, sicherungenZumHolen, platzHinweisHeute, speicherLeerPruefen, ortOeffnen, zweiterOrtLesen, zweiterOrtLesenGeprueft, zweiterOrtEinrichten, zweiterOrtSichern, zweiterOrtBeenden, ortWaehlen, geraetKann, angefangeneSicherungen, angefangeneEntfernen, SICHERUNG_FAELLIG, type ZweiterOrt, type LaufStand, type LaufErgebnis } from "../klone/familienakte/app/zweiter-ort.ts";
 import { laufwerkTx } from "../klone/familienakte/app/laufwerk.ts";
 import { bestandBestaetigen, registerRettung, nachtragAufnehmen, nachtragLassen, nachtragPruefen, registerZurueckholen, rettungAbwarten, rettungLage } from "../klone/familienakte/app/local-vault.ts";
 import { BESTAND_EREIGNIS, dateienWort, geholtSatz, LEER_ERKLAERUNG, leerSatz, speicherFehltSatz, NACHTRAG_ERKLAERUNG, nachtragGeholtSatz, nachtragSatz, unterlagenWort } from "../klone/familienakte/lib/bestand.ts";
@@ -1602,7 +1605,7 @@ const geld = {
 // MT940/CAMT `bankimport.js`, CSV/Excel `bankCsv.js` + `xlsxZeilen.js`, PDF `auszugText.js`, Monatsdatei `portemonnaieImport.js`.
 type Konto = { id: string; bank: string; name: string; iban: string; anfangCent: number; anfangAm: string; verfahren: string; csv: Record<string, unknown> | null; karten: string[] };
 type Umsatz = { id: string; konto: string; am: string; cent: number; titel: string; gegen: string; zurKasse: boolean; auszug: string | null };
-type Gelesen = { format: string | null; konto: string; saldoStartCent: number | null; saldoEndeCent: number | null; umsaetze: Array<{ valuta: string; buchung?: string; betragCent: number; richtung: string; zweck: string; gegen: string; unsicher?: boolean }> };
+type Gelesen = { format: string | null; konto: string; saldoStartCent: number | null; saldoEndeCent: number | null; umsaetze: Array<{ valuta: string; buchung?: string; betragCent: number; richtung: string; zweck: string; gegen: string; unsicher?: boolean; grund?: string }>; saldoStimmt?: boolean; /** mehrere Lesarten der Kontostände gehen auf: fragen */ saldoFrage?: Array<{ saldoStartCent: number; saldoEndeCent: number }> | null; /** am Kontostand fehlt das Minus, nur so geht es auf */ saldoHergeleitet?: unknown; /** für die Antwort auf `saldoFrage` */ text?: string };
 const VERFAHREN = ["hand", "csv", "camt", "mt940", "pdf", "excel"] as const;
 async function registerAendern(id: string, aendern: (d: Record<string, unknown>) => void, was: string) {
   const h = await browserVault(); await registerErneut(async () => { const { akte, revision } = await akteFuerAbgleich(h);
@@ -1613,8 +1616,30 @@ async function registerAendern(id: string, aendern: (d: Record<string, unknown>)
 }
 /** Nur die letzten vier Ziffern, nie eine ganze Kartennummer. */
 const kartenLesen = (v: unknown): string[] => [...new Set((Array.isArray(v) ? v : String(v || "").split(/[,;\s]+/)).map((x) => String(x).replace(/\D/g, "").slice(-4)).filter((x) => x.length === 4))].slice(0, 12);
+/** Kontoauszug als PDF (0.9.92): mit Zeilen und Spalten gelesen; geht die Rechnung so nicht auf, noch einmal wie bis 0.9.91. Es gilt die Lesart, die zu den Kontoständen passt. */
+async function auszugPdf(datei: File): Promise<Gelesen | null> {
+  const lies = (t: string): Gelesen | null => { if (!t) return null; const g = leseAuszugText(t) as unknown as Gelesen; /* beiden Kontoständen fehlt das Minus, nur so geht es auf: nie still sicher */ if (g.saldoHergeleitet && !(globalThis as { __hergeleitetAlt?: boolean }).__hergeleitetAlt /* nur Gegenprobe */) for (const u of g.umsaetze) { u.unsicher = true; u.grund ||= "Vorzeichen: Kontostand ohne Minus gedruckt"; } return { ...g, text: t }; }, wert = (g: Gelesen | null) => !g?.umsaetze.length ? -1 : (g.saldoStimmt ? 1e6 : 0) + g.umsaetze.filter((u) => u.betragCent !== null && u.betragCent !== undefined).length * 10 - g.umsaetze.filter((u) => u.unsicher).length;
+  if ((globalThis as { __auszugAlt?: boolean }).__auszugAlt /* nur Gegenprobe */) return lies((await textLesen(datei)).text);
+  let best = lies(await auszugText(datei)), fehler: unknown = null; if (best?.saldoStimmt) return best;
+  for (const weg of [() => pdfZeilen(datei, 60), async () => (await textLesen(datei)).text]) { const g = await weg().then(lies).catch((e) => { fehler = e; return null; }); if (wert(g) > wert(best)) best = g; }
+  if (!best && fehler) throw fehler; return best;
+}
+type NachrechnenAuszug = { dok: string; name: string; konto: string; von: string; bis: string; saldoEndeCent: number | null; pruefung: AuszugPruefung; umsaetze: Gelesen["umsaetze"] };
 const bank = {
   VERFAHREN,
+  /** Der Nutzer hat gesagt, welcher Kontostand stimmt: mit dieser Antwort noch einmal rechnen. */
+  auszugAntwort(text: string, antwort: { startCent: number; endeCent: number }) { const g = { ...(leseAuszugText(text, antwort) as unknown as Gelesen), text }; return { gelesen: g, pruef: pruefeBankauszug(g) }; },
+  /** „Auszüge nachrechnen“ (0.9.92, Fund von Klaus): schon eingelesene Kontoauszüge mit dem heutigen Leser noch einmal lesen und mit den Umsätzen daraus vergleichen. Ändert nichts. */
+  async auszuegePruefen(stand?: (i: number, n: number) => void, abbruch?: () => boolean): Promise<{ auszuege: NachrechnenAuszug[]; gelesen: number; offen: number }> {
+    const h = await browserVault(), { records, relations, documents } = await readLocalVaultData(h), konten = new Map((await this.konten()).map((k) => [k.id, k])), je = new Map<string, typeof records>();
+    for (const x of relations) { if (x.fromType !== "payment" || x.toType !== "document" || x.relationType !== "Kontoauszug") continue; const r = records.find((y) => y.id === x.fromId); if (r && lebt(r) && (r.data as { bank?: boolean }).bank) je.set(x.toId, [...(je.get(x.toId) || []), r]); }
+    const aus: NachrechnenAuszug[] = []; let gelesen = 0, offen = 0, i = 0;
+    for (const [dok, l] of je) { if (abbruch?.()) break; stand?.(++i, je.size); const d = documents.find((x) => x.id === dok && !x.aussortiert), konto = konten.get(String((l[0].data as { konto?: string }).konto || "")); if (!d || !konto) { offen++; continue; }
+      try { const r = await this.lesen(await readLocalDocumentFile(h, dok), konto), g = r.gelesen || (r.tabelle?.gemerkt ? this.tabelleLesen(r.tabelle.eingabe, r.tabelle.einstellung).gelesen : null); if (!g?.umsaetze.length) { offen++; continue; } gelesen++;
+        const p = auszugVergleichen(l.map((x) => { const e = x.data as Record<string, unknown>; return { id: x.id, am: String(e.gebucht || e.am || ""), cent: (e.richtung === "rein" ? 1 : -1) * (Number(e.amountCents) || 0), titel: String(e.title || ""), gegen: String(e.bankText || e.bankGegen || e.gegen || ""), fest: !!e.paar }; }), g), tage = g.umsaetze.map((u) => u.buchung || u.valuta).filter(Boolean).sort();
+        if (p.vorschlaege.length || p.fehlen) aus.push({ dok, name: d.titel || d.originalName, konto: konto.id, von: tage[0] || "", bis: tage[tage.length - 1] || "", saldoEndeCent: g.saldoEndeCent, pruefung: p, umsaetze: g.umsaetze }); } catch { offen++; } }
+    return { auszuege: aus, gelesen, offen };
+  },
   async konten(): Promise<Konto[]> {
     const { records } = await readLocalVaultData(await browserVault());
     return records.filter((r) => r.recordType === "object" && lebt(r) && (r.data as { bankkonto?: boolean }).bankkonto).map((r) => {
@@ -1681,7 +1706,7 @@ const bank = {
     if (bytes[0] === 0x50 && bytes[1] === 0x4b) return tabelle((await xlsxZeilen(bytes)).zeilen);
     if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error("Alte Excel-Datei (.xls): bitte in Excel als .xlsx oder CSV speichern.");
     if (istPdf(datei)) {
-      const t = await textLesen(datei), g = (t.text ? leseAuszugText(t.text) : null) as Gelesen | null;
+      const g = await auszugPdf(datei);
       if (!g || !g.umsaetze.length) return { art: "leer" };
       return { art: "pdf", gelesen: g, pruef: pruefeBankauszug(g) };
     }
@@ -1689,6 +1714,12 @@ const bank = {
     if (g.format === "MT940" || g.format === "CAMT") return { art: "auszug", gelesen: g, pruef: pruefeBankauszug(g) };
     if (istCsvText(text)) return tabelle(text);
     return { art: "leer" };
+  },
+  /** Bildschirmfotos der Bank-App (0.9.92): nur ein Vorschlag, gelesen auf dem Gerät. Ein Bild, das sich nicht lesen lässt, hält die anderen nicht auf. */
+  async fotosLesen(dateien: File[], schritt?: (nr: number, von: number) => void): Promise<{ zeilen: SchirmUmsatz[]; leer: number }> {
+    const jetzt = new Date(), heute = `${jetzt.getFullYear()}-${String(jetzt.getMonth() + 1).padStart(2, "0")}-${String(jetzt.getDate()).padStart(2, "0")}`, bilder: SchirmUmsatz[][] = []; let leer = 0;
+    for (const [i, f] of dateien.entries()) { schritt?.(i + 1, dateien.length); const l = await schirmWorte(f).then((b) => schirmLesen({ ...b, ...aufnahmeTag(f.name, f.lastModified, heute) })).catch(() => []); if (l.length) bilder.push(l); else leer++; }
+    return { zeilen: schirmeVerbinden(bilder), leer };
   },
   tabelleLesen(eingabe: string | string[][], einstellung: Record<string, unknown>) {
     const g = leseBankCsv(eingabe, einstellung) as Gelesen & { fehler: string[]; uebersprungen: unknown[] };
@@ -1739,7 +1770,10 @@ const kopie = {
   /** Hat ein anderes, abgeglichenes Gerät in den letzten 14 Tagen vollständig gesichert? Dann mahnt dieses nicht (0.9.85). */
   dort: () => dortJetzt(),
   /** Wirft, wenn sich die Einrichtung nicht lesen lässt: das heißt nicht „kein Speicher gewählt“ (sonst entstand eine zweite Einrichtung mit neuem Passwort). `seit: null` = der Stand der Akte war nicht lesbar. */
-  async lesen() { const { z, fehler } = await zweiterOrtLesenGeprueft(); if (fehler) throw fehler; geaendertAm = !z && dortJetzt() ? await browserVault().then(getVaultSummary).then((x) => x.updatedAt || null).catch(() => null) : null; return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, geraetAusgelassen: z.geraet?.ausgelassen || "", angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf), unterbrochen: await sicherungUnterbrochen().catch(() => false), pausiert: sicherungPausiert() } : null; },
+  async lesen() { const { z, fehler } = await zweiterOrtLesenGeprueft(); if (fehler) throw fehler; geaendertAm = !z && dortJetzt() ? await browserVault().then(getVaultSummary).then((x) => x.updatedAt || null).catch(() => null) : null; return z ? { name: z.name, ort: z.ort, seit: await seitSicherung(z.letzteGelungen).catch(() => null), letzte: letzteLesen(z.letzte), letzteGelungen: z.letzteGelungen, geraet: z.geraet?.letzte || null, geraetAusgelassen: z.geraet?.ausgelassen || "", angelegt: z.angelegt || null, verschluesselt: z.verschluesselt, schluessel: Boolean(z.schluessel && z.kopf), unterbrochen: await sicherungUnterbrochen().catch(() => false), pausiert: sicherungPausiert(), abstand: abstandVon(z) } : null; },
+  /** Wie oft von selbst (0.9.92, Regeln der Familienakte 2.28.169): Auswahl, ab wann die nächste beginnt (null = nie oder schon fällig), ob gleich gesichert wird, ohne den Abstand abzuwarten. */
+  abstaende: ABSTAENDE, vieleNeu: VIELE_NEU, handTage: HAND_ERINNERN_TAGE, abstandSetzen: (wert: Abstand) => abstandSetzen(wert), gleich: (a: Abstand, neu: number) => gleichSichern(abstandVon({ abstand: a }), neu),
+  naechste(k: { abstand: Abstand; letzte: Letzte; letzteGelungen: Letzte } | null) { const g = k?.letzteGelungen, ab = k && g && k.letzte?.ok && !inDerZukunft(g.zeit, Date.now()) ? naechsteAb(g.zeit, abstandVon(k)) : null; return ab && ab > Date.now() ? ab : null; },
   /** Bremse (29.12.2026): wurde ein Lauf nicht beendet (App geschlossen, vom System beendet), beginnt vier Stunden lang nichts von selbst; „Jetzt sichern“ geht immer. */
   darfVonSelbst: () => darfVonSelbst(),
   /** Sicherung beim Verlassen (0.9.81, Regeln der Familienakte 2.28.152): liegt nur ein Fenster von Android davor (Ordner, Passwort)? War zehn Minuten lang Ruhe? Beim Öffnen wird nur aufgeräumt. */
@@ -1749,21 +1783,22 @@ const kopie = {
     const a = this.ampelHier(k), schaden = !!(k?.letzte && !k.letzte.ok && k.letzte.quelle === "sonst") || !!k?.letzte?.fehlen || !!k?.letzteGelungen?.fehlen; // nicht lesbar oder es fehlten schon Dateien: kein altes Datum, bleibt rot, auch wenn gerade der Speicher fehlt
     return schaden ? a : ampelMitGeraeten(a, dortJetzt(), geaendertAm);
   },
-  ampelHier(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; unterbrochen?: boolean; pausiert?: boolean; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string } | null) {
-    const a = sicherungsAmpel({ eingerichtet: Boolean(k), name: k?.wo || k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, unterbrochen: !!k?.unterbrochen, pausiert: !!k?.pausiert, geraetOk: k?.geraet?.ok && !(k.geraet as { fehlen?: number }).fehlen ? k.geraet.zeit : null, jetzt: Date.now(), ...(k?.seit === null ? { stand: null } : {}) }); // Stand der Akte nicht lesbar: nie grün (Kern der FA)
+  ampelHier(k: { name: string; letzte: Letzte; letzteGelungen: Letzte; geraet?: { ok: boolean; zeit: string } | null; angelegt?: string | null; seit?: SeitSicherung | null; unterbrochen?: boolean; pausiert?: boolean; /** aus der App (SicherungsZiel.java): ist das Ziel da? */ stand?: string; wo?: string; ordner?: string; abstand?: Abstand } | null) {
+    const abstand = abstandVon(k), hand = abstand === "hand", rotAb = rotNachTagen(abstand) ?? Infinity; // nur von Hand: das Alter allein wird nie rot
+    const a = sicherungsAmpel({ eingerichtet: Boolean(k), abstand, name: k?.wo || k?.name, letzte: letzteLesen(k?.letzte || null), letzteGelungen: k?.letzteGelungen || null, angelegt: k?.angelegt || null, unterbrochen: !!k?.unterbrochen, pausiert: !!k?.pausiert, geraetOk: k?.geraet?.ok && !(k.geraet as { fehlen?: number }).fehlen ? k.geraet.zeit : null, jetzt: Date.now(), ...(k?.seit === null ? { stand: null } : {}) }); // Stand der Akte nicht lesbar: nie grün (Kern der FA)
     // 0.9.70: nie grün, solange etwas ungesichert ist – der Satz nennt die Zahl
     // Das Ziel ist nicht da und etwas ist ungesichert: der Satz nennt den wirklichen Grund und führt zum passenden Knopf
     const offen = !!k?.stand && k.stand !== "da" && (!k.letzteGelungen || !!k.seit?.geaendert || !!(k.letzte && !k.letzte.ok)), neu = k?.seit?.neu || 0, rest = neu ? ` ${ungesichert(neu)} ${neu === 1 ? "ist" : "sind"} noch nicht gesichert.` : " Die letzten Änderungen sind noch nicht gesichert.";
     if (k && offen) { const [platte, ...pfad] = (k.wo || k.name).split(" · "), ordner = pfad.join(" · ") || k.name;
-      if (k.stand === "speicher_fehlt") return { stufe: a.stufe === "rot" ? "rot" as const : "hinweis" as const, ziel: "jetzt" as const, satz: `„${platte}“ ist nicht eingesteckt.${rest} Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist.` };
+      if (k.stand === "speicher_fehlt") return { stufe: a.stufe === "rot" ? "rot" as const : "hinweis" as const, ziel: "jetzt" as const, satz: `„${platte}“ ist nicht eingesteckt.${rest}${hand ? " Bitte einstecken, dann „Jetzt sichern“ tippen." : " Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist."}` };
       if (k.stand === "ordner_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Auf „${platte}“ gibt es den Ordner „${ordner}“ nicht mehr.${rest}` };
       if (k.stand === "freigabe_fehlt") return { stufe: "rot" as const, ziel: "anderer" as const, satz: `Android erlaubt der Akte den Ordner „${ordner}“ auf „${platte}“ nicht mehr.${rest} Bitte den Ordner neu wählen.` }; }
     const s = k?.seit;
     if (k?.unterbrochen || k?.pausiert) return a; // „Die letzte Sicherung wurde unterbrochen · Jetzt sichern“
-    if (!k?.letzteGelungen || !s?.geaendert || a.stufe === "rot") return a;
-    // 0.9.81: beginnt beim Verlassen nie eine Sicherung (Android lässt sie nicht zu, der Speicher fehlt still …), gibt es keinen gescheiterten Lauf, der rot würde. Nach einer Woche mit Änderungen sagt es die Akte trotzdem deutlich.
+    if (!k?.letzteGelungen || !s?.geaendert || a.stufe === "rot" || inDerZukunft(k.letzteGelungen.zeit, Date.now())) return a;
+    // 0.9.81: beginnt beim Verlassen nie eine Sicherung (Android lässt sie nicht zu, der Speicher fehlt still …), gibt es keinen gescheiterten Lauf, der rot würde. Nach einer Woche mit Änderungen (bei größerem Abstand später) sagt es die Akte trotzdem deutlich, „nur von Hand“ nach einem Monat ruhig.
     const tage = Math.floor((Date.now() - Date.parse(k.letzteGelungen.zeit)) / 864e5);
-    if (tage >= 7) return { stufe: "rot" as const, ziel: "jetzt" as const, satz: `Seit ${tage} Tagen nicht gesichert${s.neu ? `, ${ungesichert(s.neu)} seither neu` : ""}. Bitte „Jetzt sichern“ tippen.` };
+    if (tage >= (hand ? HAND_ERINNERN_TAGE : rotAb)) return { stufe: hand ? "hinweis" as const : "rot" as const, ziel: "jetzt" as const, satz: `Seit ${tage} Tagen nicht gesichert${s.neu ? `, ${ungesichert(s.neu)} seither neu` : ""}. Bitte „Jetzt sichern“ tippen.` };
     if (k.letzte && !k.letzte.ok) return s.neu ? { ...a, satz: `${a.satz} ${ungesichert(s.neu)} ${s.neu === 1 ? "ist" : "sind"} noch nicht gesichert.` } : a;
     const wann = / gesichert (heute \d\d:\d\d|gestern \d\d:\d\d|vor \d+ Tagen)/.exec(a.satz)?.[1], zuletzt = wann ? ` (${wann})` : "";
     return { stufe: "hinweis" as const, ziel: "jetzt" as const, satz: s.neu ? `${ungesichert(s.neu)} seit der letzten Sicherung${zuletzt} neu · Jetzt sichern` : `Seit der letzten Sicherung${zuletzt} hat sich etwas geändert · Jetzt sichern` };
@@ -2153,7 +2188,7 @@ Object.assign(alles, { haushalt: haushaltBauen({ sperre, registerErneut, konten:
 Object.assign(alles, { monat: monatGebenBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt) }); // Monat übergeben (0.9.80, src/monat-geben.ts)
 Object.assign(alles, { abgleich: abgleichBauen((alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt, async () => { const x = alles as unknown as { abgleich: ReturnType<typeof abgleichBauen>; briefe: ReturnType<typeof briefeBauen> }; return kennzeichenVon((await x.briefe.stand()).code); }) }); // Handy und Tablet (0.9.75, src/abgleich.ts)
 Object.assign(alles, { briefe: briefeBauen({ akte: browserVault, portemonnaie: () => (alles as unknown as { abgleich: ReturnType<typeof abgleichBauen> }).abgleich }) }); // Briefe und Dokumente über den Server (0.9.83, src/briefe.ts)
-{ const x = alles as unknown as { abgleich: ReturnType<typeof abgleichBauen>; briefe: ReturnType<typeof briefeBauen>; haushalt: ReturnType<typeof haushaltBauen> }; heftAnbinden(x.abgleich); const familie = familieBauen(browserVault); Object.assign(alles, { familie, verbinden: verbindenBauen({ abgleich: x.abgleich, briefe: x.briefe, haushalt: x.haushalt, familie }) }); } // Geräte verbinden mit QR-Code (0.9.88, src/verbinden.ts)
+{ const x = alles as unknown as { abgleich: ReturnType<typeof abgleichBauen>; briefe: ReturnType<typeof briefeBauen>; haushalt: ReturnType<typeof haushaltBauen> }; heftAnbinden(x.abgleich); const familie = familieBauen(browserVault); Object.assign(alles, { familie, erkennung: erkennungBauen({ sperre, kurz, bearbeitetMerken }), verbinden: verbindenBauen({ abgleich: x.abgleich, briefe: x.briefe, haushalt: x.haushalt, familie }) }); } // Geräte verbinden mit QR-Code (0.9.88, src/verbinden.ts)
 Object.assign(alles, { einkaufsliste: einkaufslisteBauen((neu) => (alles as unknown as { haushalt: ReturnType<typeof haushaltBauen> }).haushalt.listeLernen(neu)) }); // Bon hakt die Einkaufsliste ab (0.9.77, src/einkaufsliste.ts)
 // Leerer Speicher (0.9.80): Schutz und Zurückholen aus der Familienakte. `rettungLage` und `rettungAbwarten` sind der Schalter für alles, was von selbst schreibt (src/rettung.ts).
 Object.assign(alles, { rettung: {

@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.91', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.92', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -375,7 +375,7 @@ function gleicherTagZeile(){ const g = echt.gleich; if (echt.gleichWeg) return `
   if (!g || gleichGefragt(g)) return ''; const n = g.eintraege.length;
   return `<div class="gleicher-tag" id="gleicher-tag"><span><b>${n} Fristen</b> haben alle denselben Tag (${tagText(g.tag)}), der nicht aus einem Brief stammt.</span><button class="knopf hell klein" data-a="gleich-ansehen" aria-expanded="${!!echt.gleichAuf}">Ansehen</button><button class="knopf hell klein" data-a="gleich-keine">Alle: keine Frist</button><button class="rund klein" data-a="gleich-zu" aria-label="So lassen">${ic('zu')}</button>${echt.gleichAuf ? `<ul>${g.eintraege.map(x => `<li>${esc(x.titel)}</li>`).join('')}</ul>` : ''}</div>`; }
 function vStart(){
-  return `${s.frage ? '' : leerZeile() + angefangenZeile() + betraegeZeile() + gleicherTagZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
+  return `${s.frage ? '' : leerZeile() + angefangenZeile() + betraegeZeile() + erkZeile() + gleicherTagZeile() + dokEntwurfZeile() + einrichtenLeiste()}<h1 class="titel nurpc">Was möchtest du finden?</h1>${sucheFeld()}
   ${s.frage ? `<div id="bedort">${bedZeile()}</div><div id="trefferort">${treffer()}</div>` : `<div class="startbloecke" data-zieh-gruppe="start">${startReihe().map(b => b === 'ak' ? aktenschrank() : bereicheKacheln()).join('')}</div>`}`;
 }
 /* ---------- Aktenschrank (Plan 02.12.2026 P4, Klaus' Vorschau-Ja): „Alles Wichtige an einem Ort“ unter dem Suchfeld – der Vordereingang.
@@ -754,8 +754,14 @@ function pmKontoForm(k){
     <select class="feld" name="verfahren" aria-label="Kontoauszug als">${T().bank.VERFAHREN.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${VERFAHREN_NAME[x]}</option>`).join('')}</select></div></details>
     <div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit" style="flex:1">${k ? 'Speichern' : 'Konto anlegen'}</button>${pm.konten.length ? `<button class="knopf hell" type="button" data-a="pm-konto-zu">Abbrechen</button>` : ''}${k ? `<button class="rund klein geist" type="button" data-a="pm-konto-weg" data-id="${esc(k.id)}" aria-label="Konto herausnehmen" title="Konto herausnehmen">${ic('muell')}</button>` : ''}</div></form>`;
 }
+/* Warum eine Zeile gelb ist (0.9.92), in einem kurzen Wort; der lange Grund des Lesers bleibt im Hintergrund. */
+const pmGrund = x => { const t = String(x.grund || ''); return !x.unsicher ? '' : ` · <b>${x.betragCent == null || /unleserlich|kein Betrag/.test(t) ? 'Betrag prüfen' : /Vorzeichen|Plus nur angenommen/.test(t) ? '+/− prüfen' : /Datum/.test(t) ? 'Tag prüfen' : 'prüfen'}</b>`; };
+/* Zeilen einer Tabelle, deren Betrag sich nicht lesen ließ: bis 0.9.91 fielen sie still weg. */
+const pmOhne = l => { const n = (l || []).filter(x => x.grund === 'kein-betrag').length; return n ? ` <b data-pm-ohne>${n} ${n === 1 ? 'Zeile' : 'Zeilen'} ohne lesbaren Betrag</b>` : ''; };
+/* Passen zwei Lesarten zu den Kontoständen, entscheidet der Mensch, nie die App. */
+const pmSaldoFrage = (l, g) => { const f = l.gelesen?.saldoFrage; return f && f.length > 1 && l.gelesen.text ? `<div class="reihe pm-saldofrage" data-pm-saldofrage><span>Kontostand am Anfang?</span>${f.slice(0, 3).map((x, i) => `<button class="knopf hell klein" data-a="pm-saldo-antwort" data-i="${i}">${g.euro(x.saldoStartCent)}</button>`).join('')}</div>` : ''; };
 function pmLesenAnsicht(k){
-  const l = pm.lesen, g = T().geld;
+  const l = pm.lesen, g = T().geld; if (l.art === 'foto') return pmFotoAnsicht(k);
   if (l.art === 'tabelle' && !l.zeilen) {
     const t = l.tabelle, kopf = t.kopf.length ? t.kopf : (t.beispiele[0] || []).map((_, i) => `Spalte ${i + 1}`), z = t.einstellung.zuordnung;
     const r = T().bank.tabelleLesen(t.eingabe, t.einstellung), u = r.gelesen.umsaetze[0];
@@ -764,17 +770,17 @@ function pmLesenAnsicht(k){
       <div class="reihe pm-wahlen">${wahl('datum', 'Datum')}${wahl('betrag', 'Betrag')}${wahl('soll', 'Soll')}${wahl('haben', 'Haben')}${wahl('sh', 'S/H')}${wahl('text', 'Text')}${wahl('gegen', 'Gegenseite')}${wahl('saldo', 'Saldo')}
       <label class="pm-wahl">Datum als <select class="feld" data-pm-feld="datumsform">${T().bank.DATUMSFORMEN.map(x => `<option ${x === t.einstellung.datumsform ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label class="pm-wahl">Komma <select class="feld" data-pm-feld="dezimal"><option ${t.einstellung.dezimal === ',' ? 'selected' : ''}>,</option><option ${t.einstellung.dezimal === '.' ? 'selected' : ''}>.</option></select></label></div>
-      <p class="lesestand">${u ? `${tagText(u.buchung || u.valuta)} · ${u.richtung === 'einnahme' ? '+' : '−'} ${g.euro(u.betragCent)} · ${esc((u.gegen || u.zweck || '').slice(0, 50))} · ${r.gelesen.umsaetze.length} Umsätze` : 'Keine Umsätze erkannt.'}</p>
+      <p class="lesestand">${u ? `${tagText(u.buchung || u.valuta)} · ${u.richtung === 'einnahme' ? '+' : '−'} ${g.euro(u.betragCent)} · ${esc((u.gegen || u.zweck || '').slice(0, 50))} · ${r.gelesen.umsaetze.length} Umsätze` : 'Keine Umsätze erkannt.'}${pmOhne(r.gelesen.uebersprungen)}</p>
       ${r.fehler.length ? `<p class="rot">${r.fehler.includes('datum-fehlt') ? 'Spalte für das Datum fehlt.' : ''} ${r.fehler.includes('betrag-fehlt') ? 'Spalte für den Betrag fehlt.' : ''}</p>` : ''}
       <div class="reihe" style="margin:0"><button class="knopf pm-knopf" style="flex:1" data-a="pm-tabelle-weiter" ${r.fehler.length || !u ? 'disabled' : ''}>Weiter</button><button class="knopf hell" data-a="pm-lesen-zu">Abbrechen</button></div></div>`;
   }
   const an = l.zeilen.filter(x => x.an).length, p = l.pruef, diff = p?.warnungen.find(w => w.code === 'saldo-differenz');
   return `<div class="karte pm-lesen" data-pm-lesen="${l.art}" style="margin:8px 0"><b>${esc(l.datei.name)}</b> <span class="marke2 m-grau">${l.art === 'pdf' ? 'PDF' : l.art === 'tabelle' ? 'Tabelle' : esc(l.gelesen.format || '')}</span>
-    ${diff ? `<p class="rot" data-pm-saldo="falsch">Saldo geht nicht auf: ${g.euro(Math.abs(diff.differenzCent))} Unterschied.</p>` : p && p.saldoEndeCent != null ? `<p class="lesestand" data-pm-saldo="ok">Saldo stimmt: ${g.euro(p.saldoEndeCent)}</p>` : ''}
+    ${l.art === 'pdf' ? pmSaldoFrage(l, g) : ''}${diff ? `<p class="rot" data-pm-saldo="falsch">Saldo geht nicht auf: ${g.euro(Math.abs(diff.differenzCent))} Unterschied.</p>` : p && p.saldoEndeCent != null ? `<p class="lesestand" data-pm-saldo="ok">Saldo stimmt: ${g.euro(p.saldoEndeCent)}</p>` : ''}
     <div class="liste pm-vorschlag">${l.zeilen.map((x, i) => `<label class="zeile ${x.unsicher ? 'pm-unsicher' : ''}"><input type="checkbox" class="haken" data-pm-zeile="${i}" ${x.an ? 'checked' : ''}><span class="mitte">${l.art === 'pdf'
-      ? `<input class="feld" data-pm-text="${i}" value="${esc(x.textNeu ?? (x.zweck || x.gegen || ''))}" aria-label="Text"><small>${tagText(x.buchung || x.valuta)}</small>`
+      ? `<input class="feld" data-pm-text="${i}" value="${esc(x.textNeu ?? (x.zweck || x.gegen || ''))}" aria-label="Text"><small>${tagText(x.buchung || x.valuta)}${pmGrund(x)}</small>`
       : `<strong>${esc((x.zweck || x.gegen || '').slice(0, 80))}</strong><small>${tagText(x.buchung || x.valuta)}${x.gegen && x.zweck ? ' · ' + esc(x.gegen.slice(0, 40)) : ''}</small>`}</span>${l.art === 'pdf'
-      ? `<input class="feld pm-betrag" data-pm-betrag="${i}" inputmode="decimal" value="${esc(x.betragNeu ?? (x.richtung === 'einnahme' ? '' : '-') + g.euro(x.betragCent).replace(' €', ''))}" aria-label="Betrag">`
+      ? `<input class="feld pm-betrag" data-pm-betrag="${i}" inputmode="decimal" value="${esc(x.betragNeu ?? (x.betragCent == null ? '' : (x.richtung === 'einnahme' ? '' : '-') + g.euro(x.betragCent).replace(/\s?€/, '')))}" aria-label="Betrag">`
       : `<span class="${x.richtung === 'einnahme' ? 'plus' : 'minus'}">${x.richtung === 'einnahme' ? '+' : '−'} ${g.euro(x.betragCent)}</span>`}</label>`).join('')}</div>
     <div class="reihe" style="margin:0"><button class="knopf pm-knopf" style="flex:1" data-a="pm-uebernehmen" ${an ? '' : 'disabled'}>Übernehmen (${an})</button><button class="knopf hell" data-a="pm-lesen-zu">Abbrechen</button></div></div>`;
 }
@@ -787,8 +793,26 @@ function pmBank(){
   return `<div class="reiter pm-konten">${pm.konten.map(x => `<button class="chip ${x.id === k.id ? 'an' : ''}" data-a="pm-konto" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button class="chip" data-a="pm-konto-neu">${ic('plus')} Konto</button></div>
    <div class="karte" style="margin:8px 0"><small style="color:var(--muted)">${esc(pmKontoName(k))} ${ibanKurz(k.iban)}${k.karten?.length ? ` Karte ${k.karten.map(x => '…' + x).join(', ')}` : ''}</small><div class="geld" id="pm-kontostand">${T().geld.euro(b?.cent || 0)}</div>
     <button class="rund klein geist" style="float:right;margin-top:-28px" data-a="pm-konto-aendern" aria-label="Konto ändern">${ic('stift')}</button></div>
-   ${pm.lesen ? pmLesenAnsicht(k) : `<label class="knopf pm-knopf voll" for="pm-auszug" data-annehmen="${VERFAHREN_ANNEHMEN[k.verfahren] ? VERFAHREN_ANNEHMEN[k.verfahren] + ',' : ''}.csv,.xml,.sta,.940,.txt,.pdf,.xlsx">${ic('runter')} Kontoauszug einlesen${k.verfahren !== 'hand' ? ' · ' + VERFAHREN_NAME[k.verfahren] : ''}</label>`}`;
+   ${pm.nachr ? pmNachrAnsicht() : pm.lesen ? pmLesenAnsicht(k) : `<label class="knopf pm-knopf voll" for="pm-auszug" data-annehmen="${VERFAHREN_ANNEHMEN[k.verfahren] ? VERFAHREN_ANNEHMEN[k.verfahren] + ',' : ''}.csv,.xml,.sta,.940,.txt,.pdf,.xlsx,image/*">${ic('runter')} Kontoauszug oder Bildschirmfoto${k.verfahren !== 'hand' ? ' · ' + VERFAHREN_NAME[k.verfahren] : ''}</label>${hb.l?.echte.some(b => b.auszug) ? '<button class="knopf hell klein nra-knopf" data-a="pm-nachrechnen">Auszüge nachrechnen</button>' : ''}`}`;
 }
+/* ---------- „Auszüge nachrechnen“ (0.9.92) ----------
+   Klaus 02.01.2027: das Minus hinter der Zahl war nicht erkannt worden, obwohl es sich aus altem und neuem Kontostand ergibt. Schon Eingelesenes wird mit dem heutigen Leser noch einmal gelesen und verglichen.
+   Nur Vorschläge; angehakt nur, wenn der Auszug jetzt genau aufgeht und vorher nicht. */
+function pmNachrAnsicht(){ const r = pm.nachr, g = T().geld, geld = c => `<span class="${c > 0 ? 'plus' : 'minus'}">${c > 0 ? '+' : '−'} ${g.euro(Math.abs(c))}</span>`, kopf = `<div class="nra-kopf"><b>Auszüge nachrechnen</b><button class="rund klein geist" data-a="pm-nachr-zu" aria-label="Schließen">${ic('zu')}</button></div>`;
+  if (r.laeuft) return `<div class="karte pm-nachr" data-nra="laeuft">${kopf}<p class="lesestand">Auszug ${r.i || 1}${r.n ? ` von ${r.n}` : ''} …</p></div>`;
+  const mit = r.auszuege.map((a, i) => ({ a, i })).filter(x => x.a.pruefung.vorschlaege.length), fehlen = r.auszuege.reduce((n, a) => n + a.pruefung.fehlen, 0);
+  return `<div class="karte pm-nachr" data-nra="fertig">${kopf}${mit.length ? `<form data-form="auszuege">${mit.map(({ a, i }) => `<div class="nra-auszug" data-nra-auszug="${i}"><strong>${esc(a.name)}</strong><small class="${a.pruefung.geht ? 'nra-ok' : 'nra-offen'}">${a.pruefung.geht ? `Kontostand geht jetzt auf: ${g.euro(a.saldoEndeCent)}` : 'Kontostand geht nicht auf, bitte mit dem Papier vergleichen'}</small>
+      ${a.pruefung.vorschlaege.map((v, n) => `<label class="ordzeile nachr"><input type="checkbox" class="haken" name="v" value="${i}|${n}" ${a.pruefung.sicher ? 'checked' : ''}><span class="mitte"><strong>${esc(v.titel)}</strong><small>${tagText(v.am)} · ${geld(v.alt)} → <b>${geld(v.neu)}</b></small></span></label>`).join('')}</div>`).join('')}
+      <button class="knopf pm-knopf voll" type="submit">Übernehmen</button></form>` : `<p class="lesestand" data-nra-leer>${r.gelesen ? 'Alle Umsätze stimmen mit den Auszügen überein.' : 'Kein Auszug ließ sich lesen.'}</p>`}
+    ${fehlen ? `<p class="lesestand" data-nra-fehlen>${fehlen} ${fehlen === 1 ? 'Umsatz fehlt' : 'Umsätze fehlen'} noch. Lies den Auszug danach noch einmal ein, Vorhandenes zählt nicht doppelt.</p>` : ''}${r.offen ? `<p class="lesestand" data-nra-offen>${r.offen} ${r.offen === 1 ? 'Auszug ließ' : 'Auszüge ließen'} sich nicht lesen.</p>` : ''}</div>`; }
+async function pmNachrechnen(){ if (pm.nachr?.laeuft) return; const r = pm.nachr = { laeuft:true }, da = () => pm.nachr === r; stadtNeu(); const los = hbArbeit('Kontoauszüge werden nachgerechnet', 'Rechnet nach');
+  try { const e = await T().bank.auszuegePruefen((i, n) => { Object.assign(r, { i, n }); los.stand(`${i} von ${n}`); if (da() && s.offen === 'geld') stadtNeu(); }, () => !da()); if (da()) { pm.nachr = e; if (s.offen === 'geld') stadtNeu(); } } catch (e) { if (da()) { pm.nachr = null; stadtNeu(); } toast(fehlerText(e)); } finally { los.ende(); } }
+document.addEventListener('submit', ev => { const f = ev.target; if (f.dataset.form !== 'auszuege') return; ev.preventDefault(); const wahl = new Map(), r0 = pm.nachr;
+  for (const x of f.querySelectorAll('input[name=v]:checked')) { const [i, n] = x.value.split('|').map(Number), a = r0.auszuege[i], v = a.pruefung.vorschlaege[n]; if (!wahl.has(i)) wahl.set(i, { konto:a.konto, bis:a.bis, saldoEndeCent:a.saldoEndeCent, a, wahl:[] }); wahl.get(i).wahl.push({ id:v.id, alt:v.alt, neu:v.neu, umsatz:a.umsaetze[v.zeile] }); }
+  if (!wahl.size) return toast('Nichts angehakt.'); const gegeben = m => { try { return !!(JSON.parse(localStorage.getItem('pa_pm_gegeben') || '{}') || {})[m]; } catch { return false; } };
+  void hbTun(async () => { const r = await H().auszugBerichtigen([...wahl.values()].map(({ a, ...x }) => ({ ...x, ganz:a.pruefung.geht && !a.pruefung.fehlen && x.wahl.length === a.pruefung.vorschlaege.length }))); pm.nachr = null; return r; },
+    r => { const schon = r.monate.filter(gegeben); return `${r.n} ${r.n === 1 ? 'Umsatz' : 'Umsätze'} berichtigt.${r.fragen ? ` ${r.fragen} bitte noch ansehen.` : ''}${schon.length ? ` Schon übergeben war ${schon.map(m => `${m.slice(5)}/${m.slice(0, 4)}`).join(', ')}: bitte noch einmal übergeben.` : ''}`; },
+    r => r.n ? [{ wort:'Rückgängig', tun:() => hbTun(() => H().auszugZurueck(r.rueck), n => n === r.n ? 'Wie vorher.' : `${n} von ${r.n} wie vorher, der Rest wurde inzwischen geändert.`) }] : []); });
 async function pmKontoSpeichern(f){
   const roh = f.anfang.value.trim(), stand = roh ? H().cent(roh) : null, id = f.dataset.id;
   if (roh && stand === null) return toast('Den Kontostand bitte als Betrag, z. B. 1.250,00 oder -80,00.');
@@ -803,7 +827,24 @@ async function pmAuszugWahl(datei){
     pm.lesen = { datei, ...r, zeilen: r.gelesen ? r.gelesen.umsaetze.map(u => ({ ...u, an:true })) : null }; stadtNeu();
   } catch (e) { toast(fehlerText(e)); } finally { los.ende(); }
 }
+/* Bildschirmfotos der Bank-App (0.9.92): ein Vorschlag je Umsatz, nichts zählt ohne „Übernehmen“. Die Fotos selbst kommen nicht in die Akte. */
+async function pmFotosWahl(l){
+  const k = pm.konten.find(x => x.id === pm.konto) || pm.konten[0]; if (!k) return; const los = hbArbeit('Bildschirmfotos werden gelesen', 'Liest');
+  try { const r = await T().bank.fotosLesen(l, (i, n) => los.stand(n > 1 ? `${i} von ${n}` : 'Liest')); if (!r.zeilen.length) { pm.lesen = null; stadtNeu(); return toast('Auf diesen Bildern wurden keine Umsätze erkannt.'); }
+    pm.lesen = { art:'foto', konto:k.id, datei:{ name:l.length === 1 ? 'Bildschirmfoto' : `${l.length} Bildschirmfotos` }, leer:r.leer, zeilen:r.zeilen.map(z => ({ ...z, an:!z.aus })) }; stadtNeu();
+  } catch (e) { toast(fehlerText(e)); } finally { los.ende(); }
+}
+const PM_GRUND = { vorzeichen:'rein oder raus?', tag:'Tag?', betrag:'Betrag?', name:'Name?', doppelt:'auf zwei Bildern', offen:'noch nicht gebucht' };
+function pmFotoAnsicht(k){ const l = pm.lesen, g = T().geld, an = l.zeilen.filter(x => x.an).length, gelb = l.zeilen.filter(x => x.unsicher).length;
+  return `<div class="karte pm-lesen" data-pm-lesen="foto" style="margin:8px 0"><b>${esc(l.datei.name)}</b> ${infoI('Gelesen wird auf deinem Gerät. Gelb ist nicht sicher gelesen, bitte ansehen. Ein Tipp auf + oder − tauscht rein und raus. Übernommen wird nur, was angehakt ist. Kommt später der Kontoauszug, zählt nichts doppelt.', 'foto')}${gelb ? ` <span class="marke2 m-arbeit">${gelb} prüfen</span>` : ''}${l.leer ? ` <small>${l.leer === 1 ? 'Ein Bild war' : `${l.leer} Bilder waren`} nicht zu lesen.</small>` : ''}
+    <div class="liste pm-vorschlag">${l.zeilen.map((x, i) => `<div class="zeile pm-foto ${x.unsicher ? 'pm-unsicher' : ''}"><input type="checkbox" class="haken" data-pm-zeile="${i}" ${x.an ? 'checked' : ''} aria-label="Übernehmen"><span class="mitte"><input class="feld" data-pm-text="${i}" value="${esc(x.textNeu ?? x.titel)}" aria-label="Name"><small>${!x.am || x.gruende.includes('tag') ? `<input type="date" class="feld" data-pm-tag="${i}" value="${esc(x.am)}" aria-label="Tag">` : tagText(x.am)}${x.gruende.length ? ` <b>${x.gruende.map(y => PM_GRUND[y]).join(' · ')}</b>` : x.zusatz ? ` · ${esc(x.zusatz.slice(0, 40))}` : ''}</small></span>
+      <button type="button" class="knopf hell pm-vz ${(x.rein ?? x.cent > 0) ? 'plus' : 'minus'}" data-a="pm-vz" data-i="${i}" aria-label="${(x.rein ?? x.cent > 0) ? 'Geld rein' : 'Geld raus'}, tauschen">${(x.rein ?? x.cent > 0) ? '+' : '−'}</button><input class="feld pm-betrag" data-pm-betrag="${i}" inputmode="decimal" value="${esc(x.betragNeu ?? (x.cent === null ? '' : g.euro(Math.abs(x.cent)).replace(/\s?€/, '')))}" aria-label="Betrag"></div>`).join('')}</div>
+    <div class="reihe" style="margin:0"><button class="knopf pm-knopf" style="flex:1" data-a="pm-uebernehmen" ${an ? '' : 'disabled'}>Übernehmen (${an})</button><button class="knopf hell" data-a="pm-lesen-zu">Abbrechen</button></div></div>`; }
+async function pmFotosUebernehmen(){ const l = pm.lesen, zeilen = []; for (const [i, x] of l.zeilen.entries()) { if (!x.an) continue; const c = x.betragNeu !== undefined ? H().cent(x.betragNeu) : x.cent === null ? null : Math.abs(x.cent), zeig = was => { document.querySelector(`[data-pm-${was}="${i}"]`)?.focus(); }; if (!(c > 0)) { zeig('betrag'); return toast(`„${x.textNeu ?? x.titel}“: bitte den Betrag eintragen.`); } if (!x.am) { zeig('tag'); return toast(`„${x.textNeu ?? x.titel}“: an welchem Tag?`); } if (x.am > H().heute()) { zeig('tag'); return toast('Der Tag liegt in der Zukunft.'); }
+    zeilen.push({ am:x.am, cent:(x.rein ?? x.cent > 0) ? c : -c, titel:(x.textNeu ?? x.titel).trim(), gelesen:x.titel }); }
+  await hbTun(() => H().fotosUebernehmen(l.konto, zeilen), r => { pm.lesen = null; return `${r.neu.length ? `${hbZahlWort(r.neu.length, 'Umsatz', 'Umsätze')} übernommen` : 'Nichts Neues'}${r.schon + r.gehoert ? `, ${r.schon + r.gehoert} ${r.schon + r.gehoert === 1 ? 'war' : 'waren'} schon da` : ''}.${r.fragen ? ` ${r.fragen === 1 ? 'Einer braucht' : `${r.fragen} brauchen`} noch eine Antwort.` : ''}`; }, r => r.neu.length ? [hbRueck(r.neu)] : []); }
 async function pmUebernehmen(){
+  if (pm.lesen?.art === 'foto') return pmFotosUebernehmen();
   const k = pm.konten.find(x => x.id === pm.konto), l = pm.lesen; if (!k || !l) return;
   const g = T().geld, zeilen = [];
   for (const [i, x] of l.zeilen.entries()) {
@@ -816,13 +857,14 @@ async function pmUebernehmen(){
   }
   const los = arbeitet('Speichert'); try { const r = await H().uebernehmen(k, l.datei, zeilen, { einstellung: l.art === 'tabelle' ? l.tabelle.einstellung : undefined, saldoEndeCent: l.pruef?.saldoEndeCent ?? null, saldoStimmt: zeilen.length === l.zeilen.length && !l.pruef?.warnungen.some(w => w.code === 'saldo-differenz') });
     pm.lesen = null; await pmLaden(); if (r.auszug) echtLaden();
-    toast(`${r.neu} ${r.neu === 1 ? 'Umsatz' : 'Umsätze'} übernommen${r.schon ? `, ${r.schon} waren schon da` : ''}${r.bestaetigt ? `, ${r.bestaetigt} davon ${r.bestaetigt === 1 ? 'gehört' : 'gehören'} zu vorhandenen Buchungen` : ''}.${r.drin ? ` ${r.drin === 1 ? 'Einer' : r.drin} vom Tag deines Stands ${r.drin === 1 ? 'steckt' : 'stecken'} schon darin.` : ''}`); } catch (e) { toast(fehlerText(e)); } finally { los(); }
+    toast(`${r.neu} ${r.neu === 1 ? 'Umsatz' : 'Umsätze'} übernommen${r.schon ? `, ${r.schon} ${r.schon === 1 ? 'war' : 'waren'} schon da` : ''}${r.bestaetigt ? `, ${r.bestaetigt} davon ${r.bestaetigt === 1 ? 'gehört' : 'gehören'} zu vorhandenen Buchungen` : ''}.${r.drin ? ` ${r.drin === 1 ? 'Einer' : r.drin} vom Tag deines Stands ${r.drin === 1 ? 'steckt' : 'stecken'} schon darin.` : ''}${r.anders ? ` ${r.anders === 1 ? 'Einer steht' : `${r.anders} stehen`} hier anders als auf dem Auszug: bitte „Auszüge nachrechnen“.` : ''}`); } catch (e) { toast(fehlerText(e)); } finally { los(); }
 }
 document.addEventListener('click', ev => { const l = ev.target.closest && ev.target.closest('label[data-annehmen]'); if (l) $('pm-auszug').accept = l.dataset.annehmen; }, true);
 document.addEventListener('change', ev => { const t = ev.target;
-  if (t.id === 'pm-auszug' && t.files[0]) { const f = t.files[0]; t.value = ''; pmAuszugWahl(f); }
+  if (t.id === 'pm-auszug' && t.files[0]) { const l = [...t.files], bilder = l.filter(f => /^image\//.test(f.type)); t.value = ''; if (bilder.length === l.length) pmFotosWahl(l); else if (l.length > 1) toast('Bitte einen Kontoauszug nach dem anderen. Bildschirmfotos gehen mehrere auf einmal.'); else pmAuszugWahl(l[0]); }
   if (t.dataset.pmFeld && pm.lesen?.tabelle) { const e = pm.lesen.tabelle.einstellung; if (['datumsform', 'dezimal'].includes(t.dataset.pmFeld)) e[t.dataset.pmFeld] = t.value; else e.zuordnung[t.dataset.pmFeld] = +t.value; stadtNeu(); }
   if ((t.dataset.pmText || t.dataset.pmBetrag) && pm.lesen?.zeilen) pmZeileMerken(t);
+  if (t.dataset.pmTag && pm.lesen?.zeilen) { const x = pm.lesen.zeilen[+t.dataset.pmTag]; x.am = t.value; }
   if (t.dataset.pmZeile && pm.lesen?.zeilen) { pm.lesen.zeilen[+t.dataset.pmZeile].an = t.checked; const k = document.querySelector('[data-a="pm-uebernehmen"]'); if (k) { const n = pm.lesen.zeilen.filter(x => x.an).length; k.textContent = `Übernehmen (${n})`; k.disabled = !n; } }
 });
 /* Auszug aus einem PDF: was der Nutzer an einer Zeile berichtigt, steht gleich in pm.lesen (0.9.58) – sonst war es beim nächsten Zeichnen weg. */
@@ -1064,7 +1106,9 @@ const A = {
    try { await T().bank.kontoEntfernen(k.id); pm.konto = null; pm.kontoNeu = false; pm.lesen = null; await pmLaden(); toast('Konto herausgenommen.'); } catch (err) { toast(fehlerText(err)); } },
  'pm-lesen-zu': () => { pm.lesen = null; stadtNeu(); },
  'pm-tabelle-weiter': () => { const l = pm.lesen, r = T().bank.tabelleLesen(l.tabelle.eingabe, l.tabelle.einstellung); l.gelesen = r.gelesen; l.pruef = r.pruef; l.zeilen = r.gelesen.umsaetze.map(u => ({ ...u, an:true })); stadtNeu(); },
- 'pm-uebernehmen': () => pmUebernehmen(),
+ 'pm-vz': e => { const x = pm.lesen.zeilen[+e.dataset.i]; x.rein = !(x.rein ?? x.cent > 0); const y = document.querySelector('.pm-vorschlag')?.scrollTop || 0; stadtNeu(); const n = document.querySelector('.pm-vorschlag'); if (n) n.scrollTop = y; },
+ 'pm-uebernehmen': () => pmUebernehmen(), 'pm-nachrechnen': () => pmNachrechnen(), 'pm-nachr-zu': () => { pm.nachr = null; stadtNeu(); },
+ 'pm-saldo-antwort': b => { const l = pm.lesen, f = l?.gelesen?.saldoFrage?.[+b.dataset.i]; if (!f) return; const r = T().bank.auszugAntwort(l.gelesen.text, { startCent:f.saldoStartCent, endeCent:f.saldoEndeCent }); Object.assign(l, r, { zeilen:r.gelesen.umsaetze.map((u, i) => ({ ...u, an:l.zeilen[i]?.an ?? true })) }); stadtNeu(); },
  'pm-tabelle': () => {
    const zeilen = H().csv(hb.l, pm.monat); geben(new Blob(['\ufeff' + zeilen], {type:'text/csv'}), `portemonnaie-${pm.monat}.csv`).catch(err => toast(fehlerText(err))); },
  'bon-start': () => { menueZu(); fStadt('geld'); },
@@ -1145,7 +1189,7 @@ async function echtLaden1(){
   if (echt.vomServer) echt.vomServer = false; else if (br.an) brBald(); /* eine eigene Änderung geht bald zu den anderen Geräten */
   if (window.PADok && !fehler && rettungFrei()) PADok.nachtragen(); /* Striche, die ein Abbruch der App liegen ließ (0.9.63) */
   if (T() && liste.length) setTimeout(() => { if (lauf === echtLauf) T().sucheVorbereiten(liste, () => lauf !== echtLauf); }, 1200); /* damit auch das erste „Finden“ gleich antwortet */
-  aehnlichRechnen(); if (rettungFrei()) { betraegeEinmal(); nachtragSpaeter(); } if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
+  aehnlichRechnen(); if (rettungFrei()) { betraegeEinmal(); erkEinmal(); nachtragSpaeter(); } if (window.hbBons) hbBons(); /* lädt nach app.js: ist sie noch nicht da, holt haushalt.js es selbst nach */
 }
 /* Fundstelle am Treffer (Klaus 17.11.): der Satz, in dem es gefunden wurde, mit der Seite. */
 const fundstelle = h => h && h.stelle ? `<small class="stelle">${h.seite ? 'Seite ' + h.seite + ' · ' : ''}${esc(h.stelle)}</small>` : '';
@@ -1388,7 +1432,8 @@ function nachrFenster(l, stand = ''){
   const zeile = (v, i) => `<label class="ordzeile nachr" data-nachr-zeile="${esc(v.id)}"><input type="checkbox" class="haken" name="v" value="${i}" ${v.sicher ? 'checked' : ''}><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(v.wort)}: ${eur(v.alt)} → <b class="nachr-neu">${eur(v.neu)}</b></small><small class="nachr-stelle">${v.textstelle ? '„' + stelle(v) + '“' : esc(v.grund)}${v.sicher || !v.textstelle ? '' : ` · <span class="grau">${esc(v.grund)}</span>`}</small></span></label>`;
   fenster(`${fk('Beträge nachrechnen', stand || (vor.length ? `${vor.length} ${vor.length === 1 ? 'Vorschlag' : 'Vorschläge'}` : ''))}${vor.length ? `<form data-form="nachrechnen"><div class="liste ordliste">${vor.length > 1 ? `<label class="ordzeile"><input type="checkbox" class="haken" data-vorschau-alle ${vor.every(v => v.sicher) ? 'checked' : ''}><span class="mitte"><strong>Alle</strong></span></label>` : ''}${vor.map(zeile).join('')}</div>
     <div class="reihe"><button class="knopf gruen" type="submit" data-nachr-ok>Übernehmen</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button></div></form>` : stand ? '' : `<p class="leer" data-nachr-leer>${offen.length ? 'Nichts sicher zu berichtigen.' : 'Alle Beträge passen zum Text.'}</p>`}
-   ${offen.length && !stand ? `<details class="etext" data-nachr-offen ${vor.length ? '' : 'open'}><summary>Bitte selbst ansehen (${offen.length})</summary><div class="liste ordliste">${offen.map(v => `<div class="ordzeile nachr"><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(v.wort)}: ${eur(v.alt)}</small><small class="nachr-stelle">${esc(v.grund)}</small></span><button class="rund klein geist" type="button" data-a="echt-zuordnen" data-id="${esc(v.id)}" aria-label="Berichtigen" data-tipp="Berichtigen">${ic('stift')}</button></div>`).join('')}</div></details>` : ''}`, 'leser');
+   ${offen.length && !stand ? `<details class="etext" data-nachr-offen ${vor.length ? '' : 'open'}><summary>Bitte selbst ansehen (${offen.length})</summary><div class="liste ordliste">${offen.map(v => `<div class="ordzeile nachr"><span class="mitte"><strong>${esc(v.titel)}</strong><small>${esc(v.wort)}: ${eur(v.alt)}</small><small class="nachr-stelle">${esc(v.grund)}</small></span><button class="rund klein geist" type="button" data-a="echt-zuordnen" data-id="${esc(v.id)}" aria-label="Berichtigen" data-tipp="Berichtigen">${ic('stift')}</button></div>`).join('')}</div></details>` : ''}
+   <div class="reihe"><button class="knopf hell klein" type="button" data-a="erkennung">Erkennung nachprüfen</button></div>`, 'leser');
 }
 async function fBetraege(ids = null){
   const lauf = ++nachr.lauf, gilt = () => lauf === nachr.lauf && !!document.querySelector('[data-nachr-lauf]');
@@ -1414,6 +1459,29 @@ document.addEventListener('submit', async ev => {
     if (r.anders.length) toast(`${r.anders.length} inzwischen anders – nicht geändert.`); else if (r.steuer) toast('Auch in der Steuermappe berichtigt.'); }
   catch (e) { k.disabled = false; toast(fehlerText(e)); } finally { fertig(); }
 });
+/* ---------- „Erkennung nachprüfen“ (0.9.92, aus der Familienakte 2.28.169) ----------
+   Manche Briefe stehen als „Gehaltsabrechnung“ da, nur weil das Wort darin vorkam (Bankbriefe zu einem Darlehen), und auf echten Abrechnungen nahm die App manchmal den Eintritt als Datum. Wie
+   „Beträge nachrechnen“: einmal nach dem Update eine Zeile auf der Startseite, nur wenn es etwas gibt; danach im Fenster „Beträge nachrechnen“ ganz unten. Geändert wird nur Angehaktes. */
+const ERK = 'pa_erkennung_geprueft_v1', erk = {liste:[], einmal:[], gestartet:false}, tagDe = iso => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+const erkGesehen = () => { merkSchreiben(ERK, 1); erk.einmal = []; $('erkennung')?.remove(); };
+const erkSatz = l => { const f = l.filter(v => v.sorte === 'falsch').length, m = l.length - f; return [f && `<b>${f}</b> ${f === 1 ? 'Brief ist' : 'Briefe sind'} wohl keine Gehaltsabrechnung`, m && `<b>${m}</b> ${m === 1 ? 'Abrechnung hat' : 'Abrechnungen haben'} vielleicht ein falsches Datum`].filter(Boolean).join(' · '); };
+const erkZeile = () => erk.einmal.length ? `<div class="karte angefangen" id="erkennung"><span>${erkSatz(erk.einmal)}</span><button class="knopf gruen klein" data-a="erkennung">Ansehen</button><button class="rund klein geist" data-a="erkennung-weg" aria-label="Ausblenden" data-tipp="Ausblenden">${ic('zu')}</button></div>` : '';
+function erkEinmal(){ if (erk.gestartet || !T() || !T().erkennung || !(echt.liste || []).length || merkLesen(ERK, 0)) return; erk.gestartet = true;
+  const los = async () => { if (ord.laeuft || sichLauf.an || lesen.laeuft) return void setTimeout(los, 15000);
+    try { const r = await T().erkennung.pruefen(); if (merkLesen(ERK, 0)) return; erk.einmal = r.liste; if (!r.liste.length) { if (r.geprueft) merkSchreiben(ERK, 1); return; } if (s.ansicht === 'start' && !s.frage && !sprech.an) mainZeigen(); } catch { erk.gestartet = false; } }; setTimeout(los, 7000); }
+async function fErkennung(){
+  const kopf = fk('Erkennung nachprüfen'); fenster(`${kopf}<p class="leer" data-erk-lauf><span class="denkt"><i class="punkte"><b></b><b></b><b></b></i> <span>Wird geprüft …</span></span></p>`, 'leser'); const da = () => !!document.querySelector('[data-erk-lauf]');
+  const wert = (a, w) => w ? a.feld === 'datum' ? tagDe(w) : esc(w) : a.feld === 'datum' ? 'ohne' : 'keine', worte = T().erkennung.worte, aendern = v => v.aenderungen.map(a => `<small>${worte[a.feld]}: ${a.feld === 'titel' ? '' : `${wert(a, a.alt)} → `}<b class="nachr-neu">${wert(a, a.neu)}</b></small>`).join('');
+  try { const r = await T().erkennung.pruefen(() => !da()), l = r.liste; if (!da()) return; erkGesehen(); erk.liste = l;
+    const letzt = r.zuletzt ? `<p class="leer" data-erk-zuletzt>Zuletzt berichtigt: ${r.zuletzt.n} ${r.zuletzt.n === 1 ? 'Unterlage' : 'Unterlagen'} (${tagDe(r.zuletzt.am)}) <button class="knopf hell klein" type="button" data-a="erkennung-zurueck">Rückgängig</button></p>` : '', ohne = r.ohneText ? `<p class="leer" data-erk-ohne>${r.ohneText === 1 ? 'Eine Gehaltsabrechnung hat' : `${r.ohneText} Gehaltsabrechnungen haben`} keinen oder zu wenig gelesenen Text. Erst „Text lesen“, dann noch einmal prüfen.</p>` : '';
+    fenster(`${kopf}${l.length ? `<form data-form="erkennung"><div class="liste ordliste">${l.length > 1 ? `<label class="ordzeile"><input type="checkbox" class="haken" data-vorschau-alle ${l.every(v => v.sicher) ? 'checked' : ''}><span class="mitte"><strong>Alle</strong></span></label>` : ''}${l.map((v, i) => `<label class="ordzeile nachr" data-erk-zeile="${esc(v.id)}"><input type="checkbox" class="haken" name="v" value="${i}" ${v.sicher ? 'checked' : ''}><span class="mitte"><strong>${esc(v.titel)}</strong>${v.organizer ? '<small>Im Datei-Organizer bestätigt</small>' : ''}${aendern(v)}${v.stelle ? `<small class="nachr-stelle">„${esc(v.stelle)}“</small>` : ''}</span></label>`).join('')}</div>
+    <div class="reihe"><button class="knopf gruen" type="submit">Übernehmen</button><button class="knopf hell" type="button" data-a="zu">Abbrechen</button>${infoI('Früher hielt die App manchen Brief für eine Gehaltsabrechnung, nur weil das Wort darin vorkam, zum Beispiel Briefe der Bank zu einem Darlehen. Auf echten Abrechnungen nahm sie manchmal den Eintritt als Datum. Angehakt ist nur, was eindeutig ist. Was du im Datei-Organizer bestätigt hast, steht hier ohne Haken. Was du selbst geändert hast, bleibt. Die Dateien selbst bleiben, wo und wie sie sind.', 'erkennung')}</div></form>` : `<p class="leer" data-erk-leer>${r.geprueft ? 'Nichts zu berichtigen.' : 'Noch keine Unterlage mit gelesenem Text.'}</p>`}${letzt}${ohne}`, 'leser'); }
+  catch (e) { if (da()) { zu(); toast(fehlerText(e)); } } }
+Object.assign(A, {erkennung:() => fErkennung(), 'erkennung-weg':erkGesehen, 'erkennung-zurueck':async k => { if (k.disabled) return; k.disabled = true; const los = arbeitet('Speichert …'); try { const r = await T().erkennung.letztesZurueck(); zu(); toast(rueckWort(r)); await echtLaden(); } catch (x) { k.disabled = false; toast(fehlerText(x)); } finally { los(); } }});
+document.addEventListener('submit', async ev => { const f = ev.target; if (f.dataset.form !== 'erkennung') return; ev.preventDefault(); const k = f.querySelector('button[type=submit]'); if (k.disabled) return;
+  const wahl = [...f.querySelectorAll('input[name=v]:checked')].map(i => erk.liste[+i.value]).filter(Boolean); if (!wahl.length) { toast('Nichts angehakt.'); return; } k.disabled = true; const fertig = arbeitet('Speichert …');
+  try { const r = await T().erkennung.uebernehmen(wahl); zu(); vbz.plaene = []; vbz.einzeln = false; vbz.fertig = {n:r.n, rueck:{felder:[], titel:[], abs:{}}, zurueck:() => T().erkennung.zurueck(r.rueck), wort:'berichtigt'}; await echtLaden(); vorbildZeigen(); if (r.n < wahl.length) toast(`${wahl.length - r.n} inzwischen anders – nicht geändert.`); }
+  catch (e) { k.disabled = false; toast(fehlerText(e)); } finally { fertig(); } });
 /* ---------- „Text lesen (n)“ (0.9.64): Text für Unterlagen, die schon in der Akte liegen ----------
    Läuft weiter, während man in der Akte arbeitet; die Leiste unten zeigt, wo es steht, und hält an. Die Datei selbst bleibt unverändert. */
 const lesen = {laeuft:false, halt:null, text:'', fertig:''};
@@ -2121,6 +2189,11 @@ function sichAmpel(){
 }
 /* Wo liegt die Sicherung (0.9.70)? Datenträger zuerst, wie Android ihn nennt („Extreme SSD · Sicherung“); Windows den Pfad, der Browser verrät nur den Ordner. */
 const sichWo = k => k ? k.wo || (/^[A-Za-z]:[\\/]/.test(k.ort || '') ? k.ort : k.name) : '';
+/* Wie oft von selbst (0.9.92, Klaus: jeden Tag bis nur von Hand, ab Werk alle 3 Tage). Regeln und Wörter aus der Familienakte. */
+const ABSTAND_INFO = () => { const K = T().kopie, rot = [...new Set(K.abstaende.map(a => a.rot).filter(Boolean))].map(t => `nach ${t} Tagen (${K.abstaende.filter(a => a.rot === t).map(a => a.text).join(', ')})`).join(', ');
+  return `Gesichert wird nur, wenn sich etwas geändert hat, und nicht beim Öffnen, sondern wenn du die App verlässt. Kommen ${K.vieleNeu} oder mehr Unterlagen neu dazu, sichert sie gleich. Hat es nicht geklappt, versucht sie es spätestens am nächsten Tag wieder. Erst wird die neue Sicherung geschrieben und geprüft, dann die alte gelöscht. Rot wird es ${rot}. „Nur von Hand“: die App beginnt nie von selbst und erinnert nach ${K.handTage} Tagen ruhig daran. „Jetzt sichern“ geht immer.`; };
+function abstandZeile(k){ const K = T().kopie, ab = K.naechste(k); return `<dt><label for="sich-abstand">Von selbst sichern</label></dt><dd data-sich-abstand="${esc(k.abstand)}"><select class="feld" id="sich-abstand" ${sichLauf.an ? 'disabled' : ''}>${K.abstaende.map(a => `<option value="${a.wert}" ${a.wert === k.abstand ? 'selected' : ''}>${esc(a.text)}</option>`).join('')}</select>${ab ? ` <small data-sich-naechste>nächste ab ${new Date(ab).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' })}</small>` : ''}${infoI(ABSTAND_INFO(), 'abstand')}</dd>`; }
+document.addEventListener('change', async e => { if (e.target.id !== 'sich-abstand') return; try { await T().kopie.abstandSetzen(e.target.value); } catch (err) { toast(`Die Wahl konnte nicht gespeichert werden. ${fehlerText(err)}`); } await kopieLaden(); einrNeu(); sichKarteNeu(); if (sichAmpel().stufe !== 'rot') kopieMeldung(null); });
 function fSicherung(beheben){
   const kann = T() && T().sicherung.ordnerWaehlbar(), n = (echt.liste || []).length, app = !!paTresor() || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const k = sich.kopie, am = sichAmpel(), l = letzterExport(), ziel = beheben ? am.ziel : '';
@@ -2133,7 +2206,7 @@ function fSicherung(beheben){
    <section class="sich-karte" id="kopie" data-sich-karte data-stufe="${am.stufe}">
     <p class="sich-ampel s-${am.stufe}" data-sich-ampel role="status">${esc(am.satz)}</p>
     <dl class="sich-orte"><dt>Hier arbeitest du</dt><dd data-sich-hier>${app ? 'in der App auf diesem Gerät' : 'im Browser auf diesem Gerät'} · ${n} ${n===1?'Unterlage':'Unterlagen'}${infoI('Schalte am Gerät eine Bildschirmsperre mit PIN ein. Die Unterlagen liegen auf dem Gerät ohne eigenes Passwort der App.', 'sperre')}</dd>
-     <dt>Hierhin wird gesichert</dt><dd><span data-sich-dort>${sich.unlesbar ? 'gerade nicht lesbar' : k ? esc(sichWo(k)) : 'noch kein Speicher gewählt'}</span>${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort; die App sichert von selbst, wenn sich etwas geändert hat und du sie verlässt. Beim Öffnen beginnt nichts. Wischst du sie ganz weg, bricht die Sicherung ab und beginnt später neu; die alte bleibt.', 'kopie')}</dd></dl>
+     <dt>Hierhin wird gesichert</dt><dd><span data-sich-dort>${sich.unlesbar ? 'gerade nicht lesbar' : k ? esc(sichWo(k)) : 'noch kein Speicher gewählt'}</span>${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort. Wischst du die App während einer Sicherung ganz weg, bricht sie ab; die alte bleibt.', 'kopie')}</dd>${k && !sich.unlesbar ? abstandZeile(k) : ''}</dl>
     ${am.ziel === 'fehlen' ? `<p class="sich-geraet" data-sich-fehlen>${SICH_FEHLEN}</p>` : ''}
     ${knoepfe}
     ${k && am.stufe !== 'gut' && k.geraet && k.geraet.ok ? `<p class="sich-geraet" data-sich-geraet>Auf dem Gerät liegt eine Kopie vom ${uhr(k.geraet.zeit)}. ${GERAET_NUR}</p>` : ''}
@@ -2202,7 +2275,7 @@ A['br-ein'] = async () => { if (br.dabei) return; br.dabei = true; brNeu(); awai
 document.addEventListener('submit', ev => { if (ev.target.dataset.form !== 'br-code') return; ev.preventDefault(); void brEin(ev.target.c.value); });
 document.addEventListener('change', async ev => { if (ev.target.matches?.('[data-br-mobil]')) { B().mobilSetzen(ev.target.checked); return brTun(() => B().jetzt(false, true)); } if (!ev.target.matches?.('[data-br-an]')) return; const an = ev.target.checked; if (an && !await PAFrage('Auch Briefe und Dokumente?', BR_JEDER)) return brNeu(); await brTun(() => B().schalten(an)); });
 /* Wann nachgesehen wird: kurz nach dem Öffnen, beim Zurückkommen, wenn das Netz da ist, 15 Sekunden nach einer Änderung, sonst alle zwei Minuten. Ist nichts neu, ist es ein einziger kleiner Aufruf. */
-const brRunde = () => { if (B() && !document.hidden) void B().jetzt().catch(() => { /* der Grund steht in der Karte */ }); }; let brUhr = 0; const brBald = () => { clearTimeout(brUhr); brUhr = setTimeout(brRunde, 15000); };
+const brRunde = () => { if (B() && !document.hidden && !br.leert) void B().jetzt().catch(() => { /* der Grund steht in der Karte */ }); }; let brUhr = 0; const brBald = () => { clearTimeout(brUhr); brUhr = setTimeout(brRunde, 15000); };
 function brStarten(){ if (!B() || br.an) return; br.an = true; void brLesen(); B().beiAenderung(() => { void brLesen(); }); addEventListener('privateakte:abgeglichen', () => { if ($('briefe-karte')) void brLesen(); }); setTimeout(brRunde, 6000); setInterval(brRunde, 120000); document.addEventListener('visibilitychange', brRunde); addEventListener('online', brRunde);
   addEventListener('privateakte:gesichert-dort', () => { void kopieLaden().then(() => { einrNeu(); einstNeu(); if (!br.form) sichKarteNeu(); if (sichAmpel().stufe !== 'rot') kopieMeldung(null); }); }); /* ein anderes Gerät hat gesichert: hier wird nicht mehr gemahnt */
   /* Familientermine (src/familie.ts): gerechnet und geschickt wird hier, gezeigt im Kalender */
@@ -2257,7 +2330,7 @@ async function kopieLaden(){ try { const k = T() && T().kopie ? await T().kopie.
         k.wo = [platte, ordner].filter(Boolean).join(' · '); k.stand = z.stand || ''; } catch { /* dann der Ordnername */ } } sich.kopie = k; sich.unlesbar = false; } catch { sich.kopie = null; sich.unlesbar = true; } }
 /* Sichern mit sichtbarem Stand (0.9.70, Gerätetest 25.12.2026: „Sicherung läuft …“ verschwand nach fünf Sekunden, danach war nicht zu sehen, ob und wohin gesichert wird, und erst nach fünf Minuten kam „nicht eingesteckt“).
    Eine Zeile, die mitgeht: in der Karte „Tresor & Sicherung“, sonst in der Schlussmeldung, sonst unten. Sie bleibt, bis man sie schließt oder neu gesichert wird. */
-const SICHERN_AB = 20, sichLauf = { an:false, uhr:0, seit:0, lage:null, html:'', stand:'' };
+const sichViele = k => !!(k && k.seit && T().kopie.gleich(k.abstand, k.seit.neu)) /* 20 neue: gleich sichern, nicht bei „nur von Hand“ */, sichLauf = { an:false, uhr:0, seit:0, lage:null, html:'', stand:'' };
 const sichWirt = () => document.querySelector('.tresorfenster [data-sich-karte]') || document.querySelector('#fensterort [data-sich-platz]') || $('ord-fertig');
 function sichZeile(html, stand){ sichLauf.html = html; sichLauf.stand = stand || ''; let m = $('sich-lauf'); const inKarte = document.querySelector('.tresorfenster [data-sich-karte]'), k = sich.kopie; if (!html || (inKarte && stand === 'offen' && k && k.stand && k.stand !== 'da')) { if (m) m.remove(); return; } /* in der Karte steht derselbe Grund schon oben */
   if (!m) { m = document.createElement('div'); m.id = 'sich-lauf'; m.setAttribute('role', 'status'); } const wirt = sichWirt(); if (m.parentNode !== (wirt || document.body)) (wirt || document.body).append(m);
@@ -2301,7 +2374,7 @@ function sichFertig(s, wo){ const w = `um ${uhrzeit(Date.now())} auf „${esc(wo
 const sichWarum = (z, k, platte) => z.ausgefallen ? `Die Verbindung zu „${platte}“ ist während der Sicherung abgebrochen. Bitte neu einstecken.${z.weiter ? ' Es geht dort weiter, wo sie stehen blieb.' : ''}` : z.nichtErreichbar ? sichGrund(k, platte) : z.grund || 'Der Speicher hat nicht geantwortet.';
 const sichGrund = (k, platte) => k.stand === 'ordner_fehlt' ? `Den Ordner auf „${platte}“ gibt es nicht mehr.` : k.stand === 'freigabe_fehlt' ? `Android erlaubt den Ordner auf „${platte}“ nicht mehr.` : k.stand === 'speicher_fehlt' ? `„${platte}“ ist nicht eingesteckt.` : `„${platte}“ lässt sich gerade nicht lesen.`;
 /* Nach einem großen Ablegen: ab 20 ungesicherten Unterlagen sichert die Akte gleich, nur an das schon gewählte Ziel und ohne Rückfrage. Ist es nicht da, sagt sie es und schreibt nichts. */
-async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie, n = k && k.seit ? k.seit.neu : 0; einrNeu(); if (!k || n < SICHERN_AB || sichLauf.an) return;
+async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie; einrNeu(); if (!sichViele(k) || sichLauf.an) return;
   if (!await selbstErlaubt()) return sichZeile(`<span><b>Noch nicht gesichert.</b> Die letzte Sicherung wurde unterbrochen.</span> <button class="knopf hell klein" data-a="kopie-jetzt" data-sich-nochmal>Jetzt sichern</button>`, 'offen');
   if (!await sichZielDa()) return sichZeile(`<span><b>Noch nicht gesichert.</b> ${esc(sichGrund(k, sichWo(k).split(' · ')[0]))} ${!k.stand || k.stand === 'speicher_fehlt' ? 'Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist.' : '„Tresor & Sicherung“ zeigt, wie es weitergeht.'}</span>`, 'offen');
   await sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
@@ -2313,10 +2386,10 @@ const sichRuhe = { eingabe:Date.now(), gesehen:0, fehlte:false, davor:false };
 function sichHoeren(w){ let d; try { d = w.document; if (!d || d.__paHoert) return; d.__paHoert = true; } catch { return; } // fremde Adresse
   for (const e of ['pointerdown', 'keydown', 'wheel', 'touchmove']) d.addEventListener(e, () => { sichRuhe.eingabe = Date.now(); if (e === 'pointerdown' || e === 'keydown') sichRuhe.davor = false; }, {passive:true, capture:true});
   d.addEventListener('click', e => { const z = e.target; if (z && z.matches && z.matches('input[type=file]')) sichRuhe.davor = true; }, true); for (const e of ['change', 'cancel']) d.addEventListener(e, () => { sichRuhe.davor = false; }, true); }
-const sichFrei = () => !!(T() && T().kopie && sich.kopie && rettungFrei() && !echt.laeuft && !ord.laeuft && !sichLauf.an);
+const sichFrei = () => !!(T() && T().kopie && sich.kopie && sich.kopie.abstand !== 'hand' && rettungFrei() && !echt.laeuft && !ord.laeuft && !sichLauf.an);
 async function sichernBeimVerlassen(){ if (!sichFrei() || sichRuhe.davor || (T().kopie.fensterOffen && T().kopie.fensterOffen())) return; await sichernZeigen(true, true).catch(() => { /* steht in der Zeile */ }); }
 /* Jede Minute, solange die App offen ist. Fehlte der Speicher in dieser Sitzung und ist er jetzt da, wurde er eben eingesteckt. War er beim Öffnen schon da, wartet es bis zum Verlassen. */
-async function sichernNachholen(){ if (document.hidden || !sichFrei() || !T().kopie.erreichbar) return; const k = sich.kopie, s1 = k.seit, viele = !!s1 && s1.geaendert && s1.neu >= SICHERN_AB, offen = !!s1 && s1.geaendert && ((k.letzte && !k.letzte.ok && k.letzte.nichtErreichbar) || viele);
+async function sichernNachholen(){ if (document.hidden || !sichFrei() || !T().kopie.erreichbar) return; const k = sich.kopie, s1 = k.seit, viele = !!s1 && s1.geaendert && sichViele(k), offen = !!s1 && s1.geaendert && ((k.letzte && !k.letzte.ok && k.letzte.nichtErreichbar) || viele);
   if (offen) { const da = await T().kopie.erreichbar(), eben = da && sichRuhe.fehlte; sichRuhe.fehlte = !da; if (eben) { if (await selbstErlaubt()) await sichernZeigen().catch(() => { /* steht in der Zeile */ }); return; } if (!da) return; } else sichRuhe.fehlte = false;
   if (!T().kopie.ruhig || !T().kopie.ruhig(sichRuhe.eingabe) || !T().kopie.ruhig(sichRuhe.gesehen)) return; sichRuhe.gesehen = Date.now(); if (viele && !await selbstErlaubt()) return; await sichernZeigen(!viele).catch(() => { /* steht in der Zeile */ }); }
 sichHoeren(window);
@@ -2394,11 +2467,11 @@ function einrSchritte(){
   if (paTresor()) { const z = (tz.zustand || {}).status; liste.push({id:'tresor', t: z === 'gesperrt' ? 'Tresor entsperren' : 'Tresor', a:'einr-tresor', pflicht:true, st: z === 'offen' ? 'gruen' : 'rot'}); }
   // P11: rot nur, wenn kein Backup der letzten 30 Tage da ist UND sich seitdem etwas geändert hat; „Nein, heute nicht“ = für diese Sitzung grün.
   // 0.9.37: Backup und Auto-Backup sind eine Sicherung – läuft sie (Ampel gut oder nur „nicht eingesteckt“), braucht es kein einzelnes Backup.
-  const am = sichAmpel(), laeuft = !!sich.kopie && am.stufe !== 'rot', dort = am.stufe === 'rot' ? null : sichDort() /* fehlt etwas oder ist etwas beschädigt, beruhigt keine Pille */, noetig = kann && !laeuft && !dort && backupNoetig();
+  const am = sichAmpel(), laeuft = !!sich.kopie && am.stufe !== 'rot', lange = laeuft && sich.kopie.abstand === 'hand' && !!(sich.kopie.seit && sich.kopie.seit.geaendert) && !!sich.kopie.letzteGelungen && Date.now() - Date.parse(sich.kopie.letzteGelungen.zeit) >= T().kopie.handTage * 864e5 /* nur von Hand und lange nichts: die Pille erinnert */, dort = am.stufe === 'rot' ? null : sichDort() /* fehlt etwas oder ist etwas beschädigt, beruhigt keine Pille */, noetig = kann && !dort && (lange || !laeuft && backupNoetig());
   liste.push({id:'backup', t:'Backup', a: sich.kopie ? 'einr-kopie' : 'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
   liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
   liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
-  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie || sich.unlesbar ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.unlesbar ? 'rot' : sich.kopie ? (am.stufe === 'rot' || (!dort && sich.kopie.letzteGelungen && sich.kopie.seit && sich.kopie.seit.neu >= SICHERN_AB) ? 'rot' : 'gruen') : dort ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
+  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie || sich.unlesbar ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.unlesbar ? 'rot' : sich.kopie ? (am.stufe === 'rot' || (!dort && sich.kopie.letzteGelungen && sichViele(sich.kopie)) ? 'rot' : 'gruen') : dort ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
   return liste;
 }
 function einrichtenLeiste(){
@@ -3307,14 +3380,19 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
   if (sichLauf.an) { toast('Es läuft gerade eine Sicherung. Bitte warten, bis sie fertig ist.'); return; }
   if (!f.akte.checked && !f.kalender.checked && !f.wfpdf.checked && !f.organizer.checked) { toast('Nichts gewählt.'); return; }
   const knopf = f.querySelector('button[type=submit]'); knopf.disabled = true; knopf.textContent = 'Wird geleert …';
+  br.leert = true; /* keine Runde dazwischen: sie legte die Familientermine noch einmal hin */
   try {
     rahmenAbraeumen(); if (rahmenAlt) await rahmenAlt; rahmen.was = null; const teile = [];
+    /* 0.9.92: zuerst die eigenen Familientermine bei den anderen zurücknehmen; danach wüsste hier niemand mehr davon. Geht es nicht, entscheidet der Mensch, bevor etwas geleert ist. */
+    if (f.kalender.checked) { const r = await T().familie.allesZurueck(), wort = r.zahl === 1 ? 'Familientermin' : 'Familientermine';
+      if (!r.fertig && !await PAFrage('Trotzdem leeren?', `${r.lesbar === false ? 'Der Akte fehlt gerade ein Teil' : 'Keine Verbindung'}: ${r.zahl} ${wort} ${r.zahl === 1 ? 'bleibt' : 'bleiben'} bei den anderen stehen. ${r.lesbar === false ? 'Hol zuerst zurück, was fehlt, dann' : 'Mit Internet'} nimmt die App sie vorher zurück.`)) { knopf.disabled = false; knopf.textContent = 'Endgültig leeren'; return; }
+      if (r.zahl && (r.lesbar !== false || !r.fertig)) teile.push(r.fertig ? `${r.zahl} ${wort} bei den anderen zurückgenommen` : `${r.zahl} ${wort} ${r.zahl === 1 ? 'steht' : 'stehen'} noch bei den anderen`); }
     if (f.akte.checked) { angefangenWeg(); localStorage.removeItem('pa_pm_gegeben'); if (br.s?.an) await B().schalten(false); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
     if (f.kalender.checked) { const n = await T().kalender.leeren(); await T().familie.vergessen(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); glockeLesen(); }
     if (f.wfpdf.checked) { await dbWeg('PrivateAkteWFPDF1'); for (const k of Object.keys(localStorage)) if (k.startsWith('pa_wfpdf_')) localStorage.removeItem(k); teile.push('Workflow PDF geleert'); }
     if (f.organizer.checked) { await organizerBriefeWeg(); const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
     zu(); s.frage = ''; await echtLaden(); zeigen(); toast(teile.join(' · ') + '.');
-  } catch (err) { knopf.disabled = false; knopf.textContent = 'Endgültig leeren'; toast(fehlerText(err)); }
+  } catch (err) { knopf.disabled = false; knopf.textContent = 'Endgültig leeren'; toast(fehlerText(err)); } finally { br.leert = false; }
 });
 const zur = { tiefe:0, still:0, wache:false, zuletzt:0 };
 /* ---------- Seitenleiste am Handy (0.6.1, Klaus 18.11.: „am Handy auf jeden Fall, da können die anderen Funktionen hinein“) ----------

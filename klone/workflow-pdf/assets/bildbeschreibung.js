@@ -144,9 +144,11 @@
   // Karten: nach dem Zeichnen an jedes Foto ein Feld (ins .dok-info, unter die Metazeilen)
   function karten(gitter) {
     if (!A || !gitter) return;
-    gitter.querySelectorAll('.dok[data-id]').forEach(el => {
+    // Die Liste einmal durchgehen, nicht je Karte: die Karten kommen in Stücken, bei Tausenden Dokumenten hinge die Seite sonst
+    const els = [...gitter.querySelectorAll('.dok[data-id]')], ids = new Set(els.map(el => el.dataset.id)), docs = new Map(); for (const x of A.S.docs) if (ids.has(x.id)) docs.set(x.id, x);
+    els.forEach(el => {
       if (el.querySelector('.bild-feld')) return;
-      const d = A.S.docs.find(x => x.id === el.dataset.id); if (!istBild(d)) return;
+      const d = docs.get(el.dataset.id); if (!istBild(d)) return;
       const info = el.querySelector('.dok-info'); if (info) info.appendChild(feldBauen(d, 'karte'));
     });
   }
@@ -231,6 +233,7 @@
   const loeschFrage = () => new Promise(res => {
     A.dialog(`<h2>Bildmodell löschen?</h2><div data-bild-loeschfrage><p>Das Bildmodell liegt in einem Speicher, den sich alle Apps dieser Adresse teilen. Nutzt eine andere App dasselbe Modell, muss sie es danach neu laden (rund ${MESSUNG.downloadMB} MB).</p><p class="hinweis">Nur ausschalten genügt, wenn du es hier nicht mehr brauchst. Die Beschreibungen an den Fotos bleiben in jedem Fall.</p></div>
       <div class="zeile"><button class="knopf" data-x>Abbrechen</button><button class="knopf" data-nur-aus>Nur ausschalten</button><button class="knopf gefahr" data-loeschen>Löschen</button></div>`, (d, zu) => {
+      d.querySelector('[data-x]').focus();
       for (const [w, wahl] of [['x', ''], ['nur-aus', 'aus'], ['loeschen', 'loeschen']]) d.querySelector('[data-' + w + ']').onclick = () => { zu(); res(wahl); };
     });
   });

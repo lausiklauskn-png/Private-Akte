@@ -146,3 +146,9 @@ Spalte „Für die Familienakte“: was dort zu prüfen wäre. Das sind Hinweise
 
 - **22.12.2026 (0.9.61):** Entferntes stand weiter in gespeicherten PDFs (pdf-lib schreibt Unerreichbares mit). Hier über den Baustein `pro-pdf-rein.js` aus Workflow PDF Pro gelöst; in den
   Rahmen hängt ihn `rahmen/pdf-rein.js` von außen an, die Klone bleiben gleich. Die Familienakte hat dieselben Wege (`stapel-werkzeug`, Workflow PDF im Rahmen) und braucht ihn auch.
+
+## 0.9.92 (02.01.2027)
+
+- **Von selbst sichern:** dieselbe Auswahl und dieselben Regeln wie dort. Anders: „nächste ab …“ steht neben der Auswahl in der einen Karte „Tresor & Sicherung“, und bei „nur von Hand“ erinnert nach 30 Tagen die Pille „Backup“ statt einer Frage beim Schließen.
+- **Erkennung nachprüfen:** hier unten im Fenster „Beträge nachrechnen“ statt im Filter der Bibliothek, damit ⋯ keinen Knopf dazubekommt.
+- **„Akte leeren“ gibt es nur hier.** Fehlt das Verzeichnis, weiß der Kern die Gruppe der Familientermine nicht mehr; die Akte zählt dann am Merker des Geräts, was noch draußen steht (`nochDraussen` in `src/familie.ts`).

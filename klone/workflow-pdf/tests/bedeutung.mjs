@@ -29,7 +29,7 @@ await import(pathToFileURL(path.join(WURZEL, 'assets/bedeutung.js')).href);
 const BD = globalThis.__WFP_BEDEUTUNG;
 
 // Sage-Module sind byte-1:1 — dort pflegen, hier neu kopieren (Stand Sage 4fe124d)
-const PIN = { '03_embedding.js': '2e31baa09a2959c95efff8eecd224e8343e75695b4b293aa35209d8f96d1f3b5', '04_match.js': 'dd1d99af3f0e50327e8a102cefe6266bbdcf53c02251d5d1eccd5f294f0a9927' };
+const PIN = { '03_embedding.js': '378a9f044c465de7ddb8619b5e2a673fd5416beab82b0ca166ebbefa060358f3', '04_match.js': 'f841282ee86ec6081bc07236c5c4beca2ec9d649ed89c1a14e01b4925bd335fa' };
 for (const [f, sha] of Object.entries(PIN)) {
   const p = path.join(WURZEL, 'vendor/sbkim', f);
   const ist = fs.existsSync(p) ? crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex') : 'fehlt';
@@ -149,7 +149,7 @@ else {
     window.SbkimEmbedding = {
       init: function(){
         if (bereit) return bereit;
-        window.__stub.init++;
+        window.__stub.init++; caches.open('transformers-cache').then(function(c){ return Promise.all(['config.json','tokenizer.json','tokenizer_config.json','onnx/model_quantized.onnx'].map(function(f){ return c.put('https://family-projekt.de/models/Xenova/multilingual-e5-small/' + f, new Response('x')); })); }).catch(function(){}); 
         if (window.__stubFehler) return Promise.reject(new Error('Modell nicht erreichbar (Probe)'));
         var dateien = [['onnx/model_quantized.onnx', 30000000], ['tokenizer.json', 17000000]];
         bereit = new Promise(function(res){
@@ -201,6 +201,7 @@ else {
     await page.evaluate(() => { for (const g of document.querySelectorAll('.dlg-grund')) g.remove(); });
     await page.waitForFunction(() => window.__wfpdf.S.docs.every(d => window.__wfpdf.suche.TEXTE.has(d.id)), null, { timeout: 30000 });
 
+    ok('Anfang: Modul 03 wird NICHT von selbst geladen', await page.evaluate(() => !window.SbkimEmbedding && !document.querySelector('script[src*="sbkim/03"]')));
     ok('Anfang: aus, mit einem Knopf zum Einschalten', await zustand(page) === 'aus' && await page.isVisible('[data-bed-an]'));
     // Klaus 2026-11-28: der Erklärtext steht hinter ⓘ — anfangs zu, ein Tipp zeigt ihn, die Wahl bleibt nach dem Neuzeichnen
     ok('ⓘ: „findet auch Dokumente …“ ist anfangs verborgen', await page.isVisible('[data-bed-hilfe]') && !(await page.isVisible('#bedHilfe')));
@@ -208,7 +209,6 @@ else {
     ok('ⓘ: ein Tipp zeigt den Erklärtext, gemerkt', await page.isVisible('#bedHilfe') && /andere Wörter/.test(await page.textContent('#bedHilfe')) && await page.evaluate(() => JSON.parse(localStorage.getItem('wfpdf_hilfe_v2') || '{}').bed === true));
     await page.click('[data-bed-hilfe]');
     ok('ⓘ: ein zweiter Tipp blendet ihn wieder aus', !(await page.isVisible('#bedHilfe')));
-    ok('Anfang: Modul 03 wird NICHT von selbst geladen', await page.evaluate(() => !window.SbkimEmbedding && !document.querySelector('script[src*="sbkim/03"]')));
     await page.fill('#bibSuche', 'Kündigung'); await page.waitForTimeout(80);
     let k = await karten(page);
     ok('Aus: „Kündigung" findet nach Wörtern nichts, und nach Bedeutung wird nicht gesucht', k.length === 0 && !(await page.$('[data-bed-kopf], [data-bed-sucht]')), k);
@@ -329,11 +329,9 @@ else {
     ok('Handbuch: noch nicht fertig, als neu geladen wird (sonst misst das Fortsetzen nichts)', gespeichert < hbN, [gespeichert, hbN]);
     await p4.reload(); await p4.waitForFunction(() => window.__wfpdf && window.__wfpdf.S.docs.length === 1);
     await p4.waitForFunction(() => document.getElementById('bedeutungLeiste').dataset.bedZustand === 'bereit', null, { timeout: 60000 });
-    // Pro-Umbau 5 (Klaus 2026-10-28): nach dem Neuladen wird NICHT von selbst weiter eingeordnet — erst „Einordnen"
-    await p4.waitForTimeout(1000);
-    ok('Handbuch: nach dem Neuladen ordnet nichts von selbst ein; „Einordnen" steht über den Karten', await p4.evaluate(() => window.__stub.passagen === 0) && !!(await p4.$('#pruefAlle [data-einordnen]')));
-    await p4.click('#pruefAlle [data-einordnen]'); await p4.click('.dlg [data-j]');
-    await p4.waitForFunction(() => !window.__wfpdf.bedeutung.BED.einLauf && window.__wfpdf.bedeutung.offeneEinordnen().length === 0, null, { timeout: 60000 });
+    // Klaus 2026-12-25: einmal eingeschaltet, geht es nach dem Neuladen still weiter (ersetzt „erst auf Einordnen“ vom 2026-10-28)
+    await p4.waitForFunction(() => !window.__wfpdf.bedeutung.BED.einLauf && window.__wfpdf.bedeutung.offeneEinordnen().length === 0, null, { timeout: 60000 }).catch(() => {});
+    ok('Handbuch: nach dem Neuladen geht das Einordnen von selbst weiter, ohne Frage', await p4.evaluate(() => window.__stub.passagen > 0 && !document.querySelector('.dlg')));
     const nach = await p4.evaluate(() => window.__stub.passagen);
     ok('Handbuch: nach dem Neuladen geht es an derselben Stelle weiter (nur der Rest wird eingeordnet)', nach === hbN - gespeichert, { nach, rest: hbN - gespeichert });
     ok('Handbuch: am Ende sind ALLE Abschnitte da, im Speicher wie im Vorrat', await p4.evaluate(async ([id, n]) => { const k = await WFP.DB.get('vektoren', id); return k.fertig === n && window.__wfpdf.bedeutung.BED.vek.get(id).st.length === n; }, [hbId, hbN]));
@@ -361,7 +359,7 @@ else {
     k = await karten(p4);
     const erst = k.filter(x => x.bed);
     ok('Lange Frage: bei gleicher Nähe steht vorn, wer die meisten Suchwörter hat (Miete vor Abo)', erst.length >= 2 && /Miete/.test(erst[0].name) && erst.findIndex(x => /Abo/.test(x.name)) > 0, erst.map(x => x.name));
-    ok('Lange Frage: die Fundstelle sagt, wie viele Suchwörter darin stehen („3 von 5")', erst[0] && erst[0].fund.some(z => /3 von 5 Suchwörtern/.test(z)), erst[0]);
+    ok('Lange Frage: die Fundstelle sagt, wie viele Suchwörter darin stehen („3 von 4", das Füllwort „bitte“ zählt seit 1.2.18 nicht)', erst[0] && erst[0].fund.some(z => /3 von 4 Suchwörtern/.test(z)), erst[0]);
     ok('keine Seitenfehler (Handbuch)', p4.__fehler.length === 0, p4.__fehler);
     await ctx4.close();
 

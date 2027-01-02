@@ -298,7 +298,14 @@ jobs:
           exit $s
       - name: Geld 5
         if: matrix.teil == 'geld-5'
-        run: node tests/gegenprobe.mjs verzeichnis-kurz-weg-0990 1 2 3 4 5 6 7
+        run: |
+          s=0
+          node tests/gegenprobe.mjs verzeichnis-kurz-weg-0990 1 2 3 4 5 6 7 || s=1
+          node tests/bildschirmfoto-0992.cjs || s=1
+          node tests/gegenprobe.mjs bildschirmfoto-0992 1 2 3 4 5 || s=1
+          node tests/auszug-minus-0992.cjs || s=1
+          node tests/gegenprobe.mjs auszug-minus-0992 1 2 3 4 5 6 7 || s=1
+          exit $s
       - name: Kalender und Video im Rahmen, ohne Netz (0.9.89), Proben und Gegenproben
         if: matrix.teil == 'rahmen'
         run: |
@@ -341,6 +348,8 @@ jobs:
           node tests/nachrechnen-0971.cjs || s=1
           node tests/gegenprobe.mjs betraege-0971 1 2 3 4 || s=1
           node tests/gegenprobe.mjs nachrechnen-0971 1 2 3 4 5 6 || s=1
+          node tests/erkennung-0992.cjs || s=1
+          node tests/gegenprobe.mjs erkennung-0992 1 2 3 4 || s=1
           exit $s
       - name: Akten wie im Explorer (0.9.72), Probe und Gegenproben
         if: matrix.teil == 'akten'
@@ -368,7 +377,7 @@ jobs:
           node tests/seiten-0972.cjs || s=1
           node tests/gegenprobe.mjs seiten-0972 1 2 3 4 5 6 7 8 9 10 11 12 || s=1
           exit $s
-      - name: Kalender holen (0.9.62; seit 0.9.72 im Lauf), Schrift in jedem Zustand lesbar, Sicherung beim Verlassen (0.9.81), Proben und Gegenproben
+      - name: Kalender holen (0.9.62; seit 0.9.72 im Lauf), Schrift in jedem Zustand lesbar, Sicherung beim Verlassen (0.9.81), wie oft von selbst (0.9.92), Proben und Gegenproben
         if: matrix.teil == 'kalender'
         run: |
           s=0
@@ -382,6 +391,8 @@ jobs:
           node tests/fortsetzen-0985.cjs || s=1
           node tests/gegenprobe.mjs fortsetzen-0985 1 2 || s=1
           node tests/gegenprobe.mjs sicherung-weg-0981 1 2 3 4 || s=1
+          node tests/abstand-0992.cjs || s=1
+          node tests/gegenprobe.mjs abstand-0992 1 2 3 4 || s=1
           exit $s
       - name: Ablegen, Startseite, Suche (0.9.70), Proben und Gegenproben
         if: matrix.teil == 'ablegen'

@@ -22,6 +22,244 @@ ausfüllen → festes / ausfüllbares PDF / leere Vorlage. Kein Build-Schritt.
 Vorlage war der Originaldokument-Modus von Mein-WorkFloh (Felder in Prozent
 über der echten Seite, „bearbeiten" gegen „ausfüllen").
 
+## 🌐 Unter der Adresse steht die Browser-App (ausgeliefert seit 2026-12-29)
+
+Klaus: „Die native App soll die Workflow PDF Pro sein … die PWA-App Workflow PDF heißen.“ An der Stelle dieser App steht die Browser-App „Workflow PDF“, gebaut in
+Workflow-PDF-Pro (`docs/BROWSER-APP.md`, Nachweis dort `docs/VEROEFFENTLICHUNG-BROWSER-2.0.0.json`). **Dieses Repo bleibt unverändert die Quelle des Kerns** für Pro,
+Familienakte, Private Akte und Familienbüro.
+- ⚠ **Ein Merge auf `main` ändert die Seite nicht mehr.** Klaus hat die Quelle der Seite am 2026-12-29 auf „GitHub Actions“ gestellt. Ältere Einträge hier, nach denen ein Merge
+  ausliefert oder danach der Lauf „pages build and deployment“ anzusehen ist, sind überholt.
+- **So kommt eine Änderung am Kern zu den Nutzern:** Merge hier → Workflow-PDF-Pro zieht den Kern nach (`upstream/`) → Nummer der Browser-App erhöhen → Ablauf
+  „Browser-App ausliefern“ (`.github/workflows/browser-app.yml`, von Hand) mit Inhalt `browser-app`. Der Inhalt `alte-app` stellt die App aus diesem Repo zurück.
+- ⚠ Die Browser-App arbeitet in **denselben** Datenbanken und Einstellungen wie diese App. **Wer hier einen neuen Namen in IndexedDB, localStorage oder den Vorräten einführt,
+  meldet ihn dort an** (`FREI` in `tools/native/prepare-pwa.mjs`, Probe A); wer die Nummer von `WorkflohPDF1` erhöht, nimmt den Rückweg.
+
+## ☑ Ankreuzkästchen heißen richtig, erster Zug, Scan ohne Fehlalarm (1.2.28, 2027-01-01)
+
+Drei Funde vom Dreh des Erklärvideos, mit erfundenen Daten nachgestellt:
+- **Kästchen** (`beschrifteKaestchen` in erkennung.js): Bis 1.2.26 galt der Text LINKS. Im Beispiel-Amtsformular hieß das Kästchen „Nebenwohnsitz“ dadurch „Hauptwohnsitz“, beim Ausfüllen wäre das falsche
+  angekreuzt worden. Jetzt entscheidet die ganze Zeile: die Seite, auf der kein Kästchen leer ausgeht, sonst die kleineren Abstände, sonst was auf der Seite üblich ist, sonst rechts. Textstücke, die über ein Kästchen
+  reichen, werden geteilt, Wörter eines Scans zusammengesetzt; Kästchen ohne Text dazwischen sind eine Tabelle („Frage: Spalte“). Nie zwei gleiche Namen auf einer Seite; ohne Text in der Nähe lieber kein Name.
+  `ER.beschrifte(felder, items, höhe ÷ breite)`. Textfelder unverändert. ⚠ Schon gesetzte Felder behalten ihren alten Namen, bis „Felder erkennen“ noch einmal läuft; übernommene („✓ Passt“) bleiben immer.
+- **Erster Zug** (`ziehen`): Stand der Cursor noch in „Bezeichnung“ eines anderen Feldes, entstanden die Felder beim Anfassen neu, das gezogene hing nicht mehr in der Seite: Fehler in der Konsole, der Zug ging verloren.
+- **Scanner, unsichtbare Textebene** (`textUnsichtbar`, auch von der Pro-Hülle benutzt): Jede Zeile stand als EIN Text da. In Zeilen mit weiten Lücken lagen die hinteren Wörter bis zu 36 % daneben auf leerem Papier:
+  Suchtreffer trafen daneben, und die Prüfung meldete den eigenen Scan als „Unsichtbarer Text“. Jetzt steht jedes Wort an seiner Stelle (`z.worte`), und was im fertigen Bild nicht zu sehen ist, kommt nicht hinein (`zuSehen`).
+  ⚠ Ältere Scans behalten ihre Textebene. `scanner.js` in den WorkFlohs neu kopieren.
+- **1.2.28:** Stehen zwei Fragen nebeneinander über ihren Ja/Nein-Kästchen, gilt die nächste links, nicht die erste der Zeile (Fund der Durchsicht von Pro 1.0.43; 1.2.27 wurde nie ausgegeben).
+- Version **1.2.28**, Cache **v145**, `app.js?v=105`, `erkennung.js?v=9`, `scanner.js?v=16`. Proben `tests/kaestchen.mjs` (35), `tests/scan-textebene.mjs` (10), `tests/feldschrift.mjs` 6b, `tests/schief.mjs` E misst jetzt jedes Wort ·
+  Gegenprobe `node tests/gegenprobe_kaestchen.mjs` (12 Fälle). ⚠ Am Tablet und an echten Formularen nicht gemessen.
+
+## 🪟 Neues Aussehen der Fenster (1.2.26, 2026-12-28)
+
+Maßstab ist die neue Oberfläche von Workflow PDF Pro (`native-einstellungen.css`). Umgestellt sind alle Fenster des Kerns, auch Scanner, Briefkopf und Bildbeschreibung; „Stapel prüfen“, Mycel und
+Siegel nur per CSS. Kein anderer Ablauf, keine neue Funktion.
+- **Kern:** `dialog(html, onMount, art)`; ohne `art` ordnet `fensterBauen` die vorhandenen Knoten: Titel und ✕ fest oben, Knöpfe fest unten (`.fe-kopf`, `.fe-rumpf`, `.fe-fuss`), dazwischen rollt es.
+  ✕ tippt den Knopf zum Schließen (`data-x`, `data-n`, `data-hinok`, `data-rest="nein"`) und beendet damit auch wartende Abläufe. Erklärtext in `[data-fe-info]` liegt hinter ⓘ. ⚠ **Nie dahinter:**
+  was unverdeckt hinausgeht, was ersetzt oder gelöscht wird, was etwas kostet, der Unterschied zwischen fest und ausfüllbar.
+- ⚠ `'alt'`: Einstellungen, Sicherung und Sprachwahl behalten ihren Aufbau, die Pro-Hülle baut sie selbst um. `'flach'`: In „Gespeichert“ bleiben die Sätze direkt im Fenster; die Pro-Hülle
+  ersetzt die ersten beiden und sucht sie als `:scope > p` (`native-vault.js`). Mit dem Aufbau der anderen Fenster stünde dort „in diesem Browser gespeichert“, obwohl der Tresor offen ist.
+- **Kurzmeldung** (`#toast`) steht bei offenem Fenster oben statt über den Knöpfen und lässt Tipps durch, nur ihr eigener Knopf nimmt sie an. Trifft der Tipp dahinter nur den Hintergrund, bleibt das Fenster offen.
+- **Löschen und Verwerfen** (`nimmtWeg` in app.js): Der Fokus steht auf „Abbrechen“, Enter löscht nicht. Erkannt am Wortlaut, weil `scanner.js` (gleich in den WorkFlohs) `frage()` ohne weitere Angabe ruft.
+- **Unterschrift:** Das Feld misst sich am Inhalt des Fensters, der Strich rechnet die angezeigte Breite mit ein.
+- **Mycel und Siegel:** Die Module setzen dunkle Farben am Element. Das CSS stellt erst alles auf Tinte auf Weiß und gibt dann Meldungen ihre Farbe zurück. Neues aus Sage bleibt so lesbar; Lampen behalten ihre Farbe.
+- **Aus der Prüfung von 1.2.25:** Scheitert ein bestätigter Download, ist das Ja verbraucht (`modellSchuetzen`): Ein nacktes `reload()` holt nichts mehr. `WFP.modellBereit()` wartet auf einen laufenden
+  bestätigten Download (`_mitJa`), statt „liegt nicht auf dem Gerät“ zu melden; sonst blieb „Im Netz antworten“ aus.
+- Nebenbei: „· 1 S. ·“ in der Dokumentliste und „Prüfen (n) ▶“ im Stapel waren auf EN/RU/AR nie übersetzt.
+- Version **1.2.26**, Cache **v143**, `app.js?v=104`, `style.css?v=55`, `sprache-texte.js?v=74` (3 neue Sätze je EN/RU/AR). Probe `tests/aussehen.mjs` (175, in `npm test`: 360 und 1333 px, vier Sprachen,
+  Schrift 130 %, Kontrast, Tippflächen, nichts verdeckt) · Gegenprobe `node tests/gegenprobe_aussehen.mjs` (24 Fälle). ⚠ Am Tablet nicht gemessen; Mycel und Siegel sprechen nur DE und EN.
+
+## 🧩 SBKIM-Module auf einem Stand, Sage main `13f6fa28` (1.2.25, 2026-12-28)
+
+Byte-gleich übernommen: 01, 02, 03, 04, 15, 16b, 23, 23-UI; 05, 05b, 07, 16 waren schon gleich. Prüfsummen in `tests/knoten.mjs`. ⚠ **01 und 02 nur zusammen** tauschen.
+- **Kein Download ohne Ja, jetzt im Modul:** Mycel-Fenster, Modul 04 und Modul 23 sehen still nach (`ladeVomGeraet()`) und sagen sonst `modell_nicht_auf_dem_geraet`. Das Siegel (16b) fragt mit Größe
+  (`ladeMitJa()`), erst dann lädt es. Das Ja gilt nur für dieses Laden. Ein bestätigter Download wird von niemandem verworfen, wer dazukommt, wartet.
+- **Weggefallen in app.js:** das eigene Warten auf die Zustimmung und die Quellenwahl für fremde Aufrufer, beides kann Modul 03. **Geblieben:** `modellSchuetzen` (dünn), denn `init()` ohne Angabe
+  und direktes Rechnen laden in Modul 03 weiter herunter; dazu die eigene Rückfrage der App (`modellInit(true)`) und `quelleSetzen` davor.
+- **Netz:** Modul 23 meldet beim Einschalten `ohneModell`; dann steht in ⚙️ „Ohne Sprachmodell geht keine Antwort hinaus, bis es geladen ist.“ (`stand().ohneModell`).
+- `siegel-inhalt.js` und `bedeutung.js` brauchten keine Änderung. ⚠ Weiter nie `sampleContent`.
+- **Kennung:** Eine gesunde bleibt Byte für Byte, geprüft gegen die Module aus 1.2.23 (`tests/stand-1.2.23/`, nie ändern). Passt die Visitenkarte nicht zum Schlüssel (alter Wettlauf zweier Fenster),
+  unterschreibt Modul 02 sie neu; der Schlüssel bleibt. Dokumente liegen in einer anderen Datenbank und werden nicht berührt.
+- Version **1.2.25**, Cache **v142**, `app.js?v=103`, `netz.js?v=5`, `sbkim-init.js?v=7`, `03_embedding.js?v=6`, `04_match.js?v=4`, `sprache-texte.js?v=73` (2 neue Sätze je EN/RU/AR).
+  Proben `tests/kennung.mjs` (10, in `npm test`), `suche-frist.mjs` Teil O (55), `netz.mjs` A8 · Gegenproben `gegenprobe_kennung.mjs` (5), `gegenprobe_suche-frist.mjs` (76), `gegenprobe_netz.mjs` (27).
+  ⚠ Echtes Relais, echtes Sprachmodell und Tablet nicht gemessen.
+
+## 🧾 Eine Seite, die sich nicht zeichnen lässt (1.2.24, 2026-12-28)
+
+Fund der unabhängigen Prüfung von 1.2.23: Scheiterte eine Seite einmal (bei knappem Speicher liefert die Leinwand manchmal nichts), blieb sie weiß, auch nach Wegrollen und Zurück.
+- **Bis zu `BLATT_VERSUCHE` 3 Versuche**, der nächste erst, wenn die Seite wieder ins Bild kommt (`blattDarf`, `BLATT.kaputt`). Zoom, Drehen und Öffnen fangen von vorn an.
+- Ab dem ersten Fehlschlag steht ein kurzer Hinweis auf der Seite (`.blatt-hinweis`, vier Sprachen); steht sie da, ist er weg. Er liegt unter den Feldern (vor `.lage`). Gibt die Leinwand stillschweigend ein leeres Bild, merkt das niemand.
+- **Gröber und wieder feiner** (`BLATT.stufe`, je Stufe 0,8): gröber, sobald das Sichtbare nicht passt; feiner erst, wenn auch die nächste Seite davor oder dahinter noch hineinpasst.
+  Sonst zeichnete jedes Hin und Her an der Grenze zweier Stufen neu. Neue Breite, Zoom und Öffnen beginnen wieder bei der feinsten Stufe.
+- **Nicht gebaut:** lange schmale Seiten (Kassenbon 1:7) sind bei großem Zoom weiter unscharf. Ein Blatt ist eine Leinwand, und eine so lange scharf zu halten sprengt den Speicher; das ginge nur in Kacheln.
+- Version **1.2.24**, Cache **v141**, `app.js?v=102`, `style.css?v=54`, `sprache-texte.js?v=72` (1 neuer Satz je EN/RU/AR). Probe `tests/blaetter.mjs` (53 grün, Teil E) · Gegenprobe `node tests/gegenprobe_blaetter.mjs` (31 Fälle).
+
+## 🧾 Gezeichnete Seiten werden wieder freigegeben (1.2.23, 2026-12-28)
+
+Befund (WPP-B6, Klaus' Tab S6 mit DeX am großen Monitor): Jedes einmal gezeichnete Blatt blieb liegen; 20 Seiten durchgeblättert hielten 206 bis 884 MB, Zoomen und Drehen wurden träge.
+- **Blatt = Leinwand einer Seite.** `blaetterOrdnen` hält nur die sichtbaren Seiten und je `BLATT_RAND` 2 davor und dahinter, zusammen höchstens `WFP.blattSpeicher` (96 MB, gewählt; eine Hülle kann es setzen). Die `.seite` mit Feldern, Fundstellen und Schichten
+  einer Hülle bleibt immer stehen, in gleicher Größe: nichts springt, Eingabe und Auswahl bleiben.
+- **Freigegeben** bleibt eine Vorschau von 140 Punkten Breite, gestreckt (40 Seiten weit, dahinter nichts). Das neue Blatt entsteht verborgen daneben (`canvas.blatt-neu`) und löst sie fertig ab: kein weißes Aufblitzen, auch nicht beim Zoomen und Drehen.
+- **Eins nach dem anderen**, das nächste am Bild zuerst; der Rand wartet 150 ms Ruhe ab. Überholtes (andere Größe, weitergerollt) wird abgebrochen. Bei hohem Zoom wird das Blatt gröber, damit alle sichtbaren Seiten in die Grenze passen (`blattMass`, gerechnet mit
+  der Höhe des Bildschirms: Die Tastatur löst nichts aus). Die Lesestelle bleibt beim Zoomen und Drehen (`leseStelle`).
+- ⚠ **Nie den Inhalt einer Seite von ihrer Leinwand lesen**, außer sie ist gerade sichtbar: Sie kann leer oder die Vorschau sein. Ausgabe, Erkennung, Vorschaubild und Suche gehen über `S.pdf` oder die Bytes. ⚠ Gezeichnet wird immer auf eine Leinwand in `#seiten`:
+  Daran erkennt „Markieren“ der Pro-Hülle das Seitenblatt. ⚠ `#seiten` wird bei Zoom und neuer Breite weiter geleert und neu gefüllt (die Hülle hängt daran); die Zeilen von `zoom()` und `resize` sind unverändert (deren Probe pinnt sie).
+- Gemessen im Behälter (20 Seiten; höchstens während des Blätterns): 1280×800 Dichte 2: 366 → 94 MB · 2000×1125 Dichte 1,5: 206 → 64 MB · dasselbe mit Zoom 1,95: 884 → 92 MB. Sechsfach gebremst steht die Seite nach dem Zoomen nach 0,83 · 0,45 · 1,27 s
+  fertig da (vorher 0,99 · 1,14 · 1,90 s).
+- ⚠ **Ein Zeichenlauf je geöffnetem PDF** (`BLATT.lauf = { pdf }`); beim Schließen und beim Wechsel gilt der alte nicht mehr. Von der CI gefunden: Schloss man innerhalb von 150 ms nach dem Rollen,
+  löschte das den Wecker, auf den der Lauf wartete. Er endete nie, und danach blieben alle Seiten weiß. Nie auf etwas warten, das beim Schließen wegfällt.
+- **Was zu sehen ist, bleibt nie weiß:** Reicht der Speicher nicht (hohe und flache Seiten gemischt), werden die Blätter in festen Stufen gröber; nur der Rand entfällt.
+- Wer die Seiten bei gleichem Maß neu bauen lässt, bekommt sie neu gezeichnet (`veraltet`): Die Hülle braucht das, wenn sie Markierungen ausblendet (Fund von WPP-B6).
+- **Mit behoben, Datenverlust in einer Ablage ohne `aendern`** (der Tresor der Pro-App kennt es laut WPP-B6 inzwischen): Lief das Speichern des Editors noch, konnte eine Änderung aus dem Hintergrund (`dbAendern`) den Stand davor lesen und danach zurückschreiben. ⚠ **Ganze Datensätze über
+  vorhandene schreibt App-Code mit `WFP.dbSchreiben(DB, 'docs', d)`**, nicht mit `DB.put`: Das steht in derselben Reihe. Gefunden von `tests/datensatz-hintergrund.mjs` in der CI; dort jetzt mit erzwungener Reihenfolge.
+- **Modul 03 fragt auch für andere nichts ungefragt an** (`modellSchuetzen`, direkt nach `modulLaden`): das Mycel-Fenster („Antwort holen“) und das Siegel rufen Modul 03
+  selbst auf. Wer `nurVomGeraet` nicht ausdrücklich angibt, bekommt „nur vom Gerät“, ab dem ersten Aufruf; beim Öffnen lädt dafür nichts. Läuft gerade ein Download mit
+  Zustimmung, warten sie. ⚠ Wer herunterladen will, geht über `modellInit(true)`. Ein ausdrückliches `init({ nurVomGeraet: false })` aus einer Hülle gilt als deren eigene Zustimmung.
+- **Modul 04** byte-gleich aus Sage main `f3947f04` (sha256 `8238b702…`): Aus einem Eintrag mit Ziffern (Anschrift) in der Namensliste werden Name, Straße und Ort einzeln verdeckt,
+  auch mit „/“ oder Klammern getrennt; Zahlen unter 6 Ziffern und Wörter wie „IBAN“ bleiben stehen.
+  Der KI-Richter bleibt hier gesperrt. ⚠ `SAGE_KI_MASKE_AUS` nie setzen: Es schickt Frage und Treffer im Klartext an den KI-Anbieter und ist nur für Apps ohne persönliche Inhalte.
+- Version **1.2.23**, Cache **v140**, `app.js?v=101`, `style.css?v=53`, `db.js?v=12`, `sbkim-init.js?v=6`, `04_match.js?v=3`. Probe `tests/blaetter.mjs` (in `npm test`, 47 grün; `NUR_TEIL=ABCDE`) · Gegenprobe `node tests/gegenprobe_blaetter.mjs` (23 Fälle). ⚠ Am Tablet und am großen Monitor nicht gemessen; große
+  Scans auch nicht.
+
+## 🔒 Netz: Inhalte nur im eigenen Netz (1.2.22, 2026-12-28)
+
+⚠ **Regel für alle Apps: Sage `docs/BAUREGEL_NETZ_UND_INHALTE.md`** (main `4d506bfe`): Öffentlich steht nur die Beschreibung der App. Persönliche Inhalte, auch **Dateinamen**, und Vektoren daraus gehen nie ins öffentliche Netz.
+- **⚠ Tafel-Evolution:** Bis 1.2.21 antwortete die App bei eingeschaltetem „Im Netz antworten“ öffentlich mit dem Dateinamen. Jetzt antwortet sie nur, wenn Modul 23 `network === 'eigen'` meldet; ein offener Raum (`raum`) zählt nicht.
+- **Geprüft wird** in `assets/netz.js` beim Einschalten, nach dem Laden des Modells vor dem Anmelden, bei jeder Frage (`darfAntworten`, Filter, `korpus`) und direkt vor dem Senden. Wechselt das Netz oder beendet das Mycel-Fenster das
+  Antworten, steht auch hier „aus“ (`nachsehen`). Gemerktes „an“ schaltet sich beim Öffnen nur im eigenen Netz wieder ein; öffentlich wird dafür nicht verbunden.
+- **Modul 05 und 23** byte-gleich aus Sage main `7f84ad64` (sha256 `865cfd97…`, `abf84060…`). Modul 23 beantwortet eine Frage nur in dem Netz, in dem sie ankam, geprüft vor dem Verpacken und direkt vor dem Senden. Modul 05 schweigt ohne Erlaubnis. ⚠ **Es bekommt mit Absicht keine**, auch im eigenen Netz nicht: Es verschickt Antworten unverschlüsselt und mit öffentlicher Marke (gemessen, Probe C).
+- ⚠ **Den Bestand nie mit `setLocalCorpus` oder `prepareCorpus` anmelden.** Er läge sonst allgemein in Modul 04, und jedes Modul fände ihn. Er geht nur je Frage über `options.corpus` mit (`antwortFilter`). Selbst mit Erlaubnis fände Modul 05 nichts (Probe C).
+- ⚠ **`SBKIM_SIEGEL_WIZ` nie `sampleContent` geben** (`siegel-inhalt.js`): Modul 16b rechnete den öffentlichen Vektor sonst aus Inhalten.
+- **Schneller öffnen:** Die Karten suchten ihr Dokument je Karte in der ganzen Liste (`bildbeschreibung.js`, `stapel.js`), und sortiert wurde mit `localeCompare` je Paar. ⚠ Wer beim Kartenzeichnen etwas nachschlägt, geht die Liste einmal durch. 2800 Dokumente im
+  Behälter rund 1,07 s → 0,72 s (drei Läufe je Stand). Anlass: `tests/suche-frist.mjs` M war auf dem GitHub-Rechner rot (1158 und 1198 ms, Grenze 1 s); die Grenze ist unverändert.
+- **Eine eigene Frage im öffentlichen Mycel ist für alle lesbar.** Das steht in `impressum.html` 4f und unter dem Fragefeld (`frageHinweisEinhaengen` in `sbkim-init.js`, vier Sprachen; Modul 23 unverändert).
+- Texte in den Einstellungen (vier Sprachen) und `impressum.html` 4f sagen genau das. Version **1.2.22**, Cache **v139**, `app.js?v=100`, `netz.js?v=4`, `sprache-texte.js?v=71`, `stapel.js?v=6`, `bildbeschreibung.js?v=6`, `03_embedding.js?v=5`, `sbkim-init.js?v=5`. Probe `tests/netz.mjs` (57 grün; Teil C mit den echten Modulen und einem
+  Relais im Speicher) · Gegenprobe `node tests/gegenprobe_netz.mjs` (24 Fälle). ⚠ Echtes Relais und Tablet nicht gemessen.
+
+## ⏱ Suche nach Bedeutung nach der gemeinsamen Bauregel (1.2.21, 2026-12-28)
+
+⚠ **Regel für alle Apps: Sage `docs/BAUREGEL_BEDEUTUNGSSUCHE.md`** (main `35486fbb`, Prüfablauf (a)–(f) in § 7; dieselbe in Mein-Rezeptbuch `docs/BAUREGEL_VEKTOREN_NACHLESEN.md`). Anlass: Verstummte der Rechenteil des Sprachmodells (Worker), warteten Einordnen und Suche für immer, und
+die App zeigte weiter „bereit“.
+- **Modul 03** byte-gleich aus Sage (seit 1.2.22 main `a38e3f20`, sha256 `f5d632a5…`), mit eigenen Fristen in Wachzeit, `reload()`, `getModelInfo()` und Fehler-Codes. ⚠ **Die App startet nie selbst einen Rechenteil**: sie stellt die Fristen ein (`fristen`, `BD.FRIST`: 20 s je Abschnitt; ist das Gerät
+  gemessen, das Zehnfache davon; mindestens 20 s je Aufruf, dann 5 s Nachfrage). Das Modul beendet den stummen und lädt beim nächsten Aufruf frisch, nur vom Gerät.
+- **`rechnen`** wiederholt dieselbe Arbeit EINMAL (eine abgebrochene Suche wiederholt das Modul nicht), dazu ein Rückhalt der App für Module ohne eigene Fristen. Danach `modellTot`: Zustand `fehler`, Meldung mit „↻ Erneut versuchen“ in der
+  Leiste und unter den Worttreffern, nie „bereit“. Beim Einordnen mit Zahl („n von m Dokumenten konnten nicht eingeordnet werden“).
+- **Suche: 30 s Wachzeit**, dann steht eine Meldung da (`[data-bed-dauert]`); kommt das Ergebnis doch noch, ersetzt es sie. Das Einordnen insgesamt, das Lesen und der Download haben keine Grenze, nur ein Stillstand.
+- **Quelle des Modells** (`modellQuelle`, `quelleSetzen`): Es gibt zwei Kopien, vom eigenen Server und von Hugging Face. Modul 03 fragt immer zuerst die Wurzel in `SBKIM_MODEL_ROOT`. ⚠ **Vor jedem Laden wird sie auf die Quelle gesetzt, deren vier
+  Dateien vollständig auf dem Gerät liegen** (`''` = Hugging Face); sonst lüde es rund 135 MB neu, obwohl die andere Kopie da ist. Ohne Zustimmung geht es nur über `init`; `reload()` darf herunterladen und läuft nur mit Zustimmung oder wenn der alte Rechenteil
+  noch hängt. „Im Netz antworten“ geht über `WFP.modellBereit`.
+  **Seit 1.2.22** lädt die App ohne Zustimmung nur mit `init({ nurVomGeraet: true })` (`modellInit`): Modul 03 fragt dann keinen Server, probiert jede vollständige Kopie der Reihe nach und lädt auch über `reload()` nichts herunter. Nach dem Laden mit Zustimmung gilt
+  das sofort wieder. Lässt sich eine Kopie nicht starten (kaputt, im Ordner der Hülle nur `config.json`), gilt sie als fehlend: erst die Frage, dann der Download. Der eigene Schutz bleibt für Hüllen mit einem älteren Modul 03. ⚠ Eine Hülle, die nicht unter
+  `localhost` läuft und das Modell selbst mitliefert (Windows: `tauri.localhost`), erkennt Modul 03 nicht als mitgeliefert.
+- **Gesperrte Ablage ist kein Fehler** (`ablage`, `ablageGesperrt`): Der Tresor der Pro-App lässt Aufrufe während der Sperre offen oder wirft `VAULT_RECOVERY_REQUIRED`. Dann steht ein ruhiger Hinweis da, nach dem Entsperren geht es von selbst weiter, nichts wird neu gerechnet,
+  „Abbrechen“ wirkt. Eine Hülle kann es mit `WFP.speicherGesperrt()` (`true` = gesperrt) selbst sagen. Hängt eine fremde Ablage ohne diese Angabe wirklich, steht derselbe Hinweis da.
+  Seit 1.2.22: Auch wenn das Lesen der PDF oder des Seitentexts hängt, steht er nach rund 30 s da; beim Öffnen trägt er „Abbrechen“ (`BED.ladeHalt`, danach „Angehalten: …“ mit „Erneut versuchen“, kein Fehler).
+- **Nie ungefragt aus dem Netz:** fehlt das Modell auf dem Gerät oder antwortet das aus dem Ordner (`getModelSource() === 'local'`) auch frisch geladen nicht, fragt „Erneut versuchen“ vor dem Download. Beim Öffnen kommt nie eine Frage.
+- **Öffnen lädt kein Modell**, wenn alles gespeichert ist: `modellBereit` lädt es beim ersten Rechnen. Ausnahme: „Im Netz antworten“ ist an (`netzAn`). ⚠ Bis dahin melden die Mycel-Fenster „Sprachmodell nicht geladen“.
+- **Kennung des Modells** hinten im Fingerabdruck, Aufbau wie im Küchen-Kern (`BD.kennung`). ⚠ Das heutige Modell (`MODELL_ALT`) trägt **keine**: der Bestand gilt weiter. Anderes Modell → alles einmal neu, mit Meldung. `netz.js` nimmt nur Vektoren des
+  geladenen Modells. ⚠ Modul 03 nennt heute weder Revision noch Prüfsumme; eine ausgetauschte Datei unter demselben Namen fällt erst auf, wenn es das tut.
+- **Nur Heiles zählt** (`BD.vektorGut`: Länge, NaN, Typ); Vektoren ohne Dokument werden beim Öffnen geräumt. Gelesen wird in Stücken (`DB.teile`, neu in db.js); eine Ablage ohne das (Tresor der Pro-App) liest über `all`.
+- **Scheitert nur ein Dokument**, wird es ausgelassen und gezählt (`BED.gescheitert`), mit „Erneut versuchen“. **Speicher voll oder hängt** (`vekSichern`): Hinweis, weiter im Arbeitsspeicher. Auch Seitentext, der sich nicht speichern lässt, zählt.
+- **Abweichung von der Regel, benannt:** Der Fingerabdruck bleibt der bisherige (FNV-1a je Dokument, nicht SHA-256 je Eintrag), sonst würde der ganze Bestand neu gerechnet. Kein Riegel für eine fremd angelegte Datenbank ohne Tabelle: unsere
+  Vektoren liegen in der Datenbank der App selbst.
+- Version **1.2.21**, Cache **v138**, `app.js?v=99`, `bedeutung.js?v=3`, `netz.js?v=3`, `db.js?v=11`, `03_embedding.js?v=4`, `sprache-texte.js?v=70`, `stapel.js?v=5`. Probe `tests/suche-frist.mjs` (in `npm test`, 133 grün; echtes Modul 03, gestellt ist die Bibliothek
+  dahinter; `NUR_TEIL=BF`) · Gegenprobe `node tests/gegenprobe_suche-frist.mjs` (68 Fälle). Gemessen im Behälter: 2800 Dokumente öffnen in rund 0,85 s. ⚠ Echtes Sprachmodell, Standby und voller Speicher am Tablet nicht gemessen.
+
+## 🧷 Lücken im Datensatz, Haftungshinweis (1.2.20, 2026-12-26)
+
+- **stand.js:** Fehlende `fields`/`pages` sind kein Schaden (`ohneLuecken` in app.js: keine Felder, die Seiten nimmt das Öffnen aus der PDF). `briefkopf`, `termine`, `uebersetzung` in unbekannter Form fallen nicht mehr still weg: sie liegen
+  unter `d.beiseite`, werden beim Einlesen genannt und von der Prüfung mitgelesen. Der Briefkopf wird aus dem Seitentext neu gelesen. Kommt dieselbe Angabe noch einmal unpassend, bleiben beide (`briefkopf (2)` …, höchstens fünf; ab der
+  sechsten ersetzt die neueste die fünfte).
+- **`ganzesDok(d, bytes)`:** ⚠ **Wer Seiten oder Felder eines Dokuments braucht, das nicht offen ist, ruft das zuerst.** Es holt fehlende Seitenangaben aus der PDF und merkt sie; ist sie nicht lesbar, wirft es. Ohne das überspringt
+  `exportieren` jeden Eintrag still (Befund der Prüfung: Ordner „Zu einem PDF“ ohne die Einträge). Benutzt von `ausgabeBytes` (Ausgabe, Teilen, Ordner, Drucken, Als Bilder, Hülle über `WFP.ausgabe…`), „Felder erkennen“, Übersetzen, Rückweg,
+  Prüfung, Öffnen; `seitenNachtragen` erledigt es nach dem Start im Hintergrund, nur für Dokumente mit dieser Lücke.
+- **`export.js`** zählt Einträge, deren Seite es nicht gibt, als Hinweis („n Einträge fehlen in der Ausgabe“), auch in der HTML-Ausgabe. Nie still.
+- **Haftung:** `impressum.html` `#haftung` beginnt mit einem Absatz zur privaten und geschäftlichen Nutzung (`#haftung-nutzung`, dazu EN/RU/AR, nicht von Muttersprachlern geprüft).
+- Version **1.2.20**, Cache **v137**, `app.js?v=98`, `stand.js?v=2`, `export.js?v=10`, `sprache-texte.js?v=69` (2 neue Sätze je EN/RU/AR). Probe `tests/arbeitsstand-pruefung.mjs` Teile J und K (jetzt 76 grün, Gegenprobe 45 Fälle) und `tests/schieber.mjs`, je mit Gegenprobe.
+  ⚠ Am Tablet nicht gemessen.
+
+## 🛡 Arbeitsstände von außen werden ganz geprüft (1.2.19, 2026-12-26)
+
+Lücken aus 1.2.17: Eine fremde `.workfloh.json` konnte sich als Übersetzung oder Teil ausgeben und blieb ohne Prüfung, und geprüft wurde nur die PDF, nicht was in den Feldern stand. Eine unabhängige Prüfung fand
+danach weitere: Steuerzeichen, ein Anfang wie ein Bild oder Text in falscher Form versteckten die Einträge, und ein einziges beschädigtes Dokument ließ die Bibliothek leer.
+- **`kamVonAussen(d)`** = `d.vonAussen` (setzt `staendeEinlesen` bei jedem Arbeitsstand; was die Datei selbst dazu sagt, zählt nicht) oder `d.proEingang` (Eingang einer Pro-App). ⚠ Nur **hier entstandene**
+  Übersetzungen und Teile sind von der Prüfung ausgenommen (`eigeneAusgabe`), nie allein wegen `d.quelle`. Teil und Zuschnitt eines fremden Dokuments tragen `vonAussen` weiter.
+- **`assets/stand.js`** (`WFP.Stand`, reine Rechnung): ⚠ **Aus einer fremden JSON-Datei kann jede Angabe jede Form haben.** `ordnen` bringt sie vor dem Speichern in Form, ohne Text zu verlieren (Listen und Objekte werden Text,
+  leere Einträge fallen weg, unbekannte Feldart → Text, unbrauchbare Kennung → neue, falsche Seitenangaben kommen aus der PDF, `standOrdnen` in app.js). `texte` sammelt alles Lesbare neben der PDF, auch Briefkopf und Angaben,
+  die die App nicht kennt; nur der Befund selbst und echte Bilder (`istBild`: lückenlos base64 und an den Bytes erkannt, nicht am `data:`) bleiben draußen.
+- **`felderPruefen`** gibt das an den Prüfkern (`WFP.Eingang.feldFunde`). ⚠ Der entscheidet am Anfang und an Steuerzeichen, ob er etwas als Text liest: deshalb fester Anfang, Leerzeichen statt Steuerzeichen, und der Text noch
+  einmal ohne sie, wenn sie mitten im Wort stehen. `art !== 'text'` ist ein Fehler. Misslingt das Lesen, ist nichts „sauber“, auch ein alter Befund ohne gelesene Einträge nicht. Eigene Einträge in einem normal eingelesenen PDF
+  werden nicht gemeldet.
+- **`pruefung.felder`** = die Einträge sind mitgelesen. Ein älterer Befund ohne das wird bei Dokumenten von außen beim Öffnen **einmal** erneuert (`pruefungAlt`).
+- **Andere PDF unter derselben Kennung** (`PRUEF.ersetzt`, `ersetztZaehlen`): ein laufender Befund wird verworfen, nicht eingetragen; ist das neue Dokument offen, wird es gleich geprüft. ⚠ Wer die Datei eines vorhandenen
+  Dokuments ersetzt, zählt vor und nach dem Schreiben.
+- **Beschädigte Dokumente** (`WFP.Stand.schaden`, `S.kaputt`): stehen nicht in `S.docs`, sondern mit Namen über den Karten (`#dokKaputt`: Reparieren, PDF sichern, Löschen). Repariertes gilt als von außen und ungeprüft. Eine Karte, die
+  aus anderem Grund wirft, fehlt allein (`karteSicher`). Eine Sicherung nimmt beschädigte Dokumente unverändert mit.
+- **Ausgabe:** Vorschaubild und Unterschrift nur als echtes Bild, nie als Adresse aus der Datei; HTML-Ausgabe: Lage nur als Zahl.
+- **Übersetzung von außen:** Unter jeder Übersetzung liegt der Originaltext unsichtbar. Der Fund „unsichtbarer Text“ bleibt deshalb stehen, der Bericht erklärt ihn (`[data-pruef-uebersetzung]`). Das trifft auch eine eigene
+  Übersetzung, die als Arbeitsstand gespeichert und wieder eingelesen wurde.
+- ⚠ **Grenzen:** Bilder in Feldern werden nicht geprüft, der Bericht nennt ihre Zahl. Was in der Web-Version vor 1.2.19 aus einem Arbeitsstand kam, trägt kein `vonAussen`. Eine hier entstandene Übersetzung eines
+  fremden Dokuments wird nicht noch einmal geprüft (jede trüge sonst eine Warnung), geprüft wird ihr Original. Aus einer Sicherung Zurückgeholtes behält sein Kennzeichen, bekommt aber keins dazu.
+- **Cursor nach dem Setzen eines Felds:** 30 ms danach sprang er in „Bezeichnung“, auch wenn schon jemand unter „Inhalt“ tippte; der Text landete im falschen Feld. Gefunden an einem roten e2e-Lauf (QR-Code fehlte im PDF).
+  Jetzt nur noch, wenn im Fuß niemand tippt. Probe `tests/weitertippen.mjs` Teil M, zwei Fälle in deren Gegenprobe.
+- Version **1.2.19**, Cache **v136**, `app.js?v=97`, `eingang.js?v=11`, `sprache-texte.js?v=68` (9 neue Sätze je EN/RU/AR). Neu `stand.js?v=1`, `html-export.js?v=5`. Probe `tests/arbeitsstand-pruefung.mjs` (in `npm test`, 60 grün) · Gegenprobe
+  `node tests/gegenprobe_arbeitsstand-pruefung.mjs` (34 Fälle). ⚠ Am Tablet, mit echten Arbeitsständen und in der Pro-App nicht gemessen.
+
+## 🔎 Suche versteht Alltagswörter, Bedeutungssuche läuft mit (1.2.18, 2026-12-25)
+
+Klaus am Gerät: „ich suche meine Krankschreibungen“ fand keine Arbeitsunfähigkeitsbescheinigung, dafür eine Gehaltsabrechnung.
+- **Alltagswörter:** `assets/alltagswoerter.js` (`WFP.Alltag`) kommt per Werkzeug aus der Familienakte (`lib/alltagswoerter.ts`, dazu Füllwörter und Angleichung aus `lib/family-search.ts`; Quelle byte-gleich in
+  `tools/alltag-quelle/`, Pins `alltagswoerter-herkunft.json`, `tests/herkunft.mjs`; Stand FA 2.28.144, `f899907`). ⚠ **Keine eigene Liste führen, dort ergänzen und mit `node tools/alltagswoerter-uebernehmen.mjs` nachziehen.** Lädt vor `suche.js`; fehlt
+  sie (andere Apps kopieren `suche.js` einzeln), sucht `suche.js` wie vorher.
+- **`anfrage`** liefert jetzt auch `{ alltag: id }` (eine Sache, egal wie sie heißt) und `wahl: true` („Unterlagen“, muss nicht dastehen). Füllwörter fallen weg, solange etwas übrig bleibt.
+- **Rangfolge:** `sucheDok` gibt `stufe` zurück (3 Name · 2 Feld oder Anfang der ersten Seite · 1 irgendwo · 0 nur beiläufig), die Bibliothek ordnet erst danach, dann nach `punkte`. Gilt für jede Suche.
+- **Still nachordnen** (`nachordnen`): ⚠ **ersetzt „Nichts startet von selbst“ vom 2026-10-28 für diesen Fall.** Ist die Bedeutungssuche einmal eingeschaltet, werden neue und geänderte Dokumente dauerhaft eingeordnet, auch nach
+  dem Neuladen: ohne Frage, ohne Mitteilung, eine Zeile unter der Suche, „Prüfen“ bleibt bedienbar. „Abbrechen“ wird gemerkt (`EINST.bedAngehalten`) und gilt, bis jemand „Einordnen“ für alle oder „Modell laden“ tippt; „Einordnen“
+  für eine Auswahl hebt es nicht auf. Ist die Suche aus, startet nichts.
+- **Pause** (`einordnenPause`), solange Einlesen, Sicherung, Stapel, Prüfen oder Texterkennung läuft. ⚠ Eine Hülle
+  meldet Eigenes über `WFP.mitRuhe(fn)` oder `window.WFPEinordnenPause = () => true`. Still läuft: `BED.still`, `#bedeutungLeiste[data-bed-still]`.
+- **Nie ungefragt laden** (`bedeutungBeimStart`): Beim Öffnen startet die Suche nur, wenn das Modell noch in `transformers-cache` liegt (oder bei der App selbst, `SBKIM_MODEL_ROOT` am eigenen Ursprung). Sonst
+  steht das Angebot da. ⚠ Proben mit gestelltem Modul 03 legen beim `init` einen Eintrag in den Vorrat, wie das echte.
+- **Die Trefferliste springt nicht** (`bedeutungAuffrischen`): neu gezeichnet wird beim Nachordnen nur, wenn sich die Reihenfolge ändert und kein Finger und keine Maustaste unten ist.
+- **Geändert** erkennt `stand` (Änderungszeit des Dokuments) am Kopf im Fach `vektoren`; Köpfe von früher bekommen den heutigen Stand.
+- **Ehrlich:** „n von m Dokumenten noch nicht einbezogen“ steht bei jedem Ergebnis, solange etwas fehlt. Ist die Bedeutungssuche aus, bietet jede Suche sie in einer Zeile an (`[data-bed-angebot]`).
+- **Große Bibliothek** (gemessen im Behälter, 508 Dokumente, längster Block vorher → jetzt, in Klammern auf ein Viertel gedrosselt): Start 195 → unter 50 ms (623 → 158) · erste Suche 293 → unter 50 (1069 → 163) ·
+  Suche mit 500 Treffern 239 → 53 (1328 → 219) · Einordnen 174 → unter 50 (1417 → 161). ⚠ Hängt am Rechner: am Abend, langsamere Maschine, waren es bei
+  demselben Stand ungedrosselt bis 86 ms, gedrosselt bis 570 ms. Erst 40 Karten (mindestens bis unter die Stelle, an der man steht), der Rest in Stücken (`kartenNachlegen`). ⚠ **Solange
+  Karten fehlen, trägt `#dokGitter` `data-karten-offen`;** wer alle Karten braucht, wartet darauf. Eine Hülle dreht die Sortierung mit
+  `window.WFPListeUmgedreht = () => true` um, nicht im DOM. Dazu: Schleifen geben alle 10 ms ab (`luft`), Strichsymbole werden geklont, `suche.js` siebt vor der genauen
+  Prüfung (`kannSein`), nachgeordnet wird in Stücken zu 25 Dokumenten.
+- **Modul 03** byte-gleich aus Sage `a759d24` (#1220): löscht beim Reparieren keine Modell-Kopie mehr, die auch andere Apps nutzen.
+- ✅ Die offenen Punkte aus 1.2.17 (fremde Übersetzungen und Teile, Feldinhalte aus Arbeitsständen) sind seit 1.2.19 erledigt, siehe oben.
+- Version **1.2.18**, Cache **v135**, `app.js?v=96`, `suche.js?v=4`, `alltagswoerter.js?v=1`, `sprache-texte.js?v=67`, `style.css?v=52`, `03_embedding.js?v=3`. Probe `tests/alltagssuche.mjs` (in `npm test`, 42 grün) · Gegenprobe
+  `node tests/gegenprobe_alltagssuche.mjs` (29 von 29). `strich.js?v=2`. ⚠ Modell gestellt, am Tablet nicht gemessen.
+
+## 🛡 Geprüft wird die PDF des Dokuments, nicht die Datei daneben (1.2.17, 2026-12-23)
+
+Sicherheitsfund aus den Pro-Apps, mit erfundenen Daten nachgestellt: Ihr Eingang legt jede Datei als `<id>~original` neben das Dokument, auch einen Arbeitsstand (JSON). Die Prüfung nahm
+immer das Original: Geprüft wurde die JSON-Datei, die PDF darin nie, das Dokument trug „✓ Geprüft“, und die JSON-Datei, die einzige Urfassung, war danach gelöscht.
+- **Statt der PDF zählt nur ein Foto,** an den Bytes erkannt (`WFP.Eingang.fotoArt`: JPEG, PNG, WebP, GIF, wie `artVon` im Prüfkern), und nur, solange das Dokument eine Seite hat: angehängte Seiten
+  stehen nicht auf dem Foto. ⚠ **Nie nach `quelle`, Name oder Typ entscheiden, die stehen in der fremden Datei.**
+- **Aufräumen** (`originalAufraeumen`): Das geprüfte Foto geht, aber nur, wenn die Prüfung wirklich lief. Jede andere Urfassung geht nur, wenn sie Byte für Byte die Datei des Dokuments ist. Ein
+  Arbeitsstand bleibt, bis das Dokument gelöscht wird, und reist in der Sicherung mit.
+- **Zweiter Weg, auch in der PWA:** Ein Arbeitsstand mit der Kennung eines Dokuments, dessen Foto noch auf die Prüfung wartet, ersetzte die PDF, geprüft wurde das alte Foto. `staendeEinlesen` nimmt
+  das alte Foto jetzt weg. Auch „schon gefragt“ (`pruefGefragt`) aus der fremden Datei gilt nicht mehr.
+- **Alte Befunde der Art `text`** (`pruefungUeberholt`) galten nie der PDF: Die Karte zeigt „noch nicht geprüft“, „▶ Prüfen“ zählt sie mit, beim Öffnen wird geprüft (ab 61 Seiten mit einer neuen Frage).
+  Eine alte Warnung bleibt bis dahin stehen, ihr Bericht nennt sich veraltet und bietet „↻ Neu prüfen“.
+- Beginnt die Datei eines Dokuments nicht wie eine PDF, ist sie nie „sauber“; der Bericht sagt, dass ihre Seiten nicht geprüft wurden.
+- **Seiten angehängt:** Der alte Befund gilt nicht mehr (`pruefung.ueberholt`), auch nicht der einer Prüfung, die gerade läuft (`PRUEF.angehaengt`). Die Karte zeigt „noch nicht geprüft“, beim nächsten
+  Öffnen wird alles geprüft; eine Warnung bleibt bis dahin stehen. ⚠ Wer sonst Seiten in ein Dokument bringt (Hülle!), setzt `ueberholt` selbst.
+- **Offen, für später notiert** (Hauptsitzung 2026-12-23): `quelle: 'uebersetzung'` oder `'teil'` in einer fremden Datei: Das Dokument trägt gar keine Prüfmarke · Feldinhalte aus einem Arbeitsstand
+  prüft niemand.
+- **Haftungsausschluss** (Klaus 2026-12-23, über die Hauptsitzung): eigener Abschnitt `#haftung` in `impressum.html` nach dem Datenschutz, Vorbild Familienakte. Der Link heißt „Impressum, Datenschutz &
+  Haftung“ und steht nur noch in den Einstellungen (Klaus' Entscheidung vom selben Tag für alle Apps; ⚠ Tafel-Evolution: seit 2026-09-27 stand er auch unter der Bibliothek, `#rechtFuss`). Wer eine Funktion baut, deren Ergebnis falsch sein kann, sieht nach, ob sie dort genannt ist.
+- **Riegel am Netz:** `sbkim/23_rendezvous.js` byte-gleich aus Sage main `a759d24` (#1219, #1221; Pin in `tests/knoten.mjs`; von unserer Kette ist nur 23 neu). Modul 23 fragt `canAnswer` vor dem Suchen
+  und noch einmal kurz vor dem Absenden. `WFPNetz.riegeln()` setzt es gleich nach dem Start: Ohne „Im Netz antworten“ geht nichts hinaus, auch nicht über den Knopf im Mycel-Fenster. ⚠ Modul 23 merkt sich
+  nur eine Angabe. `riegeln` umhüllt deshalb `configure` und fragt eine fremde Angabe (Hülle) mit: Sagt einer Nein, bleibt es Nein. Die PWA selbst hat keine App-Sperre, die meldet die Hülle.
+  Modul 23 löscht beim Reparieren nur noch Eigenes; ohne `SBKIM_VORRAT_PRAEFIX` keinen Vorrat (nicht gesetzt, mit Absicht).
+- Version **1.2.17**, Cache **v134**, `app.js?v=95`, `eingang.js?v=10`, `sprache-texte.js?v=66`, `style.css?v=51`, `netz.js?v=2`, `sbkim-init.js?v=4`. Probe `tests/pruefung-original.mjs` (in `npm test`, 34 grün) · Gegenprobe
+  `node tests/gegenprobe_pruefung-original.mjs` (24 von 24 gefangen).
+  In der Pro-App geprüft mit deren Bündel (1.0.33) und diesem Kern: `test-eingang-urfassung.mjs` dort. ⚠ Am Tablet nicht gemessen.
+
 ## 🧾 Hilfe, Datenschutz-Datum, Bildmodell, Speicher (1.2.16, 2026-12-23)
 
 - **Hilfe und Video-Fenster** sagen jetzt, wann wirklich geprüft wird: beim ersten Öffnen, ab 61 Seiten nach einer Rückfrage (vorher „schon beim Einlesen“, falsch seit 1.2.2).
@@ -230,8 +468,8 @@ Befund: Gerät gedreht oder Bildschirm geteilt, während in ein Feld getippt wir
 - **Pro-App:** ihre Tipp-Brücke (`WPPCursorMerken`, `.wpp-bruecke` außerhalb der Seiten) hält den Fokus selbst; `tippStelle` findet dann nichts, der Kern hält sich
   heraus. Geprüft mit dem Bündel der Pro-App (Sammelstand 1.0.31) und diesem Kern: deren ganze Dokumentprobe (36 grün) und `tests/weitertippen.mjs` darin, nichts fehlt, nichts doppelt.
   Deren Probe A pinnt die Zeilen von `zoom()` und `resize` im Kern — beide unverändert.
-- Version **1.2.8**, Cache **v125**, `app.js?v=87`, `db.js?v=9`. Probe `tests/weitertippen.mjs` (in `npm test`, Reihenfolge erzwungen; auf 1.2.7 17 von 26 rot, seitdem 48; J mit 2–6 s je Schreiben und gedrosseltem Rechner, L mit Störungen) · Gegenprobe
-  `node tests/gegenprobe_weitertippen.mjs` (33 Fälle). ⚠ Am Tablet nicht gemessen, auch nicht mit einer echten Bildschirmtastatur.
+- Version **1.2.8**, Cache **v125**, `app.js?v=87`, `db.js?v=9`. Probe `tests/weitertippen.mjs` (in `npm test`, Reihenfolge erzwungen; auf 1.2.7 17 von 26 rot, seitdem 48, mit 1.2.19 50; J mit 2–6 s je Schreiben und gedrosseltem Rechner, L mit Störungen) · Gegenprobe
+  `node tests/gegenprobe_weitertippen.mjs` (35 Fälle). ⚠ Am Tablet nicht gemessen, auch nicht mit einer echten Bildschirmtastatur.
 
 ## ↻ Kein Fehlalarm bei senkrechter Randnummer, alte Befunde einmal erneuern (1.2.7, 2026-12-22)
 
@@ -362,7 +600,7 @@ Ordner **„Eingang“**) oder Tipp auf den Ordner „Eingang“. Keine Dauerauf
   Seite sofort gemerkt → Fortsetzen an der letzten Stelle). Original bleibt; Teile tragen `d.stapelVon`, das Original `d.stapel.teile`
   („↩ Zurückholen“ an der Karte). Ein Stapel = ein Brief → das Dokument selbst wird eingeordnet (`d.stapelGeprueft`). Termine:
   Workflow PDF hat **keinen Kalender** → `d.termine`, sichtbar im Einordnen, im Ergebnis und an der Karte. Lesbare Kopie ab Werk aus,
-  `showDirectoryPicker`, ohne (Android) eine ZIP; Hinweis „nicht verschlüsselt“. Briefkopf am Teil mit `hand: true`.
+  `showDirectoryPicker`, ohne (Android) eine ZIP; Hinweis „gewöhnliche PDF-Dateien, jeder mit Zugriff auf den Ordner kann sie lesen“ (seit 1.2.21, vorher „nicht verschlüsselt“). Briefkopf am Teil mit `hand: true`.
 - Version **1.2.0**, Cache **v117**, `app.js?v=80`, `sprache-texte.js?v=54`. Proben: `tests/herkunft.mjs` (vorn in `npm test`),
   `tests/lesekern.mjs`, `tests/stapel.mjs` (B Ablauf, C Masse 120 Seiten + 31 PDFs; `NUR_TEIL=B|C`) · `node tests/gegenprobe_stapel.mjs`
   (17 Fälle, `NUR_ANKER=1`, `NUR_FALL`).
@@ -458,14 +696,14 @@ Beschriftung wie „Datum:“ ohne Text danach. **Erst nur hier (PWA)**, die Pro
 `native/native-netz.js`, Regeln wie BookLedgerPro `src/sbkim/netz.js`/`ueberall.js`). **Ab Werk aus**; die Schalter wirken sofort
 (nicht erst mit „Speichern"), gemerkt wird nur an/aus in `wfpdf_netz_v1`, nach dem Neuladen schaltet es sich wieder ein, sobald Mycel
 und Sprachmodell da sind.
-- **Öffentlich:** Antwort und Vergleich nur mit dem Dateinamen (`Dokument · <Name>`, Vektor aus Modul 03, nur aus dem Namen).
+- **Ohne Ausschnitt:** Antwort und Vergleich nur mit dem Dateinamen (`Dokument · <Name>`, Vektor aus Modul 03, nur aus dem Namen). ⚠ Seit 1.2.22 nur im eigenen Netz, öffentlich gar nicht (oben).
 - **Eigenes Netz** (Netz-Box im Mycel-Fenster; geprüft wird `SbkimRendezvous._meta.network === 'eigen'` — die PWA hat keinen
   Chefcode-Kasten) **und „Mit Ausschnitt"**: Abschnitte aus den gespeicherten Vektoren der Bedeutungssuche (Fach `vektoren`, nur
   lückenlose Blöcke), Anfang + immer die letzten 3 (Briefende), ≤ 60 je Dokument, ≤ 4000 gesamt, eine Zeile je Dokument, Ausschnitt um
   die Suchwörter, Zeile ≤ 200 Zeichen. Der Filter (`antwortFilter`, über `configure({ match })`) prüft bei **jeder** Frage, ob ein
   eigenes Netz steht, sonst antwortet er nichts.
-- Korpus-Vektoren immer `Float32Array` (Modul 04 `validateCorpus`). Korpus ist eine **Funktion**, gesetzt **nach** `enableAnswering`
-  (Modul 23 legt dort einmal eine feste Liste ab) — neue Dokumente sind ohne Aus/An dabei.
+- Korpus-Vektoren immer `Float32Array` (Modul 04 `validateCorpus`). Er wird bei jeder Frage neu gebaut — neue Dokumente sind ohne Aus/An
+  dabei. ⚠ Seit 1.2.22 nicht mehr allgemein angemeldet (oben).
 - Gelesen wird über `WFP.DB` (db.js, nur `all`); ohne db.js nur lesend und **ohne Versionsangabe** (Lehre V3 #34).
 - Braucht das geladene Sprachmodell (Suche nach Bedeutung); ohne Modell sagt der Abschnitt das, und Einschalten meldet den Grund.
 - Datenschutz: `impressum.html` Abschnitt 4f (Stand-Datum unverändert, `tests/schieber.mjs` pinnt es).
@@ -1262,7 +1500,7 @@ Wer eine Funktion ergänzt, die etwas ins Netz schickt, zieht dort nach. `tests/
 
 ## 📘 Handbuch und Beispiel-Formular (Klaus 2026-09-25)
 
-`beispiele/Workfloh-PDF-Benutzerhandbuch.pdf` (22 Seiten, 13 Bilder, zuletzt neu gebaut 2026-09-27 nach #76–#82: Scannen in Kapitel 3, Kapitel 6 Suchen mit Spracheingabe und Bedeutungssuche, Kapitel 7 Teilen/Auswahl/Sortieren mit Erstellungsdatum von–bis (Bild 10)/Ordner ausgeben, Übersetzen in Teilen; die Datumsfelder im Bild zeigen das US-Format des Headless-Browsers) und
+`beispiele/Workfloh-PDF-Benutzerhandbuch.pdf` (22 Seiten, 13 Bilder, zuletzt neu gebaut 2026-12-28 mit dem neuen Aussehen der Fenster, dazu „Prüfen, ordnen, sichern“ in Kapitel 7; Stand davor 2026-09-27 nach #76–#82: Scannen in Kapitel 3, Kapitel 6 Suchen mit Spracheingabe und Bedeutungssuche, Kapitel 7 Teilen/Auswahl/Sortieren mit Erstellungsdatum von–bis (Bild 10)/Ordner ausgeben, Übersetzen in Teilen; die Datumsfelder im Bild zeigen das US-Format des Headless-Browsers) und
 `beispiele/Beispiel-Amtsformular-Bewohnerparkausweis.pdf` (erfunden, Stadt Musterstadt).
 Zum Nachlesen UND als Testmaterial fürs Übersetzen, ohne eigene Daten ins Netz zu geben:
 Bilder, Farbkästen, Tabellen, Zweispalter, Querformat, eine gescannte Seite ohne Textebene.
@@ -1405,7 +1643,7 @@ unter `sbkim_netz_workflowpdf`. **Der Netz-Code steht nie im Depot.**
 
 | | |
 |---|---|
-| Module | 01 02 05 05b 07 15 16 16b 23 23-UI noble unter `sbkim/`, **byte-1:1 aus Sage** (`3dd85dd`, 23-UI und 04 seit 1.2.13), gepinnt in `tests/knoten.mjs`. 04 ist die **vorhandene** `vendor/sbkim/04_match.js?v=2` (dieselbe Adresse wie die Suche nach Bedeutung, keine zweite Kopie; schon geladen → nicht noch einmal). **Modul 03 steht NICHT in der Kette**: die Suche nach Bedeutung lädt es erst auf „Modell laden“ (`tests/bedeutung.mjs` bewacht das, der erste volle Lauf war daran 2× rot); das Siegel führt 03 als „lazy“ |
+| Module | 01 02 05 05b 07 15 16 16b 23 23-UI noble unter `sbkim/`, **byte-1:1 aus Sage** (main `13f6fa28`, seit 1.2.25), gepinnt in `tests/knoten.mjs`. 04 ist die **vorhandene** `vendor/sbkim/04_match.js?v=4` (dieselbe Adresse wie die Suche nach Bedeutung, keine zweite Kopie; schon geladen → nicht noch einmal). **Modul 03 steht NICHT in der Kette**: die Suche nach Bedeutung lädt es erst auf „Modell laden“ (`tests/bedeutung.mjs` bewacht das, der erste volle Lauf war daran 2× rot); das Siegel führt 03 als „lazy“ |
 | Schublade | `workflowpdf` — im `<head>` vor jedem Skript UND im Klebstoff. **Nie ändern.** (Die DB der App bleibt `WorkflohPDF1`.) |
 | Klebstoff | `assets/sbkim-init.js` (Kette nach `load` im Leerlauf, Lampen, Auf-/Zuklappen, Gerätename) · `assets/siegel-inhalt.js` (Identität, Beschreibung) |
 | Membran | `allowedOrigins: []` |

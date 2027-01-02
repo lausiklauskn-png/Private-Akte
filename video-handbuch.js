@@ -5,7 +5,7 @@
   'use strict';
   const B = window.FPVideoHandbuch; if (!B) return;
   const android = () => { try { return window.Capacitor?.getPlatform?.() === 'android'; } catch { return false; } };
-  const START = ['ein-ort', 'ueberblick', 'ablegen', 'finden'];
+  const START = ['ueberblick', 'ein-ort', 'ablegen', 'finden'];
   /* Kapitel der Seite unter dem Kopf; was den Kopf verdeckt (Fenster, Rahmen, Dokument, Co-Pilot), trägt die Kamera selbst */
   const seite = () => s.frage ? ['finden'] : s.ansicht === 'akten' ? ['akten'] : s.ansicht === 'eingang' ? ['ablegen'] : s.ansicht === 'baum' ? ['ueberblick', 'ein-ort'] : START;
   const V = B.einrichten({ video:'private-akte-erklaervideo', ansicht:seite });
@@ -14,10 +14,13 @@
   /* je Ort: Kopf, vor welchem Knopf die Kamera steht, ihre Kapitel, der Ort zum Nachmessen und wohin sie ausweicht, wenn es oben eng wird. Die Köpfe zeichnen sich oft neu, #rahmenort wird beim Schließen ausgetauscht:
      darum jedes Mal nachsehen. ⛔ Nur einsetzen, wenn sie dort nicht schon richtig steht: sonst löst das Einsetzen den Beobachter aus und die App steht still.
      Klaus 01.01.2027: oben, wo Platz ist, sonst mit Wort ins Menü; nie an beiden Stellen (es ist derselbe Knopf). `zu` = das Menü ist gerade zugeklappt, dann steht sie erst nach dem Aufklappen da. */
+  /* Unter die Zeile mit der Kamera rückt der Baustein das Fenster selbst. Passt es dort nicht ganz, setzt er es nach oben, und im Co-Piloten lag es dann auf dessen ×: dort steht es darunter oder darüber, zur Not niedriger (app.css, data-pa-video) */
+  const platz = k => { const r = k.closest('#cp')?.querySelector('#cp-kopf [data-c=zu]')?.getBoundingClientRect(), e = document.documentElement, hoch = innerWidth * 9 / 16 + 175; if (!r) { delete e.dataset.paVideo; return; }
+    const unten = innerHeight - r.bottom - 12 >= Math.min(hoch, r.top - 12), oben = unten ? r.bottom + 6 : Math.max(6, r.top - hoch - 6); e.dataset.paVideo = ''; e.style.setProperty('--pa-video-oben', `${Math.round(oben)}px`); e.style.setProperty('--pa-video-hoch', `${Math.round(unten ? innerHeight - oben - 6 : r.top - 6 - oben)}px`); };
   const ORTE = [['#kopfknoepfe', ':scope > :not([data-fpv-kamera])', seite, '#kopf', '#menueort .leistenmenue .lm-unten', true], ['#fensterort .fenster > .fkopf', ':scope > .rund', fenster, '', '#fensterort .fenster'],
     ['#rahmenort .rahmenfenster > .fkopf', ':scope > [data-a="glocke"],:scope > .knopf', im, '', ''], ['#dok .dok-kopf', ':scope > .dok-zoom', () => ['lesen'], '', '#dok-leiste[data-zu=""]', true],
     ['#cp-kopf', ':scope > .cp-r', () => ['co-pilot'], '', '#cp-mitte .cp-reihe:nth-child(2)']].map(([kopf, vor, kapitel, mess, aus, zu]) => { const k = V.kameraFuer(kapitel), w = document.createElement('span'); w.className = 'fpv-wort'; w.textContent = 'Erklärvideo'; k.append(w);
-    k.addEventListener('click', () => { if (k.closest('#menueort')) menueZu(); }); return { kopf, vor, k, mess:mess || kopf, aus, zu, sig:'', eng:false }; });
+    k.addEventListener('click', () => { if (k.closest('#menueort')) menueZu(); platz(k); }); return { kopf, vor, k, mess:mess || kopf, aus, zu, sig:'', eng:false }; });
   const da = (z, k, v) => k.parentElement === z && (!v || k.nextElementSibling === v);
   /* Verdrängt sie etwas? Derselbe Kopf mit und ohne sie: höher, umgebrochen, gekürzt, hinausgeschoben, übereinander */
   const masse = (m, k) => { const t = [...m.querySelectorAll('button,input,h2,strong,b,small')].filter(x => x !== k && !k.contains(x) && x.offsetParent), r = t.map(x => x.getBoundingClientRect()), q = t.map((x, i) => [x, r[i]]).filter(([x]) => /^(H2|STRONG|BUTTON|INPUT)$/.test(x.tagName) && !x.parentElement.closest('button'));

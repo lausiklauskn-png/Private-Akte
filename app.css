@@ -507,6 +507,7 @@ h3.apfad{justify-content:flex-start;flex-wrap:wrap;color:var(--navy);font-size:.
 .pm-faecher{justify-content:center;margin-top:6px}.pm-faecher .chip.an,.pm-konten .chip.an{color:var(--schrift);font-weight:600;background:color-mix(in srgb,var(--akz) 18%,#fff);border-color:color-mix(in srgb,var(--akz) 45%,transparent)}
 .pm-haken{display:flex;align-items:center;gap:4px;font-size:.8125rem;white-space:nowrap}
 .pm-wahlen{flex-wrap:wrap;gap:6px;margin:6px 0}.pm-wahl{display:flex;flex-direction:column;font-size:.75rem;color:var(--muted);flex:1 1 110px}.pm-wahl .feld{margin-top:2px}
+.nra-knopf{display:block;margin:8px auto 0}.nra-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px}.nra-auszug{border-top:1px solid var(--line);padding:6px 0}.nra-auszug>strong,.nra-auszug>small{display:block}.nra-ok{color:var(--teal)}.nra-offen{color:var(--amber)}.fenster .pm-vorschlag label.zeile .mitte{flex:1 1 0;min-width:0}.fenster .pm-vorschlag label.zeile .mitte .feld{width:100%}.fenster .pm-vorschlag label.zeile>.pm-betrag{flex:0 0 6.25rem;width:6.25rem;max-width:40%}.pm-saldofrage{align-items:center;flex-wrap:wrap}
 .pm-vorschlag{max-height:50vh;overflow:auto;margin:6px 0}.pm-vorschlag .zeile{gap:6px}.pm-vorschlag .feld{min-width:0}.pm-betrag{max-width:110px;text-align:right}
 .pm-unsicher{background:var(--ambersoft)}
 .pm-tabelle{width:100%;border-collapse:collapse;font-size:.8125rem}.pm-tabelle th,.pm-tabelle td{padding:4px 6px;text-align:right;white-space:nowrap}.pm-tabelle th:first-child{text-align:left}
@@ -835,7 +836,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .sich-ampel{margin:0 0 8px;font-weight:600;font-size:.9375rem}
 .sich-ampel.s-gut{color:var(--teal)}.sich-ampel.s-rot{color:var(--red)}.sich-ampel.s-hinweis,.sich-ampel.s-leer{color:var(--amber)}
 .sich-orte{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:.84375rem}
-.sich-orte dt{color:var(--muted)}.sich-orte dd{margin:0;overflow-wrap:anywhere}
+#sich-abstand{width:auto;max-width:100%;padding:4px 8px;font-size:.84375rem}.sich-orte dt{color:var(--muted)}.sich-orte dd{margin:0;overflow-wrap:anywhere}
 .sich-mehr{margin-top:12px}.sich-mehr>summary{cursor:pointer;color:var(--muted);font-size:.84375rem;padding:6px 0}
 .knopf.beheben{outline:3px solid var(--amber);outline-offset:2px}
 .beheben-satz{font-size:.8125rem;color:var(--amber);align-self:center}
@@ -1074,3 +1075,6 @@ button.fpv-kamera{align-self:center;margin-block:-6px}.fpv-wort{display:none}.fp
 #hilfe-video .fpv-abschnitt{margin:0 0 12px}
 /* Sehr schmal (Klapphandy zu, 280 px): mit der Kamera lief der Name unter die Knöpfe; er kürzt sich, im Kalender tritt die Überschrift zurück, sie steht darunter noch einmal */
 @media (max-width:340px){.kopf .name{grid-template-columns:auto auto minmax(0,1fr);overflow:hidden}.kopf .name strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rahmenfenster>.fkopf h2{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rahmenfenster>.fkopf>.knopf{flex:none;white-space:nowrap}.rahmenfenster>.fkopf:has([data-a="schrift"]) h2{flex:0 1 0;padding:0}}
+/* Umsätze von Bildschirmfotos (0.9.92): Haken, Name, rein/raus, Betrag in einer Zeile, auch am schmalen Handy */
+.pm-foto{align-items:center}.pm-foto .mitte{flex:1 1 0;min-width:0;display:grid;gap:2px}.pm-foto .mitte small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;overflow-wrap:anywhere}.pm-foto input[type=date]{width:auto;max-width:100%;min-height:32px;padding:2px 6px}.pm-foto .pm-betrag{flex:0 0 84px;width:84px}.pm-vz{flex:0 0 36px;min-height:36px;padding:0;font-size:1.25rem;font-weight:700;line-height:1}
+@media (max-width:600px){html[data-pa-video] .fpv-fenster{top:var(--pa-video-oben);max-height:var(--pa-video-hoch)}}
