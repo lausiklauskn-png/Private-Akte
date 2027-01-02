@@ -260,6 +260,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Probe `familientermine-0991` 43 (sechs Browser, echter Briefkasten, alles über die Oberfläche; Teil b: „Ja“ fürs ganze Portemonnaie, Wechsel der Gruppe, nachträglich privat, „Akte leeren“; GEGEN=1…4 → rot), Fotos `docs/vorschau/familientermine-0991/`. Kein Gerät, nicht der echte Server.
 - **Mit der echten Familienakte zusammen:** `tests/beide-akten-0991.cjs`, von Hand (Anleitung im Kopf der Datei, die Familienakte muss gebaut sein), beide Apps an einem Briefkasten: QR-Code, Termin, Antwort, Ändern, Zurücknehmen in beide Richtungen, später Dazugekommene (23 grün am 02.01.2027). Bei jeder Änderung am Kern der Familientermine noch einmal laufen lassen.
 
+## 0.9.91 (02.01.2027, HS-GELD) – Fassung 0.9.91 (Code 181), PR #320, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.91.md`, nicht erneut ausgeben; nächste 0.9.92 – Code 182. Alles, was „für 0.9.91“ heißt, ist damit draußen.
+
 ## 0.9.90 (02.01.2027, HS-GELD) – Fassung 0.9.90 (Code 180), PR #318, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.90.md`, nicht erneut ausgeben; nächste 0.9.91 – Code 181. Alles, was „für 0.9.90“ heißt, ist damit draußen.
 
 ## Das Verzeichnis ist einen Augenblick nicht zu lesen (02.01.2027, HS-GELD) – für 0.9.90 (Code 180)
