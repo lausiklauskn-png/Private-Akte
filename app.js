@@ -1,7 +1,7 @@
 'use strict';
 /* Private Akte – Vorschau. Die Beispiele sind erfunden und werden nicht gespeichert, kein echtes Programm wird geöffnet.
    Echt ist nur der Abschnitt „Deine Unterlagen“: er speichert über tresor.js im unveränderten Tresor der Familienakte. */
-const FASSUNG = '0.9.91', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
+const FASSUNG = '0.9.92', NAME = 'Private Akte', HEUTE = new Date(2026, 10, 17);
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -755,7 +755,7 @@ function pmKontoForm(k){
     <div class="reihe" style="margin:0"><button class="knopf pm-knopf" type="submit" style="flex:1">${k ? 'Speichern' : 'Konto anlegen'}</button>${pm.konten.length ? `<button class="knopf hell" type="button" data-a="pm-konto-zu">Abbrechen</button>` : ''}${k ? `<button class="rund klein geist" type="button" data-a="pm-konto-weg" data-id="${esc(k.id)}" aria-label="Konto herausnehmen" title="Konto herausnehmen">${ic('muell')}</button>` : ''}</div></form>`;
 }
 function pmLesenAnsicht(k){
-  const l = pm.lesen, g = T().geld;
+  const l = pm.lesen, g = T().geld; if (l.art === 'foto') return pmFotoAnsicht(k);
   if (l.art === 'tabelle' && !l.zeilen) {
     const t = l.tabelle, kopf = t.kopf.length ? t.kopf : (t.beispiele[0] || []).map((_, i) => `Spalte ${i + 1}`), z = t.einstellung.zuordnung;
     const r = T().bank.tabelleLesen(t.eingabe, t.einstellung), u = r.gelesen.umsaetze[0];
@@ -787,7 +787,7 @@ function pmBank(){
   return `<div class="reiter pm-konten">${pm.konten.map(x => `<button class="chip ${x.id === k.id ? 'an' : ''}" data-a="pm-konto" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button class="chip" data-a="pm-konto-neu">${ic('plus')} Konto</button></div>
    <div class="karte" style="margin:8px 0"><small style="color:var(--muted)">${esc(pmKontoName(k))} ${ibanKurz(k.iban)}${k.karten?.length ? ` Karte ${k.karten.map(x => '…' + x).join(', ')}` : ''}</small><div class="geld" id="pm-kontostand">${T().geld.euro(b?.cent || 0)}</div>
     <button class="rund klein geist" style="float:right;margin-top:-28px" data-a="pm-konto-aendern" aria-label="Konto ändern">${ic('stift')}</button></div>
-   ${pm.lesen ? pmLesenAnsicht(k) : `<label class="knopf pm-knopf voll" for="pm-auszug" data-annehmen="${VERFAHREN_ANNEHMEN[k.verfahren] ? VERFAHREN_ANNEHMEN[k.verfahren] + ',' : ''}.csv,.xml,.sta,.940,.txt,.pdf,.xlsx">${ic('runter')} Kontoauszug einlesen${k.verfahren !== 'hand' ? ' · ' + VERFAHREN_NAME[k.verfahren] : ''}</label>`}`;
+   ${pm.lesen ? pmLesenAnsicht(k) : `<label class="knopf pm-knopf voll" for="pm-auszug" data-annehmen="${VERFAHREN_ANNEHMEN[k.verfahren] ? VERFAHREN_ANNEHMEN[k.verfahren] + ',' : ''}.csv,.xml,.sta,.940,.txt,.pdf,.xlsx,image/*">${ic('runter')} Kontoauszug oder Bildschirmfoto${k.verfahren !== 'hand' ? ' · ' + VERFAHREN_NAME[k.verfahren] : ''}</label>`}`;
 }
 async function pmKontoSpeichern(f){
   const roh = f.anfang.value.trim(), stand = roh ? H().cent(roh) : null, id = f.dataset.id;
@@ -803,7 +803,24 @@ async function pmAuszugWahl(datei){
     pm.lesen = { datei, ...r, zeilen: r.gelesen ? r.gelesen.umsaetze.map(u => ({ ...u, an:true })) : null }; stadtNeu();
   } catch (e) { toast(fehlerText(e)); } finally { los.ende(); }
 }
+/* Bildschirmfotos der Bank-App (0.9.92): ein Vorschlag je Umsatz, nichts zählt ohne „Übernehmen“. Die Fotos selbst kommen nicht in die Akte. */
+async function pmFotosWahl(l){
+  const k = pm.konten.find(x => x.id === pm.konto) || pm.konten[0]; if (!k) return; const los = hbArbeit('Bildschirmfotos werden gelesen', 'Liest');
+  try { const r = await T().bank.fotosLesen(l, (i, n) => los.stand(n > 1 ? `${i} von ${n}` : 'Liest')); if (!r.zeilen.length) { pm.lesen = null; stadtNeu(); return toast('Auf diesen Bildern wurden keine Umsätze erkannt.'); }
+    pm.lesen = { art:'foto', konto:k.id, datei:{ name:l.length === 1 ? 'Bildschirmfoto' : `${l.length} Bildschirmfotos` }, leer:r.leer, zeilen:r.zeilen.map(z => ({ ...z, an:!z.aus })) }; stadtNeu();
+  } catch (e) { toast(fehlerText(e)); } finally { los.ende(); }
+}
+const PM_GRUND = { vorzeichen:'rein oder raus?', tag:'Tag?', betrag:'Betrag?', name:'Name?', doppelt:'auf zwei Bildern', offen:'noch nicht gebucht' };
+function pmFotoAnsicht(k){ const l = pm.lesen, g = T().geld, an = l.zeilen.filter(x => x.an).length, gelb = l.zeilen.filter(x => x.unsicher).length;
+  return `<div class="karte pm-lesen" data-pm-lesen="foto" style="margin:8px 0"><b>${esc(l.datei.name)}</b> ${infoI('Gelesen wird auf deinem Gerät. Gelb ist nicht sicher gelesen, bitte ansehen. Ein Tipp auf + oder − tauscht rein und raus. Übernommen wird nur, was angehakt ist. Kommt später der Kontoauszug, zählt nichts doppelt.', 'foto')}${gelb ? ` <span class="marke2 m-arbeit">${gelb} prüfen</span>` : ''}${l.leer ? ` <small>${l.leer === 1 ? 'Ein Bild war' : `${l.leer} Bilder waren`} nicht zu lesen.</small>` : ''}
+    <div class="liste pm-vorschlag">${l.zeilen.map((x, i) => `<div class="zeile pm-foto ${x.unsicher ? 'pm-unsicher' : ''}"><input type="checkbox" class="haken" data-pm-zeile="${i}" ${x.an ? 'checked' : ''} aria-label="Übernehmen"><span class="mitte"><input class="feld" data-pm-text="${i}" value="${esc(x.textNeu ?? x.titel)}" aria-label="Name"><small>${!x.am || x.gruende.includes('tag') ? `<input type="date" class="feld" data-pm-tag="${i}" value="${esc(x.am)}" aria-label="Tag">` : tagText(x.am)}${x.gruende.length ? ` <b>${x.gruende.map(y => PM_GRUND[y]).join(' · ')}</b>` : x.zusatz ? ` · ${esc(x.zusatz.slice(0, 40))}` : ''}</small></span>
+      <button type="button" class="knopf hell pm-vz ${(x.rein ?? x.cent > 0) ? 'plus' : 'minus'}" data-a="pm-vz" data-i="${i}" aria-label="${(x.rein ?? x.cent > 0) ? 'Geld rein' : 'Geld raus'}, tauschen">${(x.rein ?? x.cent > 0) ? '+' : '−'}</button><input class="feld pm-betrag" data-pm-betrag="${i}" inputmode="decimal" value="${esc(x.betragNeu ?? (x.cent === null ? '' : g.euro(Math.abs(x.cent)).replace(/\s?€/, '')))}" aria-label="Betrag"></div>`).join('')}</div>
+    <div class="reihe" style="margin:0"><button class="knopf pm-knopf" style="flex:1" data-a="pm-uebernehmen" ${an ? '' : 'disabled'}>Übernehmen (${an})</button><button class="knopf hell" data-a="pm-lesen-zu">Abbrechen</button></div></div>`; }
+async function pmFotosUebernehmen(){ const l = pm.lesen, zeilen = []; for (const [i, x] of l.zeilen.entries()) { if (!x.an) continue; const c = x.betragNeu !== undefined ? H().cent(x.betragNeu) : x.cent === null ? null : Math.abs(x.cent), zeig = was => { document.querySelector(`[data-pm-${was}="${i}"]`)?.focus(); }; if (!(c > 0)) { zeig('betrag'); return toast(`„${x.textNeu ?? x.titel}“: bitte den Betrag eintragen.`); } if (!x.am) { zeig('tag'); return toast(`„${x.textNeu ?? x.titel}“: an welchem Tag?`); } if (x.am > H().heute()) { zeig('tag'); return toast('Der Tag liegt in der Zukunft.'); }
+    zeilen.push({ am:x.am, cent:(x.rein ?? x.cent > 0) ? c : -c, titel:(x.textNeu ?? x.titel).trim(), gelesen:x.titel }); }
+  await hbTun(() => H().fotosUebernehmen(l.konto, zeilen), r => { pm.lesen = null; return `${r.neu.length ? `${hbZahlWort(r.neu.length, 'Umsatz', 'Umsätze')} übernommen` : 'Nichts Neues'}${r.schon + r.gehoert ? `, ${r.schon + r.gehoert} ${r.schon + r.gehoert === 1 ? 'war' : 'waren'} schon da` : ''}.${r.fragen ? ` ${r.fragen === 1 ? 'Einer braucht' : `${r.fragen} brauchen`} noch eine Antwort.` : ''}`; }, r => r.neu.length ? [hbRueck(r.neu)] : []); }
 async function pmUebernehmen(){
+  if (pm.lesen?.art === 'foto') return pmFotosUebernehmen();
   const k = pm.konten.find(x => x.id === pm.konto), l = pm.lesen; if (!k || !l) return;
   const g = T().geld, zeilen = [];
   for (const [i, x] of l.zeilen.entries()) {
@@ -820,9 +837,10 @@ async function pmUebernehmen(){
 }
 document.addEventListener('click', ev => { const l = ev.target.closest && ev.target.closest('label[data-annehmen]'); if (l) $('pm-auszug').accept = l.dataset.annehmen; }, true);
 document.addEventListener('change', ev => { const t = ev.target;
-  if (t.id === 'pm-auszug' && t.files[0]) { const f = t.files[0]; t.value = ''; pmAuszugWahl(f); }
+  if (t.id === 'pm-auszug' && t.files[0]) { const l = [...t.files], bilder = l.filter(f => /^image\//.test(f.type)); t.value = ''; if (bilder.length === l.length) pmFotosWahl(l); else if (l.length > 1) toast('Bitte einen Kontoauszug nach dem anderen. Bildschirmfotos gehen mehrere auf einmal.'); else pmAuszugWahl(l[0]); }
   if (t.dataset.pmFeld && pm.lesen?.tabelle) { const e = pm.lesen.tabelle.einstellung; if (['datumsform', 'dezimal'].includes(t.dataset.pmFeld)) e[t.dataset.pmFeld] = t.value; else e.zuordnung[t.dataset.pmFeld] = +t.value; stadtNeu(); }
   if ((t.dataset.pmText || t.dataset.pmBetrag) && pm.lesen?.zeilen) pmZeileMerken(t);
+  if (t.dataset.pmTag && pm.lesen?.zeilen) { const x = pm.lesen.zeilen[+t.dataset.pmTag]; x.am = t.value; }
   if (t.dataset.pmZeile && pm.lesen?.zeilen) { pm.lesen.zeilen[+t.dataset.pmZeile].an = t.checked; const k = document.querySelector('[data-a="pm-uebernehmen"]'); if (k) { const n = pm.lesen.zeilen.filter(x => x.an).length; k.textContent = `Übernehmen (${n})`; k.disabled = !n; } }
 });
 /* Auszug aus einem PDF: was der Nutzer an einer Zeile berichtigt, steht gleich in pm.lesen (0.9.58) – sonst war es beim nächsten Zeichnen weg. */
@@ -1064,6 +1082,7 @@ const A = {
    try { await T().bank.kontoEntfernen(k.id); pm.konto = null; pm.kontoNeu = false; pm.lesen = null; await pmLaden(); toast('Konto herausgenommen.'); } catch (err) { toast(fehlerText(err)); } },
  'pm-lesen-zu': () => { pm.lesen = null; stadtNeu(); },
  'pm-tabelle-weiter': () => { const l = pm.lesen, r = T().bank.tabelleLesen(l.tabelle.eingabe, l.tabelle.einstellung); l.gelesen = r.gelesen; l.pruef = r.pruef; l.zeilen = r.gelesen.umsaetze.map(u => ({ ...u, an:true })); stadtNeu(); },
+ 'pm-vz': e => { const x = pm.lesen.zeilen[+e.dataset.i]; x.rein = !(x.rein ?? x.cent > 0); const y = document.querySelector('.pm-vorschlag')?.scrollTop || 0; stadtNeu(); const n = document.querySelector('.pm-vorschlag'); if (n) n.scrollTop = y; },
  'pm-uebernehmen': () => pmUebernehmen(),
  'pm-tabelle': () => {
    const zeilen = H().csv(hb.l, pm.monat); geben(new Blob(['\ufeff' + zeilen], {type:'text/csv'}), `portemonnaie-${pm.monat}.csv`).catch(err => toast(fehlerText(err))); },

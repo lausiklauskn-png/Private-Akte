@@ -179,6 +179,20 @@ export async function seitenWorte(datei: File, schritt?: (seite: number, von: nu
       const links = Math.min(0, ...worte.map((w) => w.x)); aus.push({ breite: Math.max(seite.getViewport({ scale: 1 }).width, ...worte.map((w) => w.x + w.b - links)), worte }); }
     return aus; } finally { await pdf.destroy(); }
 }
+/** Ein Bildschirmfoto (0.9.92): groß genug gezeichnet, dunkle Ansichten umgekehrt, auch hellgraue Schrift schwarz. Nicht geputzt wie ein Blatt Papier. Ein „-“ für sich allein bleibt dabei: es ist das Vorzeichen. */
+export async function schirmWorte(datei: File): Promise<{ breite: number; worte: LageWort[]; /** die rechte Spalte noch einmal, größer: ein verlorenes Komma oder Minus fällt so auf */ rechts: LageWort[] }> {
+  const bild = await createImageBitmap(datei), f = Math.min(3, Math.max(1, 1700 / bild.width), 9000 / bild.height), c = document.createElement("canvas"); c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
+  const t = c.getContext("2d", { willReadFrequently: true })!; t.imageSmoothingQuality = "high"; t.drawImage(bild, 0, 0, c.width, c.height); bild.close();
+  const d = t.getImageData(0, 0, c.width, c.height), p = d.data, grau = new Uint8Array(c.width * c.height); for (let i = 0; i < grau.length; i++) grau[i] = (p[i * 4] * 299 + p[i * 4 + 1] * 587 + p[i * 4 + 2] * 114) / 1000;
+  // Je Streifen für sich: eine App kann oben dunkel und darunter hell sein. Der häufigste Ton ist der Grund, alles andere wird dunkel
+  const H = Math.max(40, Math.round(c.width / 24)); for (let y0 = 0; y0 < c.height; y0 += H) { const y1 = Math.min(c.height, y0 + H), z = new Uint32Array(32); for (let i = y0 * c.width; i < y1 * c.width; i++) z[grau[i] >> 3]++; const grund = z.indexOf(Math.max(...z)) * 8 + 4;
+    for (let i = y0 * c.width; i < y1 * c.width; i++) { const v = 255 - Math.min(255, Math.max(0, Math.abs(grau[i] - grund) - 14) * (grund < 110 ? 2 : 2.2)); p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v; p[i * 4 + 3] = 255; } }
+  t.putImageData(d, 0, 0); const breite = c.width, ab = Math.round(breite * 0.6), g = Math.min(1.5, 9000 / c.height), k = document.createElement("canvas"); k.width = Math.round((breite - ab) * g); k.height = Math.round(c.height * g); const kt = k.getContext("2d")!; kt.imageSmoothingQuality = "high"; kt.drawImage(c, ab, 0, breite - ab, c.height, 0, 0, k.width, k.height);
+  const lies = async (von: HTMLCanvasElement, f2: number, dx: number) => { const r = await mitFrist(von, "deu", {}, { blocks: true, text: false }), worte: LageWort[] = [];
+    for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) for (const w of li.words || []) { const s = String(w.text || "").trim(); if (!s || (!/^[+\-−–€]+$/.test(s) && (!/[\p{L}\p{N}]/u.test(s) || (w.confidence != null && w.confidence < 20)))) continue; worte.push({ t: s, x: w.bbox.x0 / f2 + dx, y: w.bbox.y0 / f2, b: (w.bbox.x1 - w.bbox.x0) / f2, h: (w.bbox.y1 - w.bbox.y0) / f2 }); }
+    von.width = von.height = 0; return worte; };
+  const worte = await lies(c, 1, 0), rechts = (globalThis as { __schirmEinmalAlt?: boolean }).__schirmEinmalAlt /* nur Gegenprobe */ ? [] : await lies(k, g, ab).catch(() => []); return { breite, worte, rechts };
+}
 const BON_SEITEN = 3, BON_KANTE = 4000;
 /** Ein Bon als Foto oder Scan: gerade gezogen und geputzt gelesen (src/bon-bild.ts). Mehrere Lesungen derselben Seite, wenn die erste nicht aufging; bei mehreren Seiten eine Lesung aus allen. */
 export async function bonTexte(datei: File, fertig: (t: string) => boolean): Promise<string[]> {

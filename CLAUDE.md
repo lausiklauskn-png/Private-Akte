@@ -260,6 +260,20 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - Probe `familientermine-0991` 43 (sechs Browser, echter Briefkasten, alles über die Oberfläche; Teil b: „Ja“ fürs ganze Portemonnaie, Wechsel der Gruppe, nachträglich privat, „Akte leeren“; GEGEN=1…4 → rot), Fotos `docs/vorschau/familientermine-0991/`. Kein Gerät, nicht der echte Server.
 - **Mit der echten Familienakte zusammen:** `tests/beide-akten-0991.cjs`, von Hand (Anleitung im Kopf der Datei, die Familienakte muss gebaut sein), beide Apps an einem Briefkasten: QR-Code, Termin, Antwort, Ändern, Zurücknehmen in beide Richtungen, später Dazugekommene (23 grün am 02.01.2027). Bei jeder Änderung am Kern der Familientermine noch einmal laufen lassen.
 
+## Umsätze aus Bildschirmfotos der Bank-App (02.01.2027, HS-GELD; Klaus 24.12.2026: Einnahmen und Ausgaben des Monats als Bildschirmfoto, „Texterkennung drüber laufen lassen“) – für 0.9.92 (Code 182)
+
+- **Weg:** Portemonnaie › ☰ › Konto › „Kontoauszug oder Bildschirmfoto“, mehrere Bilder auf einmal. Je Umsatz eine Zeile zum Ansehen und Ändern (Name, +/−, Betrag, Tag wo er fehlt), gebucht wird erst mit „Übernehmen“, mit „Rückgängig“. Gelesen auf dem Gerät, die Bilder kommen nicht in die Akte.
+- **Aufteilung:** `src/haushalt/schirm.ts` rechnet (Tag als Überschrift oder unter dem Namen, Tagessummen, „Vorgemerkt“, überlappende Bilder), `schirmWorte` in `src/text-lesen.ts` liest jedes Bild zweimal (die rechte Spalte noch einmal größer), `fotosUebernehmen` in `src/haushalt.ts` schreibt.
+- **⛔ Regeln:** Es gibt keinen Endsaldo zum Gegenrechnen, darum ist alles ein Vorschlag. Sagen zwei Lesungen Verschiedenes, fehlt ein Vorzeichen oder der Tag, ist die Zeile gelb mit Grund; ein Name ohne lesbaren Betrag bleibt als leere Zeile stehen, nie still weg. Noch nicht Gebuchtes ist ab Werk nicht angehakt.
+  Übernommenes ist **vorgemerkt**, kein Auszug: ein späterer Kontoauszug hängt sich daran. Dasselbe Bild noch einmal bringt nichts doppelt (`fotoTag` merkt den Tag der Bank an einem schon eingetragenen Einkauf). Zwei gleiche Einkäufe auf einem Bild bleiben zwei.
+- Gemessen an selbst gezeichneten Bank-Apps (vier Bauarten, hell und dunkel): 86 von 88 Beträgen richtig, die anderen gelb, still falsch keiner; rund 1 bis 3 s je Bild hier. **Keine echte Bank-App, kein Gerät.**
+- Probe `bildschirmfoto-0992` 23 (GEGEN=1…3 → rot), Fotos `docs/vorschau/bildschirmfoto-0992/`.
+
+## Video-Handbuch Fassung 3 (02.01.2027, HS-GELD; Baustein von HS-WPP 2) – für 0.9.92
+
+- Ein Tipp auf die Kamera spielt sofort das wichtigste Kapitel der Seite (das erste der Liste in `video-handbuch.js`), alle Kapitel stehen im Fenster. Baustein `vendor/video/` @ Workflow PDF Pro `49e5a17c`, byte-gleich. Datenschutzsatz angepasst (kein zweiter Tipp mehr).
+- **⛔ Am Handy setzt der Baustein das Fenster ganz nach oben, auf das × der Fenster darunter.** Die Akte rückt es darum unter oder über das × (`platz` in `video-handbuch.js`, `--pa-video-oben`, `--pa-video-hoch` in `app.css`). Probe `video-handbuch-0989` 58 prüft es an jedem Ort.
+
 ## 0.9.91 (02.01.2027, HS-GELD) – Fassung 0.9.91 (Code 181), PR #320, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.91.md`, nicht erneut ausgeben; nächste 0.9.92 – Code 182. Alles, was „für 0.9.91“ heißt, ist damit draußen.
 
 ## 0.9.90 (02.01.2027, HS-GELD) – Fassung 0.9.90 (Code 180), PR #318, **veröffentlicht 02.01.2027** Android und Windows, ausgelöst von HS-WPP 2, Nachweis `docs/VEROEFFENTLICHUNG-0.9.90.md`, nicht erneut ausgeben; nächste 0.9.91 – Code 181. Alles, was „für 0.9.90“ heißt, ist damit draußen.

@@ -24,6 +24,7 @@ export const BONS_DB = "PrivateAkteBons1";
 /** Zuletzt vergebene Nummer eines gemerkten Fotos: zwei auf einmal gewählte bekamen bis 0.9.80 selten (1 von 1000) dieselbe, das zweite überschrieb das erste. `add` überschreibt nie, auch nicht aus einem zweiten Fenster. */
 let bonNr = 0;
 import { meldungLesen, nochmal, zurMeldung, type Roh } from "./haushalt/meldung.ts";
+import { gleicherName } from "./haushalt/schirm.ts";
 import { bonMitCode, codeLesen } from "./haushalt/code.ts";
 import { merken as heftMerken, mischen, zwillinge, type Heft } from "./haushalt/gleich.ts";
 import { aendertHier, anwenden, buchAufheben, buchBild, buchHolen, flachAus, gidFehlt, gidSetzen, neuanfangZurueck, neueGid, registerFremd, spurFehlt, spurVon, type Vorher } from "./haushalt/gleich-akte.ts";
@@ -328,6 +329,23 @@ export function haushaltBauen(o: { sperre: <T>(v: () => Promise<T>) => Promise<T
           if (x.saldoStimmt !== false && bis <= heuteTag() && (!a.length || bis >= a[a.length - 1].am) && !a.some((y) => y.auszug && y.am === bis && y.cent === x.saldoEndeCent)) a.push({ cent: x.saldoEndeCent, am: bis, zeit: jetzt, auszug: true }); }
         return { neu: neuNr.length, schon: umsaetze.length - neuNr.length, bestaetigt, fragen, auszug, drin: x.saldoEndeCent == null ? drin : 0 };
       });
+    },
+    /** Umsätze von Bildschirmfotos (0.9.92), nur was jemand angehakt hat. Kein Auszug: sie bleiben vorgemerkt, ein späterer Kontoauszug hängt sich an sie wie an alles andere.
+     *  Schon da ist, was an diesem Tag mit diesem Betrag unter diesem Namen steht; gezählt, zwei gleiche bleiben zwei. Was nur ähnlich ist, wird gefragt. */
+    async fotosUebernehmen(konto: string, l: Array<{ am: string; cent: number; titel: string; /** wie es auf dem Bild stand, falls jemand den Namen geändert hat */ gelesen?: string }>): Promise<{ neu: string[]; schon: number; gehoert: number; fragen: number; drin: number }> {
+      return schreiben("Umsätze von Bildschirmfotos", (h) => { const { akte, buch, jetzt, neu, satz, buchungen } = h, alle = buchungen(), aus = { neu: [] as string[], schon: 0, gehoert: 0, fragen: 0, drin: 0 }; void jetzt;
+        const frei = new Set(alle.filter((b) => b.wo === konto).map((b) => b.id)), von = new Map(alle.map((b) => [b.id, b])), name = (b: Buchung) => [b.titel, b.gegen, String(satz(b.id).data.bankText || "")];
+        const rest = (globalThis as { __schirmSchonAlt?: boolean }).__schirmSchonAlt /* nur Gegenprobe */ ? l : l.filter((x) => { for (const id of frei) { const b = von.get(id)!; if (b.cent === x.cent && (b.am === x.am || b.gebucht === x.am || satz(id).data.fotoTag === x.am) && name(b).some((n) => n && (gleicherName(n, x.titel) || gleicherName(n, x.gelesen || x.titel)))) { frei.delete(id); aus.schon++; return false; } } return true; });
+        const zeilen = rest.map((x) => ({ am: x.am, cent: x.cent, titel: x.titel, gegen: x.gelesen || x.titel, umbuchung: x.cent < 0 && BAR_WORT.test(`${x.gelesen || ""} ${x.titel}`) })), tage = zeilen.map((z) => z.am).sort(), bis = tage[tage.length - 1] || heuteTag();
+        const offen = [...alle.filter((b) => frei.has(b.id) && b.stand !== "bestaetigt" && !b.auszug && !satz(b.id).data.foto), ...erzeugen(buch.regelmaessig.filter((r) => r.wo === konto), alle, new Set(buch.weg), tagPlus(bis > heuteTag() ? bis : heuteTag(), 10))], paare = new Map(abgleichen(zeilen, offen).map((p) => [p.umsatz, p]));
+        zeilen.forEach((u, i) => { const p = paare.get(i), b = p && offen.find((y) => y.id === p.buchung);
+          if (p?.sicher && b && !b.erzeugt) { const d = satz(b.id).data; d.foto = 1; d.fotoTag = u.am; /* Tag, den die Bank zeigt: daran erkennt ihn dasselbe Bild beim nächsten Mal */ if (!d.gegen) d.gegen = text(u.gegen, 120); aus.gehoert++; return; } // der Bon oder die Mitteilung stand schon da
+          const a = (buch.anker[konto] || []).filter((y) => y.am === u.am).pop(), drin = a && !a.auszug ? { eingang: new Date(Date.parse(a.zeit) - 1).toISOString() } : {}; if (a && !a.auszug) aus.drin++; // vom Tag des eingegebenen Stands: steckt schon darin, wie beim Auszug
+          const e = { wo: konto, cent: u.cent, titel: u.titel || (u.cent > 0 ? "Gutschrift" : "Ausgabe"), gegen: u.gegen, am: u.am, stand: "vorgemerkt" as const, umbuchung: u.umbuchung }, regel = p?.sicher && b?.erzeugt ? b.regel : regelZu(h, e);
+          const r = neu("payment", { ...zahlung({ ...e, regel, ...(p?.sicher && b?.fach ? { fach: b.fach } : {}) }), foto: 1, ...drin, ...(p && !p.sicher && b ? { vielleicht: b.id } : {}) }, "Portemonnaie"); aus.neu.push(r.id); if (p && !p.sicher) aus.fragen++;
+          if (u.umbuchung && buch.anker[BAR]?.length) { const paar = crypto.randomUUID(); r.data.paar = paar; const da = akte.records.find((y) => y.recordType === "payment" && lebt(y) && y.data.portemonnaie && y.data.vomKonto && !y.data.paar && y.data.richtung === "rein" && y.data.amountCents === -u.cent && Math.abs(tageZwischen(String(y.data.am), u.am)) <= 4);
+            if (da) satz(da.id).data.paar = paar; else aus.neu.push(neu("payment", zahlung({ wo: BAR, cent: -u.cent, titel: "Geld abgehoben", am: u.am, umbuchung: true, paar }), "Portemonnaie").id); } }); // wie beim Auszug: das Bargeld bekommt seine Hälfte
+        return aus; });
     },
     /** „Gehört das zusammen?“ – Ja: eine Buchung (die vom Auszug bleibt, Bon und Fach wandern mit). Nein: beide bleiben. */
     zusammen: (id: string, andere: string, ja: boolean) => schreiben(ja ? "Zwei Buchungen zusammengeführt" : "Zwei verschiedene Buchungen", ({ akte, satz, verknuepfen }) => {

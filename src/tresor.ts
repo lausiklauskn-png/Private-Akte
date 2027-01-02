@@ -49,7 +49,8 @@ import type { Pseudonymisierer } from "../klone/datei-organizer/lib/maske/ki-auf
 import { mitNamensTeilen } from "../klone/datei-organizer/lib/maske/maske.ts";
 import { interpretFamilySearchQuery, hasFamilySearchContent, scoreFamilySearchText, suchtexteErwartet, normalizeFamilySearch } from "../klone/familienakte/lib/family-search.ts";
 import { pdfLib } from "./steuer.ts";
-import { bonAnsicht, bonTeile, bonTexte, fotoKleiner, pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
+import { schirmWorte, bonAnsicht, bonTeile, bonTexte, fotoKleiner, pdfZeilen, qrCodes, seitenWorte, textLesen, textGemerkt, textMerken, istBild, istPdf, leseLage, leseLageSetzen, pdfSeitenText, LESE_SPRACHEN, type LeseSprache } from "./text-lesen.ts";
+import { aufnahmeTag, schirmeVerbinden, schirmLesen, type SchirmUmsatz } from "./haushalt/schirm.ts";
 import { loadPdfJs } from "./pdf-ersatz.ts";
 import { ampelMitGeraeten } from "../klone/familienakte/lib/sicherung-geraete.ts";
 import { fingerabdruck as aktenStand, fehlenSatz, ruhigGenug, sicherungsAmpel, type Letzte } from "../klone/familienakte/lib/zweiter-ort.ts";
@@ -1689,6 +1690,12 @@ const bank = {
     if (g.format === "MT940" || g.format === "CAMT") return { art: "auszug", gelesen: g, pruef: pruefeBankauszug(g) };
     if (istCsvText(text)) return tabelle(text);
     return { art: "leer" };
+  },
+  /** Bildschirmfotos der Bank-App (0.9.92): nur ein Vorschlag, gelesen auf dem Gerät. Ein Bild, das sich nicht lesen lässt, hält die anderen nicht auf. */
+  async fotosLesen(dateien: File[], schritt?: (nr: number, von: number) => void): Promise<{ zeilen: SchirmUmsatz[]; leer: number }> {
+    const jetzt = new Date(), heute = `${jetzt.getFullYear()}-${String(jetzt.getMonth() + 1).padStart(2, "0")}-${String(jetzt.getDate()).padStart(2, "0")}`, bilder: SchirmUmsatz[][] = []; let leer = 0;
+    for (const [i, f] of dateien.entries()) { schritt?.(i + 1, dateien.length); const l = await schirmWorte(f).then((b) => schirmLesen({ ...b, ...aufnahmeTag(f.name, f.lastModified, heute) })).catch(() => []); if (l.length) bilder.push(l); else leer++; }
+    return { zeilen: schirmeVerbinden(bilder), leer };
   },
   tabelleLesen(eingabe: string | string[][], einstellung: Record<string, unknown>) {
     const g = leseBankCsv(eingabe, einstellung) as Gelesen & { fehler: string[]; uebersprungen: unknown[] };
