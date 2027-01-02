@@ -373,7 +373,7 @@ jobs:
           node tests/seiten-0972.cjs || s=1
           node tests/gegenprobe.mjs seiten-0972 1 2 3 4 5 6 7 8 9 10 11 12 || s=1
           exit $s
-      - name: Kalender holen (0.9.62; seit 0.9.72 im Lauf), Schrift in jedem Zustand lesbar, Sicherung beim Verlassen (0.9.81), Proben und Gegenproben
+      - name: Kalender holen (0.9.62; seit 0.9.72 im Lauf), Schrift in jedem Zustand lesbar, Sicherung beim Verlassen (0.9.81), wie oft von selbst (0.9.92), Proben und Gegenproben
         if: matrix.teil == 'kalender'
         run: |
           s=0
@@ -387,6 +387,8 @@ jobs:
           node tests/fortsetzen-0985.cjs || s=1
           node tests/gegenprobe.mjs fortsetzen-0985 1 2 || s=1
           node tests/gegenprobe.mjs sicherung-weg-0981 1 2 3 4 || s=1
+          node tests/abstand-0992.cjs || s=1
+          node tests/gegenprobe.mjs abstand-0992 1 2 3 4 || s=1
           exit $s
       - name: Ablegen, Startseite, Suche (0.9.70), Proben und Gegenproben
         if: matrix.teil == 'ablegen'

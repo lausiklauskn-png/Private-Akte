@@ -835,7 +835,7 @@ body.ordnet{user-select:none;-webkit-user-select:none;touch-action:none}
 .sich-ampel{margin:0 0 8px;font-weight:600;font-size:.9375rem}
 .sich-ampel.s-gut{color:var(--teal)}.sich-ampel.s-rot{color:var(--red)}.sich-ampel.s-hinweis,.sich-ampel.s-leer{color:var(--amber)}
 .sich-orte{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:.84375rem}
-.sich-orte dt{color:var(--muted)}.sich-orte dd{margin:0;overflow-wrap:anywhere}
+#sich-abstand{width:auto;max-width:100%;padding:4px 8px;font-size:.84375rem}.sich-orte dt{color:var(--muted)}.sich-orte dd{margin:0;overflow-wrap:anywhere}
 .sich-mehr{margin-top:12px}.sich-mehr>summary{cursor:pointer;color:var(--muted);font-size:.84375rem;padding:6px 0}
 .knopf.beheben{outline:3px solid var(--amber);outline-offset:2px}
 .beheben-satz{font-size:.8125rem;color:var(--amber);align-self:center}

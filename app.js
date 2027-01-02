@@ -2140,6 +2140,11 @@ function sichAmpel(){
 }
 /* Wo liegt die Sicherung (0.9.70)? Datenträger zuerst, wie Android ihn nennt („Extreme SSD · Sicherung“); Windows den Pfad, der Browser verrät nur den Ordner. */
 const sichWo = k => k ? k.wo || (/^[A-Za-z]:[\\/]/.test(k.ort || '') ? k.ort : k.name) : '';
+/* Wie oft von selbst (0.9.92, Klaus: jeden Tag bis nur von Hand, ab Werk alle 3 Tage). Regeln und Wörter aus der Familienakte. */
+const ABSTAND_INFO = () => { const K = T().kopie, rot = [...new Set(K.abstaende.map(a => a.rot).filter(Boolean))].map(t => `nach ${t} Tagen (${K.abstaende.filter(a => a.rot === t).map(a => a.text).join(', ')})`).join(', ');
+  return `Gesichert wird nur, wenn sich etwas geändert hat, und nicht beim Öffnen, sondern wenn du die App verlässt. Kommen ${K.vieleNeu} oder mehr Unterlagen neu dazu, sichert sie gleich. Hat es nicht geklappt, versucht sie es spätestens am nächsten Tag wieder. Erst wird die neue Sicherung geschrieben und geprüft, dann die alte gelöscht. Rot wird es ${rot}. „Nur von Hand“: die App beginnt nie von selbst und erinnert nach ${K.handTage} Tagen ruhig daran. „Jetzt sichern“ geht immer.`; };
+function abstandZeile(k){ const K = T().kopie, ab = K.naechste(k); return `<dt><label for="sich-abstand">Von selbst sichern</label></dt><dd data-sich-abstand="${esc(k.abstand)}"><select class="feld" id="sich-abstand" ${sichLauf.an ? 'disabled' : ''}>${K.abstaende.map(a => `<option value="${a.wert}" ${a.wert === k.abstand ? 'selected' : ''}>${esc(a.text)}</option>`).join('')}</select>${ab ? ` <small data-sich-naechste>nächste ab ${new Date(ab).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' })}</small>` : ''}${infoI(ABSTAND_INFO(), 'abstand')}</dd>`; }
+document.addEventListener('change', async e => { if (e.target.id !== 'sich-abstand') return; try { await T().kopie.abstandSetzen(e.target.value); } catch (err) { toast(`Die Wahl konnte nicht gespeichert werden. ${fehlerText(err)}`); } await kopieLaden(); einrNeu(); sichKarteNeu(); if (sichAmpel().stufe !== 'rot') kopieMeldung(null); });
 function fSicherung(beheben){
   const kann = T() && T().sicherung.ordnerWaehlbar(), n = (echt.liste || []).length, app = !!paTresor() || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const k = sich.kopie, am = sichAmpel(), l = letzterExport(), ziel = beheben ? am.ziel : '';
@@ -2152,7 +2157,7 @@ function fSicherung(beheben){
    <section class="sich-karte" id="kopie" data-sich-karte data-stufe="${am.stufe}">
     <p class="sich-ampel s-${am.stufe}" data-sich-ampel role="status">${esc(am.satz)}</p>
     <dl class="sich-orte"><dt>Hier arbeitest du</dt><dd data-sich-hier>${app ? 'in der App auf diesem Gerät' : 'im Browser auf diesem Gerät'} · ${n} ${n===1?'Unterlage':'Unterlagen'}${infoI('Schalte am Gerät eine Bildschirmsperre mit PIN ein. Die Unterlagen liegen auf dem Gerät ohne eigenes Passwort der App.', 'sperre')}</dd>
-     <dt>Hierhin wird gesichert</dt><dd><span data-sich-dort>${sich.unlesbar ? 'gerade nicht lesbar' : k ? esc(sichWo(k)) : 'noch kein Speicher gewählt'}</span>${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort; die App sichert von selbst, wenn sich etwas geändert hat und du sie verlässt. Beim Öffnen beginnt nichts. Wischst du sie ganz weg, bricht die Sicherung ab und beginnt später neu; die alte bleibt.', 'kopie')}</dd></dl>
+     <dt>Hierhin wird gesichert</dt><dd><span data-sich-dort>${sich.unlesbar ? 'gerade nicht lesbar' : k ? esc(sichWo(k)) : 'noch kein Speicher gewählt'}</span>${infoI(KOPIE_WOHIN + ' Verschlüsselt mit deinem Passwort. Wischst du die App während einer Sicherung ganz weg, bricht sie ab; die alte bleibt.', 'kopie')}</dd>${k && !sich.unlesbar ? abstandZeile(k) : ''}</dl>
     ${am.ziel === 'fehlen' ? `<p class="sich-geraet" data-sich-fehlen>${SICH_FEHLEN}</p>` : ''}
     ${knoepfe}
     ${k && am.stufe !== 'gut' && k.geraet && k.geraet.ok ? `<p class="sich-geraet" data-sich-geraet>Auf dem Gerät liegt eine Kopie vom ${uhr(k.geraet.zeit)}. ${GERAET_NUR}</p>` : ''}
@@ -2221,7 +2226,7 @@ A['br-ein'] = async () => { if (br.dabei) return; br.dabei = true; brNeu(); awai
 document.addEventListener('submit', ev => { if (ev.target.dataset.form !== 'br-code') return; ev.preventDefault(); void brEin(ev.target.c.value); });
 document.addEventListener('change', async ev => { if (ev.target.matches?.('[data-br-mobil]')) { B().mobilSetzen(ev.target.checked); return brTun(() => B().jetzt(false, true)); } if (!ev.target.matches?.('[data-br-an]')) return; const an = ev.target.checked; if (an && !await PAFrage('Auch Briefe und Dokumente?', BR_JEDER)) return brNeu(); await brTun(() => B().schalten(an)); });
 /* Wann nachgesehen wird: kurz nach dem Öffnen, beim Zurückkommen, wenn das Netz da ist, 15 Sekunden nach einer Änderung, sonst alle zwei Minuten. Ist nichts neu, ist es ein einziger kleiner Aufruf. */
-const brRunde = () => { if (B() && !document.hidden) void B().jetzt().catch(() => { /* der Grund steht in der Karte */ }); }; let brUhr = 0; const brBald = () => { clearTimeout(brUhr); brUhr = setTimeout(brRunde, 15000); };
+const brRunde = () => { if (B() && !document.hidden && !br.leert) void B().jetzt().catch(() => { /* der Grund steht in der Karte */ }); }; let brUhr = 0; const brBald = () => { clearTimeout(brUhr); brUhr = setTimeout(brRunde, 15000); };
 function brStarten(){ if (!B() || br.an) return; br.an = true; void brLesen(); B().beiAenderung(() => { void brLesen(); }); addEventListener('privateakte:abgeglichen', () => { if ($('briefe-karte')) void brLesen(); }); setTimeout(brRunde, 6000); setInterval(brRunde, 120000); document.addEventListener('visibilitychange', brRunde); addEventListener('online', brRunde);
   addEventListener('privateakte:gesichert-dort', () => { void kopieLaden().then(() => { einrNeu(); einstNeu(); if (!br.form) sichKarteNeu(); if (sichAmpel().stufe !== 'rot') kopieMeldung(null); }); }); /* ein anderes Gerät hat gesichert: hier wird nicht mehr gemahnt */
   /* Familientermine (src/familie.ts): gerechnet und geschickt wird hier, gezeigt im Kalender */
@@ -2276,7 +2281,7 @@ async function kopieLaden(){ try { const k = T() && T().kopie ? await T().kopie.
         k.wo = [platte, ordner].filter(Boolean).join(' · '); k.stand = z.stand || ''; } catch { /* dann der Ordnername */ } } sich.kopie = k; sich.unlesbar = false; } catch { sich.kopie = null; sich.unlesbar = true; } }
 /* Sichern mit sichtbarem Stand (0.9.70, Gerätetest 25.12.2026: „Sicherung läuft …“ verschwand nach fünf Sekunden, danach war nicht zu sehen, ob und wohin gesichert wird, und erst nach fünf Minuten kam „nicht eingesteckt“).
    Eine Zeile, die mitgeht: in der Karte „Tresor & Sicherung“, sonst in der Schlussmeldung, sonst unten. Sie bleibt, bis man sie schließt oder neu gesichert wird. */
-const SICHERN_AB = 20, sichLauf = { an:false, uhr:0, seit:0, lage:null, html:'', stand:'' };
+const sichViele = k => !!(k && k.seit && T().kopie.gleich(k.abstand, k.seit.neu)) /* 20 neue: gleich sichern, nicht bei „nur von Hand“ */, sichLauf = { an:false, uhr:0, seit:0, lage:null, html:'', stand:'' };
 const sichWirt = () => document.querySelector('.tresorfenster [data-sich-karte]') || document.querySelector('#fensterort [data-sich-platz]') || $('ord-fertig');
 function sichZeile(html, stand){ sichLauf.html = html; sichLauf.stand = stand || ''; let m = $('sich-lauf'); const inKarte = document.querySelector('.tresorfenster [data-sich-karte]'), k = sich.kopie; if (!html || (inKarte && stand === 'offen' && k && k.stand && k.stand !== 'da')) { if (m) m.remove(); return; } /* in der Karte steht derselbe Grund schon oben */
   if (!m) { m = document.createElement('div'); m.id = 'sich-lauf'; m.setAttribute('role', 'status'); } const wirt = sichWirt(); if (m.parentNode !== (wirt || document.body)) (wirt || document.body).append(m);
@@ -2320,7 +2325,7 @@ function sichFertig(s, wo){ const w = `um ${uhrzeit(Date.now())} auf „${esc(wo
 const sichWarum = (z, k, platte) => z.ausgefallen ? `Die Verbindung zu „${platte}“ ist während der Sicherung abgebrochen. Bitte neu einstecken.${z.weiter ? ' Es geht dort weiter, wo sie stehen blieb.' : ''}` : z.nichtErreichbar ? sichGrund(k, platte) : z.grund || 'Der Speicher hat nicht geantwortet.';
 const sichGrund = (k, platte) => k.stand === 'ordner_fehlt' ? `Den Ordner auf „${platte}“ gibt es nicht mehr.` : k.stand === 'freigabe_fehlt' ? `Android erlaubt den Ordner auf „${platte}“ nicht mehr.` : k.stand === 'speicher_fehlt' ? `„${platte}“ ist nicht eingesteckt.` : `„${platte}“ lässt sich gerade nicht lesen.`;
 /* Nach einem großen Ablegen: ab 20 ungesicherten Unterlagen sichert die Akte gleich, nur an das schon gewählte Ziel und ohne Rückfrage. Ist es nicht da, sagt sie es und schreibt nichts. */
-async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie, n = k && k.seit ? k.seit.neu : 0; einrNeu(); if (!k || n < SICHERN_AB || sichLauf.an) return;
+async function sichernNachAblegen(){ if (!T() || !T().kopie) return; await kopieLaden(); const k = sich.kopie; einrNeu(); if (!sichViele(k) || sichLauf.an) return;
   if (!await selbstErlaubt()) return sichZeile(`<span><b>Noch nicht gesichert.</b> Die letzte Sicherung wurde unterbrochen.</span> <button class="knopf hell klein" data-a="kopie-jetzt" data-sich-nochmal>Jetzt sichern</button>`, 'offen');
   if (!await sichZielDa()) return sichZeile(`<span><b>Noch nicht gesichert.</b> ${esc(sichGrund(k, sichWo(k).split(' · ')[0]))} ${!k.stand || k.stand === 'speicher_fehlt' ? 'Die Akte holt es nach, sobald der Speicher wieder da ist und die App offen ist.' : '„Tresor & Sicherung“ zeigt, wie es weitergeht.'}</span>`, 'offen');
   await sichernZeigen().catch(() => { /* steht in der Zeile */ }); }
@@ -2332,10 +2337,10 @@ const sichRuhe = { eingabe:Date.now(), gesehen:0, fehlte:false, davor:false };
 function sichHoeren(w){ let d; try { d = w.document; if (!d || d.__paHoert) return; d.__paHoert = true; } catch { return; } // fremde Adresse
   for (const e of ['pointerdown', 'keydown', 'wheel', 'touchmove']) d.addEventListener(e, () => { sichRuhe.eingabe = Date.now(); if (e === 'pointerdown' || e === 'keydown') sichRuhe.davor = false; }, {passive:true, capture:true});
   d.addEventListener('click', e => { const z = e.target; if (z && z.matches && z.matches('input[type=file]')) sichRuhe.davor = true; }, true); for (const e of ['change', 'cancel']) d.addEventListener(e, () => { sichRuhe.davor = false; }, true); }
-const sichFrei = () => !!(T() && T().kopie && sich.kopie && rettungFrei() && !echt.laeuft && !ord.laeuft && !sichLauf.an);
+const sichFrei = () => !!(T() && T().kopie && sich.kopie && sich.kopie.abstand !== 'hand' && rettungFrei() && !echt.laeuft && !ord.laeuft && !sichLauf.an);
 async function sichernBeimVerlassen(){ if (!sichFrei() || sichRuhe.davor || (T().kopie.fensterOffen && T().kopie.fensterOffen())) return; await sichernZeigen(true, true).catch(() => { /* steht in der Zeile */ }); }
 /* Jede Minute, solange die App offen ist. Fehlte der Speicher in dieser Sitzung und ist er jetzt da, wurde er eben eingesteckt. War er beim Öffnen schon da, wartet es bis zum Verlassen. */
-async function sichernNachholen(){ if (document.hidden || !sichFrei() || !T().kopie.erreichbar) return; const k = sich.kopie, s1 = k.seit, viele = !!s1 && s1.geaendert && s1.neu >= SICHERN_AB, offen = !!s1 && s1.geaendert && ((k.letzte && !k.letzte.ok && k.letzte.nichtErreichbar) || viele);
+async function sichernNachholen(){ if (document.hidden || !sichFrei() || !T().kopie.erreichbar) return; const k = sich.kopie, s1 = k.seit, viele = !!s1 && s1.geaendert && sichViele(k), offen = !!s1 && s1.geaendert && ((k.letzte && !k.letzte.ok && k.letzte.nichtErreichbar) || viele);
   if (offen) { const da = await T().kopie.erreichbar(), eben = da && sichRuhe.fehlte; sichRuhe.fehlte = !da; if (eben) { if (await selbstErlaubt()) await sichernZeigen().catch(() => { /* steht in der Zeile */ }); return; } if (!da) return; } else sichRuhe.fehlte = false;
   if (!T().kopie.ruhig || !T().kopie.ruhig(sichRuhe.eingabe) || !T().kopie.ruhig(sichRuhe.gesehen)) return; sichRuhe.gesehen = Date.now(); if (viele && !await selbstErlaubt()) return; await sichernZeigen(!viele).catch(() => { /* steht in der Zeile */ }); }
 sichHoeren(window);
@@ -2413,11 +2418,11 @@ function einrSchritte(){
   if (paTresor()) { const z = (tz.zustand || {}).status; liste.push({id:'tresor', t: z === 'gesperrt' ? 'Tresor entsperren' : 'Tresor', a:'einr-tresor', pflicht:true, st: z === 'offen' ? 'gruen' : 'rot'}); }
   // P11: rot nur, wenn kein Backup der letzten 30 Tage da ist UND sich seitdem etwas geändert hat; „Nein, heute nicht“ = für diese Sitzung grün.
   // 0.9.37: Backup und Auto-Backup sind eine Sicherung – läuft sie (Ampel gut oder nur „nicht eingesteckt“), braucht es kein einzelnes Backup.
-  const am = sichAmpel(), laeuft = !!sich.kopie && am.stufe !== 'rot', dort = am.stufe === 'rot' ? null : sichDort() /* fehlt etwas oder ist etwas beschädigt, beruhigt keine Pille */, noetig = kann && !laeuft && !dort && backupNoetig();
+  const am = sichAmpel(), laeuft = !!sich.kopie && am.stufe !== 'rot', lange = laeuft && sich.kopie.abstand === 'hand' && !!(sich.kopie.seit && sich.kopie.seit.geaendert) && !!sich.kopie.letzteGelungen && Date.now() - Date.parse(sich.kopie.letzteGelungen.zeit) >= T().kopie.handTage * 864e5 /* nur von Hand und lange nichts: die Pille erinnert */, dort = am.stufe === 'rot' ? null : sichDort() /* fehlt etwas oder ist etwas beschädigt, beruhigt keine Pille */, noetig = kann && !dort && (lange || !laeuft && backupNoetig());
   liste.push({id:'backup', t:'Backup', a: sich.kopie ? 'einr-kopie' : 'sich-export', pflicht:true, st: !kann ? 'grau' : noetig ? 'rot' : 'gruen', heuteNicht: noetig && backupHeuteNicht()});
   liste.push({id:'sprache', t:'Spracherkennung', a:'sprache', st: spracheDa() ? 'gruen' : 'grau'});
   liste.push({id:'ki', t:'KI-Schlüssel', a:'einr-ki', st: kiSchluesselDa() ? 'gruen' : weg.ki ? 'grau' : 'rot'});
-  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie || sich.unlesbar ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.unlesbar ? 'rot' : sich.kopie ? (am.stufe === 'rot' || (!dort && sich.kopie.letzteGelungen && sich.kopie.seit && sich.kopie.seit.neu >= SICHERN_AB) ? 'rot' : 'gruen') : dort ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
+  liste.push({id:'kopie', t:'Auto-Backup', a: sich.kopie || sich.unlesbar ? 'einr-kopie' : 'kopie-neu', st: !kann ? 'grau' : sich.unlesbar ? 'rot' : sich.kopie ? (am.stufe === 'rot' || (!dort && sich.kopie.letzteGelungen && sichViele(sich.kopie)) ? 'rot' : 'gruen') : dort ? 'gruen' : weg.kopie ? 'grau' : 'rot'});
   return liste;
 }
 function einrichtenLeiste(){
@@ -3326,14 +3331,19 @@ document.addEventListener('submit', async ev => { const f = ev.target; if (f.dat
   if (sichLauf.an) { toast('Es läuft gerade eine Sicherung. Bitte warten, bis sie fertig ist.'); return; }
   if (!f.akte.checked && !f.kalender.checked && !f.wfpdf.checked && !f.organizer.checked) { toast('Nichts gewählt.'); return; }
   const knopf = f.querySelector('button[type=submit]'); knopf.disabled = true; knopf.textContent = 'Wird geleert …';
+  br.leert = true; /* keine Runde dazwischen: sie legte die Familientermine noch einmal hin */
   try {
     rahmenAbraeumen(); if (rahmenAlt) await rahmenAlt; rahmen.was = null; const teile = [];
+    /* 0.9.92: zuerst die eigenen Familientermine bei den anderen zurücknehmen; danach wüsste hier niemand mehr davon. Geht es nicht, entscheidet der Mensch, bevor etwas geleert ist. */
+    if (f.kalender.checked) { const r = await T().familie.allesZurueck(), wort = r.zahl === 1 ? 'Familientermin' : 'Familientermine';
+      if (!r.fertig && !await PAFrage('Trotzdem leeren?', `Keine Verbindung: ${r.zahl} ${wort} ${r.zahl === 1 ? 'bleibt' : 'bleiben'} bei den anderen stehen. Mit Internet nimmt die App sie vorher zurück.`)) { knopf.disabled = false; knopf.textContent = 'Endgültig leeren'; return; }
+      if (r.zahl) teile.push(r.fertig ? `${r.zahl} ${wort} bei den anderen zurückgenommen` : `${r.zahl} ${wort} ${r.zahl === 1 ? 'steht' : 'stehen'} noch bei den anderen`); }
     if (f.akte.checked) { angefangenWeg(); localStorage.removeItem('pa_pm_gegeben'); if (br.s?.an) await B().schalten(false); const r = await T().leeren(); teile.push(`${r.geloescht} ${r.geloescht === 1 ? 'Unterlage' : 'Unterlagen'} gelöscht${r.blieb ? `, ${r.blieb} Dateien blieben liegen` : ''}`); bed.treffer = []; }
     if (f.kalender.checked) { const n = await T().kalender.leeren(); await T().familie.vergessen(); teile.push(`${n} ${n === 1 ? 'Termin oder Notiz' : 'Termine und Notizen'} gelöscht`); glockeLesen(); }
     if (f.wfpdf.checked) { await dbWeg('PrivateAkteWFPDF1'); for (const k of Object.keys(localStorage)) if (k.startsWith('pa_wfpdf_')) localStorage.removeItem(k); teile.push('Workflow PDF geleert'); }
     if (f.organizer.checked) { await organizerBriefeWeg(); const g = await organizerListeLeeren(); for (const db of ['StapelLesen1', 'StapelStand1', 'Striche1']) await dbWeg('PrivateAkteDateiOrganizer' + db); teile.push(`Liste im Datei-Organizer geleert${g ? `, ${g} gelernte ${g === 1 ? 'Regel bleibt' : 'Regeln bleiben'}` : ''}`); }
     zu(); s.frage = ''; await echtLaden(); zeigen(); toast(teile.join(' · ') + '.');
-  } catch (err) { knopf.disabled = false; knopf.textContent = 'Endgültig leeren'; toast(fehlerText(err)); }
+  } catch (err) { knopf.disabled = false; knopf.textContent = 'Endgültig leeren'; toast(fehlerText(err)); } finally { br.leert = false; }
 });
 const zur = { tiefe:0, still:0, wache:false, zuletzt:0 };
 /* ---------- Seitenleiste am Handy (0.6.1, Klaus 18.11.: „am Handy auf jeden Fall, da können die anderen Funktionen hinein“) ----------

@@ -14,7 +14,7 @@ async function springe(page, knopf, ziel, { marke = ".zurueck-hier, .hilfe-ziel-
   const vorher = await page.evaluate(() => Math.round(scrollY));
   // Erst ab dem Klick mitschreiben (vorher stand die Seite, wo sie stand).
   await page.evaluate(() => { window.__bilder = []; window.__ab = false; document.addEventListener("click", () => { window.__ab = true; }, { capture: true, once: true }); const t0 = performance.now(); const f = () => { if (window.__ab) window.__bilder.push(document.documentElement.classList.contains("sprung-wartet") ? -1 : Math.round(scrollY)); if (performance.now() - t0 < 1600) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-  await knopf.click();
+  await knopf.click().catch((e) => { console.log(String(e.message).slice(0, 2500)); /* was den Klick aufhielt (02.01.2027: einmal in der CI, nicht nachzustellen) */ throw e; });
   await page.waitForTimeout(1700);
   return page.evaluate(({ ziel, marke }) => {
     // -1 = Inhalt noch unsichtbar (wartet auf das Ziel) – solche Bilder zeigen nichts und zählen nicht.
@@ -34,7 +34,7 @@ try {
     const context = await browser.newContext(profil);
     const page = await context.newPage(); const errors = collectErrors(page);
     await page.goto(app.base, { waitUntil: "networkidle" }); await ready(page);
-    const start = async () => { await page.evaluate(() => window.scrollTo(0, 0)); await page.locator(".site-brand").click(); await page.waitForTimeout(500); };
+    const start = async () => { await page.evaluate(() => window.scrollTo(0, 0)); await page.locator(".site-brand").click(); await page.waitForFunction(() => location.hash === "#startseite" && document.querySelector("main .startbloecke") && scrollY < 5 && !document.documentElement.classList.contains("sprung-wartet")); await page.waitForTimeout(500); };
     const suche = async (wort) => { await page.evaluate(() => window.scrollTo(0, 0)); await page.fill(".global-search input", wort); await page.waitForTimeout(700); };
 
     await step(`${geraet}: U1 Suche → Tagebuch-Treffer: Eintrag im Bild und markiert, Treffer heißt „Tagebuch-Eintrag“ (U12)`, async () => {
@@ -113,7 +113,7 @@ try {
       // 2.28.75: Lebensbereiche und die Wege im Bereich Familie sind kleine Knöpfe.
       await page.locator('[data-bereich-chip="Familie & Personen"]').click(); await page.waitForTimeout(500);
       const personen = await page.locator("main .bereich-chip").filter({ hasText: /Personenakten/ }).count();
-      const knopf = page.locator("main .bereich-chip").filter({ hasText: "Läuft noch" }).first();
+      const knopf = page.locator("main .bereich-chip").filter({ hasText: "Vorgänge aktuell" }).first();
       const m = await springe(page, knopf, "#cockpit-cases");
       return soll(m.hash === "#cockpit" && m.imBild && m.markiert && personen === 0, { m, personen });
     });
