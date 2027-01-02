@@ -15,6 +15,8 @@ const fremdFrage = { name: "fremd-frage", setup(b) { b.onResolve({ filter: /^\.\
 // Der Hilfetext der Familientermine nennt den Menüpunkt der Familienakte; hier heißt er „Tresor & Sicherung“. Fehlt die Stelle nach einem Nachzug, bricht der Bau ab.
 const familieWort = { name: "familie-wort", setup(b) { b.onLoad({ filter: /klone\/familienakte\/app\/familie-teil\.tsx$/ }, async (a) => { const t = await readFile(a.path, "utf8"), n = t.replace("„Tresor & Backup“ › „Geräte verbinden“", "„Tresor & Sicherung“ › „Geräte verbinden“");
   if (n === t) throw new Error("familie-teil.tsx: „Tresor & Backup“ nicht gefunden"); return { contents: n, loader: "tsx" }; }); } };
+// src/nachsehen.ts erkennt das eigene Schreiben an einer vorher vergebenen Kennung. Nimmt der Kern sie nicht an, hielte die App jedes ungewisse Schreiben für nicht gespeichert und legte Buchungen doppelt an: dann bricht der Bau ab.
+if (!/export async function akteNachAbgleichSchreiben\([^)]*kennung/.test(await readFile(`${wurzel}klone/familienakte/app/local-vault.ts`, "utf8"))) throw new Error("akteNachAbgleichSchreiben im Klon nimmt keine Kennung an (src/nachsehen.ts)");
 const ergebnis = await build({
   entryPoints: [`${wurzel}src/tresor.ts`], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", write: false,
   // Der Klon bleibt unverändert; nur sein Import der Anzeige (React) wird beim Bau auf src/pdf-ersatz.ts umgeleitet.

@@ -241,7 +241,9 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **Bis 0.9.90** stand im Störfall „Es ist nicht sicher, ob das gespeichert wurde. Bitte sieh nach …“, das Portemonnaie zeigte aber weiter den alten Stand: wer nachsah, trug die Buchung noch einmal ein.
 - **Jetzt** (`src/nachsehen.ts`) sieht die Hülle selbst nach: steht es da, läuft alles weiter wie sonst; steht es nicht da, versucht sie es noch einmal. Geht es nach rund 16 Sekunden noch nicht, bleibt im Portemonnaie eine Meldung stehen, und sobald es geht, kommt „Steht schon drin.“ oder „Wurde nicht gespeichert.“ (`hbUngewiss`).
 - **⛔ Die Hülle schreibt das Verzeichnis nur über `src/nachsehen.ts`, nie direkt über `akteNachAbgleichSchreiben` des Klons.** Solange es ungewiss ist, wird nichts wiederholt.
-- Probe `verzeichnis-kurz-weg-0990` 17 (GEGEN=1…4 → rot). Kein Gerät.
+- **⛔ Wiedererkannt wird das eigene Schreiben nur an seiner vorher vergebenen Kennung** (Fund HS-WPP 2: an Platz, Uhrzeit und Wortlaut der Protokollzeile erkannt, galt es nach einem Abgleich dazwischen als nicht gespeichert und wurde doppelt angelegt). Der Kern nimmt sie als letzte Angabe von `akteNachAbgleichSchreiben`; fehlt sie dort, bricht der Bau ab.
+- **Ein zweiter Tipp auf denselben Knopf oder dasselbe Formular im Portemonnaie gilt erst, wenn der erste gespeichert ist** (`hbWoher`, `hbLaeuft` in `hbTun`). Wer dort neu schreibt, geht durch `hbTun`.
+- Probe `verzeichnis-kurz-weg-0990` 20 (GEGEN=1…6 → rot). Kein Gerät.
 
 ## Familientermine (02.01.2027, HS-GELD; Klaus 01.01.2027 über HS-NEU: „bau es mit dem Haken Familie“, „dass meine Familie auch sieht, welchen Termin ich gerade abgemacht habe und den sozusagen bestätigt“) – für 0.9.91 (Code 181)
 

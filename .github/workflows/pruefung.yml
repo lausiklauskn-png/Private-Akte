@@ -295,7 +295,7 @@ jobs:
           node tests/gegenprobe.mjs bleibt-verbunden-0987 1 || s=1
           node tests/gegenprobe.mjs ohne-buchung-0987 1 2 || s=1
           node tests/gegenprobe.mjs familie-heft-0989 1 2 3 4 || s=1
-          node tests/gegenprobe.mjs verzeichnis-kurz-weg-0990 1 2 3 4 || s=1
+          node tests/gegenprobe.mjs verzeichnis-kurz-weg-0990 1 2 3 4 5 6 || s=1
           exit $s
       - name: Kalender und Video im Rahmen, ohne Netz (0.9.89), Proben und Gegenproben
         if: matrix.teil == 'rahmen'
