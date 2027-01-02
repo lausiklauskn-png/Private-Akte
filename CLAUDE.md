@@ -243,7 +243,8 @@ Die Private-Akte fasst die fertigen Apps unter einer neuen Hülle zusammen. Ange
 - **⛔ Die Hülle schreibt das Verzeichnis nur über `src/nachsehen.ts`, nie direkt über `akteNachAbgleichSchreiben` des Klons.** Solange es ungewiss ist, wird nichts wiederholt.
 - **⛔ Wiedererkannt wird das eigene Schreiben nur an seiner vorher vergebenen Kennung** (Fund HS-WPP 2: an Platz, Uhrzeit und Wortlaut der Protokollzeile erkannt, galt es nach einem Abgleich dazwischen als nicht gespeichert und wurde doppelt angelegt). Der Kern nimmt sie als letzte Angabe von `akteNachAbgleichSchreiben`; fehlt sie dort, bricht der Bau ab.
 - **Ein zweiter Tipp auf denselben Knopf oder dasselbe Formular im Portemonnaie gilt erst, wenn der erste gespeichert ist** (`hbWoher`, `hbLaeuft` in `hbTun`). Wer dort neu schreibt, geht durch `hbTun`.
-- Probe `verzeichnis-kurz-weg-0990` 20 (GEGEN=1…6 → rot). Kein Gerät.
+- **⛔ Beim Nachsehen ist ein älterer Stand keine Antwort** (kommt das Verzeichnis genau zwischen zwei Blicken wieder, liest der Kern kurz eine leere Akte; nachgestellt: doppelte Buchung). Der Knopf für die Sperre wird an der Wurzel gemerkt (`hbTipp`), nie aus `window.event`: das ist im Schattenbaum der Familienakte leer.
+- Probe `verzeichnis-kurz-weg-0990` 21 (GEGEN=1…7 → rot). Kein Gerät.
 
 ## Familientermine (02.01.2027, HS-GELD; Klaus 01.01.2027 über HS-NEU: „bau es mit dem Haken Familie“, „dass meine Familie auch sieht, welchen Termin ich gerade abgemacht habe und den sozusagen bestätigt“) – für 0.9.91 (Code 181)
 
