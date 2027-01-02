@@ -38,14 +38,14 @@ process.on('exit', () => last.forEach(k => k.kill()));
   // B: ein zweites Fenster schreibt ohne Sperre dazwischen (wie Kalender/Glocke); die Hülle wiederholt ihren Schritt
   const p2 = await ctx.newPage(); await p2.addInitScript(() => { globalThis.__paSchreibenAlt = true; });
   await p2.goto(process.env.BASIS || 'http://localhost:8765/'); await bereit(p2);
-  const andere = p2.evaluate(async ids => { const t = window.PrivateAkteTresor; let n = 0; const bis = Date.now() + 4000;
-    while (Date.now() < bis) { for (const id of ids) { await t.artSetzen(id, 'Fenster-' + (n++ % 7)).catch(() => {}); } } return n; }, a.ids);
+  const andere = p2.evaluate(async ids => { const t = window.PrivateAkteTresor; let n = 0; const ab = Date.now(); // schreibt, solange das erste Fenster arbeitet, mindestens 4 s und vier Änderungen (auf einem langsamen Rechner kamen in festen 4 s nur drei zustande)
+    while (Date.now() - ab < 60000 && (Date.now() - ab < 4000 || n < 4 || !localStorage.getItem('probe-erstes-fertig'))) { for (const id of ids) { await t.artSetzen(id, 'Fenster-' + (n++ % 7)).catch(() => {}); } } return n; }, a.ids);
   const b2 = await p.evaluate(async ({ ids }) => { const t = window.PrivateAkteTresor, err = []; const pid2 = await t.akten.personAnlegen('Max Probe').catch(e => { err.push(e.message); return null; });
     for (let r = 0; r < 3; r++) for (const id of ids) {
       await t.akten.zuordnen(id, { akten: [], personen: pid2 ? [pid2] : [], absender: 'Zweite Probe AG' }).catch(e => err.push(e.message));
       await t.bereichSetzen(id, r % 2 ? 'Wohnen' : 'Finanzen').catch(e => err.push(e.message));
     }
-    const ak = await t.akten.lesen(), l = await t.liste();
+    localStorage.setItem('probe-erstes-fertig', '1'); const ak = await t.akten.lesen(), l = await t.liste();
     return { err, ok: ids.filter(i => { const x = l.find(z => z.id === i), bz = ak.bezug[i]; return x.category === 'Finanzen' && bz?.personen.includes(pid2) && bz?.absender.includes('Zweite Probe AG'); }).length };
   }, { ids: a.ids });
   const n2 = await andere;
